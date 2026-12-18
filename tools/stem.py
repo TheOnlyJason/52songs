@@ -57,6 +57,8 @@ warn = []
 hooks = [(nm, lv) for nm, lv, h in rows if h and lv]
 for nm, lv in hooks[:1] + [(nm, lv) for nm, lv, h in rows[1:] if lv and not h and lv["db"] < -6][:3]:
     if lv["db"] < -3: warn.append(f"the vocal guide is masked in '{nm}': {lv['db']:+.1f} dB against the backing between 300 Hz and 5 kHz (aim for 0 to +8 dB). Raise the guide, brighten it, or thin the chords/leads that share its register")
+for nm, lv in hooks[:1]:
+    if lv["db"] > 9: warn.append(f"the vocal guide is very loud against the backing in '{nm}' ({lv['db']:+.1f} dB between 300 Hz and 5 kHz; aim for 0 to +8 dB): it will sound like a solo line with a faint accompaniment. Lower the guide or fill out the backing")
 if whole["d"] < -14: warn.append(f"the vocal guide is {abs(whole['d']):.0f} dB below the backing overall: it is buried")
 if whole["db"] > 16: warn.append(f"the backing is very thin under the vocal guide ({whole['db']:+.0f} dB in the 300 Hz-5 kHz band): the track may sound like a solo line over drums and bass")
 print("VOX WARNINGS:" + (" none" if not warn else ""))

@@ -93,9 +93,14 @@ Only these exist. Anything else (`:rhodey`, `:kalimba`, `:organ_tonewheel`, `:ba
 
 ## Mix
 
-- Sonic Pi has a master limiter; stacked amps just make it pump. Rough per-layer amps: kick sample 1-2 (0.6-0.9 for the hot ones, see `docs/samples.md`), snare/clap 0.6-1, hats 0.2-0.5, bass 0.5-0.9, chords/pads 0.2-0.5 per chord, vocal guide 0.6-1.2, ear candy 0.1-0.3. `:piano`, `:pluck`, `:fm`, `:pretty_bell` are quiet and may need more.
-- One instrument per frequency slot: bass owns the lows (voice chords from about C3 up), pads low-passed (`cutoff` 70-100), the vocal guide brightest. Saws, supersaws and noise always get a `cutoff`. Keep kick, bass and vocal guide centred; pan doubles and ear candy.
-- Targets in the render report: no limiter-hot windows, RMS about -24 to -14 dBFS, hook sections 2-6 dB louder than verses, bass+sub at most about 88 % of energy, air band at most about 12 %, no timing warnings, and (with `--vox`) the vocal guide 0 to +8 dB against the backing between 300 Hz and 5 kHz in the hook, never below about -3 dB in any sung section.
+- Sonic Pi has a master limiter; stacked amps just make it pump. Rough per-layer amps: kick sample 1.5-2.5 (0.6-0.9 for the hot ones, see `docs/samples.md`), snare/clap 0.6-1, closed hats 0.4-0.9, bass 0.6-1.2, chords/pads 0.2-0.5 per chord, vocal guide 0.6-1.2, ear candy 0.1-0.3. `:piano`, `:pluck`, `:fm`, `:pretty_bell` are quiet and may need more.
+- Tonal balance. The render report compares the song with a typical pop/R&B/hip-hop master: kick and bass together carry roughly half the energy (below 250 Hz: 45-65 %), 250-800 Hz about 15-30 %, 800 Hz-2.5 kHz about 6-15 %, and 3-8 % sits above 2.5 kHz. Left alone, Sonic Pi comes out boxy and dull: most synths default to `cutoff: 100`, which is a 2.6 kHz low-pass, and sine, triangle, piano and FM voices all pile up between 250 and 800 Hz. Work against that:
+  - Brightness: `cutoff:` is a MIDI note number (70 = 466 Hz, 85 = 1.1 kHz, 100 = 2.6 kHz, 115 = 6.3 kHz, 130 = 15 kHz). Leads and main chords usually want 105-125; keep 70-95 for deliberately dark pads. `:piano` brightens with `hard:` and `vel:`, `:pluck` with a lower `coef:`. Hats, shakers (short high-passed `:cnoise`/`:pnoise`), bells and plucks supply the top octaves: give them enough level to register.
+  - Low end: the bass needs its fundamental between about E1 and B2 and is normally the loudest sustained layer; put a sine or `:subpulse` under a thin bass; make sure the kick is heard.
+  - Mid build-up: only one or two sustained layers between 250 and 800 Hz at a time. Voice chords higher and thinner (drop doubled roots and fifths), shorten releases, and high-pass pads and reverb sends (`with_fx :hpf, cutoff: 55` removes everything under about 200 Hz).
+  - A lullaby, a solo-piano ballad or an ambient piece can justify a different balance; say so in the README mix notes.
+- One instrument per frequency slot: bass owns the lows (voice chords from about C3 up), the vocal guide is the brightest sustained voice, pads sit behind it. A loud saw or supersaw never stays fully open (`cutoff: 130`). Keep kick, bass and vocal guide centred; pan doubles and ear candy.
+- Targets in the render report: no limiter-hot windows, RMS about -24 to -14 dBFS, hook sections 2-6 dB louder than verses, the tonal balance above (no band more than about 4 dB from typical without a reason), no timing warnings, and (with `--vox`) the vocal guide 0 to +8 dB against the backing between 300 Hz and 5 kHz in the hook, never below about -3 dB in any sung section.
 
 ## Originality
 

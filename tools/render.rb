@@ -3,7 +3,7 @@
 #   ruby tools/render.rb week-01/song.rb [--max 300] [--keep-wav]
 # Plays the script in a private Sonic Pi 3.2.2 server (JACK dummy driver), records it, then writes
 # next to the script: preview.mp3, spectrogram.png, render-report.txt (the report is also printed).
-# Takes the song's length plus about 20 s. Up to 4 renders can run at the same time.
+# Takes the song's length plus about 20 s. Up to 10 renders can run at the same time.
 # Run tools/check.rb first: it finds errors and musical problems in seconds.
 #   --vox   also renders the vocal guide alone (in parallel when a render slot is free) and reports its
 #           level against the backing per section: the direct test for a buried or masked lead.
@@ -34,7 +34,8 @@ SP52Client.with_server(:render) do |srv|
   snd.("/save-recording", "sp52", wav); sleep 2
   trace = SP52Client.read_trace(srv[:trace_dir], res[:run_id])
   File.write(ARGV[ARGV.index("--trace-out") + 1], JSON.generate(trace)) if ARGV.include?("--trace-out")
-  late = trace.select { |e| e["k"] == "m" && ([2, 3].include?(e["ty"]) || e["x"].to_s.start_with?("!!")) }
+  # warnings in the first second are start-up lag of the render server, not a property of the song
+  late = trace.select { |e| e["k"] == "m" && e["t"].to_f > 1.0 && ([2, 3].include?(e["ty"]) || e["x"].to_s.start_with?("!!")) }
   File.delete("#{srv[:trace_dir]}/job-#{res[:run_id]}.jsonl") rescue nil
   SP52Client.kill_slot(srv[:base]) unless res[:status] == :done # never reuse a server after an abnormal end
 end

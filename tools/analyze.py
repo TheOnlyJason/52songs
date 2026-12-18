@@ -45,10 +45,16 @@ freqs = np.fft.rfftfreq(seg, 1 / sr)
 tot = acc.sum() or 1
 bands = [("sub <60", 0, 60), ("bass 60-250", 60, 250), ("lowmid 250-800", 250, 800),
          ("mid 800-2.5k", 800, 2500), ("presence 2.5-6k", 2500, 6000), ("air >6k", 6000, 1e9)]
-print("spectral balance (share of energy):")
+# Reference: the long-term spectrum of typical pop/R&B/hip-hop masters (flat to about 100 Hz, then falling
+# roughly 5 dB per octave, steeper above 4 kHz) gives these shares of total energy per band.
+REF = {"sub <60": 10, "bass 60-250": 50, "lowmid 250-800": 22, "mid 800-2.5k": 10, "presence 2.5-6k": 4, "air >6k": 1.2}
+print("spectral balance (share of energy; 'vs typical' compares with a typical pop/R&B/hip-hop master):")
+share = {}
 for name, lo, hi in bands:
     p = acc[(freqs >= lo) & (freqs < hi)].sum() / tot * 100
-    print(f"  {name:16s} {p:5.1f}%  {'#' * int(round(p / 2))}")
+    share[name] = p
+    dev = 10 * np.log10(max(p, 0.01) / REF[name])
+    print(f"  {name:16s} {p:5.1f}%  vs typical {REF[name]:4.1f}%: {dev:+5.1f} dB  {'#' * int(round(p / 2))}")
 
 # loudness timeline
 step = 5
@@ -69,11 +75,13 @@ if dur > 225: warn.append(f"song is long ({dur:.0f}s); target 2:00-3:30")
 if hot > 0.5: warn.append("mix is slamming the master limiter (>0.5% samples hot): lower amps")
 if db(rms(mono)) > -11: warn.append("overall level very hot (RMS > -11 dBFS): likely pumping/distortion, lower amps")
 if db(rms(mono)) < -27: warn.append("overall level quiet (RMS < -27 dBFS): raise amps")
-sub = acc[freqs < 250].sum() / tot * 100
-if sub > 90: warn.append(f"low end dominates ({sub:.0f}% of energy below 250Hz): bass/kick masking everything else")
-if sub < 15: warn.append(f"thin low end ({sub:.0f}% of energy below 250Hz)")
-hi = acc[freqs >= 6000].sum() / tot * 100
-if hi > 12: warn.append(f"harsh/bright top ({hi:.0f}% of energy above 6k): tame hats/noise/saw cutoffs")
+low = share["sub <60"] + share["bass 60-250"]; top = share["presence 2.5-6k"] + share["air >6k"]
+if low > 86: warn.append(f"low end dominates ({low:.0f}% of energy below 250 Hz; typical records about 45-65%): bass and kick are masking everything else")
+if low < 30: warn.append(f"thin low end: kick and bass carry only {low:.0f}% of the energy (typical records about 45-65%). Raise the kick and bass, or give the bass a real fundamental between E1 and B2; a sparse ballad or lullaby may justify less")
+if share["lowmid 250-800"] > 45: warn.append(f"boxy, mid-heavy mix: {share['lowmid 250-800']:.0f}% of the energy sits at 250-800 Hz (typical records about 15-30%). The chords, pads or vocal guide are too loud or too dark against kick, bass and top end: lower them, voice them higher, or open their filters")
+if top < 1.8: warn.append(f"dull mix: only {top:.1f}% of the energy is above 2.5 kHz (typical records about 3-8%). Brighten it: open cutoffs on lead and chords (cutoff 100-130), raise hats and shakers, add a high-passed noise, bell or pluck layer")
+if share["air >6k"] > 10: warn.append(f"harsh top ({share['air >6k']:.0f}% of energy above 6 kHz): tame hats, noise and open saws")
+if share["presence 2.5-6k"] > 14: warn.append(f"piercing upper mids ({share['presence 2.5-6k']:.0f}% of energy at 2.5-6 kHz): lower or low-pass the brightest lead or bell")
 if max(body) - min(body) < 4: warn.append("flat dynamics: sections barely differ in level, no lift into the chorus")
 mid = [i for i, v in enumerate(vals[1:-2], 1) if v < -45]
 if mid: warn.append("near-silent windows mid-song at " + ", ".join(f"{i*step//60}:{i*step%60:02d}" for i in mid))
@@ -82,7 +90,7 @@ for m in warn: print("  - " + m)
 
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", trimmed, "-codec:a", "libmp3lame", "-b:a", "128k",
                 os.path.join(out, "preview.mp3")], check=True)
-subprocess.run(["sox", trimmed, "-n", "remix", "-", "rate", "16k", "spectrogram", "-x", "1200", "-y", "257", "-z", "80",
+subprocess.run(["sox", "-G", trimmed, "-n", "remix", "-", "gain", "-3", "rate", "22050", "spectrogram", "-x", "1200", "-y", "257", "-z", "80",
                 "-o", os.path.join(out, "spectrogram.png")], check=True)
 os.remove(trimmed)
 print(f"wrote {out}/preview.mp3 and {out}/spectrogram.png")

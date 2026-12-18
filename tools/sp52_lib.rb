@@ -7,7 +7,7 @@ require 'json'
 module SP52Client
   WORK = "/tmp/sp-render"
   SRV  = "/opt/sp52/app/server/ruby/bin/sonic-pi-server.rb"
-  POOLS = { render: { base: 4557, slots: 4, fast: false }, fast: { base: 4757, slots: 2, fast: true } }
+  POOLS = { render: { base: 4557, slots: 10, fast: false }, fast: { base: 4757, slots: 4, fast: true } }
   MAX_RUNS_PER_SERVER = { render: 60, fast: 40 } # restart servers periodically to shed leaked state
 
   def self.pad(s); s + "\0" * (4 - s.bytesize % 4); end
