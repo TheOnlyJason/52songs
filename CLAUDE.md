@@ -10,6 +10,7 @@
 | `lyrics.md` | story-driven lyrics, section by section, word for word what the vocal guide in `song.rb` sings |
 | `README.md` | metadata: title, genre, BPM, key, meter/feel, mood/vibe, length, structure with timestamps, the **TikTok hook** (section, timestamps, lyric), story in two sentences, palette, mix notes |
 | `preview.mp3` | the song rendered by `tools/render.rb` (never hand-made) |
+| `REVIEW.md` | the final independent review: scores for the four checklist items with evidence, what review changed, remaining caveats |
 
 ## Quality bar
 
@@ -86,9 +87,11 @@ Only these exist. Anything else (`:rhodey`, `:kalimba`, `:organ_tonewheel`, `:ba
 - fx: reverb gverb echo ping_pong distortion krush bitcrusher lpf hpf rlpf rhpf bpf nlpf nhpf slicer panslicer wobble flanger tremolo ring_mod octaver pitch_shift whammy vowel compressor normaliser tanh ixi_techno pan level eq band_eq mono
 - samples: `ls /usr/share/sonic-pi/samples` (bd_*, sn_*, drum_*, elec_*, perc_*, tabla_*, loop_*, ambi_*, bass_*, guit_*, vinyl_*, glitch_*, misc_*, mehackit_*)
 
+`docs/samples.md` lists every sample's measured length, peak level, spectrum and pitch. Read the rows of each sample you use: pitched one-shots (bells, pings, blips, cowbell, choir, glass, guitar, bass hits) must be tuned to the song's key with `rpitch:` or they are wrong notes; several kicks and snares peak above full scale and need a lower `amp`; some "hiss", "tick" and "wood" samples are mostly low end and need `hpf:`.
+
 ## Mix
 
-- Sonic Pi has a master limiter; stacked amps just make it pump. Rough per-layer amps: kick sample 1-2, snare/clap 0.6-1, hats 0.2-0.5, bass 0.5-0.9, chords/pads 0.2-0.5 per chord, vocal guide 0.6-1.2, ear candy 0.1-0.3. `:piano`, `:pluck`, `:fm`, `:pretty_bell` are quiet and may need more.
+- Sonic Pi has a master limiter; stacked amps just make it pump. Rough per-layer amps: kick sample 1-2 (0.6-0.9 for the hot ones, see `docs/samples.md`), snare/clap 0.6-1, hats 0.2-0.5, bass 0.5-0.9, chords/pads 0.2-0.5 per chord, vocal guide 0.6-1.2, ear candy 0.1-0.3. `:piano`, `:pluck`, `:fm`, `:pretty_bell` are quiet and may need more.
 - One instrument per frequency slot: bass owns the lows (voice chords from about C3 up), pads low-passed (`cutoff` 70-100), the vocal guide brightest. Saws, supersaws and noise always get a `cutoff`. Keep kick, bass and vocal guide centred; pan doubles and ear candy.
 - Targets in the render report: no limiter-hot windows, RMS about -24 to -14 dBFS, hook sections 2-6 dB louder than verses, bass+sub at most about 88 % of energy, air band at most about 12 %, no timing warnings.
 
