@@ -2,5 +2,6 @@ spectrogram.png
 *.wav
 render-report.txt
 check-report.txt
+check-summary.json
 trace.json
 .work/

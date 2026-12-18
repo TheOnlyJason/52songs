@@ -494,6 +494,57 @@ if os.path.exists(lyf):
 else:
     WARN.append("lyrics.md not found next to song.rb")
 
+# ---------- machine-readable summary (used by tools/fingerprint.py) ----------
+def drum_class(name):
+    if re.match(r"bd_|drum_bass|drum_heavy_kick|elec_soft_kick|elec_hollow_kick", name): return "kick"
+    if re.match(r"sn_|drum_snare|elec_.*snare|perc_snap|elec_snare", name): return "snare"
+    if re.match(r"drum_cymbal|elec_tick|elec_cymbal|drum_splash", name): return "hat"
+    return "perc"
+def bar_grids(sec):
+    best = None
+    for steps in (16, 12):
+        grids = collections.defaultdict(lambda: collections.Counter()); err = 0.0; n = 0
+        for x in samples:
+            if x.get("rapguide") or not (sec["t"] - 1e-6 <= x["t"] < sec["end"] - 1e-6): continue
+            pos = (beat(x["t"] - sec["t"]) % BAR) / BAR * steps
+            q = int(round(pos)) % steps; err += abs(pos - round(pos)); n += 1
+            bar_i = int(beat(x["t"] - sec["t"]) // BAR)
+            grids[(drum_class(x["name"]), bar_i)][q] += 1
+        pats = {}
+        for cls in ("kick", "snare", "hat", "perc"):
+            bars = collections.Counter("".join("1" if g[i] else "0" for i in range(steps)) for (c, b), g in grids.items() if c == cls)
+            if bars: pats[cls] = bars.most_common(1)[0][0]
+        cand = (err / n if n else 9, steps, pats)
+        if best is None or cand[0] < best[0] - 0.02: best = cand
+    return {"steps": best[1], "patterns": best[2]} if best and best[2] else None
+def rel_loop(cells):
+    out = []
+    for c in cells:
+        for x in c.split():
+            m = re.match(r"([A-G][#b]?)(m(?!aj))?", x)
+            if m:
+                pc = NAMES.index({"Db": "C#", "D#": "Eb", "Gb": "F#", "G#": "Ab", "A#": "Bb"}.get(m.group(1), m.group(1)))
+                item = [(pc - (decl[0] if decl else 0)) % 12, "m" if m.group(2) else "M"]
+                if not out or out[-1] != item: out.append(item)
+    return out
+acc_by_syn = collections.defaultdict(list)
+for n in acc: acc_by_syn[n["synth"]].append(n["note"])
+bass_syn = min(acc_by_syn, key=lambda k: sorted(acc_by_syn[k])[len(acc_by_syn[k]) // 2]) if acc_by_syn else None
+summary = dict(
+    title=title, bpm=BPM, bar=BAR, key=key_decl, key_pc=(decl[0] if decl else None), mode=(decl[1] if decl else None), length=round(song_len, 1),
+    sections=[dict(name=s_["name"], t=round(s_["t"], 3), bars=round(s_["bars"], 2), hook=s_["hook"], chords=s_.get("chords", []), loop=rel_loop(s_.get("chords", [])),
+                   layers=sorted(s_.get("layers", [])), drums=bar_grids(s_)) for s_ in secs],
+    synths={k: len(v) for k, v in bysyn.items()}, samples={k: len(v) for k, v in bysam.items()}, fx=dict(collections.Counter(e["fx"] for e in fxs)),
+    vox_synths=sorted({o["synth"] for v in sung_marks for o in v["onsets"]}), bass_synth=bass_syn,
+    vox_range=[min(vr), max(vr)] if vr else None,
+    hook_melody=[[round(beat(o["t"] - hooks[0]["t"]), 3), int(round(o["note"]))] for v in sung_marks if hooks and v.get("sec") is hooks[0] for o in v["onsets"]],
+    hook=dict(t=round(hooks[0]["t"], 2), length=round(hooks[0]["end"] - hooks[0]["t"], 2), count=len(hooks)) if hooks else None,
+    lyrics=[v["text"] for v in vox_marks], errors=ERR, warnings=WARN)
+try:
+    json.dump(summary, open(os.path.join(os.path.dirname(os.path.abspath(tracef)), "check-summary.json"), "w"), indent=1)
+except Exception as ex:
+    INFO.append(f"could not write check-summary.json: {ex}")
+
 print("\nERRORS:" + (" none" if not ERR else ""))
 for x in ERR: print("  - " + x)
 print("WARNINGS:" + (" none" if not WARN else ""))

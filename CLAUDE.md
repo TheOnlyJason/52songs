@@ -32,6 +32,8 @@ ruby tools/render.rb week-XX/song.rb  # real time (song length + ~20 s; use a 40
 
 `render.rb` plays the script in real time, fails with the Sonic Pi error message if the script errors, and otherwise prints a mix report (duration, peak, RMS, limiter-hot %, spectral balance, 5 s loudness timeline, timing warnings) and writes `preview.mp3`, `spectrogram.png` and `render-report.txt` (the last two git-ignored; open the spectrogram with the Read tool to see the arrangement).
 
+`python3 tools/fingerprint.py week-XX` compares a week with every other finished week (tempo, key, chord loops, drum kit and patterns, synth palette, vocal-guide voice, hook contour) and lists its nearest neighbours; without an argument it prints all fingerprints and the most similar pairs.
+
 A song is finished only when `check.rb` reports `ERRORS: none`, `render.rb` succeeds, and every remaining warning from either tool is fixed or justified in the week's README under "Mix notes".
 
 To audition part of a song, copy it to a scratch file and cut the arrangement down; never leave debug edits in `song.rb`.
