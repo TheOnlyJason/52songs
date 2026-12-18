@@ -287,7 +287,7 @@ if decl:
     sc = {(decl[0] + i) % 12 for i in SCALES[decl[1]]}
     inw = sum(pcw[p] for p in sc) / tot
     outs = [(pcw[p] / tot, NAMES[p]) for p in range(12) if p not in sc and pcw[p] / tot > 0.004]
-    print(f"      declared {NAMES[decl[0]]} {decl[1]}: {inw * 100:.0f}% of note weight in scale; outside: " + (", ".join(f"{nm} {w * 100:.1f}%" for w, nm in sorted(outs, reverse=True)) or "none"))
+    print(f"      declared {key_decl}: {inw * 100:.0f}% of note weight in scale; outside: " + (", ".join(f"{nm} {w * 100:.1f}%" for w, nm in sorted(outs, reverse=True)) or "none"))
     if inw < 0.80: WARN.append(f"only {inw * 100:.0f}% of note weight lies in the declared key {key_decl}: check the key, or wrong notes")
 
 # ---------- chord chart ----------
