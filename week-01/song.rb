@@ -40,16 +40,17 @@ ch = {
 # bass bars: n 8ths on the chord's root, the last ones replaced by the walk in tail
 bb = ->(k, n = 8, tail = []) { [[ch[k][2]] * (n - tail.size) + tail, "1" * n] }
 # one guitar stroke, both sides: m = palm mute (bright pick, then the filter slams shut), o = open; capitals accent.
-# One synth per string (no chord groups), each at the stroke's level divided by the number of strings
+# One synth per string (no chord groups), each at the stroke's level divided by the number of strings.
+# The two sides are hard left and right, each with its own detune and palm-mute filter, so they do not fold to mono
 stk = ->(k, c, full, len) {
   ns, rp = ch[k]
   ns = ns[0, 2] unless full
   a = (c == c.upcase ? 1.0 : 0.7) / ns.size
-  [[-0.6, 0.11], [0.6, 0.17]].each do |pn, dt|
+  [[-0.9, 0.06, 104, 64], [0.9, 0.28, 112, 74]].each do |pn, dt, m0, m1|
     ns.each do |n|
       if c.downcase == "m"
-        s = synth :dsaw, note: n, amp: a, detune: dt, pan: pn, sustain: 0.18, release: 0.12, cutoff: 104, cutoff_slide: 0.15
-        control s, cutoff: 64
+        s = synth :dsaw, note: n, amp: a, detune: dt, pan: pn, sustain: 0.18, release: 0.12, cutoff: m0, cutoff_slide: 0.15
+        control s, cutoff: m1
       else
         synth :dsaw, note: n, amp: a, detune: dt, pan: pn, sustain: len - 0.1, release: (len >= 4 ? 1.5 : 0.2), cutoff: 115
       end
@@ -175,33 +176,35 @@ h8  = "H.h.H.h.H.h.H.h."
 st3 = "S...S...S......."   # three unison stabs
 
 # ---- lyrics and melody
-# verse: one line per two bars in straight 8ths; a falling cell, then an answer that peaks on beat 4
+# verse: one line per two bars; odd lines run straight 8ths from the downbeat (a falling cell, then a peak on beat 4),
+# even lines answer with a breath on beat 4 and the peak pushed onto the and-of-4, tied over the bar line
 d11 = "111111111133"
 la = [%i[gs4 gs4 fs4 e4 gs4 gs4 b4 gs4 fs4 fs4 e4 e4 r], "1111111111123"]   # 12 syllables on E5
-lb = [%i[a4 a4 gs4 fs4 a4 a4 cs5 a4 e4 fs4 e4 r], d11]                       # 11 on A5
+lb = [%i[a4 a4 gs4 fs4 a4 a4 r cs5 a4 e4 fs4 e4 r], "1111111211122"]        # 11 on A5, syncopated answer
 lc = [%i[gs4 gs4 fs4 e4 gs4 gs4 b4 gs4 gs4 b4 b4 r], d11]                   # 11 on E5, lifting
-ld = [%i[fs4 fs4 e4 ds4 fs4 fs4 b4 fs4 e4 ds4 b3 r], d11]                   # 11 on B5, falling to low B
+ld = [%i[fs4 fs4 e4 ds4 fs4 fs4 r b4 fs4 e4 ds4 b3 r], "1111111211122"]     # 11 on B5, syncopated, falling to low B
 le = [%i[gs4 gs4 fs4 e4 gs4 gs4 b4 gs4 gs4 fs4 e4 r], d11]                  # 11 on E5, falling home
+lh = [%i[b4 b4 gs4 gs4 b4 b4 cs5 b4 gs4 fs4 e4 e4 r], "1111111111123"]      # 12 on E5, a third higher: the band builds
 pun = %i[fs4 fs4 b4 fs4 ds4 ds4 e4 e4 fs4 fs4 fs4 r]                        # the stop-time punchline
 v1 = [
   ["Mon-day, six a.-m., the first of Jan-u-ar-y", *la],
   ["Fire-works in the gut-ter, sky still black and blue", *lb],
-  ["Brand new shoes, the plan says Week One, Day One: Go!", *lc],
+  ["Brand new shoes, the plan says Week One, Day One: Go!", lc[0], "111111112231"],   # DAY. ONE. GO! on the beats
   ["Know page one by heart, I've nev-er seen page two", *ld],
-  ["Half-way to the cor-ner, lungs al-read-y burn-ing", *la],
+  ["Half-way to the cor-ner, lungs al-read-y burn-ing", *lh],
   ["Wheels be-hind me: here's the guy from num-ber nine", *lb],
   ["Jog-ging with a dou-ble pram, the twins a-sleep", *le],
-  ["Hap-py New Year! - gone. I tie a lace that's fine", pun, "111131111131"]
+  ["Hap-py New Year! - gone. I tie a lace that's fine", %i[fs4 fs4 fs4 b4 ds4 ds4 e4 e4 fs4 fs4 fs4 r], "111131111131"]
 ]
 v2 = [
-  ["Eight first les-sons on that old gui-tar al-read-y", *la],
+  ["Eight first les-sons, dust-ing off that old gui-tar", *le],
   ["Nev-er made it past the F chord, les-son four", *lb],
-  ["Five-year di-ary with e-lev-en pag-es done", *lc],
+  ["Five-year di-ary, just e-lev-en pag-es done", *lc],
   ["Ev-ery sin-gle en-try starts: This time, for sure", *ld],
-  ["Kev-in was the name I gave my sour-dough start-er", *la],
-  ["Fed him like a ba-by, talked to him at night", *lb],
+  ["Kev-in was the name I gave my sour-dough start-er", *lh],
+  ["Fed him like a ba-by, sang him songs at night", *lb],
   ["Kev-in One went grey and Kev-in Two went green", *le],
-  ["Kev-in Three is in the fridge. He looks all right.", pun, "111111311131"]
+  ["Kev-in Three's in-side the fridge. He looks all right.", pun, "111111311131"]
 ]
 # pre-chorus: a step higher per line, left hanging on the leading note
 pc = [
@@ -230,14 +233,19 @@ br = [
 ]
 
 # ---- sections
-# bar 1 count-in, bar 2 the chorus slams in, bar 3 it falls downstairs, bars 4-5 the tape rewinds, bar 6 count-in again
+# bar 1 count-in, bar 2 the chorus slams in, bar 3 it falls downstairs, bars 4-5 the tape rewinds, bar 6 count-in again;
+# bars 7-10 take two: the title lands at chorus level on E A C#m B, the gang answers, a tom fill drops into the verse
 define :intro do
-  puts "SECTION: Intro (false start)"
-  kit [z + ckk + z * 4, z + crw + z * 4], [ck + csn + z * 3 + ck]
-  gtr [[:e, "........"], [:e, "OoooOooo"]], true
+  puts "SECTION: Intro (false start, take two)"
+  kit [z + ckk + z * 4 + ckk * 4, z + crw + z * 4 + crw + coh * 3], [ck + csn + z * 3 + ck + csn * 3 + "..s...s.1.1.2.33"]
+  gtr [[:e, "........"], [:e, "OoooOooo"]] + [[:e, "........"]] * 4 + %i[e a c b].map { |k| [k, "OoooOooo"] }, true, 1, 112
   bass [[[:r] + [:e2] * 8, "811111111"]]
+  in_thread { sleep 24; bass [bb[:e, 8, [:b1]], bb[:a, 8, [:b1]], bb[:c], bb[:b, 8, %i[cs2 ds2]]], 1, 0.6, true }
   pad [nil, :e]
+  in_thread { sleep 24; pad %i[e a c b], 0.7 }
+  gng [gc[:c], gc[:cl], gc[:b]], "356", 32   # take two lands: the gang answers "whoa-oh-oh"
   vx [["It's day one, a-", %i[r e4 gs4 b4 cs5], "71431"]], 0, 1.0
+  vx [["It's day one - a-gain!", %i[e4 gs4 b4 cs5 e5 r], "14316i"]], 23.5, 1.1
   cues [
     [8, -> {
       hit.call("X")
@@ -252,18 +260,19 @@ define :intro do
     [9.75, tm[:drum_tom_mid_hard, -1.76]], [10.5, tm[:drum_tom_lo_hard, 0.18]], [11.25, tm[:drum_tom_lo_hard, -1.82]],
     [12, -> { sample :vinyl_rewind, amp: 3 }]
   ]
-  sleep 24
+  sleep 40
 end
 
-# verse: half-time, palm-muted fifths E5 A5 E5 B5 (two bars each), fuller mutes and a crash from bar 9;
-# the last line in stop time
+# verse: half-time, palm-muted fifths E5 A5 E5 B5 (two bars each), a crash on the first downbeat, fuller mutes and
+# another crash from bar 9; the last line in stop time
 define :verse do |n, lines|
   puts "SECTION: Verse #{n}"
   two = n == 2
   ka, kb = two ? [ckk, "x...x...x...x.x."] : ["x.....x.........", "x...x.........x."]
   sn = "........s.....g." + "........s......."
   hp = h8 + (two ? "H.h.H.h.H.h.H.o." : h8)
-  kit [(ka + kb) * 7 + "X..............." + "........x...x...", hp * 4 + "c.h.H.h.H.h.H.h." + hp[16, 16] + hp * 2 + "c..............." + z],
+  cb = "c.h.H.h.H.h.H.h."   # a crash lands the fill that leads in, and marks bar 9
+  kit [(ka + kb) * 7 + "X..............." + "........x...x...", cb + hp[16, 16] + hp * 3 + cb + hp[16, 16] + hp * 2 + "c..............." + z],
       [sn * 3 + "........s.....g." + "........s...s.s." + sn * 3 + "S..............." + "........s.s.2233"]
   g = %i[e e a a e e b b e e a a e e].each_with_index.map { |k, i| [k, i.odd? ? "MmmmMmmo" : "MmmmMmmm", i >= 8] } +
       [[:b, "O---....", true], [:b, "........"]]
@@ -293,16 +302,19 @@ define :pre do |n|
   sleep 32
 end
 
-# the hook (17 bars, 24 s): the count-in bar, then E A C#m B in double time; the gang answers every line
+# the hook (17 bars, 24 s): the count-in bar, then E A C#m B in double time; the gang answers every line.
+# The last chorus is the peak: a crash on every bar, louder and brighter guitars, more bass and guide, a synth answer
 define :chorus do |n, last = false|
   puts "SECTION: Chorus #{n} (TIKTOK HOOK)"
-  kit [z + ckk * 12 + "X.......X......." + ckk * 3, z + (crw + coh * 3) * 3 + "c.......c......." + crw + coh + "o...o...o......."],
+  cym = last ? z + crw * 12 + "c.......c......." + crw * 2 + "c...o...o......." : z + (crw + coh * 3) * 3 + "c.......c......." + crw + coh + "o...o...o......."
+  kit [z + ckk * 12 + "X.......X......." + ckk * 3, cym],
       [ck + csn * 3 + "..s...s...s.ssss" + csn * 3 + "..s...s.1.1.2.33" + csn * 3 + "..s...s...s.s.ss" +
        "S.......S......." + csn * 2 + "..s...s.1.2.3.33"]
   op = "OoooOooo"
-  gtr [[:e, "........"]] + %i[e a c b e a c b e a c b].map { |k| [k, op] } + [[:e, "O...O..."], [:a, op], [:c, op], [:b, op]], true, 1, 112
+  gtr [[:e, "........"]] + %i[e a c b e a c b e a c b].map { |k| [k, op] } + [[:e, "O...O..."], [:a, op], [:c, op], [:b, op]], true,
+      (last ? 1.15 : 1), (last ? 116 : 112)
   four = [bb[:e, 8, [:b1]], bb[:a, 8, [:b1]], bb[:c], bb[:b, 8, %i[cs2 ds2]]]
-  bass [[[:r], "8"]] + four * 3 + [[%i[e2 r e2 r], "1313"]] + four[1, 3], 1, 0.6, true
+  bass [[[:r], "8"]] + four * 3 + [[%i[e2 r e2 r], "1313"]] + four[1, 3], (last ? 1.1 : 1), 0.6, true
   pad [nil] + %i[e a c b] * 3 + [nil, :a, :c, :b], 0.7
   w = [gc[:c], gc[:cl], gc[:b]]   # "whoa-oh-oh"
   gng [:r] + w + [:r] + w + [:r] + w + [:r, gc[:a], :r] + w + [:r], "o356i356i356a623562"
@@ -317,8 +329,15 @@ define :chorus do |n, last = false|
       sleep 4
       seq %i[e4 gs4 a4 cs5 r e4 gs4 r e4 gs4 r a4 a4 cs5 r r r e4 gs4 a4 cs5], "4316i121121224ggg4317", harm
     end
+    top = %i[r e5 cs5 ds5 r e5 cs5 ds5 r e5 cs5 ds5 r e5 r e5 cs5 ds5 r]   # the gang's top line an octave up, in the guide's gaps
+    in_thread do
+      with_fx(:reverb, room: 0.5, mix: 0.2) do
+        seq top, "o356i356i356a623562", ->(n, b) {
+          synth :dsaw, note: note(n) + 12, detune: 0.1, amp: 0.2, attack: 0.02, sustain: b - 0.2, release: 0.2, cutoff: 108, pan: 0.35 }
+      end
+    end
   end
-  vx hook_lines(last), 3.5, 1.1
+  vx hook_lines(last), 3.5, (last ? 1.3 : 1.1)
   sleep 68
 end
 
@@ -351,21 +370,21 @@ define :outro do
   bass [[%i[e2 e2 e2 r e2], "8448g"]]
   pad [:e, :e, nil, :e, :e], 0.5
   gng [:r, gc[:el]], "oc", 0, 1.0
-  vx [["Here's to day one -", %i[r e4 fs4 gs4 b4], "42244"], ["A-gain!", %i[r cs5 e5], "71g"]], 0, 1.15
+  vx [["Here's to day one -", %i[r e4 fs4 gs4 b4], "42244"], ["A-gain!", %i[r cs5 e5], "71g"]], 0, 1.25
   cues [[12, hm[0]], [16, hm[0]]]
   sleep 24
 end
 
 # ---- arrangement (168 BPM: one bar = 1.43 s); a master trim keeps the loudest downbeats off the limiter
 with_fx :level, amp: 0.68 do
-  intro             # 0:00  count-in, false start, tom tumble, tape rewind, count-in again
-  verse 1, v1       # 0:09  half-time: Monday, 6 a.m., January 1st
-  pre 1             # 0:31  the climb; "count me in!"
-  chorus 1          # 0:43  TIKTOK HOOK: four stick clicks + 16 bars
-  verse 2, v2       # 1:07  the guitar, the diary, Kevin
-  pre 2             # 1:30
-  chorus 2          # 1:41  hook
-  bridge            # 2:06  the lady with the terrier kept count
-  chorus 3, true    # 2:29  final hook: the gang shouts "fifty-three!" over the count-in
-  outro             # 2:53  half-speed hook, count-in, "again!" on the home chord
+  intro             # 0:00  count-in, false start, tom tumble, tape rewind, count-in again; take two lands the title
+  verse 1, v1       # 0:14  half-time: Monday, 6 a.m., January 1st
+  pre 1             # 0:37  the climb; "count me in!"
+  chorus 1          # 0:49  TIKTOK HOOK: four stick clicks + 16 bars
+  verse 2, v2       # 1:13  the guitar, the diary, Kevin
+  pre 2             # 1:36
+  chorus 2          # 1:47  hook
+  bridge            # 2:11  the lady with the terrier kept count
+  chorus 3, true    # 2:34  final hook, the peak: the gang shouts "fifty-three!" over the count-in
+  outro             # 2:59  half-speed hook, count-in, "again!" on the home chord
 end

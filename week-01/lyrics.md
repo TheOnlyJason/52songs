@@ -2,13 +2,16 @@
 
 *Week 01 · synth-punk power-pop · 168 BPM · E major*
 
-## Intro (false start)
+## Intro (false start, take two)
 
 *(four stick clicks; the band slams in)*
 
 It's day one, a—
 
 *(the band falls downstairs in a tom tumble; the tape rewinds; four stick clicks, take two)*
+
+It's day one — again!  
+*(gang: whoa-oh-oh!)*
 
 ## Verse 1
 
@@ -43,14 +46,14 @@ So here's to day one. Again!
 
 ## Verse 2
 
-Eight first lessons on that old guitar already  
+Eight first lessons, dusting off that old guitar  
 Never made it past the F chord, lesson four  
-Five-year diary with eleven pages done  
+Five-year diary, just eleven pages done  
 Every single entry starts: "This time, for sure"  
 Kevin was the name I gave my sourdough starter  
-Fed him like a baby, talked to him at night  
+Fed him like a baby, sang him songs at night  
 Kevin One went grey and Kevin Two went green  
-Kevin Three is in the fridge. He looks all right.
+Kevin Three's inside the fridge. He looks all right.
 
 ## Pre-Chorus
 
