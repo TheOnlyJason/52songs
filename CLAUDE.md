@@ -1,64 +1,101 @@
 # 52songs
 
-52 original songs, one per week, each composed as a Sonic Pi script. Slate of concepts: `slate.json` / `SLATE.md`.
+52 original songs, one per week of the year, each composed as a Sonic Pi script. The slate of concepts is in `slate.json` (readable overview: `SLATE.md`).
 
 ## Per-week deliverables (`week-XX/`, zero-padded)
 
 | file | content |
 |---|---|
-| `song.rb` | the full Sonic Pi song (intro, verses, pre/chorus, bridge, outro): 2:00-3:30 long, finite |
-| `lyrics.md` | story-driven lyrics, section by section, matching the vocal-guide melody in `song.rb` |
-| `README.md` | metadata: title, genre, BPM, key, mood/vibe, structure with timestamps, the **TikTok hook** section + its timestamp, one-line story, palette |
-| `preview.mp3` | rendered by `tools/render.rb` (never hand-made) |
+| `song.rb` | the full Sonic Pi song (intro, verses, choruses, bridge/breakdown, outro): 2:00-3:30 long, ends on its own |
+| `lyrics.md` | story-driven lyrics, section by section, word for word what the vocal guide in `song.rb` sings |
+| `README.md` | metadata: title, genre, BPM, key, meter/feel, mood/vibe, length, structure with timestamps, the **TikTok hook** (section, timestamps, lyric), story in two sentences, palette, mix notes |
+| `preview.mp3` | the song rendered by `tools/render.rb` (never hand-made) |
 
 ## Quality bar
 
-Every song must be hit-worthy and clip-able: a sticky 15-30 s hook someone would post to TikTok; narrative, logically coherent lyrics; clearly different from every other week (genre, tempo, drums, synths, progression, story); a clean, balanced mix.
+Every song must be hit-worthy and clip-able: a sticky 15-30 s hook someone would post to TikTok; narrative, logically coherent lyrics that tell a clear story; clearly different from every other week (genre, tempo, drums, synths, chord progression, story); a clean, balanced mix.
 
 Reviewer checklist: (1) Hook & marketability (2) Narrative lyrics that fit the instrumental (3) Distinctiveness vs. other weeks (4) Mix & structure: no harsh or clashing layers.
 
-## Rendering (the only way to "hear" a song here)
+## Tools: how to "hear" a song here
+
+Nobody in this environment can listen. Two tools stand in for ears; use both.
 
 ```bash
-bash tools/setup_audio.sh            # once per container
-ruby tools/render.rb week-XX/song.rb # real-time render: allow song length + ~40 s; use a 400000 ms timeout
+bash tools/setup_audio.sh             # once per container (installs Sonic Pi 3.2.2, JACK, sox, ffmpeg)
+ruby tools/check.rb  week-XX/song.rb  # 2-5 s: fast dry run + musical lint. Use it constantly while writing.
+ruby tools/render.rb week-XX/song.rb  # real time (song length + ~20 s; use a 400000 ms timeout): audio + mix report
 ```
 
-`render.rb` runs the script in a real Sonic Pi 3.2.2 server, fails with the Sonic Pi error message if the script errors, and otherwise prints a mix report (duration, peak, RMS, limiter-hot %, spectral balance, 5 s loudness timeline, warnings) and writes `preview.mp3` + `spectrogram.png` (git-ignored; open it with the Read tool to inspect the arrangement). A song is not done until it renders with `WARNINGS: none` or every remaining warning is justified in the week's README.
+`check.rb` runs the script in a real Sonic Pi runtime with time fast-forwarded (identical events to real playback, no audio). It reports every Sonic Pi error, then prints: the section table with layers per section, the chords heard bar by bar, a **lead sheet** (every sung syllable with its bar:beat position, pitch and the harmony under it), syllable/note mismatches, melody-vs-chord semitone clashes, clashes between accompaniment layers, key fit, vocal range, hook length and placement, verse-vs-chorus lift, and a line-by-line comparison with `lyrics.md`. It writes `check-report.txt` and `trace.json` (every event with time, synth, note, amp; git-ignored) next to the song. `--full` prints untruncated lists.
 
-To audition part of a song quickly, copy the script to a scratch file and cut the arrangement down; do not leave debug edits in `song.rb`.
+`render.rb` plays the script in real time, fails with the Sonic Pi error message if the script errors, and otherwise prints a mix report (duration, peak, RMS, limiter-hot %, spectral balance, 5 s loudness timeline, timing warnings) and writes `preview.mp3`, `spectrogram.png` and `render-report.txt` (the last two git-ignored; open the spectrogram with the Read tool to see the arrangement).
 
-## Sonic Pi rules (target: Sonic Pi 3.2.2 feature set, so it also runs on 4.x)
+A song is finished only when `check.rb` reports `ERRORS: none`, `render.rb` succeeds, and every remaining warning from either tool is fixed or justified in the week's README under "Mix notes".
 
-Only these exist. Anything else (e.g. `:rhodey`, `:kalimba`, `:organ_tonewheel`, `:bass_foundation`, `:winwood_lead`, `:sc808_*`, `:autotuner` opts beyond basics) fails.
+To audition part of a song, copy it to a scratch file and cut the arrangement down; never leave debug edits in `song.rb`.
 
-- synths: beep blade bnoise chipbass chiplead chipnoise cnoise dark_ambience dpulse dsaw dtri dull_bell fm gnoise growl hollow hoover mod_dsaw mod_fm mod_pulse mod_saw mod_sine mod_tri noise piano pluck pnoise pretty_bell prophet pulse saw square subpulse supersaw tb303 tech_saws tri zawa (sine = `:beep`/`:sine`)
+## song.rb format (the tools depend on it)
+
+```ruby
+# Title: Press Yes
+# Week: 04
+# Genre: 12/8 trap-soul ballad
+# BPM: 66
+# Key: Bb major
+# Meter: 12/8 (bar = 4 beats)
+use_bpm 66
+use_random_seed 404
+```
+
+- The six header comments are required. `BPM` is the `use_bpm` value. `Key` is `<tonic> <major|minor|dorian|mixolydian|lydian|phrygian|harmonic minor>`. `Meter` must state the bar length in Sonic Pi beats as `bar = N beats` (4/4: 4; 3/4: 3; 6/8 counted in dotted quarters: 2; 12/8 counted in dotted quarters: 4).
+- Every section announces itself at its first beat: `puts "SECTION: Chorus 1 (TIKTOK HOOK)"`. The 15-30 s clip-able section has `HOOK` in its name each time it occurs. Section names use the words Intro, Verse, Pre-Chorus, Chorus, Bridge/Breakdown, Outro so the tools can compare them.
+- Every sung line is announced by `puts "VOX: <lyric line>"` as the first thing in the thread that then plays that line's melody notes (rapped or spoken lines: `puts "RAP: <line>"`, with one percussive note or sample hit per syllable to fix the flow). Nothing else may play in that thread until the next marker.
+- Lyric lines in markers are written syllable by syllable: split multi-syllable words with hyphens (`un-der`, `yes-ter-day`), and add one `~` for each extra note sung on the same syllable (`lo~ve` = two notes). The number of notes must equal syllables + tildes; rests (`:r`) carry no syllable. `lyrics.md` holds the same lines in the same order in normal spelling (headings, blank lines and stage directions wholly wrapped in parentheses or italics are ignored).
+- No `live_loop`, no `sync`/`cue`; the song must end on its own. Build it from `define`d section functions: each starts its layers with `in_thread`, then the main thread sleeps exactly the section length in beats, so sections join seamlessly. A layer must not run past its section (release and fx tails are fine).
+- Long-lived fx (`with_fx`) go around a whole layer, section or the whole arrangement, never inside a per-note loop.
+- The arrangement is a readable list at the bottom of the file, one call per section with its timestamp as a comment.
+- Keep `song.rb` under 30 KB. In the Sonic Pi app long files are played with `run_file "/full/path/week-XX/song.rb"`.
+
+A minimal vocal-guide helper (adapt the synth and envelope to the song):
+
+```ruby
+define :sing do |lyric, notes, durs, amp = 0.9|
+  in_thread do
+    puts "VOX: #{lyric}"
+    notes.zip(durs).each do |n, d|
+      synth :prophet, note: n, sustain: d * 0.8, release: d * 0.2, cutoff: 95, amp: amp unless n == :r
+      sleep d
+    end
+  end
+end
+# sing "press yes, press yes, or say good-night", [:d5, :f5, :d5, :f5, :r, :g5, :f5, :d5, :bb4], [1, 1, 1, 1, 0.5, 0.5, 1, 1, 2]
+```
+
+## The vocal guide
+
+There is no singer: a dedicated lead voice plays the sung melody so the lyrics can be sung over the track. It must be clearly audible, sit in a singable range (roughly A3-E5, peaks to G5), and be the catchiest line in the song. Stressed syllables belong on strong beats or longer notes; leave breathing space between lines.
+
+Hooks: short phrases, a rhythmic motif, repetition with one twist, a melodic leap or the highest note on the title word, call-and-response with an instrumental answer. The chorus must lift: higher register, fuller chords, more layers and more level than the verse, and ideally its own chord progression.
+
+## Sonic Pi 3.2.2 feature set (so songs also run on 4.x)
+
+Only these exist. Anything else (`:rhodey`, `:kalimba`, `:organ_tonewheel`, `:bass_foundation`, `:winwood_lead`, `:sc808_*`, ...) fails.
+
+- synths: beep (sine) blade bnoise chipbass chiplead chipnoise cnoise dark_ambience dpulse dsaw dtri dull_bell fm gnoise growl hollow hoover mod_dsaw mod_fm mod_pulse mod_saw mod_sine mod_tri noise piano pluck pnoise pretty_bell prophet pulse saw square subpulse supersaw tb303 tech_saws tri zawa
 - fx: reverb gverb echo ping_pong distortion krush bitcrusher lpf hpf rlpf rhpf bpf nlpf nhpf slicer panslicer wobble flanger tremolo ring_mod octaver pitch_shift whammy vowel compressor normaliser tanh ixi_techno pan level eq band_eq mono
 - samples: `ls /usr/share/sonic-pi/samples` (bd_*, sn_*, drum_*, elec_*, perc_*, tabla_*, loop_*, ambi_*, bass_*, guit_*, vinyl_*, glitch_*, misc_*, mehackit_*)
 
-Structure and timing:
+## Mix
 
-- First lines: header comment (title, week, genre, BPM, key), `use_bpm`, `use_random_seed`. No `live_loop`; the song must end on its own. No `sync`/`cue` across threads; no `sleep` drift.
-- Build the song from `define`d section functions. Each section starts its layers with `in_thread` and then the *main thread* sleeps exactly the section length in beats, so sections butt together sample-accurately. Layers inside a section must not run longer than the section (tails via `release`/fx are fine).
-- Put long-lived fx (`with_fx :reverb` etc.) *outside* loops (around a whole layer or the whole arrangement), never inside a per-note loop: that spawns hundreds of fx nodes and stalls the server.
-- The arrangement is a readable list at the bottom of the file, one line per section with a timestamp comment, e.g. `chorus 1  # 0:48 TIKTOK HOOK`.
-- Keep `song.rb` under 30 KB. In the Sonic Pi app, long files should be played with `run_file "/full/path/week-XX/song.rb"`.
+- Sonic Pi has a master limiter; stacked amps just make it pump. Rough per-layer amps: kick sample 1-2, snare/clap 0.6-1, hats 0.2-0.5, bass 0.5-0.9, chords/pads 0.2-0.5 per chord, vocal guide 0.6-1.2, ear candy 0.1-0.3. `:piano`, `:pluck`, `:fm`, `:pretty_bell` are quiet and may need more.
+- One instrument per frequency slot: bass owns the lows (voice chords from about C3 up), pads low-passed (`cutoff` 70-100), the vocal guide brightest. Saws, supersaws and noise always get a `cutoff`. Keep kick, bass and vocal guide centred; pan doubles and ear candy.
+- Targets in the render report: no limiter-hot windows, RMS about -24 to -14 dBFS, hook sections 2-6 dB louder than verses, bass+sub at most about 88 % of energy, air band at most about 12 %, no timing warnings.
 
-The vocal guide ("vox"):
+## Originality
 
-- There is no singer. A dedicated lead voice plays the sung melody so the lyrics can be sung over the track. It must be clearly audible, sit in a singable range (roughly A3-E5), and be the catchiest line in the song.
-- In `song.rb`, write each lyric line as a comment directly above the notes/durations that carry it: **one note per syllable** (mark melismas with `~`, rests as `:r`). `lyrics.md` and these comments must agree word for word. Rapped verses: put the rhythm on a muted/percussive pitched voice or give the syllable rhythm as durations so the flow is defined.
-- Hooks: short phrases, repetition with one twist, a rhythmic motif, a melodic leap on the title word, call-and-response with an instrumental answer. The chorus must lift: higher register, fuller chords, more layers, more level than the verse.
-
-Mix:
-
-- Sonic Pi has a master limiter; stacking amps just makes it pump. Rough per-layer amps: kick sample 1-2, snare/clap 0.6-1, hats 0.2-0.5, bass 0.5-0.9, chords/pads 0.2-0.5 (per chord, not per note of a stacked voice), vox lead 0.6-1, ear candy 0.1-0.3.
-- One instrument per frequency slot: sub/bass below ~150 Hz owns the lows (high-pass or keep chords above C3), pads low-passed (`cutoff` 70-100), lead brightest. Pan doubles and ear candy; keep kick, bass and vox centred.
-- Saws/supersaws/noise need `cutoff` control; `:piano`, `:pluck`, `:fm`, `:pretty_bell` are quiet and may need more amp.
-- Use the render report: limiter-hot should be ~0 %, the chorus windows louder than verse windows by 2-6 dB, bass+sub not above ~88 % of energy, air band not above ~12 %.
-
-Originality: all melodies, lyrics and titles are original. Never quote or imitate a specific existing song, lyric, melody or artist name.
+All melodies, lyrics and titles are original. Never quote or imitate a specific existing song, lyric, melody or artist.
 
 ## Git
 
-Commit each finished week separately (`week-XX: Title (genre)`). Do not commit `spectrogram.png` or wav files.
+Commit each finished week on its own with `bash tools/commit_week.sh XX "week-XX: Title (genre)"`. Do not commit spectrograms, wav files, traces or reports (they are git-ignored).

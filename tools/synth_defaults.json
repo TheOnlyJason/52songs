@@ -1,0 +1,403 @@
+{
+  "dull_bell": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "pan": 0
+  },
+  "pretty_bell": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "pan": 0
+  },
+  "beep": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "pan": 0
+  },
+  "sine": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "pan": 0
+  },
+  "saw": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "pulse": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "subpulse": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "square": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "tri": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "dsaw": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "dpulse": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "dtri": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "fm": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "mod_fm": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "mod_saw": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "mod_dsaw": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "mod_sine": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "mod_beep": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "mod_tri": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "mod_pulse": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "chiplead": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 60,
+    "pan": 0
+  },
+  "chipbass": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 60,
+    "pan": 0
+  },
+  "tb303": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 120,
+    "pan": 0
+  },
+  "supersaw": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 130,
+    "pan": 0
+  },
+  "hoover": {
+    "attack": 0.05,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 130,
+    "pan": 0
+  },
+  "prophet": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 110,
+    "pan": 0
+  },
+  "zawa": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "dark_ambience": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 110,
+    "pan": 0
+  },
+  "growl": {
+    "attack": 0.1,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 130,
+    "pan": 0
+  },
+  "hollow": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 90,
+    "pan": 0
+  },
+  "blade": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 100,
+    "pan": 0
+  },
+  "piano": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "pan": 0
+  },
+  "pluck": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "pan": 0
+  },
+  "tech_saws": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "note": 52,
+    "cutoff": 130,
+    "pan": 0
+  },
+  "sound_in": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 1,
+    "release": 0,
+    "amp": 1,
+    "pan": 0
+  },
+  "sound_in_stereo": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 1,
+    "release": 0,
+    "amp": 1,
+    "pan": 0
+  },
+  "noise": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "cutoff": 110,
+    "pan": 0
+  },
+  "pnoise": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "cutoff": 110,
+    "pan": 0
+  },
+  "bnoise": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "cutoff": 110,
+    "pan": 0
+  },
+  "gnoise": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "cutoff": 110,
+    "pan": 0
+  },
+  "cnoise": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "cutoff": 110,
+    "pan": 0
+  },
+  "chipnoise": {
+    "attack": 0,
+    "decay": 0,
+    "sustain": 0,
+    "release": 1,
+    "amp": 1,
+    "pan": 0
+  }
+}
