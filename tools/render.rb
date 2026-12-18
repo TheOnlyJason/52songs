@@ -60,9 +60,16 @@ end
 puts "RENDER OK: #{File.basename(song)} played to the end with no Sonic Pi errors (#{res[:seconds].round(1)}s)."
 report = IO.popen(["python3", File.join(__dir__, "analyze.py"), wav, dir], err: [:child, :out], &:read)
 if late && !late.empty?
-  # Sonic Pi could not keep up in real time: too many simultaneous voices or fx for the CPU
-  report += "TIMING: Sonic Pi logged #{late.size} timing warnings while playing (first at #{late[0]['t'].round(1)}s: #{late[0]['x'].to_s[0, 70]}). " \
-            "Reduce simultaneous voices, long releases or fx instances.\n"
+  # "running slightly behind" is harmless (events are scheduled half a second ahead); "can't keep up" and
+  # "Out of time, skipping" mean notes were late or dropped
+  serious = late.select { |e| e["ty"] == 3 || e["x"].to_s.start_with?("!!") }
+  if !serious.empty?
+    report += "TIMING: Sonic Pi could not keep up #{serious.size} times while playing (first at #{serious[0]['t'].round(1)}s: #{serious[0]['x'].to_s[0, 70]}), " \
+              "so notes may be late or missing in this render. This also happens when the render machine is busy: render once more before " \
+              "changing the song; if it persists, reduce simultaneous voices, long releases or fx instances.\n"
+  elsif late.size > 300
+    report += "TIMING note: #{late.size} 'running slightly behind' warnings (harmless in this render, but the script is heavy for Sonic Pi).\n"
+  end
 end
 ok = $?.success?
 if stem_pid
