@@ -7,23 +7,23 @@ Each song is built around a clip-able 15-30 second hook and lyrics that tell a c
 ## Tracks
 
 <!-- tracks:start -->
-0 of 52 songs finished.
+1 of 52 songs finished.
 
 | week | title | genre | BPM | key | TikTok hook | files |
 |---|---|---|---|---|---|---|
-| 01 | Day One (Again) | synth-punk power-pop | 168 | E major | *planned* | |
-| 02 | Kept the Receipts | dark bell trap | 132 | Eb minor | *planned* | |
-| 03 | Spin Cycle Sunday | neo-soul | 88 | E dorian | *planned* | |
+| 01 | Day One (Again) | synth-punk power-pop | 168 | E major | *in progress* | |
+| 02 | Kept the Receipts | dark bell trap | 132 | Eb minor | *in progress* | |
+| 03 | Spin Cycle Sunday | neo-soul | 88 | E dorian | *in progress* | |
 | 04 | Press Yes | 12/8 trap-soul melodic rap ballad | 66 | Bb major | *planned* | |
-| 05 | Snow Day (Spoon Under My Pillow) | future bass / kawaii bass | 77 | Ab major | *planned* | |
-| 06 | Do, Re, Fa | solo-piano confessional ballad | 63 | C major | *planned* | |
-| 07 | Signed For | liquid drum & bass | 172 | F minor | *planned* | |
-| 08 | Page Ninety-Three | lo-fi hip-hop study beat | 74 | D dorian | *planned* | |
-| 09 | Fourteen Floors | new jack swing | 106 | G# minor | *planned* | |
-| 10 | Still Finding Glitter | power soca | 160 | F major | *planned* | |
-| 11 | Seven Hours Ahead | lovers rock | 78 | G major | *planned* | |
-| 12 | No Results Found | music-box lullaby | 52 | Gb major | *in progress* | |
-| 13 | The Sound of Your Keys | jangle pop | 174 | D major | *planned* | |
+| 05 | Snow Day (Spoon Under My Pillow) | future bass / kawaii bass | 77 | Ab major | *in progress* | |
+| 06 | Do, Re, Fa | solo-piano confessional ballad | 63 | C major | *in progress* | |
+| 07 | Signed For | liquid drum & bass | 172 | F minor | *in progress* | |
+| 08 | Page Ninety-Three | lo-fi hip-hop study beat | 74 | D dorian | *in progress* | |
+| 09 | Fourteen Floors | new jack swing | 106 | G# minor | *in progress* | |
+| 10 | Still Finding Glitter | power soca | 160 | F major | *in progress* | |
+| 11 | Seven Hours Ahead | lovers rock | 78 | G major | *in progress* | |
+| 12 | **No Results Found** | music-box lullaby | 52 | Gb major | 8 | Deceptive cadence onto Ebm7. Soft kick, tick, shaker, sub with pickups. Hum, chime, the title on the top n | [folder](week-12/) · [mp3](week-12/preview.mp3) · [lyrics](week-12/lyrics.md) · [review](week-12/REVIEW.md) |
+| 13 | The Sound of Your Keys | jangle pop | 174 | D major | *in progress* | |
 | 14 | Your Monstera's Fine | bedroom R&B (nylon-guitar soul) | 83 | A major | *planned* | |
 | 15 | Aunty Saw Us | bhangra-hop | 108 | D mixolydian | *planned* | |
 | 16 | Garage Prom | 50s doo-wop prom ballad | 62 | Eb major | *planned* | |

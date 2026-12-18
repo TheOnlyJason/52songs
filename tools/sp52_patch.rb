@@ -153,6 +153,13 @@ patch "incomingevents.rb", "event queue must not block its own consumer",
   "      @event_queue = SizedQueue.new(50)\n",
   "      @event_queue = Queue.new\n"
 
+# Sonic Pi 3.2.2 reads at most 16384 bytes per OSC datagram, so a /run-code message for a song longer than
+# about 16 KB arrives truncated and is silently dropped. Accept the UDP maximum instead (the clients still
+# refuse scripts over 60 KB; songs stay under 30 KB by convention).
+patch "osc/udp_server.rb", "accept OSC packets up to the UDP maximum",
+  "@socket.recvfrom( 16384 )",
+  "@socket.recvfrom( 65507 )"
+
 # every patched file loads the helper itself, whatever the load order
 { "synthtracker.rb" => "sp52", "server.rb" => "sp52", "lang/core.rb" => "../sp52", "lang/sound.rb" => "../sp52" }.each do |file, rel|
   path = "#{LIB}/#{file}"
