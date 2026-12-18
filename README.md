@@ -11,7 +11,7 @@ Each song is built around a clip-able 15-30 second hook and lyrics that tell a c
 
 | week | title | genre | BPM | key | TikTok hook | files |
 |---|---|---|---|---|---|---|
-| 01 | **Day One (Again)** | synth-punk power-pop | 168 | E major | 17 | The count-in bar (four clicks), then double time on E A C#m B: kick on every beat, snare on every off-bea | [folder](week-01/) · [mp3](week-01/preview.mp3) · [lyrics](week-01/lyrics.md) · [review](week-01/REVIEW.md) |
+| 01 | **Day One (Again)** | synth-punk power-pop | 168 | E major | 0:48.6–1:12.9 (Chorus 1): "It's day one - again!" | [folder](week-01/) · [mp3](week-01/preview.mp3) · [lyrics](week-01/lyrics.md) · [review](week-01/REVIEW.md) |
 | 02 | Kept the Receipts | dark bell trap | 132 | Eb minor | *in progress* | |
 | 03 | Spin Cycle Sunday | neo-soul | 88 | E dorian | *in progress* | |
 | 04 | Press Yes | 12/8 trap-soul melodic rap ballad | 66 | Bb major | *planned* | |
@@ -22,7 +22,7 @@ Each song is built around a clip-able 15-30 second hook and lyrics that tell a c
 | 09 | Fourteen Floors | new jack swing | 106 | G# minor | *in progress* | |
 | 10 | Still Finding Glitter | power soca | 160 | F major | *in progress* | |
 | 11 | Seven Hours Ahead | lovers rock | 78 | G major | *in progress* | |
-| 12 | **No Results Found** | music-box lullaby | 52 | Gb major | 8 | Deceptive cadence onto Ebm7. Soft kick, tick, shaker, sub with pickups. Hum, chime, the title on the top n | [folder](week-12/) · [mp3](week-12/preview.mp3) · [lyrics](week-12/lyrics.md) · [review](week-12/REVIEW.md) |
+| 12 | **No Results Found** | music-box lullaby | 52 | Gb major | 0:36.9–0:55.4 (Chorus 1): "No results found" | [folder](week-12/) · [mp3](week-12/preview.mp3) · [lyrics](week-12/lyrics.md) · [review](week-12/REVIEW.md) |
 | 13 | The Sound of Your Keys | jangle pop | 174 | D major | *in progress* | |
 | 14 | Your Monstera's Fine | bedroom R&B (nylon-guitar soul) | 83 | A major | *planned* | |
 | 15 | Aunty Saw Us | bhangra-hop | 108 | D mixolydian | *planned* | |
