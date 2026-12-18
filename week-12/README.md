@@ -9,7 +9,7 @@ Week 12 of 52songs.
 | Key | Gb major |
 | Meter / feel | 6/8 rocking-cradle lilt (bar = 2 beats = 2.31 s); in the outro the music box runs down, every eighth 11 % longer than the last |
 | Mood / vibe | hushed, tender, gently funny |
-| Length | 2:41 (check.rb: 2:41.3; rendered audio: 2:40.9) |
+| Length | 2:41 (check.rb: 2:41.3; rendered audio: 2:40.6) |
 
 ## TikTok hook
 
@@ -72,29 +72,29 @@ Final render (`ruby tools/render.rb week-12/song.rb --vox`): **WARNINGS: none, V
 
 | Measure | Value |
 |---|---|
-| Duration | 2:40.9 |
-| Peak | -1.1 dBFS |
-| Loudness RMS | -17.6 dBFS (crest 16.5 dB) |
+| Duration | 2:40.6 |
+| Peak | -1.4 dBFS |
+| Loudness RMS | -17.6 dBFS (crest 16.2 dB) |
 | Limiter-hot | 0.000 % |
 | Stereo | L/R correlation 0.96 |
-| Spectral balance | sub 0.3 %, bass 42.9 %, low-mid 38.9 %, mid 15.3 %, presence 2.0 %, air 0.6 % |
-| Verse to hook lift | verse 1 windows -19.0 / -18.6 / -18.7 dBFS, chorus 1 windows -16.2 / -16.3 / -16.4: +2.5 dB (verse 2 to chorus 2: +2.6 dB); the last chorus peaks at -14.8 |
-| Vocal guide against backing, 300 Hz to 5 kHz | hook +2.5 dB; intro +4.6, verse 1 +3.0, pre-chorus 1 +2.8, verse 2 +3.9, pre-chorus 2 +2.4, chorus 2 +3.2, bridge +6.4, chorus 3 +2.5, outro +2.5 |
+| Spectral balance | sub 0.3 %, bass 42.7 %, low-mid 39.1 %, mid 15.3 %, presence 2.0 %, air 0.6 % |
+| Verse to hook lift | verse 1 windows -19.0 / -18.7 / -18.7 dBFS, chorus 1 windows -16.2 / -16.3 / -16.4: +2.5 dB (verse 2 to chorus 2: +2.6 dB); the last chorus peaks at -14.8 |
+| Vocal guide against backing, 300 Hz to 5 kHz | hook +2.5 dB; intro +4.9, verse 1 +3.0, pre-chorus 1 +2.3, verse 2 +3.7, pre-chorus 2 +2.7, chorus 2 +3.5, bridge +6.4, chorus 3 +2.6, outro +2.8 |
 
 Nothing the tools print needs excusing, but these choices sit outside the typical balance or the rule-of-thumb amps in `CLAUDE.md` and are deliberate:
 
-- **Low-mid share (38.9 %, typical 22 %, +2.5 dB).** The lead is a pure sine hum, as the brief asks, so its whole energy sits at 350 to 620 Hz: in chorus 1 the guide is about a third of all the energy (guide -21.1 against a -17.8 dBFS backing), almost all of it low-mid, so the backing on its own has only roughly 12 % of its energy there. The rest of the arrangement leaves that range to the hum, and the sine sub was raised (0.8 in the intro to 1.2 in the last chorus) so that bass carries 42.9 % and the low-mid stays under 40 %.
+- **Low-mid share (39.1 %, typical 22 %, +2.5 dB).** The lead is a pure sine hum, as the brief asks, so its whole energy sits at 350 to 620 Hz: in chorus 1 the guide is about a third of all the energy (guide -21.1 against a -17.8 dBFS backing), almost all of it low-mid, so the backing on its own has only roughly 12 % of its energy there. The rest of the arrangement leaves that range to the hum, and the sine sub was raised (0.8 in the intro to 1.2 in the last chorus) so that bass carries 42.7 % and the low-mid stays under 40 %.
 - **Top end (2.6 % above 2.5 kHz; `CLAUDE.md` gives 3 to 8 %; presence and air -2.9 dB each against the tool's reference).** Within the tool's range but still soft: a music box should shine, not hiss. The box's octave plink, the chorus shaker, the clockwork's noise tick and the chime (now F6 with a Gb7 partial) carry it; any more would have to come from noise in a song whose verses are drumless by design.
-- **Sub band (0.3 %, -15.5 dB).** By design: the sine bass sits at Db2 to Db3 (69 to 139 Hz) and the kick is a soft `:drum_bass_soft` tuned to Db2; a lullaby has nothing under 60 Hz to give, and phone speakers would not play it.
-- **The ending.** After the box runs down, the last hummed home note is the softest moment of the song: A-weighted (measured from `preview.mp3`) it is 2.6 dB quieter than the run-down, 3.7 dB quieter than verse 1 and 6.4 dB quieter than chorus 1. In plain RMS it sits 2 dB above the run-down and 6 dB under chorus 1, because a quarter of its energy is the low Gb2 sine (the hummed Gb4 is 59 %). The chord rises with a slow attack instead of a jolt.
+- **Sub band (0.3 %, -15.4 dB).** By design: the sine bass sits at Db2 to Db3 (69 to 139 Hz) and the kick is a soft `:drum_bass_soft` tuned to Db2; a lullaby has nothing under 60 Hz to give, and phone speakers would not play it.
+- **The ending.** After the box runs down, the last hummed home note is the softest moment of the song: A-weighted (measured from `preview.mp3`, its first 3 s against the run-down at 2:27.7-2:32.0) it is 3.0 dB quieter than the run-down, 3.6 dB quieter than verse 1 and 6.3 dB quieter than chorus 1. In plain RMS it sits 2 dB above the run-down and 6 dB under chorus 1, because over a quarter of its energy is the low Gb2 sine (the hummed Gb4 is 53 %). The chord rises with a slow attack instead of a jolt.
 - **`:hollow` pad at amp 1.6 to 2.3** (rule of thumb 0.2 to 0.5): `:hollow` is band-passed noise with very little output; a three-note chord at amp 2.5 measured -29.6 dBFS RMS on its own.
 - **`:dull_bell` chime at amp 0.65 to 1.1**: it is the signature answer to the hum, and `:dull_bell` is quiet (about -8 dBFS peak on its own, before the master trim).
 - **Phone voice**: the `:tri` notes are sent at amp 2.5 to 3.1 into a `:bpf` with `amp: 3`, because the band-pass and high-pass remove most of a triangle wave; at the output it is level with the hum.
 - **Sub at amp 0.8 (intro) to 1.2 (last chorus)** (rule of thumb 0.5 to 0.9): a pure sine has no harmonics to add level; alone at amp 0.8 it peaked at about -15 dBFS.
 - **Shaker and tick amps up to 1.0 and 0.9, clockwork noise tick up to 0.42**: high-passed noise bursts of a tenth of a beat or less and a 20 ms click, quiet in absolute terms.
-- **Master headroom**: the arrangement runs inside `with_fx :level, amp: 0.8`, which keeps the loudest downbeats (last chorus) at -1.1 dBFS, below the limiter.
+- **Master headroom**: the arrangement runs inside `with_fx :level, amp: 0.8`, which keeps the loudest downbeats (last chorus) at -1.4 dBFS, below the limiter.
 - **Vocal range F3 to Eb5** (22 semitones) is two singers: the narrator sings Db4 to Eb5, Mum F3 to Eb4.
-- In the vocal-guide table the row "Breakdown (ring-back tone)" (-1.8 dB) is only the reverb tail of the last sung note against the ring tone; nothing is sung there.
+- In the vocal-guide table the row "Breakdown (ring-back tone)" (-1.4 dB) is only the reverb tail of the last sung note against the ring tone; nothing is sung there.
 - In the check report's chord chart the bass pickups read as slash chords (for example "F#/Ab" in chorus bar 4) and everything is spelled in sharps (F# = Gb).
 - `song.rb` is kept at about 16 KB: the tools send the script to Sonic Pi as one network packet, and the server reads at most 16 KB of it.
 
