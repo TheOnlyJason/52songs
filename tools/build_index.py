@@ -11,7 +11,7 @@ rows, done = [], 0
 for w in range(1, 53):
     d = os.path.join(ROOT, f"week-{w:02d}"); s = slate.get(w, {})
     song = os.path.join(d, "song.rb")
-    if os.path.exists(song):
+    if os.path.exists(song) and os.path.exists(os.path.join(d, "REVIEW.md")):   # finished = it has its final review
         src = open(song, encoding="utf-8").read(); done += 1
         title = header(src, "Title") or s.get("title", "?")
         genre = header(src, "Genre") or s.get("genre", ""); bpm = header(src, "BPM") or s.get("bpm", ""); key = header(src, "Key") or s.get("key", "")
@@ -25,7 +25,8 @@ for w in range(1, 53):
                 (f" · [review](week-{w:02d}/REVIEW.md)" if os.path.exists(os.path.join(d, "REVIEW.md")) else "")
         rows.append(f"| {w:02d} | **{title}** | {genre} | {bpm} | {key} | {hook} | {links} |")
     else:
-        rows.append(f"| {w:02d} | {s.get('title', '?')} | {s.get('genre', '')} | {s.get('bpm', '')} | {s.get('key', '')} | *planned* | |")
+        state = "*in progress*" if os.path.exists(song) else "*planned*"
+        rows.append(f"| {w:02d} | {s.get('title', '?')} | {s.get('genre', '')} | {s.get('bpm', '')} | {s.get('key', '')} | {state} | |")
 table = "\n".join(["| week | title | genre | BPM | key | TikTok hook | files |", "|---|---|---|---|---|---|---|"] + rows)
 path = os.path.join(ROOT, "README.md")
 txt = open(path, encoding="utf-8").read()

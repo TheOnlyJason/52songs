@@ -7,6 +7,62 @@ Each song is built around a clip-able 15-30 second hook and lyrics that tell a c
 ## Tracks
 
 <!-- tracks:start -->
+0 of 52 songs finished.
+
+| week | title | genre | BPM | key | TikTok hook | files |
+|---|---|---|---|---|---|---|
+| 01 | Day One (Again) | synth-punk power-pop | 168 | E major | *planned* | |
+| 02 | Kept the Receipts | dark bell trap | 132 | Eb minor | *planned* | |
+| 03 | Spin Cycle Sunday | neo-soul | 88 | E dorian | *planned* | |
+| 04 | Press Yes | 12/8 trap-soul melodic rap ballad | 66 | Bb major | *planned* | |
+| 05 | Snow Day (Spoon Under My Pillow) | future bass / kawaii bass | 77 | Ab major | *planned* | |
+| 06 | Do, Re, Fa | solo-piano confessional ballad | 63 | C major | *planned* | |
+| 07 | Signed For | liquid drum & bass | 172 | F minor | *planned* | |
+| 08 | Page Ninety-Three | lo-fi hip-hop study beat | 74 | D dorian | *planned* | |
+| 09 | Fourteen Floors | new jack swing | 106 | G# minor | *planned* | |
+| 10 | Still Finding Glitter | power soca | 160 | F major | *planned* | |
+| 11 | Seven Hours Ahead | lovers rock | 78 | G major | *planned* | |
+| 12 | No Results Found | music-box lullaby | 52 | Gb major | *in progress* | |
+| 13 | The Sound of Your Keys | jangle pop | 174 | D major | *planned* | |
+| 14 | Your Monstera's Fine | bedroom R&B (nylon-guitar soul) | 83 | A major | *planned* | |
+| 15 | Aunty Saw Us | bhangra-hop | 108 | D mixolydian | *planned* | |
+| 16 | Garage Prom | 50s doo-wop prom ballad | 62 | Eb major | *planned* | |
+| 17 | Boarding Either Way | uplifting trance-pop | 138 | B minor | *planned* | |
+| 18 | Is This Still Available? | yacht-pop half-time shuffle | 90 | A minor verses, C major choruses | *planned* | |
+| 19 | Try Them On | gospel-tinged soul | 118 | Db major | *planned* | |
+| 20 | Win Me If You Mean It | chiptune pop | 156 | B major | *planned* | |
+| 21 | Left It on Purpose | Jersey club R&B | 141 | Gb major | *planned* | |
+| 22 | Backwards Skate | 80s boogie / electro-funk | 111 | E mixolydian | *planned* | |
+| 23 | Never Getting the Deposit Back | 90s piano house | 126 | C major | *planned* | |
+| 24 | Same Fabric | afrobeats wedding anthem | 104 | E major | *planned* | |
+| 25 | Side B Won't Eject | G-funk | 93 | Bb dorian | *planned* | |
+| 26 | The Speech I Gave | smoky jazz-club torch song | 58 | Eb minor | *planned* | |
+| 27 | Not My House | tropical house | 110 | A major | *planned* | |
+| 28 | Jellyfish Tonight | ambient pop | 60 | Bb lydian | *planned* | |
+| 29 | The Apple Is Red | bossa nova R&B | 129 | D major | *planned* | |
+| 30 | Turn It Back Off | amapiano | 113 | G minor | *planned* | |
+| 31 | Out of Office | 90s Eurodance | 146 | A minor | *planned* | |
+| 32 | Penny Back | vaporwave / mallsoft | 70 | F# dorian | *planned* | |
+| 33 | Three Houses Back | indie-folk stomp-and-clap anthem | 128 | G major | *planned* | |
+| 34 | Stop It at the Top | romantic reggaeton | 96 | C# minor | *planned* | |
+| 35 | Didn't Catch Your Name | shoegaze dream rock | 150 | A mixolydian | *planned* | |
+| 36 | Line Me Up | boom-bap storytelling rap with sung soul hook | 87 | F minor | *in progress* | |
+| 37 | Pre-Loved | French filter house | 123 | F# minor | *planned* | |
+| 38 | Caller on Line Two | quiet storm | 73 | Eb major | *planned* | |
+| 39 | Frame Four | indietronica / glitch synth-pop | 102 | E minor | *planned* | |
+| 40 | Turn It Into a Rose | noir trip-hop | 80 | C minor | *planned* | |
+| 41 | Did She Wait? | northern soul stomper | 137 | Bb major | *planned* | |
+| 42 | Ghost Lap | drift phonk | 122 | B minor | *planned* | |
+| 43 | Five-Star Stranger | PBR&B / dark alt-R&B | 56 | C# minor | *planned* | |
+| 44 | Only Ever Haunted You | spooky-sweet dream pop | 84 | E minor verses, G major choruses | *planned* | |
+| 45 | One Earbud Each | UK garage 2-step | 133 | C minor | *planned* | |
+| 46 | Send When I Land | cloud rap with sung hook | 72 | B major | *planned* | |
+| 47 | Who Made the Mac | New Orleans bounce | 100 | C mixolydian | *planned* | |
+| 48 | My Car Remembers | 90s group slow jam | 65 | Ab major | *planned* | |
+| 49 | Until It Looks Right | folk kitchen waltz | 105 | F major | *planned* | |
+| 50 | Nana Said Six | UK drill | 142 | F# minor (harmonic minor) | *planned* | |
+| 51 | Snow Globe Town | 80s-style Christmas power ballad | 76 | Db major (final chorus up a whole step in Eb) | *planned* | |
+| 52 | Disco Nap | nu-disco | 116 | F major | *planned* | |
 <!-- tracks:end -->
 
 The plan for all 52 (genre, BPM, key, groove, palette, story and hook, chosen so no two songs resemble each other) is in [SLATE.md](SLATE.md).
