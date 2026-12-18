@@ -10,10 +10,12 @@ Mm-mm, mm-mm-mm
 
 *(the app's two-note "no result" chime)*
 
+No results found
+
 ## Verse 1
 
 Half past two. My phone's all ears.\
-I hum the only bit I've got.\
+I rock and hum the bit I've got.\
 Forums swear it's an ice-cream van;\
 the man in the record shop says it's not.
 
@@ -36,7 +38,7 @@ Just you at the sink back then
 Morning comes. I ring you, Mum.\
 I hum; you laugh above the sink:\
 "That old thing? Oh, I made it up\
-the week that you wouldn't sleep, not a wink."
+the week you wouldn't sleep a wink."
 
 ## Pre-Chorus 2
 
