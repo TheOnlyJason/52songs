@@ -77,7 +77,7 @@ ${common(ww, 'compose')}
 If week-${ww}/ already holds files but .work/week-${ww}/compose.json does not exist, an earlier attempt was interrupted: read what is there and continue from it instead of starting over.
 
 YOUR BRIEF
-Read .work/concepts/week-${ww}.json. Genre, BPM, key, feel, chord progression, palette, signature sound, story and hook lyric were chosen so that all 52 songs differ from one another, so the song must stay recognisably this brief. Inside it you are the artist: sharpen lyrics, melody, arrangement and sound wherever that makes a better record. If the brief has editor_notes, they are an A&R editor's corrections to the brief: apply what concerns this week (the notes also discuss other weeks; ignore those parts). Read .work/concepts/slate_table.md so you know what the neighbouring songs are and do not drift toward them.
+Read .work/concepts/week-${ww}.json. Genre, BPM, key, feel, chord progression, palette, signature sound, story and hook lyric were chosen so that all 52 songs differ from one another, so the song must stay recognisably this brief. Inside it you are the artist: sharpen lyrics, melody, arrangement and sound wherever that makes a better record. If the brief has editor_notes, they are an A&R editor's corrections to the brief: apply what concerns this week (the notes also discuss other weeks; ignore those parts). If the brief has distinctiveness_notes, they name what already finished weeks own (story details, signature moves, guide voice, chord order): steer clear of those. Read .work/concepts/slate_table.md so you know what the neighbouring songs are and do not drift toward them.
 
 DONE MEANS
 - week-${ww}/song.rb, lyrics.md, README.md and preview.mp3 exist and follow CLAUDE.md exactly.
