@@ -22,7 +22,7 @@ if len(songs) < 2:
 
 def sec(s, pred):
     return next((x for x in s["sections"] if pred(x)), None)
-def hook_sec(s): return sec(s, lambda x: x["hook"]) or sec(s, lambda x: re.search("chorus", x["name"], re.I))
+def hook_sec(s): return sec(s, lambda x: x["hook"]) or sec(s, lambda x: re.search("chorus", x["name"], re.I) and not re.match(r"\s*pre", x["name"], re.I))
 def verse_sec(s): return sec(s, lambda x: re.search("verse", x["name"], re.I))
 def loop_sim(a, b):
     if not a or not b: return 0.0

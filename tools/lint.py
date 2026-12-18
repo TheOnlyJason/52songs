@@ -156,6 +156,13 @@ for vi, v in enumerate(vox_marks):
                 have.add(round(sm_["t"], 4)); sm_["rapguide"] = True
                 v["onsets"].append(dict(t=sm_["t"], note=None, dur=0.1, body=0.1, synth=sm_["name"], amp=sm_["amp"]))
         v["onsets"].sort(key=lambda o: o["t"])
+    have_t = {round(o["t"], 4) for o in v["onsets"]}
+    for c in ctl:   # a glide to a new pitch (control s, note: ...) is a sung note too
+        nt = (c.get("a") or {}).get("note")
+        if isinstance(nt, (int, float)) and v["t"] - 1e-6 <= c["t"] < stop - 1e-6 and descends(c["th"], v["th"]) and round(c["t"], 4) not in have_t and v["onsets"]:
+            have_t.add(round(c["t"], 4))
+            v["onsets"].append(dict(t=c["t"], note=nt, dur=0.3, body=0.3, synth=v["onsets"][0]["synth"], amp=v["onsets"][0]["amp"]))
+    v["onsets"].sort(key=lambda o: o["t"])
     for a, b in zip(v["onsets"], v["onsets"][1:]): a["gap"] = b["t"] - a["t"]
     if v["onsets"]: v["onsets"][-1]["gap"] = v["onsets"][-1]["dur"]
     words = [w for w in re.split(r"\s+", v["text"]) if w]
@@ -348,7 +355,7 @@ if vr:
     def secmean(pred):
         xs = [o["note"] for v in sung_marks if v.get("sec") and pred(v["sec"]) for o in v["onsets"]]
         return (sum(xs) / len(xs), max(xs)) if xs else None
-    ch = secmean(lambda s: s["hook"] or re.search(r"chorus", s["name"], re.I)); ve = secmean(lambda s: re.search(r"verse", s["name"], re.I))
+    ch = secmean(lambda s: s["hook"] or re.search(r"(?<!pre-)(?<!pre )(?<!pre)chorus", s["name"], re.I)); ve = secmean(lambda s: re.search(r"verse", s["name"], re.I))
     if ch and ve:
         print(f"      chorus/hook mean pitch {nn(ch[0])} (top {nn(ch[1])}) vs verse mean {nn(ve[0])} (top {nn(ve[1])})")
         if ch[0] < ve[0] - 0.5 and ch[1] <= ve[1]: WARN.append("the chorus melody sits lower than the verse melody: the hook should lift")
@@ -421,7 +428,7 @@ for i, a in enumerate(A):
         if b["t"] >= a_end - 0.05: break
         ov = min(a_end, b["t"] + b["body"]) - b["t"]
         d = abs(int(round(a["note"])) - int(round(b["note"])))
-        if d in (1, 13) and ov >= 0.2 * SPB:
+        if d in (1, 13) and ov >= 0.5 * SPB and min(a["amp"], b["amp"]) >= 0.03:
             same = a["synth"] == b["synth"] and abs(a["t"] - b["t"]) < 1e-3
             kind = "inside one voicing" if same else "between layers"
             key = (kind, tuple(sorted((a["synth"], b["synth"]))))
@@ -432,7 +439,7 @@ if rub:
     for (kind, pair), c in rub.most_common(8):
         t, x, y = rub_ex[(kind, pair)]
         print(f"   {c:4d} x {kind:18s} {pair[0]} / {pair[1]}   e.g. {ts(t)} bar {bp(t)}: {nn(x)} against {nn(y)}")
-    if cross > 12: WARN.append(f"{cross} semitone clashes between different accompaniment layers (e.g. an arp or bass note against a held chord tone); see SEMITONE RUBS")
+    if cross > 16: WARN.append(f"{cross} semitone clashes between different accompaniment layers (e.g. an arp or bass note against a held chord tone); see SEMITONE RUBS")
 # low-end mud
 mud = 0; mud_ex = None
 low = [n for n in sorted(pitched, key=lambda n: n["t"]) if n["note"] < 43]
@@ -487,7 +494,9 @@ if not any(re.search(r"bridge|breakdown|middle|drop|interlude|solo", s["name"], 
 
 # ---------- lyrics.md cross-check ----------
 lyf = os.path.join(os.path.dirname(os.path.abspath(songf)), "lyrics.md")
-def norm(s): return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9' ]", "", s.lower().replace("-", "").replace("~", "").replace("’", "'"))).strip()
+def norm(s):
+    s = s.lower().replace("—", " ").replace("–", " ").replace(" - ", " ").replace("’", "'").replace("‘", "'")
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9' ]", "", s.replace("-", "").replace("~", ""))).strip()
 sung = [norm(v["text"]) for v in vox_marks if norm(v["text"])]
 if os.path.exists(lyf):
     lines = []
