@@ -28,10 +28,22 @@ module SP52Client
     sleep 0.5
   end
 
+  # The version of the private runtime that tools/sp52_patch.rb builds (changes whenever that script changes).
+  def self.wanted_version
+    require 'digest'
+    Digest::SHA1.hexdigest(File.read(File.join(__dir__, "sp52_patch.rb")))
+  end
+
   def self.ensure_installed
-    return if File.exist?(SRV)
+    return if File.exist?(SRV) && (File.read("/opt/sp52/VERSION") rescue nil) == wanted_version
     abort("Sonic Pi is not installed. Run: bash tools/setup_audio.sh") unless File.exist?("/usr/lib/sonic-pi/app/server/ruby/bin/sonic-pi-server.rb")
-    system({ "LC_ALL" => "C.UTF-8" }, "ruby", File.join(__dir__, "sp52_patch.rb")) or abort("could not build /opt/sp52")
+    FileUtils.mkdir_p(WORK)
+    File.open("#{WORK}/build.lock", "w") do |f|
+      f.flock(File::LOCK_EX) # one builder at a time; others wait and then find it up to date
+      unless File.exist?(SRV) && (File.read("/opt/sp52/VERSION") rescue nil) == wanted_version
+        system({ "LC_ALL" => "C.UTF-8" }, "ruby", File.join(__dir__, "sp52_patch.rb"), out: File::NULL) or abort("could not build /opt/sp52")
+      end
+    end
   end
 
   # Yields {base:, trace_dir:} for an exclusively locked server slot of the given pool.
@@ -62,7 +74,9 @@ module SP52Client
     counter = "#{WORK}/#{pool}#{slot}.runs"
     runs = (File.read(counter).to_i rescue 0)
     pat = "sonic-pi-server.rb -u #{base} "
-    kill_slot(base) if running?(pat) && runs >= MAX_RUNS_PER_SERVER[pool]
+    verfile = "#{WORK}/#{pool}#{slot}.ver"
+    stale = (File.read(verfile) rescue nil) != wanted_version   # the server was booted from an older runtime build
+    kill_slot(base) if running?(pat) && (runs >= MAX_RUNS_PER_SERVER[pool] || stale)
     unless running?(pat)
       boot.flock(File::LOCK_EX) # boot servers one at a time
       kill_slot(base)
@@ -76,6 +90,7 @@ module SP52Client
       90.times { sleep 1; (ok = true; break) if File.read(log).include?("successfully booted") }
       boot.flock(File::LOCK_UN)
       abort("Sonic Pi server failed to boot; see #{log}") unless ok
+      File.write(verfile, wanted_version)
       sleep 2
       runs = 0
     end

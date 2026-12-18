@@ -446,6 +446,24 @@ if mud > 8:
     WARN.append(f"{mud} overlaps of two different notes below G2 (muddy low end), e.g. {ts(t)}: {s1} {nn(x)} with {s2} {nn(y)}; shorten bass notes or keep one bass voice")
 lowch = [n for n in acc if n["chord"] and n["note"] < 45]
 if len(lowch) > 20: INFO.append(f"{len(lowch)} chord tones voiced below A2: low chord voicings get muddy; voice chords from about C3 up and leave the lows to the bass")
+# pitched samples against the key
+try: FACTS = json.load(open(os.path.join(HERE, "sample_facts.json")))
+except Exception: FACTS = {}
+if decl and FACTS:
+    scale = {(decl[0] + i) % 12 for i in SCALES[decl[1]]}
+    off = collections.Counter(); detuned = collections.Counter()
+    for x in samples:
+        f = FACTS.get(x["name"])
+        if not f or f["tonal"] < 50 or f["pitch"] < 43 or f["audible"] < 0.12 or x["amp"] < 0.05: continue
+        r = abs(x["rate"]) if isinstance(x["rate"], (int, float)) and x["rate"] else 1.0
+        p_ = f["pitch"] + 12 * math.log2(r); pc = int(round(p_)) % 12; cents = (p_ - round(p_)) * 100
+        if abs(cents) > 30: detuned[(x["name"], round(cents / 10) * 10)] += 1
+        elif pc not in scale: off[(x["name"], pc)] += 1
+    for (nm, pc), c in off.most_common(6):
+        up = next(d for d in range(1, 7) if (pc + d) % 12 in scale); dn = next(d for d in range(1, 7) if (pc - d) % 12 in scale)
+        WARN.append(f"sample {nm} is pitched and sounds as {NAMES[pc]} ({c}x), which is outside {key_decl}: retune it (rpitch {'+' if up <= dn else '-'}{min(up, dn)} more gives {NAMES[(pc + up) % 12] if up <= dn else NAMES[(pc - dn) % 12]}) unless the chromatic colour is deliberate")
+    for (nm, cents), c in detuned.most_common(4):
+        WARN.append(f"sample {nm} sounds about {cents:+d} cents away from concert pitch ({c}x): it will sound out of tune against the synths; correct it with a fractional rpitch (see docs/samples.md)")
 # double sample hits
 dbl = collections.Counter((s["name"], round(s["t"], 3)) for s in samples)
 nd = sum(1 for c in dbl.values() if c > 1)

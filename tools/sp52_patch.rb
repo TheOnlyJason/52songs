@@ -7,9 +7,12 @@
 #     3 minute song "plays" in seconds. Used by tools/check.rb. Audio renders never use fast mode.
 # The installed Sonic Pi under /usr/lib/sonic-pi is left untouched.
 require 'fileutils'
+require 'digest'
 SRC = "/usr/lib/sonic-pi/app/server"
-DST = "/opt/sp52/app/server"
-FileUtils.rm_rf("/opt/sp52")
+FINAL = "/opt/sp52"
+STAGE = "/opt/sp52.build.#{Process.pid}"
+DST = "#{STAGE}/app/server"
+FileUtils.rm_rf(STAGE)
 FileUtils.mkdir_p(DST)
 FileUtils.cp_r("#{SRC}/ruby", "#{DST}/ruby")
 FileUtils.ln_s("#{SRC}/erlang", "#{DST}/erlang")
@@ -37,6 +40,17 @@ File.write("#{LIB}/sp52.rb", <<~'RUBY')
         File.write("#{DIR || '/tmp'}/threads.txt", dump)
       end
     end
+    # Stem rendering: tools/render.rb sets the mode at the top of a run. A thread becomes a "vocal guide"
+    # thread when it logs a VOX:/RAP: marker; threads it spawns inherit that.
+    class << self; attr_accessor :mode; end   # nil (everything plays) | :vox_only | :no_vox
+    def self.mark_vox(text)
+      Thread.current.thread_variable_set(:sp52_vox, true) if text.to_s =~ /\A"?\s*(VOX|RAP)\s*[:|]/i
+    end
+    def self.muted?
+      m = @mode or return false
+      v = Thread.current.thread_variable_get(:sp52_vox)
+      (m == :vox_only && !v) || (m == :no_vox && v)
+    end
     def self.emit(job, h)
       return unless DIR && job
       line = JSON.generate(h)
@@ -63,6 +77,7 @@ patch "runtime.rb", "require sp52",
 patch "runtime.rb", "trace user messages and warnings",
   "      delayed_messages << [m_type, m]\n",
   "      delayed_messages << [m_type, m]\n" \
+  "      SP52.mark_vox(m) if m_type == 1\n" \
   "      SP52.emit(__current_job_id, {k: 'm', ty: m_type, t: __current_local_run_time, th: Thread.current.object_id, x: m.to_s}) if m_type != 0 || m.to_s.start_with?('!!')\n"
 
 patch "runtime.rb", "fast: do not queue GUI log messages",
@@ -88,11 +103,13 @@ patch "server.rb", "fast: drop timestamped audio bundles",
 
 patch "lang/sound.rb", "trace samples",
   "        add_arg_slide_times!(args_h, info)\n        args_h[:buf] = buf_id\n",
+  "        return BlankNode.new(args_h) if SP52.muted?\n" \
   "        SP52.emit(#{EV}, k: 'p', path: path.to_s, dur: (buf_info.duration rescue nil), a: SP52.clean(args_h)})\n" \
   "        add_arg_slide_times!(args_h, info)\n        args_h[:buf] = buf_id\n"
 
 patch "lang/sound.rb", "trace synths",
   "        add_arg_slide_times!(processed_args, info) if info\n        out_bus = current_out_bus\n        trigger_synth(synth_name, processed_args, group, info, false, out_bus)\n",
+  "        return BlankNode.new(args_h) if SP52.muted?\n" \
   "        sp52_args = SP52.clean(processed_args)\n" \
   "        add_arg_slide_times!(processed_args, info) if info\n        out_bus = current_out_bus\n" \
   "        sp52_node = trigger_synth(synth_name, processed_args, group, info, false, out_bus)\n" \
@@ -101,6 +118,7 @@ patch "lang/sound.rb", "trace synths",
 
 patch "lang/sound.rb", "trace chords",
   "        # Scale down amplitude based on number of notes in chord\n",
+  "        return BlankNode.new(args_h) if SP52.muted?\n" \
   "        SP52.emit(#{EV}, k: 's', synth: sn.to_s, chord: true, a: SP52.clean({note: notes}.merge(args_h))})\n" \
   "        # Scale down amplitude based on number of notes in chord\n"
 
@@ -117,6 +135,7 @@ patch "lang/sound.rb", "trace fx",
 patch "runtime.rb", "trace thread parentage",
   "          main_in_thread = Thread.current\n          main_in_thread.priority = 10\n",
   "          main_in_thread = Thread.current\n          main_in_thread.priority = 10\n" \
+  "          main_in_thread.thread_variable_set(:sp52_vox, parent_t.thread_variable_get(:sp52_vox))\n" \
   "          SP52.emit(job_id, {k: 'th', th: main_in_thread.object_id, parent: parent_t.object_id})\n"
 
 patch "synthtracker.rb", "fast: threads do not wait for synth nodes that are never created",
@@ -140,4 +159,9 @@ patch "incomingevents.rb", "event queue must not block its own consumer",
   File.write(path, %(require_relative "#{rel}"\n) + File.read(path, encoding: "UTF-8"), encoding: "UTF-8")
 end
 
-puts "sp52: patched Sonic Pi runtime built at /opt/sp52"
+File.write("#{STAGE}/VERSION", Digest::SHA1.hexdigest(File.read(__FILE__)))
+old = "#{FINAL}.old.#{Process.pid}"
+File.rename(FINAL, old) if File.exist?(FINAL)
+File.rename(STAGE, FINAL)
+FileUtils.rm_rf(old)
+puts "sp52: patched Sonic Pi runtime built at #{FINAL}"

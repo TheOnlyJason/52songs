@@ -5,15 +5,24 @@
 # next to the script: preview.mp3, spectrogram.png, render-report.txt (the report is also printed).
 # Takes the song's length plus about 20 s. Up to 4 renders can run at the same time.
 # Run tools/check.rb first: it finds errors and musical problems in seconds.
+#   --vox   also renders the vocal guide alone (in parallel when a render slot is free) and reports its
+#           level against the backing per section: the direct test for a buried or masked lead.
 # Exit code: 0 ok, 1 Sonic Pi error (message printed), 2 did not finish in time, 3 analysis failed.
 require_relative "sp52_lib"
 
-song = File.expand_path(ARGV[0] || abort("usage: render.rb SONG.rb [--max SECONDS] [--keep-wav]"))
+song = File.expand_path(ARGV[0] || abort("usage: render.rb SONG.rb [--vox] [--max SECONDS] [--keep-wav]"))
+stem = (i = ARGV.index("--stem")) ? ARGV[i + 1] : nil          # internal: render only the vocal guide to --stem-out
 max  = (i = ARGV.index("--max")) ? ARGV[i + 1].to_f : 300.0
 keep = ARGV.include?("--keep-wav")
 dir  = File.dirname(song)
-code = File.read(song)
-wav  = "#{SP52Client::WORK}/#{File.basename(dir)}-#{Process.pid}.wav"
+# the mode switch shares line 1 with the header comment, so error line numbers stay true
+code = "::SP52.mode = #{stem == 'vox' ? ':vox_only' : 'nil'}; " + File.read(song)
+wav  = stem ? ARGV[ARGV.index("--stem-out") + 1] : "#{SP52Client::WORK}/#{File.basename(dir)}-#{Process.pid}.wav"
+stem_wav = "#{SP52Client::WORK}/#{File.basename(dir)}-#{Process.pid}.vox.wav"
+stem_pid = nil
+if ARGV.include?("--vox") && !stem
+  stem_pid = spawn("ruby", __FILE__, song, "--stem", "vox", "--stem-out", stem_wav, "--max", max.to_s, out: File::NULL, err: File::NULL)
+end
 res = late = nil
 SP52Client.with_server(:render) do |srv|
   tx = UDPSocket.new
@@ -30,6 +39,12 @@ SP52Client.with_server(:render) do |srv|
   SP52Client.kill_slot(srv[:base]) unless res[:status] == :done # never reuse a server after an abnormal end
 end
 
+if stem
+  exit(res[:status] == :done ? 0 : 1)
+end
+if res[:status] != :done && stem_pid
+  (Process.kill("TERM", stem_pid) rescue nil); (Process.wait(stem_pid) rescue nil); (File.delete(stem_wav) rescue nil)
+end
 case res[:status]
 when :error
   puts "RENDER FAILED: Sonic Pi raised an error after #{res[:seconds].round(1)}s of playback:"
@@ -48,8 +63,17 @@ if late && !late.empty?
   report += "TIMING: Sonic Pi logged #{late.size} timing warnings while playing (first at #{late[0]['t'].round(1)}s: #{late[0]['x'].to_s[0, 70]}). " \
             "Reduce simultaneous voices, long releases or fx instances.\n"
 end
-puts report
 ok = $?.success?
+if stem_pid
+  Process.wait(stem_pid)
+  if $?.success? && File.exist?(stem_wav)
+    report += IO.popen(["python3", File.join(__dir__, "stem.py"), wav, stem_wav, dir], err: [:child, :out], &:read)
+  else
+    report += "VOCAL GUIDE vs BACKING: the vocal-guide-only render failed\n"
+  end
+  File.delete(stem_wav) rescue nil
+end
+puts report
 File.write(File.join(dir, "render-report.txt"), report) if ok # git-ignored; evidence for reviewers
 File.delete(wav) unless keep
 puts "kept wav: #{wav}" if keep

@@ -1,0 +1,1652 @@
+{
+"ambi_choir": {
+"air": 0.0,
+"audible": 1.29,
+"len": 1.572,
+"low": 0.0,
+"peak": 0.623,
+"pitch": 75.54,
+"rms_db": -19.4,
+"tonal": 59.2
+},
+"ambi_dark_woosh": {
+"air": 0.0,
+"audible": 3.08,
+"len": 3.702,
+"low": 64.8,
+"peak": 0.875,
+"pitch": 36.83,
+"rms_db": -17.4,
+"tonal": 33.7
+},
+"ambi_drone": {
+"air": 0.0,
+"audible": 4.41,
+"len": 4.408,
+"low": 0.0,
+"peak": 0.471,
+"pitch": 72.24,
+"rms_db": -18.4,
+"tonal": 39.1
+},
+"ambi_glass_hum": {
+"air": 0.0,
+"audible": 9.13,
+"len": 10.0,
+"low": 0.0,
+"peak": 0.407,
+"pitch": 57.0,
+"rms_db": -20.3,
+"tonal": 78.6
+},
+"ambi_glass_rub": {
+"air": 0.0,
+"audible": 3.11,
+"len": 3.149,
+"low": 0.0,
+"peak": 1.194,
+"pitch": 77.99,
+"rms_db": -10.3,
+"tonal": 99.9
+},
+"ambi_haunted_hum": {
+"air": 0.7,
+"audible": 8.96,
+"len": 9.782,
+"low": 87.2,
+"peak": 0.351,
+"pitch": 49.76,
+"rms_db": -24.3,
+"tonal": 81.4
+},
+"ambi_lunar_land": {
+"air": 6.0,
+"audible": 7.36,
+"len": 7.394,
+"low": 0.0,
+"peak": 0.869,
+"pitch": 87.9,
+"rms_db": -25.8,
+"tonal": 7.4
+},
+"ambi_piano": {
+"air": 0.0,
+"audible": 2.01,
+"len": 2.812,
+"low": 99.5,
+"peak": 0.932,
+"pitch": 33.98,
+"rms_db": -9.4,
+"tonal": 92.9
+},
+"ambi_sauna": {
+"air": 27.7,
+"audible": 8.21,
+"len": 9.0,
+"low": 7.1,
+"peak": 0.992,
+"pitch": 41.78,
+"rms_db": -17.9,
+"tonal": 3.0
+},
+"ambi_soft_buzz": {
+"air": 0.1,
+"audible": 0.75,
+"len": 0.782,
+"low": 19.7,
+"peak": 0.513,
+"pitch": 64.32,
+"rms_db": -19.7,
+"tonal": 33.8
+},
+"ambi_swoosh": {
+"air": 0.0,
+"audible": 1.78,
+"len": 1.848,
+"low": 31.3,
+"peak": 0.688,
+"pitch": 62.85,
+"rms_db": -18.5,
+"tonal": 23.7
+},
+"bass_dnb_f": {
+"air": 0.6,
+"audible": 0.87,
+"len": 0.871,
+"low": 80.1,
+"peak": 0.78,
+"pitch": 41.03,
+"rms_db": -11.8,
+"tonal": 42.8
+},
+"bass_drop_c": {
+"air": 0.2,
+"audible": 2.36,
+"len": 2.359,
+"low": 47.1,
+"peak": 1.111,
+"pitch": 35.69,
+"rms_db": -13.4,
+"tonal": 18.9
+},
+"bass_hard_c": {
+"air": 0.6,
+"audible": 1.5,
+"len": 1.5,
+"low": 53.5,
+"peak": 1.347,
+"pitch": 35.96,
+"rms_db": -9.4,
+"tonal": 26.3
+},
+"bass_hit_c": {
+"air": 0.0,
+"audible": 0.45,
+"len": 0.609,
+"low": 98.5,
+"peak": 1.414,
+"pitch": 37.5,
+"rms_db": -12.9,
+"tonal": 5.7
+},
+"bass_thick_c": {
+"air": 0.0,
+"audible": 3.95,
+"len": 3.968,
+"low": 80.5,
+"peak": 1.391,
+"pitch": 35.96,
+"rms_db": -6.0,
+"tonal": 71.7
+},
+"bass_trance_c": {
+"air": 0.0,
+"audible": 3.62,
+"len": 3.611,
+"low": 86.6,
+"peak": 1.251,
+"pitch": 35.83,
+"rms_db": -10.4,
+"tonal": 46.7
+},
+"bass_voxy_c": {
+"air": 0.1,
+"audible": 6.24,
+"len": 6.235,
+"low": 1.4,
+"peak": 1.214,
+"pitch": 55.07,
+"rms_db": -15.5,
+"tonal": 8.4
+},
+"bass_voxy_hit_c": {
+"air": 0.0,
+"audible": 0.28,
+"len": 0.457,
+"low": 57.7,
+"peak": 0.904,
+"pitch": 35.96,
+"rms_db": -16.6,
+"tonal": 45.2
+},
+"bass_woodsy_c": {
+"air": 0.0,
+"audible": 3.22,
+"len": 3.252,
+"low": 98.9,
+"peak": 1.331,
+"pitch": 35.92,
+"rms_db": -4.9,
+"tonal": 74.4
+},
+"bd_808": {
+"air": 0.0,
+"audible": 0.22,
+"len": 0.56,
+"low": 100.0,
+"peak": 0.763,
+"pitch": 31.04,
+"rms_db": -18.4,
+"tonal": 14.1
+},
+"bd_ada": {
+"air": 0.0,
+"audible": 0.1,
+"len": 0.102,
+"low": 99.3,
+"peak": 1.0,
+"pitch": 31.97,
+"rms_db": -9.1,
+"tonal": 32.0
+},
+"bd_boom": {
+"air": 0.0,
+"audible": 1.63,
+"len": 1.714,
+"low": 100.0,
+"peak": 1.299,
+"pitch": 34.47,
+"rms_db": -8.5,
+"tonal": 100.0
+},
+"bd_fat": {
+"air": 0.0,
+"audible": 0.22,
+"len": 0.232,
+"low": 99.9,
+"peak": 0.498,
+"pitch": 32.41,
+"rms_db": -13.5,
+"tonal": 38.8
+},
+"bd_gas": {
+"air": 0.0,
+"audible": 0.27,
+"len": 0.447,
+"low": 100.0,
+"peak": 1.0,
+"pitch": 31.28,
+"rms_db": -15.0,
+"tonal": 89.3
+},
+"bd_haus": {
+"air": 0.0,
+"audible": 0.22,
+"len": 0.22,
+"low": 99.9,
+"peak": 1.402,
+"pitch": 33.27,
+"rms_db": -4.0,
+"tonal": 41.8
+},
+"bd_klub": {
+"air": 0.0,
+"audible": 0.35,
+"len": 0.369,
+"low": 100.0,
+"peak": 1.406,
+"pitch": 31.97,
+"rms_db": -2.2,
+"tonal": 94.0
+},
+"bd_mehackit": {
+"air": 0.0,
+"audible": 0.6,
+"len": 0.85,
+"low": 99.1,
+"peak": 1.392,
+"pitch": 27.65,
+"rms_db": -6.9,
+"tonal": 58.9
+},
+"bd_pure": {
+"air": 0.0,
+"audible": 0.42,
+"len": 0.433,
+"low": 100.0,
+"peak": 0.954,
+"pitch": 30.32,
+"rms_db": -8.3,
+"tonal": 89.3
+},
+"bd_sone": {
+"air": 0.0,
+"audible": 0.39,
+"len": 0.409,
+"low": 99.9,
+"peak": 1.199,
+"pitch": 31.04,
+"rms_db": -3.6,
+"tonal": 21.5
+},
+"bd_tek": {
+"air": 0.0,
+"audible": 0.23,
+"len": 0.24,
+"low": 100.0,
+"peak": 1.414,
+"pitch": 35.96,
+"rms_db": -3.8,
+"tonal": 46.6
+},
+"bd_zome": {
+"air": 0.0,
+"audible": 0.32,
+"len": 0.46,
+"low": 98.9,
+"peak": 1.39,
+"pitch": 32.41,
+"rms_db": -9.1,
+"tonal": 17.9
+},
+"bd_zum": {
+"air": 0.0,
+"audible": 0.13,
+"len": 0.132,
+"low": 98.1,
+"peak": 1.313,
+"pitch": 41.94,
+"rms_db": -5.9,
+"tonal": 25.2
+},
+"drum_bass_hard": {
+"air": 0.0,
+"audible": 0.5,
+"len": 0.695,
+"low": 99.9,
+"peak": 1.0,
+"pitch": 36.32,
+"rms_db": -10.4,
+"tonal": 39.7
+},
+"drum_bass_soft": {
+"air": 0.0,
+"audible": 0.41,
+"len": 0.562,
+"low": 99.9,
+"peak": 0.983,
+"pitch": 36.14,
+"rms_db": -17.4,
+"tonal": 30.3
+},
+"drum_cowbell": {
+"air": 0.3,
+"audible": 0.33,
+"len": 0.35,
+"low": 0.0,
+"peak": 0.814,
+"pitch": 91.47,
+"rms_db": -11.3,
+"tonal": 91.1
+},
+"drum_cymbal_closed": {
+"air": 77.8,
+"audible": 0.14,
+"len": 0.207,
+"low": 0.1,
+"peak": 0.906,
+"pitch": 125.07,
+"rms_db": -23.8,
+"tonal": 17.6
+},
+"drum_cymbal_hard": {
+"air": 26.7,
+"audible": 1.13,
+"len": 1.639,
+"low": 0.1,
+"peak": 0.997,
+"pitch": 62.68,
+"rms_db": -23.2,
+"tonal": 19.9
+},
+"drum_cymbal_open": {
+"air": 45.5,
+"audible": 1.38,
+"len": 1.804,
+"low": 0.0,
+"peak": 0.984,
+"pitch": 105.06,
+"rms_db": -19.2,
+"tonal": 6.9
+},
+"drum_cymbal_pedal": {
+"air": 59.8,
+"audible": 0.13,
+"len": 0.272,
+"low": 0.4,
+"peak": 0.734,
+"pitch": 64.04,
+"rms_db": -22.6,
+"tonal": 5.9
+},
+"drum_cymbal_soft": {
+"air": 55.4,
+"audible": 0.92,
+"len": 0.95,
+"low": 0.6,
+"peak": 0.623,
+"pitch": 62.68,
+"rms_db": -26.1,
+"tonal": 8.2
+},
+"drum_heavy_kick": {
+"air": 0.0,
+"audible": 0.22,
+"len": 0.27,
+"low": 99.9,
+"peak": 1.0,
+"pitch": 31.74,
+"rms_db": -11.3,
+"tonal": 33.7
+},
+"drum_roll": {
+"air": 1.7,
+"audible": 6.01,
+"len": 6.242,
+"low": 1.5,
+"peak": 0.7,
+"pitch": 58.06,
+"rms_db": -21.2,
+"tonal": 35.9
+},
+"drum_snare_hard": {
+"air": 6.6,
+"audible": 0.22,
+"len": 0.445,
+"low": 1.7,
+"peak": 1.0,
+"pitch": 55.63,
+"rms_db": -13.8,
+"tonal": 23.2
+},
+"drum_snare_soft": {
+"air": 6.8,
+"audible": 0.2,
+"len": 0.315,
+"low": 1.2,
+"peak": 0.525,
+"pitch": 55.57,
+"rms_db": -24.0,
+"tonal": 26.6
+},
+"drum_splash_hard": {
+"air": 36.6,
+"audible": 1.69,
+"len": 2.596,
+"low": 0.0,
+"peak": 0.984,
+"pitch": 105.66,
+"rms_db": -19.0,
+"tonal": 25.7
+},
+"drum_splash_soft": {
+"air": 41.8,
+"audible": 1.61,
+"len": 1.858,
+"low": 0.0,
+"peak": 0.43,
+"pitch": 105.3,
+"rms_db": -26.5,
+"tonal": 15.0
+},
+"drum_tom_hi_hard": {
+"air": 0.0,
+"audible": 0.52,
+"len": 0.738,
+"low": 0.2,
+"peak": 1.0,
+"pitch": 50.76,
+"rms_db": -13.2,
+"tonal": 91.8
+},
+"drum_tom_hi_soft": {
+"air": 0.0,
+"audible": 0.41,
+"len": 0.629,
+"low": 0.2,
+"peak": 0.499,
+"pitch": 50.76,
+"rms_db": -23.1,
+"tonal": 93.0
+},
+"drum_tom_lo_hard": {
+"air": 0.0,
+"audible": 0.85,
+"len": 1.0,
+"low": 98.5,
+"peak": 1.0,
+"pitch": 41.82,
+"rms_db": -12.2,
+"tonal": 90.6
+},
+"drum_tom_lo_soft": {
+"air": 0.0,
+"audible": 0.7,
+"len": 0.863,
+"low": 98.6,
+"peak": 0.537,
+"pitch": 41.82,
+"rms_db": -22.0,
+"tonal": 92.1
+},
+"drum_tom_mid_hard": {
+"air": 0.0,
+"audible": 0.64,
+"len": 0.734,
+"low": 96.8,
+"peak": 1.0,
+"pitch": 46.76,
+"rms_db": -12.3,
+"tonal": 88.0
+},
+"drum_tom_mid_soft": {
+"air": 0.0,
+"audible": 0.56,
+"len": 0.672,
+"low": 98.8,
+"peak": 0.635,
+"pitch": 46.76,
+"rms_db": -18.2,
+"tonal": 93.2
+},
+"elec_beep": {
+"air": 0.3,
+"audible": 0.11,
+"len": 0.106,
+"low": 0.1,
+"peak": 1.0,
+"pitch": 88.65,
+"rms_db": -13.4,
+"tonal": 19.7
+},
+"elec_bell": {
+"air": 0.0,
+"audible": 0.27,
+"len": 0.278,
+"low": 0.0,
+"peak": 1.0,
+"pitch": 59.96,
+"rms_db": -11.8,
+"tonal": 92.8
+},
+"elec_blip": {
+"air": 2.4,
+"audible": 0.16,
+"len": 0.158,
+"low": 9.1,
+"peak": 0.467,
+"pitch": 93.15,
+"rms_db": -27.8,
+"tonal": 41.9
+},
+"elec_blip2": {
+"air": 1.1,
+"audible": 0.19,
+"len": 0.184,
+"low": 1.6,
+"peak": 0.455,
+"pitch": 73.86,
+"rms_db": -20.4,
+"tonal": 84.6
+},
+"elec_blup": {
+"air": 0.0,
+"audible": 0.51,
+"len": 0.663,
+"low": 0.0,
+"peak": 1.414,
+"pitch": 54.01,
+"rms_db": -11.6,
+"tonal": 60.1
+},
+"elec_bong": {
+"air": 0.0,
+"audible": 0.29,
+"len": 0.346,
+"low": 0.9,
+"peak": 1.0,
+"pitch": 62.95,
+"rms_db": -14.7,
+"tonal": 79.8
+},
+"elec_chime": {
+"air": 16.3,
+"audible": 1.63,
+"len": 2.278,
+"low": 0.1,
+"peak": 1.0,
+"pitch": 94.67,
+"rms_db": -19.4,
+"tonal": 21.0
+},
+"elec_cymbal": {
+"air": 33.7,
+"audible": 0.46,
+"len": 0.563,
+"low": 0.0,
+"peak": 1.0,
+"pitch": 110.94,
+"rms_db": -12.2,
+"tonal": 38.5
+},
+"elec_filt_snare": {
+"air": 0.5,
+"audible": 1.2,
+"len": 1.516,
+"low": 0.1,
+"peak": 0.824,
+"pitch": 100.99,
+"rms_db": -21.5,
+"tonal": 21.1
+},
+"elec_flip": {
+"air": 0.0,
+"audible": 0.04,
+"len": 0.075,
+"low": 80.2,
+"peak": 1.414,
+"pitch": 48.49,
+"rms_db": -11.3,
+"tonal": 42.8
+},
+"elec_fuzz_tom": {
+"air": 0.4,
+"audible": 0.37,
+"len": 0.372,
+"low": 99.0,
+"peak": 1.18,
+"pitch": 40.08,
+"rms_db": -8.2,
+"tonal": 97.6
+},
+"elec_hi_snare": {
+"air": 8.0,
+"audible": 0.2,
+"len": 0.197,
+"low": 2.0,
+"peak": 1.0,
+"pitch": 59.96,
+"rms_db": -17.5,
+"tonal": 15.8
+},
+"elec_hollow_kick": {
+"air": 0.0,
+"audible": 0.11,
+"len": 0.156,
+"low": 98.3,
+"peak": 1.414,
+"pitch": 35.42,
+"rms_db": -9.7,
+"tonal": 49.9
+},
+"elec_lo_snare": {
+"air": 0.0,
+"audible": 0.61,
+"len": 0.661,
+"low": 62.9,
+"peak": 1.0,
+"pitch": 29.56,
+"rms_db": -11.9,
+"tonal": 46.3
+},
+"elec_mid_snare": {
+"air": 0.0,
+"audible": 0.36,
+"len": 0.726,
+"low": 10.9,
+"peak": 1.0,
+"pitch": 33.88,
+"rms_db": -22.4,
+"tonal": 7.8
+},
+"elec_ping": {
+"air": 0.3,
+"audible": 0.19,
+"len": 0.212,
+"low": 0.6,
+"peak": 0.46,
+"pitch": 81.07,
+"rms_db": -19.7,
+"tonal": 99.0
+},
+"elec_plip": {
+"air": 0.0,
+"audible": 0.14,
+"len": 0.199,
+"low": 95.0,
+"peak": 1.414,
+"pitch": 89.36,
+"rms_db": -19.4,
+"tonal": 3.3
+},
+"elec_pop": {
+"air": 0.0,
+"audible": 0.09,
+"len": 0.087,
+"low": 2.3,
+"peak": 1.0,
+"pitch": 71.74,
+"rms_db": -10.0,
+"tonal": 61.7
+},
+"elec_snare": {
+"air": 0.3,
+"audible": 0.37,
+"len": 0.389,
+"low": 53.6,
+"peak": 1.0,
+"pitch": 48.66,
+"rms_db": -15.6,
+"tonal": 49.8
+},
+"elec_soft_kick": {
+"air": 0.0,
+"audible": 0.09,
+"len": 0.136,
+"low": 82.0,
+"peak": 1.414,
+"pitch": 41.03,
+"rms_db": -12.9,
+"tonal": 44.5
+},
+"elec_tick": {
+"air": 0.0,
+"audible": 0.02,
+"len": 0.019,
+"low": 0.0,
+"peak": 1.414,
+"pitch": 84.0,
+"rms_db": -10.7,
+"tonal": 89.0
+},
+"elec_triangle": {
+"air": 100.0,
+"audible": 0.18,
+"len": 0.223,
+"low": 0.0,
+"peak": 0.76,
+"pitch": 116.49,
+"rms_db": -14.2,
+"tonal": 99.9
+},
+"elec_twang": {
+"air": 0.0,
+"audible": 0.58,
+"len": 0.624,
+"low": 4.4,
+"peak": 0.555,
+"pitch": 92.32,
+"rms_db": -21.2,
+"tonal": 17.0
+},
+"elec_twip": {
+"air": 8.4,
+"audible": 0.07,
+"len": 0.101,
+"low": 2.7,
+"peak": 1.414,
+"pitch": 70.47,
+"rms_db": -14.9,
+"tonal": 15.5
+},
+"elec_wood": {
+"air": 0.0,
+"audible": 0.41,
+"len": 0.478,
+"low": 53.7,
+"peak": 0.469,
+"pitch": 49.0,
+"rms_db": -23.6,
+"tonal": 21.2
+},
+"glitch_bass_g": {
+"air": 0.1,
+"audible": 1.7,
+"len": 1.931,
+"low": 81.1,
+"peak": 1.188,
+"pitch": 49.78,
+"rms_db": -15.1,
+"tonal": 51.4
+},
+"glitch_perc1": {
+"air": 1.7,
+"audible": 0.83,
+"len": 1.837,
+"low": 72.9,
+"peak": 1.171,
+"pitch": 47.69,
+"rms_db": -19.8,
+"tonal": 29.8
+},
+"glitch_perc2": {
+"air": 0.2,
+"audible": 0.57,
+"len": 0.928,
+"low": 88.3,
+"peak": 0.789,
+"pitch": 30.56,
+"rms_db": -18.2,
+"tonal": 31.6
+},
+"glitch_perc3": {
+"air": 0.1,
+"audible": 0.67,
+"len": 1.091,
+"low": 0.4,
+"peak": 0.59,
+"pitch": 66.83,
+"rms_db": -22.4,
+"tonal": 24.3
+},
+"glitch_perc4": {
+"air": 7.3,
+"audible": 0.44,
+"len": 0.928,
+"low": 1.9,
+"peak": 0.476,
+"pitch": 67.22,
+"rms_db": -28.2,
+"tonal": 6.1
+},
+"glitch_perc5": {
+"air": 3.3,
+"audible": 0.47,
+"len": 0.928,
+"low": 1.6,
+"peak": 0.493,
+"pitch": 83.06,
+"rms_db": -24.9,
+"tonal": 39.2
+},
+"glitch_robot1": {
+"air": 25.0,
+"audible": 0.92,
+"len": 1.023,
+"low": 5.0,
+"peak": 1.347,
+"pitch": 83.79,
+"rms_db": -15.3,
+"tonal": 9.4
+},
+"glitch_robot2": {
+"air": 18.2,
+"audible": 0.84,
+"len": 0.928,
+"low": 2.5,
+"peak": 1.283,
+"pitch": 82.27,
+"rms_db": -12.9,
+"tonal": 18.6
+},
+"guit_e_fifths": {
+"air": 0.0,
+"audible": 4.32,
+"len": 5.972,
+"low": 4.9,
+"peak": 1.048,
+"pitch": 65.91,
+"rms_db": -17.6,
+"tonal": 51.7
+},
+"guit_e_slide": {
+"air": 0.0,
+"audible": 1.82,
+"len": 4.325,
+"low": 6.9,
+"peak": 0.7,
+"pitch": 76.1,
+"rms_db": -21.4,
+"tonal": 48.9
+},
+"guit_em9": {
+"air": 0.0,
+"audible": 7.46,
+"len": 9.972,
+"low": 82.1,
+"peak": 0.87,
+"pitch": 39.93,
+"rms_db": -17.3,
+"tonal": 80.3
+},
+"guit_harmonics": {
+"air": 0.0,
+"audible": 2.32,
+"len": 3.532,
+"low": 0.0,
+"peak": 0.515,
+"pitch": 70.94,
+"rms_db": -27.6,
+"tonal": 68.1
+},
+"loop_3d_printer": {
+"air": 3.9,
+"audible": 7.96,
+"len": 7.959,
+"low": 6.5,
+"peak": 0.436,
+"pitch": 61.05,
+"rms_db": -21.1,
+"tonal": 13.6
+},
+"loop_amen": {
+"air": 14.0,
+"audible": 1.76,
+"len": 1.753,
+"low": 26.6,
+"peak": 1.314,
+"pitch": 46.13,
+"rms_db": -14.8,
+"tonal": 10.0
+},
+"loop_amen_full": {
+"air": 10.4,
+"audible": 6.86,
+"len": 6.857,
+"low": 35.7,
+"peak": 1.414,
+"pitch": 46.49,
+"rms_db": -8.2,
+"tonal": 13.3
+},
+"loop_breakbeat": {
+"air": 0.1,
+"audible": 1.91,
+"len": 1.905,
+"low": 97.8,
+"peak": 1.385,
+"pitch": 32.08,
+"rms_db": -6.3,
+"tonal": 92.6
+},
+"loop_compus": {
+"air": 14.1,
+"audible": 6.16,
+"len": 6.486,
+"low": 63.6,
+"peak": 1.084,
+"pitch": 36.94,
+"rms_db": -22.7,
+"tonal": 13.9
+},
+"loop_drone_g_97": {
+"air": 0.0,
+"audible": 4.95,
+"len": 4.948,
+"low": 79.8,
+"peak": 0.71,
+"pitch": 43.01,
+"rms_db": -13.7,
+"tonal": 53.4
+},
+"loop_electric": {
+"air": 16.5,
+"audible": 2.48,
+"len": 2.474,
+"low": 2.7,
+"peak": 0.629,
+"pitch": 74.77,
+"rms_db": -27.5,
+"tonal": 12.0
+},
+"loop_garzul": {
+"air": 1.2,
+"audible": 8.0,
+"len": 8.0,
+"low": 55.5,
+"peak": 1.23,
+"pitch": 35.63,
+"rms_db": -11.4,
+"tonal": 10.6
+},
+"loop_industrial": {
+"air": 9.7,
+"audible": 0.89,
+"len": 0.884,
+"low": 48.1,
+"peak": 1.414,
+"pitch": 37.82,
+"rms_db": -13.1,
+"tonal": 11.5
+},
+"loop_mehackit1": {
+"air": 11.4,
+"audible": 2.14,
+"len": 2.474,
+"low": 0.4,
+"peak": 1.235,
+"pitch": 83.69,
+"rms_db": -20.8,
+"tonal": 13.7
+},
+"loop_mehackit2": {
+"air": 9.0,
+"audible": 2.31,
+"len": 2.474,
+"low": 0.6,
+"peak": 1.309,
+"pitch": 75.47,
+"rms_db": -18.3,
+"tonal": 5.6
+},
+"loop_mika": {
+"air": 0.9,
+"audible": 8.0,
+"len": 8.0,
+"low": 51.3,
+"peak": 1.414,
+"pitch": 44.02,
+"rms_db": -12.9,
+"tonal": 18.8
+},
+"loop_perc1": {
+"air": 0.1,
+"audible": 2.19,
+"len": 2.474,
+"low": 27.3,
+"peak": 1.393,
+"pitch": 41.82,
+"rms_db": -14.5,
+"tonal": 16.0
+},
+"loop_perc2": {
+"air": 0.0,
+"audible": 2.48,
+"len": 2.474,
+"low": 16.3,
+"peak": 1.372,
+"pitch": 33.68,
+"rms_db": -20.5,
+"tonal": 4.5
+},
+"loop_safari": {
+"air": 0.1,
+"audible": 8.01,
+"len": 8.005,
+"low": 44.9,
+"peak": 1.29,
+"pitch": 38.14,
+"rms_db": -19.7,
+"tonal": 26.9
+},
+"loop_tabla": {
+"air": 0.3,
+"audible": 10.54,
+"len": 10.674,
+"low": 87.2,
+"peak": 0.46,
+"pitch": 45.33,
+"rms_db": -25.5,
+"tonal": 50.1
+},
+"loop_weirdo": {
+"air": 0.2,
+"audible": 4.95,
+"len": 4.948,
+"low": 31.4,
+"peak": 0.596,
+"pitch": 28.56,
+"rms_db": -26.1,
+"tonal": 25.3
+},
+"mehackit_phone1": {
+"air": 4.4,
+"audible": 0.55,
+"len": 1.237,
+"low": 41.3,
+"peak": 1.049,
+"pitch": 45.16,
+"rms_db": -21.7,
+"tonal": 18.9
+},
+"mehackit_phone2": {
+"air": 6.9,
+"audible": 0.53,
+"len": 1.273,
+"low": 12.7,
+"peak": 0.807,
+"pitch": 45.27,
+"rms_db": -24.2,
+"tonal": 2.5
+},
+"mehackit_phone3": {
+"air": 14.5,
+"audible": 0.91,
+"len": 1.837,
+"low": 21.1,
+"peak": 0.619,
+"pitch": 34.18,
+"rms_db": -27.6,
+"tonal": 2.8
+},
+"mehackit_phone4": {
+"air": 17.3,
+"audible": 0.63,
+"len": 1.531,
+"low": 19.1,
+"peak": 0.782,
+"pitch": 44.79,
+"rms_db": -25.0,
+"tonal": 3.2
+},
+"mehackit_robot1": {
+"air": 25.1,
+"audible": 0.82,
+"len": 0.928,
+"low": 0.9,
+"peak": 0.728,
+"pitch": 88.43,
+"rms_db": -21.6,
+"tonal": 6.4
+},
+"mehackit_robot2": {
+"air": 18.4,
+"audible": 0.89,
+"len": 1.023,
+"low": 0.9,
+"peak": 0.784,
+"pitch": 41.69,
+"rms_db": -22.9,
+"tonal": 0.5
+},
+"mehackit_robot3": {
+"air": 9.4,
+"audible": 1.17,
+"len": 1.224,
+"low": 3.9,
+"peak": 0.622,
+"pitch": 41.69,
+"rms_db": -23.7,
+"tonal": 1.1
+},
+"mehackit_robot4": {
+"air": 8.4,
+"audible": 1.89,
+"len": 2.0,
+"low": 35.3,
+"peak": 1.007,
+"pitch": 42.8,
+"rms_db": -21.5,
+"tonal": 13.8
+},
+"mehackit_robot5": {
+"air": 3.9,
+"audible": 1.44,
+"len": 1.5,
+"low": 24.3,
+"peak": 0.932,
+"pitch": 47.47,
+"rms_db": -15.1,
+"tonal": 12.1
+},
+"mehackit_robot6": {
+"air": 3.1,
+"audible": 2.35,
+"len": 2.474,
+"low": 0.9,
+"peak": 0.874,
+"pitch": 72.42,
+"rms_db": -15.8,
+"tonal": 9.3
+},
+"mehackit_robot7": {
+"air": 11.9,
+"audible": 0.33,
+"len": 0.503,
+"low": 12.8,
+"peak": 0.986,
+"pitch": 41.94,
+"rms_db": -20.1,
+"tonal": 5.1
+},
+"misc_burp": {
+"air": 0.4,
+"audible": 0.55,
+"len": 0.793,
+"low": 5.0,
+"peak": 0.653,
+"pitch": 69.14,
+"rms_db": -19.4,
+"tonal": 37.3
+},
+"misc_cineboom": {
+"air": 0.0,
+"audible": 7.07,
+"len": 7.923,
+"low": 93.6,
+"peak": 0.974,
+"pitch": 29.4,
+"rms_db": -15.2,
+"tonal": 35.9
+},
+"misc_crow": {
+"air": 0.0,
+"audible": 0.4,
+"len": 0.481,
+"low": 0.0,
+"peak": 0.987,
+"pitch": 88.15,
+"rms_db": -14.1,
+"tonal": 37.7
+},
+"perc_bell": {
+"air": 0.8,
+"audible": 2.08,
+"len": 6.719,
+"low": 5.4,
+"peak": 0.433,
+"pitch": 105.49,
+"rms_db": -30.4,
+"tonal": 71.4
+},
+"perc_bell2": {
+"air": 3.2,
+"audible": 2.08,
+"len": 5.455,
+"low": 5.7,
+"peak": 0.554,
+"pitch": 98.39,
+"rms_db": -30.3,
+"tonal": 14.5
+},
+"perc_door": {
+"air": 0.0,
+"audible": 1.17,
+"len": 2.449,
+"low": 52.2,
+"peak": 1.15,
+"pitch": 37.82,
+"rms_db": -20.0,
+"tonal": 31.9
+},
+"perc_impact1": {
+"air": 0.2,
+"audible": 0.48,
+"len": 1.12,
+"low": 76.1,
+"peak": 1.047,
+"pitch": 44.08,
+"rms_db": -18.8,
+"tonal": 41.0
+},
+"perc_impact2": {
+"air": 0.7,
+"audible": 0.47,
+"len": 0.858,
+"low": 0.5,
+"peak": 0.784,
+"pitch": 67.85,
+"rms_db": -20.6,
+"tonal": 10.6
+},
+"perc_snap": {
+"air": 3.5,
+"audible": 0.14,
+"len": 0.308,
+"low": 1.4,
+"peak": 1.414,
+"pitch": 109.6,
+"rms_db": -17.8,
+"tonal": 26.1
+},
+"perc_snap2": {
+"air": 13.2,
+"audible": 0.18,
+"len": 0.174,
+"low": 56.4,
+"peak": 1.414,
+"pitch": 35.24,
+"rms_db": -10.5,
+"tonal": 24.6
+},
+"perc_swash": {
+"air": 0.1,
+"audible": 0.27,
+"len": 0.32,
+"low": 4.2,
+"peak": 1.377,
+"pitch": 64.56,
+"rms_db": -15.1,
+"tonal": 33.7
+},
+"perc_swoosh": {
+"air": 18.5,
+"audible": 0.25,
+"len": 0.619,
+"low": 3.2,
+"peak": 0.971,
+"pitch": 86.99,
+"rms_db": -20.8,
+"tonal": 9.1
+},
+"perc_till": {
+"air": 14.3,
+"audible": 1.16,
+"len": 2.666,
+"low": 4.7,
+"peak": 0.822,
+"pitch": 112.73,
+"rms_db": -25.7,
+"tonal": 28.3
+},
+"sn_dolf": {
+"air": 15.8,
+"audible": 0.27,
+"len": 0.378,
+"low": 0.0,
+"peak": 1.376,
+"pitch": 55.04,
+"rms_db": -9.2,
+"tonal": 42.5
+},
+"sn_dub": {
+"air": 38.0,
+"audible": 0.27,
+"len": 0.278,
+"low": 1.4,
+"peak": 1.379,
+"pitch": 59.79,
+"rms_db": -10.5,
+"tonal": 24.7
+},
+"sn_generic": {
+"air": 0.8,
+"audible": 0.35,
+"len": 0.545,
+"low": 3.8,
+"peak": 1.267,
+"pitch": 54.13,
+"rms_db": -17.0,
+"tonal": 15.2
+},
+"sn_zome": {
+"air": 36.5,
+"audible": 0.3,
+"len": 0.479,
+"low": 0.3,
+"peak": 1.335,
+"pitch": 58.03,
+"rms_db": -10.7,
+"tonal": 33.6
+},
+"tabla_dhec": {
+"air": 0.3,
+"audible": 0.06,
+"len": 0.325,
+"low": 90.7,
+"peak": 0.946,
+"pitch": 53.94,
+"rms_db": -24.8,
+"tonal": 1.4
+},
+"tabla_ghe1": {
+"air": 0.0,
+"audible": 0.46,
+"len": 0.591,
+"low": 99.9,
+"peak": 0.988,
+"pitch": 48.49,
+"rms_db": -17.4,
+"tonal": 38.7
+},
+"tabla_ghe2": {
+"air": 0.0,
+"audible": 2.02,
+"len": 2.661,
+"low": 94.0,
+"peak": 0.989,
+"pitch": 41.75,
+"rms_db": -14.8,
+"tonal": 54.0
+},
+"tabla_ghe3": {
+"air": 0.0,
+"audible": 1.89,
+"len": 2.391,
+"low": 98.9,
+"peak": 0.989,
+"pitch": 41.49,
+"rms_db": -17.2,
+"tonal": 51.2
+},
+"tabla_ghe4": {
+"air": 0.0,
+"audible": 0.58,
+"len": 0.796,
+"low": 99.9,
+"peak": 0.989,
+"pitch": 48.49,
+"rms_db": -11.3,
+"tonal": 59.5
+},
+"tabla_ghe5": {
+"air": 0.0,
+"audible": 2.54,
+"len": 3.56,
+"low": 99.3,
+"peak": 1.0,
+"pitch": 41.85,
+"rms_db": -18.5,
+"tonal": 86.8
+},
+"tabla_ghe6": {
+"air": 0.0,
+"audible": 2.83,
+"len": 3.601,
+"low": 98.1,
+"peak": 0.989,
+"pitch": 42.04,
+"rms_db": -14.6,
+"tonal": 79.5
+},
+"tabla_ghe7": {
+"air": 0.0,
+"audible": 1.64,
+"len": 2.151,
+"low": 99.5,
+"peak": 0.989,
+"pitch": 41.82,
+"rms_db": -15.6,
+"tonal": 65.5
+},
+"tabla_ghe8": {
+"air": 0.0,
+"audible": 0.36,
+"len": 0.582,
+"low": 38.8,
+"peak": 0.989,
+"pitch": 52.7,
+"rms_db": -10.7,
+"tonal": 39.6
+},
+"tabla_ke1": {
+"air": 0.0,
+"audible": 0.05,
+"len": 0.043,
+"low": 77.9,
+"peak": 0.841,
+"pitch": 44.63,
+"rms_db": -11.0,
+"tonal": 11.5
+},
+"tabla_ke2": {
+"air": 0.0,
+"audible": 0.05,
+"len": 0.044,
+"low": 81.0,
+"peak": 0.989,
+"pitch": 27.65,
+"rms_db": -9.9,
+"tonal": 8.1
+},
+"tabla_ke3": {
+"air": 0.0,
+"audible": 0.08,
+"len": 0.076,
+"low": 90.7,
+"peak": 0.989,
+"pitch": 36.66,
+"rms_db": -11.5,
+"tonal": 19.9
+},
+"tabla_na": {
+"air": 0.0,
+"audible": 0.2,
+"len": 0.72,
+"low": 0.1,
+"peak": 1.0,
+"pitch": 80.15,
+"rms_db": -21.4,
+"tonal": 88.5
+},
+"tabla_na_o": {
+"air": 0.0,
+"audible": 0.56,
+"len": 1.489,
+"low": 0.0,
+"peak": 0.946,
+"pitch": 63.04,
+"rms_db": -20.2,
+"tonal": 86.6
+},
+"tabla_na_s": {
+"air": 0.0,
+"audible": 0.08,
+"len": 0.236,
+"low": 2.5,
+"peak": 0.946,
+"pitch": 80.45,
+"rms_db": -19.9,
+"tonal": 91.5
+},
+"tabla_re": {
+"air": 0.5,
+"audible": 0.06,
+"len": 0.282,
+"low": 77.6,
+"peak": 0.946,
+"pitch": 53.94,
+"rms_db": -27.7,
+"tonal": 5.0
+},
+"tabla_tas1": {
+"air": 0.0,
+"audible": 0.07,
+"len": 1.112,
+"low": 0.2,
+"peak": 0.946,
+"pitch": 73.0,
+"rms_db": -29.6,
+"tonal": 99.7
+},
+"tabla_tas2": {
+"air": 0.0,
+"audible": 0.33,
+"len": 1.434,
+"low": 0.1,
+"peak": 0.946,
+"pitch": 73.19,
+"rms_db": -27.4,
+"tonal": 99.7
+},
+"tabla_tas3": {
+"air": 0.0,
+"audible": 0.27,
+"len": 1.236,
+"low": 0.5,
+"peak": 1.0,
+"pitch": 73.15,
+"rms_db": -25.1,
+"tonal": 97.1
+},
+"tabla_te1": {
+"air": 0.1,
+"audible": 0.04,
+"len": 0.178,
+"low": 49.2,
+"peak": 0.946,
+"pitch": 53.94,
+"rms_db": -19.0,
+"tonal": 8.4
+},
+"tabla_te2": {
+"air": 4.7,
+"audible": 0.04,
+"len": 0.332,
+"low": 50.7,
+"peak": 1.0,
+"pitch": 57.88,
+"rms_db": -24.5,
+"tonal": 6.8
+},
+"tabla_te_m": {
+"air": 0.8,
+"audible": 0.03,
+"len": 0.289,
+"low": 54.2,
+"peak": 0.971,
+"pitch": 57.78,
+"rms_db": -26.8,
+"tonal": 10.9
+},
+"tabla_te_ne": {
+"air": 0.1,
+"audible": 0.05,
+"len": 0.153,
+"low": 39.8,
+"peak": 0.989,
+"pitch": 64.39,
+"rms_db": -19.0,
+"tonal": 40.2
+},
+"tabla_tun1": {
+"air": 0.0,
+"audible": 0.99,
+"len": 2.339,
+"low": 0.0,
+"peak": 0.946,
+"pitch": 63.19,
+"rms_db": -17.4,
+"tonal": 99.9
+},
+"tabla_tun2": {
+"air": 0.0,
+"audible": 1.12,
+"len": 2.694,
+"low": 0.0,
+"peak": 0.989,
+"pitch": 63.25,
+"rms_db": -16.7,
+"tonal": 99.9
+},
+"tabla_tun3": {
+"air": 0.0,
+"audible": 1.07,
+"len": 2.096,
+"low": 0.0,
+"peak": 0.989,
+"pitch": 63.25,
+"rms_db": -16.4,
+"tonal": 99.9
+},
+"vinyl_backspin": {
+"air": 1.6,
+"audible": 1.04,
+"len": 1.061,
+"low": 25.2,
+"peak": 1.163,
+"pitch": 44.74,
+"rms_db": -14.1,
+"tonal": 8.7
+},
+"vinyl_hiss": {
+"air": 0.5,
+"audible": 8.0,
+"len": 8.0,
+"low": 64.6,
+"peak": 0.431,
+"pitch": 31.91,
+"rms_db": -36.7,
+"tonal": 2.2
+},
+"vinyl_rewind": {
+"air": 5.3,
+"audible": 2.5,
+"len": 2.68,
+"low": 12.7,
+"peak": 0.79,
+"pitch": 43.04,
+"rms_db": -14.9,
+"tonal": 3.0
+},
+"vinyl_scratch": {
+"air": 0.5,
+"audible": 0.25,
+"len": 0.274,
+"low": 59.0,
+"peak": 0.785,
+"pitch": 28.49,
+"rms_db": -12.8,
+"tonal": 7.8
+}
+}
