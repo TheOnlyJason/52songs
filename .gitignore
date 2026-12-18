@@ -5,3 +5,4 @@ check-report.txt
 check-summary.json
 trace.json
 .work/
+trace-*.json
