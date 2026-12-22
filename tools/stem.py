@@ -20,8 +20,9 @@ lead = int(np.argmax(np.abs(full) > 0.001)) if np.any(np.abs(full) > 0.001) else
 full, vox = full[lead:], vox[lead:]
 n = min(len(full), len(vox)); full, vox = full[:n], vox[:n]
 def band(x, lo=300.0, hi=5000.0):
-    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / sr); X[(f < lo) | (f > hi)] = 0
-    return np.fft.irfft(X, len(x))
+    N = 1 << len(x).bit_length()  # zero-padded: an FFT whose length has a large prime factor takes several times longer
+    X = np.fft.rfft(x, N); f = np.fft.rfftfreq(N, 1 / sr); X[(f < lo) | (f > hi)] = 0
+    return np.fft.irfft(X, N)[:len(x)]
 fullb, voxb = band(full), band(vox)
 hop = int(0.05 * sr)
 def frames(x): return np.sqrt(np.mean(x[: len(x) // hop * hop].reshape(-1, hop) ** 2, axis=1))
