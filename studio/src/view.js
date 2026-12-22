@@ -16,7 +16,7 @@ export class View {
     this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * 0.0035), this.local(e).x); } }, { passive: false });
     app.on(what => { if (what.has('project')) this.stop(); });   // undo, or a version from elsewhere, in the middle of a drag: what is dragged may be gone
     app.player.on(what => { if (what === 'play') { this.away = false; this.place = null; } });
-    this.listen(); document.fonts?.addEventListener?.('loadingdone', () => { this.texts = null; this.redraw(); }); addEventListener('resize', () => this.ask());
+    this.listen(); document.fonts?.addEventListener?.('loadingdone', () => this.lettering()); addEventListener('resize', () => this.ask());
   }
 
   // ---- what a subclass provides
@@ -77,6 +77,8 @@ export class View {
 
   // ---- drawing
   redraw() { this.dirty = true; this.ask(); }
+  /** a font has arrived. Safari does not say so by itself: main.js calls this, too */
+  lettering() { this.texts = null; this.redraw(); }
   ask() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); }); }
   render() {
     if (!this.W) return; if (Math.min(window.devicePixelRatio || 1, 3) !== this.dpr) return this.fit(); const { g, f, dpr } = this;   // the window went to another screen, or the browser's zoom changed

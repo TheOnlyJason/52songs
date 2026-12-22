@@ -4,8 +4,9 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.wav': 'audio/wav', '.txt': 'text/plain' };
 const place = u => u.startsWith('/songs/') || u.startsWith('/vendor/') || u.startsWith('/test/') ? path.join(ROOT, u) : path.join(ROOT, 'src', u === '/' ? 'index.html' : u);
-function serve(missing = []) {   // missing: parts of addresses that get no answer; a test may change the list (page.route does not see what an audio worklet loads)
-  const srv = http.createServer((q, r) => { if (missing.some(m => q.url.includes(m))) return r.destroy(); const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); });
+/** missing: parts of addresses that get no answer; a test may change the list (page.route does not see what an audio worklet loads). mock: the stand-in for database and downloads is in the page, for browsers driven without Playwright */
+function serve(missing = [], mock = false) {
+  const srv = http.createServer((q, r) => { if (missing.some(m => q.url.includes(m))) return r.destroy(); const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); if (mock && path.basename(f) === 'index.html') r.end(fs.readFileSync(f, 'utf8').replace('<script>', '<script src="./test/claude-mock.js"></script>\n<script>')); else fs.createReadStream(f).pipe(r); });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ srv, url: `http://127.0.0.1:${srv.address().port}/` })));
 }
 async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, missing } = {}) {   // claude: with the stand-in for database and downloads
