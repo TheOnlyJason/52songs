@@ -1,4 +1,4 @@
-// node studio/test/sound.cjs [week] : live playback, looping, edits while playing, and file export in a real browser.
+// node studio/test/sound.cjs [week] [live|file|times] : live playback, looping, edits while playing, and file export in a real browser; times: when the hits in an exported file come.
 // Writes raw 16-bit stereo to studio/test/out/ for comparison with an offline render of the song.
 const fs = require('fs'), path = require('path'), { open } = require('./page.cjs'), out = path.join(__dirname, 'out');
 const week = process.argv[2] || '01', only = process.argv[3]; let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
@@ -25,6 +25,15 @@ const week = process.argv[2] || '01', only = process.argv[3]; let bad = 0; const
   if (!only || only === 'file') {
     const r = await page.evaluate(async () => { const t0 = performance.now(), seen = []; const a = await renderSong(model.project, { onProgress: x => seen.push(x) }), t1 = performance.now(), raw = b64(a.left, a.right), secs = a.left.length / a.rate, t2 = performance.now(), mp3 = await encodeMp3(a, { title: model.project.title }), t3 = performance.now(); let s = ''; for (let i = 0; i < mp3.length; i += 32768) s += String.fromCharCode.apply(null, mp3.subarray(i, i + 32768)); return { raw, mp3: btoa(s), secs, render: t1 - t0, encode: t3 - t2, steps: seen.length, last: seen[seen.length - 1] }; });
     fs.writeFileSync(path.join(out, `file-${week}.raw`), Buffer.from(r.raw, 'base64')); fs.writeFileSync(path.join(out, `file-${week}.mp3`), Buffer.from(r.mp3, 'base64')); ok(r.secs > 60, `${r.secs.toFixed(1)} s rendered in ${(r.render / 1000).toFixed(1)} s, encoded in ${(r.encode / 1000).toFixed(1)} s, ${(r.mp3.length * 0.75 / 1e6).toFixed(1)} MB`);
+  }
+  if (!only || only === 'times') {   // four drum hits: in an exported file each stands where it belongs, the first one too, even when the page is held up while the file is made; in both ways of making it
+    const r = await page.evaluate(async () => {
+      const p = model.project, t = p.tracks.find(x => x.kind === 'drums'), q = p.patterns.find(x => x.track === t.id && x.notes.length), beats = [0, 2, 4, 6], bpm = 168, busy = ms => { const end = performance.now() + ms; while (performance.now() < end); };
+      const four = { ...p, bpm, master: [], length: 8, tracks: p.tracks.map(x => ({ ...x, fx: [] })), patterns: [{ ...q, len: 8, notes: beats.map((b, i) => ({ i, t: b, n: 60, l: 0.5, x: t.voices.findIndex(v => v.layers[0].y[0] === '*') })) }], clips: [{ id: 'a', p: q.id, t: 0, len: 8 }], sections: [{ ...p.sections[0], t: 0, len: 8 }] };
+      const hits = async hold => { let held = 0; const a = await renderSong(four, { onProgress: x => { if (hold && x > 0.2 && !held++) busy(hold); } }), l = []; let quiet = 1e9; a.left.forEach((v, i) => { if (Math.abs(v) > 0.003) { if (quiet > 6000) l.push(i / 44.1); quiet = 0; } else quiet++; }); return l; };
+      const res = { want: beats.map(b => b * 60000 / bpm), 'one after the other': await hits(0), 'held up for 1.2 s': await hits(1200) }; const old = OfflineAudioContext.prototype.suspend; delete OfflineAudioContext.prototype.suspend; res['played through (Firefox)'] = await hits(0); res['played through, held up for 1.2 s'] = await hits(1200); OfflineAudioContext.prototype.suspend = old; return res;
+    });
+    for (const [k, l] of Object.entries(r)) if (k !== 'want') ok(l.length === 4 && l[0] >= 0 && l[0] < 60 && l.every((x, i) => Math.abs(x - l[0] - r.want[i]) < 3), `hits in the file, ${k}: ${l.map(x => x.toFixed(0)).join(', ')} ms, expected ${r.want.map(x => (x + l[0]).toFixed(0)).join(', ')}`);
   }
   t.errors.forEach(e => ok(false, e)); await t.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

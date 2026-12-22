@@ -7,48 +7,52 @@ import { lengthOf } from './model.js';
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); document.addEventListener('visibilitychange', () => this.playing && this.tick()); }   // hidden pages get few timer calls: send more at once
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map();
+    document.addEventListener('visibilitychange', () => this.playing && this.tick());   // hidden pages get few timer calls: send more at once
+    for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, () => { if (this.status === 'loading' && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }, true);   // iPhone: sound may start when the finger goes up, not when it comes down
+  }
   /** fn(what): 'status' (off, loading, ready, failed), 'play', 'stop', 'progress', 'seek' */
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   tell(what) { for (const fn of [...this.subs]) fn(what); }
 
   /** another song: stop, forget the old one */
-  load(project) { this.stop(true); this.project = project; this.levels = trackLevels(project); this.rest = this.home = 0; this.loop = null; this.pattern = this.clip = null; if (this.engine) { this.retire(); this.waking = null; } }
+  load(project) { this.stop(true); this.retire(); this.project = project; this.levels = trackLevels(project); this.rest = this.home = 0; this.loop = null; this.pattern = this.clip = null; if (this.engine) { this.waking = null; if (this.status === 'loading') { this.status = 'off'; this.tell('status'); } } }
   /**
    * Make sound possible; call it from a click or key press. Loads the engine and the song's sounds on first use.
    * The audio context is made at once, inside the click, because browsers allow sound only there.
    */
   wake() {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.fail(new Error('no audio worklet')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }   // iPhone: sound also in silent mode
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }   // iPhone: sound also in silent mode
     if (this.ctx.state !== 'running') this.resuming = this.engine ? this.engine.sc.resume() : this.ctx.resume();
     clearTimeout(this.sleep); if (this.waking) return this.waking;
     this.status = 'loading'; this.progress = 0; this.tell('status');
-    const project = this.project;
-    return this.waking = (async () => {
+    const project = this.project, job = this.waking = (async () => {
       try {
         await this.resuming; this.engine ||= await Engine.create(this.ctx);
         if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); }
-        await this.engine.prepare(project, (n, of) => { this.progress = n / of; this.tell('progress'); });
-        if (project !== this.project && project.week !== this.project.week) { this.waking = null; return this.wake(); }
+        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } });
+        if (project.week !== this.project.week) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song was opened meanwhile
         this.fresh(); this.status = 'ready'; this.tell('status'); this.idle();
-      } catch (e) { this.waking = null; this.fail(e); throw e; }
+      } catch (e) { if (this.waking === job) { this.waking = null; this.fail(e); } throw e; }
     })();
+    return job;
   }
   fail(e) { this.error = e; this.status = 'failed'; this.tell('status'); }
   /** switch the sound card off after a while without sound */
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
-  /** a new set of mixers and effects, ready to play into */
-  fresh() { const e = this.engine; this.session = new Session(this.project, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(this.project))); if (this.volume !== 1) e.send(this.session.volume(this.volume)); this.used = false; }
-  /** fade the current set out and drop it with everything it plays */
-  retire() { const s = this.session, e = this.engine; if (!s) return; this.session = null; const t = e.now(); e.send(s.fade(FADE), t); e.send(s.close(), t + FADE * 2); }
+  /** a new set of mixers and effects to play into, in place of the one before */
+  fresh() { this.retire(); const e = this.engine; this.session = new Session(this.project, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(this.project))); if (this.volume !== 1) e.send(this.session.volume(this.volume)); this.used = false; }
+  /** fade the current set out and drop it with everything it plays. A timer drops it, not a message for later: purge() would take that back, and the set would run on for good */
+  retire() { const s = this.session, e = this.engine; if (!s) return; this.session = null; e.send(s.fade(FADE)); setTimeout(() => e.send(s.close()), FADE * 2000 + 40); }
 
-  async play(from = this.rest) {
-    await this.wake(); const e = this.engine; if (this.playing) this.halt();
-    if (this.used) { await e.sc.purge(); this.retire(); } if (!this.session) this.fresh();
-    if (this.region) from = from >= this.region[1] - 1e-3 || from < this.region[0] ? this.region[0] : from; else if (from >= this.end - 1e-3) from = 0;
-    this.home = this.region ? this.region[0] : from; this.playing = this.used = true; clearTimeout(this.sleep);
-    this.runs = [this.run(from, e.now() + 0.12)]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');
+  /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
+  async play(from) {
+    const turn = ++this.turn; await this.wake(); await this.resuming; if (turn !== this.turn) return; const r = this.region; from ??= this.rest;
+    if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
+    this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
+    if (this.used) { await this.engine.sc.purge(); if (turn !== this.turn) return; this.fresh(); }
+    this.used = true; this.runs = [this.run(from, this.engine.now() + 0.12)]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');
   }
   /** what is repeated: the loop region, or in loop mode the open loop */
   get region() { if (this.pattern) { const p = this.project.patterns.find(q => q.id === this.pattern); return p ? [0, p.len] : null; } return this.loop; }
@@ -60,13 +64,13 @@ export class Player {
     return { from, to, t0, spb: c.spb, list: acts(c), i: 0, end: to < Infinity ? to : Math.max(c.end, Math.min(this.end, c.end + 8)) };
   }
   tick() {
-    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : AHEAD); if (!this.playing) return;
+    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : AHEAD); if (!this.playing || !this.runs.length) return;
     if (this.dirty && this.sent) this.splice();
     for (let guard = 0; guard < 500; guard++) {
       const r = this.runs[this.runs.length - 1], time = b => r.t0 + (b - r.from) * r.spb;
       while (r.i < r.list.length) {
         const a = r.list[r.i], t = time(a.t); if (t >= until) break;
-        if (a.t >= r.to - 1e-6 && a.k !== 3) { r.i++; continue; }
+        if ((a.t >= r.to - 1e-6 && a.k !== 3) || (a.k === 1 && t < e.now() - 0.05)) { r.i++; continue; }   // past the repeated part, or missed while the computer stood still: not all of it at once now
         if (a.k === 3 && r.to < Infinity && a.t > r.to) { r.i++; continue; }   // effects still ringing at the loop's end are closed below
         for (const [dt, m] of perform(a, this.session)) if (m.length) e.send(m, t + dt);
         if (a.k === 1) this.lights.push({ t, track: a.n.track, v: Math.min(a.n.note.v ?? 1, 1.2) });
@@ -89,9 +93,9 @@ export class Player {
   halt() { clearInterval(this.timer); this.playing = false; this.runs = []; this.sent = 0; this.dirty = false; this.lights = []; }
   pause() { if (!this.playing) return; this.rest = this.position; this.hush(); }
   /** stop and go back to where playback began; a second stop goes to the start of the song */
-  stop(quiet) { const was = this.playing; this.rest = was ? this.home : this.region ? this.region[0] : 0; if (was) this.hush(); else if (!quiet) this.tell('seek'); }
-  hush() { this.halt(); const e = this.engine; e.sc.purge().then(() => { this.retire(); if (!this.playing) this.fresh(); }); this.idle(); this.tell('stop'); }
-  seek(beat) { const b = Math.max(0, beat); this.rest = b; if (this.playing) this.play(b); else this.tell('seek'); }
+  stop(quiet) { const was = this.playing; this.turn++; this.rest = was ? this.home : this.region ? this.region[0] : 0; if (was) this.hush(); else if (!quiet) this.tell('seek'); }
+  hush() { const turn = ++this.turn; this.halt(); this.engine.sc.purge().then(() => { if (turn === this.turn && this.session) this.fresh(); }); this.idle(); this.tell('stop'); }
+  seek(beat) { const b = Math.max(0, beat); this.rest = b; if (this.playing) this.play(b).catch(() => {}); else this.tell('seek'); }
 
   /** beat heard at this moment */
   get position() {
@@ -103,14 +107,15 @@ export class Player {
 
   /** the project was edited: levels at once, everything else with the next sounds */
   update(project) {
+    const old = this.project, only = old && old.clips === project.clips && old.patterns === project.patterns && old.bpm === project.bpm && project.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o?.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels
     this.project = project; const now = trackLevels(project), was = this.levels || {}; this.levels = now;
     if (this.session) { if (!this.playing) { if (this.session.project.bpm !== project.bpm) this.engine.send(this.session.retempo(project)); this.session.project = project; } for (const id in now) if (now[id] !== was[id]) this.engine.send(this.session.level(id, now[id])); }
-    if (this.playing) this.dirty = true;
+    if (this.playing && !only) this.dirty = true;
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */
   setLoop(range) { this.loop = range; this.changed(); }
-  setPattern(id, clip = null) { if (id === this.pattern && clip === this.clip) return; const was = this.pattern; if (!was && id) this.songAt = this.position; this.pattern = id; this.clip = clip; if (!was !== !id) this.rest = this.home = id ? 0 : this.songAt || 0; if (this.playing) { if (!was !== !id) this.play(this.rest); else this.dirty = true; } else this.tell('seek'); }
-  changed() { if (!this.playing) return; const p = this.position, r = this.region; if (r && (p < r[0] || p >= r[1])) this.play(r[0]); else this.dirty = true; }
+  setPattern(id, clip = null) { if (id === this.pattern && clip === this.clip) return; const was = this.pattern; if (!was && id) this.songAt = this.position; this.pattern = id; this.clip = clip; if (!was !== !id) this.rest = this.home = id ? 0 : this.songAt || 0; if (this.playing) { if (!was !== !id) this.play(this.rest).catch(() => {}); else this.dirty = true; } else this.tell('seek'); }
+  changed() { if (!this.playing) return; const p = this.position, r = this.region; if (r && (p < r[0] || p >= r[1])) this.play(r[0]).catch(() => {}); else this.dirty = true; }
   setVolume(v) { this.volume = v; if (this.session) this.engine.send(this.session.volume(v)); }
 
   /** play one note as this block would: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */

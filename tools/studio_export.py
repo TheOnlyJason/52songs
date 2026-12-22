@@ -157,7 +157,7 @@ def atoms(song):
             fx[f["id"]] = u; nodes[e["node"]] = u
         elif e["k"] in "sp":
             lines = song.lines(e)
-            base = dict(q=q, t=song.b(e["t"]), th=e["th"], f=e.get("f"), line=lines[0] if lines else 0, path=song.path(lines), ctl=[], lines=lines)
+            base = dict(q=q, t=song.b(e["t"]), th=e["th"], f=e.get("f"), line=lines[0] if lines else 0, path=song.path(lines), ctl=[], lines=lines, cold=not e.get("ln"))
             if e["k"] == "p":
                 y = os.path.basename(e["path"]).rsplit(".", 1)[0]
                 a = song.beats(e["sn"], e["a"]); rate = a.get("rate", 1) or 1
@@ -287,8 +287,9 @@ def group(track, song):
         if drums:
             for a in now:
                 r, m = drum_row(a, rows)
-                hit = next((h for h in made if h["row"] == r and h["th"] == a["th"] and (m not in h["used"] or rows[r].get("stack"))), None)
-                if hit: hit["atoms"].append(a); hit["used"].add(m)
+                # (the first time a sample plays, the trace has it from the thread that loads it: no source line)
+                hit = next((h for h in made if h["row"] == r and (h["th"] == a["th"] or a["cold"] or h["atoms"][0]["cold"]) and (m not in h["used"] or rows[r].get("stack"))), None)
+                if hit: hit["atoms"].append(a); hit["atoms"].sort(key=lambda x: drum_row(x, rows)[1]); hit["used"].add(m)
                 else: made.append(dict(t=a["t"], row=r, th=a["th"], used={m}, atoms=[a]))
         else:
             loose = []

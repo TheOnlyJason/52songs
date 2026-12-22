@@ -19,16 +19,11 @@ export const noteName = (n, key) => { const r = Math.round(n); return (key && ke
 export const inKey = (n, key) => key.pcs.has(mod(Math.round(n), 12));
 export const isBlack = n => [1, 3, 6, 8, 10].includes(mod(Math.round(n), 12));
 
-/** nearest pitch of the key, looking first in direction `dir` */
-export function toKey(n, key, dir = 1) {
-  for (let d = 0; d < 7; d++) { if (inKey(n + d * dir, key)) return n + d * dir; if (inKey(n - d * dir, key)) return n - d * dir; }
-  return n;
-}
-/** `steps` scale steps up or down; a note outside the key moves by the same number of semitones as its neighbour in the key would */
+/** `steps` scale steps up or down: always ends in the key, also from a note outside it (its first step goes to the next note of the key) */
 export function stepInKey(n, steps, key) {
-  let at = inKey(n, key) ? n : toKey(n, key), left = Math.abs(steps); const dir = Math.sign(steps), from = at;
+  let at = n, left = Math.abs(steps); const dir = Math.sign(steps);
   while (left > 0) { at += dir; if (inKey(at, key)) left--; }
-  return n + at - from;
+  return at;
 }
 
 /** compound metres count the dotted quarter: a beat has three 8ths */
@@ -39,7 +34,11 @@ export function grids(p) {
   return [{ id: 'bar', label: 'Bar', beats: p.bar }, { id: 'beat', label: 'Beat', beats: 1 }, { id: '8', label: '8th', beats: c ? 1 / 3 : 1 / 2 },
     { id: '16', label: '16th', beats: c ? 1 / 6 : 1 / 4 }, ...(c ? [] : [{ id: '3', label: 'Triplet', beats: 1 / 3 }]), { id: '32', label: '32nd', beats: c ? 1 / 12 : 1 / 8 }, { id: 'off', label: 'Off', beats: 0 }];
 }
-export const gridBeats = (p, id) => (grids(p).find(g => g.id === id) || { beats: 0 }).beats;
+/** a song without this grid (triplets in 6/8, say) gets its 8ths */
+export const gridOf = (p, id) => { const g = grids(p); return g.find(x => x.id === id) || g[2]; };
+export const gridBeats = (p, id) => gridOf(p, id).beats;
+/** the timeline's own choice: the finest grid whose steps are wide enough to aim at (`least` px), whole bars at the most, 16ths at the least */
+export const autoBeats = (p, zx, least = 10) => ['16', '8', 'beat', 'bar'].map(id => gridBeats(p, id)).find(b => b * zx >= least) || p.bar;
 export const snapTo = (beat, grid) => grid > 0 ? Math.round(beat / grid) * grid : beat;
 export const snapDown = (beat, grid) => grid > 0 ? Math.floor(beat / grid + 1e-6) * grid : beat;
 

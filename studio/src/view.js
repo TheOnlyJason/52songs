@@ -6,7 +6,7 @@
 
 export class View {
   constructor(host, app, { gutter = 0, top = 0, bottom = 0, label = '' } = {}) {
-    Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, drag: null, dirty: true, touched: 0 });
+    Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, drag: null, dirty: true, touched: 0, away: false, place: null });
     host.classList.add('view');
     host.innerHTML = '<div class="scroll" tabindex="0" role="application"><div class="size"><div class="stick"><canvas></canvas><canvas></canvas></div></div></div>';
     this.scroll = host.firstChild; this.scroll.setAttribute('aria-label', label); this.size = this.scroll.firstChild; this.stick = this.size.firstChild; [this.back, this.over] = this.stick.children;
@@ -14,7 +14,9 @@ export class View {
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(this.scroll);
     this.scroll.addEventListener('scroll', () => { this.dirty = true; this.ask(); }, { passive: true });
     this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * 0.0035), this.local(e).x); } }, { passive: false });
-    this.listen(); const typed = () => { this.texts = null; this.redraw(); }; document.fonts?.addEventListener?.('loadingdone', typed); document.fonts?.load(`600 13px ${FONT}`).then(typed, () => {});
+    app.on(what => { if (what.has('project')) this.stop(); });   // undo, or a version from elsewhere, in the middle of a drag: what is dragged may be gone
+    app.player.on(what => { if (what === 'play') { this.away = false; this.place = null; } });
+    this.listen(); document.fonts?.addEventListener?.('loadingdone', () => { this.texts = null; this.redraw(); }); addEventListener('resize', () => this.ask());
   }
 
   // ---- what a subclass provides
@@ -33,6 +35,8 @@ export class View {
   click(hit, p) {}
   dbl(hit, p) {}
   menu(hit, p) {}
+  /** the menu key or Shift F10: the menu of what is selected */
+  menuKey() {}
   cursor(hit, p) { return 'default'; }
   minZoom() { return Math.max(0.2, (this.W - this.gutter - 8) / Math.max(this.beats, 1)); }
   get maxZoom() { return 240; }
@@ -44,7 +48,7 @@ export class View {
   rowAt(y) { return (y - this.top + this.scroll.scrollTop) / this.rowH; }
   get from() { return this.beatAt(this.gutter); }
   get to() { return this.beatAt(this.W); }
-  local(e) { const r = this.stick.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, beat: this.beatAt(x), row: this.rowAt(y), touch: e.pointerType === 'touch', shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey || e.metaKey, button: e.button, ev: e }; }
+  local(e) { const r = this.stick.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, beat: this.beatAt(x), row: this.rowAt(y), touch: e.pointerType === 'touch', shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, copy: e.shiftKey || e.altKey, free: e.ctrlKey || e.metaKey, button: e.button, ev: e }; }   // while dragging: Shift or Alt makes a copy, Ctrl leaves the grid
 
   // ---- size, zoom, scrolling
   fit() {
@@ -53,22 +57,29 @@ export class View {
     this.measure();
   }
   measure() { this.scroll.classList.toggle('fits', this.gutter + this.whole * this.zx <= this.W + 1); this.size.style.width = `${Math.ceil(this.gutter + this.beats * this.zx)}px`; this.size.style.height = `${Math.ceil(this.top + this.rows * this.rowH + this.bottom)}px`; this.redraw(); }
-  zoom(zx, anchor = this.gutter + (this.W - this.gutter) / 2) {
-    const b = this.beatAt(anchor); this.zx = Math.min(Math.max(zx, this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = this.gutter + b * this.zx - anchor; this.redraw();
+  /** `b`, a beat, comes to lie at `anchor`, a place on the screen */
+  zoom(zx, anchor = this.gutter + (this.W - this.gutter) / 2, b = this.beatAt(anchor)) {
+    this.zx = Math.min(Math.max(zx, this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = this.gutter + b * this.zx - anchor; this.redraw();
   }
   /** show this stretch of beats, filling the width */
   zoomTo(a, b) { this.zx = Math.min(Math.max((this.W - this.gutter - 16) / (b - a), this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = a * this.zx - 8; this.redraw(); }
   /** scroll only as far as needed to see beats a..b */
   reveal(a, b = a) { const m = 24, l = this.x(a), r = this.x(b); if (l < this.gutter + m || r - l > this.W - this.gutter) this.scroll.scrollLeft += l - this.gutter - m; else if (r > this.W - m) this.scroll.scrollLeft += r - this.W + m; }
   revealRow(row) { const y = this.y(row); if (y < this.top) this.scroll.scrollTop += y - this.top; else if (y + this.rowH > this.H - this.bottom) this.scroll.scrollTop += y + this.rowH - this.H + this.bottom; }
-  /** turn the page when the playhead leaves the view, unless the person is busy here */
-  follow(beat) { const x = this.x(beat); if (!this.drag && Date.now() - this.touched > 1500 && (x > this.W - 40 || x < this.gutter)) this.scroll.scrollLeft += x - this.gutter - 40; }
+  /** turn the page when the playhead leaves the view. Whoever scrolls somewhere else is left there until the playhead comes by again */
+  follow(beat) {
+    const s = this.scroll, x = this.x(beat), last = Math.max(this.gutter + this.whole * this.zx + 16 - this.W, 0), out = x < this.gutter || (x > this.W - 40 && s.scrollLeft < last - 1);
+    if (!out) this.away = false; else if (this.drag || (this.place !== null && Math.abs(this.place - s.scrollLeft) > 1)) this.away = true;
+    if (out && !this.away && Date.now() - this.touched > 1500) s.scrollLeft = Math.min(s.scrollLeft + x - this.gutter - 40, last); this.place = s.scrollLeft;
+  }
+  /** a point of the canvas in window coordinates, for menus opened by key */
+  spot(x, y) { const r = this.stick.getBoundingClientRect(); return { clientX: r.left + Math.min(Math.max(x, this.gutter + 8), this.W - 24), clientY: r.top + Math.min(Math.max(y, this.top + 4), this.H - this.bottom - 24) }; }
 
   // ---- drawing
   redraw() { this.dirty = true; this.ask(); }
   ask() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); }); }
   render() {
-    if (!this.W) return; const { g, f, dpr } = this;
+    if (!this.W) return; if (Math.min(window.devicePixelRatio || 1, 3) !== this.dpr) return this.fit(); const { g, f, dpr } = this;   // the window went to another screen, or the browser's zoom changed
     if (this.dirty) { this.dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H); this.paint(g); }
     f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); f.textBaseline = 'middle'; f.textAlign = 'left'; this.front(f);
     if (this.app.player.playing || this.drag) { this.push(); this.ask(); }
@@ -83,46 +94,52 @@ export class View {
   // ---- pointers
   listen() {
     const el = this.over, tap = { t: 0 }; let down = null, long = 0;
-    const slop = p => p.touch ? 7 : 3;
+    const slop = p => p.touch ? 7 : 3, near = p => Math.hypot(p.x - tap.x, p.y - tap.y) < (p.touch ? 14 : 5);
     addEventListener('keydown', () => { tap.t = 0; }, true); addEventListener('pointerdown', e => { if (e.target !== el) tap.t = 0; }, true);   // two clicks with something else in between are no double click
     el.addEventListener('pointerdown', e => {
       if (this.pinch) return; const p = this.local(e), hit = this.hit(p); this.touched = Date.now(); this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
       if (e.button === 2) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
-      down = { p, hit, id: e.pointerId, moved: false, make: !p.touch || this.grabs(hit, p) }; if (down.make) el.setPointerCapture(e.pointerId); this.down(hit, p);
-      if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down = null; this.menu(hit, p); } }, 480);
+      down = { p, hit, at: e.timeStamp, moved: false, make: !p.touch || this.grabs(hit, p), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.down(hit, p);
+      if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down.lifted = true; this.menu(hit, p); } }, 480);   // a long touch opens the menu; moving on from there drags
     });
     el.addEventListener('pointermove', e => {
       const p = this.local(e); this.touched = Date.now(); if (!down) { if (!p.touch) { const h = this.hit(p); el.style.cursor = this.cursor(h, p); this.over_?.(h, p); } return; }
+      const way = Math.hypot(p.x - down.p.x, p.y - down.p.y), ms = Math.max(e.timeStamp - down.at, 1); if (!down.moved && !down.pan && way > slop(p)) {
+        down.moved = true; clearTimeout(long); let h = down.hit;
+        if (down.make && p.touch && !down.lifted && ms < 150 && way / ms > 0.3 && (/^(note|level|empty)$/.test(h?.kind) || (h?.kind === 'clip' && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)))) down.pan = [this.scroll.scrollLeft, this.scroll.scrollTop];   // a quick swipe scrolls, also on something that could be dragged; sideways a selected block always goes with the finger
+        else if (down.make || down.lifted) { if (down.lifted) { this.app.unmenu?.(); el.setPointerCapture(e.pointerId); } if (h?.edge && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)) h = { ...h, edge: null }; this.start = down.p; this.last = null; this.pushed = 0; this.drag = this.press(h, down.p); this.ask(); }   // up and down is never about an edge
+      }
       if (down.pan) { this.scroll.scrollLeft = down.pan[0] + down.p.x - p.x; this.scroll.scrollTop = down.pan[1] + down.p.y - p.y; return; }
-      if (!down.moved && Math.hypot(p.x - down.p.x, p.y - down.p.y) > slop(p)) { down.moved = true; clearTimeout(long); if (down.make) { this.drag = this.press(down.hit, down.p); this.ask(); } }
       if (this.drag) { this.last = p; this.drag.move(p); this.ask(); }
     });
     const up = e => {
       clearTimeout(long); if (!down) return; const p = this.local(e), d = down; down = null; if (d.pan) return;
       if (this.drag) { const g = this.drag; this.drag = null; g.end?.(p); this.redraw(); return; }
-      if (d.moved) return; const now = Date.now();
-      if (now - tap.t < 380 && Math.hypot(p.x - tap.x, p.y - tap.y) < 14) { tap.t = 0; this.dbl(d.hit, p); } else { Object.assign(tap, { t: now, x: p.x, y: p.y }); this.click(d.hit, p); }
+      if (d.moved || d.lifted) return; const now = Date.now();
+      if (now - tap.t < 380 && near(p)) { tap.t = 0; this.dbl(d.hit, p); } else { Object.assign(tap, { t: now, x: p.x, y: p.y }); this.click(d.hit, p); }
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { clearTimeout(long); down = null; this.stop(); });
     el.addEventListener('pointerleave', () => { if (!down) this.over_?.(null, null); });
-    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; const p = this.local(e); this.menu(this.hit(p), p); });
-    // one finger scrolls unless it is on something that can be grabbed; two fingers zoom
-    const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => this.local({ clientX: (t[0].clientX + t[1].clientX) / 2, clientY: 0 }).x;
+    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; clearTimeout(long); down = null; this.stop(); const p = this.local(e); this.menu(this.hit(p), p); });
+    this.scroll.addEventListener('contextmenu', e => { if (e.target === this.scroll) { e.preventDefault(); this.menuKey(); } });
+    // one finger scrolls unless it is on something that can be grabbed, or has lifted it by a long touch; two fingers zoom and scroll
+    const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => this.local({ clientX: (t[0].clientX + t[1].clientX) / 2, clientY: (t[0].clientY + t[1].clientY) / 2 });
     el.addEventListener('touchstart', e => {
-      if (e.touches.length === 2) { e.preventDefault(); clearTimeout(long); down = null; this.stop(); this.pinch = { d: dist(e.touches), zx: this.zx }; }
+      if (e.touches.length === 2) { e.preventDefault(); clearTimeout(long); down = null; this.stop(); const m = mid(e.touches); this.pinch = { d: dist(e.touches), zx: this.zx, beat: m.beat, y: m.y, top: this.scroll.scrollTop }; }
       else if (e.touches.length === 1) { const p = { ...this.local(e.touches[0]), touch: true }; if (this.grabs(this.hit(p), p)) e.preventDefault(); }
     }, { passive: false });
-    el.addEventListener('touchmove', e => { if (this.pinch && e.touches.length === 2) { e.preventDefault(); this.zoom(this.pinch.zx * dist(e.touches) / this.pinch.d, mid(e.touches)); } }, { passive: false });
+    el.addEventListener('touchmove', e => { if (this.pinch && e.touches.length === 2) { e.preventDefault(); const q = this.pinch, m = mid(e.touches); this.zoom(q.zx * dist(e.touches) / q.d, m.x, q.beat); this.scroll.scrollTop = q.top + q.y - m.y; } else if (down?.lifted) e.preventDefault(); }, { passive: false });
     for (const k of ['touchend', 'touchcancel']) el.addEventListener(k, e => { if (e.touches.length < 2) this.pinch = null; });
   }
   /** give up the drag in progress (Escape, a second finger) */
   stop() { if (!this.drag) return false; const g = this.drag; this.drag = null; g.cancel?.(); this.redraw(); return true; }
-  /** scroll along while dragging near an edge */
+  /** scroll along while dragging near an edge, if that is where the drag is going */
   push() {
-    if (!this.drag || !this.last || this.drag.still) return; const p = this.last, m = 28, s = this.scroll, l = s.scrollLeft, t = s.scrollTop, pace = d => Math.sign(d) * Math.min(Math.abs(d) * 0.35, 14);
-    if (p.x < this.gutter + m && l > 0) s.scrollLeft += pace(p.x - this.gutter - m); else if (p.x > this.W - m) s.scrollLeft += pace(p.x - this.W + m);
-    if (!this.drag.sideways) { if (p.y < this.top + 14 && t > 0) s.scrollTop += pace(p.y - this.top - 14); else if (p.y > this.H - this.bottom - 14) s.scrollTop += pace(p.y - this.H + this.bottom + 14); }
+    const p = this.last, q = this.start; if (!this.drag || !p || this.drag.still) return; const now = performance.now(), ticks = Math.min(now - (this.pushed || now), 50) / 16.7; this.pushed = now;   // as fast on a quick screen as on a slow one
+    const m = 28, s = this.scroll, l = s.scrollLeft, t = s.scrollTop, [k, top] = p.touch ? [0.12, 5] : [0.22, 9], pace = d => Math.sign(d) * Math.min(Math.abs(d) * k, top) * ticks;
+    if (p.x < this.gutter + m && l > 0 && p.x < q.x - 2) s.scrollLeft += pace(p.x - this.gutter - m); else if (p.x > this.W - m && p.x > q.x + 2) s.scrollLeft += pace(p.x - this.W + m);
+    if (!this.drag.sideways) { if (p.y < this.top + 14 && t > 0 && p.y < q.y - 2) s.scrollTop += pace(p.y - this.top - 14); else if (p.y > this.H - this.bottom - 14 && p.y > q.y + 2) s.scrollTop += pace(p.y - this.H + this.bottom + 14); }
     if (s.scrollLeft !== l || s.scrollTop !== t) this.drag.move({ ...p, beat: this.beatAt(p.x), row: this.rowAt(p.y) });
   }
 }
@@ -130,10 +147,12 @@ export class View {
 export const coarse = () => matchMedia('(pointer: coarse)').matches;
 /** a low window with a mouse: thinner strips and rows (style.css uses the same condition) */
 export const low = () => matchMedia('(max-height: 740px) and (pointer: fine)').matches;
+/** a phone held sideways: one panel at a time (style.css) */
+export const short = () => matchMedia('(max-height: 500px)').matches;
 export const FONT = '"Barlow Semi Condensed", "Barlow", "Arial Narrow", system-ui, sans-serif';
-/** a small label beside the pointer that says what a drag is doing */
-export function tag(g, text, x, y, W, H) {
-  g.font = `600 14px ${FONT}`; const w = g.measureText(text).width + 16, l = Math.max(4, Math.min(x + 14, W - w - 4)), t = Math.max(4, Math.min(y - 34, H - 28));
+/** a small label beside the pointer that says what a drag is doing; `left`: where the names or keys at the left end */
+export function tag(g, text, x, y, W, H, left = 0) {
+  g.font = `600 14px ${FONT}`; const w = g.measureText(text).width + 16, l = Math.max(left + 4, Math.min(x + 14, W - w - 4)), t = Math.max(4, Math.min(y - 34, H - 28));
   box(g, l, t, w, 24, 4); g.fillStyle = '#f3f7f9'; g.fill(); g.fillStyle = '#161d22'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(text, l + 8, t + 12.5);
 }
 /** rounded rectangle path */

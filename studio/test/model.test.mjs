@@ -28,7 +28,7 @@ for (const w of Object.keys(songs)) {
       const q = M.moveClips(p, c.id, 2 * p.bar), a = compile(p).notes, b = compile(q).notes;
       const pick = (ns, own) => ns.filter(n => (n.clip === c.id) === own).map(n => [n.t, n.n, n.track]);
       assert.deepEqual(pick(a, false), pick(b, false)); assert.deepEqual(pick(a, true).map(([t, ...r]) => [+(t + 2 * p.bar).toFixed(4), ...r]), pick(b, true).map(([t, ...r]) => [+t.toFixed(4), ...r]));
-      assert.equal(M.changes(p, q).length, 1); assert.match(M.changes(p, q)[0], /moved from bar/);
+      assert.equal(M.changes(p, q).length, 1); assert.match(M.changes(p, q)[0], /at bar \d+.*: moved to bar \d+/);
     }
   });
   test(`week ${w}: pitch of a block shifts every note and sample by that much`, () => {
@@ -72,13 +72,19 @@ for (const w of Object.keys(songs)) {
     const [a, b] = p.tracks.filter(t => t.kind === 'notes'), c = X.lanes.get(a.id)[0], q = M.retrackClips(p, c.id, b.id), was = compile(p).notes.filter(n => n.clip === c.id), now = compile(q).notes.filter(n => n.clip === c.id);
     assert.deepEqual(now.map(n => [n.t, n.n]), was.map(n => [n.t, n.n])); assert.ok(now.every(n => n.track === b.id)); assert.equal(M.retrackClips(p, c.id, p.tracks.find(t => t.kind === 'drums').id), p);
   });
-  test(`week ${w}: sections can be repeated, removed and moved`, () => {
-    const i = p.sections.findIndex(s => s.hook), s = p.sections[i], q = M.repeatSection(p, i); assert.equal(q.sections.length, p.sections.length + 1); assert.equal(q.length, p.length + s.len);
-    const at = (r, t0, len) => compile(r).notes.filter(n => n.t >= t0 - 1e-4 && n.t < t0 + len - 1e-4).map(n => `${(n.t - t0).toFixed(3)} ${n.track} ${n.n} ${String(n.unit).split('@')[0]}`).sort();
-    assert.deepEqual(at(q, s.t + s.len, s.len), at(p, s.t, s.len)); assert.deepEqual(at(q, s.t, s.len), at(p, s.t, s.len)); assert.deepEqual(at(q, s.t + 2 * s.len, 40), at(p, s.t + s.len, 40));
-    assert.deepEqual(heard(M.removeSection(q, i + 1)).map(x => x.replace(/^\S+/, t => (+t).toFixed(2))), heard(p).map(x => x.replace(/^\S+/, t => (+t).toFixed(2))));
-    const m = M.moveSection(p, i, -1); assert.equal(m.sections[i - 1].name, s.name); assert.equal(m.length, p.length); assert.deepEqual(at(m, m.sections[i - 1].t, s.len), at(p, s.t, s.len)); assert.equal(compile(m).notes.length, compile(p).notes.length);
-    assert.deepEqual(M.moveSection(m, i - 1, 1).sections.map(x => [x.name, x.t, x.len]), p.sections.map(x => [x.name, x.t, x.len]));
+  test(`week ${w}: sections can be repeated, removed and moved; upbeats and last notes stay with their phrase, nothing is cut`, () => {
+    // the notes of a section's blocks, counted from its start
+    const own = (r, j) => { const s = r.sections[j], ids = new Set(M.blocksOf(r, j).map(c => c.id)); return compile(r).notes.filter(n => ids.has(n.clip)).map(n => `${(n.t - s.t).toFixed(2)} ${n.track} ${n.n} ${String(n.unit).split('@')[0]}`).sort(); }, all = r => heard(r).map(x => x.replace(/^\S+/, t => (+t).toFixed(2)));
+    assert.equal(p.sections.reduce((n, _, j) => n + M.blocksOf(p, j).length, 0), p.clips.length, 'every block belongs to one section');
+    const i = p.sections.findIndex(s => s.hook), s = p.sections[i], q = M.repeatSection(p, i); assert.equal(q.sections.length, p.sections.length + 1); assert.equal(q.length, p.length + s.len); assert.equal(q.sections[i + 1].name, `${s.name} (2)`);
+    assert.deepEqual(own(q, i + 1), own(p, i)); p.sections.forEach((_, j) => assert.deepEqual(own(q, j > i ? j + 1 : j), own(p, j))); assert.equal(new Set(q.clips.map(c => c.id)).size, q.clips.length);
+    assert.deepEqual(all(M.removeSection(q, i + 1)), all(p)); assert.deepEqual(M.changes(p, M.removeSection(q, i + 1)), []); const twice = M.repeatSection(q, i); assert.equal(twice.sections[i + 1].name, `${s.name} (3)`); assert.equal(new Set(twice.clips.map(c => c.id)).size, twice.clips.length);
+    const m = M.moveSection(p, i, -1); assert.equal(m.sections[i - 1].name, s.name); assert.equal(m.length, p.length); assert.deepEqual(own(m, i - 1), own(p, i)); assert.deepEqual(own(m, i), own(p, i - 1)); assert.equal(m.clips.length, p.clips.length); assert.deepEqual(M.changes(p, M.moveSection(m, i - 1, 1)), [], 'there and back again');
+    // the change list names the step, not every block that went along
+    assert.deepEqual(M.changes(p, q), [`${s.name}: plays twice`]); assert.deepEqual(M.changes(p, m), [`${s.name}: moved, now after ${m.sections[i - 2].name}`]); assert.deepEqual(M.changes(p, M.removeSection(p, i)), [`${s.name}: taken out of the song`]); assert.deepEqual(M.changes(p, M.renameSection(p, 0, 'Start')), [`Section "${p.sections[0].name}" is now called "Start"`]);
+    const c = M.blocksOf(q, i + 1)[0]; assert.deepEqual(M.changes(p, M.transposeClips(q, c.id, 2)).length, 2); assert.match(M.changes(p, M.transposeClips(q, c.id, 2))[1], /2 semitones up$/); assert.match(M.changes(p, M.removeClips(m, M.blocksOf(m, 0)[0].id))[1], /removed$/);
+    // a block that really belongs to both sides is cut, and grows together again
+    const long = { ...p, clips: [{ ...p.clips[0], id: 'long', t: s.t - 3 * p.bar, len: 6 * p.bar }] }, apart = M.moveSection(long, i, 1); assert.equal(apart.clips.length, 2); assert.deepEqual(M.moveSection(apart, i + 1, -1).clips, long.clips);
   });
   test(`week ${w}: playback from anywhere: later notes the same, held chords come back in, effects in the right state`, () => {
     const all = compile(p), mid = all.notes[Math.floor(all.notes.length * 0.6)].t + 0.3, part = compile(p, { from: mid, chase: true }), late = part.notes.filter(n => n.t > mid + 1e-6);
@@ -91,6 +97,21 @@ for (const w of Object.keys(songs)) {
     assert.ok(synths > c.notes.length); assert.ok(s.alloc.nextBus < 512);
   });
 }
+test('a block that was shortened ends there, a block that was only split sounds the same', () => {
+  for (const w of Object.keys(songs)) { const p = load(w), X = M.index(p), id = t => X.pats.get(X.clips.get(t).p), long = p.clips.filter(c => { const q = id(c.id); return X.tracks.get(q.track).kind === 'notes' && c.len > 2 && q.notes.some(n => n.t < c.len * 0.4 && n.t + n.l > c.len * 0.6); }).slice(0, 6);
+    assert.ok(long.length, w); for (const c of long) {
+      const at = c.t + c.len / 2, [two, made] = M.splitClips(p, c.id, at); assert.equal(made.length, 1); const list = q => compile(q).notes.map(n => [n.t.toFixed(3), n.track, n.n, n.end.toFixed(3)].join(' ')).sort(); assert.deepEqual(list(two), list(p));
+      const half = compile(M.removeClips(two, made)).notes.filter(n => n.clip === c.id), tail = Math.max(...half.map(n => n.t + n.note.l)); assert.ok(half.length); assert.ok(tail <= at + 0.051, `${c.id} rings until ${tail}, cut at ${at}`);
+      const short = M.resizeClip(p, c.id, 'r', at); assert.ok(compile(short).notes.filter(n => n.clip === c.id).every(n => n.t + n.note.l <= at + 0.051)); }
+  }
+});
+test('every kind of edit counts as a change and is described', () => {
+  const p = load('01'), X = M.index(p), drums = p.patterns.find(q => X.tracks.get(q.track).id === 'drums' && q.notes.length > 3), tune = p.patterns.find(q => X.tracks.get(q.track).kind === 'notes' && q.notes.length > 2 && X.uses.get(q.id).length), block = X.uses.get(tune.id)[0].id, kick = drums.notes.find(n => M.rowOf(X.tracks.get('drums'), n) === 0) || drums.notes[0];
+  const all = { 'drum hit to another row': M.rowNotes(p, drums.id, kick.i, 1), 'one note': M.pitchNotes(p, tune.id, tune.notes[0].i, v => v + 1), 'one level': M.velocity(p, tune.id, tune.notes[0].i, 0.3), 'another instrument': M.retrackClips(p, block, p.tracks.find(t => t.kind === 'notes' && t.id !== tune.track).id), 'an unplaced loop': M.addPattern(p, 'bass', 4)[0], 'left edge': M.resizeClip(p, block, 'l', X.clips.get(block).t + 1) };
+  for (const [what, q] of Object.entries(all)) { assert.notEqual(q, p, what); assert.ok(!M.same(p, q), what); const c = M.changes(p, q); assert.ok(c.length && !/Small details/.test(c[0]), `${what}: ${c}`); }
+  assert.match(M.changes(p, all['drum hit to another row'])[0], /1 hit moved from Kick to Snare/); assert.match(M.changes(p, all['another instrument']).join(), /played by|new/);
+  const there = M.moveClips(p, block, 8), back = M.moveClips(there, block, -8); assert.ok(M.same(p, back)); assert.deepEqual(M.changes(p, back), []);
+});
 test('undo and redo are exact, merged steps count once', () => {
   const m = new M.Model(); m.load(songs['01']); const p0 = m.project, id = p0.clips[5].id; let calls = 0; m.on(() => calls++);
   assert.equal(m.changed, false); m.edit('move', p => M.moveClips(p, id, 4)); for (let i = 0; i < 5; i++) m.edit('pitch', p => M.transposeClips(p, id, 1), { merge: 'x' });
@@ -99,6 +120,113 @@ test('undo and redo are exact, merged steps count once', () => {
 });
 test('keys, notes and positions', () => {
   const e = T.parseKey('E major'), ab = T.parseKey('Ab major'), dm = T.parseKey('D minor'); assert.equal(T.noteName(68, e), 'G#4'); assert.equal(T.noteName(68, ab), 'Ab4'); assert.equal(T.noteName(70, dm), 'Bb4'); assert.equal(T.noteName(60), 'C4');
-  assert.ok(T.inKey(66, e)); assert.ok(!T.inKey(65, e)); assert.equal(T.stepInKey(64, 1, e), 66); assert.equal(T.stepInKey(64, -1, e), 63); assert.equal(T.stepInKey(64, 7, e), 76); assert.equal(T.barBeat(148, songs['01']), '38.1'); assert.equal(T.clock(136, songs['01']), '0:48');
+  assert.ok(T.inKey(66, e)); assert.ok(!T.inKey(65, e)); assert.equal(T.stepInKey(64, 1, e), 66); assert.equal(T.stepInKey(64, -1, e), 63); assert.equal(T.stepInKey(64, 7, e), 76); assert.deepEqual([1, -1, 2].map(k => T.stepInKey(70, k, e)), [71, 69, 73], 'a note outside the key goes into it'); assert.equal(T.barBeat(148, songs['01']), '38.1'); assert.equal(T.clock(136, songs['01']), '0:48');
   assert.equal(T.gridBeats(songs['12'], '8'), T.isCompound(songs['12']) ? 1 / 3 : 0.5);
+});
+/** hundreds of random edits, each with the model's own functions: what the editor can make, saving and loading must accept */
+function shake(p, seed, steps) {
+  let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, of = a => a[Math.floor(r() * a.length)], some = a => a.filter(() => r() < 4 / a.length).concat(of(a)), g = () => of([0.25, 0.5, 1, 1 / 3, 4, 0.013]);
+  const clips = q => some(q.clips).map(c => c.id), loop = q => of(q.patterns.filter(x => x.notes.length)), notes = l => some(l.notes).map(n => n.i), kind = (q, l) => M.index(q).tracks.get(l.track).kind;
+  const does = {
+    move: q => M.moveClips(q, clips(q), (r() - 0.5) * 40), pitch: q => M.transposeClips(q, clips(q), of([1, -1, 12, -12, 7, 40, -40])), right: q => { const c = of(q.clips); return M.resizeClip(q, c.id, 'r', c.t + c.len * r() * 3); }, left: q => { const c = of(q.clips); return M.resizeClip(q, c.id, 'l', c.t + c.len * (r() * 2 - 0.6)); },
+    copy: q => M.duplicateClips(q, clips(q), g())[0], split: q => { const c = of(q.clips); return M.splitClips(q, c.id, c.t + of([r(), 0.0003 / c.len]) * c.len)[0]; }, remove: q => M.removeClips(q, of(q.clips).id), own: q => M.uniqueClips(q, clips(q)), instrument: q => M.retrackClips(q, clips(q), of(q.tracks.filter(t => t.kind === 'notes')).id), level: q => M.setClips(q, clips(q), { g: r() * 2 }), mute: q => M.setClips(q, clips(q), { mute: true }),
+    place: q => M.addClip(q, of(q.patterns).id, r() * q.length)[0], empty: q => { const [a, id] = M.addPattern(q, of(q.tracks).id, q.bar); return M.addClip(a, id, r() * q.length)[0]; }, shorter: q => M.setPatternLength(q, loop(q).id, g() * 4),
+    notes: q => { const l = loop(q); return M.moveNotes(q, l.id, notes(l), (r() - 0.5) * 6, of([0, 1, -30, 70])); }, tune: q => { const l = loop(q), d = of([1, -1, 25, -80]); return M.pitchNotes(q, l.id, notes(l), v => v + d); }, longer: q => { const l = loop(q); return M.resizeNotes(q, l.id, notes(l), (r() - 0.5) * 8); }, louder: q => { const l = loop(q); return M.velocity(q, l.id, notes(l), r() * 3); }, less: q => { const l = loop(q); return M.removeNotes(q, l.id, notes(l)); },
+    add: q => { const l = loop(q), t = r() * l.len; return M.addNote(q, l.id, kind(q, l) === 'drums' ? { t, row: Math.floor(r() * M.index(q).tracks.get(l.track).rows.length) } : { t, n: 40 + Math.floor(r() * 40) })[0]; }, rows: q => { const l = loop(q); return kind(q, l) === 'drums' ? M.rowNotes(q, l.id, notes(l), of([1, -1, 3])) : q; }, more: q => { const l = loop(q); return M.duplicateNotes(q, l.id, notes(l), g(), of([0, 12, -7]))[0]; }, paste: q => { const l = loop(q); return M.pasteNotes(q, l.id, l.notes.slice(0, 5), r() * l.len)[0]; },
+    twice: q => q.length > 1500 ? q : M.repeatSection(q, Math.floor(r() * q.sections.length)), cut: q => q.sections.length < 4 ? q : M.removeSection(q, Math.floor(r() * q.sections.length)), swap: q => M.moveSection(q, Math.floor(r() * q.sections.length), of([1, -1])), track: q => M.setTrack(q, of(q.tracks).id, { vol: r() * 2, tr: M.shift(0, of([0, 12, -12])), mute: r() < 0.2, solo: r() < 0.1 }), tempo: q => M.setSong(q, { bpm: 40 + r() * 200 }),
+  };
+  const log = []; for (let k = 0; k < steps; k++) { const what = of(Object.keys(does)); log.push(what); p = freeze(does[what](p)); }
+  return [p, log];
+}
+for (const w of Object.keys(songs)) test(`week ${w}: whatever is edited can be saved, loaded and played`, () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    let p = load(w); for (let k = 0; k < 6; k++) {
+      let log; [p, log] = shake(p, seed * 100 + k, 25); const text = JSON.stringify(M.pack(p)); let back; assert.doesNotThrow(() => { back = M.checked(JSON.parse(text)); }, `seed ${seed}.${k}: ${log.join(' ')}`);
+      assert.deepEqual(M.prepare(back), M.unpack(M.pack(p))); const c = compile(p); for (const n of c.notes) { assert.ok(Number.isFinite(n.t) && n.t >= 0, `${seed}.${k}`); for (const l of n.layers) for (const v of Object.values(l.a)) assert.ok(Number.isFinite(v), `${seed}.${k} ${JSON.stringify(l)}`); }
+      const cs = M.changes(M.prepare(songs[w]), p); assert.ok(cs.length > 0 && cs.every(s => typeof s === 'string' && !/undefined|NaN|null/.test(s)), `${seed}.${k}: ${cs.find(s => /undefined|NaN|null/.test(s))}`);
+    }
+  }
+});
+test('a damaged or made-up project is refused', () => {
+  const spoil = { 'no song': () => null, 'a list': () => [1, 2], 'a text': () => 'song', 'another file': () => ({ tracks: [], patterns: [], clips: [] }),
+    'loop of no length': p => { p.patterns[3].len = 0; }, 'loop longer than any song': p => { p.patterns[3].len = 1e9; }, 'text as a pitch': p => { p.patterns[0].notes[0][1] = 'x'; }, 'negative time': p => { p.clips[2].t = -4; }, 'no number': p => { p.clips[2].t = null; }, 'block without a loop': p => { p.clips[0].p = 'nowhere'; }, 'loop without a track': p => { p.patterns[0].track = 'nobody'; },
+    'note without a sound': p => { p.patterns[0].notes[0] = [0, 60, 1, 1, 99]; }, 'unknown synth': p => { p.tracks[0].voices[0].layers[0].y = 'nosuch'; }, 'unknown sample': p => { p.tracks[0].voices[0].layers[0] = { y: '*nosuch', p: 'mono_player', amp: 1, a: {} }; }, 'a built-in name as a sound': p => { p.tracks[0].voices[0].layers[0].y = 'constructor'; }, 'text as an argument': p => { p.tracks[0].voices[0].layers[0].a.cutoff = '<b>'; }, 'unknown effect': p => { p.clips.find(c => c.bus).bus[0] = 50; }, 'effects in a circle': p => { p.tracks.find(t => t.fx.length).fx[0].up = 0; },
+    'the same block twice': p => { p.clips[1].id = p.clips[0].id; }, 'no sections': p => { p.sections = []; }, 'tempo 0': p => { p.bpm = 0; }, 'a colour that is code': p => { p.tracks[0].color = 'red;background:url(x)'; }, 'a million blocks of a tiny loop': p => { p.patterns[0].len = 0.01; for (const c of p.clips) { c.p = p.patterns[0].id; c.len = 1e5; } } };
+  for (const [what, change] of Object.entries(spoil)) { const p = JSON.parse(JSON.stringify(M.pack(M.prepare(songs['01'])))), q = change(p); assert.throws(() => M.checked(q === undefined ? p : q), undefined, what); }
+});
+test('a project of another song is told apart, one of a revised song is not and can be described', () => {
+  const a = load('01'), b = load('12'); assert.ok(!M.kindred({ ...a, week: '12' }, b)); assert.ok(!M.kindred(a, b)); assert.ok(M.kindred(M.transposeClips(a, a.clips[0].id, 2), a)); assert.ok(M.changes(b, { ...a, week: '12' }).length > 5);
+  // the song was revised: one instrument is gone, one is new, a drum sound was taken out
+  const last = a.tracks.at(-1), drums = a.tracks.find(t => t.kind === 'drums'), out = new Set(a.patterns.filter(q => q.track === last.id).map(q => q.id)), used = new Set(a.patterns.filter(q => q.track === drums.id).flatMap(q => q.notes.map(n => n.x || 0)));
+  const old = { ...a, src: 'old', patterns: a.patterns.filter(q => !out.has(q.id)), clips: a.clips.filter(c => !out.has(c.p)), tracks: a.tracks.filter(t => t !== last).map(t => t === drums ? { ...t, rows: [...t.rows, 'Cowbell'], voices: [...t.voices, { ...t.voices[0], row: t.rows.length }] } : t) };
+  assert.ok(used.size && M.kindred(old, a) && M.kindred(a, old)); assert.doesNotThrow(() => M.checked(M.pack(old))); assert.ok(M.changes(a, old).some(l => l.startsWith(last.name))); assert.ok(M.changes(old, a).some(l => l.startsWith(last.name)));
+});
+
+test('a filter sweep stays as it was when its block is moved, copied or played alone', () => {
+  const p = load('01'), t = p.tracks.find(x => x.id === 'guitar'), u = t.fx.findIndex(x => x.on && x.auto), [a, b] = t.fx[u].on[0], mine = c => M.trackOf(p, c.id) === t && c.t > a + 1 && c.t < b;
+  /** the filter's cutoff `x` beats after the start of the block, read from what the engine is told */
+  const cutoff = (r, opts, at) => { const c = compile(r, opts), i = c.insts.find(k => k.track === t.id && k.unit === u && k.t0 <= at + 1e-6 && k.t1 > at), spb = c.spb; assert.ok(i, `effect at ${at}`); let slide = i.a.cutoff_slide || 0, from = i.a.cutoff, to = i.a.cutoff, t0 = i.t0, s = 0; const now = z => s > 0 ? from + (to - from) * Math.min((z - t0) / s, 1) : to; for (const k of i.ctl) if (k.t <= at + 1e-6 && k.a.cutoff !== undefined) { slide = k.a.cutoff_slide ?? slide; from = now(k.t); to = k.a.cutoff; t0 = k.t; s = slide / spb; } return now(at); };
+  const blocks = p.clips.filter(mine); assert.ok(blocks.length >= 2); const far = Math.ceil(p.length / p.bar) * p.bar;
+  for (const c of blocks) {
+    const here = [0.5, c.len - 0.5].map(x => cutoff(p, {}, c.t + x)), on = r => k => M.index(r).clips.get(k), q = M.moveClips(p, c.id, far - c.t), n = on(q)(c.id); assert.ok(Math.abs(here[0] - t.fx[u].a.cutoff) > 0.2, 'the sweep has moved');
+    [0.5, c.len - 0.5].forEach((x, i) => assert.ok(Math.abs(cutoff(q, {}, n.t + x) - here[i]) < 0.05, `moved: ${cutoff(q, {}, n.t + x)} instead of ${here[i]}`));
+    const [r, made] = M.duplicateClips(p, c.id, far + 8 - c.t), k = on(r)(made[0]); assert.ok(Math.abs(cutoff(r, {}, k.t + 0.5) - here[0]) < 0.05); assert.ok(Math.abs(cutoff(M.moveClips(r, made, -4), {}, k.t - 3.5) - here[0]) < 0.05, 'and moved on');
+    assert.ok(Math.abs(cutoff(p, { pattern: c.p, clip: c.id }, (c.off || 0) + 0.5) - here[0]) < 0.05, 'loop alone'); assert.ok(Math.abs(cutoff(q, { pattern: c.p, clip: c.id }, (c.off || 0) + 0.5) - here[0]) < 0.05, 'moved, loop alone');
+    assert.deepEqual(M.changes(p, M.moveClips(q, c.id, c.t - far)), []); assert.deepEqual(heard(M.moveClips(q, c.id, c.t - far)), heard(p)); M.checked(JSON.parse(JSON.stringify(M.pack(q))));
+  }
+});
+test('a loop played alone has the notes, times and effects it has in the song', () => {
+  for (const w of Object.keys(songs)) { const p = load(w), X = M.index(p); for (const c of p.clips.filter((_, i) => i % 7 === 0)) { const q = X.pats.get(c.p); if (c.len !== q.len || c.off) continue; const strip = (l, t0) => l.filter(n => n.clip === c.id || n.clip === 'solo').map(n => [(n.t - t0).toFixed(3), n.n, String(n.unit).split('@')[0]].join(' ')).sort(), solo = compile(p, { pattern: c.p, clip: c.id }); assert.deepEqual(strip(solo.notes, 0), strip(compile(p).notes, c.t)); assert.ok(solo.from === 0 && Math.abs(solo.to - q.len) < 1e-9 && solo.insts.every(i => i.t0 >= -1e-6)); } }
+});
+test('pitch limits never pull a note in', () => {
+  const at = (z, id) => M.index(z).pats.get(id).notes[0].n, make = (track, note, n) => { const p = load('01'), [q, id] = M.addPattern(p, track, 4), [r, i] = M.addNote(q, id, note); return [M.setNotes(r, id, M.index(r).pats.get(id).notes.map(m => ({ ...m, n }))), id, i]; };
+  { const [p, id, i] = make('guitar', { t: 1, n: 60 }, 120.45); assert.equal(at(M.pitchNotes(p, id, [i], v => v + 1), id), 120.45); assert.equal(at(M.pitchNotes(p, id, [i], v => v - 1), id), 119.45); assert.equal(at(M.moveNotes(p, id, [i], 0, 3), id), 120.45); }
+  // the parts of one drum hit can lie far apart : they have to rise and fall together
+  { const [p, id, i] = make('drums', { t: 1, row: 0 }, 140.45); assert.equal(at(M.pitchNotes(p, id, [i], v => v + 1), id), 141.45); assert.equal(at(M.moveNotes(p, id, [i], 0, -12), id), 128.45); }
+  const p = load('01'), c = p.clips.find(k => M.trackOf(p, k.id).id === 'drums'), q = M.pitchNotes(p, c.p, M.patternOf(p, c.id).notes.map(n => n.i), v => v + 12), was = M.patternOf(p, c.id).notes, now = M.patternOf(q, c.id).notes;
+  assert.ok(now.every(n => Math.abs(n.n - was.find(m => m.i === n.i).n - 12) < 1e-6), 'every hit rises by the same step');
+});
+test('pasted notes keep their sound and effects, also in a loop with other effects', () => {
+  for (const w of Object.keys(songs)) { const p = load(w), X = M.index(p); let tried = 0;
+    for (const t of p.tracks) { const loops = p.patterns.filter(q => q.track === t.id && X.uses.get(q.id).length && q.notes.length); if (t.fx.length < 2) continue;
+      for (const [i, a] of loops.entries()) { const b = loops[(i + 3) % loops.length], some = a.notes.filter(n => n.t < b.len - 1).slice(0, 6); if (a === b || !some.length) continue; tried++;
+        const [r, made] = M.pasteNotes(p, b.id, some, some[0].t, M.slotsOf(p, a.id)), Y = M.index(r), unit = (x, q, n) => (x.uses.get(q.id)[0].bus || [-1])[n.b || 0] ?? -1, now = Y.pats.get(b.id); assert.equal(made.length, some.length);
+        some.forEach((n, k) => { const m = now.notes.find(z => z.i === made[k]); assert.equal(unit(Y, now, m), unit(X, a, n), `${t.id} ${a.id} into ${b.id}`); assert.equal(m.x || 0, n.x || 0); assert.equal(m.n, n.n); });
+        for (const n of b.notes) { const m = now.notes.find(z => z.i === n.i); for (const c of Y.uses.get(b.id)) assert.equal((c.bus || [-1])[m.b || 0] ?? -1, (X.clips.get(c.id).bus || [-1])[n.b || 0] ?? -1, 'the notes that were there keep theirs'); } } }
+    assert.ok(tried > 3, w); }
+  const p = load('01'), from = p.patterns.find(q => q.track === 'vocal'), to = p.patterns.find(q => q.track === 'guitar' && M.index(p).uses.get(q.id).length), [r, made] = M.pasteNotes(p, to.id, from.notes.slice(0, 2), 0), n = M.index(r).pats.get(to.id).notes.find(z => z.i === made[0]); assert.equal(n.n, from.notes[0].n); assert.ok(to.notes.some(z => (z.x || 0) === (n.x || 0)), 'it sounds like the other instrument');
+});
+test('a loop made longer and shorter again leaves everything as it was', () => {
+  for (const w of Object.keys(songs)) { const p = load(w); for (const q of p.patterns) for (const l of [q.len * 2, q.len * 3, q.len + p.bar]) assert.deepEqual(M.setPatternLength(M.setPatternLength(p, q.id, l, p), q.id, q.len, p).clips, p.clips, `${q.id} ${q.len} to ${l}`); }
+  const p = load('01'), q = p.patterns.find(x => M.index(p).uses.get(x.id).some(c => c.len === x.len)), c = M.index(p).uses.get(q.id).find(k => k.len === q.len), two = M.resizeClip(M.setPatternLength(p, q.id, q.len * 2, p), c.id, 'r', c.t + q.len * 4); assert.equal(M.index(M.setPatternLength(two, q.id, q.len, p)).clips.get(c.id).len, q.len * 4, 'a block the person made longer keeps its length');
+});
+test('blocks on top of others are found, and what they cover can be taken away', () => {
+  for (const w of Object.keys(songs)) { const p = load(w); for (const c of p.clips) assert.equal(M.beneath(p, c.id).length, 0); const X = M.index(p), t = p.tracks.find(k => k.kind === 'drums'), l = X.lanes.get(t.id), c = l[Math.floor(l.length / 2)], half = Math.min(c.len / 2, 2), [q, made] = M.duplicateClips(p, c.id, half), under = M.beneath(q, made); assert.ok(under.some(k => k.id === c.id));
+    const r = M.clearBeneath(q, made), n = M.index(r).clips.get(made[0]); assert.equal(M.beneath(r, made).length, 0); assert.equal(M.index(r).clips.get(c.id).len, half); assert.ok(r.clips.filter(k => M.trackOf(r, k.id).id === t.id).every(k => k.id === n.id || k.t + k.len <= n.t + 1e-4 || k.t >= n.t + n.len - 1e-4)); const other = z => compile(z).notes.filter(m => m.track !== t.id || m.t < n.t - 1e-4 || m.t >= n.t + n.len - 1e-4).length; assert.equal(other(r), other(p)); }
+});
+
+test('an instrument and back: the block sounds as before, changes to its notes included', () => {
+  for (const w of ['01', '12']) {
+    const p = load(w), notes = p.tracks.filter(t => t.kind === 'notes'), one = (q, id) => compile(q).notes.filter(n => n.clip === id).map(n => [n.t, n.track, n.unit, n.n, n.layers]);
+    for (const t of notes) for (const c of M.index(p).lanes.get(t.id).filter((_, i) => i % 7 === 0)) {
+      const to = notes.find(k => k.id !== t.id && k.id !== 'x').id, away = M.retrackClips(p, [c.id], to); assert.equal(M.trackOf(away, c.id).id, to); assert.doesNotThrow(() => M.checked(M.pack(away)));
+      const back = M.retrackClips(away, [c.id], t.id); assert.ok(M.same(p, back), `${w} ${c.id}: there and back is where it was`); assert.deepEqual(M.changes(p, back), []); assert.deepEqual(one(back, c.id), one(p, c.id));
+      const q = M.patternOf(away, c.id), up = M.pitchNotes(away, q.id, [q.notes[0].i], v => v + 1), home = M.retrackClips(up, [c.id], t.id), a = M.patternOf(home, c.id).notes, b = M.patternOf(p, c.id).notes;
+      assert.deepEqual(a.map(n => [n.i, n.t, n.x || 0, n.b || 0]).sort(), b.map(n => [n.i, n.t, n.x || 0, n.b || 0]).sort(), 'sounds and effects of every note'); assert.equal(a.filter(n => n.n !== b.find(m => m.i === n.i).n).length, 1); assert.deepEqual(M.index(home).clips.get(c.id).bus, c.bus);
+    }
+  }
+});
+
+test('blocks that changed in the same way share one sentence', () => {
+  const p = load('01'), bass = M.index(p).lanes.get('bass').filter(c => c.p === M.index(p).lanes.get('bass').find(k => k.t === 140).p), ids = bass.map(c => c.id);
+  const say = q => M.changes(p, q), half = M.setPatternLength(p, bass[0].p, 8); assert.equal(say(half).length, 2, say(half).join('\n')); assert.match(say(half)[1], /at bars .* and \d+.*: 8 beats long instead of 16/);
+  assert.match(say(M.moveClips(p, ids, 8))[0], /at bars .*: moved 2 bars later/); assert.match(say(M.moveClips(p, [ids[0]], -4))[0], /moved to bar \d+$/); assert.equal(say(M.removeClips(p, ids)).length, 1); assert.equal(say(M.transposeClips(p, ids, 12)).length, 1);
+  assert.match(say(M.pitchNotes(p, bass[0].p, M.index(p).pats.get(bass[0].p).notes.map(n => n.i), v => v + 2))[0], /all 32 notes 2 semitones up/); assert.match(say(M.resizeClip(p, 'guitar@140', 'l', 144))[0], /starts 1 bar later, its end stays/);
+});
+
+test('a repeated part goes with its section', () => {
+  const p = load('01'), part = i => { const s = p.sections[i]; return [s.t, s.t + s.len]; }, where = (q, i) => { const s = q.sections.find(k => k.i === i && !k.k); return s && [s.t, s.t + s.len]; };
+  for (let i = 0; i < p.sections.length; i++) for (const q of [M.repeatSection(p, 1), M.removeSection(p, 1), ...(i ? [M.moveSection(p, i, -1)] : []), M.moveSection(p, 0, 1)]) assert.deepEqual(M.follow(p, q, part(i)), where(q, i) || null);
+  const [a, b] = [part(2)[0], part(4)[1]]; assert.deepEqual(M.follow(p, M.removeSection(p, 3), [a, b]), [a, b - p.sections[3].len]); assert.equal(M.follow(p, M.removeSection(p, 2), [a, a + 1]), null); assert.deepEqual(M.follow(p, p, [3, 9]), [3, 9]);
+  const u = M.repeatSection(p, 1); assert.deepEqual(M.follow(u, p, where(u, 4)), part(4), 'and back');
 });

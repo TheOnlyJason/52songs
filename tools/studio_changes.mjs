@@ -24,7 +24,7 @@ else if (mode === '--check') {
   // every sounding note, with track volume, mute and solo worked in; times in beats
   const heard = p => {
     const solo = p.tracks.some(t => t.solo), by = new Map(p.tracks.map(t => [t.id, t])), list = new Map();
-    for (const n of compile(p).notes) {
+    for (const n of compile({ ...p, bpm: song.bpm }).notes) {   // at one tempo: another one is told once, not for every note
       const t = by.get(n.track); if (t.mute || (solo && !t.solo)) continue; const sound = n.layers.map(l => `${l.buf || l.def.slice(9)} ${(l.a.note ?? 12 * Math.log2(l.a.rate ?? 1)).toFixed(2)} for ${((l.a.sustain ?? 0) + (l.a.release ?? 0)).toFixed(2)} s`).join(' + ');
       const k = `${t.name} | ${n.t.toFixed(3)} | ${sound}`; if (!list.has(k)) list.set(k, []); list.get(k).push(n.layers.reduce((m, l) => m + l.a.amp, 0) * (t.vol ?? 1));
     }

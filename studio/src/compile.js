@@ -71,6 +71,19 @@ function unitState(unit, x) {
   return { now, left };
 }
 
+const mod = (a, n) => ((a % n) + n) % n;
+/** clip -> the beat at which its notes have to stop (Infinity: they ring as long as they are) */
+function endings(clips, pats) {
+  const key = (p, t, off, len) => `${p}|${t.toFixed(3)}|${(mod(off + 1e-4, len) - 1e-4).toFixed(3)}`, start = new Map(), at = new Map(), inside = c => { const x = ((c.off || 0) + c.len) / pats.get(c.p).len; return Math.abs(x - Math.round(x)) * pats.get(c.p).len > 1e-3; };
+  for (const c of clips) if (!c.mute && pats.has(c.p)) start.set(key(c.p, c.t, c.off || 0, pats.get(c.p).len), c);
+  const end = (c, depth = 0) => {
+    if (at.has(c)) return at.get(c); let e = Infinity;
+    if (inside(c)) { const n = depth < 200 && start.get(key(c.p, c.t + c.len, (c.off || 0) + c.len, pats.get(c.p).len)); e = n && n !== c && (n.tr || 0) === (c.tr || 0) ? end(n, depth + 1) : c.t + c.len; }
+    at.set(c, e); return e;
+  };
+  return end;
+}
+
 /**
  * All events between beats `from` and `to`, sorted by time.
  *   opts.pattern  play this pattern alone, once from beat 0 (the piano roll's own play mode)
@@ -80,32 +93,35 @@ function unitState(unit, x) {
  *   notes: {t, end, track, unit, layers, clip, note, n}   unit = effect target: a unit number (always on) or an instance key
  *   insts: {key, track, unit, up, t0, t1, a, ctl}         effects that must start at a given moment (sweeps, tempo-synced ones)
  * Muted tracks are included (the player mutes them live); muted clips are not.
+ * A block that was cut inside its loop ends there: held notes stop with it, unless the next block goes on with the loop at that very
+ * point (so that splitting alone changes nothing). Blocks that end with their loop let their last notes ring.
  */
 export function compile(project, opts = {}) {
   const pats = new Map(project.patterns.map(p => [p.id, p])), tracks = new Map(project.tracks.map(t => [t.id, t]));
-  const spb = 60 / project.bpm; let { from = 0, to = Infinity } = opts, clips = project.clips;
-  if (opts.pattern) {
-    const p = pats.get(opts.pattern), like = clips.find(c => c.id === opts.clip && c.p === p.id) || clips.find(c => c.p === p.id) || {};
-    clips = [{ ...like, id: 'solo', p: p.id, t: 0, len: p.len, off: 0, mute: false }]; to = Math.min(to, p.len);
+  const spb = 60 / project.bpm; let { from = 0, to = Infinity } = opts, clips = project.clips, base = 0;
+  if (opts.pattern) {   // at the block's own place in the song, so that effects that move are where they are there; the times are counted from the loop's start again below
+    const p = pats.get(opts.pattern), like = clips.find(c => c.id === opts.clip && c.p === p.id) || clips.find(c => c.p === p.id) || { t: 0 }, w = runOf(tracks.get(p.track), like); base = like.t - (like.off || 0);
+    clips = [{ ...like, id: 'solo', p: p.id, t: base, len: p.len, off: 0, mute: false, ...(w === undefined ? {} : { w: w - (like.off || 0), solo: true }) }]; from += base; to = Math.min(to, p.len) + base;
   }
   const notes = [], insts = new Map(), timed = new Map();
   for (const t of tracks.values()) timed.set(t.id, timedUnits(t));
+  const ends = endings(clips, pats);
   for (const c of clips) {
     if (c.mute || c.t >= to || (c.t + c.len <= from && !opts.chase)) continue;
     const p = pats.get(c.p); if (!p) continue;
-    const track = tracks.get(p.track), shift = (c.tr || 0) + (track.tr || 0), off = c.off || 0;
+    const track = tracks.get(p.track), shift = (c.tr || 0) + (track.tr || 0), off = c.off || 0, stop = ends(c), run = c.w === undefined ? undefined : Math.round((c.t - c.w) * 1e4) / 1e4;
     for (let k = 0; k * p.len - off < c.len - EPS; k++) {
-      for (const note of p.notes) {
+      for (let note of p.notes) {
         const rel = k * p.len - off + note.t, t = c.t + rel;
         if (note.t > p.len - EPS || rel < -EPS || rel > c.len - EPS || t > to - EPS) continue;
-        const unit = c.bus ? c.bus[note.b || 0] ?? -1 : -1;
+        const unit = c.bus ? c.bus[note.b || 0] ?? -1 : -1; if (t + note.l > stop + EPS) note = { ...note, l: Math.max(stop - t, 0.05) };
         if (t < from - EPS) {
           const late = opts.chase && t + note.l > from + 0.2 && chased(noteLayers(project, track, note, { gain: c.g ?? 1, shift }), (from - t) * spb);
-          if (late) notes.push({ t: from, end: from + late.end / spb, track: track.id, unit, layers: late.layers, clip: c.id, note, n: note.n + shift });
+          if (late) notes.push({ t: from, end: from + late.end / spb, track: track.id, unit, layers: late.layers, clip: c.id, note, n: note.n + shift, run });
           continue;
         }
         const { layers, end } = noteLayers(project, track, note, { gain: c.g ?? 1, shift });
-        notes.push({ t, end: t + end / spb, track: track.id, unit, layers, clip: c.id, note, n: note.n + shift });
+        notes.push({ t, end: t + end / spb, track: track.id, unit, layers, clip: c.id, note, n: note.n + shift, run });
       }
     }
   }
@@ -113,6 +129,7 @@ export function compile(project, opts = {}) {
   for (const n of notes) if (n.unit >= 0 && timed.get(n.track)[n.unit]) n.unit = instance(n, tracks.get(n.track), timed.get(n.track), insts, project);
   const list = [...insts.values()].sort((a, b) => a.t0 - b.t0 || a.depth - b.depth);
   for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
+  if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
   return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list };
 }
 
@@ -134,6 +151,11 @@ function timedUnits(track) {
   return out;
 }
 
+/** the effect that starts at certain times and that a block plays through: its number, or -1 */
+function sweepOf(track, c) { for (const b of c.bus || []) for (let u = b; u >= 0; u = track.fx[u].up ?? -1) if (track.fx[u].on) return u; return -1; }
+/** how many beats into such an effect (a filter sweep) a block starts: where the song has it at that time, else what the block remembers (`w`); undefined: no such effect */
+export function runOf(track, c) { const u = sweepOf(track, c), r = u >= 0 && track.fx[u].on.find(([a, b]) => c.t >= a - EPS && c.t <= b - EPS); return r ? c.t - r[0] : u >= 0 ? c.w : undefined; }
+
 /** find or make the instance of a timed effect that a note at beat n.t plays through; returns its key */
 function instance(n, track, timed, insts, project) {
   const get = (i, end) => {
@@ -142,7 +164,8 @@ function instance(n, track, timed, insts, project) {
     if (u.on) {
       const r = u.on.find(([x, y]) => n.t >= x - EPS && n.t <= y + EPS);
       if (r) t0 = r[0];
-      else {   // a block moved to where this effect did not run: start it with the bar, keep it while it is in use
+      else if (n.run !== undefined) t0 = n.run;   // a block moved to where this effect does not run: it goes on as at its old place
+      else {   // nothing known: start it with the bar, keep it while it is in use
         const near = [...insts.values()].find(x => x.track === track.id && x.unit === i && x.free && n.t - x.last < 2 * project.bar);
         t0 = near ? near.t0 : Math.floor(n.t / project.bar + EPS) * project.bar;
       }

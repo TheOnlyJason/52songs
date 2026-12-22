@@ -1,5 +1,5 @@
 // The state every part of the page shares: which song, what is selected, how the grid is set; and the way to change it.
-import { Model, index, lengthOf } from './model.js';
+import { Model, follow, index, lengthOf } from './model.js';
 import { Player } from './player.js';
 import { parseKey } from './theory.js';
 
@@ -12,13 +12,14 @@ export class App {
       panel: 'song',                        // the panel that has the keyboard, and the visible one on a phone
       mode: 'song',                         // what Play plays: 'song' or the open 'loop'
       loop: null, looping: false,           // repeated region [from, to) in beats, and whether it is on
-      snap: 'beat', rsnap: '16',            // grid of the timeline and of the note editor (ids of theory.js grids())
+      snap: 'auto', rsnap: '16',            // grid of the timeline ('auto': by zoom) and of the note editor (ids of theory.js grids())
+      draw: false, many: false,             // the pencil of the note editor; adding to the selection with every tap
       follow: true, ghosts: true, lock: false,   // follow the playhead; show other instruments behind the notes; keep moved notes in the key
-      save: '',
+      save: '', trouble: false, news: '',             // where the changes are kept, and whether something is wrong with it
     };
     this.model.on(change => {
-      if (change.kind === 'load') { this.player.load(this.model.project); this.state = { ...this.state, side: 'mine', sel: new Set(), clip: null, pattern: null, notes: new Set(), loop: null, looping: false, mode: 'song' }; }
-      else if (this.state.side === 'mine') this.player.update(this.model.project); else this.set({ side: 'mine' });
+      if (change.kind === 'load') { this.player.load(this.model.project); this.state = { ...this.state, side: 'mine', sel: new Set(), clip: null, pattern: null, notes: new Set(), loop: null, looping: false, mode: 'song', draw: false, many: false }; }
+      else { if (this.state.side === 'mine') this.player.update(this.model.project); else this.set({ side: 'mine' }); if (change.prev && change.prev.sections !== this.model.project.sections) this.rearranged(change.prev, this.model.project); }
       this.tidy(); this.tell(new Set(change.kind === 'load' ? ['project', ...Object.keys(this.state)] : ['project', 'sel', 'clip', 'pattern', 'notes']));
     });
   }
@@ -26,6 +27,8 @@ export class App {
   get project() { return this.state.side === 'original' ? this.model.original : this.model.project; }
   get readOnly() { return this.state.side === 'original'; }
   get index() { return index(this.project); }
+  /** the song as it was composed, indexed */
+  get first() { return index(this.model.original); }
   get key() { return parseKey(this.project.key); }
   get length() { return lengthOf(this.project); }
   /** fn(changed: Set of state names; 'project' when the song changed) */
@@ -38,10 +41,21 @@ export class App {
     if (what.has('loop') || what.has('looping')) this.player.setLoop(this.state.looping ? this.state.loop : null);
     this.tell(what);
   }
+  /** sections were moved, copied or removed: the repeated part and the resting playhead go with theirs */
+  rearranged(a, b) {
+    const { loop, looping } = this.state, v = this.player, r = loop && follow(a, b, loop); if (loop && (!r || r[0] !== loop[0] || r[1] !== loop[1])) this.set({ loop: r, looping: Boolean(r) && looping });
+    const go = t => follow(a, b, [t, t + 0.01])?.[0] ?? Math.min(t, lengthOf(b)); if (!this.state.mode || this.state.mode === 'song') { v.home = go(v.home); if (!v.playing) { v.rest = go(v.rest); v.tell('seek'); } }
+  }
   /** one undoable edit; label is what Undo will name */
   edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, fn, opts); }
-  undo() { const l = this.model.undo(); this.say(l ? `Undone: ${l}` : 'Nothing to undo'); }
-  redo() { const l = this.model.redo(); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
+  undo() { const l = this.back('undo'); this.say(l ? `Undone: ${l}` : 'Nothing to undo'); }
+  redo() { const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
+  /** undo or redo; blocks and notes that had been deleted come back selected */
+  back(way) {
+    const was = index(this.model.project), l = this.model[way](), now = this.index, new_ = (list, old) => list.filter(k => !old.has(k)); if (!l || !/^delete/.test(l)) return l;
+    const q = now.pats.get(this.state.pattern), o = was.pats.get(this.state.pattern), clips = new_([...now.clips.keys()], was.clips), notes = q && o && q !== o ? new_(q.notes.map(n => n.i), new Set(o.notes.map(n => n.i))) : [];
+    if (clips.length) this.select(clips); if (notes.length) this.set({ notes: new Set(notes) }); return l;
+  }
   /** select blocks; the last one given is opened in the note editor */
   select(ids, open = [...ids].pop() ?? null) {
     const sel = new Set(ids), clip = open && this.index.clips.get(open), pattern = clip ? clip.p : this.state.pattern;

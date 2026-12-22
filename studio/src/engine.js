@@ -10,9 +10,9 @@ const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 
 export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext */
-  static async create(ctx) {
+  static async create(ctx, more = {}) {
     const SuperSonic = await library();
-    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, sampleBaseURL: `${VENDOR}samples/`, audioContext: ctx,
+    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, sampleBaseURL: `${VENDOR}samples/`, audioContext: ctx, ...more,
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: 65536, maxWireBufs: 128 } });
     const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
     await sc.init(); return e;
@@ -21,10 +21,10 @@ export class Engine {
   async prepare(project, onProgress = () => {}) {
     const all = await synthdefs(), jobs = []; let done = 0;
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
-    const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name]))); job(this.defs.get(name)); };
+    const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     ['sonic-pi-basic_mixer', 'sonic-pi-mixer', ...Object.keys(project.scale).map(k => `sonic-pi-${k}`)].forEach(def);
     for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++; job(this.sc.loadSample(n, `${s}.wav`).then(() => { this.bufs[s] = n; })); }
-    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sc.loadSample(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)); }
+    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sc.loadSample(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);
     await Promise.all(jobs); await this.sc.sync();
   }

@@ -5,7 +5,6 @@
 <title>52songs studio</title>
 <meta name="claude:search" content="A music studio in the browser for the 52songs project. Each song lies open like a project in FL Studio: instruments as rows, loops as coloured blocks on a timeline, and a piano roll or drum grid below. You drag blocks and notes, change their pitch, timing and length, mute and mix instruments, change the tempo, hear it at once, and save an MP3, MIDI or Sonic Pi file. Other names: playlist editor, sequencer, DAW, beat maker, loop arranger.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -13,7 +12,7 @@
   <h1>52songs studio</h1>
   <button id="pick" class="field" type="button" aria-haspopup="menu"><b id="pick-week">Week 1</b> <span id="pick-title">Loading the song</span></button>
   <span class="gap"></span>
-  <span id="save"></span>
+  <button id="save" type="button" hidden></button>
   <div id="side" class="seg" role="radiogroup" aria-label="Version to hear and see"><button type="button" role="radio" data-v="mine">My version</button><button type="button" role="radio" data-v="original">Original</button></div>
   <button id="export" type="button" aria-haspopup="menu" aria-label="Export and changes"></button>
   <button id="more" class="ic" type="button" aria-label="More: tempo, version, help" aria-haspopup="menu"></button>
@@ -23,7 +22,7 @@
   <button id="stop" class="ic" type="button" aria-label="Stop, back to the start" title="Stop, back to the start"></button>
   <button id="play" type="button" aria-label="Play" title="Play or pause (Space)"></button>
   <button id="repeat" class="ic" type="button" aria-pressed="false" aria-label="Repeat the marked part" title="Repeat the marked part (L)"></button>
-  <div id="lcd"><output id="pos" aria-label="Bar and beat">1.1</output><output id="time" aria-label="Time">0:00</output><i id="meter"></i></div>
+  <div id="lcd"><output id="pos" aria-live="off" aria-label="Bar and beat">1.1</output><output id="time" aria-live="off" aria-label="Time">0:00</output><i id="meter"></i></div>
   <div id="mode" class="seg" role="radiogroup" aria-label="What Play plays"><button type="button" role="radio" data-v="song">Song</button><button type="button" role="radio" data-v="loop">Loop</button></div>
   <label class="field" id="tempo-box"><input id="tempo" type="number" min="40" max="260" step="1" inputmode="decimal" aria-label="Tempo in beats per minute"> <span>BPM</span></label>
   <span id="keyname"></span>
@@ -33,21 +32,25 @@
   <label id="volume-box" title="Listening volume"><span id="volume-icon"></span><input id="volume" type="range" min="0" max="1.2" step="0.01" value="1" aria-label="Listening volume"></label>
 </div>
 <div id="tabs" class="seg" role="tablist" aria-label="Panel"><button type="button" role="tab" data-v="song" aria-controls="song">Song</button><button type="button" role="tab" data-v="notes" aria-controls="notes">Notes</button></div>
+<button id="state" type="button" hidden></button>
 <main>
   <section id="song" aria-label="Song timeline">
     <div class="tools" role="toolbar" aria-label="Selected block">
       <div class="what"><i id="block-chip"></i><span id="block-name"></span><small id="block-info"></small></div>
       <div class="act" id="block-act">
         <div class="step" role="group" aria-label="Pitch of the block"><button id="block-down" type="button" aria-label="Pitch down"></button><output id="block-pitch"></output><button id="block-up" type="button" aria-label="Pitch up"></button></div>
-        <label class="slide"><span>Level</span><input id="block-level" type="range" min="0" max="1.6" step="0.01" aria-label="Level of the block"></label>
+        <label class="slide" title="Level of the block. Double-click: 100 %"><span>Level</span><input id="block-level" type="range" min="0" max="1.6" step="0.01" aria-label="Level of the block"><output id="block-loud"></output></label>
         <button id="block-copy" class="ic" type="button" aria-label="Duplicate" title="Duplicate (Ctrl D)"></button>
         <button id="block-cut" class="ic" type="button" aria-label="Split at the playhead" title="Split at the playhead (S)"></button>
         <button id="block-mute" class="ic" type="button" aria-label="Mute the block" title="Mute the block (M)"></button>
         <button id="block-del" class="ic" type="button" aria-label="Delete" title="Delete (Del)"></button>
         <button id="block-more" class="ic" type="button" aria-label="More" aria-haspopup="menu" title="More"></button>
       </div>
+      <small id="block-tip"></small>
       <span class="gap"></span>
-      <button id="snap" class="field" type="button" aria-haspopup="menu" title="Blocks snap to this grid"></button>
+      <button id="new-loop" type="button" aria-haspopup="menu" title="A new, empty loop at the playhead (N)" aria-label="New loop"></button>
+      <button id="snap" class="field" type="button" aria-haspopup="menu" title="Blocks snap to this grid. Auto: whole bars, finer when you zoom in"></button>
+      <button id="follow" class="ic" type="button" aria-pressed="true" aria-label="Follow the playhead" title="Follow the playhead"></button>
       <button id="song-out" class="ic" type="button" aria-label="Zoom out" title="Zoom out"></button>
       <button id="song-in" class="ic" type="button" aria-label="Zoom in" title="Zoom in"></button>
     </div>
@@ -58,12 +61,13 @@
     <div class="tools" role="toolbar" aria-label="Notes">
       <div class="what"><i id="loop-chip"></i><input id="loop-name" type="text" maxlength="80" aria-label="Name of the loop"><small id="loop-info"></small></div>
       <div class="act" id="note-act">
-        <button id="loop-own" type="button" title="Give this block its own copy, so the other places stay as they are"><span class="long">Change only this one</span><span class="short">Only this one</span></button>
         <div class="step" role="group" aria-label="Pitch of the notes"><button id="note-down" type="button" aria-label="Pitch down"></button><output id="note-pitch"></output><button id="note-up" type="button" aria-label="Pitch up"></button></div>
+        <button id="draw" class="ic" type="button" aria-pressed="false" aria-label="Pencil: draw notes" title="Pencil: click to draw notes, right click to delete them (P)"></button>
         <button id="lock" class="ic" type="button" aria-pressed="false" aria-label="Keep moved notes in the key" title="Keep moved notes in the key"></button>
         <button id="ghosts" class="ic" type="button" aria-pressed="true" aria-label="Show the other instruments behind" title="Show the other instruments behind"></button>
         <button id="note-del" class="ic" type="button" aria-label="Delete the selected notes" title="Delete the selected notes (Del)"></button>
         <button id="note-more" class="ic" type="button" aria-label="More" aria-haspopup="menu" title="More"></button>
+        <button id="loop-own" type="button" title="Give this block its own copy, so the other places stay as they are"><span class="long">Change only this one</span><span class="short">Only this one</span><small></small></button>
       </div>
       <span class="gap"></span>
       <button id="rsnap" class="field" type="button" aria-haspopup="menu" title="Notes snap to this grid"></button>
@@ -73,10 +77,10 @@
     <div id="roll"></div>
   </section>
 </main>
-<div id="menu" role="menu" hidden></div>
-<div id="say" role="status" aria-live="polite"></div>
+<div id="menu" role="menu" tabindex="-1" hidden></div>
+<div id="say"></div>
 <div id="live" class="sr" aria-live="polite"></div>
-<dialog id="dialog" aria-label="Dialog"></dialog>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <script type="module" src="./main.js"></script>
 </body>
 </html>

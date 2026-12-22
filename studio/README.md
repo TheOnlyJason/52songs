@@ -13,14 +13,34 @@ repository. What a person changes in the page is saved in the page's own databas
 ```bash
 python3 tools/studio_export.py week-XX          # song.rb -> studio/songs/wXX.json; fails unless the project expands to exactly the song's events
 python3 tools/studio_build.py                   # downloads the pinned engine, copies everything the page needs to studio/dist
-node --test studio/test/model.test.mjs          # edits, compiler, saving
-node studio/test/ui.cjs blocks                  # real mouse, keys and touch: blocks | notes | page | phone | saving (run the parts in parallel)
-node studio/test/sound.cjs 01 live              # the song in a real browser: playback, live edits, glitches (or: file = MP3 export)
+node --test studio/test/model.test.mjs          # edits, compiler, saving, the list of changes
+node --test studio/test/files.test.mjs          # MIDI and zip
+node --test studio/test/sonicpi.test.mjs        # the exported script, played by a real Sonic Pi (tools/setup_audio.sh first) and compared note by note; FULL=1: every kind of edit alone
+node studio/test/ui.cjs blocks                  # real mouse, keys and touch in Chromium, one part at a time (three at once are fine); ALL=1 prints every check:
+                                                # blocks arrange notes drawing keys places shared page playing saving versions offline files phone fingers sideways
+node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 ```
 
 `dist/`, `vendor/`, `.cache/` and `test/out/` are git-ignored. A new song needs `week-XX/studio.json` (which layers form
 which track, their names and colours) and an entry made by `studio_build.py` in `songs/index.json`. Only finished weeks go in.
+
+## Adding a week: `week-XX/studio.json`
+
+`{"tracks": [track, ...]}`, in the order of the rows, lead vocal first. Every sound of the song goes to the first track that matches;
+what matches nowhere is reported and lands on a track "Other sounds" (add a rule for it). Without the file every layer function
+becomes a track of its own: a quick way to see what there is.
+
+- `id`, `name` (what a listener would call it: "Bass", "Gang shouts"), `role`: `vocal backing lead keys chords pad bass drums perc fx`.
+  The role gives the colour (or set `color`) and the kind of editor: `drums`, `perc` and `fx` get a grid of named sounds, all others a
+  piano roll (or set `kind`: `drums` or `notes`).
+- `match`: one rule or a list of rules, any of which may fit. In a rule, everything given must fit: `in` / `not` = names of `define`d functions or
+  lambdas the sound is (not) played from, `sound` = synth, or sample as `*name`, `src` = pattern found in the source line, `section`, `fx`.
+- `rows` (grids only): `{name, match: sound or list}`; sounds of one row that start together form one hit. `stack`: true when the same
+  sound may occur several times in a hit. Rows not listed are added with the sample's own name.
+- `merge` (piano rolls): intervals that count as one note with several layers, for example `[12]` for a doubled octave.
+- `clips`: how the track is cut into loops: `bars` (repeating groups of bars), `line` (one block per sung line, the default for vocals),
+  `cluster` (one block per group of sounds with silence around it, the default for `fx` and `backing`).
 
 ## Project format
 
@@ -30,14 +50,14 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 { format: 1, week: "01", title, genre, bpm, key: "E major", meter: "4/4", bar: 4,   bar = beats per bar
   length,                                     beats, whole song
   src,                                        first 10 characters of the sha1 of song.rb
-  sections: [{name, t, len, hook?}],
+  sections: [{name, t, len, hook?, i, k?, m?}],   i: which section of the original, k: which copy of it, m: 1 = moved by the person (all three given by the page)
   master:   [{fx, a, kd}],                    effects around the whole song, outermost first
   samples:  {name: {dur, players}},           dur in seconds
   scale:    {synth | "fx_name" | player: [arguments that are in beats and become seconds]},
   tracks:   [{id, name, role, kind: "notes"|"drums", color, rows?: [names of the drum rows],
               voices: [voice], fx: [unit], vol?, mute?, solo?, tr?}],
   patterns: [{id, track, name, len, notes: [note]}],                  a loop
-  clips:    [{id, p, t, len, off?, bus?, g?, tr?, mute?}] }           a block: plays loop p from beat t for len beats
+  clips:    [{id, p, t, len, off?, bus?, g?, tr?, mute?, w?, cut?, h?}] }   a block: plays loop p from beat t for len beats
 ```
 
 - **voice** `{len, row?, layers: [{y, m, amp, a, p?, dn?, dt?, c?}]}`: the sound of a note, recorded at length `len`. A layer is one
@@ -48,10 +68,15 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   (default 0), sung syllable; `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
 - **clip**: `off` = where in the loop it starts; longer than its loop = the loop repeats; `g` level, `tr` semitones;
-  `bus: [effect unit for each slot, -1 = dry]`.
+  `bus: [effect unit for each slot, -1 = dry]`. Written by the page only: `w` = beats that had passed since its timed effect began, so that a
+  copied or moved block enters a filter sweep where the original did; `cut: 1` = one of two pieces made by moving a section (they grow
+  together when they meet again); `h: {p, bus?, w?}` = the loop it comes from when it plays with another instrument for now. Blocks of a
+  copied section have the id of the original block with `~k` behind it.
 - **unit** `{fx, a, kd, up?, auto?: [{dt, a}], on?: [[t0, t1]]}`: an effect of the track. `up` = the unit it sits in (none: the track
   output). Units with `on` start anew at each `t0` (tempo-synced or automated effects); `auto` changes arguments `dt` beats after the
-  start. A block moved to a place without such a window starts its own instance with its bar.
+  start. A block that stands where there is no such window starts its own instance, `w` beats into it, or with its bar.
+- A block that ends inside its loop cuts the notes that still sound there, unless the next block goes on with the loop at that very point
+  (splitting alone changes nothing). One-shot samples ring out.
 - What a note sounds like: pitch `n + clip.tr + track.tr`, level `layer.amp * note.v * clip.g`, track level `track.vol`.
 
 ## Modules (`src/`, plain ES modules, no build step)
@@ -62,7 +87,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `model.js` | undo history and every edit as a pure function `(project, ...) -> project`; packing; the list of changes in words |
 | `compile.js` | project -> timed sound events (`compile`), pure |
 | `session.js`, `engine.js` | events -> commands for the sound engine (SuperSonic: Sonic Pi's own synth server as WebAssembly) |
-| `player.js`, `render.js`, `mp3-worker.js` | live playback; faster-than-real-time rendering and MP3 |
+| `player.js` | live playback: sends what comes next a little ahead, edits are heard from the next moment on |
+| `render.js`, `mp3-worker.js`, `clock-worklet.js`, `tape-worklet.js` | the song as a file, see below |
 | `app.js` | shared state: song, selection, grid, mode; tells everyone what changed |
 | `actions.js` | every command, one function each; buttons, menus, keys and canvases go through these |
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
@@ -70,6 +96,16 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
 | `store.js` | saving: page database, copy in the browser |
 | `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`) |
+
+How a file is made: `renderSong()` runs the same engine in an `OfflineAudioContext` that stops every few milliseconds of sound until the
+engine has loaded, then every half second to take new events. The engine compares its sound clock with the computer's and corrects the
+difference; in a file that would cut off the first notes or change the speed after a hold-up, so `clock-worklet.js` gives it the time that
+has been computed instead. A browser without `OfflineAudioContext.suspend` (Firefox) plays the song through once, unheard, and
+`tape-worklet.js` keeps it; that takes as long as the song.
+
+The song moves under the person's hands: `follow()` in `model.js` tells where a stretch of it lies after sections were copied, moved or
+taken out, and the repeated part and the playhead go along. The playhead jumps through `app.do.song.to`. "Grid: Auto" takes the finest
+steps that are wide enough to aim at.
 
 Rules of the page: it is served in a sandboxed frame, so no `alert/confirm/prompt/print/window.open`, no `<a download>`, no
 outside requests except Google Fonts; sound and clipboard only from a click; everything from files or the database goes in with
@@ -81,14 +117,18 @@ The page's database holds one document per song, `songs/w01`: `{v, week, title, 
 the JSON text of `pack(project)`. To apply them ("use my week 1 changes"):
 
 1. Read the document (`db_get`, path `songs/w01`), save it as a file outside the repository, and list the changes:
-   `node tools/studio_changes.mjs saved.json`. It warns when `song.rb` was edited after the person's version was saved.
+   `node tools/studio_changes.mjs saved.json`. It warns when `song.rb` was edited after the person's version was saved. The document's own
+   `changes` holds the same sentences; blocks that changed in the same way share one.
 2. Edit `song.rb` by hand so that it plays them, and `lyrics.md`/`README.md` where words, tempo, structure or times changed.
 3. `python3 tools/studio_export.py week-XX`, then `node tools/studio_changes.mjs saved.json --check` until it reports that `song.rb`
    plays exactly the notes of the person's version. Then `tools/check.rb` and `tools/render.rb --vox` as for every song.
 4. `python3 tools/studio_build.py`, publish the page again, commit the week.
 
-A document whose `project` is empty means "back to the original". Versions that lost against a newer one on another device are kept
-as `songs/w01/versions/v<time>`.
+A document whose `project` is empty means "back to the original". Whatever is about to be replaced as a whole (by a version from another
+device, by the original, by a file, or because `song.rb` was revised) is kept first: as `songs/w01/versions/v<time>` in the database, and
+the last five in the browser. "Export, Earlier versions" lists and opens them. In the browser: `52songs-studio/w01` is the copy of the
+song, `52songs-studio/w01/before` the earlier versions, `52songs-studio/w01/skip` the version made with an older `song.rb` that the
+person does not want to be asked about again.
 
 ## Licences
 

@@ -1,32 +1,46 @@
-// Render a project to samples faster than real time, and encode them as MP3.
+// Render a project to samples, faster than real time where the browser can, and encode them as MP3.
 import { Engine } from './engine.js';
 import { compile } from './compile.js';
 import { Session, timeline } from './session.js';
 
-const RATE = 44100, SETUP = 1, wait = ms => new Promise(r => setTimeout(r, ms));
+const RATE = 44100, LOADING = 12, LEAD = 0.1, wait = ms => new Promise(r => setTimeout(r, ms));
 const frame = s => Math.round(s * RATE / 128) * 128;
+/** An engine for making a file. Its clock is that of its sound context, not the computer's (clock-worklet.js); `time(seconds)` turns the one into the other */
+const engineIn = async (ctx, more) => { await ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url)); return Engine.create(ctx, more); };
+const time = s => 1.7e9 + 2208988800 + s;
 
 /**
  * The song as it sounds, start to last echo: {left, right, rate}. onProgress(0..1).
- * The offline context stops every few milliseconds of sound until the engine has loaded, then every half second to take new events.
+ * The offline context stops every few milliseconds of sound (LOADING seconds at most) until the engine has loaded, then every half second to take new events.
+ * A browser that cannot do that (Firefox) has to play the song through: onSlow(seconds) tells how long that takes.
  */
-export async function renderSong(project, { onProgress = () => {}, signal } = {}) {
-  const c = compile(project), secs = c.end * c.spb + 6, ctx = new OfflineAudioContext(2, frame(SETUP + secs), RATE);
-  const engine = await Engine.create(ctx), stop = () => { if (signal && signal.aborted) throw new DOMException('cancelled', 'AbortError'); };
-  let ready = false, failed = null, events = null, i = 0, t0 = 0;
-  const loading = engine.prepare(project).then(() => { ready = true; }, e => { failed = e; });
-  const start = engine.now(), sent = until => { while (i < events.length && events[i][0] < until) { engine.send(events[i][1], t0 + events[i][0]); i++; } };
-  const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
-  for (let k = 1; k * 1024 < SETUP * RATE - 2048; k++) at(k * 1024 / RATE, () => ready || failed ? null : wait(8));
-  at(SETUP, async () => {
-    await loading; if (failed) return;
-    events = timeline(project, c, new Session(project, { bufs: engine.bufs, alloc: engine.alloc }));
-    t0 = start + ctx.currentTime + 0.5; sent(2); await wait(20);
+export async function renderSong(project, { onProgress = () => {}, onSlow = () => {}, signal } = {}) {
+  const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!window.OfflineAudioContext?.prototype.suspend) return record(project, c, secs, { onProgress, onSlow, stop });
+  const ctx = new OfflineAudioContext(2, frame(LOADING + secs), RATE), engine = await engineIn(ctx); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
+  const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
+  /** the engine answers only while its time goes on: one small step of silence after the other, slower and slower, until everything is there */
+  const loading = k => at((k + 1) * 256 / RATE, async () => {
+    if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
+    from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from); send(2); await wait(20); for (let s = 0.5; s < secs; s += 0.5) at(from + s, () => { send(s + 1.5); onProgress(s / secs); });
   });
-  for (let s = SETUP + 0.5; s < SETUP + secs; s += 0.5) at(s, () => { stop(); if (failed) return; sent(ctx.currentTime - SETUP + 1.5); onProgress(Math.min((ctx.currentTime - SETUP) / secs, 1)); });
-  const buf = await ctx.startRendering(); engine.shutdown().catch(() => {});
-  if (failed) throw failed; stop();
-  return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round((SETUP + 0.5) * RATE));
+  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); if (failed) throw failed; stop();
+  return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round(from * RATE));
+}
+/** send(until): everything that happens before this second of the song, which begins at second `from` of the context */
+function sender(engine, project, c, from) {
+  const events = timeline(project, c, new Session(project, { bufs: engine.bufs, alloc: engine.alloc })); let i = 0;
+  return until => { while (i < events.length && events[i][0] < until) { engine.send(events[i][1], time(from + events[i][0])); i++; } };
+}
+
+/** the song played through once, unheard, and kept */
+async function record(project, c, secs, { onProgress, onSlow, stop }) {
+  const ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'playback' }), parts = []; let first = 0;
+  try {
+    const engine = await engineIn(ctx, { autoConnect: false }); await engine.prepare(project); await ctx.audioWorklet.addModule(new URL('./tape-worklet.js', import.meta.url)); await ctx.resume(); stop();
+    const tape = new AudioWorkletNode(ctx, 'tape', { outputChannelCount: [2] }); tape.port.onmessage = ({ data }) => { if (data.part) parts.push(data.part); else first = data.first; }; engine.sc.node.connect(tape); tape.connect(ctx.destination);
+    const from = ctx.currentTime + 1, send = sender(engine, project, c, from); onSlow(secs); for (let s = -1; s < secs + 0.5; s = ctx.currentTime - from) { send(s + 4); onProgress(Math.min(Math.max(s, 0) / secs, 1)); await wait(200); stop(); }
+    const n = parts[0][0].length, whole = k => { const x = new Float32Array(parts.length * n); parts.forEach((p, j) => x.set(p[k], j * n)); return x; }; return trim(whole(0), whole(1), Math.round(from * RATE) - first);
+  } finally { ctx.close().catch(() => {}); }
 }
 
 /** from the first event to where the last echo falls below -66 dB, with a short fade */
