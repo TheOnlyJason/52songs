@@ -13,7 +13,7 @@ async function open({ width = 1200, height = 800, path: p = 'index.html', touch 
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });
   if (claude) await ctx.addInitScript({ path: path.join(__dirname, 'claude-mock.js') });
-  const page = await ctx.newPage(), errors = [];
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000);
   page.on('pageerror', e => errors.push(`error: ${e.message}`)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_(TUNNEL|NAME|INTERNET|CONNECTION)/.test(m.text() + (m.location().url || ''))) errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url || ''}`); });
   await page.goto(url + p);
   return { page, errors, url, browser, close: async () => { await browser.close(); srv.close(); } };

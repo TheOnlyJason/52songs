@@ -3,7 +3,7 @@ const { open } = require('./page.cjs');
 const only = process.argv[2]; let bad = 0, n = 0;
 const check = (name, ok, more) => { n++; if (!ok) bad++; if (!ok || process.env.ALL) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more !== undefined && !ok ? `: ${JSON.stringify(more)}` : ''}`); };
 const near = (a, b, d = 0.02) => Math.abs(a - b) <= d;
-const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted, null, { timeout: 15000 }); await t.page.waitForTimeout(250); return t; };
+const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted, null, { timeout: 6000 }).catch(() => { throw new Error(`the page did not start: ${t.errors[0]}`); }); await t.page.waitForTimeout(250); return t; };
 // helpers inside the page: where a block, note, section is on the screen
 const LIB = () => { const at = (v, x, y) => { const r = v.stick.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; }, s = window.studio; window.T = {
   clip: (id, f = 0.5, g = 0.8) => { const v = s.views.song, c = s.index.clips.get(id); return at(v, v.x(c.t) + c.len * v.zx * f, v.y(v.rowOfClip(id)) + v.rowH * g); }, spot: (row, beat) => { const v = s.views.song; return at(v, v.x(beat), v.y(row) + v.rowH / 2); },

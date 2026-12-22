@@ -1,15 +1,15 @@
 // The timeline: instruments as rows, loops as blocks. Above them the whole song in miniature, its sections, and the bars.
-import { FONT, View, box, coarse, mix, tag } from './view.js';
+import { FONT, View, box, coarse, low, mix, tag } from './view.js';
 import * as M from './model.js';
 import { barBeat, gridBeats, snapTo } from './theory.js';
 import { dialog, esc, icon } from './ui.js';
 
-const MINI = 24, PARTS = 23, BARS = 21, NAME = 17, INK = '#161d22', PANEL = '#38444c', GO = '#f59d4c', HOOK = '#f0bf55';
+const NAME = 17, INK = '#161d22', PANEL = '#38444c', GO = '#f59d4c', HOOK = '#f0bf55';
 const ranges = new WeakMap(), signed = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`;
 
 export class Playlist extends View {
   constructor(host, app) {
-    super(host, app, { gutter: 172, top: MINI + PARTS + BARS, label: 'Song timeline. Comma and full stop go to the previous and next block, Alt with up and down to the other instruments, arrow keys move the block and change its pitch.' });
+    super(host, app, { gutter: 172, top: 68, label: 'Song timeline. Comma and full stop go to the previous and next block, Alt with up and down to the other instruments, arrow keys move the block and change its pitch.' });
     this.heads = document.createElement('div'); this.heads.className = 'heads'; this.heads.append(document.createElement('div')); this.stick.append(this.heads);
     app.on(what => { if (what.has('project') || what.has('week')) { this.rowsFit(); this.head(); this.measure(); } else this.redraw(); });
   }
@@ -17,7 +17,9 @@ export class Playlist extends View {
   get rows() { return this.app.project ? this.app.project.tracks.length : 1; }
   minZoom() { return Math.max(0.2, (this.W - this.gutter - 4) / this.beats); }
   resized() { this.rowsFit(); this.head(); }
-  rowsFit() { const touch = coarse(), narrow = this.host.clientWidth < 560; this.gutter = narrow ? 92 : touch ? 150 : 172; this.rowH = Math.min(Math.max((this.H - this.top) / this.rows, touch ? 50 : 38), 64); }
+  rowsFit() {
+    const touch = coarse(), narrow = this.host.clientWidth < 560, small = low(); [this.mini, this.parts, this.bars] = small ? [18, 21, 19] : [24, 23, 21]; this.top = this.mini + this.parts + this.bars; this.gutter = narrow ? 92 : touch ? 150 : 172; this.rowH = Math.min(Math.max((this.H - this.top) / this.rows, touch ? 50 : small ? 33 : 38), 64);
+  }
   /** when a song opens: some bars around its hook */
   home(part) { const p = this.app.project, n = (this.W - this.gutter) / (coarse() ? 26 : 23); this.zoomTo(Math.max(part.t - p.bar * 2, 0), part.t + Math.max(n - 2, 6) * p.bar); this.app.state.clip && this.revealRow(this.rowOfClip(this.app.state.clip)); }
   show(ids) { const cs = ids.map(i => this.app.index.clips.get(i)).filter(Boolean); if (cs.length) this.reveal(Math.min(...cs.map(c => c.t)), Math.max(...cs.map(c => c.t + c.len))); }
@@ -94,13 +96,13 @@ export class Playlist extends View {
   /** song in miniature, sections, bars */
   strips(g, X, len) {
     const { app, W, H, gutter: G, top: T, zx } = this, p = app.project, S = app.state, x = app.index, full = W - G, mx = b => G + b / this.beats * full, a = this.from, b = this.to;
-    g.fillStyle = '#20282e'; g.fillRect(G, 0, W - G, MINI); const mh = (MINI - 5) / p.tracks.length; p.tracks.forEach((t, r) => { g.fillStyle = t.color; g.globalAlpha = t.mute ? 0.25 : 0.85; for (const c of x.lanes.get(t.id)) g.fillRect(mx(c.t), 2 + r * mh, Math.max(c.len / this.beats * full - 0.6, 0.8), Math.max(mh - 0.5, 1)); }); g.globalAlpha = 1;
-    if (this.zx > this.minZoom() * 1.02) { const l = mx(a), r = mx(Math.min(b, this.beats)); g.fillStyle = '#12181cb0'; g.fillRect(G, 0, l - G, MINI); g.fillRect(r, 0, W - r, MINI); g.strokeStyle = '#e8eef1'; g.lineWidth = 1; g.strokeRect(l + 0.5, 0.5, Math.max(r - l - 1, 6), MINI - 2); }
-    const y1 = MINI, y2 = MINI + PARTS; g.fillStyle = '#2b353c'; g.fillRect(G, y1, W - G, PARTS + BARS); g.font = `600 13px ${FONT}`; g.textAlign = 'left';
-    p.sections.forEach((s, i) => { const l = X(s.t), r = X(s.t + s.len); if (r < G || l > W) return; const on = this.hover?.kind === 'section' && this.hover.i === i, L = Math.max(l, G); box(g, l + 1, y1 + 2, r - l - 2, PARTS - 4, 3); g.fillStyle = s.hook ? on ? '#ffd377' : HOOK : on ? '#7d909c' : i % 2 ? '#5b6b75' : '#667782'; g.fill(); g.fillStyle = s.hook ? '#231a06' : '#f2f6f8'; g.fillText(this.clipText(g, s.name, Math.min(r, W) - L - 10), L + 6, y1 + PARTS / 2 + 0.5); });
-    if (S.loop) { const l = X(S.loop[0]), r = X(S.loop[1]); g.fillStyle = S.looping ? '#f59d4c' : '#7a8a94'; g.globalAlpha = S.looping ? 0.42 : 0.3; g.fillRect(l, y2, r - l, BARS); g.globalAlpha = 1; for (const e of [l, r]) g.fillRect(e - 1.5, y2, 3, BARS); }
-    const pace = [1, 2, 4, 8, 16, 32].find(k => k * p.bar * zx > 34) || 64; g.fillStyle = '#c4d0d7'; g.font = `500 13px ${FONT}`; for (let n = Math.max(Math.floor(a / p.bar / pace) * pace, 0); n * p.bar < Math.min(b, len); n += pace) { const l = X(n * p.bar); g.fillStyle = '#5d6e79'; g.fillRect(l, y2 + 3, 1, BARS - 3); g.fillStyle = '#c4d0d7'; g.fillText(String(n + 1), l + 4, y2 + BARS / 2 + 1.5); }
-    g.fillStyle = '#1b2126'; g.fillRect(G, T - 1, W - G, 1); g.fillStyle = PANEL; g.fillRect(0, 0, G, H); g.fillStyle = '#1b2126'; g.fillRect(G - 1, 0, 1, H); g.fillStyle = '#9fb0b9'; g.textAlign = 'right'; ['Whole song', 'Sections', 'Bars'].forEach((s, i) => g.fillText(this.clipText(g, s, G - 14), G - 8, [MINI / 2, y1 + PARTS / 2, y2 + BARS / 2][i] + 1)); g.textAlign = 'left';
+    g.fillStyle = '#20282e'; g.fillRect(G, 0, W - G, this.mini); const mh = (this.mini - 5) / p.tracks.length; p.tracks.forEach((t, r) => { g.fillStyle = t.color; g.globalAlpha = t.mute ? 0.25 : 0.85; for (const c of x.lanes.get(t.id)) g.fillRect(mx(c.t), 2 + r * mh, Math.max(c.len / this.beats * full - 0.6, 0.8), Math.max(mh - 0.5, 1)); }); g.globalAlpha = 1;
+    if (this.zx > this.minZoom() * 1.02) { const l = mx(a), r = mx(Math.min(b, this.beats)); g.fillStyle = '#12181cb0'; g.fillRect(G, 0, l - G, this.mini); g.fillRect(r, 0, W - r, this.mini); g.strokeStyle = '#e8eef1'; g.lineWidth = 1; g.strokeRect(l + 0.5, 0.5, Math.max(r - l - 1, 6), this.mini - 2); }
+    const y1 = this.mini, y2 = this.mini + this.parts; g.fillStyle = '#2b353c'; g.fillRect(G, y1, W - G, this.parts + this.bars); g.font = `600 13px ${FONT}`; g.textAlign = 'left';
+    p.sections.forEach((s, i) => { const l = X(s.t), r = X(s.t + s.len); if (r < G || l > W) return; const on = this.hover?.kind === 'section' && this.hover.i === i, L = Math.max(l, G); box(g, l + 1, y1 + 2, r - l - 2, this.parts - 4, 3); g.fillStyle = s.hook ? on ? '#ffd377' : HOOK : on ? '#7d909c' : i % 2 ? '#5b6b75' : '#667782'; g.fill(); g.fillStyle = s.hook ? '#231a06' : '#f2f6f8'; g.fillText(this.clipText(g, s.name, Math.min(r, W) - L - 10), L + 6, y1 + this.parts / 2 + 0.5); });
+    if (S.loop) { const l = X(S.loop[0]), r = X(S.loop[1]); g.fillStyle = S.looping ? '#f59d4c' : '#7a8a94'; g.globalAlpha = S.looping ? 0.42 : 0.3; g.fillRect(l, y2, r - l, this.bars); g.globalAlpha = 1; for (const e of [l, r]) g.fillRect(e - 1.5, y2, 3, this.bars); }
+    const pace = [1, 2, 4, 8, 16, 32].find(k => k * p.bar * zx > 34) || 64; g.fillStyle = '#c4d0d7'; g.font = `500 13px ${FONT}`; for (let n = Math.max(Math.floor(a / p.bar / pace) * pace, 0); n * p.bar < Math.min(b, len); n += pace) { const l = X(n * p.bar); g.fillStyle = '#5d6e79'; g.fillRect(l, y2 + 3, 1, this.bars - 3); g.fillStyle = '#c4d0d7'; g.fillText(String(n + 1), l + 4, y2 + this.bars / 2 + 1.5); }
+    g.fillStyle = '#1b2126'; g.fillRect(G, T - 1, W - G, 1); g.fillStyle = PANEL; g.fillRect(0, 0, G, H); g.fillStyle = '#1b2126'; g.fillRect(G - 1, 0, 1, H); g.fillStyle = '#9fb0b9'; g.textAlign = 'right'; ['Whole song', 'Sections', 'Bars'].forEach((s, i) => g.fillText(this.clipText(g, s, G - 14), G - 8, [this.mini / 2, y1 + this.parts / 2, y2 + this.bars / 2][i] + 1)); g.textAlign = 'left';
   }
   front(g) {
     const { app, W, H, gutter: G, top: T } = this, p = app.project, d = this.drag, S = app.state, v = app.player; if (!p) return;
@@ -109,17 +111,17 @@ export class Playlist extends View {
     if (d?.kind === 'move') { for (const id of d.ids) { const c = app.index.clips.get(id), t = app.index.tracks.get(d.to) || M.trackOf(p, id); this.block(g, { ...c, t: c.t + d.dt }, t, Math.round(this.y(p.tracks.indexOf(t))), { sel: true, open: id === d.lead }); } }
     if (d?.kind === 'size') for (const id of d.ids) { const c = app.index.clips.get(id), t = M.trackOf(p, id), n = M.index(d.preview(p)).clips.get(id); this.block(g, n || c, t, Math.round(this.y(p.tracks.indexOf(t))), { sel: true, open: id === d.lead }); }
     if (d?.kind === 'box') { const l = this.x(Math.min(d.a, d.b)), r = this.x(Math.max(d.a, d.b)), t = this.y(Math.min(d.r, d.s)), b = this.y(Math.max(d.r, d.s)); g.fillStyle = '#ffffff1f'; g.fillRect(l, Math.max(t, T), r - l, b - Math.max(t, T)); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(l + 0.5, Math.max(t, T) + 0.5, r - l, b - Math.max(t, T)); }
-    if (d?.kind === 'region') { const l = this.x(d.a), r = this.x(d.b); g.fillStyle = '#f59d4c66'; g.fillRect(l, MINI + PARTS, r - l, BARS); g.fillStyle = '#f59d4c1c'; g.fillRect(l, T, r - l, H - T); }
+    if (d?.kind === 'region') { const l = this.x(d.a), r = this.x(d.b); g.fillStyle = '#f59d4c66'; g.fillRect(l, this.mini + this.parts, r - l, this.bars); g.fillStyle = '#f59d4c1c'; g.fillRect(l, T, r - l, H - T); }
     // playhead: in loop mode it runs inside the block whose loop is open
     let pos = v.position; if (S.mode === 'loop') { const c = app.index.clips.get(S.clip), q = c && app.index.pats.get(c.p); pos = c ? c.t + (((pos - (c.off || 0)) % q.len) + q.len) % q.len : -1; if (c && pos > c.t + c.len) pos = -1; } else if (v.playing && S.follow) this.follow(pos);
-    if (pos >= 0) { const x = Math.round(this.x(pos)), full = W - G; g.fillStyle = GO; if (x >= G - 6 && x <= W + 6) { g.fillRect(x - 1, T - 4, 2, H); g.beginPath(); g.moveTo(x - 7, T - BARS + 6); g.lineTo(x + 7, T - BARS + 6); g.lineTo(x, T - 3); g.fill(); } g.fillRect(G + pos / this.beats * full - 1, 0, 2, MINI); }
+    if (pos >= 0) { const x = Math.round(this.x(pos)), full = W - G; g.fillStyle = GO; if (x >= G - 6 && x <= W + 6) { g.fillRect(x - 1, T - 4, 2, H); g.beginPath(); g.moveTo(x - 7, T - this.bars + 6); g.lineTo(x + 7, T - this.bars + 6); g.lineTo(x, T - 3); g.fill(); } g.fillRect(G + pos / this.beats * full - 1, 0, 2, this.mini); }
     g.restore(); if (d?.text && this.last) tag(g, d.text, this.last.x, this.last.y, W, H);
   }
 
   // ---- what is where
   hit(p) {
     const { app, gutter: G, top: T } = this, q = app.project; if (!q || p.x < G) return null; const S = app.state;
-    if (p.y < MINI) return { kind: 'mini' }; if (p.y < MINI + PARTS) { const i = q.sections.findIndex(s => p.beat >= s.t && p.beat < s.t + s.len); return i < 0 ? null : { kind: 'section', i }; }
+    if (p.y < this.mini) return { kind: 'mini' }; if (p.y < this.mini + this.parts) { const i = q.sections.findIndex(s => p.beat >= s.t && p.beat < s.t + s.len); return i < 0 ? null : { kind: 'section', i }; }
     if (p.y < T) { const near = S.loop && S.loop.map(b => Math.abs(this.x(b) - p.x)); return near && Math.min(...near) < (p.touch ? 16 : 7) ? { kind: 'edge', side: near[0] < near[1] ? 0 : 1 } : { kind: 'ruler' }; }
     const r = Math.floor(p.row), t = q.tracks[r]; if (!t) return { kind: 'none' }; const z = p.touch ? 18 : 8, more = p.touch ? 10 : 0, lane = app.index.lanes.get(t.id); let found = null;
     for (const c of lane) { const l = this.x(c.t), e = this.x(c.t + c.len), sel = S.sel.has(c.id), m = sel ? more : 0; if (p.x < l - m || p.x >= e + m) continue; const w = e - l, k = Math.min(z, w / 4), edge = p.x > e - k ? 'r' : p.x < l + k && w > 36 ? 'l' : null; if (!found || sel) found = { kind: 'clip', id: c.id, edge, track: t.id, r }; }
@@ -136,7 +138,7 @@ export class Playlist extends View {
     if (h.kind === 'mini') { const go = q => { this.scroll.scrollLeft = ((q.x - this.gutter) / (this.W - this.gutter) * this.beats) * this.zx - (this.W - this.gutter) / 2; }; return { still: true, move: go }; }
     if (h.kind === 'section') return null;
     if (h.kind === 'ruler' || h.kind === 'edge') {
-      const fix = h.kind === 'edge' ? S.loop[1 - h.side] : this.snap(p.beat), d = { kind: 'region', sideways: true, a: fix, b: fix, move: q => { const b = Math.min(Math.max(this.snap(q.beat, q.shift), 0), app.length); d.a = Math.min(fix, b); d.b = Math.max(fix, b); d.text = d.b > d.a ? `Repeat ${this.bars(d.b - d.a)}` : ''; }, end: () => { if (d.b - d.a > 0.05) app.set({ loop: [d.a, d.b], looping: true, mode: 'song' }); else app.set({ looping: false }); } }; return d;
+      const fix = h.kind === 'edge' ? S.loop[1 - h.side] : this.snap(p.beat), d = { kind: 'region', sideways: true, a: fix, b: fix, move: q => { const b = Math.min(Math.max(this.snap(q.beat, q.shift), 0), app.length); d.a = Math.min(fix, b); d.b = Math.max(fix, b); d.text = d.b > d.a ? `Repeat ${this.words(d.b - d.a)}` : ''; }, end: () => { if (d.b - d.a > 0.05) app.set({ loop: [d.a, d.b], looping: true, mode: 'song' }); else app.set({ looping: false }); } }; return d;
     }
     if (h.kind === 'lane' || h.kind === 'none') { const d = { kind: 'box', a: p.beat, b: p.beat, r: p.row, s: p.row, move: q => { d.b = q.beat; d.s = Math.min(Math.max(q.row, 0), this.rows); }, end: q => { const [a, b, r, s] = [Math.min(d.a, d.b), Math.max(d.a, d.b), Math.min(d.r, d.s), Math.max(d.r, d.s)], got = app.project.tracks.flatMap((t, i) => i + 1 > r && i < s ? app.index.lanes.get(t.id).filter(c => c.t < b && c.t + c.len > a).map(c => c.id) : []); app.select(q.shift || p.shift ? [...S.sel, ...got] : got); } }; return d; }
     if (app.readOnly) { app.edit(); return null; }
@@ -147,7 +149,7 @@ export class Playlist extends View {
     const { app } = this, pr = app.project, own = [...ids].map(i => app.index.clips.get(i)), first = Math.min(...own.map(c => c.t)), lanes = new Set([...ids].map(i => M.trackOf(pr, i).id)), from = app.index.tracks.get(h.track), free = lanes.size === 1 && from.kind === 'notes';
     const d = { kind: 'move', ids, lead: h.id, dt: 0, to: null, copy: p.alt, move: q => {
       d.dt = Math.max(this.snap(q.beat - p.beat, q.shift), -first); d.copy = q.alt; const t = pr.tracks[Math.min(Math.max(Math.floor(q.row), 0), pr.tracks.length - 1)]; d.to = free && t !== from && t.kind === 'notes' ? t.id : null;
-      const n = d.dt / pr.bar; d.text = [d.copy ? 'Copy to' : 'Bar', `${d.copy ? 'bar ' : ''}${barBeat(c0.t + d.dt, pr)}`, d.dt && !d.copy ? `(${this.bars(Math.abs(d.dt))} ${n < 0 ? 'earlier' : 'later'})` : '', d.to ? `, played by ${t.name}` : t !== from && !free ? lanes.size > 1 ? '' : ', drums stay on their row' : ''].filter(Boolean).join(' ').replace(' ,', ','); if (d.was !== d.copy) { d.was = d.copy; this.redraw(); }
+      const n = d.dt / pr.bar; d.text = [d.copy ? 'Copy to' : 'Bar', `${d.copy ? 'bar ' : ''}${barBeat(c0.t + d.dt, pr)}`, d.dt && !d.copy ? `(${this.words(Math.abs(d.dt))} ${n < 0 ? 'earlier' : 'later'})` : '', d.to ? `, played by ${t.name}` : t !== from && !free ? lanes.size > 1 ? '' : ', drums stay on their row' : ''].filter(Boolean).join(' ').replace(' ,', ','); if (d.was !== d.copy) { d.was = d.copy; this.redraw(); }
     }, end: () => {
       if (!d.dt && !d.to) return; let made = [...ids]; const many = ids.size > 1 ? 'blocks' : 'block';
       app.edit(d.copy ? `copy ${many}` : `move ${many}`, q => { let r = q; if (d.copy) { const [u, m] = M.duplicateClips(q, ids, d.dt); r = u; made = m; } else r = M.moveClips(q, ids, d.dt); return d.to ? M.retrackClips(r, made, d.to) : r; }); app.select(made, d.copy ? made[0] : h.id); if (d.to) app.hear?.();
@@ -156,10 +158,11 @@ export class Playlist extends View {
   sizing(h, p, ids, c0, q0) {
     const { app } = this, r = h.edge === 'r', at = r ? c0.t + c0.len : c0.t, start = c0.t - (c0.off || 0);
     const d = { kind: 'size', sideways: true, ids, lead: h.id, by: 0, preview: pr => [...ids].reduce((u, i) => { const c = M.index(u).clips.get(i); return M.resizeClip(u, i, h.edge, (r ? c.t + c.len : c.t) + d.by); }, pr), move: q => {
-      const raw = at + q.beat - p.beat; let b = this.snap(raw, q.shift); if (r && !q.shift) { const k = start + Math.max(Math.round((raw - start) / q0.len), 1) * q0.len; if (Math.abs(k - raw) <= Math.abs(b - raw) + 0.15) b = k; } d.by = b - at; const c = M.index(d.preview(app.project)).clips.get(h.id), n = c.len / q0.len; d.text = `${this.bars(c.len)}${n > 1.01 ? `, loop plays ${+n.toFixed(2)} times` : ''}`;
+      const raw = at + q.beat - p.beat; let b = this.snap(raw, q.shift); if (r && !q.shift) { const k = start + Math.max(Math.round((raw - start) / q0.len), 1) * q0.len; if (Math.abs(k - raw) <= Math.abs(b - raw) + 0.15) b = k; } d.by = b - at; const c = M.index(d.preview(app.project)).clips.get(h.id), n = c.len / q0.len; d.text = `${this.words(c.len)}${n > 1.01 ? `, loop plays ${+n.toFixed(2)} times` : ''}`;
     }, end: () => { if (d.by) app.edit(r ? 'block length' : 'block start', d.preview); } }; return d;
   }
-  bars(b) { const p = this.app.project, n = b / p.bar; return n >= 0.999 && Math.abs(n - Math.round(n * 2) / 2) < 1e-3 ? `${+n.toFixed(1)} bar${n > 1.01 ? 's' : ''}` : `${+b.toFixed(2)} beat${Math.abs(b - 1) < 1e-3 ? '' : 's'}`; }
+  /** a length in words */
+  words(b) { const p = this.app.project, n = b / p.bar; return n >= 0.999 && Math.abs(n - Math.round(n * 2) / 2) < 1e-3 ? `${+n.toFixed(1)} bar${n > 1.01 ? 's' : ''}` : `${+b.toFixed(2)} beat${Math.abs(b - 1) < 1e-3 ? '' : 's'}`; }
 
   // ---- clicking
   click(h, p) {
@@ -176,13 +179,13 @@ export class Playlist extends View {
     const t = Math.min(Math.max(snapTo(p.beat - pr.bar / 2, pr.bar), 0), app.length);
     if (h.kind === 'ruler' || h.kind === 'edge') return app.menu([{ label: 'Play from here', run: () => app.player.play(this.snap(p.beat)).catch(() => {}) }, { label: 'Repeat the marked part', on: app.state.looping, run: act.song.repeat }, { label: 'Paste blocks here', off: app.readOnly || !act.blocks.canPaste, run: () => act.blocks.paste(p.beat) }], ...at);
     if (h.kind !== 'lane') return; const track = x.tracks.get(h.track), seen = new Set(), loops = x.lanes.get(h.track).map(c => x.pats.get(c.p)).filter(q => !seen.has(q.id) && seen.add(q.id));
-    app.menu([{ label: `New empty loop at bar ${barBeat(t, pr).replace(/\.1$/, '')}`, off: app.readOnly, run: () => act.blocks.create(h.track, t) }, { label: 'Paste blocks here', off: app.readOnly || !act.blocks.canPaste, run: () => act.blocks.paste(p.beat) }, { label: `Select all blocks of ${track.name}`, run: () => act.blocks.track(h.track) }, '-', ...loops.map(q => ({ label: q.name, hint: this.bars(q.len), off: app.readOnly, run: () => act.blocks.place(q.id, t) }))], ...at);
+    app.menu([{ label: `New empty loop at bar ${barBeat(t, pr).replace(/\.1$/, '')}`, off: app.readOnly, run: () => act.blocks.create(h.track, t) }, { label: 'Paste blocks here', off: app.readOnly || !act.blocks.canPaste, run: () => act.blocks.paste(p.beat) }, { label: `Select all blocks of ${track.name}`, run: () => act.blocks.track(h.track) }, '-', ...loops.map(q => ({ label: q.name, hint: this.words(q.len), off: app.readOnly, run: () => act.blocks.place(q.id, t) }))], ...at);
   }
 
   // ---- keys: from block to block
   key(e) {
     const { app } = this, p = app.project, d = { ',': -1, '.': 1 }[e.key], v = e.altKey && { ArrowUp: -1, ArrowDown: 1 }[e.key]; if ((!d && !v) || !p) return false; const c = app.index.clips.get(app.state.clip), lane = t => app.index.lanes.get(t.id) || []; let to;
     if (!c) to = p.tracks.map(lane).find(l => l.length)?.[0]; else if (d) { const l = lane(M.trackOf(p, c.id)); to = l[l.indexOf(c) + d]; } else for (let r = this.rowOfClip(c.id) + v; r >= 0 && r < p.tracks.length && !to; r += v) to = [...lane(p.tracks[r])].sort((a, b) => Math.abs(a.t - c.t) - Math.abs(b.t - c.t))[0];
-    if (to) { app.select([to.id], to.id); this.show([to.id]); this.revealRow(this.rowOfClip(to.id)); const q = app.index.pats.get(to.p); app.announce(`${M.trackOf(p, to.id).name}, ${q.name}, bar ${barBeat(to.t, p)}, ${this.bars(to.len)}${to.tr ? `, ${M.step(to.tr)}` : ''}`); } return true;
+    if (to) { app.select([to.id], to.id); this.show([to.id]); this.revealRow(this.rowOfClip(to.id)); const q = app.index.pats.get(to.p); app.announce(`${M.trackOf(p, to.id).name}, ${q.name}, bar ${barBeat(to.t, p)}, ${this.words(to.len)}${to.tr ? `, ${M.step(to.tr)}` : ''}`); } return true;
   }
 }

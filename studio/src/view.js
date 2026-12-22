@@ -20,6 +20,7 @@ export class View {
   // ---- what a subclass provides
   get beats() { return 16; }           // content length
   get rows() { return 1; }
+  get whole() { return this.beats; }   // what has to fit so that no sideways scrollbar is needed
   paint(g) {}
   front(g) {}
   /** what is at this point: any object, passed to the functions below (null: nothing) */
@@ -51,7 +52,7 @@ export class View {
     if (W !== this.W || H !== this.H || d !== this.dpr) { this.W = W; this.H = H; this.dpr = d; for (const c of [this.back, this.over]) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = `${W}px`; c.style.height = `${H}px`; } this.resized?.(); }
     this.measure();
   }
-  measure() { this.size.style.width = `${Math.ceil(this.gutter + this.beats * this.zx)}px`; this.size.style.height = `${Math.ceil(this.top + this.rows * this.rowH + this.bottom)}px`; this.redraw(); }
+  measure() { this.scroll.classList.toggle('fits', this.gutter + this.whole * this.zx <= this.W + 1); this.size.style.width = `${Math.ceil(this.gutter + this.beats * this.zx)}px`; this.size.style.height = `${Math.ceil(this.top + this.rows * this.rowH + this.bottom)}px`; this.redraw(); }
   zoom(zx, anchor = this.gutter + (this.W - this.gutter) / 2) {
     const b = this.beatAt(anchor); this.zx = Math.min(Math.max(zx, this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = this.gutter + b * this.zx - anchor; this.redraw();
   }
@@ -69,7 +70,7 @@ export class View {
   render() {
     if (!this.W) return; const { g, f, dpr } = this;
     if (this.dirty) { this.dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H); this.paint(g); }
-    f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); this.front(f);
+    f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); f.textBaseline = 'middle'; f.textAlign = 'left'; this.front(f);
     if (this.app.player.playing || this.drag) { this.push(); this.ask(); }
   }
   /** text cut to a width, with an ellipsis */
@@ -127,6 +128,8 @@ export class View {
 }
 
 export const coarse = () => matchMedia('(pointer: coarse)').matches;
+/** a low window with a mouse: thinner strips and rows (style.css uses the same condition) */
+export const low = () => matchMedia('(max-height: 740px) and (pointer: fine)').matches;
 export const FONT = '"Barlow Semi Condensed", "Barlow", "Arial Narrow", system-ui, sans-serif';
 /** a small label beside the pointer that says what a drag is doing */
 export function tag(g, text, x, y, W, H) {
