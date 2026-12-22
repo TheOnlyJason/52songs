@@ -76,7 +76,7 @@ export class Roll extends View {
     if (w > 16) { g.fillStyle = '#141b2055'; g.fillRect(X + w - 4, y + 4, 1.5, h - 6); }
   }
   /** the pitch a drum hit had in the song as composed (new hits: 60, the sound as it is) */
-  composed(o, n) { const q = this.app.first.pats.get(o.q.id); if (this.came?.q !== q) this.came = { q, at: new Map(q?.notes.map(m => [m.i, m.n])) }; return this.came.at.get(n.i) ?? 60; }
+  composed(o, n) { const q = this.app.first.pats.get(o.q.id); if (!this.came || this.came.q !== q) this.came = { q, at: new Map(q?.notes.map(m => [m.i, m.n])) }; return this.came.at.get(n.i) ?? 60; }
   text(g, s, x, y, w) { g.font = `600 13px ${FONT}`; const c = this.clipText(g, s, w); if (c) { g.fillStyle = INK; g.fillText(c, x, y); } }
   /** what the other melodic instruments play at that time, in grey */
   others(g, o, l, r) {
