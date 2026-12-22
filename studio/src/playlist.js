@@ -17,15 +17,15 @@ export class Playlist extends View {
   get beats() { return this.app.project ? this.app.length + this.app.project.bar * 2 : 16; }
   get rows() { return this.app.project ? this.app.project.tracks.length : 1; }
   minZoom() { return Math.max(0.2, (this.W - this.gutter - 4) / this.beats); }
-  resized() { this.rowsFit(); this.head(); if (this.waiting) { const part = this.waiting; this.waiting = null; this.home(part); } }
+  resized() { this.rowsFit(); this.head(); if (this.waiting) this.home(this.waiting); }
   rowsFit() {
     const touch = coarse(), small = low(); [this.mini, this.parts, this.bars] = short() ? [16, 27, 20] : touch ? [24, 34, 26] : small ? [18, 21, 19] : [24, 23, 21]; this.top = this.mini + this.parts + this.bars;
     this.gutter = this.host.clientWidth < 560 ? 92 : 172; this.rowH = Math.min(Math.max((this.H - this.top) / this.rows, touch ? 46 : 30), 64); this.strip = this.rowH < 36 ? 15 : 17;
   }
   /** the grid in beats: chosen, or by the zoom */
   get grid() { const { app } = this, { snap } = app.state; return snap === 'auto' ? autoBeats(app.project, this.zx, coarse() ? 14 : 10) : gridBeats(app.project, snap); }
-  /** when a song opens: some bars around its hook. A page that was loaded out of sight has no size yet: later, then */
-  home(part) { if (!this.W) { this.waiting = part; return; } const p = this.app.project, n = (this.W - this.gutter) / (coarse() ? 26 : 23); this.zoomTo(Math.max(part.t - p.bar * 2, 0), part.t + Math.max(n - 2, 6) * p.bar); this.app.state.clip && this.revealRow(this.rowOfClip(this.app.state.clip)); }
+  /** when a song opens: some bars around its hook */
+  home(part) { if (!this.settle(part)) return; const p = this.app.project, n = (this.W - this.gutter) / (coarse() ? 26 : 23); this.zoomTo(Math.max(part.t - p.bar * 2, 0), part.t + Math.max(n - 2, 6) * p.bar); this.app.state.clip && this.revealRow(this.rowOfClip(this.app.state.clip)); }
   show(ids) { const cs = ids.map(i => this.app.index.clips.get(i)).filter(Boolean); if (cs.length) this.reveal(Math.min(...cs.map(c => c.t)), Math.max(...cs.map(c => c.t + c.len))); }
   rowOfClip(id) { const t = M.trackOf(this.app.project, id); return this.app.project.tracks.indexOf(t); }
 
@@ -153,7 +153,7 @@ export class Playlist extends View {
       const g = b => b.free ? 1 : app.project.bar, edge = h.kind === 'edge', fix = edge ? S.loop[1 - h.side] : p.beat, e = 3 / this.zx;
       const d = { kind: 'region', sideways: true, a: edge ? S.loop[0] : p.beat, b: edge ? S.loop[1] : p.beat, move: q => {
         const u = g(q), v = Math.min(Math.max(q.beat, 0), app.length), l = Math.min(fix, edge ? snapTo(v, u) : v), r = Math.max(fix, edge ? snapTo(v, u) : v); d.a = edge ? l : Math.floor((l + e) / u) * u; d.b = edge ? r : Math.min(Math.ceil((r - e) / u) * u, app.length); d.text = d.b > d.a ? `Repeat ${this.words(d.b - d.a)}` : '';
-      }, end: q => { if (!edge && Math.abs(q.x - p.x) < 8) return this.click(h, q); if (d.b - d.a > 0.05) app.set({ loop: [d.a, d.b], looping: true, mode: 'song' }); else app.set({ looping: false }); } }; return d;
+      }, end: q => { if (!edge && Math.abs(q.x - p.x) < 8) return this.click(h, q); if (d.b - d.a > 0.05) app.set({ loop: [d.a, d.b], looping: true, mode: 'song' }); else app.do.song.once(); } }; return d;
     }
     if (h.kind === 'lane' || h.kind === 'none') { const d = { kind: 'box', a: p.beat, b: p.beat, r: p.row, s: p.row, move: q => { d.b = q.beat; d.s = Math.min(Math.max(q.row, 0), this.rows); }, end: q => { const [a, b, r, s] = [Math.min(d.a, d.b), Math.max(d.a, d.b), Math.min(d.r, d.s), Math.max(d.r, d.s)], got = app.project.tracks.flatMap((t, i) => i + 1 > r && i < s ? app.index.lanes.get(t.id).filter(c => c.t < b && c.t + c.len > a).map(c => c.id) : []); app.select(q.shift || p.shift ? [...S.sel, ...got] : got); } }; return d; }
     if (app.readOnly) { app.edit(); return null; }

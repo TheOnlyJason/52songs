@@ -24,7 +24,7 @@ export function actions(app) {
   const below = ids => M.beneath(p(), ids).map(c => c.id), way = d => d < 0 ? 'down' : 'up';
   app.on(() => first());
   app.model.on(ch => {
-    if (ch.kind === 'load' || ch.kind === 'replace') { seen = []; return; } const f = seen.at(-1); if (ch.kind !== 'edit' || !f?.id || f.told || /^(delete|paste)/.test(ch.label)) return; const a = M.index(ch.prev).pats.get(f.id), b = x().pats.get(f.id), k = places(f.id), clip = s().clip;
+    if (ch.kind === 'load' || ch.kind === 'replace') { seen = []; return; } if (ch.whole) { seen = []; return void first(); } const f = seen.at(-1); if (ch.kind !== 'edit' || !f?.id || f.told || /^(delete|paste)/.test(ch.label)) return; const a = M.index(ch.prev).pats.get(f.id), b = x().pats.get(f.id), k = places(f.id), clip = s().clip;
     if (a && b && (a.notes !== b.notes || a.len !== b.len) && k > 1 && x().clips.get(clip)?.p === f.id) { f.told = true; app.say(`Changed in all ${k} places where this loop plays`, { label: 'Only here', run: () => blocks.only(f, clip) }); }
   });
 
@@ -122,7 +122,7 @@ export function actions(app) {
 
   const sections = {
     /** hear this section over and over; again: off */
-    loop(i) { const c = p().sections[i], r = s().loop; if (s().looping && r && r[0] === c.t && r[1] === c.t + c.len) { app.set({ looping: false }); return app.say('Repeat is off'); } song.over(c.t, c.t + c.len, c.name); },
+    loop(i) { const c = p().sections[i], r = s().loop; if (s().looping && r && r[0] === c.t && r[1] === c.t + c.len) { song.once(); return app.say('Repeat is off'); } song.over(c.t, c.t + c.len, c.name); },
     repeat(i) { const c = p().sections[i]; if (app.edit(`repeat ${c.name}`, q => M.repeatSection(q, i))) app.say(`${c.name} has a copy right after it now`, undo); },
     remove(i) { const c = p().sections[i]; if (p().sections.length < 2) return app.say('A song needs at least one section'); if (app.edit(`remove ${c.name}`, q => M.removeSection(q, i))) app.say(`${c.name} removed`, undo); },
     move(i, dir) { const c = p().sections[i]; if (app.edit(`move ${c.name}`, q => M.moveSection(q, i, dir))) app.say(`${c.name} starts at bar ${barOf(p().sections[i + dir].t, p())} now`, undo); },
@@ -130,13 +130,15 @@ export function actions(app) {
 
   const song = {
     tempo(bpm) { const v = Math.round(bpm * 10) / 10; if (!(v >= 40 && v <= 260)) return app.say('The tempo can be 40 to 260 beats per minute', null, 5000); if (v !== p().bpm) app.edit('tempo', q => M.setSong(q, { bpm: v }), { merge: 'bpm' }); },
-    reset() { if (app.readOnly) return app.edit(); app.store?.shelve(); if (app.edit('back to the original', () => app.model.original)) app.say('Everything is back to the original. Your version is kept: Export, Earlier versions.', undo); },
+    reset() { if (app.readOnly) return app.edit(); app.store?.shelve(); if (app.edit('back to the original', () => app.model.original, { whole: true })) app.say('Everything is back to the original. Your version is kept: Export, Earlier versions.', undo); },
     async play() { const v = app.player; if (!p()) return app.retry?.(); if (v.playing) return v.pause(); try { await v.play(); } catch { /* the status line tells */ } },
     /** play beats a..b over and over */
     over(a, b, name) { app.set({ loop: [a, b], looping: true, mode: 'song' }); if (!app.player.playing) { app.player.seek(a); app.player.play().catch(() => {}); } app.say(`${name} repeats`); },
+    /** no longer over and over. A part that Repeat chose for itself (see there) is forgotten */
+    once() { app.set({ looping: false, loop: s().loop?.[2] ? null : s().loop }); },
     /** the playhead to this place in the song, or play from there. Who points at a place outside the repeated part, or while only the open loop plays, wants to hear that place */
     to(beat, play) {
-      const r = s().loop; if (s().mode === 'loop') app.set({ mode: 'song' }); if (s().looping && r && (beat < r[0] - 1e-3 || beat >= r[1] - 1e-3)) { app.set({ looping: false }); app.say('Repeat is off'); }
+      const r = s().loop; if (s().mode === 'loop') app.set({ mode: 'song' }); if (s().looping && r && (beat < r[0] - 1e-3 || beat >= r[1] - 1e-3)) { song.once(); app.say('Repeat is off'); }
       if (play) app.player.play(beat).catch(() => {}); else app.player.seek(beat);
     },
     /** the playhead to the next bar or back to the one before */
@@ -144,7 +146,10 @@ export function actions(app) {
     stop() { app.player.stop(); },
     toStart() { app.player.seek(app.state.mode === 'loop' ? 0 : app.state.looping && app.state.loop ? app.state.loop[0] : 0); },
     /** the marked part over and over, or not. Nothing marked: the section that is heard; while it is quiet or only the open loop plays, that of the open block */
-    repeat() { if (!s().loop) { const c = (!app.player.playing || s().mode === 'loop') && x().clips.get(s().clip), sec = p().sections.find(q => c ? c.t >= q.t && c.t < q.t + q.len : app.player.position >= q.t && app.player.position < q.t + q.len) || p().sections[0]; app.set({ loop: [sec.t, sec.t + sec.len], looping: true, mode: 'song' }); } else app.set({ looping: !s().looping, ...(s().looping ? {} : { mode: 'song' }) }); },
+    repeat() {
+      if (s().looping) return song.once(); if (s().loop) return app.set({ looping: true, mode: 'song' });
+      const c = (!app.player.playing || s().mode === 'loop') && x().clips.get(s().clip), sec = p().sections.find(q => c ? c.t >= q.t && c.t < q.t + q.len : app.player.position >= q.t && app.player.position < q.t + q.len) || p().sections[0]; app.set({ loop: [sec.t, sec.t + sec.len, 'found'], looping: true, mode: 'song' });
+    },
   };
   return { blocks, notes, tracks, sections, song };
 }

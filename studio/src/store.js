@@ -58,7 +58,7 @@ export class Store {
   take(week, d) {
     const m = this.app.model; let p = null; this.seen = d.at; try { p = d.project ? checked(JSON.parse(d.project)) : null; } catch { this.before.push(d); return void this.status('The saved version could not be read', true, 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.'); }
     if (p && d.src !== m.original.src) return void this.older(p, d.at);
-    this.quiet = true; try { const next = p || m.original; if (!m.past.length) m.replace(next); else if (p || m.changed) m.edit('saved version', () => prepare(next)); } finally { this.quiet = false; }
+    this.quiet = true; try { const next = p || m.original; if (!m.past.length) m.replace(next); else if (p || m.changed) m.edit('saved version', () => prepare(next), { whole: true }); } finally { this.quiet = false; }
     this.dirty = false; this.loaded = { at: d.at, seen: d.at, src: d.src, project: p && pack(prepare(p)) }; local.set(week, this.loaded); this.status(p ? 'Saved' : ''); return true;
   }
   /** a copy in this browser from before the song was revised */

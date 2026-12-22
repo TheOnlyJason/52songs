@@ -11,7 +11,7 @@ export class App {
       sel: new Set(), clip: null, pattern: null, notes: new Set(),   // selected blocks; the block and loop open in the note editor; selected notes (their numbers `i`)
       panel: 'song',                        // the panel that has the keyboard, and the visible one on a phone
       mode: 'song',                         // what Play plays: 'song' or the open 'loop'
-      loop: null, looping: false,           // repeated region [from, to) in beats, and whether it is on
+      loop: null, looping: false,           // repeated region [from, to) in beats (a third entry: Repeat found it, nobody marked it), and whether it is on
       snap: 'auto', rsnap: '16',            // grid of the timeline ('auto': by zoom) and of the note editor (ids of theory.js grids())
       draw: false, many: false,             // the pencil of the note editor; adding to the selection with every tap
       follow: true, ghosts: true, lock: false,   // follow the playhead; show other instruments behind the notes; keep moved notes in the key
@@ -53,7 +53,7 @@ export class App {
   }
   /** sections were moved, copied or removed: the repeated part and the resting playhead go with theirs */
   rearranged(a, b) {
-    const { loop, looping } = this.state, v = this.player, r = loop && follow(a, b, loop); if (loop && (!r || r[0] !== loop[0] || r[1] !== loop[1])) this.set({ loop: r, looping: Boolean(r) && looping });
+    const { loop, looping } = this.state, v = this.player, r = loop && follow(a, b, loop); if (loop && (!r || r[0] !== loop[0] || r[1] !== loop[1])) this.set({ loop: r && [...r, ...loop.slice(2)], looping: Boolean(r) && looping });
     const go = t => follow(a, b, [t, t + 0.01])?.[0] ?? Math.min(t, lengthOf(b)); if (!this.state.mode || this.state.mode === 'song') { v.home = go(v.home); if (!v.playing) { v.rest = go(v.rest); v.tell('seek'); } }
   }
   /** one undoable edit; label is what Undo will name */

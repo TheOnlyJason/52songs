@@ -38,15 +38,15 @@ export class Model {
   tell(change) { for (const fn of [...this.subs]) fn(change); }
   /**
    * One undoable step. `fn(project)` returns the next project (or the same one for "nothing changed").
-   * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys).
+   * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys). whole: another version takes the place of this one.
    */
-  edit(label, fn, { merge } = {}) {
+  edit(label, fn, { merge, whole } = {}) {
     const prev = this.project, next = typeof fn === 'function' ? fn(prev) : fn;
     if (!next || next === prev) return false;
     const now = Date.now(), join = merge && this.last && this.last.merge === merge && now - this.last.at < 1000;
     if (!join) { this.past.push({ project: prev, label }); this.depth++; if (this.past.length > 300) this.past.shift(); }
     this.future = []; this.project = next; this.last = { merge, at: now };
-    this.tell({ kind: 'edit', label, prev }); return true;
+    this.tell({ kind: 'edit', label, prev, whole }); return true;
   }
   /** another version of the project from outside (a save made on another device): not an edit, nothing to undo */
   replace(project) { const prev = this.project; this.project = prepare(project); this.last = null; this.future = []; this.tell({ kind: 'replace', prev }); }

@@ -13,7 +13,7 @@ export class View {
     this.g = this.back.getContext('2d'); this.f = this.over.getContext('2d');
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(this.scroll);
     this.scroll.addEventListener('scroll', () => { this.dirty = true; this.ask(); }, { passive: true });
-    this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * 0.0035), this.local(e).x); } }, { passive: false });
+    this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); this.waiting = null; if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * 0.0035), this.local(e).x); } }, { passive: false });
     app.on(what => { if (what.has('project')) this.stop(); });   // undo, or a version from elsewhere, in the middle of a drag: what is dragged may be gone
     app.player.on(what => { if (what === 'play') { this.away = false; this.place = null; } });
     this.listen(); document.fonts?.addEventListener?.('loadingdone', () => this.lettering()); addEventListener('resize', () => this.ask());
@@ -52,14 +52,22 @@ export class View {
 
   // ---- size, zoom, scrolling
   fit() {
-    const W = this.scroll.clientWidth, H = this.scroll.clientHeight, d = Math.min(window.devicePixelRatio || 1, 3); if (!W || !H) return;
-    if (W !== this.W || H !== this.H || d !== this.dpr) { this.W = W; this.H = H; this.dpr = d; for (const c of [this.back, this.over]) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = `${W}px`; c.style.height = `${H}px`; } this.resized?.(); }
-    this.measure();
+    const W = this.scroll.clientWidth, H = this.scroll.clientHeight, d = Math.min(window.devicePixelRatio || 1, 3); if (!W || !H) return; const other = W !== this.W || H !== this.H || d !== this.dpr;
+    if (other) { this.W = W; this.H = H; this.dpr = d; for (const c of [this.back, this.over]) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = `${W}px`; c.style.height = `${H}px`; } }
+    if (other || this.waiting) this.resized?.(); this.measure();
   }
-  measure() { this.scroll.classList.toggle('fits', this.gutter + this.whole * this.zx <= this.W + 1); this.size.style.width = `${Math.ceil(this.gutter + this.beats * this.zx)}px`; this.size.style.height = `${Math.ceil(this.top + this.rows * this.rowH + this.bottom)}px`; this.redraw(); }
+  /**
+   * home() shows what was opened: may it, now? While the panel is out of sight it has to wait, and resized() calls it when the panel appears.
+   * For a moment every new size makes it start again: the frame the page is in may still be sliding open. Whoever scrolls or zooms meanwhile is left alone.
+   */
+  settle(what = true) { this.waiting = what; clearTimeout(this.calm); if (this.scroll.clientWidth < 240) return false; this.calm = setTimeout(() => { this.waiting = null; }, 600); return true; }
+  measure() {
+    const s = this.scroll, fits = this.gutter + this.whole * this.zx <= this.W + 1; if (s.classList.contains('fits') !== fits) { s.classList.toggle('fits', fits); s.style.overflow = 'hidden'; void s.offsetWidth; s.style.overflow = ''; }   // the sideways bar is needed or not; without the detour Safari never brings it back
+    this.size.style.width = `${Math.ceil(this.gutter + this.beats * this.zx)}px`; this.size.style.height = `${Math.ceil(this.top + this.rows * this.rowH + this.bottom)}px`; this.redraw();
+  }
   /** `b`, a beat, comes to lie at `anchor`, a place on the screen */
   zoom(zx, anchor = this.gutter + (this.W - this.gutter) / 2, b = this.beatAt(anchor)) {
-    this.zx = Math.min(Math.max(zx, this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = this.gutter + b * this.zx - anchor; this.redraw();
+    this.waiting = null; this.zx = Math.min(Math.max(zx, this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = this.gutter + b * this.zx - anchor; this.redraw();
   }
   /** show this stretch of beats, filling the width */
   zoomTo(a, b) { this.zx = Math.min(Math.max((this.W - this.gutter - 16) / (b - a), this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = a * this.zx - 8; this.redraw(); }
@@ -101,7 +109,7 @@ export class View {
     const slop = p => p.touch ? 7 : 3, near = p => Math.hypot(p.x - tap.x, p.y - tap.y) < (p.touch ? 14 : 5);
     addEventListener('keydown', () => { tap.t = 0; }, true); addEventListener('pointerdown', e => { if (e.target !== el) tap.t = 0; }, true);   // two clicks with something else in between are no double click
     el.addEventListener('pointerdown', e => {
-      if (this.pinch) return; const p = this.local(e), hit = this.hit(p); this.touched = Date.now(); this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
+      if (this.pinch) return; const p = this.local(e), hit = this.hit(p); this.touched = Date.now(); this.waiting = null; this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
       if (e.button === 2) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
       down = { p, hit, at: e.timeStamp, moved: false, make: !p.touch || this.grabs(hit, p), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.down(hit, p);
       if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down.lifted = true; this.menu(hit, p); } }, 480);   // a long touch opens the menu; moving on from there drags
