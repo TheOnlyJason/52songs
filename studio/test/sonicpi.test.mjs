@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as M from '../src/model.js';
-import { compile, engineArgs } from '../src/compile.js';
+import { compile, engineArgs, runOf } from '../src/compile.js';
 import { trackLevels } from '../src/session.js';
 import { sonicPi } from '../src/export/sonicpi.js';
 
@@ -20,28 +20,32 @@ const load = w => freeze(M.prepare(songs[w]));
 const TRACKS = { '01': { chords: 'guitar', bass: 'bass', lead: 'answer', back: 'gang' }, 12: { chords: 'piano', bass: 'sub', lead: 'bell', back: 'mum' } };
 
 // ---------------------------------------------------------------- the form of the script
+/** the rows  name: "text"  in a part of a script: [[name, text], ...] */
+const rows = text => [...text.matchAll(/^ +(\w+): "((?:\\.|[^"\\])*)"/gm)].map(m => m.slice(1));
 for (const w of Object.keys(songs)) {
-  const p = load(w), text = sonicPi(p), lines = text.split('\n');
+  const p = load(w), text = sonicPi(p), lines = text.split('\n'), loops = new Map([...text.matchAll(/^loops\[:(\w+)\] = \{\n([\s\S]*?)^\}/gm)].map(([, track, body]) => [track, new Map(rows(body))]));
   test(`week ${w}: header, sections and words as the tools want them`, () => {
     assert.deepEqual(lines.slice(0, 5), [`# Title: ${p.title}`, `# Week: ${p.week}`, `# Genre: ${p.genre}`, `# BPM: ${p.bpm}`, `# Key: ${p.key}`]);
-    assert.match(lines[5], new RegExp(`^# Meter: .*bar = ${p.bar} beats`)); assert.ok(lines.includes(`use_bpm ${p.bpm}`)); assert.match(text, /^use_random_seed \d+$/m);
+    assert.match(lines[5], new RegExp(`^# Meter: .*bar = ${p.bar} beats`)); assert.ok(lines.includes(`use_bpm ${p.bpm}`)); assert.match(text, /^use_random_seed \d+$/m); assert.match(text, /^use_sched_ahead_time [1-9]/m);
     assert.doesNotMatch(text, /\b(live_loop|sync|cue)\b/); if (TRACKS[w]) assert.ok(Buffer.byteLength(text) <= 30000, `${Buffer.byteLength(text)} bytes`);
     const plan = [...text.matchAll(/^section "(.*?)", ([\d.]+)/gm)]; assert.equal(plan.length, p.sections.length); let t = 0;
     plan.forEach(([, name, beats], i) => { const s = p.sections[i]; assert.ok(name.startsWith(s.name)); assert.equal(/HOOK/.test(name), Boolean(s.hook) || /HOOK/.test(s.name)); assert.ok(Math.abs(s.t - t) < 1e-3); t += +beats; });
-    const sung = new Set(p.clips.filter(c => !c.mute).map(c => c.p)), words = p.patterns.filter(q => sung.has(q.id)).map(q => q.notes.filter(n => n.w).length).filter(Boolean);
-    assert.equal(lines.filter(l => /^ +\w+: ".* = .*",?$/.test(l)).length, words.length, 'a loop with words for every sung loop');
+    const heard = new Set(p.clips.filter(c => !c.mute).map(c => c.p)), sung = p.patterns.filter(q => heard.has(q.id) && q.notes.some(n => n.w));
+    assert.equal([...loops.values()].flatMap(all => [...all.values()]).filter(t => t.includes(' = ')).length, sung.length, 'words in every sung loop');
   });
   test(`week ${w}: every loop and part that a section names exists, and nothing is left over`, () => {
-    const loops = new Map([...text.matchAll(/^loops\[:(\w+)\] = \{\n([\s\S]*?)^\}/gm)].map(([, track, body]) => [track, new Set([...body.matchAll(/^ +(\w+): "/gm)].map(m => m[1]))])), used = new Map([...loops.keys()].map(k => [k, new Set()]));
-    const plays = [...text.matchAll(/play_blocks :(\w+)(?:, :(\w+))?/g)].map(m => [m[2] ? `${m[1]}_${m[2]}` : m[1], m[1]]), parts = new Map(plays), seen = new Set();
-    const plan = text.slice(text.indexOf('# ---- The song'), text.indexOf('# ---- The tracks start'));
-    for (const [, part, blocks] of plan.matchAll(/^ +(\w+): "(.*?)"/gm)) { const track = parts.get(part); assert.ok(track, part); seen.add(part); for (const b of blocks.split(', ').filter(Boolean)) { const name = b.split(' ')[1]; assert.ok(loops.get(track).has(name), `${track} ${name}`); used.get(track).add(name); } }
-    for (const part of parts.keys()) assert.ok(seen.has(part), part); for (const [track, names] of loops) assert.deepEqual([...names].filter(n => !used.get(track).has(n)), []);
+    const parts = new Map([...text.matchAll(/play_blocks :(\w+)(?:, :(\w+))?/g)].map(([, track, part]) => [part ? `${track}_${part}` : track, track])), seen = new Set();
+    for (const [part, blocks] of rows(text.slice(text.indexOf('# ---- The song')))) {
+      const track = parts.get(part); assert.ok(track, part); seen.add(part);
+      for (const b of blocks.split(/, */).filter(Boolean)) { const name = b.split(' ')[1]; assert.ok(loops.get(track).has(name), `${track} ${name}`); seen.add(`${track} ${name}`); }
+    }
+    for (const part of parts.keys()) assert.ok(seen.has(part), part); for (const [track, all] of loops) for (const name of all.keys()) assert.ok(seen.has(`${track} ${name}`), `${track} ${name}`);
     for (const [, kind, name] of text.matchAll(/\b(synth|with_fx|sample)[ (]:(\w+)/g)) assert.ok(kind === 'sample' ? p.samples[name] : info[kind === 'synth' ? name : `fx_${name}`], `${kind} ${name}`);
   });
   test(`week ${w}: what is silent is left out and named`, () => {
     const [a, b] = p.tracks, mute = sonicPi(M.setTrack(p, a.id, { mute: true })), solo = sonicPi(M.setTrack(p, b.id, { solo: true }));
-    assert.ok(mute.includes(`# Left out, because they are muted: ${a.name}\n`)); assert.ok(!mute.includes(`define :${a.id} `)); assert.ok(solo.includes('# Left out, because other tracks are on solo: ')); assert.equal([...solo.matchAll(/^loops\[:/gm)].length, 1);
+    const out = list => `# Left out, because they were silent in the page: ${list.map(t => t.name).join(', ')}\n`;
+    assert.ok(mute.includes(out([a]))); assert.ok(!mute.includes(`define :${a.id} `)); assert.ok(solo.includes(out(p.tracks.filter(t => t !== b)))); assert.equal([...solo.matchAll(/^loops\[:/gm)].length, 1);
     assert.doesNotMatch(text, /Left out/); assert.match(sonicPi(M.setClips(p, p.clips.map(c => c.id), { mute: true })), /^mix = \{ \}$/m);
   });
 }
@@ -118,12 +122,19 @@ function compare(p, trace) {
   for (const u of units) if (twin.has(u)) { const g = twin.get(u), d = differ(`fx_${u.fx}`, u.a, g.a); if (d.length || Math.abs(u.t - g.t) > off || Math.abs(u.kd - g.kd) > 0.01 || !changes(`fx_${u.fx}`, settle(u.a, u.ctl), settle(g.a, g.ctl))) out.push(`effect ${u.id} ${u.fx}: ${d.join(', ') || 'start, tail or automation'}`); }
   return out;
 }
+/** a text as it was before Ruby's inspect */
+const said = e => e.x.replace(/^"|"$/g, '').replace(/\\(?:u\{?([\dA-F]+)\}?|(.))/g, (_, code, c) => code ? String.fromCodePoint(parseInt(code, 16)) : c);
+/** the sections as they are announced: [[second, name], ...] */
+const compareSections = (p, trace) => {
+  const told = trace.filter(e => e.k === 'm' && !/^"?(VOX|RAP): /.test(e.x)).map(e => [e.t, said(e)]), want = p.sections.map(s => [s.t * 60 / p.bpm, `SECTION: ${s.name.replace(/\s+/g, ' ')}${s.hook && !/hook/i.test(s.name) ? ' (TIKTOK HOOK)' : ''}`]);
+  return told.length === want.length ? want.filter(([t, name], i) => told[i][1] !== name || Math.abs(told[i][0] - t) > 1e-3).map(([, name]) => name) : told.map(([, name]) => name);
+};
 /** sung lines: a syllable for every moment a note starts in the thread, the one the note carries */
 function compareWords(p, trace) {
   const spb = 60 / p.bpm, parent = new Map(trace.filter(e => e.k === 'th').map(e => [e.th, e.parent])), lines = new Map(trace.filter(e => e.k === 'm' && /^"?(VOX|RAP): /.test(e.x)).map(m => [m.th, { m, on: new Set() }])), out = [];
   const want = wanted(p).filter(w => w.w); for (const e of trace) if (e.k === 's' || e.k === 'p') for (let t = e.th; t !== undefined; t = parent.get(t)) if (lines.has(t)) { lines.get(t).on.add(e.t.toFixed(4)); break; }
   for (const { m, on } of lines.values()) {
-    const words = m.x.replace(/^"?\w+: |"$/g, '').match(/~|[^\s~-]+/g), times = [...on].map(Number).sort((a, b) => a - b); if (words.length !== times.length || Math.abs(times[0] - m.t) > 1e-3 * spb) out.push(`${m.x}: ${times.length} notes from ${times[0]}, announced at ${m.t}`);
+    const words = said(m).replace(/^\w+: /, '').match(/~|[^\s~-]+/g), times = [...on].map(Number).sort((a, b) => a - b); if (words.length !== times.length || Math.abs(times[0] - m.t) > 1e-3 * spb) out.push(`${m.x}: ${times.length} notes from ${times[0]}, announced at ${m.t}`);
     words.forEach((w, i) => { const own = want.filter(x => Math.abs(x.t - times[i]) < 2e-3 * spb); if (!own.some(x => x.w.replace(/-$/, '') === w)) out.push(`"${w}" at beat ${times[i] / spb}`); for (const x of own) x.found = true; });
   }
   return [...out, ...want.filter(w => !w.found).map(w => `"${w.w}" at ${w.name} is not sung`)];
@@ -140,6 +151,11 @@ const EDITS = {
     c = block(p, 'vocal', 4); p = M.splitClips(p, c.id, c.t + 1)[0]; p = M.duplicateClips(p, [id('drums', 2), id('pad', 1)], 6 * p.bar)[0]; p = M.addClip(p, loop(p, lead, 0).id, 9 * p.bar)[0];
     p = M.setClips(p, [id(lead, 1), id('pad', 2)], { mute: true }); return M.setClips(p, [id(bass, 3), id('drums', 5)], { g: 0.6 });
   },
+  'blocks that end inside their loops, one half of a block softer, a filter sweep that goes on elsewhere'(p, { chords, bass, lead }) {
+    for (const [track, i, part] of [['vocal', 5, 0.47], [chords, 5, 0.3], [bass, 4, 0.6], [lead, 1, 0.35], ['pad', 0, 0.55], ['pad', 3, 0.99]]) { const c = block(p, track, i); p = M.resizeClip(p, c.id, 'r', c.t + part * c.len, 0.05); }
+    const c = block(p, 'pad', 4), [q, half] = M.splitClips(p, c.id, c.t + 0.4 * c.len); p = M.setClips(q, half, { g: 0.7 }); assert.ok(compile(p).notes.some(n => !M.index(p).pats.get(M.index(p).clips.get(n.clip).p).notes.includes(n.note)), 'notes that are cut');
+    const swept = p.clips.find(c => runOf(M.trackOf(p, c.id), c) > 1); return swept ? M.moveClips(p, swept.id, 2 - swept.t) : p;   // before the song in week 1: the sweep is under way when it starts
+  },
   'blocks given to other instruments'(p, { chords, bass, lead, back }) {
     const id = (track, i) => block(p, track, i).id;
     p = M.retrackClips(p, [id('vocal', 0), id('vocal', 3)], lead); p = M.retrackClips(p, [id(lead, 2), id(bass, 1)], chords); p = M.retrackClips(p, [id(chords, 4), id(back, 0)], 'pad'); return M.retrackClips(p, [id('pad', 0), id(chords, 1)], bass);
@@ -148,20 +164,26 @@ const EDITS = {
     const step = p.bar === 2 ? 1 / 3 : 0.5; let q = loop(p, 'vocal', 1), id;
     p = M.moveNotes(p, q.id, some(q, 3), step, 2); p = M.pitchNotes(p, q.id, some(q, 2), n => n - 1); p = M.resizeNotes(p, q.id, some(q, 4), step); p = M.addNote(p, q.id, { t: q.len - step, n: 67, l: 0.4 })[0];
     q = loop(p, chords, 1); p = M.velocity(p, q.id, some(q, 2), 0.55); p = M.removeNotes(p, q.id, some(q, 5)); p = M.duplicateNotes(p, q.id, some(q, 4), step, 12)[0]; q = loop(p, bass, 1); p = M.moveNotes(p, q.id, some(q, 2), 0.13, -2); p = M.setPatternLength(p, q.id, q.len + 1);
-    q = loop(p, 'drums', 2); p = M.rowNotes(p, q.id, some(q, 4), 1); p = M.addNote(p, q.id, { t: 1.25, row: 0, v: 0.7 })[0]; p = M.addNote(p, q.id, { t: 0.9, row: 2, v: 1.3 })[0]; q = loop(p, 'drums', 4); p = M.setPatternLength(p, q.id, Math.max(q.len - 1, 1)); p = M.uniqueClips(p, block(p, 'pad', 1).id); q = loop(p, 'pad', 1); p = M.pitchNotes(p, q.id, some(q, 1), n => n + 2);
+    q = loop(p, 'drums', 2); p = M.rowNotes(p, q.id, some(q, 4), 1); p = M.addNote(p, q.id, { t: 1.25, row: 0, v: 0.7 })[0]; p = M.addNote(p, q.id, { t: 0.9, row: 2, v: 1.3 })[0]; q = loop(p, 'drums', 4); p = M.setPatternLength(p, q.id, Math.max(q.len - 1, 1)); p = M.uniqueClips(p, block(p, 'pad', 1).id); q = loop(p, 'pad', 1); p = M.pitchNotes(p, q.id, some(q, 1), n => n + 2); p = M.resizeNotes(p, q.id, some(q, 2), 0.25 - q.notes[0].l);
     [p, id] = M.addPattern(p, lead, 2 * p.bar); p = M.addClip(p, id, 6 * p.bar)[0]; for (const [t, n] of [[0, 74], [step, 78], [2 * step, 81], [3.1 * step, 78.5]]) p = M.addNote(p, id, { t, n, l: step, v: 0.9 })[0]; return p;
   },
-  'sections repeated, removed and moved; time put in and taken out; another tempo': p => M.setSong(M.insertTime(M.removeTime(M.moveSection(M.removeSection(M.repeatSection(p, 1), 6), 3, -1), 5 * p.bar, p.bar), 20 * p.bar, 2 * p.bar), { bpm: Math.round(p.bpm * 1.07) }),
+  'sections repeated, removed and moved; time put in and taken out; another tempo': p => M.setSong(M.insertTime(M.removeTime(M.moveSection(M.removeSection(M.repeatSection(p, 1), 6), 3, -1), 5 * p.bar, p.bar), 20 * p.bar, 2 * p.bar), { bpm: Math.round(p.bpm * 0.96) }),
   'level and pitch of tracks, one muted'(p, { chords, bass, lead, back }) { p = M.setTrack(p, bass, { vol: 1.35, tr: -2 }); p = M.setTrack(p, 'vocal', { tr: 2 }); p = M.setTrack(p, 'drums', { vol: 0.5, tr: 1 }); p = M.setTrack(p, chords, { vol: 0.8, tr: 1.5 }); return M.setTrack(M.setTrack(p, back, { mute: true }), lead, { tr: -12 }); },
+  'names, levels and lengths that a script could stumble over'(p, { chords, lead }) {   // Sonic Pi takes some texts for code, even inside strings and comments
+    p = structuredClone(p); p.title = 'One "#{exit}"\nexit'; p.genre = 'scale = major'; ['scale = major', '(ring 1, 2)', ':a:bc:de', 'Verse  # 2, "#{exit}" \\'].forEach((name, i) => { p.sections[i].name = p.tracks[i].name = p.patterns[i].name = name; });
+    const line = p.patterns.find(q => q.track === 'vocal' && q.notes.some(n => n.w)), id = p.tracks.find(t => t.kind === 'drums').id; line.notes.find(n => n.w).w = '(ring,'; p.patterns.find(q => q.track === chords).notes[0].l = 0;
+    let q = loop(p = M.setTrack(M.prepare(p), lead, { vol: 0.003 }), 'pad', 0), third; p = M.addNote(p, q.id, { t: q.len - 0.001, n: 60, l: 0.001 })[0];
+    [p, third] = M.addPattern(p, id, 8 / 3); for (const t of [0, 1 / 3, 7 / 3]) p = M.addNote(p, third, { t, row: 0 })[0]; return M.addClip(p, third, 0, { len: 40 * 8 / 3 })[0];
+  },
   'two tracks on solo, one of them muted too': (p, { bass, back }) => M.setTrack(M.setTrack(M.setTrack(p, 'vocal', { solo: true }), bass, { solo: true }), back, { solo: true, mute: true }),
 };
-const all = (p, T) => Object.values(EDITS).slice(0, 5).reduce((q, edit) => edit(q, T), p);
+const all = (p, T) => Object.values(EDITS).slice(0, -1).reduce((q, edit) => edit(q, T), p);
 const installed = ['/opt/sp52/VERSION', '/usr/lib/sonic-pi'].some(file => fs.existsSync(file)), full = Boolean(process.env.FULL);
 for (const [w, T] of Object.entries(TRACKS)) {
   const versions = [...full ? [['as it is'], ...Object.entries(EDITS)] : [], ['every kind of edit at once', all]];
   for (const [name, edit] of versions) test(`week ${w}, ${name}: Sonic Pi plays what the page plays`, { skip: !installed && 'no Sonic Pi here: bash tools/setup_audio.sh' }, () => {
     const p = edit ? freeze(edit(load(w), T)) : load(w), text = sonicPi(p), { report, trace } = run(p, text, !edit && here(`../../week-${w}/lyrics.md`)), problems = report.slice(report.indexOf('ERRORS'));
-    assert.deepEqual(compare(p, trace), []); assert.deepEqual(compareWords(p, trace), []); if (!edit) assert.match(report, /^WARNINGS: none/m, problems);
+    assert.deepEqual(compare(p, trace), []); assert.deepEqual(compareWords(p, trace), []); assert.deepEqual(compareSections(p, trace), []); if (!edit) assert.match(report, /^WARNINGS: none/m, problems);
     assert.match(report, Buffer.byteLength(text) <= 30000 ? /^ERRORS: none/m : /^ERRORS:\n  - song.rb is \d+ bytes.*\n(?! )/m, problems);
   });
 }

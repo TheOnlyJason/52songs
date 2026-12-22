@@ -4,9 +4,10 @@
 // engine wants (tempo-scaled arguments in seconds). Format of a project: studio/README.md.
 
 const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoise']);
-const EPS = 1e-4;
+const EPS = 1e-4, M4 = x => Math.round(x * 1e4) / 1e4;
 const phased = new Set(['slicer', 'panslicer', 'wobble', 'tremolo', 'ixi_techno', 'flanger', 'ring_mod']);
 
+export const SLOW = 0.1;   // beats: a longer attack gives way in notes that are shorter
 const isSample = y => y[0] === '*';
 export const isPitched = la => !isSample(la.y) && !NOISE.has(la.y);
 
@@ -17,16 +18,24 @@ export function engineArgs(a, key, project, spb) {
   return out;
 }
 
-/** Envelope of a layer for a note of length `len` beats (the voice was recorded at voice.len). */
+/** Envelope of a layer for a note of length `len` beats (the voice was recorded at voice.len). A note shorter than a slow attack gets a shorter attack, or a pad would go on swelling after the note has ended. */
 export function layerEnvelope(la, voice, len) {
   if (la.m === 'x' || len === undefined || Math.abs(len - voice.len) < EPS) return la.a;
   if (la.m === 's') {
-    const s = (la.a.sustain || 0) + len - voice.len;
-    return s >= 0 ? { ...la.a, sustain: s } : { ...la.a, sustain: 0, release: Math.max((la.a.release ?? 1) + s, 0.02) };
+    const s = (la.a.sustain || 0) + len - voice.len; if (s >= 0) return { ...la.a, sustain: s };
+    const r = (la.a.release ?? 1) + s, slow = r < 0.02 && la.a.attack > SLOW ? { attack: M4(Math.max(la.a.attack + r - 0.02, 0.01)) } : {};
+    return { ...la.a, ...slow, sustain: 0, release: Math.max(r, 0.02) };
   }
   const lead = voice.layers[0].a, fixed = (lead.attack || 0) + (lead.decay || 0);
   const f = Math.max(len - fixed, 0.02) / Math.max(voice.len - fixed, 0.02);
   return { ...la.a, release: (la.a.release ?? 1) * f };
+}
+
+/** the beats by which a layer starts after its note. A reversed cymbal leads to a beat, but lasts as many seconds at every tempo: at a slower one it starts later */
+export function lateness(project, voice, la, pitch) {
+  const dt = la.dt || 0, s = la.a.rate < 0 && isSample(la.y) && project.samples[la.y.slice(1)]; if (!s) return dt;
+  const lasts = s.dur * ((la.a.finish ?? 1) - (la.a.start ?? 0)) / -la.a.rate / 2 ** ((pitch - 60) / 12) * project.bpm / 60, wait = voice.len - dt - lasts;
+  return wait > 0.01 ? M4(dt + wait) : dt;
 }
 
 /** The engine synths behind one note: [{def, buf?, a, ctl: [{dt, a}], dt}], times in seconds, `end` = seconds until silent. */
@@ -46,7 +55,7 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
       if (dn !== undefined) b.note = pitch + (la.dn || 0) + dn;
       return { dt: c.dt * spb, a: b };
     });
-    const dt = (la.dt || 0) * spb, s = sample ? project.samples[la.y.slice(1)] : null;
+    const dt = lateness(project, voice, la, pitch) * spb, s = sample ? project.samples[la.y.slice(1)] : null;
     const span = sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
       : (a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb);
     out.push({ def: `sonic-pi-${key}`, buf: sample ? la.y.slice(1) : undefined, a, ctl, dt });
@@ -55,10 +64,10 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   return { layers: out, end };
 }
 
-/** Value of every automated argument of an effect unit `x` beats after it started, with what is left of a running slide. */
-function unitState(unit, x) {
-  const now = { ...unit.a }, left = {};
-  for (const step of unit.auto || []) {
+/** Value of every argument `x` after the start, given the later changes [{dt, a}], with what is left of a running slide. */
+function stateAt(a, steps, x) {
+  const now = { ...a }, left = {};
+  for (const step of steps || []) {
     if (step.dt > x + EPS) break;
     for (const k in step.a) {
       if (k.endsWith('_slide')) { now[k] = step.a[k]; continue; }
@@ -133,13 +142,14 @@ export function compile(project, opts = {}) {
   return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list };
 }
 
-/** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late */
+/** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late. A glide that has begun goes on from where it is by then */
 function chased({ layers }, gone) {
   const out = [];
   for (const la of layers) {
     const held = (la.a.attack || 0) + (la.a.decay || 0) + (la.a.sustain || 0), left = held - gone;
     if (la.buf !== undefined || !(la.a.sustain > 0) || left < 0.08) continue;
-    out.push({ ...la, dt: 0, a: { ...la.a, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: la.ctl.filter(c => c.dt > gone).map(c => ({ ...c, dt: c.dt - gone })) });
+    const { now, left: go } = stateAt(la.a, la.ctl, gone), rest = Object.assign({}, ...Object.entries(go).map(([k, x]) => ({ [k]: x.to, [`${k}_slide`]: x.slide })));
+    out.push({ ...la, dt: 0, a: { ...now, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...(Object.keys(rest).length ? [{ dt: 0, a: rest }] : []), ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
   }
   return out.length && { layers: out, end: Math.max(...out.map(la => 0.03 + la.a.sustain + (la.a.release ?? 0))) };
 }
@@ -181,7 +191,7 @@ function instance(n, track, timed, insts, project) {
 
 /** arguments for an effect instance that comes in at beat `at`, possibly in the middle of its run */
 function startAt(i, at, unit, project, spb) {
-  const x = at - i.t0, key = `fx_${unit.fx}`, { now, left } = unitState(unit, x);
+  const x = at - i.t0, key = `fx_${unit.fx}`, { now, left } = stateAt(unit.a, unit.auto, x);
   if (x > EPS && phased.has(unit.fx) && now.phase) now.phase_offset = (((now.phase_offset || 0) + x / now.phase) % 1 + 1) % 1;
   i.t0 = at; i.a = engineArgs(now, key, project, spb); i.ctl = [];
   for (const k in left) {

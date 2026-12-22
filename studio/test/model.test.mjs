@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as M from '../src/model.js';
-import { compile } from '../src/compile.js';
+import { compile, noteLayers } from '../src/compile.js';
 import { Session, timeline } from '../src/session.js';
 import * as T from '../src/theory.js';
 
@@ -174,6 +174,14 @@ test('a filter sweep stays as it was when its block is moved, copied or played a
     assert.ok(Math.abs(cutoff(p, { pattern: c.p, clip: c.id }, (c.off || 0) + 0.5) - here[0]) < 0.05, 'loop alone'); assert.ok(Math.abs(cutoff(q, { pattern: c.p, clip: c.id }, (c.off || 0) + 0.5) - here[0]) < 0.05, 'moved, loop alone');
     assert.deepEqual(M.changes(p, M.moveClips(q, c.id, c.t - far)), []); assert.deepEqual(heard(M.moveClips(q, c.id, c.t - far)), heard(p)); M.checked(JSON.parse(JSON.stringify(M.pack(q))));
   }
+});
+test('short notes on a slow sound, reversed cymbals at another tempo, a start inside a glide', () => {
+  const p = load('12'), q = p.patterns.find(k => k.track === 'pad'), pad = p.tracks.find(t => t.id === 'pad'), spb = 60 / p.bpm, till = l => noteLayers(p, pad, { ...q.notes[0], l }).end / spb;
+  for (const l of [0.17, 0.25, 0.4, 0.8, 1.5, 3]) near(till(l), l, 0.02); near(noteLayers(p, pad, q.notes[0]).layers[0].a.attack / spb, 0.5);
+  const s = load('01'), ends = r => { const c = compile(r); return c.notes.filter(n => n.layers.some(la => la.a.rate < 0)).map(n => n.end); }, own = ends(s); assert.ok(own.length >= 5);
+  for (const bpm of [140, 84]) ends(M.setSong(s, { bpm })).forEach((e, i) => near(e, own[i], 0.01));
+  const glides = la => la.a.note_slide > 0.5 && la.ctl.find(c => c.a.note !== undefined), g = compile(s).notes.find(n => n.layers.some(glides)), at = 60 / s.bpm, from = g.t + 1, late = compile(s, { from, chase: true }).notes.find(n => n.note === g.note && Math.abs(n.t - from) < 1e-6);
+  g.layers.forEach((la, i) => { const c = glides(la), done = (at - c.dt) / la.a.note_slide, now = late.layers[i], go = now.ctl[0]; assert.ok(done > 0.1 && done < 0.9); near(now.a.note, la.a.note + (c.a.note - la.a.note) * done); assert.equal(go.dt, 0); near(go.a.note, c.a.note); near(go.a.note_slide, la.a.note_slide * (1 - done)); });
 });
 test('a loop played alone has the notes, times and effects it has in the song', () => {
   for (const w of Object.keys(songs)) { const p = load(w), X = M.index(p); for (const c of p.clips.filter((_, i) => i % 7 === 0)) { const q = X.pats.get(c.p); if (c.len !== q.len || c.off) continue; const strip = (l, t0) => l.filter(n => n.clip === c.id || n.clip === 'solo').map(n => [(n.t - t0).toFixed(3), n.n, String(n.unit).split('@')[0]].join(' ')).sort(), solo = compile(p, { pattern: c.p, clip: c.id }); assert.deepEqual(strip(solo.notes, 0), strip(compile(p).notes, c.t)); assert.ok(solo.from === 0 && Math.abs(solo.to - q.len) < 1e-9 && solo.insts.every(i => i.t0 >= -1e-6)); } }

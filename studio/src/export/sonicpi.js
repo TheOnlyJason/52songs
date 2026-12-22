@@ -3,7 +3,7 @@
 // The sounds of every track become small functions, its loops texts with a word for every note, and the song a list of sections that say which
 // loops each track plays. The script triggers the events of compile(), no more and no less; test/sonicpi.test.mjs compares them one by one.
 
-import { compile, isPitched, layerEnvelope } from '../compile.js';
+import { SLOW, compile, isPitched, layerEnvelope } from '../compile.js';
 import { lengthOf } from '../model.js';
 import { trackLevels } from '../session.js';
 import { barOf, clock, parseKey } from '../theory.js';
@@ -15,8 +15,15 @@ const num = (x, digits = 4) => String(+x.toFixed(digits) || 0);
 const bare = s => s.replace(/^(-?)0\./, '$1.');
 /** the shortest number that is at most `tol` off */
 const short = (x, tol) => { for (let d = 0; d < 6; d++) if (Math.abs(+x.toFixed(d) - x) <= tol) return num(x, d); return num(x, 6); };
-const percent = (level, tol = 2e-4) => bare(short(level * 100, level * 100 * tol));
-const quote = s => `"${s.replace(/[\\"]|#(?=[{$@])/g, '\\$&')}"`;
+const percent = (level, tol = 2e-4) => short(level * 100, level * 100 * tol);
+/**
+ * Texts of the song in the script. A new line would end the comment it stands in, and what follows would run as code. Sonic Pi changes a script before it runs it,
+ * strings and comments too: "(ring 1" becomes " ring(1", ":a:bc" a symbol, and "scale = 2" is refused; there the last sign is written as its number.
+ */
+const RINGS = '(?:bools|chord|chord_degree|chord_invert|doubles|halves|knit|line|midi_notes|note_range|octs|ramp|range|ring|sample_names|sample_paths|scale|spread|stretch|vector)';
+const CODE = new RegExp(`\\((?=\\s*${RINGS}([,\\s]|$))|\\b${RINGS}\\s*=(?=[\\s\\w]|$)|:[\\w!?=]+:(?=[\\w!?=]{2})`, 'g');
+const harmless = s => s.replace(CODE, m => `${m.slice(0, -1)}\\x${m.charCodeAt(m.length - 1).toString(16)}`), inLine = (s, space = ' ') => s.replace(/[\s\0-\x1f\x7f-\x9f]+/g, space);
+const quote = s => `"${harmless(s.replace(/[\\"]|#(?=[{$@])/g, '\\$&'))}"`, remark = s => harmless(inLine(s));
 const count = (map, key, n = 1) => map.set(key, (map.get(key) || 0) + n);
 const most = counts => [...counts].reduce((a, b) => b[1] > a[1] ? b : a)[0];
 const plus = x => x ? ` ${x < 0 ? '-' : '+'} ${num(Math.abs(x))}` : '';
@@ -40,6 +47,8 @@ const argsOf = la => Object.entries(la.a).filter(([k]) => !DONE.has(k));
 /** What a layer is apart from its level, its pan and what follows the note: the length and, for samples relative to `base`, the pitch. `open`: and apart from the values of its arguments. */
 const kind = (la, base = 0, open) => JSON.stringify([la.y, la.p, la.m, la.dn || 0, la.dt || 0, la.c, isSample(la) && +(tuning(la) - base).toFixed(2), la.a.rate < 0,
   argsOf(la).filter(([k]) => !FOLLOWS[la.m].includes(k)).map(([k, v]) => [k, open ? 0 : +v.toFixed(5)])]);
+/** an attack that gives way in a note that is shorter: layerEnvelope() in compile.js */
+const slow = la => la.m === 's' && la.a.attack > SLOW;
 const alike = (a, b) => a.every((la, i) => Math.abs(la.amp * b[0].amp - b[i].amp * a[0].amp) <= la.amp * b[0].amp * 3e-4);
 
 /** Single sounds of a drum track struck together that add up to another sound of the track, the parts of a stick click for example, become that sound. */
@@ -90,7 +99,7 @@ function laws(points, ringing) {
     const attempt = (p, q, d, e) => {
       const a = q ? (q.l - p.l) / (e - d) : 1, b = p.l - a * d; if (!(a > 0.8 && a < 1.2)) return;
       const f = p.env.map((v, i) => { const u = q ? (q.env[i] - v) / (e - d) : p.slope[i]; return [u, v - u * d]; });
-      const own = left.filter(m => (m.l - b) / a > 0.01 && f.every(([u, w], i) => Math.abs(u * (m.l - b) / a + w - m.env[i]) < NEAR));
+      const own = left.filter(m => m === p || (m.l - b) / a > 0.01 && f.every(([u, w], i) => Math.abs(u * (m.l - b) / a + w - m.env[i]) < NEAR));
       const score = own.reduce((s, m) => s + (isRound((m.l - b) / a) ? 1 : 0.5) + m.n * 1e-6, 0);
       if (own.length && (!best || score > best.score)) best = { score, a, b, f, own };
     };
@@ -113,7 +122,7 @@ function neat([u, w], points) {
 function shared(groups) {
   const shapes = new Map(), out = new Set(groups), points = g => [...g.points.values()], hits = g => points(g).reduce((n, p) => n + p.n, 0), rows = g => new Set(points(g).flatMap(p => [...p.loops])).size;
   const value = (g, k) => g.layers[0].a[k] || 0, names = ([{ layers: [la] }]) => ['pan', ...argsOf(la).map(([k]) => k).filter(k => !FOLLOWS[la.m].includes(k))], differ = list => names(list).filter(k => list.some(g => value(g, k) !== value(list[0], k)));
-  for (const g of groups) if (g.layers.length === 1 && !g.choir) { const key = `${g.tune} ${kind(g.layers[0], g.base, true)}`; if (!shapes.has(key)) shapes.set(key, []); shapes.get(key).push(g); }
+  for (const g of groups) if (g.layers.length === 1 && !g.choir && !slow(g.layers[0])) { const key = `${g.tune} ${kind(g.layers[0], g.base, true)}`; if (!shapes.has(key)) shapes.set(key, []); shapes.get(key).push(g); }
   for (const list of shapes.values()) {
     // letters: naming the arguments takes `cost` for every hit, a function of its own about 110, and 25 for its row in every loop
     const cost = differ(list).reduce((n, k) => n + k.length + 6, 0), rare = list.filter(g => hits(g) * cost < 110 + 25 * rows(g)).sort((a, b) => hits(b) - hits(a)); if (rare.length < 3) continue;
@@ -149,8 +158,8 @@ function instrument(track, loops, name) {
     for (const law of held ? laws(all, ringing) : [{ a: 1, b: 0, f: [], own: all }]) {
       const own = law.own.sort((p, q) => q.n - p.n), first = own[0], length = p => (p.l - law.b) / law.a, lens = own.map(length);
       const s = { layers, amp: first.amp, base, x: first.x, a: law.a, b: law.b, lens, n: own.reduce((k, p) => k + p.n, 0), loops: new Set(own.flatMap(p => [...p.loops])) };
-      s.f = law.f.map((f, i) => neat(f, own.map(p => [length(p), p.env[i]]))); s.choir = choirs.get(first.x); s.open = open || [];
-      s.long = held && (!ringing || new Set(own.map(p => p.l)).size > 1); s.usual = ringing && s.long ? lens[0] : null;
+      s.f = law.f.map((f, i) => neat(f, own.map(p => [length(p), p.env[i]]))); s.total = neat([law.a, law.b], own.map(p => [length(p), p.l])); s.choir = choirs.get(first.x); s.open = open || [];
+      s.long = held && (!ringing || new Set(own.map(p => p.l)).size > 1); s.usual = ringing && s.long ? lens.find(d => d > EPS) : null; if (!s.long) s.total = [0, first.l];
       for (const p of own) at.set(p.id, { s, d: s.long ? length(p) : null, shift: Math.round(p.base - s.base), level: p.amp / s.amp, place: s.choir ? s.choir.indexOf(p.x) : 0, set: p.set });
       sounds.push(s);
     }
@@ -162,7 +171,7 @@ function instrument(track, loops, name) {
     const [lo, hi] = Math.max(...s.lens) < Math.min(...o.lens) ? [s, o] : [o, s], x = Math.max(...lo.lens), y = Math.min(...hi.lens);
     if (x < y - 0.01) { o.into = s; s.more = { lo, hi, at: num((x + y) / 2, 2) }; }
   }
-  const out = sounds.filter(s => !s.into), used = new Set(), rows = track.rows || [], word = text => text.split(' ')[0];
+  const out = sounds.filter(s => !s.into), used = new Set(['names']), rows = track.rows || [], word = text => text.split(' ')[0];
   const row = text => word(text).length > 4 && !rows.some(o => o !== text && word(o) === word(text)) ? word(text) : text;   // "Closed hat" is "closed" if nothing else is
   out.forEach((s, i) => {
     const sample = s.layers.every(isSample) && s.layers[0].y.split('_').at(-1), first = loops.find(q => s.loops.has(q));
@@ -182,39 +191,63 @@ function instrument(track, loops, name) {
 
 // a sample goes through Sonic Pi's bigger player as soon as one of its arguments is not among these
 const SIMPLE = /^(amp|pan|cutoff|lpf|hpf|rate|rpitch|attack|decay|sustain|release|attack_level|decay_level|sustain_level|env_curve)(_slide.*)?$/;
-/** The layers of a sound as Ruby: [{play: 'synth :saw', args: Map name -> text, more: control lines, late: beats}]; `f`: how sustain and release follow the length */
-function layerCode({ layers, choir, open, f, amp, track }, full = 1) {
-  let i = 0; const formula = ([u, w]) => { if (!u) return num(Math.max(w, 0)); const t = `${u === 1 ? '' : `${num(u)} * `}len${plus(w)}`; return w < 0 ? `[${t}, 0].max` : t; };
+const linear = ([u, w]) => u ? `${u === 1 ? '' : `${num(u, 6)} * `}len${plus(w)}` : num(w);
+const formula = ([u, w]) => u && w < 0 ? `[${linear([u, w])}, 0].max` : linear([u, Math.max(w, u ? w : 0)]);
+/** attack and decay of the first layer: what every note keeps, however short */
+const kept = s => { const { attack = 0, decay = 0 } = s.track.voices[s.x].layers[0].a; return attack + decay; };
+/**
+ * [sustain and release of a layer as Ruby, the variable they need]. A sound that is cut by the end of a block takes `max`, the beats that are left until then:
+ * `cut` is what the note has too much, the sustain loses it first, then the release. A layer that rings longer or shorter than the note keeps its `part`.
+ */
+function envelopeText(la, f, s) {
+  if (!s.cut) return [f.map(formula)]; const held = la.m === 's', [S, R] = held ? f : [[0, 0], f[0]], [u, w] = [0, 1].map(k => +(S[k] + R[k] - s.total[k]).toFixed(6));
+  if (!held && (u || Math.abs(w + kept(s)) > NEAR)) return [[`${R[0] && R[1] ? `(${linear(R)})` : formula(R)} * part`], 'part'];
+  const left = `max${u ? ` ${u < 0 ? '-' : '+'} ${num(Math.abs(u), 6)} * len` : ''}${plus(w)}`, release = `[${u || w < -0.03 ? `[${left}, 0.02].max` : left}, ${formula(R)}].min`;
+  return held ? [[S[0] || S[1] ? `[${linear(S)} - cut, 0].max` : '0', release], 'cut'] : [[release]];
+}
+/** the lines that work out `cut` and `part` */
+function limitsText(s, needs) {
+  const a = kept(s), max = a > 0.03 ? `[max - ${num(a)}, 0.02].max` : a ? `(max - ${num(a)})` : 'max', length = linear([s.total[0], s.total[1] - a]);
+  return [...needs.has('cut') ? [`cut = [${linear(s.total)} - max, 0].max`] : [], ...needs.has('part') ? [`part = [${max} / ${/ [-+] /.test(length) ? `(${length})` : length}, 1].min`] : []];
+}
+/** The layers of a sound as Ruby: [{play: 'synth :saw', args: Map name -> text, more: control lines, late: beats, needs: 'cut' or 'part'}] */
+function layerCode(s, full = 1) {
+  const { layers, choir, open, amp, track } = s; let i = 0;
   return layers.map((la, j) => {
-    const args = new Map(isPitched(la) ? [['note', `n${plus(la.dn)}`]] : []), loud = la.amp * amp * full / layers[0].amp, level = short(loud, loud * 2e-4);
-    const follow = Object.fromEntries(FOLLOWS[la.m].map(k => [k, formula(f[i++])]));
-    for (const [k, v] of argsOf(la)) args.set(k, num(v)); for (const k in follow) args.set(k, follow[k]);
+    const args = new Map(isPitched(la) ? [['note', `n${plus(la.dn)}`]] : []), loud = la.amp * amp * full / layers[0].amp, level = short(loud, loud * 2e-4), follows = FOLLOWS[la.m], [values, needs] = follows.length ? envelopeText(la, s.f.slice(i, i += follows.length), s) : [];
+    for (const [k, v] of argsOf(la)) args.set(k, num(v)); follows.forEach((k, n) => args.set(k, values[n]));
+    if (slow(la)) {   // a slow attack takes what the length of the note leaves it
+      const { attack, sustain = 0, release = 1 } = la.a, less = attack + sustain + release - track.voices[s.x].len - 0.02, [u, w] = s.total, lens = s.lens.map(d => u * d + w), limits = [...lens.some(l => l + less < attack - NEAR) ? [linear([u, w + less])] : [], ...s.cut ? [`max${plus(+less.toFixed(4))}`] : []];
+      const text = `[${[num(attack), ...limits].join(', ')}].min`; if (limits.length) args.set('attack', Math.min(...lens, ...s.cut ? [0.05] : []) + less < 0.01 ? `[${text}, 0.01].max` : text);
+    }
     if (isSample(la)) {
       if (!la.p.startsWith('basic') && argsOf(la).every(([k]) => SIMPLE.test(k))) args.set('finish', '1');
-      if (la.a.rate < 0) args.set('rate', '-1'); args.set('rpitch', `n${plus(+(tuning(la) - 60).toFixed(2))}`);
+      if (la.a.rate < 0) args.set('rate', '-1'); args.set('rpitch', `n${plus(+(tuning(la) - 60).toFixed(s.back ? 3 : 2))}`);
     }
     const pan = (choir || [null]).map(x => num((x === null ? la : track.voices[x].layers[j]).a.pan || 0));
     if (pan.some(p => p !== '0')) args.set('pan', choir ? `[${pan.join(', ')}].ring[i]` : pan[0]); for (const k of open) args.set(k, k); args.set('amp', `${level === '1' ? '' : `${level} * `}amp`);
     const more = (la.c || []).map(({ dt, a: { dn, ...rest } }) => {
       const change = `control s${dn === undefined ? '' : `, note: n${plus((la.dn || 0) + dn)}`}${argText(rest)}`; return dt > EPS ? `time_warp(${num(dt)}) { ${change} }` : change;
     });
-    return { play: isSample(la) ? `sample :${la.y.slice(1)}` : `synth :${la.y}`, args, more, late: la.dt || 0 };
+    const back = s.back && la.a.rate < 0 && isSample(la) && ['rpitch', 'start', 'finish'].filter(k => args.has(k) && (k !== 'finish' || la.a.finish !== undefined)).map(k => `, ${k}: ${args.get(k)}`).join('');   // a reversed cymbal leads to a beat, whatever the tempo
+    const late = !back && back !== '' ? la.dt ? num(la.dt) : '' : `[${num(track.voices[s.x].len)} - sample_duration(:${la.y.slice(1)}${back}), ${num(la.dt || 0)}].max`;
+    return { play: isSample(la) ? `sample :${la.y.slice(1)}` : `synth :${la.y}`, args, more, late, needs };
   });
 }
 const argText = a => Object.entries(a).map(([k, v]) => `, ${k}: ${num(v)}`).join('');
 const indent = lines => lines.map(l => `  ${l}`);
 function functionText(s) {
-  const params = ['n', 'amp', ...(s.long || s.choir ? [s.usual ? `len = ${num(s.usual)}` : 'len'] : []), ...(s.choir ? ['i'] : [])], named = s.open.map(k => `${k}: ${num(s.layers[0].a[k] || 0)}`), first = `define :${s.name} do |${[...params, ...named].join(', ')}|`;
-  if (s.like) return [first, `  ${s.like.name} ${[...params.map(p => p.split(' ')[0]), ...s.open.map(k => `${k}: ${k}`)].join(', ')}   # the same, for another effect`, 'end'];
-  const [lo, hi] = s.more ? [s.more.lo, s.more.hi].map(o => layerCode({ ...o, track: s.track }, s.full)) : [layerCode(s, s.full), []], all = [...lo, ...hi];
+  const params = ['n', 'amp', ...(s.long || s.choir ? [s.usual ? `len = ${num(s.usual)}` : 'len'] : []), ...(s.choir ? ['i'] : [])], named = [...s.open.map(k => [k, num(s.layers[0].a[k] || 0)]), ...s.cut ? [['max', '99']] : []], first = `define :${s.name} do |${[...params, ...named.map(x => x.join(': '))].join(', ')}|`;
+  if (s.like) return [first, `  ${s.like.name} ${[...params.map(p => p.split(' ')[0]), ...named.map(([k]) => `${k}: ${k}`)].join(', ')}   # the same, for another effect`, 'end'];
+  const [lo, hi = []] = (s.more ? [s.more.lo, s.more.hi] : [s]).map(o => layerCode({ ...o, track: s.track, cut: s.cut }, s.full)), all = [...lo, ...hi];
   const same = [...all[0].args].filter(([k, v]) => all.every(l => l.args.get(k) === v)), text = same.map(([k, v]) => `${k}: ${v}`).join(', '), share = (all.length - 1) * text.length > 12 + 8 * all.length;
   const line = l => {
     const own = [...l.args].filter(([k]) => !share || !same.some(x => x[0] === k)).map(([k, v]) => `${k}: ${v}`), code = [`${l.more.length ? 's = ' : ''}${[l.play, ...own, ...share ? ['**same'] : []].join(', ')}`, ...l.more];
-    return l.late ? [`time_warp ${num(l.late)} do`, ...indent(code), 'end'] : code;
+    return l.late ? [`time_warp ${l.late} do`, ...indent(code), 'end'] : code;
   };
   const a = lo.map(line), b = hi.map(line), has = (ls, l) => ls.some(m => m.join() === l.join()), only = (ls, not) => indent(ls.filter(l => !has(not, l)).flat());
   const body = s.more ? [...a.filter(l => has(b, l)).flat(), `if len < ${s.more.at}`, ...only(a, b), 'else', ...only(b, a), 'end'] : a.flat();
-  return [first, ...indent([...share ? [`same = { ${text} }`] : [], ...body]), 'end'];
+  return [first, ...indent([...limitsText(s, new Set(all.map(l => l.needs))), ...share ? [`same = { ${text} }`] : [], ...body]), 'end'];
 }
 
 // ---------------------------------------------------------------- loops: one word per note
@@ -258,7 +291,7 @@ function lineText(hits, s, per, { drums, flats, bar }) {
 /** The words of a sung loop, a piece for every moment something starts: hyphens inside words, ~ = the syllable goes on, _ = a note without one. */
 function wordsText(chords) {
   const all = [], out = []; let last = -1;
-  for (const { at, w } of chords.sort((a, b) => a.at - b.at)) { if (at - last > SAME) all.push(''); last = at; all.push(all.pop() || w || ''); }
+  for (const { at, w } of chords.sort((a, b) => a.at - b.at)) { if (at - last > SAME) all.push(''); last = at; all.push(all.pop() || inLine(w || '', '\u00a0').trim()); }
   while (all.length && !all.at(-1)) all.pop();
   for (const w of all) {
     const before = out.at(-1);
@@ -275,7 +308,7 @@ function loopText(q, inst, ctx) {
   for (const h of hitsOf(q, inst)) { if (!lines.has(h.s)) lines.set(h.s, []); lines.get(h.s).push(h); }
   const order = [...lines].sort(([a], [b]) => inst.sounds.indexOf(a) - inst.sounds.indexOf(b)), rap = !q.notes.some(m => m.w && ctx.track.voices[m.x || 0].layers.some(isPitched));
   for (const per of GRIDS) {
-    const all = order.map(([s, hits]) => lineText(hits, s, per, ctx)), text = `${num(q.len)}/${per} ${all.map((l, i) => `${order[i][0].key ? `${order[i][0].key} ` : ''}${l.text}`).join(',\n    ')}`;
+    const all = order.map(([s, hits]) => lineText(hits, s, per, ctx)), text = `${num(q.len, 5)}/${per} ${all.map((l, i) => `${order[i][0].key ? `${order[i][0].key} ` : ''}${l.text}`).join(',\n    ')}`;
     if (!best || text.length < best.length) { best = text; words = wordsText(all.flatMap(l => l.chords)); }
   }
   if (!ctx.bar || best.length < 120) best = best.replace(/\n +/g, ' ');
@@ -286,8 +319,11 @@ function loopText(q, inst, ctx) {
 
 /** A place between two notes where the script can cut, `at` if it will do: the player lets a block end 0.002 beats early, because times are rounded. */
 const cut = (before, after, at) => before < at - 0.0025 && after > at - 0.0015 ? at : (before + after) / 2 + 0.002;
-/** The sounding blocks of a track with the effect unit of every slot. A block in which a slot changes its unit (a sweep begins) is cut there. */
-function blocksOf(clips, loops, notes) {
+/**
+ * The sounding blocks of a track with the effect unit of every slot. A block in which a slot changes its unit (a sweep begins) is cut there.
+ * `held`: the notes whose sound ends with a block that is cut short; `hold` is where in the block they do.
+ */
+function blocksOf(clips, loops, notes, held) {
   const out = [];
   for (const c of clips) {
     const own = notes.get(c.id), q = loops.get(c.p), zero = c.t - (c.off || 0), all = [], runs = [];
@@ -295,14 +331,14 @@ function blocksOf(clips, loops, notes) {
     for (let i = 0, j; i < own.length; i = j) {
       for (j = i; j < own.length && own[j].t - own[i].t < EPS; j++);
       const now = own.slice(i, j); let run = runs.at(-1);
-      if (!run || now.some(n => (run.units.get(n.note.b || 0) ?? n.unit) !== n.unit)) runs.push(run = { units: new Map(), first: now[0].t, n: 0 });
-      for (const n of now) run.units.set(n.note.b || 0, n.unit); run.last = now[0].t; run.n += now.length;
+      if (!run || now.some(n => (run.units.get(n.note.b || 0) ?? n.unit) !== n.unit)) runs.push(run = { units: new Map(), first: now[0].t, n: 0, stop: Infinity, over: -Infinity });
+      for (const n of now) { run.units.set(n.note.b || 0, n.unit); if (held.has(n)) { if (n.note.l < n.note.own) run.stop = Math.min(run.stop, n.t + n.note.l); else run.over = Math.max(run.over, n.t + n.note.l); } } run.last = now[0].t; run.n += now.length;
     }
-    runs.forEach(({ units, first, last, n }, i) => {
+    runs.forEach(({ units, first, last, n, stop, over }, i) => {
       const t = cut(Math.max(...all.filter(x => x < first - EPS)), first, i ? first : c.t), end = cut(last, Math.min(...all.filter(x => x > last + EPS)), runs[i + 1]?.first ?? c.t + c.len);
       const from = (t - zero) % q.len, late = from < EPS || from > q.len - EPS ? 0 : from, rounds = Math.max(Math.round((end - t) / q.len), 1);
-      const whole = !late && n === rounds * q.notes.length && Math.max(...q.notes.map(m => m.t)) < q.len - 0.0025;
-      out.push({ q, t, beats: end - t, from: late, times: whole ? rounds : 0, semis: c.tr || 0, level: c.g ?? 1, units });   // times 0: not a number of whole rounds
+      const whole = stop === Infinity && !late && n === rounds * q.notes.length && Math.max(...q.notes.map(m => m.t)) < q.len - 0.0025;
+      out.push({ q, t, beats: end - t, from: late, times: whole ? rounds : 0, semis: c.tr || 0, level: c.g ?? 1, units, cut: stop < Infinity, hold: stop < Infinity ? stop - t : Math.max(Math.ceil(over - t - 1e-3), end - t) });   // times 0: not a number of whole rounds
     });
   }
   return out.sort(byTime);
@@ -338,9 +374,9 @@ function partsOf(blocks) {
 }
 
 /** "start beat in the section, loop" and what differs from "the whole loop, once, as it is" */
-function blockText({ q, t, beats, from, times, semis, level }, start) {
+function blockText({ q, t, beats, from, times, semis, level, cut, hold }, start) {
   const how = [];
-  if (times > 1) how.push(`x${times}`); if (from) how.push(`from ${num(from)}`); if (!times && Math.abs(from + beats - q.len) > EPS) how.push(`for ${num(beats)}`);
+  if (times > 1) how.push(`x${times}`); if (from) how.push(`from ${num(from)}`); if (!times && (cut || Math.abs(from + beats - q.len) > EPS)) how.push(`for ${num(beats)}${Math.abs(hold - beats) > 5e-4 ? ` hold ${num(hold)}` : ''}`);
   if (semis) how.push(`${semis > 0 ? '+' : ''}${num(semis)}`); if (Math.abs(level - 1) > EPS) how.push(`*${percent(level)}`);
   return [num(t - start), q.name, ...how].join(' ');
 }
@@ -372,9 +408,10 @@ function changesText(auto) {
   return [...now, `in_thread { ${n}.times { |i| sleep ${turns(waits)}; control fx${keys.map(k => `, ${k}: ${turns(later.map(s => num(s.a[k])))}`).join('')} } }`];
 }
 /** the lines that start the parts of a track, each inside the effects it goes through */
-function playTrack(track, name, parts, { insts, sections, spb }) {
+function playTrack(track, name, parts, { insts, sections, spb, scale }) {
   const plays = new Map(), children = new Map(), put = (map, key, x) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(x); };
-  const unit = k => track.fx[typeof k === 'number' ? k : insts.get(k).unit], above = k => (typeof k === 'number' ? track.fx[k].up : insts.get(k).up) ?? -1;
+  const beats = (u, a) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, (scale[`fx_${u.fx}`] || []).includes(k) ? v / spb : v]));
+  const unit = k => { if (typeof k === 'number') return track.fx[k]; const i = insts.get(k), u = track.fx[i.unit]; return { ...u, a: beats(u, i.a), auto: i.ctl.map(c => ({ dt: c.t - i.t0, a: beats(u, c.a) })) }; }, above = k => (typeof k === 'number' ? track.fx[k].up : insts.get(k).up) ?? -1;
   for (const { key, units } of parts) {
     const to = new Set(units.values());
     for (const u of to) {
@@ -398,21 +435,29 @@ function playTrack(track, name, parts, { insts, sections, spb }) {
 
 // ---------------------------------------------------------------- the script
 
-const HOW_TO = `# Sounds are functions: bass n, amp, len = note, level, length in beats. Loops are texts:
-#   name: "8/2 e4 - g4:3, stick x x = words" is 8 beats long, 2 steps a beat; behind a comma another sound and its notes
-#   e4 a note, one step long   e4:3 three steps long   e4+b4 together   e4*80 at 80 %   *80 all that follows at 80 %
-#   - a rest of one step   -5 of five steps   % the same again   %6 six times more   | bar line
-#   x a drum hit   90 a hit at 90 %   2.5@e4 at beat 2.5   m60.5 a pitch between two keys
+// a line that ends with # and a sign is only for songs with: + named arguments, ! notes that blocks cut, = a section like another, ~ a track with several ways through its effects, | bar lines
+const HOW_TO = `# The song is the list of sections at the end. There, bass: "8 verse_a" is the loop verse_a of the bass from beat 8 of the section.
+#   Behind the name: x3 three times, +2 or -2 semitones, *80 at 80 %, from 2 = from beat 2 of the loop, for 6 = 6 beats of it
+#   for 6 also ends the notes that are still held then: max tells a sound how many beats are left; hold 8 = they may last until beat 8 #!
+#   like: "Chorus 1" = everything else as in that section #=
+#   Rows such as PART: loops of TRACK with effects of their own, see the last lines #~
+# Loops are texts: "8/2 e4 - g4:3, stick x x = words" is 8 beats long, 2 steps a beat; behind a comma another sound and its notes
+#   e4 a note, one step long   e4:3 three steps long   e4+b4 together   e4:3*80 at 80 %   *80 all that follows at 80 %
+#   - a rest of one step   -5 of five steps   % the same again   %6 six times more   2.5@e4 at beat 2.5
+#   x a drum hit   90 a hit at 90 %   f3 a hit 7 semitones lower   m60.5 a pitch between two keys
+#   | a bar line #|
 #   words: a syllable for every note, hyphens inside words, ~ one more note on a syllable, _ a note without one
 #   pan:.3 x   from here on with pan: 0.3; the function of a sound tells which arguments it takes #+
-# Sections play loops: "8 verse_a" = from beat 8. Behind the name: x3 three times, +2 or -2 semitones, *80 at 80 %,
-#   from 2 = from beat 2 of the loop, for 6 = 6 beats of it. like: "Chorus 1" = everything else as in that section.
-#   Rows such as guitar_verse go through effects of their own, see the end.`;
+# Sounds are functions: n, amp, len = note, level, length in beats`;
 
 const PLAYER = String.raw`# ---- The player turns the texts into notes. Nothing to change here.
 define :section do |name, beats, like: nil, **parts|
-  parts = song.find { |other, _| other.start_with? like }[2].merge(parts) if like
+  parts = song[find_section(like)][2].merge(parts) if like
   song << [name, beats, parts]
+end
+
+define :find_section do |name|
+  song.index { |other, _| other.start_with? name } or raise "No section is called #{name}"
 end
 
 # the notes of one sound in a loop -> [[beat, sound, function, notes, length, level], ...]
@@ -454,6 +499,7 @@ define :read_block do |track, start, block, only|
   beats = beats.to_f
   from = how[/from ([\d.]+)/, 1].to_f
   span = (how[/for ([\d.]+)/, 1] || beats * [how[/x(\d+)/, 1].to_i, 1].max - from).to_f
+  stop = (how[/hold ([\d.]+)/, 1] || how[/for ([\d.]+)/, 1] || 1e6).to_f #!
   vol, up = mix[track]
   gain = vol * (how[/\*([\d.]+)/, 1] || 100).to_f / 1e6
   ((from + span) / beats).ceil.times.flat_map do |round|
@@ -463,6 +509,7 @@ define :read_block do |track, start, block, only|
       at = round * beats - from + starts[word]
       next if at < -0.002 || at > span - 0.002 || only && !only.include?(sound)
       hit = [start + first.to_f + at, play, notes.map { |n| n && n + up + how[/[+-][\d.]+/].to_f }, len, level * gain]
+      hit << [stop - at, 0.05].max #!
       next hit unless words[word] =~ /^[^_]/
       sung << [word, hit]
       nil
@@ -474,22 +521,21 @@ define :read_block do |track, start, block, only|
 end
 
 define :play_hits do |hits|
-  hits.sort_by(&:first).each do |at, play, notes, len, level|
+  hits.sort_by(&:first).each do |at, play, notes, len, level, max|
     sleep [at - beat, 0].max
-    play, more = *play #+
-    if play == :sing                               # a line of words, and its notes in the same thread
-      in_thread { puts notes; play_hits len }
-    elsif more #+
-      notes.each { |n| send play, *[n, level, len].compact, **more } #+
-    else
-      wants = method(play).parameters.map(&:last)
-      notes.each_with_index { |n, i| send play, *[n, level, len, (i if wants.include? :i)].compact.first(wants.size) if n }
+    next in_thread { puts notes; play_hits len } if play == :sing     # a line of words, and its notes in the same thread
+    play, more = *play
+    wants = method(play).parameters.map(&:last)
+    more = { **more.to_h, max: max } if wants.include? :max #!
+    notes.each_with_index do |n, i|
+      values = [n, level, len, (i if wants.include? :i)].compact.first(wants.size)
+      more ? send(play, *values, **more) : send(play, *values) if n
     end
   end
 end
 
-define :start_of do |name|                         # the beat at which a section starts
-  song.take_while { |other, _| !other.start_with? name }.sum { |_, beats| beats }
+define :start_of do |name|   # the beat at which a section starts
+  song.first(find_section(name)).sum { |_, beats| beats }
 end
 
 define :play_blocks do |track, part = nil, only: nil|
@@ -501,9 +547,9 @@ define :play_blocks do |track, part = nil, only: nil|
   in_thread { play_hits hits }
 end`;
 
-// what Sonic Pi, Ruby and the player already call something else: no names for a track
-const RESERVED = 'abort and assert at beat binding bools bt buffer catch choose chord class clear clone comment control cue dec define defonce degree density dice display doubles dup end exec exit extend factor fail for format freeze get gets halves hash in inc inspect kill knit lambda line link load look loop loops map method methods midi mix module next not note notes octs on open or osc p pick play play_blocks play_hits print proc puts quantise raise ramp rand range rdist read_block read_notes redo require reset rest retry ring rrand rt sample scale section select self send set shuffle sleep song spark spawn spread start_of status stop stretch sync synth system tap test then throw tick trap tuplets vector version vt wait warn when yield';
-const title = text => `# ---- ${text}`;
+// what Sonic Pi, Ruby and the player already call something else: no names for a track. `time` would do, but not with a sound: time_warp
+const RESERVED = 'abort and assert at beat binding bools bt buffer catch choose chord class clear clone comment control cue current dec define defonce degree density dice display doubles dup end exec exit extend factor fail find_section for format freeze get gets halves hash in inc inspect kill knit lambda like line link live load look loop loops map method methods midi mix module next not note notes octs on open or osc p pick pitch play play_blocks play_hits print proc puts quantise raise ramp rand range rdist read_block read_notes redo require reset rest retry ring rrand rt run sample scale section select self send set shuffle sing sleep song spark spawn spread start start_of status stop stretch sync synth system tap test then throw tick time trap tuplets use vector version vt wait warn when with yield';
+const title = text => `# ---- ${remark(text)}`;
 /** a list in lines of about 110 letters */
 function wrapped(open, items, close) {
   const lines = []; let now = open; if (!items.length) return [open.trimEnd() + close];
@@ -523,55 +569,50 @@ function likeness(s, sections) {
   return best;
 }
 
-/** Held notes end with a block that was cut inside its loop (see compile()): such a block gets a loop of its own, with its notes as long as they are heard. */
-function settled(project) {
-  const loops = new Map(project.patterns.map(q => [q.id, q])), heard = new Map(), made = new Map(), patterns = [...project.patterns];
-  for (const n of compile(project).notes) { if (!heard.has(n.clip)) heard.set(n.clip, []); heard.get(n.clip).push(n); }
-  const clips = project.clips.map(({ off, ...c }) => {
-    const q = loops.get(c.p), own = heard.get(c.id); if (!own || own.every(n => q.notes.includes(n.note))) return off ? { off, ...c } : c;
-    const notes = own.map((n, i) => ({ ...n.note, t: +(n.t - c.t).toFixed(6), i })), key = JSON.stringify([q.track, c.len, notes]);
-    if (!made.has(key)) { made.set(key, `${q.id} cut ${made.size}`); patterns.push({ ...q, id: made.get(key), len: c.len, notes }); }
-    return { ...c, p: made.get(key) };
-  });
-  return made.size ? { ...project, patterns, clips } : project;
-}
-
 /** the whole script; `comfort` 3: bar lines in the loops, 2: without them, 1: sections written as `like` an earlier one, 0: hardly any indentation */
 function script(project, comfort) {
-  const song = compile(project), levels = trackLevels(project), pats = new Map(project.patterns.map(q => [q.id, q])), notes = new Map();
+  const known = { ...project, patterns: project.patterns.map(q => ({ ...q, notes: q.notes.map(m => ({ ...m, own: m.l })) })) };   // a note that its block cuts still has to know its own length
+  const song = compile(known), levels = trackLevels(project), pats = new Map(project.patterns.map(q => [q.id, q])), notes = new Map();
   for (const n of song.notes) { if (!notes.has(n.clip)) notes.set(n.clip, []); notes.get(n.clip).push(n); }
-  const sections = [...project.sections].sort(byTime).map(s => ({ name: `${s.name}${s.hook && !/hook/i.test(s.name) ? ' (TIKTOK HOOK)' : ''}`, t: s.t, rows: new Map() }));
+  const sections = [...project.sections].sort(byTime).map(s => ({ name: inLine(`${s.name}${s.hook && !/hook/i.test(s.name) ? ' (TIKTOK HOOK)' : ''}`), t: s.t, rows: new Map() }));
   if (!sections.length || sections[0].t > EPS) sections.unshift({ name: '', t: 0, rows: new Map() });
-  const insts = new Map(song.insts.map(i => [i.key, i])), used = new Set(RESERVED.split(' ')), samples = new Set(), mix = [], sounds = [], plays = []; let named = false;
+  const insts = new Map(song.insts.map(i => [i.key, i])), used = new Set(RESERVED.split(' ')), samples = new Set(), mix = [], sounds = [], plays = [], silent = []; let named = false, cuts = false, part;
   for (const track of project.tracks) {
-    const clips = project.clips.filter(c => notes.has(c.id) && pats.get(c.p).track === track.id); if (!levels[track.id] || !clips.length) continue;
-    const name = slug(track.id, 12, used), names = new Set(), loops = new Map();
+    const clips = project.clips.filter(c => notes.has(c.id) && pats.get(c.p).track === track.id); if (!levels[track.id] || !clips.length) { silent.push(remark(track.name)); continue; }
+    const mixed = project.tracks.some(o => o !== track && nameOf(track.id, 12).startsWith(`${nameOf(o.id, 12)}_`));   // bass_drop could be the drop sound of a track called bass
+    const name = slug(mixed ? track.id.replace(/_/g, '') : track.id, 12, used), names = new Set(), loops = new Map();
     for (const c of clips) if (!loops.has(c.p)) { const q = pats.get(c.p); loops.set(c.p, { len: q.len, title: q.name || 'Loop', name: slug(q.name || 'loop', q.notes.some(n => n.w) ? 10 : 14, names), notes: gather(track, q.notes.filter(n => n.t <= q.len - EPS)) }); }
-    const own = [...loops.values()], inst = instrument(track, own, name), blocks = blocksOf(clips, loops, notes); route(blocks, inst);
+    const own = [...loops.values()], inst = instrument(track, own, name), rings = la => la.m !== 'x';
+    const all = clips.flatMap(c => notes.get(c.id)).filter(n => track.voices[n.note.x || 0].layers.some(rings)), soundsOf = n => inst.play({ ...n.note, l: n.note.own }).map(h => h.s).filter(s => s.layers.some(rings));
+    for (const n of all) if (n.note.l < n.note.own) for (const s of soundsOf(n)) s.cut = cuts = true;
+    for (const n of clips.flatMap(c => notes.get(c.id))) if (n.layers.some((la, j) => la.dt / song.spb > (track.voices[n.note.x || 0].layers[j].dt || 0) + EPS)) for (const h of inst.play({ ...n.note, l: n.note.own })) h.s.back = true;   // at this tempo it starts later
+    const blocks = blocksOf(clips, loops, notes, new Set(all.filter(n => soundsOf(n).some(s => s.cut)))); route(blocks, inst);
     const parts = partsOf(blocks), keys = new Set();
     for (const x of [...parts].sort((a, b) => b.blocks.length - a.blocks.length)) {   // the longest has the name of the track, the others that of a section too
       const at = x.blocks.map(b => sections.findLast(s => s.t <= b.t + EPS).name.replace(/ *\(.*\)/, '')), kinds = new Map(); for (const s of at) count(kinds, s.replace(/ *\d+$/, ''));
-      const kind = nameOf(most(kinds), 12), key = slug(keys.has(kind) ? at[0] : kind, 12, keys); if (keys.size > 1) x.key = key;
+      const kind = nameOf(most(kinds), 12), key = slug(keys.has(kind) ? at[0] : kind, 12, keys); if (keys.size > 1) { x.key = key; part ??= { PART: `${name}_${key}`, TRACK: name }; }
     }
     for (const x of parts) for (const [s, text] of rowsOf(x.blocks, sections)) s.rows.set(x.key ? `${name}_${x.key}` : name, text);
     const ctx = { track, bar: comfort > 2 && project.bar, drums: track.kind === 'drums', flats: parseKey(project.key).flats }, texts = own.map(q => loopText(q, inst, ctx));
     named ||= inst.sounds.some(s => s.open.length); for (const s of inst.sounds) for (const la of [...s.layers, ...s.more ? s.more.hi.layers : []]) if (isSample(la)) samples.add(la.y.slice(1));
     sounds.push('', title(track.name), ...inst.sounds.flatMap(functionText), `loops[:${name}] = {`, ...indent(texts).map((t, i) => `${t}${i < texts.length - 1 ? ',' : ''}`), '}');
-    mix.push(`${name}: [${percent(levels[track.id])}, ${num(track.tr || 0)}]`); plays.push(...playTrack(track, name, parts, { insts, sections, spb: song.spb }));
+    mix.push(`${name}: [${percent(levels[track.id])}, ${num(track.tr || 0)}]`); plays.push(...playTrack(track, name, parts, { insts, sections, spb: song.spb, scale: project.scale }));
   }
-  const given = text => text.split('\n').filter(l => named || !l.endsWith('#+')).map(l => l.replace(/ *#\+$/, '')).join('\n');   // lines that end with #+ are about sounds with named arguments
-  const silent = project.tracks.filter(t => !levels[t.id]).map(t => t.name), end = lengthOf(project);
+  const end = lengthOf(project);
   const plan = sections.flatMap((s, i) => {
     const { like, rows } = comfort > 1 ? s : likeness(s, sections), note = `# bar ${barOf(s.t, project)}, ${clock(s.t, project)}`, texts = [...rows].map(([k, text]) => `${k}: "${text}"`);
     const head = `section ${quote(s.name)}, ${num((sections[i + 1]?.t ?? end) - s.t)}${like ? `, like: ${quote(like)}` : ''}`;
     return texts.length ? [`${head}, ${note}`, ...indent(texts.map((t, j) => t + (j < texts.length - 1 ? ',' : '')))] : [`${head} ${note}`];
   });
+  const has = { '+': named, '!': cuts, '=': plan.some(l => l.includes(', like: "')), '~': Boolean(part), '|': comfort > 2 }, given = text => text.split('\n').filter(l => has[/#([+!=~|])$/.exec(l)?.[1]] ?? true).map(l => l.replace(/ *#[+!=~|]$/, '')).join('\n');
   const whole = [...plays.length && project.master || []].reverse().reduce((inner, u) => wrap(fxText(u, song.spb), inner), [...plays, 'song.each do |name, beats|', '  puts "SECTION: #{name}" if name != ""', '  sleep beats', 'end']);
+  const effects = whole.join().split('with_fx').length - 1;   // Sonic Pi takes about 0.05 s for each before it goes on; what is not ready when it is due comes late
   const text = [
-    `# Title: ${project.title}`, `# Week: ${project.week}`, `# Genre: ${project.genre}`, `# BPM: ${num(project.bpm)}`, `# Key: ${project.key}`, `# Meter: ${/bar\s*=/.test(project.meter) ? project.meter : `${project.meter} (bar = ${num(project.bar)} beats)`}`,
+    ...Object.entries({ Title: project.title, Week: project.week, Genre: project.genre, BPM: num(project.bpm), Key: project.key, Meter: /bar\s*=/.test(project.meter) ? project.meter : `${project.meter} (bar = ${num(project.bar)} beats)` }).map(([k, v]) => `# ${k}: ${remark(v)}`),
     '#', '# Made with the 52songs studio: the song as it was in the page, edits included.', '# In the Sonic Pi app play it with  run_file "/full/path/to/song.rb"',
-    ...silent.length ? [`# Left out, because ${project.tracks.some(t => t.solo) ? 'other tracks are on solo' : 'they are muted'}: ${silent.join(', ')}`] : [],
-    '#', given(HOW_TO), '', `use_bpm ${num(project.bpm)}`, `use_random_seed ${parseInt(project.week, 10) || 1}`, 'use_debug false',
+    ...silent.length ? [`# Left out, because they were silent in the page: ${silent.join(', ')}`] : [],
+    '#', given(HOW_TO).replace(/PART|TRACK/g, w => part[w]), '', `use_bpm ${num(project.bpm)}`, `use_random_seed ${parseInt(project.week, 10) || 1}`, 'use_debug false',
+    `use_sched_ahead_time ${Math.ceil(0.5 + effects / 15)}   # seconds from Run to the first sound: time to set up ${effects} effects`,
     ...samples.size ? [`%i[${[...samples].join(' ')}].each { |name| load_sample name }`] : [],
     '', '# Level in % and semitones of every track', ...wrapped('mix = { ', mix, ' }'), 'loops = {}', 'song = []', ...sounds, '', given(PLAYER), '',
     title('The song: length of every section in beats, and what its tracks play'), ...plan, '', title('The tracks start, inside their effects'), ...whole, '',
@@ -580,8 +621,7 @@ function script(project, comfort) {
 }
 
 /** The script of a project as text. Muted blocks and tracks are left out, and all others while a track is on solo. */
-export function sonicPi(song) {
-  const project = settled(song);
+export function sonicPi(project) {
   const full = script(project, 3), fits = text => new TextEncoder().encode(text).length <= LIMIT;
   if (fits(full)) return full; for (const comfort of [2, 1, 0]) { const text = script(project, comfort); if (fits(text)) return text; }
   return full;   // too long in any case: then at least easy to read

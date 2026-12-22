@@ -64,8 +64,8 @@ export const unmenu = () => { if (!$('#menu').hidden) menu.close(); };
 export const calm = () => new Promise(done => { const d = $('#dialog'), look = () => d.open ? d.addEventListener('close', () => setTimeout(look), { once: true }) : done(); look(); });
 /** dialog with a title and content (an element or trusted markup); returns the <dialog>. light: a press beside it closes it */
 export function dialog(title, content, buttons = [], { light = false } = {}) {
-  const d = $('#dialog'); d.innerHTML = `<form method="dialog"><header><h2 id="dialog-title" tabindex="-1" autofocus></h2><button class="x" value="close" aria-label="Close">${icon('close')}</button></header><div class="body"></div><p class="row"></p></form>`; $('h2', d).textContent = title;
+  const d = $('#dialog'); d.innerHTML = `<form method="dialog"><header><h2 id="dialog-title" tabindex="-1"></h2><button class="x" value="close" aria-label="Close">${icon('close')}</button></header><div class="body"></div><p class="row"></p></form>`; $('h2', d).textContent = title;
   if (typeof content === 'string') $('.body', d).innerHTML = content; else $('.body', d).append(content);
   for (const b of buttons) { const el = document.createElement('button'); el.type = 'button'; el.textContent = b.label; if (b.main) el.className = 'main'; el.onclick = () => { if (b.run?.(d) !== false) d.close(); }; $('.row', d).append(el); }
-  d.onpointerdown = e => { if (light && e.target === d) d.close(); }; if (!d.open) d.showModal(); else $('h2', d).focus({ preventScroll: true }); d.scrollTop = 0; return d;
+  d.onpointerdown = e => { if (light && e.target === d) d.close(); }; if (!d.open) d.showModal(); $('h2', d).focus({ preventScroll: true }); d.scrollTop = 0; return d;   // not with `autofocus`: browsers refuse that in a frame
 }

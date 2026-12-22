@@ -64,7 +64,9 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 - **voice** `{len, row?, layers: [{y, m, amp, a, p?, dn?, dt?, c?}]}`: the sound of a note, recorded at length `len`. A layer is one
   synth (`y: "saw"`) or sample (`y: "*bd_haus"`, played by sample player `p`), with arguments `a`, level `amp`, pitch offset
   `dn` (semitones), start offset `dt` (beats) and later changes `c: [{dt, a}]` (`a.dn` = slide to another pitch offset).
-  `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing.
+  `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing. In a note that is too short for its
+  sound the release gives way first, then an attack longer than 0.1 beat, so that the note still ends where it is drawn. A reversed
+  sample (`rate` below 0) leads to a beat: at a slower tempo it starts later and ends on the same beat.
 - **note** `{t, n, l, v?, x?, b?, w?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
   (default 0), sung syllable; `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
@@ -78,6 +80,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   start. A block that stands where there is no such window starts its own instance, `w` beats into it, or with its bar.
 - A block that ends inside its loop cuts the notes that still sound there, unless the next block goes on with the loop at that very point
   (splitting alone changes nothing). One-shot samples ring out.
+- Playback that starts inside a long note enters it where it is by then, a pitch glide or filter sweep included.
 - What a note sounds like: pitch `n + clip.tr + track.tr`, level `layer.amp * note.v * clip.g`, track level `track.vol`.
 
 ## Modules (`src/`, plain ES modules, no build step)
