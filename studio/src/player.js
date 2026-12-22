@@ -5,9 +5,11 @@ import { Session, acts, perform, trackLevels } from './session.js';
 import { lengthOf } from './model.js';
 
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
+/** sounds and effects a project is played with: another plan needs other mixers, and perhaps sounds that are not loaded yet */
+const plans = new WeakMap(), plan = p => { if (!plans.has(p)) plans.set(p, JSON.stringify([Object.keys(p.scale), Object.keys(p.samples), p.master, p.tracks.map(t => [t.id, t.fx.map(u => [u.fx, u.up, u.a, Boolean(u.on)])])])); return plans.get(p); };
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map();
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = [];
     document.addEventListener('visibilitychange', () => this.playing && this.tick());   // hidden pages get few timer calls: send more at once
     for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, () => { if (this.status === 'loading' && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }, true);   // iPhone: sound may start when the finger goes up, not when it comes down
   }
@@ -31,9 +33,9 @@ export class Player {
         await this.resuming; this.engine ||= await Engine.create(this.ctx);
         if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); }
         await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } });
-        if (project.week !== this.project.week) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song was opened meanwhile
+        if (plan(project) !== plan(this.project)) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song, or a version with other sounds, was opened meanwhile
         this.fresh(); this.status = 'ready'; this.tell('status'); this.idle();
-      } catch (e) { if (this.waking === job) { this.waking = null; this.fail(e); } throw e; }
+      } catch (e) { if (this.waking === job) { this.waking = null; if (!this.engine) { this.ctx?.close().catch(() => {}); this.ctx = null; } this.fail(e); } throw e; }   // a sound context remembers a file that did not come: the next try needs a new one
     })();
     return job;
   }
@@ -42,17 +44,20 @@ export class Player {
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
   /** a new set of mixers and effects to play into, in place of the one before */
-  fresh() { this.retire(); const e = this.engine; this.session = new Session(this.project, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(this.project))); if (this.volume !== 1) e.send(this.session.volume(this.volume)); this.used = false; }
-  /** fade the current set out and drop it with everything it plays. A timer drops it, not a message for later: purge() would take that back, and the set would run on for good */
-  retire() { const s = this.session, e = this.engine; if (!s) return; this.session = null; e.send(s.fade(FADE)); setTimeout(() => e.send(s.close()), FADE * 2000 + 40); }
+  fresh() { this.retire(); const e = this.engine; this.session = new Session(this.project, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(this.project))); if (this.volume !== 1) e.send(this.session.volume(this.volume)); this.used = false; this.heard = []; }
+  /** fade the current set out and drop it with everything it plays */
+  retire() { const s = this.session; if (!s) return; this.session = null; this.surely(s.fade(FADE)); setTimeout(() => this.surely(s.close()), FADE * 2000 + 40); }
+  /** drop everything that is on its way to the engine. That can hit the messages that end an old set, too, and the set would run on for good: they are sent again after every purge, until there has been none for a second */
+  async purge() { await this.engine.sc.purge(); this.surely(); }
+  surely(m) { this.gone = [...this.gone, ...(m || [])].slice(-400); const now = m || this.gone; if (now.length) this.engine.send(now); clearTimeout(this.sure); this.sure = setTimeout(() => { this.gone = []; }, 1000); }
 
   /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
   async play(from) {
     const turn = ++this.turn; await this.wake(); await this.resuming; if (turn !== this.turn) return; const r = this.region; from ??= this.rest;
     if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
-    if (this.used) { await this.engine.sc.purge(); if (turn !== this.turn) return; this.fresh(); }
-    this.used = true; this.runs = [this.run(from, this.engine.now() + 0.12)]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');
+    if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); }
+    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12; this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
   }
   /** what is repeated: the loop region, or in loop mode the open loop */
   get region() { if (this.pattern) { const p = this.project.patterns.find(q => q.id === this.pattern); return p ? [0, p.len] : null; } return this.loop; }
@@ -94,7 +99,7 @@ export class Player {
   pause() { if (!this.playing) return; this.rest = this.position; this.hush(); }
   /** stop and go back to where playback began; a second stop goes to the start of the song */
   stop(quiet) { const was = this.playing; this.turn++; this.rest = was ? this.home : this.region ? this.region[0] : 0; if (was) this.hush(); else if (!quiet) this.tell('seek'); }
-  hush() { const turn = ++this.turn; this.halt(); this.engine.sc.purge().then(() => { if (turn === this.turn && this.session) this.fresh(); }); this.idle(); this.tell('stop'); }
+  hush() { const turn = ++this.turn; this.halt(); this.purge().then(() => { if (turn === this.turn && this.session) this.fresh(); }); this.idle(); this.tell('stop'); }
   seek(beat) { const b = Math.max(0, beat); this.rest = b; if (this.playing) this.play(b).catch(() => {}); else this.tell('seek'); }
 
   /** beat heard at this moment */
@@ -109,6 +114,7 @@ export class Player {
   update(project) {
     const old = this.project, only = old && old.clips === project.clips && old.patterns === project.patterns && old.bpm === project.bpm && project.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o?.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels
     this.project = project; const now = trackLevels(project), was = this.levels || {}; this.levels = now;
+    if (this.session && plan(old) !== plan(project)) { const at = this.position, on = this.playing; this.halt(); this.waking = null; if (on) this.play(at).catch(() => {}); else this.retire(); return; }   // a version from before the song itself was revised
     if (this.session) { if (!this.playing) { if (this.session.project.bpm !== project.bpm) this.engine.send(this.session.retempo(project)); this.session.project = project; } for (const id in now) if (now[id] !== was[id]) this.engine.send(this.session.level(id, now[id])); }
     if (this.playing && !only) this.dirty = true;
   }
@@ -125,7 +131,8 @@ export class Player {
     const c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0, l: Math.min(note.l || 0.5, max) }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: 1, off: 0, mute: false }] };
     const e = this.engine, s = this.session, when = e.now() + 0.02, comp = compile(tmp, { from: at }); if (!s) return; if (!this.playing) this.used = true;
     const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; });
-    for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) e.send(m, when + (a.t - at) * comp.spb + dt);
+    if (this.heard.length) e.send(this.heard.map(id => ['/n_set', id, 'amp_slide', 0.03, 'amp', 0])); this.heard = [];   // the taste before this one ends here: a note pulled over many rows would pile up to a cluster
+    for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push(x[2]); e.send(m, when + (a.t - at) * comp.spb + dt); }
     if (!this.playing) this.idle();
   }
 

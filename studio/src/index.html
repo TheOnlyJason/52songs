@@ -19,9 +19,9 @@
   <button id="help" class="ic" type="button" aria-label="Help and shortcuts" title="Help and shortcuts"></button>
 </claude-header>
 <div id="bar" role="toolbar" aria-label="Playback">
-  <button id="stop" class="ic" type="button" aria-label="Stop, back to the start" title="Stop, back to the start"></button>
+  <button id="stop" class="ic" type="button" aria-label="Stop" title="Stop. Press again for the start"></button>
   <button id="play" type="button" aria-label="Play" title="Play or pause (Space)"></button>
-  <button id="repeat" class="ic" type="button" aria-pressed="false" aria-label="Repeat the marked part" title="Repeat the marked part (L)"></button>
+  <button id="repeat" class="ic" type="button" aria-pressed="false" aria-label="Repeat a part" title="Repeat this section, or the part marked on the bar numbers (L)"></button>
   <div id="lcd"><output id="pos" aria-live="off" aria-label="Bar and beat">1.1</output><output id="time" aria-live="off" aria-label="Time">0:00</output><i id="meter"></i></div>
   <div id="mode" class="seg" role="radiogroup" aria-label="What Play plays"><button type="button" role="radio" data-v="song">Song</button><button type="button" role="radio" data-v="loop">Loop</button></div>
   <label class="field" id="tempo-box"><input id="tempo" type="number" min="40" max="260" step="1" inputmode="decimal" aria-label="Tempo in beats per minute"> <span>BPM</span></label>
@@ -56,7 +56,7 @@
     </div>
     <div id="playlist"></div>
   </section>
-  <div id="split" role="separator" aria-orientation="horizontal" aria-label="Size of the two panels" tabindex="0"></div>
+  <div id="split" role="separator" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-label="Size of the two panels" tabindex="0"></div>
   <section id="notes" aria-label="Notes of the open loop">
     <div class="tools" role="toolbar" aria-label="Notes">
       <div class="what"><i id="loop-chip"></i><input id="loop-name" type="text" maxlength="80" aria-label="Name of the loop"><small id="loop-info"></small></div>
@@ -81,6 +81,16 @@
 <div id="say"></div>
 <div id="live" class="sr" aria-live="polite"></div>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
-<script type="module" src="./main.js"></script>
+<script>
+/* When parts of the page do not arrive (no connection, cut off): say so. main.js sets window.studio and takes the message away again if it was only late. */
+const lost = always => {
+  if (window.studio && always !== true) return;
+  const s = document.getElementById('say'), b = document.createElement('button');
+  s.textContent = 'The studio could not be loaded. Is the connection working? '; b.type = 'button'; b.textContent = 'Try again'; b.onclick = () => location.reload();
+  s.append(b); s.classList.add('on'); if (always === true) document.body.prepend(s);
+};
+addEventListener('error', lost); setTimeout(lost, 20000);
+</script>
+<script type="module" src="./main.js" onerror="lost()"></script>
 </body>
 </html>

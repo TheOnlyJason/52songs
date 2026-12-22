@@ -20,7 +20,7 @@ export class App {
     this.model.on(change => {
       if (change.kind === 'load') { this.player.load(this.model.project); this.state = { ...this.state, side: 'mine', sel: new Set(), clip: null, pattern: null, notes: new Set(), loop: null, looping: false, mode: 'song', draw: false, many: false }; }
       else { if (this.state.side === 'mine') this.player.update(this.model.project); else this.set({ side: 'mine' }); if (change.prev && change.prev.sections !== this.model.project.sections) this.rearranged(change.prev, this.model.project); }
-      this.tidy(); this.tell(new Set(change.kind === 'load' ? ['project', ...Object.keys(this.state)] : ['project', 'sel', 'clip', 'pattern', 'notes']));
+      this.tidy(); this.tell(new Set(change.kind === 'load' ? ['project', ...Object.keys(this.state)] : ['project', 'sel', 'clip', 'pattern', 'notes', 'mode']));
     });
   }
   /** the version on screen */
@@ -31,12 +31,22 @@ export class App {
   get first() { return index(this.model.original); }
   get key() { return parseKey(this.project.key); }
   get length() { return lengthOf(this.project); }
+  /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
+  get spot() {
+    const pos = this.player.position; if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null;
+    const b = (((pos - (c.off || 0)) % q.len) + q.len) % q.len; return b <= c.len ? c.t + b : null;
+  }
+  /** the beat of the open loop where the playhead stands, or null when the open block is not being passed */
+  get within() {
+    const pos = this.player.position, c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (this.state.mode === 'loop') return pos;
+    return q && pos >= c.t - 1e-3 && pos < c.t + c.len ? (((pos - c.t + (c.off || 0)) % q.len) + q.len) % q.len : null;
+  }
   /** fn(changed: Set of state names; 'project' when the song changed) */
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   tell(what) { for (const fn of [...this.subs]) fn(what); }
   set(patch) {
     const keys = Object.keys(patch).filter(k => patch[k] !== this.state[k]); if (!keys.length) return; const what = new Set(keys);
-    Object.assign(this.state, patch); if (what.has('side')) { this.player.update(this.project); this.tidy(); what.add('project'); }
+    Object.assign(this.state, patch); if (what.has('side')) { const { mode } = this.state; this.player.update(this.project); this.tidy(); what.add('project'); if (this.state.mode !== mode) what.add('mode'); }
     if (what.has('mode') || what.has('pattern') || what.has('clip')) this.player.setPattern(this.state.mode === 'loop' ? this.state.pattern : null, this.state.clip);
     if (what.has('loop') || what.has('looping')) this.player.setLoop(this.state.looping ? this.state.loop : null);
     this.tell(what);
@@ -66,7 +76,7 @@ export class App {
     const x = this.index, s = this.state; s.sel = new Set([...s.sel].filter(id => x.clips.has(id)));
     if (s.clip && !x.clips.has(s.clip)) s.clip = (x.uses.get(s.pattern) || [])[0]?.id ?? null; const c = x.clips.get(s.clip); if (c) s.pattern = c.p; else if (!x.pats.has(s.pattern)) s.pattern = null;
     const q = x.pats.get(s.pattern), own = new Set(q ? q.notes.map(n => n.i) : []); s.notes = new Set([...s.notes].filter(i => own.has(i)));
-    this.player.pattern = s.mode === 'loop' ? s.pattern : null; this.player.clip = s.clip;
+    if (s.mode === 'loop' && !s.pattern) { s.mode = 'song'; this.player.setPattern(null, s.clip); } else { this.player.pattern = s.mode === 'loop' ? s.pattern : null; this.player.clip = s.clip; }   // the loop that was playing alone is not in this version: back to the song
   }
   focus(view) { const panel = Object.keys(this.views).find(k => this.views[k] === view); if (panel) this.set({ panel }); }
   /** replaced by ui.js */

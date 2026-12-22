@@ -17,7 +17,8 @@ node --test studio/test/model.test.mjs          # edits, compiler, saving, the l
 node --test studio/test/files.test.mjs          # MIDI and zip
 node --test studio/test/sonicpi.test.mjs        # the exported script, played by a real Sonic Pi (tools/setup_audio.sh first) and compared note by note; FULL=1: every kind of edit alone
 node studio/test/ui.cjs blocks                  # real mouse, keys and touch in Chromium, one part at a time (three at once are fine); ALL=1 prints every check:
-                                                # blocks arrange notes drawing keys places shared page playing saving versions offline files phone fingers sideways
+                                                # firsts tries blocks arrange notes drawing keys places shared page arriving playing holding
+                                                # saving versions offline away files phone thumbs fingers sideways
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 ```
@@ -103,13 +104,20 @@ difference; in a file that would cut off the first notes or change the speed aft
 has been computed instead. A browser without `OfflineAudioContext.suspend` (Firefox) plays the song through once, unheard, and
 `tape-worklet.js` keeps it; that takes as long as the song.
 
+Live playback has a set of groups in the engine (a `Session`). Every start, stop and jump fades the old set out and opens a new one; edits
+made while the song plays go on in the same set. The main mixer belongs to the engine, not to a set (`outlet()`): it replaces what is on the
+output, so a second one would silence the first beat of the new set. `sc.purge()` drops everything on its way to the engine, also what was
+sent a moment ago; `surely()` in `player.js` therefore repeats the messages that end an old set, or old sets would pile up until the sound
+breaks off.
+
 The song moves under the person's hands: `follow()` in `model.js` tells where a stretch of it lies after sections were copied, moved or
 taken out, and the repeated part and the playhead go along. The playhead jumps through `app.do.song.to`. "Grid: Auto" takes the finest
 steps that are wide enough to aim at.
 
 Rules of the page: it is served in a sandboxed frame, so no `alert/confirm/prompt/print/window.open`, no `<a download>`, no
 outside requests except Google Fonts; sound and clipboard only from a click; everything from files or the database goes in with
-`textContent`; no sideways page scrolling down to 390 px; touch targets 44 px on touch screens; text at least 13 px.
+`textContent`; no sideways page scrolling down to 360 px; touch targets about 40 px on touch screens (36 by 42 the smallest); text at least
+13 px. When a file of the page does not arrive, or arrives cut off, `index.html` says so and offers to try again.
 
 ## Putting it online
 

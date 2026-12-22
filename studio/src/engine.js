@@ -1,6 +1,6 @@
 // The sound engine: SuperSonic (scsynth, the synthesizer behind Sonic Pi, compiled to WebAssembly) with the synths,
 // effects and samples of the songs. Used by the live player and by the file export.
-import { Alloc } from './session.js';
+import { Alloc, outlet } from './session.js';
 
 const VENDOR = new URL('./vendor/', import.meta.url).href;
 let lib, defs;
@@ -12,7 +12,7 @@ export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext */
   static async create(ctx, more = {}) {
     const SuperSonic = await library();
-    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, sampleBaseURL: `${VENDOR}samples/`, audioContext: ctx, ...more,
+    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, sampleBaseURL: `${VENDOR}samples/`, audioContext: ctx, pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: 65536, maxWireBufs: 128 } });
     const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
     await sc.init(); return e;
@@ -26,7 +26,8 @@ export class Engine {
     for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++; job(this.sc.loadSample(n, `${s}.wav`).then(() => { this.bufs[s] = n; })); }
     if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sc.loadSample(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);
-    await Promise.all(jobs); await this.sc.sync();
+    await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.sc.send(...m);   // at once, without a time: in a file export the engine's clock is not this computer's
+    await this.sc.sync();
   }
   /** the engine's clock in seconds */
   now() { return this.osc.ntpNow(); }

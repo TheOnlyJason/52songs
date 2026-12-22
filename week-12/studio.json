@@ -1,6 +1,6 @@
 {
   "tracks": [
-    {"id": "mum", "name": "Mum on the phone", "role": "backing", "color": "#e8a0bf", "clips": "line", "match": {"in": "phone"}},
+    {"id": "mum", "name": "Mum's voice", "role": "backing", "color": "#e8a0bf", "clips": "line", "match": {"in": "phone"}},
     {"id": "vocal", "name": "Hummed vocal", "role": "vocal", "match": {"in": "voice"}},
     {"id": "box", "name": "Music box", "role": "keys", "merge": [12], "match": {"in": "box"}},
     {"id": "bell", "name": "Box melody", "role": "lead", "clips": "cluster", "match": [{"in": "bell"}, {"in": "outro", "not": ["chime", "box"], "sound": "pretty_bell"}]},

@@ -49,7 +49,7 @@ export class Model {
     this.tell({ kind: 'edit', label, prev }); return true;
   }
   /** another version of the project from outside (a save made on another device): not an edit, nothing to undo */
-  replace(project) { const prev = this.project; this.project = prepare(project); this.last = null; this.tell({ kind: 'replace', prev }); }
+  replace(project) { const prev = this.project; this.project = prepare(project); this.last = null; this.future = []; this.tell({ kind: 'replace', prev }); }
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
   undo() { const s = this.past.pop(); if (!s) return null; this.depth--; this.future.push({ project: this.project, label: s.label }); const prev = this.project; this.project = s.project; this.last = null; this.tell({ kind: 'undo', label: s.label, prev }); return s.label; }

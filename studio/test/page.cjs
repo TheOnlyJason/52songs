@@ -4,12 +4,12 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.wav': 'audio/wav', '.txt': 'text/plain' };
 const place = u => u.startsWith('/songs/') || u.startsWith('/vendor/') || u.startsWith('/test/') ? path.join(ROOT, u) : path.join(ROOT, 'src', u === '/' ? 'index.html' : u);
-function serve() {
-  const srv = http.createServer((q, r) => { const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); });
+function serve(missing = []) {   // missing: parts of addresses that get no answer; a test may change the list (page.route does not see what an audio worklet loads)
+  const srv = http.createServer((q, r) => { if (missing.some(m => q.url.includes(m))) return r.destroy(); const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ srv, url: `http://127.0.0.1:${srv.address().port}/` })));
 }
-async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false } = {}) {   // claude: with the stand-in for database and downloads
-  const { chromium } = require('playwright'), { srv, url } = await serve();
+async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, missing } = {}) {   // claude: with the stand-in for database and downloads
+  const { chromium } = require('playwright'), { srv, url } = await serve(missing);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });
   if (claude) await ctx.addInitScript({ path: path.join(__dirname, 'claude-mock.js') });

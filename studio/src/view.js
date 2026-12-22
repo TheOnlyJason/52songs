@@ -6,7 +6,7 @@
 
 export class View {
   constructor(host, app, { gutter = 0, top = 0, bottom = 0, label = '' } = {}) {
-    Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, drag: null, dirty: true, touched: 0, away: false, place: null });
+    Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, slow: 1, drag: null, dirty: true, touched: 0, away: false, place: null });
     host.classList.add('view');
     host.innerHTML = '<div class="scroll" tabindex="0" role="application"><div class="size"><div class="stick"><canvas></canvas><canvas></canvas></div></div></div>';
     this.scroll = host.firstChild; this.scroll.setAttribute('aria-label', label); this.size = this.scroll.firstChild; this.stick = this.size.firstChild; [this.back, this.over] = this.stick.children;
@@ -80,9 +80,11 @@ export class View {
   ask() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); }); }
   render() {
     if (!this.W) return; if (Math.min(window.devicePixelRatio || 1, 3) !== this.dpr) return this.fit(); const { g, f, dpr } = this;   // the window went to another screen, or the browser's zoom changed
-    if (this.dirty) { this.dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H); this.paint(g); }
-    f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); f.textBaseline = 'middle'; f.textAlign = 'left'; this.front(f);
-    if (this.app.player.playing || this.drag) { this.push(); this.ask(); }
+    let wrong; try {
+      if (this.dirty) { this.dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H); this.paint(g); }
+      f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); f.textBaseline = 'middle'; f.textAlign = 'left'; this.front(f);
+    } catch (e) { wrong = e; this.dirty = true; for (const c of [this.back, this.over]) c.width = c.width; }   // a mistake while drawing must not leave its clipping behind: the panel would stay blank from then on
+    if (this.app.player.playing || this.drag) { this.push(); this.ask(); } const once = wrong && !this.failed; this.failed = Boolean(wrong); if (once) this.ask(); if (wrong) throw wrong;
   }
   /** text cut to a width, with an ellipsis */
   clipText(g, text, w) {
@@ -107,7 +109,7 @@ export class View {
       const way = Math.hypot(p.x - down.p.x, p.y - down.p.y), ms = Math.max(e.timeStamp - down.at, 1); if (!down.moved && !down.pan && way > slop(p)) {
         down.moved = true; clearTimeout(long); let h = down.hit;
         if (down.make && p.touch && !down.lifted && ms < 150 && way / ms > 0.3 && (/^(note|level|empty)$/.test(h?.kind) || (h?.kind === 'clip' && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)))) down.pan = [this.scroll.scrollLeft, this.scroll.scrollTop];   // a quick swipe scrolls, also on something that could be dragged; sideways a selected block always goes with the finger
-        else if (down.make || down.lifted) { if (down.lifted) { this.app.unmenu?.(); el.setPointerCapture(e.pointerId); } if (h?.edge && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)) h = { ...h, edge: null }; this.start = down.p; this.last = null; this.pushed = 0; this.drag = this.press(h, down.p); this.ask(); }   // up and down is never about an edge
+        else if (down.make || down.lifted) { if (down.lifted) { this.app.unmenu?.(); el.setPointerCapture(e.pointerId); } if (h?.edge && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)) h = { ...h, edge: null }; this.start = down.p; this.last = null; this.pushed = 0; this.part = {}; this.inside = performance.now(); this.drag = this.press(h, down.p); this.ask(); }   // up and down is never about an edge
       }
       if (down.pan) { this.scroll.scrollLeft = down.pan[0] + down.p.x - p.x; this.scroll.scrollTop = down.pan[1] + down.p.y - p.y; return; }
       if (this.drag) { this.last = p; this.drag.move(p); this.ask(); }
@@ -134,19 +136,22 @@ export class View {
   }
   /** give up the drag in progress (Escape, a second finger) */
   stop() { if (!this.drag) return false; const g = this.drag; this.drag = null; g.cancel?.(); this.redraw(); return true; }
-  /** scroll along while dragging near an edge, if that is where the drag is going */
+  /** scroll along while dragging near an edge, if that is where the drag is going. Notes or blocks in hand have to go a little way and stay there a moment: who takes the highest note one row up, or the last block one bar on, does not want to travel */
   push() {
-    const p = this.last, q = this.start; if (!this.drag || !p || this.drag.still) return; const now = performance.now(), ticks = Math.min(now - (this.pushed || now), 50) / 16.7; this.pushed = now;   // as fast on a quick screen as on a slow one
-    const m = 28, s = this.scroll, l = s.scrollLeft, t = s.scrollTop, [k, top] = p.touch ? [0.12, 5] : [0.22, 9], pace = d => Math.sign(d) * Math.min(Math.abs(d) * k, top) * ticks;
-    if (p.x < this.gutter + m && l > 0 && p.x < q.x - 2) s.scrollLeft += pace(p.x - this.gutter - m); else if (p.x > this.W - m && p.x > q.x + 2) s.scrollLeft += pace(p.x - this.W + m);
-    if (!this.drag.sideways) { if (p.y < this.top + 14 && t > 0 && p.y < q.y - 2) s.scrollTop += pace(p.y - this.top - 14); else if (p.y > this.H - this.bottom - 14 && p.y > q.y + 2) s.scrollTop += pace(p.y - this.H + this.bottom + 14); }
-    if (s.scrollLeft !== l || s.scrollTop !== t) this.drag.move({ ...p, beat: this.beatAt(p.x), row: this.rowAt(p.y) });
+    const p = this.last, q = this.start, d = this.drag; if (!d || !p || d.still) return; const now = performance.now(), ticks = Math.min(now - (this.pushed || now), 50) / 16.7; this.pushed = now;   // as fast on a quick screen as on a slow one
+    const s = this.scroll, l = s.scrollLeft, t = s.scrollTop, held = d.which || d.ids, m = held && !p.touch ? 16 : 28, k = held || p.touch ? 0.12 : 0.22, top = p.touch ? 5 : 9;
+    const go = (way, by, slow = 1) => { const v = (this.part[way] || 0) + Math.sign(by) * Math.min(Math.abs(by) * k, top) * ticks * slow, n = Math.trunc(v); this.part[way] = v - n; s[way] += n; };   // whole pixels; what is left over counts for the next step
+    let L = this.gutter + m, R = this.W - m, T = this.top + 14, B = this.H - this.bottom - 14;
+    if (held) { const far = this.slow < 1 ? Math.max(2.2 * this.rowH, 24) : 24; L = Math.max(Math.min(L, q.x - 24), this.gutter - 4); R = Math.min(Math.max(R, q.x + 24), this.W - 8); T = Math.max(Math.min(T, q.y - far), 4); B = Math.min(Math.max(B, q.y + far), this.H - 4); }
+    const x = p.x < L && l > 0 && p.x < q.x - 2 ? p.x - L : p.x > R && p.x > q.x + 2 ? p.x - R : 0, y = d.sideways ? 0 : p.y < T && t > 0 && p.y < q.y - 2 ? p.y - T : p.y > B && p.y > q.y + 2 ? p.y - B : 0;
+    if (!x && !y) { this.inside = now; return; } if (held && now - this.inside < 350) return; if (x) go('scrollLeft', x); if (y) go('scrollTop', y, this.slow);
+    if (s.scrollLeft !== l || s.scrollTop !== t) d.move({ ...p, beat: this.beatAt(p.x), row: this.rowAt(p.y) });
   }
 }
 
 export const coarse = () => matchMedia('(pointer: coarse)').matches;
 /** a low window with a mouse: thinner strips and rows (style.css uses the same condition) */
-export const low = () => matchMedia('(max-height: 740px) and (pointer: fine)').matches;
+export const low = () => matchMedia('(max-height: 780px) and (pointer: fine)').matches;
 /** a phone held sideways: one panel at a time (style.css) */
 export const short = () => matchMedia('(max-height: 500px)').matches;
 export const FONT = '"Barlow Semi Condensed", "Barlow", "Arial Narrow", system-ui, sans-serif';

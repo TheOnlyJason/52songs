@@ -3,6 +3,7 @@
 //
 // Node tree (every track is a group):   root > track > [direct notes] [effect ... > notes, inner effects, effect synth] strip
 // Bus path:                             note -> effect bus(es) -> track bus -> master effects -> song mixer -> main mixer -> 0
+// The main mixer is one for all sessions of an engine (outlet()); a session alone brings its own.
 
 import { engineArgs } from './compile.js';
 
@@ -18,6 +19,9 @@ export class Alloc {
   release(b) { this.free.push(b); }
 }
 
+/** the main mixer, behind everything else. It replaces what is on the output: with one in every session, an old set that fades out would silence the first beat of the new one */
+export function outlet(alloc) { const g = alloc.node(); alloc.out = alloc.bus(); return [['/g_new', g, TAIL, 0], ['/s_new', 'sonic-pi-mixer', alloc.node(), TAIL, g, 'in_bus', alloc.out]]; }
+
 export class Session {
   /** bufs: sample name -> buffer number */
   constructor(project, { bufs = {}, alloc = new Alloc() } = {}) {
@@ -29,10 +33,10 @@ export class Session {
 
   /** groups, mixers, master effects, one strip per track and all always-on effects */
   open(levels = {}) {
-    const m = [], root = this.root = this.node(), mix = this.node(), songBus = this.bus(), outBus = this.bus();
+    const m = [], root = this.root = this.node(), mix = this.node(), songBus = this.bus(), shared = this.alloc.out !== undefined, outBus = shared ? this.alloc.out : this.bus();
     m.push(['/g_new', root, HEAD, 0], ['/g_new', mix, 3, root]);
     m.push(['/s_new', 'sonic-pi-basic_mixer', this.mixer = this.node(), HEAD, mix, 'in_bus', songBus, 'out_bus', outBus, 'amp', LEVEL]);
-    m.push(['/s_new', 'sonic-pi-mixer', this.node(), TAIL, mix, 'in_bus', outBus]);
+    if (!shared) m.push(['/s_new', 'sonic-pi-mixer', this.node(), TAIL, mix, 'in_bus', outBus]);
     this.mix = mix; let into = songBus;
     const masters = [], spb = 60 / this.project.bpm;
     for (const u of this.project.master) {   // outermost first: each inner effect plays into the outer one

@@ -13,7 +13,7 @@ export function actions(app) {
   const tellBlocks = () => { const c = x().clips.get(s().clip); if (!c || !s().sel.size) return; app.announce(`${s().sel.size > 1 ? `${s().sel.size} blocks, first ` : ''}${x().pats.get(c.p).name}: bar ${barBeat(c.t, p())}, ${app.views.song?.words?.(c.len)}${c.tr ? `, ${M.step(c.tr)}` : ''}${c.mute ? ', muted' : ''}`); };
   const tellNotes = () => {
     const q = x().pats.get(s().pattern), ids = q && picked(q), m = q?.notes.find(k => k.i === ids[0]); if (!m) return; const t = x().tracks.get(q.track), c = x().clips.get(s().clip), up = (c?.tr || 0) + (t.tr || 0), base = c ? c.t - (c.off || 0) : 0;
-    app.announce(`${ids.length > 1 ? `${ids.length} notes, first ` : ''}${t.kind === 'drums' ? t.rows[M.rowOf(t, m)] : noteName(m.n + up, app.key)}, ${barBeat(base + m.t, p())}, ${+m.l.toFixed(2)} beats, level ${Math.round((m.v ?? 1) * 100)} %`);
+    app.announce(`${ids.length > 1 ? `${ids.length} notes, first ` : ''}${t.kind === 'drums' ? t.rows[M.rowOf(t, m)] : noteName(m.n + up, app.key)}, ${barBeat(base + m.t, p())}, ${n(+m.l.toFixed(2), 'beat')}, level ${Math.round((m.v ?? 1) * 100)} %`);
   };
   // loops as they were when they were opened, the open one last: a change to a loop that plays in several places can be kept to one of them
   let seen = []; const places = id => x().uses.get(id)?.length || 0;
@@ -21,7 +21,7 @@ export function actions(app) {
     const m = app.model, id = s().pattern, week = s().week; while (seen.length && seen.at(-1).depth > m.depth) seen.pop(); const f = seen.at(-1); if (f && f.id === id && f.week === week) return f;
     if (f?.depth === m.depth) seen.pop(); seen.push({ id, week, project: m.project, depth: m.depth, told: false }); if (seen.length > 60) seen.shift(); return seen.at(-1);
   };
-  const below = ids => M.beneath(p(), ids).map(c => c.id);
+  const below = ids => M.beneath(p(), ids).map(c => c.id), way = d => d < 0 ? 'down' : 'up';
   app.on(() => first());
   app.model.on(ch => {
     if (ch.kind === 'load' || ch.kind === 'replace') { seen = []; return; } const f = seen.at(-1); if (ch.kind !== 'edit' || !f?.id || f.told || /^(delete|paste)/.test(ch.label)) return; const a = M.index(ch.prev).pats.get(f.id), b = x().pats.get(f.id), k = places(f.id), clip = s().clip;
@@ -39,14 +39,14 @@ export function actions(app) {
     },
     /** longer or shorter by whole bars, by key */
     lengthen(dir) { const ids = some(); if (!ids) return; const under = below(ids), by = dir * (s().snap === 'auto' ? p().bar : gridBeats(p(), s().snap) || 1); if (app.edit('block length', q => ids.reduce((r, i) => { const c = M.index(r).clips.get(i); return c.len + by < 0.2 ? r : M.resizeClip(r, i, 'r', c.t + c.len + by); }, q), { merge: `ln${ids}` })) { blocks.landed(ids, under); tellBlocks(); } },
-    pitch(d) { const ids = some(); if (ids && app.edit(`pitch ${M.step(d)}`, q => M.transposeClips(q, ids, d), { merge: `tr${ids}` })) { app.hear?.(); tellBlocks(); } },
+    pitch(d) { const ids = some(); if (ids && app.edit(`pitch ${way(d)}`, q => M.transposeClips(q, ids, d), { merge: `tr${ids}` })) { app.hear?.(); tellBlocks(); } },
     setPitch(v) { const ids = some(); if (ids) app.edit('pitch', q => M.setClips(q, ids, { tr: M.shift(0, v) })); },
     level(g) { const ids = some(); if (ids) app.edit('block level', q => M.setClips(q, ids, c => { const { g: _, ...rest } = c; return Math.abs(g - 1) < 0.005 ? rest : { ...rest, g }; }), { merge: `g${ids}` }); },
     mute() { const ids = some(); if (!ids) return; const on = ids.some(i => !x().clips.get(i).mute); if (app.edit(on ? 'mute block' : 'unmute block', q => M.setClips(q, ids, { mute: on }))) tellBlocks(); },
     remove() { const ids = some(); if (ids && app.edit(`delete ${n(ids.length, 'block')}`, q => M.removeClips(q, ids))) app.say(`${n(ids.length, 'block')} deleted`, undo); },
     /** copies right behind the selection, or `dt` beats away */
     duplicate(dt) { const ids = some(); if (!ids) return; let made; if (app.edit(`duplicate ${n(ids.length, 'block')}`, q => { const [r, m] = M.duplicateClips(q, ids, dt ?? M.spanOf(q, ids)); made = m; return r; })) { app.select(made); app.views.song?.show?.(made); blocks.landed(made); tellBlocks(); } },
-    split(at) { const ids = some(); if (!ids) return; const b = at ?? app.player.position; let made = []; app.edit('split block', q => { const [r, m] = M.splitClips(q, ids, b); made = m; return r; }); if (made.length) app.select([...ids, ...made], made[0]); else app.say('Put the playhead inside the block to split it there'); },
+    split(at) { const ids = some(); if (!ids) return; const b = at ?? app.spot ?? -1; let made = []; app.edit('split block', q => { const [r, m] = M.splitClips(q, ids, b); made = m; return r; }); if (made.length) app.select([...ids, ...made], made[0]); else app.say('Put the playhead inside the block to split it there'); },
     /** a copy of the loop for these blocks alone; from the note editor: for the block it shows */
     own(ids = some()) {
       if (!ids) return; const f = first(), changed = f.id && M.index(f.project).pats.get(f.id) !== x().pats.get(f.id);
@@ -60,7 +60,7 @@ export function actions(app) {
     copy() { const ids = some(); if (!ids) return false; const cs = ids.map(i => x().clips.get(i)), t0 = Math.floor(Math.min(...cs.map(c => c.t)) / p().bar + 1e-4) * p().bar; blocksCopied = { week: s().week, clips: cs.map(c => ({ ...M.keepRun(p(), c), t: c.t - t0 })) }; app.say(`${n(cs.length, 'block')} copied`); return true; },
     cut() { if (blocks.copy()) blocks.remove(); },
     paste(at) {
-      if (!blocksCopied || blocksCopied.week !== s().week) return app.say('Nothing copied yet'); const t0 = snapDown(at ?? app.player.position, p().bar), ids = [];
+      if (!blocksCopied || blocksCopied.week !== s().week) return app.say('Nothing copied yet'); const t0 = snapDown(at ?? app.spot ?? x().clips.get(s().clip)?.t ?? 0, p().bar), ids = [];
       if (app.edit(`paste ${n(blocksCopied.clips.length, 'block')}`, q => { let r = q; for (const c of blocksCopied.clips) { if (!M.index(r).pats.has(c.p)) continue; const { id, p: pat, t, ...rest } = c; const [m, made] = M.addClip(r, pat, t0 + t, rest); r = m; ids.push(made); } return r; })) { app.select(ids); app.views.song?.show?.(ids); blocks.landed(ids); tellBlocks(); }
     },
     get canPaste() { return Boolean(blocksCopied && blocksCopied.week === s().week); },
@@ -69,7 +69,7 @@ export function actions(app) {
     track(id) { const cs = x().lanes.get(id) || []; app.select(cs.map(c => c.id), cs.find(c => c.id === s().clip)?.id ?? cs[0]?.id); },
     /** place an existing loop, or a new empty one, on the timeline */
     place(pattern, t) { let made; if (app.edit('add block', q => { const [r, id] = M.addClip(q, pattern, t); made = id; return r; })) { app.select([made]); blocks.landed([made]); } },
-    create(track, t) { let made; if (app.edit('new loop', q => { const [r, pat] = M.addPattern(q, track, p().bar >= 4 ? p().bar : p().bar * 2), [u, id] = M.addClip(r, pat, t); made = id; return u; })) { const roll = app.views.notes; app.select([made]); app.views.song?.show?.([made]); if (roll) { roll.auto = s().pattern; app.set({ draw: true, panel: 'notes' }); roll.show?.(); } if (!blocks.landed([made])) app.say('A new, empty loop: draw its notes with the pencil'); } },
+    create(track, t) { let made; if (app.edit('new loop', q => { const [r, pat] = M.addPattern(q, track, p().bar >= 4 ? p().bar : p().bar * 2), [u, id] = M.addClip(r, pat, t); made = id; return u; })) { const roll = app.views.notes; app.select([made]); app.views.song?.show?.([made]); app.views.song?.revealRow?.(app.views.song.rowOfClip(made)); if (roll) { roll.auto = s().pattern; app.set({ draw: true, panel: 'notes' }); roll.show?.(); } if (!blocks.landed([made])) app.say('A new, empty loop: draw its notes with the pencil'); } },
     open(id) { app.select([id], id); app.set({ panel: 'notes' }); app.views.notes?.show?.(); },
   };
 
@@ -84,10 +84,12 @@ export function actions(app) {
     /** up or down: semitones, or scale steps when the key lock is on; whole octaves always as they are; drum hits by semitone */
     pitch(d) {
       const q = loop(); if (!q) return; const t = x().tracks.get(q.track), drums = t.kind === 'drums', own = new Set(picked(q)), ids = q.notes.filter(m => own.has(m.i) && (!drums || M.tunable(t, m))).map(m => m.i), key = app.key; if (own.size && !ids.length) return app.say(own.size > 1 ? 'These sounds are noise: they have no pitch' : 'This sound is noise: it has no pitch'); const stay = s().lock && !drums && Math.abs(d) < 12, up = (x().clips.get(s().clip)?.tr || 0) + (t.tr || 0);   // the key counts for what is heard
-      if (app.edit(`pitch ${stay ? `${Math.abs(d)} scale step${Math.abs(d) > 1 ? 's' : ''} ${d < 0 ? 'down' : 'up'}` : M.step(d)}`, r => M.pitchNotes(r, q.id, ids, v => stay ? stepInKey(v + up, d, key) - up : v + d), { merge: noted('np', q) })) { app.hear?.(); tellNotes(); }
+      if (app.edit(`pitch ${way(d)}`, r => M.pitchNotes(r, q.id, ids, v => stay ? stepInKey(v + up, d, key) - up : v + d), { merge: noted('np', q) })) { app.hear?.(); tellNotes(); }
     },
-    row(d) { const q = loop(); if (q) app.edit('move hits', r => M.rowNotes(r, q.id, picked(q), d)); },
-    lengthen(d) { const q = loop(); if (q) app.edit('note length', r => M.resizeNotes(r, q.id, picked(q), d), { merge: noted('nl', q) }) && tellNotes(); },
+    /** drum hits to the drum above or below */
+    row(d) { const q = loop(); if (!q) return; if (!s().notes.size) return app.say('Select a hit first'); if (app.edit('move hits', r => M.rowNotes(r, q.id, [...s().notes], d), { merge: noted('nr', q) })) { app.hear?.(); tellNotes(); } },
+    /** longer or shorter by one step of the grid */
+    lengthen(dir) { const q = loop(), d = dir * (gridBeats(p(), s().rsnap) || gridBeats(p(), '16')); if (q) app.edit('note length', r => M.resizeNotes(r, q.id, picked(q), d), { merge: noted('nl', q) }) && tellNotes(); },
     velocity(f) { const q = loop(); if (q) app.edit('note level', r => M.velocity(r, q.id, picked(q), v => v * f), { merge: noted('nv', q) }) && tellNotes(); },
     remove() { const q = loop(); if (!q) return; if (!s().notes.size) return app.say('Select notes first'); const k = s().notes.size; if (app.edit(`delete ${n(k, 'note')}`, r => M.removeNotes(r, q.id, s().notes))) app.say(`${n(k, 'note')} deleted`, undo); },
     duplicate() { const q = loop(); if (!q || !s().notes.size) return app.say('Select notes first'); const g = gridBeats(p(), s().rsnap) || 0.25, own = q.notes.filter(m => s().notes.has(m.i)), a = Math.min(...own.map(m => m.t)), b = Math.max(...own.map(m => m.t + Math.min(m.l, g * 4))), dt = Math.max(Math.ceil((b - a) / g - 1e-3) * g, g); let made; if (app.edit('duplicate notes', r => { const [u, m] = M.duplicateNotes(r, q.id, s().notes, dt); made = m; return m.length ? u : r; })) app.set({ notes: new Set(made) }); else app.say('No room behind them: make the loop longer first'); },
@@ -95,7 +97,7 @@ export function actions(app) {
     cut() { if (notes.copy()) notes.remove(); },
     paste(at) {
       const q = loop(); if (!q) return; if (!notesCopied || notesCopied.week !== s().week) return app.say('No notes copied yet'); const same = notesCopied.track === q.track, a = x().tracks.get(notesCopied.track).kind, b = x().tracks.get(q.track).kind; if (a !== b) return app.say('Drum hits and notes cannot be mixed');
-      const c = x().clips.get(s().clip), t0 = at ?? (c && app.player.position > c.t && app.player.position < c.t + c.len ? snapTo((app.player.position - c.t + (c.off || 0)) % q.len, gridBeats(p(), s().rsnap)) : 0); let made;
+      const g = gridBeats(p(), s().rsnap), c = x().clips.get(s().clip), base = c ? c.t - (c.off || 0) : 0, on = (snap, b) => Math.max(M.round(snap(base + b, g) - base), 0), here = app.within ?? 0, near = on(snapTo, here), t0 = at ?? (near < q.len - 1e-3 ? near : on(snapDown, Math.min(here, q.len - (g ? 1e-3 : 0.25)))); let made;   // on the song's grid, and never behind the end of the loop
       if (app.edit('paste notes', r => { const [u, m] = M.pasteNotes(r, q.id, notesCopied.notes, t0, same ? notesCopied.slots : undefined); made = m; return u; })) { app.set({ notes: new Set(made) }); tellNotes(); }
     },
     get canPaste() { return Boolean(notesCopied && notesCopied.week === s().week); },
@@ -115,13 +117,13 @@ export function actions(app) {
     /** solo one track; with `add`, together with the others already on solo */
     solo(id, add) { const t = x().tracks.get(id), on = !t.solo; app.edit(on ? `solo ${t.name}` : 'solo off', q => ({ ...q, tracks: q.tracks.map(u => u.id === id ? { ...u, solo: on } : add || !u.solo ? u : { ...u, solo: false }) })); },
     volume(id, v) { app.edit(`${x().tracks.get(id).name} volume`, q => M.setTrack(q, id, { vol: M.round(v) }), { merge: `vol${id}` }); },
-    pitch(id, d) { const t = x().tracks.get(id); app.edit(`${t.name} ${M.step(d)}`, q => M.setTrack(q, id, { tr: M.shift(t.tr, d) }), { merge: `ttr${id}` }); },
+    pitch(id, d) { const t = x().tracks.get(id); app.edit(`${t.name} pitch ${way(d)}`, q => M.setTrack(q, id, { tr: M.shift(t.tr, d) }), { merge: `ttr${id}` }); },
   };
 
   const sections = {
     /** hear this section over and over; again: off */
     loop(i) { const c = p().sections[i], r = s().loop; if (s().looping && r && r[0] === c.t && r[1] === c.t + c.len) { app.set({ looping: false }); return app.say('Repeat is off'); } song.over(c.t, c.t + c.len, c.name); },
-    repeat(i) { const c = p().sections[i]; if (app.edit(`repeat ${c.name}`, q => M.repeatSection(q, i))) app.say(`${c.name} now plays twice`, undo); },
+    repeat(i) { const c = p().sections[i]; if (app.edit(`repeat ${c.name}`, q => M.repeatSection(q, i))) app.say(`${c.name} has a copy right after it now`, undo); },
     remove(i) { const c = p().sections[i]; if (p().sections.length < 2) return app.say('A song needs at least one section'); if (app.edit(`remove ${c.name}`, q => M.removeSection(q, i))) app.say(`${c.name} removed`, undo); },
     move(i, dir) { const c = p().sections[i]; if (app.edit(`move ${c.name}`, q => M.moveSection(q, i, dir))) app.say(`${c.name} starts at bar ${barOf(p().sections[i + dir].t, p())} now`, undo); },
   };
@@ -141,7 +143,8 @@ export function actions(app) {
     bar(dir) { const v = app.player, g = p().bar, b = v.position, t = Math.max(dir > 0 ? snapDown(b + g, g) : snapDown(b - 0.01, g), 0); if (s().mode === 'loop') v.seek(Math.min(t, x().pats.get(s().pattern)?.len ?? t)); else { song.to(Math.min(t, app.length)); app.views.song?.reveal?.(v.rest); } app.announce(`bar ${barBeat(v.rest, p())}`); },
     stop() { app.player.stop(); },
     toStart() { app.player.seek(app.state.mode === 'loop' ? 0 : app.state.looping && app.state.loop ? app.state.loop[0] : 0); },
-    repeat() { if (!s().loop) { const c = x().clips.get(s().clip), sec = p().sections.find(q => c ? c.t >= q.t && c.t < q.t + q.len : app.player.position >= q.t && app.player.position < q.t + q.len) || p().sections[0]; app.set({ loop: [sec.t, sec.t + sec.len], looping: true, mode: 'song' }); } else app.set({ looping: !s().looping, ...(s().looping ? {} : { mode: 'song' }) }); },
+    /** the marked part over and over, or not. Nothing marked: the section that is heard; while it is quiet or only the open loop plays, that of the open block */
+    repeat() { if (!s().loop) { const c = (!app.player.playing || s().mode === 'loop') && x().clips.get(s().clip), sec = p().sections.find(q => c ? c.t >= q.t && c.t < q.t + q.len : app.player.position >= q.t && app.player.position < q.t + q.len) || p().sections[0]; app.set({ loop: [sec.t, sec.t + sec.len], looping: true, mode: 'song' }); } else app.set({ looping: !s().looping, ...(s().looping ? {} : { mode: 'song' }) }); },
   };
   return { blocks, notes, tracks, sections, song };
 }
