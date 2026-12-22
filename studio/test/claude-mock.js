@@ -1,0 +1,15 @@
+// A stand-in for what the published page gets from Claude: database, downloads, user. Its documents survive a reload of the tab.
+//   window.mock: docs() all documents, put(path, data) a write from another device, mode 'ok' | 'silent' (no answer) | 'refuse' | 'busy', saved: files offered
+(() => {
+  const load = () => JSON.parse(sessionStorage.getItem('mock-docs') || '{}'), keep = d => sessionStorage.setItem('mock-docs', JSON.stringify(d)), subs = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
+  const snap = (path, more, body) => { const d = body || load()[path]; return Object.freeze({ id: path.split('/').pop(), exists: Boolean(d), data: () => d && deep(structuredClone(d)), metadata: Object.freeze({ fromCache: false, hasPendingWrites: false, ...more }) }); };
+  const tell = (path, more, body) => { for (const s of [...subs]) if (s.path === path) s.next(snap(path, more, body)); };
+  const mock = window.mock = { mode: sessionStorage.getItem('mock-mode') || 'ok', writes: 0, saved: [], docs: load, put(path, data) { const d = load(); d[path] = data; keep(d); if (mock.mode !== 'silent') tell(path); }, set(mode) { mock.mode = mode; sessionStorage.setItem('mock-mode', mode); if (mode !== 'silent') for (const s of subs) if (!s.answered) { s.answered = true; s.next(snap(s.path)); } } };
+  const doc = path => { if (path.split('/').length % 2 || /[^\w\-.~:@+/]/.test(path)) throw new TypeError(`bad document path ${path}`); return { path, id: path.split('/').pop(),
+    onSnapshot(next) { const s = { path, next, answered: false }; subs.push(s); setTimeout(() => { next(snap(path, { fromCache: true }, null)); if (mock.mode !== 'silent') { s.answered = true; next(snap(path)); } }, 40); return () => subs.splice(subs.indexOf(s), 1); },
+    async set(data) { if (mock.writing?.has(path)) mock.overlap = true; (mock.writing ||= new Set()).add(path); try { mock.writes++; if (JSON.stringify(data).length > 262144) throw { code: 'invalid_argument', message: 'document too large' }; tell(path, { hasPendingWrites: true }, data); await wait(60); if (mock.mode === 'refuse') { tell(path); throw { code: 'invalid_argument', message: 'not allowed' }; } if (mock.mode === 'busy') { mock.mode = 'ok'; throw { code: 'unavailable', message: 'try later' }; } if (mock.mode === 'silent') await new Promise(() => {}); const d = load(); d[path] = JSON.parse(JSON.stringify(data)); keep(d); tell(path); } finally { mock.writing.delete(path); } },
+    async get() { await wait(30); return snap(path); } }; };
+  const caps = { db: { doc }, user: { can: async () => true }, downloads: { async save({ filename, data }) { if (!/\.(mp3|zip|json|txt)$/.test(filename)) throw { code: 'rejected_extension' }; const size = data.length ?? data.size ?? data.byteLength; mock.saved.push({ filename, size, head: typeof data === 'string' ? data.slice(0, 60) : [...new Uint8Array(data.buffer || data).slice(0, 4)] }); return { status: 'saved' }; } } };
+  window.claude = Object.freeze({ use: async name => { await wait(20); return caps[name] || null; } });
+})();

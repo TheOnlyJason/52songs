@@ -9,7 +9,7 @@ import { barBeat, barOf, clock, grids } from './theory.js';
 import { $, dialog, esc, icon, menu, say, under } from './ui.js';
 
 const app = new App(), S = () => app.state, on = (sel, ev, fn) => $(sel).addEventListener(ev, fn), pl = app.player;
-Object.assign(app, { say, menu, adopt: prepare }); const act = app.do = actions(app); window.studio = app;
+Object.assign(app, { say, menu, adopt: prepare, announce: text => { $('#live').textContent = text; } }); const act = app.do = actions(app); window.studio = app;
 app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'), app) };
 const store = app.store = new Store(app); let songs = [];
 
@@ -19,16 +19,19 @@ $('#export').innerHTML = `${icon('file')}<span>Export</span>`; $('#pick').insert
 
 // ---------------------------------------------------------------- opening a song
 async function open(week, was = {}) {
-  let p; try { const r = await fetch(`./songs/w${week}.json`); if (!r.ok) throw new Error(r.status); p = await r.json(); } catch { return say('This song could not be loaded', { label: 'Try again', run: () => open(week, was) }); }
-  const mine = was.project ? { project: unpack(was.project), src: was.project.src } : store.mine(week), same = mine && mine.src === p.src;
-  S().week = week; app.model.load(p, same ? mine.project : null); try { localStorage.setItem('52songs-studio/last', week); } catch { /* fine */ } if (location.hash !== `#week-${week}` && (location.hash || week !== songs[0]?.week)) history.replaceState(null, '', `#week-${week}`);
+  store.save(); let p; try { const r = await fetch(`./songs/w${week}.json`); if (!r.ok) throw new Error(r.status); p = await r.json(); } catch { return say('This song could not be loaded', { label: 'Try again', run: () => open(week, was) }); }
+  const now = was.project && was.project.src === p.src ? unpack(was.project) : store.mine(week, p.src);
+  S().week = week; app.model.load(p, now); try { localStorage.setItem('52songs-studio/last', week); } catch { /* fine */ } if (location.hash !== `#week-${week}` && (location.hash || week !== songs[0]?.week)) history.replaceState(null, '', `#week-${week}`);
   const q = app.project, hook = q.sections.find(s => s.hook) || q.sections[0], x = app.index, inHook = c => c.t >= hook.t - 2 && c.t < hook.t + hook.len, voice = q.tracks.find(t => t.role === 'vocal');
   const first = x.clips.get(was.clip) || (voice && x.lanes.get(voice.id).find(inHook)) || q.clips.find(inHook) || q.clips[0];
   if (first) app.select([first.id]); for (const v of Object.values(app.views)) { v.fit(); v.home?.(hook); } pl.rest = pl.home = was.at ?? hook.t; pl.tell('seek');
-  if (mine && !same) app.older(mine.project, mine.at); store.open(week);
+  store.open(week);
 }
+const day = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), text = (...lines) => { const d = document.createElement('div'); d.append(...lines.map(l => { const p = document.createElement('p'); p.textContent = l; return p; })); return d; };
 /** a version saved before the song itself was revised: offered, never forced */
-app.older = (project, at) => say(`You changed this song${at ? ` on ${new Date(at).toLocaleDateString()}` : ''}, before the song itself was updated.`, { label: 'Open my version', run: () => app.model.edit('my earlier version', () => prepare(project)) });
+app.older = (project, at) => dialog('The song was updated', text(`You changed this song on ${day(at)}. Since then the song itself has been updated.`, 'Your version is kept either way.'), [{ label: 'Open my version', run: () => { app.model.edit('my earlier version', () => prepare(project)); } }, { label: 'Use the updated song', main: true }]);
+/** changed on two devices: the person decides; resolves true for the other version */
+app.choose = d => new Promise(done => { let other = false; dialog('Changed in two places', text(`Another version of this song was saved on ${day(d.at)}${d.changes?.length ? `: ${d.changes.slice(0, 3).join('; ')}${d.changes.length > 3 ? ' and more' : ''}` : ''}.`, 'Which one do you want to go on with? The other one is kept as a backup.'), [{ label: 'The other version', run: () => { other = true; } }, { label: 'The one on this screen', main: true }]).addEventListener('close', () => done(other), { once: true }); });
 on('#pick', 'click', e => under(e.currentTarget, songs.map(s => ({ label: `Week ${+s.week}: ${s.title}`, hint: `${s.bpm} BPM`, on: s.week === S().week, run: () => s.week !== S().week && open(s.week) }))));
 addEventListener('hashchange', () => { const w = /^#week-(\d+)$/.exec(location.hash)?.[1]; if (w && w !== S().week && songs.some(s => s.week === w)) open(w); });
 
@@ -87,6 +90,8 @@ function draw(what) {
 app.on(draw);
 
 // ---------------------------------------------------------------- keys
+// after a click with the mouse the keyboard belongs to the song again (Space plays, arrows move), not to the button
+for (const ev of ['click', 'change']) addEventListener(ev, e => { const b = e.target.closest?.('button, input[type=range]'); if (b && !b.closest('dialog, #menu') && !b.matches(':focus-visible')) b.blur(); });
 const MOD = e => e.ctrlKey || e.metaKey;
 addEventListener('keydown', e => {
   if (e.defaultPrevented || $('#dialog').open || !$('#menu').hidden) return; const el = document.activeElement, typing = el && (/^(text|number)$/.test(el.type) || el.isContentEditable), button = el && el.tagName === 'BUTTON', k = e.key, low = k.length === 1 ? k.toLowerCase() : k;
@@ -102,7 +107,7 @@ addEventListener('keydown', e => {
 });
 
 // ---------------------------------------------------------------- the bar between the panels
-{ const bar = $('#split'), main = $('main'); let share = 0.54; const set = s => { share = Math.min(Math.max(s, 0.2), 0.8); main.style.setProperty('--share', `${share}fr`); main.style.setProperty('--rest', `${1 - share}fr`); }; try { set(+localStorage.getItem('52songs-studio/share') || share); } catch { set(share); }
+{ const bar = $('#split'), main = $('main'); let share = 0.47; const set = s => { share = Math.min(Math.max(s, 0.2), 0.8); main.style.setProperty('--share', `${share}fr`); main.style.setProperty('--rest', `${1 - share}fr`); }; try { set(+localStorage.getItem('52songs-studio/share') || share); } catch { set(share); }
   bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); const r = main.getBoundingClientRect(); bar.onpointermove = m => set((m.clientY - r.top) / r.height); bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; try { localStorage.setItem('52songs-studio/share', share); } catch { /* fine */ } }; });
   bar.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { set(share + (e.key === 'ArrowUp' ? -0.04 : 0.04)); e.preventDefault(); e.stopPropagation(); } }); }
 

@@ -1,0 +1,87 @@
+# 52songs studio
+
+A web page that opens a finished song the way a music workstation such as FL Studio does: instruments as rows, loops as
+blocks on a timeline, the notes of the selected loop in a piano roll (or a drum grid) below. Blocks and notes can be
+moved, repeated, transposed, muted and mixed, heard at once, and exported.
+
+`week-XX/song.rb` stays the source. `tools/studio_export.py` turns it into a project file; the page never writes back to the
+repository. What a person changes in the page is saved in the page's own database and applied to `song.rb` on request
+(see "Bringing changes back").
+
+## Build and test
+
+```bash
+python3 tools/studio_export.py week-XX          # song.rb -> studio/songs/wXX.json; fails unless the project expands to exactly the song's events
+python3 tools/studio_build.py                   # downloads the pinned engine, copies everything the page needs to studio/dist
+node --test studio/test/model.test.mjs          # edits, compiler, saving
+node studio/test/sound.cjs 01 live              # the song in a real browser: playback, live edits, glitches (or: file = MP3 export)
+node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
+```
+
+`dist/`, `vendor/`, `.cache/` and `test/out/` are git-ignored. A new song needs `week-XX/studio.json` (which layers form
+which track, their names and colours) and an entry made by `studio_build.py` in `songs/index.json`. Only finished weeks go in.
+
+## Project format
+
+Times and lengths are in **beats**, pitches are MIDI note numbers, levels are factors (1 = as composed).
+
+```
+{ format: 1, week: "01", title, genre, bpm, key: "E major", meter: "4/4", bar: 4,   bar = beats per bar
+  length,                                     beats, whole song
+  src,                                        first 10 characters of the sha1 of song.rb
+  sections: [{name, t, len, hook?}],
+  master:   [{fx, a, kd}],                    effects around the whole song, outermost first
+  samples:  {name: {dur, players}},           dur in seconds
+  scale:    {synth | "fx_name" | player: [arguments that are in beats and become seconds]},
+  tracks:   [{id, name, role, kind: "notes"|"drums", color, rows?: [names of the drum rows],
+              voices: [voice], fx: [unit], vol?, mute?, solo?, tr?}],
+  patterns: [{id, track, name, len, notes: [note]}],                  a loop
+  clips:    [{id, p, t, len, off?, bus?, g?, tr?, mute?}] }           a block: plays loop p from beat t for len beats
+```
+
+- **voice** `{len, row?, layers: [{y, m, amp, a, p?, dn?, dt?, c?}]}`: the sound of a note, recorded at length `len`. A layer is one
+  synth (`y: "saw"`) or sample (`y: "*bd_haus"`, played by sample player `p`), with arguments `a`, level `amp`, pitch offset
+  `dn` (semitones), start offset `dt` (beats) and later changes `c: [{dt, a}]` (`a.dn` = slide to another pitch offset).
+  `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing.
+- **note** `{t, n, l, v?, x?, b?, w?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
+  (default 0), sung syllable; `i` is a number that stays with the note through edits (given by `prepare()`).
+  Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
+- **clip**: `off` = where in the loop it starts; longer than its loop = the loop repeats; `g` level, `tr` semitones;
+  `bus: [effect unit for each slot, -1 = dry]`.
+- **unit** `{fx, a, kd, up?, auto?: [{dt, a}], on?: [[t0, t1]]}`: an effect of the track. `up` = the unit it sits in (none: the track
+  output). Units with `on` start anew at each `t0` (tempo-synced or automated effects); `auto` changes arguments `dt` beats after the
+  start. A block moved to a place without such a window starts its own instance with its bar.
+- What a note sounds like: pitch `n + clip.tr + track.tr`, level `layer.amp * note.v * clip.g`, track level `track.vol`.
+
+## Modules (`src/`, plain ES modules, no build step)
+
+| file | what it does |
+|---|---|
+| `theory.js` | keys, note names, bar:beat, grids |
+| `model.js` | undo history and every edit as a pure function `(project, ...) -> project`; packing; the list of changes in words |
+| `compile.js` | project -> timed sound events (`compile`), pure |
+| `session.js`, `engine.js` | events -> commands for the sound engine (SuperSonic: Sonic Pi's own synth server as WebAssembly) |
+| `player.js`, `render.js`, `mp3-worker.js` | live playback; faster-than-real-time rendering and MP3 |
+| `app.js` | shared state: song, selection, grid, mode; tells everyone what changed |
+| `actions.js` | every command, one function each; buttons, menus, keys and canvases go through these |
+| `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
+| `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
+| `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
+| `store.js` | saving: page database, copy in the browser |
+| `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`) |
+
+Rules of the page: it is served in a sandboxed frame, so no `alert/confirm/prompt/print/window.open`, no `<a download>`, no
+outside requests except Google Fonts; sound and clipboard only from a click; everything from files or the database goes in with
+`textContent`; no sideways page scrolling down to 390 px; touch targets 44 px on touch screens; text at least 13 px.
+
+## Bringing changes back
+
+The page's database holds one document per song, `songs/w01`: `{v, week, title, src, at, changes: [sentences], project}`; `project` is
+the JSON text of `pack(project)`. To apply them ("use my week 1 changes"): read the document, check that `src` still matches
+`song.rb`, use `changes` as the to-do list and the project for exact values, edit `song.rb` and `lyrics.md`, then run
+`tools/check.rb` and `tools/render.rb --vox`, `tools/studio_export.py week-XX` and `tools/studio_build.py`, and publish again.
+
+## Licences
+
+The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT) and samples (CC0), and
+lamejs (LGPL-3.0); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.

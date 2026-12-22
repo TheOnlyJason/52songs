@@ -571,16 +571,17 @@ SHORT = [("pre-chorus", "Pre-chorus"), ("intro", "Intro"), ("verse", "Verse"), (
 
 
 def name_patterns(track, bank, clips, song):
-    seen = collections.Counter(); first = {}
-    for c in sorted(clips, key=lambda c: c["t"]): first.setdefault(c["p"], c["t"])
+    """Loops are called after the kind of section where they play most (a tie: where they play first), with a letter."""
+    first, where = {}, collections.defaultdict(collections.Counter)
+    for c in sorted(clips, key=lambda c: c["t"]):
+        s = song.section_at(c["t"])["name"].lower(); first.setdefault(c["p"], c["t"]); where[c["p"]][next((v for k, v in SHORT if k in s), "Part")] += 1
     kinds = collections.defaultdict(list)
     for p in sorted(bank.items, key=lambda p: first[p["id"]]):
         if p["name"]: continue
         if track.get("role") == "fx" and track["kind"] == "drums":
             rows = [track["rows_"][track["voices"][n.get("x", 0)]["row"]]["name"] for n in p["notes"]]
             p["name"] = ", ".join(list(dict.fromkeys(rows))[:2]); continue
-        s = song.section_at(first[p["id"]])["name"].lower()
-        kinds[next((v for k, v in SHORT if k in s), "Part")].append(p)
+        kinds[where[p["id"]].most_common(1)[0][0]].append(p)
     for k, ps in kinds.items():
         for i, p in enumerate(ps): p["name"] = k if len(ps) == 1 else f"{k} {chr(65 + i)}" if i < 26 else f"{k} {i + 1}"
 

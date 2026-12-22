@@ -47,6 +47,8 @@ export class Model {
     this.future = []; this.project = next; this.last = { merge, at: now };
     this.tell({ kind: 'edit', label, prev }); return true;
   }
+  /** another version of the project from outside (a save made on another device): not an edit, nothing to undo */
+  replace(project) { const prev = this.project; this.project = prepare(project); this.last = null; this.tell({ kind: 'replace', prev }); }
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
   undo() { const s = this.past.pop(); if (!s) return null; this.future.push({ project: this.project, label: s.label }); const prev = this.project; this.project = s.project; this.last = null; this.tell({ kind: 'undo', label: s.label, prev }); return s.label; }
@@ -85,10 +87,10 @@ export function duplicateClips(p, which, dt) {
   const s = ids(which), copies = p.clips.filter(c => s.has(c.id)).map(c => ({ ...c, id: uid('c'), t: round(Math.max(c.t + dt, 0)) }));
   return [{ ...p, clips: inOrder([...p.clips, ...copies]) }, copies.map(c => c.id)];
 }
-/** the distance at which copies of a selection follow it without a gap, in whole bars if it starts on a bar */
+/** the distance in whole bars at which copies of a selection follow it: no overlap, same place in the bar */
 export function spanOf(p, which) {
   const s = ids(which), cs = p.clips.filter(c => s.has(c.id)), a = Math.min(...cs.map(c => c.t)), b = Math.max(...cs.map(c => c.t + c.len));
-  return Math.max(Math.ceil((b - Math.floor(a / p.bar + EPS) * p.bar) / p.bar - EPS) * p.bar, p.bar);
+  return Math.max(Math.ceil((b - a) / p.bar - EPS) * p.bar, p.bar);
 }
 export function splitClips(p, which, beat) {
   const s = ids(which), made = [], clips = [];

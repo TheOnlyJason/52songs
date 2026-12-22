@@ -23,9 +23,9 @@ export function say(text, action, ms = action ? 9000 : 2600) {
 
 /** menu at a point of the window: items {label, hint, run, off, on} or '-' */
 export function menu(items, x, y) {
-  const el = $('#menu'), back = document.activeElement; const list = items.filter(Boolean);
+  const el = $('#menu'), back = document.activeElement, keyboard = back?.matches?.(':focus-visible'); const list = items.filter(Boolean);
   el.replaceChildren(...list.map(i => { if (i === '-') return document.createElement('hr'); const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', i.on === undefined ? 'menuitem' : 'menuitemcheckbox'); if (i.on !== undefined) b.setAttribute('aria-checked', String(Boolean(i.on))); b.disabled = Boolean(i.off); const s = document.createElement('span'); s.textContent = i.label; b.append(s); if (i.hint) { const k = document.createElement('kbd'); k.textContent = i.hint; b.append(k); } b.onclick = () => { close(); i.run(); }; return b; }));
-  const close = () => { el.hidden = true; removeEventListener('pointerdown', away, true); removeEventListener('keydown', keys, true); removeEventListener('blur', close); back?.focus?.({ preventScroll: true }); };
+  const close = () => { el.hidden = true; removeEventListener('pointerdown', away, true); removeEventListener('keydown', keys, true); removeEventListener('blur', close); if (keyboard) back.focus({ preventScroll: true }); else document.activeElement?.blur?.(); };
   const away = e => { if (!el.contains(e.target)) close(); };
   const keys = e => {
     const b = [...el.querySelectorAll('button:not(:disabled)')], at = b.indexOf(document.activeElement);

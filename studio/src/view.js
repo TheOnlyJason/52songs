@@ -14,7 +14,7 @@ export class View {
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(this.scroll);
     this.scroll.addEventListener('scroll', () => { this.dirty = true; this.ask(); }, { passive: true });
     this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * 0.0035), this.local(e).x); } }, { passive: false });
-    this.listen(); document.fonts?.ready.then(() => this.redraw());
+    this.listen(); const typed = () => { this.texts = null; this.redraw(); }; document.fonts?.addEventListener?.('loadingdone', typed); document.fonts?.load(`600 13px ${FONT}`).then(typed, () => {});
   }
 
   // ---- what a subclass provides
@@ -27,7 +27,8 @@ export class View {
   /** a press that starts dragging: return {move(p), end(p), cancel()} or null. On touch it is only asked where grabs() says so; elsewhere a finger scrolls. */
   press(hit, p) { return null; }
   grabs(hit, p) { return false; }
-  /** press and release without moving; double click; right click or long touch */
+  /** the moment of pressing; press and release without moving; double click; right click or long touch */
+  down(hit, p) {}
   click(hit, p) {}
   dbl(hit, p) {}
   menu(hit, p) {}
@@ -82,10 +83,11 @@ export class View {
   listen() {
     const el = this.over, tap = { t: 0 }; let down = null, long = 0;
     const slop = p => p.touch ? 7 : 3;
+    addEventListener('keydown', () => { tap.t = 0; }, true); addEventListener('pointerdown', e => { if (e.target !== el) tap.t = 0; }, true);   // two clicks with something else in between are no double click
     el.addEventListener('pointerdown', e => {
       if (this.pinch) return; const p = this.local(e), hit = this.hit(p); this.touched = Date.now(); this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
       if (e.button === 2) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
-      down = { p, hit, id: e.pointerId, moved: false, make: !p.touch || this.grabs(hit, p) }; if (down.make) el.setPointerCapture(e.pointerId);
+      down = { p, hit, id: e.pointerId, moved: false, make: !p.touch || this.grabs(hit, p) }; if (down.make) el.setPointerCapture(e.pointerId); this.down(hit, p);
       if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down = null; this.menu(hit, p); } }, 480);
     });
     el.addEventListener('pointermove', e => {
@@ -124,6 +126,13 @@ export class View {
   }
 }
 
+export const coarse = () => matchMedia('(pointer: coarse)').matches;
+export const FONT = '"Barlow Semi Condensed", "Barlow", "Arial Narrow", system-ui, sans-serif';
+/** a small label beside the pointer that says what a drag is doing */
+export function tag(g, text, x, y, W, H) {
+  g.font = `600 14px ${FONT}`; const w = g.measureText(text).width + 16, l = Math.max(4, Math.min(x + 14, W - w - 4)), t = Math.max(4, Math.min(y - 34, H - 28));
+  box(g, l, t, w, 24, 4); g.fillStyle = '#f3f7f9'; g.fill(); g.fillStyle = '#161d22'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(text, l + 8, t + 12.5);
+}
 /** rounded rectangle path */
 export function box(g, x, y, w, h, r = 4) { g.beginPath(); g.roundRect(x, y, Math.max(w, 0.5), h, Math.min(r, Math.max(w, 0.5) / 2, h / 2)); }
 /** mix two #rrggbb colours */
