@@ -6,3 +6,7 @@ check-summary.json
 trace.json
 .work/
 trace-*.json
+studio/vendor/
+studio/dist/
+studio/.cache/
+studio/test/out/

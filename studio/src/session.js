@@ -10,14 +10,22 @@ const flat = (a, more = {}) => Object.entries({ ...a, ...more }).filter(([, v]) 
 const LEVEL = 0.3;           // Sonic Pi's own level for a running song
 const HEAD = 0, TAIL = 1;    // add actions
 
-export class Session {
-  /** bufs: sample name -> buffer number; node, bus: first free node id and audio bus (buses below 16 stay free) */
-  constructor(project, { bufs = {}, node = 1000, bus = 16 } = {}) {
-    this.project = project; this.bufs = bufs; this.nextNode = node; this.freeBus = []; this.nextBus = bus;
-    this.units = new Map(); this.strips = new Map(); this.live = new Map();
-  }
+/** Node ids and audio buses, shared by all sessions of one engine. A bus is reused as late as possible: its old sounds are gone by then. */
+export class Alloc {
+  constructor() { this.nextNode = 1000; this.nextBus = 16; this.free = []; }
   node() { return this.nextNode++; }
-  bus() { return this.freeBus.pop() ?? (this.nextBus += 2) - 2; }
+  bus() { if (this.nextBus < 1000) return (this.nextBus += 2) - 2; if (!this.free.length) throw new Error('out of audio buses'); return this.free.shift(); }
+  release(b) { this.free.push(b); }
+}
+
+export class Session {
+  /** bufs: sample name -> buffer number */
+  constructor(project, { bufs = {}, alloc = new Alloc() } = {}) {
+    this.project = project; this.bufs = bufs; this.alloc = alloc; this.own = [];
+    this.units = new Map(); this.strips = new Map();
+  }
+  node() { return this.alloc.node(); }
+  bus() { const b = this.alloc.bus(); this.own.push(b); return b; }
 
   /** groups, mixers, master effects, one strip per track and all always-on effects */
   open(levels = {}) {
@@ -53,16 +61,25 @@ export class Session {
     this.units.set(key, { g, notes, inner, id, bus });
     return [['/g_new', g, TAIL, up.inner], ['/g_new', notes, HEAD, g], ['/g_new', inner, 3, notes], ['/s_new', `sonic-pi-fx_${fx}`, id, TAIL, g, ...flat(a, { in_bus: bus, out_bus: up.bus })]];
   }
-  /** a compiled effect instance: {at: messages at its start, later: [[beat, messages]], key} */
-  openInst(i) {
-    const u = this.project.tracks.find(t => t.id === i.track).fx[i.unit];
-    const at = this.openUnit(i.key, typeof i.up === 'string' ? i.up : `${i.track}/${i.up}`, u.fx, i.a), { id } = this.units.get(i.key);
-    return { at, later: i.ctl.map(c => [c.t, [['/n_set', id, ...flat(c.a)]]]) };
-  }
+  /** start a compiled effect instance */
+  openInst(i) { return this.openUnit(i.key, typeof i.up === 'string' ? i.up : `${i.track}/${i.up}`, this.project.tracks.find(t => t.id === i.track).fx[i.unit].fx, i.a); }
+  /** forget an effect instance; the returned messages end it (send them once it has rung out) */
   closeInst(key) {
     const u = this.units.get(key); if (!u) return [];
-    this.units.delete(key); this.freeBus.push(u.bus);
+    this.units.delete(key); this.own.splice(this.own.indexOf(u.bus), 1); this.alloc.release(u.bus);
     return [['/n_free', u.g]];
+  }
+  /** effect instances that are open now (always-on effects not included) */
+  get timed() { return [...this.units.keys()].filter(k => k.includes('@')); }
+  /** new tempo: arguments of the always-on effects that follow it */
+  retempo(project) {
+    this.project = project; const m = [], spb = 60 / project.bpm;
+    for (const t of project.tracks) t.fx.forEach((u, i) => {
+      const x = this.units.get(`${t.id}/${i}`), key = `fx_${u.fx}`, a = {}; if (!x) return;
+      for (const k of project.scale[key] || []) if (k in u.a) a[k] = u.a[k];
+      if (Object.keys(a).length) m.push(['/n_set', x.id, ...flat(engineArgs(a, key, project, spb))]);
+    });
+    return m;
   }
   /** one compiled note: [[seconds after the note, messages], ...] */
   note(ev) {
@@ -78,9 +95,8 @@ export class Session {
   /** track level: volume, 0 when muted */
   level(track, amp) { return [['/n_set', this.strips.get(track), 'amp', amp]]; }
   volume(amp) { return [['/n_set', this.mixer, 'amp', LEVEL * amp]]; }
-  /** stop every sounding note, keep effects and mixers */
-  silence() { return [...this.units.values()].map(u => ['/g_freeAll', u.notes]); }
-  close() { this.units.clear(); this.strips.clear(); return [['/n_free', this.root], ['/n_free', this.mix]]; }
+  fade(seconds) { return [['/n_set', this.mixer, 'amp_slide', seconds, 'amp', 0]]; }
+  close() { this.units.clear(); this.strips.clear(); this.own.forEach(b => this.alloc.release(b)); this.own = []; return [['/n_free', this.root], ['/n_free', this.mix]]; }
 }
 
 /** What each track's fader is set to, given mute and solo. */
@@ -89,15 +105,23 @@ export function trackLevels(project) {
   return Object.fromEntries(project.tracks.map(t => [t.id, t.mute || (solo && !t.solo) ? 0 : t.vol ?? 1]));
 }
 
+/** Everything a session has to do, in order: k 0 open an effect, 1 play a note, 2 change an effect, 3 close it (inner ones first). */
+export function acts(compiled) {
+  const out = compiled.notes.map(n => ({ t: n.t, k: 1, n }));
+  for (const i of compiled.insts) { out.push({ t: i.t0, k: 0, i }, { t: i.t1, k: 3 - i.depth / 100, i }); for (const c of i.ctl) out.push({ t: c.t, k: 2, i, a: c.a }); }
+  return out.sort((a, b) => a.t - b.t || a.k - b.k);
+}
+/** messages of one act: [[seconds after the act, messages], ...] */
+export function perform(act, session) {
+  if (act.k === 0) return session.units.has(act.i.key) ? [] : [[0, session.openInst(act.i)]];
+  if (act.k === 1) return session.note(act.n);
+  if (act.k === 2) { const u = session.units.get(act.i.key); return u ? [[0.005, [['/n_set', u.id, ...flat(act.a)]]]] : []; }
+  return [[0, session.closeInst(act.i.key)]];
+}
+
 /** The whole song as [[seconds, messages], ...] sorted by time: for file export and tests. */
 export function timeline(project, compiled, session) {
-  const { spb, from } = compiled, out = [], sec = b => (b - from) * spb;
-  out.push([0, session.open(trackLevels(project))]);
-  const acts = [...compiled.insts.map(i => ({ t: i.t0, k: 0, i })), ...compiled.notes.map(n => ({ t: n.t, k: 1, n })), ...compiled.insts.map(i => ({ t: i.t1, k: 2 - i.depth / 100, i }))].sort((a, b) => a.t - b.t || a.k - b.k);   // inner effects close before outer ones
-  for (const a of acts) {
-    if (a.k === 0) { const { at, later } = session.openInst(a.i); out.push([sec(a.t), at]); for (const [t, m] of later) out.push([sec(t) + 0.005, m]); }
-    else if (a.k === 1) for (const [dt, m] of session.note(a.n)) out.push([sec(a.t) + dt, m]);
-    else out.push([sec(a.t), session.closeInst(a.i.key)]);
-  }
+  const out = [[0, session.open(trackLevels(project))]];
+  for (const a of acts(compiled)) for (const [dt, m] of perform(a, session)) if (m.length) out.push([(a.t - compiled.from) * compiled.spb + dt, m]);
   return out.sort((a, b) => a[0] - b[0]);
 }

@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Assemble the studio page (studio/README.md): the pinned sound engine, the sounds the songs use, and the page's own files.
+
+    python3 tools/studio_build.py            # studio/vendor/ and studio/dist/ (both git-ignored)
+    python3 tools/studio_build.py --export   # also re-export every week that has a studio.json
+
+studio/dist/ is what gets published. Nothing third-party is kept in the repository: the engine and the MP3 encoder are
+downloaded from npm at the versions below and checked against their published sha512.
+"""
+import base64, concurrent.futures, glob, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, urllib.request, wave
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ST = os.path.join(ROOT, "studio"); VENDOR = os.path.join(ST, "vendor"); DIST = os.path.join(ST, "dist"); CACHE = os.path.join(ST, ".cache")
+SP = "/usr/share/sonic-pi"
+PACKAGES = {   # name: (version, sha512, {file or folder in the package: place in vendor/})
+    "supersonic-scsynth": ("0.104.0", "2/F1JfJIobrXvl7xt3nES1hQzfBh0yj5aXgkdNrXKtDo2alupn5LJXXpPvRClduBNCXLn7yGVtWtlO6H3tZkNg==",
+        {"dist/supersonic.js": "engine/client/", "dist/osc_channel.js": "engine/client/", "dist/osc_fast.js": "engine/client/", "dist/osc_in_pump.js": "engine/client/", "dist/midi_event.js": "engine/client/", "dist/chunks/": "engine/client/chunks/", "dist/workers/": "engine/client/workers/", "LICENSE": "engine/LICENSE.txt", "COPYING": "engine/COPYING.txt"}),
+    "supersonic-scsynth-core": ("0.104.0", "X43DFsS/8M+Jj+q93qKoyeeIFgPh9DKrW8SinPtESaTefhvsvLGT3WtO7PUwD8i5buuLXaN37x3dCP+mmjoQrA==",
+        {"wasm/clockwork-scsynth.wasm": "engine/core/wasm/", "workers/clockwork_audio_worklet.js": "engine/core/workers/"}),
+    "@breezystack/lamejs": ("1.2.7", "6wc7ck65ctA75Hq7FYHTtTvGnYs6msgdxiSUICQ+A01nVOWg6rqouZB8IdyteRlfpYYiFovkf67dIeOgWIUzTA==",
+        {"dist/lamejs.iife.js": "lame.js", "LICENSE": "lame-LICENSE.txt"}),
+}
+
+
+def package(name):
+    version, sha, take = PACKAGES[name]; base = name.split("/")[-1]; path = os.path.join(CACHE, f"{base}-{version}.tgz")
+    if not os.path.exists(path):
+        os.makedirs(CACHE, exist_ok=True)
+        with urllib.request.urlopen(f"https://registry.npmjs.org/{name}/-/{base}-{version}.tgz", timeout=120) as r: data = r.read()
+        open(path, "wb").write(data)
+    data = open(path, "rb").read()
+    if base64.b64encode(hashlib.sha512(data).digest()).decode() != sha: os.remove(path); sys.exit(f"{name} {version}: checksum mismatch")
+    with tarfile.open(fileobj=io.BytesIO(data)) as t:
+        for m in t.getmembers():
+            rel = m.name.split("/", 1)[-1]
+            for src, dst in take.items():
+                if m.isfile() and (rel == src or (src.endswith("/") and rel.startswith(src))):
+                    out = os.path.join(VENDOR, dst + rel[len(src):] if src.endswith("/") else dst + os.path.basename(src) if dst.endswith("/") else dst)
+                    os.makedirs(os.path.dirname(out), exist_ok=True); open(out, "wb").write(t.extractfile(m).read())
+
+
+def piano(out):
+    """the sample table behind the :piano synth (mda Piano by Paul Kellett, port by Dan Stowell; MIT or GPL-2+), as a WAV"""
+    b = open("/usr/lib/SuperCollider/plugins/MdaUGens.so", "rb").read(); mark = b.find(bytes.fromhex("2400000025000000" + "00000000" + "b38d0000"))
+    n = 586348; start = 0x2000 + 32
+    if mark < 0 or not (0x2000 <= start < mark or mark < start): sys.exit("piano table not found")
+    with wave.open(out, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(b[start:start + 2 * n])
+
+
+def sample(name):
+    out = os.path.join(VENDOR, "samples", name + ".wav")
+    if not os.path.exists(out): subprocess.run(["sox", os.path.join(SP, "samples", name + ".flac"), "-b", "16", out], check=True)
+
+
+def main():
+    weeks = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "week-*/studio.json")))
+    if "--export" in sys.argv:
+        with concurrent.futures.ThreadPoolExecutor() as ex: codes = list(ex.map(lambda w: subprocess.run([sys.executable, os.path.join(ROOT, "tools/studio_export.py"), w, "--quiet"]).returncode, weeks))
+        if any(codes): sys.exit("an export failed")
+    songs = []; defs = {"sonic-pi-basic_mixer", "sonic-pi-mixer"}; samples = set()
+    for w in weeks:
+        p = json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json"))); defs |= {"sonic-pi-" + k for k in p["scale"]}; samples |= set(p["samples"])
+        songs.append(dict(week=p["week"], title=p["title"], genre=p["genre"], bpm=p["bpm"], key=p["key"], seconds=round(p["length"] * 60 / p["bpm"], 1)))
+    os.makedirs(os.path.join(VENDOR, "samples"), exist_ok=True)
+    list(map(package, PACKAGES))
+    row = lambda k: json.dumps(k) + ":" + json.dumps(base64.b64encode(open(os.path.join(SP, "synthdefs/compiled", k + ".scsyndef"), "rb").read()).decode())
+    open(os.path.join(VENDOR, "synthdefs.json"), "w").write("{\n" + ",\n".join(row(k) for k in sorted(defs)) + "\n}\n")
+    with concurrent.futures.ThreadPoolExecutor() as ex: list(ex.map(sample, samples))
+    if "sonic-pi-piano" in defs: piano(os.path.join(VENDOR, "samples/mda_piano.wav"))
+    for f in glob.glob(os.path.join(VENDOR, "samples/*.wav")):
+        if os.path.basename(f)[:-4] not in samples | {"mda_piano"}: os.remove(f)
+    open(os.path.join(ST, "songs/index.json"), "w").write("[\n" + ",\n".join(json.dumps(s, ensure_ascii=False) for s in songs) + "\n]\n")
+    shutil.rmtree(DIST, ignore_errors=True); shutil.copytree(os.path.join(ST, "src"), DIST)
+    shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor"))
+    files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
+    print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")
+    if len(files) > 250 or size > 60e6: sys.exit("too large to publish (256 files, 64 MB)")
+
+
+if __name__ == "__main__": main()

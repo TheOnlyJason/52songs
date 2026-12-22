@@ -88,7 +88,7 @@ for (const w of Object.keys(songs)) {
   test(`week ${w}: engine messages are complete: no missing nodes, numbers only, buses returned`, () => {
     const c = compile(p), bufs = Object.fromEntries(Object.keys(p.samples).map((k, i) => [k, i + 1])), s = new Session(p, { bufs }), tl = timeline(p, c, s), alive = new Set([0]); let synths = 0;
     for (const [t, ms] of tl) { assert.ok(t >= 0); for (const m of ms) { if (m[0] === '/g_new') { assert.ok(alive.has(m[3])); alive.add(m[1]); } if (m[0] === '/s_new') { synths++; assert.ok(alive.has(m[4]), `group of ${m[1]}`); alive.add(m[2]); for (let i = 5; i < m.length; i += 2) { assert.equal(typeof m[i], 'string'); assert.ok(Number.isFinite(m[i + 1]), `${m[1]} ${m[i]}`); } } if (m[0] === '/n_set') assert.ok(alive.has(m[1])); } }
-    assert.ok(synths > c.notes.length); assert.ok(s.nextBus < 512);
+    assert.ok(synths > c.notes.length); assert.ok(s.alloc.nextBus < 512);
   });
 }
 test('undo and redo are exact, merged steps count once', () => {

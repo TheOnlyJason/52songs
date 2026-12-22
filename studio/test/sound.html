@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sound test</title></head><body><button id="go">go</button><pre id="log"></pre>
+<script type="module">
+import { Player } from '/player.js'; import { Model } from '/model.js'; import * as M from '/model.js'; import { renderSong, encodeMp3 } from '/render.js';
+const q = new URLSearchParams(location.search), week = q.get('w') || '01', project = await (await fetch(`/songs/w${week}.json`)).json(), model = new Model(); model.load(project);
+const player = new Player(); player.load(model.project); model.on(() => player.update(model.project)); Object.assign(window, { player, model, M, renderSong, encodeMp3 });
+document.getElementById('go').onclick = () => { window.woke = player.wake().then(() => 'ok', e => String(e.stack || e)); };
+// a recorder on the engine's output: rec.start(), rec.stop() -> {left, right} at 44.1 kHz with the engine time of the first sample
+const src = `registerProcessor('rec', class extends AudioWorkletProcessor { process([i]) { if (i[0]) this.port.postMessage([currentTime, i[0].slice(), (i[1] || i[0]).slice()]); return true; } })`;
+window.rec = { async start() { const c = player.ctx; await c.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); const n = new AudioWorkletNode(c, 'rec'); this.parts = []; n.port.onmessage = e => this.parts.push(e.data); player.engine.sc.node.connect(n); n.connect(c.destination); this.n = n; },
+  stop() { player.engine.sc.node.disconnect(this.n); return this.parts; } };
+window.b64 = (l, r) => { const a = new Int16Array(l.length * 2); for (let i = 0; i < l.length; i++) { a[2 * i] = Math.max(-1, Math.min(1, l[i])) * 32767; a[2 * i + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; } const u = new Uint8Array(a.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+window.ready = true;
+</script></body></html>

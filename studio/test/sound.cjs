@@ -1,0 +1,30 @@
+// node studio/test/sound.cjs [week] : live playback, looping, edits while playing, and file export in a real browser.
+// Writes raw 16-bit stereo to studio/test/out/ for comparison with an offline render of the song.
+const fs = require('fs'), path = require('path'), { open } = require('./page.cjs'), out = path.join(__dirname, 'out');
+const week = process.argv[2] || '01', only = process.argv[3]; let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
+(async () => {
+  fs.mkdirSync(out, { recursive: true }); const t = await open({ path: `test/sound.html?w=${week}` }), { page } = t; await page.waitForFunction(() => window.ready);
+  const t0 = Date.now(); await page.click('#go'); ok(await page.evaluate(() => window.woke) === 'ok', `engine and sounds loaded in ${Date.now() - t0} ms`);
+  if (!only || only === 'live') {
+    const hook = await page.evaluate(() => { const s = model.project.sections.find(x => x.hook); return [s.t, s.len]; });
+    const r = await page.evaluate(async ([a]) => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), spb = 60 / model.project.bpm, res = {}, near = () => player.position; const m0 = player.engine.sc.getMetrics();
+      await player.play(a); await wait(1000); res.pos = (near() - a) * spb; await wait(1500); res.pos2 = (near() - a) * spb; res.peak = player.peak; res.light = Math.max(...model.project.tracks.map(t => player.light(t.id)));
+      const c = model.project.clips.find(c => c.t > a + 8), t1 = performance.now(); model.edit('pitch', p => M.transposeClips(p, c.id, 1)); model.edit('mute', p => M.setTrack(p, 'drums', { mute: true })); res.edit = performance.now() - t1; await wait(800); model.undo(); model.undo(); res.playing = player.playing;
+      player.setLoop([a, a + 2 * model.project.bar]); await wait(200); const seen = []; for (let i = 0; i < 40; i++) { seen.push(player.position); await wait(100); } res.loop = [Math.min(...seen) - a, Math.max(...seen) - a, seen.filter((x, i) => i && x < seen[i - 1]).length];
+      player.setLoop(null); player.seek(a + 40); await wait(400); res.seek = player.position - a; const pat = model.project.clips.find(c => c.t >= a), len = model.project.patterns.find(q => q.id === pat.p).len; player.setPattern(pat.p, pat.id); await wait(600); res.pat = [player.position, len]; await wait(500); player.setPattern(null);
+      await wait(200); player.pause(); res.rest = player.rest; await wait(300); res.after = player.playing; player.stop(); await player.audition(pat, model.project.patterns.find(q => q.id === pat.p).notes[0], model.project.patterns.find(q => q.id === pat.p).track); await wait(600);
+      player.seek(player.end - 2); await player.play(); await wait(9000); res.ended = !player.playing; res.home = player.rest; const m = player.engine.sc.getMetrics(); res.late = m.engineSchedulerLates; res.glitch = m.glitchCount - m0.glitchCount; res.health = player.engine.sc.getSystemReport().health; res.nodes = m.scsynthNodeCount ?? m.engineNodeCount; return res;
+    }, hook);
+    console.log(JSON.stringify(r).slice(0, 900)); ok(Math.abs(r.pos - 0.85) < 0.25 && Math.abs(r.pos2 - r.pos - 1.5) < 0.08, 'position follows the clock'); ok(r.peak > 0.05 && r.light > 0, 'meters move'); ok(r.edit < 120 && r.playing, `an edit while playing takes ${r.edit.toFixed(0)} ms`);
+    const bar2 = await page.evaluate(() => 2 * model.project.bar); ok(r.loop[0] >= -0.05 && r.loop[1] <= bar2 + 0.05 && r.loop[2] >= 1, `loop region repeats (${r.loop.map(x => x.toFixed(1))})`); ok(r.pat[0] >= 0 && r.pat[0] <= r.pat[1], 'loop mode plays the loop alone'); ok(!r.after && r.rest > 0, 'pause keeps the place'); ok(r.ended, 'stops by itself at the end'); ok(r.glitch === 0, `glitches ${r.glitch}, late ${r.late}`);
+    // record 12 s of the hook as heard
+    const raw = await page.evaluate(async a => { const wait = ms => new Promise(r => setTimeout(r, ms)); await rec.start(); await player.play(a); await wait(12500); player.stop(); await wait(100); const p = rec.stop(), n = p.length * 128, l = new Float32Array(n), r = new Float32Array(n); p.forEach((x, i) => { l.set(x[1], i * 128); r.set(x[2], i * 128); }); return b64(l, r); }, hook[0]);
+    fs.writeFileSync(path.join(out, `live-${week}.raw`), Buffer.from(raw, 'base64')); console.log(`     hook at ${(hook[0] * 60 / await page.evaluate(() => model.project.bpm)).toFixed(2)} s recorded to studio/test/out/live-${week}.raw`);
+  }
+  if (!only || only === 'file') {
+    const r = await page.evaluate(async () => { const t0 = performance.now(), seen = []; const a = await renderSong(model.project, { onProgress: x => seen.push(x) }), t1 = performance.now(), raw = b64(a.left, a.right), secs = a.left.length / a.rate, t2 = performance.now(), mp3 = await encodeMp3(a, { title: model.project.title }), t3 = performance.now(); let s = ''; for (let i = 0; i < mp3.length; i += 32768) s += String.fromCharCode.apply(null, mp3.subarray(i, i + 32768)); return { raw, mp3: btoa(s), secs, render: t1 - t0, encode: t3 - t2, steps: seen.length, last: seen[seen.length - 1] }; });
+    fs.writeFileSync(path.join(out, `file-${week}.raw`), Buffer.from(r.raw, 'base64')); fs.writeFileSync(path.join(out, `file-${week}.mp3`), Buffer.from(r.mp3, 'base64')); ok(r.secs > 60, `${r.secs.toFixed(1)} s rendered in ${(r.render / 1000).toFixed(1)} s, encoded in ${(r.encode / 1000).toFixed(1)} s, ${(r.mp3.length * 0.75 / 1e6).toFixed(1)} MB`);
+  }
+  t.errors.forEach(e => ok(false, e)); await t.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });

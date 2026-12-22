@@ -258,9 +258,9 @@ export function moveSection(p, i, dir) {
 }
 
 // ---------------------------------------------------------------- saving
-/** smaller form for storage: notes as arrays [t, n, l, v, x, b, w] without trailing defaults */
-export const pack = p => ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(n => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '']; for (const d of ['', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } return a; }) })) });
-export const unpack = p => !p.packed ? p : without({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(([t, n, l, v = 1, x = 0, b = 0, w = '']) => ({ t, n, l, ...(v !== 1 ? { v } : {}), ...(x ? { x } : {}), ...(b ? { b } : {}), ...(w ? { w } : {}) })) })) }, 'packed');
+/** smaller form for storage: notes as arrays [t, n, l, v, x, b, w, i] without trailing defaults (i: place in the list) */
+export const pack = p => ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map((n, k) => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', n.i ?? k]; for (const d of [k, '', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } return a; }) })) });
+export const unpack = p => !p.packed ? p : without({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(([t, n, l, v = 1, x = 0, b = 0, w = '', i], k) => ({ t, n, l, ...(v !== 1 ? { v } : {}), ...(x ? { x } : {}), ...(b ? { b } : {}), ...(w ? { w } : {}), i: i ?? k })) })) }, 'packed');
 
 /** what the user changed, in plain sentences (shown in the app, saved with the song) */
 export function changes(a, b) {
