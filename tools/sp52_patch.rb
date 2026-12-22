@@ -2,7 +2,9 @@
 # encoding: utf-8
 # Builds /opt/sp52: a private copy of the Sonic Pi 3.2.2 server runtime with two additions.
 #  1. Tracing: every synth / sample / fx / control / puts event is appended as a JSON line to
-#     $SP52_TRACE_DIR/job-<run id>.jsonl (time in seconds since run start, thread id, bpm, args).
+#     $SP52_TRACE_DIR/job-<run id>.jsonl (time in seconds since run start, thread id, bpm, args). In fast
+#     mode each event also carries `ln` (the song.rb lines that led to it, innermost first) and `f` (the
+#     id of the innermost with_fx around it), which is what tools/studio_export.py builds tracks from.
 #  2. Fast mode ($SP52_FAST=1): `sleep` only advances virtual time and no audio is scheduled, so a
 #     3 minute song "plays" in seconds. Used by tools/check.rb. Audio renders never use fast mode.
 # The installed Sonic Pi under /usr/lib/sonic-pi is left untouched.
@@ -51,6 +53,24 @@ File.write("#{LIB}/sp52.rb", <<~'RUBY')
       v = Thread.current.thread_variable_get(:sp52_vox)
       (m == :vox_only && !v) || (m == :no_vox && v)
     end
+    # song.rb line numbers on the call stack, innermost first (the song is eval'ed under the name 'eval',
+    # starting at line 0); only in fast mode, because walking the stack costs time
+    def self.src
+      return {} unless FAST
+      l = caller_locations(2, 60).select { |c| c.path == 'eval' }.map { |c| c.lineno + 1 }
+      l.empty? ? {} : {ln: l}
+    end
+    FX_ID = [0]
+    def self.next_fx; MUTEX.synchronize { FX_ID[0] += 1 }; end
+    # Test aid: a run whose code starts with `::SP52.osc = true;` also logs the engine commands it would send.
+    class << self; attr_accessor :osc; end
+    def self.emit_osc(ts, args)
+      return unless DIR && @osc
+      line = JSON.generate({at: ts.to_f, m: args.map { |x| x.is_a?(Numeric) ? x : x.to_s }})
+      MUTEX.synchronize { File.open("#{DIR}/osc.jsonl", "a") { |f| f.puts(line) } }
+    rescue StandardError
+      nil
+    end
     def self.emit(job, h)
       return unless DIR && job
       line = JSON.generate(h)
@@ -69,7 +89,7 @@ def patch(file, desc, old, new)
   File.write(path, s.sub(old) { new }, encoding: "UTF-8")
 end
 
-EV = '__current_job_id, {t: __current_local_run_time, th: Thread.current.object_id, bpm: current_bpm'
+EV = '__current_job_id, {t: __current_local_run_time, th: Thread.current.object_id, bpm: current_bpm, f: __system_thread_locals.get(:sp52_fx), **SP52.src'
 
 patch "runtime.rb", "require sp52",
   %(require_relative "util"\n), %(require_relative "sp52"\nrequire_relative "util"\n)
@@ -78,7 +98,7 @@ patch "runtime.rb", "trace user messages and warnings",
   "      delayed_messages << [m_type, m]\n",
   "      delayed_messages << [m_type, m]\n" \
   "      SP52.mark_vox(m) if m_type == 1\n" \
-  "      SP52.emit(__current_job_id, {k: 'm', ty: m_type, t: __current_local_run_time, th: Thread.current.object_id, x: m.to_s}) if m_type != 0 || m.to_s.start_with?('!!')\n"
+  "      SP52.emit(__current_job_id, {k: 'm', ty: m_type, t: __current_local_run_time, th: Thread.current.object_id, x: m.to_s, **SP52.src}) if m_type != 0 || m.to_s.start_with?('!!')\n"
 
 patch "runtime.rb", "fast: do not queue GUI log messages",
   "        Thread.new do\n            Kernel.sleep(sleep_time) if sleep_time > 0\n          __msg_queue.push msg\n",
@@ -99,13 +119,16 @@ patch "lang/sound.rb", "fast: fx cleanup does not wait for audio",
 
 patch "server.rb", "fast: drop timestamped audio bundles",
   "    def osc_bundle(ts, *args)\n",
-  "    def osc_bundle(ts, *args)\n      return if SP52::FAST\n"
+  "    def osc_bundle(ts, *args)\n      if SP52::FAST\n        SP52.emit_osc(ts, args)\n        return\n      end\n"
 
 patch "lang/sound.rb", "trace samples",
   "        add_arg_slide_times!(args_h, info)\n        args_h[:buf] = buf_id\n",
   "        return BlankNode.new(args_h) if SP52.muted?\n" \
-  "        SP52.emit(#{EV}, k: 'p', path: path.to_s, dur: (buf_info.duration rescue nil), a: SP52.clean(args_h)})\n" \
-  "        add_arg_slide_times!(args_h, info)\n        args_h[:buf] = buf_id\n"
+  "        sp52_args = SP52.clean(args_h)\n" \
+  "        add_arg_slide_times!(args_h, info)\n        args_h[:buf] = buf_id\n" \
+  "        sp52_node = trigger_synth(sn, args_h, group, info)\n" \
+  "        SP52.emit(#{EV}, k: 'p', path: path.to_s, dur: (buf_info.duration rescue nil), node: (sp52_node.id rescue nil), sn: sn.to_s, a: sp52_args})\n" \
+  "        return sp52_node\n"
 
 patch "lang/sound.rb", "trace synths",
   "        add_arg_slide_times!(processed_args, info) if info\n        out_bus = current_out_bus\n        trigger_synth(synth_name, processed_args, group, info, false, out_bus)\n",
@@ -119,7 +142,7 @@ patch "lang/sound.rb", "trace synths",
 patch "lang/sound.rb", "trace chords",
   "        # Scale down amplitude based on number of notes in chord\n",
   "        return BlankNode.new(args_h) if SP52.muted?\n" \
-  "        SP52.emit(#{EV}, k: 's', synth: sn.to_s, chord: true, a: SP52.clean({note: notes}.merge(args_h))})\n" \
+  "        SP52.emit(#{EV}, k: 's', synth: sn.to_s, chord: true, node: (cg.id rescue nil), a: SP52.clean({note: notes}.merge(args_h))})\n" \
   "        # Scale down amplitude based on number of notes in chord\n"
 
 patch "lang/sound.rb", "trace control",
@@ -129,14 +152,36 @@ patch "lang/sound.rb", "trace control",
 
 patch "lang/sound.rb", "trace fx",
   "        tracker = SynthTracker.new\n        orig_tracker = __system_thread_locals.get(:sonic_pi_local_mod_fx_tracker)\n",
-  "        SP52.emit(#{EV}, k: 'fx', fx: fx_name.to_s, a: SP52.clean(args_h)})\n" \
+  "        sp52_fx = SP52.next_fx\n" \
+  "        SP52.emit(#{EV}, k: 'fx', id: sp52_fx, fx: fx_name.to_s, a: SP52.clean(args_h)})\n" \
   "        tracker = SynthTracker.new\n        orig_tracker = __system_thread_locals.get(:sonic_pi_local_mod_fx_tracker)\n"
+
+patch "lang/sound.rb", "trace fx node and its normalised args",
+  "        n = trigger_synth(synth_name, args_h, group, info, now, out_bus, t_minus_delta, :tail)\n        FXNode.new(n, in_bus, out_bus)\n",
+  "        sp52_args = SP52.clean(args_h)\n" \
+  "        n = trigger_synth(synth_name, args_h, group, info, now, out_bus, t_minus_delta, :tail)\n" \
+  "        SP52.emit(__current_job_id, {k: 'fn', th: Thread.current.object_id, node: (n.id rescue nil), kd: (args_h[:kill_delay] || info.kill_delay(args_h) rescue 1), a: sp52_args}) if SP52::FAST\n" \
+  "        FXNode.new(n, in_bus, out_bus)\n"
+
+patch "lang/sound.rb", "fx id in scope inside the block",
+  "        __system_thread_locals.set(:sonic_pi_mod_sound_synth_out_bus, new_bus)\n",
+  "        __system_thread_locals.set(:sonic_pi_mod_sound_synth_out_bus, new_bus)\n" \
+  "        sp52_fx_outer = __system_thread_locals.get(:sp52_fx)\n        __system_thread_locals.set(:sp52_fx, sp52_fx)\n"
+
+patch "lang/sound.rb", "fx id out of scope after the block",
+  "          __system_thread_locals.set(:sonic_pi_mod_sound_synth_out_bus, orig_out_bus)\n",
+  "          __system_thread_locals.set(:sonic_pi_mod_sound_synth_out_bus, orig_out_bus)\n" \
+  "          __system_thread_locals.set(:sp52_fx, sp52_fx_outer)\n"
+
+patch "runtime.rb", "remember where a thread is started",
+  "      parent_t = Thread.current\n      job_id = __current_job_id\n      reg_with_parent_completed = Promise.new\n",
+  "      parent_t = Thread.current\n      sp52_src = SP52.src\n      job_id = __current_job_id\n      reg_with_parent_completed = Promise.new\n"
 
 patch "runtime.rb", "trace thread parentage",
   "          main_in_thread = Thread.current\n          main_in_thread.priority = 10\n",
   "          main_in_thread = Thread.current\n          main_in_thread.priority = 10\n" \
   "          main_in_thread.thread_variable_set(:sp52_vox, parent_t.thread_variable_get(:sp52_vox))\n" \
-  "          SP52.emit(job_id, {k: 'th', th: main_in_thread.object_id, parent: parent_t.object_id})\n"
+  "          SP52.emit(job_id, {k: 'th', th: main_in_thread.object_id, parent: parent_t.object_id, **sp52_src})\n"
 
 patch "synthtracker.rb", "fast: threads do not wait for synth nodes that are never created",
   "    def block_until_finished\n",
@@ -144,7 +189,7 @@ patch "synthtracker.rb", "fast: threads do not wait for synth nodes that are nev
 
 patch "runtime.rb", "trace thread end",
   "            block.call\n            # ensure delayed jobs and messages are honoured for this\n",
-  "            begin\n              block.call\n            ensure\n              SP52.emit(job_id, {k: 'te', th: Thread.current.object_id})\n            end\n" \
+  "            begin\n              block.call\n            ensure\n              SP52.emit(job_id, {k: 'te', th: Thread.current.object_id, t: (__current_local_run_time rescue nil)})\n            end\n" \
   "            # ensure delayed jobs and messages are honoured for this\n"
 
 # Sonic Pi 3.2.2 can deadlock its own event thread: when a group with more than 50 live sub-nodes is

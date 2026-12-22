@@ -1,0 +1,28 @@
+{
+  "tracks": [
+    {"id": "mum", "name": "Mum on the phone", "role": "backing", "color": "#e8a0bf", "clips": "line", "match": {"in": "phone"}},
+    {"id": "vocal", "name": "Hummed vocal", "role": "vocal", "match": {"in": "voice"}},
+    {"id": "box", "name": "Music box", "role": "keys", "merge": [12], "match": {"in": "box"}},
+    {"id": "bell", "name": "Box melody", "role": "lead", "clips": "cluster", "match": [{"in": "bell"}, {"in": "outro", "not": ["chime", "box"], "sound": "pretty_bell"}]},
+    {"id": "piano", "name": "Piano", "role": "chords", "match": {"sound": "piano"}},
+    {"id": "pad", "name": "Soft pad", "role": "pad", "match": {"sound": "hollow", "not": "swell"}},
+    {"id": "sub", "name": "Sub bass", "role": "bass", "merge": [12], "match": [{"in": "sub"}, {"in": "outro", "not": ["chime", "blips", "voice"], "sound": "beep"}]},
+    {"id": "drums", "name": "Soft drums", "role": "drums", "match": [{"in": "drums"}, {"sound": "*drum_bass_soft"}, {"in": "prechorus", "not": "ticks", "sound": "*elec_tick"}], "rows": [
+      {"name": "Kick", "match": "drum_bass_soft"},
+      {"name": "Tick", "match": "elec_tick"},
+      {"name": "Shaker", "match": "cnoise"}
+    ]},
+    {"id": "clock", "name": "Clockwork", "role": "perc", "match": [{"in": "ticks"}, {"in": "outro", "sound": "*elec_tick"}], "rows": [
+      {"name": "Tick", "match": "elec_tick"},
+      {"name": "Air", "match": "cnoise"}
+    ]},
+    {"id": "phone", "name": "Phone sounds", "role": "fx", "match": [{"in": "blips"}, {"in": "chime"}, {"in": "ringback"}, {"in": "swell"}, {"sound": "*elec_tick"}], "rows": [
+      {"name": "Listening blip", "match": [{"sound": "beep", "src": "bb6"}]},
+      {"name": "No-result chime", "match": "dull_bell"},
+      {"name": "Answer chime", "match": "pretty_bell"},
+      {"name": "Ring-back tone", "stack": true, "match": [{"sound": "beep", "src": "ab4, :bb4"}]},
+      {"name": "Pick up", "match": "elec_tick"},
+      {"name": "Breath in", "stack": true, "match": ["hollow", "cnoise"]}
+    ]}
+  ]
+}

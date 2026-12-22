@@ -1,0 +1,171 @@
+// Project -> timed sound events. Pure functions, shared by the live player, the audio export and the tests.
+//
+// Times in a project are beats. compile() returns events in beats with every engine argument already in the unit the
+// engine wants (tempo-scaled arguments in seconds). Format of a project: studio/README.md.
+
+const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoise']);
+const EPS = 1e-4;
+const phased = new Set(['slicer', 'panslicer', 'wobble', 'tremolo', 'ixi_techno', 'flanger', 'ring_mod']);
+
+const isSample = y => y[0] === '*';
+export const isPitched = la => !isSample(la.y) && !NOISE.has(la.y);
+
+/** Arguments of one synth, sample or effect in engine units: tempo-scaled ones from beats to seconds. */
+export function engineArgs(a, key, project, spb) {
+  const scaled = new Set(project.scale[key] || []), out = {};
+  for (const k in a) out[k] = scaled.has(k) ? a[k] * spb : a[k];
+  return out;
+}
+
+/** Envelope of a layer for a note of length `len` beats (the voice was recorded at voice.len). */
+export function layerEnvelope(la, voice, len) {
+  if (la.m === 'x' || len === undefined || Math.abs(len - voice.len) < EPS) return la.a;
+  if (la.m === 's') {
+    const s = (la.a.sustain || 0) + len - voice.len;
+    return s >= 0 ? { ...la.a, sustain: s } : { ...la.a, sustain: 0, release: Math.max((la.a.release ?? 1) + s, 0.02) };
+  }
+  const lead = voice.layers[0].a, fixed = (lead.attack || 0) + (lead.decay || 0);
+  const f = Math.max(len - fixed, 0.02) / Math.max(voice.len - fixed, 0.02);
+  return { ...la.a, release: (la.a.release ?? 1) * f };
+}
+
+/** The engine synths behind one note: [{def, buf?, a, ctl: [{dt, a}], dt}], times in seconds, `end` = seconds until silent. */
+export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
+  const spb = 60 / project.bpm, voice = track.voices[note.x || 0], pitch = note.n + shift, out = [];
+  let end = 0;
+  for (const la of voice.layers) {
+    const sample = isSample(la.y), key = sample ? la.p : la.y;
+    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb);
+    a.amp = la.amp * (note.v ?? 1) * gain;
+    if (sample) {
+      const rate = (la.a.rate ?? 1) * 2 ** ((pitch - 60) / 12);
+      if (Math.abs(rate - 1) > 1e-9) a.rate = rate; else delete a.rate;
+    } else if (isPitched(la)) a.note = pitch + (la.dn || 0);
+    const ctl = (la.c || []).map(c => {
+      const { dn, ...rest } = c.a, b = engineArgs(rest, key, project, spb);
+      if (dn !== undefined) b.note = pitch + (la.dn || 0) + dn;
+      return { dt: c.dt * spb, a: b };
+    });
+    const dt = (la.dt || 0) * spb, s = sample ? project.samples[la.y.slice(1)] : null;
+    const span = sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
+      : (a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb);
+    out.push({ def: `sonic-pi-${key}`, buf: sample ? la.y.slice(1) : undefined, a, ctl, dt });
+    end = Math.max(end, dt + span);
+  }
+  return { layers: out, end };
+}
+
+/** Value of every automated argument of an effect unit `x` beats after it started, with what is left of a running slide. */
+function unitState(unit, x) {
+  const now = { ...unit.a }, left = {};
+  for (const step of unit.auto || []) {
+    if (step.dt > x + EPS) break;
+    for (const k in step.a) {
+      if (k.endsWith('_slide')) { now[k] = step.a[k]; continue; }
+      const slide = step.a[`${k}_slide`] ?? now[`${k}_slide`] ?? 0, from = now[k] ?? step.a[k];
+      const done = slide > 0 ? Math.min((x - step.dt) / slide, 1) : 1;
+      now[k] = from + (step.a[k] - from) * done;
+      if (done < 1) left[k] = { to: step.a[k], slide: slide - (x - step.dt) }; else delete left[k];
+    }
+  }
+  return { now, left };
+}
+
+/**
+ * All events between beats `from` and `to`, sorted by time.
+ *   opts.pattern  play this pattern alone, once from beat 0 (the piano roll's own play mode)
+ *   opts.clip     the block it is opened from: its effects, level and pitch apply
+ *   opts.chase    also start notes that began before `from` and still sound there (playback from the middle of a chord)
+ * Returns {spb, from, to, end, notes, insts}: `end` is the beat at which the last note has died away
+ *   notes: {t, end, track, unit, layers, clip, note, n}   unit = effect target: a unit number (always on) or an instance key
+ *   insts: {key, track, unit, up, t0, t1, a, ctl}         effects that must start at a given moment (sweeps, tempo-synced ones)
+ * Muted tracks are included (the player mutes them live); muted clips are not.
+ */
+export function compile(project, opts = {}) {
+  const pats = new Map(project.patterns.map(p => [p.id, p])), tracks = new Map(project.tracks.map(t => [t.id, t]));
+  const spb = 60 / project.bpm; let { from = 0, to = Infinity } = opts, clips = project.clips;
+  if (opts.pattern) {
+    const p = pats.get(opts.pattern), like = clips.find(c => c.id === opts.clip && c.p === p.id) || clips.find(c => c.p === p.id) || {};
+    clips = [{ ...like, id: 'solo', p: p.id, t: 0, len: p.len, off: 0, mute: false }]; to = Math.min(to, p.len);
+  }
+  const notes = [], insts = new Map(), timed = new Map();
+  for (const t of tracks.values()) timed.set(t.id, timedUnits(t));
+  for (const c of clips) {
+    if (c.mute || c.t >= to || (c.t + c.len <= from && !opts.chase)) continue;
+    const p = pats.get(c.p); if (!p) continue;
+    const track = tracks.get(p.track), shift = (c.tr || 0) + (track.tr || 0), off = c.off || 0;
+    for (let k = 0; k * p.len - off < c.len - EPS; k++) {
+      for (const note of p.notes) {
+        const rel = k * p.len - off + note.t, t = c.t + rel;
+        if (note.t > p.len - EPS || rel < -EPS || rel > c.len - EPS || t > to - EPS) continue;
+        const unit = c.bus ? c.bus[note.b || 0] ?? -1 : -1;
+        if (t < from - EPS) {
+          const late = opts.chase && t + note.l > from + 0.2 && chased(noteLayers(project, track, note, { gain: c.g ?? 1, shift }), (from - t) * spb);
+          if (late) notes.push({ t: from, end: from + late.end / spb, track: track.id, unit, layers: late.layers, clip: c.id, note, n: note.n + shift });
+          continue;
+        }
+        const { layers, end } = noteLayers(project, track, note, { gain: c.g ?? 1, shift });
+        notes.push({ t, end: t + end / spb, track: track.id, unit, layers, clip: c.id, note, n: note.n + shift });
+      }
+    }
+  }
+  notes.sort((a, b) => a.t - b.t);
+  for (const n of notes) if (n.unit >= 0 && timed.get(n.track)[n.unit]) n.unit = instance(n, tracks.get(n.track), timed.get(n.track), insts, project);
+  const list = [...insts.values()].sort((a, b) => a.t0 - b.t0 || a.depth - b.depth);
+  for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
+  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list };
+}
+
+/** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late */
+function chased({ layers }, gone) {
+  const out = [];
+  for (const la of layers) {
+    const held = (la.a.attack || 0) + (la.a.decay || 0) + (la.a.sustain || 0), left = held - gone;
+    if (la.buf !== undefined || !(la.a.sustain > 0) || left < 0.08) continue;
+    out.push({ ...la, dt: 0, a: { ...la.a, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: la.ctl.filter(c => c.dt > gone).map(c => ({ ...c, dt: c.dt - gone })) });
+  }
+  return out.length && { layers: out, end: Math.max(...out.map(la => 0.03 + la.a.sustain + (la.a.release ?? 0))) };
+}
+
+/** for each unit: does it, or an effect around it, have to start at a certain time? */
+function timedUnits(track) {
+  const out = [];
+  track.fx.forEach((u, i) => { out[i] = Boolean(u.on) || (u.up >= 0 && out[u.up]); });
+  return out;
+}
+
+/** find or make the instance of a timed effect that a note at beat n.t plays through; returns its key */
+function instance(n, track, timed, insts, project) {
+  const get = (i, end) => {
+    const u = track.fx[i], up = u.up ?? -1, parent = up >= 0 && timed[up] ? get(up, end) : null;
+    let t0;
+    if (u.on) {
+      const r = u.on.find(([x, y]) => n.t >= x - EPS && n.t <= y + EPS);
+      if (r) t0 = r[0];
+      else {   // a block moved to where this effect did not run: start it with the bar, keep it while it is in use
+        const near = [...insts.values()].find(x => x.track === track.id && x.unit === i && x.free && n.t - x.last < 2 * project.bar);
+        t0 = near ? near.t0 : Math.floor(n.t / project.bar + EPS) * project.bar;
+      }
+    } else t0 = insts.get(parent).t0;
+    const key = `${track.id}/${i}@${t0}`;
+    let x = insts.get(key);
+    if (!x) insts.set(key, x = { key, track: track.id, unit: i, up: parent ?? up, depth: parent ? insts.get(parent).depth + 1 : 0, t0, t1: t0, last: t0, free: Boolean(u.on) && !u.on.some(r => r[0] === t0) });
+    x.last = n.t; x.t1 = Math.max(x.t1, end);
+    return key;
+  };
+  return get(n.unit, n.end);
+}
+
+/** arguments for an effect instance that comes in at beat `at`, possibly in the middle of its run */
+function startAt(i, at, unit, project, spb) {
+  const x = at - i.t0, key = `fx_${unit.fx}`, { now, left } = unitState(unit, x);
+  if (x > EPS && phased.has(unit.fx) && now.phase) now.phase_offset = (((now.phase_offset || 0) + x / now.phase) % 1 + 1) % 1;
+  i.t0 = at; i.a = engineArgs(now, key, project, spb); i.ctl = [];
+  for (const k in left) {
+    i.a[`${k}_slide`] = left[k].slide * spb;
+    i.ctl.push({ t: at, a: { [k]: left[k].to, [`${k}_slide`]: left[k].slide * spb } });
+  }
+  for (const step of unit.auto || []) if (step.dt > x + EPS || (x <= EPS && step.dt <= EPS)) i.ctl.push({ t: at + Math.max(step.dt - x, 0), a: engineArgs(step.a, key, project, spb) });
+  if (x <= EPS) i.a = engineArgs(unit.a, key, project, spb);
+  i.t1 += (unit.kd ?? 1) / spb;
+}

@@ -1,0 +1,33 @@
+{
+  "tracks": [
+    {"id": "vocal", "name": "Lead vocal", "role": "vocal", "match": {"in": "vx"}},
+    {"id": "harmony", "name": "Harmony", "role": "backing", "match": {"in": "harm"}},
+    {"id": "gang", "name": "Gang shouts", "role": "backing", "color": "#e8743b", "match": {"in": "gang"}},
+    {"id": "answer", "name": "Synth answer", "role": "lead", "clips": "cluster", "match": {"in": "chorus", "not": ["gtr", "bass", "pad", "kit", "cues"], "sound": "dsaw"}},
+    {"id": "guitar", "name": "Guitars", "role": "chords", "match": {"in": "gtr"}},
+    {"id": "pad", "name": "Synth chords", "role": "pad", "match": {"in": "pad"}},
+    {"id": "bass", "name": "Bass", "role": "bass", "match": {"in": "bass"}},
+    {"id": "drums", "name": "Drums", "role": "drums", "match": {"in": "kit"}, "rows": [
+      {"name": "Kick", "match": ["drum_heavy_kick", "pnoise"]},
+      {"name": "Snare", "match": "drum_snare_hard"},
+      {"name": "Closed hat", "match": "drum_cymbal_closed"},
+      {"name": "Open hat", "match": "drum_cymbal_open"},
+      {"name": "Crash", "match": "drum_cymbal_hard"},
+      {"name": "High tom", "match": "drum_tom_hi_hard"},
+      {"name": "Mid tom", "match": "drum_tom_mid_hard"},
+      {"name": "Low tom", "match": "drum_tom_lo_hard"},
+      {"name": "Stick click", "match": ["tabla_na_s", "elec_tick", "beep"]}
+    ]},
+    {"id": "fx", "name": "Effects", "role": "fx", "match": {"in": "cues"}, "rows": [
+      {"name": "Chime", "match": "guit_harmonics"},
+      {"name": "Reverse cymbal", "match": "drum_cymbal_open"},
+      {"name": "Tape stop", "stack": true, "match": ["dsaw", "saw"]},
+      {"name": "Falling high tom", "match": "drum_tom_hi_hard"},
+      {"name": "Falling mid tom", "match": "drum_tom_mid_hard"},
+      {"name": "Falling low tom", "match": "drum_tom_lo_hard"},
+      {"name": "Kick", "match": ["drum_heavy_kick", "pnoise"]},
+      {"name": "Tape rewind", "match": "vinyl_rewind"},
+      {"name": "Noise riser", "match": "bnoise"}
+    ]}
+  ]
+}
