@@ -14,6 +14,7 @@ repository. What a person changes in the page is saved in the page's own databas
 python3 tools/studio_export.py week-XX          # song.rb -> studio/songs/wXX.json; fails unless the project expands to exactly the song's events
 python3 tools/studio_build.py                   # downloads the pinned engine, copies everything the page needs to studio/dist
 node --test studio/test/model.test.mjs          # edits, compiler, saving
+node studio/test/ui.cjs blocks                  # real mouse, keys and touch: blocks | notes | page | phone | saving (run the parts in parallel)
 node studio/test/sound.cjs 01 live              # the song in a real browser: playback, live edits, glitches (or: file = MP3 export)
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 ```
@@ -77,9 +78,17 @@ outside requests except Google Fonts; sound and clipboard only from a click; eve
 ## Bringing changes back
 
 The page's database holds one document per song, `songs/w01`: `{v, week, title, src, at, changes: [sentences], project}`; `project` is
-the JSON text of `pack(project)`. To apply them ("use my week 1 changes"): read the document, check that `src` still matches
-`song.rb`, use `changes` as the to-do list and the project for exact values, edit `song.rb` and `lyrics.md`, then run
-`tools/check.rb` and `tools/render.rb --vox`, `tools/studio_export.py week-XX` and `tools/studio_build.py`, and publish again.
+the JSON text of `pack(project)`. To apply them ("use my week 1 changes"):
+
+1. Read the document (`db_get`, path `songs/w01`), save it as a file outside the repository, and list the changes:
+   `node tools/studio_changes.mjs saved.json`. It warns when `song.rb` was edited after the person's version was saved.
+2. Edit `song.rb` by hand so that it plays them, and `lyrics.md`/`README.md` where words, tempo, structure or times changed.
+3. `python3 tools/studio_export.py week-XX`, then `node tools/studio_changes.mjs saved.json --check` until it reports that `song.rb`
+   plays exactly the notes of the person's version. Then `tools/check.rb` and `tools/render.rb --vox` as for every song.
+4. `python3 tools/studio_build.py`, publish the page again, commit the week.
+
+A document whose `project` is empty means "back to the original". Versions that lost against a newer one on another device are kept
+as `songs/w01/versions/v<time>`.
 
 ## Licences
 

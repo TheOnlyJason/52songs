@@ -7,7 +7,7 @@ import { lengthOf } from './model.js';
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); }
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); document.addEventListener('visibilitychange', () => this.playing && this.tick()); }   // hidden pages get few timer calls: send more at once
   /** fn(what): 'status' (off, loading, ready, failed), 'play', 'stop', 'progress', 'seek' */
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   tell(what) { for (const fn of [...this.subs]) fn(what); }
@@ -19,7 +19,7 @@ export class Player {
    * The audio context is made at once, inside the click, because browsers allow sound only there.
    */
   wake() {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.fail(new Error('no audio worklet')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); }
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.fail(new Error('no audio worklet')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }   // iPhone: sound also in silent mode
     if (this.ctx.state !== 'running') this.resuming = this.engine ? this.engine.sc.resume() : this.ctx.resume();
     clearTimeout(this.sleep); if (this.waking) return this.waking;
     this.status = 'loading'; this.progress = 0; this.tell('status');

@@ -102,6 +102,14 @@ Only these exist. Anything else (`:rhodey`, `:kalimba`, `:organ_tonewheel`, `:ba
 - One instrument per frequency slot: bass owns the lows (voice chords from about C3 up), the vocal guide is the brightest sustained voice, pads sit behind it. A loud saw or supersaw never stays fully open (`cutoff: 130`). Keep kick, bass and vocal guide centred; pan doubles and ear candy.
 - Targets in the render report: no limiter-hot windows, RMS about -24 to -14 dBFS, hook sections 2-6 dB louder than verses, the tonal balance above (no band more than about 4 dB from typical without a reason), no timing warnings, and (with `--vox`) the vocal guide 0 to +8 dB against the backing between 300 Hz and 5 kHz in the hook, never below about -3 dB in any sung section.
 
+## The studio (`studio/`)
+
+A web page that shows the finished songs the way FL Studio shows a project: loops as blocks on a timeline, a piano roll or drum grid below, live playback, editing, MP3/MIDI/Sonic Pi export. `song.rb` stays the source; the page is built from it. Format, modules, tests and rules are in `studio/README.md`; read it before changing anything there.
+
+- Add a finished week: write `week-XX/studio.json` (which layers form which track; copy the shape of week 01), then `python3 tools/studio_export.py week-XX` (fails unless the project plays exactly the song's events) and `python3 tools/studio_build.py`, then publish `studio/dist` again. Only finished, reviewed weeks go in.
+- A change to a finished `song.rb` needs the export and the build again.
+- "Use my week 1 changes": what the person edited in the page is in the page's database, document `songs/w01`. `studio/README.md`, "Bringing changes back", has the steps; `tools/studio_changes.mjs` lists the edits and checks that `song.rb` plays them.
+
 ## Originality
 
 All melodies, lyrics and titles are original. Never quote or imitate a specific existing song, lyric, melody or artist.
