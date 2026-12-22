@@ -67,6 +67,14 @@ Each song is built around a clip-able 15-30 second hook and lyrics that tell a c
 
 The plan for all 52 (genre, BPM, key, groove, palette, story and hook, chosen so no two songs resemble each other) is in [SLATE.md](SLATE.md).
 
+## The studio: see and change a song like a project in FL Studio
+
+**[Open the studio](https://claude.ai/artifact/R1AqxBsPrWpv8wPtnpJQBY)** (a private page: it opens for its owner until they share it). Weeks 1 and 12 are in it; every finished week is added.
+
+Each song lies open as a timeline: instruments as rows, loops as coloured blocks, the notes of the chosen block in a piano roll or drum grid below. Drag blocks to move them, change their pitch, edit single notes, add loops, mix the instruments, change the tempo, hear it at once, and save the result as MP3, MIDI, Sonic Pi script or project file. Changes are saved with the page; the original is always one click away. To put them into the song itself, say "use my week 1 changes" to Claude in this project.
+
+How it is built: [studio/README.md](studio/README.md).
+
 ## What is in a week folder
 
 | file | what it is |

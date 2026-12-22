@@ -111,6 +111,16 @@ Rules of the page: it is served in a sandboxed frame, so no `alert/confirm/promp
 outside requests except Google Fonts; sound and clipboard only from a click; everything from files or the database goes in with
 `textContent`; no sideways page scrolling down to 390 px; touch targets 44 px on touch screens; text at least 13 px.
 
+## Putting it online
+
+The page is the private artifact "52songs studio" (address and slug in `CLAUDE.md`). A new version goes to the same one, so that the
+address and everything saved in its database stay: `list_files` gives the live version and the checksums; `publish_files` with the slug,
+that version as `base_version` and the files of `studio/dist` that differ (`as` = the path inside `dist`; `remove` for files that are
+gone). Open pages load the new version by themselves; `main.js` hands over the open song with its changes, the selected block and the playhead. The page
+declares `db` (`{path: "", read: "view", write: "admin"}`), `downloads`, `ui` (`claims: "all"`) and `user`; the declaration stays when a
+version is published. What was saved must keep loading: `prepare()` in `model.js` fills in what older
+documents lack, `checked()` refuses damaged ones (a new field needs its place in the shapes above it).
+
 ## Bringing changes back
 
 The page's database holds one document per song, `songs/w01`: `{v, week, title, src, at, changes: [sentences], project}`; `project` is
