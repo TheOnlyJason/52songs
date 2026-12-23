@@ -73,25 +73,30 @@ also what falls silent for much of it. With that all three faults of the spoiled
 
 # Simple wishes without Claude
 
-`plain.js` understands a wish only when every word of it has a meaning and all of them add up to one thing to do; `deed.js` carries it out. 1,100 sentences (`sayings/`), written with
-what they should do by eight subagents who knew the two songs and not how the recogniser works. `node studio/test/tools/plain-measure.mjs A H --show`.
+`plain.js` understands a wish when every word of it has a meaning and the meanings, in their order, make one of the sentences in `SHAPES`; `deed.js` carries it out.
 
-The sets were sealed: written before the state they were measured with, and measured once before anybody read them (A and B were for building).
+**Sentences by others.** 1,100 (`sayings/A` to `H`), written with what they should do by eight subagents who knew the two songs, not the recogniser.
+`node studio/test/tools/plain-measure.mjs A H --show`. C to H were measured once before anybody read them; that recogniser only checked words, not their order.
 
-| set | written to be | sentences | simple ones done at once, unseen | done wrongly, unseen | done at once now |
+| set | written to be | sentences | simple ones done at once, unseen, first recogniser | wrong, unseen | done at once now |
 |---|---|---|---|---|---|
-| A, B | mixed voices, for building | 220 | | | 89 of 146 |
-| C, D | mixed voices, traps | 260 | 86 of 169 | 3 | 118 of 169 |
-| E, F | second-language, slang, typing mistakes, traps | 260 | 69 of 170 | 0 | 98 of 170 |
-| G | long and colourful speech, traps | 200 | 39 of 129 | 0 | 57 of 129 |
+| A, B | mixed voices, for building | 220 | | | 81 of 146 |
+| C, D | mixed voices, traps | 260 | 86 of 169 | 3 | 104 of 169 |
+| E, F | second-language, slang, typing mistakes, traps | 260 | 69 of 170 | 0 | 81 of 170 |
+| G | long and colourful speech, traps | 200 | 39 of 129 | 0 | 44 of 129 |
 | H | everyday short wording; half of them traps | 160 | 71 of 80 | 0 | 74 of 80 |
 
-Together 620 unseen sentences without a wrong one after the three of C and D ("dry up the phone sounds" gave more reverb, "all this is too loud" was the whole song instead of the section,
-"solo for the piano" muted the others). After H, three small rules were added; nothing is wrong in any of the 1,100, but those rules have met no unseen sentences.
-Understanding takes under 20 ms, carrying out under 10 ms (in Node).
+Now none of the 1,100 is done wrongly. They were kinder than a person who tries to trip it:
 
-Then somebody attacked it with about 1,000 sentences of their own, looking for wrong guesses, and found about 15 kinds: typing correction made "fatter" into "faster" and "chords" into
-"chorus", "in the whole song" was ignored when something was selected, "from bar 40" meant only bar 40, "skip the intro" played it, "vocal effects off" muted the singer. So the sets above
-are kinder than a person who tries to trip it. All of these are mended and in `chat-plain.test.mjs`; that attack has not been repeated since.
+**Three attacks**, each by somebody new who wrote their own sentences, read the code and compared the songs before and after.
 
-What goes to Claude although it is simple: reasons and pictures of speech ("the guitars are drowning me out"), one drum in one section only, words like "vocals" when several voices sing.
+1. About 1,000 cases: some 15 kinds of wrong guesses. Typing correction made "fatter" into "faster"; "in the whole song" was ignored when something was selected.
+2. About 1,500: some 40 kinds. "Bring the bass out" muted it, "the piano should only play in the bridge" silenced the others, "the guitars are a lot louder now" made them louder still. So the
+   recogniser was built anew: known sentences, not only known words.
+3. The new one. 155 sentences written before reading the code: 70 acted on, 1 wrong (it soloed for the whole song instead of the selected section). Then 605 aimed at the code: about 125 wrong, in 19 kinds.
+
+All kinds that were found are mended; 146 of the sentences are in `sayings/attacks.json`, and a test holds that none of them is carried out. The state after the third attack has not been attacked
+again: there will be more, seldom in ordinary use. That is why every answer says what was done, with Undo and "Ask Claude instead" beside it.
+
+What goes to Claude although it is simple: reasons and pictures of speech ("the guitars are drowning me out"), one drum in one section only, "vocals" when several voices sing, "more drums".
+Understanding takes under 25 ms, carrying out under 10 ms (in Node).

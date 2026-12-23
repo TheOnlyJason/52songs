@@ -10,7 +10,7 @@ Simple wishes ("bass louder in the chorus") are done by the page itself, at once
 | `check.js` | pure: `worries(before, after)`: what a change made worse, in words for Claude |
 | `listen.js` | pure: `measure` and `told`: levels, spectrum, tune against the rest, from what `renderParts` gives; measured, never heard |
 | `turn.js` | one question: the tools and the versions made with them, beside the song; `settle()` puts them on top of what the song is by then. No page needed |
-| `plain.js` | pure: `understood(project, words, {sel, sounds})`: a simple wish as `{act, tracks, where, ...}`, or null when a single word is left over or anything is not certain |
+| `plain.js` | pure: `understood(project, words, {sel, sounds})`: a simple wish as `{act, tracks, where, ...}`, or null when it is not one of the known sentences (`SHAPES`) with known words. A new way of saying something is a new shape; then run `plain-measure.mjs` and the attacks |
 | `deed.js` | pure: `carried(project, wish, sel)`: the song with it done and a sentence about it, or why nothing changed |
 | `atonce.js` | both for the page: what is selected, undo, play, stop, one undo step; the wishes offered as buttons |
 | `spot.js` | the field at the selection (Ctrl or Cmd K, the speech bubble above the panels, the menus) |

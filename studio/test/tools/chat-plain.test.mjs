@@ -40,5 +40,7 @@ test('found by an attack: other words, other places, the whole song', () => {
 });
 test('what is reported is what happened', () => {
   const again = p => { const it = understood(p, 'bring the guitars back', { sel: {}, sounds: [] }); return carried(p, it, {}); }, quiet = act('no guitars in the bridge').project; assert.match(again(quiet).text, /Guitars: no longer muted/); assert.equal(again(quiet).project.clips.filter(c => c.mute).length, 0); assert.match(carried(act('mute the snare').project, wish('unmute the drums'), {}).text, /Drums: no longer muted/);
+  const alone = act('only the drums').project; assert.ok(!carried(alone, wish('bring everything back'), {}).project.tracks.some(t => t.solo)); assert.deepEqual(wish('bass + guitars louder').tracks.length, 2); assert.deepEqual(wish('make the choruses louder', { kind: 'section', section: 'Chorus 1' }).where.length, 3);
+  const verse = { kind: 'section', section: 'Verse 1' }; assert.equal(wish('only drums', verse).where, 'selection'); assert.match(act('louder', verse).text, /^6 instruments/); assert.match(act('slow it down to 30 bpm')?.said || 'null', /40 to 260|null/); assert.match(act('only the drums in the intro').text, /Intro \(false start, take two\)$/);
   const solo = carried(act('mute the bass').project, wish('solo the bass'), {}).project; assert.ok(track(solo, 'bass').solo && !track(solo, 'bass').mute); assert.match(act('tempo 168').said, /already/);
 });

@@ -49,6 +49,7 @@ export function where(p, spans) {
   return [...spans.filter(s => s.name).map(s => s.name), ...(bars.length ? [`bar${bars.length > 1 || bars[0].includes('–') ? 's' : ''} ${listed(bars)}`] : [])].join(' and ');
 }
 const who = tracks => tracks.length > 3 ? n(tracks.length, 'instrument') : listed(tracks.map(t => t.name));
+const heardIn = (p, l, spans) => { if (l.length < 2 || spans.some(s => s.all)) return l; const on = l.filter(t => (index(p).lanes.get(t.id) || []).some(c => spans.some(s => c.t < s.to - EPS && c.t + c.len > s.from + EPS))); return on.length ? on : l; };
 
 /** the blocks of these instruments in a place, cut where they stick out: [project, their ids]. Muted blocks are not touched, unless they are asked for */
 function inside(p, tracks, span, muted = false) {
@@ -216,13 +217,13 @@ export const OPS = {
     const l = melodic(p, o.tracks ?? o.track), spans = places(p, bars(o)), by = number(o, 'by', -36, 36, o.in_key ? 'a number of scale steps' : 'a number of semitones'); if (!by || !Number.isInteger(by)) say('"by" has to be a whole number that is not 0'); let q = p;
     if (o.in_key) { const key = parseKey(p.key); for (const t of l) [q] = revise(q, t.id, spans, h => ({ n: stepInKey(h.n, by, key) - h.n })); }
     else if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { tr: M.shift(t.tr, by) }); else for (const s of spans) { let ids; [q, ids] = inside(q, l, s); q = M.transposeClips(q, ids, by); }
-    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
+    return { p: q, text: `${who(heardIn(p, l, spans))}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
   },
   level(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Map(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.set(t.name, [...(full.get(t.name) || []), 20 * Math.log10(y / v)]); return y; };
     if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1, t) }); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
     const got = r => { const [a, b] = [Math.min(...r), Math.max(...r)].map(v => String(Math.abs(Math.round(v * 10) / 10))); return `${a === b ? a : `${a} to ${b}`} dB`; };
-    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${top ? ` (${listed([...full].map(([name, r]) => `${l.length > 1 ? `${name} ` : ''}only ${got(r)} in places that have no more room`))}: the fader ends there)` : ''}`, spans, top };
+    return { p: q, text: `${who(heardIn(p, l, spans))}, ${where(p, spans)}: ${louder(db)}${top ? ` (${listed([...full].map(([name, r]) => `${l.length > 1 ? `${name} ` : ''}only ${got(r)} in places that have no more room`))}: the fader ends there)` : ''}`, spans, top };
   },
   fade(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), a = number({ db: 0, ...o }, 'db', -40, 12, 'decibels at the beginning'), b = number({ to_db: 0, ...o }, 'to_db', -40, 12, 'decibels at the end'); if (a === b) say('"db" (at the beginning) and "to_db" (at the end) are the same: use "level"');
@@ -230,7 +231,7 @@ export const OPS = {
   },
   mute(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o)), on = o.on !== false; let q = p, k = 0; if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { mute: on }); else for (const s of spans) { let ids; [q, ids] = inside(q, l, s, !on); k += ids.length; q = M.setClips(q, ids, { mute: on }); }
-    if (!k && !spans.some(s => s.all)) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return { p: q, text: `${who(l)}, ${where(p, spans)}: ${on ? 'muted' : 'no longer muted'}`, spans };
+    if (!k && !spans.some(s => s.all)) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return { p: q, text: `${who(heardIn(p, l, spans))}, ${where(p, spans)}: ${on ? 'muted' : 'no longer muted'}`, spans };
   },
   groove(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o)), get = (k, lo, hi, what) => o[k] === undefined || o[k] === null ? 0 : number(o, k, lo, hi, what), swing = get('swing', 0, 100, 'per cent'), tight = get('tighten', 0, 100, 'per cent') / 100, push = get('push', -120, 120, 'milliseconds') * p.bpm / 60000, loose = get('loosen', 0, 60, 'milliseconds') * p.bpm / 60000;
