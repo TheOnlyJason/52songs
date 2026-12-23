@@ -1,8 +1,9 @@
 // What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
 import * as M from './model.js';
-import { LOUD, counts, fromText, lineText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { LOUD, counts, fromText, likeIn, lineText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
 import { bent as bentBy, refit } from './bend.js';
+import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
 
 const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new Error(text); };
@@ -217,9 +218,10 @@ export const OPS = {
     return { p: q, text: `${who(l)}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
   },
   level(p, o) {
-    const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Set(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.add(t.name); return y; };
+    const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Map(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.set(t.name, [...(full.get(t.name) || []), 20 * Math.log10(y / v)]); return y; };
     if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1, t) }); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
-    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${!top ? '' : l.length === 1 ? ' (as loud as it goes)' : ` (${listed([...full])}: only as loud as it goes)`}`, spans, top };
+    const got = r => { const a = short(Math.round(Math.min(...r) * 10) / 10), b = short(Math.round(Math.max(...r) * 10) / 10); return `${a === b ? a : `${a} to ${b}`} dB`; };
+    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${top ? ` (${listed([...full].map(([name, r]) => `${l.length > 1 ? `${name} ` : ''}only ${got(r)}${l.length > 1 ? '' : ' in places that have no more room'}`))}: the fader ends there)` : ''}`, spans, top };
   },
   fade(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), a = number({ db: 0, ...o }, 'db', -40, 12, 'decibels at the beginning'), b = number({ to_db: 0, ...o }, 'to_db', -40, 12, 'decibels at the end'); if (a === b) say('"db" (at the beginning) and "to_db" (at the end) are the same: use "level"');
@@ -238,7 +240,7 @@ export const OPS = {
   tempo(p, o) { const v = round(number(o, 'bpm', 40, 260, 'beats per minute')); return { p: M.setSong(p, { bpm: v }), text: `Tempo ${p.bpm} to ${v} BPM`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] }; },
   key(p, o) {
     const by = number(o, 'by', -12, 12, 'a number of semitones'), k = parseKey(p.key), mode = p.key.trim().replace(/^\S+\s*/, '') || 'major'; if (!by || !Number.isInteger(by)) say('"by" has to be a whole number that is not 0'); let q = p; for (const t of p.tracks) if (t.kind === 'notes') q = M.setTrack(q, t.id, { tr: M.shift(t.tr, by) });
-    const name = `${KEYS[/^(minor|dorian|phrygian|harmonic minor)$/i.test(mode) ? 'minor' : 'major'][((k.tonic + by) % 12 + 12) % 12]} ${mode}`; return { p: M.setSong(q, { key: name }), text: `The whole song ${M.step(by)}: now in ${name} (drums and effects stay)`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] };
+    const name = `${KEYS[/^(minor|dorian|phrygian|harmonic minor)$/i.test(mode) ? 'minor' : 'major'][((k.tonic + by) % 12 + 12) % 12]} ${mode}`; return { p: transposed(M.setSong(q, { key: name }), by), text: `The whole song ${M.step(by)}: now in ${name} (drums and effects stay)`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] };
   },
   repeat_section(p, o) { const i = one(p, o.section ?? o.bars), s = p.sections[i], q = M.repeatSection(p, i); return { p: q, text: `${s.name} plays once more right after it`, spans: [{ from: s.t + s.len, to: s.t + 2 * s.len }], moved: true }; },
   remove_section(p, o) { const i = one(p, o.section ?? o.bars), s = p.sections[i]; if (p.sections.length < 2) say('It is the only section'); const at = Math.max(s.t - 4 * p.bar, 0); return { p: M.removeSection(p, i), text: `${s.name} taken out`, spans: [{ from: at, to: s.t + 4 * p.bar }], moved: true }; },
@@ -249,12 +251,13 @@ export const OPS = {
   rename_section(p, o) { const i = one(p, o.section ?? o.bars), name = String(o.name ?? say('Give the new "name"')).trim().slice(0, 60) || say('Give the new "name"'), s = p.sections[i]; return { p: M.renameSection(p, i, name), text: `${s.name} is now called ${name}`, spans: [{ from: s.t, to: s.t + s.len }] }; },
   insert_bars(p, o) {
     const at = (number(o, 'at', 1, barsOf(p) + 1, 'the number that the first new bar will have') - 1) * p.bar, len = number({ count: 1, ...o }, 'count', 1, 64, 'a number of bars') * p.bar, q = M.insertTime(p, at, len), name = o.name && String(o.name).trim().slice(0, 60);
-    const home = p.sections.filter(s => s.t < at - EPS).at(-1), sections = name ? [...q.sections, { name, t: at, len }].sort((a, b) => a.t - b.t) : q.sections.map(s => home && Math.abs(s.t - home.t) < EPS ? { ...s, len: round(s.len + len) } : s); return { p: { ...q, sections }, text: `${n(Math.round(len / p.bar), 'empty bar')} at bar ${Math.round(at / p.bar) + 1}${name ? `: ${name}` : ''}`, spans: [{ from: at, to: at + len }], moved: true };
+    const home = p.sections.filter(s => s.t < at - EPS).at(-1), sections = name ? [...q.sections, { name, t: at, len, i: Math.max(...p.sections.map((s, i) => s.i ?? i)) + 1 }].sort((a, b) => a.t - b.t) : q.sections.map(s => home && Math.abs(s.t - home.t) < EPS ? { ...s, len: round(s.len + len) } : s); return { p: carried(p, { ...q, sections }, b => (b - 1) * p.bar >= at - EPS ? b + Math.round(len / p.bar) : b), text: `${n(Math.round(len / p.bar), 'empty bar')} at bar ${Math.round(at / p.bar) + 1}${name ? `: ${name}` : ''}`, spans: [{ from: at, to: at + len }], moved: true };
   },
   remove_bars(p, o) {
     const spans = places(p, bars(o) ?? say('Which bars? Give "bars"')).sort((a, b) => b.from - a.from); let q = p; if (spans.reduce((s, x) => s + x.to - x.from, 0) > M.lengthOf(p) - p.bar) say('Nothing would be left');
     for (const { from, to } of spans) { const len = round(to - from), left = q.sections.flatMap(s => { const e = s.t + s.len, l = round(s.len - Math.max(Math.min(e, to) - Math.max(s.t, from), 0)); return l > EPS ? [{ ...s, len: l, t: s.t >= to - EPS ? round(s.t - len) : Math.min(s.t, from) }] : []; }); q = { ...M.heal(M.removeTime(q, from, len)), sections: left.length ? left : q.sections.slice(0, 1) }; }
-    const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); return { p: q, text: `${where(p, [...spans].reverse())} taken out`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
+    const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); const gone = b => spans.some(s => (b - 0.5) * p.bar > s.from && (b - 0.5) * p.bar < s.to), to = b => gone(b) ? null : b - Array.from({ length: b }, (_, k) => gone(k + 1)).filter(Boolean).length;
+    return { p: carried(p, q, to), text: `${where(p, [...spans].reverse())} taken out`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
   },
 };
 
@@ -305,14 +308,14 @@ export function joined(spans) { const out = []; for (const s of [...spans].sort(
  * Carry out a list of operations one after the other; bar numbers mean the song as the one before has left it. What does not work is left out and told.
  * Returns {project, done: [{n, op, text}], failed: [{n, op, why}], spans: [{from, to}] in beats, clips: ids of the changed blocks, moved: bars have other numbers now}
  */
-export function apply(project, list) {
+export function apply(project, list, { most = 60 } = {}) {
   let p = project; const done = [], failed = [], spans = []; let moved = false;
-  (Array.isArray(list) ? list : [list]).slice(0, 60).forEach((o, k) => {
+  const all = Array.isArray(list) ? list : [list]; all.slice(0, most).forEach((o, k) => {
     const name = o && typeof o === 'object' ? String(o.op ?? '') : '';
     try {
-      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const r = OPS[name](p, o); M.checked(r.p); p = r.p; done.push({ n: k + 1, op: name, text: r.text }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
+      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const r = OPS[name](p, o); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: r.text }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
     } catch (e) { failed.push({ n: k + 1, op: name, why: e.message }); }
-  });
+  }); if (all.length > most) failed.push({ n: most + 1, op: 'the rest', why: `${all.length - most} operations more than fit into one list of ${most}: send them, from number ${most + 1} on, in another change` });
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
 }
 

@@ -1,0 +1,36 @@
+// node --test studio/test/tools/starters.test.mjs   the styles a new song can start from, read note by note (their sound: starters.cjs)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as M from '../../src/model.js';
+import { STYLES, METERS, build, line } from '../../src/rack/styles.js';
+import { SCALE, SAMPLES } from '../../src/rack/voices.js';
+import { parseKey } from '../../src/theory.js';
+import { sounding } from '../../src/score.js';
+import { compile } from '../../src/compile.js';
+
+const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url)));
+
+test('bars are full: 16 steps, 4 beats, 1, 2, 4 or 8 of them', () => {
+  for (const s of STYLES) {
+    for (const [name, , text] of s.kit) { const bars = text.split('|'); assert.ok([1, 2, 4, 8].includes(bars.length)); for (const b of bars) assert.equal(b.length, 16, `${s.id} ${name}`); }
+    for (const [name, b] of Object.entries(s.fill || {})) { assert.equal(b.length, 16, `${s.id} fill ${name}`); assert.ok(s.kit.some(r => r[0] === name), `${s.id}: ${name} is in the kit`); }
+    for (const p of s.parts) { let sum = 0; for (const b of p.line.split('|')) { const { len } = line(b); assert.equal(len % 4, 0, `${s.id} ${p.name}: ${b}`); sum += len; } assert.ok([4, 8, 16, 32].includes(sum), `${s.id} ${p.name}: ${sum} beats`); }
+  }
+});
+test('every style in every meter, major and minor, is a sound project of 8 bars (6/8: 16 short ones)', () => {
+  for (const s of STYLES) for (const m of METERS) for (const key of [undefined, 'E major', 'B minor']) { const p = build({ style: s.id, meter: m.id, key }); M.checked(M.pack(p)); compile(p); assert.equal(p.length, (m.id === '6/8' ? 16 : 8) * p.bar); assert.equal(p.key, key || s.key); assert.ok(M.isOwn(p.week)); assert.equal(p.sections.length, 1); }
+});
+test('notes stay in the key: one in ten may be a colour', () => {
+  for (const s of STYLES) { const p = build({ style: s.id }), k = parseKey(p.key), all = p.tracks.filter(t => t.kind === 'notes').flatMap(t => sounding(p, t.id)); if (!all.length) continue; const out = all.filter(h => !k.pcs.has(h.n % 12)).length / all.length; assert.ok(out <= 0.1, `${s.id}: ${Math.round(out * 100)} % outside`); }
+});
+test('the bass never holds a semitone against the chords', () => {
+  for (const s of STYLES) { const p = build({ style: s.id }), of = roles => p.tracks.filter(t => roles.includes(t.role)).flatMap(t => sounding(p, t.id).map(h => ({ a: h.t, b: h.t + h.m.l, n: h.n }))), bass = of(['bass']); for (const c of of(['chords', 'pad'])) for (const b of bass) { const held = Math.min(b.b, c.b) - Math.max(b.a, c.a); assert.ok(!((c.n - b.n) % 12 === 1 && held > 0.55), `${s.id} beat ${Math.max(b.a, c.a)}: ${b.n} under ${c.n}`); } }
+});
+test('no two styles share tempo, kick, snare or bass line', () => {
+  const seen = { kit: new Map(), bass: new Map(), bpm: new Map() }, once = (kind, key, id) => { assert.ok(!seen[kind].has(key), `${id} and ${seen[kind].get(key)}: same ${kind}`); seen[kind].set(key, id); };
+  for (const s of STYLES.slice(1)) { once('kit', s.kit.slice(0, 2).map(r => r[2]).join(' / '), s.id); once('bass', s.parts.find(p => p.role === 'bass').line, s.id); once('bpm', s.bpm, s.id); }
+});
+test('what the page has to load for them is listed, and the scales are the engine\'s', () => {
+  const needs = file('../../src/rack/needs.json'), info = file('../../data/synthinfo.json'); assert.deepEqual(needs, { defs: Object.keys(SCALE).sort(), samples: Object.keys(SAMPLES).sort() }); for (const k in SCALE) assert.deepEqual([...SCALE[k]].sort(), [...info[k].scale].sort(), k);
+});

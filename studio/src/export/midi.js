@@ -1,7 +1,8 @@
 // Project -> Standard MIDI File (type 1) for any music workstation: the notes compile() plays, one named track per studio track.
+import { get } from '../sounds/library.js';
 import { compile, glides, isPitched } from '../compile.js';
 import * as B from '../bend.js';
-import { lengthOf, rowOf } from '../model.js';
+import { lengthOf, notesOnly, rowOf } from '../model.js';
 import { isCompound, parseKey } from '../theory.js';
 
 const PPQ = 480, DRUM_CHANNEL = 9, CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];   // counted from 0: channel 10 is for drums only
@@ -37,7 +38,7 @@ const level = la => Math.max(la.amp, ...(la.c || []).map(c => c.a.amp ?? 0));   
 const loudest = layers => layers.reduce((a, b) => level(b) > level(a) ? b : a);
 const soundOf = voice => loudest(voice.layers).y.replace('*', '').replace(/_/g, ' ');
 
-const programOf = t => rule(PROGRAMS, `${t.name}, ${t.role} ${soundOf(t.voices[0])}`)[0];
+const programOf = t => { const s = get(t.sound); return rule(PROGRAMS, s ? `${s.kind === '808' ? 'synth bass 808' : s.name} ${s.kind}, ${t.role} ${s.kind}` : `${t.name}, ${t.role} ${soundOf(t.voices[0])}`)[0]; };   // a sound of the library says what it is
 /** one drum note per row of a kit: every row its first choice if it is free, then what is left */
 function drumNotes(t) {
   const out = [], wishes = t.rows.map((name, row) => {
@@ -145,6 +146,7 @@ function songTrack(p, quarters, tick) {
 
 /** The song as it sounds now: what is muted or at level 0 is left out, and all other tracks while one is on solo. Returns the file as a Uint8Array. */
 export function midiFile(project) {
+  project = notesOnly(project);
   const quarters = isCompound(project) ? 1.5 : 1, tick = beats => Math.round(beats * quarters * PPQ);   // compound metres count dotted quarters
   const parts = new Map(project.tracks.map(t => [t.id, { velocity: velocities(project, t), ...(t.kind === 'drums' ? { channel: DRUM_CHANNEL, kit: drumNotes(t) } : { program: programOf(t) }) }]));
   shareChannels([...parts.values()].filter(x => !x.kit));

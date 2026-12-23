@@ -1,0 +1,2 @@
+{"defs": ["beep", "tri", "saw", "fm", "dsaw", "piano", "pluck", "blade", "hollow", "cnoise", "pnoise", "bnoise", "basic_mono_player", "basic_stereo_player", "fx_reverb"],
+ "samples": ["drum_cymbal_closed", "drum_cymbal_open", "drum_cymbal_soft", "drum_cymbal_hard", "drum_heavy_kick", "drum_bass_soft", "drum_snare_hard", "drum_snare_soft", "elec_tick", "drum_tom_mid_hard", "drum_tom_lo_hard"]}
