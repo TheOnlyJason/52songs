@@ -35,7 +35,7 @@ export class App {
   get length() { return lengthOf(this.project); }
   /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
   get spot() {
-    const pos = this.player.position; if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null;
+    const pos = this.player.position; if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null; if (this.index.tracks.get(q.track).kind === 'audio') return c.t + pos;
     const b = (((pos - (c.off || 0)) % q.len) + q.len) % q.len; return b <= c.len ? c.t + b : null;
   }
   /** the beat of the open loop where the playhead stands, or null when the open block is not being passed */

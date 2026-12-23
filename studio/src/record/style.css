@@ -1,1 +1,5 @@
-/* record */
+.record section { display: block; border: 0; background: none; overflow: visible; margin: 0 0 18px; } .record section:focus-within { box-shadow: none; }
+.record h3 { margin: 0 0 8px; font: 600 16px/1.2 var(--tight); } .record .quiet, .record small { color: var(--dim); font-size: 14px; line-height: 1.35; } .record .quiet { margin: 0 0 8px; } .record button.main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-ink); }
+.record ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; } .record li { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 5px; background: var(--panel); } .record li.none { padding: 8px 10px; color: var(--dim); } .record li.bad small { color: #ffc98f; }
+.record .name { flex: 1 1 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 42px; height: auto; padding: 4px 6px; border: 0; background: none; box-shadow: none; text-align: left; white-space: normal; overflow: hidden; } .record .name b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; } .record button.name:hover { background: var(--lift); }
+.record summary { cursor: pointer; padding: 8px 0; color: var(--dim); min-height: 40px; }
