@@ -9,7 +9,7 @@
 // A note with a line follows it instead of the pitch changes its sound was composed with (voice.layers[].c with `dn`).
 const EPS = 1e-4, R = (x, k = 1e4) => { const r = Math.round(x * k) / k; return r === 0 ? 0 : r; };
 export const FAR = 48;       // semitones a line may go away from its note
-export const MOST = 64;      // points in one line
+export const MOST = 200;     // points in one line
 const TINY = 0.01;           // beats: two points are at least this far apart
 
 /** how far a line is on its way (0..1) from one point to the next */

@@ -265,9 +265,13 @@ export const slideNotes = (p, id, which, { take, curve } = {}) => { const q = in
 /** notes that follow each other become one that glides through their pitches and is struck once, as a gliding 808 is played. Returns [project, number of the note] */
 export function joinNotes(p, id, which, { take } = {}) {
   const q = index(p).pats.get(id), s = ids(which), own = byTime(q.notes.filter(n => s.has(n.i))), [a, ...more] = own; if (!more.length || more.some((n, k) => n.t < own[k].t + 0.03)) return [p, null];
-  const len = round(Math.max(...own.map(n => n.t + n.l)) - a.t), pts = a.s?.p ? a.s.p.filter(x => x[0] < more[0].t - a.t) : [[0, 0]]; let up = pts.at(-1)?.[1] ?? 0; if (!pts.length) pts.push([0, 0]);
-  more.forEach((n, k) => { const at = n.t - a.t, w = Math.min(take ?? 0.25, (at - (own[k].t - a.t)) * 0.75), to = n.n - a.n; pts.push([at - w, up], [at, to + (n.s?.p?.[0]?.[1] ?? 0)]); for (const [t, y, c] of n.s?.p || []) if (t > 0.01) pts.push([at + t, to + y, ...(c === undefined ? [] : [c])]); up = pts.at(-1)[1]; });
-  const w = own.find(n => n.s?.v), v = w && [w.s.v[0] + w.t - a.t, ...w.s.v.slice(1)], one = bent({ ...a, l: len }, B.tidy({ p: pts, ...(v ? { v } : {}) }, len)), gone = new Set(more.map(n => n.i)); return [setNotes(p, id, q.notes.filter(n => !gone.has(n.i)).map(n => n.i === a.i ? one : n)), a.i];
+  const len = round(Math.max(...own.map(n => n.t + n.l)) - a.t), pts = [];
+  own.forEach((n, k) => {   // each note keeps its own line up to where the slide into the next one begins
+    const at = n.t - a.t, up = n.n - a.n, next = own[k + 1], gap = next ? next.t - n.t : Infinity, till = next ? gap - Math.min(take ?? 0.25, gap * 0.75) : Infinity, line = t => up + B.line(n.s, t);
+    pts.push([at, line(0)]); for (const [t, y, c] of n.s?.p || []) if (t > 0.01 && t < till - 0.01) pts.push([at + t, up + y, ...(c === undefined ? [] : [c])]); if (next) pts.push([at + till, line(till)]);
+  });
+  const w = own.find(n => n.s?.v), v = w && [w.s.v[0] + w.t - a.t, ...w.s.v.slice(1)], line = B.tidy({ p: pts, ...(v ? { v } : {}) }, len), sung = own.filter(n => n.w).reduce((s, n) => s ? s.endsWith('-') ? s.slice(0, -1) + n.w : `${s} ${n.w}` : n.w, ''); if ((line?.p?.length || 0) >= B.MOST) return [p, null];
+  const one = bent({ ...a, l: len, ...(sung ? { w: sung } : {}) }, line), gone = new Set(more.map(n => n.i)); return [setNotes(p, id, q.notes.filter(n => !gone.has(n.i)).map(n => n.i === a.i ? one : n)), a.i];
 }
 export const velocity = (p, id, which, v) => edits(p, id, which, n => { const x = round(Math.min(Math.max(typeof v === 'function' ? v(n.v ?? 1, n) : v, 0.02), 2)); return x === (n.v ?? 1) ? n : { ...n, v: x }; });
 export const removeNotes = (p, id, which) => { const s = ids(which); return setNotes(p, id, index(p).pats.get(id).notes.filter(n => !s.has(n.i))); };

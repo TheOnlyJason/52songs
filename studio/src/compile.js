@@ -184,9 +184,9 @@ function chased({ layers }, gone, spb) {
   const out = [];
   for (const [k, la] of layers.entries()) {
     const left = held(la) - gone; if (la.buf !== undefined || left < 0.08) continue;
-    const { now, left: go } = stateAt(la.a, la.ctl, gone), rest = Object.assign({}, ...Object.entries(go).map(([k, x]) => ({ [k]: x.to, [`${k}_slide`]: x.slide })));
-    if (la.line) { const { s, len, base } = la.line, go = slides(s, len, spb, base, gone / spb), other = la.ctl.filter(c => c.a.note === undefined); out.push({ ...la, k, dt: 0, a: { ...now, note: go.note, note_slide: 0, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...other.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone })), ...go.ctl].sort(inTime) }); continue; }
-    out.push({ ...la, k, dt: 0, a: { ...now, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...(Object.keys(rest).length ? [{ dt: 0, a: rest }] : []), ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
+    const { now, left: go } = stateAt(la.a, la.ctl, gone), rest = Object.assign({}, ...Object.entries(go).filter(([k]) => !la.line || k !== 'note').map(([k, x]) => ({ [k]: x.to, [`${k}_slide`]: x.slide }))), going = Object.keys(rest).length ? [{ dt: 0, a: rest }] : [];
+    if (la.line) { const { s, len, base } = la.line, go = slides(s, len, spb, base, gone / spb), other = la.ctl.filter(c => c.a.note === undefined); out.push({ ...la, k, dt: 0, a: { ...now, note: go.note, note_slide: 0, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...going, ...other.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone })), ...go.ctl].sort(inTime) }); continue; }
+    out.push({ ...la, k, dt: 0, a: { ...now, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...going, ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
   }
   return out.length && { layers: out, end: Math.max(...out.map(la => 0.03 + la.a.sustain + (la.a.release ?? 0))) };
 }

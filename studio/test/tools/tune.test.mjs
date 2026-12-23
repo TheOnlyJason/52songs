@@ -94,3 +94,20 @@ test('Sonic Pi slides as the page does', { skip: !installed && 'no Sonic Pi here
     const f = x => u => engine(sample ? x.a.pitch : x.a.note, x.steps, u), off = Math.min(...near.map(x => worst(u => { const y = f(x)(u), l = [-0.005, 0, 0.005].map(d => zero + B.at(s, (u + d) / spb, spb)); return Math.max(y - Math.max(...l), Math.min(...l) - y, 0); }, () => 0, 0.02, end, 120)));   /* up to 5 ms early or late */ assert.ok(off < 0.08, `${n.track} at beat ${n.t}: ${off.toFixed(3)} semitones off`); k++; samples += sample; }
   assert.ok(k > 10 && samples > 0, `${k} sounds with lines, ${samples} samples`);
 });
+
+test('joining: slides that are there already, overlapping notes, words, many notes', () => {
+  const p = songs['01'], q = tune(p, 'bass'), n = q.notes[0], note = (i, t, m, more = {}) => ({ ...n, i, t, n: m, l: 1, ...more }), four = [40, 47, 45, 40].map((m, i) => note(i, i, m)), all = new Set([0, 1, 2, 3]);
+  const join = (notes, which = all) => { const [r, i] = M.joinNotes(M.setNotes(p, q.id, notes), q.id, which); return i === null ? null : M.index(r).pats.get(q.id).notes[0]; }, plain = join(four).s.p;
+  assert.deepEqual(plain, [[0, 0], [0.75, 0], [1, 7], [1.75, 7], [2, 5], [2.75, 5], [3, 0]]);
+  const slid = M.index(M.slideNotes(M.setNotes(p, q.id, four), q.id, all)).pats.get(q.id).notes; assert.deepEqual(join(slid).s.p, plain); assert.deepEqual(join(M.index(M.slideNotes(M.setNotes(p, q.id, four.map(n => ({ ...n, l: 1.1 }))), q.id, all)).pats.get(q.id).notes).s.p.slice(0, 7), plain);
+  assert.equal(join(["It's", 'day', 'one,', 'a-'].map((w, i) => ({ ...four[i], w }))).w, "It's day one, a-"); assert.equal(join(['to-', 'day'].map((w, i) => ({ ...four[i], w })), new Set([0, 1])).w, 'today');
+  const row = k => Array.from({ length: k }, (_, i) => note(i, i / 4, 40 + i % 2 * 5, { l: 0.25 })), ids = k => new Set(row(k).map(n => n.i)); { const s = join(row(40), ids(40)).s; for (let i = 0; i < 40; i++) assert.ok(Math.abs(B.line(s, i / 4 + 0.03) - i % 2 * 5) < 0.01, `note ${i}`); } assert.equal(join(row(150), ids(150)), null);
+});
+test('a sweep of the sound goes on when playing begins in the middle of a sliding note', () => {
+  const p = songs['01'], t = p.tracks.find(t => t.id === 'fx'), x = t.voices.findIndex(v => v.len > 3 && v.layers.some(l => l.y === 'dsaw' && l.c?.some(c => c.a.cutoff !== undefined))), q = p.patterns.find(q => q.track === t.id);
+  const s = { p: [[0, 0], [1.5, 3], [2, 3]] }, r = M.setNotes(p, q.id, [{ t: 0, n: 60, l: t.voices[x].len, x, i: 0, s }]), at = r.clips.find(c => c.p === q.id).t, late = compile(r, { from: at + 1, chase: true }).notes.find(n => n.note.s && n.t === at + 1); assert.ok(late); assert.ok(late.layers.some(l => l.ctl.some(c => c.a.cutoff !== undefined || c.a.cutoff_slide !== undefined)));
+});
+test('"use my changes" sees slides', () => {
+  const p = songs['01'], q = tune(p, 'vocal'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tune-')), run = r => { const f = path.join(dir, 'x.json'); fs.writeFileSync(f, JSON.stringify(M.pack(r))); return spawnSync('node', [fileURLToPath(new URL('../../../tools/studio_changes.mjs', import.meta.url)), f, '--check'], { encoding: 'utf8' }); };
+  assert.equal(run(p).status, 0); const r = run(M.bendNotes(p, q.id, new Set([q.notes[0].i]), (s, n) => B.SHAPES.end(s, n.l, { by: -7 }))); assert.equal(r.status, 1); assert.match(r.stdout, /slides \(semitones/); fs.rmSync(dir, { recursive: true });
+});
