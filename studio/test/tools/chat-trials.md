@@ -70,3 +70,33 @@ also what falls silent for much of it. With that all three faults of the spoiled
 - Two chords in one bar are listed without their positions; the notes have them.
 - How loud a new instrument is against the others is known only after measuring.
 - The real Claude, its waiting times and its usage have not been tried: that needs the published page.
+
+# Simple wishes without Claude
+
+`plain.js` understands a wish when every word of it has a meaning and the meanings, in their order, make one of the sentences in `SHAPES`; `deed.js` carries it out.
+
+**Sentences by others.** 1,100 (`sayings/A` to `H`), written with what they should do by eight subagents who knew the two songs, not the recogniser.
+`node studio/test/tools/plain-measure.mjs A H --show`. C to H were measured once before anybody read them; that recogniser only checked words, not their order.
+
+| set | written to be | sentences | simple ones done at once, unseen, first recogniser | wrong, unseen | done at once now |
+|---|---|---|---|---|---|
+| A, B | mixed voices, for building | 220 | | | 81 of 146 |
+| C, D | mixed voices, traps | 260 | 86 of 169 | 3 | 104 of 169 |
+| E, F | second-language, slang, typing mistakes, traps | 260 | 69 of 170 | 0 | 81 of 170 |
+| G | long and colourful speech, traps | 200 | 39 of 129 | 0 | 44 of 129 |
+| H | everyday short wording; half of them traps | 160 | 71 of 80 | 0 | 74 of 80 |
+
+Now none of the 1,100 is done wrongly. They were kinder than a person who tries to trip it:
+
+**Three attacks**, each by somebody new who wrote their own sentences, read the code and compared the songs before and after.
+
+1. About 1,000 cases: some 15 kinds of wrong guesses. Typing correction made "fatter" into "faster"; "in the whole song" was ignored when something was selected.
+2. About 1,500: some 40 kinds. "Bring the bass out" muted it, "the piano should only play in the bridge" silenced the others, "the guitars are a lot louder now" made them louder still. So the
+   recogniser was built anew: known sentences, not only known words.
+3. The new one. 155 sentences written before reading the code: 70 acted on, 1 wrong (it soloed for the whole song instead of the selected section). Then 605 aimed at the code: about 125 wrong, in 19 kinds.
+
+All kinds that were found are mended; 146 of the sentences are in `sayings/attacks.json`, and a test holds that none of them is carried out. The state after the third attack has not been attacked
+again: there will be more, seldom in ordinary use. That is why every answer says what was done, with Undo and "Ask Claude instead" beside it.
+
+What goes to Claude although it is simple: reasons and pictures of speech ("the guitars are drowning me out"), one drum in one section only, "vocals" when several voices sing, "more drums".
+Understanding takes under 25 ms, carrying out under 10 ms (in Node).

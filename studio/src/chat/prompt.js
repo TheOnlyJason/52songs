@@ -1,9 +1,7 @@
-// What Claude is told: the standing instructions, and the last turn with the song as it is now. Pure functions.
 import { HELP } from '../ops.js';
 import { exactNotes, meant, overview } from './digest.js';
 import { rubs, rubText, uneven, unevenText } from './check.js';
 
-/** the first turn of every conversation; it does not change while the page is open */
 export const standing = () => `You are Claude, inside a music studio in the browser that works like FL Studio: a timeline of blocks, a piano roll, a drum grid. You work on one song together with the person who makes it. They judge by ear and are not programmers. What they write is about this song.
 
 HOW NOTES ARE WRITTEN
@@ -37,24 +35,19 @@ HOW TO ANSWER
 In the language of the person. One to four short sentences of plain text, warm and matter-of-fact: what is different now, where, and why it helps. Name bars and instruments. No headings, lists, bold, exclamation marks or emoji; no words such as operation, tool, track id, JSON. Do not write anything before you use a tool. Do not repeat the wish and do not ask whether it is all right: they will hear it.
 After the answer, one last line that begins with "Next:" and holds two or three short things that the person might want to say now, in their words, separated by " | ". For example: Next: Even emptier | The same in Verse 1 | Why did you keep the kick?`;
 
-/**
- * The last turn: the song now, what "this" is, what became of the last change, the wish. locked: why nothing can be changed, or ''
- * Returns {text, spans: the stretches whose notes are complete}
- */
 export function situation(p, { words, aim, brain = null, since = [], locked = '', limit = 12000 }) {
   const named = meant(p, words).map(i => p.sections[i]), first = p.sections.find(s => s.hook) || p.sections[0], own = aim.spans.length && aim.kind !== 'here' ? aim.spans : named.length ? named.map(s => [s.t, s.t + s.len]) : aim.spans.length ? aim.spans : first ? [[first.t, first.t + first.len]] : [], both = [...own, ...named.map(s => [s.t, s.t + s.len]).filter(([a, b]) => !own.some(([c, d]) => c <= a && d >= b))];
   const { text, left } = exactNotes(p, { focus: both, tracks: aim.tracks, limit }), parts = ['THE SONG NOW', overview(p, brain)], there = p.sections.filter(s => both.some(([a, b]) => a < s.t + s.len - 1e-3 && b > s.t + 1e-3)), off = [...rubs(p, there).slice(0, 4).map(rubText), ...uneven(p, there).slice(0, 4).map(unevenText)]; if (off.length) parts.push('', 'STANDS OUT (computed; may be meant that way, but often a mistake)', ...off.map(r => `- ${r}`)); if (text) parts.push('', 'NOTES', text); if (left) parts.push('', `Not shown here, "look" gives them: ${left}.`);
   if (since.length) parts.push('', 'SINCE YOUR LAST ANSWER', ...since.map(s => `- ${s}`)); if (locked) parts.push('', locked); parts.push('', `SELECTED: ${aim.text}.`, '', 'THE PERSON SAYS', words); return { text: parts.join('\n'), spans: both };
 }
-/** 'text ... Next: a | b' -> {text, next: [a, b]}; also while the last line is still being written */
 export function parted(all) {
   const m = [...all.matchAll(/(?:^|\n)[ \t]*\**Next(?::\**|\**:)[ \t]*([^\n]*)/gi)].pop(), next = m ? m[1].split('|').map(s => s.replace(/^["'\s-]+|["'\s]+$/g, '')).filter(s => s && s.length <= 80).slice(0, 3) : []; let text = m && (next.length || !m[1].trim()) ? all.slice(0, m.index) + all.slice(m.index + m[0].length) : all.replace(/\n[ \t]*\**N(?:e(?:x(?:t:?)?)?)?$/, '');
   text = text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s+/gm, '').trim(); return { text, next };
 }
 const BACK = 10;
-/** the earlier conversation as turns; what was changed is told by the page, not in Claude's own words */
+// What was changed is told in the page's words, not in Claude's: an answer can claim more than was done.
 export function turnsOf(log) {
   const out = [], l = log.slice(-BACK); while (l[0]?.who === 'claude') l.shift(); let told = '';
-  for (const m of l) { if (m.who === 'you') { out.push({ role: 'user', content: `${told}${m.about ? `[selected: ${m.about}] ` : ''}${m.text}`.slice(0, 2000) }); told = ''; } else { if (m.text) out.push({ role: 'assistant', content: m.text.slice(0, 1500) }); told = m.change ? `[The page: your change "${m.change.title}" ${m.change.fate === 'out' ? 'was taken back by the person' : m.change.lost ? 'was put into the song; the notes below show whether it still is' : 'is in the song'}: ${m.change.lines.slice(0, 8).join('; ')}${m.change.all ? `. You had offered ${m.change.all.map((v, i) => `${i + 1}: "${v.title}"`).join(' and ')}; ${m.change.fate === 'out' ? 'neither is in the song now' : 'the other one is not in the song'}` : ''}]\n` : m.stopped ? '[The page: that question was stopped, nothing was changed.]\n' : ''; } }
+  for (const m of l) { if (m.who === 'you') { out.push({ role: 'user', content: `${told}${m.about ? `[selected: ${m.about}] ` : ''}${m.text}`.slice(0, 2000) }); told = ''; } else if (m.page) told = `[The page itself did this at once, without asking you: ${m.text}]\n`; else { if (m.text) out.push({ role: 'assistant', content: m.text.slice(0, 1500) }); told = m.change ? `[The page: your change "${m.change.title}" ${m.change.fate === 'out' ? 'was taken back by the person' : m.change.lost ? 'was put into the song; the notes below show whether it still is' : 'is in the song'}: ${m.change.lines.slice(0, 8).join('; ')}${m.change.all ? `. You had offered ${m.change.all.map((v, i) => `${i + 1}: "${v.title}"`).join(' and ')}; ${m.change.fate === 'out' ? 'neither is in the song now' : 'the other one is not in the song'}` : ''}]\n` : m.stopped ? '[The page: that question was stopped, nothing was changed.]\n' : ''; } }
   if (told) out.push({ role: 'user', content: told.trim() }); return out;
 }
