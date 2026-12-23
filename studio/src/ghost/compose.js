@@ -84,6 +84,20 @@ export function addPart(p, part, { from, to, way = 0 }) {
   else for (let k = 0; k * total < len - EPS; k++) notes.push(...moved(src.filter(s => k * total + s.t < len - EPS).map(s => ({ t: s.t, n: s.n, l: Math.min(s.m.l, len - k * total - s.t), v: s.m.v ?? 1, x: s.m.x || 0 })), part, was, b => now(k * total + b), key, p.bar).map(m => ({ ...m, t: m.t + k * total })));
   if (part !== 'melody') notes = apart(notes, p, from, len, part); const tr = index(q).tracks.get(id).tr || 0; return { project: lay(q, id, waiting ? notes.map(({ x, ...m }) => ({ ...m, n: m.n - tr })) : notes, from, len, t.name)[0], track: id, style };
 }
+export function openings(p, tuneId, s) {
+  const u = isCompound(p) ? 1 / 3 : 0.5, l = sounding(p, tuneId, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS); return l.map((m, i) => { const from = Math.ceil((m.t - s.t + Math.min(m.m.l, 1)) / u - 0.01) * u, to = Math.min((l[i + 1]?.t ?? s.t + s.len) - s.t, s.len); return { from, to, room: Math.floor((to - from) / u + 0.01), u }; }).filter(o => o.room >= 2);
+}
+export function addAnswer(p, { sections, tuneId, way = 0 }) {
+  const list = stylesFor(p, 'melody'), names = new Set(p.tracks.map(t => t.name)), able = list.filter(s => { const t = piece(p, s.id).tracks.find(t => t.role === 'lead'); return t && !names.has(t.name); }), style = able[Math.min(way, able.length - 1)]; if (!style) return null; const S = piece(p, style.id); let [q, id] = borrow(p, S, S.tracks.find(t => t.role === 'lead')), any = false;
+  q = { ...q, tracks: q.tracks.map(t => t.id === id ? { ...t, name: names.has('Answer') ? t.name : 'Answer', role: 'backing', vol: round((t.vol ?? 1) * 0.7) } : t) };
+  for (const s of sections) {
+    const l = sounding(p, tuneId, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: m.t - s.t, l: m.m.l, n: m.n })), mean = l.reduce((a, m) => a + m.n, 0) / Math.max(l.length, 1), at = chordsFor(p, s.t, s.t + s.len), slots = [], centre = mean + (mean < 71 ? 7 : -7), c = { key: parseKey(p.key), bar: p.bar, phase: 0, compound: isCompound(p), kind: 'melody', notes: [], track: { role: 'lead' } }; let turn = 0;
+    // every second opening only: filled all the way it would talk over the tune instead of answering it
+    openings(p, tuneId, s).forEach(({ from, to, room, u }) => { if (turn++ % 2 === way % 2) return; const n = Math.min(room, 3); for (let k = 0; k < n; k++) slots.push({ t: round(from + k * u), l: k === n - 1 ? round(Math.min(Math.max(to - from - k * u - 0.1, u * 0.8), 1.5)) : u * 0.9, want: centre + [[3, 0, -2], [-3, 0, 4], [0, 3, 0]][(turn + way) % 3][k] }); });
+    if (slots.length < 2) continue; const n = pitches(c, slots, at, held(p, null, s.t), { lo: Math.round(centre - 8), hi: Math.round(centre + 8), pull: 0.3, roll: dice(hash(p.week) + way) }); any = true; [q] = lay(q, id, slots.map((x, i) => ({ t: x.t, l: x.l, v: 0.9, n: n[i] })), s.t, s.len, 'Answer');
+  }
+  return any ? { project: q, style } : null;
+}
 const held = (p, skip, from) => { const l = p.tracks.filter(t => t.kind === 'notes' && t.id !== skip && !t.mute && t.role !== 'fx').flatMap(t => sounding(p, t.id).map(s => ({ a: s.t - from, z: s.t - from + s.m.l, n: s.n }))); return (a, z) => l.filter(s => s.a < z - 0.12 && s.z > a + 0.12); };
 // a voice that holds a semitone against the tune would spoil it, so it is left out
 function apart(notes, p, from, len, part) {
