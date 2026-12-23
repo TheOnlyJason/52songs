@@ -1,4 +1,3 @@
-// Keeps what the engine plays: for browsers that can only export a song by playing it through once. Its own output stays silent.
 const N = 128 * 128;
 registerProcessor('tape', class extends AudioWorkletProcessor {
   constructor() { super(); this.n = 0; }

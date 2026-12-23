@@ -3,6 +3,7 @@
 // Times in a project are beats. compile() returns events in beats with every engine argument already in the unit the
 // engine wants (tempo-scaled arguments in seconds). Format of a project: studio/README.md.
 
+import { bends } from './mixer/lines.js';
 import { isSampler, zoned } from './zones.js';
 import * as B from './bend.js';
 import { timed as timing } from './times.js';
@@ -135,6 +136,7 @@ export function endings(clips, pats) {
  *   opts.plain    without the time effects
  * Returns {spb, from, to, end, notes, insts, dips, times}: `end` is the beat at which the last note has died away
  *   notes: {t, end, track, unit, layers, clip, note, n, was?}   unit = effect target: a unit number (always on) or an instance key; was: {t, layers} of a note that began before `from`, as it began
+ *   lines: {t, track, v, d}   volume curves (mixer/lines.js), only when there are any; not for a loop that plays alone, nor with opts.level false
  *   insts: {key, track, unit, up, t0, t1, a, ctl}         effects that must start at a given moment (sweeps, tempo-synced ones)
  * Muted tracks are included (the player mutes them live); muted clips are not.
  * A block that was cut inside its loop ends there: held notes stop with it, unless the next block goes on with the loop at that very
@@ -176,8 +178,9 @@ export function compile(project, opts = {}) {
   for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
   const moving = [...project.tracks.flatMap(t => t.rack || []), ...(project.mix?.rack || [])].some(u => !u.off && /^studio_(pulse|sweep)$/.test(u.fx)), until = Math.min(to, notes.reduce((m, n) => Math.max(m, n.end), from)), sync = [];   // effects that move with the song hear of every bar
   if (moving) for (let b = from; b <= until; b = (Math.floor(b / project.bar + EPS) + 1) * project.bar) sync.push({ t: b - base, beat: b });
+  const lines = opts.pattern || opts.level === false ? [] : bends(project, from, to);
   if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
-  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}) };
+  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}), ...(lines.length ? { lines } : {}) };
 }
 
 /** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late. A glide that has begun goes on from where it is by then */

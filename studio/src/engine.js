@@ -1,5 +1,3 @@
-// The sound engine: SuperSonic (scsynth, the synthesizer behind Sonic Pi, compiled to WebAssembly) with the synths,
-// effects and samples of the songs. Used by the live player and by the file export.
 import { Alloc, outlet } from './session.js';
 import { defOf } from './compile.js';
 import { ownFiles } from './model.js';
@@ -71,11 +69,8 @@ export class Engine {
   }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */
   ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || project.samples[k].src?.startsWith('own:')) && [...ownFiles(project)].every(([s, src]) => this.lost.has(src) || (this.bufs[s] !== undefined && this.from.get(s) === src)) && (!project.scale.piano || this.tuned); }
-  /** the engine's clock in seconds */
   now() { return this.osc.ntpNow(); }
-  /** how far the sound is worked out ahead of the clock, in seconds */
   lead() { return Math.min(Math.max((this.sc.getMetrics()?.clockDriftUs || 0) / 1e6, 0), 1); }
-  /** send messages to be carried out at a time (or now); large sets go in several bundles */
   send(msgs, at) {
     for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at ?? this.now(), msgs.slice(i, i + 40)));
   }
