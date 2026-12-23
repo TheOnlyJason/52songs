@@ -70,7 +70,7 @@ export class Ghost {
   }
   /** a change to the whole loop goes through Take Diff, which shows it before and after; what may be covered by a longer loop is said as always */
   offer(s, title, versions, end) {
-    const { app } = this, ids = app.project.clips.filter(c => c.p === s.pattern).map(c => c.id), was = s.q.len; if (this.heard) this.unhear(true); const take = app.takes?.propose({ tool: 'Ghostwriter', title, versions }); if (!take) return; const q = app.index.pats.get(s.pattern); if (q && q.len > was + 1e-3) app.do.blocks.landed(ids); this.now(); if (q && end && this.view.open?.q === q) this.reveal(Math.min(end, q.len));
+    const { app } = this, ids = app.project.clips.filter(c => c.p === s.pattern).map(c => c.id), was = s.q.len; if (this.heard) this.unhear(true); const take = app.takes?.propose({ tool: 'ghost', title, versions }); if (!take) return; const q = app.index.pats.get(s.pattern); if (q && q.len > was + 1e-3) app.do.blocks.landed(ids); this.now(); if (q && end && this.view.open?.q === q) this.reveal(Math.min(end, q.len));
   }
   /** a rough loop goes on to a proper ending, in the key and in time: three ways */
   finish() {
