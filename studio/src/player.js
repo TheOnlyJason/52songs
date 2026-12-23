@@ -176,7 +176,7 @@ export class Player {
 
   /** play one note as this block would: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */
   async audition(clip, note, track) {
-    const p = this.project, max = 1.1 * p.bpm / 60, asleep = this.status !== 'ready' || this.ctx.state !== 'running'; const t = Date.now();
+    const p = this.project, max = (note.s ? 3 : 1.1) * p.bpm / 60, asleep = this.status !== 'ready' || this.ctx.state !== 'running'; const t = Date.now();
     try { await this.wake(); await this.resuming; if (!this.engine.ready(p)) await this.engine.prepare(p); if (this.live !== p && this.project === p) this.take(); } catch { return; } if (asleep && Date.now() - t > 1500) return;
     const c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0, l: Math.min(note.l || 0.5, max) }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: 1, off: 0, mute: false }] };
     const e = this.engine, s = this.session, when = e.now() + 0.02, comp = compile(tmp, { from: at }); if (!s) return; if (!this.playing) this.used = true;

@@ -3,11 +3,16 @@
 //   35: 1 E4 1 (day), 2 G#4 .5 (one,), 2.5 F#4 .5 80%        position, pitch, length, level if not usual, sung syllable
 //   36-38,41: 1 E3+B3+E4 .5, 1.5 E3+B3+E4 .5                 a chord; bars with the same notes share a line
 //   35-36: Kick x--- x--- x--- x--- / Snare ---- X--- ---- X---      drums: one sign per step, X loud, x usual, o soft
+//   35: 1 E2 2 [E2@0 E2@1.5 G2@2]                                    the pitch line of a note (bend.js): pitch@counts after the start of the note, it slides smoothly
+//                                                                    from one to the next. G2@2:straight, :late or :early, G2+.3 for 0.3 semitones above G2;
+//                                                                    ~.4@1x5.5+.5 in the same brackets is vibrato: .4 semitones, from count 1 after the start,
+//                                                                    5.5 times a second, growing for half a count. [] takes a line away
 //   37: Tick at 1X 2.1 3.32o                                          hits beside the grid: their positions, X and o as above
 //
 // A bar has as many counts as people count in it: 4 quarter notes in 4/4, 6 eighths in 6/8. The first is 1. Pitches are what
 // sounds, the shifts of the block and the track included. Pure functions.
 import { index, rowOf, round } from './model.js';
+import { tidy, valid } from './bend.js';
 import { isCompound, noteName, parseKey } from './theory.js';
 
 const EPS = 1e-4, NEAR = 0.03;   // beats: two notes this close start together
@@ -53,6 +58,22 @@ const sign = (v, normal) => v >= normal * 1.18 ? 'X' : v <= normal * 0.72 ? 'o' 
 /** what a sign stands for, against the usual level of its row */
 export const LOUD = { X: 1.3, x: 1, o: 0.55 };
 
+const WAY = { straight: 0, late: 4, early: -4 }, wayName = c => Object.keys(WAY).find(k => WAY[k] === c) ?? short(c);
+/** the pitch line of a note that sounds at pitch n, as text */
+export function lineText(p, s, n, key = parseKey(p.key)) {
+  const u = unit(p), pts = (s.p || []).map(([t, up, c]) => { const x = n + up, r = Math.round(x), d = short(x - r); return `${noteName(r, key)}${d === '0' || d === '-0' ? '' : `${d[0] === '-' ? '' : '+'}${d}`}@${short(t / u)}${c === undefined ? '' : `:${wayName(c)}`}`; }), v = s.v;
+  return `[${[...pts, ...(v ? [`~${short(v[1])}@${short(v[0] / u)}x${short(v[2])}${v[3] ? `+${short(v[3] / u)}` : ''}`] : [])].join(' ')}]`;
+}
+/** the other way round; null: none ('[]'); a string: what is wrong with it */
+export function readLine(p, text, n) {
+  const u = unit(p), out = {}; for (const w of text.replace(/^\[|\]$/g, '').split(/[\s,]+/).filter(Boolean)) {
+    const v = /^~(\d*\.?\d+)(?:@(\d*\.?\d+))?(?:x(\d*\.?\d+))?(?:\+(\d*\.?\d+))?$/.exec(w); if (v) { out.v = [exact(+(v[2] || 0)) * u, +v[1], +(v[3] || 5.5), exact(+(v[4] || 0)) * u]; continue; }
+    const m = /^([A-Ga-g][#♯b♭x]*-?\d)([+-]\d*\.?\d+)?@(\d*\.?\d+)(?::(smooth|straight|late|early|-?\d*\.?\d+))?$/.exec(w), x = m && pitch(m[1]); if (!m || x === null) return `"${w}" in the pitch line is not pitch@count, as in [E2@0 G2@1.5]`;
+    (out.p ||= []).push([exact(+m[3]) * u, x + +(m[2] || 0) - n, ...(m[4] && m[4] !== 'smooth' ? [WAY[m[4]] ?? +m[4]] : [])]);
+  }
+  if (out.p) out.p.sort((a, b) => a[0] - b[0]); return out.p || out.v ? out : null;
+}
+
 const steps = p => isCompound(p) ? [2, 4, 1] : [4, 3, 8, 6];   // per count: 16ths, then triplets, then finer
 function drumBar(p, track, hits, normal, start) {
   const u = unit(p), n = counts(p), rows = new Map(); for (const h of hits) { if (!rows.has(h.row)) rows.set(h.row, []); rows.get(h.row).push(h); }
@@ -66,10 +87,10 @@ const group = (s, n) => s.match(new RegExp(`.{1,${Math.round(n)}}`, 'g')).join('
 export const level = m => { const v = m.v ?? 1; return Math.abs(v - 1) > 0.15 ? `${Math.round(v * 100)}%` : ''; };
 export function noteBar(p, notes, key, start, over) {
   const u = unit(p), out = []; for (const h of notes) {
-    const l = len(p, h.m.l, over), v = level(h.m), e = out.at(-1);
-    if (e && Math.abs(e.t - h.t) < NEAR && e.l === l && e.v === v && !(e.w && h.m.w)) { e.n.push(noteName(h.n, key)); e.w ||= h.m.w; } else out.push({ t: h.t, n: [noteName(h.n, key)], l, v, w: h.m.w });
+    const l = len(p, h.m.l, over), v = level(h.m), e = out.at(-1), s = h.m.s && lineText(p, h.m.s, h.n, key);
+    if (e && Math.abs(e.t - h.t) < NEAR && e.l === l && e.v === v && !s && !e.s && !(e.w && h.m.w)) { e.n.push(noteName(h.n, key)); e.w ||= h.m.w; } else out.push({ t: h.t, n: [noteName(h.n, key)], l, v, w: h.m.w, s });
   }
-  return out.map(e => `${short((e.t - start) / u + 1)} ${e.n.join('+')} ${e.l}${e.v && ` ${e.v}`}${e.w ? ` (${e.w})` : ''}`).join(', ');
+  return out.map(e => `${short((e.t - start) / u + 1)} ${e.n.join('+')} ${e.l}${e.v && ` ${e.v}`}${e.s ? ` ${e.s}` : ''}${e.w ? ` (${e.w})` : ''}`).join(', ');
 }
 /** 35, 36, 37, 41 -> '35-37,41' */
 export function barList(l) { const out = []; for (const b of l) { const r = out.at(-1); if (r && r[1] === b - 1) r[1] = b; else out.push([b, b]); } return out.map(([a, b]) => a === b ? `${a}` : `${a}-${b}`).join(','); }
@@ -100,7 +121,7 @@ const value = s => { const m = /^(\d*\.?\d*)(?:\/(\d+))?$/.exec(s); return m && 
 function pieces(s, sep) { const out = ['']; let deep = 0; for (const c of s) { if (c === '(') deep++; if (c === ')') deep = Math.max(deep - 1, 0); if (!deep && sep.includes(c)) out.push(''); else out[out.length - 1] += c; } return out.map(x => x.trim()).filter(Boolean); }
 
 /**
- * Lines as toText() writes them -> {bars: Map bar number -> notes [{t, n | row, l?, v?, w?}], wrong: [what could not be read, in words]}.
+ * Lines as toText() writes them -> {bars: Map bar number -> notes [{t, n | row, l?, v?, w?, s?}], wrong: [what could not be read, in words]}.
  * t is in beats of the song, l in beats, with the overlap that is usual on the track (tail); v is a level, for drums against the usual one (LOUD). Bars that are named without notes ('36: -') are there with an empty list.
  */
 export function fromText(p, id, text) {
@@ -117,7 +138,8 @@ export function fromText(p, id, text) {
   return { bars, wrong };
 
   function tones(body, at) {
-    const out = []; for (const s of pieces(body, ',;\n')) {
+    const out = []; let ln; for (const s0 of pieces(body.replace(/\[[^\]\n]*\]/g, m => m.replace(/[,;]/g, ' ')), ',;\n')) {
+      ln = /\[[^\]]*\]/.exec(s0)?.[0]; const s = ln === undefined ? s0 : s0.replace(ln, ' ').replace(/\s+/g, ' ').trim();
       const w = /\(([^)]*)\)\s*$/.exec(s), v = /(?:^|\s)(\d+)\s*%/.exec(s), [pos, name, l, ...rest] = s.replace(/\([^)]*\)\s*$/, '').replace(/(^|\s)\d+\s*%/, ' ').trim().split(/\s+/).join(' ').replace(/\s*\+\s*/g, '+').split(' ');
       const c = value(pos || ''); if (/^(r|rest|-|–)$/i.test(name || '') || /^(r|rest)$/i.test(pos || '')) continue;
       const ns = (name || '').split('+').map(pitch), long = l === undefined ? null : value(l);
@@ -125,10 +147,11 @@ export function fromText(p, id, text) {
       if (c < 1 || c >= n + 1) { bad(`${at}: "${s.slice(0, 60)}" begins at ${short(c)}, but the counts of a bar go from 1 to just under ${n + 1}`); continue; }
       if (ns.some(x => x < 12 || x > 115)) { bad(`${at}: ${name} is out of reach (C0 to G8)`); continue; }
       if (long !== null && !(long > 0 && long <= 400)) { bad(`${at}: "${s.slice(0, 60)}" has no usable length`); continue; }
-      ns.forEach((x, i) => out.push({ t: (c - 1) * u, n: x, ...(long === null ? {} : { l: long * u }), ...(v ? { v: Math.min(+v[1] / 100, 4) } : {}), ...(w && !i ? { w: w[1].trim() } : {}) }));
+      const line = ln === undefined ? undefined : readLine(p, ln, ns[0]); if (typeof line === 'string' || (line && !valid(tidy(line, 1e3)))) { bad(`${at}: ${typeof line === 'string' ? line : `the pitch line ${ln.slice(0, 60)} is out of reach`}`); continue; }
+      ns.forEach((x, i) => out.push({ ...(line === undefined ? {} : { s: line }), t: (c - 1) * u, n: x, ...(long === null ? {} : { l: long * u }), ...(v ? { v: Math.min(+v[1] / 100, 4) } : {}), ...(w && !i ? { w: w[1].trim() } : {}) }));
     }
     const times = [...new Set(out.map(e => e.t))].sort((a, b) => a - b); for (const e of out) if (e.l === undefined) { const next = times.find(t => t > e.t + EPS); e.l = next === undefined ? u : next - e.t; }   // without a length a note lasts until the next one
-    for (const e of out) e.l = round(Math.max(e.l + over, 0.05)); return out;
+    for (const e of out) { e.l = round(Math.max(e.l + over, 0.05)); if (e.s) e.s = tidy(e.s, e.l) ?? null; } return out;
   }
   function hits(body, at) {
     const out = []; for (const s of pieces(body, ',;/\n')) {
