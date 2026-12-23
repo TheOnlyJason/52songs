@@ -208,5 +208,5 @@ export class Rack extends Board {
 }
 
 export function install(app) {
-  app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, open: host => app.rack = new Rack(host, app) });
+  app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, help: 'Every instrument of a section as a row. Click steps to build drums while it plays; the notes of the others open in the piano roll. Add gives you more sounds.', open: host => app.rack = new Rack(host, app) });
 }
