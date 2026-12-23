@@ -12,7 +12,7 @@ const nudge = (a, b) => {
 };
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = this.evened = 1; this.round = null; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = []; this.voices = []; this.dips = []; this.glides = [];
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = this.evened = 1; this.hint = 'playback'; this.fingers = new Set(); this.round = null; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = []; this.voices = []; this.dips = []; this.glides = [];
     document.addEventListener('visibilitychange', () => this.playing && this.tick());   // hidden pages get few timer calls: send more at once
     for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, () => { if (this.status === 'loading' && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }, true);   // iPhone: sound may start when the finger goes up, not when it comes down
   }
@@ -23,7 +23,7 @@ export class Player {
   load(project) { this.stop(true); this.retire(); this.project = project; this.levels = trackLevels(project); this.rest = this.home = 0; this.loop = null; this.pattern = this.clip = null; this.live = this.coming = null; this.turned = 0; if (this.engine) { this.waking = null; if (this.status === 'loading') { this.status = 'off'; this.tell('status'); } } }
   /** the sound context, made inside a click: what it is to play can come later. false: this browser cannot */
   allow() {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return false; } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; const c = this.ctx; c.onstatechange = () => { if (c === this.ctx && this.playing && c.state !== 'running') this.pause(); }; }   // iPhone: sound also in silent mode; a call or Siri takes the sound away: pause, or everything missed would play at once afterwards
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return false; } this.ctx = new AC({ sampleRate: 44100, latencyHint: this.hint }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; const c = this.ctx; c.onstatechange = () => { if (c === this.ctx && this.playing && c.state !== 'running') this.pause(); }; }   // iPhone: sound also in silent mode; a call or Siri takes the sound away: pause, or everything missed would play at once afterwards
     return true;
   }
   /**
@@ -37,15 +37,17 @@ export class Player {
     this.status = 'loading'; this.progress = 0; this.tell('status');
     const project = this.project, job = this.waking = (async () => {
       try {
-        await this.resuming; this.engine ||= await Engine.create(this.ctx);
+        await this.resuming; if (!this.engine) { const { ctx } = this, made = await Engine.create(ctx); if (this.ctx === ctx) this.engine ||= made; if (this.engine !== made) made.shutdown(); if (this.ctx !== ctx) return this.waking || this.wake(); }
         if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); }
-        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true, quick: this.quick });
+        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true, quick: this.trying });
         if (this.waking !== job) return this.waking || this.wake(); if (!this.engine.ready(this.project)) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song, or a version with other sounds, was opened meanwhile
         this.fresh(); this.status = 'ready'; this.tell('status'); this.idle();
       } catch (e) { if (this.waking === job) { this.waking = null; if (!this.engine) { this.ctx?.close().catch(() => {}); this.ctx = null; } this.fail(e); } throw e; }   // a sound context remembers a file that did not come: the next try needs a new one
     })();
     return job;
   }
+  /** a sound that follows the finger at once, for playing live: that takes another sound context, and the engine again. It stays until the page is loaded again */
+  async quick() { if (this.hint === 'interactive') return this.wake(); this.hint = 'interactive'; const { ctx, engine } = this; if (ctx) { if (this.playing) this.pause(); this.turn++; this.status = 'off'; this.ctx = this.engine = this.session = this.waking = this.meter = this.live = this.coming = null; clearTimeout(this.sure); this.gone = []; setTimeout(() => { try { engine?.shutdown(); } catch { /* gone already */ } ctx.close().catch(() => {}); }, 400); } return this.wake(); }
   fail(e) { this.error = e; this.status = 'failed'; this.tell('status'); }
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
@@ -57,15 +59,16 @@ export class Player {
   surely(m) { this.gone = [...this.gone, ...(m || [])].slice(-400); const now = m || this.gone; if (now.length) this.engine.send(now); clearTimeout(this.sure); this.sure = setTimeout(() => { this.gone = []; }, 1000); }
 
   /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
-  async play(from, wait = 0) {
+  async play(from, { wait = 0 } = {}) {   // wait: seconds of silence before it, for a count-in
+    if (this.playing) this.tell('jump');
     this.leave?.();
     const turn = ++this.turn, awake = async () => { for (;;) { const w = this.wake(); await w; await this.resuming; if (turn !== this.turn) return false; if (this.session) return true; if (this.waking === w) this.waking = null; } }; if (!await awake()) return;   // a version with other sounds can come while it waits
     if (this.pattern && !this.has(this.live, this.pattern) && this.has(this.project, this.pattern)) { await this.engine.prepare(this.project); if (turn !== this.turn || !await awake()) return; if (this.engine.ready(this.project)) this.take(); }
     const r = this.region; from ??= this.rest;
-    if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
+    if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3 && !this.endless) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
     if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); if (!this.session && !await awake()) return; }
-    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + wait + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
+    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead() + wait; this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play'); return first;   // working out the song takes a slow phone longer than those 0.12 s
   }
   has(p, id) { return Boolean(p?.patterns.some(q => q.id === id)); }
   /** the loop that plays alone: the open one, or the one before it until the version that has it sounds */
@@ -97,10 +100,10 @@ export class Player {
         r.i++;
       }
       this.sent = until; if (r.to === Infinity || time(r.to) >= until) break;
-      const t1 = time(r.to), kd = 2; for (const k of this.session.timed) e.send(this.session.closeInst(k), this.ringing(k, t1) + kd);
+      const t1 = time(r.to), kd = 2; for (const k of this.session.timed) if (!this.fingers.has(k)) e.send(this.session.closeInst(k), this.ringing(k, t1) + kd);
       this.round?.(t1); const next = this.run(this.region ? this.region[0] : r.to, t1); this.wind(next, t1); this.runs.push(next); if (this.runs.length > 4) this.runs.shift();
     }
-    const r = this.runs[this.runs.length - 1]; if (r.to === Infinity && r.i >= r.list.length && e.now() > r.t0 + (r.end - r.from) * r.spb + 0.4) this.stop();
+    const r = this.runs[this.runs.length - 1]; if (!this.endless && r.to === Infinity && r.i >= r.list.length && e.now() > r.t0 + (r.end - r.from) * r.spb + 0.4) this.stop();
   }
   /** time effects that are under way at time t, where the song goes on with `run`: they end, unless that has them too. on: at the same place of the song */
   wind(run, t, on) { const has = new Map(run.list.filter(a => a.tape?.first && a.t < run.from + 1e-3).map(a => [a.tape.lane, a.tape.text])); if (on) for (const [lane, s] of this.session.tapes) if (has.get(lane) === s.text) has.set(lane, null); const m = this.session.rewind(t, new Set(has.keys()), on && new Set([...has].filter(([, x]) => x === null).map(([l]) => l))); if (m.length) this.engine.send(m, t); }
@@ -110,7 +113,7 @@ export class Player {
   splice() {
     const e = this.engine, T = Math.max(this.sent, this.turned || 0, e.now() + 0.02 + e.lead()), r = this.runs[this.runs.length - 1], at = Math.max(r.from + (T - r.t0) / r.spb, r.from); this.dirty = false;
     const reg = this.region, from = reg && at >= reg[1] ? reg[0] : at, n = this.run(from, T, from === at, from === at ? r.past : from), kept = new Set(n.list.filter(a => a.k === 0).map(a => a.i.key));
-    for (const k of this.session.timed) if (!kept.has(k)) e.send(this.session.closeInst(k), this.ringing(k, T) + 2);
+    for (const k of this.session.timed) if (!kept.has(k) && !this.fingers.has(k)) e.send(this.session.closeInst(k), this.ringing(k, T) + 2);
     for (const a of n.list) if (a.line?.first && from === at) a.t = from; else if (a.k > 2) a.t = Math.max(a.t, from + (this.ringing(a.i.key, 0) - T) / n.spb + 1 / n.spb); n.list.sort((a, b) => a.t - b.t || a.k - b.k);
     this.wind(n, T, from === at); if (from === at) { n.pass = r.pass; n.list = this.meet(n.list, at, T, r); } r.stop = T; this.runs.push(n); if (this.runs.length > 4) this.runs.shift();
   }
@@ -204,13 +207,24 @@ export class Player {
   setEvened(g) { if (g === this.evened) return; this.evened = g; if (this.session) this.engine.send(this.session.volume(this.output), Math.max(this.engine.now(), (this.turned || 0) + SOON)); }
   get output() { return this.volume * this.evened; }
 
+  /** a song of this one note, with effects of its own */
+  single(clip, note, track) {
+    const p = this.live && this.playing ? this.live : this.project, e = this.engine, c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0 }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: Math.max(note.l || 0, 1), off: 0, mute: false }] }, comp = compile(tmp, { from: at, level: false, plain: true }); if (!this.playing) this.used = true;
+    const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; }); return { comp, at };
+  }
+  /** a key goes down: the note sounds at once and until let() gets what this returns. null: nothing to play it with yet */
+  press(clip, note, track) {
+    const s = this.session, e = this.engine; if (!s || this.status !== 'ready') return null; if (this.ctx.state !== 'running') this.wake(); clearTimeout(this.sleep); const { comp, at } = this.single(clip, { ...note, l: 32 }, track), now = e.now(), on = [];
+    for (const a of acts(comp)) { if (a.k > 2) continue; for (const [dt, m] of perform(a, s)) if (m.length) { const t = now + (a.t - at) * comp.spb + dt; e.send(m, dt > 0 || a.t > at ? t : undefined); } if (a.k === 1 && a.n) { a.n.layers.forEach((la, k) => { if (a.n.ids[k] && held(la)) on.push({ id: a.n.ids[k], t: now + (la.dt || 0), rel: Math.min(Math.max(la.a.release || 0, 0.05), 2) }); }); } }
+    this.lights.push({ t: now, track, v: note.v ?? 1 }); for (const i of comp.insts) this.fingers.add(i.key); return { on, ends: acts(comp).filter(a => a.k > 2), s, at, spb: comp.spb, now };
+  }
+  let(h) { const e = this.engine; for (const a of h?.ends || []) this.fingers.delete(a.i.key); if (!h || h.s !== this.session || !e) return; const now = e.now(); let last = now; for (const { id, t, rel } of h.on) { const at = Math.max(now, t + SOON); e.send([['/n_set', id, 'amp_slide', rel, 'amp', 0]], at); e.send([['/n_free', id]], at + rel + 0.05); last = Math.max(last, at + rel); } for (const a of h.ends) for (const [dt, m] of perform(a, h.s)) if (m.length) e.send(m, last + 1.5 + dt); if (!this.playing) this.idle(); }
+
   /** play one note as this block would: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */
   async audition(clip, note, track) {
     const p = this.project, max = (note.s ? 3 : 1.1) * p.bpm / 60, asleep = this.status !== 'ready' || this.ctx.state !== 'running'; const t = Date.now();
     try { await this.wake(); await this.resuming; if (!this.engine.ready(p)) await this.engine.prepare(p); if (this.live !== p && this.project === p) this.take(); } catch { return; } if (asleep && Date.now() - t > 1500) return;
-    const c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0, l: Math.min(note.l || 0.5, max) }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: 1, off: 0, mute: false }] };
-    const e = this.engine, s = this.session, when = e.now() + 0.02, comp = compile(tmp, { from: at, level: false, plain: true }); if (!s) return; if (!this.playing) this.used = true;
-    const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; });
+    if (!this.session) return; const e = this.engine, when = e.now() + 0.02, { comp, at } = this.single(clip, { ...note, l: Math.min(note.l || 0.5, max) }, track), s = this.session;
     for (const [id, t] of this.heard) e.send([['/n_set', id, 'amp_slide', 0.03, 'amp', 0]], Math.max(when, t + SOON)); this.heard = [];   // the taste before this one ends here: a note pulled over many rows would pile up to a cluster
     for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { const t = when + (a.t - at) * comp.spb + dt; for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push([x[2], t]); e.send(m, t); }
     if (!this.playing) this.idle();

@@ -31,7 +31,7 @@ let opening = 0;
 const missing = (text, again) => { app.retry = again; say(text, { label: 'Try again', run: again }, 0); };
 async function open(week, was = {}) {
   const turn = ++opening, own = isOwn(week); store.save(); let p; if (own) { try { p = was.project && checked(was.project); } catch { /* not usable */ } p ||= await store.load(week); if (!p) return turn === opening && missing('This song could not be loaded. Is the connection working?', () => open(week, was)); } else try { const r = await fetch(`./songs/w${week}.json`); if (!r.ok) throw new Error(r.status); p = await r.json(); } catch { return turn === opening && missing('This song could not be loaded. Is the connection working?', () => open(week, was)); }
-  if (turn !== opening) return; app.retry = null; store.save();   // what was changed while this song was on its way
+  if (turn !== opening) return; app.retry = null; app.player.pause(); store.save();   // what was changed while this song was on its way
   let now = null; if (!own) try { if (was.project?.src === p.src) now = checked(was.project); } catch { /* not usable */ } now ||= !own && store.mine(week, p.src);
   S().week = week; app.model.load(p, now); try { localStorage.setItem('52songs-studio/last', week); } catch { /* fine */ } const hash = own ? `#song-${week}` : `#week-${week}`; if (location.hash !== hash && (location.hash || week !== songs[0]?.week)) history.replaceState(null, '', hash); document.body.classList.toggle('own', own);
   const q = app.project, hook = q.sections.find(s => s.hook) || q.sections[0], x = app.index, inHook = c => c.t >= hook.t - 2 && c.t < hook.t + hook.len, voice = q.tracks.find(t => t.role === 'vocal');
