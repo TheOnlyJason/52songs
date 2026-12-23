@@ -23,6 +23,11 @@ export const EFFECTS = [
   { id: 'autotune', name: 'Auto-tune', fx: 'studio_tune', about: 'Pulls a single voice to the nearest note', a: { mix: 1, speed: 0.03, keys: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'speed', name: 'Speed', choices: [['Hard', 0.003], ['Fast', 0.03], ['Natural', 0.12]] }, { k: 'keys', name: 'Notes', choices: [["The song's key", 0], ['All twelve', 4095]] }] },
   { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
 ];
+/** a number as people type it ("-4.5", "1.2k", "180 Hz", "30 % darker"), within the range of the knob; null: not a number */
+export function typed(n, text) {
+  const s = String(text).replace(/[−–]/g, '-').replace(',', '.'), m = /-?\d*\.?\d+/.exec(s); if (!m) return null; let v = +m[0]; const lo = Math.min(n.lo, n.hi), hi = Math.max(n.lo, n.hi);
+  if (n.unit === '%') return valueAt(n, v / 100); if (n.unit === '±') v = v / 100 * (/dark|narrow/.test(s) ? -1 : 1); else if (n.unit === 'out') v += 10.46; else if (n.unit === 's') v /= 1000; else if (n.unit === 'Hz' && /\dk|\d k/i.test(s)) v *= 1000; return clamp(v, lo, hi);
+}
 const byId = new Map(EFFECTS.map(e => [e.id, e])), ALSO = { echo: 'delay', pingpong: 'delay', drive: 'distortion', overdrive: 'distortion', saturation: 'distortion', fuzz: 'distortion', crusher: 'bitcrusher', bitcrush: 'bitcrusher', lofi: 'bitcrusher', filter: 'lowpass', lowpassfilter: 'lowpass', highpassfilter: 'highpass', lpf: 'lowpass', hpf: 'highpass', filtersweep: 'sweep', wah: 'sweep', pan: 'autopan', panner: 'autopan', slicer: 'gate', trancegate: 'gate', stutter: 'gate', widener: 'width', widening: 'width', stereowidth: 'width', stereo: 'width', pitchcorrection: 'autotune', tune: 'autotune', hall: 'reverb', room: 'reverb', limit: 'limiter', maximizer: 'limiter' };
 export const effectNamed = s => { const w = String(s).toLowerCase().replace(/[^a-z]+/g, ''); return byId.get(w) || byId.get(ALSO[w]) || null; };
 /** several share one engine effect and differ in a fixed argument; null: a tool brought one that is not in this list */
@@ -56,6 +61,14 @@ export function addEffect(p, id, e, a = {}) {
   const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
   const q = { ...p, scale: { ...p.scale, [`fx_${e.fx}`]: e.scale || [] } }; return [setRack(q, id, l => [...l, { i, fx: e.fx, a: now }]), i];
 }
+// Sonic Pi's own effects mix fully unless told otherwise, its reverbs at 0.4
+const fully = u => /^g?verb|reverb$/.test(u.fx) ? 0.4 : 1, mixOf = u => u.a.mix ?? fully(u), builtList = (p, id) => (id === MIX ? p.master : channelOf(p, id)?.fx) || [];
+/** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song} */
+export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
+export function setBuilt(p, id, fx, v) { const now = builtIn(p, id).find(o => o.fx === fx)?.v || 0, l = builtList(p, id).map(u => u.fx === fx ? { ...u, a: { ...u.a, mix: M3(clamp(now > 0.001 ? mixOf(u) * v / now : v, 0, 1)) } } : u); return id === MIX ? { ...p, master: l } : setChannel(p, id, { fx: l }); }
+/** without equalizer, compressor, effects and "make room"; the whole mix: all channels */
+export const plain = (p, id) => { const none = { strip: undefined, rack: undefined }, off = (q, k) => setChannel(q, k, { ...none, duck: undefined }); return id === MIX ? p.tracks.reduce((q, t) => off(q, t.id), setChannel(p, MIX, none)) : off(p, id); };
+export const settingsOf = (p, id) => { const { strip, rack } = channelOf(p, id) || {}; return { strip, rack }; };
 export const setEffect = (p, id, i, a) => setRack(p, id, l => l.map(u => u.i === i ? { ...u, a: { ...u.a, ...a } } : u));
 export const switchEffect = (p, id, i, on) => setRack(p, id, l => l.map(u => { if (u.i !== i) return u; const { off, ...rest } = u; return on ? rest : { ...rest, off: 1 }; }));
 export const removeEffect = (p, id, i) => setRack(p, id, l => l.filter(u => u.i !== i));

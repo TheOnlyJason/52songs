@@ -1,5 +1,7 @@
 import * as M from '../model.js';
 import * as P from './plan.js';
+import { apply } from '../ops.js';
+import { dialog } from '../ui.js';
 import { gridBeats } from '../theory.js';
 import { blobs } from '../blobs.js';
 import { look, store } from '../record/files.js';
@@ -20,6 +22,7 @@ export class Voicing {
   }
   get k() { return this.now?.of?.k ?? 1; }
   get x() { return this.now?.of?.x; }
+  get up() { return this.now?.of?.up ?? 0; }
   get due() { const of = this.now?.of; return Boolean(of?.due && !this.failed.has(of)); }
   get notes() { const of = this.now?.of; if (!of) return this.found; if (this.read?.of !== of) this.read = { of, notes: P.unpack(of.notes) }; return this.read.notes; }
   get changed() { return this.notes.some(n => !P.plain(n)) || this.k !== 1; }
@@ -43,9 +46,9 @@ export class Voicing {
   }
   /** fn(notes) -> notes; more: {k, x, merge}. The notes in the song change at once, the sound follows as soon as it is sung: so undo, another edit or another song cannot lose anything */
   edit(label, fn, { merge, also = p => p, ...more } = {}) {
-    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k) return also(n.p) === n.p ? false : app.edit(label, also);
+    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x, up = more.up ?? this.up; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k && up === this.up) return also(n.p) === n.p ? false : app.edit(label, also);
     if (k > LONGER || k < 1 / LONGER) return void app.say('The recording cannot be stretched any further');
-    const plain = k === 1 && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
+    const plain = k === 1 && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(up ? { up } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
     return app.edit(label, p => also(P.planned(p, n.name, of, plain ? { src: n.root, dur: n.long } : null)), merge ? { merge: `voice ${merge}` } : {});
   }
 
@@ -58,18 +61,35 @@ export class Voicing {
   }
   async fix(clip, x = 0.5) {
     const { app } = this, show = await this.open(clip); if (!show) return false;
-    const was = this.notes, key = app.project.key; if (!this.edit('tune a recording to the key', l => P.fix(l, app.key.pcs, x), { x })) { app.say(`It is in tune with ${key} already`, show, 7000); return false; }
-    const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length; app.say(`In tune with ${key}: ${n} of ${was.length} notes moved`, show, 9000); return true;
+    return this.tune(x, show);
+  }
+  /** where the voice belongs when it was sung in another key than the song's: {up, pcs, also} for edit(), or null when the person leaves it */
+  async place() {
+    const { app, turn } = this, { up } = this, pcs = app.key.pcs, stay = { up, pcs, also: p => p }, k = up || this.x !== undefined ? 0 : P.foreign(this.notes, app.key); if (!k) return stay;
+    const p = app.project, song = apply(p, [{ op: 'key', by: k }]).project; let to = null;
+    await new Promise(ok => { const d = dialog(`You sang this in ${song.key}`, `<p>The song is in ${p.key}. What shall move?</p>`, [{ label: `The voice, ${M.step(-k)}`, main: true, run: () => { to = { ...stay, up: -k }; } }, { label: `The song, to ${song.key}`, run: () => { to = { up, pcs: new Set([...pcs].map(v => (v + k + 12) % 12)), also: q => apply(q, [{ op: 'key', by: k }]).project }; } }, { label: 'Nothing, tune it as it is', run: () => { to = stay; } }], { light: true }); d.addEventListener('close', ok, { once: true }); });
+    if (this.turn !== turn || !this.now || app.project !== p) return null; if (!to) app.say('Left as it was sung'); return to;
+  }
+  async tune(x, show) {
+    const { app } = this, w = await this.place(); if (!w) return false; const was = this.notes; if (!this.edit('tune a recording to the key', l => P.fix(l, w.pcs, x, null, w.up), { x, up: w.up, also: w.also })) { app.say(`It is in tune with ${app.project.key} already`, show, 7000); return false; }
+    const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length; app.say(`In tune with ${app.project.key}: ${n} of ${was.length} notes moved`, show, 9000); return true;
   }
 
   /** one click after singing: in tune, in time and at a level in front of the band, as one step. Resolves with true when anything was changed */
   async finish(clip, x = 0.5) {
-    const { app } = this, show = await this.open(clip); if (!show) return false; const { turn } = this, before = app.project; app.say('Listening to it with the band', null, 0); const { levelled, seat } = await import('./seat.js'), sits = await seat(before, clip).catch(e => { console.error(e); return null; }); if (this.turn !== turn || !this.now) return false;
+    const { app } = this, show = await this.open(clip); if (!show) return false; const w = await this.place(); if (!w) return false; const { turn } = this, before = app.project; app.say('Listening to it with the band', null, 0); const { levelled, seat } = await import('./seat.js'), sits = await seat(before, clip).catch(e => { console.error(e); return null; }); if (this.turn !== turn || !this.now) return false;
     const n = this.now, p = n.p, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * n.spb > 0.11) || 1, beat = t => n.base + t / n.spb, sec = b => (b - n.base) * n.spb, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
-    const next = P.inTime(P.fix(was, app.key.pcs, x), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, also: q => level ? levelled(q, n.q.id, sits.g) : q })) { app.say('It sits in the song already', show, 7000); return false; }
+    const next = P.inTime(P.fix(was, w.pcs, x, null, w.up), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { app.say('It sits in the song already', show, 7000); return false; }
     const tuned = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length, moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
-    app.say(`${tuned ? `${tuned} of ${was.length} notes tuned to ${p.key}` : `In tune with ${p.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${sits ? db ? `, ${Math.abs(db)} dB ${db > 0 ? 'louder' : 'softer'}` : ', level kept' : ', level not measured'}`, show, 9000); return true;
+    app.say(`${tuned ? `${tuned} of ${was.length} notes tuned to ${app.project.key}` : `In tune with ${app.project.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${sits ? db ? `, ${Math.abs(db)} dB ${db > 0 ? 'louder' : 'softer'}` : ', level kept' : ', level not measured'}`, show, 9000); return true;
   }
+
+  /** the whole recording higher or lower, at the same speed */
+  async move(clip, d) {
+    const { app } = this, show = await this.open(clip); if (!show) return false; const up = this.up + d; if (Math.abs(up) > 24) return app.say('Two octaves are the most');
+    if (!this.edit(`voice ${d > 0 ? 'up' : 'down'}`, l => P.whole(l, d), { up, merge: 'whole' })) return false; app.announce(up ? `The whole voice ${M.step(up)}` : 'The voice as high as it was sung'); return true;
+  }
+  upOf(clip) { const { app } = this, q = M.patternOf(app.project, clip), t = q && app.index.tracks.get(q.track); return t?.kind === 'audio' && q.notes.length ? app.project.samples[t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1)]?.of?.up || 0 : 0; }
 
   waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && !this.failed.has(of)) return { name, of }; } return null; }
   async work() {
