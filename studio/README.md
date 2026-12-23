@@ -8,6 +8,8 @@ moved, repeated, transposed, muted and mixed, heard at once, and exported.
 repository. What a person changes in the page is saved in the page's own database and applied to `song.rb` on request
 (see "Bringing changes back").
 
+**What it is growing into, who builds which part, and what every tool can rely on: `studio/PLAN.md`.** This file describes what is there.
+
 ## Build and test
 
 ```bash
@@ -22,6 +24,10 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
+bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it (logs in test/out/all)
+node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
+python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json
+python3 tools/studio_defs.py                    # compiles the studio's own synths, data/defs/*.py
 ```
 
 `dist/`, `vendor/`, `.cache/` and `test/out/` are git-ignored. A new song needs `week-XX/studio.json` (which layers form
@@ -83,6 +89,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   (splitting alone changes nothing). One-shot samples ring out.
 - Playback that starts inside a long note enters it where it is by then, a pitch glide or filter sweep included.
 - What a note sounds like: pitch `n + clip.tr + track.tr`, level `layer.amp * note.v * clip.g`, track level `track.vol`.
+- Mixer settings, effect slots, ducking, recordings (`kind: "audio"`), own songs, notes for the Brain: `studio/PLAN.md`, part 3.
 
 ## Modules (`src/`, plain ES modules, no build step)
 
@@ -100,6 +107,10 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
 | `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
 | `store.js` | saving: page database, copy in the browser |
+| `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
+| `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
+| `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
+| `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ jam/` | one folder per tool (`studio/PLAN.md`) |
 | `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`) |
 
 How a file is made: `renderSong()` runs the same engine in an `OfflineAudioContext` that stops every few milliseconds of sound until the

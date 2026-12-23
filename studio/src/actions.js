@@ -24,7 +24,7 @@ export function actions(app) {
   const below = ids => M.beneath(p(), ids).map(c => c.id), way = d => d < 0 ? 'down' : 'up';
   app.on(() => first());
   app.model.on(ch => {
-    if (ch.kind === 'load' || ch.kind === 'replace') { seen = []; return; } if (ch.whole) { seen = []; return void first(); } const f = seen.at(-1); if (ch.kind !== 'edit' || !f?.id || f.told || /^(delete|paste)/.test(ch.label)) return; const a = M.index(ch.prev).pats.get(f.id), b = x().pats.get(f.id), k = places(f.id), clip = s().clip;
+    if (ch.kind === 'load' || ch.kind === 'replace') { seen = []; return; } if (ch.whole || ch.quiet) { seen = []; return void first(); } const f = seen.at(-1); if (ch.kind !== 'edit' || !f?.id || f.told || /^(delete|paste)/.test(ch.label)) return; const a = M.index(ch.prev).pats.get(f.id), b = x().pats.get(f.id), k = places(f.id), clip = s().clip;
     if (a && b && (a.notes !== b.notes || a.len !== b.len) && k > 1 && x().clips.get(clip)?.p === f.id) { f.told = true; app.say(`Changed in all ${k} places where this loop plays`, { label: 'Only here', run: () => blocks.only(f, clip) }); }
   });
 

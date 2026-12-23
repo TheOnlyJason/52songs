@@ -1,12 +1,12 @@
 // Live playback: sends sounds to the engine a moment ahead of time, follows edits while playing, loops, plays single notes.
 import { Engine, STOPS } from './engine.js';
 import { compile } from './compile.js';
-import { Session, acts, perform, trackLevels, SOON } from './session.js';
+import { Session, acts, perform, shaped, stripArgs, trackLevels, SOON } from './session.js';
 import { lengthOf } from './model.js';
 
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
 /** sounds and effects a project is played with: another plan needs other mixers, and perhaps sounds that are not loaded yet */
-const plans = new WeakMap(), plan = p => { if (!plans.has(p)) plans.set(p, JSON.stringify([Object.keys(p.scale), Object.keys(p.samples), p.master, p.tracks.map(t => [t.id, t.fx.map(u => [u.fx, u.up, u.a, Boolean(u.on)])])])); return plans.get(p); };
+const plans = new WeakMap(), plan = p => { if (!plans.has(p)) plans.set(p, JSON.stringify([Object.keys(p.scale), Object.keys(p.samples), p.master, [p.mix?.rack || 0, shaped(p.mix)], p.tracks.map(t => [t.id, t.fx.map(u => [u.fx, u.up, u.a, Boolean(u.on)]), t.rack || 0])])); return plans.get(p); };
 
 export class Player {
   constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = [];
@@ -78,7 +78,7 @@ export class Player {
         if ((a.t >= r.to - 1e-6 && a.k !== 3) || (a.k === 1 && t < e.now() - 0.05)) { r.i++; continue; }   // past the repeated part, or missed while the computer stood still: not all of it at once now
         if (a.k === 3 && r.to < Infinity && a.t > r.to) { r.i++; continue; }   // effects still ringing at the loop's end are closed below
         for (const [dt, m] of perform(a, this.session)) if (m.length) e.send(m, t + dt);
-        if (a.k === 1) this.lights.push({ t, track: a.n.track, v: Math.min(a.n.note.v ?? 1, 1.2) });
+        if (a.k === 1 && a.n) this.lights.push({ t, track: a.n.track, v: Math.min(a.n.note.v ?? 1, 1.2) });
         r.i++;
       }
       this.sent = until; if (r.to === Infinity || time(r.to) >= until) break;
@@ -113,11 +113,17 @@ export class Player {
 
   /** the project was edited: levels at once, everything else with the next sounds */
   update(project) {
-    const old = this.project, only = old && old.clips === project.clips && old.patterns === project.patterns && old.bpm === project.bpm && project.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o?.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels
+    const old = this.project, only = old && old.clips === project.clips && old.patterns === project.patterns && old.bpm === project.bpm && ![old, project].some(p => p.tracks.some(t => t.duck)) && project.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o?.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels
     this.project = project; const now = trackLevels(project), was = this.levels || {}; this.levels = now;
     if (this.session && plan(old) !== plan(project)) { const at = this.position, on = this.playing; this.halt(); this.waking = null; if (on) this.play(at).catch(() => {}); else this.retire(); return; }   // a version from before the song itself was revised
-    if (this.session) { if (!this.playing) { if (this.session.project.bpm !== project.bpm) this.engine.send(this.session.retempo(project)); this.session.project = project; } for (const id in now) if (now[id] !== was[id]) this.engine.send(this.session.level(id, now[id])); }
+    if (this.session) { if (!this.playing) { if (this.session.project.bpm !== project.bpm) this.engine.send(this.session.retempo(project)); this.session.project = project; } for (const id in now) if (now[id] !== was[id]) this.engine.send(this.session.level(id, now[id])); this.reshape(old, project, now); }
     if (this.playing && !only) this.dirty = true;
+  }
+  /** channel settings (balance, tone, ducking, the whole mix) that changed: at once, while it plays */
+  reshape(old, project, levels) {
+    const same = (a, b) => JSON.stringify(stripArgs(a)) === JSON.stringify(stripArgs(b)) && shaped(a) === shaped(b), was = new Map(old.tracks.map(t => [t.id, t]));
+    for (const t of project.tracks) { const o = was.get(t.id); if (o && o !== t && !same(o, t)) this.engine.send(this.session.reshape(t, levels[t.id])); }
+    if (this.session.mixStrip !== undefined && !same(old.mix, project.mix)) this.engine.send([['/n_set', this.session.mixStrip, ...Object.entries(stripArgs(project.mix)).flat()]]); if ((old.mix?.vol ?? 1) !== (project.mix?.vol ?? 1)) this.engine.send(this.session.volume(this.volume));
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */
   setLoop(range) { this.loop = range; this.changed(); }

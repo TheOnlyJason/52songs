@@ -6,7 +6,7 @@
 
 export class View {
   constructor(host, app, { gutter = 0, top = 0, bottom = 0, label = '' } = {}) {
-    Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, slow: 1, drag: null, dirty: true, touched: 0, away: false, place: null });
+    Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, slow: 1, drag: null, dirty: true, touched: 0, away: false, place: null, layers: [] });
     host.classList.add('view');
     host.innerHTML = '<div class="scroll" tabindex="0" role="application"><div class="size"><div class="stick"><canvas></canvas><canvas></canvas></div></div></div>';
     this.scroll = host.firstChild; this.scroll.setAttribute('aria-label', label); this.size = this.scroll.firstChild; this.stick = this.size.firstChild; [this.back, this.over] = this.stick.children;
@@ -20,6 +20,13 @@ export class View {
     app.player.on(what => { if (what === 'play') { this.away = false; this.place = null; } });
     this.listen(); document.fonts?.addEventListener?.('loadingdone', () => this.lettering()); addEventListener('resize', () => this.ask());
   }
+
+  /**
+   * What tools draw over the panel: view.layers.push({paint(g, view) with the still picture, front(g, view) every frame, beats(view): how much room is needed, in beats,
+   *   hit(p, view): an object when something of the layer is at this point; then press, click, dbl, down, menu, cursor (hit, p, view) of the layer are asked, not the panel's}).
+   */
+  at(p) { for (const l of [...this.layers].reverse()) { const h = l.hit?.(p, this); if (h) return { ...h, layer: l }; } return this.hit(p); }
+  pass(what, h, p) { return h?.layer ? h.layer[what]?.(h, p, this) : this[what](h, p); }
 
   // ---- what a subclass provides
   get beats() { return 16; }           // content length
@@ -93,8 +100,8 @@ export class View {
   render() {
     if (!this.W) return; if (Math.min(window.devicePixelRatio || 1, 3) !== this.dpr) return this.fit(); const { g, f, dpr } = this;   // the window went to another screen, or the browser's zoom changed
     let wrong; try {
-      if (this.dirty) { this.dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H); this.paint(g); }
-      f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); f.textBaseline = 'middle'; f.textAlign = 'left'; this.front(f);
+      if (this.dirty) { this.dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H); this.paint(g); for (const l of this.layers) l.paint?.(g, this); }
+      f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); f.textBaseline = 'middle'; f.textAlign = 'left'; this.front(f); for (const l of this.layers) l.front?.(f, this);
     } catch (e) { wrong = e; this.dirty = true; for (const c of [this.back, this.over]) c.width = c.width; }   // a mistake while drawing must not leave its clipping behind: the panel would stay blank from then on
     if (this.app.player.playing || this.drag) { this.push(); this.ask(); } const once = wrong && !this.failed; this.failed = Boolean(wrong); if (once) this.ask(); if (wrong) throw wrong;
   }
@@ -111,17 +118,17 @@ export class View {
     const slop = p => p.touch ? 7 : 3, near = p => Math.hypot(p.x - tap.x, p.y - tap.y) < (p.touch ? 14 : 5);
     addEventListener('keydown', () => { tap.t = 0; }, true); addEventListener('pointerdown', e => { if (e.target !== el) tap.t = 0; }, true);   // two clicks with something else in between are no double click
     el.addEventListener('pointerdown', e => {
-      if (this.pinch) return; const p = this.local(e), hit = this.hit(p); this.touched = Date.now(); this.waiting = null; this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
+      if (this.pinch) return; const p = this.local(e), hit = this.at(p); this.touched = Date.now(); this.waiting = null; this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
       if (e.button === 2) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
-      down = { p, hit, at: e.timeStamp, moved: false, make: !p.touch || this.grabs(hit, p), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.down(hit, p);
-      if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down.lifted = true; this.menu(hit, p); } }, 480);   // a long touch opens the menu; moving on from there drags
+      down = { p, hit, at: e.timeStamp, moved: false, make: !p.touch || (hit?.layer ? Boolean(hit.layer.press) : this.grabs(hit, p)), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.pass('down', hit, p);
+      if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down.lifted = true; this.pass('menu', hit, p); } }, 480);   // a long touch opens the menu; moving on from there drags
     });
     el.addEventListener('pointermove', e => {
-      const p = this.local(e); this.touched = Date.now(); if (!down) { if (!p.touch) { const h = this.hit(p); el.style.cursor = this.cursor(h, p); this.over_?.(h, p); } return; }
+      const p = this.local(e); this.touched = Date.now(); if (!down) { if (!p.touch) { const h = this.at(p); el.style.cursor = this.pass('cursor', h, p) || 'pointer'; this.over_?.(h?.layer ? null : h, p); } return; }
       const way = Math.hypot(p.x - down.p.x, p.y - down.p.y), ms = Math.max(e.timeStamp - down.at, 1); if (!down.moved && !down.pan && way > slop(p)) {
         down.moved = true; clearTimeout(long); let h = down.hit;
         if (down.make && p.touch && !down.lifted && ms < 150 && way / ms > 0.3 && (/^(note|level|empty)$/.test(h?.kind) || (h?.kind === 'clip' && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)))) down.pan = [this.scroll.scrollLeft, this.scroll.scrollTop];   // a quick swipe scrolls, also on something that could be dragged; sideways a selected block always goes with the finger
-        else if (down.make || down.lifted) { if (down.lifted) { this.app.unmenu?.(); el.setPointerCapture(e.pointerId); } if (h?.edge && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)) h = { ...h, edge: null }; this.start = down.p; this.last = null; this.pushed = 0; this.part = {}; this.inside = performance.now(); this.drag = this.press(h, down.p); this.ask(); }   // up and down is never about an edge
+        else if (down.make || down.lifted) { if (down.lifted) { this.app.unmenu?.(); el.setPointerCapture(e.pointerId); } if (h?.edge && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)) h = { ...h, edge: null }; this.start = down.p; this.last = null; this.pushed = 0; this.part = {}; this.inside = performance.now(); this.drag = this.pass('press', h, down.p) || null; this.ask(); }   // up and down is never about an edge
       }
       if (down.pan) { this.scroll.scrollLeft = down.pan[0] + down.p.x - p.x; this.scroll.scrollTop = down.pan[1] + down.p.y - p.y; return; }
       if (this.drag) { this.last = p; this.drag.move(p); this.ask(); }
@@ -130,18 +137,18 @@ export class View {
       clearTimeout(long); if (!down) return; const p = this.local(e), d = down; down = null; if (d.pan) return;
       if (this.drag) { const g = this.drag; this.drag = null; g.end?.(p); this.redraw(); return; }
       if (d.moved || d.lifted) return; const now = Date.now();
-      if (now - tap.t < 380 && near(p)) { tap.t = 0; this.dbl(d.hit, p); } else { Object.assign(tap, { t: now, x: p.x, y: p.y }); this.click(d.hit, p); }
+      if (now - tap.t < 380 && near(p)) { tap.t = 0; this.pass('dbl', d.hit, p); } else { Object.assign(tap, { t: now, x: p.x, y: p.y }); this.pass('click', d.hit, p); }
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { clearTimeout(long); down = null; this.stop(); });
     el.addEventListener('pointerleave', () => { if (!down) this.over_?.(null, null); });
-    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; clearTimeout(long); down = null; this.stop(); const p = this.local(e); this.menu(this.hit(p), p); });
+    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; clearTimeout(long); down = null; this.stop(); const p = this.local(e); this.pass('menu', this.at(p), p); });
     this.scroll.addEventListener('contextmenu', e => { if (e.target === this.scroll) { e.preventDefault(); this.menuKey(); } });
     // one finger scrolls unless it is on something that can be grabbed, or has lifted it by a long touch; two fingers zoom and scroll
     const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => this.local({ clientX: (t[0].clientX + t[1].clientX) / 2, clientY: (t[0].clientY + t[1].clientY) / 2 });
     el.addEventListener('touchstart', e => {
       if (e.touches.length === 2) { e.preventDefault(); clearTimeout(long); down = null; this.stop(); const m = mid(e.touches); this.pinch = { d: dist(e.touches), zx: this.zx, beat: m.beat, y: m.y, top: this.scroll.scrollTop }; }
-      else if (e.touches.length === 1) { const p = { ...this.local(e.touches[0]), touch: true }; if (this.grabs(this.hit(p), p)) e.preventDefault(); }
+      else if (e.touches.length === 1) { const p = { ...this.local(e.touches[0]), touch: true }; const h = this.at(p); if (h?.layer ? h.layer.press : this.grabs(h, p)) e.preventDefault(); }
     }, { passive: false });
     el.addEventListener('touchmove', e => { if (this.pinch && e.touches.length === 2) { e.preventDefault(); const q = this.pinch, m = mid(e.touches); this.zoom(q.zx * dist(e.touches) / q.d, m.x, q.beat); this.scroll.scrollTop = q.top + q.y - m.y; } else if (down?.lifted) e.preventDefault(); }, { passive: false });
     for (const k of ['touchend', 'touchcancel']) el.addEventListener(k, e => { if (e.touches.length < 2) this.pinch = null; });

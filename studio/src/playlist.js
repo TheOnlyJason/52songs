@@ -33,7 +33,7 @@ export class Playlist extends View {
   head() {
     const p = this.app.project, box = this.heads.firstChild, act = this.app.do; if (!p || !this.H) return;
     Object.assign(this.heads.style, { top: `${this.top}px`, width: `${this.gutter}px`, height: `${this.H - this.top}px` }); this.heads.classList.toggle('small', this.gutter < 140);
-    const ids = `${p.week} ${p.tracks.map(t => t.id)}`; if (this.headIds !== ids) {
+    const ids = `${p.week} ${p.tracks.map(t => `${t.id} ${t.name} ${t.color}`)}`; if (this.headIds !== ids) {
       this.headIds = ids; box.replaceChildren(...p.tracks.map(t => {
         const el = document.createElement('div'); el.className = 'head'; el.style.setProperty('--c', t.color);
         el.innerHTML = `<i></i><button type="button" class="name" id="track-${esc(t.id)}" title="Volume, pitch and more"><span>${esc(t.name)}</span><b></b></button><input type="range" id="vol-${esc(t.id)}" min="0" max="1.6" step="0.01" aria-label="${esc(t.name)}: volume"><button type="button" class="m" id="mute-${esc(t.id)}" aria-label="Mute ${esc(t.name)}" title="Mute">M</button><button type="button" class="s" id="solo-${esc(t.id)}" aria-label="Solo ${esc(t.name)}" title="Solo: hear only this. With Shift: add it to the others">S</button>`;
@@ -53,6 +53,7 @@ export class Playlist extends View {
     el.innerHTML = `<label class="wide"><span>Volume</span><input id="panel-vol" type="range" min="0" max="1.6" step="0.01"><output></output></label><div class="wide"><span>Pitch of the whole track</span><div class="step"><button type="button" id="panel-down" aria-label="Pitch down">${icon('minus')}</button><output></output><button type="button" id="panel-up" aria-label="Pitch up">${icon('plus')}</button></div></div><p><button type="button" id="panel-mute">Mute</button> <button type="button" id="panel-solo">Solo</button> <button type="button" id="panel-all">Select all its blocks</button></p>`;
     const [vol, tr] = el.querySelectorAll('output'), range = el.querySelector('input'), show = () => { const t = get(); if (!t) return; range.value = t.vol ?? 1; vol.textContent = `${Math.round((t.vol ?? 1) * 100)} %`; range.setAttribute('aria-valuetext', vol.textContent); tr.textContent = t.tr ? signed(t.tr) : '0'; el.querySelector('#panel-mute').setAttribute('aria-pressed', String(Boolean(t.mute))); el.querySelector('#panel-solo').setAttribute('aria-pressed', String(Boolean(t.solo))); for (const b of el.querySelectorAll('input, button:not(#panel-all)')) b.disabled = app.readOnly; };
     range.oninput = () => act.tracks.volume(id, +range.value); const on = (k, fn) => { el.querySelector(k).onclick = fn; }; on('#panel-down', () => act.tracks.pitch(id, -1)); on('#panel-up', () => act.tracks.pitch(id, 1)); on('#panel-mute', () => act.tracks.mute(id)); on('#panel-solo', () => act.tracks.solo(id)); on('#panel-all', () => { act.blocks.track(id); d.close(); });
+    const more = app.extra('track', id).filter(i => i.run); if (more.length) { const row = document.createElement('p'); row.append(...more.map(i => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i.label; b.onclick = () => { d.close(); i.run(); }; return b; })); el.append(row); }   // what tools offer for this instrument
     show(); const off = app.on(show), d = dialog(get().name, el, [], { light: true }); d.addEventListener('close', off, { once: true });
   }
 
@@ -201,7 +202,7 @@ export class Playlist extends View {
   }
   sectionMenu(i) {
     const { app } = this, act = app.do.sections, pr = app.project, s = pr.sections[i], S = app.state, on = S.looping && S.loop && S.loop[0] === s.t && S.loop[1] === s.t + s.len, off = app.readOnly;
-    return [{ label: on ? 'Stop repeating it' : 'Hear only this section, over and over', run: () => act.loop(i) }, { label: 'Play from here', run: () => app.do.song.to(s.t, true) }, '-', { label: 'Add a copy right after it', off, run: () => act.repeat(i) }, { label: 'Move it earlier', off: off || i === 0, run: () => act.move(i, -1) }, { label: 'Move it later', off: off || i === pr.sections.length - 1, run: () => act.move(i, 1) }, { label: 'Remove it from the song', off: off || pr.sections.length < 2, run: () => act.remove(i) }];
+    return [{ label: on ? 'Stop repeating it' : 'Hear only this section, over and over', run: () => act.loop(i) }, { label: 'Play from here', run: () => app.do.song.to(s.t, true) }, '-', { label: 'Add a copy right after it', off, run: () => act.repeat(i) }, { label: 'Move it earlier', off: off || i === 0, run: () => act.move(i, -1) }, { label: 'Move it later', off: off || i === pr.sections.length - 1, run: () => act.move(i, 1) }, { label: 'Remove it from the song', off: off || pr.sections.length < 2, run: () => act.remove(i) }, ...app.extra('section', i)];
   }
   /** what can be put on an empty place of this instrument's row at beat t */
   laneMenu(track, t) {

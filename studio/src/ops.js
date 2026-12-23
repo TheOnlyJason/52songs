@@ -1,7 +1,7 @@
 // What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
 import * as M from './model.js';
-import { LOUD, counts, fromText, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { LOUD, counts, fromText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
 
 const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new Error(text); };
@@ -257,6 +257,30 @@ export const OPS = {
   },
 };
 
+/** words for Claude about operations that tools bring along: name -> line of the manual */
+export const HELP = {};
+/** a tool adds an operation: fn(project, input, tools) -> {p, text, spans, moved?}, or say(words that tell what to write instead). help: its line in the manual, 'name {inputs}: what it does' */
+export function register(name, fn, help) { OPS[name] = (p, o) => fn(p, o, KIT); HELP[name] = help; }
+const all = p => [{ from: 0, to: M.lengthOf(p), all: true }], KIT = { say, number, places, tracksNamed, where, who, put, rowNamed, bars, all, clamp, signed, n };
+
+const plain = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null && !(k === 'strip' && !Object.keys(o[k]).length)) out[k] = o[k]; return out; };
+const channel = (p, o, change, text) => { const l = new Set(tracksNamed(p, o.tracks ?? o.track)); return { p: { ...p, tracks: p.tracks.map(t => l.has(t) ? plain({ ...t, ...change(t) }) : t) }, text: `${who([...l])}: ${text()}`, spans: all(p) }; };
+register('pan', (p, o) => { const v = number(o, 'to', -100, 100, 'per cent, minus is left'); return channel(p, o, () => ({ pan: v / 100 || undefined }), () => v ? `${Math.abs(v)} % ${v < 0 ? 'left' : 'right'}` : 'in the middle'); }, 'pan {tracks, to: -100 (left) .. 100 (right)}');
+register('eq', (p, o) => {
+  const kind = String(o.kind ?? 'bell').toLowerCase().replace(/[_-]/g, ' '), cuts = { 'low cut': 'hp', 'high cut': 'lp' }, shelves = { 'low shelf': 'low', 'high shelf': 'high' }; if (kind !== 'bell' && !cuts[kind] && !shelves[kind]) say('"kind" is one of bell, low shelf, high shelf, low cut, high cut');
+  const hz = number(o, 'hz', 0, 20000, 'a frequency in Hz'); if (cuts[kind]) return channel(p, o, t => ({ strip: plain({ ...t.strip, [cuts[kind]]: hz >= 10 ? hz : undefined }) }), () => hz >= 10 ? `everything ${kind === 'low cut' ? 'below' : 'above'} ${hz} Hz taken away` : `${kind} off`);
+  if (hz < 10) say('"hz" has to be at least 10'); const db = number(o, 'db', -24, 18, 'decibels'), q = number({ q: 1, ...o }, 'q', 0.1, 12, 'how narrow, 1 is about an octave and a half'), text = () => `${signed(db)} dB ${kind === 'bell' ? 'around' : kind === 'low shelf' ? 'below' : 'above'} ${hz} Hz`;
+  if (shelves[kind]) return channel(p, o, t => ({ strip: plain({ ...t.strip, [shelves[kind]]: db ? [hz, db] : undefined }) }), text);
+  return channel(p, o, t => { const s = t.strip || {}, near = x => s[x] && Math.abs(Math.log2(s[x][0] / hz)) < 0.34, slot = near('a') ? 'a' : near('b') ? 'b' : !s.a ? 'a' : !s.b ? 'b' : Math.abs(Math.log2(s.a[0] / hz)) < Math.abs(Math.log2(s.b[0] / hz)) ? 'a' : 'b'; return { strip: plain({ ...s, [slot]: db ? [hz, db, q] : undefined }) }; }, text);
+}, 'eq {tracks, kind: bell | low shelf | high shelf | low cut | high cut, hz, db?, q?}: change the tone of an instrument. hz 0 takes a cut away, db 0 a bell or shelf. Two bells per instrument; one near the same frequency is replaced.');
+register('duck', (p, o) => {
+  const words = String(o.by ?? '').split(':').map(s => s.trim()), db = number({ db: 6, ...o }, 'db', 0, 30, 'decibels'), ms = number({ ms: 180, ...o }, 'ms', 20, 1500, 'milliseconds'); if (!db) return channel(p, o, () => ({ duck: undefined }), () => 'makes room for nothing any more');
+  const [by] = tracksNamed(p, words[0] || say('Which instrument is it to make room for? Give "by", for example "Drums: Kick"'), true), row = words[1] && by.rows ? rowNamed(by, words[1]) : undefined; if (row < 0) say(`${by.name} has no "${words[1]}". It has ${by.rows.join(', ')}`); if (tracksNamed(p, o.tracks ?? o.track).some(t => t.id === by.id)) say('An instrument cannot make room for itself');
+  return channel(p, o, () => ({ duck: plain({ by: by.id, row, db, ms }) }), () => `gets ${db} dB quieter for ${ms} ms at every ${row === undefined ? `note of ${by.name}` : by.rows[row].toLowerCase()}`);
+}, 'duck {tracks, by: "Drums: Kick", db: 1..30, ms: 20..1500}: instruments step back for a moment at every hit of another one. db 0 ends it.');
+register('compress', (p, o) => { const a = number(o, 'amount', 0, 100, 'per cent') / 100; return channel(p, o, t => ({ strip: plain({ ...t.strip, comp: a ? [Math.round(-6 - 18 * a), round(1.5 + 4.5 * a), 10, 120, Math.round(8 * a)] : undefined }) }), () => a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'); }, 'compress {tracks, amount: 0..100}: evens out loud and soft; 0 switches it off.');
+register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(p, t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
+
 /** ids of the blocks of `b` that are not in `a` as they are, or play other notes */
 export function changedClips(a, b) { const A = index(a), B = index(b); return b.clips.filter(c => { const o = A.clips.get(c.id); return o !== c || A.pats.get(c.p) !== B.pats.get(c.p); }).map(c => c.id); }
 /** stretches that touch or overlap are one */
@@ -276,4 +300,4 @@ export function apply(project, list) {
   });
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
 }
-export { inKey, noteName };
+

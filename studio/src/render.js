@@ -3,7 +3,7 @@ import { Engine, STOPS } from './engine.js';
 import { compile } from './compile.js';
 import { Session, timeline } from './session.js';
 
-const RATE = 44100, LOADING = 12, LEAD = 0.1, wait = ms => new Promise(r => setTimeout(r, ms));
+const RATE = 44100, LOADING = 12, LEAD = 0.1, TAIL = 1, wait = ms => new Promise(r => setTimeout(r, ms));
 const frame = s => Math.round(s * RATE / 128) * 128;
 /** An engine for making a file. Its clock is that of its sound context, not the computer's (clock-worklet.js); `time(seconds)` turns the one into the other */
 const engineIn = async (ctx, more) => { await ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url)); return Engine.create(ctx, more); };
@@ -16,21 +16,47 @@ const time = s => 1.7e9 + 2208988800 + s;
  */
 export async function renderSong(project, { onProgress = () => {}, onSlow = () => {}, signal } = {}) {
   const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!STOPS) return record(project, c, secs, { onProgress, onSlow, stop });
-  const ctx = new OfflineAudioContext(2, frame(LOADING + secs), RATE), engine = await engineIn(ctx); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
+  const { buf, from } = await offline(project, c, secs, { signal, onProgress, stop }); return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round(from * RATE));
+}
+/** the engine in an OfflineAudioContext with this many channels; make: the session that plays. Resolves with the sound and the second at which the song begins in it */
+async function offline(project, c, secs, { outs = 2, make = Session, signal, onProgress, stop }) {
+  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), engine = await engineIn(ctx, { outs }); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
   const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
   /** resolves when the engine has read everything sent so far: Safari would otherwise go on with the time first and read it half a second of the song later */
   const heard = () => engine.sc.callExport('heard').catch(() => {});
   /** the engine answers only while its time goes on: one small step of silence after the other, slower and slower, until everything is there */
   const loading = k => at((k + 1) * 256 / RATE, async () => {
     if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
-    from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
+    from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from, make); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
   });
-  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); if (failed) throw failed; stop();
-  return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round(from * RATE));
+  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); if (failed) throw failed; stop(); return { buf, from };
+}
+
+/** Every instrument also goes to a pair of outputs of its own, as it leaves its channel: with its effects and its level, before the effects of the whole mix */
+class Apart extends Session {
+  openTrack(t, level) {
+    const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.strips.get(t.id)); if (k < 0) return m;
+    const own = this.bus(), i = strip.indexOf('out_bus'), to = strip[i + 1], g = strip[4]; strip[i + 1] = own;
+    m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1], ['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k, 'amp', 1]); return m;
+  }
+}
+export const MOST = 15;   // instruments in one go: browsers compute at most 32 channels
+/**
+ * A stretch of the song (beats) with every instrument apart: {rate, from, to, mix: [left, right], tracks: {id: [left, right]}}, Float32Arrays that begin at `from` and end `tail` seconds after `to`.
+ * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. Not in a browser without STOPS (Firefox): rejects with name 'NotSupportedError'.
+ */
+export async function renderParts(project, { from = 0, to, tracks, tail = 1, onProgress = () => {}, signal } = {}) {
+  if (!STOPS) throw new DOMException('this browser cannot compute instruments apart', 'NotSupportedError'); const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); };
+  const all = tracks || project.tracks.map(t => t.id), c = compile(project, { from, to, chase: true }), end = to ?? c.end, n = Math.round((end - from) * c.spb * RATE + tail * RATE), out = { rate: RATE, from, to: end, mix: null, tracks: {} }, runs = Math.max(Math.ceil(all.length / MOST), 1);
+  for (let r = 0; r < runs; r++) {
+    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } }, { buf, from: at } = await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length, make, signal, stop, onProgress: x => onProgress((r + x) / runs) }), a = Math.round(at * RATE), cut = k => buf.getChannelData(k).slice(a, a + n);
+    out.mix ||= [cut(0), cut(1)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + 2 * k), cut(3 + 2 * k)]; });
+  }
+  onProgress(1); return out;
 }
 /** send(until): everything that happens before this second of the song, which begins at second `from` of the context */
-function sender(engine, project, c, from) {
-  const events = timeline(project, c, new Session(project, { bufs: engine.bufs, alloc: engine.alloc })); let i = 0;
+function sender(engine, project, c, from, Make = Session) {
+  const events = timeline(project, c, new Make(project, { bufs: engine.bufs, alloc: engine.alloc })); let i = 0;
   return until => { while (i < events.length && events[i][0] < until) { engine.send(events[i][1], time(from + events[i][0])); i++; } };
 }
 

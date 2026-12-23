@@ -4,6 +4,8 @@
     python3 tools/studio_build.py            # studio/vendor/ and studio/dist/ (both git-ignored)
     python3 tools/studio_build.py --export   # also re-export every week that has a studio.json
 
+What goes into the page: synths, effects and samples of the songs, of the sound library (studio/src/sounds/library.json), and of every studio/src/*/needs.json
+({"defs": ["fx_echo", ...], "samples": ["bd_haus", ...]}); the studio's own synths (studio/data/defs/*.scsyndef, tools/studio_defs.py).
 studio/dist/ is what gets published. Nothing third-party is kept in the repository: the engine and the MP3 encoder are
 downloaded from npm at the versions below and checked against their published sha512.
 """
@@ -57,20 +59,23 @@ def main():
     if "--export" in sys.argv:
         with concurrent.futures.ThreadPoolExecutor() as ex: codes = list(ex.map(lambda w: subprocess.run([sys.executable, os.path.join(ROOT, "tools/studio_export.py"), w, "--quiet"]).returncode, weeks))
         if any(codes): sys.exit("an export failed")
-    songs = []; defs = {"sonic-pi-basic_mixer", "sonic-pi-mixer"}; samples = set()
+    songs = []; defs = {"sonic-pi-basic_mixer", "sonic-pi-mixer"}; samples = set(); own = {os.path.basename(f)[:-9]: f for f in glob.glob(os.path.join(ST, "data/defs/*.scsyndef"))}
+    for f in glob.glob(os.path.join(ST, "src/*/needs.json")) + glob.glob(os.path.join(ST, "src/sounds/library.json")):
+        n = json.load(open(f)); defs |= {"sonic-pi-" + k for k in [*n.get("defs", []), *n.get("scale", {})]}; samples |= {k for k in n.get("samples", {}) if not (isinstance(n["samples"], dict) and n["samples"][k].get("src"))}
     for w in weeks:
         p = json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json"))); defs |= {"sonic-pi-" + k for k in p["scale"]}; samples |= set(p["samples"])
         songs.append(dict(week=p["week"], title=p["title"], genre=p["genre"], bpm=p["bpm"], key=p["key"], seconds=round(p["length"] * 60 / p["bpm"], 1)))
     os.makedirs(os.path.join(VENDOR, "samples"), exist_ok=True)
     list(map(package, PACKAGES))
-    row = lambda k: json.dumps(k) + ":" + json.dumps(base64.b64encode(open(os.path.join(SP, "synthdefs/compiled", k + ".scsyndef"), "rb").read()).decode())
+    defs = {k for k in defs if not re.match(r"sonic-pi-(fx_)?studio_", k)} | set(own); place = lambda k: own.get(k) or next(f for f in (os.path.join(SP, "synthdefs/compiled", k + ".scsyndef"), os.path.join(ST, "data/defs", k + ".scsyndef")) if os.path.exists(f))
+    row = lambda k: json.dumps(k) + ":" + json.dumps(base64.b64encode(open(place(k), "rb").read()).decode())
     open(os.path.join(VENDOR, "synthdefs.json"), "w").write("{\n" + ",\n".join(row(k) for k in sorted(defs)) + "\n}\n")
     with concurrent.futures.ThreadPoolExecutor() as ex: list(ex.map(sample, samples))
     if "sonic-pi-piano" in defs: piano(os.path.join(VENDOR, "samples/mda_piano.wav"))
     for f in glob.glob(os.path.join(VENDOR, "samples/*.wav")):
         if os.path.basename(f)[:-4] not in samples | {"mda_piano"}: os.remove(f)
     open(os.path.join(ST, "songs/index.json"), "w").write("[\n" + ",\n".join(json.dumps(s, ensure_ascii=False) for s in songs) + "\n]\n")
-    shutil.rmtree(DIST, ignore_errors=True); shutil.copytree(os.path.join(ST, "src"), DIST)
+    shutil.rmtree(DIST, ignore_errors=True); shutil.copytree(os.path.join(ST, "src"), DIST, ignore=shutil.ignore_patterns("needs.json", "*.md"))
     shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor"))
     files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
     print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")

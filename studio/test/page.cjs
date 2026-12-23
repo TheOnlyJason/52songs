@@ -2,7 +2,7 @@
 //   const { open } = require('./page.cjs'); const t = await open({ width: 1200, height: 800, path: 'index.html' }); ... await t.close();
 //   node studio/test/page.cjs            only serve, prints the address
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.wav': 'audio/wav', '.txt': 'text/plain' };
+const ROOT = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.wav': 'audio/wav', '.flac': 'audio/flac', '.txt': 'text/plain' };
 const place = u => u.startsWith('/songs/') || u.startsWith('/vendor/') || u.startsWith('/test/') ? path.join(ROOT, u) : path.join(ROOT, 'src', u === '/' ? 'index.html' : u);
 /** missing: parts of addresses that get no answer; a test may change the list (page.route does not see what an audio worklet loads). mock: the stand-in for database and downloads is in the page, for browsers driven without Playwright */
 function serve(missing = [], mock = false) {

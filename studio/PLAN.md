@@ -1,0 +1,297 @@
+# 52songs studio: a music program with Claude in it
+
+What the studio is to become, who builds what, and what everybody can rely on. Read this and `studio/README.md` before you build a part.
+Each part is built in a session of its own, all at the same time; nobody waits for anybody. The **lead session** wrote the base, brings the
+parts together, updates the page and talks to the person about the whole.
+
+Contents: 1 what the person wants · 2 the base (what is there) · 3 the song format · 4 the parts (who builds what) · 5 rules · 6 handing over · 7 facts worth knowing
+
+## 1. What the person wants, in their words
+
+> The idea of this is to have both AI, where I am able to ask it "oh I don't like this section" and it would change this section, or like "can you see why this isn't working" etc. Basically Claude but integrated with FL Studio.
+>
+> - **Creates Beats & Melodies**: You can program drum patterns and draw musical notes on a digital grid without needing to play a physical instrument.
+> - **Records Live Audio**: Plug in a microphone, guitar, or keyboard to record vocals and live instruments directly into your song.
+> - **Generates Sounds**: It includes dozens of built-in virtual synthesizers and instrument libraries (pianos, basses, strings, synths) so you can make music right away.
+> - **Mixes & Polishes Tracks**: You can balance volume levels, add effects like reverb or auto-tune, and export your finished song as a high-quality MP3 or WAV file.
+>
+> Core features: **Channel Rack & Step Sequencer** (a grid-based rack where you load your sounds and click buttons to instantly build drum beats and rhythmic loops) · **Piano Roll** (a visual note editor where you draw and edit melodies, chords, and complex pitch slides with precision) · **Playlist** (a free-form timeline where you arrange your drum patterns, melodies, vocal recordings, and volume fades to build a full song from start to finish) · **Mixer** (a virtual mixing board where you route sounds through effect slots, adding EQ, compression, delay, and distortion, to make your track sound clean and radio-ready) · **Stem Separation** (an AI tool that takes any existing stereo audio file or song and splits it into separate tracks for vocals, drums, bass, and instruments so you can remix or sample them) · **Built-In Instruments & Effects** (loaded with tools like FLEX, a massive library of ready-to-use synths and instruments; Gross Beat, for turntable scratches, stutters, and time effects; and NewTone, for pitch-correcting vocals).
+
+> The shared layer: **Project Brain**. It tracks the key, tempo, chords, sections, mixer routing and your habits. Every tool reads from it and writes back to it, which is what makes them work together.
+>
+> | Tool | Cursor equivalent | What it does |
+> |---|---|---|
+> | **Ghostwriter** | Tab autocomplete | Shows the next bars as ghost notes in the piano roll, and you accept or skip |
+> | **Sound Finder** | Codebase search | "Find a darker 808 that fits this kick," from your own samples and presets |
+> | **Arranger** | Multi-file agent | Turns an 8-bar loop into an intro, verse, hook and outro |
+> | **Mix Doctor** | Bug finder | "Your 808 and kick clash at 55 Hz," with a fix you can preview |
+> | **Take Diff** | Diffs and undo | Plays before and after for every AI change, so you can keep or revert each one |
+>
+> How they'd work together: You play a rough melody, and Ghostwriter finishes it in key. Sound Finder picks a bass that fits those notes. Arranger builds the song around both. Mix Doctor knows the hook should hit hardest, so it mixes for that. Take Diff lets you approve each step by ear.
+
+> **Live Jam** is the most exciting version, and also the hardest to build. The feeling to aim for is "they heard me." (Their whole description is in part 4, Live Jam.)
+
+> Split up each work into their own session, so that it doesn't have to wait on one to finish.
+
+The person makes music, is not a programmer, and judges by ear and by how it feels to use. They know FL Studio. The tools have exactly the
+names above. What the page says is short, plain and concrete ("Bass and kick clash at 55 Hz in bars 35-51"): it names bars and
+instruments and never mentions code, JSON, operations, models or file names. "FL Studio" and its logo are not used as our identity.
+
+The studio exists and is in use: timeline, piano roll, live sound, saving, versions, export of MP3, MIDI and Sonic Pi, two finished songs.
+**Everything that works today goes on working**, for these songs and for what people have saved.
+
+## 2. The base
+
+```
+  index.html style.css main.js app.js shell.js tools.js      the page, the places for tools
+  playlist.js  roll.js  view.js                               the timeline, the piano roll, their canvas
+  ------------------------------------------------------------------------------------------------------
+  brain/  takes/  sounds/          what the other tools stand on (loaded first, in this order)
+  chat/  ghost/  arrange/  doctor/  rack/  mixer/  record/  split/  tune/  jam/
+  ------------------------------------------------------------------------------------------------------
+  model.js  score.js  ops.js                                  the song; its notes as text; operations with plain names   (pure)
+  compile.js  session.js  engine.js  player.js  render.js     sound
+  ask.js  blobs.js  dsp.js                                    asking Claude; the person's own recordings; measuring
+```
+
+"Pure" modules have no DOM and no page state, run in Node, never change a project in place and share unchanged parts between versions
+(`===` finds changes). Keep the thinking part of every tool pure and separate from its panel: that is what can be tested.
+
+**A tool** is a folder `src/NAME/` with `index.js` (`export function install(app)`, may return a promise), `style.css` (already linked) and, if it
+needs them, more modules. `tools.js` loads all of them; one that fails is reported and does not take the page with it. Put your
+selectors under `.NAME` (the class of your panel). A file `src/NAME/needs.json` `{"defs": ["fx_echo", "rhodey"], "samples": ["bd_haus"]}` brings
+synths, effects and samples into the build. `src/NAME/README.md` (not published) documents the tool for whoever changes it next.
+
+**Places** (`app.shell`):
+- `side({id, name, short, icon, order, open(host) -> {shown?(), hidden?()}})`: a panel at the right edge; its button on the rail comes by itself. `open` is
+  called once, at the first showing. The host scrolls, is 320 to 400 px wide on a desktop, a sheet over the panels below 1100 px, and fills the place
+  below the tabs on a phone. `show(id)`, `hide()`, `toggle(id)`; `app.state.tool` = the open one or null.
+  Orders: chat 10, sounds 20, arrange 30, doctor 40, takes 50, jam 60, record 65, split 70, tune 75, brain 90. The icons with these names are in `ui.js`.
+- `desk({id, name, order, open(host) -> view})`: a panel in the place of the piano roll, with a tab ("Notes | Channel Rack | Mixer"). `view` is a
+  `View` (canvas) or extends `Board` in `shell.js`: it needs `fit() ask() lettering() key(event) zoom() stop() home() host scroll zx drag`. `go(id)`;
+  `app.state.desk` = the panel below, `app.state.panel` = which one has the keyboard: 'song' or the desk's id. Orders: notes 10, rack 20, mixer 30.
+- `stage({name, open(host) -> {closed?()}})`: the whole window, for a while; returns a function that closes it.
+
+**Hooks** (`app`):
+- `app.adds.{block, notes, section, track, more, export}`: arrays of functions that return more entries `{label, run, off?, key?}` for a menu: of the selected blocks
+  `(touch)`, of notes `(touch)`, of a section `(its number)`, of an instrument `(track id)`, the "more" menu `()`, the export menu `()`.
+- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types.
+- `app.views.song.layers`, `app.views.notes.layers`: `push({paint(g, view), front(g, view), beats(view), hit(p, view), press, click, dbl, down, menu, cursor})`: draw over the timeline or the
+  piano roll and take the pointer where `hit` returns an object. `view.x(beat) y(row) beatAt(x) rowAt(y) ask()` give the coordinates (see `view.js`).
+- `app.on(fn(what: Set))`: something in `app.state` or the project changed; `app.model.on(fn(change))`: `{kind: 'edit'|'undo'|'load'|..., label, prev, whole, quiet}`; `app.player.on(fn(what))`.
+- `app.edit(label, project => project, {merge?, quiet?})` is one undo step; `quiet` when your tool says itself what it did. `app.project`, `app.index` (maps of tracks, patterns, clips), `app.readOnly`
+  (the original is shown: changing is impossible), `app.say(text, {label, run})` (a line at the bottom), `ui.js`: `icon menu under dialog say announce esc`.
+- `app.tools`: a promise, resolved when all tools are installed. A tool that uses another one looks for it when it is needed (`app.takes?.propose(...)`), not while loading, and copes when it is not there.
+
+**What the tools share** (these work now, in a simple form; their owners make them better behind the same calls):
+- `app.brain`: `facts` (`src/brain/facts.js`, pure `facts(project)`): `{key, bpm, meter, bar, bars, seconds, sections: [{i, name, kind: intro|verse|pre|hook|bridge|break|outro|other, from, to, bars: [a, b], hook, energy, plays: [track ids]}], tracks: [{id, name, role, kind, part, low, high, perBar, poly, plays: [[bar, bar]], vol, pan, mute, solo, effects, duck, sound}], chords, drums: {track, kick, snare, hat, open} | null}`.
+  `src/brain/harmony.js`, pure: `chordsOf(p)` -> `[{at, len, name, root, kind, pcs, bass, sure}]`, `chordAt(p, beat)`, `readChord('F#m7')`, `chordName`. `notes`, `note(text, {by, kind})`, `unnote(i)`; `learn(event, data)`, `habits()`, `taste(what)`, `on(fn)`, `heard` (a Map for measurements).
+- `app.takes.propose({tool, title, about?, versions: [{title?, note?, project}]})`: **every change an AI tool makes goes through this**, never straight into the song. Returns the take or null (nothing would change).
+- `app.sounds`: `ready` (promise), `library()` -> `[{id, name, kind, tags, voice, f?}]`, `get(id)`, `find(text, {limit, ...})` -> `[{sound, why}]`, `put(project, trackId | null, soundId, {row?, name?})` -> `[project, trackId]`.
+- `ask.js`: `await claude()` -> null or `{limits}`; `ask(turns, {json?, tools?, onText?, signal?, tier?})`; throws `AskError` with words for the person and `gone` (hide the tool), `stopped` (say nothing). Only from a click.
+- `blobs.js`: `blobs.put(bytes, about)` -> `'own:<id>'`, `get(src)`, `about(src)`, `list()`, `drop(src)`: recordings and files of the person, in this browser.
+- `dsp.js`: `fft spectrum power peak db wav`. `render.js`: `renderSong(project)` -> `{left, right, rate}`; `renderParts(project, {from, to, tracks, tail, onProgress, signal})` -> `{rate, from, to, mix: [l, r], tracks: {id: [l, r]}}`: a stretch with every instrument apart, as it leaves its channel; 25 s of a full song take 4 to 5 s.
+  In Firefox it rejects with `NotSupportedError`: render in real time there or say that this browser cannot do it.
+- `ops.js`: `apply(project, [{op, ...}])` -> `{project, done: [{n, op, text}], failed: [{n, op, why}], spans: [{from, to}], clips, moved}`: what Claude, and any tool, can do to a song in plain words. There are
+  `write words clear copy move transpose level fade mute groove tempo key repeat_section remove_section move_section rename_section insert_bars remove_bars pan eq duck compress remove_track sound add_track`.
+  A tool brings its own with `register(name, fn(project, input, kit) -> {p, text, spans, moved?}, help)`; `help` is the line that Claude reads. Places are written as people do (`"35-38"`, `"Chorus 1"`, `"choruses"`, `"all"`), instruments by name.
+- `score.js`: `toText(p, track, [[from, to]])`, `fromText`, `sounding(p, track, from, to)` (every note the timeline plays there). One line per bar; positions and lengths in counts (quarters in 4/4, eighths in 6/8 and 12/8; the first is 1); pitches as they sound:
+
+```
+35: 1 E4 1 (day), 2 G#4 .5 (one,), 2.5 F#4 .5 80%        position, pitch, length, level if not usual, sung syllable
+36-38,41: 1 E3+B3+E4 .5, 1.5 E3+B3+E4 .5                  a chord; bars with the same notes share a line
+35-36: Kick x--- x--- x--- x--- / Snare ---- X--- ---- X---      drums: one sign per step, X loud, x usual, o soft
+37: Tick at 1X 2.1 3.32o                                   hits beside the grid
+```
+
+## 3. The song format: what is new
+
+`studio/README.md` has the format. All of this is optional, so old songs stay as they are; `checked()` in `model.js` knows it (a field that is missing there is refused when a song is loaded).
+
+```
+track.kind    'notes' | 'drums' | 'audio'
+track.pan     -1..1
+track.strip   {hp?: Hz, lp?: Hz, low?: [Hz, dB], a?: [Hz, dB, Q], b?: [Hz, dB, Q], high?: [Hz, dB], comp?: [threshold dB, ratio, attack ms, release ms, make-up dB], drive?: 0..1}
+track.duck    {by: track id, row?: number of the drum row, db, ms}            steps back at every hit of the other instrument
+track.rack    [{i, fx, a: {arguments}, off?: 1}]                              effect slots, in their order; i: a number that stays with the slot
+track.lines   {vol | pan | ...: [[beat, value], ...]}                         curves over the song (volume fades); values as the setting itself
+track.sound, track.sounds {row: id}                                           which library sound it is
+samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.flac'); zones: instruments recorded note by note
+project.mix   {vol?, strip?, rack?, lines?}                                   the whole mix, before the song's own level
+project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)
+project.brain {notes: [{i, text, by, kind, at}], chords?: {bar: name}, ...}   what the Brain keeps with the song
+```
+
+- Path of the sound: note → the loops' own effects (`track.fx`) → rack → channel (`studio_strip`: low cut, high cut, shelves, bells, drive, compressor, ducking, balance, level) → the song's master effects → `mix.rack` → `mix.strip` → level.
+  An instrument without any setting keeps Sonic Pi's plain mixer, so finished songs sound exactly as they were made.
+- A **recording** is a block like any other: a track of kind `audio`, a sample with `src`, a loop with one note as long as the sound. `addAudio(p, {src, dur, channels, name, t, track?})` in `model.js` makes it; it can be moved, cut and entered midway, and plays at its own speed whatever the tempo is.
+- `addTrack(p, {name, role, kind, voices, rows?, fx?, sound?, scale, samples})` -> `[project, id]`, `removeTrack(p, id)`, `emptySong({title, bpm, key, bar, bars})`.
+- **The studio's own synths and effects**: write `studio/data/defs/studio_NAME.py` (see `studio_strip.py`), run `python3 tools/studio_defs.py`, commit both files. In a project it is `studio_NAME`, as an effect `fx_studio_NAME` (`defOf` in `compile.js`).
+  Units the engine has: AllpassC/N, Amplitude, B* filters (BPeakEQ, BLowShelf, ...), BufRd/BufWr, PlayBuf, RecordBuf, BufDelayC, CombC, Compander, Limiter, Normalizer, CrossoverDistortion, DelayC, DelTapRd/Wr, DetectSilence, FreeVerb, GVerb, FreqShift, Formant, GrainBuf, GrainIn, TGrains, Warp1, Hilbert, LocalIn/Out, LocalBuf, MdaPiano, MoogFF, RLPF/RHPF, Pitch, PitchShift, Pluck, PartConv, FFT/IFFT/PV_*, SendPeakRMS, SendReply, ScopeOut2, EnvGen, Phasor, Sweep, VOsc, Vibrato and the usual oscillators and noises.
+- Sonic Pi's synths and effects are described in `studio/data/synthinfo.json` (`scale`: arguments in beats that become seconds; `d`: defaults). The npm package `supersonic-scsynth-synthdefs` 0.107.0 (MIT) also has the newer ones (`rhodey organ_tonewheel kalimba bass_foundation bass_highend sc808_* gabberkick fx_autotuner ...`): copy the `.scsyndef` files you need into `studio/data/defs/`; the build takes them from there.
+
+## 4. The parts
+
+Each is a session with its own branch `claude/studio-NAME`. **Own** = you decide about these files. Everything else belongs to someone: change it only where you must, small and additive, and name it in your report.
+The lead owns `index.html main.js app.js shell.js tools.js style.css ui.js`, the build, `README.md`, `CLAUDE.md`, this file and the page itself.
+What follows is the lead's design for each part. It is a starting point thought through once, not a cage: where you find something better for the person, do that.
+
+### Project Brain (`brain`)
+Own: `src/brain/`. The panel "Project Brain" shows everything the studio believes about the song and the person, and every line can be corrected or forgotten.
+- **Facts**: key, tempo, chords, sections, instruments, mixer routing (who has which effects, who ducks for whom). Make `chordsOf` fast (week 1 takes 290 ms, aim at 30; work out again only what changed) and right in flat keys (Gb major now says Bmaj7 where Cbmaj7 is meant). Corrections by the person win (`setChord(bar, name | null)`, key and section kinds too) and every tool sees them.
+- **Habits**, across songs: `learn(event, data)` is called by the tools (ghost notes kept or skipped and how dense they were, takes kept or taken back, what was edited after an AI change, sounds chosen, grids, tempos, keys, swing). `habits()` turns it into plain sentences with the evidence ("Keeps sparse ideas: 8 of 9, busy ones 1 of 7"), surest first, only when there is enough evidence; `taste(what)` gives tools numbers to use. Kept in the browser and in the page's database under `data/users/<id>/` (private to the person). Never guesses about the person beyond music.
+- **Aims and wishes** ("the hook should hit hardest"): typed by the person or written by Claude, stay with the song.
+- `checks(p, spans?)` (pure): what a listener would hear as a mistake, for all tools: a melody note a semitone against a held chord on a strong beat, two bass notes at once, notes out of the key that are not passing. Quiet on the two finished songs.
+- `heard`: a cache of measurements by content (filled by Mix Doctor), so the Brain can say how loud the hook is against the verses.
+
+### Claude (`chat`)
+Own: `src/chat/`, `ops.js`, `score.js`, `ask.js`. The panel at the side where the person talks to Claude about the song: "I don't like this section", "why isn't this working?", "make the drums less busy in verse 2", and it happens.
+- `digest.js` (pure): `overview(project, brain)`: the song in 40 to 90 short lines (key, tempo, sections with bars and energy, instruments, chords, mixer routing, notes, habits); `exactNotes(project, {focus, tracks, limit})`: every note as text, what the person is looking at first, and what was left out.
+- `prompt.js`: standing instructions (role, how notes are written, the operations with `HELP`, style: short, plain, names bars and sections; honest that it cannot hear, but can measure and read notes; two clearly different versions when the wish leaves the direction open; causes first when asked why). First user turn = the standing part, then the conversation, last turn = the song now, what is selected, what happened to the last take, the person's words.
+- Tools for Claude, in this order: `look` (notes and settings of a place), `listen` (measures a stretch with `renderParts`), `change {title, version?, ops}` (→ `app.takes.propose`), `find_sounds`, `remember` (→ `app.brain.note`).
+- The panel: a chip that shows what "this" is (selected section, blocks or notes), suggestions for the first question, "Thinking…" with words about what is going on, Stop, speaking instead of typing (`dictation`), follow-up suggestions, the conversation kept per song. "Ask Claude about this" in the menus of sections, blocks and instruments. Where `claude()` is null the whole tool hides.
+- Prove it with trials: a command line stand-in (`test/tools/ask.mjs`) that prints exactly what Claude would get and takes the answers, so that agents can play the model on both songs; judge the results by `checks`, by reading the notes, and by whether the wish was met. Improve prompt, tools and error messages from what goes wrong.
+
+### Ghostwriter (`ghost`)
+Own: `src/ghost/`. Tab autocomplete for music: while a loop is open the next bars appear as ghost notes; Tab keeps them, Shift+Tab keeps one bar, Esc skips, and on touch there are buttons Keep, Skip, Other.
+- `suggest(project, {track, clip, at, bars, idea}, {facts, taste})` (pure, at once, without Claude): continues melody, bass, chords and drums: repeats the motif with a variation, fits the chords of the Brain, the key, the range and the density of what is there, answers a question phrase with a closing one, leaves room to breathe; `idea` 0, 1, 2 … are really different. For a rough melody: finish it in key, and offer a tidied version.
+- Drawn with a layer on the piano roll and drum grid (`beats()` makes room behind the end of the loop); heard on request. "Ask Claude for an idea" gives a deeper one in the same form. On and off with a button in the piano roll's tools; Tab is taken only while ghost notes are visible.
+- Tells the Brain what was kept and skipped, and uses what it knows. Judge the ideas by numbers against the songs' own next bars (hide the second half of a loop and compare chord fit, range, rhythm, repetition), and by reading them.
+
+### Sound Finder (`sounds`)
+Own: `src/sounds/`, `tools/studio_sounds.py`, `data/defs/studio_sampler*`. "Find a darker 808 that fits this kick", from a big library and from the person's own samples.
+- **The library** is the studio's FLEX: hundreds of sounds with good names, in kinds: 808, sub, bass, kick, snare, clap, hat, open hat, rim, tom, perc, cymbal, shaker, cowbell, keys, piano, pad, strings, pluck, bell, lead, brass, choir, guitar, wind, organ, fx, texture, loop. Made of Sonic Pi's synths (also the newer ones, part 3), layered and shaped; its 160 samples (`docs/samples.md`); and real instruments recorded note by note, from freely licensed collections (Ubuntu packages `musescore-general-soundfont` 0.2.1-1 (MIT), `fluid-soundfont-gm`, `freepats`; check and note each licence), cut into FLAC files with `zones`, played by a synth `studio_sampler`. Keep the whole page under 60 MB and 250 files; files load only when a sound is used.
+- **Measured**, with the real engine, not guessed: `f: {hz, bright, low, attack, decay, len, noise, width, ...}`; `gain` so that all sounds of a kind are equally loud.
+- `find(text, {facts, project, track, row, like, limit})`: kinds, words, comparisons with what plays now ("darker", "shorter", "more punch"), "fits this kick / these notes" from the measurements (fundamental against the kick, room in the spectrum of the section), each result with a reason in plain words and Hz. At once, without Claude.
+- **Own samples**: drop files or choose them; measured in the browser, kept with `blobs`, searchable like the rest, also as a pitched instrument. The panel: search field, kinds, results that play as you point or tap (in the song, over the loop), "Use it", for the selected instrument or drum row, or as a new instrument.
+
+### Arranger (`arrange`)
+Own: `src/arrange/`. Turns an 8-bar loop into a song: intro, verse, hook, outro.
+- `plan(project, {take: [from, to], form, seconds}, facts)` -> `{take, sections: [{name, bars, play: [track ids], hook?, with: [tweaks]}]}` and `build(project, plan)` -> project; pure and immediate. Forms for different kinds of songs (pop, trap, house, ballad, a 30-second clip) and lengths. Energy by role: who plays where, thinner verses, fills and drops before a change, the hook fullest, an ending that ends. Variation, not copies: drums open up, bass simplifies, melody answers. Loops that already have sections are rearranged, not flattened.
+- Operation `arrange {...}` with the same plan, so that Claude can write or refine one ("Ask Claude to arrange it").
+- The panel: choose what to build from (the open loop, selected blocks, bars), a form, a length; see the plan as a coloured energy curve with the sections before it is made; change it by hand (drag lengths, switch instruments on and off); then a take.
+- The two finished songs are the measure: take their hook as the 8 bars and compare what comes out with the real song (which instruments, where, energy).
+
+### Mix Doctor (`doctor`)
+Own: `src/doctor/`, `dsp.js`. "Your 808 and kick clash at 55 Hz", with a fix you can preview.
+- Listens with `renderParts` to the hook and a verse, every instrument apart, and measures: `{rms, peak, crest, bands (third octaves), centre, width, bars (level bar by bar), peaks: [{hz, db}], f0?}`. `examine(project, heards, facts, notes)` (pure) -> `[{id, kind, title, text, tracks, bars, hz?, db?, weight, fix: {title, ops}, other?}]`, worst first: bass against kick, a masked lead (300 Hz to 5 kHz), a hook that does not lift above the verse, mud 250 to 500 Hz, harshness, dullness, an instrument nobody can hear, the limiter, rumble, a lopsided or hollow stereo picture. `CLAUDE.md`, "Mix", has targets that worked for the songs.
+- Every finding says where (bars, instruments, Hz) and offers a fix (level, cut, low cut, ducking, balance, octave) that is **heard before and after** as a take and measured again: a fix that does not measurably help is not offered. "Fix everything" is one take with a piece per finding.
+- Knows the aims in the Brain ("the hook should hit hardest") and stores what it heard there.
+- Quiet on the two good mixes, loud on faults you put in on purpose (each kind of fault, several strengths): that is the proof. The panel shows the spectrum of the two that clash; load the `dataviz` skill before drawing charts.
+
+### Take Diff (`takes`)
+Own: `src/takes/`, `changes()` in `model.js`. Before and after for every AI change, to keep or take back piece by piece, by ear.
+- `diff.js` (pure): `hunks(before, after)` -> `[{id, kind, track?, from?, to?, text}]`: single changes a person would name (the notes of one instrument in one stretch, one setting of an instrument, a sound, a new or removed instrument, tempo, key, a section); `mixed(before, after, off)`: `after`, but these pieces as in `before`; `graft(into, from, hunk)`. True for every operation in `ops.js` and in any combination: with all pieces off it is exactly `before`, with none off exactly `after`.
+- `Takes`: `propose` (same call as now) opens the take: a bar over the timeline with Before / After (and versions 1, 2), the list of pieces with a switch each, Compare (repeats the changed part, before and after in turn, switching just before each round without a gap), Keep, Take back. Changed blocks and notes are marked in timeline and piano roll. Edits made meanwhile belong to the version that is shown and are never lost. All takes of a song stay in a list, can be heard again and taken back later, too. One undo step per take.
+- Tells the Brain what was kept and what was taken back, and what the person changed in it afterwards.
+- With the old call sites (`propose({tool, title, versions})`) unchanged. Until your version is merged the others see the simple one.
+
+### Channel Rack (`rack`)
+Own: `src/rack/`, `store.js`, `emptySong` and `addTrack` in `model.js`. The panel "Channel Rack" beside "Notes": every instrument of the open section as a row, drums as steps to click, other instruments as a small picture of their notes.
+- Steps: click and drag to set, again to clear, right click or second tap for loud and soft; 16 or 32 steps, triplets in 6/8 and 12/8; per row volume, balance, mute, the sound's name (→ Sound Finder), swing; fill every 2nd, 4th, 8th step; move left and right, copy, a random groove that fits. It plays while you click. Works on the loop at the playhead or the open one; a new section starts with an empty pattern.
+- Add an instrument or a drum row from the library, remove, rename, reorder, colour.
+- **New songs**: "New song" in the song menu: tempo, key, meter and a style to start from (empty, trap, lo-fi, house, R&B, boom bap, Afrobeats, pop punk, ballad …) with a playable 8-bar beat and fitting sounds, all original. Own songs are saved like the others (`songs/<week>` in the database and the browser; there is no original to go back to), listed beside the 52, can be renamed, copied and deleted (with a way back). `store.js` assumes a composed original today.
+
+### Mixer (`mixer`)
+Own: `src/mixer/`, `compile.js session.js engine.js player.js render.js`, `data/defs/studio_strip.py`, `export/`. The panel "Mixer" beside "Notes": one channel per instrument and one for the whole mix.
+- Channel: fader with a real level meter (left and right, peak), balance, mute, solo, effect slots (add, order, switch off, one or two main knobs each, all details on opening), equaliser drawn as a curve over the live spectrum, compressor with the reduction shown, "makes room for" (ducking) with a picture of it.
+- Effects by names people know, with good ranges (`effects.js`: name → engine effect and arguments): reverb, delay, distortion, chorus, flanger, phaser, filter, compressor, bit crusher, tremolo, auto-tune (with the `tune` part), widening, limiter … Operation `effect {tracks, fx, amount?, off?}`.
+- **Volume curves**: `track.lines`: drawn and dragged on the timeline (a layer; fade in, fade out in the block menu), played live and in files.
+- Everything changes while the song plays, without a gap: also adding an effect or a new sound (today a new plan restarts playback: `plan()` in `player.js`), because Take Diff, Sound Finder and Claude switch versions while playing. **Please do this first and hand it over early.**
+- Files: WAV (16 and 24 bit), every instrument as its own file (stems, in a zip), MP3 as now; loudness shown. MIDI and Sonic Pi exports know the new settings, or say plainly what they leave out.
+- Finished songs without settings stay bit-identical (`test/sound.cjs`, and compare with a render from before).
+
+### Recording (`record`)
+Own: `src/record/`, `blobs.js`, `playlist.js`, `view.js`, `addAudio` in `model.js`. Plug in a microphone, guitar or keyboard and record into the song.
+- **Audio**: choose the input, see its level before recording, count-in, metronome, hear the song in headphones while recording, several takes over a repeated part and choose the best, monitoring on and off. The recording lands on the beat (measure and take out the delay of input and output; let the person check it with a clap test). Clean input for instruments (no echo cancelling), a warning when the song leaks into the microphone. Drop or choose audio files (WAV, MP3, FLAC, M4A): they become blocks.
+- **Blocks with a waveform** on the timeline: move, cut, trim both ends, fade in and out, louder and softer, gain to a common level. Recordings are kept in this browser (`blobs`) and with the page, so that they are there on another device: `assets` takes files up to 32 MB but has no audio type: wrap a FLAC as JSON (base64). A song whose recording is missing says so and offers to look for it.
+- **Playing in**: computer keys as a piano, keys on the screen for touch, both quick enough to play (the page's sound context asks for `latencyHint: 'playback'`; for playing live you need `'interactive'`), chosen instrument, octave, velocity; record notes into the open loop with count-in, repeat and quantise by strength; "keep what I just played" even when nothing was recording. MIDI keyboards: see part 7.
+- The microphone needs the capability `microphone` (part 7): tell the lead in your report.
+
+### Stem separation (`split`)
+Own: `src/split/`. Takes a stereo file and gives vocals, drums, bass and the rest as four recordings on the timeline, in the browser, on the person's own computer.
+- Open models with a licence that allows it (Spleeter's 4-stem U-Net, MIT; look for better ones that are free to use and small enough: under 32 MB a file, about 40 MB in all, 16-bit weights are fine), run with onnxruntime-web (WebGPU where there is one, else WebAssembly with SIMD) in a worker, in pieces with overlap, with progress, a time estimate and Stop. Loaded only when used. The page may load scripts only from its own files or cdnjs, jsDelivr (npm) and unpkg, and nothing else from other hosts.
+- Measure the quality (signal to distortion against known stems): render both songs' instruments apart with `renderParts`, mix them, split the mix, compare. Say honestly in the panel what to expect.
+- After it: the four blocks lined up on the timeline, tempo and first beat found (offer to set the song to that tempo or to stretch it), key found, "Turn the bass / the melody into notes" as a bonus.
+- Remind the person in one plain line that songs of others belong to others.
+
+### Pitch and time (`tune`)
+Own: `src/tune/`, `roll.js`. What NewTone and Gross Beat do, and pitch slides.
+- **Pitch correction** of recordings: finds the sung notes (YIN or better), shows them as blobs over the piano roll, pull each to the right note, strength and speed (gentle to robot), keep vibrato, change the timing of a note; "Fix it to the key" in one click; formants stay natural (PSOLA or a phase vocoder; in a worker). The result is a new recording made from the old one, always reversible.
+- **Time effects**, on a block or a stretch: stutter, half speed, tape stop, scratch, reverse, gate patterns; drawn or from a list of good ones, in time with the song, live and in files. Stretch a recording to the tempo without changing the pitch.
+- **Pitch slides** in the piano roll: a note that glides into the next pitch, drawn with precision; the format already has changes within a note for composed sounds (`c: [{dt, a: {dn}}]` in a voice): give single notes their own (a new optional field, add it to `checked`, `print`, `pack`), live, in files, in the exports.
+- Work with files as long as recordings are not merged: `blobs.put` and `addAudio` are there.
+
+### Live Jam (`jam`)
+Own: `src/jam/`. In their words:
+
+> Live jam is the most exciting version, and also the hardest to build. The feeling to aim for is "they heard me."
+>
+> What a jam feels like:
+> 1. You start: You play a loose riff on a keyboard or guitar, or hum one. There's no setup screen.
+> 2. They find you: The drummer catches your tempo with a quiet hi-hat. The bassist waits until it's sure of the key, then slides in.
+> 3. It builds: You dig in harder, and the drummer opens up. You play less, and the keys fill the space.
+> 4. Someone takes a risk: The lead throws your riff back with a twist. You answer it, and now you're trading phrases.
+> 5. You steer: You say "break it down," or hit a pedal, and everyone drops out except the bass.
+> 6. You keep the best part: The app marks the strongest moments and exports them as separate tracks to FL Studio.
+>
+> How it could work: An AI that stops to think before every note will always be late. Each player needs two speeds:
+> - Reflexes (instant): A small program on your computer keeps time and reacts to your volume and note density.
+> - Brain (every few bars): A smarter model decides the bigger moves, such as "build here" or "the bass should rest."
+>
+> At 90 BPM, four bars last about 10.7 seconds, which gives the brain time to plan ahead. The band predicts where you're going, much as human players do.
+>
+> Features that make it special:
+> - Eye contact: Each player's avatar looks up just before a change, so you can feel it coming.
+> - The nod: One pedal tap means "that was good, stay here."
+> - Happy accidents: Play a wrong note twice, and the band treats it as intentional.
+> - Crowd mode: Stream it, and let viewers vote on the next move.
+>
+> What could kill it:
+> - Lag: Even small timing delays make a band feel sloppy.
+> - Too polite: If they only follow you, it's just a backing track. They need to lead sometimes.
+> - Mishearing you: MIDI keyboards give exact notes, while guitar and humming are harder to read.
+
+- The page itself is the small program on their computer: reflexes run in it, in audio time; Claude is the brain, asked every 8 to 16 bars, never waited for; its plan starts at the next phrase, and a band leader made of rules decides when it is late or missing. Every request counts towards the person's own usage: seldom, only while they play, never again by itself after a failure.
+- Hearing: computer keys and keys on the screen first (exact), then microphone (onsets and pitch in an AudioWorklet; chords of a guitar as pitch classes). Tempo from loose playing with a measure of certainty; then it follows gently and never jumps. Key from a fading histogram, the bass enters when the lead over the next key is clear, on a downbeat. Riff length from self-similarity. Energy from level and density, up fast, down slowly.
+- Playing: drums in about six degrees from quiet hi-hat to open; bass, keys, lead with real parts made from the riff and its chords; keys fill what the person leaves free; the lead answers with the riff and a twist, 2 or 4 bars each in turn. They lead sometimes: a build, a chord nobody asked for, a break, always announced by the look of the avatars 2 to 4 beats before.
+- Steering by voice ("break it down", "build", "drop it", "just drums", "everybody", "take a solo", "stop"), one key or click each, and a pedal (pedals that act as a keyboard key work; others see part 7). The nod: one tap keeps the present groove and marks the moment. A wrong note played twice joins the band's notes.
+- Keeping: everything is remembered while they play; moments are scored (nods, energy, trades); the best ones become a song in the studio (instruments, notes, the person's own recording) and a zip for FL Studio (MIDI with named tracks and a WAV per instrument).
+- Its own scheduler straight on `Engine` and `Session`, in an `'interactive'` sound context, everything the band plays planned ahead and laid exactly on the predicted beat; only the person's own notes are immediate. Measure it with simulated players (drift, jitter, dynamics, mistakes) and synthesized guitar and humming through a fake microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=...`): time until the hi-hat is right, beat error in ms, key right or wrong, how soon a change is heard.
+- Crowd mode uses the page's `room` capability; viewers need the page to be shared with them, which only the person can do.
+
+## 5. Rules
+
+**For the person.** Everything they read, in the page and in your messages, is in plain words: no jargon, no code, no file names; sentence case, no exclamation marks, no emoji; bars count from 1. A message says what happened and what can be done. Say honestly what does not work and what nobody could check (nobody here can listen: say "measured", not "sounds good").
+
+**Code.** Plain ES modules, no build step, no dependencies in the page beyond what the build fetches (pinned, with checksum, licence noted). Chrome 120, Firefox 120, Safari 17. The style of the files that are there: a header comment that says what the module is for, short names, dense lines, comments only where the reason is not obvious. No name of a model or of a tool that wrote it in code, comments, commits or files. `CLAUDE.md` has the rules of the repository.
+
+**The page** is served in a sandboxed frame: no `alert/confirm/prompt/print/window.open`, no `<a download>` (use `give()` in `main.js`), no service worker, no WebRTC, no requests to other hosts except Google Fonts (scripts also from cdnjs, jsDelivr npm, unpkg); web workers from own files or blobs. Sound, microphone and clipboard only from a click. Everything from files, the database or Claude goes in with `textContent`. localStorage and IndexedDB may throw. No sideways scrolling down to 360 px; touch targets about 44 px on touch screens; inputs 16 px on touch; text at least 13 px; visible focus; everything also with the keyboard; `prefers-reduced-motion`. One dark slate palette (variables in `style.css`).
+
+**Tests.** `bash studio/test/all.sh` runs everything (`all.sh NAME ...` some of it), three browsers at a time. Yours: `studio/test/tools/NAME.test.mjs` (Node) and `NAME*.cjs` (browser, with `studio/test/page.cjs`; prints `FAIL ...` lines, ends with code 1). They are found by themselves. Each fails without your code, uses the two real songs, and finishes in under a minute. `claude-mock.js` stands in for the page's services; add what you need (`sample`, `microphone` ...).
+Claims about sound or music are measured. Look at pictures of your panel in four sizes (1366×800, 900×700, 390×780 touch, 800×390 touch) before you hand over, and use it with the mouse, the keyboard and touch.
+
+**Independent look.** Before you hand over, let someone with fresh eyes (a subagent that has not seen your reasoning) use the part and read the code for mistakes, and fix what is real.
+
+**Machine.** Every session has its own container with 4 cores: at most three browsers at once, one Firefox, two sound tests. Set up once: `bash tools/setup_audio.sh` (Sonic Pi with its synths and samples; the build needs it), then `python3 tools/studio_build.py` (engine → `studio/vendor`, page → `studio/dist`; both git-ignored).
+
+## 6. Handing over
+
+1. Commit often on your branch, with the trailer of your session. Push your branch and nothing else. No pull request. Never touch the published page or its database, the songs (`week-XX/`), or other people's branches.
+2. **A first usable version early**, then improvements, each handed over when it is worth having. Do not wait until everything is done.
+3. To hand over: `git fetch origin claude/happy-goodall-seng3m && git merge --no-edit FETCH_HEAD`, solve conflicts, run `bash studio/test/all.sh` until it is clean, push, then send the lead session (id in your first message) a short message with `mcp__claude-code-remote__send_message`: `READY NAME: <commit>`, what the person can do now, which shared files you changed and why, capabilities the page has to declare, what is still missing or could not be checked.
+4. The lead merges, tests the whole, updates the page and may write back what broke. Then go on with the next improvement, from the merged state.
+5. A question to another part: message that session through the lead, or better: decide, note it, go on.
+6. Tell the person who opens your session what is there, in plain words. They may give you wishes directly; what they say there counts.
+
+## 7. Facts worth knowing
+
+- **Asking Claude from the page** (`sample`): needs a click and the person's consent the first time; no memory between calls; at most 256 KB; up to 16 tools (description 1 KB, schema 4 KB with an object at the root and no `anyOf` there, result 32 KB); a handful of rounds; 5 to 60 s of silence before the first word; gives up after about 130 s; every round counts towards the person's usage. Never retry in a loop.
+- **MIDI keyboards** cannot be read inside claude.ai: pages there do not get that permission, and there is nothing to declare for it. Keys of the computer, keys on the screen and the microphone work. A copy of the page that runs from the person's own computer (saved as files, opened in Chrome) could use Web MIDI, without Claude in it. Say so plainly where it matters; build the MIDI input so that it appears wherever `navigator.requestMIDIAccess` works.
+- **Microphone** (`microphone` capability): `getUserMedia` only from a click; the first time claude.ai asks and loads the page again (hand over state with `window.claude.hot`, see `main.js`); works in browsers and in the desktop app's main window, not in the phone apps. `dictation` (`d.start()` from the click; `onPartial onFinal onState`; Chromium and the desktop app) and `speech` (the browser's own recognition; not in Firefox) turn speech into text. `room` (`emit on presence onPeers`, nothing is kept) connects people who have the page open. The lead declares capabilities; in the code: `const x = await claude.use('name')`, null means: hide the feature. It can take a minute to answer.
+- **The engine** (SuperSonic, scsynth as WebAssembly): `Engine.create(ctx, {outs})`, `prepare(project)`, `send(messages, time)`, `now()`, `lead()`; microphone into the engine: `source.connect(engine.sc.node.input)`, read with `In.ar` behind the output buses; `loadSample(n, url | File | ArrayBuffer)`. FLAC and WAV are read in every browser. An `OfflineAudioContext` has at most 32 channels, so 15 instruments apart in one go.
+- What only one browser does (Firefox, Safari): `studio/README.md`, "Modules". Tests with other browsers: `tools/setup_browsers.sh`, `studio/test/others.cjs`.
+- Network in the container: GitHub (also raw files and releases), npm, PyPI, Ubuntu packages, Google Fonts are reachable; most other sites, Hugging Face among them, are not. Repositories other than this one: add them first (read access). Nothing about the person or this project goes to outside services.
+- `python3 tools/studio_defs.py` fetches the Python library `supriya` for compiling synths.
+- Measuring trap: with separate outputs the engine's private buses must begin behind them (`Engine.create({outs})` does it).
+- A change that a sound should hear must come at least 7 ms after its start (`SOON`).

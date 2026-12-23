@@ -10,3 +10,4 @@ studio/vendor/
 studio/dist/
 studio/.cache/
 studio/test/out/
+__pycache__/

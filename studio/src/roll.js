@@ -14,7 +14,7 @@ export class Roll extends View {
   }
   /** the open loop: {q loop, t track, c block, drums, shift: semitones added by block and track, base: beat of the song where the loop's beat 0 lies} */
   get open() { const { app } = this; if (!app.project) return null; const x = app.index, q = x.pats.get(app.state.pattern); if (!q) return null; const t = x.tracks.get(q.track), c = x.clips.get(app.state.clip), own = c && c.p === q.id ? c : null; return { q, t, c: own, drums: t.kind === 'drums', shift: (own?.tr || 0) + (t.tr || 0), base: own ? own.t - (own.off || 0) : 0 }; }
-  get beats() { const o = this.open, d = this.drag; if (!o) return 16; const len = d?.kind === 'end' ? Math.max(d.len, o.q.len) : o.q.len; return len + Math.max(this.app.project.bar, len * 0.06); }
+  get beats() { const o = this.open, d = this.drag; if (!o) return 16; const len = d?.kind === 'end' ? Math.max(d.len, o.q.len) : o.q.len; return len + Math.max(this.app.project.bar, len * 0.06, ...this.layers.map(l => l.beats?.(this) || 0)); }
   get whole() { return this.open?.q.len || 0; }
   get rows() { const o = this.open; return o?.drums ? o.t.rows.length : HIGH - LOW + 1; }
   rowOf(o, n) { return o.drums ? M.rowOf(o.t, n) : Math.min(Math.max(HIGH - Math.round(n.n + o.shift), 0), HIGH - LOW); }
