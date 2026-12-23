@@ -11,6 +11,6 @@ def build(U, SynthDefBuilder, ParameterRate):
             s = U.LPF.ar(source=s, frequency=low.clip(400, 16000)); c = 0
             for t in (0.02971, 0.03137, 0.03371, 0.03691, 0.03907, 0.04111, 0.04339, 0.04561): c = c + U.CombN.ar(source=s, maximum_delay_time=0.06, delay_time=t + more, decay_time=last)
             for t in (0.0051, 0.0017): c = U.AllpassN.ar(source=c, maximum_delay_time=0.05, delay_time=t + more, decay_time=0.1)
-            y.append(x[side] + U.LPF.ar(source=c, frequency=low.clip(400, 16000)) * even * mix * 0.8)
+            y.append(x[side] + U.LPF.ar(source=c, frequency=low.clip(400, 16000)) * even * mix * 0.5)
         U.Out.ar(bus=P["out_bus"], source=y)
     return b.build(name="studio_reverb")

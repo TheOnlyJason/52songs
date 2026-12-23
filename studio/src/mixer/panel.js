@@ -1,0 +1,119 @@
+// The panel "Mixer": channels side by side, and at the right (below, on a phone) what the chosen one is made of: effects, equalizer, compressor, making room.
+import { Board } from '../shell.js';
+import { icon, under } from '../ui.js';
+import * as F from './effects.js';
+import { Tone } from './tone.js';
+import { Work } from './work.js';
+
+export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
+const { MIX, TOP } = F, LEVEL = 0.3, FLOOR = -60, FALL = 30, clamp = (x, a, b) => Math.min(Math.max(x, a), b), round = x => Math.round(x * 1000) / 1000;
+const place = v => Math.sqrt(clamp(v, 0, TOP) / TOP), value = x => round(TOP * clamp(x, 0, 1) ** 2), dbOf = v => 20 * Math.log10(Math.max(v, 1e-6)), side = v => v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'left' : 'right'}` : 'Middle';
+const TABS = [['fx', 'Effects'], ['tone', 'Equalizer'], ['comp', 'Compressor'], ['duck', 'Make room']];
+
+/** a line with a name, a slider from 0 to 1 and its value in words; set(x) while it is pulled */
+export function slider(name, set, { usual } = {}) {
+  const row = el('label', 'sl'), s = el('span', '', name), i = el('input'), o = el('output'); i.type = 'range'; i.min = 0; i.max = 1000; i.setAttribute('aria-label', name); i.oninput = () => set(i.value / 1000); if (usual) i.ondblclick = () => usual();
+  i.addEventListener('keydown', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation(); }); row.append(s, i, o); row.show = (x, words) => { const v = String(Math.round(x * 1000)); if (i.value !== v) i.value = v; o.textContent = words; i.setAttribute('aria-valuetext', words); i.style.setProperty('--x', x); }; return row;
+}
+/** the same with a few fixed values to choose from */
+export function chooser(name, list, set) {
+  const row = el('div', 'sl pick'), b = el('button', 'field'), w = el('span'); b.append(w); b.insertAdjacentHTML('beforeend', icon('down')); row.append(el('span', '', name), b); let now;
+  b.onclick = e => under(b, list().map(([label, v]) => ({ label, on: v === now, run: () => set(v) })), !e.detail); row.show = (v, words) => { now = v; w.textContent = words; b.setAttribute('aria-label', `${name}: ${words}`); }; return row;
+}
+
+export class Mixer extends Board {
+  constructor(host, app) {
+    super(host, app); host.classList.add('mixer'); this.id = MIX; this.tab = 'fx'; this.open = null; this.strips = new Map(); this.levels = new Map();
+    this.row = el('div', 'chs'); this.det = el('div', 'det'); host.append(this.row, this.det); this.scroll = this.row; this.linked = this.near(); this.detail();
+    app.on(what => { if (what.has('week')) { this.id = MIX; this.open = null; this.levels.clear(); } if (what.has('clip')) { const t = this.near(); if (t && t !== this.linked) { this.linked = t; if (!what.has('week')) this.choose(t, true); } } if (this.shown && ['project', 'side', 'week'].some(k => what.has(k))) this.draw(); if (what.has('desk') || what.has('panel')) requestAnimationFrame(() => this.fit()); });
+    app.player.on(what => { if (what === 'play') { for (const l of this.levels.values()) l.top = 0; this.run(); } });
+    new ResizeObserver(() => { if (this.shown) this.size(); }).observe(host); addEventListener('visibilitychange', () => this.fit()); this.fit();
+  }
+  get p() { return this.app.project; }
+  /** the instrument of the open block */
+  near() { const { app } = this; return app.project && app.index.pats.get(app.index.clips.get(app.state.clip)?.p)?.track; }
+  get shown() { return !this.host.hidden && this.host.offsetWidth > 0 && !document.hidden; }
+  fit() { const on = this.shown; if (on !== this.was) { this.was = on; this.app.player.meters(on); if (on) this.app.player.look(this.id); } if (on && this.p) { this.size(); this.draw(); this.run(); } }
+  ask() { if (this.shown) this.run(); }
+  size() { const w = this.host.clientWidth, h = this.host.clientHeight; this.host.classList.toggle('narrow', w < 640); this.host.classList.toggle('flat', h < 270); this.paint(true); this.tone.size(); this.work.size(); this.paintDetail(); }
+  edit(label, fn, merge) { this.app.edit(label, fn, merge ? { merge: `mixer ${merge}` } : undefined); }
+  name(id) { return id === MIX ? 'Whole mix' : this.app.index.tracks.get(id)?.name ?? ''; }
+  choose(id, seek) { if (this.id !== id) { this.id = id; this.open = null; if (this.was) this.app.player.look(id); if (this.shown) this.draw(); } if (seek && this.shown) this.strips.get(id)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+
+  // ---------------------------------------------------------------- the channels
+  draw() {
+    const p = this.p, ids = [MIX, ...p.tracks.map(t => t.id)]; if (!ids.includes(this.id)) { this.id = MIX; this.app.player.look(MIX); }
+    for (const [id, s] of this.strips) if (!ids.includes(id)) { s.el.remove(); this.strips.delete(id); }
+    ids.forEach((id, k) => { let s = this.strips.get(id); if (!s) this.strips.set(id, s = this.strip(id)); if (this.row.children[k] !== s.el) this.row.insertBefore(s.el, this.row.children[k] || null); this.dress(id, s); }); this.detailed();
+  }
+  strip(id) {
+    const mix = id === MIX, c = el('div', `ch${mix ? ' whole' : ''}`), name = el('button', 'nm'), fader = el('div', 'fd'), groove = el('i', 'gr'), knob = el('i', 'th'), canvas = el('canvas'), out = el('output', 'db'), s = { el: c, name, fader, canvas, out }; c.setAttribute('role', 'group');
+    name.append(el('span')); name.onclick = () => this.choose(id); c.addEventListener('pointerdown', () => this.choose(id), true); c.addEventListener('focusin', () => this.choose(id));
+    if (!mix) { const b = s.pan = el('input', 'pan'); b.type = 'range'; b.min = -100; b.max = 100; b.step = 1; b.oninput = () => { const v = Math.abs(b.value) < 5 ? 0 : b.value / 100; this.edit('balance', p => F.setChannel(p, id, { pan: v || undefined }), `pan ${id}`); }; b.ondblclick = () => this.edit('balance', p => F.setChannel(p, id, { pan: undefined })); b.addEventListener('keydown', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation(); }); c.append(name, b); } else { s.top = el('small', 'pk'); c.append(name, s.top); }
+    fader.tabIndex = 0; fader.setAttribute('role', 'slider'); fader.setAttribute('aria-orientation', 'vertical'); fader.setAttribute('aria-valuemin', 0); fader.setAttribute('aria-valuemax', 160); fader.append(canvas, groove, knob); this.pull(id, fader); c.append(fader, out);
+    if (!mix) { const two = el('div', 'ms'); for (const [k, letter, word] of [['mute', 'M', 'Mute'], ['solo', 'S', 'Solo']]) { const b = s[k] = el('button', k, letter); b.title = word; b.onclick = () => this.flip(id, k); two.append(b); } c.append(two); } return s;
+  }
+  dress(id, s) {
+    const c = F.channelOf(this.p, id), v = c.vol ?? 1, name = this.name(id), marks = [slots(c).some(u => !u.off) && 'effects', c.strip && 'tone', c.duck && 'makes room'].filter(Boolean); s.el.style.setProperty('--c', c.color || '#dfe7eb'); s.el.classList.toggle('cur', id === this.id); s.el.setAttribute('aria-label', name);
+    if (s.name.firstChild.textContent !== name) s.name.firstChild.textContent = name; s.name.title = marks.length ? `${name}: ${marks.join(', ')}` : name; s.name.setAttribute('aria-pressed', String(id === this.id)); s.name.setAttribute('aria-label', `${name}: show its effects and tone`); s.el.classList.toggle('set', marks.length > 0);
+    s.fader.style.setProperty('--v', place(v)); s.fader.setAttribute('aria-label', `${name}: volume`); s.fader.setAttribute('aria-valuenow', Math.round(v * 100)); s.fader.setAttribute('aria-valuetext', F.decibels(v)); s.out.textContent = F.decibels(v); s.out.title = 'Double-click the fader for 0 dB';
+    if (s.pan) { const x = String(Math.round((c.pan || 0) * 100)); if (s.pan.value !== x) s.pan.value = x; s.pan.setAttribute('aria-label', `${name}: balance`); s.pan.setAttribute('aria-valuetext', side(c.pan)); s.pan.title = `Balance: ${side(c.pan)}`; for (const k of ['mute', 'solo']) { s[k].setAttribute('aria-pressed', String(Boolean(c[k]))); s[k].setAttribute('aria-label', `${name}: ${k}`); } }
+    const quiet = id !== MIX && (c.mute || (!c.solo && this.p.tracks.some(t => t.solo))); s.el.classList.toggle('quiet', Boolean(quiet));
+  }
+  flip(id, k) { const t = F.channelOf(this.p, id), on = !t[k]; this.edit(`${on ? '' : 'end '}${k} ${t.name}`, p => F.setChannel(p, id, { [k]: on || undefined })); }
+  volume(id, v, merge = `vol ${id}`) { v = round(clamp(v, 0, TOP)); this.edit('volume', p => F.setChannel(p, id, { vol: v === 1 ? undefined : v }), merge); }
+  /** the fader: pulled from where it is, with mouse or finger; keys: half a decibel, Page: three */
+  pull(id, f) {
+    let d = null; const now = () => F.channelOf(this.p, id).vol ?? 1;
+    f.addEventListener('pointerdown', e => { if (e.button) return; d = { y: e.clientY, x: place(now()), h: Math.max(f.clientHeight - 26, 40), far: false }; f.setPointerCapture(e.pointerId); f.focus({ preventScroll: true }); });
+    f.addEventListener('pointermove', e => { if (!d) return; const by = (d.y - e.clientY) / (d.h * (e.shiftKey ? 5 : 1)); if (!d.far && Math.abs(d.y - e.clientY) < 3) return; d.far = true; let v = value(d.x + by); if (Math.abs(dbOf(v)) < 0.25 && !e.shiftKey) v = 1; if (v !== now()) this.volume(id, v); });
+    const end = () => { d = null; }; f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end); f.addEventListener('dblclick', () => this.volume(id, 1, null));
+    f.addEventListener('keydown', e => { const by = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 3, PageDown: -3 }[e.key]; if (by) { const v = now(); this.volume(id, v < 0.0011 ? (by > 0 ? 0.01 : 0) : v * 10 ** (by / 20) < 0.0011 ? 0 : v * 10 ** (by / 20)); } else if (e.key === 'Home') this.volume(id, 1); else if (e.key === 'End') this.volume(id, 0); else if (/^[ms]$/i.test(e.key) && id !== MIX && !e.ctrlKey && !e.metaKey) this.flip(id, e.key.toLowerCase() === 'm' ? 'mute' : 'solo'); else return; e.preventDefault(); e.stopPropagation(); });
+  }
+
+  // ---------------------------------------------------------------- levels, drawn while something sounds
+  run() { if (this.going || !this.shown) return; this.going = true; this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); }
+  frame(t) {
+    if (!this.shown) { this.going = false; return; } const dt = Math.min((t - this.last) / 1000, 0.2); if (dt < 0.03) return void requestAnimationFrame(x => this.frame(x)); this.last = t;
+    const pl = this.app.player, loud = pl.loud, now = performance.now(), whole = LEVEL * (this.p.mix?.vol ?? 1) * (pl.volume ?? 1); let alive = pl.playing;
+    for (const id of this.strips.keys()) { const l = this.levels.get(id) || this.levels.set(id, { l: FLOOR, r: FLOOR, hold: FLOOR, at: 0, top: 0 }).get(id), m = loud?.get(id), fresh = m && now - m.t < 160, g = id === MIX ? 1 : whole;
+      for (const k of ['l', 'r']) l[k] = Math.max(fresh ? dbOf(m[k] * g) : FLOOR, l[k] - FALL * dt, FLOOR); const top = Math.max(l.l, l.r); if (top >= l.hold || now - l.at > 1500) { l.hold = top; l.at = now; } if (fresh && pl.playing) l.top = Math.max(l.top, m.l * g, m.r * g); if (l.hold > FLOOR) alive = true; }
+    this.paint(); this.paintDetail(dt); if (alive) requestAnimationFrame(x => this.frame(x)); else this.going = false;
+  }
+  paint(sized) {
+    const dpr = Math.min(devicePixelRatio || 1, 2); for (const [id, s] of this.strips) {
+      const c = s.canvas; if (sized || !s.h) { s.h = c.clientHeight; c.width = 15 * dpr; c.height = s.h * dpr; } const x = c.getContext('2d'), l = this.levels.get(id), y = d => s.h * (1 - (clamp(d, FLOOR, 6) - FLOOR) / (6 - FLOOR)); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#1a2025'; x.fillRect(0, 0, 15, s.h);
+      if (l) for (const [k, at] of [['l', 1], ['r', 8]]) { for (const [from, to, colour] of [[FLOOR, -9, '#7fce93'], [-9, 0, '#e8cf5a'], [0, 6, '#ec6a52']]) if (l[k] > from) { const a = y(Math.min(l[k], to)); x.fillStyle = colour; x.fillRect(at, a, 6, y(from) - a); } } if (l?.hold > FLOOR) { x.fillStyle = '#eaf0f3'; x.fillRect(1, y(l.hold), 13, 1.5); } x.fillStyle = '#8496a1'; x.fillRect(0, y(0), 15, 1);
+      if (s.top) { const d = l?.top ? dbOf(l.top) : null, hot = d !== null && d > 0, text = d === null ? 'Peak' : hot ? `Too loud ${F.signedDb(d)}` : `Peak ${F.signedDb(d)}`; if (s.top.textContent !== text) { s.top.textContent = text; s.top.classList.toggle('hot', hot); s.top.title = hot ? 'Over 0 dB the limiter at the end presses the song down. Turn the whole mix down a little.' : 'The highest level since Play. Over 0 dB the limiter at the end presses the song down.'; } }
+    }
+  }
+
+  // ---------------------------------------------------------------- the chosen channel
+  detail() {
+    const head = el('div', 'dh'), tabs = el('div', 'seg'); this.title = el('h3'); tabs.setAttribute('role', 'tablist'); this.tabs = TABS.map(([id, name]) => { const b = el('button', '', name); b.setAttribute('role', 'tab'); b.dataset.v = id; b.onclick = () => this.turn(id); tabs.append(b); return b; });
+    tabs.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return; const l = this.tabs.filter(b => !b.hidden), b = l[(l.findIndex(k => k.dataset.v === this.tab) + by + l.length) % l.length]; b.focus(); this.turn(b.dataset.v); e.preventDefault(); e.stopPropagation(); });
+    head.append(this.title, tabs); this.body = el('div', 'db-body'); this.pages = { fx: el('div', 'page fxs'), tone: el('div', 'page tone'), comp: el('div', 'page comp'), duck: el('div', 'page duck') }; this.body.append(...Object.values(this.pages)); this.det.append(head, this.body); this.tone = new Tone(this, this.pages.tone); this.work = new Work(this, this.pages.comp, this.pages.duck);
+  }
+  turn(tab) { this.tab = tab; this.detailed(); this.tone.size(); this.work.size(); this.paintDetail(); }
+  detailed() {
+    const mix = this.id === MIX; if (mix && this.tab === 'duck') this.tab = 'fx'; this.title.textContent = this.name(this.id); for (const b of this.tabs) { const id = b.dataset.v; b.hidden = mix && id === 'duck'; b.setAttribute('aria-selected', String(id === this.tab)); b.tabIndex = id === this.tab ? 0 : -1; b.classList.toggle('used', this.used(id)); this.pages[id].hidden = id !== this.tab; }
+    if (this.tab === 'fx') this.effects(); else if (this.tab === 'tone') this.tone.draw(); else this.work.draw(this.tab);
+  }
+  used(tab) { const c = F.channelOf(this.p, this.id), s = c.strip || {}; return tab === 'fx' ? slots(c).some(u => !u.off) : tab === 'tone' ? ['hp', 'lp', 'low', 'a', 'b', 'high'].some(k => s[k]) : tab === 'comp' ? Boolean(s.comp || s.drive) : Boolean(c.duck); }
+  paintDetail(dt = 0) { if (this.tab === 'tone') this.tone.paint(dt); else if (this.tab !== 'fx') this.work.paint(dt); }
+  effects() {
+    const c = F.channelOf(this.p, this.id), l = slots(c), page = this.pages.fx, shape = JSON.stringify([this.id, this.open, l.map(u => [u.i, F.effectOf(u)?.id || u.fx])]);
+    if (page.dataset.shape !== shape) { page.dataset.shape = shape; const focus = page.contains(document.activeElement) && document.activeElement.dataset.f; this.cards = l.map(u => this.card(u)); const add = el('button', 'add'); add.dataset.f = 'add'; add.innerHTML = icon('plus'); add.append(el('span', '', 'Add effect')); add.onclick = e => under(add, this.choices(), !e.detail); const none = el('p', 'none', l.length ? '' : this.id === MIX ? 'Effects here work on the whole song.' : 'No effects of its own yet.'); page.replaceChildren(...this.cards.map(k => k.el), none, add);
+      const own = this.id === MIX ? this.p.master : c.fx; if (own?.length) page.append(el('p', 'none', `Built into the song and always on: ${[...new Set(own.map(u => WORDS[u.fx] || u.fx.replace(/_/g, ' ')))].join(', ')}.`)); if (focus) page.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true }); }
+    this.cards.forEach((k, n) => k.show(l[n]));
+  }
+  choices() { return F.EFFECTS.map(e => ({ label: e.name, hint: e.about, run: () => { let i; this.edit(`add ${e.name.toLowerCase()}`, p => { let q; [q, i] = F.addEffect(p, this.id, e); return q; }); if (i !== undefined) { this.open = i; this.detailed(); this.pages.fx.querySelector(`[data-f="n${i}"]`)?.scrollIntoView({ block: 'nearest' }); } } })); }
+  card(u) {
+    const e = F.effectOf(u), i = u.i, id = this.id, box = el('div', 'slot'), head = el('div', 'sh'), led = el('button', 'led'), name = el('button', 'fn', e?.name || u.fx.replace(/_/g, ' ')), more = el('button', 'ic'), knobs = e ? (this.open === i ? e.knobs : e.knobs.slice(0, 1)) : [], word = e?.name.toLowerCase() || 'effect'; led.append(el('i')); more.innerHTML = icon('more'); more.setAttribute('aria-label', `${name.textContent}: more`); name.dataset.f = `n${i}`; led.dataset.f = `l${i}`; more.dataset.f = `m${i}`; name.setAttribute('aria-expanded', String(this.open === i)); if (e) name.title = e.about;
+    name.onclick = () => { this.open = this.open === i ? null : i; this.effects(); }; led.onclick = () => { const on = Boolean(F.slotsOf(this.p, id).find(k => k.i === i)?.off); this.edit(`${word} ${on ? 'on' : 'off'}`, p => F.switchEffect(p, id, i, on)); };
+    more.onclick = ev => { const l = F.slotsOf(this.p, id), at = l.findIndex(k => k.i === i); under(more, [{ label: 'Earlier in the chain', off: at < 1, run: () => this.edit(`move ${word}`, p => F.moveEffect(p, id, i, -1)) }, { label: 'Later in the chain', off: at >= l.length - 1, run: () => this.edit(`move ${word}`, p => F.moveEffect(p, id, i, 1)) }, { label: 'Usual settings', off: !e, run: () => this.edit(`usual ${word}`, p => F.setEffect(p, id, i, e.a)) }, '-', { label: 'Remove', run: () => this.edit(`remove ${word}`, p => F.removeEffect(p, id, i)) }], !ev.detail); };
+    head.append(led, name, more); box.append(head); const rows = knobs.map(n => { const put = v => this.edit(word, p => F.setEffect(p, id, i, { [n.k]: v }), `fx ${id} ${i} ${n.k}`), r = n.beats || n.choices ? chooser(n.name, () => F.steps(n, this.p), put) : slider(n.name, x => put(F.valueAt(n, x)), { usual: () => put(e.a[n.k]) }); box.append(r); return [n, r]; });
+    return { el: box, show: now => { box.classList.toggle('off', Boolean(now.off)); led.setAttribute('aria-pressed', String(!now.off)); led.setAttribute('aria-label', `${name.textContent} on`); for (const [n, r] of rows) { const v = now.a[n.k] ?? e.a[n.k]; r.show(n.beats || n.choices ? v : F.share(n, v), F.reading(n, v, this.p)); } } };
+  }
+}
+const slots = c => c?.rack || [], WORDS = { lpf: 'low-pass filter', hpf: 'high-pass filter', rlpf: 'low-pass filter', rhpf: 'high-pass filter', gverb: 'reverb', bpf: 'band filter', eq: 'equalizer', band_eq: 'equalizer', level: 'level', normaliser: 'levelling', krush: 'crusher', ping_pong: 'side-to-side delay', ixi_techno: 'filter sweep', tanh: 'saturation', panslicer: 'side-to-side gate', slicer: 'gate', pan: 'balance' };
