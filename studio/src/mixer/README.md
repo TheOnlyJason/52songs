@@ -33,6 +33,14 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - `compile()` gives `lines`, many short glides, and none at all for a song without curves. A channel with a curve or a fade is a `studio_strip`, where the curve (`line`) and the fader (`amp`) are apart: a mute in the middle of a fade stays a mute. One value for both failed: glides are sent ahead and brought the old level back, and Sonic Pi's own mixer returns to full level when a 0 meets a glide that is under way. New channels made during a fade get the glides that are still to come once more (`Player.anew`). A loop played alone has no curve.
 - `test/tools/mixer-lines.test.mjs` (what is asked for), `mixer-fades.cjs` (what is heard, in a file and live), `mixer-curves.cjs` (mouse, keys, fingers).
 
+## Settings by name (`names.js`)
+
+"Settings by name" in the panel and `effect` with `named` in the chat set a channel up in one step: equalizer, compressor and effects together. They replace what the channel had; fader, balance and "make room" stay.
+
+- `NAMES`: each has `make(h)`, which gets what the sound measures (`traits`: lowest and strongest note, how much lies in four bands, how loud the loud moments are) and gives the strip and the effects. A band goes 60 % of the way to its aim and never past the limits given: a starting point, not a correction.
+- `fitted` renders the four bars in which the instrument plays most, twice: without its settings, to measure it, and with them, so that the compressor's level can be set to give the loudness from before (or `level` dB from it, as for "Far away"). Two or three seconds. The chat cannot listen first and takes `USUAL`.
+- Peaks of a voice rise by 6 to 10 dB, since the equalizer and the start of a note come through the compressor. The song has room for that (`mixer-names.cjs` measures four names at once).
+
 ## Files (`export/`)
 
 - `sheet.js`: the dialogs for MP3, WAV and instruments (from the Export menu in `main.js`); `audio.js`: `songWav`, `stems`; `loudness.js`: LUFS after BS.1770, checked with signals of EBU Tech 3341; `leftout.js`: which mixer settings a MIDI file or a Sonic Pi script cannot hold, in words (as remarks at the end of the script and as a text in the zip).

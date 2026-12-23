@@ -118,7 +118,7 @@ export class Mixer extends Board {
   }
   named() { const entry = n => ({ label: n.name, hint: n.about, run: () => this.settle(n) }), [own, any] = offered(this.p, this.id); return [...own.map(entry), '-', ...any.map(entry)]; }
   async settle(n) {
-    const { app, id } = this, p = this.p, week = app.state.week, name = this.name(id); if (app.readOnly) return this.edit(); this.stop?.abort(); const stop = this.stop = new AbortController(), put = fn => { this.open = null; if (app.edit(`${n.name.toLowerCase()}: ${name}`, fn)) app.say(`${name}: ${n.name.toLowerCase()}`, { label: 'Undo', now: true, run: () => app.undo() }); };
+    const { app, id } = this, p = this.p, week = app.state.week, name = this.name(id); if (app.readOnly) return this.edit(); this.hearing?.abort(); const stop = this.hearing = new AbortController(), put = fn => { this.open = null; if (app.edit(`${n.name.toLowerCase()}: ${name}`, fn)) app.say(`${name}: ${n.name.toLowerCase()}`, { label: 'Undo', now: true, run: () => app.undo() }); };
     if (!STOPS) return put(q => named(q, id, n)); app.say(`Listening to ${id === MIX ? 'the song' : name}`, null, 0);
     try { const fit = await fitted(p, id, n, (await import('../render.js')).renderParts, stop.signal); if (stop.signal.aborted || app.state.week !== week || app.readOnly || !(id === MIX || app.index.tracks.has(id))) return; put(fit ? fit.put : q => named(q, id, n)); } catch (e) { if (e.name === 'AbortError') return; console.error(e); put(q => named(q, id, n)); }
   }

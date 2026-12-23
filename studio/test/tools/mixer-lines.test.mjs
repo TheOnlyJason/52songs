@@ -36,8 +36,6 @@ test('mute, fader and effects in the middle of a fade leave it alone, and a chan
   assert.equal(made('drums')[1], 'sonic-pi-basic_mixer'); assert.equal(made('bass')[1], 'studio_strip'); near(at(made('bass'), 'line'), 0.5); near(at(made('bass'), 'amp'), one.tracks.find(t => t.id === 'bass').vol ?? 1);
   assert.ok(!s.level('bass', 0)[0].includes('line')); const q = M.setTrack(p, 'bass', { rack: [{ i: 0, fx: 'reverb', a: { mix: 0.2 } }] }), t = s.turn(q, trackLevels(q), 5).flatMap(x => x[1]).find(x => x[1] === 'studio_strip'); near(at(t, 'line'), 0.5); assert.equal(at(s.bend('bass', null, 0.03)[0], 'line'), 1);
 });
-s.turn(q, { ...trackLevels(q), bass: 0.8 }, 5); near(s.level('bass', 1)[0].at(-1), 0.5); assert.deepEqual(s.bend('bass', null, 0.03)[0].at(-1), 1);
-});
 test('the operation', () => {
   const go = (...l) => ops.apply(one, l.map(o => ({ op: 'fade', ...o }))), bars = Math.ceil(one.length / one.bar); let r = go({ tracks: 'drums', from: 5, to: 8, start: 0, end: 100 }, { tracks: 'mix', from: bars - 3, to: bars, start: 100, end: 0 }); assert.deepEqual(r.failed, []); const d = L.lineOf(r.project, 'drums'); near(L.lineAt(d, 15.9), 1); near(L.lineAt(d, 24), 0.5); near(L.lineAt(d, 40), 1); near(L.lineAt(L.lineOf(r.project, 'mix'), one.length + 50), 0);
   r = go({ tracks: 'bass', from: 3, to: 2, start: 1, end: 1 }, { tracks: 'bass', remove: true }); assert.equal(r.failed.length, 2);
