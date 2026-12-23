@@ -1,4 +1,3 @@
-// What Claude can do with slides and time effects: the operations "slide" and "time_effect" (ops.js).
 import * as T from '../times.js';
 import { unit } from '../score.js';
 import * as B from '../bend.js';

@@ -23,3 +23,27 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - **Auto-tune** without notes of its own (`keys: 0`) goes by the key of the song (`Session.args`).
 - **Levels**: only while the panel is in sight. `player.meters(true)` puts a `studio_tap` behind every channel (all in one bundle: not heard), `player.loud` has the levels, `player.look(id)` + `player.scope()` one channel's sound, `player.gain` its compressor and ducking. Levels of instruments are shown times 0.3 and the level of the mix: what they add to the whole.
 - A channel whose settings are all taken back has no settings: the song is then what it was, and sounds from Sonic Pi's plain mixer again.
+
+## Volume curves and fades
+
+`lines.js` is pure: curves, fades of blocks and what both come to. `curves.js` draws and edits them on the timeline (a layer of `view.js`). `op.js` has the operation `fade`.
+
+- A curve is `track.lines.vol` or `project.mix.lines.vol`: `[[beat, 0..1.5], …]`, straight between its points, the same before the first and after the last; two points on one beat are a jump. It multiplies the fader, which stays free. Curves go along when sections move, come twice or are removed (`linesIn`, `linesOut`, `linesOver` in `model.js`).
+- Blocks fade with `fi` and `fo`, the same fields as recordings. A recording has its fade in its envelope (`compile.js`); all others share the channel of their instrument, so the channel fades: other blocks of the instrument at that moment fade with it. After a fade out the channel is silent until the next block begins, or else what still rings would come back.
+- `compile()` gives `lines`, many short glides, and none at all for a song without curves. A channel with a curve or a fade is a `studio_strip`, where the curve (`line`) and the fader (`amp`) are apart: a mute in the middle of a fade stays a mute. One value for both failed: glides are sent ahead and brought the old level back, and Sonic Pi's own mixer returns to full level when a 0 meets a glide that is under way. New channels made during a fade get the glides that are still to come once more (`Player.anew`). A loop played alone has no curve.
+- `test/tools/mixer-lines.test.mjs` (what is asked for), `mixer-fades.cjs` (what is heard, in a file and live), `mixer-curves.cjs` (mouse, keys, fingers).
+
+## Settings by name (`names.js`)
+
+"Settings by name" in the panel and `effect` with `named` in the chat set a channel up in one step: equalizer, compressor and effects together. They replace what the channel had; fader, balance and "make room" stay.
+
+- `NAMES`: each has `make(h)`, which gets what the sound measures (`traits`: lowest and strongest note, how much lies in four bands, how loud the loud moments are) and gives the strip and the effects. A band goes 60 % of the way to its aim and never past the limits given: a starting point, not a correction.
+- `fitted` renders the four bars in which the instrument plays most, twice: without its settings, to measure it, and with them, so that the compressor's level can be set to give the loudness from before (or `level` dB from it, as for "Far away"). Two or three seconds. The chat cannot listen first and takes `USUAL`.
+- Peaks of a voice rise by 6 to 10 dB, since the equalizer and the start of a note come through the compressor. The song has room for that (`mixer-names.cjs` measures four names at once).
+
+## Files (`export/`)
+
+- `sheet.js`: the dialogs for MP3, WAV and instruments (from the Export menu in `main.js`); `audio.js`: `songWav`, `stems`; `loudness.js`: LUFS after BS.1770, checked with signals of EBU Tech 3341; `leftout.js`: which mixer settings a MIDI file or a Sonic Pi script cannot hold, in words (as remarks at the end of the script and as a text in the zip).
+- The page may not save a bare `.wav`: it goes into a zip, made of blobs, because every instrument of a three-minute song in 24 bit is 500 MB.
+- Instruments are computed a few at a time (`together`): the browser keeps the whole length of all of them in memory. Every run gives the same samples. Levels and fades of the whole mix are in them, its effects are not. The song's own final stage delays it by 882 samples and turns the phase of the lows, so the sum is as loud as the song, not sample for sample the same.
+- MIDI: volume curves and fades are controller 11, balance is controller 10.

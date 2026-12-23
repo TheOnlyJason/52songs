@@ -57,7 +57,7 @@ The studio exists and is in use: timeline, piano roll, live sound, saving, versi
 "Pure" modules have no DOM and no page state, run in Node, never change a project in place and share unchanged parts between versions
 (`===` finds changes). Keep the thinking part of every tool pure and separate from its panel: that is what can be tested.
 
-**A tool** is a folder `src/NAME/` with `index.js` (`export function install(app)`, may return a promise), `style.css` (already linked) and, if it
+**A tool** is a folder `src/NAME/` with `index.js` (`export function install(app)`, may return a promise), `style.css` (`tools.js` loads it with the tool) and, if it
 needs them, more modules. `tools.js` loads all of them; one that fails is reported and does not take the page with it. Put your
 selectors under `.NAME` (the class of your panel). A file `src/NAME/needs.json` `{"defs": ["fx_echo", "rhodey"], "samples": ["bd_haus"]}` brings
 synths, effects and samples into the build. `src/NAME/README.md` (not published) documents the tool for whoever changes it next.
@@ -66,7 +66,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 - `side({id, name, short, icon, order, help, open(host) -> {shown?(), hidden?()}})`: a panel at the right edge; `help`: one or two sentences for the help window, or a function `(touch) -> text`, because fingers have no keys (a tool without a panel: `app.shell.helps.set(name, text)`); its button on the rail comes by itself. `open` is
   called once, at the first showing. The host scrolls, is 320 to 400 px wide on a desktop, a sheet over the panels below 1100 px, and fills the place
   below the tabs on a phone. `show(id)`, `hide()`, `toggle(id)`; `app.state.tool` = the open one or null.
-  Orders: chat 10, sounds 20, arrange 30, doctor 40, takes 50, jam 60, record 65, split 70, tune 75, brain 90. The icons with these names are in `ui.js`.
+  Order, groups and short names of the tools at the edge: `RAIL` in `shell.js`; a tool that is not named there comes last, by `order`. The icons are in `ui.js`. The first sentence of a panel says what it does; its one main button has the class `main`; `h3`, `.dim` and these two look the same everywhere (`style.css`).
 - `desk({id, name, order, help, open(host) -> view})`: a panel in the place of the piano roll, with a tab ("Notes | Channel Rack | Mixer"). `view` is a
   `View` (canvas) or extends `Board` in `shell.js`: it needs `fit() ask() lettering() key(event) zoom() stop() home() host scroll zx drag`: `fit` after it was shown or resized, `ask` when the playhead moved or sound started or stopped, `key` returns true when it took the key. `go(id)`;
   `app.state.desk` = the panel below, `app.state.panel` = which one has the keyboard: 'song' or the desk's id. Orders: notes 10, rack 20, mixer 30.
@@ -75,7 +75,8 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 **Hooks** (`app`):
 - `app.adds.{block, notes, section, track, more, export}`: arrays of functions that return more entries `{label, run, off?, key?}` for a menu: of the selected blocks
   `(touch)`, of notes `(touch)`, of a section `(its number)`, of an instrument `(track id)`, the "more" menu `()`, the export menu `()`.
-- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types. Letters that have a meaning already: P N L M S Q (the page), B (Take Diff: before and after), G (slides), H (Ghostwriter plays its idea), Tab and Esc while ghost notes are visible. Tell the lead before you take another one.
+- `app.adds.find`: functions `()` that return more entries `[{id, label, words?, key?, hint?, icon?, run}]` for "Find anything" (key F). What is in a menu or is a panel is there already; `words` are what people call it elsewhere.
+- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types. Letters that have a meaning already: P N L M S Q (the page), F and / (find anything), B (Take Diff: before and after), G (slides), H (Ghostwriter plays its idea), Tab and Esc while ghost notes are visible. Tell the lead before you take another one.
 - `app.views.song.layers`, `app.views.notes.layers`: `push({paint(g, view), front(g, view), beats(view), hit(p, view), press, click, dbl, down, menu, cursor})`: draw over the timeline or the
   piano roll and take the pointer where `hit` returns an object. `view.x(beat) y(row) beatAt(x) rowAt(y) ask()` give the coordinates (see `view.js`).
 - `app.on(fn(what: Set))`: something in `app.state` or the project changed; `app.model.on(fn(change))`: `{kind: 'edit'|'undo'|'load'|..., label, prev, whole, quiet}`; `app.player.on(fn(what))`.
@@ -265,6 +266,24 @@ Own: `src/jam/`. In their words:
 ## 5. Rules
 
 **For the person.** Everything they read, in the page and in your messages, is in plain words: no jargon, no code, no file names; sentence case, no exclamation marks, no emoji; bars count from 1. A message says what happened and what can be done. Say honestly what does not work and what nobody could check (nobody here can listen: say "measured", not "sounds good").
+
+**One word for one thing**, in everything the person reads:
+
+| word | for | not |
+|---|---|---|
+| song | the whole | project, track |
+| section | a stretch of the song with a name | part |
+| block | what lies on the timeline | clip, place |
+| loop | the notes that a block plays; several blocks can play one loop | pattern |
+| instrument | a row of the timeline | track, channel |
+| sound | what an instrument sounds like | preset, sample, patch |
+| recording | sound from a microphone or a file | audio, sound file (only where a file is chosen) |
+| note, hit, step | in the piano roll; of a drum; a field in the Channel Rack | event |
+| change | what a tool did to the song, to keep or take back | take (only in the name Take Diff, and for takes of a recording) |
+| hook | the section that people remember, whatever its name is; a section itself is called by its name, such as Chorus 2 | |
+| level | how loud a note or block is; volume is for an instrument and the song | velocity, gain |
+
+"Part" is what an instrument plays (a bass part). "Here" and "this one" need something that is visibly selected.
 
 **Code.** Plain ES modules, no build step, no dependencies in the page beyond what the build fetches (pinned, with checksum, licence noted). Chrome 120, Firefox 120, Safari 17. The style of the files that are there: short names, dense lines. Comments follow "Commenting rules" in `CLAUDE.md`: only the *why*, never the *what*; so no header that says what a file is for and no lines above a function that say what it does. How a part works belongs in its `README.md`. Older files still have such comments: they go when the code beside them is changed. No name of a model or of a tool that wrote it in code, comments, commits or files. `CLAUDE.md` has the rules of the repository.
 

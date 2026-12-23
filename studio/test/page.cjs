@@ -6,13 +6,14 @@ const ROOT = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js
 const place = u => u.startsWith('/songs/') || u.startsWith('/vendor/') || u.startsWith('/test/') ? path.join(ROOT, u) : path.join(ROOT, 'src', u === '/' ? 'index.html' : u);
 /** missing: parts of addresses that get no answer; a test may change the list (page.route does not see what an audio worklet loads). mock: the stand-in for database and downloads is in the page, for browsers driven without Playwright */
 function serve(missing = [], mock = false) {
-  const srv = http.createServer((q, r) => { if (missing.some(m => q.url.includes(m))) return r.destroy(); const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); if (mock && path.basename(f) === 'index.html') r.end(fs.readFileSync(f, 'utf8').replace('<script>', '<script src="./test/claude-mock.js"></script>\n<script>')); else fs.createReadStream(f).pipe(r); });
+  const srv = http.createServer((q, r) => { if (missing.some(m => q.url.includes(m))) return r.destroy(); const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); if (mock && path.basename(f) === 'index.html') r.end(fs.readFileSync(f, 'utf8').replace('<script>', '<script src="./test/claude-mock.js"></script>\n<script>try { localStorage.setItem("52songs-studio/seen", "1"); } catch {}</script>\n<script>')); else fs.createReadStream(f).pipe(r); });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ srv, url: `http://127.0.0.1:${srv.address().port}/` })));
 }
-async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, stops = true, init, missing } = {}) {   // claude: with the stand-in for database and downloads; stops: false = like Firefox, where a file is made by playing the song through
+async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, stops = true, init, missing, fresh = false } = {}) {   // claude: with the stand-in for database and downloads; stops: false = like Firefox, where a file is made by playing the song through
   const { chromium } = require('playwright'), { srv, url } = await serve(missing);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });
+  if (!fresh) await ctx.addInitScript(() => { try { localStorage.getItem('52songs-studio/seen') || localStorage.setItem('52songs-studio/seen', '1'); } catch { /* a page without storage */ } });   // fresh: somebody who has never been here gets the start panel
   if (claude) await ctx.addInitScript({ path: path.join(__dirname, 'claude-mock.js') });
   if (init) await ctx.addInitScript(init);
   if (!stops) await ctx.addInitScript(() => { delete OfflineAudioContext.prototype.suspend; });
@@ -21,5 +22,7 @@ async function open({ width = 1200, height = 800, path: p = 'index.html', touch 
   await page.goto(url + p);
   return { page, errors, url, browser, close: async () => { await browser.close(); srv.close(); } };
 }
-module.exports = { open, serve };
+// what is measured in milliseconds takes longer while other tests use the machine as well: all.sh sets it, alone the limits hold as they are
+const SLACK = +process.env.SLACK || 1;
+module.exports = { open, serve, TYPES, SLACK };
 if (require.main === module) serve().then(({ url }) => console.log(url));
