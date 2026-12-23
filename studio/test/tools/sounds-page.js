@@ -1,10 +1,5 @@
-// Plays sounds of the library through the page's own engine and measures them; used by tools/studio_measure.cjs and the tests of the Sound Finder. Runs in the browser.
 import { renderParts, MOST } from '/render.js';
 import { features, centsOff } from '/sounds/measure.js';
-/**
- * list: [{id, voice, notes: [[pitch, beats, seconds of room], ...], sample?}], lib: {scale, samples}. Every sound plays its notes one after the other, 15 sounds at a time, at 120 beats a minute.
- * Returns {id: [what fn makes of each note]}; fn(left, right, rate, note, held)
- */
 export async function play(list, lib, fn) {
   const out = {}; for (let i = 0; i < list.length; i += MOST) {
     const set = list.slice(i, i + MOST), tracks = [], patterns = [], clips = [], starts = new Map(); let length = 0;

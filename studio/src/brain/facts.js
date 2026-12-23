@@ -11,10 +11,18 @@ export const sectionId = (p, i) => { const s = p.sections[i]; return `${s.i ?? i
 const is = (words, k) => typeof k === 'string' && Object.hasOwn(words, k), saidOf = (all, id) => all?.[id] ?? all?.[id.replace(/\/\d+$/, '/0')];
 
 const WORDS = [['bass', /\b(bass|808|sub|low end)\b/], ['vocal', /\b(vocals?|voice|singer|sung|rap|topline)\b/], ['pad', /\b(pads?|strings|atmosphere|drone)\b/], ['lead', /\b(lead|solo|melody|hook|whistle|flute|sax)\b/], ['arp', /\b(arp|arpeggio|sequence)\b/], ['chords', /\b(chords?|guitars?|organ|stabs?|strum)\b/]];
+/** Relative keys share their notes. Who wrote the wrong key hardly mistook minor for major as well, so of the two the one in the written mode is offered. */
+const likely = (ear, key) => { const minor = !key.pcs.has(mod(key.tonic + 4, 12)), [best] = ear.all, twin = ear.all.find(k => k.mode !== best.mode && k.tonic === mod(best.tonic + (best.mode === 'major' ? 9 : 3), 12)); return (best.mode === 'minor') !== minor && twin && best.score - twin.score < 0.3 ? twin.name : best.name; };
 /** the part an instrument plays: its role where one was given; 'keys' is what every new instrument is called, so there its name and its notes decide */
 function partOf(t, n) {
   if (is(PARTS, t.role) && t.role !== 'keys') return t.role; if (t.kind === 'drums') return 'drums'; if (t.kind === 'audio') return 'vocal'; const name = t.name.toLowerCase(); for (const [part, re] of WORDS) if (re.test(name)) return part;
   if (n.count > 3 && n.poly < 1.2 && n.high <= 52 && n.mean < 46) return 'bass'; return 'keys';
+}
+
+/** Every new instrument is called keys. In a song without a tune, single notes in the middle or above are the tune; quick leaps through a chord are not. */
+function tuneAmong(p, tracks) {
+  if (tracks.some(t => ['vocal', 'lead'].includes(t.part) && t.plays.length && !t.mute)) return null; const steps = t => { const l = sounding(p, t.id); let n = 0, small = 0; for (let i = 1; i < l.length; i++) { const d = Math.abs(l[i].n - l[i - 1].n); if (d > 0.5) { n++; if (d < 3) small++; } } return n ? small / n : 0; };
+  return tracks.filter(t => ['keys', 'chords', 'pad'].includes(t.part) && !t.by && !t.mute && t.kind === 'notes' && t.plays.length && t.poly < 1.15 && t.low >= 52 && (t.perBar <= 5 || steps(t) > 0.45)).sort((a, b) => b.high - a.high)[0] || null;
 }
 
 const ROWS = { open: /open|\boh\b/i, kick: /kick|bass ?drum|\bbd\b|boom/i, snare: /snare|clap|\bsn\b|\bsd\b|rim/i, hat: /hat|\bhh\b|\bch\b|cymbal_closed|cymbal_pedal/i }, CLOTH = { kick: /\*(bd_|drum_heavy_kick|drum_bass|elec_soft_kick|elec_hollow_kick)/, snare: /\*(sn_|drum_snare|elec_snare|elec_.*snare|perc_snap)/, open: /cymbal_open/, hat: /cymbal_(closed|pedal)|elec_tick.*hat/ };
@@ -52,6 +60,7 @@ export function facts(p) {
     if (!t.mute && (!solo || t.solo) && notes.length) { const top = [...power].filter(x => x > 0).sort((a, b) => b - a), ref = top[Math.floor(top.length / 4)] || 1, vol = (t.vol ?? 1) ** 2; for (let b = 0; b < bars; b++) load[b] += POWER[part] * vol * Math.min(power[b] / ref, 3); } use.set(t.id, on);
     return { id: t.id, name: t.name, role: t.role, kind: t.kind, part, low: pitched ? low : null, high: pitched ? high : null, perBar: playing ? round(notes.length / playing) : 0, poly, plays, vol: t.vol ?? 1, pan: t.pan ?? 0, mute: Boolean(t.mute), solo: Boolean(t.solo), effects: [...new Set(effectsOf(t).filter(e => !e.off).map(e => e.fx))], slots: effectsOf(t), strip: t.strip || null, duck: t.duck || null, sound: t.sound || null, ...(is(PARTS, own) ? { by: 'you' } : {}) };
   });
+  const tune = tuneAmong(p, tracks); if (tune) tune.part = 'lead';
   const chords = chordsOf(p), sum = (a, z) => { const h = new Float64Array(12); for (let b = a; b < z; b++) for (let i = 0; i < 12; i++) h[i] += tones[b][i]; return h; };
   const all = sum(0, bars), roots = new Float64Array(12), sound = chords.filter(c => c.name && c.sure > 0.4); for (const c of sound) roots[c.root] += c.len; const ear = hearKey(all, sound.length > 2 ? roots : null, sound.at(-1)?.root, sound[0]?.root), fits = inside(all, key);
   const home = ear && ear.all.find(k => k.tonic === key.tonic && (k.mode === 'major') === key.pcs.has((key.tonic + 4) % 12)), agrees = !ear || (fits > 0.9 && (home && ear.score - home.score < 0.25)) || inside(all, parseKey(ear.name)) - fits < 0.03 && ear.score - (home?.score ?? 0) < 0.35;
@@ -60,7 +69,7 @@ export function facts(p) {
     return { i, id, name: s.name, kind: other, from: s.t, to: round(s.t + s.len), bars: [a + 1, z], hook, energy: l.reduce((m, v) => m + v, 0) / l.length, plays: tracks.filter(t => use.get(t.id).slice(a, z).some(Boolean)).map(t => t.id), ...(moved ? { key: moved } : {}), ...(is(KINDS, own) ? { by: 'you' } : {}) };
   });
   const most = Math.max(...sections.map(s => s.energy), 1e-9); for (const s of sections) s.energy = round(Math.sqrt(s.energy / most));
-  f = { key: p.key, scale: scaleOf(key), bpm: p.bpm, meter: p.meter, bar: p.bar, bars, seconds: round(end * 60 / p.bpm), sections, tracks, chords, drums: drumsOf(p), heard: ear && { key: ear.name, sure: round(ear.sure), fits: round(fits), agrees },
+  f = { key: p.key, scale: scaleOf(key), bpm: p.bpm, meter: p.meter, bar: p.bar, bars, seconds: round(end * 60 / p.bpm), sections, tracks, chords, drums: drumsOf(p), heard: ear && { key: likely(ear, key), pitches: all.filter((x, _, l) => x > l.reduce((a, y) => a + y, 0) * 0.02).length, sure: round(ear.sure), fits: round(fits), agrees },
     mix: { vol: p.mix?.vol ?? 1, effects: [...(p.master || []).filter(u => u.fx !== 'level').map(u => u.fx), ...(p.mix?.rack || []).filter(u => !u.off).map(u => u.fx)], strip: p.mix?.strip || null }, ducks: tracks.filter(t => t.duck).map(t => ({ track: t.id, by: t.duck.by, row: t.duck.row ?? null, db: t.duck.db, ms: t.duck.ms })) };
   known.set(p, f); return f;
 }

@@ -1,0 +1,1277 @@
+[
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Please make the bass more loud",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Bass"
+   ],
+   "where": "song",
+   "dir": "up"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Chorus 2"
+  },
+  "say": "Can you make here the guitars a bit more silent?",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Guitars"
+   ],
+   "where": "selection",
+   "dir": "down"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Make the whole song faster, 180 BPM, please",
+  "want": {
+   "act": "tempo",
+   "dir": "faster",
+   "bpm": 180
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "track": "Synth chords"
+  },
+  "say": "switch this off",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Synth chords"
+   ],
+   "where": "song"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "I want to hear only the drums in the bridge",
+  "want": {
+   "act": "solo",
+   "tracks": [
+    "Drums"
+   ],
+   "where": [
+    "Bridge"
+   ]
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Verse 2"
+  },
+  "say": "repeat this part one time more",
+  "want": {
+   "act": "repeat",
+   "what": "selection"
+  },
+  "also": [
+   {
+    "act": "repeat",
+    "what": "Verse 2"
+   }
+  ]
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "take away the second pre-chorus, please",
+  "want": {
+   "act": "remove",
+   "what": "Pre-Chorus 2"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "track": "Lead vocal"
+  },
+  "say": "one octave more low",
+  "want": {
+   "act": "pitch",
+   "tracks": [
+    "Lead vocal"
+   ],
+   "where": "song",
+   "semitones": -12
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "put please less hall on the shouts",
+  "want": {
+   "act": "reverb",
+   "tracks": [
+    "Gang shouts"
+   ],
+   "dir": "down"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "can you quit the harmony in the choruses?",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Harmony"
+   ],
+   "where": [
+    "Chorus 1",
+    "Chorus 2",
+    "Chorus 3"
+   ]
+  },
+  "also": [
+   {
+    "act": "remove",
+    "what": "instrument",
+    "tracks": [
+     "Harmony"
+    ]
+   }
+  ]
+ },
+ {
+  "song": "01",
+  "selected": {
+   "blocks": "Drums",
+   "section": "Verse 1"
+  },
+  "say": "this is too strong, make it softer",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Drums"
+   ],
+   "where": "selection",
+   "dir": "down"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "go back one step, please",
+  "want": {
+   "act": "undo"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Give to the bass the sound Rubber bass",
+  "want": {
+   "act": "sound",
+   "track": "Bass",
+   "name": "Rubber bass"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "I would like the last chorus 2 dB louder",
+  "want": {
+   "act": "level",
+   "tracks": "all",
+   "where": [
+    "Chorus 3"
+   ],
+   "dir": "up",
+   "db": 2
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Is it possible that the chorus sounds more happy?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Not the guitars more loud, I mean the other thing",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Bridge"
+  },
+  "say": "Why does here sound everything so empty?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "the voice must be so loud like the guitars",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "If the chorus starts, the drums should become bigger, but only if it not distorts",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "please turn up the violins",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "track": "Guitars"
+  },
+  "say": "I don't want that you delete this, only explain me what it does",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "um okay so can you like turn the drums up a little bit",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Drums"
+   ],
+   "where": "song",
+   "dir": "up"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Intro (false start, take two)"
+  },
+  "say": "alright play me this bit",
+  "want": {
+   "act": "play",
+   "where": "Intro (false start, take two)"
+  },
+  "also": [
+   {
+    "act": "play",
+    "where": "selection"
+   }
+  ]
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "okay stop stop stop",
+  "want": {
+   "act": "stop"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "oh no wait, bring that back, undo it",
+  "want": {
+   "act": "undo"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "hmm actually I liked it, redo please",
+  "want": {
+   "act": "redo"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "so uh could we hear the whole thing from the top",
+  "want": {
+   "act": "play",
+   "where": "song"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "track": "Gang shouts"
+  },
+  "say": "yeah so these guys, the shouty ones, way louder",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Gang shouts"
+   ],
+   "where": "song",
+   "dir": "up"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "can you slow it down, like, just a tiny bit",
+  "want": {
+   "act": "tempo",
+   "dir": "slower"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Outro"
+  },
+  "say": "I think, um, get rid of this ending thing",
+  "want": {
+   "act": "remove",
+   "what": "selection"
+  },
+  "also": [
+   {
+    "act": "remove",
+    "what": "Outro"
+   }
+  ]
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "okay so for the first verse I want no guitars, yeah, none",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Guitars"
+   ],
+   "where": [
+    "Verse 1"
+   ]
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "blocks": "Bass",
+   "section": "Verse 2"
+  },
+  "say": "um can this go up like twelve semitones",
+  "want": {
+   "act": "pitch",
+   "tracks": [
+    "Bass"
+   ],
+   "where": "selection",
+   "semitones": 12
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "okay bring the snare back in, I muted it before",
+  "want": {
+   "act": "unmute",
+   "tracks": [
+    "Snare"
+   ],
+   "where": "song"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "so I was wondering, what is that wooshy noise at the start?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "um can you make it sound less, I dunno, homework-y",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Chorus 1"
+  },
+  "say": "I mean it's cool but my friend says it's kinda much, what do you think",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "okay so mute the harmony and also speed it up a bit",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "no no don't turn the drums down, they're fine",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "can you do the thing you did on the other song",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "notes": "Lead vocal"
+  },
+  "say": "these notes sound a bit off to me, can you fix em",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Chorus 3"
+  },
+  "say": "Brass would be nice, but for now give me more guitars here.",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Guitars"
+   ],
+   "where": "selection",
+   "dir": "up"
+  },
+  "also": [
+   {
+    "act": "ai"
+   }
+  ]
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Drummer's rushing. Bring it down to 160.",
+  "want": {
+   "act": "tempo",
+   "dir": "slower",
+   "bpm": 160
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "track": "Bass"
+  },
+  "say": "Tacet in the second verse, please.",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Bass"
+   ],
+   "where": [
+    "Verse 2"
+   ]
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Let's take the bridge twice.",
+  "want": {
+   "act": "repeat",
+   "what": "Bridge"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Rhythm section alone for the outro: drums and bass.",
+  "want": {
+   "act": "solo",
+   "tracks": [
+    "Drums",
+    "Bass"
+   ],
+   "where": [
+    "Outro"
+   ]
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Lead singer up three decibels throughout, if you would.",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Lead vocal"
+   ],
+   "where": "song",
+   "dir": "up",
+   "db": 3
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Pre-Chorus 1"
+  },
+  "say": "Everybody down a whole tone here.",
+  "want": {
+   "act": "pitch",
+   "tracks": "all",
+   "where": "selection",
+   "semitones": -2
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Dry up the vocal. No reverb at all.",
+  "want": {
+   "act": "reverb",
+   "tracks": [
+    "Lead vocal"
+   ],
+   "dir": "off"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "From the second chorus, gentlemen.",
+  "want": {
+   "act": "play",
+   "where": "Chorus 2"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "The shouts should answer the singer, not tread on him.",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "In my day we'd never let a guitarist play that loud.",
+  "want": {
+   "act": "ai"
+  },
+  "also": [
+   {
+    "act": "level",
+    "tracks": [
+     "Guitars"
+    ],
+    "where": "song",
+    "dir": "down"
+   }
+  ]
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Give the second verse a proper walking bass line.",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "section": "Bridge"
+  },
+  "say": "A touch more swing in the feel here.",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": null,
+  "say": "Crescendo through the pre-choruses, nice and gradual.",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "01",
+  "selected": {
+   "track": "Synth answer"
+  },
+  "say": "The little synth reply is too shy, bring it forward a touch.",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Synth answer"
+   ],
+   "where": "song",
+   "dir": "up"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "the piano is too much loud",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Piano"
+   ],
+   "where": "song",
+   "dir": "down"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Can you please delete the music box from the song?",
+  "want": {
+   "act": "remove",
+   "what": "instrument",
+   "tracks": [
+    "Music box"
+   ]
+  },
+  "also": [
+   {
+    "act": "mute",
+    "tracks": [
+     "Music box"
+    ],
+    "where": "song"
+   }
+  ]
+ },
+ {
+  "song": "12",
+  "selected": {
+   "section": "Chorus 1"
+  },
+  "say": "make this section two times",
+  "want": {
+   "act": "repeat",
+   "what": "selection"
+  },
+  "also": [
+   {
+    "act": "repeat",
+    "what": "Chorus 1"
+   }
+  ]
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "I like to listen only the voice of mum",
+  "want": {
+   "act": "solo",
+   "tracks": [
+    "Mum's voice"
+   ],
+   "where": "song"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "track": "Soft pad"
+  },
+  "say": "more echo room for this, please",
+  "want": {
+   "act": "reverb",
+   "tracks": [
+    "Soft pad"
+   ],
+   "dir": "up"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "the tempo to sixty",
+  "want": {
+   "act": "tempo",
+   "dir": "faster",
+   "bpm": 60
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "please without ticking clock in verse one",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Clockwork"
+   ],
+   "where": [
+    "Verse 1"
+   ]
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "section": "Bridge"
+  },
+  "say": "raise all two semitones here",
+  "want": {
+   "act": "pitch",
+   "tracks": "all",
+   "where": "selection",
+   "semitones": 2
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Change the sub bass for Warm sub",
+  "want": {
+   "act": "sound",
+   "track": "Sub bass",
+   "name": "Warm sub"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "now again with sound the hummed voice, please",
+  "want": {
+   "act": "unmute",
+   "tracks": [
+    "Hummed vocal"
+   ],
+   "where": "song"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "blocks": "Box melody",
+   "section": "Verse 2"
+  },
+  "say": "can you put these one octave higher",
+  "want": {
+   "act": "pitch",
+   "tracks": [
+    "Box melody"
+   ],
+   "where": "selection",
+   "semitones": 12
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Stop the music please",
+  "want": {
+   "act": "stop"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "make the outro more quiet, 4 decibel",
+  "want": {
+   "act": "level",
+   "tracks": "all",
+   "where": [
+    "Outro"
+   ],
+   "dir": "down",
+   "db": 4
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Please do not make the mother quieter, she is important",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "What means ring-back tone?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "track": "Piano"
+  },
+  "say": "Could this sound more like it rains outside?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "I want that the song gives less sadness at the end",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "section": "Verse 2"
+  },
+  "say": "the same like verse one but with more soft pad",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "when she says goodbye, everything should be quiet for one moment",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "okay um can you play me the breakdown, the phone bit",
+  "want": {
+   "act": "play",
+   "where": "Breakdown (ring-back tone)"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "track": "Hummed vocal"
+  },
+  "say": "ooh I love this, make it louder pleeease",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Hummed vocal"
+   ],
+   "where": "song",
+   "dir": "up"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "so like, the beeps and phone noises, can they go away for now",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Phone sounds"
+   ],
+   "where": "song"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "section": "Pre-Chorus 2"
+  },
+  "say": "yeah um quieter right here, the whole lot",
+  "want": {
+   "act": "level",
+   "tracks": "all",
+   "where": "selection",
+   "dir": "down"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "wait that's not what I wanted, go back",
+  "want": {
+   "act": "undo"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "uh can the piano be a toy piano instead, that'd be cute",
+  "want": {
+   "act": "sound",
+   "track": "Piano",
+   "name": "Toy piano"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "okay solo off now, I wanna hear everybody again",
+  "want": {
+   "act": "unsolo",
+   "tracks": "all",
+   "where": "song"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "section": "Intro"
+  },
+  "say": "can we just, like, skip having this, delete it",
+  "want": {
+   "act": "remove",
+   "what": "selection"
+  },
+  "also": [
+   {
+    "act": "remove",
+    "what": "Intro"
+   }
+  ]
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "um is it possible to have a bit more of that bathroom echo on the humming",
+  "want": {
+   "act": "reverb",
+   "tracks": [
+    "Hummed vocal"
+   ],
+   "dir": "up"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "alright unmute everything please thank you",
+  "want": {
+   "act": "unmute",
+   "tracks": "all",
+   "where": "song"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "notes": "Box melody"
+  },
+  "say": "these ones, um, a little higher, like two steps",
+  "want": {
+   "act": "pitch",
+   "tracks": [
+    "Box melody"
+   ],
+   "where": "selection",
+   "semitones": 2
+  },
+  "also": [
+   {
+    "act": "pitch",
+    "tracks": [
+     "Box melody"
+    ],
+    "where": "selection",
+    "semitones": 4
+   },
+   {
+    "act": "ai"
+   }
+  ]
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "okay so I'm kinda tearing up, is that normal",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "can you make the phone actually pick up sooner",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "track": "Sub bass"
+  },
+  "say": "um I can't really hear this on my laptop, why is that",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "so turn the music box down but only when mum is talking",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "ooh can you add like a little cat meow somewhere",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "that part, you know, the one that goes da da daaa, again",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "track": "Soft drums"
+  },
+  "say": "Lay out, please.",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Soft drums"
+   ],
+   "where": "song"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Piano and voice only in the first chorus.",
+  "want": {
+   "act": "solo",
+   "tracks": [
+    "Piano",
+    "Mum's voice"
+   ],
+   "where": [
+    "Chorus 1"
+   ]
+  },
+  "also": [
+   {
+    "act": "ai"
+   }
+  ]
+ },
+ {
+  "song": "12",
+  "selected": {
+   "section": "Chorus 3"
+  },
+  "say": "Pianissimo here, all of you.",
+  "want": {
+   "act": "level",
+   "tracks": "all",
+   "where": "selection",
+   "dir": "down"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "A shade brisker, if you please.",
+  "want": {
+   "act": "tempo",
+   "dir": "faster"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Once more from the bridge.",
+  "want": {
+   "act": "play",
+   "where": "Bridge"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Strike the last chorus from the chart.",
+  "want": {
+   "act": "remove",
+   "what": "Chorus 3"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "The bass player may step forward in all the choruses.",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Sub bass"
+   ],
+   "where": [
+    "Chorus 1",
+    "Chorus 2",
+    "Chorus 3"
+   ],
+   "dir": "up"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "blocks": "Piano",
+   "section": "Verse 1"
+  },
+  "say": "Take that down an octave, there's a good chap.",
+  "want": {
+   "act": "pitch",
+   "tracks": [
+    "Piano"
+   ],
+   "where": "selection",
+   "semitones": -12
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Less of the cathedral on the lady's voice.",
+  "want": {
+   "act": "reverb",
+   "tracks": [
+    "Mum's voice"
+   ],
+   "dir": "down"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Hold it there.",
+  "want": {
+   "act": "stop"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "I'd voice those piano chords more openly, wouldn't you?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Where's the trombone gone?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": {
+   "section": "Outro"
+  },
+  "say": "Ritardando to the finish.",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "My late wife used to hum just like that.",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Keep the tempo exactly where it is and let it breathe more.",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "is there maybe a mistake, or the music box should play so slow?",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "The soft pad, please, only it shall be not hearable in the bridge",
+  "want": {
+   "act": "mute",
+   "tracks": [
+    "Soft pad"
+   ],
+   "where": [
+    "Bridge"
+   ]
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "um how do I save this so I can send it to my sister",
+  "want": {
+   "act": "ai"
+  }
+ },
+ {
+  "song": "12",
+  "selected": null,
+  "say": "Shaker's a bit eager, ease it back.",
+  "want": {
+   "act": "level",
+   "tracks": [
+    "Shaker"
+   ],
+   "where": "song",
+   "dir": "down"
+  }
+ }
+]

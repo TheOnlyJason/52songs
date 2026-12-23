@@ -73,8 +73,10 @@ export function actions(app) {
     open(id) { app.select([id], id); if (M.trackOf(p(), id)?.kind === 'audio' && app.openAudio) return app.openAudio(id); app.set({ panel: 'notes' }); app.views.notes?.show?.(); },
   };
 
+  // easily taken for a selected note; the message about the other places of a loop goes first
+  const everything = () => { const f = first(); if (s().notes.size || f.all) return; if (places(f.id) > 1 && !f.second) { f.second = true; return; } f.all = true; app.say('No note is selected: all notes of the loop move', undo); };
   const notes = {
-    move(dt, dn = 0) { const q = loop(); if (q) app.edit('move notes', r => M.moveNotes(r, q.id, picked(q), dt, dn), { merge: noted('nm', q) }) && tellNotes(); },
+    move(dt, dn = 0) { const q = loop(); if (q) app.edit('move notes', r => M.moveNotes(r, q.id, picked(q), dt, dn), { merge: noted('nm', q) }) && (tellNotes(), everything()); },
     /** by one step of the grid, or by a beat */
     nudge(dir, big) { notes.move(dir * (big ? 1 : gridBeats(p(), s().rsnap) || 0.05)); },
     tell: tellNotes,
@@ -84,7 +86,7 @@ export function actions(app) {
     /** up or down: semitones, or scale steps when the key lock is on; whole octaves always as they are; drum hits by semitone */
     pitch(d) {
       const q = loop(); if (!q) return; const t = x().tracks.get(q.track), drums = t.kind === 'drums', own = new Set(picked(q)), ids = q.notes.filter(m => own.has(m.i) && (!drums || M.tunable(t, m))).map(m => m.i), key = app.key; if (own.size && !ids.length) return app.say(own.size > 1 ? 'These sounds are noise: they have no pitch' : 'This sound is noise: it has no pitch'); const stay = s().lock && !drums && Math.abs(d) < 12, up = (x().clips.get(s().clip)?.tr || 0) + (t.tr || 0);   // the key counts for what is heard
-      if (app.edit(`pitch ${way(d)}`, r => M.pitchNotes(r, q.id, ids, v => stay ? stepInKey(v + up, d, key) - up : v + d), { merge: noted(`np${way(d)}`, q) })) { app.hear?.(); tellNotes(); }
+      if (app.edit(`pitch ${way(d)}`, r => M.pitchNotes(r, q.id, ids, v => stay ? stepInKey(v + up, d, key) - up : v + d), { merge: noted(`np${way(d)}`, q) })) { app.hear?.(); tellNotes(); everything(); }
     },
     /** drum hits to the drum above or below */
     row(d) { const q = loop(); if (!q) return; if (!s().notes.size) return app.say('Select a hit first'); if (app.edit('move hits', r => M.rowNotes(r, q.id, [...s().notes], d), { merge: noted('nr', q) })) { app.hear?.(); tellNotes(); } },

@@ -1,5 +1,6 @@
 import { compile } from '../compile.js';
 import { index } from '../model.js';
+import { curved } from './pieces.js';
 import { all as effects } from '../times.js';
 
 const EPS = 1e-4, known = fn => { const m = new WeakMap(); return p => { if (!m.has(p)) m.set(p, fn(p)); return m.get(p); }; };
@@ -29,14 +30,14 @@ const spot = t => Math.round(t * 500 + 0.137), audible = p => { const solo = p.t
 function only(x, y) {
   const there = new Set(sounds(y).map(n => `${spot(n.t)}|${n.key}`)), by = shifts(x, y); return sounds(x).filter(n => !by(n.t).some(d => [0, 1, -1].some(e => there.has(`${spot(n.t + d) + e}|${n.key}`))));
 }
-const SETTINGS = ['vol', 'pan', 'strip', 'rack', 'duck', 'lines'];
-export const reset = (x, y) => { const Y = index(y).tracks, on = audible(x), was = audible(y); return x.tracks.filter(t => { const o = Y.get(t.id); return o && o !== t && ((t.vol ?? 1) !== (o.vol ?? 1) || SETTINGS.slice(1).some(k => !alike(t[k] || 0, o[k] || 0)) || on(t) !== was(o) || (t.fx !== o.fx && !alike(t.fx.map(u => [u.fx, u.a, u.auto]), o.fx.map(u => [u.fx, u.a, u.auto])))); }).map(t => t.id); };
+const SETTINGS = ['vol', 'pan', 'strip', 'rack', 'duck'], plain = mix => { const { lines, ...rest } = mix || {}; return rest; };
+export const reset = (x, y, bent = curved(y, x)) => { const Y = index(y).tracks, on = audible(x), was = audible(y); return x.tracks.filter(t => { const o = Y.get(t.id); return o && o !== t && ((t.vol ?? 1) !== (o.vol ?? 1) || SETTINGS.slice(1).some(k => !alike(t[k] || 0, o[k] || 0)) || bent.has(t.id) || on(t) !== was(o) || (t.fx !== o.fx && !alike(t.fx.map(u => [u.fx, u.a, u.auto]), o.fx.map(u => [u.fx, u.a, u.auto])))); }).map(t => t.id); };
 
 export function bars(p, list) {
   const out = []; for (const [a, b] of [...list].sort((m, n) => m[0] - n[0])) { const f = Math.max(Math.floor(a / p.bar + EPS) * p.bar, 0), t = Math.max(Math.ceil((b - 0.3) / p.bar) * p.bar, f + p.bar), l = out.at(-1); if (l && f <= l[1] + p.bar + EPS) l[1] = Math.max(l[1], t); else out.push([f, t]); } return out;
 }
 export function heard(x, y) {
-  const X = index(x), Y = index(y), clips = new Map(), notes = new Set(), mine = only(x, y), theirs = only(y, x), on = audible(x), back = shifts(y, x), at = [], tracks = [...reset(x, y), ...x.tracks.filter(t => !Y.tracks.has(t.id)).map(t => t.id)], order = x.sections === y.sections ? { odd: [], gone: [] } : reordered(x, y), sections = new Map(order.odd.map(o => [o.at, o.kind]));
+  const X = index(x), Y = index(y), clips = new Map(), notes = new Set(), mine = only(x, y), theirs = only(y, x), on = audible(x), back = shifts(y, x), at = [], bent = curved(y, x), tracks = [...reset(x, y, bent), ...x.tracks.filter(t => !Y.tracks.has(t.id)).map(t => t.id)], order = x.sections === y.sections ? { odd: [], gone: [] } : reordered(x, y), sections = new Map(order.odd.map(o => [o.at, o.kind]));
   for (const n of mine) { notes.add(`${n.clip} ${n.i}`); clips.set(n.clip, 'changed'); if (on(X.tracks.get(n.track))) at.push([n.t, n.end]); }
   const all = new Map(), left = new Map(); for (const n of sounds(x)) all.set(n.clip, (all.get(n.clip) || 0) + 1); for (const n of mine) left.set(n.clip, (left.get(n.clip) || 0) + 1); for (const id of clips.keys()) if (left.get(id) === all.get(id) && !Y.clips.has(id)) clips.set(id, 'new');
   const gone = theirs.flatMap(n => { const d = back(n.t)[0]; return d === undefined ? [] : [{ ...n, t: n.t + d, end: n.end + d }]; }), had = new Map(); for (const n of theirs) had.set(n.clip, (had.get(n.clip) || 0) + 1);
@@ -47,7 +48,7 @@ export function heard(x, y) {
   for (const id of tracks) for (const n of sounds(x)) if (n.track === id) at.push([n.t, n.end]);
   const spun = p => effects(p).map(f => { const { id, t, len, ...e } = f.e; return { f, key: `${f.clip ? index(p).pats.get(f.clip.p).track : e.track || ''} ${JSON.stringify([+len.toFixed(3), e])}` }; }), ex = spun(x), ey = spun(y), like = (o, l, by) => l.some(k => k.key === o.key && by(o.f.t).some(d => Math.abs(k.f.t - o.f.t - d) < 1e-3)), there = shifts(x, y);
   for (const o of ex) if (!like(o, ey, there)) { at.push([o.f.t, o.f.t + o.f.len]); if (o.f.clip && !clips.has(o.f.clip.id)) clips.set(o.f.clip.id, 'changed'); } for (const o of ey) if (!like(o, ex, back)) { const d = back(o.f.t)[0]; if (d !== undefined) at.push([o.f.t + d, o.f.t + d + o.f.len]); if (o.f.clip && X.clips.has(o.f.clip.id) && !clips.has(o.f.clip.id)) clips.set(o.f.clip.id, 'changed'); }
-  const whole = x.bpm !== y.bpm || !alike(x.mix || 0, y.mix || 0) || !alike(x.master, y.master); return { clips, notes, tracks, sections, gone, lost, whole, spans: whole ? [[0, x.length]] : bars(x, at) };
+  const whole = x.bpm !== y.bpm || !alike(plain(x.mix), plain(y.mix)) || bent.has('mix') || !alike(x.master, y.master); return { clips, notes, tracks, sections, gone, lost, whole, spans: whole ? [[0, x.length]] : bars(x, at) };
 }
 export function spotFor(p, what, near = -1) {
   const s = what.spans; if (!s.length || s.some(([a, b]) => near >= a - EPS && near < b - 0.5)) return null;

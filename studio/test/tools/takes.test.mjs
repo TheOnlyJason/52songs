@@ -7,6 +7,7 @@ import * as sounds from '../../src/sounds/index.js';
 import { assembled, graft, heard, hunks, mixed, spotFor } from '../../src/takes/diff.js';
 import { adopt, differing, rows } from '../../src/takes/sections.js';
 import * as Times from '../../src/times.js';
+import * as Lines from '../../src/mixer/lines.js';
 import { threeReshapes } from '../../src/arrange/three.js';
 import { compile } from '../../src/compile.js';
 import { freeze, squeeze, thaw, unsqueeze } from '../../src/takes/keep.js';
@@ -104,4 +105,10 @@ test('a section that begins with an upbeat, put at the very beginning: the upbea
 test('a recording from a direction with another tempo goes on at the same place of the recording', () => {
   const bars = one.bar, [p] = M.addAudio(one, { src: 'own:rec9', dur: 60, channels: 1, name: 'Take', t: 100 }), o = M.setSong(p, { bpm: p.bpm / 2 }), i = p.sections.findIndex(s => s.hook), s = p.sections[i], secs = (q, t) => { const c = q.clips.find(k => M.trackOf(q, k.id).kind === 'audio' && k.t <= t + 1e-3 && k.t + k.len > t + 1e-3); return c && ((c.off || 0) + t - c.t) * 60 / q.bpm; };
   const q = adopt(p, i, o, i).project, at = secs(o, o.sections[i].t); assert.ok(bars && at > 0); assert.ok(Math.abs(secs(q, s.t) - at) < 0.01, `${secs(q, s.t)} is not ${at}`);
+});
+test('a volume curve goes with its bars, is a part of its own only when it was drawn differently, and comes with a section', () => {
+  const s = one.sections.find(x => x.hook), i = one.sections.indexOf(s), end = s.t + s.len - 4, p = Lines.setLine(one, 'bass', Lines.ramp([], s.t + 4, end, 1, 0.3)), low = q => { const c = q.sections.find(x => x.hook); return [Lines.lineAt(Lines.lineOf(q, 'bass'), c.t + c.len - 4, -1), Lines.lineAt(Lines.lineOf(q, 'bass'), c.t)].map(v => +v.toFixed(2)); };
+  const q = run(p, { op: 'repeat_section', section: 'Verse 1' }), l = hunks(p, q); assert.equal(l.length, 1, l.map(h => h.text).join()); assert.deepEqual(heard(q, p).tracks, []); assert.ok(M.same(mixed(p, q, [l[0].id]), p)); assert.deepEqual(low(q), [0.3, 1]);
+  const both = Lines.setLine(run(one, { op: 'repeat_section', section: 'Verse 1' }), 'bass', Lines.lineOf(q, 'bass')), two = hunks(one, both), again = two.find(h => /once more/.test(h.text)), drawn = two.find(h => /volume curve/.test(h.text)); assert.ok(again && drawn); assert.deepEqual(low(mixed(one, both, [again.id])), [0.3, 1], 'without the repeat the curve is still in its chorus'); assert.deepEqual(low(mixed(one, both, [drawn.id])), [1, 1]);
+  assert.deepEqual(differing(one, i, p, i), ['Bass']); const a = adopt(one, i, p, i); assert.deepEqual([low(a.project), a.own, differing(a.project, i, p, i)], [[0.3, 1], [], []]); assert.equal(Lines.lineAt(Lines.lineOf(a.project, 'bass'), s.t + s.len + 1), 1); assert.ok(M.same(adopt(p, i, one, i).project, adopt(one, i, one, i).project));
 });

@@ -1,4 +1,3 @@
-// Render a project to samples, faster than real time where the browser can, and encode them as MP3.
 import { Engine, STOPS } from './engine.js';
 import { compile } from './compile.js';
 import { Session, timeline } from './session.js';
@@ -18,7 +17,6 @@ export async function renderSong(project, { onProgress = () => {}, onSlow = () =
   const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!STOPS) return record(project, c, secs, { onProgress, onSlow, stop });
   const { buf, from } = await offline(project, c, secs, { signal, onProgress, stop }); return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round(from * RATE));
 }
-/** the engine in an OfflineAudioContext with this many channels; make: the session that plays. Resolves with the sound and the second at which the song begins in it */
 async function offline(project, c, secs, { outs = 2, make = Session, signal, onProgress, stop }) {
   const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), engine = await engineIn(ctx, { outs }); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
   const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
@@ -29,10 +27,9 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
     if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
     from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from, make); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
   });
-  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); if (failed) throw failed; stop(); return { buf, from };
+  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); stop(); if (failed) throw failed; return { buf, from };
 }
 
-/** Every instrument also goes to a pair of outputs of its own, as it leaves its channel: with its effects and its level, before the effects of the whole mix */
 class Apart extends Session {
   openTrack(t, level) {
     const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.lanes.get(t.id).chain.strip); if (k < 0 && !this.aside?.includes(t.id)) return m;
@@ -54,13 +51,11 @@ export async function renderParts(project, { from = 0, to, tracks, aside, tail =
   }
   onProgress(1); return out;
 }
-/** send(until): everything that happens before this second of the song, which begins at second `from` of the context */
 function sender(engine, project, c, from, Make = Session) {
   const events = timeline(project, c, new Make(project, { bufs: engine.bufs, alloc: engine.alloc })); let i = 0;
   return until => { while (i < events.length && events[i][0] < until) { engine.send(events[i][1], time(from + events[i][0])); i++; } };
 }
 
-/** the song played through once, unheard, and kept */
 async function record(project, c, secs, { onProgress, onSlow, stop }) {
   const ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'playback' }), parts = []; let first = 0;
   try {
@@ -71,7 +66,6 @@ async function record(project, c, secs, { onProgress, onSlow, stop }) {
   } finally { ctx.close().catch(() => {}); }
 }
 
-/** from the first event to where the last echo falls below -66 dB, with a short fade */
 function trim(l, r, from) {
   let to = l.length; const quiet = 0.0005; while (to > from + RATE && Math.abs(l[to - 1]) < quiet && Math.abs(r[to - 1]) < quiet) to--;
   to = Math.min(to + RATE / 5, l.length); const left = l.slice(from, to), right = r.slice(from, to), n = left.length, f = Math.min(RATE / 4, n);

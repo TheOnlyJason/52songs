@@ -1,4 +1,3 @@
-// What a change made worse, in words that Claude can act on: notes outside the key, a melody that rubs against the chord, notes nobody can sing, lost words. Pure.
 import { index, lengthOf } from '../model.js';
 import { inKey, noteName, parseKey } from '../theory.js';
 import { barList, counts, short, sounding, unit } from '../score.js';
@@ -7,7 +6,6 @@ const EPS = 1e-3, SUNG = new Set(['vocal', 'backing']), TUNE = new Set(['vocal',
 const spot = (p, t) => { const b = Math.floor(t / p.bar + 1e-6); return `bar ${b + 1}, count ${short((t - b * p.bar) / unit(p) + 1)}`; };
 const strong = (p, t) => { const c = (t % p.bar) / unit(p), half = counts(p) % 3 ? 2 : 3; return Math.abs(c / half - Math.round(c / half)) * half < 0.05; };
 
-/** everything a listener could take for a mistake: Map mark -> {kind, text}; a mark without its place is the same after bars were moved */
 function faults(p, placed, fine = () => false) {
   const out = new Map(), key = parseKey(p.key), solo = p.tracks.some(t => t.solo), on = p.tracks.filter(t => t.kind === 'notes' && !t.mute && (!solo || t.solo)), all = new Map(on.map(t => [t.id, sounding(p, t.id)])), under = on.filter(t => UNDER.has(t.role)).flatMap(t => all.get(t.id).filter(h => h.m.l > 0.2).map(h => ({ h, t }))).sort((a, b) => a.h.t - b.h.t), long = Math.max(1, ...under.map(u => u.h.m.l));
   const put = (kind, t, h, more, text) => { const m = [kind, t.id, ((h.n - key.tonic) % 12 + 12) % 12, more, placed ? h.t.toFixed(2) : ''].join(); let k = 0; while (out.has(`${m} ${k}`)) k++; out.set(`${m} ${k}`, { kind, text }); };
@@ -25,9 +23,7 @@ function faults(p, placed, fine = () => false) {
 }
 const range = (p, id) => { const l = sounding(p, id).map(h => h.n); return l.length ? [Math.min(...l), Math.max(...l)] : null; };
 
-/**
- * Instruments that sound a semitone against each other much of the time, section by section: [{section, a, b, share: 0..1, bars}]. In a finished song it is 30 % at most, between fast notes and held ones; one instrument in a wrong key makes 50 to 100 %.
- */
+// The threshold: a finished song reaches 30 % at most, between fast notes and held ones; one instrument in a wrong key makes 50 to 100 %.
 export function rubs(p, sections = p.sections, least = 0.45) {
   const out = [], solo = p.tracks.some(t => t.solo), on = p.tracks.filter(t => t.kind === 'notes' && !t.mute && (!solo || t.solo));
   for (const s of sections) {
@@ -41,7 +37,7 @@ export function rubs(p, sections = p.sections, least = 0.45) {
 }
 export const rubText = r => `${r.section}: ${r.a} and ${r.b} are a semitone apart ${Math.round(r.share * 100)} % of the time they play together (bars ${r.bars})`;
 
-/** instruments that are much louder or softer in a section than in the others of its kind ("Chorus 2" among the choruses): [{section, name, db, than}], or that are silent for much of it: {plays: bars, of}. In a finished song it is seldom, and then on purpose */
+// Judged by the louder notes (0.8), so that a soft tail does not make a section soft; silence only against two sisters or more, because two verses often differ on purpose.
 export function uneven(p, sections = p.sections, least = 6) {
   const base = s => s.name.replace(/\(.*\)/, '').replace(/[\d\s]+$/, '').trim().toLowerCase(), out = [], loud = (t, s) => { const l = sounding(p, t.id, s.t, s.t + s.len).map(h => (h.m.v ?? 1) * (h.c.g ?? 1)).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length * 0.8)] : 0; }, bars = s => Math.round(s.len / p.bar), plays = (t, s) => new Set(sounding(p, t.id, s.t, s.t + s.len - 0.05).map(h => Math.floor(h.t / p.bar + EPS))).size;
   for (const s of sections) { const kin = p.sections.filter(x => x !== s && base(x) === base(s)); if (!kin.length) continue; for (const t of p.tracks) { if (t.mute || t.kind === 'audio') continue; const n = plays(t, s), than = kin.map(k => k.name).join(', '); if (kin.length > 1 && n < bars(s) * 0.65 && kin.every(k => plays(t, k) >= bars(k) * 0.85)) { out.push({ section: s.name, name: t.name, plays: n, of: bars(s), than }); continue; } const own = loud(t, s), others = kin.map(k => loud(t, k)).filter(Boolean); if (!own || !others.length) continue; const db = others.map(o => 20 * Math.log10(own / o)); if (db.every(d => d >= least) || db.every(d => d <= -least)) out.push({ section: s.name, name: t.name, db: db.reduce((m, d) => Math.abs(d) < Math.abs(m) ? d : m), than }); } }
@@ -49,7 +45,6 @@ export function uneven(p, sections = p.sections, least = 6) {
 }
 export const unevenText = u => u.of ? `${u.section}: ${u.name} ${u.plays ? `plays in only ${u.plays} of ${u.of} bars` : 'does not play'}, but nearly all the time in ${u.than}` : `${u.section}: ${u.name} is written ${Math.round(Math.abs(u.db))} dB ${u.db > 0 ? 'louder' : 'softer'} than in ${u.than}`;
 
-/** what is wrong in b that was not in a: short sentences, at most `most`. moved: bars have other numbers now */
 export function worries(a, b, { moved = false, most = 8 } = {}) {
   const had = new Set(), pc = n => (Math.round(n) % 12 + 12) % 12; if (!moved) for (const t of a.tracks) if (t.kind === 'notes') for (const h of sounding(a, t.id)) for (let k = Math.floor(h.t / a.bar + EPS); k * a.bar < h.t + h.m.l; k++) had.add(`${k} ${pc(h.n)}`);
   const was = faults(a, !moved), groups = new Map(); for (const [m, f] of faults(b, !moved, h => had.has(`${Math.floor(h.t / b.bar + EPS)} ${pc(h.n)}`))) if (!was.has(m)) { if (!groups.has(f.kind)) groups.set(f.kind, []); groups.get(f.kind).push(f.text); }
@@ -63,5 +58,4 @@ export function worries(a, b, { moved = false, most = 8 } = {}) {
   }
   return out.slice(0, most);
 }
-/** the length, in words, when it changed */
 export const length = (a, b) => Math.abs(lengthOf(a) - lengthOf(b)) > EPS ? `The song now has ${Math.round(lengthOf(b) / b.bar)} bars` : '';
