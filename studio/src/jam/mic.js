@@ -22,7 +22,6 @@ export class Leak {
 const TAPS = [0.15, 0.4, 0.65, 0.9];
 export class Mic {
   static get here() { return Boolean(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode); }
-  /** onDown(t, n, v), onUp(t, n): t on the stand's clock; onChange('on' | 'off', why); band(from) -> its notes since then */
   constructor({ stand, onDown, onUp, onChange, band }) { Object.assign(this, { stand, onDown, onUp, onChange, band }); this.on = false; this.phones = false; this.wave = new Float32Array(1024); }
   /** allowing it the first time may load the page again, so this has to come from a click and before anything worth keeping */
   async start() {
@@ -36,7 +35,6 @@ export class Mic {
       from.connect(node); this.from = from; track.onended = () => this.stop('lost'); this.on = true; if (!this.phones && !this.band(-1).some(e => e.t > this.stand.now() - 1)) this.tap(); this.onChange('on');
     } catch (e) { if (this.turn !== turn) return; console.error(e); this.stop('none'); }
   }
-  /** four taps through the loudspeaker: how loud they come back, and after how long */
   tap() { const t = this.stand.now() + this.stand.lead; this.room = { t, levels: [] }; for (const x of TAPS) this.stand.play({ who: 'drums', t: t + x, n: 60, v: 0.8, d: 0.1, x: 'rim' }); }
   listen(h) {
     const { meter } = this.stand; meter.getFloatTimeDomainData(this.wave); const out = 10 * Math.log10(this.wave.reduce((a, y) => a + y * y, 0) / 1024 + 1e-9); this.leak.add(h.t, h.level, out); const r = this.room; if (!r) return; r.levels.push([h.t, h.level]); if (h.t < r.t + TAPS.at(-1) + 0.4) return;

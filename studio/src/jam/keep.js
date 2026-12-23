@@ -1,4 +1,3 @@
-// A chapter is a stretch with one count of beats: {bpm, one, bar, per, key, came, end, you: [{b, n, v, l, s: sound}], band: [{who, b, n, v, l, x?}], marks: [{b, kind}], moves: [{b, kind, to}], heat: [[b, value]], laid: [[b, seconds]]}
 import { emptySong, prepare } from '../model.js';
 import { keyName } from './ear.js';
 import { BAND, DRUMS, SAMPLES, SCALE, yours } from './kit.js';

@@ -1,4 +1,3 @@
-// Everything that will happen is known two to four beats before, so that the players can look up. Beats are the band's.
 import { answer, phraseOf, solo, surprise } from './solo.js';
 import { luck } from './band.js';
 const mod = (a, n) => ((a % n) + n) % n;

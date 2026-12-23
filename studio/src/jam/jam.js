@@ -1,6 +1,3 @@
-//   const jam = new Jam(); jam.down(t, pitch, level); jam.up(t, pitch);     what the person plays, seconds
-//   for (const e of jam.plan(now + AHEAD)) ...                              {t, who, n, v, d: seconds, x?, up?, over?}: the band's notes up to then, once each
-//   jam.looks                                                               who looks up, for what, on which beat
 import { Pulse, alike, repeats } from './pulse.js';
 import { Heat, barFor, chordName, harmony, keyName, keysOf, palette, riffOf, struck, threes } from './ear.js';
 import * as play from './band.js';

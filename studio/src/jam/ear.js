@@ -7,7 +7,6 @@ const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
 export const keyName = k => `${(FLATS.has(k.mode + k.tonic) ? FLAT : SHARP)[k.tonic]} ${k.mode}`;
 export const chordName = (c, key) => `${(FLATS.has(key.mode + key.tonic) ? FLAT : SHARP)[c.root]}${c.minor ? 'm' : ''}${c.dim ? 'dim' : ''}`;
 
-/** the likeliest keys for these notes: [{tonic, mode, score, share}], and `sure`: how much speaks for the notes of the first one against keys with other notes. now: beat; notes fade with a half-life of `half` beats */
 export function keysOf(notes, now, { half = 24, first } = {}) {
   const w = new Float64Array(12), base = new Float64Array(12); let all = 0, deepest = 200; for (const m of notes) deepest = Math.min(deepest, m.n);
   for (const m of notes) { const x = 0.5 ** ((now - m.b) / half) * (0.5 + 0.5 * Math.min(m.l || 0.5, 2)) * (0.6 + 0.5 * m.v) * (m.odd ? 0.3 : 1); w[mod(m.n, 12)] += x; all += x; const strong = Math.abs(m.b - Math.round(m.b)) < 0.15 && mod(Math.round(m.b), 4) === 0; base[mod(m.n, 12)] += x * (m.n <= deepest + 9 ? 0.7 : 0.1) * (strong ? 2 : 1); }
@@ -33,9 +32,6 @@ export function threes(notes) {
   const best = n => { let top = -9; for (let i = 0; i < n; i++) { let on = 0, k = 0, off = 0, o = 0; for (let r = from; r <= to; r++) { const h = H.get(r), w = h ? 0.4 + 3 * (h.v - V) + 0.07 * (L - h.low) + 0.35 * Math.min(h.l / D - 1, 1.5) : -0.4; if (mod(r, n) === i) { on += w; k++; } else { off += w; o++; } } top = Math.max(top, on / Math.max(k, 1) - off / Math.max(o, 1)); } return top; }; return best(3) - best(4);
 }
 
-/**
- * from: a beat where the loop begins; per: steps in a beat (4, or 3 when it is swung). Cells: {on: 0..1, v, low, ns: Map(pitch -> weight) what begins there, hs: the same for what sounds there, busy: 0..1 share of the time something sounds}
- */
 export function riffOf(notes, now, from, loop, per) {
   const size = loop * per, cells = Array.from({ length: size }, () => ({ on: 0, v: 0, low: 200, ns: new Map(), hs: new Map(), busy: 0 })), since = notes.length ? notes[0].b : now, rounds = Math.min(Math.max(Math.ceil((now - since) / loop), 1), 4), start = now - rounds * loop, sum = new Float64Array(size), hit = new Map();
   for (let s = Math.ceil(start * per); s < Math.floor(now * per + 1e-6); s++) { if (s / per < since - 0.3) continue; sum[mod(s - from * per, size)] += 0.55 ** Math.floor((now - s / per) / loop); }

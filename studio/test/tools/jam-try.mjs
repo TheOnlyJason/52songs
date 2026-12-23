@@ -13,7 +13,6 @@ function* steps(riff, o = {}) {
   return { jam, out, you, P, end };
 }
 export function together(riff, o, more = {}) { const g = steps(riff, o); for (;;) { const s = g.next(); if (s.done) return s.value; more.each?.(...s.value); } }
-/** the same with an `each` that is waited for: for what answers later */
 export async function slowly(riff, o, each) { const g = steps(riff, o); for (;;) { const s = g.next(); if (s.done) return s.value; await each(...s.value); } }
 export const meant = (P, t) => { const l = P.beats; let i = l.findIndex(x => x[1] > t); if (i < 1) return null; const [b, a] = l[i - 1], z = l[i][1]; return b + (t - a) / (z - a); };
 export function judge({ jam, out, you, P }) {

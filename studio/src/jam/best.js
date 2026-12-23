@@ -2,7 +2,6 @@ import { again, moments, songOf } from './keep.js';
 import { keyName } from './ear.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }, clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const LONG = 180, plain = s => s.replace(/[^\w -]+/g, '').trim() || 'Jam';
-/** the files of one moment: [{name, data}]. onProgress(0..1). In a browser that cannot compute instruments apart there is no sound in it: `silent` */
 export async function filesOf(song, { onProgress, signal, notes = song.length * 60 / song.bpm > LONG } = {}) {
   const [{ renderParts }, { peak, wav }, { midiFile }] = await Promise.all([import('../render.js'), import('../dsp.js'), import('../export/midi.js')]);   // only when a file is made: nothing of it is needed to open the page
   const base = `${plain(song.title)} ${Math.round(song.bpm)} BPM ${song.key}`, files = [{ name: `${base}.mid`, data: midiFile(song) }]; let silent = notes;

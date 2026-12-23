@@ -67,7 +67,6 @@ export class Stage {
     k.addEventListener('pointermove', e => { if (!this.touches.has(e.pointerId)) return; const u = under(e), was = this.touches.get(e.pointerId); if (!u || u[0] === was) return; this.release(was); this.touches.set(e.pointerId, u[0]); this.play(...u); });
     for (const ev of ['pointerup', 'pointercancel']) k.addEventListener(ev, e => { const n = this.touches.get(e.pointerId); if (n === undefined) return; this.touches.delete(e.pointerId); this.release(n); }); k.addEventListener('contextmenu', e => e.preventDefault());
   }
-  /** a MIDI keyboard, wherever the browser lets this page ask for one (not inside claude.ai) */
   midi() {
     const rule = document.permissionsPolicy || document.featurePolicy; if (!navigator.requestMIDIAccess || (rule && !rule.allowsFeature('midi'))) return; this.$('[data-do=midi]').hidden = false;
   }

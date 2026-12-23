@@ -1,4 +1,3 @@
-// const h = new Hearing(rate, {down(t, pitch, level), up(t, pitch)}); h.push(samples, t): t is the time of the first sample. Pure.
 import { fft } from '../dsp.js';
 const NOISY = 105;   // six strings have at most about 60 strong partials, a clap in a room more than 150
 const HOP = 0.01, LOW = 72, HIGH = 1150, midi = f => 69 + 12 * Math.log2(f / 440), freq = n => 440 * 2 ** ((n - 69) / 12), dB = p => 10 * Math.log10(p + 1e-12), median = l => [...l].sort((a, b) => a - b)[l.length >> 1];
