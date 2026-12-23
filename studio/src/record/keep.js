@@ -1,23 +1,23 @@
 // Recordings stay with the song: every one that the open song uses is kept in this browser and with the page, so that it is there on another device.
 // blobs.js does the carrying; this file decides when, and knows how each one stands.
 import { blobs } from '../blobs.js';
-import { used } from '../model.js';
+import { roots, used } from '../model.js';
 export { used };
 import { again } from './waves.js';
 
 export const WORDS = { look: 'Looking for it', here: 'In this browser', alone: 'In this browser only', going: 'Being saved with the song', page: 'Saved with the song', coming: 'On its way to this browser', missing: 'Not found', offline: 'Not here yet: the page does not answer. It is looked for again', loose: 'Not kept: it is gone when you close this page', full: 'Only in this browser: the page has no more room', failed: 'Only in this browser for now' };
 export class Keep {
   constructor(app) {
-    Object.assign(this, { app, is: new Map(), subs: new Set(), line: Promise.resolve(), told: new Set(), assets: Promise.resolve(window.claude?.use?.('assets')).catch(() => null).then(a => a || null) });
+    Object.assign(this, { app, is: new Map(), slow: new Set(), subs: new Set(), line: Promise.resolve(), told: new Set(), assets: Promise.resolve(window.claude?.use?.('assets')).catch(() => null).then(a => a || null) });
     const soon = () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.look(), 300); }; soon(); app.on(what => { if (what.has('project') || what.has('week')) soon(); }); const once = () => { for (const [src, s] of this.is) if (/failed|offline/.test(s.k)) this.is.delete(src); this.look(); }; addEventListener('online', once); setInterval(() => { if ([...this.is.values()].some(s => s.k === 'offline')) once(); }, 60000);
   }
   on(fn) { this.subs.add(fn); }
   /** how a recording stands: a key of WORDS */
   state(src) { return this.is.get(src)?.k || 'look'; }
   set(src, k, done) { this.is.set(src, { k, done }); for (const fn of this.subs) fn(src, k); }
-  look() { if (this.app.project) for (const src of used(this.app.project).keys()) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
+  look() { if (this.app.project) for (const src of [...used(this.app.project).keys(), ...roots(this.app.project)]) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
   async settle(src) {
-    if (await blobs.here(src)) { this.rest(src, 'here'); return this.go(src); }
+    if (await blobs.here(src)) { this.rest(src, 'here'); if (!this.slow.has(src)) return this.go(src); return void setTimeout(() => { this.slow.delete(src); if (this.app.project && used(this.app.project).has(src)) this.go(src); }, 20000); }   // slow: versions while somebody is at work on a recording; only the one that stays is sent
     this.set(src, 'coming'); const bytes = await blobs.get(src); this.set(src, bytes ? 'page' : bytes === null ? 'missing' : 'offline'); again(src); if (bytes) return this.app.player.renew();
     if (used(this.app.project).has(src) && !this.told.has(this.app.state.week)) { this.told.add(this.app.state.week); this.app.say('A recording of this song is not on this device. The rest plays.', { label: 'What to do', run: () => this.app.shell.show('record') }, 12000); }
   }

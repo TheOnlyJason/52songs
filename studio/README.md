@@ -60,7 +60,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   src,                                        first 10 characters of the sha1 of song.rb
   sections: [{name, t, len, hook?, i, k?, m?}],   i: which section of the original, k: which copy of it, m: 1 = moved by the person (all three given by the page)
   master:   [{fx, a, kd}],                    effects around the whole song, outermost first
-  samples:  {name: {dur, players}},           dur in seconds
+  samples:  {name: {dur, players, of?}},      dur in seconds; of: a recording in tune, made from which one and how (src/tune/README.md)
   scale:    {synth | "fx_name" | player: [arguments that are in beats and become seconds]},
   tracks:   [{id, name, role, kind: "notes"|"drums", color, rows?: [names of the drum rows],
               voices: [voice], fx: [unit], vol?, mute?, solo?, tr?}],

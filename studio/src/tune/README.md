@@ -52,3 +52,25 @@ Stutter, faster and faster, half speed, tape stop and start, backwards, there an
 Measured: rendered sound against the curve within 0.03 % of its level (scratches 2 %), sound outside an effect bit-identical, effects 1 ms from the beat, up to 3 ms live, no clicks. A tape stop ends below what can be heard: the low cut of the whole song takes the last of it. Tests: `test/tools/tune-sound.cjs`, `test/tools/tune-time.cjs`, `test/tools/tune.test.mjs`.
 
 A cut effect stays the same effect: a piece keeps `full` (how long the whole one is) and `off` (where in it the piece begins), so sections, blocks and a second effect on top can cut it without changing what is heard, and pieces that meet again grow together (`grown`). Pulling a piece longer or shorter makes it an effect of its own. Effects in a loaded song that make no sense are left out (`mended`); the song is not refused for them.
+
+## Voice: recordings in tune and in time
+
+| file | what |
+|---|---|
+| `voice.js` | pure: `track` (pitch every 5 ms), `notes`, `shifts` (the new pitch curve), `marks`, `sing` |
+| `plan.js` | pure: what is done to the notes (fix to the key, move, cut, join, line up, stretch), and `swap`, which puts the new sound into the song |
+| `voice-worker.js` | both, away from the page; keeps the open recording, so that a change takes only the singing |
+| `voicing.js` | the open recording: loads it, holds the draft while it is sung anew, keeps the song and the sounds in step |
+| `sheet.js` | the panel "Voice" beside the piano roll, with its rows, keys and ruler |
+| `tuning.js` | the page "Voice" of the side panel |
+
+- **Finding**: YIN's difference function on a copy at about 11 kHz gives up to five candidates for each moment; the cheapest way through all of them decides, which is what keeps octaves right; then each is measured again at the full rate. 60 to 1400 Hz, one voice at a time.
+- **Singing**: TD-PSOLA. The sound is taken apart into single vibrations and put together at other distances; the vibrations stay as they are, so vowels do, too. Where nothing is changed every sample stays the same.
+- **The note's pitch** is the mean of its steady part. "Fix it to the key" moves that (`to`); up to "natural" everything inside a note stays, beyond it slow drift (`flat`) and vibrato (`vib`) go. A singer who is a little flat all the way through is measured by their own tuning (`drift`). Notes set by hand (`m`) keep their pitch.
+- **Times**: with at most a consonant between two notes, the neighbour gives way and the consonant keeps its length.
+- **In the song** a tuned recording is a recording of its own: `samples[name].of = {src, dur, notes, k?, x?, g?}` says which one it was made from and how. The original stays in the browser and with the page (`roots` in `model.js`).
+- **Many versions**: every change makes a new sound. Only the one still in use after 20 seconds goes to the page (`Keep.slow`), and only the last six stay in the browser; undo, or another device, sings a missing one again from the original (`Voicing.again`).
+
+Measured (`test/tools/tune-singer.test.mjs`, on an artificial singer whose pitch is known, `singer.js`): half of all moments within 2 cents, 95 % within 7.3; no octave errors, also with breath and noise; corrected notes within 0.6 cents; vowels within 4.5 dB of a voice that really sings there, four semitones away. Three minutes take about 4 s to find and 1 to 2 s to sing. Not measured: real singers.
+
+Not there: chords and several voices at once; Claude cannot tune recordings by itself; whispering and rapping have no pitch to move.
