@@ -1,7 +1,7 @@
 import { index } from '../model.js';
 import { facts } from '../brain/facts.js';
 import { sounding } from '../score.js';
-import { BANDS, HOP, hear } from './ear.js';
+import { BANDS, HOP, hear, spread } from './ear.js';
 
 export const LONG = 20;
 export function stretches(p, f = facts(p)) {
@@ -26,6 +26,8 @@ export function heardFrom(p, s, parts, f = facts(p)) {
   let out = wayOut(p); const direct = out !== null; if (!direct) { const all = Object.values(tracks), r = []; for (let q = 0; q < mix.frames; q++) { let a = 0, b = 0; for (let k = 8; k < BANDS; k++) { const o = q * BANDS + k; a += mix.ll[o] + mix.rr[o]; for (const t of all) b += t.ll[o] + t.rr[o]; } if (b > 1e-6) r.push(Math.sqrt(a / b)); } r.sort((a, b) => a - b); out = r[Math.floor(r.length * 0.8)] || 0.3; }
   // behind effects of the whole mix, a limiter for one, the sum of the instruments says nothing about the peaks
   if (direct) for (let i = 0; i < n; i++) tops[i] *= out; else for (let i = 0; i < n; i++) { let m = 0; for (const c of parts.mix) for (let k = i * TENTH; k < (i + 1) * TENTH; k++) m = Math.max(m, Math.abs(c[k])); tops[i] = m; }
+  // Instruments that play the same low notes add up or cancel, and the output takes away the deepest bass: neither shows in the sum of their powers. Kept through every foretold change.
+  const heard = spread(mix), apart = new Float64Array(BANDS); for (const t of Object.values(tracks)) spread(t).forEach((v, k) => { apart[k] += v; }); const leaves = heard.map((v, k) => apart[k] > 1e-12 ? v / apart[k] : 0);
   const hit = kick && f.drums ? [...new Set(hits(p, f.drums.track, f.drums.kick, s.from, s.to).map(t => Math.round(t * rate / HOP)))].filter(q => q < mix.frames) : [];
-  return { ...s, secs: l / rate, tracks, kick: hit.length ? kick : null, kickOf: f.drums?.track, hits: hit, mix, out, tops };
+  return { ...s, secs: l / rate, tracks, kick: hit.length ? kick : null, kickOf: f.drums?.track, hits: hit, mix, out, tops, leaves };
 }

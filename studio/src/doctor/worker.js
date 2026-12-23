@@ -32,7 +32,7 @@ const does = {
     return { project: p, steps, left: scores(weigh(p, h, notes)), vitals: vitals(p, h) };
   },
 };
-function summary() { const f = facts(project); return heards.map(h => { const m = measure(h, project, f); return { key: h.key, i: h.i, name: h.name, bars: h.bars, loud: m.loud, lead: m.lead && { track: m.lead.track, margin: m.lead.margin }, squeeze: m.squeeze.mean, tone: m.tone, tracks: Object.fromEntries(Object.entries(m.tracks).filter(([, t]) => !t.silent).map(([id, t]) => [id, { loud: t.loud, clear: t.clear }])) }; }); }
+function summary() { const f = facts(project); return heards.map(h => { const m = measure(h, project, f); return { key: h.key, i: h.i, name: h.name, bars: h.bars, loud: m.loud, lead: m.lead && { track: m.lead.track, margin: m.lead.margin }, squeeze: m.squeeze.mean, tone: { ...m.tone, ...m.out }, tracks: Object.fromEntries(Object.entries(m.tracks).filter(([, t]) => !t.silent).map(([id, t]) => [id, { loud: t.loud, clear: t.clear }])) }; }); }
 function picture(x) {
   if (!['clash', 'masked', 'mud', 'harsh', 'rumble', 'boomy'].includes(x.kind)) return null; const h = heards.find(q => q.key === x.key), out = [], take = (id, src, frames) => { const db = new Float64Array(39); for (const q of frames) for (let k = 0; k < 39; k++) db[k] += src.ll[q * 39 + k] + src.rr[q * 39 + k]; out.push({ id, db: Array.from(db, v => 10 * Math.log10(Math.max(v / Math.max(frames.length, 1), 1e-9))) }); }, every = Array.from({ length: h.mix.frames }, (_, i) => i);
   if (x.kind === 'clash') { take('kick', h.kick, h.hits); take(x.tracks[0], h.tracks[x.tracks[0]], h.hits); }

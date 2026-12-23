@@ -19,9 +19,9 @@ export function weigh(p, heards, notes, strict) {
     if (l) add('masked', h.key, Math.max((L.margin - l.margin) / 5, (L.clear - l.clear) / 3), { tracks: [l.track, ...l.against.slice(0, 1)], hz: Math.round(MIDDLES[l.at]), value: l.margin, dark: l.dark });
     add('limiter', h.key, Math.max((s.mean - L.press) / 0.7, (s.hard - L.hard) * 15), { tracks: [], value: s.mean, hot: s.hot });
     if (t.around > 0.05 && loudest('mud', l?.track).length) add('mud', h.key, Math.min((t.mudAround - L.mud) / 0.15, (t.mudBody - L.mudBody) / 2), { ...who(loudest('mud', l?.track)), value: t.mudAround });
-    add('harsh', h.key, Math.max((t.bite - L.bite) / 0.06, (t.air - L.air) / 0.05), { ...who(loudest(t.bite - L.bite > t.air - L.air ? 'bite' : 'air')), value: t.top, airy: t.air - L.air > t.bite - L.bite });
-    add('dull', h.key, (L.bright - t.bright) / 0.015, { tracks: [], value: t.top });
-    add('boomy', h.key, (t.rumble + t.low - L.boomy) / 0.1, { ...who(loudest('low')), value: t.rumble + t.low });
+    add('harsh', h.key, Math.max((t.bite - L.bite) / 0.06, (t.air - L.air) / 0.05), { ...who(loudest(t.bite - L.bite > t.air - L.air ? 'bite' : 'air')), value: m.out.top, airy: t.air - L.air > t.bite - L.bite });
+    add('dull', h.key, (L.bright - t.bright) / 0.015, { tracks: [], value: m.out.top });
+    add('boomy', h.key, (t.rumble + t.low - L.boomy) / 0.1, { ...who(loudest('low')), value: m.out.rumble + m.out.low });
     let low = 0; const deep = inZone(m, 'rumble').filter(x => role.get(x.id) !== 'bass'); for (const x of deep) low += x.share; add('rumble', h.key, (low * t.rumble - L.rumble) / 0.02, { ...who(deep.slice(0, 1)), value: low * t.rumble });
     const base = c?.bass ?? f.tracks.find(x => x.part === 'bass')?.id, b = base && m.tracks[base], off = b && !b.silent ? 10 * Math.log10(Math.max(b.left, 1e-12) / Math.max(b.right, 1e-12)) : 0, lean = m.sides.lean;
     add('lopsided', h.key, Math.max((Math.abs(lean) - L.lean) / 3, (Math.abs(off) - 4) / 6), { tracks: leaning(m, lean, f, off, base), value: lean, off });
@@ -66,6 +66,6 @@ export function vitals(p, heards) {
   if (verse && named()) out.push({ id: 'lift', name: 'Hook above the verse', value: f1(hook.loud - verse.loud), usual: '2 to 6 dB', ok: hook.loud - verse.loud >= LIMIT.lift });
   if (hook.lead) out.push({ id: 'lead', name: `${f.tracks.find(t => t.id === hook.lead.track).name} against the rest`, value: f1(hook.lead.margin), usual: '0 to 8 dB', ok: hook.lead.margin >= LIMIT.margin });
   if (hook.clash) out.push({ id: 'kick', name: 'Kick heard through the bass', value: hook.clash.left >= LIMIT.clash ? 'clear' : 'covered', usual: 'clear', ok: hook.clash.left >= LIMIT.clash });
-  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.tone.rumble + hook.tone.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.tone.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Limiter at work', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); return out;
+  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.out.rumble + hook.out.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.out.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Limiter at work', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); return out;
 }
 export { quantile };

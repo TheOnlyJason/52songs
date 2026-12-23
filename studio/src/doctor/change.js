@@ -8,6 +8,8 @@ const biquad = (hz, [b0, b1, b2, a0, a1, a2]) => { const c = Math.cos(TURN * hz)
 export const pass = (f, rq, high) => { const w = TURN * f, c = Math.cos(w), al = Math.sin(w) * rq / 2, k = high ? 1 + c : 1 - c; return [k / 2, high ? -k : k, k / 2, 1 + al, -2 * c, 1 - al]; };
 export const bell = (f, d, q) => { const A = 10 ** (d / 40), w = TURN * f, c = Math.cos(w), al = Math.sin(w) / (2 * Math.max(q, 0.1)); return [1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A]; };
 export const shelf = (f, d, up) => { const A = 10 ** (d / 40), w = TURN * f, c = Math.cos(w) * (up ? -1 : 1), k = 2 * Math.sqrt(A) * Math.sin(w) / 2 * Math.SQRT2, s = up ? -1 : 1; return [A * (A + 1 - (A - 1) * c + k), s * 2 * A * (A - 1 - (A + 1) * c), A * (A + 1 - (A - 1) * c - k), A + 1 + (A - 1) * c + k, s * -2 * (A - 1 + (A + 1) * c), A + 1 + (A - 1) * c - k]; };
+// Every sound leaves through Sonic Pi's own output (synth sonic-pi-mixer). Its filters below 35 Hz take away the deepest bass; they also turn the rest of it and so raise the peaks a limiter has just cut, by 3 dB in week 01.
+export const OUTPUT = [pass(440 * 2 ** ((22 - 69) / 12), Math.SQRT2, true), [1, -1, 0, 1, -0.995, 0], pass(10, Math.SQRT2, true)];
 const clip = (x, a, b) => Math.min(Math.max(x, a), b);
 export function through(s = {}, hz) {
   let g = 1; if (s.hp > 15) { const f = clip(s.hp, 15, 18000); g *= biquad(hz, pass(f, 0.7654, true)) * biquad(hz, pass(f, 1.8478, true)); } if (s.lp > 15) g *= biquad(hz, pass(clip(s.lp, 60, 19000), 1.4142, false));

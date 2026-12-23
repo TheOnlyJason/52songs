@@ -19,6 +19,8 @@ export function measure(h, p, f) {
   const top = Math.max(...ids.map(id => m.tracks[id].loud)); for (const id of ids) m.tracks[id].under = m.tracks[id].loud - top;
   const lead = m.lead = leadOf(h, m, f, all, eps), full = new Float64Array(BANDS), around = new Float64Array(BANDS); for (const id of ids) for (let k = 0; k < BANDS; k++) { full[k] += m.tracks[id].sum[k]; if (id !== lead?.track) around[k] += m.tracks[id].sum[k]; }
   const A = Math.max(whole(full), 1e-12), B = Math.max(whole(around), 1e-12); m.sum = full; m.tone = Object.fromEntries(Object.keys(ZONES).map(z => [z, dot(ZONES[z], full) / A])); m.tone.mudAround = dot(ZONES.mud, around) / B; m.tone.mudBody = db(dot(ZONES.mud, around) / Math.max(dot(ZONES.body, around), 1e-12)); m.tone.bright = dot(ZONES.top, full) / Math.max(dot(ZONES.warm, full), 1e-12); m.tone.around = B / A;
+  // What one hears, and so what a recording of the song measures. LIMIT goes by the instruments themselves.
+  const out = full.map((v, k) => v * (h.leaves?.[k] ?? 1)), C = Math.max(whole(out), 1e-12); m.out = Object.fromEntries(Object.keys(ZONES).map(z => [z, dot(ZONES[z], out) / C])); m.out.bright = m.tone.bright;
   let l = 0, r = 0, x = 0; for (const id of ids) { const t = m.tracks[id]; l += t.left; r += t.right; x += t.both; } m.sides = { lean: db(l / Math.max(r, 1e-12)), wide: db((l + r + 2 * x) / Math.max(l + r - 2 * x, 1e-9)) };
   m.clash = clash(h, p, f, all, eps); known.set(h, m); return m;
 }

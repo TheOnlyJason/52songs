@@ -1,4 +1,4 @@
-import { through, bell, pass, shelf } from './change.js';
+import { OUTPUT, bell, pass, shelf, through } from './change.js';
 import { BANDS, EDGES, MIDDLES, db, hear, spread } from './ear.js';
 import { blocks, filtered, integrated, truePeak } from './loud.js';
 
@@ -37,8 +37,6 @@ export function widened([l, r], mix) {
   const L = new Float32Array(n), R = new Float32Array(n), k = (1 + Math.min(mix, 0)) * (1 + 0.6 * up); for (let i = 0; i < n; i++) { const s = (l[i] - r[i]) / 2 * k + a[i] * 0.6 * up; L[i] = m[i] + s; R[i] = m[i] - s; } return [L, R];
 }
 export const equalized = (sound, s) => { const l = [...(s.low ? [shelf(...s.low, false)] : []), ...(s.a ? [bell(...s.a)] : []), ...(s.b ? [bell(...s.b)] : []), ...(s.high ? [shelf(...s.high, true)] : [])]; return l.length ? sound.map(c => l.reduce(filtered, c)) : sound; };
-// Every sound leaves through Sonic Pi's own output (synth sonic-pi-mixer), whose filters below 35 Hz turn the bass and so raise the peaks a limiter has just cut, by 3 dB in week 01.
-const LOW = 440 * 2 ** ((22 - 69) / 12), OUTPUT = [pass(LOW, Math.SQRT2, true), [1, -1, 0, 1, -0.995, 0], pass(10, Math.SQRT2, true)];
 export const leaving = sound => sound.map(c => OUTPUT.reduce(filtered, c));
 const times = (sound, g) => sound.map(c => c.map(v => v * g));
 
