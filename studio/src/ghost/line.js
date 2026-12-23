@@ -4,7 +4,7 @@ import { lengthOf } from '../model.js';
 import { $, announce, icon } from '../ui.js';
 import { nextSteps } from './next.js';
 
-const KEEP = '52songs-studio/next', TIRED = 3, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const KEEP = '52songs-studio/next', TIRED = 3, PAUSE = 8000, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const saved = () => { try { const o = JSON.parse(localStorage.getItem(`${KEEP}/learned`) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
 const kindOf = id => id.split(':')[0];
 
@@ -17,7 +17,8 @@ export class Next {
     // Tab is taken only from somebody who works in the panels: with the keyboard anywhere else it has to go on to the next button
     addEventListener('pointerdown', e => { this.near = Boolean(e.target.closest?.('main') && !e.target.closest('button, input, select')); }, true); this.later();
   }
-  later(ms = 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
+  // the line takes height from the panels: in a finished song, where it is rarely there, it must not push them about under somebody's hands
+  later(ms = this.box.hidden && !/^o/.test(this.app.project?.week || '') ? PAUSE : 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
   get idle() { const { app } = this; return Boolean(app.project) && !app.readOnly && this.on && !Object.values(app.views).some(v => v.drag); }
   get offers() {
     const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [], was: /^o/.test(p.week) ? null : app.model.original });

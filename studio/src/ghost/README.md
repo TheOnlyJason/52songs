@@ -30,14 +30,14 @@ All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chan
 ## Next
 One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Esc shows another, the cross hides it until there is something new.
 
-- Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, other chords in the bridge when it repeats the hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
+- Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, chords of its own for the verse and other ones in the bridge where they repeat the hook, the last hook's first two bars almost alone, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
 - A step is `{id, text, ways, make(way) -> {project, title, name, note, from, to} | null}`; `from` to `to` is what the preview repeats. Steps that act on the page have `run()`.
 - Chords: what other instruments play counts; else one chord per bar, the whole row chosen together. A part keeps the rhythm and sound of its style, so levels are the ones measured there.
 - The first style is stored as the song's `genre`, so that later parts come from the same one.
 - Where ghost notes stand in the open notes the line is hidden: Tab means one thing at a time. With Next on, ghost notes come by themselves only up to 8 bars in songs of one's own.
 - An instrument that is there but empty is filled instead of adding another; a kit keeps its own sounds and gets only the drums it lacks.
 - A song ends with: hear it from the start, a name if it has none, saving.
-- `was` (the finished song before the person changed it) lets it offer: what is new in one hook for all hooks, the note that rubs since the change, a mix check when sounds or instruments changed. An unchanged finished song gets nothing.
+- `was` (the finished song before the person changed it) lets it offer: what is new in one hook for all hooks, the note that rubs since the change, a mix check when sounds or instruments changed. An unchanged finished song gets nothing. There the line comes only after eight seconds without an edit, because it takes height from the panels.
 - Finished songs otherwise get offers only for what `app.brain.outstanding` can put right. A kind of step that was skipped three times in a row goes to the end. It tells the Brain `learn('next', {step, kept})`.
 
 ## Rules

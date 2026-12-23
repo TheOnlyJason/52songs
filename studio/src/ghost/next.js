@@ -10,7 +10,7 @@ import { FORMS, plan, secondsOf, suits } from '../arrange/forms.js';
 import { addClip, index, lengthOf, prepare, removeClips, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { sounding } from '../score.js';
 import { EPS, isMinor, mod, near, pc, triad } from './context.js';
-import { HARMONIC, TUNE, addPart, keyFor, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
+import { HARMONIC, TUNE, addPart, harmonize, keyFor, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
 import { filled, kit, level } from './drums.js';
 import { endings } from './finish.js';
 import { lead } from './parts.js';
@@ -65,6 +65,14 @@ function fillBefore(p, S, F) {
   const s = S.find((k, i) => k.kind === 'hook' && i && k.t >= p.bar * 2 && bar(k.t - p.bar).length > 2 && flat(bar(k.t - p.bar)) === flat(bar(k.t - 2 * p.bar))); if (!s) return null;
   return { id: 'fill', ways: 2, text: `A drum fill into ${bare(s)}`, make: way => { const at = s.t - p.bar, l = bar(at), c = { bar: p.bar, compound: p.bar === 2, notes: l, track: t }, k = kit(t.rows), notes = filled(c, l, { ...k, snare: k.snare < 0 ? F.drums.snare : k.snare }, way, level(c, F.drums.snare)).map(m => ({ t: m.t, l: m.l, v: m.v, n: m.n ?? 60, x: m.i === undefined && m.x === undefined ? t.voices.findIndex(v => (v.row ?? 0) === m.row) : m.x })); return { project: lay(emptied(p, id, { t: at, len: p.bar }), id, notes, at, p.bar, 'Fill')[0], title: `A drum fill into ${bare(s)}`, note: '', from: Math.max(s.t - p.bar * 4, 0), to: s.t + p.bar * 2 }; } };
 }
+// a hook lifts more when the verse before it stood on other ground
+function verseChords(p, S, F) {
+  const verses = S.filter(s => s.kind === 'verse' && s.len >= 4 * p.bar - EPS), hook = S.find(s => s.kind === 'hook'), backing = F.tracks.filter(t => HARMONIC.has(t.part) && !t.mute), tunes = new Set(F.tracks.filter(t => TUNE.has(t.part) && !t.mute).map(t => t.id)); if (!verses.length || !hook || !backing.length || !tunes.size) return null;
+  const n = s => Math.min(Math.round(s.len / p.bar), LOOP), row = s => Array.from({ length: n(s) }, (_, i) => heardAt(p, s.t)(i * p.bar)?.root ?? null), b = row(hook), like = l => Math.max(...b.map((_, k) => l.filter((x, i) => x === b[(i + k) % b.length]).length / l.length)); if (like(row(verses[0])) < 0.7) return null;
+  const own = prepare({ ...p, tracks: p.tracks.filter(t => tunes.has(t.id)), patterns: p.patterns.filter(q => tunes.has(q.track)), clips: p.clips.filter(c => tunes.has(index(p).pats.get(c.p).track)) }), rows = [1, 2, 0].map(way => verses.map(s => harmonize(own, s.t, s.t + s.len, way))).filter(l => l.every(r => like(r.slice(0, LOOP).map(c => c.root)) <= 0.63)); if (!rows.length) return null; let made = null;
+  return { id: 'verse', ways: rows.length, text: 'Chords of its own for the verse', make: way => { const s = verses[0]; made ||= rows.map(l => dressed(l)).sort((x, y) => clashing(x) - clashing(y)); return { project: made[way % made.length], title: 'Chords of its own for the verse', note: 'so that the hook opens up', from: s.t, to: Math.min(s.t + LOOP * p.bar, s.t + s.len) }; } };
+  function dressed(l) { let q = p; verses.forEach((s, v) => { const chords = l[v], was = heardAt(p, s.t), now = t => chords[Math.min(Math.floor(t / p.bar + 0.004), chords.length - 1)]; for (const t of backing) { const notes = inside(p, t.id, s), tr = index(p).tracks.get(t.id).tr || 0; if (notes.length) q = lay(emptied(q, t.id, s), t.id, moved(notes, t.part, was, now, parseKey(p.key), p.bar).map(m => ({ ...m, n: m.n - tr })), s.t, s.len, bare(s))[0]; } }); return prepare(q); }
+}
 // louder is no surprise by the third hook: once, the floor goes away and comes back
 function drop(p, S, F) {
   const hooks = S.filter(s => s.kind === 'hook'), s = hooks.at(-1); if (hooks.length < 2 || s.len < 8 * p.bar - EPS) return null; const out = F.tracks.filter(t => ['drums', 'bass', 'perc'].includes(t.part) && !t.mute), at = { t: s.t, len: 2 * p.bar }, on = out.filter(t => inside(p, t.id, at).length); if (!out.some(t => t.part === 'drums') || !on.some(t => t.part === 'drums') || !F.tracks.some(t => TUNE.has(t.part) && inside(p, t.id, at).length)) return null;
@@ -88,8 +96,9 @@ function everywhere(p, S, F, was) {
     const word = bare(from).replace(/\s*\d+$/, '').toLowerCase(), text = `${t.name} in ${none.length > 1 ? `the other ${word}s` : `the other ${word}`}, too`; return [{ id: `all:${t.id}`, ways: 1, text, make: () => { let q = p; for (const s of none) for (const c of of(from)) { const at = c.t - from.t, { id, p: pat, t: _, len, ...rest } = c; if (at < s.len - EPS) [q] = addClip(q, pat, s.t + at, { ...rest, len: round(Math.min(len, s.len - at)) }); } return { project: q, title: text, note: '', from: none[0].t, to: none[0].t + Math.min(none[0].len, 8 * p.bar) }; } }];
   });
 }
+const clashing = p => checks(p).reduce((a, c) => a + c.weight * c.bars.length, 0);
 function rubs(p, was) {
-  const key = c => `${c.kind} ${c.tracks} ${c.notes}`, old = new Set(was ? checks(was).map(key) : []), weigh = q => checks(q).reduce((a, c) => a + c.weight * c.bars.length, 0); return checks(p).filter(c => c.weight >= 0.6 && !old.has(key(c))).slice(0, 2).map(c => ({ id: `rub:${key(c)}`, ways: 1, text: c.text, make: () => {
+  const key = c => `${c.kind} ${c.tracks} ${c.notes}`, old = new Set(was ? checks(was).map(key) : []), weigh = clashing; return checks(p).filter(c => c.weight >= 0.6 && !old.has(key(c))).slice(0, 2).map(c => ({ id: `rub:${key(c)}`, ways: 1, text: c.text, make: () => {
     const K = parseKey(p.key), now = weigh(p); let top = null; for (const id of c.tracks) for (const s of sounding(p, id, c.at - 0.05, c.at + c.len)) for (const d of [-2, -1, 1, 2]) { const q0 = index(p).pats.get(s.c.p), n = s.m.n + d; if (s.t > c.at + 0.05 || !K.pcs.has(pc(s.n + d))) continue; const q = prepare(setNotes(p, q0.id, q0.notes.map(m => m.i === s.m.i ? { ...m, n } : m))), left = weigh(q); if (left < now - 0.2 && (!top || left + Math.abs(d) * 0.1 < top.cost)) top = { q, cost: left + Math.abs(d) * 0.1, name: index(p).tracks.get(id).name }; }
     return top && { project: top.q, title: `One note of ${top.name} moved`, note: c.text, from: Math.max(Math.floor(c.at / p.bar) - 1, 0) * p.bar, to: Math.min((Math.floor(c.at / p.bar) + 3) * p.bar, lengthOf(p)) }; } }));
 }
@@ -100,5 +109,5 @@ function noticed(p, outstanding) {
 // Runs after every edit: nothing is worked out before make() is called.
 export function nextSteps(p, { aims = [], outstanding = [], was = null } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
-  return [...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [bridge(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
+  return [...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }
