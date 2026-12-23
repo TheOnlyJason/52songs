@@ -51,7 +51,7 @@ test('a recording is a block that can be moved, cut and entered anywhere', () =>
   const [r, same, other] = M.addAudio(p, { src: 'own:def456', dur: 2, name: 'Take 2', t: 60, track }); M.checked(r); assert.equal(same, track); assert.notEqual(other, clip); assert.equal(r.tracks.find(t => t.id === track).voices.length, 2); assert.equal(own(compile(r)).length, 2);
 });
 test('the song reaches as far as its blocks, and its last section with it', () => {
-  const m = new M.Model(), p = M.prepare(M.emptySong({ week: 'oaaaaaa1', bpm: 120, bars: 4 })); let [q, id] = M.addTrack(p, { name: 'Bass', role: 'bass' }), pat, clip; [q, pat] = M.addPattern(q, id, 8); [q, clip] = M.addClip(q, pat, 8); m.load(q); const at = () => [m.project.length, ...m.project.sections.map(s => s.len)];
+  const m = new M.Model(), p = M.prepare(M.emptySong({ week: 'oaaaaaa1', bpm: 120, bars: 4 })); let [q, id] = sounds.put(p, null, '808-deep'), pat, clip; [q, pat] = M.addPattern(q, id, 8); [q, clip] = M.addClip(q, pat, 8); m.load(q); const at = () => [m.project.length, ...m.project.sections.map(s => s.len)];
   m.edit('move', r => M.moveClips(r, [clip], 4)); assert.deepEqual(at(), [20, 20]); m.undo(); assert.deepEqual(at(), [16, 16]);
   for (const by of [4, 4, 0.1]) m.edit('move', r => M.moveClips(r, [clip], by), { merge: 'mv' }); assert.deepEqual(at(), [24, 24], 'a tenth of a beat is no new bar'); m.edit('move', r => M.moveClips(r, [clip], -8.1), { merge: 'mv' }); assert.deepEqual(at(), [16, 16], 'pulled back in the same go: as before'); assert.equal(m.depth, 1);
   m.edit('sing', r => M.addAudio(r, { src: 'own:abc', dur: 6, t: 8 })[0]); assert.deepEqual(at(), [20, 20], 'a recording, too'); M.checked(JSON.parse(JSON.stringify(M.pack(m.project))));
