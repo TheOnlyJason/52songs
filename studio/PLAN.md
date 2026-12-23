@@ -4,7 +4,7 @@ What the studio is to become, who builds what, and what everybody can rely on. R
 Each part is built in a session of its own, all at the same time; nobody waits for anybody. The **lead session** wrote the base, brings the
 parts together, updates the page and talks to the person about the whole.
 
-Contents: 1 what the person wants · 2 the base (what is there) · 3 the song format · 4 the parts (who builds what) · 5 rules · 6 handing over · 7 facts worth knowing
+Contents: 1 what the person wants · 2 the base (what is there) · 3 the song format · 4 the parts (who builds what) · 5 rules · 6 handing over · 7 facts worth knowing · 8 the bar: ten times better
 
 ## 1. What the person wants, in their words
 
@@ -299,3 +299,55 @@ Claims about sound or music are measured. Look at pictures of your panel in four
 - `python3 tools/studio_defs.py` fetches the Python library `supriya` for compiling synths.
 - Measuring trap: with separate outputs the engine's private buses must begin behind them (`Engine.create({outs})` does it).
 - A change that a sound should hear must come at least 7 ms after its start (`SOON`).
+
+## 8. The bar: ten times better
+
+> I want this to be 10x better than FL Studio x Cursor!
+
+Having the same functions is the first round. The second round is what neither of them does. What it means here:
+
+- **No waiting.** What is worked out on the person's computer is there in under 0.1 s, a whole song in under 1 s. Whatever takes longer shows something useful at once.
+- **No dead end.** Every place offers a good next step. Nobody has to know music theory, mixing or this program; whoever does can still do all of it by hand.
+- **Arrives finished.** What a tool adds is in tune, in time, at the right level and leaves room for the others. There is nothing to clean up after it.
+- **By ear.** Every change is heard against what was before, with one key, while it plays, piece by piece.
+- **It knows the song and the person.** Every tool asks the Brain first and tells it what happened. The tenth song goes faster than the first.
+- **It feels like playing**, not like operating a program.
+
+What we measure, on an ordinary laptop, in the page itself:
+
+| job | limit | who |
+|---|---|---|
+| From opening the page to a beat of one's own that plays | 20 s, 3 clicks | Channel Rack |
+| A hummed or tapped idea is notes on the grid, in key and in time | 5 s after the last note | Recording, Stem separation |
+| The next bars stand there | 0.1 s | Ghostwriter |
+| From two bars to a finished song with one key | 2 min | Ghostwriter ("Next") |
+| "A darker 808 that fits this kick" is heard in the song | 1 s, no knob touched afterwards | Sound Finder |
+| 8 bars become a song, three shapes to compare by ear | 1 s each | Arranger |
+| What is wrong with the mix, with a fix to hear | 10 s | Mix Doctor |
+| A simple wish in words ("bass louder in the chorus") is done | 0.2 s, without asking Claude | Claude |
+| Any other wish is there to hear, before and after | 30 s | Claude, Take Diff |
+| A song somebody loves: its tempo, key, shape and balance as a guide for one's own | 60 s | Project Brain, Stem separation |
+| A sung verse sits in the song, best take, in tune | 1 min after singing | Recording, Pitch and time |
+| The band has the beat after somebody begins to play | 5 s | Live Jam |
+| Lost work | never | all, Take Diff first |
+
+Every one of these also on a phone, where the device allows it.
+
+### The second round
+
+After the brief in part 4, in this order; each is handed over like the first round.
+
+- **Ghostwriter: Next.** Tab for the whole song. One quiet line shows the best next step for this song, with a preview to hear: a bass under the melody, chords, a beat, "make it a song", a fill before the hook, the worst thing Mix Doctor finds, an ending. Tab takes it (as a take), Esc shows another. Worked out here, without Claude, from `app.brain` and what the other tools offer. It never nags, learns, and can be switched off. Tab keeps its usual meaning when nothing is offered and outside the panels.
+- **Claude: at the spot, and at once.** Select something, press Ctrl or Cmd K, and say the wish right there. Simple wishes are carried out at once by the page itself, without a question to Claude: louder, quieter, faster, slower, mute, solo, octave, repeat, remove, sounds by name, in all plain ways of saying it; whatever is not certain goes to Claude.
+- **Arranger: three at once.** Three clearly different shapes as versions of one take. "Shape like this song": the energy curve of a guide song (`app.brain.guide`).
+- **Project Brain: guide songs.** Drop a song you love: tempo, key, energy section by section, tonal balance, loudness, how busy the drums are, kept with the project as `app.brain.guide` for all tools. Its qualities, never its melody, words or beat.
+- **Mix Doctor: finished sound.** "Balance like this song" (the guide), and one button that makes the whole mix as loud and even as a record, measured and to compare at equal loudness.
+- **Sound Finder: arrives finished.** A new sound has the right octave, level and place, and room is made for kick and voice, all measured. Arrow keys go through the results while the song plays. Four knobs that mean something for every sound: brighter, longer, dirtier, wider.
+- **Channel Rack: play a beat.** Hear a style before you choose it. Pads on the screen and on the keys: tap a beat along with the song and it stands in the grid, in time, with the feel kept. "Groove like ..." another section or song.
+- **Stem separation: into notes.** `toNotes(recording)` for a tune, a bass and drums, for every recording and for Recording's "Hum it". "Make a remix project": a song becomes parts, tempo, key and sections in one go.
+- **Recording: Hum it.** Press, hum a tune or beatbox a beat, and it is notes in the open loop, for the chosen instrument.
+- **Take Diff: two directions.** Two whole versions of a song beside each other, and "take this chorus from the other one".
+- **Pitch and time: one click.** "Fix it to the key" straight on a recording that has just been made.
+- **Mixer: by name.** Channel settings under names people use ("warm vocal", "tight kick", "far away"), each a starting point that fits what is measured.
+- **Live Jam**: goes through its five steps; its best moments open as a song that all other tools understand.
+- **Lead**: the chain from the first idea to the finished song, tried from beginning to end; the numbers above, measured again with every update.
