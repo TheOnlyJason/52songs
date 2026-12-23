@@ -38,8 +38,9 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 ## Ideas and patterns
 
 - What a row is (kick, snare, hat ...) is read from its name (`kindOf`); anything unknown is percussion. An idea knows where the loud snares and the kicks of the other rows are and leaves them room.
+- An idea fills the whole loop (`loopView`), also the bars that are not in view. It keeps what makes the style: where the loud snares are, and a kick on every beat (`habits`).
 - "Let the loop vary itself" writes the rounds of a loop out as a loop of its own. Nothing is thrown at play time, so what one hears is what is saved and exported. The first round, the kick on one and the loud snares never change.
-- The letters A, B, C are the loops that share a name with the one that plays (`Beat`, `Beat (2)`, `Beat, varied`). They change only the block at the bar in view.
+- The letters A, B, C are the loops that were made from one another (`rootOf`: copies share the beginning of their id) or share a name with the one that plays. They change only the block at the bar in view.
 - `T` sets the tempo once the hand rests; `app.tap()` is the same for a button.
 
 Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
