@@ -113,7 +113,7 @@ function transitions(p, extra) {
 
 export function left(p, q) {
   const x = index(p), y = index(q), played = new Set(q.clips.filter(c => !c.mute).map(c => c.p)), names = [];
-  for (const t of p.tracks) { const cs = x.lanes.get(t.id).filter(c => !c.mute && x.pats.get(c.p).notes.length); if (!cs.length || t.mute || isOwn(t)) continue; if (!y.lanes.get(t.id)?.some(c => !c.mute)) names.push(t.name); else if (t.kind === 'audio') for (const id of new Set(cs.map(c => c.p))) if (!played.has(id)) names.push(`${t.name}: ${x.pats.get(id).name}`); }
+  for (const t of p.tracks) { const cs = x.lanes.get(t.id).filter(c => !c.mute && x.pats.get(c.p).notes.length); if (!cs.length || t.mute || isOwn(t)) continue; if (!y.lanes.get(t.id)?.some(c => !c.mute)) names.push(t.name); else if (t.kind === 'audio') for (const id of new Set(cs.map(c => c.p))) if (!played.has(id)) names.push(`${t.name} (${x.pats.get(id).name})`); }
   return names;
 }
 export const energy = p => { const own = new Set(p.tracks.filter(isOwn).map(t => t.id)); return facts(p).sections.map(s => ({ energy: s.energy, plays: s.plays.filter(id => !own.has(id)) })); };

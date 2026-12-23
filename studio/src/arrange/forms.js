@@ -47,10 +47,10 @@ function cast(M, form, s, list, i) {
   let end = [];
   if (kind === 'intro') {
     if (club) { put(drums, form.id === 'club' ? 'grow' : 'hats', form.id === 'club' ? '' : 'late'); put(perc); put(busy, 'muffled'); if (form.id === 'festival') put(melody, 'tease', 'quiet'); if (!drums.length) put(bed); }
-    else if (form.id === 'hiphop') { put(busy, 'muffled'); put(still, 'dull'); put(melody, 'tease', 'soft'); if (!H.length) put(drums, 'hats'); }
+    else if (form.id === 'hiphop') { put(busy, 'muffled'); put(still, 'dull'); put(melody, 'tease'); if (!H.length) put(drums, 'hats'); }
     else if (form.id === 'clip') { put(busy, 'thin'); put(melody, 'tease'); put(drums, 'hats'); if (!H.length && !melody.length) put(bass, 'held'); }
     else if (calm) { put(bed, still ? '' : 'held', still ? '' : 'soft'); if (still && form.id === 'ballad') put(busy, 'thin', 'soft'); if (form.id === 'loop') { put(drums, 'hats', 'late'); put(busy, 'muffled'); put(perc, 'late'); } if (!H.length) put(melody, 'tease'); else if (long) put(melody, 'answer', 'quiet'); }
-    else { put(bed, 'muffled'); put(melody, 'tease', 'soft'); put(drums, 'hats', long ? 'late' : ''); if (!H.length) put(bass, 'held'); if (still && long) put(busy, 'thin', 'late', 'soft'); }
+    else { put(bed, 'muffled'); put(melody, 'tease'); put(drums, 'hats', long ? 'late' : ''); if (!H.length) put(bass, 'held'); if (still && long) put(busy, 'thin', 'late', 'soft'); }
     put(fx); end = form.id === 'hiphop' ? ['stop'] : !calm && next?.kind === 'hook' ? ['fill'] : [];
   } else if (kind === 'verse') {
     const second = nth > 0; put(drums, 'light', calm && !second ? (form.id === 'ballad' ? 'late' : 'soft') : ''); put(bass, form.id === 'ballad' ? 'held' : second ? '' : 'simple', club ? '' : 'soft', form.id === 'ballad' && !second && H.length ? 'late' : '');
@@ -82,7 +82,7 @@ function cast(M, form, s, list, i) {
   const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
-const LEVELS = { verse: 0.86, pre: 0.88, break: 0.86, outro: 0.86 };
+const WRITTEN = { verse: 0.9, pre: 0.92 }, LEVELS = { intro: 1.35, verse: 0.86, pre: 0.88, break: 0.86, outro: 0.86 };
 
 export function plan(p, { take, form, seconds, extras = true, event } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : formOf(form || suits(p, M)), list = fit(f, seconds || f.seconds, M, p);
@@ -121,12 +121,12 @@ function sungAt(p, kind, [from, to]) {
 function section(p, given, f, s, list, i) {
   const base = s.home ? read(p, s.home) : given;
   const loops = loopsOf(p, s, list), written = p.patterns.some(q => q.part), M = loops ? readWith(p, [base.from, base.to], s.kind, loops) : base, usual = cast(M, f, s, list, i); let { end } = usual;
-  let { play, with: ways } = usual; if (loops) { const own = Object.keys(loops); play = M.own.filter(T => play.includes(T.id) || own.includes(T.id)).map(T => T.id); ways = Object.fromEntries(Object.entries(ways || {}).filter(([id, w]) => !own.includes(id) || w.includes('finale'))); if (!Object.keys(ways).length) ways = undefined; if (s.kind === 'pre') end = []; }
+  let { play, with: ways } = usual; if (loops) { const own = Object.keys(loops); play = M.own.filter(T => play.includes(T.id) || own.includes(T.id)).map(T => T.id); ways = Object.fromEntries(Object.entries(ways || {}).filter(([id, w]) => !own.includes(id) || w.includes('finale'))); if (!Object.keys(ways).length) ways = undefined; if (M.of('drums').some(T => own.includes(T.id)) && s.kind !== 'hook') end = []; }
   if (s.home) { play = M.own.map(T => T.id); ways = undefined; }
   // a style that brings its own verses and answers was written to be played as it stands
   if (written && s.kind === 'hook') { const drums = M.of('drums').map(T => T.id).filter(id => ways?.[id]); ways = drums.length ? Object.fromEntries(drums.map(id => [id, [ways[id].includes('blaze') ? 'blaze' : 'crash']])) : undefined; play = M.own.map(T => T.id); }
   const rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, order = loops || s.home ? null : harmony(M, s), peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');   // a short section ends where the take ends, so that its chords lead on
-  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), ...(loops ? { loops } : {}), ...(s.home ? { take: s.home } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? 1.12 : loops || s.home ? 1 : LEVELS[s.kind] ?? 1 };
+  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), ...(loops ? { loops } : {}), ...(s.home ? { take: s.home } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? 1.12 : s.home ? 1 : loops ? WRITTEN[s.kind] ?? 1 : s.kind === 'intro' && M.own.length < 3 ? 1 : LEVELS[s.kind] ?? 1 };
 }
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;
