@@ -1,0 +1,56 @@
+// node --test studio/test/tools/rack.test.mjs   the thinking part of the Channel Rack: steps, swing, rows, loops
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as M from '../../src/model.js';
+import * as R from '../../src/rack/steps.js';
+import { sounding } from '../../src/score.js';
+import { compile } from '../../src/compile.js';
+import * as sounds from '../../src/sounds/index.js';
+
+const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
+sounds.load(file('../../src/sounds/library.json')); const load = w => freeze(M.prepare(file(`../../songs/w${w}.json`))), one = load('01'), twelve = load('12');
+const heard = (p, id) => sounding(p, id).map(h => [h.t, h.n, h.row, h.m.v ?? 1].join()), line = (p, id, row, view) => R.cells(p, id, row, view.from, view.step, view.count).map(c => c.length ? R.loudness(Math.max(...c.map(h => h.m.v ?? 1)), R.normalOf(p, id, row)) : '-').join('');
+/** a small song with a kit of three drums and nothing in it */
+const kit = (more = {}) => { let [p, id] = sounds.put(M.emptySong({ bpm: 90, ...more }), null, 'kick-tight', { name: 'Drums' }); for (const s of ['snare-tight', 'hat-closed']) { const x = sounds.get(s); [p] = R.addRow(p, id, { name: x.name, voice: x.voice, id: s, ...sounds.needs(x) }); } return [freeze(M.checked(p)), id]; };
+const bar = { from: 0, step: 0.25, count: 16 };
+
+test('every hit of the finished songs lands in exactly one step', () => {
+  for (const p of [one, twelve]) for (const t of p.tracks.filter(k => k.kind === 'drums')) { const step = R.sizeOf(p, '16').beats, count = Math.round(p.length / step); let n = 0; t.rows.forEach((_, r) => { n += R.cells(p, t.id, r, 0, step, count).flat().length; }); const all = sounding(p, t.id, 0, p.length - step / 2).length; assert.equal(n, all, `${p.week} ${t.name}`); }
+});
+test('the first hit makes a loop for the whole section, the next ones go into it, and clearing takes them out again', () => {
+  const [p, id] = kit(); let q = R.setHit(p, id, 0, 0); assert.deepEqual(q.clips.map(c => [c.t, c.len]), [[0, 32]]); assert.equal(q.patterns[0].len, 4); q = R.setHit(q, id, 1, 5); q = R.setHit(q, id, 1, 3, { v: R.LOUD.X }); assert.equal(q.patterns.length, 1);
+  assert.equal(line(q, id, 0, bar), 'x---------------'); assert.equal(line(q, id, 1, bar), '----x-------X---'); assert.equal(line(q, id, 1, { ...bar, from: 28 }), '----x-------X---', 'heard in every bar'); M.checked(q);
+  const r = R.clearHits(q, R.cells(q, id, 1, 0, 0.25, 16)[4]); assert.equal(line(r, id, 1, bar), '------------X---'); assert.equal(compile(r).notes.length, 16);
+});
+test('a second section starts empty, and hits there do not touch the first', () => {
+  let [p, id] = kit({ bars: 4 }); p = R.setHit(p, id, 0, 0); p = { ...p, length: 32, sections: [...p.sections, { name: 'Hook', t: 16, len: 16, i: 1 }] }; assert.equal(R.blockAt(p, id, 17), null); const q = R.setHit(p, id, 2, 18.5); assert.deepEqual(q.clips.map(c => [c.t, c.len]), [[0, 16], [16, 16]]); assert.equal(line(q, id, 0, { ...bar, from: 16 }), '-'.repeat(16)); assert.equal(line(q, id, 2, bar), '-'.repeat(16)); assert.match(M.index(q).pats.get(q.clips[1].p).name, /Hook/);
+});
+test('fill, shift, copy and paste', () => {
+  const [p, id] = kit(), q = R.fillRow(p, id, 2, bar, 2); assert.equal(line(q, id, 2, bar), 'x-'.repeat(8)); assert.equal(line(R.shiftRow(q, id, 2, bar, 1), id, 2, bar), '-x'.repeat(8)); const back = R.shiftRow(R.shiftRow(q, id, 2, bar, -1), id, 2, bar, 1); assert.deepEqual(heard(back, id), heard(q, id));
+  let r = R.fillRow(q, id, 0, bar, 4); r = R.clearHits(r, R.cells(r, id, 0, 0, 0.25, 16)[4]); assert.equal(line(R.pasteRow(r, id, 1, bar, R.copyRow(r, id, 0, bar)), id, 1, bar), 'x-------x---x---');
+  const two = { ...bar, count: 32 }, s = R.fillRow(q, id, 2, two, 4); assert.equal(s.patterns[0].notes.length, 4, 'two bars in view, a loop of one: every hit once'); assert.equal(line(R.fillRow(q, id, 2, bar, 8), id, 2, two), 'x-------'.repeat(4));
+});
+test('a longer loop sounds the same; a shorter one hides its end, which comes back', () => {
+  for (const [p, id] of [[one, 'drums'], [twelve, 'drums']]) { const c = p.clips.find(k => M.index(p).pats.get(k.p).track === id && k.len > M.index(p).pats.get(k.p).len) || p.clips.find(k => M.index(p).pats.get(k.p).track === id), q = M.index(p).pats.get(c.p), r = M.checked(R.loopLength(p, q.id, q.len * 2)); assert.deepEqual(heard(r, id), heard(p, id)); const s = R.loopLength(R.loopLength(r, q.id, q.len), q.id, q.len * 2); assert.ok(M.same(s, r)); }
+});
+test('swing: second 16ths come later, a click lands there too, and it goes back exactly', () => {
+  const [p, id] = kit(); let q = R.setSwing(R.fillRow(p, id, 2, bar, 1), 0.6); const t = q.patterns[0].notes.map(n => n.t); assert.deepEqual(t.slice(0, 4), [0, 0.298, 0.5, 0.798]); assert.equal(line(q, id, 2, bar), 'x'.repeat(16)); assert.equal(line(q, id, 2, { from: 0, step: 0.125, count: 32 }), 'x-'.repeat(16)); M.checked(q); assert.ok(!M.same(q, R.setSwing(q, 0.5)));
+  q = R.setHit(q, id, 0, 0.75); assert.equal(q.patterns[0].notes.find(n => !n.x).t, 0.798); const back = R.setSwing(q, 0); assert.deepEqual(back.patterns[0].notes.filter(n => n.x === 2).map(n => n.t), Array.from({ length: 16 }, (_, i) => i / 4)); assert.equal(back.swing, undefined);
+  for (const s of [one, twelve]) { const r = R.setSwing(R.setSwing(s, 0.7), 0); let k = 0; r.patterns.forEach((l, i) => l.notes.forEach((n, j) => { if (n.t !== s.patterns[i].notes[j].t) k++; })); assert.ok(k <= (s === one ? 0 : 4), `${s.week}: ${k}`); }   // (four notes of a loose strum in week 12 lie just where a swung one would) assert.ok(M.changes(one, R.setSwing(one, 0.7)).some(x => x === 'Swing 0 to 70 %'));
+});
+test('volume, balance and mute of one row reach the engine and go back without a trace', () => {
+  const id = 'drums', kick = p => compile(p, { from: 136, to: 200 }).notes.filter(n => n.track === id && M.rowOf(M.index(p).tracks.get(id), n.note) === 0), amp = p => kick(p).map(n => n.layers.map(l => l.a.amp)).flat(), q = R.setRow(one, id, 0, { vol: 0.5, pan: -0.4 }); M.checked(JSON.parse(JSON.stringify(M.pack(q))));
+  amp(q).forEach((a, i) => assert.ok(Math.abs(a - amp(one)[i] / 2) < 1e-4)); assert.ok(kick(q).every(n => n.layers.every(l => l.a.pan < 0))); assert.ok(amp(R.setRow(q, id, 0, { mute: true })).every(a => a === 0)); assert.deepEqual(R.rowSettings(q.tracks.find(t => t.id === id), 0), { vol: 0.5, pan: -0.4, mute: false });
+  assert.ok(M.same(R.setRow(R.setRow(q, id, 0, { mute: true }), id, 0, { vol: 1, pan: 0, mute: false }), one)); assert.equal(compile(q).notes.length, compile(one).notes.length);
+});
+test('rows can be added, renamed, moved and removed; the hits stay with their drum', () => {
+  const id = 'drums', by = p => { const t = M.index(p).tracks.get(id); return sounding(p, id).map(h => `${h.t} ${t.rows[h.row]} ${t.voices[h.m.x || 0].layers[0].y}`).sort(); }, q = R.moveRow(one, id, 0, 4); M.checked(q); assert.deepEqual(by(q), by(one)); assert.equal(q.tracks.find(t => t.id === id).rows[4], 'Kick'); assert.ok(M.same(R.moveRow(q, id, 4, 0), one));
+  const r = M.checked(R.removeRow(one, id, 0)); assert.deepEqual(by(r), by(one).filter(x => !/ Kick /.test(x))); assert.equal(R.renameRow(one, id, 0, 'Snare').tracks.find(t => t.id === id).rows[0], 'Snare 2'); const duck = { ...one, tracks: one.tracks.map(t => t.id === 'bass' ? { ...t, duck: { by: id, row: 0, db: 6, ms: 100 } } : t) }; assert.equal(R.moveRow(duck, id, 0, 4).tracks.find(t => t.id === 'bass').duck.row, 4); assert.equal(R.removeRow(duck, id, 0).tracks.find(t => t.id === 'bass').duck, undefined);
+});
+test('several loops for one place', () => {
+  const [p, id] = kit(), a = R.fillRow(p, id, 0, bar, 4), [b, loop] = R.anotherLoop(a, id, 0, { empty: true }); assert.equal(line(b, id, 0, bar), '-'.repeat(16)); assert.equal(R.loopsOf(b, id, 0).length, 2); const c = R.useLoop(R.fillRow(b, id, 0, bar, 8), id, 0, a.patterns[0].id); assert.equal(line(c, id, 0, bar), 'x---'.repeat(4)); assert.equal(line(R.useLoop(c, id, 0, loop), id, 0, bar), 'x-------'.repeat(2)); M.checked(c);
+});
+test('12/8 and triplets', () => {
+  const [p, id] = kit({ bar: 4, meter: '12/8 (bar = 4 beats)' }), s = R.sizeOf(p, '16'); assert.equal(s.group, 6); const view = { from: 0, step: s.beats, count: 24 }, q = R.fillRow(p, id, 2, view, 2); assert.equal(line(q, id, 2, view), 'x-'.repeat(12)); assert.ok(q.patterns[0].notes.every(n => Math.abs(n.t * 3 - Math.round(n.t * 3)) < 1e-3));
+});
