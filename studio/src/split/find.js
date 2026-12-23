@@ -76,14 +76,14 @@ function grouping(t, { all, low, tones, drums }) {
   return t.bpm > 140 && repeats(snare, 4) > 0.2 && repeats(snare, 2) < 1.3 * repeats(snare, 4) ? { beats: 2 } : { beats: 1 };
 }
 
-export function find(parts, { per = 4, rate = 44100, like = 0 } = {}) {
+export function find(parts, { per = 4, rate = 44100, like = 0, felt = false } = {}) {
   const names = Object.keys(parts), n = parts[names[0]].length / 2, of = list => { const a = list.map(k => parts[k]); return i => { let s = 0; for (const x of a) s += x[2 * i] + x[2 * i + 1]; return s / 65536; }; }, loud = f => { let s = 0; for (let i = 0; i < n; i += 97) s += f(i) ** 2; return s; };
   const whole = of(names); let start = 0; const peak = (() => { let p = 0; for (let i = 0; i < n; i += 7) p = Math.max(p, Math.abs(whole(i))); return p; })(); while (start < n && Math.abs(whole(start)) < peak * 0.02) start += 4; start /= rate;
   const curves = [[onsets(whole, n, rate), 1]]; if (parts.drums && loud(of(['drums'])) > loud(whole) * 0.01) curves.push([onsets(of(['drums']), n, rate), 1.5]);
   const tuned = of(names.filter(k => k !== 'drums').length ? names.filter(k => k !== 'drums') : names), t = tempo(curves, start, like), secs = n / rate, key = keyOf(chroma(tuned, n, [[0, secs]], rate)[0]); if (!t) return { tempo: null, key, start };
   const beat = 60 / t.bpm; t.first = sharpen(curves.length > 1 ? of(['drums']) : whole, n, t.first, beat, rate); while (t.first - beat > -0.03) t.first -= beat; t.first = Math.max(t.first, 0);
   const spans = Array.from({ length: Math.max(Math.floor((secs - t.first) / beat), 1) }, (_, b) => [t.first + b * beat, t.first + (b + 1) * beat]), low = curves.at(-1)[0].low, tones = chroma(tuned, n, spans, rate), asked = like && Math.abs(t.bpm / like - 1) < 0.004;
-  const drums = parts.drums && !asked ? hits(of(['drums']), n, rate) : [], group = asked ? { beats: 1, per } : grouping(t, { all: curves[0][0].all, low, tones, drums }), bar = firstBar(t, group.beats * (group.per || per), tones, low, start);
+  const plain = !felt || asked, drums = parts.drums && !plain ? hits(of(['drums']), n, rate) : [], group = plain ? { beats: 1, per } : grouping(t, { all: curves[0][0].all, low, tones, drums }), bar = firstBar(t, group.beats * (group.per || per), tones, low, start);
   if (group.beats > 1) { const fast = t.bpm, slow = beat * group.beats; t.bpm = Math.round(fast / group.beats * 100) / 100; t.others = [fast, ...t.others].filter((b, k, l) => Math.abs(b / t.bpm - 1) > 0.02 && l.findIndex(x => Math.abs(x / b - 1) < 0.02) === k).slice(0, 4); t.first = ((bar % slow) + slow) % slow; }
-  return { tempo: t, bar, per: group.per || (per === 2 || per === 3 ? 4 : per), meter: group.meter || null, key, start };
+  return { tempo: t, bar, per: group.per || (felt && (per === 2 || per === 3) ? 4 : per), meter: group.meter || null, key, start };
 }
