@@ -42,7 +42,7 @@ export function sounding(p, id, from = 0, to = Infinity) {
   for (const c of x.lanes.get(id) || []) {
     if (c.mute || c.t >= to - EPS || c.t + c.len <= from + EPS) continue; const q = x.pats.get(c.p), off = c.off || 0, up = (c.tr || 0) + (track.tr || 0);
     for (let k = Math.floor(off / q.len + EPS); k * q.len - off < c.len - EPS; k++) for (const m of q.notes) {
-      const rel = k * q.len - off + m.t, t = round(c.t + rel); if (m.t > q.len - EPS || rel < -EPS || rel > c.len - EPS || t < from - EPS || t > to - EPS) continue;
+      const rel = k * q.len - off + m.t, begun = track.kind === 'audio' && rel < 0 && rel + m.l > EPS, t = round(c.t + (begun ? 0 : rel)); if (m.t > q.len - EPS || (rel < -EPS && !begun) || rel > c.len - EPS || t < from - EPS || t > to - EPS) continue;   // a recording is one long note, and the count-in lies before its block
       out.push({ t, n: m.n + up, row: drums ? rowOf(track, m) : undefined, m, c, q, k });
     }
   }

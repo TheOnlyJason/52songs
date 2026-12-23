@@ -23,8 +23,8 @@ export class Compare {
   toggle(t = this.takes.open) { const same = this.on?.t === t; if (this.on) { this.stop(); this.app.player.stop(); } if (!same) this.start(t); }
   start(t = this.takes.open) {
     const { app, takes } = this, v = app.player; if (!t || this.on) return; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
-    const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, songs = [song(-1), song(t.last)], spans = stretch(...songs, near), on = this.on = { t, songs, spans, side: 0, gain: [1, 1], louder: 0, k: t.last, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
-    v.round = at => this.round(at); v.loop = spans[0]; v.setEvened(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); v.leave = () => this.stop(true); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
+    const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, songs = t.songs || [song(-1), song(t.last)], spans = t.spans || stretch(...songs, near), on = this.on = { t, songs, spans, side: 0, gain: [1, 1], louder: 0, k: t.songs ? 0 : t.last, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
+    v.round = at => this.round(at); v.loop = spans[0]; v.setEvened(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); v.leave = () => this.stop(true); this.level(on); takes.tell(); app.announce(t.songs ? 'Both in turn, the one on the screen first' : 'Before and after in turn, Before first');
     v.wake().then(() => this.load(on, 1)).catch(() => this.failed(on));
   }
   async load(on, k) { if (on.loading) return; on.loading = true; try { await this.app.player.engine.prepare(on.songs[k]); } catch { this.failed(on); } finally { on.loading = false; } }
@@ -36,7 +36,7 @@ export class Compare {
   }
   get heard() { const { on } = this; return on && ((on.heard ?? on.side) ? on.k : -1); }
   async level(on) {
-    if (!STOPS || !this.takes.pieces(on.t, on.k).every(h => /^(vol|mix|master|comp|drive|tone)$/.test(h.kind) || /louder|quieter|softer/.test(h.text))) return;
+    if (!STOPS || on.t.songs || !this.takes.pieces(on.t, on.k).every(h => /^(vol|mix|master|comp|drive|tone)$/.test(h.kind) || /louder|quieter|softer/.test(h.text))) return;
     try {
       const { renderParts } = await import('../render.js'), x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = onlyLouder(...x); if (!d) return;
       on.louder = d; on.gain = d > 0 ? [1, 10 ** (-d / 20)] : [10 ** (d / 20), 1]; this.app.player.setEvened(on.gain[on.side]); this.takes.tell(); this.app.announce(this.words);
