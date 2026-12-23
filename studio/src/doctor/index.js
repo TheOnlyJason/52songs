@@ -1,5 +1,3 @@
-// Mix Doctor: listens to the hook and a verse, says in plain words what is in the way, and offers a change that has been measured to help.
-// ear, measure, examine, remedy, change and stretch do the thinking (pure, most of it in worker.js), checkup.js runs a check-up, chart.js draws, this is the panel. README.md explains it all.
 import { index } from '../model.js';
 import { STOPS } from '../engine.js';
 import { apply } from '../ops.js';
@@ -16,11 +14,11 @@ export class Doctor {
   }
   forget() { this.stop(); this.result?.close?.(); this.result = null; this.known = new WeakMap(); this.open.clear(); this.state = 'new'; this.alone = null; this.draw(); }
   stop() { this.halt?.abort(); this.halt = null; }
-  /** which fixes are in the song as it is now: {steps: [{id, title, ops}], after?: a check-up of it}. Undo and Redo bring back the same song, so the cards follow them. Null: the song is another one than was heard */
+  // Keyed by the project itself: Undo and Redo bring back the same object, so the cards follow them.
   get now() { return this.known.get(this.app.project) || null; }
   get steps() { return (this.now || this.last)?.steps || []; }
   follow() {
-    if (this.alone) { this.alone = null; this.marks(); }   // the player has got the whole song again
+    if (this.alone) { this.alone = null; this.marks(); }   // by now the player has been given the whole song again
     if (!this.result) return; const n = this.now, seen = `${Boolean(n)} ${this.app.readOnly}`; if (n === this.shown && seen === this.seen) return; if (n) this.last = n; this.shown = n; this.seen = seen; if (this.state !== 'busy') this.draw();
   }
   busy(text, at) { this.text = text; this.at = at; const p = this.host?.querySelector('progress'), t = this.host?.querySelector('.now'); if (!p || !t) return; if (t.textContent !== text) t.textContent = text; if (at === undefined) p.removeAttribute('value'); else p.value = at; }
@@ -34,19 +32,15 @@ export class Doctor {
       } }); if (!mine()) return r.close(); this.result = r; this.state = 'done'; this.halt = null; this.tell(r); this.draw(); this.announce(r.found.length ? `The check is done. ${count(r.found.length)}.` : 'The check is done. Looks good.');
     } catch (e) { if (!mine()) return; this.halt = null; this.result = null; this.state = 'new'; if (e.name !== 'AbortError') { this.trouble = SAY[e.message] ? SAY[e.message] : e.name === 'NotSupportedError' ? NOT_HERE : 'The check-up broke off. Try it again; if that does not help, load the page again.'; if (!SAY[e.message]) console.warn(`doctor: ${e.stack || e}`); } this.draw(true); }
   }
-  /** the other sections are listened to while the first findings can be read already */
   more(at) { const text = `Listening to all sections: ${Math.round(at * 100)} %`; if (this.rest === '' || !this.host?.querySelector('.now')) { this.rest = text; this.draw(); } else { this.rest = text; this.host.querySelector('.now').textContent = text; } }
-  /** what was heard goes to the Brain, for every tool */
   tell(r) { const { brain } = this.app; if (!brain?.heard) return; const [hook, verse] = ['hook', 'verse'].map(k => r.heard.find(h => h.key === k)); brain.heard.set('mix', { project: r.project, at: r.at, sections: r.heard, lift: hook && verse ? Math.round((hook.loud - verse.loud) * 10) / 10 : null, found: r.found.map(x => ({ kind: x.kind, title: x.title, tracks: x.tracks, bars: x.bars, hz: x.hz })) }); brain.tell?.(); }
 
-  // ---------------------------------------------------------------- fixes: always as a proposal
   propose(title, project, about) { const { app } = this; return app.takes?.propose({ tool: 'doctor', title, about, versions: [{ project }] }); }
-  /** puts the song that was heard with these steps into the project */
   put(title, steps, about, after) {
     const { app } = this, project = this.build(steps); if (!project) { app.say('The song has changed too much for this. Check the mix again.'); return null; } this.known.set(project, { steps, after }); const take = this.propose(title, project, about); if (take && app.project !== project && !this.now) this.known.set(app.project, { steps, after }); this.follow(); return take;
   }
   build(steps) { let p = this.result.project; for (const s of steps) { const r = apply(p, s.ops); if (r.failed.length) return null; p = r.project; } return p; }
-  /** the keyboard stays in the panel, though the change opens a bar elsewhere */
+  // the change opens a bar elsewhere, which draws the page anew and would take the focus along
   hold(mine, id) { const { host } = this; if (mine && !host.contains(document.activeElement)) ([...host.querySelectorAll('.card')].find(c => c.dataset.card === id) || host).focus({ preventScroll: true }); }
   use(x) { const mine = this.host?.contains(document.activeElement); if (!this.now) return this.app.say('The song has changed since this check. Check it again first.'); if (this.put(x.fix.title, [...this.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }], x.title)) this.hear(x); this.hold(mine, x.id); }
   back(k) {
@@ -62,13 +56,11 @@ export class Doctor {
     } catch (e) { if (this.halt !== halt) return; this.halt = null; this.state = 'done'; if (e.name !== 'AbortError') { console.warn(`doctor: ${e.stack || e}`); app.say('That did not work. Try the fixes one by one.'); } this.draw(); }
   }
 
-  // ---------------------------------------------------------------- hearing it
-  /** repeats up to eight bars of a stretch */
   loop(s) { const { app } = this, b = app.project.bar, from = s.from, to = Math.min(s.to, from + 8 * b), { mode, loop, looping } = app.state; if (!this.region || loop !== this.region) this.before = { mode, loop, looping }; this.region = [from, to]; app.set({ mode: 'song', loop: this.region, looping: true }); const p = app.player; if (!p.playing || p.position < from || p.position >= to) { p.seek(from); if (!p.playing) p.play().catch(() => {}); } }
-  /** the person's own repeated part comes back, unless they have marked another one meanwhile */
+  // unless the person has marked another part meanwhile
   restore() { const { app } = this; if (this.region && app.state.loop === this.region) app.set(this.before); this.region = null; }
   hear(x) { const b = this.app.project.bar, s = x.kind === 'jump' ? { from: Math.max((x.bars[0] - 3) * b, 0), to: x.bars[1] * b } : this.result.stretches.find(q => q.key === x.key); this.together(); if (s) this.loop(s); }
-  /** only the instruments of a finding, of the drums only the kick. Nothing is written into the song: the player gets a version of its own until it stops */
+  // Soloing through the song itself would be an edit and a step for Undo, so only the player gets this version.
   only(x) {
     const { app } = this, p = app.project, kick = x.kind === 'clash' ? app.brain?.facts?.drums : null, ids = new Set(x.tracks), t = kick && index(p).tracks.get(kick.track); if (this.alone === x.id) { this.together(); app.player.stop(true); return; }
     this.together(); this.loop(this.result.stretches.find(q => q.key === x.key)); app.player.update({ ...p, tracks: p.tracks.map(k => ({ ...k, solo: ids.has(k.id), mute: ids.has(k.id) ? false : k.mute })), patterns: t ? p.patterns.map(q => q.track === t.id ? { ...q, notes: q.notes.filter(n => t.voices[n.x || 0]?.row === kick.kick) } : q) : p.patterns }); this.alone = x.id; this.marks();
@@ -76,9 +68,8 @@ export class Doctor {
   together() { if (!this.alone) return; this.alone = null; this.app.player.update(this.app.project); this.marks(); }
   marks() { for (const b of this.host?.querySelectorAll('[data-only]') || []) b.setAttribute('aria-pressed', String(b.dataset.only === this.alone)); }
 
-  // ---------------------------------------------------------------- the panel
   panel(host) { this.host = host; host.tabIndex = -1; this.live = el('p', 'live'); this.live.setAttribute('role', 'status'); this.draw(true); return { hidden: () => { this.together(); this.restore(); } }; }
-  /** for people who listen to the page: the line stays while everything around it is drawn anew */
+  // Screen readers only announce changes in an element that stays, and the rest of the panel is drawn anew.
   announce(text) { if (this.live) this.live.textContent = text; }
   draw(top) {
     const { host } = this; if (!host) return; const { state } = this, y = host.scrollTop, on = document.activeElement?.closest?.('[data-k]'), key = on && host.contains(on) ? on.dataset.k : null, card = on?.closest?.('.card')?.dataset.card, place = c => [...host.querySelectorAll('.card')].find(e => e.dataset.card === c), was = card && place(card)?.getBoundingClientRect().top, out = []; if (state === 'new') out.push(...this.hello()); else if (state === 'busy') out.push(this.wait('Stop'));
@@ -90,9 +81,8 @@ export class Doctor {
     const b = button('Check the mix', () => this.listen(), 'main'); b.dataset.k = 'go'; out.push(el('p', 'row', b), el('p', 'dim', 'The first results come after about ten seconds. Nothing in the song changes until you say so.')); return out;
   }
   wait(label) { const p = el('progress'); p.max = 1; if (this.at !== undefined) p.value = this.at; const now = el('p', 'now', this.text || ''); now.setAttribute('role', 'status'); const b = button(label, () => { const mending = this.state === 'mending'; this.stop(); this.state = mending ? 'done' : 'new'; this.draw(true); }); b.dataset.k = 'go'; p.setAttribute('aria-label', 'Progress'); return el('div', 'wait', now, p, b); }
-  /** a finding is dealt with when its own fix is in the song, or when the song was heard again without it */
   fixed(x) { const a = this.now?.after; return a ? !a.found.some(q => q.id === x.id) : this.steps.some(s => s.id === x.id || (x.fix && JSON.stringify(s.ops) === JSON.stringify(x.fix.ops))); }
-  /** a fix counts only when the engine has confirmed it: until then it is still being worked out */
+  // a fix that the engine has not confirmed yet may still be withdrawn
   fix(x) { return x.fix && !x.fix.proof ? undefined : x.fix; }
   report() {
     const r = this.result, { found } = r, out = [], after = this.now?.after, open = found.filter(x => !this.fixed(x)), fixing = this.state === 'fixing', busy = this.state !== 'done'; const head = el('h3', '', !found.length ? fixing ? 'Nothing found so far' : 'Looks good' : after && !after.found.length ? 'Better: nothing left to fix' : open.length ? count(open.length) : 'All of it is taken care of'); out.push(head);
