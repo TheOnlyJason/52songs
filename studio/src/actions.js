@@ -5,7 +5,7 @@ import { barBeat, barOf, gridBeats, noteName, snapDown, snapTo, stepInKey } from
 export function actions(app) {
   const s = () => app.state, p = () => app.project, x = () => app.index, n = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
   const some = () => { if (s().sel.size) return [...s().sel]; app.say('Select a block first'); return null; }, noted = (k, q) => `${k}${q.id} ${[...s().notes].sort()}`;   // steps of the same kind on the same notes are one step to undo
-  const loop = () => { const q = x().pats.get(s().pattern); if (!q) app.say('Open a loop first'); return q; };
+  const loop = () => { const q = x().pats.get(s().pattern); if (!q) app.say('Open a loop first'); else if (x().tracks.get(q.track).kind === 'audio') return void app.say('This is a recording: it has no notes'); return q; };
   /** the selected notes, or all notes of the open loop */
   const picked = q => s().notes.size ? [...s().notes] : q.notes.map(m => m.i);
   let blocksCopied = null, notesCopied = null; const undo = { label: 'Undo', now: true, run: () => app.undo() };
@@ -70,7 +70,7 @@ export function actions(app) {
     /** place an existing loop, or a new empty one, on the timeline */
     place(pattern, t) { let made; if (app.edit('add block', q => { const [r, id] = M.addClip(q, pattern, t); made = id; return r; })) { app.select([made]); blocks.landed([made]); } },
     create(track, t) { let made; if (app.edit('new loop', q => { const [r, pat] = M.addPattern(q, track, p().bar >= 4 ? p().bar : p().bar * 2), [u, id] = M.addClip(r, pat, t); made = id; return u; })) { const roll = app.views.notes; app.select([made]); app.views.song?.show?.([made]); app.views.song?.revealRow?.(app.views.song.rowOfClip(made)); if (roll) { roll.auto = s().pattern; app.set({ draw: true, panel: 'notes' }); roll.show?.(); } if (!blocks.landed([made])) app.say('A new, empty loop: draw its notes with the pencil'); } },
-    open(id) { app.select([id], id); app.set({ panel: 'notes' }); app.views.notes?.show?.(); },
+    open(id) { app.select([id], id); if (M.trackOf(p(), id)?.kind === 'audio' && app.openAudio) return app.openAudio(id); app.set({ panel: 'notes' }); app.views.notes?.show?.(); },
   };
 
   const notes = {

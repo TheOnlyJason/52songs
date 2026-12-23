@@ -9,7 +9,7 @@ const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
 const plans = new WeakMap(), plan = p => { if (!plans.has(p)) plans.set(p, JSON.stringify([Object.keys(p.scale), Object.keys(p.samples), p.master, [p.mix?.rack || 0, shaped(p.mix)], p.tracks.map(t => [t.id, t.fx.map(u => [u.fx, u.up, u.a, Boolean(u.on)]), t.rack || 0])])); return plans.get(p); };
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = [];
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = []; this.rolling = [];
     document.addEventListener('visibilitychange', () => this.playing && this.tick());   // hidden pages get few timer calls: send more at once
     for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, () => { if (this.status === 'loading' && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }, true);   // iPhone: sound may start when the finger goes up, not when it comes down
   }
@@ -77,7 +77,7 @@ export class Player {
         const a = r.list[r.i], t = time(a.t); if (t >= until) break;
         if ((a.t >= r.to - 1e-6 && a.k !== 3) || (a.k === 1 && t < e.now() - 0.05)) { r.i++; continue; }   // past the repeated part, or missed while the computer stood still: not all of it at once now
         if (a.k === 3 && r.to < Infinity && a.t > r.to) { r.i++; continue; }   // effects still ringing at the loop's end are closed below
-        for (const [dt, m] of perform(a, this.session)) if (m.length) e.send(m, t + dt);
+        for (const [dt, m] of perform(a, this.session)) if (m.length) { e.send(m, t + dt); if (a.n?.rec) this.rolling.push({ key: a.n.rec, id: m[0][2], t: t + dt, end: t + (a.n.end - a.n.t) * r.spb }); }
         if (a.k === 1 && a.n) this.lights.push({ t, track: a.n.track, v: Math.min(a.n.note.v ?? 1, 1.2) });
         r.i++;
       }
@@ -93,9 +93,17 @@ export class Player {
     if (this.session.project.bpm !== this.project.bpm) this.engine.send(this.session.retempo(this.project), this.sent); this.session.project = this.project;
     const reg = this.region, from = reg && at >= reg[1] ? reg[0] : at, n = this.run(from, this.sent, false), kept = new Set(n.list.filter(a => a.k === 0).map(a => a.i.key));
     for (const k of this.session.timed) if (!kept.has(k)) this.engine.send(this.session.closeInst(k), this.sent + 2);
-    r.stop = this.sent; this.runs.push(n); if (this.runs.length > 4) this.runs.shift();
+    this.reroll(n, from); r.stop = this.sent; this.runs.push(n); if (this.runs.length > 4) this.runs.shift();
   }
-  halt() { clearInterval(this.timer); this.playing = false; this.runs = []; this.sent = 0; this.dirty = false; this.lights = []; }
+  /** recordings are long: one that was moved, cut, faded or taken away while it sounds stops at once, and what the new version plays at this moment comes in midway */
+  reroll(run, from) {
+    const now = this.sent, on = this.rolling.filter(x => x.end > now + 0.02 && x.t < now), want = this.project.tracks.some(t => t.kind === 'audio') ? compile(this.project, { pattern: this.pattern, clip: this.clip, from, to: from + 1e-3, hold: run.to, chase: true }).notes.filter(n => n.rec && (from - n.t) > -1e-3) : [], heard = new Set(on.map(x => x.key));
+    for (const x of on) if (!want.some(n => n.rec === x.key)) this.engine.send([['/n_set', x.id, 'amp_slide', 0.03, 'amp', 0]], Math.max(now, x.t + SOON)), this.engine.send([['/n_free', x.id]], Math.max(now, x.t + SOON) + 0.05);
+    this.rolling = on.filter(x => want.some(n => n.rec === x.key)); const there = new Set(run.list.filter(a => a.n?.rec).map(a => `${a.n.rec} ${a.t.toFixed(3)}`)); run.list.unshift(...want.filter(n => !heard.has(n.rec) && !there.has(`${n.rec} ${n.t.toFixed(3)}`)).map(n => ({ t: from, k: 1, n })));
+  }
+  /** sounds that were missing are there now */
+  renew() { if (!this.engine) return; const at = this.position, on = this.playing; this.waking = null; if (on) { this.halt(); this.play(at).catch(() => {}); } }
+  halt() { this.rolling = []; clearInterval(this.timer); this.playing = false; this.runs = []; this.sent = 0; this.dirty = false; this.lights = []; }
   pause() { if (!this.playing) return; this.rest = this.position; this.hush(); }
   /** stop and go back to where playback began; a second stop goes to the start of the song */
   stop(quiet) { const was = this.playing; this.turn++; this.rest = was ? this.home : this.region ? this.region[0] : 0; if (was) this.hush(); else if (!quiet) this.tell('seek'); }
