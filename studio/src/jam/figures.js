@@ -1,4 +1,3 @@
-// The four players as small drawn people. They look down at what they play and look up just before something changes.
 export const PLAYERS = [['drums', 'Drums', '#d95d5d'], ['bass', 'Bass', '#3fb68b'], ['keys', 'Keys', '#5aa9e6'], ['lead', 'Lead', '#e86a92']];
 const HAIR = { drums: 'M-15-6a15 15 0 0 1 30 0q-6-7-15-7t-15 7z', bass: 'M-16 4q-3-24 16-24t16 24q-2-12-7-14-9 4-18 0-5 3-7 14z', keys: 'M-14-7q2-12 14-12t14 12q-7-4-14-4t-14 4zM-4-19a5 5 0 1 1 8 0z', lead: 'M-15-3q-2-17 13-18 17-1 17 13-8-7-16-6-10 1-14 11z' };
 const GEAR = {
