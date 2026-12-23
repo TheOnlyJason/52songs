@@ -13,7 +13,7 @@ export class Roll extends View {
     app.on(what => { const o = this.open, id = o && `${app.state.week} ${o.q.id}`; if (id !== this.shown) { this.shown = id; this.drum = o?.drums && o.q.notes.length ? this.rowOf(o, o.q.notes.filter(n => n.t >= (o.c?.off || 0) - 1e-3).sort((a, b) => a.t - b.t)[0] || o.q.notes[0]) : 0; if (this.auto && this.auto !== o?.q.id) { this.auto = null; app.set({ draw: false }); } this.home(); this.span = this.reached(); } else if (what.has('project') || what.has('clip') || what.has('week')) { this.shape(); this.measure(); this.trail(); } else { if (what.has('notes')) this.span = this.reached(); this.redraw(); } if (what.has('notes') && o?.drums) { const r = new Set(this.picked(o).map(n => this.rowOf(o, n))); if (r.size === 1) this.drum = [...r][0]; } });
   }
   /** the open loop: {q loop, t track, c block, drums, shift: semitones added by block and track, base: beat of the song where the loop's beat 0 lies} */
-  get open() { const { app } = this; if (!app.project) return null; const x = app.index, q = x.pats.get(app.state.pattern); if (!q) return null; const t = x.tracks.get(q.track), c = x.clips.get(app.state.clip), own = c && c.p === q.id ? c : null; return { q, t, c: own, drums: t.kind === 'drums', shift: (own?.tr || 0) + (t.tr || 0), base: own ? own.t - (own.off || 0) : 0 }; }
+  get open() { const { app } = this; if (!app.project) return null; const x = app.index, q = x.pats.get(app.state.pattern); if (!q) return null; const t = x.tracks.get(q.track); if (t.kind === 'audio') return null; const c = x.clips.get(app.state.clip), own = c && c.p === q.id ? c : null; return { q, t, c: own, drums: t.kind === 'drums', shift: (own?.tr || 0) + (t.tr || 0), base: own ? own.t - (own.off || 0) : 0 }; }
   get beats() { const o = this.open, d = this.drag; if (!o) return 16; const len = d?.kind === 'end' ? Math.max(d.len, o.q.len) : o.q.len; return len + Math.max(this.app.project.bar, len * 0.06, ...this.layers.map(l => l.beats?.(this) || 0)); }
   get whole() { return this.open?.q.len || 0; }
   get rows() { const o = this.open; return o?.drums ? o.t.rows.length : HIGH - LOW + 1; }
@@ -38,7 +38,7 @@ export class Roll extends View {
   /** a loop was opened: show it whole, or its first bars, with its notes in the middle */
   home() {
     this.waiting = null; this.fit(); if (!this.settle()) return; const o = this.open; this.shape(); if (!o) return this.measure(); const p = this.app.project, c = o.c, touch = coarse(), from = c ? c.off || 0 : 0;
-    const most = o.drums && touch ? (this.W - this.gutter - 16) / 18 * (this.grid || 0.25) : Math.max(p.bar * (touch ? 2 : 8), 4), whole = o.q.len <= most * (o.drums && touch ? 1.02 : 1.25); this.zoomTo(whole ? 0 : from, whole ? o.q.len : from + most);   // a drum cell has to be wide enough for a thumb
+    const most = o.drums && touch ? (this.W - this.gutter - 16) / 18 * (this.grid || 0.25) : Math.max(p.bar * (touch ? 2 : 8), 4), fits = len => len <= most * (o.drums && touch ? 1.02 : 1.25), whole = fits(o.q.len), more = Math.max(0, ...this.layers.map(l => l.room?.(this) || 0)); this.zoomTo(whole ? 0 : from, whole ? o.q.len + (fits(o.q.len + more) ? more : 0) : from + most);   // a drum cell has to be wide enough for a thumb
     const rows = o.q.notes.map(n => this.rowOf(o, n)), mid = rows.length ? (Math.min(...rows) + Math.max(...rows)) / 2 : o.drums ? 0 : HIGH - this.usual(o); this.scroll.scrollTop = (mid + 0.5) * this.rowH - (this.H - this.top - this.bottom) / 2; this.redraw();
   }
   /** the pitch this instrument plays most of the time, as heard */
@@ -55,7 +55,7 @@ export class Roll extends View {
   // ---- drawing
   paint(g) {
     const { app, W, H, gutter: G, top: T, rowH, zx } = this, o = this.open, p = app.project, S = app.state, foot = H - this.bottom; g.textBaseline = 'middle';
-    g.fillStyle = '#273138'; g.fillRect(0, 0, W, H); if (!o) { if (p) { g.fillStyle = '#9fb0b9'; g.font = `500 16px ${FONT}`; g.textAlign = 'center'; g.fillText('Select a block above to see its notes', W / 2, H / 2 - 10); g.textAlign = 'left'; } return; }
+    g.fillStyle = '#273138'; g.fillRect(0, 0, W, H); if (!o) { if (p) { g.fillStyle = '#9fb0b9'; g.font = `500 16px ${FONT}`; g.textAlign = 'center'; g.fillText(app.index.tracks.get(app.index.pats.get(S.pattern)?.track)?.kind === 'audio' ? 'A recording has no notes. Its block is above.' : 'Select a block above to see its notes', W / 2, H / 2 - 10); g.textAlign = 'left'; } return; }
     const { q, t, c, drums, base } = o, key = app.key, X = b => Math.round(this.x(b)), l = Math.max(X(0), G), r = Math.min(X(q.len), W), r0 = Math.max(Math.floor(this.rowAt(T)), 0), r1 = Math.min(Math.ceil(this.rowAt(foot)), this.rows);
     g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip();
     for (let i = r0; i < r1; i++) { const y = Math.round(this.y(i)), h = Math.round(this.y(i + 1)) - y, n = HIGH - i; g.fillStyle = drums ? i % 2 ? '#313c44' : '#36424a' : (n - key.tonic) % 12 === 0 ? '#3d4b55' : inKey(n, key) ? '#36424a' : '#2c363d'; g.fillRect(l, y, r - l, h); g.fillStyle = !drums && n % 12 === 0 ? '#1f272d' : '#29333a'; g.fillRect(l, y + h - 1, r - l, 1); }
@@ -76,7 +76,7 @@ export class Roll extends View {
     const { drums, t: track, shift } = o, X = this.x(t), y = Math.round(this.y(row)), h = this.rowH - 2, w = drums ? this.hitW : Math.max(len * this.zx - 1.5, 3); if (X > this.W || X + w < this.gutter || y > this.H || y + h < this.top) return;
     const v = Math.min(n.v ?? 1, 1.3), base = mix(mix(track.color, '#39454d', drums ? 0.5 * (1 - Math.min(v, 1)) : 0.35 * (1 - Math.min(v, 1))), '#ffffff', hot ? 0.55 : sel ? 0.42 : 0); box(g, X, y + 1, w, h - 1, 3); g.fillStyle = base; g.fill(); g.lineWidth = sel ? 2 : 1; g.strokeStyle = sel ? '#ffffff' : '#141b20'; g.stroke();
     if (drums) { const by = n.n - this.composed(o, n); if (Math.abs(by) > 0.4 && w > 20 && M.tunable(track, n)) this.text(g, signed(Math.round(by)), X + 4, y + h / 2 + 1, w - 5); return; }
-    if (h >= 10) this.text(g, n.w ? n.w.replace(/-$/, '') : noteName(n.n + shift, this.app.key), X + 4, y + h / 2 + 0.5, w - 6);
+    if (h >= 10 && !n.s) this.text(g, n.w ? n.w.replace(/-$/, '') : noteName(n.n + shift, this.app.key), X + 4, y + h / 2 + 0.5, w - 6);
     if (w > 16) { g.fillStyle = '#141b2055'; g.fillRect(X + w - 4, y + 4, 1.5, h - 6); }
   }
   /** the pitch a drum hit had in the song as composed; in a loop of its own, that of the loop its block played there. A new hit: its own, where the song has this sound at this pitch somewhere, or 60, the sound as it is */

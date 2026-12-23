@@ -8,6 +8,8 @@ import { measure, told } from './listen.js';
 const list = x => Array.isArray(x) ? x : typeof x === 'string' && /^\s*\[/.test(x) ? JSON.parse(x) : x === undefined || x === null || x === '' ? [] : [x], LOOK = 9000;
 const ops = x => { let l; try { l = typeof x === 'string' ? JSON.parse(x) : x; } catch { throw new Error('"ops" could not be read. It is a list: [{"op": "level", "tracks": "Bass", "bars": "Chorus 1", "db": 2}]'); } l = Array.isArray(l) ? l : l && typeof l === 'object' ? [l] : []; if (!l.length) throw new Error('"ops" is empty: give the list of operations'); return l; };
 
+/** sections and bars lie where they lay */
+const fits = (a, b) => a.bar === b.bar && a.sections.length === b.sections.length && a.sections.every((s, i) => s.t === b.sections[i].t && s.len === b.sections[i].len);
 /** sung lines that are in a and nowhere in b any more */
 function gone(a, b) { const lines = p => { const x = index(p); return p.clips.filter(c => !c.mute).map(c => x.pats.get(c.p)).filter(q => q.notes.some(n => n.w)).map(q => wordsOf(q.notes)); }, all = lines(b).join(' '), l = [...new Set(lines(a))].filter(s => s && !all.includes(s)); return l.length > 6 ? `${l.length} lines` : l.map(s => `"${s.slice(0, 80)}"`).join(', '); }
 
@@ -32,8 +34,8 @@ export class Turn {
     if (!size && left.length) throw new Error('That is too much at once: ask for fewer bars or instruments'); return out.join('\n\n') + (left.length ? `\n\nToo much for one answer, left out: ${left.join(', ')}` : '');
   }
   change(o) {
-    const l = ops(o.ops), key = Number(o.version) === 2 ? 2 : 1, had = !o.again && this.versions.get(key), from = had ? had.project : this.base, title = String(o.title || had?.title || 'Change by Claude').trim().slice(0, 80); this.on('change', { title });
-    const r = apply(from, l), done = r.project !== from; if (done || o.again) { if (done) { const ran = r.done.map(d => l[d.n - 1]); this.versions.set(key, { title: had && !o.title ? had.title : title, project: r.project, ops: [...(had?.ops || []), ...ran], lines: [...(had?.lines || []), ...r.done.map(d => d.text)], spans: r.moved ? r.spans : joined([...(had?.spans || []), ...r.spans]), moved: Boolean(had?.moved || r.moved) }); this.last = key; } else { this.versions.delete(key); this.last = [...this.versions.keys()].pop() ?? null; } }
+    const l = ops(o.ops), key = Number(o.version) === 2 ? 2 : 1, had = !o.again && this.versions.get(key), from = had ? had.project : this.base, title = (typeof o.title === 'string' && o.title.trim() || had?.title || 'Change by Claude').slice(0, 80); this.on('change', { title });
+    const r = apply(from, l), done = r.project !== from; if (done || o.again) { if (done) { const ran = r.done.map(d => l[d.n - 1]); this.versions.set(key, { title, project: r.project, ops: [...(had?.ops || []), ...ran], lines: [...(had?.lines || []), ...r.done.map(d => d.text)], spans: r.moved ? r.spans : joined([...(had?.spans || []), ...r.spans]), moved: Boolean(had?.moved || r.moved) }); this.last = key; } else { this.versions.delete(key); this.last = [...this.versions.keys()].pop() ?? null; } }
     const out = []; if (r.done.length) out.push('Done:', ...r.done.map(d => `${d.n}. ${d.text}`)); if (r.failed.length) out.push(`Not done${r.done.length ? ' (everything else is, do not send that again)' : ''}:`, ...r.failed.map(f => `${f.n}. ${f.op}: ${f.why}`));
     if (done) { const bad = worries(this.base, r.project, { moved: this.versions.get(key).moved }), len = length(this.base, r.project); if (len) out.push(`${len}.`); const lost = gone(this.base, r.project); if (lost) out.push(`No longer sung: ${lost}.`); if (r.moved) out.push(`Sections now: ${r.project.sections.map(s => `${s.name} ${Math.round(s.t / r.project.bar) + 1}-${Math.round((s.t + s.len) / r.project.bar)}`).join(', ')}.`); if (bad.length) out.push('Check these, unless you meant them:', ...bad.map(w => `- ${w}`)); } else if (r.done.length) out.push('The song is the same as before: nothing to hear.');
     return out.join('\n');
@@ -48,7 +50,7 @@ export class Turn {
    * The versions, ready to be proposed, on top of what the song is by now: [{title, project, lines, spans}], or null when the person changed the song meanwhile in a way that does not go together.
    */
   settle(current = this.base) {
-    const out = []; for (const v of [...this.versions].sort((a, b) => a[0] - b[0]).map(e => e[1])) { if (current === this.base) { out.push(v); continue; } if (v.moved || current.sections !== this.base.sections || current.bar !== this.base.bar) return null; const r = apply(current, v.ops); if (r.failed.length) return null; out.push({ ...v, project: r.project }); }
+    const out = []; for (const v of [...this.versions].sort((a, b) => a[0] - b[0]).map(e => e[1])) { if (current === this.base) { out.push(v); continue; } if (v.moved || !fits(current, this.base)) return null; const r = apply(current, v.ops, { most: Infinity }); if (r.failed.length) return null; out.push({ ...v, project: r.project, lines: r.done.map(d => d.text) }); }
     return out.filter(v => v.project !== current);
   }
 }

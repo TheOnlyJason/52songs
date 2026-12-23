@@ -6,13 +6,12 @@ import { parseKey } from './theory.js';
 export class App {
   constructor() {
     this.model = new Model(); this.player = new Player(); this.subs = new Set(); this.views = {};
-    /** what tools add to the page: keys, functions (event) -> true when taken, asked first; adds, functions that return more entries for a menu: block(touch), notes(touch), section(number), track(id), more(), export() */
     this.keys = []; this.adds = { block: [], notes: [], section: [], track: [], more: [], export: [] };
     this.state = {
       week: null, side: 'mine',            // 'mine' or 'original' (to compare; read only)
       sel: new Set(), clip: null, pattern: null, notes: new Set(),   // selected blocks; the block and loop open in the note editor; selected notes (their numbers `i`)
       panel: 'song',                        // the panel that has the keyboard, and the visible one on a phone
-      desk: 'notes', tool: null,            // the panel below the timeline ('notes', or one a tool brought), and the tool open at the side (shell.js)
+      desk: 'notes', tool: null,
       mode: 'song',                         // what Play plays: 'song' or the open 'loop'
       loop: null, looping: false,           // repeated region [from, to) in beats (a third entry: Repeat found it, nobody marked it), and whether it is on
       snap: 'auto', rsnap: '16',            // grid of the timeline ('auto': by zoom) and of the note editor (ids of theory.js grids())
@@ -36,7 +35,7 @@ export class App {
   get length() { return lengthOf(this.project); }
   /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
   get spot() {
-    const pos = this.player.position; if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null;
+    const pos = this.player.position; if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null; if (this.index.tracks.get(q.track).kind === 'audio') return c.t + pos;
     const b = (((pos - (c.off || 0)) % q.len) + q.len) % q.len; return b <= c.len ? c.t + b : null;
   }
   /** the beat of the open loop where the playhead stands, or null when the open block is not being passed */
@@ -81,7 +80,6 @@ export class App {
     const q = x.pats.get(s.pattern), own = new Set(q ? q.notes.map(n => n.i) : []); s.notes = new Set([...s.notes].filter(i => own.has(i)));
     if (s.mode === 'loop' && !s.pattern) { s.mode = 'song'; this.player.setPattern(null, s.clip); } else { this.player.pattern = s.mode === 'loop' ? s.pattern : null; this.player.clip = s.clip; }   // the loop that was playing alone is not in this version: back to the song
   }
-  /** the entries that tools have for this menu, after a line */
   extra(menu, ...about) { const l = this.adds[menu].flatMap(fn => fn(...about) || []).filter(Boolean); return l.length ? ['-', ...l] : []; }
   focus(view) { const panel = Object.keys(this.views).find(k => this.views[k] === view); if (panel) this.set({ panel }); }
   /** replaced by ui.js */

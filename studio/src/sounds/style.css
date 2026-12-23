@@ -1,1 +1,37 @@
-/* sounds */
+/* the Sound Finder */
+.sounds { padding: 0; }
+.sounds .top { position: sticky; top: 0; z-index: 1; padding: 10px 12px 8px; background: var(--panel-lo); border-bottom: 1px solid var(--edge); }
+.sounds input[type=search] { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 5px; background: var(--field); color: var(--ink); font: 15px var(--font); }
+.sounds input[type=search]::placeholder { color: var(--faint); }
+.sounds button { font: 14px var(--tight); color: var(--ink); cursor: pointer; border: 1px solid var(--edge); border-radius: 5px; background: var(--panel); }
+.sounds button:focus-visible, .sounds input:focus-visible { outline: 2px solid var(--go); outline-offset: 1px; }
+.sounds .picks { display: flex; gap: 6px; margin-top: 8px; }
+.sounds .pick { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 20px 0 10px; display: block; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(45deg, #0000 50%, var(--dim) 50%) calc(100% - 13px) 50% / 5px 5px no-repeat, linear-gradient(-45deg, #0000 50%, var(--dim) 50%) calc(100% - 8px) 50% / 5px 5px no-repeat, var(--panel); }
+.sounds .pick.place { flex-grow: 1.4; }
+.sounds .chips { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.sounds .chips button { height: 28px; padding: 0 9px; color: var(--dim); font-size: 13px; }
+.sounds [aria-pressed=true]:not(.hear) { background: var(--go); color: var(--go-ink); border-color: var(--go); }
+.sounds .like { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 0; padding: 0 2px 0 10px; border-radius: 5px; background: var(--field); font-size: 14px; } .sounds .like[hidden] { display: none; }
+.sounds .like button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: none; }
+.sounds .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px 4px; }
+.sounds .count { margin: 0; color: var(--dim); font-size: 13px; }
+.sounds .how { display: flex; flex: none; } .sounds .how button { height: 28px; padding: 0 9px; font-size: 13px; border-radius: 0; } .sounds .how button:first-child { border-radius: 5px 0 0 5px; border-right: 0; } .sounds .how button:last-child { border-radius: 0 5px 5px 0; }
+.sounds .how [aria-pressed=true] { background: var(--lift); color: var(--ink); border-color: var(--edge); }
+.sounds ul { list-style: none; margin: 0; padding: 4px 8px 8px; }
+.sounds li { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 0; border-radius: 6px; } .sounds li + li { margin-top: 2px; }
+.sounds li.on { background: var(--field); box-shadow: inset 3px 0 0 var(--go); }
+@media (hover: hover) { .sounds li:hover { background: var(--field); } .sounds .chips button:hover, .sounds .pick:hover { border-color: var(--faint); } }
+.sounds .hear { height: auto; min-height: 40px; justify-content: flex-start; white-space: normal; box-shadow: none; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-start; gap: 8px; padding: 6px 4px 6px 8px; border: 0; background: none; text-align: left; }
+.sounds .dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: var(--dim); } .sounds .dot svg { width: 18px; height: 18px; } .sounds li.on .dot { color: var(--go); }
+.sounds .txt { min-width: 0; } .sounds .txt b { display: block; font: 600 15px/1.35 var(--tight); } .sounds .txt small { display: block; font: 13px/1.35 var(--font); color: var(--dim); overflow-wrap: anywhere; }
+.sounds .opt { padding: 0; box-shadow: none; flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; color: var(--dim); }
+.sounds .use { flex: none; height: 30px; padding: 0 10px; } .sounds li.on .use { background: var(--go); border-color: var(--go); color: var(--go-ink); }
+.sounds .rest { display: block; width: calc(100% - 24px); height: 34px; margin: 0 12px 12px; } .sounds .rest[hidden] { display: none; }
+.sounds .empty { margin: 8px 12px 16px; color: var(--dim); font-size: 14px; line-height: 1.45; }
+@media (pointer: coarse) {
+  .sounds input[type=search] { height: 44px; font-size: 16px; } .sounds .pick { height: 44px; } .sounds .hear { min-height: 48px; } .sounds .use, .sounds .opt, .sounds .like button { height: 44px; min-width: 44px; } .sounds .rest { height: 44px; }
+  .sounds .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding-inline: 12px; scrollbar-width: none; } .sounds .chips button { flex: none; height: 40px; padding: 0 12px; font-size: 14px; } .sounds .how button { height: 40px; padding: 0 11px; }
+}
+@media (max-height: 560px) { .sounds .top { position: static; } }
+.sounds .shared { margin: 4px 12px 2px; color: var(--dim); font-size: 13px; line-height: 1.4; } .sounds .shared[hidden] { display: none; }
+.sounds .use:disabled { opacity: 1; color: var(--dim); background: none; border-color: transparent; box-shadow: none; }

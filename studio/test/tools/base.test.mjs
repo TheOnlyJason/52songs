@@ -1,4 +1,3 @@
-// node --test studio/test/tools/base.test.mjs   what all tools stand on: new fields of the format, operations with plain names, notes as text, sounds, mixer channel
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

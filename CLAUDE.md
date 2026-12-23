@@ -113,6 +113,18 @@ A web page that shows the finished songs the way FL Studio shows a project: loop
 - A change to a finished `song.rb` needs the export and the build again.
 - "Use my week 1 changes": what the person edited in the page is in the page's database, document `songs/w01`. `studio/README.md`, "Bringing changes back", has the steps; `tools/studio_changes.mjs` lists the edits and checks that `song.rb` plays them.
 
+## Commenting rules
+
+For all code in this repository, whoever writes it:
+
+- Do NOT write comments that describe *what* the code does (e.g., `// loop through users`, `// return result`). Let clear naming and types explain the logic.
+- Do NOT add play-by-play inline comments, conversational notes (e.g., `// Fixed bug here`), or placeholder `// TODO` comments.
+- Do NOT write verbose JSDoc/docstrings for self-explanatory internal functions or getters/setters.
+- ONLY write a comment to explain *why*: non-obvious business rules, edge cases, API quirks, security constraints, or performance trade-offs that cannot be inferred from the code itself.
+- If you modify existing code, update or delete any adjacent comments that are now outdated. Do not leave contradictory comments behind.
+
+The six header lines of `song.rb` and the timestamps in its arrangement list are part of the song format above, not comments in this sense.
+
 ## Originality
 
 All melodies, lyrics and titles are original. Never quote or imitate a specific existing song, lyric, melody or artist.
