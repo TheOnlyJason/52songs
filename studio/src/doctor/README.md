@@ -30,7 +30,7 @@ One button for the whole mix, through `project.mix` only: tone (`strip`), width 
 
 The limiter sits before the equaliser, and the output stage has three filters below 35 Hz that turn the bass and raise peaks by up to 3 dB. That is why the plan computes all of it in the engine's order. `limited`, `widened` and `equalized` repeat the arithmetic of `data/defs`.
 
-`project.brain.finish = {made, before, was, now, goal, sections, like, did}` is the mark: with it a second finish starts from the song before the first, "Take it off" gives back what was there, and what the person has set on the whole mix since then stays. While its take is open, `player.setEvened` plays the finished version as loud as the one before.
+`project.brain.finish = {made, before, was (what was heard until then, so perhaps an earlier finish), now, goal, sections, like, did}` is the mark: with it a second finish starts from the song before the first, "Take it off" gives back what was there, and what the person has set on the whole mix since then stays. While its take is open, `player.setEvened` plays the finished version as loud as the one before.
 
 **Balance like a song you love**: the same with `hook.bands`, `hook.wide` and `loud` of `app.brain.guide`, up to 6 dB per band instead of 3.
 
@@ -43,7 +43,7 @@ The limiter sits before the equaliser, and the output stage has three filters be
 | `lift` | hook against verse, loudness | below 1.7 dB; 2.6 when a note in the Brain says that the hook should hit hardest |
 | `lost` | an instrument that comes through nowhere, wherever it plays | |
 | `limiter` | how far and how often the limiter presses | 0.15 dB on average |
-| `mud` `harsh` `dull` `boomy` `rumble` | shares of the sound in a zone | |
+| `mud` `harsh` `dull` `boomy` `rumble` | shares of the sound in a zone, reckoned from the instruments; the numbers shown (`tone` in the Brain, too) are those of the mix as heard, which a recording of the song confirms within a point | |
 | `jump` | a section against the others of its kind and against the hook | 2.5 and 1.2 dB |
 | `lopsided` `hollow` | left against right, and what the two have in common | 2 dB |
 

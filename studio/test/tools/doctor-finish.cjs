@@ -22,4 +22,4 @@ const like = async () => {
 const again = async () => {
   const t = await open({ claude: true }), { page } = t, up = () => page.waitForFunction(() => window.studio?.booted && studio.doctor); await up(); await page.click('#rail [data-v=doctor]'); await page.click('.doctor [data-k=final]'); await ready(page); await page.waitForTimeout(1200); const before = await page.evaluate(() => studio.player.evened); await page.reload(); await up(); ok(before < 1 && await page.evaluate(() => studio.player.evened) === before, `after loading the page again the open take still compares at equal loudness (${before})`); await t.close();
 };
-Promise.all([panel(), like().then(again)]).catch(e => { console.log(`FAIL ${e.message}`); bad++; }).then(() => process.exit(bad ? 1 : 0));
+Promise.all([panel().then(again), like()]).catch(e => { console.log(`FAIL ${e.message}`); bad++; }).then(() => process.exit(bad ? 1 : 0));
