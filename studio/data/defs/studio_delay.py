@@ -3,8 +3,10 @@
 def build(U, SynthDefBuilder, ParameterRate):
     with SynthDefBuilder(in_bus=0, out_bus=0, mix=0.35, time=0.375, feedback=0.35, tone=5000, wide=0) as b:
         P = {n: v[0] for n, v in b._parameters.items()}; k = lambda n, lag=0.05: U.Lag.kr(source=P[n], lag_time=lag); x = U.In.ar(bus=P["in_bus"], channel_count=2); mix = k("mix")
-        f = U.LocalIn.ar(channel_count=2); w = k("wide").clip(0, 1); send = [x[0] * (1 - w) + (x[0] + x[1]) * 0.5 * w, x[1] * (1 - w)]; t = (k("time", 0.2) - U.ControlDur.ir()).clip(0.002, 3)
-        e = [U.BHiPass.ar(source=U.LPF.ar(source=U.DelayC.ar(source=send[i] + f[i], maximum_delay_time=3, delay_time=t), frequency=k("tone").clip(200, 18000)), frequency=110, reciprocal_of_q=1.2) for i in (0, 1)]
-        fb = k("feedback").clip(0, 0.92); U.LocalOut.ar(source=[(e[0] * (1 - w) + e[1] * w) * fb, (e[1] * (1 - w) + e[0] * w) * fb]); y = [x[i] + e[i] * mix for i in (0, 1)]
+        # without a feedback loop of buses (LocalIn gives silence in this engine): every second echo from a comb of twice the time, those between them from that and a plain delay
+        w = k("wide").clip(0, 1); fb = k("feedback").clip(0.001, 0.92); t = k("time", 0.2).clip(0.002, 3); send = [x[0] * (1 - w) + (x[0] + x[1]) * 0.5 * w, x[1] * (1 - w)]
+        send = [U.LPF.ar(source=U.BHiPass.ar(source=s, frequency=110, reciprocal_of_q=1.2), frequency=k("tone").clip(200, 18000)) for s in send]
+        two = [U.CombC.ar(source=s, maximum_delay_time=6, delay_time=2 * t, decay_time=6.9078 * t / (0 - fb.log())) for s in send]; one = [U.DelayC.ar(source=send[i] + two[i] * fb * fb, maximum_delay_time=3, delay_time=t) for i in (0, 1)]
+        e = [one[0] + two[0] * fb * (1 - w), one[1] + two[1] * fb + two[0] * fb * w]; y = [x[i] + e[i] * mix for i in (0, 1)]
         U.Out.ar(bus=P["out_bus"], source=y)
     return b.build(name="studio_delay")

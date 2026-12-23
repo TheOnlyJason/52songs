@@ -1,4 +1,3 @@
-// What the Arranger builds from: a stretch of the song ("take"), who plays in it and what each instrument is there for. Pure functions.
 import { cutAt, index, lengthOf, round, rowOf, splitClips } from '../model.js';
 import { runOf } from '../compile.js';
 import { kindOf } from '../brain/facts.js';
@@ -8,11 +7,9 @@ import { counts, unit } from '../score.js';
 
 export const EPS = 1e-4;
 export const mod = (a, n) => ((a % n) + n) % n;
-/** how much an instrument adds to the energy of a bar */
 export const WEIGHT = { drums: 2, bass: 1.6, melody: 1.4, counter: 0.9, backing: 0.8, chords: 1.2, pad: 0.8, perc: 0.7, fx: 0.3 };
 const SUNG = new Set(['vocal', 'backing', 'lead']);
 
-/** what the rows of a drum kit are: row -> kick, snare, hat, open, crash, tom, perc. By name, else by how they are played */
 function kit(p, track, notes, bars) {
   const name = s => /kick|bass drum|\bbd\b|boom|808/i.test(s) ? 'kick' : /snare|clap|rim|snap|\bsn\b/i.test(s) ? 'snare' : /open|ride/i.test(s) ? 'open' : /crash|splash|cymbal/i.test(s) ? 'crash' : /hat|\bhh\b/i.test(s) ? 'hat' : /tom/i.test(s) ? 'tom' : /shak|tamb|maraca|conga|bongo|cowbell|block|perc|click/i.test(s) ? 'perc' : null;
   const rows = track.rows || ['Hit'], own = rows.map((r, i) => name(rows.length === 1 ? `${r} ${track.name}` : r)), at = i => notes.filter(m => rowOf(track, m) === i);
@@ -22,7 +19,6 @@ function kit(p, track, notes, bars) {
 }
 
 const cache = new WeakMap();
-/** a take is read once for each version of the song */
 export function read(p, [from, to]) {
   const known = cache.get(p) || cache.set(p, new Map()).get(p), key = `${from} ${to}`; if (!known.has(key)) known.set(key, reading(p, from, to)); return known.get(key);
 }
@@ -33,23 +29,21 @@ function reading(p, from, to) {
     const { role, kind } = t.track, said = `${t.name} ${role}`, l = t.notes, mean = l.reduce((s, m) => s + m.n, 0) / l.length + (t.track.tr || 0), poly = l.length / new Set(l.map(m => Math.round(m.t * 24))).size;
     if (role === 'fx') return 'fx'; if (kind === 'drums') return role === 'perc' ? 'perc' : 'drums'; if (kind === 'audio') return role === 'drums' || role === 'bass' ? role : SUNG.has(role) ? 'melody' : 'chords';
     if (role === 'backing') return 'backing'; if (role === 'vocal' || role === 'lead') return 'melody'; if (role === 'bass' || (/bass|808|sub/i.test(said) && mean < 55)) return 'bass';
-    if (poly < 1.3 && mean < 48) return 'bass'; if (role === 'pad') return 'pad'; if (poly > 1.7) return 'chords'; return /arp|chord|piano|pluck/i.test(said) || role === 'chords' ? 'chords' : 'line';   // a single line: melody or broken chords, decided below
+    if (poly < 1.3 && mean < 48) return 'bass'; if (role === 'pad') return 'pad'; if (poly > 1.7) return 'chords'; return /arp|chord|piano|pluck/i.test(said) || role === 'chords' ? 'chords' : 'line';
   };
   for (const t of own) { t.part = part(t); t.rate = t.notes.length / bars; t.hits = new Set(t.notes.map(m => Math.round(m.t * 24))).size / bars; if (t.track.kind === 'drums') t.kit = kit(p, t.track, t.notes, bars); }
   const lines = own.filter(t => (t.part === 'melody' || t.part === 'line') && !silent(t)).sort((a, b) => rank(b) - rank(a)); lines.forEach((t, i) => { t.part = !i ? 'melody' : t.part === 'line' && t.rate > 5 ? 'chords' : 'counter'; });
-  for (const t of own) if (t.part === 'line') t.part = 'counter'; own = own.filter(t => !silent(t));   // an instrument that is switched off is not counted on
+  for (const t of own) if (t.part === 'line') t.part = 'counter'; own = own.filter(t => !silent(t));
   if (!lines.length) { const b = own.filter(t => t.part === 'backing'); if (b.length) b[0].part = 'melody'; }
   const drums = own.filter(t => t.part === 'drums'); if (!drums.length) { const x = own.filter(t => t.part === 'perc').sort((a, b) => b.rate - a.rate)[0]; if (x) x.part = 'drums'; }
   // several instruments with one drum each are one kit to the listener: what one lacks another may have
   const has = what => own.some(t => t.kit?.has(what) && t.part !== 'fx');
   const order = { melody: 0, counter: 1, backing: 2, chords: 3, pad: 4, bass: 5, drums: 6, perc: 7, fx: 8 }; own.sort((a, b) => order[a.part] - order[b.part]);
   return { p, key, from, to: end, bars, bar: p.bar, unit: unit(p), counts: counts(p), compound: unit(p) < 1, tracks, own, has, of: part => own.filter(t => t.part === part),
-    /** the chord at a beat of the take: {pcs, root} or null */
     chord(beat) { const b = from + mod(beat, bars * p.bar) + 0.01; let a = 0, z = chords.length; while (z - a > 1) { const m = (a + z) >> 1; if (chords[m].at <= b) a = m; else z = m; } const c = chords[a]; return c && c.name ? c : null; } };
 }
 const rank = t => (t.track.role === 'vocal' ? 4 : t.track.role === 'lead' ? 3 : 1) + Math.min(t.notes.length / 40, 0.9);
 
-/** the blocks of an instrument in the take, and its notes; beats from the beginning of the take. A sung or played line keeps its upbeat (below 0) */
 function material(p, t, from, end) {
   const lineal = t.kind === 'notes' && SUNG.has(t.role), pats = index(p).pats, all = p.clips.filter(c => !c.mute && pats.get(c.p)?.track === t.id), starts = (c, a) => all.some(k => k.p === c.p && Math.abs(k.t - a) < EPS); let q = { ...p, clips: all };
   const held = c => { const over = c.t + c.len - end, l = pats.get(c.p); return over > EPS && over < p.bar - EPS && c.t < end - EPS && !l.notes.some(m => { const x = mod(m.t - (c.off || 0) - (end - c.t) + EPS, l.len) - EPS; return m.t < l.len - EPS && x > -EPS && x < over - EPS; }); };   // only the last note of a phrase goes on: it may ring to its end
@@ -66,7 +60,6 @@ function material(p, t, from, end) {
   return { pieces, notes: notes.sort((a, b) => a.t - b.t || a.n - b.n), part: null, rate: 0, kit: null };
 }
 
-/** the stretch that is worth building from, when nobody says: the open or selected part, or the fullest bars of the hook. {from, to} in beats */
 export function best(p, max = 8) {
   const total = Math.round(lengthOf(p) / p.bar), hook = p.sections.find(s => s.hook) || p.sections.find(s => kindOf(s.name) === 'hook'), s = hook || (total > 2 * max ? p.sections.reduce((a, b) => b.len > a.len ? b : a) : { t: 0, len: total * p.bar }), a = Math.round(s.t / p.bar), n = Math.max(Math.round(s.len / p.bar), 1);
   const load = Array.from({ length: n }, () => new Set()), x = index(p); for (const t of p.tracks) for (const c of x.lanes.get(t.id)) if (!c.mute && t.role !== 'fx') for (const m of x.pats.get(c.p).notes) for (let k = 0; ; k++) { const at = c.t - (c.off || 0) + k * x.pats.get(c.p).len + m.t; if (at >= c.t + c.len - EPS) break; const b = Math.floor(at / p.bar + EPS) - a; if (at >= c.t - EPS && b >= 0 && b < n) load[b].add(t.id); }
