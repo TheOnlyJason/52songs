@@ -120,7 +120,7 @@ export class View {
     el.addEventListener('pointerdown', e => {
       if (this.pinch) return; const p = this.local(e), hit = this.at(p); this.touched = Date.now(); this.waiting = null; this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
       if (e.button === 2) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
-      down = { p, hit, at: e.timeStamp, moved: false, make: !p.touch || (hit?.layer ? Boolean(hit.layer.press) : this.grabs(hit, p)), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.pass('down', hit, p);
+      down = { p, hit, at: e.timeStamp, moved: false, make: !p.touch || (hit?.layer ? Boolean(hit.layer.press) && hit.layer.grabs?.(hit, p) !== false : this.grabs(hit, p)), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.pass('down', hit, p);
       if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down.lifted = true; this.pass('menu', hit, p); } }, 480);   // a long touch opens the menu; moving on from there drags
     });
     el.addEventListener('pointermove', e => {
