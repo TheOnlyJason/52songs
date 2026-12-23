@@ -15,7 +15,7 @@ function nearest(n, ok) { for (let d = 0; d < 12; d++) { if (ok(Math.round(n) - 
 const chordTone = (x, t, n) => { const c = x.chord(t), pcs = c && [...c.pcs].filter(pc => x.key.pcs.has(pc)); return nearest(n, k => pcs && pcs.length > 1 ? pcs.includes(mod(k + x.tr, 12)) : inKey(k + x.tr, x.key)); };
 const keyTone = (x, n) => nearest(n, k => inKey(k + x.tr, x.key));
 
-export const whole = (x, share) => { const u = x.bars >= 8 ? 4 : 1; return x.bars < 4 ? x.len * share : Math.max(Math.ceil(x.bars * share / u - 0.01), 1) * u * x.bar; };
+export const whole = (x, share) => { const u = x.bars >= 12 ? 4 : x.bars >= 8 ? 2 : 1; return x.bars < 4 ? x.len * share : Math.max(Math.ceil(x.bars * share / u - 0.01), 1) * u * x.bar; };
 const part = (x, m) => x.T.kit.part[rowOf(x.T.track, m)], only = (...parts) => (l, x) => l.filter(m => parts.includes(part(x, m)));
 const hit = (x, kind, t, v, like) => { const { kit } = x.T, row = kit.rows(kind)[0]; if (row === undefined) return null; const old = x.T.notes.find(m => rowOf(x.T.track, m) === row), any = old || like || x.T.notes[0], i = old ? old.x : kit.voice(row); return { t: round(t), n: old ? old.n : 60, l: old ? old.l : x.T.track.voices[i].len || 0.25, v: round(v * (old ? usual(x, row) : 1)), x: i, u: any?.u ?? -1, ...(any?.run === undefined ? {} : { run: any.run }) }; };
 const usual = (x, row) => { const l = x.T.notes.filter(m => rowOf(x.T.track, m) === row).map(m => m.v).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : 1; };
