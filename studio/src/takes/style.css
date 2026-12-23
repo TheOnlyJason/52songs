@@ -1,4 +1,3 @@
-/* Take Diff: the bar while a change is open */
 .takes-bar { flex: none; display: flex; align-items: center; gap: 10px; margin: 8px 12px 0; padding: 6px 8px 6px 12px; border: 1px solid #4f8f78; border-radius: 6px; background: linear-gradient(#2d4a44, #263f3a); box-shadow: inset 0 1px 0 #ffffff1c; position: relative; z-index: 2; }
 .takes-bar .takes-what { flex: 1 1 200px; display: flex; align-items: center; gap: 9px; overflow: hidden; } .takes-what > i { display: inline-flex; flex: none; color: #8ff0c4; } .takes-what > div { overflow: hidden; } .takes-what b, .takes-what small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .takes-what b { font: 600 16px/1.25 var(--tight); }
 .takes-act { display: flex; gap: 6px; flex: none; } .takes-bar .takes-keep { background: linear-gradient(#a4f5d1, #6fd8aa); color: #0c2219; } .takes-bar .seg button[aria-checked=true] { background: linear-gradient(#a4f5d1, #6fd8aa); color: #0c2219; }

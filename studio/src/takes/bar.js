@@ -1,4 +1,3 @@
-// The bar over the panels while a take is open: what it is, Before and After, Keep, Take back.
 import { CMD, icon } from '../ui.js';
 
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };

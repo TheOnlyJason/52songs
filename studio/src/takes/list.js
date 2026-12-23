@@ -1,7 +1,5 @@
-// The panel with all takes of the song: what was proposed, when, by which tool, what became of it. Hear one again, take it back or bring it back later.
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const STATE = { open: 'Not decided', kept: 'Kept', back: 'Taken back' };
-/** 'today 14:05', 'yesterday 9:12', '3 Dec' */
 export function when(at, now = Date.now()) { const d = new Date(at), day = x => new Date(x).setHours(0, 0, 0, 0), ago = Math.round((day(now) - day(at)) / 864e5), clock = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }); return ago <= 0 ? `today ${clock}` : ago === 1 ? `yesterday ${clock}` : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(ago > 300 ? { year: 'numeric' } : {}) })} ${clock}`; }
 export function panel(app, takes) {
   const open = host => {

@@ -37,6 +37,13 @@ Switching a piece is no step for Undo. As long as nothing was edited by hand the
 
 Edits by hand and switches: when the version holds edits of the person, the song with and without the piece is remembered at each switch (`pairs`, one pair for each piece of each version, stored with the take). Switching again does the way between these two songs once more (`redone()`) in the song as it is then. So an edit that went with a piece comes back with it, also after other edits, a look at another version, or a reload. The page says so when an edit goes.
 
+## Shapes
+
+- A take: `{id, tool, title, about, at, versions: [{title, note}], shown: -1 (Before) or the number of a version, last: the version Keep keeps, state: 'open' | 'kept' | 'back', off: [Set of piece ids], pairs, came: [the songs as they came], lines: [one line of steps (model.js) for Before and each version], of?: {id, to} an older take taken back or brought back, others?: states of other takes that differ between Before and the versions}`
+- `hunks(before, after)` -> `[{id, kind, track?, from?, to?, places?, text}]`, beats of `after`. `mixed(before, after, off)`. `graft(into, {before, after}, hunk, {back, off})` returns `into` itself when there is nothing to do. `redone(into, is, like)`: the way from `is` to `like`, done in `into`.
+- `heard(x, y)`: what x has and y has not: `{clips: block id -> 'new' | 'changed', notes: Set of 'block note', tracks, sections: number -> 'new' | 'moved' | 'longer', gone: [{track, t, l, n, row, clip}], lost: [{track, t, len}], whole, spans: [[from, to]]}`.
+- `frame(A, B)`: elements `{id, kind: 'both' | 'new' | 'gone', a?, b?: first bar before and after, len, moved?}`; null: all bars are where they were; 'other': no telling which is which.
+
 ## Compare
 
 `Compare` repeats up to 8 bars of the change. The song on the screen and the saved one stay as they are, only the player is given the other version: `player.round(time)` is called before each new round and gives it with `player.join()`, which counts from that time on. So there is no gap, also with other instruments, effects or another tempo. While the sounds of the changed version are being loaded, Before is repeated.

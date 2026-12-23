@@ -1,4 +1,3 @@
-// node --test studio/test/tools/takes.test.mjs   Take Diff, the thinking part: what is different between two versions, its pieces and any mix of them, and how takes are kept
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,18 +28,14 @@ test('a kept take is the same songs again, and small', () => {
   }
 });
 
-// ---------------------------------------------------------------- piece by piece
 let seed = 1; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, any = l => l[Math.floor(rnd() * l.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
-/** any of the operations, with any places, instruments and amounts */
 function chance(p) {
   const t = any(p.tracks).name, tune = any(p.tracks.filter(k => k.kind === 'notes')).name, sec = () => any(p.sections).name, a = int(1, Math.round(p.length / p.bar) - 2), bars = rnd() < 0.3 ? sec() : rnd() < 0.15 ? 'all' : `${a}-${a + int(0, 9)}`, lib = () => any(sounds.library()).id;
   return any([{ op: 'level', tracks: t, bars, db: int(-9, 4) || 2 }, { op: 'transpose', tracks: tune, bars, by: int(1, 5), in_key: rnd() < 0.5 }, { op: 'clear', tracks: t, bars }, { op: 'copy', tracks: t, bars: '9-12', to: int(1, 40) }, { op: 'move', tracks: t, bars, by: any([1, 2, -1, 4]) }, { op: 'mute', tracks: t, bars }, { op: 'groove', tracks: t, bars, swing: 30, loosen: 8 }, { op: 'fade', tracks: t, bars, db: -10 }, { op: 'tempo', bpm: int(70, 170) }, { op: 'key', by: int(1, 4) }, { op: 'write', track: tune, notes: `${int(1, 60)}: 1 E4 1 (la), 2 G#4 .5 (la)` },
     { op: 'repeat_section', section: sec() }, { op: 'remove_section', section: sec() }, { op: 'move_section', section: sec(), before: sec() }, { op: 'rename_section', section: sec(), name: `Part ${int(1, 99)}` }, { op: 'insert_bars', at: int(1, 50), count: int(1, 4), ...(rnd() < 0.4 ? { name: `Break ${int(1, 99)}` } : {}) }, { op: 'remove_bars', bars: `${int(1, 30)}-${int(31, 34)}` }, { op: 'pan', tracks: t, to: int(-90, 90) }, { op: 'eq', tracks: t, kind: 'low cut', hz: int(30, 300) }, { op: 'compress', tracks: t, amount: int(0, 90) }, { op: 'duck', tracks: t, by: any(p.tracks).name, db: 5 }, { op: 'remove_track', track: t }, { op: 'add_track', name: `New ${int(1, 99)}`, sound: lib() }, { op: 'set_sound', track: tune, sound: lib() }]);
 }
-/** what no operation does: recordings, another instrument for a block, the whole mix, curves, a block pulled by hand */
 const byHand = p => { const c = any(p.clips), t = any(p.tracks).id; return any([() => M.retrackClips(p, [c.id], any(p.tracks.filter(k => k.kind === 'notes')).id), () => M.addAudio(p, { src: `own:rec${int(1, 3)}`, dur: int(2, 30), channels: int(1, 2), name: 'Take', t: int(0, 30) * p.bar })[0], () => ({ ...p, mix: { vol: 0.8, strip: { comp: [-12, 2, 10, 120, 2] } } }), () => M.moveClips(p, [c.id], any([0.5, -1, p.bar])), () => M.setTrack(p, t, { lines: { vol: [[0, 1], [16, 0.5]] }, rack: [{ i: 1, fx: 'reverb', a: { room: 0.5 } }] })])(); };
 function changed(p, most) { let q = p; const ops = []; for (let j = int(1, most); j > 0; j--) { const o = chance(q), r = apply(q, [o]); if (!r.failed.length) { q = r.project; ops.push(o); } if (rnd() < 0.25) { const e = byHand(q); if (e !== q) { q = e; ops.push('by hand'); } } } return [q, ops]; }
-/** everything one hears or can set: null when both songs are the same in it, else what is different */
 function apart(x, y) {
   const all = p => compile(p).notes.map(n => `${Math.round(n.t * 200)}|${n.track}|${String(n.unit).replace(/@.*/, '')}|${n.note.w || ''}|${JSON.stringify(n.layers)}`).sort(), a = all(x), b = all(y); if (a.length !== b.length || a.some((n, i) => n !== b[i])) return `notes: ${a.length} and ${b.length}`; const j = o => JSON.stringify(o ?? 0);
   for (const k of ['bpm', 'key', 'length', 'mix', 'master', 'bar']) if (j(x[k]) !== j(y[k])) return `${k} ${j(x[k])} ${j(y[k])}`; const s = p => j(p.sections.map(k => [k.name, k.t, k.len, k.hook])); if (s(x) !== s(y)) return `sections ${s(x)} ${s(y)}`; if (j(x.tracks.map(t => t.id)) !== j(y.tracks.map(t => t.id))) return 'instruments';
