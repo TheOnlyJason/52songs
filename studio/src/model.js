@@ -44,9 +44,9 @@ export class Model {
    * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys); long: however far apart (a recording). whole: another version takes the place of this one. quiet: a tool did it and says so itself. take: the number of the take (takes/) that this step is.
    */
   edit(label, fn, { merge, long, whole, quiet, take } = {}) {
-    const prev = this.project, next = typeof fn === 'function' ? fn(prev) : fn;
-    if (!next || next === prev) return false;
-    const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000);
+    const prev = this.project, made = typeof fn === 'function' ? fn(prev) : fn;
+    if (!made || made === prev) return false;
+    const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000), next = reaching(made, join && made.length === prev.length ? this.past.at(-1).project.length : made.length);
     if (!join) { this.past.push({ project: prev, label, ...(take ? { take } : {}) }); this.depth++; if (this.past.length > 300) this.past.shift(); }
     this.future = []; this.project = next; this.last = { merge, at: now };
     this.tell({ kind: 'edit', label, prev, whole, quiet, take }); return true;
@@ -80,11 +80,16 @@ export function addTrack(p, { scale = {}, samples = {}, id, ...t }) {
   const names = new Set(p.tracks.map(k => k.name)), taken = new Set(p.tracks.map(k => k.id)), base = String(id || t.name || 'track').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'track'; let own = base, name = t.name || 'New instrument', k = 2; while (taken.has(own)) own = `${base}-${k++}`; for (k = 2; names.has(name); k++) name = `${t.name} ${k}`;
   return [{ ...p, scale: { ...p.scale, ...scale }, samples: { ...p.samples, ...samples }, tracks: [...p.tracks, { role: 'keys', kind: 'notes', fx: [], ...t, id: own, name, color: t.color || COLORS[t.role] || COLORS.keys }] }, own];
 }
+/** the song is `length` beats long, or longer when a block lies behind that: up to the end of its last bar, and the last section goes along */
+export function reaching(p, length = p.length) {
+  const end = p.clips.reduce((m, c) => Math.max(m, c.t + c.len), 0), to = end > length + 0.25 ? round(Math.ceil((end - 0.25) / p.bar) * p.bar) : length, last = p.sections.length - 1; if (Math.abs(to - p.length) < EPS) return p;
+  return { ...p, length: to, sections: p.sections.map((s, i) => i === last && Math.abs(s.t + s.len - p.length) < EPS && to > s.t + EPS ? { ...s, len: round(to - s.t) } : s) };
+}
 /** a recording as a block at beat t, as loud as the file (1.4142: the player's own balance takes that off in the middle): {src: 'own:...' (blobs.js), dur: seconds, channels, name, t, track?: id of an audio track that is there, trackName?: what a new one is called, amp?: louder or softer than the file, more?: {off, len, g, ...} of the block}. Returns [project, track id, block id] */
 export function addAudio(p, { src, dur, channels = 2, name = 'Recording', t = 0, track, role = 'vocal', trackName = name, amp = 1, more = {} }) {
   let key = src.replace(/\W/g, '_'); for (let i = 2; p.samples[key] && p.samples[key].src !== src; i++) key = `${src.replace(/\W/g, '_')}_${i}`; const player = channels > 1 ? 'stereo_player' : 'mono_player', voice = { len: 1, layers: [{ y: `*${key}`, m: 's', amp: round(1.4142 * amp), a: { attack: 0.004, sustain: 1, release: 0.008 }, p: player }] }, len = round(dur * p.bpm / 60), slides = ['amp_slide', 'pan_slide', 'lpf_min_slide', 'threshold_slide', 'slope_below_slide', 'slope_above_slide', 'clamp_time_slide', 'relax_time_slide', 'pre_amp_slide'];
   let q = { ...p, samples: { ...p.samples, [key]: p.samples[key] || { dur, players: [player], src } }, scale: { ...p.scale, [player]: p.scale[player] || slides } }, id = track; const old = id && index(p).tracks.get(id); if (!old) [q, id] = addTrack(q, { name: trackName, role, kind: 'audio', voices: [voice] });
-  const now = index(q).tracks.get(id), x = old ? old.voices.findIndex(v => v.layers[0].y === voice.layers[0].y) : 0; if (x < 0) q = setTrack(q, id, { voices: [...now.voices, voice] }); const [r, pat] = addPattern(q, id, len, name), at = x < 0 ? now.voices.length : x, z = { ...r, patterns: r.patterns.map(k => k.id === pat ? { ...k, notes: [{ t: 0, n: 60, l: len, ...(at ? { x: at } : {}), i: 0 }] } : k) }; const [out, clip] = addClip(z, pat, t, more); return [{ ...out, length: Math.max(out.length, Math.ceil((t + (more.len ?? len)) / p.bar - EPS) * p.bar) }, id, clip];
+  const now = index(q).tracks.get(id), x = old ? old.voices.findIndex(v => v.layers[0].y === voice.layers[0].y) : 0; if (x < 0) q = setTrack(q, id, { voices: [...now.voices, voice] }); const [r, pat] = addPattern(q, id, len, name), at = x < 0 ? now.voices.length : x, z = { ...r, patterns: r.patterns.map(k => k.id === pat ? { ...k, notes: [{ t: 0, n: 60, l: len, ...(at ? { x: at } : {}), i: 0 }] } : k) }; const [out, clip] = addClip(z, pat, t, more); return [reaching(out), id, clip];
 }
 /** an instrument with all its loops and blocks; what another one ducks for goes with it */
 export function removeTrack(p, id) {
