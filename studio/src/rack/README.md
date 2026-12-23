@@ -56,9 +56,11 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 ## Playing a beat in
 
 - Two clocks: the song plays in the page's sound context, the pads in one of their own that answers in about 30 ms. A tap belongs where its *sound* falls on the song one *hears*: the page's position at the moment of the key press, plus the delay of the pads, minus `Lag`. Measured with the real sound: last click to first beat within 13 ms, tap to sound 25 to 35 ms.
+- `Lag` is what the browser does not know about (Bluetooth, slow speakers). Taps that are all beside the beat only make the page offer "Timing", because a delay of more than half a step looks like another step; how long it is comes from tapping to clicks 0.6 s apart (`lagOf`).
+- While the pads are open all letters belong to them, also those without a drum.
 - The rounds of the loop are the steps of Undo: all taps of one round are one edit.
 - "My feel" keeps half of how far a tap is ahead or behind, at most a fifth of a step, so it can never look like another step.
 - Loud and soft: upper and lower part of a pad, the row of keys above and below.
-- "Groove like" takes swing, timing and accents, never which steps are played. Swing belongs to the whole song. A guide song can offer `app.brain.guide.groove`, in the shape that `feelOf` returns.
+- "Groove like" takes swing, timing and accents, never which steps are played. Swing belongs to the whole song. A guide song (`app.brain.guide.drums`) gives only its swing (`guideFeel`).
 
 Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.cjs` (playing in, with the timing of the real sound), `hear.cjs` (styles before they are chosen), `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
