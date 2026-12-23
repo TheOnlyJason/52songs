@@ -1,4 +1,3 @@
-// Live Jam without a page, part two: what the band makes of chords, rests, a new key, and of notes that leave no room.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { together } from './jam-try.mjs';
@@ -6,9 +5,7 @@ import { RIFFS } from './jam-players.mjs';
 const mod = (a, n) => ((a % n) + n) % n, Am = [57, 60, 64], F = [53, 57, 60], C = [48, 52, 55], G = [55, 59, 62], Em = [52, 55, 59], D = [50, 54, 57], Bb = [46, 50, 53], Dm = [50, 53, 57];
 const STRUMS = { quarters: [0, 1, 2, 3].map(b => [b, 1]), eighths: Array.from({ length: 8 }, (_, i) => [i / 2, 0.5]), pop: [[0, 1.5], [1.5, 1], [2.5, 1.5]], halves: [[0, 2], [2, 2]] };
 const song = (chords, strum, bpm = 100) => ({ key: 'C major', bar: 4, len: chords.length * 4, bpm, notes: chords.flatMap((c, i) => STRUMS[strum].map(([b, l]) => [i * 4 + b, c, l])) });
-/** the bass on every first beat of a bar: '.' the root, 'o' another note of the chord, 'x' something else, '-' nothing */
 const downs = (chords, R) => { const { P, out } = R, s = []; for (const [b, t] of P.beats) { if (b % 4) continue; const e = out.find(m => m.who === 'bass' && Math.abs(m.t - t) < 0.1), c = chords[(b / 4) % chords.length]; if (e || s.length) s.push(!e ? '-' : mod(e.n - c[0], 12) === 0 ? '.' : c.some(x => mod(x - e.n, 12) === 0) ? 'o' : 'x'); } return s.join(''); };
-/** the band's notes that sound half a step beside a note the person is holding */
 const rubs = ({ out, you }, from = 0) => out.filter(e => e.who !== 'drums' && e.t > from).map(e => you.some(y => y.t < e.t + 0.05 && y.t + y.len > e.t + 0.1 && [1, 11].includes(mod(y.n - e.n, 12))));
 
 test('strummed chords: the bass has the root on the one', t => {
