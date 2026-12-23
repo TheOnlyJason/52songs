@@ -31,6 +31,9 @@ test('fill, shift, copy and paste', () => {
   let r = R.fillRow(q, id, 0, bar, 4); r = R.clearHits(r, R.cells(r, id, 0, 0, 0.25, 16)[4]); assert.equal(line(R.pasteRow(r, id, 1, bar, R.copyRow(r, id, 0, bar)), id, 1, bar), 'x-------x---x---');
   const two = { ...bar, count: 32 }, s = R.fillRow(q, id, 2, two, 4); assert.equal(s.patterns[0].notes.length, 4, 'two bars in view, a loop of one: every hit once'); assert.equal(line(R.fillRow(q, id, 2, bar, 8), id, 2, two), 'x-------'.repeat(4));
 });
+test('two different bars pasted into a loop of one bar make it two bars long', () => {
+  const [p, id] = kit(), two = { ...bar, count: 32 }, a = R.fillRow(p, id, 2, bar, 4), copy = { step: 0.25, count: 32, hits: Array.from({ length: 32 }, (_, k) => k === 4 || k === 29 ? 1 : 0) }, q = R.pasteRow(a, id, 1, two, copy); assert.equal(line(q, id, 1, two), Array.from({ length: 32 }, (_, k) => k === 4 || k === 29 ? 'x' : '-').join('')); assert.equal(line(q, id, 2, two), 'x---'.repeat(8)); assert.equal(q.patterns[0].len, 8);
+});
 test('a longer loop sounds the same; a shorter one hides its end, which comes back', () => {
   for (const [p, id] of [[one, 'drums'], [twelve, 'drums']]) { const c = p.clips.find(k => M.index(p).pats.get(k.p).track === id && k.len > M.index(p).pats.get(k.p).len) || p.clips.find(k => M.index(p).pats.get(k.p).track === id), q = M.index(p).pats.get(c.p), r = M.checked(R.loopLength(p, q.id, q.len * 2)); assert.deepEqual(heard(r, id), heard(p, id)); const s = R.loopLength(R.loopLength(r, q.id, q.len), q.id, q.len * 2); assert.ok(M.same(s, r)); }
 });

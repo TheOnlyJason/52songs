@@ -20,7 +20,7 @@ const triplet = t => Math.abs(t * 3 - Math.round(t * 3)) < 5e-4 && Math.abs(t - 
 /** a place on the straight grid -> where it is played: every second 16th comes later */
 export const swung = (p, t, swing) => { const g = sixteenth(p), k = Math.round(t / g); return Math.abs(t - k * g) < 1e-3 && k % 2 ? round(t + late(p, swing)) : t; };
 /** is this a second 16th, played with the swing the song has now (a little early or late counts, too)? */
-const second = (p, t) => { const g = sixteenth(p), d = late(p), k = Math.round((t - d) / g); return Math.abs(k % 2) === 1 && (isCompound(p) || !triplet(t)) && Math.abs(t - d - k * g) < g * 0.2; };
+const second = (p, t) => { const g = sixteenth(p), d = late(p), k = Math.round((t - d) / g); return Math.abs(k % 2) === 1 && (isCompound(p) || !triplet(t)) && Math.abs(t - d - k * g) < g * 0.1; };
 /** and back: the straight place of a note. Notes that lie beside the grid (triplets, rolls) stay */
 export const straight = (p, t) => second(p, t) ? round(t - late(p)) : t;
 /** the swing of the whole song, 0 to 1. What was played a little early or late stays so */
@@ -93,7 +93,7 @@ const move = (p, t, d, len) => { const to = mod(straight(p, t) + d, len); return
 /** what a row plays in the view, to be put somewhere else: {step, count, hits: [{k, v}]} */
 export const copyRow = (p, track, row, view) => ({ step: view.step, count: view.count, hits: cells(p, track, row, view.from, view.step, view.count).map(l => l.length ? Math.max(...l.map(h => h.m.v ?? 1)) / normalOf(p, track, row) : 0) });
 /** a copied row in the place of what is there; a shorter one repeats */
-export const pasteRow = (p, track, row, view, copy) => { const f = view.step / copy.step; return writeRow(p, track, row, view, k => { const j = k * f; return Math.abs(j - Math.round(j)) < EPS ? copy.hits[Math.round(j) % copy.count] || 0 : 0; }); };
+export const pasteRow = (p, track, row, view, copy) => { const f = view.step / copy.step, span = view.step * view.count, at = blockAt(p, track, view.from), k0 = at && Math.round(at.q.len / copy.step); if (at && at.q.len < span - EPS && copy.hits.some((h, i) => Boolean(h) !== Boolean(copy.hits[i % k0]))) p = loopLength(p, at.q.id, span); return writeRow(p, track, row, view, k => { const j = k * f; return Math.abs(j - Math.round(j)) < EPS ? copy.hits[Math.round(j) % copy.count] || 0 : 0; }); };
 
 // ---------------------------------------------------------------- the length of a loop
 /** longer: the loop is written out, so nothing changes to the ear, and its rounds can be made different. Notes that a shorter length had hidden come back. Shorter: only its first part goes on */
