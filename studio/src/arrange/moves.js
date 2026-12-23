@@ -84,19 +84,20 @@ const BASS = {
   held(l, x) { const hits = hitsOf(l), out = [], main = pulses(x.M); if (hits.length / x.bars <= 1.3) return l; for (const h of hits) { const m = h.notes[0], t = inBar(h.t, x.bar), last = out.at(-1); if (t < 0.05 || (main.some(b => near(b, t)) && last && mod(last.n - m.n, 12)) || !last || barOf(last.t, x.bar) !== barOf(h.t, x.bar)) out.push(m); } for (let i = 0; i < out.length; i++) { const m = out[i], b = barOf(m.t, x.bar) * x.bar; if (m.t - b < 0.8 && m.t - b > 0.05 && holds(x.T, m)) out[i] = { ...m, t: b }; }
     return out.map((m, i) => ({ ...m, v: round((m.v ?? 1) * 0.72), l: holds(x.T, m) ? round(Math.max(Math.min((out[i + 1]?.t ?? x.len) - m.t, x.bar) * 0.94, 0.1)) : m.l })); },   // a held note carries more than a struck one
   simple(l, x) { const hits = hitsOf(l); if (hits.length / x.bars <= 3) return l; const main = pulses(x.M), kept = hits.filter(h => main.some(b => near(b, inBar(h.t, x.bar))) || (!x.M.compound && x.bar === 4 && near(inBar(h.t, x.bar), 3.5))); return kept.filter(h => main.some(b => near(b, inBar(h.t, x.bar)))).length >= x.bars * main.length * 0.6 ? kept.map((h, i) => { const m = h.notes[0], gap = (kept[i + 1]?.t ?? x.len) - m.t; return { ...m, l: holds(x.T, m) ? round(Math.max(m.l, Math.min(gap * 0.55, 1.2))) : m.l }; }) : l; },
-  octaves(l, x) { const last = x.bar - (x.M.compound ? 1 : Math.min(1, x.bar / 3)); return hitsOf(l).length / x.bars < 2.5 ? l : l.map(m => inBar(m.t, x.bar) >= last - EPS && m.n + 12 <= 57 ? { ...m, n: m.n + 12, v: round(m.v * 0.9) } : m); },
+  octaves(l, x) { const last = x.bar - (x.M.compound ? 1 : Math.min(1, x.bar / 3)); return hitsOf(l).length / x.bars < 2.5 ? l : l.map((m, i) => inBar(m.t, x.bar) >= last - EPS && m.n + 12 <= 57 && l[i - 1]?.n === m.n ? { ...m, n: m.n + 12, v: round(m.v * 0.9) } : m); },
 };
 const bare = l => l.map(({ w, ...m }) => m);
 export function phrases(l, x) { const out = []; for (const m of byTime(l)) { const p = out.at(-1), last = p?.at(-1); if (p && m.t - (last.t + Math.min(last.l, 2)) < (x.M.compound ? 0.6 : 0.95) && m.t - p[0].t < 4 * x.bar) p.push(m); else out.push([m]); } return out; }
 const cellLength = x => x.bar >= 3 ? x.bar : 2 * x.bar;
-// Four bars are one line: it starts off the beat, has one high point in its third bar and one long landing. Several shapes, so that not every song gets the same one
+// Four bars are one line: it starts off the beat, has one high point in its third bar and one long landing. Several shapes, so that not every song gets the same one: which one comes from the song itself, so that building twice gives the same
 const ARCS = [
-  { arc: [[0, 5], [5, 2], [2, 9], [5, 0]], begin: [1, 0, 1, 0] }, { arc: [[5, 2], [0, 4], [5, 9], [7, 2]], begin: [2, 1, 2, 0] }, { arc: [[2, 5], [2, 0], [4, 9], [4, -1]], begin: [1, 1, 0, 1] },
+  { arc: [[0, 5], [5, 2], [2, 9], [5, 0]], begin: [1, 0, 1, 0] }, { arc: [[7, 4], [4, 5], [7, 9], [5, 2]], begin: [0, 1, 0, 2] }, { arc: [[0, 2], [4, 5], [7, 9], [9, 4]], begin: [0, 2, 1, 1] }, { arc: [[5, 2], [0, 4], [5, 9], [7, 2]], begin: [2, 1, 2, 0] }, { arc: [[2, 5], [2, 0], [4, 9], [4, -1]], begin: [1, 1, 0, 1] },
 ];
-function verseRhythm(x, cell) {
+const song = x => { const l = x.T.notes; return Math.abs(l.length * 3 + Math.round(l.reduce((s, m) => s + m.n, 0) / l.length) + x.M.key.tonic); };
+function verseRhythm(x, cell, rank = 0) {
   const e = eighth(x.M), secs = 60 / x.M.p.bpm, hook = x.T.notes.length / Math.max(new Set(x.T.notes.map(m => Math.floor(m.t / cell + EPS))).size, 1), want = Math.max(Math.round(Math.min(cell * (secs < 0.45 ? 1.25 : secs < 0.75 ? 1.5 : 2), hook * 1.7 + 0.5)), 2), cells = Math.max(Math.floor(x.M.bars * x.bar / cell), 1);
   const taken = Array.from({ length: cells }, (_, k) => [...new Set(x.T.notes.filter(m => m.t >= k * cell - EPS && m.t < (k + 1) * cell - EPS).map(m => round(Math.round((m.t - k * cell) / e) * e)))].filter(t => t < cell - EPS)).sort((a, b) => Math.abs(a.length - want) - Math.abs(b.length - want));
-  const spots = new Set(taken[0].length ? taken[0] : [0]); while (spots.size > want + 1) spots.delete([...spots].filter(t => !onBeat(t)).at(-1) ?? [...spots].at(-1));
+  const pick = taken[Math.min(rank, taken.length - 1)], spots = new Set(pick.length ? pick : [0]); while (spots.size > want + 1) spots.delete([...spots].filter(t => !onBeat(t)).at(-1) ?? [...spots].at(-1));
   while (spots.size < want) { const l = [...spots, cell].sort((p, q) => p - q); let gap = l[0], at = 0; for (let i = 0; i + 1 < l.length; i++) if (l[i + 1] - l[i] > gap + EPS) { gap = l[i + 1] - l[i]; at = l[i]; } const t = round(at + Math.max(Math.floor(gap / 2 / e + EPS), 1) * e); if (gap < 2 * e - EPS || spots.has(t)) break; spots.add(t); } return [...spots].sort((p, q) => p - q);
 }
 // Hook notes over other chords would be wrong notes, and the hook heard early is no hook any more: verse, build and bridge get tunes of their own from its rhythm and its range.
@@ -111,17 +112,19 @@ function composed(l, x, style) {
   const above = (t, n) => { for (let k = 1; k < 9; k++) if (chordTone(x, t, n + k) === n + k) return n + k; return n; }, { w: _, run: __, ...bareNote } = like, say = (t, n, len, v = 1) => out.push({ ...bareNote, t: round(t), n, l: round(len), v: round(level * v) });
   const highest = (t, most) => { for (let n = Math.round(most); n > most - 12; n--) if (chordTone(x, t, n) === n) return n; return Math.round(most); };
   if (style === 'climb') {
-    const goals = [], top = peak - 1; let n = top; for (let c = cells - 1; c >= 0; c--) { n = highest(c * cell, Math.min(n, Math.max(top - (cells - 1 - c) * 1.3, low))); goals[c] = n; }
-    const half = x.M.compound ? 2 / 3 : 0.5, figure = [[0, 0.85, 0], [1, half * 0.9, -2], [1 + half, half * 0.9, -1], [2, 0.85, 0]].filter(([t]) => t < cell - 1 - EPS);
-    goals.forEach((goal, c) => { if (c === cells - 1) say(c * cell, goal, Math.max(cell - 1, 1) * 0.95); else for (const [t, len, by] of figure) say(c * cell + t, by ? stepInKey(goal + x.tr, by, x.key) - x.tr : t ? chordTone(x, c * cell + t, goal) : goal, len, by ? 0.8 : 1); });
+    const start = src.find(m => m.t >= -EPS)?.n ?? peak, goals = [], top = Math.max(Math.min(peak - 1, start + 4), low + 4); let n = top; for (let c = cells - 1; c >= 0; c--) { n = highest(c * cell, Math.min(n, Math.max(top - (cells - 1 - c) * 1.3, low))); goals[c] = n; }
+    const half = x.M.compound ? 2 / 3 : 0.5, e1 = half * 0.9, figures = [
+      [[0, 0.85, 0], [1, e1, -2], [1 + half, e1, -1], [2, 0.85, 0]], [[0, e1, -2], [half, e1, -1], [1, 1.7, 0]], [[0, 0.85, 0], [1, e1, 0], [1 + half, e1, 1], [2, 0.85, 0]], [[half, e1, -1], [1, 0.85, 0], [2, e1, 1], [2 + half, e1, 0]],
+    ].map(f => f.filter(([t]) => t < cell - 1 - EPS)), kind = song(x), order = [0, 1, 0, 2];
+    goals.forEach((goal, c) => { if (c === cells - 1) say(c * cell, goal, Math.max(cell - 1, 1) * 0.95); else for (const [t, len, by] of figures[(kind + order[c % 4]) % figures.length]) say(c * cell + t, by ? stepInKey(goal + x.tr, by, x.key) - x.tr : t ? chordTone(x, c * cell + t, goal) : goal, len, by ? 0.8 : 1); });
     return out;
   }
   if (style === 'other') {
     const mid = low + 4; for (let c = 0; c < cells; c++) { const t0 = c * cell, a = chordTone(x, t0, mid + (c % 4 === 2 ? 3 : 0)), b = keyTone(x, a - 2), two = Math.min(cell / 2, 2); if (c % 2 === 0) { say(t0, a, 1.4 * Math.min(two, 1.5) / 1.5); say(t0 + two - e, b, e * 0.9, 0.85); say(t0 + two, a, (cell - two) * 0.95); } else say(t0, chordTone(x, t0, b - 1), Math.min(cell * 0.7, 3), 0.9); } return out;
   }
-  const spots = verseRhythm(x, cell), second = x.S.n > 0, roof = Math.max(peak - 2, low + 3), shape = ARCS[(src.length + Math.round(mean)) % ARCS.length], landing = Math.max(cell / 2, 1); let last = null;
+  const spots = verseRhythm(x, cell), second = x.S.n > 0, roof = Math.max(peak - 2, low + 3), other = verseRhythm(x, cell, 1), kind = song(x), landing = Math.max(cell / 2, 1); let last = null;
   for (let c = 0; c < cells; c++) {
-    const t0 = c * cell, place = c % 4, late = Math.floor(c / 4) % 2, ends = place === 3 && !(second && c === cells - 1), [from, to] = shape.arc[place], begin = shape.begin[place] * e, inner = spots.filter(t => t > begin + EPS), times = [begin, ...inner].filter((t, i, l) => ends ? i < 2 && t < landing - EPS : place === 1 ? t < landing + EPS || i < 2 : i < l.length); if (ends) times.push(Math.min(landing, cell - 1)); if (second && place === 3 && c < cells - 1) times.push(cell - e);
+    const t0 = c * cell, place = c % 4, late = Math.floor(c / 4) % 2, ends = place === 3 && !(second && c === cells - 1), half2 = place > 1, shape = ARCS[(kind + (late && place ? 1 : 0) + (second && half2 ? 2 : 0)) % ARCS.length], [from, to] = shape.arc[place], begin = shape.begin[place] * e, inner = (place === 2 ? other : spots).filter(t => t > begin + EPS), times = [begin, ...inner].filter((t, i, l) => ends ? i < 2 && t < landing - EPS : place === 1 ? t < landing + EPS || i < 2 : i < l.length); if (ends) times.push(Math.min(landing, cell - 1)); if (second && place === 3 && c < cells - 1) times.push(cell - e);
     times.forEach((t, i) => {
       const at = t0 + t, k = times.length > 1 ? i / (times.length - 1) : 1, goal = low - 1.5 + from + (to - from) * k + (late && ends ? 2 : 0), strong = onBeat(t) || i === times.length - 1; let n = strong ? chordTone(x, at, goal) : keyTone(x, goal); if (n > roof) n = highest(at, roof);
       if (n === last && !strong) n = stepInKey(n + x.tr, to >= from ? 1 : -1, x.key) - x.tr; if (n > roof) n = stepInKey(n + x.tr, -2, x.key) - x.tr; last = n; const next = times[i + 1] ?? cell, held = i === times.length - 1; say(at, n, held && (place === 1 || ends) ? (cell - t) * 0.8 : (next - t) * 0.88, strong ? 0.95 : 0.8);
