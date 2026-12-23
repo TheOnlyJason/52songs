@@ -35,7 +35,7 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
 /** Every instrument also goes to a pair of outputs of its own, as it leaves its channel: with its effects and its level, before the effects of the whole mix */
 class Apart extends Session {
   openTrack(t, level) {
-    const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.strips.get(t.id)); if (k < 0) return m;
+    const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.lanes.get(t.id).chain.strip); if (k < 0) return m;
     const own = this.bus(), i = strip.indexOf('out_bus'), to = strip[i + 1], g = strip[4]; strip[i + 1] = own;
     m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1], ['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k, 'amp', 1]); return m;
   }
