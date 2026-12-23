@@ -22,7 +22,7 @@ export class View {
   }
 
   /**
-   * What tools draw over the panel: view.layers.push({paint(g, view) with the still picture, front(g, view) every frame, beats(view): how much room is needed, in beats,
+   * What tools draw over the panel: view.layers.push({paint(g, view) with the still picture, front(g, view) every frame, beats(view): how much room is needed, in beats, room(view): beats behind the end of the loop to show with it when it is opened,
    *   hit(p, view): an object when something of the layer is at this point; then press, click, dbl, down, menu, cursor (hit, p, view) of the layer are asked, not the panel's}).
    */
   at(p) { for (const l of [...this.layers].reverse()) { const h = l.hit?.(p, this); if (h) return { ...h, layer: l }; } return this.hit(p); }
@@ -107,7 +107,7 @@ export class View {
   }
   /** text cut to a width, with an ellipsis */
   clipText(g, text, w) {
-    if (w < 12) return ''; w = Math.floor(w); const k = `${g.font}|${text}|${w}`, c = this.texts ||= new Map(); if (c.size > 4000) c.clear();
+    if (w < 12) return ''; w -= w % 2; const k = `${g.font}|${text}|${w}`, c = this.texts ||= new Map(); if (c.size > 4000) c.clear();
     if (!c.has(k)) { let t = text; if (g.measureText(t).width > w) { while (t.length > 1 && g.measureText(`${t}…`).width > w) t = t.slice(0, -1); t = t.length > 1 ? `${t.trimEnd()}…` : ''; } c.set(k, t); }
     return c.get(k);
   }

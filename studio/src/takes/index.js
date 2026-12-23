@@ -128,6 +128,6 @@ export class Takes {
   revive(row) { const { projects, ...t } = thaw(row), step = { project: projects[0], label: t.title, take: t.id }; return { ...t, lines: projects.map((p, i) => lineOf(p, i ? [step] : [])) }; }
 }
 export function install(app) {
-  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); app.shell?.helps.set('Take Diff', 'What a tool changes is shown in a bar above the song. Before and After switch while it plays, or press B. Keep it, or take it back.');
+  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); app.shell?.helps.set('Take Diff', touch => `What a tool changes is shown in a bar above the song. Before and After switch while it plays${touch ? '' : ', or press B'}. Keep it, or take it back.`);
   app.keys.push(e => { if (!t.open || e.altKey) return false; const mod = e.ctrlKey || e.metaKey; if (!mod && !e.shiftKey && e.key.toLowerCase() === 'b') { if (!e.repeat) t.toggle(); return true; } if (mod && e.key === 'Enter') { t.keep(); return true; } if (mod && e.key === 'Backspace') { t.takeBack(); return true; } return false; });
 }
