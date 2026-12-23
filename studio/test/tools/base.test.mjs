@@ -50,6 +50,12 @@ test('a recording is a block that can be moved, cut and entered anywhere', () =>
   const two = own(compile(M.moveClips(q, [second.id], 4))); assert.equal(two.length, 2); assert.ok(Math.abs(two[0].secs - 8 * spb) < 0.002 && Math.abs(two[1].start - 8 * spb) < 0.002 && two[1].t === 20); const slow = own(compile(M.setSong(p, { bpm: 84 }))); assert.ok(slow[0].secs <= 10 && slow[0].secs > 9.9);
   const [r, same, other] = M.addAudio(p, { src: 'own:def456', dur: 2, name: 'Take 2', t: 60, track }); M.checked(r); assert.equal(same, track); assert.notEqual(other, clip); assert.equal(r.tracks.find(t => t.id === track).voices.length, 2); assert.equal(own(compile(r)).length, 2);
 });
+test('the song reaches as far as its blocks, and its last section with it', () => {
+  const m = new M.Model(), p = M.prepare(M.emptySong({ week: 'oaaaaaa1', bpm: 120, bars: 4 })); let [q, id] = sounds.put(p, null, '808-deep'), pat, clip; [q, pat] = M.addPattern(q, id, 8); [q, clip] = M.addClip(q, pat, 8); m.load(q); const at = () => [m.project.length, ...m.project.sections.map(s => s.len)];
+  m.edit('move', r => M.moveClips(r, [clip], 4)); assert.deepEqual(at(), [20, 20]); m.undo(); assert.deepEqual(at(), [16, 16]);
+  for (const by of [4, 4, 0.1]) m.edit('move', r => M.moveClips(r, [clip], by), { merge: 'mv' }); assert.deepEqual(at(), [24, 24], 'a tenth of a beat is no new bar'); m.edit('move', r => M.moveClips(r, [clip], -8.1), { merge: 'mv' }); assert.deepEqual(at(), [16, 16], 'pulled back in the same go: as before'); assert.equal(m.depth, 1);
+  m.edit('sing', r => M.addAudio(r, { src: 'own:abc', dur: 6, t: 8 })[0]); assert.deepEqual(at(), [20, 20], 'a recording, too'); M.checked(JSON.parse(JSON.stringify(M.pack(m.project))));
+});
 test('the exports do not stumble over new things', async () => {
   const [{ midiFile }, { sonicPi }] = await Promise.all([import('../../src/export/midi.js'), import('../../src/export/sonicpi.js')]), [p] = M.addAudio(run(one, { op: 'eq', tracks: 'Bass', hz: 100, db: -3 }, { op: 'pan', tracks: 'pad', to: 20 }, { op: 'duck', tracks: 'Bass', by: 'Drums: Kick' }, { op: 'sound', track: 'Bass', sound: '808-deep' }, { op: 'add_track', name: 'Strings', sound: 'strings-synth' }, { op: 'write', track: 'Strings', notes: '35: 1 E4+G#4+B4 4' }), { src: 'own:abc123', dur: 10, name: 'Take 1', t: 8 });
   assert.ok(midiFile(p).length > 5000); assert.match(sonicPi(p), /use_bpm 168/);
