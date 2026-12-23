@@ -67,3 +67,4 @@ Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop]`.
 - `about.spot` of a stored sound says where it belongs (song, beat, tempo, count-in, takes), so that "Add" in "Not in this song" puts it there, also on another device.
 - One connection to the microphone (`line()`) serves the timing test and all takes: every new one is buffered a few ms differently.
 - After the first minute only the microphone is kept, not what the engine plays. Twenty minutes in stereo still need several hundred MB at the end (calculated, not tried).
+- Seen in the tests on a busy machine: 10 ms can be missing in the count-in, while the song starts. From the first beat on nothing was missing.
