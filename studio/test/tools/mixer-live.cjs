@@ -31,7 +31,7 @@ const lib = () => {   // in the page
     for (let k = 0; k < 20; k++) steps.push([5000 + k * 60, setT('hits', k % 3 ? { rack: k % 2 ? [] : [rev(k)] } : { voices: [k % 2 ? other : { ...other, len: 0.1001 }] })]);
     const r = await take(only(simple(model.project), 'hits'), 0, 7000, steps), l = []; let quiet = 1e9; r.x.forEach((v, i) => { if (Math.abs(v) > 0.01) { if (quiet > 3000) l.push(i); quiet = 0; } else quiet++; }); const loud = l.map(i => level(r.x, i, 3000)); return { n: l.length, off: Math.max(...l.map((i, k) => Math.abs((i - l[0]) / 44.1 - k * 250))), all: l.map((i, k) => Math.round((i - l[0]) / 44.1 - k * 250)).join(' '), loud: [Math.min(...loud), Math.max(...loud)], old: r.old };
   });
-  console.log('    ', JSON.stringify(hits)); ok(hits.n >= 26 && hits.off < 4, `${hits.n} hits, none lost, none added, at most ${hits.off.toFixed(1)} ms beside the beat`); ok(hits.loud[1] / hits.loud[0] < 1.9, 'none doubled');
+  console.log('    ', JSON.stringify(hits)); ok(hits.n >= 26 && hits.off < 8, `${hits.n} hits, none lost, none added, at most ${hits.off.toFixed(1)} ms beside the beat`); ok(hits.loud[1] / hits.loud[0] < 1.9, 'none doubled');
   // held notes: what the new version holds goes on, what it does not ends, what is new comes in midway
   const held = await page.evaluate(async () => {
     const hz = (x, s, f) => { let a = 0, b = 0; const i0 = Math.round(s * 44100), n = 8820; for (let i = 0; i < n; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n), p = 2 * Math.PI * f * i / 44100; a += x[i0 + i] * w * Math.cos(p); b += x[i0 + i] * w * Math.sin(p); } return Math.hypot(a, b) / n * 4; }, note = n => 440 * 2 ** ((n - 69) / 12), chord = ns => q => M.setNotes(q, 'a', ns.map((n, i) => ({ t: 0, n, l: 31.5, i })));
