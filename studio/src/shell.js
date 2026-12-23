@@ -44,7 +44,7 @@ export class Shell {
     el.replaceChildren(...all.map(t => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = t.id; b.innerHTML = icon(t.icon || t.id); const s = document.createElement('span'); s.textContent = t.short || t.name; b.append(s); b.title = t.name; b.setAttribute('aria-pressed', String(t.id === now)); b.onclick = () => this.toggle(t.id); return b; }));
   }
   tabs() {
-    const all = this.sorted(this.desks), { desk, panel } = this.app.state, strip = $('#desks'); strip.hidden = all.length < 2;
+    const { desk, panel } = this.app.state, all = this.sorted(this.desks).filter(d => d.id === desk || !d.when || d.when()), strip = $('#desks'); strip.hidden = all.length < 2;
     const tab = (d, on, go) => { const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.v = d.id; b.textContent = d.name; if (d.short) { b.dataset.short = d.short; b.setAttribute('aria-label', d.name); } b.setAttribute('aria-selected', String(on)); b.setAttribute('aria-controls', d.el?.id || d.id); b.tabIndex = on ? 0 : -1; b.onclick = go; return b; };
     strip.replaceChildren(...all.map(d => tab(d, d.id === desk, () => this.go(d.id)))); $('#tabs').replaceChildren(tab({ id: 'song', name: 'Song' }, panel === 'song', () => this.app.set({ panel: 'song' })), ...all.map(d => tab(d, panel === d.id, () => this.go(d.id))));
   }

@@ -1,0 +1,89 @@
+import * as M from '../model.js';
+import * as P from './plan.js';
+import { blobs } from '../blobs.js';
+import { look, store } from '../record/files.js';
+import { channelsOf, decode } from '../record/waves.js';
+
+const KEPT = 12, LONGER = 4, FOUND = 4;   // sounds sung anew that stay in the browser; how far a recording can be stretched in all; recordings whose notes are remembered
+export class Voicing {
+  constructor(app) {
+    Object.assign(this, { app, root: null, state: 'none', progress: 0, tr: null, found: [], busy: false, subs: new Set(), sel: new Set(), version: 0, turn: 0, failed: new WeakSet(), knows: new Map() });
+    app.on(what => { if (what.has('week')) this.sel = new Set(); if (!['project', 'week', 'pattern', 'side'].some(k => what.has(k))) return; this.version++; if (this.root && this.now?.root !== this.root) this.shut(); else this.trim(); if (this.open_) this.load(); this.work(); this.tell(); });
+    if (app.record) app.record.keep.remake = src => this.remake(src); setTimeout(() => this.sweep(), 30000);
+  }
+  on(fn) { this.subs.add(fn); }
+  tell() { for (const fn of this.subs) fn(); }
+  get now() {
+    const { app } = this, p = app.project, q = p && app.index.pats.get(app.state.pattern), t = q && app.index.tracks.get(q.track); if (t?.kind !== 'audio' || !q.notes.length) return null;
+    const name = t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1), s = p.samples[name]; if (!s?.src) return null; const c = app.index.clips.get(app.state.clip), clip = c?.p === q.id ? c : null; return { p, q, t, c: clip, name, src: s.src, dur: s.dur, of: s.of, root: s.of?.src || s.src, long: s.of?.dur || s.dur, base: clip ? clip.t - (clip.off || 0) : 0, spb: 60 / p.bpm };
+  }
+  get k() { return this.now?.of?.k ?? 1; }
+  get x() { return this.now?.of?.x; }
+  /** the notes are changed already, the sound is still being sung */
+  get due() { const of = this.now?.of; return Boolean(of?.due && !this.failed.has(of)); }
+  get notes() { const of = this.now?.of; if (!of) return this.found; if (this.read?.of !== of) this.read = { of, notes: P.unpack(of.notes) }; return this.read.notes; }
+  get changed() { return this.notes.some(n => !P.plain(n)) || this.k !== 1; }
+
+  shut() { this.turn++; if (this.singer) this.quit(this.singer); this.singer = null; this.root = null; this.state = 'none'; this.tr = null; this.found = []; this.sel = new Set(); this.version++; }
+  trim() { const n = this.notes.length; if ([...this.sel].some(i => i >= n)) this.sel = new Set(); }
+  /** a worker that is ended answers no more: whoever waits for it has to hear of that */
+  quit(s) { s.w.terminate(); for (const no of s.waits) no(new Error('left')); s.waits.clear(); }
+  ask(s, job, { onProgress, ...data }, move) {
+    return new Promise((ok, no) => { const id = this.id = (this.id || 0) + 1, end = (fn, x) => { s.waits.delete(no); s.w.removeEventListener('message', on); s.w.removeEventListener('error', broke); fn(x); }, on = ({ data: d }) => { if (d.id !== id) return; if (d.progress !== undefined) return onProgress?.(d.progress); if (d.wrong) end(no, new Error(d.wrong)); else end(ok, d.done); }, broke = e => end(no, new Error(e.message || 'no answer')); s.waits.add(no); s.w.addEventListener('message', on); s.w.addEventListener('error', broke); s.w.postMessage({ id, job, ...data }, move || []); });
+  }
+  async prepare(root, onProgress) {
+    const bytes = await blobs.get(root); if (!bytes) throw new Error('missing'); const is = look(bytes), sound = await decode(bytes, is.rate || 44100), channels = channelsOf(sound).map(x => x.slice()), s = { w: new Worker(new URL('./voice-worker.js', import.meta.url), { type: 'module' }), waits: new Set(), rate: sound.sampleRate, bits: is.bits <= 16 ? 16 : 24, dur: sound.duration };
+    try { const known = this.knows.get(root); Object.assign(s, await this.ask(s, 'load', { channels, rate: s.rate, tr: known, onProgress }, channels.map(x => x.buffer))); this.knows.delete(root); this.knows.set(root, s.tr); if (this.knows.size > FOUND) this.knows.delete(this.knows.keys().next().value); return s; } catch (e) { this.quit(s); throw e; }
+  }
+  /** find the notes of the recording that is open */
+  async load() {
+    const n = this.now; if (!n || this.root === n.root) return; this.shut(); const turn = this.turn; this.root = n.root; this.state = 'busy'; this.progress = 0; this.tell();
+    try { const s = await this.prepare(n.root, x => { if (this.turn === turn) { this.progress = x; this.tell(); } }); if (this.turn !== turn) return this.quit(s); this.singer = s; this.tr = s.tr; this.found = s.notes; this.state = s.notes.length ? 'ready' : 'empty'; }
+    catch (e) { if (this.turn !== turn) return; if (e.message !== 'missing') console.error(e); this.state = e.message === 'missing' ? 'missing' : 'broken'; }
+    this.version++; this.tell();
+  }
+  /** fn(notes) -> notes; more: {k, x, merge}. The notes in the song change at once, the sound follows as soon as it is sung: so undo, another edit or another song cannot lose anything */
+  edit(label, fn, { merge, ...more } = {}) {
+    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k) return false;
+    if (k > LONGER || k < 1 / LONGER) return void app.say('The recording cannot be stretched any further');
+    const plain = k === 1 && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
+    return app.edit(label, p => P.planned(p, n.name, of, plain ? { src: n.root, dur: n.long } : null), merge ? { merge: `voice ${merge}` } : {});
+  }
+
+  /** one click: this block of a recording in tune with the key of the song, x as in plan.js. Resolves with true when notes were moved */
+  async fix(clip, x = 0.5) {
+    const { app } = this; if (app.readOnly) return void app.edit(); app.select([clip], clip); if (!this.now) return false; this.load(); if (this.state === 'busy') app.say('Finding the sung notes', null, 0); const { turn } = this;
+    while (this.state === 'busy' && this.turn === turn) await new Promise(ok => setTimeout(ok, 30)); if (this.turn !== turn) return false; const show = { label: 'Show the notes', run: () => app.shell.go('voice') };
+    if (this.state !== 'ready') { app.say({ empty: 'No sung notes were found here. This works with one voice, or one instrument that plays one note at a time.', missing: 'This recording is not on this device' }[this.state] || 'This recording could not be read', null, 7000); return false; }
+    const was = this.notes, key = app.project.key; if (!this.edit('tune a recording to the key', l => P.fix(l, app.key.pcs, x), { x })) { app.say(`It is in tune with ${key} already`, show, 7000); return false; }
+    const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length; app.say(`In tune with ${key}: ${n} of ${was.length} notes moved`, show, 9000); return true;
+  }
+
+  /** a recording of the open song whose notes are ahead of its sound */
+  waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && !this.failed.has(of)) return { name, of }; } return null; }
+  async work() {
+    if (this.busy) return; this.busy = true; const { model, record } = this.app;
+    try {
+      for (let w; (w = this.waiting());) try {
+        const s = await this.sung(w.of), p = model.project; if (p?.samples[w.name]?.of !== w.of) continue; record.keep.slow.add(s.src); const { due: _, g: __, ...of } = w.of;
+        model.swap({ ...model.line, project: P.arrived(p, w.name, s, { ...of, ...(s.gain > 1.0001 ? { g: +s.gain.toFixed(4) } : {}) }) }); record.keep.fresh(s.src); clearTimeout(this.later); this.later = setTimeout(() => this.sweep(), 3000);
+      } catch (e) { if (e.message === 'left') continue; this.failed.add(w.of); if (e.message !== 'missing') console.error(e); this.app.say(e.message === 'missing' ? 'The recording this was made from is not on this device. What you hear is as it was before the change.' : 'The recording could not be sung anew. What you hear is as it was before the change.', null, 9000); }
+    } finally { this.busy = false; this.version++; this.tell(); }
+  }
+  /** from the plan and the recording: {src, dur, gain, ...} */
+  async sung(of) {
+    const mine = this.root === of.src && this.singer, s = mine || await this.prepare(of.src);
+    try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1 }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true }); } finally { if (!mine) this.quit(s); }
+  }
+  /** A sound sung anew that this device does not have is sung again. Resolves with false when that cannot be */
+  async remake(src) {
+    const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
+    try { const s = await this.sung(of), now = model.project; if (s.src !== src && now.samples[name]?.of === of) model.swap({ ...model.line, project: P.arrived(now, name, s, of) }); record.keep.fresh(s.src); return true; }
+    catch (e) { if (e.message === 'left') return this.remake(src); this.failed.add(of); if (e.message !== 'missing') console.error(e); return false; }
+  }
+  /** Every change makes a sound as long as the recording. All but the newest and those in use leave the browser again: they can be sung again at any time */
+  async sweep() {
+    const { app } = this, all = (await blobs.list()).filter(a => a.draft).sort((a, b) => (b.at || 0) - (a.at || 0)), p = app.model.project; if (!p) return; const want = new Set([...M.used(p).keys(), ...(app.model.original ? M.used(app.model.original).keys() : [])]);
+    for (const { src } of all.slice(KEPT)) if (!want.has(src)) { app.record.keep.is.delete(src); app.record.keep.slow.delete(src); await blobs.drop(src); app.player.forget(src); app.player.engine?.lost.delete(src); }
+  }
+}

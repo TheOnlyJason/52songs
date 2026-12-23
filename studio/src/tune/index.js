@@ -7,6 +7,9 @@ import { Form, h } from './form.js';
 import { Lines, WAYS, able, cannot, wayOf } from './lines.js';
 import { Bands } from './bands.js';
 import { Time } from './time.js';
+import { Voicing } from './voicing.js';
+import { Sheet } from './sheet.js';
+import { Tuning } from './tuning.js';
 import './ops.js';
 
 const round = (x, k = 1000) => Math.round(x * k) / k || 0, many = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
@@ -82,13 +85,13 @@ class Slides extends Form {
 
 /** the panel: slides of notes, or time effects */
 class Panel {
-  constructor(host, app, lines) {
-    const pages = [['slides', 'Slides', el => new Slides(el, app, lines)], ['time', 'Time effects', el => new Time(el, app)]], tabs = h('div', { className: 'seg tn-tabs', role: 'tablist' }); this.pages = new Map(); host.append(tabs);
+  constructor(host, app, lines, voice) {
+    const pages = [['slides', 'Slides', el => new Slides(el, app, lines)], ['time', 'Time effects', el => new Time(el, app)], ['voice', 'Voice', el => new Tuning(el, app, voice, () => app.shell.go('voice'))]], tabs = h('div', { className: 'seg tn-tabs', role: 'tablist' }); this.pages = new Map(); host.append(tabs);
     for (const [id, name, make] of pages) { const el = h('div', { id: `tn-${id}`, role: 'tabpanel', hidden: true }), b = h('button', { type: 'button', role: 'tab', id: `tn-tab-${id}`, 'aria-controls': el.id, onclick: () => this.open(id) }, name); el.setAttribute('aria-labelledby', b.id); tabs.append(b); host.append(el); this.pages.set(id, { b, el, make }); }
-    tabs.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...tabs.children], b = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; b.focus(); b.click(); }; this.app = app; this.open(app.state.times.length || app.state.panel === 'song' ? 'time' : 'slides');
+    tabs.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...tabs.children], b = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; b.focus(); b.click(); }; this.app = app; this.open(voice.now ? 'voice' : app.state.times.length || app.state.panel === 'song' ? 'time' : 'slides');
   }
-  open(id) { this.on = id; for (const [k, p] of this.pages) { p.el.hidden = k !== id; p.b.setAttribute('aria-selected', String(k === id)); p.b.tabIndex = k === id ? 0 : -1; if (k === id) { p.live ||= p.make(p.el); p.live.show(); } } }
-  shown() { this.pages.get(this.on).live.show(); }
+  open(id) { this.on = id; for (const [k, p] of this.pages) { p.el.hidden = k !== id; p.b.setAttribute('aria-selected', String(k === id)); p.b.tabIndex = k === id ? 0 : -1; if (k === id) { p.live ||= p.make(p.el); (p.live.shown || p.live.show).call(p.live); } } }
+  shown() { const l = this.pages.get(this.on).live; (l.shown || l.show).call(l); }
 }
 /** the mode in which the piano roll draws lines instead of moving notes */
 function slide(app, on, show) {
@@ -103,10 +106,14 @@ export function install(app) {
     b.setAttribute('aria-pressed', String(Boolean(app.state.slide))); b.disabled = Boolean(!o || o.drums || app.readOnly);
   });
   app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || app.state.panel !== 'notes') return false; if (e.key.toLowerCase() === 'g' && !e.shiftKey) { slide(app, !app.state.slide); return true; } if (e.key === 'Escape' && app.state.slide && !app.state.notes.size && !app.views.notes.drag) { app.set({ slide: false }); return true; } return false; });
-  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, help: touch => `Lets notes glide, bend or tremble: choose a slide for the selected notes, or ${touch ? 'switch on Slide beside the pencil' : 'press G'} and pull a note to where it shall arrive. Time effects: stutter, half speed, tape stop, scratch, backwards, gates and pumps, on a block, a section or any stretch.`, open: host => (panel = new Panel(host, app, lines)) });
+  const voice = new Voicing(app);
+  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, help: touch => `Lets notes glide, bend or tremble: choose a slide for the selected notes, or ${touch ? 'switch on Slide beside the pencil' : 'press G'} and pull a note to where it shall arrive. Time effects: stutter, half speed, tape stop, scratch, backwards, gates and pumps, on a block, a section or any stretch. Voice: recordings in tune and in time.`, open: host => (panel = new Panel(host, app, lines, voice)) });
   const show = id => { app.shell.show('tune'); panel?.open(id); return panel?.pages.get(id).live; }; app.tune = { show };
   app.adds.notes.push(() => app.readOnly ? [] : [{ label: 'Slides and vibrato', hint: '', off: !app.state.notes.size, run: () => show('slides') }]);
-  new Bands(app, show);
+  new Bands(app, show); app.tune.voice = voice; app.tune.fix = (clip, x) => voice.fix(clip, x);
+  const sung = () => Boolean(app.project?.tracks.some(t => t.kind === 'audio')); let had; app.on(what => { if ((what.has('project') || what.has('week') || what.has('side')) && had !== sung()) { had = sung(); app.shell.tabs(); } });
+  app.shell.desk({ id: 'voice', when: sung, name: 'Voice', order: 15, help: touch => `The sung notes of a recording, with the pitch as it was sung. Pull a note up or down to another pitch, sideways to another time; ${touch ? 'tap twice' : 'double-click'} to cut it. "Fix it to the key" in Pitch and time does it for all of them.`, open: host => { host.classList.add('tn-sheet'); const box = document.createElement('div'); host.append(box); const sheet = new Sheet(box, app, voice, () => show('voice')); voice.open_ = true; voice.load(); return sheet; } });
+  app.adds.block.push(() => { const c = app.index.clips.get(app.state.clip), q = c && app.index.pats.get(c.p); return q && app.index.tracks.get(q.track).kind === 'audio' ? [{ label: 'Fix it to the key', hint: '', run: () => voice.fix(c.id) }, { label: 'Tune this recording', hint: '', run: () => { app.shell.go('voice'); if (innerWidth >= 1100) show('voice'); } }] : []; });
   app.adds.block.push(() => app.readOnly ? [] : [{ label: 'Time effects', hint: '', off: !app.state.sel.size, run: () => show('time').where('block') }]);
   app.adds.section.push(i => app.readOnly ? [] : [{ label: 'Time effects', hint: '', run: () => show('time').where(`section ${i}`) }]);
 }

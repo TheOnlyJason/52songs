@@ -61,6 +61,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   sections: [{name, t, len, hook?, i, k?, m?}],   i: which section of the original, k: which copy of it, m: 1 = moved by the person (all three given by the page)
   master:   [{fx, a, kd}],                    effects around the whole song, outermost first
   samples:  {name: {dur, players}},           dur in seconds; more fields: `src` the file (or `own:<id>`, a file of the person's), `channels`,
+             `of`: a recording in tune, made from which one and how (`src/tune/README.md`),
             `zones` for an instrument recorded note by note (player `studio_sampler`, stereo `studio_sampler2`): [{lo, hi, root, start, end}] = the stretch of
             the file for these pitches and the pitch it was recorded at (a fraction puts it in tune), in seconds; may have `loop` [from, to], `gain`, `v` [from, to] only
             for notes of this strength, `key` a drum of a kit, `tone` Hz, and how it dies away while held: `wait` s, then `fade` s down to `low` dB.

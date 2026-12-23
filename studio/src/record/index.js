@@ -34,7 +34,7 @@ export function install(app) {
   const replace = src => pick(async ([f]) => {
     app.say(`Reading "${f.name}"`, null, 0); let s; try { s = await take(f); } catch (e) { return app.say(e.plain ? e.message : `"${f.name}" could not be read.`, null, 9000); } const name = used(p()).get(src), old = p().samples[name]; if (!old) return app.say('Another song is open now: nothing was changed');
     const go = () => { if (app.edit('find a recording again', q => M.swapSound(q, src, s.src, s.dur))) { keep.fresh(s.src); app.say(`"${f.name}" is in its place now`); } };
-    if (s.src === src) { keep.fresh(src); return app.say(`"${f.name}" is back`); } if (Math.abs(s.dur - old.dur) < 0.2) return go(); const box = document.createElement('p'); box.textContent = `"${f.name}" lasts ${s.dur.toFixed(1)} seconds, the one that is missing ${old.dur.toFixed(1)}. Is it the right file?`; dialog('Another length', box, [{ label: 'Use it', run: go }, { label: 'Leave it', main: true }]);
+    if (s.src === old.of?.src) { keep.fresh(s.src); keep.retry(src); return app.say(`"${f.name}" is back`); } if (s.src === src) { keep.fresh(src); return app.say(`"${f.name}" is back`); } if (Math.abs(s.dur - old.dur) < 0.2) return go(); const box = document.createElement('p'); box.textContent = `"${f.name}" lasts ${s.dur.toFixed(1)} seconds, the one that is missing ${old.dur.toFixed(1)}. Is it the right file?`; dialog('Another length', box, [{ label: 'Use it', run: go }, { label: 'Leave it', main: true }]);
   }, false);
 
   // ---- fades and rows, by menu and key
