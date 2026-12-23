@@ -1,4 +1,3 @@
-// A phrase is [{q: beat within it, n: pitch, l: beats, v}], one note at a time, `len` beats long.
 import { luck } from './band.js';
 const mod = (a, n) => ((a % n) + n) % n, clamp = (x, a, b) => Math.min(Math.max(x, a), b), R = x => Math.round(x * 1e4) / 1e4;
 export const LOW = 60, HIGH = 86;

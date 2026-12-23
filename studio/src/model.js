@@ -408,6 +408,8 @@ export function heal(p) {
   }
   return gone.size ? { ...p, clips: p.clips.filter(c => !gone.has(c.id)).map(c => grown.get(c.id) || c) } : p;
 }
+// what now lies before the song begins is cut off: moved to the beginning it would sound at the wrong time
+export function fromStart(p) { const early = p.clips.filter(c => c.t < -EPS); if (!early.length) return p; const [q, made] = splitClips(p, early.map(c => c.id), 0), late = new Set(made); return { ...q, clips: q.clips.filter(c => c.t > -EPS).map(c => late.has(c.id) || c.t < 0 ? tidy({ ...c, t: Math.max(c.t, 0), cut: 0 }) : c) }; }
 export function insertTime(p, at, len) {
   const q = linesIn(cutAt(p, at), at, len), mv = t => t >= at - EPS ? round(t + len) : t;
   return { ...q, ...(q.times ? { times: X.open(q.times, at, len) } : {}), length: q.length + len, clips: inOrder(q.clips.map(c => sideOf(q, c, at) > 0 ? { ...c, t: round(c.t + len) } : c)), sections: q.sections.map(s => ({ ...s, t: mv(s.t) })),
@@ -415,18 +417,18 @@ export function insertTime(p, at, len) {
 }
 export function removeTime(p, at, len) {
   const end = at + len, q = linesOut(cutAt(cutAt(p, at), end), at, len), mv = t => t >= end - EPS ? round(t - len) : Math.min(t, at), gone = t => t >= at - EPS && t < end - EPS;
-  return { ...q, ...(q.times ? { times: X.close(q.times, at, len) } : {}), length: Math.max(q.length - len, q.bar), clips: inOrder(q.clips.filter(c => !(sideOf(q, c, at) > 0 && sideOf(q, c, end) < 0)).map(c => sideOf(q, c, end) > 0 ? { ...c, t: Math.max(round(c.t - len), 0) } : c)), sections: q.sections.filter(s => !gone(s.t)).map(s => ({ ...s, t: mv(s.t) })),
-    tracks: windows(q, on => on.filter(w => !(part(p, w, at) > 0 && part(p, w, end) < 0)).map(w => part(p, w, end) > 0 ? [Math.max(round(w[0] - len), 0), round(w[1] - len)] : part(p, w, at) < 0 ? w : [mv(w[0]), mv(w[1])])) };
+  return fromStart({ ...q, ...(q.times ? { times: X.close(q.times, at, len) } : {}), length: Math.max(q.length - len, q.bar), clips: inOrder(q.clips.filter(c => !(sideOf(q, c, at) > 0 && sideOf(q, c, end) < 0)).map(c => sideOf(q, c, end) > 0 ? { ...c, t: round(c.t - len) } : c)), sections: q.sections.filter(s => !gone(s.t)).map(s => ({ ...s, t: mv(s.t) })),
+    tracks: windows(q, on => on.filter(w => !(part(p, w, at) > 0 && part(p, w, end) < 0)).map(w => part(p, w, end) > 0 ? [Math.max(round(w[0] - len), 0), round(w[1] - len)] : part(p, w, at) < 0 ? w : [mv(w[0]), mv(w[1])])) });
 }
-function copyRange(p, at, len) {
+export function copyRange(p, at, len) {
   const end = at + len, q = cutAt(cutAt(p, at), end);
   return { clips: q.clips.filter(c => within(c, at, end, q.bar)), sections: q.sections.filter(s => s.t >= at - EPS && s.t < end - EPS), on: q.tracks.map(t => t.fx.map(u => (u.on || []).filter(w => within(span(w), at, end, q.bar)))), times: X.taken(q.times || [], at, len), at, len, from: p };
 }
 const copyId = (id, k) => k ? `${id.replace(/~\d+$/, '')}~${k}` : id;
 function pasteRange(p, at, r, k = 0) {
   const d = at - r.at, sh = t => Math.max(round(t + d), 0), taken = new Set(p.clips.map(c => c.id)), name = c => { let id = copyId(c.id, k); if (taken.has(id)) id = uid('c'); taken.add(id); return id; };
-  return linesOver({ ...p, ...(r.times.length ? { times: X.grown([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: sh(c.t) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
-    tracks: p.tracks.map((t, i) => r.on[i].some(o => o.length) ? { ...t, fx: t.fx.map((u, j) => r.on[i][j].length ? { ...u, on: [...u.on, ...r.on[i][j].map(([a, b]) => [sh(a), sh(b)])].sort((x, y) => x[0] - y[0]) } : u) } : t) }, r.from, r.at, r.len, at);
+  return linesOver(fromStart({ ...p, ...(r.times.length ? { times: X.grown([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: round(c.t + d) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
+    tracks: p.tracks.map((t, i) => r.on[i].some(o => o.length) ? { ...t, fx: t.fx.map((u, j) => r.on[i][j].length ? { ...u, on: [...u.on, ...r.on[i][j].map(([a, b]) => [sh(a), sh(b)])].sort((x, y) => x[0] - y[0]) } : u) } : t) }), r.from, r.at, r.len, at);
 }
 /** once more, right after it. The copy knows its section (`i`) and its number (`k`), and so do its blocks: their names end in ~k */
 export function repeatSection(p, i) {

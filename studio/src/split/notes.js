@@ -23,21 +23,31 @@ export function follow(x, n, range = RANGES.bass, rate = 44100) {
   const pitch = new Float64Array(T); if (T) for (let t = T - 1, i = cost[t].indexOf(Math.min(...cost[t])); t >= 0; t--) { pitch[t] = i ? sets[t][i - 1][0] : 0; i = from[t][i]; } return { pitch, level, r: 100 };
 }
 
-export function notes({ pitch, level }, { least = 0.06, rise = 4 } = {}) {
-  const T = pitch.length; let a = 0, b = 0; for (const p of pitch) if (p) { a += Math.cos(2 * Math.PI * p); b += Math.sin(2 * Math.PI * p); } const off = Math.atan2(b, a) / (2 * Math.PI), out = [], K = Math.round(least * 100);
-  const mid = new Float64Array(T); for (let t = 0; t < T; t++) if (pitch[t]) { const w = []; for (let k = Math.max(t - 3, 0); k <= Math.min(t + 3, T - 1); k++) if (pitch[k]) w.push(pitch[k]); mid[t] = w.sort((p, q) => p - q)[w.length >> 1] - off; }
+const TUNED = 0.6;   // below this the pitches are scattered: somebody sings unevenly, and a common shift would only move the errors
+function tuning(list) {
+  let a = 0, b = 0, all = 0; for (const o of list) { const w = o.to - o.t; a += w * Math.cos(2 * Math.PI * o.p); b += w * Math.sin(2 * Math.PI * o.p); all += w; } return all && Math.hypot(a, b) / all > TUNED ? Math.atan2(b, a) / (2 * Math.PI) : 0;
+}
+const median = l => [...l].sort((p, q) => p - q)[l.length >> 1];
+
+export function notes({ pitch, level }, { least = 0.06, rise = 4, sung = true, quietest = sung ? 36 : 26 } = {}) {
+  const T = pitch.length, out = [], K = Math.round(least * 100), RECENT = 25;
+  const mid = new Float64Array(T); for (let t = 0; t < T; t++) if (pitch[t]) mid[t] = median(pitch.slice(Math.max(t - 3, 0), t + 4).filter(Boolean));
   const attack = new Uint8Array(T); for (let t = 4; t < T - 3; t++) { const up = level[t + 2] - Math.min(level[t - 1], level[t - 2], level[t - 3], level[t - 4]), step = level[t + 1] - level[t - 1]; if (up > rise && step >= level[t] - level[t - 2] && step >= level[t + 2] - level[t]) attack[t] = 1; }
   // The pitch is clear only some time after the note has begun.
   const begin = (t, floor) => { let k = t; while (k > floor && t - k < 8 && level[k - 1] < level[k] - 0.3) k--; if (k === t) for (let j = t - 1; j > floor && t - j < 6; j--) if (level[j + 1] - level[j - 1] > rise) { k = j; while (k > floor && t - k < 8 && level[k - 1] < level[k] - 0.3) k--; break; } return k; };
-  let now = null; const end = t => { if (now && t - now.t >= K) { const w = Array.from(mid.subarray(now.t, t)).sort((p, q) => p - q); out.push({ t: begin(now.t, out.at(-1)?.to ?? 0), to: t, n: Math.round(w[w.length >> 1]), p: w[w.length >> 1] }); } now = null; };
+  let from = -1; const end = t => { if (from >= 0 && t - from >= K) out.push({ t: begin(from, out.at(-1)?.to ?? 0), to: t, p: median(mid.subarray(from, t)) }); from = -1; };
   for (let t = 0; t < T; t++) {
-    if (!mid[t]) { end(t); continue; } if (!now) { now = { t, n: Math.round(mid[t]) }; continue; }
-    if (attack[t] && t - now.t >= 4) { end(t); now = { t, n: Math.round(mid[Math.min(t + 3, T - 1)] || mid[t]) }; continue; }
-    if (Math.abs(mid[t] - now.n) > 0.65) { let k = t; while (k < T && mid[k] && Math.abs(mid[k] - now.n) > 0.55 && k - t < K) k++; if (k - t >= Math.min(K, 5)) { const n = Math.round(mid[Math.min(t + 3, k - 1)]); if (n !== now.n) { if (t - now.t < K) now = { t: now.t, n }; else { end(t); now = { t, n }; } } } }
+    if (!mid[t]) { end(t); continue; } if (from < 0) { from = t; continue; } if (attack[t] && t - from >= 4) { end(t); from = t; continue; }
+    // a voice slides into its note: until the note is old enough there is nothing to leave
+    if (t - from < K) continue; const here = median(mid.subarray(Math.max(from, t - RECENT), t)); if (Math.abs(mid[t] - here) <= 0.65) continue;
+    let k = t; while (k < T && mid[k] && Math.abs(mid[k] - here) > 0.55 && k - t < K) k++; if (k - t >= Math.min(K, 5)) { end(t); from = t; }
   }
-  end(T);
+  end(T); const struck = t => attack[t] || attack[t - 1] || attack[t + 1];
   // where two notes overlap, the pitch passes through something that nobody played
-  for (let i = out.length - 1; i >= 0; i--) { const o = out[i], l = out[i - 1], r = out[i + 1], len = o.to - o.t; if (len < 22 && r && r.t - o.to < 4 && r.n - o.n > 9 && (!l || l.n - o.n > 9 || o.t - l.to > 10) || len < 11 && r && r.t - o.to < 2 && Math.abs(r.n - o.n) <= 2 && !attack[r.t] && !attack[r.t - 1] && !attack[r.t + 1]) { r.t = o.t; out.splice(i, 1); } }
-  const loud = out.map(o => { let m = -200; for (let t = o.t; t < o.to; t++) m = Math.max(m, level[t]); return m; }), top = [...loud].sort((p, q) => q - p)[Math.floor(loud.length / 10)] ?? 0;
-  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: o.n, p: o.p, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1) })).filter((_, i) => loud[i] > top - 26) };
+  for (let i = out.length - 1; i >= 0; i--) { const o = out[i], l = out[i - 1], r = out[i + 1], len = o.to - o.t; if (len < 22 && r && r.t - o.to < 4 && r.p - o.p > 8.5 && (!l || l.p - o.p > 8.5 || o.t - l.to > 10) || len < 11 && r && r.t - o.to < 2 && Math.abs(r.p - o.p) <= 2.4 && !struck(r.t)) { r.t = o.t; out.splice(i, 1); } }
+  // a wavering voice is one note; a bass that repeats its note in a full mix often shows no attack
+  if (sung) for (let i = out.length - 1; i > 0; i--) { const l = out[i - 1], o = out[i]; if (o.t - l.to < 2 && !struck(o.t) && Math.abs(o.p - l.p) < 0.6) { l.p = (l.p * (l.to - l.t) + o.p * (o.to - o.t)) / (l.to - l.t + o.to - o.t); l.to = o.to; out.splice(i, 1); } }
+  // the same voice is up to 30 dB softer where its pitch misses the resonance of the vowel, most of all high up
+  const off = tuning(out), loud = out.map(o => { let m = -200; for (let t = o.t; t < o.to; t++) m = Math.max(m, level[t]); return m; }), top = [...loud].sort((p, q) => q - p)[Math.floor(loud.length / 10)] ?? 0;
+  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: Math.round(o.p - off), p: o.p - off, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1) })).filter((_, i) => loud[i] > top - quietest) };
 }

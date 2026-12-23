@@ -25,7 +25,7 @@ export function read(p, [from, to]) {
 // The name of the key can be wrong, or left over from another song. The notes are right.
 function heardKey(p, tracks) {
   const said = parseKey(p.key), tones = Array(12).fill(0); let sum = 0; for (const t of tracks) for (const m of t.notes) { const l = Math.min(m.l, 4); tones[mod(Math.round(m.n + (t.track.tr || 0)), 12)] += l; sum += l; }
-  if (sum < 8) return said; const best = hearKey(tones), fits = k => inside(tones, k); if (!best || fits(said) > 0.9) return said; const name = typeof best === 'string' ? best : best.name || best.key, k = typeof name === 'string' ? parseKey(name) : name; return k?.pcs && fits(k) > fits(said) + 0.08 ? k : said;
+  if (sum < 8) return said; const best = hearKey(tones), fits = k => inside(tones, k); if (!best || fits(said) > 0.97) return said; const name = typeof best === 'string' ? best : best.name || best.key, k = typeof name === 'string' ? parseKey(name) : name; return k?.pcs && fits(k) > fits(said) + 0.03 ? k : said;
 }
 function reading(p, from, to) {
   const bars = Math.max(Math.round((to - from) / p.bar), 1), end = from + bars * p.bar, tracks = new Map(), chords = chordsOf(p);
@@ -60,7 +60,7 @@ function material(p, t, from, end) {
   const notes = []; for (const c of pieces) {
     const pat = pats.get(c.p), off = c.off || 0, stop = c.t + c.len, inside = Math.abs((off + c.len) / pat.len - Math.round((off + c.len) / pat.len)) * pat.len > 1e-3, goes = inside && pieces.some(k => k.p === c.p && Math.abs(k.t - stop) < EPS && Math.abs(mod((k.off || 0) - off - c.len + 1e-3, pat.len) - 1e-3) < 2e-3);
     for (let k = Math.floor(off / pat.len + EPS); k * pat.len - off < c.len - EPS; k++) for (const m of pat.notes) {
-      const rel = k * pat.len - off + m.t; if (m.t > pat.len - EPS || rel < -EPS || rel > c.len - EPS) continue; const at = round(c.t + rel), u = c.bus ? c.bus[m.b || 0] ?? -1 : -1;
+      const rel = k * pat.len - off + m.t, begun = t.kind === 'audio' && rel < 0 && rel + m.l > EPS; if (m.t > pat.len - EPS || (rel < -EPS && !begun) || rel > c.len - EPS) continue; const at = round(c.t + (begun ? 0 : rel)), u = c.bus ? c.bus[m.b || 0] ?? -1 : -1;
       notes.push({ t: at, n: m.n + (c.tr || 0), l: inside && !goes ? Math.min(m.l, Math.max(round(stop - at), 0.05)) : m.l, v: round((m.v ?? 1) * (c.g ?? 1)), x: m.x || 0, u, w: m.w, ...(c.w === undefined ? {} : { run: round(c.w + rel) }) });
     }
   }

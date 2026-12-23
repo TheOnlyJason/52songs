@@ -32,6 +32,10 @@ export function linesOver(p, from, at, len, to) {
     q = setLine(q, id, lean([...n.filter(x => x[0] < to - EPS), [to, lineAt(n, to, -1)], ...part, ...(to + len >= p.length - EPS ? [] : [[to + len, lineAt(n, to + len)]]), ...n.filter(x => x[0] > to + len + EPS)])); } return q;
 }
 
+/** one curve out of stretches of others: {l, from, len, to}, in the order of the song */
+export const woven = parts => lean(parts.flatMap(({ l, from, len, to }) => [[to, lineAt(l, from)], ...l.filter(q => q[0] > from + EPS && q[0] < from + len - EPS).map(([b, v]) => [b - from + to, v]), ...(len < Infinity ? [[to + len, lineAt(l, from + len, -1)]] : [])]));
+export const alikeUpTo = (l, m, end) => l === m || [...new Set([0, end, ...l.map(q => q[0]), ...m.map(q => q[0])])].filter(b => b <= end + EPS).every(b => (b < EPS || Math.abs(lineAt(l, b, -1) - lineAt(m, b, -1)) < 2e-3) && (b > end - EPS || Math.abs(lineAt(l, b) - lineAt(m, b)) < 2e-3));
+
 function pieces(clips) {
   const out = []; for (const c of clips) {
     if (!c.fi && !c.fo) continue; const a = fadeIn(c), b = fadeOut(c), e = c.t + c.len, last = fadeAt(c, c.len); if (a > EPS) out.push([c.t, c.t + a, fadeAt(c, 0), fadeAt(c, a)]); if (b > EPS) out.push([e - b, e, fadeAt(c, c.len - b), last]);
