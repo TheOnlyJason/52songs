@@ -90,13 +90,19 @@ const bare = l => l.map(({ w, ...m }) => m);
 export function phrases(l, x) { const out = []; for (const m of byTime(l)) { const p = out.at(-1), last = p?.at(-1); if (p && m.t - (last.t + Math.min(last.l, 2)) < (x.M.compound ? 0.6 : 0.95) && m.t - p[0].t < 4 * x.bar) p.push(m); else out.push([m]); } return out; }
 const cellLength = x => x.bar >= 3 ? x.bar : 2 * x.bar;
 function verseRhythm(x, cell) {
-  const e = eighth(x.M), secs = 60 / x.M.p.bpm, want = Math.round(cell * (secs < 0.45 ? 1.25 : secs < 0.75 ? 1.5 : 2)), cells = Math.max(Math.floor(x.M.bars * x.bar / cell), 1);
+  const e = eighth(x.M), secs = 60 / x.M.p.bpm, hook = x.T.notes.length / Math.max(new Set(x.T.notes.map(m => Math.floor(m.t / cell + EPS))).size, 1), want = Math.max(Math.round(Math.min(cell * (secs < 0.45 ? 1.25 : secs < 0.75 ? 1.5 : 2), hook * 1.7 + 0.5)), 2), cells = Math.max(Math.floor(x.M.bars * x.bar / cell), 1);
   const taken = Array.from({ length: cells }, (_, k) => [...new Set(x.T.notes.filter(m => m.t >= k * cell - EPS && m.t < (k + 1) * cell - EPS).map(m => round(Math.round((m.t - k * cell) / e) * e)))].filter(t => t < cell - EPS)).sort((a, b) => Math.abs(a.length - want) - Math.abs(b.length - want));
   const spots = new Set(taken[0].length ? taken[0] : [0]); while (spots.size > want + 1) spots.delete([...spots].filter(t => !onBeat(t)).at(-1) ?? [...spots].at(-1));
   while (spots.size < want) { const l = [...spots, cell].sort((p, q) => p - q); let gap = l[0], at = 0; for (let i = 0; i + 1 < l.length; i++) if (l[i + 1] - l[i] > gap + EPS) { gap = l[i + 1] - l[i]; at = l[i]; } const t = round(at + Math.max(Math.floor(gap / 2 / e + EPS), 1) * e); if (gap < 2 * e - EPS || spots.has(t)) break; spots.add(t); } return [...spots].sort((p, q) => p - q);
 }
 // Hook notes over other chords would be wrong notes, and the hook heard early is no hook any more: verse, build and bridge get tunes of their own from its rhythm and its range.
+const SHARE = { verse: 0.9, climb: 1, other: 0.9 };
+// a sparse hook would sound smaller than a busy verse before it
 function ownTune(l, x, style) {
+  const own = composed(l, x, style), power = (notes, bars) => notes.reduce((s, m) => s + m.v * m.v * (holds(x.T, m) ? Math.min(m.l, x.bar) : 0.5), 0) / bars, most = power(x.T.notes, x.M.bars) * SHARE[style], is = power(own, x.bars); if (own === l || is <= most) return own;
+  const f = Math.max(Math.sqrt(most / is), 0.4); return own.map(m => ({ ...m, v: round(m.v * f) }));
+}
+function composed(l, x, style) {
   if (!l.length || !x.T.notes.length) return l; const cell = cellLength(x), cells = Math.round(x.len / cell), e = eighth(x.M), src = x.T.notes, like = src.find(m => m.t >= 0) || src[0], mean = src.reduce((s, m) => s + m.n, 0) / src.length, peak = Math.max(...src.map(m => m.n)), level = src.reduce((s, m) => s + m.v, 0) / src.length, low = mean + x.tr - 8 >= 54 ? mean - 8 : mean + x.tr - 5 >= 54 ? mean - 5 : mean - 2, out = [];
   const above = (t, n) => { for (let k = 1; k < 9; k++) if (chordTone(x, t, n + k) === n + k) return n + k; return n; }, { w: _, run: __, ...bareNote } = like, say = (t, n, len, v = 1) => out.push({ ...bareNote, t: round(t), n, l: round(len), v: round(level * v) });
   const highest = (t, most) => { for (let n = Math.round(most); n > most - 12; n--) if (chordTone(x, t, n) === n) return n; return Math.round(most); };
