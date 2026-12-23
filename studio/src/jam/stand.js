@@ -40,6 +40,8 @@ export class Stand {
   }
   /** one note of the band: {who, t, n, v, d: seconds, x?: drum, up?, over?} */
   play(m) { if (!this.session) return; const x = m.x ? DRUMS.indexOf(m.x) : 0; this.send(m.who, { t: 0, n: m.n, l: m.d, v: m.v, ...(x > 0 ? { x } : {}) }, m.t, 60, m.up ? { up: m.up, over: m.over * (m.p || 0.5) } : null); }
+  /** a note of an earlier moment: the band's, or the person's with the sound it had */
+  replay(m) { if (!this.session) return; if (m.sound) this.send(`you-${m.sound}`, { t: 0, n: m.n, l: m.d, v: m.v }, m.t, 60); else this.play(m); }
   /** a key goes down: heard at once */
   press(n, v) { if (!this.session) return; this.release(n); const t = this.now(); this.held.set(n, { t, ids: this.send(`you-${this.sound}`, { t: 0, n, l: 8, v }, t, 60) }); }
   release(n) { const h = this.held.get(n); if (!h) return; this.held.delete(n); this.engine.send(h.ids.map(id => ['/n_set', id, 'amp_slide', 0.09, 'amp', 0]), Math.max(this.now(), h.t + SOON)); }

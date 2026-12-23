@@ -3,7 +3,7 @@ import { icon } from '../ui.js';
 export function install(app) {
   let stand = null, stage = null;
   const start = async () => {
-    if (stage) return; app.player.pause(); const [{ Stand }, { Stage }] = await modules; stand ||= new Stand(); const shut = app.shell.stage({ name: 'Live Jam', open(host) { stage = new Stage(host, { stand, shut: () => shut() }); app.jam.stage = stage; return { closed() { stage.closed(); stage = app.jam.stage = null; } }; } });
+    if (stage) return; app.player.pause(); const [{ Stand }, { Stage }] = await modules; stand ||= new Stand(); const shut = app.shell.stage({ name: 'Live Jam', open(host) { stage = new Stage(host, { stand, shut: () => shut(), make: app.songs?.start && (async song => { const week = `o${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; await app.songs.start({ ...song, week, src: week, title: app.songs.free?.(song.title) || song.title }); shut(); app.say('Your jam is a song now. It is in the song menu, under My songs'); }) }); app.jam.stage = stage; return { closed() { stage.closed(); stage = app.jam.stage = null; } }; } });
   };
   const modules = Promise.all([import('./stand.js'), import('./stage.js')]); modules.catch(() => {});
   app.jam = { start, stage: null };
