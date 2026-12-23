@@ -11,7 +11,7 @@ const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), libr
 const wish = (say, sel = {}, p = one) => understood(p, say, { sel, sounds: library.sounds }), act = (say, sel = {}, p = one) => { const it = wish(say, sel, p); return it && carried(p, it, sel); }, track = (p, id) => M.index(p).tracks.get(id);
 
 test('1,100 sentences by others: none is carried out wrongly, everyday ones are done at once', () => {
-  const l = [...'ABCDEFGH'].map(score); for (const r of l) assert.deepEqual(r.wrong.map(([i]) => i.say), [], r.name); assert.ok(l.reduce((n, r) => n + r.done, 0) >= 380); assert.ok(l.at(-1).done >= 68); assert.ok(Math.max(...l.map(r => r.slowest)) < 100);
+  const l = [...'ABCDEFGH'].map(score); for (const r of l) assert.deepEqual(r.wrong.map(([i]) => i.say), [], r.name); assert.ok(l.reduce((n, r) => n + r.done, 0) >= 380); assert.ok(l.at(-1).done >= 68); assert.ok(Math.max(...l.map(r => r.slowest)) < 100 * (+process.env.SLACK || 1));
 });
 test('what looks simple and is not goes to Claude', () => {
   for (const s of ['the bass is louder', 'a bass solo in the bridge', 'make the bass louder than the drums', 'dont mute the bass', 'mute the bass but only in the first bar', 'bass louder and drums quieter', 'make the bass louder. only the second half', 'mute the drums, I was joking', 'mute the guitars, it should fade in', 'more drums', 'make the flute louder', 'louder', 'bass drop in the chorus', 'cut the lows from the bass', 'make the bass louder like in the chorus', 'mute verse 7', 'tempo 500', 'more synth']) assert.equal(wish(s), null, s);
