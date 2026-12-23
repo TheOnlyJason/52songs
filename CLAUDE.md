@@ -25,12 +25,15 @@ Nobody in this environment can listen. Two tools stand in for ears; use both.
 ```bash
 bash tools/setup_audio.sh             # once per container (installs Sonic Pi 3.2.2, JACK, sox, ffmpeg)
 ruby tools/check.rb  week-XX/song.rb  # 2-5 s: fast dry run + musical lint. Use it constantly while writing.
-ruby tools/render.rb week-XX/song.rb --vox  # real time (song length + ~30 s; use a 400000 ms timeout): audio + mix report
+ruby tools/render.rb week-XX/song.rb --vox --fast  # 15-30 s: audio + mix report, rendered offline. Use it while mixing.
+ruby tools/render.rb week-XX/song.rb --vox  # real time (song length + ~30 s; use a 400000 ms timeout): the same, for the final render
 ```
 
 `check.rb` runs the script in a real Sonic Pi runtime with time fast-forwarded (identical events to real playback, no audio). It reports every Sonic Pi error, then prints: the section table with layers per section, the chords heard bar by bar, a **lead sheet** (every sung syllable with its bar:beat position, pitch and the harmony under it), syllable/note mismatches, melody-vs-chord semitone clashes, clashes between accompaniment layers, key fit, vocal range, hook length and placement, verse-vs-chorus lift, and a line-by-line comparison with `lyrics.md`. It writes `check-report.txt` and `trace.json` (every event with time, synth, note, amp; git-ignored) next to the song. `--full` prints untruncated lists.
 
 `render.rb` plays the script in real time, fails with the Sonic Pi error message if the script errors, and otherwise prints a mix report (duration, peak, RMS, limiter-hot %, spectral balance, 5 s loudness timeline, timing warnings) and writes `preview.mp3`, `spectrogram.png` and `render-report.txt` (the last two git-ignored; open the spectrogram with the Read tool to see the arrangement). With `--vox` it also renders the vocal guide on its own and reports, section by section, how loud the guide is against the backing, full band and in the 300 Hz-5 kHz range where a lead has to cut through: the direct test for a buried or masked melody. Use `--vox` for every render that decides whether the mix is done.
+
+`--fast` renders offline: it runs the script fast-forwarded like `check.rb`, then `tools/nrt.py` rebuilds the audio engine session from the logged events and `scsynth -N` renders it. Files, report and `--vox` are the same as in real time, and so is the sound: over 13 songs the overall level differed by at most 0.05 dB and 5 s windows by less than 0.5 dB, except where real-time renders differ that much from each other (noise-based sounds, low piano chords: up to 1 dB). What it cannot show is whether Sonic Pi keeps up with the script (the report's TIMING lines). So mix with `--fast`, and make the last render of a finished song, the one committed as `preview.mp3`, without it.
 
 `python3 tools/fingerprint.py week-XX` compares a week with every other finished week (tempo, key, chord loops, drum kit and patterns, synth palette, vocal-guide voice, hook contour) and lists its nearest neighbours; without an argument it prints all fingerprints and the most similar pairs.
 
