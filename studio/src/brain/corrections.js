@@ -34,8 +34,11 @@ export function setKey(p, name) { const k = readKey(name); if (!k) throw new Err
 
 /** bars went in or out: what was said about chords goes with its bar. to(bar): its new number, or null when it is gone. p: the song before, q: after */
 export function carried(p, q, to) {
-  if (!plain(p.brain?.chords)) return q; const l = []; for (let b = 1; b <= Math.ceil(p.length / p.bar - 1e-4); b++) { const name = said(p, b), n = name && to(b); if (n) l.push([n, name]); }
-  let r = keep(q, { chords: null }); for (const [b, name] of l) r = put(r, 'chords', placeOf(r, b), name); const mine = new Set(l.map(x => x[0])); for (let b = 1; b <= Math.ceil(q.length / q.bar - 1e-4); b++) if (!mine.has(b) && said(r, b)) r = put(r, 'chords', placeOf(r, b), ''); return tidy(r, 'chords');
+  if (!plain(p.brain?.chords)) return q; const l = new Map(); for (let b = 1; b <= Math.ceil(p.length / p.bar - 1e-4); b++) { const name = said(p, b), n = name && to(b); if (n) l.set(n, name); } return named(q, l);
+}
+/** the project with exactly these chords named by the person: Map bar -> 'Am7'. For a tool that lays out the bars anew */
+export function named(q, l) {
+  let r = keep(q, { chords: null }); for (const [b, name] of l) r = put(r, 'chords', placeOf(r, b), name); for (let b = 1; b <= Math.ceil(q.length / q.bar - 1e-4); b++) if (!l.has(b) && said(r, b)) r = put(r, 'chords', placeOf(r, b), ''); return tidy(r, 'chords');
 }
 /** the whole song went up or down (its key is the new one already): the chords and the key that were corrected go along */
 export function transposed(p, by) {

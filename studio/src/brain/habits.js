@@ -4,7 +4,7 @@ const EACH = 160, ALL = 700, plain = o => o !== null && typeof o === 'object' &&
 export const empty = () => ({ v: 1, log: [], off: {}, own: [] });
 let serial = 0;
 /** only short words, numbers and yes or no are kept: nothing the person wrote ends up here */
-function small(data) { const out = {}; for (const [k, v] of Object.entries(plain(data) ? data : {}).slice(0, 14)) if (/^[a-z]\w{0,20}$/i.test(k) && !['e', 'at', 'id'].includes(k) && (num(v) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 40))) out[k] = num(v) ? Math.round(v * 1000) / 1000 : v; return out; }
+function small(data) { const out = {}; for (const [k, v] of Object.entries(plain(data) ? data : {}).slice(0, 14)) if (/^[a-z]\w{0,20}$/i.test(k) && !['e', 'at', 'id', 'title', 'text'].includes(k) && (num(v) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 40))) out[k] = num(v) ? Math.round(v * 1000) / 1000 : v; return out; }
 /** a diary from the browser or the database, whatever state it is in */
 export function mended(d) {
   if (!plain(d)) return empty(); const log = (Array.isArray(d.log) ? d.log : []).filter(x => plain(x) && typeof x.e === 'string' && num(x.at) && typeof x.id === 'string'), off = Object.fromEntries(Object.entries(plain(d.off) ? d.off : {}).filter(([, t]) => num(t))), own = (Array.isArray(d.own) ? d.own : []).filter(n => plain(n) && typeof n.text === 'string' && typeof n.i === 'string').map(n => ({ i: n.i, text: n.text.slice(0, 200), at: num(n.at) ? n.at : 0, ...(n.gone ? { gone: 1 } : {}) }));
@@ -38,7 +38,7 @@ export const stated = (d, text, at = Date.now()) => { text = String(text).trim()
 const sum = l => l.reduce((a, x) => a + x, 0), mid = l => { const s = [...l].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; }, at = (l, q) => { const s = [...l].sort((a, b) => a - b); return s[Math.round((s.length - 1) * q)]; };
 const top = l => { const n = new Map(); for (const x of l) n.set(x, (n.get(x) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
 /** one idea or change counts once: kept when at least half of it stayed */
-const kept = x => x.of > 0 ? (x.kept || 0) / x.of >= 0.5 : Boolean(x.kept);
+const kept = x => typeof x.kept === 'boolean' ? x.kept : x.of > 0 ? (x.kept || 0) / x.of >= 0.5 : Boolean(x.kept);
 const rate = l => ({ k: l.filter(kept).length, n: l.length }), share = r => (r.k + 1) / (r.n + 2);
 const normal = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), p = 0.3989423 * Math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
 /** how sure it is that the first is kept more often than the second */

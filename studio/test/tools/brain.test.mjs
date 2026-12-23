@@ -84,3 +84,7 @@ test('corrections when the song is rearranged or transposed', async () => {
   p = M.repeatSection(fix.setKind(one, 3, 'verse'), 3); p = fix.setKind(p, 4, null); assert.deepEqual(facts(p).sections.slice(3, 5).map(s => s.kind), ['verse', 'hook']); const [undo] = fix.corrections(p); assert.equal(fix.corrections(undo.undo(M.moveSection(p, 3, -1))).length, 0, 'taken back after a move');
   p = fix.setChord(one, 36, 'C G/B'); assert.equal(at(p, 36), 'C G/B'); assert.deepEqual(list(p), ['Bar 36: C G/B']); assert.equal(fix.setKey(one, 'G# major').key, 'Ab major'); for (const [a, b] of [['E7#9', 'E7'], ['A7b9', 'A7'], ['Cmaj13', 'Cmaj9'], ['A(add9)', 'Aadd9'], ['Am(maj7)', 'Ammaj7']]) assert.equal(readChord(a)?.name, b);
 });
+test('the Arranger keeps what was corrected, in the bars it lays out anew', async () => {
+  const { asPlan } = await import('../../src/arrange/again.js'), { build } = await import('../../src/arrange/build.js'), p = fix.setKind(fix.setChord(one, 37, 'Amaj7'), 1, 'bridge'), a = asPlan(p); assert.deepEqual(fix.corrections(build(p, a)).map(c => `${c.where}: ${c.now}`), ['Verse 1: Bridge', 'Bar 37: Amaj7']);
+  const less = build(p, { ...a, sections: a.sections.slice(1) }), l = fix.corrections(less).filter(c => c.what === 'chord').map(c => `${c.where}: ${c.now}`); assert.deepEqual(l, ['Bar 27: Amaj7']);
+});

@@ -70,7 +70,7 @@ Report what the person did, once, when it is settled: after they kept or took ba
 
 ```js
 app.brain.learn('ghost', { kept: 3, of: 4, role: 'lead', density: 5, than: 8 })     // Ghostwriter: of 4 bars offered 3 stayed; 5 notes per bar where the loop has 8. density may also be 'sparse' or 'busy'
-app.brain.learn('take', { tool: 'doctor', kept: 2, of: 3, about: 'bass' })          // any tool that proposes: how many of its changes stayed. tool: chat ghost arrange doctor sounds jam rack tune
+app.brain.learn('take', { tool: 'doctor', kept: 2, of: 3, about: 'bass' })          // any tool that proposes: how many of its changes stayed, or kept: true or false for the whole. tool: chat ghost arrange doctor sounds jam rack tune
 app.brain.learn('after', { tool: 'chat', what: 'softer' })                          // what they changed by hand afterwards: softer louder shorter longer fewer more lower higher earlier later slower faster
 app.brain.learn('swing', { amount: 58 })                                            // the swing they settled on, in percent; 50 is straight
 app.brain.learn('sound', { kind: '808', sound: '808-deep', name: 'Deep 808', wish: 'darker' })   // a sound they kept; wish, when they asked for it: darker or brighter

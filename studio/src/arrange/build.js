@@ -1,6 +1,8 @@
 // Plan -> song. Every section takes its bars from the take (or from a stretch of its own), each instrument plays them its way, and the ends lead over to
 // what comes next. Bars that stay as they are remain the person's own loops; bars that change become new loops, and equal bars share one. Pure functions.
 import { addTrack, index, round } from '../model.js';
+import { named } from '../brain/corrections.js';
+import { said } from '../brain/harmony.js';
 import { EPS, WEIGHT, mod, read } from './cast.js';
 import { fill, hush, leadIn, played, ring, stir, turn, whole } from './moves.js';
 
@@ -82,7 +84,7 @@ export function build(p, plan) {
 function curves(p, q, secs, plan) {
   const all = secs.every(e => e.S.same), move = lines => { if (!all) return undefined; const out = {}; for (const k in lines) { const l = lines[k], at = t => { const j = l.findIndex(e => e[0] > t); if (j < 0) return l.at(-1)[1]; if (!j) return l[0][1]; const [a, x] = l[j - 1], [b, y] = l[j]; return x + (y - x) * (t - a) / (b - a || 1); }; out[k] = secs.flatMap(({ S, t, len }) => { const [a] = takeOf(plan, S), o = a + (S.at || 0) * p.bar; return [[t, round(at(o))], ...l.filter(e => e[0] > o + EPS && e[0] < o + len - EPS).map(e => [round(e[0] - o + t), e[1]]), [round(t + len - 0.01), round(at(o + len - 0.01))]]; }); } return out; };
   const bend = o => { if (!o?.lines) return o; const { lines, ...rest } = o, l = move(lines); return l ? { ...rest, lines: l } : rest; }; let r = q.tracks.some(t => t.lines) ? { ...q, tracks: q.tracks.map(bend) } : q; if (r.mix?.lines) r = { ...r, mix: bend(r.mix) };
-  if (r.brain?.chords) { const chords = {}; for (const { S, M, t } of secs) for (let b = 0; b < S.bars; b++) { const c = r.brain.chords[Math.round(M.from / p.bar) + mod((S.at || 0) + b, M.bars) + 1]; if (c !== undefined) chords[Math.round(t / p.bar) + b + 1] = c; } r = { ...r, brain: { ...r.brain, chords } }; }
+  if (r.brain?.chords) { const chords = new Map(); for (const { S, M, t } of secs) for (let b = 0; b < S.bars; b++) { const c = said(p, Math.round(M.from / p.bar) + mod((S.at || 0) + b, M.bars) + 1); if (c) chords.set(Math.round(t / p.bar) + b + 1, c); } r = named(r, chords); }
   return r;
 }
 /** noise that rises, a cymbal backwards, a crash: an instrument of their own, so that they can be turned down or taken out */
