@@ -12,7 +12,7 @@ const picture = style => {
 /** other ways in, for those whose tool is there */
 const WAYS = [
   { icon: 'play', name: 'Hear a finished song', about: 'Then change what you like', can: () => true, run: app => { app.set({ panel: 'song', desk: 'notes' }); app.do.song.play(); } },
-  { icon: 'record', name: 'Use a recording', about: 'A sound file of your own', tool: 'record' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
+  { icon: 'record', name: 'Sing or play into it', about: 'Microphone, guitar, or a sound file', tool: 'record' }, { icon: 'key', name: 'Play on keys', about: 'On the screen or your keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
   { icon: 'split', name: 'Take a song apart', about: 'Vocals, drums, bass, the rest', tool: 'split' }, { icon: 'chat', name: 'Ask Claude', about: 'Say what you want to hear', tool: 'chat' },
 ];
 

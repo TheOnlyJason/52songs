@@ -151,6 +151,7 @@ dialog .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-in
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } #lcd { --beat: 0 !important; } }
 
 /* beside a chat: the less used controls step back; an open tool lies over the panels */
+@media (max-height: 780px) and (min-height: 501px) and (min-width: 700px) { #rail { gap: 2px; padding-block: 6px; } #rail button { height: 46px; } #rail button.new { margin-top: 7px; } #rail button.new::before { top: -5px; } }
 @media (max-width: 1099px) { #tool { position: absolute; z-index: 5; right: 66px; top: 0; bottom: 0; width: min(380px, calc(100% - 74px)); box-shadow: -10px 0 26px #0009; } }
 @media (max-width: 1180px) { .slide > span, #new-loop span { display: none; } #new-loop { padding: 0 8px; } }
 @media (max-width: 1080px) { h1, #keyname, .slide output { display: none; } }
