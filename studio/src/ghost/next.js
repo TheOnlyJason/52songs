@@ -65,6 +65,11 @@ function fillBefore(p, S, F) {
   const s = S.find((k, i) => k.kind === 'hook' && i && k.t >= p.bar * 2 && bar(k.t - p.bar).length > 2 && flat(bar(k.t - p.bar)) === flat(bar(k.t - 2 * p.bar))); if (!s) return null;
   return { id: 'fill', ways: 2, text: `A drum fill into ${bare(s)}`, make: way => { const at = s.t - p.bar, l = bar(at), c = { bar: p.bar, compound: p.bar === 2, notes: l, track: t }, k = kit(t.rows), notes = filled(c, l, { ...k, snare: k.snare < 0 ? F.drums.snare : k.snare }, way, level(c, F.drums.snare)).map(m => ({ t: m.t, l: m.l, v: m.v, n: m.n ?? 60, x: m.i === undefined && m.x === undefined ? t.voices.findIndex(v => (v.row ?? 0) === m.row) : m.x })); return { project: lay(emptied(p, id, { t: at, len: p.bar }), id, notes, at, p.bar, 'Fill')[0], title: `A drum fill into ${bare(s)}`, note: '', from: Math.max(s.t - p.bar * 4, 0), to: s.t + p.bar * 2 }; } };
 }
+// louder is no surprise by the third hook: once, the floor goes away and comes back
+function drop(p, S, F) {
+  const hooks = S.filter(s => s.kind === 'hook'), s = hooks.at(-1); if (hooks.length < 2 || s.len < 8 * p.bar - EPS) return null; const out = F.tracks.filter(t => ['drums', 'bass', 'perc'].includes(t.part) && !t.mute), at = { t: s.t, len: 2 * p.bar }, on = out.filter(t => inside(p, t.id, at).length); if (!out.some(t => t.part === 'drums') || !on.some(t => t.part === 'drums') || !F.tracks.some(t => TUNE.has(t.part) && inside(p, t.id, at).length)) return null;
+  return { id: 'drop', ways: 2, text: `${bare(s)}: two bars almost alone, then everybody`, make: way => { let q = p; for (const t of on) if (!way || t.part !== 'bass') q = emptied(q, t.id, at); return { project: q, title: `${bare(s)} begins almost alone`, name: way ? 'The bass stays' : 'Without bass and drums', note: 'so that its third bar hits', from: Math.max(s.t - 2 * p.bar, 0), to: s.t + 6 * p.bar }; } };
+}
 function ending(p, S, F) {
   const end = round(Math.ceil(lengthOf(p) / p.bar - 0.004) * p.bar), last = S.at(-1); if (!last || last.kind === 'outro' || !F.tracks.some(t => !t.mute && inside(p, t.id, { t: end - p.bar, len: p.bar }).length)) return null;
   return { id: 'ending', ways: 1, text: 'An ending that rings out', make: () => {
@@ -95,5 +100,5 @@ function noticed(p, outstanding) {
 // Runs after every edit: nothing is worked out before make() is called.
 export function nextSteps(p, { aims = [], outstanding = [], was = null } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
-  return [...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [bridge(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
+  return [...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [bridge(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }
