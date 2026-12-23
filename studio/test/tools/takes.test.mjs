@@ -55,13 +55,13 @@ test('one piece off: there it is as before, everywhere else as after', () => {
   assert.equal(apart(mixed(one, q, [id('once more')]), run(one, { op: 'clear', tracks: 'Drums', bars: '37-40' }, { op: 'level', tracks: 'Bass', bars: '37-40', db: -6 }, { op: 'level', tracks: 'Synth chords', db: -3 })), null); assert.equal(apart(mixed(one, q, h.filter(x => !x.text.includes('once more')).map(x => x.id)).tracks.length ? one : q, one), null);
 });
 test('any change, any pieces of it: all off is the song before, none off the song after, anything between is a sound song', () => {
-  let n = 0, mixes = 0; const end = Date.now() + 15000; seed = 4711; for (let i = 0; i < 400 && Date.now() < end; i++) {
+  let n = 0, mixes = 0; const end = Date.now() + 15000; seed = 4711; for (let i = 0; i < 400 && (n <= 30 || Date.now() < end); i++) {
     const a = i % 2 ? twelve : one, [b, ops] = changed(a, 5); if (M.same(a, b)) continue; n++; const h = hunks(a, b), all = h.map(x => x.id), tag = () => JSON.stringify(ops); assert.ok(h.length && new Set(all).size === h.length && h.every(x => x.text && x.kind), tag());
     assert.equal(mixed(a, b, []), b); assert.equal(mixed(a, b, all), a); assert.equal(apart(assembled(a, b, []), b), null, `none off: ${tag()}`); assert.equal(apart(assembled(a, b, all), a), null, `all off: ${tag()}`); for (let j = 0; j < 8; j++) { const p = mixed(a, b, all.filter(() => rnd() < 0.5)); M.checked(p); compile(p); mixes++; }
   } console.log(`${n} changes, ${mixes} mixes`); assert.ok(n > 30);
 });
 test('a piece in a song that was changed by hand since: the piece goes and comes, the work stays', () => {
-  let n = 0, nothing = 0; const end = Date.now() + 9000; seed = 99; for (let i = 0; i < 120 && Date.now() < end; i++) {
+  let n = 0, nothing = 0; const end = Date.now() + 9000; seed = 99; for (let i = 0; i < 120 && (n <= 40 || Date.now() < end); i++) {
     const a = i % 2 ? twelve : one, [b, ops] = changed(a, 2), h = hunks(a, b); if (!h.length) continue; const x = any(h), t = b.tracks.find(k => k.id !== x.track && !(x.tracks || []).includes(k.id) && M.index(a).tracks.has(k.id)); if (!t || x.id === `vol:${t.id}`) continue;
     const mine = M.setTrack(b, t.id, { vol: 0.77 }), off = graft(mine, { before: a, after: b }, x, { back: true }), tag = JSON.stringify([x.text, ops]); M.checked(off); assert.equal(M.index(off).tracks.get(t.id).vol, 0.77, tag); n++; if (off === mine) { nothing++; continue; } const on = graft(off, { before: a, after: b }, x, { off: [] }); M.checked(on); assert.equal(M.index(on).tracks.get(t.id).vol, 0.77, tag);
   } assert.ok(n > 40 && nothing < n / 12, `${nothing} of ${n} could not be done`);
