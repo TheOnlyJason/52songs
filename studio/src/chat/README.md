@@ -26,4 +26,6 @@ While a change is open in Take Diff, its bar has Before, the versions, Keep and 
 
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
 
-Trials: `test/tools/ask.mjs` prints what Claude would get and takes its tool calls and its answer. Results: `test/tools/chat-trials.md`.
+Trials: `node studio/test/tools/ask.mjs` (without arguments: how to use it) stands in for Claude: `new` writes `DIR/prompt.txt`, all that Claude would read; `call` gives a tool's answer;
+`answer` ends the turn and writes `DIR/report.txt`; `next` asks on, `--back` after the last change was taken back; `--spoil` changes the song first and tells nobody. Results:
+`test/tools/chat-trials.md`. Tests: `chat.test.mjs` (Node), `chat.cjs` (browser; `SHOTS=folder` saves pictures in five sizes).
