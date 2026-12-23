@@ -229,7 +229,7 @@ export class Rack extends Board {
 }
 
 export function install(app) {
-  app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, help: 'Every instrument as a row. Click steps to build a beat; the bar numbers go on to the next bar. New song, beside the name of the song or in its menu, starts one of your own from a style. Ideas, or R, gives the chosen drum a random pattern; A, B, C beside the drums are patterns to try against each other; tap T in time to set the tempo.', open: host => app.rack = new Rack(host, app) });
+  app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, help: 'Every instrument of a section as a row. Click steps to build drums while it plays; the notes of the others open in the piano roll. Add gives you more sounds. New song, beside the name of the song or in its menu, starts one of your own from a style. Ideas, or R, gives the chosen drum a random pattern; A, B, C beside the drums are patterns to try against each other; tap T in time to set the tempo.', open: host => app.rack = new Rack(host, app) });
   // the tempo from taps: T, or the button in the tempo window. It is set once the hand rests, so nothing jumps while one taps
   const beat = tapper(); let rest = 0, told = null;
   app.tap = () => { if (app.readOnly) return void app.edit(); const now = performance.now(), v = beat(now); clearTimeout(rest); if (v) { told = v; rest = setTimeout(() => app.do.song.tempo(told), Math.min(60000 / v * 1.6, 1900)); } say(v ? `${v} beats per minute` : 'Go on tapping T in time with the beat'); return v; };
