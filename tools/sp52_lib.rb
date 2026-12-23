@@ -1,4 +1,4 @@
-# Shared client code for tools/render.rb (real-time audio) and tools/check.rb (fast dry run).
+# Shared client code for tools/render.rb (audio) and tools/check.rb (fast dry run).
 # Talks OSC/UDP to private Sonic Pi 3.2.2 servers built by tools/sp52_patch.rb in /opt/sp52.
 require 'socket'
 require 'fileutils'
@@ -54,7 +54,8 @@ module SP52Client
     boot = File.open("#{WORK}/boot.lock", "w")
     boot.flock(File::LOCK_EX)
     unless running?("jackd -r -d dummy")
-      %w[sonic-pi-server.rb scsynth jackd beam.smp].each { |p| system("pkill", "-f", p) }
+      # "scsynth -u": the servers' own engines only, not the offline renders of tools/nrt.py
+      ["sonic-pi-server.rb", "scsynth -u", "jackd", "beam.smp"].each { |p| system("pkill", "-f", p) }
       sleep 1
       spawn("jackd -r -d dummy -r 44100 -p 1024", out: "#{WORK}/jack.log", err: [:child, :out], pgroup: true)
       sleep 2
@@ -131,7 +132,7 @@ module SP52Client
       status ||= :error if err_deadline && Time.now > err_deadline
       if !status && block_given?
         verdict = yield(run_id)
-        status = :runaway if verdict == :abort
+        status = (errors.empty? ? :runaway : :error) if verdict == :abort
         status = (errors.empty? ? :done : :error) if verdict == :finished
       end
       status ||= :timeout if Time.now - t0 > max
@@ -142,6 +143,37 @@ module SP52Client
     { status: status, errors: errors.uniq, run_id: run_id, seconds: seconds, snd: snd }
   ensure
     rx&.close
+  end
+
+  # Runs code with time fast-forwarded (no audio, takes seconds). Returns [result as from run, event trace].
+  # Stops with :runaway when the song passes `max` seconds of its own time: fast-forwarded, an endless loop would
+  # fill the machine's memory within a minute.
+  def self.dry_run(code, max: 600)
+    res = trace = nil
+    with_server(:fast) do |srv|
+      last_size = nil
+      res = run(srv[:base], code, max: 90) do |run_id|
+        f = run_id && "#{srv[:trace_dir]}/job-#{run_id}.jsonl"
+        next unless f && File.exist?(f)
+        size = File.size(f)
+        song_time = File.binread(f, 4000, [size - 4000, 0].max).to_s.scan(/"t":([\d.]+)/).flatten.last.to_f
+        next :abort if size > 60_000_000 || song_time > max
+        # Fast mode cannot always rely on Sonic Pi's own "Completed run" message, so also watch the trace:
+        # the run is over once every thread that started has ended and nothing new was written for a moment.
+        verdict = nil
+        if size == last_size
+          txt = File.binread(f)   # lyrics may hold any character, whatever the locale
+          verdict = :finished if txt.scan('"k":"th"').size == txt.scan('"k":"te"').size && txt.include?('"k":"te"')
+        end
+        last_size = size
+        verdict
+      end
+      sleep 0.3
+      trace = read_trace(srv[:trace_dir], res[:run_id])
+      File.delete("#{srv[:trace_dir]}/job-#{res[:run_id]}.jsonl") rescue nil
+      kill_slot(srv[:base]) if [:runaway, :timeout].include?(res[:status]) # gives back the memory it has taken
+    end
+    [res, trace]
   end
 
   def self.read_trace(trace_dir, run_id)

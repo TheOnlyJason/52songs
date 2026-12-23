@@ -10,28 +10,7 @@ require_relative "sp52_lib"
 song = File.expand_path(ARGV[0] || abort("usage: check.rb SONG.rb [--full] [--trace-out FILE]"))
 code = File.read(song)
 dir = File.dirname(song)
-res = trace = nil
-SP52Client.with_server(:fast) do |srv|
-  last_size = nil
-  res = SP52Client.run(srv[:base], code, max: 90) do |run_id|
-    f = run_id && "#{srv[:trace_dir]}/job-#{run_id}.jsonl"
-    next unless f && File.exist?(f)
-    size = File.size(f)
-    next :abort if size > 60_000_000
-    # Fast mode cannot always rely on Sonic Pi's own "Completed run" message, so also watch the trace:
-    # the run is over once every thread that started has ended and nothing new was written for a moment.
-    verdict = nil
-    if size == last_size
-      txt = File.read(f)
-      verdict = :finished if txt.scan('"k":"th"').size == txt.scan('"k":"te"').size && txt.include?('"k":"te"')
-    end
-    last_size = size
-    verdict
-  end
-  sleep 0.3
-  trace = SP52Client.read_trace(srv[:trace_dir], res[:run_id])
-  File.delete("#{srv[:trace_dir]}/job-#{res[:run_id]}.jsonl") rescue nil
-end
+res, trace = SP52Client.dry_run(code)
 
 case res[:status]
 when :error
