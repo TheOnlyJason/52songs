@@ -5,7 +5,7 @@ import { barBeat, barOf, gridBeats, noteName, snapDown, snapTo, stepInKey } from
 export function actions(app) {
   const s = () => app.state, p = () => app.project, x = () => app.index, n = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
   const some = () => { if (s().sel.size) return [...s().sel]; app.say('Select a block first'); return null; }, noted = (k, q) => `${k}${q.id} ${[...s().notes].sort()}`;   // steps of the same kind on the same notes are one step to undo
-  const loop = () => { const q = x().pats.get(s().pattern); if (!q) app.say('Open a loop first'); return q; };
+  const loop = () => { const q = x().pats.get(s().pattern); if (!q) app.say('Open a loop first'); else if (x().tracks.get(q.track).kind === 'audio') return void app.say('This is a recording: it has no notes'); return q; };
   /** the selected notes, or all notes of the open loop */
   const picked = q => s().notes.size ? [...s().notes] : q.notes.map(m => m.i);
   let blocksCopied = null, notesCopied = null; const undo = { label: 'Undo', now: true, run: () => app.undo() };
@@ -39,7 +39,7 @@ export function actions(app) {
     },
     /** longer or shorter by whole bars, by key */
     lengthen(dir) { const ids = some(); if (!ids) return; const under = below(ids), by = dir * (s().snap === 'auto' ? p().bar : gridBeats(p(), s().snap) || 1); if (app.edit('block length', q => ids.reduce((r, i) => { const c = M.index(r).clips.get(i); return c.len + by < 0.2 ? r : M.resizeClip(r, i, 'r', c.t + c.len + by); }, q), { merge: `ln${ids}` })) { blocks.landed(ids, under); tellBlocks(); } },
-    pitch(d) { const ids = some(); if (ids && app.edit(`pitch ${way(d)}`, q => M.transposeClips(q, ids, d), { merge: `tr${way(d)}${ids}` })) { app.hear?.(); tellBlocks(); } },
+    pitch(d) { const all = some(), ids = all && all.filter(id => M.trackOf(p(), id).kind !== 'audio'); if (all && !ids.length) return app.say('A recording keeps its pitch: higher would also be faster, and off the beat'); if (ids && app.edit(`pitch ${way(d)}`, q => M.transposeClips(q, ids, d), { merge: `tr${way(d)}${ids}` })) { app.hear?.(); tellBlocks(); } },
     setPitch(v) { const ids = some(); if (ids) app.edit('pitch', q => M.setClips(q, ids, { tr: M.shift(0, v) })); },
     level(g) { const ids = some(); if (ids) app.edit('block level', q => M.setClips(q, ids, c => { const { g: _, ...rest } = c; return Math.abs(g - 1) < 0.005 ? rest : { ...rest, g }; }), { merge: `g${ids}` }); },
     mute() { const ids = some(); if (!ids) return; const on = ids.some(i => !x().clips.get(i).mute); if (app.edit(on ? 'mute block' : 'unmute block', q => M.setClips(q, ids, { mute: on }))) tellBlocks(); },
@@ -70,7 +70,7 @@ export function actions(app) {
     /** place an existing loop, or a new empty one, on the timeline */
     place(pattern, t) { let made; if (app.edit('add block', q => { const [r, id] = M.addClip(q, pattern, t); made = id; return r; })) { app.select([made]); blocks.landed([made]); } },
     create(track, t) { let made; if (app.edit('new loop', q => { const [r, pat] = M.addPattern(q, track, p().bar >= 4 ? p().bar : p().bar * 2), [u, id] = M.addClip(r, pat, t); made = id; return u; })) { const roll = app.views.notes; app.select([made]); app.views.song?.show?.([made]); app.views.song?.revealRow?.(app.views.song.rowOfClip(made)); if (roll) { roll.auto = s().pattern; app.set({ draw: true, panel: 'notes' }); roll.show?.(); } if (!blocks.landed([made])) app.say('A new, empty loop: draw its notes with the pencil'); } },
-    open(id) { app.select([id], id); app.set({ panel: 'notes' }); app.views.notes?.show?.(); },
+    open(id) { app.select([id], id); if (M.trackOf(p(), id)?.kind === 'audio' && app.openAudio) return app.openAudio(id); app.set({ panel: 'notes' }); app.views.notes?.show?.(); },
   };
 
   const notes = {
@@ -108,7 +108,7 @@ export function actions(app) {
     },
     all() { const q = loop(); if (q) app.set({ notes: new Set(q.notes.map(m => m.i)) }); },
     none() { app.set({ notes: new Set() }); },
-    rename(name) { const q = loop(), v = name.trim(); if (q && v && v !== q.name) app.edit('rename loop', r => M.setPattern(r, q.id, { name: v.slice(0, 80) })); },
+    rename(name) { const q = x().pats.get(s().pattern), v = name.trim(); if (q && v && v !== q.name) app.edit('rename loop', r => M.setPattern(r, q.id, { name: v.slice(0, 80) })); },
     length(beats) { const q = loop(); if (!q) return; const own = () => (x().uses.get(q.id) || []).map(c => c.id), under = below(own()), was = notes.before; if (app.edit('loop length', r => M.setPatternLength(r, q.id, beats, was), { merge: `pl${q.id}` })) blocks.landed(own(), under); },
   };
 

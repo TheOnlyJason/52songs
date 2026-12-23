@@ -157,8 +157,8 @@ for vi, v in enumerate(vox_marks):
                 v["onsets"].append(dict(t=sm_["t"], note=None, dur=0.1, body=0.1, synth=sm_["name"], amp=sm_["amp"]))
         v["onsets"].sort(key=lambda o: o["t"])
     have_t = {round(o["t"], 4) for o in v["onsets"]}
-    for c in ctl:   # a glide to a new pitch (control s, note: ...) is a sung note too
-        nt = (c.get("a") or {}).get("note")
+    for c in ctl:   # a glide to a new pitch (control s, note: ...) is a sung note too; one with note_slide_shape is a bend or vibrato within the note (scripts of the studio)
+        nt = None if "note_slide_shape" in (c.get("a") or {}) else (c.get("a") or {}).get("note")
         if isinstance(nt, (int, float)) and v["t"] - 1e-6 <= c["t"] < stop - 1e-6 and descends(c["th"], v["th"]) and round(c["t"], 4) not in have_t and v["onsets"]:
             have_t.add(round(c["t"], 4))
             v["onsets"].append(dict(t=c["t"], note=nt, dur=0.3, body=0.3, synth=v["onsets"][0]["synth"], amp=v["onsets"][0]["amp"]))
