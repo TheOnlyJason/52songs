@@ -6,7 +6,7 @@ import { WAYS, waysOf } from './moves.js';
 import { build } from './build.js';
 import { best, read } from './cast.js';
 
-export const ENDS = { fill: 'drum fill', bigfill: 'long drum fill', stop: 'a moment of silence', riser: 'rising noise', swell: 'cymbal backwards', ring: 'last chord rings out' };
+export const ENDS = { fill: 'drum fill', bigfill: 'long drum fill', stop: 'a moment of silence', riser: 'rising noise', swell: 'cymbal backwards', stabs: 'the band hits together, then a breath', ring: 'last chord rings out' };
 const list = x => (Array.isArray(x) ? x : x === undefined || x === null || x === '' ? [] : String(x).split(/\s*[,+]\s*/)).map(s => String(s).trim()).filter(Boolean);
 export function fromWords(p, o, { say, places, tracksNamed }, mild = false) {   // Claude may name a way of playing that does not exist: one wrong word should not cost the person the whole plan
   const shape = o.shape && (RESHAPES.find(r => r.id === o.shape || r.name.toLowerCase() === String(o.shape).toLowerCase()) || say(`"shape" is one of ${RESHAPES.map(r => r.id).join(', ')}`)), form = o.form && (FORMS.find(f => f.id === o.form || f.name.toLowerCase() === String(o.form).toLowerCase()) || say(`"form" is one of ${FORMS.map(f => f.id).join(', ')}`)), seconds = o.seconds === undefined || o.seconds === null ? undefined : Number(o.seconds); if (seconds !== undefined && !(seconds >= 8 && seconds <= 600)) say('"seconds" has to be 8 to 600');

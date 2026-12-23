@@ -18,8 +18,8 @@ const FEELS = [
   { title: 'More air', note: 'Fewer notes, more room', drums: ['light', 'hats'], perc: ['quiet'], bass: ['held', 'simple'], chords: ['thin', 'held'], pad: ['soft'], melody: ['sparse'], counter: null, backing: null },
   { title: 'Fuller', note: 'Wider and with more on top', drums: ['open', 'crash'], bass: ['octaves'], chords: ['wide'], pad: ['wide'], melody: ['double', 'high'], counter: ['double'], backing: [] },
   { title: 'Half time', note: 'The beat takes it slower, chords one note at a time', drums: ['half'], bass: ['held'], chords: ['broken'], pad: ['held'], melody: ['verse', 'low'], counter: ['answer'] },
-  { title: 'Builds up', note: 'Begins small and gathers speed', drums: ['lift', 'build'], bass: ['held'], chords: ['fadein'], pad: ['fadein'], melody: ['sparse', 'fadein'], counter: ['late'], backing: ['late'] },
-  { title: 'Without the kick', note: 'The kick waits', drums: ['nokick'], bass: ['simple', 'held'], chords: ['drive'], melody: ['answer', 'low'] },
+  { title: 'Builds up', note: 'Begins small and gathers speed', drums: ['lift', 'build'], bass: ['held'], chords: ['fadein'], pad: ['fadein'], melody: ['climb', 'fadein'], counter: ['late'], backing: ['late'] },
+  { title: 'Without the kick', note: 'The kick waits', drums: ['nokick'], bass: ['simple', 'held'], chords: ['drive'], melody: ['other', 'low'] },
   { title: 'Bare', note: 'Only what carries it', drums: ['quiet'], perc: null, chords: null, counter: null, backing: null, pad: ['quiet'], bass: [], melody: ['soft'] },
   { title: 'Muffled, then clear', note: 'Opens slowly', drums: ['late'], perc: ['late'], bass: ['simple'], chords: ['muffled'], pad: ['muffled'], melody: ['soft'] },
 ];
