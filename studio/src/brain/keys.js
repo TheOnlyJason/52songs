@@ -34,8 +34,11 @@ const like = (h, w, k) => { let mh = 0, mw = 0; for (let i = 0; i < 12; i++) { m
 export function hearKey(tones, roots = null, last = null, first = null) {
   const sum = tones.reduce((a, x) => a + x, 0); if (sum < 1 || tones.filter(x => x > sum * 0.02).length < 3) return null; const all = [], rs = roots ? Math.max(roots.reduce((a, x) => a + x, 0), 1e-6) : 1;
   for (const [mode, w] of [['major', MAJOR], ['minor', MINOR]]) for (let k = 0; k < 12; k++) { const third = mode === 'major' ? 4 : 3; all.push({ name: `${NAMES[mode][k]} ${mode}`, tonic: k, mode, score: like(tones, w, k) + (roots ? 0.5 * roots[k] / rs + 0.15 * roots[(k + 7) % 12] / rs + 0.1 * roots[(k + 5) % 12] / rs : 0) + (last === k ? 0.12 : 0) + (first === k ? 0.08 : 0) - (tones[(k + third) % 12] < tones[(k + 7 - third) % 12] ? 0.06 : 0) }); }
-  all.sort((a, b) => b.score - a.score); return { ...all[0], sure: Math.min(Math.max((all[0].score - all[1].score) * 4, 0), 1), all };
+  all.sort((a, b) => b.score - a.score); const many = tones.filter(x => x > sum * 0.02).length, clear = Math.min(Math.max((all[0].score - all[1].score) * 4, 0), 1);
+  return { ...all[0], sure: clear * (many > 4 ? 1 : many > 3 ? 0.5 : 0.2), all };   // three or four different notes fit many keys
 }
+/** G# major is written Ab major: where a key would need double sharps, its other name */
+export function simpleKey(name) { const k = parseKey(name), l = scaleOf(k); if (new Set(l.map(n => n[0])).size === 7) return name; const m = /^\S+\s*(.*)$/.exec(name), other = [...FLATS, ...SHARPS].filter(n => mod(NATURAL[LETTERS.indexOf(n[0])] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0), 12) === k.tonic).map(n => `${n} ${m[1]}`).find(n => new Set(scaleOf(parseKey(n)).map(x => x[0])).size === 7); return other || name; }
 /** how much of the sound lies in a key, 0..1 */
 export const inside = (tones, key) => { let a = 0, s = 0; for (let i = 0; i < 12; i++) { s += tones[i]; if (key.pcs.has(i)) a += tones[i]; } return s ? a / s : 1; };
 export { parseKey };

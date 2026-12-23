@@ -1,6 +1,5 @@
 // A stand-in for what the published page gets from Claude: database, downloads, user. Its documents survive a reload of the tab.
 // With localStorage 'mock-shared' set, all windows of the browser see the same documents.
-//   window.mockMore = { sample, dictation, assets ... }: what a test (addInitScript, or later) wants claude.use(name) to give; it wins over what is here
 //   window.mock: docs() all documents, put(path, data) a write from another device, mode 'ok' | 'silent' (no answer) | 'refuse' | 'busy', saved: files offered
 (() => {
   const place = () => localStorage.getItem('mock-shared') ? localStorage : sessionStorage, load = () => JSON.parse(place().getItem('mock-docs') || '{}'), keep = d => place().setItem('mock-docs', JSON.stringify(d)), subs = [], wait = ms => new Promise(r => setTimeout(r, ms));

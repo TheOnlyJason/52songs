@@ -3,7 +3,9 @@
 // The sounds of every track become small functions, its loops texts with a word for every note, and the song a list of sections that say which
 // loops each track plays. The script triggers the events of compile(), no more and no less; test/sonicpi.test.mjs compares them one by one.
 
-import { SLOW, compile, isPitched, layerEnvelope } from '../compile.js';
+import { plain } from '../sounds/plain.js';
+import { SLOW, compile, glides, isPitched, layerEnvelope } from '../compile.js';
+import { ramps } from '../bend.js';
 import { lengthOf, notesOnly } from '../model.js';
 import { trackLevels } from '../session.js';
 import { barOf, clock, parseKey } from '../theory.js';
@@ -49,14 +51,28 @@ const kind = (la, base = 0, open) => JSON.stringify([la.y, la.p, la.m, la.dn || 
   argsOf(la).filter(([k]) => !FOLLOWS[la.m].includes(k)).map(([k, v]) => [k, open ? 0 : +v.toFixed(5)])]);
 /** slow: an attack that gives way in shorter notes, see layerEnvelope() in compile.js; spare: how much longer than such a note it may be */
 const slow = la => la.m === 's' && la.a.attack > SLOW, spare = (la, voice) => slow(la) ? la.a.attack + (la.a.sustain || 0) + (la.a.release ?? 1) - voice.len - 0.02 : 0;
+/**
+ * Notes with a pitch line (bend.js): their sounds are functions of their own, which take the number of a line in `bends`. A synth slides, a sample goes through Sonic Pi's
+ * pitch shifter, a plucked string cannot. A line in the script: the pitch it starts from, then [beat, beats it takes, semitones, shape, curve, times]; semitones [a, b]: to a, to b, to a ...
+ */
+const slides = (project, la) => la.y !== 'pluck' && glides(project, la);
+const straight = la => ({ ...la, bent: true, c: la.c?.map(({ dt, a: { dn, ...a } }) => ({ dt, a: Object.fromEntries(Object.entries(a).filter(([k]) => !k.startsWith('note_slide'))) })).filter(c => Object.keys(c.a).length) });
+function bendText(project, note) {
+  const { start, steps } = ramps(note.s, note.l, 60 / project.bpm), out = []; let run = null;
+  for (const { at, take, to, shape, curve } of steps) {
+    if (run && shape === 3 && run.shape === 3 && Math.abs(take - run.take) < 1e-6 && Math.abs(at - run.at - run.n * take) < 1e-6 && (run.n === 1 || Math.abs(to - run.to[run.n % 2]) < 1e-4)) { run.to[run.n % 2] = to; run.n++; continue; }
+    out.push(run = { at, take, to: [to], shape, curve, n: 1 });
+  }
+  return `[${[num(start, 3), ...out.map(({ at, take, to, shape, curve, n }) => { const late = at < 0.012 ? 0.012 - at : 0, l = [num(at + late), num(Math.max(take - late, 0.005)), to.length > 1 ? `[${to.map(x => num(x, 3)).join(', ')}]` : num(to[0], 3), String(shape), num(curve, 2), String(n)]; while (l.length > 3 && l.at(-1) === { 6: '1', 5: '0', 4: '3' }[l.length]) l.pop(); return `[${l.join(', ')}]`; })].join(', ')}]`;
+}
 const alike = (a, b) => a.every((la, i) => Math.abs(la.amp * b[0].amp - b[i].amp * a[0].amp) <= la.amp * b[0].amp * 3e-4);
 
 /** Single sounds of a drum track struck together that add up to another sound of the track, the parts of a stick click for example, become that sound. */
 function gather(track, notes) {
-  const out = new Set(notes), only = m => track.voices[m.x || 0].layers.length === 1 && track.voices[m.x || 0].layers[0];
+  const out = new Set(notes), only = m => !m.s && track.voices[m.x || 0].layers.length === 1 && track.voices[m.x || 0].layers[0];
   const sound = (la, n, v) => ({ kind: kind({ ...la, dn: 0 }, isSample(la) ? tuning(la) : 0), n: n + (isSample(la) ? tuning(la) : la.dn || 0), amp: la.amp * v });
   if (track.kind === 'drums') for (const [x, { layers }] of track.voices.entries()) if (layers.length > 1) for (const h of notes) {
-    if (!out.has(h) || !only(h)) continue;
+    if (h.s || !out.has(h) || !only(h)) continue;
     const [a, ...more] = layers.map(la => sound(la, 60, 1)), b = sound(only(h), h.n, h.v ?? 1), up = b.n - a.n, v = b.amp / a.amp; if (a.kind !== b.kind) continue;
     const others = more.map(w => [...out].find(o => {
       if (o === h || !only(o) || Math.abs(o.t - h.t) > EPS || (o.b || 0) !== (h.b || 0)) return false;
@@ -122,7 +138,7 @@ function neat([u, w], points) {
 function shared(groups) {
   const shapes = new Map(), out = new Set(groups), points = g => [...g.points.values()], hits = g => points(g).reduce((n, p) => n + p.n, 0), rows = g => new Set(points(g).flatMap(p => [...p.loops])).size;
   const value = (g, k) => g.layers[0].a[k] || 0, names = ([{ layers: [la] }]) => ['pan', ...argsOf(la).map(([k]) => k).filter(k => !FOLLOWS[la.m].includes(k))], differ = list => names(list).filter(k => list.some(g => value(g, k) !== value(list[0], k)));
-  for (const g of groups) if (g.layers.length === 1 && !g.choir && !slow(g.layers[0])) { const key = `${g.tune} ${kind(g.layers[0], g.base, true)}`; if (!shapes.has(key)) shapes.set(key, []); shapes.get(key).push(g); }
+  for (const g of groups) if (g.layers.length === 1 && !g.bent && !g.choir && !slow(g.layers[0])) { const key = `${g.tune} ${kind(g.layers[0], g.base, true)}`; if (!shapes.has(key)) shapes.set(key, []); shapes.get(key).push(g); }
   for (const list of shapes.values()) {
     // letters: naming the arguments takes `cost` for every hit, a function of its own about 110, and 25 for its row in every loop
     const cost = differ(list).reduce((n, k) => n + k.length + 6, 0), rare = list.filter(g => hits(g) * cost < 110 + 25 * rows(g)).sort((a, b) => hits(b) - hits(a)); if (rare.length < 3) continue;
@@ -136,15 +152,17 @@ function shared(groups) {
  * The sounds a track needs for these loops: {sounds, play}. play(note) = the hits of a note: {s: sound, n: pitch, level, d: length as counted
  * (null: the sound has its own), place: in the choir, set: the arguments the text names, [[name, value], ...], t: beat, b: effect slot}
  */
-function instrument(track, loops, name) {
-  const parts = splitVoices(track), choirs = choirsOf(track, loops, parts), drums = track.kind === 'drums', groups = [], at = new Map(), sounds = [];
-  const id = (m, i) => `${m.x || 0}/${i}/${parts[m.x || 0][i].some(la => la.m !== 'x') ? m.l : ''}`;
+function instrument(track, loops, name, bends) {
+  const parts = splitVoices(track), choirs = choirsOf(track, loops, parts), drums = track.kind === 'drums', groups = [], at = new Map(), sounds = [], bendable = parts.map(l => l.map(las => bends && las.some(la => slides(bends.project, la)) && las.map(la => slides(bends.project, la) ? straight(la) : la)));
+  const bent = (m, i) => m.s && bendable[m.x || 0][i], lines = new Map(), bendSet = m => { const k = bends.number(m); if (!lines.has(k)) lines.set(k, [['bend', k]]); return lines.get(k); };
+  const id = (m, i) => `${bent(m, i) ? 'bent' : ''}${m.x || 0}/${i}/${parts[m.x || 0][i].some(la => la.m !== 'x') ? m.l : ''}`;
   for (const q of loops) {
     const starts = [...new Set(q.notes.map(m => m.t))].sort((a, b) => a - b);
-    for (const m of q.notes) parts[m.x || 0].forEach((layers, i) => {
+    for (const m of q.notes) parts[m.x || 0].forEach((own, i) => {
+      const layers = bent(m, i) || own;
       const x = m.x || 0, base = !drums && layers.every(isSample) ? tuning(layers[0]) : 0, held = layers.some(la => la.m !== 'x');
-      const tune = Math.round((base % 1 + 1) * 100) % 100, key = [tune, choirs.get(x)?.join() ?? layers.map(la => num(la.a.pan || 0)), ...layers.map(la => kind(la, base))].join();
-      let g = groups.find(o => o.key === key && alike(layers, o.layers)); if (!g) groups.push(g = { key, layers, held, base, tune, choir: choirs.has(x), points: new Map() });
+      const tune = Math.round((base % 1 + 1) * 100) % 100, key = [bent(m, i) ? 'bent' : '', tune, choirs.get(x)?.join() ?? layers.map(la => num(la.a.pan || 0)), ...layers.map(la => kind(la, base))].join();
+      let g = groups.find(o => o.key === key && alike(layers, o.layers)); if (!g) groups.push(g = { key, layers, held, base, tune, choir: choirs.has(x), bent: Boolean(bent(m, i)), points: new Map() });
       let p = g.points.get(id(m, i));
       if (!p) {
         const env = layers.flatMap(la => { const a = layerEnvelope(la, track.voices[x], m.l); return FOLLOWS[la.m].map(k => a[k] ?? (k === 'release' ? 1 : 0)); });
@@ -153,12 +171,12 @@ function instrument(track, loops, name) {
       p.n++; p.loops.add(q); count(p.gaps, +((starts.find(t => t > m.t + EPS) ?? q.len) - m.t).toFixed(4));
     });
   }
-  for (const { layers, held, base, points, open } of shared(groups)) {
+  for (const { layers, held, base, points, open, bent: slid } of shared(groups)) {
     const ringing = held && !layers.some(la => la.m === 's'), all = [...points.values()];
     for (const law of held ? laws(all, ringing) : [{ a: 1, b: 0, f: [], own: all }]) {
       const own = law.own.sort((p, q) => q.n - p.n), first = own[0], length = p => (p.l - law.b) / law.a, lens = own.map(length);
       const s = { layers, amp: first.amp, base, x: first.x, spare: first.spare, a: law.a, b: law.b, lens, n: own.reduce((k, p) => k + p.n, 0), loops: new Set(own.flatMap(p => [...p.loops])) };
-      s.f = law.f.map((f, i) => neat(f, own.map(p => [length(p), p.env[i]]))); s.total = neat([law.a, law.b], own.map(p => [length(p), p.l])); s.choir = choirs.get(first.x); s.open = open || [];
+      s.f = law.f.map((f, i) => neat(f, own.map(p => [length(p), p.env[i]]))); s.total = neat([law.a, law.b], own.map(p => [length(p), p.l])); s.choir = choirs.get(first.x); s.open = slid ? ['bend'] : open || [];
       s.long = held && (!ringing || new Set(own.map(p => p.l)).size > 1); s.usual = ringing && s.long ? lens.find(d => d > EPS) : null; if (!s.long) s.total = [0, first.l];
       for (const p of own) at.set(p.id, { s, d: s.long ? length(p) : null, shift: Math.round(p.base - s.base), level: p.amp / s.amp, place: s.choir ? s.choir.indexOf(p.x) : 0, set: p.set });
       sounds.push(s);
@@ -179,7 +197,7 @@ function instrument(track, loops, name) {
     s.name = s.key ? `${name}_${s.key}` : name; s.track = track;
   });
   const play = m => parts[m.x || 0].map((_, i) => {
-    const p = at.get(id(m, i)), s = p.s.into || p.s; return { s, n: m.n + p.shift, level: (m.v ?? 1) * p.level / (s.full || 1), d: p.d, place: p.place, set: p.set, t: m.t, b: m.b || 0, w: m.w };
+    const p = at.get(id(m, i)), s = p.s.into || p.s; return { s, n: m.n + p.shift, level: (m.v ?? 1) * p.level / (s.full || 1), d: p.d, place: p.place, set: bent(m, i) ? bendSet(m) : p.s.open.includes('bend') ? undefined : p.set, t: m.t, b: m.b || 0, w: m.w };
   });
   for (const s of out) {   // 100 % is the level that makes the texts shortest, but no whisper
     const levels = loops.map(q => q.notes.flatMap(play).filter(h => h.s === s).sort(byTime).map(h => +h.level.toFixed(4))), all = levels.flat(), often = new Map(); for (const l of all) count(often, l);
@@ -214,7 +232,7 @@ function limitsText(s, needs) {
 function layerCode(s, full = 1) {
   const { layers, choir, open, amp, track } = s; let i = 0;
   return layers.map((la, j) => {
-    const args = new Map(isPitched(la) ? [['note', `n${plus(la.dn)}`]] : []), loud = la.amp * amp * full / layers[0].amp, level = short(loud, loud * 2e-4), follows = FOLLOWS[la.m], [values, needs] = follows.length ? envelopeText(la, s.f.slice(i, i += follows.length), s) : [];
+    const args = new Map(isPitched(la) ? [['note', `n${plus(la.dn)}${la.bent ? ' + bends[bend][0]' : ''}`]] : []), loud = la.amp * amp * full / layers[0].amp, level = short(loud, loud * 2e-4), follows = FOLLOWS[la.m], [values, needs] = follows.length ? envelopeText(la, s.f.slice(i, i += follows.length), s) : [];
     for (const [k, v] of argsOf(la)) args.set(k, num(v)); follows.forEach((k, n) => args.set(k, values[n]));
     if (slow(la)) {   // a slow attack takes what the length of the note leaves it
       const { attack } = la.a, less = s.spare[j], [u, w] = s.total, lens = s.lens.map(d => u * d + w), limits = [...lens.some(l => l + less < attack - NEAR) ? [linear([u, w + less])] : [], ...s.cut ? [`max${plus(+less.toFixed(4))}`] : []];
@@ -225,10 +243,11 @@ function layerCode(s, full = 1) {
       if (la.a.rate < 0) args.set('rate', '-1'); args.set('rpitch', `n${plus(+(tuning(la) - 60).toFixed(s.back ? 3 : 2))}`);
     }
     const pan = (choir || [null]).map(x => num((x === null ? la : track.voices[x].layers[j]).a.pan || 0));
-    if (pan.some(p => p !== '0')) args.set('pan', choir ? `[${pan.join(', ')}].ring[i]` : pan[0]); for (const k of open) args.set(k, k); args.set('amp', `${level === '1' ? '' : `${level} * `}amp`);
+    if (pan.some(p => p !== '0')) args.set('pan', choir ? `[${pan.join(', ')}].ring[i]` : pan[0]); for (const k of open) if (k !== 'bend') args.set(k, k); if (la.bent && isSample(la)) args.set('pitch', 'bends[bend][0]'); args.set('amp', `${level === '1' ? '' : `${level} * `}amp`);
     const more = (la.c || []).map(({ dt, a: { dn, ...rest } }) => {
       const change = `control s${dn === undefined ? '' : `, note: n${plus((la.dn || 0) + dn)}`}${argText(rest)}`; return dt > EPS ? `time_warp(${num(dt)}) { ${change} }` : change;
     });
+    if (la.bent) more.push(isSample(la) ? 'glide s, 0, bends[bend], :pitch' : `glide s, n${plus(la.dn)}, bends[bend]`);
     const back = s.back && !j && la.a.rate < 0 && isSample(la) && ['rpitch', 'start', 'finish'].filter(k => args.has(k) && (k !== 'finish' || la.a.finish !== undefined)).map(k => `, ${k}: ${args.get(k)}`).join('');   // a reversed cymbal leads to a beat, whatever the tempo
     const late = !back && back !== '' ? la.dt ? num(la.dt) : '' : `[${num(track.voices[s.x].len)} - sample_duration(:${la.y.slice(1)}${back}), ${num(la.dt || 0)}].max`;
     return { play: isSample(la) ? `sample :${la.y.slice(1)}` : `synth :${la.y}`, args, more, late, needs };
@@ -435,7 +454,7 @@ function playTrack(track, name, parts, { insts, sections, spb, scale }) {
 
 // ---------------------------------------------------------------- the script
 
-// a line that ends with # and a sign is only for songs with: + named arguments, ! notes that blocks cut, = a section like another, ~ a track with several ways through its effects, | bar lines
+// a line that ends with # and a sign is only for songs with: + named arguments, ! notes that blocks cut, = a section like another, ~ a track with several ways through its effects, | bar lines, ^ slides
 const HOW_TO = `# The song is the list of sections at the end. There, ROW: "BEAT LOOP" is the loop LOOP of ROW from beat BEAT of the section.
 #   Behind the name: x3 three times, +2 or -2 semitones, *80 at 80 %, from 2 = from beat 2 of the loop, for 6 = 6 beats of it
 #   for 6 also ends the notes that are still held then: max tells a sound how many beats are left; hold 8 = they may last until beat 8 #!
@@ -448,6 +467,7 @@ const HOW_TO = `# The song is the list of sections at the end. There, ROW: "BEAT
 #   | a bar line #|
 #   words: a syllable for every note, hyphens inside words, ~ one more note on a syllable, _ a note without one
 #   pan:.3 x   from here on with pan: 0.3; the function of a sound tells which arguments it takes #+
+#   bend:2 x  from here on the pitch slides along line 2 of bends: [semitones at the start, [beat, beats it takes, semitones it goes to, shape, curve, times], ...] #^
 # Sounds are functions: n, amp, len = note, level, length in beats`;
 
 const PLAYER = String.raw`# ---- The player turns the texts into notes. Nothing to change here.
@@ -534,6 +554,15 @@ define :play_hits do |hits|
   end
 end
 
+define :glide do |s, n, line, what = :note| #^
+  line.drop(1).each do |at, take, to, shape = 3, curve = 0, times = 1| #^
+    lasts = what == :pitch ? take * current_beat_duration : take   # for a sample Sonic Pi counts seconds here #^
+    times.times do |i| #^
+      time_warp(at + i * take) { control s, { what => n + [*to].ring[i], "#{what}_slide": lasts, "#{what}_slide_shape": shape, "#{what}_slide_curve": curve } } #^
+    end #^
+  end #^
+end #^
+ #^
 define :start_of do |name|   # the beat at which a section starts
   song.first(find_section(name)).sum { |_, beats| beats }
 end
@@ -548,7 +577,7 @@ define :play_blocks do |track, part = nil, only: nil|
 end`;
 
 // what Sonic Pi, Ruby and the player already call something else: no names for a track. `time` would do, but not with a sound: time_warp
-const RESERVED = 'abort and assert at beat binding bools bt buffer catch choose chord class clear clone comment control cue current dec define defonce degree density dice display doubles dup end exec exit extend factor fail find_section for format freeze get gets halves hash in inc inspect kill knit lambda like line link live load look loop loops map method methods midi mix module next not note notes octs on open or osc p pick pitch play play_blocks play_hits print proc puts quantise raise ramp rand range rdist read_block read_notes redo require reset rest retry ring rrand rt run sample scale section select self send set shuffle sing sleep song spark spawn spread start start_of status stop stretch sync synth system tap test then throw tick time trap tuplets use vector version vt wait warn when with yield';
+const RESERVED = 'abort and assert at beat bend bends binding bools bt buffer catch choose chord class clear clone comment control cue current dec define defonce degree density dice display doubles dup end exec exit extend factor fail find_section for format freeze get gets glide halves hash in inc inspect kill knit lambda like line link live load look loop loops map method methods midi mix module next not note notes octs on open or osc p pick pitch play play_blocks play_hits print proc puts quantise raise ramp rand range rdist read_block read_notes redo require reset rest retry ring rrand rt run sample scale section select self send set shuffle sing sleep song spark spawn spread start start_of status stop stretch sync synth system tap test then throw tick time trap tuplets use vector version vt wait warn when with yield';
 const title = text => `# ---- ${remark(text)}`;
 /** a list in lines of about 110 letters */
 function wrapped(open, items, close) {
@@ -571,21 +600,23 @@ function likeness(s, sections) {
 
 /** the whole script; `comfort` 3: bar lines in the loops, 2: without them, 1: sections written as `like` an earlier one, 0: hardly any indentation */
 function script(project, comfort) {
+  const lines = [], bends = { project, number(m) { const text = bendText(project, m), k = lines.indexOf(text); return (k < 0 ? lines.push(text) - 1 : k) + 1; } };
   const known = { ...project, patterns: project.patterns.map(q => ({ ...q, notes: q.notes.map(m => ({ ...m, own: m.l })) })) };   // a note that its block cuts still has to know its own length
   const song = compile(known), levels = trackLevels(project), pats = new Map(project.patterns.map(q => [q.id, q])), notes = new Map();
   for (const n of song.notes) { if (!notes.has(n.clip)) notes.set(n.clip, []); notes.get(n.clip).push(n); }
   const sections = [...project.sections].sort(byTime).map(s => ({ name: inLine(`${s.name}${s.hook && !/hook/i.test(s.name) ? ' (TIKTOK HOOK)' : ''}`), t: s.t, rows: new Map() }));
   if (!sections.length || sections[0].t > EPS) sections.unshift({ name: '', t: 0, rows: new Map() });
-  const insts = new Map(song.insts.map(i => [i.key, i])), used = new Set(RESERVED.split(' ')), samples = new Set(), mix = [], sounds = [], plays = [], silent = []; let named = false, cuts = false, part, row;   // the last two: examples for the guide
+  const insts = new Map(song.insts.map(i => [i.key, i])), used = new Set(RESERVED.split(' ')), samples = new Set(), mix = [], sounds = [], plays = [], silent = [], stiff = []; let rough = false, named = false, cuts = false, part, row;   // the last two: examples for the guide
   for (const track of project.tracks) {
     const clips = project.clips.filter(c => notes.has(c.id) && pats.get(c.p).track === track.id); if (!levels[track.id] || !clips.length) { silent.push(remark(track.name)); continue; }
     const mixed = project.tracks.some(o => o !== track && nameOf(track.id, 12).startsWith(`${nameOf(o.id, 12)}_`));   // bass_drop could be the drop sound of a track called bass
     const name = slug(mixed ? track.id.replace(/_/g, '') : track.id, 12, used), names = new Set(), loops = new Map();
     for (const c of clips) if (!loops.has(c.p)) { const q = pats.get(c.p); loops.set(c.p, { len: q.len, title: q.name || 'Loop', name: slug(q.name || 'loop', q.notes.some(n => n.w) ? 10 : 14, names), notes: gather(track, q.notes.filter(n => n.t <= q.len - EPS)) }); }
-    const own = [...loops.values()], inst = instrument(track, own, name), rings = la => la.m !== 'x';
+    const own = [...loops.values()], inst = instrument(track, own, name, bends), rings = la => la.m !== 'x';
     const all = clips.flatMap(c => notes.get(c.id)).filter(n => track.voices[n.note.x || 0].layers.some(rings)), soundsOf = n => inst.play({ ...n.note, l: n.note.own }).map(h => h.s).filter(s => s.layers.some(rings));
     for (const n of all) if (n.note.l < n.note.own) for (const s of soundsOf(n)) s.cut = cuts = true;
     for (const n of clips.flatMap(c => notes.get(c.id))) if (n.layers.some((la, j) => la.dt / song.spb > (track.voices[n.note.x || 0].layers[j].dt || 0) + EPS)) for (const h of inst.play({ ...n.note, l: n.note.own })) h.s.back = true;   // at this tempo it starts later
+    const sliding = own.flatMap(q => q.notes).filter(m => m.s).flatMap(m => track.voices[m.x || 0].layers); if (sliding.some(la => la.y === 'pluck')) stiff.push(remark(track.name)); rough ||= sliding.some(isSample);
     const blocks = blocksOf(clips, loops, notes, new Set(all.filter(n => soundsOf(n).some(s => s.cut)))); route(blocks, inst);
     const parts = partsOf(blocks), keys = new Set();
     for (const x of [...parts].sort((a, b) => b.blocks.length - a.blocks.length)) {   // the longest has the name of the track, the others that of a section too
@@ -606,17 +637,18 @@ function script(project, comfort) {
     const head = `section ${quote(s.name)}, ${num((sections[i + 1]?.t ?? end) - s.t)}${like ? `, like: ${quote(like)}` : ''}`;
     return texts.length ? [`${head}, ${note}`, ...indent(texts.map((t, j) => t + (j < texts.length - 1 ? ',' : '')))] : [`${head} ${note}`];
   });
-  const has = { '+': named, '!': cuts, '=': plan.some(l => l.includes(', like: "')), '~': Boolean(part), '|': comfort > 2 }, given = text => text.split('\n').filter(l => has[/#([+!=~|])$/.exec(l)?.[1]] ?? true).map(l => l.replace(/ *#[+!=~|]$/, '')).join('\n');
+  const has = { '+': named, '!': cuts, '=': plan.some(l => l.includes(', like: "')), '~': Boolean(part), '^': lines.length > 0, '|': comfort > 2 }, given = text => text.split('\n').filter(l => has[/#([+!=~|^])$/.exec(l)?.[1]] ?? true).map(l => l.replace(/ *#[+!=~|^]$/, '')).join('\n');
   const whole = [...plays.length && project.master || []].reverse().reduce((inner, u) => wrap(fxText(u, song.spb), inner), [...plays, 'song.each do |name, beats|', '  puts "SECTION: #{name}" if name != ""', '  sleep beats', 'end']);
   const effects = whole.join().split('with_fx').length - 1;   // Sonic Pi takes about 0.05 s for each before it goes on; what is not ready when it is due comes late
   const text = [
     ...Object.entries({ Title: project.title, Week: project.week, Genre: project.genre, BPM: num(project.bpm), Key: project.key, Meter: /bar\s*=/.test(project.meter) ? project.meter : `${project.meter} (bar = ${num(project.bar)} beats)` }).map(([k, v]) => `# ${k}: ${remark(v)}`),
     '#', '# Made with the 52songs studio: the song as it was in the page, edits included.', '# In the Sonic Pi app play it with  run_file "/full/path/to/song.rb"',
+    ...stiff.length ? [`# Plucked strings cannot slide in Sonic Pi; their notes are straight here: ${stiff.join(', ')}`] : [], ...rough ? ['# Samples that slide go through the pitch shifter of Sonic Pi: a little rougher than in the page'] : [],
     ...silent.length ? [`# Left out, because they were silent in the page: ${silent.join(', ')}`] : [],
     '#', given(HOW_TO).replace(/PART|TRACK|ROW|BEAT|LOOP/g, w => ({ ROW: 'bass', BEAT: 8, LOOP: 'verse_a', ...part, ...row })[w]), '', `use_bpm ${num(project.bpm)}`, `use_random_seed ${parseInt(project.week, 10) || 1}`, 'use_debug false',
     `use_sched_ahead_time ${Math.ceil(0.5 + effects / 15)}   # seconds from Run to the first sound: time to set up ${effects} effects`,
     ...samples.size ? [`%i[${[...samples].join(' ')}].each { |name| load_sample name }`] : [],
-    '', '# Level in % and semitones of every track', ...wrapped('mix = { ', mix, ' }'), 'loops = {}', 'song = []', ...sounds, '', given(PLAYER), '',
+    '', '# Level in % and semitones of every track', ...wrapped('mix = { ', mix, ' }'), 'loops = {}', 'song = []', ...lines.length ? [`bends = [${['nil', ...lines].join(',\n  ')}]`] : [], ...sounds, '', given(PLAYER), '',
     title('The song: length of every section in beats, and what its tracks play'), ...plan, '', title('The tracks start, inside their effects'), ...whole, '',
   ].join('\n');
   return comfort ? text : text.replace(/^ +/gm, s => s.slice(s.length / 2)).replace(/^# [a-z].*\n(?=define)|  +#(?! bar).*$/gm, '').replace(/^ \w+: "[^=\n]*/gm, l => l.replace(/, /g, ','));
@@ -628,6 +660,7 @@ export function sonicPi(whole) {
   const text = songOf(project); return project === whole ? text : `${text.trimEnd()}\n\n# The recordings of this version are not in this script: they are files of their own.\n`;
 }
 function songOf(project) {
+  project = plain(project);   // the studio's own synths are not in Sonic Pi
   const full = script(project, 3), fits = text => new TextEncoder().encode(text).length <= LIMIT;
   if (fits(full)) return full; for (const comfort of [2, 1, 0]) { const text = script(project, comfort); if (fits(text)) return text; }
   return full;   // too long in any case: then at least easy to read

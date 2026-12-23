@@ -1,7 +1,7 @@
 # Project Brain
 
 What every tool of the studio knows about the song and about the person. A tool reads `app.brain`, and writes down what it learns there. The files `keys.js harmony.js facts.js
-checks.js corrections.js` are pure: they take a project, never change it, and run in Node. Their results are remembered per version of the project, so ask as often as you like.
+checks.js corrections.js habits.js insight.js` are pure: they take a project, never change it, and run in Node. Their results are remembered per version of the project, so ask as often as you like.
 
 ## Asking about the song
 
@@ -46,16 +46,73 @@ suspensions that resolve and blue notes that come back are left alone. Quiet on 
 ## Correcting
 
 What the person says wins, in `facts`, `chordsOf` and everything built on them. Each is a step that Undo takes back, is kept with the song, and goes along when sections are moved or copied.
+An operation that puts bars in or takes them out inside a section, or transposes the whole song, hands its result through `carried(before, after, bar => new bar or null)` or `transposed(after, semitones)` of `corrections.js` (`ops.js` does).
 
 ```js
-app.brain.setKey('F# minor')          app.brain.setChord(36, 'Emaj7')   setChord([36, 40], null)      // null: back to what the notes say
+app.brain.setKey('F# minor')          app.brain.setChord(36, 'Emaj7')   setChord([36, 40], null)      // null: back to what the notes say; 'C G/B': two chords that share the bar
 app.brain.setKind(3, 'hook')          app.brain.setPart('guitar', 'lead')
 app.brain.corrections                 // [{what: 'chord', where: 'Bars 36, 40', now: 'Emaj7', was: 'E', undo(project)}]
 ```
 
-In a project: `brain: {notes: [...], chords: {'3/0:1': 'Emaj7'}, kinds: {'1/0': 'hook'}, parts: {pad: 'lead'}}`; `3/0:1` is the second bar of section number 3 (its number `i`, copy `k`). The key is `project.key`.
+In a project: `brain: {notes: [...], chords: {'3/0:1': 'Emaj7'}, kinds: {'1/0': 'hook'}, parts: {pad: 'lead'}}`; `3/0:1` is the second bar of section number 3 (its number `i`, copy `k`). The key is `project.key`; `brain.key` is the one before the person corrected it.
 The pure forms are in `corrections.js` (`setChord(p, bars, name)`, ..., `likeBar(p, bar)`: the bars with the same chord).
 
 ## Aims, wishes, facts
 
 `app.brain.notes` -> `[{i, text, by: 'you' | 'claude' | 'studio', kind: 'aim' | 'wish' | 'fact', at}]`; `note(text, {by, kind})`, `unnote(i)`. They stay with the song.
+
+`app.brain.aims` -> `['hook', 'vocal']`: the same in words a tool can use, read from the person's aims and wishes: `hook` (should hit hardest), `vocal` (on top), `bass` (felt), `space`, `warm`, `bright`, `raw`, `clip`
+(made for a short clip). A sentence that says no ("not too loud") gives none, so read `notes` as well when words matter. `AIMS` in `insight.js` has them with their sentences. Empty: nothing was said; then a tool does what is usual.
+
+## Habits: telling and asking
+
+Report what the person did, once, when it is settled: after they kept or took back something, not on every click. Only short words, numbers and yes or no are kept (40 letters at most, 14 fields); never send what the person wrote.
+
+```js
+app.brain.learn('ghost', { kept: 3, of: 4, role: 'lead', density: 5, than: 8 })     // Ghostwriter: of 4 bars offered 3 stayed; 5 notes per bar where the loop has 8. density may also be 'sparse' or 'busy'
+app.brain.learn('take', { tool: 'doctor', kept: 2, of: 3, about: 'bass' })          // any tool that proposes: how many of its changes stayed, or kept: true or false for the whole. tool: chat ghost arrange doctor sounds jam rack tune
+app.brain.learn('after', { tool: 'chat', what: 'softer' })                          // what they changed by hand afterwards: softer louder shorter longer fewer more lower higher earlier later slower faster
+app.brain.learn('swing', { amount: 58 })                                            // the swing they settled on, in percent; 50 is straight
+app.brain.learn('sound', { kind: '808', sound: '808-deep', name: 'Deep 808', wish: 'darker' })   // a sound they kept; wish, when they asked for it: darker or brighter
+```
+
+`role` and `about` are parts of an instrument (`facts.tracks[i].part`). The page itself reports volumes set by hand (`level`), the grid (`grid`) and tempo and key of the person's own songs (`song`): do not report these.
+Any other event is kept too and can be asked for as a number, but makes no sentence; a new sentence belongs in `found()` in `habits.js`.
+
+```js
+app.brain.habits()                // ['I like dry vocals', 'Keeps sparse ideas: 8 of 9, busy ones 1 of 7', 'After a change by Claude, often turns it down: 6 of 9']   for what Claude is told
+app.brain.taste('ghost.density')  // 0.7   a number for the tool itself; undefined while too little is known: then use your own default
+```
+
+| taste | what comes back |
+|---|---|
+| `ghost.density` | notes per bar they like, against the loop (1 = as many, 0.3 to 2.5) |
+| `ghost.keep`, `ghost.keep.bass` | how likely an idea is kept, 0 to 1, for all instruments or one part |
+| `take.keep`, `take.keep.doctor` | the same for the changes of the tools, or of one |
+| `tempo`, `tempo.range`, `key.minor` | of their own songs: the middle, `[low, high]`, the share in minor |
+| `swing`, `grid` | percent; `'16'`, `'8'`, `'3'`, `'bar'`, ... |
+| `sound.808` | the id of the sound they go back to |
+| `level.bass` | by how many dB they usually move that part by hand |
+| `after.what`, any `event.field` | the usual value of a field that was reported at least four times |
+
+A sentence needs enough cases to be more than chance (at least 90 % sure), so the first ones come after four to a dozen decisions of the same kind. The person sees each with its evidence, can forget it (learning starts over; other habits stay) or say it is not true (it never comes back), and can write
+their own: `habitList` -> `[{id, text, evidence, sure, by?: 'you'}]`, `forget(id)`, `forget(id, true)`, `state('I like dry vocals')`. What they wrote themselves comes first and weighs most.
+Kept in the browser (`52songs-studio/habits`) and at `data/users/<id>/habits` in the page's database, which only that person can read; two devices are put together, and what was forgotten on one is forgotten on both.
+
+## What was measured, what stands out, what is different
+
+```js
+app.brain.hear(project, 3, { db: -14.2, tracks: { bass: -19.1 } })   // a tool that has listened (Mix Doctor) writes down the level of a section; more fields are welcome
+app.brain.measured(3)       // the same for section 3 as it is now; null: nobody listened, or it sounds different by now. After Undo it is there again
+app.brain.outstanding       // [{id, kind: 'look' | 'is', text: 'Chorus 1 is not fuller than Verse 1', bars: [35, 51], do?: {key: 'A minor'}}]
+```
+
+`look`: worth a look, the weightiest first (hook not fuller than its verse, no bass, no drums, nobody has the melody, empty bars, another key than the notes, something on solo or muted, the worst of `checks`); none on the two finished songs. `is`: what the song is made of.
+Give all sections in one go: a hook is compared with the verse before it, with measured levels as soon as both have one, and says so. Measurements last until the page is closed.
+
+`visits.js` keeps a small picture of each song in the browser (`52songs-studio/w01/visit`). After more than half an hour away a new visit begins; the panel then tells what is different since, and what was done in the visit before.
+
+## The panel
+
+`panel.js`: the song, what stands out, what is different, sections with their chords, aims, habits, corrections, instruments. Each block is drawn again only when what it shows is different; what somebody is typing stays.
+The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, and `brainpanel.cjs` in the browser.
