@@ -38,7 +38,7 @@ export class Roll extends View {
   /** a loop was opened: show it whole, or its first bars, with its notes in the middle */
   home() {
     this.waiting = null; this.fit(); if (!this.settle()) return; const o = this.open; this.shape(); if (!o) return this.measure(); const p = this.app.project, c = o.c, touch = coarse(), from = c ? c.off || 0 : 0;
-    const most = o.drums && touch ? (this.W - this.gutter - 16) / 18 * (this.grid || 0.25) : Math.max(p.bar * (touch ? 2 : 8), 4), whole = o.q.len <= most * (o.drums && touch ? 1.02 : 1.25); this.zoomTo(whole ? 0 : from, whole ? o.q.len : from + most);   // a drum cell has to be wide enough for a thumb
+    const most = o.drums && touch ? (this.W - this.gutter - 16) / 18 * (this.grid || 0.25) : Math.max(p.bar * (touch ? 2 : 8), 4), fits = len => len <= most * (o.drums && touch ? 1.02 : 1.25), whole = fits(o.q.len), more = Math.max(0, ...this.layers.map(l => l.room?.(this) || 0)); this.zoomTo(whole ? 0 : from, whole ? o.q.len + (fits(o.q.len + more) ? more : 0) : from + most);   // a drum cell has to be wide enough for a thumb
     const rows = o.q.notes.map(n => this.rowOf(o, n)), mid = rows.length ? (Math.min(...rows) + Math.max(...rows)) / 2 : o.drums ? 0 : HIGH - this.usual(o); this.scroll.scrollTop = (mid + 0.5) * this.rowH - (this.H - this.top - this.bottom) / 2; this.redraw();
   }
   /** the pitch this instrument plays most of the time, as heard */
