@@ -12,7 +12,7 @@ export class Hands {
   constructor(app) {
     Object.assign(this, { app, metro: new Metro(app), phase: 'idle', subs: new Set(), down: new Map(), past: [], opts: { octave: 0, loud: 0.9, grid: 0.25, pull: 0.75, count: 1, click: true, bars: 2, ...settings.get().keys } });
     app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); }); app.on(w => { if (w.has('week') || w.has('side')) { this.release(); this.last = null; if (w.has('week')) { this.past = []; this.waits = []; this.track = null; } if (/count|on/.test(this.phase)) app.player.pause(); } else if (/count|on/.test(this.phase) && this.where !== this.place) app.player.pause(); });
-    app.model.on(({ kind, label }) => { if (kind === 'undo' && /^(play in|keep what was played|new loop)$/.test(label)) this.last = null; });
+    app.model.on(({ kind, label }) => { if (kind === 'undo' && /^(play in|hum|keep what was played|new loop)$/.test(label)) this.last = null; });
   }
   on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(); }
   set(patch) { Object.assign(this.opts, patch); settings.set({ keys: this.opts }); this.tell(); }
@@ -35,12 +35,18 @@ export class Hands {
     const pl = this.app.player; if (!pl.playing || !pl.runs.length || !pl.engine) return {}; const t = pl.engine.now() - pl.latency - (performance.now() - at) / 1000; let r = pl.runs[0]; for (const x of pl.runs) if (x.t0 <= t) r = x; const beat = r.from + (t - r.t0) / r.spb; return { beat, alone: Boolean(pl.pattern), home: this.home, spb: r.spb, ...(this.phase === 'on' || (this.phase === 'count' && beat > r.from - 0.4) ? { take: this.turn } : {}) };
   }
 
+  /** the loop that the next notes go into, made if there is none, and its stretch of the song on repeat */
+  ground() {
+    const { app } = this; let l = this.loop, made = false; if (!l?.c) { if (!this.fresh(Math.max(app.spot ?? 0, 0))) return null; made = true; l = this.loop; } const alone = app.state.mode === 'loop', part = this.part(l, alone);
+    this.before = alone ? null : { loop: app.state.loop, looping: app.state.looping }; this.turn = (this.turn || 0) + 1; this.last = null; this.waits = []; if (!alone) app.set({ loop: [l.c.t, l.c.t + part[1] - part[0]], looping: true }); this.where = this.place; return this.goal = { q: l.q.id, c: l.c.id, alone, part, made, n: 0 };
+  }
+  /** an empty loop that was made for notes that never came goes again */
+  clear() { const { app, goal } = this; if (goal?.made && app.index?.pats.get(goal.q)?.notes.length === 0 && app.model.past.at(-1)?.label === 'new loop') app.model.undo(); }
   async start() {
     const { app } = this, pl = app.player, t = this.inst; if (this.phase !== 'idle' || !t) return; if (app.readOnly) return app.edit(); this.phase = 'wait'; this.no = false; this.tell();
     try {
-      if (pl.playing) { pl.pause(); await wait(120); } await this.metro.ready(); if (this.no) return this.idle(); let l = this.loop; if (!l?.c) { const id = this.fresh(Math.max(app.spot ?? 0, 0)); if (!id) { this.phase = 'idle'; return this.tell(); } l = this.loop; }
-      const p = app.project, spb = 60 / p.bpm, alone = app.state.mode === 'loop', count = this.opts.count * p.bar; this.before = alone ? null : { loop: app.state.loop, looping: app.state.looping }; this.turn = (this.turn || 0) + 1; this.goal = { q: l.q.id, c: l.c.id, alone, n: 0, part: this.part(l, alone) }; this.last = null; this.waits = [];
-      if (!alone) app.set({ loop: [l.c.t, l.c.t + Math.min(l.c.len, l.q.len - (l.c.off || 0) % l.q.len || l.q.len)], looping: true }); this.where = this.place; const first = await pl.play(pl.region[0], { wait: count * spb }); if (!first) throw new Error('another start'); if (this.no) { pl.pause(); if (this.before) app.set(this.before); return this.idle(); } this.metro.sent = -Infinity; this.metro.count(count, first.t0, spb); this.t0 = first.t0; this.beats = count; this.spb = spb;
+      if (pl.playing) { pl.pause(); await wait(120); } await this.metro.ready(); if (this.no || !this.ground()) return this.idle(); const p = app.project, spb = 60 / p.bpm, count = this.opts.count * p.bar;
+      const first = await pl.play(pl.region[0], { wait: count * spb }); if (!first) throw new Error('another start'); if (this.no) { pl.pause(); if (this.before) app.set(this.before); this.clear(); return this.idle(); } this.metro.sent = -Infinity; this.metro.count(count, first.t0, spb); this.t0 = first.t0; this.beats = count; this.spb = spb;
       this.phase = count ? 'count' : 'on'; this.timer = setInterval(() => { if (this.phase === 'count' && pl.engine.now() - pl.latency >= this.t0) { this.phase = 'on'; this.tell(); } this.metro.beat(this.opts.click); this.put(); }, 40); this.tell();
     } catch (e) { console.error(e); this.phase = 'idle'; this.tell(); app.say('It could not start. Try it once more.'); }
   }
@@ -50,7 +56,7 @@ export class Hands {
   /** the stretch of the loop that is heard again and again, in beats of the loop */
   part({ q, c }, alone) { if (alone) return [0, q.len]; const a = (c.off || 0) % q.len; return [a, a + Math.min(c.len, q.len - a)]; }
   finish() {
-    clearInterval(this.timer); const { app, goal, before } = this; this.release(); this.phase = 'idle'; try { this.put(true); } finally { if (before && app.state.week) app.set(before); this.tell(); }
+    clearInterval(this.timer); const { app, goal, before } = this; this.release(); this.phase = 'idle'; try { this.put(true); } finally { if (before && app.state.week) app.set(before); this.clear(); this.tell(); }
     const rest = this.idea.length && goal.lost; if (goal.n || !rest) app.say(goal.n ? `${goal.n} note${goal.n > 1 ? 's' : ''} recorded` : 'Nothing was played', goal.n ? { label: 'Undo', now: true, run: () => app.undo() } : undefined); else setTimeout(() => app.say('The loop is not there any more, but what you played is not lost', { label: 'Keep it', run: () => this.keepIdea() }, 12000), 60);   // after the words of the undo that took it away
   }
   /** the note waits until its place has gone by, or it would sound twice in this round */
@@ -61,9 +67,11 @@ export class Hands {
   /** not written: "Keep what I just played" can still have it */
   spare(e) { delete e.take; this.goal.lost = true; }
   put(all) {
-    const now = performance.now(), ready = (this.waits || []).filter(w => all || w.clear < now); if (!ready.length) return; this.waits = this.waits.filter(w => !ready.includes(w)); const { app, goal } = this;
-    if (!app.index?.pats.has(goal.q) || app.readOnly) return ready.forEach(w => this.spare(w.e)); const last = this.last ||= { q: goal.q, notes: [], turn: this.turn }, was = last.notes; let made = was;
-    if (app.edit('play in', p => ready.reduce((r, w) => { let o; [r, o] = this.lay(r, goal.q, w, made); made = [...made, o]; return r; }, p), { merge: `hands${this.turn}`, long: true })) { goal.n += ready.length; last.notes = made; this.mark(ready.map(w => w.e), last); } else ready.forEach(w => this.spare(w.e));
+    const now = performance.now(), ready = (this.waits || []).filter(w => all || w.clear < now); if (!ready.length) return; this.waits = this.waits.filter(w => !ready.includes(w)); if (this.enter(ready)) this.mark(ready.map(w => w.e), this.last); else ready.forEach(w => this.spare(w.e));
+  }
+  enter(ready, label = 'play in') {
+    const { app, goal } = this; if (!app.index?.pats.has(goal.q) || app.readOnly) return false; const last = this.last ||= { q: goal.q, notes: [], turn: this.turn }, was = last.notes; let made = was;
+    if (!app.edit(label, p => ready.reduce((r, w) => { let o; [r, o] = this.lay(r, goal.q, w, made); made = [...made, o]; return r; }, p), { merge: `hands${this.turn}`, long: true })) return false; goal.n += ready.length; last.notes = made; return true;
   }
   /** kept as long as the loop still has something of it: undo makes it free again */
   mark(played, last) { for (const e of played) { delete e.take; e.kept = last; } }

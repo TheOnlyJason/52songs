@@ -10,6 +10,7 @@ import { Mic, settings } from './mic.js';
 import { Draft } from './draft.js';
 import { Recorder } from './recorder.js';
 import { Hands } from './hands.js';
+import { Hum } from './hum.js';
 import { piano } from './piano.js';
 import { growing } from './growing.js';
 
@@ -59,6 +60,6 @@ export function install(app) {
   setTimeout(() => rescue().catch(() => {}), 2500);
   if (Mic.back()) setTimeout(() => { app.shell.show('record'); app.say('The microphone is allowed now: switch it on in the panel Recording', null, 9000); }, 400);
   const api = app.record = { left: [], absent, mic, rec, go, settings, store, place, choose, replace, keep, waveOf, blobs, sampleOf, files: async q => { const names = new Set(), out = []; for (const [src, n] of used(q)) { const bytes = await blobs.get(src); if (!bytes) continue; const o = q.patterns.find(o => o.notes.length && M.index(q).tracks.get(o.track).voices[o.notes[0].x || 0].layers[0].y === `*${n}`), c = q.clips.filter(c => c.p === o?.id).sort((a, b) => a.t - b.t)[0], plain = `${(o?.name || 'Recording').replace(/[^\p{L}\p{N} _-]+/gu, ' ').trim() || 'Recording'}${c && c.t >= (c.off || 0) ? `, starts at bar ${barBeat(c.t - (c.off || 0), q)}` : ''}`; let name = plain; for (let i = 2; names.has(name); i++) name = `${plain} (${i})`; names.add(name); out.push({ name: `recordings/${name}.flac`, data: new Uint8Array(bytes) }); } for (const src of new Set(M.ownFiles(q).values())) { const bytes = !used(q).has(src) && await blobs.get(src); if (!bytes) continue; const plain = ((await blobs.about(src))?.name || 'Sound').replace(/\.\w{2,4}$/, '').replace(/[^\p{L}\p{N} _-]+/gu, ' ').trim() || 'Sound'; let name = plain; for (let i = 2; names.has(`s ${name}`); i++) name = `${plain} (${i})`; names.add(`s ${name}`); out.push({ name: `sounds/${name}.wav`, data: new Uint8Array(bytes) }); } return out; } };
-  const hands = api.hands = new Hands(app); app.shell.side({ id: 'play', name: 'Play', short: 'Play', icon: 'piano', order: 66, help: touch => `Play an instrument of the song with keys on the screen${touch ? '' : ' or the letters of your computer'}, record the notes into the open loop, or keep what you just played although nothing was recording.`, open: host => { host.classList.add('record'); return piano(host, app, hands); } });
+  const hands = api.hands = new Hands(app); api.hum = new Hum(app, hands, rec, mic); app.shell.side({ id: 'play', name: 'Play', short: 'Play', icon: 'piano', order: 66, help: touch => `Play an instrument of the song with keys on the screen${touch ? '' : ' or the letters of your computer'}, record the notes into the open loop, hum a tune or beatbox a beat into it, or keep what you just played although nothing was recording.`, open: host => { host.classList.add('record'); return piano(host, app, hands); } });
   app.shell.side({ id: 'record', name: 'Recording', short: 'Record', icon: 'record', order: 65, help: 'Sing or play into the song: switch the microphone on, press Record (or R), and what you sing lands on its beat. While a part repeats, every round is a take. Sound files can be dropped on the timeline.', open: host => panel(host, app, api) });
 }
