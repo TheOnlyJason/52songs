@@ -43,11 +43,13 @@ function loopSteps(p, { aims = [] }) {
   const parts = ['tune', 'chords', 'bass', 'drums'].filter(has).length; if (parts >= 3 || parts >= 2 && L.bars >= LOOP) { const l = song(p, L, to); steps.splice(parts >= 4 || !steps.length ? 0 : steps.length, 0, l[0]); later = l.slice(1); }
   if (parts === 4 && L.live.length < 6 && !aims.includes('space') && !L.F.tracks.some(t => t.part === 'pad')) steps.push(part('pad', 'A soft pad behind it')); return [...steps, ...later];
 }
+// what somebody recorded must not vanish without a word
+const playing = p => new Set(p.clips.filter(c => !c.mute).map(c => index(p).pats.get(c.p).track)), homeless = (p, q) => { const now = playing(q); return p.tracks.filter(t => !t.mute && playing(p).has(t.id) && !now.has(t.id)).map(t => t.name); };
 function song(p, L, to) {
   const q = prepare(even(p, L, to)), b = best(q), take = [b.from, b.to], first = suits(q, read(q, take)), forms = [first, ...['pop', 'hiphop', 'ballad', 'club'].filter(f => f !== first)].slice(0, 3);
-  return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another shape: ${FORMS.find(f => f.id === forms[turn]).name}` : 'Make it a song', make: way => {
+  const lost = p.tracks.some(t => t.kind === 'audio') ? homeless(q, build(q, plan(q, { take, form: first }))) : []; return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another shape: ${FORMS.find(f => f.id === forms[turn]).name}` : lost.length ? `Make it a song. ${lost.join(' and ')} would not be in it` : 'Make it a song', make: way => {
     const form = FORMS.find(f => f.id === forms[(way + turn) % forms.length]), x = plan(q, { take, form: form.id }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
-    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: form.about, from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
+    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || form.about, from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
 const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0 }));
@@ -93,8 +95,8 @@ function placed(p, S, part, sections, more) {
 }
 function answer(p, S, F) {
   const own = placed(p, S, 'answer', S.filter(s => s.kind === 'hook').slice(waiting(p, 'answer').some(q => /\bhook\b/.test(q.part)) ? 0 : 1), { text: 'A second voice that answers in the hook' }); if (own) return own;
-  const hooks = S.filter(s => s.kind === 'hook' && s.len >= 4 * p.bar - EPS).slice(1), tune = F.tracks.find(t => TUNE.has(t.part) && !t.mute && t.poly < 1.6); if (!hooks.length || !tune || F.tracks.some(t => t.part === 'backing' && !t.mute && t.plays.length) || !hooks.some(s => openings(p, tune.id, s).length >= 2)) return null;
-  return { id: 'answer', ways: 3, text: `A second voice that answers from ${bare(hooks[0])} on`, make: way => { const r = addAnswer(p, { sections: hooks, tuneId: tune.id, way }); return r && { project: r.project, title: `A second voice from ${bare(hooks[0])} on`, name: `In the manner of ${r.style.name}`, note: 'only where the melody leaves room', from: hooks[0].t, to: hooks[0].t + Math.min(hooks[0].len, 8 * p.bar) }; } };
+  const hooks = S.filter(s => s.kind === 'hook' && s.len >= 4 * p.bar - EPS), tune = F.tracks.find(t => TUNE.has(t.part) && !t.mute && t.poly < 1.6); if (!hooks.length || !tune || F.tracks.some(t => t.part === 'backing' && !t.mute && t.plays.length) || !hooks.some(s => openings(p, tune.id, s).length >= 2)) return null;
+  return { id: 'answer', ways: 3, text: 'A second voice that answers the melody in the hook', make: way => { const r = addAnswer(p, { sections: hooks, tuneId: tune.id, way }); return r && { project: r.project, title: 'A second voice in the hook', name: `In the manner of ${r.style.name}`, note: 'only where the melody leaves room', from: hooks[0].t, to: hooks[0].t + Math.min(hooks[0].len, 8 * p.bar) }; } };
 }
 // louder is no surprise by the third hook: once, the floor goes away and comes back
 function drop(p, S, F) {
@@ -129,8 +131,8 @@ function eased(p, c) {
   const K = parseKey(p.key), now = clashing(p); let top = null; for (const id of c.tracks) for (const s of sounding(p, id, c.at - 0.05, c.at + c.len)) for (const d of [-2, -1, 1, 2]) { const q0 = index(p).pats.get(s.c.p), n = s.m.n + d; if (s.t > c.at + 0.05 || !K.pcs.has(pc(s.n + d))) continue; const q = prepare(setNotes(p, q0.id, q0.notes.map(m => m.i === s.m.i ? { ...m, n } : m))), left = clashing(q); if (left < now - 0.2 && (!top || left + Math.abs(d) * 0.1 < top.cost)) top = { q, cost: left + Math.abs(d) * 0.1, name: index(p).tracks.get(id).name }; } return top;
 }
 function noticed(p, outstanding) {
-  return outstanding.filter(o => o.kind === 'look' && o.do && (!o.do.key || keyFor(p)) && !/^(lift|check|silent|idle)/.test(o.id)).map(o => ({ id: `look:${o.id}`, ways: 1, text: o.do.key ? `${o.text}. Go by the notes` : o.do.unsolo ? 'Let all instruments be heard: solo off' : o.do.unmute ? `${o.text}. Switch ${o.do.unmute.length > 1 ? 'them' : 'it'} on` : o.text, make: () => {
-    let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); for (const id of o.do.unmute || []) q = setTrack(q, id, { mute: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
+  return outstanding.filter(o => o.kind === 'look' && o.do && (!o.do.key || keyFor(p)) && !/^(lift|check|silent|idle|mute)/.test(o.id)).map(o => ({ id: `look:${o.id}`, ways: 1, text: o.do.key ? `${o.text}. Go by the notes` : o.do.unsolo ? 'Let all instruments be heard: solo off' : o.text, make: () => {
+    let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
 }
 // Runs after every edit: nothing is worked out before make() is called.
 export function nextSteps(p, { aims = [], outstanding = [], was = null } = {}) {
