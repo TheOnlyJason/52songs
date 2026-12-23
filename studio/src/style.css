@@ -154,6 +154,8 @@ dialog .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-in
 @media (max-width: 1099px) { #tool { position: absolute; z-index: 5; right: 66px; top: 0; bottom: 0; width: min(380px, calc(100% - 74px)); box-shadow: -10px 0 26px #0009; } }
 @media (max-width: 1180px) { .slide > span, #new-loop span { display: none; } #new-loop { padding: 0 8px; } }
 @media (max-width: 1080px) { h1, #keyname, .slide output { display: none; } }
+/* the row is as narrow beside an open tool as in a small window */
+.tools { container-type: inline-size; } @container (max-width: 1000px) { .long, .what small { display: none; } .short { display: inline; } .what { flex: 1 1 110px; } } @container (max-width: 760px) { #lock, #ghosts, #loop-own small { display: none; } }
 @media (max-width: 900px) { #volume-box { display: none; } .slide input { width: 60px; } .long, .what small { display: none; } .short { display: inline; } .what { flex: 1 1 110px; } .tools { gap: 4px; } .act { gap: 4px; margin-left: 4px; } #save span { display: none; } #save:not(.bad) { display: none; } }
 @media (max-width: 800px) { #follow, #song-out, #song-in, #notes-out, #notes-in { display: none; } }
 /* low windows, as in the panel beside a chat on a laptop */
