@@ -3,6 +3,7 @@
 import { Alloc, outlet } from './session.js';
 import { defOf } from './compile.js';
 import { blobs } from './blobs.js';
+import { cutUp } from './zones.js';
 
 const HOME = new URL('./', import.meta.url).href, VENDOR = `${HOME}vendor/`;
 let lib, defs;
@@ -31,7 +32,7 @@ export class Engine {
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).then(() => { this.have.add(name); }).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     [...ALWAYS, ...Object.keys(project.scale).map(defOf)].forEach(def);
     for (const s in project.samples) if (this.bufs[s] === undefined) {   // asked for twice at the same time: loaded once
-      if (!this.loads.has(s)) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); this.loads.set(s, from.then(x => { if (!x) { this.lost.add(s); return null; } return this.sample(n, () => own ? x.slice(0) : x).then(() => { this.bufs[s] = n; this.lost.delete(s); }); }).finally(() => this.loads.delete(s))); }
+      if (!this.loads.has(s)) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); this.loads.set(s, from.then(x => { if (!x) { this.lost.add(s); return null; } return (project.samples[s].zones ? this.instrument(s, project.samples[s], own ? x : fetch(x).then(r => { if (!r.ok) throw new Error('a sound is missing'); return r.arrayBuffer(); })) : this.sample(n, () => own ? x.slice(0) : x)).then(() => { this.bufs[s] = n; this.lost.delete(s); }); }).finally(() => this.loads.delete(s))); }
       job(this.loads.get(s));
     }
     if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sample(n, () => 'mda_piano.wav').then(() => { this.sc.send('/supersonic/piano/wavetable', n); this.tuned = true; }).catch(e => { this.piano = null; throw e; }); }
@@ -41,6 +42,8 @@ export class Engine {
   }
   /** one sample into the engine. While it makes room for one, it refuses all others that need room, too: those ask again */
   async sample(n, from) { for (let k = 0; ; k++) try { return await this.sc.loadSample(n, from()); } catch (e) { if (k > 60 || !/allocation failed/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 5 * k)); } }
+  /** an instrument recorded note by note: a buffer for each of its notes */
+  async instrument(name, s, bytes) { const parts = Object.entries(await cutUp(name, s, (await bytes).slice(0))); for (const [k, x] of parts) { const b = this.nextBuf++; await this.sample(b, () => x.slice(0)); this.bufs[k] = b; } }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count */
   ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || this.lost.has(k)) && (!project.scale.piano || this.tuned); }
   /** the engine's clock in seconds */

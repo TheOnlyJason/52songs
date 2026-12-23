@@ -35,3 +35,5 @@
 @media (max-height: 560px) { .sounds .top { position: static; } }
 .sounds .shared { margin: 4px 12px 2px; color: var(--dim); font-size: 13px; line-height: 1.4; } .sounds .shared[hidden] { display: none; }
 .sounds .use:disabled { opacity: 1; color: var(--dim); background: none; border-color: transparent; box-shadow: none; }
+.sounds .adding { margin: 6px 12px; font-size: 14px; } .sounds .adding[hidden] { display: none; }
+.sounds.drop, .sounds .drop { outline: 2px dashed var(--go); outline-offset: -4px; }

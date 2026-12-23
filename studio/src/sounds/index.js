@@ -15,6 +15,6 @@ register('sound', (p, o, { tracksNamed, rowNamed, say, all }) => {
 register('add_track', (p, o, { say, all }) => { const s = get(o.sound) || say(`There is no sound "${o.sound}". Look for one with find_sounds`), [q, id] = put(p, null, s.id, { name: o.name }); return { p: q, text: `New instrument: ${M.index(q).tracks.get(id).name}`, spans: all(p) }; }, 'add_track {name, sound}: a new instrument, still without notes; write them next with `write`.');
 
 export async function install(app) {
-  app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, needs, voice: voiceAt, listen, now }; await app.sounds.ready;
+  app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, needs, voice: voiceAt, listen, now }; await app.sounds.ready; const { wakeOwn } = await import('./own.js'); await wakeOwn().catch(() => {});
   const { panel } = await import('./panel.js'); panel(app);
 }

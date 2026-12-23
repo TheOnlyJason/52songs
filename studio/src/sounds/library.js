@@ -1,6 +1,7 @@
 // The list of sounds (library.json, written by tools/studio_sounds.py) and how one of them gets into a song. Pure: works without a page once load() has the file.
 import * as M from '../model.js';
 import { isPitched } from '../compile.js';
+import { isSampler } from '../zones.js';
 import { dressed, rowSettings } from '../rack/steps.js';
 
 let lib = { v: 0, bpm: 120, scale: {}, samples: {}, sounds: [] }, byId = new Map(), all = []; const mine = new Map();
@@ -69,7 +70,7 @@ export function put(p, track, id, { row, name, level = 0 } = {}) {
   let up = 0; if (t.kind === 'drums') up = tuned && !wasLib && isPitched(lead(old)) ? 60 - at : before; else if (hit) up = s.f?.hz > 30 && s.f.clear > 0.7 ? Math.round(60 - midi(s.f.hz)) : 60 - at; else if (!wasLib || !EVENTS.has(wasLib.kind)) up = Math.abs(before) <= 24 ? before : 0;
   const own = v => {
     const l = usualOf.get(made(v)), acc = l?.s ? clamp(strength(v) / l.s, 0.05, 4) : 1, pan = r5(panOf(v)), steps = !hit && lead(v).c?.filter(c => c.a.dn !== undefined).map(c => ({ dt: c.dt, a: Object.fromEntries(Object.entries(c.a).filter(([k]) => k === 'dn' || k === 'note_slide')) })), glide = steps?.length && lead(v).a.note_slide;
-    return { ...plain, layers: plain.layers.map(la => { const a = { ...la.a }; if (Math.abs(pan) > 0.01) a.pan = r5(clamp((a.pan || 0) + pan, -1, 1)); if (glide && isPitched(la)) a.note_slide = glide; if (up && isSample(la)) a.rate = r5((a.rate ?? 1) * 2 ** (up / 12)); const dn = r5((la.dn || 0) + up); return { ...la, a, amp: r5(la.amp * acc), ...(isPitched(la) && dn !== (la.dn || 0) ? { dn } : {}), ...(steps?.length && isPitched(la) ? { c: steps } : {}) }; }), ...(v.row === undefined ? {} : { row: v.row }) };
+    return { ...plain, layers: plain.layers.map(la => { const a = { ...la.a }; if (Math.abs(pan) > 0.01) a.pan = r5(clamp((a.pan || 0) + pan, -1, 1)); if (glide && isPitched(la)) a.note_slide = glide; const real = isSampler(la); if (real && Math.abs(acc - 1) > 0.01) a.hit = r5(acc); if (up && isSample(la) && !real) a.rate = r5((a.rate ?? 1) * 2 ** (up / 12)); const dn = r5((la.dn || 0) + up); return { ...la, a, amp: r5(la.amp * acc), ...((real || isPitched(la)) && dn !== (la.dn || 0) ? { dn } : {}), ...(steps?.length && isPitched(la) ? { c: steps } : {}) }; }), ...(v.row === undefined ? {} : { row: v.row }) };
   };
   if (t.kind === 'drums') return [M.setTrack(q, t.id, { voices: t.voices.map((v, i) => v.row === row ? dressed(own(bare[i]), set) : v), sounds: { ...t.sounds, [row]: s.id } }), t.id];
   return [M.setTrack(q, t.id, { voices: t.voices.map(own), sound: s.id }), t.id];

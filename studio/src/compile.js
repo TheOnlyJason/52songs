@@ -3,6 +3,8 @@
 // Times in a project are beats. compile() returns events in beats with every engine argument already in the unit the
 // engine wants (tempo-scaled arguments in seconds). Format of a project: studio/README.md.
 
+import { isSampler, zoned } from './zones.js';
+
 const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoise']);
 const EPS = 1e-4, M4 = x => Math.round(x * 1e4) / 1e4;
 const phased = new Set(['slicer', 'panslicer', 'wobble', 'tremolo', 'ixi_techno', 'flanger', 'ring_mod']);
@@ -13,7 +15,7 @@ export const SLOW = 0.1;   // beats: a longer attack gives way in notes that are
 /** the engine's name of a synth, player or effect ('saw', 'fx_reverb'): Sonic Pi's, or one of this studio's own ('studio_strip', 'fx_studio_tape'; tools/studio_defs.py) */
 export const defOf = key => /^(fx_)?studio_/.test(key) ? key.replace(/^fx_/, '') : `sonic-pi-${key}`;
 const isSample = y => y[0] === '*';
-export const isPitched = la => !isSample(la.y) && !NOISE.has(la.y);
+export const isPitched = la => isSample(la.y) ? isSampler(la) && la.a.key === undefined : !NOISE.has(la.y);
 
 /** when an instrument makes room for another one (track.duck): the times of the other one's hits. A muted one makes nobody duck */
 function dips(project, notes, from) {
@@ -53,9 +55,9 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   let end = 0;
   for (const la of voice.layers) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
-    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb);
+    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;
-    if (sample) {
+    if (zone) { delete a.key; delete a.hit; Object.assign(a, zone.a, { note: pitch + (la.dn || 0) }); a.amp *= zone.gain; } else if (sample) {
       const rate = (la.a.rate ?? 1) * 2 ** ((pitch - 60) / 12);
       if (Math.abs(rate - 1) > 1e-9) a.rate = rate; else delete a.rate;
     } else if (isPitched(la)) a.note = pitch + (la.dn || 0);
@@ -65,9 +67,9 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
       return { dt: c.dt * spb, a: b };
     });
     const dt = lateness(project, voice, la, pitch) * spb, s = sample ? project.samples[la.y.slice(1)] : null;
-    const span = sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
+    const span = zone ? Math.min((a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb), zone.most) : sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
       : (a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb);
-    out.push({ def: defOf(key), buf: sample ? la.y.slice(1) : undefined, a, ctl, dt });
+    out.push({ def: defOf(key), buf: zone ? zone.buf : sample ? la.y.slice(1) : undefined, a, ctl, dt });
     end = Math.max(end, dt + span);
   }
   return { layers: out, end };
@@ -165,9 +167,9 @@ export const held = la => la.a.sustain > 0 ? (la.a.attack || 0) + (la.a.decay ||
 function chased({ layers }, gone) {
   const out = [];
   for (const [k, la] of layers.entries()) {
-    const left = held(la) - gone; if (la.buf !== undefined || left < 0.08) continue;
+    const left = held(la) - gone, zone = la.def.startsWith('studio_sampler'); if ((la.buf !== undefined && !zone) || left < 0.08) continue;
     const { now, left: go } = stateAt(la.a, la.ctl, gone), rest = Object.assign({}, ...Object.entries(go).map(([k, x]) => ({ [k]: x.to, [`${k}_slide`]: x.slide })));
-    out.push({ ...la, k, dt: 0, a: { ...now, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...(Object.keys(rest).length ? [{ dt: 0, a: rest }] : []), ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
+    out.push({ ...la, k, dt: 0, a: { ...now, ...(zone ? { at: gone } : {}), attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...(Object.keys(rest).length ? [{ dt: 0, a: rest }] : []), ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
   }
   return out.length && { layers: out, end: Math.max(...out.map(la => 0.03 + la.a.sustain + (la.a.release ?? 0))) };
 }
