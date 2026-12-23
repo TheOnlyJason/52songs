@@ -51,7 +51,7 @@ function cast(M, form, s, list, i) {
     if (club) { put(drums, form.id === 'club' ? 'grow' : 'hats', form.id === 'club' ? '' : 'late'); put(perc); put(busy, 'muffled', form.id === 'club' && long ? 'late' : ''); if (form.id === 'festival') put(melody, 'tease', 'quiet'); if (!drums.length) put(bed); }
     else if (form.id === 'hiphop') { put(busy, 'muffled'); put(still, 'dull'); put(melody, 'tease', 'soft'); if (!H.length) put(drums, 'hats'); }
     else if (form.id === 'clip') { put(busy, 'thin'); put(melody, 'tease'); put(drums, 'hats'); if (!H.length && !melody.length) put(bass, 'held'); }
-    else if (calm) { put(bed, still ? 'soft' : 'held', 'soft'); if (form.id === 'loop') { put(drums, 'hats', 'late'); put(busy, 'dull'); put(perc, 'late'); } if (!H.length) put(melody, 'tease'); else if (long) put(melody, 'answer', 'quiet'); }
+    else if (calm) { put(bed, still ? '' : 'held', still ? '' : 'soft'); if (still && form.id === 'ballad') put(busy, 'thin', 'soft'); if (form.id === 'loop') { put(drums, 'hats', 'late'); put(busy, 'muffled'); put(perc, 'late'); } if (!H.length) put(melody, 'tease'); else if (long) put(melody, 'answer', 'quiet'); }
     else { put(bed, 'muffled'); put(melody, 'tease', 'soft'); put(drums, 'hats', long ? 'late' : ''); if (!H.length) put(bass, 'held'); if (still && long) put(busy, 'thin', 'late', 'soft'); }
     put(fx); end = form.id === 'hiphop' ? ['stop'] : calm ? [] : ['fill'];
   } else if (kind === 'verse') {

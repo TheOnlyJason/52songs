@@ -106,7 +106,7 @@ const CHORDS = {
 const BASS = {
   /** holds back: the first note of each harmony, long */
   held(l, x) { const hits = hitsOf(l), out = [], main = pulses(x.M); if (hits.length / x.bars <= 1.3) return l; for (const h of hits) { const m = h.notes[0], t = inBar(h.t, x.bar), last = out.at(-1); if (t < 0.05 || (main.some(b => near(b, t)) && last && mod(last.n - m.n, 12)) || !last || barOf(last.t, x.bar) !== barOf(h.t, x.bar)) out.push(m); } for (let i = 0; i < out.length; i++) { const m = out[i], b = barOf(m.t, x.bar) * x.bar; if (m.t - b < 0.8 && m.t - b > 0.05 && holds(x.T, m)) out[i] = { ...m, t: b }; }   // an off-beat line stands on the beat now
-    return out.map((m, i) => ({ ...m, l: holds(x.T, m) ? round(Math.max(Math.min((out[i + 1]?.t ?? x.len) - m.t, x.bar) * 0.94, 0.1)) : m.l })); },
+    return out.map((m, i) => ({ ...m, v: round((m.v ?? 1) * 0.72), l: holds(x.T, m) ? round(Math.max(Math.min((out[i + 1]?.t ?? x.len) - m.t, x.bar) * 0.94, 0.1)) : m.l })); },   // a held note carries more than a struck one: softer
   /** only on the beats that carry the bar */
   simple(l, x) { const hits = hitsOf(l); if (hits.length / x.bars <= 3) return l; const main = pulses(x.M), kept = hits.filter(h => main.some(b => near(b, inBar(h.t, x.bar))) || (!x.M.compound && x.bar === 4 && near(inBar(h.t, x.bar), 3.5))); return kept.filter(h => main.some(b => near(b, inBar(h.t, x.bar)))).length >= x.bars * main.length * 0.6 ? kept.map((h, i) => { const m = h.notes[0], gap = (kept[i + 1]?.t ?? x.len) - m.t; return { ...m, l: holds(x.T, m) ? round(Math.max(m.l, Math.min(gap * 0.55, 1.2))) : m.l }; }) : l; },
   /** jumps an octave between the beats */

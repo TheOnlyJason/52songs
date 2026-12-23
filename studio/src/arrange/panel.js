@@ -21,13 +21,14 @@ export function spanOfClips(app) { const p = app.project, cs = p.clips.filter(c 
 export class Panel {
   constructor(app, host) {
     this.app = app; this.host = host; this.on = 0; this.base = null; this.made = null; this.busy = null; this.claude = false; this.draft = '';
+    host.addEventListener('pointerdown', () => { const say = document.querySelector('#say.on:not(.stay)'); if (say) say.classList.remove('on'); });   // on a phone the message lies over the button below
     host.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }); app.on(what => { if (what.has('project') && app.state.tool === 'arrange') this.look(); else if (what.has('project')) this.stale = true; if ((what.has('loop') || what.has('sel')) && this.chips) this.sources(); });
     claude().then(c => { this.claude = Boolean(c); if (c && this.plan) this.draw(); });
   }
   shown() { this.look(); }
   /** the song on the screen changed: is it still the one the plan was made for? */
   look() {
-    const p = this.app.project; if (!p || p === this.base || p === this.made) { this.stale = false; if (p && !this.plan) this.start(p); else this.state(); return; }
+    if (this.handing) return; const p = this.app.project; if (!p || p === this.base || p === this.made) { this.stale = false; if (p && !this.plan) this.start(p); else this.state(); return; }
     if (this.made && this.base && p.week === this.base.week && same(p, this.made)) { this.made = p; return this.state(); } if (this.base && p.week === this.base.week && same(p, this.base)) { this.base = p; return this.state(); }
     if (this.made && p.week === this.base?.week && this.app.project.sections.length === this.made.sections.length && p.sections.every((s, i) => s.t === this.made.sections[i].t && s.name === this.made.sections[i].name)) { this.edited = true; return this.state(); }   // the person went on working on the arranged song: the plan stays, and says so
     this.start(p);
@@ -105,7 +106,7 @@ export class Panel {
   /** hand the song over; true when it is the one on the screen now */
   make() {
     if (this.current) return true; const { app } = this, q = this.result, what = this.mode === 'song' ? RESHAPES.find(r => r.id === this.shape)?.name || 'Rearranged' : FORMS.find(f => f.id === this.plan.form)?.name, title = `Arranger: ${what}, ${clock(secondsOf(this.base, this.plan))}`; if (this.untouched && this.mode === 'song' && !this.made) return true;
-    const base = this.base, take = app.takes.propose({ tool: 'arrange', title, about: q.sections.map(s => s.name).join(', '), versions: [{ title: what, project: q }] }); if (!take) return false;
+    const base = this.base; let take; this.handing = true; try { take = app.takes.propose({ tool: 'arrange', title, about: q.sections.map(s => s.name).join(', '), versions: [{ title: what, project: q }] }); } finally { this.handing = false; } if (!take) return false;
     this.base = base; this.made = app.project; this.done = this.plan; this.edited = false; app.brain?.learn?.('arrange', { form: this.plan.form, seconds: Math.round(secondsOf(base, this.plan)) }); this.state(); return true;
   }
   /** play from this section on, in the song as planned */
