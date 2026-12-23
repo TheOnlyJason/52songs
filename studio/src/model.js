@@ -88,6 +88,8 @@ export function addAudio(p, { src, dur, channels = 2, name = 'Recording', t = 0,
 export function removeTrack(p, id) {
   const gone = new Set(p.patterns.filter(q => q.track === id).map(q => q.id)); return { ...p, tracks: p.tracks.filter(t => t.id !== id).map(t => t.duck?.by === id ? without(t, 'duck') : t), patterns: p.patterns.filter(q => !gone.has(q.id)), clips: p.clips.filter(c => !gone.has(c.p)) };
 }
+/** is this the `week` of a song of one's own? */
+export const isOwn = week => /^o[a-z0-9]{6,12}$/.test(week || '');
 /** a song of one's own, still without instruments. week: 'o' and 6 to 12 letters or digits */
 export function emptySong({ week = `o${Date.now().toString(36)}`, title = 'New song', genre = '', bpm = 120, key = 'C minor', bar = 4, meter = `4/4 (bar = ${bar} beats)`, bars = 8 } = {}) {
   return prepare({ format: 1, week, title, genre, bpm, key, meter, bar, length: bars * bar, src: week, sections: [{ name: 'Song', t: 0, len: bars * bar }], master: [], samples: {}, scale: {}, tracks: [], patterns: [], clips: [] });
@@ -418,7 +420,7 @@ export const renameSection = (p, i, name) => ({ ...p, sections: p.sections.map((
 
 // ---------------------------------------------------------------- saving
 /** smaller form for storage: notes as arrays [t, n, l, v, x, b, w, i, s] without trailing defaults (i: place in the list; s: the pitch line, where there is one) */
-export const pack = p => ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map((n, k) => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', n.i ?? k]; for (const d of [k, '', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } if (n.s) { const d = [0, 0, 0, 1, 0, 0, '', k]; while (a.length < 8) a.push(d[a.length]); a.push(n.s); } return a; }) })) });
+export const pack = p => p.packed ? p : ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map((n, k) => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', n.i ?? k]; for (const d of [k, '', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } if (n.s) { const d = [0, 0, 0, 1, 0, 0, '', k]; while (a.length < 8) a.push(d[a.length]); a.push(n.s); } return a; }) })) });
 export const unpack = p => !p.packed ? p : without({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(([t, n, l, v = 1, x = 0, b = 0, w = '', i, s], k) => ({ t, n, l, ...(v !== 1 ? { v } : {}), ...(x ? { x } : {}), ...(b ? { b } : {}), ...(w ? { w } : {}), i: i ?? k, ...(s ? { s } : {}) })) })) }, 'packed');
 
 // a project from outside (a file, the database, this browser) may be damaged or made up: the page relies on all of this

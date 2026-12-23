@@ -142,8 +142,10 @@ export function useLoop(p, track, beat, loop) {
   const like = index(p).uses.get(loop)?.[0], slots = 1 + q.notes.reduce((m, n) => Math.max(m, n.b || 0), 0), bus = like?.bus || at.c.bus && Array.from({ length: slots }, (_, i) => at.c.bus[i] ?? at.c.bus[0]);
   return { ...p, clips: p.clips.map(c => { if (c.id !== at.c.id) return c; const { bus: _, off: __, ...rest } = c, off = mod(c.off || 0, q.len); return { ...rest, p: loop, ...(off ? { off } : {}), ...(bus ? { bus } : {}) }; }) };
 }
+/** loops made from one another share the beginning of their id, whatever they are called */
+export const rootOf = id => id.replace(/\.v[a-z0-9]+$/, '').slice(0, 44);
 /** a copy of the loop at this beat (or an empty one) that plays in its place. Returns [project, loop] */
 export function anotherLoop(p, track, beat, { empty = false } = {}) {
-  const at = blockAt(p, track, beat); if (!at) { const [q, , id] = newLoop(p, track, beat); return [q, id]; } const id = `p-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, q = { ...at.q, id, name: M.freeName(p, track, at.q.name), notes: empty ? [] : at.q.notes };
+  const at = blockAt(p, track, beat); if (!at) { const [q, , id] = newLoop(p, track, beat); return [q, id]; } const id = `${rootOf(at.q.id)}.v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, q = { ...at.q, id, name: M.freeName(p, track, at.q.name), notes: empty ? [] : at.q.notes };
   return [useLoop({ ...p, patterns: [...p.patterns, q] }, track, beat, id), id];
 }
