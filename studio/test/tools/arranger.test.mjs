@@ -1,4 +1,3 @@
-// node --test studio/test/tools/arranger.test.mjs   songs out of loops in every shape, songs in another shape, the operation: valid, in key, in time, the hook fullest, an ending that ends
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,9 +16,7 @@ import { LOOPS } from './arranger-loops.mjs';
 install();
 const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o) && !(o instanceof Map)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; }, load = w => freeze(M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))))), one = load('01'), twelve = load('12');
 const songs = { ...LOOPS, w01: one, w12: twelve }, takes = { w01: [35, 43], w12: [38, 46] }, secs = p => p.length * 60 / p.bpm;
-/** every note that is heard: [{track, drum, t, end, n, v}] */
 const heard = p => { const pats = new Map(p.patterns.map(q => [q.id, q])), l = []; const byId = new Map(p.tracks.map(t => [t.id, t])); for (const c of p.clips) { const q = pats.get(c.p), t = byId.get(q.track); for (let at = c.t - (c.off || 0); at < c.t + c.len - 1e-6; at += q.len) for (const m of q.notes) { const b = at + m.t; if (b >= c.t - 1e-6 && b < c.t + c.len - 1e-6) l.push({ track: t.id, own: isOwn(t), drum: Boolean(t.rows?.length), t: b, end: Math.min(b + m.l, c.cut ? c.t + c.len : Infinity), n: m.n + (c.tr || 0), v: m.v }); } } return l; };
-/** how often two voices are a semitone apart on a beat */
 const clashes = (p, from = 0, to = p.length) => { const l = heard(p).filter(m => !m.drum && !m.own && m.n > 20); let bad = 0, all = 0; for (let b = from; b < to; b++) { const on = l.filter(m => m.t < b + 0.05 && m.end > b + 0.1); if (!on.length) continue; all++; if (on.some(x => on.some(y => x.track !== y.track && [1, 11, 13].includes(Math.abs(Math.round(x.n) - Math.round(y.n)))))) bad++; } return all ? bad / all : 0; };
 
 for (const name in songs) test(`${name}: a song in every shape`, () => {
@@ -63,6 +60,5 @@ test('what a listener would stumble over', () => {
   q = build(twelve, plan(twelve, { take: takes.w12.map(x => x * twelve.bar), form: 'pop' })); assert.ok(last(q, 'pad').includes(10), 'the last chord is a plain one'); for (const [name, id] of [['trap', 1], ['waltz', 1], ['six', 1]]) { const p = LOOPS[name], q = build(p, plan(p, { form: 'pop' })), pc = parseKey(p.key).tonic; assert.deepEqual(last(q, p.tracks[id].id), [pc], `${name}: the bass ends on the root`); }
   const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => m.w)).filter(Boolean).join(' '); }; const clip = words(build(twelve, reshape(twelve, 'clip'))); assert.match(clip, /^All my life/); assert.match(clip, /then$/, 'the last line is sung to its end');
   const p = M.setTrack(LOOPS.trap, LOOPS.trap.tracks[2].id, { mute: true }), pl = plan(p, { form: 'hiphop' }); assert.ok(pl.sections.every(s => !s.play.includes(p.tracks[2].id)), 'an instrument that is switched off is not counted on');
-  // a recorded voice keeps still where everybody stops, and at the end
   const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
 });

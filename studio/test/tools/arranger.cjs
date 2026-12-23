@@ -1,4 +1,3 @@
-// node studio/test/tools/arranger.cjs   the panel of the Arranger in four window sizes with mouse, keyboard and touch; making, hearing, taking back, arranging again; Claude's plans; the energy of the sections in the real engine
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 const ready = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted, null, { timeout: 9000 }); await t.page.evaluate(() => studio.shell.show('arrange')); await t.page.waitForSelector('.arr .rows'); return t; };
 const sizes = async () => { for (const [name, o] of [['wide', { width: 1366, height: 800 }], ['middle', { width: 900, height: 700 }], ['phone', { width: 390, height: 780, touch: true }], ['narrow', { width: 360, height: 640, touch: true }], ['low', { width: 800, height: 390, touch: true }]]) {

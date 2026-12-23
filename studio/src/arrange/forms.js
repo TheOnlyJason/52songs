@@ -1,8 +1,6 @@
-// The shapes a song can have, and who plays where: plan(project, {take, form, seconds}) -> {take, form, sections, ...}. Pure functions.
 import { best, read } from './cast.js';
 import { isOwn } from './build.js';
 
-/** seconds of each part when the song has its usual length; opt: left out first when the song is short (1 before 2) */
 const F = (kind, name, secs, opt = 0, more = {}) => ({ kind, name, secs, opt, ...more });
 export const FORMS = [
   { id: 'pop', name: 'Pop song', about: 'Verses, a build and a big chorus three times', seconds: 165, parts: [F('intro', 'Intro', 10), F('verse', 'Verse 1', 24), F('pre', 'Pre-Chorus 1', 10, 2), F('hook', 'Chorus 1', 22), F('verse', 'Verse 2', 22, 4), F('pre', 'Pre-Chorus 2', 10, 2), F('hook', 'Chorus 2', 22), F('bridge', 'Bridge', 16, 3), F('hook', 'Chorus 3', 24, 5), F('outro', 'Outro', 8)] },
@@ -15,18 +13,15 @@ export const FORMS = [
 ];
 export const formOf = id => FORMS.find(f => f.id === id) || FORMS[0];
 
-/** the form that suits a loop: by its beat, its speed and its style */
 export function suits(p, M) {
   const g = (p.genre || '').toLowerCase(), drums = M.of('drums')[0], kicks = drums?.kit ? drums.notes.filter(m => drums.kit.part[drums.track.voices[m.x].row ?? 0] === 'kick') : [], four = kicks.length >= M.bars * 3.6 && kicks.every(m => Math.abs(m.t - Math.round(m.t)) < 0.05);
   if (/ballad|lullaby|acoustic|ambient/.test(g)) return 'ballad'; if (/lo-?fi|chill/.test(g)) return 'loop'; if (/hip|trap|drill|rap|boom/.test(g)) return 'hiphop'; if (/festival|edm|dubstep|big room/.test(g)) return 'festival'; if (/house|techno|club|dance|trance/.test(g)) return 'club'; if (/pop|rock|punk|r&b|soul|country/.test(g)) return 'pop';
   if (!drums) return 'ballad'; if (four && p.bpm >= 114 && p.bpm <= 136 && M.bar === 4) return 'club'; return p.bpm < 100 && !M.compound ? 'hiphop' : 'pop';
 }
 
-/** lengths that a section can have, in bars: whole rounds of the take, or halves of it */
 function sizes(M, p) {
   const n = M.bars, secs = p.bar * 60 / p.bpm, two = [1, 2, 4, 8, 16, 32].includes(n), q = two ? (n >= 4 || secs < 2 ? (secs > 3.4 ? 2 : 4) : Math.max(n, 2)) : n % 2 === 0 && n > 4 ? n / 2 : n; return [1, 2, 3, 4, 5, 6, 8, 10, 12, 16].map(k => ({ bars: k * q, cost: { 1: 0, 2: 0, 3: 0.12, 4: 0, 5: 0.4, 6: 0.15, 8: 0, 10: 0.4, 12: 0.15, 16: 0 }[k] + (k * q > 32 ? 0.5 : 0) }));
 }
-/** the parts of a form with a number of bars each, so that together they last about as long as wished */
 export function fit(form, seconds, M, p) {
   const secs = p.bar * 60 / p.bpm, all = sizes(M, p), full = form.parts.reduce((s, k) => s + k.secs, 0); let top = null;
   const near = (want, last) => { let b = all[0], c = Infinity; for (const s of all) { const d = Math.abs(Math.log(s.bars / want)) + s.cost; if (d < c) { c = d; b = s; } } return b.bars; };
@@ -39,10 +34,6 @@ export function fit(form, seconds, M, p) {
   const seen = {}; const many = k => top.parts.filter(o => o.name.replace(/ \d+$/, '') === k.name.replace(/ \d+$/, '')).length; return top.parts.map((k, i) => { const base = k.name.replace(/ \d+$/, ''), n = seen[base] = (seen[base] || 0) + 1; return { ...k, name: / \d+$/.test(k.name) && many(k) > 1 ? `${base} ${n}` : base, bars: top.bars[i] }; });
 }
 
-/**
- * Who plays in a section, and how. The instruments come by what they are there for (cast.js); energy rises and falls by adding and holding back.
- * {play: [ids], with: {id: [ways]}, end: [...]}
- */
 function cast(M, form, s, list, i) {
   const kind = s.kind, play = new Map(), put = (l, ...ways) => { for (const t of [l].flat()) if (t) play.set(t.id, ways.filter(Boolean)); }, same = list.filter(k => k.kind === kind), nth = same.indexOf(s), last = nth === same.length - 1, next = list[i + 1], club = form.id === 'club' || form.id === 'festival', calm = form.id === 'ballad' || form.id === 'loop';
   const drums = M.of('drums'), bass = M.of('bass'), melody = M.of('melody'), others = [...M.of('counter'), ...M.of('backing')], backing = M.of('backing'), counter = M.of('counter'), perc = M.of('perc'), fx = M.of('fx'), H = [...M.of('chords'), ...M.of('pad')].sort((a, b) => b.rate - a.rate), busy = H[0], still = H.length > 1 ? H.at(-1) : null, middle = H.slice(1, -1), rich = M.own.filter(t => t.part !== 'fx').length, bed = still || busy, long = s.bars >= 8;
@@ -75,24 +66,22 @@ function cast(M, form, s, list, i) {
     if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, 'early', 'soft'); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
     end = ['ring'];
   }
-  // a recording cannot be thinned out: a sung one is kept for the hook and what stands apart
+  // a recording cannot be thinned out, so a sung one is kept for the hook and what stands apart
   for (const t of melody.concat(others)) if (t.track.kind === 'audio' && play.size > 1 && !['hook', 'break', 'bridge'].includes(kind)) play.delete(t.id);
   if (!play.size) { const t = M.own.filter(k => k.part !== 'fx').sort((a, b) => b.rate - a.rate)[0] || M.own[0]; if (t) put(t); }
-  // one instrument alone has nobody to fill the gaps it leaves: it thins out instead of falling silent
+  // one instrument alone has nobody to fill the gaps it leaves
   const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
 const LEVELS = { intro: 0.88, verse: 0.86, pre: 0.92, hook: 1, bridge: 0.88, break: 0.86, outro: 0.86 };
 
-/** plan(project, {take: [from, to] in beats, form, seconds}) -> a plan that build() can make, and that can be changed by hand */
 export function plan(p, { take, form, seconds, extras = true } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = formOf(form || suits(p, M)), list = fit(f, seconds || f.seconds, M, p);
   const sections = list.map((s, i) => section(p, M, f, s, list, i)); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, sections };
 }
 function section(p, M, f, s, list, i) {
-  const { play, with: ways, end } = cast(M, f, s, list, i), rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && s.kind !== 'outro' ? M.bars - rest : 0;   // a short section ends where the take ends, so that its chords lead on; a bridge begins in its middle
+  const { play, with: ways, end } = cast(M, f, s, list, i), rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && s.kind !== 'outro' ? M.bars - rest : 0;   // a short section ends where the take ends, so that its chords lead on
   return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), end, ...(at ? { at } : {}), level: LEVELS[s.kind] ?? 1 };
 }
-/** the usual cast for a section of this kind at place i of a plan: for a section that was added or whose kind was changed */
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;

@@ -1,4 +1,3 @@
-// Arranger: turns a loop into a song, and a song into another shape of itself. Panel at the side (panel.js), operation `arrange` (op.js); README.md says how it works inside.
 import { Panel } from './panel.js';
 import { install as operation } from './op.js';
 import { spanOfClips } from './panel.js';
