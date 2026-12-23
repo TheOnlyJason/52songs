@@ -28,10 +28,15 @@
 .sounds .use { flex: none; height: 30px; padding: 0 10px; } .sounds li.on .use { background: var(--go); border-color: var(--go); color: var(--go-ink); }
 .sounds .rest { display: block; width: calc(100% - 24px); height: 34px; margin: 0 12px 12px; } .sounds .rest[hidden] { display: none; }
 .sounds .empty { margin: 8px 12px 16px; color: var(--dim); font-size: 14px; line-height: 1.45; }
+.sounds .shape { margin: 8px 0 0; } .sounds .shape summary { padding: 6px 2px; font-size: 14px; cursor: pointer; } .sounds .shape > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; padding: 4px 2px 6px; }
+.sounds .shape label { display: grid; min-width: 0; font-size: 13px; } .sounds .shape label > span { display: flex; justify-content: space-between; gap: 6px; } .sounds .shape small { font-size: 13px; color: var(--dim); } .sounds .shape input { width: 100%; min-width: 0; } .sounds .shape input:disabled { opacity: 0.4; } .sounds .shape .reset { grid-column: 1 / -1; justify-self: start; }
 @media (pointer: coarse) {
+  .sounds .shape summary { padding: 12px 2px; } .sounds .shape input, .sounds .shape .reset { height: 44px; }
   .sounds input[type=search] { height: 44px; font-size: 16px; } .sounds .pick { height: 44px; } .sounds .hear { min-height: 48px; } .sounds .use, .sounds .opt, .sounds .like button { height: 44px; min-width: 44px; } .sounds .rest { height: 44px; }
   .sounds .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding-inline: 12px; scrollbar-width: none; } .sounds .chips button { flex: none; height: 40px; padding: 0 12px; font-size: 14px; } .sounds .how button { height: 40px; padding: 0 11px; }
 }
 @media (max-height: 560px) { .sounds .top { position: static; } }
 .sounds .shared { margin: 4px 12px 2px; color: var(--dim); font-size: 13px; line-height: 1.4; } .sounds .shared[hidden] { display: none; }
 .sounds .use:disabled { opacity: 1; color: var(--dim); background: none; border-color: transparent; box-shadow: none; }
+.sounds .adding { margin: 6px 12px; font-size: 14px; } .sounds .adding[hidden] { display: none; }
+.sounds.drop, .sounds .drop { outline: 2px dashed var(--go); outline-offset: -4px; }

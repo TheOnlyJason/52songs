@@ -10,7 +10,7 @@ Listens to the hook and a verse, every instrument apart, says in plain sentences
 4. `remedy.js` tries changes a mixing engineer would try, the gentlest and the taking back of one's own settings first. `change.js` foretells each in the bands, without rendering. A change counts only when the trouble is gone or at least halved and nothing else gets worse (`better`).
 5. The engine renders the changed instruments of all fixes in one go, and each fix is judged again by that. One that does not hold is not offered.
 
-6. `survey.js` puts six seconds of every section one after the other (`medley`), renders them in one go and compares: sections of one kind that differ by more than 2.5 dB, and any section more than 1.2 dB above the loudest hook (`JUMP`). The pieces agree with the whole song to about 0.5 dB. A hook that is too soft makes others look too loud: then only the hook is raised.
+6. `survey.js` puts six seconds of every section one after the other (`medley`), renders them in one go and compares: sections of one kind that differ by more than 2.5 dB (the last hook may be 4.5 dB louder), and any section more than 1.2 dB above the loudest hook (`JUMP`). The pieces agree with the whole song to about 0.5 dB. A hook that is too soft makes others look too loud: then only the hook is raised.
 
 Everything but the rendering happens in `worker.js`. `index.js` is the panel, `chart.js` the picture.
 

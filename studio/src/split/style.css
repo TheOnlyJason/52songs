@@ -1,4 +1,3 @@
-/* Stem separation */
 .split { display: flex; flex-direction: column; gap: 12px; }
 .split p, .split h3 { margin: 0; } .split h3 { font: 600 18px/1.25 var(--tight); overflow-wrap: anywhere; }
 .split .fine, .split details p { font-size: 14px; color: var(--dim); line-height: 1.4; }
@@ -17,3 +16,5 @@
 .split select { height: 30px; margin: -4px 2px; padding: 0 4px; border: 1px solid var(--edge); border-radius: 5px; background: var(--field); color: var(--ink); font: 500 15px/1 var(--font); }
 .split summary { cursor: pointer; font-size: 14px; color: var(--dim); min-height: 24px; } .split details p { margin-top: 6px; }
 @media (pointer: coarse) { .split select { height: 42px; font-size: 16px; } .split summary { min-height: 44px; display: flex; align-items: center; } .split .where input { font-size: 16px; } }
+.split .tonotes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.split .remix { display: grid; gap: 5px; justify-items: start; }

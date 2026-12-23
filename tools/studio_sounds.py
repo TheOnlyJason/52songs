@@ -34,18 +34,22 @@ def scale_of(key):
     names, _ = params(key); return [n for n in names if (n.endswith("_slide") and not n.startswith("lfo")) or (n in TIMES and not key.startswith("sc808_"))]
 
 
+REAL = json.load(open(os.path.join(ROOT, "studio/data/instruments.json"))) if os.path.exists(os.path.join(ROOT, "studio/data/instruments.json")) else {}
+
+
 def library():
     scale, samples, out = {}, {}, []
     for s in S:
         layers = []
         for la in s["layers"]:
             la = json.loads(json.dumps(la))
-            if la["y"][0] == "*": la["p"] = f"basic_{'mono' if CHANNELS(la['y'][1:]) == 1 else 'stereo'}_player"
-            key = la["p"] if la["y"][0] == "*" else la["y"]; scale.setdefault(key, scale_of(key)); names, _ = params(key); wrong = [k for k in la["a"] if k not in names]
+            if la["y"][0] == "*": la["p"] = f"studio_sampler{'2' if REAL[la['y'][1:]]['channels'] == 2 else ''}" if la["y"][1:] in REAL else f"basic_{'mono' if CHANNELS(la['y'][1:]) == 1 else 'stereo'}_player"
+            key = la["p"] if la["y"][0] == "*" else la["y"]; scale.setdefault(key, scale_of(key)); names, _ = params(key); wrong = [k for k in la["a"] if k not in names and not (k in ("key", "hit") and la["y"][1:] in REAL)]
             if wrong: sys.exit(f"{s['id']}: {key} has no {wrong}")
-            if la["y"][0] == "*": x = samples.setdefault(la["y"][1:], dict(dur=LENGTH[la["y"][1:]], players=[])); x["players"] = sorted({*x["players"], la["p"]})
+            if la["y"][1:] in REAL and la["y"][0] == "*": r = REAL[la["y"][1:]]; samples[la["y"][1:]] = dict(dur=r["dur"], players=[la["p"]], src=r["src"], zones=r["zones"])
+            elif la["y"][0] == "*": x = samples.setdefault(la["y"][1:], dict(dur=LENGTH[la["y"][1:]], players=[])); x["players"] = sorted({*x["players"], la["p"]})
             layers.append(la)
-        out.append({**{k: s[k] for k in ("id", "name", "kind", "tags")}, **{k: s[k] for k in ("beats", "range") if k in s}, "voice": dict(len=s["len"], layers=layers)})
+        out.append({**{k: s[k] for k in ("id", "name", "kind", "tags")}, **{k: s[k] for k in ("beats", "range") if k in s and not isinstance(s[k], str)}, **({"range": [min(z["lo"] for z in REAL[s["range"]]["zones"]), max(z["hi"] for z in REAL[s["range"]]["zones"])]} if isinstance(s.get("range"), str) else {}), "voice": dict(len=s["len"], layers=layers)})
     return dict(v=2, bpm=120, scale=scale, samples=samples, sounds=out)
 
 
@@ -71,7 +75,7 @@ def faults(s, got):
     if any(x.get("silent") for x in got): return [f"silent at {[x['n'] for x in got if x.get('silent')]}"]
     if any(x["last"] > 0.003 for x in got[:1]) and s["kind"] not in ("loop",): out.append(f"still sounds at the end ({f['last']:.3f})")
     if pitched:
-        loose = 40 if 'wobbly' in s['tags'] else 25 if s['id'] == 'pad-glass' or s['kind'] == 'piano' else 20 if any((la['a'].get('detune', 0) > 3 or la['a'].get('det', 0) > 3 or la['y'] in ('supersaw', 'hoover', 'dsaw', 'prophet')) for la in s['voice']['layers']) or f['width'] > .04 else 7; off = [(x["n"], round(x["cents"], 1)) for x in got if x["cents"] is not None and abs(x["cents"]) > loose * (1.6 if x["n"] < 45 else 1)]; none = [x["n"] for x in got if x["cents"] is None and (x["over"] is None or abs(x["over"]) > 8)]
+        loose = 40 if 'wobbly' in s['tags'] or s['id'] == 'real-tremolo' else 16 if 'bowed' in s['tags'] else 14 if 'real' in s['tags'] and s['kind'] != 'piano' and f['width'] <= .04 else 25 if s['id'] == 'pad-glass' or s['kind'] == 'piano' else 20 if any((la['a'].get('detune', 0) > 3 or la['a'].get('det', 0) > 3 or la['y'] in ('supersaw', 'hoover', 'dsaw', 'prophet')) for la in s['voice']['layers']) or f['width'] > .04 else 7; off = [(x["n"], round(x["cents"], 1)) for x in got if x["cents"] is not None and abs(x["cents"]) > loose * (1.6 if x["n"] < 45 else 1)]; none = [x["n"] for x in got if x["cents"] is None and (x["over"] is None or abs(x["over"]) > 8)]
         if off: out.append(f"out of tune: {off}")
         if none: out.append(f"no clear pitch at {none}")
         lv = [x["db"] for x in got[1:]]
