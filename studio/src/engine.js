@@ -28,12 +28,14 @@ export class Engine {
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', ...Object.keys(project.scale).map(defOf)].forEach(def);
-    for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); job(from.then(x => { if (!x) { this.lost.add(s); return null; } return this.sc.loadSample(n, own ? x.slice(0) : x).then(() => { this.bufs[s] = n; this.lost.delete(s); }); })); }
+    for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); job(from.then(x => { if (!x) { this.lost.add(s); return null; } return this.sample(n, x).then(() => { this.bufs[s] = n; this.lost.delete(s); }); })); }
     if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sc.loadSample(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);
     await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.sc.send(...m);   // at once, without a time: in a file export the engine's clock is not this computer's
     await this.sc.sync();
   }
+  /** the engine's memory for sounds grows in steps; of several that ask at once one can come away with nothing: it asks again */
+  sample(n, x, tries = 6) { return this.sc.loadSample(n, typeof x === 'string' ? x : x.slice(0)).catch(e => { if (!tries || !/pool allocation/.test(e.message)) throw e; return this.sample(n, x, tries - 1); }); }
   /** the engine's clock in seconds */
   now() { return this.osc.ntpNow(); }
   /** how far the sound is worked out ahead of the clock, in seconds */
