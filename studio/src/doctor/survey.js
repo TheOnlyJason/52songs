@@ -7,8 +7,8 @@ import { plainly } from './examine.js';
 import { called } from './remedy.js';
 
 const PIECE = 6, GAP = 0.6, SPARE = 0.4;   // seconds of each section; seconds of silence between two of them; dB past the limit that a fix has to reach
-/** apart: dB between sections of one kind; hook: how far another section may be above the loudest hook */
-export const JUMP = { apart: 2.5, above: 1.2 };
+/** apart: dB between sections of one kind; last: how much louder the last hook may be than the others, often meant that way; above: how far another section may be above the loudest hook */
+export const JUMP = { apart: 2.5, last: 4.5, above: 1.2 };
 /** {project, places: [{i, name, kind, hook, bars, from, to}]}: a piece from the middle of every section that plays, joined; from, to: beats in the new project */
 export function medley(p, f = facts(p)) {
   const n = Math.max(1, Math.round(PIECE * p.bpm / 60 / p.bar)), places = [], clips = []; let at = 0;
@@ -29,8 +29,8 @@ export function jumps(p, places, loud, spare = 0) {
   const out = [], hooks = places.map((s, k) => [s, k]).filter(([s]) => s.hook), top = hooks.length ? hooks.reduce((a, b) => loud[b[1]] > loud[a[1]] ? b : a) : null, add = (k, by, than, limit) => { const s = places[k], a = plainly(s.name), b = plainly(than.name); if (out.some(x => x.i === s.i)) return; out.push({ id: `jump:${s.i}`, kind: 'jump', key: 'song', i: s.i, by, above: limit === JUMP.above, tracks: [], value: by, weight: 0.5, score: Math.min((Math.abs(by) - limit + spare) / 3 + 0.02, 3), bars: s.bars, title: `${a} is ${one(by)} dB ${by > 0 ? 'louder' : 'quieter'} than ${b}`, text: `${than.hook && !s.hook ? 'The hook should be the loudest part.' : 'Two parts of the same kind should be about equally loud, or it sounds as if someone had turned the volume.'} Measured in ${s.bars[0] === s.bars[1] ? 'bar' : 'bars'} ${s.bars[0]}–${s.bars[1]} and ${than.bars[0]}–${than.bars[1]}.` }); };
   for (const kind of ['hook', 'verse', 'pre']) {
     const l = places.map((s, k) => k).filter(k => kind === 'hook' ? places[k].hook : places[k].kind === kind && !places[k].hook), rest = k => l.filter(x => x !== k); if (l.length < 2) continue;
-    if (l.length === 2) { const [a, b] = l, d = loud[a] - loud[b]; if (Math.abs(d) <= JUMP.apart - spare) continue; const [ma, mb] = [a, b].map(k => moved(p, places[k])), k = Math.abs(ma - mb) > 1 ? (ma > mb ? a : b) : (kind === 'hook') === (d < 0) ? a : b, o = k === a ? b : a; add(k, loud[k] - loud[o], places[o], JUMP.apart); continue; }
-    for (const k of l) { const m = mid(rest(k).map(x => loud[x])), d = loud[k] - m, others = rest(k).map(x => loud[x]), wide = Math.max(...others) - Math.min(...others); if (Math.abs(d) > JUMP.apart - spare && wide < Math.abs(d)) add(k, d, places[rest(k).reduce((x, y) => Math.abs(loud[y] - m) < Math.abs(loud[x] - m) ? y : x)], JUMP.apart); }
+    if (l.length === 2) { const [a, b] = l, d = loud[a] - loud[b]; const far = kind === 'hook' && d < 0 ? JUMP.last : JUMP.apart; if (Math.abs(d) <= far - spare) continue; const [ma, mb] = [a, b].map(k => moved(p, places[k])), k = Math.abs(ma - mb) > 1 ? (ma > mb ? a : b) : (kind === 'hook') === (d < 0) ? a : b, o = k === a ? b : a; add(k, loud[k] - loud[o], places[o], far); continue; }
+    for (const k of l) { const m = mid(rest(k).map(x => loud[x])), d = loud[k] - m, others = rest(k).map(x => loud[x]), wide = Math.max(...others) - Math.min(...others), far = kind === 'hook' && d > 0 && k === l.at(-1) ? JUMP.last : JUMP.apart; if (Math.abs(d) > far - spare && wide < Math.abs(d)) add(k, d, places[rest(k).reduce((x, y) => Math.abs(loud[y] - m) < Math.abs(loud[x] - m) ? y : x)], far); }
   }
   if (top) places.forEach((s, k) => { const d = loud[k] - loud[top[1]]; if (!s.hook && d > JUMP.above - spare) add(k, d, top[0], JUMP.above); }); return out.sort((a, b) => b.score - a.score);
 }

@@ -1,4 +1,3 @@
-// The Project Brain in the studio: app.brain, its panel at the side, and its lines in the menus of sections and instruments. README.md in this folder says what tools can ask and tell.
 import { Brain } from './brain.js';
 import { KINDS, PARTS } from './facts.js';
 import { AIMS } from './insight.js';
