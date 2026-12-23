@@ -2,6 +2,8 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 export const markOf = p => p.brain?.finish || null;
 export const finished = p => Boolean(markOf(p)) && same(markOf(p).made, p.mix || {});
+/** is any of it still in the whole mix, whatever the person has changed there since? */
+export const remains = p => Boolean(markOf(p)) && !same(unfinished(p).mix, p.mix);
 /** The song without the finish, else a second one would be laid over the first. What the person has set on the whole mix since then is theirs and stays. */
 export function unfinished(p) {
   const f = markOf(p); if (!f) return p; const { made, before = {} } = f, mix = { ...p.mix }, rack = (mix.rack || []).filter(u => !made.rack?.some(m => same(m, u)) || before.rack?.some(b => same(b, u))), strip = { ...mix.strip };

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { MIDDLES } from '../../src/doctor/ear.js';
 import { AIM, RECORD, balance, design, distance, leaving, limited, verdict, widened } from '../../src/doctor/finish.js';
 import { loudnessOf, truePeak } from '../../src/doctor/loud.js';
-import { finished, unfinished } from '../../src/doctor/mark.js';
+import { finished, remains, unfinished } from '../../src/doctor/mark.js';
+import { hunks, mixed } from '../../src/takes/diff.js';
+import { build } from '../../src/rack/styles.js';
+import { prepare } from '../../src/model.js';
 
 const RATE = 44100, tone = (hz, db, secs = 5, phase = 0) => Float32Array.from({ length: secs * RATE }, (_, i) => 10 ** (db / 20) * Math.sin(2 * Math.PI * hz * i / RATE + phase)), near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, expected ${b}`);
 const song = (seed = 7) => { let s = seed; const noise = () => (s = (s * 16807) % 2147483647) / 1073741824 - 1, out = new Float32Array(12 * RATE); let low = 0; for (let i = 0; i < out.length; i++) { const beat = i % 22050 / RATE; low += (noise() - low) * 0.12; out[i] = 1.5 * Math.sin(2 * Math.PI * 55 * beat) * Math.exp(-beat * 9) + low * 0.75 + 0.06 * noise(); } return [out, out.slice()]; };
@@ -23,4 +26,11 @@ test('design: louder, under the peak, towards the guide song', () => {
 test('taking the finish off gives back what was there and keeps what the person has set since', () => {
   const unit = (i, fx, a) => ({ i, fx, a }), was = { vol: 0.9, strip: { low: [100, 2] }, rack: [unit(0, 'studio_reverb', { mix: 0.1 })] }, made = { vol: 0.8, strip: { low: [100, 2], high: [7000, 1] }, rack: [...was.rack, unit(1, 'studio_limit', { push: 4, top: 7 })] }, p = { mix: made, brain: { key: 'x', finish: { made, before: was } } };
   assert.ok(finished(p)); assert.deepEqual(unfinished(p), { mix: was, brain: { key: 'x' } }); assert.deepEqual(unfinished({ mix: made, brain: { finish: { made } } }), {}); const own = { ...p, mix: { ...made, strip: { ...made.strip, high: [9000, -2] } } }; assert.ok(!finished(own)); assert.deepEqual(unfinished(own).mix, { ...was, strip: { low: [100, 2], high: [9000, -2] } });
+});
+test('some parts of a finish switched off in Take Diff: the mark goes with what is left of it', () => {
+  const p = prepare(build({ style: 'house', week: 'oabcdefg' })), made = { vol: 0.9, strip: { high: [7000, 1] }, rack: [{ i: 0, fx: 'studio_limit', a: { push: 4, top: 7, mix: 1 } }] }, q = { ...p, mix: made, brain: { finish: { made, was: {}, now: {} } } }, l = hunks(p, q); assert.ok(l.length >= 2 && l.every(h => h.kind === 'mix'), JSON.stringify(l));
+  const some = mixed(p, q, new Set([l.find(h => h.key === 'strip').id])); assert.ok(remains(some)); assert.equal(unfinished(some).mix, undefined); assert.equal(mixed(p, q, new Set(l.map(h => h.id))).brain?.finish, undefined);
+});
+test('a silent hook decides nothing', () => {
+  const loud = song(), n = loud[0].length, x = loud.map(c => { const o = new Float32Array(n * 2); o.set(c); return o; }), places = [{ from: 0, to: n, weight: 8, hook: false }, { from: n, to: 2 * n, weight: 8, hook: true }], a = verdict(x, places), b = verdict(loud, [places[0]]); near(distance(a.bands, b.bands), 0, 0.1, 'bands'); assert.equal(a.range, 0);
 });

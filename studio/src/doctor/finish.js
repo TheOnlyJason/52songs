@@ -46,11 +46,12 @@ const spans = (n, places) => places.map(s => [Math.ceil(s.from / RATE * 10) + 2,
 const weightsOf = (n, places) => { if (!places) return undefined; const w = new Float64Array(n); for (const [a, b, g] of spans(n, places)) w.fill(g / Math.max(b - a + 1, 1), a, b + 1); return w; };
 const levels = (power, places) => spans(power.length, places).map(([a, b]) => integrated(power.subarray(a, b + 1)));
 /** by how much the loudest part stands out from the usual one */
-const range = l => { if (l.length < 2) return 0; const [top, ...rest] = [...l].sort((a, b) => b - a); return top - rest[rest.length >> 1]; };
+const SILENT = 20;
+const range = all => { const l = all.filter(x => x > Math.max(...all) - SILENT); if (l.length < 2) return 0; const [top, ...rest] = [...l].sort((a, b) => b - a); return top - rest[rest.length >> 1]; };
 const heardOf = (sound, places) => { const power = blocks(sound, RATE); return { loud: integrated(power, weightsOf(power.length, places)), each: places ? levels(power, places) : [] }; };
 export function verdict(sound, places, scale = 1) {
   if (scale !== 1) sound = times(sound, scale);
-  const { loud, each } = heardOf(sound, places), hook = places?.filter(s => s.hook), strong = hook?.length ? hook : places, bands = new Float64Array(BANDS); for (const s of strong || [{ from: 0, to: sound[0].length }]) spread(hear(sound.map(c => c.subarray(s.from, s.to)))).forEach((v, k) => { bands[k] += v; });
+  const { loud, each } = heardOf(sound, places), sounds = places?.filter((s, i) => each[i] > loud - SILENT), hook = sounds?.filter(s => s.hook), strong = hook?.length ? hook : sounds?.length ? sounds : places, bands = new Float64Array(BANDS); for (const s of strong || [{ from: 0, to: sound[0].length }]) spread(hear(sound.map(c => c.subarray(s.from, s.to)))).forEach((v, k) => { bands[k] += v; });
   const piece = strong ? sound.map(c => c.subarray(strong[0].from, strong[0].to)) : sound; return { loud, each, range: range(each), peak: truePeak(sound), bands: Array.from(share(bands), v => round(v)), wide: breadth(piece) };
 }
 // Loudest, quietest, one between and the one with the highest peak: what decides peak, loudness and range. All pieces are heard again in the proof.
