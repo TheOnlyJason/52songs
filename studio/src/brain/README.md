@@ -163,6 +163,10 @@ they had. It finds nothing for a tune that lies wrong as a whole or an instrumen
 
 Give all sections in one go: a hook is compared with the verse before it, with measured levels as soon as both have one, and says so. Measurements last until the page is closed. What Mix Doctor leaves in `heard.get('mix')` is found by `measured`, too: the hook and the verse it listened to, with `tone`, `lead` and `tracks`.
 
+A recording that is sung in another key than the song is a `look` item with `voice: {by, key}`: `transposed(by, key)` brings the song to the voice. `voices.js` takes the sung notes from Pitch and time (`app.tune.voice`): those it has found already, else, while
+the panel is open, one recording after the other. It speaks from 8 notes and 4 seconds on, when less than 80 % of the sung time lies in the song's key and more than 92 % in another. A voice a fifth away shares six of seven notes and may go unnoticed.
+Tried with made-up voices only, flat and wavering ones included. A muted lead or vocal beside a recording that plays is taken as wanted.
+
 `visits.js` keeps a small picture of each song in the browser (`52songs-studio/w01/visit`). After more than half an hour away a new visit begins; the panel then tells what is different since, and what was done in the visit before.
 
 ## The panel
@@ -170,4 +174,4 @@ Give all sections in one go: a hook is compared with the verse before it, with m
 `panel.js`: the song, a verdict and what stands out, what is different, the parts of the song (each opens to its kind and chords; "Show the chords" shows all rows), wishes, a guide song, habits, corrections, instruments.
 It is meant to be read in half a minute by somebody who knows no theory: times in minutes and seconds, chord names only on request. Another key chosen there does nothing by itself: the person decides between moving the whole song
 (`transposed(by, name)`, the operation `key`, drums stay) and only correcting the name (`setKey`). Each block is drawn again only when what it shows is different; what somebody is typing stays.
-The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, `brainguide.test.mjs`, and `brainpanel.cjs` in the browser.
+The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, `brainguide.test.mjs`, `brainvoices.test.mjs`, and `brainpanel.cjs`, `brainvoice.cjs` in the browser.
