@@ -5,6 +5,8 @@ import * as M from '../../src/model.js';
 import { facts } from '../../src/brain/facts.js';
 import { aimOf, AIMS, rowOf, since, snapshot, soundMark, standsOut } from '../../src/brain/insight.js';
 import * as fix from '../../src/brain/corrections.js';
+import { mend } from '../../src/brain/mend.js';
+import { apply } from '../../src/ops.js';
 import { Brain } from '../../src/brain/brain.js';
 import { band, song } from './brain-songs.mjs';
 
@@ -30,3 +32,9 @@ test('what is different, in sentences', () => {
 });
 test('a row of chords never hides what the person named', () => { let p = fix.setChord(one, [13, 14], 'F#m7'); assert.match(row(p, 1), /F#m7.* A .*x1$/); p = fix.setChord(one, [21, 22], 'F#m7'); assert.match(row(p, 1), /A5.*F#m7.*x1$/); p = fix.setChord(one, [13, 14, 21, 22], 'F#m7'); assert.equal(row(p, 1), 'E5 F#m7 E5 B5 x2 /2'); });
 test('three long notes are no key', () => { assert.ok(!look(song({ key: 'C minor', bars: 3, tracks: [{ name: 'Lead', role: 'lead', notes: [[0, 57, 4], [4, 60, 4], [8, 64, 4]] }] })).some(t => /sound like/.test(t))); });
+test('what stands out comes with a change that puts it right', () => {
+  const name = (p, role) => p.tracks.find(t => t.role === role).name, after = (p, ops) => apply(p, ops).project, first = p => standsOut(p)[0], put = (p, text) => { const x = first(p); assert.match(x.text, text); const r = mend(p, x); assert.ok(r, x.text); assert.doesNotThrow(() => M.checked(r.project)); assert.ok(!standsOut(r.project).some(y => y.id === x.id), x.text); assert.ok(r.to > r.from); return r; };
+  for (const p of [one, twelve]) { put(after(p, [{ op: 'clear', tracks: name(p, 'bass'), bars: 'Verse 2' }]), /No bass in Verse 2/); put(after(p, [{ op: 'clear', tracks: name(p, 'drums'), bars: 'Chorus 2' }]), /No drums in Chorus 2/); assert.ok(M.same(put(after(p, [{ op: 'insert_bars', at: 27, count: 2 }]), /Nothing plays in bars 27 to 28/).project, p)); put({ ...p, tracks: p.tracks.map((t, i) => i === 2 ? { ...t, solo: true } : t) }, /^Only/); }
+  const q = twelve.patterns.find(x => x.track === twelve.tracks.find(t => t.role === 'pad').id && x.notes.length > 2), wrong = { ...twelve, patterns: twelve.patterns.map(x => x === q ? { ...x, notes: x.notes.map((m, i) => i === 1 ? { ...m, n: m.n + 1 } : m) } : x) }; if (standsOut(wrong)[0].kind === 'look') put(wrong, /./); assert.equal(mend(one, standsOut(one)[0]), null);
+});
+test('heard first, said first', () => { const p = { ...apply(one, [{ op: 'insert_bars', at: 27, count: 2 }]).project, key: 'F major' }, l = standsOut({ ...p, tracks: p.tracks.map((t, i) => i ? t : { ...t, solo: true }) }).filter(x => x.kind === 'look').map(x => x.id.split(':')[0]); assert.equal(l[0], 'solo'); assert.ok(l.indexOf('silent') < l.indexOf('key'), l.join()); });

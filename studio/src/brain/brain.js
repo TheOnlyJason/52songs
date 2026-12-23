@@ -1,6 +1,7 @@
 import { KINDS, PARTS, facts } from './facts.js';
 import { checks } from './checks.js';
 import { Diary } from './diary.js';
+import { canMend, mend } from './mend.js';
 import * as fix from './corrections.js';
 import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
@@ -33,6 +34,9 @@ export class Brain {
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
+  /** Worked out only when it is asked for: a second or less, but too long for every redraw. */
+  mend(item, p = this.app.project) { return mend(p, item); }
+  canMend(item) { return canMend(item); }
   get guide() { return guideOf(this.app.project); }
   setGuide(guide) { if (guide && !guideOf({ brain: { guide } })) return false; return this.write(guide ? `guide song ${guide.name}` : 'no guide song', p => fix.keep(p, { guide: guide || null })); }
   /** Whoever looks at the original meanwhile gets the result in their own version all the same: the measuring was asked for there. */
