@@ -258,7 +258,21 @@ export const OPS = {
 };
 
 /** words for Claude about operations that tools bring along: name -> line of the manual */
-export const HELP = {};
+export const HELP = {
+  write: 'write {track, notes, also?, add?}: these bars of one instrument get exactly these notes, in the notation above; everything else in the song stays. Name every bar you mean and write it completely: what you leave out of a named bar is gone, "36: -" makes it silent. also: places that get the same ("Chorus 2", or first bars). add true: on top of what is there.',
+  words: 'words {bars, text, track?, also?}: new words on the sung notes that are there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it over one more note.',
+  clear: 'clear {tracks, bars}: silent there.',
+  copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there.',
+  move: 'move {tracks, bars, by}: earlier (minus) or later, in counts.',
+  transpose: 'transpose {tracks, bars, by, in_key?}: semitones, or steps of the key with in_key true.',
+  level: 'level {tracks, bars, db}: louder or quieter.',
+  fade: 'fade {tracks, bars, db, to_db}: grows or dies down, from db to to_db (0 = as it is).',
+  mute: 'mute {tracks, bars, on?}: on false brings muted parts back.',
+  groove: 'groove {tracks, bars, swing?: 0..100, grid?: 8 | 16, tighten?: 0..100, push?: ms (minus: ahead of the beat), loosen?: ms}: timing only.',
+  tempo: 'tempo {bpm}', key: 'key {by}: the whole song up or down in semitones.',
+  repeat_section: 'repeat_section {section}: once more right after it.', remove_section: 'remove_section {section}: out of the song.', move_section: 'move_section {section, before | after}', rename_section: 'rename_section {section, name}',
+  insert_bars: 'insert_bars {at, count, name?}: empty bars in all instruments; at: the number of the first new bar; name: makes them a section.', remove_bars: 'remove_bars {bars}: cut out of all instruments, the song gets shorter.',
+};
 /** a tool adds an operation: fn(project, input, tools) -> {p, text, spans, moved?}, or say(words that tell what to write instead). help: its line in the manual, 'name {inputs}: what it does' */
 export function register(name, fn, help) { OPS[name] = (p, o) => fn(p, o, KIT); HELP[name] = help; }
 const all = p => [{ from: 0, to: M.lengthOf(p), all: true }], KIT = { say, number, places, tracksNamed, where, who, put, rowNamed, bars, all, clamp, signed, n };
