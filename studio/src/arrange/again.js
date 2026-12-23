@@ -9,7 +9,7 @@ export function asPlan(p) {
 }
 export const RESHAPES = [
   { id: 'short', name: 'Shorter', about: 'Verses and bridge cut down, one chorus less' }, { id: 'long', name: 'Longer', about: 'One more round of the hook and a breakdown before it' },
-  { id: 'first', name: 'Hook first', about: 'Opens with the hook, then the song' }, { id: 'clip', name: 'Clip', about: 'The hook with the bars that lead into it' },
+  { id: 'first', name: 'Hook first', about: 'Opens with the hook in place of the intro, then the song' }, { id: 'clip', name: 'Clip', about: 'The hook with the bars that lead into it' },
 ];
 const barsAt = p => p.bar * 60 / p.bpm, count = l => l.reduce((n, s) => n + s.bars, 0), numbered = l => { const k = new Map(); return l.map(s => { if (!s.of) return s; const id = s.of.i, n = k.get(id) || 0; k.set(id, n + 1); return { ...s, of: { i: id, ...(n ? { k: n } : {}) }, ...(n ? { name: `${s.name.replace(/ \(\d+\)$/, '')} (${n + 1})` } : {}) }; }); };
 export const part = (p, s, bars, last = true, opens = false) => {
