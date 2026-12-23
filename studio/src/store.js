@@ -100,7 +100,7 @@ export class Store {
     const found = new Map(), docs = new Map(), add = (week, at, gone, p) => { if (!((found.get(week)?.at ?? -1) >= at)) found.set(week, { week, title: p.title, bpm: p.bpm, at, ...(gone ? { gone } : {}) }); }; for (const w of local.own()) { const c = local.get(w); if (c?.project?.title) add(w, c.at || 0, c.gone, c.project); }
     await this.ready; let slow; if (this.db) try {
       const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const w = x.id.slice(1), d = isOwn(w) && x.data(); if (d?.project) try { docs.set(w, d.at || 0); this.known.set(w, d.at || 0); add(w, d.at || 0, d.gone, JSON.parse(d.project)); } catch { /* not readable */ } }
-      if (!s.metadata?.fromCache && !this.refused) { for (const w of local.own()) { const c = local.get(w), path = PATH(w); if (w !== this.week && c?.project && fresh(c) && (docs.get(w) ?? 0) === (c.seen || 0) && !this.queue.has(path)) this.queue.set(path, { week: w, body: whole(w, c.project, c.at, c.gone), copy: c }); } this.send(); }
+      if (!s.metadata?.fromCache && !this.refused) { for (const w of local.own()) { const c = local.get(w), path = PATH(w); if (w !== this.week && c?.project && fresh(c) && (docs.get(w) ?? 0) === (c.seen || 0) && !this.queue.has(path)) try { this.queue.set(path, { week: w, body: whole(w, checked(c.project), c.at, c.gone), copy: c }); } catch { /* damaged here: what the database has stays */ } } this.send(); }
     } catch { /* the ones in this browser, then */ } finally { clearTimeout(slow); }
     return [...found.values()].sort((a, b) => b.at - a.at);
   }

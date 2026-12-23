@@ -8,6 +8,7 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 | `index.js` | the panel (desk `rack`): tools, rows, mouse, fingers, keys |
 | `picker.js` | the dialog in which a sound is chosen (from `app.sounds`) |
 | `songs.js` | songs of one's own: the dialog in which one begins, and their part of the song menu (`app.songs`) |
+| `groove.js` | ideas, all from a seed: `surprise` (one row), `newBeat` (a kit), `vary` (a loop that varies itself), `tapper` (tempo from taps) |
 | `styles.js` | the 16 styles to start from, as text one can read, and `build()`, which makes a project of one in any key, tempo and meter |
 | `voices.js` | the sounds of the styles; `needs.json` lists what the page has to load for them |
 | `style.css` | its looks; `.narrow` is the phone layout |
@@ -34,4 +35,11 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - A new sound in `voices.js` needs `needs.json` (the test says so when it is behind) and `python3 tools/studio_build.py`.
 - All of it is original. Read a new line for likeness to songs that exist before it goes in.
 
-Tests: `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
+## Ideas and patterns
+
+- What a row is (kick, snare, hat ...) is read from its name (`kindOf`); anything unknown is percussion. An idea knows where the loud snares and the kicks of the other rows are and leaves them room.
+- "Let the loop vary itself" writes the rounds of a loop out as a loop of its own. Nothing is thrown at play time, so what one hears is what is saved and exported. The first round, the kick on one and the loud snares never change.
+- The letters A, B, C are the loops that share a name with the one that plays (`Beat`, `Beat (2)`, `Beat, varied`). They change only the block at the bar in view.
+- `T` sets the tempo once the hand rests; `app.tap()` is the same for a button.
+
+Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
