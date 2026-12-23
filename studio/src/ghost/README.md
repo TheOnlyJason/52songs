@@ -63,4 +63,4 @@ with the last bars again, and with chance: chord fit, rhythm, rubbing, range, re
 `next.test.mjs` goes from seven beginnings to a whole song in three ways each and compares the chords with those the styles were written with; `next.cjs` does it in the page, with the time it takes.
 Nobody can listen here: the numbers say that an idea fits, not that it is liked.
 
-`node test/tools/next-sheets.mjs FOLDER [SEED]` writes whole songs made with Next and the two finished ones as note sheets in random order, and prints which is which and the question for a blind reader. A reader is a fresh agent that sees only the folder; compare averages, one reader is off by half a point easily.
+`node test/tools/next-sheets.mjs FOLDER [SEED] [styles]` writes whole songs made with Next (from seven beginnings, or with `styles` from new songs of the Channel Rack) and the two finished ones as note sheets in random order, and prints which is which and the question for a blind reader. A reader is a fresh agent that sees only the folder; compare averages, one reader is off by half a point easily.
