@@ -8,6 +8,7 @@ import * as fix from '../../src/brain/corrections.js';
 import { mend } from '../../src/brain/mend.js';
 import { apply } from '../../src/ops.js';
 import { Brain } from '../../src/brain/brain.js';
+import { parseKey } from '../../src/brain/keys.js';
 import { band, song } from './brain-songs.mjs';
 
 const load = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), one = load('01'), twelve = load('12'), look = (p, l) => standsOut(p, l).filter(x => x.kind === 'look').map(x => x.text), row = (p, i) => { const f = facts(p), r = rowOf(f, f.sections[i]); return `${r.row.join(' ')} x${r.times}${r.each > 1 ? ` /${r.each}` : ''}`; };
@@ -39,3 +40,11 @@ test('what stands out comes with a change that puts it right', () => {
 });
 test('heard first, said first', () => { const p = { ...apply(one, [{ op: 'insert_bars', at: 27, count: 2 }]).project, key: 'F major' }, l = standsOut({ ...p, tracks: p.tracks.map((t, i) => i ? t : { ...t, solo: true }) }).filter(x => x.kind === 'look').map(x => x.id.split(':')[0]); assert.equal(l[0], 'solo'); assert.ok(l.indexOf('silent') < l.indexOf('key'), l.join()); });
 test('a song of one part: what is there and what is missing', () => { const p = song({ bars: 8, tracks: band([...four, ...four]) }), l = standsOut(p).map(x => x.text); assert.deepEqual(l.slice(0, 4), ['So far 8 bars with chords and a bass', 'Still without a melody', 'Still without a beat', 'Only one part: no verse and chorus yet']); assert.ok(standsOut(one).every(x => x.kind !== 'next')); });
+test('a key that is written wrongly is said, with the right one, for every kind of loop', () => {
+  const N = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], rows = { major: four, minor: [{ root: 0, steps: minor }, { root: 8, steps: major }, { root: 3, steps: major }, { root: 10, steps: major }] };
+  for (const mode in rows) for (const k of [0, 3, 7, 10]) for (const off of [0, 1, 2, 6, 7]) { const p = song({ key: `${N[(k + off) % 12]} ${mode}`, bars: 8, tracks: band([...rows[mode], ...rows[mode]].map(c => ({ ...c, root: (c.root + k) % 12 })), { melody: true }) }), said = standsOut(p).find(x => x.id === 'key')?.do.key; if (!off) assert.equal(said, undefined, p.key); else assert.equal(said && parseKey(said).tonic, k, `${p.key} for ${N[k]} ${mode}: ${said}`); }
+});
+test('a new instrument that plays one note at a time is the tune, unless it breaks chords or lies low', () => {
+  const part = (notes, more = []) => facts(song({ bars: 8, tracks: [{ name: 'Music box', role: 'keys', notes }, ...more] })).tracks[0].part, line = (N, l) => Array.from({ length: 32 / l }, (_, i) => [i * l, N[i % N.length], l * 0.9]), tune = line([72, 74, 76, 79, 76, 74, 72, 71], 1);
+  assert.equal(part(tune), 'lead'); assert.equal(part(line([60, 64, 67, 72, 67, 64], 0.5)), 'keys'); assert.equal(part(line([36, 38, 40, 36], 1)), 'bass'); assert.equal(part(tune, [{ name: 'Voice', role: 'vocal', notes: tune }]), 'keys'); assert.match(standsOut(song({ bars: 8, tracks: [{ name: 'Music box', role: 'keys', notes: tune }] })).map(x => x.text).join(), /So far 8 bars with a melody,Still without chords/);
+});

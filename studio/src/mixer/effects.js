@@ -44,7 +44,6 @@ export function reading(n, v, p) {
 
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id);
 const bare = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) out[k] = o[k]; return out; }, empty = o => !o || !Object.keys(o).length;
-/** what is undefined goes, so that a channel without settings is as it was before anyone touched it */
 export function setChannel(p, id, patch) {
   const next = c => bare({ ...c, ...patch, ...('strip' in patch ? { strip: empty(bare(patch.strip || {})) ? undefined : bare(patch.strip) } : {}), ...('rack' in patch ? { rack: patch.rack?.length ? patch.rack : undefined } : {}) });
   if (id !== MIX) return { ...p, tracks: p.tracks.map(t => t.id === id ? next(t) : t) }; const mix = next(p.mix || {}), { mix: _, ...rest } = p; return empty(mix) ? rest : { ...rest, mix };
@@ -63,7 +62,6 @@ export const removeEffect = (p, id, i) => setRack(p, id, l => l.filter(u => u.i 
 export const moveEffect = (p, id, i, by) => setRack(p, id, l => { const k = l.findIndex(u => u.i === i), to = clamp(k + by, 0, l.length - 1), out = [...l]; if (k < 0) return l; out.splice(to, 0, ...out.splice(k, 1)); return out; });
 export const amountOf = (e, u) => Math.round(share(e.knobs[0], u.a[e.knobs[0].k] ?? e.a[e.knobs[0].k]) * 100);
 
-/** the compressor as one knob, 0..1, the same as the operation `compress`; the details stay reachable */
 export const squeeze = a => a > 0.004 ? [Math.round((-6 - 18 * a) * 10) / 10, M3(1.5 + 4.5 * a), 10, 120, Math.round(80 * a) / 10] : undefined;
 export const squeezed = c => c ? clamp((-6 - c[0]) / 18, 0, 1) : 0;
 

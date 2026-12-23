@@ -1,4 +1,3 @@
-// The waveform of a recording: highest and lowest point 150 times a second, and how loud it is. Worked out once and kept with the sound (blobs.js).
 import { blobs } from '../blobs.js';
 
 export const STEPS = 150;
@@ -10,17 +9,14 @@ export function waveform(channels, rate) {
   const mean = l => l.reduce((x, y) => x + y, 0) / Math.max(l.length, 1), some = blocks.filter(x => x > 1e-7), loud = some.filter(x => x > mean(some) / 10), first = b.findIndex((v, i) => Math.max(v, -a[i]) > Math.max(top * 0.03, 1e-4));   // the quiet stretches between the phrases do not count
   return { n, top, lo: Int8Array.from(a, v => Math.round(v * u)), hi: Int8Array.from(b, v => Math.round(v * u)), loud: 10 * Math.log10(Math.max(mean(loud), 1e-10)), first: Math.max(first, 0) / STEPS };
 }
-/** the sound itself, from bytes of a file: AudioBuffer at `rate` */
 export const decode = (bytes, rate = 44100) => { const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; return new C(1, 1, rate).decodeAudioData(bytes.slice(0)); };
 export const channelsOf = b => Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k));
 
 const known = new Map(), subs = new Set();
-/** fn(src): the waveform of this sound is there, or it turned out to be missing */
 export const onWave = fn => { subs.add(fn); return () => subs.delete(fn); };
 const tell = src => { for (const fn of [...subs]) fn(src); };
 /** {state: 'loading' | 'ready' | 'missing' | 'broken', ...waveform}; at once, and onWave() when more is known */
 export function waveOf(src) { let w = known.get(src); if (!w) { known.set(src, w = { state: 'loading' }); find(src); } return w; }
-/** look again: the sound has come, or was found */
 export function again(src) { known.delete(src); waveOf(src); }
 async function find(src) {
   let w = { state: 'missing' }; try {

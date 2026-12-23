@@ -38,7 +38,7 @@ const played = (page, part) => page.evaluate(async part => {
     { t: 2, len: 2, k: 'back', d: 1 }, { t: 5.5, len: 1, k: 'stutter' }, { t: 8, len: 4, k: 'turn', d: 1 }], other = q => ({ ...q, tracks: q.tracks.map(t => ({ ...t, vol: 1.0001 })) }), note = q => ({ ...q, patterns: q.patterns.map(z => ({ ...z, notes: z.notes.map(n => n) })) });
   const a = await live(put(p, ...E), 0, 7000); out.plain = each(a.x, dry, E, spb, rate); { const file = (await renderParts(put(p, ...E), { from: 0, to: 13 })).mix[0], f = file.subarray(file.findIndex(v => Math.abs(v) > 3e-4)), shift = (u, v) => against(a.x, f, [], spb, rate, [u, v]); const [n, b] = [shift(0.3, 1.7), shift(2.1, 2.8)]; out.file = { off: Math.max(n.off, b.off) }; out.beat = [(b.apart - n.apart) / 2 / rate * 1000]; }   // the file and what is heard live: the same; played backwards, a beginning that is late by x shifts the sound by 2x
   out.click = +(jump(a.x, 3000, 6.4 * rate) / jump(dry, 3000, 6.4 * rate)).toFixed(2);
-  const b = await live(put(p, ...E), 0, 7000, [[1300, note], [1600, other], [4600, note]]); out.edited = each(b.x, dry, E, spb, rate);   // changes elsewhere while an effect is going on
+  const b = await live(put(p, ...E), 0, 7000, [[1300, note], [1600, other], [4600, note]]); out.edited = each(b.x, dry, E, spb, rate);   // changes elsewhere while an effect is going on. A wider limit: a note that sounds begins anew when notes change, up to one block of the engine beside its old place; an effect that is lost or late gives about 1
   const F = { t: 6, len: 6, k: 'gate' }, c = await live(p, 0, 7000, [[1000, q => put(q, F)]]); out.added = against(c.x, dry, [F], spb, rate, [0.1, 13]); const d = await live(put(p, { t: 4, len: 8, k: 'back', d: 4 }), 0, 6500, [[2500, q => ({ ...q, times: undefined })]]); out.removed = against(d.x, dry, [{ t: 4, len: 1.3, k: 'back', d: 4 }], spb, rate, [0.1, 4.9]); out.after = against(d.x, dry, [], spb, rate, [5.6, 12]);
   return out;
 }, part);
@@ -52,7 +52,7 @@ if (require.main !== module) module.exports = { go }; else (async () => {
     const r = await rendered(page); for (const [k, v] of Object.entries(r)) { const fine = v.off < 0.03 && (!('outside' in v) || v.outside < 1e-6) && ((!/half|stop|start|back|turn|scratch|cuts/.test(k) || Math.abs(v.late) <= 132)) && v.loud !== 0; ok(fine, `rendered, ${k}: ${JSON.stringify(v)}`); if ('jump' in v) ok(v.jump < 12, `${k}: no click ${v.jump}`); }
   }), ...[1, 2].map(part => go(async page => {
     await page.click('#go'); ok(await page.evaluate(() => window.woke) === 'ok', 'engine loaded'); const { holes, click, beat, ...r } = await played(page, part);
-    if (part === 1) { ok(beat.every(ms => Math.abs(ms) < 3.5), `live, effects begin where they do in the file: ${beat.map(ms => ms.toFixed(1))} ms`); ok(click < 12 && !holes, `live, no clicks: ${click}, no holes: ${holes}`); } for (const [k, v] of Object.entries(r)) ok(v.off < 0.05, `live, ${k}: ${JSON.stringify(v)}`);
+    if (part === 1) { ok(beat.every(ms => Math.abs(ms) < 3.5), `live, effects begin where they do in the file: ${beat.map(ms => ms.toFixed(1))} ms`); ok(click < 12 && !holes, `live, no clicks: ${click}, no holes: ${holes}`); } for (const [k, v] of Object.entries(r)) ok(v.off < (k === 'edited' ? 0.2 : 0.05), `live, ${k}: ${JSON.stringify(v)}`);
   }))]);
   if (!bad) console.log('all right'); process.exit(bad ? 1 : 0);
 })();

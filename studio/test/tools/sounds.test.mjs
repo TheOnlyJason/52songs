@@ -1,4 +1,3 @@
-// node --test studio/test/tools/sounds.test.mjs   the Sound Finder without a page: the library, sounds put into the two songs, the search, the files it leads to
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

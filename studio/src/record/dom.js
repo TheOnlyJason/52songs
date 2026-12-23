@@ -1,0 +1,5 @@
+export const el = (tag, more = {}, ...kids) => { const e = document.createElement(tag), { data, ...rest } = more; Object.assign(e, tag === 'button' ? { type: 'button', ...rest } : rest); Object.assign(e.dataset, data); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
+const nameOf = n => n.dataset.k || n.ariaLabel || (n.closest('label') || n).querySelector('span')?.textContent || n.textContent;
+/** Panels are drawn anew at every change: the keyboard goes back to the control it was on */
+export const kept = box => { const n = document.activeElement, name = box.contains(n) && n.matches(':focus-visible') && nameOf(n); return () => { if (name && !box.contains(document.activeElement)) ([...box.querySelectorAll('button, select, input, summary')].find(o => nameOf(o) === name && !o.disabled) || box.querySelector('button.main'))?.focus(); }; };
+export const secs = s => { const r = Math.round(s); return r < 60 ? `${s < 10 ? s.toFixed(1) : r} s` : `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };

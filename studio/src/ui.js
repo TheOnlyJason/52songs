@@ -8,11 +8,12 @@ const P = {
   mute: '<path d="M4 9h4l5-4v14l-5-4H4zm11.600.200L17 7.800l2 2 2-2 1.400 1.400-2 2 2 2-1.400 1.400-2-2-2 2-1.400-1.400 2-2z"/>', sound: '<path d="M4 9h4l5-4v14l-5-4H4zm11-1a5 5 0 0 1 0 8l-1-1.700a3 3 0 0 0 0-4.600zm2-3.500a9 9 0 0 1 0 15l-1-1.700a7 7 0 0 0 0-11.600z"/>',
   minus: '<path d="M5 11h14v2H5z"/>', plus: '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>', more: '<path d="M5 10h4v4H5zm5.500 0h3v4h-3zM15 10h4v4h-4z"/>', down: '<path d="m6 9 6 6 6-6z"/>', help: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2zm1.800-7.200-1 1A2.600 2.600 0 0 0 13 14h-2a4 4 0 0 1 1.300-3l1.200-1.200a1.500 1.500 0 1 0-2.600-1H9a3.500 3.500 0 1 1 5.800 2z"/>',
   file: '<path d="M11 3h2v9l3-3 1.400 1.400L12 15.800l-5.400-5.400L8 9l3 3zM5 18h14v2H5z"/>', out: '<path d="M10 4a6 6 0 1 0 3.700 10.700l4.800 4.800 1.400-1.400-4.800-4.800A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM7 9h6v2H7z"/>', in: '<path d="M10 4a6 6 0 1 0 3.700 10.700l4.800 4.800 1.400-1.400-4.800-4.800A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM9 7h2v2h2v2h-2v2H9v-2H7V9h2z"/>',
+  find: '<path d="M10 3a7 7 0 1 0 4.200 12.600l4.900 4.900 1.500-1.500-4.900-4.900A7 7 0 0 0 10 3zm0 2.100a4.900 4.900 0 1 1 0 9.800 4.900 4.900 0 0 1 0-9.800z"/>', section: '<path d="M3 5h18v5H3zm0 7h8v7H3zm10 0h8v7h-8z" opacity=".9"/>', note: '<path d="M9 4l11-2v13.500a3 3 0 1 1-2-2.800V7L11 8.300v9.200a3 3 0 1 1-2-2.800z"/>', set: '<path d="M4 7h8.200a3 3 0 0 1 5.600 0H20v2h-2.200a3 3 0 0 1-5.600 0H4zm0 8h2.200a3 3 0 0 1 5.600 0H20v2h-8.200a3 3 0 0 1-5.600 0H4z"/>',
   // the tools at the side and below
   chat: '<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 4v2h10V8zm0 4v2h7v-2z"/>', brain: '<path d="M11 3v18H9a3 3 0 0 1-3-3 3.500 3.500 0 0 1-2-6 3.500 3.500 0 0 1 1.500-5A3.500 3.500 0 0 1 9 3zm2 0h2a3.500 3.500 0 0 1 3.500 4 3.500 3.500 0 0 1 1.500 5 3.500 3.500 0 0 1-2 6 3 3 0 0 1-3 3h-2z"/>',
   sounds: '<path d="M10 3a7 7 0 1 0 4.200 12.600l4.600 4.600 1.400-1.400-4.600-4.600A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM7 9v2h1V9zm2-2v6h1V7zm2 1v4h1V8z"/>', arrange: '<path d="M3 5h5v4H3zm7 0h4v4h-4zm6 0h5v4h-5zM3 10h11v4H3zm13 0h5v4h-5zM10 15h11v4H10z"/>',
   doctor: '<path d="M3 11h4l2-6 4 13 3-9 1 2h4v2h-5l-1-1-2 8h-2L9 10l-1 3H3z"/>', takes: '<path d="M3 5h8v14H3zm2 2v10h4V7zm8-2h8v14h-8z"/>', rack: '<path d="M3 5h4v4H3zm5 0h4v4H8zm5 0h4v4h-4zm5 0h3v4h-3zM3 10h4v4H3zm10 0h4v4h-4zM8 15h4v4H8zm10 0h3v4h-3z"/>', mixer: '<path d="M6 3h2v9h2v3H8v6H6v-6H4v-3h2zm10 0h2v3h2v3h-2v12h-2V9h-2V6h2z"/>',
-  record: '<path d="M12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14z"/>', split: '<path d="M3 11h6l5-6h7v2h-6l-4 5 4 5h6v2h-7l-5-6H3z"/>', tune: '<path d="M4 15c3 0 3-8 6-8s3 8 6 8 2-4 4-4v2c-1 0-1 4-4 4-5 0-4-8-6-8s-2 8-6 8z"/>', jam: '<path d="M7 5a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zm10 0a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM2 19c0-4 2-7 5-7s5 3 5 7zm11 0c0-2-.500-4-1.300-5.500C12.600 12.500 14.600 12 17 12c3 0 5 3 5 7z"/>',
+  piano: '<path d="M3 5h18v14H3zm2 2v10h2.6v-5H7V7zm5 5v5h4v-5h-.8V7h-2.4v5zm7 0h-.6v5H19V7h-2z"/>', record: '<path d="M12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14z"/>', split: '<path d="M3 11h6l5-6h7v2h-6l-4 5 4 5h6v2h-7l-5-6H3z"/>', tune: '<path d="M4 15c3 0 3-8 6-8s3 8 6 8 2-4 4-4v2c-1 0-1 4-4 4-5 0-4-8-6-8s-2 8-6 8z"/>', jam: '<path d="M7 5a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zm10 0a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM2 19c0-4 2-7 5-7s5 3 5 7zm11 0c0-2-.500-4-1.300-5.500C12.600 12.500 14.600 12 17 12c3 0 5 3 5 7z"/>',
   key: '<path d="M4 4h16v16H4zm2 2v12h3v-6H8V6zm5 0v6h-1v6h4v-6h-1V6zm5 0v6h-1v6h3V6z"/>', ghost: '<path d="M4 6h9v4H4zm7 6h9v4h-9z" opacity=".55"/><path d="M8 9h9v4H8z"/>', follow: '<path d="M3 4h2v16H3zm5 7h8l-3-3 1.400-1.400L19.800 12l-5.400 5.400L13 16l3-3H8z"/>', one: '<path d="M4 4h10v3H7v7H4zm6 6h10v10H10zm2 2v6h6v-6z"/>', warn: '<path d="M12 3 22 20H2zm-1 6v5h2V9zm0 6.500v2h2v-2z"/>', pencil: '<path d="M16.200 3.200 20.800 7.800 8.600 20 3.500 20.500 4 15.400zm0 2.900-1.900 1.900 1.700 1.700 1.900-1.900zM6 16.300l-.300 2 2-.300 6.900-6.900-1.700-1.700z"/>', close: '<path d="m6.400 5 5.600 5.600L17.600 5 19 6.400 13.400 12l5.600 5.600-1.400 1.400-5.600-5.600L6.400 19 5 17.600l5.600-5.600L5 6.400z"/>',
 };
 export const icon = name => `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${P[name]}</svg>`;
@@ -34,6 +35,19 @@ export function say(text, action, ms = action ? 9000 : 2600) {
 }
 /** something changed: "Undo" in a message would now undo that instead */
 export const outdated = () => { if (passing) hush(); };
+
+/**
+ * Many people double-click everything. The second click of a pair means the thing the first one was for: when something else lies under the pointer by then (a window
+ * opened or closed, the page moved up), it goes nowhere; nor does it undo what a button at the edge or at the top has just opened.
+ */
+const TWICE = 450, OPENS = '#rail button, #head button', control = t => t.closest?.('button, input, select, label, [role=option], .scroll') || t;
+let first = null, stray = false;
+const alike = (a, b, r) => a === b || (!a.isConnected && a.tagName === b.tagName && a.textContent === b.textContent && Math.abs(r.left - b.getBoundingClientRect().left) < 2 && Math.abs(r.top - b.getBoundingClientRect().top) < 2);   // drawn anew in the same place: the same thing
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button) { stray = false; return; } const el = control(e.target), was = first, pair = was && e.timeStamp - was.at < TWICE && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 5;
+  stray = Boolean(pair && (!alike(was.el, el, was.r) || el.matches(OPENS))); if (stray) { e.preventDefault(); e.stopImmediatePropagation(); } else first = { el, r: el.getBoundingClientRect(), at: e.timeStamp, x: e.clientX, y: e.clientY };
+}, true);
+for (const ev of ['mousedown', 'pointerup', 'mouseup', 'click', 'dblclick']) addEventListener(ev, e => { if (!stray) return; if (ev === 'click' && !e.detail) return; e.preventDefault(); e.stopImmediatePropagation(); if (ev === 'dblclick') stray = false; }, true);
 
 // a finger or button that is still down when a menu opens under it (long press) must not press what is there when it goes up (a key's click has detail 0)
 let held = false; for (const [ev, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) addEventListener(ev, () => { if (v) held = true; else setTimeout(() => { held = false; }); }, true);
