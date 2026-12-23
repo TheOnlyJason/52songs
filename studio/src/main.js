@@ -89,7 +89,8 @@ const gridItems = key => [key === 'snap' && { label: 'Grid: Auto', hint: 'by zoo
 /** what small screens hide from the toolbars is in the menus there */
 const hiddenHere = sel => !$(sel).offsetParent, gridItem = (sel, key) => hiddenHere(sel) && { label: 'Grid', hint: gridName(key), sub: () => gridItems(key) }; on('#snap', 'click', gridMenu('snap')); on('#rsnap', 'click', gridMenu('rsnap'));
 /** fingers have no Shift key: every tap adds or takes away, as long as the message stands */
-const several = what => ({ label: `Select several ${what}`, run: () => { app.set({ many: true }); say(`Tap the ${what} you want`, { label: 'Done', run: () => {}, gone: () => app.set({ many: false }) }, 0); } });
+let picking = null;   // the panel in which several are being chosen: the message stands as long as that goes on
+const several = what => ({ label: `Select several ${what}`, run: () => { say(`Tap the ${what} you want`, { label: 'Done', run: () => {}, gone: () => { picking = null; app.set({ many: false }); } }, 0); picking = S().panel; app.set({ many: true }); } });
 app.blockMenu = touch => { const c = app.index.clips.get(S().clip), q = c && app.index.pats.get(c.p), t = q && app.index.tracks.get(q.track), n = S().sel.size; if (!c || !n) return []; if (app.readOnly) return [{ label: 'Look at the notes', key: 'Enter', run: () => act.blocks.open(c.id) }, { label: 'Hear this loop alone', run: () => { app.set({ mode: 'loop' }); pl.play(0).catch(() => {}); } }];
   return [{ label: 'Open the notes', key: 'Enter', run: () => act.blocks.open(c.id) }, { label: 'Hear this loop alone', run: () => { app.set({ mode: 'loop' }); pl.play(0).catch(() => {}); } }, { label: 'Hear this part over and over', run: () => { const cs = [...S().sel].map(i => app.index.clips.get(i)); act.song.over(Math.min(...cs.map(k => k.t)), Math.max(...cs.map(k => k.t + k.len)), n > 1 ? 'This part' : q.name); } }, touch && several('blocks'), '-',
     { label: 'Octave up', key: 'Shift Up', run: () => act.blocks.pitch(12) }, { label: 'Octave down', key: 'Shift Down', run: () => act.blocks.pitch(-12) }, c.tr && { label: 'Original pitch', run: () => act.blocks.setPitch(0) }, t.kind === 'notes' && { label: 'Play with another instrument', sub: () => app.project.tracks.filter(k => k.kind === 'notes').map(k => ({ label: k.name, on: k.id === t.id, run: () => k.id !== t.id && act.blocks.instrument(k.id) })) }, '-',
@@ -119,7 +120,7 @@ function draw(what) {
     $('#loop-info').textContent = q ? `${t.name}${n > 1 ? `, ${times(n)}` : ''}` : 'select a block above'; $('#loop-own').hidden = n < 2; $('#loop-own').lastElementChild.textContent = ` (of ${n})`; $('#new-loop').disabled = app.readOnly; $('#lock').disabled = $('#ghosts').disabled = Boolean(t && t.kind === 'drums'); $('#note-pitch').textContent = s.notes.size ? count(s.notes.size, t && t.kind === 'drums' ? 'hit' : 'note') : 'All notes'; $('#note-del').disabled = !s.notes.size;
   }
 }
-app.on(draw);
+app.on(draw); app.on(() => { if (picking && (S().panel !== picking || !S().many)) hush(); });
 // a button that has the keyboard and then goes away or cannot be used any more hands it to the panel
 let held = null; addEventListener('focusin', e => { held = e.target.matches?.(':focus-visible') ? e.target : null; }); app.on(() => { if (held && (held.disabled || !held.offsetParent) && !$('#dialog').open && $('#menu').hidden) { held = null; app.views[S().panel].scroll.focus({ preventScroll: true }); } });
 // the panel that was touched or tabbed into last has the keyboard

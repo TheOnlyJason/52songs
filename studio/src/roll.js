@@ -79,9 +79,9 @@ export class Roll extends View {
     if (h >= 10) this.text(g, n.w ? n.w.replace(/-$/, '') : noteName(n.n + shift, this.app.key), X + 4, y + h / 2 + 0.5, w - 6);
     if (w > 16) { g.fillStyle = '#141b2055'; g.fillRect(X + w - 4, y + 4, 1.5, h - 6); }
   }
-  /** the pitch a drum hit had in the song as composed. A hit that is new in this loop: its own, where the song has this sound at this pitch somewhere, or 60, the sound as it is */
+  /** the pitch a drum hit had in the song as composed; in a loop of its own, that of the loop its block played there. A new hit: its own, where the song has this sound at this pitch somewhere, or 60, the sound as it is */
   composed(o, n) {
-    const f = this.app.first, q = f.pats.get(o.q.id), name = m => `${this.rowOf(o, m)}/${m.n}`;
+    const f = this.app.first, q = f.pats.get(o.q.id) || f.pats.get(f.clips.get(o.c?.id.replace(/~.*$/, ''))?.p), name = m => `${this.rowOf(o, m)}/${m.n}`;
     if (this.came?.f !== f || this.came.q !== q || this.came.t !== o.t.id) this.came = { f, q, t: o.t.id, at: new Map(q?.notes.map(m => [m.i, m.n])), all: new Set([...f.pats.values()].flatMap(k => k.track === o.t.id ? k.notes.map(name) : [])) };
     return this.came.at.get(n.i) ?? (this.came.all.has(name(n)) ? n.n : 60);
   }

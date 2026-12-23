@@ -217,12 +217,12 @@ export function moveNotes(p, id, which, dt, dn) {
 }
 /** each note to its own new pitch (moves that stay in the key) */
 export const pitchNotes = (p, id, which, fn) => { const [lo, hi] = pitches(p, id); return edits(p, id, which, n => { const m = Math.min(Math.max(round(fn(n.n)), Math.min(lo, n.n)), Math.max(hi, n.n)); return m === n.n ? n : { ...n, n: m }; }); };
-/** drum hits to another row: they take that row's sound */
+/** drum hits to another row: they take that row's sound. Several stop together at the edge, as when they are pulled */
 export function rowNotes(p, id, which, rows) {
-  const q = index(p).pats.get(id), track = index(p).tracks.get(q.track), last = track.rows.length - 1; let out = p;
-  for (const n of q.notes.filter(m => ids(which).has(m.i))) {
-    const row = Math.min(Math.max(rowOf(track, n) + rows, 0), last); if (row === rowOf(track, n)) continue;
-    const [next, like] = sound(out, id, { row }); out = edits(next, id, n.i, m => ({ ...without(m, 'x', 'b', 'l', 'n'), ...like }));
+  const q = index(p).pats.get(id), track = index(p).tracks.get(q.track), own = q.notes.filter(m => ids(which).has(m.i)), at = own.map(n => rowOf(track, n)); if (!own.length) return p;
+  const by = Math.max(Math.min(rows, track.rows.length - 1 - Math.max(...at)), -Math.min(...at)); if (!by) return p; let out = p;
+  for (const n of own) {
+    const row = rowOf(track, n) + by, [next, like] = sound(out, id, { row }); out = edits(next, id, n.i, m => ({ ...without(m, 'x', 'b', 'l', 'n'), ...like }));
   }
   return out;
 }

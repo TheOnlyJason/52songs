@@ -22,8 +22,10 @@ export const announce = text => { const live = $('#live'); clearTimeout(due); li
 let gone = 0, passing = null, last = null;
 export const hush = () => { clearTimeout(gone); passing = null; $('#say').classList.remove('on'); const l = last; last = null; l?.gone?.(); };
 export function say(text, action, ms = action ? 9000 : 2600) {
-  hush(); const el = $('#say'); el.textContent = text; el.onclick = e => { if (e.target === el) hush(); }; last = action || null; if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = () => { hush(); action.run(); }; el.append(' ', b); }
-  el.classList.add('on'); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
+  hush(); const el = $('#say'); let pressed = false; addEventListener('pointerdown', () => { pressed = true; }, { capture: true, once: true }); const meant = e => pressed || !e.detail;   // the click of the tap that brought the message up can land on it
+  el.textContent = text; el.onclick = e => { if (e.target === el && meant(e)) hush(); }; last = action || null;
+  if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = e => { if (!meant(e)) return; b.remove(); hush(); action.run(); }; el.append(' ', b); }
+  el.classList.toggle('stay', !ms); el.classList.add('on'); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
 }
 /** something changed: "Undo" in a message would now undo that instead */
 export const outdated = () => { if (passing) hush(); };
@@ -37,23 +39,26 @@ let held = false; for (const [ev, v] of [['pointerdown', true], ['pointerup', fa
  */
 let closed = null;   // the button whose menu was closed by pressing it: that press must not open it again
 export function menu(items, x, y, opener, byKey, top = y) {
-  const el = $('#menu'), back = document.activeElement, keyboard = byKey || back?.matches?.('button:focus-visible'), list = items.filter(Boolean);
+  unmenu(); const el = $('#menu'), back = document.activeElement, keyboard = byKey || back?.matches?.('button:focus-visible'), list = items.filter(Boolean);
   el.classList.toggle('marks', list.some(i => i.on !== undefined)); el.replaceChildren(...list.map(i => {
     if (i === '-') return document.createElement('hr'); if (i.title) { const t = document.createElement('p'); t.className = 'title'; t.textContent = i.title; return t; } const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.tabIndex = -1; b.setAttribute('role', i.on === undefined ? 'menuitem' : 'menuitemcheckbox'); if (i.on !== undefined) b.setAttribute('aria-checked', String(Boolean(i.on))); if (i.sub) b.setAttribute('aria-haspopup', 'menu'); b.disabled = Boolean(i.off); s.textContent = i.label; b.append(s);
     if (i.hint || i.key) { const k = document.createElement(i.key ? 'kbd' : 'small'); k.textContent = i.hint || i.key.replace('Ctrl', CMD); b.append(k); } b.onclick = e => { if (wait && e.detail) return; close(); if (i.sub) menu(i.sub(), x, y, opener, keyboard, top); else i.run(); }; return b;
   }));
   let wait = held; if (wait) { const now = { capture: true, once: true }; addEventListener('pointerdown', () => { wait = false; }, now); addEventListener('pointerup', () => setTimeout(() => { wait = false; }, 500), now); }
-  const close = menu.close = () => { if (el.hidden || menu.close !== close) return; el.hidden = true; removeEventListener('pointerdown', away, true); removeEventListener('keydown', keys, true); removeEventListener('blur', close); removeEventListener('resize', turned); if (keyboard) back?.focus?.({ preventScroll: true }); else if (el.contains(document.activeElement)) document.activeElement.blur(); };
-  const away = e => { if (el.contains(e.target)) return; close(); if (opener?.contains(e.target)) { closed = opener; addEventListener('click', () => setTimeout(() => { closed = null; }), { capture: true, once: true }); } };
-  const wide = innerWidth, turned = () => { if (innerWidth !== wide) close(); };   // a phone was turned: its button is somewhere else now
+  const close = menu.close = () => { if (el.hidden || menu.close !== close) return; el.hidden = true; removeEventListener('pointerdown', away, true); removeEventListener('touchstart', finger, { capture: true }); removeEventListener('keydown', keys, true); removeEventListener('blur', close); removeEventListener('resize', turned); if (keyboard) back?.focus?.({ preventScroll: true }); else if (el.contains(document.activeElement)) document.activeElement.blur(); };
+  // a press beside the menu closes it and does nothing else; only with the mouse a button or a field takes it as well
+  const finger = e => { if (el.contains(e.target)) return; e.preventDefault(); close(); };
+  const away = e => { if (el.contains(e.target)) return; if (e.pointerType === 'touch') return e.stopPropagation(); if (!e.target.closest('button, input, dialog')) e.stopPropagation(); close(); if (opener?.contains(e.target)) { closed = opener; addEventListener('click', () => setTimeout(() => { closed = null; }), { capture: true, once: true }); } };
+  const wide = innerWidth, turned = () => { if (innerWidth !== wide || el.offsetTop + el.offsetHeight > innerHeight) close(); };   // a phone was turned, or shares its screen: the button is somewhere else now
   const keys = e => {
     const b = [...el.querySelectorAll('button:not(:disabled)')], at = b.indexOf(document.activeElement), go = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 }[e.key];
     if (e.key === 'Escape' || e.key === 'Tab') close(); else if (go !== undefined) b.at(go % b.length)?.focus(); else if (e.key !== ' ' || at >= 0) return void e.stopPropagation(); e.preventDefault(); e.stopPropagation();
   };
   el.hidden = false; el.style.maxHeight = ''; const w = el.offsetWidth, h = el.offsetHeight, below = innerHeight - 6 - y, above = top - 6, at = top < y;   // at: at a button
-  const up = at && h > below && above > below, room = at ? Math.max(up ? above : below, 80) : innerHeight - 12; el.style.maxHeight = `${room}px`; const real = Math.min(h, room);
+  const up = at && h > below && above > below; let room = at ? Math.max(up ? above : below, 80) : innerHeight - 12; if (el.scrollHeight > room) { const mid = b => b.offsetTop + b.offsetHeight * 0.55, last = [...el.querySelectorAll('button')].filter(b => mid(b) <= room).at(-1); if (last) room = mid(last); }   // too long: it ends in the middle of an entry, so that one sees that it goes on
+  el.style.maxHeight = `${room}px`; const real = Math.min(h, room);
   el.style.left = `${Math.max(6, Math.min(x, innerWidth - w - 6))}px`; el.style.top = `${up ? top - real : at ? y : Math.max(6, Math.min(y, innerHeight - real - 6))}px`; el.scrollTop = 0;
-  addEventListener('pointerdown', away, true); addEventListener('keydown', keys, true); addEventListener('blur', close); addEventListener('resize', turned); (keyboard ? el.querySelector('button:not(:disabled)') : el)?.focus({ preventScroll: true });
+  addEventListener('pointerdown', away, true); addEventListener('touchstart', finger, { capture: true, passive: false }); addEventListener('keydown', keys, true); addEventListener('blur', close); addEventListener('resize', turned); (keyboard ? el.querySelector('button:not(:disabled)') : el)?.focus({ preventScroll: true });
 }
 /** open a menu at a button; byKey: from the keyboard, its first item gets the focus */
 export const under = (button, items, byKey = false) => { if (closed === button) { closed = null; return; } const r = button.getBoundingClientRect(); menu(items, r.left, r.bottom + 4, button, byKey, r.top - 4); };
@@ -67,6 +72,7 @@ export function dialog(title, content, buttons = [], { light = false } = {}) {
   const d = $('#dialog'); d.innerHTML = `<form method="dialog"><header><h2 id="dialog-title" tabindex="-1"></h2><button class="x" value="close" aria-label="Close">${icon('close')}</button></header><div class="body"></div><p class="row"></p></form>`; $('h2', d).textContent = title;
   if (typeof content === 'string') $('.body', d).innerHTML = content; else $('.body', d).append(content);
   for (const b of buttons) { const el = document.createElement('button'); el.type = 'button'; el.textContent = b.label; if (b.main) el.className = 'main'; el.onclick = () => { if (b.run?.(d) !== false) d.close(); }; $('.row', d).append(el); }
-  d.onpointerdown = e => { if (light && e.target === d) d.close(); }; const from = document.activeElement; if (!d.open && from?.matches('button:not(:focus-visible)')) from.blur();   // opened with the mouse: afterwards the keys belong to the song again, not to this button
+  let finger = false; d.onpointerdown = e => { const beside = light && e.target === d; finger = beside && e.pointerType === 'touch'; if (beside && !finger) d.close(); }; d.onclick = e => { if (finger && e.target === d) d.close(); finger = false; };   // a finger: only when its click has come, or that would go to what lies behind
+  const from = document.activeElement; if (!d.open && from?.matches('button:not(:focus-visible)')) from.blur();   // opened with the mouse: afterwards the keys belong to the song again, not to this button
   if (!d.open) d.showModal(); $('h2', d).focus({ preventScroll: true }); d.scrollTop = 0; return d;   // not with `autofocus`: browsers refuse that in a frame
 }
