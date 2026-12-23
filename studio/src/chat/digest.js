@@ -1,4 +1,3 @@
-// The song as Claude reads it: an overview in short lines, and the notes themselves as far as they fit. Pure functions.
 import { clock, noteName, parseKey } from '../theory.js';
 import { index, lengthOf } from '../model.js';
 import { facts as read } from '../brain/facts.js';
@@ -6,7 +5,6 @@ import { barList, counts, noteBar, sounding, tail, toText, wordsOf } from '../sc
 
 const EPS = 1e-4, dash = ([a, b]) => a === b ? `${a}` : `${a}-${b}`, db = v => `${v >= 1 ? '+' : ''}${(20 * Math.log10(Math.max(v, 1e-3))).toFixed(1).replace(/\.0$/, '')} dB`;
 
-/** the chords of some bars, bar by bar: 'E | A | C#m B'; rounds that repeat are written once: '(E | A | C#m | B) x4' */
 export function chordLine(f, [a, b]) {
   const bars = []; for (let n = a; n <= b; n++) { const from = (n - 1) * f.bar, l = f.chords.filter(c => c.at < from + f.bar - EPS && c.at + c.len > from + EPS).map(c => c.name || '-'); bars.push(l.filter((c, i) => c !== l[i - 1]).join(' ') || '-'); }
   if (bars.every(x => x === '-')) return ''; const out = []; for (let i = 0; i < bars.length;) {
@@ -15,13 +13,11 @@ export function chordLine(f, [a, b]) {
   }
   return out.join(' | ');
 }
-/** what an instrument's channel does beyond letting it through */
 function channel(f, t, track) {
   const s = track.strip || {}, out = []; if (t.mute) out.push('MUTED'); if (t.solo) out.push('SOLO: only it is heard'); if (Math.abs(t.vol - 1) > 0.02) out.push(`fader ${db(t.vol)}`); if (t.pan) out.push(`${Math.round(Math.abs(t.pan) * 100)} % ${t.pan < 0 ? 'left' : 'right'}`);
   if (s.hp) out.push(`low cut ${s.hp} Hz`); if (s.lp) out.push(`high cut ${s.lp} Hz`); for (const [k, w] of [['low', 'below'], ['a', 'at'], ['b', 'at'], ['high', 'above']]) if (s[k]) out.push(`${s[k][1] > 0 ? '+' : ''}${s[k][1]} dB ${w} ${s[k][0]} Hz`); if (s.comp) out.push('compressed'); if (s.drive) out.push('driven');
   if (t.duck) { const by = f.tracks.find(x => x.id === t.duck.by); out.push(`steps back ${t.duck.db} dB for ${by?.name || 'another one'}`); } if (track.lines?.vol?.length) out.push('has a volume curve'); if (t.effects.length) out.push(`effects: ${t.effects.join(', ')}`); return out;
 }
-/** the song in short lines; brain: {facts, notes, habits()} as far as it is there */
 export function overview(p, brain = null) {
   const f = brain?.facts || read(p), key = parseKey(p.key), out = [], x = index(p), name = id => x.tracks.get(id)?.name || id, off = f.tracks.filter(t => t.mute || (f.tracks.some(k => k.solo) && !t.solo)).map(t => t.id);
   out.push(`"${p.title}"${p.genre ? `, ${p.genre}` : ''}. ${f.key}, ${f.bpm} BPM, ${String(f.meter).replace(/\s*\(bar = .*?\)/, '')}: ${counts(p)} counts in a bar. ${f.bars} bars, ${clock(lengthOf(p), p)}; a bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} s.`);
@@ -37,10 +33,6 @@ export function overview(p, brain = null) {
 }
 
 const WEIGHT = { vocal: 0, bass: 1, chords: 2, keys: 2, drums: 3, lead: 3, backing: 4, pad: 4, perc: 5, fx: 6 };
-/**
- * Notes as text, as many as fit into `limit` characters: every instrument in the stretches `focus` [[from, to]] (beats), those in `tracks` first; then whole instruments, the most telling first.
- * Returns {text, left: what is not there, in words, or ''}
- */
 export function exactNotes(p, { focus = [], tracks = [], limit = 12000 } = {}) {
   const whole = [[0, lengthOf(p) + p.bar]], spans = focus.length ? focus : [], own = p.tracks.filter(t => t.kind !== 'audio'), rank = t => (tracks.includes(t.id) ? -10 : 0) + (WEIGHT[t.role] ?? 3), order = own.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(e => e[0]);
   const say = (t, s) => { const l = toText(p, t.id, s); return l.length ? l.join('\n') : ''; }, got = new Map(), full = new Set(), none = []; let size = 0;
@@ -50,7 +42,6 @@ export function exactNotes(p, { focus = [], tracks = [], limit = 12000 } = {}) {
   const partly = own.filter(t => got.has(t) && !full.has(t)), away = own.filter(t => !got.has(t)), names = l => l.map(t => t.name).join(', '); return { text, left: [partly.length && `${names(partly)}: other bars than ${at}`, away.length && `${names(away)}: everything`].filter(Boolean).join('; ') };
 }
 
-/** the sections a person means who says 'the second verse', 'verse 2', 'before the chorus', 'the hook': their numbers. Without a number: all of the kind. Only what is said plainly */
 export function meant(p, words) {
   const f = read(p), s = ` ${String(words).toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `, KIND = { 'pre chorus': 'pre', prechorus: 'pre', intro: 'intro', beginning: 'intro', outro: 'outro', ending: 'outro', verse: 'verse', chorus: 'hook', hook: 'hook', refrain: 'hook', drop: 'hook', bridge: 'bridge', breakdown: 'break', break: 'break' }, NTH = { first: 0, '1st': 0, second: 1, '2nd': 1, third: 2, '3rd': 2, last: -1, final: -1 }, out = new Set();
   let left = s; for (const [w, kind] of Object.entries(KIND)) {
@@ -61,10 +52,6 @@ export function meant(p, words) {
   return [...out].sort((a, b) => a - b);
 }
 
-/**
- * What "this" is: about = {section: number} | {track: id} | {song: true} chosen in a menu; notes: numbers of selected notes in loop `pattern` as block `clip` plays it; sel: ids of selected blocks; loop: marked [from, to]; spot: beat of the playhead, or null.
- * Returns {kind, label (for the person), text (for Claude), spans: [[from, to]] in beats, tracks: [ids]}
- */
 export function aim(p, { about = null, notes = [], pattern = null, clip = null, sel = [], loop = null, spot = null } = {}) {
   const x = index(p), key = parseKey(p.key), nums = (a, b) => [Math.floor(a / p.bar + EPS) + 1, Math.max(Math.ceil(b / p.bar - EPS), Math.floor(a / p.bar + EPS) + 1)], bars = (a, b) => { const [m, n] = nums(a, b); return m === n ? `bar ${m}` : `bars ${m}–${n}`; }, at = t => p.sections.filter(s => s.t <= t + EPS).at(-1), within = t => at(t) ? ` in ${at(t).name}` : '';
   if (about?.song) return { kind: 'song', label: 'The whole song', text: 'nothing is selected, the whole song is meant', spans: [], tracks: [] };

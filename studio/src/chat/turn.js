@@ -1,4 +1,3 @@
-// One question to Claude: the tools it may use, and the versions of the song it makes with them. Nothing reaches the song itself before the end (settle). Without a page, so that trials run the same code.
 import { apply, joined, places, tracksNamed, where } from '../ops.js';
 import { toText, wordsOf } from '../score.js';
 import { index } from '../model.js';
@@ -8,15 +7,11 @@ import { measure, told } from './listen.js';
 const list = x => Array.isArray(x) ? x : typeof x === 'string' && /^\s*\[/.test(x) ? JSON.parse(x) : x === undefined || x === null || x === '' ? [] : [x], LOOK = 9000;
 const ops = x => { let l; try { l = typeof x === 'string' ? JSON.parse(x) : x; } catch { throw new Error('"ops" could not be read. It is a list: [{"op": "level", "tracks": "Bass", "bars": "Chorus 1", "db": 2}]'); } l = Array.isArray(l) ? l : l && typeof l === 'object' ? [l] : []; if (!l.length) throw new Error('"ops" is empty: give the list of operations'); return l; };
 
-/** sections and bars lie where they lay */
 const fits = (a, b) => a.bar === b.bar && a.sections.length === b.sections.length && a.sections.every((s, i) => s.t === b.sections[i].t && s.len === b.sections[i].len);
-/** sung lines that are in a and nowhere in b any more */
 function gone(a, b) { const lines = p => { const x = index(p); return p.clips.filter(c => !c.mute).map(c => x.pats.get(c.p)).filter(q => q.notes.some(n => n.w)).map(q => wordsOf(q.notes)); }, all = lines(b).join(' '), l = [...new Set(lines(a))].filter(s => s && !all.includes(s)); return l.length > 6 ? `${l.length} lines` : l.map(s => `"${s.slice(0, 80)}"`).join(', '); }
 
 export class Turn {
-  /** project: the song when the question was asked. on(what, detail): progress. sounds: find(text, options) of the sound library, note(text): writes something down; both may be missing. render(project, {from, to, signal}): a stretch with every instrument apart (render.js), missing where the browser cannot. locked: only looking */
   constructor(project, { on = () => {}, sounds = null, note = null, render = null, locked = false } = {}) { this.render = render; this.base = project; this.versions = new Map(); this.on = on; this.sounds = sounds; this.note = note; this.locked = locked; this.used = 0; }
-  /** the version that tools read: the last one that was changed, or the song */
   get now() { return this.last ? this.versions.get(this.last).project : this.base; }
   tools() {
     const wrap = fn => async (input, context) => { this.used++; if (context?.signal?.aborted) throw new Error('stopped'); return fn(input || {}, context); };
@@ -46,9 +41,6 @@ export class Turn {
     return told(p, out, spots.map(s => s.name));
   }
   find(o) { const text = String(o.text || ''); this.on('sounds', { text }); const l = this.sounds(text, { limit: 8, project: this.now }); return l.length ? l.map(({ sound, why }) => `${sound.id}: ${sound.name} (${sound.kind}${why ? `; ${why}` : ''})`).join('\n') : 'Nothing found. Try a kind: 808, bass, kick, snare, clap, hat, keys, piano, pad, strings, pluck, bell, lead.'; }
-  /**
-   * The versions, ready to be proposed, on top of what the song is by now: [{title, project, lines, spans}], or null when the person changed the song meanwhile in a way that does not go together.
-   */
   settle(current = this.base) {
     const out = []; for (const v of [...this.versions].sort((a, b) => a[0] - b[0]).map(e => e[1])) { if (current === this.base) { out.push(v); continue; } if (v.moved || !fits(current, this.base)) return null; const r = apply(current, v.ops, { most: Infinity }); if (r.failed.length) return null; out.push({ ...v, project: r.project, lines: r.done.map(d => d.text) }); }
     return out.filter(v => v.project !== current);

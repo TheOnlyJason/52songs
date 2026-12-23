@@ -1,4 +1,3 @@
-/* Claude in the panel */
 .tool.chat { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .tool.chat[hidden] { display: none; }
 .chat .talk { flex: 1 1 0; min-height: 60px; overflow-y: auto; overscroll-behavior: contain; padding: 12px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; } .chat .talk:focus-visible { outline-offset: -2px; } .chat .talk > :first-child { margin-top: auto; }

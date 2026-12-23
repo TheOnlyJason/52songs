@@ -1,4 +1,3 @@
-// node --test studio/test/tools/chat.test.mjs   Claude in the panel, without a page: how the song is described, what "this" means, the tools, what becomes of a change
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

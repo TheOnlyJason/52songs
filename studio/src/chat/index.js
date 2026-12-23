@@ -1,4 +1,3 @@
-// Claude in the panel: the person says what they want of the song, Claude reads it, changes it, answers. The thinking parts are in digest.js, prompt.js, turn.js and check.js (pure); this is the panel.
 import { ask, claude } from '../ask.js';
 import { announce, hush, icon } from '../ui.js';
 import { changes, prepare, same } from '../model.js';
@@ -8,29 +7,25 @@ import { Turn } from './turn.js';
 import { STOPS } from '../engine.js';
 
 const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11h2a4 4 0 0 0 8 0h2a6 6 0 0 1-5 5.900V20h3v2H8v-2h3v-3.100A6 6 0 0 1 6 11z"/></svg>';
-/** until Claude has answered once on this page: the viewer may show its window for permission seconds after Send, and the page is not told */
+// The viewer may show its window for permission seconds after Send, and the page is not told.
 const FIRST = 'Asking Claude. If a window asks for access, Claude waits for your choice there.';
 const KEEP = 40, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const button = (text, run, cls = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; return b; };
-/** without the songs in it */
 const slim = ({ before, after, all, ...c }) => ({ ...c, ...(all ? { all: all.map(({ project, ...v }) => v) } : {}) });
 const texts = l => Array.isArray(l) && l.every(x => typeof x === 'string');
-/** a message as it was kept, or null; what is damaged in it is left out */
 const sound = m => { if (!m || typeof m.text !== 'string' || (m.who !== 'you' && m.who !== 'claude')) return null; const { next, change: c, wrote, ...rest } = m, all = Array.isArray(c?.all) && c.all.every(v => typeof v?.title === 'string'); if (c && !all) delete c.all; return { ...rest, ...(texts(next) ? { next } : {}), ...(Array.isArray(wrote) && wrote.every(w => typeof w?.text === 'string') ? { wrote } : {}), ...(typeof c?.title === 'string' && texts(c.lines) ? { change: c } : {}) }; };
 const store = {
   key: w => `52songs-studio/chat/w${w}`, read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write(k, v) { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch { /* it stays until the page is closed */ } },
   get(w) { const l = this.read(this.key(w)); return Array.isArray(l) ? l.map(sound).filter(Boolean) : []; },
   set(w, l) { this.write(this.key(w), l.length ? l.slice(-KEEP).map(({ live, node, ...m }) => m.change ? { ...m, change: slim(m.change) } : m) : null); },
-  /** the song before and after the last change, so that it can be taken back after a reload too */
+  // Undo is empty after a reload, so taking back needs both songs.
   back(w, v) { const k = `${this.key(w)}/back`; if (v === undefined) return this.read(k); this.write(k, v); },
 };
 const grid = p => p.sections.map(x => `${x.t}+${x.len}`).join();
 class Chat {
   constructor(app, can) { this.app = app; this.can = can; this.log = []; this.week = null; this.about = null; this.seen = ''; this.busy = null; app.on(what => this.told(what)); app.model.on(c => { if (c.kind === 'load') this.turnTo(); if (c.kind === 'load' || c.kind === 'replace') this.revive(); }); app.takes?.on?.(() => { this.fates(); this.refresh(); }); this.turnTo(); }
-  // ---------------------------------------------------------------- which song, which place
   turnTo() { const w = this.app.state.week ?? this.app.model.project?.week ?? null; if (w === this.week) return; if (this.busy) { this.busy.ctl.abort(); this.busy = null; this.working(false); } this.deafen(true); this.week = w; this.log = w ? store.get(w) : []; for (const m of this.log) if (m.change) m.change.lost = true; this.about = null;
     const [q, m] = this.log.slice(-2); if (m?.who === 'claude' && !m.text && !m.trouble && !m.change) { m.trouble = 'The page was closed before the answer was there. Nothing was changed.'; if (q?.who === 'you' && q.text.length <= 200) m.next = [q.text]; } this.revive(); this.draw(); }
-  /** after a reload: the last change can still be taken back when the song is as it left it */
   revive() {
     const m = this.log.findLast(x => x.change), p = this.app.model.project; if (!m?.change.lost || !p || p.week !== this.week) return; const b = store.back(this.week); if (!b || b.at !== m.at) return;
     try { const before = prepare(b.before), after = prepare(b.after), c = m.change, now = same(after, p) ? 'after' : same(before, p) ? 'before' : ''; if (!now) return; delete c.all; Object.assign(c, { before, after, [now]: p, fate: now === 'after' ? 'in' : 'out', lost: false }); this.refresh(); } catch (e) { console.warn('chat:', e); }
@@ -45,9 +40,7 @@ class Chat {
     const { app } = this, s = app.state, p = app.project; if (!p) return null; let { about } = this; if (about?.name !== undefined) { const i = p.sections.findIndex(x => x.name === about.name && (x.k || 0) === about.k); about = i < 0 ? null : { section: i }; }
     return aim(p, { about, notes: [...s.notes], pattern: s.pattern, clip: s.clip, sel: [...s.sel], loop: s.loop, spot: s.mode === 'loop' ? app.spot : app.player.position });
   }
-  /** from a menu: {section: number} | {track: id} | null (what is selected) */
   point(about) { const s = about?.section === undefined ? null : this.app.project.sections[about.section]; this.app.shell.show('chat'); this.seen = this.mark(); this.about = s ? { name: s.name, k: s.k || 0 } : about; this.chip(); if (this.host) this.offers(); this.field?.focus(); }
-  // ---------------------------------------------------------------- the panel
   open(host) {
     this.host = host; this.list = el('div', 'talk'); this.list.role = 'log'; this.list.setAttribute('aria-live', 'off'); this.list.setAttribute('aria-label', 'Conversation with Claude'); this.list.tabIndex = 0;
     const form = el('form', 'say'); this.what = el('div', 'this'); this.name = el('span'); this.what.append(this.name, this.not = button('', () => { this.about = { song: true }; this.chip(); this.offers(); this.field.focus(); }, 'ic')); this.not.innerHTML = icon('close'); this.not.title = 'Ask about the whole song instead'; this.not.setAttribute('aria-label', this.not.title);
@@ -58,25 +51,23 @@ class Chat {
     this.field.onfocus = hush; this.field.oninput = () => this.grow(); this.field.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !coarse.matches) { e.preventDefault(); form.requestSubmit(); } };
     host.append(this.list, form); this.draw(); return { shown: () => { this.chip(); this.tick = setInterval(() => { if (this.app.player.playing) this.chip(); }, 500); this.follow(this.log.at(-1), true); }, hidden: () => { clearInterval(this.tick); this.deafen(); } };
   }
-  // ---------------------------------------------------------------- speaking
   listenWith(d) {
     this.ear = d; if (this.mic) this.mic.hidden = false; d.onPartial(({ text }) => { if (this.heard) { this.heard.textContent = text; this.heard.hidden = !text; } });
     d.onFinal(({ text }) => { const f = this.field; if (!f || this.deaf) return; f.value = (f.value + (f.value && !/\s$/.test(f.value) && !/^\s/.test(text) ? ' ' : '') + text).replace(/^\s+/, ''); this.grow(); });
     d.onState(({ state, reason }) => { if (!this.mic) return; const on = state !== 'idle'; if (!on) this.deaf = false; this.mic.setAttribute('aria-pressed', String(on)); this.mic.title = on ? 'Stop listening' : 'Speak instead of typing'; this.mic.setAttribute('aria-label', this.mic.title); if (!on) { this.heard.hidden = true; if (reason === 'unavailable' || reason === 'not_granted') this.mic.hidden = true; } });
   }
-  /** nobody is there to see that the microphone is open: close it. drop: the last words belong to another song */
+  // With the panel closed nobody can see that the microphone is open; and the last words must not land in another song.
   deafen(drop = false) { if (!this.ear?.active()) return; this.deaf = drop; this.ear.stop().catch(() => {}); if (this.heard) this.heard.hidden = true; }
-  /** straight from the click: nothing may be awaited before start() */
+  // The browser only lets dictation begin inside the click: nothing may be awaited before start().
   speak() { const d = this.ear; if (d.active()) { d.stop().catch(() => {}); return; } if (this.app.player.playing) this.app.player.stop(); d.start().catch(e => { if (e?.code === 'stopped' || e?.code === 'dismissed') return; if (e?.code === 'not_granted' || e?.code === 'unavailable') this.mic.hidden = true; this.app.say(e?.code === 'not_granted' ? 'This page may not use the microphone. Typing works as before.' : 'Listening does not work right now. Typing works as before.'); }); this.field.focus(); }
   grow() { const f = this.field; f.style.height = 'auto'; f.style.height = `${Math.min(f.scrollHeight + 2, 160)}px`; }
   chip() { if (!this.host) return; const a = this.aim(); this.what.hidden = !a; if (!a) return; const t = a.kind === 'here' || a.kind === 'song' ? a.label : `About: ${a.label}`; if (this.name.textContent !== t) this.name.textContent = t; this.not.hidden = a.kind === 'song'; }
-  /** down to the end, but never past the beginning of message m, and not at all once the person has scrolled by hand (unless `anew`) */
+  // Stops at the beginning of the answer, so that it can be read from there; and leaves the view alone once the person has scrolled.
   follow(m, anew) { const l = this.list; if (!l || (!anew && Math.abs(l.scrollTop - this.put) > 4)) return; const top = m?.node?.isConnected ? m.node.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop - 6 : Infinity; l.scrollTop = Math.min(l.scrollHeight - l.clientHeight, top); this.put = l.scrollTop; }
   draw() {
     if (!this.host) return; this.list.replaceChildren(); for (const m of this.log) this.list.append(this.bubble(m)); if (!this.log.length) { const hi = el('div', 'hello'); hi.append(el('p', '', 'Say what you want to change, or ask why something is not working. Claude reads the notes and the mixer. It cannot listen, but it can measure. You hear every change and can take it back.'), el('p', 'dim', 'Every question counts towards your Claude usage.')); this.list.append(hi); }
     this.offers(); this.clearer.hidden = !this.log.length || Boolean(this.busy);
   }
-  /** things to say with one tap: what Claude suggested, or a start that fits this song */
   offers() {
     this.list.querySelector('.offers')?.remove(); if (this.busy || this.dead || !this.app.project) return; const last = this.log.at(-1), l = last ? last.next || [] : this.starts(); if (!l.length) return;
     const box = el('div', 'offers'); box.append(...l.map(t => button(t, () => this.send(t)))); this.list.append(box);
@@ -99,12 +90,9 @@ class Chat {
     if (!c.lost) { if (now === c.after) row.append(button('Take back', () => { if (this.app.model.project !== c.after) return; if (this.app.model.past.at(-1)?.project === c.before) this.app.undo(); else this.app.edit(`Without: ${c.title}`, () => c.before, { quiet: true }); hush(); })); else if (now === c.before) row.append(button('Put back', () => { if (this.app.model.project === c.before) { const t = this.taken(c); if (t?.state === 'back' && this.app.takes.reopen) this.app.takes.reopen(t); else this.app.edit(c.title, () => c.after); } })); }
     if (c.fate === 'out') row.append(el('span', 'dim', 'Taken back')); if (m === this.log.findLast(x => x.change) && !c.lost && now !== c.after && now !== c.before && !c.all?.some(v => v.project === now)) row.append(el('span', 'dim', 'Changed further since. Undo goes back step by step.')); if (row.children.length) box.append(row); return box;
   }
-  /** the other version instead: still one step for Undo */
   pick(m, i) { const { app } = this, c = m.change, v = c.all[i], now = app.model.project; if (now === v.project || app.readOnly) return; if (now !== c.before) { if (!c.all.some(x => x.project === now)) return; app.undo(); if (app.model.project !== c.before) return; } Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: v.project }); this.hold(m); app.edit(v.title, () => v.project, { quiet: true }); hush(); this.keep(); announce(`Now in the song: ${v.title}`); }
-  /** what Take Diff has of a change, when it is still there. While it is open, the bar over the panels has Before, the versions, Keep and Take back */
   taken(c) { return (c.take !== undefined && this.app.takes?.list?.find?.(t => t.id === c.take)) || null; }
   fates() { for (const m of this.log) if (m.change?.after || (m.change && this.taken(m.change))) this.fate(m); }
-  /** is the change still in the song? */
   fate(m) {
     const c = m.change, now = this.app.model.project, was = c.fate, t = this.taken(c); if (t && c.all?.length === t.versions.length && c.all[t.last].title !== c.title) { const v = c.all[t.last]; Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: v.project }); this.keep(); }
     if (t?.state === 'open' || t?.state === 'back') { c.fate = t.state === 'open' ? 'in' : 'out'; if (now === c.after && t.state === 'back') c.fate = 'in'; if (c.fate !== was) this.keep(); return; }
@@ -112,11 +100,9 @@ class Chat {
   }
   refresh() { if (this.host) for (const m of this.log) if ((m.change || m.wrote) && m.node?.isConnected) { const old = m.node, keep = this.list.scrollTop; old.replaceWith(this.bubble(m)); this.list.scrollTop = keep; } }
   say(m, live) { m.live = live; const n = m.node?.querySelector('.doing'); if (n) n.textContent = live; }
-  // ---------------------------------------------------------------- asking
   stop() { this.busy?.ctl.abort(); }
-  /** what the person did by hand since the last change (what became of the change itself: turnsOf) */
   since() { const m = this.log.findLast(x => x.change); if (!m?.change.after) return []; const { app } = this, c = m.change, now = app.model.project; if (now === c.before || now === c.after) return []; const l = changes(c.after, now); return l.length > 20 ? [] : l.length ? [`the person changed by hand: ${l.slice(0, 6).join('; ')}`] : []; }
-  /** typed: the words come from the field, which is empty afterwards; a suggestion leaves alone what is being written there */
+  // A suggestion must not wipe what is being written in the field.
   async send(words, typed = false) {
     if (this.ear?.active()) { await this.ear.stop().catch(() => {}); if (typed) words = this.field.value; }
     words = String(words).trim(); const { app } = this; if (!words || this.busy || !app.project || this.dead) return; const p = app.project, a = this.aim(), week = this.week, locked = app.readOnly, ctl = new AbortController(), about = ['here', 'song'].includes(a.kind) ? '' : a.label;
@@ -133,7 +119,6 @@ class Chat {
     if ((failed || m.left) && !m.change && !this.field.value) { this.field.value = words; this.grow(); } const keep = this.list?.scrollTop, still = this.list && Math.abs(keep - this.put) <= 4; this.keep(); this.draw(); if (still) this.follow(m, true); else if (this.list) this.list.scrollTop = keep;
     if (app.state.tool !== 'chat' && !m.change && !failed?.stopped) app.say(m.trouble ? 'Claude could not finish. The Claude panel says why.' : 'Claude has answered in the Claude panel.', { label: 'Read it', run: () => app.shell.show('chat') }); else announce([m.text, m.trouble, m.change && `Changed: ${m.change.title}`].filter(Boolean).join(' '));
   }
-  /** what Claude made goes into the song, as one step that can be heard before and after */
   take(m, turn, asked) {
     const { app } = this, l = turn.versions.size ? turn.settle(app.model.project) : [];   // on top of the song as it is now, whatever was done by hand meanwhile
     if ((l?.length || turn.kept?.length) && app.state.side === 'original') app.set({ side: 'mine' });   // asked about "My version": the person only looked at the original while waiting
@@ -143,7 +128,6 @@ class Chat {
     const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The change could not be put into the song.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
     m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
   }
-  /** what taking back needs after a reload */
   hold(m) { const { before, after } = m.change; store.back(this.week, { at: m.at, before, after }); }
   working(on) { if (!this.host) return; this.halt.hidden = !on; this.go.hidden = on; this.host.classList.toggle('busy', on); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
 }
