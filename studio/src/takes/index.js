@@ -42,7 +42,7 @@ export class Takes {
   onto(t, k) { const l = t.lines[k + 1], b = t.lines[0], rest = l.past.slice(l.past.findIndex(s => s.take === t.id) + 1); return { ...l, past: [...b.past, { project: b.project, label: t.title, take: t.id }, ...rest], depth: b.depth + 1 + rest.length }; }
   // when another song is opened, the line on the screen is gone before anyone is told
   mind() { const t = this.open, m = this.app.model; this.was = t && m.line; if (t?.shown >= 0 && !this.known().has(m.project)) this.note(m.project, t, t.shown); }
-  label(k, t = this.open) { return t.names ? t.names[k < 0 ? 0 : 1] : k < 0 ? 'Before' : t.versions.length > 1 ? `Version ${k + 1}` : 'After'; }
+  label(k, t = this.open) { return t.names ? t.names[k < 0 ? 0 : 1] : k < 0 ? 'Before' : t.versions.length > 1 ? `Idea ${k + 1}` : 'After'; }
   listen(near, { on, play, again }) {
     const { app } = this, S = app.state, v = app.player, p = app.project; if (!on && !play) return;
     if (S.mode === 'loop') { const a = app.index.pats.get(S.pattern), b = M.index(this.other).pats.get(S.pattern); if (a && b && a !== b) { if (!on || again) v.play(0).catch(() => {}); return; } app.set({ mode: 'song' }); near = -1; }

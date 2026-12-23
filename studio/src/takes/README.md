@@ -78,3 +78,7 @@ The open take is in the quick store (`52songs-studio/w<week>/take/<id>`) and in 
 ## Tests
 
 `test/tools/takes.test.mjs` (what is different, pieces in random mixes, storage) and in the browser `takes.cjs` (mouse, pieces, touch), `takes-kept.cjs` (sound, reload, ways to lose work) `takes-turns.cjs` (Compare, the list) and `takes-two.cjs` (two directions, sections). One part alone: `node test/tools/takes.cjs list`.
+
+## Words on the bar
+
+Every tool ends in the bar, so its words were tried on readers who had never seen the studio. "Compare", "V 1", "13 parts" and "Take back" were not understood; "Before / After", "Idea 1", "Undo this change" and "Play before, then after" were. The small line says what happens if one presses nothing. It is hidden on a phone only while a panel is open, and where the screen is lower than 500 px.
