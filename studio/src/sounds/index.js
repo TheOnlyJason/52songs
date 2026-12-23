@@ -1,7 +1,7 @@
 // The Sound Finder: the library, the search, the sounds of the song measured, and the panel. What other tools use of it is app.sounds; studio/src/sounds/README.md explains the parts.
 import * as M from '../model.js';
 import { register } from '../ops.js';
-import { DRUMS, get, library, load, needs, put } from './library.js';
+import { DRUMS, get, library, load, needs, put, voiceAt } from './library.js';
 import { find } from './find.js';
 import { listen, now } from './now.js';
 import { levelFor } from './try.js';
@@ -15,6 +15,6 @@ register('sound', (p, o, { tracksNamed, rowNamed, say, all }) => {
 register('add_track', (p, o, { say, all }) => { const s = get(o.sound) || say(`There is no sound "${o.sound}". Look for one with find_sounds`), [q, id] = put(p, null, s.id, { name: o.name }); return { p: q, text: `New instrument: ${M.index(q).tracks.get(id).name}`, spans: all(p) }; }, 'add_track {name, sound}: a new instrument, still without notes; write them next with `write`.');
 
 export async function install(app) {
-  app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, listen, now }; await app.sounds.ready;
+  app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, needs, voice: voiceAt, listen, now }; await app.sounds.ready;
   const { panel } = await import('./panel.js'); panel(app);
 }

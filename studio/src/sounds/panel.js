@@ -78,7 +78,7 @@ export function panel(app) {
     host.append(el('div', { className: 'top' }, field, el('div', { className: 'picks' }, ui.kind, ui.place), ui.chips, ui.like), el('div', { className: 'bar' }, ui.count, how), ui.shared, ui.list, ui.more, ui.empty); search();
     return { shown() { if (ui.stale) search(); }, hidden() { end(); } };
   }
-  app.shell.side({ id: 'sounds', name: 'Sound Finder', short: 'Sounds', icon: 'sounds', order: 20, open });
+  app.shell.side({ id: 'sounds', name: 'Sound Finder', short: 'Sounds', icon: 'sounds', order: 20, open, help: `${library().length} sounds. Say what you look for ("a darker 808 that fits this kick"), point at a result or tap it to hear it in the song, then "Use it". Notes and accents stay.` });
   /** open the finder for an instrument or a drum row; other tools call it, too */
   app.sounds.open = ({ track, row, words: w = '', kind: k = null } = {}) => { app.shell.show('sounds'); place = track ? { track, ...(row === undefined ? {} : { row }) } : 'auto'; words = w; kind = k; like = null; many = PAGE; if (ui) { ui.words.value = w; search(); if (!matchMedia('(pointer: coarse)').matches) ui.words.focus(); } };
   app.adds.track.push(id => { const t = app.index.tracks.get(id); return !t || t.kind === 'audio' || app.readOnly ? [] : [{ label: 'Another sound', run: () => t.kind === 'drums' ? app.sounds.open({ track: id, row: 0 }) : app.sounds.open({ track: id }) }]; });
