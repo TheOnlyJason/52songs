@@ -1,4 +1,5 @@
 // Project -> Standard MIDI File (type 1) for any music workstation: the notes compile() plays, one named track per studio track.
+import { get } from '../sounds/library.js';
 import { compile, isPitched } from '../compile.js';
 import { lengthOf, rowOf } from '../model.js';
 import { isCompound, parseKey } from '../theory.js';
@@ -36,7 +37,7 @@ const level = la => Math.max(la.amp, ...(la.c || []).map(c => c.a.amp ?? 0));   
 const loudest = layers => layers.reduce((a, b) => level(b) > level(a) ? b : a);
 const soundOf = voice => loudest(voice.layers).y.replace('*', '').replace(/_/g, ' ');
 
-const programOf = t => rule(PROGRAMS, `${t.name}, ${t.role} ${soundOf(t.voices[0])}`)[0];
+const programOf = t => { const s = get(t.sound); return rule(PROGRAMS, s ? `${s.kind === '808' ? 'synth bass 808' : s.name} ${s.kind}, ${t.role} ${s.kind}` : `${t.name}, ${t.role} ${soundOf(t.voices[0])}`)[0]; };   // a sound of the library says what it is
 /** one drum note per row of a kit: every row its first choice if it is free, then what is left */
 function drumNotes(t) {
   const out = [], wishes = t.rows.map((name, row) => {

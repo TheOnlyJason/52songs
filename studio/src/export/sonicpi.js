@@ -3,6 +3,7 @@
 // The sounds of every track become small functions, its loops texts with a word for every note, and the song a list of sections that say which
 // loops each track plays. The script triggers the events of compile(), no more and no less; test/sonicpi.test.mjs compares them one by one.
 
+import { plain } from '../sounds/plain.js';
 import { SLOW, compile, isPitched, layerEnvelope } from '../compile.js';
 import { lengthOf } from '../model.js';
 import { trackLevels } from '../session.js';
@@ -624,6 +625,7 @@ function script(project, comfort) {
 
 /** The script of a project as text. Muted blocks and tracks are left out, and all others while a track is on solo. */
 export function sonicPi(project) {
+  project = plain(project);   // the studio's own synths are not in Sonic Pi: the nearest ones that are
   const full = script(project, 3), fits = text => new TextEncoder().encode(text).length <= LIMIT;
   if (fits(full)) return full; for (const comfort of [2, 1, 0]) { const text = script(project, comfort); if (fits(text)) return text; }
   return full;   // too long in any case: then at least easy to read

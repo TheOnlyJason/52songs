@@ -1,0 +1,37 @@
+// A sound tried out: the song with it in place, or with a few bars for it to play when it is a new instrument. Pure.
+import * as M from '../model.js';
+import { chordsOf } from '../brain/harmony.js';
+import { parseKey } from '../theory.js';
+import { DRUMS, played, put } from './library.js';
+import { now } from './now.js';
+
+const HITS = { kick: [0, 2], snare: [1, 3], clap: [1, 3], hat: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], 'open hat': [0.5, 1.5, 2.5, 3.5], rim: [0.75, 1.5, 3], tom: [2.5, 3, 3.5], perc: [0.5, 1.75, 2.5, 3.25], cymbal: [0], shaker: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], cowbell: [0, 1, 2, 3] };
+const LOW = { 808: 28, sub: 28, bass: 28, piano: 55, keys: 55, organ: 53, pad: 53, strings: 55, choir: 53, guitar: 48, pluck: 60, bell: 72, lead: 67, brass: 55, wind: 67 };
+/** a few bars that show what a sound is good for: [{t, n, l}] from beat 0, on the chords of the song from beat `from` */
+export function phrase(p, sound, from, len) {
+  const { kind } = sound, out = [], bar = p.bar, add = (t, n, l, v) => { if (t < len - 1e-3) out.push({ t: M.round(t), n, l: M.round(Math.min(l, len - t)), ...(v ? { v } : {}) }); };
+  if (DRUMS.has(kind)) { for (let b = 0; b < len; b += bar) for (const h of HITS[kind]) add(b + h * bar / 4, 60, bar / 16); return out; } if (['fx', 'loop', 'texture'].includes(kind)) { add(0, 60, len); return out; }
+  const all = p.clips.length ? chordsOf(p) : [], key = parseKey(p.key), root = key?.tonic ?? 0, low = LOW[kind] ?? 60, up = (pc, a) => a + (((pc - a) % 12) + 12) % 12; let l = all.filter(c => c.at + c.len > from + 1e-3 && c.at < from + len - 1e-3).map(c => ({ ...c, at: Math.max(c.at - from, 0), end: Math.min(c.at + c.len - from, len) })); if (!l.length) l = [{ at: 0, end: len, root, pcs: [root, (root + (/minor|dorian|phrygian/.test(p.key) ? 3 : 4)) % 12, (root + 7) % 12] }];
+  for (const c of l) {
+    const d = c.end - c.at, tones = [...new Set([...c.pcs].map(x => up(x, low)))].sort((a, b) => a - b); if (['808', 'sub', 'bass'].includes(kind)) { const n = up(c.bass ?? c.root, low); add(c.at, n, Math.min(d, bar * 0.375)); if (d > bar * 0.6) { add(c.at + bar * 0.375, n, bar * 0.125); add(c.at + bar * 0.5, n, Math.min(d - bar * 0.5, bar * 0.4)); } }
+    else if (['pluck', 'bell'].includes(kind)) { const s = bar / 8; for (let k = 0; k * s < d - 1e-3; k++) add(c.at + k * s, [...tones, tones[0] + 12][[0, 1, 2, 3, 2, 1][k % 6] % (tones.length + 1)], s); } else if (['lead', 'wind', 'brass'].includes(kind)) { const s = bar / 4, k0 = [2, 1, 0, 1]; for (let k = 0; k * s < d - 1e-3; k++) if (k % 4 !== 3) add(c.at + k * s, tones[k0[k % 4] % tones.length], k % 4 === 2 ? s * 2 : s); }
+    else for (const n of tones.slice(0, 4)) add(c.at, n, d);
+  }
+  return out;
+}
+
+/** dB by which this sound has to be louder or softer than in the library to be as loud as what it replaces; 0 when that has not been measured */
+export function levelFor(p, sound, track, row) { const g = track && row !== 'new' && now(p, track, row); return !g || g.guess || !g.f || g.f.silent || g.sound?.id === sound.id ? 0 : Math.round(Math.min(Math.max(g.f.db - sound.f.db, -18), 9) * 10) / 10; }
+/** the song with this sound where it belongs: [project, track id]. place: {track, row?} or null for a new instrument */
+export const placed = (p, sound, place) => put(p, place?.track ?? null, sound.id, place ? { row: place.row, level: levelFor(p, sound, place.track, place.row) } : {});
+/** the stretch of song to hear it in: whole bars, about four seconds or more, from beat `near` on, where the part plays */
+export function stretch(p, place, near) {
+  const end = M.lengthOf(p), bars = Math.max(2 ** Math.ceil(Math.log2(3.6 / (p.bar * 60 / p.bpm))), 1), len = Math.min(bars * p.bar, end), down = t => Math.floor(t / p.bar + 1e-3) * p.bar; let at = down(Math.min(near, end - p.bar)); if (place && place.row !== 'new') { const t = M.index(p).tracks.get(place.track), l = played(p, t, t.kind === 'drums' ? place.row : undefined).map(m => m.t).sort((a, b) => a - b); if (l.length) at = down(l.find(x => x >= at - 1e-3) ?? l[0]); } at = Math.max(Math.min(at, end - len), 0); return [at, at + len];
+}
+/** the song to play for trying a sound: {project, track, row, region, notes: made up for it}; alone: without the others */
+export function trial(p, sound, place, near, alone = false) {
+  const region = stretch(p, place, near), fresh = !place || place.row === 'new'; let [q, track] = placed(p, sound, place); const t = M.index(q).tracks.get(track), row = t.kind === 'drums' ? place?.row === 'new' ? t.rows.length - 1 : place?.row ?? 0 : undefined, x = t.kind === 'drums' ? t.voices.findIndex(v => v.row === row) : 0; let notes = null;
+  if (fresh) { const len = region[1] - region[0]; notes = phrase(p, sound, region[0], len).map((n, i) => ({ ...n, i, ...(x > 0 ? { x } : {}) })); const [r, pat] = M.addPattern(q, track, len, sound.name); [q] = M.addClip(M.setNotes(r, pat, notes), pat, region[0]); }
+  q = { ...q, tracks: q.tracks.map(k => k.id === track ? { ...k, mute: false, ...(alone ? { solo: false } : {}), ...(alone && row !== undefined ? { voices: k.voices.map(v => v.row === row ? v : { ...v, layers: v.layers.map(la => ({ ...la, amp: 0 })) }) } : {}) } : alone ? { ...k, mute: true } : k) }; if (!alone && q.tracks.some(k => k.solo)) q = M.setTrack(q, track, { solo: true });
+  return { project: q, track, row, region, notes };
+}
