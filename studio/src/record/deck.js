@@ -1,17 +1,17 @@
-// The part of the panel that records: the microphone, its level, count-in and metronome, the big button, and the test of the timing.
 import { barBeat } from '../theory.js';
 import { dialog, icon } from '../ui.js';
-import { el, secs } from './dom.js';
+import { el, kept, secs } from './dom.js';
 
 const db = v => 20 * Math.log10(Math.max(v, 1e-5)), rest = v => `inset(0 ${100 - Math.min(Math.max((db(v) + 60) / 60, 0), 1) * 100}% 0 0)`;
 const pick = (name, list, now, go) => el('label', { className: 'line' }, el('span', { textContent: name }), el('select', { onchange: e => go(e.target.value) }, ...list.map(([v, t]) => el('option', { value: v, textContent: t, selected: String(v) === String(now) }))));
-const flip = (name, on, go, title = '') => el('button', { className: 'flip', textContent: name, title, ariaPressed: String(Boolean(on)), onclick: go });
+const flip = (name, on, go, title = '', disabled = false) => el('button', { disabled, className: 'flip', textContent: name, title, ariaPressed: String(Boolean(on)), onclick: go });
 
 export function deck(host, app, { mic, rec, go }) {
   const box = el('div', { className: 'deck' }), bars = [0, 1].map(() => el('i')), meter = el('div', { className: 'meter', role: 'img', ariaLabel: 'Level of the microphone' }, ...bars.map(b => el('span', {}, b))), words = el('p', { className: 'quiet hint' }), clock = el('output', { className: 'clock' }); let raf = 0, peak = 0, since = 0, open = false, was = '';
   host.append(el('section', {}, el('h3', { textContent: 'Record' }), box));
   const on = () => mic.open({ device: rec.opts.device, echo: rec.opts.echo }), again = patch => { rec.set(patch); on(); }, busy = () => rec.phase !== 'idle';
   const where = () => { const r = app.player.region, p = app.project; if (!p) return ''; if (r && app.state.mode === 'song') { const [a, b] = [barBeat(r[0], p), barBeat(r[1], p)], even = /\.1$/.test(a) && /\.1$/.test(b), m = parseInt(a, 10), n = parseInt(b, 10) - 1; return `${even ? m === n ? `Bar ${m} repeats` : `Bars ${m} to ${n} repeat` : `${a} to ${b} repeats`}: every round is a take, and you choose the best`; } return `Starts at bar ${barBeat(Math.round(app.player.rest * 4) / 4, p)}. For several takes, repeat a part of the song first`; };
+  const target = () => app.index.tracks.get(rec.opts.row)?.name;
   const rows = () => app.project.tracks.filter(t => t.kind === 'audio').map(t => [t.id, `${t.name}, in place of what is there`]);
   const timing = () => { const d = rec.delay, ms = Math.round(d.s * 1000); return { guess: `Sound needs about ${ms} ms to the loudspeaker and back. That is only what the browser says: test it once.`, clicks: `Sound needs ${ms} ms to the loudspeaker and back. Measured, and taken out.`, claps: `You and the sound need ${ms} ms. Measured with claps, and taken out.`, song: `Sound needs ${ms} ms to the loudspeaker and back. Heard in your last recording, and taken out.`, hand: `${ms} ms are taken out, as you set it.` }[d.how]; };
   const test = () => dialog('Test the timing', el('div', {}, el('p', { textContent: 'Eight clicks play in five seconds, and the page listens how late they come back. Afterwards everything you record lands on its beat.' }), el('p', { textContent: 'With loudspeakers: just be quiet. With headphones: hold them to the microphone, or clap along with the clicks.' })), [{ label: 'Start', main: true, run: async () => {
@@ -22,24 +22,23 @@ export function deck(host, app, { mic, rec, go }) {
   const nudge = d => rec.know(Math.max(rec.delay.s + d / 1000, 0), 'hand');
 
   function draw() {
-    if (host.hidden || !app.project) return; const s = mic.state, { phase, opts } = rec, run = /count|on/.test(phase), hold = document.activeElement?.closest?.('.deck') && document.activeElement.dataset.k;
+    if (host.hidden || !app.project) return; const s = mic.state, { phase, opts } = rec, run = /count|on/.test(phase), back = kept(box);
     if (s !== 'on') box.replaceChildren(el('p', { className: 'quiet', textContent: mic.words || 'Sing, or plug in a guitar or a keyboard. The page listens only while the microphone is switched on here.' }), el('button', { className: 'main', data: { k: 'on' }, disabled: s === 'asking', textContent: s === 'asking' ? 'Waiting for the microphone' : s === 'failed' ? 'Try again' : 'Switch the microphone on', onclick: on }));
     else {
       const more = el('details', { open, ontoggle: e => { open = e.target.open; } }, el('summary', { textContent: 'More' }), pick('Record onto', [['', 'A new row'], ...rows()], opts.row || '', v => rec.set({ row: v })),
         mic.stereo && pick('Input', [['auto', 'Whatever has sound'], ['left', 'Left only'], ['right', 'Right only'], ['both', 'Left and right']], opts.side, v => rec.set({ side: v })),
-        flip('Remove echo', opts.echo, () => again({ echo: !opts.echo }), 'For singing without headphones. It harms the sound of instruments'), el('p', { className: 'quiet', textContent: 'Remove echo is for singing without headphones. For instruments leave it off.' }),
+        flip('Remove echo', opts.echo, () => again({ echo: !opts.echo }), 'For singing without headphones. It harms the sound of instruments', busy()), el('p', { className: 'quiet', textContent: 'Remove echo is for singing without headphones. For instruments leave it off.' }),
         el('h4', { textContent: 'Timing' }), el('p', { className: 'quiet', textContent: timing() }), el('div', { className: 'row' }, el('button', { textContent: 'Test the timing', disabled: busy(), data: { k: 'test' }, onclick: test }), el('button', { className: 'ic', textContent: '−', ariaLabel: 'Take out 5 ms less', title: '5 ms less: recordings land later', onclick: () => nudge(-5) }), el('button', { className: 'ic', textContent: '+', ariaLabel: 'Take out 5 ms more', title: '5 ms more: recordings land earlier', onclick: () => nudge(5) })),
         el('button', { textContent: 'Switch the microphone off', disabled: busy(), onclick: () => mic.close() }));
       box.replaceChildren(mic.devices.length > 1 || mic.label ? pick('Microphone', mic.devices.length ? mic.devices.map(d => [d.id, d.name]) : [[mic.device, mic.label]], mic.device, v => again({ device: v })) : '', meter, words,
-        el('div', { className: 'row go' }, el('button', { className: run ? 'main stop' : 'main', data: { k: 'go' }, disabled: /wait|saving|test/.test(phase), title: 'R', onclick: go }, run ? 'Stop' : { wait: 'One moment', saving: 'Saving', test: 'Listening' }[phase] || 'Record'), run && el('button', { textContent: 'Throw away', data: { k: 'drop' }, onclick: () => rec.cancel() }), clock),
-        run ? '' : el('p', { className: 'quiet', textContent: where() }),
+        el('div', { className: 'row go' }, el('button', { className: run ? 'main stop' : 'main', data: { k: 'go' }, disabled: /wait|saving|test/.test(phase), title: 'R', onclick: go }, run ? 'Stop' : { wait: 'One moment', saving: 'Saving', test: 'Listening' }[phase] || 'Record'), run && el('button', { className: 'apart', textContent: 'Throw away', data: { k: 'drop' }, onclick: () => rec.cancel() }), clock),
+        run ? '' : el('p', { className: 'quiet', textContent: `${where()}.${target() ? ` Goes onto "${target()}", in place of what is there.` : ''}` }),
         el('div', { className: 'row' }, pick('Count-in', [[0, 'None'], [1, '1 bar'], [2, '2 bars']], opts.count, v => rec.set({ count: +v })), flip('Metronome', opts.click, () => rec.set({ click: !opts.click })), flip('Hear yourself', mic.hearing, () => { mic.hear(!mic.hearing); draw(); }, 'Your own sound in the headphones. With loudspeakers it can howl')), more);
       for (const [k, sel] of box.querySelectorAll('select').entries()) if (busy()) sel.disabled = true;
       const b = box.querySelector('[data-k=go]'); b.insertAdjacentHTML('afterbegin', icon(run ? 'stop' : 'record'));
     }
-    if (hold) (box.querySelector(`[data-k="${hold}"]`) || box.querySelector('button.main'))?.focus(); if (!raf) watch();
+    back(); if (!raf) watch();
   }
-  /** level and time, while they can be seen */
   function watch() {
     raf = 0; if (host.hidden || !host.isConnected || mic.state !== 'on' || !app.state.tool) return; const l = mic.level(), now = Date.now(), top = Math.max(...l); bars.forEach((b, i) => { b.style.clipPath = rest(l[i]); b.parentNode.hidden = i > 0 && !mic.stereo; b.classList.toggle('hot', l[i] > 0.9); });
     if (top >= peak || now - since > 3000) { peak = top; since = now; } const text = peak > 0.97 ? 'Too loud: turn it down, or step back' : peak < 0.004 ? 'Nothing to hear yet' : peak < 0.05 ? 'Rather quiet: come closer, or turn it up' : 'The level is good'; if (words.textContent !== text) words.textContent = text; words.classList.toggle('bad', peak > 0.97);

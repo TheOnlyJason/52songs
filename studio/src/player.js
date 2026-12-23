@@ -59,10 +59,11 @@ export class Player {
 
   /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
   async play(from, { wait = 0 } = {}) {   // wait: seconds of silence before it, for a count-in (record/recorder.js)
+    if (this.playing) this.tell('jump');
     const turn = ++this.turn, awake = async () => { for (;;) { const w = this.wake(); await w; await this.resuming; if (turn !== this.turn) return false; if (this.session) return true; if (this.waking === w) this.waking = null; } }; if (!await awake()) return;   // a version with other sounds can come while it waits
     if (this.pattern && !this.has(this.live, this.pattern) && this.has(this.project, this.pattern)) { await this.engine.prepare(this.project); if (turn !== this.turn || !await awake()) return; if (this.engine.ready(this.project)) this.take(); }
     const r = this.region; from ??= this.rest;
-    if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
+    if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3 && !this.endless) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
     if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); if (!this.session && !await awake()) return; }
     this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead() + wait; this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play'); return first;   // working out the song takes a slow phone longer than those 0.12 s

@@ -1,5 +1,3 @@
-// When something sounded: pure functions on samples. They find where a beat lies in what was heard, and how long sound is on its way
-// from the page to the loudspeaker, through the air and the microphone, and back.
 import { fft } from '../dsp.js';
 
 /** Short, almost silent marks (about -80 dB) are played into silence at known times, so that one knows where a time of the engine lies among the samples. The engine starts sounds in steps of 128 samples: marks at uneven distances narrow it down.
@@ -17,7 +15,6 @@ export function marksAt(x, times, rate, step = 128) {
   return best?.at ?? null;
 }
 
-/** where sharp sounds begin: [{at: index, level}]; apart: seconds that lie at least between two */
 export function onsets(x, rate, apart = 0.12) {
   const hop = Math.round(rate / 1000), n = Math.floor(x.length / hop), e = new Float32Array(n); for (let i = 0, k = 0; i < n; i++) { let s = 0, last = i ? x[i * hop - 1] : 0; for (const to = k + hop; k < to; k++) { const d = x[k] - last; last = x[k]; s += d * d; } e[i] = Math.sqrt(s / hop); }
   const sorted = Float32Array.from(e).sort(), floor = sorted[Math.floor(n * 0.5)] || 0, top = sorted[Math.max(n - 4, 0)] || 0, need = Math.max(floor * 6, top * 0.04, 1e-4), out = []; let i = 0;
@@ -51,5 +48,4 @@ export function leak(mic, song, rate, { secs = 12, longest = 0.8 } = {}) {
   const sd = Math.sqrt(Math.max(sum - y0 * y0 - y1 * y1 - y2 * y2, 1e-30) / top), rho = cr[p] / size / Math.sqrt(ea * eb); return { lag: (p + off) / r, sure: y1 / sd, share: Math.min(Math.max(rho, 0), 1) };
 }
 
-/** which of two channels has something in it: 'both', 'left', 'right', 'same' */
 export function sides(l, r) { if (!r) return 'left'; let a = 0, b = 0, d = 0; for (let i = 0; i < l.length; i++) { a += l[i] * l[i]; b += r[i] * r[i]; d += (l[i] - r[i]) ** 2; } if (d <= 1e-6 * (a + b)) return 'same'; return b < a * 1e-3 ? 'left' : a < b * 1e-3 ? 'right' : 'both'; }

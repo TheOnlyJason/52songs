@@ -1,5 +1,3 @@
-// Recordings stay with the song: every one that the open song uses is kept in this browser and with the page, so that it is there on another device.
-// blobs.js does the carrying; this file decides when, and knows how each one stands.
 import { blobs } from '../blobs.js';
 import { used } from '../model.js';
 export { used };
@@ -12,7 +10,6 @@ export class Keep {
     const soon = () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.look(), 300); }; soon(); app.on(what => { if (what.has('project') || what.has('week')) soon(); }); const once = () => { for (const [src, s] of this.is) if (/failed|offline/.test(s.k)) this.is.delete(src); this.look(); }; addEventListener('online', once); setInterval(() => { if ([...this.is.values()].some(s => s.k === 'offline')) once(); }, 60000);
   }
   on(fn) { this.subs.add(fn); }
-  /** how a recording stands: a key of WORDS */
   state(src) { return this.is.get(src)?.k || 'look'; }
   set(src, k, done) { this.is.set(src, { k, done }); for (const fn of this.subs) fn(src, k); }
   look() { if (this.app.project) for (const src of used(this.app.project).keys()) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
@@ -25,9 +22,7 @@ export class Keep {
   rest(src, k) { const loose = blobs.loose(src); this.set(src, loose ? 'loose' : k); if (loose && k !== 'here' && !this.told.has(src)) { this.told.add(src); this.app.say('This browser does not keep the new recording. It is gone when you close the page: Export saves it as a file.', null, 12000); } }
   /** the sound is here (again): whatever was known about it does not count any more */
   fresh(src) { if (/missing|offline|failed|full|loose/.test(this.state(src))) { again(src); this.is.delete(src); this.app.player.renew(); } this.look(); }
-  /** it was deleted */
   forget(src) { this.is.delete(src); again(src); this.app.player.forget(src); this.look(); }
-  /** one after the other to the page. A second try only when the service asks for it */
   go(src) {
     this.line = this.line.then(async () => {
       const a = await this.assets, d = a && await blobs.online(src); if (d) return this.set(src, 'page'); if (!a) return this.rest(src, 'alone'); if (d === undefined) return this.rest(src, 'failed'); this.set(src, 'going', 0);
@@ -36,6 +31,5 @@ export class Keep {
       catch (e) { const full = e?.code === 'quota_or_state', off = /not_granted|capability|unsupported/.test(e?.code || ''); this.rest(src, full ? 'full' : off ? 'alone' : 'failed'); if (full && !this.told.has('full')) { this.told.add('full'); this.app.say('The page has no more room for recordings. The new one stays in this browser only.', null, 9000); } }
     }); return this.line;
   }
-  /** once more, when the person asks */
   retry(src) { this.set(src, 'look'); again(src); return this.settle(src); }
 }

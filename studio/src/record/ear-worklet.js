@@ -1,5 +1,3 @@
-// Listens to two things in the same clock: input 0 is the microphone, input 1 what the engine plays. Its own output stays silent.
-// Sends {part, frame, mic: [left, right?], song} while it is on, and the difference between the computer's clock and its own ({wall}).
 const N = 4096;
 registerProcessor('ear', class extends AudioWorkletProcessor {
   constructor() { super(); this.on = false; this.n = 0; this.wall = Infinity; this.port.onmessage = ({ data }) => { if (data.on) { this.on = true; this.n = 0; this.wall = Infinity; } else if (this.on) { this.on = false; this.give(); this.port.postMessage({ end: true }); } else if (data.gone) this.gone = true; }; }

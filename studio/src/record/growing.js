@@ -1,4 +1,3 @@
-// While it records: the recording grows on the timeline, where it will be.
 const RED = '#e2574c';
 export const growing = (app, rec) => ({ front(g, v) {
   if (!/count|on/.test(rec.phase) || !app.project) return; const { from, region, spb, wave } = rec, t = rec.phase === 'on' ? Math.max(rec.time / spb, 0) : 0, long = region ? region[1] - region[0] : Infinity, round = Math.floor(t / long), at = t - (region ? round * long : 0);

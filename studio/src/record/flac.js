@@ -1,6 +1,3 @@
-// Sound -> FLAC, without loss: a third to two thirds of the size of a WAV, and every browser reads it. Pure; runs in flac-worker.js.
-// Fixed predictors (order 0 to 4), Rice coding in partitions, middle and side for stereo.
-
 const BLOCK = 4096;
 const T8 = new Uint8Array(256), T16 = new Uint16Array(256); for (let i = 0; i < 256; i++) { let a = i, b = i << 8; for (let k = 0; k < 8; k++) { a = a & 128 ? (a << 1) ^ 7 : a << 1; b = b & 0x8000 ? (b << 1) ^ 0x8005 : b << 1; } T8[i] = a; T16[i] = b; }
 
@@ -11,12 +8,10 @@ class Bits {
   zeros(count) { while (count > 16) { this.put(0, 16); count -= 16; } if (count) this.put(0, count); }
   align() { if (this.k) this.put(0, 8 - this.k); }
 }
-/** what a predictor of this order leaves over */
 function rest(x, n, order, out) {
   if (order === 0) for (let i = 0; i < n; i++) out[i] = x[i]; else if (order === 1) for (let i = 1; i < n; i++) out[i] = x[i] - x[i - 1]; else if (order === 2) for (let i = 2; i < n; i++) out[i] = x[i] - 2 * x[i - 1] + x[i - 2];
   else if (order === 3) for (let i = 3; i < n; i++) out[i] = x[i] - 3 * x[i - 1] + 3 * x[i - 2] - x[i - 3]; else for (let i = 4; i < n; i++) out[i] = x[i] - 4 * x[i - 1] + 6 * x[i - 2] - 4 * x[i - 3] + x[i - 4];
 }
-/** the predictor that leaves the least: [order, sum of what is left] */
 function choose(x, n) {
   const s = [0, 0, 0, 0, 0]; let a = 0, b = 0, c = 0, d = 0;
   for (let i = 0; i < n; i++) { const v = x[i], e1 = v - a, e2 = e1 - b, e3 = e2 - c, e4 = e3 - d; if (i > 3) { s[0] += Math.abs(v); s[1] += Math.abs(e1); s[2] += Math.abs(e2); s[3] += Math.abs(e3); s[4] += Math.abs(e4); } a = v; b = e1; c = e2; d = e3; }
@@ -35,7 +30,6 @@ function subframe(w, x, n, bits) {
   w.put((8 + order) << 1, 8); for (let i = 0; i < order; i++) w.put(signed(x[i]), bits); w.put(1, 2); w.put(po, 4); const m = n >> po;
   for (let p = 0; p < ks.length; p++) { const k = ks[p], mask = 2 ** k; w.put(k, 5); for (let i = p ? p * m : order; i < (p + 1) * m; i++) { const v = left[i], u = v < 0 ? -2 * v - 1 : 2 * v, q = Math.floor(u / mask); w.zeros(q); w.put(1, 1); if (k) w.put(u % mask, k); } }
 }
-/** channels: [Float32Array, ...] (one or two), bits 16 or 24. Returns the bytes of a FLAC file */
 export function flac(channels, rate, bits = 24, onProgress = () => {}) {
   const c = channels.length, n = channels[0].length, w = new Bits(Math.max(n * c * bits / 16, 4096)), top = 2 ** (bits - 1) - 1, whole = [0, 1].map(() => new Int32Array(BLOCK)), mid = new Int32Array(BLOCK), side = new Int32Array(BLOCK);
   for (const ch of 'fLaC') w.put(ch.charCodeAt(0), 8); w.put(0x80, 8); w.put(34, 24); w.put(BLOCK, 16); w.put(BLOCK, 16); w.put(0, 24); w.put(0, 24); w.put(rate, 20); w.put(c - 1, 3); w.put(bits - 1, 5); w.put(Math.floor(n / 2 ** 32), 4); w.put(Math.floor(n / 65536) % 65536, 16); w.put(n % 65536, 16); w.zeros(128);

@@ -57,3 +57,13 @@ The panel "Play": two octaves (or the pads of a drum kit) to touch, the letters 
 - In a frame without permission for MIDI (claude.ai) the panel says so.
 
 Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop]`.
+
+## What keeps a recording safe
+
+- `draft.js` writes what comes in to a database of its own every three seconds. After a crash or a closed page the next visit offers it (message and panel). A draft younger than 15 seconds belongs to another window.
+- The recording ends, and what was sung is kept, when the playhead is moved (`player` tells `jump`), another part repeats, the tempo or the song changes, or the microphone goes.
+- The first beat is found with the marks. Without them (a page that stood still at the start) the computer's clock places it, 2 ms beside it in the test, and the message says so.
+- If storing or placing fails, the sound stays in memory and as a draft, and "Try again" is offered. "Throw away" can be taken back until the next recording.
+- `about.spot` of a stored sound says where it belongs (song, beat, tempo, count-in, takes), so that "Add" in "Not in this song" puts it there, also on another device.
+- One connection to the microphone (`line()`) serves the timing test and all takes: every new one is buffered a few ms differently.
+- After the first minute only the microphone is kept, not what the engine plays. Twenty minutes in stereo still need several hundred MB at the end (calculated, not tried).

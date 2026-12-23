@@ -1,8 +1,6 @@
-// The microphone (or whatever is plugged in): switching it on, choosing it, its level, hearing oneself, and plain words when something is in the way.
 export const settings = { get() { try { return JSON.parse(localStorage.getItem('52songs-studio/record')) || {}; } catch { return {}; } }, set(patch) { try { localStorage.setItem('52songs-studio/record', JSON.stringify({ ...this.get(), ...patch })); } catch { /* only for this visit, then */ } } };
 const ASKED = '52songs-studio/mic-asked', later = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 
-/** an error of getUserMedia -> what the person can do about it */
 export function plain(e, allowed) {
   const n = e?.name || ''; if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No microphone was found. Plug one in, then try again.';
   if (n === 'NotReadableError' || n === 'AbortError') return 'The microphone is there, but another program is using it or it does not answer. Close the other program or plug it in again, then try once more.';
@@ -35,10 +33,8 @@ export class Mic {
     this.self = this.ctx.createGain(); this.self.gain.value = this.hearing ? 1 : 0; this.mono = this.ctx.createGain(); this.mono.channelCount = 1; this.mono.channelCountMode = 'explicit'; src.connect(this.mono).connect(this.self).connect(this.ctx.destination);
     this.state = 'on'; await this.look(); this.tell(); return true;
   }
-  /** the person's own voice or instrument in the headphones */
   hear(on) { this.hearing = on; if (this.self) this.self.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.01); }
   async look() { try { const l = await navigator.mediaDevices.enumerateDevices(); this.devices = l.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'communications').map(d => ({ id: d.deviceId, name: d.label || 'Microphone' })); } catch { this.devices = []; } this.tell(); }
-  /** highest level now, left and right, 0..1 */
   level() { if (this.state !== 'on') return [0, 0]; return this.ears.map(a => { a.getFloatTimeDomainData(this.room); let m = 0; for (const v of this.room) m = Math.max(m, Math.abs(v)); return m; }); }
   get stereo() { return (this.settings?.channelCount || 1) > 1; }
   shut() { this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close?.().catch(() => {}); this.stream = this.track = this.ctx = this.src = this.self = this.ears = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* fine */ } }

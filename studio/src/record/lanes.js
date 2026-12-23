@@ -1,4 +1,3 @@
-// The takes of a recording, one below the other: click one and it plays, pull over a stretch and only that stretch comes from it.
 import * as M from '../model.js';
 import { barBeat } from '../theory.js';
 import { el } from './dom.js';
