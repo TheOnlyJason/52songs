@@ -22,6 +22,8 @@ it by one undo and one edit, only as long as nothing else was changed since.
 `listen` renders the stretch with every instrument apart and is offered only where the engine can do that (not in Firefox). Speaking (`dictation`) is
 offered only where the page gets it. Without `sample` there is no Claude panel at all, and everything else works as before.
 
+While a change is open in Take Diff, its bar has Before, the versions, Keep and Take back, and the card follows it (`taken`, `fate` in `index.js`); once it is decided, the card has the way back.
+
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
 
 Trials: `test/tools/ask.mjs` prints what Claude would get and takes its tool calls and its answer. Results: `test/tools/chat-trials.md`.

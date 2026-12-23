@@ -24,7 +24,7 @@ const store = {
 };
 const grid = p => p.sections.map(x => `${x.t}+${x.len}`).join();
 class Chat {
-  constructor(app, can) { this.app = app; this.can = can; this.log = []; this.week = null; this.about = null; this.seen = ''; this.busy = null; app.on(what => this.told(what)); app.model.on(c => { if (c.kind === 'load') this.turnTo(); if (c.kind === 'load' || c.kind === 'replace') this.revive(); }); this.turnTo(); }
+  constructor(app, can) { this.app = app; this.can = can; this.log = []; this.week = null; this.about = null; this.seen = ''; this.busy = null; app.on(what => this.told(what)); app.model.on(c => { if (c.kind === 'load') this.turnTo(); if (c.kind === 'load' || c.kind === 'replace') this.revive(); }); app.takes?.on?.(() => { this.fates(); this.refresh(); }); this.turnTo(); }
   // ---------------------------------------------------------------- which song, which place
   turnTo() { const w = this.app.state.week ?? this.app.model.project?.week ?? null; if (w === this.week) return; if (this.busy) { this.busy.ctl.abort(); this.busy = null; this.working(false); } this.deafen(true); this.week = w; this.log = w ? store.get(w) : []; for (const m of this.log) if (m.change) m.change.lost = true; this.about = null;
     const [q, m] = this.log.slice(-2); if (m?.who === 'claude' && !m.text && !m.trouble && !m.change) { m.trouble = 'The page was closed before the answer was there. Nothing was changed.'; if (q?.who === 'you' && q.text.length <= 200) m.next = [q.text]; } this.revive(); this.draw(); }
@@ -37,7 +37,7 @@ class Chat {
   mark() { const s = this.app.state; return `${[...s.sel].join()}|${[...s.notes].join()}|${s.pattern}|${s.loop?.join()}`; }
   told(what) {
     if (what.has('week')) this.turnTo(); if (what.has('sel') || what.has('notes') || what.has('loop')) { const m = this.mark(); if (m !== this.seen) { this.seen = m; this.about = null; } }
-    if (what.has('project') || what.has('side')) { for (const m of this.log) if (m.change?.after) this.fate(m); this.refresh(); } this.chip();
+    if (what.has('project') || what.has('side')) { this.fates(); this.refresh(); } this.chip();
   }
   aim() {
     const { app } = this, s = app.state, p = app.project; if (!p) return null; let { about } = this; if (about?.name !== undefined) { const i = p.sections.findIndex(x => x.name === about.name && (x.k || 0) === about.k); about = i < 0 ? null : { section: i }; }
@@ -92,15 +92,22 @@ class Chat {
   }
   card(m) {
     const c = m.change, box = el('div', 'change'), many = c.lines.length > 5; box.classList.toggle('out', c.fate === 'out'); box.append(el('b', '', c.title)); const ul = el('ul'); for (const l of many ? c.lines.slice(0, 4) : c.lines) ul.append(el('li', '', l)); if (many) ul.append(el('li', '', `and ${c.lines.length - 4} more`)); box.append(ul);
-    const now = this.app.model.project, whole = c.all && !c.lost && (now === c.before || c.all.some(v => v.project === now)); if (whole) { const two = el('div', 'row two'); two.role = 'group'; two.setAttribute('aria-label', 'Which version is in the song'); c.all.forEach((v, i) => { const b = button(`${i + 1}: ${v.title}`, () => this.pick(m, i)); b.setAttribute('aria-pressed', String(now === v.project)); two.append(b); }); box.firstChild.hidden = true; box.insertBefore(two, ul); }
-    const row = el('div', 'row'); if (c.from !== undefined && !this.app.readOnly && now && (!c.grids || c.grids.includes(grid(now)))) row.append(button('Hear it', () => { this.app.do.song.to(Math.min(c.from, Math.max(this.app.length - this.app.project.bar, 0)), true); }));
-    if (!c.lost) { if (now === c.after) row.append(button('Take back', () => { if (this.app.model.project !== c.after) return; if (this.app.model.past.at(-1)?.project === c.before) this.app.undo(); else this.app.edit(`Without: ${c.title}`, () => c.before, { quiet: true }); hush(); })); else if (now === c.before) row.append(button('Put back', () => { if (this.app.model.project === c.before) this.app.edit(c.title, () => c.after); })); }
+    const now = this.app.model.project, open = this.app.takes?.open?.id === c.take && c.take !== undefined && this.app.takes.open, whole = c.all && (open ? c.all.length === open.versions.length : !c.lost && (now === c.before || c.all.some(v => v.project === now))); if (whole) { const two = el('div', 'row two'); two.role = 'group'; two.setAttribute('aria-label', 'Which version is in the song'); c.all.forEach((v, i) => { const b = button(`${i + 1}: ${v.title}`, () => open ? this.app.takes.press(i) : this.pick(m, i)); b.setAttribute('aria-pressed', String(open ? open.shown === i : now === v.project)); two.append(b); }); box.firstChild.hidden = true; box.insertBefore(two, ul); }
+    if (open) { box.append(el('p', 'dim', 'Compare it, keep it or take it back in the bar above.')); return box; } const row = el('div', 'row'); if (c.from !== undefined && !this.app.readOnly && now && (!c.grids || c.grids.includes(grid(now)))) row.append(button('Hear it', () => { this.app.do.song.to(Math.min(c.from, Math.max(this.app.length - this.app.project.bar, 0)), true); }));
+    if (!c.lost) { if (now === c.after) row.append(button('Take back', () => { if (this.app.model.project !== c.after) return; if (this.app.model.past.at(-1)?.project === c.before) this.app.undo(); else this.app.edit(`Without: ${c.title}`, () => c.before, { quiet: true }); hush(); })); else if (now === c.before) row.append(button('Put back', () => { if (this.app.model.project === c.before) { const t = this.taken(c); if (t?.state === 'back' && this.app.takes.reopen) this.app.takes.reopen(t); else this.app.edit(c.title, () => c.after); } })); }
     if (c.fate === 'out') row.append(el('span', 'dim', 'Taken back')); if (m === this.log.findLast(x => x.change) && !c.lost && now !== c.after && now !== c.before && !c.all?.some(v => v.project === now)) row.append(el('span', 'dim', 'Changed further since. Undo goes back step by step.')); if (row.children.length) box.append(row); return box;
   }
   /** the other version instead: still one step for Undo */
   pick(m, i) { const { app } = this, c = m.change, v = c.all[i], now = app.model.project; if (now === v.project || app.readOnly) return; if (now !== c.before) { if (!c.all.some(x => x.project === now)) return; app.undo(); if (app.model.project !== c.before) return; } Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: v.project }); this.hold(m); app.edit(v.title, () => v.project, { quiet: true }); hush(); this.keep(); announce(`Now in the song: ${v.title}`); }
+  /** what Take Diff has of a change, when it is still there. While it is open, the bar over the panels has Before, the versions, Keep and Take back */
+  taken(c) { return (c.take !== undefined && this.app.takes?.list?.find?.(t => t.id === c.take)) || null; }
+  fates() { for (const m of this.log) if (m.change?.after || (m.change && this.taken(m.change))) this.fate(m); }
   /** is the change still in the song? */
-  fate(m) { const c = m.change, now = this.app.model.project, was = c.fate, v = c.all?.find(x => x.project === now); if (v && now !== c.after) Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: now }); if (now === c.before) c.fate = 'out'; else if (now === c.after) c.fate = 'in'; if (c.fate !== was) this.keep(); }
+  fate(m) {
+    const c = m.change, now = this.app.model.project, was = c.fate, t = this.taken(c); if (t && c.all?.length === t.versions.length && c.all[t.last].title !== c.title) { const v = c.all[t.last]; Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: v.project }); this.keep(); }
+    if (t?.state === 'open' || t?.state === 'back') { c.fate = t.state === 'open' ? 'in' : 'out'; if (now === c.after && t.state === 'back') c.fate = 'in'; if (c.fate !== was) this.keep(); return; }
+    const v = c.all?.find(x => x.project === now); if (v && now !== c.after) Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: now }); if (now === c.before) c.fate = 'out'; else if (now === c.after) c.fate = 'in'; if (c.fate !== was) this.keep();
+  }
   refresh() { if (this.host) for (const m of this.log) if ((m.change || m.wrote) && m.node?.isConnected) { const old = m.node, keep = this.list.scrollTop; old.replaceWith(this.bubble(m)); this.list.scrollTop = keep; } }
   say(m, live) { m.live = live; const n = m.node?.querySelector('.doing'); if (n) n.textContent = live; }
   // ---------------------------------------------------------------- asking
@@ -131,8 +138,8 @@ class Chat {
     if (turn.kept && app.brain?.note) m.wrote = turn.kept.map(text => ({ text, i: app.brain.note(text, { by: 'claude', kind: 'wish' }) }));
     if (!l) { m.left = true; m.text = ''; m.next = []; m.trouble = `The song was changed while Claude was working, so “${[...turn.versions.values()][0].title}” no longer fitted and was left out. Send your words again if you still want it.`; return; } if (!l.length) return;
     const [v] = l, before = app.model.project, { brain } = before, versions = l.map(x => ({ title: x.title, project: brain === x.project.brain ? x.project : { ...x.project, brain } })), grids = [...new Set([before, ...versions.map(x => x.project)].map(grid))];
-    const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The change could not be put into the song.'; return; } const after = app.model.project;
-    m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
+    const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The change could not be put into the song.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
+    m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
   }
   /** what taking back needs after a reload */
   hold(m) { const { before, after } = m.change; store.back(this.week, { at: m.at, before, after }); }
