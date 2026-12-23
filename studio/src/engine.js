@@ -67,13 +67,13 @@ export class Engine {
     }
   }
   /** a sound into buffer n; resolves with the buffer it is in. The engine's memory grows by one request at a time and refuses the others meanwhile: those ask again. Long recordings go in one after the other */
-  async fill(n, x, own) {
+  async fill(n, x, own, wait = own) {
     if (!own) x = await taken(x); const go = async () => { for (let i = 0; ; i++) try { return await this.sure(n, m => this.sc.loadSample(m, x.slice(0))); } catch (e) { if (i > 30 || !FULL.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 10 * i)); } };
-    return own ? this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(go) : go();
+    return wait ? this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(go) : go();
   }
   async instrument(name, s) {
     const file = await taken(sampleURL(name, s.src));
-    for (const [k, x] of Object.entries(await cutUp(name, s, file))) this.bufs[k] = await this.fill(this.nextBuf++, x, true); this.bufs[name] = 0;
+    await Promise.all(Object.entries(await cutUp(name, s, file)).map(async ([k, x]) => { this.bufs[k] = await this.fill(this.nextBuf++, x, true, false); })); this.bufs[name] = 0;
   }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */
   ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || project.samples[k].src?.startsWith('own:')) && [...ownFiles(project)].every(([s, src]) => this.lost.has(src) || (this.bufs[s] !== undefined && this.from.get(s) === src)) && (!project.scale.piano || this.tuned); }
