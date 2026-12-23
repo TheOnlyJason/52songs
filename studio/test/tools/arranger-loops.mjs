@@ -1,10 +1,8 @@
-// Loops of 4 and 8 bars to build songs from: whole bands, only drums, only a melody, only chords, 3/4 and 6/8. Used by arranger.test.mjs and arranger.cjs.
 import fs from 'node:fs';
 import * as M from '../../src/model.js';
 import { apply } from '../../src/ops.js';
 import * as sounds from '../../src/sounds/index.js';
 sounds.load(JSON.parse(fs.readFileSync(new URL('../../src/sounds/library.json', import.meta.url))));
-/** a song of one loop: [[name, sound, role, notes as text, more rows of a drum kit]] */
 export const make = (o, parts) => {let p=M.emptySong({week:'oabcdef',...o});for(const [name,sound,role,notes,rows] of parts){let id;[p,id]=sounds.put(p,null,sound,{name});if(role)p=M.setTrack(p,id,{role});if(rows){const t=p.tracks.find(t=>t.id===id);p=M.setTrack(p,id,{rows:[t.rows[0],...rows.map(r=>r[0])],voices:[...t.voices,...rows.map((r,i)=>({...sounds.get(r[1]).voice,row:i+1}))]});for(const r of rows){const n=sounds.needs(sounds.get(r[1]));p={...p,scale:{...p.scale,...n.scale},samples:{...p.samples,...n.samples}};}}const r=apply(p,[{op:'write',track:id,notes}]);if(r.failed.length)throw new Error(JSON.stringify(r.failed));p=r.project;}return M.checked(p);};
 const KIT=[['Snare','snare-tight'],['Closed hat','hat-closed'],['Open hat','hat-open'],['Crash','cymbal-crash']];
 export const LOOPS={

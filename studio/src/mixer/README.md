@@ -13,3 +13,13 @@
 - `FIXED` in `session.js`: arguments that a running effect ignores. An effect needs a new chain for them.
 
 Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as heard) and `mixer-songs.cjs` (the hooks of the finished songs).
+
+## The panel
+
+`index.js` brings the panel and the operation `effect` (`op.js`). `effects.js` is pure: the list of effects with their knobs (every value between `lo` and `hi` has to be usable), what changes a channel, and the curve of the equalizer. `panel.js`: channels, faders, effect slots; `tone.js`: equalizer over the spectrum; `work.js`: compressor and "make room" with the last five seconds of what they take away.
+
+- **A new effect**: `data/defs/studio_NAME.py`, `python3 tools/studio_defs.py studio_NAME`, a line in `EFFECTS`, `python3 tools/studio_build.py`; `test/tools/mixer-effects.cjs` measures. Effects begin at `mix` 0 = untouched, keep the level, and glide (`Lag`) when a knob moves. `LocalIn`/`LocalOut` pass nothing on in this engine (measured): no feedback loops of that kind, use combs.
+- **In time with the song**: `studio_pulse` and `studio_sweep` are told at every bar, and after every change, where in their round they are (`compile().sync`, `Session.sync`). Times are beats in the project (`scale`).
+- **Auto-tune** without notes of its own (`keys: 0`) goes by the key of the song (`Session.args`).
+- **Levels**: only while the panel is in sight. `player.meters(true)` puts a `studio_tap` behind every channel (all in one bundle: not heard), `player.loud` has the levels, `player.look(id)` + `player.scope()` one channel's sound, `player.gain` its compressor and ducking. Levels of instruments are shown times 0.3 and the level of the mix: what they add to the whole.
+- A channel whose settings are all taken back has no settings: the song is then what it was, and sounds from Sonic Pi's plain mixer again.
