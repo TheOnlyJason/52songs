@@ -18,11 +18,11 @@ register('add_track', (p, o, { say, all }) => { const s = get(o.sound) || say(`T
 register('shape', (p, o, { tracksNamed, say, all }) => {
   if ((o.bars ?? o.section) !== undefined) say('shape changes the instrument in the whole song: leave out "bars"');
   const [t] = tracksNamed(p, o.track, true), said = []; if (t.kind === 'audio') say(`${t.name} is a recording: shape it with eq`); let q = p;
-  for (const { k, less, more } of KNOBS) { const v = o[{ bright: 'brighter', long: 'longer', dirt: 'dirtier', wide: 'wider' }[k]]; if (v === undefined) continue; if (typeof v !== 'number' || v < (less ? -1 : 0) || v > 1) say(`${more.toLowerCase()} goes from ${less ? -1 : 0} to 1`); q = setKnob(q, t.id, k, v); said.push(v ? `${(v < 0 ? less : more).toLowerCase()} by ${Math.round(Math.abs(v) * 100)} %` : `${more.toLowerCase()} back to 0`); }
+  for (const { k, less, more } of KNOBS) { const v = o[{ bright: 'brighter', long: 'longer', dirt: 'dirtier', wide: 'wider' }[k]]; if (v === undefined) continue; if (typeof v !== 'number' || v < (less ? -1 : 0) || v > 1) say(`${more.toLowerCase()} goes from ${less ? -1 : 0} to 1`); try { q = setKnob(q, t.id, k, v); } catch (e) { say(e.message); } said.push(v ? `${(v < 0 ? less : more).toLowerCase()} by ${Math.round(Math.abs(v) * 100)} %` : `${more.toLowerCase()} back to 0`); }
   if (!said.length) say('Say what: brighter, longer, dirtier or wider'); return { p: q, text: `${t.name}: ${said.join(', ')}`, spans: all(p) };
 }, 'shape {track, brighter?, longer?, dirtier?, wider?}: change the sound itself, each from -1 to 1 (dirtier from 0); 0 is as it was, 0.3 is clearly heard. For a drum kit: all of it.');
 
 export async function install(app) {
-  app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, needs, voice: voiceAt, listen, now }; await app.sounds.ready; const { wakeOwn } = await import('./own.js'); await wakeOwn().catch(() => {});
+  app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, needs, voice: voiceAt, listen, now }; await app.sounds.ready; const { usedIn, wakeOwn } = await import('./own.js'); await wakeOwn().catch(() => {}); const mark = () => usedIn(M.ownFiles(app.project).values()); app.model.on(mark); mark();
   const { panel } = await import('./panel.js'); panel(app);
 }

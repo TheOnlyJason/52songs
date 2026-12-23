@@ -2,6 +2,7 @@ import * as M from '../model.js';
 import { isPitched } from '../compile.js';
 import { isSampler } from '../zones.js';
 import { dressed, rowSettings } from '../rack/steps.js';
+import { lasting } from './shape.js';
 
 let lib = { v: 0, bpm: 120, scale: {}, samples: {}, sounds: [] }, byId = new Map(), all = []; const mine = new Map();
 export const load = data => { lib = { bpm: 120, ...data }; byId = new Map(lib.sounds.map(s => [s.id, s])); all = [...mine.values(), ...lib.sounds]; return lib; };
@@ -42,7 +43,7 @@ export function played(p, t, row) {
 const usual = l => { if (!l.length) return null; const s = l.map(m => m.own).sort((a, b) => a - b); const c = new Map(); let best = s[0]; for (const n of s) { c.set(n, (c.get(n) || 0) + 1); if (c.get(n) > (c.get(best) || 0)) best = n; } return best; };
 
 export function put(p, track, id, { row, name, level = 0 } = {}) {
-  const s = typeof id === 'object' ? id : get(id); if (!s) throw new Error(`there is no sound "${id}"`); const drum = DRUMS.has(s.kind), t = track && M.index(p).tracks.get(track), voice = voiceAt(s, p.bpm), g = 10 ** (level / 20);
+  const s = typeof id === 'object' ? id : get(id); if (!s) throw new Error(`there is no sound "${id}"`); const drum = DRUMS.has(s.kind), t = track && M.index(p).tracks.get(track), asIs = voiceAt(s, p.bpm), voice = t?.kind === 'drums' && t.long ? lasting([asIs], 3 ** t.long)[0] : asIs, g = 10 ** (level / 20);
   const plain = { ...voice, layers: voice.layers.map(la => ({ ...la, amp: r5(la.amp * g) })) };
   if (!t) { const n = needs(s); return M.addTrack(p, { name: name || s.name, role: roleOf(s), kind: drum ? 'drums' : 'notes', voices: [{ ...plain, ...(drum ? { row: 0 } : {}) }], fx: [], ...(drum ? { rows: [s.name], sounds: { 0: s.id } } : { sound: s.id }), ...n }); }
   if (t.kind === 'audio') throw new Error(`${t.name} is a recording: it has no sound to change`); const q = with_(p, s);

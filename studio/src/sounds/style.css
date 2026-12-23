@@ -36,6 +36,7 @@
   .sounds .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding-inline: 12px 40px; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, #000 36px); } .sounds .chips button { flex: none; height: 40px; padding: 0 12px; font-size: 14px; } .sounds .how button { height: 40px; padding: 0 11px; }
 }
 @media (max-height: 560px) { .sounds .top { position: static; } }
+@media (max-height: 1000px) and (max-width: 700px) { .sounds .top:has(.shape[open]) { position: static; } }
 .sounds .shared { margin: 4px 12px 2px; color: var(--dim); font-size: 13px; line-height: 1.4; } .sounds .shared[hidden] { display: none; }
 .sounds .use:disabled { opacity: 1; color: var(--dim); background: none; border-color: transparent; box-shadow: none; }
 .sounds .adding { margin: 6px 12px; font-size: 14px; } .sounds .adding[hidden] { display: none; }

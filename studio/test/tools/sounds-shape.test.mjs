@@ -37,3 +37,13 @@ test('a bass that is not there yet is judged by the notes it will play, and resu
   const d = find('dark 808', { project: songs[0], limit: 8 }).map(x => x.why); assert.ok(new Set(d.map(w => w.replace(/[\d.]+/g, ''))).size > d.length / 2, d.join(' | ')); assert.ok(character(S.get('808-deep')).length);
 });
 test('a sound for some bars only is refused, not done everywhere', () => { for (const op of [{ op: 'sound', track: 'Bass', sound: '808-deep', bars: 'Verse 2' }, { op: 'shape', track: 'Bass', dirtier: 0.3, bars: '1-4' }]) { const r = apply(songs[0], [op]); assert.equal(r.failed.length, 1); assert.equal(r.project, songs[0]); } });
+
+test('a full channel refuses the knob, and the song stays readable', () => {
+  const p = M.setTrack(songs[0], 'pad', { rack: Array.from({ length: 10 }, (_, i) => ({ i, fx: 'studio_wide', a: { mix: 0.1 } })) }); assert.throws(() => setKnob(p, 'pad', 'bright', 0.3), /10 effects/); setKnob(p, 'pad', 'long', 0.3); const r = apply(p, [{ op: 'shape', track: 'Synth chords', brighter: 0.3 }]); assert.match(r.failed[0].why ?? JSON.stringify(r.failed[0]), /10 effects/);
+});
+test('a drum put into a kit made longer is as it was when the knob is back', () => {
+  for (const row of [1, 'new']) { const [q] = S.put(setKnob(songs[0], 'drums', 'long', 1), 'drums', 'snare-909', { row }), [plain] = S.put(songs[0], 'drums', 'snare-909', { row }), r = row === 'new' ? track(q, 'drums').rows.length - 1 : row, times = p => track(p, 'drums').voices.filter(v => v.row === r).flatMap(v => v.layers.map(la => la.a.release)); times(setKnob(q, 'drums', 'long', 0)).forEach((x, i) => assert.ok(Math.abs((x ?? 0) - (times(plain)[i] ?? 0)) < 1e-4)); }
+});
+test('a knob switched off in the mixer starts again from nothing', () => {
+  const p = setKnob(songs[0], 'bass', 'bright', 0.5), t = track(p, 'bass'), q = M.setTrack(p, 'bass', { rack: t.rack.map(u => ({ ...u, off: 1 })) }); assert.equal(knobsOf(track(q, 'bass')).bright, 0); const r = track(setKnob(q, 'bass', 'wide', 0.4), 'bass').rack[0]; assert.equal(r.off, undefined); assert.deepEqual([r.a.bright, r.a.wide], [0, 0.4]);
+});
