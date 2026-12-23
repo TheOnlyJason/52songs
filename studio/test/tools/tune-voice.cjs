@@ -1,5 +1,5 @@
 // node studio/test/tools/tune-voice.cjs   recordings in tune, in the page. SHOTS=dir: pictures; ALL=1: every check
-const { open } = require('../page.cjs'), path = require('path'), shots = process.env.SHOTS; let bad = 0; const ok = (is, text) => { if (!is) { bad++; console.log(`FAIL ${text}`); } else if (process.env.ALL) console.log(`ok   ${text}`); };
+const { open, SLACK } = require('../page.cjs'), path = require('path'), shots = process.env.SHOTS; let bad = 0; const ok = (is, text) => { if (!is) { bad++; console.log(`FAIL ${text}`); } else if (process.env.ALL) console.log(`ok   ${text}`); };
 const start = async o => {
   const t = await open({ claude: true, ...o }), { page } = t; await page.waitForFunction(() => window.studio?.booted && studio.project && studio.record, null, { timeout: 15000 });
   await page.evaluate(async () => {
@@ -14,7 +14,7 @@ const pic = (page, n) => shots && page.screenshot({ path: path.join(shots, `${n}
 async function desktop() {
   const t = await start({ width: 1366, height: 800 }), { page } = t, ev = (f, a) => page.evaluate(f, a); await ev(() => { app.select([made[0]], made[0]); app.shell.go('voice'); app.tune.show('voice'); }); await settle(page); await page.waitForTimeout(250);
   ok(await ev(() => voice.state === 'ready' && voice.notes.length >= 8 && voice.notes.length <= 10), `the notes are found: ${await ev(() => voice.state + voice.notes.length)}`); await pic(page, 'voice-1366');
-  const src = await ev(() => voice.now.src), t0 = Date.now(); await page.click('text=/^Fix it to the key/'); await settle(page); const ms = Date.now() - t0; ok(ms < 1500, `in tune after ${ms} ms`);
+  const src = await ev(() => voice.now.src), t0 = Date.now(); await page.click('text=/^Fix it to the key/'); await settle(page); const ms = Date.now() - t0; ok(ms < 1500 * SLACK, `in tune after ${ms} ms`);
   const r = await ev(async () => { const h = await heard(), pcs = app.key.pcs; return voice.notes.map(n => [100 * (V.centre(h.tr, n.a, n.b) - P.pitch(n)), pcs.has(((P.pitch(n) % 12) + 12) % 12)]); }); ok(r.every(q => Math.abs(q[0]) < 4 && q[1]), `every note in the key, within ${Math.max(...r.map(q => Math.abs(q[0]))).toFixed(1)} cents`); await pic(page, 'voice-fixed');
   ok(await ev(s => voice.now.src !== s && voice.now.root === s && M.roots(app.project).has(s), src), 'a new recording, the old one kept'); ok(await ev(() => { M.checked(M.pack(app.project)); return true; }), 'can be saved and read'); ok(await ev(async s => (await (await import('./blobs.js')).blobs.here(s)), src), 'the old sound is still here');
   // pulled, moved, cut, joined

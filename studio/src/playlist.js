@@ -96,8 +96,8 @@ export class Playlist extends View {
     // name and pitch
     if (r - l > 20) {
       g.font = `600 13px ${FONT}`; g.textAlign = 'left'; let right = r - 4;
-      const loud = c.g ?? 1, first = this.app.first, was = first.clips.get(c.id) || first.clips.get(c.id.replace(/~.*$/, '')), same = (was ? [was] : first.uses.get(c.p) || [{}]).some(k => Math.abs(loud - (k.g ?? 1)) < 0.004);   // the pitch, and a level that was changed here; a copy is compared with the blocks this loop had in the song as composed
-      for (const s of [c.tk?.at.length > 1 ? `Take ${c.tk.k + 1}/${c.tk.at.length}` : '', c.tr ? signed(c.tr) : '', same ? '' : `${Math.round(loud * 100)}%`]) if (s) { const tw = g.measureText(s).width + 8; if (right - l > tw + 4) { right -= tw + 2; box(g, right + 2, Y + 1.5, tw, strip - 3, 3); g.fillStyle = '#141b20'; g.fill(); g.fillStyle = '#fff'; g.fillText(s, right + 6, Y + strip / 2 + 0.5); } }
+      const loud = Math.round((c.g ?? 1) * 100);
+      for (const s of [c.tk?.at.length > 1 ? `Take ${c.tk.k + 1}/${c.tk.at.length}` : '', c.tr ? signed(c.tr) : '', sel && loud !== 100 ? `${loud} %` : '']) if (s) { const tw = g.measureText(s).width + 8; if (right - l > tw + 4) { right -= tw + 2; box(g, right + 2, Y + 1.5, tw, strip - 3, 3); g.fillStyle = '#141b20'; g.fill(); g.fillStyle = '#fff'; g.fillText(s, right + 6, Y + strip / 2 + 0.5); } }
       g.fillStyle = off && !sel ? '#dfe7eb' : INK; g.fillText(this.clipText(g, q.name || '', right - l - 6), l + 5, Y + strip / 2 + 0.5);
     }
     if (sel) { box(g, X + 0.75, Y + 0.75, w - 1.5, h - 1.5, 3.5); g.strokeStyle = open ? '#ffffff' : '#ffffffaa'; g.lineWidth = 1.5; g.stroke(); }

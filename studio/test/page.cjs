@@ -22,5 +22,7 @@ async function open({ width = 1200, height = 800, path: p = 'index.html', touch 
   await page.goto(url + p);
   return { page, errors, url, browser, close: async () => { await browser.close(); srv.close(); } };
 }
-module.exports = { open, serve, TYPES };
+// what is measured in milliseconds takes longer while other tests use the machine as well: all.sh sets it, alone the limits hold as they are
+const SLACK = +process.env.SLACK || 1;
+module.exports = { open, serve, TYPES, SLACK };
 if (require.main === module) serve().then(({ url }) => console.log(url));

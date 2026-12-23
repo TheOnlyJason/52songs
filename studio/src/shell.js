@@ -46,7 +46,7 @@ export class Shell {
   sorted(map) { return [...map.values()].sort((a, b) => a.order - b.order); }
   get railed() { const at = t => PLACES.includes(t.id) ? PLACES.indexOf(t.id) : 100 + t.order; return [...this.tools.values()].sort((a, b) => at(a) - at(b)); }
   rail() {
-    const el = $('#rail'), now = this.app.state.tool, all = this.railed, old = new Map([...el.children].map(b => [b.dataset.v, b])); el.hidden = !all.length; document.body.classList.toggle('railed', all.length > 0);
+    const el = $('#rail'), now = this.app.state.tool, all = this.railed, old = new Map([...el.children].map(b => [b.dataset.v, b]));
     const list = all.map((t, i) => {
       let b = old.get(t.id); if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.v = t.id; b.innerHTML = icon(t.icon || t.id); const s = document.createElement('span'); s.textContent = NAMES[t.id] || t.short || t.name; b.append(s); b.title = t.name; b.onclick = () => this.toggle(t.id); }
       b.classList.toggle('new', i > 0 && group(t.id) !== group(all[i - 1].id)); b.setAttribute('aria-pressed', String(t.id === now)); return b;
@@ -56,7 +56,7 @@ export class Shell {
   /** a strip that is longer than its place fades out where it goes on */
   edges() { const el = $('#rail'), row = el.scrollWidth > el.clientWidth + 2, at = row ? el.scrollLeft : el.scrollTop, left = row ? el.scrollWidth - el.clientWidth - at : el.scrollHeight - el.clientHeight - at; el.classList.toggle('before', at > 2); el.classList.toggle('after', left > 2); el.classList.toggle('row', row); }
   tabs() {
-    const { desk, panel } = this.app.state, all = this.sorted(this.desks).filter(d => d.id === desk || !d.when || d.when()), strip = $('#desks'); strip.hidden = all.length < 2;
+    const { desk, panel } = this.app.state, all = this.sorted(this.desks).filter(d => d.id === desk || !d.when || d.when()), strip = $('#desks');
     const tab = (d, on, go) => { const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.v = d.id; b.textContent = d.name; if (d.short) { b.dataset.short = d.short; b.setAttribute('aria-label', d.name); } b.setAttribute('aria-selected', String(on)); b.setAttribute('aria-controls', d.el?.id || d.id); b.tabIndex = on ? 0 : -1; b.onclick = go; return b; };
     strip.replaceChildren(...all.map(d => tab(d, d.id === desk, () => this.go(d.id)))); $('#tabs').replaceChildren(tab({ id: 'song', name: 'Song' }, panel === 'song', () => this.app.set({ panel: 'song' })), ...all.map(d => tab(d, panel === d.id, () => this.go(d.id))));
   }
