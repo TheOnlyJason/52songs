@@ -24,7 +24,7 @@ export class Compare {
   start(t = this.takes.open) {
     const { app, takes } = this, v = app.player; if (!t || this.on) return; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
     const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, songs = [song(-1), song(t.last)], spans = stretch(...songs, near), on = this.on = { t, songs, spans, side: 0, gain: [1, 1], louder: 0, k: t.last, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
-    v.round = at => this.round(at); v.loop = spans[0]; v.setGain(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); v.leave = () => this.stop(true); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
+    v.round = at => this.round(at); v.loop = spans[0]; v.setEvened(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); v.leave = () => this.stop(true); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
     v.wake().then(() => this.load(on, 1)).catch(() => this.failed(on));
   }
   async load(on, k) { if (on.loading) return; on.loading = true; try { await this.app.player.engine.prepare(on.songs[k]); } catch { this.failed(on); } finally { on.loading = false; } }
@@ -39,7 +39,7 @@ export class Compare {
     if (!STOPS || !this.takes.pieces(on.t, on.k).every(h => /^(vol|mix|master|comp|drive|tone)$/.test(h.kind) || /louder|quieter|softer/.test(h.text))) return;
     try {
       const { renderParts } = await import('../render.js'), x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = onlyLouder(...x); if (!d) return;
-      on.louder = d; on.gain = d > 0 ? [1, 10 ** (-d / 20)] : [10 ** (d / 20), 1]; this.app.player.setGain(on.gain[on.side]); this.takes.tell(); this.app.announce(this.words);
+      on.louder = d; on.gain = d > 0 ? [1, 10 ** (-d / 20)] : [10 ** (d / 20), 1]; this.app.player.setEvened(on.gain[on.side]); this.takes.tell(); this.app.announce(this.words);
     } catch { /* without a measurement both play as they are */ }
   }
   get words() { const d = this.on?.louder; return d ? `${this.takes.label(this.on.k, this.on.t)} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'quieter'}. You hear both equally loud` : ''; }
@@ -47,7 +47,7 @@ export class Compare {
     const { on, app } = this, v = app.player; if (!on) return; this.on = null; on.stop.abort(); v.round = v.leave = null; v.loop = app.state.looping && app.state.loop || null;
     const pos = v.position, atStart = !v.playing && Math.abs(pos - on.spans[0][0]) < 1e-3, heard = on.songs[atStart ? 0 : on.heard ?? on.side], at = M.follow(heard, app.project, [pos, pos + 0.01])?.[0] ?? pos;
     // the gain last: a version that is taken over sets the volume, too
-    v.update(app.project); v.setGain(1);
+    v.update(app.project); v.setEvened(1);
     // when the next round is on its way to the engine already, only a new start takes it back
     if (v.playing && !playsAnew) { if (app.state.mode !== 'song') { if (on.heard !== undefined) v.play(0).catch(() => {}); else v.changed(); } else if (Math.abs(at - pos) > 0.02 || on.heard !== undefined) v.play(at).catch(() => {}); else v.changed(); }
     else if (!v.playing && at !== pos && app.state.mode === 'song') { v.rest = v.home = at; v.tell('seek'); }
