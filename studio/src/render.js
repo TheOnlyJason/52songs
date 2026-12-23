@@ -29,7 +29,7 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
     if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
     from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from, make); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
   });
-  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); if (failed) throw failed; stop(); return { buf, from };
+  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); stop(); if (failed) throw failed; return { buf, from };
 }
 
 /** Every instrument also goes to a pair of outputs of its own, as it leaves its channel: with its effects and its level, before the effects of the whole mix */

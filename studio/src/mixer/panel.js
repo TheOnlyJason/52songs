@@ -1,6 +1,8 @@
 import { Board } from '../shell.js';
-import { icon, under } from '../ui.js';
+import { hush, icon, under } from '../ui.js';
 import * as F from './effects.js';
+import { STOPS } from '../engine.js';
+import { fitted, named, offered } from './names.js';
 import { Tone } from './tone.js';
 import { Work } from './work.js';
 
@@ -110,9 +112,15 @@ export class Mixer extends Board {
   paintDetail(dt = 0) { if (this.tab === 'tone') this.tone.paint(dt); else if (this.tab !== 'fx') this.work.paint(dt); }
   effects() {
     const c = F.channelOf(this.p, this.id), l = slots(c), page = this.pages.fx, own = (this.id === MIX ? this.p.master : c.fx || []).filter(u => u.fx !== 'level'), shape = JSON.stringify([this.id, this.open, own.map(u => u.fx), l.map(u => [u.i, F.effectOf(u)?.id || u.fx])]);
-    if (page.dataset.shape !== shape) { page.dataset.shape = shape; const focus = page.contains(document.activeElement) && document.activeElement.dataset.f; this.cards = l.map(u => this.card(u)); const add = el('button', 'add'); add.dataset.f = 'add'; add.innerHTML = icon('plus'); add.append(el('span', '', 'Add effect')); add.disabled = l.length >= F.FULL; add.onclick = e => under(add, this.choices(), !e.detail); const none = el('p', 'none', l.length >= F.FULL ? `${F.FULL} effects are the most a channel can have.` : l.length ? '' : this.id === MIX ? 'Effects here work on the whole song.' : 'No effects of its own yet.'); page.replaceChildren(...this.cards.map(k => k.el), none, add);
+    if (page.dataset.shape !== shape) { page.dataset.shape = shape; const focus = page.contains(document.activeElement) && document.activeElement.dataset.f; this.cards = l.map(u => this.card(u)); const add = el('button', 'add'); add.dataset.f = 'add'; add.innerHTML = icon('plus'); add.append(el('span', '', 'Add effect')); add.disabled = l.length >= F.FULL; add.onclick = e => under(add, this.choices(), !e.detail); const none = el('p', 'none', l.length >= F.FULL ? `${F.FULL} effects are the most a channel can have.` : l.length ? '' : this.id === MIX ? 'Effects here work on the whole song.' : 'No effects of its own yet.'); const names = el('button', 'add'); names.dataset.f = 'names'; names.innerHTML = icon('sounds'); names.append(el('span', '', 'Settings by name')); names.onclick = e => under(names, this.named(), !e.detail); page.replaceChildren(names, ...this.cards.map(k => k.el), none, add); if (this.id !== MIX) { const draw = el('button', 'add', ''); draw.dataset.f = 'draw'; draw.innerHTML = icon('pencil'); draw.append(el('span', '', 'Draw the volume over the song')); draw.onclick = () => this.app.curves.open(this.id); page.append(draw); }
       if (own.length) page.append(el('p', 'none', `Built into the song and always on: ${[...new Set(own.map(u => WORDS[u.fx] || u.fx.replace(/_/g, ' ')))].join(', ')}.`)); if (focus) (page.querySelector(`[data-f="${focus}"]:enabled`) || page.querySelector('.fn, .add:enabled'))?.focus({ preventScroll: true }); }
     this.cards.forEach((k, n) => k.show(l[n]));
+  }
+  named() { const entry = n => ({ label: n.name, hint: n.about, run: () => this.settle(n) }), [own, any] = offered(this.p, this.id); return [...own.map(entry), '-', ...any.map(entry)]; }
+  async settle(n) {
+    const { app, id } = this, p = this.p, week = app.state.week, name = this.name(id); if (app.readOnly) return this.edit(); this.hearing?.abort(); const stop = this.hearing = new AbortController(), put = fn => { this.open = null; if (app.edit(`${n.name.toLowerCase()}: ${name}`, fn)) app.say(`${name}: ${n.name.toLowerCase()}`, { label: 'Undo', now: true, run: () => app.undo() }); };
+    if (!STOPS) return put(q => named(q, id, n)); app.say(`Listening to ${id === MIX ? 'the song' : name}`, null, 0);
+    try { const fit = await fitted(p, id, n, (await import('../render.js')).renderParts, stop.signal); if (stop.signal.aborted) return; if (app.state.week !== week || app.readOnly || !(id === MIX || app.index.tracks.has(id))) return hush(); put(fit ? fit.put : q => named(q, id, n)); } catch (e) { if (e.name === 'AbortError') return; console.error(e); put(q => named(q, id, n)); }
   }
   choices() { return F.EFFECTS.map(e => ({ label: e.name, hint: e.about, run: () => { let i; this.edit(`add ${e.name.toLowerCase()}`, p => { let q; [q, i] = F.addEffect(p, this.id, e); return q; }); if (i !== undefined) { this.open = i; this.detailed(); this.pages.fx.querySelector(`[data-f="n${i}"]`)?.scrollIntoView({ block: 'nearest' }); } } })); }
   card(u) {

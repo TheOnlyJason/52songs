@@ -1,4 +1,3 @@
-// node --test studio/test/tools/arranger.test.mjs   songs out of loops in every shape, songs in another shape, the operation: valid, in key, in time, the hook fullest, an ending that ends
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,14 +11,13 @@ import { build, energy, isOwn } from '../../src/arrange/build.js';
 import { RESHAPES, arranged, asPlan, reshape } from '../../src/arrange/again.js';
 import { install, readPlan } from '../../src/arrange/op.js';
 import { waysOf } from '../../src/arrange/moves.js';
+import { guideForm, threeReshapes, threeShapes, threeTakes } from '../../src/arrange/three.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
 const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o) && !(o instanceof Map)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; }, load = w => freeze(M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))))), one = load('01'), twelve = load('12');
 const songs = { ...LOOPS, w01: one, w12: twelve }, takes = { w01: [35, 43], w12: [38, 46] }, secs = p => p.length * 60 / p.bpm;
-/** every note that is heard: [{track, drum, t, end, n, v}] */
 const heard = p => { const pats = new Map(p.patterns.map(q => [q.id, q])), l = []; const byId = new Map(p.tracks.map(t => [t.id, t])); for (const c of p.clips) { const q = pats.get(c.p), t = byId.get(q.track); for (let at = c.t - (c.off || 0); at < c.t + c.len - 1e-6; at += q.len) for (const m of q.notes) { const b = at + m.t; if (b >= c.t - 1e-6 && b < c.t + c.len - 1e-6) l.push({ track: t.id, own: isOwn(t), drum: Boolean(t.rows?.length), t: b, end: Math.min(b + m.l, c.cut ? c.t + c.len : Infinity), n: m.n + (c.tr || 0), v: m.v }); } } return l; };
-/** how often two voices are a semitone apart on a beat */
 const clashes = (p, from = 0, to = p.length) => { const l = heard(p).filter(m => !m.drum && !m.own && m.n > 20); let bad = 0, all = 0; for (let b = from; b < to; b++) { const on = l.filter(m => m.t < b + 0.05 && m.end > b + 0.1); if (!on.length) continue; all++; if (on.some(x => on.some(y => x.track !== y.track && [1, 11, 13].includes(Math.abs(Math.round(x.n) - Math.round(y.n)))))) bad++; } return all ? bad / all : 0; };
 
 for (const name in songs) test(`${name}: a song in every shape`, () => {
@@ -60,9 +58,19 @@ test('the operation: a shape, own sections, a song in another shape, mistakes in
 test('what a listener would stumble over', () => {
   const last = (q, id) => { const l = heard(q).filter(m => m.track === id), t = Math.max(...l.map(m => m.t)); return l.filter(m => m.t === t).map(m => Math.round(m.n) % 12); };
   let q = build(LOOPS.melody, plan(LOOPS.melody, { form: 'pop' })); assert.deepEqual(last(q, q.tracks[0].id), [7], 'a melody alone comes home');
-  q = build(twelve, plan(twelve, { take: takes.w12.map(x => x * twelve.bar), form: 'pop' })); assert.ok(last(q, 'pad').includes(10), 'the last chord is a plain one');
+  q = build(twelve, plan(twelve, { take: takes.w12.map(x => x * twelve.bar), form: 'pop' })); assert.ok(last(q, 'pad').includes(10), 'the last chord is a plain one'); for (const [name, id] of [['trap', 1], ['waltz', 1], ['six', 1]]) { const p = LOOPS[name], q = build(p, plan(p, { form: 'pop' })), pc = parseKey(p.key).tonic; assert.deepEqual(last(q, p.tracks[id].id), [pc], `${name}: the bass ends on the root`); }
   const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => m.w)).filter(Boolean).join(' '); }; const clip = words(build(twelve, reshape(twelve, 'clip'))); assert.match(clip, /^All my life/); assert.match(clip, /then$/, 'the last line is sung to its end');
   const p = M.setTrack(LOOPS.trap, LOOPS.trap.tracks[2].id, { mute: true }), pl = plan(p, { form: 'hiphop' }); assert.ok(pl.sections.every(s => !s.play.includes(p.tracks[2].id)), 'an instrument that is switched off is not counted on');
-  // a recorded voice keeps still where everybody stops, and at the end
   const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
+});
+
+test('three at once: different shapes, different takes on a section, the curve of a guide song', () => {
+  const guide = { name: 'Favourite', sections: [['intro', 0.3, 16], ['verse', 0.55, 30], ['pre', 0.7, 15], ['hook', 1, 30], ['verse', 0.6, 30], ['hook', 1, 30], ['break', 0.25, 20], ['hook', 0.95, 20], ['outro', 0.4, 12]].reduce((l, [kind, energy, s]) => [...l, { kind, energy, from: l.at(-1)?.to || 0, to: (l.at(-1)?.to || 0) + s }], []) };
+  for (const name in songs) {
+    const p = songs[name], b = best(p), take = takes[name]?.map(x => x * p.bar) || [b.from, b.to], l = threeShapes(p, { take }); l.forEach(v => M.checked(v.project)); assert.equal(new Set(l.map(v => v.plan.sections.map(s => s.kind).join())).size, 3, name);
+    const pl = l[0].plan; for (const kind of ['intro', 'verse', 'hook']) { const i = pl.sections.findIndex(s => s.kind === kind); if (i < 0) continue; const three = threeTakes(p, pl, i); assert.equal(three.length, 3, `${name} ${kind}`); for (const v of three) { M.checked(v.project); assert.equal(v.project.length, l[0].project.length); } }
+    const like = plan(p, { take, form: guideForm(guide) }), q = M.checked(build(p, like)), e = energy(q); assert.equal(like.sections.map(s => s.kind).join(), guide.sections.map(s => s.kind).join()); assert.ok(Math.abs(secs(q) - 203) < 30, `${name} ${secs(q)}`); if (Object.keys(e).length && read(p, take).own.length > 2) for (const [i, s] of like.sections.entries()) if (s.kind !== 'hook') assert.ok(Math.abs(e[i].energy - guide.sections[i].energy * 0.75) < 0.2, `${name} ${s.name}: ${e[i].energy} for ${guide.sections[i].energy}`);
+  }
+  const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.w && m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => [c.t - (c.off || 0) + m.t, m.w])).sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); }; for (const p of [one, twelve]) { const whole = asPlan(p), i = whole.sections.findIndex(s => s.hook); for (const v of threeTakes(p, whole, i)) { M.checked(v.project); assert.equal(words(v.project), words(p), `${v.title} keeps the words`); } assert.equal(threeReshapes(p).length, 3); }
+  assert.equal(guideForm(null), null); assert.equal(guideForm({ sections: [] }), null);
 });

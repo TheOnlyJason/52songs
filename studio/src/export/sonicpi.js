@@ -8,6 +8,7 @@ import { SLOW, compile, glides, isPitched, layerEnvelope } from '../compile.js';
 import { ramps } from '../bend.js';
 import { lengthOf, notesOnly } from '../model.js';
 import { trackLevels } from '../session.js';
+import { mixerOnly } from './leftout.js';
 import { barOf, clock, parseKey } from '../theory.js';
 
 const EPS = 1e-4, LIMIT = 30000;                       // bytes; tools/check.rb refuses longer scripts
@@ -644,6 +645,7 @@ function script(project, comfort) {
     ...Object.entries({ Title: project.title, Week: project.week, Genre: project.genre, BPM: num(project.bpm), Key: project.key, Meter: /bar\s*=/.test(project.meter) ? project.meter : `${project.meter} (bar = ${num(project.bar)} beats)` }).map(([k, v]) => `# ${k}: ${remark(v)}`),
     '#', '# Made with the 52songs studio: the song as it was in the page, edits included.', '# In the Sonic Pi app play it with  run_file "/full/path/to/song.rb"',
     ...stiff.length ? [`# Plucked strings cannot slide in Sonic Pi; their notes are straight here: ${stiff.join(', ')}`] : [], ...rough ? ['# Samples that slide go through the pitch shifter of Sonic Pi: a little rougher than in the page'] : [],
+    ...project.times?.length || project.clips.some(c => c.e) ? ['# Without the time effects of the page (stutters, tape stops, gates ...): Sonic Pi has nothing that plays them. They are in the MP3 file'] : [],
     ...silent.length ? [`# Left out, because they were silent in the page: ${silent.join(', ')}`] : [],
     '#', given(HOW_TO).replace(/PART|TRACK|ROW|BEAT|LOOP/g, w => ({ ROW: 'bass', BEAT: 8, LOOP: 'verse_a', ...part, ...row })[w]), '', `use_bpm ${num(project.bpm)}`, `use_random_seed ${parseInt(project.week, 10) || 1}`, 'use_debug false',
     `use_sched_ahead_time ${Math.ceil(0.5 + effects / 15)}   # seconds from Run to the first sound: time to set up ${effects} effects`,
@@ -656,8 +658,8 @@ function script(project, comfort) {
 
 /** The script of a project as text. Muted blocks and tracks are left out, and all others while a track is on solo. */
 export function sonicPi(whole) {
-  const project = notesOnly(whole);
-  const text = songOf(project); return project === whole ? text : `${text.trimEnd()}\n\n# The recordings of this version are not in this script: they are files of their own.\n`;
+  const project = notesOnly(whole), more = [...project === whole ? [] : ['# The recordings of this version are not in this script: they are files of their own.'], ...mixerOnly(project).map(s => `# Only in the studio and in its sound files, not in this script: ${remark(s)}`)];
+  const text = songOf(project); return more.length ? `${text.trimEnd()}\n\n${more.join('\n')}\n` : text;
 }
 function songOf(project) {
   project = plain(project);   // the studio's own synths are not in Sonic Pi
