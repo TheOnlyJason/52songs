@@ -1,10 +1,8 @@
-// node --test studio/test/tools/ghost.test.mjs   what Ghostwriter writes: in the key and the chords, in reach, three different ideas, in time, and a loop that stays whole
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { checked, emptySong, index, pack, prepare, addTrack, addPattern, addClip, addNote, rowOf, setTrack } from '../../src/model.js';
 import { inKey, parseKey } from '../../src/theory.js'; import { keep, place, stretch, suggest } from '../../src/ghost/suggest.js';
 const song = w => prepare(JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), songs = ['01', '12'].map(song), sig = r => r.notes.map(n => `${n.t}/${n.row ?? n.n}`).join();
 const loops = p => p.patterns.filter(q => index(p).tracks.get(q.track).role !== 'fx' && q.notes.length > 3 && q.len >= p.bar * 2);
-/** the loop with only its first bars */
 export const cut = (p, q, beats) => ({ ...p, patterns: p.patterns.map(x => x === q ? { ...x, notes: x.notes.filter(n => n.t < beats - 1e-3) } : x) });
 
 test('every loop of both songs gets ideas that fit in: inside the new bars, in reach, in the loop as it was, saved and opened again', () => {
@@ -18,7 +16,6 @@ test('three ideas are three ideas', () => { let same = 0, all = 0; for (const p 
 test('the same place gives the same idea, at once', () => { for (const p of songs) for (const q of loops(p).slice(0, 12)) assert.equal(sig(suggest(p, { pattern: q.id, idea: 1 })), sig(suggest(p, { pattern: q.id, idea: 1 }))); const p = song('01'), q = loops(p)[5], t0 = performance.now(); for (let i = 0; i < 10; i++) suggest(p, { pattern: q.id, idea: i % 3 }); assert.ok((performance.now() - t0) / 10 < 90); });
 test('up to the next full phrase', () => { assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(stretch), [1, 2, 1, 4, 3, 2, 1, 4]); });
 
-/** a new song with one instrument and these notes: [[beat, pitch, length], ...] */
 const fresh = (role, notes, { key = 'A minor', bars = 2, bar = 4, meter } = {}) => { let p = emptySong({ key, bar, ...(meter ? { meter } : {}) }), id, q, i; [p, id] = addTrack(p, { name: 'One', role, kind: 'notes', voices: [{ len: 1, layers: [{ y: 'tri', m: 's', amp: 1, a: { sustain: 1 } }] }], scale: { tri: [] } }); [p, q] = addPattern(p, id, bars * bar); [p] = addClip(p, q, 0); for (const [t, n, l] of notes) [p, i] = addNote(p, q, { t, n, l }); return [p, q]; };
 test('a new song without anything else: two bars become eight, in the key', () => {
   for (const [role, key, notes] of [['lead', 'A minor', [[0, 69, 1], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 1], [4, 67, 1], [5, 69, 0.5], [5.5, 71, 0.5], [6, 72, 2]]], ['bass', 'A minor', [[0, 45, 1.5], [1.5, 45, 0.5], [2, 45, 1], [4, 41, 1.5], [5.5, 41, 0.5], [6, 41, 1]]], ['chords', 'A minor', [[0, 57, 4], [0, 60, 4], [0, 64, 4], [4, 57, 4], [4, 60, 4], [4, 65, 4]]]]) for (const idea of [0, 1, 2]) {
@@ -62,3 +59,11 @@ test('it learns from what is kept and skipped, with enough evidence only', () =>
   const p = songs[0], q = p.patterns.find(x => x.track === 'bass' && x.name === 'Chorus A'), many = d => suggest(p, { pattern: q.id }, { taste: { density: d } }).notes.length; assert.ok(many(0.7) < many(1));
 });
 test('a chord that the person corrected counts', () => { const [p, q] = fresh('bass', [[0, 45, 2], [2, 45, 2], [4, 45, 2], [6, 45, 2]]), r = suggest(setChord(p, [3, 4], 'F'), { pattern: q }); assert.equal(r.at, 8); assert.ok(r.notes.filter(n => n.t % 4 === 0).every(n => n.n % 12 === 5), JSON.stringify(r.notes)); });
+
+test('it ends where the section ends, and a song that is too short grows with it', () => {
+  const at = (sections, length, t) => { let [p, q] = fresh('lead', [[0, 69, 1], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 1], [4, 67, 1], [5, 69, 0.5], [5.5, 71, 0.5], [6, 72, 2]]); p = prepare({ ...p, length, sections, clips: p.clips.map(c => ({ ...c, t })) }); return [p, q]; }, end = p => Math.max(...p.clips.map(c => c.t + c.len));
+  const [p, q] = at([{ name: 'Song', t: 0, len: 32 }], 32, 8), r = finished(p, { pattern: q }, 0); assert.equal(end(r.project), 32); assert.equal(r.project.length, 32); assert.equal(place(p, { pattern: q }).bars, 2);
+  const [a, b] = at([{ name: 'Verse', t: 0, len: 16 }, { name: 'Chorus', t: 16, len: 32 }], 48, 8); assert.equal(place(a, { pattern: b }), null);
+  const [c, d] = at([{ name: 'Song', t: 0, len: 8 }], 8, 0), g = finished(c, { pattern: d }, 0).project; assert.equal(end(g), 32); assert.equal(g.length, 32); assert.equal(g.sections[0].len, 32);
+});
+test('an answer is no copy, and the version that repeats least comes first', async () => { const { endings } = await import('../../src/ghost/finish.js'), [p, q] = fresh('lead', [[0, 69, 1], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 2]], { bars: 1 }), r = suggest(p, { pattern: q }); assert.notDeepEqual(r.notes.map(n => [n.t - 4, n.n]), index(p).pats.get(q).notes.map(n => [n.t, n.n])); const same = x => { const l = index(x.project).pats.get(q).notes, bars = new Map(); for (const n of l) { const b = Math.floor(n.t / 4); bars.set(b, `${bars.get(b) || ''} ${n.t % 4}/${n.n}`); } return bars.size - new Set(bars.values()).size; }, l = endings(p, { pattern: q }).map(same); assert.deepEqual(l, [...l].sort((x, y) => x - y)); });

@@ -9,10 +9,17 @@ export function retimed(g, bpm) {
   return { ...g, bpm, others: [g.bpm, ...g.others.filter(b => Math.abs(b / bpm - 1) > 0.02)].slice(0, 3), curve, sections, drums: { ...g.drums, busy: per(g.drums.busy), low: per(g.drums.low), swing: null } };
 }
 
+export const rekeyed = (g, key) => ({ ...g, key, keySure: 1, keyOther: null });
+/** Sections that sound alike are named together. A song has one hook: the one the studio had guessed gives way, and what is told about the hook is that of the new one. */
+export function renamed(g, i, kind) {
+  const { same } = g.sections[i], sections = g.sections.map(s => s.same === same ? { ...s, kind, sure: 1, by: 'you' } : kind === 'hook' && s.kind === 'hook' && !s.by ? { ...s, kind: 'other', sure: 0 } : s), hooks = sections.filter(s => s.kind === 'hook'), best = (hooks.length ? hooks : sections).map(s => g.sounds?.[s.same]).filter(Boolean).sort((a, b) => b.loud - a.loud)[0];
+  return { ...g, sections, hook: best ? { loud: best.loud, tone: best.tone, bands: best.bands, wide: best.wide } : g.hook };
+}
+
 const known = new WeakMap();
 /** A project may come from another device or an older page: what is damaged counts as no guide, so that no tool has to look. */
 export function guideOf(p) {
   const g = p?.brain?.guide; if (!plain(g)) return null; if (known.has(g)) return known.get(g);
-  const sound = g.v === 1 && typeof g.name === 'string' && ['seconds', 'loud', 'peak', 'range', 'first', 'bar', 'steady', 'bpmSure', 'keySure'].every(k => number(g[k])) && (g.bpm === null || number(g.bpm, 20, 400)) && [g.key, g.keyOther ?? null].every(k => k === null || typeof k === 'string' && /^[A-G][#b]? \S/.test(k)) && Array.isArray(g.others) && g.others.every(x => number(x, 20, 500)) && toned(g) && toned(g.hook) && number(g.hook.loud) && plain(g.drums) && ['busy', 'low', 'sure'].every(k => number(g.drums[k])) && (g.drums.swing === null || number(g.drums.swing)) && Array.isArray(g.curve) && g.curve.length > 0 && g.curve.every(x => number(x)) && Array.isArray(g.sections) && g.sections.length > 0 && g.sections.every(s => plain(s) && typeof s.kind === 'string' && ['from', 'to', 'at', 'bars', 'energy', 'loud', 'same', 'sure'].every(k => number(s[k])));
+  const sound = g.v === 1 && typeof g.name === 'string' && ['seconds', 'loud', 'peak', 'range', 'first', 'bar', 'steady', 'bpmSure', 'keySure'].every(k => number(g[k])) && (g.bpm === null || number(g.bpm, 20, 400)) && [g.key, g.keyOther ?? null].every(k => k === null || typeof k === 'string' && /^[A-G][#b]? \S/.test(k)) && Array.isArray(g.others) && g.others.every(x => number(x, 20, 500)) && toned(g) && toned(g.hook) && number(g.hook.loud) && plain(g.drums) && ['busy', 'low', 'sure'].every(k => number(g.drums[k])) && (g.drums.swing === null || number(g.drums.swing)) && (g.sounds === undefined || plain(g.sounds) && Object.values(g.sounds).every(s => toned(s) && number(s.loud))) && Array.isArray(g.curve) && g.curve.length > 0 && g.curve.every(x => number(x)) && Array.isArray(g.sections) && g.sections.length > 0 && g.sections.every(s => plain(s) && typeof s.kind === 'string' && ['from', 'to', 'at', 'bars', 'energy', 'loud', 'same', 'sure'].every(k => number(s[k])));
   known.set(g, sound ? g : null); return known.get(g);
 }
