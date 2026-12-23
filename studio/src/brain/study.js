@@ -98,9 +98,14 @@ const NEAR = 0.04;
 /** Half and double tempo cannot be told apart by listening. The open song decides only between these, never for a tempo of its own. */
 const asWritten = (t, like) => { if (!like) return t; const better = [t.bpm / 2, t.bpm * 2].find(b => Math.abs(b / like - 1) < NEAR && b >= 50 && b <= 220); return better && Math.abs(t.bpm / like - 1) > NEAR ? { ...t, bpm: round(better), others: [t.bpm, ...t.others.filter(b => Math.abs(b / better - 1) > 0.02)].slice(0, 3) } : t; };
 
-const LILT = 126;
+const LILT = 126, PAIRED = 0.5;
 /** Three quick beats are felt as one: a song in 6/8 is counted in two slow beats of three, unless the open song counts the quick ones. */
 const lilting = (bpm, like) => like && Math.abs(bpm / 3 / like - 1) < NEAR ? true : like && Math.abs(bpm / like - 1) < NEAR ? false : bpm >= LILT;
+
+/** In 6/8 the harmony changes with every second group of three, in a waltz with any of them. */
+function pairedBars({ tones, bass }, n) {
+  const change = [0, 0], count = [0, 0]; for (let i = 1; i < n; i++) { change[i % 2] += 2 - kindred(tones[i - 1], tones[i]) - kindred(bass[i - 1], bass[i]); count[i % 2]++; } const [a, b] = change.map((x, i) => x / Math.max(count[i], 1)); return Math.abs(a - b) / Math.max(a + b, 1e-9) > PAIRED;
+}
 
 function barLines(mono, n, found, low, power, rate, like, pairs = true) {
   const { tempo: t } = found, seconds = n / rate; let per = 4, compound = false, first = found.start, long = NO_TEMPO_BAR;
@@ -122,8 +127,7 @@ export function study(left, right, { name = '', like = 0, rate = 44100, step = (
   step(0.05); const found = find({ mix: whole }, { rate }); if (found.tempo) found.tempo = found.tempo.sure > 0.15 ? asWritten(found.tempo, like) : null; const t = found.tempo; step(0.4);
   const sound = hear([left, right], rate), power = course(sound), gain = 0.1 / Math.sqrt(square / (2 * n)), mono = i => (left[i] + right[i]) / 2 * gain; step(0.65);
   const { all: curve, low } = onsets(mono, n, rate), lines = pairs => { const l = barLines(mono, n, found, low, power, rate, like, pairs), seen = looks(sound, power, curve, l.edges, rate); return { ...l, bars: seen.power, marks: seen.marks, parts: cut(seen.marks) }; };
-  // in 6/8 parts begin after whole pairs of three; a fast waltz also has parts of an odd number of bars
-  let laid = lines(true); if (laid.compound && !(like && Math.abs(t.bpm / 3 / like - 1) < NEAR)) { const single = lines(false); if (single.parts.slice(1).some(([a]) => a % 2)) laid = single; } const { per, compound, edges, bars, marks, parts } = laid; step(0.8);
+  let laid = lines(true); if (laid.compound && !(like && Math.abs(t.bpm / 3 / like - 1) < NEAR)) { const single = lines(false); if (!pairedBars(notesOf(mono, n, single.edges, rate), single.edges.length - 1)) laid = single; } const { per, compound, edges, bars, marks, parts } = laid; step(0.8);
   const notes = notesOf(mono, n, edges, rate), levels = parts.map(([a, z]) => db(mean(bars.slice(a, z)) + 1e-9)), same = families(parts, marks, notes.tones, levels), key = keyIn(notes, parts); step(0.95);
   const frame = s => clamp(Math.round(s * rate / HOP), 0, sound.frames - 1), blocks = inBlocks(power), strength = parts.map(([a, z]) => mean(bars.slice(a, z))), most = Math.max(...strength);
   const sections = parts.map(([a, z], i) => ({ from: round(edges[a]), to: round(edges[z]), at: a + 1, bars: z - a, energy: round(Math.sqrt(strength[i] / most)), loud: round(loudness(blocks, frame(edges[a]), frame(edges[z]) + 1), 1), same: same[i] })); named(sections);
