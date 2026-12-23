@@ -27,8 +27,8 @@ class Start extends Board {
   }
   fill(ways) { const { app } = this, now = WAYS.filter(w => w.tool ? app.shell.tools.has(w.tool) : w.can()); ways.replaceChildren(...now.map(w => { const b = el('button', 'way'), t = el('span', '', el('b', '', w.name), el('small', '', w.about)); b.type = 'button'; b.innerHTML = icon(w.icon); b.append(t); b.onclick = () => w.tool ? app.shell.show(w.tool) : w.run(app); return b; })); }
   async make(s, b) {
-    if (this.made) return; this.made = true; const { app } = this, { player } = app; b.classList.add('going'); player.wake().catch(() => {});   // browsers allow sound only inside the click; making the song takes longer
-    try { await app.tools; await app.songs.make({ style: s.id, bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); await player.play(); const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, null, 6000); } finally { this.made = false; b.classList.remove('going'); }
+    if (this.made) return; this.made = true; const { app } = this, { player } = app; b.classList.add('going'); if (app.project) player.wake().catch(() => {}); else player.allow();   // browsers allow sound only inside the click; making the song takes longer
+    try { await app.tools; await app.songs.make({ style: s.id, bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, null, 6000); } finally { this.made = false; b.classList.remove('going'); }
   }
 }
 export function start(app) { app.shell.desk({ id: 'start', name: 'Start', order: 5, open: host => new Start(host, app) }); }

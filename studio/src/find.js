@@ -1,4 +1,4 @@
-import { $, CMD, announce, esc, icon, say, unmenu } from './ui.js';
+import { $, CMD, esc, icon, say, unmenu } from './ui.js';
 import { learnt, numbers, plain, rank } from './names.js';
 
 const KEEP = '52songs-studio/found', SHOWN = 60;
@@ -37,13 +37,14 @@ export function find(app) {
   if (box?.open || $('#dialog').open) return; unmenu(); box ||= build(app); box.show_();
 }
 function build(app) {
-  const d = document.createElement('dialog'); d.id = 'find-box'; d.setAttribute('aria-label', 'Find anything'); d.innerHTML = `<div class="ask">${icon('find')}<input type="text" id="find-field" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Mute drums, Chorus 2, 140 BPM, MP3"><button type="button" class="ic" aria-label="Close">${icon('close')}</button></div><div id="find-list" role="listbox" aria-label="Found"></div>`; document.body.append(d);
+  const d = document.createElement('dialog'); d.id = 'find-box'; d.setAttribute('aria-label', 'Find anything'); d.innerHTML = `<div class="ask">${icon('find')}<input type="text" id="find-field" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Mute drums, Chorus 2, 140 BPM, MP3"><button type="button" class="ic" aria-label="Close">${icon('close')}</button></div><div id="find-list" role="listbox" aria-label="Found"></div><div class="sr" aria-live="polite"></div>`; document.body.append(d);
   const field = $('input', d), list = $('#find-list', d); let all = [], now = [], at = 0, level = null;
+  let due = 0; const tell = text => { clearTimeout(due); due = setTimeout(() => { $('.sr', d).textContent = text; }, 250); };   // the page's own live region is out of reach while a dialog is open
   const light = (i, scroll = true) => { at = Math.min(Math.max(i, 0), now.length - 1); [...list.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === at))); const b = list.children[at]; if (b) { field.setAttribute('aria-activedescendant', b.id); if (scroll) b.scrollIntoView({ block: 'nearest' }); } else field.removeAttribute('aria-activedescendant'); };
   const draw = () => {
     const typed = field.value, best = rank(level ? level.items : all, typed, used).slice(0, SHOWN), more = level ? [] : free(app, typed, best.length); now = [...more.filter(e => e.first), ...best, ...more.filter(e => !e.first)];
     list.replaceChildren(...now.map((e, i) => { const b = document.createElement('div'); b.id = `find-${i}`; b.setAttribute('role', 'option'); b.innerHTML = `<i${e.color ? ` style="background:${esc(e.color)}"` : ''}>${e.color ? '' : icon(e.icon || 'play')}</i><span></span><small></small>${e.key ? `<kbd>${esc(e.key.replace('Ctrl', CMD))}</kbd>` : ''}`; if (e.color) b.firstChild.className = 'chip'; b.children[1].textContent = e.label + (e.sub ? '…' : ''); b.children[2].textContent = [e.on ? 'on' : '', e.hint && e.hint !== e.label ? e.hint : '', e.kind].filter(Boolean).join(' · '); b.onclick = () => take(i); b.onpointermove = ev => { if (ev.pointerType === 'mouse' && i !== at) light(i, false); }; return b; }));
-    if (!now.length) { const none = document.createElement('p'); none.textContent = 'Nothing has this name. Try another word for it.'; list.append(none); } light(0); list.scrollTop = 0; if (typed) announce(now.length ? `${now[0].label}, ${now.length} found` : 'Nothing found');
+    if (!now.length) { const none = document.createElement('p'); none.textContent = 'Nothing has this name. Try another word for it.'; list.append(none); } light(0); list.scrollTop = 0; if (typed) tell(now.length ? `${now[0].label}, ${now.length} found` : 'Nothing found');
   };
   const take = i => {
     const e = now[i]; if (!e) return; if (e.id) { used = learnt(used, e.id, level ? level.typed : field.value); try { localStorage.setItem(KEEP, JSON.stringify(used)); } catch { /* storage can be blocked */ } }

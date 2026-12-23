@@ -44,7 +44,7 @@ export class Songs {
   }
   /** make it, open it in the rack, ready to go round */
   async make({ style, bpm, key, meter, title }) {
-    const p = build({ style, bpm, key, meter, title: this.free(title), week: newId() }); await this.start(p); this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // Space plays now, and does not press the button the dialog came from
+    const p = build({ style, bpm, key, meter, title: this.free(title), week: newId() }); await this.start(p); await this.app.tools; this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // Space plays now, and does not press the button the dialog came from
     say(style === 'empty' ? 'Click steps to build a beat. Play makes it go round.' : `${styleOf(style).name}: press Play, then change what you like`, null, 7000);
   }
   /** a song that is not kept anywhere yet: open and save it */

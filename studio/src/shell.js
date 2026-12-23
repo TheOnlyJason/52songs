@@ -16,11 +16,11 @@ const RAIL = [{ chat: 'Claude' }, { sounds: 'Sounds', jam: 'Jam', record: 'Recor
 
 export class Shell {
   constructor(app) {
-    this.app = app; this.tools = new Map(); this.desks = new Map([['notes', { id: 'notes', name: 'Notes', order: 10, el: $('#notes') }]]); this.on = null; this.helps = new Map();
+    this.app = app; this.tools = new Map(); this.desks = new Map([['notes', { id: 'notes', name: 'Notes', order: 10, el: $('#notes') }]]); this.on = null; this.helps = new Map(); this.last = null; try { this.last = localStorage.getItem('52songs-studio/tool'); } catch { /* storage can be blocked */ }
     $('#rail').addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; const b = [...$('#rail').children]; b[(b.indexOf(document.activeElement) + d + b.length) % b.length]?.focus(); e.preventDefault(); e.stopPropagation(); }); $('#rail').addEventListener('scroll', () => this.edges(), { passive: true }); new ResizeObserver(() => this.edges()).observe($('#rail'));
     app.on(what => { if (what.has('tool')) this.turn(); if (what.has('desk') || what.has('panel')) this.lay(); });
   }
-  side(tool) { if (tool.help) this.helps.set(tool.name, tool.help); this.tools.set(tool.id, { order: 50, ...tool }); this.rail(); let last = null; try { last = localStorage.getItem('52songs-studio/tool'); } catch { /* storage can be blocked */ } if (last === tool.id && !this.app.state.tool && innerWidth >= 1100) this.show(tool.id); }
+  side(tool) { if (tool.help) this.helps.set(tool.name, tool.help); this.tools.set(tool.id, { order: 50, ...tool }); this.rail(); if (this.last === tool.id && !this.app.state.tool && innerWidth >= 1100) this.show(tool.id); }
   desk(panel) {
     const el = document.createElement('section'); el.id = `desk-${panel.id}`; el.className = 'low'; el.hidden = true; el.setAttribute('aria-label', panel.name); $('main').append(el); if (panel.help) this.helps.set(panel.name, panel.help);
     this.desks.set(panel.id, { order: 50, ...panel, el }); for (const ev of ['pointerdown', 'focusin']) el.addEventListener(ev, () => this.app.set({ panel: panel.id })); this.tabs(); return el;
@@ -37,7 +37,7 @@ export class Shell {
       if (!t.el) { t.el = document.createElement('div'); t.el.className = `tool ${t.id}`; $('#tool-body').append(t.el); t.live = t.open(t.el) || {}; }
       t.el.hidden = false; $('#tool-name').textContent = t.name; box.setAttribute('aria-label', t.name); if (was !== t) t.live?.shown?.();
     }
-    this.rail(); try { if (t) localStorage.setItem('52songs-studio/tool', id); else localStorage.removeItem('52songs-studio/tool'); } catch { /* storage can be blocked */ }
+    this.rail(); if (t || was) { this.last = null; try { if (t) localStorage.setItem('52songs-studio/tool', id); else localStorage.removeItem('52songs-studio/tool'); } catch { /* storage can be blocked */ } }   // a song that opens before the tools are in says nothing about them
   }
   lay() {
     const { desk, panel } = this.app.state; for (const d of this.desks.values()) { const mine = d.id === desk; d.el.hidden = !mine; if (mine && d.open && !d.view) { d.view = d.open(d.el); this.app.views[d.id] = d.view; } }

@@ -61,7 +61,7 @@ def piano(out):
 def flac(source, name):
     """half the size of a WAV and the same numbers. As .bin: a page shared outside the organisation may hold no .flac, and browsers know the format by its first bytes"""
     out = os.path.join(VENDOR, "samples", name + ".bin")
-    if not os.path.exists(out): subprocess.run(["sox", source, "-b", "16", "-C", "8", "-t", "flac", out], check=True)
+    if not os.path.exists(out): subprocess.run(["sox", source, "-b", "16", "-C", "8", "-t", "flac", out + ".part"], check=True); os.replace(out + ".part", out)
 
 
 def imports(path, seen):
@@ -76,7 +76,7 @@ def imports(path, seen):
 def ahead():
     """browsers find modules one behind the other: index.html names them all, the tools' own for later (main.js)"""
     page = os.path.join(DIST, "index.html"); link = lambda f: f'<link rel="modulepreload" href="./{os.path.relpath(f, DIST)}">'; now = imports(os.path.join(DIST, "main.js"), {}); later = {}
-    for f in [*sorted(glob.glob(os.path.join(DIST, "*/index.js"))), os.path.join(DIST, "sounds/panel.js")]: imports(f, later)
+    for f in [*sorted(glob.glob(os.path.join(DIST, "*/index.js"))), os.path.join(DIST, "sounds/panel.js"), os.path.join(DIST, "find.js")]: imports(f, later)
     s = open(page).read(); head = "\n".join([*map(link, now), '<link rel="preload" as="fetch" crossorigin href="./songs/index.json">', f'<template id="later">{"".join(link(f) for f in later if f not in now)}<link rel="preload" as="fetch" crossorigin href="./sounds/library.json"></template>'])
     if "</head>" not in s: sys.exit("index.html has no </head>")
     open(page, "w").write(s.replace("</head>", head + "\n</head>", 1))
@@ -106,6 +106,7 @@ def main():
     open(os.path.join(ST, "songs/index.json"), "w").write("[\n" + ",\n".join(json.dumps(s, ensure_ascii=False) for s in songs) + "\n]\n")
     shutil.rmtree(DIST, ignore_errors=True); shutil.copytree(os.path.join(ST, "src"), DIST, ignore=shutil.ignore_patterns("needs.json", "*.md"))
     shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor")); ahead()
+    if os.path.exists(old := os.path.join(DIST, "vendor/engine/core/wasm/clockwork-scsynth.wasm")): os.remove(old)   # from builds before it was packed
     files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
     print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")
     if max(map(os.path.getsize, files)) > 30e6: sys.exit("a file is too large to publish (32 MB)")
