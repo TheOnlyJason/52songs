@@ -1,12 +1,14 @@
-// Pitch and time: slides, bends and vibrato of notes (bend.js, lines.js). Time effects and pitch correction of recordings follow (studio/PLAN.md). What there is: README.md here.
+// Pitch and time: slides, bends and vibrato of notes (bend.js, lines.js), and time effects (../times.js, time.js, bands.js, curve.js). What there is: README.md here.
 import { icon } from '../ui.js';
 import * as M from '../model.js';
 import * as B from '../bend.js';
 import { noteName } from '../theory.js';
+import { Form, h } from './form.js';
 import { Lines, WAYS, able, cannot, wayOf } from './lines.js';
+import { Bands } from './bands.js';
+import { Time } from './time.js';
 import './ops.js';
 
-const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const [k, v] of Object.entries(props)) if (/^(aria-|role|data-)/.test(k)) e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
 const round = (x, k = 1000) => Math.round(x * k) / k || 0, many = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
 /** the ready-made lines. make(project, loop, notes, {up, take}) -> project; up, take: what the two numbers mean for this one and where they begin (missing: it has none) */
 const line = fn => (p, id, which, v) => M.bendNotes(p, id, which, (s, n) => fn(s, n.l, v, n));
@@ -25,16 +27,16 @@ function picture({ pic, v }) {
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="4" y="10" width="${W - 8}" height="10" rx="2"/><polyline points="${pts.join(' ')}"/></svg>`;
 }
 
-class Panel {
+class Slides extends Form {
   constructor(host, app, lines) {
-    Object.assign(this, { host, app, lines, last: null, v: {} });
+    super(); Object.assign(this, { host, app, lines, last: null, v: {} });
     this.info = h('p', { className: 'tn-info' }); this.go = h('button', { type: 'button', className: 'tn-wide', onclick: () => { app.shell.go('notes'); if (innerWidth < 1100) app.shell.hide(); } }, 'Go to the notes');
     this.draw = h('button', { type: 'button', className: 'tn-wide tn-draw', onclick: () => slide(app, !app.state.slide, true) }); this.draw.innerHTML = icon('tune'); this.draw.append(h('span', {}, 'Draw slides on the notes'));
     this.free = h('input', { type: 'checkbox', onchange: () => app.set({ slideFree: !this.free.checked }) }); this.how = h('p', { className: 'tn-dim' });
     this.grid = h('div', { className: 'tn-ready' }, ...READY.map(r => { const b = h('button', { type: 'button', onclick: () => this.use(r) }); b.dataset.v = r.id; b.innerHTML = picture(r); b.append(h('span', {}, r.name)); return b; }));
     this.nums = h('div', { className: 'tn-nums' }); this.points = h('div', { className: 'tn-points' });
-    host.append(this.info, this.go, h('h3', {}, 'Slides'), this.grid, this.nums, this.draw, h('label', { className: 'tn-check' }, this.free, h('span', {}, 'Keep to the grid and whole semitones')), this.how, this.points);
-    app.on(what => { if (!this.busy && !host.hidden && ['project', 'notes', 'pattern', 'clip', 'side', 'slide', 'slideFree', 'week', 'lock'].some(k => what.has(k))) this.show(); }); this.show();
+    host.append(this.info, this.go, this.grid, this.nums, this.draw, h('label', { className: 'tn-check' }, this.free, h('span', {}, 'Keep to the grid and whole semitones')), this.how, this.points);
+    app.on(what => { if (!this.busy && host.offsetParent && ['project', 'notes', 'pattern', 'clip', 'side', 'slide', 'slideFree', 'week', 'lock'].some(k => what.has(k))) this.show(); }); this.show();
   }
   shown() { this.show(); }
   get about() { const { app } = this, x = app.project && app.index, q = x?.pats.get(app.state.pattern), t = q && x.tracks.get(q.track); return t && t.kind !== 'audio' ? { q, t, notes: q.notes.filter(n => app.state.notes.has(n.i)) } : null; }
@@ -58,17 +60,6 @@ class Panel {
     if (!done && !again) app.say(r.id === 'none' ? 'These notes are straight already' : 'Nothing to change here'); const which0 = again ? this.last.which : [...which]; if (keep && r.join) { const q = keep.patterns.find(k => k.id === a.q.id), i = which0.find(k => q.notes.some(n => n.i === k)); if (i !== undefined) app.set({ notes: new Set([i]) }); }
     this.busy = false; this.last = done || again ? { id: r.id, from, which: which0, project: app.project, notes: [...app.state.notes].join(), q: a.q.id } : null; this.show(); app.hear();
   }
-  field(label, value, unit, { step, min, max, off, set }) {
-    const i = h('input', { type: 'number', step, min, max, value: String(value), disabled: off, inputMode: min < 0 ? 'text' : 'decimal' }), l = h('label', { className: 'tn-num' }, h('span', {}, label), i, h('small', {}, unit)); i.told = i.value;   // Enter, and then the browser's own report of the same change: once
-    i.onchange = e => { const f = e.target, v = parseFloat(String(f.value).replace(',', '.')); if (f.value === f.told) return; if (!Number.isFinite(v)) { f.value = f.told; return; } f.told = f.value; set(Math.min(Math.max(v, min), max)); }; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.onchange(e); } }; return l;
-  }
-  /** what is written in a field stays under the fingers when the panel is drawn anew */
-  fresh(box, kids) {
-    const all = e => [...e.querySelectorAll('*')], form = l => l.flatMap(e => [e, ...all(e)]).map(e => `${e.tagName}${e.className}`).join(), now = [...box.children]; if (now.length && form(now) === form(kids)) {   // the same fields: they stay, with new contents
-      const next = kids.flatMap(e => [e, ...all(e)]); now.flatMap(e => [e, ...all(e)]).forEach((e, i) => { const k = next[i]; if (!e.children.length && !/^(INPUT|path)$/.test(e.tagName) && e.textContent !== k.textContent) e.textContent = k.textContent; if (!/^(INPUT|SELECT|BUTTON)$/.test(e.tagName)) return; for (const x of ['min', 'max', 'step']) if (x in e) e[x] = k[x]; e.disabled = k.disabled; e.onchange = k.onchange; e.onclick = k.onclick; e.onkeydown = k.onkeydown; if (k.getAttribute('aria-label')) e.setAttribute('aria-label', k.getAttribute('aria-label')); if (e.tagName !== 'BUTTON') { if (e.value !== k.value) e.value = k.value; e.told = k.told; } }); return;
-    }
-    const at = [...box.querySelectorAll('input, select, button')].indexOf(document.activeElement); box.replaceChildren(...kids); if (at >= 0) box.querySelectorAll('input, select, button')[at]?.focus({ preventScroll: true });
-  }
   numbers(off) {
     const r = this.fits() ? READY.find(k => k.id === this.last.id) : null, v = r && this.v[r.id], set = k => x => { v[k] = x; this.use(r, true); };
     this.fresh(this.nums, r && !off ? [r.up && this.field(r.up[0], v.up, 'semitones', { step: 0.5, min: -B.FAR, max: B.FAR, set: set('up') }), r.take && this.field(r.take[0], v.take, 'beats', { step: 0.05, min: 0.02, max: 64, set: set('take') })].filter(Boolean) : []);
@@ -89,19 +80,33 @@ class Panel {
   }
 }
 
+/** the panel: slides of notes, or time effects */
+class Panel {
+  constructor(host, app, lines) {
+    const pages = [['slides', 'Slides', el => new Slides(el, app, lines)], ['time', 'Time effects', el => new Time(el, app)]], tabs = h('div', { className: 'seg tn-tabs', role: 'tablist' }); this.pages = new Map(); host.append(tabs);
+    for (const [id, name, make] of pages) { const el = h('div', { id: `tn-${id}`, role: 'tabpanel', hidden: true }), b = h('button', { type: 'button', role: 'tab', id: `tn-tab-${id}`, 'aria-controls': el.id, onclick: () => this.open(id) }, name); el.setAttribute('aria-labelledby', b.id); tabs.append(b); host.append(el); this.pages.set(id, { b, el, make }); }
+    tabs.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...tabs.children], b = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; b.focus(); b.click(); }; this.app = app; this.open(app.state.times.length || app.state.panel === 'song' ? 'time' : 'slides');
+  }
+  open(id) { this.on = id; for (const [k, p] of this.pages) { p.el.hidden = k !== id; p.b.setAttribute('aria-selected', String(k === id)); p.b.tabIndex = k === id ? 0 : -1; if (k === id) { p.live ||= p.make(p.el); p.live.show(); } } }
+  shown() { this.pages.get(this.on).live.show(); }
+}
 /** the mode in which the piano roll draws lines instead of moving notes */
 function slide(app, on, show) {
   if (on && app.readOnly) return app.say('This is the original. Switch to My version to change it.'); const o = app.views.notes?.open; if (on && o?.drums) return app.say('Hits slide with the buttons in Pitch and time'); if (on && o && able(app.project, o.t) === 'none') return app.say(cannot(o.t));
   app.set({ slide: on, ...(on ? { draw: false, ...(show ? { panel: 'notes', desk: 'notes' } : {}) } : {}) }); if (on && show && innerWidth < 1100) app.shell.hide(); if (on) app.say(matchMedia('(pointer: coarse)').matches ? 'Pull a note up or down to make it slide' : 'Slide: pull a note up or down from where the slide shall begin', { label: 'Done', run: () => slide(app, false) }, 5000);
 }
 export function install(app) {
-  app.state.slide = false; app.state.slideFree = false; const lines = new Lines(app); app.views.notes.layers.push(lines);
+  app.state.slide = false; app.state.slideFree = false; app.state.times = []; const lines = new Lines(app); app.views.notes.layers.push(lines);
   const b = h('button', { id: 'slide', type: 'button', className: 'ic', title: 'Slide: pull a note to another pitch (G)', 'aria-label': 'Slide: pull notes to another pitch', onclick: () => slide(app, !app.state.slide) }); b.innerHTML = icon('tune'); document.querySelector('#draw').after(b);
   app.on(what => {
     const o = app.views.notes.open; if (app.state.slide && ((what.has('draw') && app.state.draw) || app.readOnly || !o || o.drums || able(app.project, o.t) === 'none')) return app.set({ slide: false }); if (what.has('slide') || what.has('slideFree')) app.views.notes.redraw();
     b.setAttribute('aria-pressed', String(Boolean(app.state.slide))); b.disabled = Boolean(!o || o.drums || app.readOnly);
   });
   app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || app.state.panel !== 'notes') return false; if (e.key.toLowerCase() === 'g' && !e.shiftKey) { slide(app, !app.state.slide); return true; } if (e.key === 'Escape' && app.state.slide && !app.state.notes.size && !app.views.notes.drag) { app.set({ slide: false }); return true; } return false; });
-  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, help: touch => `Lets notes glide, bend or tremble: choose a slide for the selected notes, or ${touch ? 'switch on Slide beside the pencil' : 'press G'} and pull a note to where it shall arrive.`, open: host => (panel = new Panel(host, app, lines)) });
-  app.adds.notes.push(() => app.readOnly ? [] : [{ label: 'Slides and vibrato', hint: '', off: !app.state.notes.size, run: () => app.shell.show('tune') }]);
+  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, help: touch => `Lets notes glide, bend or tremble: choose a slide for the selected notes, or ${touch ? 'switch on Slide beside the pencil' : 'press G'} and pull a note to where it shall arrive. Time effects: stutter, half speed, tape stop, scratch, backwards, gates and pumps, on a block, a section or any stretch.`, open: host => (panel = new Panel(host, app, lines)) });
+  const show = id => { app.shell.show('tune'); panel?.open(id); return panel?.pages.get(id).live; }; app.tune = { show };
+  app.adds.notes.push(() => app.readOnly ? [] : [{ label: 'Slides and vibrato', hint: '', off: !app.state.notes.size, run: () => show('slides') }]);
+  new Bands(app, show);
+  app.adds.block.push(() => app.readOnly ? [] : [{ label: 'Time effects', hint: '', off: !app.state.sel.size, run: () => show('time').where('block') }]);
+  app.adds.section.push(i => app.readOnly ? [] : [{ label: 'Time effects', hint: '', run: () => show('time').where(`section ${i}`) }]);
 }

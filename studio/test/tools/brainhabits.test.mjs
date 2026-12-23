@@ -1,4 +1,3 @@
-// node --test studio/test/tools/brainhabits.test.mjs   what the Brain learns about the person: sentences only with enough evidence, numbers for the tools, forgetting, two devices
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as H from '../../src/brain/habits.js';
