@@ -169,7 +169,7 @@ export class Player {
     const only = old.clips === p.clips && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
     if (this.playing && !only) this.dirty = true; else if (!this.playing) { const m = this.session.sweep(e.now()); if (m.length) e.send(m); }
   }
-  /** `round(time)`, if set, is called before each new round of the repeated part is made. It may give another version, whose sounds are loaded, and the part to repeat there: they count from that time on, and the round before is heard to its end (takes/compare.js) */
+  // messages for time t are sent ahead of it, so what is told before then must not touch the round that still sounds
   join(project, loop, gain, t) {
     const e = this.engine; this.project = this.live = project; this.levels = trackLevels(project); this.coming = null; this.dirty = false; this.loop = loop; this.gainBefore = this.gain; this.gain = gain; this.turned = t;
     for (const [dt, m] of this.session.turn(project, this.levels, t)) if (m.length) e.send(m, t + dt); this.levelled(this.levels); e.send(this.session.volume(this.loud), t);
@@ -185,7 +185,6 @@ export class Player {
   setVolume(v) {
     this.volume = v; if (!this.session) return; const e = this.engine, ahead = this.turned > e.now(); if (ahead) e.send(this.session.volume(v * (this.gainBefore ?? this.gain))); e.send(this.session.volume(this.loud), ahead ? this.turned + SOON : undefined);
   }
-  /** a factor on top of the volume, for as long as two versions are compared */
   setGain(g) { if (g === this.gain) return; this.gain = g; if (this.session) this.engine.send(this.session.volume(this.loud), Math.max(this.engine.now(), (this.turned || 0) + SOON)); }
   get loud() { return this.volume * this.gain; }
 
