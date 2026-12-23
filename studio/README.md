@@ -20,7 +20,7 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
                                                 # firsts tries blocks arrange notes drawing keys places shared page arriving playing holding
                                                 # saving versions offline away files odds beside phone thumbs fingers sideways
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
-node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come
+node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 ```
 
@@ -105,14 +105,21 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 How a file is made: `renderSong()` runs the same engine in an `OfflineAudioContext` that stops every few milliseconds of sound until the
 engine has loaded, then every half second to take new events. The engine compares its sound clock with the computer's and corrects the
 difference; in a file that would cut off the first notes or change the speed after a hold-up, so `clock-worklet.js` gives it the time that
-has been computed instead. A browser without `OfflineAudioContext.suspend` (Firefox) plays the song through once, unheard, and
-`tape-worklet.js` keeps it; that takes as long as the song.
+has been computed instead. At every stop the page waits until the engine has read what was sent (`heard()`): Safari would go on with the
+time first and play everything half a second late. A browser without `OfflineAudioContext.suspend` (Firefox; `STOPS` in `engine.js`) plays
+the song through once, unheard, and `tape-worklet.js` keeps it; that takes as long as the song.
 
 Live playback has a set of groups in the engine (a `Session`). Every start, stop and jump fades the old set out and opens a new one; edits
 made while the song plays go on in the same set. The main mixer belongs to the engine, not to a set (`outlet()`): it replaces what is on the
 output, so a second one would silence the first beat of the new set. `sc.purge()` drops everything on its way to the engine, also what was
 sent a moment ago; `surely()` in `player.js` therefore repeats the messages that end an old set, or old sets would pile up until the sound
-breaks off.
+breaks off. A sound does not hear a change in the first 5.8 ms of its life: nothing changes it sooner than `SOON` (`session.js`) after its
+start. When something else takes the sound away (a call), the song pauses.
+
+What only one browser does: Firefox may freeze the page when it is asked for `outputLatency` while the engine computes, so `latency` never
+asks it; WebKit computes sound ahead of the clock, so the first events of a start are sent later by `engine.lead()`; Safari forgets a click when
+what was under the finger is redrawn before the finger is lifted, so the parts of a button take no presses (`button > *` in `style.css`),
+and forgets a file field that nothing refers to.
 
 The song moves under the person's hands: `follow()` in `model.js` tells where a stretch of it lies after sections were copied, moved or
 taken out, and the repeated part and the playhead go along. The playhead jumps through `app.do.song.to`. "Grid: Auto" takes the finest
@@ -150,7 +157,8 @@ A document whose `project` is empty means "back to the original". Whatever is ab
 device, by the original, by a file, or because `song.rb` was revised) is kept first: as `songs/w01/versions/v<time>` in the database, and
 the last five in the browser. "Export, Earlier versions" lists and opens them. In the browser: `52songs-studio/w01` is the copy of the
 song, `52songs-studio/w01/before` the earlier versions, `52songs-studio/w01/skip` the version made with an older `song.rb` that the
-person does not want to be asked about again.
+person does not want to be asked about again. While the question "Changed in two places" is open, nothing changes behind it; it goes when
+another song opens and comes back with its own.
 
 ## Licences
 

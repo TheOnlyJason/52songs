@@ -1,7 +1,7 @@
 // Live playback: sends sounds to the engine a moment ahead of time, follows edits while playing, loops, plays single notes.
-import { Engine } from './engine.js';
+import { Engine, STOPS } from './engine.js';
 import { compile } from './compile.js';
-import { Session, acts, perform, trackLevels } from './session.js';
+import { Session, acts, perform, trackLevels, SOON } from './session.js';
 import { lengthOf } from './model.js';
 
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
@@ -24,7 +24,7 @@ export class Player {
    * The audio context is made at once, inside the click, because browsers allow sound only there.
    */
   wake() {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }   // iPhone: sound also in silent mode
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; const c = this.ctx; c.onstatechange = () => { if (c === this.ctx && this.playing && c.state !== 'running') this.pause(); }; }   // iPhone: sound also in silent mode; a call or Siri takes the sound away: pause, or everything missed would play at once afterwards
     if (this.ctx.state !== 'running') this.resuming = this.engine ? this.engine.sc.resume() : this.ctx.resume();
     clearTimeout(this.sleep); if (this.waking) return this.waking;
     this.status = 'loading'; this.progress = 0; this.tell('status');
@@ -57,7 +57,7 @@ export class Player {
     if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
     if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); }
-    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12; this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
+    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
   }
   /** what is repeated: the loop region, or in loop mode the open loop */
   get region() { if (this.pattern) { const p = this.project.patterns.find(q => q.id === this.pattern); return p ? [0, p.len] : null; } return this.loop; }
@@ -69,7 +69,7 @@ export class Player {
     return { from, to, t0, spb: c.spb, list: acts(c), i: 0, end: to < Infinity ? to : Math.max(c.end, Math.min(this.end, c.end + 8)) };
   }
   tick() {
-    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : AHEAD); if (!this.playing || !this.runs.length) return;
+    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : AHEAD) + e.lead(); if (!this.playing || !this.runs.length) return;
     if (this.dirty && this.sent) this.splice();
     for (let guard = 0; guard < 500; guard++) {
       const r = this.runs[this.runs.length - 1], time = b => r.t0 + (b - r.from) * r.spb;
@@ -108,7 +108,8 @@ export class Player {
     const t = this.engine.now() - this.latency; let r = this.runs[0]; for (const x of this.runs) if (x.t0 <= t) r = x;
     return Math.max(r.from, Math.min(r.from + (t - r.t0) / r.spb, r.to));
   }
-  get latency() { return this.ctx ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0; }
+  /** how long a sound is on its way to the loudspeaker. Never ask Firefox: there the question can freeze the whole page while the engine computes */
+  get latency() { return !this.ctx ? 0 : STOPS ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0.045; }
 
   /** the project was edited: levels at once, everything else with the next sounds */
   update(project) {
@@ -135,8 +136,8 @@ export class Player {
     const c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0, l: Math.min(note.l || 0.5, max) }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: 1, off: 0, mute: false }] };
     const e = this.engine, s = this.session, when = e.now() + 0.02, comp = compile(tmp, { from: at }); if (!s) return; if (!this.playing) this.used = true;
     const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; });
-    if (this.heard.length) e.send(this.heard.map(id => ['/n_set', id, 'amp_slide', 0.03, 'amp', 0])); this.heard = [];   // the taste before this one ends here: a note pulled over many rows would pile up to a cluster
-    for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push(x[2]); e.send(m, when + (a.t - at) * comp.spb + dt); }
+    for (const [id, t] of this.heard) e.send([['/n_set', id, 'amp_slide', 0.03, 'amp', 0]], Math.max(when, t + SOON)); this.heard = [];   // the taste before this one ends here: a note pulled over many rows would pile up to a cluster
+    for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { const t = when + (a.t - at) * comp.spb + dt; for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push([x[2], t]); e.send(m, t); }
     if (!this.playing) this.idle();
   }
 

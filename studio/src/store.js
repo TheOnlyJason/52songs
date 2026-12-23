@@ -17,7 +17,7 @@ const fresh = copy => Boolean(copy && copy.at > (copy.seen || 0)), shelf = w => 
 export class Store {
   static patience = 15000;   // a write that has no answer after this many ms: there is no connection
   constructor(app) {
-    Object.assign(this, { app, db: null, week: null, seen: 0, live: false, refused: false, asking: false, dirty: false, kept: true, cut: false, broken: false, tries: 0, before: [], queue: new Map(), sent: new Set(), told: new Set() });
+    Object.assign(this, { app, db: null, week: null, seen: 0, live: false, refused: false, asking: false, dirty: false, kept: true, cut: false, broken: false, tries: 0, before: [], queue: new Map(), sent: new Set(), told: new Set(), online: new Set() });   // online: what the earlier versions in the database hold, as far as they were read
     this.ready = (async () => {
       const c = window.claude; if (!c?.use) return; const [db, user] = await Promise.all([c.use('db').catch(() => null), c.use('user').catch(() => null)]);
       this.db = db; this.refused = (await Promise.resolve(user?.can?.('data.write')).catch(() => null)) === false;
@@ -41,7 +41,7 @@ export class Store {
   arrived(week, snap) {
     if (this.week !== week || snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) return; const first = !this.live, src = this.app.model.original.src, mine = first && !this.broken ? this.loaded : null, d = snap.exists ? snap.data() : null, at = d?.at || 0; this.live = true;   // `loaded`: the copy as this window knows it; another one may have changed it since
     if (d?.project && d.src !== src && !this.before.some(o => o.at === at)) this.before.push(d);
-    const unsent = this.dirty || this.queue.has(PATH(week)) || this.flying === PATH(week) || (fresh(mine) && mine.src === src);
+    const unsent = (this.asking && !first) || this.dirty || this.queue.has(PATH(week)) || this.flying === PATH(week) || (fresh(mine) && mine.src === src);
     if (!d || at === this.seen || at === mine?.at || this.sent.has(at)) {
       if (at && at < this.seen) return this.later(0);   // one of our own writes, held up on its way, came after a newer one
       if (!first) return; if (unsent) this.later(0); else if (mine?.src === src || !this.old(mine)) this.status(d?.project ? 'Saved' : ''); return;
@@ -77,13 +77,13 @@ export class Store {
   /** what is on the screen now is about to be replaced as a whole: keep it */
   shelve() { this.aside(this.body(this.app.model.project, Date.now())); }
   aside(d) {
-    if (!d?.project || shelf(this.week).some(o => o.project === d.project && o.src === d.src)) return; const list = [d, ...shelf(this.week).filter(o => o.at !== d.at)].slice(0, SHELF); while (list.length && !local.set(this.week, list, '/before')) list.pop();
+    if (!d?.project || this.online.has(d.project) || shelf(this.week).some(o => o.project === d.project)) return; const list = [d, ...shelf(this.week).filter(o => o.at !== d.at)].slice(0, SHELF); while (list.length && !local.set(this.week, list, '/before')) list.pop();
     if (this.live && !this.refused && bytes(d) <= LIMIT) { this.queue.set(`${PATH(this.week)}/versions/v${d.at}`, { week: this.week, body: { ...d } }); this.send(); }
   }
   /** all of this song, newest first: [{at, changes, src, project}] */
   async versions() {
     const week = this.week, found = new Map([...shelf(week), ...this.before].map(d => [d.at, d])); let slow;
-    if (this.db) try { const s = await Promise.race([this.db.collection(`${PATH(week)}/versions`).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const d = x.data(); if (d?.project && d.at) found.set(d.at, d); } } catch { /* those in this browser, then */ } finally { clearTimeout(slow); }
+    if (this.db) try { const s = await Promise.race([this.db.collection(`${PATH(week)}/versions`).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const d = x.data(); if (d?.project && d.at) { found.set(d.at, d); this.online.add(d.project); } } } catch { /* those in this browser, then */ } finally { clearTimeout(slow); }
     return [...found.values()].sort((a, b) => b.at - a.at);
   }
 
@@ -93,7 +93,7 @@ export class Store {
   /** the state now, into the browser's copy; and in line for the database, behind everything it replaces */
   keep() {
     clearTimeout(this.timer); if (!this.dirty || !this.week) return false; this.dirty = false; for (const d of this.before.splice(0)) this.aside(d);
-    if (!this.db) { const c = local.get(this.week); if (c?.project && c.at !== this.loaded?.at) try { this.aside(this.body(prepare(checked(c.project)), c.at)); } catch { /* not readable: nothing to keep */ } }   // the browser's copy is all there is, and another window has written its own version there
+    const c = local.get(this.week); if (c?.project && c.at !== this.loaded?.at) try { this.aside(this.body(prepare(checked(c.project)), c.at)); } catch { /* not readable: nothing to keep */ }   // another window has written its own version into this browser's copy
     const { model } = this.app, body = this.body(model.project, Math.max(Date.now(), this.seen + 1)), copy = { at: body.at, seen: this.seen, src: body.src, project: body.project ? pack(model.project) : null }, path = PATH(this.week); this.kept = local.set(this.week, copy); this.loaded = copy; this.broken = false;
     if (this.live && !this.refused && !this.asking) { this.queue.delete(path); this.queue.set(path, { week: this.week, body, copy }); } return true;
   }

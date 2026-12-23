@@ -4,6 +4,7 @@ import { actions } from './actions.js';
 import { Playlist } from './playlist.js';
 import { Roll } from './roll.js';
 import { Store } from './store.js';
+import { STOPS } from './engine.js';
 import { changes, checked, kindred, pack, prepare, step } from './model.js';
 import { barBeat, barOf, clock, gridOf, grids } from './theory.js';
 import { $, CMD, announce, calm, dialog, esc, hush, icon, menu, outdated, say, under, unmenu } from './ui.js';
@@ -34,11 +35,14 @@ async function open(week, was = {}) {
   store.open(week);
 }
 const day = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), text = (...lines) => { const d = document.createElement('div'); d.append(...lines.map(l => { const p = document.createElement('p'); p.textContent = l; return p; })); return d; };
+let about = null;   // the song that a question on the screen is about: it goes when another one opens, and comes again with its song
+app.on(() => { if (about && S().week !== about) $('#dialog').close(); });
+const asked = d => { about = S().week; d.addEventListener('close', () => { about = null; }, { once: true }); return d; };
 /** a version saved before the song itself was revised: offered, never forced */
-app.older = async (project, at, skip) => { const week = S().week; await calm(); if (S().week === week) dialog('The song was updated', text(`You changed this song on ${day(at)}. Since then the song itself has been updated.`, 'Your version is kept either way: Export, Earlier versions.'), [{ label: 'Open my version', run: () => { app.model.edit('my earlier version', () => prepare(project), { whole: true }); } }, { label: 'Use the updated song', main: true, run: () => { skip(); } }]); };
+app.older = async (project, at, skip) => { const week = S().week; await calm(); if (S().week === week) asked(dialog('The song was updated', text(`You changed this song on ${day(at)}. Since then the song itself has been updated.`, 'Your version is kept either way: Export, Earlier versions.'), [{ label: 'Open my version', run: () => { app.model.edit('my earlier version', () => prepare(project), { whole: true }); } }, { label: 'Use the updated song', main: true, run: () => { skip(); } }])); };
 /** changed on two devices: the person decides; resolves true for the other version */
 const few = l => Array.isArray(l) && l.length ? `${l.slice(0, 3).join('; ')}${l.length > 3 ? ' and more' : ''}` : '';
-app.choose = async d => { const week = S().week; await calm(); return S().week === week && new Promise(done => { let other = false; dialog('Changed in two places', text(`Another version of this song was saved on ${day(d.at)}${few(d.changes) && `: ${few(d.changes)}`}.`, 'Which one do you want to go on with? The other one is kept: Export, Earlier versions.'), [{ label: 'The other version', run: () => { other = true; } }, { label: 'The one on this screen', main: true }]).addEventListener('close', () => done(other), { once: true }); }); };
+app.choose = async d => { const week = S().week; await calm(); return S().week === week && new Promise(done => { let other = false; asked(dialog('Changed in two places', text(`Another version of this song was saved on ${day(d.at)}${few(d.changes) && `: ${few(d.changes)}`}.`, 'Which one do you want to go on with? The other one is kept: Export, Earlier versions.'), [{ label: 'The other version', run: () => { other = true; } }, { label: 'The one on this screen', main: true }])).addEventListener('close', () => done(other), { once: true }); }); };
 /** what was replaced: by the original, by a file, by a version from elsewhere */
 async function earlier() {
   const box = document.createElement('div'), week = S().week, p = document.createElement('p'); p.textContent = 'Looking'; box.append(p); const d = dialog('Earlier versions', box, [], { light: true }), all = await store.versions(); if (!d.open || !box.isConnected || S().week !== week) return;
@@ -65,11 +69,13 @@ let ticking = 0;   // one clock, however often something asks for it
 function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b = pl.position; if (!p) return; $('#pos').textContent = barBeat(b, p); $('#time').textContent = clock(b, p); $('#meter').style.transform = `scaleX(${Math.sqrt(pl.peak).toFixed(3)})`; if (pl.playing) ticking = requestAnimationFrame(clockwork); }
 // sounds that neither come nor fail: a connection that hangs, a computer without a sound card
 app.patience = 20000; let doubt = 0, doubted = false; const hope = () => { clearTimeout(doubt); if (doubted) hush(); if (pl.status === 'loading') doubt = setTimeout(() => { doubted = true; say('Still no sound. Is the connection working, and does this device have a loudspeaker?', { label: 'Load the page again', run: () => location.reload(), gone: () => { doubted = false; } }, 0); }, app.patience); };
+let sorry = false;   // it says that the sounds could not be loaded: until they are, or it is tried again
 pl.on(what => {
   if (what === 'progress' || what === 'status') hope();
   if (what === 'progress') { $('#play').style.setProperty('--done', `${Math.round(pl.progress * 100)}%`); return; }
   const b = $('#play'), busy = pl.status === 'loading'; b.classList.toggle('busy', busy); if (busy) b.textContent = 'Loading'; else b.innerHTML = icon(pl.playing ? 'pause' : 'play'); b.setAttribute('aria-label', pl.playing ? 'Pause' : 'Play');
-  if (what === 'status' && pl.status === 'failed') pl.unfit ? say('This browser cannot play the studio. A current version of Chrome, Edge, Firefox or Safari can.', null, 9000) : say('The sounds could not be loaded. Is the connection working?', { label: 'Try again', run: act.song.play }, 0);
+  if (what === 'status' && sorry) hush();
+  if (what === 'status' && pl.status === 'failed') { if (pl.unfit) say('This browser cannot play the studio. A current version of Chrome, Edge, Firefox or Safari can.', null, 9000); else { say('The sounds could not be loaded. Is the connection working?', { label: 'Try again', run: act.song.play, gone: () => { sorry = false; } }, 0); sorry = true; } }
   clockwork(); for (const v of Object.values(app.views)) v.ask();
 });
 app.hear = () => {   // a short taste of what an edit did, unless the song is playing anyway
@@ -134,7 +140,7 @@ const MOD = e => e.ctrlKey || e.metaKey;
 addEventListener('keydown', e => { if (/^(Tab|Arrow.*|[.,])$/.test(e.key)) document.body.classList.add('bykey'); }, true); addEventListener('pointerdown', () => document.body.classList.remove('bykey'), true);
 addEventListener('keydown', e => {
   if (e.defaultPrevented || $('#dialog').open || !$('#menu').hidden) return; const el = document.activeElement, typing = el && (/^(text|number)$/.test(el.type) || el.isContentEditable), button = el && el.tagName === 'BUTTON', k = e.key, low = k.length === 1 ? k.toLowerCase() : k;
-  if (typing) { if (k === 'Escape') { if (el.id === 'tempo') el.value = app.project.bpm; if (el.id === 'loop-name') el.value = app.index.pats.get(S().pattern)?.name ?? ''; el.blur(); } return; } if (button && (k === 'Enter' || k === ' ') && el.id !== 'play') return; if (el && el.type === 'range' && /^(Arrow|Home|End|Page)/.test(k)) return;
+  if (typing) { if (k === 'Escape') { if (el.id === 'tempo') el.value = app.project.bpm; if (el.id === 'loop-name') el.value = app.index.pats.get(S().pattern)?.name ?? ''; el.blur(); } return; } if (button && (k === 'Enter' || (k === ' ' && el.id !== 'play'))) return; if (el && el.type === 'range' && /^(Arrow|Home|End|Page)/.test(k)) return;
   const arrow = { ArrowUp: 1, ArrowDown: -1, ArrowRight: 1, ArrowLeft: -1 }[k]; if (el?.closest?.('#head, #bar') && (arrow || /^(Delete|Backspace)$/.test(k))) return;   // a button up there has the keyboard, not the song
   const v = app.views[S().panel], in_ = S().panel === 'notes', d = in_ ? act.notes : act.blocks, done = fn => { e.preventDefault(); fn(); };
   const busy = Object.values(app.views).find(w => w.drag); if (busy) { if (k === 'Escape' || (MOD(e) && low === 'z')) busy.stop(); if (!/^(Shift|Control|Alt|Meta)$/.test(k)) e.preventDefault(); return; }   // in the middle of a drag
@@ -165,17 +171,18 @@ function whole(title, go) {
   dialog(title, text(`${quiet.length === p.tracks.length ? 'Every instrument is' : `${quiet.map(t => t.name).join(', ')} ${quiet.length > 1 ? 'are' : 'is'}`} muted at the moment${solo ? ' (solo is on)' : ''}.`, 'What should be in the file?'), [{ label: 'Only what I hear now', run: () => go(p) }, { label: 'All instruments', main: true, run: () => go({ ...p, tracks: p.tracks.map(t => ({ ...t, mute: false, solo: false })) }) }], { light: true });
 }
 async function mp3(p) {
-  const stop = new AbortController(), box = document.createElement('div'); box.innerHTML = '<p id="mp3-now">Playing the song through at high speed.</p><p><progress id="mp3-bar" max="1" value="0"></progress></p>'; const name = fileName('mp3');
+  const stop = new AbortController(), box = document.createElement('div'); box.innerHTML = `<p id="mp3-now">${STOPS ? 'Playing the song through at high speed.' : 'Loading the sounds.'}</p><p><progress id="mp3-bar" max="1" value="0"></progress></p>`; const name = fileName('mp3');
   const d = dialog('MP3 of this version', box, [{ label: 'Cancel', run: () => stop.abort() }]); d.addEventListener('close', () => stop.abort(), { once: true }); pl.pause();
   try {
-    const { renderSong, encodeMp3 } = await import('./render.js'), bar = $('#mp3-bar', box), now = $('#mp3-now', box), audio = await renderSong(p, { signal: stop.signal, onProgress: x => { bar.value = x * 0.6; }, onSlow: secs => { now.textContent = `This browser has to play the song through once, without sound: ${Math.ceil(secs / 60)} minutes. Leave this page in front until then.`; } }); now.textContent = 'Writing the MP3 file.';
+    const { renderSong, encodeMp3 } = await import('./render.js'), bar = $('#mp3-bar', box), now = $('#mp3-now', box), audio = await renderSong(p, { signal: stop.signal, onProgress: x => { bar.value = x * 0.6; }, onSlow: secs => { const m = Math.ceil(secs / 60); now.textContent = `This browser has to play the song through once, without sound: ${m} minute${m > 1 ? 's' : ''}. Leave this page in front until then.`; } }); now.textContent = 'Writing the MP3 file.';
     const file = await encodeMp3(audio, { title: p.title, signal: stop.signal, onProgress: x => { bar.value = 0.6 + x * 0.4; } }); if (!d.open) return;
     dialog('The MP3 is ready', `<p>${esc(name)}, ${(file.length / 1e6).toFixed(1)} MB</p>`, [{ label: 'Save the file', main: true, run: () => { give(name, file); } }]);
   } catch (e) { if (e.name !== 'AbortError') { d.close(); say(`The MP3 could not be made: ${e.message}`); } }
 }
 async function bundle(p) { try { const [{ midiFile }, { sonicPi }, { zip }] = await Promise.all([import('./export/midi.js'), import('./export/sonicpi.js'), import('./export/zip.js')]), base = fileName('').slice(0, -1); await give(`${base}.zip`, zip([{ name: `${base}.mid`, data: midiFile(p) }, { name: `${base}.rb`, data: sonicPi(p) }, { name: `${base}.json`, data: JSON.stringify(pack(app.project)) }])); } catch (e) { say(`The files could not be made: ${e.message}`); } }
 function openFile() {
-  const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { try { const p = checked(JSON.parse(await f.files[0].text())); if (!songs.some(s => s.week === p.week)) throw new Error(); if (p.week !== S().week) await open(p.week); if (p.week !== S().week) return; if (!kindred(p, app.model.original)) throw new Error(); if (S().side === 'original') app.set({ side: 'mine' }); store.shelve(); app.edit('open project file', () => prepare(p), { whole: true }) && say('Project file opened', { label: 'Undo', now: true, run: () => app.undo() }); } catch { say('This is not a project file of this studio'); } }; f.click();
+  const f = openFile.field = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';   // kept in `field`: Safari forgets it before a file has been chosen
+  f.onchange = async () => { try { const p = checked(JSON.parse(await f.files[0].text())); if (!songs.some(s => s.week === p.week)) throw new Error(); if (p.week !== S().week) await open(p.week); if (p.week !== S().week) return; if (!kindred(p, app.model.original)) throw new Error(); if (S().side === 'original') app.set({ side: 'mine' }); store.shelve(); app.edit('open project file', () => prepare(p), { whole: true }) && say('Project file opened', { label: 'Undo', now: true, run: () => app.undo() }); } catch { say('This is not a project file of this studio'); } }; f.click();
 }
 function list() {
   const c = changes(app.model.original, app.model.project), text = `Week ${+S().week}, ${app.model.original.title}: my changes\n${c.map(x => `- ${x}`).join('\n')}`, ul = document.createElement('ul'); ul.append(...c.map(x => { const li = document.createElement('li'); li.textContent = x; return li; }));

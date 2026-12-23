@@ -1,5 +1,5 @@
 // Render a project to samples, faster than real time where the browser can, and encode them as MP3.
-import { Engine } from './engine.js';
+import { Engine, STOPS } from './engine.js';
 import { compile } from './compile.js';
 import { Session, timeline } from './session.js';
 
@@ -15,13 +15,15 @@ const time = s => 1.7e9 + 2208988800 + s;
  * A browser that cannot do that (Firefox) has to play the song through: onSlow(seconds) tells how long that takes.
  */
 export async function renderSong(project, { onProgress = () => {}, onSlow = () => {}, signal } = {}) {
-  const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!window.OfflineAudioContext?.prototype.suspend) return record(project, c, secs, { onProgress, onSlow, stop });
-  const ctx = new OfflineAudioContext(2, frame(LOADING + secs), RATE), engine = await engineIn(ctx); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
+  const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!STOPS) return record(project, c, secs, { onProgress, onSlow, stop });
+  const ctx = new OfflineAudioContext(2, frame(LOADING + secs), RATE), engine = await engineIn(ctx); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
   const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
+  /** resolves when the engine has read everything sent so far: Safari would otherwise go on with the time first and read it half a second of the song later */
+  const heard = () => engine.sc.callExport('heard').catch(() => {});
   /** the engine answers only while its time goes on: one small step of silence after the other, slower and slower, until everything is there */
   const loading = k => at((k + 1) * 256 / RATE, async () => {
     if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
-    from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from); send(2); await wait(20); for (let s = 0.5; s < secs; s += 0.5) at(from + s, () => { send(s + 1.5); onProgress(s / secs); });
+    from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
   });
   loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); if (failed) throw failed; stop();
   return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round(from * RATE));

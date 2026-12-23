@@ -8,6 +8,9 @@ const library = () => lib ||= import('./vendor/engine/client/supersonic.js').the
 const synthdefs = () => defs ||= fetch(`${VENDOR}synthdefs.json`).then(r => { if (!r.ok) throw new Error('sound data missing'); return r.json(); }).catch(e => { defs = null; throw e; });
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 
+/** can a sound context that computes a file be stopped on the way? Not in Firefox, which is also how the page knows that it is in Firefox */
+export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
+
 export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext */
   static async create(ctx, more = {}) {
@@ -31,6 +34,8 @@ export class Engine {
   }
   /** the engine's clock in seconds */
   now() { return this.osc.ntpNow(); }
+  /** how far the sound is worked out ahead of the clock, in seconds */
+  lead() { return Math.min(Math.max((this.sc.getMetrics()?.clockDriftUs || 0) / 1e6, 0), 1); }
   /** send messages to be carried out at a time (or now); large sets go in several bundles */
   send(msgs, at) {
     for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at ?? this.now(), msgs.slice(i, i + 40)));

@@ -10,6 +10,8 @@ import { engineArgs } from './compile.js';
 const flat = (a, more = {}) => Object.entries({ ...a, ...more }).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)).flat();
 const LEVEL = 0.3;           // Sonic Pi's own level for a running song
 const HEAD = 0, TAIL = 1;    // add actions
+/** a sound does not hear a change in the first two blocks of its life (2 x 128 samples, 5.8 ms): no change is sent sooner than this many seconds after its start */
+export const SOON = 0.007;
 
 /** Node ids and audio buses, shared by all sessions of one engine. A bus is reused as late as possible: its old sounds are gone by then. */
 export class Alloc {
@@ -92,7 +94,7 @@ export class Session {
       const id = this.node(), more = { out_bus: u.bus };
       if (la.buf !== undefined) { const b = this.bufs[la.buf]; if (b === undefined) continue; more.buf = b; }
       out.push([la.dt, [['/s_new', la.def, id, TAIL, u.notes, ...flat(la.a, more)]]]);
-      for (const c of la.ctl) out.push([la.dt + Math.max(c.dt, 0) + 0.005, [['/n_set', id, ...flat(c.a)]]]);
+      for (const c of la.ctl) out.push([la.dt + Math.max(c.dt, 0) + SOON, [['/n_set', id, ...flat(c.a)]]]);
     }
     return out;
   }
@@ -119,7 +121,7 @@ export function acts(compiled) {
 export function perform(act, session) {
   if (act.k === 0) return session.units.has(act.i.key) ? [] : [[0, session.openInst(act.i)]];
   if (act.k === 1) return session.note(act.n);
-  if (act.k === 2) { const u = session.units.get(act.i.key); return u ? [[0.005, [['/n_set', u.id, ...flat(act.a)]]]] : []; }
+  if (act.k === 2) { const u = session.units.get(act.i.key); return u ? [[SOON, [['/n_set', u.id, ...flat(act.a)]]]] : []; }
   return [[0, session.closeInst(act.i.key)]];
 }
 
