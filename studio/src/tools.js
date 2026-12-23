@@ -1,4 +1,11 @@
-const FIRST = ['brain', 'takes', 'sounds'], REST = ['chat', 'ghost', 'arrange', 'doctor', 'rack', 'mixer', 'record', 'split', 'tune', 'jam'];
-const load = (name, app) => import(`./${name}/index.js`).then(m => m.install?.(app)).catch(e => { console.error(`${name}: ${e.stack || e}`); });
-// one after the other: the rest reads app.brain, app.takes and app.sounds while it installs
-export async function install(app) { for (const n of FIRST) await load(n, app); await Promise.all(REST.map(n => load(n, app))); }
+const FIRST = ['brain', 'takes', 'sounds'], REST = ['chat', 'ghost', 'arrange', 'doctor', 'rack', 'mixer', 'record', 'split', 'tune', 'jam'], ALL = [...FIRST, ...REST];
+const breath = () => new Promise(r => setTimeout(r));
+export const styled = Promise.all(ALL.map(name => new Promise(done => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`./${name}/style.css`, import.meta.url).href, onload: done, onerror: done }); document.head.append(l); })));
+
+export async function install(app) {
+  document.head.append(document.getElementById('later')?.content ?? '');
+  const coming = new Map(ALL.map(n => [n, import(`./${n}/index.js`)])), failed = (n, e) => console.error(`${n}: ${e.stack || e}`); for (const p of coming.values()) p.catch(() => {});
+  const put = async n => { try { await (await coming.get(n)).install?.(app); } catch (e) { failed(n, e); } await breath(); };   // a breath between two: the page answers fingers meanwhile
+  await styled; for (const n of FIRST) await put(n);   // one after the other: the rest reads app.brain, app.takes and app.sounds while it installs
+  await Promise.all(REST.map(put));
+}

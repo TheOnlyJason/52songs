@@ -20,5 +20,5 @@ async function open({ width = 1200, height = 800, path: p = 'index.html', touch 
   await page.goto(url + p);
   return { page, errors, url, browser, close: async () => { await browser.close(); srv.close(); } };
 }
-module.exports = { open, serve };
+module.exports = { open, serve, TYPES };
 if (require.main === module) serve().then(({ url }) => console.log(url));

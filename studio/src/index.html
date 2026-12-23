@@ -6,19 +6,12 @@
 <meta name="claude:search" content="A music studio in the browser for the 52songs project. Each song lies open like a project in FL Studio: instruments as rows, loops as coloured blocks on a timeline, and below it a piano roll or a channel rack with drums as steps to click. You drag blocks and notes, change their pitch, timing and length, mute and mix instruments, change the tempo, turn a few bars into a whole song, hear every change before and after, and save an MP3, MIDI or Sonic Pi file. Other names: DAW, playlist editor, step sequencer, beat maker, loop arranger.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./brain/style.css">
-<link rel="stylesheet" href="./takes/style.css">
-<link rel="stylesheet" href="./sounds/style.css">
-<link rel="stylesheet" href="./chat/style.css">
-<link rel="stylesheet" href="./ghost/style.css">
-<link rel="stylesheet" href="./arrange/style.css">
-<link rel="stylesheet" href="./doctor/style.css">
-<link rel="stylesheet" href="./rack/style.css">
-<link rel="stylesheet" href="./mixer/style.css">
-<link rel="stylesheet" href="./record/style.css">
-<link rel="stylesheet" href="./split/style.css">
-<link rel="stylesheet" href="./tune/style.css">
-<link rel="stylesheet" href="./jam/style.css">
+<script>
+/* The song is asked for before main.js is there to ask for it. A wrong guess costs only this one request. */
+{ let last = ''; try { last = localStorage.getItem('52songs-studio/last') || ''; } catch {}
+  const week = /week-(\d\d)$/.exec(location.hash)?.[1] || (last ? /^\d\d$/.exec(last)?.[0] : '01');
+  if (week) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: `./songs/w${week}.json` })); }
+</script>
 </head>
 <body>
 <claude-header id="head">

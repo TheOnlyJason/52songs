@@ -9,6 +9,17 @@ const HOME = new URL('./', import.meta.url).href, VENDOR = `${HOME}vendor/`;
 let lib, defs;
 const library = () => lib ||= import('./vendor/engine/client/supersonic.js').then(m => m.SuperSonic).catch(e => { lib = null; throw e; });
 const synthdefs = () => defs ||= fetch(`${VENDOR}synthdefs.json`).then(r => { if (!r.ok) throw new Error('sound data missing'); return r.json(); }).catch(e => { defs = null; throw e; });
+const unpacked = async url => { const r = await fetch(url); if (!r.ok) throw new Error('sound engine missing'); return new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); };
+let core; const wasm = () => core ||= unpacked(`${VENDOR}engine/core/wasm/clockwork-scsynth.bin`).catch(e => { core = null; throw e; });
+const early = new Map(), sampleURL = (s, src) => src ? HOME + src : `${VENDOR}samples/${s}.bin`, PIANO = sampleURL('mda_piano');
+/** fetch what Play will need before anybody presses it. Without a sound context, which only a click may make; what does not arrive is asked for again when it is needed */
+export async function warm(project) {
+  const calm = p => p.catch(() => {}); await Promise.all([library(), wasm(), synthdefs(), fetch(`${VENDOR}engine/core/workers/clockwork_audio_worklet.js`).then(r => r.arrayBuffer())].map(calm));
+  const urls = Object.entries(project.samples).filter(([, x]) => !x.src?.startsWith('own:')).map(([s, x]) => sampleURL(s, x.src)); if (project.scale.piano) urls.push(PIANO);
+  for (const u of early.keys()) if (!urls.includes(u)) early.delete(u);
+  await Promise.all(urls.map(u => { if (!early.has(u)) early.set(u, fetch(u).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)); return early.get(u); }));
+}
+const taken = async url => { const b = early.get(url); early.delete(url); return await b || url; };
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 
 /** can a sound context that computes a file be stopped on the way? Not in Firefox, which is also how the page knows that it is in Firefox */
@@ -20,8 +31,8 @@ const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studi
 export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */
   static async create(ctx, { outs = 2, ...more } = {}) {
-    const SuperSonic = await library();
-    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, sampleBaseURL: `${VENDOR}samples/`, audioContext: ctx, pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
+    const [SuperSonic, core] = await Promise.all([library(), wasm()]);
+    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: ctx, pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: 65536, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
     const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
     await sc.init(); return e;
@@ -33,12 +44,12 @@ export class Engine {
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).then(() => { this.have.add(name); }).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     [...ALWAYS, ...Object.keys(project.scale).map(defOf)].forEach(def);
     const own = new Map([...project.clips ? used(project) : []].map(([src, s]) => [s, src])), load = async (s, n, x, src) => { await this.fill(n, x, Boolean(src)); this.bufs[s] = n; if (src) this.from.set(s, src); this.lost.delete(src); }, once = (k, fn) => { if (!this.loads.has(k)) this.loads.set(k, fn().finally(() => this.loads.delete(k))); job(this.loads.get(k)); };   // asked for twice at the same time: loaded once
-    for (const s in project.samples) { const { src } = project.samples[s]; if (!src?.startsWith('own:') && this.bufs[s] === undefined) once(s, () => load(s, this.nextBuf++, src ? HOME + src : `${s}.wav`)); }
+    for (const s in project.samples) { const { src } = project.samples[s]; if (!src?.startsWith('own:') && this.bufs[s] === undefined) once(s, () => load(s, this.nextBuf++, sampleURL(s, src))); }
     for (const [s, src] of own) if (this.bufs[s] === undefined || this.from.get(s) !== src) once(`${s} ${src}`, async () => {   // the person's own: whatever is wrong with one of them, the song plays without it
       const x = late && !await blobs.here(src) ? null : await blobs.get(src).catch(() => null); if (!x) { this.drop(s); this.lost.add(src); return; }
       try { await load(s, this.nextBuf++, x, src); } catch (e) { this.drop(s); this.lost.add(src); if (FULL.test(e.message)) globalThis.dispatchEvent?.(new Event('studio:full')); else console.warn('a recording could not be read', e); }
     });
-    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.fill(n, 'mda_piano.wav').then(() => { this.sc.send('/supersonic/piano/wavetable', n); this.tuned = true; }).catch(e => { this.piano = null; throw e; }); }
+    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.fill(n, PIANO).then(() => { this.sc.send('/supersonic/piano/wavetable', n); this.tuned = true; }).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);
     await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.sc.send(...m);   // at once, without a time: in a file export the engine's clock is not this computer's
     await this.sc.sync();
@@ -48,7 +59,7 @@ export class Engine {
   drop(s) { const n = this.bufs[s]; if (!this.from.has(s)) return; delete this.bufs[s]; this.from.delete(s); if (n !== undefined) setTimeout(() => { try { this.sc.send('/b_free', n); } catch { /* the engine is gone */ } }, 600); }
   /** a sound into buffer n. The engine's memory grows by one request at a time and refuses the others meanwhile: those ask again. Long recordings go in one after the other */
   async fill(n, x, own) {
-    const go = async () => { for (let i = 0; ; i++) try { return await this.sc.loadSample(n, own ? x.slice(0) : x); } catch (e) { if (i > 30 || !FULL.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 10 * i)); } };
+    if (!own) x = await taken(x); const go = async () => { for (let i = 0; ; i++) try { return await this.sc.loadSample(n, typeof x === 'string' ? x : x.slice(0)); } catch (e) { if (i > 30 || !FULL.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 10 * i)); } };
     return own ? this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(go) : go();
   }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */

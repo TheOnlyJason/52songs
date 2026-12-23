@@ -57,7 +57,7 @@ The studio exists and is in use: timeline, piano roll, live sound, saving, versi
 "Pure" modules have no DOM and no page state, run in Node, never change a project in place and share unchanged parts between versions
 (`===` finds changes). Keep the thinking part of every tool pure and separate from its panel: that is what can be tested.
 
-**A tool** is a folder `src/NAME/` with `index.js` (`export function install(app)`, may return a promise), `style.css` (already linked) and, if it
+**A tool** is a folder `src/NAME/` with `index.js` (`export function install(app)`, may return a promise), `style.css` (`tools.js` loads it with the tool) and, if it
 needs them, more modules. `tools.js` loads all of them; one that fails is reported and does not take the page with it. Put your
 selectors under `.NAME` (the class of your panel). A file `src/NAME/needs.json` `{"defs": ["fx_echo", "rhodey"], "samples": ["bd_haus"]}` brings
 synths, effects and samples into the build. `src/NAME/README.md` (not published) documents the tool for whoever changes it next.

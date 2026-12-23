@@ -4,7 +4,7 @@ import { actions } from './actions.js';
 import { Playlist } from './playlist.js';
 import { Roll } from './roll.js';
 import { Store } from './store.js';
-import { STOPS } from './engine.js';
+import { STOPS, warm } from './engine.js';
 import { Shell } from './shell.js';
 import { install } from './tools.js';
 import { Songs } from './rack/songs.js';
@@ -16,7 +16,7 @@ for (const b of document.querySelectorAll('[title*=Ctrl]')) b.title = b.title.re
 const app = new App(), S = () => app.state, on = (sel, ev, fn) => $(sel).addEventListener(ev, fn), pl = app.player;
 Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); const act = app.do = actions(app); window.studio = app;
 app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'), app) };
-const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); app.tools = install(app); on('#tool-close', 'click', () => app.shell.hide());
+const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); let shown; app.tools = new Promise(r => { shown = r; }).then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide());
 { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap'; l.onload = () => Promise.all([500, 600].map(w => document.fonts.load(`${w} 13px "Barlow Semi Condensed"`))).then(() => Object.values(app.views).forEach(v => v.lettering()), () => {}); document.head.append(l); }   // from outside: nothing waits for it
 
 // ---------------------------------------------------------------- fixed icons
@@ -221,12 +221,13 @@ function tempoPanel() {
 }
 
 // ---------------------------------------------------------------- start
+const ready = () => { if (app.project && !navigator.connection?.saveData) warm(app.project); }; app.model.on(change => { if (change.kind === 'load' && app.booted) ready(); });
 addEventListener('claude:export', e => { const p = app.project, x = app.index; if (p) e.detail.setRows('#playlist', p.clips.map(c => { const q = x.pats.get(c.p); return { Instrument: x.tracks.get(q.track).name, Loop: q.name, 'Starts at bar': String(barOf(c.t, p)), Bars: String(+(c.len / p.bar).toFixed(2)), Pitch: c.tr ? step(c.tr) : '', Muted: c.mute ? 'yes' : '' }; })); });
 async function start(was = {}) {
   for (let i = 0; i < 80 && !getComputedStyle(document.documentElement).getPropertyValue('--desk'); i++) await new Promise(r => setTimeout(r, 50));   // sizes on the canvases need the styles
   if (!getComputedStyle(document.documentElement).getPropertyValue('--desk')) return lost(true); hush();   // index.html
-  draw(new Set(Object.keys(S()))); try { songs = await (await fetch('./songs/index.json')).json(); } catch { return missing('The songs could not be loaded. Is the connection working?', () => start(was)); }
-  let last = null; try { last = localStorage.getItem('52songs-studio/last'); } catch { /* fine */ } const known = w => isOwn(w) || songs.some(s => s.week === w); let want = [was?.week, wanted(), last, songs[0].week].find(known); if (isOwn(want) && !was?.project && !await store.load(want)) { if (want === wanted()) say('This song could not be found', null, 7000); want = songs[0].week; } await open(want, want === was?.week ? was : {}); mine.look(); await app.tools; app.booted = true;
+  draw(new Set(Object.keys(S()))); try { songs = await (await fetch('./songs/index.json')).json(); } catch { shown(); return missing('The songs could not be loaded. Is the connection working?', () => start(was)); }
+  let last = null; try { last = localStorage.getItem('52songs-studio/last'); } catch { /* fine */ } const known = w => isOwn(w) || songs.some(s => s.week === w); let want = [was?.week, wanted(), last, songs[0].week].find(known); if (isOwn(want) && !was?.project && !await store.load(want)) { if (want === wanted()) say('This song could not be found', null, 7000); want = songs[0].week; } await open(want, want === was?.week ? was : {}); shown(); mine.look(); await app.tools; app.booted = true; ready();
   try { if (!localStorage.getItem('52songs-studio/seen')) { localStorage.setItem('52songs-studio/seen', '1'); say(fingers() ? 'Tap a block, then drag it. Two fingers zoom.' : 'Drag a block to move it. Double-click it for its notes. Space plays.', null, 7000); } } catch { /* no hint */ }
 }
 window.claude?.hot?.snapshot?.(() => ({ week: S().week, clip: S().clip, at: pl.position, project: app.model.changed || isOwn(S().week) ? pack(app.model.project) : null }));
