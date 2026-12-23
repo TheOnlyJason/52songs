@@ -5,6 +5,8 @@ import * as M from '../../src/model.js';
 import { facts } from '../../src/brain/facts.js';
 import { aimOf, AIMS, rowOf, since, snapshot, soundMark, standsOut } from '../../src/brain/insight.js';
 import * as fix from '../../src/brain/corrections.js';
+import { mend } from '../../src/brain/mend.js';
+import { apply } from '../../src/ops.js';
 import { Brain } from '../../src/brain/brain.js';
 import { band, song } from './brain-songs.mjs';
 
@@ -13,7 +15,7 @@ const major = [0, 4, 7], minor = [0, 3, 7], four = [{ root: 0, steps: major }, {
 const made = (edit = t => t) => song({ bars: 16, sections: [['Verse', 1, 8], ['Chorus', 9, 8, true]], tracks: edit([...band([...four, ...four, ...four, ...four], { melody: true }), { name: 'Drums', role: 'drums', rows: ['Kick', 'Snare'], notes: Array.from({ length: 64 }, (_, i) => [i, 60, 0.2, i < 32 ? 0.5 : 1, i % 2]) }, { name: 'Strings', role: 'pad', notes: four.concat(four).flatMap((c, b) => c.steps.map(s => [32 + b * 4, 72 + (c.root + s) % 12, 4])) }]) });
 
 test('the rows of chords', () => { assert.equal(row(one, 3), 'E A C#m B x4'); assert.equal(row(one, 8), 'E A C#m B x4', 'without the count-in bar'); assert.equal(row(one, 1), 'E5 A5 E5 B5 x2 /2'); assert.equal(row(twelve, 1), 'Gb Db7/Ab Gb/Bb Db7 x2'); assert.equal(row(made(), 0), 'C G Am F x2'); });
-test('the finished songs: nothing to look at, and what they are made of', () => { assert.deepEqual(look(one), []); assert.deepEqual(look(twelve), []); const l = standsOut(one).map(x => x.text).join('; '); assert.match(l, /The hook goes round E, A, C#m, B/); assert.deepEqual(standsOut(M.emptySong({ week: 'oaaaaaa' })), []); });
+test('the finished songs: nothing to look at, and what they are made of', () => { assert.deepEqual(look(one), []); assert.deepEqual(look(twelve), []); const l = standsOut(one).map(x => x.text).join('; '); assert.match(l, /The chorus goes round E, A, C#m, B/); assert.deepEqual(standsOut(M.emptySong({ week: 'oaaaaaa' })), []); });
 test('what is worth a look', () => {
   assert.deepEqual(look(made()), []); const not = made(l => l.filter(t => t.name !== 'Strings').map(t => t.role === 'drums' ? { ...t, notes: t.notes.map(([t0, n, len, , r]) => [t0, n, len, 1, r]) } : t)); assert.match(look(not).join(), /Chorus is not fuller than Verse/);
   assert.match(look(made(l => l.map(t => t.role === 'bass' ? { ...t, notes: t.notes.filter(n => n[0] >= 32) } : t))).join(), /No bass in Verse/); assert.match(look(made(l => l.map(t => t.role === 'drums' ? { ...t, notes: t.notes.filter(n => n[0] < 32) } : t))).join(), /No drums in Chorus/); assert.match(look(made(l => l.map(t => ({ ...t, notes: t.notes.filter(n => n[0] < 20 || n[0] >= 28) })))).join(), /Nothing plays in bars 6 to 7/);
@@ -30,3 +32,10 @@ test('what is different, in sentences', () => {
 });
 test('a row of chords never hides what the person named', () => { let p = fix.setChord(one, [13, 14], 'F#m7'); assert.match(row(p, 1), /F#m7.* A .*x1$/); p = fix.setChord(one, [21, 22], 'F#m7'); assert.match(row(p, 1), /A5.*F#m7.*x1$/); p = fix.setChord(one, [13, 14, 21, 22], 'F#m7'); assert.equal(row(p, 1), 'E5 F#m7 E5 B5 x2 /2'); });
 test('three long notes are no key', () => { assert.ok(!look(song({ key: 'C minor', bars: 3, tracks: [{ name: 'Lead', role: 'lead', notes: [[0, 57, 4], [4, 60, 4], [8, 64, 4]] }] })).some(t => /sound like/.test(t))); });
+test('what stands out comes with a change that puts it right', () => {
+  const name = (p, role) => p.tracks.find(t => t.role === role).name, after = (p, ops) => apply(p, ops).project, first = p => standsOut(p)[0], put = (p, text) => { const x = first(p); assert.match(x.text, text); const r = mend(p, x); assert.ok(r, x.text); assert.doesNotThrow(() => M.checked(r.project)); assert.ok(!standsOut(r.project).some(y => y.id === x.id), x.text); assert.ok(r.to > r.from); return r; };
+  for (const p of [one, twelve]) { put(after(p, [{ op: 'clear', tracks: name(p, 'bass'), bars: 'Verse 2' }]), /No bass in Verse 2/); put(after(p, [{ op: 'clear', tracks: name(p, 'drums'), bars: 'Chorus 2' }]), /No drums in Chorus 2/); assert.ok(M.same(put(after(p, [{ op: 'insert_bars', at: 27, count: 2 }]), /Nothing plays in bars 27 to 28/).project, p)); put({ ...p, tracks: p.tracks.map((t, i) => i === 2 ? { ...t, solo: true } : t) }, /^Only/); }
+  const q = twelve.patterns.find(x => x.track === twelve.tracks.find(t => t.role === 'pad').id && x.notes.length > 2), wrong = { ...twelve, patterns: twelve.patterns.map(x => x === q ? { ...x, notes: x.notes.map((m, i) => i === 1 ? { ...m, n: m.n + 1 } : m) } : x) }; if (standsOut(wrong)[0].kind === 'look') put(wrong, /./); assert.equal(mend(one, standsOut(one)[0]), null);
+});
+test('heard first, said first', () => { const p = { ...apply(one, [{ op: 'insert_bars', at: 27, count: 2 }]).project, key: 'F major' }, l = standsOut({ ...p, tracks: p.tracks.map((t, i) => i ? t : { ...t, solo: true }) }).filter(x => x.kind === 'look').map(x => x.id.split(':')[0]); assert.equal(l[0], 'solo'); assert.ok(l.indexOf('silent') < l.indexOf('key'), l.join()); });
+test('a song of one part: what is there and what is missing', () => { const p = song({ bars: 8, tracks: band([...four, ...four]) }), l = standsOut(p).map(x => x.text); assert.deepEqual(l.slice(0, 4), ['So far 8 bars with chords and a bass', 'Still without a melody', 'Still without a beat', 'Only one part: no verse and chorus yet']); assert.ok(standsOut(one).every(x => x.kind !== 'next')); });
