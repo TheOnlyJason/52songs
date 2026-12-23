@@ -102,6 +102,6 @@ export function install(app) {
     b.setAttribute('aria-pressed', String(Boolean(app.state.slide))); b.disabled = Boolean(!o || o.drums || app.readOnly);
   });
   app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || app.state.panel !== 'notes') return false; if (e.key.toLowerCase() === 'g' && !e.shiftKey) { slide(app, !app.state.slide); return true; } if (e.key === 'Escape' && app.state.slide && !app.state.notes.size && !app.views.notes.drag) { app.set({ slide: false }); return true; } return false; });
-  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, help: 'Lets notes glide, bend or tremble: choose a slide for the selected notes, or press G and pull a note to where it shall arrive.', open: host => (panel = new Panel(host, app, lines)) });
+  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, help: touch => `Lets notes glide, bend or tremble: choose a slide for the selected notes, or ${touch ? 'switch on Slide beside the pencil' : 'press G'} and pull a note to where it shall arrive.`, open: host => (panel = new Panel(host, app, lines)) });
   app.adds.notes.push(() => app.readOnly ? [] : [{ label: 'Slides and vibrato', hint: '', off: !app.state.notes.size, run: () => app.shell.show('tune') }]);
 }

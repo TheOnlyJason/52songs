@@ -63,7 +63,7 @@ selectors under `.NAME` (the class of your panel). A file `src/NAME/needs.json` 
 synths, effects and samples into the build. `src/NAME/README.md` (not published) documents the tool for whoever changes it next.
 
 **Places** (`app.shell`):
-- `side({id, name, short, icon, order, help, open(host) -> {shown?(), hidden?()}})`: a panel at the right edge; `help`: one or two sentences for the help window (a tool without a panel: `app.shell.helps.set(name, text)`); its button on the rail comes by itself. `open` is
+- `side({id, name, short, icon, order, help, open(host) -> {shown?(), hidden?()}})`: a panel at the right edge; `help`: one or two sentences for the help window, or a function `(touch) -> text`, because fingers have no keys (a tool without a panel: `app.shell.helps.set(name, text)`); its button on the rail comes by itself. `open` is
   called once, at the first showing. The host scrolls, is 320 to 400 px wide on a desktop, a sheet over the panels below 1100 px, and fills the place
   below the tabs on a phone. `show(id)`, `hide()`, `toggle(id)`; `app.state.tool` = the open one or null.
   Orders: chat 10, sounds 20, arrange 30, doctor 40, takes 50, jam 60, record 65, split 70, tune 75, brain 90. The icons with these names are in `ui.js`.
