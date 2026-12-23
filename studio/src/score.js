@@ -38,13 +38,12 @@ export const len = (p, l, over = 0) => { const c = (l - over) / unit(p), q = Mat
 
 /** every note that the timeline plays on a track from beat `from` to beat `to`: [{t, n, row, m: the note, c: its block, q: its loop, k: which round of the loop}] */
 export function sounding(p, id, from = 0, to = Infinity) {
-  // A recording is one long note, and its block nearly always begins inside it: after the count-in, where it was trimmed, or where it was cut in two.
   const x = index(p), track = x.tracks.get(id), drums = track.kind === 'drums', out = [];
   for (const c of x.lanes.get(id) || []) {
     if (c.mute || c.t >= to - EPS || c.t + c.len <= from + EPS) continue; const q = x.pats.get(c.p), off = c.off || 0, up = (c.tr || 0) + (track.tr || 0);
     for (let k = Math.floor(off / q.len + EPS); k * q.len - off < c.len - EPS; k++) for (const m of q.notes) {
-      const start = k * q.len - off + m.t, late = track.kind === 'audio' && start < -EPS && start + m.l > EPS, rel = late ? 0 : start, t = round(c.t + rel); if (m.t > q.len - EPS || rel < -EPS || rel > c.len - EPS || t < from - EPS || t > to - EPS) continue;
-      out.push({ t, n: m.n + up, row: drums ? rowOf(track, m) : undefined, m: late ? { ...m, l: round(m.l + start) } : m, c, q, k });
+      const rel = k * q.len - off + m.t, begun = track.kind === 'audio' && rel < 0 && rel + m.l > EPS, t = round(c.t + (begun ? 0 : rel)); if (m.t > q.len - EPS || (rel < -EPS && !begun) || rel > c.len - EPS || t < from - EPS || t > to - EPS) continue;   // a recording is one long note, and the count-in lies before its block
+      out.push({ t, n: m.n + up, row: drums ? rowOf(track, m) : undefined, m, c, q, k });
     }
   }
   return out.sort((a, b) => a.t - b.t || a.n - b.n);

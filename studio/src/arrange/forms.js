@@ -1,5 +1,7 @@
 import { best, mod, read } from './cast.js';
 import { isOwn } from './build.js';
+import { chosen, happen } from './events.js';
+import { readWith, spares } from './spare.js';
 
 const F = (kind, name, secs, opt = 0, more = {}) => ({ kind, name, secs, opt, ...more });
 export const FORMS = [
@@ -60,7 +62,7 @@ function cast(M, form, s, list, i) {
     else { put(drums, 'lift'); put(bass, 'held'); put(H, 'held'); put(melody, 'climb'); if (nth > 0) put(others[0], 'answer', 'quiet'); put(perc, 'late'); end = rich > 2 && nth ? (last ? ['riser', 'stabs'] : ['riser', 'fill', 'stop']) : ['swell', 'stop']; }
   } else if (kind === 'hook') {
     const first = nth === 0 && same.length > 1; put(M.own); put(drums, form.id === 'ballad' && first ? '' : last && same.length > 1 ? 'blaze' : 'open'); if (first && rich >= 5) { const wait = backing.filter(t => !answers(M, t)); for (const t of wait) play.delete(t.id); if (!wait.length && middle.length) play.delete(middle[0].id); }
-    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { put(melody, 'top'); for (const t of others) put(t, 'octave'); if (busy) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); if (melody.length && H.length && s.bars >= 8) for (const t of [...drums, ...bass]) put(t, ...(play.get(t.id) || []), form.id === 'pop' || form.id === 'loop' || form.id === 'guide' ? 'enter' : 'gap'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
+    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { put(melody, 'top'); for (const t of others) put(t, 'octave'); if (busy) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
     end = ['fill'];
   } else if (kind === 'bridge') {
     put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'high', 'soft'); put(melody, 'other'); if (drums.length && H.length && sparseKit(M, drums)) for (const t of drums) play.delete(t.id); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = !drums.length ? ['swell'] : club || calm || !H.length || !melody.length ? ['riser', 'bigfill'] : ['riser', 'stop'];
@@ -80,9 +82,9 @@ function cast(M, form, s, list, i) {
 }
 const LEVELS = { verse: 0.86, pre: 0.88, break: 0.86, outro: 0.86 };
 
-export function plan(p, { take, form, seconds, extras = true } = {}) {
+export function plan(p, { take, form, seconds, extras = true, event } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : formOf(form || suits(p, M)), list = fit(f, seconds || f.seconds, M, p);
-  const sections = list.map((s, i) => section(p, M, f, s, list, i)); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, sections: f.id === 'guide' ? follow(M, sections, list.map(s => s.energy)) : sections };
+  const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, sections: happen(M, sections, what) };
 }
 // The guide's energy is measured, ours is reckoned from notes: only where it is clearly low or high says something about who plays. A verse at half the hook's level is a usual verse.
 const CALM = 0.45, BARE = 0.3, HIGH = 0.8;
@@ -105,9 +107,11 @@ function harmony(M, s) {
   if (s.kind === 'verse') { if (!home || (size > 1 && home.u === 0)) return null; round_ = [home, ...(home.u === 0 ? rest(home).reverse() : rest(home)), lead]; } else if (s.kind === 'pre') { const o = away.filter(u => u !== lead); round_ = [o[0], o[1] || lead, o[0], lead]; } else { const other = rest(null).filter(u => !u.home), first = other.find(u => u.minor !== minorKey && u.u) || other.find(u => u.u) || other[0]; round_ = [first, ...rest(first), lead]; }
   const each = round_[0].bars.length, want = Math.max(Math.ceil(s.bars / each), 1), l = Array.from({ length: want }, (_, k) => k === want - 1 ? lead : round_[k % 4]); return l.flatMap(u => u.bars).slice(-s.bars);
 }
-function section(p, M, f, s, list, i) {
-  const { play, with: ways, end } = cast(M, f, s, list, i), rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, order = harmony(M, s), peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');   // a short section ends where the take ends, so that its chords lead on
-  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? 1.12 : LEVELS[s.kind] ?? 1 };
+function section(p, base, f, s, list, i) {
+  const alike = list.filter(k => k.kind === s.kind), loops = s.same ? null : spares(p, s.kind, alike.indexOf(s) + 1, alike.length > 1 && alike.at(-1) === s), M = loops ? readWith(p, [base.from, base.to], s.kind, loops) : base, usual = cast(M, f, s, list, i), { end } = usual;
+  let { play, with: ways } = usual; if (loops) { const own = Object.keys(loops); play = M.own.filter(T => play.includes(T.id) || own.includes(T.id)).map(T => T.id); ways = Object.fromEntries(Object.entries(ways || {}).filter(([id, w]) => !own.includes(id) || w.includes('finale'))); if (!Object.keys(ways).length) ways = undefined; }
+  const rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, order = loops ? null : harmony(M, s), peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');   // a short section ends where the take ends, so that its chords lead on
+  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), ...(loops ? { loops } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? 1.12 : LEVELS[s.kind] ?? 1 };
 }
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;
