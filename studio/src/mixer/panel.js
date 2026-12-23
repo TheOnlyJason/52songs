@@ -13,7 +13,10 @@ const TABS = [['fx', 'Effects'], ['tone', 'Equalizer'], ['comp', 'Compressor'], 
 /** a line with a name, a slider from 0 to 1 and its value in words; set(x) while it is pulled */
 export function slider(name, set, { usual } = {}) {
   const row = el('label', 'sl'), s = el('span', '', name), i = el('input'), o = el('output'); i.type = 'range'; i.min = 0; i.max = 1000; i.setAttribute('aria-label', name); i.oninput = () => set(i.value / 1000); if (usual) i.ondblclick = () => usual();
-  i.addEventListener('keydown', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation(); }); row.append(s, i, o); row.show = (x, words) => { const v = String(Math.round(x * 1000)); if (i.value !== v) i.value = v; o.textContent = words; i.setAttribute('aria-valuetext', words); i.style.setProperty('--x', x); }; return row;
+  i.addEventListener('keydown', e => {
+    if (!/^(Arrow|Home|End|Page)/.test(e.key)) return; e.stopPropagation(); const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!by) return; e.preventDefault();
+    const x = i.value / 1000, was = o.textContent; for (let k = 1; k < 60 && o.textContent === was; k++) { const to = x + by * k * 0.01; set(clamp(to, 0, 1)); if (to <= 0 || to >= 1) break; }   // one press: the next value that reads differently
+  }); row.append(s, i, o); row.show = (x, words) => { const v = String(Math.round(x * 1000)); if (i.value !== v) i.value = v; o.textContent = words; i.setAttribute('aria-valuetext', words); i.style.setProperty('--x', x); }; return row;
 }
 /** the same with a few fixed values to choose from */
 export function chooser(name, list, set) {
@@ -24,8 +27,10 @@ export function chooser(name, list, set) {
 export class Mixer extends Board {
   constructor(host, app) {
     super(host, app); host.classList.add('mixer'); this.id = MIX; this.tab = 'fx'; this.open = null; this.strips = new Map(); this.levels = new Map();
-    this.row = el('div', 'chs'); this.det = el('div', 'det'); host.append(this.row, this.det); this.scroll = this.row; this.linked = this.near(); this.detail();
-    app.on(what => { if (what.has('week')) { this.id = MIX; this.open = null; this.levels.clear(); } if (what.has('clip')) { const t = this.near(); if (t && t !== this.linked) { this.linked = t; if (!what.has('week')) this.choose(t, true); } } if (this.shown && ['project', 'side', 'week'].some(k => what.has(k))) this.draw(); if (what.has('desk') || what.has('panel')) requestAnimationFrame(() => this.fit()); });
+    this.row = el('div', 'chs'); this.det = el('div', 'det'); host.append(this.row, this.det); this.scroll = this.row; this.linked = this.near(); this.held = null; this.detail();
+    this.det.addEventListener('pointerdown', e => { this.held ??= e.pointerId; }, true); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerId === this.held) this.held = null; }, true);   // a finger on a slider: the channel it belongs to stays
+    this.det.addEventListener('keydown', e => { if (e.key === 'Escape') { this.strips.get(this.id)?.name.focus(); e.stopPropagation(); e.preventDefault(); } });
+    app.on(what => { if (what.has('week')) { this.id = MIX; this.open = null; this.levels.clear(); if (this.was) app.player.look(MIX); } if (what.has('clip')) { const t = this.near(); if (t && t !== this.linked) { this.linked = t; if (!what.has('week')) this.choose(t, true); } } if (this.shown && ['project', 'side', 'week'].some(k => what.has(k))) this.draw(); if (what.has('desk') || what.has('panel')) requestAnimationFrame(() => this.fit()); });
     app.player.on(what => { if (what === 'play') { for (const l of this.levels.values()) l.top = 0; this.run(); } });
     new ResizeObserver(() => { if (this.shown) this.size(); }).observe(host); addEventListener('visibilitychange', () => this.fit()); this.fit();
   }
@@ -36,9 +41,12 @@ export class Mixer extends Board {
   fit() { const on = this.shown; if (on !== this.was) { this.was = on; this.app.player.meters(on); if (on) this.app.player.look(this.id); } if (on && this.p) { this.size(); this.draw(); this.run(); } }
   ask() { if (this.shown) this.run(); }
   size() { const w = this.host.clientWidth, h = this.host.clientHeight; this.host.classList.toggle('narrow', w < 640); this.host.classList.toggle('flat', h < 270); this.paint(true); this.tone.size(); this.work.size(); this.paintDetail(); }
-  edit(label, fn, merge) { this.app.edit(label, fn, merge ? { merge: `mixer ${merge}` } : undefined); }
+  edit(label, fn, merge) {
+    const { app } = this; if (app.readOnly) { if (!(Date.now() - this.told < 3000)) { this.told = Date.now(); app.edit(); } return this.draw(); }   // the original: say it once while someone pulls, and put the controls back
+    app.edit(label, fn, merge ? { merge: `mixer ${merge}` } : undefined);
+  }
   name(id) { return id === MIX ? 'Whole mix' : this.app.index.tracks.get(id)?.name ?? ''; }
-  choose(id, seek) { if (this.id !== id) { this.id = id; this.open = null; if (this.was) this.app.player.look(id); if (this.shown) this.draw(); } if (seek && this.shown) this.strips.get(id)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  choose(id, seek) { if (this.held !== null) return; if (this.id !== id) { this.id = id; this.open = null; this.body.scrollTop = 0; if (this.was) this.app.player.look(id); if (this.shown) this.draw(); } if (seek && this.shown) this.strips.get(id)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 
   // ---------------------------------------------------------------- the channels
   draw() {
@@ -48,8 +56,8 @@ export class Mixer extends Board {
   }
   strip(id) {
     const mix = id === MIX, c = el('div', `ch${mix ? ' whole' : ''}`), name = el('button', 'nm'), fader = el('div', 'fd'), groove = el('i', 'gr'), knob = el('i', 'th'), canvas = el('canvas'), out = el('output', 'db'), s = { el: c, name, fader, canvas, out }; c.setAttribute('role', 'group');
-    name.append(el('span')); name.onclick = () => this.choose(id); c.addEventListener('pointerdown', () => this.choose(id), true); c.addEventListener('focusin', () => this.choose(id));
-    if (!mix) { const b = s.pan = el('input', 'pan'); b.type = 'range'; b.min = -100; b.max = 100; b.step = 1; b.oninput = () => { const v = Math.abs(b.value) < 5 ? 0 : b.value / 100; this.edit('balance', p => F.setChannel(p, id, { pan: v || undefined }), `pan ${id}`); }; b.ondblclick = () => this.edit('balance', p => F.setChannel(p, id, { pan: undefined })); b.addEventListener('keydown', e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation(); }); c.append(name, b); } else { s.top = el('small', 'pk'); c.append(name, s.top); }
+    name.append(el('span')); name.onclick = e => { this.choose(id); if (!e.detail) this.tabs.find(b => b.dataset.v === this.tab)?.focus(); }; c.addEventListener('pointerdown', () => this.choose(id), true);
+    if (!mix) { const b = s.pan = el('input', 'pan'); b.type = 'range'; b.min = -100; b.max = 100; b.step = 1; let hand = false; b.addEventListener('pointerdown', () => { hand = true; }); b.oninput = () => { const v = hand && Math.abs(b.value) < 5 ? 0 : b.value / 100; this.choose(id); this.edit('balance', p => F.setChannel(p, id, { pan: v || undefined }), `pan ${id}`); }; b.ondblclick = () => this.edit('balance', p => F.setChannel(p, id, { pan: undefined })); b.addEventListener('keydown', e => { hand = false; if (/^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation(); }); c.append(name, b); } else { s.top = el('small', 'pk'); c.append(name, s.top); }
     fader.tabIndex = 0; fader.setAttribute('role', 'slider'); fader.setAttribute('aria-orientation', 'vertical'); fader.setAttribute('aria-valuemin', 0); fader.setAttribute('aria-valuemax', 160); fader.append(canvas, groove, knob); this.pull(id, fader); c.append(fader, out);
     if (!mix) { const two = el('div', 'ms'); for (const [k, letter, word] of [['mute', 'M', 'Mute'], ['solo', 'S', 'Solo']]) { const b = s[k] = el('button', k, letter); b.title = word; b.onclick = () => this.flip(id, k); two.append(b); } c.append(two); } return s;
   }
@@ -60,15 +68,22 @@ export class Mixer extends Board {
     if (s.pan) { const x = String(Math.round((c.pan || 0) * 100)); if (s.pan.value !== x) s.pan.value = x; s.pan.setAttribute('aria-label', `${name}: balance`); s.pan.setAttribute('aria-valuetext', side(c.pan)); s.pan.title = `Balance: ${side(c.pan)}`; for (const k of ['mute', 'solo']) { s[k].setAttribute('aria-pressed', String(Boolean(c[k]))); s[k].setAttribute('aria-label', `${name}: ${k}`); } }
     const quiet = id !== MIX && (c.mute || (!c.solo && this.p.tracks.some(t => t.solo))); s.el.classList.toggle('quiet', Boolean(quiet));
   }
-  flip(id, k) { const t = F.channelOf(this.p, id), on = !t[k]; this.edit(`${on ? '' : 'end '}${k} ${t.name}`, p => F.setChannel(p, id, { [k]: on || undefined })); }
-  volume(id, v, merge = `vol ${id}`) { v = round(clamp(v, 0, TOP)); this.edit('volume', p => F.setChannel(p, id, { vol: v === 1 ? undefined : v }), merge); }
+  flip(id, k) { this.choose(id); const t = F.channelOf(this.p, id), on = !t[k]; this.edit(`${on ? '' : 'end '}${k} ${t.name}`, p => F.setChannel(p, id, { [k]: on || undefined })); }
+  volume(id, v, merge = `vol ${id}`) { this.choose(id); v = round(clamp(v, 0, TOP)); this.edit('volume', p => F.setChannel(p, id, { vol: v === 1 ? undefined : v }), merge); }
+  /** keys while the mixer has the keyboard and no control of it does: the chosen channel, never the blocks on the timeline */
+  key(e) {
+    const k = e.key, id = this.id, by = { ArrowUp: 0.5, ArrowDown: -0.5 }[k], to = { ArrowRight: 1, ArrowLeft: -1 }[k]; if (e.ctrlKey || e.metaKey) return /^[cxvda]$/i.test(k); if (e.altKey) return Boolean(by || to);
+    if (by) this.nudge(id, by); else if (to) { const ids = [...this.row.children].map(c => [...this.strips].find(([, s]) => s.el === c)[0]); this.choose(ids[clamp(ids.indexOf(id) + to, 0, ids.length - 1)], true); this.app.announce?.(this.name(this.id)); }
+    else if (/^[ms]$/i.test(k)) { if (id !== MIX && !e.repeat) this.flip(id, k.toLowerCase() === 'm' ? 'mute' : 'solo'); } else return /^(Delete|Backspace|Enter|[nqp])$/i.test(k); return true;
+  }
+  nudge(id, by) { const v = F.channelOf(this.p, id).vol ?? 1, w = v * 10 ** (by / 20); this.volume(id, v < 0.0011 ? (by > 0 ? 0.01 : 0) : w < 0.0011 ? 0 : w); }
   /** the fader: pulled from where it is, with mouse or finger; keys: half a decibel, Page: three */
   pull(id, f) {
     let d = null; const now = () => F.channelOf(this.p, id).vol ?? 1;
     f.addEventListener('pointerdown', e => { if (e.button) return; d = { y: e.clientY, x: place(now()), h: Math.max(f.clientHeight - 26, 40), far: false }; f.setPointerCapture(e.pointerId); f.focus({ preventScroll: true }); });
     f.addEventListener('pointermove', e => { if (!d) return; const by = (d.y - e.clientY) / (d.h * (e.shiftKey ? 5 : 1)); if (!d.far && Math.abs(d.y - e.clientY) < 3) return; d.far = true; let v = value(d.x + by); if (Math.abs(dbOf(v)) < 0.25 && !e.shiftKey) v = 1; if (v !== now()) this.volume(id, v); });
     const end = () => { d = null; }; f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end); f.addEventListener('dblclick', () => this.volume(id, 1, null));
-    f.addEventListener('keydown', e => { const by = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 3, PageDown: -3 }[e.key]; if (by) { const v = now(); this.volume(id, v < 0.0011 ? (by > 0 ? 0.01 : 0) : v * 10 ** (by / 20) < 0.0011 ? 0 : v * 10 ** (by / 20)); } else if (e.key === 'Home') this.volume(id, 1); else if (e.key === 'End') this.volume(id, 0); else if (/^[ms]$/i.test(e.key) && id !== MIX && !e.ctrlKey && !e.metaKey) this.flip(id, e.key.toLowerCase() === 'm' ? 'mute' : 'solo'); else return; e.preventDefault(); e.stopPropagation(); });
+    f.addEventListener('keydown', e => { const by = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 3, PageDown: -3 }[e.key]; if (by) this.nudge(id, by); else if (e.key === 'Home') this.volume(id, 1); else if (e.key === 'End') this.volume(id, 0); else if (/^[ms]$/i.test(e.key) && id !== MIX && !e.ctrlKey && !e.metaKey) this.flip(id, e.key.toLowerCase() === 'm' ? 'mute' : 'solo'); else return; e.preventDefault(); e.stopPropagation(); });
   }
 
   // ---------------------------------------------------------------- levels, drawn while something sounds
@@ -94,7 +109,7 @@ export class Mixer extends Board {
     tabs.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return; const l = this.tabs.filter(b => !b.hidden), b = l[(l.findIndex(k => k.dataset.v === this.tab) + by + l.length) % l.length]; b.focus(); this.turn(b.dataset.v); e.preventDefault(); e.stopPropagation(); });
     head.append(this.title, tabs); this.body = el('div', 'db-body'); this.pages = { fx: el('div', 'page fxs'), tone: el('div', 'page tone'), comp: el('div', 'page comp'), duck: el('div', 'page duck') }; this.body.append(...Object.values(this.pages)); this.det.append(head, this.body); this.tone = new Tone(this, this.pages.tone); this.work = new Work(this, this.pages.comp, this.pages.duck);
   }
-  turn(tab) { this.tab = tab; this.detailed(); this.tone.size(); this.work.size(); this.paintDetail(); }
+  turn(tab) { if (this.tab !== tab) this.body.scrollTop = 0; this.tab = tab; this.detailed(); this.tone.size(); this.work.size(); this.paintDetail(); }
   detailed() {
     const mix = this.id === MIX; if (mix && this.tab === 'duck') this.tab = 'fx'; this.title.textContent = this.name(this.id); for (const b of this.tabs) { const id = b.dataset.v; b.hidden = mix && id === 'duck'; b.setAttribute('aria-selected', String(id === this.tab)); b.tabIndex = id === this.tab ? 0 : -1; b.classList.toggle('used', this.used(id)); this.pages[id].hidden = id !== this.tab; }
     if (this.tab === 'fx') this.effects(); else if (this.tab === 'tone') this.tone.draw(); else this.work.draw(this.tab);
@@ -102,9 +117,9 @@ export class Mixer extends Board {
   used(tab) { const c = F.channelOf(this.p, this.id), s = c.strip || {}; return tab === 'fx' ? slots(c).some(u => !u.off) : tab === 'tone' ? ['hp', 'lp', 'low', 'a', 'b', 'high'].some(k => s[k]) : tab === 'comp' ? Boolean(s.comp || s.drive) : Boolean(c.duck); }
   paintDetail(dt = 0) { if (this.tab === 'tone') this.tone.paint(dt); else if (this.tab !== 'fx') this.work.paint(dt); }
   effects() {
-    const c = F.channelOf(this.p, this.id), l = slots(c), page = this.pages.fx, shape = JSON.stringify([this.id, this.open, l.map(u => [u.i, F.effectOf(u)?.id || u.fx])]);
-    if (page.dataset.shape !== shape) { page.dataset.shape = shape; const focus = page.contains(document.activeElement) && document.activeElement.dataset.f; this.cards = l.map(u => this.card(u)); const add = el('button', 'add'); add.dataset.f = 'add'; add.innerHTML = icon('plus'); add.append(el('span', '', 'Add effect')); add.onclick = e => under(add, this.choices(), !e.detail); const none = el('p', 'none', l.length ? '' : this.id === MIX ? 'Effects here work on the whole song.' : 'No effects of its own yet.'); page.replaceChildren(...this.cards.map(k => k.el), none, add);
-      const own = this.id === MIX ? this.p.master : c.fx; if (own?.length) page.append(el('p', 'none', `Built into the song and always on: ${[...new Set(own.map(u => WORDS[u.fx] || u.fx.replace(/_/g, ' ')))].join(', ')}.`)); if (focus) page.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true }); }
+    const c = F.channelOf(this.p, this.id), l = slots(c), page = this.pages.fx, own = (this.id === MIX ? this.p.master : c.fx || []).filter(u => u.fx !== 'level'), shape = JSON.stringify([this.id, this.open, own.map(u => u.fx), l.map(u => [u.i, F.effectOf(u)?.id || u.fx])]);
+    if (page.dataset.shape !== shape) { page.dataset.shape = shape; const focus = page.contains(document.activeElement) && document.activeElement.dataset.f; this.cards = l.map(u => this.card(u)); const add = el('button', 'add'); add.dataset.f = 'add'; add.innerHTML = icon('plus'); add.append(el('span', '', 'Add effect')); add.disabled = l.length >= F.FULL; add.onclick = e => under(add, this.choices(), !e.detail); const none = el('p', 'none', l.length >= F.FULL ? `${F.FULL} effects are the most a channel can have.` : l.length ? '' : this.id === MIX ? 'Effects here work on the whole song.' : 'No effects of its own yet.'); page.replaceChildren(...this.cards.map(k => k.el), none, add);
+      if (own.length) page.append(el('p', 'none', `Built into the song and always on: ${[...new Set(own.map(u => WORDS[u.fx] || u.fx.replace(/_/g, ' ')))].join(', ')}.`)); if (focus) (page.querySelector(`[data-f="${focus}"]:enabled`) || page.querySelector('.fn, .add:enabled'))?.focus({ preventScroll: true }); }
     this.cards.forEach((k, n) => k.show(l[n]));
   }
   choices() { return F.EFFECTS.map(e => ({ label: e.name, hint: e.about, run: () => { let i; this.edit(`add ${e.name.toLowerCase()}`, p => { let q; [q, i] = F.addEffect(p, this.id, e); return q; }); if (i !== undefined) { this.open = i; this.detailed(); this.pages.fx.querySelector(`[data-f="n${i}"]`)?.scrollIntoView({ block: 'nearest' }); } } })); }

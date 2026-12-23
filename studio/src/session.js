@@ -110,7 +110,7 @@ export class Session {
    * Notes that are on their way go on in the lanes they were made for; those made from now on play in the new ones.
    */
   turn(project, levels, now) {
-    const was = this.project, tempo = was.bpm !== project.bpm, m = []; this.project = project; this.later = []; this.now = now;
+    const was = this.project, tempo = was.bpm !== project.bpm || was.key !== project.key, m = []; this.project = project; this.later = []; this.now = now;
     if (tempo || was.master !== project.master || was.mix !== project.mix) m.push(...this.turnMix(now)); if ((was.mix?.vol ?? 1) !== (project.mix?.vol ?? 1)) m.push(...this.volume(this.loud ?? 1));
     const here = new Set(project.tracks.map(t => t.id)); for (const [id, lane] of this.lanes) if (!here.has(id)) m.push(...this.leave(lane, now, true));
     for (const t of project.tracks) {

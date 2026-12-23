@@ -2,7 +2,7 @@
 // and the pure functions that change the mixer of a project. `id` is always the id of an instrument, or MIX for the whole mix.
 import { isCompound } from '../theory.js';
 
-export const MIX = 'mix', TOP = 1.6;   // the loudest a fader goes: +4 dB
+export const MIX = 'mix', TOP = 1.6, FULL = 10;   // the loudest a fader goes: +4 dB; the most effects a channel can have (RACK in model.js)
 const M3 = x => Math.round(x * 1000) / 1000, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const pc = { unit: '%' }, hz = { unit: 'Hz', curve: 'log' };
 /** knobs: k: the argument, name, lo, hi; curve: 'log' for frequencies and times; unit '%': shown as a share of the way from lo to hi; beats: a note value, at the most `most` seconds; unit 'out': a level as it is after the song's own level (0.3); choices: [[name, value], ...]. The first one is what "amount" turns */
@@ -13,8 +13,8 @@ export const EFFECTS = [
   { id: 'chorus', name: 'Chorus', fx: 'studio_chorus', about: 'Makes one sound several', a: { mix: 0.5, rate: 0.6, depth: 0.5 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.08, hi: 4, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }] },
   { id: 'flanger', name: 'Flanger', fx: 'studio_flanger', about: 'A jet passing through the sound', a: { mix: 0.6, rate: 0.2, depth: 0.6, feedback: 0.4 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.03, hi: 3, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }, { k: 'feedback', name: 'Sharpness', lo: 0, hi: 0.8, ...pc }] },
   { id: 'phaser', name: 'Phaser', fx: 'studio_phaser', about: 'A soft swirl', a: { mix: 0.8, rate: 0.3, depth: 0.7, feedback: 0.4 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.03, hi: 4, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }, { k: 'feedback', name: 'Sharpness', lo: 0, hi: 0.75, ...pc }] },
-  { id: 'lowpass', name: 'Low-pass filter', fx: 'studio_filter', about: 'Takes away the highs: darker, further off', a: { hz: 1500, res: 0.2, high: 0, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 14000, hi: 180, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
-  { id: 'highpass', name: 'High-pass filter', fx: 'studio_filter', about: 'Takes away the lows: thinner, lighter', a: { hz: 500, res: 0.1, high: 1, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 30, hi: 4000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
+  { id: 'lowpass', name: 'Low-pass filter', fx: 'studio_filter', about: 'Darker, further off', a: { hz: 1500, res: 0.2, high: 0, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 14000, hi: 180, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
+  { id: 'highpass', name: 'High-pass filter', fx: 'studio_filter', about: 'Thinner, lighter', a: { hz: 500, res: 0.1, high: 1, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 30, hi: 4000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
   { id: 'sweep', name: 'Filter sweep', fx: 'studio_sweep', about: 'A filter that opens and closes in time', scale: ['time'], sync: true, a: { mix: 1, time: 4, low: 350, high: 7000, res: 0.3 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }, { k: 'low', name: 'Lowest', lo: 80, hi: 2000, ...hz }, { k: 'high', name: 'Highest', lo: 800, hi: 15000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
   { id: 'tremolo', name: 'Tremolo', fx: 'studio_pulse', about: 'The level swells in time with the song', scale: ['time'], sync: true, a: { mix: 0.6, time: 0.5, shape: 0, pan: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }] },
   { id: 'gate', name: 'Gate', fx: 'studio_pulse', about: 'Chops the sound in time with the song', scale: ['time'], sync: true, a: { mix: 0.9, time: 0.5, shape: 1, pan: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }] },
@@ -60,8 +60,9 @@ export function setChannel(p, id, patch) {
 export const setStrip = (p, id, patch) => setChannel(p, id, { strip: { ...channelOf(p, id).strip, ...patch } });
 const setRack = (p, id, fn) => setChannel(p, id, { rack: fn(channelOf(p, id).rack || []) });
 export const slotsOf = (p, id) => channelOf(p, id)?.rack || [];
-/** puts an effect behind the others: [project, the slot's number] */
+/** puts an effect behind the others: [project, the slot's number]; [the project as it was] when there is no slot left */
 export function addEffect(p, id, e, a = {}) {
+  if (slotsOf(p, id).length >= FULL) return [p];
   const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
   const q = { ...p, scale: { ...p.scale, [`fx_${e.fx}`]: e.scale || [] } }; return [setRack(q, id, l => [...l, { i, fx: e.fx, a: now }]), i];
 }
