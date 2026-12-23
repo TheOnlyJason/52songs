@@ -57,7 +57,7 @@ h1 { font: 600 19px/1 var(--tight); white-space: nowrap; margin-right: 6px; }
 #pos { min-width: 65px; } #time { color: #9fb8ab; min-width: 38px; text-align: right; }
 #meter { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: 0 0; transform: scaleX(0); background: linear-gradient(90deg, #7fce93 60%, #e8cf5a 85%, #ec6a52); }
 #tempo { width: 58px; text-align: right; padding: 0; height: 100%; font-variant-numeric: tabular-nums; } #tempo-box span { color: var(--dim); font-size: 14px; }
-#keyname { color: var(--dim); white-space: nowrap; }
+#keyname { padding: 0 8px; border-color: transparent; background: none; box-shadow: none; color: var(--dim); } #keyname:hover { background: var(--field); color: var(--ink); }
 #volume-box { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); } #volume { width: 96px; } #volume-icon { display: inline-flex; }
 
 body.own #side { display: none; } @media (max-width: 1000px) { #new-song { display: none; } }
