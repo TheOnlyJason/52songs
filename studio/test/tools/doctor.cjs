@@ -1,6 +1,6 @@
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted && studio.doctor, null, { timeout: 9000 }); await t.page.click('#rail [data-v=doctor]'); await t.page.waitForSelector('.doctor p'); return t; };
-const spoil = page => page.evaluate(async () => { const { apply } = await import('./ops.js'); studio.edit('spoil it', p => apply(p, [{ op: 'level', tracks: ['Lead vocal'], db: -12 }, { op: 'eq', tracks: ['Bass'], kind: 'bell', hz: 65, db: 9, q: 1 }]).project, { quiet: true }); });
+const spoil = page => page.evaluate(async () => { const { apply } = await import('./ops.js'); studio.edit('spoil it', p => apply(p, [{ op: 'level', tracks: ['Lead vocal'], db: -12 }, { op: 'eq', tracks: ['Bass'], kind: 'bell', hz: 65, db: 9, q: 1 }]).project, { quiet: true }); studio.model.past = []; });
 const done = page => page.waitForFunction(() => studio.doctor.state === 'done', null, { timeout: 60000 }), said = page => page.evaluate(() => document.querySelector('.doctor').innerText);
 const computer = async () => {
   const t = await start({ width: 1366, height: 800, claude: true }), { page } = t; await spoil(page);
@@ -17,6 +17,10 @@ const computer = async () => {
   await page.click('.doctor [data-k^="back masked"]'); await page.waitForTimeout(100); ok(await page.evaluate(([n, vol]) => { const v = studio.project.tracks.find(x => x.id === 'vocal').vol; return document.querySelectorAll('.doctor .applied li').length === n - 1 && v !== vol && Math.abs(v - was.tracks.find(x => x.id === 'vocal').vol) < 1e-6 && studio.project !== was; }, [n, vol]), 'one step taken back, the others stay'); await page.evaluate(() => studio.undo()); ok(await page.evaluate(n => document.querySelectorAll('.doctor .applied li').length === n, n), 'and Undo puts it in again');
   await page.evaluate(() => studio.actions?.tracks?.rename?.('bass', 'Low') ?? studio.edit('name', p => ({ ...p, tracks: p.tracks.map(x => x.id === 'bass' ? { ...x, name: 'Low' } : x) }))); await page.waitForTimeout(100); ok(await page.evaluate(() => !document.querySelector('.doctor .stale').hidden && [...document.querySelectorAll('.doctor [data-k^=fix]')].every(b => b.disabled)), 'after an edit it says that the check is out of date');
   await page.click('.doctor [data-k=go]'); await done(page); await page.waitForTimeout(100); if (await page.$('.doctor [data-k=all]')) { await page.click('.doctor [data-k=all]'); await page.waitForTimeout(900); } await page.evaluate(() => studio.doctor.forget()); await page.waitForTimeout(1500); ok(await page.evaluate(() => studio.doctor.state === 'new' && Boolean(document.querySelector('.doctor [data-k=go]'))), 'another song in the middle of it: the panel starts anew'); ok(!t.errors.length, `no errors (${t.errors.slice(0, 2)})`); await t.close();
+};
+const asked = async () => {
+  const t = await start({ width: 390, height: 780, touch: true, claude: true }), { page } = t; await page.evaluate(() => studio.edit('Lead vocal volume', p => ({ ...p, tracks: p.tracks.map(x => x.id === 'vocal' ? { ...x, vol: 0.2 } : x) }))); await page.tap('.doctor [data-k=go]'); await done(page);
+  let s = await said(page); ok(/Lead vocal is very quiet now\. Is that what you want\?/.test(s) && /You turned it down yourself/.test(s), 'what was turned down by hand is asked about'); ok(!/(up|down) [\d.]+ dB/.test(s), 'plain words before the numbers'); await page.tap('.doctor [data-k^="leave masked"]'); await page.waitForTimeout(100); s = await said(page); ok(!/Lead vocal is very quiet/.test(s), 'a yes puts it away'); await page.tap('.doctor [data-k=go]'); await done(page); ok(!/Lead vocal is very quiet/.test(await said(page)), 'and it is not asked again'); ok(!t.errors.length, `no errors (${t.errors.slice(0, 2)})`); await t.close();
 };
 const odd = async () => {
   const t = await open({}), { page } = t; const r = await page.evaluate(async () => {
@@ -36,4 +40,4 @@ const sizes = async () => {
   }
   const t = await start({ width: 1200, height: 800, stops: false }); ok(/cannot listen here/.test(await said(t.page)) && !(await t.page.$('.doctor button')), 'a browser that cannot listen: it says so and offers no button'); await t.close();
 };
-Promise.all([computer(), sizes().then(odd)]).catch(e => { console.log(`FAIL ${e.message}`); bad++; }).then(() => process.exit(bad ? 1 : 0));
+Promise.all([computer(), sizes().then(odd), asked()]).catch(e => { console.log(`FAIL ${e.message}`); bad++; }).then(() => process.exit(bad ? 1 : 0));

@@ -71,3 +71,7 @@ A song that a fix of the panel made is known by the project object itself (`know
 - A fix for hollow sound: it is only named.
 - Firefox cannot render the instruments apart, so there it says so.
 - What drive and compressor do is not foretold: the engine measures fixes on such channels again, but the choice between them is less sure.
+
+## What the person decided
+
+`say.js`. A level the person moved by hand (every step Undo knows that no tool proposed, `byHand`) by 2 dB or more is a decision. A finding whose fix would go against it becomes a question with "Yes, leave it", is left out of "Fix everything", and after a yes is not asked again until the level moves or another song opens. `spoken` turns sizes into plain words, with the number small behind.

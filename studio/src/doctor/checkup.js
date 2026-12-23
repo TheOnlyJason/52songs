@@ -27,7 +27,7 @@ export async function check(project, { notes = [], signal, on = () => {}, render
     }
     await Promise.all(work); const r = await w.ask('examine'), out = { ...r, project, stretches: parts, at: Date.now(), close: w.end }; on('found', out); if (!fixes) { if (sections) await survey(project, out, w, { signal, render, on, fixes }); w.end(); return out; }
     for (const x of out.found) x.fix = await w.ask('fix', { id: x.id }); await prove(project, out.found, parts, w, { signal, render, on }); if (sections) await survey(project, out, w, { signal, render, on, fixes });
-    out.mend = async ({ signal, on = () => {} } = {}) => { on('think'); const first = out.found.filter(x => (x.kind === 'jump' || x.whole) && x.fix).map(x => ({ id: x.id, ops: x.fix.ops, title: x.fix.title })), r = await w.ask('all', { first }); if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); if (!r.steps.length) return { ...r, after: null }; on('again'); return { ...r, after: await check(r.project, { notes, signal, render, fixes: false, sections: r.steps.some(s => s.ops.some(o => o.bars)), on }) }; };
+    out.mend = async ({ signal, skip = [], on = () => {} } = {}) => { on('think'); const first = out.found.filter(x => !skip.includes(x.id) && (x.kind === 'jump' || x.whole) && x.fix).map(x => ({ id: x.id, ops: x.fix.ops, title: x.fix.title })), r = await w.ask('all', { first, skip }); if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); if (!r.steps.length) return { ...r, after: null }; on('again'); return { ...r, after: await check(r.project, { notes, signal, render, fixes: false, sections: r.steps.some(s => s.ops.some(o => o.bars)), on }) }; };
     return out;
   } catch (e) { w.end(); throw e; }
 }
