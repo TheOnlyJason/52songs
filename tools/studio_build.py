@@ -89,7 +89,8 @@ def main():
     shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor"))
     files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
     print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")
-    if len(files) > 250 or size > 60e6: sys.exit("too large to publish (256 files, 64 MB)")
+    if max(map(os.path.getsize, files)) > 30e6: sys.exit("a file is too large to publish (32 MB)")
+    if len(files) > 600 or size > 180e6: sys.exit("too large: 600 files, 180 MB")   # one publish call takes 256 files and 64 MB, the rest goes in further calls
 
 
 if __name__ == "__main__": main()
