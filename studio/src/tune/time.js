@@ -1,4 +1,3 @@
-// The panel for time effects (../times.js): where, which one, how exactly, and the curve to draw. On the timeline they are shown and moved by bands.js.
 import { icon } from '../ui.js';
 import * as M from '../model.js';
 import * as T from '../times.js';
@@ -9,7 +8,6 @@ import { away, beats, listen } from './bands.js';
 
 const r5 = x => Math.round(x * 1e5) / 1e5 || 0, DEMO = { half: 8, gate: 1, trance: 4, pump: 3, back: 3, turn: 4, scratch: 2, cuts: 2, roll: 4, stutter: 1 };
 const STEPS = [[8, '8 beats'], [4, '4 beats'], [2, '2 beats'], [1, '1 beat'], [0.5, '1/2 beat'], [1 / 3, '1/3 beat'], [0.25, '1/4 beat'], [1 / 6, '1/6 beat'], [0.125, '1/8 beat'], [0.0625, '1/16 beat']], stepName = d => STEPS.find(s => Math.abs(s[0] - d) < 1e-3)?.[1] || beats(d);
-/** a small picture of an effect, made from its curves: the way through the sound, or the level as a surface */
 function picture(k) {
   const W = 72, H = 30, e = { k, t: 0, len: DEMO[k] || 1 }, move = Boolean(T.curves(e).p), n = 96, l = Array.from({ length: n }, (_, i) => T.heard(e, (i + 0.5) / n * e.len)).map(q => move ? q.beat : q.level), lo = move ? Math.min(...l) : 0, hi = move ? Math.max(...l) : 1, pt = l.map((y, i) => `${(4 + i / (n - 1) * (W - 8)).toFixed(1)},${(26 - (y - lo) / (hi - lo || 1) * 22).toFixed(1)}`);
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${move ? `<polyline class="tn-was" points="4,26 ${W - 4},4"/><polyline points="${pt.join(' ')}"/>` : `<polygon points="4,26 ${pt.join(' ')} ${W - 4},26"/>${Math.max(...l) ? '' : `<polyline points="4,25 ${W - 4},25"/>`}`}</svg>`;
@@ -30,18 +28,14 @@ export class Time extends Form {
     this.box.append(this.title, this.does, h('div', { className: 'tn-two' }, go, gone), this.nums, this.views, this.curve.el, this.hint, this.plain); this.listed = h('div', { className: 'tn-list' }); host.append(this.at, this.how, this.who, this.info, this.grid, this.box, this.listed);
     app.on(what => { if (what.has('week')) { this.place = null; this.much = null; this.on = T.WHOLE; this.spots.clear(); } if (what.has('sel') && app.state.sel.size && this.place && !/^(block|end)$/.test(this.place)) this.place = null; if (what.has('loop') && app.state.loop && !app.state.loop[2]) this.place = 'marked'; if (!this.busy && host.offsetParent && ['project', 'sel', 'loop', 'side', 'week', 'times'].some(k => what.has(k))) this.show(); });
   }
-  /** choose a place from outside: a menu */
   where(place) { this.place = place; if (this.app.state.times.length) this.app.set({ times: [] }); this.show(); this.at.s.focus({ preventScroll: true }); }
   get chosen() { return this.app.state.times.map(k => T.find(this.app.project, k)).filter(Boolean); }
   get blocks() { return [...this.app.state.sel].map(id => this.app.index.clips.get(id)).filter(Boolean); }
-  /** the places there are, by name */
   places() {
     const { app } = this, p = app.project, b = this.blocks, l = app.state.loop, out = []; if (b.length) { const name = b.length > 1 ? `${b.length} selected blocks` : `${app.index.pats.get(b[0].p).name}, bar ${barBeat(b[0].t, p)}`; out.push(['end', `The end of ${b.length > 1 ? `the ${name}` : `the block ${name}`}`], ['block', `${b.length > 1 ? `The ${name}` : `The block ${name}`}, all of it`]); }
     if (l && !l[2]) out.push(['marked', `The marked part, bar ${barBeat(l[0], p)} to ${barBeat(l[1], p)}`]); p.sections.forEach((s, i) => { if (s.t > 0) out.push([`before ${i}`, `Just before ${s.name}, bar ${barBeat(s.t, p)}`]); }); p.sections.forEach((s, i) => out.push([`section ${i}`, `${s.name}, all of it`])); return out;
   }
-  /** what to begin with: the selected block, the marked part, or right before the hook */
   usual(list) { const p = this.app.project, i = p.sections.findIndex(s => s.hook && s.t > 0), b = i > 0 ? `before ${i}` : p.sections.length > 1 ? 'before 1' : ''; return list.some(l => l[0] === 'end') ? 'end' : list.some(l => l[0] === 'marked') ? 'marked' : list.some(l => l[0] === b) ? b : list[0]?.[0]; }
-  /** the stretches meant: [{t, len, clip?}] */
   stretches() {
     const p = this.app.project, much = this.much ?? p.bar, [what, i] = String(this.place).split(' '), s = p.sections[+i], l = this.app.state.loop; if (what === 'block') return this.blocks.map(c => ({ t: 0, len: c.len, clip: c.id })); if (what === 'end') return this.blocks.map(c => { const len = Math.min(much, c.len); return { t: r5(c.len - len), len, clip: c.id }; });
     if (what === 'marked' && l) return [{ t: l[0], len: r5(l[1] - l[0]) }]; if (!s) return []; if (what === 'before') { const len = Math.min(much, s.t); return [{ t: r5(s.t - len), len }]; } return [{ t: s.t, len: s.len }];
@@ -50,7 +44,7 @@ export class Time extends Form {
   part(kind, s) { const { bar } = this.app.project; if (!T.KINDS[kind].fit || s.len <= 2 * bar + 1e-3) return s; return { ...s, t: kind === 'start' ? s.t : r5(s.t + s.len - bar), len: bar }; }
   use(kind) {
     const { app } = this, now = this.chosen, k = T.KINDS[kind]; if (app.readOnly) return; let keys = []; this.busy = true;
-    if (now.length) { app.edit(`time effect: ${k.name.toLowerCase()}`, p => now.reduce((q, f) => T.change(q, f.key, e => { const spot = this.spots.get(f.key), was = spot && this.part(e.k, spot), s = this.part(kind, was && Math.abs(was.t - e.t) + Math.abs(was.len - e.len) < 1e-3 ? spot : { t: e.t, len: e.len });   // the stretch it was put on, as long as it is still there
+    if (now.length) { app.edit(`time effect: ${k.name.toLowerCase()}`, p => now.reduce((q, f) => T.change(q, f.key, e => { const spot = this.spots.get(f.key), was = spot && this.part(e.k, spot), s = this.part(kind, was && Math.abs(was.t - e.t) + Math.abs(was.len - e.len) < 1e-3 ? spot : { t: e.t, len: e.len });
       return { t: s.t, len: s.len, k: kind, id: e.id, ...(e.track ? { track: e.track } : {}) }; }), p)); keys = now.map(f => f.key); }
     else { const l = this.stretches().filter(s => s.len > 0.02); this.busy = false; if (!l.length) return app.say('Choose where first'); this.busy = true; app.edit(`time effect: ${k.name.toLowerCase()}`, p => { keys = []; let q = p; for (const s of l) { const a = this.part(kind, s), e = { t: a.t, len: a.len, k: kind, ...(s.clip || this.on === T.WHOLE ? {} : { track: this.on }) }; let key; [q, key] = s.clip ? T.putOn(q, s.clip, e) : T.put(q, e); keys.push(key); this.spots.set(key, s); } return q; }); }
     this.busy = false; app.set({ times: keys }); this.show(); const f = this.chosen[0]; if (f && !now.length) { const v = app.views.song; v.reveal?.(f.t, f.t + f.len); app.say(`${k.name} at bar ${barBeat(f.t, app.project)}`, { label: 'Listen', run: () => listen(app, f.t) }, 3500); }
@@ -65,7 +59,6 @@ export class Time extends Form {
     this.box.hidden = !f; if (f) this.one(one, f, off, compound); const all = T.all(p), name = o => { const e = o.e, t = o.clip ? app.index.pats.get(o.clip.p).name : e.track ? app.index.tracks.get(e.track)?.name : 'Whole song'; return [`${T.KINDS[e.k].name}`, `Bar ${barBeat(o.t, p)}, ${beats(o.len)}, ${t}`]; };
     this.fresh(this.listed, all.length ? [h('h3', {}, 'In this song'), ...all.map(o => { const [a, b] = name(o), on = app.state.times.includes(o.key), e = h('button', { type: 'button', className: `tn-item${on ? ' on' : ''}`, onclick: () => { app.set({ times: on ? [] : [o.key], ...(on ? {} : { sel: new Set() }) }); if (!on) { const v = app.views.song; v.reveal?.(o.t, o.t + o.len); } } }, h('b', {}, a), h('span', {}, b)); e.setAttribute('aria-pressed', String(on)); return e; })] : []);
   }
-  /** the chosen effect: its numbers and its curve */
   one(all, f, off, compound) {
     const { app } = this, p = app.project, k = T.KINDS[f.e.k], { d, a } = T.settings(f.e), hand = Boolean(f.e.p || f.e.v), start = f.clip ? f.clip.t : 0, many = all.length > 1; this.title.textContent = many ? `${k.name}, ${all.length} times` : `${k.name}, bar ${barBeat(f.t, p)}`; this.does.textContent = `${k.does}.${T.reach(f.e) * 60 / p.bpm > T.LONGEST ? ' It looks back further than the 16 seconds that are kept: make it shorter.' : ''}`; this.gone.disabled = off;
     const pick = (label, items, v, set) => { const i = Math.max(items.findIndex(o => Math.abs(o[0] - v) < 1e-3), 0), s = h('select', { disabled: off, onchange: e => set(items[e.target.selectedIndex][0]) }, ...items.map((o, j) => h('option', { value: String(j) }, o[1]))); s.value = String(i); return h('label', { className: 'tn-pick' }, h('span', {}, label), s); }, sorted = l => [...new Set(l)].sort((x, y) => y - x);

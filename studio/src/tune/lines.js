@@ -1,9 +1,3 @@
-// The pitch lines of the notes in the piano roll (bend.js): drawn on every note that has one; while Slide is on (app.state.slide) also made and changed there with
-// mouse, pen or finger. A layer of the piano roll, see View.layers in view.js.
-//
-//   pull a note         the pitch leaves it where it was taken and arrives where it is let go; at its first pixels: it starts there and slides to its own pitch
-//   a round handle      a point of the line: move it. The little diamond between two points bends the way between them
-//   twice on a line     a new point; twice on a point: gone. Right click or a long touch on a point: a menu
 import { FONT, coarse, mix, tag } from '../view.js';
 import * as M from '../model.js';
 import * as B from '../bend.js';
@@ -11,25 +5,20 @@ import { glides } from '../compile.js';
 import { barBeat, inKey, noteName, snapTo } from '../theory.js';
 
 const HIGH = 108, INK = '#11181d', signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${+Math.abs(x).toFixed(2)}`;
-/** can this instrument slide? 'all' of its sounds, 'some', or 'none' */
 export function able(project, track, notes) {
   const used = new Set(notes?.length ? notes.map(n => n.x || 0) : track.voices.keys()), l = [...used].map(x => track.voices[x]).filter(Boolean).map(v => v.layers.some(la => glides(project, la)));
   return l.every(Boolean) ? 'all' : l.some(Boolean) ? 'some' : 'none';
 }
-/** the nearest pitch a line may have: a semitone, with the lock one of the key; free: any, by hundredths */
 export function pitchAt(app, n, free) { if (free) return Math.round(n * 100) / 100; const r = Math.round(n); if (!app.state.lock || inKey(r, app.key)) return r; for (const d of n > r ? [1, -1, 2] : [-1, 1, -2]) if (inKey(r + d, app.key)) return r + d; return r; }
 
 export class Lines {
-  constructor(app) { this.app = app; this.held = null; }   // held: the lines of the notes in hand, while they are pulled: Map note -> line
+  constructor(app) { this.app = app; this.held = null; }
   get on() { return this.app.state.slide && !this.app.readOnly; }
   voice(o, n) { return o.t.voices[n.x || 0]; }
   line(o, n) { return this.held?.get(n.i) ?? B.lineOf(this.voice(o, n), n); }
-  /** the height of a pitch on the screen: the middle of its row */
   y(v, o, n) { return v.y(HIGH - n - o.shift + 0.5); }
-  /** the pitch at this height */
   n(v, o, p) { return HIGH - p.row + 0.5 - o.shift; }
 
-  // ---- drawing
   paint(g, v) { const o = v.open; if (!o || o.drums) return this.marks(g, v, o); this.clipped(g, v, () => { for (const n of o.q.notes) if (!this.held?.has(n.i) && !v.drag?.which?.has(n.i)) this.draw(g, v, o, n); }); }
   front(g, v) {
     const o = v.open; if (!o || o.drums) return; if (this.held) this.clipped(g, v, () => { for (const n of o.q.notes) if (this.held.has(n.i)) this.draw(g, v, o, n); });
@@ -48,7 +37,6 @@ export class Lines {
     if (v.rowH >= 12 && at + w + 8 < x1) { g.fillStyle = mix(o.t.color, '#ffffff', this.chosen(n) ? 0.42 : 0); g.fillRect(at - 3, y + 2, w + 6, v.rowH - 4); g.fillStyle = '#161d22'; g.textBaseline = 'middle'; g.fillText(name, at, y + v.rowH / 2 - 0.5); }
     if (this.on && this.chosen(n) && !moving) this.handles(v, o, n, s).forEach(h => this.handle(g, h));
   }
-  /** a chosen note without a line shows where it can be taken */
   stubs(g, v, o, n) { for (const x of [v.x(n.t) + 5, v.x(n.t + n.l) - 6]) if (n.l * v.zx > 26) this.handle(g, { x, y: this.y(v, o, n.n), kind: 'stub' }); }
   handle(g, { x, y, kind }) {
     const r = kind === 'point' ? 5.5 : 4; g.beginPath(); if (kind === 'way') { g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath(); } else g.arc(x, y, r, 0, 7);
@@ -62,7 +50,6 @@ export class Lines {
     return out;
   }
 
-  // ---- what is where
   hit(p, v) {
     const o = v.open; if (!this.on || !o || o.drums || p.x < v.gutter || p.y < v.top || p.y > v.H - v.bottom || p.ev?.button === 1) return null; const reach = p.touch ? 20 : 9; let best = null, least = reach;
     for (const n of o.q.notes) if (this.chosen(n)) { const s = this.line(o, n); if (s) for (const h of this.handles(v, o, n, s)) { const d = Math.hypot(h.x - p.x, h.y - p.y) + (h.kind === 'way' ? 2 : 0) + (p.x < v.x(n.t) - 1 || p.x > v.x(n.t + n.l) + 1 ? reach / 2 : 0); if (d < least) { least = d; best = h; } } }
@@ -78,7 +65,6 @@ export class Lines {
   note(v, i) { return v.open.q.notes.find(n => n.i === i); }
   choose(i, more) { const S = this.app.state; if (!S.notes.has(i)) this.app.set({ notes: new Set(more ? [...S.notes, i] : [i]) }); }
 
-  // ---- doing
   press(h, p, v) {
     const { app } = this, o = v.open; this.choose(h.i, p.shift || p.ctrl); const n = this.note(v, h.i); if (!n) return null; const which = h.kind === 'body' ? v.picked(o) : [n];
     if (able(app.project, o.t, which) === 'none') { this.refuse(o); return null; }
@@ -88,7 +74,6 @@ export class Lines {
       const held = this.held; this.held = null; this.told = ''; v.redraw(); if (!done || !held) return; if (app.edit(held.size > 1 ? 'slide notes' : 'slide a note', r => M.bendNotes(r, id, new Set(held.keys()), (s, m) => held.get(m.i)))) this.hear(v, n.i);
     } }; v.redraw(); return d;
   }
-  /** pull a note: the line leaves it at the place where it was taken and arrives under the pointer */
   pull(h, p, v, o, n, lines) {
     const px = 1 / v.zx, edge = Math.min((p.touch ? 18 : 10) * px, n.l / 4), first = h.at < edge, last = h.at > n.l - edge, from = n.n + B.line(lines.get(n.i), h.at), y0 = this.n(v, o, p);
     return (m, free, snap) => {
@@ -104,7 +89,6 @@ export class Lines {
       const name = noteName(Math.round(to + o.shift), this.app.key); this.told = said && Math.abs(by) > 0.005 ? `${first ? 'from ' : 'to '}${name}${free ? ` ${signed(to - Math.round(to))}` : ''} (${signed(by)})` : 'its own pitch'; return out;
     };
   }
-  /** move one point of a line */
   shift(h, p, v, o, n, lines) {
     const s = lines.get(n.i), pts = s.p, [t0, up0] = pts[h.k], y0 = this.n(v, o, p); return (m, free, snap) => {
       const lo = h.k ? pts[h.k - 1][0] + 0.01 : 0, hi = h.k < pts.length - 1 ? pts[h.k + 1][0] - 0.01 : n.l, t = Math.min(Math.max(Math.abs(m.x - p.x) < 4 ? t0 : snap(t0 + (m.x - p.x) / v.zx), lo), hi);
@@ -112,7 +96,6 @@ export class Lines {
       this.told = `${noteName(Math.round(n.n + up + o.shift), this.app.key)} (${signed(up)}), ${barBeat(o.base + n.t + t, this.app.project)}`; return new Map([[n.i, { ...s, p: pts.map((q, k) => k === h.k ? [t, up, ...q.slice(2)] : q) }]]);
     };
   }
-  /** bend the way between two points */
   bow(h, p, v, o, n, lines) {
     const s = lines.get(n.i), q = s.p[h.k], up = q[1] > s.p[h.k - 1][1] ? 1 : -1, c0 = q[2] ?? 0; return m => { let c = Math.min(Math.max(c0 + (m.y - p.y) / 14 * up, -9), 9); if (Math.abs(c) < 0.4) c = 0; c = Math.round(c * 10) / 10; this.told = c ? c > 0 ? 'late' : 'early' : 'straight'; return new Map([[n.i, { ...s, p: s.p.map((x, k) => k === h.k ? [x[0], x[1], c] : x) }]]); };
   }

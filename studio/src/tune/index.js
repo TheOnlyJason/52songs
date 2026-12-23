@@ -1,4 +1,3 @@
-// Pitch and time: slides, bends and vibrato of notes (bend.js, lines.js), and time effects (../times.js, time.js, bands.js, curve.js). What there is: README.md here.
 import { icon } from '../ui.js';
 import * as M from '../model.js';
 import * as B from '../bend.js';
@@ -13,7 +12,6 @@ import { Tuning } from './tuning.js';
 import './ops.js';
 
 const round = (x, k = 1000) => Math.round(x * k) / k || 0, many = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
-/** the ready-made lines. make(project, loop, notes, {up, take}) -> project; up, take: what the two numbers mean for this one and where they begin (missing: it has none) */
 const line = fn => (p, id, which, v) => M.bendNotes(p, id, which, (s, n) => fn(s, n.l, v, n));
 export const READY = [
   { id: 'next', name: 'Into the next note', label: 'slide into the next note', pic: [[0, 0], [0.55, 0], [1, 7]], next: true, take: ['Time for the slide', 0.25], make: (p, id, which, { take }) => M.slideNotes(p, id, which, { take }) },
@@ -24,7 +22,6 @@ export const READY = [
   { id: 'shake', name: 'Vibrato', label: 'vibrato', pic: [[0, 0]], v: [0.25, 3], make: line((s, l) => B.SHAPES.shake(s, l)) },
   { id: 'none', name: 'Straight', label: 'straight notes', pic: [[0, 0]], make: line(() => undefined) },
 ];
-/** a small picture of a line: drawn from the line itself */
 function picture({ pic, v }) {
   const W = 72, H = 30, y = up => 15 - up * 1.4, pts = Array.from({ length: 49 }, (_, i) => { const x = i / 48, w = v ? Math.min(Math.max(x - v[0], 0) * 3, 1) * v[1] * Math.sin((x - v[0]) * 34) * (x > v[0]) : 0; return `${(4 + x * (W - 8)).toFixed(1)},${y(B.line({ p: pic }, x) + w).toFixed(1)}`; });
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="4" y="10" width="${W - 8}" height="10" rx="2"/><polyline points="${pts.join(' ')}"/></svg>`;
@@ -67,7 +64,6 @@ class Slides extends Form {
     const r = this.fits() ? READY.find(k => k.id === this.last.id) : null, v = r && this.v[r.id], set = k => x => { v[k] = x; this.use(r, true); };
     this.fresh(this.nums, r && !off ? [r.up && this.field(r.up[0], v.up, 'semitones', { step: 0.5, min: -B.FAR, max: B.FAR, set: set('up') }), r.take && this.field(r.take[0], v.take, 'beats', { step: 0.05, min: 0.02, max: 64, set: set('take') })].filter(Boolean) : []);
   }
-  /** every point of the line of one note, in numbers */
   list(a, off) {
     const n = a?.notes.length === 1 ? a.notes[0] : null, held = n && this.raw?.project === this.app.project && this.raw.i === n.i && this.raw.q === a.q.id ? this.raw.s : null, s = n && !off ? held || B.lineOf(a.t.voices[n.x || 0], n) : null;   // held: with points that make no difference just now, as long as they are being worked on
     this.points.hidden = !s; if (!s) return this.fresh(this.points, []); const { app } = this, up = (this.app.index.clips.get(app.state.clip)?.tr || 0) + (a.t.tr || 0);
@@ -83,7 +79,6 @@ class Slides extends Form {
   }
 }
 
-/** the panel: slides of notes, or time effects */
 class Panel {
   constructor(host, app, lines, voice) {
     const pages = [['slides', 'Slides', el => new Slides(el, app, lines)], ['time', 'Time effects', el => new Time(el, app)], ['voice', 'Voice', el => new Tuning(el, app, voice, () => app.shell.go('voice'))]], tabs = h('div', { className: 'seg tn-tabs', role: 'tablist' }); this.pages = new Map(); host.append(tabs);
@@ -93,7 +88,6 @@ class Panel {
   open(id) { this.on = id; for (const [k, p] of this.pages) { p.el.hidden = k !== id; p.b.setAttribute('aria-selected', String(k === id)); p.b.tabIndex = k === id ? 0 : -1; if (k === id) { p.live ||= p.make(p.el); (p.live.shown || p.live.show).call(p.live); } } }
   shown() { const l = this.pages.get(this.on).live; (l.shown || l.show).call(l); }
 }
-/** the mode in which the piano roll draws lines instead of moving notes */
 function slide(app, on, show) {
   if (on && app.readOnly) return app.say('This is the original. Switch to My version to change it.'); const o = app.views.notes?.open; if (on && o?.drums) return app.say('Hits slide with the buttons in Pitch and time'); if (on && o && able(app.project, o.t) === 'none') return app.say(cannot(o.t));
   app.set({ slide: on, ...(on ? { draw: false, ...(show ? { panel: 'notes', desk: 'notes' } : {}) } : {}) }); if (on && show && innerWidth < 1100) app.shell.hide(); if (on) app.say(matchMedia('(pointer: coarse)').matches ? 'Pull a note up or down to make it slide' : 'Slide: pull a note up or down from where the slide shall begin', { label: 'Done', run: () => slide(app, false) }, 5000);
