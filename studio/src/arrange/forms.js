@@ -99,7 +99,7 @@ function follow(M, sections, wanted) {
 function harmony(M, s) {
   if (!['verse', 'pre', 'bridge', 'break'].includes(s.kind) || !(M.of('chords').length + M.of('pad').length + M.of('bass').length) || M.own.some(t => t.track.kind === 'audio' && t.kit === null && t.part !== 'melody')) return null;
   const at = b => { const c = M.chord(b * M.bar); return c && { root: c.root, minor: c.pcs.has(mod(c.root + 3, 12)) && !c.pcs.has(mod(c.root + 4, 12)), name: c.name }; }, bars = Array.from({ length: M.bars }, (_, b) => at(b)); if (bars.some(c => !c)) return null;
-  const n = [4, 8, 16].find(k => M.bars % k === 0 && bars.every((c, b) => c.name === bars[b % k].name)); if (!n || new Set(bars.map(c => c.name)).size < 3) return null;
+  const n = [4, 8, 16].find(k => M.bars % k === 0 && bars.every((c, b) => c.name === bars[b % k].name)); if (!n || new Set(bars.map(c => c.root)).size < 3) return null;
   const size = n / 4, units = [0, 1, 2, 3].map(u => ({ u, home: bars[u * size].root === M.key.tonic, minor: bars[u * size].minor, bars: size === 1 ? [u, (u + n) % M.bars] : Array.from({ length: size }, (_, k) => u * size + k) })), away = units.filter(u => !u.home), lead = away.at(-1), home = units.find(u => u.home); if (away.length < 2) return null;
   const rest = first => units.filter(u => u !== first && u !== lead), minorKey = M.key.pcs.has(mod(M.key.tonic + 3, 12)); let round_;
   if (s.kind === 'verse') { if (!home || (size > 1 && home.u === 0)) return null; round_ = [home, ...(home.u === 0 ? rest(home).reverse() : rest(home)), lead]; } else if (s.kind === 'pre') { const o = away.filter(u => u !== lead); round_ = [o[0], o[1] || lead, o[0], lead]; } else { const other = rest(null).filter(u => !u.home), first = other.find(u => u.minor !== minorKey && u.u) || other.find(u => u.u) || other[0]; round_ = [first, ...rest(first), lead]; }
@@ -107,7 +107,7 @@ function harmony(M, s) {
 }
 function section(p, M, f, s, list, i) {
   const { play, with: ways, end } = cast(M, f, s, list, i), rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, order = harmony(M, s), peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');   // a short section ends where the take ends, so that its chords lead on
-  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? 1.06 : LEVELS[s.kind] ?? 1 };
+  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? (Object.values(ways || {}).some(w => w.includes('enter')) ? 1.12 : 1.06) : LEVELS[s.kind] ?? 1 };
 }
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;
