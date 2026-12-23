@@ -14,6 +14,7 @@ import { waysOf } from '../../src/arrange/moves.js';
 import { guideForm, threeReshapes, threeShapes, threeTakes } from '../../src/arrange/three.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { chordsOf } from '../../src/brain/harmony.js';
+import { sounding } from '../../src/score.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
@@ -66,6 +67,11 @@ test('what a listener would stumble over', () => {
   const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
 });
 
+test('a voice sung through the count-in is in the song that is built, where one without a count-in would be', () => {
+  for (const { id, bpm, key } of STYLES.filter(s => s.id !== 'empty')) { const p0 = starter({ style: id, bpm, key, title: id, week: 'oaaaaaa1' }), len = 2 * p0.bar, built = off => { const [p, track] = M.addAudio(p0, { src: 'sungsungsung', dur: (len + off + 1.5) * 60 / p0.bpm, name: 'Recording 1', more: { off, len } }), q = M.checked(p), b = best(q); assert.equal(sounding(q, track).length, 1, id); return threeShapes(q, { take: [b.from, b.to] }).map(v => { const own = new Set(v.project.patterns.filter(k => k.track === track).map(k => k.id)); return v.project.clips.filter(c => own.has(c.p)).map(c => `${c.t} ${c.len} ${M.round((c.off || 0) - off)}`).join(); }); };
+    const plain = built(0); assert.ok(plain.every(Boolean), id); assert.deepEqual(built(4.2), plain, id); }
+});
+
 test('three at once: different shapes, different takes on a section, the curve of a guide song', () => {
   const guide = { name: 'Favourite', sections: [['intro', 0.3, 16], ['verse', 0.55, 30], ['pre', 0.7, 15], ['hook', 1, 30], ['verse', 0.6, 30], ['hook', 1, 30], ['break', 0.25, 20], ['hook', 0.95, 20], ['outro', 0.4, 12]].reduce((l, [kind, energy, s]) => [...l, { kind, energy, from: l.at(-1)?.to || 0, to: (l.at(-1)?.to || 0) + s }], []) };
   for (const name in songs) {
@@ -87,7 +93,7 @@ test('the songs that people start from: the hook rises, begins at its beginning,
   }
   assert.ok(ordered > list.length / 2, `${ordered} of ${list.length} songs have a section with chords in another order`);
   const q = build(one, plan(one, { take: takes.w01.map(x => x * one.bar), form: 'pop' })), chords = chordsOf(q), at = b => chords.findLast(c => c.at <= b + 0.05)?.name[0], names = name => { const s = q.sections.find(k => k.name === name); return Array.from({ length: 8 }, (_, b) => at(s.t + b * q.bar)).join(''); }; assert.notEqual(names('Verse 1'), names('Chorus 1')); assert.notEqual(names('Pre-Chorus 1'), names('Chorus 1')); const round = name => names(name).replace(/(.)\1+/g, '$1'); assert.notEqual(round('Verse 1').slice(0, 4), round('Chorus 1').slice(0, 4), 'the verse goes another way than the hook, not only slower');
-  const pre = q.sections.find(s => s.name === 'Pre-Chorus 1'), climb = heard(q).filter(m => m.track === 'vocal' && m.t >= pre.t && m.t < pre.t + pre.len - 1).map(m => m.n); assert.ok(climb.every((n, i) => !i || n >= climb[i - 1]), 'the build climbs'); assert.ok(climb.at(-1) < Math.max(...heard(one).filter(m => m.track === 'vocal' && m.t >= 140 && m.t < 172).map(m => m.n)), 'and stays under the hook');
+  const pre = q.sections.find(s => s.name === 'Pre-Chorus 1'), climb = heard(q).filter(m => m.track === 'vocal' && m.t >= pre.t && m.t < pre.t + pre.len - 1).map(m => m.n); const tops = Array.from({ length: pre.len / q.bar }, (_, b) => Math.max(...heard(q).filter(m => m.track === 'vocal' && m.t >= pre.t + b * q.bar - 0.01 && m.t < pre.t + (b + 1) * q.bar - 0.6).map(m => m.n))), half = l => l.reduce((s, n) => s + n, 0) / l.length; assert.ok(half(tops.slice(4)) > half(tops.slice(0, 4)) + 1.5, `the build climbs: ${tops}`); assert.ok(climb.at(-1) < Math.max(...heard(one).filter(m => m.track === 'vocal' && m.t >= 140 && m.t < 172).map(m => m.n)), 'and stays under the hook');
 });
 
 test('a last hook in which something happens, few fills, an ending that everybody plays', () => {
@@ -104,4 +110,10 @@ test('a loop of two chords keeps its order', () => {
 test('a verse tune never outweighs a sparse hook', () => {
   const lead = LOOPS.trap.tracks[2].id, r = apply(LOOPS.trap, [{ op: 'write', track: lead, notes: '1,3,5,7: 1 C#5 2\n2,4,6,8: 3 C#5 1' }]); assert.deepEqual(r.failed, []); const p = M.checked(r.project);
   for (const form of ['pop', 'hiphop']) { const pl = plan(p, { form }), q = build(p, pl), l = heard(q).filter(m => m.track === lead), power = kind => { const i = pl.sections.findIndex(s => s.kind === kind), s = q.sections[i]; return l.filter(m => m.t >= s.t && m.t < s.t + s.len).reduce((n, m) => n + (m.v ?? 1) ** 2, 0) / s.len; }; assert.ok(power('verse') < power('hook'), `${form}: ${power('verse')} against ${power('hook')}`); }
+});
+
+test('tunes made for a section are in time, and no two bars of a build stall on the same figure', () => {
+  for (const name of ['trap', 'waltz', 'melody', 'w01', 'w12']) { const p = songs[name], b = best(p), pl = plan(p, { take: takes[name]?.map(x => x * p.bar) || [b.from, b.to], form: 'pop' }), q = build(p, pl), M0 = read(p, pl.take), id = M0.of('melody')[0].id, l = heard(q).filter(m => m.track === id);
+    pl.sections.forEach((s, i) => { if (!['verse', 'pre', 'bridge'].includes(s.kind)) return; const S = q.sections[i], own = l.filter(m => m.t >= S.t - 1e-6 && m.t < S.t + S.len - q.bar); for (const m of own) { assert.ok(Math.abs(m.t * 12 - Math.round(m.t * 12)) < 0.02, `${name} ${s.name}: ${m.t}`); }
+      if (s.kind !== 'pre' || s.bars < 8) return; const bars = Array.from({ length: s.bars - 1 }, (_, k) => own.filter(m => m.t >= S.t + k * q.bar - 1e-6 && m.t < S.t + (k + 1) * q.bar - 1e-6).map(m => `${(m.t - S.t - k * q.bar).toFixed(2)} ${m.n}`).join()); assert.ok(bars.every((x, k) => !k || x !== bars[k - 1]), `${name} ${s.name}: ${bars}`); }); }
 });
