@@ -28,7 +28,7 @@ export function reordered(x, y) {
 // ---------------------------------------------------------------- what sounds
 /** every sound of the song with a mark that is the same exactly when it sounds the same; the tempo and the mixer do not count */
 const sounds = known(p => {
-  const x = index(p), tones = new Map(); return compile({ ...p, bpm: 120 }).notes.map(n => { const unit = typeof n.unit === 'number' ? n.unit : +/\/(\d+)@/.exec(n.unit)[1], text = JSON.stringify(n.layers); if (!tones.has(text)) tones.set(text, tones.size); const t = x.tracks.get(n.track); return { t: n.t, end: Math.min(n.end, n.t + Math.max(n.note.l, 0.25)), track: n.track, clip: n.clip, i: n.note.i, n: n.n, l: n.note.l, row: t.voices[n.note.x || 0]?.row ?? 0, key: `${n.track}|${unit}|${n.note.w || ''}|${text}` }; });
+  const x = index(p), tones = new Map(); return compile({ ...p, bpm: 120 }).notes.map(n => { const unit = typeof n.unit === 'number' ? n.unit : +/\/(\d+)@/.exec(n.unit)[1], text = JSON.stringify(n.layers); if (!tones.has(text)) tones.set(text, tones.size); const t = x.tracks.get(n.track); return { t: n.t, end: t.kind === 'drums' ? n.t + 0.1 : Math.min(n.end, n.t + Math.max(n.note.l, 0.25)), track: n.track, clip: n.clip, i: n.note.i, n: n.n, l: n.note.l, row: t.voices[n.note.x || 0]?.row ?? 0, key: `${n.track}|${unit}|${n.note.w || ''}|${text}` }; });
 });
 const spot = t => Math.round(t * 500 + 0.137), audible = p => { const solo = p.tracks.some(t => t.solo); return t => !t.mute && (!solo || Boolean(t.solo)); };
 /** the sounds of x that y does not have at the same place of the song */
@@ -41,7 +41,7 @@ export const reset = (x, y) => { const Y = index(y).tracks, on = audible(x), was
 
 /** stretches, whole bars, of what lies in `list` [[from, to]]; those less than two bars apart are one */
 export function bars(p, list) {
-  const out = []; for (const [a, b] of [...list].sort((m, n) => m[0] - n[0])) { const f = Math.max(Math.floor(a / p.bar + EPS) * p.bar, 0), t = Math.max(Math.ceil(b / p.bar - EPS) * p.bar, f + p.bar), l = out.at(-1); if (l && f <= l[1] + p.bar + EPS) l[1] = Math.max(l[1], t); else out.push([f, t]); } return out;
+  const out = []; for (const [a, b] of [...list].sort((m, n) => m[0] - n[0])) { const f = Math.max(Math.floor(a / p.bar + EPS) * p.bar, 0), t = Math.max(Math.ceil((b - 0.3) / p.bar) * p.bar, f + p.bar), l = out.at(-1); if (l && f <= l[1] + p.bar + EPS) l[1] = Math.max(l[1], t); else out.push([f, t]); } return out;
 }
 /**
  * What x has and y has not. {clips: block id -> 'new' | 'changed', notes: Set of 'block id note number', tracks: ids of instruments set differently, sections: numbers -> 'new' | 'moved' | 'longer',
