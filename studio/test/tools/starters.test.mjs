@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as M from '../../src/model.js';
 import { STYLES, METERS, build, line } from '../../src/rack/styles.js';
 import { SCALE, SAMPLES } from '../../src/rack/voices.js';
+import { KITS } from '../../src/rack/kits.js';
 import { parseKey } from '../../src/theory.js';
 import { sounding } from '../../src/score.js';
 import { compile } from '../../src/compile.js';
@@ -31,5 +32,8 @@ test('no two styles share tempo, kick, snare or bass line', () => {
   for (const s of STYLES.slice(1)) { once('kit', s.kit.slice(0, 2).map(r => r[2]).join(' / '), s.id); once('bass', s.parts.find(p => p.role === 'bass').line, s.id); once('bpm', s.bpm, s.id); }
 });
 test('what the page has to load for them is listed, and the scales are the engine\'s', () => {
-  const needs = file('../../src/rack/needs.json'), info = file('../../data/synthinfo.json'); assert.deepEqual(needs, { defs: Object.keys(SCALE).sort(), samples: Object.keys(SAMPLES).sort() }); for (const k in SCALE) assert.deepEqual([...SCALE[k]].sort(), [...info[k].scale].sort(), k);
+  const needs = file('../../src/rack/needs.json'), info = file('../../data/synthinfo.json'); const kits = Object.values(KITS), all = (k, own) => [...new Set([...Object.keys(own), ...kits.flatMap(x => Object.keys(x[k]))])].sort(); assert.deepEqual(needs, { defs: all('scale', SCALE), samples: all('samples', SAMPLES) }); for (const k in SCALE) assert.deepEqual([...SCALE[k]].sort(), [...info[k].scale].sort(), k);
+});
+test('the library sounds among them are the ones of the library: else run node tools/studio_kits.mjs', () => {
+  const lib = new Map(file('../../src/sounds/library.json').sounds.map(s => [s.id, s])), used = new Set(STYLES.flatMap(s => s.kit.map(r => r[1])).filter(id => id.includes('-'))); assert.deepEqual(Object.keys(KITS).sort(), [...used].sort()); for (const id in KITS) assert.deepEqual(KITS[id].voice, lib.get(id).voice, id); const p = build({ style: 'trap', bpm: 60 }), t = p.tracks.find(k => k.kind === 'drums'); assert.equal(t.sounds[0], 'kick-trap'); const a = lib.get('kick-trap').voice.layers[0].a.release, b = t.voices[0].layers[0].a.release; assert.ok(b === a || Math.abs(b * 2 - a) < 1e-3);
 });

@@ -15,7 +15,8 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 | `tap.js` | where a tap goes in the loop (`placed`), how it stands there (`tapInto`), and a constant delay of the device (`Lag`); pure |
 | `feel.js` | "Groove like": `feelOf` a stretch of any song, `withFeel` on a loop; pure |
 | `styles.js` | the 16 styles to start from, as text one can read, and `build()`, which makes a project of one in any key, tempo and meter |
-| `voices.js` | the sounds of the styles; `needs.json` lists what the page has to load for them |
+| `kits.js` | drums of the sound library as the styles use them, frozen so that a starter stays as it was measured; written by `node tools/studio_kits.mjs`, together with `needs.json` |
+| `voices.js` | the other sounds of the styles; `needs.json` lists what the page has to load for them |
 | `style.css` | its looks; `.narrow` is the phone layout |
 
 ## What to know before changing something
