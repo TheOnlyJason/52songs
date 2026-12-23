@@ -10,7 +10,7 @@ export function together(riff, o = {}, more = {}) {
   const P = person(riff, { bpm: typeof riff === 'string' ? TEMPO[riff] : riff.bpm, ...o }), jam = new Jam({ seed: o.seed || 1 }), out = [], you = [], end = o.seconds || 40, ups = [];
   const band = t => { if (!jam.clock || !jam.on.drums) return null; const b = Math.round(jam.beatOf(t)), k = P.beats.findLast(x => x[1] <= t + 0.02); if (!k) return null; const d = jam.timeOf(b) - k[1], p = P.p(); return ((d + p / 2) % p + p) % p - p / 2; };
   for (let now = 0; now < end; now += TICK) {
-    for (const e of P.until(now, band)) { you.push(e); ups.push([e.t + e.len, e.n]); jam.down(e.t, e.n, e.v); } for (let i = ups.length - 1; i >= 0; i--) if (ups[i][0] < now) { jam.up(...ups[i]); ups.splice(i, 1); } more.each?.(jam, now, P); for (const e of jam.plan(now + AHEAD, now)) out.push({ ...e, late: e.t < now ? now - e.t : 0 });
+    for (const e of P.until(now, band)) { you.push(e); const again = ups.findIndex(u => u[1] === e.n); if (again >= 0) { jam.up(e.t, e.n); ups.splice(again, 1); } ups.push([e.t + e.len, e.n]); jam.down(e.t, e.n, e.v); } for (let i = ups.length - 1; i >= 0; i--) if (ups[i][0] < now) { jam.up(...ups[i]); ups.splice(i, 1); } more.each?.(jam, now, P); for (const e of jam.plan(now + AHEAD, now)) out.push({ ...e, late: e.t < now ? now - e.t : 0 });
   }
   return { jam, out, you, P, end };
 }

@@ -78,7 +78,7 @@ export class Jam {
   knownAt(b) { const h = this.chords; return h.list[Math.floor(mod(b - this.one, this.size) / h.half + 1e-6) % h.list.length]; }
   /** the chord of a beat, or null as long as the band has to hear it first */
   chordOf(b) {
-    if (!this.chords) return null; const own = this.boss.chordAt(b); if (own) return own; const head = b - mod(b - this.one, this.bar), now = this.beatOf(this.now), known = this.knownAt(b); if (!this.chordal) return known; const loose = b - Math.max((this.you?.quiet ?? 0) - 1, 0) - (this.proved ?? -99) > 6 || b - (this.missed ?? -99) < 4 * this.bar, said = head <= now + 0.15 ? this.heard(head, b + 0.5) : null;
+    if (!this.chords) return null; const own = this.boss.chordAt(b); if (own) return own; const head = b - mod(b - this.one, this.bar), now = this.beatOf(this.now), known = this.knownAt(b); if (!this.chordal) return known; const loose = Math.min(b, now + 1) - Math.max((this.you?.quiet ?? 0) - 1, 0) - (this.proved ?? -99) > 6 || b - (this.missed ?? -99) < 4 * this.bar, said = head <= now + 0.15 ? this.heard(head, b + 0.5) : null;
     if (said) { const low = Math.min(...this.notes.slice(-24).filter(m => m.b > head - 0.15 && m.b < b).map(m => m.n)); return !loose && mod(low, 12) === known.root ? known : said; } return loose ? this.guess : known;
   }
   /** where the bar begins: strong, low and long notes, and the note everything started with */
