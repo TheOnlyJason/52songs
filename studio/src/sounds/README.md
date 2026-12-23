@@ -69,6 +69,10 @@ A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 
 - `find(..., {taste})`: `taste(what)` as in `app.brain`; the sound somebody goes back to comes a little higher and says so. What they use is told to the Brain once it has stayed for 12 s.
 - A new instrument arrives finished (`placed()` in `try.js`): as loud against the library as the song's other instruments are (`fitLevel`: the middle of them, backing voices left out, with headroom for its peaks); a bass ducks 4 dB under the kick, the others leave out what is under 90 Hz; held chords step back 3 dB around 2.5 kHz when the song has a lead vocal; single lines go 25 % to the emptier side.
+- "Add the notes you heard" writes the part for the whole loop or section the sound was tried in (`wholePart()`), not from the playhead. A new instrument is judged by the notes it would get (`phrase()`), not by those of the open loop.
+- `firstSound()`: an instrument gets back the sound it had in the original; offered in the menu "What the sound is for".
+- "Use it" changes the song at once, like any edit of the person's own; only what Claude does goes through Before and After.
+- Without words the panel offers what the song lacks: a bass, chords, drums.
 - While a sound is heard, the up and down arrow keys play the one before or after it.
 - Operations: `sound`, `add_track`, `shape {track, brighter, longer, dirtier, wider}`.
 

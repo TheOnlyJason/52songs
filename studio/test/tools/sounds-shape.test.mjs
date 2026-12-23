@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import * as M from '../../src/model.js';
 import { compile } from '../../src/compile.js';
 import * as S from '../../src/sounds/index.js';
-import { placed } from '../../src/sounds/try.js';
+import { apply } from '../../src/ops.js';
+import { character, find } from '../../src/sounds/find.js';
+import { firstSound, placed, wholePart } from '../../src/sounds/try.js';
 import { canLast, knobsOf, plainAgain, setKnob } from '../../src/sounds/shape.js';
 
 const file = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))); S.load(file('../../src/sounds/library.json')); const songs = ['01', '12'].map(w => M.prepare(file(`../../songs/w${w}.json`))), track = (p, id) => M.index(p).tracks.get(id);
@@ -21,3 +23,17 @@ test('longer is longer, shorter is shorter, notes start where they did', () => {
 test('another sound starts without the knobs of the one before, the other effects stay', () => {
   let p = setKnob(setKnob({ ...songs[0], scale: { ...songs[0].scale, fx_studio_wide: [] } }, 'bass', 'dirt', 0.5), 'bass', 'long', 0.5); p = M.setTrack(p, 'bass', { rack: [...track(p, 'bass').rack, { i: 9, fx: 'studio_wide', a: { mix: 0.5 } }] }); const [q] = S.put(p, 'bass', '808-deep'), t = track(q, 'bass'); assert.deepEqual(knobsOf(t), { bright: 0, dirt: 0, wide: 0, long: 0 }); assert.deepEqual(t.rack.map(x => x.fx), ['studio_wide']); M.checked(q); assert.deepEqual(knobsOf(track(plainAgain(p, 'bass'), 'bass')), { bright: 0, dirt: 0, wide: 0, long: 0 });
 });
+
+test('the notes that were heard go through the whole section, loop or song', () => {
+  const s = songs[0].sections.find(s => /chorus/i.test(s.name)), a = wholePart(songs[0], S.get('bass-saw'), s.t + songs[0].bar * 2, null); assert.deepEqual([a.from, a.to, a.name], [s.t, s.t + s.len, s.name]); assert.ok(a.notes[0].t < 1e-6 && a.notes.at(-1).t > s.len - songs[0].bar * 1.01);
+  const b = wholePart(songs[0], S.get('bass-saw'), 50, [40, 56]); assert.deepEqual([b.from, b.to, b.name], [40, 56, 'the loop']); let p = { ...M.emptySong({ bpm: 100 }), length: 32 }, q; p = { ...p, sections: [{ ...p.sections[0], t: 0, len: 32 }] }; const c = wholePart(p, S.get('bass-saw'), 9, null); assert.deepEqual([c.from, c.to, c.name], [0, 32, 'the whole song']);
+});
+test('an instrument gets its first sound back', () => {
+  const p = songs[0], [q] = placed(p, S.get('bass-acid'), { track: 'bass' }), r = firstSound(setKnob(q, 'bass', 'long', 0.5), p, 'bass'); assert.deepEqual(track(r, 'bass').voices, track(p, 'bass').voices); assert.equal(track(r, 'bass').sound, track(p, 'bass').sound); assert.equal(firstSound(p, p, 'bass'), null); M.checked(r); compile(r);
+});
+test('a bass that is not there yet is judged by the notes it will play, and results differ in words', () => {
+  let p = { ...M.emptySong({ bpm: 100 }), length: 32 }, id, pat; [p, id] = placed(p, S.get('lead-saw'), null); [p, pat] = M.addPattern(p, id, 32, 'tune'); p = M.addClip(M.setNotes(p, pat, [75, 74, 72, 70, 67, 72, 74, 75].map((n, i) => ({ t: i * 4, n, l: 3, i }))), pat, 0)[0];
+  const l = find('bass that fits this melody', { project: p, track: id }); assert.ok(l.length && !l.seat); for (const x of l) assert.doesNotMatch(x.why, /too high|D#5/); assert.doesNotMatch(l.shared, /too high/);
+  const d = find('dark 808', { project: songs[0], limit: 8 }).map(x => x.why); assert.ok(new Set(d.map(w => w.replace(/[\d.]+/g, ''))).size > d.length / 2, d.join(' | ')); assert.ok(character(S.get('808-deep')).length);
+});
+test('a sound for some bars only is refused, not done everywhere', () => { for (const op of [{ op: 'sound', track: 'Bass', sound: '808-deep', bars: 'Verse 2' }, { op: 'shape', track: 'Bass', dirtier: 0.3, bars: '1-4' }]) { const r = apply(songs[0], [op]); assert.equal(r.failed.length, 1); assert.equal(r.project, songs[0]); } });

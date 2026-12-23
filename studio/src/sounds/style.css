@@ -33,10 +33,11 @@
 @media (pointer: coarse) {
   .sounds .shape summary { padding: 12px 2px; } .sounds .shape input, .sounds .shape .reset { height: 44px; }
   .sounds input[type=search] { height: 44px; font-size: 16px; } .sounds .pick { height: 44px; } .sounds .hear { min-height: 48px; } .sounds .use, .sounds .opt, .sounds .like button { height: 44px; min-width: 44px; } .sounds .rest { height: 44px; }
-  .sounds .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding-inline: 12px; scrollbar-width: none; } .sounds .chips button { flex: none; height: 40px; padding: 0 12px; font-size: 14px; } .sounds .how button { height: 40px; padding: 0 11px; }
+  .sounds .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding-inline: 12px 40px; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, #000 36px); } .sounds .chips button { flex: none; height: 40px; padding: 0 12px; font-size: 14px; } .sounds .how button { height: 40px; padding: 0 11px; }
 }
 @media (max-height: 560px) { .sounds .top { position: static; } }
 .sounds .shared { margin: 4px 12px 2px; color: var(--dim); font-size: 13px; line-height: 1.4; } .sounds .shared[hidden] { display: none; }
 .sounds .use:disabled { opacity: 1; color: var(--dim); background: none; border-color: transparent; box-shadow: none; }
 .sounds .adding { margin: 6px 12px; font-size: 14px; } .sounds .adding[hidden] { display: none; }
 .sounds.drop, .sounds .drop { outline: 2px dashed var(--go); outline-offset: -4px; }
+.sounds .missing { margin: 4px 12px 8px; padding: 0; mask-image: none; flex-wrap: wrap; }
