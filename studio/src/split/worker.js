@@ -9,7 +9,7 @@ onmessage = ({ data: { left, right, want, ports, per, like } }) => {
     const got = ({ data: { i, k, mask } }) => {
       try {
         const m = waiting.get(i); m[k] = mask; while (done < s.pieces) { const n = waiting.get(done); if (!n || n.filter(Boolean).length < 4) break; s.take(done, n); waiting.delete(done); done++; postMessage({ done, of: s.pieces }); send(); }
-        if (done === s.pieces && !waiting.has(-1)) { waiting.set(-1, []); postMessage({ listening: true }); let found = null; try { const parts = Object.fromEntries(want.map((k, i) => [k, s.out[i]])); found = find(parts, { per, like }); found.sections = found.tempo ? sectionsOf(parts, { bpm: found.tempo.bpm, bar: found.bar, per }) : []; } catch (e) { console.warn(`split: ${e.stack || e}`); } const files = s.files(); postMessage({ files, found, scale: s.scale, over: s.over }, Object.values(files)); }
+        if (done === s.pieces && !waiting.has(-1)) { waiting.set(-1, []); postMessage({ listening: true }); let found = null; try { const parts = Object.fromEntries(want.map((k, i) => [k, s.out[i]])); found = find(parts, { per, like, felt: true }); found.sections = found.tempo ? sectionsOf(parts, { bpm: found.tempo.bpm, bar: found.bar, per: found.per }) : []; } catch (e) { console.warn(`split: ${e.stack || e}`); } const files = s.files(); postMessage({ files, found, scale: s.scale, over: s.over }, Object.values(files)); }
       } catch (e) { postMessage({ error: String(e?.message || e) }); }
     };
     for (const p of ports) p.onmessage = got; if (s.silent) throw new Error('silent'); send();

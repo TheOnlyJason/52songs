@@ -1,9 +1,9 @@
 import { FFT, hann } from './core.js';
 import { chroma } from './find.js';
 
-const PRICE = 1.5;
+const PRICE = 0.4, LEAST = 4, SAME = 0.2;
 
-const NAMES = { intro: 'Intro', hook: 'Chorus', part: 'Part', outro: 'Outro' };
+const NAMES = { intro: 'Intro', hook: 'Chorus', outro: 'Outro' };
 
 const BANDS = 7, SIZE = 2048;
 function bars(parts, spans, rate) {
@@ -17,17 +17,17 @@ const apart = (a, b) => a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0), mean = l 
 function cut(rows) {
   // what changes from bar to bar inside a loop is no border: four bars against the next four
   const n = rows.length, news = b => { const r = Math.min(4, b, n - b); return Math.sqrt(apart(mean(rows.slice(b - r, b)), mean(rows.slice(b, b + r)))) * (r < 4 ? 0.8 : 1); }, change = Array.from({ length: n }, (_, b) => b && b < n ? news(b) : 0), usual = [...change].sort((a, b) => a - b)[n >> 1], strong = Math.max(...change) || 1, gain = b => (change[b] - PRICE * usual) / strong;
-  const best = [0], from = [0]; for (let b = 1; b <= n; b++) { best[b] = -Infinity; for (let a = Math.max(b - 40, 0); a < b; a++) { const l = b - a, odd = l % 8 === 0 ? 0 : l % 4 === 0 ? 0.03 : l % 2 === 0 ? 0.12 : 0.2, c = best[a] + (b < n ? gain(b) : 0) - odd - (l < 4 ? 0.4 : l < 6 ? 0.1 : l > 16 ? 0.02 * (l - 16) : 0); if (c > best[b]) { best[b] = c; from[b] = a; } } }
+  const best = [0], from = [0]; for (let b = 1; b <= n; b++) { best[b] = -Infinity; for (let a = Math.max(b - 40, 0); a < b; a++) { const l = b - a, odd = l % 8 === 0 ? 0 : l % 4 === 0 ? 0.03 : l % 2 === 0 ? 0.12 : 0.2, c = best[a] + (b < n ? gain(b) : 0) - 2 * odd - (l < LEAST ? 9 : l < 6 ? 0.1 : l > 16 ? 0.02 * (l - 16) : 0); if (c > best[b]) { best[b] = c; from[b] = a; } } }
   const out = []; for (let b = n; b > 0; b = from[b]) out.unshift([from[b], b]);
   // the last chord ringing out is no section
-  if (out.length > 1 && out.at(-1)[1] - out.at(-1)[0] < 3) { const [, end] = out.pop(); out.at(-1)[1] = end; } return out;
+  if (out.length > 1 && out.at(-1)[1] - out.at(-1)[0] < LEAST) { const [, end] = out.pop(); out.at(-1)[1] = end; } return out;
 }
 
 export function sectionsOf(parts, { bpm, bar = 0, per = 4, rate = 44100 }) {
   const n = Object.values(parts)[0].length / 2 / rate, long = per * 60 / bpm, count = Math.floor((n - bar) / long + 0.3); if (count < 8) return [];
   const spans = Array.from({ length: count }, (_, b) => [bar + b * long, bar + (b + 1) * long]), of = bars(parts, spans, rate), rows = of.map(r => [...r.full, ...r.tone.map(v => v * 1.5)]), list = cut(rows).map(([a, b]) => ({ a, b, tone: mean(of.slice(a, b).map(r => r.tone)), full: mean(of.slice(a, b).map(r => r.full)) }));
-  for (const s of list) s.power = of.slice(s.a, s.b).reduce((x, r) => x + r.power, 0) / (s.b - s.a); const kinds = []; for (const s of list) { const same = kinds.find(k => apart(k[0].tone, s.tone) < 0.16 && apart(k[0].full, s.full) < 2.2); if (same) { same.push(s); s.kind = kinds.indexOf(same); } else { kinds.push([s]); s.kind = kinds.length - 1; } }
-  for (let i = list.length - 1; i > 0; i--) if (list[i].kind === list[i - 1].kind) { list[i - 1].b = list[i].b; list.splice(i, 1); } if (list.length < 2) return [];
-  const weight = k => k.reduce((s, x) => s + x.power, 0) / k.length + (k.length > 1 ? 0.35 : 0), hook = kinds.indexOf([...kinds].sort((a, b) => weight(b) - weight(a))[0]), met = {};
-  return list.map((s, i) => { const kind = i === 0 && s.kind !== hook ? 'intro' : i === list.length - 1 && list.length > 2 && s.kind !== hook ? 'outro' : s.kind === hook ? 'hook' : 'part'; met[kind] = (met[kind] || 0) + 1; return { at: bar + s.a * long, to: bar + s.b * long, kind, name: kind === 'intro' || kind === 'outro' ? NAMES[kind] : `${NAMES[kind]} ${met[kind]}` }; });
+  for (const s of list) s.power = of.slice(s.a, s.b).reduce((x, r) => x + r.power, 0) / (s.b - s.a); const kinds = [], unlike = (x, y) => 3 * apart(x.tone, y.tone) + apart(x.full, y.full), pairs = list.flatMap((x, i) => list.slice(i + 1).map(y => unlike(x, y))).sort((x, y) => x - y), usual = pairs[pairs.length >> 1] || 0; for (const s of list) { const same = kinds.find(k => unlike(k[0], s) < SAME * usual); if (same) { same.push(s); s.kind = kinds.indexOf(same); } else { kinds.push([s]); s.kind = kinds.length - 1; } }
+  if (list.length < 2) return [];
+  const weight = k => k.reduce((s, x) => s + x.power, 0) / k.length + (k.length > 1 ? 0.35 : 0), hook = kinds.indexOf([...kinds].sort((a, b) => weight(b) - weight(a))[0]), met = {}, letters = [], letter = k => { if (!letters.includes(k)) letters.push(k); const same = met[`letter ${k}`] = (met[`letter ${k}`] || 0) + 1; return `Part ${String.fromCharCode(65 + letters.indexOf(k) % 26)}${same > 1 ? ` ${same}` : ''}`; };
+  return list.map((s, i) => { const kind = i === 0 && s.kind !== hook ? 'intro' : i === list.length - 1 && list.length > 2 && s.kind !== hook ? 'outro' : s.kind === hook ? 'hook' : 'part'; met[kind] = (met[kind] || 0) + 1; return { at: bar + s.a * long, to: bar + s.b * long, kind, name: kind === 'intro' || kind === 'outro' ? NAMES[kind] : kind === 'hook' ? `${NAMES.hook} ${met.hook}` : letter(s.kind) }; });
 }

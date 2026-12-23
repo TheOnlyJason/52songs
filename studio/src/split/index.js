@@ -72,7 +72,7 @@ class Panel {
     if (!window.claude?.use) save.hidden = true;
   }
   facts() {
-    const f = this.result.found, t = f?.tempo, said = []; if (t) said.push(`${t.bpm} BPM${t.sure < 0.35 ? ' (not sure)' : ''}`); if (f?.key) said.push(`${f.key.key}${f.key.sure < 0.25 ? ` or ${f.key.others[0]}` : ''}`); if (!said.length) return el('p', { className: 'fine' }, 'No steady beat and no clear key were found.');
+    const f = this.result.found, t = f?.tempo, said = []; if (t) said.push(`${t.bpm} BPM${f.meter ? ` in ${f.meter}` : ''}${t.sure < 0.35 ? ' (not sure)' : ''}`); if (f?.key) said.push(`${f.key.key}${f.key.sure < 0.25 ? ` or ${f.key.others[0]}` : ''}`); if (!said.length) return el('p', { className: 'fine' }, 'No steady beat and no clear key were found.');
     return el('p', { className: 'tells' }, `Found: ${said.join(', ')}.`, t && t.steady < 0.5 ? el('small', {}, ' Its tempo moves, so not every bar will lie on the grid.') : '');
   }
   grid() {
@@ -100,8 +100,8 @@ class Panel {
   async remix() {
     const { app } = this, r = this.result, f = r.found, { title } = this.song, b = this.host.querySelector('#split-remix'); b.disabled = true;
     try {
-      const parts = await this.kept(Object.keys(r.files)), name = app.songs.free(`${title.slice(0, 50)} remix`), p = remix({ parts, dur: r.seconds, title, scale: r.scale, found: f, ...(this.how ? { bpm: this.how.bpm, first: this.how.first } : {}), per: this.per(), week: newId(), name });
-      await app.songs.start(p); if (app.state.week !== p.week) return; this.done(); app.say(`${name} is open: ${parts.length} parts${p.sections.length > 1 ? `, ${p.sections.length} sections (check their names)` : ''}. The song before is in the song menu.`, null, 9000);
+      const parts = await this.kept(Object.keys(r.files)), name = app.songs.free(`${title.slice(0, 50)} remix`), p = remix({ parts, dur: r.seconds, title, scale: r.scale, found: f, ...(this.how ? { bpm: this.how.bpm, first: this.how.first } : {}), ...(f && (!this.how || this.how.bpm === f.tempo?.bpm) ? { per: f.per, meter: f.meter } : {}), week: newId(), name });
+      await app.songs.start(p); if (app.state.week !== p.week) return; this.done(); app.say(`${name} is open: ${parts.length} parts${p.sections.length > 1 ? `, ${p.sections.length} sections to check` : ''}. The song before is in the song menu.`, null, 9000);
     } catch (e) { console.warn(`split: ${e.stack || e}`); app.say('The remix project could not be made. Try again.', null, 9000); } finally { b.disabled = false; }
   }
   async put() {
