@@ -1,8 +1,7 @@
-/* Ghostwriter: the strip with Keep, Other, Skip on the piano roll, and its button above */
 .ghost { position: absolute; z-index: 2; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 76px); padding: 3px; border: 1px solid #12171a; border-radius: 7px; background: #46535df2; box-shadow: 0 3px 12px #0008; --btn: 28px; }
 .ghost span { padding: 0 6px 0 8px; font: 500 14px/1.2 var(--tight); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ghost button { padding: 0 10px; font-size: 14px; } .ghost button.ic { padding: 0; } .ghost .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-ink); } .ghost .go, .ghost.far > * { display: none; } .ghost.far .go { display: inline-flex; }
 #ghostwriter.lit { color: var(--go); }
-body:not([data-panel=song]):has(.ghost:not([hidden])) #say { bottom: 92px; }   /* a message must not lie on the buttons */
+body:not([data-panel=song]):has(.ghost:not([hidden])) #say { bottom: 92px; } /* a message must not lie on the buttons */
 @media (pointer: coarse) { .ghost { --btn: 44px; gap: 6px; } .ghost button { padding: 0 13px; font-size: 15px; } }
 @media (max-width: 699px) { .ghost span { display: none; } }

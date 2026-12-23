@@ -1,10 +1,8 @@
-// node --test studio/test/tools/ghost.test.mjs   what Ghostwriter writes: in the key and the chords, in reach, three different ideas, in time, and a loop that stays whole
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { checked, emptySong, index, pack, prepare, addTrack, addPattern, addClip, addNote, rowOf, setTrack } from '../../src/model.js';
 import { inKey, parseKey } from '../../src/theory.js'; import { keep, place, stretch, suggest } from '../../src/ghost/suggest.js';
 const song = w => prepare(JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), songs = ['01', '12'].map(song), sig = r => r.notes.map(n => `${n.t}/${n.row ?? n.n}`).join();
 const loops = p => p.patterns.filter(q => index(p).tracks.get(q.track).role !== 'fx' && q.notes.length > 3 && q.len >= p.bar * 2);
-/** the loop with only its first bars */
 export const cut = (p, q, beats) => ({ ...p, patterns: p.patterns.map(x => x === q ? { ...x, notes: x.notes.filter(n => n.t < beats - 1e-3) } : x) });
 
 test('every loop of both songs gets ideas that fit in: inside the new bars, in reach, in the loop as it was, saved and opened again', () => {
@@ -18,7 +16,6 @@ test('three ideas are three ideas', () => { let same = 0, all = 0; for (const p 
 test('the same place gives the same idea, at once', () => { for (const p of songs) for (const q of loops(p).slice(0, 12)) assert.equal(sig(suggest(p, { pattern: q.id, idea: 1 })), sig(suggest(p, { pattern: q.id, idea: 1 }))); const p = song('01'), q = loops(p)[5], t0 = performance.now(); for (let i = 0; i < 10; i++) suggest(p, { pattern: q.id, idea: i % 3 }); assert.ok((performance.now() - t0) / 10 < 90); });
 test('up to the next full phrase', () => { assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map(stretch), [1, 2, 1, 4, 3, 2, 1, 4]); });
 
-/** a new song with one instrument and these notes: [[beat, pitch, length], ...] */
 const fresh = (role, notes, { key = 'A minor', bars = 2, bar = 4, meter } = {}) => { let p = emptySong({ key, bar, ...(meter ? { meter } : {}) }), id, q, i; [p, id] = addTrack(p, { name: 'One', role, kind: 'notes', voices: [{ len: 1, layers: [{ y: 'tri', m: 's', amp: 1, a: { sustain: 1 } }] }], scale: { tri: [] } }); [p, q] = addPattern(p, id, bars * bar); [p] = addClip(p, q, 0); for (const [t, n, l] of notes) [p, i] = addNote(p, q, { t, n, l }); return [p, q]; };
 test('a new song without anything else: two bars become eight, in the key', () => {
   for (const [role, key, notes] of [['lead', 'A minor', [[0, 69, 1], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 1], [4, 67, 1], [5, 69, 0.5], [5.5, 71, 0.5], [6, 72, 2]]], ['bass', 'A minor', [[0, 45, 1.5], [1.5, 45, 0.5], [2, 45, 1], [4, 41, 1.5], [5.5, 41, 0.5], [6, 41, 1]]], ['chords', 'A minor', [[0, 57, 4], [0, 60, 4], [0, 64, 4], [4, 57, 4], [4, 60, 4], [4, 65, 4]]]]) for (const idea of [0, 1, 2]) {

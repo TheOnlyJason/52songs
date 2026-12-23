@@ -17,6 +17,13 @@ the notes switches it off, asks for an idea, finishes a rough loop or tidies it.
 
 All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chance (the same place gives the same idea).
 
+## The calls
+- `suggest(project, {pattern, clip?, at?, bars?, idea?, end?}, {taste?})` -> null or `{kind, title, at, len, bars, idea, notes: [{t, l, v, n | row, x?, b?}]}`: beats of the loop, pitches as written in the loop (block and instrument shifts taken off). `at`: default the first bar line behind the last note; `end`: it closes at home; `taste.density`: 1 = as busy as what is there.
+- `place(project, {pattern, clip}, asked)` -> `{at, len, bars, used, free, room, notes}` or null: where the next bars would stand.
+- `keep(project, id, idea, until?, before?)`: the project with these bars in the loop.
+- `finished(project, {pattern, clip}, way, {taste})` -> `{project, bars, from, title, tidy, tight}`; `tidied(project, {pattern, clip})` -> `{project, moved, tuned, title}`; null when there is nothing to do.
+- `context.js` works in pitches as heard and beats of the loop; bars are the song's bars, so a loop that begins inside one has a first bar that is not whole, and `at` can lie before 0 in an empty one.
+
 ## Rules
 - Ideas 0, 1, 2 are different ways (answer / move / new; follow / livelier / calmer; ...), 3, 4, 5 further ones of each.
 - A loop of the finished song stays quiet until it is changed or the person asks. Automatic ideas need two notes, room behind the block, fewer than 16 bars, and a block in which they would be heard.
