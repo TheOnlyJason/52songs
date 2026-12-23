@@ -13,15 +13,20 @@ Turns a loop into a whole song and a song into another shape of itself. Everythi
 | `op.js` | operation `arrange` and `readPlan(p, answer)` for a plan by Claude |
 | `panel.js`, `index.js` | the panel, menu entries, `app.arranger.open([from, to])` and `app.arranger.otherTakes(section)` for other tools |
 
-A plan: `{take: [from, to] in beats, form, seconds, extras, sections: [{name, kind, bars, play: [track ids], with: {id: [ways]}, end: [endings], at, level}]}`; `at` is the bar of the take a section begins with. In a song that is rearranged a section has `same: true` and its own `take`, and is taken over block by block.
+A plan: `{take: [from, to] in beats, form, seconds, extras, sections: [{name, kind, bars, play: [track ids], with: {id: [ways]}, end: [endings], at, order, level}]}`; `at` is the bar of the take a section begins with. In a song that is rearranged a section has `same: true` and its own `take`, and is taken over block by block.
 
 Ways of playing are functions `(notes, x) -> notes` in `moves.js`. A note there is `{t, n, l, v, x: voice, u: effect, w: syllable, run}` with `t` in beats from the section's beginning, below 0 for an upbeat. `x` is `{S: section, T: the instrument in the take, M: the take, bars, bar, len, key, tr, chord(t), alone}`.
 
 Rules that keep it music:
 - Bars that sound like the loop stay blocks of the person's own loops, so changing the loop changes the song. Only changed bars become new loops (`arr-...`), and equal ones are shared.
-- No way of playing makes up pitches: it leaves out, holds, breaks up or moves by octaves.
+- Apart from the tunes, no way of playing makes up pitches: it leaves out, holds, breaks up or moves by octaves.
 - The hook has the most energy; an instrument alone thins out instead of leaving gaps; held bass notes are softer because they carry more.
-- A verse tune is made from the hook: its lines 1 and 3 share a rhythm, 2 and 4 answer, it starts after the one, and the second verse turns the contour upside down. It has no words.
+- Verse, build and bridge get tunes of their own from the hook's rhythm and range (`ownTune`), without words. The verse stays under the hook's highest note, its lines come back, and the second verse differs in its last line. The build climbs to just below the hook.
+- Verse, build and bridge take the loop's bars in an order of their own (`order` in a section, `harmony` in `forms.js`): the verse begins at home and changes half as often, the build stays away from home. Drums go on through their own bars. A loop with fewer than three chords keeps its order.
+- A hook begins with the first bar of the loop, and what answers the tune is there from the first hook on. The last hook has more than all before it.
+- The key is heard from the notes when its name does not fit them.
+- Of two leads, the later one leads.
+- `energy` is the Project Brain's (`facts`), so that all tools show the same.
 - Words that are sung are never dropped by "another take": a voice with words only gets louder, softer or a second voice.
 - With a guide song, a section that is clearly low there plays without drums and bass, one that is clearly high plays in full, and the rest stays as usual. The numbers are not matched: the guide's are measured, ours are reckoned from notes. Only sections, seconds and energy are read from the guide.
 - Risers, falling noise and cymbals are one instrument, "Transitions", replaced when the song is arranged again.

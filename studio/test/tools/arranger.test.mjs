@@ -12,6 +12,8 @@ import { RESHAPES, arranged, asPlan, reshape } from '../../src/arrange/again.js'
 import { install, readPlan } from '../../src/arrange/op.js';
 import { waysOf } from '../../src/arrange/moves.js';
 import { guideForm, threeReshapes, threeShapes, threeTakes } from '../../src/arrange/three.js';
+import { STYLES, build as starter } from '../../src/rack/styles.js';
+import { chordsOf } from '../../src/brain/harmony.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
@@ -73,4 +75,17 @@ test('three at once: different shapes, different takes on a section, the curve o
   }
   const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.w && m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => [c.t - (c.off || 0) + m.t, m.w])).sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); }; for (const p of [one, twelve]) { const whole = asPlan(p), i = whole.sections.findIndex(s => s.hook); for (const v of threeTakes(p, whole, i)) { M.checked(v.project); assert.equal(words(v.project), words(p), `${v.title} keeps the words`); } assert.equal(threeReshapes(p).length, 3); }
   assert.equal(guideForm(null), null); assert.equal(guideForm({ sections: [] }), null);
+});
+
+test('the songs that people start from: the hook rises, begins at its beginning, and has chords the verse does not go through in the same order', () => {
+  const list = STYLES.map(s => starter({ style: s.id })).filter(p => p.clips.length && p.patterns.some(q => q.notes.length)); assert.ok(list.length > 10); let ordered = 0;
+  for (const p of list) {
+    const b = best(p), pl = plan(p, { take: [b.from, b.to] }), q = M.checked(build(p, pl)), M0 = read(p, pl.take), tune = M0.of('melody')[0], l = heard(q), what = `${p.genre || p.title}`;
+    const mean = kind => { const v = l.filter(m => m.track === tune.id && q.sections.some((s, i) => pl.sections[i].kind === kind && m.t >= s.t && m.t < s.t + s.len)); return v.reduce((s, m) => s + m.n, 0) / v.length; }; if (tune) assert.ok(mean('hook') > mean('verse') + 1, `${what}: ${mean('verse')} to ${mean('hook')}`);
+    for (const s of pl.sections) if (s.kind === 'hook') { assert.ok(!s.at, `${what}: ${s.name} begins at bar ${s.at}`); for (const T of M0.of('counter')) assert.ok(s.play.includes(T.id), `${what}: ${T.name} is missing in ${s.name}`); }
+    if (pl.sections.some(s => s.order)) ordered++; const wrong = { ...p, key: /minor/.test(p.key) ? 'C# major' : 'D major' }, w = build(wrong, plan(wrong, { take: [b.from, b.to] })), own = new Set(heard(p).filter(m => !m.drum).map(m => Math.round(m.n) % 12)), k = parseKey(p.key), out = heard(w).filter(m => !m.drum && !m.own && !own.has(Math.round(m.n) % 12) && !inKey(m.n, k)); assert.equal(out.length, 0, `${what}: a wrong key name makes no wrong notes`);
+  }
+  assert.ok(ordered > list.length / 2, `${ordered} of ${list.length} songs have a section with chords in another order`);
+  const q = build(one, plan(one, { take: takes.w01.map(x => x * one.bar), form: 'pop' })), chords = chordsOf(q), at = b => chords.findLast(c => c.at <= b + 0.05)?.name[0], names = name => { const s = q.sections.find(k => k.name === name); return Array.from({ length: 8 }, (_, b) => at(s.t + b * q.bar)).join(''); }; assert.notEqual(names('Verse 1'), names('Chorus 1')); assert.notEqual(names('Pre-Chorus 1'), names('Chorus 1'));
+  const pre = q.sections.find(s => s.name === 'Pre-Chorus 1'), climb = heard(q).filter(m => m.track === 'vocal' && m.t >= pre.t && m.t < pre.t + pre.len - 1).map(m => m.n); assert.ok(climb.every((n, i) => !i || n >= climb[i - 1]), 'the build climbs'); assert.ok(climb.at(-1) < Math.max(...heard(one).filter(m => m.track === 'vocal' && m.t >= 140 && m.t < 172).map(m => m.n)), 'and stays under the hook');
 });

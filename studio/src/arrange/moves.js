@@ -48,6 +48,7 @@ const DRUM = {
     if (!rings && x.T.kit.has('open')) for (let b = 0; b < x.bars; b++) for (let k = 0; k < bar - EPS; k++) out.push(M.compound ? (k % 2 ? hit(x, 'open', b * bar + k + 2 / 3, 0.7) : null) : hit(x, 'open', b * bar + k + 0.5, 0.75));
     return DRUM.crash(byTime(out.filter(Boolean)), x);
   },
+  blaze: (l, x) => add(DRUM.open(l, x), ...Array.from({ length: Math.ceil(x.bars / 2) }, (_, k) => hit(x, 'crash', k * 2 * x.bar, k % 2 ? 0.7 : 0.9))),
   crash: (l, x) => { const spots = [0]; if (x.bars >= 16) spots.push(Math.floor(x.bars / 2) * x.bar); return add(l, ...spots.map(t => hit(x, 'crash', t, 1))); },
   build(l, x) {
     const { M, len } = x, out = [], steps = M.compound ? [1, 1, 1 / 3, 1 / 6] : [1, 1, 0.5, 0.25], shape = t => { const f = t / len; return steps[f < 0.5 ? 0 : f < 0.75 ? 2 : 3]; }, who = x.T.kit.has('snare') ? 'snare' : M.has('snare') ? null : x.T.kit.has('hat') ? 'hat' : 'perc';   // the snare may be an instrument of its own
@@ -87,29 +88,46 @@ const BASS = {
 };
 const bare = l => l.map(({ w, ...m }) => m);
 export function phrases(l, x) { const out = []; for (const m of byTime(l)) { const p = out.at(-1), last = p?.at(-1); if (p && m.t - (last.t + Math.min(last.l, 2)) < (x.M.compound ? 0.6 : 0.95) && m.t - p[0].t < 4 * x.bar) p.push(m); else out.push([m]); } return out; }
+const cellLength = x => x.bar >= 3 ? x.bar : 2 * x.bar;
+function verseRhythm(x, cell) {
+  const e = eighth(x.M), secs = 60 / x.M.p.bpm, want = Math.round(cell * (secs < 0.45 ? 1.25 : secs < 0.75 ? 1.5 : 2)), cells = Math.max(Math.floor(x.M.bars * x.bar / cell), 1);
+  const taken = Array.from({ length: cells }, (_, k) => [...new Set(x.T.notes.filter(m => m.t >= k * cell - EPS && m.t < (k + 1) * cell - EPS).map(m => round(Math.round((m.t - k * cell) / e) * e)))].filter(t => t < cell - EPS)).sort((a, b) => Math.abs(a.length - want) - Math.abs(b.length - want));
+  const spots = new Set(taken[0].length ? taken[0] : [0]); while (spots.size > want + 1) spots.delete([...spots].filter(t => !onBeat(t)).at(-1) ?? [...spots].at(-1));
+  while (spots.size < want) { const l = [...spots, cell].sort((p, q) => p - q); let gap = l[0], at = 0; for (let i = 0; i + 1 < l.length; i++) if (l[i + 1] - l[i] > gap + EPS) { gap = l[i + 1] - l[i]; at = l[i]; } const t = round(at + Math.max(Math.floor(gap / 2 / e + EPS), 1) * e); if (gap < 2 * e - EPS || spots.has(t)) break; spots.add(t); } return [...spots].sort((p, q) => p - q);
+}
+// Hook notes over other chords would be wrong notes, and the hook heard early is no hook any more: verse, build and bridge get tunes of their own from its rhythm and its range.
+function ownTune(l, x, style) {
+  if (!l.length || !x.T.notes.length) return l; const cell = cellLength(x), cells = Math.round(x.len / cell), e = eighth(x.M), src = x.T.notes, like = src.find(m => m.t >= 0) || src[0], mean = src.reduce((s, m) => s + m.n, 0) / src.length, peak = Math.max(...src.map(m => m.n)), level = src.reduce((s, m) => s + m.v, 0) / src.length, low = mean + x.tr - 8 >= 54 ? mean - 8 : mean + x.tr - 5 >= 54 ? mean - 5 : mean - 2, out = [];
+  const above = (t, n) => { for (let k = 1; k < 9; k++) if (chordTone(x, t, n + k) === n + k) return n + k; return n; }, { w: _, run: __, ...bareNote } = like, say = (t, n, len, v = 1) => out.push({ ...bareNote, t: round(t), n, l: round(len), v: round(level * v) });
+  const highest = (t, most) => { for (let n = Math.round(most); n > most - 12; n--) if (chordTone(x, t, n) === n) return n; return Math.round(most); };
+  if (style === 'climb') {
+    const each = cells < 4 ? 1 : 2, steps = Math.max(Math.ceil(cells / each), 1), notes = []; let n = peak; for (let k = steps - 1; k >= 0; k--) { n = highest(k * each * cell, n - 1); notes[k] = n; if (n < low - 4) n = low + 1; }
+    for (let c = 0; c < cells; c++) { const t0 = c * cell, m = chordTone(x, t0, notes[Math.floor(c / each)]); if ((each === 2 && c % 2) || c === cells - 1) say(t0, m, Math.min(cell * 0.6, 2.4)); else for (let t = 0; t < cell - EPS; t++) say(t0 + t, m, 0.8, t % 2 ? 0.85 : 1); } return out;
+  }
+  if (style === 'other') {
+    const mid = low + 4; for (let c = 0; c < cells; c++) { const t0 = c * cell, a = chordTone(x, t0, mid + (c % 4 === 2 ? 3 : 0)), b = keyTone(x, a - 2), two = Math.min(cell / 2, 2); if (c % 2 === 0) { say(t0, a, 1.4 * Math.min(two, 1.5) / 1.5); say(t0 + two - e, b, e * 0.9, 0.85); say(t0 + two, a, (cell - two) * 0.95); } else say(t0, chordTone(x, t0, b - 1), Math.min(cell * 0.7, 3), 0.9); } return out;
+  }
+  const spots = verseRhythm(x, cell), sm = src.filter(m => m.t >= -EPS && m.t < cell - EPS), middle = sm.length ? sm.reduce((s, m) => s + m.n, 0) / sm.length : mean, risesFirst = !sm.length || sm[0].n >= middle, second = x.S.n > 0, roof = Math.max(peak - 2, low + 3);
+  for (let c = 0; c < cells; c++) {
+    const t0 = c * cell, line = Math.floor(c / 4), place = c % 4, end = place === 3 || c === cells - 1, lift = line % 2 ? 2 : 0, base = chordTone(x, t0, low + lift), rhythm = end ? spots.filter(t => t < cell / 2 - EPS).slice(0, 3) : spots; let prev = null;
+    rhythm.forEach((t, i) => {
+      const at = t0 + t, next = rhythm[i + 1] ?? cell, strong = onBeat(t), final = end && i === rhythm.length - 1, turn = Math.floor(t / Math.max(Math.floor(cell / 2), 1)) % 2 === 0; let n = chordTone(x, at, base); if (strong) { if (turn === risesFirst) n = above(at, n); if (place === 2 && Math.abs(t - Math.floor(cell / 2)) < 0.05) n = above(at, n + (second && line % 2 ? 3 : 0)); } else n = prev ?? n; if (final) n = chordTone(x, at, line % 2 ? base - 1 : base + 2);
+      if (!strong && i + 1 < rhythm.length && i % 2) n = keyTone(x, (prev ?? n) + (turn ? -1.6 : 1.6)); if (n > roof) n = highest(at, roof); prev = n; say(at, n, final ? Math.min(cell - t, 2) * 0.95 : (next - t) * 0.88, strong ? 0.95 : 0.8);
+    });
+  }
+  return out;
+}
 const MELODY = {
   tease(l, x) { const four = Math.min(x.M.bars, 4) * x.bar, cut = Math.max(four / 2, x.bar); return bare(l).filter(m => m.t < 0 || mod(m.t + EPS, four) < cut); },
   answer(l, x) { const four = (x.M.bars >= 4 ? 4 : 2) * x.bar, own = bare(l).filter(m => m.t >= 0 && mod(m.t + EPS, four) >= four / 2); return own.length ? own : bare(l).filter(m => m.t >= 0 && mod(m.t + EPS, four) >= four / 4); },
-  verse(l, x) {
-    if (!l.length) return l; const own = bare(l), mean = own.reduce((s, m) => s + m.n, 0) / own.length, base = mean - (mean + x.tr - 5 >= 57 ? 5 : mean + x.tr > 79 ? 7 : 1), way = x.S.n % 2 ? -1 : 1, block = 2 * x.bar, motif = x.M.bars >= 4 && x.M.bars % 2 === 0, start = -(x.S.at || 0) * x.bar, out = []; let last = null;
-    // a tune is remembered when a line comes back: lines 1 and 3 share a rhythm and a contour, 2 and 4 answer
-    const from = k => !motif ? k : k - mod(k, 4) + [0, 1, 0, 3][mod(k, 4)], blocks = Math.ceil(x.len / block), of = k => own.filter(m => { const t = m.t - start; return t >= k * block - EPS && t < (k + 1) * block - EPS; });
-    const rhythm = motif ? Array.from({ length: blocks + 1 }, (_, i) => i).flatMap(i => { const k = i + Math.floor((x.S.at || 0) / 2), s = from(k), src = of(s), use = src.length ? src : of(k); return use.map(m => ({ ...m, t: round(m.t + (k - (src.length ? s : k)) * block) })); }).filter(m => m.t > -x.bar && m.t < x.len - EPS) : own;
-    for (const line of phrases(rhythm, x)) {
-      const late = line.length >= 4 && near(inBar(line[0].t, x.bar), 0) && line[0].l < 1.5 && line[1].t - line[0].t <= 1.02, kept = late ? line.slice(1) : line, e = x.M.compound ? 2 / 3 : 0.5, room = i => i < kept.length - 1 && kept[i].l >= 0.9 && kept[i + 1].t - kept[i].t >= 0.95 ? Math.min(kept[i].l, kept[i + 1].t - kept[i].t) : 0, split = x.T.hits <= 4 ? kept.reduce((b, _, i) => room(i) > (b < 0 ? 0 : room(b)) ? i : b, -1) : -1, notes = kept.flatMap((m, i) => i === split ? [{ ...m, l: round(e * 0.9) }, { ...m, t: round(m.t + e), l: round(room(i) - e), again: Math.sign(kept[i + 1].n - m.n) || 1 }] : [m]);   // the hook begins on the one, the verse after it
-      const middle = notes.reduce((s, m) => s + m.n, 0) / notes.length;
-      notes.forEach(({ again, ...m }, i) => {
-        const strong = onBeat(m.t) || m.l >= 1 || i === notes.length - 1, before = notes[i - 1]; let n = base + (m.n - middle) * 0.6 * way + (middle - mean) * 0.4; n = strong ? chordTone(x, m.t, n) : keyTone(x, n);
-        const moved = before && !again ? Math.sign(m.n - before.n) * way : 0; if (again) n = stepInKey(last + x.tr, again * way, x.key) - x.tr; else if (n === last && moved) { if (strong) { const find = d => { for (let k = 1; k < 8; k++) if (chordTone(x, m.t, n + d * k) === n + d * k) return n + d * k; return n; }, a = find(moved); n = Math.abs(a - base) <= 9 ? a : find(-moved); } else n = stepInKey(n + x.tr, moved, x.key) - x.tr; }
-        last = n; out.push({ ...m, n, v: round(m.v * (again ? 0.8 : 0.92)) });
-      });
-    }
-    return out;
-  },
+  verse: (l, x) => ownTune(l, x, 'verse'),
+  climb: (l, x) => ownTune(l, x, 'climb'),
+  other: (l, x) => ownTune(l, x, 'other'),
   sparse(l, x) { const own = bare(l).filter(m => onBeat(m.t) && (m.l >= 0.9 || pulses(x.M).some(b => near(b, inBar(m.t, x.bar))))); const kept = own.length >= x.bars / 2 ? own : bare(l); return kept.map((m, i) => ({ ...m, l: holds(x.T, m) ? round(Math.min(Math.max((kept[i + 1]?.t ?? x.len) - m.t, 0.2) * 0.94, Math.max(m.l, x.bar / 2))) : m.l })); },
   low: l => l.length && l.reduce((s, m) => s + m.n, 0) / l.length >= 60 ? up(-12)(bare(l)) : bare(l),
   high: l => l.length && Math.max(...l.map(m => m.n)) <= 84 ? softer(0.8)(up(12)(bare(l))) : bare(l),
-  top(l, x) { const both = MELODY.double(l, x), at = x.len - Math.min(x.M.bars, Math.floor(x.bars / 2)) * x.bar; return x.bars < 8 || Math.max(...l.map(m => m.n)) > 80 ? both : byTime([...both, ...bare(l).filter(m => m.t >= at - EPS && m.l >= 0.4).map(m => ({ ...m, n: m.n + 12, v: round(m.v * 0.35) }))]); },
+  top(l, x) { const both = MELODY.double(l, x), at = x.len - Math.min(x.M.bars, Math.floor(x.bars / 2)) * x.bar; return x.bars < 8 || Math.max(...l.map(m => m.n)) + x.tr > 67 ? both : byTime([...both, ...bare(l).filter(m => m.t >= at - EPS && m.l >= 0.4).map(m => ({ ...m, n: m.n + 12, v: round(m.v * 0.35) }))]); },
+  octave: (l, x) => { const at = x.len - Math.min(x.M.bars, x.bars) * x.bar; return !l.length || Math.max(...l.map(m => m.n)) > 78 ? l : byTime([...l, ...bare(l).filter(m => m.t >= at - EPS).map(m => ({ ...m, n: m.n + 12, v: round(m.v * 0.4) }))]); },
   double(l, x) {
     if (hitsOf(l).length < l.length * 0.8) return l; return byTime([...l, ...bare(l).filter(m => m.l >= 0.3).map(m => { const n = m.n + x.tr, c = x.chord(m.t), ok = k => inKey(k, x.key), fits = k => c && c.pcs.has(mod(k, 12)), d = c ? [3, 4, 5, 8, 9].find(k => fits(n - k)) : [3, 4].find(k => ok(n - k)); return d && inKey(n, x.key) ? { ...m, n: m.n - d, v: round(m.v * 0.5) } : null; }).filter(Boolean)]);
   },
@@ -121,7 +139,7 @@ export function turn(l, x) {
 
 const BY = { drums: DRUM, perc: DRUM, bass: BASS, chords: CHORDS, pad: CHORDS, melody: MELODY, counter: MELODY, backing: MELODY };
 const ALL = { quiet: softer(0.72), soft: softer(0.85), late: (l, x) => l.filter(m => m.t >= whole(x, 0.5) - EPS), early: (l, x) => l.filter(m => m.t < whole(x, 0.5) - EPS), fadein: (l, x) => l.map(m => ({ ...m, v: round(m.v * (0.25 + 0.75 * Math.max(m.t, 0) / x.len)) })), fadeout: (l, x) => l.map(m => ({ ...m, v: round(m.v * (1 - 0.8 * Math.max(m.t, 0) / x.len)) })) };
-export const WAYS = { light: 'lighter', half: 'half time', hats: 'only hi-hats and shakers', kick: 'only the kick', grow: 'kick first, then the rest', shed: 'the kick stays longest', nokick: 'without the kick', open: 'opens up', crash: 'with a crash', build: 'builds up', lift: 'gathers speed', held: 'long notes', thin: 'fewer notes', broken: 'broken chords', drive: 'on every beat', wide: 'wider', simple: 'holds back', octaves: 'jumps octaves', tease: 'only a hint', answer: 'answers', verse: 'a calmer tune', sparse: 'only the main notes', low: 'an octave lower', high: 'an octave higher', double: 'with a second voice', top: 'with a second voice, later a high one', quiet: 'quiet', soft: 'softer', late: 'from the middle on', early: 'only the first half', fadein: 'fades in', fadeout: 'fades out', muffled: 'opens slowly', dull: 'muffled' };
+export const WAYS = { light: 'lighter', half: 'half time', hats: 'only hi-hats and shakers', kick: 'only the kick', grow: 'kick first, then the rest', shed: 'the kick stays longest', nokick: 'without the kick', open: 'opens up', blaze: 'at its fullest', crash: 'with a crash', build: 'builds up', lift: 'gathers speed', held: 'long notes', thin: 'fewer notes', broken: 'broken chords', drive: 'on every beat', wide: 'wider', simple: 'holds back', octaves: 'jumps octaves', tease: 'only a hint', answer: 'answers', verse: 'a verse tune of its own', climb: 'climbs towards the hook', other: 'another tune', octave: 'later an octave higher, too', sparse: 'only the main notes', low: 'an octave lower', high: 'an octave higher', double: 'with a second voice', top: 'with a second voice, later a high one', quiet: 'quiet', soft: 'softer', late: 'from the middle on', early: 'only the first half', fadein: 'fades in', fadeout: 'fades out', muffled: 'opens slowly', dull: 'muffled' };
 export const waysOf = T => T.track.kind === 'audio' ? ['quiet', 'late', 'early', 'muffled', 'dull'] : [...Object.keys(T.part === 'fx' ? {} : BY[T.part] && (T.track.kind === 'drums') === (BY[T.part] === DRUM) ? BY[T.part] : T.track.kind === 'drums' ? DRUM : CHORDS), ...Object.keys(ALL), 'muffled', 'dull'];
 export function played(l, ways, x) { const can = new Set(waysOf(x.T)), own = x.T.track.kind === 'drums' ? DRUM : BY[x.T.part] && BY[x.T.part] !== DRUM ? BY[x.T.part] : CHORDS; for (const w of ways) if (can.has(w) && l.length) l = byTime((own[w] || ALL[w] || (k => k))(l, x)); return l; }
 
@@ -131,11 +149,16 @@ export function fill(l, x, big, k = 0) {
   for (let i = 0; i < n; i++) { if (shape[(i + shape.length * 8 - n % shape.length) % shape.length] !== 'x') continue; const f = i / n, m = hit(x, who, from + i * s, 0.6 + 0.5 * f); if (m && toms.length > 1 && f >= 0.5) { const row = toms[Math.min(Math.floor((f - 0.5) * 2 * toms.length), toms.length - 1)], own = x.T.notes.find(q => rowOf(x.T.track, q) === row); more.push({ ...m, x: own ? own.x : kit.voice(row), n: own ? own.n : 60, v: round(0.75 + 0.3 * f), l: 0.5 }); } else more.push(m); } return add(out, ...more);
 }
 export function leadIn(l, x, target) { if (x.T.part !== 'bass' || target === undefined || !l.length) return l; const last = l.at(-1), e = eighth(x.M), at = round(x.len - e); if (last.n === target || last.t > at + 0.02) return l; const n = stepInKey(target + (x.T.track.tr || 0), last.n < target ? -1 : 1, x.key) - (x.T.track.tr || 0); const c = x.chord(at), here = mod(n + (x.T.track.tr || 0), 12); if (n === last.n || Math.abs(n - last.n) > 9 || (c && [1, 11].some(d => c.pcs.has(mod(here + d, 12)) && !x.key.pcs.has(mod(here + d, 12))))) return l; return [...l.map(m => m === last ? { ...m, l: round(Math.min(m.l, at - m.t)) } : m).filter(m => m.l > 0.04), { ...last, t: at, l: round(e * 0.9), n, v: round(last.v * 0.9) }]; }
+export const landing = (l, x) => x.T.part === 'drums' && l.some(m => m.t < x.bar && part(x, m) === 'kick') ? add(l, hit(x, 'crash', 0, 0.75)) : l;
 export function hush(l, x, beats) { const at = x.len - beats; return l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at && x.T.kit === null ? { ...m, l: round(Math.max(at - m.t, 0.05)) } : m); }
 const third = c => c.pcs.has(mod(c.root + 4, 12)) || c.pcs.has(mod(c.root + 3, 12)) ? 1 : 0;
+export function stabs(l, x) {
+  const at = x.len - x.bar, from = l.filter(m => m.t >= at - EPS && m.t < x.len - EPS), { T } = x, keep = l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at && !T.kit ? { ...m, l: round(at - m.t) } : m); if (T.part === 'fx' || !from.length) return l; const beats = [0, 1, 2].filter(b => b < x.bar - 0.9);
+  if (T.kit) return add(keep, ...beats.flatMap(b => [hit(x, 'kick', at + b, 1), hit(x, 'snare', at + b, 0.9)])); const chord = hitsOf(from).reduce((a, h) => h.notes.length > a.notes.length ? h : a).notes; if (T.part === 'melody' || T.part === 'counter') return hush(l, x, 1); return [...keep, ...beats.flatMap(b => chord.map(m => ({ ...m, t: round(at + b), l: 0.4 })))];
+}
 export function ring(l, x) {
   const at = x.len - x.bar, { T, M } = x, before = l.filter(m => m.t < at - EPS).map(m => ['fx'].includes(T.part) ? m : { ...m, l: T.kit ? m.l : round(Math.min(m.l, at - m.t)) }); if (T.part === 'fx') return before; if (T.kit) return add(before, ...(l.some(m => m.t >= at - x.bar - EPS) ? [hit(x, 'kick', at, 1), T.kit.has('crash') ? hit(x, 'crash', at, 0.9) : T.kit.has('open') ? hit(x, 'open', at, 0.8) : null].filter(Boolean) : []));
   const home = [...Array(M.bars).keys()].filter(b => { const c = M.chord(b * M.bar); return c && c.root === M.key.tonic; }).sort((a, b) => third(M.chord(b * M.bar)) - third(M.chord(a * M.bar)) || a - b)[0] ?? 0, chord = M.chord(home * M.bar), tones = chord ? [...chord.pcs] : null, lands = tones && tones.filter(k => [0, 3, 4, 7].includes(mod(k - chord.root, 12))), end = T.notes.filter(m => m.t >= home * M.bar - EPS && m.t < (home + 1) * M.bar - EPS), hits = hitsOf(end.length ? end : []); if (!hits.length || !l.length) return before;
-  const line = T.part === 'melody' || T.part === 'counter' || T.part === 'backing'; let last = (T.part === 'melody' || T.part === 'counter' ? [hits[0].notes.at(-1)] : hits.reduce((a, h) => h.notes.length > a.notes.length ? h : a).notes); const tr = x.tr ?? (T.track.tr || 0); const may = line && lands?.length ? lands : tones; if (may) last = last.map(m => ({ ...m, n: may.includes(mod(m.n + tr, 12)) ? m.n : nearest(m.n, k => may.includes(mod(k + tr, 12))) })); if (line && x.alone) last = last.map(m => ({ ...m, n: nearest(m.n - 2, k => mod(k + tr, 12) === M.key.tonic) })); if (T.part === 'bass' && chord) { const l = T.notes.map(m => m.n).sort((a, b) => a - b), roots = l.filter(k => mod(k + tr, 12) === chord.root); last = [{ ...last[0], n: roots[roots.length >> 1] ?? nearest(l[l.length >> 1], k => mod(k + tr, 12) === chord.root) }]; }
+  const line = T.part === 'melody' || T.part === 'counter' || T.part === 'backing'; let last = (T.part === 'melody' || T.part === 'counter' ? [hits[0].notes.at(-1)] : hits.reduce((a, h) => h.notes.length > a.notes.length ? h : a).notes); const tr = x.tr ?? (T.track.tr || 0); const may = line && lands?.length ? lands : tones; if (may) last = last.map(m => ({ ...m, n: may.includes(mod(m.n + tr, 12)) ? m.n : nearest(m.n, k => may.includes(mod(k + tr, 12))) })); if (line && T.part !== 'backing' && (x.alone || !chord || chord.root === M.key.tonic)) last = last.map(m => ({ ...m, n: nearest(m.n - 2, k => mod(k + tr, 12) === M.key.tonic) })); if (T.part === 'bass' && chord) { const l = T.notes.map(m => m.n).sort((a, b) => a - b), roots = l.filter(k => mod(k + tr, 12) === chord.root); last = [{ ...last[0], n: roots[roots.length >> 1] ?? nearest(l[l.length >> 1], k => mod(k + tr, 12) === chord.root) }]; }
   return [...before, ...last.map(({ w, ...m }) => ({ ...m, t: at, l: round(holds(T, m) ? x.bar * 0.95 : m.l) }))];
 }

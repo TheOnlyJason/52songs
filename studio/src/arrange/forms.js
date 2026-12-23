@@ -1,4 +1,4 @@
-import { best, read } from './cast.js';
+import { best, mod, read } from './cast.js';
 import { isOwn } from './build.js';
 
 const F = (kind, name, secs, opt = 0, more = {}) => ({ kind, name, secs, opt, ...more });
@@ -27,13 +27,16 @@ export function fit(form, seconds, M, p) {
   const near = (want, last) => { let b = all[0], c = Infinity; for (const s of all) { const d = Math.abs(Math.log(s.bars / want)) + s.cost; if (d < c) { c = d; b = s; } } return b.bars; };
   const levels = [...new Set(form.parts.map(k => k.opt).filter(Boolean))].sort((a, b) => a - b); for (let cut = 0; cut <= levels.length; cut++) {
     const gone = new Set(levels.slice(0, cut)), parts = form.parts.filter(k => !gone.has(k.opt)), sum = parts.reduce((s, k) => s + k.secs, 0), stretch = seconds / sum; let bars = parts.map(k => near(k.secs * Math.min(stretch, 1.6) / secs)); const total = b => b.reduce((s, x) => s + x, 0) * secs;
-    const cost = b => Math.abs(Math.log(total(b) / seconds)) * 9 + b.reduce((s, x, i) => { const want = parts[i].secs * stretch / secs, twin = parts.findIndex(k => k.kind === parts[i].kind), d = Math.log(x / want); return s + d * d * 0.8 + all.find(k => k.bars === x).cost + (twin < i && b[twin] > x && parts[i].kind === 'hook' ? 0.3 : 0) + (twin < i && b[twin] !== x && parts[i].kind !== 'hook' ? 0.1 : 0); }, 0) + cut * 1.1 * Math.min(seconds / full, 1.5);
+    const cost = b => Math.abs(Math.log(total(b) / seconds)) * 9 + b.reduce((s, x, i) => { const want = parts[i].secs * stretch / secs, twin = parts.findIndex(k => k.kind === parts[i].kind), d = Math.log(x / want); return s + d * d * 0.8 + all.find(k => k.bars === x).cost + (parts[i].kind === 'hook' && x % Math.min(M.bars, 8) ? (x % Math.min(M.bars, 8) === Math.min(M.bars, 8) / 2 ? 0.5 : 2) : 0) + (twin < i && b[twin] > x && parts[i].kind === 'hook' ? 0.3 : 0) + (twin < i && b[twin] !== x && parts[i].kind !== 'hook' ? 0.1 : 0); }, 0) + cut * 1.1 * Math.min(seconds / full, 1.5);
     for (let go = true, n = 0; go && n < 60; n++) { go = false; let c = cost(bars), better = null; bars.forEach((x, i) => { const at = all.findIndex(k => k.bars === x); for (const j of [at - 1, at + 1]) if (all[j]) { const t = [...bars]; t[i] = all[j].bars; const d = cost(t); if (d < c - 1e-6) { c = d; better = t; } } }); if (better) { bars = better; go = true; } }
     const c = cost(bars); if (!top || c < top.c) top = { c, parts, bars };
   }
   const seen = {}; const many = k => top.parts.filter(o => o.name.replace(/ \d+$/, '') === k.name.replace(/ \d+$/, '')).length; return top.parts.map((k, i) => { const base = k.name.replace(/ \d+$/, ''), n = seen[base] = (seen[base] || 0) + 1; return { ...k, name: / \d+$/.test(k.name) && many(k) > 1 ? `${base} ${n}` : base, bars: top.bars[i] }; });
 }
 
+// what sounds while the tune rests is its answer and belongs to it from the first hook on
+const answers = (M, t) => { const tune = M.of('melody').flatMap(k => k.notes), alone = t.notes.filter(m => !tune.some(k => k.t < m.t + 0.05 && k.t + k.l > m.t + 0.05)).length; return alone > t.notes.length / 2; };
+const sparseKit = (M, drums) => { const n = kind => drums.reduce((s, t) => s + (t.kit ? t.notes.filter(m => t.kit.part[t.track.voices[m.x]?.row ?? 0] === kind).length : 0), 0) / M.bars; return n('kick') <= 1.6 && n('snare') <= 1.1; };
 function cast(M, form, s, list, i) {
   const kind = s.kind, play = new Map(), put = (l, ...ways) => { for (const t of [l].flat()) if (t) play.set(t.id, ways.filter(Boolean)); }, same = list.filter(k => k.kind === kind), nth = same.indexOf(s), last = nth === same.length - 1, next = list[i + 1], club = form.id === 'club' || form.id === 'festival', calm = form.id === 'ballad' || form.id === 'loop';
   const drums = M.of('drums'), bass = M.of('bass'), melody = M.of('melody'), others = [...M.of('counter'), ...M.of('backing')], backing = M.of('backing'), counter = M.of('counter'), perc = M.of('perc'), fx = M.of('fx'), H = [...M.of('chords'), ...M.of('pad')].sort((a, b) => b.rate - a.rate), busy = H[0], still = H.length > 1 ? H.at(-1) : null, middle = H.slice(1, -1), rich = M.own.filter(t => t.part !== 'fx').length, bed = still || busy, long = s.bars >= 8;
@@ -46,24 +49,25 @@ function cast(M, form, s, list, i) {
     else { put(bed, 'muffled'); put(melody, 'tease', 'soft'); put(drums, 'hats', long ? 'late' : ''); if (!H.length) put(bass, 'held'); if (still && long) put(busy, 'thin', 'late', 'soft'); }
     put(fx); end = form.id === 'hiphop' ? ['stop'] : calm ? [] : ['fill'];
   } else if (kind === 'verse') {
-    const second = nth > 0; put(drums, 'light', calm && !second ? (form.id === 'ballad' ? 'late' : 'soft') : ''); put(bass, form.id === 'ballad' ? 'held' : second ? '' : 'simple', form.id === 'ballad' && !second && H.length ? 'late' : '');
+    const second = nth > 0; put(drums, 'light', calm && !second ? (form.id === 'ballad' ? 'late' : 'soft') : ''); put(bass, form.id === 'ballad' ? 'held' : second ? '' : 'simple', club ? '' : 'soft', form.id === 'ballad' && !second && H.length ? 'late' : '');
     if (busy) put(busy, form.id === 'ballad' ? (second ? 'thin' : 'held') : !still ? (second ? 'broken' : 'thin') : second ? 'broken' : 'thin', 'soft'); if (still && (second || form.id === 'ballad' || form.id === 'loop')) put(still, second ? '' : 'soft'); if (second) put(middle, 'thin', 'late');
-    put(melody, club ? 'answer' : second || !(H.length + bass.length) ? 'verse' : form.id === 'hiphop' ? 'answer' : 'verse', 'soft'); if (second && !club) put(counter[0], 'answer', 'quiet'); if (perc.length && (second || club || form.id === 'loop')) put(perc, 'soft'); if (club) { put(drums); put(bass); if (busy) put(busy, 'dull', 'soft'); }
-    end = calm && form.id === 'ballad' && !second ? [] : ['fill'];
+    put(melody, 'verse', club || form.id === 'hiphop' ? 'answer' : ''); if (second && !club) put(counter[0], 'answer', 'quiet'); if (perc.length && (second || club || form.id === 'loop')) put(perc, 'soft'); if (club) { put(drums); put(bass); if (busy) put(busy, 'dull', 'soft'); }
+    if (drums.length && H.length && !club && sparseKit(M, drums)) { for (const t of drums) if (second) put(t, 'hats', 'quiet'); else play.delete(t.id); }
+    end = calm && form.id === 'ballad' && !second ? ['swell'] : ['fill'];
   } else if (kind === 'pre') {
-    if (club) { put(drums, 'build'); put(H, 'held', 'fadein'); put(busy, 'muffled'); put(melody, 'sparse', 'late'); if (!H.length) put(bass, 'held'); end = ['riser', 'stop']; }
-    else { put(drums, 'lift'); put(bass, 'held'); put(H, 'held'); put(melody, melody.length && !H.length ? 'sparse' : 'verse', 'soft'); if (melody.length && rich > 3) put(melody, 'sparse'); if (nth > 0) put(others[0], 'answer', 'quiet'); put(perc, 'late'); end = rich > 2 && nth ? ['riser', 'fill', 'stop'] : ['swell', 'stop']; }
+    if (club) { put(drums, 'build'); put(H, 'held', 'fadein'); put(busy, 'muffled'); put(melody, 'climb', 'late'); if (!H.length) put(bass, 'held'); end = ['riser', 'stop']; }
+    else { put(drums, 'lift'); put(bass, 'held'); put(H, 'held'); put(melody, 'climb'); if (nth > 0) put(others[0], 'answer', 'quiet'); put(perc, 'late'); end = rich > 2 && nth ? (last ? ['riser', 'stabs'] : ['riser', 'fill', 'stop']) : ['swell', 'stop']; }
   } else if (kind === 'hook') {
-    const first = nth === 0 && same.length > 1; put(M.own); put(drums, form.id === 'ballad' && first ? '' : 'open'); if (first && rich >= 5) { const wait = others.slice(0, Math.max(1, others.length >> 1)); if (same.length > 2 || others.length) for (const t of wait) play.delete(t.id); if (!others.length && middle.length) play.delete(middle[0].id); }
-    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { if (melody.length && !backing.length) put(melody, 'top'); if (busy) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
+    const first = nth === 0 && same.length > 1; put(M.own); put(drums, form.id === 'ballad' && first ? '' : last && same.length > 1 ? 'blaze' : 'open'); if (first && rich >= 5) { const wait = backing.filter(t => !answers(M, t)); for (const t of wait) play.delete(t.id); if (!wait.length && middle.length) play.delete(middle[0].id); }
+    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { put(melody, 'top'); for (const t of others) put(t, 'octave'); if (busy) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
     end = ['fill'];
   } else if (kind === 'bridge') {
-    put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'high', 'soft'); put(melody, H.length || bass.length ? 'low' : 'high', 'soft'); if (melody.length) put(melody, 'sparse', H.length || bass.length ? 'low' : 'high'); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = drums.length ? ['riser', 'bigfill'] : ['swell'];
+    put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'high', 'soft'); put(melody, 'other'); if (drums.length && H.length && sparseKit(M, drums)) for (const t of drums) play.delete(t.id); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = drums.length ? ['riser', 'bigfill'] : ['swell'];
   } else if (kind === 'break') {
-    put(bed, still ? '' : 'broken'); put(melody, 'soft'); put(busy, still ? 'broken' : 'broken', still ? 'late' : '', 'soft'); if (busy === bed) put(busy, 'held'); if (!melody.length && !H.length) put(bass, 'held'); if (counter[0] && !melody.length) put(counter[0]); put(fx);
+    put(bed, still ? '' : 'broken'); put(melody, list.slice(0, i).some(k => k.kind === 'hook') ? '' : 'other', 'soft'); put(busy, still ? 'broken' : 'broken', still ? 'late' : '', 'soft'); if (busy === bed) put(busy, 'held'); if (!melody.length && !H.length) put(bass, 'held'); if (counter[0] && !melody.length) put(counter[0]); put(fx);
     if (!H.length && !melody.length) put(drums, 'half'); else if (perc.length) put(perc, 'late', 'quiet'); if (form.id === 'loop' || form.id === 'hiphop') put(drums, 'hats', 'soft'); end = form.id === 'festival' || form.id === 'club' ? ['swell'] : ['swell', 'fill'];
   } else if (kind === 'outro') {
-    if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, 'early', 'soft'); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
+    if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, 'early', 'soft'); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', calm && s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
     end = ['ring'];
   }
   // a recording cannot be thinned out, so a sung one is kept for the hook and what stands apart
@@ -73,7 +77,7 @@ function cast(M, form, s, list, i) {
   const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
-const LEVELS = { intro: 0.88, verse: 0.86, pre: 0.92, hook: 1, bridge: 0.88, break: 0.86, outro: 0.86 };
+const LEVELS = { intro: 0.88, verse: 0.86, pre: 0.92, hook: 0.95, bridge: 0.88, break: 0.86, outro: 0.86 };
 
 export function plan(p, { take, form, seconds, extras = true } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : formOf(form || suits(p, M)), list = fit(f, seconds || f.seconds, M, p);
@@ -90,9 +94,19 @@ function follow(M, sections, wanted) {
     return { ...own, play, ...(Object.keys(ways).length ? { with: ways } : {}) };
   });
 }
+// Where the same chords go round in every section, the hook brings nothing new. Verse, build and bridge take whole bars of the loop in an order of their own: the verse begins at home and changes half as often, the build stays away from home, the bridge begins on the other side
+function harmony(M, s) {
+  if (!['verse', 'pre', 'bridge'].includes(s.kind) || !(M.of('chords').length + M.of('pad').length + M.of('bass').length) || M.own.some(t => t.track.kind === 'audio' && t.kit === null && t.part !== 'melody')) return null;
+  const at = b => { const c = M.chord(b * M.bar); return c && { root: c.root, minor: c.pcs.has(mod(c.root + 3, 12)) && !c.pcs.has(mod(c.root + 4, 12)), name: c.name }; }, bars = Array.from({ length: M.bars }, (_, b) => at(b)); if (bars.some(c => !c)) return null;
+  const n = [4, 8, 16].find(k => M.bars % k === 0 && bars.every((c, b) => c.name === bars[b % k].name)); if (!n || new Set(bars.map(c => c.name)).size < 3) return null;
+  const size = n / 4, units = [0, 1, 2, 3].map(u => ({ u, home: bars[u * size].root === M.key.tonic, minor: bars[u * size].minor, bars: size === 1 ? [u, (u + n) % M.bars] : Array.from({ length: size }, (_, k) => u * size + k) })), away = units.filter(u => !u.home), lead = away.at(-1), home = units.find(u => u.home); if (away.length < 2) return null;
+  const rest = first => units.filter(u => u !== first && u !== lead), minorKey = M.key.pcs.has(mod(M.key.tonic + 3, 12)); let round_;
+  if (s.kind === 'verse') { if (!home || (size > 1 && home.u === 0)) return null; round_ = [home, ...rest(home), lead]; } else if (s.kind === 'pre') { const o = away.filter(u => u !== lead); round_ = [o[0], o[1] || lead, o[0], lead]; } else { const other = rest(null).filter(u => !u.home), first = other.find(u => u.minor !== minorKey && u.u) || other.find(u => u.u) || other[0]; round_ = [first, ...rest(first), lead]; }
+  const each = round_[0].bars.length, want = Math.max(Math.ceil(s.bars / each), 1), l = Array.from({ length: want }, (_, k) => k === want - 1 ? lead : round_[k % 4]); return l.flatMap(u => u.bars).slice(-s.bars);
+}
 function section(p, M, f, s, list, i) {
-  const { play, with: ways, end } = cast(M, f, s, list, i), rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && s.kind !== 'outro' ? M.bars - rest : 0;   // a short section ends where the take ends, so that its chords lead on
-  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), end, ...(at ? { at } : {}), level: LEVELS[s.kind] ?? 1 };
+  const { play, with: ways, end } = cast(M, f, s, list, i), rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, order = harmony(M, s), peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');   // a short section ends where the take ends, so that its chords lead on
+  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak ? 1 : LEVELS[s.kind] ?? 1 };
 }
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;
