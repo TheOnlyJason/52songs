@@ -52,7 +52,7 @@ export function lineUp(notes, where, how, only, dur = Infinity) {
 }
 /** In time without losing the feel: how late somebody is all the way through comes out whole, of what is left 60 %. Whoever is within 15 ms on average is left alone. t: seconds, `beat(t)` and `sec(beat)` the song's place and back, g: the grid in beats */
 export function inTime(notes, beat, sec, g, dur = Infinity) {
-  if (!notes.length || notes.reduce((s, n) => s + Math.abs(at(n) - sec(Math.round(beat(at(n)) / g) * g)), 0) / notes.length < 0.015) return notes; let x = 0, y = 0; for (const n of notes) { const a = beat(at(n)) / g * 2 * Math.PI; x += Math.cos(a); y += Math.sin(a); } const sure = Math.hypot(x, y) / Math.max(notes.length, 1), late = notes.length > 3 && sure > 0.35 ? Math.atan2(y, x) / 2 / Math.PI * g : 0;
+  if (!notes.length || notes.reduce((s, n) => s + Math.abs(at(n) - sec(Math.round(beat(at(n)) / g) * g)), 0) / notes.length < 0.015) return notes; let x = 0, y = 0; for (const n of notes) { const a = beat(at(n)) / g * 2 * Math.PI; x += Math.cos(a); y += Math.sin(a); } const sure = Math.hypot(x, y) / Math.max(notes.length, 1), per = sec(1) - sec(0); let late = notes.length > 3 && sure > 0.35 ? Math.atan2(y, x) / 2 / Math.PI * g : 0; if (late * per < -0.05 && (late + g) * per < 0.14) late += g;   // voices and microphones are late much more often than early
   return lineUp(notes, t => { const b = beat(t) - late, near = Math.round(b / g) * g; return sec(b + (near - b) * 0.6); }, 1, null, dur);
 }
 export function cut(notes, i, t, tr) {

@@ -1,7 +1,6 @@
 import * as M from '../model.js';
 import * as P from './plan.js';
 import { gridBeats } from '../theory.js';
-import { levelled, seat } from './seat.js';
 import { blobs } from '../blobs.js';
 import { look, store } from '../record/files.js';
 import { channelsOf, decode } from '../record/waves.js';
@@ -65,7 +64,7 @@ export class Voicing {
 
   /** one click after singing: in tune, in time and at a level in front of the band, as one step. Resolves with true when anything was changed */
   async finish(clip, x = 0.5) {
-    const { app } = this, show = await this.open(clip); if (!show) return false; const { turn } = this, before = app.project; app.say('Listening to it with the band', null, 0); const sits = await seat(before, clip).catch(e => { console.error(e); return null; }); if (this.turn !== turn || !this.now) return false;
+    const { app } = this, show = await this.open(clip); if (!show) return false; const { turn } = this, before = app.project; app.say('Listening to it with the band', null, 0); const { levelled, seat } = await import('./seat.js'), sits = await seat(before, clip).catch(e => { console.error(e); return null; }); if (this.turn !== turn || !this.now) return false;
     const n = this.now, p = n.p, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * n.spb > 0.11) || 1, beat = t => n.base + t / n.spb, sec = b => (b - n.base) * n.spb, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
     const next = P.inTime(P.fix(was, app.key.pcs, x), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, also: q => level ? levelled(q, n.q.id, sits.g) : q })) { app.say('It sits in the song already', show, 7000); return false; }
     const tuned = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length, moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
