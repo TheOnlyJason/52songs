@@ -1,4 +1,4 @@
-import { addTrack, index, round } from '../model.js';
+import { addTrack, faded, index, round } from '../model.js';
 import { named } from '../brain/corrections.js';
 import { said } from '../brain/harmony.js';
 import { facts } from '../brain/facts.js';
@@ -42,7 +42,7 @@ export function build(p, plan) {
     if (S.same && !end.size) return; const next = secs[k + 1], beat = M.compound || bar <= 3 ? 1 : bar >= 4 ? 1 : 0.5;
     for (const track of p.tracks) {
       const row = parts.get(track.id); let l = row[k]; if (!l || track.kind === 'audio') continue; const T = M.tracks.get(track.id), x = context(S, T, M), drums = T.part === 'drums';
-      if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
+      if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4 && !S.with?.[track.id]?.includes('gap')) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
       if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('stop') && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
       if (k && !S.hook && drums && [...secs[k - 1].end].some(w => w.includes('fill'))) l = landing(l, x);
       if (next && !end.has('stop') && !end.has('ring') && T.part === 'bass') l = leadIn(l, x, row[k + 1]?.find(m => m.t >= -EPS)?.n); if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
@@ -51,7 +51,7 @@ export function build(p, plan) {
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
     if (end.has('riser')) extra.push({ t: Math.max(t + len - Math.min(4 * bar, Math.max(Math.floor(S.bars / 2), 1) * bar), t), to: t + len, row: 0 }); if (end.has('swell') || end.has('riser')) { const long = Math.ceil(sec(1.8)); if (t + len - long >= 0) extra.push({ t: t + len - long, to: t + len, row: 1 }); }
     if (k && !S.hook && !['pre', 'outro'].includes(S.kind) && secs[k - 1].S.hook && !secs[k - 1].end.has('ring') && len >= 2 * bar) extra.push({ t, to: t + bar * (bar < 3 ? 2 : 1), row: 3 });
-    if (next?.S.hook && !crash && M.of('drums').length) extra.push({ t: t + len, to: t + len + 1, row: 2 });
+    if (next?.S.hook && !Object.values(next.S.with || {}).some(w => w.includes('enter')) && !crash && M.of('drums').length) extra.push({ t: t + len, to: t + len + 1, row: 2 });
   });
 
   let q = p; const patterns = [], clips = [], used = new Set(), taken = new Set(p.patterns.map(k => k.id)), ids = new Set(), names = new Map(), units = new Map(), id = (base, set) => { let s = base, n = 1; while (set.has(s)) s = `${base}~${n++}`; set.add(s); return s; };
@@ -65,21 +65,21 @@ export function build(p, plan) {
     const like = (a, b) => a && b && b.on && a.k === b.k && a.g === b.g && a.dim === b.dim && a.M === b.M, bus = (c, e) => {
       if (!e.dim) return c.bus ? { bus: c.bus } : {}; const { t, len } = secs[e.k], from = c.bus?.length ? c.bus : [-1]; return { bus: from.map(u => { const key = `${track.id} ${u} ${e.dim} ${len}`; let x = units.get(key); const own = q.tracks.find(k => k.id === track.id); if (!x) { if (own.fx.length >= 60) return u; const [a, z] = FILTER[e.dim]; x = own.fx.length; units.set(key, x); q = { ...q, tracks: q.tracks.map(k => k.id === track.id ? { ...k, fx: [...k.fx, { fx: 'lpf', a: { cutoff: a }, kd: 1, ...(u >= 0 ? { up: u } : {}), ...(a === z ? {} : { auto: [{ dt: 0, a: { cutoff: z, cutoff_slide: round(len) } }], on: [] }) }] } : k) }; } const unit = q.tracks.find(k => k.id === track.id).fx[x]; if (unit.on && !unit.on.some(o => o[0] === t)) q = { ...q, tracks: q.tracks.map(k => k.id === track.id ? { ...k, fx: k.fx.map((o, j) => j === x ? { ...o, on: [...o.on, [t, round(t + len - 0.01)]] } : o) } : k) }; return x; }) };
     };
-    const put = (c, e) => { const g = round((c.g ?? 1) * e.g), n = { id: '', p: c.p, t: round(Math.max(c.t, 0)), len: round(c.len), ...(c.off > EPS ? { off: round(c.off) } : {}), ...(c.tr ? { tr: c.tr } : {}), ...(g !== 1 ? { g } : {}), ...bus(c, e), ...(c.w > EPS && !(e.dim === 'muffled') ? { w: round(c.w) } : {}), ...(c.h && !e.dim ? { h: c.h } : {}) }; n.id = c.id && !ids.has(c.id) && (secs[e.k].S.same || !c.id.includes('~')) ? (ids.add(c.id), c.id) : id(c.id ? c.id.replace(/~.*$/, '').slice(0, 45) : `arr-${track.id.slice(0, 30)}-${e.k}`, ids); clips.push(n); used.add(c.p); };
+    const put = (c, e) => { const g = round((c.g ?? 1) * e.g), n = faded({ id: '', p: c.p, t: round(Math.max(c.t, 0)), len: round(c.len), ...(c.off > EPS ? { off: round(c.off) } : {}), ...(c.tr ? { tr: c.tr } : {}), ...(g !== 1 ? { g } : {}), ...bus(c, e), ...(c.w > EPS && !(e.dim === 'muffled') ? { w: round(c.w) } : {}), ...(c.h && !e.dim ? { h: c.h } : {}), ...(c.fi || c.fo ? { fi: c.fi, fa: c.fa, fo: c.fo, fz: c.fz } : {}) }); n.id = c.id && !ids.has(c.id) && (secs[e.k].S.same || !c.id.includes('~')) ? (ids.add(c.id), c.id) : id(c.id ? c.id.replace(/~.*$/, '').slice(0, 45) : `arr-${track.id.slice(0, 30)}-${e.k}`, ids); clips.push(n); used.add(c.p); };
     for (let b = 0; b < list.length;) {
       const e = list[b]; if (!e?.on) { b++; continue; } let z = b + 1;
       if (e.src !== null) {
         while (z < list.length && like(e, list[z]) && list[z].src === list[z - 1].src + 1) z++; const a = e.src * bar, full = (e.src + z - b) * bar, d = b * bar - a, next = list[z], end = full > e.M.bars * bar - EPS ? full + (next?.on && next.notes.length ? Math.min(...next.notes.map(m => m.t)) : bar) : full;
         
-        for (const c of e.T.pieces) { const { end: E, t: T0, len: L, S: K } = secs[e.k], x = Math.max(c.t, a), y = Math.min(c.t + c.len, end, track.kind === 'audio' ? T0 + L - d - (E.has('ring') && K.bars > 1 ? bar : E.has('stop') ? 1 : 0) : Infinity), by = x - c.t; if (y - x < EPS || (track.kind !== 'audio' && !e.T.notes.some(m => m.t >= x - EPS && m.t < y - EPS))) continue; put({ ...c, t: x + d, len: y - x, off: by || c.off ? mod((c.off || 0) + by, index(p).pats.get(c.p).len) : 0, ...(c.w === undefined ? {} : { w: c.w + by }) }, e); }
+        for (const c of e.T.pieces) { const { end: E, t: T0, len: L, S: K } = secs[e.k], x = Math.max(c.t, a), y = Math.min(c.t + c.len, end, track.kind === 'audio' ? T0 + L - d - (E.has('ring') && K.bars > 1 ? bar : E.has('stop') ? 1 : 0) : Infinity), by = x - c.t; if (y - x < EPS || (track.kind !== 'audio' && !e.T.notes.some(m => m.t >= x - EPS && m.t < y - EPS))) continue; put({ ...c, t: x + d, len: y - x, off: by || c.off ? mod((c.off || 0) + by, index(p).pats.get(c.p).len) : 0, ...(c.w === undefined ? {} : { w: c.w + by }), ...(c.fi ? { fa: (c.fa || 0) + by } : {}), ...(c.fo ? { fz: (c.fz || 0) + c.t + c.len - y } : {}) }, e); }
         b = z; continue;
       }
       while (z < list.length && like(e, list[z]) && list[z].src === null) z++; let a = b, y = z; while (a < y && !list[a].notes.length) a++; while (y > a && !list[y - 1].notes.length) y--; b = z; if (a === y) continue;
       const print = k => list[k].notes.map(text).sort().join(), n = y - a, prints = Array.from({ length: n }, (_, i) => print(a + i)), d = [1, 2, 4, 8].find(k => k < n && prints.every((s, i) => i < k || s === prints[i - k])), step = d || 4;
       for (let i = 0; i < (d ? 1 : n); i += step) {
-        const size = d || Math.min(step, n - i), l = inOrder(prints.slice(i, i + size).flatMap((_, j) => list[a + i + j].notes.map(m => ({ ...m, t: round(m.t + j * bar) })))); if (!l.length) continue; const slots = [...new Set(l.map(m => m.u))], notes = l.map((m, j) => ({ t: m.t, n: m.n, l: m.l, ...(m.v !== 1 ? { v: m.v } : {}), ...(m.x ? { x: m.x } : {}), ...(slots.indexOf(m.u) ? { b: slots.indexOf(m.u) } : {}), ...(m.w ? { w: m.w } : {}), i: j })), key = JSON.stringify([size, notes]);
+        const size = d || Math.min(step, n - i), l = inOrder(prints.slice(i, i + size).flatMap((_, j) => list[a + i + j].notes.map(m => ({ ...m, t: round(m.t + j * bar) })))); if (!l.length) continue; const slots = [...new Set(l.map(m => m.u))], notes = l.map(m => ({ ...m, v: round(m.v * e.g) })).map((m, j) => ({ t: m.t, n: m.n, l: m.l, ...(m.v !== 1 ? { v: m.v } : {}), ...(m.x ? { x: m.x } : {}), ...(slots.indexOf(m.u) ? { b: slots.indexOf(m.u) } : {}), ...(m.w ? { w: m.w } : {}), i: j })), key = JSON.stringify([size, notes]);
         if (!made.has(key)) { const S = secs[e.k].S, base = `${S.name.replace(/\s*(\(.*\)|\d+)\s*$/, '')}${size === 1 && !d ? ' ending' : ''}`, k = `${track.id} ${base}`, c = (names.get(k) || 0) + 1; names.set(k, c); const pid = id(`arr-${track.id.slice(0, 40)}-${serial++}`, taken); made.set(key, pid); patterns.push({ id: pid, track: track.id, name: c > 1 ? `${base} (${c})` : base, len: size * bar, notes }); }
-        const first = l.find(m => m.run !== undefined); put({ p: made.get(key), t: (a + i) * bar, len: (d ? n : size) * bar, bus: track.fx.length ? slots : slots.some(u => u >= 0) ? slots : undefined, ...(first ? { w: Math.max(first.run - first.t, 0) } : {}) }, e);
+        const first = l.find(m => m.run !== undefined); put({ p: made.get(key), t: (a + i) * bar, len: (d ? n : size) * bar, bus: track.fx.length ? slots : slots.some(u => u >= 0) ? slots : undefined, ...(first ? { w: Math.max(first.run - first.t, 0) } : {}) }, { ...e, g: 1 });
       }
     }
   }

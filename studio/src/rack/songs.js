@@ -21,7 +21,7 @@ export class Songs {
   menu() {
     const now = this.app.state.week, l = this.live.map(s => s.week === now ? { ...s, title: this.app.project.title, bpm: this.app.project.bpm } : s); if (this.here && !l.some(s => s.week === now)) l.unshift({ week: now, title: this.app.project.title, bpm: this.app.project.bpm });
     const row = s => ({ label: s.title, hint: `${s.bpm} BPM`, on: s.week === now, run: () => s.week !== now && this.open(s.week) });
-    return [{ label: 'New song', run: () => this.begin() }, ...(this.here ? [{ label: 'Rename this song', run: () => this.rename() }, { label: 'Copy this song', run: () => this.copy() }, { label: 'Delete this song', run: () => this.remove() }] : []), this.gone.length && { label: 'Deleted songs', hint: String(this.gone.length), sub: () => [{ title: 'Bring back' }, ...this.gone.slice(0, 30).map(s => ({ label: s.title, hint: day(s.gone), run: () => this.restore(s) }))] }, l.length && '-', l.length && { title: 'My songs' }, ...l.slice(0, 60).map(row), '-', { title: 'The 52 songs' }];
+    return [{ label: 'New song', run: () => this.begin() }, ...(this.here ? [{ label: 'Rename this song', run: () => this.rename() }, { label: 'Copy this song', run: () => this.copy() }, { label: 'Delete this song', run: () => this.remove() }] : []), this.gone.length && { label: 'Deleted songs', hint: String(this.gone.length), sub: () => [{ title: 'Bring back' }, ...this.gone.slice(0, 30).map(s => ({ label: s.title, hint: day(s.gone), run: () => this.restore(s) }))] }, l.length && '-', l.length && { title: 'My songs' }, ...l.slice(0, 60).map(row), '-', { title: 'Finished songs' }];
   }
   free(title) { const used = new Set(this.live.map(s => s.title)); let t = title, k = 2; while (used.has(t)) t = `${title} ${k++}`; return t; }
 
@@ -45,8 +45,8 @@ export class Songs {
     d.addEventListener('close', () => { clearTimeout(pointing); this.shown = null; preview.end(); }, { once: true }); preview.warm(options()); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
   }
   async make({ style, bpm, key, meter, title }) {
-    const at = this.preview.take(), p = build({ style, bpm, key, meter, title: this.free(title), week: newId() }); await this.start(p); this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // else Space presses the button the dialog came from
-    if (at !== null) await this.app.player.play(at).catch(() => {}); this.app.player.quick = false;
+    const at = this.preview.take(), p = build({ style, bpm, key, meter, title: this.free(title), week: newId() }); await this.start(p); await this.app.tools; this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // else Space presses the button the dialog came from
+    if (at !== null) await this.app.player.play(at).catch(() => {}); this.app.player.trying = false;
     say(style === 'empty' ? 'Click steps to build a beat. Play makes it go round.' : at === null ? `${styleOf(style).name}: press Play, then change what you like` : 'This is your song now: change what you like while it plays', null, 7000);
   }
   async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, at: Date.now() }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }

@@ -1,4 +1,3 @@
-// A sound file of the person's -> a recording the studio keeps: whatever it was, it becomes a FLAC, so that every browser reads the same samples from it.
 import { round } from '../model.js';
 import { blobs } from '../blobs.js';
 import { channelsOf, decode, waveform } from './waves.js';
@@ -8,7 +7,6 @@ export const SOUNDS = 'audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus';
 export const isSound = f => /^audio\//.test(f.type) || /\.(wav|wave|mp3|flac|m4a|aac|ogg|oga|opus|aiff?|weba)$/i.test(f.name || '');
 const LOUD = -12;   // dB: how loud the voice of a recording is in the song at first. The instruments of the songs lie around this
 export const levelled = loud => round(Math.min(Math.max(10 ** ((LOUD - loud) / 20), 0.05), 12));
-/** which part a file plays, from its name */
 export const roleOf = name => { const s = ` ${name.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `, has = re => re.test(s); return has(/ (back|backing|bvs?|harmon\w*|choir|adlibs?) /) ? 'backing' : has(/ (vocals?|vox|voice|sing\w*|rap|lead vox|acapella) /) ? 'vocal' : has(/ (bass|808|sub) /) ? 'bass' : has(/ (drums?|kick|snare|hats?|beat|perc\w*|loop|break) /) ? 'perc' : has(/ (guitar|gtr|git) /) ? 'lead' : has(/ (piano|keys|rhodes|organ) /) ? 'keys' : has(/ (pads?|strings?) /) ? 'pad' : 'fx'; };
 /** what the first bytes say, pure: {kind, rate?, bits?}. rate: samples per second as the file has them, so that nothing is converted twice */
 export function look(bytes) {
@@ -26,7 +24,6 @@ export async function store(channels, rate, { name = 'Recording', bits = 24, onP
   let gain = 1; const wave = waveform(channels, rate); if (wave.top > 1) { gain = wave.top; channels = channels.map(x => x.map(v => v / gain)); wave.loud -= 20 * Math.log10(gain); wave.top = 1; }
   const dur = channels[0].length / rate, bytes = await pack(channels, rate, bits, onProgress), src = await blobs.put(bytes, { name, seconds: dur, rate, channels: channels.length, wave, ...about }); return { src, dur, channels: channels.length, name, wave, gain };
 }
-/** a File; rejects with an Error whose words are for the person */
 export async function take(file, onProgress) {
   const name = (file.name || 'Sound').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 80) || 'Sound', say = text => { throw Object.assign(new Error(text), { plain: true }); }; if (file.size > 600e6) say(`"${name}" is too large. Up to ${LONGEST / 60} minutes of sound can go into a song.`);
   const bytes = await file.arrayBuffer().catch(() => say(`"${name}" could not be read.`)), is = look(bytes); let sound; if (is.rate && !(is.rate >= 8000 && is.rate <= 96000)) is.rate = 48000;

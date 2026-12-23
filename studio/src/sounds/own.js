@@ -22,6 +22,7 @@ export async function addFiles(files, on = () => {}) {
   } return { added, failed, loose };
 }
 export async function changeOwn(id, patch) { const about = { ...known.get(id), ...patch, edited: 1 }, { src, ...rest } = about, bytes = await blobs.get(src); if (bytes) await blobs.put(bytes, rest); return build(about); }
+export function usedIn(files) { if (!known.size) return; const l = new Set(files); for (const [id, a] of known) if (!a.used && l.has(a.src)) usedOwn(id); }
 export function usedOwn(id) { const a = known.get(id); if (a && !a.used) { a.used = 1; blobs.note(a.src, { used: 1 }); } }
 /** a sound that was ever in a song stays on the device: other songs, older versions and Undo may still play it */
 export async function dropOwn(id) { const a = known.get(id); if (!a) return; known.delete(id); keep(id); await (a.used ? blobs.note(a.src, { sound: 0 }) : blobs.drop(a.src)); }

@@ -13,7 +13,7 @@ const ask = (method, place, body) => new Promise((ok, no) => {
     let s = ''; r.on('data', d => { s += d; }); r.on('end', () => { let v; try { v = JSON.parse(s).value; } catch { return no(new Error(s.slice(0, 300))); } if (v?.error) no(new Error(`${v.error}: ${String(v.message).slice(0, 500)}`)); else ok(v); }); });
   q.on('error', no); q.setTimeout(60000, () => q.destroy(new Error('no answer'))); q.end(text);
 });
-const KEYS = { Enter: '\uE007', Escape: '\uE00C', Delete: '\uE017', ArrowUp: '\uE013', ArrowRight: '\uE014', Control: '\uE009' };
+const KEYS = { Enter: '\uE007', Escape: '\uE00C', Delete: '\uE017', ArrowUp: '\uE013', ArrowRight: '\uE014', Control: '\uE009', Tab: '\uE004' };
 async function browser(width, height) {
   start('pulseaudio', ['-n', '--exit-idle-time=-1', '--daemonize=no', '-L', 'module-null-sink', '-L', `module-native-protocol-unix auth-anonymous=1 socket=${dir}/sound`], { HOME: dir, XDG_RUNTIME_DIR: dir });   // a sound card that only keeps time
   const env = { PULSE_SERVER: `unix:${dir}/sound`, HOME: dir, NO_AT_BRIDGE: '1' };
@@ -40,15 +40,25 @@ const HELP = () => {
     note: i => { const v = notes(), o = v.open, m = o.q.notes.find(q => q.i === i); return at(v, v.x(m.t) + m.l * v.zx * 0.4, v.y(v.rowOf(o, m)) + v.rowH / 2); }, open: () => notes().open.q };
 };
 
-(async () => {
-  const { srv, url } = await serve([], true), b = await browser(1200, 800), { js } = b; console.log(kind, b.capabilities.browserVersion); await b.go(url);
-  const booted = async () => { const ok = await b.until(() => window.studio?.booted, 20000); await js(HELP); return ok; };
+async function run(main) {
+  try {
+    const { srv, url } = await serve([], true), b = await browser(1200, 800); console.log(kind, b.capabilities.browserVersion); await b.go(url);
+    const booted = async () => { const ok = await b.until(() => window.studio?.booted, 20000); await b.js(HELP); return ok; };
+    await main(b, booted, url); const wrong = await b.js(() => window.wrong); check('no page errors', !wrong.length, wrong); if (bad) await b.shot(path.join(__dirname, `out/${kind}.png`)).catch(() => {}); await b.close(); srv.close();
+  } catch (e) { bad++; console.log('FAIL', e.message); }
+  console.log(`${n - bad} of ${n} checks passed`); for (const p of started.reverse()) p.kill(); await wait(300); fs.rmSync(dir, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
+}
+module.exports = { run, check, wait, webkit };
+
+if (require.main === module) run(async (b, booted, url) => {
+  const { js } = b;
   check('the page opens', await booted()); check('with week 1', await js(() => studio.project.week) === '01'); await wait(1500);
   // what is drawn now looks the same when it is drawn again: fonts that came late are there
   const picture = () => js(() => studio.views.song.back.toDataURL()), one = await picture(); await js(() => studio.views.song.lettering()); await wait(300); check('the names on the blocks are drawn in the font of the page', await picture() === one);
 
   await b.press('#play'); check('Play plays', await b.until(() => studio.player.playing, 20000)); await wait(1500); const pos = await js(() => [studio.player.position, studio.player.peak]); check('the playhead runs', pos[0] > 137, pos); check('sound comes out', pos[1] > 0.01, pos);
-  await js(() => studio.player.seek(300)); await wait(700); const later = await js(() => studio.player.position); check('a jump', later > 300 && later < 304, later); await b.press('#mode button', 'Loop'); await wait(900); check('loop mode plays the open loop', await js(() => studio.player.playing && studio.player.position < T.open().len)); await b.press('#mode button', 'Song'); await b.press('#play'); check('and pauses', !await js(() => studio.player.playing)); await b.press('#play'); await b.until(() => studio.player.playing, 5000); await js(() => { setTimeout(() => studio.player.tell('play'), 200); }); await b.press('#play', '', 500); check('the symbol of the button changes under the pressed mouse: the click counts', !await js(() => studio.player.playing)); if (!webkit) check('Firefox is not asked for the delay of the loudspeaker: that can freeze it', await js(() => window.asked) === 0, await js(() => window.asked));
+  // a jump is heard as soon as the clock of the engine allows: with the sound card of this machine it leaps ahead when playback first begins, by up to half a second
+  await js(() => studio.player.seek(300)); await wait(700 + 1000 * await js(() => studio.player.engine.lead())); const later = await js(() => studio.player.position); check('a jump', later > 300 && later < 304, later); await b.press('#mode button', 'Loop'); await wait(900); check('loop mode plays the open loop', await js(() => studio.player.playing && studio.player.position < T.open().len)); await b.press('#mode button', 'Song'); await b.press('#play'); check('and pauses', !await js(() => studio.player.playing)); await b.press('#play'); await b.until(() => studio.player.playing, 5000); await js(() => { setTimeout(() => studio.player.tell('play'), 200); }); await b.press('#play', '', 500); check('the symbol of the button changes under the pressed mouse: the click counts', !await js(() => studio.player.playing)); if (!webkit) check('Firefox is not asked for the delay of the loudspeaker: that can freeze it', await js(() => window.asked) === 0, await js(() => window.asked));
 
   const id = await js(() => studio.state.clip), clip = k => js((i, key) => studio.index.clips.get(i)?.[key], id, k), t0 = await clip('t'); await js(i => { const v = studio.views.song; v.scroll.scrollLeft = studio.index.clips.get(i).t * v.zx - 100; }, id); await wait(300);
   const p = await js(i => T.clip(i), id), by = await js(() => T.beats(8)); await b.drag(p, { x: p.x + by, y: p.y }); await wait(300); check('a block pulled two bars to the right', Math.abs(await clip('t') - t0 - 8) < 0.01, await clip('t')); await b.key('z', 'Control'); await wait(200); check('undo', await clip('t') === t0, await clip('t'));
@@ -73,5 +83,7 @@ const HELP = () => {
   // Stem separation: workers, the packed networks, WebAssembly; the parts of a short sound add up to it
   await js(() => { window.parts = 0; (async () => { const { split } = await import('./split/run.js'), n = 44100 * 14, x = Float32Array.from({ length: n }, (_, i) => 0.3 * Math.sin(i / 60) + 0.2 * Math.sin(i / 9)), r = await split({ left: x.slice(), right: x.slice() }), all = Object.values(r.files).map(b => new Int16Array(b, 44)); let e = 0, s = 0; for (let i = 0; i < n; i++) { let v = 0; for (const a of all) v += a[2 * i]; v /= 32767 * r.scale; s += x[i] ** 2; e += (v - x[i]) ** 2; } window.parts = [all.length, 10 * Math.log10(s / e), r.took]; })().catch(e => { window.parts = [0, 0, String(e)]; }); });
   await b.until(() => window.parts, 60000); const parts = await js(() => window.parts); check('a sound split into four parts that add up to it', parts && parts[0] === 4 && parts[1] > 50, parts); if (process.env.ALL) console.log('     split:', JSON.stringify(parts));
-  const wrong = await js(() => window.wrong); check('no page errors', !wrong.length, wrong); if (bad) await b.shot(path.join(__dirname, `out/${kind}.png`)).catch(() => {}); await b.close(); srv.close();
-})().catch(e => { bad++; console.log('FAIL', e.message); }).finally(async () => { console.log(`${n - bad} of ${n} checks passed`); for (const p of started.reverse()) p.kill(); await wait(300); fs.rmSync(dir, { recursive: true, force: true }); process.exit(bad ? 1 : 0); });
+  // Pitch and time: a module in a worker, a recording found, tuned and stored; the pitch that is stored is measured
+  await js(() => { window.sung = null; (async () => { const V = await import('./tune/voice.js'), P = await import('./tune/plan.js'), { blobs } = await import('./blobs.js'), { decode } = await import('./record/waves.js'), { sing, line } = await import('/test/tools/singer.js'), app = studio, v = app.tune.voice; app.set({ side: 'mine' }); const s = await app.record.store([sing(line(55, 6)).x], 44100, { name: 'Take', bits: 16 }), ids = app.record.place([s], { t: 16, role: 'vocal' }), rest = async f => { for (let i = 0; i < 400 && !f(); i++) await new Promise(r => setTimeout(r, 50)); }; app.select([ids[0]], ids[0]); app.shell.go('voice'); await rest(() => v.state === 'ready'); app.tune.show('voice'); v.edit('tune', l => P.fix(l, app.key.pcs, 0.5), { x: 0.5 }); await rest(() => v.now.of && !v.busy && !v.due); const b = await decode(await blobs.get(v.now.src)), t = V.track(b.getChannelData(0), b.sampleRate); window.sung = [v.notes.length, Math.max(...v.notes.map(n => Math.abs(V.centre(t, n.a, n.b) - P.pitch(n)) * 100))]; })().catch(e => { window.sung = [String(e.stack || e)]; }); });
+  await b.until(() => window.sung, 40000); const sung = await js(() => window.sung); check('a recording in tune, within 4 cents', sung && sung[0] > 5 && sung[1] < 4, sung); if (process.env.SHOTS) await b.shot(path.join(process.env.SHOTS, `voice-${kind}.png`));
+});
