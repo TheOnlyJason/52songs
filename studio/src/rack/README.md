@@ -7,6 +7,9 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 | `steps.js` | the thinking part, without the page: a stretch of the song seen as steps, every edit a pure function `(project, ...) -> project`. Also swing, the settings of one drum row, rows of a kit, several loops for one place |
 | `index.js` | the panel (desk `rack`): tools, rows, mouse, fingers, keys |
 | `picker.js` | the dialog in which a sound is chosen (from `app.sounds`) |
+| `songs.js` | songs of one's own: the dialog in which one begins, and their part of the song menu (`app.songs`) |
+| `styles.js` | the 16 styles to start from, as text one can read, and `build()`, which makes a project of one in any key, tempo and meter |
+| `voices.js` | the sounds of the styles; `needs.json` lists what the page has to load for them |
 | `style.css` | its looks; `.narrow` is the phone layout |
 
 ## What to know before changing something
@@ -18,4 +21,17 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - **Loud, usual, soft** are 1.3, 1 and 0.55 of what is usual in the row: 1 in a song of one's own, in the finished songs what most hits of the row have.
 - On a phone only the chosen row has steps large enough for a finger. A tap on another row chooses it, a finger that rests changes how loud a hit is.
 
-Tests: `test/tools/rack.test.mjs` (steps.js), `test/tools/rack.cjs` (the panel in the browser).
+## Songs of one's own
+
+- Their `week` is `o` and 6 to 12 letters or digits (`isOwn` in `model.js`), their address `#song-<week>`. They have no file, so there is no original: no "Original", no "What I changed", and their project is always written, in the database under `songs/w<week>` and in the browser beside the finished songs. Finished songs are kept exactly as before.
+- Deleted means marked (`gone`: the time). The project stays; the menu offers it under "Deleted songs", on every device.
+- `store.own()` lists them from both places, the newest state wins. It never writes over something in the database that this browser has not seen: that is asked when the song is opened.
+
+## Styles
+
+- One bar is 16 steps or 4 beats, whatever the meter: 3/4 leaves out the last beat, 6/8 makes two short bars of it.
+- `GAIN` holds what the measurement asked for: one factor for the kit, then one for each part. After a change of notes or sounds run `test/tools/starters.cjs` (level, limiter, tonal balance as in the main `CLAUDE.md`).
+- A new sound in `voices.js` needs `needs.json` (the test says so when it is behind) and `python3 tools/studio_build.py`.
+- All of it is original. Read a new line for likeness to songs that exist before it goes in.
+
+Tests: `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).

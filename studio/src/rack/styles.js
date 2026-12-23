@@ -14,7 +14,7 @@ const COLOR = { drums: '#d95d5d', bass: '#3fb68b', chords: '#8f7ee7', keys: '#5a
 const over = (rhythm, ...chords) => chords.map(k => rhythm.replace(/c/g, k)).join(' | ');
 export const STYLES = [
   { id: 'empty', name: 'Empty', about: 'Only a drum kit, all steps free', bpm: 120, key: 'C minor', kit: [['Kick', 'kickHeavy', '-'.repeat(16)], ['Snare', 'snareHard', '-'.repeat(16)], ['Clap', 'clap', '-'.repeat(16)], ['Closed hat', 'hat', '-'.repeat(16)], ['Open hat', 'hatOpen', '-'.repeat(16)]], parts: [] },
-  { id: 'trap', name: 'Trap', about: 'Slow, dark, rolling hats and a deep 808', genre: 'trap', bpm: 142, key: 'F minor',
+  { id: 'trap', name: 'Trap', about: 'Dark bells, rolling hats and a deep 808', genre: 'trap', bpm: 142, key: 'F minor',
     kit: [['Kick', 'kickBoom', 'X-----x---x-----|x--x------x---x-', 0.8], ['Clap', 'clap', '--------X-------'], ['Hat', 'hatTick', 'x-x-x-x-x-x-xxr-|x-x-x-o-xoxot-x-'], ['Open hat', 'hatOpenThin', '----------------|------x---------'], ['Rim', 'rim', '-----------x----|-----x----------', 0.6]], fill: { Hat: 'x-x-t-x-r-r-rrrr', Clap: '--------X-----xx' },
     parts: [{ name: '808', voice: 'sub808', role: 'bass', line: 'F1!:1.5 F1:1 Ab1:1.5 | Db2:.75 Db2:1.75 Db2^:1 C2:.5 | Bb1!:1.5 Bb1:1 Db2:1.5 | C2:.75 C2:1.75 G1:1 C2:.5' },
       { name: 'Bells', voice: 'bell', role: 'lead', line: 'C5:1 Ab4\':.5 C5:1 Db5:.5 C5:1 | Ab4:1 F4\':.5 Ab4:1 Bb4:.5 Ab4:1 | Db5:1 Bb4\':.5 Db5:1 F5:.5 Db5:1 | C5:1 G4\':.5 E4:.5 G4:2' }, { name: 'Dark choir', voice: 'padChoir', role: 'pad', line: 'F3,Ab3,C4:4 | F3,Ab3,Db4:4 | F3,Bb3,Db4:4 | E3,G3,C4:4' }] },
