@@ -1,4 +1,3 @@
-// node --test studio/test/tools/doctor.test.mjs   the Mix Doctor without a browser: its ear against sounds that are known, what it foretells against sound that is computed, its judgement and its words on both songs
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import test from 'node:test';
 import { apply } from '../../src/ops.js'; import { prepare } from '../../src/model.js'; import { facts } from '../../src/brain/facts.js';
 import { BANDS, LOUD, bandOf, course, db, hear, loudness, spread } from '../../src/doctor/ear.js'; import { foretell, through } from '../../src/doctor/change.js'; import { KICK, beside, heardFrom, hits, stretches, wayOut } from '../../src/doctor/stretch.js';
@@ -17,7 +16,6 @@ test('the stretches: a hook and a verse of both songs, and something sensible in
 test('a copy of the kick beside the song plays exactly the hits of the kick', () => {
   for (const w of ['01', '12']) { const p = song(w), f = facts(p), q = beside(p, p, f.drums.track, KICK, f.drums.kick), s = stretches(p)[0], a = hits(p, f.drums.track, f.drums.kick, s.from, s.to), b = hits(q, KICK, undefined, s.from, s.to); assert.ok(a.length > 4); assert.deepEqual(b, a); assert.equal(q.tracks.length, p.tracks.length + 1); }
 });
-/** a made-up sound for every instrument: noise that lives where the instrument lives */
 const noise = seed => () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 1073741824 - 1;
 function fake(p, levels = {}) {
   const f = facts(p), l = 3 * RATE, s = { ...stretches(p, f)[0] }; s.to = s.from + 3 * p.bpm / 60; const parts = { rate: RATE, tracks: {}, mix: [new Float32Array(l), new Float32Array(l)] }; f.tracks.forEach((t, i) => { const r = noise(i + 7), hz = { bass: 65, lead: 900, drums: 3000 }[t.part] || 400, x = new Float32Array(l), w = 2 * Math.PI * hz / RATE, rad = 0.985, g = 0.005 * 10 ** ((levels[t.id] || 0) / 20); let a = 0, b = 0; for (let k = 0; k < l; k++) { const y = r() + 2 * rad * Math.cos(w) * a - rad * rad * b; b = a; a = y; x[k] = y * g; } parts.tracks[t.id] = [x, x.slice()]; for (const c of [0, 1]) for (let k = 0; k < l; k++) parts.mix[c][k] += x[k] * wayOut(p); });
