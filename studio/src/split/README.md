@@ -9,7 +9,8 @@ Drop a song, get vocals, drums, bass and the rest as recordings on the timeline 
 | `worker.js` | takes the song through the networks piece by piece |
 | `net-worker.js` | one or more networks in onnxruntime (WebAssembly, one thread each) |
 | `core.js` | the arithmetic: spectrum, pieces, sharing out, back to sound. Pure |
-| `place.js` | the parts as recordings in a project. Pure |
+| `find.js` | tempo, first beat and bar, key, from the finished parts. Pure |
+| `place.js` | the parts as recordings in a project, their first bar on a bar line. Pure |
 
 ## The model
 
@@ -40,6 +41,13 @@ unaccompanied singer laid over them (two recordings of the vocadito collection, 
 - Time: 3:07 of music in 24 s on 4 cores at 2.1 GHz (three networks side by side), with at most 1.4 GB of memory for the page. That is why there is no WebGPU: it would save seconds and cost 7 MB more to load.
 - `MOST`: 7 minutes. Four parts of that length are what the sound engine can hold (768 MB); `ROOM` is checked before parts go into a song.
 
-Looked at: SCNet (MIT, better on paper; its weights were not available to this session), Open-Unmix (weights not reachable; the better set is for non-commercial use), Demucs (weights: research only).
+## Tempo, first bar, key
 
-Tests: `node studio/test/tools/split.cjs`; in Safari's engine and Firefox: `studio/test/others.cjs`.
+Onsets in 24 bands 100 times a second (the drums count more when there are any); the tempo by self-similarity, then exactly by the pulse that stays in step from the first to the last bar; the beat to the millisecond by
+where the level jumps; the first bar by where chords and low notes change; the key by how often each note sounds. Measured on the split parts of both songs: 34 of 34 stretches of 24 s gave the song's tempo or its notated
+double (week 12, counted in dotted quarters of 52, reads 156, with 78 and 104 to choose), both keys right, first bar right in the four stretches cut at a bar line; six drum loops with known tempo right, one of them with its
+first bar two beats off (the panel moves it by beats). Both songs keep a strict tempo: with a live band the panel says that the tempo moves; that was tested only with made-up sound.
+
+Looked at: SCNet (MIT, better on paper; its weights were not obtained), Open-Unmix (weights not reachable; the better set is for non-commercial use), Demucs (weights: research only).
+
+Tests: `node --test studio/test/tools/split.test.mjs`, `node studio/test/tools/split.cjs`; in Safari's engine and Firefox: `studio/test/others.cjs`.
