@@ -7,7 +7,7 @@ export function install(app) {
   };
   const modules = Promise.all([import('./stand.js'), import('./stage.js')]); modules.catch(() => {});
   app.jam = { start, stage: null };
-  app.shell.side({ id: 'jam', name: 'Live Jam', short: 'Jam', icon: 'jam', order: 60, open(host) {
+  app.shell.side({ id: 'jam', name: 'Live Jam', short: 'Jam', icon: 'jam', order: 60, help: 'A band that listens. Play on the keys of the computer or on the screen: the drummer finds your tempo, the bass comes in when the key is clear, the keys fill what you leave free. Play harder and the band opens up.', open(host) {
     host.innerHTML = `<p>A band that listens. Play a riff that goes round, on the keys of your computer or on the screen. The drummer finds your beat, the bass comes in when the key is clear, and the more you play, the more they give.</p><button type="button" class="jam-start">${icon('jam')}<span>Start a jam</span></button>`; host.querySelector('.jam-start').onclick = start;
   } });
 }

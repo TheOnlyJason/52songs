@@ -1,63 +1,101 @@
 #!/usr/bin/env python3
-"""The sound library of the studio: writes studio/src/sounds/library.json (committed) from the table below.
+"""The sound library of the studio: writes studio/src/sounds/library.json (committed) from the table in tools/studio_soundlist.py.
 
-    python3 tools/studio_sounds.py
+    python3 tools/studio_sounds.py              # measures what is new or changed (studio/.cache/sounds.json remembers the rest), then writes
+    python3 tools/studio_sounds.py --list       # and prints a line for every sound
+    python3 tools/studio_sounds.py bass-acid ...# prints these, with every note that was tried
 
-Starter version with a few dozen sounds made of Sonic Pi's synths and samples, levels by hand and nothing measured (`f` is missing).
-studio/PLAN.md, "Sound Finder", says what the library is to become. Format of a sound: there, "The sound library".
+Every sound is played by the page's own engine (tools/studio_measure.cjs; needs studio/vendor: python3 tools/studio_build.py) at a pitch usual for its kind and
+over its range. From that: `f`, what it is like (studio/src/sounds/measure.js), and its level: all sounds of a kind are equally loud. A sound that is out of
+tune, silent, clicks at its end or never ends is reported. studio/src/sounds/README.md has the format.
 """
-import json, os, re
+import functools, hashlib, json, math, os, re, subprocess, sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INFO = json.load(open(os.path.join(ROOT, "studio/data/synthinfo.json")))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "tools"))
+from studio_soundlist import S
+INFO = json.load(open(os.path.join(ROOT, "studio/data/synthinfo.json"))); DEFS = os.path.join(ROOT, "studio/data/defs"); CACHE = os.path.join(ROOT, "studio/.cache/sounds.json"); OUT = os.path.join(ROOT, "studio/src/sounds/library.json")
 LENGTH = {m[1]: float(m[2]) for m in re.finditer(r"^\| (\w+) \| ([\d.]+) \|", open(os.path.join(ROOT, "docs/samples.md")).read(), re.M)}
-L = lambda y, m, amp, a, **k: dict(y=y, m=m, amp=amp, a=a, **k)   # one layer: synth or *sample, how it follows the note's length (s stretch, r scale, x not at all), level, arguments
-hit = lambda name, amp, p="basic_stereo_player", **a: [L("*" + name, "x", amp, a, p=p)]
-S = [   # id, name, kind, tags, length in beats the voice was written for, layers
-    ("808-deep", "Deep 808", "808", "sub long round trap dark", 2, [L("beep", "r", 1.0, dict(attack=.004, release=2)), L("tri", "x", .35, dict(attack=.002, release=.12, cutoff=90), dn=12)]),
-    ("808-dirty", "Dirty 808", "808", "sub long distorted trap loud", 2, [L("beep", "r", .8, dict(attack=.004, release=2)), L("pulse", "r", .22, dict(attack=.004, release=1.4, cutoff=70)), L("tri", "x", .4, dict(attack=.002, release=.1, cutoff=100), dn=12)]),
-    ("sub-round", "Round sub", "sub", "sine soft low held", 1, [L("beep", "s", .9, dict(attack=.02, sustain=.85, release=.13))]),
-    ("bass-saw", "Saw bass", "bass", "bright rock synth", 1, [L("saw", "s", .5, dict(attack=.005, sustain=.8, release=.15, cutoff=92)), L("tri", "s", .8, dict(attack=.005, sustain=.8, release=.15))]),
-    ("bass-rubber", "Rubber bass", "bass", "funk short warm fm", .5, [L("fm", "s", .7, dict(attack=.003, sustain=.32, release=.15, divisor=1, depth=1.2, cutoff=95)), L("beep", "s", .5, dict(attack=.003, sustain=.32, release=.15))]),
-    ("piano-soft", "Soft piano", "piano", "acoustic warm ballad", 1, [L("piano", "r", 1.1, dict(vel=.35, hard=.25, release=1.4))]),
-    ("piano-bright", "Bright piano", "piano", "acoustic pop clear", 1, [L("piano", "r", 1.0, dict(vel=.8, hard=.6, release=1.2))]),
-    ("keys-electric", "Electric keys", "keys", "warm soft rnb fm lofi", 1, [L("fm", "r", .55, dict(attack=.005, release=1.4, divisor=1, depth=.7, cutoff=100)), L("beep", "r", .3, dict(attack=.005, release=1.4), dn=12)]),
-    ("organ-soft", "Soft organ", "keys", "held warm church", 1, [L("beep", "s", .4, dict(attack=.02, sustain=.85, release=.12)), L("beep", "s", .2, dict(attack=.02, sustain=.85, release=.12), dn=12), L("beep", "s", .1, dict(attack=.02, sustain=.85, release=.12), dn=19)]),
-    ("pad-warm", "Warm pad", "pad", "soft wide slow", 4, [L("saw", "s", .16, dict(attack=.6, sustain=3, release=1.2, cutoff=82, pan=-.4)), L("saw", "s", .16, dict(attack=.6, sustain=3, release=1.2, cutoff=82, pan=.4), dn=.08)]),
-    ("pad-glass", "Glass pad", "pad", "airy high thin", 4, [L("hollow", "s", 1.4, dict(attack=.5, sustain=3, release=1, cutoff=104))]),
-    ("strings-synth", "Synth strings", "strings", "wide bright chorus", 2, [L("supersaw", "s", .28, dict(attack=.18, sustain=1.6, release=.5, cutoff=104))]),
-    ("pluck-string", "Plucked string", "pluck", "guitar harp short", .5, [L("pluck", "r", 1.3, dict(release=1.2, coef=.25))]),
-    ("bell-pretty", "Music box", "bell", "sweet high lullaby", 1, [L("pretty_bell", "r", .45, dict(release=1.6)), L("pretty_bell", "r", .2, dict(release=.6), dn=12)]),
-    ("lead-saw", "Saw lead", "lead", "bright wide pop", .5, [L("dsaw", "s", .42, dict(attack=.01, sustain=.4, release=.1, cutoff=112, detune=.12))]),
-    ("lead-square", "Square lead", "lead", "retro game hollow", .5, [L("pulse", "s", .4, dict(attack=.005, sustain=.42, release=.08, cutoff=108, pulse_width=.35))]),
-    ("lead-voice", "Singing lead", "lead", "vocal soft vibrato", 1, [L("blade", "s", .7, dict(attack=.04, sustain=.8, release=.18, cutoff=104, vibrato_delay=.3))]),
-    ("kick-tight", "Tight kick", "kick", "pop rock short acoustic", .25, hit("drum_heavy_kick", 1.4, "basic_mono_player")),
-    ("kick-house", "House kick", "kick", "dance punchy", .25, hit("bd_haus", .8, "basic_mono_player")),
-    ("kick-boom", "Boom kick", "kick", "deep long trap 808", .5, hit("bd_boom", .8)),
-    ("kick-soft", "Soft kick", "kick", "round gentle", .25, hit("drum_bass_soft", 1.4, "basic_mono_player")),
-    ("snare-tight", "Tight snare", "snare", "acoustic pop rock", .25, hit("drum_snare_hard", .8, "basic_mono_player")),
-    ("snare-fat", "Fat snare", "snare", "noisy trap loud", .25, hit("sn_dub", .7)),
-    ("clap-snap", "Finger snap", "clap", "rnb short dry", .25, hit("perc_snap", .8)),
-    ("clap-noise", "Clap", "clap", "house trap wide", .25, [L("bnoise", "x", .5, dict(attack=.001, release=.015, cutoff=115)), L("bnoise", "x", .9, dict(attack=.001, release=.16, cutoff=112), dt=.03)]),
-    ("hat-closed", "Closed hat", "hat", "acoustic short bright", .125, hit("drum_cymbal_closed", .6, "basic_mono_player")),
-    ("hat-tick", "Tick hat", "hat", "tiny trap dry", .125, [L("cnoise", "x", .28, dict(attack=.001, release=.05, cutoff=130)), L("pnoise", "x", .1, dict(attack=.001, release=.03, cutoff=130))]),
-    ("hat-open", "Open hat", "open hat", "acoustic long bright", .5, hit("drum_cymbal_open", .45, "basic_mono_player")),
-    ("shaker-soft", "Shaker", "shaker", "soft air groove", .125, [L("cnoise", "x", .3, dict(attack=.02, release=.08, cutoff=120, pan=.2))]),
-    ("rim-click", "Rim click", "rim", "wood dry small", .125, hit("elec_tick", 1.4)),
-    ("tom-low", "Low tom", "tom", "acoustic fill", .5, hit("drum_tom_lo_hard", .7, "basic_mono_player")),
-    ("cymbal-crash", "Crash", "cymbal", "acoustic accent long", 1, hit("drum_cymbal_hard", .5, "basic_mono_player")),
-]
+CHANNELS = functools.cache(lambda n: (open(f"/usr/share/sonic-pi/samples/{n}.flac", "rb").read(24)[20] >> 1 & 7) + 1)   # from the head of the file
+TIMES = {"attack", "decay", "sustain", "release"}
+DRUMS = {"kick", "snare", "clap", "hat", "open hat", "rim", "tom", "perc", "cymbal", "shaker", "cowbell"}; FREE = DRUMS | {"fx", "texture", "loop"}
+#        pitch to measure at, range to try, loudness (its loudest moment as an ear hears it, before the song's own level)
+KINDS = {"808": (33, (24, 48), -12), "sub": (33, (24, 45), -15), "bass": (36, (26, 55), -13), "piano": (60, (28, 96), -18), "keys": (60, (36, 88), -18), "organ": (60, (36, 84), -19), "pad": (60, (36, 84), -21), "strings": (60, (40, 88), -20), "pluck": (60, (40, 88), -18), "bell": (72, (48, 96), -20), "lead": (72, (48, 91), -15), "brass": (60, (40, 79), -17), "choir": (62, (45, 84), -19), "guitar": (52, (40, 79), -17), "wind": (72, (55, 91), -17),
+         "kick": (60, None, -14), "snare": (60, None, -13), "clap": (60, None, -15), "hat": (60, None, -23), "open hat": (60, None, -21), "rim": (60, None, -20), "tom": (60, None, -14), "perc": (60, None, -17), "cymbal": (60, None, -19), "shaker": (60, None, -24), "cowbell": (60, None, -19), "fx": (60, None, -17), "texture": (60, None, -26), "loop": (60, None, -15)}
+
+
+def params(key):
+    """names and defaults of a synth, from its compiled definition"""
+    path = next(p for p in (f"{DEFS}/{key}.scsyndef", f"{DEFS}/sonic-pi-{key}.scsyndef", f"/usr/share/sonic-pi/synthdefs/compiled/sonic-pi-{key}.scsyndef") if os.path.exists(p)); b = open(path, "rb").read(); w = 4 if b[7] == 2 else 2; o = 11 + b[10]; num = lambda o: int.from_bytes(b[o:o + w], "big")   # two versions of the format
+    o += w + 4 * num(o); n = num(o); o += w + 4 * n; n = num(o); o += w; names = []
+    for _ in range(n): k = b[o]; names.append(b[o + 1:o + 1 + k].decode()); o += 1 + k + w
+    return names, hashlib.sha1(b).hexdigest()
+def scale_of(key):
+    if key in INFO: return INFO[key]["scale"]
+    names, _ = params(key); return [n for n in names if (n.endswith("_slide") and not n.startswith("lfo")) or (n in TIMES and not key.startswith("sc808_"))]
+
+
+def library():
+    scale, samples, out = {}, {}, []
+    for s in S:
+        layers = []
+        for la in s["layers"]:
+            la = json.loads(json.dumps(la))
+            if la["y"][0] == "*": la["p"] = f"basic_{'mono' if CHANNELS(la['y'][1:]) == 1 else 'stereo'}_player"
+            key = la["p"] if la["y"][0] == "*" else la["y"]; scale.setdefault(key, scale_of(key)); names, _ = params(key); wrong = [k for k in la["a"] if k not in names]
+            if wrong: sys.exit(f"{s['id']}: {key} has no {wrong}")
+            if la["y"][0] == "*": x = samples.setdefault(la["y"][1:], dict(dur=LENGTH[la["y"][1:]], players=[])); x["players"] = sorted({*x["players"], la["p"]})
+            layers.append(la)
+        out.append({**{k: s[k] for k in ("id", "name", "kind", "tags")}, **{k: s[k] for k in ("beats", "range") if k in s}, "voice": dict(len=s["len"], layers=layers)})
+    return dict(v=2, bpm=120, scale=scale, samples=samples, sounds=out)
+
+
+def tries(s):
+    ref, span, _ = KINDS[s["kind"]]; ln = s["voice"]["len"]; room = min(ln / 2 + (7 if s["kind"] in ("texture", "loop", "cymbal", "bell", "fx") else 4), 14)
+    if not span: return [[ref, ln, room]]
+    lo, hi = s.get("range", span); return [[ref, ln, room]] + [[n, 2.4, 1.5] for n in sorted({lo, hi, *range(lo + 7, hi - 3, 9)})]
+
+
+def measured(lib, only=None):
+    cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}; own = open(os.path.join(ROOT, "studio/src/sounds/measure.js")).read(); defs = {k: params(k)[1] for k in lib["scale"]}; todo = []; marks = {}
+    for s in lib["sounds"]:
+        keys = [la.get("p") or la["y"] for la in s["voice"]["layers"]]; x = {**s, "notes": tries(s)}; marks[s["id"]] = h = hashlib.sha1(json.dumps([s["voice"], x["notes"], [defs[k] for k in keys], own, [lib["samples"].get(la["y"][1:]) for la in s["voice"]["layers"]]]).encode()).hexdigest()
+        if h not in cache: todo.append(dict(id=s["id"], voice=s["voice"], notes=x["notes"]))
+    if todo:
+        print(f"measuring {len(todo)} sounds", flush=True); a, b = CACHE + ".in", CACHE + ".out"; os.makedirs(os.path.dirname(CACHE), exist_ok=True); todo.sort(key=lambda s: -sum(n[2] for n in s["notes"])); json.dump(dict(lib=dict(scale=lib["scale"], samples=lib["samples"]), list=todo), open(a, "w"))
+        subprocess.run(["node", os.path.join(ROOT, "tools/studio_measure.cjs"), a, b], check=True); got = json.load(open(b)); cache.update({marks[i]: x for i, x in got.items()}); cache = {h: cache[h] for h in marks.values() if h in cache}; json.dump(cache, open(CACHE, "w"))
+    return {i: cache[h] for i, h in marks.items()}
+
+
+def faults(s, got):
+    out = []; f = got[0]; pitched = KINDS[s["kind"]][1]
+    if any(x.get("silent") for x in got): return [f"silent at {[x['n'] for x in got if x.get('silent')]}"]
+    if any(x["last"] > 0.003 for x in got[:1]) and s["kind"] not in ("loop",): out.append(f"still sounds at the end ({f['last']:.3f})")
+    if pitched:
+        loose = 40 if 'wobbly' in s['tags'] else 25 if s['id'] == 'pad-glass' or s['kind'] == 'piano' else 20 if any((la['a'].get('detune', 0) > 3 or la['a'].get('det', 0) > 3 or la['y'] in ('supersaw', 'hoover', 'dsaw', 'prophet')) for la in s['voice']['layers']) or f['width'] > .04 else 7; off = [(x["n"], round(x["cents"], 1)) for x in got if x["cents"] is not None and abs(x["cents"]) > loose * (1.6 if x["n"] < 45 else 1)]; none = [x["n"] for x in got if x["cents"] is None and (x["over"] is None or abs(x["over"]) > 8)]
+        if off: out.append(f"out of tune: {off}")
+        if none: out.append(f"no clear pitch at {none}")
+        lv = [x["db"] for x in got[1:]]
+        if max(lv) - min(lv) > (22 if s['kind'] in ('808', 'sub', 'bass') else 16): out.append(f"uneven: {[(x['n'], x['db']) for x in got[1:]]}")
+    if f["db"] < -55: out.append("hardly heard")
+    return out
 
 
 def main():
-    scale, samples, out = {}, {}, []
-    for id, name, kind, tags, length, layers in S:
-        for la in layers:
-            key = la["p"] if la["y"][0] == "*" else la["y"]; scale[key] = INFO[key]["scale"]
-            if la["y"][0] == "*": s = samples.setdefault(la["y"][1:], dict(dur=LENGTH[la["y"][1:]], players=[])); s["players"] = sorted({*s["players"], la["p"]})
-        out.append(dict(id=id, name=name, kind=kind, tags=tags.split(), voice=dict(len=length, layers=layers)))
-    rows = ",\n  ".join(json.dumps(s, separators=(", ", ": ")) for s in out); path = os.path.join(ROOT, "studio/src/sounds/library.json")
-    open(path, "w").write('{"v": 1,\n "scale": %s,\n "samples": %s,\n "sounds": [\n  %s\n ]}\n' % (json.dumps(scale), json.dumps(samples), rows)); print(f"{len(out)} sounds, {len(scale)} synths, {len(samples)} samples, {os.path.getsize(path) / 1e3:.0f} KB")
+    lib = library(); got = measured(lib); pick = [a for a in sys.argv[1:] if a[0] != "-"]; bad = 0
+    for s in lib["sounds"]:
+        g = got[s["id"]]; f = {k: v for k, v in g[0].items() if k not in ("n", "cents", "over", "last")}; gain = 10 ** ((KINDS[s["kind"]][2] - f.get("db", -60)) / 20); loud = f.get("peak", 0) * gain
+        if loud > 2.4: gain *= 2.4 / loud   # a very short click would need a level that overloads the mix
+        for la in s["voice"]["layers"]: la["amp"] = float(f"{la['amp'] * gain:.4g}")
+        for k in ("db", "peak"): f[k] = round(f[k] + 20 * math.log10(gain), 1) if k == "db" else round(f[k] * gain, 3)
+        s["f"] = {k: v for k, v in f.items() if k not in ("silent",)}; w = faults(s, g); bad += len(w) > 0
+        if w: print(f"{s['id']}: {'; '.join(w)}")
+        if "--list" in sys.argv or s["id"] in pick: print(f"{s['kind']:9}{s['id']:22}" + " ".join(f"{k} {f[k]}" for k in ("hz", "clear", "bright", "top", "low", "attack", "decay", "len", "tail", "punch", "noise", "width", "peak") if k in f) + f" gain {gain:.2f}")
+        if s["id"] in pick: [print("     ", x["n"], x["cents"], x["over"], x["db"], x["hz"], x["bright"], x["len"], x["last"]) for x in g]
+    rows = ",\n  ".join(json.dumps(s, separators=(",", ":")) for s in lib["sounds"])
+    open(OUT, "w").write('{"v": 2, "bpm": 120,\n "scale": %s,\n "samples": %s,\n "sounds": [\n  %s\n ]}\n' % (json.dumps(lib["scale"]), json.dumps(lib["samples"]), rows)); print(f"{len(S)} sounds, {len(lib['scale'])} synths, {len(lib['samples'])} samples, {os.path.getsize(OUT) / 1e3:.0f} KB, {bad} with something to look at")
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    if "--needs" in sys.argv:   # the table alone, so that the build has the synths and samples it is measured with
+        lib = library(); json.dump(lib, open(OUT, "w")); print(len(S), "sounds, not measured")
+    else: main()

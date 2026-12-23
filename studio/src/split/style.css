@@ -1,1 +1,19 @@
-/* split */
+/* Stem separation */
+.split { display: flex; flex-direction: column; gap: 12px; }
+.split p, .split h3 { margin: 0; } .split h3 { font: 600 18px/1.25 var(--tight); overflow-wrap: anywhere; }
+.split .fine, .split details p { font-size: 14px; color: var(--dim); line-height: 1.4; }
+.split .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-ink); }
+.split .drop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 12px; border: 2px dashed var(--lift); border-radius: 6px; background: var(--field); text-align: center; }
+.split.over .drop { border-color: var(--go); }
+.split .trouble { padding: 9px 11px; border-radius: 5px; background: #6b3a2c; }
+.split .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.split fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 2px; } .split legend { padding: 0 0 4px; font-weight: 600; }
+.split fieldset label { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 5px; cursor: pointer; } .split fieldset label:has(:checked) { background: var(--panel); } .split fieldset small { display: block; margin-top: 2px; }
+.split input[type=radio], .split input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--go); }
+.split progress { width: 100%; height: 10px; accent-color: var(--go); }
+.split .parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .split .parts li { display: flex; align-items: center; gap: 10px; padding: 4px; border-radius: 5px; background: var(--panel); } .split .parts label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: var(--btn); cursor: pointer; font-weight: 600; }
+.split .where { display: flex; align-items: center; gap: 10px; } .split .where input { width: 76px; height: var(--btn); padding: 0 8px; border: 1px solid var(--edge); border-radius: 5px; background: var(--field); }
+.split .where output { min-width: 58px; text-align: center; font-variant-numeric: tabular-nums; } .split .grid { display: grid; gap: 10px; } .split .tells small { font-size: 14px; }
+.split select { height: 30px; margin: -4px 2px; padding: 0 4px; border: 1px solid var(--edge); border-radius: 5px; background: var(--field); color: var(--ink); font: 500 15px/1 var(--font); }
+.split summary { cursor: pointer; font-size: 14px; color: var(--dim); min-height: 24px; } .split details p { margin-top: 6px; }
+@media (pointer: coarse) { .split select { height: 42px; font-size: 16px; } .split summary { min-height: 44px; display: flex; align-items: center; } .split .where input { font-size: 16px; } }
