@@ -5,7 +5,7 @@ const OVER = [0, 12, 19, 24, 28, 31, 34, 36];
  * Is this the band, heard back through the loudspeaker? m: {t, n, one: a single clear pitch}, no louder than the loudspeaker is here; band: notes {t, d, n, who} by the time they leave the speaker.
  * One clear pitch that is neither a note of the band nor an overtone of one can only be the person.
  */
-export const echo = (m, band) => !m.one || band.some(e => e.who !== 'drums' && m.t > e.t - 0.06 && m.t < e.t + e.d + 0.35 && OVER.includes(m.n - e.n));
+export const echo = (m, band, over = OVER) => !m.one || band.some(e => e.who !== 'drums' && m.t > e.t - 0.06 && m.t < e.t + e.d + 0.35 && over.includes(m.n - e.n));
 /**
  * How loudly the loudspeaker reaches the microphone, in dB. What the microphone hears within a second is the band and perhaps the person,
  * never less than the band: so every second gives an upper limit, and the lowest limit is close to the truth.
@@ -15,7 +15,7 @@ export class Leak {
   add(t, mic, out) { this.from ??= t; this.out.push([t, out]); while (this.out[0][0] < t - 1.4) this.out.shift(); this.mic = Math.max(this.mic, mic); if (t - this.from < 1) return; this.close(); this.from = t; }
   close() { const end = this.out.at(-1)[0], out = this.out.reduce((m, [t, l]) => t >= this.from && t < end - 0.2 ? Math.max(m, l) : m, -90), g = this.mic - out; if (out > -45 && (this.gain === null || g < this.gain)) this.gain = g; else if (this.gain !== null) this.gain += 0.1; this.mic = -90; }   // creeps up again: somebody may turn the volume up
   loud(secs) { const end = this.out.at(-1)?.[0] ?? 0; return this.out.reduce((m, [t, l]) => t > end - secs ? Math.max(m, l) : m, -90); }
-  covers(l) { const out = this.loud(0.45); return this.gain === null ? out > -45 : l < out + this.gain + 4; }
+  covers(l, spare = 4) { const out = this.loud(0.45); return this.gain === null ? out > -45 : l < out + this.gain + spare; }
   /** notes that are exactly the band's, at the band's times, too loud for what was known: the volume was turned up. Too high a guess comes down again within a second */
   louder(l) { this.gain = Math.max(this.gain ?? -90, l - this.loud(0.45)); }
 }
@@ -41,7 +41,7 @@ export class Mic {
     this.room = null; const late = TAPS.map(x => { const at = r.t + x, before = Math.max(...r.levels.filter(([t]) => t < at && t > at - 0.05).map(l => l[1]), -90); return r.levels.find(([t, l]) => t > at + 0.004 && t < at + 0.24 && l > before + 12)?.[0] - at; }).filter(x => x > 0).sort((a, b) => a - b); if (late.length >= 3 && late.at(-1) - late[0] < 0.04) this.measured = this.delay = Math.max(0, Math.min(0.2, this.delay + late[late.length >> 1] - this.stand.latency - 0.01));
   }
   heard(t, n, v, l, one) {
-    if (this.room || (!this.phones && this.leak.covers(l) && echo({ t, n, one }, this.band(t - 4)))) return;
+    if (this.room) return; if (!this.phones && this.leak.covers(l)) { const m = { t, n, one }, band = this.band(t - 4); if (echo(m, band, [0, 12]) || (this.leak.covers(l, 1) && echo(m, band))) return; }   // a high overtone never carries the whole loudness of the band
     if (!this.phones) { const same = this.band(t - 2).some(e => e.who !== 'drums' && e.n === n && Math.abs(e.t - t) < 0.05); this.suspect = [...(this.suspect || []), same].slice(-4); if (this.suspect.filter(Boolean).length > 2) { this.suspect = []; this.leak.louder(l); return; } }
     this.passed.add(n); this.onDown(t, n, v);
   }
