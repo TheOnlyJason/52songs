@@ -1,8 +1,3 @@
-// The styles a new song can start from: eight bars each, written here as text and built into a project by build().
-//
-// A drum row is one bar of 16 steps (more bars with |): X loud, x usual, o soft, - nothing, r two quick hits, t three quick hits.
-// A line is `pitch,pitch:beats`, one after the other; - is a rest; ' behind a pitch soft, ! loud; ^ or _ the second or third voice (the 808 slides up or down); | only shows the bars.
-// The number behind a drum is its level. All patterns and melodies are original.
 import * as M from '../model.js';
 import { parseKey } from '../theory.js';
 import { pitch } from '../score.js';
@@ -10,7 +5,6 @@ import { swung } from './steps.js';
 import { DRUMS, SAMPLES, SCALE, VOICES } from './voices.js';
 
 const COLOR = { drums: '#d95d5d', bass: '#3fb68b', chords: '#8f7ee7', keys: '#5aa9e6', pad: '#6c8ae4', lead: '#f2b134' }, times = (n, s) => Array(n).fill(s).join(' ');
-/** the same rhythm over several chords: c('c:1 -:1', chord, chord) */
 const over = (rhythm, ...chords) => chords.map(k => rhythm.replace(/c/g, k)).join(' | ');
 export const STYLES = [
   { id: 'empty', name: 'Empty', about: 'Only a drum kit, all steps free', bpm: 120, key: 'C minor', kit: [['Kick', 'kickHeavy', '-'.repeat(16)], ['Snare', 'snareHard', '-'.repeat(16)], ['Clap', 'clap', '-'.repeat(16)], ['Closed hat', 'hat', '-'.repeat(16)], ['Open hat', 'hatOpen', '-'.repeat(16)]], parts: [] },
@@ -77,50 +71,42 @@ export const STYLES = [
     parts: [{ name: 'Guitar', voice: 'guitarPluck', role: 'chords', line: ['C3 G3 E4 G3 C4 G3 E4 G3', 'A2 E3 C4 E3 A3 E3 C4 E3', 'F3 C4 A4 C4 F4 C4 A4 C4', 'G3 D4 B3 D4 G4 D4 B3 D4'].map(s => s.split(' ').map((n, i) => `${n}${i % 2 ? '\'' : ''}:.5`).join(' ')).join(' | ') }, { name: 'Bass', voice: 'bassUpright', role: 'bass', line: 'C2:1.5 C2:.5 G1:2 | A1:1.5 A1:.5 E2:2 | F1:1.5 F1:.5 C2:2 | G1:1.5 G1:.5 B1:1 D2:1' },
       { name: 'Whistle', voice: 'leadFlute', role: 'lead', line: 'G4:.5 C5:.5 E5:1 D5:.5 C5:1.5 | A4:.5 C5:.5 E5:1 C5:2 | A4:.5 C5:.5 F5:1 E5:.5 C5:1.5 | D5:1 B4:1 G4:2 | G4:.5 C5:.5 E5:1 G5:.5 E5:1.5 | E5:1 D5:.5 C5:.5 A4:2 | F5:1 E5:.5 C5:.5 A4:1 C5:1 | D5:3 -:1' }, { name: 'Soft pad', voice: 'padWarm', role: 'pad', line: 'G3,E4:4 | A3,E4:4 | A3,F4:4 | G3,D4:4' }] },
 ];
-/** what the measurement asked for (test/tools/starters.cjs): a factor for the kit and for every part, worked into their sounds */
 const GAIN = {
   drill: [1.54, 0.569, 0.0589, 1.11], trap: [1.1, 0.549, 2.16, 0.822], synthwave: [1.22, 0.733, 2.19, 4.03, 1.58], afro: [1.11, 0.589, 1.99, 0.944, 2.43], dnb: [1.26, 0.55, 0.804, 2.82], lofi: [2.21, 0.525, 0.759, 1.51], reggaeton: [1.29, 0.709, 1.88, 1.23, 2.19], disco: [0.955, 0.569, 1.25, 3.02, 0.525], house: [0.993, 0.812, 2.23, 1.0, 2.4], poppunk: [0.933, 0.422, 0.861, 1.64], amapiano: [1.72, 0.544, 0.0285, 1.97, 0.7], rnb: [2.04, 0.479, 0.724, 2.85, 1.05], ballad: [2.51, 0.0527, 0.525, 0.989, 2.09], folk: [1.07, 1.59, 0.589, 0.55, 1.38], boombap: [1.43, 0.733, 0.0309, 0.668],
 };
 const louder = (voice, g) => g === undefined || g === 1 ? voice : { ...voice, layers: voice.layers.map(la => ({ ...la, amp: r4(la.amp * g) })) };
 export const styleOf = id => STYLES.find(s => s.id === id) || STYLES[0];
 
-// ---------------------------------------------------------------- text -> notes
 const LEVEL = { X: 1.3, x: 1, o: 0.55 }, G4 = 0.25, r4 = M.round;
-/** drum text -> [[beat, level]], over all its bars */
 export function hits(text) {
   const out = []; [...text.replace(/\|/g, '')].forEach((c, k) => { const t = k * G4; if (LEVEL[c]) out.push([t, LEVEL[c]]); else if (c === 'r') out.push([t, 0.85], [t + 0.125, 0.6]); else if (c === 't') out.push([t, 0.9], [t + 1 / 6, 0.6], [t + 1 / 3, 0.7]); }); return out;
 }
-/** a line -> {len, notes: [{t, n, l, v?, x?}]} */
 export function line(text, strum = 0) {
   let t = 0; const notes = []; for (const w of text.split(/[\s|]+/).filter(Boolean)) { const [ps, len] = w.split(':'), l = +len; if (!(l > 0)) throw new Error(`no length in "${w}"`); if (ps !== '-') { const soft = /'/.test(ps) ? 0.7 : /!/.test(ps) ? 1.15 : 1, x = /\^/.test(ps) ? 1 : /_/.test(ps) ? 2 : 0; ps.replace(/['!^_]/g, '').split(',').forEach((s, i) => { const n = pitch(s), late = strum * i; if (n === null) throw new Error(`no pitch in "${w}"`); notes.push({ t: r4(t + late), n, l: r4(l - late), ...(soft === 1 ? {} : { v: soft }), ...(x ? { x } : {}) }); }); } t += l; } return { len: r4(t), notes };
 }
 
-// ---------------------------------------------------------------- another key, another meter
 const UP = [0, 1, 2, 4, 4, 5, 6, 7, 9, 9, 11, 11], DOWN = [0, 1, 2, 3, 3, 5, 6, 7, 8, 8, 10, 10], mod = (a, n) => ((a % n) + n) % n, sad = k => k.pcs.has((k.tonic + 3) % 12);
-/** pitches of one key -> the same places in another: fn(note, low?). Low lines go at most three semitones down, so a deep bass stays audible */
+// low lines go at most three semitones down: a deep bass has to stay audible
 export function rekey(from, to) {
   const a = parseKey(from), b = parseKey(to), turn = sad(a) === sad(b) ? null : sad(a) ? UP : DOWN, d = mod(b.tonic - a.tonic, 12), high = d > 6 ? d - 12 : d, deep = d > 8 ? d - 12 : d;
   return (n, low) => { const k = mod(n - a.tonic, 12); return n + (turn ? turn[k] - k : 0) + (low ? deep : high); };
 }
-/** the meters on offer. `at`: a place in a bar of four beats -> its place in this one, or null where the bar has ended already. 6/8 has two of its bars where 4/4 has one, and a lilt */
 export const METERS = [
   { id: '4/4', label: '4/4', bar: 4, meter: '4/4 (bar = 4 beats)', beats: 4, at: t => t }, { id: '3/4', label: '3/4 (waltz)', bar: 3, meter: '3/4 (bar = 3 beats)', beats: 3, at: t => t % 4 < 3 - 1e-6 ? Math.floor(t / 4 + 1e-6) * 3 + t % 4 : null },
   { id: '6/8', label: '6/8 (sways)', bar: 2, meter: '6/8 (bar = 2 beats)', beats: 4, at: t => { const b = Math.floor(t + 1e-6), f = t - b; return r4(b + (f <= 0.25 ? f * 4 / 3 : f <= 0.5 ? 1 / 3 + (f - 0.25) * 4 / 3 : f <= 0.75 ? 2 / 3 + (f - 0.5) * 2 / 3 : 5 / 6 + (f - 0.75) * 2 / 3)); } },
 ];
 const BARS = 8;
-/** a project: {style, bpm, key, meter: '4/4' ..., title, week} */
 export function build({ style = 'empty', bpm, key, meter = '4/4', title = 'New song', week } = {}) {
   const s = styleOf(style), m = METERS.find(x => x.id === meter) || METERS[0], tempo = bpm || s.bpm, k = key || s.key, b = sec => r4(sec * tempo / 60), note = rekey(s.key, k), total = m.beats * BARS, swing = m.id === '6/8' ? 0 : s.swing || 0, tracks = [], patterns = [], clips = [], keys = new Set(), samples = {};
   const use = voice => { for (const la of voice.layers) { if (la.y[0] === '*') { const n = la.y.slice(1), [dur, p] = SAMPLES[n]; samples[n] = { dur, players: [p] }; keys.add(p); } else keys.add(la.y); } return voice; }, sw = t => swung({ bar: m.bar, meter: m.meter, swing }, t);
   const loop = (track, name, len, notes, t, long) => { const id = `${track}-${patterns.length + 1}`; patterns.push({ id, track, name, len: r4(len), notes }); clips.push({ id: `${id}@0`, p: id, t: r4(t), len: r4(long) }); };
   const place = (n, end) => { const t = m.at(n.t); if (t === null) return null; const stop = m.at(n.t + n.l), bar = Math.floor(n.t / 4 + 1e-6) + 1, l = stop === null || stop <= t ? bar * m.beats - t : stop - t; return { ...n, t: Math.min(sw(r4(t)), end - 0.02), l: r4(Math.max(m.beats === 3 ? Math.min(l, bar * 3 - t) : l, 0.05)) }; };
-  // drums: two bars that go round, and a last bar that leads back
   const rows = s.kit.map(r => r[0]), bars = Math.max(...s.kit.map(r => r[2].split('|').length)), voices = s.kit.map(([, v, , vol = 1], row) => { const x = use(DRUMS[v](b)); return { ...x, layers: x.layers.map(la => ({ ...la, amp: r4(la.amp * vol * (GAIN[s.id]?.[0] ?? 1)) })), row }; });
   const drum = (text, row, end) => hits(text).map(([t, v]) => { const n = place({ t, n: 60, l: 0.1 }, end); return n && { t: n.t, n: 60, l: 0.1, ...(v === 1 ? {} : { v }), ...(row ? { x: row } : {}) }; }).filter(Boolean), sorted = l => l.sort((x, y) => x.t - y.t || (x.x || 0) - (y.x || 0) || x.n - y.n), full = r => { const l = r[2].split('|'); return Array.from({ length: bars }, (_, i) => l[i % l.length]).join('|'); };
   tracks.push({ id: 'drums', name: 'Drums', role: 'drums', kind: 'drums', color: COLOR.drums, voices, fx: [], rows }); const main = sorted(s.kit.flatMap((r, i) => drum(full(r), i, bars * m.beats)));
   loop('drums', 'Beat', bars * m.beats, main, 0, s.fill ? total - m.beats : total); if (s.fill) loop('drums', 'Last bar', m.beats, sorted(s.kit.flatMap((r, i) => drum(s.fill[r[0]] || r[2].split('|')[0], i, m.beats))), total - m.beats, m.beats);
   const used = new Map(), chords = [], turned = /minor/i.test(s.key) !== /minor/i.test(k);
-  /** in the other mode a melody can end up a semitone above a chord note: it goes to that note then */
+  // in the other mode a melody can end up a semitone above a chord note
   const settle = (l, role, long) => { if (!turned || role === 'bass') return l; const at = (c, t) => ((t % c.len) + c.len) % c.len, out = role === 'chords' ? l : l.map(n => chords.some(c => c.notes.some(m => (n.n - m.n) % 12 === 1 && n.n > m.n && Array.from({ length: Math.max(c.len / long, 1) }, (_, i) => n.t + i * long).some(t => { const x = at(c, t); return Math.min(x + n.l, m.t + m.l) - Math.max(x, m.t) > 0.4; }))) ? { ...n, n: n.n - 1 } : n); chords.push({ len: long, notes: out }); return out; };
   for (const [i, part] of s.parts.entries()) {
     const nth = used.get(part.role) || 0, id = nth ? `${part.role}${nth + 1}` : part.role, l = line(part.line, part.strum), v = VOICES[part.voice](b), long = l.len / 4 * m.beats; used.set(part.role, nth + 1); v.voices = v.voices.map(x => use(louder(x, GAIN[s.id]?.[i + 1]))); for (const u of v.fx) keys.add(`fx_${u.fx}`);

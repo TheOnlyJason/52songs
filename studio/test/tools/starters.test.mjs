@@ -1,4 +1,3 @@
-// node --test studio/test/tools/starters.test.mjs   the styles a new song can start from, read note by note (their sound: starters.cjs)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

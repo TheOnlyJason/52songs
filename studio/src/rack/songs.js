@@ -1,4 +1,3 @@
-// Songs of one's own: the dialog in which one begins, and what the song menu offers for them. Where they are kept: store.js, "songs of one's own".
 import * as M from '../model.js';
 import { METERS, STYLES, build, styleOf } from './styles.js';
 import { dialog, say } from '../ui.js';
@@ -6,27 +5,23 @@ import { dialog, say } from '../ui.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const TONICS = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] }, tidy = s => s.replace(/\s+/g, ' ').trim().slice(0, 60);
 let last = 0;
-/** an id no other song has, also when two are made in the same moment */
+// two songs can be made in the same millisecond
 export const newId = () => { last = Math.max(Date.now(), last + 1); return `o${last.toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; };
 const day = at => new Date(at).toLocaleDateString([], { dateStyle: 'medium' });
 
-/** open(week, was): opens a song; fall(): opens some other song when this one is gone */
 export class Songs {
   constructor(app, { open, fall }) { Object.assign(this, { app, open, fall, all: [] }); }
   get store() { return this.app.store; }
   get here() { return M.isOwn(this.app.state.week); }
-  /** what the menu shows, read anew in the background. Resolves with the list */
-  async look() { try { this.all = await this.store.own(); } catch { /* the ones known so far */ } return this.all; }
+  async look() { try { this.all = await this.store.own(); } catch { } return this.all; }
   get live() { return this.all.filter(s => !s.gone); }
   get gone() { return this.all.filter(s => s.gone); }
 
-  /** the part of the song menu that is about one's own songs */
   menu() {
     const now = this.app.state.week, l = this.live.map(s => s.week === now ? { ...s, title: this.app.project.title, bpm: this.app.project.bpm } : s); if (this.here && !l.some(s => s.week === now)) l.unshift({ week: now, title: this.app.project.title, bpm: this.app.project.bpm });
     const row = s => ({ label: s.title, hint: `${s.bpm} BPM`, on: s.week === now, run: () => s.week !== now && this.open(s.week) });
     return [{ label: 'New song', run: () => this.begin() }, ...(this.here ? [{ label: 'Rename this song', run: () => this.rename() }, { label: 'Copy this song', run: () => this.copy() }, { label: 'Delete this song', run: () => this.remove() }] : []), this.gone.length && { label: 'Deleted songs', hint: String(this.gone.length), sub: () => [{ title: 'Bring back' }, ...this.gone.slice(0, 30).map(s => ({ label: s.title, hint: day(s.gone), run: () => this.restore(s) }))] }, l.length && '-', l.length && { title: 'My songs' }, ...l.slice(0, 60).map(row), '-', { title: 'The 52 songs' }];
   }
-  /** a title no other of one's songs has */
   free(title) { const used = new Set(this.live.map(s => s.title)); let t = title, k = 2; while (used.has(t)) t = `${title} ${k++}`; return t; }
 
   begin() {
@@ -42,12 +37,10 @@ export class Songs {
     const go = () => { const v = parseFloat(bpm.value); if (!(v >= 40 && v <= 260)) { wrong.textContent = 'The tempo has to be a number, 40 to 260 beats per minute'; bpm.focus(); return false; } this.make({ style: style.id, bpm: v, key: `${tonic.value} ${mode.value}`, meter: meter.value, title: tidy(title.value) || (style.id === 'empty' ? 'My song' : `My ${style.name} song`) }); };
     const d = dialog('New song', box, [{ label: 'Make the song', main: true, run: go }], { light: true }); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
   }
-  /** make it, open it in the rack, ready to go round */
   async make({ style, bpm, key, meter, title }) {
-    const p = build({ style, bpm, key, meter, title: this.free(title), week: newId() }); await this.start(p); this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // Space plays now, and does not press the button the dialog came from
+    const p = build({ style, bpm, key, meter, title: this.free(title), week: newId() }); await this.start(p); this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // else Space presses the button the dialog came from
     say(style === 'empty' ? 'Click steps to build a beat. Play makes it go round.' : `${styleOf(style).name}: press Play, then change what you like`, null, 7000);
   }
-  /** a song that is not kept anywhere yet: open and save it */
   async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, at: Date.now() }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }
   rename() {
     const f = el('input', 'wide-field'); Object.assign(f, { type: 'text', maxLength: 60, value: this.app.project.title }); f.setAttribute('aria-label', 'Name of the song'); const go = () => { const v = tidy(f.value); if (v && v !== this.app.project.title) this.app.edit('rename the song', p => ({ ...p, title: v })); };

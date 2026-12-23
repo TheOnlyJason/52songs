@@ -1,5 +1,3 @@
-// The Channel Rack: every instrument of a section as a row. Drums are steps to click, the others a small picture of their notes.
-// What it does to the song is in steps.js; the sounds to choose from in picker.js; songs of one's own in songs.js.
 import * as M from '../model.js';
 import * as R from './steps.js';
 import { Board } from '../shell.js';
@@ -11,49 +9,40 @@ import { loopView, newBeat, surprise, tapper, vary } from './groove.js';
 const NEXT = { x: 'X', X: 'o', o: 'x' }, SAYS = { x: 'usual', X: 'loud', o: 'soft' }, COLOURS = Object.values(M.COLORS);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const button = (cls, name, inner) => { const b = el('button', cls); b.innerHTML = inner; b.setAttribute('aria-label', name); b.title = name; return b; }, per = v => `${Math.round(v * 100)} %`, side = v => v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'left' : 'right'}` : 'middle', count = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
-const kept = (k, v) => { try { if (v === undefined) return localStorage.getItem(`52songs-studio/rack-${k}`); localStorage.setItem(`52songs-studio/rack-${k}`, v); } catch { /* fine */ } return null; };
+const kept = (k, v) => { try { if (v === undefined) return localStorage.getItem(`52songs-studio/rack-${k}`); localStorage.setItem(`52songs-studio/rack-${k}`, v); } catch { } return null; };
 
 export class Rack extends Board {
   constructor(host, app) {
     super(host, app); host.classList.add('rack'); Object.assign(this, { section: 0, page: 0, bars: +kept('bars') || 1, size: kept('size') || '16', brush: 'x', chase: kept('chase') === '1', cur: null, col: 0, fold: new Map(), rows: [], cols: [], touched: 0, copied: null, week: null });
     this.bar = el('div', 'tools'); this.list = el('div', 'rows'); this.list.tabIndex = -1; host.append(this.bar, this.list); this.scroll = this.list; this.toolbar(); this.hands();
     app.on(what => { if (what.has('week')) this.fresh(); if (!host.hidden && ['project', 'clip', 'side', 'week', 'desk', 'mode'].some(k => what.has(k))) this.draw(); });
-    app.on(what => { const now = app.state.clip, fresh = now !== this.known; this.known = now; if (what.has('clip') && fresh && !what.has('week') && !this.mine) {   // (every edit tells of 'clip', too)
+    app.on(what => { const now = app.state.clip, fresh = now !== this.known; this.known = now; if (what.has('clip') && fresh && !what.has('week') && !this.mine) {   // every edit tells of 'clip', too
       const c = app.index.clips.get(app.state.clip), t = c && M.trackOf(this.p, c.id); if (t && this.cur?.track !== t.id) { this.cur = this.first(t); this.seek = true; } this.look(c); } }); this.fresh();
   }
   get p() { return this.app.project; }
-  /** another song: at the section where the playhead or the open block is */
   fresh() { const { app } = this; this.known = app.state.clip; this.cur = null; this.copied = null; this.fold = new Map(); this.section = this.page = 0; if (!this.p) return; const kit = this.p.tracks.find(t => t.kind === 'drums' && t.role !== 'fx') || this.p.tracks[0]; if (kit) this.cur = this.first(kit); this.seek = true; if (app.spot !== null) this.go(app.spot); else this.look(app.index.clips.get(app.state.clip)); }
   first(t) { return { track: t.id, row: t.kind === 'drums' ? 0 : null }; }
-  /** go to where this block plays, unless it plays in the view already */
   look(c) { if (!c || !this.p) return; const v = this.view; if (c.t < v.from + v.step * v.count - 1e-3 && c.t + c.len > v.from + 1e-3) return; this.go(c.t); }
-  /** show the bar in which this beat lies */
   go(beat) { this.section = R.sectionAt(this.p, beat); const s = this.p.sections[this.section]; this.page = Math.max(Math.floor((beat - s.t) / this.span + 1e-6), 0); if (!this.host.hidden) this.draw(); }
 
-  // ---- what is in view
   get narrow() { const w = this.host.clientWidth; return w < 640 || (matchMedia('(pointer: coarse)').matches && w < 900); }
   get grid() { return R.sizeOf(this.p, this.size); }
-  /** bars side by side: one where two would be too fine to aim at */
+  // two bars side by side would be too fine to aim at here
   get wide() { const n = this.p.bar / this.grid.beats; return this.narrow || n * 2 > 48 || (matchMedia('(pointer: coarse)').matches && n * 72 > this.host.clientWidth - 260) ? 1 : this.bars; }
   get span() { return this.p.bar * this.wide; }
   get view() { const s = this.p.sections[Math.min(this.section, this.p.sections.length - 1)], step = this.grid.beats, from = M.round(s.t + this.page * this.span); return { from, step, count: Math.max(Math.round(Math.min(this.span, Math.max(s.t + s.len - from, step)) / step), 1) }; }
   get pages() { return Math.max(Math.ceil(this.p.sections[this.section].len / this.span - 1e-6), 1); }
-  /** the row the tools are for */
   get row() { const t = this.cur && this.app.index.tracks.get(this.cur.track); if (t && (t.kind !== 'drums' || this.cur.row === null || t.rows[this.cur.row] !== undefined)) return { t, row: t.kind === 'drums' ? this.cur.row : null }; return null; }
 
-  // ---- the page asks
   fit() { if (this.host.clientWidth) this.draw(); }
   ask() { cancelAnimationFrame(this.tick); if (this.host.hidden || !this.p) return; this.shine(); if (this.app.player.playing) this.tick = requestAnimationFrame(() => this.ask()); }
   home() { this.fresh(); if (!this.host.hidden) this.draw(); }
-  /** the beat in view that is the same place of the loop as this one: a loop of one bar shows its light in every round */
   here(at, v) { if (at >= v.from && at < v.from + v.step * v.count) return at; const t = this.cur?.track, a = t && R.blockAt(this.p, t, v.from), b = a && R.blockAt(this.p, t, at); return b?.q === a?.q && b ? v.from + (((b.local - a.local) % a.q.len) + a.q.len) % a.q.len : at; }
-  /** the steps that sound now */
   shine() {
     const at = this.app.spot, on = this.app.player.playing && at !== null; if (on && performance.now() - this.touched > 8000) { const i = R.sectionAt(this.p, at), w = this.view; if (i !== this.section || (this.chase && (at < w.from - 1e-3 || at >= w.from + w.step * w.count))) { if (i !== this.section || this.chase) { this.section = i; this.page = this.chase ? Math.max(Math.floor((at - this.p.sections[i].t) / this.span + 1e-6), 0) : 0; this.draw(); } } }
     const v = this.view, k = on ? Math.floor((this.here(at, v) - v.from) / v.step + 1e-3) : -1, now = k >= 0 && k < v.count ? k : -1; if (now === this.now) return; for (const e of this.cols[this.now] || []) e.classList.remove('now'); for (const e of this.cols[now] || []) e.classList.add('now'); this.now = now;
   }
 
-  // ---- the tools above the rows
   toolbar() {
     const { bar, app } = this, seg = (name, list, get, set) => { const g = el('div', 'seg'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', name); g.append(...list.map(([v, label, title]) => { const b = el('button', '', label); b.setAttribute('role', 'radio'); b.dataset.v = v; b.title = title || name; b.onclick = () => set(v); return b; })); g.show = () => { for (const b of g.children) { const on = b.dataset.v === String(get()); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } }; g.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const l = [...g.children], b = l[(l.findIndex(x => x.tabIndex === 0) + d + l.length) % l.length]; b.click(); b.focus(); e.preventDefault(); e.stopPropagation(); }; return g; };
     this.part = el('button', 'field part'); this.part.title = 'The section you see'; this.part.onclick = e => under(e.currentTarget, this.partMenu()); this.back = button('ic', 'The bars before', icon('down')); this.on = button('ic', 'The next bars', icon('down')); this.back.classList.add('left'); this.on.classList.add('right'); this.where = el('output', 'where'); this.back.onclick = () => this.turn(-1); this.on.onclick = () => this.turn(1);
@@ -82,38 +71,29 @@ export class Rack extends Board {
     const r = this.row, off = !r || r.t.kind !== 'drums' || this.app.readOnly, at = !off && R.blockAt(this.p, r.t.id, this.view.from), long = at && at.c.len >= 2 * this.p.bar - 1e-3;
     return [{ title: off ? 'Choose a drum first' : r.t.name }, { label: off ? 'Surprise me' : `Surprise me: ${r.t.rows[r.row]}`, key: 'R', off, run: () => this.surprise() }, { label: 'Surprise me: a whole new beat', key: 'Shift R', off, run: () => this.newBeat() }, '-', { label: 'Let the loop vary itself', hint: off ? '' : !at?.q.notes.length ? 'no hits yet' : !long ? 'needs 2 bars' : '', off: off || !long || !at.q.notes.length, run: () => this.vary() }];
   }
-  /** a random idea; again and again until one fits */
   surprise() { const r = this.need(); if (r?.t.kind !== 'drums') return r && say('Choose a drum first'); const name = r.t.rows[r.row]; if (this.change(`an idea for ${name}`, (p, v) => surprise(p, r.t.id, r.row, loopView(p, r.t.id, v), this.seed()))) this.again(`A new idea for ${name}${this.reach(r.t.id)}`, () => this.surprise()); }
   newBeat() { const r = this.need(); if (r?.t.kind !== 'drums') return r && say('Choose a drum first'); if (this.change('a new beat', (p, v) => newBeat(p, r.t.id, loopView(p, r.t.id, v), this.seed()))) this.again(`A new beat${this.reach(r.t.id)}`, () => this.newBeat()); }
   vary() { const r = this.need(); if (r?.t.kind !== 'drums') return r && say('Choose a drum first'); let made; if (this.change('a loop that varies itself', (p, v) => { const [q, id] = vary(p, r.t.id, v.from, this.seed()); made = id; return q; })) { const q = this.app.index.pats.get(made); say(`${q.name}: ${count(Math.round(q.len / this.p.bar), 'bar')}, each a little different. The loop before is still there.`, { label: 'Undo', now: true, run: () => this.app.undo() }); } else if (!made && !this.app.readOnly) say('This needs a loop that plays for two bars or more'); }
-  /** how far an idea goes, if that is more than what is in view */
   reach(track) { const at = R.blockAt(this.p, track, this.view.from), n = at && Math.round(at.q.len / this.p.bar), k = at && this.app.index.uses.get(at.q.id).length; return `${n > this.wide ? `, in all ${n} bars of the loop` : ''}${k > 1 ? `, in all ${k} places where it plays` : ''}`; }
   seed() { return Math.floor(Math.random() * 2 ** 31); }
   again(text, run) { say(this.app.player.playing ? text : `${text}. Press Play to hear it`, { label: 'Another one', now: true, run }); }
 
-  // ---- several patterns for one place: A, B, C
-  /** the loops that belong together with the one that plays here: copies of it, variations, empty ones */
   family(track) { const at = R.blockAt(this.p, track, this.view.from), base = n => n.replace(/(, varied| \(\d+\))+$/, ''); const root = at && R.rootOf(at.q.id); return at ? this.p.patterns.filter(q => q.track === track && (R.rootOf(q.id) === root || base(q.name) === base(at.q.name))).map(q => ({ id: q.id, name: q.name, here: q === at.q })) : []; }
   chips(r) {
     const all = this.family(r.track), most = this.narrow ? this.host.clientWidth < 370 ? 2 : 3 : 6, i = all.findIndex(q => q.here), from = Math.max(Math.floor(i / most), 0) * most, list = all.slice(from, from + most), off = this.app.readOnly, print = JSON.stringify([list, from, off]); if (r.chips.print === print) return; r.chips.print = print;
     const old = r.chips.contains(document.activeElement) && document.body.classList.contains('bykey'); r.chips.replaceChildren(...(all.length > 1 ? list : []).map((q, k) => { const b = el('button', '', String.fromCharCode(65 + (from + k) % 26)); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(q.here)); b.tabIndex = q.here ? 0 : -1; b.disabled = off && !q.here; b.title = q.name; b.setAttribute('aria-label', `Pattern ${b.textContent}: ${q.name}`); b.onclick = () => q.here || this.change(`play ${q.name}`, (p, v) => R.useLoop(p, r.track, v.from, q.id)); return b; })); r.chips.hidden = all.length < 2; if (old) r.chips.querySelector('[aria-checked=true]')?.focus();
   }
 
-  // ---- changing the chosen row
   touch() { this.touched = performance.now(); }
-  /** one step for the steps in view; fn(project, view) */
   change(label, fn, opts) { const v = this.view; this.touch(); const ok = this.app.edit(label, p => fn(p, v), opts); if (ok) this.open(); return ok; }
-  /** the loop of the chosen row is the one that the piano roll shows, too */
   open(beat = this.view.from) { const c = this.cur && R.blockAt(this.p, this.cur.track, beat)?.c; if (!c) return; this.mine = true; try { if (this.app.state.clip !== c.id || this.app.state.sel.size) this.app.select([], c.id); } finally { this.mine = false; } }
   choose(cur) { if (this.cur?.track === cur.track && this.cur?.row === cur.row) return; this.cur = cur; this.open(); this.draw(); }
   shift(d) { const r = this.need(); if (r && !this.change(`${r.row === null ? r.t.name : r.t.rows[r.row]} ${d < 0 ? 'earlier' : 'later'}`, (p, v) => R.shiftRow(p, r.t.id, r.row, v, d)) && !this.app.readOnly) say('Nothing plays there yet'); }
   clear() { const r = this.need(); if (r?.t.kind === 'drums') this.change(`delete hits of ${r.t.rows[r.row]}`, (p, v) => R.clearHits(p, R.cells(p, r.t.id, r.row, v.from, v.step, v.count).flat())); }
   copy() { const r = this.need(); if (r?.t.kind !== 'drums') return say('Choose a drum first'); this.copied = R.copyRow(this.p, r.t.id, r.row, this.view); say(`${r.t.rows[r.row]} copied`); }
   paste() { const r = this.need(); if (!this.copied) return say('Copy a row first'); if (r?.t.kind === 'drums') this.change(`paste into ${r.t.rows[r.row]}`, (p, v) => R.pasteRow(p, r.t.id, r.row, v, this.copied)); }
-  /** let the last hit be heard, unless the song plays anyway */
   taste(track, row, beat) { const { app } = this; if (app.player.playing) return; const h = R.cells(this.p, track, row, beat, this.view.step, 1)[0].at(-1); if (h) app.player.audition(h.c, h.m, track); }
 
-  // ---- clicking and pulling over the steps
   hands() {
     addEventListener('pointerdown', () => { this.down = true; this.grip = (this.grip || 0) + 1; }, true); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { this.down = false; }, true);
     const { list } = this, cell = e => { const s = e?.closest?.('.st'); return s && list.contains(s) ? { s, r: this.rows[+s.parentNode.dataset.r], k: +s.dataset.k } : null; }; let pull = null, serial = 0, held = 0;
@@ -124,7 +104,7 @@ export class Rack extends Board {
     list.addEventListener('pointerdown', e => {
       const row = e.target.closest('.rr'); if (row) { const r = this.rows[+row.dataset.r]; if (r && r.kind !== 'kit' && (this.cur?.track !== r.track || this.cur?.row !== r.row)) { if (this.narrow) { pull = e.target.closest('button') ? null : { pick: r, x: e.clientX, y: e.clientY, id: e.pointerId }; return; } this.choose({ track: r.track, row: r.row }); } } const c = cell(e.target); if (!c || c.r.kind !== 'drum') return; this.touch(); this.finger = e.pointerType === 'mouse' ? 0 : performance.now();
       if (e.button === 2 || (e.button === 0 && e.ctrlKey && CMD === 'Cmd')) return; if (e.button) return; if (e.pointerType === 'mouse') { e.preventDefault(); start(c, e, e.shiftKey); return; }
-      pull = { wait: c, x: e.clientX, y: e.clientY, id: e.pointerId }; clearTimeout(held); held = setTimeout(() => { if (pull?.wait) { pull = null; const w = state(c.r, c.k); set(c.r, c.k, w === '-' ? 'X' : NEXT[w], `rack${++serial}`); navigator.vibrate?.(8); } }, 420);   // a finger that rests: loud, soft, usual
+      pull = { wait: c, x: e.clientX, y: e.clientY, id: e.pointerId }; clearTimeout(held); held = setTimeout(() => { if (pull?.wait) { pull = null; const w = state(c.r, c.k); set(c.r, c.k, w === '-' ? 'X' : NEXT[w], `rack${++serial}`); navigator.vibrate?.(8); } }, 420);
     });
     const over = e => { const c = cell(document.elementFromPoint(e.clientX, e.clientY)); if (!c || c.r !== pull.r) return; const from = pull.last, d = Math.sign(c.k - from); if (!d) return; for (let k = from + d; ; k += d) { if (state(pull.r, k) !== pull.to) set(pull.r, k, pull.to, pull.key); if (k === c.k) break; } pull.last = c.k; };
     addEventListener('pointermove', e => { if (!pull || e.pointerId !== pull.id) return; if (pull.pick) { if (Math.hypot(e.clientX - pull.x, e.clientY - pull.y) > 9) pull = null; return; } if (pull.wait) { if (Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 9) return; clearTimeout(held); const c = pull.wait; if (Math.abs(e.clientX - pull.x) < Math.abs(e.clientY - pull.y)) { pull = null; return; } start(c, e); } pull.r = this.rows.find(r => r.key === pull.r.key) || pull.r; over(e); });
@@ -144,14 +124,12 @@ export class Rack extends Board {
     if (low === 'm') { if (r) this.mute(r.t.id, r.row); return true; } if (low === 'Enter' && r?.t.kind === 'notes') { this.notes(r.t.id); return true; } if (low === 'r' && !e.altKey) { if (!e.repeat) e.shiftKey ? this.newBeat() : this.surprise(); return true; } return /^[snpqd]$/.test(low) || low === 'Enter';
   }
 
-  // ---- settings of a row
   settings(track, row) { const t = this.app.index.tracks.get(track); return row === null ? { vol: t.vol ?? 1, pan: t.pan || 0, mute: Boolean(t.mute) } : R.rowSettings(t, row); }
   nameOf(track, row) { const t = this.app.index.tracks.get(track); return row === null ? t.name : t.rows[row]; }
-  /** a merge key that holds as long as the hand is down, however slowly it pulls */
+  // however slowly a hand pulls, it is one step to undo
   held(key) { const k = `${key} ${this.grip || 0}`, l = this.app.model.last; if (this.down && l?.merge === k) l.at = Date.now(); return k; }
   setting(track, row, what, value) { const name = this.nameOf(track, row), v = M.round(value); this.app.edit(`${name} ${what === 'pan' ? 'balance' : 'volume'}`, p => row === null ? M.setTrack(p, track, { [what]: v }) : R.setRow(p, track, row, { [what]: v }), { merge: this.held(`rack ${what} ${track} ${row}`) }); }
   mute(track, row) { const s = this.settings(track, row), name = this.nameOf(track, row); this.app.edit(`${s.mute ? 'unmute' : 'mute'} ${name}`, p => row === null ? M.setTrack(p, track, { mute: !s.mute }) : R.setRow(p, track, row, { mute: !s.mute })); }
-  /** the loop of a melodic instrument in the piano roll; where nothing plays, a new empty one */
   notes(track) {
     const { app } = this, v = this.view, end = v.from + v.step * v.count; let c = null; for (let b = v.from; b < end && !c; b += Math.min(1, v.step * 4)) c = R.blockAt(this.p, track, b)?.c; if (!c && app.readOnly) return app.edit();
     if (!c) { let id; if (!app.edit('new loop', p => { const [q, made] = R.newLoop(p, track, v.from, this.p.bar * 2); id = made; return q; })) return; c = app.index.clips.get(id); app.views.notes.auto = c.p; app.set({ draw: true }); say('An empty loop: draw its notes with the pencil'); }
@@ -166,7 +144,7 @@ export class Rack extends Board {
   }
   loopMenu(track) {
     const { app } = this, off = app.readOnly, at = R.blockAt(this.p, track, this.view.from), b = this.p.bar, l = R.loopsOf(this.p, track, this.view.from); this.cur = this.cur?.track === track ? this.cur : { track, row: app.index.tracks.get(track).kind === 'drums' ? 0 : null };
-    const kin = new Set(this.family(track).map(q => q.id)), s = this.p.sections[this.section], used = new Set((app.index.lanes.get(track) || []).filter(c => c.t < s.t + s.len && c.t + c.len > s.t).map(c => c.p)), near = list => [...list].sort((a, b) => rank(a) - rank(b)), rank = q => q.here ? 0 : kin.has(q.id) ? 1 : used.has(q.id) ? 2 : 3;   // the nearest first
+    const kin = new Set(this.family(track).map(q => q.id)), s = this.p.sections[this.section], used = new Set((app.index.lanes.get(track) || []).filter(c => c.t < s.t + s.len && c.t + c.len > s.t).map(c => c.p)), near = list => [...list].sort((a, b) => rank(a) - rank(b)), rank = q => q.here ? 0 : kin.has(q.id) ? 1 : used.has(q.id) ? 2 : 3;
     return [{ title: 'What plays here' }, ...near(l).map(q => ({ label: q.name, hint: q.notes ? '' : 'empty', on: q.here, off: off && !q.here, run: () => !q.here && this.change(`play ${q.name}`, (p, v) => R.useLoop(p, track, v.from, q.id)) })), '-', { label: 'Try a variation: a copy to change', off: off || !at, run: () => this.another(track, false) }, { label: 'Start again with an empty one', off: off || !at, run: () => this.another(track, true) }, at && '-', at && { title: 'Length of the loop' }, ...(at ? [1, 2, 4, 8].map(k => ({ label: count(k, 'bar'), on: Math.abs(at.q.len - k * b) < 1e-3, off, run: () => this.change('loop length', p => R.loopLength(p, at.q.id, k * b)) })) : [])];
   }
   another(track, empty) { if (this.change(empty ? 'an empty loop' : 'a variation', (p, v) => R.anotherLoop(p, track, v.from, { empty })[0])) say(empty ? 'An empty loop plays here now. The one before is still in the list.' : 'You change a copy now. The loop before is still in the list.', { label: 'Undo', now: true, run: () => this.app.undo() }); }
@@ -188,8 +166,6 @@ export class Rack extends Board {
   }
   addInstrument() { pick(this.app, { title: 'Add an instrument', drums: false, close: true, use: s => { let id; if (this.app.edit(`add ${s.name}`, p => { const [q, made] = this.app.sounds.put(p, null, s.id); id = made; return q; })) { this.choose({ track: id, row: null }); this.rows.find(r => r.track === id)?.el.scrollIntoView({ block: 'nearest' }); this.hearRow(id, null); say(`${s.name} added`, { label: 'Draw its notes', run: () => this.notes(id) }, 7000); } } }); }
 
-  // ---- drawing
-  /** a small knob: pull up and down, arrow keys, double-click for the usual value */
   knob(r, what) {
     const pan = what === 'pan', lo = pan ? -1 : 0, hi = pan ? 1 : 1.6, usual = pan ? 0 : 1, b = el('span', `knob ${what}`), get = () => this.settings(r.track, r.row)[what], set = v => this.setting(r.track, r.row, what, Math.min(Math.max(Math.abs(v - usual) < 0.025 ? usual : v, lo), hi)); b.tabIndex = 0; b.setAttribute('role', 'slider'); b.setAttribute('aria-label', `${r.name}: ${pan ? 'balance' : 'volume'}`); b.setAttribute('aria-valuemin', lo); b.setAttribute('aria-valuemax', hi);
     b.onpointerdown = e => { if (e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); const y = e.clientY, x = e.clientX, from = get(); b.onpointermove = m => set(from + ((y - m.clientY) + (pan ? m.clientX - x : 0)) / 110 * (hi - lo) / 1.6); b.onpointerup = b.onpointercancel = () => { b.onpointermove = null; }; }; b.ondblclick = () => set(usual); b.onkeydown = e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const now = get(); this.setting(r.track, r.row, what, Math.min(Math.max(now + d * 0.05, lo), hi)); };
@@ -233,7 +209,7 @@ export class Rack extends Board {
 
 export function install(app) {
   app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, help: 'Every instrument of a section as a row. Click steps to build drums while it plays; the notes of the others open in the piano roll. Add gives you more sounds. New song, beside the name of the song or in its menu, starts one of your own from a style. Ideas, or R, gives the chosen drum a random pattern; A, B, C beside the drums are patterns to try against each other; tap T in time to set the tempo.', open: host => app.rack = new Rack(host, app) });
-  // the tempo from taps: T, or the button in the tempo window. It is set once the hand rests, so nothing jumps while one taps
+  // set once the hand rests, so that nothing jumps while one taps
   const beat = tapper(); let rest = 0, told = null;
   app.tap = () => { if (app.readOnly) return void app.edit(); const now = performance.now(), v = beat(now); clearTimeout(rest); if (v) { told = v; const { week } = app.state; rest = setTimeout(() => app.state.week === week && app.do.song.tempo(told), Math.min(60000 / v * 1.6, 1900)); } say(v ? `${v} beats per minute${v === 40 ? ', the slowest there is' : v === 260 ? ', the fastest there is' : ''}` : 'Go on tapping T in time with the beat'); return v; };
   app.keys.push(e => { if (e.key.toLowerCase?.() !== 't' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || Object.values(app.views).some(w => w.drag)) return false; if (!e.repeat) app.tap(); return true; });

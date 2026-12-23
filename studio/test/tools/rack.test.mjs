@@ -1,4 +1,3 @@
-// node --test studio/test/tools/rack.test.mjs   the thinking part of the Channel Rack: steps, swing, rows, loops
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +10,6 @@ import * as sounds from '../../src/sounds/index.js';
 const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
 sounds.load(file('../../src/sounds/library.json')); const load = w => freeze(M.prepare(file(`../../songs/w${w}.json`))), one = load('01'), twelve = load('12');
 const heard = (p, id) => sounding(p, id).map(h => [h.t, h.n, h.row, h.m.v ?? 1].join()), line = (p, id, row, view) => R.cells(p, id, row, view.from, view.step, view.count).map(c => c.length ? R.loudness(Math.max(...c.map(h => h.m.v ?? 1)), R.normalOf(p, id, row)) : '-').join('');
-/** a small song with a kit of three drums and nothing in it */
 const kit = (more = {}) => { let [p, id] = sounds.put(M.emptySong({ bpm: 90, ...more }), null, 'kick-tight', { name: 'Drums' }); for (const s of ['snare-tight', 'hat-closed']) { const x = sounds.get(s); [p] = R.addRow(p, id, { name: x.name, voice: x.voice, id: s, ...sounds.needs(x) }); } return [freeze(M.checked(p)), id]; };
 const bar = { from: 0, step: 0.25, count: 16 };
 
