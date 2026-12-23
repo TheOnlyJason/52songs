@@ -18,7 +18,6 @@ export function phrase(p, sound, from, len) {
   return out;
 }
 
-/** dB by which this sound has to be louder or softer than in the library to be as loud as what it replaces; 0 when that has not been measured */
 export function levelFor(p, sound, track, row) { const g = track && row !== 'new' && now(p, track, row); return !g || g.guess || !g.f || g.f.silent ? 0 : Math.round(Math.min(Math.max(g.f.db - sound.f.db, -40), 20) * 10) / 10; }
 const LOWS = ['808', 'sub', 'bass'], SUSTAINED = ['pad', 'strings', 'choir', 'organ', 'keys', 'piano', 'guitar', 'brass'], ASIDE = ['pluck', 'bell', 'guitar', 'lead', 'wind'];
 const middle = l => { const s = [...l].sort((a, b) => a - b), h = s.length >> 1; return s.length ? s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2 : 0; };

@@ -36,7 +36,6 @@ const offset = v => { const l = v.layers.filter(isPitched); if (!l.length) retur
 const strength = v => Math.sqrt(v.layers.reduce((n, la) => n + la.amp ** 2, 0)), made = v => v.layers.map(la => la.y).join(), panOf = v => { let n = 0, w = 0; for (const la of v.layers) { n += (la.a.pan || 0) * la.amp; w += la.amp; } return w ? n / w : 0; };
 const midi = hz => 69 + 12 * Math.log2(hz / 440);
 
-/** which notes a voice (or all voices of a track, or of one row) plays in the song: [{n, l, v, x}] with every repeat of a block counted once per block */
 export function played(p, t, row) {
   const x = M.index(p), out = []; for (const c of p.clips) { const q = x.pats.get(c.p); if (!q || q.track !== t.id || c.mute) continue; for (const m of q.notes) if (row === undefined || (t.voices[m.x || 0]?.row ?? 0) === row) out.push({ n: m.n + (c.tr || 0) + (t.tr || 0), l: m.l, v: m.v ?? 1, x: m.x || 0, t: c.t + m.t, own: m.n }); } return out;
 }

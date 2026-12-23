@@ -1,4 +1,3 @@
-// node --test studio/test/tools/sounds-shape.test.mjs   the four knobs of a sound, without a page
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

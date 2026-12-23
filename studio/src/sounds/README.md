@@ -17,6 +17,13 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `instruments/` | recorded instruments and kits, one MP3 each; written by `tools/studio_instruments.py`, licence in `CREDITS.txt` |
 | `panel.js` | the panel |
 
+| test in `studio/test/tools/` | |
+|---|---|
+| `sounds.test.mjs`, `sounds-own.test.mjs`, `sounds-real.test.mjs`, `sounds-shape.test.mjs` | without a page (`node --test`): library and search, own samples, recorded instruments, knobs and new instruments |
+| `sounds.cjs [sound\|panel]` | in the browser: pitch, level, clicks, endings; the panel with mouse, keyboard and finger |
+| `sounds-own.cjs [real\|own\|knobs\|arrives]` | in the browser: recorded instruments and own files, what the knobs change, how loud a new instrument is and how soon it is heard |
+| `sounds-page.js` | plays and measures sounds with the page's own engine; `tools/studio_measure.cjs` uses it, too |
+
 ## The library
 
 `tools/studio_soundlist.py` is the table (kind, name, words, layers); `tools/studio_sounds.py` plays every sound with the page's own engine, measures it over
@@ -29,6 +36,9 @@ python3 tools/studio_build.py
 python3 tools/studio_sounds.py [--list|ids]  # measures what changed (30 s for everything)
 ```
 
+In the table a layer is a synth or `*sample`, how it follows the length of the note (`s` held as long as the note, `r` dies away in proportion to it, `x` always the same), its level and arguments
+(`dn` semitones, `dt` beats later). Levels are only the balance of the layers. `.cache/sounds.json` remembers what is measured already.
+
 A sound: `{id, name, kind, tags, voice, f, range?}`. Times are written at 120 beats a minute; `voiceAt(sound, bpm)` keeps the seconds at another tempo, so never copy `sound.voice` into a song.
 `f`, made by `features()`: `db` loudness of its loudest moment, `peak`, `hz` pitch (0 for noise) and `clear` how sure that is (0..1), `bright` the middle of what an ear hears in Hz, `top` up to where it reaches,
 `low` share of the energy under 150 Hz, `attack` ms, `decay` s until 20 dB down, `len` s until 40 dB down, `tail` s after the note was let go, `punch` dB by which the first 40 ms stand out, `noise` (0..1), `width` (0..1),
@@ -39,6 +49,8 @@ A sound: `{id, name, kind, tags, voice, f, range?}`. Times are written at 120 be
 `tools/studio_instruments.py FONT.sf3 [names]` cuts them out of the sound font MuseScore General 0.2.1 (package `musescore-general-soundfont`): it picks notes, trims, finds or
 mends the loop, measures pitch and level, and writes one MP3 with all notes behind each other and `studio/data/instruments.json` (the zones). A click 0.05 s after the start tells
 the page how much silence its MP3 decoder adds. The file is fetched at the first use of the sound and cut into one buffer per zone.
+A zone: `lo hi root start end` (seconds in the file) and, where needed, `loop [from, to]`, `gain`, `v [from, to]` (which accents), `tone` (Hz), `fade` (dB a second), `low` (dB at which that ends),
+`wait` (seconds before it), `key` (a drum: its number).
 The font has one recording per pitch: soft notes are the same recording, duller (`soft`). A real second recording for strong notes would need another source.
 Budget: 40 MB and 150 files for all sounds; now 35 MB, 140 files. After a change listen for it with the tests: pitch and level of the whole range, clicks in the loops, silence after the end.
 

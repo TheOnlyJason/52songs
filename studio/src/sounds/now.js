@@ -28,10 +28,7 @@ export function now(p, track, row) {
 export const pitchesOf = o => { const c = new Map(); for (const m of o.notes) { const n = Math.round(m.n); c.set(n, (c.get(n) || 0) + Math.max(m.l, 0.25)); } return [...c].sort((a, b) => b[1] - a[1]).map(([n, w]) => ({ n, w })); };
 export { midi };
 
-/**
- * Measure what the library does not know: listen(project, [[track, row], ...] or nothing for all). The sounds are played one by one, unheard, faster than time; about a second for a song.
- * A browser that cannot do that goes on with guesses. Resolves with true when something new is known.
- */
+// a browser that cannot play faster than time goes on with guesses
 export async function listen(p, which) {
   which ||= p.tracks.flatMap(t => t.kind === 'audio' ? [] : t.kind === 'drums' ? t.rows.map((_, i) => [t.id, i]) : [[t.id]]);
   const todo = new Map(); for (const [t, row] of which) { const o = seen(p, t, row); if (!o || get(o.t.kind === 'drums' ? o.t.sounds?.[row] : o.t.sound)) continue; const k = print(o); if (!known.has(k) && !todo.has(k)) todo.set(k, o); }
