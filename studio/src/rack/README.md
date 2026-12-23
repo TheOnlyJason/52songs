@@ -25,11 +25,15 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 ## Songs of one's own
 
 - Their `week` is `o` and 6 to 12 letters or digits (`isOwn` in `model.js`), their address `#song-<week>`. They have no file, so there is no original: no "Original", no "What I changed", and their project is always written, in the database under `songs/w<week>` and in the browser beside the finished songs. Finished songs are kept exactly as before.
+- The copy in the browser is `{at, seen, src, project, gone?}`: `at` the last edit here, `seen` the database version it builds on. `at > seen` means that the database does not have it yet.
 - Deleted means marked (`gone`: the time). The project stays; the menu offers it under "Deleted songs", on every device.
 - `store.own()` lists them from both places, the newest state wins. It never writes over something in the database that this browser has not seen: that is asked when the song is opened.
 
 ## Styles
 
+- Drum rows are written as 16 characters a bar (`|` between bars): `X` loud, `x` usual, `o` soft, `-` nothing, `r` two and `t` three quick hits; a number behind them is the level.
+- Lines are `pitch,pitch:beats`; `-` is a rest, `'` soft, `!` loud, `^` and `_` the second and third voice of the sound (an 808 that slides up or down); `over('c:1 -:1', chord, chord)` plays one rhythm over several chords.
+- Sounds in `voices.js` are functions of `b` (seconds -> beats), because lengths in a project are in beats and a drum must be as long at every tempo.
 - One bar is 16 steps or 4 beats, whatever the meter: 3/4 leaves out the last beat, 6/8 makes two short bars of it.
 - `GAIN` holds what the measurement asked for: one factor for the kit, then one for each part. After a change of notes or sounds run `test/tools/starters.cjs` (level, limiter, tonal balance as in the main `CLAUDE.md`).
 - A new sound in `voices.js` needs `needs.json` (the test says so when it is behind) and `python3 tools/studio_build.py`.
