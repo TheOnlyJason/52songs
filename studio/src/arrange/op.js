@@ -1,4 +1,3 @@
-// The operation `arrange`: a plan in words, as Claude writes it or a tool passes it on. Pure functions.
 import { places, register, tracksNamed } from '../ops.js';
 import { kindOf } from '../brain/facts.js';
 import { FORMS, plan, recast } from './forms.js';
@@ -9,8 +8,7 @@ import { best, read } from './cast.js';
 
 export const ENDS = { fill: 'drum fill', bigfill: 'long drum fill', stop: 'a moment of silence', riser: 'rising noise', swell: 'cymbal backwards', ring: 'last chord rings out' };
 const list = x => (Array.isArray(x) ? x : x === undefined || x === null || x === '' ? [] : String(x).split(/\s*[,+]\s*/)).map(s => String(s).trim()).filter(Boolean);
-/** what was written -> a plan. kit: what ops.js hands to an operation */
-export function fromWords(p, o, { say, places, tracksNamed }, mild = false) {   // mild: leave out a way or an ending that does not exist instead of refusing everything
+export function fromWords(p, o, { say, places, tracksNamed }, mild = false) {   // Claude may name a way of playing that does not exist: one wrong word should not cost the person the whole plan
   const shape = o.shape && (RESHAPES.find(r => r.id === o.shape || r.name.toLowerCase() === String(o.shape).toLowerCase()) || say(`"shape" is one of ${RESHAPES.map(r => r.id).join(', ')}`)), form = o.form && (FORMS.find(f => f.id === o.form || f.name.toLowerCase() === String(o.form).toLowerCase()) || say(`"form" is one of ${FORMS.map(f => f.id).join(', ')}`)), seconds = o.seconds === undefined || o.seconds === null ? undefined : Number(o.seconds); if (seconds !== undefined && !(seconds >= 8 && seconds <= 600)) say('"seconds" has to be 8 to 600');
   const place = text => { const l = places(p, text); if (l.length !== 1) say('"from" is one stretch of bars or one section'); const a = Math.round(l[0].from / p.bar) * p.bar, n = Math.round((l[0].to - l[0].from) / p.bar); if (n > 64) say('"from" can have up to 64 bars'); return [a, a + Math.max(n, 1) * p.bar]; };
   if (shape && !o.sections) return reshape(p, shape.id, seconds); const take = o.from ? place(o.from) : (({ from, to }) => [from, to])(best(p)); if (!read(p, take).own.length) say('Nothing plays in these bars: choose others with "from"'); if (!o.sections) return plan(p, { take, form: form?.id, seconds, extras: o.extras !== false });
@@ -29,7 +27,6 @@ export function fromWords(p, o, { say, places, tracksNamed }, mild = false) {   
   }) };
 }
 const refuse = text => { throw new Error(text); };
-/** the same outside of an operation */
 export const readPlan = (p, o) => fromWords(p, o, { say: refuse, places, tracksNamed }, true);
 export const HOW = Object.entries(WAYS).map(([k, v]) => `${k} (${v})`).join(', ');
 export function install() {
