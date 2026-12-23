@@ -15,13 +15,13 @@ export class Ghost {
   constructor(app) {
     this.app = app; this.view = app.views.notes; this.idea = null; this.looks = new WeakMap(); this.asked = null; this.heard = null; this.on = true; this.learned = store.get(); this.able = false; this.wait = null; claude().then(c => { this.able = Boolean(c); }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
     this.layer = { paint: g => this.paint(g), front: g => this.front(g), beats: v => this.idea ? Math.max(this.idea.at + this.idea.len - v.open.q.len, 0) + app.project.bar * 0.25 : 0, room: v => this.behind(v.open) }; this.view.layers.push(this.layer);
-    this.button(); this.bar(); app.keys.push(e => this.key(e)); app.adds.notes.push(() => app.readOnly ? [] : this.entries().filter(e => e !== '-'));
+    this.button(); this.bar(); app.keys.push(e => this.key(e)); app.adds.notes.push(() => app.readOnly ? [] : [{ label: 'Ghostwriter', sub: () => this.entries() }]);
     app.on(what => { if (['project', 'pattern', 'clip', 'desk', 'side', 'week', 'mode', 'loop', 'looping'].some(k => what.has(k))) this.changed(what); }); app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); }); this.view.scroll.addEventListener('scroll', () => this.dress(), { passive: true }); new ResizeObserver(() => this.dress()).observe(this.view.host); this.changed(new Set(['pattern']));
   }
   get spot() { const { app } = this, s = app.state; if (!app.project || app.readOnly || !s.pattern || s.desk !== 'notes') return null; const q = app.index.pats.get(s.pattern), t = q && app.index.tracks.get(q.track); return q && t.kind !== 'audio' && t.role !== 'fx' ? { q, pattern: q.id, clip: s.clip } : null; }
   // a finished song stays quiet until the person changes the loop: nobody asked for ideas there
   mine(q) { const { app } = this; if (/^o/.test(app.project.week)) return true; const was = app.first.pats.get(q.id) || app.first.pats.get(app.first.clips.get(app.state.clip)?.p); return !was || (was.notes !== q.notes && plain(was) !== plain(q)); }
-  want() { const s = this.spot; if (!s) return null; const asked = this.asked === s.pattern; if (!asked && (!this.on || !this.mine(s.q))) return null; const w = place(this.app.project, s, asked); return w && (asked || (w.notes > 1 && w.used < (this.next?.on ? PHRASE : MOST))) ? { ...s, ...w } : null; }
+  want() { const s = this.spot; if (!s) return null; const asked = this.asked === s.pattern; if (!asked && (!this.on || !this.mine(s.q))) return null; const w = place(this.app.project, s, asked); return w && (asked || (w.notes > 1 && w.used < (this.next?.on && /^o/.test(this.app.project.week) ? PHRASE : MOST))) ? { ...s, ...w } : null; }
   behind(o) { const s = this.spot; if (!o || !s || !this.on || !this.mine(s.q)) return 0; const w = this.want(); return w ? Math.max(w.at + w.len - o.q.len, 0) : o.q.notes.length < 2 && o.q.len <= this.app.project.bar * 2 ? o.q.len : 0; }
 
   changed(what) {

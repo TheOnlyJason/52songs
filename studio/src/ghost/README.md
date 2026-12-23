@@ -34,7 +34,7 @@ One line offers the best next step for the whole song. H plays it first, Tab tak
 - A step is `{id, text, ways, make(way) -> {project, title, name, note, from, to} | null}`; `from` to `to` is what the preview repeats. Steps that act on the page have `run()`.
 - Chords: what other instruments play counts; else one chord per bar, the whole row chosen together. A part keeps the rhythm and sound of its style, so levels are the ones measured there.
 - The first style is stored as the song's `genre`, so that later parts come from the same one.
-- Where ghost notes stand in the open notes the line is hidden: Tab means one thing at a time. With Next on, ghost notes come by themselves only up to 8 bars.
+- Where ghost notes stand in the open notes the line is hidden: Tab means one thing at a time. With Next on, ghost notes come by themselves only up to 8 bars in songs of one's own.
 - Finished songs get offers only for what `app.brain.outstanding` can put right. A kind of step that was skipped three times in a row goes to the end. It tells the Brain `learn('next', {step, kept})`.
 
 ## Rules
