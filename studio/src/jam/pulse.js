@@ -1,5 +1,3 @@
-// Finds the beat in loose playing and stays on it. Pure: times in seconds come in, nothing else.
-//
 // Before the beat is known every plausible tempo and phase is weighed against the last seconds of playing (weigh()): how well the notes fall on
 // beats, halves, quarters or triplets, how many beats would be empty, whether strong and long notes sit in strong places, and whether what is being
 // repeated is a whole number of beats long. Once it is known (`beat` is set) two numbers are followed note by note, the time of a beat and the
@@ -7,7 +5,6 @@
 
 export const SLOWEST = 1.05, FASTEST = 0.33;   // seconds per beat: 57 to 182 bpm
 const TOGETHER = 0.045, WINDOW = 9, SIGMA = 0.026, NOISE = 0.12;
-/** places within a beat, and how often something is played there: halves, quarters, eighths, off the beat, sixteenths, shuffle */
 const STRAIGHT = [0, 0.5, 0.25, 0.75], SWUNG = [0, 2 / 3, 1 / 3];
 const HABITS = [[0.4, 0.06, 0.02, 0.03], [0.8, 0.12, 0.02, 0.05], [0.82, 0.55, 0.05, 0.08], [0.55, 0.6, 0.06, 0.18], [0.85, 0.6, 0.36, 0.42]], SWINGS = [[0.85, 0.5, 0.08], [0.7, 0.3, 0.05], [0.85, 0.7, 0.55]];
 const wrap = x => x - Math.round(x);
@@ -19,7 +16,7 @@ export function repeats(hits, longest = 13, alike = related) {
   const top = [...seen].map(([k, c]) => [k, c + 0.7 * ((seen.get(k - 1) || 0) + (seen.get(k + 1) || 0))]).sort((a, b) => b[1] - a[1]).slice(0, 24);
   for (const [k] of top) {
     let lag = k * 0.03, near = [], tries = 0, fit = 0;
-    for (let round = 0; round < 2; round++) {   // how much of what was played since then is what had been played one lag before, and the lag more exactly
+    for (let round = 0; round < 2; round++) {
       near = []; tries = fit = 0; for (let i = n - 1; i >= 0; i--) { const h = hits[i], at = h.t - lag; if (at < hits[0].t - 0.06) break; tries++; let best = null; for (let j = i - 1; j >= 0; j--) { const d = hits[j].t - at; if (d < -0.09) break; if (d < 0.09 && (!best || Math.abs(d) < Math.abs(best[0]))) best = [d, alike(h, hits[j])]; } if (best) { fit += best[1] ? 1 : 0.35; if (best[1]) near.push(h.t - at - best[0]); } }
       if (near.length < 3) break; near.sort((a, b) => a - b); const mid = near[near.length >> 1]; let s = 0, m = 0; for (const x of near) if (Math.abs(x - mid) < 0.05) { s += x; m++; } lag = s / m;
     }
@@ -30,15 +27,12 @@ export function repeats(hits, longest = 13, alike = related) {
 const related = (a, b) => a.ns.some(x => b.ns.some(y => (x - y) % 12 === 0));
 /** the same note, or mostly the same chord: Am and F share two notes, and are not a repeat */
 export const alike = (a, b) => { if (a.ns.length === 1 && b.ns.length === 1) return (a.ns[0] - b.ns[0]) % 12 === 0; const A = new Set(a.ns.map(x => x % 12)), B = new Set(b.ns.map(x => x % 12)); let both = 0; for (const x of A) if (B.has(x)) both++; return both >= 0.6 * (A.size + B.size - both); };
-/** beats in what is repeated: how likely */
 const LOOPS = { 1: -2.2, 2: -0.8, 3: -1.4, 4: 0, 5: -2, 6: -1, 7: -2, 8: 0, 10: -2.4, 12: -1, 14: -2.2, 16: 0.1 };
 function loopFits(p, reps) {
   const good = reps.filter(r => r.fit > Math.max(0.6, reps[0].fit - 0.1)); if (!good.length) return null; let sum = 0, m = 0;
   for (const { lag, fit } of good) { const x = lag / p, k = Math.round(x), off = (x - k) * p / 0.035, trust = Math.min((fit - 0.5) * 2.4, 1.1) * (m ? 0.6 : 1); sum += trust * ((LOOPS[k] ?? -2.8) - Math.min(off * off / 2, 5)); m += trust; } return sum / Math.max(m, 0.8);
 }
 
-/** all plausible beats for these notes, the likeliest first: [{p, at, swung, score, share}]. at: the time of one beat; share: 0..1 */
-/** how much each kind of evidence counts */
 export const TRUST = { accents: 1.2, loop: 2.4, tempo: 2, swung: 2, triplets: 3, usual: 0.54, first: 2, soft: 1.6 };
 export function weigh(hits, now, { window = WINDOW, near } = {}) {
   const from = now - window, H = hits.filter(h => h.t > from); if (H.length < 4) return []; const n = H.length, first = H[0].t, span = now - first, w = H.map(h => 0.35 + 0.65 * (h.t - first) / Math.max(span, 1)), mean = w.reduce((a, b) => a + b, 0) / n, reps = repeats(hits), out = [];
@@ -60,16 +54,13 @@ export function weigh(hits, now, { window = WINDOW, near } = {}) {
   kept.sort((a, b) => b.score - a.score); const list = []; for (const c of kept) if (!list.some(o => o.swung === c.swung && same(o, c, now))) list.push(c);
   const top = list[0]?.score ?? 0, chance = c => Math.exp((c.score - top) / TRUST.soft), sum = list.reduce((s, c) => s + chance(c), 0); for (const c of list) c.share = chance(c) / sum; return list;
 }
-/** the same beat at about this time? */
 const same = (a, b, t) => Math.abs(a.p / b.p - 1) < 0.03 && Math.abs(wrap((a.at - b.at + Math.round((t - a.at) / a.p) * a.p - Math.round((t - b.at) / b.p) * b.p) / a.p)) < 0.12;
-/** the straight line through the notes that are where this beat expects them */
 function settle(c, H, w) {
   const places = c.swung ? SWUNG : STRAIGHT; for (let r = 0; r < 2; r++) { let s = 0, x1 = 0, y1 = 0, xx = 0, xy = 0; H.forEach((h, i) => { const x = (h.t - c.at) / c.p; let q = 0, e = 9; for (const pl of places) { const d = wrap(x - pl); if (Math.abs(d) < Math.abs(e)) { e = d; q = x - d; } } const m = w[i] / (1 + (e * c.p / SIGMA) ** 2); s += m; x1 += m * q; y1 += m * h.t; xx += m * q * q; xy += m * q * h.t; }); const den = s * xx - x1 * x1; if (den < 1e-6) return; const p = (s * xy - x1 * y1) / den; if (Math.abs(p / c.p - 1) > 0.02) return; c.p = p; c.at = (y1 - p * x1) / s; }
 }
 
 export class Pulse {
   constructor() { this.hits = []; this.beat = null; this.list = []; this.sure = 0; this.even = 0; this.wrong = 0; this.asked = -1; this.swing = 0.5; this.lean = 0; }
-  /** a note was played: seconds, pitch, how hard (0..1) */
   hit(t, n, v = 0.8) {
     const last = this.hits.at(-1); if (last && t - last.t < TOGETHER) { last.ns.push(n); last.v = Math.max(last.v, v); return false; }
     this.hits.push({ t, ns: [n], v }); if (this.hits.length > 160) this.hits.shift(); if (this.beat) this.follow(t, v); return true;
@@ -91,10 +82,8 @@ export class Pulse {
     const known = this.other && same(this.other, top, t); this.other = { ...top }; this.wrong = known ? this.wrong + 1 : 1; const [k, since] = [this.wrong, this.doubt ||= t]; if (!known) this.doubt = t;
     if (k >= 4 && t - since > (safe(mine, top, t) ? 3.2 : 1.6)) { this.take(top, t); this.doubt = 0; return 'moved'; }
   }
-  /** does this beat account for most of what was just played? */
   goes(c, t) { const H = this.hits.filter(h => h.t > t - 5), places = c.swung ? SWUNG : STRAIGHT; let ok = 0; for (const h of H) if (places.some(q => Math.abs(wrap((h.t - c.at) / c.p - q)) * c.p < 0.055)) ok++; return ok >= H.length * 0.72; }
   take(c, t) { const k = Math.round((t - c.at) / c.p); this.beat = { p: c.p, at: c.at + k * c.p, n: 0, swung: c.swung, habit: c.habit, P: [2e-4, 0, 6e-5] }; this.sure = c.share; this.wrong = 0; this.lean = 0; this.other = null; this.swing = c.swung ? 0.66 : 0.5; }
-  /** a note while the beat is known: where it was expected and where it came */
   follow(t, v) {
     const b = this.beat, steps = Math.floor((t - b.at) / b.p + 0.35); if (steps > 0) { const [a, c, d] = b.P; b.at += steps * b.p; b.P = [a + 2 * steps * c + steps * steps * d + 9e-6 * steps, c + steps * d, Math.min(d + steps * (0.0045 * b.p) ** 2, (0.02 * b.p) ** 2)]; b.n += steps; }
     const x = (t - b.at) / b.p, places = b.swung ? [[0, 1], [this.swing, 0.8], [1 / 3, 0.4]] : [[0, 1], [this.swing, 0.8], [0.25, 0.5], [0.75, 0.5]]; let e = 9, trust = 0, place = 0; for (const [q, m] of places) { const d = wrap(x - q); if (Math.abs(d) < Math.abs(e)) { e = d; trust = m; place = q; } }
@@ -104,5 +93,4 @@ export class Pulse {
     const k0 = (a + q * c) / (S + r), k1 = (c + q * d) / (S + r); b.at += k0 * off; b.p = Math.min(Math.max(b.p + k1 * off, FASTEST * 0.95), SLOWEST * 1.05); b.P = [a - k0 * (a + q * c), c - k0 * (c + q * d), d - k1 * (c + q * d)];
   }
 }
-/** would a hi-hat on the beats of a be right if b is what the person means: on its beats or halfway between them? */
 function safe(a, b, t) { for (let k = 0; k < 4; k++) { const x = (a.at + (Math.round((t - a.at) / a.p) + k) * a.p - b.at) / b.p, h = b.swung ? wrap(x) : wrap(x * 2) / 2; if (Math.abs(h) * b.p > 0.045) return false; } return true; }
