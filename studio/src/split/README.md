@@ -67,13 +67,15 @@ first bar two beats off (the panel moves it by beats). Both songs keep a strict 
 `toNotes({left, right?, rate}, {kind: 'auto' | 'tune' | 'bass' | 'drums', signal})` gives `{kind, sure, off, notes: [{at, len, n, p, v}], hits: [{at, v, drum}]}` in seconds (`p`: the pitch as sung, `off`: tuning beside 440 Hz);
 `onGrid()` gives the same lists with `t` and `l` in beats: the lag that all notes share is taken out, notes beside the key go to the nearest one in it.
 
-The pitch 100 times a second by the YIN method (at which delay the sound repeats itself), the smoothest way through what every moment offers, cut into notes where the pitch or the level jumps. In a song they go on the grid when most of
+`onGrid()` also gives `raw`, the beat as it was sung, and `late`, the shared lag; two notes of a voice, or two hits of a drum, never fall together.
+
+Voices: the detector of Pitch and time (`tune/voice.js`), because it makes no octave errors on high voices. Bass: the pitch 100 times a second by the YIN method (at which delay the sound repeats itself), the smoothest way through what every moment offers, cut into notes where the pitch or the level jumps. In a song they go on the grid when most of
 them lie close to it, else they stay as played. Right = the right note within 60 ms, against the notes of the songs, whole songs, F score:
 
 | | this | basic-pitch (230 KB of weights, Apache-2.0) |
 |---|---|---|
-| week 01, bass alone / split from the song | 100 % / 84 % | 100 % / 83 % |
-| week 12, bass alone / split from the song | 87 % / 71 % | 63 % / 65 % |
+| week 01, bass alone / split from the song | 100 % / 86 % | 100 % / 83 % |
+| week 12, bass alone / split from the song | 87 % / 72 % | 63 % / 65 % |
 | week 01, lead alone | 100 % | 67 % |
 | week 12, lead alone | 99 % | 96 % |
 
@@ -93,8 +95,10 @@ A strike is found by the rise of the level; a very small network (33 numbers in,
 | week 12, split from the song | 15 % | - | 75 % |
 | real drum sounds it had not heard, mixed at random | about 90 % | about 82 % | about 92 % |
 
-**Real beatboxing and humming were not measured**: there were no recordings. Made-up humming (scoops, vibrato, late by up to 90 ms, out of tune by up to half a semitone) came out right in 868 of 868 notes, made-up mouth drums in
-over 99 %; both come from the same kind of generator the tool was built with, so that only shows that nothing is broken. Listening takes about 0.03 s for a second of sound (Node, 2.1 GHz).
+**Real beatboxing and humming were not measured**: there were no recordings. Made-up humming (scoops, vibrato, late by up to 90 ms,
+out of tune by up to half a semitone) came out right in 97 % of 868 notes. The artificial singer of Pitch and time (vowels, consonants, slides, every note up to 60 cents off), which this was not built with, showed the first version
+to be right in only about 58 %: it moved the tuning by what were chance errors and cut slides in two. Since then 97 to 100 % for lines that begin between 41 and 69, 80 % from 74; made-up mouth drums in
+over 99 %; both come from the same kind of generator the tool was built with, so that only shows that nothing is broken. Listening takes about 0.05 s for a second of sound (Node, 2.1 GHz).
 
 ## Thirteen songs
 

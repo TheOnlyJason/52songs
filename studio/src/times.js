@@ -69,7 +69,7 @@ export function timed(project, from = 0, to = Infinity, past = from) {
   const spb = 60 / project.bpm, list = [], s = v => Math.min(Math.max(v * spb, -LONGEST), LONGEST); if (!project.times?.length && !project.clips.some(c => c.e)) return list;
   for (const [lane, effects] of lanes(project)) { let on = null; for (const [k, w] of effects.entries()) {
     const end = w.t + w.len; if (end <= from + EPS || w.t >= to - EPS) continue; const go = pieces(w.e).filter(q => q.x < w.len - EPS && w.t + q.x + q.len > from + EPS), text = JSON.stringify([w.t, w.len, w.e.k, w.e.d, w.e.a, w.e.cy, w.e.p, w.e.v, w.e.len, w.e.off, w.e.full, spb]), x = { lane, text }, next = effects[k + 1]; let t = on ?? Math.max(w.t - LEAD / spb, from);
-    go.forEach((q, i) => { const at = w.t + q.x, lost = Math.min(at - q.d0, at + q.len - q.d1) < past - EPS; list.push({ ...x, t, at, ...(i ? {} : { first: true }), set: { dur: q.len * spb, ...(lost ? { d0: 0, d1: 0, dq: 0 } : { d0: s(q.d0), d1: s(q.d1), dq: s(q.dq) }), g0: q.g0, g1: q.g1, gq: q.gq } }); t = Math.max(at + SET / spb, t); });
+    go.forEach((q, i) => { const at = w.t + q.x, lost = Math.min(at - q.d0, at + q.len - q.d1) < past - EPS; list.push({ ...x, t, at, ...(i ? {} : { first: true }), set: { dur: q.len * spb, ...(lost ? { d0: 0, d1: 0, dq: 0 } : { d0: s(q.d0), d1: s(q.d1), dq: s(q.dq) }), g0: q.g0, g1: q.g1, gq: q.gq } }); const after = w.t + q.x + q.len - LEAD / spb; t = Math.max(at + SET / spb, i || at >= t - EPS ? t : Math.min(t + TAKE / spb, Math.max(after, t))); });
     if (next && (next.t - end) * spb < 0.03 && next.t < to - EPS) on = t; else { on = null; list.push({ ...x, t, at: end, last: true, set: DRY }); }
   } }
   return list.sort((a, b) => a.t - b.t || a.at - b.at);
@@ -77,6 +77,8 @@ export function timed(project, from = 0, to = Infinity, past = from) {
 export const DRY = { dur: 1, d0: 0, d1: 0, dq: 0, g0: 1, g1: 1, gq: 0 };
 /** an effect is announced this many seconds before it begins, and each piece this long after the one before has begun */
 export const LEAD = 0.012, SET = 0.004;
+// a reader that takes over in the middle of a piece needs this long to fade in; only then is the one before it free for the next piece
+const TAKE = 0.01;
 
 const num = (x, lo, hi) => typeof x === 'number' && x >= lo && x <= hi, points = (l, lo, hi) => l === undefined || (Array.isArray(l) && l.length > 0 && l.length <= 400 && l.every((q, i) => Array.isArray(q) && (q.length === 2 || q.length === 3) && num(q[0], 0, 1e4) && num(q[1], lo, hi) && (q[2] === undefined || num(q[2], -1, 1)) && (!i || q[0] >= l[i - 1][0])));
 export const valid = e => e !== null && typeof e === 'object' && num(e.t, 0, 1e5) && num(e.len, 0.01, 1e5) && typeof e.k === 'string' && Object.hasOwn(KINDS, e.k) && (e.d === undefined || num(e.d, 0.03, 64)) && (e.a === undefined || num(e.a, 0, 1)) && (e.cy === undefined || num(e.cy, 0.03, 1e4)) && (e.off === undefined || num(e.off, 0, 1e5)) && (e.full === undefined || num(e.full, 0.01, 1e5)) && points(e.p, -1e4, 1e4) && points(e.v, 0, 1);
