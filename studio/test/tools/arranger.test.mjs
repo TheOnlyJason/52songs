@@ -97,3 +97,8 @@ test('a last hook in which something happens, few fills, an ending that everybod
   const end = q.length - q.bar; for (const id of ['vocal', 'gang', 'guitar', 'pad', 'bass', 'drums']) assert.ok(plays(id, end, q.length).length, `${id} plays the last chord`);
   const ends = plan(p, { take: takes.w01.map(x => x * p.bar), form: 'pop' }).sections.filter(s => s.end.some(e => e.includes('fill'))); assert.ok(ends.length <= 5, ends.map(s => s.name).join());
 });
+
+test('a verse tune never outweighs a sparse hook', () => {
+  const lead = LOOPS.trap.tracks[2].id, r = apply(LOOPS.trap, [{ op: 'write', track: lead, notes: '1,3,5,7: 1 C#5 2\n2,4,6,8: 3 C#5 1' }]); assert.deepEqual(r.failed, []); const p = M.checked(r.project);
+  for (const form of ['pop', 'hiphop']) { const pl = plan(p, { form }), q = build(p, pl), l = heard(q).filter(m => m.track === lead), power = kind => { const i = pl.sections.findIndex(s => s.kind === kind), s = q.sections[i]; return l.filter(m => m.t >= s.t && m.t < s.t + s.len).reduce((n, m) => n + (m.v ?? 1) ** 2, 0) / s.len; }; assert.ok(power('verse') < power('hook'), `${form}: ${power('verse')} against ${power('hook')}`); }
+});
