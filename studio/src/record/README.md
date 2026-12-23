@@ -1,6 +1,6 @@
 # Recordings
 
-The person's own sound in the song: files that are dropped or chosen, later the microphone and played notes.
+The person's own sound in the song: files that are dropped or chosen, and what comes in through the microphone.
 
 | file | what |
 |---|---|
@@ -9,11 +9,26 @@ The person's own sound in the song: files that are dropped or chosen, later the 
 | `waves.js` | the waveform of a recording: 150 highest and lowest points a second, how loud, where it begins |
 | `keep.js` | keeps each recording of the open song in this browser and with the page; knows how each one stands |
 | `index.js` | the tool: dropping, menus, fades, a missing recording found again |
-| `panel.js`, `style.css` | the panel at the side |
+| `mic.js` | the microphone or whatever is plugged in: switched on, chosen, its level, hearing oneself, plain words when it does not work |
+| `recorder.js` | records: count-in, metronome, one take or several, the timing test, where the result goes |
+| `timing.js` | pure: finds marks, clicks, claps and the song itself in what was heard |
+| `ear-worklet.js` | listens to the microphone and to the engine in the same clock |
+| `growing.js` | the recording on the timeline while it grows |
+| `panel.js`, `deck.js`, `lanes.js`, `dom.js`, `style.css` | the panel at the side: sound files, recording, takes |
 
 ## What others can use
 
 `app.record.store(channels, rate, { name })` keeps sound (Float32Arrays) and resolves with `{src, dur, channels, name, wave, gain}`; `app.record.place([sound, ...], { t, track, trackName, role, label })` puts it on the timeline in one step that can be undone. `app.record.waveOf(src)` is the waveform (`state`: loading, ready, missing, broken). `blobs.get(src)` in `../blobs.js` gives the FLAC file, from this browser or from the page. `app.takeFiles(files, { t, track })` does the same as dropping.
+
+## How a recording lands on its beat
+
+The microphone and what the engine plays go into one worklet. Before the count-in the engine plays eight marks at uneven distances, about 80 dB below full level: they tell which sample is the first beat, to within the engine's step of 128 samples (3 ms). The way from the engine to the loudspeaker, through the air and the microphone back into the page is taken out: measured with eight clicks (`Recorder.measure`), or found in the recording itself when the song can be heard in it (`leak`), or as the browser states it. It is remembered for each input; when the browser reports a clearly different way to the loudspeaker (15 ms or more: other headphones), the difference is added.
+
+Firefox cannot bring a microphone of another rate into the engine's clock: there are two worklets then, and their clocks are compared. In that case the song is not looked for in the recording.
+
+A repeated part is recorded as one long sound; `tk.at` says where each round begins. `M.takeFor(p, id, a, b, k)` lets take k play between two beats, `M.takesOf(p, id)` lists the pieces. Recording onto a row that is there silences what lies there meanwhile and replaces it.
+
+The page has to declare `microphone`. The first time, claude.ai asks and loads the page again; the panel opens by itself then. A microphone that is not used for ten minutes is switched off.
 
 ## How it is stored
 
@@ -27,4 +42,29 @@ The person's own sound in the song: files that are dropped or chosen, later the 
 
 ## Tests
 
-`record.test.mjs` (blocks, cuts, fades, takes, tempo, FLAC, headers), `record.cjs` (the real page with a mouse; what is heard, live and in a file; kept, missing, found), `record-phone.cjs` (finger, keys, files, full page), `record-keep.cjs` (deleted, lost, no room, no answer, damaged). M4A could not be tried: the test browser cannot read it, Safari and Chrome can.
+`record.test.mjs` (blocks, cuts, fades, takes, tempo, FLAC, headers), `record.cjs` (the real page with a mouse; what is heard, live and in a file; kept, missing, found), `record-phone.cjs` (finger, keys, files, full page), `record-keep.cjs` (deleted, lost, no room, no answer, damaged), `record-timing.test.mjs` (marks, clicks, claps, the song in the microphone), `record-mic.cjs` (what is recorded lies on its beat; takes; a finger; not allowed, unplugged, silent; one part of it by name: `timing`, `takes`, `real`). A real microphone and a real room could not be tried. M4A could not be tried: the test browser cannot read it, Safari and Chrome can.
+
+## Playing in (`hands.js`, `piano.js`, `metro.js`)
+
+The panel "Play": two octaves (or the pads of a drum kit) to touch, the letters of the computer, MIDI keyboards where the browser and the page's frame allow them. `app.record.hands` is an instance of `Hands`.
+
+- `player.quick()` makes a sound context with `latencyHint: 'interactive'` in place of the usual one, once, at the first key; it stays until the page is loaded again. `player.press(clip, note, track)` starts a note at once and holds it, `player.let(h)` ends it with its own release (32 beats at most).
+- Measured in headless Chromium, from the key to the engine's output: a drum 23 ms, pitched synths 36 to 40 ms (their own onset included). The loudspeaker comes on top (`outputLatency`, 32 ms there). Not measured on a real computer or phone.
+- A played note is placed where the song was *heard* when the key went down (`when()`, from the event's own time stamp), so neither the sound's way nor a busy page moves it. The test finds them less than 1 ms beside their place.
+- While recording, a finished note goes into the loop once its place has gone by, or it would sound twice in that round. All notes of one recording are one step of undo.
+- `pulled()` is the grid with its strength; `regrid()` moves the notes played last again, always from where they were played.
+- Everything played in the last two minutes is remembered. `idea` is the last stretch without four seconds of silence; when the part repeats, the last whole round of it counts. `keepIdea()` puts it into the open loop when that plays alone, else into a new loop.
+- In a frame without permission for MIDI (claude.ai) the panel says so.
+
+Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop]`.
+
+## What keeps a recording safe
+
+- `draft.js` writes what comes in to a database of its own every three seconds. After a crash or a closed page the next visit offers it (message and panel). A draft younger than 15 seconds belongs to another window.
+- The recording ends, and what was sung is kept, when the playhead is moved (`player` tells `jump`), another part repeats, the tempo or the song changes, or the microphone goes.
+- The first beat is found with the marks. Without them (a page that stood still at the start) the computer's clock places it, 2 ms beside it in the test, and the message says so.
+- If storing or placing fails, the sound stays in memory and as a draft, and "Try again" is offered. "Throw away" can be taken back until the next recording.
+- `about.spot` of a stored sound says where it belongs (song, beat, tempo, count-in, takes), so that "Add" in "Not in this song" puts it there, also on another device.
+- One connection to the microphone (`line()`) serves the timing test and all takes: every new one is buffered a few ms differently.
+- After the first minute only the microphone is kept, not what the engine plays. Twenty minutes in stereo still need several hundred MB at the end (calculated, not tried).
+- Seen in the tests on a busy machine: 10 ms can be missing in the count-in, while the song starts. From the first beat on nothing was missing.

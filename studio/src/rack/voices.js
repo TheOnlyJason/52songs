@@ -1,20 +1,16 @@
-// The sounds the starters begin with: kept here, apart from the library, so that a starter always sounds as it was measured. They can be exchanged like any other sound.
-// b(seconds) -> beats, because lengths in a project are in beats; the sound of a drum is as long at every tempo.
+// Apart from the library, so that a starter always sounds as it was measured.
 const EA = ['note_slide', 'amp_slide', 'pan_slide', 'attack', 'decay', 'sustain', 'release'], NO = EA.slice(1), CUT = 'cutoff_slide', RES = 'res_slide';
-/** the arguments of each synth, effect and player that are in beats (studio/data/synthinfo.json; the test compares) */
 export const SCALE = {
   beep: EA, piano: EA, pluck: EA, pretty_bell: EA, saw: [...EA, CUT], blade: [...EA, CUT], tri: [...EA, CUT, 'pulse_width_slide'], pulse: [...EA, CUT, 'pulse_width_slide'], dsaw: [...EA, CUT, 'detune_slide'], supersaw: [...EA, CUT, RES], hollow: [...EA, CUT, RES], prophet: [...EA, CUT, RES], fm: [...EA, CUT, 'divisor_slide', 'depth_slide'],
   cnoise: [...NO, CUT, RES], pnoise: [...NO, CUT, RES], bnoise: [...NO, CUT, RES], basic_mono_player: ['amp_slide', 'pan_slide'], basic_stereo_player: ['amp_slide', 'pan_slide'],
   fx_reverb: ['amp_slide', 'room_slide', 'damp_slide'], fx_echo: ['amp_slide', 'decay', 'max_phase', 'phase', 'phase_slide', 'decay_slide'], fx_lpf: ['amp_slide', CUT], fx_hpf: ['amp_slide', CUT], fx_distortion: ['amp_slide', 'distort_slide'],
 };
 const M = 'basic_mono_player', S = 'basic_stereo_player';
-/** samples: length in seconds and their player (docs/samples.md) */
 export const SAMPLES = { bd_haus: [0.22, M], bd_boom: [1.71, S], bd_tek: [0.24, M], bd_fat: [0.23, M], drum_heavy_kick: [0.27, M], drum_bass_soft: [0.56, M], drum_bass_hard: [0.7, M], drum_snare_hard: [0.44, M], drum_snare_soft: [0.31, M], sn_dub: [0.28, S], sn_dolf: [0.38, S], sn_generic: [0.55, S], sn_zome: [0.48, S], perc_snap: [0.31, S], drum_cymbal_closed: [0.21, M], drum_cymbal_open: [1.8, M], drum_cymbal_pedal: [0.27, M], drum_cymbal_hard: [1.64, M], drum_cowbell: [0.35, M], drum_tom_hi_hard: [0.74, M], drum_tom_lo_hard: [1, M], elec_tick: [0.02, S], elec_wood: [0.48, S], tabla_ghe8: [0.58, M], tabla_na_s: [0.24, M], vinyl_hiss: [8, S] };
 
 const hit = (name, amp, a = {}) => b => ({ len: b(Math.min(SAMPLES[name][0], 1)), layers: [{ y: `*${name}`, m: 'x', amp, a, p: SAMPLES[name][1] }] });
 const noise = (y, amp, release, a = {}, dt = 0) => b => ({ y, m: 'x', amp, a: { attack: b(a.slow || 0.001), release: b(release), cutoff: a.cutoff ?? 130, ...(a.pan ? { pan: a.pan } : {}) }, ...(dt ? { dt: b(dt) } : {}) });
 const stack = (len, ...parts) => b => ({ len: b(len), layers: parts.flatMap(f => { const x = f(b); return x.layers || [x]; }) });
-/** drums: name -> b -> voice */
 export const DRUMS = {
   kickBoom: stack(0.5, hit('bd_boom', 0.62), hit('bd_tek', 0.22)), kickHaus: hit('bd_haus', 0.85), kickTek: hit('bd_tek', 0.8), kickFat: stack(0.3, hit('bd_fat', 1.5), noise('pnoise', 0.12, 0.012, { cutoff: 115 })), kickHeavy: stack(0.3, hit('drum_heavy_kick', 1.3), noise('pnoise', 0.2, 0.015, { cutoff: 118 })), kickSoft: hit('drum_bass_soft', 1.5), kickHard: hit('drum_bass_hard', 0.9),
   snareHard: hit('drum_snare_hard', 0.8), snareSoft: hit('drum_snare_soft', 1.3), snareDub: hit('sn_dub', 0.5), snareDolf: hit('sn_dolf', 0.42), snareDust: hit('sn_generic', 0.75, { rate: 1.12 }), snareZome: hit('sn_zome', 0.45), snareBig: stack(0.45, hit('drum_snare_hard', 0.7), noise('bnoise', 0.4, 0.32, { cutoff: 112 })), snareTight: hit('drum_snare_hard', 0.62, { rate: 1.35 }),
@@ -25,7 +21,6 @@ export const DRUMS = {
 function noiseOpen(amp, release) { return stack(release, noise('cnoise', amp, release, { pan: 0.12 })); }
 
 const l = (y, m, amp, a, dn) => ({ y, m, amp, a, ...(dn ? { dn } : {}) }), held = (attack, release, len, more) => ({ attack, sustain: Math.max(+(len - attack - release).toFixed(4), 0), release, ...more }), verb = (mix, room = 0.6) => ({ fx: 'reverb', a: { mix, room }, kd: 7 });
-/** instruments: name -> b -> {voices, fx} */
 export const VOICES = {
   sub808: b => { const v = c => ({ len: 1, layers: [l('beep', 's', 0.72, held(0.004, 0.3, 1)), { ...l('beep', 's', 0.3, held(0.004, 0.25, 1), 12), ...(c ? { c } : {}) }, l('tri', 'x', 0.3, { attack: 0.002, release: b(0.06), cutoff: 96 }, 12)] }), slide = n => { const x = v([{ dt: 0.45, a: { dn: 12 + n, note_slide: 0.18 } }]); x.layers[0] = { ...x.layers[0], c: [{ dt: 0.45, a: { dn: n, note_slide: 0.18 } }] }; return x; }; return { voices: [v(), slide(12), slide(-5)], fx: [{ fx: 'distortion', a: { distort: 0.6, amp: 0.8 }, kd: 1 }] }; },
   subRound: () => ({ voices: [{ len: 1, layers: [l('beep', 's', 0.85, held(0.015, 0.12, 1)), l('tri', 's', 0.16, held(0.015, 0.12, 1, { cutoff: 88 }), 12)] }], fx: [] }),

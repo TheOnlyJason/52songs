@@ -1,4 +1,3 @@
-// node studio/test/tools/starters.cjs [style ...]   the starters of a new song, played by the real engine and measured: level, peak, balance of the bands, every instrument against the whole (CLAUDE.md, "Mix")
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { if (!c) { console.log(`FAIL ${m}`); bad++; } };
 (async () => {
   const t = await open({ width: 900, height: 700 }), { page } = t; await page.waitForFunction(() => window.studio?.booted, null, { timeout: 9000 });

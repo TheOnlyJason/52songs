@@ -9,8 +9,14 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 | `picker.js` | the dialog in which a sound is chosen (from `app.sounds`) |
 | `songs.js` | songs of one's own: the dialog in which one begins, and their part of the song menu (`app.songs`) |
 | `groove.js` | ideas, all from a seed: `surprise` (one row), `newBeat` (a kit), `vary` (a loop that varies itself), `tapper` (tempo from taps) |
+| `preview.js` | plays a style before it is a song: the page's own player gets the style as its project and the open song back afterwards |
+| `pads.js` | the pads: keys, fingers, count-in, what a tap becomes on the page's clock |
+| `kit.js` | the kit under the pads, in Live Jam's sound context for playing live |
+| `tap.js` | where a tap goes in the loop (`placed`), how it stands there (`tapInto`), and a constant delay of the device (`Lag`); pure |
+| `feel.js` | "Groove like": `feelOf` a stretch of any song, `withFeel` on a loop; pure |
 | `styles.js` | the 16 styles to start from, as text one can read, and `build()`, which makes a project of one in any key, tempo and meter |
-| `voices.js` | the sounds of the styles; `needs.json` lists what the page has to load for them |
+| `kits.js` | drums of the sound library as the styles use them, frozen so that a starter stays as it was measured; written by `node tools/studio_kits.mjs`, together with `needs.json` |
+| `voices.js` | the other sounds of the styles; `needs.json` lists what the page has to load for them |
 | `style.css` | its looks; `.narrow` is the phone layout |
 
 ## What to know before changing something
@@ -25,11 +31,15 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 ## Songs of one's own
 
 - Their `week` is `o` and 6 to 12 letters or digits (`isOwn` in `model.js`), their address `#song-<week>`. They have no file, so there is no original: no "Original", no "What I changed", and their project is always written, in the database under `songs/w<week>` and in the browser beside the finished songs. Finished songs are kept exactly as before.
+- The copy in the browser is `{at, seen, src, project, gone?}`: `at` the last edit here, `seen` the database version it builds on. `at > seen` means that the database does not have it yet.
 - Deleted means marked (`gone`: the time). The project stays; the menu offers it under "Deleted songs", on every device.
 - `store.own()` lists them from both places, the newest state wins. It never writes over something in the database that this browser has not seen: that is asked when the song is opened.
 
 ## Styles
 
+- Drum rows are written as 16 characters a bar (`|` between bars): `X` loud, `x` usual, `o` soft, `-` nothing, `r` two and `t` three quick hits; a number behind them is the level.
+- Lines are `pitch,pitch:beats`; `-` is a rest, `'` soft, `!` loud, `^` and `_` the second and third voice of the sound (an 808 that slides up or down); `over('c:1 -:1', chord, chord)` plays one rhythm over several chords.
+- Sounds in `voices.js` are functions of `b` (seconds -> beats), because lengths in a project are in beats and a drum must be as long at every tempo.
 - One bar is 16 steps or 4 beats, whatever the meter: 3/4 leaves out the last beat, 6/8 makes two short bars of it.
 - `GAIN` holds what the measurement asked for: one factor for the kit, then one for each part. After a change of notes or sounds run `test/tools/starters.cjs` (level, limiter, tonal balance as in the main `CLAUDE.md`).
 - A new sound in `voices.js` needs `needs.json` (the test says so when it is behind) and `python3 tools/studio_build.py`.
@@ -43,4 +53,14 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - The letters A, B, C are the loops that were made from one another (`rootOf`: copies share the beginning of their id) or share a name with the one that plays. They change only the block at the bar in view.
 - `T` sets the tempo once the hand rests; `app.tap()` is the same for a button.
 
-Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
+## Playing a beat in
+
+- Two clocks: the song plays in the page's sound context, the pads in one of their own that answers in about 30 ms. A tap belongs where its *sound* falls on the song one *hears*: the page's position at the moment of the key press, plus the delay of the pads, minus `Lag`. Measured with the real sound: last click to first beat within 13 ms, tap to sound 25 to 35 ms.
+- `Lag` is what the browser does not know about (Bluetooth, slow speakers). Taps that are all beside the beat only make the page offer "Timing", because a delay of more than half a step looks like another step; how long it is comes from tapping to clicks 0.6 s apart (`lagOf`).
+- While the pads are open all letters belong to them, also those without a drum.
+- The rounds of the loop are the steps of Undo: all taps of one round are one edit.
+- "My feel" keeps half of how far a tap is ahead or behind, at most a fifth of a step, so it can never look like another step.
+- Loud and soft: upper and lower part of a pad, the row of keys above and below.
+- "Groove like" takes swing, timing and accents, never which steps are played. Swing belongs to the whole song. A guide song (`app.brain.guide.drums`) gives only its swing (`guideFeel`).
+
+Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.cjs` (playing in, with the timing of the real sound), `hear.cjs` (styles before they are chosen), `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
