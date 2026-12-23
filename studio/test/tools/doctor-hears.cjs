@@ -1,3 +1,3 @@
 // node studio/test/tools/doctor-hears.cjs   the Mix Doctor with the real engine: silent on both finished songs, finds what was spoilt, and its fixes hold. A sample of doctor-trials.cjs, which has them all.
 const { spawn } = require('child_process'), path = require('path'); const only = '^(w01|w12|12-clash-oct\\+3|01-lead-12|01-harsh)$';
-const run = share => new Promise(ok => { const p = spawn(process.execPath, [path.join(__dirname, '../doctor-trials.cjs'), share, only], { stdio: 'inherit' }); p.on('exit', ok); }); Promise.all([run('0/2'), run('1/2')]).then(c => process.exit(c.some(Boolean) ? 1 : 0));
+const run = share => new Promise(ok => { const p = spawn(process.execPath, [path.join(__dirname, '../doctor-trials.cjs'), share, only], { stdio: 'inherit', env: { ...process.env, QUICK: '1' } }); p.on('exit', ok); }); Promise.all([run('0/2'), run('1/2')]).then(c => process.exit(c.some(Boolean) ? 1 : 0));
