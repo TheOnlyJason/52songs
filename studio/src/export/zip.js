@@ -1,11 +1,7 @@
-// Files -> one zip archive, stored without compression, for macOS, Windows and unzip.
-
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1; return n; });
 const crc32 = data => { let c = -1; for (const b of data) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return ~c; };
-/** numbers of `size` bytes each, lowest byte first */
 const le = (size, ...numbers) => numbers.flatMap(n => Array.from({ length: size }, (_, i) => (n >>> 8 * i) & 255));
 
-/** files: [{name, data: string | Uint8Array}] -> [the archive in pieces, its size] */
 function pieces(files) {
   const utf8 = new TextEncoder(), now = new Date(), parts = [], index = []; let at = 0;
   const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, date = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();

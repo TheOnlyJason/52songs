@@ -15,7 +15,7 @@ export function slider(name, set, { usual } = {}) {
   const row = el('label', 'sl'), s = el('span', '', name), i = el('input'), o = el('output'); i.type = 'range'; i.min = 0; i.max = 1000; i.setAttribute('aria-label', name); i.oninput = () => set(i.value / 1000); if (usual) i.ondblclick = () => usual();
   i.addEventListener('keydown', e => {
     if (!/^(Arrow|Home|End|Page)/.test(e.key)) return; e.stopPropagation(); const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!by) return; e.preventDefault();
-    const x = i.value / 1000, was = o.textContent; for (let k = 1; k < 60 && o.textContent === was; k++) { const to = x + by * k * 0.01; set(clamp(to, 0, 1)); if (to <= 0 || to >= 1) break; }   // one press: the next value that reads differently
+    const x = i.value / 1000, was = o.textContent; for (let k = 1; k < 60 && o.textContent === was; k++) { const to = x + by * k * 0.01; set(clamp(to, 0, 1)); if (to <= 0 || to >= 1) break; }
   }); row.append(s, i, o); row.show = (x, words) => { const v = String(Math.round(x * 1000)); if (i.value !== v) i.value = v; o.textContent = words; i.setAttribute('aria-valuetext', words); i.style.setProperty('--x', x); }; return row;
 }
 export function chooser(name, list, set) {

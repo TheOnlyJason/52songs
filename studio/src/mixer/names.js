@@ -38,26 +38,22 @@ export const NAMES = [
   { id: 'open and bright', name: 'Open and bright', about: 'More air, less mud', roles: [MIX], make: h => ({ strip: { a: [320, toward(h, 'body', -10, -2, -0.5), 0.8], high: [8000, toward(h, 'air', -15, 0.5, 3)] }, rack: [['width', { mix: 0.25 }]] }) },
 ];
 export const nameOf = s => { const w = String(s).toLowerCase().replace(/[^a-z]+/g, ''); return NAMES.find(n => n.id.replace(/[^a-z]+/g, '') === w || n.name.toLowerCase().replace(/[^a-z]+/g, '') === w) || null; };
-/** [those made for this kind of instrument, those for any] */
 export function offered(p, id) { const role = id === MIX ? MIX : p.tracks.find(t => t.id === id)?.role, own = NAMES.filter(n => n.roles?.includes(role)); return id === MIX ? [own, NAMES.filter(n => ['old radio', 'under water'].includes(n.id))] : [own.length ? own : NAMES.filter(n => n.roles === MUSIC), NAMES.filter(n => !n.roles)]; }
 
-/** a channel with the settings of a name; its level, balance and "make room" stay. more: dB on top, so that it is as loud as before */
 export function named(p, id, n, h = USUAL, more = n.level || 0) {
   const { strip, rack } = n.make(h), comp = strip.comp || (Math.abs(more) > 0.05 ? [0, 1, 10, 100, 0] : null); if (comp) strip.comp = [...comp.slice(0, 4), r1(clamp(comp[4] + more, -24, 24))];
   let q = setChannel(p, id, { strip, rack: undefined }); for (const [fx, a] of rack) [q] = addEffect(q, id, effectNamed(fx), a); return q;
 }
 
-/** what a stereo sound measures: where its energy lies, its lowest and strongest note, how loud its loud moments are */
 export function traits([l, r], rate = 44100) {
   const n = 8192, x = l.map((v, i) => (v + r[i]) / 2), s = spectrum(x, { n }), w = rate / n, all = s.reduce((a, b) => a + b, 0), band = (a, b) => { let e = 0; for (let k = Math.ceil(a / w); k < b / w; k++) e += s[k]; return dB(e / Math.max(all, 1e-14)); }; let k = 2, sum = 0, top = 2; while (k < s.length && (sum += s[k]) < all * 0.02) k++; for (let i = 2; i < 2000 / w; i++) if (s[i] > s[top]) top = i;
   const step = Math.round(rate * 0.05), loud = []; for (let a = 0; a + step <= l.length; a += step) { let e = 0; for (let i = a; i < a + step; i++) e += Math.max(l[i] * l[i], r[i] * r[i]); loud.push(e / step); } loud.sort((a, b) => b - a);
   return all < 1e-9 ? null : { lowest: k * w, tallest: top * w, body: band(150, 500), middle: band(300, 1500), clear: band(2000, 6000), air: band(6000, 16000), level: dB(loud[Math.floor(loud.length * 0.1)] || 0) };
 }
-/** the four bars in which an instrument, or the whole song, plays most */
 export function busiest(p, id) {
   const count = new Map(); for (const n of compile(p).notes) if (id === MIX || n.track === id) { const b = Math.floor(n.t / p.bar); count.set(b, (count.get(b) || 0) + 1); } let best = 0, at = 0; for (const b of count.keys()) { const c = [0, 1, 2, 3].reduce((s, i) => s + (count.get(b + i) || 0), 0); if (c > best) { best = c; at = b; } } return best ? [at * p.bar, Math.min((at + 4) * p.bar, Math.ceil(p.length / p.bar) * p.bar)] : null;
 }
-/** the same, fitted: listens to the channel without its settings (and with the fader up and no fades, since the compressor comes before them), sets it up, listens again and evens the level out. render: renderParts of render.js. null: it never plays */
+// heard with the fader up and without fades, since the compressor comes before both
 export async function fitted(p, id, n, render, signal) {
   const alone = q => ({ ...q, mix: id === MIX ? { ...q.mix, vol: 1, lines: undefined } : q.mix, tracks: q.tracks.map(t => { const { mute, solo, lines, ...rest } = t; return id === MIX ? t : t.id === id ? { ...rest, vol: 1 } : rest; }), clips: id === MIX ? q.clips : q.clips.filter(c => index(q).pats.get(c.p).track === id).map(({ fi, fo, fa, fz, ...c }) => c) }), plain = alone(p), span = busiest(plain, id); if (!span) return null;
   const hear = async q => { const r = await render(q, { from: span[0], to: span[1], tracks: id === MIX ? [] : [id], tail: 0.3, signal }), x = id === MIX ? r.mix : r.tracks[id]; return id === MIX ? x.map(c => c.map(v => v / 0.3)) : x; }, before = await hear(setChannel(plain, id, { strip: undefined, rack: undefined })), h = traits(before); if (!h) return null;
