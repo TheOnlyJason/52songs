@@ -178,5 +178,6 @@ dialog .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-in
 }
 @media (max-height: 500px) and (max-width: 860px) { #head, #bar { gap: 3px; padding-inline: 5px; } #bar .ic { width: 38px; } #head .ic, #find, #export { width: 40px; padding: 0; } #play { width: 52px; } #pos { min-width: 50px; } #lcd { padding: 0 6px; } #pick { padding: 0 7px; } }
 @media (max-height: 500px) and (max-width: 760px) { #repeat, #new-loop { display: none; } }
+@media (max-height: 500px) and (min-width: 640px) and (max-width: 760px) { #head, #bar { gap: 3px; padding: 3px 5px; } #tabs button { padding: 0 4px; } #play { width: 48px; } }   /* four tabs in one row */
 /* narrow as well as low (two apps on one phone, the keyboard open): two rows, so that Play and Undo stay in sight */
 @media (max-height: 500px) and (max-width: 639px) { body { grid-template-rows: auto auto auto minmax(0, 1fr); } body::before { grid-row: 1 / 3; } #bar { grid-column: 1 / -1; } #tabs, #head { grid-row: 2; } #tabs { grid-column: 1; margin-left: 8px; } #head { grid-column: 2 / -1; } #state { grid-row: 3; } #room { grid-row: 4; } }
