@@ -29,14 +29,15 @@ export function read(p, [from, to]) {
 function reading(p, from, to) {
   const bars = Math.max(Math.round((to - from) / p.bar), 1), end = from + bars * p.bar, tracks = new Map(), chords = chordsOf(p), key = parseKey(p.key);
   for (const t of p.tracks) tracks.set(t.id, { id: t.id, name: t.name, track: t, ...material(p, t, from, end) });
-  const own = [...tracks.values()].filter(t => t.notes.length), part = t => {
+  const all = [...tracks.values()].filter(t => t.notes.length), silent = t => t.track.mute && all.some(k => !k.track.mute); let own = all; const part = t => {
     const { role, kind } = t.track, said = `${t.name} ${role}`, l = t.notes, mean = l.reduce((s, m) => s + m.n, 0) / l.length + (t.track.tr || 0), poly = l.length / new Set(l.map(m => Math.round(m.t * 24))).size;
     if (role === 'fx') return 'fx'; if (kind === 'drums') return role === 'perc' ? 'perc' : 'drums'; if (kind === 'audio') return role === 'drums' || role === 'bass' ? role : SUNG.has(role) ? 'melody' : 'chords';
     if (role === 'backing') return 'backing'; if (role === 'vocal' || role === 'lead') return 'melody'; if (role === 'bass' || (/bass|808|sub/i.test(said) && mean < 55)) return 'bass';
     if (poly < 1.3 && mean < 48) return 'bass'; if (role === 'pad') return 'pad'; if (poly > 1.7) return 'chords'; return /arp|chord|piano|pluck/i.test(said) || role === 'chords' ? 'chords' : 'line';   // a single line: melody or broken chords, decided below
   };
   for (const t of own) { t.part = part(t); t.rate = t.notes.length / bars; t.hits = new Set(t.notes.map(m => Math.round(m.t * 24))).size / bars; if (t.track.kind === 'drums') t.kit = kit(p, t.track, t.notes, bars); }
-  const lines = own.filter(t => t.part === 'melody' || t.part === 'line').sort((a, b) => rank(b) - rank(a)); lines.forEach((t, i) => { t.part = !i ? 'melody' : t.part === 'line' && t.rate > 5 ? 'chords' : 'counter'; });
+  const lines = own.filter(t => (t.part === 'melody' || t.part === 'line') && !silent(t)).sort((a, b) => rank(b) - rank(a)); lines.forEach((t, i) => { t.part = !i ? 'melody' : t.part === 'line' && t.rate > 5 ? 'chords' : 'counter'; });
+  for (const t of own) if (t.part === 'line') t.part = 'counter'; own = own.filter(t => !silent(t));   // an instrument that is switched off is not counted on
   if (!lines.length) { const b = own.filter(t => t.part === 'backing'); if (b.length) b[0].part = 'melody'; }
   const drums = own.filter(t => t.part === 'drums'); if (!drums.length) { const x = own.filter(t => t.part === 'perc').sort((a, b) => b.rate - a.rate)[0]; if (x) x.part = 'drums'; }
   // several instruments with one drum each are one kit to the listener: what one lacks another may have

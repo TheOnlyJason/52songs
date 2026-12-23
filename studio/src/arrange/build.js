@@ -2,7 +2,7 @@
 // what comes next. Bars that stay as they are remain the person's own loops; bars that change become new loops, and equal bars share one. Pure functions.
 import { addTrack, index, round } from '../model.js';
 import { EPS, WEIGHT, mod, read } from './cast.js';
-import { fill, hush, leadIn, played, ring, stir, turn } from './moves.js';
+import { fill, hush, leadIn, played, ring, stir, turn, whole } from './moves.js';
 
 const LEVEL = { quiet: 0.72, soft: 0.85 }, FILTER = { muffled: [58, 112], dull: [76, 76] }, OWN = 'transitions';
 export const isOwn = t => t.id === OWN;
@@ -13,12 +13,12 @@ export const takeOf = (plan, s) => s.take || plan.take;
 function lay(S, T, M) {
   const { bar } = M, out = []; let l = []; const bars = Array.from({ length: M.bars }, () => []), lead = T.notes.filter(m => m.t < -EPS); for (const m of T.notes) if (m.t >= -EPS) bars[Math.min(Math.floor(m.t / bar + EPS), M.bars - 1)].push(m);
   for (let b = 0; b < S.bars; b++) {
-    const sb = mod((S.at || 0) + b, M.bars), d = (b - sb) * bar; if (!sb && lead.length) { const a = round(b * bar + lead[0].t); l = l.filter(m => m.t < a - EPS).map(m => m.t + m.l > a && !T.kit ? { ...m, l: round(a - m.t) } : m); for (const m of lead) l.push({ ...m, t: round(b * bar + m.t) }); }
+    const sb = mod((S.at || 0) + b, M.bars), d = (b - sb) * bar; if (!sb && lead.length && !(b && b === S.bars - 1 && [S.end || []].flat().includes('ring'))) { const a = round(b * bar + lead[0].t); l = l.filter(m => m.t < a - EPS).map(m => m.t + m.l > a && !T.kit ? { ...m, l: round(a - m.t) } : m); for (const m of lead) l.push({ ...m, t: round(b * bar + m.t) }); }
     for (const m of bars[sb]) l.push({ ...m, t: round(m.t + d) });
   }
   out.push(...l); return out;
 }
-const context = (S, T, M, bars = S.bars) => ({ S, T, M, bars, bar: M.bar, len: bars * M.bar, key: M.key, tr: T.track.tr || 0, chord: t => M.chord(t + (S.at || 0) * M.bar) });
+const context = (S, T, M, bars = S.bars) => ({ S, T, M, bars, bar: M.bar, len: bars * M.bar, key: M.key, tr: T.track.tr || 0, chord: t => M.chord(t + (S.at || 0) * M.bar), alone: S.play.filter(id => { const k = M.tracks.get(id); return k?.notes.length && !k.kit; }).length < 2 });
 
 /** build(project, plan) -> the arranged song. plan: README.md */
 export function build(p, plan) {
@@ -45,7 +45,7 @@ export function build(p, plan) {
   for (const track of p.tracks) {
     const row = parts.get(track.id), made = new Map(), list = []; let serial = 0;
     // song bar -> {notes from the bar's beginning, src: the bar of the take it is, or null, S, M}
-    secs.forEach(({ S, M, t }, k) => { const first = Math.round(t / bar), l = row[k], ways = S.with?.[track.id] || [], T = M.tracks.get(track.id); for (let b = 0; b < S.bars; b++) { const live = l && (track.kind !== 'audio' || ((!ways.includes('late') || b >= S.bars / 2) && (!ways.includes('early') || b < S.bars / 2))); list[first + b] = { k, on: Boolean(live), notes: [], src: live ? mod((S.at || 0) + b, M.bars) : null, M, T, g: (S.g?.[track.id] ?? S.level ?? 1) * ways.reduce((f, w) => f * (LEVEL[w] || 1), 1), dim: ways.find(w => FILTER[w]) || '' }; } });
+    secs.forEach(({ S, M, t }, k) => { const first = Math.round(t / bar), l = row[k], ways = S.with?.[track.id] || [], T = M.tracks.get(track.id); for (let b = 0; b < S.bars; b++) { const half = Math.round(whole({ bars: S.bars, bar, len: S.bars * bar }, 0.5) / bar), live = l && (track.kind !== 'audio' || ((!ways.includes('late') || b >= half) && (!ways.includes('early') || b < half))); list[first + b] = { k, on: Boolean(live), notes: [], src: live ? mod((S.at || 0) + b, M.bars) : null, M, T, g: (S.g?.[track.id] ?? S.level ?? 1) * ways.reduce((f, w) => f * (LEVEL[w] || 1), 1), dim: ways.find(w => FILTER[w]) || '' }; } });
     row.forEach((l, k) => { if (!l) return; const { t } = secs[k]; const lead = l.filter(m => m.t < -EPS); if (lead.length && t > 0) {   // an upbeat takes the place of what the section before plays there
       const a = lead[0].t, prev = Math.round(t / bar) - 1, own = list[prev]; own.notes = own.notes.filter(m => m.t < bar + a - EPS).map(m => m.t + m.l > bar + a && !own.T.kit ? { ...m, l: round(bar + a - m.t) } : m); const here = list[prev + 1]; if (!own.notes.length) list[prev] = { ...here, k, on: true, notes: [], src: secs[k].S.at ? null : -1 }; else own.src = null; for (const m of lead) list[prev].notes.push({ ...m, t: round(m.t + bar) }); }
       for (const m of l) if (m.t >= -EPS) { const b = Math.min(Math.floor(m.t / bar + EPS), secs[k].S.bars - 1); list[Math.round(t / bar) + b].notes.push({ ...m, t: Math.max(round(m.t - b * bar), 0) }); } });
@@ -59,7 +59,7 @@ export function build(p, plan) {
       if (e.src !== null) {
         while (z < list.length && like(e, list[z]) && list[z].src === list[z - 1].src + 1) z++; const a = e.src * bar, full = (e.src + z - b) * bar, d = b * bar - a, next = list[z], end = full > e.M.bars * bar - EPS ? full + (next?.on && next.notes.length ? Math.min(...next.notes.map(m => m.t)) : bar) : full;   // a last note may ring on until the next one begins
         
-        for (const c of e.T.pieces) { const x = Math.max(c.t, a), y = Math.min(c.t + c.len, end), by = x - c.t; if (y - x < EPS || (track.kind !== 'audio' && !e.T.notes.some(m => m.t >= x - EPS && m.t < y - EPS))) continue; put({ ...c, t: x + d, len: y - x, off: by || c.off ? mod((c.off || 0) + by, index(p).pats.get(c.p).len) : 0, ...(c.w === undefined ? {} : { w: c.w + by }) }, e); }
+        for (const c of e.T.pieces) { const { end: E, t: T0, len: L, S: K } = secs[e.k], x = Math.max(c.t, a), y = Math.min(c.t + c.len, end, track.kind === 'audio' ? T0 + L - d - (E.has('ring') && K.bars > 1 ? bar : E.has('stop') ? 1 : 0) : Infinity), by = x - c.t; if (y - x < EPS || (track.kind !== 'audio' && !e.T.notes.some(m => m.t >= x - EPS && m.t < y - EPS))) continue; put({ ...c, t: x + d, len: y - x, off: by || c.off ? mod((c.off || 0) + by, index(p).pats.get(c.p).len) : 0, ...(c.w === undefined ? {} : { w: c.w + by }) }, e); }
         b = z; continue;
       }
       while (z < list.length && like(e, list[z]) && list[z].src === null) z++; let a = b, y = z; while (a < y && !list[a].notes.length) a++; while (y > a && !list[y - 1].notes.length) y--; b = z; if (a === y) continue;

@@ -22,6 +22,8 @@ function nearest(n, ok) { for (let d = 0; d < 12; d++) { if (ok(Math.round(n) - 
 const chordTone = (x, t, n) => { const c = x.chord(t), pcs = c && [...c.pcs].filter(pc => x.key.pcs.has(pc)); return nearest(n, k => pcs && pcs.length > 1 ? pcs.includes(mod(k + x.tr, 12)) : inKey(k + x.tr, x.key)); };
 const keyTone = (x, n) => nearest(n, k => inKey(k + x.tr, x.key));
 
+/** the beat after this share of a section, at the beginning of four bars when the section is long enough for that */
+export const whole = (x, share) => { const u = x.bars >= 8 ? 4 : 1; return x.bars < 4 ? x.len * share : Math.max(Math.ceil(x.bars * share / u - 0.01), 1) * u * x.bar; };
 // ---------------------------------------------------------------- drums
 const part = (x, m) => x.T.kit.part[rowOf(x.T.track, m)], only = (...parts) => (l, x) => l.filter(m => parts.includes(part(x, m)));
 const hit = (x, kind, t, v, like) => { const { kit } = x.T, row = kit.rows(kind)[0]; if (row === undefined) return null; const old = x.T.notes.find(m => rowOf(x.T.track, m) === row), any = old || like || x.T.notes[0], i = old ? old.x : kit.voice(row); return { t: round(t), n: old ? old.n : 60, l: old ? old.l : x.T.track.voices[i].len || 0.25, v: round(v * (old ? usual(x, row) : 1)), x: i, u: any?.u ?? -1, ...(any?.run === undefined ? {} : { run: any.run }) }; };
@@ -54,12 +56,13 @@ const DRUM = {
   /** the kick alone, to mix in and to dance to */
   kick(l, x) { const own = only('kick')(l, x); return own.length || x.M.has('kick') ? own : DRUM.hats(l, x); },
   /** the kick alone, then the hi-hats, then the snare; and the way back */
-  grow: (l, x) => l.filter(m => { const k = part(x, m); return k === 'kick' || (['hat', 'perc'].includes(k) && m.t >= x.len / 4 - EPS) || (k !== 'crash' && m.t >= x.len / 2 - EPS); }),
-  shed: (l, x) => l.filter(m => { const k = part(x, m); return k === 'kick' || (['hat', 'perc'].includes(k) && m.t < x.len * 0.75 - EPS) || (k !== 'crash' && m.t < x.len / 2 - EPS); }),
+  grow: (l, x) => l.filter(m => { const k = part(x, m); return k === 'kick' || (['hat', 'perc'].includes(k) && m.t >= whole(x, 0.25) - EPS) || (k !== 'crash' && m.t >= whole(x, 0.5) - EPS); }),
+  shed: (l, x) => l.filter(m => { const k = part(x, m); return k === 'kick' || (['hat', 'perc'].includes(k) && m.t < whole(x, 0.75) - EPS) || (k !== 'crash' && m.t < whole(x, 0.5) - EPS); }),
   nokick: (l, x) => l.filter(m => part(x, m) !== 'kick'),
   /** the hook: everything, cymbals open, a crash where it begins */
   open(l, x) {
-    const { M, bar } = x, out = [...l], rings = l.some(m => part(x, m) === 'open'); if (!rings && x.T.kit.has('open')) for (let b = 0; b < x.bars; b++) for (let k = 0; k < bar - EPS; k++) out.push(M.compound ? (k % 2 ? hit(x, 'open', b * bar + k + 2 / 3, 0.7) : null) : hit(x, 'open', b * bar + k + 0.5, 0.75));
+    const { M, bar } = x, out = [...l], rings = l.some(m => part(x, m) === 'open'); if (!M.has('open') && x.T.kit.has('hat') && x.T.part === 'drums') { const e = sixteenth(M), rate = l.filter(m => part(x, m) === 'hat').length / x.bars; if (rate && rate <= bar / eighth(M) + 0.5) for (let t = 0; t < x.len - EPS; t = round(t + e)) if (!l.some(m => part(x, m) === 'hat' && near(m.t, t))) out.push(hit(x, 'hat', t, onBeat(t) ? 0.6 : 0.42)); }   // no open hi-hat: the closed one runs through
+    if (!rings && x.T.kit.has('open')) for (let b = 0; b < x.bars; b++) for (let k = 0; k < bar - EPS; k++) out.push(M.compound ? (k % 2 ? hit(x, 'open', b * bar + k + 2 / 3, 0.7) : null) : hit(x, 'open', b * bar + k + 0.5, 0.75));
     return DRUM.crash(byTime(out.filter(Boolean)), x);
   },
   crash: (l, x) => { const spots = [0]; if (x.bars >= 16) spots.push(Math.floor(x.bars / 2) * x.bar); return add(l, ...spots.map(t => hit(x, 'crash', t, 1))); },
@@ -99,6 +102,7 @@ const CHORDS = {
   },
   /** struck again on every beat, with the lowest note an octave below: chords that carry a chorus alone */
   drive(l, x) { if (hitsOf(l).length / x.bars > 2.5) return l; const s = x.M.compound ? 1 / 3 : 1; return byTime(voicings(l, x).flatMap(v => { const own = byTime(v.notes.map(m => ({ ...m, t: 0 }))), out = []; for (let k = 0; k * s < v.len - EPS; k++) { const strong = !(k % (x.M.compound ? 3 : 2)); for (const m of x.M.compound && !strong ? own.slice(-2) : own) out.push({ ...m, t: round(v.t + k * s), l: round(s * 0.95), v: round(m.v * (strong ? 1.1 : 0.85)) }); } if (own[0].n >= 45) out.push({ ...own[0], t: v.t, n: own[0].n - 12, l: round(v.len * 0.95) }); return out; })); },
+  high: l => l.length && Math.max(...l.map(m => m.n)) <= 76 ? softer(0.85)(up(12)(l)) : l,
   /** also an octave higher */
   wide: l => { const top = Math.max(...l.map(m => m.n)); return top > 84 ? l : byTime([...l, ...hitsOf(l).flatMap(h => h.notes.slice(-2).map(m => ({ ...m, n: m.n + 12, v: round(m.v * 0.55) })))]); },
 };
@@ -110,7 +114,7 @@ const BASS = {
   /** only on the beats that carry the bar */
   simple(l, x) { const hits = hitsOf(l); if (hits.length / x.bars <= 3) return l; const main = pulses(x.M), kept = hits.filter(h => main.some(b => near(b, inBar(h.t, x.bar))) || (!x.M.compound && x.bar === 4 && near(inBar(h.t, x.bar), 3.5))); return kept.filter(h => main.some(b => near(b, inBar(h.t, x.bar)))).length >= x.bars * main.length * 0.6 ? kept.map((h, i) => { const m = h.notes[0], gap = (kept[i + 1]?.t ?? x.len) - m.t; return { ...m, l: holds(x.T, m) ? round(Math.max(m.l, Math.min(gap * 0.55, 1.2))) : m.l }; }) : l; },
   /** jumps an octave between the beats */
-  octaves(l, x) { const hits = hitsOf(l); return hits.length / x.bars < 5 ? l : hits.map(h => { const m = h.notes[0]; return onBeat(inBar(m.t, x.bar)) || m.n + 12 > 57 ? m : { ...m, n: m.n + 12, v: round(m.v * 0.9) }; }); },
+  octaves(l, x) { const hits = hitsOf(l); if (hits.length / x.bars < 2.5) return l; if (hits.length / x.bars < 5) return l.map(m => { const h = hits.findLast(k => barOf(k.t, x.bar) === barOf(m.t, x.bar)); return near(h.t, m.t) && !near(inBar(m.t, x.bar), 0) && m.n + 12 <= 57 ? { ...m, n: m.n + 12, v: round(m.v * 0.9) } : m; }); return hits.map(h => { const m = h.notes[0]; return onBeat(inBar(m.t, x.bar)) || m.n + 12 > 57 ? m : { ...m, n: m.n + 12, v: round(m.v * 0.9) }; }); },
 };
 // ---------------------------------------------------------------- melody
 const bare = l => l.map(({ w, ...m }) => m);
@@ -123,9 +127,9 @@ const MELODY = {
   answer(l, x) { const four = (x.M.bars >= 4 ? 4 : 2) * x.bar, own = bare(l).filter(m => m.t >= 0 && mod(m.t + EPS, four) >= four / 2); return own.length ? own : bare(l).filter(m => m.t >= 0 && mod(m.t + EPS, four) >= four / 4); },
   /** the same rhythm, calmer and lower: another tune that belongs to this one */
   verse(l, x) {
-    if (!l.length) return l; const mean = l.reduce((s, m) => s + m.n, 0) / l.length, base = mean - (mean + x.tr - 5 >= 57 ? 5 : mean + x.tr > 79 ? 7 : 1), lines = phrases(bare(l), x); let last = null;
+    if (!l.length) return l; const mean = l.reduce((s, m) => s + m.n, 0) / l.length, base = mean - (mean + x.tr - 5 >= 57 ? 5 : mean + x.tr > 79 ? 7 : 1), lines = phrases(bare(l), x), way = x.S.n % 2 ? -1 : 1; let last = null;   // the second verse goes down where the first goes up
     return lines.flatMap((line, k) => line.filter((m, i) => line.length < 5 || i === 0 || i === line.length - 1 || onBeat(m.t, 0.05) || m.l > 0.6 || (i + k) % 3).map((m, i, own) => {
-      const strong = onBeat(m.t) || m.l >= 1 || i === own.length - 1, lean = x.S.n % 2 ? 1 : -1; let n = base + (m.n - mean) * 0.5 + (i ? 0 : lean * 1.5) + (k % 2 ? 1 : -1); n = strong ? chordTone(x, m.t, n) : keyTone(x, n); if (last !== null && n === last && i && !strong) n = stepInKey(n + x.tr, lean, x.key) - x.tr; last = n; const next = own[i + 1]; return { ...m, n, v: round(m.v * 0.92), l: next && next.t - m.t < 2 ? round(Math.max(m.l, (next.t - m.t) * 0.9)) : m.l };
+      const strong = onBeat(m.t) || m.l >= 1 || i === own.length - 1, lean = x.S.n % 2 ? 1 : -1; let n = base + (m.n - mean) * 0.5 * way + (i ? 0 : lean * 1.5) + (k % 2 ? 1 : -1); n = strong ? chordTone(x, m.t, n) : keyTone(x, n); const moved = i ? Math.sign(m.n - own[i - 1].n) * way : 0; if (n === last && moved) { if (strong) { const find = d => { for (let k = 1; k < 8; k++) if (chordTone(x, m.t, n + d * k) === n + d * k) return n + d * k; return n; }, a = find(moved); n = Math.abs(a - base) <= 9 ? a : find(-moved); } else n = stepInKey(n + x.tr, moved, x.key) - x.tr; } last = n; const next = own[i + 1]; return { ...m, n, v: round(m.v * 0.92), l: next && next.t - m.t < 2 ? round(Math.max(m.l, (next.t - m.t) * 0.9)) : m.l };
     }));
   },
   /** only the notes that matter, longer */
@@ -134,7 +138,7 @@ const MELODY = {
   high: l => l.length && Math.max(...l.map(m => m.n)) <= 84 ? softer(0.8)(up(12)(bare(l))) : bare(l),
   /** a second voice below */
   double(l, x) {
-    if (hitsOf(l).length < l.length * 0.8) return l; return byTime([...l, ...bare(l).filter(m => m.l >= 0.3).map(m => { const n = m.n + x.tr, c = x.chord(m.t), ok = k => inKey(k, x.key), fits = k => c && c.pcs.has(mod(k, 12)), d = [3, 4, 5, 6].find(k => ok(n - k) && fits(n - k)) ?? [3, 4].find(k => ok(n - k)); return d && inKey(n, x.key) ? { ...m, n: m.n - d, v: round(m.v * 0.5) } : null; }).filter(Boolean)]);
+    if (hitsOf(l).length < l.length * 0.8) return l; return byTime([...l, ...bare(l).filter(m => m.l >= 0.3).map(m => { const n = m.n + x.tr, c = x.chord(m.t), ok = k => inKey(k, x.key), fits = k => c && c.pcs.has(mod(k, 12)), d = c ? [3, 4, 5, 8, 9].find(k => fits(n - k)) : [3, 4].find(k => ok(n - k)); return d && inKey(n, x.key) ? { ...m, n: m.n - d, v: round(m.v * 0.5) } : null; }).filter(Boolean)]);
   },
 };
 /** the last line of a melody that comes round again ends differently: on another note of the chord */
@@ -144,7 +148,7 @@ export function turn(l, x) {
 }
 
 const BY = { drums: DRUM, perc: DRUM, bass: BASS, chords: CHORDS, pad: CHORDS, melody: MELODY, counter: MELODY, backing: MELODY };
-const ALL = { quiet: softer(0.72), soft: softer(0.85), late: (l, x) => l.filter(m => m.t >= x.len / 2 - EPS), early: (l, x) => l.filter(m => m.t < x.len / 2 - EPS), fadein: (l, x) => l.map(m => ({ ...m, v: round(m.v * (0.25 + 0.75 * Math.max(m.t, 0) / x.len)) })), fadeout: (l, x) => l.map(m => ({ ...m, v: round(m.v * (1 - 0.8 * Math.max(m.t, 0) / x.len)) })) };
+const ALL = { quiet: softer(0.72), soft: softer(0.85), late: (l, x) => l.filter(m => m.t >= whole(x, 0.5) - EPS), early: (l, x) => l.filter(m => m.t < whole(x, 0.5) - EPS), fadein: (l, x) => l.map(m => ({ ...m, v: round(m.v * (0.25 + 0.75 * Math.max(m.t, 0) / x.len)) })), fadeout: (l, x) => l.map(m => ({ ...m, v: round(m.v * (1 - 0.8 * Math.max(m.t, 0) / x.len)) })) };
 /** names of the ways of playing, for people. muffled is an effect (build.js) */
 export const WAYS = { light: 'lighter', half: 'half time', hats: 'only hi-hats and shakers', kick: 'only the kick', grow: 'kick first, then the rest', shed: 'the kick stays longest', nokick: 'without the kick', open: 'opens up', crash: 'with a crash', build: 'builds up', lift: 'gathers speed', held: 'long notes', thin: 'fewer notes', broken: 'broken chords', drive: 'on every beat', wide: 'wider', simple: 'holds back', octaves: 'jumps octaves', tease: 'only a hint', answer: 'answers', verse: 'a calmer tune', sparse: 'only the main notes', low: 'an octave lower', high: 'an octave higher', double: 'with a second voice', quiet: 'quiet', soft: 'softer', late: 'from the middle on', early: 'only the first half', fadein: 'fades in', fadeout: 'fades out', muffled: 'opens slowly', dull: 'muffled' };
 /** which of them this instrument can do; the plain way of playing is none of them */
@@ -160,13 +164,14 @@ export function fill(l, x, big, k = 0) {
   for (let i = 0; i < n; i++) { if (shape[(i + shape.length * 8 - n % shape.length) % shape.length] !== 'x') continue; const f = i / n, m = hit(x, who, from + i * s, 0.6 + 0.5 * f); if (m && toms.length > 1 && f >= 0.5) { const row = toms[Math.min(Math.floor((f - 0.5) * 2 * toms.length), toms.length - 1)], own = x.T.notes.find(q => rowOf(x.T.track, q) === row); more.push({ ...m, x: own ? own.x : kit.voice(row), n: own ? own.n : 60, v: round(0.75 + 0.3 * f), l: 0.5 }); } else more.push(m); } return add(out, ...more);
 }
 /** the bass walks to the first note of what follows: the step below or above it, on the last half beat */
-export function leadIn(l, x, target) { if (x.T.part !== 'bass' || target === undefined || !l.length) return l; const last = l.at(-1), e = eighth(x.M), at = round(x.len - e); if (last.n === target || last.t > at + 0.02) return l; const n = stepInKey(target + (x.T.track.tr || 0), last.n < target ? -1 : 1, x.key) - (x.T.track.tr || 0); if (n === last.n || Math.abs(n - last.n) > 9) return l; return [...l.map(m => m === last ? { ...m, l: round(Math.min(m.l, at - m.t)) } : m).filter(m => m.l > 0.04), { ...last, t: at, l: round(e * 0.9), n, v: round(last.v * 0.9) }]; }
+export function leadIn(l, x, target) { if (x.T.part !== 'bass' || target === undefined || !l.length) return l; const last = l.at(-1), e = eighth(x.M), at = round(x.len - e); if (last.n === target || last.t > at + 0.02) return l; const n = stepInKey(target + (x.T.track.tr || 0), last.n < target ? -1 : 1, x.key) - (x.T.track.tr || 0); const c = x.chord(at), here = mod(n + (x.T.track.tr || 0), 12); if (n === last.n || Math.abs(n - last.n) > 9 || (c && [1, 11].some(d => c.pcs.has(mod(here + d, 12)) && !x.key.pcs.has(mod(here + d, 12))))) return l; return [...l.map(m => m === last ? { ...m, l: round(Math.min(m.l, at - m.t)) } : m).filter(m => m.l > 0.04), { ...last, t: at, l: round(e * 0.9), n, v: round(last.v * 0.9) }]; }
 /** silence before what follows. A melody that leads into it goes on */
 export function hush(l, x, beats) { const at = x.len - beats; return l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at && x.T.kit === null ? { ...m, l: round(Math.max(at - m.t, 0.05)) } : m); }
+const third = c => c.pcs.has(mod(c.root + 4, 12)) || c.pcs.has(mod(c.root + 3, 12)) ? 1 : 0;
 /** the last bar: everybody lands on the first beat and lets it ring */
 export function ring(l, x) {
-  const at = x.len - x.bar, { T, M } = x, before = l.filter(m => m.t < at - EPS).map(m => ['fx'].includes(T.part) ? m : { ...m, l: T.kit ? m.l : round(Math.min(m.l, at - m.t)) }); if (T.part === 'fx') return before; if (T.kit) return add(before, ...(l.length ? [hit(x, 'kick', at, 1), T.kit.has('crash') ? hit(x, 'crash', at, 0.9) : T.kit.has('open') ? hit(x, 'open', at, 0.8) : null].filter(Boolean) : []));
-  const home = [...Array(M.bars).keys()].filter(b => { const c = M.chord(b * M.bar); return c && c.root === M.key.tonic; })[0] ?? 0, chord = M.chord(home * M.bar), tones = chord ? [...chord.pcs] : null, end = T.notes.filter(m => m.t >= home * M.bar - EPS && m.t < (home + 1) * M.bar - EPS), hits = hitsOf(end.length ? end : []); if (!hits.length || !l.length) return before;
-  let last = (T.part === 'melody' || T.part === 'counter' ? [hits[0].notes.at(-1)] : hits.reduce((a, h) => h.notes.length > a.notes.length ? h : a).notes); const tr = x.tr ?? (T.track.tr || 0); if (tones) last = last.map(m => ({ ...m, n: tones.includes(mod(m.n + tr, 12)) ? m.n : nearest(m.n, k => tones.includes(mod(k + tr, 12))) })); if (T.part === 'bass' && chord) last = [{ ...last[0], n: nearest(last[0].n, k => mod(k + tr, 12) === chord.root) }];
+  const at = x.len - x.bar, { T, M } = x, before = l.filter(m => m.t < at - EPS).map(m => ['fx'].includes(T.part) ? m : { ...m, l: T.kit ? m.l : round(Math.min(m.l, at - m.t)) }); if (T.part === 'fx') return before; if (T.kit) return add(before, ...(l.some(m => m.t >= at - x.bar - EPS) ? [hit(x, 'kick', at, 1), T.kit.has('crash') ? hit(x, 'crash', at, 0.9) : T.kit.has('open') ? hit(x, 'open', at, 0.8) : null].filter(Boolean) : []));
+  const home = [...Array(M.bars).keys()].filter(b => { const c = M.chord(b * M.bar); return c && c.root === M.key.tonic; }).sort((a, b) => third(M.chord(b * M.bar)) - third(M.chord(a * M.bar)) || a - b)[0] ?? 0, chord = M.chord(home * M.bar), tones = chord ? [...chord.pcs] : null, lands = tones && tones.filter(k => [0, 3, 4, 7].includes(mod(k - chord.root, 12))), end = T.notes.filter(m => m.t >= home * M.bar - EPS && m.t < (home + 1) * M.bar - EPS), hits = hitsOf(end.length ? end : []); if (!hits.length || !l.length) return before;
+  const line = T.part === 'melody' || T.part === 'counter' || T.part === 'backing'; let last = (T.part === 'melody' || T.part === 'counter' ? [hits[0].notes.at(-1)] : hits.reduce((a, h) => h.notes.length > a.notes.length ? h : a).notes); const tr = x.tr ?? (T.track.tr || 0); const may = line && lands?.length ? lands : tones; if (may) last = last.map(m => ({ ...m, n: may.includes(mod(m.n + tr, 12)) ? m.n : nearest(m.n, k => may.includes(mod(k + tr, 12))) })); if (line && x.alone) last = last.map(m => ({ ...m, n: nearest(m.n - 2, k => mod(k + tr, 12) === M.key.tonic) }));   // nobody else says that this is the end if (T.part === 'bass' && chord) { const l = T.notes.map(m => m.n).sort((a, b) => a - b), roots = l.filter(k => mod(k + tr, 12) === chord.root); last = [{ ...last[0], n: roots[roots.length >> 1] ?? nearest(l[l.length >> 1], k => mod(k + tr, 12) === chord.root) }]; }
   return [...before, ...last.map(({ w, ...m }) => ({ ...m, t: at, l: round(holds(T, m) ? x.bar * 0.95 : m.l) }))];
 }

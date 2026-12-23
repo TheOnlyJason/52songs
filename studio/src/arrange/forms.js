@@ -57,17 +57,17 @@ function cast(M, form, s, list, i) {
   } else if (kind === 'verse') {
     const second = nth > 0; put(drums, 'light', calm && !second ? (form.id === 'ballad' ? 'late' : 'soft') : ''); put(bass, form.id === 'ballad' ? 'held' : second ? '' : 'simple', form.id === 'ballad' && !second && H.length ? 'late' : '');
     if (busy) put(busy, form.id === 'ballad' ? (second ? 'thin' : 'held') : !still ? (second ? 'broken' : 'thin') : second ? 'broken' : 'thin', 'soft'); if (still && (second || form.id === 'ballad' || form.id === 'loop')) put(still, second ? '' : 'soft'); if (second) put(middle, 'thin', 'late');
-    put(melody, club ? 'answer' : second || !(H.length + bass.length) ? 'verse' : form.id === 'hiphop' ? 'answer' : 'verse', 'soft'); if (second && !club) put(counter[0], 'answer', 'quiet'); if (perc.length && (second || club || form.id === 'loop')) put(perc, 'soft'); if (club) { put(drums); put(bass); }
+    put(melody, club ? 'answer' : second || !(H.length + bass.length) ? 'verse' : form.id === 'hiphop' ? 'answer' : 'verse', 'soft'); if (second && !club) put(counter[0], 'answer', 'quiet'); if (perc.length && (second || club || form.id === 'loop')) put(perc, 'soft'); if (club) { put(drums); put(bass); if (busy) put(busy, 'dull', 'soft'); }
     end = calm && form.id === 'ballad' && !second ? [] : ['fill'];
   } else if (kind === 'pre') {
     if (club) { put(drums, 'build'); put(H, 'held', 'fadein'); put(busy, 'muffled'); put(melody, 'sparse', 'late'); if (!H.length) put(bass, 'held'); end = ['riser', 'stop']; }
     else { put(drums, 'lift'); put(bass, 'held'); put(H, 'held'); put(melody, melody.length && !H.length ? 'sparse' : 'verse', 'soft'); if (melody.length && rich > 3) put(melody, 'sparse'); if (nth > 0) put(others[0], 'answer', 'quiet'); put(perc, 'late'); end = rich > 2 && nth ? ['riser', 'fill', 'stop'] : ['swell', 'stop']; }
   } else if (kind === 'hook') {
     const first = nth === 0 && same.length > 1; put(M.own); put(drums, form.id === 'ballad' && first ? '' : 'open'); if (first && rich >= 5) { const wait = others.slice(0, Math.max(1, others.length >> 1)); if (same.length > 2 || others.length) for (const t of wait) play.delete(t.id); if (!others.length && middle.length) play.delete(middle[0].id); }
-    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { if (melody.length && !backing.length) put(melody, 'double'); if (rich <= 5) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); }
+    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { if (melody.length && !backing.length) put(melody, 'double'); if (busy) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
     end = ['fill'];
   } else if (kind === 'bridge') {
-    put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'soft'); put(melody, H.length || bass.length ? 'low' : 'high', 'soft'); if (melody.length) put(melody, 'sparse', H.length || bass.length ? 'low' : 'high'); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = ['riser', 'bigfill'];
+    put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'high', 'soft'); put(melody, H.length || bass.length ? 'low' : 'high', 'soft'); if (melody.length) put(melody, 'sparse', H.length || bass.length ? 'low' : 'high'); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = drums.length ? ['riser', 'bigfill'] : ['swell'];
   } else if (kind === 'break') {
     put(bed, still ? '' : 'broken'); put(melody, 'soft'); put(busy, still ? 'broken' : 'broken', still ? 'late' : '', 'soft'); if (busy === bed) put(busy, 'held'); if (!melody.length && !H.length) put(bass, 'held'); if (counter[0] && !melody.length) put(counter[0]); put(fx);
     if (!H.length && !melody.length) put(drums, 'half'); else if (perc.length) put(perc, 'late', 'quiet'); if (form.id === 'loop' || form.id === 'hiphop') put(drums, 'hats', 'soft'); end = form.id === 'festival' || form.id === 'club' ? ['swell'] : ['swell', 'fill'];
@@ -75,9 +75,11 @@ function cast(M, form, s, list, i) {
     if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, 'early', 'soft'); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
     end = ['ring'];
   }
+  // a recording cannot be thinned out: a sung one is kept for the hook and what stands apart
+  for (const t of melody.concat(others)) if (t.track.kind === 'audio' && play.size > 1 && !['hook', 'break', 'bridge'].includes(kind)) play.delete(t.id);
   if (!play.size) { const t = M.own.filter(k => k.part !== 'fx').sort((a, b) => b.rate - a.rate)[0] || M.own[0]; if (t) put(t); }
   // one instrument alone has nobody to fill the gaps it leaves: it thins out instead of falling silent
-  const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && (k !== 'early' || kind === 'outro'))); }
+  const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
 const LEVELS = { intro: 0.88, verse: 0.86, pre: 0.92, hook: 1, bridge: 0.88, break: 0.86, outro: 0.86 };

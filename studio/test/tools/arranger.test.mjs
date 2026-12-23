@@ -29,7 +29,7 @@ for (const name in songs) test(`${name}: a song in every shape`, () => {
     assert.ok(Math.abs(Math.log(secs(q) / pl.seconds)) < 0.25, `${what}: ${secs(q).toFixed(0)} s instead of ${pl.seconds}`);
     const top = Math.max(...e.map(x => x.energy)), hook = Math.max(...e.filter((_, i) => pl.sections[i].kind === 'hook').map(x => x.energy)); assert.ok(hook >= top - 0.001, `${what}: the hook is the fullest, ${pl.sections.map((s, i) => `${s.name} ${e[i].energy}`).join(', ')}`);
     for (const [i, s] of pl.sections.entries()) if (s.kind === 'verse') assert.ok(e[i].energy < hook - 0.04, `${what}: ${s.name} ${e[i].energy} against ${hook}`);
-    const bars = Math.round(q.length / q.bar); for (let k = 0; k < bars - 1; k++) assert.ok(l.some(m => m.t < (k + 1) * q.bar - 1e-6 && m.end > k * q.bar + 1e-6) || name === 'drums' && k > bars - 3, `${what}: bar ${k + 1} is silent`);
+    const bars = Math.round(q.length / q.bar); for (let k = 0; k < bars - 1; k++) assert.ok(l.some(m => m.t < (k + 1) * q.bar - 1e-6 && m.end > k * q.bar + 1e-6), `${what}: bar ${k + 1} is silent`);
     const wrong = l.filter(m => !m.drum && !m.own && !pcs.has(Math.round(m.n) % 12) && !inKey(m.n, key)); assert.equal(wrong.length, 0, `${what}: out of key ${JSON.stringify(wrong[0])}`);
     const c = clashes(q); assert.ok(c <= before + 0.06, `${what}: clashes on ${(c * 100).toFixed(0)} % of the beats, ${(before * 100).toFixed(0)} % in the loop`);
     const late = l.filter(m => !m.own && m.t > q.length - q.bar + 0.01 && m.drum); assert.ok(late.length <= 1, `${what}: ${late.length} drum hits in the last bar`);
@@ -55,4 +55,14 @@ test('the operation: a shape, own sections, a song in another shape, mistakes in
   r = go(p, { sections: [{ name: 'Intro', bars: 4, play: ['Pad'] }, { name: 'Hook', bars: 8, play: 'all', end: ['stop'] }, { name: 'Outro', bars: 4, play: ['Pad', 'Bells'], how: { Bells: ['sparse'] }, end: ['ring'] }] }); assert.deepEqual(r.failed, []); assert.deepEqual(r.project.sections.map(s => s.name), ['Intro', 'Hook', 'Outro']);
   r = go(one, { shape: 'short' }); assert.deepEqual(r.failed, []); for (const bad of [{ form: 'opera' }, { sections: [{ name: 'Intro', bars: 4, play: ['Tuba'] }] }, { shape: 'round' }, { sections: [{ name: 'Intro', bars: 4, play: ['Pad'], how: { Pad: ['backwards'] } }] }]) assert.equal(go(p, bad).failed.length, 1, JSON.stringify(bad));
   assert.ok(readPlan(p, { sections: [{ name: 'Hook', bars: 8, play: ['Pad'], how: { Pad: ['backwards'] }, end: ['boom'] }] }).sections.length === 1, 'a plan by Claude with an unknown way is used without it');
+});
+
+test('what a listener would stumble over', () => {
+  const last = (q, id) => { const l = heard(q).filter(m => m.track === id), t = Math.max(...l.map(m => m.t)); return l.filter(m => m.t === t).map(m => Math.round(m.n) % 12); };
+  let q = build(LOOPS.melody, plan(LOOPS.melody, { form: 'pop' })); assert.deepEqual(last(q, q.tracks[0].id), [7], 'a melody alone comes home');
+  q = build(twelve, plan(twelve, { take: takes.w12.map(x => x * twelve.bar), form: 'pop' })); assert.ok(last(q, 'pad').includes(10), 'the last chord is a plain one');
+  const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => m.w)).filter(Boolean).join(' '); }; const clip = words(build(twelve, reshape(twelve, 'clip'))); assert.match(clip, /^All my life/); assert.match(clip, /then$/, 'the last line is sung to its end');
+  const p = M.setTrack(LOOPS.trap, LOOPS.trap.tracks[2].id, { mute: true }), pl = plan(p, { form: 'hiphop' }); assert.ok(pl.sections.every(s => !s.play.includes(p.tracks[2].id)), 'an instrument that is switched off is not counted on');
+  // a recorded voice keeps still where everybody stops, and at the end
+  const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
 });
