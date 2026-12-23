@@ -56,6 +56,9 @@ test('"a darker 808 that fits this kick", and other wishes, on both songs', () =
   const wrong = S.find('darker', { project: S.put(one, 'bass', '808-soft')[0], track: 'bass' }); assert.ok(!wrong.length ? /darker/.test(wrong.none) : wrong.every(x => x.sound.f.bright < S.get('808-soft').f.bright));
 });
 
+test('to pick a bass is not to ask for a picked one', () => {
+  assert.deepEqual(S.find('picks a bass that fits those notes', { project: one, track: 'bass' }).map(x => x.sound.id), S.find('a bass that fits those notes', { project: one, track: 'bass' }).map(x => x.sound.id)); assert.match(S.find('picked bass', { project: one })[0].sound.id, /pick/); assert.match(S.find('pick bass', { project: one })[0].sound.id, /pick/);
+});
 test('what the Brain knows of the person counts, and only a little', () => {
   const q = 'warm 808', opt = { project: one, track: 'bass', limit: 400 }, base = S.find(q, opt), mine = base[3].sound.id, liked = S.find(q, { ...opt, taste: w => w === 'sound.808' ? mine : undefined }), at = l => l.findIndex(x => x.sound.id === mine); assert.ok(at(liked) <= at(base)); assert.match(liked[at(liked)].why, /one you go back to/i); assert.equal(liked.length, base.length);
   const lead = S.find('lead', { limit: 400 }), dark = S.find('lead', { limit: 400, taste: w => w === 'sound.wish' ? 'darker' : undefined }), mid = l => l.slice(0, 5).reduce((a, x) => a + Math.log2(x.sound.f.bright), 0); assert.ok(mid(dark) < mid(lead)); assert.equal(S.find('Deep 808', { ...opt, taste: () => 'pad-warm' })[0].sound.id, '808-deep');
