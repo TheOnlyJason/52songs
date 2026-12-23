@@ -6,8 +6,8 @@
 // The main mixer is one for all sessions of an engine (outlet()); a session alone brings its own.
 
 import { defOf, engineArgs } from './compile.js';
-import { DRY, WHOLE, keeps } from './times.js';
 import { parseKey } from './theory.js';
+import { DRY, WHOLE, keeps } from './times.js';
 
 const flat = (a, more = {}) => Object.entries({ ...a, ...more }).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)).flat();
 const LEVEL = 0.3;           // Sonic Pi's own level for a running song

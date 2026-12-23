@@ -1,7 +1,7 @@
 // Recordings stay with the song: every one that the open song uses is kept in this browser and with the page, so that it is there on another device.
 // blobs.js does the carrying; this file decides when, and knows how each one stands.
 import { blobs } from '../blobs.js';
-import { roots, used } from '../model.js';
+import { ownFiles, roots, used } from '../model.js';
 export { used };
 import { again } from './waves.js';
 
@@ -15,15 +15,15 @@ export class Keep {
   /** how a recording stands: a key of WORDS */
   state(src) { return this.is.get(src)?.k || 'look'; }
   set(src, k, done) { this.is.set(src, { k, done }); for (const fn of this.subs) fn(src, k); }
-  look() { if (this.app.project) for (const src of [...used(this.app.project).keys(), ...roots(this.app.project)]) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
+  look() { if (this.app.project) for (const src of [...ownFiles(this.app.project).values(), ...roots(this.app.project)]) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
   async settle(src) {
     if (await blobs.here(src)) { this.rest(src, 'here'); if (!this.slow.has(src)) return this.go(src); return void setTimeout(() => { this.slow.delete(src); if (this.app.project && used(this.app.project).has(src)) this.go(src); else this.is.delete(src); }, 20000); }   // slow: versions while somebody is at work on a recording; only the one that stays is sent
     const p = this.app.project, of = p.samples[used(p).get(src)]?.of, remade = async () => Boolean(of && await this.remake?.(src)); if (of && await blobs.here(of.src) && await remade()) return;   // sung anew here: sooner there than from the page
     this.set(src, 'coming'); const bytes = await blobs.get(src); this.set(src, bytes ? 'page' : bytes === null ? 'missing' : 'offline'); again(src); if (bytes) return this.app.player.renew(); if (await remade()) return;
-    if (used(this.app.project).has(src) && !this.told.has(this.app.state.week)) { this.told.add(this.app.state.week); this.app.say('A recording of this song is not on this device. The rest plays.', { label: 'What to do', run: () => this.app.shell.show('record') }, 12000); }
+    if (![...ownFiles(this.app.project).values()].includes(src) || this.told.has(this.app.state.week)) return; if (!used(this.app.project).has(src)) { this.told.add(this.app.state.week); this.app.say('One of your own sounds in this song is not on this device. The rest plays. Add its file again and it is back.', { label: 'Add it', run: () => this.app.shell.show('sounds') }, 12000); } else { this.told.add(this.app.state.week); this.app.say('A recording of this song is not on this device. The rest plays.', { label: 'What to do', run: () => this.app.shell.show('record') }, 12000); }
   }
   /** not with the page: then it is worth knowing whether at least this browser keeps it */
-  rest(src, k) { const loose = blobs.loose(src); this.set(src, loose ? 'loose' : k); if (loose && k !== 'here' && !this.told.has(src)) { this.told.add(src); this.app.say('This browser does not keep the new recording. It is gone when you close the page: Export saves it as a file.', null, 12000); } }
+  rest(src, k) { const loose = blobs.loose(src); this.set(src, loose ? 'loose' : k); if (loose && k !== 'here' && !this.told.has(src)) { this.told.add(src); this.app.say('This browser does not keep the new sound. It is gone when you close the page: Export saves it as a file.', null, 12000); } }
   /** the sound is here (again): whatever was known about it does not count any more */
   fresh(src) { if (/missing|offline|failed|full|loose/.test(this.state(src))) { again(src); this.is.delete(src); this.app.player.renew(); } this.look(); }
   /** it was deleted */
@@ -34,7 +34,7 @@ export class Keep {
       const a = await this.assets, d = a && await blobs.online(src); if (d) return this.set(src, 'page'); if (!a) return this.rest(src, 'alone'); if (d === undefined) return this.rest(src, 'failed'); this.set(src, 'going', 0);
       const send = () => blobs.send(src, a, x => this.set(src, 'going', x));
       try { await send().catch(async e => { if (e?.code !== 'store_unavailable') throw e; await new Promise(r => setTimeout(r, 3000)); return send(); }); this.set(src, 'page'); }
-      catch (e) { const full = e?.code === 'quota_or_state', off = /not_granted|capability|unsupported/.test(e?.code || ''); this.rest(src, full ? 'full' : off ? 'alone' : 'failed'); if (full && !this.told.has('full')) { this.told.add('full'); this.app.say('The page has no more room for recordings. The new one stays in this browser only.', null, 9000); } }
+      catch (e) { const full = e?.code === 'quota_or_state', off = /not_granted|capability|unsupported/.test(e?.code || ''); this.rest(src, full ? 'full' : off ? 'alone' : 'failed'); if (full && !this.told.has('full')) { this.told.add('full'); this.app.say('The page has no more room for recordings and sounds. The new one stays in this browser only.', null, 9000); } }
     }); return this.line;
   }
   /** once more, when the person asks */
