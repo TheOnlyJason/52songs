@@ -173,5 +173,5 @@ another song opens and comes back with its own.
 
 ## Licences
 
-The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT) and samples (CC0), and
-lamejs (LGPL-3.0); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
+The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT) and samples (CC0),
+lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.

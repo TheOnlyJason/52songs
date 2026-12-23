@@ -80,7 +80,7 @@ class Panel {
     try {
       const parts = []; for (const k of chosen) parts.push({ part: k, src: await blobs.put(r.files[k], { name: `${PARTS[k].name}: ${title}`, seconds: r.seconds, rate: 44100, channels: 2, from: 'split' }) });
       const at = this.song.at ?? (Math.min(Math.max(Math.round(+this.where.value) || 1, 1), 999) - 1) * app.project.bar; let clips = [];
-      app.edit(`split ${title}`, p => { const [q, c] = placed(p, { parts, dur: r.seconds, title, scale: r.scale, at }); clips = c; return q; }); if (!clips.length) return; app.select(clips); app.say(`${parts.length === 1 ? 'The part is' : `${parts.length} parts are`} in the song from bar ${Math.floor(Math.max(at, 0) / app.project.bar + 1e-6) + 1}`, { label: 'Undo', now: true, run: () => app.undo() });
+      app.edit(`split ${title}`, p => { const [q, c] = placed(p, { parts, dur: r.seconds, title, scale: r.scale, at }); clips = c; return q; }); if (!clips.length) return; app.select(clips); requestAnimationFrame(() => { const v = app.views.song; v?.show?.(clips); for (const c of [...clips].reverse()) v?.revealRow?.(v.rowOfClip(c)); }); app.say(`${parts.length === 1 ? 'The part is' : `${parts.length} parts are`} in the song from bar ${Math.floor(Math.max(at, 0) / app.project.bar + 1e-6) + 1}`, { label: 'Undo', now: true, run: () => app.undo() });
     } finally { b.disabled = false; }
   }
   async save() {

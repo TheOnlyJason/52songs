@@ -16,8 +16,8 @@ export async function load(tell = () => {}, signal) {
   if (kept) return kept; let sum = 0; const more = n => { sum += n; tell(Math.min(sum / ALL, 1)); };
   const [wasm, ...nets] = await Promise.all([unpacked(ENGINE, more, signal), ...STEMS.map(s => unpacked(`${s}.bin`, more, signal))]); return kept = { wasm, nets };
 }
-/** how many networks work side by side: one core stays free for the page */
-export const crew = (cores = navigator.hardwareConcurrency || 2) => Math.min(Math.max(cores - 1, 1), 4);
+/** how many networks work side by side: one core stays free for the page; a phone or a small computer has memory for two */
+export const crew = (cores = navigator.hardwareConcurrency || 2, small = matchMedia('(pointer: coarse)').matches || navigator.deviceMemory < 4) => Math.min(Math.max(cores - 1, 1), small ? 2 : 4);
 
 /** a file -> {left, right, seconds, cut}: at 44.1 kHz, as the networks want it; cut: it was longer than MOST */
 export async function decode(bytes) {
@@ -33,10 +33,10 @@ export async function split({ left, right }, { want = STEMS, onProgress = () => 
   const all = [], make = file => { const w = new Worker(new URL(file, import.meta.url), { type: 'module' }); all.push(w); return w; };
   try {
     return await new Promise((ok, bad) => {
-      signal?.addEventListener('abort', () => bad(gone()), { once: true }); const wrong = e => bad(new Error(e.message || 'a worker did not start')), ports = []; let ready = 0, t0 = 0;
+      signal?.addEventListener('abort', () => bad(gone()), { once: true }); const wrong = e => bad(new Error(e.message || 'a worker did not start')), ports = []; let ready = 0, t0 = 0, t1 = 0;
       const boss = make('./worker.js'); boss.onerror = wrong; boss.onmessage = ({ data }) => {
         if (data.error) bad(new Error(data.error)); else if (data.files) { const took = (performance.now() - t0) / 1000; remember(took / Math.max(seconds, 12)); ok({ files: data.files, scale: data.scale, over: data.over, took }); }
-        else onProgress({ stage: 'split', done: data.done / data.of, left: (performance.now() - t0) / 1000 / data.done * (data.of - data.done) });
+        else { const now = performance.now(), known = guess(seconds); if (data.done === 1) t1 = now; onProgress({ stage: 'split', done: data.done / data.of, left: data.done > 1 ? (now - t1) / 1000 / (data.done - 1) * (data.of - data.done) : known && known * (1 - data.done / data.of) }); }   // the first piece takes longer: the others are on their way while it is finished
       };
       for (let w = 0; w < workers; w++) {
         const net = make('./net-worker.js'), { port1, port2 } = new MessageChannel(), mine = STEMS.map((_, k) => k).filter(k => k % workers === w); ports.push(port1); net.onerror = wrong;

@@ -1,0 +1,45 @@
+# Stem separation
+
+Drop a song, get vocals, drums, bass and the rest as recordings on the timeline or as WAV files. Everything happens in the person's browser.
+
+| file | what it does |
+|---|---|
+| `index.js`, `style.css` | the panel; "Split into vocals, drums, bass and rest" in the menu of a recording; `app.split.open(file)` |
+| `run.js` | loads the networks (33 MB, at the first use), starts and stops the workers, progress, time left |
+| `worker.js` | takes the song through the networks piece by piece |
+| `net-worker.js` | one or more networks in onnxruntime (WebAssembly, one thread each) |
+| `core.js` | the arithmetic: spectrum, pieces, sharing out, back to sound. Pure |
+| `place.js` | the parts as recordings in a project. Pure |
+
+## The model
+
+Spleeter's four-stem model (Deezer; release v1.4.0; the paper in its repository puts source code and pretrained models under the MIT licence). `tools/studio_split.py` makes the page's files
+from the published ones during the build: checksum, checkpoint read without TensorFlow, batch normalisation folded in, kernels in 7 bits per channel, raw deflate. 29 MB, four files of about 7.3 MB, and
+onnxruntime-web 1.31.1 (MIT) with 3.9 MB. The converted networks in full precision give Spleeter's own output to 94 dB or better (compared with its `unet.py` in TensorFlow); 7 bits change nothing measurable below.
+
+How it works: spectrum with 4096 / 1024 samples, magnitudes of the lowest 1024 bands (11 kHz), pieces of 512 frames (11.9 s) every 384, faded into each other; four networks give a mask each; the bands are shared out by
+the 1.5th power of what each network heard, so that **the four parts add up to the song** (77 dB or better); above 11 kHz the average share between 7.5 and 10.8 kHz counts. The files are written about 3 dB below the
+song, all four alike, so that no part is cut off at full scale; the blocks make up for it (`scale`).
+
+## Measured
+
+Signal to distortion in dB (higher is better; whole stretch, both channels) against the known parts. "Song" = 25 s of the hooks of weeks 01 and 12 as they are; "voice" = the instruments of these songs with a real,
+unaccompanied singer laid over them (two recordings of the vocadito collection, as found in basic-pitch's tests), four mixes of 9 to 12 s.
+
+| | vocals (voice) | drums | bass | rest (voice) | needs |
+|---|---|---|---|---|---|
+| Spleeter, original weights | 9.9 | 2.1 | 7.9 | 5.4 | 157 MB |
+| **the page's 7 bits** | **9.9** | **2.2** | **8.1** | **5.5** | 29 MB |
+| the same in 5 bits | 9.7 | 1.9 | 7.8 | 5.5 | 21 MB |
+| HTDemucs (to compare only: its weights are for research, not for use) | 13.7 | 5.1 | 12.4 | 8.0 | 174 MB, about ten times slower |
+
+- **What the two songs do not show**: their lead is a synthesiser, and no network takes it for a voice (0 dB: it lands in the rest, which is why the rest is judged only with the real voice). Real singing was tested with two amateur
+  recordings, dry and in the middle; reverb, choirs, doubled and whispered voices were not. Published results for Spleeter on real songs (MUSDB18) are about 6.5 to 7 dB for vocals and drums, 5.5 for bass, 4.5 for the rest.
+- Drums come out worst here because both songs have few and soft ones beside loud synthesisers (week 12: a music box and clock ticks).
+- Tried and dropped, no gain: Wiener filtering, averaging with left and right swapped, several input levels, more overlap, powers 1, 2 and 3. Input level matters: -21 dB is what the networks like (-6 dB costs 1 dB).
+- Time: 3:07 of music in 24 s on 4 cores at 2.1 GHz (three networks side by side), with at most 1.4 GB of memory for the page. That is why there is no WebGPU: it would save seconds and cost 7 MB more to load.
+- `MOST`: 7 minutes. Four parts of that length are what the sound engine can hold (768 MB); `ROOM` is checked before parts go into a song.
+
+Looked at: SCNet (MIT, better on paper; its weights were not available to this session), Open-Unmix (weights not reachable; the better set is for non-commercial use), Demucs (weights: research only).
+
+Tests: `node studio/test/tools/split.cjs`; in Safari's engine and Firefox: `studio/test/others.cjs`.
