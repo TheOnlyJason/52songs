@@ -1,4 +1,5 @@
 import { FFT, hann } from './core.js';
+import { hits } from './beats.js';
 
 export function onsets(x, n, rate = 44100) {
   const N = 2048, hop = rate / 100, T = Math.max(Math.floor(n / hop), 1), fft = new FFT(N), w = hann(N), re = new Float64Array(N), im = new Float64Array(N), B = 24, edge = Array.from({ length: B + 1 }, (_, b) => Math.max(Math.round(40 * (14000 / 40) ** (b / B) / rate * N), b + 1)), was = new Float64Array(2 * B), now = new Float64Array(2 * B), all = new Float64Array(T), low = new Float64Array(T);
@@ -62,11 +63,27 @@ export function firstBar(t, per, tones, low, start = 0) {
   const up = a => { const top = Math.max(...a), least = Math.min(...a); return a.map(v => (v - least) / (top - least || 1) * Math.min((top - least) / (top || 1) * 2, 1)); }, x = up(m), y = up(hit), from = Math.round((start - t.first) / beat), whole = Math.abs(start - t.first - from * beat) < 0.06 ? ((from % per) + per) % per : -1, all = x.map((v, i) => v + 0.6 * y[i] + (i === whole ? 0.45 : 0)), k = all.indexOf(Math.max(...all)); let at = t.first + k * beat; while (at - per * beat > start - 0.06) at -= per * beat; while (at < start - 0.06) at += per * beat; return at;
 }
 
-export function find(parts, { per = 4, rate = 44100, like = 0 } = {}) {
+const repeats = (list, every) => {
+  const mean = list.reduce((a, b) => a + b, 0) / list.length, spread = Math.sqrt(list.reduce((a, b) => a + (b - mean) ** 2, 0) / list.length); let x = 0, y = 0; if (!spread) return 0;
+  list.forEach((v, i) => { x += (v - mean) * Math.cos(2 * Math.PI * i / every); y += (v - mean) * Math.sin(2 * Math.PI * i / every); }); return Math.hypot(x, y) / list.length / spread;
+};
+function grouping(t, { all, low, tones, drums }) {
+  const beat = 60 / t.bpm, at = curve => tones.map((_, b) => { const i = Math.round((t.first + b * beat) * 100); return Math.max(...[-1, 0, 1, 2].map(d => curve[i + d] || 0)); }), change = tones.map((v, b) => { if (!b) return 0; let a = 0, p = 0, q = 0; for (let i = 0; i < 12; i++) { a += v[i] * tones[b - 1][i]; p += v[i] ** 2; q += tones[b - 1][i] ** 2; } return p && q ? 1 - a / Math.sqrt(p * q) : 0; });
+  const lines = [at(all), at(low), change], sum = every => lines.reduce((s, l) => s + repeats(l, every), 0), threes = sum(3);
+  if (tones.length >= 24 && threes > 0.55 && threes > 1.4 * Math.max(sum(2), sum(4))) return t.bpm >= 120 ? { beats: 3, per: 2, meter: '6/8' } : { beats: 1, per: 3, meter: '3/4' };
+  // a snare on every other beat is the usual one; on every fourth, the beat has been counted twice as fast as it is felt
+  const snare = tones.map(() => 0); for (const h of drums) if (h.drum === 'snare') { const x = (h.at - t.first) / beat, b = Math.round(x); if (b >= 0 && b < snare.length && Math.abs(x - b) < 0.15) snare[b] = Math.max(snare[b], h.v); }
+  return t.bpm > 140 && repeats(snare, 4) > 0.2 && repeats(snare, 2) < 1.3 * repeats(snare, 4) ? { beats: 2 } : { beats: 1 };
+}
+
+export function find(parts, { per = 4, rate = 44100, like = 0, felt = false } = {}) {
   const names = Object.keys(parts), n = parts[names[0]].length / 2, of = list => { const a = list.map(k => parts[k]); return i => { let s = 0; for (const x of a) s += x[2 * i] + x[2 * i + 1]; return s / 65536; }; }, loud = f => { let s = 0; for (let i = 0; i < n; i += 97) s += f(i) ** 2; return s; };
   const whole = of(names); let start = 0; const peak = (() => { let p = 0; for (let i = 0; i < n; i += 7) p = Math.max(p, Math.abs(whole(i))); return p; })(); while (start < n && Math.abs(whole(start)) < peak * 0.02) start += 4; start /= rate;
   const curves = [[onsets(whole, n, rate), 1]]; if (parts.drums && loud(of(['drums'])) > loud(whole) * 0.01) curves.push([onsets(of(['drums']), n, rate), 1.5]);
   const tuned = of(names.filter(k => k !== 'drums').length ? names.filter(k => k !== 'drums') : names), t = tempo(curves, start, like), secs = n / rate, key = keyOf(chroma(tuned, n, [[0, secs]], rate)[0]); if (!t) return { tempo: null, key, start };
   const beat = 60 / t.bpm; t.first = sharpen(curves.length > 1 ? of(['drums']) : whole, n, t.first, beat, rate); while (t.first - beat > -0.03) t.first -= beat; t.first = Math.max(t.first, 0);
-  const beats = Array.from({ length: Math.max(Math.floor((secs - t.first) / beat), 1) }, (_, b) => [t.first + b * beat, t.first + (b + 1) * beat]), low = curves.at(-1)[0].low; return { tempo: t, bar: firstBar(t, per, chroma(tuned, n, beats, rate), low, start), key, start };
+  const spans = Array.from({ length: Math.max(Math.floor((secs - t.first) / beat), 1) }, (_, b) => [t.first + b * beat, t.first + (b + 1) * beat]), low = curves.at(-1)[0].low, tones = chroma(tuned, n, spans, rate), asked = like && Math.abs(t.bpm / like - 1) < 0.004;
+  const plain = !felt || asked, drums = parts.drums && !plain ? hits(of(['drums']), n, rate) : [], group = plain ? { beats: 1, per } : grouping(t, { all: curves[0][0].all, low, tones, drums }), bar = firstBar(t, group.beats * (group.per || per), tones, low, start);
+  if (group.beats > 1) { const fast = t.bpm, slow = beat * group.beats; t.bpm = Math.round(fast / group.beats * 100) / 100; t.others = [fast, ...t.others].filter((b, k, l) => Math.abs(b / t.bpm - 1) > 0.02 && l.findIndex(x => Math.abs(x / b - 1) < 0.02) === k).slice(0, 4); t.first = ((bar % slow) + slow) % slow; }
+  return { tempo: t, bar, per: group.per || (felt && (per === 2 || per === 3) ? 4 : per), meter: group.meter || null, key, start };
 }
