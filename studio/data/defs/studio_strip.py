@@ -1,10 +1,10 @@
 """The channel of an instrument (or of the whole mix) in the mixer: low cut, high cut, two shelves, two bells, drive, compressor, ducking, balance, level.
-Neutral values change nothing. It takes the place of sonic-pi-basic_mixer as soon as an instrument has any setting (src/session.js)."""
+Neutral values change nothing. tell=1: says 24 times a second how far compressor and ducking turn it down (/studio/gain). It takes the place of sonic-pi-basic_mixer as soon as an instrument has any setting (src/session.js)."""
 
 def build(U, SynthDefBuilder, ParameterRate):
     T = ParameterRate.TRIGGER
     with SynthDefBuilder(in_bus=0, out_bus=0, amp=1, pan=0, hp=0, lp=0, low_hz=100, low_db=0, a_hz=400, a_db=0, a_q=1, b_hz=3000, b_db=0, b_q=1, high_hz=8000, high_db=0,
-                         drive=0, comp=0, thresh=1, ratio=1, attack=0.01, release=0.1, makeup=0, duck=1, duck_time=0.2) as b:
+                         drive=0, comp=0, thresh=1, ratio=1, attack=0.01, release=0.1, makeup=0, duck=1, duck_time=0.2, tell=0) as b:
         b.add_parameter(name="t_duck", value=0, rate=T); P = {**b._parameters}; k = lambda n, lag=0.05: U.Lag.kr(source=P[n][0], lag_time=lag)
         x = U.In.ar(bus=P["in_bus"][0], channel_count=2); ch = [x[0], x[1]]
         def pick(on, dry, wet): m = U.Lag.kr(source=on, lag_time=0.05); return dry + (wet - dry) * m   # switching a part on or off is a short blend, so that it cannot click
@@ -16,9 +16,11 @@ def build(U, SynthDefBuilder, ParameterRate):
         ch = [U.BHiShelf.ar(source=s, frequency=k("high_hz"), reciprocal_of_s=1, gain=k("high_db")) for s in ch]
         g = 1 + k("drive") * 11; ch = [pick(P["drive"][0] > 0.001, s, (s * g).tanh() / g ** 0.65) for s in ch]
         loud = abs(ch[0]).max(abs(ch[1])); up = k("makeup").db_to_amplitude()
-        ch = [pick(P["comp"][0] > 0.5, s, U.Compander.ar(source=s, control=loud, threshold=k("thresh"), slope_below=1, slope_above=1 / k("ratio").max(1), clamp_time=P["attack"][0], relax_time=P["release"][0]) * up) for s in ch]
+        less = U.Compander.ar(source=U.DC.ar(source=1), control=loud, threshold=k("thresh"), slope_below=1, slope_above=1 / k("ratio").max(1), clamp_time=P["attack"][0], relax_time=P["release"][0])   # by how much both sides are turned down now
+        ch = [pick(P["comp"][0] > 0.5, s, s * less * up) for s in ch]
         # ducking: down within 4 ms at every trigger, then back
         dip = U.EnvGen.kr(envelope=__import__("supriya").Envelope(amplitudes=[1, P["duck"][0], P["duck"][0], 1], durations=[0.004, P["duck_time"][0] * 0.25, P["duck_time"][0] * 0.75], curves=[0, 0, 2]), gate=P["t_duck"][0])
         a = (k("pan").clip(-1, 1) + 1) * 0.7853981634; level = k("amp", 0.03) * dip
         U.Out.ar(bus=P["out_bus"][0], source=[ch[0] * level * a.cos() * 2 ** 0.5, ch[1] * level * a.sin() * 2 ** 0.5])
+        U.SendReply.kr(trigger=U.Impulse.kr(frequency=24) * P["tell"][0], command_name="/studio/gain", source=[U.A2K.kr(source=less), dip], reply_id=0)   # for the mixer panel: compressor and ducking at work
     return b.build(name="studio_strip")
