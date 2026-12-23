@@ -1,4 +1,5 @@
-// The studio's own synths in the words of Sonic Pi, for the script that is exported: each layer becomes the nearest thing Sonic Pi 3 and 4 can play. Not the same sound, but the same part, about as loud. Pure.
+import { get } from './library.js';
+
 const mel = hz => Math.round(69 + 12 * Math.log2(Math.max(hz, 20) / 440)), clamp = (x, a, b) => Math.min(Math.max(x, a), b), r4 = x => Math.round(x * 1e4) / 1e4;
 /** amp factors, measured with sounds of the library played by both */
 const LOUD = { studio_boom: 0.82, studio_synth: 0.6, studio_fm: 1.27, studio_bar: 0.72, studio_organ: 0.56, studio_snap: 1, studio_metal: 1.9, studio_air: 0.7, studio_string: 3.4, studio_voice: 0.6, bass_foundation: 0.54, bass_highend: 1.35, gabberkick: 0.86, sc808_bassdrum: 1.4, sc808_clap: 0.67, sc808_rimshot: 4.4, sc808_tomlo: 2.6, sc808_tommid: 1.55, sc808_tomhi: 2, sc808_congahi: 0.34, sc808_congamid: 0.31, sc808_congalo: 0.6, sc808_claves: 0.68, sc808_cowbell: 0.3, sc808_cymbal: 3.2, sc808_maracas: 7 };
@@ -24,11 +25,17 @@ const MAKE = {
   sc808_claves: la => [{ ...la, y: 'beep', a: { release: 0.05 }, dn: 0 }].map(x => ({ ...x, dn: 39 })), sc808_maracas: la => [{ ...la, y: 'cnoise', a: { release: 0.04, cutoff: 130 }, amp: r4(la.amp * 0.3) }], sc808_cymbal: la => [hit(la, 'drum_cymbal_soft', la.amp)], sc808_cowbell: la => [hit(la, 'drum_cowbell', la.amp * 0.6)],
 };
 for (const [k, n] of [['tomlo', 'drum_tom_lo_soft'], ['tommid', 'drum_tom_mid_soft'], ['tomhi', 'drum_tom_hi_soft'], ['congalo', 'perc_snap'], ['congamid', 'perc_snap'], ['congahi', 'perc_snap']]) MAKE[`sc808_${k}`] = la => k.startsWith('tom') ? [hit(la, n, la.amp)] : [{ ...la, y: 'beep', a: { release: 0.3 }, dn: { congalo: -4, congamid: 0, congahi: 7 }[k] }];
+const TUNED = { piano: ['piano', {}, 1.6], keys: ['fm', { divisor: 1, depth: 0.8 }, 0.8], organ: ['tri', { cutoff: 110 }, 0.7], guitar: ['pluck', { coef: 0.3, pluck_decay: 60, max_delay_time: 0.125 }, 2.5], bass: ['tri', { cutoff: 95 }, 0.9], strings: ['dsaw', { cutoff: 95, detune: 0.1 }, 0.4], pluck: ['pluck', { coef: 0.2, pluck_decay: 60, max_delay_time: 0.125 }, 2.5], bell: ['pretty_bell', {}, 0.9], choir: ['dsaw', { cutoff: 85, detune: 0.15 }, 0.5], brass: ['saw', { cutoff: 100 }, 0.45], wind: ['tri', { cutoff: 105 }, 0.7], lead: ['saw', { cutoff: 105 }, 0.45], pad: ['dsaw', { cutoff: 85, detune: 0.15 }, 0.45] };
+const STRUCK = { kick: 'bd_haus', snare: 'sn_dolf', clap: 'perc_snap', hat: 'drum_cymbal_closed', 'open hat': 'drum_cymbal_open', rim: 'elec_tick', tom: 'drum_tom_mid_soft', cymbal: 'drum_cymbal_soft', shaker: 'drum_cymbal_pedal', cowbell: 'drum_cowbell', perc: 'elec_wood', loop: 'loop_amen', fx: 'drum_cymbal_soft', texture: 'vinyl_hiss' };
+const taken = (p, la, t) => t.kind !== 'audio' && la.y[0] === '*' && Boolean(p.samples[la.y.slice(1)]?.src);
+function near(p, t, v, la) {
+  const s = get(t.kind === 'drums' ? t.sounds?.[v.row] : t.sound), kind = s?.kind || (t.kind === 'drums' ? 'perc' : { bass: 'bass', pad: 'pad', chords: 'keys', keys: 'keys' }[t.role] || 'lead'), { zones } = p.samples[la.y.slice(1)], amp = la.amp * 0.8;
+  if (/^studio_sampler/.test(la.p || '') && la.a.key === undefined || (!zones && t.kind !== 'drums' && TUNED[kind])) { const [y, a, g] = TUNED[kind] || TUNED.lead, { release = 0.1, sustain = 0, attack = 0 } = la.a, dies = ['piano', 'pluck', 'pretty_bell', 'fm'].includes(y); return [{ ...la, y, p: undefined, m: 's', amp: r4(amp * g), a: { attack: dies ? 0 : attack, sustain, release: dies ? Math.max(release, 0.4) : release, ...(la.a.pan ? { pan: la.a.pan } : {}), ...a } }]; }
+  return [hit(la, STRUCK[kind] || 'elec_wood', amp * 0.8)];
+}
 const SLIDES = ['note_slide', 'amp_slide', 'pan_slide', 'cutoff_slide', 'attack', 'decay', 'sustain', 'release'], PLAYER = ['amp_slide', 'pan_slide'];
-/** which synths need another one there */
-export const strange = p => p.tracks.some(t => t.voices.some(v => v.layers.some(la => MAKE[la.y])));
-/** the project with every such layer replaced; the very same project when there is none */
+export const strange = p => p.tracks.some(t => t.voices.some(v => v.layers.some(la => MAKE[la.y] || taken(p, la, t))));
 export function plain(p) {
-  if (!strange(p)) return p; const scale = { ...p.scale }, samples = { ...p.samples }, own = la => { if (!MAKE[la.y]) return [la]; const g = LOUD[la.y] ?? 1; return MAKE[la.y](la, 60 / p.bpm).map(x => { const player = x.p; if (x.y[0] === '*') { const k = x.y.slice(1); samples[k] ||= { dur: 1, players: [player] }; scale[player] ||= PLAYER; return { ...x, amp: r4(x.amp * g) }; } scale[x.y] ||= SLIDES; return { ...x, amp: r4(x.amp * g) }; }); };
-  const tracks = p.tracks.map(t => t.voices.some(v => v.layers.some(la => MAKE[la.y])) ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.flatMap(own) })) } : t); for (const k in scale) if (MAKE[k]) delete scale[k]; return { ...p, scale, samples, tracks };
+  if (!strange(p)) return p; const scale = { ...p.scale }, samples = { ...p.samples }, own = (la, t, v) => { const real = taken(p, la, t); if (!MAKE[la.y] && !real) return [la]; const g = real ? 1 : LOUD[la.y] ?? 1; return (real ? near(p, t, v, la) : MAKE[la.y](la, 60 / p.bpm)).map(x => { const player = x.p; if (x.y[0] === '*') { const k = x.y.slice(1); samples[k] ||= { dur: 1, players: [player] }; scale[player] ||= PLAYER; return { ...x, amp: r4(x.amp * g) }; } scale[x.y] ||= SLIDES; return { ...x, amp: r4(x.amp * g) }; }); };
+  const tracks = p.tracks.map(t => t.voices.some(v => v.layers.some(la => MAKE[la.y] || taken(p, la, t))) ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.flatMap(la => own(la, t, v)) })) } : t); for (const k in scale) if (MAKE[k] || /^studio_sampler/.test(k)) delete scale[k]; const left = new Set(tracks.flatMap(t => t.voices.flatMap(v => v.layers.map(la => la.y)))); for (const k in samples) if (samples[k].src && !left.has(`*${k}`)) delete samples[k]; return { ...p, scale, samples, tracks };
 }

@@ -19,6 +19,7 @@ export const EFFECTS = [
   { id: 'autopan', name: 'Auto-pan', fx: 'studio_pulse', about: 'Wanders from side to side in time', scale: ['time'], sync: true, a: { mix: 0.6, time: 4, shape: 0, pan: 1 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }] },
   { id: 'bitcrusher', name: 'Bit crusher', fx: 'studio_crush', about: 'Old computer sound', a: { bits: 7, rate: 11000, mix: 1 }, knobs: [{ k: 'bits', name: 'Amount', lo: 14, hi: 3, ...pc }, { k: 'rate', name: 'Sample rate', lo: 1500, hi: 40000, ...hz }, { k: 'mix', name: 'Mix', lo: 0, hi: 1, ...pc }] },
   { id: 'width', name: 'Width', fx: 'studio_wide', about: 'Wider or narrower; safe on one loudspeaker', a: { mix: 0.5 }, knobs: [{ k: 'mix', name: 'Amount', lo: -1, hi: 1, unit: '±' }] },
+  { id: 'shape', name: 'Sound knobs', fx: 'studio_shape', about: 'Brighter, dirtier, wider: the knobs of the Sound Finder', a: { bright: 0.4, dirt: 0, wide: 0, hz: 1200, mix: 1 }, knobs: [{ k: 'bright', name: 'Brighter', lo: -1, hi: 1, unit: '±' }, { k: 'dirt', name: 'Dirtier', lo: 0, hi: 1, ...pc }, { k: 'wide', name: 'Wider', lo: -1, hi: 1, unit: '±' }] },
   { id: 'autotune', name: 'Auto-tune', fx: 'studio_tune', about: 'Pulls a single voice to the nearest note', a: { mix: 1, speed: 0.03, keys: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'speed', name: 'Speed', choices: [['Hard', 0.003], ['Fast', 0.03], ['Natural', 0.12]] }, { k: 'keys', name: 'Notes', choices: [["The song's key", 0], ['All twelve', 4095]] }] },
   { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
 ];
@@ -38,7 +39,7 @@ export const decibels = (v, plus = true) => v < 1e-4 ? '−∞ dB' : signedDb(20
 export const signedDb = (d, plus = true) => { const r = Math.round(d * 10) / 10; return `${r < 0 ? '−' : r > 0 && plus ? '+' : ''}${Math.abs(r).toFixed(1)} dB`; };
 export function reading(n, v, p) {
   const l = steps(n, p); if (n.beats) { const e = nearest(lengths(p), v); return Math.abs(e[1] - v) < 0.01 ? e[0] : `${M3(v)} beats`; } if (l) return l.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a)[0];
-  if (n.unit === '±') return v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'narrower' : 'wider'}` : 'as it is'; if (n.unit === 'Hz') return herz(v); if (n.unit === 'dB') return signedDb(v, false); if (n.unit === 'out') return signedDb(v - 10.46, false); if (n.unit === 's') return `${Math.round(v * 1000)} ms`; return `${Math.round(share(n, v) * 100)} %`;
+  if (n.unit === '±') return v ? `${Math.round(Math.abs(v) * 100)} % ${n.k === 'bright' ? v < 0 ? 'darker' : 'brighter' : v < 0 ? 'narrower' : 'wider'}` : 'as it is'; if (n.unit === 'Hz') return herz(v); if (n.unit === 'dB') return signedDb(v, false); if (n.unit === 'out') return signedDb(v - 10.46, false); if (n.unit === 's') return `${Math.round(v * 1000)} ms`; return `${Math.round(share(n, v) * 100)} %`;
 }
 
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id);

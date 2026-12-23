@@ -1,19 +1,11 @@
 #!/usr/bin/env python3
-"""The networks of the studio's Stem separation, made from Deezer's published ones (Spleeter, four stems; code and pretrained models MIT licence).
-
-    python3 tools/studio_split.py [folder]     # writes vocals.bin drums.bin bass.bin other.bin (default studio/vendor/split); tools/studio_build.py calls it
-
-Downloads the release of Spleeter (checked against its published sha256), reads the TensorFlow checkpoint without TensorFlow, folds the batch
-normalisation behind each convolution into it, stores the kernels in 7 bits with one scale per output channel, and writes each network as an ONNX
-file, packed (raw deflate; the page unpacks it with DecompressionStream). Measured against the original weights: studio/src/split/README.md.
-"""
 import hashlib, io, os, re, struct, sys, tarfile, urllib.request, zlib
 import numpy as np
 
 URL = "https://github.com/deezer/spleeter/releases/download/v1.4.0/4stems.tar.gz"
 SHA = "3adb4a50ad4eb18c7c4d65fcf4cf2367a07d48408a5eb7d03cd20067429dfaa8"
-STEMS = ["vocals", "drums", "bass", "other"]   # their order in the checkpoint
-TOP = 63                                       # 7 bits: as good as 8 and as the original, and packs better
+STEMS = ["vocals", "drums", "bass", "other"]   # the order in the checkpoint, which has no names
+TOP = 63   # 7 bits: measured as good as 8 and as the original, and packs better
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LICENCE = """The networks in this folder (vocals.bin, drums.bin, bass.bin, other.bin) are the four-stem model of Spleeter
 (https://github.com/deezer/spleeter, release v1.4.0), converted: batch normalisation folded in, kernels stored in 7 bits.
@@ -35,7 +27,7 @@ SOFTWARE.
 """
 
 
-# ---------------------------------------------------------------- reading the checkpoint: an index (a LevelDB table of protocol buffers) and the plain numbers
+# The checkpoint is a LevelDB table of protocol buffers and plain numbers: read here, because TensorFlow would be 500 MB for the build.
 def varint(b, i):
     n = s = 0
     while True:
@@ -71,7 +63,6 @@ def checkpoint(index, data):
     return out
 
 
-# ---------------------------------------------------------------- writing ONNX: the few parts of the format that are needed
 def num(n):
     out = b""; n &= (1 << 64) - 1
     while True:
@@ -87,10 +78,9 @@ def value(name): return field(1, name) + field(2, field(1, field(1, 1) + field(2
 
 
 def network(v, k):
-    """in: x [n, 2, t, 1024], magnitudes (left and right, t frames, the lowest 1024 bands); out: mask, the same shape, 0 to 1. t: a multiple of 64"""
     nodes = []; held = []; name = lambda base, i, x: v[(base if i == 0 else f"{base}_{i}") + "/" + x]
     def const(n, a): held.append(tensor(n, np.ascontiguousarray(a, np.float32))); return n
-    def kernel(n, a, axis):   # one scale per output channel; the smallest ones, next to the sound itself, stay exact
+    def kernel(n, a, axis):   # the smallest kernels sit next to the sound itself, where rounding changed the measured result
         if a.size < 5000: return const(n, a)
         rest = tuple(i for i in range(4) if i != axis); s = np.abs(a).max(rest) / TOP; s[s == 0] = 1; shape = [1] * 4; shape[axis] = -1
         held.append(tensor(n + "q", np.ascontiguousarray(np.clip(np.round(a / s.reshape(shape)), -TOP, TOP), np.int8))); nodes.append(node("DequantizeLinear", [n + "q", const(n + "s", s)], n, axis=axis)); return n

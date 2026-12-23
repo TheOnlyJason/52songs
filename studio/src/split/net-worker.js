@@ -1,4 +1,4 @@
-// One or more of the four networks, in a worker of their own: magnitudes in, masks out. onnxruntime as WebAssembly with one thread: the page may not share memory between threads, so several workers do the work.
+// One thread each: the page may not share memory between threads, so several workers do the work.
 import * as ort from '../vendor/split/ort.js';
 let nets = null, port = null;
 onmessage = async ({ data }) => {
