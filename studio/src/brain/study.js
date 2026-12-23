@@ -22,7 +22,6 @@ function swingOf(curve, first, beat) {
   const fine = late(beat / 2), wide = late(beat), use = fine.strong > 0.3 && beat > 0.4 ? fine : wide; return use.strong > 0.25 ? round(clamp(use.at, 0.5, 0.75)) : null;
 }
 
-/** What a bar sounds like, as numbers that can be compared: colour in broad bands, level, how busy it is. */
 function looks(sound, power, curve, edges, rate) {
   const frame = s => clamp(Math.round(s * rate / HOP), 0, sound.frames), rows = edges.slice(0, -1).map((from, i) => {
     const a = Math.min(frame(from), sound.frames - 1), z = Math.max(frame(edges[i + 1]), a + 1), row = new Float64Array(GROUPS + 2); let p = 0; for (let f = a; f < z; f++) { p += power[f] / (z - a); for (let k = 0, o = f * BANDS; k < BANDS; k++, o++) row[Math.floor(k * GROUPS / BANDS)] += (sound.ll[o] + sound.rr[o]) / (z - a); }
@@ -32,7 +31,7 @@ function looks(sound, power, curve, edges, rate) {
   return { power: rows.map(r => r.power), marks: rows.map(r => r.row.map((x, g) => clamp((x - spread[g][0]) / spread[g][1], -3, 3) * (g === GROUPS ? 2 : 1))), n };
 }
 
-/** The cuts that explain the bars best; songs change after 4, 8 or 16 bars far more often than anywhere else. */
+/** Songs change after 4, 8 or 16 bars far more often than anywhere else. */
 function cut(marks) {
   const n = marks.length, d = marks[0].length, sums = [new Float64Array(d)], squares = [0]; for (const m of marks) { sums.push(sums.at(-1).map((x, i) => x + m[i])); squares.push(squares.at(-1) + m.reduce((a, x) => a + x * x, 0)); }
   const apart = (a, z) => { let s = squares[z] - squares[a]; for (let i = 0; i < d; i++) s -= (sums[z][i] - sums[a][i]) ** 2 / (z - a); return s; }, price = d * 1.1, odd = len => (len % 8 === 0 ? 0 : len % 4 === 0 ? 0.25 : len % 2 === 0 ? 0.7 : 1) + (len < 4 ? 0.8 : 0) + (len > 16 ? 0.15 : 0);

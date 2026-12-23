@@ -8,7 +8,6 @@ import { Brain } from '../../src/brain/brain.js';
 
 const RATE = 44100, one = M.prepare(JSON.parse(fs.readFileSync(new URL('../../songs/w01.json', import.meta.url))));
 const CHORDS = { verse: [[57, 60, 64], [53, 57, 60]], hook: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]] };
-/** plan: [[kind, bars]]; the hook is 6 dB louder, brighter and has a hat on every off-beat */
 function play({ bpm, per, plan, swing = 0.5, spread = 0 }) {
   const beat = 60 / bpm, bars = plan.reduce((a, [, n]) => a + n, 0), n = Math.ceil((bars * per * beat + 0.5) * RATE), left = new Float32Array(n), right = new Float32Array(n); let seed = 7; const noise = () => (seed = seed * 16807 % 2147483647) / 1073741823 - 1;
   const put = (at, long, fn) => { const a = Math.round(at * RATE); for (let i = 0; i < long * RATE && a + i < n; i++) { const t = i / RATE, v = fn(t); left[a + i] += v; right[a + i] += v * (1 - spread); } };

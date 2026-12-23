@@ -1,4 +1,3 @@
-// node --test studio/test/tools/braininsight.test.mjs   rows of chords, what stands out, aims, measured levels, what is different since the last visit
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +10,6 @@ import { band, song } from './brain-songs.mjs';
 
 const load = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), one = load('01'), twelve = load('12'), look = (p, l) => standsOut(p, l).filter(x => x.kind === 'look').map(x => x.text), row = (p, i) => { const f = facts(p), r = rowOf(f, f.sections[i]); return `${r.row.join(' ')} x${r.times}${r.each > 1 ? ` /${r.each}` : ''}`; };
 const major = [0, 4, 7], minor = [0, 3, 7], four = [{ root: 0, steps: major }, { root: 7, steps: major }, { root: 9, steps: minor }, { root: 5, steps: major }], vol = (p, id, v) => ({ ...p, tracks: p.tracks.map(t => t.id === id ? { ...t, vol: v } : t) });
-/** a verse and a hook, eight bars each, with drums; `edit` changes the notes of the instruments */
 const made = (edit = t => t) => song({ bars: 16, sections: [['Verse', 1, 8], ['Chorus', 9, 8, true]], tracks: edit([...band([...four, ...four, ...four, ...four], { melody: true }), { name: 'Drums', role: 'drums', rows: ['Kick', 'Snare'], notes: Array.from({ length: 64 }, (_, i) => [i, 60, 0.2, i < 32 ? 0.5 : 1, i % 2]) }, { name: 'Strings', role: 'pad', notes: four.concat(four).flatMap((c, b) => c.steps.map(s => [32 + b * 4, 72 + (c.root + s) % 12, 4])) }]) });
 
 test('the rows of chords', () => { assert.equal(row(one, 3), 'E A C#m B x4'); assert.equal(row(one, 8), 'E A C#m B x4', 'without the count-in bar'); assert.equal(row(one, 1), 'E5 A5 E5 B5 x2 /2'); assert.equal(row(twelve, 1), 'Gb Db7/Ab Gb/Bb Db7 x2'); assert.equal(row(made(), 0), 'C G Am F x2'); });
