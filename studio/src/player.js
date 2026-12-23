@@ -76,7 +76,8 @@ export class Player {
 
   /** a stretch of song that starts at beat `from` at time `t0` */
   run(from, t0, chase = true) {
-    const r = this.region, to = r && from < r[1] - 1e-3 ? r[1] : Infinity, p = this.song, c = compile(p, { pattern: this.lone = this.alone, clip: this.clip, from, to, chase });
+    const r = this.region, to = r && from < r[1] - 1e-3 ? r[1] : Infinity, p = this.song, c = compile(p, { pattern: this.lone = this.alone, clip: this.clip, from, to, chase }), has = new Set((c.lines || []).map(l => l.track));
+    for (const track of this.session.curve.keys()) if (!has.has(track)) (c.lines ||= []).push({ t: from - 0.012 / c.spb, track, v: null, d: 0.03, first: true });   // it had a volume curve, and has none now
     return { from, to, t0, spb: c.spb, pass: this.passes = (this.passes || 0) + 1, list: acts(c), i: 0, end: to < Infinity ? to : Math.max(c.end, Math.min(this.end, c.end + 8)) };
   }
   tick() {
@@ -176,7 +177,7 @@ export class Player {
     const old = this.live, p = this.project, e = this.engine; this.coming = null; if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); for (const [dt, m] of s.turn(p, trackLevels(p), t)) if (m.length) e.send(m, t + dt); if (s.meters) this.looks(t + SOON);
     if (this.playing) { const T = t + 2 * SOON, r = this.runs.findLast(x => x.t0 <= T) || this.runs[0], m = r ? s.sync(r.from + (T - r.t0) / r.spb) : []; if (m.length) e.send(m, T); }
     for (const d of this.dips) if (d.t > t + SOON && s.lanes.has(d.track) && strips.get(d.track) !== s.lanes.get(d.track).chain.strip) e.send(s.dip(d.track).slice(0, 1), d.t);   // ducking that was on its way to the channel before
-    const only = old.clips === p.clips && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
+    const only = old.clips === p.clips && old.mix?.lines === p.mix?.lines && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && o.lines === t.lines && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
     if (this.playing && !only) this.dirty = true; else if (!this.playing) { const m = this.session.sweep(e.now()); if (m.length) e.send(m); }
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */
@@ -194,7 +195,7 @@ export class Player {
     const p = this.project, max = 1.1 * p.bpm / 60, asleep = this.status !== 'ready' || this.ctx.state !== 'running'; const t = Date.now();
     try { await this.wake(); await this.resuming; if (!this.engine.ready(p)) await this.engine.prepare(p); if (this.live !== p && this.project === p) this.take(); } catch { return; } if (asleep && Date.now() - t > 1500) return;
     const c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0, l: Math.min(note.l || 0.5, max) }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: 1, off: 0, mute: false }] };
-    const e = this.engine, s = this.session, when = e.now() + 0.02, comp = compile(tmp, { from: at }); if (!s) return; if (!this.playing) this.used = true;
+    const e = this.engine, s = this.session, when = e.now() + 0.02, comp = compile(tmp, { from: at, level: false }); if (!s) return; if (!this.playing) this.used = true;
     const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; });
     for (const [id, t] of this.heard) e.send([['/n_set', id, 'amp_slide', 0.03, 'amp', 0]], Math.max(when, t + SOON)); this.heard = [];   // the taste before this one ends here: a note pulled over many rows would pile up to a cluster
     for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { const t = when + (a.t - at) * comp.spb + dt; for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push([x[2], t]); e.send(m, t); }
