@@ -8,6 +8,7 @@ import { SLOW, compile, glides, isPitched, layerEnvelope } from '../compile.js';
 import { ramps } from '../bend.js';
 import { lengthOf, notesOnly } from '../model.js';
 import { trackLevels } from '../session.js';
+import { mixerOnly } from './leftout.js';
 import { barOf, clock, parseKey } from '../theory.js';
 
 const EPS = 1e-4, LIMIT = 30000;                       // bytes; tools/check.rb refuses longer scripts
@@ -656,8 +657,8 @@ function script(project, comfort) {
 
 /** The script of a project as text. Muted blocks and tracks are left out, and all others while a track is on solo. */
 export function sonicPi(whole) {
-  const project = notesOnly(whole);
-  const text = songOf(project); return project === whole ? text : `${text.trimEnd()}\n\n# The recordings of this version are not in this script: they are files of their own.\n`;
+  const project = notesOnly(whole), more = [...project === whole ? [] : ['# The recordings of this version are not in this script: they are files of their own.'], ...mixerOnly(project).map(s => `# Only in the studio and in its sound files, not in this script: ${remark(s)}`)];
+  const text = songOf(project); return more.length ? `${text.trimEnd()}\n\n${more.join('\n')}\n` : text;
 }
 function songOf(project) {
   project = plain(project);   // the studio's own synths are not in Sonic Pi

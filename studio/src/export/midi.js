@@ -3,6 +3,7 @@ import { get } from '../sounds/library.js';
 import { compile, glides, isPitched } from '../compile.js';
 import * as B from '../bend.js';
 import { lengthOf, notesOnly, rowOf } from '../model.js';
+import { curve } from '../mixer/lines.js';
 import { isCompound, parseKey } from '../theory.js';
 
 const PPQ = 480, DRUM_CHANNEL = 9, CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];   // counted from 0: channel 10 is for drums only
@@ -144,6 +145,13 @@ function songTrack(p, quarters, tick) {
     ...p.sections.map(s => [tick(s.t), TEXT, text(6, s.name)])];
 }
 
+const FULL = 127 / Math.sqrt(1.5);   // a curve goes up to 1.5 times the usual level; controller 11 has nothing above 127
+/** volume curves and fades as controller 11, which a music program multiplies with the level of the track: [[tick, 0..127], …], nothing when there are none */
+function expression(p, id, tick, end) {
+  const both = [curve(p, id), curve(p, 'mix')].filter(Boolean); if (!both.length) return []; const at = b => Math.round(Math.min(FULL * Math.sqrt(both.reduce((v, c) => v * c.at(b), 1)), 127)), out = [[0, at(0)]], STEP = 1 / 8;
+  for (let b = STEP; tick(b) <= end; b += STEP) { const v = at(b); if (v !== out.at(-1)[1]) out.push([tick(b), v]); } return out;
+}
+
 /** The song as it sounds now: what is muted or at level 0 is left out, and all other tracks while one is on solo. Returns the file as a Uint8Array. */
 export function midiFile(project) {
   project = notesOnly(project);
@@ -170,7 +178,8 @@ export function midiFile(project) {
   const tracks = [...audible.values()].map(t => {
     const { channel, program, kit } = parts.get(t.id), own = notes.filter(n => n.part === t.id), channels = kit ? [] : [channel, ...extra.get(t.id) || []], control = (c, k, v) => [0, FIRST, [0xb0 | c, k, v]];
     const words = new Map(all.filter(n => n.part === t.id && n.w && n.w !== '~').map(n => [`${n.t} ${n.w}`, n]));   // each once, also where blocks of the same words lie on top of each other
-    return own.length && track([[0, FIRST, text(3, t.name)], ...channels.map(c => [0, FIRST, [0xc0 | c, program]]), ...(kit ? [channel] : channels).map(c => control(c, 7, scaled(100, t.vol ?? 1))),
+    return own.length && track([[0, FIRST, text(3, t.name)], ...channels.map(c => [0, FIRST, [0xc0 | c, program]]), ...(kit ? [channel] : channels).map(c => control(c, 7, scaled(100, (t.vol ?? 1) * (project.mix?.vol ?? 1)))), ...t.pan ? (kit ? [channel] : channels).map(c => control(c, 10, Math.round(64 + 63 * t.pan))) : [],
+      ...expression(project, t.id, tick, end).flatMap(([at, v]) => (kit ? [channel] : channels).map(c => [at, FIRST, [0xb0 | c, 11, v]])),
       ...channels.filter(c => ranges.has(c)).flatMap(c => [[101, 0], [100, 0], [6, ranges.get(c)], [38, 0], [101, 127], [100, 127]].map(([k, v]) => control(c, k, v))), ...turns(own, ranges),
       ...own.flatMap(n => [[n.t, ON, [0x90 | n.channel, n.pitch, n.v]], [n.end, OFF, [0x80 | n.channel, n.pitch, 64]]]),
       // lyric events as the MIDI standard wants them: a space ends a word, no space means it goes on; a held syllable (~) needs none

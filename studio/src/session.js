@@ -9,7 +9,7 @@ import { defOf, engineArgs } from './compile.js';
 import { parseKey } from './theory.js';
 
 const flat = (a, more = {}) => Object.entries({ ...a, ...more }).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)).flat();
-const LEVEL = 0.3;           // Sonic Pi's own level for a running song
+export const LEVEL = 0.3;           // Sonic Pi's own level for a running song
 const HEAD = 0, TAIL = 1;    // add actions
 /** a sound does not hear a change in the first two blocks of its life (2 x 128 samples, 5.8 ms): no change is sent sooner than this many seconds after its start */
 export const SOON = 0.007;

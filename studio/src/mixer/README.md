@@ -32,3 +32,10 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - Blocks fade with `fi` and `fo`, the same fields as recordings. A recording has its fade in its envelope (`compile.js`); all others share the channel of their instrument, so the channel fades: other blocks of the instrument at that moment fade with it. After a fade out the channel is silent until the next block begins, or else what still rings would come back.
 - `compile()` gives `lines`, many short glides, and none at all for a song without curves. `Session.curve` remembers where each channel is, so that a fader, a mute or a new effect in the middle of a fade keeps its level. A loop played alone has no curve.
 - `test/tools/mixer-lines.test.mjs` (what is asked for), `mixer-fades.cjs` (what is heard, in a file and live), `mixer-curves.cjs` (mouse, keys, fingers).
+
+## Files (`export/`)
+
+- `sheet.js`: the dialogs for MP3, WAV and instruments (from the Export menu in `main.js`); `audio.js`: `songWav`, `stems`; `loudness.js`: LUFS after BS.1770, checked with signals of EBU Tech 3341; `leftout.js`: which mixer settings a MIDI file or a Sonic Pi script cannot hold, in words (as remarks at the end of the script and as a text in the zip).
+- The page may not save a bare `.wav`: it goes into a zip, made of blobs, because every instrument of a three-minute song in 24 bit is 500 MB.
+- Instruments are computed a few at a time (`together`): the browser keeps the whole length of all of them in memory. Every run gives the same samples. Levels and fades of the whole mix are in them, its effects are not. The song's own final stage delays it by 882 samples and turns the phase of the lows, so the sum is as loud as the song, not sample for sample the same.
+- MIDI: volume curves and fades are controller 11, balance is controller 10.
