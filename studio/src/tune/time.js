@@ -12,7 +12,7 @@ const STEPS = [[8, '8 beats'], [4, '4 beats'], [2, '2 beats'], [1, '1 beat'], [0
 /** a small picture of an effect, made from its curves: the way through the sound, or the level as a surface */
 function picture(k) {
   const W = 72, H = 30, e = { k, t: 0, len: DEMO[k] || 1 }, move = Boolean(T.curves(e).p), n = 96, l = Array.from({ length: n }, (_, i) => T.heard(e, (i + 0.5) / n * e.len)).map(q => move ? q.beat : q.level), lo = move ? Math.min(...l) : 0, hi = move ? Math.max(...l) : 1, pt = l.map((y, i) => `${(4 + i / (n - 1) * (W - 8)).toFixed(1)},${(26 - (y - lo) / (hi - lo || 1) * 22).toFixed(1)}`);
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${move ? `<polyline class="ghost" points="4,26 ${W - 4},4"/><polyline points="${pt.join(' ')}"/>` : `<polygon points="4,26 ${pt.join(' ')} ${W - 4},26"/>${Math.max(...l) ? '' : `<polyline points="4,25 ${W - 4},25"/>`}`}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${move ? `<polyline class="tn-was" points="4,26 ${W - 4},4"/><polyline points="${pt.join(' ')}"/>` : `<polygon points="4,26 ${pt.join(' ')} ${W - 4},26"/>${Math.max(...l) ? '' : `<polyline points="4,25 ${W - 4},25"/>`}`}</svg>`;
 }
 const option = (value, text) => h('option', { value }, text);
 export class Time extends Form {

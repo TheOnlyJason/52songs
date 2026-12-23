@@ -1,0 +1,34 @@
+import { icon, say } from './ui.js';
+import { Board } from './shell.js';
+import { STYLES, build } from './rack/styles.js';
+import { warm } from './engine.js';
+
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const COLORS = ['#d95d5d', '#f2b134', '#5aa9e6', '#3fb68b'];
+/** the first bar of a style's drums as a picture: what one sees is what one gets to click afterwards */
+const picture = style => {
+  const g = el('span', 'beat'); g.setAttribute('aria-hidden', 'true'); for (const [r, row] of style.kit.slice(0, 4).entries()) for (const [k, c] of [...row[2].split('|')[0]].entries()) if (/[a-z]/i.test(c)) { const i = el('i'); i.style.cssText = `grid-area:${r + 1}/${k + 1};background:${COLORS[r]}`; if (c === 'o') i.style.opacity = '.55'; g.append(i); } return g;
+};
+/** other ways in, for those whose tool is there */
+const WAYS = [
+  { icon: 'play', name: 'Hear a finished song', about: 'Then change what you like', can: () => true, run: app => { app.set({ panel: 'song', desk: 'notes' }); app.do.song.play(); } },
+  { icon: 'record', name: 'Record', about: 'Sing, play or hum', tool: 'record' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
+  { icon: 'split', name: 'Take a song apart', about: 'Vocals, drums, bass, the rest', tool: 'split' }, { icon: 'chat', name: 'Ask Claude', about: 'Say what you want to hear', tool: 'chat' },
+];
+
+class Start extends Board {
+  constructor(host, app) {
+    super(host, app); const tiles = el('div', 'tiles'), ways = el('div', 'ways'), box = el('div', 'inside', el('h2', '', 'Make your own beat'), el('p', '', 'Pick a style. It plays at once, and every step of it is yours to change.'), tiles, el('h3', '', 'Or begin another way'), ways); host.append(box); this.scroll = box; box.tabIndex = -1;
+    for (const s of [...STYLES.filter(x => x.kit.some(r => /[a-z]/i.test(r[2]))), STYLES.find(x => x.id === 'empty')]) {
+      const b = el('button', s.id === 'empty' ? 'tile bare' : 'tile', s.id === 'empty' ? el('span', 'beat') : picture(s), el('b', '', s.id === 'empty' ? 'Empty' : s.name), el('small', '', s.id === 'empty' ? 'Click your own' : `${s.bpm} BPM`)); b.type = 'button'; b.title = `${s.about}, ${s.bpm} BPM`; b.dataset.style = s.id; b.onclick = () => this.make(s, b); b.onpointerenter = () => { if (app.booted && !this.made) warm(build({ style: s.id })); }; tiles.append(b);
+    }
+    const more = el('button', 'tile bare more', el('b', '', 'More styles'), el('small', '', `${tiles.children.length} in all`)); more.type = 'button'; more.onclick = () => { tiles.classList.add('all'); tiles.children[7].focus({ preventScroll: true }); }; tiles.append(more);
+    this.fill(ways); app.tools.then(() => this.fill(ways));
+  }
+  fill(ways) { const { app } = this, now = WAYS.filter(w => w.tool ? app.shell.tools.has(w.tool) : w.can()); ways.replaceChildren(...now.map(w => { const b = el('button', 'way'), t = el('span', '', el('b', '', w.name), el('small', '', w.about)); b.type = 'button'; b.innerHTML = icon(w.icon); b.append(t); b.onclick = () => w.tool ? app.shell.show(w.tool) : w.run(app); return b; })); }
+  async make(s, b) {
+    if (this.made) return; this.made = true; const { app } = this, { player } = app; b.classList.add('going'); if (app.project) player.wake().catch(() => {}); else player.allow();   // browsers allow sound only inside the click; making the song takes longer
+    try { await app.tools; await app.songs.make({ style: s.id, bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, null, 6000); } finally { this.made = false; b.classList.remove('going'); }
+  }
+}
+export function start(app) { app.shell.desk({ id: 'start', name: 'Start', order: 5, open: host => new Start(host, app) }); }
