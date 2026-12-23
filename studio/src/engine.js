@@ -13,6 +13,8 @@ const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 /** can a sound context that computes a file be stopped on the way? Not in Firefox, which is also how the page knows that it is in Firefox */
 export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
 
+const FULL = /allocation failed/;
+
 export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */
   static async create(ctx, { outs = 2, ...more } = {}) {
@@ -28,11 +30,16 @@ export class Engine {
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', ...Object.keys(project.scale).map(defOf)].forEach(def);
-    for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); job(from.then(x => { if (!x) { this.lost.add(s); return null; } return this.sc.loadSample(n, own ? x.slice(0) : x).then(() => { this.bufs[s] = n; this.lost.delete(s); }); })); }
-    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sc.loadSample(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)).catch(e => { this.piano = null; throw e; }); }
+    for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); job(from.then(x => { if (!x) { this.lost.add(s); return null; } return this.fill(n, x, own).then(() => { this.bufs[s] = n; this.lost.delete(s); }, e => { if (!own || !FULL.test(e.message)) throw e; this.lost.add(s); globalThis.dispatchEvent?.(new Event('studio:full')); }); })); }
+    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.fill(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);
     await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.sc.send(...m);   // at once, without a time: in a file export the engine's clock is not this computer's
     await this.sc.sync();
+  }
+  /** a sound into buffer n. The engine's memory grows by one request at a time and refuses the others meanwhile: those ask again. Long recordings go in one after the other */
+  async fill(n, x, own) {
+    const go = async () => { for (let i = 0; ; i++) try { return await this.sc.loadSample(n, own ? x.slice(0) : x); } catch (e) { if (i > 30 || !FULL.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 10 * i)); } };
+    return own ? this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(go) : go();
   }
   /** the engine's clock in seconds */
   now() { return this.osc.ntpNow(); }

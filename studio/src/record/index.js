@@ -18,6 +18,7 @@ export function install(app) {
     const ok = app.edit(label || (sounds.length > 1 ? `add ${sounds.length} sound files` : `add "${sounds[0].name}"`), q => sounds.reduce((r, s) => { const [n, , id] = M.addAudio(r, { src: s.src, dur: s.dur, channels: s.channels, name: s.name, t, track: own, trackName, role: role || roleOf(s.name), amp: amp * (s.gain || 1), more }); made.push(id); return n; }, q));
     if (!ok) return null; app.select(made); app.views.song?.show?.([made[0]]); return made;
   };
+  let full = 0; addEventListener('studio:full', () => { if (Date.now() - full > 60000) app.say('The recordings in this song are longer than what can be played at once, about half an hour in stereo. Some of them stay silent.', null, 12000); full = Date.now(); });
   let busy = false;
   /** Files -> blocks. t: beat (the playhead), track: a recording's row that is there */
   app.takeFiles = async (list, { t, track } = {}) => {
@@ -47,6 +48,6 @@ export function install(app) {
   app.audioAt = (t, track) => [{ label: 'Choose a sound file', off: app.readOnly, run: () => choose({ t, track }) }];
   app.adds.more.push(() => [{ label: 'Add a sound file', off: app.readOnly, run: () => choose() }]);
   app.openAudio = () => { app.set({ panel: 'song' }); const live = app.shell.show('record'); live?.look?.(); };
-  const api = app.record = { store, place, choose, replace, keep, waveOf, blobs, sampleOf };
+  const api = app.record = { store, place, choose, replace, keep, waveOf, blobs, sampleOf, files: async q => { const names = new Set(), out = []; for (const [src, n] of used(q)) { const bytes = await blobs.get(src); if (!bytes) continue; const o = q.patterns.find(o => o.notes.length && M.index(q).tracks.get(o.track).voices[o.notes[0].x || 0].layers[0].y === `*${n}`), c = q.clips.filter(c => c.p === o?.id).sort((a, b) => a.t - b.t)[0], plain = `${(o?.name || 'Recording').replace(/[^\p{L}\p{N} _-]+/gu, ' ').trim() || 'Recording'}${c && c.t >= (c.off || 0) ? `, starts at bar ${barBeat(c.t - (c.off || 0), q)}` : ''}`; let name = plain; for (let i = 2; names.has(name); i++) name = `${plain} (${i})`; names.add(name); out.push({ name: `recordings/${name}.flac`, data: new Uint8Array(bytes) }); } return out; } };
   app.shell.side({ id: 'record', name: 'Recording', short: 'Record', icon: 'record', order: 65, open: host => panel(host, app, api) });
 }

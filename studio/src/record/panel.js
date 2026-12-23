@@ -2,13 +2,14 @@
 import { dialog } from '../ui.js';
 import { WORDS, used } from './keep.js';
 import { waveOf } from './waves.js';
+import { coarse } from '../view.js';
 
 export const el = (tag, more = {}, ...kids) => { const e = document.createElement(tag), { data, ...rest } = more; Object.assign(e, tag === 'button' ? { type: 'button', ...rest } : rest); Object.assign(e.dataset, data); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
 export const secs = s => { const r = Math.round(s); return r < 60 ? `${s < 10 ? s.toFixed(1) : r} s` : `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
 
 export function panel(host, app, api) {
   const { keep, blobs } = api, list = el('ul', { className: 'songs' }), others = el('div'), note = el('p', { className: 'quiet', textContent: 'Recordings are saved with the song. Whoever may open this page can hear them.' }); let around = [];
-  host.append(el('section', { className: 'files' }, el('h3', { textContent: 'Sound files' }), el('p', { className: 'quiet', textContent: 'Drop WAV, MP3, FLAC or M4A files on the timeline, or choose them. They start at the playhead.' }), el('button', { id: 'rec-file', textContent: 'Choose files', onclick: () => api.choose() })), el('section', {}, el('h3', { textContent: 'Recordings in this song' }), list, note), others);
+  host.append(el('section', { className: 'files' }, el('h3', { textContent: 'Sound files' }), el('p', { className: 'quiet', textContent: coarse() ? 'Choose WAV, MP3, FLAC or M4A files. They start at the playhead.' : 'Drop WAV, MP3, FLAC or M4A files on the timeline, or choose them. They start at the playhead.' }), el('button', { id: 'rec-file', textContent: 'Choose files', onclick: () => api.choose() })), el('section', {}, el('h3', { textContent: 'Recordings in this song' }), list, note), others);
   const show = src => { const name = used(app.project).get(src), ids = app.project.clips.filter(c => api.sampleOf(c.id)?.name === name).map(c => c.id); app.select(ids, ids[0]); app.set({ panel: 'song' }); app.views.song.show(ids); };
   const title = src => { const n = used(app.project).get(src), q = app.project.patterns.find(o => { const t = app.index.tracks.get(o.track), la = t?.voices[o.notes[0]?.x || 0]?.layers[0]; return la?.y === `*${n}`; }); return q?.name || 'Recording'; };
   function fill() {

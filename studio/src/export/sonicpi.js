@@ -4,7 +4,7 @@
 // loops each track plays. The script triggers the events of compile(), no more and no less; test/sonicpi.test.mjs compares them one by one.
 
 import { SLOW, compile, isPitched, layerEnvelope } from '../compile.js';
-import { lengthOf } from '../model.js';
+import { lengthOf, notesOnly } from '../model.js';
 import { trackLevels } from '../session.js';
 import { barOf, clock, parseKey } from '../theory.js';
 
@@ -623,7 +623,11 @@ function script(project, comfort) {
 }
 
 /** The script of a project as text. Muted blocks and tracks are left out, and all others while a track is on solo. */
-export function sonicPi(project) {
+export function sonicPi(whole) {
+  const project = notesOnly(whole);
+  const text = songOf(project); return project === whole ? text : `${text.trimEnd()}\n\n# The recordings of this version are not in this script: they are files of their own.\n`;
+}
+function songOf(project) {
   const full = script(project, 3), fits = text => new TextEncoder().encode(text).length <= LIMIT;
   if (fits(full)) return full; for (const comfort of [2, 1, 0]) { const text = script(project, comfort); if (fits(text)) return text; }
   return full;   // too long in any case: then at least easy to read

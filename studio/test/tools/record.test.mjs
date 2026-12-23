@@ -39,3 +39,6 @@ test('waveform, loudness, first sound; names tell the part', () => {
   const x = new Float32Array(44100 * 4); for (let i = 44100; i < 88200; i++) x[i] = 0.5 * Math.sin(i / 10); const v = waveform([x], 44100); near(v.first, 1, 0.02); near(v.loud, -9.03, 1); near(v.top, 0.5, 0.01); assert.equal(v.lo[10], 0); assert.ok(v.hi[200] > 120 && v.lo[200] < -120); near(levelled(-12), 1); assert.ok(levelled(-30) > 7 && levelled(-120) === 12);
   assert.deepEqual(['Lead Vox 3', 'backing vocals', '808_sub', 'Drum loop', 'gtr-clean', 'noise'].map(roleOf), ['vocal', 'backing', 'bass', 'perc', 'lead', 'fx']);
 });
+test('files that hold only notes leave recordings out', async () => {
+  const { midiFile } = await import('../../src/export/midi.js'), { sonicPi } = await import('../../src/export/sonicpi.js'); for (const w of ['01', '12']) { const o = song(w), [p] = M.addAudio(o, { src: 'own:abc', dur: 7, name: 'Verse', t: 32 }); assert.deepEqual(midiFile(p), midiFile(o)); const rb = sonicPi(p); assert.ok(rb.startsWith(sonicPi(o).trimEnd())); assert.match(rb, /recordings of this version are not in this script/); assert.doesNotMatch(rb, /own_/); }
+});

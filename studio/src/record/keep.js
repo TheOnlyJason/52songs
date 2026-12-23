@@ -11,7 +11,7 @@ export function used(p) { const x = index(p), out = new Map(); for (const c of p
 export class Keep {
   constructor(app) {
     Object.assign(this, { app, is: new Map(), subs: new Set(), line: Promise.resolve(), told: new Set(), assets: Promise.resolve(window.claude?.use?.('assets')).catch(() => null).then(a => a || null) });
-    app.on(what => { if (what.has('project') || what.has('week')) { clearTimeout(this.timer); this.timer = setTimeout(() => this.look(), 300); } }); addEventListener('online', () => { for (const [src, s] of this.is) if (s.k === 'failed') this.is.delete(src); this.look(); });
+    const soon = () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.look(), 300); }; soon(); app.on(what => { if (what.has('project') || what.has('week')) soon(); }); addEventListener('online', () => { for (const [src, s] of this.is) if (s.k === 'failed') this.is.delete(src); this.look(); });
   }
   on(fn) { this.subs.add(fn); }
   /** how a recording stands: a key of WORDS */

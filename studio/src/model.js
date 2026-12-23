@@ -110,6 +110,8 @@ const later = (c, d) => c.w === undefined ? {} : { w: Math.max(round(c.w + d), 0
 /** fades never reach beyond their block, nor over each other */
 const faded = c => { if (!c.fi && !c.fo) return c; const fi = Math.min(c.fi || 0, c.len); return { ...c, fi: round(fi), fo: round(Math.min(c.fo || 0, c.len - fi)) }; };
 /** fade in ('fi') or out ('fo') over so many beats; the other fade gives way */
+/** the song without its recordings, for files that can only hold notes */
+export const notesOnly = p => { const own = new Set(p.tracks.filter(t => t.kind === 'audio').map(t => t.id)); if (!own.size) return p; const pats = new Set(p.patterns.filter(q => own.has(q.track)).map(q => q.id)); return { ...p, tracks: p.tracks.filter(t => !own.has(t.id)), patterns: p.patterns.filter(q => !pats.has(q.id)), clips: p.clips.filter(c => !pats.has(c.p)) }; };
 export const fadeClips = (p, which, side, beats) => setClips(p, which, c => { if (trackOf(p, c.id)?.kind !== 'audio') return c; const v = round(Math.min(Math.max(typeof beats === 'function' ? beats(c[side] || 0, c) : beats, 0), c.len)), other = side === 'fi' ? 'fo' : 'fi'; return { ...c, [side]: v, [other]: round(Math.min(c[other] || 0, c.len - v)) }; });
 /** a recording's block plays another take. tk: {k: which one, at: where in the sound each begins}; a piece of a block goes to the same place in the other take */
 export const chooseTake = (p, which, k) => setClips(p, which, c => { const at = c.tk?.at; if (!at || at[k] === undefined || k === c.tk.k) return c; const len = patternOf(p, c.id).len, off = Math.min(Math.max((c.off || 0) + at[k] - at[c.tk.k], 0), len - 0.05); return faded({ ...c, off: round(off), len: round(Math.min(c.len, len - off)), tk: { ...c.tk, k } }); });
