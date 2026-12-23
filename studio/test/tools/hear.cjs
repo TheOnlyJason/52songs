@@ -16,7 +16,7 @@ const now = p => p.evaluate(() => ({ on: studio.player.playing, genre: studio.pl
   };
   const lost = async () => {
     const t = await open({ width: 1000, height: 720 }), { page } = t; await booted(page); await page.click('#new-song'); await page.click('.styles [data-v=lofi]'); await sounds(page, 'lo-fi hip-hop');
-    await page.waitForTimeout(500); await page.waitForFunction(() => !studio.player.engine.loads.size);
+    await page.waitForTimeout(500); await page.waitForFunction(() => { const busy = studio.player.engine.loads.size, t = performance.now(); if (busy || !window.quietSince) window.quietSince = t; return !busy && t - window.quietSince > 1000; });
     const r = await page.evaluate(async () => { const e = studio.player.engine, real = e.sc.loadSample.bind(e.sc), asked = []; e.sc.loadSample = (n, x) => { asked.push(n); return asked.length === 1 ? new Promise(() => {}) : real(n, x); }; await e.sc.purge(); const n = e.nextBuf++, got = await Promise.race([e.fill(n, 'vendor/samples/bd_haus.txt'), new Promise(done => setTimeout(done, 6000, 'silence'))]); e.sc.loadSample = real; return { n, asked, got }; }); ok(r.asked.length === 2 && r.got === r.asked[1] && r.got !== r.n, `a sound that got lost on its way is asked for again, in another place (${JSON.stringify(r)})`); await t.close();
   };
   await Promise.all([wide(), small(), lost()]); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
