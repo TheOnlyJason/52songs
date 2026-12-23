@@ -1,4 +1,3 @@
-// node --test studio/test/tools/groove.test.mjs   ideas of the Channel Rack: random rows, a loop that varies itself, tapped tempo
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

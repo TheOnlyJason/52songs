@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Real instruments recorded note by note: cut out of the MuseScore General sound font (MIT, parts CC0 and public domain; studio/src/sounds/instruments/CREDITS.txt) into one MP3 for each.
-
-    python3 -I tools/studio_instruments.py MuseScore_General_Full.sf3 [names]   # from the Ubuntu package musescore-general-soundfont-lossless / musescore-general-soundfont 0.2.1
-
-Writes src/sounds/instruments/NAME.mp3 and data/instruments.json: {real_NAME: {dur, src, zones, about}}. A zone: {lo, hi, root, start, end} (seconds in the file) and, where needed, loop [from, to], gain,
-v [from, to] (which accents), tone (Hz), fade (dB a second), low (dB at which that ends), wait (seconds before it), key (a drum: its number). tools/studio_soundlist.py makes sounds of them.
-Every file begins with a click at 0.05 s: an MP3 decoder may add a little silence at the start, and the page (src/zones.js) sees by the click how much.
-"""
 import concurrent.futures, json, math, os, struct, subprocess, sys
 sys.path[:0] = [p for p in ("/usr/lib/python3/dist-packages",) if p not in sys.path]
 import numpy as np
@@ -29,7 +21,6 @@ KITS = {"kit": (128, 0, [36, 38, 37, 40, 42, 44, 46, 41, 45, 48, 49, 51, 53, 55,
 
 
 def font(path):
-    """the presets of a sound font: {(bank, program): (name, [zone])}; a zone: {key, vel, s, root, corr, g: {generator: value}}"""
     b = open(path, "rb").read(); at = {}
     def walk(o, e):
         while o + 8 <= e:
@@ -59,14 +50,11 @@ def font(path):
 
 cents = lambda x: 2 ** (x / 1200)
 def resample(x, frm):
-    """to 44.1 kHz through the spectrum: exact for whole recordings"""
     if frm == RATE: return x
     pad = 2048; y = np.concatenate([np.zeros(pad), x, np.zeros(pad)]); n = len(y); m = int(round(n * RATE / frm)); X = np.fft.rfft(y); Y = np.zeros(m // 2 + 1, complex); k = min(len(X), len(Y)); Y[:k] = X[:k]; return np.fft.irfft(Y, m)[int(round(pad * RATE / frm)):][:int(round(len(x) * RATE / frm))] * m / n
 def loud(x):
-    """power in dB as the ear weighs it (A), over the loudest half second or so"""
     x = x[:int(RATE * 0.6)]; X = np.abs(np.fft.rfft(x * np.hanning(2 * len(x))[len(x):])) ** 2; f = np.fft.rfftfreq(len(x), 1 / RATE) ** 2; w = (12194 ** 2 * f * f / ((f + 20.6 ** 2) * np.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) * (f + 12194 ** 2))) ** 2; side = lambda p: 10 * math.log10(p / len(x) ** 2 * 4 + 1e-12); return (side((X * w).sum()) + side(X[f > 35 ** 2].sum())) / 2   # half as an ear weighs it, half as it is: weighed alone, low notes would need too much level
 def off(x, hz, partials=(1, 2, 3, 4)):
-    """by how many cents a recording is beside the pitch it should have: the middle of each partial's peak (a vibrato or a section makes it broad), the strong ones counting more"""
     a = int(RATE * min(0.12, len(x) / RATE / 4)); y = x[a:a + int(RATE * 1.6)]; n = 1 << 18; at = power = 0
     if len(y) < RATE * 0.05: return None
     X = np.abs(np.fft.rfft(y * np.hanning(len(y)), n)) ** 2; f = np.arange(len(X)) * RATE / n
@@ -76,17 +64,13 @@ def off(x, hz, partials=(1, 2, 3, 4)):
         w = near(hz * h, 60); k = w.start + int(np.argmax(X[w])); w = near(k * RATE / n, 45); p = X[w].sum(); at += p * 1200 * math.log2((X[w] * f[w]).sum() / p / hz / h); power += p
     return at / power if power else None
 def clear(x):
-    """without what no speaker plays: the rumble under 20 Hz and a wave that does not lie around zero"""
     n = len(x); X = np.fft.rfft(np.concatenate([x, x[::-1]])); f = np.fft.rfftfreq(2 * n, 1 / RATE); return np.fft.irfft(X * np.clip((f - 14) / 8, 0, 1), 2 * n)[:n]
 def held(x, a, b, seconds=2.2):
-    """a recording as it sounds when it is held"""
     if b is None or b / RATE > seconds: return x
     t = np.arange(int(seconds * RATE)); p = np.where(t < b, t, a + (t - a) % (b - a)); return np.interp(p, np.arange(len(x)), x)
 def seam(x, a, b):
-    """how much a wave jumps where its loop closes, against how much it bends anyway around there"""
     g = np.arange(-400, 400); p = b + g; p = np.where(g < 0, p, a + g % max(b - a, 1)); y = np.interp(p, np.arange(len(x)), x); d = np.abs(np.diff(y, 2)); return d[380:420].max() / (np.sort(d)[int(len(d) * 0.98)] * 0.5 + np.sort(d)[len(d) // 2] + 1e-6)
 def mend(x, a, b, hz):
-    """a loop that clicks: its end moved to where the wave fits best, and then led over into the start"""
     mono = x.mean(0); was = max(seam(c, a, b) for c in x)
     if was < 3: return x, a, b
     n = np.arange(len(mono)); per = RATE / hz; w = np.arange(-min(per, 300), min(per, 300)); like = np.interp(a + w, n, mono); tries = np.arange(max(-per * (0.75 if b - a > per * 12 else 0.03), a - b + 30), per * 0.03, 0.1)   # a loop of a few waves keeps its length, or it would change the pitch; best = min(tries, key=lambda k: float(((np.interp(b + k + w, n, mono) - like) ** 2).sum())); b = b + float(best)
@@ -98,7 +82,6 @@ def mend(x, a, b, hz):
     for c in range(len(y)): y[c, k] = np.interp(a + (k - b) % (b - a), n, x[c])
     return y, a, b
 def loop_in(x, at, hz):
-    """a loop near the end of a recording that is cut short: two places where the wave looks the same, the level between them evened out, the end faded into the start. Returns (x, from, to, dB a second)"""
     chans = x; mono = x.mean(0); per = RATE / hz; w = int(max(0.03 * RATE, 3 * per)); end = at - w; best = (-9, 0)
     for n in range(int(0.35 * RATE), int(min(0.9 * RATE, end * 0.5)), max(int(per / 24), 1)):
         a = mono[end - n - w // 2:end - n + w // 2]; b = mono[end - w // 2:end + w // 2]; c = float(a @ b / math.sqrt((a @ a) * (b @ b) + 1e-20))

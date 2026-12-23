@@ -1,4 +1,3 @@
-// node --test studio/test/tools/sounds-own.test.mjs   the person's own samples without a page: what kind a file is, its hits and beats, as a hit, an instrument, a loop, cut into hits
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

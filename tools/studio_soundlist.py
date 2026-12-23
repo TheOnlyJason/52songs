@@ -1,8 +1,3 @@
-"""The table behind the studio's sound library; tools/studio_sounds.py measures it and writes studio/src/sounds/library.json.
-
-Each entry: id, name, kind, tags, length, layers. Written at 120 beats a minute (a beat is half a second): the page keeps the seconds of a sound at every tempo.
-Levels are only the balance of the layers: the tool makes all sounds of a kind equally loud. A layer: synth or *sample, how it follows the length of the note
-(s: held as long as the note, r: dies away in proportion to it, x: always the same), level, arguments. dn: semitones, dt: beats later."""
 S = []; KIND = None
 def L(y, m, amp, a, **k): return dict(y=y, m=m, amp=amp, a=a, **k)
 def add(id, name, tags, length, *layers, **more): S.append(dict(id=id, name=name, kind=KIND, tags=tags.split(), len=length, layers=list(layers), **more))
@@ -23,7 +18,6 @@ def tr(name, note=None, amp=0.8, **a): return L("sc808_" + name, "x", amp, a, **
 def smp(name, amp=1.0, **a): return L("*" + name, "x", amp, a)       # the tool fills in the player for one channel or two
 def at(la, dt): return {**la, "dt": dt}
 
-# ------------------------------------------------------------------ low end
 kind("808")
 add("808-deep", "Deep 808", "sub long round trap dark clean", 2, boom(drop=22, drop_time=.09, click=.08, curve=-3))
 add("808-dirty", "Dirty 808", "sub long distorted trap loud", 2, boom(drop=24, drop_time=.08, click=.2, drive=.55, second=.12, cutoff=96, curve=-3))
@@ -71,7 +65,6 @@ add("bass-wobble", "Wobbling bass", "dubstep moving bright", 1, va(amp=.6, saw=.
 add("bass-hollow", "Hollow bass", "deep house round dark woody", .5, va("r", .8, release=.8, saw=0, pulse=.9, pw=.5, sub=.4, cutoff=66, env=18, fd=.1, track=.6, detune=0, width=0))
 add("bass-gritty", "Gritty bass", "industrial rock distorted dirty", 1, L("bass_highend", "s", 1.4, dict(attack=.004, sustain=.86, release=.12, cutoff=92, res=.4, drive=2)), L("studio_boom", "s", .8, dict(attack=.004, sustain=.88, release=.1, drop=0, click=0, second=.2)))
 
-# ------------------------------------------------------------------ drums
 kind("kick")
 for id, name, tags, a in [
     ("kick-tight", "Tight kick", "pop rock short acoustic punchy", smp("drum_heavy_kick")), ("kick-house", "House kick", "dance punchy club", smp("bd_haus")), ("kick-boom", "Boom kick", "deep long trap 808", smp("bd_boom")), ("kick-soft", "Soft kick", "round gentle acoustic lofi", smp("drum_bass_soft")),
@@ -125,7 +118,6 @@ for id, name, tags, a in [
     ("shaker-soft", "Shaker", "soft air groove", metal(release=.14, attack=.04, metal=0, noise=.8, low=5000, high=13000, grain=4000, tick=0, width=.4)), ("shaker-808", "Maracas", "drum machine short latin", tr("maracas")), ("shaker-egg", "Egg shaker", "small bright short", metal(release=.08, attack=.02, metal=0, noise=.9, low=7500, high=17000, grain=6000, tick=0)), ("shaker-cabasa", "Cabasa", "beads latin crisp", metal(release=.1, attack=.012, metal=.1, noise=1, low=6000, high=16000, grain=2500, tick=.1)), ("shaker-tamb", "Tambourine", "jingle bright pop soul", metal(release=.35, metal=.9, noise=.4, low=6500, high=18000, ring=.6, ring_hz=8800, grain=300, dn=7)), ("shaker-sand", "Sand shaker", "dark lofi soft slow", metal(release=.24, attack=.07, metal=0, noise=.8, low=2500, high=7000, grain=3000, tick=0)), ("shaker-guiro", "Guiro", "latin scrape rattle", metal(release=.3, attack=.03, metal=0, noise=1.4, low=2200, high=8000, grain=75, tick=0, curve=-2))]:
     add(id, name, tags, .125, a)
 
-# ------------------------------------------------------------------ keys and chords
 kind("piano")
 add("piano-soft", "Soft piano", "acoustic warm ballad", 1, L("piano", "r", 1.1, dict(vel=.35, hard=.25, release=1.4)))
 add("piano-bright", "Bright piano", "acoustic pop clear", 1, L("piano", "r", 1.0, dict(vel=.8, hard=.6, release=1.2)))
@@ -202,7 +194,6 @@ add("bell-celesta", "Celesta", "magic soft high film", 1, bar(release=1.8, r2=4,
 add("bell-bowl", "Singing bowl", "meditation long shimmer", 4, bar(release=9, attack=.02, r2=2.71, l2=.5, d2=.8, r3=5.15, l3=.25, d3=.5, r4=1.003, l4=.7, d4=1, knock=.02, trem=.1, trem_rate=.8))
 add("bell-steel", "Steel pan", "caribbean tropical metal", .5, fm("x", .5, release=1.4, r1=2, i1=1.3, i1s=.2, d1=.25, c2=2, r2=1, i2=.8, l2=.4, d2=.5, det=4))
 
-# ------------------------------------------------------------------ leads, winds, voices
 kind("lead")
 add("lead-saw", "Saw lead", "bright wide pop", .5, L("dsaw", "s", .42, dict(attack=.01, sustain=.4, release=.1, cutoff=112, detune=.12)))
 add("lead-square", "Square lead", "retro game hollow", .5, L("pulse", "s", .4, dict(attack=.005, sustain=.42, release=.08, cutoff=108, pulse_width=.35)))
@@ -248,7 +239,6 @@ add("wind-reed", "Synth clarinet", "hollow woody round", 1, va(amp=.6, attack=.0
 add("wind-sax", "Synth sax", "smoky nasal 80s", 1, va(amp=.5, attack=.04, release=.12, saw=.9, pulse=.4, pw=.3, cutoff=90, res=.35, env=8, fa=.05, fd=.3, noise=.05, vib=.2, drive=.2, detune=2, width=.1, bend=-1, bend_time=.05))
 add("wind-ocarina", "Ocarina", "pure game folk round", 1, va(amp=.7, attack=.025, release=.08, saw=0, tri=.9, noise=.03, cutoff=90, vib=.1, detune=0, width=0))
 
-# ------------------------------------------------------------------ effects and textures
 kind("fx")
 add("fx-riser", "Noise riser", "build up tension sweep long", 8, air(amp=.5, attack=7.6, release=.4, curve=-6, cut0=60, cut1=124, q=.5, bend=2))
 add("fx-riser-short", "Short riser", "build up sweep quick", 4, air(amp=.5, attack=3.8, release=.2, curve=-6, cut0=66, cut1=126, q=.4, bend=2))
@@ -289,7 +279,6 @@ add("loop-industrial", "Industrial loop", "machine drums hard", 2, smp("loop_ind
 add("loop-mika", "Deep house loop", "chords beat warm", 16, smp("loop_mika"), beats=16)
 add("loop-breakbeat", "Heavy break", "drum break hiphop", 4, smp("loop_breakbeat"), beats=4)
 
-# ------------------------------------------------------------------ real instruments, recorded note by note (tools/studio_instruments.py)
 def inst(name): return "*real_" + name.replace("-", "_")
 def real(name, length=1, attack=.002, release=.12, amp=1.0, **a): return L(inst(name), "s", amp, dict(attack=attack * 2, sustain=round(max(length - attack * 2, 0), 4), release=release * 2, **a))   # attack and release in seconds; it rings on after the end of the note
 def drum(name, key, seconds=2.0, **a): return L(inst(name), "x", 1.0, dict(key=key, attack=.0005, sustain=seconds * 2, release=.08, **a))

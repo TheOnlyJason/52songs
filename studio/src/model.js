@@ -1,5 +1,6 @@
 // The project being edited: undo history, and every edit as a pure function (project, ...) -> project.
 // Projects are never changed in place; unchanged parts are shared between versions, so undo is cheap and `===` finds changes.
+import { linesIn, linesOut, linesOver } from './mixer/lines.js';
 import { isPitched, runOf } from './compile.js';
 import * as B from './bend.js';
 import { barBeat, barOf, noteName, parseKey } from './theory.js';
@@ -40,12 +41,12 @@ export class Model {
   tell(change) { for (const fn of [...this.subs]) fn(change); }
   /**
    * One undoable step. `fn(project)` returns the next project (or the same one for "nothing changed").
-   * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys). whole: another version takes the place of this one. quiet: a tool did it and says so itself. take: the number of the take (takes/) that this step is.
+   * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys); long: however far apart (a recording). whole: another version takes the place of this one. quiet: a tool did it and says so itself. take: the number of the take (takes/) that this step is.
    */
-  edit(label, fn, { merge, whole, quiet, take } = {}) {
+  edit(label, fn, { merge, long, whole, quiet, take } = {}) {
     const prev = this.project, next = typeof fn === 'function' ? fn(prev) : fn;
     if (!next || next === prev) return false;
-    const now = Date.now(), join = merge && this.last && this.last.merge === merge && now - this.last.at < 1000;
+    const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000);
     if (!join) { this.past.push({ project: prev, label, ...(take ? { take } : {}) }); this.depth++; if (this.past.length > 300) this.past.shift(); }
     this.future = []; this.project = next; this.last = { merge, at: now };
     this.tell({ kind: 'edit', label, prev, whole, quiet, take }); return true;
@@ -115,7 +116,7 @@ export const removeClips = (p, which) => { const s = ids(which); return { ...p, 
 export const shift = (tr, d) => Math.min(Math.max((tr || 0) + d, -48), 48);
 export const transposeClips = (p, which, semitones) => setClips(p, which, c => ({ ...c, tr: shift(c.tr, semitones) }));
 const later = (c, d) => c.w === undefined ? {} : { w: Math.max(round(c.w + d), 0) };
-/** Fades of a recording's block, in beats: `fi` in, `fo` out. A cut inside a fade leaves each piece its part of the same slope: `fa` of the fade in lie before the block, `fz` of the fade out behind it */
+/** Fades of a block, in beats: `fi` in, `fo` out. A cut inside a fade leaves each piece its part of the same slope: `fa` of the fade in lie before the block, `fz` of the fade out behind it */
 export const faded = c => { if (!c.fi && !c.fo) return c; const o = { ...c }; if (!((c.fi || 0) - (c.fa || 0) > EPS)) o.fi = o.fa = 0; if (!((c.fo || 0) - (c.fz || 0) > EPS)) o.fo = o.fz = 0; for (const k of ['fi', 'fo', 'fa', 'fz']) if (o[k]) o[k] = round(o[k]); return tidy(o); };
 /** how loud a block is x beats after its start because of its fades, 0..1 */
 export const fadeAt = (c, x) => { const k = v => Math.min(Math.max(v, 0), 1); return Math.min(c.fi ? k((x + (c.fa || 0)) / c.fi) : 1, c.fo ? k((c.len - x + (c.fz || 0)) / c.fo) : 1); };
@@ -133,9 +134,21 @@ export const roots = p => new Set(Object.values(p.samples).filter(s => s.of).map
 /** the song without its recordings, for files that can only hold notes */
 export const notesOnly = p => { const own = new Set(p.tracks.filter(t => t.kind === 'audio').map(t => t.id)); if (!own.size) return p; const pats = new Set(p.patterns.filter(q => own.has(q.track)).map(q => q.id)); return { ...p, tracks: p.tracks.filter(t => !own.has(t.id)), patterns: p.patterns.filter(q => !pats.has(q.id)), clips: p.clips.filter(c => !pats.has(c.p)) }; };
 /** fade in ('fi') or out ('fo') over so many beats; the other fade gives way */
-export const fadeClips = (p, which, side, beats) => setClips(p, which, c => { if (trackOf(p, c.id)?.kind !== 'audio') return c; const seen = side === 'fi' ? fadeIn(c) : fadeOut(c), v = round(Math.min(Math.max(typeof beats === 'function' ? beats(seen, c) : beats, 0), c.len)), other = side === 'fi' ? 'fo' : 'fi', rest = side === 'fi' ? fadeOut(c) : fadeIn(c), room = c.len - v; return faded({ ...c, [side]: v, [side === 'fi' ? 'fa' : 'fz']: 0, ...(rest > room + EPS ? { [other]: room, [other === 'fi' ? 'fa' : 'fz']: 0 } : {}) }); });
+export const fadeClips = (p, which, side, beats) => setClips(p, which, c => { const seen = side === 'fi' ? fadeIn(c) : fadeOut(c), v = round(Math.min(Math.max(typeof beats === 'function' ? beats(seen, c) : beats, 0), c.len)), other = side === 'fi' ? 'fo' : 'fi', rest = side === 'fi' ? fadeOut(c) : fadeIn(c), room = c.len - v; return faded({ ...c, [side]: v, [side === 'fi' ? 'fa' : 'fz']: 0, ...(rest > room + EPS ? { [other]: room, [other === 'fi' ? 'fa' : 'fz']: 0 } : {}) }); });
 /** a recording's block plays another take. tk: {k: which one, at: where in the sound each begins}; a piece of a block goes to the same place in the other take */
 export const chooseTake = (p, which, k) => setClips(p, which, c => { const at = c.tk?.at; if (!at || at[k] === undefined || k === c.tk.k) return c; const len = patternOf(p, c.id).len, off = Math.min(Math.max((c.off || 0) + at[k] - at[c.tk.k], 0), len - 0.05); return faded({ ...c, off: round(off), len: round(Math.min(c.len, len - off)), tk: { ...c.tk, k } }); });
+/** the pieces that show one recording of several takes in its place, in order: {ids, from, to: the part that was repeated, at, k: takes by piece}; null for anything else. A piece that was moved elsewhere is another one */
+export function takesOf(p, id) {
+  const zero = c => c.t - (c.off || 0) + c.tk.at[c.tk.k], me = index(p).clips.get(id); if (!me?.tk) return null; const from = round(zero(me)), { at } = me.tk, own = p.clips.filter(c => c.p === me.p && c.tk && c.tk.at.length === at.length && Math.abs(zero(c) - from) < 2e-3).sort((a, b) => a.t - b.t);
+  return { ids: own.map(c => c.id), from, to: round(from + (at.length > 1 ? at[1] - at[0] : patternOf(p, id).len - at[0])), at, k: own.map(c => c.tk.k) };
+}
+/** between beats a and b this recording plays take k, as far as that one was sung; pieces that go on in the same take become one again */
+export function takeFor(p, id, a, b, k) {
+  const g = takesOf(p, id); if (!g || g.at[k] === undefined) return p; b = Math.min(b, round(g.from + patternOf(p, id).len - g.at[k])); if (b - a < 0.05) return p; let q = p; for (const at of [a, b]) q = splitClips(q, takesOf(q, id).ids, at)[0];
+  const x = index(q).clips; q = chooseTake(q, takesOf(q, id).ids.filter(i => { const c = x.get(i); return c.t > a - EPS && c.t + c.len < b + EPS; }), k); let last = null; const gone = new Set(), now = new Map(), feel = c => JSON.stringify([c.tk.k, c.g ?? 1, c.tr || 0, Boolean(c.mute), c.bus || 0]);
+  for (const i of takesOf(q, id).ids) { const c = index(q).clips.get(i); if (last && Math.abs(last.t + last.len - c.t) < 2e-3 && Math.abs((last.off || 0) + last.len - (c.off || 0)) < 2e-3 && feel(last) === feel(c) && joined(last, c)) { last = tidy({ ...last, len: round(c.t + c.len - last.t), fo: c.fo || 0, fz: c.fz || 0 }); now.set(last.id, last); gone.add(i); } else last = c; }
+  return { ...q, clips: q.clips.filter(c => !gone.has(c.id)).map(c => now.get(c.id) || c) };
+}
 /** a recording's blocks on another row for recordings, or on a new one (track null, name). Returns [project, track id] */
 export function rowClips(p, which, track, name) {
   const s = ids(which), x = index(p), own = [...s].map(i => x.clips.get(i)).filter(c => c && trackOf(p, c.id).kind === 'audio'); if (!own.length) return [p, track]; let q = p, to = track; const made = new Map();
@@ -148,7 +161,7 @@ export function resizeClip(p, id, edge, beat, min = 0.25) {
   const sound = trackOf(p, id)?.kind === 'audio', least = sound ? Math.min(min, 0.05) : min;   // a recording does not start again: its block ends where the sound does
   return setClips(p, id, c => {
     if (edge === 'r') { const l = round(Math.max(sound ? Math.min(beat - c.t, len - (c.off || 0)) : beat - c.t, least)); return X.resized(faded({ ...c, len: l, ...(c.fz ? { fz: Math.max(c.fz - (l - c.len), 0) } : {}) }), c); }   // the rest of a fade that was cut stays where it is in the sound; a whole one goes with the edge
-    const t = round(Math.max(Math.min(beat, c.t + c.len - least), 0, sound ? c.t - (c.off || 0) : 0)), d = t - c.t; if (sound) return X.resized(faded({ ...c, t, len: round(c.len - d), off: round((c.off || 0) + d), ...(c.fa ? { fa: Math.max(c.fa + d, 0) } : {}), ...later(c, d) }), c); return X.resized({ ...c, t, len: round(c.len - d), off: mod((c.off || 0) + d, len), ...later(c, d) }, c);
+    const t = round(Math.max(Math.min(beat, c.t + c.len - least), 0, sound ? c.t - (c.off || 0) : 0)), d = t - c.t; if (sound) return X.resized(faded({ ...c, t, len: round(c.len - d), off: round((c.off || 0) + d), ...(c.fa ? { fa: Math.max(c.fa + d, 0) } : {}), ...later(c, d) }), c); return X.resized(faded({ ...c, t, len: round(c.len - d), off: mod((c.off || 0) + d, len), ...(c.fa ? { fa: Math.max(c.fa + d, 0) } : {}), ...later(c, d) }), c);
   });
 }
 /** copies shifted by dt; returns [project, ids of the copies] */
@@ -390,30 +403,30 @@ const part = (p, w, at) => atEdge(p, at) ? side(span(w), at, p.bar) : w[0] > at 
 export function heal(p) {
   const gone = new Set(), grown = new Map(), like = c => JSON.stringify([c.p, c.tr || 0, c.g ?? 1, Boolean(c.mute), c.bus || null]);
   for (const c of inOrder(p.clips.filter(k => k.cut))) {
-    const x = p.clips.map(k => grown.get(k.id) || k).find(k => k.id !== c.id && !gone.has(k.id) && Math.abs(k.t + k.len - c.t) < EPS && like(k) === like(c) && (trackOf(p, c.id).kind === 'audio' ? Math.abs((k.off || 0) + k.len - (c.off || 0)) < 2e-3 && joined(k, c) : mod((k.off || 0) + k.len - (c.off || 0), index(p).pats.get(c.p).len) < EPS));
+    const x = p.clips.map(k => grown.get(k.id) || k).find(k => k.id !== c.id && !gone.has(k.id) && Math.abs(k.t + k.len - c.t) < EPS && like(k) === like(c) && (trackOf(p, c.id).kind === 'audio' ? Math.abs((k.off || 0) + k.len - (c.off || 0)) < 2e-3 && joined(k, c) : joined(k, c) && mod((k.off || 0) + k.len - (c.off || 0), index(p).pats.get(c.p).len) < EPS));
     if (x) { gone.add(c.id); const y = grown.get(c.id) || c; grown.set(x.id, X.dress(tidy({ ...x, len: round(x.len + y.len), fo: y.fo, fz: y.fz }), X.joined(x.e, y.e, x.len))); }
   }
   return gone.size ? { ...p, clips: p.clips.filter(c => !gone.has(c.id)).map(c => grown.get(c.id) || c) } : p;
 }
 export function insertTime(p, at, len) {
-  const q = cutAt(p, at), mv = t => t >= at - EPS ? round(t + len) : t;
+  const q = linesIn(cutAt(p, at), at, len), mv = t => t >= at - EPS ? round(t + len) : t;
   return { ...q, ...(q.times ? { times: X.open(q.times, at, len) } : {}), length: q.length + len, clips: inOrder(q.clips.map(c => sideOf(q, c, at) > 0 ? { ...c, t: round(c.t + len) } : c)), sections: q.sections.map(s => ({ ...s, t: mv(s.t) })),
     tracks: windows(q, on => on.map(w => { const k = part(p, w, at); return [k > 0 ? round(w[0] + len) : w[0], k >= 0 ? round(w[1] + len) : w[1]]; })) };
 }
 export function removeTime(p, at, len) {
-  const end = at + len, q = cutAt(cutAt(p, at), end), mv = t => t >= end - EPS ? round(t - len) : Math.min(t, at), gone = t => t >= at - EPS && t < end - EPS;
+  const end = at + len, q = linesOut(cutAt(cutAt(p, at), end), at, len), mv = t => t >= end - EPS ? round(t - len) : Math.min(t, at), gone = t => t >= at - EPS && t < end - EPS;
   return { ...q, ...(q.times ? { times: X.close(q.times, at, len) } : {}), length: Math.max(q.length - len, q.bar), clips: inOrder(q.clips.filter(c => !(sideOf(q, c, at) > 0 && sideOf(q, c, end) < 0)).map(c => sideOf(q, c, end) > 0 ? { ...c, t: Math.max(round(c.t - len), 0) } : c)), sections: q.sections.filter(s => !gone(s.t)).map(s => ({ ...s, t: mv(s.t) })),
     tracks: windows(q, on => on.filter(w => !(part(p, w, at) > 0 && part(p, w, end) < 0)).map(w => part(p, w, end) > 0 ? [Math.max(round(w[0] - len), 0), round(w[1] - len)] : part(p, w, at) < 0 ? w : [mv(w[0]), mv(w[1])])) };
 }
 function copyRange(p, at, len) {
   const end = at + len, q = cutAt(cutAt(p, at), end);
-  return { clips: q.clips.filter(c => within(c, at, end, q.bar)), sections: q.sections.filter(s => s.t >= at - EPS && s.t < end - EPS), on: q.tracks.map(t => t.fx.map(u => (u.on || []).filter(w => within(span(w), at, end, q.bar)))), times: X.taken(q.times || [], at, len), at };
+  return { clips: q.clips.filter(c => within(c, at, end, q.bar)), sections: q.sections.filter(s => s.t >= at - EPS && s.t < end - EPS), on: q.tracks.map(t => t.fx.map(u => (u.on || []).filter(w => within(span(w), at, end, q.bar)))), times: X.taken(q.times || [], at, len), at, len, from: p };
 }
 const copyId = (id, k) => k ? `${id.replace(/~\d+$/, '')}~${k}` : id;
 function pasteRange(p, at, r, k = 0) {
   const d = at - r.at, sh = t => Math.max(round(t + d), 0), taken = new Set(p.clips.map(c => c.id)), name = c => { let id = copyId(c.id, k); if (taken.has(id)) id = uid('c'); taken.add(id); return id; };
-  return { ...p, ...(r.times.length ? { times: X.grown([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: sh(c.t) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
-    tracks: p.tracks.map((t, i) => r.on[i].some(o => o.length) ? { ...t, fx: t.fx.map((u, j) => r.on[i][j].length ? { ...u, on: [...u.on, ...r.on[i][j].map(([a, b]) => [sh(a), sh(b)])].sort((x, y) => x[0] - y[0]) } : u) } : t) };
+  return linesOver({ ...p, ...(r.times.length ? { times: X.grown([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: sh(c.t) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
+    tracks: p.tracks.map((t, i) => r.on[i].some(o => o.length) ? { ...t, fx: t.fx.map((u, j) => r.on[i][j].length ? { ...u, on: [...u.on, ...r.on[i][j].map(([a, b]) => [sh(a), sh(b)])].sort((x, y) => x[0] - y[0]) } : u) } : t) }, r.from, r.at, r.len, at);
 }
 /** once more, right after it. The copy knows its section (`i`) and its number (`k`), and so do its blocks: their names end in ~k */
 export function repeatSection(p, i) {

@@ -1,0 +1,10 @@
+const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
+const lit = (page, view, act) => page.evaluate(async ([view, act]) => { const v = studio.views[view], l = v.layers.find(x => x.constructor.name === 'Glow'); (0, eval)(act)(studio); const n = l.ids.size; await new Promise(r => setTimeout(r, 600)); let frames = 0; const was = v.render.bind(v); v.render = () => { frames++; was(); }; await new Promise(r => setTimeout(r, 300)); delete v.render; return { n, after: l.ids.size, frames }; }, [view, act]);
+(async () => {
+  let t = await open({ width: 1366, height: 768 }), { page } = t; await page.waitForFunction(() => window.studio?.booted);
+  let r = await lit(page, 'song', 'a => { a.select([a.project.clips[3].id]); a.do.blocks.nudge(1, true); }'); ok(r.n === 1 && !r.after && !r.frames, `a block that lands lights up once, then all is still (${JSON.stringify(r)})`);
+  r = await lit(page, 'song', 'a => a.undo()'); ok(r.n === 1, 'undo shows where'); r = await lit(page, 'notes', 'a => { const c = a.index.lanes.get("bass")[2]; a.select([c.id]); a.set({ notes: new Set([a.index.pats.get(c.p).notes[0].i]) }); a.do.notes.pitch(1); }'); ok(r.n === 1 && !r.frames, `one changed note (${JSON.stringify(r)})`);
+  r = await lit(page, 'song', 'a => a.edit("all", p => ({ ...p, clips: p.clips.map(c => ({ ...c, tr: 1 })) }))'); ok(r.n === 0, 'a change of everything does not flash everywhere'); ok(!t.errors.length, `no errors ${t.errors}`);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); r = await lit(page, 'song', 'a => { a.select([a.project.clips[3].id]); a.do.blocks.nudge(1, true); }'); const quiet = await page.evaluate(() => { studio.shell.show('jam'); return getComputedStyle(document.querySelector('#tool')).animationName; }); ok(r.n === 0 && quiet === 'none', 'with reduced motion nothing moves by itself'); await t.close();
+  console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

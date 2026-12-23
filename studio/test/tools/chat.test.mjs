@@ -1,4 +1,3 @@
-// node --test studio/test/tools/chat.test.mjs   Claude in the panel, without a page: how the song is described, what "this" means, the tools, what becomes of a change
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -81,4 +80,7 @@ test('found by fresh eyes: long lists, signs, levels, the last line', async () =
 test('a section where an instrument is much softer than in its sisters stands out in the question', () => {
   const p = apply(one, [{ op: 'level', tracks: 'Lead vocal', bars: 'Chorus 2', db: -9 }]).project, ask = q => situation(q, { words: "why isn't Chorus 2 working?", aim: aim(q, {}) }).text; assert.match(ask(p), /Chorus 2: Lead vocal is written 9 dB softer than in Chorus 1, Chorus 3/); assert.doesNotMatch(ask(one), /STANDS OUT/); assert.deepEqual(uneven(one), []); assert.deepEqual(uneven(twelve), []);
   assert.match(ask(apply(one, [{ op: 'clear', tracks: 'Drums', bars: '84-92' }]).project), /Chorus 2: Drums plays in only 8 of 17 bars/);
+});
+test('levels of whole blocks, sounds and "the chorus" are in the question', () => {
+  const p = apply(one, [{ op: 'level', tracks: 'Bass', bars: 'Chorus 1', db: 3 }]).project, ask = situation(p, { words: 'is the bass equally loud in all choruses?', aim: aim(p, {}) }).text; assert.match(ask, /Bass[^\n]*\n\(on top of the notes, whole blocks: [^\n]*\+3 dB in bars 3[56]/); assert.match(standing(), /unless one is selected or they say "this chorus"/); assert.match(overview(M.setTrack(one, 'bass', { sound: 'reese' })), /- Bass: .*sound reese/);
 });

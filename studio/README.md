@@ -23,6 +23,7 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
                                                 # saving versions offline away files odds beside phone thumbs fingers sideways
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
+node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it (logs in test/out/all)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
@@ -114,12 +115,33 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
 | `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
+| `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
+| `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
+| `glow.js` | what lands or changes lights up once in timeline and piano roll |
+| `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); used only when they fit the song as it is loaded |
 | `store.js` | saving: page database, copy in the browser |
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
 | `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
 | `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ jam/` | one folder per tool (`studio/PLAN.md`) |
 | `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`) |
+
+**Speed.** What is to be seen first comes first: `index.html` with `style.css`, then `main.js`, its modules and the song; when the song is on the screen the
+tools and their styles (`tools.js`); when they are in, what Play will need (`warm()` in `engine.js`: the engine, the synths, the sounds of this song), unless the
+browser is told to save data. Browsers find modules one behind the other, so the build writes the list of all of them into `dist/index.html` (`ahead()` in
+`studio_build.py`) and puts `style.css` into it: nobody has to keep that. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
+engine is packed (raw deflate) and Sonic Pi's samples are FLAC, both as base64 in `.txt`, because `.bin` and `.flac` do not reach everybody the page is shared with:
+about half the size, the same numbers (`test/tools/sound-files.cjs`).
+While nothing happens nothing works or paints: `test/tools/rest.cjs` counts frames, timers and changes with every tool open.
+
+**Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);
+the tool at the side is kept by `shell.js`. Tests open the page as somebody who has been here; `open({fresh: true})` is a newcomer.
+
+**Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
+
+**One look.** Order, groups and short names of the tools at the edge are in `RAIL` (`shell.js`). `style.css` has what all panels share: headings `h3`, the first
+sentence, `.dim`, the one main button `.main`, `--btn`. A tool's own sheet names the tool in every selector; `test/tools/reach.cjs` finds rules that do not, or that hit
+something outside the tool. Motion is short (under 0.35 s), answers something the person did, and is off with `prefers-reduced-motion`.
 
 How a file is made: `renderSong()` runs the same engine in an `OfflineAudioContext` that stops every few milliseconds of sound until the
 engine has loaded, then every half second to take new events. The engine compares its sound clock with the computer's and corrects the

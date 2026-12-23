@@ -1,14 +1,11 @@
-// node studio/test/tools/sounds.cjs [sound|panel]   the Sound Finder in the browser: sounds in the real engine (in tune, as measured, no clicks, silent at the end, nothing in a neighbour's channel, as loud as what they replace), and the panel with mouse, keyboard and finger
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; }, which = process.argv[2];
 async function sound() {
   const t = await open({ path: 'test/sound.html?w=01' }); t.page.setDefaultTimeout(90000); await t.page.waitForFunction(() => window.ready);
   const r = await t.page.evaluate(async () => {
     const [{ play, features, centsOff }, S, M, { renderParts }, N, T] = await Promise.all(['/test/tools/sounds-page.js', '/sounds/index.js', '/model.js', '/render.js', '/sounds/now.js', '/sounds/try.js'].map(x => import(x))), lib = S.load(await (await fetch('/sounds/library.json')).json()), L = await import('/sounds/library.js'), out = {};
-    // three sounds of every kind, spread over the list
     const kinds = {}; for (const s of S.library()) (kinds[s.kind] ||= []).push(s); const pick = Object.values(kinds).flatMap(l => [0, l.length >> 1, l.length - 1].map(i => l[i])).filter(s => !['texture', 'loop'].includes(s.kind) && s.f.len < 2.5).slice(0, 60), ref = s => S.DRUMS.has(s.kind) || s.kind === 'fx' ? 60 : L.REF[s.kind] || 60;
     const got = await play(pick.map(s => ({ id: s.id, voice: s.voice, notes: [[ref(s), s.voice.len, 3.2]] })), lib, (l, r, rate, n, held) => { const f = features(l, r, rate, { held: held + 0.02, note: n }), m = l.map((x, i) => (x + r[i]) / 2); let end = 0, before = 0; for (let i = l.length - 400; i < l.length; i++) end = Math.max(end, Math.abs(l[i])); for (let i = 0; i < 600; i++) before = Math.max(before, Math.abs(l[i])); return { f, end, before, cents: centsOff(m, rate, Math.round(0.06 * rate), Math.round(Math.max(Math.min(f?.len || 0, held) * 0.7, 0.12) * rate), 440 * 2 ** ((n - 69) / 12)) }; });
     out.sounds = pick.map(s => ({ id: s.id, kind: s.kind, was: s.f, ...got[s.id][0] }));
-    // an old bass, snare and pad replaced: as loud as before
     const p = M.prepare(await (await fetch('/songs/w01.json')).json()); await N.listen(p); out.guess = N.now(p, 'bass').guess; const loud = async (q, id) => { const r = await renderParts(q, { from: 140, to: 156, tracks: [id], tail: 0.1 }), f = features(...r.tracks[id], r.rate); return f.db; }; out.level = []; for (const [id, row, s] of [['bass', undefined, 'bass-analog'], ['bass', undefined, '808-deep'], ['drums', 1, 'snare-909'], ['pad', undefined, 'pad-warm']]) { const solo = q => row === undefined ? q : M.setTrack(q, id, { voices: q.tracks.find(t => t.id === id).voices.map(v => v.row === row ? v : { ...v, layers: v.layers.map(l => ({ ...l, amp: 0 })) }) }), [q] = T.placed(p, S.get(s), { track: id, row }); out.level.push([s, await loud(solo(p), id), await loud(solo(q), id)]); }
     return out;
   });

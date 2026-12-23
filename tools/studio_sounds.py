@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""The sound library of the studio: writes studio/src/sounds/library.json (committed) from the table in tools/studio_soundlist.py.
-
-    python3 tools/studio_sounds.py              # measures what is new or changed (studio/.cache/sounds.json remembers the rest), then writes
-    python3 tools/studio_sounds.py --list       # and prints a line for every sound
-    python3 tools/studio_sounds.py bass-acid ...# prints these, with every note that was tried
-
-Every sound is played by the page's own engine (tools/studio_measure.cjs; needs studio/vendor: python3 tools/studio_build.py) at a pitch usual for its kind and
-over its range. From that: `f`, what it is like (studio/src/sounds/measure.js), and its level: all sounds of a kind are equally loud. A sound that is out of
-tune, silent, clicks at its end or never ends is reported. studio/src/sounds/README.md has the format.
-"""
 import functools, hashlib, json, math, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -24,7 +14,6 @@ KINDS = {"808": (33, (24, 48), -12), "sub": (33, (24, 45), -15), "bass": (36, (2
 
 
 def params(key):
-    """names and defaults of a synth, from its compiled definition"""
     path = next(p for p in (f"{DEFS}/{key}.scsyndef", f"{DEFS}/sonic-pi-{key}.scsyndef", f"/usr/share/sonic-pi/synthdefs/compiled/sonic-pi-{key}.scsyndef") if os.path.exists(p)); b = open(path, "rb").read(); w = 4 if b[7] == 2 else 2; o = 11 + b[10]; num = lambda o: int.from_bytes(b[o:o + w], "big")   # two versions of the format
     o += w + 4 * num(o); n = num(o); o += w + 4 * n; n = num(o); o += w; names = []
     for _ in range(n): k = b[o]; names.append(b[o + 1:o + 1 + k].decode()); o += 1 + k + w
