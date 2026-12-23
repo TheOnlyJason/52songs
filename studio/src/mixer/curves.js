@@ -1,6 +1,7 @@
 import { FONT, box, coarse, tag } from '../view.js';
 import { barBeat } from '../theory.js';
 import { fadeAt, fadeClips, fadeIn, fadeOut } from '../model.js';
+import { hush } from '../ui.js';
 import * as L from './lines.js';
 
 const { MIX, MOST } = L, INK = '#f3f7f9', DARK = '#10181d', clamp = (x, a, b) => Math.min(Math.max(x, a), b), per = v => `${Math.round(v * 100)} %`;
@@ -27,7 +28,7 @@ export class Curves {
   get line() { return L.lineOf(this.app.project, this.id); }
   hang() { const v = this.view; if (v && !v.layers.includes(this)) v.layers.push(this); }
   open(id) {
-    const { app } = this; if (app.readOnly) return app.edit(); this.hang(); this.close(); this.id = id; this.at = -1; app.set({ panel: 'song' }); this.view.revealRow(this.row); this.view.scroll.focus({ preventScroll: true });
+    const { app } = this; if (app.readOnly) return app.edit(); this.hang(); this.close(); hush(); this.id = id; this.at = -1; app.set({ panel: 'song' }); this.view.revealRow(this.row); this.view.scroll.focus({ preventScroll: true });
     const bar = this.bar = document.createElement('div'), text = document.createElement('span'), button = (name, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = run; return b; }; bar.className = 'curvebar'; text.textContent = `Volume of ${app.index.tracks.get(id).name}: ${coarse() ? 'tap its row for a point, drag points' : 'click its row for a point, drag points'}`;
     bar.append(text, button('Remove curve', () => { if (this.line.length) this.edit([], 'remove the volume curve'); this.close(); }), button('Done', () => this.close())); this.view.host.append(bar); app.announce?.(`${text.textContent}. Keys: N adds a point, left and right choose one, up and down change it, Delete removes it, Escape ends.`); this.view.redraw();
   }
@@ -76,12 +77,16 @@ export class Curves {
       const l = t.lines?.vol || []; if (t.id !== this.id) { if (l.length) this.stroke(g, v, r, l, INK, 1.5); return; }
       g.fillStyle = '#141b20a8'; g.fillRect(G, v.y(r), W - G, v.rowH - 1); g.fillStyle = '#ffffff30'; g.fillRect(G, Math.round(this.Y(r, 1)), W - G, 1);
     }); g.restore();
-    const m = p.mix?.lines?.vol; if (m?.length) { const y = f => v.mini + v.parts - 3 - (v.parts - 6) * f / MOST; g.save(); g.beginPath(); g.rect(G, v.mini, W - G, v.parts); g.clip(); g.beginPath(); g.moveTo(G, y(L.lineAt(m, v.from))); for (const [b, f] of m) if (v.x(b) >= G) g.lineTo(v.x(b), y(f)); g.lineTo(W, y(L.lineAt(m, v.to))); g.strokeStyle = DARK; g.lineWidth = 3.5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); g.restore(); }
+    const m = p.mix?.lines?.vol; if (m?.length) {
+      g.save(); g.beginPath(); g.rect(G, v.mini, W - G, v.parts); g.clip(); const points = [[v.from, L.lineAt(m, v.from)], ...m.filter(q => q[0] > v.from && q[0] < v.to), [v.to, L.lineAt(m, v.to)]], dark = g.createLinearGradient(v.x(v.from), 0, v.x(v.to), 0);
+      for (const [b, f] of points) dark.addColorStop(clamp((b - v.from) / (v.to - v.from), 0, 1), `rgba(16, 24, 29, ${(0.72 * (1 - Math.min(f, 1))).toFixed(3)})`); g.fillStyle = dark; g.fillRect(G, v.mini, W - G, v.parts); g.restore();
+    }
   }
   shade(g, v, r, c) {
     const Y = v.y(r) + 1, h = v.rowH - 4, X = b => v.x(c.t + b), y = f => Y + h * (1 - f); for (const [a, b] of [[0, fadeIn(c)], [c.len - fadeOut(c), c.len]]) { if (b - a < 0.01) continue; const u = fadeAt(c, a), w = fadeAt(c, b); g.beginPath(); g.moveTo(X(a), y(u)); g.lineTo(X(b), y(w)); g.lineTo(X(b), Y); g.lineTo(X(a), Y); g.closePath(); g.fillStyle = '#10181d8c'; g.fill(); g.beginPath(); g.moveTo(X(a), y(u)); g.lineTo(X(b), y(w)); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
   }
   front(g, v) {
+    this.bar?.classList.toggle('up', this.id !== null && v.y(this.row) + v.rowH > v.H - 70);
     if (!this.id) return; const d = v.drag?.kind === 'point' ? v.drag : null, l = d ? d.line : this.line, r = this.row, { gutter: G, top: T, W, H } = v; if (r < 0) return; g.save(); g.beginPath(); g.rect(G, T, W - G, H - T); g.clip(); this.stroke(g, v, r, l, '#f59d4c', 2);
     l.forEach(([b, f], i) => { const x = v.x(b), y = this.Y(r, f), on = i === (d ? d.i : this.at); if (x < G - 8 || x > W + 8) return; g.beginPath(); g.arc(x, y, on ? 6 : 4.5, 0, 7); g.fillStyle = on ? '#fff' : '#f59d4c'; g.fill(); g.strokeStyle = DARK; g.lineWidth = 1.5; g.stroke(); });
     if (!l.length) { g.font = `600 13px ${FONT}`; const s = 'The same volume all the way', w = g.measureText(s).width + 14; box(g, G + 8, v.y(r) + v.rowH / 2 - 11, w, 22, 4); g.fillStyle = '#141b20d9'; g.fill(); g.fillStyle = INK; g.textAlign = 'left'; g.fillText(s, G + 15, v.y(r) + v.rowH / 2 + 1); } g.restore();
