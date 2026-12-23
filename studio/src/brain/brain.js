@@ -34,7 +34,7 @@ export class Brain {
   setChord(bar, name) { return this.write(name === null ? 'chord as the notes say' : `chord ${name}`, p => fix.setChord(p, bar, name)); }
   setKind(section, kind) { return this.write('kind of a section', p => fix.setKind(p, section, kind)); }
   setPart(track, part) { return this.write('part of an instrument', p => fix.setPart(p, track, part)); }
-  get corrections() { return this.app.project ? fix.corrections(this.app.project, this.app.model?.original) : []; }
+  get corrections() { return this.app.project ? fix.corrections(this.app.project) : []; }
   kindMenu(i) { const s = this.facts.sections[i]; return [{ title: `${s.name} is` }, ...Object.entries(KINDS).map(([k, label]) => ({ label, on: s.kind === k, run: () => this.setKind(i, k) })), ...(s.by ? ['-', { label: 'As its name says', on: false, run: () => this.setKind(i, null) }] : [])]; }
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }

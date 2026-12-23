@@ -2,6 +2,7 @@
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
 import * as M from './model.js';
 import { LOUD, counts, fromText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
 
 const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new Error(text); };
@@ -237,7 +238,7 @@ export const OPS = {
   tempo(p, o) { const v = round(number(o, 'bpm', 40, 260, 'beats per minute')); return { p: M.setSong(p, { bpm: v }), text: `Tempo ${p.bpm} to ${v} BPM`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] }; },
   key(p, o) {
     const by = number(o, 'by', -12, 12, 'a number of semitones'), k = parseKey(p.key), mode = p.key.trim().replace(/^\S+\s*/, '') || 'major'; if (!by || !Number.isInteger(by)) say('"by" has to be a whole number that is not 0'); let q = p; for (const t of p.tracks) if (t.kind === 'notes') q = M.setTrack(q, t.id, { tr: M.shift(t.tr, by) });
-    const name = `${KEYS[/^(minor|dorian|phrygian|harmonic minor)$/i.test(mode) ? 'minor' : 'major'][((k.tonic + by) % 12 + 12) % 12]} ${mode}`; return { p: M.setSong(q, { key: name }), text: `The whole song ${M.step(by)}: now in ${name} (drums and effects stay)`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] };
+    const name = `${KEYS[/^(minor|dorian|phrygian|harmonic minor)$/i.test(mode) ? 'minor' : 'major'][((k.tonic + by) % 12 + 12) % 12]} ${mode}`; return { p: transposed(M.setSong(q, { key: name }), by), text: `The whole song ${M.step(by)}: now in ${name} (drums and effects stay)`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] };
   },
   repeat_section(p, o) { const i = one(p, o.section ?? o.bars), s = p.sections[i], q = M.repeatSection(p, i); return { p: q, text: `${s.name} plays once more right after it`, spans: [{ from: s.t + s.len, to: s.t + 2 * s.len }], moved: true }; },
   remove_section(p, o) { const i = one(p, o.section ?? o.bars), s = p.sections[i]; if (p.sections.length < 2) say('It is the only section'); const at = Math.max(s.t - 4 * p.bar, 0); return { p: M.removeSection(p, i), text: `${s.name} taken out`, spans: [{ from: at, to: s.t + 4 * p.bar }], moved: true }; },
@@ -248,12 +249,13 @@ export const OPS = {
   rename_section(p, o) { const i = one(p, o.section ?? o.bars), name = String(o.name ?? say('Give the new "name"')).trim().slice(0, 60) || say('Give the new "name"'), s = p.sections[i]; return { p: M.renameSection(p, i, name), text: `${s.name} is now called ${name}`, spans: [{ from: s.t, to: s.t + s.len }] }; },
   insert_bars(p, o) {
     const at = (number(o, 'at', 1, barsOf(p) + 1, 'the number that the first new bar will have') - 1) * p.bar, len = number({ count: 1, ...o }, 'count', 1, 64, 'a number of bars') * p.bar, q = M.insertTime(p, at, len), name = o.name && String(o.name).trim().slice(0, 60);
-    const home = p.sections.filter(s => s.t < at - EPS).at(-1), sections = name ? [...q.sections, { name, t: at, len }].sort((a, b) => a.t - b.t) : q.sections.map(s => home && Math.abs(s.t - home.t) < EPS ? { ...s, len: round(s.len + len) } : s); return { p: { ...q, sections }, text: `${n(Math.round(len / p.bar), 'empty bar')} at bar ${Math.round(at / p.bar) + 1}${name ? `: ${name}` : ''}`, spans: [{ from: at, to: at + len }], moved: true };
+    const home = p.sections.filter(s => s.t < at - EPS).at(-1), sections = name ? [...q.sections, { name, t: at, len, i: Math.max(...p.sections.map((s, i) => s.i ?? i)) + 1 }].sort((a, b) => a.t - b.t) : q.sections.map(s => home && Math.abs(s.t - home.t) < EPS ? { ...s, len: round(s.len + len) } : s); return { p: carried(p, { ...q, sections }, b => (b - 1) * p.bar >= at - EPS ? b + Math.round(len / p.bar) : b), text: `${n(Math.round(len / p.bar), 'empty bar')} at bar ${Math.round(at / p.bar) + 1}${name ? `: ${name}` : ''}`, spans: [{ from: at, to: at + len }], moved: true };
   },
   remove_bars(p, o) {
     const spans = places(p, bars(o) ?? say('Which bars? Give "bars"')).sort((a, b) => b.from - a.from); let q = p; if (spans.reduce((s, x) => s + x.to - x.from, 0) > M.lengthOf(p) - p.bar) say('Nothing would be left');
     for (const { from, to } of spans) { const len = round(to - from), left = q.sections.flatMap(s => { const e = s.t + s.len, l = round(s.len - Math.max(Math.min(e, to) - Math.max(s.t, from), 0)); return l > EPS ? [{ ...s, len: l, t: s.t >= to - EPS ? round(s.t - len) : Math.min(s.t, from) }] : []; }); q = { ...M.heal(M.removeTime(q, from, len)), sections: left.length ? left : q.sections.slice(0, 1) }; }
-    const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); return { p: q, text: `${where(p, [...spans].reverse())} taken out`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
+    const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); const gone = b => spans.some(s => (b - 0.5) * p.bar > s.from && (b - 0.5) * p.bar < s.to), to = b => gone(b) ? null : b - Array.from({ length: b }, (_, k) => gone(k + 1)).filter(Boolean).length;
+    return { p: carried(p, q, to), text: `${where(p, [...spans].reverse())} taken out`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
   },
 };
 

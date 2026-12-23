@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import * as M from '../../src/model.js';
 import { facts } from '../../src/brain/facts.js';
 import { aimOf, AIMS, rowOf, since, snapshot, soundMark, standsOut } from '../../src/brain/insight.js';
+import * as fix from '../../src/brain/corrections.js';
 import { Brain } from '../../src/brain/brain.js';
 import { band, song } from './brain-songs.mjs';
 
@@ -24,8 +25,10 @@ test('measured levels win over reckoned ones, and count only for the sound that 
   let p = one; const app = { get project() { return p; }, on() {}, edit(_, fn) { p = fn(p); } }, b = new Brain(app), f = b.facts; f.sections.forEach((s, i) => b.hear(p, i, { db: s.hook ? -16 : -14 })); assert.match(b.outstanding[0].text, /2\.0 dB quieter than Verse 1 \(measured\)/); assert.equal(b.measured(3).db, -16);
   p = { ...p, title: 'Other' }; assert.equal(b.measured(3).db, -16); const was = p; p = vol(p, p.tracks.find(t => t.role === 'bass').id, 0.5); assert.equal(b.measured(3), null); p = was; assert.equal(b.measured(3).db, -16, 'after Undo it is there again'); assert.notEqual(soundMark(p, 1), soundMark(p, 3)); clearTimeout(b.diary.timer);
 });
-test('aims in the person\'s words', () => { for (const [id, text] of AIMS) assert.ok(aimOf(text).includes(id), id); assert.deepEqual(aimOf('the chorus must be the biggest moment, really loud'), ['hook']); assert.deepEqual(aimOf('I want to understand every word'), ['vocal']); assert.deepEqual(aimOf('buy milk'), []); });
+test('aims in the person\'s words', () => { for (const [id, text] of AIMS) assert.ok(aimOf(text).includes(id), id); assert.deepEqual(aimOf('the chorus must be the biggest moment, really loud'), ['hook']); assert.deepEqual(aimOf('I want to understand every word'), ['vocal']); assert.deepEqual(aimOf('buy milk'), []); for (const t of ['The bass should not be too loud', 'The vocal should not be so loud', "The drop shouldn't be loud", 'Do not make it dark', 'No empty bars', 'the bass is too loud']) assert.deepEqual(aimOf(t), [], t); assert.deepEqual(aimOf('Not dark, but the hook has to be big'), ['hook']); });
 test('what is different, in sentences', () => {
   const a = snapshot(JSON.parse(JSON.stringify(one))); assert.deepEqual(since(a, snapshot(one)), [], 'the same song, loaded again'); const id = one.tracks.find(t => t.role === 'bass').id; assert.deepEqual(since(a, snapshot(vol(one, id, (one.tracks.find(t => t.id === id).vol ?? 1) / 2))), ['Bass: 6.0 dB quieter']);
   assert.deepEqual(since(a, snapshot({ ...one, bpm: 160, key: 'E minor' })), ['Tempo 168 to 160 BPM', 'Key E major to E minor']); assert.deepEqual(since(a, snapshot({ ...one, tracks: one.tracks.filter(t => t.id !== id) })), ['Bass: taken out']); const kept = since(JSON.parse(JSON.stringify(a)), snapshot({ ...one, tracks: one.tracks.map(t => t.id === id ? { ...t, mute: true } : t) })); assert.deepEqual(kept, ['Bass: muted']);
 });
+test('a row of chords never hides what the person named', () => { let p = fix.setChord(one, [13, 14], 'F#m7'); assert.match(row(p, 1), /F#m7.* A .*x1$/); p = fix.setChord(one, [21, 22], 'F#m7'); assert.match(row(p, 1), /A5.*F#m7.*x1$/); p = fix.setChord(one, [13, 14, 21, 22], 'F#m7'); assert.equal(row(p, 1), 'E5 F#m7 E5 B5 x2 /2'); });
+test('three long notes are no key', () => { assert.ok(!look(song({ key: 'C minor', bars: 3, tracks: [{ name: 'Lead', role: 'lead', notes: [[0, 57, 4], [4, 60, 4], [8, 64, 4]] }] })).some(t => /sound like/.test(t))); });

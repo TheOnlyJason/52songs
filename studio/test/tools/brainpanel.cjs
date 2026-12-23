@@ -26,6 +26,12 @@ const one = async (name, o) => {
       await brain(() => { for (const b of document.querySelectorAll('.tool.brain [data-k="go-1/0"]')) b.focus(); }); await page.keyboard.press('Enter'); await rest(); ok(await brain(() => Math.abs(studio.player.position - 40) < 0.1), `${name}: to a section with the keyboard`); await page.keyboard.press('Tab'); ok(await brain(() => document.activeElement.dataset.k === 'kind-1/0'), `${name}: Tab goes on to its kind`);
       await brain(() => studio.set({ side: 'original' })); await rest(); ok(await page.$$eval(`${B} .kind`, l => l.every(b => b.disabled)) && !await page.$(`${B} .aims input`), `${name}: the original can be read, not changed`);
     }
+    // half-typed chords, and buttons that go where they say
+    if (name === 'middle') {
+      await brain(() => studio.set({ side: 'mine' })); await tap('.grid [data-k=bar-38]'); await page.fill(`${B} [data-k=chord]`, 'F#m'); await brain(() => studio.do.sections.remove(0)); await rest(); await page.keyboard.type('7'); await page.keyboard.press('Enter'); await rest(); ok(await brain(() => studio.brain.corrections.some(c => c.where === 'Bar 28' && c.now === 'F#m7')), `${name}: a half-typed chord stays with its bar while the song changes`);
+      await tap('[data-k=do-row]'); ok(await brain(() => Math.abs(studio.player.position - 24 * 4) < 8), `${name}: play goes to where the hook is now`);
+      await brain(() => { while (studio.brain.corrections.length > 1) studio.edit('x', studio.brain.corrections[0].undo); }); await rest(); await page.focus(`${B} [data-k=fix-0]`); await page.keyboard.press('Enter'); await rest(); ok(await brain(() => Boolean(document.activeElement.closest('.brain'))), `${name}: the focus stays in the panel after the last correction is taken back`);
+    }
     ok(!t.errors.length, `${name}: no errors ${t.errors.join(' | ')}`);
   } catch (e) { ok(false, `${name}: ${e.message.split('\n').slice(0, 3).join(' ')}`); } finally { await t.close(); }
 };

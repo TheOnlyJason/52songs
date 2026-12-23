@@ -46,14 +46,15 @@ suspensions that resolve and blue notes that come back are left alone. Quiet on 
 ## Correcting
 
 What the person says wins, in `facts`, `chordsOf` and everything built on them. Each is a step that Undo takes back, is kept with the song, and goes along when sections are moved or copied.
+An operation that puts bars in or takes them out inside a section, or transposes the whole song, hands its result through `carried(before, after, bar => new bar or null)` or `transposed(after, semitones)` of `corrections.js` (`ops.js` does).
 
 ```js
-app.brain.setKey('F# minor')          app.brain.setChord(36, 'Emaj7')   setChord([36, 40], null)      // null: back to what the notes say
+app.brain.setKey('F# minor')          app.brain.setChord(36, 'Emaj7')   setChord([36, 40], null)      // null: back to what the notes say; 'C G/B': two chords that share the bar
 app.brain.setKind(3, 'hook')          app.brain.setPart('guitar', 'lead')
 app.brain.corrections                 // [{what: 'chord', where: 'Bars 36, 40', now: 'Emaj7', was: 'E', undo(project)}]
 ```
 
-In a project: `brain: {notes: [...], chords: {'3/0:1': 'Emaj7'}, kinds: {'1/0': 'hook'}, parts: {pad: 'lead'}}`; `3/0:1` is the second bar of section number 3 (its number `i`, copy `k`). The key is `project.key`.
+In a project: `brain: {notes: [...], chords: {'3/0:1': 'Emaj7'}, kinds: {'1/0': 'hook'}, parts: {pad: 'lead'}}`; `3/0:1` is the second bar of section number 3 (its number `i`, copy `k`). The key is `project.key`; `brain.key` is the one before the person corrected it.
 The pure forms are in `corrections.js` (`setChord(p, bars, name)`, ..., `likeBar(p, bar)`: the bars with the same chord).
 
 ## Aims, wishes, facts
@@ -61,7 +62,7 @@ The pure forms are in `corrections.js` (`setChord(p, bars, name)`, ..., `likeBar
 `app.brain.notes` -> `[{i, text, by: 'you' | 'claude' | 'studio', kind: 'aim' | 'wish' | 'fact', at}]`; `note(text, {by, kind})`, `unnote(i)`. They stay with the song.
 
 `app.brain.aims` -> `['hook', 'vocal']`: the same in words a tool can use, read from the person's aims and wishes: `hook` (should hit hardest), `vocal` (on top), `bass` (felt), `space`, `warm`, `bright`, `raw`, `clip`
-(made for a short clip). `AIMS` in `insight.js` has them with their sentences. Empty: nothing was said; then a tool does what is usual.
+(made for a short clip). A sentence that says no ("not too loud") gives none, so read `notes` as well when words matter. `AIMS` in `insight.js` has them with their sentences. Empty: nothing was said; then a tool does what is usual.
 
 ## Habits: telling and asking
 
@@ -94,7 +95,7 @@ app.brain.taste('ghost.density')  // 0.7   a number for the tool itself; undefin
 | `level.bass` | by how many dB they usually move that part by hand |
 | `after.what`, any `event.field` | the usual value of a field that was reported at least four times |
 
-A sentence needs enough cases to be more than chance (at least 90 % sure), so the first ones come after a dozen decisions. The person sees each with its evidence, can forget it (learning starts over) or say it is not true (it never comes back), and can write
+A sentence needs enough cases to be more than chance (at least 90 % sure), so the first ones come after four to a dozen decisions of the same kind. The person sees each with its evidence, can forget it (learning starts over; other habits stay) or say it is not true (it never comes back), and can write
 their own: `habitList` -> `[{id, text, evidence, sure, by?: 'you'}]`, `forget(id)`, `forget(id, true)`, `state('I like dry vocals')`. What they wrote themselves comes first and weighs most.
 Kept in the browser (`52songs-studio/habits`) and at `data/users/<id>/habits` in the page's database, which only that person can read; two devices are put together, and what was forgotten on one is forgotten on both.
 
@@ -113,5 +114,5 @@ Give all sections in one go: a hook is compared with the verse before it, with m
 
 ## The panel
 
-`panel.js`: the song, what stands out, what is different, sections with their chords, aims, habits, corrections, instruments. Each block is drawn again only when what it shows is different; one in which somebody is typing waits.
+`panel.js`: the song, what stands out, what is different, sections with their chords, aims, habits, corrections, instruments. Each block is drawn again only when what it shows is different; what somebody is typing stays.
 The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, and `brainpanel.cjs` in the browser.
