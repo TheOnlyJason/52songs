@@ -35,6 +35,7 @@ One line offers the best next step for the whole song. H plays it first, Tab tak
 - Chords: what other instruments play counts; else one chord per bar, the whole row chosen together. A part keeps the rhythm and sound of its style, so levels are the ones measured there.
 - The first style is stored as the song's `genre`, so that later parts come from the same one.
 - Where ghost notes stand in the open notes the line is hidden: Tab means one thing at a time. With Next on, ghost notes come by themselves only up to 8 bars in songs of one's own.
+- Loops that a song brings along without a block (`pattern.part`: `answer`, `verse`) are placed instead of made up.
 - An instrument that is there but empty is filled instead of adding another; a kit keeps its own sounds and gets only the drums it lacks.
 - A song ends with: hear it from the start, a name if it has none, an MP3, another song.
 - After a step, presses are ignored for 0.6 s: they are meant for the step before. After building, the hook is selected; if something played, the new song plays from its first bar.
@@ -59,3 +60,5 @@ One line offers the best next step for the whole song. H plays it first, Tab tak
 with the last bars again, and with chance: chord fit, rhythm, rubbing, range, repetition. `test/tools/ghost.test.mjs` holds the limits, `ghost.cjs` uses the page.
 `next.test.mjs` goes from seven beginnings to a whole song in three ways each and compares the chords with those the styles were written with; `next.cjs` does it in the page, with the time it takes.
 Nobody can listen here: the numbers say that an idea fits, not that it is liked.
+
+`node test/tools/next-sheets.mjs FOLDER [SEED]` writes whole songs made with Next and the two finished ones as note sheets in random order, and prints which is which and the question for a blind reader. A reader is a fresh agent that sees only the folder; compare averages, one reader is off by half a point easily.

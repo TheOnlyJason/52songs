@@ -111,7 +111,7 @@ function seated(p, id, S, t) {
 }
 function beat(p, id, S, from, len, to) {
   const T = index(p).tracks.get(id), source = S.tracks.find(k => k.id === 'drums'), seat = l => l.map(m => { const x = T.voices.findIndex(v => (v.row ?? 0) === to.get(source.voices[m.x || 0].row ?? 0)); const { x: _, ...rest } = m; return x ? { ...rest, x } : rest; });
-  const main = S.patterns.find(q => q.track === 'drums'), last = S.patterns.find(q => q.track === 'drums' && q !== main), body = last && len > last.len + EPS ? len - last.len : len; let q = p, a; [q, a] = addPattern(q, id, main.len, 'Beat'); q = setNotes(q, a, seat(main.notes)); [q] = addClip(q, a, from, { len: round(body) });
+  const lane = index(S).lanes.get(source.id), main = index(S).pats.get(lane[0].p), end = index(S).pats.get(lane.at(-1).p), last = end === main ? null : end, body = last && len > last.len + EPS ? len - last.len : len; let q = p, a; [q, a] = addPattern(q, id, main.len, 'Beat'); q = setNotes(q, a, seat(main.notes)); [q] = addClip(q, a, from, { len: round(body) });
   if (body < len) { [q, a] = addPattern(q, id, last.len, 'Last bar'); q = setNotes(q, a, seat(last.notes)); [q] = addClip(q, a, from + body); } return q;
 }
 

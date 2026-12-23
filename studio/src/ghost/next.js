@@ -69,6 +69,7 @@ function fillBefore(p, S, F) {
 }
 // a hook lifts more when the verse before it stood on other ground
 function verseChords(p, S, F) {
+  const mine = placed(p, S, 'verse', S.filter(s => s.kind === 'verse'), { text: 'Music of its own for the verse' }); if (mine) return mine;
   const verses = S.filter(s => s.kind === 'verse' && s.len >= 4 * p.bar - EPS), hook = S.find(s => s.kind === 'hook'), backing = F.tracks.filter(t => HARMONIC.has(t.part) && !t.mute), tunes = new Set(F.tracks.filter(t => TUNE.has(t.part) && !t.mute).map(t => t.id)); if (!verses.length || !hook || !backing.length || !tunes.size) return null;
   const n = s => Math.min(Math.round(s.len / p.bar), LOOP), row = s => Array.from({ length: n(s) }, (_, i) => heardAt(p, s.t)(i * p.bar)?.root ?? null), b = row(hook), like = l => Math.max(...b.map((_, k) => l.filter((x, i) => x === b[(i + k) % b.length]).length / l.length)); if (like(row(verses[0])) < 0.7) return null;
   const own = prepare({ ...p, tracks: p.tracks.filter(t => tunes.has(t.id)), patterns: p.patterns.filter(q => tunes.has(q.track)), clips: p.clips.filter(c => tunes.has(index(p).pats.get(c.p).track)) }), rows = [1, 2, 0].map(way => verses.map(s => harmonize(own, s.t, s.t + s.len, way))).filter(l => l.every(r => like(r.slice(0, LOOP).map(c => c.root)) <= 0.63)); if (!rows.length) return null; let made = null;
@@ -85,8 +86,14 @@ function summit(p, S, F) {
   if (Math.max(...inside(p, tune.id, s).map(m => m.n)) > Math.max(...S.filter(k => k !== s).flatMap(k => inside(p, tune.id, k)).map(m => m.n))) return null; const spots = l.filter(m => m.t >= s.len / 2 - EPS && m.t < s.len - p.bar - EPS && m.l >= 0.9 && highest(m)).flatMap(m => { const c = at(m.t), up = c && [1, 2, 3, 4, 5].map(d => top + d).find(n => (c.full || c.pcs).has(pc(n)) && n <= 81); return up && up - m.n <= 9 ? [{ m, up }] : []; }).sort((a, b) => a.up - a.m.n - (b.up - b.m.n) || b.m.t - a.m.t).slice(0, 2); if (!spots.length) return null;
   return { id: 'summit', ways: spots.length, text: `A new highest note in ${bare(s)}`, make: way => { const { m, up } = spots[way % spots.length], tr = index(p).tracks.get(tune.id).tr || 0; return { project: lay(emptied(p, tune.id, s), tune.id, climbing(l, m, up, K, at).map(o => ({ ...o, n: o.n - tr })), s.t, s.len, bare(s))[0], title: `A new highest note in ${bare(s)}`, name: `In bar ${Math.floor((s.t + m.t) / p.bar + 0.004) + 1}`, note: 'kept for the end', from: s.t + Math.max(Math.floor(m.t / p.bar) - 2, 0) * p.bar, to: Math.min(s.t + (Math.floor(m.t / p.bar) + 2) * p.bar, s.t + s.len) }; } };
 }
+// a song can bring loops along that no block plays yet (pattern.part): written for it, they are better than anything made up here
+const waiting = (p, part) => p.patterns.filter(q => q.part === part && q.notes.length && !index(p).uses.get(q.id)?.length);
+function placed(p, S, part, sections, more) {
+  const loops = waiting(p, part); if (!loops.length || !sections.length) return null; return { id: part, ways: 1, ...more, make: () => { let q = p; for (const s of sections) for (const l of loops) [q] = addClip(emptied(q, l.track, s), l.id, s.t, { len: s.len }); const [s] = sections; return { project: q, title: more.text, note: '', from: s.t, to: s.t + Math.min(s.len, LOOP * p.bar) }; } };
+}
 function answer(p, S, F) {
-  const hooks = S.filter(s => s.kind === 'hook' && s.len >= 4 * p.bar - EPS).slice(1), tune = F.tracks.find(t => TUNE.has(t.part) && !t.mute && t.poly < 1.6); if (!hooks.length || !tune || F.tracks.some(t => t.part === 'backing' && !t.mute) || !hooks.some(s => openings(p, tune.id, s).length >= 2)) return null;
+  const own = placed(p, S, 'answer', S.filter(s => s.kind === 'hook').slice(1), { text: 'A second voice that answers from the second hook on' }); if (own) return own;
+  const hooks = S.filter(s => s.kind === 'hook' && s.len >= 4 * p.bar - EPS).slice(1), tune = F.tracks.find(t => TUNE.has(t.part) && !t.mute && t.poly < 1.6); if (!hooks.length || !tune || F.tracks.some(t => t.part === 'backing' && !t.mute && t.plays.length) || !hooks.some(s => openings(p, tune.id, s).length >= 2)) return null;
   return { id: 'answer', ways: 3, text: `A second voice that answers from ${bare(hooks[0])} on`, make: way => { const r = addAnswer(p, { sections: hooks, tuneId: tune.id, way }); return r && { project: r.project, title: `A second voice from ${bare(hooks[0])} on`, name: `In the manner of ${r.style.name}`, note: 'only where the melody leaves room', from: hooks[0].t, to: hooks[0].t + Math.min(hooks[0].len, 8 * p.bar) }; } };
 }
 // louder is no surprise by the third hook: once, the floor goes away and comes back
