@@ -71,3 +71,12 @@ test('a piece in a song that was changed by hand since: the piece goes and comes
     const mine = M.setTrack(b, t.id, { vol: 0.77 }), off = graft(mine, { before: a, after: b }, x, { back: true }), tag = JSON.stringify([x.text, ops]); M.checked(off); assert.equal(M.index(off).tracks.get(t.id).vol, 0.77, tag); n++; if (off === mine) { nothing++; continue; } const on = graft(off, { before: a, after: b }, x, { off: [] }); M.checked(on); assert.equal(M.index(on).tracks.get(t.id).vol, 0.77, tag);
   } assert.ok(n > 40 && nothing < n / 12, `${nothing} of ${n} could not be done`);
 });
+
+test('slides, fades, chosen takes, swing and single drum levels are pieces, too', () => {
+  const w1 = M.prepare(JSON.parse(fs.readFileSync(new URL('../../songs/w01.json', import.meta.url)))), names = (a, b) => hunks(a, b).map(h => h.text).join(' / '), exact = (a, b) => { for (const h of hunks(a, b)) M.checked(mixed(a, b, [h.id])); assert.ok(M.same(assembled(a, b, hunks(a, b).map(h => h.id)), a)); assert.ok(M.same(assembled(a, b, []), b)); };
+  const q = w1.patterns.find(p => p.track === 'bass' && p.notes.length), bent = M.setNotes(w1, q.id, q.notes.map((n, i) => i ? n : { ...n, s: { p: [[0, 0], [n.l / 2, 2]] } })); assert.match(names(w1, bent), /pitch slide/); exact(w1, bent);
+  const drums = w1.tracks.find(t => t.kind === 'drums'), row = drums.voices[0].row, soft = M.setTrack(w1, drums.id, { voices: drums.voices.map(v => v.row === row ? { ...v, vol: 0.5 } : v) }); assert.match(names(w1, soft), /: .* 6 dB quieter/); exact(w1, soft);
+  const swung = { ...w1, swing: 0.3 }; assert.equal(names(w1, swung), 'Swing 0 to 30 %'); exact(w1, swung);
+  const [rec] = M.addAudio(w1, { src: 'own:rec1', dur: 8, channels: 1, name: 'Take', t: 16 }), c = rec.clips.find(k => M.trackOf(rec, k.id).kind === 'audio'), faded = M.fadeClips(rec, [c.id], 'fi', 2); assert.match(names(rec, faded), /other fades/); exact(rec, faded);
+  const twice = M.setClips(rec, [c.id], k => ({ ...k, tk: { k: 0, at: [0, 2] } })), other = M.chooseTake(twice, [c.id], 1); assert.match(names(twice, other), /another take/); exact(twice, other);
+});

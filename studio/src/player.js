@@ -57,6 +57,7 @@ export class Player {
 
   /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
   async play(from) {
+    this.leave?.();
     const turn = ++this.turn, awake = async () => { for (;;) { const w = this.wake(); await w; await this.resuming; if (turn !== this.turn) return false; if (this.session) return true; if (this.waking === w) this.waking = null; } }; if (!await awake()) return;   // a version with other sounds can come while it waits
     if (this.pattern && !this.has(this.live, this.pattern) && this.has(this.project, this.pattern)) { await this.engine.prepare(this.project); if (turn !== this.turn || !await awake()) return; if (this.engine.ready(this.project)) this.take(); }
     const r = this.region; from ??= this.rest;
@@ -170,7 +171,7 @@ export class Player {
   }
   /** `round(time)`, if set, is called before each new round of the repeated part is made. It may give another version, whose sounds are loaded, and the part to repeat there: they count from that time on, and the round before is heard to its end (takes/compare.js) */
   join(project, loop, gain, t) {
-    const e = this.engine; this.project = this.live = project; this.levels = trackLevels(project); this.coming = null; this.dirty = false; this.loop = loop; this.gain = gain; this.turned = t;
+    const e = this.engine; this.project = this.live = project; this.levels = trackLevels(project); this.coming = null; this.dirty = false; this.loop = loop; this.gainBefore = this.gain; this.gain = gain; this.turned = t;
     for (const [dt, m] of this.session.turn(project, this.levels, t)) if (m.length) e.send(m, t + dt); this.levelled(this.levels); e.send(this.session.volume(this.loud), t);
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */
@@ -181,7 +182,9 @@ export class Player {
     if (id && this.region && this.rest >= this.region[1] - 1e-3) this.rest = this.home = 0; this.tell('seek');   // a shorter loop than the one before
   }
   changed() { if (!this.playing) return; const p = this.position, r = this.region; if (r && (p < r[0] || p >= r[1])) this.play(r[0]).catch(() => {}); else this.dirty = true; }
-  setVolume(v) { this.volume = v; if (!this.session) return; const e = this.engine, m = this.session.volume(this.loud); e.send(m); if (this.turned > e.now()) e.send(m, this.turned + SOON); }
+  setVolume(v) {
+    this.volume = v; if (!this.session) return; const e = this.engine, ahead = this.turned > e.now(); if (ahead) e.send(this.session.volume(v * (this.gainBefore ?? this.gain))); e.send(this.session.volume(this.loud), ahead ? this.turned + SOON : undefined);
+  }
   /** a factor on top of the volume, for as long as two versions are compared */
   setGain(g) { if (g === this.gain) return; this.gain = g; if (this.session) this.engine.send(this.session.volume(this.loud), Math.max(this.engine.now(), (this.turned || 0) + SOON)); }
   get loud() { return this.volume * this.gain; }

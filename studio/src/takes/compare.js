@@ -23,13 +23,15 @@ export function onlyLouder(a, b) {
 
 export class Compare {
   /** on: null, or {side: 0 before | 1 the version, louder: dB, ...} while it runs. tell(): something to draw */
-  constructor(app, takes) { Object.assign(this, { app, takes, on: null }); app.model.on(() => this.stop()); app.player.on(what => { if (what === 'stop') this.stop(); }); }
+  constructor(app, takes) { Object.assign(this, { app, takes, on: null }); app.model.on(() => this.stop()); app.player.on(what => { if (what === 'stop' || what === 'seek') this.stop(); });
+    app.on(what => { if (['side', 'mode', 'pattern', 'loop', 'looping'].some(k => what.has(k))) this.stop(); });
+  }
   toggle(t = this.takes.open) { const same = this.on?.t === t; if (this.on) { this.stop(); this.app.player.stop(); } if (!same) this.start(t); }
   /** the open take, or an older one: then both songs are those of that time */
   start(t = this.takes.open) {
     const { app, takes } = this, v = app.player; if (!t || this.on) return; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
     const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, songs = [song(-1), song(t.last)], spans = stretch(...songs, near), on = this.on = { t, songs, spans, side: 0, gain: [1, 1], louder: 0, k: t.last, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
-    v.round = at => this.round(at); v.loop = spans[0]; v.setGain(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
+    v.round = at => this.round(at); v.loop = spans[0]; v.setGain(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); v.leave = () => this.stop(true); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
     v.wake().then(() => this.load(on, 1)).catch(() => this.failed(on));
   }
   async load(on, k) { if (on.loading) return; on.loading = true; try { await this.app.player.engine.prepare(on.songs[k]); } catch { this.failed(on); } finally { on.loading = false; } }
@@ -52,8 +54,14 @@ export class Compare {
   }
   /** said while both are played equally loud */
   get words() { const d = this.on?.louder; return d ? `${this.takes.label(this.on.k, this.on.t)} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'quieter'}. You hear both equally loud` : ''; }
-  /** the song goes on as it is on the screen */
-  stop() {
-    const { on, app } = this, v = app.player; if (!on) return; this.on = null; on.stop.abort(); v.round = null; v.setGain(1); v.loop = app.state.looping && app.state.loop || null; const pos = v.position, at = M.follow(on.songs[on.heard ?? on.side], app.project, [pos, pos + 0.01])?.[0] ?? pos, far = Math.abs(at - pos) > 0.02 || (on.heard !== undefined && on.spans[0][0] !== on.spans[1][0]); v.update(app.project); if (v.playing) { if (far) v.play(at).catch(() => {}); else v.changed(); } this.takes.tell();
+  stop(playsAnew = false) {
+    const { on, app } = this, v = app.player; if (!on) return; this.on = null; on.stop.abort(); v.round = v.leave = null; v.loop = app.state.looping && app.state.loop || null;
+    const pos = v.position, atStart = !v.playing && Math.abs(pos - on.spans[0][0]) < 1e-3, heard = on.songs[atStart ? 0 : on.heard ?? on.side], at = M.follow(heard, app.project, [pos, pos + 0.01])?.[0] ?? pos;
+    // the gain last: a version that is taken over sets the volume, too
+    v.update(app.project); v.setGain(1);
+    // when the next round is on its way to the engine already, only a new start takes it back
+    if (v.playing && !playsAnew) { if (app.state.mode !== 'song') { if (on.heard !== undefined) v.play(0).catch(() => {}); else v.changed(); } else if (Math.abs(at - pos) > 0.02 || on.heard !== undefined) v.play(at).catch(() => {}); else v.changed(); }
+    else if (!v.playing && at !== pos && app.state.mode === 'song') { v.rest = v.home = at; v.tell('seek'); }
+    this.takes.tell();
   }
 }
