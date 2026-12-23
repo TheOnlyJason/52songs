@@ -20,3 +20,4 @@
 .spot input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 5px; background: var(--field); color: var(--ink); font: 400 15px/1 var(--font); user-select: text; -webkit-user-select: text; } .spot input::placeholder { color: var(--faint); opacity: 1; } .spot-quick, .spot-said { flex-wrap: wrap; } .spot-said span { flex: 1 1 100%; overflow-wrap: anywhere; } .spot-said[hidden] { display: none; }
 .spot-quick button, .spot-said button { height: 30px; padding: 0 10px; font-size: 14px; background: #46545e; }
 @media (pointer: coarse) { .spot input { height: 44px; font-size: 16px; } .spot-quick button, .spot-said button { height: 44px; } .spot-top .ic { --btn: 40px; } }
+@media (max-width: 560px) { #note-act .spot-open { display: none; } }

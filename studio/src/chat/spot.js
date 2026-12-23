@@ -47,5 +47,5 @@ export function install(app, chat) {
   const spot = app.spotField = new Spot(app, chat), item = about => [{ label: 'Say what you want', key: 'Ctrl K', run: () => spot.open(about) }], name = `Say what you want (${CMD} K)`;
   app.keys.push(e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return false; if (!e.repeat) spot.open(); return true; });
   app.adds.section.push(i => item({ section: i })); app.adds.block.push(() => app.state.sel.size ? item(null) : []); app.adds.notes.push(() => app.state.notes.size ? item(null) : []); app.adds.track.push(id => item({ track: id }));
-  for (const id of ['#block-act', '#note-act']) { const b = button('', () => spot.open(), 'ic spot-open'); b.innerHTML = icon('chat'); b.title = name; b.setAttribute('aria-label', name); document.querySelector(id)?.prepend(b); }
+  for (const [id, where] of [['#new-loop', 'before'], ['#note-act', 'prepend']]) { const b = button('', () => spot.open(), 'ic spot-open'); b.innerHTML = icon('chat'); b.title = name; b.setAttribute('aria-label', name); document.querySelector(id)?.[where](b); }
 }
