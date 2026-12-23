@@ -9,17 +9,17 @@ export async function filesOf(song, { onProgress, signal, notes = song.length * 
   files.push({ name: 'Read me.txt', data: `${song.title}\r\n\r\nTempo: ${song.bpm} BPM\r\nKey: ${song.key}\r\nMeter: ${song.bar}/4\r\nLength: ${song.length / song.bar} bars\r\n\r\nIn FL Studio, set the project to this tempo first. Then drag the sound files into the Playlist, each on its own track, all at bar 1.\r\nThe .mid file has the notes of every instrument: File, Import, MIDI file.\r\n${notes ? '\r\nThis part is too long for sound files. Save one of the moments to get them.\r\n' : silent ? '\r\nThis browser could not make the sound files. Chrome, Edge and Safari can.\r\n' : ''}` }); return { files, silent, notes, name: `${base}.zip` };
 }
 export class Best {
-  constructor(host, { stand, tell, make, back }) { Object.assign(this, { host, stand, tell, make, back, reel: stand.reel ||= [] }); this.on = null; }
-  add(c, date = new Date()) { if (!c || !c.you.length || !moments(c).length) return false; this.reel.push({ c, date, name: `Jam ${this.reel.length + 1}` }); return true; }
-  get any() { return this.reel.length > 0; }
+  constructor(host, { stand, tell, make, back, reel }) { Object.assign(this, { host, stand, tell, make, back, reel }); this.on = null; }
+  add(c, id) { if (!c || !c.you.length || !moments(c).length) return false; this.reel.add({ ...id, c }); return true; }
+  get any() { return this.reel.list.length > 0; }
   show() {
     const h = this.host; h.replaceChildren(); h.hidden = false; const top = el('div', 'jam-best-top'); top.append(el('h3', '', 'The best moments')); const back = el('button', '', 'Back to the band'); back.onclick = () => this.hide(); top.append(back); h.append(top); const list = el('div', 'jam-best-list'); list.tabIndex = 0; list.setAttribute('aria-label', 'Moments'); h.append(list);
-    for (const { c, name } of [...this.reel].reverse()) { const whole = this.whole(c), head = el('h4', '', `${name}: ${Math.round(c.bpm)} BPM, ${keyName(c.key)}, ${clock(whole.seconds)}`); list.append(head); moments(c).forEach((m, i) => list.append(this.row(c, m, `${name}, moment ${i + 1}`, `${m.why.join('. ')}`, i === 0))); if (whole.seconds > 30) list.append(this.row(c, whole, name, 'All of it, from the first beat of the band', false)); }
+    for (const { c, name } of [...this.reel.list].reverse()) { const whole = this.whole(c), head = el('h4', '', `${name}: ${Math.round(c.bpm)} BPM, ${keyName(c.key)}, ${clock(whole.seconds)}`); list.append(head); moments(c).forEach((m, i) => list.append(this.row(c, m, `${name}, moment ${i + 1}`, `${m.why.join('. ')}`, i === 0))); if (whole.seconds > 30) list.append(this.row(c, whole, name, 'All of it, from the first beat of the band', false)); }
     back.focus({ preventScroll: true });
   }
   whole(c) { const a = c.one + Math.ceil((c.came - c.one) / c.bar) * c.bar, z = c.one + Math.floor((c.end - c.one) / c.bar) * c.bar; return { from: a, to: Math.max(z, a + c.bar), seconds: (z - a) * 60 / c.bpm }; }
   row(c, m, title, why, first) {
-    const r = el('div', 'jam-moment'), words = el('div', 'jam-why'), at = (m.from - c.came) * 60 / c.bpm; words.append(el('b', '', why), el('small', '', `at ${clock(Math.max(at, 0))}, ${Math.round((m.to - m.from) / c.bar)} bars, ${Math.round(m.seconds)} seconds`)); const hear = el('button', first ? 'main' : '', 'Hear it'), song = el('button', '', 'Make it a song'), save = el('button', '', 'Save for FL Studio'), acts = el('div', 'jam-acts'); acts.append(hear, song, save); r.append(words, acts);
+    const r = el('div', 'jam-moment'), words = el('div', 'jam-why'), at = (m.from - c.came) * 60 / c.bpm; words.append(el('b', '', why), el('small', '', `at ${clock(Math.max(at, 0))}, ${Math.round((m.to - m.from) / c.bar)} bars, ${Math.round(m.seconds)} seconds`)); const hear = el('button', first && !this.make ? 'main' : '', 'Hear it'), song = el('button', first ? 'main' : '', 'Make it a song'), save = el('button', '', 'Save for FL Studio'), acts = el('div', 'jam-acts'); acts.append(hear, song, save); r.append(words, acts);
     hear.onclick = () => { if (this.on === hear) this.quiet(); else this.play(c, m, hear); }; song.hidden = !this.make; song.onclick = async () => { this.quiet(); song.disabled = true; try { await this.make(songOf(c, { ...m, title })); } catch (e) { console.error(e); this.tell('That did not become a song. It is still here, try again'); song.disabled = false; } }; save.onclick = () => this.save(c, m, title, save); return r;
   }
   play(c, m, button) {
