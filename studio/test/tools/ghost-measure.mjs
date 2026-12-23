@@ -1,5 +1,3 @@
-// Measures Ghostwriter: hides the end of every loop of the finished songs, asks for ideas, and compares them with what really comes there, with a plain copy of the last bars and with chance.
-// node test/tools/ghost-measure.mjs [01 12] [--worst]   Nobody can listen here: these numbers say whether an idea fits, not whether it is liked.
 import fs from 'fs';
 import { prepare, rowOf } from '../../src/model.js';
 import { suggest } from '../../src/ghost/suggest.js';
@@ -7,7 +5,6 @@ import { around, dice, harmony, mod, pc, read, weight } from '../../src/ghost/co
 import { alike, range } from '../../src/ghost/melody.js';
 
 const song = w => prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : NaN, near = (a, b) => Math.abs(a - b) < 0.06;
-/** the numbers for one row of new notes (pitches as heard) */
 export function judge(c, h, clash, notes, real, n) {
   const bars = l => Array.from({ length: n }, (_, k) => l.filter(m => m.t >= c.at + k * c.bar - 0.01 && m.t < c.at + (k + 1) * c.bar - 0.01).map(m => ({ ...m, t: m.t - c.at - k * c.bar }))), own = bars(notes), was = c.bars.filter(b => b.length), per = l => l.length / n, out = {
     'bars like given': mean(own.filter(b => b.length).map(b => Math.max(...was.map(w => alike(b, w))))), 'rhythm as real': mean(bars(real).map((b, i) => b.length || own[i].length ? alike(b, own[i]) : 1)), 'busy (1 = as given)': per(notes) / mean(was.map(b => b.length)), 'bars alike': mean(own.slice(1).map((b, i) => near(b.length, own[i].length) && b.every((m, j) => near(m.t, own[i][j].t) && (m.row ?? m.n) === (own[i][j].row ?? own[i][j].n)) ? 1 : 0)) };
@@ -17,7 +14,6 @@ export function judge(c, h, clash, notes, real, n) {
   const together = notes.filter((m, i) => notes.some((o, j) => j !== i && near(o.t, m.t) && Math.abs(o.n - m.n) === 1)).length;
   return { ...out, 'chord fit, strong notes': mean(fit), 'in key or chord': mean(notes.map(m => c.key.pcs.has(pc(m.n)) || h.get(m.t)?.pcs.has(pc(m.n)) ? 1 : 0)), 'time rubbing': all ? rub / all : 0, 'semitone in itself': notes.length ? together / notes.length : 0, 'in range': mean(notes.map(m => m.n >= lo - 3 && m.n <= hi + 3 ? 1 : 0)), 'step size': mean(steps), 'same note again': mean(steps.map(s => s ? 0 : 1)), 'leaps over a fifth': mean(steps.map(s => s > 7 ? 1 : 0)), 'last note at home': line && notes.length ? (h.get(notes.at(-1).t)?.pcs.has(pc(notes.at(-1).n)) ? 1 : 0) : NaN };
 }
-/** every loop of a song cut at several bars: {kind: {who: [numbers]}} */
 export function measure(p, { ideas = 6, cuts = [0.25, 0.5, 0.75] } = {}) {
   const out = {}, worst = []; let slow = 0; for (const q of p.patterns) { const t = p.tracks.find(t => t.id === q.track); if (t.kind === 'audio') continue; const whole = Math.round(q.len / p.bar); if (whole < 2) continue;
     for (const at of new Set(cuts.map(k => Math.max(Math.round(whole * k), 1)).filter(k => k < whole))) {

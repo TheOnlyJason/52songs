@@ -1,0 +1,73 @@
+import { STOPS } from '../engine.js';
+import { arranged } from '../arrange/again.js';
+import { lengthOf } from '../model.js';
+import { $, announce, icon } from '../ui.js';
+import { nextSteps } from './next.js';
+
+const KEEP = '52songs-studio/next', TIRED = 3, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const saved = () => { try { const o = JSON.parse(localStorage.getItem(`${KEEP}/learned`) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
+const kindOf = id => id.split(':')[0];
+
+export class Next {
+  constructor(app, ghost) {
+    Object.assign(this, { app, ghost, step: null, skipped: new Set(), heard: null, near: false, learned: saved(), on: true }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
+    this.build(); app.keys.push(e => this.key(e));
+    app.on(what => { if (what.has('week')) this.skipped = new Set(); if (this.heard && (app.project !== this.heard.base || ['mode', 'loop', 'looping', 'side'].some(k => what.has(k)))) this.unhear(true); if (['project', 'week', 'side', 'desk', 'panel'].some(k => what.has(k))) this.later(); });
+    app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); });
+    // Tab is taken only from somebody who works in the panels: with the keyboard anywhere else it has to go on to the next button
+    addEventListener('pointerdown', e => { this.near = Boolean(e.target.closest?.('main') && !e.target.closest('button, input, select')); }, true); this.later();
+  }
+  later(ms = 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
+  get idle() { const { app } = this; return Boolean(app.project) && !app.readOnly && this.on && !Object.values(app.views).some(v => v.drag); }
+  get offers() {
+    const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [] });
+    return [...l.filter(s => !tired(s)), ...this.mix(p), ...l.filter(tired)].filter(s => !this.skipped.has(s.id));
+  }
+  // The mix is worth a look once the song has its shape: before that every new part changes it again.
+  mix(p) {
+    const d = this.app.doctor, own = /^o/.test(p.week); if (!own || !arranged(p)) return []; const last = { id: 'save', text: 'It is a song. Save it', run: () => $('#export').click(), button: 'Save' }; if (!d || !STOPS) return [last];
+    if (['busy', 'fixing', 'mending'].includes(d.state)) return [{ id: 'wait', text: d.state === 'busy' ? `Mix Doctor is listening${d.at ? `: ${Math.round(d.at * 100)} %` : ''}` : 'Mix Doctor is trying out fixes', wait: true }]; const r = d.result; if (!r || !d.now) return [...(this.listened === p.week && !r ? [] : [{ id: 'mix', text: 'Let Mix Doctor listen to the song', button: 'Listen', run: () => { this.listened = p.week; d.listen(); this.watch(); } }]), last];
+    const fixes = r.found.filter(x => !d.fixed(x) && d.fix(x)).map(x => { const steps = () => [...d.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }]; return { id: `fix:${x.id}`, text: `${x.title}. ${x.fix.title}`, make: () => { const q = d.build(steps()), s = r.stretches.find(k => k.key === x.key) || r.stretches[0]; return q && { project: q, title: x.fix.title, note: x.title, from: s.from, to: Math.min(s.to, s.from + 8 * p.bar) }; }, take: () => d.put(x.fix.title, steps(), x.title) }; }); return [...fixes, last];
+  }
+  watch() { clearInterval(this.watching); this.watching = setInterval(() => { this.now(); if (!['busy', 'fixing', 'mending'].includes(this.app.doctor.state)) clearInterval(this.watching); }, 400); }
+  now() {
+    clearTimeout(this.soon); if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const l = this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; if (this.heard && was?.id !== step?.id) this.unhear(true);
+    this.dress();
+  }
+  // one offer at a time: where ghost notes stand, Tab means them
+  get ghosts() { const { ghost, app } = this; return Boolean(ghost.idea && ghost.seen && app.state.panel === 'notes'); }
+
+  made(way = 0) { const s = this.step, p = this.app.project; if (!s?.make) return null; if (this.cache?.p !== p || this.cache.id !== s.id) this.cache = { p, id: s.id, ways: new Map() }; const { ways } = this.cache; if (!ways.has(way)) { let r = null; try { r = s.make(way); } catch (e) { console.warn(`next: ${e.stack || e}`); } ways.set(way, r); } return ways.get(way); }
+  take() {
+    const s = this.step, { app } = this; if (!s || s.wait) return; if (this.heard) this.unhear(true); if (s.run) { this.tell(s, true); return s.run(); } const first = this.made(); if (!first) { this.skipped.add(s.id); return this.now(); }
+    const before = new Set(app.project.patterns.map(q => q.id)), all = [first, ...Array.from({ length: (s.ways || 1) - 1 }, (_, i) => this.made(i + 1)).filter(Boolean)]; this.tell(s, true); const take = s.take ? s.take() : app.takes?.propose({ tool: 'ghost', title: first.title, about: all.length > 1 ? '' : first.note, versions: all.map(r => ({ title: r.name || '', note: r.note || '', project: r.project })) }); if (!take) { this.skipped.add(s.id); return this.now(); }
+    for (const q of app.project.patterns) if (!before.has(q.id)) this.ghost.look(q).away = true; if (s.id === 'song') { this.ghost.show(null); app.views.song?.zoomTo?.(0, lengthOf(app.project)); } this.now();
+  }
+  other() { const s = this.step; if (!s || s.wait) return; if (this.heard) this.unhear(true); this.tell(s, false); this.skipped.add(s.id); this.now(); announce(this.step ? `Next: ${this.step.text}` : 'No more ideas for now'); }
+  hide() { if (this.heard) this.unhear(true); for (const s of this.offers) this.skipped.add(s.id); this.now(); }
+  toggle(on = !this.on) { this.on = on; if (on) this.skipped = new Set(); try { localStorage.setItem(KEEP, on ? 'on' : 'off'); } catch { /* storage can be blocked */ } this.now(); this.app.say(on ? 'The next step for your song stands below the panels' : 'No next steps are shown'); }
+  tell(s, kept) { const k = kindOf(s.id), l = this.learned[k] || [0, 0]; this.learned[k] = kept ? [l[0] + 1, 0] : [l[0], l[1] + 1]; try { localStorage.setItem(`${KEEP}/learned`, JSON.stringify(this.learned)); } catch { /* storage can be blocked */ } this.app.brain?.learn?.('next', { step: k, kept }); }
+  key(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^(Tab|Escape|h|H)$/.test(e.key) || !this.step || this.box.hidden || this.ghosts) return false; const el = document.activeElement, { app } = this, S = app.state, inside = el && Object.values(app.views).some(v => v.scroll?.contains?.(el) || v.host === el); if (!inside && !((!el || el === document.body) && this.near)) return false;
+    if (Object.values(app.views).some(v => v.drag)) return false; if (e.key === 'Escape' && (S.panel === 'song' ? S.sel.size > 0 : S.notes.size > 0 || S.draw)) return false; if (e.repeat || this.step.wait) return e.key === 'Tab'; if (e.key === 'Tab') this.take(); else if (e.key === 'Escape') this.other(); else this.hear(); document.body.classList.remove('bykey'); return true;
+  }
+
+  hear() {
+    if (this.heard) return this.unhear(true); const r = this.made(), { app } = this, { player } = app; if (!r) return; if (this.ghost.heard) this.ghost.unhear(true); const rest = player.playing ? player.position : player.rest, { home } = player; if (player.playing) player.pause(); this.heard = { base: app.project, rest, home }; player.pattern = null; player.loop = [r.from, Math.max(r.to, r.from + app.project.bar)]; player.update(r.project); this.dress(); player.play(r.from).catch(() => this.unhear());
+  }
+  unhear(stop) {
+    const { app, heard } = this, { player } = app; if (!heard) return; this.heard = null;
+    // a start that still waits for its sounds is not playing yet, so pause() would miss it
+    if (stop) { if (player.playing) player.pause(); else player.turn++; }
+    player.pattern = app.state.mode === 'loop' ? app.state.pattern : null; player.loop = app.state.looping ? app.state.loop : null; player.update(app.project); if (!player.playing) { player.rest = Math.min(heard.rest, lengthOf(app.project)); player.home = heard.home; player.tell('seek'); } this.dress();
+  }
+
+  build() {
+    const el = this.box = make('div', 'next'), button = (cls, text, title, run) => { const b = make('button', cls, text); b.type = 'button'; b.title = title; b.onclick = run; return b; }; el.id = 'next'; el.hidden = true; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Next step');
+    this.words = make('span', 'next-text'); this.play = button('ic', '', 'Hear it first (H)', () => this.hear()); this.go = button('main', 'Add', '', () => this.take()); this.tab = make('kbd', '', 'Tab'); this.not = button('', 'Other', 'Another step (Esc)', () => this.other()); this.shut = button('ic next-shut', '', 'Not now', () => this.hide()); this.shut.innerHTML = icon('close'); this.shut.setAttribute('aria-label', 'Not now'); el.append(make('b', '', 'Next'), this.words, this.play, this.go, this.tab, this.not, this.shut); $('#room').after(el);
+  }
+  dress() {
+    const s = this.step, el = this.box; if (el.hidden !== !s) { el.hidden = !s; document.body.classList.toggle('nexted', Boolean(s)); requestAnimationFrame(() => { for (const v of Object.values(this.app.views)) v.fit?.(); }); } if (!s) return; if (this.words.textContent !== s.text) { this.words.textContent = s.text; this.words.title = s.text; } const wait = Boolean(s.wait), on = Boolean(this.heard); this.play.hidden = !s.make; this.go.hidden = this.not.hidden = this.tab.hidden = wait; this.go.textContent = s.button || (kindOf(s.id) === 'fix' ? 'Fix' : kindOf(s.id) === 'look' ? 'Do it' : kindOf(s.id) === 'song' ? 'Build' : 'Add'); this.not.disabled = this.many < 2;
+    if (this.play.dataset.on !== String(on)) { this.play.dataset.on = String(on); this.play.innerHTML = icon(on ? 'stop' : 'play'); this.play.setAttribute('aria-label', on ? 'Stop' : 'Hear it first'); this.play.setAttribute('aria-pressed', String(on)); }
+  }
+}

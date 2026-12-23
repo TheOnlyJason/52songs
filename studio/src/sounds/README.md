@@ -10,7 +10,11 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `now.js` | what an instrument or drum row sounds like now: `now()`, and `listen()`, which plays it unheard and measures it (not in Firefox: there it stays a guess, the middle of its kind) |
 | `find.js` | the search: `read()` the words, `seat()` the place it goes to, `find()` (pure, at once) |
 | `try.js` | the song with a sound tried out, with a few bars of its own when it is a new instrument (pure) |
+| `shape.js` | the four knobs: brighter, dirtier and wider are one effect (`studio_shape`) in the mixer's slots, longer changes the times in the voices and is noted as `track.long`. Another sound starts without them (pure) |
 | `plain.js` | stand-ins for the studio's own synths in the exported Sonic Pi script (pure) |
+| `mine.js` | the person's own files: what kind of sound it is, tempo and hits of a loop, a sound made of it, a loop cut into its hits (pure) |
+| `own.js` | reads, measures and keeps them, brings them back when the page opens |
+| `instruments/` | recorded instruments and kits, one MP3 each; written by `tools/studio_instruments.py`, licence in `CREDITS.txt` |
 | `panel.js` | the panel |
 
 ## The library
@@ -26,13 +30,34 @@ python3 tools/studio_sounds.py [--list|ids]  # measures what changed (30 s for e
 ```
 
 A sound: `{id, name, kind, tags, voice, f, range?}`. Times are written at 120 beats a minute; `voiceAt(sound, bpm)` keeps the seconds at another tempo, so never copy `sound.voice` into a song.
-`f`: `db` loudness, `hz` pitch, `bright` the middle of what an ear hears, `top`, `low` (share under 150 Hz), `attack` ms, `decay` and `len` s, `punch` dB, `noise`, `width`, `bands` (third octaves), `hit` (the first 90 ms of a low sound).
+`f`, made by `features()`: `db` loudness of its loudest moment, `peak`, `hz` pitch (0 for noise) and `clear` how sure that is (0..1), `bright` the middle of what an ear hears in Hz, `top` up to where it reaches,
+`low` share of the energy under 150 Hz, `attack` ms, `decay` s until 20 dB down, `len` s until 40 dB down, `tail` s after the note was let go, `punch` dB by which the first 40 ms stand out, `noise` (0..1), `width` (0..1),
+`bands` dB per third octave from 31.5 Hz with the strongest at 0, `hit` the same for the first 90 ms of a low sound.
+
+## Recorded instruments
+
+`tools/studio_instruments.py FONT.sf3 [names]` cuts them out of the sound font MuseScore General 0.2.1 (package `musescore-general-soundfont`): it picks notes, trims, finds or
+mends the loop, measures pitch and level, and writes one MP3 with all notes behind each other and `studio/data/instruments.json` (the zones). A click 0.05 s after the start tells
+the page how much silence its MP3 decoder adds. The file is fetched at the first use of the sound and cut into one buffer per zone.
+The font has one recording per pitch: soft notes are the same recording, duller (`soft`). A real second recording for strong notes would need another source.
+Budget: 40 MB and 150 files for all sounds; now 35 MB, 140 files. After a change listen for it with the tests: pitch and level of the whole range, clicks in the loops, silence after the end.
+
+## The person's own sounds
+
+A file is read by the browser, cut at its silence, measured like the library and kept with `app.blobs`; its kind is the one of the most similar library sounds. It is in the song as
+`own:<id>`; once it plays there, `record/keep.js` keeps it with the page like a recording, so that the song plays on another device, too (the list "My own sounds" stays on this one).
+The export of all files has it under `sounds/`. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
+A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 
 ## For other tools (`app.sounds`)
 
-- `find(text, {project, track, row, kind, like, limit})` -> `[{sound, why}]`, with `seat`, `fits`, `none`, `unknown` on the list. `await listen(project)` first makes "darker than yours" a measurement instead of a guess.
+- `find(text, {project, track, row, kind, like, own, limit})` -> `[{sound, why, own, score}]`, best first; `own` is the reason without what is true of all of them. On the list: `shared` (that), `kind`, `seat` (whose sound it would replace, or null), `fits`, `none`, `unknown` (words nothing answers to), `meant` (the wish with its slips put right). `await listen(project)` first makes "darker than yours" a measurement instead of a guess.
 - `put(project, trackId | null, soundId, {row, name, level})` -> `[project, trackId]`; `row: 'new'` adds a row to a kit. The operation `sound` also sets the level so that it is as loud as what it replaces.
 - `voice(sound, bpm)`, `needs(sound)`, `now(project, track, row)`, `open({track, row, words, kind})`: the panel, for this instrument.
+
+- `find(..., {taste})`: `taste(what)` as in `app.brain`; the sound somebody goes back to comes a little higher and says so. What they use is told to the Brain once it has stayed for 12 s.
+- A new instrument ducks 4 dB under the kick when it is a bass, else it leaves out what is under 90 Hz (`roomy()` in `try.js`).
+- Operations: `sound`, `add_track`, `shape {track, brighter, longer, dirtier, wider}`.
 
 ## Limits
 

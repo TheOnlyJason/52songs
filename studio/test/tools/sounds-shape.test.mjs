@@ -1,0 +1,24 @@
+// node --test studio/test/tools/sounds-shape.test.mjs   the four knobs of a sound, without a page
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as M from '../../src/model.js';
+import { compile } from '../../src/compile.js';
+import * as S from '../../src/sounds/index.js';
+import { placed } from '../../src/sounds/try.js';
+import { canLast, knobsOf, plainAgain, setKnob } from '../../src/sounds/shape.js';
+
+const file = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))); S.load(file('../../src/sounds/library.json')); const songs = ['01', '12'].map(w => M.prepare(file(`../../songs/w${w}.json`))), track = (p, id) => M.index(p).tracks.get(id);
+test('each knob is set, read, valid, and gone again at 0', () => {
+  for (const p of songs) for (const t of p.tracks.filter(t => t.kind !== 'audio')) for (const [k, v] of [['bright', 0.5], ['bright', -1], ['dirt', 1], ['wide', -0.4], ['long', 0.6], ['long', -1]]) { const q = setKnob(p, t.id, k, v); M.checked(q); assert.equal(knobsOf(track(q, t.id))[k], v); const back = track(setKnob(q, t.id, k, 0), t.id); assert.equal(back.rack, t.rack); compile(back === t ? p : setKnob(q, t.id, k, 0)); t.voices.forEach((x, i) => x.layers.forEach((la, j) => { for (const n in la.a) assert.ok(Math.abs(back.voices[i].layers[j].a[n] - la.a[n]) < 1e-5, `${t.id} ${n}`); })); }
+});
+test('a new instrument leaves room for the kick and the bass, one that is there keeps its settings', () => {
+  for (const p of songs) { const [q, id] = placed(p, S.get('808-deep'), null), t = track(q, id); assert.ok(t.duck && M.index(q).tracks.get(t.duck.by).kind === 'drums'); M.checked(q); compile(q); const [r, pad] = placed(p, S.get('pad-warm'), null); assert.equal(track(r, pad).strip.hp, 90); assert.equal(track(r, pad).duck, undefined); M.checked(r); }
+  const [q] = placed(songs[0], S.get('808-deep'), { track: 'bass' }); assert.deepEqual(track(q, 'bass').duck, track(songs[0], 'bass').duck); const [e, id] = placed(M.emptySong({ bpm: 100 }), S.get('pad-warm'), null); assert.equal(track(e, id).strip, undefined);
+});
+test('longer is longer, shorter is shorter, notes start where they did', () => {
+  const p = songs[0], ends = q => compile(q).notes.filter(n => n.track === 'pad').map(n => [n.t, n.end - n.t]), a = ends(p), b = ends(setKnob(p, 'pad', 'long', 0.7)), c = ends(setKnob(p, 'pad', 'long', -0.7)); assert.ok(a.length); a.forEach(([t, l], i) => { assert.equal(b[i][0], t); assert.ok(b[i][1] >= l && c[i][1] <= l); }); assert.ok(b.some(([, l], i) => l > a[i][1] * 1.1)); assert.ok(canLast(track(p, 'pad')));
+});
+test('another sound starts without the knobs of the one before, the other effects stay', () => {
+  let p = setKnob(setKnob({ ...songs[0], scale: { ...songs[0].scale, fx_studio_wide: [] } }, 'bass', 'dirt', 0.5), 'bass', 'long', 0.5); p = M.setTrack(p, 'bass', { rack: [...track(p, 'bass').rack, { i: 9, fx: 'studio_wide', a: { mix: 0.5 } }] }); const [q] = S.put(p, 'bass', '808-deep'), t = track(q, 'bass'); assert.deepEqual(knobsOf(t), { bright: 0, dirt: 0, wide: 0, long: 0 }); assert.deepEqual(t.rack.map(x => x.fx), ['studio_wide']); M.checked(q); assert.deepEqual(knobsOf(track(plainAgain(p, 'bass'), 'bass')), { bright: 0, dirt: 0, wide: 0, long: 0 });
+});
