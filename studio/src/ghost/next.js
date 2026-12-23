@@ -11,7 +11,7 @@ import { sounding } from '../score.js';
 import { EPS, isMinor, mod, near, pc, triad } from './context.js';
 import { HARMONIC, TUNE, addPart, keyFor, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
 import { filled, kit, level } from './drums.js';
-import { finished } from './finish.js';
+import { endings } from './finish.js';
 import { lead } from './parts.js';
 
 const LOOP = 8, seedOf = s => [...String(s)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381);
@@ -32,7 +32,7 @@ const PART = { chords: 'Chords', bass: 'A bass', drums: 'A beat', melody: 'A mel
 function loopSteps(p, { aims = [] }) {
   const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
   const bars = Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)), to = L.from + bars * p.bar, under = has('tune') ? 'under the melody' : has('drums') && !has('chords') && !has('bass') ? 'over the beat' : 'to go with it';
-  if (alone && q.notes.length > 1 && n < LOOP && c.len < LOOP * p.bar - EPS) steps.push({ id: 'finish', ways: 3, text: `Finish the melody: ${LOOP} bars with an ending`, make: way => { const [k, said] = inKey(p), r = finished(k, { pattern: q.id, clip: c.id }, way); return r && { project: r.project, title: `Melody finished, ${r.bars} bars`, name: r.title, note: said, from: c.t, to: c.t + r.bars * p.bar }; } });
+  if (alone && q.notes.length > 1 && n < LOOP && c.len < LOOP * p.bar - EPS) steps.push({ id: 'finish', ways: 3, text: `Finish the melody: ${LOOP} bars with an ending`, make: way => { const [k, said] = inKey(p), l = endings(k, { pattern: q.id, clip: c.id }), r = l[way]; return r && { project: r.project, title: `Melody finished, ${r.bars} bars`, name: r.title, note: said, from: c.t, to: c.t + r.bars * p.bar }; } });
   const part = (id, text) => ({ id, ways: Math.min(3, stylesFor(p, id).length), text, make: way => {
     const [k, said] = inKey(p), r = addPart(even(k, L, to), id, { from: L.from, to, way }); return r && { project: r.project, title: text, name: `In the manner of ${r.style.name}`, note: said, from: L.from, to, track: r.track }; } });
   const order = has('tune') ? ['chords', 'bass', 'drums'] : has('chords') || has('bass') ? ['drums', 'bass', 'chords', 'melody'] : has('drums') ? ['chords', 'bass', 'melody'] : ['drums', 'chords'];

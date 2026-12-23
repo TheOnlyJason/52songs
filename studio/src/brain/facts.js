@@ -5,7 +5,7 @@ import { hearKey, inside, parseKey, scaleOf } from './keys.js';
 
 const EPS = 1e-4, known = new WeakMap(), mod = (a, n) => ((a % n) + n) % n;
 export const kindOf = name => { const s = name.toLowerCase(); return /pre[- ]?(chorus|hook|drop)|build|lift|riser/.test(s) ? 'pre' : /intro|count-?in|opening/.test(s) ? 'intro' : /outro|ending|coda|\bend\b|fade ?out|\btag\b/.test(s) ? 'outro' : /chorus|hook|refrain|\bdrop\b/.test(s) ? 'hook' : /verse|strophe|\brap\b/.test(s) ? 'verse' : /bridge|middle/.test(s) ? 'bridge' : /break|interlude|solo|instrumental|turnaround/.test(s) ? 'break' : 'other'; };
-export const KINDS = { intro: 'Intro', verse: 'Verse', pre: 'Build-up', hook: 'Hook', bridge: 'Bridge', break: 'Break', outro: 'Outro', other: 'Something else' };
+export const KINDS = { intro: 'Intro', verse: 'Verse', pre: 'Pre-chorus', hook: 'Chorus', bridge: 'Bridge', break: 'Breakdown', outro: 'Outro', other: 'Something else' };
 export const PARTS = { vocal: 'Lead vocal', backing: 'Backing vocals', lead: 'Lead', arp: 'Arpeggio', keys: 'Keys', chords: 'Chords', pad: 'Pad', bass: 'Bass', drums: 'Drums', perc: 'Percussion', fx: 'Effects' };
 export const sectionId = (p, i) => { const s = p.sections[i]; return `${s.i ?? i}/${s.k || 0}`; };
 const is = (words, k) => typeof k === 'string' && Object.hasOwn(words, k), saidOf = (all, id) => all?.[id] ?? all?.[id.replace(/\/\d+$/, '/0')];
