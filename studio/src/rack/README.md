@@ -26,7 +26,8 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - **Swing** is in the times of the notes, so everything that plays or exports a song needs to know nothing of it. How much there is stands in `project.swing` (0 to 1), because it has to be taken out again and because new hits need it. A full swing puts the second 16th a hair before the triplet, so that both can be told apart.
 - **Volume, balance and mute of one drum row** are worked into the layers of its voice (`dressed`); `voice.raw` keeps the layers as they were, `voice.vol`, `pan`, `mute` say what was done. Whoever gives a drum row another voice has to carry them over with `dressed(voice, settings)`.
 - **Loud, usual, soft** are 1.3, 1 and 0.55 of what is usual in the row: 1 in a song of one's own, in the finished songs what most hits of the row have.
-- On a phone only the chosen row has steps large enough for a finger. A tap on another row chooses it, a finger that rests changes how loud a hit is.
+- On a phone the chosen row stands above the list with steps large enough for a finger (`large`); the rows below only show and choose, and never change their height, so nothing moves under the finger. A finger that rests on a step changes how loud it is.
+- Whoever touches the rack keeps the place they look at (`still`); it goes along with the song again when the button for that is pressed. When the song gets another shape (Build), it goes to where the same beat plays now (`stayWithBeat`).
 
 ## Songs of one's own
 

@@ -23,9 +23,9 @@ export function noted(p, { notes = [], hits = [], name, from = 0, to = Infinity,
   const end = Math.max(...list.map(o => o.t + (hits.length ? 0.01 : o.l))), len = Math.ceil(end / p.bar - 1e-3) * p.bar; let [q, track] = sound(p), pat, clip; [q, pat] = addPattern(q, track, len, name); q = setNotes(q, pat, list); [q, clip] = addClip(q, pat, start); return [{ ...q, length: Math.max(q.length, start + len) }, clip, list.length];
 }
 
-export function remix({ parts, dur, title, scale, found, bpm = found?.tempo?.bpm || 120, first = found?.bar || 0, per = 4, week, name }) {
-  const at = onGrid({ bar: 1, bpm, per, first, start: found?.start || 0 }), end = Math.max(Math.ceil((at + dur * bpm / 60) / per - 0.05), 1) * per, bare = emptySong({ week, title: name, bpm, key: found?.key?.key || 'C major', bar: per, bars: end / per });
-  const marks = [...new Map((found?.sections || []).map(s => [Math.max(Math.round((at + s.at * bpm / 60) / per) * per, 0), s])).entries()].filter(([t]) => t < end).sort((a, b) => a[0] - b[0]); if (marks[0]?.[0] > 0) marks.unshift([0, { name: 'Intro' }]);
-  const names = marks[0]?.[1].name === 'Intro' && marks[1]?.[1].name === 'Intro' ? marks.filter((_, i) => i !== 1) : marks, sections = names.map(([t, s], i) => ({ ...bare.sections[0], name: s.name, t, len: (names[i + 1]?.[0] ?? end) - t, i, ...(s.kind === 'hook' ? { hook: true } : {}) }));
+export function remix({ parts, dur, title, scale, found, bpm = found?.tempo?.bpm || 120, first = found?.bar || 0, per = 4, meter, week, name }) {
+  const at = onGrid({ bar: 1, bpm, per, first, start: found?.start || 0 }), end = Math.max(Math.ceil((at + dur * bpm / 60) / per - 0.05), 1) * per, bare = emptySong({ week, title: name, bpm, key: found?.key?.key || 'C major', bar: per, bars: end / per, ...(meter ? { meter: `${meter} (bar = ${per} beats)` } : {}) });
+  const marks = []; for (const s of found?.sections || []) { const t = Math.max(Math.round((at + s.at * bpm / 60) / per) * per, 0); if (!marks.length || (t - marks.at(-1).t >= 4 * per && end - t >= 4 * per)) marks.push({ t: marks.length ? t : 0, s }); }
+  const sections = marks.map(({ t, s }, i) => ({ ...bare.sections[0], name: s.name, t, len: (marks[i + 1]?.t ?? end) - t, i, ...(s.kind === 'hook' ? { hook: true } : {}) }));
   const [p] = placed({ ...bare, ...(sections.length > 1 ? { sections } : {}) }, { parts, dur, title, scale, at }); return { ...p, length: end, clips: p.clips.map(c => ({ ...c, len: Math.min(c.len, end - c.t) })) };
 }
