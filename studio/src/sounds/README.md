@@ -56,7 +56,8 @@ A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 - `voice(sound, bpm)`, `needs(sound)`, `now(project, track, row)`, `open({track, row, words, kind})`: the panel, for this instrument.
 
 - `find(..., {taste})`: `taste(what)` as in `app.brain`; the sound somebody goes back to comes a little higher and says so. What they use is told to the Brain once it has stayed for 12 s.
-- A new instrument ducks 4 dB under the kick when it is a bass, else it leaves out what is under 90 Hz (`roomy()` in `try.js`).
+- A new instrument arrives finished (`placed()` in `try.js`): as loud against the library as the song's other instruments are (`fitLevel`: the middle of them, backing voices left out, with headroom for its peaks); a bass ducks 4 dB under the kick, the others leave out what is under 90 Hz; held chords step back 3 dB around 2.5 kHz when the song has a lead vocal; single lines go 25 % to the emptier side.
+- While a sound is heard, the up and down arrow keys play the one before or after it.
 - Operations: `sound`, `add_track`, `shape {track, brighter, longer, dirtier, wider}`.
 
 ## Limits
