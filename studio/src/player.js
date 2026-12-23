@@ -48,7 +48,7 @@ export class Player {
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
   /** a new set of mixers and effects to play into, in place of the one before. While the sounds of the newest version are on their way, it is the one before */
-  fresh() { this.retire(); const e = this.engine, p = e.ready(this.project) ? this.project : this.coming && this.live; if (!p) { this.waking = null; return; } if (p === this.project) this.coming = null; this.live = p; e.tidy(p); this.voices = []; this.session = new Session(p, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(p))); if (this.loud !== 1) e.send(this.session.volume(this.loud)); this.used = false; this.heard = []; }
+  fresh() { this.retire(); const e = this.engine, p = e.ready(this.project) ? this.project : this.coming && this.live; if (!p) { this.waking = null; return; } if (p === this.project) this.coming = null; this.live = p; e.tidy(p); this.voices = []; this.session = new Session(p, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(p))); if (this.loud !== 1) e.send(this.session.volume(this.loud)); this.used = false; this.heard = []; if (this.metering) { this.hear(); e.send(this.session.watch()); this.looks(e.now() + 0.02); } }
   /** fade the current set out and drop it with everything it plays */
   retire() { const s = this.session; if (!s) return; this.session = null; this.surely(s.fade(FADE)); setTimeout(() => this.surely(s.close()), FADE * 2000 + 40); }
   /** drop everything that is on its way to the engine. That can hit the messages that end an old set, too, and the set would run on for good: they are sent again after every purge, until there has been none for a second */
@@ -157,6 +157,20 @@ export class Player {
   }
   /** volume, mute and solo, at once */
   levelled(now) { const at = Math.max(this.engine.now(), (this.turned || 0) + SOON); for (const [id, lane] of this.session.lanes) if (now[id] !== undefined && now[id] !== lane.level) this.engine.send(this.session.level(id, now[id]), at); }
+  /** the mixer panel is open: `loud` (channel -> {l, r, t}: highest levels of the last 24th of a second, before the song's own level) and `gain` ({comp, dip}: factors) of the channel it looks at */
+  meters(on) {
+    if (Boolean(this.metering) === on) return; this.metering = on; this.loud ||= new Map(); const e = this.engine, s = this.session; if (!on) this.seen = null; if (!s) return; this.hear();
+    e.send(on ? s.watch() : s.unwatch(), Math.max(e.now() + 0.01, (this.turned || 0) + SOON)); if (on) this.looks(e.now() + 0.03);
+  }
+  hear() {
+    const e = this.engine; e.sc.send('/notify', this.metering ? 1 : 0); if (e.heard) return; e.heard = true;
+    e.sc.on('in', m => { const s = this.session; if (!s?.meters) return; if (m[0] === '/studio/level') { const id = s.meters.get(m[2]); if (id) { const t = performance.now(), o = this.loud.get(id), both = o && t - o.t < 25; this.loud.set(id, { l: both ? Math.max(o.l, m[3]) : m[3], r: both ? Math.max(o.r, m[4]) : m[4], t }); } } else if (m[0] === '/studio/gain' && s.seen?.strip === m[1]) this.gain = { comp: m[3], dip: m[4], t: performance.now() }; });
+  }
+  /** the channel the panel shows in detail: 'mix', a track or null */
+  look(id) { if (this.seen === id) return; this.seen = id; this.gain = null; if (this.session?.meters) this.looks(this.engine.now() + 0.01); }
+  looks(at) { const m = this.session.look(this.seen ?? null); if (m.length) this.engine.send(m, Math.max(at, (this.turned || 0) + SOON)); }
+  /** the last 4096 frames of that channel, left and right in turns, or null */
+  scope() { return this.session?.seen ? this.engine.sc.getScope(0, 4096) : null; }
   /** load what this version needs while the one before plays */
   async bring() {
     const turn = this.coming = {}; let wrong; try { while (this.coming === turn && !this.engine.ready(this.project)) { const p = this.project; await this.engine.prepare(p, undefined, { late: true }); if (p === this.project && !this.engine.ready(p)) break; } } catch (e) { wrong = e; }
@@ -164,7 +178,8 @@ export class Player {
   }
   /** play this.project from now on */
   take() {
-    const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); for (const [dt, m] of s.turn(p, trackLevels(p), t)) if (m.length) e.send(m, t + dt);
+    const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); for (const [dt, m] of s.turn(p, trackLevels(p), t)) if (m.length) e.send(m, t + dt); if (s.meters) this.looks(t + SOON);
+    if (this.playing) { const T = t + 2 * SOON, r = this.runs.findLast(x => x.t0 <= T) || this.runs[0], m = r ? s.sync(r.from + (T - r.t0) / r.spb) : []; if (m.length) e.send(m, T); }
     for (const d of this.dips) if (d.t > t + SOON && s.lanes.has(d.track) && strips.get(d.track) !== s.lanes.get(d.track).chain.strip) e.send(s.dip(d.track).slice(0, 1), d.t);   // ducking that was on its way to the channel before
     const only = old.clips === p.clips && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
     if (this.playing && !only) this.dirty = true; else if (!this.playing) { const m = this.session.sweep(e.now()); if (m.length) e.send(m); }
