@@ -113,8 +113,8 @@ export class Session {
       if (this.kit(t) !== lane.fx) { m.push(...this.leave(lane, now), ...this.openTrack(t, level)); continue; }
       for (const u of lane.units) { const a = this.args(t.fx[u.i]); m.push(...moved(u.id, u.a, a)); u.a = a; }
       const slots = this.slots(t.rack), c = lane.chain; if (alike(c.units, slots)) { c.units.forEach((u, k) => { m.push(...moved(u.id, u.a, slots[k].a)); u.a = slots[k].a; }); m.push(...this.reshape(t, level)); continue; }
-      const b = this.bus(lane.buses), split = this.node(); this.retire({ nodes: [...c.nodes, c.strip, ...(lane.split ? [lane.split] : [])], buses: c.buses, strips: [c], track: t.id, of: lane }, now);
-      m.push(['/s_new', 'studio_handover', lane.split = split, 3, lane.inner, 'in_bus', lane.bus, 'out_bus', b], ...this.chain(lane, t, level, b));
+      const b = this.bus(), split = this.node(); this.retire({ nodes: [...c.nodes, c.strip, ...(lane.split ? [lane.split] : [])], buses: c.buses, strips: [c], track: t.id, of: lane }, now);
+      m.push(['/s_new', 'studio_handover', lane.split = split, 3, lane.inner, 'in_bus', lane.bus, 'out_bus', b], ...this.chain(lane, t, level, b)); lane.chain.buses.push(b);
     }
     return [[0, m], ...(this.later.length ? [[SOON, this.later]] : [])];
   }
