@@ -57,7 +57,7 @@ async function earlier() {
 }
 on('#pick', 'click', e => !songs.length ? app.retry?.() : (mine.look(), under(e.currentTarget, [...mine.menu(), ...songs.map(s => ({ label: `Week ${+s.week}: ${s.title}`, hint: `${s.bpm} BPM`, on: s.week === S().week, run: () => s.week !== S().week && open(s.week) }))])));
 addEventListener('hashchange', () => { const w = wanted(); if (w && w !== S().week && (isOwn(w) || songs.some(s => s.week === w))) open(w); });
-const wanted = () => /^#(?:week-(\d+)|song-(o[a-z0-9]{6,12}))$/.exec(location.hash)?.slice(1).find(Boolean), mine = app.songs = new Songs(app, { open, fall: () => open(songs[0].week) }); addEventListener('focus', () => mine.look()); on('#new-song', 'click', () => songs.length && mine.begin());
+const wanted = () => /^#(?:week-(\d+)|song-(o[a-z0-9]{6,12}))$/.exec(location.hash)?.slice(1).find(Boolean), mine = app.songs = new Songs(app, { open, fall: () => open(songs[0].week), finished: () => songs }); addEventListener('focus', () => mine.look()); on('#new-song', 'click', () => songs.length && mine.begin());
 
 // ---------------------------------------------------------------- playback bar
 on('#play', 'click', act.song.play); on('#stop', 'click', act.song.stop); on('#repeat', 'click', act.song.repeat); on('#undo', 'click', () => app.undo()); on('#redo', 'click', () => app.redo());

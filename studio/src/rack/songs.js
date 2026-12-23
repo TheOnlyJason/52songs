@@ -11,7 +11,7 @@ export const newId = () => { last = Math.max(Date.now(), last + 1); return `o${l
 const day = at => new Date(at).toLocaleDateString([], { dateStyle: 'medium' });
 
 export class Songs {
-  constructor(app, { open, fall }) { Object.assign(this, { app, open, fall, all: [] }); this.preview = new Preview(app, () => this.shown?.()); }
+  constructor(app, { open, fall, finished }) { Object.assign(this, { app, open, fall, finished, all: [] }); this.preview = new Preview(app, () => this.shown?.()); }
   get store() { return this.app.store; }
   get here() { return M.isOwn(this.app.state.week); }
   async look() { try { this.all = await this.store.own(); } catch { } return this.all; }
