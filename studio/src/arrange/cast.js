@@ -25,7 +25,7 @@ export function read(p, [from, to]) {
 // The name of the key can be wrong, or left over from another song. The notes are right.
 function heardKey(p, tracks) {
   const said = parseKey(p.key), tones = Array(12).fill(0); let sum = 0; for (const t of tracks) for (const m of t.notes) { const l = Math.min(m.l, 4); tones[mod(Math.round(m.n + (t.track.tr || 0)), 12)] += l; sum += l; }
-  if (sum < 8) return said; const best = hearKey(tones), fits = k => inside(tones, k); if (!best || fits(said) > 0.9) return said; const name = typeof best === 'string' ? best : best.name || best.key, k = typeof name === 'string' ? parseKey(name) : name; return k?.pcs && fits(k) > fits(said) + 0.08 ? k : said;
+  if (sum < 8) return said; const best = hearKey(tones), fits = k => inside(tones, k); if (!best || fits(said) > 0.97) return said; const name = typeof best === 'string' ? best : best.name || best.key, k = typeof name === 'string' ? parseKey(name) : name; return k?.pcs && fits(k) > fits(said) + 0.03 ? k : said;
 }
 function reading(p, from, to) {
   const bars = Math.max(Math.round((to - from) / p.bar), 1), end = from + bars * p.bar, tracks = new Map(), chords = chordsOf(p);
