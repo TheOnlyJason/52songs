@@ -40,6 +40,9 @@ One line offers the best next step for the whole song. H plays it first, Tab tak
 ## Rules
 - Ideas 0, 1, 2 are different ways (answer / move / new; follow / livelier / calmer; ...), 3, 4, 5 further ones of each.
 - A loop of the finished song stays quiet until it is changed or the person asks. Automatic ideas need two notes, room behind the block, fewer than 16 bars, and a block in which they would be heard.
+- An idea stops where its section ends; only a last section shorter than 8 bars grows with it.
+- Quiet for two minutes after Skip or the third Esc, in every loop, unless asked; and while a take waits for an answer.
+- With notes selected Esc lets go of them first.
 - Keys are taken only while ghost notes are visible and the notes have the keyboard. Keeping is one undo step.
 - Finish and Tidy go through `app.takes.propose`; ghost notes that the person keeps are the person's own edit.
 - It tells the Brain `learn('ghost', {what: kept|skipped|other, kind, role, way, bars, density, was})` and reads `taste('ghost.density')` (1 = as busy as the bars that are there).
