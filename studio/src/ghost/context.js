@@ -55,7 +55,9 @@ export function around(c, len) {
   return (a, z) => l.filter(s => s.a < z - 0.12 && s.z > a + 0.12);
 }
 
+// a phrase that runs over the end of its section speaks into the next one; only a short last section may still grow
+function sectionLeft(p, c) { const s = p.sections.find(k => c.t >= k.t - EPS && c.t < k.t + k.len - EPS), left = s ? round(s.t + s.len - c.t - c.len) : Infinity; return left > EPS ? left : left < -EPS || s === p.sections.at(-1) && s.len < 8 * p.bar - EPS ? Infinity : 0; }
 export function roomBehind(p, pattern) {
-  const x = index(p), q = x.pats.get(pattern); let room = Infinity; for (const c of x.uses.get(pattern) || []) if (Math.abs((c.off || 0) + c.len - q.len) < EPS) for (const k of x.lanes.get(q.track)) if (k.id !== c.id && !k.mute && k.t + k.len > c.t + c.len + EPS) room = Math.min(room, Math.max(k.t - c.t - c.len, 0)); return room;
+  const x = index(p), q = x.pats.get(pattern); let room = Infinity; for (const c of x.uses.get(pattern) || []) if (Math.abs((c.off || 0) + c.len - q.len) < EPS) for (const k of x.lanes.get(q.track)) if (k.id !== c.id && !k.mute && k.t + k.len > c.t + c.len + EPS) room = Math.min(room, Math.max(k.t - c.t - c.len, 0)); for (const c of x.uses.get(pattern) || []) if (Math.abs((c.off || 0) + c.len - q.len) < EPS) room = Math.min(room, sectionLeft(p, c)); return room;
 }
 export { round };
