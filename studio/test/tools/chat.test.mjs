@@ -8,7 +8,7 @@ import * as sounds from '../../src/sounds/index.js';
 import { toText } from '../../src/score.js';
 import { aim, chordLine, exactNotes, meant, overview } from '../../src/chat/digest.js';
 import { parted, situation, standing, turnsOf } from '../../src/chat/prompt.js';
-import { rubs, worries } from '../../src/chat/check.js';
+import { rubs, uneven, worries } from '../../src/chat/check.js';
 import { Turn } from '../../src/chat/turn.js';
 
 const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), one = M.prepare(file('../../songs/w01.json')), twelve = M.prepare(file('../../songs/w12.json')); sounds.load(file('../../src/sounds/library.json'));
@@ -67,5 +67,18 @@ test('words that went with a cut are told', async () => { const t = new Turn(one
 test('measuring: a quiet tune and an instrument that is gone are seen', async () => {
   const rate = 44100, tone = (hz, a) => { const x = Float32Array.from({ length: rate * 6 }, (_, i) => a * Math.sin(2 * Math.PI * hz * i / rate)); return [x, x]; }, mix = (...l) => [0, 1].map(c => l[0][c].map((_, i) => l.reduce((s, x) => s + x[c][i], 0))), v = tone(1000, 0.02), g = tone(500, 0.2), b = tone(60, 0.3);
   const render = async (p, { from, to }) => ({ rate, from, to, mix: from ? mix(v, g, b) : mix(v, g), tracks: from ? { vocal: v, guitar: g, bass: b } : { vocal: v, guitar: g } }), r = await new Turn(one, { render }).tools()[1].execute({ bars: '35-36', against: '1-2' }, {});
-  assert.match(r, /Lead vocal: -\d[\d.]* dB against the whole, -20 dB against all others/); assert.match(r, /Bass: .*100 % below 120 Hz/); assert.match(r, /Bass silent here/); await assert.rejects(new Turn(one, { render: async () => { throw new DOMException('x', 'NotSupportedError'); } }).tools()[1].execute({ bars: '1-2' }, {}), /cannot measure/);
+  assert.match(r, /Lead vocal: -\d[\d.]* dB against all instruments together, -20 dB against all others/); assert.match(r, /Bass: .*100 % below 120 Hz/); assert.match(r, /Bass silent here/); await assert.rejects(new Turn(one, { render: async () => { throw new DOMException('x', 'NotSupportedError'); } }).tools()[1].execute({ bars: '1-2' }, {}), /cannot measure/);
+});
+
+test('found by fresh eyes: long lists, signs, levels, the last line', async () => {
+  const drums = one.tracks.find(t => t.kind === 'drums'), many = Array.from({ length: 70 }, (_, i) => ({ op: 'level', tracks: 'Bass', bars: String(i + 1), db: -1 })), t = new Turn(one, {}), [, change] = t.tools(), said = await change.execute({ title: 'Many', ops: many }, {}); assert.match(said, /60\. /); assert.match(said, /10 operations more than fit/);
+  await change.execute({ title: 'Many', ops: many.slice(60) }, {}); const hand = M.setTrack(one, 'bass', { vol: 0.9 }), [v] = t.settle(hand); assert.equal(v.lines.length, 70); assert.equal(v.project.clips.filter(c => (c.g ?? 1) < 0.95).length, t.now.clips.filter(c => (c.g ?? 1) < 0.95).length);   // all of them again, on top of the change by hand
+  const soft = Array.from({ length: 30 }, (_, i) => `${i + 11}: ${drums.rows[0]} oooooooooooooooo`).join('\n'), q = apply(one, [{ op: 'write', track: drums.name, notes: soft }]).project; assert.deepEqual(toText(q, drums.id, [[70 * one.bar, 74 * one.bar]]), toText(one, drums.id, [[70 * one.bar, 74 * one.bar]]));   // many soft hits elsewhere do not change what "usual" means
+  const loud = apply(one, [{ op: 'level', tracks: 'Bass', db: 20 }]).done[0].text; assert.match(loud, /20 dB louder \(only [\d.]+ dB in places that have no more room: the fader ends there\)/);
+  assert.deepEqual(parted('Next to the bass, the kick is the loudest.'), { text: 'Next to the bass, the kick is the loudest.', next: [] }); assert.deepEqual(parted('Done.\nNext: A | B\nOne more thing.'), { text: 'Done.\nOne more thing.', next: ['A', 'B'] });
+  const two = turnsOf([{ who: 'you', text: 'x' }, { who: 'claude', text: 'y', change: { title: 'A', lines: ['a'], fate: 'out', all: [{ title: 'A' }, { title: 'B' }] } }]).at(-1).content; assert.match(two, /1: "A" and 2: "B"; neither is in the song now/);
+});
+test('a section where an instrument is much softer than in its sisters stands out in the question', () => {
+  const p = apply(one, [{ op: 'level', tracks: 'Lead vocal', bars: 'Chorus 2', db: -9 }]).project, ask = q => situation(q, { words: "why isn't Chorus 2 working?", aim: aim(q, {}) }).text; assert.match(ask(p), /Chorus 2: Lead vocal is written 9 dB softer than in Chorus 1, Chorus 3/); assert.doesNotMatch(ask(one), /STANDS OUT/); assert.deepEqual(uneven(one), []); assert.deepEqual(uneven(twelve), []);
+  assert.match(ask(apply(one, [{ op: 'clear', tracks: 'Drums', bars: '84-92' }]).project), /Chorus 2: Drums plays in only 8 of 17 bars/);
 });

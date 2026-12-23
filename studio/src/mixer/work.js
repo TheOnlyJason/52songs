@@ -1,4 +1,3 @@
-// Compressor and "make room": their settings, and a picture of the last seconds of what they take away.
 import * as F from './effects.js';
 import { chooser, el, slider } from './panel.js';
 
@@ -16,7 +15,6 @@ export class Work {
   }
   get c() { return F.channelOf(this.m.p, this.m.id) || {}; }
   view(page, label) { const c = el('canvas', 'past'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); page.append(c); return c; }
-  /** what it can step back for: every other instrument, and the single drums of a kit */
   others() { return [['Nothing', ''], ...this.m.p.tracks.filter(t => t.id !== this.m.id && t.kind !== 'audio').flatMap(t => t.kind === 'drums' && t.rows.length > 1 ? [...t.rows.map((r, k) => [`${t.name}: ${r}`, `${t.id}|${k}`]), [`${t.name}: every hit`, t.id]] : [[t.name, t.id]])]; }
   draw(tab) {
     const c = this.c; if (tab === 'comp') { const s = c.strip || {}, on = Boolean(s.comp), v = s.comp || F.squeeze(0.4); this.amount.show(F.squeezed(s.comp), on ? `${Math.round(F.squeezed(s.comp) * 100)} %` : 'off'); this.warm.show(s.drive || 0, s.drive ? `${Math.round(s.drive * 100)} %` : 'off'); this.more.forEach((r, k) => { r.hidden = !on; r.show(F.share(K[k][1], v[k]), K[k][2](v[k])); }); this.off.hidden = !on; return; }

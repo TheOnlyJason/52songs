@@ -1,4 +1,3 @@
-// node studio/test/tools/mixer-panel.cjs   the Mixer panel used with mouse, keys and fingers
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, name, more = '') => { if (!c) bad++; if (!c || process.env.ALL) console.log(`${c ? 'ok  ' : 'FAIL'} ${name} ${typeof more === 'string' ? more : JSON.stringify(more)}`); };
 const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted); await t.page.evaluate(() => { window.F = null; import('/mixer/effects.js').then(m => { window.F = m; }); }); await t.page.waitForFunction(() => window.F); return t; };
 const box = (page, s) => page.locator(s).first().boundingBox(), pull = async (page, s, dy, dx = 0) => { const b = await box(page, s), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= 6; i++) await page.mouse.move(x + dx * i / 6, y + dy * i / 6); await page.mouse.up(); };

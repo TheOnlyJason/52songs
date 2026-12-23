@@ -1,4 +1,3 @@
-// The panel "Mixer": channels side by side, and at the right (below, on a phone) what the chosen one is made of: effects, equalizer, compressor, making room.
 import { Board } from '../shell.js';
 import { icon, under } from '../ui.js';
 import * as F from './effects.js';
@@ -10,7 +9,6 @@ const { MIX, TOP } = F, LEVEL = 0.3, FLOOR = -60, FALL = 30, clamp = (x, a, b) =
 const place = v => Math.sqrt(clamp(v, 0, TOP) / TOP), value = x => round(TOP * clamp(x, 0, 1) ** 2), dbOf = v => 20 * Math.log10(Math.max(v, 1e-6)), side = v => v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'left' : 'right'}` : 'Middle';
 const TABS = [['fx', 'Effects'], ['tone', 'Equalizer'], ['comp', 'Compressor'], ['duck', 'Make room']];
 
-/** a line with a name, a slider from 0 to 1 and its value in words; set(x) while it is pulled */
 export function slider(name, set, { usual } = {}) {
   const row = el('label', 'sl'), s = el('span', '', name), i = el('input'), o = el('output'); i.type = 'range'; i.min = 0; i.max = 1000; i.setAttribute('aria-label', name); i.oninput = () => set(i.value / 1000); if (usual) i.ondblclick = () => usual();
   i.addEventListener('keydown', e => {
@@ -18,7 +16,6 @@ export function slider(name, set, { usual } = {}) {
     const x = i.value / 1000, was = o.textContent; for (let k = 1; k < 60 && o.textContent === was; k++) { const to = x + by * k * 0.01; set(clamp(to, 0, 1)); if (to <= 0 || to >= 1) break; }   // one press: the next value that reads differently
   }); row.append(s, i, o); row.show = (x, words) => { const v = String(Math.round(x * 1000)); if (i.value !== v) i.value = v; o.textContent = words; i.setAttribute('aria-valuetext', words); i.style.setProperty('--x', x); }; return row;
 }
-/** the same with a few fixed values to choose from */
 export function chooser(name, list, set) {
   const row = el('div', 'sl pick'), b = el('button', 'field'), w = el('span'); b.append(w); b.insertAdjacentHTML('beforeend', icon('down')); row.append(el('span', '', name), b); let now;
   b.onclick = e => under(b, list().map(([label, v]) => ({ label, on: v === now, run: () => set(v) })), !e.detail); row.show = (v, words) => { now = v; w.textContent = words; b.setAttribute('aria-label', `${name}: ${words}`); }; return row;
@@ -35,7 +32,6 @@ export class Mixer extends Board {
     new ResizeObserver(() => { if (this.shown) this.size(); }).observe(host); addEventListener('visibilitychange', () => this.fit()); this.fit();
   }
   get p() { return this.app.project; }
-  /** the instrument of the open block */
   near() { const { app } = this; return app.project && app.index.pats.get(app.index.clips.get(app.state.clip)?.p)?.track; }
   get shown() { return !this.host.hidden && this.host.offsetWidth > 0 && !document.hidden; }
   fit() { const on = this.shown; if (on !== this.was) { this.was = on; this.app.player.meters(on); if (on) this.app.player.look(this.id); } if (on && this.p) { this.size(); this.draw(); this.run(); } }
@@ -48,7 +44,6 @@ export class Mixer extends Board {
   name(id) { return id === MIX ? 'Whole mix' : this.app.index.tracks.get(id)?.name ?? ''; }
   choose(id, seek) { if (this.held !== null) return; if (this.id !== id) { this.id = id; this.open = null; this.body.scrollTop = 0; if (this.was) this.app.player.look(id); if (this.shown) this.draw(); } if (seek && this.shown) this.strips.get(id)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 
-  // ---------------------------------------------------------------- the channels
   draw() {
     const p = this.p, ids = [MIX, ...p.tracks.map(t => t.id)]; if (!ids.includes(this.id)) { this.id = MIX; this.app.player.look(MIX); }
     for (const [id, s] of this.strips) if (!ids.includes(id)) { s.el.remove(); this.strips.delete(id); }
@@ -77,7 +72,6 @@ export class Mixer extends Board {
     else if (/^[ms]$/i.test(k)) { if (id !== MIX && !e.repeat) this.flip(id, k.toLowerCase() === 'm' ? 'mute' : 'solo'); } else return /^(Delete|Backspace|Enter|[nqp])$/i.test(k); return true;
   }
   nudge(id, by) { const v = F.channelOf(this.p, id).vol ?? 1, w = v * 10 ** (by / 20); this.volume(id, v < 0.0011 ? (by > 0 ? 0.01 : 0) : w < 0.0011 ? 0 : w); }
-  /** the fader: pulled from where it is, with mouse or finger; keys: half a decibel, Page: three */
   pull(id, f) {
     let d = null; const now = () => F.channelOf(this.p, id).vol ?? 1;
     f.addEventListener('pointerdown', e => { if (e.button) return; d = { y: e.clientY, x: place(now()), h: Math.max(f.clientHeight - 26, 40), far: false }; f.setPointerCapture(e.pointerId); f.focus({ preventScroll: true }); });
@@ -86,7 +80,6 @@ export class Mixer extends Board {
     f.addEventListener('keydown', e => { const by = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 3, PageDown: -3 }[e.key]; if (by) this.nudge(id, by); else if (e.key === 'Home') this.volume(id, 1); else if (e.key === 'End') this.volume(id, 0); else if (/^[ms]$/i.test(e.key) && id !== MIX && !e.ctrlKey && !e.metaKey) this.flip(id, e.key.toLowerCase() === 'm' ? 'mute' : 'solo'); else return; e.preventDefault(); e.stopPropagation(); });
   }
 
-  // ---------------------------------------------------------------- levels, drawn while something sounds
   run() { if (this.going || !this.shown) return; this.going = true; this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); }
   frame(t) {
     if (!this.shown) { this.going = false; return; } const dt = Math.min((t - this.last) / 1000, 0.2); if (dt < 0.03) return void requestAnimationFrame(x => this.frame(x)); this.last = t;
@@ -103,7 +96,6 @@ export class Mixer extends Board {
     }
   }
 
-  // ---------------------------------------------------------------- the chosen channel
   detail() {
     const head = el('div', 'dh'), tabs = el('div', 'seg'); this.title = el('h3'); tabs.setAttribute('role', 'tablist'); this.tabs = TABS.map(([id, name]) => { const b = el('button', '', name); b.setAttribute('role', 'tab'); b.dataset.v = id; b.onclick = () => this.turn(id); tabs.append(b); return b; });
     tabs.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return; const l = this.tabs.filter(b => !b.hidden), b = l[(l.findIndex(k => k.dataset.v === this.tab) + by + l.length) % l.length]; b.focus(); this.turn(b.dataset.v); e.preventDefault(); e.stopPropagation(); });

@@ -9,7 +9,9 @@ What goes into the page: synths, effects and samples of the songs, of the sound 
 studio/dist/ is what gets published. Nothing third-party is kept in the repository: the engine and the MP3 encoder are
 downloaded from npm at the versions below and checked against their published sha512.
 """
-import base64, concurrent.futures, glob, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, urllib.request, wave
+import base64, concurrent.futures, glob, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, urllib.request, wave, zlib
+
+import studio_split
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ST = os.path.join(ROOT, "studio"); VENDOR = os.path.join(ST, "vendor"); DIST = os.path.join(ST, "dist"); CACHE = os.path.join(ST, ".cache")
@@ -21,6 +23,8 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
         {"wasm/clockwork-scsynth.wasm": "engine/core/wasm/", "workers/clockwork_audio_worklet.js": "engine/core/workers/"}),
     "@breezystack/lamejs": ("1.2.7", "6wc7ck65ctA75Hq7FYHTtTvGnYs6msgdxiSUICQ+A01nVOWg6rqouZB8IdyteRlfpYYiFovkf67dIeOgWIUzTA==",
         {"dist/lamejs.iife.js": "lame.js", "LICENSE": "lame-LICENSE.txt"}),
+    "onnxruntime-web": ("1.31.1", "5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",   # runs the networks of Stem separation; MIT
+        {"dist/ort.wasm.min.mjs": "split/ort.js", "dist/ort-wasm-simd-threaded.mjs": "split/ort-wasm.js", "dist/ort-wasm-simd-threaded.wasm": "split/ort-wasm.bin"}),
 }
 
 
@@ -39,6 +43,11 @@ def package(name):
                 if m.isfile() and (rel == src or (src.endswith("/") and rel.startswith(src))):
                     out = os.path.join(VENDOR, dst + rel[len(src):] if src.endswith("/") else dst + os.path.basename(src) if dst.endswith("/") else dst)
                     os.makedirs(os.path.dirname(out), exist_ok=True); open(out, "wb").write(t.extractfile(m).read())
+
+
+def packed(path):
+    """raw deflate: the page unpacks it with DecompressionStream"""
+    z = zlib.compressobj(9, zlib.DEFLATED, -15); b = z.compress(open(path, "rb").read()) + z.flush(); open(path, "wb").write(b)
 
 
 def piano(out):
@@ -66,7 +75,8 @@ def main():
         p = json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json"))); defs |= {"sonic-pi-" + k for k in p["scale"]}; samples |= set(p["samples"])
         songs.append(dict(week=p["week"], title=p["title"], genre=p["genre"], bpm=p["bpm"], key=p["key"], seconds=round(p["length"] * 60 / p["bpm"], 1)))
     os.makedirs(os.path.join(VENDOR, "samples"), exist_ok=True)
-    list(map(package, PACKAGES))
+    list(map(package, PACKAGES)); packed(os.path.join(VENDOR, "split/ort-wasm.bin")); studio_split.main(os.path.join(VENDOR, "split"), CACHE)
+    open(os.path.join(VENDOR, "split/LICENSE-onnxruntime.txt"), "w").write(studio_split.LICENCE.split("\n\n", 1)[1].replace("(c) 2019-present, Deezer SA.", "(c) Microsoft Corporation"))
     defs = {k for k in defs if not re.match(r"sonic-pi-(fx_)?studio_", k)} | set(own); place = lambda k: own.get(k) or next(f for f in (os.path.join(SP, "synthdefs/compiled", k + ".scsyndef"), os.path.join(ST, "data/defs", k + ".scsyndef")) if os.path.exists(f))
     row = lambda k: json.dumps(k) + ":" + json.dumps(base64.b64encode(open(place(k), "rb").read()).decode())
     open(os.path.join(VENDOR, "synthdefs.json"), "w").write("{\n" + ",\n".join(row(k) for k in sorted(defs)) + "\n}\n")

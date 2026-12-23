@@ -1,8 +1,6 @@
-// The effects of the mixer, by names people know: which engine effect each one is, its knobs and how far they go (everything in between is usable),
-// and the pure functions that change the mixer of a project. `id` is always the id of an instrument, or MIX for the whole mix.
 import { isCompound } from '../theory.js';
 
-export const MIX = 'mix', TOP = 1.6, FULL = 10;   // the loudest a fader goes: +4 dB; the most effects a channel can have (RACK in model.js)
+export const MIX = 'mix', TOP = 1.6, FULL = 10;   // model.js refuses a song with more effects than FULL in one channel (RACK)
 const M3 = x => Math.round(x * 1000) / 1000, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const pc = { unit: '%' }, hz = { unit: 'Hz', curve: 'log' };
 /** knobs: k: the argument, name, lo, hi; curve: 'log' for frequencies and times; unit '%': shown as a share of the way from lo to hi; beats: a note value, at the most `most` seconds; unit 'out': a level as it is after the song's own level (0.3); choices: [[name, value], ...]. The first one is what "amount" turns */
@@ -25,34 +23,27 @@ export const EFFECTS = [
   { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
 ];
 const byId = new Map(EFFECTS.map(e => [e.id, e])), ALSO = { echo: 'delay', pingpong: 'delay', drive: 'distortion', overdrive: 'distortion', saturation: 'distortion', fuzz: 'distortion', crusher: 'bitcrusher', bitcrush: 'bitcrusher', lofi: 'bitcrusher', filter: 'lowpass', lowpassfilter: 'lowpass', highpassfilter: 'highpass', lpf: 'lowpass', hpf: 'highpass', filtersweep: 'sweep', wah: 'sweep', pan: 'autopan', panner: 'autopan', slicer: 'gate', trancegate: 'gate', stutter: 'gate', widener: 'width', widening: 'width', stereowidth: 'width', stereo: 'width', pitchcorrection: 'autotune', tune: 'autotune', hall: 'reverb', room: 'reverb', limit: 'limiter', maximizer: 'limiter' };
-/** the effect that is meant by a name, however it is written, or null */
 export const effectNamed = s => { const w = String(s).toLowerCase().replace(/[^a-z]+/g, ''); return byId.get(w) || byId.get(ALSO[w]) || null; };
-/** the effect in a slot: several share an engine effect and differ in a fixed argument. null: one that a tool brought and this list does not have */
+/** several share one engine effect and differ in a fixed argument; null: a tool brought one that is not in this list */
 export const effectOf = u => EFFECTS.find(e => e.fx === u.fx && Object.entries(e.a).every(([k, v]) => e.knobs.some(n => n.k === k) || (u.a[k] ?? v) === v)) || null;
 
-/** note values that make sense in this metre: [[name, beats], ...] */
 export const lengths = p => isCompound(p) ? [['1/16', 1 / 6], ['1/8', 1 / 3], ['1/4', 2 / 3], ['1/4 dotted', 1], ['1 bar', p.bar], ['2 bars', 2 * p.bar]]
   : [['1/32', 0.125], ['1/16', 0.25], ['1/8 triplet', 1 / 3], ['1/8', 0.5], ['1/8 dotted', 0.75], ['1/4', 1], ['1/4 dotted', 1.5], ['1/2', 2], ...(p.bar > 2 ? [['1 bar', p.bar]] : []), ['2 bars', 2 * p.bar]];
 const nearest = (l, v) => l.reduce((a, b) => Math.abs(Math.log(b[1] / v)) < Math.abs(Math.log(a[1] / v)) ? b : a);
-/** what a knob can be set to in steps, or null when it turns freely */
 export const steps = (n, p) => n.beats ? lengths(p).filter(([, b]) => b * 60 / p.bpm <= (n.most || 99)) : n.choices || null;
-/** 0..1 on the knob's way <-> the engine's value */
 export const share = (n, v) => clamp(n.curve === 'log' ? Math.log(v / n.lo) / Math.log(n.hi / n.lo) : (v - n.lo) / (n.hi - n.lo), 0, 1);
 export const valueAt = (n, x) => { const v = n.curve === 'log' ? n.lo * (n.hi / n.lo) ** clamp(x, 0, 1) : n.lo + (n.hi - n.lo) * clamp(x, 0, 1); return Math.abs(v) >= 100 ? Math.round(v) : M3(v); };
 export const herz = v => v >= 1000 ? `${(v / 1000).toFixed(v >= 9950 ? 0 : 1)} kHz` : `${v < 10 ? Math.round(v * 100) / 100 : Math.round(v)} Hz`;
 export const decibels = (v, plus = true) => v < 1e-4 ? '−∞ dB' : signedDb(20 * Math.log10(v), plus);
 export const signedDb = (d, plus = true) => { const r = Math.round(d * 10) / 10; return `${r < 0 ? '−' : r > 0 && plus ? '+' : ''}${Math.abs(r).toFixed(1)} dB`; };
-/** a knob's value in words */
 export function reading(n, v, p) {
   const l = steps(n, p); if (n.beats) { const e = nearest(lengths(p), v); return Math.abs(e[1] - v) < 0.01 ? e[0] : `${M3(v)} beats`; } if (l) return l.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a)[0];
   if (n.unit === '±') return v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'narrower' : 'wider'}` : 'as it is'; if (n.unit === 'Hz') return herz(v); if (n.unit === 'dB') return signedDb(v, false); if (n.unit === 'out') return signedDb(v - 10.46, false); if (n.unit === 's') return `${Math.round(v * 1000)} ms`; return `${Math.round(share(n, v) * 100)} %`;
 }
 
-// ---------------------------------------------------------------- the mixer of a project
-/** the settings of an instrument or of the whole mix */
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id);
 const bare = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) out[k] = o[k]; return out; }, empty = o => !o || !Object.keys(o).length;
-/** patch a channel; what is undefined goes, so that a channel without settings is as it was before anyone touched it */
+/** what is undefined goes, so that a channel without settings is as it was before anyone touched it */
 export function setChannel(p, id, patch) {
   const next = c => bare({ ...c, ...patch, ...('strip' in patch ? { strip: empty(bare(patch.strip || {})) ? undefined : bare(patch.strip) } : {}), ...('rack' in patch ? { rack: patch.rack?.length ? patch.rack : undefined } : {}) });
   if (id !== MIX) return { ...p, tracks: p.tracks.map(t => t.id === id ? next(t) : t) }; const mix = next(p.mix || {}), { mix: _, ...rest } = p; return empty(mix) ? rest : { ...rest, mix };
@@ -60,7 +51,6 @@ export function setChannel(p, id, patch) {
 export const setStrip = (p, id, patch) => setChannel(p, id, { strip: { ...channelOf(p, id).strip, ...patch } });
 const setRack = (p, id, fn) => setChannel(p, id, { rack: fn(channelOf(p, id).rack || []) });
 export const slotsOf = (p, id) => channelOf(p, id)?.rack || [];
-/** puts an effect behind the others: [project, the slot's number]; [the project as it was] when there is no slot left */
 export function addEffect(p, id, e, a = {}) {
   if (slotsOf(p, id).length >= FULL) return [p];
   const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
@@ -69,17 +59,14 @@ export function addEffect(p, id, e, a = {}) {
 export const setEffect = (p, id, i, a) => setRack(p, id, l => l.map(u => u.i === i ? { ...u, a: { ...u.a, ...a } } : u));
 export const switchEffect = (p, id, i, on) => setRack(p, id, l => l.map(u => { if (u.i !== i) return u; const { off, ...rest } = u; return on ? rest : { ...rest, off: 1 }; }));
 export const removeEffect = (p, id, i) => setRack(p, id, l => l.filter(u => u.i !== i));
-/** by places earlier (below 0) or later */
 export const moveEffect = (p, id, i, by) => setRack(p, id, l => { const k = l.findIndex(u => u.i === i), to = clamp(k + by, 0, l.length - 1), out = [...l]; if (k < 0) return l; out.splice(to, 0, ...out.splice(k, 1)); return out; });
-/** 0..100: the first knob of an effect, in people's numbers */
 export const amountOf = (e, u) => Math.round(share(e.knobs[0], u.a[e.knobs[0].k] ?? e.a[e.knobs[0].k]) * 100);
 
 /** the compressor as one knob, 0..1, the same as the operation `compress`; the details stay reachable */
 export const squeeze = a => a > 0.004 ? [Math.round((-6 - 18 * a) * 10) / 10, M3(1.5 + 4.5 * a), 10, 120, Math.round(80 * a) / 10] : undefined;
 export const squeezed = c => c ? clamp((-6 - c[0]) / 18, 0, 1) : 0;
 
-// ---------------------------------------------------------------- the equalizer as a curve
-/** gain in dB of the tone settings at a frequency: the same filters as in studio_strip */
+/** has to match the filters in studio_strip.py: mixer-effects.cjs compares them */
 export function toneAt(s = {}, f, rate = 44100) {
   const w = 2 * Math.PI * f / rate, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w); let db = 0;
   const add = ([b0, b1, b2, a0, a1, a2]) => { const nr = b0 + b1 * c1 + b2 * c2, ni = b1 * s1 + b2 * s2, dr = a0 + a1 * c1 + a2 * c2, di = a1 * s1 + a2 * s2; db += 10 * Math.log10(Math.max((nr * nr + ni * ni) / (dr * dr + di * di), 1e-12)); };
