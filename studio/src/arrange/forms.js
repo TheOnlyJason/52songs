@@ -42,33 +42,34 @@ function cast(M, form, s, list, i) {
   const drums = M.of('drums'), bass = M.of('bass'), melody = M.of('melody'), others = [...M.of('counter'), ...M.of('backing')], backing = M.of('backing'), counter = M.of('counter'), perc = M.of('perc'), fx = M.of('fx'), H = [...M.of('chords'), ...M.of('pad')].sort((a, b) => b.rate - a.rate), busy = H[0], still = H.length > 1 ? H.at(-1) : null, middle = H.slice(1, -1), rich = M.own.filter(t => t.part !== 'fx').length, bed = still || busy, long = s.bars >= 8;
   let end = [];
   if (kind === 'intro') {
-    if (club) { put(drums, form.id === 'club' ? 'grow' : 'hats', form.id === 'club' ? '' : 'late'); put(perc); put(busy, 'muffled', form.id === 'club' && long ? 'late' : ''); if (form.id === 'festival') put(melody, 'tease', 'quiet'); if (!drums.length) put(bed); }
+    if (club) { put(drums, form.id === 'club' ? 'grow' : 'hats', form.id === 'club' ? '' : 'late'); put(perc); put(busy, 'muffled'); if (form.id === 'festival') put(melody, 'tease', 'quiet'); if (!drums.length) put(bed); }
     else if (form.id === 'hiphop') { put(busy, 'muffled'); put(still, 'dull'); put(melody, 'tease', 'soft'); if (!H.length) put(drums, 'hats'); }
     else if (form.id === 'clip') { put(busy, 'thin'); put(melody, 'tease'); put(drums, 'hats'); if (!H.length && !melody.length) put(bass, 'held'); }
     else if (calm) { put(bed, still ? '' : 'held', still ? '' : 'soft'); if (still && form.id === 'ballad') put(busy, 'thin', 'soft'); if (form.id === 'loop') { put(drums, 'hats', 'late'); put(busy, 'muffled'); put(perc, 'late'); } if (!H.length) put(melody, 'tease'); else if (long) put(melody, 'answer', 'quiet'); }
     else { put(bed, 'muffled'); put(melody, 'tease', 'soft'); put(drums, 'hats', long ? 'late' : ''); if (!H.length) put(bass, 'held'); if (still && long) put(busy, 'thin', 'late', 'soft'); }
-    put(fx); end = form.id === 'hiphop' ? ['stop'] : calm ? [] : ['fill'];
+    put(fx); end = form.id === 'hiphop' ? ['stop'] : !calm && next?.kind === 'hook' ? ['fill'] : [];
   } else if (kind === 'verse') {
     const second = nth > 0; put(drums, 'light', calm && !second ? (form.id === 'ballad' ? 'late' : 'soft') : ''); put(bass, form.id === 'ballad' ? 'held' : second ? '' : 'simple', club ? '' : 'soft', form.id === 'ballad' && !second && H.length ? 'late' : '');
     if (busy) put(busy, form.id === 'ballad' ? (second ? 'thin' : 'held') : !still ? (second ? 'broken' : 'thin') : second ? 'broken' : 'thin', 'soft'); if (still && (second || form.id === 'ballad' || form.id === 'loop')) put(still, second ? '' : 'soft'); if (second) put(middle, 'thin', 'late');
     put(melody, 'verse', club || form.id === 'hiphop' ? 'answer' : ''); if (second && !club) put(counter[0], 'answer', 'quiet'); if (perc.length && (second || club || form.id === 'loop')) put(perc, 'soft'); if (club) { put(drums); put(bass); if (busy) put(busy, 'dull', 'soft'); }
     if (drums.length && H.length && !club && sparseKit(M, drums)) { for (const t of drums) if (second) put(t, 'hats', 'quiet'); else play.delete(t.id); }
-    end = calm && form.id === 'ballad' && !second ? ['swell'] : ['fill'];
+    end = calm && form.id === 'ballad' && !second ? ['swell'] : next?.kind === 'pre' ? [] : ['fill'];
+    if (second && !club && !calm && list[i - 1]?.kind === 'hook' && s.bars >= 8 && H.length) for (const t of [...drums, ...bass]) if (play.has(t.id)) put(t, ...play.get(t.id), 'enter');
   } else if (kind === 'pre') {
     if (club) { put(drums, 'build'); put(H, 'held', 'fadein'); put(busy, 'muffled'); put(melody, 'climb', 'late'); if (!H.length) put(bass, 'held'); end = ['riser', 'stop']; }
     else { put(drums, 'lift'); put(bass, 'held'); put(H, 'held'); put(melody, 'climb'); if (nth > 0) put(others[0], 'answer', 'quiet'); put(perc, 'late'); end = rich > 2 && nth ? (last ? ['riser', 'stabs'] : ['riser', 'fill', 'stop']) : ['swell', 'stop']; }
   } else if (kind === 'hook') {
     const first = nth === 0 && same.length > 1; put(M.own); put(drums, form.id === 'ballad' && first ? '' : last && same.length > 1 ? 'blaze' : 'open'); if (first && rich >= 5) { const wait = backing.filter(t => !answers(M, t)); for (const t of wait) play.delete(t.id); if (!wait.length && middle.length) play.delete(middle[0].id); }
-    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { put(melody, 'top'); for (const t of others) put(t, 'octave'); if (busy) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
+    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { put(melody, 'top'); for (const t of others) put(t, 'octave'); if (busy) put(busy, ...(busy ? play.get(busy.id) || [] : []), 'wide'); if (!calm) put(bass, 'octaves'); if (melody.length && H.length && s.bars >= 8) for (const t of [...drums, ...bass]) put(t, ...(play.get(t.id) || []), club ? 'gap' : 'enter'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
     end = ['fill'];
   } else if (kind === 'bridge') {
-    put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'high', 'soft'); put(melody, 'other'); if (drums.length && H.length && sparseKit(M, drums)) for (const t of drums) play.delete(t.id); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = drums.length ? ['riser', 'bigfill'] : ['swell'];
+    put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'high', 'soft'); put(melody, 'other'); if (drums.length && H.length && sparseKit(M, drums)) for (const t of drums) play.delete(t.id); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = !drums.length ? ['swell'] : club || calm || !H.length || !melody.length ? ['riser', 'bigfill'] : ['riser', 'stop'];
   } else if (kind === 'break') {
     put(bed, still ? '' : 'broken'); put(melody, list.slice(0, i).some(k => k.kind === 'hook') ? '' : 'other', 'soft'); put(busy, still ? 'broken' : 'broken', still ? 'late' : '', 'soft'); if (busy === bed) put(busy, 'held'); if (!melody.length && !H.length) put(bass, 'held'); if (counter[0] && !melody.length) put(counter[0]); put(fx);
     if (!H.length && !melody.length) put(drums, 'half'); else if (perc.length) put(perc, 'late', 'quiet'); if (form.id === 'loop' || form.id === 'hiphop') put(drums, 'hats', 'soft'); end = form.id === 'festival' || form.id === 'club' ? ['swell'] : ['swell', 'fill'];
   } else if (kind === 'outro') {
-    if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, 'early', 'soft'); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', calm && s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
-    end = ['ring'];
+    if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, 'early', 'soft'); put(melody, 'tease', 'early', 'soft'); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', calm && s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
+    end = ['ring']; if (!calm && form.id !== 'club' && s.bars > 2) for (const t of M.own) if (t.part !== 'fx' && !play.has(t.id)) put(t, 'finale');
   }
   // a recording cannot be thinned out, so a sung one is kept for the hook and what stands apart
   for (const t of melody.concat(others)) if (t.track.kind === 'audio' && play.size > 1 && !['hook', 'break', 'bridge'].includes(kind)) play.delete(t.id);
