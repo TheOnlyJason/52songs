@@ -108,6 +108,7 @@ export function panel(app) {
   }
   app.shell.side({ id: 'sounds', name: 'Sound Finder', short: 'Sounds', icon: 'sounds', order: 20, open, help: `${library().length} sounds. Say what you look for ("a darker 808 that fits this kick"), point at a result or tap it to hear it in the song, then "Use it". It is in the song at once, and Undo takes it back. Notes and accents stay. Shape, above the list, makes the sound brighter, longer, dirtier or wider. Your own sound files can be added at the end of the list or dropped on it.` });
   app.keys.push(e => { if (e.key !== 'Escape' || !on?.id) return false; end(); return true; });
+  app.sounds.choose = () => { app.shell.show('sounds'); ui?.files.click(); };
   app.sounds.open = ({ track, row, words: w = '', kind: k = null } = {}) => { app.shell.show('sounds'); place = track ? { track, ...(row === undefined ? {} : { row }) } : 'auto'; words = w; kind = k; like = null; own = fresh = false; many = PAGE; if (ui) { ui.words.value = w; search(); if (!matchMedia('(pointer: coarse)').matches) ui.words.focus(); } };
   app.adds.track.push(id => { const t = app.index.tracks.get(id); return !t || t.kind === 'audio' || app.readOnly ? [] : [{ label: 'Another sound', run: () => t.kind === 'drums' ? app.sounds.open({ track: id, row: 0 }) : app.sounds.open({ track: id }) }]; });
 }

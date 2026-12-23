@@ -19,7 +19,12 @@ export class Keep {
   async settle(src) {
     if (await blobs.here(src)) { this.rest(src, 'here'); return this.go(src); }
     this.set(src, 'coming'); const bytes = await blobs.get(src); this.set(src, bytes ? 'page' : bytes === null ? 'missing' : 'offline'); again(src); if (bytes) return this.app.player.renew();
-    if (![...ownFiles(this.app.project).values()].includes(src) || this.told.has(this.app.state.week)) return; if (!used(this.app.project).has(src)) { this.told.add(this.app.state.week); this.app.say('One of your own sounds in this song is not on this device. The rest plays. Add its file again and it is back.', { label: 'Add it', run: () => this.app.shell.show('sounds') }, 12000); } else { this.told.add(this.app.state.week); this.app.say('A recording of this song is not on this device. The rest plays.', { label: 'What to do', run: () => this.app.shell.show('record') }, 12000); }
+    if (![...ownFiles(this.app.project).values()].includes(src) || this.told.has(this.app.state.week)) return; if (!used(this.app.project).has(src)) { clearTimeout(this.lost); this.lost = setTimeout(() => this.lack(), 500); } else { this.told.add(this.app.state.week); this.app.say('A recording of this song is not on this device. The rest plays.', { label: 'What to do', run: () => this.app.shell.show('record') }, 12000); }
+  }
+  lack() {
+    const p = this.app.project, gone = [...ownFiles(p)].filter(([, src]) => this.state(src) === 'missing' && !used(p).has(src)); if (!gone.length || this.told.has(this.app.state.week)) return; this.told.add(this.app.state.week);
+    const where = k => p.tracks.find(t => t.voices.some(v => v.layers.some(la => la.y === `*${k}`)))?.name, l = [...new Set(gone.map(([k]) => p.samples[k].name || `the sound of ${where(k)}`))], one = l.length === 1, all = l.slice(0, 3).concat(l.length > 3 ? `${l.length - 3} more` : []), text = one ? l[0] : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
+    this.app.say(`${text[0].toUpperCase()}${text.slice(1)} ${one ? 'is' : 'are'} not on this device. The rest plays. Add the ${one ? 'file' : 'files'} again and ${one ? 'it is' : 'they are'} back.`, { label: one ? 'Find it' : 'Find them', run: () => this.app.sounds.choose() }, 15000);
   }
   /** not with the page: then it is worth knowing whether at least this browser keeps it */
   rest(src, k) { const loose = blobs.loose(src); this.set(src, loose ? 'loose' : k); if (loose && k !== 'here' && !this.told.has(src)) { this.told.add(src); this.app.say('This browser does not keep the new sound. It is gone when you close the page: Export saves it as a file.', null, 12000); } }
