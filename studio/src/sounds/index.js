@@ -39,4 +39,4 @@ register('sound', (p, o, { tracksNamed, rowNamed, say, all }) => {
 }, 'sound {track, row?, sound}: another sound for an instrument, or for one row of a drum kit; `sound` is an id from find_sounds. The notes stay.');
 register('add_track', (p, o, { say, all }) => { const s = get(o.sound) || say(`There is no sound "${o.sound}". Look for one with find_sounds`), [q, id] = put(p, null, s.id, { name: o.name }); return { p: q, text: `New instrument: ${M.index(q).tracks.get(id).name}`, spans: all(p) }; }, 'add_track {name, sound}: a new instrument, still without notes; write them next with `write`.');
 
-export function install(app) { app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find }; return app.sounds.ready; }
+export function install(app) { app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, needs }; return app.sounds.ready; }
