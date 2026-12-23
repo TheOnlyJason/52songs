@@ -16,7 +16,7 @@ const hash = s => [...String(s)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>>
 
 const meterOf = p => isCompound(p) ? '6/8' : p.bar === 3 ? '3/4' : p.bar === 4 ? '4/4' : null, built = new Map();
 export function piece(p, style) {
-  const meter = meterOf(p), key = `${style} ${p.bpm} ${p.key} ${meter}`; if (!built.has(key)) { if (built.size > 40) built.clear(); built.set(key, build({ style, bpm: p.bpm, key: p.key, meter: meter || '4/4', week: 'o000000' })); } return built.get(key);
+  const meter = meterOf(p), turn = hash(`${p.week} turn`) % 3, key = `${style} ${turn} ${p.bpm} ${p.key} ${meter}`; if (!built.has(key)) { if (built.size > 40) built.clear(); built.set(key, build({ style, turn, bpm: p.bpm, key: p.key, meter: meter || '4/4', week: 'o000000' })); } return built.get(key);
 }
 const kicks = p => { const d = facts(p).drums; if (!d || d.kick === null) return []; const t = index(p).tracks.get(d.track); return sounding(p, d.track, 0, p.bar * 2).filter(s => t.voices[s.m.x || 0]?.row === d.kick).map(s => ({ t: s.t })); };
 export function stylesFor(p, part) {
@@ -111,7 +111,7 @@ function seated(p, id, S, t) {
 }
 function beat(p, id, S, from, len, to) {
   const T = index(p).tracks.get(id), source = S.tracks.find(k => k.id === 'drums'), seat = l => l.map(m => { const x = T.voices.findIndex(v => (v.row ?? 0) === to.get(source.voices[m.x || 0].row ?? 0)); const { x: _, ...rest } = m; return x ? { ...rest, x } : rest; });
-  const main = S.patterns.find(q => q.track === 'drums'), last = S.patterns.find(q => q.track === 'drums' && q !== main), body = last && len > last.len + EPS ? len - last.len : len; let q = p, a; [q, a] = addPattern(q, id, main.len, 'Beat'); q = setNotes(q, a, seat(main.notes)); [q] = addClip(q, a, from, { len: round(body) });
+  const lane = index(S).lanes.get(source.id), main = index(S).pats.get(lane[0].p), end = index(S).pats.get(lane.at(-1).p), last = end === main ? null : end, body = last && len > last.len + EPS ? len - last.len : len; let q = p, a; [q, a] = addPattern(q, id, main.len, 'Beat'); q = setNotes(q, a, seat(main.notes)); [q] = addClip(q, a, from, { len: round(body) });
   if (body < len) { [q, a] = addPattern(q, id, last.len, 'Last bar'); q = setNotes(q, a, seat(last.notes)); [q] = addClip(q, a, from + body); } return q;
 }
 
