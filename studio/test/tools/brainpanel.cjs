@@ -1,5 +1,5 @@
 // node studio/test/tools/brainpanel.cjs   the panel Project Brain in four window sizes: read it, correct it with mouse, keys and fingers, take it back, forget; what is different since the last visit; nothing sticks out
-const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
+const { open } = require('../page.cjs'), path = require('path'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 const one = async (name, o) => {
   const t = await open(o), { page } = t, B = '.tool.brain', text = q => page.$eval(`${B} ${q}`, e => e.textContent), rest = () => page.waitForTimeout(120), tap = async q => { await page.locator(`${B} ${q}`).first()[o.touch ? 'tap' : 'click'](); await rest(); }, brain = fn => page.evaluate(fn), up = () => page.waitForFunction(() => window.studio?.booted, null, { timeout: 15000 });
   try {
@@ -31,6 +31,14 @@ const one = async (name, o) => {
       await brain(() => studio.set({ side: 'mine' })); await tap('.grid [data-k=bar-38]'); await page.fill(`${B} [data-k=chord]`, 'F#m'); await brain(() => studio.do.sections.remove(0)); await rest(); await page.keyboard.type('7'); await page.keyboard.press('Enter'); await rest(); ok(await brain(() => studio.brain.corrections.some(c => c.where === 'Bar 28' && c.now === 'F#m7')), `${name}: a half-typed chord stays with its bar while the song changes`);
       await tap('[data-k=do-row]'); ok(await brain(() => Math.abs(studio.player.position - 24 * 4) < 8), `${name}: play goes to where the hook is now`);
       await brain(() => { while (studio.brain.corrections.length > 1) studio.edit('x', studio.brain.corrections[0].undo); }); await rest(); await page.focus(`${B} [data-k=fix-0]`); await page.keyboard.press('Enter'); await rest(); ok(await brain(() => Boolean(document.activeElement.closest('.brain'))), `${name}: the focus stays in the panel after the last correction is taken back`);
+    }
+    if (name === 'wide' || name === 'phone') {
+      await brain(() => studio.set({ side: 'mine' })); await page.setInputFiles(`${B} .guide input[type=file]`, path.resolve(__dirname, '../../../CLAUDE.md')); await page.waitForFunction(() => /cannot read/.test(document.querySelector('.brain .guide').textContent)); ok(true, `${name}: a file that is no sound is refused in plain words`);
+      const song = path.resolve(__dirname, '../../../week-12/preview.mp3'), t0 = Date.now(); await page.setInputFiles(`${B} .guide input[type=file]`, song); await page.click(`${B} [data-k=guide-stop]`); await page.waitForSelector(`${B} [data-k=guide-choose]`); ok(await brain(() => !studio.brain.guide), `${name}: Stop leaves everything as it was`);
+      await page.setInputFiles(`${B} .guide input[type=file]`, song); await page.waitForFunction(() => studio.brain.guide, null, { timeout: 60000 }); await rest(); const g = await text('.guide'); ok(/156 BPM/.test(g) && /Gb major/.test(g) && await page.$$eval(`${B} .guide .shape`, l => l.length) === 2, `${name}: a song to go by, measured in ${Date.now() - t0} ms`);
+      ok(await brain(() => { const p = studio.project, i = studio.brain.facts.sections.findIndex(s => s.hook); studio.brain.heard.set('mix', { project: p, at: Date.now(), sections: [{ key: 'hook', i, name: 'x', bars: [1, 2], loud: -13.25, tone: { rumble: 0.1, low: 0.42, top: 0.05 } }] }); studio.brain.tell(); return new Promise(r => setTimeout(() => r(/-13\.3 dB|-13\.2 dB/.test(document.querySelector('.brain .guide').textContent) && /52 %/.test(document.querySelector('.brain .guide').textContent) && /measured/.test(document.querySelector('.brain .parts').textContent)), 150)); }), `${name}: what Mix Doctor heard stands beside it`);
+      await tap('[data-k=guide-drop]'); ok(await brain(() => !studio.brain.guide), `${name}: let go`); await brain(() => studio.undo()); await rest(); ok(await brain(() => studio.brain.guide.bpm === 156), `${name}: and back with Undo`);
+      ok(await page.$eval(B, h => h.scrollWidth <= h.clientWidth), `${name}: the comparison fits`);
     }
     ok(!t.errors.length, `${name}: no errors ${t.errors.join(' | ')}`);
   } catch (e) { ok(false, `${name}: ${e.message.split('\n').slice(0, 3).join(' ')}`); } finally { await t.close(); }

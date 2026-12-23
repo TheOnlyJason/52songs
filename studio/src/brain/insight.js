@@ -28,7 +28,9 @@ const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) 
 const setting = t => hash(JSON.stringify([t.vol ?? 1, t.pan || 0, t.strip || 0, t.rack || 0, t.duck || 0, t.lines || 0, t.tr || 0])), kits = new WeakMap(), soundOf = t => { if (!kits.has(t.voices)) kits.set(t.voices, hash(JSON.stringify(t.voices))); return kits.get(t.voices); };
 const notesIn = (p, t, s) => { const l = t.mute ? [] : sounding(p, t.id, s.t, s.t + s.len); return l.length ? hash(l.map(n => `${(n.t - s.t).toFixed(3)},${n.n},${n.m.l},${n.m.v ?? 1},${n.c.g ?? 1},${n.m.x || 0}`).join()) : ''; };
 /** a mark for everything that is heard in a section: the same mark, the same sound. Measurements are kept under it */
-export function soundMark(p, i) { const s = p.sections[i], solo = p.tracks.some(t => t.solo); return hash(JSON.stringify([p.bpm, s.len, p.mix || 0, p.tracks.filter(t => !solo || t.solo).map(t => [t.id, setting(t), soundOf(t), notesIn(p, t, s)]).filter(x => x[3])])); }
+const marks = new WeakMap();
+export function soundMark(p, i) { let l = marks.get(p); if (!l) marks.set(p, l = []); return l[i] ??= markOf(p, i); }
+function markOf(p, i) { const s = p.sections[i], solo = p.tracks.some(t => t.solo); return hash(JSON.stringify([p.bpm, s.len, p.mix || 0, p.tracks.filter(t => !solo || t.solo).map(t => [t.id, setting(t), soundOf(t), notesIn(p, t, s)]).filter(x => x[3])])); }
 
 /**
  * What stands out: [{id, kind: 'look' | 'is', text, bars?: [first, last], do?: {key} | {unsolo} | {unmute}}]. 'look': worth a look, the weightiest first; 'is': what is special about the song. levels: measured dB of each section, or null.

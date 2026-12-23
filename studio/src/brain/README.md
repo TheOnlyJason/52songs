@@ -109,7 +109,7 @@ app.brain.guide = {
   v: 1, name: 'My favourite', at: 1766520000000, seconds: 187.3,
   bpm: 104, bpmSure: 0.8, others: [52, 208],     // sure 0..1; others: tempos that could be meant instead. bpm null: no steady beat
   steady: 0.95,                                  // 1: one tempo from beginning to end; below 0.5 bars are only rough
-  bar: 4,                                        // beats of a bar, taken from the open song
+  bar: 4,                                        // beats of a bar: 4, 3 or 6
   first: 0.52,                                   // the second at which the first bar begins
   key: 'F# minor', keySure: 0.6,
   loud: -9.8, peak: -0.1, range: 5.2,            // LUFS of the whole song (frames of 46 ms), dBFS, dB between its quiet and its loud parts
@@ -127,7 +127,11 @@ app.brain.guide = {
 - `energy` and `curve` are amplitudes against the loudest section (0.5 = 6 dB less), the same scale as `facts.sections[i].energy`, so the two can be laid over each other.
 - "Shape like": `sections` and `curve`. "Balance like": `hook.bands` or `hook.tone` against the open song's hook; `loud` for the level. "Groove like": `drums` and nothing more: it says how busy and how swung, not where the hits are.
 
-`app.brain.learnFrom(file, {on, signal})` measures a file and keeps the result; `app.brain.setGuide(null)` lets it go.
+`app.brain.learnFrom(file, {on(0..1), signal})` measures a file (`study.js`, in a worker) and keeps the result; `app.brain.setGuide(null)` lets it go. Both are steps that Undo takes back.
+
+Measured on the finished songs, a song of three minutes in 5 s in Node: tempo and key right (week 12, counted in dotted quarters of 52, reads 156 with 6 beats in a bar), the hooks found, and of the 19 places where a section
+begins 18 to the bar; missed is where an intro goes over into a verse that sounds the same. Four more cuts were found inside sections. The method was tuned on these same two songs, which keep a strict tempo, so real records will come out less well, and a live band
+with a moving tempo gets bars that are only rough (`steady`). Names of sections are guesses.
 
 ## What was measured, what stands out, what is different
 
@@ -138,11 +142,11 @@ app.brain.outstanding       // [{id, kind: 'look' | 'is', text: 'Chorus 1 is not
 ```
 
 `look`: worth a look, the weightiest first (hook not fuller than its verse, no bass, no drums, nobody has the melody, empty bars, another key than the notes, something on solo or muted, the worst of `checks`); none on the two finished songs. `is`: what the song is made of.
-Give all sections in one go: a hook is compared with the verse before it, with measured levels as soon as both have one, and says so. Measurements last until the page is closed.
+Give all sections in one go: a hook is compared with the verse before it, with measured levels as soon as both have one, and says so. Measurements last until the page is closed. What Mix Doctor leaves in `heard.get('mix')` is found by `measured`, too: the hook and the verse it listened to, with `tone`, `lead` and `tracks`.
 
 `visits.js` keeps a small picture of each song in the browser (`52songs-studio/w01/visit`). After more than half an hour away a new visit begins; the panel then tells what is different since, and what was done in the visit before.
 
 ## The panel
 
 `panel.js`: the song, what stands out, what is different, sections with their chords, aims, habits, corrections, instruments. Each block is drawn again only when what it shows is different; what somebody is typing stays.
-The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, and `brainpanel.cjs` in the browser.
+The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, `brainguide.test.mjs`, and `brainpanel.cjs` in the browser.

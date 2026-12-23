@@ -3,6 +3,7 @@ import { KINDS, PARTS, facts } from './facts.js';
 import { checks } from './checks.js';
 import { Diary } from './diary.js';
 import * as fix from './corrections.js';
+import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
 
 export class Brain {
@@ -22,9 +23,12 @@ export class Brain {
 
   // ---- measurements: kept under a mark of everything that is heard in the section, so they are there as long as it sounds the same
   /** what was measured in a section of this version: hear(project, 3, {db: -14.2, tracks: {bass: -19}, ...}) */
-  hear(p, section, data) { const k = soundMark(p, section); this.heard.delete(k); this.heard.set(k, { ...data, at: Date.now() }); if (this.heard.size > 400) this.heard.delete(this.heard.keys().next().value); this.tell(); }
-  /** the same, for a section as it is now; null: nobody has listened, or something has changed since */
-  measured(section, p = this.app.project) { return this.heard.size && p?.sections[section] ? this.heard.get(soundMark(p, section)) || null : null; }
+  hear(p, section, data) { const k = soundMark(p, section); this.heard.delete(k); this.heard.set(k, { ...data, at: Date.now() }); if (this.heard.size > 400) this.heard.delete([...this.heard.keys()].find(x => x !== 'mix')); this.tell(); }
+  /** Mix Doctor hears only the strongest hook and a verse, and leaves what it heard under 'mix' with the project it was read from: that counts as long as the section still sounds the same. */
+  measured(section, p = this.app.project) {
+    if (!this.heard.size || !p?.sections[section]) return null; const mark = soundMark(p, section), own = this.heard.get(mark), mix = this.heard.get('mix'), s = mix?.project && Array.isArray(mix.sections) ? mix.sections.find(x => mix.project.sections[x.i] && soundMark(mix.project, x.i) === mark) : null;
+    return s && !(own?.at > mix.at) ? { ...own, db: s.loud, tone: s.tone, lead: s.lead, tracks: s.tracks, at: mix.at } : own || null;
+  }
   /** what stands out in this song (insight.js) */
   get outstanding() { const p = this.app.project; if (!p) return []; const l = this.heard.size ? p.sections.map((_, i) => this.measured(i, p)?.db ?? null) : null; return standsOut(p, l?.some(x => x !== null) ? l : null); }
 
@@ -38,6 +42,13 @@ export class Brain {
   kindMenu(i) { const s = this.facts.sections[i]; return [{ title: `${s.name} is` }, ...Object.entries(KINDS).map(([k, label]) => ({ label, on: s.kind === k, run: () => this.setKind(i, k) })), ...(s.by ? ['-', { label: 'As its name says', on: false, run: () => this.setKind(i, null) }] : [])]; }
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
+
+  get guide() { return guideOf(this.app.project); }
+  setGuide(guide) { return this.write(guide ? `guide song ${guide.name}` : 'no guide song', p => fix.keep(p, { guide: guide || null })); }
+  /** The song may have been changed for another one while the file was being measured: then the result is not put there. */
+  async learnFrom(file, { on, signal } = {}) {
+    const { measureFile } = await import('./learn-from.js'), week = this.app.project.week, guide = await measureFile(file, { like: this.app.project.bpm, on, signal }); if (signal?.aborted || this.app.project.week !== week) return null; return this.setGuide(guide) ? this.guide : null;
+  }
 
   // ---- habits, across songs
   /** something the person did that says what they like: learn('ghost', {kept: 4, of: 8, role: 'lead', density: 3, than: 4}). README.md has the events */
