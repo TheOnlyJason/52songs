@@ -109,9 +109,9 @@ app.brain.guide = {
   v: 1, name: 'My favourite', at: 1766520000000, seconds: 187.3,
   bpm: 104, bpmSure: 0.8, others: [52, 208],     // sure 0..1; others: tempos that could be meant instead. bpm null: no steady beat
   steady: 0.95,                                  // 1: one tempo from beginning to end; below 0.5 bars are only rough
-  bar: 4,                                        // beats of a bar: 4, 3 or 6
+  bar: 4,                                        // beats of a bar: 4 or 3
   first: 0.52,                                   // the second at which the first bar begins
-  key: 'F# minor', keySure: 0.6,
+  key: 'F# minor', keySure: 0.6, keyOther: 'A major',   // keyOther: the relative key, when it could be that one as well; else null
   loud: -9.8, peak: -0.1, range: 5.2,            // LUFS of the whole song (frames of 46 ms), dBFS, dB between its quiet and its loud parts
   tone: { rumble, low, mud, warm, body, bite, air, top, bright },   // shares of the power, the zones of doctor/measure.js; bright = top / warm
   bands: [39 numbers],                           // dB of every band of doctor/ear.js against the whole, as heard: balance only, not level
@@ -124,14 +124,19 @@ app.brain.guide = {
 ```
 
 - `sections[i]`: seconds, first bar (from 1) and bars. `kind` as in `facts.sections` (`intro verse pre hook bridge break outro other`), a guess from level and repetition, `sure` 0..1. `same`: sections with the same number sound alike.
-- `energy` and `curve` are amplitudes against the loudest section (0.5 = 6 dB less), the same scale as `facts.sections[i].energy`, so the two can be laid over each other.
+- `energy` and `curve` are measured amplitudes against the loudest section (0.5 = 6 dB less). `facts.sections[i].energy` is reckoned from notes and levels and has less contrast (week 1: verse 0.76, measured 0.56), so compare where the
+  two rise and fall, never the numbers: a verse does not need thinning because its guide says 0.5.
 - "Shape like": `sections` and `curve`. "Balance like": `hook.bands` or `hook.tone` against the open song's hook; `loud` for the level. "Groove like": `drums` and nothing more: it says how busy and how swung, not where the hits are.
 
 `app.brain.learnFrom(file, {on(0..1), signal})` measures a file (`study.js`, in a worker) and keeps the result; `app.brain.setGuide(null)` lets it go. Both are steps that Undo takes back.
 
-Measured on the finished songs, a song of three minutes in 5 s in Node: tempo and key right (week 12, counted in dotted quarters of 52, reads 156 with 6 beats in a bar), the hooks found, and of the 19 places where a section
-begins 18 to the bar; missed is where an intro goes over into a verse that sounds the same. Four more cuts were found inside sections. The method was tuned on these same two songs, which keep a strict tempo, so real records will come out less well, and a live band
-with a moving tempo gets bars that are only rough (`steady`). Names of sections are guesses.
+How well it hears, a song of three minutes in about 5 s:
+
+- 56 made-up songs with known truth (drum samples with synthesised bass, chords and tune; 70 to 178 BPM, 3/4 and 4/4, swing, silence, drifting tempo, very loud and very quiet): the tempo or its half or double right in every one that keeps a
+  tempo, beats of a bar right, the key right in 53 of the 54 with notes, the last one names the right key second. Loudness within 0.6 dB of ffmpeg's ebur128. Limited very hard (peaks cut by 6 dB), verse and hook flow into one.
+- Weeks 01 and 12: both keys; of 19 places where a section begins 18 to the bar, and seven more cuts inside sections. The method was tuned on all of these, so real records will come out less well.
+- Half and double tempo cannot be told apart by listening: slow songs often read double. The tempo of the open song decides when it is close to one of the two, else the person can switch (`choices`, `retimed` in `guide.js`).
+- Not tried: commercial and live recordings, sung vocals, 5/4, 7/8. Names of sections are guesses.
 
 ## What was measured, what stands out, what is different
 

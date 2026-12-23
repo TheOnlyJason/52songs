@@ -1,9 +1,18 @@
 export const LONGEST = 7 * 60;
 const number = (x, a = -1e6, b = 1e6) => typeof x === 'number' && x >= a && x <= b, plain = o => o !== null && typeof o === 'object' && !Array.isArray(o), toned = o => plain(o) && plain(o.tone) && ['rumble', 'low', 'mud', 'warm', 'body', 'bite', 'air', 'top', 'bright'].every(z => number(o.tone[z])) && Array.isArray(o.bands) && o.bands.length === 39 && o.bands.every(x => number(x)) && number(o.wide);
+/** The tempos the person can choose instead: at these the bar lines stay bar lines. */
+export const choices = g => g.others.filter(b => { const f = b / g.bpm; return Math.abs(f - 2) < 0.02 || Math.abs(f - 0.5) < 0.005; }).map(b => Math.round(b * 100) / 100);
+/** The same measurements, counted at half or at double the tempo. */
+export function retimed(g, bpm) {
+  const half = bpm < g.bpm, last = g.curve.length, start = at => half ? Math.floor((at - 1) / 2) + 1 : (at - 1) * 2 + 1, curve = half ? Array.from({ length: Math.ceil(last / 2) }, (_, i) => { const l = g.curve.slice(2 * i, 2 * i + 2); return Math.round(Math.sqrt(l.reduce((a, x) => a + x * x, 0) / l.length) * 100) / 100; }) : g.curve.flatMap(x => [x, x]);
+  const sections = g.sections.map((s, i) => ({ ...s, at: start(s.at), bars: (g.sections[i + 1] ? start(g.sections[i + 1].at) : curve.length + 1) - start(s.at) })).filter(s => s.bars > 0), per = x => Math.round(x * (half ? 2 : 0.5) * 10) / 10;
+  return { ...g, bpm, others: [g.bpm, ...g.others.filter(b => Math.abs(b / bpm - 1) > 0.02)].slice(0, 3), curve, sections, drums: { ...g.drums, busy: per(g.drums.busy), low: per(g.drums.low), swing: null } };
+}
+
 const known = new WeakMap();
 /** A project may come from another device or an older page: what is damaged counts as no guide, so that no tool has to look. */
 export function guideOf(p) {
   const g = p?.brain?.guide; if (!plain(g)) return null; if (known.has(g)) return known.get(g);
-  const sound = g.v === 1 && typeof g.name === 'string' && ['seconds', 'loud', 'peak', 'range', 'first', 'bar', 'steady', 'bpmSure', 'keySure'].every(k => number(g[k])) && (g.bpm === null || number(g.bpm, 20, 400)) && (g.key === null || /^[A-G][#b]? \S/.test(g.key)) && Array.isArray(g.others) && toned(g) && toned(g.hook) && number(g.hook.loud) && plain(g.drums) && ['busy', 'low', 'sure'].every(k => number(g.drums[k])) && (g.drums.swing === null || number(g.drums.swing)) && Array.isArray(g.curve) && g.curve.length > 0 && g.curve.every(x => number(x)) && Array.isArray(g.sections) && g.sections.length > 0 && g.sections.every(s => plain(s) && typeof s.kind === 'string' && ['from', 'to', 'at', 'bars', 'energy', 'loud', 'same', 'sure'].every(k => number(s[k])));
+  const sound = g.v === 1 && typeof g.name === 'string' && ['seconds', 'loud', 'peak', 'range', 'first', 'bar', 'steady', 'bpmSure', 'keySure'].every(k => number(g[k])) && (g.bpm === null || number(g.bpm, 20, 400)) && [g.key, g.keyOther ?? null].every(k => k === null || typeof k === 'string' && /^[A-G][#b]? \S/.test(k)) && Array.isArray(g.others) && g.others.every(x => number(x, 20, 500)) && toned(g) && toned(g.hook) && number(g.hook.loud) && plain(g.drums) && ['busy', 'low', 'sure'].every(k => number(g.drums[k])) && (g.drums.swing === null || number(g.drums.swing)) && Array.isArray(g.curve) && g.curve.length > 0 && g.curve.every(x => number(x)) && Array.isArray(g.sections) && g.sections.length > 0 && g.sections.every(s => plain(s) && typeof s.kind === 'string' && ['from', 'to', 'at', 'bars', 'energy', 'loud', 'same', 'sure'].every(k => number(s[k])));
   known.set(g, sound ? g : null); return known.get(g);
 }

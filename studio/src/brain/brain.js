@@ -34,10 +34,11 @@ export class Brain {
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
   get guide() { return guideOf(this.app.project); }
-  setGuide(guide) { return this.write(guide ? `guide song ${guide.name}` : 'no guide song', p => fix.keep(p, { guide: guide || null })); }
-  /** The song may have been changed for another one while the file was being measured: then the result is not put there. */
+  setGuide(guide) { if (guide && !guideOf({ brain: { guide } })) return false; return this.write(guide ? `guide song ${guide.name}` : 'no guide song', p => fix.keep(p, { guide: guide || null })); }
+  /** Whoever looks at the original meanwhile gets the result in their own version all the same: the measuring was asked for there. */
   async learnFrom(file, { on, signal } = {}) {
-    const { measureFile } = await import('./learn-from.js'), week = this.app.project.week, guide = await measureFile(file, { like: this.app.project.bpm, on, signal }); if (signal?.aborted || this.app.project.week !== week) return null; return this.setGuide(guide) ? this.guide : null;
+    const { app } = this, { measureFile } = await import('./learn-from.js'), { week, bpm } = app.model.project, guide = await measureFile(file, { like: bpm, on, signal }); if (signal?.aborted || app.model.project.week !== week) return null; if (!guideOf({ brain: { guide } })) throw new Error('not measured');
+    app.model.edit(`guide song ${guide.name}`, p => fix.keep(p, { guide }), { quiet: true }); return guideOf(app.model.project);
   }
 
   learn(event, data = {}, opts) { this.diary.learn(event, data, opts); }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as M from '../../src/model.js';
-import { guideOf } from '../../src/brain/guide.js';
+import { choices, guideOf, retimed } from '../../src/brain/guide.js';
 import { study } from '../../src/brain/study.js';
 import { Brain } from '../../src/brain/brain.js';
 
@@ -32,3 +32,7 @@ test('what Mix Doctor heard counts for the sections that still sound like that',
   let p = one; const b = new Brain({ get project() { return p; }, on() {}, edit(_, fn) { p = fn(p); return true; } }); b.heard.set('mix', { project: one, at: 5, sections: [{ key: 'hook', i: 3, loud: -14, tone: { low: 0.4 } }, { key: 'verse', i: 1, loud: -13.5, tone: {} }] }); assert.equal(b.measured(3).db, -14); assert.equal(b.measured(2), null); assert.match(b.outstanding[0].text, /0\.5 dB quieter|no louder than Verse 1 \(measured\)/);
   const quieter = { ...one, tracks: one.tracks.map(t => ({ ...t, vol: 0.5 })) }; p = quieter; assert.equal(b.measured(3), null); p = one; assert.equal(b.measured(3).db, -14); b.setGuide(null); assert.ok(M.same(p, one)); clearTimeout(b.diary.timer);
 });
+test('cut just after the first beat, or with silence in front: the same song', () => { const [l, r] = play({ bpm: 112, per: 4, plan: FORM }); for (const cut of [0.03, 0.045, 0.06]) { const g = study(l.slice(cut * RATE), r.slice(cut * RATE)); assert.ok(guideOf({ brain: { guide: g } }), String(cut)); assert.equal(g.sections.filter(s => s.kind === 'hook').length, 2); } const late = new Float32Array(l.length + 3 * RATE); late.set(l, 3 * RATE); const g = study(late, late); assert.ok(Math.abs(g.first - 3) < 0.1, String(g.first)); assert.deepEqual(shape(g), ['verse 1', 'hook 9', 'verse 17', 'hook 25']); });
+test('the open song decides between half and double, and nothing else', () => { const [l, r] = play({ bpm: 90, per: 3, plan: FORM }); assert.ok(Math.abs(study(l, r, { like: 120 }).bpm - 90) < 0.1); const g = study(l, r, { like: 180 }); assert.ok(Math.abs(g.bpm - 180) < 0.2, String(g.bpm)); });
+test('counted at half the tempo and back', () => { const g = study(...play({ bpm: 120, per: 4, plan: FORM })), half = retimed(g, choices(g).find(b => b < g.bpm)); assert.ok(guideOf({ brain: { guide: half } })); assert.deepEqual(half.sections.map(s => [s.at, s.bars]).slice(0, 3), [[1, 4], [5, 4], [9, 4]]); assert.ok(choices(half).includes(g.bpm)); assert.deepEqual(retimed(half, g.bpm).sections.map(s => s.at), g.sections.map(s => s.at)); });
+test('what no tool could read is not kept', () => { let p = one; const b = new Brain({ get project() { return p; }, on() {}, edit(_, fn) { p = fn(p); return true; } }); assert.equal(b.setGuide({ v: 1, name: 'x' }), false); assert.equal(p, one); clearTimeout(b.diary.timer); });
