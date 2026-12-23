@@ -6,8 +6,11 @@ Every change a tool proposes goes through `app.takes.propose({tool, title, about
 |---|---|
 | `index.js` | `Takes`: the open take, switching, keeping, taking back, Undo and Redo, loading |
 | `bar.js` | the bar over the panels |
+| `compare.js` | the changed part again and again, before and after in turn |
+| `list.js` | the panel with all takes |
 | `marks.js` | the marks in the timeline and the piano roll |
 | `diff.js` | what differs between two versions of a song; pure, no page |
+| `pieces.js` | a change split into pieces, any mix of them, and one piece in another version of the song; pure |
 | `keep.js` | takes as data, and where they are stored |
 
 ## How a take works
@@ -19,10 +22,44 @@ Every change a tool proposes goes through `app.takes.propose({tool, title, about
 - `heard(x, y)` compares what sounds, not how it is written: a block that was only cut in two is no change, and music that only moved along with its section is not marked.
 - When playback goes to another place: `spotFor` finds the first changed place, or the hook when the change is all over the song. When the change can be heard where the playhead is, it goes on from there.
 
+## Piece by piece
+
+`hunks(before, after)` names the pieces, `mixed(before, after, off)` puts a song together with some of them as before, `graft(into, {before, after}, piece, {back, off})` brings one piece into, or out of, a song that went on.
+
+1. `frame()` finds out which bars of the two songs are the same bars: sections of the same length by their number, others by the blocks in them. What is left over are bars that are new, gone or moved, one piece each.
+2. Both songs are laid out in one common row of bars, and the blocks of each instrument are compared there. Blocks that differ and overlap form a group, which comes from one song or the other as a whole. A long group is cut where a bar without a change lies in it, but only where no note rings across.
+3. Groups that touch and changed alike, or that play the same changed loop, are one piece; an instrument has at most 8 for its notes. Settings are a piece each. A change of key takes the instruments along.
+4. A mix takes every group and setting from one of the songs and puts the bars into order. Sounds and effects that only one song has come along when its notes need them. As no piece reaches into another one, every combination is a valid song.
+
+If the two songs cannot be compared bar by bar (another bar length, sections that do not begin with a bar) the whole change is one piece.
+
+Switching a piece is no step for Undo. As long as nothing was edited by hand the version is mixed anew from the change as it came; after that the piece alone is carried over with `graft`, so the edits stay.
+
+Edits by hand and switches: when the version holds edits of the person, the song with and without the piece is remembered at each switch (`pairs`, one pair for each piece of each version, stored with the take). Switching again does the way between these two songs once more (`redone()`) in the song as it is then. So an edit that went with a piece comes back with it, also after other edits, a look at another version, or a reload. The page says so when an edit goes.
+
+## Shapes
+
+- A take: `{id, tool, title, about, at, versions: [{title, note}], shown: -1 (Before) or the number of a version, last: the version Keep keeps, state: 'open' | 'kept' | 'back', off: [Set of piece ids], pairs, came: [the songs as they came], lines: [one line of steps (model.js) for Before and each version], of?: {id, to} an older take taken back or brought back, others?: states of other takes that differ between Before and the versions}`
+- `hunks(before, after)` -> `[{id, kind, track?, from?, to?, places?, text}]`, beats of `after`. `mixed(before, after, off)`. `graft(into, {before, after}, hunk, {back, off})` returns `into` itself when there is nothing to do. `redone(into, is, like)`: the way from `is` to `like`, done in `into`.
+- `heard(x, y)`: what x has and y has not: `{clips: block id -> 'new' | 'changed', notes: Set of 'block note', tracks, sections: number -> 'new' | 'moved' | 'longer', gone: [{track, t, l, n, row, clip}], lost: [{track, t, len}], whole, spans: [[from, to]]}`.
+- `frame(A, B)`: elements `{id, kind: 'both' | 'new' | 'gone', a?, b?: first bar before and after, len, moved?}`; null: all bars are where they were; 'other': no telling which is which.
+
+## Compare
+
+`Compare` repeats up to 8 bars of the change. The song on the screen and the saved one stay as they are, only the player is given the other version: `player.round(time)` is called before each new round and gives it with `player.join()`, which counts from that time on. So there is no gap, also with other instruments, effects or another tempo. While the sounds of the changed version are being loaded, Before is repeated.
+
+If a change is only a matter of levels or tone, both parts are computed with `renderParts` and measured octave by octave. When every octave differs by the same amount, one version is only louder: it is turned down (`player.setEvened`) and the bar says by how much. Not in Firefox, which cannot compute parts.
+
+## All takes
+
+The panel "Changes" lists them. `again(id)` takes an older take out of the song as it is now, or brings one back, with `grafted()`; the result is a new proposal (`of: {id, to}`), so it is heard first and is one step for Undo. The older take's state follows.
+
+The Brain is told `learn('take', {tool, title, kept, version, of, without?})` for every decision and `learn('take changed', {tool, title, piece, kind, track, now})` when a piece of the last kept take is changed by hand afterwards, once for each piece.
+
 ## Storage
 
 The open take is in the quick store (`52songs-studio/w<week>/take/<id>`) and in the browser's database `52songs-takes`, written half a second after an edit and when the page is closed. The database holds the last 60 takes of a song. Every window writes only its own take. On loading, the newest open take that has the song on the screen as one of its versions is opened again; if the page died after the take was written and before the song was (`row.song` is the time of the song's last save), the take's version goes on the screen. Open takes that do not fit stay in the list. All of it is in this browser only: another device sees the song but not its takes.
 
 ## Tests
 
-`test/tools/takes.test.mjs` (what is different, storage) and `test/tools/takes.cjs` (mouse, sound, reload, ways to lose work, touch).
+`test/tools/takes.test.mjs` (what is different, pieces in random mixes, storage) and in the browser `takes.cjs` (mouse, pieces, touch), `takes-kept.cjs` (sound, reload, ways to lose work) and `takes-turns.cjs` (Compare, the list). One part alone: `node test/tools/takes.cjs list`.

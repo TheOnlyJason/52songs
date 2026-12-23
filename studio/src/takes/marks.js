@@ -1,4 +1,3 @@
-// Shows on the timeline and in the piano roll what the open take changed: a light frame and a corner on what is different, a dashed frame where something is gone.
 import { box } from '../view.js';
 import * as M from '../model.js';
 
@@ -15,7 +14,7 @@ export function marks(app, takes) {
     for (const c of m.lost) { const r = row.get(c.track), a = X(c.t), b = X(c.t + c.len); if (r !== undefined && in_(a, b)) lost(g, a + 1, y(r) + 2, b - a - 3, rowH - 6); }
     for (const [id] of m.clips) { const c = app.index.clips.get(id); if (!c) continue; const a = X(c.t), b = X(c.t + c.len), r = row.get(app.index.pats.get(c.p).track); if (!in_(a, b)) continue; frame(g, a + 1, y(r) + 2, b - a - 3, rowH - 6); if (b - a > 14) corner(g, b - 2, y(r) + 1, 9); }
     g.restore(); g.save(); g.beginPath(); g.rect(G, 0, W - G, H); g.clip(); for (const [i] of m.sections) { const s = p.sections[i], a = X(s.t), b = X(s.t + s.len); if (in_(a, b)) frame(g, a + 2, v.mini + 3, b - a - 4, v.parts - 6, 3); }
-    g.fillStyle = MARK; const by = v.mini + v.parts + v.bars; for (const [a, b] of m.spans) if (in_(X(a), X(b))) g.fillRect(X(a), by - 4, X(b) - X(a), 3); g.restore();   // under the bar numbers: where it is heard
+    g.fillStyle = MARK; const by = v.mini + v.parts + v.bars; for (const [a, b] of m.spans) if (in_(X(a), X(b))) g.fillRect(X(a), by - 4, X(b) - X(a), 3); g.restore();
   } });
   app.views.notes.layers.push({ paint(g, v) {
     const m = takes.marks, o = v.open; if (!m || !o?.c) return; const { gutter: G, top: T, W, rowH } = v, foot = v.H - v.bottom, { q, c, drums, base } = o; g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip();

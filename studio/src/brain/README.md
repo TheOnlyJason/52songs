@@ -119,6 +119,7 @@ app.brain.guide = {
   hook: { loud: -8.9, tone, bands, wide },       // the same for its strongest section
   drums: { busy: 3.1, low: 1.4, swing: 0.56, sure: 0.7 },   // how many clear onsets in a beat, low ones (kick, bass) in a beat; swing: where the off-beat 8th or 16th falls, 0.5 straight to 0.67 triplet, null when unclear
   sections: [{ from: 0.52, to: 18.98, at: 1, bars: 8, kind: 'intro', sure: 0.5, energy: 0.42, loud: -14.1, same: 0 }],
+  sounds: { 0: { loud, tone, bands, wide } },    // the same as `hook` for every kind of section, by its number `same`
   curve: [0.31, 0.33, ...],                      // energy of every bar
 }
 ```
@@ -129,6 +130,7 @@ app.brain.guide = {
 - "Shape like": `sections` and `curve`. "Balance like": `hook.bands` or `hook.tone` against the open song's hook; `loud` for the level. "Groove like": `drums` and nothing more: it says how busy and how swung, not where the hits are.
 
 `app.brain.learnFrom(file, {on(0..1), signal})` measures a file (`study.js`, in a worker) and keeps the result; `app.brain.setGuide(null)` lets it go. Both are steps that Undo takes back.
+The person can correct it: `retimed(g, bpm)`, `rekeyed(g, key)`, `renamed(g, i, kind)` in `guide.js` give a new guide for `setGuide`. A section they named has `by: 'you'` and `sure: 1`; `hook` then tells about the hook they chose.
 
 How well it hears, a song of three minutes in about 5 s:
 
@@ -143,15 +145,28 @@ How well it hears, a song of three minutes in about 5 s:
 ```js
 app.brain.hear(project, 3, { db: -14.2, tracks: { bass: -19.1 } })   // a tool that has listened (Mix Doctor) writes down the level of a section; more fields are welcome
 app.brain.measured(3)       // the same for section 3 as it is now; null: nobody listened, or it sounds different by now. After Undo it is there again
-app.brain.outstanding       // [{id, kind: 'look' | 'is', text: 'Chorus 1 is not fuller than Verse 1', bars: [35, 51], do?: {key: 'A minor'}}]
+app.brain.outstanding       // [{id, kind: 'look' | 'next' | 'is', text: 'Chorus 1 is not fuller than Verse 1', bars: [35, 51], do?: {key: 'A minor'}}]
 ```
 
-`look`: worth a look, the weightiest first (hook not fuller than its verse, no bass, no drums, nobody has the melody, empty bars, another key than the notes, something on solo or muted, the worst of `checks`); none on the two finished songs. `is`: what the song is made of.
+`look`: worth a look, the weightiest first (hook not fuller than its verse, no bass, no drums, nobody has the melody, empty bars, another key than the notes, something on solo or muted, the worst of `checks`); none on the two finished songs. `next`: a song of only one part, what it has and still lacks, in the words of Ghostwriter's Next. `is`: what the song is made of.
+The `look` items come in the order a listener would notice them: something on solo, empty bars, wrong notes, a hook without drums or tune, sections without bass, a hook that does not lift, muted instruments, then what only the tools go by (the key).
+
+```js
+app.brain.canMend(item)     // cheap: is there a way at all for this kind of point
+app.brain.mend(item)        // {project, title: 'Bass in Verse 2', from, to} or null: the whole song put right, and the beats to listen to. Up to 0.3 s, so ask when the person does, not in a loop
+```
+
+`mend.js` tries its ways in order and gives only one after which the point is gone and nothing as weighty has come in its place (measured levels are not redone: a hook is judged by the reckoned fullness). Bass, drums and tune are taken over from
+where the person has them play already, empty bars are cut out, a wrong note moves to the likeliest pitch, a flat hook is played fuller or its verse softer. Tried on 44 single wrong notes in both finished songs: all gone, 33 back at exactly the pitch
+they had. It finds nothing for a tune that lies wrong as a whole or an instrument that is not on the timeline. Offer the result through `app.takes.propose`.
+
 Give all sections in one go: a hook is compared with the verse before it, with measured levels as soon as both have one, and says so. Measurements last until the page is closed. What Mix Doctor leaves in `heard.get('mix')` is found by `measured`, too: the hook and the verse it listened to, with `tone`, `lead` and `tracks`.
 
 `visits.js` keeps a small picture of each song in the browser (`52songs-studio/w01/visit`). After more than half an hour away a new visit begins; the panel then tells what is different since, and what was done in the visit before.
 
 ## The panel
 
-`panel.js`: the song, what stands out, what is different, sections with their chords, aims, habits, corrections, instruments. Each block is drawn again only when what it shows is different; what somebody is typing stays.
+`panel.js`: the song, a verdict and what stands out, what is different, the parts of the song (each opens to its kind and chords; "Show the chords" shows all rows), wishes, a guide song, habits, corrections, instruments.
+It is meant to be read in half a minute by somebody who knows no theory: times in minutes and seconds, chord names only on request. Another key chosen there does nothing by itself: the person decides between moving the whole song
+(`transposed(by, name)`, the operation `key`, drums stay) and only correcting the name (`setKey`). Each block is drawn again only when what it shows is different; what somebody is typing stays.
 The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, `brainguide.test.mjs`, and `brainpanel.cjs` in the browser.
