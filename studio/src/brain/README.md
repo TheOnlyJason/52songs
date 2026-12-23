@@ -166,5 +166,7 @@ Give all sections in one go: a hook is compared with the verse before it, with m
 
 ## The panel
 
-`panel.js`: the song, what stands out, what is different, sections with their chords, aims, habits, corrections, instruments. Each block is drawn again only when what it shows is different; what somebody is typing stays.
+`panel.js`: the song, a verdict and what stands out, what is different, the parts of the song (each opens to its kind and chords; "Show the chords" shows all rows), wishes, a guide song, habits, corrections, instruments.
+It is meant to be read in half a minute by somebody who knows no theory: times in minutes and seconds, chord names only on request. Another key chosen there does nothing by itself: the person decides between moving the whole song
+(`transposed(by, name)`, the operation `key`, drums stay) and only correcting the name (`setKey`). Each block is drawn again only when what it shows is different; what somebody is typing stays.
 The kind of a section and the part of an instrument are in the menus on the timeline as well. Tests: `test/tools/brain.test.mjs`, `brainhabits.test.mjs`, `braininsight.test.mjs`, `brainguide.test.mjs`, and `brainpanel.cjs` in the browser.

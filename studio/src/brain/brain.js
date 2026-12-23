@@ -3,6 +3,8 @@ import { checks } from './checks.js';
 import { Diary } from './diary.js';
 import { canMend, mend } from './mend.js';
 import * as fix from './corrections.js';
+import { apply } from '../ops.js';
+import { setSong } from '../model.js';
 import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
 
@@ -25,6 +27,9 @@ export class Brain {
   }
   get outstanding() { const p = this.app.project; if (!p) return []; const l = this.heard.size ? p.sections.map((_, i) => this.measured(i, p)?.db ?? null) : null; return standsOut(p, l?.some(x => x !== null) ? l : null); }
 
+  /** The way Claude does it too, so that drums stay and what was corrected goes along. The key keeps the name that was asked for: C# and Db are one step. */
+  transposed(by, name) { return this.app.edit(`whole song ${by > 0 ? 'up' : 'down'}`, p => { const r = apply(p, [{ op: 'key', by }]); return r.failed.length ? p : name ? setSong(r.project, { key: name }) : r.project; }); }
+  get decisions() { return this.diary.d.log.filter(x => ['take', 'ghost', 'next'].includes(x.e)).length; }
   setKey(name) { return this.write(`key ${name}`, p => fix.setKey(p, name)); }
   setChord(bar, name) { return this.write(name === null ? 'chord as the notes say' : `chord ${name}`, p => fix.setChord(p, bar, name)); }
   setKind(section, kind) { return this.write('kind of a section', p => fix.setKind(p, section, kind)); }
