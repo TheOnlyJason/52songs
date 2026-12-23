@@ -80,7 +80,7 @@ def value(name): return field(1, name) + field(2, field(1, field(1, 1) + field(2
 def network(v, k):
     nodes = []; held = []; name = lambda base, i, x: v[(base if i == 0 else f"{base}_{i}") + "/" + x]
     def const(n, a): held.append(tensor(n, np.ascontiguousarray(a, np.float32))); return n
-    def kernel(n, a, axis):   # the smallest kernels sit next to the sound itself, where rounding is audible in the result
+    def kernel(n, a, axis):   # the smallest kernels sit next to the sound itself, where rounding changed the measured result
         if a.size < 5000: return const(n, a)
         rest = tuple(i for i in range(4) if i != axis); s = np.abs(a).max(rest) / TOP; s[s == 0] = 1; shape = [1] * 4; shape[axis] = -1
         held.append(tensor(n + "q", np.ascontiguousarray(np.clip(np.round(a / s.reshape(shape)), -TOP, TOP), np.int8))); nodes.append(node("DequantizeLinear", [n + "q", const(n + "s", s)], n, axis=axis)); return n

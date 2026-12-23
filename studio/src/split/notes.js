@@ -1,6 +1,6 @@
 import { FFT } from './core.js';
 
-export const RANGES = { bass: { lo: 24, hi: 62, thin: 8, win: 0.07 }, melody: { lo: 43, hi: 88, thin: 4, win: 0.036 } };
+export const RANGES = { bass: { lo: 24, hi: 62, thin: 8, win: 0.07 }, melody: { lo: 36, hi: 88, thin: 4, win: 0.036 } };
 const BIAS = 0.06, hz = m => 440 * 2 ** ((m - 69) / 12), midi = f => 69 + 12 * Math.log2(f / 440);
 
 function thin(x, n, k) {
@@ -29,7 +29,7 @@ export function notes({ pitch, level }, { least = 0.06, rise = 4 } = {}) {
   const attack = new Uint8Array(T); for (let t = 4; t < T - 3; t++) { const up = level[t + 2] - Math.min(level[t - 1], level[t - 2], level[t - 3], level[t - 4]), step = level[t + 1] - level[t - 1]; if (up > rise && step >= level[t] - level[t - 2] && step >= level[t + 2] - level[t]) attack[t] = 1; }
   // The pitch is clear only some time after the note has begun.
   const begin = (t, floor) => { let k = t; while (k > floor && t - k < 8 && level[k - 1] < level[k] - 0.3) k--; if (k === t) for (let j = t - 1; j > floor && t - j < 6; j--) if (level[j + 1] - level[j - 1] > rise) { k = j; while (k > floor && t - k < 8 && level[k - 1] < level[k] - 0.3) k--; break; } return k; };
-  let now = null; const end = t => { if (now && t - now.t >= K) { const w = Array.from(mid.subarray(now.t, t)).sort((p, q) => p - q); out.push({ t: begin(now.t, out.at(-1)?.to ?? 0), to: t, n: Math.round(w[w.length >> 1]) }); } now = null; };
+  let now = null; const end = t => { if (now && t - now.t >= K) { const w = Array.from(mid.subarray(now.t, t)).sort((p, q) => p - q); out.push({ t: begin(now.t, out.at(-1)?.to ?? 0), to: t, n: Math.round(w[w.length >> 1]), p: w[w.length >> 1] }); } now = null; };
   for (let t = 0; t < T; t++) {
     if (!mid[t]) { end(t); continue; } if (!now) { now = { t, n: Math.round(mid[t]) }; continue; }
     if (attack[t] && t - now.t >= 4) { end(t); now = { t, n: Math.round(mid[Math.min(t + 3, T - 1)] || mid[t]) }; continue; }
@@ -39,5 +39,5 @@ export function notes({ pitch, level }, { least = 0.06, rise = 4 } = {}) {
   // where two notes overlap, the pitch passes through something that nobody played
   for (let i = out.length - 1; i >= 0; i--) { const o = out[i], l = out[i - 1], r = out[i + 1], len = o.to - o.t; if (len < 22 && r && r.t - o.to < 4 && r.n - o.n > 9 && (!l || l.n - o.n > 9 || o.t - l.to > 10) || len < 11 && r && r.t - o.to < 2 && Math.abs(r.n - o.n) <= 2 && !attack[r.t] && !attack[r.t - 1] && !attack[r.t + 1]) { r.t = o.t; out.splice(i, 1); } }
   const loud = out.map(o => { let m = -200; for (let t = o.t; t < o.to; t++) m = Math.max(m, level[t]); return m; }), top = [...loud].sort((p, q) => q - p)[Math.floor(loud.length / 10)] ?? 0;
-  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: o.n, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1) })).filter((_, i) => loud[i] > top - 26) };
+  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: o.n, p: o.p, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1) })).filter((_, i) => loud[i] > top - 26) };
 }

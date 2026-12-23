@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { FFT } from '../../src/split/core.js'; import { find } from '../../src/split/find.js'; import { RANGES, follow, notes } from '../../src/split/notes.js'; import { noted, onGrid, placed, recorded } from '../../src/split/place.js'; import { addAudio, checked, index, setClips } from '../../src/model.js';
+import { FFT } from '../../src/split/core.js'; import { find } from '../../src/split/find.js'; import { RANGES, follow, notes } from '../../src/split/notes.js'; import { hits } from '../../src/split/beats.js'; import { listen } from '../../src/split/listen.js'; import { onGrid as straight } from '../../src/split/to-notes.js'; import { sectionsOf } from '../../src/split/sections.js'; import { parseKey } from '../../src/theory.js'; import { noted, onGrid, placed, recorded, remix } from '../../src/split/place.js'; import { addAudio, checked, index, setClips } from '../../src/model.js';
 const RATE = 44100, project = () => JSON.parse(fs.readFileSync(new URL('../../songs/w01.json', import.meta.url), 'utf8'));
 
 function made({ bpm, bars, per = 4, lead = 0, chords }) {
@@ -35,7 +35,20 @@ test('a bass line and a melody as notes', () => {
   assert.deepEqual(notes(follow(() => 0, RATE, RANGES.bass)).notes, []); let seed = 3; assert.ok(notes(follow(() => (seed = seed * 16807 % 2147483647) / 2147483647 - 0.5, 2 * RATE, RANGES.melody)).notes.length < 3);
 });
 test('heard notes lie where the recording lies', () => {
-  const p = project(), k = 60 / p.bpm, sound = q => [{ ...q, tracks: [...q.tracks, { ...q.tracks.find(t => t.kind === 'notes'), id: 'new', name: 'New' }] }, 'new'], heard = [0, 1, 4, 9].map(b => ({ at: b * k, len: k / 2, n: 40, v: 1 }));
-  let [q, id, n] = noted(p, { heard, name: 'Bass', at: 9, sound }), c = index(q).clips.get(id), pat = index(q).pats.get(c.p); assert.equal(n, 4); assert.equal(c.t, 8); assert.equal(c.len, 12); assert.deepEqual(pat.notes.map(m => c.t + m.t), [9, 10, 13, 18]); assert.ok(checked(q).clips.some(x => x.id === id));
-  [q, id, n] = noted(p, { heard, name: 'Bass', at: 9, from: 10, to: 14, sound }); c = index(q).clips.get(id); assert.deepEqual(index(q).pats.get(c.p).notes.map(m => c.t + m.t), [10, 13]); assert.deepEqual(noted(p, { heard: [], name: 'x', at: 0, sound }), [p, null, 0]);
+  const p = project(), sound = q => [{ ...q, tracks: [...q.tracks, { ...q.tracks.find(t => t.kind === 'notes'), id: 'new', name: 'New' }] }, 'new'], notes = [9, 10, 13, 18].map(t => ({ t, l: 0.5, n: 40, v: 1 }));
+  let [q, id, n] = noted(p, { notes, name: 'Bass', sound }), c = index(q).clips.get(id), pat = index(q).pats.get(c.p); assert.equal(n, 4); assert.equal(c.t, 8); assert.equal(c.len, 12); assert.deepEqual(pat.notes.map(m => c.t + m.t), [9, 10, 13, 18]); assert.ok(checked(q).clips.some(x => x.id === id));
+  [q, id, n] = noted(p, { notes, name: 'Bass', from: 10, to: 14, sound }); c = index(q).clips.get(id); assert.deepEqual(index(q).pats.get(c.p).notes.map(m => c.t + m.t), [10, 13]); assert.deepEqual(noted(p, { name: 'x', sound }), [p, null, 0]);
+  [q, id] = noted(p, { hits: [{ t: 0, drum: 'kick', v: 1 }, { t: 1, drum: 'snare', v: 1 }, { t: 1, drum: 'hat', v: 0.5 }], name: 'Beat', sound }); assert.deepEqual(index(q).pats.get(index(q).clips.get(id).p).notes.map(m => [m.t, m.x || 0]), [[0, 0], [1, 1], [1, 2]]);
+});
+test('a beat: kick and hat told apart, and taken for a beat', () => {
+  const { drums } = made({ bpm: 100, bars: 4, chords: C }), n = drums.length / 2, x = i => drums[2 * i] / 32768, l = hits(x, n), of = d => l.filter(h => h.drum === d).map(h => h.at / 0.3); assert.equal(of('kick').length, 16); assert.ok(of('hat').filter(b => Math.abs(b % 2 - 1) < 0.1).length >= 15); assert.equal(listen(Float32Array.from({ length: n }, (_, i) => x(i)), null, RATE).kind, 'drums');
+});
+test('hummed late and beside the key: on the grid, in the key', () => {
+  const heard = { notes: [0, 1, 2, 3, 4].map((k, i) => ({ at: 0.06 + k * 0.5 + [0.01, -0.01, 0.02, 0, -0.02][i], len: 0.4, n: [60, 62, 63, 65, 67][i], p: [60.1, 62, 63.4, 65, 67][i], v: 1 })), hits: [] }, r = straight(heard, { bpm: 120, at: 4, step: 0.5, key: parseKey('C major') }); assert.deepEqual(r.notes.map(o => o.t), [4, 5, 6, 7, 8]); assert.deepEqual(r.notes.map(o => o.n), [60, 62, 64, 65, 67]); assert.equal(r.notes[0].l, 1);
+});
+test('a remix project: parts, tempo, key, sections', () => {
+  const quiet = made({ bpm: 120, bars: 8, chords: C }), loud = made({ bpm: 120, bars: 8, chords: [[43, 62, 67, 71], [40, 59, 64, 67]] }), size = 8 * 4 * 0.5 * RATE * 2, join = k => { const x = new Int16Array(size * 4); [[quiet, k === 'drums' ? 0 : 0.4], [loud, 1.6], [quiet, k === 'drums' ? 0 : 0.4], [loud, 1.6]].forEach(([m, g], i) => { for (let j = 0; j < size; j++) x[i * size + j] = m[k][j] * g; }); return x; };
+  const pcm = { drums: join('drums'), other: join('other') }, sections = sectionsOf(pcm, { bpm: 120, bar: 0 }); assert.deepEqual(sections.map(s => [Math.round(s.at), s.name]), [[0, 'Intro'], [16, 'Chorus 1'], [32, 'Part 1'], [48, 'Chorus 2']]);
+  const p = checked(remix({ parts: [{ part: 'drums', src: `own:${'a'.repeat(32)}` }, { part: 'other', src: `own:${'b'.repeat(32)}` }], dur: 64.5, title: 'Demo', scale: 0.7, found: { tempo: { bpm: 120 }, bar: 0.5, key: { key: 'G major' }, start: 0.5, sections: sections.map(s => ({ ...s, at: s.at + 0.5, to: s.to + 0.5 })) }, week: 'oabcdefgh1', name: 'Demo remix' }));
+  assert.equal(p.bpm, 120); assert.equal(p.key, 'G major'); assert.equal(p.length, 128); assert.deepEqual(p.sections.map(s => [s.t, s.len]), [[0, 32], [32, 32], [64, 32], [96, 32]]); assert.deepEqual(p.clips.map(c => [c.t, c.off, c.len]), [[0, 1, 128], [0, 1, 128]]);
 });
