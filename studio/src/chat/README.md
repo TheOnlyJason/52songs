@@ -7,12 +7,22 @@ The person writes what they want; Claude reads the song, changes it, answers. No
 | `digest.js` | pure: `overview` (the song in short lines), `exactNotes` (notes as text, the place in question first), `meant` (sections named in a sentence), `aim` (what "this" is) |
 | `prompt.js` | pure: `standing` (instructions, with the manual `HELP` of `ops.js`), `situation` (the last turn), `turnsOf` (the conversation so far), `parted` (answer and "Next:" line) |
 | `check.js` | pure: `worries(before, after)`: what a change made worse, in words for Claude |
+| `listen.js` | pure: `measure` and `told`: levels, spectrum, tune against the rest, from what `renderParts` gives; measured, never heard |
 | `turn.js` | one question: the tools and the versions made with them, beside the song; `settle()` puts them on top of what the song is by then. No page needed |
 | `index.js`, `style.css` | the panel, the conversation (browser, `52songs-studio/chat/w01`), menu entries |
 
 A question is one call with tools; every use of a tool is a round that reads everything again and counts towards the person's usage. So the last turn
 carries the notes of the place that is meant (about 12,000 characters in all), and all operations go into one `change`. The song itself is touched
-once, at the end, through `app.takes.propose`. Stop drops everything; a failure after a change keeps the change.
+once, at the end, on top of what the person did by hand meanwhile, through `app.takes.propose`. Stop drops everything; a failure after a change keeps the change.
+The song before and after the last change is kept in the browser (`.../back`), so that it can be taken back after a reload.
+
+Two versions: `change` with `version: 2` builds a second draft from the same song; the card shows a button for each. The first goes in, the other replaces
+it by one undo and one edit, only as long as nothing else was changed since.
+
+`listen` renders the stretch with every instrument apart and is offered only where the engine can do that (not in Firefox). Speaking (`dictation`) is
+offered only where the page gets it. Without `sample` there is no Claude panel at all, and everything else works as before.
+
+While a change is open in Take Diff, its bar has Before, the versions, Keep and Take back, and the card follows it (`taken`, `fate` in `index.js`); once it is decided, the card has the way back.
 
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
 

@@ -49,10 +49,15 @@ export function sounding(p, id, from = 0, to = Infinity) {
   return out.sort((a, b) => a.t - b.t || a.n - b.n);
 }
 
+/** the song that says how loud "usual" is for each version made of it: signs keep their meaning while a change is under way (ops.js, apply) */
+const measures = new WeakMap(); export const likeIn = (p, of) => { const o = measures.get(of) || of; if (o !== p) measures.set(p, o); return p; };
 /** how loud the hits of a drum row usually are */
 export function usual(p, id) {
+  const from = measures.get(p), old = from && index(from).tracks.get(id)?.kind === 'drums' ? usual(from, id) : null, own = usually(p, id); return (r, none = 1) => old?.(r, null) ?? own(r, none);
+}
+function usually(p, id) {
   const track = index(p).tracks.get(id), rows = new Map(); for (const q of p.patterns) if (q.track === id) for (const m of q.notes) { const r = rowOf(track, m); if (!rows.has(r)) rows.set(r, []); rows.get(r).push(m.v ?? 1); }
-  return r => { const l = rows.get(r); return l ? [...l].sort((a, b) => a - b)[l.length >> 1] : 1; };
+  return (r, none = 1) => { const l = rows.get(r); return l ? [...l].sort((a, b) => a - b)[l.length >> 1] : none; };
 }
 const sign = (v, normal) => v >= normal * 1.18 ? 'X' : v <= normal * 0.72 ? 'o' : 'x';
 /** what a sign stands for, against the usual level of its row */
