@@ -7,10 +7,10 @@ def build(U, SynthDefBuilder, ParameterRate):
                          drive=0, comp=0, thresh=1, ratio=1, attack=0.01, release=0.1, makeup=0, duck=1, duck_time=0.2) as b:
         b.add_parameter(name="t_duck", value=0, rate=T); P = {**b._parameters}; k = lambda n, lag=0.05: U.Lag.kr(source=P[n][0], lag_time=lag)
         x = U.In.ar(bus=P["in_bus"][0], channel_count=2); ch = [x[0], x[1]]
-        def pick(on, dry, wet): return U.Select.ar(selector=on, sources=[dry, wet])
-        hp, lp = P["hp"][0], P["lp"][0]
-        ch = [pick(hp > 15, s, U.BHiPass.ar(source=U.BHiPass.ar(source=s, frequency=k("hp").clip(15, 18000), reciprocal_of_q=0.7654), frequency=k("hp").clip(15, 18000), reciprocal_of_q=1.8478)) for s in ch]   # 24 dB per octave
-        ch = [pick(lp > 15, s, U.BLowPass.ar(source=s, frequency=k("lp").clip(60, 19000), reciprocal_of_q=1.4142)) for s in ch]
+        def pick(on, dry, wet): m = U.Lag.kr(source=on, lag_time=0.05); return dry + (wet - dry) * m   # switching a part on or off is a short blend, so that it cannot click
+        hp, lp = P["hp"][0], P["lp"][0]; low = U.Lag.kr(source=hp.clip(15, 18000), lag_time=0.05); high = U.Lag.kr(source=U.Select.kr(selector=lp > 15, sources=[19000, lp]).clip(60, 19000), lag_time=0.05)   # switched off they wait at the end where they do nothing
+        ch = [pick(hp > 15, s, U.BHiPass.ar(source=U.BHiPass.ar(source=s, frequency=low, reciprocal_of_q=0.7654), frequency=low, reciprocal_of_q=1.8478)) for s in ch]   # 24 dB per octave
+        ch = [pick(lp > 15, s, U.BLowPass.ar(source=s, frequency=high, reciprocal_of_q=1.4142)) for s in ch]
         ch = [U.BLowShelf.ar(source=s, frequency=k("low_hz"), reciprocal_of_s=1, gain=k("low_db")) for s in ch]
         for n in "ab": ch = [U.BPeakEQ.ar(source=s, frequency=k(n + "_hz"), reciprocal_of_q=1 / k(n + "_q").max(0.1), gain=k(n + "_db")) for s in ch]
         ch = [U.BHiShelf.ar(source=s, frequency=k("high_hz"), reciprocal_of_s=1, gain=k("high_db")) for s in ch]
