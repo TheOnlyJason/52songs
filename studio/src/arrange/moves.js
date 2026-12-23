@@ -165,6 +165,13 @@ export function fill(l, x, big, k = 0) {
   const toms = kit.rows('tom'), who = kit.has('snare') ? 'snare' : M.has('snare') ? 'none' : toms.length ? 'tom' : kit.has('hat') ? 'hat' : 'perc', shapes = M.compound ? ['x-xxxx', '--x-xx', 'x-x-xx'] : ['--x-xxxx', 'x--x-xxx', 'x-x-xxxx'], shape = shapes[k % shapes.length], more = [];
   for (let i = 0; i < n; i++) { if (shape[(i + shape.length * 8 - n % shape.length) % shape.length] !== 'x') continue; const f = i / n, m = hit(x, who, from + i * s, 0.6 + 0.5 * f); if (m && toms.length > 1 && f >= 0.5) { const row = toms[Math.min(Math.floor((f - 0.5) * 2 * toms.length), toms.length - 1)], own = x.T.notes.find(q => rowOf(x.T.track, q) === row); more.push({ ...m, x: own ? own.x : kit.voice(row), n: own ? own.n : 60, v: round(0.75 + 0.3 * f), l: 0.5 }); } else more.push(m); } return add(out, ...more);
 }
+export function together(l, x) {
+  if (x.M.compound || x.bar !== 4 || x.bars < 8 || !['bass', 'drums'].includes(x.T.part)) return l; let out = l; const figure = [2, 2.75, 3.5];
+  for (let b = 3; b < x.bars; b += 8) { const at = b * x.bar, of = m => m.t >= at + 2 - EPS && m.t < at + x.bar - EPS;
+    if (x.T.kit) { if (x.T.kit.has('kick')) out = add(out.filter(m => !(of(m) && part(x, m) === 'kick')), ...figure.map((t, i) => hit(x, 'kick', at + t, i === 1 ? 0.85 : 1))); continue; }
+    const root = l.filter(m => m.t >= at - EPS && m.t < at + 2 - EPS)[0]; if (root) out = byTime([...out.filter(m => !of(m)).map(m => m.t < at + 2 && m.t + m.l > at + 2 ? { ...m, l: round(at + 2 - m.t) } : m), ...figure.map((t, i) => ({ ...root, t: round(at + t), l: i === 2 ? 0.45 : 0.65 }))]); }
+  return out;
+}
 export function leadIn(l, x, target) { if (x.T.part !== 'bass' || target === undefined || !l.length) return l; const last = l.at(-1), e = eighth(x.M), at = round(x.len - e); if (last.n === target || last.t > at + 0.02) return l; const n = stepInKey(target + (x.T.track.tr || 0), last.n < target ? -1 : 1, x.key) - (x.T.track.tr || 0); const c = x.chord(at), here = mod(n + (x.T.track.tr || 0), 12); if (n === last.n || Math.abs(n - last.n) > 9 || (c && [1, 11].some(d => c.pcs.has(mod(here + d, 12)) && !x.key.pcs.has(mod(here + d, 12))))) return l; return [...l.map(m => m === last ? { ...m, l: round(Math.min(m.l, at - m.t)) } : m).filter(m => m.l > 0.04), { ...last, t: at, l: round(e * 0.9), n, v: round(last.v * 0.9) }]; }
 export const landing = (l, x) => x.T.part === 'drums' && l.some(m => m.t < x.bar && part(x, m) === 'kick') ? add(l, hit(x, 'crash', 0, 0.75)) : l;
 export function hush(l, x, beats) { const at = x.len - beats; return l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at && x.T.kit === null ? { ...m, l: round(Math.max(at - m.t, 0.05)) } : m); }
