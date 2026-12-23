@@ -48,13 +48,13 @@ export class Recorder {
   join(parts, pick) { if (!parts.length) return null; const first = parts[0].frame, end = parts.at(-1).frame + pick(parts.at(-1))[0].length, n = Math.max(...parts.map(p => pick(p).length)); const ch = Array.from({ length: n }, () => new Float32Array(end - first)); while (parts.length) { const p = parts.pop(), c = pick(p); ch.forEach((x, i) => x.set(c[i] || c[0], p.frame - first)); } return { first, ch }; }
   bridge(got) { const wall = l => Math.min(...l.slice(0, NEEDS).map(p => p.wall)), w = wall(got.song), shift = got.two ? (w - wall(got.mic)) / 1000 * got.micRate : 0, k = got.micRate / got.rate, mic = this.join(got.mic, p => p.mic), song = this.join(got.song, p => [p.song]); if (!mic || !song) return null; return { at: ms => (ms - w) / 1000 * got.rate - song.first, mic: mic.ch, song: song.ch[0], rate: got.micRate, to: i => (i + song.first) * k + shift - mic.first, from: i => (i + mic.first - shift) / k - song.first }; }
 
-  async start({ track } = {}) {
+  async start({ track, hum = null } = {}) {
     const { app } = this, pl = app.player; if (this.phase !== 'idle') return; if (app.readOnly) return app.edit(); if (this.mic.state !== 'on') { app.say('Switch the microphone on first'); return; }
-    if (app.state.mode === 'loop') app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing;
+    this.hum = hum; if (app.state.mode === 'loop' && !hum) app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing;
     this.metro.sent = -Infinity;
     try {
       await this.ready(); if (was) { pl.pause(); await wait(220); } if (this.mic.state !== 'on') return this.be('idle'); this.held = null; this.draft = new Draft({}); this.ear = await this.listen(); this.live = null; await wait(60);
-      this.staged = this.stage(); const p = app.project, spb = 60 / p.bpm, r = pl.region, from = r ? r[0] : Math.min(Math.max(Math.round(pl.rest * 4) / 4, 0), app.length), count = Math.max(0, this.opts.count) * p.bar; const own = app.index.tracks.get(track)?.kind === 'audio'; this.quiet = own ? () => this.hushed(app.project, track, this.from, r ? r[1] : Infinity) : null; this.from = from; if (own) pl.update(this.quiet()); Object.assign(this, { bpm: p.bpm, spb, from, region: r ? [...r] : null, week: app.state.week, track, count, wave: { per: 0, hi: [], lo: [] }, told: false });
+      this.staged = this.stage(); const p = app.project, spb = 60 / p.bpm, r = pl.region, from = r ? r[0] : Math.min(Math.max(Math.round(pl.rest * 4) / 4, 0), app.length), count = Math.max(0, hum?.count ?? this.opts.count) * p.bar; const own = app.index.tracks.get(track)?.kind === 'audio'; this.quiet = own ? () => this.hushed(app.project, track, this.from, r ? r[1] : Infinity) : hum?.alone ? () => ({ ...app.project, tracks: app.project.tracks.map(t => ({ ...t, mute: true })) }) : null; this.from = from; if (this.quiet) pl.update(this.quiet()); Object.assign(this, { bpm: p.bpm, spb, from, region: r ? [...r] : null, week: app.state.week, track, count, wave: { per: 0, hi: [], lo: [] }, told: false });
       pl.endless = true; const first = await pl.play(from, { wait: LEAD + count * spb }); if (!first) throw new Error('another start'); if (this.mic.state !== 'on') { pl.pause(); throw new Error('no microphone'); } this.t0 = first.t0; this.wall0 = Date.now() + (first.t0 - pl.engine.now()) * 1000; this.zero = first.t0 - count * spb - LEAD; MARKS.forEach(m => this.play(pl.engine.ticks.mark, this.zero + m, 2e-4));
       this.metro.count(count, this.t0, spb); const { got } = this.ear; this.draft.about = { ...this.spot(), micRate: got.micRate, rate: got.rate, two: got.two, way: this.delay.s };
       this.timer = setInterval(() => this.beat(), 40); this.be(count ? 'count' : 'on'); this.beat();
@@ -66,7 +66,7 @@ export class Recorder {
   get time() { const pl = this.app.player; return pl.engine ? pl.engine.now() - pl.latency - this.t0 : 0; }
   beat() {
     const pl = this.app.player, bar = this.app.project?.bar; if (!pl.playing || !bar) return; this.out(); if (this.phase === 'count' && this.time >= 0) this.be('on'); if (this.time > LONG) { this.app.say('Twenty minutes are the most that one recording can hold'); return pl.pause(); }
-    this.metro.beat(this.opts.click);
+    if (this.hum && this.time > this.hum.beats * this.spb + 0.15) return pl.pause(); this.metro.beat(this.hum ? this.hum.click : this.opts.click);
   }
   hears(mic, rate, frame) { const w = this.wave; if (!w || !/count|on/.test(this.phase)) return; const x = mic[0]; w.first ??= frame; w.rate = rate; let hi = 0; const n = Math.round(rate / 25); w.per = n; w.sum ??= 0; w.at ??= 0; for (const v of x) { if (v > hi || -v > hi) hi = Math.abs(v); w.sum = Math.max(w.sum, hi); if (++w.at === n) { w.hi.push(w.sum); w.sum = w.at = hi = 0; } } }
   stop() { if (/count|on/.test(this.phase)) this.app.player.pause(); }
@@ -77,8 +77,8 @@ export class Recorder {
     try {
       await wait(Math.min(way.s, 0.8) * 1000 + 120); await ear.stop(); if (sung < 0.25) { draft.drop(); if (!drop) app.say('Nothing was recorded'); return null; } draft.write();
       const done = await this.develop(ear.got, sung, way); if (!done) { draft.drop(); return null; } this.held = done;
-      if (drop) { draft.drop(); app.say('Thrown away', { label: 'Keep it after all', run: () => this.keep() }, 12000); return null; } const made = await this.place(done); this.held = null; draft.drop(); return made;
-    } catch (e) { console.error(e); draft.about.sung = sung; draft.write(); app.say('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.held ? this.keep(draft) : this.recover(draft.id, draft.about) }, 0); return null; } finally { this.be('idle'); }
+      if (drop && this.hum) { draft.drop(); return null; } if (drop) { draft.drop(); app.say('Thrown away', { label: 'Keep it after all', run: () => this.keep() }, 12000); return null; } if (this.hum) { await this.hum.done(done); draft.drop(); return null; } const made = await this.place(done); this.held = null; draft.drop(); return made;
+    } catch (e) { console.error(e); draft.about.sung = sung; draft.write(); app.say('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.held ? this.keep(draft) : this.recover(draft.id, draft.about) }, 0); return null; } finally { this.be('idle'); this.hum?.none(); }
   }
   async keep(draft) { const { held } = this; if (!held || this.phase !== 'idle') return; this.be('saving'); try { await this.place(held); this.held = null; draft?.drop(); } catch (e) { console.error(e); this.app.say('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.keep(draft) }, 0); } finally { this.be('idle'); } }
   async recover(id, about) {
@@ -115,7 +115,7 @@ export class Recorder {
   async measure() {
     const { app } = this, pl = app.player; if (this.phase !== 'idle' || this.mic.state !== 'on') return null; this.be('test');
     try {
-      const e = await this.ready(); if (pl.playing) { pl.pause(); await wait(300); } clearTimeout(pl.sleep); const ear = await this.listen(); await wait(80); const zero = e.now() + 0.15 + e.lead(), beats = Array.from({ length: 8 }, (_, i) => 0.6 + i * 0.6); MARKS.forEach(m => this.play(e.ticks.mark, zero + m, 2e-4)); beats.forEach((b, i) => this.play(i % 4 ? e.ticks.low : e.ticks.high, zero + b, 0.7)); this.clicks = { zero, beats };
+      const e = await this.ready(); if (pl.playing) { pl.pause(); await wait(300); } clearTimeout(pl.sleep); const ear = await this.listen(); await wait(80); const zero = e.now() + 0.4 + e.lead(), beats = Array.from({ length: 8 }, (_, i) => 0.6 + i * 0.6); MARKS.forEach(m => this.play(e.ticks.mark, zero + m, 2e-4)); beats.forEach((b, i) => this.play(i % 4 ? e.ticks.low : e.ticks.high, zero + b, 0.7)); this.clicks = { zero, beats };
       for (let i = 0; i < 62; i++) { await wait(100); this.out(); if (this.mic.state !== 'on') break; } await ear.stop(); pl.idle(); const all = this.bridge(ear.got), mark = all && marksAt(all.song, MARKS, ear.got.rate); if (!all || mark === null) return { kind: 'nothing' };
       const a = all.mic[0], c = all.mic[1], x = c && sides(a, c) === 'right' ? c : a, res = roundTrip(x, beats.map(b => all.to(mark + b * ear.got.rate)), all.rate); if (res.kind === 'clicks') this.know(res.ms / 1000, 'clicks'); return res;
     } catch (err) { console.error(err); return { kind: 'nothing' }; } finally { this.clicks = null; this.be('idle'); }
