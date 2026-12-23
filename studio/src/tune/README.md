@@ -76,6 +76,8 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 
 `app.tune.fix(clip, x = 0.5)` tunes a block of a recording in one go, says what it did, and resolves with true when notes were moved: for the message after a recording.
 
+Sung in another key than the song's (`foreign` in `plan.js`): the page asks whether the voice, the song or nothing shall move. Measured on 7200 made-up lines: never asked where the key was right, usually noticed where it was plainly another; keys a fifth apart mostly pass, as nearly all their notes fit. `up` in `of` is how far the whole voice was moved (`app.tune.move(clip, semitones)`, the minus and plus of the block and of the panel Voice); "Fix it to the key" starts from there.
+
 `app.tune.finish(clip, x = 0.5)` ("Make it sit in the song") does it all in one step to undo: in tune, in time (`inTime`) and at a level about 3 dB in front of the band between 300 Hz and 5 kHz while the voice sings (`seat.js`; 12 seconds of the song are computed for it, not in Firefox, which says so). What sits already is left alone.
 
 The message after a recording offers it (`record/recorder.js`). The whole way in the page (`test/tools/tune-finish.cjs`: record, stop, one press; an artificial singer over week 1): 5 s after the stop, 12 of 12 notes in the key, 9 ms beside the beat instead of 80, 3 dB in front of the band.
@@ -89,5 +91,7 @@ Notes shorter than about 0.12 s in a quick run are taken together with their nei
 Notes for melodic instruments, a grid of sounds for drums, below it the level of every note (folded away where the window is low). `open` is what it shows: the loop `q`, its track, the block `c`, `shift` (semitones added by block and track) and `base` (the beat of the song where beat 0 of the loop lies). Bars on the ruler are those of the song at the block, pitches those that are heard there.
 
 Rows keep their height as long as the same loop is open, and the view scrolls only when a changed note would leave it. With the key lock on, moved notes climb steps of the key and new ones land in it.
+
+`../tune/notes.js` adds to the menu of the notes: cut into equal parts, a chord of the key, strummed or one after the other, half straightened, the selected notes large.
 
 On a pitch line: pull a note and the line leaves it where it was taken; pull a round point to move it, a diamond to bend the way; twice on a line makes a point, twice on a point removes it. On the curve of a time effect: draw across it, or pull points; keys: left and right from point to point, up and down move it, Enter adds one, Delete removes one.
