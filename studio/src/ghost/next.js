@@ -87,12 +87,12 @@ function summit(p, S, F) {
   return { id: 'summit', ways: spots.length, text: `A new highest note in ${bare(s)}`, make: way => { const { m, up } = spots[way % spots.length], tr = index(p).tracks.get(tune.id).tr || 0; return { project: lay(emptied(p, tune.id, s), tune.id, climbing(l, m, up, K, at).map(o => ({ ...o, n: o.n - tr })), s.t, s.len, bare(s))[0], title: `A new highest note in ${bare(s)}`, name: `In bar ${Math.floor((s.t + m.t) / p.bar + 0.004) + 1}`, note: 'kept for the end', from: s.t + Math.max(Math.floor(m.t / p.bar) - 2, 0) * p.bar, to: Math.min(s.t + (Math.floor(m.t / p.bar) + 2) * p.bar, s.t + s.len) }; } };
 }
 // a song can bring loops along that no block plays yet (pattern.part): written for it, they are better than anything made up here
-const waiting = (p, part) => p.patterns.filter(q => q.part === part && q.notes.length && !index(p).uses.get(q.id)?.length);
+const waiting = (p, part) => p.patterns.filter(q => String(q.part || '').split(/\s+/).includes(part) && q.notes.length && !index(p).uses.get(q.id)?.length);
 function placed(p, S, part, sections, more) {
   const loops = waiting(p, part); if (!loops.length || !sections.length) return null; return { id: part, ways: 1, ...more, make: () => { let q = p; for (const s of sections) for (const l of loops) [q] = addClip(emptied(q, l.track, s), l.id, s.t, { len: s.len }); const [s] = sections; return { project: q, title: more.text, note: '', from: s.t, to: s.t + Math.min(s.len, LOOP * p.bar) }; } };
 }
 function answer(p, S, F) {
-  const own = placed(p, S, 'answer', S.filter(s => s.kind === 'hook').slice(1), { text: 'A second voice that answers from the second hook on' }); if (own) return own;
+  const own = placed(p, S, 'answer', S.filter(s => s.kind === 'hook').slice(waiting(p, 'answer').some(q => /\bhook\b/.test(q.part)) ? 0 : 1), { text: 'A second voice that answers in the hook' }); if (own) return own;
   const hooks = S.filter(s => s.kind === 'hook' && s.len >= 4 * p.bar - EPS).slice(1), tune = F.tracks.find(t => TUNE.has(t.part) && !t.mute && t.poly < 1.6); if (!hooks.length || !tune || F.tracks.some(t => t.part === 'backing' && !t.mute && t.plays.length) || !hooks.some(s => openings(p, tune.id, s).length >= 2)) return null;
   return { id: 'answer', ways: 3, text: `A second voice that answers from ${bare(hooks[0])} on`, make: way => { const r = addAnswer(p, { sections: hooks, tuneId: tune.id, way }); return r && { project: r.project, title: `A second voice from ${bare(hooks[0])} on`, name: `In the manner of ${r.style.name}`, note: 'only where the melody leaves room', from: hooks[0].t, to: hooks[0].t + Math.min(hooks[0].len, 8 * p.bar) }; } };
 }
