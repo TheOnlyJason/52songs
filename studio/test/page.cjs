@@ -2,6 +2,8 @@
 //   const { open } = require('./page.cjs'); const t = await open({ width: 1200, height: 800, path: 'index.html' }); ... await t.close();
 //   node studio/test/page.cjs            only serve, prints the address
 const http = require('http'), fs = require('fs'), path = require('path');
+// what is measured in milliseconds takes longer while other tests use the machine as well: all.sh sets it, alone the limits hold as they are
+const SLACK = +process.env.SLACK || 1;
 const ROOT = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.wav': 'audio/wav', '.flac': 'audio/flac', '.txt': 'text/plain' };
 const place = u => u.startsWith('/songs/') || u.startsWith('/vendor/') || u.startsWith('/test/') ? path.join(ROOT, u) : path.join(ROOT, 'src', u === '/' ? 'index.html' : u);
 /** missing: parts of addresses that get no answer; a test may change the list (page.route does not see what an audio worklet loads). mock: the stand-in for database and downloads is in the page, for browsers driven without Playwright */
@@ -17,12 +19,10 @@ async function open({ width = 1200, height = 800, path: p = 'index.html', touch 
   if (claude) await ctx.addInitScript({ path: path.join(__dirname, 'claude-mock.js') });
   if (init) await ctx.addInitScript(init);
   if (!stops) await ctx.addInitScript(() => { delete OfflineAudioContext.prototype.suspend; });
-  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000);
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000 * SLACK);
   page.on('pageerror', e => errors.push(`error: ${e.message}`)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_(TUNNEL|NAME|INTERNET|CONNECTION)/.test(m.text() + (m.location().url || ''))) errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url || ''}`); });
   await page.goto(url + p);
   return { page, errors, url, browser, close: async () => { await browser.close(); srv.close(); } };
 }
-// what is measured in milliseconds takes longer while other tests use the machine as well: all.sh sets it, alone the limits hold as they are
-const SLACK = +process.env.SLACK || 1;
 module.exports = { open, serve, TYPES, SLACK };
 if (require.main === module) serve().then(({ url }) => console.log(url));
