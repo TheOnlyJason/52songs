@@ -1,6 +1,6 @@
 import { chordName, keyName } from './ear.js';
 import { CAN } from './leader.js';
-const EVERY = 12, AHEAD = 4, FAR = 16, MOST = 8, REST = 25, NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], round = x => Math.round(x * 100) / 100;
+const EVERY = 12, AHEAD = 4, FAR = 16, MOST = 8, REST = 25, LATE = 30, NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], round = x => Math.round(x * 100) / 100;
 const ROLE = `You lead a small live band (drums, bass, keys, lead) that improvises with one person, right now. They play a riff; the band already follows their beat, key, chords and loudness by itself. You decide the bigger moves of the next bars, so that it feels like playing with people who listen: give the riff time to breathe, answer what the person does, build towards something, surprise them now and then, and leave a groove alone when they liked it or are digging in.
 Moves: "trade" the lead throws their phrase back with a twist and they take turns, "solo" the lead plays 8 bars over them, "build" 2 bars of rising tension and a landing, "break" one bar of silence together, "chord" one unexpected chord under the riff, "down" only the bass for a while, "drums" only the drums for a while.
 Reply with JSON only: {"moves": [{"bar": 8, "do": "build"}], "say": "..."}. bar: ${AHEAD} to ${FAR}, counted from now, at most 3 moves and at least 4 bars apart; none is a fine answer. say: at most 10 plain words to the player about what you heard in their playing, without exclamation marks.`;
@@ -19,16 +19,18 @@ export class Brain {
   /** ask: ask.js; onChange(state): 'on' | 'asking' | 'off'; onSay(text) */
   constructor({ ask, onChange, onSay }) { Object.assign(this, { ask, onChange, onSay }); this.on = false; this.asked = this.missed = 0; }
   /** the first question belongs to the click: that is when Claude may ask the person for permission */
-  start(jam, b, now) { this.on = true; this.jam = jam; this.asked = 0; this.onChange('on'); this.question(b, now); }
+  start(jam, b, now) { this.on = true; if (jam !== this.jam) this.asked = 0; this.jam = jam; this.missed = 0; if (this.asked >= MOST) { this.enough(); return; } this.onChange('on'); this.question(b, now); }
+  enough() { this.onSay('Claude has planned enough for this jam. The band goes on by itself'); this.stop(); }
   stop() { this.stopping?.abort(); this.stopping = null; if (!this.on) return; this.on = false; this.onChange('off'); }
   /** call it often */
   tick(jam, now) {
     if (!this.on) return; if (jam !== this.jam) return this.stop(); if (!jam.clock) return; const b = jam.beatOf(now), first = jam.one + Math.floor((b - jam.one) / jam.bar) * jam.bar;
-    if (this.stopping) { if (b > this.at + 12 * jam.bar) this.stopping.abort(); return; }
-    if (b - this.at < EVERY * jam.bar || now - this.when < REST || jam.lost || !jam.on.keys || jam.you.quiet > jam.bar || (jam.boss.lock ?? -1) > b || !['groove', 'trade'].includes(jam.boss.mode.kind)) return; if (this.asked >= MOST) { this.onSay('Claude has planned enough for this jam. The band goes on by itself'); return this.stop(); } this.question(first, now);
+    if (jam.boss !== this.boss) { this.boss = jam.boss; this.at = first; if (this.stopping) { const old = this.stopping; this.stopping = null; old.abort(); this.onChange('on'); } }   // after a new tempo the beats are counted from the beginning
+    if (this.stopping) { if (now - this.when > LATE) this.stopping.abort(); return; }
+    if (b - this.at < EVERY * jam.bar || now - this.when < REST || jam.lost || !jam.on.keys || jam.you.quiet > jam.bar || (jam.boss.lock ?? -1) > b || !['groove', 'trade'].includes(jam.boss.mode.kind)) return; if (this.asked >= MOST) return this.enough(); this.question(first, now);
   }
   async question(b, now) {
-    const { jam } = this, first = jam.one + Math.floor((b - jam.one) / jam.bar) * jam.bar, stop = this.stopping = new AbortController(), boss = jam.boss, done = boss.done.length; this.at = first; this.when = now; this.asked++; this.onChange('asking');
+    const { jam } = this, first = jam.one + Math.floor((b - jam.one) / jam.bar) * jam.bar, stop = this.stopping = new AbortController(), boss = this.boss = jam.boss, done = boss.done.length; this.at = first; this.when = now; this.asked++; this.onChange('asking');
     try {
       const a = await this.ask([{ role: 'user', content: `${ROLE}\n\n${report(jam, first)}` }], { json: true, tier: 'quick', signal: stop.signal }); if (this.stopping !== stop) return; this.stopping = null; this.missed = 0; this.onChange('on');
       const p = readPlan(a, jam, first); if (jam.boss !== boss || jam.boss.done.slice(done).some(d => d.by === 'you') || boss.queue.some(q => q.by === 'you')) return; boss.brief(p.moves, first + EVERY * jam.bar); if (p.say) this.onSay(`Claude: ${p.say}`);

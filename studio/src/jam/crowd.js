@@ -19,7 +19,7 @@ export class Crowd {
   show() { if (this.on) this.onChange({ on: true, ...this.votes }); }
   /** call it often. What the person asked for or liked comes first: the votes then wait for the next free bar */
   tick(jam, now) {
-    if (!this.on || !jam.clock || !jam.on.keys || jam.lost) return; const b = jam.beatOf(now), { boss } = jam; if (this.jam !== jam || this.next > b + BARS * jam.bar) { this.jam = jam; this.next = null; } this.next ??= b + BARS / 2 * jam.bar; const v = this.votes; if (v.all) boss.since = Math.max(boss.since, b);   // while people vote, the band dares nothing of its own that would make them wait
+    if (!this.on || !jam.clock || !jam.on.keys || jam.lost) return; const b = jam.beatOf(now), { boss } = jam; if (this.jam !== jam || this.next > b + BARS * jam.bar) { this.jam = jam; this.next = null; } this.next ??= b + BARS / 2 * jam.bar; const own = boss.done.findLast(d => d.by === 'you'); if (own) this.next = Math.max(this.next, own.b + BARS * jam.bar); const v = this.votes; if (v.all) boss.since = Math.max(boss.since, b);   // while people vote, the band dares nothing of its own that would make them wait
     if (b < this.next || boss.queue.length || boss.mode.kind !== 'groove' || (boss.lock ?? -1) > b) return; if (!v.best) return; const at = boss.head(b, Math.min(4, jam.bar), 1); boss.script = null; boss.move(v.best, at); boss.since = at; this.next = at + BARS * jam.bar; this.round++; this.tell(); this.onMove(v.best, v.n[v.best], v.all); this.show();
   }
 }

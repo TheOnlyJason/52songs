@@ -5,7 +5,7 @@ import { BAND, DRUMS, SAMPLES, SCALE, yours } from './kit.js';
 const mod = (a, n) => ((a % n) + n) % n, R = x => Math.round(x * 1e4) / 1e4, COLOR = { drums: '#d95d5d', bass: '#3fb68b', keys: '#5aa9e6', lead: '#e86a92', you: '#f2b134' };
 
 export function chapterOf(jam, sounds = []) {
-  if (!jam.clock || !jam.key || !jam.log.length) return null; const from = jam.since ?? -Infinity, end = jam.beatOf(jam.now), soundAt = t => sounds.findLast(s => s[0] <= t)?.[1] || 'electric', laid = jam.laidAll || jam.clock.laid, whole = laid.filter(l => l[0] >= jam.came), a = whole[0], z = whole.at(-1); if (!a || z[0] - a[0] < 4) return null;
+  if (!jam.clock || !jam.key || !jam.log.length) return null; const from = jam.since ?? -Infinity, end = jam.beatOf(jam.now), soundAt = t => sounds.findLast(s => s[0] <= t)?.[1] || 'electric', { laid } = jam.clock, whole = laid.filter(l => l[0] >= jam.came), a = whole[0], z = whole.at(-1); if (!a || z[0] - a[0] < 4) return null;
   return { bpm: 60 * (z[0] - a[0]) / (z[1] - a[1]), one: jam.one, bar: jam.bar, per: jam.per, key: jam.key, came: jam.came, end, t: a[1], you: jam.notes.filter(m => m.b !== null && m.t >= from).map(m => ({ b: m.b, n: m.n, v: m.v, l: m.l, t: m.t, s: soundAt(m.t) })), band: jam.log.filter(m => m.t >= from && m.b <= end + 0.01), marks: jam.marks.filter(m => m.t >= from), moves: jam.boss.done.map(d => ({ ...d })), heat: jam.heats || [], laid };
 }
 const NAMES = { down: 'Breakdown', drums: 'Drums', build: 'Build', drop: 'Drop', break: 'Stop', solo: 'Solo', trade: 'Trading phrases', all: 'Everybody', chord: 'New chord' };

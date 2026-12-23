@@ -59,15 +59,20 @@ function settle(c, H, w) {
   const places = c.swung ? SWUNG : STRAIGHT; for (let r = 0; r < 2; r++) { let s = 0, x1 = 0, y1 = 0, xx = 0, xy = 0; H.forEach((h, i) => { const x = (h.t - c.at) / c.p; let q = 0, e = 9; for (const pl of places) { const d = wrap(x - pl); if (Math.abs(d) < Math.abs(e)) { e = d; q = x - d; } } const m = w[i] / (1 + (e * c.p / SIGMA) ** 2); s += m; x1 += m * q; y1 += m * h.t; xx += m * q * q; xy += m * q * h.t; }); const den = s * xx - x1 * x1; if (den < 1e-6) return; const p = (s * xy - x1 * y1) / den; if (Math.abs(p / c.p - 1) > 0.02) return; c.p = p; c.at = (y1 - p * x1) / s; }
 }
 
+/** chords held for two or four beats: too few notes to weigh, but as regular as a clock. Their beat is a half or a quarter of the way from one to the next */
+function steady(hits) {
+  const H = hits.slice(-5), d = H.slice(1).map((h, i) => h.t - H[i].t); if (d.length < 3) return null; const unit = Math.min(...d); if (unit < 1.15 || unit > 4.2) return null; const k = d.map(x => Math.round(x / unit)); if (d.some((x, i) => k[i] > 2 || Math.abs(x - k[i] * unit) > 0.05 * x + 0.02)) return null; const u = d.reduce((a, b) => a + b, 0) / k.reduce((a, b) => a + b, 0), p = [u / 2, u / 4].filter(x => x > 0.4 && x < SLOWEST).sort((a, b) => Math.abs(Math.log(a / 0.75)) - Math.abs(Math.log(b / 0.75)))[0];
+  return p ? { p, at: H.at(-1).t, swung: false, habit: 0, share: 0.6 } : null;
+}
 export class Pulse {
-  constructor() { this.hits = []; this.beat = null; this.list = []; this.sure = 0; this.even = 0; this.wrong = 0; this.asked = -1; this.swing = 0.5; this.lean = 0; }
+  constructor() { this.hits = []; this.count = 0; this.beat = null; this.list = []; this.sure = 0; this.even = 0; this.wrong = 0; this.asked = -1; this.swing = 0.5; this.lean = 0; }
   hit(t, n, v = 0.8) {
     const last = this.hits.at(-1); if (last && t - last.t < TOGETHER) { last.ns.push(n); last.v = Math.max(last.v, v); return false; }
-    this.hits.push({ t, ns: [n], v }); if (this.hits.length > 160) this.hits.shift(); if (this.beat) this.follow(t, v); return true;
+    this.hits.push({ t, ns: [n], v }); this.count++; if (this.hits.length > 160) this.hits.shift(); if (this.beat) this.follow(t, v); return true;
   }
   /** weigh everything again; call it a moment after a note, so that the whole chord is there. Returns 'found', 'moved' or undefined */
   think(now) {
-    const n = this.hits.length; if (n < 5 || this.asked === n) return; this.asked = n; const { t } = this.hits[n - 1];
+    const n = this.hits.length; if (n < 4 || this.asked === this.count) return; this.asked = this.count; if (!this.beat) { const slow = steady(this.hits); if (slow) { this.take(slow, this.hits[n - 1].t); this.even = 1; return 'found'; } } if (n < 5) return; const { t } = this.hits[n - 1];
     const list = this.list = weigh(this.hits, t + 0.01, this.beat ? { window: 7 } : {}), top = list[0]; if (!top) return;
     if (!this.beat) {
       const span = t - this.hits[Math.max(0, n - 40)].t; this.sure = top.share; this.even = list.reduce((s, c) => s + (safe(top, c, t) ? c.share : 0), 0);
@@ -77,10 +82,10 @@ export class Pulse {
     }
     const mine = this.beat, own = list.filter(c => same(c, { p: mine.p, at: mine.at }, t)).reduce((s, c) => s + c.share, 0), kin = list.reduce((s, c) => s + (safe(mine, c, t) ? c.share : 0), 0); this.sure += 0.3 * (own - this.sure); this.even += 0.3 * (kin - this.even);
     if (!same(top, mine, t) || top.share < 0.3) { /* below */ } else { const off = wrap((top.at - mine.at) / mine.p) * mine.p; mine.at += 0.25 * off; mine.p += 0.15 * (top.p - mine.p); }   // the longer view pulls gently
-    const near = Math.abs(top.p / mine.p - 1) < 0.07 && top.swung === mine.swung, gap = wrap((top.at + Math.round((t - top.at) / top.p) * top.p - mine.at - Math.round((t - mine.at) / mine.p) * mine.p) / mine.p); if (near && !same(top, mine, t) && top.share > 0.4 && Math.abs(gap) < 0.3 && this.goes(top, t)) { this.slips = (this.slips || 0) + 1; if (this.slips > 1) { const { n } = mine; this.take({ ...top, swung: mine.swung }, t); this.beat.n = n; this.slips = 0; return 'caught'; } return; } this.slips = 0;   // the same beat, only ran away
-    if (own > 0.12 || same(top, mine, t) || top.share < 0.55 || !this.goes(top, t)) { this.wrong = 0; return; }
-    const known = this.other && same(this.other, top, t); this.other = { ...top }; this.wrong = known ? this.wrong + 1 : 1; const [k, since] = [this.wrong, this.doubt ||= t]; if (!known) this.doubt = t;
-    if (k >= 4 && t - since > (safe(mine, top, t) ? 3.2 : 1.6)) { this.take(top, t); this.doubt = 0; return 'moved'; }
+    const near = Math.abs(top.p / mine.p - 1) < 0.07 && top.swung === mine.swung, gap = wrap((top.at + Math.round((t - top.at) / top.p) * top.p - mine.at - Math.round((t - mine.at) / mine.p) * mine.p) / mine.p); if (near && !same(top, mine, t) && top.share > 0.4 && Math.abs(gap) < 0.3 && this.goes(top, t)) { this.slips = (this.slips || 0) + 1; if (this.slips > 1) { const { n } = mine; this.take({ ...top, swung: mine.swung }, t); this.beat.n = n; this.slips = 0; return 'caught'; } return; } this.slips = 0; const kind = list.filter(c => [0.5, 1, 2].some(k => Math.abs(c.p / top.p / k - 1) < 0.02)), pace = kind.reduce((s, c) => s + c.share, 0), worth = c => kind.reduce((s, x) => s + (Math.abs(x.p / c.p - 1) < 0.02 ? x.share : 0), 0) - 0.3 * Math.abs(Math.log(c.p / mine.p)) + 0.01 * c.share, next = kind.sort((a, b) => worth(b) - worth(a))[0];   // the same beat, only ran away
+    if (own > 0.12 || same(top, mine, t) || pace < 0.6 || next.share < 0.25 || !this.goes(next, t)) { this.wrong = 0; return; }
+    const known = this.other && [0.5, 1, 2].some(k => Math.abs(this.other.p / next.p / k - 1) < 0.03); this.other = { ...next }; this.wrong = known ? this.wrong + 1 : 1; const [k, since] = [this.wrong, this.doubt ||= t]; if (!known) this.doubt = t;
+    if (k >= 4 && t - since > (safe(mine, next, t) ? 3.2 : 1.6)) { this.take(next, t); this.doubt = 0; return 'moved'; }
   }
   goes(c, t) { const H = this.hits.filter(h => h.t > t - 5), places = c.swung ? SWUNG : STRAIGHT; let ok = 0; for (const h of H) if (places.some(q => Math.abs(wrap((h.t - c.at) / c.p - q)) * c.p < 0.055)) ok++; return ok >= H.length * 0.72; }
   take(c, t) { const k = Math.round((t - c.at) / c.p); this.beat = { p: c.p, at: c.at + k * c.p, n: 0, swung: c.swung, habit: c.habit, P: [2e-4, 0, 6e-5] }; this.sure = c.share; this.wrong = 0; this.lean = 0; this.other = null; this.swing = c.swung ? 0.66 : 0.5; }

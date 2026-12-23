@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Hearing } from '../../src/jam/hearing.js';
-import { Leak, echo } from '../../src/jam/mic.js';
+import { Leak, Mic, echo } from '../../src/jam/mic.js';
 import { Jam } from '../../src/jam/jam.js';
 import { RATE, blank, hum, pluck } from './jam-sounds.mjs';
 import { RIFFS, dice } from './jam-players.mjs';
@@ -29,4 +29,11 @@ test('the band finds beat, bar and key of a guitar and of a voice', t => {
     const j = new Jam({ seed: 2 }), h = new Hearing(RATE, { down: (t, n, v) => j.down(t, n, v), up: (t, n) => j.up(t, n) }), hats = []; for (let i = 0; i + 1024 <= x.length; i += 1024) { h.push(x.subarray(i, i + 1024), i / RATE); const now = (i + 1024) / RATE + 0.02; hats.push(...j.plan(now + 0.12, now).filter(e => e.who === 'drums' && e.t > 11)); }
     const off = mid(hats.map(e => { const b = (e.t - 0.4) / p; return Math.abs(b - Math.round(b * 2) / 2) * p; })) * 1000, key = j.key && `${P[j.key.tonic]} ${j.key.mode}`; t.diagnostic(`${name}, ${how}: ${(60 / j.clock.p).toFixed(1)} BPM, ${j.bar} beats, ${key}, ${off.toFixed(0)} ms`); assert.ok(Math.abs(60 / j.clock.p - 96) < 2 && j.bar === R.bar && key === R.key, `${name} ${how}`); if (name !== 'shuffle') assert.ok(off < (how === 'hum' ? 30 : 12), `${name} ${how} ${off}`);
   }
+});
+test('claps in a room are not chords, and a chord is right while the last one still rings', t => {
+  for (const long of [0.03, 0.06, 0.15]) { const x = blank(12); for (let i = 0; i < 16; i++) { const r = dice(i + 3); let s = 0; for (let j = 0, at = Math.round((0.5 + i * 0.65) * RATE); j < RATE / 2; j++) { s += 0.6 * ((r() - 0.5) * 2 - s); x[at + j] += 0.5 * s * Math.exp(-j / RATE / long); } } assert.equal(hear(x).length, 0, `${long}`); }
+  const CH = [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60, 65], [48, 52, 55, 60, 64], [43, 47, 50, 55, 59, 67], [40, 47, 52, 55, 59, 64]]; let bad = 0, all = 0; for (let k = 0; k < 8; k++) { const x = blank(6); CH.forEach((c, i) => c.forEach((n, j) => pluck(x, 0.5 + k * 0.021 + i + j * 0.008, n, 1.2, 0.22, i * 9 + j))); const g = hear(x); CH.forEach((c, i) => { all++; if (g.some(a => Math.abs(a.t - 0.5 - k * 0.021 - i) < 0.1 && !c.some(n => (n - a.n) % 12 === 0))) bad++; }); } t.diagnostic(`${bad} of ${all} chords over a ringing one have a wrong note`); assert.ok(bad <= 0.2 * all);
+});
+test('the speaker is turned up: the band is recognised again after three of its notes', () => {
+  const band = [57, 60, 64, 67, 69].map((n, i) => ({ who: 'keys', n, t: 1 + i, d: 0.5 })), got = [], mic = new Mic({ band: () => band, onDown: (t, n) => got.push(n), onUp() {} }); Object.assign(mic, { leak: new Leak(), passed: new Set(), room: null }); mic.leak.gain = -30; for (const e of band) { mic.leak.out = [[e.t, -15]]; mic.heard(e.t + 0.01, e.n, 0.8, -36, true); } assert.deepEqual(got, [57, 60]); mic.heard(5.5, 61, 0.8, -36, true); assert.deepEqual(got, [57, 60, 61]);
 });

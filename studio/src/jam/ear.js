@@ -26,7 +26,12 @@ export function palette(key, w, liked = new Set()) {
 }
 export function triads(notes, key) { const out = []; for (const root of notes) { const has = x => notes.has((root + x) % 12); if (has(4) && has(7)) out.push({ root, minor: false, pcs: [root, (root + 4) % 12, (root + 7) % 12] }); if (has(3) && has(7)) out.push({ root, minor: true, pcs: [root, (root + 3) % 12, (root + 7) % 12] }); } if (!out.length) { const m = key.mode === 'minor'; out.push({ root: key.tonic, minor: m, pcs: [key.tonic, (key.tonic + (m ? 3 : 4)) % 12, (key.tonic + 7) % 12] }); } return out; }
 
-export const barFor = loop => loop % 7 === 0 ? 7 : loop % 5 === 0 ? 5 : loop % 3 === 0 && loop !== 12 ? 3 : 4;
+export const barFor = (loop, notes = []) => loop % 7 === 0 ? 7 : loop % 5 === 0 ? 5 : loop % 12 === 0 ? threes(notes) > 0 ? 3 : 4 : loop % 3 === 0 ? 3 : 4;
+/** twelve beats are three bars of four or four of three: where the low, loud and long notes fall tells which */
+export function threes(notes) {
+  const H = new Map(); for (const m of notes) { const r = Math.round(m.b); if (Math.abs(m.b - r) > 0.2) continue; const h = H.get(r) || { v: 0, low: 200, l: 0 }; H.set(r, { v: Math.max(h.v, m.v), low: Math.min(h.low, m.n), l: Math.max(h.l, m.l) }); } if (H.size < 8) return 0; const all = [...H.values()], mean = k => all.reduce((a, h) => a + h[k], 0) / all.length, V = mean('v'), L = mean('low'), D = mean('l'), from = Math.min(...H.keys()), to = Math.max(...H.keys());
+  const best = n => { let top = -9; for (let i = 0; i < n; i++) { let on = 0, k = 0, off = 0, o = 0; for (let r = from; r <= to; r++) { const h = H.get(r), w = h ? 0.4 + 3 * (h.v - V) + 0.07 * (L - h.low) + 0.35 * Math.min(h.l / D - 1, 1.5) : -0.4; if (mod(r, n) === i) { on += w; k++; } else { off += w; o++; } } top = Math.max(top, on / Math.max(k, 1) - off / Math.max(o, 1)); } return top; }; return best(3) - best(4);
+}
 
 /**
  * from: a beat where the loop begins; per: steps in a beat (4, or 3 when it is swung). Cells: {on: 0..1, v, low, ns: Map(pitch -> weight) what begins there, hs: the same for what sounds there, busy: 0..1 share of the time something sounds}

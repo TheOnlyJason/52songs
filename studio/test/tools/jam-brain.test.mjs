@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { slowly, together } from './jam-try.mjs';
+import { RIFFS } from './jam-players.mjs';
 import { Brain, readPlan, report } from '../../src/jam/brain.js';
 const tell = () => { const said = [], states = []; return { said, states, onSay: x => said.push(x), onChange: s => states.push(s) }; }, turn = () => new Promise(r => setImmediate(r)), mod = (a, n) => ((a % n) + n) % n;
 /** the jam runs faster than time, so an answer comes when the band has played `late` seconds */
@@ -23,3 +24,6 @@ test('without an answer the band goes on by its own rules, and nobody asks again
 });
 test('what the person asks for wins over the plan', async () => { const L = led({ moves: [{ bar: 6, do: 'drums' }] }, { late: 1, seconds: 45, orders: [[24, 'solo']] }), R = await L.run(); assert.ok(R.jam.boss.done.some(d => d.kind === 'solo' && d.by === 'you')); assert.ok(!R.jam.boss.done.some(d => d.kind === 'drums')); });
 test('the report holds music and nothing else', () => { const R = together('funk', { loose: 0.012, seed: 3, seconds: 40 }), r = JSON.parse(report(R.jam, Math.floor(R.jam.beatOf(40)))); assert.equal(r.key, 'E minor'); assert.deepEqual(Object.keys(r).sort(), ['beats_per_bar', 'bars_together', 'key', 'last_16_bars_of_the_person_in_fours', 'last_8_chords', 'moves_so_far', 'tempo', 'their_last_4_bars', 'they_said_nice_bars_ago'].sort()); assert.ok(r.their_last_4_bars.length > 5); });
+test('after a new tempo Claude goes on being asked', async () => {
+  const L = led({ moves: [] }, { seconds: 150, riff: (r => ({ ...r, len: 240, bpm: 120, notes: Array.from({ length: 30 }, (_, k) => r.notes.map(([b, n, l]) => { const at = b + 8 * k; return [at < 96 ? at : 96 + (at - 96) * 1.2, n, l]; })).flat().filter(m => m[0] < 240) }))(RIFFS.minorWalk) }); await L.run(); const gaps = L.asked.slice(1).map((q, i) => q.at - L.asked[i].at); assert.ok(L.asked.length >= 3 && Math.max(...gaps) < 65, L.asked.map(q => q.at.toFixed(0)).join());
+});

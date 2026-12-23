@@ -1,16 +1,17 @@
 // const h = new Hearing(rate, {down(t, pitch, level), up(t, pitch)}); h.push(samples, t): t is the time of the first sample. Pure.
 import { fft } from '../dsp.js';
+const NOISY = 105;   // six strings have at most about 60 strong partials, a clap in a room more than 150
 const HOP = 0.01, LOW = 72, HIGH = 1150, midi = f => 69 + 12 * Math.log2(f / 440), freq = n => 440 * 2 ** ((n - 69) / 12), dB = p => 10 * Math.log10(p + 1e-12), median = l => [...l].sort((a, b) => a - b)[l.length >> 1];
 export class Hearing {
   constructor(rate, on) {
-    this.on = on; this.step = Math.max(1, Math.round(rate / 24000)); this.rate = rate / this.step; this.hop = Math.round(this.rate * HOP); this.size = 4096; this.buf = new Float32Array(this.size * 2); this.n = 0; this.fill = 0; this.acc = 0; this.k = 0; this.lp = [0, 0]; this.hp = [0, 0];
+    this.on = on; this.step = Math.max(1, Math.round(rate / 24000)); this.rate = rate / this.step; this.hop = Math.round(this.rate * HOP); this.size = 4096; this.buf = new Float32Array(this.size * 4); this.n = 0; this.fill = 0; this.acc = 0; this.k = 0; this.lp = [0, 0]; this.hp = [0, 0];
     this.top = Math.ceil(this.rate / LOW); this.least = Math.floor(this.rate / HIGH); this.win = Math.round(this.rate * 0.028); this.floor = -70; this.gate = 12; this.track = []; this.levels = []; this.highs = []; this.sounding = new Map(); this.begun = null; this.t = 0; this.level = -90;
   }
   push(x, t) {
     const a = 1 - Math.exp(-2 * Math.PI * 9000 / (this.rate * this.step)), h = 1 - 2 * Math.PI * 55 / this.rate;
     for (let i = 0; i < x.length; i++) {
       this.lp[0] += a * (x[i] - this.lp[0]); this.lp[1] += a * (this.lp[0] - this.lp[1]); if (++this.k < this.step) continue; this.k = 0; const y = this.lp[1], z = this.hp[1] = h * (this.hp[1] + y - this.hp[0]); this.hp[0] = y;
-      if (this.n === this.buf.length) { this.buf.copyWithin(0, this.size); this.n = this.size; } this.buf[this.n++] = z; if (this.n >= this.size && ++this.fill >= this.hop) { this.fill = 0; this.frame(t + i / (this.rate * this.step)); } else if (this.n < this.size) this.fill = 0;
+      if (this.n === this.buf.length) { this.buf.copyWithin(0, this.size); this.n -= this.size; } this.buf[this.n++] = z; if (this.n >= this.size && ++this.fill >= this.hop) { this.fill = 0; this.frame(t + i / (this.rate * this.step)); } else if (this.n < this.size) this.fill = 0;
     }
   }
   /** McLeod's normalised difference: 1 where the sound repeats itself exactly. The first peak near the best one is the pitch, later ones are octaves below it */
@@ -48,12 +49,14 @@ export class Hearing {
   /** the notes of a strummed chord. What was ringing before the strings were hit is taken away; then from the lowest string up: a note that could be an overtone of one below it is left out, which costs a doubled octave and never a name */
   chord() {
     const to = this.n, from = to - Math.round(this.rate * (this.t - this.begun.t - 0.012)), gap = Math.round(this.rate * 0.02), old = this.peaks(Math.max(0, 2 * from - to - gap), from - gap), now = this.peaks(from, to), loudest = Math.max(...now.map(p => p.a)), P = now.map(p => ({ f: p.f, a: p.a, fresh: p.a - 0.9 * Math.max(0, ...old.filter(o => Math.abs(o.f - p.f) < 3 + p.f * 0.004).map(o => o.a)) })).filter(p => p.a > 0.01 * loudest);
-    const at = (f, wide = 1) => P.reduce((b, p) => Math.abs(p.f - f) < (1.6 + f * 0.012) * wide && (!b || p.a > b.a) ? p : b, null), found = [];
+    if (now.filter(p => p.a > 0.1 * loudest).length > NOISY) return; const at = (f, wide = 1) => P.reduce((b, p) => Math.abs(p.f - f) < (1.6 + f * 0.012) * wide && (!b || p.a > b.a) ? p : b, null), found = [];
     for (let n = 40; n <= 81; n++) {
-      const f = freq(n), p = at(f); if (!p || Math.round(midi(p.f)) !== n || p.fresh < 0.1 * loudest || p.fresh < 0.35 * p.a) continue; const [two, three] = [at(2 * f), at(3 * f)]; if (n < 64 && (!two || two.a < 0.06 * p.a) && (!three || three.a < 0.06 * p.a)) continue;
+      const f = freq(n), p = at(f); if (!p || Math.round(midi(p.f)) !== n || p.fresh < 0.35 * p.a) continue; const [two, three] = [at(2 * f), at(3 * f)], struck = three && three.a > 0.2 * loudest && three.fresh > 0.35 * three.a; if (p.fresh < (struck ? 0.05 : 0.1) * loudest) continue;   // a string struck again while it rang: its base hardly grows, its overtones do
+      if (n < 64 && (!two || two.a < 0.06 * p.a) && (!three || three.a < 0.06 * p.a)) continue;
       if (found.some(x => Math.abs(p.f / x.f - Math.round(p.f / x.f)) < 0.02 * Math.round(p.f / x.f) && Math.round(p.f / x.f) > 1)) continue; found.push({ n, f: p.f, a: p.a });
     }
-    const strong = Math.max(...found.map(x => x.a)), notes = found.filter(x => x.a > 0.14 * strong).slice(0, 6); if (!notes.length) return; this.end(this.begun.t); for (const x of notes) this.start(this.begun.t, x.n, this.begun.peak, false);
+    const strong = Math.max(...found.map(x => x.a)), notes = found.filter(x => x.a > 0.14 * strong).slice(0, 6); if (!notes.length) return;
+    this.end(this.begun.t); for (const x of notes) this.start(this.begun.t, x.n, this.begun.peak, false);
   }
   start(t, n, l, one = true) { if (this.sounding.has(n)) return; this.sounding.set(n, t); this.on.down(t, n, Math.max(0.15, Math.min(1, 0.8 + (l - (this.usual ??= l)) / 30)), this.t, l, one); this.usual += 0.15 * (l - this.usual); }
   end(t) { for (const [n, b] of this.sounding) this.on.up(Math.max(t, b + 0.03), n); this.sounding.clear(); }

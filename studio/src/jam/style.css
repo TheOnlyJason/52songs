@@ -25,3 +25,8 @@
 @media (max-height: 520px) { .stage .jam { grid-template-rows: auto minmax(64px, 1fr) 0 auto auto minmax(84px, 1.2fr); gap: 6px; padding: 6px 10px; } .jam-view { display: none; } .jam-who { display: grid; grid-template: 1fr 1fr / 52px minmax(0, 1fr); column-gap: 8px; text-align: left; justify-items: start; } .jam-who svg { grid-row: 1 / 3; height: 100%; width: 52px; } .jam-who b { align-self: end; } .jam-who small { align-self: start; min-height: 0; white-space: normal; line-height: 1.15; } .jam-octave span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .jam-who .head, .jam-who .body { transition: none; } }
 .jam-crowd { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; } .jam-crowd[hidden] { display: none; } .jam-votes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .jam-votes button { min-height: 44px; } .jam-small { color: var(--dim); font-size: 13px; }
+.jam-more { display: contents; } .jam-fold { display: none; }
+@media (max-width: 700px), (max-height: 480px) {
+  .jam-hand { position: relative; } .jam-fold { display: inline-flex; } .jam-more { display: none; } .jam-more.open { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(100% + 6px); padding: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel-lo); box-shadow: 0 8px 24px #0008; } .jam-more button { min-height: 44px; }
+  .jam-hand:has(.jam-more [aria-pressed=true]) .jam-fold { color: #ffc98f; box-shadow: inset 0 0 0 2px var(--go, #f59d4c); }
+}
