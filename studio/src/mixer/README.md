@@ -23,3 +23,12 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - **Auto-tune** without notes of its own (`keys: 0`) goes by the key of the song (`Session.args`).
 - **Levels**: only while the panel is in sight. `player.meters(true)` puts a `studio_tap` behind every channel (all in one bundle: not heard), `player.loud` has the levels, `player.look(id)` + `player.scope()` one channel's sound, `player.gain` its compressor and ducking. Levels of instruments are shown times 0.3 and the level of the mix: what they add to the whole.
 - A channel whose settings are all taken back has no settings: the song is then what it was, and sounds from Sonic Pi's plain mixer again.
+
+## Volume curves and fades
+
+`lines.js` is pure: curves, fades of blocks and what both come to. `curves.js` draws and edits them on the timeline (a layer of `view.js`). `op.js` has the operation `fade`.
+
+- A curve is `track.lines.vol` or `project.mix.lines.vol`: `[[beat, 0..1.5], …]`, straight between its points, the same before the first and after the last; two points on one beat are a jump. It multiplies the fader, which stays free. Curves go along when sections move, come twice or are removed (`linesIn`, `linesOut`, `linesOver` in `model.js`).
+- Blocks fade with `fi` and `fo`, the same fields as recordings. A recording has its fade in its envelope (`compile.js`); all others share the channel of their instrument, so the channel fades: other blocks of the instrument at that moment fade with it. After a fade out the channel is silent until the next block begins, or else what still rings would come back.
+- `compile()` gives `lines`, many short glides, and none at all for a song without curves. `Session.curve` remembers where each channel is, so that a fader, a mute or a new effect in the middle of a fade keeps its level. A loop played alone has no curve.
+- `test/tools/mixer-lines.test.mjs` (what is asked for), `mixer-fades.cjs` (what is heard, in a file and live), `mixer-curves.cjs` (mouse, keys, fingers).

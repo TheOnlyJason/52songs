@@ -23,5 +23,5 @@ export function fade(p, o, { say, tracksNamed, who, number, all }) {
   if (o.remove === true || o.remove === 'true') { for (const id of ids) q = setLine(q, id, []); if (q === p) say(`${name} ${tracks.length > 1 ? 'have' : 'has'} no volume curve`); return { p: q, text: `${name}: volume curve taken away`, spans: all(p) }; }
   const bars = Math.ceil(p.length / p.bar - 1e-6), from = number(o, 'from', 1, bars, 'the bar'), to = number(o, 'to', from, bars, 'the bar'), x = number(o, 'start', 0, 150, 'per cent') / 100, y = number(o, 'end', 0, 150, 'per cent') / 100, a = (from - 1) * p.bar, b = to * p.bar, stay = o.stay === true || o.stay === 'true';
   for (const id of ids) { const l = lineOf(p, id); q = setLine(q, id, stay || to === bars ? trim([...(l.length ? [...l.filter(k => k[0] < a), [a, lineAt(l, a, -1)]] : a ? [[a, 1]] : []), [a, x], [b, y]]) : ramp(l, a, b, x, y)); }
-  return { p: q, text: `${name}: volume from ${Math.round(x * 100)} to ${Math.round(y * 100)} %, bars ${from} to ${to}`, spans: [[a, b]] };
+  return { p: q, text: `${name}: volume from ${Math.round(x * 100)} to ${Math.round(y * 100)} %, bars ${from} to ${to}`, spans: [{ name: `bars ${from} to ${to}`, from: a, to: Math.min(b, p.length) }] };
 }
