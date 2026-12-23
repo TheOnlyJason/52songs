@@ -8,7 +8,7 @@ checks.js corrections.js habits.js insight.js` are pure: they take a project, ne
 ```js
 const f = app.brain.facts;                       // the version on screen; facts(project) from facts.js for any other
 f.key 'Gb major'   f.scale ['Gb','Ab','Bb','Cb','Db','Eb','F']   f.bpm  f.meter  f.bar (beats)  f.bars  f.seconds
-f.heard            {key: 'D major', sure: 0.8, fits: 0.44, agrees: false}   what the notes say about the key; agrees false: the key that is written is probably wrong. null: too few notes
+f.heard            {key: 'D major', sure: 0.8, fits: 0.44, agrees: false, pitches: 7}   what the notes say about the key; agrees false: the key that is written is probably wrong. null: too few notes
 f.sections[3]      {i, id: '3/0', name: 'Chorus 1', kind: 'hook', from, to (beats), bars: [35, 51], hook: true, energy: 0.93, plays: ['vocal', 'bass'], key?: 'F# major', by?: 'you'}
 f.tracks[0]        {id, name, role, kind, part: 'bass', low, high, perBar, poly, plays: [[7, 25]], vol, pan, mute, solo, effects: ['reverb'], slots, strip, duck, sound, by?}
 f.drums            {track, kick, snare, hat, open: row numbers on that track or null, parts: {kick: {track, row}, ...}, by: {snare: 'part'}} or null
