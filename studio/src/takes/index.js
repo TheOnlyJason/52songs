@@ -29,7 +29,7 @@ export class Takes {
    */
   propose({ tool, title, about = '', versions, of }) {
     const { app } = this, m = app.model; if (app.readOnly) { app.say('This is the original. Switch to My version to change it.'); return null; }
-    const good = versions.filter(v => v?.project && !M.same(m.project, v.project)); if (!good.length) return null; for (const v of good) M.checked(v.project);
+    const name = this.maker({ tool }); if (title.startsWith(`${name}: `)) title = title.slice(name.length + 2); const good = versions.filter(v => v?.project && !M.same(m.project, v.project)); if (!good.length) return null; for (const v of good) M.checked(v.project);
     const old = this.open; if (old) { this.settle(old.shown < 0 ? 'back' : 'kept', { quiet: true }); if (old.state === 'back') app.say(`Taken back for the new change: ${old.title}`); }   // what was on the screen is what the new change was made from
     const at = Math.max(Date.now(), this.serial + 1), id = this.serial = at, before = m.line, projects = [m.project, ...good.map(v => M.prepare(v.project))], step = { project: m.project, label: title, take: id };
     const take = { id, ...(of ? { of } : {}), week: app.state.week, tool, title, about, at, versions: good.map(v => ({ title: v.title || '', note: v.note || '' })), state: 'open', shown: 0, last: 0, off: good.map(() => new Set()), came: projects, lines: [before, ...projects.slice(1).map(p => ({ ...lineOf(p, [...before.past, step]), depth: before.depth + 1 }))] };
@@ -173,6 +173,6 @@ export class Takes {
   revive(row) { const { projects, ...t } = thaw(row), step = { project: projects[0], label: t.title, take: t.id }; return { ...t, off: t.versions.map((_, i) => new Set(Array.isArray(t.off?.[i]) ? t.off[i] : [])), lines: projects.map((p, i) => lineOf(p, i ? [step] : [])) }; }
 }
 export function install(app) {
-  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); panel(app, t);
+  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); panel(app, t); app.shell?.helps.set('Take Diff', 'What a tool changes is shown in a bar above the song. Before and After switch while it plays, or press B. Compare plays both in turn. Parts lets you keep only some of it. Changes, at the right, lists everything from before.');
   app.keys.push(e => { if (!t.open || e.altKey) return false; const mod = e.ctrlKey || e.metaKey; if (!mod && e.key.toLowerCase() === 'b') { if (!e.repeat) { if (e.shiftKey) t.compare.toggle(); else t.toggle(); } return true; } if (mod && e.key === 'Enter') { t.keep(); return true; } if (mod && e.key === 'Backspace') { t.takeBack(); return true; } return false; });
 }

@@ -37,7 +37,7 @@ Switching a piece is no step for Undo. As long as nothing was edited by hand the
 
 ## Compare
 
-`Compare` repeats up to 8 bars of the change. The song on the screen and the saved one stay as they are, only the player is given the other version: `player.round(time)` is asked before each new round and gives it with `update()`, which then counts from that time on. When the two versions need other instruments or effects the player has to start anew, and there is a short gap. As soon as `player.smooth()` says yes to those as well, the gap is gone.
+`Compare` repeats up to 8 bars of the change. The song on the screen and the saved one stay as they are, only the player is given the other version: `player.round(time)` is called before each new round and gives it with `player.join()`, which counts from that time on. So there is no gap, also with other instruments, effects or another tempo. While the sounds of the changed version are being loaded, Before is repeated.
 
 If a change is only a matter of levels or tone, both parts are computed with `renderParts` and measured octave by octave. When every octave differs by the same amount, one version is only louder: it is turned down (`player.setGain`) and the bar says by how much. Not in Firefox, which cannot compute parts.
 

@@ -1,0 +1,68 @@
+// node --test studio/test/tools/arranger.test.mjs   songs out of loops in every shape, songs in another shape, the operation: valid, in key, in time, the hook fullest, an ending that ends
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as M from '../../src/model.js';
+import { apply, OPS } from '../../src/ops.js';
+import { compile } from '../../src/compile.js';
+import { inKey, parseKey } from '../../src/theory.js';
+import { best, read } from '../../src/arrange/cast.js';
+import { FORMS, plan, recast } from '../../src/arrange/forms.js';
+import { build, energy, isOwn } from '../../src/arrange/build.js';
+import { RESHAPES, arranged, asPlan, reshape } from '../../src/arrange/again.js';
+import { install, readPlan } from '../../src/arrange/op.js';
+import { waysOf } from '../../src/arrange/moves.js';
+import { LOOPS } from './arranger-loops.mjs';
+
+install();
+const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o) && !(o instanceof Map)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; }, load = w => freeze(M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))))), one = load('01'), twelve = load('12');
+const songs = { ...LOOPS, w01: one, w12: twelve }, takes = { w01: [35, 43], w12: [38, 46] }, secs = p => p.length * 60 / p.bpm;
+/** every note that is heard: [{track, drum, t, end, n, v}] */
+const heard = p => { const pats = new Map(p.patterns.map(q => [q.id, q])), l = []; const byId = new Map(p.tracks.map(t => [t.id, t])); for (const c of p.clips) { const q = pats.get(c.p), t = byId.get(q.track); for (let at = c.t - (c.off || 0); at < c.t + c.len - 1e-6; at += q.len) for (const m of q.notes) { const b = at + m.t; if (b >= c.t - 1e-6 && b < c.t + c.len - 1e-6) l.push({ track: t.id, own: isOwn(t), drum: Boolean(t.rows?.length), t: b, end: Math.min(b + m.l, c.cut ? c.t + c.len : Infinity), n: m.n + (c.tr || 0), v: m.v }); } } return l; };
+/** how often two voices are a semitone apart on a beat */
+const clashes = (p, from = 0, to = p.length) => { const l = heard(p).filter(m => !m.drum && !m.own && m.n > 20); let bad = 0, all = 0; for (let b = from; b < to; b++) { const on = l.filter(m => m.t < b + 0.05 && m.end > b + 0.1); if (!on.length) continue; all++; if (on.some(x => on.some(y => x.track !== y.track && [1, 11, 13].includes(Math.abs(Math.round(x.n) - Math.round(y.n)))))) bad++; } return all ? bad / all : 0; };
+
+for (const name in songs) test(`${name}: a song in every shape`, () => {
+  const p = songs[name], b = best(p), take = takes[name]?.map(x => x * p.bar) || [b.from, b.to], own = heard(p).filter(m => m.t >= take[0] - 1e-6 && m.t < take[1]), key = parseKey(p.key), pcs = new Set(own.filter(m => !m.drum).map(m => Math.round(m.n) % 12)), before = clashes(p, take[0], take[1]), shapes = new Set(), first = JSON.stringify(p.clips.slice(0, 9));
+  for (const f of FORMS) {
+    const pl = plan(p, { take, form: f.id }), q = M.checked(build(p, pl)), e = energy(q), what = `${name} ${f.id}`, l = heard(q); shapes.add(pl.sections.map(s => `${s.kind}${s.bars}${s.play.length}`).join());
+    assert.ok(Math.abs(Math.log(secs(q) / pl.seconds)) < 0.25, `${what}: ${secs(q).toFixed(0)} s instead of ${pl.seconds}`);
+    const top = Math.max(...e.map(x => x.energy)), hook = Math.max(...e.filter((_, i) => pl.sections[i].kind === 'hook').map(x => x.energy)); assert.ok(hook >= top - 0.001, `${what}: the hook is the fullest, ${pl.sections.map((s, i) => `${s.name} ${e[i].energy}`).join(', ')}`);
+    for (const [i, s] of pl.sections.entries()) if (s.kind === 'verse') assert.ok(e[i].energy < hook - 0.04, `${what}: ${s.name} ${e[i].energy} against ${hook}`);
+    const bars = Math.round(q.length / q.bar); for (let k = 0; k < bars - 1; k++) assert.ok(l.some(m => m.t < (k + 1) * q.bar - 1e-6 && m.end > k * q.bar + 1e-6), `${what}: bar ${k + 1} is silent`);
+    const wrong = l.filter(m => !m.drum && !m.own && !pcs.has(Math.round(m.n) % 12) && !inKey(m.n, key)); assert.equal(wrong.length, 0, `${what}: out of key ${JSON.stringify(wrong[0])}`);
+    const c = clashes(q); assert.ok(c <= before + 0.06, `${what}: clashes on ${(c * 100).toFixed(0)} % of the beats, ${(before * 100).toFixed(0)} % in the loop`);
+    const late = l.filter(m => !m.own && m.t > q.length - q.bar + 0.01 && m.drum); assert.ok(late.length <= 1, `${what}: ${late.length} drum hits in the last bar`);
+    assert.ok(q.clips.length < 1500 && compile(q).notes.length > 10, what);
+  }
+  assert.ok(shapes.size >= FORMS.length - 1, `${name}: ${shapes.size} different shapes`); assert.equal(JSON.stringify(p.clips.slice(0, 9)), first);
+});
+test('a song taken apart and put together again is the same song', () => {
+  const list = p => compile(p).notes.map(n => JSON.stringify([n.track, +n.t.toFixed(3), n.n, +n.end.toFixed(2)])).sort(); for (const p of [one, twelve]) { assert.ok(arranged(p)); const q = M.checked(build(p, asPlan(p))); assert.deepEqual(list(q), list(p)); assert.equal(M.changes(p, q).length, 0); }
+});
+test('a song gets another shape', () => {
+  for (const p of [one, twelve]) { const l = Object.fromEntries(RESHAPES.map(r => [r.id, M.checked(build(p, reshape(p, r.id)))])); assert.ok(secs(l.short) < secs(p) * 0.8 && secs(l.long) > secs(p) * 1.1 && secs(l.clip) < 35, Object.entries(l).map(([k, q]) => `${k} ${secs(q).toFixed(0)}`).join()); assert.ok(l.first.sections.findIndex(s => s.hook) <= 1, 'hook first'); assert.ok(l.clip.sections.some(s => s.hook)); }
+});
+test('an arranged song can be arranged again', () => {
+  const p = LOOPS.trap; let q = M.checked(build(p, plan(p, { form: 'pop' }))); const first = q.tracks.length; for (const f of ['club', 'ballad']) { q = M.checked(build(q, plan(q, { form: f }))); assert.equal(q.tracks.filter(isOwn).length, 1); assert.equal(q.tracks.length, first); } const r = M.checked(build(q, reshape(q, 'short'))); assert.ok(secs(r) < secs(q));
+});
+test('sections changed by hand: silent instruments stay silent, every way of playing works', () => {
+  for (const name of ['trap', 'waltz', 'six', 'w01']) { const p = songs[name], b = best(p), pl = plan(p, { take: takes[name]?.map(x => x * p.bar) || [b.from, b.to], form: 'pop' }), M0 = read(p, pl.take); for (const [id, T] of M0.tracks) for (const w of waysOf(T)) { if (!T.notes.length || isOwn(T.track)) continue; const s = pl.sections.map((s, i) => i === 1 ? { ...s, play: [id], with: { [id]: [w] } } : s), q = M.checked(build(p, { ...pl, sections: s })), e = energy(q)[1]; assert.ok(e.plays.every(k => k === id || isOwn(q.tracks.find(t => t.id === k))), `${name} ${id} ${w}: ${e.plays}`); } }
+  const p = LOOPS.house, pl = plan(p, { form: 'club' }), l = [...pl.sections]; l.splice(1, 0, recast(p, { ...pl, sections: [l[0], { name: 'Bridge', kind: 'bridge', bars: 8, play: [] }, ...l.slice(1)] }, 1)); assert.ok(l[1].play.length); M.checked(build(p, { ...pl, sections: l }));
+});
+test('the operation: a shape, own sections, a song in another shape, mistakes in plain words', () => {
+  const p = LOOPS.trap, go = (q, o) => apply(q, [{ op: 'arrange', ...o }]); let r = go(p, { form: 'festival', seconds: 150 }); assert.deepEqual(r.failed, []); assert.ok(Math.abs(secs(r.project) - 150) < 20); assert.equal(p.sections.length, LOOPS.trap.sections.length); assert.ok(OPS.has?.('arrange') ?? OPS.arrange);
+  r = go(p, { sections: [{ name: 'Intro', bars: 4, play: ['Pad'] }, { name: 'Hook', bars: 8, play: 'all', end: ['stop'] }, { name: 'Outro', bars: 4, play: ['Pad', 'Bells'], how: { Bells: ['sparse'] }, end: ['ring'] }] }); assert.deepEqual(r.failed, []); assert.deepEqual(r.project.sections.map(s => s.name), ['Intro', 'Hook', 'Outro']);
+  r = go(one, { shape: 'short' }); assert.deepEqual(r.failed, []); for (const bad of [{ form: 'opera' }, { sections: [{ name: 'Intro', bars: 4, play: ['Tuba'] }] }, { shape: 'round' }, { sections: [{ name: 'Intro', bars: 4, play: ['Pad'], how: { Pad: ['backwards'] } }] }]) assert.equal(go(p, bad).failed.length, 1, JSON.stringify(bad));
+  assert.ok(readPlan(p, { sections: [{ name: 'Hook', bars: 8, play: ['Pad'], how: { Pad: ['backwards'] }, end: ['boom'] }] }).sections.length === 1, 'a plan by Claude with an unknown way is used without it');
+});
+
+test('what a listener would stumble over', () => {
+  const last = (q, id) => { const l = heard(q).filter(m => m.track === id), t = Math.max(...l.map(m => m.t)); return l.filter(m => m.t === t).map(m => Math.round(m.n) % 12); };
+  let q = build(LOOPS.melody, plan(LOOPS.melody, { form: 'pop' })); assert.deepEqual(last(q, q.tracks[0].id), [7], 'a melody alone comes home');
+  q = build(twelve, plan(twelve, { take: takes.w12.map(x => x * twelve.bar), form: 'pop' })); assert.ok(last(q, 'pad').includes(10), 'the last chord is a plain one');
+  const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => m.w)).filter(Boolean).join(' '); }; const clip = words(build(twelve, reshape(twelve, 'clip'))); assert.match(clip, /^All my life/); assert.match(clip, /then$/, 'the last line is sung to its end');
+  const p = M.setTrack(LOOPS.trap, LOOPS.trap.tracks[2].id, { mute: true }), pl = plan(p, { form: 'hiphop' }); assert.ok(pl.sections.every(s => !s.play.includes(p.tracks[2].id)), 'an instrument that is switched off is not counted on');
+  // a recorded voice keeps still where everybody stops, and at the end
+  const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
+});

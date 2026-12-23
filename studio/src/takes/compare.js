@@ -1,5 +1,5 @@
 // Compare: the changed part again and again, before and after in turn. The song on the screen stays as it is, only the player gets the other version,
-// just before a round begins (player.js, `round`). A version with other instruments or effects needs a new start: then there is a short gap.
+// just before a round begins (player.js, `round` and `join`), without a gap.
 import { STOPS } from '../engine.js';
 import { renderParts } from '../render.js';
 import { db, power, spectrum } from '../dsp.js';
@@ -30,15 +30,13 @@ export class Compare {
   start(t = this.takes.open) {
     const { app, takes } = this, v = app.player; if (!t || this.on) return; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
     const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, songs = [song(-1), song(t.last)], spans = stretch(...songs, near), on = this.on = { t, songs, spans, side: 0, gain: [1, 1], louder: 0, k: t.last, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
-    v.round = at => this.round(at); this.give(0); v.play(spans[0][0]).catch(() => this.stop()); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
+    v.round = at => this.round(at); v.loop = spans[0]; v.setGain(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
+    v.wake().then(() => v.engine.prepare(songs[1])).catch(() => { if (this.on === on) { this.stop(); app.say('The sounds of this change could not be loaded. Try again.'); } });
   }
-  /** the player gets one of the two */
-  give(k) { const { on } = this, v = this.app.player; on.side = k; v.loop = on.spans[k]; v.setGain(on.gain[k]); v.update(on.songs[k]); }
-  /** a round has been sent to the end and the next one begins at time `at` of the engine. false: the player is to wait, the next one begins from here */
+  /** the next round begins at time `at` of the engine: the other one's turn. As long as its sounds are being loaded it is the same one again */
   round(at) {
-    const { on } = this, v = this.app.player; if (!on || on.waits) return false; const k = 1 - on.side, ms = Math.max((at - v.engine.now() + v.latency) * 1000, 0);
-    if (v.smooth(on.songs[k])) { this.give(k); on.heard = 1 - k; setTimeout(() => { if (this.on === on) { on.heard = undefined; this.takes.tell(); } }, ms); return true; }
-    on.waits = true; setTimeout(() => { if (this.on !== on) return; on.waits = false; v.halt(); this.give(k); v.play(on.spans[k][0]).catch(() => this.stop()); this.takes.tell(); }, ms); return false;
+    const { on } = this, v = this.app.player, k = on ? 1 - on.side : 0; if (!on || !v.engine.ready(on.songs[k])) return; on.heard = on.side; on.side = k; v.join(on.songs[k], on.spans[k], on.gain[k], at);
+    setTimeout(() => { if (this.on === on && on.side === k) { on.heard = undefined; this.takes.tell(); } }, Math.max((at - v.engine.now() + v.latency) * 1000, 0) + 15);
   }
   /** which one is heard at this moment: -1 before, or the number of the version */
   get heard() { const { on } = this; return on && ((on.heard ?? on.side) ? on.k : -1); }
@@ -54,6 +52,6 @@ export class Compare {
   get words() { const d = this.on?.louder; return d ? `${this.takes.label(this.on.k, this.on.t)} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'quieter'}. You hear both equally loud` : ''; }
   /** the song goes on as it is on the screen */
   stop() {
-    const { on, app } = this, v = app.player; if (!on) return; this.on = null; on.stop.abort(); v.round = null; v.setGain(1); v.loop = app.state.looping && app.state.loop || null; const pos = v.position, at = M.follow(on.songs[on.side], app.project, [pos, pos + 0.01])?.[0] ?? pos; v.update(app.project); if (v.playing) { if (Math.abs(at - pos) > 0.02) v.play(at).catch(() => {}); else v.changed(); } this.takes.tell();
+    const { on, app } = this, v = app.player; if (!on) return; this.on = null; on.stop.abort(); v.round = null; v.setGain(1); v.loop = app.state.looping && app.state.loop || null; const pos = v.position, at = M.follow(on.songs[on.heard ?? on.side], app.project, [pos, pos + 0.01])?.[0] ?? pos, far = Math.abs(at - pos) > 0.02 || (on.heard !== undefined && on.spans[0][0] !== on.spans[1][0]); v.update(app.project); if (v.playing) { if (far) v.play(at).catch(() => {}); else v.changed(); } this.takes.tell();
   }
 }
