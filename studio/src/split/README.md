@@ -97,7 +97,7 @@ A strike is found by the rise of the level; a very small network (33 numbers in,
 
 **Real beatboxing and humming were not measured**: there were no recordings. Made-up humming (scoops, vibrato, late by up to 90 ms,
 out of tune by up to half a semitone) came out right in 97 % of 868 notes. The artificial singer of Pitch and time (vowels, consonants, slides, every note up to 60 cents off), which this was not built with, showed the first version
-to be right in only about 58 %: it moved the tuning by what were chance errors and cut slides in two. Since then 97 to 100 % for lines that begin between 41 and 69, 80 % from 74; made-up mouth drums in
+to be right in only about 58 %: it moved the tuning by what were chance errors and cut slides in two. Since then 98 to 100 % for lines that begin between 41 and 74 (a high voice is up to 30 dB softer between the resonances of its vowels, which first cost a third of its notes); made-up mouth drums in
 over 99 %; both come from the same kind of generator the tool was built with, so that only shows that nothing is broken. Listening takes about 0.05 s for a second of sound (Node, 2.1 GHz).
 
 ## Thirteen songs
