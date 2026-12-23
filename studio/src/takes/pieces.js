@@ -45,7 +45,7 @@ function shifted([x, y], from, to, bar) {
 }
 function lay(p, f, side, at) {
   if (!f) return { clips: p.clips.map(c => ({ c })), on: u => u.on }; const own = f.was.concat(f.now.filter(e => e.kind === 'new')).filter(e => e[side] !== undefined).sort((a, b) => a[side] - b[side]), from = new Map(own.map(e => [e, e[side] * f.bar]));
-  let q = p; for (const e of own) if (e[side]) q = M.cutAt(q, from.get(e)); return { clips: q.clips.map(c => { let e = own[0]; for (const o of own) if (o[side] && M.within(c, from.get(o), Infinity, f.bar)) e = o; const t = round(c.t - from.get(e) + at.get(e)); return { c: t === c.t ? c : { ...c, t }, e }; }), on: u => u.on && u.on.map(w => shifted(w, from, at, f.bar)).filter(Boolean) };
+  let q = p; for (const e of own) if (e[side]) q = M.cutAt(q, from.get(e)); return { clips: q.clips.map(c => { let e = own[0]; for (const o of own) if (o[side] && M.sideOf(q, c, from.get(o)) > 0) e = o; const t = round(c.t - from.get(e) + at.get(e)); return { c: t === c.t ? c : { ...c, t }, e }; }), on: u => u.on && u.on.map(w => shifted(w, from, at, f.bar)).filter(Boolean) };
 }
 
 const lasting = (track, x) => track.kind === 'audio' || track.voices[x]?.layers.some(la => la.m !== 'x') !== false;
