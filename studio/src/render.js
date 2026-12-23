@@ -37,19 +37,19 @@ class Apart extends Session {
   openTrack(t, level) {
     const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.strips.get(t.id)); if (k < 0) return m;
     const own = this.bus(), i = strip.indexOf('out_bus'), to = strip[i + 1], g = strip[4]; strip[i + 1] = own;
-    m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1], ['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k, 'amp', 1]); return m;
+    if (!this.aside?.includes(t.id)) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1]); m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k, 'amp', 1]); return m;
   }
 }
 export const MOST = 15;   // instruments in one go: browsers compute at most 32 channels
 /**
  * A stretch of the song (beats) with every instrument apart: {rate, from, to, mix: [left, right], tracks: {id: [left, right]}}, Float32Arrays that begin at `from` and end `tail` seconds after `to`.
- * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. Not in a browser without STOPS (Firefox): rejects with name 'NotSupportedError'.
+ * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. aside: tracks that are heard apart only and are not in the mix (another version of an instrument, to compare). Not in a browser without STOPS (Firefox): rejects with name 'NotSupportedError'.
  */
-export async function renderParts(project, { from = 0, to, tracks, tail = 1, onProgress = () => {}, signal } = {}) {
+export async function renderParts(project, { from = 0, to, tracks, aside, tail = 1, onProgress = () => {}, signal } = {}) {
   if (!STOPS) throw new DOMException('this browser cannot compute instruments apart', 'NotSupportedError'); const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); };
   const all = tracks || project.tracks.map(t => t.id), c = compile(project, { from, to, chase: true }), end = to ?? c.end, n = Math.round((end - from) * c.spb * RATE + tail * RATE), out = { rate: RATE, from, to: end, mix: null, tracks: {} }, runs = Math.max(Math.ceil(all.length / MOST), 1);
   for (let r = 0; r < runs; r++) {
-    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } }, { buf, from: at } = await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length, make, signal, stop, onProgress: x => onProgress((r + x) / runs) }), a = Math.round(at * RATE), cut = k => buf.getChannelData(k).slice(a, a + n);
+    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } }, { buf, from: at } = await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length, make, signal, stop, onProgress: x => onProgress((r + x) / runs) }), a = Math.round(at * RATE), cut = k => buf.getChannelData(k).slice(a, a + n);
     out.mix ||= [cut(0), cut(1)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + 2 * k), cut(3 + 2 * k)]; });
   }
   onProgress(1); return out;
