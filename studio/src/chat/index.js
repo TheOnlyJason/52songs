@@ -115,7 +115,7 @@ class Chat {
 export function install(app) {
   claude().then(can => {   // the answer can take a minute; the page goes on without waiting
     if (!can) return; const chat = app.chat = new Chat(app, can); globalThis.window.claude.use('dictation').then(d => { if (d) chat.listenWith(d); }).catch(() => {}); const item = (label, about) => ({ label, run: () => chat.point(about) }), ask_ = 'Ask Claude about this';
-    app.shell.side({ id: 'chat', name: 'Claude', short: 'Claude', icon: 'chat', order: 10, open: host => chat.open(host) });
+    app.shell.side({ id: 'chat', name: 'Claude', short: 'Claude', icon: 'chat', order: 10, help: 'Say what you want to change or ask why something is not working. What is selected counts as "this". You hear every change and can take it back. Every question counts towards your Claude usage.', open: host => chat.open(host) });
     app.adds.section.push(i => [item(ask_, { section: i })]); app.adds.block.push(() => app.state.sel.size ? [item(ask_, null)] : []); app.adds.notes.push(() => app.state.notes.size ? [item(ask_, null)] : []); app.adds.track.push(id => [item(ask_, { track: id })]);
   });
 }
