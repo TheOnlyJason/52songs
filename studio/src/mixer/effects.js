@@ -1,20 +1,18 @@
-// The effects of the mixer, by names people know: which engine effect each one is, its knobs and how far they go (everything in between is usable),
-// and the pure functions that change the mixer of a project. `id` is always the id of an instrument, or MIX for the whole mix.
 import { isCompound } from '../theory.js';
 
-export const MIX = 'mix', TOP = 1.6;   // the loudest a fader goes: +4 dB
+export const MIX = 'mix', TOP = 1.6, FULL = 10;   // model.js refuses a song with more effects than FULL in one channel (RACK)
 const M3 = x => Math.round(x * 1000) / 1000, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const pc = { unit: '%' }, hz = { unit: 'Hz', curve: 'log' };
-/** knobs: k: the argument, name, lo, hi; curve: 'log' for frequencies and times; unit '%': shown as a share of the way from lo to hi; beats: a note value; choices: [[name, value], ...]. The first one is what "amount" turns */
+/** knobs: k: the argument, name, lo, hi; curve: 'log' for frequencies and times; unit '%': shown as a share of the way from lo to hi; beats: a note value, at the most `most` seconds; unit 'out': a level as it is after the song's own level (0.3); choices: [[name, value], ...]. The first one is what "amount" turns */
 export const EFFECTS = [
   { id: 'reverb', name: 'Reverb', fx: 'studio_reverb', about: 'Puts the sound into a room', a: { mix: 0.3, size: 0.45, dark: 0.4, pre: 0.015 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'size', name: 'Room size', lo: 0, hi: 1, ...pc }, { k: 'dark', name: 'Darkness', lo: 0, hi: 1, ...pc }, { k: 'pre', name: 'Pause before it', lo: 0.001, hi: 0.12, unit: 's' }] },
-  { id: 'delay', name: 'Delay', fx: 'studio_delay', about: 'Echoes in time with the song', scale: ['time'], a: { mix: 0.3, time: 0.75, feedback: 0.35, tone: 4500, wide: 1 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 0.9, ...pc }, { k: 'time', name: 'Time', beats: true }, { k: 'feedback', name: 'Repeats', lo: 0, hi: 0.85, ...pc }, { k: 'tone', name: 'Brightness', lo: 700, hi: 14000, ...hz }, { k: 'wide', name: 'Side to side', choices: [['Off', 0], ['On', 1]] }] },
+  { id: 'delay', name: 'Delay', fx: 'studio_delay', about: 'Echoes in time with the song', scale: ['time'], a: { mix: 0.3, time: 0.75, feedback: 0.35, tone: 4500, wide: 1 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 0.9, ...pc }, { k: 'time', name: 'Time', beats: true, most: 3 }, { k: 'feedback', name: 'Repeats', lo: 0, hi: 0.85, ...pc }, { k: 'tone', name: 'Brightness', lo: 700, hi: 14000, ...hz }, { k: 'wide', name: 'Side to side', choices: [['Off', 0], ['On', 1]] }] },
   { id: 'distortion', name: 'Distortion', fx: 'studio_drive', about: 'From warm to rough, as loud as before', a: { amount: 0.35, hard: 0, tone: 7000, mix: 1 }, knobs: [{ k: 'amount', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'hard', name: 'Roughness', lo: 0, hi: 1, ...pc }, { k: 'tone', name: 'Brightness', lo: 900, hi: 16000, ...hz }, { k: 'mix', name: 'Mix', lo: 0, hi: 1, ...pc }] },
   { id: 'chorus', name: 'Chorus', fx: 'studio_chorus', about: 'Makes one sound several', a: { mix: 0.5, rate: 0.6, depth: 0.5 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.08, hi: 4, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }] },
   { id: 'flanger', name: 'Flanger', fx: 'studio_flanger', about: 'A jet passing through the sound', a: { mix: 0.6, rate: 0.2, depth: 0.6, feedback: 0.4 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.03, hi: 3, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }, { k: 'feedback', name: 'Sharpness', lo: 0, hi: 0.8, ...pc }] },
   { id: 'phaser', name: 'Phaser', fx: 'studio_phaser', about: 'A soft swirl', a: { mix: 0.8, rate: 0.3, depth: 0.7, feedback: 0.4 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.03, hi: 4, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }, { k: 'feedback', name: 'Sharpness', lo: 0, hi: 0.75, ...pc }] },
-  { id: 'lowpass', name: 'Low-pass filter', fx: 'studio_filter', about: 'Takes away the highs: darker, further off', a: { hz: 1500, res: 0.2, high: 0, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 14000, hi: 180, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
-  { id: 'highpass', name: 'High-pass filter', fx: 'studio_filter', about: 'Takes away the lows: thinner, lighter', a: { hz: 500, res: 0.1, high: 1, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 30, hi: 4000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
+  { id: 'lowpass', name: 'Low-pass filter', fx: 'studio_filter', about: 'Darker, further off', a: { hz: 1500, res: 0.2, high: 0, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 14000, hi: 180, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
+  { id: 'highpass', name: 'High-pass filter', fx: 'studio_filter', about: 'Thinner, lighter', a: { hz: 500, res: 0.1, high: 1, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 30, hi: 4000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
   { id: 'sweep', name: 'Filter sweep', fx: 'studio_sweep', about: 'A filter that opens and closes in time', scale: ['time'], sync: true, a: { mix: 1, time: 4, low: 350, high: 7000, res: 0.3 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }, { k: 'low', name: 'Lowest', lo: 80, hi: 2000, ...hz }, { k: 'high', name: 'Highest', lo: 800, hi: 15000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
   { id: 'tremolo', name: 'Tremolo', fx: 'studio_pulse', about: 'The level swells in time with the song', scale: ['time'], sync: true, a: { mix: 0.6, time: 0.5, shape: 0, pan: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }] },
   { id: 'gate', name: 'Gate', fx: 'studio_pulse', about: 'Chops the sound in time with the song', scale: ['time'], sync: true, a: { mix: 0.9, time: 0.5, shape: 1, pan: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }] },
@@ -22,37 +20,30 @@ export const EFFECTS = [
   { id: 'bitcrusher', name: 'Bit crusher', fx: 'studio_crush', about: 'Old computer sound', a: { bits: 7, rate: 11000, mix: 1 }, knobs: [{ k: 'bits', name: 'Amount', lo: 14, hi: 3, ...pc }, { k: 'rate', name: 'Sample rate', lo: 1500, hi: 40000, ...hz }, { k: 'mix', name: 'Mix', lo: 0, hi: 1, ...pc }] },
   { id: 'width', name: 'Width', fx: 'studio_wide', about: 'Wider or narrower; safe on one loudspeaker', a: { mix: 0.5 }, knobs: [{ k: 'mix', name: 'Amount', lo: -1, hi: 1, unit: '±' }] },
   { id: 'autotune', name: 'Auto-tune', fx: 'studio_tune', about: 'Pulls a single voice to the nearest note', a: { mix: 1, speed: 0.03, keys: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'speed', name: 'Speed', choices: [['Hard', 0.003], ['Fast', 0.03], ['Natural', 0.12]] }, { k: 'keys', name: 'Notes', choices: [["The song's key", 0], ['All twelve', 4095]] }] },
-  { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: -1, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -18, hi: 0, unit: 'dB' }] },
+  { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
 ];
 const byId = new Map(EFFECTS.map(e => [e.id, e])), ALSO = { echo: 'delay', pingpong: 'delay', drive: 'distortion', overdrive: 'distortion', saturation: 'distortion', fuzz: 'distortion', crusher: 'bitcrusher', bitcrush: 'bitcrusher', lofi: 'bitcrusher', filter: 'lowpass', lowpassfilter: 'lowpass', highpassfilter: 'highpass', lpf: 'lowpass', hpf: 'highpass', filtersweep: 'sweep', wah: 'sweep', pan: 'autopan', panner: 'autopan', slicer: 'gate', trancegate: 'gate', stutter: 'gate', widener: 'width', widening: 'width', stereowidth: 'width', stereo: 'width', pitchcorrection: 'autotune', tune: 'autotune', hall: 'reverb', room: 'reverb', limit: 'limiter', maximizer: 'limiter' };
-/** the effect that is meant by a name, however it is written, or null */
 export const effectNamed = s => { const w = String(s).toLowerCase().replace(/[^a-z]+/g, ''); return byId.get(w) || byId.get(ALSO[w]) || null; };
-/** the effect in a slot: several share an engine effect and differ in a fixed argument. null: one that a tool brought and this list does not have */
+/** several share one engine effect and differ in a fixed argument; null: a tool brought one that is not in this list */
 export const effectOf = u => EFFECTS.find(e => e.fx === u.fx && Object.entries(e.a).every(([k, v]) => e.knobs.some(n => n.k === k) || (u.a[k] ?? v) === v)) || null;
 
-/** note values that make sense in this metre: [[name, beats], ...] */
 export const lengths = p => isCompound(p) ? [['1/16', 1 / 6], ['1/8', 1 / 3], ['1/4', 2 / 3], ['1/4 dotted', 1], ['1 bar', p.bar], ['2 bars', 2 * p.bar]]
   : [['1/32', 0.125], ['1/16', 0.25], ['1/8 triplet', 1 / 3], ['1/8', 0.5], ['1/8 dotted', 0.75], ['1/4', 1], ['1/4 dotted', 1.5], ['1/2', 2], ...(p.bar > 2 ? [['1 bar', p.bar]] : []), ['2 bars', 2 * p.bar]];
 const nearest = (l, v) => l.reduce((a, b) => Math.abs(Math.log(b[1] / v)) < Math.abs(Math.log(a[1] / v)) ? b : a);
-/** what a knob can be set to in steps, or null when it turns freely */
-export const steps = (n, p) => n.beats ? lengths(p) : n.choices || null;
-/** 0..1 on the knob's way <-> the engine's value */
+export const steps = (n, p) => n.beats ? lengths(p).filter(([, b]) => b * 60 / p.bpm <= (n.most || 99)) : n.choices || null;
 export const share = (n, v) => clamp(n.curve === 'log' ? Math.log(v / n.lo) / Math.log(n.hi / n.lo) : (v - n.lo) / (n.hi - n.lo), 0, 1);
 export const valueAt = (n, x) => { const v = n.curve === 'log' ? n.lo * (n.hi / n.lo) ** clamp(x, 0, 1) : n.lo + (n.hi - n.lo) * clamp(x, 0, 1); return Math.abs(v) >= 100 ? Math.round(v) : M3(v); };
 export const herz = v => v >= 1000 ? `${(v / 1000).toFixed(v >= 9950 ? 0 : 1)} kHz` : `${v < 10 ? Math.round(v * 100) / 100 : Math.round(v)} Hz`;
 export const decibels = (v, plus = true) => v < 1e-4 ? '−∞ dB' : signedDb(20 * Math.log10(v), plus);
 export const signedDb = (d, plus = true) => { const r = Math.round(d * 10) / 10; return `${r < 0 ? '−' : r > 0 && plus ? '+' : ''}${Math.abs(r).toFixed(1)} dB`; };
-/** a knob's value in words */
 export function reading(n, v, p) {
-  const l = steps(n, p); if (n.beats) { const e = nearest(l, v); return Math.abs(e[1] - v) < 0.01 ? e[0] : `${M3(v)} beats`; } if (l) return l.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a)[0];
-  if (n.unit === '±') return v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'narrower' : 'wider'}` : 'as it is'; if (n.unit === 'Hz') return herz(v); if (n.unit === 'dB') return signedDb(v, false); if (n.unit === 's') return `${Math.round(v * 1000)} ms`; return `${Math.round(share(n, v) * 100)} %`;
+  const l = steps(n, p); if (n.beats) { const e = nearest(lengths(p), v); return Math.abs(e[1] - v) < 0.01 ? e[0] : `${M3(v)} beats`; } if (l) return l.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a)[0];
+  if (n.unit === '±') return v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'narrower' : 'wider'}` : 'as it is'; if (n.unit === 'Hz') return herz(v); if (n.unit === 'dB') return signedDb(v, false); if (n.unit === 'out') return signedDb(v - 10.46, false); if (n.unit === 's') return `${Math.round(v * 1000)} ms`; return `${Math.round(share(n, v) * 100)} %`;
 }
 
-// ---------------------------------------------------------------- the mixer of a project
-/** the settings of an instrument or of the whole mix */
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id);
 const bare = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) out[k] = o[k]; return out; }, empty = o => !o || !Object.keys(o).length;
-/** patch a channel; what is undefined goes, so that a channel without settings is as it was before anyone touched it */
+/** what is undefined goes, so that a channel without settings is as it was before anyone touched it */
 export function setChannel(p, id, patch) {
   const next = c => bare({ ...c, ...patch, ...('strip' in patch ? { strip: empty(bare(patch.strip || {})) ? undefined : bare(patch.strip) } : {}), ...('rack' in patch ? { rack: patch.rack?.length ? patch.rack : undefined } : {}) });
   if (id !== MIX) return { ...p, tracks: p.tracks.map(t => t.id === id ? next(t) : t) }; const mix = next(p.mix || {}), { mix: _, ...rest } = p; return empty(mix) ? rest : { ...rest, mix };
@@ -60,25 +51,22 @@ export function setChannel(p, id, patch) {
 export const setStrip = (p, id, patch) => setChannel(p, id, { strip: { ...channelOf(p, id).strip, ...patch } });
 const setRack = (p, id, fn) => setChannel(p, id, { rack: fn(channelOf(p, id).rack || []) });
 export const slotsOf = (p, id) => channelOf(p, id)?.rack || [];
-/** puts an effect behind the others: [project, the slot's number] */
 export function addEffect(p, id, e, a = {}) {
-  const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(lengths(p), now[n.k])[1];
+  if (slotsOf(p, id).length >= FULL) return [p];
+  const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
   const q = { ...p, scale: { ...p.scale, [`fx_${e.fx}`]: e.scale || [] } }; return [setRack(q, id, l => [...l, { i, fx: e.fx, a: now }]), i];
 }
 export const setEffect = (p, id, i, a) => setRack(p, id, l => l.map(u => u.i === i ? { ...u, a: { ...u.a, ...a } } : u));
 export const switchEffect = (p, id, i, on) => setRack(p, id, l => l.map(u => { if (u.i !== i) return u; const { off, ...rest } = u; return on ? rest : { ...rest, off: 1 }; }));
 export const removeEffect = (p, id, i) => setRack(p, id, l => l.filter(u => u.i !== i));
-/** by places earlier (below 0) or later */
 export const moveEffect = (p, id, i, by) => setRack(p, id, l => { const k = l.findIndex(u => u.i === i), to = clamp(k + by, 0, l.length - 1), out = [...l]; if (k < 0) return l; out.splice(to, 0, ...out.splice(k, 1)); return out; });
-/** 0..100: the first knob of an effect, in people's numbers */
 export const amountOf = (e, u) => Math.round(share(e.knobs[0], u.a[e.knobs[0].k] ?? e.a[e.knobs[0].k]) * 100);
 
 /** the compressor as one knob, 0..1, the same as the operation `compress`; the details stay reachable */
 export const squeeze = a => a > 0.004 ? [Math.round((-6 - 18 * a) * 10) / 10, M3(1.5 + 4.5 * a), 10, 120, Math.round(80 * a) / 10] : undefined;
 export const squeezed = c => c ? clamp((-6 - c[0]) / 18, 0, 1) : 0;
 
-// ---------------------------------------------------------------- the equalizer as a curve
-/** gain in dB of the tone settings at a frequency: the same filters as in studio_strip */
+/** has to match the filters in studio_strip.py: mixer-effects.cjs compares them */
 export function toneAt(s = {}, f, rate = 44100) {
   const w = 2 * Math.PI * f / rate, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w); let db = 0;
   const add = ([b0, b1, b2, a0, a1, a2]) => { const nr = b0 + b1 * c1 + b2 * c2, ni = b1 * s1 + b2 * s2, dr = a0 + a1 * c1 + a2 * c2, di = a1 * s1 + a2 * s2; db += 10 * Math.log10(Math.max((nr * nr + ni * ni) / (dr * dr + di * di), 1e-12)); };
