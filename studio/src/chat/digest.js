@@ -24,7 +24,7 @@ function channel(f, t, track) {
 /** the song in short lines; brain: {facts, notes, habits()} as far as it is there */
 export function overview(p, brain = null) {
   const f = brain?.facts || read(p), key = parseKey(p.key), out = [], x = index(p), name = id => x.tracks.get(id)?.name || id, off = f.tracks.filter(t => t.mute || (f.tracks.some(k => k.solo) && !t.solo)).map(t => t.id);
-  out.push(`"${p.title}"${p.genre ? `, ${p.genre}` : ''}. ${f.key}, ${f.bpm} BPM, ${String(f.meter).replace(/\s*\(bar = .*?\)/, '')}: ${counts(p)} counts in a bar. ${f.bars} bars, ${clock(lengthOf(p), p)}.`);
+  out.push(`"${p.title}"${p.genre ? `, ${p.genre}` : ''}. ${f.key}, ${f.bpm} BPM, ${String(f.meter).replace(/\s*\(bar = .*?\)/, '')}: ${counts(p)} counts in a bar. ${f.bars} bars, ${clock(lengthOf(p), p)}; a bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} s.`);
   if (f.sections.length) {
     out.push('', 'Sections: bars, how full it is (0-10), who plays there, chords bar by bar'); const all = f.tracks.filter(t => t.plays.length).map(t => t.id);
     for (const s of f.sections) { const heard = s.plays.filter(id => !off.includes(id)), rest = all.filter(id => !s.plays.includes(id)), chords = chordLine(f, s.bars); out.push(`- ${s.name}${s.hook && !/hook/i.test(s.name) ? ' (the hook)' : ''}: ${dash(s.bars)}, ${Math.round(s.energy * 10)}, ${!heard.length ? 'nobody' : rest.length && rest.length < heard.length ? `all but ${rest.map(name).join(', ')}` : rest.length ? heard.map(name).join(', ') : 'all'}${chords ? `; ${chords}` : ''}`); }
@@ -50,12 +50,12 @@ export function exactNotes(p, { focus = [], tracks = [], limit = 12000 } = {}) {
   const partly = own.filter(t => got.has(t) && !full.has(t)), away = own.filter(t => !got.has(t)), names = l => l.map(t => t.name).join(', '); return { text, left: [partly.length && `${names(partly)}: other bars than ${at}`, away.length && `${names(away)}: everything`].filter(Boolean).join('; ') };
 }
 
-/** the sections a person means who says 'the second verse', 'verse 2', 'before the chorus', 'the hook': their numbers. Only what is said plainly */
+/** the sections a person means who says 'the second verse', 'verse 2', 'before the chorus', 'the hook': their numbers. Without a number: all of the kind. Only what is said plainly */
 export function meant(p, words) {
   const f = read(p), s = ` ${String(words).toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `, KIND = { 'pre chorus': 'pre', prechorus: 'pre', intro: 'intro', beginning: 'intro', outro: 'outro', ending: 'outro', verse: 'verse', chorus: 'hook', hook: 'hook', refrain: 'hook', drop: 'hook', bridge: 'bridge', breakdown: 'break', break: 'break' }, NTH = { first: 0, '1st': 0, second: 1, '2nd': 1, third: 2, '3rd': 2, last: -1, final: -1 }, out = new Set();
   let left = s; for (const [w, kind] of Object.entries(KIND)) {
     const re = new RegExp(` (?:(first|second|third|last|final|1st|2nd|3rd) )?${w}(?:e?s)?(?: (\\d))?(?= )`, 'g'), all = f.sections.filter(x => x.kind === kind); if (!all.length) continue;
-    left = left.replace(re, (m, nth, k, at) => { const one = nth ? all.at(NTH[nth]) : k ? all[+k - 1] : null, list = one ? [one] : nth || k ? [] : all.slice(0, 1); for (const x of list) { if (/ (before|into|to|towards|leading to)( the)?$/.test(left.slice(0, at)) && x.i) out.add(x.i - 1); out.add(x.i); } return ' '.repeat(m.length); });
+    left = left.replace(re, (m, nth, k, at) => { const one = nth ? all.at(NTH[nth]) : k ? all[+k - 1] : null, list = one ? [one] : nth || k ? [] : all; for (const x of list) { if (/ (before|into|to|towards|leading to)( the)?$/.test(left.slice(0, at)) && x.i) out.add(x.i - 1); out.add(x.i); } return ' '.repeat(m.length); });
   }
   for (const m of s.matchAll(/ bars? (\d+)(?: (?:to |until |and )?(\d+))?(?= )/g)) for (const x of f.sections) if (x.bars[0] <= +(m[2] || m[1]) && x.bars[1] >= +m[1]) out.add(x.i);
   return [...out].sort((a, b) => a - b);

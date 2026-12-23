@@ -216,9 +216,9 @@ export const OPS = {
     return { p: q, text: `${who(l)}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
   },
   level(p, o) {
-    const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p, top = false; const set = v => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) top = true; return y; };
-    if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1) }); else for (const s of spans) { let ids; [q, ids] = inside(q, l, s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1) })); }
-    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${top ? ' (as loud as it goes)' : ''}`, spans, top };
+    const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Set(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.add(t.name); return y; };
+    if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1, t) }); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
+    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${!top ? '' : l.length === 1 ? ' (as loud as it goes)' : ` (${listed([...full])}: only as loud as it goes)`}`, spans, top };
   },
   fade(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), a = number({ db: 0, ...o }, 'db', -40, 12, 'decibels at the beginning'), b = number({ to_db: 0, ...o }, 'to_db', -40, 12, 'decibels at the end'); if (a === b) say('"db" (at the beginning) and "to_db" (at the end) are the same: use "level"');
@@ -253,13 +253,13 @@ export const OPS = {
   remove_bars(p, o) {
     const spans = places(p, bars(o) ?? say('Which bars? Give "bars"')).sort((a, b) => b.from - a.from); let q = p; if (spans.reduce((s, x) => s + x.to - x.from, 0) > M.lengthOf(p) - p.bar) say('Nothing would be left');
     for (const { from, to } of spans) { const len = round(to - from), left = q.sections.flatMap(s => { const e = s.t + s.len, l = round(s.len - Math.max(Math.min(e, to) - Math.max(s.t, from), 0)); return l > EPS ? [{ ...s, len: l, t: s.t >= to - EPS ? round(s.t - len) : Math.min(s.t, from) }] : []; }); q = { ...M.heal(M.removeTime(q, from, len)), sections: left.length ? left : q.sections.slice(0, 1) }; }
-    const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); return { p: q, text: `${where(p, spans)} taken out`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
+    const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); return { p: q, text: `${where(p, [...spans].reverse())} taken out`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
   },
 };
 
 /** words for Claude about operations that tools bring along: name -> line of the manual */
 export const HELP = {
-  write: 'write {track, notes, also?, add?}: these bars of one instrument get exactly these notes, in the notation above; everything else in the song stays. Name every bar you mean and write it completely: what you leave out of a named bar is gone, "36: -" makes it silent. also: places that get the same ("Chorus 2", or first bars). add true: on top of what is there.',
+  write: 'write {track, notes, also?, add?}: these bars of one instrument get exactly these notes, in the notation above; everything else in the song stays. Name every bar you mean and write it completely: what you leave out of a named bar is gone, "36: -" makes it silent. A note without a level keeps the level it had at that spot, a new one gets the usual level there; 100% sets it back. also: places that get the same ("Chorus 2", or first bars). add true: on top of what is there.',
   words: 'words {bars, text, track?, also?}: new words on the sung notes that are there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it over one more note.',
   clear: 'clear {tracks, bars}: silent there.',
   copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there.',

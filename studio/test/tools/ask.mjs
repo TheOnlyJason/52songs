@@ -6,6 +6,7 @@
 // DIR/prompt.txt: all that Claude reads, tools included. --spoil: operations carried out on the song first, which nobody tells Claude about.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import * as M from '../../src/model.js';
 import { apply, places, tracksNamed } from '../../src/ops.js';
 import * as sounds from '../../src/sounds/index.js';
@@ -18,9 +19,11 @@ import { toText } from '../../src/score.js';
 const [cmd, dir, ...rest] = process.argv.slice(2), opt = k => { const i = rest.indexOf(`--${k}`); return i < 0 ? undefined : rest[i + 1]; }, here = f => path.join(dir, f), read = f => fs.readFileSync(here(f), 'utf8'), stdin = () => fs.readFileSync(0, 'utf8');
 sounds.load(JSON.parse(fs.readFileSync(new URL('../../src/sounds/library.json', import.meta.url))));
 const save = s => fs.writeFileSync(here('state.json'), JSON.stringify(s)), load = () => { const s = JSON.parse(read('state.json')); s.project = M.prepare(s.project); return s; };
-const turnOf = s => new Turn(s.project, { sounds: sounds.find, note: t => t });
+/** measuring needs the engine: a browser for a moment */
+async function render(project, { from, to }) { const { open } = createRequire(import.meta.url)('../page.cjs'), t = await open(); try { await t.page.waitForFunction(() => window.studio?.booted); const r = await t.page.evaluate(async ([p, from, to]) => { const { renderParts } = await import('/render.js'), M = await import('/model.js'), a = await renderParts(M.prepare(p), { from, to }), b64 = x => { const u = new Uint8Array(x.buffer, x.byteOffset, x.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }; return { ...a, mix: a.mix.map(b64), tracks: Object.fromEntries(Object.entries(a.tracks).map(([k, v]) => [k, v.map(b64)])) }; }, [project, from, to]), un = s => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }; return { ...r, mix: r.mix.map(un), tracks: Object.fromEntries(Object.entries(r.tracks).map(([k, v]) => [k, v.map(un)])) }; } finally { await t.close(); } }
+const turnOf = s => new Turn(s.project, { sounds: sounds.find, note: t => t, render });
 /** the calls so far, once more: every command is a process of its own */
-async function replay(s) { const turn = turnOf(s), tools = turn.tools(); let last = ''; for (const c of s.calls) { const t = tools.find(x => x.name === c.name); try { last = t ? String(await t.execute(structuredClone(c.input), {})) : `Error: there is no tool "${c.name}"`; } catch (e) { last = `Error: ${e.message}`; } } return [turn, last]; }
+async function replay(s) { const turn = turnOf(s), tools = turn.tools(); let last = ''; for (const c of s.calls) { if (c.name === 'listen' && c.said) { last = c.said; continue; } const t = tools.find(x => x.name === c.name); try { last = t ? String(await t.execute(structuredClone(c.input), {})) : `Error: there is no tool "${c.name}"`; } catch (e) { last = `Error: ${e.message}`; } if (c.name === 'listen') c.said = last; } return [turn, last]; }
 function prompt(s) {
   const p = s.project, sp = s.bars && places(p, s.bars)[0], a = aim(p, { about: s.section ? { section: p.sections.findIndex(x => x.name === s.section) } : s.track ? { track: tracksNamed(p, s.track)[0].id } : null, loop: sp ? [sp.from, sp.to] : null, spot: s.at ? (s.at - 1) * p.bar + 0.1 : null });
   const turns = [{ role: 'user', content: standing() }, ...turnsOf(s.log), { role: 'user', content: situation(p, { words: s.say, aim: a }).text }], tools = turnOf(s).tools().map(({ execute, ...t }) => t); s.about = ['here', 'song'].includes(a.kind) ? '' : a.label;

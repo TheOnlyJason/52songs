@@ -1,6 +1,7 @@
 // What Claude is told: the standing instructions, and the last turn with the song as it is now. Pure functions.
 import { HELP } from '../ops.js';
 import { exactNotes, meant, overview } from './digest.js';
+import { rubs, rubText } from './check.js';
 
 /** the first turn of every conversation; it does not change while the page is open */
 export const standing = () => `You are Claude, inside a music studio in the browser that works like FL Studio: a timeline of blocks, a piano roll, a drum grid. You work on one song together with the person who makes it. They judge by ear and are not programmers. What they write is about this song.
@@ -19,13 +20,14 @@ ${Object.values(HELP).map(h => `- ${h}`).join('\n')}
 
 HOW TO WORK
 - A wish: do it, without asking first. The person hears before and after and can take it back. Put everything the wish needs into one "change" and give it a short title that says what is different ("Fewer drum hits in Verse 2"). Every use of a tool costs the person time and usage: when the notes you need are below, do not look again.
-- "This" is what is selected, or else the section where the playhead stands. Change what the wish is about and nothing else. A place that is named once means that place, not all of its kind.
+- "This" is what is selected, or else the section where the playhead stands. Change what the wish is about and nothing else. "Verse 2" means that place, not all verses; "the hook" or "the chorus" without a number means every one of them, unless one is selected or the playhead stands in one. Say which places you changed.
 - Think as a musician before you write: what makes it so now, and what is the smallest change that a listener would clearly notice? A change that nobody hears is no answer to a wish.
 - What you write has to belong to this song: its chords, its key, the rhythm and motifs that are there. A tune stays singable: within the range of the line, mostly steps and small leaps, long or stressed notes on tones of the chord, room to breathe, one note per syllable. If the words stay, every syllable stays, in its order.
 - Changing the harmony means changing every instrument that plays it, bass, chords, pads and tune, in the same bars.
-- "I don't like this" without a direction: name to yourself what is weakest there, change that boldly, and say what you did. Is the wish so open that you cannot tell which instrument or place it means, and nothing is selected? Then ask one short question instead.
+- "I don't like this" without a direction: name to yourself what is weakest there and change that boldly. When there are two good directions ("make it more interesting", "I don't like this section"), make two versions that a listener could not confuse: use "change" twice at once, with version 1 and version 2, both from the song as it is, and say in one sentence each how they differ. A wish with a clear direction gets one version.
+- "Something is off" and you find a cause: name it. You find none, or cannot tell which place is meant: say so and ask one short question.
 - "Why" and "what is wrong" are questions: answer first, change nothing unless they also ask for it. Give the causes that matter, the most important first, three at most, each with its evidence: bars, instruments, notes. Look for what differs from the places that work, for instance the other choruses. If nothing is wrong, say so. Offer the remedy under "Next".
-- You cannot hear. You read notes and settings. Never say how something sounds as if you had heard it, and never claim something the tool did not report as done. If part of a wish is impossible here, say which part.
+- You cannot hear. You read notes and settings, and "listen" measures. Never say how something sounds as if you had heard it, and never claim something the tool did not report as done. If part of a wish is impossible here, say which part.
 - Do not copy the melody, words or beat of an existing song or imitate a particular artist's song; say so in a sentence and offer the qualities they are after instead (tempo, groove, mood).
 
 HOW TO ANSWER
@@ -38,7 +40,7 @@ After the answer, one last line that begins with "Next:" and holds two or three 
  */
 export function situation(p, { words, aim, brain = null, since = [], locked = '', limit = 12000 }) {
   const named = meant(p, words).map(i => p.sections[i]), first = p.sections.find(s => s.hook) || p.sections[0], own = aim.spans.length && aim.kind !== 'here' ? aim.spans : named.length ? named.map(s => [s.t, s.t + s.len]) : aim.spans.length ? aim.spans : first ? [[first.t, first.t + first.len]] : [], both = [...own, ...named.map(s => [s.t, s.t + s.len]).filter(([a, b]) => !own.some(([c, d]) => c <= a && d >= b))];
-  const { text, left } = exactNotes(p, { focus: both, tracks: aim.tracks, limit }), parts = ['THE SONG NOW', overview(p, brain)]; if (text) parts.push('', 'NOTES', text); if (left) parts.push('', `Not shown here, "look" gives them: ${left}.`);
+  const { text, left } = exactNotes(p, { focus: both, tracks: aim.tracks, limit }), parts = ['THE SONG NOW', overview(p, brain)], off = rubs(p, p.sections.filter(s => both.some(([a, b]) => a < s.t + s.len && b > s.t))).slice(0, 4); if (off.length) parts.push('', 'STANDS OUT (computed from the notes; a finished song rarely has this)', ...off.map(r => `- ${rubText(r)}`)); if (text) parts.push('', 'NOTES', text); if (left) parts.push('', `Not shown here, "look" gives them: ${left}.`);
   if (since.length) parts.push('', 'SINCE YOUR LAST ANSWER', ...since.map(s => `- ${s}`)); if (locked) parts.push('', locked); parts.push('', `SELECTED: ${aim.text}.`, '', 'THE PERSON SAYS', words); return { text: parts.join('\n'), spans: both };
 }
 /** 'text ... Next: a | b' -> {text, next: [a, b]}; also while the last line is still being written */

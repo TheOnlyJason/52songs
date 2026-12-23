@@ -8,7 +8,7 @@ import * as sounds from '../../src/sounds/index.js';
 import { toText } from '../../src/score.js';
 import { aim, chordLine, exactNotes, meant, overview } from '../../src/chat/digest.js';
 import { parted, situation, standing, turnsOf } from '../../src/chat/prompt.js';
-import { worries } from '../../src/chat/check.js';
+import { rubs, worries } from '../../src/chat/check.js';
 import { Turn } from '../../src/chat/turn.js';
 
 const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), one = M.prepare(file('../../songs/w01.json')), twelve = M.prepare(file('../../songs/w12.json')); sounds.load(file('../../src/sounds/library.json'));
@@ -25,7 +25,7 @@ test('the notes of the place come first, whole, and what is missing is told', ()
   assert.equal(exactNotes(one, { limit: 1e6 }).left, ''); const small = exactNotes(one, { focus: [[s.t, s.t + s.len]], tracks: ['drums'], limit: 1500 }); assert.match(small.text, /^Drums/m); assert.match(small.left, /everything/);
 });
 test('sections as people name them', () => {
-  assert.equal(names(one, 'make the second verse less busy'), 'Verse 2'); assert.equal(names(one, 'verse 2 and the last chorus'), 'Verse 2, Chorus 3'); assert.equal(names(one, 'it drags before the chorus'), 'Pre-Chorus 1, Chorus 1'); assert.equal(names(one, 'bars 52 to 60'), 'Verse 2'); assert.equal(names(one, 'make it sadder'), ''); assert.equal(names(one, 'pre-chorus 2'), 'Pre-Chorus 2'); assert.equal(names(one, 'verse 9'), '');
+  assert.equal(names(one, 'make the second verse less busy'), 'Verse 2'); assert.equal(names(one, 'verse 2 and the last chorus'), 'Verse 2, Chorus 3'); assert.equal(names(one, 'it drags before the chorus'), 'Pre-Chorus 1, Chorus 1, Pre-Chorus 2, Chorus 2, Bridge, Chorus 3'); assert.equal(names(one, 'bars 52 to 60'), 'Verse 2'); assert.equal(names(one, 'make it sadder'), ''); assert.equal(names(one, 'pre-chorus 2'), 'Pre-Chorus 2'); assert.equal(names(one, 'verse 9'), ''); assert.equal(names(one, 'the hook'), 'Chorus 1, Chorus 2, Chorus 3');
 });
 test('"this" is the selected notes, else the blocks, the marked part, the section of the playhead', () => {
   const c = one.clips.find(k => one.patterns.find(q => q.id === k.p).track === 'vocal' && k.t > 40), q = one.patterns.find(x => x.id === c.p), all = { clip: c.id, pattern: q.id, sel: [c.id], loop: [0, 40], spot: 300 };
@@ -55,4 +55,17 @@ test('the tools: a change is made beside the song, mistakes are told, more calls
   await run('change', { title: 'Only this', again: true, ops: [{ op: 'clear', tracks: 'Bass', bars: 'Verse 2' }] }); [v] = turn.settle(); assert.deepEqual(v.lines, ['Bass: silent in Verse 2']); await assert.rejects(run('change', { title: 'x', ops: 'nonsense' }), /could not be read/); await assert.rejects(run('change', { title: 'x' }), /empty/); await assert.rejects(run('look', { bars: 'Verse 9' }), /The sections are/); assert.match(await run('find_sounds', { text: 'dark 808' }), /^808/m); await run('remember', { text: 'dark verses' }); assert.deepEqual(turn.kept, ['dark verses']); assert.ok(seen.includes('look') && seen.includes('change'));
   const hand = apply(one, [{ op: 'tempo', bpm: 150 }]).project; [v] = turn.settle(hand); assert.equal(v.project.bpm, 150); assert.match(M.changes(hand, v.project).join(), /Bass/); assert.equal(turn.settle(apply(one, [{ op: 'remove_section', section: 'Bridge' }]).project), null); assert.deepEqual(new Turn(one, { locked: true, sounds: sounds.find }).tools().map(t => t.name), ['look']); assert.deepEqual(new Turn(one).settle(), []);
   const whole = await new Turn(one).tools()[0].execute({ bars: 'all' }, {}); assert.ok(whole.length < 32000); assert.match(whole, /left out/);
+});
+test('two versions stand side by side, each from the song as it is', async () => {
+  const turn = new Turn(one), run = o => turn.tools().find(t => t.name === 'change').execute(o, {}); await Promise.all([run({ title: 'Emptier', version: 1, ops: [{ op: 'clear', tracks: 'Drums', bars: 'Verse 2' }] }), run({ title: 'Fuller', version: 2, ops: [{ op: 'level', tracks: 'Drums', bars: 'Verse 2', db: 3 }] })]);
+  const l = turn.settle(); assert.deepEqual(l.map(v => v.title), ['Emptier', 'Fuller']); assert.equal(l[1].lines.length, 1); await run({ title: 'Fuller', version: 2, again: true, ops: [{ op: 'level', tracks: 'Bass', bars: 'Verse 2', db: 3 }] }); assert.match(turn.settle()[1].lines.join(), /^Bass/); assert.match(turn.settle()[0].lines.join(), /^Drums: silent/);
+});
+test('an instrument in the wrong key stands out; the finished songs are quiet', () => {
+  assert.deepEqual(rubs(one), []); assert.deepEqual(rubs(twelve), []); const q = apply(one, [{ op: 'transpose', tracks: 'Bass', bars: 'Chorus 2', by: 1 }]).project; assert.ok(rubs(q).some(r => r.section === 'Chorus 2' && [r.a, r.b].includes('Bass'))); assert.match(situation(q, { words: 'why is chorus 2 not working?', aim: aim(q, {}) }).text, /STANDS OUT[^]*Bass/); assert.doesNotMatch(situation(one, { words: 'chorus 2?', aim: aim(one, {}) }).text, /STANDS OUT/);
+});
+test('words that went with a cut are told', async () => { const t = new Turn(one), r = await t.tools().find(x => x.name === 'change').execute({ title: 'x', ops: [{ op: 'remove_section', section: 'Bridge' }] }, {}); assert.match(r, /No longer sung: /); });
+test('measuring: a quiet tune and an instrument that is gone are seen', async () => {
+  const rate = 44100, tone = (hz, a) => { const x = Float32Array.from({ length: rate * 6 }, (_, i) => a * Math.sin(2 * Math.PI * hz * i / rate)); return [x, x]; }, mix = (...l) => [0, 1].map(c => l[0][c].map((_, i) => l.reduce((s, x) => s + x[c][i], 0))), v = tone(1000, 0.02), g = tone(500, 0.2), b = tone(60, 0.3);
+  const render = async (p, { from, to }) => ({ rate, from, to, mix: from ? mix(v, g, b) : mix(v, g), tracks: from ? { vocal: v, guitar: g, bass: b } : { vocal: v, guitar: g } }), r = await new Turn(one, { render }).tools()[1].execute({ bars: '35-36', against: '1-2' }, {});
+  assert.match(r, /Lead vocal: -\d[\d.]* dB against the whole, -20 dB against all others/); assert.match(r, /Bass: .*100 % below 120 Hz/); assert.match(r, /Bass silent here/); await assert.rejects(new Turn(one, { render: async () => { throw new DOMException('x', 'NotSupportedError'); } }).tools()[1].execute({ bars: '1-2' }, {}), /cannot measure/);
 });
