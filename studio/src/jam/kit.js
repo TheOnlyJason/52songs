@@ -26,7 +26,6 @@ export const YOURS = {
   organ: { name: 'Organ', voices: tone(1, ['beep', 's', 0.34, { attack: 0.008, sustain: 0.95, release: 0.06 }], ['beep', 's', 0.2, { attack: 0.008, sustain: 0.95, release: 0.06 }, 12], ['beep', 's', 0.12, { attack: 0.008, sustain: 0.95, release: 0.06 }, 19]) },
 };
 export const yours = id => ({ name: 'You', role: 'lead', kind: 'notes', voices: YOURS[id].voices, rack: room(0.16, 0.5), vol: 1 });
-/** the band as a project without notes, for playing live: every instrument the person could choose is there */
 export function stage() {
   const t = (id, x) => ({ fx: [], color: '#ffffff', ...x, id }); return { format: 1, week: 'ojam000', title: 'Jam', bpm: 60, key: 'C major', meter: '4/4', bar: 4, length: 4, master: [], samples: SAMPLES, scale: SCALE, sections: [{ name: 'Jam', t: 0, len: 4 }], patterns: [], clips: [], tracks: [...Object.entries(BAND).map(([id, x]) => t(id, x)), ...Object.keys(YOURS).map(id => t(`you-${id}`, yours(id)))] };
 }

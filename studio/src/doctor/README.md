@@ -14,7 +14,25 @@ Listens to the hook and a verse, every instrument apart, says in plain sentences
 
 Everything but the rendering happens in `worker.js`. `index.js` is the panel, `chart.js` the picture.
 
-`check(project, {notes, signal, on, render, fixes})` gives `{found, vitals, heard, mend(), close()}`: see the comment there. `mend()` works through all findings, each on top of the last, and has the result heard again.
+`check(project, {notes, signal, on, render, fixes})` gives `{found, vitals, heard, mend(), close()}`. `mend()` works through all findings, each on top of the last, and has the result heard again.
+
+While the long stretches are rendered, four seconds of the hook are heard beside them (`peek`). What is clear from those alone (`SURE` in `worker.js`, score above 0.3) is on the screen after two to three seconds, else the first numbers. The full findings replace it.
+
+`check` tells `on(what, data)`: `listen {at, name, key}`, `glance {found, vitals, name, bars}`, `found result`, `fix`, `sections {at}`, `more result`. A finding is `{id, kind, key, keys, score, tracks, hz, value, title, text, bars, fix, picture}`, a fix `{ops, title, gone, project, proof}`: `undefined` while it is worked out, `null` when there is none.
+
+## Finished sound (`finishing.js`, `finish.js`, `loud.js`, `final.js`, `mark.js`)
+
+One button for the whole mix, through `project.mix` only: tone (`strip`), width and limiter (`rack`), level (`vol`). It never touches an instrument.
+
+1. A short piece of every section is rendered, once as one hears it and once before Sonic Pi's output stage (`renderParts` with `whole`). `verdict` measures loudness (BS.1770, tested against EBU Tech 3341 and ffmpeg), true peak (four times oversampled), balance, width, and by how much the loudest section stands out.
+2. `design` computes the rest without the engine: a gentle equaliser towards the average of many records (`RECORD`), some width when the mix is nearly mono, and as much limiter as goes. It stops at −10 LUFS, or earlier: when the limiter takes away 2 dB on average, or when the loudest section would stand out too much less (`AIM`). So most songs end between −11 and −13.
+3. The result is rendered again and measured. The plan was right within 0.3 dB in both songs and all 15 starter beats. What is over the peak or over a guide's loudness is taken off the level.
+
+The limiter sits before the equaliser, and the output stage has three filters below 35 Hz that turn the bass and raise peaks by up to 3 dB. That is why the plan computes all of it in the engine's order. `limited`, `widened` and `equalized` repeat the arithmetic of `data/defs`.
+
+`project.brain.finish = {made, before, was, now, goal, sections, like, did}` is the mark: with it a second finish starts from the song before the first, "Take it off" gives back what was there, and what the person has set on the whole mix since then stays. While its take is open, `player.setEvened` plays the finished version as loud as the one before.
+
+**Balance like a song you love**: the same with `hook.bands`, `hook.wide` and `loud` of `app.brain.guide`, up to 6 dB per band instead of 3.
 
 ## What it finds
 
@@ -41,11 +59,13 @@ A song that a fix of the panel made is known by the project object itself (`know
 
 - `node --test test/tools/doctor.test.mjs`: ear, foretelling, judgement, words, without a browser.
 - `node test/tools/doctor.cjs`: the panel, in four sizes.
+- `node --test test/tools/finish.test.mjs`, `node test/tools/doctor-finish.cjs`: the finished sound, computed and with the real engine.
 - `node test/tools/doctor-hears.cjs`: five of the trials with the real engine.
 - `node test/doctor-trials.cjs 0/3` (`1/3`, `2/3`, at the same time): all 83 mixes, about 12 minutes; not part of `all.sh`.
 
 ## Not yet
 
+- The highest peak is that of the pieces that were heard. With a strong guide the whole of week 01 reached +0.2 dBTP at one other place; the page's own limiter keeps the samples below full scale.
 - A whole-song look at anything but level: mud or a clash that is only in the bridge goes unheard.
 - With an instrument on solo it asks to switch solo off first.
 - A fix for hollow sound: it is only named.

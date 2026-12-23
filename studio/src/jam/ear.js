@@ -1,8 +1,6 @@
-// What the band hears in the notes, once there is a beat: key, chords, what is being repeated, where it leaves room, how hard it is played. Pure.
 // Notes: {b: beat (band's count), n: pitch, v: 0..1, l: beats held}. Everything is worked out again on every beat from the last notes: nothing to get stuck in.
 const mod = (a, n) => ((a % n) + n) % n;
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10];
-/** how much each step of a scale is used in tunes; the last number: a note outside */
 const USE = { major: [0.21, 0.11, 0.14, 0.09, 0.17, 0.10, 0.08], minor: [0.21, 0.10, 0.14, 0.11, 0.17, 0.07, 0.10], out: 0.018 };
 const FLATS = new Set(['major5', 'major10', 'major3', 'major8', 'major1', 'major6', 'minor2', 'minor7', 'minor0', 'minor5', 'minor10', 'minor3']);
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -22,19 +20,15 @@ export function keysOf(notes, now, { half = 24, first } = {}) {
   const own = scaleOf(list[0]); return { list, w, sure: list.reduce((a, k) => a + ([...scaleOf(k)].every(x => own.has(x)) ? k.share : 0), 0) * Math.min(all / 3.5, 1) * Math.min(w.filter(x => x > 0.1).length / 3, 1) };
 }
 export const scaleOf = k => new Set((k.mode === 'major' ? MAJOR : MINOR).map(s => (k.tonic + s) % 12));
-/** the notes the band uses: the key's, but where the person plays the neighbour instead (a raised sixth, a flat seventh), theirs; and what they have made part of it by playing it again (`liked`) */
 export function palette(key, w, liked = new Set()) {
   const own = scaleOf(key), out = new Set(own), all = w.reduce((a, b) => a + b, 0) || 1;
   for (const pc of own) { if (pc === key.tonic || pc === (key.tonic + 7) % 12) continue; for (const o of [mod(pc + 1, 12), mod(pc - 1, 12)]) if (!own.has(o) && w[o] > 0.05 * all && w[o] > 3 * w[pc]) { out.delete(pc); out.add(o); break; } } for (const pc of liked) out.add(pc); return out;
 }
-/** the triads that can be made of these notes: [{root, minor, dim, pcs}] */
 export function triads(notes, key) { const out = []; for (const root of notes) { const has = x => notes.has((root + x) % 12); if (has(4) && has(7)) out.push({ root, minor: false, pcs: [root, (root + 4) % 12, (root + 7) % 12] }); if (has(3) && has(7)) out.push({ root, minor: true, pcs: [root, (root + 3) % 12, (root + 7) % 12] }); } if (!out.length) { const m = key.mode === 'minor'; out.push({ root: key.tonic, minor: m, pcs: [key.tonic, (key.tonic + (m ? 3 : 4)) % 12, (key.tonic + 7) % 12] }); } return out; }
 
-/** beats in a bar for a riff that is `loop` beats long */
 export const barFor = loop => loop % 7 === 0 ? 7 : loop % 5 === 0 ? 5 : loop % 3 === 0 && loop !== 12 ? 3 : 4;
 
 /**
- * What is played over and over, laid on top of itself: for every step of the loop how often something is played there, how strongly, which notes.
  * from: a beat where the loop begins; per: steps in a beat (4, or 3 when it is swung). Cells: {on: 0..1, v, low, ns: Map(pitch -> weight) what begins there, hs: the same for what sounds there, busy: 0..1 share of the time something sounds}
  */
 export function riffOf(notes, now, from, loop, per) {
@@ -43,9 +37,7 @@ export function riffOf(notes, now, from, loop, per) {
   for (const m of notes) { if (m.b < start - 0.1) continue; const s = Math.round(m.b * per), c = cells[mod(s - from * per, size)], w = 0.55 ** Math.floor((now - m.b) / loop); if (!hit.has(s)) { hit.set(s, 1); c.on += w; } c.v = Math.max(c.v, m.v); c.low = Math.min(c.low, m.n); c.ns.set(m.n, (c.ns.get(m.n) || 0) + w); for (let k = 0; k < Math.max(Math.round((m.l || 0.25) * per), 1) && k < size; k++) { const h = cells[mod(s + k - from * per, size)]; h.busy += w; h.hs.set(m.n, (h.hs.get(m.n) || 0) + w); } }
   cells.forEach((c, i) => { const z = Math.max(sum[i], 0.55 ** 3); c.on = Math.min(c.on / z, 1); c.busy = Math.min(c.busy / z, 1); for (const l of [c.ns, c.hs]) for (const [n, w] of l) l.set(n, Math.min(w / z, 1)); }); return cells;
 }
-/** the triad that is struck in one go, whatever the key: from the pitches of one chord, or null. The lowest note says which when several fit */
 export function struck(ns) { const pcs = new Set(ns.map(n => mod(n, 12))), low = mod(Math.min(...ns), 12); if (pcs.size < 3) return null; let best = null; for (const root of pcs) for (const minor of [false, true]) { const own = [root, (root + (minor ? 3 : 4)) % 12, (root + 7) % 12]; if (own.every(x => pcs.has(x)) && (!best || root === low)) best = { root, minor, pcs: own, sure: 1 }; } return best; }
-/** a chord for every half bar of the loop (whole bars where nothing speaks for a change), from what is played there, the lowest notes most: [{root, minor, pcs, sure}] */
 export function harmony(cells, per, bar, loop, key, notes) {
   const all = triads(notes, key), half = bar % 2 ? bar : bar / 2, n = Math.max(Math.round(loop / half), 1), out = []; let before = null;
   const slot = (a, z) => { const w = new Float64Array(12); let low = 200, deep = -1, early = 1, total = 0; for (let i = a * per; i < z * per && i < cells.length; i++) for (const [m, x] of cells[i].ns) { const g = 0.6 * x * (i % per ? 0.7 : 1) * (i === a * per ? 1.5 : 1) * (0.5 + cells[i].v); w[mod(m, 12)] += g; total += g; if (x > 0.4 && m < low - 0.5) { low = m; deep = mod(m, 12); early = i < (a + z) * per / 2 ? 1 : 0.35; } } for (let i = a * per; i < z * per && i < cells.length; i++) for (const [m, x] of cells[i].hs) { const g = 1.6 * x / per; w[mod(m, 12)] += g; total += g; } return { w, deep, early, total }; };
@@ -59,7 +51,6 @@ export function harmony(cells, per, bar, loop, key, notes) {
 /** how hard the person is playing, compared with how they began: quick to notice more, slow to believe in less. A rest between two phrases is part of the phrase, not playing less */
 export class Heat {
   constructor() { this.base = null; this.seen = []; this.up = 0; this.long = 0; this.value = 0; }
-  /** notes: the latest, beats: now, cells: what is usually played at these places (or null) */
   feel(notes, now, cells, from, per) {
     const load = (a, z) => { let v = 0, n = 0, on = new Set(), k = 0; for (let i = notes.length - 1; i >= 0 && notes[i].b >= a; i--) if (notes[i].b < z) { v += notes[i].v; n++; on.add(Math.round(notes[i].b * 6)); k++; } const at = [...on].map(x => x / 6).sort((x, y) => x - y); let time = at.length ? Math.min(Math.max(at[0] - a, 0), 1) : 0; at.forEach((x, i) => { time += Math.min((at[i + 1] ?? z) - x, 3); }); return { v: n ? v / n : 0, n: k, on: on.size / (z - a), dense: on.size ? on.size / Math.max(time, 1) : 0, thick: on.size ? n / on.size : 0 }; };
     const span = notes.length ? now - notes[0].b : 0, whole = load(now - 8, now); if (!this.base || span < 14) { if (span < 2) return this.value = 0; if (!this.base || whole.n > 3) this.base = { v: whole.v, on: whole.on * 8 / Math.min(span, 8), dense: whole.dense, thick: whole.thick }; if (span < 6) return this.value = 0; }

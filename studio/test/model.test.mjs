@@ -239,3 +239,19 @@ test('a repeated part goes with its section', () => {
   const [a, b] = [part(2)[0], part(4)[1]]; assert.deepEqual(M.follow(p, M.removeSection(p, 3), [a, b]), [a, b - p.sections[3].len]); assert.equal(M.follow(p, M.removeSection(p, 2), [a, a + 1]), null); assert.deepEqual(M.follow(p, p, [3, 9]), [3, 9]);
   const u = M.repeatSection(p, 1); assert.deepEqual(M.follow(u, p, where(u, 4)), part(4), 'and back');
 });
+
+for (const w of Object.keys(songs)) test(`week ${w}: any bars can be cut out or put in: what stays sounds as before, nothing twice, nothing lost`, () => {
+  const p = load(w), { bar } = p, bars = Math.round(p.length / bar), edges = p.sections.flatMap(s => [s.t, s.t + s.len]), isEdge = t => edges.some(e => Math.abs(e - t) < 1e-3), EARLY = 0.1;
+  const notes = q => compile(q).notes.map(n => ({ t: n.t, what: `${n.track} ${n.n} ${n.note.x || 0} ${n.note.w || ''}` })), before = notes(p), mark = n => `${n.what} ${Math.round(n.t * 50 + 0.013)}`;
+  const differing = (a, b) => { const count = new Map(); for (const n of a) count.set(mark(n), (count.get(mark(n)) || 0) + 1); for (const n of b) count.set(mark(n), (count.get(mark(n)) || 0) - 1); return [...a, ...b].filter(n => count.get(mark(n))); };
+  for (const n of [1, 2, 4, 8]) for (let k = 0; k + n < bars; k++) {
+    const at = k * bar, len = n * bar, end = at + len, starts = (x, t) => x.t >= t - EARLY, later = x => ({ ...x, t: x.t + len }), sooner = x => ({ ...x, t: x.t - len });
+    const cut = differing(before.filter(x => !starts(x, at) || starts(x, end)).map(x => starts(x, end) ? sooner(x) : x), notes(M.heal(M.removeTime(p, at, len)))), put = differing(before.map(x => starts(x, at) ? later(x) : x), notes(M.heal(M.insertTime(p, at, len))));
+    // at the edge of a section an upbeat goes with the phrase it leads into, and a last note with its own
+    assert.deepEqual(cut.filter(x => !((isEdge(at) || isEdge(end)) && Math.abs(x.t - at) <= bar)), [], `bars ${k + 1} to ${k + n} cut out`); assert.deepEqual(put.filter(x => !(isEdge(at) && (Math.abs(x.t - at) <= bar || Math.abs(x.t - end) <= bar))), [], `${n} bars put in at ${k + 1}`);
+  }
+});
+test('a recording that runs across bars that are cut out is cut at the bar', () => {
+  const [p] = M.addAudio(load('01'), { src: 'own:rec1', dur: 12, channels: 1, name: 'Take', t: 44 }), track = p.tracks.find(t => t.kind === 'audio').id, own = q => q.clips.filter(c => M.trackOf(q, c.id).id === track).map(c => [c.t, c.len, c.off || 0]), [[, len]] = own(p), q = M.heal(M.removeTime(p, 48, 8));
+  assert.deepEqual(own(q).map(x => x.map(M.round)), [[44, 4, 0], [48, M.round(len - 12), 12]]);
+});

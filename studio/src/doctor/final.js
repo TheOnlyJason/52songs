@@ -14,7 +14,11 @@ export class Final {
   get guide() { const g = this.app.brain?.guide, bands = g?.hook?.bands || g?.bands; return bands ? { name: g.name, bands, loud: g.loud, wide: g.hook?.wide ?? g.wide } : null; }
   get mark() { return finished(this.app.project) ? markOf(this.app.project) : null; }
   /** While the take is open the finished song plays as loud as the unfinished one: the louder of two always seems the better one. */
-  level() { const t = this.app.takes?.open, m = this.mark, ours = t?.tool === 'doctor' && t.id === this.take, on = Boolean(ours && m && this.equal); this.app.player.match(on ? 10 ** ((m.was.loud - m.now.loud) / 20) : 1); if (Boolean(ours) !== this.comparing) { this.comparing = Boolean(ours); if (this.doctor.state !== 'busy') this.doctor.draw(); } }
+  level() {
+    const { takes, player } = this.app, t = takes?.open, ours = Boolean(this.take && t?.id === this.take), m = ours && this.equal && markOf(t.shown < 0 ? t.lines[t.last + 1].project : this.app.project), k = m ? 10 ** ((m.was.loud - m.now.loud) / 20) : 1, turn = takes?.compare?.on;
+    if (turn) { if (turn.t === t && ours) { turn.gain = [1, k]; player.setEvened(turn.gain[turn.side]); } } else if (ours || this.comparing) player.setEvened(this.mark ? k : 1);
+    if (ours !== Boolean(this.comparing)) { this.comparing = ours; if (this.doctor.state !== 'busy') this.doctor.draw(); }
+  }
   async run(like) {
     const { app, doctor: d } = this, p = app.project; if (app.readOnly) return app.say('This is the original. Switch to My version to change it.'); d.together(); const old = d.state, halt = d.halt = new AbortController(), mine = () => d.halt === halt; d.state = 'final'; d.text = 'Listening to all sections'; d.at = 0; d.resume = old; this.trouble = null; d.draw(true);
     try {

@@ -111,3 +111,46 @@ test('"use my changes" sees slides', () => {
   const p = songs['01'], q = tune(p, 'vocal'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tune-')), run = r => { const f = path.join(dir, 'x.json'); fs.writeFileSync(f, JSON.stringify(M.pack(r))); return spawnSync('node', [fileURLToPath(new URL('../../../tools/studio_changes.mjs', import.meta.url)), f, '--check'], { encoding: 'utf8' }); };
   assert.equal(run(p).status, 0); const r = run(M.bendNotes(p, q.id, new Set([q.notes[0].i]), (s, n) => B.SHAPES.end(s, n.l, { by: -7 }))); assert.equal(r.status, 1); assert.match(r.stdout, /slides \(semitones/); fs.rmSync(dir, { recursive: true });
 });
+
+// ---------------------------------------------------------------- time effects
+const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), w01 = songs['01'], E = await import('../../src/times.js'), timesOf = p => (p.times || []).map(e => [e.k, e.t, e.len]);
+test('time effects: never what has not been played yet, and what they are named for', () => {
+  for (const k of Object.keys(E.KINDS)) for (const len of [0.5, 1, 3.7, 8]) { const e = { k, t: 0, len }; for (let x = 0; x < len; x += 0.013) { const h = E.heard(e, x); assert.ok(h.beat <= x + 1e-6 && h.level >= 0 && h.level <= 1, `${k} at ${x}: ${JSON.stringify(h)}`); } for (const q of E.pieces(e)) assert.ok(q.d0 >= 0 && q.d1 >= 0 && q.len > 0, k); near(E.pieces(e).reduce((s, q) => s + q.len, 0), len, 0.003); }
+  near(E.heard({ k: 'half', t: 0, len: 4 }, 3).beat, 1.5); near(E.heard({ k: 'stutter', d: 0.25, t: 0, len: 2 }, 1.1).beat, 0.1); near(E.heard({ k: 'back', d: 1, t: 0, len: 2 }, 1.25).beat, 0.75); const v = (x, w) => (E.heard({ k: 'stop', t: 0, len: 4 }, x + w).beat - E.heard({ k: 'stop', t: 0, len: 4 }, x).beat) / w; assert.ok(v(0, 0.01) > 0.98 && v(3.98, 0.01) < 0.02);
+});
+test('time effects: a change of the song moves them along', () => {
+  const { bar } = w01, [a] = E.put(w01, { t: 40, len: 4, k: 'stop' }), s = M.insertTime(a, 20, 8); assert.deepEqual(timesOf(s), [['stop', 48, 4]]); assert.deepEqual(timesOf(M.removeTime(s, 20, 8)), [['stop', 40, 4]]); assert.deepEqual(timesOf(M.removeTime(a, 42, 8)), [['stop', 40, 2]]); assert.equal(M.removeTime(a, 36, 12).times?.length || 0, 0);
+  const i = a.sections.findIndex(k => k.t <= 40 && k.t + k.len > 40), twice = M.repeatSection(a, i), len = a.sections[i].len; assert.deepEqual(timesOf(twice), [['stop', 40, 4], ['stop', 40 + len, 4]]); assert.equal(new Set(twice.times.map(e => e.id)).size, 2); assert.deepEqual(M.changes(w01, a), [`Whole song at bar ${40 / bar + 1}: tape stop for 4 beats`]);
+  const id = w01.tracks[4].id, [g] = E.put(w01, { t: 40, len: 4, k: 'gate', track: id }); assert.equal(M.removeTrack(g, id).times, undefined); assert.ok(M.valid?.(g) ?? true); assert.equal(E.remove(a, a.times[0].id).times, undefined); assert.deepEqual(M.changes(a, twice).filter(l => /tape stop/.test(l)), []); assert.deepEqual(M.changes(a, w01), [`Whole song at bar ${40 / bar + 1}: tape stop taken away`]);
+});
+test('time effects of a block: moved, cut, joined and resized with it', () => {
+  const c = w01.clips.find(k => k.len >= 8), [p, key] = E.putOn(w01, c.id, { t: c.len - 2, len: 2, k: 'stop' }), of = (q, id = c.id) => q.clips.find(k => k.id === id)?.e?.map(e => [e.k, e.t, e.len]); near(E.find(p, key).t, c.t + c.len - 2); near(E.find(M.moveClips(p, [c.id], 4), key).t, c.t + c.len + 2); assert.deepEqual(of(M.resizeClip(p, c.id, 'r', c.t + c.len + 4)), [['stop', c.len + 2, 2]]); assert.deepEqual(of(M.resizeClip(p, c.id, 'l', c.t + 2)), [['stop', c.len - 4, 2]]);
+  const [all] = E.putOn(w01, c.id, { t: 0, len: c.len, k: 'gate' }), [cut] = M.splitClips(all, [c.id], c.t + 3), parts = cut.clips.filter(k => k.e); assert.deepEqual(parts.map(k => k.e.map(e => [e.t, e.len])[0]).sort((x, y) => x[1] - y[1]), [[0, 3], [0, c.len - 3]]); near(E.all(cut).reduce((s, o) => s + o.len, 0), c.len);
+  const other = E.change(p, key, e => ({ ...e, len: 1 })); assert.deepEqual(of(other), [['stop', c.len - 2, 1]]); assert.equal(E.change(p, key, () => null).clips.find(k => k.id === c.id).e, undefined); assert.ok(M.changes(w01, p)[0].includes('tape stop'));
+});
+test('time effects: the later one wins, and what is told to the engine is whole', () => {
+  let [p] = E.put(w01, { t: 40, len: 8, k: 'gate' }); [p] = E.put(p, { t: 42, len: 2, k: 'stop' }); assert.deepEqual(timesOf(p), [['gate', 40, 2], ['stop', 42, 2], ['gate', 44, 4]]); const l = E.timed(p, 0, 400); assert.equal(l.filter(x => x.last).length, 1); assert.ok(l.every((x, i) => !i || x.t >= l[i - 1].t)); near(l.at(-1).at, 48);
+  assert.deepEqual(E.timed(w01), []); const mid = E.timed(p, 43, 400); assert.ok(mid[0].first && mid[0].t === 43 && mid[0].at === 42); near(mid[0].set.d0, 0);   // begun in the middle: what was before is not known
+  const drawn = { t: 0, len: 4, k: 'half', cy: 4, p: [[0, 0], [4, 2]] }, wide = E.sized(drawn, 8); assert.deepEqual(wide.p, [[0, 0], [8, 4]]); assert.ok(E.valid({ ...wide }) && !E.valid({ ...wide, p: [[2, 0], [1, 0]] }) && !E.valid({ ...wide, k: 'constructor' }));
+});
+test('time effects: Claude puts them there and takes them away', async () => {
+  const { apply } = await import('../../src/ops.js'), sec = w01.sections.find(s => s.hook), at = sec.t / w01.bar, r = apply(w01, [{ op: 'time_effect', kind: 'tape_stop', bars: String(at), last: 2 }, { op: 'time_effect', kind: 'gate', tracks: 'Guitars', bars: `${at + 1}-${at + 4}`, strength: 80 }]), q = r.p || r.project; assert.deepEqual(timesOf(q), [['stop', sec.t - 2, 2], ['gate', sec.t, 4 * w01.bar]]); assert.equal(q.times[1].a, 0.8);
+  const n = apply(q, [{ op: 'time_effect', kind: 'none', bars: `1-${at + 8}` }, { op: 'time_effect', kind: 'none', tracks: 'all', bars: String(at) , }]), o = n.p || n.project; assert.ok(!timesOf(o).some(e => e[0] === 'stop')); const { overview } = await import('../../src/chat/digest.js'); assert.match(overview(q), /whole song, from .*: tape stop/);
+});
+test('time effects: a cut piece is heard as before, and pieces that meet are one again', () => {
+  const heard = (p, a, b) => { const out = []; for (const w of E.lanes(p).get(E.WHOLE) || []) for (let x = 0.05; x < w.len; x += 0.1) if (w.t + x > a && w.t + x < b) { const h = E.heard(w.e, x); out.push([w.t + x, w.t + h.beat, h.level]); } return out.sort((x, y) => x[0] - y[0]); }, like = (a, b) => { assert.equal(a.length, b.length); a.forEach((q, i) => q.forEach((v, k) => near(v, b[i][k], 0.002))); };
+  for (const k of Object.keys(E.KINDS)) { const [p] = E.put(w01, { t: 40, len: 8, k }), [q] = E.put(p, { t: 42, len: 2, k: 'hole' }), was = heard(p, 44, 48), is = heard(q, 44, 48); like(is, was); const back = E.grown(E.clear(p.times, 43, 43)); assert.deepEqual(back.map(e => [e.t, e.len, e.off, e.full]), [[40, 8, undefined, undefined]], k);
+    const pieces = l => l.flatMap(e => E.pieces(e).map(x => [e.t + x.x, x.len, x.d0, x.d1, x.g0])), whole = pieces(p.times), parts = pieces(E.clear(p.times, 43, 43)); assert.ok(parts.length >= whole.length); near(parts.reduce((n, x) => n + x[1], 0), whole.reduce((n, x) => n + x[1], 0), 0.01); }
+  // sections: an effect across a border is cut like the blocks and whole again when everything is back
+  const i = w01.sections.findIndex(s => s.name.startsWith('Verse 1')), v = w01.sections[i], end = v.t + v.len, [p] = E.put(w01, { t: end - 2, len: 4, k: 'stop' }), twice = M.repeatSection(p, i); assert.deepEqual(twice.times.map(e => [e.t, e.len]), [[end - 2, 2], [end - 2 + v.len, 4]]);
+  const again = M.moveSection(M.moveSection(p, i, -1), i - 1, 1); assert.deepEqual(again.times.map(e => [e.t, e.len]), [[end - 2, 4]]);
+  // a short one on the instrument does not end a longer one on its block
+  const c = w01.clips.find(k => k.len >= 8), track = w01.patterns.find(q => q.id === c.p).track, [g] = E.putOn(w01, c.id, { t: 0, len: c.len, k: 'gate' }), [s] = E.put(g, { t: c.t + 2, len: 1, k: 'stutter', track }); assert.deepEqual(E.lanes(s).get(track).map(w => [w.e.k, w.t - c.t, w.len]), [['gate', 0, 2], ['stutter', 2, 1], ['gate', 3, c.len - 3]]);
+});
+test('time effects: crumbs, loops of another length, damaged songs, edits that change nothing', () => {
+  let [p] = E.put(w01, { t: 8, len: 4, k: 'gate' }); [p] = E.put(p, { t: 8.005, len: 2, k: 'stop' }); M.checked(p); assert.equal(p.times.length, 2);
+  const id = w01.patterns.find(q => q.len >= 8 && w01.clips.some(c => c.p === q.id && c.len === q.len && !c.off)).id, len = w01.patterns.find(q => q.id === id).len, c = w01.clips.find(k => k.p === id && k.len === len && !k.off), [e] = E.putOn(w01, c.id, { t: len - 2, len: 2, k: 'stop' }), of = q => q.clips.find(k => k.id === c.id).e?.map(x => [x.t, x.len]);
+  const short = M.setPatternLength(e, id, len / 2, e); assert.deepEqual(of(short), [[len / 2 - 2, 2]]); assert.deepEqual(of(M.setPatternLength(short, id, len * 2, e)), [[len * 2 - 2, 2]]); assert.deepEqual(of(M.setPatternLength(short, id, len, e)), [[len - 2, 2]]);
+  const bad = { ...p, times: [...p.times, { id: 'x', t: 1, len: 0, k: 'stop' }, { id: 'y', t: 1, len: 1, k: 'half', p: [[2, 0], [1, 0]] }] }; assert.equal(M.checked(bad).times.length, 2);
+  assert.equal(E.change(p, p.times[0].id, x => ({ ...x })), p); const T0 = performance.now(); E.pieces({ t: 0, len: 300, k: 'stutter', d: 0.0625 }); assert.ok(performance.now() - T0 < 400);
+});
