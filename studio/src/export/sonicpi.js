@@ -643,6 +643,7 @@ function script(project, comfort) {
     ...Object.entries({ Title: project.title, Week: project.week, Genre: project.genre, BPM: num(project.bpm), Key: project.key, Meter: /bar\s*=/.test(project.meter) ? project.meter : `${project.meter} (bar = ${num(project.bar)} beats)` }).map(([k, v]) => `# ${k}: ${remark(v)}`),
     '#', '# Made with the 52songs studio: the song as it was in the page, edits included.', '# In the Sonic Pi app play it with  run_file "/full/path/to/song.rb"',
     ...stiff.length ? [`# Plucked strings cannot slide in Sonic Pi; their notes are straight here: ${stiff.join(', ')}`] : [], ...rough ? ['# Samples that slide go through the pitch shifter of Sonic Pi: a little rougher than in the page'] : [],
+    ...project.times?.length || project.clips.some(c => c.e) ? ['# Without the time effects of the page (stutters, tape stops, gates ...): Sonic Pi has nothing that plays them. They are in the MP3 file'] : [],
     ...silent.length ? [`# Left out, because they were silent in the page: ${silent.join(', ')}`] : [],
     '#', given(HOW_TO).replace(/PART|TRACK|ROW|BEAT|LOOP/g, w => ({ ROW: 'bass', BEAT: 8, LOOP: 'verse_a', ...part, ...row })[w]), '', `use_bpm ${num(project.bpm)}`, `use_random_seed ${parseInt(project.week, 10) || 1}`, 'use_debug false',
     `use_sched_ahead_time ${Math.ceil(0.5 + effects / 15)}   # seconds from Run to the first sound: time to set up ${effects} effects`,

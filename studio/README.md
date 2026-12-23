@@ -65,7 +65,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   tracks:   [{id, name, role, kind: "notes"|"drums", color, rows?: [names of the drum rows],
               voices: [voice], fx: [unit], vol?, mute?, solo?, tr?}],
   patterns: [{id, track, name, len, notes: [note]}],                  a loop
-  clips:    [{id, p, t, len, off?, bus?, g?, tr?, mute?, w?, cut?, h?}] }   a block: plays loop p from beat t for len beats
+  times:    [{id, t, len, k, track?, d?, a?, cy?, p?, v?}],   time effects, on one instrument or on the whole song: src/times.js, src/tune/README.md. Missing: none
+  clips:    [{id, p, t, len, off?, bus?, g?, tr?, mute?, w?, cut?, h?, e?}] }   a block: plays loop p from beat t for len beats. e: time effects on it, t from its start
 ```
 
 - **voice** `{len, row?, layers: [{y, m, amp, a, p?, dn?, dt?, c?}]}`: the sound of a note, recorded at length `len`. A layer is one
@@ -98,6 +99,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `theory.js` | keys, note names, bar:beat, grids |
 | `model.js` | undo history and every edit as a pure function `(project, ...) -> project`; packing; the list of changes in words |
 | `bend.js` | the pitch line of a note; pure |
+| `times.js` | time effects: stutter, tape stop, scratch, gate ...; pure |
 | `compile.js` | project -> timed sound events (`compile`), pure |
 | `session.js`, `engine.js` | events -> commands for the sound engine (SuperSonic: Sonic Pi's own synth server as WebAssembly) |
 | `player.js` | live playback: sends what comes next a little ahead, edits are heard from the next moment on |

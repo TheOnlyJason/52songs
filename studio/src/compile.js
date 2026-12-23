@@ -4,6 +4,7 @@
 // engine wants (tempo-scaled arguments in seconds). Format of a project: studio/README.md.
 
 import * as B from './bend.js';
+import { timed as timing } from './times.js';
 import { SOON } from './session.js';   // each of the two needs the other; neither before a function is called
 
 const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoise']);
@@ -127,7 +128,9 @@ function endings(clips, pats) {
  *   opts.pattern  play this pattern alone, once from beat 0 (the piano roll's own play mode)
  *   opts.clip     the block it is opened from: its effects, level and pitch apply
  *   opts.chase    also start notes that began before `from` and still sound there (playback from the middle of a chord)
- * Returns {spb, from, to, end, notes, insts}: `end` is the beat at which the last note has died away
+ *   opts.past     what sounded from this beat on is still known to the time effects (`from`, unless something else was playing before)
+ *   opts.plain    without the time effects
+ * Returns {spb, from, to, end, notes, insts, dips, times}: `end` is the beat at which the last note has died away
  *   notes: {t, end, track, unit, layers, clip, note, n, was?}   unit = effect target: a unit number (always on) or an instance key; was: {t, layers} of a note that began before `from`, as it began
  *   insts: {key, track, unit, up, t0, t1, a, ctl}         effects that must start at a given moment (sweeps, tempo-synced ones)
  * Muted tracks are included (the player mutes them live); muted clips are not.
@@ -169,7 +172,7 @@ export function compile(project, opts = {}) {
   const list = [...insts.values()].sort((a, b) => a.t0 - b.t0 || a.depth - b.depth);
   for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
   if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
-  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from) };
+  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from) };
 }
 
 /** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late. A glide that has begun goes on from where it is by then */

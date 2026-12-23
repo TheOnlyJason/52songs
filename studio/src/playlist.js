@@ -20,7 +20,7 @@ export class Playlist extends View {
   resized() { this.rowsFit(); this.head(); if (this.waiting) this.home(this.waiting); }
   rowsFit() {
     const touch = coarse(), small = low(); [this.mini, this.parts, this.bars] = short() ? [16, 27, 20] : touch ? [24, 34, 26] : small ? [18, 21, 19] : [24, 23, 21]; this.top = this.mini + this.parts + this.bars;
-    this.gutter = this.host.clientWidth < 560 ? 92 : 172; this.rowH = Math.min(Math.max((this.H - this.top) / this.rows, touch ? 46 : innerHeight < 760 ? 28 : 30), 64); this.strip = this.rowH < 36 ? 15 : 17;
+    this.gutter = this.host.clientWidth < 560 ? 92 : 172; this.rowH = Math.min(Math.max((this.H - this.top - this.bottom) / this.rows, touch ? 46 : innerHeight < 760 ? 28 : 30), 64); this.strip = this.rowH < 36 ? 15 : 17;
   }
   /** the grid in beats: chosen, or by the zoom */
   get grid() { const { app } = this, { snap } = app.state; return snap === 'auto' ? autoBeats(app.project, this.zx, coarse() ? 14 : 10) : gridBeats(app.project, snap); }
@@ -32,7 +32,7 @@ export class Playlist extends View {
   // ---- the names at the left: real buttons and sliders
   head() {
     const p = this.app.project, box = this.heads.firstChild, act = this.app.do; if (!p || !this.H) return;
-    Object.assign(this.heads.style, { top: `${this.top}px`, width: `${this.gutter}px`, height: `${this.H - this.top}px` }); this.heads.classList.toggle('small', this.gutter < 140);
+    Object.assign(this.heads.style, { top: `${this.top}px`, width: `${this.gutter}px`, height: `${this.H - this.top - this.bottom}px` }); this.heads.classList.toggle('small', this.gutter < 140);
     const ids = `${p.week} ${p.tracks.map(t => `${t.id} ${t.name} ${t.color}`)}`; if (this.headIds !== ids) {
       this.headIds = ids; box.replaceChildren(...p.tracks.map(t => {
         const el = document.createElement('div'); el.className = 'head'; el.style.setProperty('--c', t.color);
