@@ -37,8 +37,9 @@ export class Ghost {
     const x = l.rest || suggest(app.project, { pattern: w.pattern, clip: w.clip, bars: w.bars, idea: l.n }, { taste: this.taste() }); this.show(x && { ...x, q: w.q, pattern: w.pattern, clip: w.clip, week: app.state.week, was: w.notes });
   }
   taste() { const t = k => { const v = this.app.brain?.taste?.(k); return typeof v === 'number' && Number.isFinite(v) ? v : undefined; }; return { density: t('ghost.density') }; }
-  show(idea) { const was = this.idea; this.idea = idea; if (!was && !idea) return; this.view.measure(); this.dress(); if (this.heard && idea) this.replay(); if (idea && !was) this.hint(); }
-  hint() { try { if (this.told || localStorage.getItem(`${KEEP}/seen`)) return; localStorage.setItem(`${KEEP}/seen`, '1'); } catch { /* fine */ } this.told = true; if (this.seen) this.app.say(coarse() ? 'The light notes are an idea for the next bars. Keep puts them into your loop.' : 'The light notes are an idea for the next bars. Tab keeps them, Esc shows another.', null, 7000); }
+  show(idea) { const was = this.idea; this.idea = idea; if (!was && !idea) return; this.view.measure(); this.dress(); if (this.heard && idea) this.replay(); if (idea) this.hint(); }
+  /** once, what the light notes are; never in place of another message */
+  hint() { try { if (this.told || !this.seen || document.querySelector('#say.on') || localStorage.getItem(`${KEEP}/seen`)) return; localStorage.setItem(`${KEEP}/seen`, '1'); } catch { /* fine */ } this.told = true; this.app.say(coarse() ? 'The light notes are an idea for the next bars. Keep puts them into your loop.' : 'The light notes are an idea for the next bars. Tab keeps them, Esc shows another.', null, 7000); }
   /** at least a part of the ghost notes is on the screen */
   get seen() { const { idea, view: v } = this; if (!idea || !v.W || !v.host.offsetParent || !v.open || v.x(idea.at) > v.W - 24 || v.x(idea.at + idea.len) < v.gutter + 12) return false; const o = v.open; return idea.notes.some(n => { const y = v.y(o.drums ? n.row : v.rowOf(o, n)); return y > v.top - v.rowH / 2 && y < v.H - v.bottom - v.rowH / 2; }); }
 
