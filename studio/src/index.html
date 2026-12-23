@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="./style.css">
 <script>
 /* The song is asked for before main.js is there to ask for it. A wrong guess costs only this one request. */
-{ let last = ''; try { last = localStorage.getItem('52songs-studio/last') || ''; } catch {}
+{ const ahead = o => document.head.append(Object.assign(document.createElement('link'), o)); let last = ''; try { last = localStorage.getItem('52songs-studio/last') || ''; if (!localStorage.getItem('52songs-studio/seen')) ahead({ rel: 'modulepreload', href: './start.js' }); } catch {}
   const week = /week-(\d\d)$/.exec(location.hash)?.[1] || (last ? /^\d\d$/.exec(last)?.[0] : '01');
-  if (week) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: `./songs/w${week}.json` })); }
+  if (week) ahead({ rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: `./songs/w${week}.json` }); }
 </script>
 </head>
 <body>
@@ -18,6 +18,8 @@
   <h1>52songs studio</h1>
   <button id="pick" class="field" type="button" aria-haspopup="menu"><b id="pick-week">Week 1</b> <span id="pick-title">Loading the song</span></button>
   <button id="new-song" type="button">New song</button>
+  <span class="gap"></span>
+  <button id="find" class="field" type="button" aria-label="Find anything" aria-haspopup="dialog" title="Find a command, tool, instrument, section, song or setting by name (F)"></button>
   <span class="gap"></span>
   <button id="save" type="button" hidden></button>
   <div id="side" class="seg" role="radiogroup" aria-label="Version to hear and see"><button type="button" role="radio" data-v="mine">My version</button><button type="button" role="radio" data-v="original">Original</button></div>
