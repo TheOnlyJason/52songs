@@ -115,7 +115,7 @@ export class Recorder {
   async measure() {
     const { app } = this, pl = app.player; if (this.phase !== 'idle' || this.mic.state !== 'on') return null; this.be('test');
     try {
-      const e = await this.ready(); if (pl.playing) { pl.pause(); await wait(300); } clearTimeout(pl.sleep); const ear = await this.listen(); await wait(80); const zero = e.now() + 0.15 + e.lead(), beats = Array.from({ length: 8 }, (_, i) => 0.6 + i * 0.6); MARKS.forEach(m => this.play(e.ticks.mark, zero + m, 2e-4)); beats.forEach((b, i) => this.play(i % 4 ? e.ticks.low : e.ticks.high, zero + b, 0.7)); this.clicks = { zero, beats };
+      const e = await this.ready(); if (pl.playing) { pl.pause(); await wait(300); } clearTimeout(pl.sleep); const ear = await this.listen(); await wait(80); const zero = e.now() + 0.4 + e.lead(), beats = Array.from({ length: 8 }, (_, i) => 0.6 + i * 0.6); MARKS.forEach(m => this.play(e.ticks.mark, zero + m, 2e-4)); beats.forEach((b, i) => this.play(i % 4 ? e.ticks.low : e.ticks.high, zero + b, 0.7)); this.clicks = { zero, beats };
       for (let i = 0; i < 62; i++) { await wait(100); this.out(); if (this.mic.state !== 'on') break; } await ear.stop(); pl.idle(); const all = this.bridge(ear.got), mark = all && marksAt(all.song, MARKS, ear.got.rate); if (!all || mark === null) return { kind: 'nothing' };
       const a = all.mic[0], c = all.mic[1], x = c && sides(a, c) === 'right' ? c : a, res = roundTrip(x, beats.map(b => all.to(mark + b * ear.got.rate)), all.rate); if (res.kind === 'clicks') this.know(res.ms / 1000, 'clicks'); return res;
     } catch (err) { console.error(err); return { kind: 'nothing' }; } finally { this.clicks = null; this.be('idle'); }
