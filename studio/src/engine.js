@@ -27,7 +27,7 @@ export class Engine {
     const all = await synthdefs(), jobs = []; let done = 0;
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
-    ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', ...Object.keys(project.scale).map(defOf)].forEach(def);
+    ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', ...Object.keys(project.scale).map(defOf)].forEach(def);
     for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); job(from.then(x => { if (!x) { this.lost.add(s); return null; } return this.sc.loadSample(n, own ? x.slice(0) : x).then(() => { this.bufs[s] = n; this.lost.delete(s); }); })); }
     if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sc.loadSample(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);

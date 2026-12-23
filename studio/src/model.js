@@ -1,6 +1,7 @@
 // The project being edited: undo history, and every edit as a pure function (project, ...) -> project.
 // Projects are never changed in place; unchanged parts are shared between versions, so undo is cheap and `===` finds changes.
 import { isPitched, runOf } from './compile.js';
+import * as B from './bend.js';
 import { barBeat, barOf, noteName, parseKey } from './theory.js';
 
 const EPS = 1e-4;
@@ -166,7 +167,7 @@ export function freeName(p, track, name) {
   for (let k = 2; ; k++) if (!used.has(`${base} (${k})`)) return `${base} (${k})`;
 }
 /** the melody of a loop without its sounds: two loops with the same tune differ at most in the instrument */
-const tune = q => JSON.stringify([q.len, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1])]);
+const tune = q => JSON.stringify([q.len, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, ...(n.s ? [n.s] : [])])]);
 /**
  * Play these blocks with another track's instrument (melodic tracks only): each gets a copy of its loop on that track.
  * A block remembers in `h` where it comes from: {p: loop, bus: its effects, w}. Back on that instrument it sounds as it did, changes to its notes included.
@@ -247,7 +248,27 @@ export function rowNotes(p, id, which, rows) {
   }
   return out;
 }
-export const resizeNotes = (p, id, which, dl, min = 0.05) => edits(p, id, which, n => { const l = round(Math.max(n.l + dl, min)); return l === n.l ? n : { ...n, l }; });
+const bent = (n, s) => { const { s: _, ...rest } = n; return s ? { ...rest, s } : rest; };
+export const resizeNotes = (p, id, which, dl, min = 0.05) => edits(p, id, which, n => { const l = round(Math.max(n.l + dl, min)); return l === n.l ? n : bent({ ...n, l }, B.refit(n.s, n.l, l)); });
+/** the pitch line of notes (bend.js): fn(line or undefined, note) -> the new line, or nothing for a straight note. A note without a line of its own starts from the one its sound was composed with */
+export function bendNotes(p, id, which, fn) {
+  const voices = index(p).tracks.get(index(p).pats.get(id).track).voices;
+  return edits(p, id, which, n => { const s = B.tidy(fn(B.lineOf(voices[n.x || 0], n) || undefined, n), n.l) || (B.composed(voices[n.x || 0]) ? { p: [[0, 0]] } : undefined); return JSON.stringify(s) === JSON.stringify(n.s) ? n : bent(n, s); });
+}
+/** what comes after a note, for a slide into it: the nearest note that begins later, in chords the one at the same place from below. null: there is none */
+export function nextNote(q, n) {
+  const later = q.notes.filter(m => m.t > n.t + 0.03), t = later.length ? Math.min(...later.map(m => m.t)) : null; if (t === null) return null; const row = later.filter(m => m.t < t + 0.03).sort((a, b) => a.n - b.n), own = q.notes.filter(m => Math.abs(m.t - n.t) < 0.03).sort((a, b) => a.n - b.n);
+  return row[Math.min(own.findIndex(m => m.i === n.i), row.length - 1)] || null;
+}
+/** the end of every note slides to where the next one begins */
+export const slideNotes = (p, id, which, { take, curve } = {}) => { const q = index(p).pats.get(id); return bendNotes(p, id, which, (s, n) => { const m = nextNote(q, n); return m && Math.abs(m.n - n.n) > 0.01 ? B.SHAPES.end(s, n.l, { by: m.n - n.n, take, curve }) : s; }); };
+/** notes that follow each other become one that glides through their pitches and is struck once, as a gliding 808 is played. Returns [project, number of the note] */
+export function joinNotes(p, id, which, { take } = {}) {
+  const q = index(p).pats.get(id), s = ids(which), own = byTime(q.notes.filter(n => s.has(n.i))), [a, ...more] = own; if (!more.length || more.some((n, k) => n.t < own[k].t + 0.03)) return [p, null];
+  const len = round(Math.max(...own.map(n => n.t + n.l)) - a.t), pts = a.s?.p ? a.s.p.filter(x => x[0] < more[0].t - a.t) : [[0, 0]]; let up = pts.at(-1)?.[1] ?? 0; if (!pts.length) pts.push([0, 0]);
+  more.forEach((n, k) => { const at = n.t - a.t, w = Math.min(take ?? 0.25, (at - (own[k].t - a.t)) * 0.75), to = n.n - a.n; pts.push([at - w, up], [at, to + (n.s?.p?.[0]?.[1] ?? 0)]); for (const [t, y, c] of n.s?.p || []) if (t > 0.01) pts.push([at + t, to + y, ...(c === undefined ? [] : [c])]); up = pts.at(-1)[1]; });
+  const w = own.find(n => n.s?.v), v = w && [w.s.v[0] + w.t - a.t, ...w.s.v.slice(1)], one = bent({ ...a, l: len }, B.tidy({ p: pts, ...(v ? { v } : {}) }, len)), gone = new Set(more.map(n => n.i)); return [setNotes(p, id, q.notes.filter(n => !gone.has(n.i)).map(n => n.i === a.i ? one : n)), a.i];
+}
 export const velocity = (p, id, which, v) => edits(p, id, which, n => { const x = round(Math.min(Math.max(typeof v === 'function' ? v(n.v ?? 1, n) : v, 0.02), 2)); return x === (n.v ?? 1) ? n : { ...n, v: x }; });
 export const removeNotes = (p, id, which) => { const s = ids(which); return setNotes(p, id, index(p).pats.get(id).notes.filter(n => !s.has(n.i))); };
 /** which sound, effect slot and length a new note gets: like its nearest neighbour, or like the other hits of its row */
@@ -357,9 +378,9 @@ export function follow(a, b, [from, to]) {
 export const renameSection = (p, i, name) => ({ ...p, sections: p.sections.map((s, k) => k === i ? { ...s, name } : s) });
 
 // ---------------------------------------------------------------- saving
-/** smaller form for storage: notes as arrays [t, n, l, v, x, b, w, i] without trailing defaults (i: place in the list) */
-export const pack = p => ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map((n, k) => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', n.i ?? k]; for (const d of [k, '', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } return a; }) })) });
-export const unpack = p => !p.packed ? p : without({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(([t, n, l, v = 1, x = 0, b = 0, w = '', i], k) => ({ t, n, l, ...(v !== 1 ? { v } : {}), ...(x ? { x } : {}), ...(b ? { b } : {}), ...(w ? { w } : {}), i: i ?? k })) })) }, 'packed');
+/** smaller form for storage: notes as arrays [t, n, l, v, x, b, w, i, s] without trailing defaults (i: place in the list; s: the pitch line, where there is one) */
+export const pack = p => ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map((n, k) => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', n.i ?? k]; for (const d of [k, '', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } if (n.s) { const d = [0, 0, 0, 1, 0, 0, '', k]; while (a.length < 8) a.push(d[a.length]); a.push(n.s); } return a; }) })) });
+export const unpack = p => !p.packed ? p : without({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(([t, n, l, v = 1, x = 0, b = 0, w = '', i, s], k) => ({ t, n, l, ...(v !== 1 ? { v } : {}), ...(x ? { x } : {}), ...(b ? { b } : {}), ...(w ? { w } : {}), i: i ?? k, ...(s ? { s } : {}) })) })) }, 'packed');
 
 // a project from outside (a file, the database, this browser) may be damaged or made up: the page relies on all of this
 const num = (lo, hi) => x => typeof x === 'number' && x >= lo && x <= hi, int = (lo, hi) => x => Number.isInteger(x) && x >= lo && x <= hi, str = re => x => typeof x === 'string' && re.test(x);
@@ -374,7 +395,7 @@ const PROJECT = shape({
   week: str(/^(\d\d|o[a-z0-9]{6,12})$/), title: TEXT, bpm: num(20, 400), key: TEXT, meter: TEXT, bar: num(0.5, 16), length: LONG, src: TEXT, master: list(UNIT, 16), samples: every(SAMPLE), scale: every(list(SOUND, 99)),
   sections: list(shape({ name: TEXT, t: BEAT, len: LONG }, { i: int(0, 499), k: int(0, 1e6), m: int(0, 1) }), 500, 1),
   tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99) }), lines: LINES, sound: NAME, sounds: every(NAME) }), 64),
-  patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9) }), 20000) }), 5000),
+  patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9), s: B.valid }), 20000) }), 5000),
   clips: list(shape({ id: ID, p: ID, t: BEAT, len: BEAT }, { off: BEAT, w: BEAT, cut: int(0, 1), g: num(0, 20), tr: num(-99, 99), bus: list(int(-1, 63), 64), h: shape({ p: ID }, { bus: list(int(-1, 63), 64), w: BEAT }) }), 20000),
 }, { mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES }), brain: plain });
 /** the unpacked project, or an error if anything in it would break the page */
@@ -399,7 +420,7 @@ const mark = (o, what) => { if (!tones.has(o)) tones.set(o, hash(JSON.stringify(
 const prints = new WeakMap(), byId = (a, b) => a[0] < b[0] ? -1 : 1;
 function print(p) {
   if (!prints.has(p)) prints.set(p, JSON.stringify([p.bpm, p.key, p.length, p.mix || 0, p.sections.map(s => [s.name, s.t, s.len]), p.brain || 0, p.tracks.map(t => [t.id, t.vol ?? 1, t.tr || 0, Boolean(t.mute), Boolean(t.solo), t.name, ...SHAPING.map(k => t[k] || 0), tone(t), wet(t)]),
-    p.patterns.map(q => [q.id, q.track, q.name, q.len, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || ''])]).sort(byId),
+    p.patterns.map(q => [q.id, q.track, q.name, q.len, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', ...(n.s ? [n.s] : [])])]).sort(byId),
     p.clips.map(c => [c.id, c.p, c.t, c.len, c.off || 0, c.tr || 0, c.g ?? 1, Boolean(c.mute), c.bus || [-1]]).sort(byId)]));
   return prints.get(p);
 }
@@ -441,13 +462,13 @@ export function changes(a, b) {
   for (const o of a.tracks) if (!B.tracks.has(o.id)) out.push(`${o.name}: instrument removed`);
   /** loops: what is different in the notes of `q` against those of `o` */
   const notes = (o, q) => {
-    const was = new Map(o.notes.map(n => [n.i, n])), t = track(q.track), drums = t.kind === 'drums', kin = o.track === q.track, row = (u, n) => u.rows?.[rowOf(u, n)], ups = [], rows = []; let add = 0, len = 0, lev = 0, mv = 0, snd = 0;
+    const was = new Map(o.notes.map(n => [n.i, n])), t = track(q.track), drums = t.kind === 'drums', kin = o.track === q.track, row = (u, n) => u.rows?.[rowOf(u, n)], ups = [], rows = []; let add = 0, len = 0, lev = 0, mv = 0, snd = 0, line = 0;
     for (const n of q.notes) {
-      const w = was.get(n.i); was.delete(n.i); if (!w) { add++; continue; } if (w === n) continue; if (w.t !== n.t) mv++; if ((w.v ?? 1) !== (n.v ?? 1)) lev++;
+      const w = was.get(n.i); was.delete(n.i); if (!w) { add++; continue; } if (w === n) continue; if (w.t !== n.t) mv++; if (JSON.stringify(w.s) !== JSON.stringify(n.s)) line++; if ((w.v ?? 1) !== (n.v ?? 1)) lev++;
       const from = drums && row(A.tracks.get(o.track), w), to = drums && row(t, n); if (from !== to) { rows.push(`${from} to ${to}`); continue; } if (kin && (w.x || 0) !== (n.x || 0)) snd++; if (w.n !== n.n) ups.push({ by: round(n.n - w.n), names: `${noteName(w.n, key)} to ${noteName(n.n, key)}` }); if (w.l !== n.l) len++;
     }
     const by = new Map(); for (const u of ups) by.set(u.by, (by.get(u.by) || 0) + 1); const one = drums ? 'hit' : 'note', k = ups.length, tuned = drums || (by.size === 1 && k > 3) ? [...by].map(([d, n]) => `${n === q.notes.length && n > 1 ? `all ${n}` : n} ${one}${n === 1 ? '' : 's'} ${step(d)}`).join(', ') : `pitch ${few(ups.map(u => u.names))}`;
-    return [k && tuned, rows.length && `${count(rows.length, 'hit')} moved from ${few(rows)}`, snd && `${snd} with another sound`, mv && `${mv} moved in time`, add && `${add} added`, was.size && `${was.size} removed`, len && `${len} longer or shorter`, lev && `${lev} louder or softer`, q.len !== o.len && `loop ${beats(q.len)} long instead of ${+o.len.toFixed(2)}`, kin && q.name !== o.name && `renamed from ${name(o)}`].filter(Boolean);
+    return [k && tuned, rows.length && `${count(rows.length, 'hit')} moved from ${few(rows)}`, snd && `${snd} with another sound`, mv && `${mv} moved in time`, add && `${add} added`, was.size && `${was.size} removed`, len && `${len} longer or shorter`, lev && `${lev} louder or softer`, line && `pitch line of ${count(line, one)} changed`, q.len !== o.len && `loop ${beats(q.len)} long instead of ${+o.len.toFixed(2)}`, kin && q.name !== o.name && `renamed from ${name(o)}`].filter(Boolean);
   };
   /** the original loop behind a block that plays with another instrument now */
   const origin = c => { const q = c.h && A.pats.get(c.h.p); return q && q.track !== B.pats.get(c.p).track ? q : null; };
