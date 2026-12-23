@@ -12,6 +12,8 @@ for(const d of [3,6]) for (const [w,v] of [['01','Verse 1, Verse 2'],['12','Vers
 a('01-hook-5','01',['lift'],{ops:[lv('all',-5,'choruses')]}); a('12-hook-4','12',['lift'],{ops:[lv('all',-4,'choruses')]});
 // nobody hears it
 for(const [w,t,d] of [['01','guitar',24],['01','gang',18],['01','bass',24],['01','pad',12],['12','piano',18],['12','bell',24],['12','pad',26],['12','mum',24]]) a(`${w}-lost-${t}`,w,['lost'],{vol:{[t]:-d},lost:t});
+// one section out of line
+for(const [w,n,d] of [['01','Verse 2',4],['01','Chorus 2',-5],['01','Bridge',4],['12','Verse 2',-6],['12','Chorus 2',-4],['12','Pre-Chorus 1',4],['01','Verse 1',4]]) a(`${w}-jump-${n.replace(/\W/g,'')}${d}`,w,[n==='Bridge'?'?jump':'jump'],{ops:[lv('all',d,n)]});
 // limiter
 a('01-all+7','01',['limiter'],{ops:[],vol:Object.fromEntries('vocal harmony gang answer guitar pad bass drums fx'.split(' ').map(i=>[i,7]))}); a('12-all+8','12',['limiter'],{vol:Object.fromEntries('mum vocal box bell piano pad sub drums clock phone'.split(' ').map(i=>[i,8]))}); a('12-sub+12','12',['limiter'],{vol:{sub:12}}); a('01-drums+10','01',['limiter'],{vol:{drums:10}});
 // mud, harsh, dull, rumble, stereo

@@ -1,17 +1,21 @@
 // What to do about a finding: changes a mixing engineer would try, the gentlest first, each tried on what was heard (change.js) before the engine
 // renders the one that is offered. Pure. A change counts only when the trouble is gone or at least halved and nothing else gets worse.
-import { apply } from '../ops.js';
+import { apply, places } from '../ops.js';
 import { index } from '../model.js';
 import { facts } from '../brain/facts.js';
 import { MIDDLES } from './ear.js';
 import { foretell } from './change.js';
-import { nice, weigh } from './examine.js';
+import { nice, plainly, weigh } from './examine.js';
 import { inZone, measure } from './measure.js';
 
+/** sections in the words of the operations: by name where the name means just these, else as bars. `said`: how the person reads it */
+export function called(p, list) {
+  const names = [...new Set(list.map(s => plainly(s.name)))], bars = list.map(s => `${(s.bars ?? s)[0]}-${(s.bars ?? s)[1]}`).join(', '); let clear = false; try { const got = names.some(n => /[,()&+]|\band\b/.test(n)) ? [] : places(p, names.join(', ')); clear = got.length === list.length && list.every(s => got.some(g => g.name === s.name && Math.abs(g.from - p.sections[s.i].t) < 1e-3)); } catch { /* a name that reads as something else */ } return clear ? { bars: names.join(', '), said: names.join(', ') } : { bars, said: `bars ${bars.replaceAll('-', '–')}` };
+}
 const db = f => 20 * Math.log10(f), TOP = 1.6, half = x => Math.round(x * 2) / 2;
 /** operations with the settings of this song in mind; null: not possible */
 const kit = p => {
-  const t = id => index(p).tracks.get(id), name = id => t(id).name;
+  const t = id => index(p).tracks.get(id), name = id => id;
   return {
     t, name, level(id, d, bars) { const v = t(id).vol ?? 1; if (!bars && d > 0) d = Math.min(d, half(db(TOP / Math.max(v, 0.01)) - 0.25)); d = Math.max(Math.min(half(d), 20), -40); return Math.abs(d) < 0.5 ? null : { op: 'level', tracks: [name(id)], db: d, ...(bars ? { bars } : {}) }; },
     /** `d` dB more or less around a frequency than now; both bells in use for something else: null */
@@ -29,10 +33,10 @@ const some = l => l.filter(x => x && x.every(Boolean));   // a try is a list of 
 
 /** things to try for a problem of weigh(): [[operation, ...], ...] */
 export function tries(p, heards, x) {
-  const f = facts(p), k = kit(p), h = heards.find(q => q.key === x.key), m = measure(h, p, f), [a, b] = x.tracks, song = f.tracks.filter(t => m.tracks[t.id] && !t.mute), sections = kind => f.sections.filter(s => kind === 'hook' ? s.hook || s.kind === 'hook' : s.kind === kind).map(s => s.name).join(', ');
+  const f = facts(p), k = kit(p), h = heards.find(q => q.key === x.key), m = measure(h, p, f), [a, b] = x.tracks, song = f.tracks.filter(t => m.tracks[t.id] && !t.mute), sections = kind => { const l = f.sections.filter(s => kind === 'hook' ? s.hook || s.kind === 'hook' : s.kind === kind); return l.length ? called(p, l) : null; };
   switch (x.kind) {
     case 'clash': {
-      const kit_ = f.tracks.find(t => t.id === b), by = `${kit_.name}: ${index(p).tracks.get(b).rows[f.drums.kick]}`, has = index(p).tracks.get(a).duck, make = d => !has || has.by === b ? { op: 'duck', tracks: [k.name(a)], by, db: Math.min(d + (has?.db || 0), 24), ms: Math.max(has?.ms || 0, 160) } : null;
+      const kit_ = f.tracks.find(t => t.id === b), by = `${kit_.id}: ${index(p).tracks.get(b).rows[f.drums.kick]}`, has = index(p).tracks.get(a).duck, make = d => !has || has.by === b ? { op: 'duck', tracks: [k.name(a)], by, db: Math.min(d + (has?.db || 0), 24), ms: Math.max(has?.ms || 0, 160) } : null;
       return some([...k.back(a, x.hz, 1).map(o => [o]), ...k.fader(a, 1).map(o => [o]), [make(4)], [make(6)], [k.bell(a, x.hz, -4, 1.4)], [make(9)], [make(12)], [make(9), k.level(a, -2)], [make(9), k.bell(a, x.hz, -5, 1.4)], [make(12), k.level(a, -4)], [make(12), k.level(a, -6)]]);
     }
     case 'masked': {
@@ -40,7 +44,7 @@ export function tries(p, heards, x) {
       return some([...k.back(a, 2500, -1).map(o => [o]), ...k.back(a, hz, -1).map(o => [o]), ...k.fader(a, -1).map(o => [o]), ...rivals.flatMap(id => [...k.back(id, hz, 1), ...k.fader(id, 1)]).map(o => [o]), ...up, [k.bell(a, 2500, 4)], [k.bell(a, 2500, 6), k.level(a, 3)], ...aside]);
     }
     case 'lift': {
-      const hooks = sections('hook'), verses = sections('verse'), all = ['all'], need = x.aim + 0.8 - x.value, by = (d, bars) => ({ op: 'level', tracks: all, db: half(d), bars }), n = Math.max(half(need + 0.25), 1); if (!hooks || !verses) return [];
+      const hooks = sections('hook'), verses = sections('verse'), all = ['all'], need = x.aim + 0.8 - x.value, by = (d, bars) => ({ op: 'level', tracks: all, db: half(d), ...bars }), n = Math.max(half(need + 0.25), 1); if (!hooks || !verses) return [];
       return some([[by(n, hooks)], [by(-n, verses)], [by(n / 2, hooks), by(-n / 2, verses)], [by(n / 3, hooks), by(-n * 2 / 3, verses)], [by(n * 0.6, hooks), by(-n * 0.7, verses)]]);
     }
     case 'lost': { const near = m.tracks[a], hz = MIDDLES[near.sum.reduce((top, v, i) => v * (MIDDLES[i] > 150) > near.sum[top] * (MIDDLES[top] > 150) ? i : top, 0)]; return some([...k.fader(a, -1).map(o => [o]), ...[3, 4, 6, 9, 12, 16, 20].map(d => [k.level(a, d)]), [k.level(a, 4), k.bell(a, Math.min(Math.max(hz, 600), 3000), 6)], [k.level(a, 4), k.bell(a, 2000, 9)]]); }
@@ -53,7 +57,7 @@ export function tries(p, heards, x) {
       return some([...who.flatMap(q => k.back(q.id, q.hz, 1)).map(o => [o]), ...k.fader(one.id, 1).map(o => [o]), ...[3, 5, 7, 9, 12].map(d => [cut(one, d)]), ...(who[1] ? [4, 7, 10].map(d => [cut(one, d), cut(who[1], d)]) : []), ...[3, 5, 8].map(d => [k.level(one.id, -d)]), ...(who[1] ? [[cut(one, 8), k.level(one.id, -4), cut(who[1], 6)]] : [])]);
     }
     case 'dull': {
-      const closed = song.flatMap(t => k.back(t.id, 4000, -1).slice(0, 1)), high = Object.entries(m.tracks).filter(([, t]) => !t.silent).map(([id, t]) => [id, t.sum.reduce((s, v, i) => s + (MIDDLES[i] > 1200 ? v : 0), 0)]).sort((q, r) => r[1] - q[1]).slice(0, 3).map(q => q[0]);
+      const closed = song.flatMap(t => k.back(t.id, 4000, -1).slice(0, 1)), high = Object.entries(m.tracks).filter(([, t]) => !t.silent).map(([id, t]) => [id, t.sum.reduce((s, v, i) => s + (MIDDLES[i] > 1200 ? v : 0), 0)]).sort((q, r) => r[1] - q[1]).slice(0, 3).map(q => q[0]); if (!high.length) return [];
       return some([...(closed.length ? [closed] : []), ...[3, 5, 7, 9, 12].flatMap(d => [[k.shelf(high[0], 'high', 3000, d)], high.map(id => k.shelf(id, 'high', 3000, d))]), song.map(t => k.shelf(t.id, 'high', 3000, 9))]);
     }
     case 'boomy': return some([...k.back(a, x.hz, 1).map(o => [o]), ...k.fader(a, 1).map(o => [o]), ...[2, 3, 4, 6, 8, 10, 12].map(d => [k.level(a, -d)]), ...(b ? [3, 6, 9].map(d => [k.level(a, -d), k.level(b, -d)]) : [])]);
@@ -67,7 +71,7 @@ export function tries(p, heards, x) {
 }
 /** how much a try changes: the price of a fix. Taking back one's own setting is cheap */
 const price = ops => ops.reduce((s, o) => s + (o.back ? 0.02 : o.op === 'level' ? Math.abs(o.db) * (o.tracks[0] === 'all' ? 0.012 : 0.03) : o.op === 'duck' ? o.db * 0.02 : o.op === 'eq' ? 0.03 + Math.abs(o.step ?? 4) * 0.018 : 0.05), 0);
-export const plain = ops => ops.map(({ back, step, ...o }) => o);
+export const plain = ops => ops.map(({ back, step, said, ...o }) => o);
 /** is a problem gone (or halved), and has nothing else got worse? before, after: from weigh(); returns how much better the whole is, or null.
  *  among: one step of many. A trouble may hide another (loud guitars, a chorus that is too soft without them): what comes to light is mended next */
 export function better(id, before, after, among = false) {
@@ -76,9 +80,9 @@ export function better(id, before, after, among = false) {
 }
 /** the operations in words for the person: "Turn Bass down 4 dB" */
 export function words(p, ops) {
-  const f = facts(p), all = l => l[0] === 'all', name = l => all(l) ? 'everything' : l.join(', ').replace(/, ([^,]*)$/, ' and $1'), had = o => index(p).tracks.get(f.tracks.find(t => t.name === o.tracks[0])?.id)?.strip || {}, size = d => `${Math.round(Math.abs(d) * 10) / 10} dB`, at = hz => hz >= 1000 ? `${Math.round(hz / 100) / 10} kHz` : `${hz} Hz`;
+  const f = facts(p), all = l => l[0] === 'all', id = x => f.tracks.find(t => t.id === x || t.name === x), name = l => all(l) ? 'everything' : l.map(x => id(x)?.name ?? x).join(', ').replace(/, ([^,]*)$/, ' and $1'), had = o => index(p).tracks.get(id(o.tracks[0])?.id)?.strip || {}, size = d => `${Math.round(Math.abs(d) * 10) / 10} dB`, at = hz => hz >= 1000 ? `${Math.round(hz / 100) / 10} kHz` : `${hz} Hz`;
   const say = (o, n = name(o.tracks)) => {
-    if (o.op === 'level') return `Turn ${n} ${o.db > 0 ? 'up' : 'down'} ${size(o.db)}${o.bars ? ` in ${o.bars.replace(/, ([^,]*)$/, ' and $1')}` : ''}`; if (o.op === 'pan') return o.to ? `Move ${n} to ${Math.abs(o.to)} % ${o.to < 0 ? 'left' : 'right'}` : `Put ${n} in the middle`; if (o.op === 'duck') return `${n}: ${size(o.db)} quieter for a moment at every ${o.by.split(':').pop().trim().toLowerCase()}`;
+    if (o.op === 'level') return `Turn ${n} ${o.db > 0 ? 'up' : 'down'} ${size(o.db)}${o.bars ? ` in ${(o.said || o.bars).replace(/, ([^,]*)$/, ' and $1')}` : ''}`; if (o.op === 'pan') return o.to ? `Move ${n} to ${Math.abs(o.to)} % ${o.to < 0 ? 'left' : 'right'}` : `Put ${n} in the middle`; if (o.op === 'duck') return `${n}: ${size(o.db)} quieter for a moment at every ${o.by.split(':').pop().trim().toLowerCase()}`;
     const s = had(o); if (o.kind === 'high cut') return o.hz ? `Cut ${n} above ${at(o.hz)}` : `Switch off the high cut of ${n}`; if (o.kind === 'low cut') return o.hz ? `Cut ${n} below ${at(o.hz)}` : `Switch off the low cut of ${n}`;
     const old = o.kind === 'bell' ? ['a', 'b'].map(k => s[k]).find(b => b && Math.abs(Math.log2(b[0] / o.hz)) < 0.34)?.[1] || 0 : s[o.kind.split(' ')[0]]?.[1] || 0, d = o.db - old, place = o.kind === 'bell' ? `around ${at(o.hz)}` : o.kind === 'low shelf' ? `below ${at(o.hz)}` : `above ${at(o.hz)}`; return d < 0 ? `Take ${size(d)} out of ${n} ${place}` : `Give ${n} ${size(d)} more ${place}`;
   };
@@ -92,6 +96,6 @@ export function words(p, ops) {
 export async function remedy(p, heards, x, notes, { wait = async () => {}, own = true, among = false } = {}) {
   const before = weigh(p, heards, notes); let best = null; for (const ops of tries(p, heards, x)) {
     if (!own && ops.some(o => o.back)) continue; await wait(); const cost = price(ops); if (best?.gone && best.cost <= cost) continue; const r = apply(p, plain(ops)); if (r.failed.length || r.project === p || r.done.some(d => /as loud as it goes/.test(d.text))) continue; const next = heards.map(h => foretell(h, p, r.project)), after = weigh(r.project, next, notes), gain = better(x.id, before, after, among); if (gain === null) continue;
-    const gone = !weigh(r.project, next, notes, x.kind).some(q => q.id === x.id), worth = Math.min(gain, 3) - cost; if (!best || (gone && !best.gone) || (gone === best.gone && worth > best.worth)) best = { ops: plain(ops), project: r.project, heards: next, after, worth, cost, gone };
-  } return best && { ...best, title: words(p, best.ops) };
+    const gone = !weigh(r.project, next, notes, x.kind).some(q => q.id === x.id), worth = Math.min(gain, 3) - cost; if (!best || (gone && !best.gone) || (gone === best.gone && worth > best.worth)) best = { ops: plain(ops), long: ops, project: r.project, heards: next, after, worth, cost, gone };
+  } return best && { ...best, title: words(p, best.long) };
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import test from 'node:test';
 import { apply } from '../../src/ops.js'; import { prepare } from '../../src/model.js'; import { facts } from '../../src/brain/facts.js';
 import { BANDS, LOUD, bandOf, course, db, hear, loudness, spread } from '../../src/doctor/ear.js'; import { foretell, through } from '../../src/doctor/change.js'; import { KICK, beside, heardFrom, hits, stretches, wayOut } from '../../src/doctor/stretch.js';
-import { hardest, examine, weigh } from '../../src/doctor/examine.js'; import { better, remedy, words } from '../../src/doctor/remedy.js'; import { measure } from '../../src/doctor/measure.js';
+import { hardest, examine, weigh } from '../../src/doctor/examine.js'; import { better, remedy, words } from '../../src/doctor/remedy.js'; import { jumps, medley, settle } from '../../src/doctor/survey.js'; import { measure } from '../../src/doctor/measure.js';
 const RATE = 44100, song = w => prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), near = (a, b, d, m) => assert.ok(Math.abs(a - b) <= d, `${m}: ${a} instead of ${b}`), sine = (hz, amp, secs = 1) => Float32Array.from({ length: secs * RATE }, (_, i) => amp * Math.sin(2 * Math.PI * hz * i / RATE)), sum = l => l.reduce((a, b) => a + b, 0);
 
 test('the ear: level and place of a tone, both sides, silence, loudness', () => {
@@ -37,6 +37,12 @@ test('faults are found where they are, and the fix that is offered removes them'
 test('what counts as better, and aims in words', () => {
   const x = (id, score) => ({ id, score }); assert.equal(better('a', [x('a', 1)], [x('a', 0.8)]), null, 'not even halved'); assert.equal(better('a', [x('a', 1)], [x('b', 0.5)]), null, 'something else gets worse'); assert.equal(better('a', [x('a', 1), x('b', 0.5)], []), 1.5);
   assert.ok(hardest([{ text: 'The hook should hit hardest' }])); assert.ok(!hardest([{ text: 'The hook should not be loud' }])); assert.ok(!hardest([{ text: 'Loud guitars' }])); assert.ok(!hardest([]));
+});
+test('sections beside each other: pieces of all of them, and which one falls out of line', () => {
+  for (const w of ['01', '12']) {
+    const p = song(w), { project, places } = medley(p), n = places.length, loud = places.map(s => s.hook ? -13 : s.kind === 'verse' ? -17 : -15); assert.ok(n >= 9); assert.ok(places.at(-1).to * 60 / p.bpm < 100); for (const c of project.clips) assert.ok(places.some(s => c.t >= s.from - 1e-3 && c.t + c.len <= s.to + 1e-3), 'no block sticks out of its piece'); assert.deepEqual(jumps(p, places, loud), []);
+    const k = places.findIndex(s => /Verse 2/.test(s.name)), out = jumps(p, places, loud.map((x, i) => i === k ? x + 6 : x)); assert.equal(out.length, 1); assert.match(out[0].title, /^Verse 2 is \d/); const fix = settle(p, out[0]); assert.match(fix.title, /down .* dB in Verse 2$/); assert.ok(fix.project !== p); const c = places.findIndex(s => /Chorus 2/.test(s.name) && s.hook); assert.match(jumps(p, places, loud.map((x, i) => i === c ? x - 5 : x))[0].title, /^Chorus 2 is 5 dB quieter/);
+  }
 });
 test('every fix has words that a person understands', () => {
   const p = song('01'), w = (...o) => words(p, o); assert.equal(w({ op: 'level', tracks: ['Bass'], db: -4 }), 'Turn Bass down 4 dB'); assert.equal(w({ op: 'level', tracks: ['all'], db: 2, bars: 'Chorus 1, Chorus 2, Chorus 3' }), 'Turn everything up 2 dB in Chorus 1, Chorus 2 and Chorus 3'); assert.equal(w({ op: 'duck', tracks: ['Bass'], by: 'Drums: Kick', db: 6, ms: 160 }), 'Bass: 6 dB quieter for a moment at every kick');
