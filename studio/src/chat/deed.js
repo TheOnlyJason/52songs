@@ -10,6 +10,8 @@ function fader(before, by, name, where) {
   const after = clamp(before * 10 ** (by / 20), 0, Math.max(TOP, before)), got = 20 * Math.log10(after / before); if (Math.abs(got) < 0.05) return { said: `${name} is as loud as it goes` };
   return { after: M.round(after), text: `${name}${where}: ${dB(got)} ${by > 0 ? 'louder' : 'quieter'}${Math.abs(got) < Math.abs(by) - 0.05 ? ', as loud as it goes' : ''}` };
 }
+/** how much louder or quieter it really got: a level stops at its limit */
+function reached(pairs, by) { const l = pairs.filter(([a]) => a > 0).map(([a, b]) => 20 * Math.log10(b / a)); if (!l.length) return ''; const lo = Math.min(...l.map(Math.abs)), hi = Math.max(...l.map(Math.abs)); if (hi < 0.05) return null; return `${lo < Math.abs(by) - 0.05 ? `${dB(lo) === dB(hi) ? dB(hi) : `${dB(lo).replace(' dB', '')} to ${dB(hi)}`} ${by > 0 ? 'louder, as loud as it goes' : 'quieter'}` : `${dB(by)} ${by > 0 ? 'louder' : 'quieter'}`}`; }
 function roomier(p, t, dir, size) {
   const own = t.fx.findIndex(u => /verb/.test(u.fx) && u.a.mix !== undefined), slot = slotsOf(p, t.id).find(u => u.fx === 'studio_reverb' && !u.off), change = mix => ({ ...p, tracks: p.tracks.map(k => k.id === t.id ? { ...k, fx: k.fx.map((u, i) => i === own ? { ...u, a: { ...u.a, mix } } : u) } : k) }), now = slot ? slot.a.mix : own >= 0 ? t.fx[own].a.mix : 0;
   if (dir === 'off') { if (!now) return same(`${t.name} has no reverb`); let q = own >= 0 ? change(0) : p; if (slot) q = removeEffect(q, t.id, slot.i); return { project: q, text: `${t.name}: no reverb any more` }; }
@@ -28,6 +30,7 @@ export function carried(p, it, sel = {}) {
   const done = (project, text) => project === p ? same('That is how it is already') : { project, text }, uses = notes ? x.uses.get(sel.pattern)?.length || 0 : 0, shared = uses > 1 ? `, in all ${uses} places where this loop plays` : '';
   if (blocks && !chosen.length && it.act !== 'repeat' && it.act !== 'remove') return null; if (!bars && !blocks && !notes && ['level', 'mute', 'unmute', 'pitch'].includes(it.act)) return null;
 
+  if (Array.isArray(it.where) && it.where.some(w => p.sections.filter(s => s.name === w).length > 1)) return null;
   if (bars && bars !== 'all' && !every && ['level', 'mute', 'unmute', 'pitch'].includes(it.act)) { const spans = places(p, bars); if (!who.some(t => (x.lanes.get(t.id) || []).some(c => spans.some(k => c.t < k.to - 1e-3 && c.t + c.len > k.from + 1e-3)))) return same(`${name}: silent there anyway`); }
   if (it.row !== undefined) {
     const [t] = who, row = t.rows.indexOf(it.row), s = rowSettings(t, row); if (it.act === 'level') { const f = fader(s.vol, up * (it.db || STEP[it.size] || 3), it.row, ''); return f.said ? same(f.said) : done(setRow(p, t.id, row, { vol: f.after }), f.text); }
@@ -35,29 +38,30 @@ export function carried(p, it, sel = {}) {
   }
   switch (it.act) {
     case 'level': {
-      const by = up * (it.db || STEP[it.size] || 3), f = 10 ** (by / 20); if (notes) return done(M.velocity(p, sel.pattern, sel.notes, v => v * f), `${n(sel.notes.length, who[0].kind === 'drums' ? 'hit' : 'note')}: ${dB(by)} ${by > 0 ? 'louder' : 'quieter'}${shared}`);
-      if (blocks) return done(M.setClips(p, chosen, c => ({ ...c, g: M.round(clamp((c.g ?? 1) * f, 0, Math.max(TOP, c.g ?? 1))) })), `${n(chosen.length, 'block')} of ${name}: ${dB(by)} ${by > 0 ? 'louder' : 'quieter'}`);
+      const by = up * (it.db || STEP[it.size] || 3), f = 10 ** (by / 20); if (notes) { const q = M.velocity(p, sel.pattern, sel.notes, v => v * f), v = (r, i) => M.index(r).pats.get(sel.pattern).notes.find(k => k.i === i).v ?? 1, got = reached(sel.notes.map(i => [v(p, i), v(q, i)]), by), what = n(sel.notes.length, who[0].kind === 'drums' ? 'hit' : 'note'); return got === null ? same(`${what}: as loud as it goes`) : done(q, `${what}: ${got}${shared}`); }
+      if (blocks) { const q = M.setClips(p, chosen, c => ({ ...c, g: M.round(clamp((c.g ?? 1) * f, 0, Math.max(TOP, c.g ?? 1))) })), g = (r, id) => M.index(r).clips.get(id).g ?? 1, got = reached(chosen.map(id => [g(p, id), g(q, id)]), by), what = `${n(chosen.length, 'block')} of ${name}`; return got === null ? same(`${what}: as loud as it goes`) : done(q, `${what}: ${got}`); }
       if (every && bars === 'all') { const g = fader(p.mix?.vol ?? 1, by, 'The whole song', ''); return g.said ? same(g.said) : done(setChannel(p, MIX, { vol: g.after }), g.text); } if (who.length === 1 && bars === 'all') { const [t] = who, g = fader(t.vol ?? 1, by, t.name, ''); return g.said ? same(g.said) : done(M.setTrack(p, t.id, { vol: g.after }), g.text); }
-      return ops({ op: 'level', tracks: every ? 'all' : who.map(t => t.name), bars, db: by });
+      return ops({ op: 'level', tracks: every ? 'all' : who.map(t => `#${t.id}`), bars, db: by });
     }
     case 'tempo': { const f = 1 + (RUSH[it.size] || 0.06), to = it.bpm || (it.by ? p.bpm + (it.dir === 'faster' ? it.by : -it.by) : Math.round(it.dir === 'faster' ? Math.max(p.bpm * f, p.bpm + 1) : Math.min(p.bpm / f, p.bpm - 1))); return to < 40 || to > 260 ? same('The tempo can be 40 to 260 beats per minute') : done(M.setSong(p, { bpm: to }), `Tempo: ${p.bpm} to ${to} BPM`); }
     case 'mute': case 'unmute': {
       const on = it.act === 'mute'; if (notes) return null; if (blocks) return done(M.setClips(p, chosen, { mute: on }), `${n(chosen.length, 'block')} of ${name}: ${on ? 'muted' : 'no longer muted'}`);
-      if (!on && bars === 'all') { const quiet = who.filter(t => t.mute); return quiet.length ? done(quiet.reduce((q, t) => M.setTrack(q, t.id, { mute: false }), p), `${quiet.map(t => t.name).join(', ')}: no longer muted`) : same(every ? 'Nothing is muted' : `${name}: not muted`); } return ops({ op: 'mute', tracks: who.map(t => t.name), bars, on });
+      if (!on && bars === 'all') { const quiet = who.filter(t => t.mute); return quiet.length ? done(quiet.reduce((q, t) => M.setTrack(q, t.id, { mute: false }), p), `${quiet.map(t => t.name).join(', ')}: no longer muted`) : same(every ? 'Nothing is muted' : `${name}: not muted`); } return ops({ op: 'mute', tracks: who.map(t => `#${t.id}`), bars, on });
     }
-    case 'solo': { if (it.where !== 'song') { const others = p.tracks.filter(t => !who.includes(t)).map(t => t.name); return !bars || !others.length ? null : alone(p, others, bars, name); } return done(p.tracks.reduce((q, t) => Boolean(t.solo) === who.includes(t) ? q : M.setTrack(q, t.id, { solo: who.includes(t) }), p), `Only ${name} can be heard now`); }
+    case 'solo': { if (it.where !== 'song') { const others = p.tracks.filter(t => !who.includes(t)).map(t => `#${t.id}`); return !bars || !others.length ? null : alone(p, others, bars, name); } return done(p.tracks.reduce((q, t) => Boolean(t.solo) === who.includes(t) ? q : M.setTrack(q, t.id, { solo: who.includes(t) }), p), `Only ${name} can be heard now`); }
     case 'unsolo': return p.tracks.some(t => t.solo) ? done(p.tracks.reduce((q, t) => t.solo ? M.setTrack(q, t.id, { solo: false }) : q, p), 'All instruments can be heard again') : same('Nothing is on solo');
     case 'pitch': {
-      const by = it.semitones; if (notes) return done(M.pitchNotes(p, sel.pattern, sel.notes, v => v + by), `${n(sel.notes.length, 'note')}: ${M.step(by)}${shared}`); if (blocks) return done(M.transposeClips(p, chosen, by), `${n(chosen.length, 'block')} of ${name}: ${M.step(by)}`);
-      if (every && bars === 'all') return Math.abs(by) > 12 ? null : ops({ op: 'key', by }); const l = who.filter(t => t.kind === 'notes'); return !l.length || (!every && l.length < who.length) ? null : ops({ op: 'transpose', tracks: l.map(t => t.name), bars, by });
+      const by = it.semitones; if ((notes || blocks) && who.some(t => t.kind !== 'notes') && !(every && who.some(t => t.kind === 'notes'))) return null; if (notes) return done(M.pitchNotes(p, sel.pattern, sel.notes, v => v + by), `${n(sel.notes.length, 'note')}: ${M.step(by)}${shared}`); if (blocks) return done(M.transposeClips(p, chosen, by), `${n(chosen.length, 'block')} of ${name}: ${M.step(by)}`);
+      if (every && bars === 'all') return Math.abs(by) > 12 ? null : ops({ op: 'key', by }); const l = who.filter(t => t.kind === 'notes'); return !l.length || (!every && l.length < who.length) ? null : ops({ op: 'transpose', tracks: l.map(t => `#${t.id}`), bars, by });
     }
-    case 'repeat': { if (it.what !== 'selection') return ops({ op: 'repeat_section', section: it.what }); if (sel.kind === 'section') return ops({ op: 'repeat_section', section: sel.section }); return blocks ? done(M.duplicateClips(p, sel.ids, M.spanOf(p, sel.ids))[0], `${n(sel.ids.length, 'block')} repeated right behind`) : null; }
+    case 'repeat': { if (it.what !== 'selection') return ops({ op: 'repeat_section', section: it.what }); if (sel.kind === 'section') return ops({ op: 'repeat_section', section: sel.section }); if (!blocks) return null; const [q, made] = M.duplicateClips(p, sel.ids, M.spanOf(p, sel.ids)), under = M.beneath(q, made).length; return done(under ? M.clearBeneath(q, made) : q, `${n(sel.ids.length, 'block')} repeated right behind${under ? ', in place of what was there' : ''}`); }
     case 'remove': {
-      if (it.what === 'instrument') return ops(...who.map(t => ({ op: 'remove_track', track: t.name }))); if (it.what !== 'selection') return ops({ op: 'remove_section', section: it.what }); if (sel.kind === 'section') return ops({ op: 'remove_section', section: sel.section });
+      if (it.what === 'instrument' && who.length >= p.tracks.length) return same('It is the only instrument'); if (it.what !== 'instrument' && !blocks && !notes && p.sections.length < 2) return same('It is the only section');
+      if (it.what === 'instrument') return ops(...who.map(t => ({ op: 'remove_track', track: `#${t.id}` }))); if (it.what !== 'selection') return ops({ op: 'remove_section', section: it.what }); if (sel.kind === 'section') return ops({ op: 'remove_section', section: sel.section });
       return blocks ? done(M.removeClips(p, sel.ids), `${n(sel.ids.length, 'block')} removed`) : notes ? done(M.removeNotes(p, sel.pattern, sel.notes), `${n(sel.notes.length, 'note')} removed${shared}`) : null;
     }
-    case 'reverb': { let q = p; const l = []; for (const t of who) { const r = roomier(q, M.index(q).tracks.get(t.id), it.dir, it.size); if (r.project) { q = r.project; l.push(r.text); } else if (who.length === 1) return r; } return done(q, l.join('; ')); }
-    case 'sound': return ops({ op: 'sound', track: who[0].name, ...(it.row ? { row: it.row } : {}), sound: it.sound });
+    case 'reverb': { let q = p; const l = []; for (const t of who) { const r = roomier(q, M.index(q).tracks.get(t.id), it.dir, it.size); if (r.project) { q = r.project; l.push(r.text); } else if (who.length === 1) return r; } return done(q, `${l.join('; ')}${sel.kind && sel.kind !== 'track' ? ', in the whole song' : ''}`); }
+    case 'sound': return ops({ op: 'sound', track: `#${who[0].id}`, ...(it.row ? { row: it.row } : {}), sound: it.sound });
     default: return null;
   }
 }

@@ -10,15 +10,18 @@ const button = (text, run, cls = '') => { const b = el('button', cls, text); b.t
 export class Spot {
   constructor(app, chat) { this.app = app; this.chat = chat; this.box = null; app.on(what => { if (!this.box) return; if (what.has('week')) this.close(); else if (what.has('project') || what.has('sel') || what.has('notes') || what.has('loop')) this.label(); }); }
   open(about = null) {
-    const { app } = this; if (!app.project) return; this.close(); hush(); this.about = about; this.back = document.activeElement; const box = this.box = el('form', 'spot'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Say what you want');
+    const { app } = this, s = about?.section === undefined ? null : app.project?.sections[about.section]; if (!app.project) return; this.close(); hush(); this.chat()?.deafen(); this.about = s ? { name: s.name, k: s.k || 0 } : about; this.last = null; this.back = document.activeElement; const box = this.box = el('form', 'spot'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Say what you want');
     this.what = el('div', 'spot-what'); const shut = button('', () => this.close(), 'ic'); shut.innerHTML = icon('close'); shut.setAttribute('aria-label', 'Close'); const top = el('div', 'spot-top'); top.append(this.what, shut);
     this.field = el('input'); this.field.type = 'text'; this.field.maxLength = 1000; this.field.autocomplete = 'off'; this.field.placeholder = 'What should be different?'; this.field.setAttribute('aria-label', 'What should be different?'); const go = el('button', 'main', 'Do it'); go.type = 'submit'; const row = el('div', 'spot-row'); row.append(this.field, go);
     this.said = el('p', 'spot-said'); this.said.hidden = true; this.quick = el('div', 'spot-quick'); box.append(top, row, this.said, this.quick); box.onsubmit = e => { e.preventDefault(); this.run(this.field.value); };
     box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.close(); } }); document.body.append(box); this.outside = e => { if (!box.contains(e.target)) this.close(false); }; setTimeout(() => { if (this.box === box) addEventListener('pointerdown', this.outside, true); });
     this.label(); this.place(); this.field.focus({ preventScroll: true });
   }
+  /** the section or instrument from the menu, wherever it is by now; null once it is gone */
+  place_(about = this.about) { const { app } = this; if (about?.name !== undefined) { const i = app.project.sections.findIndex(x => x.name === about.name && (x.k || 0) === about.k); return i < 0 ? null : { section: i }; } return about?.track && !app.index.tracks.has(about.track) ? null : about; }
   label() {
-    if (this.about?.section !== undefined && !this.app.project.sections[this.about.section] || this.about?.track && !this.app.index.tracks.has(this.about.track)) this.about = null; this.meant = meantBy(this.app, this.about); this.what.textContent = this.meant.a.kind === 'song' ? 'The whole song' : this.meant.a.label;
+    if (this.last?.changed && this.app.model.project !== this.last.changed) { this.last = null; this.said.querySelectorAll('button').forEach(b => b.remove()); }   // something else has happened since: neither can be undone on its own any more
+    this.meant = meantBy(this.app, this.place_()); this.what.textContent = this.meant.a.kind === 'song' ? 'The whole song' : this.meant.a.label;
     this.quick.replaceChildren(...usual(this.app, this.meant).map(t => button(t, () => this.run(t))));
   }
   /** under what is meant, or above it, and always where it can be seen */
@@ -31,21 +34,23 @@ export class Spot {
     const h = box.offsetHeight, high = coarse() ? Math.max(innerHeight * 0.55, h + 16) : innerHeight, y = foot + 8 + h <= high - 8 ? foot + 8 : top - 8 - h >= 8 ? Math.min(top - 8 - h, high - h - 8) : high - h - 8; Object.assign(box.style, { left: `${Math.min(Math.max(x, 8), innerWidth - w - 8)}px`, top: `${Math.max(y, 8)}px` });   // the keyboard of a phone takes the lower half
   }
   run(words) {
-    words = words.trim(); if (!words) return; const { app } = this, done = atOnce(app, words, this.meant); if (!done) return this.ask(words); hush();
-    this.field.value = ''; const say = el('span', '', done.said); this.said.replaceChildren(say); this.said.hidden = false; const { changed } = done; if (changed) this.said.append(button('Undo', () => { if (app.model.project !== changed) return; app.back('undo'); this.told('Undone'); }));
-    if (this.chat()) this.said.append(button('Ask Claude instead', () => { if (changed && app.model.project === changed) app.back('undo'); this.ask(words); })); announce(done.said); this.place(); this.field.focus({ preventScroll: true });
+    words = words.trim(); if (!words) return; const { app } = this, chat = this.chat(), about = this.about; this.last = null; const done = atOnce(app, words, this.meant); if (!done) return this.ask(words); hush(); this.last = { changed: done.changed, words }; chat?.record(words, done);
+    this.field.value = ''; const say = el('span', '', done.said); this.said.replaceChildren(say); this.said.hidden = false; const { changed } = done, twice = e => e.detail > 1, back = () => { this.last = null; if (changed) { app.back('undo'); this.about = about; this.label(); } };   // a double click on a wish must not press what comes up under it
+    if (changed) this.said.append(button('Undo', e => { if (twice(e)) return; back(); this.told('Undone'); }));
+    if (chat && !chat.dead) this.said.append(button('Ask Claude instead', e => { if (twice(e)) return; if (chat.busy) { app.say('Claude is still working on your last wish.'); return; } back(); this.ask(words); })); announce(done.said); this.place(); this.field.focus({ preventScroll: true });
   }
   told(text) { this.said.replaceChildren(el('span', '', text)); announce(text); this.field.focus({ preventScroll: true }); }
   ask(words) {
     const chat = this.chat(); if (!chat || chat.dead) { this.said.hidden = false; this.told('That is not one of the simple wishes, and Claude cannot be asked here. Try one of these:'); this.place(); return; }
-    if (chat.busy) { this.said.hidden = false; this.told('Claude is still working on your last wish.'); return; } const { about } = this; this.close(false); chat.point(about); chat.send(words, false, true);
+    if (chat.busy) { this.said.hidden = false; this.told('Claude is still working on your last wish.'); return; } const about = this.place_(); this.close(false); chat.point(about); chat.send(words, false, true);
   }
   close(focus = true) { if (!this.box) return; removeEventListener('pointerdown', this.outside, true); this.box.remove(); this.box = null; if (focus && this.back?.isConnected) this.back.focus({ preventScroll: true }); }
 }
 
 export function install(app, chat) {
   const spot = app.spotField = new Spot(app, chat), item = about => [{ label: 'Say what you want', key: 'Ctrl K', run: () => spot.open(about) }], name = `Say what you want (${CMD} K)`;
-  app.keys.push(e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return false; if (!e.repeat) spot.open(); return true; });
+  // Not in app.keys: those are silent while somebody types, and after a question the cursor stays in the panel's field.
+  addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k' || document.querySelector('dialog[open], #menu:not([hidden])')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) spot.open(); }, true);
   app.adds.section.push(i => item({ section: i })); app.adds.block.push(() => app.state.sel.size ? item(null) : []); app.adds.notes.push(() => app.state.notes.size ? item(null) : []); app.adds.track.push(id => item({ track: id }));
   for (const [id, where] of [['#new-loop', 'before'], ['#note-act', 'prepend']]) { const b = button('', () => spot.open(), 'ic spot-open'); b.innerHTML = icon('chat'); b.title = name; b.setAttribute('aria-label', name); document.querySelector(id)?.[where](b); }
 }

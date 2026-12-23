@@ -35,6 +35,7 @@ export function tracksNamed(p, names, one = false) {
   if (names === undefined || names === null || names === '' || (Array.isArray(names) && !names.length)) say(one ? 'Which instrument? Give "track"' : 'Which instruments? Give "tracks", or "all"');
   const list = (Array.isArray(names) ? names : p.tracks.some(t => low(t.name) === low(names)) ? [names] : String(names).split(/\s*,\s*/)).map(String), out = new Set();
   for (const name of list) {
+    if (name[0] === '#') { const t = p.tracks.find(k => k.id === name.slice(1)); if (t) { out.add(t); continue; } }
     const w = low(name).replace(/^the /, ''); if (/^(all|everything|all (tracks|instruments))$/.test(w)) { p.tracks.forEach(t => out.add(t)); continue; }
     const exact = p.tracks.find(t => t.id === name || low(t.name) === w || low(t.id) === w), part = p.tracks.filter(t => w && (` ${low(t.name)} `.includes(` ${w} `) || low(t.name).includes(w.replace(/s$/, ''))));
     const t = exact || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);

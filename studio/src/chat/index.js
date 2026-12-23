@@ -83,7 +83,7 @@ class Chat {
   }
   bubble(m) {
     const box = el('div', `msg ${m.who}`); m.node = box; if (m.about) box.append(el('small', '', m.about)); const t = el('p', 'text', m.text); t.hidden = !m.text; box.append(t); if (m.live) { box.append(el('p', 'doing', m.live)); return box; }
-    if (m.page) { const row = el('div', 'row'); row.append(button('Ask Claude instead', () => { if (m.changed && this.app.model.project === m.changed) this.app.back('undo'); m.changed = null; this.send(m.page, false, true); })); if (m.changed && this.app.model.project === m.changed) row.prepend(button('Undo', () => { if (this.app.model.project === m.changed) this.app.back('undo'); m.changed = null; this.draw(); this.follow(m, true); })); box.append(row); }
+    if (m.page && m === this.log.at(-1) && !this.dead && (!m.did || (m.changed && this.app.model.project === m.changed))) { const row = el('div', 'row'); row.append(button('Ask Claude instead', () => { if (this.busy) { this.app.say('Claude is still working on your last wish.'); return; } if (m.changed && this.app.model.project === m.changed) this.app.back('undo'); m.changed = null; m.did = false; this.send(m.page, false, true); })); if (m.changed && this.app.model.project === m.changed) row.prepend(button('Undo', () => { if (this.app.model.project === m.changed) this.app.back('undo'); m.changed = null; m.did = false; m.text = `${m.text} (undone)`; this.keep(); this.draw(); this.follow(m, true); })); box.append(row); }
     if (m.trouble) box.append(el('p', 'trouble', m.trouble)); if (m.change) box.append(this.card(m));
     for (const w of m.wrote || []) { const note = el('p', 'dim', `Written down for this song: ${w.text}`), there = this.app.brain?.notes?.some(x => x.i === w.i && x.text === w.text); if (there && !this.app.readOnly) note.append(' ', button('Forget', () => this.app.brain.unnote(w.i))); else if (!there) note.append(' (no longer)'); box.append(note); } return box;
   }
@@ -98,7 +98,7 @@ class Chat {
   taken(c) { return (c.take !== undefined && this.app.takes?.list?.find?.(t => t.id === c.take)) || null; }
   fates() { for (const m of this.log) if (m.change?.after || (m.change && this.taken(m.change))) this.fate(m); }
   fate(m) {
-    const c = m.change, now = this.app.model.project, was = c.fate, t = this.taken(c); if (t && c.all?.length === t.versions.length && c.all[t.last].title !== c.title) { const v = c.all[t.last]; Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: v.project }); this.keep(); }
+    const c = m.change, now = this.app.model.project, was = c.fate, t = this.taken(c); if (t && c.all?.length === t.versions.length && c.all[t.last].title !== c.title) { const v = c.all[t.last]; Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: v.project }); if (c.before && c.after) this.hold(m); this.keep(); }
     if (t?.state === 'open' || t?.state === 'back') { c.fate = t.state === 'open' ? 'in' : 'out'; if (now === c.after && t.state === 'back') c.fate = 'in'; if (c.fate !== was) this.keep(); return; }
     const v = c.all?.find(x => x.project === now); if (v && now !== c.after) Object.assign(c, { title: v.title, lines: v.lines, from: v.from, after: now }); if (now === c.before) c.fate = 'out'; else if (now === c.after) c.fate = 'in'; if (c.fate !== was) this.keep();
   }
@@ -129,14 +129,18 @@ class Chat {
     if (turn.kept && app.brain?.note) m.wrote = turn.kept.map(text => ({ text, i: app.brain.note(text, { by: 'claude', kind: 'wish' }) }));
     if (!l) { m.left = true; m.text = ''; m.next = []; m.trouble = `The song was changed while Claude was working, so “${[...turn.versions.values()][0].title}” no longer fitted and was left out. Send your words again if you still want it.`; return; } if (!l.length) return;
     const [v] = l, before = app.model.project, { brain } = before, versions = l.map(x => ({ title: x.title, project: brain === x.project.brain ? x.project : { ...x.project, brain } })), grids = [...new Set([before, ...versions.map(x => x.project)].map(grid))];
-    const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The change could not be put into the song.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
+    const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The song is like that already, so nothing was changed.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
     m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
   }
   hold(m) { const { before, after } = m.change; store.back(this.week, { at: m.at, before, after }); }
   /** a simple wish: the page does it itself, and nothing is asked */
   atOnce(words, typed) {
-    const { app } = this, done = atOnce(app, words, meantBy(app, this.place())); if (!done) return false; const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed } : {}) };
-    this.log.push({ who: 'you', text: words, at: Date.now() - 1 }, m); if (typed) { this.field.value = ''; this.grow(); } this.keep(); this.draw(); this.follow(m, true); if (app.state.tool === 'chat') hush(); announce(done.said); return true;
+    const { app } = this, done = atOnce(app, words, meantBy(app, this.place())); if (!done) return false; this.record(words, done); if (typed) { this.field.value = ''; this.grow(); } if (app.state.tool === 'chat') hush(); announce(done.said); return true;
+  }
+  /** what the page did itself is part of the conversation, also when it was said in the field at the selection */
+  record(words, done) {
+    const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}) };
+    this.log.push({ who: 'you', text: words, at: Date.now() - 1 }, m); this.keep(); this.draw(); if (this.host) this.follow(m, true);
   }
   working(on) { if (!this.host) return; this.halt.hidden = !on; this.go.hidden = on; this.host.classList.toggle('busy', on); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
 }

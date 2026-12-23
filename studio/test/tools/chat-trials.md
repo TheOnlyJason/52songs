@@ -80,14 +80,18 @@ The sets were sealed: written before the state they were measured with, and meas
 
 | set | written to be | sentences | simple ones done at once, unseen | done wrongly, unseen | done at once now |
 |---|---|---|---|---|---|
-| A, B | mixed voices, for building | 220 | | | 91 of 146 |
-| C, D | mixed voices, traps | 260 | 86 of 169 | 3 | 117 of 169 |
-| E, F | second-language, slang, typing mistakes, traps | 260 | 69 of 170 | 0 | 99 of 170 |
+| A, B | mixed voices, for building | 220 | | | 89 of 146 |
+| C, D | mixed voices, traps | 260 | 86 of 169 | 3 | 118 of 169 |
+| E, F | second-language, slang, typing mistakes, traps | 260 | 69 of 170 | 0 | 98 of 170 |
 | G | long and colourful speech, traps | 200 | 39 of 129 | 0 | 57 of 129 |
 | H | everyday short wording; half of them traps | 160 | 71 of 80 | 0 | 74 of 80 |
 
 Together 620 unseen sentences without a wrong one after the three of C and D ("dry up the phone sounds" gave more reverb, "all this is too loud" was the whole song instead of the section,
 "solo for the piano" muted the others). After H, three small rules were added; nothing is wrong in any of the 1,100, but those rules have met no unseen sentences.
 Understanding takes under 20 ms, carrying out under 10 ms (in Node).
+
+Then somebody attacked it with about 1,000 sentences of their own, looking for wrong guesses, and found about 15 kinds: typing correction made "fatter" into "faster" and "chords" into
+"chorus", "in the whole song" was ignored when something was selected, "from bar 40" meant only bar 40, "skip the intro" played it, "vocal effects off" muted the singer. So the sets above
+are kinder than a person who tries to trip it. All of these are mended and in `chat-plain.test.mjs`; that attack has not been repeated since.
 
 What goes to Claude although it is simple: reasons and pictures of speech ("the guitars are drowning me out"), one drum in one section only, words like "vocals" when several voices sing.
