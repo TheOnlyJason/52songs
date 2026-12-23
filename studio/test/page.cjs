@@ -9,11 +9,12 @@ function serve(missing = [], mock = false) {
   const srv = http.createServer((q, r) => { if (missing.some(m => q.url.includes(m))) return r.destroy(); const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); if (mock && path.basename(f) === 'index.html') r.end(fs.readFileSync(f, 'utf8').replace('<script>', '<script src="./test/claude-mock.js"></script>\n<script>')); else fs.createReadStream(f).pipe(r); });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ srv, url: `http://127.0.0.1:${srv.address().port}/` })));
 }
-async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, stops = true, missing } = {}) {   // claude: with the stand-in for database and downloads; stops: false = like Firefox, where a file is made by playing the song through
+async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, stops = true, init, missing } = {}) {   // claude: with the stand-in for database and downloads; stops: false = like Firefox, where a file is made by playing the song through
   const { chromium } = require('playwright'), { srv, url } = await serve(missing);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });
   if (claude) await ctx.addInitScript({ path: path.join(__dirname, 'claude-mock.js') });
+  if (init) await ctx.addInitScript(init);
   if (!stops) await ctx.addInitScript(() => { delete OfflineAudioContext.prototype.suspend; });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000);
   page.on('pageerror', e => errors.push(`error: ${e.message}`)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_(TUNNEL|NAME|INTERNET|CONNECTION)/.test(m.text() + (m.location().url || ''))) errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url || ''}`); });

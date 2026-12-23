@@ -1,4 +1,3 @@
-// node --test studio/test/tools/brain.test.mjs   the Project Brain: chords, key, sections, instruments, drums, corrections, checks; on the two songs and on made-up ones
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
