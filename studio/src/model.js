@@ -216,7 +216,8 @@ export const setPattern = (p, id, patch) => ({ ...p, patterns: p.patterns.map(q 
 export function setPatternLength(p, id, len, before = p) {
   const old = index(p).pats.get(id).len, l = round(Math.max(len, 0.25)), was = index(before), first = was.pats.get(id)?.len ?? old, near = (a, b) => Math.abs(a - b) < EPS;
   const one = c => { const o = was.clips.get(c.id); return near(c.len, old) && !c.off && (!o || o.p !== id || near(o.len, first)); };
-  return l === old ? p : { ...setPattern(p, id, { len: l }), clips: p.clips.map(c => c.p === id && one(c) ? { ...c, len: l } : c) };
+  const grow = c => { const n = { ...c, len: l }, o = was.clips.get(c.id); if (!c.e && !o?.e) return n; const from = o && o.p === id && near(o.len, first) && JSON.stringify(X.resized({ ...c, len: c.len }, { ...o, t: c.t }).e) === JSON.stringify(c.e) ? { ...o, t: c.t } : c; return near(l, from.len) ? X.dress(n, from.e) : X.resized(n, from); };   // its time effects go along
+  return l === old ? p : { ...setPattern(p, id, { len: l }), clips: p.clips.map(c => c.p === id && one(c) ? grow(c) : c) };
 }
 const byTime = notes => [...notes].sort((a, b) => a.t - b.t || a.n - b.n);
 export const setNotes = (p, id, notes) => setPattern(p, id, { notes: byTime(notes) });
@@ -364,7 +365,7 @@ function copyRange(p, at, len) {
 const copyId = (id, k) => k ? `${id.replace(/~\d+$/, '')}~${k}` : id;
 function pasteRange(p, at, r, k = 0) {
   const d = at - r.at, sh = t => Math.max(round(t + d), 0), taken = new Set(p.clips.map(c => c.id)), name = c => { let id = copyId(c.id, k); if (taken.has(id)) id = uid('c'); taken.add(id); return id; };
-  return { ...p, ...(r.times.length ? { times: inOrder([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: sh(c.t) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
+  return { ...p, ...(r.times.length ? { times: X.grown([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: sh(c.t) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
     tracks: p.tracks.map((t, i) => r.on[i].some(o => o.length) ? { ...t, fx: t.fx.map((u, j) => r.on[i][j].length ? { ...u, on: [...u.on, ...r.on[i][j].map(([a, b]) => [sh(a), sh(b)])].sort((x, y) => x[0] - y[0]) } : u) } : t) };
 }
 /** once more, right after it. The copy knows its section (`i`) and its number (`k`), and so do its blocks: their names end in ~k */
@@ -409,7 +410,7 @@ const PROJECT = shape({
 }, { mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES }), brain: plain, swing: num(0, 1), times: list(e => X.valid(e) && ID(e.id) && (e.track === undefined || ID(e.track)), 2000) });
 /** the unpacked project, or an error if anything in it would break the page */
 export function checked(raw) {
-  const p = unpack(raw), stop = what => { throw new Error(`not a project: ${what}`); }, same = (list, what) => new Set(list.map(x => x.id)).size === list.length || stop(`${what} twice`); if (!PROJECT(p)) stop('something is missing or no number');
+  const p = X.mended(unpack(raw)), stop = what => { throw new Error(`not a project: ${what}`); }, same = (list, what) => new Set(list.map(x => x.id)).size === list.length || stop(`${what} twice`); if (!PROJECT(p)) stop('something is missing or no number');
   same(p.tracks, 'track'); same(p.patterns, 'loop'); same(p.clips, 'block'); const T = new Map(p.tracks.map(t => [t.id, t])), P = new Map(p.patterns.map(q => [q.id, q])); let work = 0;
   const has = (o, k) => Object.hasOwn(o, k), known = l => l.y[0] === '*' ? has(p.samples, l.y.slice(1)) && has(p.scale, l.p) : has(p.scale, l.y);
   if (![...p.master, ...p.tracks.flatMap(t => [...t.fx, ...(t.rack || [])]), ...(p.mix?.rack || [])].every(u => has(p.scale, `fx_${u.fx}`)) || !p.tracks.every(t => t.voices.every(v => v.layers.every(known)))) stop('unknown sound');

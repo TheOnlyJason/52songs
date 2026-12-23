@@ -30,12 +30,12 @@ export class Curve {
   down(e) {
     if (this.off || e.button) return; e.preventDefault(); this.el.focus({ preventScroll: true }); this.el.setPointerCapture(e.pointerId); const [x, y, px, py] = this.spot(e), i = this.near(px, py, e.pointerType === 'touch' ? 20 : 9), now = Date.now(), twice = now - (this.last?.t || 0) < 380 && Math.hypot(px - this.last.px, py - this.last.py) < 14; this.last = { t: now, px, py };
     if (twice) { this.last = null; if (i >= 0) this.gone(i); else { const l = this.list, on = T.at(l, x, u => u); this.finish(this.add(l, [r4(x), r4(Math.abs(this.Y(on) - py) < 16 ? on : y)])); } return; }
-    this.hold = { i, from: [px, py], way: [[x, y]], base: this.list, low: [this.span[0]], moved: false }; if (i >= 0) { this.k = i; this.said(); this.paint(); }
+    this.hold = { i, from: [px, py], way: [[x, y]], at: 0, base: this.list, low: [this.span[0]], moved: false }; if (i >= 0) { this.k = i; this.said(); this.paint(); }
   }
   move(e) {
     const s = this.hold; if (!s) { if (e.pointerType !== 'touch') { const [, , px, py] = this.spot(e); this.el.style.cursor = this.off ? 'default' : this.near(px, py, 9) >= 0 ? 'move' : 'crosshair'; } return; }
     const [x, y, px, py] = this.spot(e); if (!s.moved && Math.hypot(px - s.from[0], py - s.from[1]) < 3) return; s.moved = true;
-    if (s.i >= 0) this.live = this.put(s.base, s.i, x, y); else { const back = s.way.length > 1 && x < s.way.at(-1)[0] - 1e-6; if (back) s.way = s.way.filter(q => q[0] < x); s.way.push([x, y]); this.live = this.drawn(s); } this.paint();
+    if (s.i >= 0) this.live = this.put(s.base, s.i, x, y); else { const l = s.way.at(s.at), [a, b] = [Math.min(l[0], x), Math.max(l[0], x)], q = [x, y]; s.way = [...s.way.filter(o => (o === l && l[0] !== x) || o[0] < a - 1e-6 || o[0] > b + 1e-6), q].sort((o, u) => o[0] - u[0]); s.at = s.way.indexOf(q); this.live = this.drawn(s); } this.paint();
   }
   up() { const s = this.hold; this.hold = null; if (!s?.moved || !this.live) return; const l = this.live; this.finish(l); }
   /** point i somewhere else, between its neighbours */
@@ -47,9 +47,9 @@ export class Curve {
     return [...(left.length ? [...left, [r4(a), r4(T.at(s.base, a, run, true))]] : []), ...way, ...(right.length ? [[r4(b), r4(T.at(s.base, b, run))], ...right.map((q, i) => i ? q : q.slice(0, 2))] : [])].filter((q, i, l) => !i || q[0] !== l[i - 1][0] || q[1] !== l[i - 1][1]);
   }
   gone(i) { const l = this.list; if (i <= 0 || i >= l.length - 1) return; this.k = i - 1; this.finish(l.filter((_, k) => k !== i).map((q, k) => k === i ? q.slice(0, 2) : q)); }
-  finish(l) { if (l.length > 400) l = l.slice(0, 400); this.live = l; this.done(l, this.what, this.cy); this.live = null; this.said(); this.paint(); }
+  finish(l) { if (l.length > 400) l = l.slice(0, 400); l = l.map((q, i) => [q, i]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(q => q[0]); this.live = l; this.done(l, this.what, this.cy); this.live = null; this.said(); this.paint(); }
   key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const l = this.list, q = l[this.k], d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1 }[e.key], side = /Left|Right/.test(e.key), step = this.what === 'v' ? 0.05 : this.cy / 16;
+    if (e.key === 'Escape' && this.hold) { this.hold = this.live = null; this.paint(); e.preventDefault(); e.stopPropagation(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; const l = this.list, q = l[this.k], d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1 }[e.key], side = /Left|Right/.test(e.key), step = this.what === 'v' ? 0.05 : this.cy / 16;
     if (d && side && !e.shiftKey) this.k = Math.min(Math.max(this.k + d, 0), l.length - 1); else if (this.off) return; else if (d && q) { const n = this.put(l, this.k, q[0] + (side ? d * this.cy / 32 : 0), q[1] + (side ? 0 : d * step)); this.finish(n); }
     else if (e.key === 'Enter' && l.length > 1) { const i = Math.min(Math.max(this.k, 0), l.length - 2), x = (l[i][0] + l[i + 1][0]) / 2; if (l[i + 1][0] - l[i][0] > 0.002) this.finish(this.add(l, [r4(x), r4(T.at(l, x, u => u))])); } else if (/^(Delete|Backspace)$/.test(e.key) && q) this.gone(this.k); else return;
     e.preventDefault(); e.stopPropagation(); this.said(); this.paint();
@@ -60,7 +60,7 @@ export class Curve {
     const step = [0.0625, 0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32].find(s => cy / s <= 16) || cy / 8; for (let x = 0, i = 0; x <= cy + 1e-6; x += step, i++) { g.fillStyle = Math.abs(x - Math.round(x)) < 1e-6 ? '#4b5963' : '#303b43'; g.fillRect(Math.round(this.X(x)), 10, 1, H - 20); }
     if (what === 'p') { g.fillStyle = '#303b43'; const y0 = this.Y(0); g.fillRect(10, y0, W - 20, 1); g.beginPath(); g.moveTo(this.X(0), y0); g.lineTo(this.X(cy), this.Y(cy)); g.lineTo(this.X(0), this.Y(cy)); g.closePath(); g.fillStyle = '#28323a'; g.fill(); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(this.X(0), y0); g.lineTo(this.X(cy), this.Y(cy)); g.strokeStyle = '#8496a1'; g.lineWidth = 1; g.stroke(); g.setLineDash([]); }
     g.font = `500 13px ${FONT}`; g.fillStyle = '#b1bec6'; g.textBaseline = 'middle'; g.textAlign = 'left'; if (what === 'p') { g.fillText('not played yet', 16, 20); g.textAlign = 'right'; g.fillText('played before', W - 14, H - 19); } else { g.fillText('full', 14, 19); g.fillText('silent', 14, H - 19); }
-    if (e.len < cy - 1e-3) { g.fillStyle = '#1b2126c0'; g.fillRect(this.X(e.len), 10, W - 10 - this.X(e.len), H - 20); }   // the effect is over before the curve is
+    { const a = e.off || 0, b = a + e.len; g.fillStyle = '#1b2126c0'; if (b < cy - 1e-3) g.fillRect(this.X(b), 10, W - 10 - this.X(b), H - 20); if (a && b <= cy + 1e-3) g.fillRect(10, 10, this.X(a) - 10, H - 20); }   // the effect is over before the curve is
     g.beginPath(); l.forEach((q, i) => { if (!i) return g.moveTo(this.X(q[0]), this.Y(q[1])); const p = l[i - 1], n = q[2] ? 16 : 1; for (let j = 1; j <= n; j++) { const s = j / n, x = p[0] + (q[0] - p[0]) * s; g.lineTo(this.X(x), this.Y(p[1] + (q[1] - p[1]) * (s + (q[2] || 0) * s * (1 - s)))); } }); g.lineJoin = 'round'; g.strokeStyle = this.off ? '#8496a1' : '#ffe2b8'; g.lineWidth = 2.4; g.stroke();
     if (!this.off && l.length <= 60) l.forEach((q, i) => { const on = i === this.k && (document.activeElement === el || this.hold); g.beginPath(); g.arc(this.X(q[0]), this.Y(q[1]), on ? 6.5 : coarse() ? 5 : 4, 0, 7); g.fillStyle = on ? '#f59d4c' : '#fff'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#11181d'; g.stroke(); });
   }

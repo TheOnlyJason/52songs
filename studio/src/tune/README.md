@@ -50,3 +50,5 @@ Stutter, faster and faster, half speed, tape stop and start, backwards, there an
 `time.js` is the panel, `curve.js` the curve to draw, `bands.js` the timeline, `form.js` what both panels share. For Claude: `time_effect` in `ops.js`; the overview of the song lists them.
 
 Measured: rendered sound against the curve within 0.03 % of its level (scratches 2 %), sound outside an effect bit-identical, effects 1 ms from the beat, up to 3 ms live, no clicks. A tape stop ends below what can be heard: the low cut of the whole song takes the last of it. Tests: `test/tools/tune-sound.cjs`, `test/tools/tune-time.cjs`, `test/tools/tune.test.mjs`.
+
+A cut effect stays the same effect: a piece keeps `full` (how long the whole one is) and `off` (where in it the piece begins), so sections, blocks and a second effect on top can cut it without changing what is heard, and pieces that meet again grow together (`grown`). Pulling a piece longer or shorter makes it an effect of its own. Effects in a loaded song that make no sense are left out (`mended`); the song is not refused for them.

@@ -10,9 +10,9 @@ export class Bands {
     Object.assign(this, { app, show, held: null }); const v = this.v = app.views.song; v.layers.push(this); const room = () => { const n = app.project?.times?.some(e => !e.track) ? coarse() ? 28 : 20 : 0; if (v.bottom === n) return; v.bottom = n; v.rowsFit(); v.head(); v.measure(); };
     app.on(what => {
       if (what.has('project') || what.has('week') || what.has('side')) { room(); const s = app.state.times.filter(k => T.find(app.project, k)); if (s.length !== app.state.times.length) return app.set({ times: s }); }
-      if (what.has('sel') && app.state.sel.size && app.state.times.length && !app.state.times.every(k => app.state.sel.has(k.split('/')[0]))) return app.set({ times: [] }); if (what.has('times')) v.redraw();
+      if (what.has('sel') && !what.has('times') && app.state.sel.size && app.state.times.length) return app.set({ times: [] }); if (what.has('times')) v.redraw();
     });
-    app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || !app.state.times.length || app.state.panel !== 'song' || app.state.sel.size || e.target.closest?.('input, select, .tune, dialog')) return false; if (e.key === 'Delete' || e.key === 'Backspace') { away(app); return true; } if (e.key === 'Escape' && !v.drag) { app.set({ times: [] }); return true; } return false; });
+    app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || !app.state.times.length || app.state.panel !== 'song' || e.target.closest?.('input, select, .tune, dialog')) return false; if (e.key === 'Delete' || e.key === 'Backspace') { away(app); return true; } if (e.key === 'Escape' && !v.drag) { app.set({ times: [] }); return true; } return false; });
   }
   /** what is really heard, with its place on the screen */
   bands(v) {
@@ -34,6 +34,8 @@ export class Bands {
     if (p.x < v.gutter || p.y < v.top || !this.app.project) return null; const more = p.touch ? 8 : 2, l = this.bands(v).filter(b => (b.whole || p.y < v.H - v.bottom) && p.x >= b.l - more && p.x <= b.r + more && p.y >= b.y - (b.whole ? 3 : p.touch ? 5 : 1) && p.y <= b.y + b.h + 4);
     const b = l.sort((a, c) => this.app.state.times.includes(c.key) - this.app.state.times.includes(a.key))[0]; if (!b) return v.bottom && p.y >= v.H - v.bottom ? { kind: 'nothing' } : null; const w = b.r - b.l, k = Math.min(p.touch ? 16 : 7, w / 4); return { kind: 'time', key: b.key, edge: p.x > b.r - k ? 'r' : p.x < b.l + k ? 'l' : null };
   }
+  /** a finger scrolls over one that is not chosen yet */
+  grabs(h) { return h.kind !== 'time' || this.app.state.times.includes(h.key); }
   cursor(h) { return h.kind === 'nothing' ? 'default' : h.edge ? 'ew-resize' : 'grab'; }
   pick(h) { if (h.kind === 'time') this.app.set({ times: [h.key], sel: new Set() }); }
   click(h) { if (h.kind === 'nothing') this.app.set({ times: [] }); else { this.pick(h); if (innerWidth >= 1100 || this.app.state.tool === 'tune') this.show('time'); } }
