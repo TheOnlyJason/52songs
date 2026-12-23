@@ -1,0 +1,279 @@
+// What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
+// sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
+import * as M from './model.js';
+import { LOUD, counts, fromText, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { inKey, noteName, parseKey, stepInKey } from './theory.js';
+
+const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new Error(text); };
+const n = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`, clamp = (x, a, b) => Math.min(Math.max(x, a), b), signed = x => `${x > 0 ? '+' : ''}${short(x)}`;
+const TOP = 1.6;   // the loudest that the faders of the page can show
+
+// ---------------------------------------------------------------- places and instruments, as people name them
+const low = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), bare = s => low(String(s).replace(/\([^)]*\)/g, ' '));
+export const barsOf = p => Math.round(M.lengthOf(p) / p.bar);
+const listed = l => l.join(', ');
+/** the sections that are meant: by name ("Chorus 1"), without what stands in brackets ("Intro"), or all of a kind ("choruses") */
+function sectionsNamed(p, name) {
+  const w = low(name).replace(/^(the|all|every|each) (the )?/, ''), all = p.sections.map((s, i) => ({ i, full: low(s.name), base: bare(s.name) })), kind = w.replace(/^chorus$|^(.*chorus)es$|^(.*[^s])s$/, (m, a, b) => a || b || m);
+  for (const fits of [s => s.full === w, s => s.base === w, s => s.base === kind || (s.base.startsWith(`${kind} `) && /^\d+( \d+)?$/.test(s.base.slice(kind.length + 1)))]) { const l = w && all.filter(fits); if (l && l.length) return l.map(s => s.i); }
+  return [];
+}
+const apart = text => { const out = ['']; let deep = 0; for (const c of text) { if (c === '(') deep++; if (c === ')') deep--; if (c === ',' && deep <= 0) out.push(''); else out[out.length - 1] += c; } return out.flatMap(s => s.split(/\s(?:and|\+|&)\s/)).map(s => s.trim()).filter(Boolean); };
+/** 'Chorus 1, bars 52-54' -> [{from, to, name?}] in beats; nothing or 'all': the whole song. A place with a name is a section with its upbeats, numbers mean exactly these bars */
+export function places(p, text) {
+  if (text === undefined || text === null || /^\s*(all( bars)?|everything|everywhere|(the )?((whole|entire|full) )?song)?\s*$/i.test(text)) return [{ from: 0, to: M.lengthOf(p), all: true }];
+  const last = barsOf(p), section = i => { const s = p.sections[i]; return { from: s.t, to: round(s.t + s.len), name: s.name }; }, whole = sectionsNamed(p, text); if (whole.length) return whole.map(section);
+  return apart(String(text)).flatMap(part => {
+    const m = /^(?:bars?\s*)?(\d+)(?:\s*(?:-|–|—|to|until|through)\s*(\d+))?$/i.exec(part); if (!m) { const l = sectionsNamed(p, part); return l.length ? l.map(section) : say(`"${part.slice(0, 60)}" is neither bars ("35-38") nor a section. The sections are ${listed(p.sections.map(s => s.name))}`); }
+    const a = +m[1], b = m[2] ? +m[2] : a; if (a < 1 || b < a || a > last) say(`There are no bars ${part}: the song has ${last} bars`); return [{ from: (a - 1) * p.bar, to: Math.min(b, Math.max(last, a)) * p.bar }];
+  });
+}
+/** the instruments that are meant: by name or id, by a part of the name that only one has, or 'all' */
+export function tracksNamed(p, names, one = false) {
+  if (names === undefined || names === null || names === '' || (Array.isArray(names) && !names.length)) say(one ? 'Which instrument? Give "track"' : 'Which instruments? Give "tracks", or "all"');
+  const list = (Array.isArray(names) ? names : p.tracks.some(t => low(t.name) === low(names)) ? [names] : String(names).split(/\s*,\s*/)).map(String), out = new Set();
+  for (const name of list) {
+    const w = low(name).replace(/^the /, ''); if (/^(all|everything|all (tracks|instruments))$/.test(w)) { p.tracks.forEach(t => out.add(t)); continue; }
+    const exact = p.tracks.find(t => t.id === name || low(t.name) === w || low(t.id) === w), part = p.tracks.filter(t => w && (` ${low(t.name)} `.includes(` ${w} `) || low(t.name).includes(w.replace(/s$/, ''))));
+    const t = exact || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);
+    out.add(t);
+  }
+  if (one && out.size > 1) say('Only one instrument at a time here'); return [...out];
+}
+/** the same places in words */
+export function where(p, spans) {
+  if (spans.some(s => s.all)) return 'the whole song'; const bars = spans.filter(s => !s.name).map(s => { const a = Math.floor(s.from / p.bar + EPS) + 1, b = Math.max(Math.ceil(s.to / p.bar - EPS), a); return a === b ? `${a}` : `${a}–${b}`; });
+  return [...spans.filter(s => s.name).map(s => s.name), ...(bars.length ? [`bar${bars.length > 1 || bars[0].includes('–') ? 's' : ''} ${listed(bars)}`] : [])].join(' and ');
+}
+const who = tracks => tracks.length > 3 ? n(tracks.length, 'instrument') : listed(tracks.map(t => t.name));
+
+/** the blocks of these instruments in a place, cut where they stick out: [project, their ids]. Muted blocks are not touched, unless they are asked for */
+function inside(p, tracks, span, muted = false) {
+  const own = new Set(tracks.map(t => t.id)), mine = q => q.clips.filter(c => own.has(index(q).pats.get(c.p).track) && (muted || !c.mute));
+  if (span.all) return [p, mine(p).map(c => c.id)];
+  if (span.name) { const q = M.cutAt(M.cutAt(p, span.from, own), span.to, own); return [q, mine(q).filter(c => M.within(c, span.from, span.to, p.bar)).map(c => c.id)]; }
+  let q = p; for (const at of [span.from, span.to]) [q] = M.splitClips(q, mine(q).map(c => c.id), at); return [q, mine(q).filter(c => c.t >= span.from - EPS && c.t + c.len <= span.to + EPS).map(c => c.id)];
+}
+
+// ---------------------------------------------------------------- changing notes
+const inOrder = l => [...l].sort((a, b) => a.t - b.t || a.n - b.n), nextId = q => q.notes.reduce((m, x) => Math.max(m, x.i), -1) + 1;
+/** a block gets a loop of its own that holds just what the block plays, once: [project, 'round number' of a note -> its number now, length of its rounds or 0] */
+function alone(p, id) {
+  const x = index(p), c = x.clips.get(id), old = x.pats.get(c.p), off = c.off || 0, out = M.uniqueClips(p, [id]), at = new Map();
+  if (!off && Math.abs(c.len - old.len) < EPS) { old.notes.forEach(m => at.set(`0 ${m.i}`, m.i)); return [out, at, 0]; }
+  const q = index(out).pats.get(index(out).clips.get(id).p), goes = x.lanes.get(q.track).some(k => k.p === c.p && Math.abs(k.t - c.t - c.len) < EPS), end = !goes && Math.abs((off + c.len) / old.len - Math.round((off + c.len) / old.len)) * old.len > 1e-3;   // it ended inside its loop: what still sounded was cut there
+  const notes = [], used = new Set(); let next = nextId(old);
+  for (let k = Math.floor(off / old.len + EPS); k * old.len - off < c.len - EPS; k++) for (const m of old.notes) {
+    const t = round(k * old.len - off + m.t); if (m.t > old.len - EPS || t < -EPS || t > c.len - EPS) continue; const i = used.has(m.i) ? next++ : m.i; used.add(i); at.set(`${k} ${m.i}`, i); notes.push({ ...m, i, t, l: end ? Math.max(Math.min(m.l, round(c.len - t)), 0.05) : m.l });
+  }
+  return [M.setClips(M.setPattern(out, q.id, { len: round(c.len), notes: inOrder(notes) }), id, k => ({ ...k, off: 0 })), at, old.len];
+}
+const sameNote = (m, t = m.t) => [Math.round(t * 1000), m.n, round(m.l), m.v ?? 1, m.x || 0, m.b || 0, m.w || ''].join();
+/** a block whose rounds are all alike again plays a short loop several times, as before */
+function reroll(p, id, len) {
+  const c = index(p).clips.get(id), q = index(p).pats.get(c.p);
+  for (let l = len; l < c.len - EPS; l *= 2) {
+    const rounds = Array.from({ length: Math.ceil(c.len / l - EPS) }, () => []); for (const m of q.notes) { const k = Math.min(Math.floor(m.t / l + EPS), rounds.length - 1); rounds[k].push([m.t - k * l, sameNote(m, m.t - k * l)]); }
+    if (rounds.every((r, k) => { const to = c.len - k * l, first = rounds[0].filter(([t]) => t < to - EPS).map(e => e[1]).sort(); return first.length === r.length && r.map(e => e[1]).sort().every((s, i) => s === first[i]); })) return M.setPattern(p, q.id, { len: round(l), notes: q.notes.filter(m => m.t < l - EPS) });
+  }
+  return p;
+}
+/** copies of loops that came to be the same are one loop again; copies that nobody plays go. `before`: the project that all this began with */
+function share(p, id, before) {
+  const was = index(before).pats, own = p.patterns.filter(q => q.track === id), text = q => JSON.stringify([q.len, inOrder(q.notes).map(m => sameNote(m))]), first = new Map(), to = new Map();
+  if (own.every(q => was.has(q.id))) return p; for (const q of [...own].sort((a, b) => was.has(b.id) - was.has(a.id))) { const k = text(q); if (!first.has(k)) first.set(k, q.id); else if (!was.has(q.id)) to.set(q.id, first.get(k)); }
+  const clips = to.size ? p.clips.map(c => to.has(c.p) ? { ...c, p: to.get(c.p) } : c) : p.clips, used = new Set(clips.map(c => c.p)); return { ...p, clips, patterns: p.patterns.filter(q => q.track !== id || was.has(q.id) || used.has(q.id)) };
+}
+/**
+ * Change what blocks of one instrument play. `patches`: block id -> 'round number' of a note -> {dt?, n?, l?, v?, w?} (n: semitones to add) or null (away);
+ * `more`: block id -> new notes {t: beat of the song, n: as it sounds | row, l?, v?, w?}; `wider`: block id -> [from, to] that it has to reach.
+ * The same loop elsewhere stays as it is; places that end up the same share a loop. anew: blocks in which every bar was written: bars that are alike become a short loop.
+ */
+function rework(p, id, patches, more = new Map(), wider = new Map(), anew = new Set()) {
+  let out = p; const track = index(p).tracks.get(id), over = [];
+  for (const cid of new Set([...patches.keys(), ...more.keys(), ...wider.keys()])) {
+    const line = lineOf(p, cid); let at, round_; [out, at, round_] = alone(out, cid); const get = () => { const c = index(out).clips.get(cid); return [c, index(out).pats.get(c.p)]; }; let [c, q] = get();
+    if (wider.has(cid)) {
+      const [a, b] = wider.get(cid), d = round(Math.max(c.t - a, 0)), e = round(Math.max(b - c.t - c.len, 0)); round_ = 0;
+      out = M.setClips(M.setPattern(out, q.id, { len: round(q.len + d + e), notes: q.notes.map(m => d ? { ...m, t: round(m.t + d) } : m) }), cid, k => ({ ...k, t: round(k.t - d), len: round(k.len + d + e), ...(k.w === undefined ? {} : { w: Math.max(round(k.w - d), 0) }) })); [c, q] = get();
+    }
+    const up = (c.tr || 0) + (track.tr || 0), words = new Map();
+    for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w) words.set(i, e.w); }
+    [c, q] = get(); const by = new Map([...(patches.get(cid) || [])].map(([k, d]) => [at.get(k), d]));
+    out = M.setNotes(out, q.id, q.notes.flatMap(m => {
+      const d = by.get(m.i), w = words.get(m.i); if (d === null) return []; if (!d) return [w ? { ...m, w } : m]; const r = { ...m };
+      if (d.dt) r.t = clamp(round(m.t + d.dt), 0, round(q.len - 0.01)); if (d.n) r.n = round(m.n + d.n); if (d.l !== undefined) r.l = round(Math.max(d.l, 0.05)); if (d.v !== undefined) { r.v = round(clamp(d.v, 0.02, Math.max(2, m.v ?? 1))); if (r.v === 1) delete r.v; } if (d.w !== undefined) { if (d.w) r.w = d.w; else delete r.w; } return [r];
+    }));
+    if (round_) out = reroll(out, cid, round_); if (anew.has(cid) && index(out).clips.get(cid).len > p.bar + EPS && M.patternOf(out, cid).len > p.bar + EPS) out = reroll(out, cid, p.bar); over.push([cid, line]);
+  }
+  out = share(out, id, p); for (const [cid, line] of over) out = renamed(out, cid, line); return out;
+}
+/** the sung line that names the loop of this block, or null when the loop is called something else */
+function lineOf(p, cid) { const q = M.patternOf(p, cid), l = wordsOf(q.notes); return l && low(q.name).replace(/ /g, '') === low(l).replace(/ /g, '') ? l : null; }
+/** a loop that was called after its words is called after its new words */
+function renamed(p, cid, line) { const q = line !== null && M.patternOf(p, cid), l = q && wordsOf(q.notes); return !l || l === line || low(q.name.replace(/ \(\d+\)$/, '')).replace(/ /g, '') !== low(line).replace(/ /g, '') ? p : M.setPattern(p, q.id, { name: l.slice(0, 80) }); }
+/** change the notes of an instrument in these places, one by one: fn(note as sounding() gives it) -> patch, null (away) or undefined (as it is) */
+function revise(p, id, spans, fn) {
+  const patches = new Map(); let k = 0; for (const s of spans) for (const h of sounding(p, id, s.from, s.to)) { const d = fn(h, s); if (d === undefined) continue; if (!patches.has(h.c.id)) patches.set(h.c.id, new Map()); patches.get(h.c.id).set(`${h.k} ${h.m.i}`, d); k++; }
+  return [patches.size ? rework(p, id, patches) : p, k];
+}
+
+const sign = (v, normal) => v >= normal * 1.18 ? LOUD.X : v <= normal * 0.72 ? LOUD.o : LOUD.x, middle = l => [...l].sort((a, b) => a - b)[l.length >> 1];
+/**
+ * These bars of an instrument get these notes: `bars` as fromText() gives it, Map bar number -> notes; an empty list is silence. add: besides what is there.
+ * A note that is there already stays the one it is, with its sound and what was not said about it; a new one gets the sound of its neighbours. Notes where no
+ * block is go to the block they lead into or come from, or make a new one. Returns [project, {same, changed, more, gone}].
+ */
+export function put(p, id, bars, { add = false } = {}) {
+  const track = index(p).tracks.get(id), drums = track.kind === 'drums', over = drums ? 0 : tail(p, id), normal = drums && usual(p, id), numbers = [...bars.keys()].sort((a, b) => a - b), told = { same: 0, changed: 0, more: 0, gone: 0 };
+  const patches = new Map(), more = new Map(), wider = new Map(), fresh = [], patch = (h, d) => { if (!patches.has(h.c.id)) patches.set(h.c.id, new Map()); patches.get(h.c.id).set(`${h.k} ${h.m.i}`, d); }, lane = [...(index(p).lanes.get(id) || [])].filter(c => !c.mute).sort((a, b) => a.t - b.t), runs = [];
+  for (const b of numbers) { const r = runs.at(-1); if (r && r[1] === b) r[1] = b + 1; else runs.push([b, b + 1]); }
+  for (const [first, end] of runs) {
+    const a = (first - 1) * p.bar, z = (end - 1) * p.bar, want = numbers.filter(b => b >= first && b < end).flatMap(b => bars.get(b)).sort((x, y) => x.t - y.t), had = sounding(p, id, a, z), left = new Set(had), worded = want.some(e => e.w), sung = (l, t, w) => l.filter(x => Math.abs(x.t - t) < NEAR && w(x)).map(w).join(' '), pairs = new Map(), what = e => drums ? e.row : e.n;
+    const same = (h, e) => drums ? sign(h.m.v ?? 1, normal(e.row)) === sign(e.v ?? 1, 1) : (e.l === undefined || written(p, h.m.l, over) === written(p, e.l, over)) && loudness(h.m) === loudness({ v: e.v });   // of two notes at one spot the one that is wholly the same
+    for (const close of [same, () => true]) for (const e of want) if (!pairs.has(e)) for (const h of left) if (Math.abs(h.t - e.t) < NEAR && what(h) === what(e) && close(h, e)) { pairs.set(e, h); left.delete(h); break; }
+    if (!drums) for (const e of want) if (!pairs.has(e)) { const h = [...left].filter(k => Math.abs(k.t - e.t) < NEAR).sort((x, y) => Math.abs(x.n - e.n) - Math.abs(y.n - e.n))[0]; if (h && !add) { pairs.set(e, h); left.delete(h); } }
+    const levels = had.map(h => h.m.v ?? 1), here = drums || !levels.length ? undefined : middle(levels), news = [];
+    for (const e of want) {
+      const h = pairs.get(e), v = drums ? round((e.v ?? 1) * normal(e.row)) : e.v; if (!h) { news.push({ ...e, v: v ?? here }); told.more++; continue; } const d = {};
+      if (!drums && what(h) !== e.n) d.n = e.n - h.n; if (!drums && e.l !== undefined && written(p, h.m.l, over) !== written(p, e.l, over)) d.l = e.l;
+      if (drums ? sign(h.m.v ?? 1, normal(e.row)) !== sign(e.v ?? 1, 1) : v !== undefined && loudness(h.m) !== loudness({ v })) d.v = v; if (worded && (e.w || '') !== (h.m.w || '') && sung(want, e.t, x => x.w) !== sung(had, h.t, x => x.m.w)) d.w = e.w || '';   // a chord has one syllable, whichever note bears it
+      if (Object.keys(d).length) { patch(h, d); told.changed++; } else told.same++;
+    }
+    if (!add) for (const h of left) { patch(h, null); told.gone++; }
+    const gaps = new Map(); for (const e of news) {
+      const c = lane.find(k => k.t <= e.t + EPS && k.t + k.len > e.t + EPS); if (c) { if (!more.has(c.id)) more.set(c.id, []); more.get(c.id).push(e); continue; }
+      const next = lane.find(k => k.t > e.t + EPS), prev = lane.filter(k => k.t + k.len <= e.t + EPS).at(-1), key = `${prev?.id}|${next?.id}`; if (!gaps.has(key)) gaps.set(key, { prev, next, notes: [] }); gaps.get(key).notes.push(e);
+    }
+    for (const { prev, next, notes } of gaps.values()) {
+      const lo = prev ? prev.t + prev.len : 0, hi = next ? next.t : Infinity, near = c => (more.has(c.id) || more.set(c.id, []), more.get(c.id)), reach = (c, x, y) => { const w = wider.get(c.id) || [c.t, c.t + c.len]; wider.set(c.id, [Math.min(w[0], x), Math.max(w[1], y)]); };
+      const lead = next && next.t < z - EPS ? notes.filter(e => next.t - e.t < p.bar - EPS) : [], rest = notes.filter(e => !lead.includes(e)), after = prev && lo > a + EPS ? rest.filter(e => e.t - lo < p.bar - EPS) : [], own = rest.filter(e => !after.includes(e)), down = t => Math.floor(t / unit(p) + EPS) * unit(p);
+      if (lead.length) { reach(next, Math.max(down(lead[0].t), lo, ...(after.length ? [after.at(-1).t + 0.01] : [])), next.t); near(next).push(...lead); }
+      if (after.length) { reach(prev, prev.t, Math.min(Math.ceil((after.at(-1).t + 0.02) / p.bar) * p.bar, lead.length ? down(lead[0].t) : hi)); near(prev).push(...after); }
+      if (own.length) fresh.push({ from: Math.max(Math.floor(own[0].t / p.bar + EPS) * p.bar, lo), to: Math.min(Math.ceil((own.at(-1).t + 0.02) / p.bar) * p.bar, hi, lead.length ? down(lead[0].t) : Infinity), notes: own });
+    }
+  }
+  const given = c => { for (let b = Math.floor(c.t / p.bar + EPS) + 1; (b - 1) * p.bar < c.t + c.len - EPS; b++) if (!bars.has(b)) return false; return true; };
+  let out = rework(p, id, patches, more, wider, new Set(lane.filter(given).map(c => c.id)));
+  for (const f of fresh) {   // a block where there was none
+    const s = p.sections.filter(k => k.t <= f.from + EPS).at(-1), line = wordsOf(f.notes); let pid, cid; [out, pid] = M.addPattern(out, id, round(f.to - f.from), M.freeName(out, id, line ? line.slice(0, 80) : s ? s.name.replace(/ \(.*\)$/, '') : 'New loop').replace(/ \(2\)$/, '')); [out, cid] = M.addClip(out, pid, f.from); out = rework(out, id, new Map(), new Map([[cid, f.notes]]), new Map(), new Set([cid]));
+  }
+  return [fresh.length ? share(out, id, p) : out, told];
+}
+
+// ---------------------------------------------------------------- the operations
+/** the bars of a text, and the same ones in other places ("also"): sections of the same kind, counted from their beginning */
+function repeated(p, bars, also) {
+  if (!also || (Array.isArray(also) && !also.length)) return [bars, []]; const first = Math.min(...bars.keys()), home = p.sections.filter(s => s.t <= (first - 1) * p.bar + EPS).at(-1) || p.sections[0], out = new Map(bars), spots = (Array.isArray(also) ? also : [also]).flatMap(t => places(p, t)).filter(s => !s.name || Math.abs(s.from - home.t) > EPS);
+  for (const s of spots) {
+    if (s.all) say('"also" takes sections or the first bars of other places, not the whole song'); const d = Math.round((s.from - (s.name ? home.t : (first - 1) * p.bar)) / p.bar);
+    for (const [b, l] of bars) { const to = b + d; if (s.name && (to - 1) * p.bar >= s.to - EPS) continue; if (to >= 1) out.set(to, l.map(e => ({ ...e, t: round(e.t + d * p.bar) }))); }
+  }
+  return [out, spots];
+}
+const runsOf = (p, numbers) => { const out = []; for (const b of [...numbers].sort((x, y) => x - y)) { const r = out.at(-1); if (r && Math.abs(r.to - (b - 1) * p.bar) < EPS) r.to = b * p.bar; else out.push({ from: (b - 1) * p.bar, to: b * p.bar }); } return out; };
+const number = (o, key, lo, hi, what) => { const v = typeof o[key] === 'string' ? parseFloat(o[key]) : o[key]; return typeof v === 'number' && v >= lo && v <= hi ? v : say(`"${key}" has to be ${what}, ${lo} to ${hi}`); };
+const melodic = (p, names) => { const l = tracksNamed(p, names), k = l.filter(t => t.kind === 'notes'); return k.length ? k : say(`${who(l)} ${l.length > 1 ? 'have' : 'has'} hits, not notes: change the hits with "write"`); };
+const one = (p, name) => { const l = sectionsNamed(p, name ?? say('Which section? Give "section"')); return l.length === 1 ? l[0] : say(l.length ? `More than one section could be "${name}": ${listed(l.map(i => p.sections[i].name))}` : `There is no section "${name}". The sections are ${listed(p.sections.map(s => s.name))}`); };
+const bars = o => o.bars ?? o.section, times = (d, p) => `${short(Math.abs(d) / unit(p))} ${Math.abs(d) / unit(p) === 1 ? 'count' : 'counts'}`;
+/** decibels for people: what a change of level feels like */
+const louder = db => `${short(Math.abs(db))} dB ${db > 0 ? 'louder' : 'quieter'}`;
+const noise = k => { const x = Math.sin(k * 12.9898 + 4.1414) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };   // the same every time
+const KEYS = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] };
+
+export const OPS = {
+  write(p, o) {
+    const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (typeof o.notes !== 'string') say('"notes" has to be text, one line per bar: "35: 1 E4 1, 2 G#4 .5"'); const { bars: own, wrong } = fromText(p, t.id, o.notes); if (wrong.length) say(`Not written: ${wrong.join('; ')}`);
+    const last = barsOf(p) + 16; if (Math.max(...own.keys()) > last) say(`Bar ${Math.max(...own.keys())} lies far behind the end: the song has ${barsOf(p)} bars`); const [all, spots] = repeated(p, own, o.also), [q, k] = put(p, t.id, all, { add: Boolean(o.add) }), one_ = t.kind === 'drums' ? 'hit' : 'note';
+    const parts = [k.changed && `${n(k.changed, one_)} changed`, k.more && `${k.more} new`, k.gone && `${k.gone} gone`].filter(Boolean); return { p: q, text: `${t.name}, ${where(p, runsOf(p, own.keys()))}: ${parts.length ? parts.join(', ') : 'nothing changed'}${spots.length ? ` (also ${where(p, spots)})` : ''}`, spans: runsOf(p, all.keys()) };
+  },
+  words(p, o) {
+    const [t] = tracksNamed(p, o.track ?? o.tracks ?? p.tracks.find(k => k.role === 'vocal')?.name, true), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), syl = syllables(o.text ?? say('Give the new words as "text"')); if (t.kind === 'drums') say(`${t.name} has hits, not sung notes`);
+    const own = spans.flatMap(s => sounding(p, t.id, s.from, s.to)), line = own.filter((h, i) => !i || h.t - own[i - 1].t > NEAR); if (line.length !== syl.length) say(`${where(p, spans)} has ${n(line.length, 'note')}, the text has ${n(syl.length, 'syllable')}. Write the words in syllables ("a-gain"), one for each note, "~" behind a syllable that is held over one more note. Now it reads: ${line.map(h => h.m.w || '~').join(' ')}`);
+    const map = new Map(), barsAt = b => map.get(b) || map.set(b, []).get(b); for (const s of spans) for (let b = Math.floor(s.from / p.bar + EPS) + 1; (b - 1) * p.bar < s.to - EPS; b++) barsAt(b); line.forEach((h, i) => barsAt(Math.floor(h.t / p.bar + EPS) + 1).push({ t: h.t, n: h.n, w: syl[i] }));
+    for (const [b, l] of map) for (const h of sounding(p, t.id, (b - 1) * p.bar, b * p.bar)) if (!l.some(e => Math.abs(e.t - h.t) < EPS && e.n === h.n)) l.push({ t: h.t, n: h.n, ...(line.includes(h) || !h.m.w ? {} : { w: h.m.w }) });   // what is sung around it stays
+    const [all, spots] = repeated(p, map, o.also), [q] = put(p, t.id, all); return { p: q, text: `${t.name}, ${where(p, spans)}: new words "${wordsOf(syl.map(w => ({ w })))}"${spots.length ? ` (also ${where(p, spots)})` : ''}`, spans: runsOf(p, all.keys()) };
+  },
+  clear(p, o) {
+    const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')); let q = p, k = 0; for (const s of spans) { let ids; [q, ids] = inside(q, l, s); k += ids.length; q = M.removeClips(q, ids); }
+    if (!k) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return { p: q, text: `${who(l)}: silent in ${where(p, spans)}`, spans };
+  },
+  copy(p, o) {
+    const l = tracksNamed(p, o.tracks ?? o.track), from = places(p, bars(o) ?? say('What? Give the "bars" to copy')); if (from.length !== 1) say('"copy" takes one stretch of bars or one section at a time');
+    const to = (Array.isArray(o.to) ? o.to : [o.to ?? say('Where to? Give "to": the bar where the copy begins, or a section')]).flatMap(t => /^\s*(bar\s*)?\d+\s*$/i.test(t) ? [{ from: (parseInt(String(t).replace(/\D+/g, ''), 10) - 1) * p.bar }] : places(p, t)), [s] = from, len = s.to - s.from; if (to.some(t => t.from > M.lengthOf(p) + 16 * p.bar || t.from < 0)) say(`The song has ${barsOf(p)} bars`);
+    const [src, ids] = inside(p, l, s); if (!ids.length) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, from)}`); let q = p; const spans = to.map(t => ({ from: t.from, to: round(t.from + len), ...(t.name && s.name ? { name: t.name } : {}) }));
+    for (const t of spans) { if (!o.add) { let gone; [q, gone] = inside(q, l, t); q = M.removeClips(q, gone); } const [r, made] = M.duplicateClips(src, ids, t.from - s.from), set = new Set(made); q = { ...q, clips: inOrder([...q.clips, ...r.clips.filter(c => set.has(c.id))]) }; }
+    return { p: q, text: `${who(l)}: ${where(p, from)} copied to ${where(p, spans)}`, spans };
+  },
+  move(p, o) {
+    const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o)), by = number(o, 'by', -400, 400, 'a number of counts, below 0 for earlier') * unit(p); if (!by) say('"by" is 0: nothing would move'); let q = p; const ids = []; for (const s of spans) { let k; [q, k] = inside(q, l, s); ids.push(...k); } if (!ids.length) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`);
+    return { p: M.moveClips(q, ids, by), text: `${who(l)}, ${where(p, spans)}: ${times(by, p)} ${by > 0 ? 'later' : 'earlier'}`, spans: spans.map(s => ({ from: Math.max(round(s.from + Math.min(by, 0)), 0), to: round(s.to + Math.max(by, 0)) })) };
+  },
+  transpose(p, o) {
+    const l = melodic(p, o.tracks ?? o.track), spans = places(p, bars(o)), by = number(o, 'by', -36, 36, o.in_key ? 'a number of scale steps' : 'a number of semitones'); if (!by || !Number.isInteger(by)) say('"by" has to be a whole number that is not 0'); let q = p;
+    if (o.in_key) { const key = parseKey(p.key); for (const t of l) [q] = revise(q, t.id, spans, h => ({ n: stepInKey(h.n, by, key) - h.n })); }
+    else if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { tr: M.shift(t.tr, by) }); else for (const s of spans) { let ids; [q, ids] = inside(q, l, s); q = M.transposeClips(q, ids, by); }
+    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
+  },
+  level(p, o) {
+    const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p, top = false; const set = v => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) top = true; return y; };
+    if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1) }); else for (const s of spans) { let ids; [q, ids] = inside(q, l, s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1) })); }
+    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${top ? ' (as loud as it goes)' : ''}`, spans, top };
+  },
+  fade(p, o) {
+    const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), a = number({ db: 0, ...o }, 'db', -40, 12, 'decibels at the beginning'), b = number({ to_db: 0, ...o }, 'to_db', -40, 12, 'decibels at the end'); if (a === b) say('"db" (at the beginning) and "to_db" (at the end) are the same: use "level"');
+    let q = p, k = 0; for (const t of l) { let j; [q, j] = revise(q, t.id, spans, (h, s) => ({ v: (h.m.v ?? 1) * 10 ** ((a + (b - a) * (h.t - s.from) / (s.to - s.from)) / 20) })); k += j; } if (!k) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return { p: q, text: `${who(l)}, ${where(p, spans)}: ${b > a ? 'grows' : 'dies down'} from ${signed(a)} to ${signed(b)} dB`, spans };
+  },
+  mute(p, o) {
+    const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o)), on = o.on !== false; let q = p, k = 0; if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { mute: on }); else for (const s of spans) { let ids; [q, ids] = inside(q, l, s, !on); k += ids.length; q = M.setClips(q, ids, { mute: on }); }
+    if (!k && !spans.some(s => s.all)) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return { p: q, text: `${who(l)}, ${where(p, spans)}: ${on ? 'muted' : 'no longer muted'}`, spans };
+  },
+  groove(p, o) {
+    const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o)), get = (k, lo, hi, what) => o[k] === undefined || o[k] === null ? 0 : number(o, k, lo, hi, what), swing = get('swing', 0, 100, 'per cent'), tight = get('tighten', 0, 100, 'per cent') / 100, push = get('push', -120, 120, 'milliseconds') * p.bpm / 60000, loose = get('loosen', 0, 60, 'milliseconds') * p.bpm / 60000;
+    if (!swing && !tight && !push && !loose) say('Give at least one of "swing", "tighten", "push" and "loosen"'); const g = p.bar / counts(p) / (String(o.grid) === '8' ? 2 : 4), late = g * swing / 300; let q = p, i = 0;
+    for (const t of l) [q] = revise(q, t.id, spans, h => { let x = h.t; if (tight) x += (Math.round(x / g) * g - x) * tight; const k = Math.floor(x / (2 * g) + EPS), f = x - k * 2 * g; if (late) x = k * 2 * g + (f < g ? f * (g + late) / g : g + late + (f - g) * (g - late) / g); x += push + noise(i++) * loose; const dt = round(x - h.t); return dt ? { dt } : undefined; });
+    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${[swing && `swing ${swing} %`, tight && `${Math.round(tight * 100)} % closer to the beat`, push && `${Math.abs(o.push)} ms ${push > 0 ? 'later, laid back' : 'earlier, pushing'}`, loose && `up to ${o.loosen} ms loose`].filter(Boolean).join(', ')}`, spans };
+  },
+  tempo(p, o) { const v = round(number(o, 'bpm', 40, 260, 'beats per minute')); return { p: M.setSong(p, { bpm: v }), text: `Tempo ${p.bpm} to ${v} BPM`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] }; },
+  key(p, o) {
+    const by = number(o, 'by', -12, 12, 'a number of semitones'), k = parseKey(p.key), mode = p.key.trim().replace(/^\S+\s*/, '') || 'major'; if (!by || !Number.isInteger(by)) say('"by" has to be a whole number that is not 0'); let q = p; for (const t of p.tracks) if (t.kind === 'notes') q = M.setTrack(q, t.id, { tr: M.shift(t.tr, by) });
+    const name = `${KEYS[/^(minor|dorian|phrygian|harmonic minor)$/i.test(mode) ? 'minor' : 'major'][((k.tonic + by) % 12 + 12) % 12]} ${mode}`; return { p: M.setSong(q, { key: name }), text: `The whole song ${M.step(by)}: now in ${name} (drums and effects stay)`, spans: [{ from: 0, to: M.lengthOf(p), all: true }] };
+  },
+  repeat_section(p, o) { const i = one(p, o.section ?? o.bars), s = p.sections[i], q = M.repeatSection(p, i); return { p: q, text: `${s.name} plays once more right after it`, spans: [{ from: s.t + s.len, to: s.t + 2 * s.len }], moved: true }; },
+  remove_section(p, o) { const i = one(p, o.section ?? o.bars), s = p.sections[i]; if (p.sections.length < 2) say('It is the only section'); const at = Math.max(s.t - 4 * p.bar, 0); return { p: M.removeSection(p, i), text: `${s.name} taken out`, spans: [{ from: at, to: s.t + 4 * p.bar }], moved: true }; },
+  move_section(p, o) {
+    const i = one(p, o.section ?? o.bars), before = o.before !== undefined && o.before !== null, j = one(p, before ? o.before : o.after ?? say('Give the section that it goes "before" or "after"')); if (i === j) say('That is the same section'); const to = i < j ? j - (before ? 1 : 0) : j + (before ? 0 : 1); if (to === i) say(`${p.sections[i].name} is there already`); let q = p; for (let k = i; k !== to; k += Math.sign(to - k)) q = M.moveSection(q, k, Math.sign(to - k));
+    const s = q.sections[to]; return { p: q, text: `${p.sections[i].name} moved ${before ? 'before' : 'after'} ${p.sections[j].name}`, spans: [{ from: s.t, to: s.t + s.len }], moved: true };
+  },
+  rename_section(p, o) { const i = one(p, o.section ?? o.bars), name = String(o.name ?? say('Give the new "name"')).trim().slice(0, 60) || say('Give the new "name"'), s = p.sections[i]; return { p: M.renameSection(p, i, name), text: `${s.name} is now called ${name}`, spans: [{ from: s.t, to: s.t + s.len }] }; },
+  insert_bars(p, o) {
+    const at = (number(o, 'at', 1, barsOf(p) + 1, 'the number that the first new bar will have') - 1) * p.bar, len = number({ count: 1, ...o }, 'count', 1, 64, 'a number of bars') * p.bar, q = M.insertTime(p, at, len), name = o.name && String(o.name).trim().slice(0, 60);
+    const home = p.sections.filter(s => s.t < at - EPS).at(-1), sections = name ? [...q.sections, { name, t: at, len }].sort((a, b) => a.t - b.t) : q.sections.map(s => home && Math.abs(s.t - home.t) < EPS ? { ...s, len: round(s.len + len) } : s); return { p: { ...q, sections }, text: `${n(Math.round(len / p.bar), 'empty bar')} at bar ${Math.round(at / p.bar) + 1}${name ? `: ${name}` : ''}`, spans: [{ from: at, to: at + len }], moved: true };
+  },
+  remove_bars(p, o) {
+    const spans = places(p, bars(o) ?? say('Which bars? Give "bars"')).sort((a, b) => b.from - a.from); let q = p; if (spans.reduce((s, x) => s + x.to - x.from, 0) > M.lengthOf(p) - p.bar) say('Nothing would be left');
+    for (const { from, to } of spans) { const len = round(to - from), left = q.sections.flatMap(s => { const e = s.t + s.len, l = round(s.len - Math.max(Math.min(e, to) - Math.max(s.t, from), 0)); return l > EPS ? [{ ...s, len: l, t: s.t >= to - EPS ? round(s.t - len) : Math.min(s.t, from) }] : []; }); q = { ...M.heal(M.removeTime(q, from, len)), sections: left.length ? left : q.sections.slice(0, 1) }; }
+    const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); return { p: q, text: `${where(p, spans)} taken out`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
+  },
+};
+
+/** ids of the blocks of `b` that are not in `a` as they are, or play other notes */
+export function changedClips(a, b) { const A = index(a), B = index(b); return b.clips.filter(c => { const o = A.clips.get(c.id); return o !== c || A.pats.get(c.p) !== B.pats.get(c.p); }).map(c => c.id); }
+/** stretches that touch or overlap are one */
+export function joined(spans) { const out = []; for (const s of [...spans].sort((a, b) => a.from - b.from)) { const r = out.at(-1); if (r && s.from <= r.to + EPS) r.to = Math.max(r.to, s.to); else out.push({ from: s.from, to: s.to }); } return out; }
+
+/**
+ * Carry out a list of operations one after the other; bar numbers mean the song as the one before has left it. What does not work is left out and told.
+ * Returns {project, done: [{n, op, text}], failed: [{n, op, why}], spans: [{from, to}] in beats, clips: ids of the changed blocks, moved: bars have other numbers now}
+ */
+export function apply(project, list) {
+  let p = project; const done = [], failed = [], spans = []; let moved = false;
+  (Array.isArray(list) ? list : [list]).slice(0, 60).forEach((o, k) => {
+    const name = o && typeof o === 'object' ? String(o.op ?? '') : '';
+    try {
+      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const r = OPS[name](p, o); M.checked(r.p); p = r.p; done.push({ n: k + 1, op: name, text: r.text }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
+    } catch (e) { failed.push({ n: k + 1, op: name, why: e.message }); }
+  });
+  return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
+}
+export { inKey, noteName };

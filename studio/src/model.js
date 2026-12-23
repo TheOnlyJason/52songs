@@ -140,7 +140,7 @@ export function restoreLoop(p, id, before) {
   const was = index(before).pats.get(id), now = index(p).pats.get(id), old = index(before).clips; if (!was || !now || was === now) return p;
   return { ...p, patterns: p.patterns.map(q => q.id === id ? was : q), clips: p.clips.map(c => { const o = c.p === id && was.len !== now.len && Math.abs(c.len - now.len) < EPS && old.get(c.id); return o && o.p === id ? { ...c, len: o.len } : c; }) };
 }
-function freeName(p, track, name) {
+export function freeName(p, track, name) {
   const base = (name || 'Loop').replace(/ \(\d+\)$/, ''), used = new Set(p.patterns.filter(q => q.track === track).map(q => q.name));
   for (let k = 2; ; k++) if (!used.has(`${base} (${k})`)) return `${base} (${k})`;
 }
@@ -279,16 +279,16 @@ export function pasteNotes(p, id, notes, t, slots) {
 // ---------------------------------------------------------------- whole sections: insert, remove, repeat, move
 /** which side of beat `at` a block belongs to: 1 after it, -1 before it, 0 both, then it has to be cut. An upbeat goes with the phrase it leads into, the last note of a phrase with that phrase */
 const side = (c, at, bar) => { const pre = at - c.t, post = c.t + c.len - at; return pre < EPS ? 1 : post < EPS ? -1 : pre < bar + EPS && post > pre + EPS ? 1 : post < bar + EPS ? -1 : 0; };
-const within = (c, at, end, bar) => side(c, at, bar) > 0 && side(c, end, bar) < 0, span = ([a, b]) => ({ t: a, len: b - a });
+export const within = (c, at, end, bar) => side(c, at, bar) > 0 && side(c, end, bar) < 0; const span = ([a, b]) => ({ t: a, len: b - a });
 /** the blocks of a section, with its upbeats */
 export const blocksOf = (p, i) => { const s = p.sections[i]; return p.clips.filter(c => within(c, s.t, s.t + s.len, p.bar)); };
 const windows = (p, fn) => p.tracks.map(t => t.fx.some(u => u.on) ? { ...t, fx: t.fx.map(u => u.on ? { ...u, on: fn(u.on) } : u) } : t);
-/** cut the blocks that belong to both sides. The pieces are marked, so that they grow together when they meet again */
-function cutAt(p, at) {
-  const both = p.clips.filter(c => side(c, at, p.bar) === 0); if (!both.length) return p; const name = (c, d) => { const id = `${c.id}~c${round(d)}`; return index(p).clips.has(id) ? uid('c') : id; };
+/** cut the blocks that belong to both sides (only: those of these tracks). The pieces are marked, so that they grow together when they meet again */
+export function cutAt(p, at, only) {
+  const both = p.clips.filter(c => side(c, at, p.bar) === 0 && (!only || only.has(index(p).pats.get(c.p).track))); if (!both.length) return p; const name = (c, d) => { const id = `${c.id}~c${round(d)}`; return index(p).clips.has(id) ? uid('c') : id; };
   const [q, made] = splitClips(p, both.map(c => c.id), at, name), cut = new Set(made); return { ...q, clips: q.clips.map(c => cut.has(c.id) ? { ...c, cut: 1 } : c) };
 }
-function heal(p) {
+export function heal(p) {
   const gone = new Set(), grown = new Map(), like = c => JSON.stringify([c.p, c.tr || 0, c.g ?? 1, Boolean(c.mute), c.bus || null]);
   for (const c of inOrder(p.clips.filter(k => k.cut))) {
     const x = p.clips.map(k => grown.get(k.id) || k).find(k => k.id !== c.id && !gone.has(k.id) && Math.abs(k.t + k.len - c.t) < EPS && like(k) === like(c) && mod((k.off || 0) + k.len - (c.off || 0), index(p).pats.get(c.p).len) < EPS);
