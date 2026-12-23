@@ -9,7 +9,8 @@ import * as S from '../../src/sounds/index.js';
 import { voiceAt, roleOf, played } from '../../src/sounds/library.js';
 import { read, seat } from '../../src/sounds/find.js';
 import { kindAt } from '../../src/sounds/now.js';
-import { phrase, stretch, trial } from '../../src/sounds/try.js';
+import { levelFor, phrase, stretch, trial } from '../../src/sounds/try.js';
+import { setRow } from '../../src/rack/steps.js';
 import { plain, strange } from '../../src/sounds/plain.js';
 import { sonicPi } from '../../src/export/sonicpi.js';
 import { midiFile } from '../../src/export/midi.js';
@@ -68,4 +69,21 @@ test('a sound tried out: in its place, or with bars of its own on the chords of 
 test('files: Sonic Pi gets synths it has, MIDI an instrument that fits', () => {
   const known = new Set(Object.keys(info)); let p = one; for (const s of S.library()) { const n = S.needs(s), q = plain({ bpm: 120, scale: n.scale, samples: n.samples, tracks: [{ voices: [s.voice] }] }); for (const la of q.tracks[0].voices[0].layers) { const k = la.y[0] === '*' ? la.p : la.y; assert.ok(known.has(k) && !k.startsWith('studio_'), `${s.id}: ${k}`); assert.ok(q.scale[k], `${s.id}: ${k}`); if (la.y[0] !== '*') for (const a in la.a) assert.ok(a in info[k].d || info[k].scale.includes(a), `${s.id}: ${k} has no ${a}`); } }
   assert.equal(strange(one), false); assert.equal(plain(one), one); for (const id of ['808-deep', 'bass-analog']) [p] = S.put(p, 'bass', id); [p] = S.put(p, 'pad', 'pad-choir'); [p] = S.put(p, 'drums', 'snare-909', { row: 1 }); const text = sonicPi(p); assert.doesNotMatch(text, /studio_|sc808|rhodey/); const [q] = S.put(one, 'pad', 'strings-slow'), has = (p, k) => { const b = midiFile(p); for (let i = 0; i < b.length - 1; i++) if ((b[i] & 0xf0) === 0xc0 && b[i + 1] === k) return true; return false; }; assert.ok(has(q, 48));
+});
+
+test('people do not type like a list: slips, "no", names, sections, the row that is meant', () => {
+  const l = (t, o = {}) => S.find(t, { project: one, limit: 400, ...o }), first = (t, o) => l(t, o)[0]?.sound; for (const s of S.library()) assert.equal(first(s.name)?.name, s.name, s.name);
+  for (const [t, k] of [['sanre', 'snare'], ['snair', 'snare'], ['kik', 'kick'], ['paino', 'piano'], ['cymbel', 'cymbal'], ['drak 808', '808'], ['808 snare', 'snare'], ['808 clap', 'clap'], ['bass guitar', 'bass'], ['breakbeat', 'loop'], ['saxaphone', 'wind']]) assert.equal(first(t)?.kind, k, t); assert.equal(l('constructor').length, 0);
+  assert.ok(l('kick with less boom').length > 10 && l('kick with less boom').every(x => x.sound.name !== 'Boom kick')); assert.match(l('less bright lead')[0].why, /^Darker than most/); assert.match(l('808 with less click')[0].why, /^Less punch than most/); assert.equal(l('low tom').seat.name, 'Low tom'); assert.equal(l('mid tom').seat.name, 'Mid tom'); assert.ok(l('louder snare').hint && !/dirt/i.test(l('louder snare')[0].why));
+  const pads = w => S.find(`pad for the ${w}`, { project: two, limit: 5 }).map(x => x.sound.id).join(); assert.notEqual(pads('intro'), pads('chorus')); assert.ok(l('sound for the intro').every(x => !S.DRUMS.has(x.sound.kind))); assert.ok(l('fits this kick', { track: 'drums', row: 0 }).every(x => ['808', 'sub', 'bass'].includes(x.sound.kind)));
+});
+
+test('notes made up for a sound are real notes everywhere in the song, also where it has no chord', () => {
+  for (const p of [one, two]) for (const id of ['pluck-koto', 'pluck-soft', '808-deep', 'pad-warm', ...S.library().filter(s => ['lead', 'bell'].includes(s.kind)).slice(0, 4).map(s => s.id)].filter(S.get)) for (let at = 0; at < p.length - 16; at += 4) { const l = phrase(p, S.get(id), at, 16); assert.ok(l.length && l.every(m => Number.isInteger(m.n) && m.n > 20 && m.n < 100 && m.l > 0), `${id} at ${at}`); }
+});
+
+test('a drum row keeps what the Channel Rack has set, and a sound that is there already is tried as loud as it is', () => {
+  const p = setRow(one, 'drums', 0, { mute: true, vol: 0.5, pan: 0.3 }), before = track(one, 'drums').voices.filter(v => v.row === 0), [q] = S.put(p, 'drums', 'kick-808', { row: 0 }), l = track(q, 'drums').voices.filter(v => v.row === 0); M.checked(q); assert.ok(l.every(v => v.mute && v.vol === 0.5 && v.pan === 0.3 && v.layers.every(la => la.amp === 0)));
+  const free = track(setRow(q, 'drums', 0, { mute: false, vol: 1, pan: 0 }), 'drums').voices.filter(v => v.row === 0), as = track(S.put(one, 'drums', 'kick-808', { row: 0 })[0], 'drums').voices.filter(v => v.row === 0); assert.equal(free.length, before.length); free.forEach((v, i) => assert.ok(Math.abs(v.layers[0].amp - as[i].layers[0].amp) < 1e-3));
+  const pad = S.library().find(s => s.kind === 'pad'), [r] = S.put(one, 'pad', pad.id, { level: -10 }), again = levelFor(r, pad, 'pad'); assert.ok(Math.abs(again + 10) < 0.2, String(again));
 });

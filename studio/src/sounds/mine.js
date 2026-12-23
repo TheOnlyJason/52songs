@@ -1,13 +1,13 @@
 // The person's own samples: what kind of sound a file is, as a hit, as an instrument or as a loop, and a loop cut into its hits. Pure; own.js reads the files.
 import * as M from '../model.js';
 import { envelope } from './measure.js';
-import { DRUMS } from './library.js';
-import { read } from './find.js';
+import { DRUMS, library } from './library.js';
+import { alike, read } from './find.js';
 
-const FULL = ['amp_slide', 'pan_slide', 'lpf_min_slide', 'threshold_slide', 'slope_below_slide', 'slope_above_slide', 'clamp_time_slide', 'relax_time_slide', 'pre_amp_slide'], BASIC = ['amp_slide', 'pan_slide'], r5 = x => Math.round(x * 1e5) / 1e5;
+const FULL = ['amp_slide', 'pan_slide', 'lpf_min_slide', 'threshold_slide', 'slope_below_slide', 'slope_above_slide', 'clamp_time_slide', 'relax_time_slide', 'pre_amp_slide'], BASIC = ['amp_slide', 'pan_slide'], L2 = Math.log2, r5 = x => Math.round(x * 1e5) / 1e5;
 /** seconds at which something new begins */
 export function hits(left, right, rate) {
-  const { v, step } = envelope(left, right || left, rate, 10), max = Math.max(...v), back = Math.max(Math.round(0.03 / step), 2), out = []; if (!(max > 1e-9)) return out;
+  right ||= left; const sharp = x => { const y = new Float32Array(x.length); for (let i = 2; i < x.length; i++) y[i] = x[i] - 1.6 * x[i - 1] + 0.62 * x[i - 2]; return y; }, l = sharp(left), { v, step } = envelope(l, right === left ? l : sharp(right), rate, 10), max = Math.max(...v), back = Math.max(Math.round(0.03 / step), 2), out = []; if (!(max > 1e-9)) return out;
   for (let i = 0; i < v.length; i++) { let before = 0; for (let k = Math.max(i - back - 2, 0); k < i - 1; k++) before = Math.max(before, v[k]); const now = Math.max(v[i], v[i + 1] || 0); if (now > max * 4e-3 && now > before * 3.2 && (!out.length || i * step - out.at(-1) > 0.07)) { let a = i; while (a > 0 && v[a - 1] < v[a] && v[a] > now * 0.02 && i - a < 4) a--; out.push(Math.max(a * step - 0.002, 0)); } } return out;
 }
 /** beats in a loop: from "95 bpm" in the name, or the number of beats that makes a usual tempo when its hits lie on that grid; null when it is no loop with a beat */
@@ -15,11 +15,12 @@ export function beatsOf(name, seconds, starts) {
   const m = /(?:^|[^\d])(\d{2,3})\s*-?_?bpm/i.exec(name) || /bpm\s*-?_?(\d{2,3})/i.exec(name); if (m && +m[1] >= 50 && +m[1] <= 200) { const b = seconds * m[1] / 60, n = Math.round(b); if (n >= 1 && Math.abs(b - n) < 0.12 * Math.sqrt(n)) return n; }
   if (seconds < 1.1 || starts.length < 4) return null; let best = null; for (const n of [2, 3, 4, 6, 8, 12, 16, 24, 32, 64]) { const bpm = n * 60 / seconds; if (bpm < 72 || bpm > 170) continue; const s = seconds / n / 4, first = starts[0] < s / 2 ? starts[0] : 0, near = starts.filter(t => Math.abs((t - first) / s - Math.round((t - first) / s)) * s < 0.022).length / starts.length, mark = near - Math.abs(Math.log2(bpm / 110)) * 0.12 - ([3, 6, 12, 24].includes(n) ? 0.1 : 0); if (near > 0.6 && (!best || mark > best.mark)) best = { n, mark }; } return best?.n || null;
 }
-/** the kind of sound: by the name of the file, or else by its numbers */
+/** the kind of sound: by the name of the file, or else that of the sounds of the library with the nearest numbers */
 export function guess(name, f, seconds, starts, beats) {
   const words = read(name.replace(/\.\w{2,4}$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-.\d]+/g, m => /808|909/.test(m) ? ' 808 ' : ' ')).kinds, long = seconds > 1.6 && starts.length > 5; if (/\bloop|\bbreak|\d\s*bpm/i.test(name) && seconds > 1.1) return 'loop'; const k = words.find(x => x !== '808') || words[0]; if (k && !(long && beats && DRUMS.has(k))) return k; if (long && beats) return 'loop';
-  if (f.low > 0.55 && f.hz < 140) return f.len < 0.65 || f.noise > 0.1 ? 'kick' : '808'; if (f.noise > 0.25 || !f.hz) return seconds > 3 ? 'texture' : f.bright > 5500 ? f.len > 1.1 ? 'cymbal' : f.len > 0.3 ? 'open hat' : 'hat' : f.attack > 250 ? 'fx' : f.len > 1.5 ? 'fx' : f.low > 0.15 ? 'snare' : f.len < 0.7 ? 'clap' : 'snare';
-  if (f.clear > 0.8) return f.attack > 120 ? 'pad' : f.hz < 135 ? 'bass' : f.decay < 0.15 ? 'perc' : f.len > 0.7 && f.punch > 4 ? 'pluck' : f.punch > 2 ? 'keys' : 'lead'; return seconds > 3 ? 'texture' : f.len < 0.5 ? 'perc' : 'fx';
+  if (seconds > 3 && f.len > 2.5 && (f.noise > 0.15 || !f.hz || f.attack > 300)) return 'texture'; const note = f.clear > 0.7 && f.hz > 0, d = s => { const g = s.f, same = L2((g.hz || g.bright) / (f.hz || f.bright)); return -Math.log(alike(f, g) + 1e-6) + (note !== (g.clear > 0.7 && g.hz > 0) ? 0.8 : 0) + (DRUMS.has(s.kind) && note ? Math.min(Math.abs(same), 2) : 0) * 0.8 + Math.abs(g.low - f.low) * 2 + Math.abs(g.noise - f.noise) * 1.5 + Math.abs(L2((g.attack + 8) / (f.attack + 8))) * 0.25; };
+  if (f.low > 0.7 && f.len < 0.45 && f.punch > -4) return 'kick';
+  const near = library().filter(s => !s.own && !['loop', 'sub'].includes(s.kind) && (s.kind !== 'texture' || seconds > 2)).map(s => ({ k: s.kind, d: d(s) })).sort((a, b) => a.d - b.d).slice(0, 7), votes = {}; for (const n of near) votes[n.k] = (votes[n.k] || 0) + Math.exp(-n.d * 1.5); return Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0] || 'perc';
 }
 const tidy = name => { const s = name.replace(/\.\w{2,4}$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'My sound'; return s[0].toUpperCase() + s.slice(1); };
 export const asPitched = kind => !DRUMS.has(kind) && !['fx', 'loop', 'texture'].includes(kind);
