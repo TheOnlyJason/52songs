@@ -42,7 +42,7 @@ export function build(p, plan) {
     if (S.same && !end.size) return; const next = secs[k + 1], beat = M.compound || bar <= 3 ? 1 : bar >= 4 ? 1 : 0.5;
     for (const track of p.tracks) {
       const row = parts.get(track.id); let l = row[k]; if (!l || track.kind === 'audio') continue; const T = M.tracks.get(track.id), x = context(S, T, M), drums = T.part === 'drums';
-      if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
+      if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4 && !S.with?.[track.id]?.includes('gap')) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
       if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('stop') && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
       if (k && !S.hook && drums && [...secs[k - 1].end].some(w => w.includes('fill'))) l = landing(l, x);
       if (next && !end.has('stop') && !end.has('ring') && T.part === 'bass') l = leadIn(l, x, row[k + 1]?.find(m => m.t >= -EPS)?.n); if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
@@ -51,7 +51,7 @@ export function build(p, plan) {
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
     if (end.has('riser')) extra.push({ t: Math.max(t + len - Math.min(4 * bar, Math.max(Math.floor(S.bars / 2), 1) * bar), t), to: t + len, row: 0 }); if (end.has('swell') || end.has('riser')) { const long = Math.ceil(sec(1.8)); if (t + len - long >= 0) extra.push({ t: t + len - long, to: t + len, row: 1 }); }
     if (k && !S.hook && !['pre', 'outro'].includes(S.kind) && secs[k - 1].S.hook && !secs[k - 1].end.has('ring') && len >= 2 * bar) extra.push({ t, to: t + bar * (bar < 3 ? 2 : 1), row: 3 });
-    if (next?.S.hook && !crash && M.of('drums').length) extra.push({ t: t + len, to: t + len + 1, row: 2 });
+    if (next?.S.hook && !Object.values(next.S.with || {}).some(w => w.includes('enter')) && !crash && M.of('drums').length) extra.push({ t: t + len, to: t + len + 1, row: 2 });
   });
 
   let q = p; const patterns = [], clips = [], used = new Set(), taken = new Set(p.patterns.map(k => k.id)), ids = new Set(), names = new Map(), units = new Map(), id = (base, set) => { let s = base, n = 1; while (set.has(s)) s = `${base}~${n++}`; set.add(s); return s; };

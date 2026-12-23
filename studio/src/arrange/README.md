@@ -23,6 +23,9 @@ Rules that keep it music:
 - The hook has the most energy; an instrument alone thins out instead of leaving gaps; held bass notes are softer because they carry more.
 - Verse, build and bridge get tunes of their own from the hook's rhythm and range (`ownTune`), without words. The verse stays under the hook's highest note, its lines come back, and the second verse differs in its last line. The build climbs to just below the hook.
 - Verse, build and bridge take the loop's bars in an order of their own (`order` in a section, `harmony` in `forms.js`): the verse begins at home and changes half as often, the build stays away from home. Drums go on through their own bars. A loop with fewer than three chords keeps its order.
+- Something happens once: the last hook begins without bass and drums and they come in with a crash (`enter`); in a club or festival song it holds its breath in the middle (`gap`). Only the last bass note of a bar goes up an octave there, so that the low end stays.
+- Fills are for borders that matter: into and out of a hook. The second verse begins without bass and drums, picks up its lines earlier and runs on into the build.
+- Outside of club songs and slow ones everybody comes back for the last chord (`finale`).
 - A hook begins with the first bar of the loop, and what answers the tune is there from the first hook on. The last hook has more than all before it.
 - The key is heard from the notes when its name does not fit them.
 - Of two leads, the later one leads.
