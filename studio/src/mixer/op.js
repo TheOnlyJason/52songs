@@ -1,9 +1,11 @@
 import { EFFECTS, FULL, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
+import { NAMES, nameOf, named } from './names.js';
 import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
 
 const WHOLE = /^\s*(the )?(whole |entire |full )?(mix|master|song|master channel|master bus)\s*$/i;
 export function effect(p, o, { say, tracksNamed, who, number, all }) {
   const names = o.tracks ?? o.track, whole = WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), tracks = whole ? [] : tracksNamed(p, names), ids = whole ? [MIX] : tracks.map(t => t.id), name = whole ? 'Whole mix' : who(tracks);
+  if (o.named !== undefined) { const n = nameOf(o.named) || say(`"named" is one of ${NAMES.map(x => x.id).join(', ')}`); let q = p; for (const id of ids) q = named(q, id, n); return { p: q, text: `${name}: ${n.name.toLowerCase()}`, spans: all(p) }; }
   const amount = o.amount === undefined || o.amount === null ? undefined : number(o, 'amount', 0, 100, 'per cent') / 100, off = o.off === true || o.off === 1 || o.off === 'true', gone = o.remove === true || o.remove === 'true';
   if (/^(comp|compress(or|ion)?)$/i.test(String(o.fx).trim())) { const a = off || gone ? 0 : amount ?? 0.4; let q = p; for (const id of ids) q = setStrip(q, id, { comp: squeeze(a) }); return { p: q, text: `${name}: ${a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'}`, spans: all(p) }; }
   const e = effectNamed(o.fx ?? '') || say(`"fx" is one of ${EFFECTS.map(x => x.id).join(', ')}, compressor`), a = {}, told = []; if (amount !== undefined) { const n = e.knobs[0]; a[n.k] = valueAt(n, amount); told.push(`${Math.round(amount * 100)} %`); }
