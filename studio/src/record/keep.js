@@ -17,8 +17,9 @@ export class Keep {
   set(src, k, done) { this.is.set(src, { k, done }); for (const fn of this.subs) fn(src, k); }
   look() { if (this.app.project) for (const src of [...used(this.app.project).keys(), ...roots(this.app.project)]) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
   async settle(src) {
-    if (await blobs.here(src)) { this.rest(src, 'here'); if (!this.slow.has(src)) return this.go(src); return void setTimeout(() => { this.slow.delete(src); if (this.app.project && used(this.app.project).has(src)) this.go(src); }, 20000); }   // slow: versions while somebody is at work on a recording; only the one that stays is sent
-    this.set(src, 'coming'); const bytes = await blobs.get(src); this.set(src, bytes ? 'page' : bytes === null ? 'missing' : 'offline'); again(src); if (bytes) return this.app.player.renew();
+    if (await blobs.here(src)) { this.rest(src, 'here'); if (!this.slow.has(src)) return this.go(src); return void setTimeout(() => { this.slow.delete(src); if (this.app.project && used(this.app.project).has(src)) this.go(src); else this.is.delete(src); }, 20000); }   // slow: versions while somebody is at work on a recording; only the one that stays is sent
+    const p = this.app.project, of = p.samples[used(p).get(src)]?.of, remade = async () => Boolean(of && await this.remake?.(src)); if (of && await blobs.here(of.src) && await remade()) return;   // sung anew here: sooner there than from the page
+    this.set(src, 'coming'); const bytes = await blobs.get(src); this.set(src, bytes ? 'page' : bytes === null ? 'missing' : 'offline'); again(src); if (bytes) return this.app.player.renew(); if (await remade()) return;
     if (used(this.app.project).has(src) && !this.told.has(this.app.state.week)) { this.told.add(this.app.state.week); this.app.say('A recording of this song is not on this device. The rest plays.', { label: 'What to do', run: () => this.app.shell.show('record') }, 12000); }
   }
   /** not with the page: then it is worth knowing whether at least this browser keeps it */

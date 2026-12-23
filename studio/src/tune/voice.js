@@ -66,7 +66,7 @@ export function centre({ hop, f }, a, b) {
 
 /** The new pitch curve. list: notes {a, b, n, to: pitch it shall have, vib: 0..2 how much of its vibrato stays, flat: 0..1 how far everything slower than vibrato is taken out, glide: seconds from one note to the next}. -> semitones to add at every step of the track */
 export function shifts({ hop, f }, list) {
-  const N = f.length, out = new Float32Array(N), slow = calm({ hop, f }), own = new Float32Array(N), has = new Uint8Array(N);
+  const N = f.length, out = new Float32Array(N), slow = still({ hop, f }), own = new Float32Array(N), has = new Uint8Array(N);
   for (const n of list) { const a = Math.max(Math.round(n.a / hop), 0), b = Math.min(Math.round(n.b / hop), N), move = (n.to ?? n.n) - n.n, vib = n.vib ?? 1, flat = n.flat ?? 0; for (let i = a; i < b; i++) if (f[i]) { has[i] = 1; own[i] = move - flat * (slow[i] - n.n) + (vib - 1) * (f[i] - slow[i]); } }
   out.set(own); const near = list.filter(n => n.b > n.a).sort((x, y) => x.a - y.a);
   for (let k = 0; k < near.length; k++) {   // from one note into the next without a step; at the ends, where nothing follows, the shift simply stays
@@ -75,6 +75,7 @@ export function shifts({ hop, f }, list) {
   }
   for (let i = 0; i < N; i++) if (!has[i]) out[i] = 0; return out;
 }
+const calmed = new WeakMap(), still = tr => { let c = calmed.get(tr.f); if (!c) calmed.set(tr.f, c = calm(tr)); return c; };   // the same for every step of a drag
 /** the pitch without what swings faster than about 3 times a second */
 export function calm({ hop, f }) {
   const N = f.length, out = new Float32Array(N), h = Math.round(0.14 / hop); for (let a = 0; a < N;) { if (!f[a]) { a++; continue; } let b = a; while (b < N && f[b]) b++; for (let i = a; i < b; i++) { let s = 0, w = 0; const r = Math.min(h, Math.max(i - a, 6), Math.max(b - 1 - i, 6)); for (let k = -r; k <= r; k++) if (i + k >= a && i + k < b) { const g = 0.5 + 0.5 * Math.cos(Math.PI * k / (r + 1)); s += f[i + k] * g; w += g; } out[i] = s / w; } a = b; } return out;
