@@ -1,9 +1,7 @@
-// The operations `effect` and `fade`: what Claude says to put an effect on instruments or to let them get louder and softer. Pure.
-import { EFFECTS, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
+import { EFFECTS, FULL, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
 import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
 
 const WHOLE = /^\s*(the )?(whole |entire |full )?(mix|master|song|master channel|master bus)\s*$/i;
-/** effect {tracks, fx, amount?, off?, remove?, set?}: works on the first slot that has this effect, or makes one */
 export function effect(p, o, { say, tracksNamed, who, number, all }) {
   const names = o.tracks ?? o.track, whole = WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), tracks = whole ? [] : tracksNamed(p, names), ids = whole ? [MIX] : tracks.map(t => t.id), name = whole ? 'Whole mix' : who(tracks);
   const amount = o.amount === undefined || o.amount === null ? undefined : number(o, 'amount', 0, 100, 'per cent') / 100, off = o.off === true || o.off === 1 || o.off === 'true', gone = o.remove === true || o.remove === 'true';
@@ -15,12 +13,11 @@ export function effect(p, o, { say, tracksNamed, who, number, all }) {
   }
   let q = p, k = 0; for (const id of ids) {
     const own = slotsOf(q, id).find(u => effectOf(u)?.id === e.id); if (gone || off) { if (!own) continue; k++; q = gone ? removeEffect(q, id, own.i) : switchEffect(q, id, own.i, false); continue; }
-    k++; if (own) q = switchEffect(setEffect(q, id, own.i, a), id, own.i, true); else [q] = addEffect(q, id, e, a);
+    k++; if (own) q = switchEffect(setEffect(q, id, own.i, a), id, own.i, true); else { if (slotsOf(q, id).length >= FULL) say(`${id === MIX ? 'The whole mix' : who(tracks.filter(t => t.id === id))} has ${FULL} effects already, which is the most: remove one first`); [q] = addEffect(q, id, e, a); }
   }
   if (!k) say(`${name} ${tracks.length > 1 ? 'have' : 'has'} no ${e.name.toLowerCase()}`); return { p: q, text: `${name}: ${e.name.toLowerCase()} ${gone ? 'taken away' : off ? 'off' : told.length ? told.join(', ') : 'on'}`, spans: all(p) };
 }
 
-/** fade {tracks, from, to, start, end, stay?, remove?}: a straight piece of the volume curve */
 export function fade(p, o, { say, tracksNamed, who, number, all }) {
   const names = o.tracks ?? o.track, whole = WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), tracks = whole ? [] : tracksNamed(p, names), ids = whole ? [MIX] : tracks.map(t => t.id), name = whole ? 'Whole mix' : who(tracks); let q = p;
   if (o.remove === true || o.remove === 'true') { for (const id of ids) q = setLine(q, id, []); if (q === p) say(`${name} ${tracks.length > 1 ? 'have' : 'has'} no volume curve`); return { p: q, text: `${name}: volume curve taken away`, spans: all(p) }; }

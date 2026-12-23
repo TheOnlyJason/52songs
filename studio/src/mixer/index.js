@@ -1,4 +1,3 @@
-// The Mixer: a channel for every instrument and one for the whole mix. effects.js: what it does to a song (pure); op.js: the operation for Claude; panel.js, tone.js, work.js: the panel; lines.js and curves.js: volume curves and fades.
 import { register } from '../ops.js';
 import { EFFECTS } from './effects.js';
 import { Curves } from './curves.js';

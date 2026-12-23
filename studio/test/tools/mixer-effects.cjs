@@ -1,4 +1,3 @@
-// node studio/test/tools/mixer-effects.cjs   the effects measured: echoes and gates in time (also from the middle), auto-tune's notes, how loud, equalizer against its picture, meters without a click
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, name, more = '') => { if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'} ${name} ${more}`); };
 (async () => {
   const t = await open({ path: 'test/sound.html?w=01' }), { page } = t; await page.waitForFunction(() => window.ready); page.setDefaultTimeout(0);

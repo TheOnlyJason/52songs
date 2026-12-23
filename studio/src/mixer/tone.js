@@ -1,10 +1,8 @@
-// The equalizer: the curve of the chosen channel over what sounds there now. Six points to pull; the sliders below do the same.
 import { fft } from '../dsp.js';
 import * as F from './effects.js';
 import { el, slider } from './panel.js';
 
 const LO = 20, HI = 20000, UP = 18, clamp = (x, a, b) => Math.min(Math.max(x, a), b), N = 4096, LOW = -90, HIGH = -12;
-/** the points: key in the strip, name, usual frequency, colour is the same for all: they are told apart by their letters */
 const P = [['hp', 'Low cut', 20, '1'], ['low', 'Lows', 100, '2'], ['a', 'Low middle', 400, '3'], ['b', 'High middle', 3000, '4'], ['high', 'Highs', 8000, '5'], ['lp', 'High cut', 20000, '6']], CUT = new Set(['hp', 'lp']);
 const freq = { k: 'hz', lo: LO, hi: HI, curve: 'log' }, narrow = { k: 'q', lo: 0.3, hi: 8, curve: 'log' };
 
@@ -16,7 +14,6 @@ export class Tone {
     page.append(c, this.chips, this.hz, this.db, this.q, this.reset); this.hands(c);
   }
   get s() { return F.channelOf(this.m.p, this.m.id)?.strip || {}; }
-  /** where a point is now: {hz, db, q} */
   spot(k) { const v = this.s[k], usual = P.find(e => e[0] === k)[2]; return CUT.has(k) ? { hz: v || usual, db: 0, q: 1 } : { hz: v?.[0] ?? this.kept?.[`${this.m.id} ${k}`] ?? usual, db: v?.[1] ?? 0, q: v?.[2] ?? 1 }; }
   put(o, k = this.at) {
     const now = { ...this.spot(k), ...o }, id = this.m.id; let v; if (CUT.has(k)) v = (k === 'hp' ? now.hz <= 22 : now.hz >= 18500) ? undefined : Math.round(now.hz); else { (this.kept ||= {})[`${id} ${k}`] = now.hz; v = now.db ? [Math.round(now.hz), now.db, ...(k === 'a' || k === 'b' ? [now.q] : [])] : undefined; }   // a point without gain does nothing: it only keeps its place on the screen
@@ -32,11 +29,10 @@ export class Tone {
   y(db) { return this.h * (0.5 - db / (2 * (UP + 3))); }
   hands(c) {
     let d = null; const spot = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, near = (x, y) => P.map(([k]) => { const v = this.spot(k); return [k, Math.hypot(clamp(this.x(v.hz), 9, this.w - 9) - x, this.y(v.db) - y)]; }).sort((a, b) => a[1] - b[1])[0];
-    c.addEventListener('pointerdown', e => { if (e.button) return; const [x, y] = spot(e), [k, far] = near(x, y); if (far > (e.pointerType === 'mouse' ? 18 : 30)) return; const v = this.spot(k); this.at = k; d = { x, y, px: this.x(v.hz), db: v.db }; c.setPointerCapture(e.pointerId); this.draw(); });
-    c.addEventListener('pointermove', e => { const [x, y] = spot(e); if (!d) { c.style.cursor = near(x, y)[1] < 18 ? 'grab' : ''; return; } if (!d.far && Math.hypot(x - d.x, y - d.y) < 3) return; d.far = true; const hz = clamp(LO * (HI / LO) ** ((d.px + x - d.x) / this.w), LO, HI); let db = clamp(d.db - (y - d.y) * 2 * (UP + 3) / this.h, -UP, UP); db = Math.abs(db) < 0.4 ? 0 : Math.round(db * 10) / 10; this.put(CUT.has(this.at) ? { hz } : { hz, db }); });
-    const end = () => { d = null; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('dblclick', e => { const [k, far] = near(...spot(e)); if (far < 20) this.put(CUT.has(k) ? { hz: k === 'hp' ? LO : HI } : { db: 0 }, k); });
+    c.addEventListener('pointerdown', e => { if (e.button || d) return; const [x, y] = spot(e), [k, far] = near(x, y); if (far > (e.pointerType === 'mouse' ? 18 : 30)) return; const v = this.spot(k); this.at = k; d = { id: this.m.id, by: e.pointerId, x, y, px: this.x(v.hz), db: v.db }; c.setPointerCapture(e.pointerId); this.draw(); });
+    c.addEventListener('pointermove', e => { const [x, y] = spot(e); if (d && d.id !== this.m.id) d = null; if (d && e.pointerId !== d.by) return; if (!d) { c.style.cursor = near(x, y)[1] < 18 ? 'grab' : ''; return; } if (!d.far && Math.hypot(x - d.x, y - d.y) < 3) return; d.far = true; const hz = clamp(LO * (HI / LO) ** ((d.px + x - d.x) / this.w), LO, HI); let db = clamp(d.db - (y - d.y) * 2 * (UP + 3) / this.h, -UP, UP); db = Math.abs(db) < 0.4 ? 0 : Math.round(db * 10) / 10; this.put(CUT.has(this.at) ? { hz } : { hz, db }); });
+    const end = e => { if (d?.by === e.pointerId) d = null; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('dblclick', e => { const [k, far] = near(...spot(e)); if (far < 20) this.put(CUT.has(k) ? { hz: k === 'hp' ? LO : HI } : { db: 0 }, k); });
   }
-  /** the spectrum of the last tenth of a second, smoothed over time: dB in columns of the picture */
   hear(dt) {
     const pl = this.m.app.player, s = dt > 0 && pl.playing ? pl.scope() : null, cols = Math.ceil(this.w / 3); if (this.avg?.length !== cols || this.whose !== this.m.id) { this.avg = new Float32Array(cols).fill(LOW); this.whose = this.m.id; }
     const got = new Float32Array(cols).fill(LOW); if (s) {

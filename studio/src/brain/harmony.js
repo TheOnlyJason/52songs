@@ -16,11 +16,11 @@ const LIKELY = [0.12, 0, 0, 0, 0, 0.06, 0, 0.07, 0, 0, 0, 0];
 const WEIGHT = { bass: 0.6, pad: 1, chords: 1, keys: 1, arp: 1, backing: 0.6, lead: 0.5 };
 const ROLES = new Set([...Object.keys(WEIGHT), 'vocal', 'drums', 'perc', 'fx']), known = new WeakMap(), bars = new Map();
 
-const ALIAS = [[/^(maj|M|major|Δ)$/, ''], [/^(min|mi|minor|-)$/, 'm'], [/^(M7|Δ7|ma7|Maj7|major7)$/, 'maj7'], [/^(min|mi|-)(?=\d|add|b)/, 'm'], [/^(M|Maj|ma)9$/, 'maj9'], [/^(o|°)/, 'dim'], [/^\+$/, 'aug'], [/^sus$/, 'sus4'], [/^(7sus|9sus4?|11)$/, '7sus4'], [/^ø7?$|^m7-5$|^m7♭5$/, 'm7b5'], [/^(add2|2)$/, 'add9'], [/^m?6\/9$/, '6'], [/^m(M7|\(maj7\)|Maj7)$/, 'mmaj7'], [/^(dom7|13)$/, '7'], [/^m11$/, 'm7']];
-/** 'F#m7' or 'A/C#' -> {root, kind, pcs, bass, name}, or null */
+const ALIAS = [[/^(maj|M|major|Δ)$/, ''], [/^(min|mi|minor|-)$/, 'm'], [/^(M7|Δ7|ma7|Maj7|major7)$/, 'maj7'], [/^(min|mi|-)(?=\d|add|b)/, 'm'], [/^(M|Maj|ma)9$/, 'maj9'], [/^(o|°)/, 'dim'], [/^\+$/, 'aug'], [/^sus$/, 'sus4'], [/^(7sus|9sus4?|11)$/, '7sus4'], [/^ø7?$|^m7-5$|^m7♭5$/, 'm7b5'], [/^(add2|2)$/, 'add9'], [/^m?6\/9$/, '6'], [/^m(M7|\(maj7\)|Maj7)$/, 'mmaj7'], [/^(dom7|13|7alt|alt)$/, '7'], [/^(maj|M)(11|13)$/, 'maj9'], [/^m13$/, 'm9'], [/^7([#b♯♭+-](5|9|11|13))+$/, '7'], [/^m11$/, 'm7']];
+/** 'F#m7' or 'A/C#' (what is more than the studio tells apart becomes the nearest kind: E7#9 is E7) -> {root, kind, pcs, bass, name}, or null */
 export function readChord(text) {
   const m = /^\s*([A-Ga-g])([#b♯♭]?)\s*(.*?)\s*(?:\/\s*([A-Ga-g])([#b♯♭]?))?\s*$/.exec(text || ''); if (!m) return null; const pc = (l, a) => mod({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[l.toUpperCase()] + (/[#♯]/.test(a) ? 1 : a ? -1 : 0), 12), sign = a => a ? /[#♯]/.test(a) ? '#' : 'b' : '';
-  let kind = m[3].replace(/\s+/g, ''); for (const [re, to] of ALIAS) if (re.test(kind)) { kind = kind.replace(re, to); break; } const k = KINDS.find(x => x[0] === kind); if (!k) return null;
+  let kind = m[3].replace(/[\s,]+/g, '').replace(/^m\(maj7\)$/i, 'mmaj7').replace(/[()]/g, ''); for (const [re, to] of ALIAS) if (re.test(kind)) { kind = kind.replace(re, to); break; } const k = KINDS.find(x => x[0] === kind); if (!k) return null;
   const root = pc(m[1], m[2]), bass = m[4] ? pc(m[4], m[5]) : root; return { root, kind: k[0], pcs: new Set(k[1].map(s => mod(root + s, 12))), bass, name: `${m[1].toUpperCase()}${sign(m[2])}${k[0]}${m[4] && bass !== root ? `/${m[4].toUpperCase()}${sign(m[5])}` : ''}` };
 }
 /** what a chord is called in this key (parseKey); the bass is named when it is not the root */
@@ -100,9 +100,11 @@ function barOf({ tones, tune, low, rich, per }, at, key, near) {
   return out;
 }
 
+/** the chords of one bar as the person writes them, 'Am7' or 'C G/B' (they share the bar evenly): 1 to 4 chords, or null */
+export function readChords(text) { const one = readChord(text); if (one) return [one]; const l = String(text ?? '').trim().split(/[\s,|]+/).map(readChord); return l.length > 1 && l.length <= 4 && l.every(Boolean) ? l : null; }
 /** a bar that the person has named: {i: section, k: copy, n: bar in it (from 0)} -> its key in project.brain.chords, which stays right when sections are moved or copied */
 export const placeOf = (p, bar) => { const at = (bar - 1) * p.bar, s = p.sections.findLast(x => x.t <= at + EPS && at < x.t + x.len - EPS); return s ? `${s.i ?? p.sections.indexOf(s)}/${s.k || 0}:${Math.round((at - s.t) / p.bar)}` : String(bar); };
-/** what the person says about the chord of a bar, or undefined. A copy of a section knows what was said about the section */
+/** what the person says about the chord of a bar, or undefined. A copy of a section knows what was said about the section; '' there: not in this copy */
 export function said(p, bar) { const all = p.brain?.chords; if (!all) return undefined; const k = placeOf(p, bar); return all[k] ?? all[k.replace(/\/\d+:/, '/0:')] ?? all[bar]; }
 
 /**
@@ -112,7 +114,7 @@ export function said(p, bar) { const all = p.brain?.chords; if (!all) return und
 export function chordsOf(p) {
   let out = known.get(p); if (out) return out; const key = parseKey(p.key), f = profile(p), { per } = f, total = f.n / per, seed = [...(p.key || '')].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 5381); let near = -1; out = []; if (bars.size > 6000) bars.clear();
   for (let b = 0; b < total; b++) {
-    const at = b * f.per, own = readChord(said(p, b + 1)); if (own) { out.push({ at: round(b * p.bar), len: p.bar, ...own, sure: 1, full: fill(own, key), by: 'you' }); continue; }
+    const at = b * f.per, own = readChords(said(p, b + 1)); if (own) { own.forEach((c, k) => out.push({ at: round((b + k / own.length) * p.bar), len: round(p.bar / own.length), ...c, sure: 1, full: fill(c, key), by: 'you' })); continue; }
     // what the bar sounds like, as one number
     let held = false, u = seed, v = per * 7919; for (const x of [f.tones, f.low, f.tune]) for (let i = at * 12, z = i + per * 12; i < z; i++) { const q = x[i] ? Math.round(x[i] * 100) + 1 : 0; if (q && x === f.tones) held = true; u = Math.imul(u ^ q, 16777619); v = Math.imul(v, 33) + q ^ v >>> 17; }
     for (let k = 0; k < per; k++) u = Math.imul(u ^ (held ? f.rich[at + k] : 0), 16777619); if (!held) v = v * 31 + near | 0; const mark = (u >>> 0) * 2097152 + (v >>> 11); let l = bars.get(mark); if (!l) bars.set(mark, l = barOf(f, at, key, near)); near = held ? l.at(-1).i : -1;

@@ -60,6 +60,7 @@ h1 { font: 600 19px/1 var(--tight); white-space: nowrap; margin-right: 6px; }
 #keyname { color: var(--dim); white-space: nowrap; }
 #volume-box { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); } #volume { width: 96px; } #volume-icon { display: inline-flex; }
 
+body.own #side { display: none; } @media (max-width: 1000px) { #new-song { display: none; } }
 #tabs { display: none; margin: 8px 12px 0; } #tabs button { flex: 1; }
 #room { flex: 1 1 0; min-height: 0; display: flex; position: relative; }
 main { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: minmax(120px, var(--share, 54fr)) 9px auto minmax(120px, var(--rest, 46fr)); padding: 8px 8px 8px; }
@@ -147,9 +148,11 @@ dialog .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-in
   #bar, #tabs, #head { grid-row: 1; align-self: center; } #bar { grid-column: 1; overflow-x: auto; scrollbar-width: none; } #tabs { display: flex; grid-column: 2; margin: 0; } #head { grid-column: 3; } #state { display: flex; grid-area: 2 / 1 / 3 / -1; height: 32px; margin: 3px 6px 0; background: #6b4420; color: #ffd9ac; }
   #head, #bar { padding: 3px 8px; gap: 5px; background: none; border: 0; box-shadow: none; } #tabs button { height: calc(var(--btn) - 6px); flex: none; padding: 0 9px; font-size: 14px; } #tabs [data-short] { font-size: 0; } #tabs [data-short]::after { content: attr(data-short); font-size: 14px; }
   h1, #side, #help, #save:not(.bad), #save span, #keyname, #mode, #tempo-box, #volume-box, #pick-title, #time, #bar .gap, #export span { display: none; } #more { display: inline-flex; } #pick { flex: none; } #lcd { flex: none; padding: 0 8px; font-size: 18px; } #pos { min-width: 46px; } #play { width: 62px; }
+  body.own #pick-week { display: none; } body.own #pick-title { display: inline; max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
   #room { grid-area: 3 / 1 / 4 / -1; } main { display: flex; flex-direction: column; padding: 4px 6px; } #rail { order: 0; flex: 0 0 52px; flex-direction: column; padding: 4px 2px; } #rail button { width: 48px; min-width: 0; height: 40px; } #rail button span { display: none; } #tool { inset: 0 52px 0 auto; width: min(420px, calc(100% - 60px)); margin: 4px 0; } #split { display: none; } section { flex: 1; } body[data-panel=song] .low, body:not([data-panel=song]) #song, #desks { display: none; }
   .tools { flex-wrap: nowrap; padding: 2px 6px; min-height: calc(var(--btn) + 5px); } .act[hidden] + #block-tip { display: none; } .what { flex: 1 1 60px; } .what small { display: none; } .act { order: 0; flex: 0 1 auto; margin-left: 4px; overflow-x: auto; scrollbar-width: none; } #say { bottom: 8px; }
 }
 @media (max-height: 500px) and (max-width: 760px) { #repeat, #new-loop { display: none; } }
+@media (max-height: 500px) and (min-width: 640px) and (max-width: 760px) { #head, #bar { gap: 3px; padding: 3px 5px; } #tabs button { padding: 0 4px; } #play { width: 48px; } }   /* four tabs in one row */
 /* narrow as well as low (two apps on one phone, the keyboard open): two rows, so that Play and Undo stay in sight */
 @media (max-height: 500px) and (max-width: 639px) { body { grid-template-rows: auto auto auto minmax(0, 1fr); } body::before { grid-row: 1 / 3; } #bar { grid-column: 1 / -1; } #tabs, #head { grid-row: 2; } #tabs { grid-column: 1; margin-left: 8px; } #head { grid-column: 2 / -1; } #state { grid-row: 3; } #room { grid-row: 4; } }
