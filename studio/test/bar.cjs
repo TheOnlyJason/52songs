@@ -1,5 +1,5 @@
 // node studio/test/bar.cjs [phone] [JOB ...]   the jobs of PLAN.md, part 8, with a stopwatch
-const { open } = require('./page.cjs'), fs = require('fs');
+const { open } = require('./page.cjs'), fs = require('fs'), path = require('path');
 const args = process.argv.slice(2), phone = args.includes('phone'), wanted = args.filter(a => a !== 'phone');
 const SIZE = phone ? { width: 390, height: 780, touch: true } : { width: 1366, height: 768 }, SLOWER = 4;   // a phone's processor is about four times slower than this one
 const rows = [], sec = ms => ms === null ? '-' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
@@ -55,7 +55,7 @@ const JOBS = {
   },
   async arrange() {
     const t = await begin(), { page } = t; await song(t, 'trap'); await page.waitForTimeout(500); const s = await timed(page, () => t.press('#rail [data-v=arrange]'), () => document.querySelectorAll('.arr .row').length > 2, 8000); await page.evaluate(() => { window.was = studio.project; });
-    const m = await timed(page, () => t.press('[data-k=make]'), () => studio.project !== was && studio.takes.open, 8000), n = await page.evaluate(() => studio.takes.open?.versions.length || 0); put('8 bars become a song, three shapes to compare by ear', '1 s each', `${sec(m)}, ${n} shape${n === 1 ? '' : 's'}`, m !== null && m <= 1000 && n >= 3, `${sec(s)} until the plan is seen`); return t;
+    const m = await timed(page, () => t.press('[data-k=three]'), () => studio.project !== was && studio.takes.open, 8000), n = await page.evaluate(() => studio.takes.open?.versions.length || 0); put('8 bars become a song, three shapes to compare by ear', '1 s each', `${sec(m)}, ${n} shape${n === 1 ? '' : 's'}`, m !== null && m <= 1000 && n >= 3, `all of them together; ${sec(s)} until the plan is seen`); return t;
   },
   async mix() {
     const t = await begin(), { page } = t; await page.evaluate(async () => { const { apply } = await import('./ops.js'); studio.edit('spoil it', p => apply(p, [{ op: 'level', tracks: ['Lead vocal'], db: -12 }, { op: 'eq', tracks: ['Bass'], kind: 'bell', hz: 65, db: 9, q: 1 }]).project, { quiet: true }); }); await tool(t, 'doctor'); await page.locator('.doctor button', { hasText: 'Check the mix' })[phone ? 'tap' : 'click']();
@@ -68,7 +68,10 @@ const JOBS = {
     }), { page } = t; await page.waitForSelector('#rail [data-v=chat]'); await tool(t, 'chat'); await page.waitForTimeout(300); await page.focus('.chat textarea'); await page.keyboard.insertText('bass louder in the chorus'); await page.evaluate(() => { window.was = studio.project; });
     const s = await timed(page, () => phone ? page.tap('.chat form [type=submit]') : page.keyboard.press('Enter'), () => studio.project !== was, 6000), n = await page.evaluate(() => asked); put('A simple wish in words is done', '0.2 s, without asking Claude', sec(s), s !== null && s <= 200 && !n, n ? `Claude was asked ${n} time${n === 1 ? '' : 's'}; a stand-in answered at once` : ''); put('Any other wish is there to hear, before and after', '30 s', s === null ? '-' : `${sec(s)} + Claude`, null, 'only the page\'s own part can be measured here'); return t;
   },
-  async guide() { const t = await begin(); await tool(t, 'brain'); put('A song somebody loves as a guide', '60 s', '-', await words(t.page, 'guide|song you (love|like)') ? null : undefined, 'looked for it in Project Brain'); return t; },
+  async guide() {
+    const t = await begin(), { page } = t; await tool(t, 'brain'); const file = page.locator('.brain .guide input[type=file]').first(), has = await file.count(), from = Date.now(); if (has) { await file.setInputFiles(path.resolve(__dirname, '../../week-12/preview.mp3')); await page.waitForFunction(() => studio.brain.guide, null, { timeout: 62000 }); }
+    const g = await page.evaluate(() => studio.brain.guide && { bpm: studio.brain.guide.bpm, key: studio.brain.guide.key }), ms = Date.now() - from; put('A song somebody loves as a guide', '60 s', has ? sec(ms) : '-', has ? ms <= 60000 && Math.abs(g.bpm - 156) < 1 && /^(Gb|F#) major/.test(g.key) : undefined, has ? `week 12, 156 BPM in Gb major; the page says ${g.bpm} BPM, ${g.key}` : ''); return t;
+  },
   async sing() { const t = await begin(); await tool(t, 'record'); put('A sung verse sits in the song, best take, in tune', '1 min', '-', await words(t.page, 'microphone|start recording|^\\s*record\\b') ? null : undefined, 'looked for a way to record in Recording'); return t; },
   async jam() {
     const t = await begin(), { page } = t; await tool(t, 'jam').catch(() => {}); await t.press('.jam-start'); await page.waitForFunction(() => studio.jam.stage?.jam, null, { timeout: 30000 });
