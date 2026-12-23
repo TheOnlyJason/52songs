@@ -13,7 +13,7 @@ const nudge = (a, b) => {
 };
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = []; this.voices = []; this.dips = [];
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.hint = 'playback'; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = []; this.voices = []; this.dips = [];
     document.addEventListener('visibilitychange', () => this.playing && this.tick());   // hidden pages get few timer calls: send more at once
     for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, () => { if (this.status === 'loading' && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }, true);   // iPhone: sound may start when the finger goes up, not when it comes down
   }
@@ -28,7 +28,7 @@ export class Player {
    * The audio context is made at once, inside the click, because browsers allow sound only there.
    */
   wake() {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: 'playback' }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; const c = this.ctx; c.onstatechange = () => { if (c === this.ctx && this.playing && c.state !== 'running') this.pause(); }; }   // iPhone: sound also in silent mode; a call or Siri takes the sound away: pause, or everything missed would play at once afterwards
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return Promise.reject(this.error); } this.ctx = new AC({ sampleRate: 44100, latencyHint: this.hint }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; const c = this.ctx; c.onstatechange = () => { if (c === this.ctx && this.playing && c.state !== 'running') this.pause(); }; }   // iPhone: sound also in silent mode; a call or Siri takes the sound away: pause, or everything missed would play at once afterwards
     if (this.ctx.state !== 'running') this.resuming = this.engine ? this.engine.sc.resume() : this.ctx.resume();
     clearTimeout(this.sleep); if (this.waking) return this.waking;
     this.status = 'loading'; this.progress = 0; this.tell('status');
@@ -43,6 +43,8 @@ export class Player {
     })();
     return job;
   }
+  /** a sound that follows the finger at once, for playing live: that takes another sound context, and the engine again. It stays until the page is loaded again */
+  async quick() { if (this.hint === 'interactive') return this.wake(); this.hint = 'interactive'; const { ctx, engine } = this; if (ctx) { if (this.playing) this.pause(); this.turn++; this.status = 'off'; this.ctx = this.engine = this.session = this.waking = this.meter = this.live = this.coming = null; clearTimeout(this.sure); this.gone = []; setTimeout(() => { try { engine?.shutdown(); } catch { /* gone already */ } ctx.close().catch(() => {}); }, 400); } return this.wake(); }
   fail(e) { this.error = e; this.status = 'failed'; this.tell('status'); }
   /** switch the sound card off after a while without sound */
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
@@ -178,13 +180,24 @@ export class Player {
   changed() { if (!this.playing) return; const p = this.position, r = this.region; if (r && (p < r[0] || p >= r[1])) this.play(r[0]).catch(() => {}); else this.dirty = true; }
   setVolume(v) { this.volume = v; if (this.session) this.engine.send(this.session.volume(v)); }
 
+  /** a song of this one note, with effects of its own */
+  single(clip, note, track) {
+    const p = this.live && this.playing ? this.live : this.project, e = this.engine, c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0 }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: Math.max(note.l || 0, 1), off: 0, mute: false }] }, comp = compile(tmp, { from: at }); if (!this.playing) this.used = true;
+    const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; }); return { comp, at };
+  }
+  /** a key goes down: the note sounds at once and until let() gets what this returns. null: nothing to play it with yet */
+  press(clip, note, track) {
+    const s = this.session, e = this.engine; if (!s || this.status !== 'ready') return null; if (this.ctx.state !== 'running') this.wake(); clearTimeout(this.sleep); const { comp, at } = this.single(clip, { ...note, l: 32 }, track), now = e.now(), on = [];
+    for (const a of acts(comp)) { if (a.k > 2) continue; for (const [dt, m] of perform(a, s)) if (m.length) { const t = now + (a.t - at) * comp.spb + dt; e.send(m, dt > 0 || a.t > at ? t : undefined); } if (a.k === 1 && a.n) { a.n.layers.forEach((la, k) => { if (a.n.ids[k] && held(la)) on.push({ id: a.n.ids[k], t: now + (la.dt || 0), rel: Math.min(Math.max(la.a.release || 0, 0.05), 2) }); }); } }
+    this.lights.push({ t: now, track, v: note.v ?? 1 }); return { on, ends: acts(comp).filter(a => a.k > 2), s, at, spb: comp.spb, now };
+  }
+  let(h) { const e = this.engine; if (!h || h.s !== this.session || !e) return; const now = e.now(); let last = now; for (const { id, t, rel } of h.on) { const at = Math.max(now, t + SOON); e.send([['/n_set', id, 'amp_slide', rel, 'amp', 0]], at); e.send([['/n_free', id]], at + rel + 0.05); last = Math.max(last, at + rel); } for (const a of h.ends) for (const [dt, m] of perform(a, h.s)) if (m.length) e.send(m, last + 1.5 + dt); if (!this.playing) this.idle(); }
+
   /** play one note as this block would: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */
   async audition(clip, note, track) {
     const p = this.project, max = 1.1 * p.bpm / 60, asleep = this.status !== 'ready' || this.ctx.state !== 'running'; const t = Date.now();
     try { await this.wake(); await this.resuming; if (!this.engine.ready(p)) await this.engine.prepare(p); if (this.live !== p && this.project === p) this.take(); } catch { return; } if (asleep && Date.now() - t > 1500) return;
-    const c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0, l: Math.min(note.l || 0.5, max) }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: 1, off: 0, mute: false }] };
-    const e = this.engine, s = this.session, when = e.now() + 0.02, comp = compile(tmp, { from: at }); if (!s) return; if (!this.playing) this.used = true;
-    const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; });
+    if (!this.session) return; const e = this.engine, when = e.now() + 0.02, { comp, at } = this.single(clip, { ...note, l: Math.min(note.l || 0.5, max) }, track), s = this.session;
     for (const [id, t] of this.heard) e.send([['/n_set', id, 'amp_slide', 0.03, 'amp', 0]], Math.max(when, t + SOON)); this.heard = [];   // the taste before this one ends here: a note pulled over many rows would pile up to a cluster
     for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { const t = when + (a.t - at) * comp.spb + dt; for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push([x[2], t]); e.send(m, t); }
     if (!this.playing) this.idle();

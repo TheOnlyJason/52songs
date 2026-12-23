@@ -9,6 +9,8 @@ import { again, waveOf } from './waves.js';
 import { panel } from './panel.js';
 import { Mic, settings } from './mic.js';
 import { Recorder } from './recorder.js';
+import { Hands } from './hands.js';
+import { piano } from './piano.js';
 import { growing } from './growing.js';
 
 export function install(app) {
@@ -55,11 +57,12 @@ export function install(app) {
   const mic = new Mic(), rec = new Recorder(app, mic);
   /** the button and the key R: start, stop; without a microphone: the panel, and switch it on */
   const go = async () => { if (/count|on/.test(rec.phase)) return rec.stop(); if (rec.phase !== 'idle') return; if (app.readOnly) return app.edit(); if (mic.state !== 'on') { app.shell.show('record'); return void mic.open({ device: rec.opts.device, echo: rec.opts.echo }); } return rec.start({ track: rec.opts.row }); };
-  app.keys.push(e => { if (e.key.toLowerCase() !== 'r' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false; go(); return true; });
+  app.keys.push(e => { if (e.key.toLowerCase() !== 'r' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || app.state.tool === 'play') return false; go(); return true; });
   const layer = growing(app, rec); app.on(() => { const v = app.views.song; if (v && !v.layers.includes(layer)) v.layers.push(layer); }); rec.on(() => app.views.song?.redraw());
   // a microphone that nobody uses is switched off again
   let last = Date.now(); const inUse = () => { last = Date.now(); }; mic.on(inUse); rec.on(inUse); setInterval(() => { if (mic.state === 'on' && rec.phase === 'idle' && Date.now() - last > 600000) { mic.close(); app.say('The microphone was not used for ten minutes and is off now'); } }, 30000);
   if (Mic.back()) setTimeout(() => { app.shell.show('record'); app.say('The microphone is allowed now: switch it on in the panel Recording', null, 9000); }, 400);
   const api = app.record = { absent, mic, rec, go, settings, store, place, choose, replace, keep, waveOf, blobs, sampleOf, files: async q => { const names = new Set(), out = []; for (const [src, n] of used(q)) { const bytes = await blobs.get(src); if (!bytes) continue; const o = q.patterns.find(o => o.notes.length && M.index(q).tracks.get(o.track).voices[o.notes[0].x || 0].layers[0].y === `*${n}`), c = q.clips.filter(c => c.p === o?.id).sort((a, b) => a.t - b.t)[0], plain = `${(o?.name || 'Recording').replace(/[^\p{L}\p{N} _-]+/gu, ' ').trim() || 'Recording'}${c && c.t >= (c.off || 0) ? `, starts at bar ${barBeat(c.t - (c.off || 0), q)}` : ''}`; let name = plain; for (let i = 2; names.has(name); i++) name = `${plain} (${i})`; names.add(name); out.push({ name: `recordings/${name}.flac`, data: new Uint8Array(bytes) }); } return out; } };
+  const hands = api.hands = new Hands(app); app.shell.side({ id: 'play', name: 'Play', short: 'Play', icon: 'piano', order: 66, help: 'Play an instrument of the song with keys on the screen or the letters of your computer, record the notes into the open loop, or keep what you just played although nothing was recording.', open: host => { host.classList.add('record'); return piano(host, app, hands); } });
   app.shell.side({ id: 'record', name: 'Recording', short: 'Record', icon: 'record', order: 65, help: 'Sing or play into the song: switch the microphone on, press Record (or R), and what you sing lands on its beat. While a part repeats, every round is a take. Sound files can be dropped on the timeline.', open: host => panel(host, app, api) });
 }

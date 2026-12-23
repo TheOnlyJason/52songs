@@ -4,17 +4,15 @@
 // that nobody hears (timing.js, marksAt): they tell which sample is the first beat. What is left is the way from there to the loudspeaker, through the air
 // and the microphone back into the page: measured with clicks or claps, or heard in the recording itself when the song is in it, or what the browser says.
 import * as M from '../model.js';
-import { wav } from '../dsp.js';
 import { leak, marksAt, roundTrip, sides } from './timing.js';
 import { settings } from './mic.js';
+import { Metro } from './metro.js';
 
 const MARKS = [0, 0.0073, 0.0151, 0.0236, 0.0329, 0.0427, 0.0513, 0.0606], LEAD = 0.14, wait = ms => new Promise(r => setTimeout(r, ms)), LONG = 20 * 60, PRE = 2;   // LEAD: seconds before the count-in in which the marks are played
 const median = l => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1] ?? 0; };
-/** a short, clear tick; `high` for the first beat of a bar */
-const PAD = 256, tick = high => wav([Float32Array.from({ length: PAD + 1764 }, (_, k) => k < PAD ? 0 : (i => 0.8 * Math.sin(2 * Math.PI * (high ? 1760 : 1175) * (i + 8) / 44100) * Math.exp(-i / 260) * Math.min((1764 - i) / 200, 1))(k - PAD))], 44100, 16).buffer;   // PAD: silence first, because the engine opens every sample softly, over 2 ms; play() starts it that much earlier
 
 export class Recorder {
-  constructor(app, mic) { Object.assign(this, { app, mic, phase: 'idle', subs: new Set(), opts: { count: 1, click: true, side: 'auto', ...settings.get() } }); this.opts.delays ||= {};
+  constructor(app, mic) { Object.assign(this, { app, mic, metro: new Metro(app), phase: 'idle', subs: new Set(), opts: { count: 1, click: true, side: 'auto', ...settings.get() } }); this.opts.delays ||= {};
     app.player.on(w => { if (w === 'stop' && /count|on/.test(this.phase)) this.finish(); });
     app.on(what => { if (!/count|on/.test(this.phase)) return; if (['week', 'side', 'mode', 'loop', 'looping'].some(k => what.has(k)) || (what.has('project') && app.project?.bpm !== this.bpm)) app.player.pause(); });   // beats would be somewhere else from here on
     mic.on(s => { if (s === 'failed' && /count|on/.test(this.phase)) app.player.pause(); }); }
@@ -25,15 +23,12 @@ export class Recorder {
   get key() { return `${this.mic.device || 'default'}${this.mic.echo ? ' echo' : ''}`; }
   out() { const l = this.app.player.latency; (this.lags ||= []).push(l); if (this.lags.length > 25) this.lags.shift(); return median(this.lags); }
   /** {s: seconds from the engine to the ear of the page and back, how: 'clicks' | 'claps' | 'song' | 'guess'} */
-  get delay() { const known = this.opts.delays[this.key], out = this.out(); return known ? { s: Math.max(out + known.extra, 0), how: known.how } : { s: out + (this.app.player.ctx?.baseLatency || 0) + (+this.mic.settings?.latency || 0.01), how: 'guess' }; }
-  know(s, how) { const { delays } = this.opts; this.set({ delays: { ...delays, [this.key]: { extra: s - this.out(), how, at: Date.now() } } }); }
+  get delay() { const known = this.opts.delays[this.key], out = this.out(); if (known?.s !== undefined) { const d = out - known.out; return { s: Math.max(known.s + (Math.abs(d) > 0.015 ? d : 0), 0), how: known.how }; } return { s: out + (this.app.player.ctx?.baseLatency || 0) + (+this.mic.settings?.latency || 0.01), how: 'guess' }; }
+  know(s, how) { const { delays } = this.opts; this.set({ delays: { ...delays, [this.key]: { s, out: this.out(), how, at: Date.now() } } }); }
 
   // ---- the engine: clicks and marks
-  async ready() {
-    const pl = this.app.player, e = (await pl.wake(), await pl.resuming, pl.engine); if (e.ticks) return e; await e.prepare({ scale: { basic_mono_player: [] }, samples: {} }); const dot = new Float32Array(1024); dot.fill(1, PAD, PAD + 8);
-    const load = async b => { const n = e.nextBuf++; await e.fill(n, b, true); return n; }; e.ticks = { high: await load(tick(true)), low: await load(tick(false)), mark: await load(wav([dot], 44100, 16).buffer) }; return e;
-  }
-  play(buf, at, amp) { const e = this.app.player.engine; e.send([['/s_new', 'sonic-pi-basic_mono_player', e.alloc.node(), 0, 0, 'buf', buf, 'amp', 1.4142 * amp, 'out_bus', e.alloc.out]], at - PAD / 44100); }
+  ready() { return this.metro.ready(); }
+  play(buf, at, amp) { this.metro.play(buf, at, amp); }
   /** both ends into the worklet. A browser that cannot bring a microphone of another rate into the engine's clock (Firefox) gets two worklets and compares their clocks */
   async listen() {
     const pl = this.app.player, { ctx } = pl, song = pl.engine.sc.node, url = new URL('./ear-worklet.js', import.meta.url), ear = async c => { if (!c.eared) { await c.audioWorklet.addModule(url); c.eared = true; } const n = new AudioWorkletNode(c, 'ear', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1] }); n.connect(c.destination); return n; };
@@ -54,11 +49,12 @@ export class Recorder {
   async start({ track } = {}) {
     const { app } = this, pl = app.player; if (this.phase !== 'idle') return; if (app.readOnly) return app.edit(); if (this.mic.state !== 'on') { app.say('Switch the microphone on first'); return; }
     if (app.state.mode === 'loop') app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing;
+    this.metro.sent = -Infinity;
     try {
       await this.ready(); if (was) { pl.pause(); await wait(220); } if (this.mic.state !== 'on') return this.be('idle'); this.ear = await this.listen(); this.live = null; await wait(60);
-      const p = app.project, spb = 60 / p.bpm, r = pl.region, from = r ? r[0] : Math.min(Math.max(Math.round(pl.rest * 4) / 4, 0), app.length), count = Math.max(0, this.opts.count) * p.bar; const own = app.index.tracks.get(track)?.kind === 'audio'; if (own) pl.update(this.hushed(p, track, from, r ? r[1] : Infinity)); Object.assign(this, { bpm: p.bpm, spb, from, region: r ? [...r] : null, week: app.state.week, track, count, sent: -Infinity, wave: { per: 0, hi: [], lo: [] }, told: false });
+      const p = app.project, spb = 60 / p.bpm, r = pl.region, from = r ? r[0] : Math.min(Math.max(Math.round(pl.rest * 4) / 4, 0), app.length), count = Math.max(0, this.opts.count) * p.bar; const own = app.index.tracks.get(track)?.kind === 'audio'; if (own) pl.update(this.hushed(p, track, from, r ? r[1] : Infinity)); Object.assign(this, { bpm: p.bpm, spb, from, region: r ? [...r] : null, week: app.state.week, track, count, wave: { per: 0, hi: [], lo: [] }, told: false });
       pl.endless = true; const first = await pl.play(from, { wait: LEAD + count * spb }); if (!first) throw new Error('another start'); this.t0 = first.t0; this.zero = first.t0 - count * spb - LEAD; MARKS.forEach(m => this.play(pl.engine.ticks.mark, this.zero + m, 2e-4));
-      for (let b = 0; b < count; b++) this.play(b % p.bar < 1e-6 ? pl.engine.ticks.high : pl.engine.ticks.low, this.t0 - (count - b) * spb, 0.5);
+      this.metro.count(count, this.t0, spb);
       this.timer = setInterval(() => this.beat(), 40); this.be(count ? 'count' : 'on'); this.beat();
     } catch (e) { pl.endless = false; await this.ear?.stop(); this.ear = null; this.be('idle'); console.error(e); app.say('Recording could not start. Try it once more.'); }
   }
@@ -69,8 +65,7 @@ export class Recorder {
   /** while it runs: the metronome a moment ahead, in step with everything that is repeated or changed */
   beat() {
     const pl = this.app.player, bar = this.app.project?.bar; if (!pl.playing || !bar) return; this.out(); if (this.phase === 'count' && this.time >= 0) this.be('on'); if (this.time > LONG) { this.app.say('Twenty minutes are the most that one recording can hold'); return pl.pause(); }
-    if (!this.opts.click) { this.sent = Math.max(this.sent, pl.sent); return; }
-    for (const r of pl.runs) { const end = Math.min(r.stop ?? Infinity, pl.sent); for (let b = Math.ceil(r.from - 1e-6); b < r.to - 1e-6; b++) { const t = r.t0 + (b - r.from) * r.spb; if (t >= end - 1e-6) break; if (t <= this.sent + 0.02) continue; this.play(Math.abs(b / bar - Math.round(b / bar)) < 1e-6 ? pl.engine.ticks.high : pl.engine.ticks.low, t, 0.4); this.sent = t; } }
+    this.metro.beat(this.opts.click);
   }
   /** the waveform while it grows, 25 points a second, for the timeline */
   hears(mic, rate, frame) { const w = this.wave; if (!w || !/count|on/.test(this.phase)) return; const x = mic[0]; w.first ??= frame; w.rate = rate; let hi = 0; const n = Math.round(rate / 25); w.per = n; w.sum ??= 0; w.at ??= 0; for (const v of x) { if (v > hi || -v > hi) hi = Math.abs(v); w.sum = Math.max(w.sum, hi); if (++w.at === n) { w.hi.push(w.sum); w.sum = w.at = hi = 0; } } }

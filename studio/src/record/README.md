@@ -22,7 +22,7 @@ The person's own sound in the song: files that are dropped or chosen, and what c
 
 ## How a recording lands on its beat
 
-The microphone and what the engine plays go into one worklet. Before the count-in the engine plays eight marks at uneven distances, about 80 dB below full level: they tell which sample is the first beat, to within the engine's step of 128 samples (3 ms). The way from the engine to the loudspeaker, through the air and the microphone back into the page is taken out: measured with eight clicks (`Recorder.measure`), or found in the recording itself when the song can be heard in it (`leak`), or as the browser states it. It is remembered for each input, without the part the browser reports for the output, so that other loudspeakers do not spoil it more than they must.
+The microphone and what the engine plays go into one worklet. Before the count-in the engine plays eight marks at uneven distances, about 80 dB below full level: they tell which sample is the first beat, to within the engine's step of 128 samples (3 ms). The way from the engine to the loudspeaker, through the air and the microphone back into the page is taken out: measured with eight clicks (`Recorder.measure`), or found in the recording itself when the song can be heard in it (`leak`), or as the browser states it. It is remembered for each input; when the browser reports a clearly different way to the loudspeaker (15 ms or more: other headphones), the difference is added.
 
 Firefox cannot bring a microphone of another rate into the engine's clock: there are two worklets then, and their clocks are compared. In that case the song is not looked for in the recording.
 
@@ -43,3 +43,17 @@ The page has to declare `microphone`. The first time, claude.ai asks and loads t
 ## Tests
 
 `record.test.mjs` (blocks, cuts, fades, takes, tempo, FLAC, headers), `record.cjs` (the real page with a mouse; what is heard, live and in a file; kept, missing, found), `record-phone.cjs` (finger, keys, files, full page), `record-keep.cjs` (deleted, lost, no room, no answer, damaged), `record-timing.test.mjs` (marks, clicks, claps, the song in the microphone), `record-mic.cjs` (what is recorded lies on its beat; takes; a finger; not allowed, unplugged, silent; one part of it by name: `timing`, `takes`, `real`). A real microphone and a real room could not be tried. M4A could not be tried: the test browser cannot read it, Safari and Chrome can.
+
+## Playing in (`hands.js`, `piano.js`, `metro.js`)
+
+The panel "Play": two octaves (or the pads of a drum kit) to touch, the letters of the computer, MIDI keyboards where the browser and the page's frame allow them. `app.record.hands` is an instance of `Hands`.
+
+- `player.quick()` makes a sound context with `latencyHint: 'interactive'` in place of the usual one, once, at the first key; it stays until the page is loaded again. `player.press(clip, note, track)` starts a note at once and holds it, `player.let(h)` ends it with its own release (32 beats at most).
+- Measured in headless Chromium, from the key to the engine's output: a drum 23 ms, pitched synths 36 to 40 ms (their own onset included). The loudspeaker comes on top (`outputLatency`, 32 ms there). Not measured on a real computer or phone.
+- A played note is placed where the song was *heard* when the key went down (`when()`, from the event's own time stamp), so neither the sound's way nor a busy page moves it. The test finds them less than 1 ms beside their place.
+- While recording, a finished note goes into the loop once its place has gone by, or it would sound twice in that round. All notes of one recording are one step of undo.
+- `pulled()` is the grid with its strength; `regrid()` moves the notes played last again, always from where they were played.
+- Everything played in the last two minutes is remembered. `idea` is the last stretch without four seconds of silence; when the part repeats, the last whole round of it counts. `keepIdea()` puts it into the open loop when that plays alone, else into a new loop.
+- In a frame without permission for MIDI (claude.ai) the panel says so.
+
+Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop]`.
