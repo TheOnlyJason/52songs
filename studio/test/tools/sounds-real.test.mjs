@@ -1,4 +1,3 @@
-// node --test studio/test/tools/sounds-real.test.mjs   instruments recorded note by note, without a page: the files, their zones, which zone a note gets, songs that use them, what the exports do without them
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
