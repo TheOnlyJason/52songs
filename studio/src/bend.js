@@ -75,6 +75,9 @@ export function composed(voice) {
 /** the line that is heard: the note's own, or that of its sound */
 const known = new WeakMap(); export const lineOf = (voice, note) => { if (note.s) return note.s; if (!known.has(voice)) known.set(voice, composed(voice)); return known.get(voice); };
 
+/** a note with this line instead of its own, or without one */
+export const bent = (n, s) => { const { s: _, ...rest } = n; return s ? { ...rest, s } : rest; };
+
 const base = (s, t) => s?.p?.length ? line(s, t) : 0;
 /** the usual length of a slide: a quarter of a beat, in a short note less */
 export const usual = len => R(Math.min(0.25, len / 2));
@@ -88,6 +91,11 @@ export const SHAPES = {
   peak(s, len, { by, take = len * 0.6 }) { const a = Math.max((len - take) / 2, 0), m = a + take / 2; return { ...s, p: [[a, 0], [m, by], [Math.min(a + take, len), 0]] }; },
   shake(s, len, { by = 0.4, rate = 5.5, take = Math.min(len * 0.3, 0.5) } = {}) { return { ...s, v: [take, by, rate, Math.min(take, len / 4)] }; },
 };
+/** drawn by hand: at beat a the line leaves its way and reaches `by` at beat b; what comes later stays */
+export function through(s, len, a, b, by, curve) {
+  a = Math.min(Math.max(a, 0), len - TINY); b = Math.min(Math.max(b, a + TINY), len); const p = s?.p || [], keep = p.filter(q => q[0] < a - TINY), rest = p.filter(q => q[0] > b + TINY), at0 = base(s, a);
+  return { ...s, p: [...(keep.length || a < TINY ? keep : [[0, base(s, 0)]]), [a, at0], [b, by, ...(curve === undefined ? [] : [curve])], ...rest] };
+}
 /** from beat t on, the note is at another pitch: what a pull at the middle of a note does */
 export function from(s, len, t, by, take = usual(len)) { const b = Math.min(t + take, len), a = Math.max(Math.min(t, b - TINY), 0), keep = (s?.p || []).filter(q => q[0] < a - TINY); return { ...s, p: [...(keep.length ? keep : [[0, base(s, 0)]]), [a, base(s, a)], [b, by]] }; }
 

@@ -74,8 +74,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing. In a note that is too short for its
   sound the release gives way first, then an attack longer than 0.1 beat, so that the note still ends where it is drawn. A reversed
   sample (`rate` below 0) that is the first layer leads to a beat: at a slower tempo it starts later and ends on the same beat.
-- **note** `{t, n, l, v?, x?, b?, w?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
-  (default 0), sung syllable; `i` is a number that stays with the note through edits (given by `prepare()`).
+- **note** `{t, n, l, v?, x?, b?, w?, s?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
+  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
 - **clip**: `off` = where in the loop it starts; longer than its loop = the loop repeats; `g` level, `tr` semitones;
   `bus: [effect unit for each slot, -1 = dry]`. Written by the page only: `w` = beats that had passed since its timed effect began, so that a
@@ -97,6 +97,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 |---|---|
 | `theory.js` | keys, note names, bar:beat, grids |
 | `model.js` | undo history and every edit as a pure function `(project, ...) -> project`; packing; the list of changes in words |
+| `bend.js` | the pitch line of a note; pure |
 | `compile.js` | project -> timed sound events (`compile`), pure |
 | `session.js`, `engine.js` | events -> commands for the sound engine (SuperSonic: Sonic Pi's own synth server as WebAssembly) |
 | `player.js` | live playback: sends what comes next a little ahead, edits are heard from the next moment on |

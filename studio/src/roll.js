@@ -76,7 +76,7 @@ export class Roll extends View {
     const { drums, t: track, shift } = o, X = this.x(t), y = Math.round(this.y(row)), h = this.rowH - 2, w = drums ? this.hitW : Math.max(len * this.zx - 1.5, 3); if (X > this.W || X + w < this.gutter || y > this.H || y + h < this.top) return;
     const v = Math.min(n.v ?? 1, 1.3), base = mix(mix(track.color, '#39454d', drums ? 0.5 * (1 - Math.min(v, 1)) : 0.35 * (1 - Math.min(v, 1))), '#ffffff', hot ? 0.55 : sel ? 0.42 : 0); box(g, X, y + 1, w, h - 1, 3); g.fillStyle = base; g.fill(); g.lineWidth = sel ? 2 : 1; g.strokeStyle = sel ? '#ffffff' : '#141b20'; g.stroke();
     if (drums) { const by = n.n - this.composed(o, n); if (Math.abs(by) > 0.4 && w > 20 && M.tunable(track, n)) this.text(g, signed(Math.round(by)), X + 4, y + h / 2 + 1, w - 5); return; }
-    if (h >= 10) this.text(g, n.w ? n.w.replace(/-$/, '') : noteName(n.n + shift, this.app.key), X + 4, y + h / 2 + 0.5, w - 6);
+    if (h >= 10 && !n.s) this.text(g, n.w ? n.w.replace(/-$/, '') : noteName(n.n + shift, this.app.key), X + 4, y + h / 2 + 0.5, w - 6);
     if (w > 16) { g.fillStyle = '#141b2055'; g.fillRect(X + w - 4, y + 4, 1.5, h - 6); }
   }
   /** the pitch a drum hit had in the song as composed; in a loop of its own, that of the loop its block played there. A new hit: its own, where the song has this sound at this pitch somewhere, or 60, the sound as it is */

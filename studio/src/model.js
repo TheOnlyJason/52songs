@@ -248,7 +248,7 @@ export function rowNotes(p, id, which, rows) {
   }
   return out;
 }
-const bent = (n, s) => { const { s: _, ...rest } = n; return s ? { ...rest, s } : rest; };
+const { bent } = B;
 export const resizeNotes = (p, id, which, dl, min = 0.05) => edits(p, id, which, n => { const l = round(Math.max(n.l + dl, min)); return l === n.l ? n : bent({ ...n, l }, B.refit(n.s, n.l, l)); });
 /** the pitch line of notes (bend.js): fn(line or undefined, note) -> the new line, or nothing for a straight note. A note without a line of its own starts from the one its sound was composed with */
 export function bendNotes(p, id, which, fn) {

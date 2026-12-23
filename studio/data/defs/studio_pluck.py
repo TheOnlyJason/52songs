@@ -11,7 +11,7 @@ def build(U, SynthDefBuilder, ParameterRate):
         def slide(n):
             moved = U.Impulse.kr(frequency=0) + (abs(U.HPZ1.kr(source=g(n))) > 0) + (abs(U.HPZ1.kr(source=g(f"{n}_slide"))) > 0)
             return U.EnvGen.kr(gate=moved, envelope=Chain(g(n), (g(n), g(f"{n}_slide"), g(f"{n}_slide_shape"), g(f"{n}_slide_curve"))))
-        x = 0.8 * U.Pluck.ar(source=g("noise_amp") * U.PinkNoise.ar(), trigger=1, maximum_delay_time=g("max_delay_time"), delay_time=1 / slide("note").midi_to_hz(), decay_time=g("pluck_decay"), coefficient=g("coef"))
+        x = 2.4 * U.Pluck.ar(source=g("noise_amp") * U.PinkNoise.ar(), trigger=1, maximum_delay_time=g("max_delay_time"), delay_time=1 / slide("note").midi_to_hz(), decay_time=g("pluck_decay"), coefficient=g("coef"))
         mid = U.Select.kr(selector=g("decay_level") < 0, sources=[g("decay_level"), g("sustain_level")]); s = g("env_curve")
         env = U.EnvGen.kr(done_action=2, envelope=Chain(0, (g("attack_level"), g("attack"), s, 0), (mid, g("decay"), s, 0), (g("sustain_level"), g("sustain"), s, 0), (0, g("release"), s, 0)))
         U.Out.ar(bus=g("out_bus"), source=U.Pan2.ar(source=x * env, position=slide("pan"), level=slide("amp")))
