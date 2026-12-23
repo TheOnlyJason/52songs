@@ -1,6 +1,7 @@
 # Claude in the panel
 
 The person writes what they want; Claude reads the song, changes it, answers. Nothing is asked without a click.
+Simple wishes ("bass louder in the chorus") are done by the page itself, at once and without a question, in the panel and in the field at the selection; both offer Undo and "Ask Claude instead".
 
 | file | what it does |
 |---|---|
@@ -9,6 +10,10 @@ The person writes what they want; Claude reads the song, changes it, answers. No
 | `check.js` | pure: `worries(before, after)`: what a change made worse, in words for Claude |
 | `listen.js` | pure: `measure` and `told`: levels, spectrum, tune against the rest, from what `renderParts` gives; measured, never heard |
 | `turn.js` | one question: the tools and the versions made with them, beside the song; `settle()` puts them on top of what the song is by then. No page needed |
+| `plain.js` | pure: `understood(project, words, {sel, sounds})`: a simple wish as `{act, tracks, where, ...}`, or null when a single word is left over or anything is not certain |
+| `deed.js` | pure: `carried(project, wish, sel)`: the song with it done and a sentence about it, or why nothing changed |
+| `atonce.js` | both for the page: what is selected, undo, play, stop, one undo step; the wishes offered as buttons |
+| `spot.js` | the field at the selection (Ctrl or Cmd K, the speech bubble above the panels, the menus) |
 | `index.js`, `style.css` | the panel, the conversation (browser, `52songs-studio/chat/w01`), menu entries |
 
 A question is one call with tools; every use of a tool is a round that reads everything again and counts towards the person's usage. So the last turn
@@ -28,4 +33,4 @@ A new operation (`register` in `ops.js`) is in the instructions by itself: its `
 
 Trials: `node studio/test/tools/ask.mjs` (without arguments: how to use it) stands in for Claude: `new` writes `DIR/prompt.txt`, all that Claude would read; `call` gives a tool's answer;
 `answer` ends the turn and writes `DIR/report.txt`; `next` asks on, `--back` after the last change was taken back; `--spoil` changes the song first and tells nobody. Results:
-`test/tools/chat-trials.md`. Tests: `chat.test.mjs` (Node), `chat.cjs` (browser; `SHOTS=folder` saves pictures in five sizes).
+`test/tools/chat-trials.md`. Tests: `chat.test.mjs` and `chat-plain.test.mjs` (Node), `chat.cjs` (browser; `SHOTS=folder` saves pictures in five sizes).

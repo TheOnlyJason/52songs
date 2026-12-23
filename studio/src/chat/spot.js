@@ -1,0 +1,51 @@
+import { index, trackOf } from '../model.js';
+import { announce, CMD, hush, icon } from '../ui.js';
+import { coarse } from '../view.js';
+import { atOnce, meantBy, usual } from './atonce.js';
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const button = (text, run, cls = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; return b; };
+
+/** the small field at the selection. chat(): the panel, or null where Claude cannot be asked */
+export class Spot {
+  constructor(app, chat) { this.app = app; this.chat = chat; this.box = null; app.on(what => { if (!this.box) return; if (what.has('week')) this.close(); else if (what.has('project') || what.has('sel') || what.has('notes') || what.has('loop')) this.label(); }); }
+  open(about = null) {
+    const { app } = this; if (!app.project) return; this.close(); hush(); this.about = about; this.back = document.activeElement; const box = this.box = el('form', 'spot'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Say what you want');
+    this.what = el('div', 'spot-what'); const shut = button('', () => this.close(), 'ic'); shut.innerHTML = icon('close'); shut.setAttribute('aria-label', 'Close'); const top = el('div', 'spot-top'); top.append(this.what, shut);
+    this.field = el('input'); this.field.type = 'text'; this.field.maxLength = 1000; this.field.autocomplete = 'off'; this.field.placeholder = 'What should be different?'; this.field.setAttribute('aria-label', 'What should be different?'); const go = el('button', 'main', 'Do it'); go.type = 'submit'; const row = el('div', 'spot-row'); row.append(this.field, go);
+    this.said = el('p', 'spot-said'); this.said.hidden = true; this.quick = el('div', 'spot-quick'); box.append(top, row, this.said, this.quick); box.onsubmit = e => { e.preventDefault(); this.run(this.field.value); };
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.close(); } }); document.body.append(box); this.outside = e => { if (!box.contains(e.target)) this.close(false); }; setTimeout(() => { if (this.box === box) addEventListener('pointerdown', this.outside, true); });
+    this.label(); this.place(); this.field.focus({ preventScroll: true });
+  }
+  label() {
+    if (this.about?.section !== undefined && !this.app.project.sections[this.about.section] || this.about?.track && !this.app.index.tracks.has(this.about.track)) this.about = null; this.meant = meantBy(this.app, this.about); this.what.textContent = this.meant.a.kind === 'song' ? 'The whole song' : this.meant.a.label;
+    this.quick.replaceChildren(...usual(this.app, this.meant).map(t => button(t, () => this.run(t))));
+  }
+  /** under what is meant, or above it, and always where it can be seen */
+  place() {
+    const { app, box } = this, { a, sel } = this.meant, song = app.views.song, notes = app.views.notes, w = Math.min(380, innerWidth - 16); box.style.width = `${w}px`; let x = innerWidth / 2 - w / 2, top = 90, foot = 90;
+    const at = (view, l, y0, y1) => { const r = view.stick.getBoundingClientRect(); if (!view.W || !view.host.offsetParent) return; x = r.left + Math.min(Math.max(l, view.gutter), view.W - 60); top = r.top + Math.min(Math.max(y0, 0), view.H); foot = r.top + Math.min(Math.max(y1, view.top), view.H); };
+    if (sel.kind === 'notes' && notes?.open) { const o = notes.open, l = o.q.notes.filter(n => sel.notes.includes(n.i)), rows = l.map(n => notes.rowOf(o, n)); at(notes, notes.x(Math.min(...l.map(n => n.t))), notes.y(Math.min(...rows)), notes.y(Math.max(...rows) + 1)); }
+    else if (sel.kind === 'blocks') { const x_ = index(app.project), l = sel.ids.map(id => x_.clips.get(id)), rows = l.map(c => app.project.tracks.indexOf(trackOf(app.project, c.id))); at(song, song.x(Math.min(...l.map(c => c.t))), song.y(Math.min(...rows)), song.y(Math.max(...rows) + 1)); }
+    else if (sel.kind === 'track') { const r = app.project.tracks.findIndex(t => t.id === sel.tracks[0]); at(song, 0, song.y(r), song.y(r + 1)); } else if (a.spans.length) at(song, song.x(a.spans[0][0]), 0, song.top); else at(song, song.gutter, 0, song.top);
+    const h = box.offsetHeight, high = coarse() ? Math.max(innerHeight * 0.55, h + 16) : innerHeight, y = foot + 8 + h <= high - 8 ? foot + 8 : top - 8 - h >= 8 ? Math.min(top - 8 - h, high - h - 8) : high - h - 8; Object.assign(box.style, { left: `${Math.min(Math.max(x, 8), innerWidth - w - 8)}px`, top: `${Math.max(y, 8)}px` });   // the keyboard of a phone takes the lower half
+  }
+  run(words) {
+    words = words.trim(); if (!words) return; const { app } = this, done = atOnce(app, words, this.meant); if (!done) return this.ask(words); hush();
+    this.field.value = ''; const say = el('span', '', done.said); this.said.replaceChildren(say); this.said.hidden = false; const { changed } = done; if (changed) this.said.append(button('Undo', () => { if (app.model.project !== changed) return; app.back('undo'); this.told('Undone'); }));
+    if (this.chat()) this.said.append(button('Ask Claude instead', () => { if (changed && app.model.project === changed) app.back('undo'); this.ask(words); })); announce(done.said); this.place(); this.field.focus({ preventScroll: true });
+  }
+  told(text) { this.said.replaceChildren(el('span', '', text)); announce(text); this.field.focus({ preventScroll: true }); }
+  ask(words) {
+    const chat = this.chat(); if (!chat || chat.dead) { this.said.hidden = false; this.told('That is not one of the simple wishes, and Claude cannot be asked here. Try one of these:'); this.place(); return; }
+    if (chat.busy) { this.said.hidden = false; this.told('Claude is still working on your last wish.'); return; } const { about } = this; this.close(false); chat.point(about); chat.send(words, false, true);
+  }
+  close(focus = true) { if (!this.box) return; removeEventListener('pointerdown', this.outside, true); this.box.remove(); this.box = null; if (focus && this.back?.isConnected) this.back.focus({ preventScroll: true }); }
+}
+
+export function install(app, chat) {
+  const spot = app.spotField = new Spot(app, chat), item = about => [{ label: 'Say what you want', key: 'Ctrl K', run: () => spot.open(about) }], name = `Say what you want (${CMD} K)`;
+  app.keys.push(e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return false; if (!e.repeat) spot.open(); return true; });
+  app.adds.section.push(i => item({ section: i })); app.adds.block.push(() => app.state.sel.size ? item(null) : []); app.adds.notes.push(() => app.state.notes.size ? item(null) : []); app.adds.track.push(id => item({ track: id }));
+  for (const id of ['#block-act', '#note-act']) { const b = button('', () => spot.open(), 'ic spot-open'); b.innerHTML = icon('chat'); b.title = name; b.setAttribute('aria-label', name); document.querySelector(id)?.prepend(b); }
+}

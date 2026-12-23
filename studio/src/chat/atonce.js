@@ -1,0 +1,36 @@
+import { index } from '../model.js';
+import { aim } from './digest.js';
+import { carried } from './deed.js';
+import { understood } from './plain.js';
+
+/** what is meant with "this", as the recogniser and the one who carries out need it */
+export function meantBy(app, about = null) {
+  const p = app.project, s = app.state, a = aim(p, { about, notes: [...s.notes], pattern: s.pattern, clip: s.clip, sel: [...s.sel], loop: s.loop, spot: null }), start = a.spans[0]?.[0] ?? 0;
+  if (a.kind === 'notes') return { a, start, sel: { kind: 'notes', tracks: a.tracks, pattern: s.pattern, notes: [...s.notes] } }; if (a.kind === 'blocks') return { a, start, sel: { kind: 'blocks', tracks: a.tracks, ids: [...s.sel] } }; if (a.kind === 'track') return { a, start, sel: { kind: 'track', tracks: a.tracks } };
+  if (a.kind !== 'section' && a.kind !== 'marked') return { a, start, sel: {} }; const [f, t] = a.spans[0], whole = p.sections.find(x => Math.abs(x.t - f) < 1e-3 && Math.abs(x.t + x.len - t) < 1e-3);
+  return { a, start, sel: whole ? { kind: 'section', section: whole.name } : { kind: 'marked', bars: `${Math.floor(f / p.bar + 1e-3) + 1}-${Math.max(Math.ceil(t / p.bar - 1e-3), 1)}` } };
+}
+
+/** carries out a simple wish without Claude: {said, changed?}, or null when it is not simple or not certain */
+export function atOnce(app, words, { sel, start }) {
+  const take = app.takes?.open; if (take && /^\W*(?:ok(?:ay)?|yes|yeah)?\W*(?:i(?:'ll)? )?keep (?:it|this|that)(?: one)?\W*$/i.test(words)) { app.takes.keep(); return { said: 'Kept' }; }
+  const it = understood(app.project, words, { sel, sounds: app.sounds?.library?.() || [] }); if (!it) return null; const v = app.player;
+  if (it.act === 'undo') { if (take) { app.takes.takeBack(); return { said: `Taken back: ${take.title}` }; } const l = app.back('undo'); return { said: l ? `Undone: ${l}` : 'Nothing to undo' }; }
+  if (it.act === 'redo') { const l = app.back('redo'); return { said: l ? `Redone: ${l}` : 'Nothing to redo' }; }
+  if (it.act === 'stop') { app.do.song.stop(); return { said: 'Stopped' }; }
+  if (it.act === 'play') {
+    if (it.where === 'song' && !it.begin) { if (!v.playing) app.do.song.play(); return { said: 'Playing' }; }
+    const at = it.where === 'song' ? 0 : it.where === 'selection' ? start : it.where.bars ? (parseInt(it.where.bars, 10) - 1) * app.project.bar : app.project.sections.find(s => s.name === it.where).t; app.do.song.to(at, true); return { said: `Playing from bar ${Math.floor(at / app.project.bar + 1e-3) + 1}` };
+  }
+  if (app.readOnly) return { said: 'This is the original. Switch to My version to change it.' };
+  let done; try { done = carried(app.project, it, sel); } catch (e) { console.warn('at once:', e); return null; } if (!done) return null; if (!done.project) return { said: done.said };
+  if (!app.edit(done.text, () => done.project, { quiet: true })) return null; if (it.act === 'pitch' || it.act === 'sound') app.hear?.(); return { said: done.text, changed: app.model.project };
+}
+
+/** short ways to say the usual things about what is selected: also for those who cannot or do not want to type */
+export function usual(app, { a, sel }) {
+  const x = index(app.project), drums = sel.tracks?.length && sel.tracks.every(id => x.tracks.get(id).kind !== 'notes');
+  if (sel.kind === 'notes') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up', 'Octave down']), 'Remove']; if (sel.kind === 'blocks') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up']), 'Mute', 'Repeat', 'More reverb'];
+  if (sel.kind === 'track') return ['Louder', 'Quieter', 'More reverb', 'Less reverb', 'Solo this', 'Mute']; if (sel.kind === 'section') return ['Play this', 'Louder', 'Quieter', 'Repeat', 'Remove']; if (sel.kind) return ['Play this', 'Louder', 'Quieter'];
+  return ['A bit faster', 'A bit slower', 'Everything up a semitone', 'Undo'];
+}

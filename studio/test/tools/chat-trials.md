@@ -70,3 +70,24 @@ also what falls silent for much of it. With that all three faults of the spoiled
 - Two chords in one bar are listed without their positions; the notes have them.
 - How loud a new instrument is against the others is known only after measuring.
 - The real Claude, its waiting times and its usage have not been tried: that needs the published page.
+
+# Simple wishes without Claude
+
+`plain.js` understands a wish only when every word of it has a meaning and all of them add up to one thing to do; `deed.js` carries it out. 1,100 sentences (`sayings/`), written with
+what they should do by eight subagents who knew the two songs and not how the recogniser works. `node studio/test/tools/plain-measure.mjs A H --show`.
+
+The sets were sealed: written before the state they were measured with, and measured once before anybody read them (A and B were for building).
+
+| set | written to be | sentences | simple ones done at once, unseen | done wrongly, unseen | done at once now |
+|---|---|---|---|---|---|
+| A, B | mixed voices, for building | 220 | | | 91 of 146 |
+| C, D | mixed voices, traps | 260 | 86 of 169 | 3 | 117 of 169 |
+| E, F | second-language, slang, typing mistakes, traps | 260 | 69 of 170 | 0 | 99 of 170 |
+| G | long and colourful speech, traps | 200 | 39 of 129 | 0 | 57 of 129 |
+| H | everyday short wording; half of them traps | 160 | 71 of 80 | 0 | 74 of 80 |
+
+Together 620 unseen sentences without a wrong one after the three of C and D ("dry up the phone sounds" gave more reverb, "all this is too loud" was the whole song instead of the section,
+"solo for the piano" muted the others). After H, three small rules were added; nothing is wrong in any of the 1,100, but those rules have met no unseen sentences.
+Understanding takes under 20 ms, carrying out under 10 ms (in Node).
+
+What goes to Claude although it is simple: reasons and pictures of speech ("the guitars are drowning me out"), one drum in one section only, words like "vocals" when several voices sing.
