@@ -11,6 +11,7 @@ import { build, energy, isOwn } from '../../src/arrange/build.js';
 import { RESHAPES, arranged, asPlan, reshape } from '../../src/arrange/again.js';
 import { install, readPlan } from '../../src/arrange/op.js';
 import { waysOf } from '../../src/arrange/moves.js';
+import { guideForm, threeReshapes, threeShapes, threeTakes } from '../../src/arrange/three.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
@@ -61,4 +62,15 @@ test('what a listener would stumble over', () => {
   const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => m.w)).filter(Boolean).join(' '); }; const clip = words(build(twelve, reshape(twelve, 'clip'))); assert.match(clip, /^All my life/); assert.match(clip, /then$/, 'the last line is sung to its end');
   const p = M.setTrack(LOOPS.trap, LOOPS.trap.tracks[2].id, { mute: true }), pl = plan(p, { form: 'hiphop' }); assert.ok(pl.sections.every(s => !s.play.includes(p.tracks[2].id)), 'an instrument that is switched off is not counted on');
   const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
+});
+
+test('three at once: different shapes, different takes on a section, the curve of a guide song', () => {
+  const guide = { name: 'Favourite', sections: [['intro', 0.3, 16], ['verse', 0.55, 30], ['pre', 0.7, 15], ['hook', 1, 30], ['verse', 0.6, 30], ['hook', 1, 30], ['break', 0.25, 20], ['hook', 0.95, 20], ['outro', 0.4, 12]].reduce((l, [kind, energy, s]) => [...l, { kind, energy, from: l.at(-1)?.to || 0, to: (l.at(-1)?.to || 0) + s }], []) };
+  for (const name in songs) {
+    const p = songs[name], b = best(p), take = takes[name]?.map(x => x * p.bar) || [b.from, b.to], l = threeShapes(p, { take }); l.forEach(v => M.checked(v.project)); assert.equal(new Set(l.map(v => v.plan.sections.map(s => s.kind).join())).size, 3, name);
+    const pl = l[0].plan; for (const kind of ['intro', 'verse', 'hook']) { const i = pl.sections.findIndex(s => s.kind === kind); if (i < 0) continue; const three = threeTakes(p, pl, i); assert.equal(three.length, 3, `${name} ${kind}`); for (const v of three) { M.checked(v.project); assert.equal(v.project.length, l[0].project.length); } }
+    const like = plan(p, { take, form: guideForm(guide) }), q = M.checked(build(p, like)), e = energy(q); assert.equal(like.sections.map(s => s.kind).join(), guide.sections.map(s => s.kind).join()); assert.ok(Math.abs(secs(q) - 203) < 30, `${name} ${secs(q)}`); if (Object.keys(e).length && read(p, take).own.length > 2) for (const [i, s] of like.sections.entries()) if (s.kind !== 'hook') assert.ok(Math.abs(e[i].energy - guide.sections[i].energy * 0.75) < 0.2, `${name} ${s.name}: ${e[i].energy} for ${guide.sections[i].energy}`);
+  }
+  const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.w && m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => [c.t - (c.off || 0) + m.t, m.w])).sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); }; for (const p of [one, twelve]) { const whole = asPlan(p), i = whole.sections.findIndex(s => s.hook); for (const v of threeTakes(p, whole, i)) { M.checked(v.project); assert.equal(words(v.project), words(p), `${v.title} keeps the words`); } assert.equal(threeReshapes(p).length, 3); }
+  assert.equal(guideForm(null), null); assert.equal(guideForm({ sections: [] }), null);
 });

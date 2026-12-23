@@ -3,11 +3,12 @@ import { lengthOf, same } from '../model.js';
 import { ask, claude } from '../ask.js';
 import { toText } from '../score.js';
 import { best, read } from './cast.js';
-import { FORMS, plan, recast, secondsOf } from './forms.js';
+import { plan, recast, secondsOf } from './forms.js';
 import { RESHAPES, arranged, asPlan, reshape } from './again.js';
 import { build, energy, isOwn } from './build.js';
 import { WAYS, waysOf } from './moves.js';
 import { ENDS, HOW, readPlan } from './op.js';
+import { formsFor, guideForm, threeReshapes, threeShapes, threeTakes } from './three.js';
 
 const KINDS = [['intro', 'Intro'], ['verse', 'Verse'], ['pre', 'Build'], ['hook', 'Hook'], ['bridge', 'Bridge'], ['break', 'Breakdown'], ['outro', 'Outro']], MOST = 32;
 const clock = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`, plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -21,20 +22,23 @@ export class Panel {
     host.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }); app.on(what => { if (what.has('project') && app.state.tool === 'arrange') this.look(); else if (what.has('project')) this.stale = true; if ((what.has('loop') || what.has('sel')) && this.chips) this.sources(); });
     claude().then(c => { this.claude = Boolean(c); if (c && this.plan) this.draw(); });
   }
+  get forms() { return formsFor(this.app.brain?.guide); }
   shown() { this.look(); }
   look() {
-    if (this.handing) return; const p = this.app.project; if (!p || p === this.base || p === this.made) { this.stale = false; if (p && !this.plan) this.start(p); else this.state(); return; }
+    if (this.handing) return; const p = this.app.project, guide = this.app.brain?.guide?.at; if (guide !== this.guide) { this.guide = guide; if (this.plan) this.draw(); } const heard = p && this.versions?.find(v => p === v.seen || same(p, v.project)); if (heard) { heard.seen = this.made = p; this.edited = false; if (this.plan !== heard.plan) { this.plan = this.done = heard.plan; this.form = heard.plan.form; if (this.mode === 'song') this.shape = heard.plan.shape ?? this.shape; this.note = ''; this.draw(); } else this.state(); return; }
+    if (this.base && this.versions && same(p, this.base)) { this.base = p; return this.state(); }
+    if (!p || p === this.base || p === this.made) { this.stale = false; if (p && !this.plan) this.start(p); else this.state(); return; }
     if (this.made && this.base && p.week === this.base.week && same(p, this.made)) { this.made = p; return this.state(); } if (this.base && p.week === this.base.week && same(p, this.base)) { this.base = p; return this.state(); }
     if (this.made && p.week === this.base?.week && this.app.project.sections.length === this.made.sections.length && p.sections.every((s, i) => s.t === this.made.sections[i].t && s.name === this.made.sections[i].name)) { this.edited = true; return this.state(); }   // the person went on working on the arranged song: a new plan would throw away the one it was made from
     this.start(p);
   }
   start(p) {
-    this.base = p; this.made = null; this.edited = false; this.on = -1; this.wrong = ''; this.note = ''; this.mode = arranged(p) ? 'song' : 'loop'; this.shape = null; const b = p.tracks.length && p.clips.length ? best(p) : null; this.take = b && [b.from, b.to]; this.form = undefined; this.seconds = undefined; this.again(true);
+    this.base = p; this.made = null; this.versions = null; this.edited = false; this.on = -1; this.wrong = ''; this.note = ''; this.mode = arranged(p) ? 'song' : 'loop'; this.shape = null; const b = p.tracks.length && p.clips.length ? best(p) : null; this.take = b && [b.from, b.to]; this.form = undefined; this.seconds = undefined; this.again(true);
   }
   from(take) { if (!take) return; if (this.app.project !== this.base) this.start(this.app.project); this.mode = 'loop'; this.take = [take[0], Math.min(take[1], take[0] + MOST * this.base.bar)]; this.again(); }
   again() {
     this.wrong = ''; this.note = ''; this.on = -1; this.plan = null; const p = this.base;
-    try { if (this.mode === 'song') this.plan = this.shape ? reshape(p, this.shape, this.shape === 'clip' ? this.seconds : undefined) : asPlan(p); else if (this.take) { this.plan = plan(p, { take: this.take, form: this.form, seconds: this.seconds, extras: this.extras !== false }); this.form = this.plan.form; this.seconds = this.plan.seconds; } else this.wrong = 'There is nothing to build from yet. Make a loop first.'; } catch (e) { this.wrong = e.message; }
+    try { if (this.mode === 'song') this.plan = this.shape ? reshape(p, this.shape, this.shape === 'clip' ? this.seconds : undefined) : asPlan(p); else if (this.take) { this.plan = plan(p, { take: this.take, form: this.forms.find(f => f.id === this.form), seconds: this.seconds, extras: this.extras !== false }); this.form = this.plan.form; this.seconds = this.plan.seconds; } else this.wrong = 'There is nothing to build from yet. Make a loop first.'; } catch (e) { this.wrong = e.message; }
     this.draw();
   }
   get result() { if (this.for !== this.plan) { this.for = this.plan; this.out = this.plan && build(this.base, this.plan); this.power = this.out && energy(this.out); } return this.out; }
@@ -44,7 +48,7 @@ export class Panel {
   draw() {
     const at = document.activeElement?.dataset?.k, top = this.host.scrollTop, p = this.base; this.host.replaceChildren(); if (!p) return; const song = arranged(p), box = el('div.arr');
     if (song) box.append(this.pick('What to do', [['loop', 'Song from a loop'], ['song', 'Rearrange']], this.mode, m => { this.mode = m; this.again(); }));
-    if (this.mode === 'loop') box.append(this.take ? this.source() : '', ...(this.take ? [this.shapes(FORMS, this.form, id => { this.form = id; this.seconds = FORMS.find(f => f.id === id).seconds; this.again(); })] : [])); else box.append(this.shapes([{ id: null, name: 'As it is', about: 'Change the order, lengths and instruments below' }, ...RESHAPES], this.shape, id => { this.shape = id; this.seconds = undefined; this.again(); }));
+    if (this.mode === 'loop') box.append(this.take ? this.source() : '', ...(this.take ? [this.shapes(this.forms, this.form, id => { this.form = id; this.seconds = this.forms.find(f => f.id === id).seconds; this.again(); })] : [])); else box.append(this.shapes([{ id: null, name: 'As it is', about: 'Change the order, lengths and instruments below' }, ...RESHAPES], this.shape, id => { this.shape = id; this.seconds = undefined; this.again(); }));
     if (this.wrong) box.append(el('p.warn', { text: this.wrong, role: 'status' })); if (this.plan) box.append(...this.overview(), ...(this.claude ? [this.asking()] : []), this.making()); this.host.append(box); this.sources(); this.state(); this.host.scrollTop = top; if (at) this.host.querySelector(`[data-k="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
   }
   reveal() { const r = this.host.querySelector(`.row[data-i="${this.on}"]`), foot = this.go?.parentElement; if (!r) return; const h = this.host.getBoundingClientRect(), b = r.getBoundingClientRect(), low = (getComputedStyle(foot).position === 'sticky' ? foot.getBoundingClientRect().top : h.bottom) - 6, over = b.bottom - low; if (b.top < h.top + 6 || over > 0) this.host.scrollTop += Math.min(over > 0 ? over : b.top - h.top - 6, b.top - h.top - 6); }
@@ -72,7 +76,7 @@ export class Panel {
     const r = el('div.row', { data: { i, kind: s.kind } }, head); if (!open) return r; const step = d => { const n = s.bars, by = d < 0 ? (n > 4 ? (n % 4 ? n % 4 : 4) : n > 2 ? n - 2 : 1) : n >= 4 ? 4 - n % 4 : n >= 2 ? 4 - n : 1, bars = Math.min(Math.max(n + d * by, 1), 64), T = s.take ? Math.round((s.take[1] - s.take[0]) / p.bar) : M.bars, rest = bars % T; const { at, ...own } = s; this.set(this.plan.sections.map((k, j) => j === i ? { ...own, bars, ...(s.same ? (bars < T ? { take: [s.take[1] - bars * p.bar, s.take[1]] } : {}) : rest && s.kind !== 'outro' ? { at: T - rest } : at && !rest ? { at } : {}) } : k)); };
     const move = d => { const l = [...this.plan.sections]; [l[i], l[i + d]] = [l[i + d], l[i]]; this.on = i + d; this.set(l); }, n = this.plan.sections.length;
     const body = el('div.row-body', {}, el('div.line', {}, el('span', { text: 'Length' }), this.step(`Length of ${s.name}`, plural(s.bars, 'bar'), () => step(-1), () => step(1), `bars-${i}`, [s.bars <= 1, s.bars >= 64])), ...can.map(t => this.player(s, i, t, M.tracks.get(t.id))), el('label.line', {}, el('span', { text: 'Ends with' }), this.ending(s, i)),
-      el('div.acts', {}, el('button', { text: 'Earlier', disabled: !i, data: { k: `up-${i}` }, onclick: () => move(-1) }), el('button', { text: 'Later', disabled: i === n - 1, data: { k: `down-${i}` }, onclick: () => move(1) }), el('button', { text: 'Copy', data: { k: `copy-${i}` }, onclick: () => { const l = [...this.plan.sections]; const { of, ...c } = s; l.splice(i + 1, 0, { ...c, name: this.free(s.name) }); this.set(l); } }), el('button', { text: 'Remove', disabled: n < 2, data: { k: `gone-${i}` }, onclick: () => { this.on = -1; this.set(this.plan.sections.filter((_, k) => k !== i)); } })));
+      el('button', { text: 'Three other takes on this section', disabled: this.app.readOnly, data: { k: `takes-${i}` }, onclick: () => this.takesOn(i) }), el('div.acts', {}, el('button', { text: 'Earlier', disabled: !i, data: { k: `up-${i}` }, onclick: () => move(-1) }), el('button', { text: 'Later', disabled: i === n - 1, data: { k: `down-${i}` }, onclick: () => move(1) }), el('button', { text: 'Copy', data: { k: `copy-${i}` }, onclick: () => { const l = [...this.plan.sections]; const { of, ...c } = s; l.splice(i + 1, 0, { ...c, name: this.free(s.name) }); this.set(l); } }), el('button', { text: 'Remove', disabled: n < 2, data: { k: `gone-${i}` }, onclick: () => { this.on = -1; this.set(this.plan.sections.filter((_, k) => k !== i)); } })));
     r.append(body); return r;
   }
   player(s, i, t, T) {
@@ -87,14 +91,26 @@ export class Panel {
   add(kind, name) {
     const { sections } = this.plan, at = this.on >= 0 ? this.on + 1 : kind === 'intro' ? 0 : kind === 'outro' || sections.at(-1)?.kind !== 'outro' ? sections.length : sections.length - 1, b = best(this.base), l = [...sections]; l.splice(at, 0, { name: sections.some(s => s.name === name) ? this.free(name) : name, kind, bars: 8, play: [], ...(this.mode === 'song' ? { take: [b.from, b.to] } : {}) }); l[at] = recast(this.base, { ...this.plan, sections: l }, at); if (this.mode === 'song') l[at].take = [b.from, b.to]; this.on = at; this.set(l);
   }
-  making() { this.go = el('button.main', { data: { k: 'make' }, onclick: () => this.make() }); this.hint = el('p.dim', { role: 'status' }); return el('div.make', {}, this.go, this.hint); }
+  making() { this.go = el('button.main', { data: { k: 'make' }, onclick: () => this.make() }); this.trio = el('button', { text: this.mode === 'song' ? 'Three versions to compare' : 'Three shapes to compare', title: 'Hear three clearly different ones, one after the other or while they play', data: { k: 'three' }, onclick: () => this.three() }); this.hint = el('p.dim', { role: 'status' }); return el('div.make', {}, el('div.pair', {}, this.trio, this.go), this.hint); }
   get current() { return Boolean(this.made) && this.app.project === this.made && this.done === this.plan; }
-  state() { if (!this.go?.isConnected) return; const off = this.app.readOnly, plain = this.mode === 'song' && !this.made && this.untouched; this.go.textContent = this.current ? 'This is the song now' : this.made ? 'Update the song' : 'Make the song'; this.go.disabled = off || this.current || plain; this.hint.textContent = off ? 'This is the original. Switch to My version first.' : this.edited && !this.current ? 'You changed the song since it was made. A new one takes the place of these changes; Undo brings them back.' : plain ? 'Choose a shape or change a section.' : this.made ? '' : 'You can take it back afterwards.'; }
+  state() { if (!this.go?.isConnected) return; const off = this.app.readOnly, plain = this.mode === 'song' && !this.made && this.untouched; this.go.textContent = this.current ? 'Made' : this.made && this.app.project !== this.base ? 'Update the song' : 'Make the song'; this.go.disabled = off || this.current || plain; this.trio.disabled = off; this.hint.textContent = off ? 'This is the original. Switch to My version first.' : this.edited && !this.current ? 'You changed the song since it was made. A new one takes the place of these changes; Undo brings them back.' : plain ? 'Choose a shape or change a section.' : this.made ? '' : 'You can take it back afterwards.'; }
   get untouched() { const a = this.plan, b = asPlan(this.base); return JSON.stringify(a.sections) === JSON.stringify(b.sections); }
+  hand(title, versions) {
+    const base = this.base; let take; this.handing = true; try { take = this.app.takes.propose({ tool: 'arrange', title, about: versions[0].project.sections.map(s => s.name).join(', '), versions: versions.map(({ title, note, project }) => ({ title, note, project })) }); } finally { this.handing = false; } if (!take) return false;
+    this.base = base; this.versions = versions.length > 1 ? versions : null; this.made = this.app.project; this.plan = this.done = versions[0].plan; this.form = this.plan.form; this.edited = false; return true;
+  }
   make() {
-    if (this.current) return true; const { app } = this, q = this.result, what = this.mode === 'song' ? RESHAPES.find(r => r.id === this.shape)?.name || 'Rearranged' : FORMS.find(f => f.id === this.plan.form)?.name, title = `Arranger: ${what}, ${clock(secondsOf(this.base, this.plan))}`; if (this.untouched && this.mode === 'song' && !this.made) return true;
-    const base = this.base; let take; this.handing = true; try { take = app.takes.propose({ tool: 'arrange', title, about: q.sections.map(s => s.name).join(', '), versions: [{ title: what, project: q }] }); } finally { this.handing = false; } if (!take) return false;
-    this.base = base; this.made = app.project; this.done = this.plan; this.edited = false; app.brain?.learn?.('arrange', { form: this.plan.form, seconds: Math.round(secondsOf(base, this.plan)) }); this.state(); return true;
+    if (this.current) return true; const { app } = this, what = this.mode === 'song' ? RESHAPES.find(r => r.id === this.shape)?.name || 'Rearranged' : this.forms.find(f => f.id === this.plan.form)?.name || 'Song', secs = secondsOf(this.base, this.plan); if (this.untouched && this.mode === 'song' && !this.made) return true;
+    if (!this.hand(`Arranger: ${what}, ${clock(secs)}`, [{ title: what, plan: this.plan, project: this.result }])) return false;
+    app.brain?.learn?.('arrange', { form: this.plan.form, seconds: Math.round(secs) }); this.state(); return true;
+  }
+  three() {
+    const { app, base } = this, song = this.mode === 'song', versions = song ? threeReshapes(base) : threeShapes(base, { take: this.take, form: this.forms.find(f => f.id === this.form), extras: this.extras !== false, guide: guideForm(app.brain?.guide) });
+    if (!this.hand(`Arranger: three ${song ? 'versions' : 'shapes'} to compare`, versions)) return; if (song) this.shape = 'short'; this.draw(); if (!app.player.playing) app.do.song.to(0, true);
+  }
+  takesOn(i) {
+    const versions = threeTakes(this.base, this.plan, i), name = this.plan.sections[i].name; if (!versions.length) return this.app.say('There is nothing in this section that could be played differently');
+    if (!this.hand(`Arranger: ${name}, played differently`, versions)) return; this.on = i; this.draw(); this.reveal(); const s = this.app.project.sections[i]; if (s && !this.app.player.playing) this.app.do.song.to(s.t, true);
   }
   hear(i) { if (!this.make()) return; const s = this.app.project.sections[i]; if (s) this.app.do.song.to(s.t, true); }
 
