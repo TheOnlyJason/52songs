@@ -9,7 +9,7 @@ import { chordAt, chordName, chordsOf, readChord } from '../../src/brain/harmony
 import { hearKey, parseKey, readKey, scaleOf, spell } from '../../src/brain/keys.js';
 import { checks } from '../../src/brain/checks.js';
 import * as fix from '../../src/brain/corrections.js';
-import { Brain } from '../../src/brain/index.js';
+import { Brain } from '../../src/brain/brain.js';
 import { band, song } from './brain-songs.mjs';
 
 const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
