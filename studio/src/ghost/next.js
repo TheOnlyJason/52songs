@@ -50,9 +50,9 @@ function song(p, L, to) {
     return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: form.about, from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
-const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0 }));
-function emptied(p, id, s) { let q = p; for (const at of [s.t, s.t + s.len]) q = splitClips(q, index(q).lanes.get(id).map(c => c.id), at)[0]; return removeClips(q, index(q).lanes.get(id).filter(c => c.t >= s.t - EPS && c.t < s.t + s.len - EPS).map(c => c.id)); }
-const heardAt = (p, from) => { const l = chordsOf(p); return t => l.findLast(c => c.at <= from + t + 0.02 && c.name) || null; };
+export const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0 }));
+export function emptied(p, id, s) { let q = p; for (const at of [s.t, s.t + s.len]) q = splitClips(q, index(q).lanes.get(id).map(c => c.id), at)[0]; return removeClips(q, index(q).lanes.get(id).filter(c => c.t >= s.t - EPS && c.t < s.t + s.len - EPS).map(c => c.id)); }
+export const heardAt = (p, from) => { const l = chordsOf(p); return t => l.findLast(c => c.at <= from + t + 0.02 && c.name) || null; };
 
 function bridge(p, S, F) {
   const s = S.find(k => k.kind === 'bridge' || k.kind === 'break'), hook = S.find(k => k.kind === 'hook'), key = parseKey(p.key); if (!s || !hook || s.len < p.bar * 4 - EPS) return null; const row = k => Array.from({ length: Math.min(Math.round(k.len / p.bar), LOOP) }, (_, i) => heardAt(p, k.t)(i * p.bar)?.root ?? null), a = row(s), b = row(hook), known = l => l.filter(x => x === null || b.includes(x)).length / l.length; if (!a.some(x => x !== null) || known(a) < 0.8) return null;
