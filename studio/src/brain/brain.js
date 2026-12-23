@@ -1,7 +1,10 @@
 import { KINDS, PARTS, facts } from './facts.js';
 import { checks } from './checks.js';
 import { Diary } from './diary.js';
+import { canMend, mend } from './mend.js';
 import * as fix from './corrections.js';
+import { apply } from '../ops.js';
+import { setSong } from '../model.js';
 import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
 
@@ -24,6 +27,9 @@ export class Brain {
   }
   get outstanding() { const p = this.app.project; if (!p) return []; const l = this.heard.size ? p.sections.map((_, i) => this.measured(i, p)?.db ?? null) : null; return standsOut(p, l?.some(x => x !== null) ? l : null); }
 
+  /** The way Claude does it too, so that drums stay and what was corrected goes along. The key keeps the name that was asked for: C# and Db are one step. */
+  transposed(by, name) { return this.app.edit(`whole song ${by > 0 ? 'up' : 'down'}`, p => { const r = apply(p, [{ op: 'key', by }]); return r.failed.length ? p : name ? setSong(r.project, { key: name }) : r.project; }); }
+  get decisions() { return this.diary.d.log.filter(x => ['take', 'ghost', 'next'].includes(x.e)).length; }
   setKey(name) { return this.write(`key ${name}`, p => fix.setKey(p, name)); }
   setChord(bar, name) { return this.write(name === null ? 'chord as the notes say' : `chord ${name}`, p => fix.setChord(p, bar, name)); }
   setKind(section, kind) { return this.write('kind of a section', p => fix.setKind(p, section, kind)); }
@@ -33,6 +39,9 @@ export class Brain {
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
+  /** Worked out only when it is asked for: a second or less, but too long for every redraw. */
+  mend(item, p = this.app.project) { return mend(p, item); }
+  canMend(item) { return canMend(item); }
   get guide() { return guideOf(this.app.project); }
   setGuide(guide) { if (guide && !guideOf({ brain: { guide } })) return false; return this.write(guide ? `guide song ${guide.name}` : 'no guide song', p => fix.keep(p, { guide: guide || null })); }
   /** Whoever looks at the original meanwhile gets the result in their own version all the same: the measuring was asked for there. */
