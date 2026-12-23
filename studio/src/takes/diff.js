@@ -1,5 +1,6 @@
 import { compile } from '../compile.js';
 import { index } from '../model.js';
+import { all as effects } from '../times.js';
 
 const EPS = 1e-4, known = fn => { const m = new WeakMap(); return p => { if (!m.has(p)) m.set(p, fn(p)); return m.get(p); }; };
 export const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -44,6 +45,8 @@ export function heard(x, y) {
   const lost = [...had].flatMap(([id, k]) => { const c = Y.clips.get(id), track = Y.pats.get(c.p).track, d = back(c.t)[0]; if (k !== full.get(id) || d === undefined || (X.lanes.get(track) || []).some(o => !o.mute && o.t < c.t + d + c.len - EPS && c.t + d < o.t + o.len - EPS)) return []; return [{ track, t: c.t + d, len: c.len }]; });
   for (const o of order.odd) at.push([x.sections[o.at].t, x.sections[o.at].t + x.sections[o.at].len]); for (const g of order.gone) at.push([Math.max(g.at - x.bar, 0), g.at + x.bar]);
   for (const id of tracks) for (const n of sounds(x)) if (n.track === id) at.push([n.t, n.end]);
+  const spun = p => effects(p).map(f => { const { id, t, len, ...e } = f.e; return { f, key: `${f.clip ? index(p).pats.get(f.clip.p).track : e.track || ''} ${JSON.stringify([+len.toFixed(3), e])}` }; }), ex = spun(x), ey = spun(y), like = (o, l, by) => l.some(k => k.key === o.key && by(o.f.t).some(d => Math.abs(k.f.t - o.f.t - d) < 1e-3)), there = shifts(x, y);
+  for (const o of ex) if (!like(o, ey, there)) { at.push([o.f.t, o.f.t + o.f.len]); if (o.f.clip && !clips.has(o.f.clip.id)) clips.set(o.f.clip.id, 'changed'); } for (const o of ey) if (!like(o, ex, back)) { const d = back(o.f.t)[0]; if (d !== undefined) at.push([o.f.t + d, o.f.t + d + o.f.len]); if (o.f.clip && X.clips.has(o.f.clip.id) && !clips.has(o.f.clip.id)) clips.set(o.f.clip.id, 'changed'); }
   const whole = x.bpm !== y.bpm || !alike(x.mix || 0, y.mix || 0) || !alike(x.master, y.master); return { clips, notes, tracks, sections, gone, lost, whole, spans: whole ? [[0, x.length]] : bars(x, at) };
 }
 export function spotFor(p, what, near = -1) {

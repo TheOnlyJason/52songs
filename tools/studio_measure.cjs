@@ -1,9 +1,9 @@
 // node tools/studio_measure.cjs in.json out.json: plays every sound of in.json with the page's engine in Chromium and measures it (studio/src/sounds/measure.js). Called by tools/studio_sounds.py.
-// in: {lib: {scale, samples}, list: [{id, voice, notes, ref}]}: the first note gives the features, the others only pitch, peak and ending. Three pages at a time.
+// in: {lib: {scale, samples}, list: [{id, voice, notes, ref}]}: the first note gives the features, the others only pitch, peak and ending. Three pages at a time (PAGES=1: one).
 const fs = require('fs'), path = require('path'), { open } = require('../studio/test/page.cjs');
 (async () => {
   const { lib, list } = JSON.parse(fs.readFileSync(process.argv[2])), out = {}, sets = []; for (let i = 0; i < list.length; i += 15) sets.push(list.slice(i, i + 15));
-  await Promise.all([0, 1, 2].slice(0, sets.length).map(async () => {
+  await Promise.all([0, 1, 2].slice(0, Math.min(sets.length, +process.env.PAGES || 3)).map(async () => {
     const t = await open({ path: 'test/sound.html?w=01' }); t.page.setDefaultTimeout(120000); await t.page.waitForFunction(() => window.ready);
     for (let set; (set = sets.shift());) Object.assign(out, await t.page.evaluate(async ([list, lib]) => {
       const { play, features, centsOff } = await import('/test/tools/sounds-page.js');

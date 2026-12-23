@@ -6,6 +6,7 @@ import { apply } from '../../src/ops.js';
 import * as sounds from '../../src/sounds/index.js';
 import { assembled, graft, heard, hunks, mixed, spotFor } from '../../src/takes/diff.js';
 import { adopt, differing, rows } from '../../src/takes/sections.js';
+import * as Times from '../../src/times.js';
 import { threeReshapes } from '../../src/arrange/three.js';
 import { compile } from '../../src/compile.js';
 import { freeze, squeeze, thaw, unsqueeze } from '../../src/takes/keep.js';
@@ -88,4 +89,19 @@ for (const [name, p] of [['week 1', one], ['week 12', twelve]]) test(`${name}: a
     }
   }
   const i = p.sections.findIndex(s => s.hook), once = adopt(p, i, louder, i); assert.deepEqual(once.own, [bass.name]); assert.equal(once.project.tracks.length, p.tracks.length + 1); const back = adopt(once.project, i, p, i).project; assert.equal(back.tracks.length, p.tracks.length, 'the extra instrument goes when nothing plays it'); assert.equal(heard(back, p).clips.size, 0);
+});
+for (const [name, p] of [['week 1', one], ['week 12', twelve]]) test(`${name}: time effects are parts of a change, stay with their bars and come with a section`, () => {
+  const i = p.sections.findIndex(s => s.hook), s = p.sections[i], drums = p.tracks.find(t => t.kind === 'drums'), block = p.clips.find(c => c.t > s.t && c.len >= p.bar), plain = q => JSON.stringify([(q.times || []).map(({ id, ...e }) => e), q.clips.filter(c => c.e).map(c => [c.t, c.e.map(({ id, ...e }) => e)])]);
+  let q = Times.put(p, { k: 'stutter', t: s.t, len: p.bar * 2 })[0]; q = Times.put(q, { k: 'half', t: s.t + p.bar * 2, len: p.bar, track: drums.id })[0]; q = M.checked(Times.putOn(q, block.id, { k: 'stutter', t: 0, len: p.bar / 2 })[0]);
+  const l = hunks(p, q); assert.equal(l.length, 3); for (const h of l) { assert.notEqual(plain(mixed(p, q, [h.id])), plain(q)); assert.notEqual(plain(mixed(p, q, [h.id])), plain(p)); } assert.ok(heard(q, p).spans.length); assert.equal(heard(q, p).clips.get(block.id), 'changed');
+  const r = run(q, { op: 'repeat_section', section: s.name }, { op: 'remove_section', section: p.sections[1].name }), both = hunks(q, r); assert.equal(both.length, 2, both.map(h => h.text).join()); assert.equal(plain(assembled(q, r, [])), plain(r)); assert.equal(plain(assembled(q, r, both.map(h => h.id))), plain(q));
+  assert.deepEqual(differing(adopt(p, i, q, i).project, i, q, i), []); assert.equal(plain(adopt(q, i, p, i).project), plain(p));
+});
+test('a section that begins with an upbeat, put at the very beginning: the upbeat is cut off, not played late', () => {
+  const i = twelve.sections.findIndex(s => s.name === 'Pre-Chorus 1'), s = twelve.sections[i], q = adopt(twelve, 0, twelve, i).project, on = (p, from, to) => compile(p).notes.filter(n => n.t >= from - 1e-3 && n.t < to - 0.1).map(n => `${(n.t - from).toFixed(2)} ${n.track} ${n.n}`).sort(); assert.ok(twelve.clips.some(c => M.blocksOf(twelve, i).includes(c) && c.t < s.t - 0.5));
+  const own = new Set(M.blocksOf(twelve, i).map(c => c.id)), want = compile(twelve).notes.filter(n => own.has(n.clip) && n.t >= s.t - 1e-3 && n.t < s.t + s.len - 0.1).map(n => `${(n.t - s.t).toFixed(2)} ${n.track} ${n.n}`).sort(), got = on(q, 0, s.len); for (const n of want) assert.ok(got.includes(n), n); assert.equal(got.filter(n => /^0\.00/.test(n)).length, want.filter(n => /^0\.00/.test(n)).length);
+});
+test('a recording from a direction with another tempo goes on at the same place of the recording', () => {
+  const bars = one.bar, [p] = M.addAudio(one, { src: 'own:rec9', dur: 60, channels: 1, name: 'Take', t: 100 }), o = M.setSong(p, { bpm: p.bpm / 2 }), i = p.sections.findIndex(s => s.hook), s = p.sections[i], secs = (q, t) => { const c = q.clips.find(k => M.trackOf(q, k.id).kind === 'audio' && k.t <= t + 1e-3 && k.t + k.len > t + 1e-3); return c && ((c.off || 0) + t - c.t) * 60 / q.bpm; };
+  const q = adopt(p, i, o, i).project, at = secs(o, o.sections[i].t); assert.ok(bars && at > 0); assert.ok(Math.abs(secs(q, s.t) - at) < 0.01, `${secs(q, s.t)} is not ${at}`);
 });

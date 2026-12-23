@@ -34,6 +34,8 @@ Every change a tool proposes goes through `app.takes.propose({tool, title, about
 3. Groups that touch and changed alike, or that play the same changed loop, are one piece; an instrument has at most 8 for its notes. Settings are a piece each. A change of key takes the instruments along.
 4. A mix takes every group and setting from one of the songs and puts the bars into order. Sounds and effects that only one song has come along when its notes need them. As no piece reaches into another one, every combination is a valid song.
 
+Time effects are one piece for each instrument and one for the whole song (`times:...`); those in bars that came, went or moved go with the bars.
+
 If the two songs cannot be compared bar by bar (another bar length, sections that do not begin with a bar) the whole change is one piece.
 
 Switching a piece is no step for Undo. As long as nothing was edited by hand the version is mixed anew from the change as it came; after that the piece alone is carried over with `graft`, so the edits stay.
@@ -55,13 +57,13 @@ If a change is only a matter of levels or tone, both parts are computed with `re
 
 ## Two directions
 
-`takes.directions.two` is `{week, at, names, shown, lines: [line, line]}`: two whole versions, each with its own steps for Undo. Direction 2 starts without steps, so Undo there never goes back to before it was made. A switch settles an open take by what is on the screen, as a new proposal does, because a take belongs to the song it was made in. `end()` puts the other version into the list as a take that was taken back, so "Bring back" works on it like on any other.
+`takes.directions.two` is `{week, at, names, shown, lines: [line, line]}`: two whole versions, each with its own steps for Undo. Direction 2 starts without steps, so Undo there never goes back to before it was made. A switch settles an open take by what is on the screen, as a new proposal does, because a take belongs to the song it was made in. `end()` puts the other version into the list as a take that was taken back, where "Bring back" offers the whole version as it was, not only its differences. These entries do not count among the 60.
 
-`adopt(into, i, from, j, at)` puts section j of one song in place of section i of the other. The bars go out and in with `removeTime` and `insertTime`, so upbeats and last notes go with their phrase. What is played comes along with its sounds and effects; levels, mixer, key and tempo stay those of the song. An instrument whose sound is another one there comes along as an instrument of its own ("Bass, other") and goes again when nothing plays it. `rows(a, b)` pairs sections by name before number, because an arrangement made anew counts its own.
+`adopt(into, i, from, j, at)` puts section j of one song in place of section i of the other. The bars go out and in with `removeTime` and `insertTime`, so upbeats and last notes go with their phrase. What is played comes along with its sounds and effects; levels, mixer, key and tempo stay those of the song. A recording goes on at the same second, also at another tempo. An upbeat before the first bar of the song is cut off. An instrument whose sound is another one there comes along as an instrument of its own ("Bass, other") and goes again when nothing plays it. `rows(a, b)` pairs sections by name before number, because an arrangement made anew counts its own.
 
 The panel offers sections from every other version there is: Before and the versions of an open take, and the other direction. Compare on a row plays that section of both in turn.
 
-Both versions are stored in this browser (`52songs-directions/w<week>` and, under `directions/`, in the database) at every switch; the song on the screen is saved by the store as always. If the page closed between the two, the newer one counts (`row.song`, as for takes).
+Both versions are stored in this browser (`52songs-directions/w<week>` and, under `directions/`, in the database) at every switch; the song on the screen is saved by the store as always. If the page closed between the two, the newer one counts (`row.song`, as for takes). A window writes only what it changed; what another window wrote meanwhile is taken over, or, when both changed the same version, put into the list.
 
 ## All takes
 

@@ -65,7 +65,7 @@ export class Store {
   take(week, d) {
     const m = this.app.model; let p = null; this.seen = d.at; try { p = d.project ? checked(JSON.parse(d.project)) : null; } catch { return void this.unread(d); }
     if (p && d.src !== m.original.src) return void this.older(p, d.at);
-    this.quiet = true; try { const next = p || m.original; if (!m.past.length) m.replace(next); else if (p || m.changed) m.edit('saved version', () => prepare(next), { whole: true }); } finally { this.quiet = false; }
+    this.quiet = true; try { const next = p || m.original; if (same(m.project, prepare(next))) { /* it is on the screen already: a step for it would undo nothing */ } else if (!m.past.length) m.replace(next); else if (p || m.changed) m.edit('saved version', () => prepare(next), { whole: true }); } finally { this.quiet = false; }
     this.dirty = false; this.loaded = { at: d.at, seen: d.at, src: d.src, project: p && pack(prepare(p)), ...(d.gone ? { gone: d.gone } : {}) }; local.set(week, this.loaded); this.status(p ? 'Saved' : ''); if (d.gone) this.app.say('This song was deleted on another device. Change something here and it is kept.', null, 9000); return true;
   }
   /** a saved version that no longer makes sense: said, and kept among the earlier versions */

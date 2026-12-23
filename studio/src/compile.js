@@ -3,7 +3,9 @@
 // Times in a project are beats. compile() returns events in beats with every engine argument already in the unit the
 // engine wants (tempo-scaled arguments in seconds). Format of a project: studio/README.md.
 
+import { isSampler, zoned } from './zones.js';
 import * as B from './bend.js';
+import { timed as timing } from './times.js';
 import { SOON } from './session.js';   // each of the two needs the other; neither before a function is called
 import { joined } from './model.js';
 
@@ -17,7 +19,7 @@ export const SLOW = 0.1;   // beats: a longer attack gives way in notes that are
 /** the engine's name of a synth, player or effect ('saw', 'fx_reverb'): Sonic Pi's, or one of this studio's own ('studio_strip', 'fx_studio_tape'; tools/studio_defs.py) */
 export const defOf = key => /^(fx_)?studio_/.test(key) ? key.replace(/^fx_/, '') : `sonic-pi-${key}`;
 const isSample = y => y[0] === '*';
-export const isPitched = la => !isSample(la.y) && !NOISE.has(la.y);
+export const isPitched = la => isSample(la.y) ? isSampler(la) && la.a.key === undefined : !NOISE.has(la.y);
 /** can the pitch of this layer slide (note.s)? Samples and plucked strings do it with players of the studio's own (data/defs/studio_glide_*.py, studio_pluck.py); a piano string keeps its pitch, and noise has none */
 export const glides = (project, la) => isSample(la.y) || la.y === 'pluck' || (isPitched(la) && la.y !== 'piano' && (project.scale[la.y] || []).includes('note_slide'));
 /** the later changes of a layer that follows the line `s` of its note, from beat `from` of the note on: ramps of the note, in seconds from there. The engine hears a change SOON after its time: the first ramps are that much shorter */
@@ -66,9 +68,9 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   let end = 0;
   for (const la of voice.layers) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
-    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb);
+    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;
-    if (sample) {
+    if (zone) { delete a.key; delete a.hit; Object.assign(a, zone.a, { note: pitch + (la.dn || 0) }); a.amp *= zone.gain; } else if (sample) {
       const rate = (la.a.rate ?? 1) * 2 ** ((pitch - 60) / 12);
       if (Math.abs(rate - 1) > 1e-9) a.rate = rate; else delete a.rate;
     } else if (isPitched(la)) a.note = pitch + (la.dn || 0);
@@ -79,12 +81,12 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
       return { dt: c.dt * spb, a: b };
     });
     const dt = lateness(project, voice, la, pitch) * spb, s = sample ? project.samples[la.y.slice(1)] : null;
-    const span = sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
+    const span = zone ? Math.min((a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb), zone.most) : sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
       : (a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb);
-    const x = { def, buf: sample ? la.y.slice(1) : undefined, a, ctl, dt };
+    const x = { def, buf: zone ? zone.buf : sample ? la.y.slice(1) : undefined, a, ctl, dt };
     if (line) {
-      const base = sample ? 0 : a.note, go = slides(line, note.l, spb, base); a.note = go.note; x.ctl = [...ctl, ...go.ctl].sort(inTime); x.line = { s: line, len: note.l, base };
-      if (sample) { x.def = `studio_glide_${/stereo/.test(la.p) ? 'stereo' : 'mono'}`; if (a.cutoff !== undefined) a.lpf ??= a.cutoff; const all = B.lasting(line, span, spb), rest = (a.attack || 0) + (a.decay || 0) + (a.release || 0); a.sustain = Math.max(a.sustain >= 0 ? Math.min(a.sustain, all - rest) : all - rest, 0); lasts = Math.min(all, rest + a.sustain); } else if (la.y === 'pluck') x.def = 'studio_pluck';
+      const base = sample && !zone ? 0 : a.note, go = slides(line, note.l, spb, base); a.note = go.note; x.ctl = [...ctl, ...go.ctl].sort(inTime); x.line = { s: line, len: note.l, base };
+      if (sample && !zone) { x.def = `studio_glide_${/stereo/.test(la.p) ? 'stereo' : 'mono'}`; if (a.cutoff !== undefined) a.lpf ??= a.cutoff; const all = B.lasting(line, span, spb), rest = (a.attack || 0) + (a.decay || 0) + (a.release || 0); a.sustain = Math.max(a.sustain >= 0 ? Math.min(a.sustain, all - rest) : all - rest, 0); lasts = Math.min(all, rest + a.sustain); } else if (la.y === 'pluck') x.def = 'studio_pluck';
     }
     out.push(x);
     end = Math.max(end, dt + (lasts ?? span));
@@ -129,7 +131,9 @@ export function endings(clips, pats) {
  *   opts.clip     the block it is opened from: its effects, level and pitch apply
  *   opts.hold     recordings stop here at the latest (the end of a repeated part; default: `to`)
  *   opts.chase    also start notes that began before `from` and still sound there (playback from the middle of a chord)
- * Returns {spb, from, to, end, notes, insts}: `end` is the beat at which the last note has died away
+ *   opts.past     what sounded from this beat on is still known to the time effects (`from`, unless something else was playing before)
+ *   opts.plain    without the time effects
+ * Returns {spb, from, to, end, notes, insts, dips, times}: `end` is the beat at which the last note has died away
  *   notes: {t, end, track, unit, layers, clip, note, n, was?}   unit = effect target: a unit number (always on) or an instance key; was: {t, layers} of a note that began before `from`, as it began
  *   insts: {key, track, unit, up, t0, t1, a, ctl}         effects that must start at a given moment (sweeps, tempo-synced ones)
  * Muted tracks are included (the player mutes them live); muted clips are not.
@@ -173,7 +177,7 @@ export function compile(project, opts = {}) {
   const moving = [...project.tracks.flatMap(t => t.rack || []), ...(project.mix?.rack || [])].some(u => !u.off && /^studio_(pulse|sweep)$/.test(u.fx)), until = Math.min(to, notes.reduce((m, n) => Math.max(m, n.end), from)), sync = [];   // effects that move with the song hear of every bar
   if (moving) for (let b = from; b <= until; b = (Math.floor(b / project.bar + EPS) + 1) * project.bar) sync.push({ t: b - base, beat: b });
   if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
-  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), ...(moving ? { sync } : {}) };
+  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}) };
 }
 
 /** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late. A glide that has begun goes on from where it is by then */
@@ -192,10 +196,10 @@ export const held = la => la.a.sustain > 0 ? (la.a.attack || 0) + (la.a.decay ||
 function chased({ layers }, gone, spb) {
   const out = [];
   for (const [k, la] of layers.entries()) {
-    const left = held(la) - gone; if (la.buf !== undefined || left < 0.08) continue;
+    const left = held(la) - gone, zone = la.def.startsWith('studio_sampler'), late = zone ? { at: gone } : {}; if ((la.buf !== undefined && !zone) || left < 0.08) continue;
     const { now, left: go } = stateAt(la.a, la.ctl, gone), rest = Object.assign({}, ...Object.entries(go).filter(([k]) => !la.line || k !== 'note').map(([k, x]) => ({ [k]: x.to, [`${k}_slide`]: x.slide }))), going = Object.keys(rest).length ? [{ dt: 0, a: rest }] : [];
-    if (la.line) { const { s, len, base } = la.line, go = slides(s, len, spb, base, gone / spb), other = la.ctl.filter(c => c.a.note === undefined); out.push({ ...la, k, dt: 0, a: { ...now, note: go.note, note_slide: 0, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...going, ...other.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone })), ...go.ctl].sort(inTime) }); continue; }
-    out.push({ ...la, k, dt: 0, a: { ...now, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...going, ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
+    if (la.line) { const { s, len, base } = la.line, go = slides(s, len, spb, base, gone / spb), other = la.ctl.filter(c => c.a.note === undefined); out.push({ ...la, k, dt: 0, a: { ...now, ...late, note: go.note, note_slide: 0, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...going, ...other.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone })), ...go.ctl].sort(inTime) }); continue; }
+    out.push({ ...la, k, dt: 0, a: { ...now, ...late, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...going, ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
   }
   return out.length && { layers: out, end: Math.max(...out.map(la => 0.03 + la.a.sustain + (la.a.release ?? 0))) };
 }
