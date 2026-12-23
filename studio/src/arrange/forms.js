@@ -1,5 +1,5 @@
 import { best, read } from './cast.js';
-import { build, energy, isOwn } from './build.js';
+import { isOwn } from './build.js';
 
 const F = (kind, name, secs, opt = 0, more = {}) => ({ kind, name, secs, opt, ...more });
 export const FORMS = [
@@ -77,22 +77,18 @@ const LEVELS = { intro: 0.88, verse: 0.86, pre: 0.92, hook: 1, bridge: 0.88, bre
 
 export function plan(p, { take, form, seconds, extras = true } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : formOf(form || suits(p, M)), list = fit(f, seconds || f.seconds, M, p);
-  const sections = list.map((s, i) => section(p, M, f, s, list, i)); const made = { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, sections }; return f.id === 'guide' ? follow(p, M, made, list.map(s => s.energy)) : made;
+  const sections = list.map((s, i) => section(p, M, f, s, list, i)); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, sections: f.id === 'guide' ? follow(M, sections, list.map(s => s.energy)) : sections };
 }
-// a recording's level and the count of notes in energy() are different scales: 0.75 is what fits between them on the two finished songs
-const LOUDNESS = 0.75, LEAVES_FIRST = ['drums', 'perc', 'bass', 'backing', 'counter', 'pad', 'chords'], ROUNDS = 8;
-function follow(p, M, plan_, wanted) {
-  const set = (s, id, ways) => { const w = { ...s.with }; if (ways) w[id] = ways; else delete w[id]; const { with: _, ...own } = s; return { ...own, ...(Object.keys(w).length ? { with: w } : {}) }; }, partOf = id => M.tracks.get(id).part;
-  const steps = (s, down) => {
-    if (down) return LEAVES_FIRST.flatMap(part => s.play.filter(id => partOf(id) === part).flatMap(id => [...(part === 'drums' && !s.with?.[id]?.includes('hats') ? [set(s, id, ['hats'])] : []), ...(s.play.length > 1 ? [{ ...set(s, id), play: s.play.filter(k => k !== id) }] : [])]));
-    return [...Object.keys(s.with || {}).filter(id => partOf(id) !== 'melody').map(id => set(s, id)), ...M.own.filter(T => T.part !== 'fx' && !s.play.includes(T.id)).map(T => ({ ...s, play: [...s.play, T.id] }))];
-  };
-  const state = plan_.sections.map(s => ({ best: s, now: s, off: Infinity, tries: null }));
-  for (let r = 0; r <= ROUNDS; r++) {
-    const e = energy(build(p, { ...plan_, sections: state.map(k => k.now) })); let going = false;
-    state.forEach((k, i) => { if (k.best.kind === 'hook') return; const over = e[i].energy - wanted[i] * LOUDNESS; if (Math.abs(over) < k.off - 0.01) { k.best = k.now; k.off = Math.abs(over); k.tries = steps(k.best, over > 0); } k.now = k.off > 0.08 && r < ROUNDS && k.tries.shift() || k.best; if (k.now !== k.best) going = true; }); if (!going) break;
-  }
-  return { ...plan_, sections: state.map(k => k.best) };
+// The guide's energy is measured, ours is reckoned from notes: only where it is clearly low or high says something about who plays. A verse at half the hook's level is a usual verse.
+const CALM = 0.45, BARE = 0.3, HIGH = 0.8;
+function follow(M, sections, wanted) {
+  const partOf = id => M.tracks.get(id).part, only = (s, ids) => { const w = Object.entries(s.with || {}).filter(([id]) => ids.includes(id)), { with: _, ...own } = s; return { ...own, play: ids, ...(w.length ? { with: Object.fromEntries(w) } : {}) }; };
+  return sections.map((s, i) => {
+    if (s.kind === 'hook') return s; const want = wanted[i];
+    if (want < CALM) { const drop = want < BARE ? ['drums', 'perc', 'bass', 'counter', 'backing'] : ['drums', 'perc', 'bass'], kept = s.play.filter(id => !drop.includes(partOf(id))); return { ...(kept.some(id => partOf(id) !== 'fx') ? only(s, kept) : s), end: s.end.filter(e => e === 'ring' || e === 'swell') }; }
+    if (want < HIGH) return s; const play = M.own.filter(T => s.play.includes(T.id) || !['fx', 'backing'].includes(T.part)).map(T => T.id), ways = Object.fromEntries(Object.entries(s.with || {}).filter(([id, w]) => partOf(id) === 'melody' || w.some(k => ['lift', 'build'].includes(k)))), { with: _, ...own } = s;
+    return { ...own, play, ...(Object.keys(ways).length ? { with: ways } : {}) };
+  });
 }
 function section(p, M, f, s, list, i) {
   const { play, with: ways, end } = cast(M, f, s, list, i), rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && s.kind !== 'outro' ? M.bars - rest : 0;   // a short section ends where the take ends, so that its chords lead on

@@ -23,7 +23,7 @@ Rules that keep it music:
 - The hook has the most energy; an instrument alone thins out instead of leaving gaps; held bass notes are softer because they carry more.
 - A verse tune is made from the hook: its lines 1 and 3 share a rhythm, 2 and 4 answer, it starts after the one, and the second verse turns the contour upside down. It has no words.
 - Words that are sung are never dropped by "another take": a voice with words only gets louder, softer or a second voice.
-- With a guide song the plan is built and compared with the guide's energy up to nine times; hooks stay as they are. Only sections, seconds and energy are read from the guide.
+- With a guide song, a section that is clearly low there plays without drums and bass, one that is clearly high plays in full, and the rest stays as usual. The numbers are not matched: the guide's are measured, ours are reckoned from notes. Only sections, seconds and energy are read from the guide.
 - Risers, falling noise and cymbals are one instrument, "Transitions", replaced when the song is arranged again.
 
 Tests, `bash studio/test/all.sh arranger`: `test/tools/arranger.test.mjs` (every shape from the loops in `arranger-loops.mjs` and both songs: length, key, clashes, silent bars, energy, ending) and `test/tools/arranger.cjs` (the panel in five window sizes, Claude's plans, loudness of the sections in the engine).
