@@ -1,6 +1,6 @@
 // What each player plays, half a beat at a time. Pure: the same situation gives the same notes.
 // A situation S: {b: the half beat (band's count), bar: beats in a bar, pos: beat in the bar, bars: bars since the band came in, per: 4 | 3 (swung), swing, riff: cells of ear.js, at(beat) -> cell number, chord(beat) -> chord, notes: Set of pitch classes,
-//   key, degree: 0..6 how open the drums are, heat, you: {mid: usual pitch, busy: notes per beat}, fill: beats of fill at the end of this bar or 0, crash, seed}
+//   key, degree: 0..6 how open the drums are, held: the pitches of the last chord of the keys, sounds(b): Set of pitch classes the person sounds there, heat, you: {mid: usual pitch, busy: notes per beat}, fill: beats of fill at the end of this bar or 0, crash, seed}
 // Returned notes: {who, b, n, v, l, x?: drum, up?: comes from so many semitones away, in so many beats}
 const mod = (a, n) => ((a % n) + n) % n, R = x => Math.round(x * 1e4) / 1e4;
 /** a number from 0 to 1 that belongs to a place */
@@ -43,12 +43,12 @@ function fillOf(S, d) {
 
 const bassAt = pc => 28 + mod(pc - 4, 12);   // E1 to D#2
 export function bass(S) {
-  const out = [], b0 = S.b - S.pos, d = S.degree, q0 = S.pos, M = metre(S.bar), chord = S.chord(S.b), before = S.chord(S.b - 0.5), change = q0 === 0 || chord.root !== before.root || chord.minor !== before.minor, root = bassAt(chord.root), v = 0.62 + 0.06 * d;
+  const chord = S.chord(S.b); if (!chord) return []; const out = [], b0 = S.b - S.pos, d = S.degree, q0 = S.pos, M = metre(S.bar), before = S.chord(S.b - 0.5), change = q0 === 0 || !before || chord.root !== before.root || chord.minor !== before.minor, root = bassAt(chord.root), v = 0.62 + 0.06 * d;
   if (S.enter === S.b) { out.push({ who: 'bass', b: S.b, n: root, v: 0.85, l: Math.max(1.5, S.bar / 2 - 0.25), up: -5, over: 0.45 }); return out; } if (S.enter !== undefined && S.b < S.enter + Math.max(1.5, S.bar / 2 - 0.25)) return out;
   const lock = accents(S, b0).filter(a => a.q > 0).map(a => a.q), want = d <= 1 ? [0] : d === 2 ? [0, M.kick[1], ...lock.slice(0, 1)] : [0, M.kick[1], ...lock.slice(0, d + 0)], places = [...new Set(want.filter(q => q !== undefined))].sort((a, b) => a - b); if (S.pump) for (let q = 0; q < S.bar; q += 0.5) if (!places.includes(q)) places.push(q); places.sort((a, b) => a - b);
   for (let q = q0; q < q0 + 0.499; q += 1 / S.per) {
     q = R(q); const here = places.some(x => Math.abs(x - q) < 0.02), first = q === q0 && change; if (!here && !first) continue; const next = places.find(x => x > q + 0.02) ?? S.bar, then = Math.min(next, S.bar), l = Math.min(then - q, d <= 1 ? S.bar : 2), strong = q === 0 || first; let n = root;
-    if (!strong) { const k = luck(S.bars % 2, q, 11, S.seed), fifth = root + 7 <= 41 ? root + 7 : root - 5, soon = S.chord(b0 + S.bar + 0.01); if (d >= 3 && q >= S.bar - 0.6 && soon.root !== chord.root) { const to = bassAt(soon.root), step = [to - 1, to - 2, to + 1, to + 2].find(x => S.notes.has(mod(x, 12)) && Math.abs(x - n) > 0) ?? n; n = step; } else if (d >= 2 && k > 0.72) n = chord.pcs.includes(mod(fifth, 12)) ? fifth : n; else if (d >= 4 && k > 0.5) n = root + 12; }
+    if (!strong) { const k = luck(S.bars % 2, q, 11, S.seed), fifth = root + 7 <= 41 ? root + 7 : root - 5, soon = S.chord(b0 + S.bar + 0.01) || chord; if (d >= 3 && q >= S.bar - 0.6 && soon.root !== chord.root) { const to = bassAt(soon.root), step = [to - 1, to - 2, to + 1, to + 2].find(x => S.notes.has(mod(x, 12)) && Math.abs(x - n) > 0) ?? n; n = step; } else if (d >= 2 && k > 0.72) n = chord.pcs.includes(mod(fifth, 12)) ? fifth : n; else if (d >= 4 && k > 0.5) n = root + 12; }
     out.push({ who: 'bass', b: b0 + swung(S, q), n, v: R(v * (strong ? 1 : 0.86)), l: R(Math.max(l * (d <= 2 ? 0.94 : 0.8), 0.2)) });
   }
   return out;
@@ -59,14 +59,15 @@ export function voicing(pcs, mid, before) {
   let best = null, top = 1e9; for (let i = 0; i < pcs.length; i++) for (const o of [-1, 0, 1]) { const low = mid - 5 + mod(pcs[i] - (mid - 5), 12) + 12 * o, l = [low]; for (let k = 1; k < 3; k++) l.push(l[k - 1] + (mod(pcs[(i + k) % 3] - l[k - 1], 12) || 12)); const c = Math.abs((l[0] + l[1] + l[2]) / 3 - mid) + (before ? l.reduce((a, x, k) => a + Math.abs(x - before[k]), 0) * 0.5 : 0); if (c < top) { top = c; best = l; } } return best;
 }
 export function keys(S) {
-  const out = [], d = S.degree, chord = S.chord(S.b), before = S.chord(S.b - 0.5), q0 = S.pos, b0 = S.b - q0, you = S.you, mid = you.mid > 63 ? 56 : you.mid > 52 ? 70 : 64, notes = voicing(chord.pcs, mid, S.held), change = q0 === 0 || chord.root !== before.root || chord.minor !== before.minor, room = S.heat < -0.35 || you.busy < 0.9; S.voiced(notes);
+  const chord = S.chord(S.b); if (!chord) return []; const out = [], d = S.degree, before = S.chord(S.b - 0.5), q0 = S.pos, b0 = S.b - q0, you = S.you, mid = you.mid > 63 ? 56 : you.mid > 52 ? 70 : 64, all = voicing(chord.pcs, mid, S.held), rub = S.sounds(S.b), clear = all.filter(n => !rub.has(mod(n + 1, 12)) && !rub.has(mod(n - 1, 12))), notes = clear.length ? clear : all.slice(0, 1), change = q0 === 0 || !before || chord.root !== before.root || chord.minor !== before.minor, room = S.heat < -0.35 || you.busy < 0.9; S.voiced(all); if (!clear.length) return out;
   const cell = q => S.riff ? S.riff[(S.at(b0) + Math.round(q * S.per)) % S.riff.length] : { on: 0, busy: 0 }, g = 0.5 + 0.05 * d;
   if (room) {   // the person leaves room: a held chord, and little figures in the gaps
-    if (change) { let l = 0.5; while (l < S.bar && S.chord(S.b + l).root === chord.root && q0 + l < S.bar) l += 0.5; notes.forEach((n, i) => out.push({ who: 'keys', b: b0 + swung(S, q0) + i * 0.012, n, v: R(g * 0.8), l: l * 0.96 })); }
-    else for (const f of [0, S.per === 4 ? 0.25 : 1 / 3]) { const q = q0 + f, c = cell(q); if ((f && you.busy > 0.5) || c.on > 0.3 || c.busy > 0.95 && c.on > 0.1 || luck(S.bars % 4, q, 21, S.seed) < (f ? 0.8 : 0.45)) continue; const up = [...notes, notes[0] + 12, notes[1] + 12], n = up[Math.floor(luck(S.bars % 4, q, 22, S.seed) * up.length)] + (S.heat < -0.7 ? 12 : 0); out.push({ who: 'keys', b: b0 + swung(S, q), n: n > 88 ? n - 12 : n, v: R(g * 0.75), l: 0.6 }); }
+    if (change) { let l = 0.5; while (l < S.bar && S.chord(S.b + l)?.root === chord.root && q0 + l < S.bar) l += 0.5; notes.forEach((n, i) => out.push({ who: 'keys', b: b0 + swung(S, q0) + i * 0.012, n, v: R(g * 0.8), l: l * 0.96 })); }
+    else for (const f of [0, S.per === 4 ? 0.25 : 1 / 3]) { const q = q0 + f, c = cell(q); if ((f && you.busy > 0.5) || c.on > 0.3 || c.busy > 0.95 && c.on > 0.1 || luck(S.bars % 4, q, 21, S.seed) < (f ? 0.8 : 0.45)) continue; const up = [...notes, ...notes.slice(0, 2).map(n => n + 12)], n = up[Math.floor(luck(S.bars % 4, q, 22, S.seed) * up.length)] + (S.heat < -0.7 ? 12 : 0); out.push({ who: 'keys', b: b0 + swung(S, q), n: n > 88 ? n - 12 : n, v: R(g * 0.75), l: 0.6 }); }
     return out;
   }
   // otherwise short chords where the riff is not
   const free = []; for (let q = 0; q < S.bar; q += 0.5) { const c = cell(q), m = S.per === 4 ? cell(q + 0.25).on * 0.3 : 0; free.push({ q, w: (q % 1 ? 0.3 : 0) + (q === 0 ? -0.3 : 0) - c.on - m + 0.25 * luck(q, S.seed, Math.floor(S.bars / 4), 31) }); } const count = [0, 1, 2, 2, 3, 3, 3][d], at = free.sort((a, b) => b.w - a.w).filter(x => x.w > -0.45).slice(0, count).map(x => x.q);
+  if (!at.length) { if (change) { let l = 0.5; while (q0 + l < S.bar && S.chord(S.b + l)?.root === chord.root) l += 0.5; notes.forEach((n, i) => out.push({ who: 'keys', b: b0 + swung(S, q0) + i * 0.012, n, v: R(g * 0.62), l: l * 0.94 })); } return out; }   // no room anywhere: a soft chord under it all
   if (at.includes(q0) || (change && q0 === 0 && d >= 5)) notes.forEach((n, i) => out.push({ who: 'keys', b: b0 + swung(S, q0) + i * 0.006, n, v: R(g * (i === 2 ? 1 : 0.85)), l: d >= 4 ? 0.3 : 0.42 })); return out;
 }

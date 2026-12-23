@@ -35,36 +35,38 @@ export const barFor = loop => loop % 7 === 0 ? 7 : loop % 5 === 0 ? 5 : loop % 3
 
 /**
  * What is played over and over, laid on top of itself: for every step of the loop how often something is played there, how strongly, which notes.
- * from: a beat where the loop begins; per: steps in a beat (4, or 3 when it is swung). Cells: {on: 0..1, v, low, ns: Map(pitch -> weight), busy: 0..1 share of the time something sounds}
+ * from: a beat where the loop begins; per: steps in a beat (4, or 3 when it is swung). Cells: {on: 0..1, v, low, ns: Map(pitch -> weight) what begins there, hs: the same for what sounds there, busy: 0..1 share of the time something sounds}
  */
 export function riffOf(notes, now, from, loop, per) {
-  const size = loop * per, cells = Array.from({ length: size }, () => ({ on: 0, v: 0, low: 200, ns: new Map(), busy: 0 })), since = notes.length ? notes[0].b : now, rounds = Math.min(Math.max(Math.ceil((now - since) / loop), 1), 4), start = now - rounds * loop, sum = new Float64Array(size), hit = new Map();
+  const size = loop * per, cells = Array.from({ length: size }, () => ({ on: 0, v: 0, low: 200, ns: new Map(), hs: new Map(), busy: 0 })), since = notes.length ? notes[0].b : now, rounds = Math.min(Math.max(Math.ceil((now - since) / loop), 1), 4), start = now - rounds * loop, sum = new Float64Array(size), hit = new Map();
   for (let s = Math.ceil(start * per); s < Math.floor(now * per + 1e-6); s++) { if (s / per < since - 0.3) continue; sum[mod(s - from * per, size)] += 0.55 ** Math.floor((now - s / per) / loop); }
-  for (const m of notes) { if (m.b < start - 0.1) continue; const s = Math.round(m.b * per), c = cells[mod(s - from * per, size)], w = 0.55 ** Math.floor((now - m.b) / loop); if (!hit.has(s)) { hit.set(s, 1); c.on += w; } c.v = Math.max(c.v, m.v); c.low = Math.min(c.low, m.n); c.ns.set(m.n, (c.ns.get(m.n) || 0) + w); for (let k = 0; k < Math.max(Math.round((m.l || 0.25) * per), 1) && k < size; k++) cells[mod(s + k - from * per, size)].busy += w; }
-  cells.forEach((c, i) => { const z = Math.max(sum[i], 0.55 ** 3); c.on = Math.min(c.on / z, 1); c.busy = Math.min(c.busy / z, 1); for (const [n, w] of c.ns) c.ns.set(n, Math.min(w / z, 1)); }); return cells;
+  for (const m of notes) { if (m.b < start - 0.1) continue; const s = Math.round(m.b * per), c = cells[mod(s - from * per, size)], w = 0.55 ** Math.floor((now - m.b) / loop); if (!hit.has(s)) { hit.set(s, 1); c.on += w; } c.v = Math.max(c.v, m.v); c.low = Math.min(c.low, m.n); c.ns.set(m.n, (c.ns.get(m.n) || 0) + w); for (let k = 0; k < Math.max(Math.round((m.l || 0.25) * per), 1) && k < size; k++) { const h = cells[mod(s + k - from * per, size)]; h.busy += w; h.hs.set(m.n, (h.hs.get(m.n) || 0) + w); } }
+  cells.forEach((c, i) => { const z = Math.max(sum[i], 0.55 ** 3); c.on = Math.min(c.on / z, 1); c.busy = Math.min(c.busy / z, 1); for (const l of [c.ns, c.hs]) for (const [n, w] of l) l.set(n, Math.min(w / z, 1)); }); return cells;
 }
+/** the triad that is struck in one go, whatever the key: from the pitches of one chord, or null. The lowest note says which when several fit */
+export function struck(ns) { const pcs = new Set(ns.map(n => mod(n, 12))), low = mod(Math.min(...ns), 12); if (pcs.size < 3) return null; let best = null; for (const root of pcs) for (const minor of [false, true]) { const own = [root, (root + (minor ? 3 : 4)) % 12, (root + 7) % 12]; if (own.every(x => pcs.has(x)) && (!best || root === low)) best = { root, minor, pcs: own, sure: 1 }; } return best; }
 /** a chord for every half bar of the loop (whole bars where nothing speaks for a change), from what is played there, the lowest notes most: [{root, minor, pcs, sure}] */
 export function harmony(cells, per, bar, loop, key, notes) {
   const all = triads(notes, key), half = bar % 2 ? bar : bar / 2, n = Math.max(Math.round(loop / half), 1), out = []; let before = null;
-  const slot = (a, z) => { const w = new Float64Array(12); let low = 200, deep = -1, total = 0; for (let i = a * per; i < z * per && i < cells.length; i++) for (const [m, x] of cells[i].ns) { const g = x * (i % per ? 0.7 : 1) * (i === a * per ? 1.5 : 1) * (0.5 + cells[i].v); w[mod(m, 12)] += g; total += g; if (x > 0.4 && m < low - 0.5) { low = m; deep = mod(m, 12); } } return { w, deep, total }; };
-  const fit = (s, c) => { if (s.total < 0.2) return 0; let x = 0; for (const pc of c.pcs) x += s.w[pc]; return 1.7 * x / s.total + (s.deep === c.root ? 0.7 : c.pcs.includes(s.deep) ? 0.1 : -0.3) + 0.25 * Math.min(s.w[c.root] / s.total * 3, 1); };
+  const slot = (a, z) => { const w = new Float64Array(12); let low = 200, deep = -1, early = 1, total = 0; for (let i = a * per; i < z * per && i < cells.length; i++) for (const [m, x] of cells[i].ns) { const g = 0.6 * x * (i % per ? 0.7 : 1) * (i === a * per ? 1.5 : 1) * (0.5 + cells[i].v); w[mod(m, 12)] += g; total += g; if (x > 0.4 && m < low - 0.5) { low = m; deep = mod(m, 12); early = i < (a + z) * per / 2 ? 1 : 0.35; } } for (let i = a * per; i < z * per && i < cells.length; i++) for (const [m, x] of cells[i].hs) { const g = 1.6 * x / per; w[mod(m, 12)] += g; total += g; } return { w, deep, early, total }; };
+  const fit = (s, c) => { if (s.total < 0.2) return 0; let x = 0; for (const pc of c.pcs) x += s.w[pc]; return 1.7 * x / s.total + (s.deep < 0 ? 0 : (s.deep === c.root ? 0.7 : c.pcs.includes(s.deep) ? 0.1 : -0.3) * Math.min(3 * s.w[s.deep] / s.total, 1) * s.early) + 0.25 * Math.min(s.w[c.root] / s.total * 3, 1); };
   for (let b = 0; b < n; b++) {
     const at = b * half, s = slot(at, at + half), head = at % bar === 0; let best = null, top = -9; for (const c of all) { let v = fit(s, c) + (c.root === key.tonic ? 0.14 : c.root === (key.tonic + 7) % 12 || c.root === (key.tonic + 5) % 12 ? 0.05 : 0) + (before && before.root === c.root && before.minor === c.minor ? head ? 0.12 : 0.45 : 0); if (v > top) { top = v; best = c; } } out.push(before = { ...best, sure: Math.min(top / 2.6, 1) });
   }
   return { half, list: out };
 }
 
-/** how hard the person is playing, compared with how they began: quick to notice more, slow to believe in less */
+/** how hard the person is playing, compared with how they began: quick to notice more, slow to believe in less. A rest between two phrases is part of the phrase, not playing less */
 export class Heat {
   constructor() { this.base = null; this.seen = []; this.up = 0; this.long = 0; this.value = 0; }
   /** notes: the latest, beats: now, cells: what is usually played at these places (or null) */
   feel(notes, now, cells, from, per) {
-    const load = (a, z) => { let v = 0, n = 0, on = new Set(), k = 0; for (let i = notes.length - 1; i >= 0 && notes[i].b >= a; i--) if (notes[i].b < z) { v += notes[i].v; n++; on.add(Math.round(notes[i].b * 6)); k++; } return { v: n ? v / n : 0, on: on.size / (z - a), thick: on.size ? n / on.size : 0 }; };
-    const span = notes.length ? now - notes[0].b : 0, whole = load(now - 8, now); if (!this.base || span < 14) { if (span < 2) return this.value = 0; this.base = { v: whole.v, on: whole.on * 8 / Math.min(span, 8), thick: whole.thick }; if (span < 6) return this.value = 0; }
-    const B = this.base, rel = x => x.on ? 2.6 * (x.v - B.v) + 0.55 * Math.log2(Math.max(x.on, 0.2) / Math.max(B.on, 0.3)) + 0.3 * Math.log2(Math.max(x.thick, 1) / Math.max(B.thick, 1)) : -0.9;
+    const load = (a, z) => { let v = 0, n = 0, on = new Set(), k = 0; for (let i = notes.length - 1; i >= 0 && notes[i].b >= a; i--) if (notes[i].b < z) { v += notes[i].v; n++; on.add(Math.round(notes[i].b * 6)); k++; } const at = [...on].map(x => x / 6).sort((x, y) => x - y); let time = at.length ? Math.min(Math.max(at[0] - a, 0), 1) : 0; at.forEach((x, i) => { time += Math.min((at[i + 1] ?? z) - x, 3); }); return { v: n ? v / n : 0, n: k, on: on.size / (z - a), dense: on.size ? on.size / Math.max(time, 1) : 0, thick: on.size ? n / on.size : 0 }; };
+    const span = notes.length ? now - notes[0].b : 0, whole = load(now - 8, now); if (!this.base || span < 14) { if (span < 2) return this.value = 0; if (!this.base || whole.n > 3) this.base = { v: whole.v, on: whole.on * 8 / Math.min(span, 8), dense: whole.dense, thick: whole.thick }; if (span < 6) return this.value = 0; }
+    const B = this.base, rel = x => x.on ? 2.6 * (x.v - B.v) + 0.55 * Math.log2(Math.max(x.dense, 0.2) / Math.max(B.dense, 0.3)) + 0.3 * Math.log2(Math.max(x.thick, 1) / Math.max(B.thick, 1)) : -0.9;
     const near = load(now - 2.02, now); let usual = 0; if (cells && near.on) { const size = cells.length; let v = 0, n = 0, e = 0; for (let s = Math.ceil((now - 2.02) * per); s < now * per; s++) { const c = cells[mod(s - from * per, size)]; e += c.on; if (c.on > 0.4) { v += c.v; n++; } } usual = e / 2.02; }   // a riff has thick and thin places: compare with the same place
-    const quick = near.on ? 2.8 * (near.v - B.v) + 0.55 * Math.log2(Math.max(near.on, 0.3) / Math.max(usual ? Math.max(Math.min(usual, near.on), 0.5) * 0.5 + B.on * 0.5 : B.on, 0.5)) + 0.3 * Math.log2(Math.max(near.thick, 1) / Math.max(B.thick, 1)) : -0.9;
+    const quick = near.on ? 2.8 * (near.v - B.v) + 0.55 * Math.log2(Math.max(near.on, 0.3) / Math.max(usual ? Math.max(Math.min(usual, near.on), 0.5) * 0.5 + B.dense * 0.5 : B.dense, 0.5)) + 0.3 * Math.log2(Math.max(near.thick, 1) / Math.max(B.thick, 1)) : -0.9;
     this.quick = quick; this.long = rel(load(now - 6, now)); const aim = Math.max(this.long, quick > 0.3 ? quick : -9); this.value += (aim > this.value ? 0.75 : 0.45) * (aim - this.value); this.value = Math.min(Math.max(this.value, -1.2), 1.4);
-    if (span > 16) for (const k of ['v', 'on', 'thick']) B[k] += 0.003 * ((whole[k] || B[k]) - B[k]); return this.value;
+    if (span > 16) if (whole.n > 3) for (const k of ['v', 'dense', 'thick']) B[k] += 0.003 * ((whole[k] || B[k]) - B[k]); return this.value;
   }
 }

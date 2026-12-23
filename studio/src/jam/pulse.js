@@ -12,8 +12,8 @@ const STRAIGHT = [0, 0.5, 0.25, 0.75], SWUNG = [0, 2 / 3, 1 / 3];
 const HABITS = [[0.4, 0.06, 0.02, 0.03], [0.8, 0.12, 0.02, 0.05], [0.82, 0.55, 0.05, 0.08], [0.55, 0.6, 0.06, 0.18], [0.85, 0.6, 0.36, 0.42]], SWINGS = [[0.85, 0.5, 0.08], [0.7, 0.3, 0.05], [0.85, 0.7, 0.55]];
 const wrap = x => x - Math.round(x);
 
-/** what of the last seconds comes back: [{lag: seconds, fit: 0..1}], the best first. hits: [{t, ns: [pitches]}] */
-export function repeats(hits, longest = 13) {
+/** what of the last seconds comes back: [{lag: seconds, fit: 0..1}], the best first. For the beat it is enough that two chords share a note (chords change on beats, too); for the length of a riff they have to be `alike`. hits: [{t, ns: [pitches]}] */
+export function repeats(hits, longest = 13, alike = related) {
   const n = hits.length, out = []; if (n < 6) return out; const seen = new Map(), end = hits[n - 1].t;
   for (let i = n - 1; i > 0 && i > n - 30; i--) for (let j = i - 1; j >= 0; j--) { const d = hits[i].t - hits[j].t; if (d > longest) break; if (d < 0.9 || !alike(hits[i], hits[j])) continue; const k = Math.round(d / 0.03); seen.set(k, (seen.get(k) || 0) + 1); }
   const top = [...seen].map(([k, c]) => [k, c + 0.7 * ((seen.get(k - 1) || 0) + (seen.get(k + 1) || 0))]).sort((a, b) => b[1] - a[1]).slice(0, 24);
@@ -27,7 +27,9 @@ export function repeats(hits, longest = 13) {
   }
   return out.sort((a, b) => b.fit - a.fit).slice(0, 5);
 }
-const alike = (a, b) => a.ns.some(x => b.ns.some(y => (x - y) % 12 === 0));
+const related = (a, b) => a.ns.some(x => b.ns.some(y => (x - y) % 12 === 0));
+/** the same note, or mostly the same chord: Am and F share two notes, and are not a repeat */
+export const alike = (a, b) => { if (a.ns.length === 1 && b.ns.length === 1) return (a.ns[0] - b.ns[0]) % 12 === 0; const A = new Set(a.ns.map(x => x % 12)), B = new Set(b.ns.map(x => x % 12)); let both = 0; for (const x of A) if (B.has(x)) both++; return both >= 0.6 * (A.size + B.size - both); };
 /** beats in what is repeated: how likely */
 const LOOPS = { 1: -2.2, 2: -0.8, 3: -1.4, 4: 0, 5: -2, 6: -1, 7: -2, 8: 0, 10: -2.4, 12: -1, 14: -2.2, 16: 0.1 };
 function loopFits(p, reps) {

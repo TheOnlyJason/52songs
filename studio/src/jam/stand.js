@@ -7,11 +7,11 @@ import { DRUMS, stage } from './kit.js';
 /** keeps the loudest moments from breaking up without looking ahead (a limiter that does costs 20 ms): straight up to 0.7, rounded above */
 const soft = () => { const n = 4097, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); } return c; };
 export class Stand {
-  constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.sound = 'electric'; this.level = 1; }
+  constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.sound = 'electric'; this.level = 1; this.wakes = 0; }
   /** call it from a click or a key: browsers allow sound only there */
   wake(onProgress = () => {}) {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) return Promise.reject(new Error('This browser cannot play live.')); this.ctx = new AC({ latencyHint: 'interactive', sampleRate: 48000 }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }
-    clearTimeout(this.sleep); const on = this.ctx.state === 'running' ? null : this.engine ? this.engine.sc.resume() : this.ctx.resume();
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) return Promise.reject(new Error('This browser cannot play live.')); this.ctx = new AC({ latencyHint: 'interactive', sampleRate: 48000 }); this.ctx.onstatechange = () => this.changed?.(this.ctx.state); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }
+    clearTimeout(this.sleep); this.wakes++; const on = this.ctx.state === 'running' ? null : this.engine ? this.engine.sc.resume() : this.ctx.resume();
     return this.waking ||= (async () => {
       try {
         await on; const e = this.engine ||= await Engine.create(this.ctx, { autoConnect: false });
@@ -48,7 +48,10 @@ export class Stand {
   fade(track, level, seconds = 0.05, at) { if (this.session) this.engine.send([['/n_set', this.session.strips.get(track), 'amp_slide', seconds, 'amp', level * (this.tracks.get(track).vol ?? 1)]], at); }
   /** everything ends: what sounds and what is on its way */
   async hush(seconds = 0.12) { const s = this.session, e = this.engine; if (!s) return; this.session = null; this.held.clear(); e.send(s.fade(seconds)); const end = () => e.send(s.close()); await e.sc.purge(); e.send(s.fade(seconds)); setTimeout(end, seconds * 1000 + 60); setTimeout(end, 1000); this.open(); }
-  /** nobody plays any more: give the sound card back after a while */
-  rest() { clearTimeout(this.sleep); this.sleep = setTimeout(() => this.engine?.sc.suspend(), 1500); }
+  /** the browser took the sound away (a call, a locked screen): ask for it back; only from a key, a click or a touch */
+  get silent() { return Boolean(this.ctx) && this.ctx.state !== 'running'; }
+  resume() { return this.engine.sc.resume(); }
+  /** nobody plays any more: give the sound card back after a while. wakes: what `this.wakes` was when that was decided; somebody may have come back since */
+  rest(wakes = this.wakes) { if (wakes !== this.wakes) return; clearTimeout(this.sleep); this.sleep = setTimeout(() => (this.engine ? this.engine.sc.suspend() : this.ctx?.suspend()), 1500); }
   get peak() { if (!this.meter) return 0; this.wave ||= new Float32Array(1024); this.meter.getFloatTimeDomainData(this.wave); let m = 0; for (const x of this.wave) m = Math.max(m, Math.abs(x)); return m; }
 }
