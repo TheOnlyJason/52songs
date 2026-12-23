@@ -1,4 +1,4 @@
-import { addNote, index, setNotes, setPatternLength } from '../model.js';
+import { addNote, index, lengthOf, setNotes, setPatternLength } from '../model.js';
 import { EPS, around, harmony, pc, planned, read, rings, roomBehind, round } from './context.js';
 import { arp, bass, chords } from './parts.js';
 import { drums } from './drums.js';
@@ -16,7 +16,7 @@ export function suggest(p, { pattern, clip = null, at, bars, idea = 0, end = fal
     }
     r.notes = tidy(c, r.notes, len).filter(m => m.t > -EPS); return r;
   };
-  const before = idea ? Array.from({ length: Math.min(idea, 3) }, (_, i) => make(idea - 1 - i).notes) : [], known = l => before.some(b => mostly(b, l) > 0.9); let r = make(idea); for (let k = 1; k < 4 && known(r.notes); k++) r = { ...make(idea + 3 * k), title: r.title };
+  const before = idea ? Array.from({ length: Math.min(idea, 3) }, (_, i) => make(idea - 1 - i).notes) : [], last = c.kind === 'melody' ? c.notes.filter(m => m.t >= c.at - len - EPS).map(m => ({ ...m, t: m.t + len })) : [], known = l => before.some(b => mostly(b, l) > 0.9) || last.length > 1 && mostly(last, l) > 0.95; let r = make(idea); for (let k = 1; k < 4 && known(r.notes); k++) r = { ...make(idea + 3 * k), title: r.title };
   if (/melody|bass|arp/.test(c.kind) && r.notes.length && known(r.notes)) { const m = r.notes.at(-1), pcs = base.get(m.t)?.pcs, [lo, hi] = range(c, 2), l = []; for (let s = 1; s < 8; s++) for (const v of idea % 2 ? [m.n + s, m.n - s] : [m.n - s, m.n + s]) if (v >= lo && v <= hi && c.key.pcs.has(pc(v)) && (!pcs || pcs.has(pc(v)))) l.push(v); for (const v of l) { const notes = [...r.notes.slice(0, -1), { ...m, n: v }]; if (!known(notes)) { r = { ...r, notes }; break; } } }   // with one or two notes the three ways often agree
   return r.notes.length ? { kind: c.kind, title: r.title, at: Math.max(c.at, 0), len: round(len + Math.min(c.at, 0)), bars: n, idea, notes: r.notes.map(m => c.drums ? m : { ...m, n: round(m.n - c.shift) }) } : null;
 }
@@ -31,8 +31,9 @@ export function place(p, { pattern, clip = null }, asked = false) {
 }
 // a loop that was shortened keeps the notes behind its end; growing it again must not bring them back unseen
 export function longer(p, id, len, to, before) {
-  const r = setPatternLength(p, id, to, before), l = index(r).pats.get(id).notes, on = l.filter(n => n.t < len - EPS || n.t >= to - EPS), q = on.length < l.length ? setNotes(r, id, on) : r; return { ...q, clips: q.clips.map(c => c.p === id && c.off && Math.abs(c.off + c.len - len) < EPS ? { ...c, len: round(to - c.off) } : c) };
+  const r = setPatternLength(p, id, to, before), l = index(r).pats.get(id).notes, on = l.filter(n => n.t < len - EPS || n.t >= to - EPS), q = on.length < l.length ? setNotes(r, id, on) : r; return grown(p, { ...q, clips: q.clips.map(c => c.p === id && c.off && Math.abs(c.off + c.len - len) < EPS ? { ...c, len: round(to - c.off) } : c) });
 }
+function grown(p, q) { const end = lengthOf(q), last = p.sections.at(-1); return end <= p.length + EPS || !last || Math.abs(last.t + last.len - p.length) > EPS || !q.clips.some(c => c.t < p.length - EPS && c.t + c.len > p.length + EPS) ? q : { ...q, length: end, sections: q.sections.map((s, i, l) => i === l.length - 1 ? { ...s, len: round(end - s.t) } : s) }; }
 export function keep(p, id, idea, until = idea.at + idea.len, before = p) {
   const drums = idea.kind === 'drums', len = index(p).pats.get(id).len; let r = until > len + EPS ? longer(p, id, len, round(until), before) : p, i = index(r).pats.get(id).notes.reduce((m, n) => Math.max(m, n.i), -1) + 1; const own = [], rest = [];
   for (const m of idea.notes) if (m.t < until - EPS) (m.x === undefined ? rest : own).push(m);

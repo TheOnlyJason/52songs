@@ -3,11 +3,11 @@ import { runOf } from '../compile.js';
 import { kindOf } from '../brain/facts.js';
 import { chordsOf } from '../brain/harmony.js';
 import { parseKey } from '../theory.js';
+import { hearKey, inside } from '../brain/keys.js';
 import { counts, unit } from '../score.js';
 
 export const EPS = 1e-4;
 export const mod = (a, n) => ((a % n) + n) % n;
-export const WEIGHT = { drums: 2, bass: 1.6, melody: 1.4, counter: 0.9, backing: 0.8, chords: 1.2, pad: 0.8, perc: 0.7, fx: 0.3 };
 const SUNG = new Set(['vocal', 'backing', 'lead']);
 
 function kit(p, track, notes, bars) {
@@ -22,16 +22,22 @@ const cache = new WeakMap();
 export function read(p, [from, to]) {
   const known = cache.get(p) || cache.set(p, new Map()).get(p), key = `${from} ${to}`; if (!known.has(key)) known.set(key, reading(p, from, to)); return known.get(key);
 }
+// The name of the key can be wrong, or left over from another song. The notes are right.
+function heardKey(p, tracks) {
+  const said = parseKey(p.key), tones = Array(12).fill(0); let sum = 0; for (const t of tracks) for (const m of t.notes) { const l = Math.min(m.l, 4); tones[mod(Math.round(m.n + (t.track.tr || 0)), 12)] += l; sum += l; }
+  if (sum < 8) return said; const best = hearKey(tones), fits = k => inside(tones, k); if (!best || fits(said) > 0.9) return said; const name = typeof best === 'string' ? best : best.name || best.key, k = typeof name === 'string' ? parseKey(name) : name; return k?.pcs && fits(k) > fits(said) + 0.08 ? k : said;
+}
 function reading(p, from, to) {
-  const bars = Math.max(Math.round((to - from) / p.bar), 1), end = from + bars * p.bar, tracks = new Map(), chords = chordsOf(p), key = parseKey(p.key);
+  const bars = Math.max(Math.round((to - from) / p.bar), 1), end = from + bars * p.bar, tracks = new Map(), chords = chordsOf(p);
   for (const t of p.tracks) tracks.set(t.id, { id: t.id, name: t.name, track: t, ...material(p, t, from, end) });
+  const key = heardKey(p, [...tracks.values()].filter(t => t.track.kind === 'notes' && t.track.role !== 'fx'));
   const all = [...tracks.values()].filter(t => t.notes.length), silent = t => t.track.mute && all.some(k => !k.track.mute); let own = all; const part = t => {
     const { role, kind } = t.track, said = `${t.name} ${role}`, l = t.notes, mean = l.reduce((s, m) => s + m.n, 0) / l.length + (t.track.tr || 0), poly = l.length / new Set(l.map(m => Math.round(m.t * 24))).size;
     if (role === 'fx') return 'fx'; if (kind === 'drums') return role === 'perc' ? 'perc' : 'drums'; if (kind === 'audio') return role === 'drums' || role === 'bass' ? role : SUNG.has(role) ? 'melody' : 'chords';
     if (role === 'backing') return 'backing'; if (role === 'vocal' || role === 'lead') return 'melody'; if (role === 'bass' || (/bass|808|sub/i.test(said) && mean < 55)) return 'bass';
     if (poly < 1.3 && mean < 48) return 'bass'; if (role === 'pad') return 'pad'; if (poly > 1.7) return 'chords'; return /arp|chord|piano|pluck/i.test(said) || role === 'chords' ? 'chords' : 'line';
   };
-  for (const t of own) { t.part = part(t); t.rate = t.notes.length / bars; t.hits = new Set(t.notes.map(m => Math.round(m.t * 24))).size / bars; if (t.track.kind === 'drums') t.kit = kit(p, t.track, t.notes, bars); }
+  for (const t of own) { t.place = p.tracks.indexOf(t.track) / p.tracks.length; t.part = part(t); t.rate = t.notes.length / bars; t.hits = new Set(t.notes.map(m => Math.round(m.t * 24))).size / bars; if (t.track.kind === 'drums') t.kit = kit(p, t.track, t.notes, bars); }
   const lines = own.filter(t => (t.part === 'melody' || t.part === 'line') && !silent(t)).sort((a, b) => rank(b) - rank(a)); lines.forEach((t, i) => { t.part = !i ? 'melody' : t.part === 'line' && t.rate > 5 ? 'chords' : 'counter'; });
   for (const t of own) if (t.part === 'line') t.part = 'counter'; own = own.filter(t => !silent(t));
   if (!lines.length) { const b = own.filter(t => t.part === 'backing'); if (b.length) b[0].part = 'melody'; }
@@ -42,7 +48,8 @@ function reading(p, from, to) {
   return { p, key, from, to: end, bars, bar: p.bar, unit: unit(p), counts: counts(p), compound: unit(p) < 1, tracks, own, has, of: part => own.filter(t => t.part === part),
     chord(beat) { const b = from + mod(beat, bars * p.bar) + 0.01; let a = 0, z = chords.length; while (z - a > 1) { const m = (a + z) >> 1; if (chords[m].at <= b) a = m; else z = m; } const c = chords[a]; return c && c.name ? c : null; } };
 }
-const rank = t => (t.track.role === 'vocal' ? 4 : t.track.role === 'lead' ? 3 : 1) + Math.min(t.notes.length / 40, 0.9);
+// of two leads the later one leads: it is what the person added to a beat that was there
+const rank = t => (t.track.role === 'vocal' ? 4 : t.track.role === 'lead' ? 3 : 1) + (t.track.role === 'vocal' ? Math.min(t.notes.length / 40, 0.9) : Math.min(t.notes.length / 40, 0.9) * 0.3 + 0.6 * t.place);
 
 function material(p, t, from, end) {
   const lineal = t.kind === 'notes' && SUNG.has(t.role), pats = index(p).pats, all = p.clips.filter(c => !c.mute && pats.get(c.p)?.track === t.id), starts = (c, a) => all.some(k => k.p === c.p && Math.abs(k.t - a) < EPS); let q = { ...p, clips: all };

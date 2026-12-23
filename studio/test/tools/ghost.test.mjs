@@ -59,3 +59,11 @@ test('it learns from what is kept and skipped, with enough evidence only', () =>
   const p = songs[0], q = p.patterns.find(x => x.track === 'bass' && x.name === 'Chorus A'), many = d => suggest(p, { pattern: q.id }, { taste: { density: d } }).notes.length; assert.ok(many(0.7) < many(1));
 });
 test('a chord that the person corrected counts', () => { const [p, q] = fresh('bass', [[0, 45, 2], [2, 45, 2], [4, 45, 2], [6, 45, 2]]), r = suggest(setChord(p, [3, 4], 'F'), { pattern: q }); assert.equal(r.at, 8); assert.ok(r.notes.filter(n => n.t % 4 === 0).every(n => n.n % 12 === 5), JSON.stringify(r.notes)); });
+
+test('it ends where the section ends, and a song that is too short grows with it', () => {
+  const at = (sections, length, t) => { let [p, q] = fresh('lead', [[0, 69, 1], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 1], [4, 67, 1], [5, 69, 0.5], [5.5, 71, 0.5], [6, 72, 2]]); p = prepare({ ...p, length, sections, clips: p.clips.map(c => ({ ...c, t })) }); return [p, q]; }, end = p => Math.max(...p.clips.map(c => c.t + c.len));
+  const [p, q] = at([{ name: 'Song', t: 0, len: 32 }], 32, 8), r = finished(p, { pattern: q }, 0); assert.equal(end(r.project), 32); assert.equal(r.project.length, 32); assert.equal(place(p, { pattern: q }).bars, 2);
+  const [a, b] = at([{ name: 'Verse', t: 0, len: 16 }, { name: 'Chorus', t: 16, len: 32 }], 48, 8); assert.equal(place(a, { pattern: b }), null);
+  const [c, d] = at([{ name: 'Song', t: 0, len: 8 }], 8, 0), g = finished(c, { pattern: d }, 0).project; assert.equal(end(g), 32); assert.equal(g.length, 32); assert.equal(g.sections[0].len, 32);
+});
+test('an answer is no copy, and the version that repeats least comes first', async () => { const { endings } = await import('../../src/ghost/finish.js'), [p, q] = fresh('lead', [[0, 69, 1], [1, 72, 0.5], [1.5, 71, 0.5], [2, 69, 2]], { bars: 1 }), r = suggest(p, { pattern: q }); assert.notDeepEqual(r.notes.map(n => [n.t - 4, n.n]), index(p).pats.get(q).notes.map(n => [n.t, n.n])); const same = x => { const l = index(x.project).pats.get(q).notes, bars = new Map(); for (const n of l) { const b = Math.floor(n.t / 4); bars.set(b, `${bars.get(b) || ''} ${n.t % 4}/${n.n}`); } return bars.size - new Set(bars.values()).size; }, l = endings(p, { pattern: q }).map(same); assert.deepEqual(l, [...l].sort((x, y) => x - y)); });

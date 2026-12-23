@@ -1,0 +1,94 @@
+// node studio/test/bar.cjs [phone] [JOB ...]   the jobs of PLAN.md, part 8, with a stopwatch
+const { open } = require('./page.cjs'), fs = require('fs'), path = require('path');
+const args = process.argv.slice(2), phone = args.includes('phone'), wanted = args.filter(a => a !== 'phone');
+const SIZE = phone ? { width: 390, height: 780, touch: true } : { width: 1366, height: 768 }, SLOWER = 4;   // a phone's processor is about four times slower than this one
+const rows = [], sec = ms => ms === null ? '-' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
+const put = (job, limit, measured, met, note = '') => rows.push({ job, limit, measured, met: met === null ? 'not known' : met === undefined ? 'missing' : met ? 'yes' : 'NO', note });
+
+function inPage() {
+  // counted from the press itself, so that the time this script needs to find and press a button is not in it
+  const w = window.watch = { at: 0, presses: 0 }; for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, e => { if (e.isTrusted) { w.at = performance.now(); if (ev === 'pointerdown') w.presses++; } }, true);
+  w.until = (fn, most = 30000) => new Promise(ok => { const from = performance.now(), look = () => { let r = false; try { r = fn(); } catch { /* not there yet */ } if (r) ok(performance.now() - w.at); else if (performance.now() - from > most) ok(null); else setTimeout(look, 4); }; look(); });
+  w.sounds = () => studio.player.playing && studio.player.peak > 0.01;
+}
+async function begin(more = {}, before) {
+  const t = await open({ ...SIZE, claude: true, path: 'songs/none', ...more }), { page } = t; page.setDefaultTimeout(8000); await page.addInitScript(inPage); if (before) await page.addInitScript(before);
+  if (phone) { const c = await page.context().newCDPSession(page); t.slow = rate => c.send('Emulation.setCPUThrottlingRate', { rate }); await t.slow(SLOWER); }
+  await page.goto(`${t.url}index.html`); await page.waitForFunction(() => window.studio?.booted, null, { timeout: 40000 }); await page.evaluate(() => studio.tools); t.errors.length = 0; t.press = s => phone ? page.tap(s) : page.click(s); return t;
+}
+const clock = (page, fn, most) => page.evaluate(([f, m]) => watch.until(eval(`(${f})`), m), [String(fn), most]);
+const timed = async (page, act, fn, most) => { await act(); return clock(page, fn, most); };
+const tool = async (t, id) => { if (await t.page.evaluate(i => studio.state.tool !== i, id)) await t.press(`#rail [data-v=${id}]`); await t.page.waitForSelector(`.tool.${id}`); };
+const words = (page, re) => page.evaluate(s => [...document.querySelectorAll('#tool button, #tool label, #tool input')].filter(e => e.offsetParent).some(e => new RegExp(s, 'i').test(`${e.textContent} ${e.getAttribute('aria-label') || ''} ${e.placeholder || ''}`)), re);
+async function song(t, style) {
+  const { page } = t; if (await page.locator('#new-song').isVisible()) await t.press('#new-song'); else { await t.press('#pick'); await page.locator('[role^=menuitem]', { hasText: /^New song$/ }).first()[phone ? 'tap' : 'click'](); }
+  if (style) await t.press(`.styles [data-v=${style}]`); const b = page.getByRole('button', { name: 'Make the song' }); await (phone ? b.tap() : b.click()); await page.waitForFunction(() => /^o/.test(studio.state.week));
+}
+
+const JOBS = {
+  async load() {
+    const from = Date.now(), t = await begin(), { page } = t, m = await page.evaluate(() => { const l = performance.getEntriesByType('resource'); return { ms: performance.now(), mb: l.reduce((a, r) => a + r.decodedBodySize, 0) / 1e6, files: l.length }; });
+    put('The page can be used', 'none set', sec(m.ms), null, `${m.files} files, ${m.mb.toFixed(1)} MB, all from this computer; ${sec(Date.now() - from)} with the start of the browser`);
+    const s = await timed(page, () => t.press('#play'), () => watch.sounds()), mb = await page.evaluate(() => performance.getEntriesByType('resource').reduce((a, r) => a + r.decodedBodySize, 0) / 1e6); put('First sound of a finished song', 'none set', sec(s), null, `${mb.toFixed(1)} MB fetched by then`);
+    await page.waitForTimeout(500); await t.press('#play'); await page.waitForTimeout(400); const again = await timed(page, () => t.press('#play'), () => watch.sounds()); put('Play, once it has sounded', 'none set', sec(again), null);
+    // the browser slows a page down by keeping the processor busy, which would be counted here
+    const cdp = await t.browser.newBrowserCDPSession(), cpu = async () => (await cdp.send('SystemInfo.getProcessInfo')).processInfo, load = async ms => { const a = await cpu(), at = Date.now(); await page.waitForTimeout(ms); const b = await cpu(), span = (Date.now() - at) / 1000; return b.reduce((x, p) => x + p.cpuTime - (a.find(q => q.id === p.id)?.cpuTime ?? p.cpuTime), 0) / span * 100; }, rss = async () => (await cpu()).filter(p => p.type === 'renderer').reduce((a, p) => { try { return a + +/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${p.id}/status`, 'utf8'))[1] / 1024; } catch { return a; } }, 0);
+    await t.slow?.(1); const on = await load(5000), big = await rss(); await t.press('#stop'); await page.waitForTimeout(1500); const off = await load(4000); put('Processor while it plays', 'none set', `${Math.round(on)} %`, null, '100 % = one of the four cores; drawing is done by the processor here, a real graphics card takes that over'); put('Processor while it stands still', 'none set', `${Math.round(off)} %`, null); put('Memory of the page', 'none set', `${Math.round(big)} MB`, null); return t;
+  },
+  async beat() {
+    const t = await begin(), { page } = t, from = await page.evaluate(() => performance.now()); await song(t); const s = await timed(page, () => t.press('#play'), () => watch.sounds()), m = await page.evaluate(() => ({ all: performance.now(), n: watch.presses }));
+    put('From opening the page to a beat of one\'s own that plays', '20 s, 3 clicks', s === null ? 'silent' : `${sec(m.all)}, ${m.n} clicks`, s !== null && m.all < 20000 && m.n <= 3, `the machine's part, opening included; the style that is offered first (another one: a click more); ${sec(s)} from Play to sound`); return t;
+  },
+  async hum() { const t = await begin(); await tool(t, 'record'); put('A hummed or tapped idea is notes on the grid', '5 s', '-', await words(t.page, '\\bhum\\b') ? null : undefined, 'looked for "hum" in Recording'); return t; },
+  async ghost() {
+    const t = await begin(), { page } = t; await song(t, 'trap'); await page.evaluate(() => { const p = studio.project, q = p.patterns.find(x => p.tracks.find(k => k.id === x.track).role === 'bass') || p.patterns.find(x => p.tracks.find(k => k.id === x.track).kind === 'notes'), c = p.clips.find(k => k.p === q.id); studio.shell.go('notes'); studio.select([c.id], c.id); }); await page.waitForTimeout(700);
+    const at = await page.evaluate(() => { const v = studio.views.notes, o = v.open, n = o.q.notes.find(k => v.x(k.t) > v.gutter + 60) || o.q.notes[0], r = v.over.getBoundingClientRect(); return { x: r.left + v.x(n.t) + 6, y: r.top + v.y(v.rowOf(o, n)) + v.rowH / 2, had: Boolean(studio.ghost.idea) }; });
+    await (phone ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y)); const picked = await page.evaluate(() => studio.state.notes.size); await page.evaluate(() => { window.was = studio.ghost.idea; window.wasP = studio.project; }); const s = await timed(page, () => page.keyboard.press('ArrowUp'), () => studio.project !== wasP && studio.ghost.idea && studio.ghost.idea !== was, 4000);
+    const far = phone && await page.locator('.ghost button', { hasText: 'Show the idea' }).isVisible(); if (far) { await page.locator('.ghost button', { hasText: 'Show the idea' }).tap(); await page.waitForTimeout(600); } await page.evaluate(() => { window.was = studio.ghost.idea; }); const k = await timed(page, () => phone ? page.locator('.ghost button', { hasText: 'Keep' }).first().tap() : page.keyboard.press('Tab'), () => studio.ghost.idea && studio.ghost.idea !== was, 4000);
+    put('The next bars stand there', '0.1 s', sec(s), s !== null && s <= 100, `after a note was moved; ${sec(k)} for the next ones after they were kept${at.had ? '' : '; none when the loop was opened'}${picked ? '' : '; no note could be picked'}${far ? '; out of sight until "Show the idea" is tapped' : ''}`); return t;
+  },
+  async next() { const t = await begin(), { page } = t; await song(t, 'trap'); await page.evaluate(() => { document.activeElement?.blur(); studio.set({ panel: 'song' }); }); await page.keyboard.press('Tab'); await page.waitForTimeout(600); const n = await page.evaluate(() => Boolean(studio.takes.open)); put('From two bars to a finished song with one key', '2 min', '-', n ? null : undefined, 'pressed Tab in the timeline of a new song: a step has to be offered'); return t; },
+  async sound() {
+    const t = await begin(), { page } = t; await song(t, 'trap'); await t.press('#play'); await clock(page, () => watch.sounds()); await tool(t, 'sounds'); await page.waitForTimeout(500); await page.focus('#sounds-words'); await page.keyboard.insertText('a darker 808 that fits this kic'); await page.waitForTimeout(400); await page.evaluate(() => { window.first = document.querySelector('.sounds li'); });
+    const l = await timed(page, () => page.keyboard.press('k'), () => document.querySelector('.sounds li') !== first && /808/.test(document.querySelector('.sounds li b').textContent), 5000), h = await timed(page, () => t.press('.sounds li .hear'), () => studio.player.project !== studio.project && watch.sounds() && studio.player.live === studio.player.project, 6000);
+    put('"A darker 808 that fits this kick" is heard in the song', '1 s', l === null || h === null ? '-' : sec(l + h), l !== null && h !== null && l + h <= 1000, `${sec(l)} until the list, ${sec(h)} from the press until it plays; the file comes from this computer`); return t;
+  },
+  async arrange() {
+    const t = await begin(), { page } = t; await song(t, 'trap'); await page.waitForTimeout(500); const s = await timed(page, () => t.press('#rail [data-v=arrange]'), () => document.querySelectorAll('.arr .row').length > 2, 8000); await page.evaluate(() => { window.was = studio.project; });
+    const m = await timed(page, () => t.press('[data-k=three]'), () => studio.project !== was && studio.takes.open, 8000), n = await page.evaluate(() => studio.takes.open?.versions.length || 0); put('8 bars become a song, three shapes to compare by ear', '1 s each', `${sec(m)}, ${n} shape${n === 1 ? '' : 's'}`, m !== null && m <= 1000 && n >= 3, `all of them together; ${sec(s)} until the plan is seen`); return t;
+  },
+  async mix() {
+    const t = await begin(), { page } = t; await page.evaluate(async () => { const { apply } = await import('./ops.js'); studio.edit('spoil it', p => apply(p, [{ op: 'level', tracks: ['Lead vocal'], db: -12 }, { op: 'eq', tracks: ['Bass'], kind: 'bell', hz: 65, db: 9, q: 1 }]).project, { quiet: true }); }); await tool(t, 'doctor'); await page.locator('.doctor button', { hasText: 'Check the mix' })[phone ? 'tap' : 'click']();
+    const [f, x] = await Promise.all([clock(page, () => document.querySelector('.doctor .card'), 60000), clock(page, () => studio.doctor.result?.found.some(k => k.fix), 60000)]), n = await page.evaluate(() => studio.doctor.result?.found.map(k => k.title).slice(0, 3).join('; ')); put('What is wrong with the mix, with a fix to hear', '10 s', sec(x), x !== null && x <= 10000, `first finding after ${sec(f)}: ${n}`); return t;
+  },
+  async wish() {
+    const t = await begin({}, () => {
+      window.asked = 0; const sample = async (turns, o = {}) => { window.asked++; const c = (o.tools || []).find(x => x.name === 'change'); if (c) await c.execute({ title: 'Bass louder in the choruses', ops: [{ op: 'level', tracks: ['Bass'], at: 'choruses', db: 3 }] }); return { text: 'The bass is 3 dB louder in the choruses.' }; };
+      sample.limits = async () => ({ maxPromptBytes: 262144, tools: { maxCount: 16 } }); sample.json = async () => ({}); window.mockMore = { sample };
+    }), { page } = t; await page.waitForSelector('#rail [data-v=chat]'); await tool(t, 'chat'); await page.waitForTimeout(300); await page.focus('.chat textarea'); await page.keyboard.insertText('bass louder in the chorus'); await page.evaluate(() => { window.was = studio.project; });
+    const s = await timed(page, () => phone ? page.tap('.chat form [type=submit]') : page.keyboard.press('Enter'), () => studio.project !== was, 6000), n = await page.evaluate(() => asked); put('A simple wish in words is done', '0.2 s, without asking Claude', sec(s), s !== null && s <= 200 && !n, n ? `Claude was asked ${n} time${n === 1 ? '' : 's'}; a stand-in answered at once` : ''); put('Any other wish is there to hear, before and after', '30 s', s === null ? '-' : `${sec(s)} + Claude`, null, 'only the page\'s own part can be measured here'); return t;
+  },
+  async guide() {
+    const t = await begin(), { page } = t; await tool(t, 'brain'); const file = page.locator('.brain .guide input[type=file]').first(), has = await file.count(), from = Date.now(); if (has) { await file.setInputFiles(path.resolve(__dirname, '../../week-12/preview.mp3')); await page.waitForFunction(() => studio.brain.guide, null, { timeout: 62000 }); }
+    const g = await page.evaluate(() => studio.brain.guide && { bpm: studio.brain.guide.bpm, key: studio.brain.guide.key }), ms = Date.now() - from; put('A song somebody loves as a guide', '60 s', has ? sec(ms) : '-', has ? ms <= 60000 && Math.abs(g.bpm - 156) < 1 && /^(Gb|F#) major/.test(g.key) : undefined, has ? `week 12, 156 BPM in Gb major; the page says ${g.bpm} BPM, ${g.key}` : ''); return t;
+  },
+  async sing() { const t = await begin(); await tool(t, 'record'); put('A sung verse sits in the song, best take, in tune', '1 min', '-', await words(t.page, 'microphone|start recording|^\\s*record\\b') ? null : undefined, 'looked for a way to record in Recording'); return t; },
+  async jam() {
+    const t = await begin(), { page } = t; await tool(t, 'jam').catch(() => {}); await t.press('.jam-start'); await page.waitForFunction(() => studio.jam.stage?.jam, null, { timeout: 30000 });
+    const r = await page.evaluate(async () => {
+      let a = 7; const dice = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, beat = 60 / 96, from = performance.now() + 100, fire = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: 'x', bubbles: true, cancelable: true })), riff = [[0, 'KeyN', 1], [1, 'KeyQ', 0.5], [1.5, 'KeyW', 0.5], [2, 'KeyE', 1.5], [3.5, 'KeyW', 0.5], [4, 'KeyQ', 1], [5, 'KeyN', 0.5], [5.5, 'KeyB', 0.5], [6, 'KeyN', 2]];
+      for (let k = 0; k < 4; k++) for (const [b, code, l] of riff) { const at = from + (k * 8 + b) * beat * 1000 + (dice() + dice() + dice() - 1.5) * 21; setTimeout(() => fire('keydown', code), at - performance.now()); setTimeout(() => fire('keyup', code), at + l * beat * 850 - performance.now()); }
+      let drums = null; while (performance.now() - from < 19000) { if (studio.jam.stage.jam.on.drums) { drums = performance.now() - from; break; } await new Promise(ok => setTimeout(ok, 15)); } await new Promise(ok => setTimeout(ok, 1500)); return { drums, bpm: document.querySelector('[data-is=bpm]').textContent };
+    }); put('The band has the beat after somebody begins to play', '5 s', sec(r.drums), r.drums !== null && r.drums <= 5000 && Math.abs(r.bpm - 96) <= 3, `a loose riff at 96 BPM on the computer's keys; the band says ${r.bpm}`); return t;
+  },
+  async lost() {
+    const t = await begin(), { page } = t, gone = [], notes = () => page.evaluate(() => JSON.stringify(studio.project.patterns.map(q => q.notes.map(n => [n.t, n.n, n.x || 0, n.v ?? 1])))), again = async name => { const was = await notes(); await page.reload(); await page.waitForFunction(() => window.studio?.booted); await page.evaluate(() => studio.tools); if (await notes() !== was) gone.push(name); };
+    await song(t, 'trap'); await again('a song just made'); await page.evaluate(() => studio.shell.go('rack')); await page.waitForFunction(() => studio.rack.rows.some(x => x.kind === 'drum')); await page.evaluate(() => { const r = studio.rack, k = r.rows.find(x => x.kind === 'drum'); r.set(k, 3, 'x', 'z'); }); await again('a step just set'); await tool(t, 'arrange'); await t.press('[data-k=make]'); await page.waitForFunction(() => studio.takes.open); await again('an open take');
+    put('Lost work', 'never', gone.length ? `lost: ${gone.join(', ')}` : 'none in 3 tries', !gone.length, 'the page loaded again in the very moment after a new song, a step, a take'); return t;
+  },
+};
+(async () => {
+  const names = wanted.length ? wanted : Object.keys(JOBS); let broken = 0;
+  for (const n of names) { if (!JOBS[n]) { console.error(`no job ${n}: ${Object.keys(JOBS).join(' ')}`); process.exit(2); } const t0 = Date.now(), had = rows.length; let t; const watchdog = new Promise((_, no) => setTimeout(() => no(new Error('took over 70 s')), 70000).unref()); try { t = await Promise.race([JOBS[n](), watchdog]); if (t.errors.length) rows.at(-1).note += `; errors on the page: ${t.errors.slice(0, 2).join(' | ')}`; } catch (e) { broken++; rows.splice(had); put(n, '', 'the script broke', null, e.message.split('\n')[0]); } await t?.close(); console.error(`${n} ${Math.round((Date.now() - t0) / 1000)} s`); }
+  console.log(`\n${phone ? `Phone, 390x780, processor slowed down ${SLOWER} times` : 'Computer, 1366x768'}\n\n| job | limit | measured | met | |\n|---|---|---|---|---|`); for (const r of rows) console.log(`| ${r.job} | ${r.limit} | ${r.measured} | ${r.met} | ${r.note} |`); process.exit(broken ? 1 : 0);
+})();
