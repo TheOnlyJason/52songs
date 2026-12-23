@@ -171,6 +171,9 @@ const fileName = ext => `week-${S().week} ${app.project.title.replace(/[^\w ()'-
 async function give(name, data) { try { await downloads.save({ filename: name, data }); say(`${name} saved`); return true; } catch (e) { if (e?.code !== 'declined' && e?.name !== 'AbortError') say('The file was not saved'); return false; } }
 /** muted instruments would be missing in a file: ask first. go(project, question asked); if it returns false the dialog stays */
 function whole(title, go) {
+  const gone = app.record?.absent(app.project) || []; if (gone.length) return dialog(title, text(`${gone.map(n => `"${n}"`).join(', ')} ${gone.length > 1 ? 'are' : 'is'} not on this device, so the file would be without ${gone.length > 1 ? 'them' : 'it'}.`, 'The panel Recording can look for a missing recording.'), [{ label: 'Make the file without', run: () => { setTimeout(() => sounding(title, go)); } }, { label: 'Not now', main: true }], { light: true }); return sounding(title, go);
+}
+function sounding(title, go) {
   const p = app.project, solo = p.tracks.some(t => t.solo), quiet = p.tracks.filter(t => t.mute || (solo && !t.solo)); if (!quiet.length) return go(p);
   dialog(title, text(`${quiet.length === p.tracks.length ? 'Every instrument is' : `${quiet.map(t => t.name).join(', ')} ${quiet.length > 1 ? 'are' : 'is'}`} muted at the moment${solo ? ' (solo is on)' : ''}.`, 'What should be in the file?'), [{ label: 'Only what I hear now', run: () => go(p) }, { label: 'All instruments', main: true, run: () => go({ ...p, tracks: p.tracks.map(t => ({ ...t, mute: false, solo: false })) }) }], { light: true });
 }

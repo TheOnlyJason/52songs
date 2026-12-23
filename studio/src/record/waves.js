@@ -25,7 +25,7 @@ export function again(src) { known.delete(src); waveOf(src); }
 async function find(src) {
   let w = { state: 'missing' }; try {
     const bytes = await blobs.get(src), about = bytes && await blobs.about(src);
-    if (about?.wave?.n) w = { state: 'ready', ...about.wave }; else if (bytes) { const made = waveform(channelsOf(await decode(bytes)), 44100); w = { state: 'ready', ...made }; blobs.note(src, { wave: made }).catch(() => {}); }
+    if (about?.wave?.n) w = { state: 'ready', ...about.wave }; else if (bytes === undefined) w = { state: 'offline' }; else if (bytes) { const made = waveform(channelsOf(await decode(bytes)), 44100); w = { state: 'ready', ...made }; blobs.note(src, { wave: made }).catch(() => {}); }
   } catch { w = { state: 'broken' }; }
   known.set(src, w); tell(src);
 }

@@ -32,7 +32,7 @@ export class Player {
       try {
         await this.resuming; this.engine ||= await Engine.create(this.ctx);
         if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); }
-        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } });
+        this.engine.tidy(project); await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true });
         if (plan(project) !== plan(this.project)) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song, or a version with other sounds, was opened meanwhile
         this.fresh(); this.status = 'ready'; this.tell('status'); this.idle();
       } catch (e) { if (this.waking === job) { this.waking = null; if (!this.engine) { this.ctx?.close().catch(() => {}); this.ctx = null; } this.fail(e); } throw e; }   // a sound context remembers a file that did not come: the next try needs a new one
@@ -60,7 +60,7 @@ export class Player {
     this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
   }
   /** what is repeated: the loop region, or in loop mode the open loop */
-  get region() { if (this.pattern) { const p = this.project.patterns.find(q => q.id === this.pattern); return p ? [0, p.len] : null; } return this.loop; }
+  get region() { if (this.pattern) { const p = this.project.patterns.find(q => q.id === this.pattern); if (!p) return null; const c = this.project.tracks.find(t => t.id === p.track)?.kind === 'audio' && (this.project.clips.find(k => k.id === this.clip && k.p === p.id) || this.project.clips.find(k => k.p === p.id)); return [0, c ? c.len : p.len]; } return this.loop; }
   get end() { return lengthOf(this.project); }
 
   /** a stretch of song that starts at beat `from` at time `t0` */
@@ -103,6 +103,7 @@ export class Player {
   }
   /** sounds that were missing are there now */
   renew() { if (!this.engine) return; const at = this.position, on = this.playing; this.waking = null; if (on) { this.halt(); this.play(at).catch(() => {}); } }
+  forget(src) { const e = this.engine; if (e) { for (const [s, from] of e.from) if (from === src) e.drop(s); e.lost.add(src); } }
   halt() { this.rolling = []; clearInterval(this.timer); this.playing = false; this.runs = []; this.sent = 0; this.dirty = false; this.lights = []; }
   pause() { if (!this.playing) return; this.rest = this.position; this.hush(); }
   /** stop and go back to where playback began; a second stop goes to the start of the song */
@@ -123,7 +124,7 @@ export class Player {
   update(project) {
     const old = this.project, only = old && old.clips === project.clips && old.patterns === project.patterns && old.bpm === project.bpm && ![old, project].some(p => p.tracks.some(t => t.duck)) && project.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o?.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels
     this.project = project; const now = trackLevels(project), was = this.levels || {}; this.levels = now;
-    if (this.session && plan(old) !== plan(project)) { const at = this.position, on = this.playing; this.halt(); this.waking = null; if (on) this.play(at).catch(() => {}); else this.retire(); return; }   // a version from before the song itself was revised
+    if (this.session && (plan(old) !== plan(project) || !this.engine.has(project))) { const at = this.position, on = this.playing; this.halt(); this.waking = null; if (on) this.play(at).catch(() => {}); else this.retire(); return; }   // a version from before the song itself was revised
     if (this.session) { if (!this.playing) { if (this.session.project.bpm !== project.bpm) this.engine.send(this.session.retempo(project)); this.session.project = project; } for (const id in now) if (now[id] !== was[id]) this.engine.send(this.session.level(id, now[id])); this.reshape(old, project, now); }
     if (this.playing && !only) this.dirty = true;
   }

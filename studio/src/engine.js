@@ -2,6 +2,7 @@
 // effects and samples of the songs. Used by the live player and by the file export.
 import { Alloc, outlet } from './session.js';
 import { defOf } from './compile.js';
+import { used } from './model.js';
 import { blobs } from './blobs.js';
 
 const HOME = new URL('./', import.meta.url).href, VENDOR = `${HOME}vendor/`;
@@ -21,21 +22,31 @@ export class Engine {
     const SuperSonic = await library();
     const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, sampleBaseURL: `${VENDOR}samples/`, audioContext: ctx, pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: 65536, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
-    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
+    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
     await sc.init(); return e;
   }
-  /** load what a project needs and this engine does not have yet; onProgress(done, total). For sounds outside a song {scale, samples} is enough. `lost`: the person's own sounds that this device does not have; their notes stay silent */
-  async prepare(project, onProgress = () => {}) {
+  /** load what a project needs and this engine does not have yet; onProgress(done, total). For sounds outside a song {scale, samples} is enough. `lost`: the person's own sounds that this device does not have; their notes stay silent. late: do not wait for those that have to come from the page first; Player.renew() when they are there */
+  async prepare(project, onProgress = () => {}, { late = false } = {}) {
     const all = await synthdefs(), jobs = []; let done = 0;
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', ...Object.keys(project.scale).map(defOf)].forEach(def);
-    for (const s in project.samples) if (this.bufs[s] === undefined) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); job(from.then(x => { if (!x) { this.lost.add(s); return null; } return this.fill(n, x, own).then(() => { this.bufs[s] = n; this.lost.delete(s); }, e => { if (!own || !FULL.test(e.message)) throw e; this.lost.add(s); globalThis.dispatchEvent?.(new Event('studio:full')); }); })); }
+    const own = new Map([...project.clips ? used(project) : []].map(([src, s]) => [s, src])), load = async (s, n, x, src) => { await this.fill(n, x, Boolean(src)); this.bufs[s] = n; if (src) this.from.set(s, src); this.lost.delete(src); };
+    for (const s in project.samples) { const { src } = project.samples[s]; if (!src?.startsWith('own:') && this.bufs[s] === undefined) job(load(s, this.nextBuf++, src ? HOME + src : `${s}.wav`)); }
+    for (const [s, src] of own) if (this.bufs[s] === undefined || this.from.get(s) !== src) job((async () => {   // the person's own: whatever is wrong with one of them, the song plays without it
+      const x = late && !await blobs.here(src) ? null : await blobs.get(src).catch(() => null); if (!x) { this.drop(s); this.lost.add(src); return; }
+      try { await load(s, this.nextBuf++, x, src); } catch (e) { this.drop(s); this.lost.add(src); if (FULL.test(e.message)) globalThis.dispatchEvent?.(new Event('studio:full')); else console.warn('a recording could not be read', e); }
+    })());
     if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.fill(n, 'mda_piano.wav').then(() => this.sc.send('/supersonic/piano/wavetable', n)).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);
     await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.sc.send(...m);   // at once, without a time: in a file export the engine's clock is not this computer's
     await this.sc.sync();
   }
+  /** are all recordings of this project loaded, as far as they can be? */
+  has(project) { for (const [src, s] of used(project)) if (!this.lost.has(src) && (this.bufs[s] === undefined || this.from.get(s) !== src)) return false; return true; }
+  /** recordings that this project does not play make room, a little later: what fades out may still need them */
+  tidy(project) { const want = new Set([...used(project).values()]); for (const s of this.from.keys()) if (!want.has(s)) this.drop(s); }
+  drop(s) { const n = this.bufs[s]; if (!this.from.has(s)) return; delete this.bufs[s]; this.from.delete(s); if (n !== undefined) setTimeout(() => { try { this.sc.send('/b_free', n); } catch { /* the engine is gone */ } }, 600); }
   /** a sound into buffer n. The engine's memory grows by one request at a time and refuses the others meanwhile: those ask again. Long recordings go in one after the other */
   async fill(n, x, own) {
     const go = async () => { for (let i = 0; ; i++) try { return await this.sc.loadSample(n, own ? x.slice(0) : x); } catch (e) { if (i > 30 || !FULL.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 10 * i)); } };
