@@ -229,7 +229,7 @@ function layerCode(s, full = 1) {
     const more = (la.c || []).map(({ dt, a: { dn, ...rest } }) => {
       const change = `control s${dn === undefined ? '' : `, note: n${plus((la.dn || 0) + dn)}`}${argText(rest)}`; return dt > EPS ? `time_warp(${num(dt)}) { ${change} }` : change;
     });
-    const back = s.back && la.a.rate < 0 && isSample(la) && ['rpitch', 'start', 'finish'].filter(k => args.has(k) && (k !== 'finish' || la.a.finish !== undefined)).map(k => `, ${k}: ${args.get(k)}`).join('');   // a reversed cymbal leads to a beat, whatever the tempo
+    const back = s.back && !j && la.a.rate < 0 && isSample(la) && ['rpitch', 'start', 'finish'].filter(k => args.has(k) && (k !== 'finish' || la.a.finish !== undefined)).map(k => `, ${k}: ${args.get(k)}`).join('');   // a reversed cymbal leads to a beat, whatever the tempo
     const late = !back && back !== '' ? la.dt ? num(la.dt) : '' : `[${num(track.voices[s.x].len)} - sample_duration(:${la.y.slice(1)}${back}), ${num(la.dt || 0)}].max`;
     return { play: isSample(la) ? `sample :${la.y.slice(1)}` : `synth :${la.y}`, args, more, late, needs };
   });

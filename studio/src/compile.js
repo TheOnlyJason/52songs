@@ -31,9 +31,9 @@ export function layerEnvelope(la, voice, len) {
   return { ...la.a, release: (la.a.release ?? 1) * f };
 }
 
-/** the beats by which a layer starts after its note. A reversed cymbal leads to a beat, but lasts as many seconds at every tempo: at a slower one it starts later */
+/** the beats by which a layer starts after its note. A reversed cymbal leads to a beat, but lasts as many seconds at every tempo: at a slower one it starts later (only as the first layer: `len` is its length then) */
 export function lateness(project, voice, la, pitch) {
-  const dt = la.dt || 0, s = la.a.rate < 0 && isSample(la.y) && project.samples[la.y.slice(1)]; if (!s) return dt;
+  const dt = la.dt || 0, s = la === voice.layers[0] && la.a.rate < 0 && isSample(la.y) && project.samples[la.y.slice(1)]; if (!s) return dt;
   const lasts = s.dur * ((la.a.finish ?? 1) - (la.a.start ?? 0)) / -la.a.rate / 2 ** ((pitch - 60) / 12) * project.bpm / 60, wait = voice.len - dt - lasts;
   return wait > 0.01 ? M4(dt + wait) : dt;
 }

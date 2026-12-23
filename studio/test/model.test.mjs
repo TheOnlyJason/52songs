@@ -180,6 +180,7 @@ test('short notes on a slow sound, reversed cymbals at another tempo, a start in
   for (const l of [0.17, 0.25, 0.4, 0.8, 1.5, 3]) near(till(l), l, 0.02); near(noteLayers(p, pad, q.notes[0]).layers[0].a.attack / spb, 0.5);
   const s = load('01'), ends = r => { const c = compile(r); return c.notes.filter(n => n.layers.some(la => la.a.rate < 0)).map(n => n.end); }, own = ends(s); assert.ok(own.length >= 5);
   for (const bpm of [140, 84]) ends(M.setSong(s, { bpm })).forEach((e, i) => near(e, own[i], 0.01));
+  const fx = s.tracks.find(t => t.voices.some(v => v.layers[0].a.rate < 0)), swell = fx.voices.find(v => v.layers[0].a.rate < 0).layers[0], both = { ...fx, voices: [{ len: 12, layers: [{ y: 'saw', m: 's', amp: 1, a: { sustain: 11, release: 1 } }, { ...swell, dt: 0.5 }] }] }; near(noteLayers(s, both, { i: 'x', t: 0, n: 60, l: 12 }).layers[1].dt, 0.5 * 60 / s.bpm);   // under a longer sound it stays where it was
   const glides = la => la.a.note_slide > 0.5 && la.ctl.find(c => c.a.note !== undefined), g = compile(s).notes.find(n => n.layers.some(glides)), at = 60 / s.bpm, from = g.t + 1, late = compile(s, { from, chase: true }).notes.find(n => n.note === g.note && Math.abs(n.t - from) < 1e-6);
   g.layers.forEach((la, i) => { const c = glides(la), done = (at - c.dt) / la.a.note_slide, now = late.layers[i], go = now.ctl[0]; assert.ok(done > 0.1 && done < 0.9); near(now.a.note, la.a.note + (c.a.note - la.a.note) * done); assert.equal(go.dt, 0); near(go.a.note, c.a.note); near(go.a.note_slide, la.a.note_slide * (1 - done)); });
 });

@@ -67,7 +67,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   `dn` (semitones), start offset `dt` (beats) and later changes `c: [{dt, a}]` (`a.dn` = slide to another pitch offset).
   `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing. In a note that is too short for its
   sound the release gives way first, then an attack longer than 0.1 beat, so that the note still ends where it is drawn. A reversed
-  sample (`rate` below 0) leads to a beat: at a slower tempo it starts later and ends on the same beat.
+  sample (`rate` below 0) that is the first layer leads to a beat: at a slower tempo it starts later and ends on the same beat.
 - **note** `{t, n, l, v?, x?, b?, w?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
   (default 0), sung syllable; `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
