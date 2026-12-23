@@ -53,8 +53,8 @@ export class Hearing {
       const f = freq(n), p = at(f); if (!p || Math.round(midi(p.f)) !== n || p.fresh < 0.1 * loudest || p.fresh < 0.35 * p.a) continue; const [two, three] = [at(2 * f), at(3 * f)]; if (n < 64 && (!two || two.a < 0.06 * p.a) && (!three || three.a < 0.06 * p.a)) continue;
       if (found.some(x => Math.abs(p.f / x.f - Math.round(p.f / x.f)) < 0.02 * Math.round(p.f / x.f) && Math.round(p.f / x.f) > 1)) continue; found.push({ n, f: p.f, a: p.a });
     }
-    const strong = Math.max(...found.map(x => x.a)), notes = found.filter(x => x.a > 0.14 * strong).slice(0, 6); if (!notes.length) return; this.end(this.begun.t); for (const x of notes) this.start(this.begun.t, x.n, this.begun.peak);
+    const strong = Math.max(...found.map(x => x.a)), notes = found.filter(x => x.a > 0.14 * strong).slice(0, 6); if (!notes.length) return; this.end(this.begun.t); for (const x of notes) this.start(this.begun.t, x.n, this.begun.peak, false);
   }
-  start(t, n, l) { if (this.sounding.has(n)) return; this.sounding.set(n, t); this.on.down(t, n, Math.max(0.15, Math.min(1, 0.8 + (l - (this.usual ??= l)) / 30)), this.t); this.usual += 0.15 * (l - this.usual); }
+  start(t, n, l, one = true) { if (this.sounding.has(n)) return; this.sounding.set(n, t); this.on.down(t, n, Math.max(0.15, Math.min(1, 0.8 + (l - (this.usual ??= l)) / 30)), this.t, l, one); this.usual += 0.15 * (l - this.usual); }
   end(t) { for (const [n, b] of this.sounding) this.on.up(Math.max(t, b + 0.03), n); this.sounding.clear(); }
 }
