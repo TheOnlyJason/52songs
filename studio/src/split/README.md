@@ -10,6 +10,7 @@ Drop a song, get vocals, drums, bass and the rest as recordings on the timeline 
 | `net-worker.js` | one or more networks in onnxruntime (WebAssembly, one thread each) |
 | `core.js` | the arithmetic: spectrum, pieces, sharing out, back to sound. Pure |
 | `find.js` | tempo, first beat and bar, key, from the finished parts. Pure |
+| `notes.js`, `notes-worker.js` | one voice (a bass, a melody) into notes. Pure; the worker runs it beside the page |
 | `place.js` | the parts as recordings in a project, their first bar on a bar line. Pure |
 
 ## The model
@@ -47,6 +48,22 @@ Onsets in 24 bands 100 times a second (the drums count more when there are any);
 where the level jumps; the first bar by where chords and low notes change; the key by how often each note sounds. Measured on the split parts of both songs: 34 of 34 stretches of 24 s gave the song's tempo or its notated
 double (week 12, counted in dotted quarters of 52, reads 156, with 78 and 104 to choose), both keys right, first bar right in the four stretches cut at a bar line; six drum loops with known tempo right, one of them with its
 first bar two beats off (the panel moves it by beats). Both songs keep a strict tempo: with a live band the panel says that the tempo moves; that was tested only with made-up sound.
+
+## Notes
+
+"Turn the bass into notes" and "Turn the melody into notes", in the panel and in the menu of a recording. The pitch 100 times a second by the YIN method (at which delay the sound repeats itself), the smoothest way through
+what every moment offers, cut into notes where the pitch or the level jumps; the notes lie where they were heard, not straightened. Right = the right note within 60 ms, against the notes of the songs, whole songs, F score:
+
+| | this | basic-pitch (230 KB of weights, Apache-2.0) |
+|---|---|---|
+| week 01, bass alone / split from the song | 100 % / 84 % | 100 % / 83 % |
+| week 12, bass alone / split from the song | 87 % / 71 % | 63 % / 65 % |
+| week 01, lead alone | 100 % | 67 % |
+| week 12, lead alone | 99 % | 96 % |
+
+- The settings were chosen on these same two songs, so expect less elsewhere. basic-pitch hears several notes at once and was used as it comes, only with the range of notes limited; that costs it points here.
+- A lead inside the "rest" does not work (week 01: 50 %, week 12: 7 %), so it is not offered there.
+- **Real singing was not measured**: there were two recordings and no written notes for them. This and basic-pitch agree on little more than half of the notes (55 and 58 %): slides and vibrato make "the" note a matter of opinion.
 
 Looked at: SCNet (MIT, better on paper; its weights were not obtained), Open-Unmix (weights not reachable; the better set is for non-commercial use), Demucs (weights: research only).
 
