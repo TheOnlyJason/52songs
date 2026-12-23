@@ -119,7 +119,7 @@ start. When something else takes the sound away (a call), the song pauses.
 What only one browser does: Firefox may freeze the page when it is asked for `outputLatency` while the engine computes, so `latency` never
 asks it; WebKit computes sound ahead of the clock, so the first events of a start are sent later by `engine.lead()`; Safari forgets a click when
 what was under the finger is redrawn before the finger is lifted, so the parts of a button take no presses (`button > *` in `style.css`),
-and forgets a file field that nothing refers to.
+and forgets a file field that nothing refers to; on a Mac it sends a pinch as `gesturechange`, the others as a wheel with Ctrl.
 
 The song moves under the person's hands: `follow()` in `model.js` tells where a stretch of it lies after sections were copied, moved or
 taken out, and the repeated part and the playhead go along. The playhead jumps through `app.do.song.to`. "Grid: Auto" takes the finest

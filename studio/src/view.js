@@ -14,6 +14,8 @@ export class View {
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(this.scroll);
     this.scroll.addEventListener('scroll', () => { this.dirty = true; this.ask(); }, { passive: true });
     this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); this.waiting = null; if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * 0.0035), this.local(e).x); } }, { passive: false });
+    let grip = 0;   // two fingers on the trackpad of a Mac: Chrome and Firefox send that as a wheel with Ctrl, Safari as a gesture (an iPhone sends one too, but there touchmove has seen to it)
+    this.scroll.addEventListener('gesturestart', e => { e.preventDefault(); grip = this.pinch ? 0 : this.zx; }); this.scroll.addEventListener('gesturechange', e => { e.preventDefault(); if (!grip || this.pinch) return; this.touched = Date.now(); this.waiting = null; this.zoom(grip * e.scale, this.local(e).x); });
     app.on(what => { if (what.has('project')) this.stop(); });   // undo, or a version from elsewhere, in the middle of a drag: what is dragged may be gone
     app.player.on(what => { if (what === 'play') { this.away = false; this.place = null; } });
     this.listen(); document.fonts?.addEventListener?.('loadingdone', () => this.lettering()); addEventListener('resize', () => this.ask());
