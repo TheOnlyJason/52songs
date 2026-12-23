@@ -18,7 +18,7 @@ function faults(p, placed, fine = () => false) {
       if (t.role === 'bass') { if (deep && Math.abs(deep.t - h.t) < 0.03 && (h.n - deep.n) % 12) put('bass', t, h, '', `${t.name}, ${spot(p, h.t)}: ${name(deep)} and ${name(h)} at once`); deep = h; }
       if (!TUNE.has(t.role) || h.m.l < 0.45 * unit(p) || !(strong(p, h.t) || h.m.l >= 1)) continue; const end = h.t + Math.min(h.m.l, 1);
       let a = 0, z = under.length; while (a < z) { const m = (a + z) >> 1; if (under[m].h.t < h.t - long) a = m + 1; else z = m; }
-      for (let i = a; i < under.length && under[i].h.t < h.t + 0.1; i++) { const { h: u, t: by } = under[i], both = Math.min(end, u.t + u.m.l) - Math.max(h.t, u.t); if (both < Math.min(0.4, h.m.l * 0.7)) continue; const d = ((h.n - u.n) % 12 + 12) % 12; if (d === 1 || (d === 11 && Math.abs(h.n - u.n) < 11)) { put('rub', t, h, by.id, `${t.name}, ${spot(p, h.t)}: ${name(h)} rubs against ${name(u)} in ${by.name}`); break; } }
+      for (let i = a; i < under.length && under[i].h.t < h.t + 0.1; i++) { const { h: u, t: by } = under[i], both = Math.min(end, u.t + u.m.l) - Math.max(h.t, u.t); if (both < Math.min(0.4, h.m.l * 0.7)) continue; const d = ((h.n - u.n) % 12 + 12) % 12; if (d === 1 || (d === 11 && Math.abs(h.n - u.n) < 11)) { put('rub', t, h, by.id, `${t.name}, ${spot(p, h.t)}: ${name(h)} rubs against ${name(u)} in ${by.name}${Math.floor(u.t / p.bar + EPS) < Math.floor(h.t / p.bar + EPS) ? `, which still sounds from bar ${Math.floor(u.t / p.bar + EPS) + 1}` : ''}`); break; } }
     }
   }
   return out;

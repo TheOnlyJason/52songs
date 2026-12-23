@@ -1,7 +1,7 @@
 // What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
 import * as M from './model.js';
-import { LOUD, counts, fromText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { LOUD, counts, fromText, likeIn, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
 
 const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new Error(text); };
@@ -216,9 +216,10 @@ export const OPS = {
     return { p: q, text: `${who(l)}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
   },
   level(p, o) {
-    const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Set(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.add(t.name); return y; };
+    const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Map(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.set(t.name, [...(full.get(t.name) || []), 20 * Math.log10(y / v)]); return y; };
     if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1, t) }); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
-    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${!top ? '' : l.length === 1 ? ' (as loud as it goes)' : ` (${listed([...full])}: only as loud as it goes)`}`, spans, top };
+    const got = r => { const a = short(Math.round(Math.min(...r) * 10) / 10), b = short(Math.round(Math.max(...r) * 10) / 10); return `${a === b ? a : `${a} to ${b}`} dB`; };
+    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${top ? ` (${listed([...full].map(([name, r]) => `${l.length > 1 ? `${name} ` : ''}only ${got(r)}${l.length > 1 ? '' : ' in places that have no more room'}`))}: the fader ends there)` : ''}`, spans, top };
   },
   fade(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), a = number({ db: 0, ...o }, 'db', -40, 12, 'decibels at the beginning'), b = number({ to_db: 0, ...o }, 'to_db', -40, 12, 'decibels at the end'); if (a === b) say('"db" (at the beginning) and "to_db" (at the end) are the same: use "level"');
@@ -304,14 +305,14 @@ export function joined(spans) { const out = []; for (const s of [...spans].sort(
  * Carry out a list of operations one after the other; bar numbers mean the song as the one before has left it. What does not work is left out and told.
  * Returns {project, done: [{n, op, text}], failed: [{n, op, why}], spans: [{from, to}] in beats, clips: ids of the changed blocks, moved: bars have other numbers now}
  */
-export function apply(project, list) {
+export function apply(project, list, { most = 60 } = {}) {
   let p = project; const done = [], failed = [], spans = []; let moved = false;
-  (Array.isArray(list) ? list : [list]).slice(0, 60).forEach((o, k) => {
+  const all = Array.isArray(list) ? list : [list]; all.slice(0, most).forEach((o, k) => {
     const name = o && typeof o === 'object' ? String(o.op ?? '') : '';
     try {
-      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const r = OPS[name](p, o); M.checked(r.p); p = r.p; done.push({ n: k + 1, op: name, text: r.text }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
+      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const r = OPS[name](p, o); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: r.text }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
     } catch (e) { failed.push({ n: k + 1, op: name, why: e.message }); }
-  });
+  }); if (all.length > most) failed.push({ n: most + 1, op: 'the rest', why: `${all.length - most} operations more than fit into one list of ${most}: send them, from number ${most + 1} on, in another change` });
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
 }
 
