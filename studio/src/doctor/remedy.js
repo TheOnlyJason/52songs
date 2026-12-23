@@ -68,10 +68,11 @@ export function tries(p, heards, x) {
 /** how much a try changes: the price of a fix. Taking back one's own setting is cheap */
 const price = ops => ops.reduce((s, o) => s + (o.back ? 0.02 : o.op === 'level' ? Math.abs(o.db) * (o.tracks[0] === 'all' ? 0.012 : 0.03) : o.op === 'duck' ? o.db * 0.02 : o.op === 'eq' ? 0.03 + Math.abs(o.step ?? 4) * 0.018 : 0.05), 0);
 export const plain = ops => ops.map(({ back, step, ...o }) => o);
-/** is a problem gone (or halved), and has nothing else got worse? before, after: from weigh(); returns how much better the whole is, or null */
-export function better(id, before, after) {
+/** is a problem gone (or halved), and has nothing else got worse? before, after: from weigh(); returns how much better the whole is, or null.
+ *  among: one step of many. A trouble may hide another (loud guitars, a chorus that is too soft without them): what comes to light is mended next */
+export function better(id, before, after, among = false) {
   const was = new Map(before.map(x => [x.id, x.score])), now = new Map(after.map(x => [x.id, x.score])); if ((now.get(id) ?? 0) > was.get(id) * 0.5) return null;
-  for (const [k, v] of now) if (v > (was.get(k) ?? 0) + 0.08) return null; let d = 0; for (const [k, v] of was) d += v - (now.get(k) ?? 0); return d;
+  for (const [k, v] of now) if (v > (was.get(k) ?? 0) + (among ? 1 : 0.08)) return null; let d = 0; for (const [k, v] of was) d += v - (now.get(k) ?? 0); for (const [k, v] of now) if (!was.has(k)) d -= v; return among && d <= 0 ? null : d;
 }
 /** the operations in words for the person: "Turn Bass down 4 dB" */
 export function words(p, ops) {
@@ -88,9 +89,9 @@ export function words(p, ops) {
  * The best change for one problem, as far as it can be foretold: {ops, project, heards, after, title, gone} or null.
  * wait: called between tries, so that others get their turn; own: false = without taking back what the person has set (for tests)
  */
-export async function remedy(p, heards, x, notes, { wait = async () => {}, own = true } = {}) {
+export async function remedy(p, heards, x, notes, { wait = async () => {}, own = true, among = false } = {}) {
   const before = weigh(p, heards, notes); let best = null; for (const ops of tries(p, heards, x)) {
-    if (!own && ops.some(o => o.back)) continue; await wait(); const cost = price(ops); if (best?.gone && best.cost <= cost) continue; const r = apply(p, plain(ops)); if (r.failed.length || r.project === p || r.done.some(d => /as loud as it goes/.test(d.text))) continue; const next = heards.map(h => foretell(h, p, r.project)), after = weigh(r.project, next, notes), gain = better(x.id, before, after); if (gain === null) continue;
+    if (!own && ops.some(o => o.back)) continue; await wait(); const cost = price(ops); if (best?.gone && best.cost <= cost) continue; const r = apply(p, plain(ops)); if (r.failed.length || r.project === p || r.done.some(d => /as loud as it goes/.test(d.text))) continue; const next = heards.map(h => foretell(h, p, r.project)), after = weigh(r.project, next, notes), gain = better(x.id, before, after, among); if (gain === null) continue;
     const gone = !weigh(r.project, next, notes, x.kind).some(q => q.id === x.id), worth = Math.min(gain, 3) - cost; if (!best || (gone && !best.gone) || (gone === best.gone && worth > best.worth)) best = { ops: plain(ops), project: r.project, heards: next, after, worth, cost, gone };
   } return best && { ...best, title: words(p, best.ops) };
 }

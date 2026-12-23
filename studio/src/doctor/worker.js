@@ -23,7 +23,7 @@ const does = {
   },
   /** one trouble after the other, each on top of what the fixes before have made of the song: {project, steps: [{id, ops, title}], left: [ids]} */
   async all() {
-    let p = project, h = heards; const steps = [], given = new Set(); for (let k = 0; k < 10; k++) { const x = weigh(p, h, notes).find(q => !given.has(q.id)); if (!x) break; const r = await remedy(p, h, x, notes); if (!r) { given.add(x.id); continue; } if (!r.gone) given.add(x.id); steps.push({ id: x.id, ops: r.ops, title: r.title }); p = r.project; h = r.heards; }
+    let p = project, h = heards; const steps = [], given = new Set(); for (let k = 0; k < 12; k++) { const x = weigh(p, h, notes).find(q => !given.has(q.id)); if (!x) break; let r = await remedy(p, h, x, notes); if (!r?.gone) r = [await remedy(p, h, x, notes, { among: true })].find(q => q?.gone) || r; if (!r) { given.add(x.id); continue; } if (!r.gone || steps.some(s => s.id === x.id)) given.add(x.id); steps.push({ id: x.id, ops: r.ops, title: r.title }); p = r.project; h = r.heards; }
     return { project: p, steps, left: scores(weigh(p, h, notes)), vitals: vitals(p, h) };
   },
 };

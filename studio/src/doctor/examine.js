@@ -12,7 +12,7 @@ const and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and $
 /** "the hook should hit hardest", typed by the person or written down by Claude */
 export const hardest = notes => (notes || []).some(n => /hook|chorus|drop|refrain/i.test(n.text) && /hard|loud|big|lift|punch|power|hit|stronger|huge/i.test(n.text) && !/\b(not|less|never|softer|quieter|n't)\b/i.test(n.text));
 /** the limits; `score` 0 = just at the limit, 1 = clearly wrong */
-export const LIMIT = { clash: 15.2, spoilt: 8, margin: -3, clear: 5.8, lift: 1.7, wished: 2.6, lost: 1.3, under: -27, press: 0.15, hard: 0.01, mud: 0.3, mudBody: 3.5, bite: 0.085, air: 0.06, bright: 0.02, rumble: 0.011, lean: 2, wide: 2, boomy: 0.82 };
+export const LIMIT = { clash: 13.9, spoilt: 8, margin: -3, clear: 5.8, lift: 1.7, wished: 2.6, lost: 1.3, under: -27, press: 0.15, hard: 0.01, mud: 0.3, mudBody: 3.5, bite: 0.085, air: 0.06, bright: 0.02, rumble: 0.011, lean: 2, wide: 2, boomy: 0.82 };
 /** how far past its limit a fix has to bring what it is for */
 const SPARE = { lost: 0.5, masked: 0.3 };
 const WEIGHT = { limiter: 1, masked: 1, boomy: 0.9, clash: 0.95, lift: 0.9, lopsided: 0.75, hollow: 0.75, mud: 0.7, harsh: 0.7, dull: 0.7, rumble: 0.55, lost: 0.5 };
