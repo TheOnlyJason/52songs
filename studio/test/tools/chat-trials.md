@@ -8,7 +8,7 @@ after and the numbers that were measured; **nobody has listened**. Songs 01 and 
 | wish | what came out |
 |---|---|
 | I don't like this section (Verse 2) | sparse first half, the band returns at bar 60 (1). Said the guitars "drop away" where they were silent already |
-| why isn't this working (Chorus 2, spoiled: bass a semitone up, drums end early) | both named, nothing changed (0) |
+| why isn't this working (Chorus 2, spoiled: bass a semitone up, drums end early, voice 9 dB down) | bass and drums named, **the voice missed**, nothing changed (0) |
 | verse 2 less busy | beat in half time, calmer bass and guitars (1); held guitar chords kept the loud levels of the short ones |
 | more movement in the bass in the hook | octaves and walks in all three choruses (1) |
 | it drags before the chorus | guitars in eighths, kick on every beat, snare roll (1) |
@@ -18,7 +18,7 @@ after and the numbers that were measured; **nobody has listened**. Songs 01 and 
 | shorter intro | 10 to 7 bars, the false start kept (1) |
 | something's off, idk (nothing selected) | changed nothing, asked where (0) |
 | use the melody of an existing song | declined, offered an original one (0) |
-| why isn't this working (song 12, spoiled: piano a semitone down, voice a count late) | both named (0) |
+| why isn't this working (song 12, spoiled: piano a semitone down, voice a count late, music box 4 dB up) | piano and voice named, the music box not (0) |
 | German: more energy in the last chorus, still a lullaby | done, answered in German (1) |
 | new words for the bridge | fit syllable for syllable (1) |
 
@@ -54,9 +54,19 @@ not against the finished mix.
 | something's off, idk (Chorus 2, nothing wrong) | measured, found no fault and said so, asked one question (1) |
 | I don't like this section (song 12, Verse 1) | two versions, tune and words kept (1) |
 
+## Fourth round, 2 questions
+
+| wish | what came out |
+|---|---|
+| why isn't this working (Chorus 2, spoiled as in the first round) | bass and voice named with bars and notes, this time **the drums missed** (0) |
+| is this chorus any good (song 12, Chorus 3) | yes, with measured reasons and one weak spot (1) |
+
+The level of a block is not in the notes, so nobody could have seen the voice before; since then the question says what is much softer or louder than in the sister sections, and, after this round,
+also what falls silent for much of it. With that all three faults of the spoiled chorus stand in the question (tested in `chat.test.mjs`; not played through again).
+
 ## Known, left as it is
 
-- A level close to the usual one is not printed, so a note written with 90 % reads as usual.
+- A level close to the usual one is not printed, so a note written with 90 % reads as usual. A level difference under 6 dB between sister sections does not stand out.
 - Two chords in one bar are listed without their positions; the notes have them.
 - How loud a new instrument is against the others is known only after measuring.
 - The real Claude, its waiting times and its usage have not been tried: that needs the published page.

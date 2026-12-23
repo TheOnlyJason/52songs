@@ -1,14 +1,14 @@
 // What Claude is told: the standing instructions, and the last turn with the song as it is now. Pure functions.
 import { HELP } from '../ops.js';
 import { exactNotes, meant, overview } from './digest.js';
-import { rubs, rubText } from './check.js';
+import { rubs, rubText, uneven, unevenText } from './check.js';
 
 /** the first turn of every conversation; it does not change while the page is open */
 export const standing = () => `You are Claude, inside a music studio in the browser that works like FL Studio: a timeline of blocks, a piano roll, a drum grid. You work on one song together with the person who makes it. They judge by ear and are not programmers. What they write is about this song.
 
 HOW NOTES ARE WRITTEN
 One line per bar; bars with the same notes share a line. Positions and lengths are in counts, the first count of a bar is 1. Pitches are what sounds (C4 is middle C).
-35: 1 E4 1 (day), 2 G#4 .5 (one,), 2.5 F#4 .5 80%   = position, pitch, length, level if it is not the usual one (50 % is 6 dB less, 25 % 12 dB), sung syllable
+35: 1 E4 1 (day), 2 G#4 .5 (one,), 2.5 F#4 .5 80%   = position, pitch, length, level if it is more than 15 % from the usual one (50 % is 6 dB less, 25 % 12 dB), sung syllable
 36-38,41: 1 E3+B3+E4 .5, 1.5 E3+B3+E4 .5   = chords
 35-36: Kick x--- x--- x--- x--- / Snare ---- X--- ---- X---   = drums: one sign per step, X loud, x usual, o soft, - nothing; the steps divide the bar evenly
 37: Tick at 1 2.33 3.67o   = hits beside the grid
@@ -43,7 +43,7 @@ After the answer, one last line that begins with "Next:" and holds two or three 
  */
 export function situation(p, { words, aim, brain = null, since = [], locked = '', limit = 12000 }) {
   const named = meant(p, words).map(i => p.sections[i]), first = p.sections.find(s => s.hook) || p.sections[0], own = aim.spans.length && aim.kind !== 'here' ? aim.spans : named.length ? named.map(s => [s.t, s.t + s.len]) : aim.spans.length ? aim.spans : first ? [[first.t, first.t + first.len]] : [], both = [...own, ...named.map(s => [s.t, s.t + s.len]).filter(([a, b]) => !own.some(([c, d]) => c <= a && d >= b))];
-  const { text, left } = exactNotes(p, { focus: both, tracks: aim.tracks, limit }), parts = ['THE SONG NOW', overview(p, brain)], off = rubs(p, p.sections.filter(s => both.some(([a, b]) => a < s.t + s.len && b > s.t))).slice(0, 4); if (off.length) parts.push('', 'STANDS OUT (computed from the notes; a finished song rarely has this)', ...off.map(r => `- ${rubText(r)}`)); if (text) parts.push('', 'NOTES', text); if (left) parts.push('', `Not shown here, "look" gives them: ${left}.`);
+  const { text, left } = exactNotes(p, { focus: both, tracks: aim.tracks, limit }), parts = ['THE SONG NOW', overview(p, brain)], there = p.sections.filter(s => both.some(([a, b]) => a < s.t + s.len - 1e-3 && b > s.t + 1e-3)), off = [...rubs(p, there).slice(0, 4).map(rubText), ...uneven(p, there).slice(0, 4).map(unevenText)]; if (off.length) parts.push('', 'STANDS OUT (computed; may be meant that way, but often a mistake)', ...off.map(r => `- ${r}`)); if (text) parts.push('', 'NOTES', text); if (left) parts.push('', `Not shown here, "look" gives them: ${left}.`);
   if (since.length) parts.push('', 'SINCE YOUR LAST ANSWER', ...since.map(s => `- ${s}`)); if (locked) parts.push('', locked); parts.push('', `SELECTED: ${aim.text}.`, '', 'THE PERSON SAYS', words); return { text: parts.join('\n'), spans: both };
 }
 /** 'text ... Next: a | b' -> {text, next: [a, b]}; also while the last line is still being written */

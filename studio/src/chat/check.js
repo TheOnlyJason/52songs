@@ -41,6 +41,14 @@ export function rubs(p, sections = p.sections, least = 0.45) {
 }
 export const rubText = r => `${r.section}: ${r.a} and ${r.b} are a semitone apart ${Math.round(r.share * 100)} % of the time they play together (bars ${r.bars})`;
 
+/** instruments that are much louder or softer in a section than in the others of its kind ("Chorus 2" among the choruses): [{section, name, db, than}], or that are silent for much of it: {plays: bars, of}. In a finished song it is seldom, and then on purpose */
+export function uneven(p, sections = p.sections, least = 6) {
+  const base = s => s.name.replace(/\(.*\)/, '').replace(/[\d\s]+$/, '').trim().toLowerCase(), out = [], loud = (t, s) => { const l = sounding(p, t.id, s.t, s.t + s.len).map(h => (h.m.v ?? 1) * (h.c.g ?? 1)).sort((a, b) => a - b); return l.length ? l[Math.floor(l.length * 0.8)] : 0; }, bars = s => Math.round(s.len / p.bar), plays = (t, s) => new Set(sounding(p, t.id, s.t, s.t + s.len - 0.05).map(h => Math.floor(h.t / p.bar + EPS))).size;
+  for (const s of sections) { const kin = p.sections.filter(x => x !== s && base(x) === base(s)); if (!kin.length) continue; for (const t of p.tracks) { if (t.mute || t.kind === 'audio') continue; const n = plays(t, s), than = kin.map(k => k.name).join(', '); if (kin.length > 1 && n < bars(s) * 0.65 && kin.every(k => plays(t, k) >= bars(k) * 0.85)) { out.push({ section: s.name, name: t.name, plays: n, of: bars(s), than }); continue; } const own = loud(t, s), others = kin.map(k => loud(t, k)).filter(Boolean); if (!own || !others.length) continue; const db = others.map(o => 20 * Math.log10(own / o)); if (db.every(d => d >= least) || db.every(d => d <= -least)) out.push({ section: s.name, name: t.name, db: db.reduce((m, d) => Math.abs(d) < Math.abs(m) ? d : m), than }); } }
+  return out;
+}
+export const unevenText = u => u.of ? `${u.section}: ${u.name} ${u.plays ? `plays in only ${u.plays} of ${u.of} bars` : 'does not play'}, but nearly all the time in ${u.than}` : `${u.section}: ${u.name} is written ${Math.round(Math.abs(u.db))} dB ${u.db > 0 ? 'louder' : 'softer'} than in ${u.than}`;
+
 /** what is wrong in b that was not in a: short sentences, at most `most`. moved: bars have other numbers now */
 export function worries(a, b, { moved = false, most = 8 } = {}) {
   const had = new Set(), pc = n => (Math.round(n) % 12 + 12) % 12; if (!moved) for (const t of a.tracks) if (t.kind === 'notes') for (const h of sounding(a, t.id)) for (let k = Math.floor(h.t / a.bar + EPS); k * a.bar < h.t + h.m.l; k++) had.add(`${k} ${pc(h.n)}`);

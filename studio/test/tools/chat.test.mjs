@@ -8,7 +8,7 @@ import * as sounds from '../../src/sounds/index.js';
 import { toText } from '../../src/score.js';
 import { aim, chordLine, exactNotes, meant, overview } from '../../src/chat/digest.js';
 import { parted, situation, standing, turnsOf } from '../../src/chat/prompt.js';
-import { rubs, worries } from '../../src/chat/check.js';
+import { rubs, uneven, worries } from '../../src/chat/check.js';
 import { Turn } from '../../src/chat/turn.js';
 
 const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), one = M.prepare(file('../../songs/w01.json')), twelve = M.prepare(file('../../songs/w12.json')); sounds.load(file('../../src/sounds/library.json'));
@@ -77,4 +77,8 @@ test('found by fresh eyes: long lists, signs, levels, the last line', async () =
   const loud = apply(one, [{ op: 'level', tracks: 'Bass', db: 20 }]).done[0].text; assert.match(loud, /20 dB louder \(only [\d.]+ dB in places that have no more room: the fader ends there\)/);
   assert.deepEqual(parted('Next to the bass, the kick is the loudest.'), { text: 'Next to the bass, the kick is the loudest.', next: [] }); assert.deepEqual(parted('Done.\nNext: A | B\nOne more thing.'), { text: 'Done.\nOne more thing.', next: ['A', 'B'] });
   const two = turnsOf([{ who: 'you', text: 'x' }, { who: 'claude', text: 'y', change: { title: 'A', lines: ['a'], fate: 'out', all: [{ title: 'A' }, { title: 'B' }] } }]).at(-1).content; assert.match(two, /1: "A" and 2: "B"; neither is in the song now/);
+});
+test('a section where an instrument is much softer than in its sisters stands out in the question', () => {
+  const p = apply(one, [{ op: 'level', tracks: 'Lead vocal', bars: 'Chorus 2', db: -9 }]).project, ask = q => situation(q, { words: "why isn't Chorus 2 working?", aim: aim(q, {}) }).text; assert.match(ask(p), /Chorus 2: Lead vocal is written 9 dB softer than in Chorus 1, Chorus 3/); assert.doesNotMatch(ask(one), /STANDS OUT/); assert.deepEqual(uneven(one), []); assert.deepEqual(uneven(twelve), []);
+  assert.match(ask(apply(one, [{ op: 'clear', tracks: 'Drums', bars: '84-92' }]).project), /Chorus 2: Drums plays in only 8 of 17 bars/);
 });
