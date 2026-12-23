@@ -16,7 +16,7 @@ const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
 
 const FULL = /allocation failed/;
-const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_handover', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck'];
+const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck'];
 
 export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */

@@ -152,7 +152,7 @@ The page is the private artifact "52songs studio" (address and slug in `CLAUDE.m
 address and everything saved in its database stay: `list_files` gives the live version and the checksums; `publish_files` with the slug,
 that version as `base_version` and the files of `studio/dist` that differ (`as` = the path inside `dist`; `remove` for files that are
 gone). Open pages load the new version by themselves; `main.js` hands over the open song with its changes, the selected block and the playhead. The page
-declares `db` (`{path: "", read: "view", write: "admin"}`), `downloads`, `ui` (`claims: "all"`) and `user`; the declaration stays when a
+declares `db` (`{path: "", read: "view", write: "admin"}`), `downloads`, `ui` (`claims: "all"`), `user`, `sample` and `dictation` (Claude in the panel), `assets` (recordings); a service that comes new is declared before the code that uses it is published (`declare_capabilities` takes the whole list). The declaration stays when a
 version is published. What was saved must keep loading: `prepare()` in `model.js` fills in what older
 documents lack, `checked()` refuses damaged ones (a new field needs its place in the shapes above it).
 

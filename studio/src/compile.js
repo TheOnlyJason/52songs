@@ -171,8 +171,10 @@ export function compile(project, opts = {}) {
   for (const n of notes) if (n.unit >= 0 && timed.get(n.track)[n.unit]) n.unit = instance(n, tracks.get(n.track), timed.get(n.track), insts, project);
   const list = [...insts.values()].sort((a, b) => a.t0 - b.t0 || a.depth - b.depth);
   for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
+  const moving = [...project.tracks.flatMap(t => t.rack || []), ...(project.mix?.rack || [])].some(u => !u.off && /^studio_(pulse|sweep)$/.test(u.fx)), until = Math.min(to, notes.reduce((m, n) => Math.max(m, n.end), from)), sync = [];   // effects that move with the song hear of every bar
+  if (moving) for (let b = from; b <= until; b = (Math.floor(b / project.bar + EPS) + 1) * project.bar) sync.push({ t: b - base, beat: b });
   if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
-  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from) };
+  return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), ...(moving ? { sync } : {}) };
 }
 
 /** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late. A glide that has begun goes on from where it is by then */
