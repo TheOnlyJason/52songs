@@ -59,7 +59,7 @@ export class Jam {
 
   // ---- the leader made of rules
   lead(b) {
-    const bars = Math.floor((b - this.came) / this.bar), pos = mod(b - this.one, this.bar), head = pos === 0, quiet = this.you?.quiet ?? 0; if (!this.on.drums) return; this.drumsBars = bars;
+    const bars = Math.floor((b - this.came) / this.bar), pos = mod(b - this.one, this.bar), head = pos === 0, quiet = this.you?.quiet ?? 0; if (!this.on.drums) return; this.drumsBars = bars; if (quiet > 8 * this.bar) { this.on = { drums: false, bass: false, keys: false, lead: false }; this.phase = 'over'; this.say('over'); return; }
     if (!this.solid && ((this.pulse.sure > 0.55 && b - this.came >= 2) || b - this.came >= this.bar * 2) && this.you) { this.solid = true; this.say('solid'); }
     const grown = !this.solid ? 0 : bars < 1 ? 1 : bars < 3 ? 2 : 3, heat = this.heat.value, aim = clamp(Math.round(grown + 2.6 * heat), this.solid ? (bars < 2 && heat < 0.3 ? 0 : 1) : 0, 6), was = this.degree;
     if (aim > was && (Number.isInteger(b) && (aim - was > 1 || this.heat.quick > 0.35) || head)) { this.degree = aim - was > 1 && this.heat.quick > 0.3 ? aim : was + 1; this.risen = b; if (this.degree - was > 1 || (this.degree >= 4 && was < 4)) this.crash = true; } else if (aim < was && (head || (was - aim > 1 && pos === Math.floor(this.bar / 2))) && b - (this.risen ?? -9) > 2) { this.degree = was - aim > 1 ? was - 2 : was - 1; }
