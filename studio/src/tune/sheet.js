@@ -8,7 +8,12 @@ const HIGH = 108, INK = '#141b20', cents = d => { const c = Math.round(d * 100);
 export class Sheet extends Roll {
   constructor(host, app, voice, show) {
     super(host, app); Object.assign(this, { voice, showPanel: show }); this.scroll.setAttribute('aria-label', 'The sung notes of a recording. Comma and full stop go to the previous and next note, up and down change the pitch, left and right the time, Alt with left and right the length, X cuts at the playhead, J joins with the next note, Delete takes a note back to how it was sung, the menu key opens the menu.');
-    voice.on(() => { const id = voice.state === 'ready' ? voice.root : null; this.seen = null; if (id && id !== this.homed) { this.homed = id; this.home(); } else { if (!id) this.homed = null; if (this.voice) this.measure(); } });
+    voice.on(() => this.arrive()); this.arrive();
+  }
+  /** another recording: all of it in view. Another block of the same one: what that block plays */
+  arrive() {
+    const { voice: v } = this, id = v.state === 'ready' ? v.root : null, c = v.now?.c; this.seen = null; if (!id) { this.homed = null; return this.measure(); } if (id !== this.homed) { this.homed = id; this.block = c?.id; return this.home(); }
+    this.measure(); if (c && c.id !== this.block) { this.block = c.id; const a = c.off || 0; if (this.x(a) < this.gutter || this.x(a + c.len) > this.W) this.reveal(a, a + c.len); this.redraw(); }
   }
   get open() {
     const n = this.voice?.now; if (!n) return null; const v = this.voice, key = `${v.version} ${n.src} ${n.base} ${n.spb} ${n.q.id} ${n.c?.id} ${n.c?.off} ${n.c?.len}`; if (this.seen?.key === key && this.seen.p === n.p) return this.seen;
@@ -68,8 +73,8 @@ export class Sheet extends Roll {
     app.menu([{ label: 'To the nearest note of the key', off, run: () => this.fix(0.5) }, { label: 'Cut here', off, run: () => this.cut(h.i, t) }, { label: 'Join with the next', off: off || !P.joins(v.notes, h.i), run: () => this.join(h.i) }, '-', { label: 'As it was sung', off, run: () => this.asSung() }, { label: 'Tune this recording', run: () => this.showPanel() }], p.ev.clientX, p.ev.clientY);
   }
   menuKey() { const i = [...this.voice.sel][0], n = this.voice.notes[i]; if (!n) return this.menu(null, { ev: this.spot(this.W / 2, this.H / 2) }); const o = this.open, b = (P.at(n) + P.len(n) / 2) / o.spb; this.menu({ kind: 'note', i }, { beat: b, ev: this.spot(this.x(b), this.y(HIGH - P.pitch(n))) }); }
-  fix(x, only = this.voice.sel) { return this.voice.edit('tune to the key', l => P.fix(l, this.app.key.pcs, x, only), only?.size ? {} : { x }); }
-  asSung() { const { sel } = this.voice; if (!sel.size) return; this.voice.edit('as it was sung', l => P.back(l, sel, this.voice.k)); }
+  fix(x, only = this.voice.sel) { return this.voice.edit('tune to the key', l => P.fix(l, this.app.key.pcs, x, only, this.voice.up), only?.size ? {} : { x }); }
+  asSung() { const { sel } = this.voice; if (!sel.size) return; this.voice.edit('as it was sung', l => P.back(l, sel, this.voice.k, this.voice.up)); }
   all() { this.choose(new Set(this.voice.notes.keys())); }
 
   press(h, p) {

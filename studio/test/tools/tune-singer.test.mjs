@@ -21,6 +21,11 @@ test('in time: somebody who is late all the way through lands on the right beat,
   const spb = 60 / 168, g = 0.5, beat = t => t / spb, sec = b => b * spb, uneven = [0.02, -0.015, 0.01, -0.02, 0.015, 0, -0.01, 0.02], take = late => uneven.map((u, i) => ({ a: 1 * spb + i * spb + late + u, b: 1 * spb + (i + 0.8) * spb + late + u, n: 60 }));
   for (const late of [-0.04, 0.03, 0.06, 0.09, 0.12]) P.inTime(take(late), beat, sec, g).forEach((n, i) => near(P.at(n), (1 + i) * spb, 0.02, `late by ${late}, note ${i}`)); const tight = take(0).map((n, i) => ({ ...n, a: n.a - uneven[i] * 0.6 })); assert.equal(P.inTime(tight, beat, sec, g), tight); assert.deepEqual(P.inTime([], beat, sec, g), []);
 });
+test('sung in another key: noticed when it is plain, and never otherwise', () => {
+  const tune = (k, o = 0, steps = [0, 2, 4, 5, 7, 9, 11, 12, 7, 4, 2, 0]) => steps.map((n, i) => ({ a: i, b: i + 0.8, n: 60 + k + n + o + [0.3, -0.35, 0.2, 0.35, -0.25][i % 5] }));
+  for (const k of [2, -2, 3, -3, 4, -4, 6]) assert.equal(Math.abs(P.foreign(tune(k), { pcs: C, tonic: 0 })), Math.abs(k), `${k}`); assert.equal(P.foreign(tune(4), { pcs: C, tonic: 0 }), 4); assert.equal(P.foreign(tune(-3), { pcs: C, tonic: 0 }), -3); const list = P.fix(tune(4), C, 0.5, null, -4); assert.deepEqual(list.map(P.pitch), [60, 62, 64, 65, 67, 69, 71, 72, 67, 64, 62, 60]);
+  for (const l of [tune(0), tune(0, -0.35), tune(5), tune(7), tune(0, 0, [0, 1, 2, 4, 6, 7, 9, 12, 7, 4]), tune(4, 0, [0, 2, 0, 2, 0, 2, 0]), tune(1).slice(0, 4)]) assert.equal(P.foreign(l, { pcs: C, tonic: 0 }), 0, JSON.stringify(l.map(n => n.n)));
+});
 test('silence, noise and very short sound do no harm', () => {
   const r = 44100; for (const x of [new Float32Array(r), new Float32Array(10), new Float32Array(1), Float32Array.from({ length: r }, (_, i) => Math.sin(i * i * 12.9898) * 0.2)]) { const tr = V.track(x, r), ns = V.notes(tr); assert.ok(ns.length < 4); const [y] = V.sing([x], r, tr, {}); assert.equal(y.length, x.length); assert.ok(y.every(Number.isFinite)); const [z] = V.sing([x], r, tr, { shift: new Float32Array(tr.f.length).fill(3), map: [[0, 0], [x.length / r, x.length / r * 1.5]] }); assert.ok(z.every(Number.isFinite)); }
 });
