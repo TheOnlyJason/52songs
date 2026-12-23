@@ -98,6 +98,9 @@ test('a last hook in which something happens, few fills, an ending that everybod
   const ends = plan(p, { take: takes.w01.map(x => x * p.bar), form: 'pop' }).sections.filter(s => s.end.some(e => e.includes('fill'))); assert.ok(ends.length <= 5, ends.map(s => s.name).join());
 });
 
+test('a loop of two chords keeps its order', () => {
+  const r = apply(LOOPS.chords, [{ op: 'write', track: LOOPS.chords.tracks[0].id, notes: '1,5: 1 A3+C4+E4 4\n2,6: 1 A3+C4+E4+G4 4\n3,7: 1 G3+B3+D4 4\n4,8: 1 G3+B3+D4+E4 4' }]); assert.deepEqual(r.failed, []); assert.ok(plan(M.checked(r.project), { form: 'pop' }).sections.every(s => !s.order));
+});
 test('a verse tune never outweighs a sparse hook', () => {
   const lead = LOOPS.trap.tracks[2].id, r = apply(LOOPS.trap, [{ op: 'write', track: lead, notes: '1,3,5,7: 1 C#5 2\n2,4,6,8: 3 C#5 1' }]); assert.deepEqual(r.failed, []); const p = M.checked(r.project);
   for (const form of ['pop', 'hiphop']) { const pl = plan(p, { form }), q = build(p, pl), l = heard(q).filter(m => m.track === lead), power = kind => { const i = pl.sections.findIndex(s => s.kind === kind), s = q.sections[i]; return l.filter(m => m.t >= s.t && m.t < s.t + s.len).reduce((n, m) => n + (m.v ?? 1) ** 2, 0) / s.len; }; assert.ok(power('verse') < power('hook'), `${form}: ${power('verse')} against ${power('hook')}`); }
