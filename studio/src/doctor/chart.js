@@ -1,12 +1,9 @@
-// Two sounds as curves over each other, low notes at the left, with the place marked where they are in each other's way.
 import { MIDDLES } from './ear.js';
 
 const NS = 'http://www.w3.org/2000/svg', W = 340, H = 150, PAD = { l: 8, r: 8, t: 18, b: 20 }, RANGE = 40, at = hz => hz >= 1000 ? `${Math.round(hz / 100) / 10} kHz` : `${Math.round(hz)} Hz`;
 const make = (tag, a = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text !== undefined) e.textContent = text; return e; }, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-/** which part of the hearing range a kind of finding is about, and the lines of the grid */
 const VIEW = { clash: [30, 260, [40, 60, 100, 200]], masked: [200, 8000, [300, 1000, 3000]], mud: [60, 4000, [100, 300, 1000, 3000]], harsh: [300, 14000, [500, 2000, 8000]], rumble: [20, 300, [30, 60, 100, 200]], boomy: [25, 4000, [50, 200, 1000]] };
 
-/** lines: [{name, db: one number per band}], the one that the finding is about first; hz: the place. Returns a <figure> */
 export function overlap(lines, hz, kind) {
   const [lo, hi, grid] = VIEW[kind], own = Array.from(MIDDLES, (f, k) => [f, k]).filter(([f]) => f >= lo * 0.85 && f <= hi * 1.18), top = Math.max(...lines.flatMap(l => own.map(([, k]) => l.db[k]))) + 2, x = f => PAD.l + Math.log(f / lo) / Math.log(hi / lo) * (W - PAD.l - PAD.r), y = d => PAD.t + Math.min(Math.max((top - d) / RANGE, 0), 1) * (H - PAD.t - PAD.b), floor = H - PAD.b;
   const box = el('figure', 'curves'), svg = make('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', tabindex: 0 }), id = `cut${Math.random().toString(36).slice(2)}`, clip = make('clipPath', { id }); clip.append(make('rect', { x: PAD.l, y: PAD.t, width: W - PAD.l - PAD.r, height: floor - PAD.t })); svg.append(clip);
