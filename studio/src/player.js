@@ -9,7 +9,7 @@ const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
 const plans = new WeakMap(), plan = p => { if (!plans.has(p)) plans.set(p, JSON.stringify([Object.keys(p.scale), Object.keys(p.samples), p.master, [p.mix?.rack || 0, shaped(p.mix)], p.tracks.map(t => [t.id, t.fx.map(u => [u.fx, u.up, u.a, Boolean(u.on)]), t.rack || 0])])); return plans.get(p); };
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = [];
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = this.gain = 1; this.round = null; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = [];
     document.addEventListener('visibilitychange', () => this.playing && this.tick());   // hidden pages get few timer calls: send more at once
     for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, () => { if (this.status === 'loading' && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }, true);   // iPhone: sound may start when the finger goes up, not when it comes down
   }
@@ -44,7 +44,7 @@ export class Player {
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
   /** a new set of mixers and effects to play into, in place of the one before */
-  fresh() { this.retire(); const e = this.engine; this.session = new Session(this.project, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(this.project))); if (this.volume !== 1) e.send(this.session.volume(this.volume)); this.used = false; this.heard = []; }
+  fresh() { this.retire(); const e = this.engine; this.session = new Session(this.project, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(this.project))); if (this.loud !== 1) e.send(this.session.volume(this.loud)); this.used = false; this.heard = []; }
   /** fade the current set out and drop it with everything it plays */
   retire() { const s = this.session; if (!s) return; this.session = null; this.surely(s.fade(FADE)); setTimeout(() => this.surely(s.close()), FADE * 2000 + 40); }
   /** drop everything that is on its way to the engine. That can hit the messages that end an old set, too, and the set would run on for good: they are sent again after every purge, until there has been none for a second */
@@ -83,6 +83,7 @@ export class Player {
       }
       this.sent = until; if (r.to === Infinity || time(r.to) >= until) break;
       const t1 = time(r.to), kd = 2; for (const k of this.session.timed) e.send(this.session.closeInst(k), t1 + kd);
+      if (this.round) { this.when = t1; const on = this.round(t1); this.when = undefined; if (!on) break; if (this.dirty) { this.dirty = false; if (this.session.project.bpm !== this.project.bpm) e.send(this.session.retempo(this.project), t1); this.session.project = this.project; } }
       this.runs.push(this.run(this.region ? this.region[0] : r.to, t1)); if (this.runs.length > 4) this.runs.shift();
     }
     const r = this.runs[this.runs.length - 1]; if (r.to === Infinity && r.i >= r.list.length && e.now() > r.t0 + (r.end - r.from) * r.spb + 0.4) this.stop();
@@ -111,19 +112,22 @@ export class Player {
   /** how long a sound is on its way to the loudspeaker. Never ask Firefox: there the question can freeze the whole page while the engine computes */
   get latency() { return !this.ctx ? 0 : STOPS ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0.045; }
 
+  /** can this version follow without a new start? */
+  smooth(project) { return Boolean(this.session) && plan(this.project) === plan(project); }
+  /** `round(time)`, if set, is asked before each new round of the repeated part: it may give another version and another part (update(), loop), which count from that time on. false: no new round */
   /** the project was edited: levels at once, everything else with the next sounds */
   update(project) {
     const old = this.project, only = old && old.clips === project.clips && old.patterns === project.patterns && old.bpm === project.bpm && ![old, project].some(p => p.tracks.some(t => t.duck)) && project.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o?.id === t.id && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels
     this.project = project; const now = trackLevels(project), was = this.levels || {}; this.levels = now;
     if (this.session && plan(old) !== plan(project)) { const at = this.position, on = this.playing; this.halt(); this.waking = null; if (on) this.play(at).catch(() => {}); else this.retire(); return; }   // a version from before the song itself was revised
-    if (this.session) { if (!this.playing) { if (this.session.project.bpm !== project.bpm) this.engine.send(this.session.retempo(project)); this.session.project = project; } for (const id in now) if (now[id] !== was[id]) this.engine.send(this.session.level(id, now[id])); this.reshape(old, project, now); }
+    if (this.session) { if (!this.playing) { if (this.session.project.bpm !== project.bpm) this.engine.send(this.session.retempo(project)); this.session.project = project; } for (const id in now) if (now[id] !== was[id]) this.engine.send(this.session.level(id, now[id]), this.when); this.reshape(old, project, now); }
     if (this.playing && !only) this.dirty = true;
   }
   /** channel settings (balance, tone, ducking, the whole mix) that changed: at once, while it plays */
   reshape(old, project, levels) {
     const same = (a, b) => JSON.stringify(stripArgs(a)) === JSON.stringify(stripArgs(b)) && shaped(a) === shaped(b), was = new Map(old.tracks.map(t => [t.id, t]));
-    for (const t of project.tracks) { const o = was.get(t.id); if (o && o !== t && !same(o, t)) this.engine.send(this.session.reshape(t, levels[t.id])); }
-    if (this.session.mixStrip !== undefined && !same(old.mix, project.mix)) this.engine.send([['/n_set', this.session.mixStrip, ...Object.entries(stripArgs(project.mix)).flat()]]); if ((old.mix?.vol ?? 1) !== (project.mix?.vol ?? 1)) this.engine.send(this.session.volume(this.volume));
+    for (const t of project.tracks) { const o = was.get(t.id); if (o && o !== t && !same(o, t)) this.engine.send(this.session.reshape(t, levels[t.id]), this.when); }
+    if (this.session.mixStrip !== undefined && !same(old.mix, project.mix)) this.engine.send([['/n_set', this.session.mixStrip, ...Object.entries(stripArgs(project.mix)).flat()]], this.when); if ((old.mix?.vol ?? 1) !== (project.mix?.vol ?? 1)) this.engine.send(this.session.volume(this.loud), this.when);
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */
   setLoop(range) { this.loop = range; this.changed(); }
@@ -133,7 +137,10 @@ export class Player {
     if (id && this.region && this.rest >= this.region[1] - 1e-3) this.rest = this.home = 0; this.tell('seek');   // a shorter loop than the one before
   }
   changed() { if (!this.playing) return; const p = this.position, r = this.region; if (r && (p < r[0] || p >= r[1])) this.play(r[0]).catch(() => {}); else this.dirty = true; }
-  setVolume(v) { this.volume = v; if (this.session) this.engine.send(this.session.volume(v)); }
+  setVolume(v) { this.volume = v; if (this.session) this.engine.send(this.session.volume(this.loud)); }
+  /** a factor on top of the volume, for as long as two versions are compared (takes/compare.js) */
+  setGain(g) { if (g === this.gain) return; this.gain = g; if (this.session) this.engine.send(this.session.volume(this.loud), this.when); }
+  get loud() { return this.volume * this.gain; }
 
   /** play one note as this block would: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */
   async audition(clip, note, track) {

@@ -6,6 +6,8 @@ Every change a tool proposes goes through `app.takes.propose({tool, title, about
 |---|---|
 | `index.js` | `Takes`: the open take, switching, keeping, taking back, Undo and Redo, loading |
 | `bar.js` | the bar over the panels |
+| `compare.js` | the changed part again and again, before and after in turn |
+| `list.js` | the panel with all takes |
 | `marks.js` | the marks in the timeline and the piano roll |
 | `diff.js` | what differs between two versions of a song; pure, no page |
 | `pieces.js` | a change split into pieces, any mix of them, and one piece in another version of the song; pure |
@@ -33,10 +35,22 @@ If the two songs cannot be compared bar by bar (another bar length, sections tha
 
 Switching a piece is no step for Undo. As long as nothing was edited by hand the version is mixed anew from the change as it came; after that the piece alone is carried over with `graft`, so the edits stay.
 
+## Compare
+
+`Compare` repeats up to 8 bars of the change. The song on the screen and the saved one stay as they are, only the player is given the other version: `player.round(time)` is asked before each new round and gives it with `update()`, which then counts from that time on. When the two versions need other instruments or effects the player has to start anew, and there is a short gap. As soon as `player.smooth()` says yes to those as well, the gap is gone.
+
+If a change is only a matter of levels or tone, both parts are computed with `renderParts` and measured octave by octave. When every octave differs by the same amount, one version is only louder: it is turned down (`player.setGain`) and the bar says by how much. Not in Firefox, which cannot compute parts.
+
+## All takes
+
+The panel "Changes" lists them. `again(id)` takes an older take out of the song as it is now, or brings one back, with `grafted()`; the result is a new proposal (`of: {id, to}`), so it is heard first and is one step for Undo. The older take's state follows.
+
+The Brain is told `learn('take', {tool, title, kept, version, of, without?})` for every decision and `learn('take changed', {tool, title, piece, kind, track, now})` when a piece of the last kept take is changed by hand afterwards, once for each piece.
+
 ## Storage
 
 The open take is in the quick store (`52songs-studio/w<week>/take/<id>`) and in the browser's database `52songs-takes`, written half a second after an edit and when the page is closed. The database holds the last 60 takes of a song. Every window writes only its own take. On loading, the newest open take that has the song on the screen as one of its versions is opened again; if the page died after the take was written and before the song was (`row.song` is the time of the song's last save), the take's version goes on the screen. Open takes that do not fit stay in the list. All of it is in this browser only: another device sees the song but not its takes.
 
 ## Tests
 
-`test/tools/takes.test.mjs` (what is different, pieces in random mixes, storage) and `test/tools/takes.cjs` (mouse, pieces, sound, reload, ways to lose work, touch).
+`test/tools/takes.test.mjs` (what is different, pieces in random mixes, storage) and in the browser `takes.cjs` (mouse, pieces, touch), `takes-kept.cjs` (sound, reload, ways to lose work) and `takes-turns.cjs` (Compare, the list). One part alone: `node test/tools/takes.cjs list`.

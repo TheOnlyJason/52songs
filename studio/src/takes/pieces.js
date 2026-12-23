@@ -253,17 +253,19 @@ export function mixed(before, after, off) {
 }
 /** for the tests: a mix put together from its pieces in any case, also when all or none of them are off */
 export const assembled = (before, after, off) => plan(before, after).build(new Set(off));
-/** the pieces that lead from `into` to `like` and that are the piece `h` of another change (back: undone) */
-function carry(into, like, h, after, back) {
-  const spots = h.places ? h.places.map(([a, b]) => M.follow(after, like, [a, b]) || [a, b]) : [], p = plan(into, like, spots.flat()), over = l => l.some(([a, b]) => spots.some(([c, d]) => a < d - EPS && c < b - EPS)), turned = { new: 'gone', gone: 'new', moved: 'moved' };
-  const fits = k => k.kind === h.kind && (h.kind === 'notes' ? (h.tracks || [h.track]).some(t => (k.tracks || [k.track]).includes(t)) && over(k.places) : h.sort ? k.sort === (back ? turned[h.sort] : h.sort) && k.about === h.about : k.id === h.id);
-  const off = p.list.filter(k => !fits(k)); return off.length === p.list.length ? into : p.build(new Set(off.map(k => k.id)));
+/** the pieces that lead from `into` to `like` and that are the pieces `hs` of another change (back: undone): {project, missed: those of hs that were not found} */
+function carry(into, like, hs, after, back) {
+  const own = hs.map(h => ({ h, spots: (h.places || []).map(([a, b]) => M.follow(after, like, [a, b]) || [a, b]), found: false })), p = plan(into, like, own.flatMap(o => o.spots.flat())), turned = { new: 'gone', gone: 'new', moved: 'moved' };
+  const is = (k, { h, spots }) => k.kind === h.kind && (h.kind === 'notes' ? (h.tracks || [h.track]).some(t => (k.tracks || [k.track]).includes(t)) && k.places.some(([a, b]) => spots.some(([c, d]) => a < d - EPS && c < b - EPS)) : h.sort ? k.sort === (back ? turned[h.sort] : h.sort) && k.about === h.about : k.id === h.id);
+  const off = p.list.filter(k => { let any = false; for (const o of own) if (is(k, o)) any = o.found = true; return !any; }); return { project: off.length === p.list.length ? into : p.build(new Set(off.map(k => k.id))), missed: own.filter(o => !o.found).map(o => o.h) };
+}
+/** several pieces of the change from.before -> from.after at once, by their ids: see graft() */
+export function grafted(into, from, ids, { back = false, off } = {}) {
+  const { list } = plan(from.before, from.after), hs = list.filter(k => ids.includes(k.id)); if (!hs.length) return { project: into, missed: [] }; const no = new Set(off || (back ? [] : list.map(k => k.id))); for (const h of hs) if (back) no.add(h.id); else no.delete(h.id);
+  return carry(into, mixed(from.before, from.after, no), hs, from.after, back);
 }
 /**
  * One piece of the change from.before -> from.after in another version of the song; what else is different there stays. back: take the piece back there. off: ids of the pieces that are not in that version.
  * Returns the project, the same one when there is nothing to do.
  */
-export function graft(into, from, hunk, { back = false, off } = {}) {
-  const { list } = plan(from.before, from.after), h = list.find(k => k.id === hunk.id); if (!h) return into; const no = new Set(off || (back ? [] : list.map(k => k.id))); if (back) no.add(h.id); else no.delete(h.id);
-  return carry(into, mixed(from.before, from.after, no), h, from.after, back);
-}
+export const graft = (into, from, hunk, how) => grafted(into, from, [hunk.id], how).project;
