@@ -22,7 +22,7 @@ What the modules give each other:
 
 - `split({left, right}, {want, per, like, onProgress, signal})` in `run.js` uses up `left` and `right` and gives `{files: {name: WAV file, 16 bit}, scale, took, found}`; `want`: names of stems, or `backing` (all but the vocals).
   `scale` is how much quieter the files are than the song. `onProgress({stage: 'load' | 'start' | 'split' | 'listen', done: 0..1, left: seconds or null})`.
-- `find(parts, {per, rate, like})` in `find.js`: parts are `Int16Array`s, left and right in turn; `per` beats of a bar; `like` a tempo to prefer when it fits as well. Gives `{tempo: {bpm, first, sure, steady, others} or null, bar, key: {key, sure, others} or
+- `find(parts, {per, rate, like})` in `find.js`: parts are `Int16Array`s, left and right in turn; `per` beats of a bar; `like` a tempo to prefer when it fits as well. Gives `{tempo: {bpm, first, sure, steady, others} or null, bar, per, meter: '6/8', '3/4' or null, key: {key, sure, others} or
   null, start}`; `first`, `bar` (where the first bar begins) and `start` (the first sound) in seconds, `sure` and `steady` 0 to 1, `others` what could be meant instead.
 - `follow(x, n, range, rate)` in `notes.js`: `x(i)` gives a sample. Gives `{pitch, level, r: 100}`, 100 values a second, MIDI numbers with fractions (0: none) and dB. `notes()` makes `{off, notes: [{at, len, n, v}]}` of it, in seconds.
 - `placed`, `noted` and `onGrid` in `place.js` take a project and give a new one, or a beat. `at` is the beat where the recording begins and may lie before the song; `under` is the block that the parts come from and that falls silent.
@@ -59,8 +59,7 @@ unaccompanied singer laid over them (two recordings of the vocadito collection, 
 ## Tempo, first bar, key
 
 Onsets in 24 bands 100 times a second (the drums count more when there are any); the tempo by self-similarity, then exactly by the pulse that stays in step from the first to the last bar; the beat to the millisecond by
-where the level jumps; the first bar by where chords and low notes change; the key by how often each note sounds. Measured on the split parts of both songs: 34 of 34 stretches of 24 s gave the song's tempo or its notated
-double (week 12, counted in dotted quarters of 52, reads 156, with 78 and 104 to choose), both keys right, first bar right in the four stretches cut at a bar line; six drum loops with known tempo right, one of them with its
+where the level jumps; the first bar by where chords and low notes change; the key by how often each note sounds. Measured on the split parts of both songs: 34 of 34 stretches of 24 s gave the song's tempo or, for week 12, three times it (see "Thirteen songs"), both keys right, first bar right in the four stretches cut at a bar line; six drum loops with known tempo right, one of them with its
 first bar two beats off (the panel moves it by beats). Both songs keep a strict tempo: with a live band the panel says that the tempo moves; that was tested only with made-up sound.
 
 ## Notes
@@ -97,10 +96,16 @@ A strike is found by the rise of the level; a very small network (33 numbers in,
 **Real beatboxing and humming were not measured**: there were no recordings. Made-up humming (scoops, vibrato, late by up to 90 ms, out of tune by up to half a semitone) came out right in 868 of 868 notes, made-up mouth drums in
 over 99 %; both come from the same kind of generator the tool was built with, so that only shows that nothing is broken. Listening takes about 0.03 s for a second of sound (Node, 2.1 GHz).
 
-## Sections
+## Thirteen songs
 
-Four bars are compared with the next four (level and colour of each part, chords); borders like fours and eights. Each of the six choruses of both songs got its "Chorus", four within 3 s of where it begins, two 5 and 6 s off; of all borders 6 of 9 (week 01, 4 of 10 found were wrong) and 5 of 10 (week 12, 4 of 9 wrong),
-within 3 s. Tuned on these two songs. Only "Chorus" is a guess at a kind; what is unclear is called "Part".
+Weeks 02, 03, 05 to 11, 13 and 36, not finished and not in the studio, were rendered and split only to measure this. Before anything was changed for them, the eleven gave: tempo exact in seven, exactly double in the other four (the right one was offered), first bar
+right in all (within 0.1 s). Since then:
+
+- **Six-eight**: where every third beat stands out (onsets, low notes, chords), three beats count as one and the meter is 6/8, or 3/4 below 120 BPM. Week 12 now reads 52 in 6/8; 156, 78 and 104 are offered.
+- **Half as fast**: above 140 BPM a snare on every fourth beat means that the beat was counted twice as fast as it is felt. All 13 tempos are right now; the rule was made with these songs, so expect some that come out double or half.
+- **Key**: 8 of 13 exact. Three more have the right notes with another home note (two of them Dorian); two are a fifth off (weeks 06 and 36) and are shown with "or".
+- **Sections**: four bars against the next four (level and colour of each part, chords); borders like fours and eights; none under four bars. Within one bar, 89 of 118 borders were found, and 89 of the 147 that were set are right; most of the others cut a section in two.
+  Weeks 03, 06, 08, 10 and 36 were kept out when the borders were tuned: 34 of 45 found, 34 of 50 right. Parts that sound alike have the same letter; how alike was chosen with all 13. Only "Chorus" and the two ends are guesses at a kind.
 
 Looked at: SCNet (MIT, better on paper; its weights were not obtained), Open-Unmix (weights not reachable; the better set is for non-commercial use), Demucs (weights: research only).
 
