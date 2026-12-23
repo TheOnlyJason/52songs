@@ -23,7 +23,7 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
         {"wasm/clockwork-scsynth.wasm": "engine/core/wasm/", "workers/clockwork_audio_worklet.js": "engine/core/workers/"}),
     "@breezystack/lamejs": ("1.2.7", "6wc7ck65ctA75Hq7FYHTtTvGnYs6msgdxiSUICQ+A01nVOWg6rqouZB8IdyteRlfpYYiFovkf67dIeOgWIUzTA==",
         {"dist/lamejs.iife.js": "lame.js", "LICENSE": "lame-LICENSE.txt"}),
-    "onnxruntime-web": ("1.31.1", "5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",   # runs the networks of Stem separation; MIT
+    "onnxruntime-web": ("1.31.1", "5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",   # MIT
         {"dist/ort.wasm.min.mjs": "split/ort.js", "dist/ort-wasm-simd-threaded.mjs": "split/ort-wasm.js", "dist/ort-wasm-simd-threaded.wasm": "split/ort-wasm.bin"}),
 }
 
@@ -46,7 +46,7 @@ def package(name):
 
 
 def packed(path):
-    """raw deflate: the page unpacks it with DecompressionStream"""
+    # raw, without a zlib header: what the page unpacks with DecompressionStream
     z = zlib.compressobj(9, zlib.DEFLATED, -15); b = z.compress(open(path, "rb").read()) + z.flush(); open(path, "wb").write(b)
 
 
