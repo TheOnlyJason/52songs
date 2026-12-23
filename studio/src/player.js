@@ -60,7 +60,7 @@ export class Player {
     if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
     if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); if (!this.session && !await awake()) return; }
-    this.used = true; const asked = performance.now(), first = this.run(from, 0), took = (performance.now() - asked) / 1000; first.t0 = this.engine.now() + Math.min(0.04 + took, 0.12) + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // sending the first notes takes about as long as working them out did: a fast computer answers sooner
+    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // with 0.06 s the first note came up to 25 ms late now and then (tune-sound.cjs)
   }
   has(p, id) { return Boolean(p?.patterns.some(q => q.id === id)); }
   /** the loop that plays alone: the open one, or the one before it until the version that has it sounds */
