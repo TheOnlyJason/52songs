@@ -1,5 +1,3 @@
-// Time effects on the timeline: a layer of it (View.layers in ../view.js). Those of an instrument or a block lie at the bottom of its row, those of the whole song in a row of their own below, which is there while the song has any.
-// Click: chosen (app.state.times, keys of ../times.js). Pull it: somewhere else; its ends: longer or shorter. Twice: the panel opens.
 import * as T from '../times.js';
 import { FONT, box, coarse, tag } from '../view.js';
 import { barBeat } from '../theory.js';
@@ -14,7 +12,6 @@ export class Bands {
     });
     app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || !app.state.times.length || app.state.panel !== 'song' || e.target.closest?.('input, select, .tune, dialog')) return false; if (e.key === 'Delete' || e.key === 'Backspace') { away(app); return true; } if (e.key === 'Escape' && !v.drag) { app.set({ times: [] }); return true; } return false; });
   }
-  /** what is really heard, with its place on the screen */
   bands(v) {
     const p = this.app.project, out = [], add = (key, lane, t, len, e) => { const whole = lane === T.WHOLE, r = whole ? -1 : p.tracks.findIndex(k => k.id === lane), tall = whole || v.rowH >= 40, h = whole ? v.bottom - 5 : tall ? 16 : 8, y = whole ? v.H - v.bottom + 3 : v.y(r + 1) - h - 4; if (whole || r >= 0) out.push({ key, e, t, len, whole, tall, y, h, l: v.x(t), r: v.x(t + len) }); };
     const p2 = this.held ? this.held.p : p; if (!p2.times?.length && !p2.clips.some(c => c.e)) return out; for (const [lane, l] of T.lanes(p2)) for (const w of l) add(w.clip ? `${w.clip}/${w.e.id}` : w.e.id, lane, w.t, w.len, w.e); return out;
@@ -50,6 +47,5 @@ export class Bands {
   }
 }
 export const beats = x => `${+x.toFixed(2)} beat${Math.abs(x - 1) < 5e-3 ? '' : 's'}`;
-/** from a bar before it */
 export function listen(app, t) { const b = app.project.bar; app.do.song.to(Math.max(Math.floor(t / b + 1e-6) * b - b, 0), true); }
 export function away(app) { const l = app.state.times; if (l.length && app.edit(l.length > 1 ? 'delete time effects' : 'delete the time effect', p => l.reduce((q, k) => T.change(q, k, () => null), p))) app.say('Time effect deleted', { label: 'Undo', run: () => app.undo() }); }

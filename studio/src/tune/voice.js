@@ -6,7 +6,6 @@ export function thinner(x, k) {
   if (k < 2) return x; const half = 8 * k, w = new Float32Array(2 * half + 1); let s = 0; for (let i = -half; i <= half; i++) { const t = i / k * 0.9, v = (i ? Math.sin(Math.PI * t) / (Math.PI * t) : 1) * (0.5 + 0.5 * Math.cos(Math.PI * i / (half + 1))); w[i + half] = v; s += v; }
   const out = new Float32Array(Math.floor(x.length / k)); for (let j = 0; j < out.length; j++) { let v = 0; const c = j * k; for (let i = Math.max(-half, -c), e = Math.min(half, x.length - 1 - c); i <= e; i++) v += x[c + i] * w[i + half]; out[j] = v / s; } return out;
 }
-/** how little a stretch of w samples around c is like itself about p samples later: 0 the same, 1 nothing alike */
 const exact = (x, c, p, k, w) => { let min = 1; for (let t = Math.max(Math.round(p) - k, 1); t <= p + k; t++) { const a = Math.round(c - (t + w) / 2); let s = 0, u = 1e-12; for (let i = Math.max(a, 0), e = Math.min(a + w, x.length - t); i < e; i += 2) { const v = x[i] - x[i + t]; s += v * v; u += x[i] * x[i] + x[i + t] * x[i + t]; } min = Math.min(min, s / u); } return min; };
 export function track(x, rate, { onProgress = () => {}, low = LOW, high = HIGH } = {}) {
   const k = Math.max(Math.floor(rate / 11000), 1), y = thinner(x, k), r = rate / k, frames = Math.max(Math.floor(x.length / rate / HOP), 1), lo = Math.floor(r / high), hi = Math.ceil(r / low) + 1, W = Math.round(r * 0.026), d = new Float64Array(hi + 2), N = 5;
@@ -18,7 +17,6 @@ export function track(x, rate, { onProgress = () => {}, low = LOW, high = HIGH }
     let n = 0; const best = []; for (let t = lo; t < hi; t++) if (d[t] < d[t - 1] && d[t] <= d[t + 1] && d[t] < 0.6) { const q = d[t - 1] - 2 * d[t] + d[t + 1], u = q > 0 ? 0.5 * (d[t - 1] - d[t + 1]) / q : 0; let v = d[t] - (q > 0 ? 0.25 * (d[t - 1] - d[t + 1]) * u : 0); if (t < 28 && k > 1 && v > 0.01) v = Math.min(v, exact(x, (c + 0.5) * k, (t + u) * k, k, W * k)); best.push([v, t + u]); }   // high voices: a period is only a few of these samples long, and one that fits between two of them looks worse than it is
     best.sort((a, b) => a[0] + a[1] / hi * 0.08 - b[0] - b[1] / hi * 0.08); for (const [v, t] of best.slice(0, N)) { cands[j * N + n] = st(r / t); cost[j * N + n++] = Math.max(v, 0) + t / hi * 0.08; }   // twice as long a period fits as well: the shorter one is the pitch
   }
-  // the cheapest way: state N is "nothing sung"
   const S = N + 1, back = new Uint8Array(frames * S), gate = Math.max(top * 10 ** -5, 1e-8); let now = new Float64Array(S).fill(0), next = new Float64Array(S);
   for (let j = 0; j < frames; j++) {
     const quiet = loud[j] < gate; for (let s = 0; s < S; s++) {
@@ -28,7 +26,6 @@ export function track(x, rate, { onProgress = () => {}, low = LOW, high = HIGH }
     } [now, next] = [next, now];
   }
   const f = new Float32Array(frames); let s = 0; for (let q = 1; q < S; q++) if (now[q] < now[s]) s = q; for (let j = frames - 1; j >= 0; j--) { f[j] = s === N ? 0 : cands[j * N + s]; s = back[j * S + s]; }
-  // each one again at the full rate, over as many periods as fit into about 20 ms
   for (let j = 0; j < frames; j++) if (f[j]) {
     const p = rate / hz(f[j]), m = Math.max(Math.min(Math.round(0.012 * rate / p), 4), 1), L = p * m, w = Math.round(clamp(p * 2, rate * 0.012, rate * 0.026)), c = Math.round((j + 0.5) * HOP * rate), t0 = Math.round(L), span = Math.max(Math.ceil(L * 0.02), 2), e = []; if (!(j & 255)) onProgress(0.8 + j / frames * 0.2);
     for (let t = t0 - span; t <= t0 + span; t++) { const a = c - ((t + w) >> 1); let s = 0, u = 0; for (let i = Math.max(a, 0), z = Math.min(a + w, x.length - t); i < z; i++) { const v = x[i] - x[i + t]; s += v * v; u += x[i] * x[i] + x[i + t] * x[i + t]; } e.push(u ? s / u : 1); }
@@ -41,7 +38,6 @@ export function track(x, rate, { onProgress = () => {}, low = LOW, high = HIGH }
 }
 
 const median = a => { const s = Float64Array.from(a).sort(); return s.length ? s[s.length >> 1] : 0; };
-/** the sung notes: [{a, b, n}], seconds and middle pitch. A new one begins after a gap, where the pitch goes to stay somewhere else, and where the voice sets in again on the same pitch */
 export function notes({ hop, f, loud }) {
   const out = [], N = f.length, COST = 8;
   for (let a = 0; a < N;) {
@@ -58,13 +54,11 @@ export function notes({ hop, f, loud }) {
   }
   return out.map(n => ({ a: +n.a.toFixed(3), b: +n.b.toFixed(3), n: +n.n.toFixed(3) }));
 }
-/** the pitch a stretch is heard as: the mean of its steady part, whole swings of the vibrato weighed evenly */
 export function centre({ hop, f }, a, b) {
   const i = Math.max(Math.round(a / hop), 0), j = Math.min(Math.round(b / hop), f.length), l = j - i, x = []; for (let k = i; k < j; k++) if (f[k]) x.push([f[k], Math.sin(Math.PI * Math.min((k - i + 0.5) / l / 0.7, (j - k - 0.5) / l / 0.7, 0.5)) ** 2]); if (!x.length) return 0;
   const m = median(x.map(v => v[0])); let s = 0, w = 0; for (const [v, g] of x) if (Math.abs(v - m) < 1.2) { s += v * g; w += g; } return w ? s / w : m;
 }
 
-/** The new pitch curve. list: notes {a, b, n, to: pitch it shall have, vib: 0..2 how much of its vibrato stays, flat: 0..1 how far everything slower than vibrato is taken out, glide: seconds from one note to the next}. -> semitones to add at every step of the track */
 export function shifts({ hop, f }, list) {
   const N = f.length, out = new Float32Array(N), slow = still({ hop, f }), own = new Float32Array(N), has = new Uint8Array(N);
   for (const n of list) { const a = Math.max(Math.round(n.a / hop), 0), b = Math.min(Math.round(n.b / hop), N), move = (n.to ?? n.n) - n.n, vib = n.vib ?? 1, flat = n.flat ?? 0; for (let i = a; i < b; i++) if (f[i]) { has[i] = 1; own[i] = move - flat * (slow[i] - n.n) + (vib - 1) * (f[i] - slow[i]); } }
@@ -76,12 +70,10 @@ export function shifts({ hop, f }, list) {
   for (let i = 0; i < N; i++) if (!has[i]) out[i] = 0; return out;
 }
 const calmed = new WeakMap(), still = tr => { let c = calmed.get(tr.f); if (!c) calmed.set(tr.f, c = calm(tr)); return c; };   // the same for every step of a drag
-/** the pitch without what swings faster than about 3 times a second */
 export function calm({ hop, f }) {
   const N = f.length, out = new Float32Array(N), h = Math.round(0.14 / hop); for (let a = 0; a < N;) { if (!f[a]) { a++; continue; } let b = a; while (b < N && f[b]) b++; for (let i = a; i < b; i++) { let s = 0, w = 0; const r = Math.min(h, Math.max(i - a, 6), Math.max(b - 1 - i, 6)); for (let k = -r; k <= r; k++) if (i + k >= a && i + k < b) { const g = 0.5 + 0.5 * Math.cos(Math.PI * k / (r + 1)); s += f[i + k] * g; w += g; } out[i] = s / w; } a = b; } return out;
 }
 
-/** where every single vibration of the voice is: marks (in samples, with fractions) and whether they are sung; in between, one every 6 ms */
 export function marks(x, rate, { hop, f }) {
   const at = [], sung = [], N = x.length, per = s => { const v = f[clamp(Math.floor(s / rate / hop), 0, f.length - 1)]; return v ? rate / hz(v) : 0; }, gap = Math.round(rate * 0.006); let pos = 0;
   const fill = (a, b) => { const k = Math.max(Math.round((b - a) / gap), 1); for (let i = 1; i < k; i++) { at.push(a + (b - a) * i / k); sung.push(0); } };
@@ -96,14 +88,12 @@ export function marks(x, rate, { hop, f }) {
   }
   fill(pos, N); return { at: Float64Array.from(at), sung: Uint8Array.from(sung) };
 }
-/** a time map [[from, to], ...] in seconds, rising, straight in between; before and after it: as fast as the recording. -> function to => from, and the slope there */
 const warp = map => { const m = map?.length ? map : [[0, 0]]; return t => { if (t < m[0][1]) return [m[0][0] + t - m[0][1], 1]; let k = 0, h = m.length - 1; if (t >= m[h][1]) return [m[h][0] + t - m[h][1], 1]; while (h - k > 1) { const c = (k + h) >> 1; if (m[c][1] <= t) k = c; else h = c; } const r = (m[k + 1][0] - m[k][0]) / (m[k + 1][1] - m[k][1]); return [m[k][0] + (t - m[k][1]) * r, r]; }; };
-/** The recording sung anew. shift: semitones for each step of the track (shifts), map: [[seconds in the recording, seconds in the new one], ...]. What has neither stays sample for sample. channels: [Float32Array, ...] */
 export function sing(channels, rate, tr, { shift, map, dur, spots, onProgress = () => {} } = {}) {
   const n = channels[0].length, { at, sung } = spots || marks(channels.length > 1 ? Float32Array.from(channels[0], (v, i) => (v + channels[1][i]) / 2) : channels[0], rate, tr), M = at.length, back = warp(map), end = map?.length ? map.at(-1)[1] + n / rate - map.at(-1)[0] : n / rate, len = Math.max(Math.round((dur ?? end) * rate), 1), out = channels.map(() => new Float32Array(len));
   if (!M) { channels.forEach((c, k) => out[k].set(c.subarray(0, len))); return out; }
   const add = shift || new Float32Array(tr.f.length), semis = s => add[clamp(Math.floor(s / rate / tr.hop), 0, add.length - 1)] || 0;
-  let t = null, k = 0, last = -1, round = 0, gone = 0;   // t: where the next vibration goes, k: which one it is
+  let t = null, k = 0, last = -1, round = 0, gone = 0;
   const near = s => { while (k + 1 < M && Math.abs(at[k + 1] - s) <= Math.abs(at[k] - s)) k++; while (k && Math.abs(at[k - 1] - s) < Math.abs(at[k] - s)) k--; return k; };
   for (;;) {
     if (t === null) { near(back(0)[0] * rate); t = at[k] + (0 - back(0)[0] * rate); } if (t >= len + rate * 0.02) break; const [src, slope] = back(t / rate), s = src * rate; near(s);

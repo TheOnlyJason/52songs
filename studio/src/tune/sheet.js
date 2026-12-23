@@ -20,7 +20,6 @@ export class Sheet extends Roll {
   levels() {}
   keys(g, ...more) { this.bottom = -40; super.keys(g, ...more); this.bottom = 0; }   // the word under the keys of the piano roll belongs to its level strip
   get list() { return this.drag?.notes || this.voice.notes; }
-  /** the pitch that is heard, at every step of the track, for these notes */
   curve(l) { if (this.drawn?.l !== l) this.drawn = { l, d: V.shifts(this.voice.tr, l) }; return this.drawn.d; }
 
   paint(g) {

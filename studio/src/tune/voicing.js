@@ -4,7 +4,7 @@ import { blobs } from '../blobs.js';
 import { look, store } from '../record/files.js';
 import { channelsOf, decode } from '../record/waves.js';
 
-const KEPT = 12, LONGER = 4, FOUND = 4;   // sounds sung anew that stay in the browser; how far a recording can be stretched in all; recordings whose notes are remembered
+const KEPT = 12, LONGER = 4, FOUND = 4;
 export class Voicing {
   constructor(app) {
     Object.assign(this, { app, root: null, state: 'none', progress: 0, tr: null, found: [], busy: false, subs: new Set(), sel: new Set(), version: 0, turn: 0, failed: new WeakSet(), knows: new Map() });
@@ -19,7 +19,6 @@ export class Voicing {
   }
   get k() { return this.now?.of?.k ?? 1; }
   get x() { return this.now?.of?.x; }
-  /** the notes are changed already, the sound is still being sung */
   get due() { const of = this.now?.of; return Boolean(of?.due && !this.failed.has(of)); }
   get notes() { const of = this.now?.of; if (!of) return this.found; if (this.read?.of !== of) this.read = { of, notes: P.unpack(of.notes) }; return this.read.notes; }
   get changed() { return this.notes.some(n => !P.plain(n)) || this.k !== 1; }
@@ -35,7 +34,6 @@ export class Voicing {
     const bytes = await blobs.get(root); if (!bytes) throw new Error('missing'); const is = look(bytes), sound = await decode(bytes, is.rate || 44100), channels = channelsOf(sound).map(x => x.slice()), s = { w: new Worker(new URL('./voice-worker.js', import.meta.url), { type: 'module' }), waits: new Set(), rate: sound.sampleRate, bits: is.bits <= 16 ? 16 : 24, dur: sound.duration };
     try { const known = this.knows.get(root); Object.assign(s, await this.ask(s, 'load', { channels, rate: s.rate, tr: known, onProgress }, channels.map(x => x.buffer))); this.knows.delete(root); this.knows.set(root, s.tr); if (this.knows.size > FOUND) this.knows.delete(this.knows.keys().next().value); return s; } catch (e) { this.quit(s); throw e; }
   }
-  /** find the notes of the recording that is open */
   async load() {
     const n = this.now; if (!n || this.root === n.root) return; this.shut(); const turn = this.turn; this.root = n.root; this.state = 'busy'; this.progress = 0; this.tell();
     try { const s = await this.prepare(n.root, x => { if (this.turn === turn) { this.progress = x; this.tell(); } }); if (this.turn !== turn) return this.quit(s); this.singer = s; this.tr = s.tr; this.found = s.notes; this.state = s.notes.length ? 'ready' : 'empty'; }
@@ -50,7 +48,6 @@ export class Voicing {
     return app.edit(label, p => P.planned(p, n.name, of, plain ? { src: n.root, dur: n.long } : null), merge ? { merge: `voice ${merge}` } : {});
   }
 
-  /** one click: this block of a recording in tune with the key of the song, x as in plan.js. Resolves with true when notes were moved */
   async fix(clip, x = 0.5) {
     const { app } = this; if (app.readOnly) return void app.edit(); app.select([clip], clip); if (!this.now) return false; this.load(); if (this.state === 'busy') app.say('Finding the sung notes', null, 0); const { turn } = this;
     while (this.state === 'busy' && this.turn === turn) await new Promise(ok => setTimeout(ok, 30)); if (this.turn !== turn) return false; const show = { label: 'Show the notes', run: () => app.shell.go('voice') };
@@ -59,7 +56,6 @@ export class Voicing {
     const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length; app.say(`In tune with ${key}: ${n} of ${was.length} notes moved`, show, 9000); return true;
   }
 
-  /** a recording of the open song whose notes are ahead of its sound */
   waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && !this.failed.has(of)) return { name, of }; } return null; }
   async work() {
     if (this.busy) return; this.busy = true; const { model, record } = this.app;
@@ -70,12 +66,10 @@ export class Voicing {
       } catch (e) { if (e.message === 'left') continue; this.failed.add(w.of); if (e.message !== 'missing') console.error(e); this.app.say(e.message === 'missing' ? 'The recording this was made from is not on this device. What you hear is as it was before the change.' : 'The recording could not be sung anew. What you hear is as it was before the change.', null, 9000); }
     } finally { this.busy = false; this.version++; this.tell(); }
   }
-  /** from the plan and the recording: {src, dur, gain, ...} */
   async sung(of) {
     const mine = this.root === of.src && this.singer, s = mine || await this.prepare(of.src);
     try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1 }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true }); } finally { if (!mine) this.quit(s); }
   }
-  /** A sound sung anew that this device does not have is sung again. Resolves with false when that cannot be */
   async remake(src) {
     const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
     try { const s = await this.sung(of), now = model.project; if (s.src !== src && now.samples[name]?.of === of) model.swap({ ...model.line, project: P.arrived(now, name, s, of) }); record.keep.fresh(s.src); return true; }

@@ -1,25 +1,18 @@
-// The curve of a time effect, drawn: which moment of the sound is heard at each moment (p), or how loud it is (v). See ../times.js. A canvas for mouse, finger and keyboard.
-//   draw across it         the curve goes where the pointer went
-//   a round point          pull it; twice: gone. Twice on the curve: a new point
-//   keys                   left and right: from point to point, up and down: move it, with Shift left and right too, Enter: a new point after it, Delete: gone
 import * as T from '../times.js';
 import { FONT, coarse } from '../view.js';
 
 const r4 = x => Math.round(x * 1e4) / 1e4 || 0;
-/** as few points as the drawn way needs (within `eps`, in heights of the picture) */
 export function thin(l, eps, h) {
   if (l.length < 3) return l; const a = l[0], b = l.at(-1); let k = 0, far = eps; for (let i = 1; i < l.length - 1; i++) { const w = b[0] - a[0] || 1, d = Math.abs(l[i][1] - (a[1] + (b[1] - a[1]) * (l[i][0] - a[0]) / w)) / h; if (d > far) { far = d; k = i; } }
   return k ? [...thin(l.slice(0, k + 1), eps, h).slice(0, -1), ...thin(l.slice(k), eps, h)] : [a, b];
 }
 export class Curve {
-  /** done(points, 'p' | 'v', cy): a change was made by hand; also called while pulling with (…, true) as the fourth: only to look at */
   constructor(done) {
     Object.assign(this, { done, what: 'p', e: null, k: -1, live: null }); const c = this.el = document.createElement('canvas'); c.className = 'tn-curve'; c.tabIndex = 0; c.setAttribute('role', 'application'); this.g = c.getContext('2d');
     c.onpointerdown = e => this.down(e); c.onpointermove = e => this.move(e); c.onpointerup = () => this.up(); c.onpointercancel = () => { this.hold = this.live = null; this.paint(); }; c.onkeydown = e => this.key(e); c.onfocus = c.onblur = () => this.paint(); new ResizeObserver(() => this.paint()).observe(c);
   }
   set(e, what, off, bar) { if (e !== this.e || what !== this.what) { this.live = this.hold = null; if (what !== this.what) this.k = -1; } Object.assign(this, { e, what, off, bar }); const l = this.list; if (this.k >= l.length) this.k = l.length - 1; this.said(); this.paint(); }
   get cy() { return T.curves(this.e).cy; }
-  /** the points; a part without any is a straight way through */
   get list() { return this.live || T.curves(this.e)[this.what] || (this.what === 'p' ? [[0, 0], [this.cy, this.cy]] : [[0, 1], [this.cy, 1]]); }
   get span() { if (this.what === 'v') return [0, 1]; const { cy } = this, low = Math.min(-cy / 2, ...(this.hold?.low ?? [Math.min(...this.list.map(q => q[1]))])); return [low, cy]; }
   X(x) { return 10 + x / this.cy * (this.W - 20); } Y(y) { const [a, b] = this.span; return this.H - 10 - (y - a) / (b - a) * (this.H - 20); }
@@ -38,10 +31,8 @@ export class Curve {
     if (s.i >= 0) this.live = this.put(s.base, s.i, x, y); else { const l = s.way.at(s.at), [a, b] = [Math.min(l[0], x), Math.max(l[0], x)], q = [x, y]; s.way = [...s.way.filter(o => (o === l && l[0] !== x) || o[0] < a - 1e-6 || o[0] > b + 1e-6), q].sort((o, u) => o[0] - u[0]); s.at = s.way.indexOf(q); this.live = this.drawn(s); } this.paint();
   }
   up() { const s = this.hold; this.hold = null; if (!s?.moved || !this.live) return; const l = this.live; this.finish(l); }
-  /** point i somewhere else, between its neighbours */
   put(l, i, x, y) { const lo = i ? l[i - 1][0] : 0, hi = i < l.length - 1 ? l[i + 1][0] : this.cy; x = !i ? 0 : i === l.length - 1 ? this.cy : Math.min(Math.max(x, lo), hi); return l.map((q, k) => k === i ? [r4(x), r4(this.fit(x, y)), ...q.slice(2)] : q); }
   add(l, q) { const k = l.findIndex(o => o[0] > q[0] + 1e-6), i = k < 0 ? l.length : k; this.k = i; return [...l.slice(0, i), q, ...l.slice(i).map((o, j) => j ? o : o.slice(0, 2))]; }
-  /** the way of the pointer takes the place of what was there */
   drawn(s) {
     const [a, b] = [s.way[0][0], s.way.at(-1)[0]], run = u => u, w = this.span[1] - this.span[0], way = thin(s.way, 0.012, w).map(q => q.map(r4)), left = s.base.filter(q => q[0] < a - 1e-6), right = s.base.filter(q => q[0] > b + 1e-6);
     return [...(left.length ? [...left, [r4(a), r4(T.at(s.base, a, run, true))]] : []), ...way, ...(right.length ? [[r4(b), r4(T.at(s.base, b, run))], ...right.map((q, i) => i ? q : q.slice(0, 2))] : [])].filter((q, i, l) => !i || q[0] !== l[i - 1][0] || q[1] !== l[i - 1][1]);
