@@ -13,7 +13,8 @@ The person writes what they want; Claude reads the song, changes it, answers. No
 
 A question is one call with tools; every use of a tool is a round that reads everything again and counts towards the person's usage. So the last turn
 carries the notes of the place that is meant (about 12,000 characters in all), and all operations go into one `change`. The song itself is touched
-once, at the end, through `app.takes.propose`. Stop drops everything; a failure after a change keeps the change.
+once, at the end, on top of what the person did by hand meanwhile, through `app.takes.propose`. Stop drops everything; a failure after a change keeps the change.
+The song before and after the last change is kept in the browser (`.../back`), so that it can be taken back after a reload.
 
 Two versions: `change` with `version: 2` builds a second draft from the same song; the card shows a button for each. The first goes in, the other replaces
 it by one undo and one edit, only as long as nothing else was changed since.

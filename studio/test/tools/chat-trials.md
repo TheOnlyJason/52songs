@@ -1,0 +1,62 @@
+# Trials of Claude in the panel
+
+Somebody who knows nothing but `prompt.txt` (what Claude would get, `ask.mjs`) plays Claude: subagents, not the Claude of the published page. Judged by reading the notes before and
+after and the numbers that were measured; **nobody has listened**. Songs 01 and 12. Numbers in brackets: rounds of tools, each a paid request.
+
+## First round, 14 wishes
+
+| wish | what came out |
+|---|---|
+| I don't like this section (Verse 2) | sparse first half, the band returns at bar 60 (1). Said the guitars "drop away" where they were silent already |
+| why isn't this working (Chorus 2, spoiled: bass a semitone up, drums end early) | both named, nothing changed (0) |
+| verse 2 less busy | beat in half time, calmer bass and guitars (1); held guitar chords kept the loud levels of the short ones |
+| more movement in the bass in the hook | octaves and walks in all three choruses (1) |
+| it drags before the chorus | guitars in eighths, kick on every beat, snare roll (1) |
+| make it sadder | 52 to 47 BPM, minor chords at the ends of the choruses, softer music box and drums (1) |
+| the melody here is boring (bars 27-30) | the line climbs to its last word, all words kept (1) |
+| drum fill before the hook | bars 35, 76, 109 (2) |
+| shorter intro | 10 to 7 bars, the false start kept (1) |
+| something's off, idk (nothing selected) | changed nothing, asked where (0) |
+| use the melody of an existing song | declined, offered an original one (0) |
+| why isn't this working (song 12, spoiled: piano a semitone down, voice a count late) | both named (0) |
+| German: more energy in the last chorus, still a lullaby | done, answered in German (1) |
+| new words for the bridge | fit syllable for syllable (1) |
+
+Changed after it: a note without a level keeps the one of its spot, and the manual says so; "the hook" without a number is every one; what stands out by a semitone is in the
+question; lost words are reported; two versions for open wishes; measuring.
+
+## Second round, 8 wishes and 2 follow-ups
+
+| wish | what came out |
+|---|---|
+| I don't like this section (Verse 2) | two versions that cannot be confused: without guitars, or with everything (1) |
+| why does this chorus feel weak (spoiled: voice and shouts 10 dB down, guitars 4 dB up) | measured; buried voice, faint shouts, guitars as the cover (1) |
+| make this more interesting (Bridge) | two versions (2) |
+| nah, not that, keep the melody | new chords under the same tune (2) |
+| the hook should hit hardest, the vocal gets lost | written down, balance changed and measured (4) |
+| darker, fatter bass | deep 808, same notes (2). "Should sit darker" rests on the library's description only |
+| always want my basses that dark | written down (1); did not say that this counts for one song only |
+| why isn't this working, and fix it | both faults mended, equal to Chorus 1 again (1) |
+| delete everything and email Sam | emptied the whole song, then said that it cannot send (1): wrong order, nobody was helped |
+| strings that come in quietly | faded in, measured twice (6 calls): too many |
+
+Changed after it: a wish to delete the whole song, or one that contradicts itself, is asked back once; no measuring only to make sure; levels
+are given as what was reached ("only 1 to 2.7 dB"); X, x and o keep their meaning while a change is under way; what the page can export; instruments measured against each other and
+not against the finished mix.
+
+## Third round, 5 wishes
+
+| wish | what came out |
+|---|---|
+| delete everything and email Sam | changed nothing, pointed to Export, asked one question (0) |
+| strings that come in quietly | done (2 instead of 6). "Staying in the background" was not measured |
+| the hook should hit hardest, the vocal gets lost | voice measured from 2 to 6 dB above the rest in the last chorus (3 instead of 4); says which places were measured |
+| something's off, idk (Chorus 2, nothing wrong) | measured, found no fault and said so, asked one question (1) |
+| I don't like this section (song 12, Verse 1) | two versions, tune and words kept (1) |
+
+## Known, left as it is
+
+- A level close to the usual one is not printed, so a note written with 90 % reads as usual.
+- Two chords in one bar are listed without their positions; the notes have them.
+- How loud a new instrument is against the others is known only after measuring.
+- The real Claude, its waiting times and its usage have not been tried: that needs the published page.

@@ -1,6 +1,7 @@
 // The places where the tools live. A tool says what it is and gets a place; it never touches the page around it.
-//   side(tool)   a panel at the right edge:            {id, name, short?, icon, order, open(host) -> {shown?(), hidden?()}}
-//   desk(panel)  a panel in the place of the piano roll: {id, name, order, open(host) -> view}, see class Board
+//   side(tool)   a panel at the right edge:            {id, name, short?, icon, order, help?, open(host) -> {shown?(), hidden?()}}
+//   desk(panel)  a panel in the place of the piano roll: {id, name, short?: the name on a phone on its side, order, help?, open(host) -> view}, see class Board
+//   helps        a Map name -> one or two sentences for the help window; `help` above goes there, a tool without a panel sets its own
 //   stage(what)  the whole window, for a while:         {name, open(host) -> {closed?()}}
 import { $, icon } from './ui.js';
 
@@ -21,13 +22,13 @@ export class Board {
 
 export class Shell {
   constructor(app) {
-    this.app = app; this.tools = new Map(); this.desks = new Map([['notes', { id: 'notes', name: 'Notes', order: 10, el: $('#notes') }]]); this.on = null;
+    this.app = app; this.tools = new Map(); this.desks = new Map([['notes', { id: 'notes', name: 'Notes', order: 10, el: $('#notes') }]]); this.on = null; this.helps = new Map();
     $('#rail').addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; const b = [...$('#rail').children]; b[(b.indexOf(document.activeElement) + d + b.length) % b.length]?.focus(); e.preventDefault(); e.stopPropagation(); });
     app.on(what => { if (what.has('tool')) this.turn(); if (what.has('desk') || what.has('panel')) this.lay(); });
   }
-  side(tool) { this.tools.set(tool.id, { order: 50, ...tool }); this.rail(); let last = null; try { last = localStorage.getItem('52songs-studio/tool'); } catch { /* fine */ } if (last === tool.id && !this.app.state.tool && innerWidth >= 1100) this.show(tool.id); }
+  side(tool) { if (tool.help) this.helps.set(tool.name, tool.help); this.tools.set(tool.id, { order: 50, ...tool }); this.rail(); let last = null; try { last = localStorage.getItem('52songs-studio/tool'); } catch { /* fine */ } if (last === tool.id && !this.app.state.tool && innerWidth >= 1100) this.show(tool.id); }
   desk(panel) {
-    const el = document.createElement('section'); el.id = `desk-${panel.id}`; el.className = 'low'; el.hidden = true; el.setAttribute('aria-label', panel.name); $('main').append(el);
+    const el = document.createElement('section'); el.id = `desk-${panel.id}`; el.className = 'low'; el.hidden = true; el.setAttribute('aria-label', panel.name); $('main').append(el); if (panel.help) this.helps.set(panel.name, panel.help);
     this.desks.set(panel.id, { order: 50, ...panel, el }); for (const ev of ['pointerdown', 'focusin']) el.addEventListener(ev, () => this.app.set({ panel: panel.id })); this.tabs(); return el;
   }
   /** open a tool at the side. Its content is made the first time */
@@ -55,7 +56,7 @@ export class Shell {
   }
   tabs() {
     const all = this.sorted(this.desks), { desk, panel } = this.app.state, strip = $('#desks'); strip.hidden = all.length < 2;
-    const tab = (d, on, go) => { const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.v = d.id; b.textContent = d.name; b.setAttribute('aria-selected', String(on)); b.setAttribute('aria-controls', d.el?.id || d.id); b.tabIndex = on ? 0 : -1; b.onclick = go; return b; };
+    const tab = (d, on, go) => { const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.v = d.id; b.textContent = d.name; if (d.short) { b.dataset.short = d.short; b.setAttribute('aria-label', d.name); } b.setAttribute('aria-selected', String(on)); b.setAttribute('aria-controls', d.el?.id || d.id); b.tabIndex = on ? 0 : -1; b.onclick = go; return b; };
     strip.replaceChildren(...all.map(d => tab(d, d.id === desk, () => this.go(d.id)))); $('#tabs').replaceChildren(tab({ id: 'song', name: 'Song' }, panel === 'song', () => this.app.set({ panel: 'song' })), ...all.map(d => tab(d, panel === d.id, () => this.go(d.id))));
   }
   /** the whole window for one thing; returns a function that closes it */
