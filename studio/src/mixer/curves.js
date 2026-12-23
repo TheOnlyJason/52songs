@@ -17,12 +17,13 @@ export class Curves {
   }
   // recordings have the same entries from src/record
   get plain() { const { app } = this, x = app.index, l = [...app.state.sel].filter(i => x.clips.has(i)); return l.every(i => x.tracks.get(x.pats.get(x.clips.get(i).p).track).kind !== 'audio') ? l : []; }
-  fade(side, beats, again) { this.hang(); const ids = this.plain; this.app.edit(side === 'fi' ? 'fade in' : 'fade out', q => fadeClips(q, ids, side, beats), again ? { merge: `${side}${ids}` } : {}); }
+  fade(side, beats, again) { this.hang(); const ids = this.plain; this.app.edit(side === 'fi' ? 'fade in' : 'fade out', q => fadeClips(q, ids, side, beats), again ? { merge: `${side}${ids}` } : {}); if (side === 'fi' && beats && !again && ids.some(i => this.follows(i))) this.app.say('The end of the block before fades, too: both are one instrument'); }
+  follows(id) { const x = this.app.index, c = x.clips.get(id); return x.lanes.get(x.pats.get(c.p).track).some(k => k !== c && !k.mute && Math.abs(k.t + k.len - c.t) < 0.5); }
   step(side, dir) { this.fade(side, b => Math.max(b + dir * (b + (dir < 0 ? -0.01 : 0) < 1 ? 0.25 : 1), 0), true); const c = this.app.index.clips.get(this.plain[0]); this.app.announce?.(`${side === 'fi' ? 'Fade in' : 'Fade out'}: ${this.app.views.song.words(side === 'fi' ? fadeIn(c) : fadeOut(c))}`); }
   fadeItem(side) {
     const { app } = this, p = app.project, cs = this.plain.map(i => app.index.clips.get(i)), most = Math.max(...cs.map(c => c.len)), now = side === 'fi' ? fadeIn(cs[0]) : fadeOut(cs[0]), words = b => b < 0.01 ? 'Off' : app.views.song.words(b);
     const l = [0, 1, p.bar / 2, p.bar, 2 * p.bar, 4 * p.bar, 8 * p.bar].filter((b, i, a) => b < most - 0.01 && a.indexOf(b) === i);
-    return { label: side === 'fi' ? 'Fade in' : 'Fade out', hint: words(now), off: app.readOnly, sub: () => [...l.map(b => ({ label: words(b), on: Math.abs(b - now) < 0.01, run: () => this.fade(side, b) })), { label: cs.length > 1 ? 'Over each whole block' : 'Over the whole block', on: Math.abs(now - most) < 0.01, run: () => this.fade(side, 1e5) }] };
+    return { label: side === 'fi' ? 'Fade in' : 'Fade out', key: coarse() ? undefined : side === 'fi' ? '[' : ']', hint: now > 0.01 || coarse() ? words(now) : undefined, off: app.readOnly, sub: () => [...l.map(b => ({ label: words(b), on: Math.abs(b - now) < 0.01, run: () => this.fade(side, b) })), { label: cs.length > 1 ? 'Over each whole block' : 'Over the whole block', on: Math.abs(now - most) < 0.01, run: () => this.fade(side, 1e5) }] };
   }
   get view() { return this.app.views.song; }
   get line() { return L.lineOf(this.app.project, this.id); }
@@ -30,7 +31,7 @@ export class Curves {
   open(id) {
     const { app } = this; if (app.readOnly) return app.edit(); this.hang(); this.close(); hush(); this.id = id; this.at = -1; app.set({ panel: 'song' }); this.view.revealRow(this.row); this.view.scroll.focus({ preventScroll: true });
     const bar = this.bar = document.createElement('div'), text = document.createElement('span'), button = (name, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = run; return b; }; bar.className = 'curvebar'; text.textContent = `Volume of ${app.index.tracks.get(id).name}: ${coarse() ? 'tap its row for a point, drag points' : 'click its row for a point, drag points'}`;
-    bar.append(text, button('Remove curve', () => { if (this.line.length) this.edit([], 'remove the volume curve'); this.close(); }), button('Done', () => this.close())); this.view.host.append(bar); app.announce?.(`${text.textContent}. Keys: N adds a point, left and right choose one, up and down change it, Delete removes it, Escape ends.`); this.view.redraw();
+    bar.append(text, button('Remove curve', () => { if (this.line.length) this.edit([], 'remove the volume curve'); this.close(); }), button('Done', () => this.close())); document.querySelector('#song .tools').prepend(bar); app.announce?.(`${text.textContent}. Keys: N adds a point, left and right choose one, up and down change it, Delete removes it, Escape ends.`); this.view.redraw();
   }
   close() { if (!this.id) return; const inside = this.bar?.contains(document.activeElement); this.id = null; this.bar?.remove(); this.bar = null; if (inside) this.view.scroll.focus({ preventScroll: true }); this.view?.redraw(); }
   edit(l, label = 'volume curve', merge) { return this.app.edit(label, p => L.setLine(p, this.id, l), merge ? { merge: `curve ${this.id} ${merge}` } : {}); }
@@ -38,7 +39,7 @@ export class Curves {
   span(r) { const v = this.view, y = v.y(r) + 3, h = v.rowH - 7; return [y, h]; }
   Y(r, f) { const [y, h] = this.span(r); return y + h * (1 - Math.min(f, MOST) / MOST); }
   f(r, y) { const [t, h] = this.span(r), v = clamp((1 - (y - t) / h) * MOST, 0, MOST); return Math.abs(v - 1) < 0.045 ? 1 : v < 0.03 ? 0 : Math.round(v * 100) / 100; }
-  add(b, f) { const l = L.trim([...this.line, [b, f]]); let i = -1; l.forEach((q, k) => { if (Math.abs(q[0] - b) < 1e-3) i = k; }); return [l, i]; }
+  add(b, f) { const own = this.line, l = L.trim([...own.filter(q => Math.abs(q[0] - b) > 1e-3), [b, f]]); let i = -1; l.forEach((q, k) => { if (Math.abs(q[0] - b) < 1e-3) i = k; }); return [l, i]; }
   words(i, l = this.line) { return l[i] ? `bar ${barBeat(l[i][0], this.app.project)}, ${per(l[i][1])}` : ''; }
 
   hit(p, v) {
@@ -51,8 +52,8 @@ export class Curves {
       moved = true; const lo = i ? l[i - 1][0] : 0, hi = i < l.length - 1 ? l[i + 1][0] : this.app.length, b = clamp(h.kind === 'point' && Math.abs(q.x - p.x) < 5 ? at[0] : v.snap(at[0] + q.beat - p.beat, q.free), lo, hi); d.line = l.map((o, k) => k === i ? [b, this.f(this.row, q.y)] : o); this.at = i; d.text = this.words(i, d.line);
     }, end: () => { if (moved) { this.edit(d.line); this.app.announce?.(this.words(i)); } } }; return d;
   }
-  click(h, p, v) { if (h.kind === 'point') this.at = h.i; else { const [l, i] = this.add(clamp(v.snap(p.beat, p.free), 0, this.app.length), this.f(this.row, p.y)); this.edit(l); this.at = i; } this.app.announce?.(this.words(this.at)); v.redraw(); }
-  dbl(h) { if (h.kind === 'point') this.remove(h.i); }
+  click(h, p, v) { if (h.kind === 'point') this.at = h.i; else { const [l, i] = this.add(clamp(v.snap(p.beat, p.free), 0, this.app.length), this.f(this.row, p.y)); this.edit(l); this.at = i; this.fresh = performance.now(); } this.app.announce?.(this.words(this.at)); v.redraw(); }
+  dbl(h) { if (h.kind === 'point' && performance.now() - (this.fresh || 0) > 700) this.remove(h.i); }
   menu(h, p) {
     const { app } = this, l = this.line, i = h.i; app.menu([...(h.kind === 'point' ? [{ title: this.words(i) }, ...[150, 100, 75, 50, 25, 0].map(n => ({ label: n ? `${n} %` : 'Silent', on: Math.abs(l[i][1] * 100 - n) < 0.5, run: () => this.edit(l.map((q, k) => k === i ? [q[0], n / 100] : q)) })), '-', { label: 'Remove this point', run: () => this.remove(i) }] : []), { label: 'Remove the whole curve', off: !l.length, run: () => this.edit([]) }, { label: 'Done', run: () => this.close() }], p.ev.clientX, p.ev.clientY);
   }
@@ -86,7 +87,6 @@ export class Curves {
     const Y = v.y(r) + 1, h = v.rowH - 4, X = b => v.x(c.t + b), y = f => Y + h * (1 - f); for (const [a, b] of [[0, fadeIn(c)], [c.len - fadeOut(c), c.len]]) { if (b - a < 0.01) continue; const u = fadeAt(c, a), w = fadeAt(c, b); g.beginPath(); g.moveTo(X(a), y(u)); g.lineTo(X(b), y(w)); g.lineTo(X(b), Y); g.lineTo(X(a), Y); g.closePath(); g.fillStyle = '#10181d8c'; g.fill(); g.beginPath(); g.moveTo(X(a), y(u)); g.lineTo(X(b), y(w)); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
   }
   front(g, v) {
-    this.bar?.classList.toggle('up', this.id !== null && v.y(this.row) + v.rowH > v.H - 70);
     if (!this.id) return; const d = v.drag?.kind === 'point' ? v.drag : null, l = d ? d.line : this.line, r = this.row, { gutter: G, top: T, W, H } = v; if (r < 0) return; g.save(); g.beginPath(); g.rect(G, T, W - G, H - T); g.clip(); this.stroke(g, v, r, l, '#f59d4c', 2);
     l.forEach(([b, f], i) => { const x = v.x(b), y = this.Y(r, f), on = i === (d ? d.i : this.at); if (x < G - 8 || x > W + 8) return; g.beginPath(); g.arc(x, y, on ? 6 : 4.5, 0, 7); g.fillStyle = on ? '#fff' : '#f59d4c'; g.fill(); g.strokeStyle = DARK; g.lineWidth = 1.5; g.stroke(); });
     if (!l.length) { g.font = `600 13px ${FONT}`; const s = 'The same volume all the way', w = g.measureText(s).width + 14; box(g, G + 8, v.y(r) + v.rowH / 2 - 11, w, 22, 4); g.fillStyle = '#141b20d9'; g.fill(); g.fillStyle = INK; g.textAlign = 'left'; g.fillText(s, G + 15, v.y(r) + v.rowH / 2 + 1); } g.restore();

@@ -116,7 +116,7 @@ export const shift = (tr, d) => Math.min(Math.max((tr || 0) + d, -48), 48);
 export const transposeClips = (p, which, semitones) => setClips(p, which, c => ({ ...c, tr: shift(c.tr, semitones) }));
 const later = (c, d) => c.w === undefined ? {} : { w: Math.max(round(c.w + d), 0) };
 /** Fades of a block, in beats: `fi` in, `fo` out. A cut inside a fade leaves each piece its part of the same slope: `fa` of the fade in lie before the block, `fz` of the fade out behind it */
-const faded = c => { if (!c.fi && !c.fo) return c; const o = { ...c }; if (!((c.fi || 0) - (c.fa || 0) > EPS)) o.fi = o.fa = 0; if (!((c.fo || 0) - (c.fz || 0) > EPS)) o.fo = o.fz = 0; for (const k of ['fi', 'fo', 'fa', 'fz']) if (o[k]) o[k] = round(o[k]); return tidy(o); };
+export const faded = c => { if (!c.fi && !c.fo) return c; const o = { ...c }; if (!((c.fi || 0) - (c.fa || 0) > EPS)) o.fi = o.fa = 0; if (!((c.fo || 0) - (c.fz || 0) > EPS)) o.fo = o.fz = 0; for (const k of ['fi', 'fo', 'fa', 'fz']) if (o[k]) o[k] = round(o[k]); return tidy(o); };
 /** how loud a block is x beats after its start because of its fades, 0..1 */
 export const fadeAt = (c, x) => { const k = v => Math.min(Math.max(v, 0), 1); return Math.min(c.fi ? k((x + (c.fa || 0)) / c.fi) : 1, c.fo ? k((c.len - x + (c.fz || 0)) / c.fo) : 1); };
 /** what is seen of a fade in this block */
@@ -145,7 +145,7 @@ export function resizeClip(p, id, edge, beat, min = 0.25) {
   const sound = trackOf(p, id)?.kind === 'audio', least = sound ? Math.min(min, 0.05) : min;   // a recording does not start again: its block ends where the sound does
   return setClips(p, id, c => {
     if (edge === 'r') { const l = round(Math.max(sound ? Math.min(beat - c.t, len - (c.off || 0)) : beat - c.t, least)); return faded({ ...c, len: l, ...(c.fz ? { fz: Math.max(c.fz - (l - c.len), 0) } : {}) }); }   // the rest of a fade that was cut stays where it is in the sound; a whole one goes with the edge
-    const t = round(Math.max(Math.min(beat, c.t + c.len - least), 0, sound ? c.t - (c.off || 0) : 0)), d = t - c.t; if (sound) return faded({ ...c, t, len: round(c.len - d), off: round((c.off || 0) + d), ...(c.fa ? { fa: Math.max(c.fa + d, 0) } : {}), ...later(c, d) }); return { ...c, t, len: round(c.len - d), off: mod((c.off || 0) + d, len), ...later(c, d) };
+    const t = round(Math.max(Math.min(beat, c.t + c.len - least), 0, sound ? c.t - (c.off || 0) : 0)), d = t - c.t; if (sound) return faded({ ...c, t, len: round(c.len - d), off: round((c.off || 0) + d), ...(c.fa ? { fa: Math.max(c.fa + d, 0) } : {}), ...later(c, d) }); return faded({ ...c, t, len: round(c.len - d), off: mod((c.off || 0) + d, len), ...(c.fa ? { fa: Math.max(c.fa + d, 0) } : {}), ...later(c, d) });
   });
 }
 /** copies shifted by dt; returns [project, ids of the copies] */

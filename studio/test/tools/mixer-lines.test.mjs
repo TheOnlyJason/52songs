@@ -31,11 +31,31 @@ test('sections that move, come twice or go take the curve along', () => {
   const gone = M.removeSection(p, 2); assert.equal(gone.tracks.find(t => t.id === 'bass').lines, undefined); const before = M.removeSection(p, 1); near(at(before, a.t - s[1].len + mid), 0.3);
   const moved = M.moveSection(p, 2, 1); near(at(moved, a.t + s[3].len + mid), 0.3); near(at(moved, a.t + 2), 1); assert.ok(M.same(M.repeatSection(one, 2), M.repeatSection(M.prepare(one), 2)));
 });
-test('mute, fader, effects and meters in the middle of a fade keep its level', () => {
-  const p = L.setLine(one, 'bass', [[0, 0.5]]), s = new Session(p), m = timeline(p, compile(p), s).flatMap(x => x[1]), strip = s.lanes.get('bass').chain.strip; near(m.find(x => x[0] === '/s_new' && x[2] === strip).at(m.find(x => x[2] === strip).indexOf('amp') + 1), 0.5 * (one.tracks.find(t => t.id === 'bass').vol ?? 1));
-  near(s.level('bass', 0.8)[0].at(-1), 0.4); const q = M.setTrack(p, 'bass', { rack: [{ i: 0, fx: 'reverb', a: { mix: 0.2 } }] }); s.turn(q, { ...trackLevels(q), bass: 0.8 }, 5); near(s.level('bass', 1)[0].at(-1), 0.5); assert.deepEqual(s.bend('bass', null, 0.03)[0].at(-1), 1);
+test('mute, fader and effects in the middle of a fade leave it alone, and a channel without one is the plain mixer', () => {
+  const p = L.setLine(one, 'bass', [[0, 0.5]]), s = new Session(p), m = timeline(p, compile(p), s).flatMap(x => x[1]), made = id => m.find(x => x[0] === '/s_new' && x[2] === s.lanes.get(id).chain.strip), at = (x, k) => x.at(x.indexOf(k) + 1);
+  assert.equal(made('drums')[1], 'sonic-pi-basic_mixer'); assert.equal(made('bass')[1], 'studio_strip'); near(at(made('bass'), 'line'), 0.5); near(at(made('bass'), 'amp'), one.tracks.find(t => t.id === 'bass').vol ?? 1);
+  assert.ok(!s.level('bass', 0)[0].includes('line')); const q = M.setTrack(p, 'bass', { rack: [{ i: 0, fx: 'reverb', a: { mix: 0.2 } }] }), t = s.turn(q, trackLevels(q), 5).flatMap(x => x[1]).find(x => x[1] === 'studio_strip'); near(at(t, 'line'), 0.5); assert.equal(at(s.bend('bass', null, 0.03)[0], 'line'), 1);
+});
+s.turn(q, { ...trackLevels(q), bass: 0.8 }, 5); near(s.level('bass', 1)[0].at(-1), 0.5); assert.deepEqual(s.bend('bass', null, 0.03)[0].at(-1), 1);
 });
 test('the operation', () => {
   const go = (...l) => ops.apply(one, l.map(o => ({ op: 'fade', ...o }))), bars = Math.ceil(one.length / one.bar); let r = go({ tracks: 'drums', from: 5, to: 8, start: 0, end: 100 }, { tracks: 'mix', from: bars - 3, to: bars, start: 100, end: 0 }); assert.deepEqual(r.failed, []); const d = L.lineOf(r.project, 'drums'); near(L.lineAt(d, 15.9), 1); near(L.lineAt(d, 24), 0.5); near(L.lineAt(d, 40), 1); near(L.lineAt(L.lineOf(r.project, 'mix'), one.length + 50), 0);
   r = go({ tracks: 'bass', from: 3, to: 2, start: 1, end: 1 }, { tracks: 'bass', remove: true }); assert.equal(r.failed.length, 2);
+});
+
+test('fading the song out and in again, in any order', () => {
+  let l = L.lineIn(L.lineOut([], 40, 60), 100, 120); near(L.lineAt(l, 10), 1); near(L.lineAt(l, 50), 0.5); near(L.lineAt(l, 80), 0); near(L.lineAt(l, 110), 0.5); near(L.lineAt(l, 200), 1);
+  l = L.lineOut(L.lineIn([], 40, 60), 0, 40); near(L.lineAt(l, 20), 0.5); near(L.lineAt(l, 50), 0.5); near(L.lineAt(l, 99), 1); near(L.lineAt(L.lineOut([], 40, 60), 500), 0);
+});
+test('a faded last section that goes leaves no cut at the new end', () => {
+  const n = one.sections.length - 1, s = one.sections[n], p = L.setLine(one, 'mix', L.lineOut([], s.t, s.t + s.len)), q = M.removeSection(p, n); near(L.lineAt(L.lineOf(q, 'mix'), q.length + 5), 1);
+});
+test('a block cut in a fade keeps its slope when it is trimmed, and what rings stays down', () => {
+  const c = one.clips.find(k => M.trackOf(one, k.id).id === 'bass' && k.len >= 8), [p, [r]] = M.splitClips(M.fadeClips(one, [c.id], 'fi', 4), [c.id], c.t + 2);
+  for (const t of [1, 3]) { const q = M.resizeClip(p, r, 'l', c.t + t), k = q.clips.find(x => x.id === r); near(M.fadeAt(k, c.t + 3.5 - k.t), 0.875); }
+  const [o, [z]] = M.splitClips(M.fadeClips(one, [c.id], 'fo', 4), [c.id], c.t + c.len - 2), q = M.removeClips(o, [z]), at = L.curve(q, 'bass'); near(at.at(c.t + c.len - 1.9), 0.5);
+});
+test('another shape of the song keeps the fades of its blocks', async () => {
+  const { build } = await import('../../src/arrange/build.js'), { asPlan } = await import('../../src/arrange/again.js'), ids = one.clips.filter(k => M.trackOf(one, k.id).id === 'bass' && k.len >= 8).map(k => k.id), p = M.fadeClips(one, ids, 'fi', 2), r = build(p, asPlan(p)), q = r.project || r;
+  const n = q.clips.filter(k => k.fi); assert.ok(n.length >= ids.length * 0.8, `${n.length} of ${ids.length}`); assert.ok(n.every(k => M.fadeIn(k) <= 2.001));
 });

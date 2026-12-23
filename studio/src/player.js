@@ -13,7 +13,7 @@ const nudge = (a, b) => {
 };
 
 export class Player {
-  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = []; this.voices = []; this.dips = [];
+  constructor() { this.subs = new Set(); this.status = 'off'; this.playing = false; this.turn = 0; this.rest = 0; this.home = 0; this.loop = null; this.pattern = null; this.clip = null; this.volume = 1; this.runs = []; this.lights = []; this.lit = new Map(); this.gone = []; this.heard = []; this.voices = []; this.dips = []; this.glides = [];
     document.addEventListener('visibilitychange', () => this.playing && this.tick());   // hidden pages get few timer calls: send more at once
     for (const ev of ['touchend', 'pointerup', 'keydown']) document.addEventListener(ev, () => { if (this.status === 'loading' && this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }, true);   // iPhone: sound may start when the finger goes up, not when it comes down
   }
@@ -89,7 +89,8 @@ export class Player {
         const a = r.list[r.i], t = time(a.t); if (t >= until) break;
         if ((a.t >= r.to - 1e-6 && a.k !== 3) || (a.k === 1 && t < e.now() - 0.05)) { r.i++; continue; }   // past the repeated part, or missed while the computer stood still: not all of it at once now
         if (a.k === 3 && r.to < Infinity && a.t > r.to) { r.i++; continue; }   // effects still ringing at the loop's end are closed below
-        for (const [dt, m] of perform(a, this.session)) if (m.length) e.send(m, t + dt);
+        const was = a.line && this.session.curve.get(a.line.track); for (const [dt, m] of perform(a, this.session)) if (m.length) e.send(m, t + dt);
+        if (a.line) { this.glides.push({ t, line: a.line, was }); if (this.glides.length > 2000) this.glides.splice(0, 1000); }
         if (a.k === 1 && a.n) this.keep(a.n, r, t); else if (a.dip) { this.dips.push({ t, track: a.dip }); if (this.dips.length > 200) this.dips.splice(0, 100); }
         if (a.k === 1 && a.n) this.lights.push({ t, track: a.n.track, v: Math.min(a.n.note.v ?? 1, 1.2) });
         r.i++;
@@ -132,7 +133,7 @@ export class Player {
   renew() { const e = this.engine; if (!e) return; e.lost.clear(); if (!this.playing) { this.waking = null; return; } this.again = true; if (!this.coming) this.bring(); }
   /** a sound that was deleted for good */
   forget(src) { const e = this.engine; if (e) { for (const [s, from] of e.from) if (from === src) e.drop(s); e.lost.add(src); } }
-  halt() { clearInterval(this.timer); this.playing = false; this.voices = []; this.dips = []; this.runs = []; this.sent = 0; this.dirty = false; this.lights = []; }
+  halt() { clearInterval(this.timer); this.playing = false; this.voices = []; this.dips = []; this.glides = []; this.runs = []; this.sent = 0; this.dirty = false; this.lights = []; }
   pause() { if (!this.playing) return; this.rest = this.position; this.hush(); }
   /** stop and go back to where playback began; a second stop goes to the start of the song */
   stop(quiet) { const was = this.playing; this.turn++; this.rest = was ? this.home : this.region ? this.region[0] : 0; if (was) this.hush(); else if (!quiet) this.tell('seek'); }
@@ -155,8 +156,12 @@ export class Player {
     if (!this.playing) { this.waking = null; this.coming = null; this.retire(); return; }
     if (!this.coming) this.bring();
   }
-  /** volume, mute and solo, at once */
   levelled(now) { const at = Math.max(this.engine.now(), (this.turned || 0) + SOON); for (const [id, lane] of this.session.lanes) if (now[id] !== undefined && now[id] !== lane.level) this.engine.send(this.session.level(id, now[id]), at); }
+  /** The glides of volume curves are sent ahead. When `change` makes new channels at time `at`, those still to come were sent to the channels before: they are sent again */
+  anew(at, change) {
+    const s = this.session, later = this.glides.filter(g => g.t > at), first = new Map(); for (const g of later) if (!first.has(g.line.track)) first.set(g.line.track, g.was); for (const [track, v] of first) if (v === undefined || v === null) s.curve.delete(track); else s.curve.set(track, v);
+    change(); for (const { t, line } of later) { const m = s.bend(line.track, line.v, line.d); if (m.length) this.engine.send(m, Math.max(t, at + SOON)); }
+  }
   /** the mixer panel is open: `loud` (channel -> {l, r, t}: highest levels of the last 24th of a second, before the song's own level) and `gain` ({comp, dip}: factors) of the channel it looks at */
   meters(on) {
     if (Boolean(this.metering) === on) return; this.metering = on; this.loud ||= new Map(); const e = this.engine, s = this.session; if (!on) this.seen = null; if (!s) return; this.hear();
@@ -178,7 +183,7 @@ export class Player {
   }
   /** play this.project from now on */
   take() {
-    const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); for (const [dt, m] of s.turn(p, trackLevels(p), t)) if (m.length) e.send(m, t + dt); if (s.meters) this.looks(t + SOON);
+    const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); this.anew(t, () => { for (const [dt, m] of s.turn(p, trackLevels(p), t)) if (m.length) e.send(m, t + dt); }); if (s.meters) this.looks(t + SOON);
     if (this.playing) { const T = t + 2 * SOON, r = this.runs.findLast(x => x.t0 <= T) || this.runs[0], m = r ? s.sync(r.from + (T - r.t0) / r.spb) : []; if (m.length) e.send(m, T); }
     for (const d of this.dips) if (d.t > t + SOON && s.lanes.has(d.track) && strips.get(d.track) !== s.lanes.get(d.track).chain.strip) e.send(s.dip(d.track).slice(0, 1), d.t);   // ducking that was on its way to the channel before
     const only = old.clips === p.clips && old.mix?.lines === p.mix?.lines && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && o.lines === t.lines && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels

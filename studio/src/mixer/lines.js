@@ -23,23 +23,24 @@ export function setLine(p, id, l) {
 }
 /** straight from x to y between beats a and b; what lies around it stays as it was */
 export const ramp = (l, a, b, x, y) => trim([...(l.length ? [...l.filter(q => q[0] < a - EPS), [a, lineAt(l, a, -1)]] : a > EPS ? [[a, 1]] : []), [a, x], [b, y], ...(l.length ? [[b, lineAt(l, b)], ...l.filter(q => q[0] > b + EPS)] : [[b, 1]])]);
-/** down to silence between a and b, and silent from there on; or up out of a silence that lasts until a */
-export const lineOut = (l, a, b) => trim([...(l.length ? l.filter(q => q[0] < a - EPS) : []), [a, lineAt(l, a, -1)], [b, 0]]);
-export const lineIn = (l, a, b) => trim([[a, 0], [b, lineAt(l, b)], ...l.filter(q => q[0] > b + EPS)]);
+const heard = v => v < 0.01 ? 1 : v, before = (l, a) => l.length ? [...l.filter(q => q[0] < a - EPS), [a, lineAt(l, a, -1)]] : a > EPS ? [[a, 1]] : [];
+/** down to silence between a and b, and silent until the curve comes up again later; or up between a and b, whatever was before */
+export function lineOut(l, a, b) { const rest = l.filter(q => q[0] >= b - EPS), up = rest.findIndex((q, i) => q[1] < EPS && rest[i + 1]?.[1] > EPS); return trim([...before(l, a), [a, heard(lineAt(l, a, -1))], [b, 0], ...(up < 0 ? [] : rest.slice(up))]); }
+export const lineIn = (l, a, b) => trim([...before(l, a), [a, 0], [b, heard(lineAt(l, b))], ...l.filter(q => q[0] > b + EPS)]);
 
 const every = (p, fn) => { const one = o => { if (!o?.lines) return o; const lines = Object.fromEntries(Object.entries(o.lines).map(([k, l]) => [k, fn(l)]).filter(([, l]) => l.length)), { lines: was, ...rest } = o; return Object.keys(lines).length ? { ...rest, lines } : rest; }; return p.tracks.some(t => t.lines) || p.mix?.lines ? { ...p, tracks: p.tracks.map(one), ...(p.mix ? { mix: one(p.mix) } : {}) } : p; };
 export const linesIn = (p, at, len) => every(p, l => lean([...l.filter(q => q[0] < at - EPS), [at, lineAt(l, at, -1)], [at + len, lineAt(l, at)], ...l.filter(q => q[0] > at + EPS).map(([b, v]) => [b + len, v])]));
-export const linesOut = (p, at, len) => every(p, l => lean([...l.filter(q => q[0] < at - EPS), [at, lineAt(l, at, -1)], [at, lineAt(l, at + len)], ...l.filter(q => q[0] > at + len + EPS).map(([b, v]) => [b - len, v])]));
+export const linesOut = (p, at, len) => every(p, l => lean([...l.filter(q => q[0] < at - EPS), [at, lineAt(l, at, -1)], ...(at + len >= p.length - EPS ? [] : [[at, lineAt(l, at + len)]]), ...l.filter(q => q[0] > at + len + EPS).map(([b, v]) => [b - len, v])]));
 export function linesOver(p, from, at, len, to) {
   let q = p; for (const id of [MIX, ...p.tracks.map(t => t.id)]) { const o = lineOf(from, id), n = lineOf(q, id); if (!o.length && !n.length) continue; const part = [[at, lineAt(o, at)], ...o.filter(x => x[0] > at + EPS && x[0] < at + len - EPS), [at + len, lineAt(o, at + len, -1)]].map(([b, v]) => [b - at + to, v]);
-    q = setLine(q, id, lean([...n.filter(x => x[0] < to - EPS), [to, lineAt(n, to, -1)], ...part, [to + len, lineAt(n, to + len)], ...n.filter(x => x[0] > to + len + EPS)])); } return q;
+    q = setLine(q, id, lean([...n.filter(x => x[0] < to - EPS), [to, lineAt(n, to, -1)], ...part, ...(to + len >= p.length - EPS ? [] : [[to + len, lineAt(n, to + len)]]), ...n.filter(x => x[0] > to + len + EPS)])); } return q;
 }
 
 function pieces(clips) {
   const out = []; for (const c of clips) {
-    if (!c.fi && !c.fo) continue; const a = fadeIn(c), b = fadeOut(c), e = c.t + c.len; if (a > EPS) out.push([c.t, c.t + a, fadeAt(c, 0), fadeAt(c, a)]); if (b <= EPS) continue; out.push([e - b, e, fadeAt(c, c.len - b), fadeAt(c, c.len)]);
-    // what still rings would come back after a fade out: silence until the next block of the instrument begins
-    if (fadeAt(c, c.len) < EPS && !clips.some(k => k !== c && k.t < e - EPS && k.t + k.len > e + EPS)) out.push([e, clips.reduce((m, k) => k !== c && k.t > e - EPS ? Math.min(m, k.t) : m, Infinity), 0, 0]);
+    if (!c.fi && !c.fo) continue; const a = fadeIn(c), b = fadeOut(c), e = c.t + c.len, last = fadeAt(c, c.len); if (a > EPS) out.push([c.t, c.t + a, fadeAt(c, 0), fadeAt(c, a)]); if (b > EPS) out.push([e - b, e, fadeAt(c, c.len - b), last]);
+    // what still rings would come back up behind a fade: its last level holds until the next block of the instrument begins
+    if (last < 1 - EPS && !clips.some(k => k !== c && k.t < e - EPS && k.t + k.len > e + EPS)) out.push([e, clips.reduce((m, k) => k !== c && k.t > e - EPS ? Math.min(m, k.t) : m, Infinity), last, last]);
   } return out;
 }
 const inPieces = (l, b, side) => { let v = 1; for (const [a, e, x, y] of l) if (side < 0 ? b > a + EPS && b <= e + EPS : b >= a - EPS && b < e - EPS) v *= x === y ? x : x + (y - x) * (b - a) / (e - a); return v; };
@@ -50,6 +51,8 @@ export function curve(p, id, clips) {
 }
 // the fades of recordings are in their envelopes (compile.js)
 const clipsOf = p => { const deaf = new Set(p.tracks.filter(t => t.kind === 'audio').map(t => t.id)), by = new Map(p.patterns.filter(q => !deaf.has(q.track)).map(q => [q.id, q.track])), out = new Map(); for (const c of p.clips) if (!c.mute && by.has(c.p)) { const t = by.get(c.p); if (!out.has(t)) out.set(t, []); out.get(t).push(c); } return out; };
+/** the channels whose volume is told by a curve or by fades of blocks */
+export function bentIn(p) { const out = new Set(p.tracks.filter(t => t.lines?.vol?.length).map(t => t.id)); if (p.mix?.lines?.vol?.length) out.add(MIX); if (p.clips.some(c => c.fi || c.fo)) for (const [id, cs] of clipsOf(p)) if (cs.some(c => c.fi || c.fo)) out.add(id); return out; }
 /** many short glides instead of one long one: a fader moved, a version changed or playback begun in the middle of a fade then needs nothing special. The first comes before `from`, so that the first note meets the right level */
 export function bends(p, from, to) {
   const out = [], spb = 60 / p.bpm, all = p.clips.some(c => c.fi || c.fo) ? clipsOf(p) : new Map();
