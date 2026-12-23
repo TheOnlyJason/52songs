@@ -1,0 +1,29 @@
+import { build, styleOf } from './styles.js';
+import { SAMPLES, SCALE } from './voices.js';
+
+const everySound = { scale: SCALE, samples: Object.fromEntries(Object.entries(SAMPLES).map(([name, [dur, player]]) => [name, { dur, players: [player] }])) };
+
+export class Preview {
+  constructor(app, changed = () => {}) { Object.assign(this, { app, changed, demo: null, style: null, back: null }); app.player.on(what => { if (this.demo && ['play', 'stop', 'status'].includes(what)) this.changed(); }); }
+  get player() { return this.app.player; }
+  get view() { return this.app.views.song?.scroll; }
+  get state() { return !this.style ? 'off' : this.player.playing ? 'playing' : this.player.status === 'failed' ? 'off' : 'loading'; }
+
+  // Called from the click that opens the dialog: browsers allow sound only there, and the first style is to sound at once.
+  warm(options) {
+    const { player } = this; this.back = { rest: player.position, home: player.playing ? player.position : player.home, left: this.view?.scrollLeft }; this.demo = build(options); player.load(this.demo);
+    player.wake().then(() => player.engine.prepare(everySound)).catch(() => {});
+  }
+  hear(options) {
+    const { player } = this; if (!this.back) return; const same = this.style === styleOf(options.style).id && player.playing; this.style = styleOf(options.style).id; this.demo = build(options);
+    if (same) { player.update(this.demo); player.setLoop([0, this.demo.length]); return; }
+    player.load(this.demo); player.setLoop([0, this.demo.length]); player.play(0).catch(() => {}); this.changed();
+  }
+  quiet() { if (!this.style) return; this.style = null; this.player.stop(true); this.changed(); }
+  /** the beat to go on from in the song that is made of it, or null when nothing plays */
+  take() { const at = this.style && this.player.status !== 'failed' ? this.player.position : null; this.demo = this.style = this.back = null; return at; }
+  end() {
+    if (!this.back) return; const { player, app: { state, project } } = this, { rest, home, left } = this.back; this.demo = this.style = this.back = null; if (!project) return;
+    player.load(project); player.setLoop(state.looping ? state.loop : null); player.setPattern(state.mode === 'loop' ? state.pattern : null, state.clip); player.rest = rest; player.home = home; player.tell('seek'); if (this.view) this.view.scrollLeft = left;
+  }
+}

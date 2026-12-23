@@ -60,7 +60,7 @@ h1 { font: 600 19px/1 var(--tight); white-space: nowrap; margin-right: 6px; }
 #keyname { color: var(--dim); white-space: nowrap; }
 #volume-box { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); } #volume { width: 96px; } #volume-icon { display: inline-flex; }
 
-body.own #side { display: none; } @media (max-width: 1000px) { #new-song { display: none; } }
+body.own #side { display: none; } @media (max-width: 1000px) { #new-song span { display: none; } }
 #tabs { display: none; margin: 8px 12px 0; } #tabs button { flex: 1; }
 #room { flex: 1 1 0; min-height: 0; display: flex; position: relative; }
 main { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: minmax(120px, var(--share, 54fr)) 9px auto minmax(120px, var(--rest, 46fr)); padding: 8px 8px 8px; }

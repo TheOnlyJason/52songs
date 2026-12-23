@@ -9,6 +9,7 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 | `picker.js` | the dialog in which a sound is chosen (from `app.sounds`) |
 | `songs.js` | songs of one's own: the dialog in which one begins, and their part of the song menu (`app.songs`) |
 | `groove.js` | ideas, all from a seed: `surprise` (one row), `newBeat` (a kit), `vary` (a loop that varies itself), `tapper` (tempo from taps) |
+| `preview.js` | plays a style before it is a song: the page's own player gets the style as its project and the open song back afterwards |
 | `styles.js` | the 16 styles to start from, as text one can read, and `build()`, which makes a project of one in any key, tempo and meter |
 | `voices.js` | the sounds of the styles; `needs.json` lists what the page has to load for them |
 | `style.css` | its looks; `.narrow` is the phone layout |
