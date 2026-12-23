@@ -1,6 +1,6 @@
 // The places where the tools live. A tool says what it is and gets a place; it never touches the page around it.
 //   side(tool)   a panel at the right edge:            {id, name, short?, icon, order, open(host) -> {shown?(), hidden?()}}
-//   desk(panel)  a panel in the place of the piano roll: {id, name, order, open(host) -> view}, see class Board
+//   desk(panel)  a panel in the place of the piano roll: {id, name, short?: the name on a phone on its side, order, open(host) -> view}, see class Board
 //   stage(what)  the whole window, for a while:         {name, open(host) -> {closed?()}}
 import { $, icon } from './ui.js';
 
@@ -55,7 +55,7 @@ export class Shell {
   }
   tabs() {
     const all = this.sorted(this.desks), { desk, panel } = this.app.state, strip = $('#desks'); strip.hidden = all.length < 2;
-    const tab = (d, on, go) => { const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.v = d.id; b.textContent = d.name; b.setAttribute('aria-selected', String(on)); b.setAttribute('aria-controls', d.el?.id || d.id); b.tabIndex = on ? 0 : -1; b.onclick = go; return b; };
+    const tab = (d, on, go) => { const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.v = d.id; b.textContent = d.name; if (d.short) { b.dataset.short = d.short; b.setAttribute('aria-label', d.name); } b.setAttribute('aria-selected', String(on)); b.setAttribute('aria-controls', d.el?.id || d.id); b.tabIndex = on ? 0 : -1; b.onclick = go; return b; };
     strip.replaceChildren(...all.map(d => tab(d, d.id === desk, () => this.go(d.id)))); $('#tabs').replaceChildren(tab({ id: 'song', name: 'Song' }, panel === 'song', () => this.app.set({ panel: 'song' })), ...all.map(d => tab(d, panel === d.id, () => this.go(d.id))));
   }
   /** the whole window for one thing; returns a function that closes it */

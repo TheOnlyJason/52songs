@@ -17,11 +17,13 @@ export class Rack extends Board {
     super(host, app); host.classList.add('rack'); Object.assign(this, { section: 0, page: 0, bars: +kept('bars') || 1, size: kept('size') || '16', brush: 'x', chase: kept('chase') === '1', cur: null, col: 0, fold: new Map(), rows: [], cols: [], touched: 0, copied: null, week: null });
     this.bar = el('div', 'tools'); this.list = el('div', 'rows'); this.list.tabIndex = -1; host.append(this.bar, this.list); this.scroll = this.list; this.toolbar(); this.hands();
     app.on(what => { if (what.has('week')) this.fresh(); if (!host.hidden && ['project', 'clip', 'side', 'week', 'desk', 'mode'].some(k => what.has(k))) this.draw(); });
-    app.on(what => { if (what.has('clip') && !this.mine) this.look(app.index.clips.get(app.state.clip)); }); this.fresh();
+    app.on(what => { const now = app.state.clip, fresh = now !== this.known; this.known = now; if (what.has('clip') && fresh && !what.has('week') && !this.mine) {   // (every edit tells of 'clip', too)
+      const c = app.index.clips.get(app.state.clip), t = c && M.trackOf(this.p, c.id); if (t && this.cur?.track !== t.id) { this.cur = this.first(t); this.seek = true; } this.look(c); } }); this.fresh();
   }
   get p() { return this.app.project; }
   /** another song: at the section where the playhead or the open block is */
-  fresh() { const { app } = this; this.cur = null; this.copied = null; this.fold = new Map(); this.section = this.page = 0; if (!this.p) return; this.look(app.index.clips.get(app.state.clip)); }
+  fresh() { const { app } = this; this.known = app.state.clip; this.cur = null; this.copied = null; this.fold = new Map(); this.section = this.page = 0; if (!this.p) return; const kit = this.p.tracks.find(t => t.kind === 'drums' && t.role !== 'fx') || this.p.tracks[0]; if (kit) this.cur = this.first(kit); this.seek = true; if (app.spot !== null) this.go(app.spot); else this.look(app.index.clips.get(app.state.clip)); }
+  first(t) { return { track: t.id, row: t.kind === 'drums' ? 0 : null }; }
   /** go to where this block plays, unless it plays in the view already */
   look(c) { if (!c || !this.p) return; const v = this.view; if (c.t < v.from + v.step * v.count - 1e-3 && c.t + c.len > v.from + 1e-3) return; this.go(c.t); }
   /** show the bar in which this beat lies */
@@ -31,7 +33,7 @@ export class Rack extends Board {
   get narrow() { const w = this.host.clientWidth; return w < 640 || (matchMedia('(pointer: coarse)').matches && w < 900); }
   get grid() { return R.sizeOf(this.p, this.size); }
   /** bars side by side: one where two would be too fine to aim at */
-  get wide() { const n = this.p.bar / this.grid.beats; return this.narrow || n * 2 > 48 ? 1 : this.bars; }
+  get wide() { const n = this.p.bar / this.grid.beats; return this.narrow || n * 2 > 48 || (matchMedia('(pointer: coarse)').matches && n * 72 > this.host.clientWidth - 260) ? 1 : this.bars; }
   get span() { return this.p.bar * this.wide; }
   get view() { const s = this.p.sections[Math.min(this.section, this.p.sections.length - 1)], step = this.grid.beats, from = M.round(s.t + this.page * this.span); return { from, step, count: Math.max(Math.round(Math.min(this.span, Math.max(s.t + s.len - from, step)) / step), 1) }; }
   get pages() { return Math.max(Math.ceil(this.p.sections[this.section].len / this.span - 1e-6), 1); }
@@ -42,10 +44,12 @@ export class Rack extends Board {
   fit() { if (this.host.clientWidth) this.draw(); }
   ask() { cancelAnimationFrame(this.tick); if (this.host.hidden || !this.p) return; this.shine(); if (this.app.player.playing) this.tick = requestAnimationFrame(() => this.ask()); }
   home() { this.fresh(); if (!this.host.hidden) this.draw(); }
+  /** the beat in view that is the same place of the loop as this one: a loop of one bar shows its light in every round */
+  here(at, v) { if (at >= v.from && at < v.from + v.step * v.count) return at; const t = this.cur?.track, a = t && R.blockAt(this.p, t, v.from), b = a && R.blockAt(this.p, t, at); return b?.q === a?.q && b ? v.from + (((b.local - a.local) % a.q.len) + a.q.len) % a.q.len : at; }
   /** the steps that sound now */
   shine() {
     const at = this.app.spot, on = this.app.player.playing && at !== null; if (on && performance.now() - this.touched > 8000) { const i = R.sectionAt(this.p, at), w = this.view; if (i !== this.section || (this.chase && (at < w.from - 1e-3 || at >= w.from + w.step * w.count))) { if (i !== this.section || this.chase) { this.section = i; this.page = this.chase ? Math.max(Math.floor((at - this.p.sections[i].t) / this.span + 1e-6), 0) : 0; this.draw(); } } }
-    const v = this.view, k = on ? Math.floor((at - v.from) / v.step + 1e-3) : -1, now = k >= 0 && k < v.count ? k : -1; if (now === this.now) return; for (const e of this.cols[this.now] || []) e.classList.remove('now'); for (const e of this.cols[now] || []) e.classList.add('now'); this.now = now;
+    const v = this.view, k = on ? Math.floor((this.here(at, v) - v.from) / v.step + 1e-3) : -1, now = k >= 0 && k < v.count ? k : -1; if (now === this.now) return; for (const e of this.cols[this.now] || []) e.classList.remove('now'); for (const e of this.cols[now] || []) e.classList.add('now'); this.now = now;
   }
 
   // ---- the tools above the rows
@@ -58,7 +62,7 @@ export class Rack extends Board {
     this.swing = el('label', 'slide swing'); this.swing.title = 'Swing: every second 16th comes later, in the whole song'; this.swing.innerHTML = '<span>Swing</span><input type="range" min="0" max="1" step="0.01" aria-label="Swing"><output></output>'; const s = this.swing.children[1]; s.oninput = () => app.edit('swing', p => R.setSwing(p, +s.value), { merge: 'swing' }); s.ondblclick = () => app.edit('swing off', p => R.setSwing(p, 0));
     this.fill = el('button', '', 'Fill'); this.fill.title = 'Fill the chosen row'; this.fill.onclick = e => this.need() && under(e.currentTarget, this.fillMenu()); this.left = button('ic', 'The chosen row one step earlier', icon('down')); this.right = button('ic', 'The chosen row one step later', icon('down')); this.left.classList.add('left'); this.right.classList.add('right'); this.left.onclick = () => this.shift(-1); this.right.onclick = () => this.shift(1);
     this.add = el('button', 'add'); this.add.innerHTML = `${icon('plus')}<span>Add</span>`; this.add.setAttribute('aria-label', 'Add a sound'); this.add.onclick = e => under(e.currentTarget, this.addMenu());
-    const place = el('div', 'group place'), look = el('div', 'group look'), row = el('div', 'group tool-row'); place.append(this.part, this.back, this.where, this.on, this.follow); look.append(this.many, this.fine); row.append(this.fill, this.left, this.right); bar.append(place, look, this.level, this.swing, row, el('span', 'gap'), this.add);
+    const place = el('div', 'group place'), look = el('div', 'group look'), row = el('div', 'group tool-row'), more = el('div', 'hits'); place.append(this.part, this.back, this.where, this.on, this.follow); look.append(this.many, this.fine); row.append(this.fill, this.left, this.right); more.append(look, this.level, row, this.swing); bar.append(place, more, el('span', 'gap'), this.add);
   }
   partMenu() {
     const { app, p } = this, i = this.section, s = p.sections[i], off = app.readOnly;
@@ -94,7 +98,7 @@ export class Rack extends Board {
       if (ok) { this.open(beat); if (to !== '-') this.taste(r.track, r.row, beat); } this.col = k; return ok; };
     this.set = set; const state = (r, k) => r.now?.[k] || '-', start = (c, e, loud) => { const was = state(c.r, c.k), brush = loud ? 'X' : this.brush, to = was === '-' || (was !== brush && (brush !== 'x' || loud)) ? brush : '-'; pull = { r: c.r, to, key: `rack${++serial}`, last: c.k, id: e.pointerId }; set(c.r, c.k, to, pull.key); };
     list.addEventListener('pointerdown', e => {
-      const row = e.target.closest('.rr'); if (row) { const r = this.rows[+row.dataset.r]; if (r && r.kind !== 'kit' && (this.cur?.track !== r.track || this.cur?.row !== r.row)) { const small = this.narrow && r.kind === 'drum'; this.choose({ track: r.track, row: r.row }); if (small) { pull = null; return; } } } const c = cell(e.target); if (!c || c.r.kind !== 'drum') return; this.touch();
+      const row = e.target.closest('.rr'); if (row) { const r = this.rows[+row.dataset.r]; if (r && r.kind !== 'kit' && (this.cur?.track !== r.track || this.cur?.row !== r.row)) { const small = this.narrow && r.kind === 'drum'; this.choose({ track: r.track, row: r.row }); if (small) { pull = null; return; } } } const c = cell(e.target); if (!c || c.r.kind !== 'drum') return; this.touch(); this.finger = e.pointerType === 'mouse' ? 0 : performance.now();
       if (e.button === 2 || (e.button === 0 && e.ctrlKey && CMD === 'Cmd')) return; if (e.button) return; if (e.pointerType === 'mouse') { e.preventDefault(); start(c, e, e.shiftKey); return; }
       pull = { wait: c, x: e.clientX, y: e.clientY, id: e.pointerId }; clearTimeout(held); held = setTimeout(() => { if (pull?.wait) { pull = null; const w = state(c.r, c.k); set(c.r, c.k, w === '-' ? 'X' : NEXT[w], `rack${++serial}`); navigator.vibrate?.(8); } }, 420);   // a finger that rests: loud, soft, usual
     });
@@ -102,7 +106,7 @@ export class Rack extends Board {
     addEventListener('pointermove', e => { if (!pull || e.pointerId !== pull.id) return; if (pull.wait) { if (Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 9) return; clearTimeout(held); const c = pull.wait; if (Math.abs(e.clientX - pull.x) < Math.abs(e.clientY - pull.y)) { pull = null; return; } start(c, e); } pull.r = this.rows.find(r => r.key === pull.r.key) || pull.r; over(e); });
     addEventListener('pointerup', e => { clearTimeout(held); if (!pull || e.pointerId !== pull.id) return; if (pull.wait) { const c = pull.wait; start(c, e); } pull = null; }); addEventListener('pointercancel', () => { clearTimeout(held); pull = null; });
     list.addEventListener('click', e => { const c = cell(e.target); if (c && !e.detail && c.r.kind === 'drum') { this.choose({ track: c.r.track, row: c.r.row }); const w = state(c.r, c.k); set(c.r, c.k, w === '-' ? this.brush : '-', `rack${++serial}`); } });
-    list.addEventListener('contextmenu', e => { const c = cell(e.target); e.preventDefault(); if (e.pointerType === 'touch' || (e.button !== 2 && e.detail === undefined)) return; if (c && c.r.kind === 'drum') { this.choose({ track: c.r.track, row: c.r.row }); const w = state(c.r, c.k); return void set(c.r, c.k, w === '-' ? 'X' : NEXT[w], `rack${++serial}`); } const row = e.target.closest('.rr'); if (row && !matchMedia('(pointer: coarse)').matches) this.app.menu(this.rowMenu(this.rows[+row.dataset.r]), e.clientX, e.clientY); });
+    list.addEventListener('contextmenu', e => { const c = cell(e.target); e.preventDefault(); if (e.pointerType === 'touch' || performance.now() - (this.finger || -1e4) < 2500) return; if (c && c.r.kind === 'drum') { this.choose({ track: c.r.track, row: c.r.row }); const w = state(c.r, c.k); return void set(c.r, c.k, w === '-' ? 'X' : NEXT[w], `rack${++serial}`); } const row = e.target.closest('.rr'); if (row && !matchMedia('(pointer: coarse)').matches) this.app.menu(this.rowMenu(this.rows[+row.dataset.r]), e.clientX, e.clientY); });
   }
   key(e) {
     const mod = e.ctrlKey || e.metaKey, low = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key], r = this.row;
@@ -189,7 +193,8 @@ export class Rack extends Board {
       }
     });
     const bar = barOf(v.from, p), wide = this.wide, end = Math.min(bar + wide - 1, barOf(s.t + s.len - 0.01, p)), all = Math.ceil(s.len / p.bar - 1e-6); this.part.innerHTML = `<span></span>${icon('down')}`; this.part.firstChild.textContent = s.name; this.where.textContent = `${end > bar ? `Bars ${bar}-${end}` : `Bar ${bar}`}`; this.where.title = `${s.name} has ${count(all, 'bar')}`; this.back.disabled = !this.page && !this.section; this.on.disabled = this.page >= this.pages - 1 && this.section >= p.sections.length - 1; this.follow.setAttribute('aria-pressed', String(this.chase));
-    const one = Math.round(p.bar / this.grid.beats); this.many.children[0].textContent = one; this.many.children[1].textContent = one * 2; this.many.hidden = narrow || one * 2 > 48; this.many.show(); this.fine.innerHTML = `<span>${this.grid.label}</span>${icon('down')}`; this.level.show(); const sw = this.swing.children[1], sv = p.swing || 0; if (document.activeElement !== sw || +sw.value !== sv) sw.value = sv; this.swing.children[2].textContent = per(sv); sw.setAttribute('aria-valuetext', per(sv)); const off = app.readOnly; for (const b of [this.fill, this.left, this.right, this.add, sw]) b.disabled = off; this.shine();
+    const one = Math.round(p.bar / this.grid.beats); this.many.children[0].textContent = one; this.many.children[1].textContent = one * 2; this.many.hidden = narrow || one * 2 > 48 || (matchMedia('(pointer: coarse)').matches && one * 72 > this.host.clientWidth - 260); this.many.show(); this.fine.innerHTML = `<span>${this.grid.label}</span>${icon('down')}`; this.level.show(); const sw = this.swing.children[1], sv = p.swing || 0; if (document.activeElement !== sw || +sw.value !== sv) sw.value = sv; this.swing.children[2].textContent = per(sv); sw.setAttribute('aria-valuetext', per(sv)); const off = app.readOnly; for (const b of [this.fill, this.left, this.right, this.add, sw]) b.disabled = off; this.shine();
+    if (this.seek) { this.seek = false; const i = this.rows.findIndex(r => r.track === this.cur?.track && r.row === this.cur.row), r = this.rows[i]; if (r) list.scrollTop = (this.rows[i - 1]?.kind === 'kit' ? this.rows[i - 1] : r).el.offsetTop - list.offsetTop - 4; }
   }
   picture(r, t, v) {
     const c = r.pic.firstChild, W = r.pic.clientWidth, H = r.pic.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!W) return; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); const end = v.from + v.step * v.count, X = b => (b - v.from) / (end - v.from) * W, notes = R.playing(this.p, r.track, v.from, end);
@@ -199,5 +204,5 @@ export class Rack extends Board {
 }
 
 export function install(app) {
-  app.shell.desk({ id: 'rack', name: 'Channel Rack', order: 20, open: host => app.rack = new Rack(host, app) });
+  app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, open: host => app.rack = new Rack(host, app) });
 }
