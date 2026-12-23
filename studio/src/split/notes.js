@@ -29,7 +29,7 @@ function tuning(list) {
 }
 const median = l => [...l].sort((p, q) => p - q)[l.length >> 1];
 
-export function notes({ pitch, level }, { least = 0.06, rise = 4, sung = true } = {}) {
+export function notes({ pitch, level }, { least = 0.06, rise = 4, sung = true, quietest = sung ? 36 : 26 } = {}) {
   const T = pitch.length, out = [], K = Math.round(least * 100), RECENT = 25;
   const mid = new Float64Array(T); for (let t = 0; t < T; t++) if (pitch[t]) mid[t] = median(pitch.slice(Math.max(t - 3, 0), t + 4).filter(Boolean));
   const attack = new Uint8Array(T); for (let t = 4; t < T - 3; t++) { const up = level[t + 2] - Math.min(level[t - 1], level[t - 2], level[t - 3], level[t - 4]), step = level[t + 1] - level[t - 1]; if (up > rise && step >= level[t] - level[t - 2] && step >= level[t + 2] - level[t]) attack[t] = 1; }
@@ -47,6 +47,7 @@ export function notes({ pitch, level }, { least = 0.06, rise = 4, sung = true } 
   for (let i = out.length - 1; i >= 0; i--) { const o = out[i], l = out[i - 1], r = out[i + 1], len = o.to - o.t; if (len < 22 && r && r.t - o.to < 4 && r.p - o.p > 8.5 && (!l || l.p - o.p > 8.5 || o.t - l.to > 10) || len < 11 && r && r.t - o.to < 2 && Math.abs(r.p - o.p) <= 2.4 && !struck(r.t)) { r.t = o.t; out.splice(i, 1); } }
   // a wavering voice is one note; a bass that repeats its note in a full mix often shows no attack
   if (sung) for (let i = out.length - 1; i > 0; i--) { const l = out[i - 1], o = out[i]; if (o.t - l.to < 2 && !struck(o.t) && Math.abs(o.p - l.p) < 0.6) { l.p = (l.p * (l.to - l.t) + o.p * (o.to - o.t)) / (l.to - l.t + o.to - o.t); l.to = o.to; out.splice(i, 1); } }
+  // the same voice is up to 30 dB softer where its pitch misses the resonance of the vowel, most of all high up
   const off = tuning(out), loud = out.map(o => { let m = -200; for (let t = o.t; t < o.to; t++) m = Math.max(m, level[t]); return m; }), top = [...loud].sort((p, q) => q - p)[Math.floor(loud.length / 10)] ?? 0;
-  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: Math.round(o.p - off), p: o.p - off, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1) })).filter((_, i) => loud[i] > top - 26) };
+  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: Math.round(o.p - off), p: o.p - off, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1) })).filter((_, i) => loud[i] > top - quietest) };
 }
