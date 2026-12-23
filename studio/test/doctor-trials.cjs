@@ -1,5 +1,4 @@
-// node studio/test/doctor-trials.cjs [part of [words]]   the proof of the Mix Doctor: faults of every kind and strength put into both finished songs, rendered by the real engine and checked as in the page.
-// Per case: found or missed, false alarms, every fix rendered and measured again, and "Fix everything" measured again. part of: "0/3" = the first of three shares (run three at the same time: about 12 minutes); words: only cases whose name matches. QUICK=1: mixes with faults without the look at all sections.
+// Too slow for all.sh (three shares at once: about 12 minutes). QUICK=1 leaves out the look at all sections for mixes with faults.
 const { open } = require('./page.cjs'), { cases } = require('./doctor-faults.cjs'); const [, , share = '0/1', words = '.'] = process.argv, [k, of] = share.split('/').map(Number), mine = cases.filter(c => new RegExp(words).test(c.name)).filter((_, i) => i % of === k);
 (async () => {
   let t = null, bad = 0; const sum = { cases: 0, missed: 0, alarms: 0, fixes: 0, none: 0, mended: 0, left: 0 }; for (const [i, c] of mine.entries()) {

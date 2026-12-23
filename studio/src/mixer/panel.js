@@ -76,7 +76,7 @@ export class Mixer extends Board {
   nudge(id, by) { const v = F.channelOf(this.p, id).vol ?? 1, w = v * 10 ** (by / 20); this.volume(id, v < 0.0011 ? (by > 0 ? 0.01 : 0) : w < 0.0011 ? 0 : w); }
   pull(id, f) {
     let d = null; const now = () => F.channelOf(this.p, id).vol ?? 1;
-    f.addEventListener('pointerdown', e => { if (e.button) return; d = { y: e.clientY, x: place(now()), h: Math.max(f.clientHeight - 26, 40), far: false }; f.setPointerCapture(e.pointerId); f.focus({ preventScroll: true }); });
+    f.addEventListener('pointerdown', e => { if (e.button) return; d = { y: e.clientY, x: place(now()), h: Math.max(f.clientHeight - 26, 100), far: false }; f.setPointerCapture(e.pointerId); f.focus({ preventScroll: true }); });
     f.addEventListener('pointermove', e => { if (!d) return; const by = (d.y - e.clientY) / (d.h * (e.shiftKey ? 5 : 1)); if (!d.far && Math.abs(d.y - e.clientY) < 3) return; d.far = true; let v = value(d.x + by); if (Math.abs(dbOf(v)) < 0.25 && !e.shiftKey) v = 1; if (v !== now()) this.volume(id, v); });
     const end = () => { d = null; }; f.addEventListener('pointerup', end); f.addEventListener('pointercancel', end); f.addEventListener('dblclick', () => this.volume(id, 1, null));
     f.addEventListener('keydown', e => { const by = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 3, PageDown: -3 }[e.key]; if (by) this.nudge(id, by); else if (e.key === 'Home') this.volume(id, 1); else if (e.key === 'End') this.volume(id, 0); else if (/^[ms]$/i.test(e.key) && id !== MIX && !e.ctrlKey && !e.metaKey) this.flip(id, e.key.toLowerCase() === 'm' ? 'mute' : 'solo'); else return; e.preventDefault(); e.stopPropagation(); });
