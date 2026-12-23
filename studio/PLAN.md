@@ -267,6 +267,24 @@ Own: `src/jam/`. In their words:
 
 **For the person.** Everything they read, in the page and in your messages, is in plain words: no jargon, no code, no file names; sentence case, no exclamation marks, no emoji; bars count from 1. A message says what happened and what can be done. Say honestly what does not work and what nobody could check (nobody here can listen: say "measured", not "sounds good").
 
+**One word for one thing**, in everything the person reads:
+
+| word | for | not |
+|---|---|---|
+| song | the whole | project, track |
+| section | a stretch of the song with a name | part |
+| block | what lies on the timeline | clip, place |
+| loop | the notes that a block plays; several blocks can play one loop | pattern |
+| instrument | a row of the timeline | track, channel |
+| sound | what an instrument sounds like | preset, sample, patch |
+| recording | sound from a microphone or a file | audio, sound file (only where a file is chosen) |
+| note, hit, step | in the piano roll; of a drum; a field in the Channel Rack | event |
+| change | what a tool did to the song, to keep or take back | take (only in the name Take Diff, and for takes of a recording) |
+| hook | the section that people remember, whatever its name is; a section itself is called by its name, such as Chorus 2 | |
+| level | how loud a note or block is; volume is for an instrument and the song | velocity, gain |
+
+"Part" is what an instrument plays (a bass part). "Here" and "this one" need something that is visibly selected.
+
 **Code.** Plain ES modules, no build step, no dependencies in the page beyond what the build fetches (pinned, with checksum, licence noted). Chrome 120, Firefox 120, Safari 17. The style of the files that are there: short names, dense lines. Comments follow "Commenting rules" in `CLAUDE.md`: only the *why*, never the *what*; so no header that says what a file is for and no lines above a function that say what it does. How a part works belongs in its `README.md`. Older files still have such comments: they go when the code beside them is changed. No name of a model or of a tool that wrote it in code, comments, commits or files. `CLAUDE.md` has the rules of the repository.
 
 **The page** is served in a sandboxed frame: no `alert/confirm/prompt/print/window.open`, no `<a download>` (use `give()` in `main.js`), no service worker, no WebRTC, no requests to other hosts except Google Fonts (scripts also from cdnjs, jsDelivr npm, unpkg); web workers from own files or blobs. Sound, microphone and clipboard only from a click. Everything from files, the database or Claude goes in with `textContent`. localStorage and IndexedDB may throw. No sideways scrolling down to 360 px; touch targets about 44 px on touch screens; inputs 16 px on touch; text at least 13 px; visible focus; everything also with the keyboard; `prefers-reduced-motion`. One dark slate palette (variables in `style.css`).

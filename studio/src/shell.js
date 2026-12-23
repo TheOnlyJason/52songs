@@ -12,7 +12,7 @@ export class Board {
 }
 
 // the way a song is made: ask, find and bring in, put together, finish. A tool that is not named here comes after them, by its own order and short name
-const RAIL = [{ chat: 'Claude' }, { sounds: 'Sounds', jam: 'Jam', record: 'Record', split: 'Stems' }, { arrange: 'Arrange', tune: 'Pitch' }, { doctor: 'Doctor', takes: 'Takes' }, { brain: 'Brain' }], NAMES = Object.assign({}, ...RAIL), PLACES = Object.keys(NAMES), group = id => RAIL.findIndex(g => id in g);
+const RAIL = [{ chat: 'Claude' }, { sounds: 'Sounds', jam: 'Jam', record: 'Record', split: 'Stems' }, { arrange: 'Arrange', tune: 'Pitch' }, { doctor: 'Doctor', takes: 'Changes' }, { brain: 'Brain' }], NAMES = Object.assign({}, ...RAIL), PLACES = Object.keys(NAMES), group = id => RAIL.findIndex(g => id in g);
 
 export class Shell {
   constructor(app) {
@@ -51,7 +51,7 @@ export class Shell {
       let b = old.get(t.id); if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.v = t.id; b.innerHTML = icon(t.icon || t.id); const s = document.createElement('span'); s.textContent = NAMES[t.id] || t.short || t.name; b.append(s); b.title = t.name; b.onclick = () => this.toggle(t.id); }
       b.classList.toggle('new', i > 0 && group(t.id) !== group(all[i - 1].id)); b.setAttribute('aria-pressed', String(t.id === now)); return b;
     });
-    if (list.length !== el.children.length || list.some((b, i) => el.children[i] !== b)) el.replaceChildren(...list); this.edges(); const on = now && list.find(b => b.dataset.v === now); if (on && now !== this.seen) on.scrollIntoView({ block: 'nearest', inline: 'center' }); this.seen = now;
+    if (list.length !== el.children.length || list.some((b, i) => el.children[i] !== b)) el.replaceChildren(...list); this.edges(); const on = now && list.find(b => b.dataset.v === now); if (on && now !== this.seen) on.scrollIntoView({ block: 'center', inline: 'center' }); this.seen = now;
   }
   /** a strip that is longer than its place fades out where it goes on */
   edges() { const el = $('#rail'), row = el.scrollWidth > el.clientWidth + 2, at = row ? el.scrollLeft : el.scrollTop, left = row ? el.scrollWidth - el.clientWidth - at : el.scrollHeight - el.clientHeight - at; el.classList.toggle('before', at > 2); el.classList.toggle('after', left > 2); el.classList.toggle('row', row); }
