@@ -99,6 +99,36 @@ A sentence needs enough cases to be more than chance (at least 90 % sure), so th
 their own: `habitList` -> `[{id, text, evidence, sure, by?: 'you'}]`, `forget(id)`, `forget(id, true)`, `state('I like dry vocals')`. What they wrote themselves comes first and weighs most.
 Kept in the browser (`52songs-studio/habits`) and at `data/users/<id>/habits` in the page's database, which only that person can read; two devices are put together, and what was forgotten on one is forgotten on both.
 
+## A guide song
+
+A song the person loves, measured once: `app.brain.guide`, or null. It is kept with the project (`project.brain.guide`), so it is there on every device and Undo knows it. The recording itself is never kept,
+and nothing in here lets anybody play its melody, words or beat again. Read it through `app.brain.guide` (or `guideOf(project)` in `guide.js`): that one is checked and complete. A field is null when it was not clear.
+
+```js
+app.brain.guide = {
+  v: 1, name: 'My favourite', at: 1766520000000, seconds: 187.3,
+  bpm: 104, bpmSure: 0.8, others: [52, 208],     // sure 0..1; others: tempos that could be meant instead. bpm null: no steady beat
+  steady: 0.95,                                  // 1: one tempo from beginning to end; below 0.5 bars are only rough
+  bar: 4,                                        // beats of a bar, taken from the open song
+  first: 0.52,                                   // the second at which the first bar begins
+  key: 'F# minor', keySure: 0.6,
+  loud: -9.8, peak: -0.1, range: 5.2,            // LUFS of the whole song (frames of 46 ms), dBFS, dB between its quiet and its loud parts
+  tone: { rumble, low, mud, warm, body, bite, air, top, bright },   // shares of the power, the zones of doctor/measure.js; bright = top / warm
+  bands: [39 numbers],                           // dB of every band of doctor/ear.js against the whole, as heard: balance only, not level
+  wide: 0.21, wideLow: 0.02,                     // share of the sound that differs left and right (0 mono, 0.5 as much as in the middle), and the same below 200 Hz
+  hook: { loud: -8.9, tone, bands, wide },       // the same for its strongest section
+  drums: { busy: 3.1, low: 1.4, swing: 0.56, sure: 0.7 },   // how many clear onsets in a beat, low ones (kick, bass) in a beat; swing: where the off-beat 8th or 16th falls, 0.5 straight to 0.67 triplet, null when unclear
+  sections: [{ from: 0.52, to: 18.98, at: 1, bars: 8, kind: 'intro', sure: 0.5, energy: 0.42, loud: -14.1, same: 0 }],
+  curve: [0.31, 0.33, ...],                      // energy of every bar
+}
+```
+
+- `sections[i]`: seconds, first bar (from 1) and bars. `kind` as in `facts.sections` (`intro verse pre hook bridge break outro other`), a guess from level and repetition, `sure` 0..1. `same`: sections with the same number sound alike.
+- `energy` and `curve` are amplitudes against the loudest section (0.5 = 6 dB less), the same scale as `facts.sections[i].energy`, so the two can be laid over each other.
+- "Shape like": `sections` and `curve`. "Balance like": `hook.bands` or `hook.tone` against the open song's hook; `loud` for the level. "Groove like": `drums` and nothing more: it says how busy and how swung, not where the hits are.
+
+`app.brain.learnFrom(file, {on, signal})` measures a file and keeps the result; `app.brain.setGuide(null)` lets it go.
+
 ## What was measured, what stands out, what is different
 
 ```js
