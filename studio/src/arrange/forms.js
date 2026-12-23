@@ -3,11 +3,11 @@ import { isOwn } from './build.js';
 
 const F = (kind, name, secs, opt = 0, more = {}) => ({ kind, name, secs, opt, ...more });
 export const FORMS = [
-  { id: 'pop', name: 'Pop song', about: 'Verses, a build and a big chorus three times', seconds: 165, parts: [F('intro', 'Intro', 10), F('verse', 'Verse 1', 24), F('pre', 'Pre-Chorus 1', 10, 2), F('hook', 'Chorus 1', 22), F('verse', 'Verse 2', 22, 4), F('pre', 'Pre-Chorus 2', 10, 2), F('hook', 'Chorus 2', 22), F('bridge', 'Bridge', 16, 3), F('hook', 'Chorus 3', 24, 5), F('outro', 'Outro', 8)] },
+  { id: 'pop', name: 'Pop song', about: 'Verses, a build and a big chorus three times', seconds: 165, parts: [F('intro', 'Intro', 8), F('verse', 'Verse 1', 21), F('pre', 'Pre-Chorus 1', 9, 2), F('hook', 'Chorus 1', 22), F('verse', 'Verse 2', 22, 4), F('pre', 'Pre-Chorus 2', 10, 2), F('hook', 'Chorus 2', 22), F('bridge', 'Bridge', 16, 3), F('hook', 'Chorus 3', 24, 5), F('outro', 'Outro', 8)] },
   { id: 'hiphop', name: 'Hip-hop', about: 'The hook comes early, long verses with room for a voice', seconds: 150, parts: [F('intro', 'Intro', 10), F('hook', 'Hook 1', 20), F('verse', 'Verse 1', 34), F('hook', 'Hook 2', 20), F('verse', 'Verse 2', 30, 3), F('break', 'Breakdown', 10, 1), F('hook', 'Hook 3', 22, 4), F('outro', 'Outro', 10)] },
   { id: 'club', name: 'Club', about: 'Layer by layer to two drops', seconds: 180, parts: [F('intro', 'Intro', 15), F('verse', 'Groove', 30, 3), F('pre', 'Build 1', 14), F('hook', 'Drop 1', 30), F('break', 'Breakdown', 22), F('pre', 'Build 2', 14), F('hook', 'Drop 2', 32), F('outro', 'Outro', 24)] },
   { id: 'festival', name: 'Festival', about: 'Quiet, a long build-up, silence, then the drop', seconds: 165, parts: [F('intro', 'Intro', 14), F('break', 'Breakdown 1', 20), F('pre', 'Build 1', 20), F('hook', 'Drop 1', 28), F('break', 'Breakdown 2', 22, 3), F('pre', 'Build 2', 20, 3), F('hook', 'Drop 2', 30, 3), F('outro', 'Outro', 10)] },
-  { id: 'ballad', name: 'Slow burn', about: 'Begins with almost nothing and grows until the last chorus', seconds: 180, parts: [F('intro', 'Intro', 12), F('verse', 'Verse 1', 28), F('hook', 'Chorus 1', 24), F('verse', 'Verse 2', 26, 3), F('hook', 'Chorus 2', 24, 3), F('bridge', 'Bridge', 18, 2), F('hook', 'Chorus 3', 28), F('outro', 'Outro', 14)] },
+  { id: 'ballad', name: 'Slow burn', about: 'Begins with almost nothing and grows until the last chorus', seconds: 180, parts: [F('intro', 'Intro', 8), F('verse', 'Verse 1', 22), F('hook', 'Chorus 1', 24), F('verse', 'Verse 2', 26, 3), F('hook', 'Chorus 2', 24, 3), F('bridge', 'Bridge', 18, 2), F('hook', 'Chorus 3', 28), F('outro', 'Outro', 14)] },
   { id: 'loop', name: 'Laid-back', about: 'Flows along; parts come and go, nothing jumps out', seconds: 130, parts: [F('intro', 'Intro', 12), F('verse', 'Part A', 26), F('hook', 'Hook 1', 22), F('verse', 'Part B', 24, 3), F('break', 'Break', 12, 2), F('hook', 'Hook 2', 26), F('outro', 'Outro', 12)] },
   { id: 'clip', name: 'Short clip', about: 'Hook at once, for a video of 15 to 60 seconds', seconds: 30, parts: [F('intro', 'Intro', 4, 1), F('hook', 'Hook 1', 14), F('break', 'Break', 5, 2), F('hook', 'Hook 2', 12, 3), F('outro', 'Outro', 3)] },
 ];
@@ -78,7 +78,7 @@ function cast(M, form, s, list, i) {
   const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
-const LEVELS = { verse: 0.86, pre: 0.92, break: 0.86, outro: 0.86 };
+const LEVELS = { verse: 0.86, pre: 0.88, break: 0.86, outro: 0.86 };
 
 export function plan(p, { take, form, seconds, extras = true } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : formOf(form || suits(p, M)), list = fit(f, seconds || f.seconds, M, p);
