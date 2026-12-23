@@ -20,7 +20,7 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
     "supersonic-scsynth": ("0.104.0", "2/F1JfJIobrXvl7xt3nES1hQzfBh0yj5aXgkdNrXKtDo2alupn5LJXXpPvRClduBNCXLn7yGVtWtlO6H3tZkNg==",
         {"dist/supersonic.js": "engine/client/", "dist/osc_channel.js": "engine/client/", "dist/osc_fast.js": "engine/client/", "dist/osc_in_pump.js": "engine/client/", "dist/midi_event.js": "engine/client/", "dist/chunks/": "engine/client/chunks/", "dist/workers/": "engine/client/workers/", "LICENSE": "engine/LICENSE.txt", "COPYING": "engine/COPYING.txt"}),
     "supersonic-scsynth-core": ("0.104.0", "X43DFsS/8M+Jj+q93qKoyeeIFgPh9DKrW8SinPtESaTefhvsvLGT3WtO7PUwD8i5buuLXaN37x3dCP+mmjoQrA==",
-        {"wasm/clockwork-scsynth.wasm": "engine/core/wasm/clockwork-scsynth.bin", "workers/clockwork_audio_worklet.js": "engine/core/workers/"}),
+        {"wasm/clockwork-scsynth.wasm": "engine/core/wasm/clockwork-scsynth.txt", "workers/clockwork_audio_worklet.js": "engine/core/workers/"}),
     "@breezystack/lamejs": ("1.2.7", "6wc7ck65ctA75Hq7FYHTtTvGnYs6msgdxiSUICQ+A01nVOWg6rqouZB8IdyteRlfpYYiFovkf67dIeOgWIUzTA==",
         {"dist/lamejs.iife.js": "lame.js", "LICENSE": "lame-LICENSE.txt"}),
     "onnxruntime-web": ("1.31.1", "5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",   # runs the networks of Stem separation; MIT
@@ -58,10 +58,15 @@ def piano(out):
     with wave.open(out, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes(b[start:start + 2 * n])
 
 
+def as_text(path):
+    """base64: whoever the page is shared with gets text files, but not .bin or .flac"""
+    b = open(path, "rb").read(); open(path, "wb").write(base64.b64encode(b))
+
+
 def flac(source, name):
-    """half the size of a WAV and the same numbers. As .bin: a page shared outside the organisation may hold no .flac, and browsers know the format by its first bytes"""
-    out = os.path.join(VENDOR, "samples", name + ".bin")
-    if not os.path.exists(out): subprocess.run(["sox", source, "-b", "16", "-C", "8", "-t", "flac", out + ".part"], check=True); os.replace(out + ".part", out)
+    """half the size of a WAV and the same numbers"""
+    out = os.path.join(VENDOR, "samples", name + ".txt")
+    if not os.path.exists(out): subprocess.run(["sox", source, "-b", "16", "-C", "8", "-t", "flac", out + ".part"], check=True); as_text(out + ".part"); os.replace(out + ".part", out)
 
 
 def imports(path, seen):
@@ -94,7 +99,7 @@ def main():
         p = json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json"))); defs |= {"sonic-pi-" + k for k in p["scale"]}; samples |= set(p["samples"])
         songs.append(dict(week=p["week"], title=p["title"], genre=p["genre"], bpm=p["bpm"], key=p["key"], seconds=round(p["length"] * 60 / p["bpm"], 1)))
     os.makedirs(os.path.join(VENDOR, "samples"), exist_ok=True)
-    list(map(package, PACKAGES)); packed(os.path.join(VENDOR, "split/ort-wasm.bin")); packed(os.path.join(VENDOR, "engine/core/wasm/clockwork-scsynth.bin")); studio_split.main(os.path.join(VENDOR, "split"), CACHE)
+    list(map(package, PACKAGES)); packed(os.path.join(VENDOR, "split/ort-wasm.bin")); core = os.path.join(VENDOR, "engine/core/wasm/clockwork-scsynth.txt"); packed(core); as_text(core); studio_split.main(os.path.join(VENDOR, "split"), CACHE)
     open(os.path.join(VENDOR, "split/LICENSE-onnxruntime.txt"), "w").write(studio_split.LICENCE.split("\n\n", 1)[1].replace("(c) 2019-present, Deezer SA.", "(c) Microsoft Corporation"))
     defs = {k for k in defs if not re.match(r"sonic-pi-(fx_)?studio_", k)} | set(own); place = lambda k: own.get(k) or next(f for f in (os.path.join(SP, "synthdefs/compiled", k + ".scsyndef"), os.path.join(ST, "data/defs", k + ".scsyndef")) if os.path.exists(f))
     row = lambda k: json.dumps(k) + ":" + json.dumps(base64.b64encode(open(place(k), "rb").read()).decode())
@@ -102,11 +107,12 @@ def main():
     with concurrent.futures.ThreadPoolExecutor() as ex: list(ex.map(lambda n: flac(os.path.join(SP, "samples", n + ".flac"), n), samples))
     if "sonic-pi-piano" in defs: wav = os.path.join(CACHE, "mda_piano.wav"); piano(wav); flac(wav, "mda_piano")
     for f in glob.glob(os.path.join(VENDOR, "samples/*")):
-        if not f.endswith(".bin") or os.path.basename(f)[:-4] not in samples | {"mda_piano"}: os.remove(f)
+        if not f.endswith(".txt") or os.path.basename(f)[:-4] not in samples | {"mda_piano"}: os.remove(f)
     open(os.path.join(ST, "songs/index.json"), "w").write("[\n" + ",\n".join(json.dumps(s, ensure_ascii=False) for s in songs) + "\n]\n")
     shutil.rmtree(DIST, ignore_errors=True); shutil.copytree(os.path.join(ST, "src"), DIST, ignore=shutil.ignore_patterns("needs.json", "*.md"))
     shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor")); ahead()
-    if os.path.exists(old := os.path.join(DIST, "vendor/engine/core/wasm/clockwork-scsynth.wasm")): os.remove(old)   # from builds before it was packed
+    for old in ("wasm", "bin"):   # from builds before it was text
+        if os.path.exists(f := os.path.join(DIST, "vendor/engine/core/wasm/clockwork-scsynth." + old)): os.remove(f)
     files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
     print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")
     if max(map(os.path.getsize, files)) > 30e6: sys.exit("a file is too large to publish (32 MB)")

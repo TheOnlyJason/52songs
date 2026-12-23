@@ -2,15 +2,15 @@
 const h2 = require('http2'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), { execFileSync } = require('child_process');
 const { TYPES } = require('./page.cjs'), [dir = path.join(__dirname, '../dist'), ...only] = process.argv.slice(2);
 const LINES = { cable: { ms: 15, mbit: 80, cpu: 1 }, slow: { ms: 150, mbit: 1.6, cpu: 1 }, phone: { ms: 80, mbit: 9, cpu: 4, touch: true } }, sleep = ms => new Promise(r => setTimeout(r, ms));
-const WARM = /\.(js|css|json|html|txt)$/;
+const WARM = /\.(js|css|json|html|txt)$/, PLAIN = Boolean(process.env.PLAIN);   // PLAIN=1: a server that does not compress
 
 function serve(root, line, log) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'speed-')), key = `${d}/k.pem`, cert = `${d}/c.pem`; execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', key, '-out', cert, '-days', '2', '-subj', '/CN=localhost'], { stdio: 'ignore' });
   const srv = h2.createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }), packed = new Map(); fs.rmSync(d, { recursive: true }); let free = 0;
   srv.on('stream', async (s, h) => {
     s.on('error', () => {}); const u = decodeURIComponent(h[':path'].split('?')[0]), f = path.join(root, path.normalize(u === '/' ? '/index.html' : u)); await sleep(line.ms); if (s.destroyed) return; if (h[':method'] === 'HEAD') { s.respond({ ':status': 200 }); return s.end(); } if (!fs.existsSync(f)) { s.respond({ ':status': 404 }); return s.end(); }
-    if (!packed.has(f)) packed.set(f, WARM.test(f) ? zlib.gzipSync(fs.readFileSync(f), { level: 6 }) : fs.readFileSync(f)); const b = packed.get(f); log.push([u, b.length]);
-    s.respond({ ':status': 200, 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600', ...(WARM.test(f) ? { 'content-encoding': 'gzip' } : {}) });
+    if (!packed.has(f)) packed.set(f, WARM.test(f) && !PLAIN ? zlib.gzipSync(fs.readFileSync(f), { level: 6 }) : fs.readFileSync(f)); const b = packed.get(f); log.push([u, b.length]);
+    s.respond({ ':status': 200, 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600', ...(WARM.test(f) && !PLAIN ? { 'content-encoding': 'gzip' } : {}) });
     for (let i = 0; i < b.length && !s.destroyed; i += 8192) { const c = b.subarray(i, i + 8192); free = Math.max(free, performance.now()) + c.length * 8 / (line.mbit * 1000); const w = free - performance.now(); if (w > 1) await sleep(w); if (!s.destroyed) s.write(c); } s.end();
   });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ url: `https://127.0.0.1:${srv.address().port}/`, stop: () => srv.close() })));

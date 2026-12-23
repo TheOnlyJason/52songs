@@ -128,7 +128,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 tools and their styles (`tools.js`); when they are in, what Play will need (`warm()` in `engine.js`: the engine, the synths, the sounds of this song), unless the
 browser is told to save data. Browsers find modules one behind the other, so the build writes the list of all of them into `dist/index.html` (`ahead()` in
 `studio_build.py`): nobody has to keep it. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
-engine is packed (raw deflate) and Sonic Pi's samples are FLAC under the name `.bin`: half the size, the same numbers (`test/tools/sound-files.cjs`).
+engine is packed (raw deflate) and Sonic Pi's samples are FLAC, both as base64 in `.txt`, because `.bin` and `.flac` do not reach everybody the page is shared with:
+about half the size, the same numbers (`test/tools/sound-files.cjs`).
 While nothing happens nothing works or paints: `test/tools/rest.cjs` counts frames, timers and changes with every tool open.
 
 **Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);

@@ -84,7 +84,7 @@ section:focus-within { border-color: #0f1316; box-shadow: 0 0 0 1px #6f8390; }
 #split { cursor: row-resize; position: relative; touch-action: none; } #split::before { content: ""; position: absolute; inset: 3px calc(50% - 22px); border-radius: 2px; background: #54636d; } #split:hover::before { background: #8195a1; }
 @media (pointer: coarse) { main { grid-template-rows: minmax(120px, var(--share, 54fr)) 18px auto minmax(120px, var(--rest, 46fr)); } #split { z-index: 2; } #split::before { inset: 6px calc(50% - 30px); } #split::after { content: ""; position: absolute; inset: -13px 0; } }
 .tools { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: linear-gradient(#46535c, #3b4750); border-bottom: 1px solid var(--edge); box-shadow: inset 0 1px 0 #ffffff17; flex: none; --btn: 32px; }
-@media (pointer: coarse) { .tools { --btn: 42px; } }
+@media (pointer: coarse) { .tools { --btn: 42px; } #tool > header { --btn: 44px; } }
 .what { display: flex; align-items: center; gap: 8px; flex: 0 1 clamp(190px, 25vw, 340px); overflow: hidden; } .what i { width: 12px; height: 20px; border-radius: 3px; flex: none; background: var(--faint); }
 .what span, #loop-name { font: 600 16px/1.2 var(--tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .what small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 #loop-name { height: 30px; flex: 1 1 90px; width: 90px; padding: 0 6px; margin-left: -4px; border-radius: 4px; } #loop-name:hover, #loop-name:focus { background: var(--field); }
