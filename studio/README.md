@@ -60,7 +60,11 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   src,                                        first 10 characters of the sha1 of song.rb
   sections: [{name, t, len, hook?, i, k?, m?}],   i: which section of the original, k: which copy of it, m: 1 = moved by the person (all three given by the page)
   master:   [{fx, a, kd}],                    effects around the whole song, outermost first
-  samples:  {name: {dur, players}},           dur in seconds
+  samples:  {name: {dur, players}},           dur in seconds; more fields: `src` the file (or `own:<id>`, a file of the person's), `channels`,
+            `zones` for an instrument recorded note by note (player `studio_sampler`, stereo `studio_sampler2`): [{lo, hi, root, start, end}] = the stretch of
+            the file for these pitches and the pitch it was recorded at (a fraction puts it in tune), in seconds; may have `loop` [from, to], `gain`, `v` [from, to] only
+            for notes of this strength, `key` a drum of a kit, `tone` Hz, and how it dies away while held: `wait` s, then `fade` s down to `low` dB.
+            Saved songs carry their zones: a published instrument file never changes, a better one gets a new name (`src/zones.js`).
   scale:    {synth | "fx_name" | player: [arguments that are in beats and become seconds]},
   tracks:   [{id, name, role, kind: "notes"|"drums", color, rows?: [names of the drum rows],
               voices: [voice], fx: [unit], vol?, mute?, solo?, tr?}],
@@ -176,5 +180,6 @@ another song opens and comes back with its own.
 
 ## Licences
 
-The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0),
+The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0), recorded instruments cut out of
+the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
 lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
