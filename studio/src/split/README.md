@@ -10,8 +10,22 @@ Drop a song, get vocals, drums, bass and the rest as recordings on the timeline 
 | `net-worker.js` | one or more networks in onnxruntime (WebAssembly, one thread each) |
 | `core.js` | the arithmetic: spectrum, pieces, sharing out, back to sound. Pure |
 | `find.js` | tempo, first beat and bar, key, from the finished parts. Pure |
-| `notes.js`, `notes-worker.js` | one voice (a bass, a melody) into notes. Pure; the worker runs it beside the page |
+| `to-notes.js` | `toNotes(recording, {kind, signal})` listens in a worker, `onGrid(result, {bpm, at, step, key})` straightens. For every tool |
+| `listen.js`, `notes-worker.js` | melody, bass or beat? then the one that fits |
+| `notes.js` | one voice into notes. Pure |
+| `beats.js`, `beats-weights.js` | kick, snare and hat told apart. Pure; the weights come from `tools/studio_beats/train.py` |
+| `hear.js` | "Turn into notes" in the menu of a recording and in the panel |
+| `sections.js` | where a song changes: intro, chorus, parts, outro. Pure |
 | `place.js` | the parts as recordings in a project, their first bar on a bar line. Pure |
+
+What the modules give each other:
+
+- `split({left, right}, {want, per, like, onProgress, signal})` in `run.js` uses up `left` and `right` and gives `{files: {name: WAV file, 16 bit}, scale, took, found}`; `want`: names of stems, or `backing` (all but the vocals).
+  `scale` is how much quieter the files are than the song. `onProgress({stage: 'load' | 'start' | 'split' | 'listen', done: 0..1, left: seconds or null})`.
+- `find(parts, {per, rate, like})` in `find.js`: parts are `Int16Array`s, left and right in turn; `per` beats of a bar; `like` a tempo to prefer when it fits as well. Gives `{tempo: {bpm, first, sure, steady, others} or null, bar, key: {key, sure, others} or
+  null, start}`; `first`, `bar` (where the first bar begins) and `start` (the first sound) in seconds, `sure` and `steady` 0 to 1, `others` what could be meant instead.
+- `follow(x, n, range, rate)` in `notes.js`: `x(i)` gives a sample. Gives `{pitch, level, r: 100}`, 100 values a second, MIDI numbers with fractions (0: none) and dB. `notes()` makes `{off, notes: [{at, len, n, v}]}` of it, in seconds.
+- `placed`, `noted` and `onGrid` in `place.js` take a project and give a new one, or a beat. `at` is the beat where the recording begins and may lie before the song; `under` is the block that the parts come from and that falls silent.
 
 ## The model
 
@@ -51,8 +65,11 @@ first bar two beats off (the panel moves it by beats). Both songs keep a strict 
 
 ## Notes
 
-"Turn the bass into notes" and "Turn the melody into notes", in the panel and in the menu of a recording. The pitch 100 times a second by the YIN method (at which delay the sound repeats itself), the smoothest way through
-what every moment offers, cut into notes where the pitch or the level jumps; the notes lie where they were heard, not straightened. Right = the right note within 60 ms, against the notes of the songs, whole songs, F score:
+`toNotes({left, right?, rate}, {kind: 'auto' | 'tune' | 'bass' | 'drums', signal})` gives `{kind, sure, off, notes: [{at, len, n, p, v}], hits: [{at, v, drum}]}` in seconds (`p`: the pitch as sung, `off`: tuning beside 440 Hz);
+`onGrid()` gives the same lists with `t` and `l` in beats: the lag that all notes share is taken out, notes beside the key go to the nearest one in it.
+
+The pitch 100 times a second by the YIN method (at which delay the sound repeats itself), the smoothest way through what every moment offers, cut into notes where the pitch or the level jumps. In a song they go on the grid when most of
+them lie close to it, else they stay as played. Right = the right note within 60 ms, against the notes of the songs, whole songs, F score:
 
 | | this | basic-pitch (230 KB of weights, Apache-2.0) |
 |---|---|---|
@@ -64,6 +81,26 @@ what every moment offers, cut into notes where the pitch or the level jumps; the
 - The settings were chosen on these same two songs, so expect less elsewhere. basic-pitch hears several notes at once and was used as it comes, only with the range of notes limited; that costs it points here.
 - A lead inside the "rest" does not work (week 01: 50 %, week 12: 7 %), so it is not offered there.
 - **Real singing was not measured**: there were two recordings and no written notes for them. This and basic-pitch agree on little more than half of the notes (55 and 58 %): slides and vibrato make "the" note a matter of opinion.
+
+## Beats
+
+A strike is found by the rise of the level; a very small network (33 numbers in, 12 in the middle, 3 out, 3 KB) says kick, snare, hat or several at once. It learned from 15 real drum sounds bent in many ways, and from made-up drums and mouth sounds.
+
+| F score | kick | snare | hat |
+|---|---|---|---|
+| week 01, drums alone (toms and cymbals between) | 94 % | 87 % | 80 % |
+| week 01, split from the song | 70 % | 84 % | 75 % |
+| week 12, drums alone (no snare) | 100 % | - | 90 % |
+| week 12, split from the song | 15 % | - | 75 % |
+| real drum sounds it had not heard, mixed at random | about 90 % | about 82 % | about 92 % |
+
+**Real beatboxing and humming were not measured**: there were no recordings. Made-up humming (scoops, vibrato, late by up to 90 ms, out of tune by up to half a semitone) came out right in 868 of 868 notes, made-up mouth drums in
+over 99 %; both come from the same kind of generator the tool was built with, so that only shows that nothing is broken. Listening takes about 0.03 s for a second of sound (Node, 2.1 GHz).
+
+## Sections
+
+Four bars are compared with the next four (level and colour of each part, chords); borders like fours and eights. Each of the six choruses of both songs got its "Chorus", four within 3 s of where it begins, two 5 and 6 s off; of all borders 6 of 9 (week 01, 4 of 10 found were wrong) and 5 of 10 (week 12, 4 of 9 wrong),
+within 3 s. Tuned on these two songs. Only "Chorus" is a guess at a kind; what is unclear is called "Part".
 
 Looked at: SCNet (MIT, better on paper; its weights were not obtained), Open-Unmix (weights not reachable; the better set is for non-commercial use), Demucs (weights: research only).
 
