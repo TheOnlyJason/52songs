@@ -1,23 +1,16 @@
-// The judgement of the Mix Doctor: what was heard -> what is wrong with it, worst first, in words for the person. Pure.
-// The limits were set with the two finished songs (nothing to report) and with some sixty faults put into them on purpose (test/doctor-trials.cjs).
+// The limits lie between the two finished songs, which must stay silent, and the faults of test/doctor-faults.cjs. Run the trials after touching one.
 import { facts } from '../brain/facts.js';
 import { MIDDLES } from './ear.js';
 import { inZone, measure, quantile } from './measure.js';
 
-/** a frequency as one says it: 360, 1500 */
 export const nice = hz => { const u = hz < 100 ? 1 : hz < 1000 ? 10 : 100; return Math.round(hz / u) * u; };
-/** "Drums hiss", "Bass hisses": is the name a plural? */
 export const many = name => /[^s'’]s$/i.test(name.trim());
 const and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`, one = x => String(Math.round(x * 10) / 10);
-/** "the hook should hit hardest", typed by the person or written down by Claude */
 export const hardest = notes => (notes || []).some(n => /hook|chorus|drop|refrain/i.test(n.text) && /hard|loud|big|lift|punch|power|hit|stronger|huge/i.test(n.text) && !/\b(not|less|never|softer|quieter|n't)\b/i.test(n.text));
-/** the limits; `score` 0 = just at the limit, 1 = clearly wrong */
-export const LIMIT = { clash: 13.9, spoilt: 8, margin: -3, clear: 5.8, lift: 1.7, wished: 2.6, lost: 1.3, under: -27, press: 0.15, hard: 0.01, mud: 0.3, mudBody: 3.5, bite: 0.085, air: 0.06, bright: 0.02, rumble: 0.011, lean: 2, wide: 2, boomy: 0.82 };
-/** how far past its limit a fix has to bring what it is for */
+export const LIMIT = { clash: 13.9, spoilt: 8, margin: -3, clear: 5.8, lift: 1.7, wished: 2.6, lost: 1.3, under: -27, press: 0.15, hard: 0.01, mud: 0.3, mudBody: 3.5, bite: 0.085, air: 0.06, bright: 0.02, rumble: 0.011, lean: 2, wide: 2, boomy: 0.86 };
 const SPARE = { lost: 0.5, masked: 0.3 };
 const WEIGHT = { limiter: 1, masked: 1, boomy: 0.9, clash: 0.95, lift: 0.9, lopsided: 0.75, hollow: 0.75, mud: 0.7, harsh: 0.7, dull: 0.7, rumble: 0.55, lost: 0.5 };
 
-/** what is wrong, as numbers only: [{id, kind, key: which stretch, score, tracks, hz?, value, ...}]. Cheap: this is what a fix is tried against. strict: the kind that has to be past its limit by a margin, not just at it */
 export function weigh(p, heards, notes, strict) {
   const f = facts(p), out = [], add = (kind, key, score, more) => { if (score + (kind === strict ? SPARE[kind] ?? 0.15 : 0) > 0) out.push({ id: [kind, ...(more.tracks || []).slice(0, kind === 'lost' ? 1 : 0)].join(':'), kind, key, score: Math.max(Math.min(score, 3), 0.02), ...more }); }, L = LIMIT, M = heards.map(h => [h, measure(h, p, f)]), role = new Map(f.tracks.map(t => [t.id, t.part]));
   for (const [h, m] of M) {
@@ -26,9 +19,9 @@ export function weigh(p, heards, notes, strict) {
     if (l) add('masked', h.key, Math.max((L.margin - l.margin) / 5, (L.clear - l.clear) / 3), { tracks: [l.track, ...l.against.slice(0, 1)], hz: Math.round(MIDDLES[l.at]), value: l.margin, dark: l.dark });
     add('limiter', h.key, Math.max((s.mean - L.press) / 0.7, (s.hard - L.hard) * 15), { tracks: [], value: s.mean, hot: s.hot });
     if (t.around > 0.05 && loudest('mud', l?.track).length) add('mud', h.key, Math.min((t.mudAround - L.mud) / 0.15, (t.mudBody - L.mudBody) / 2), { ...who(loudest('mud', l?.track)), value: t.mudAround });
-    add('harsh', h.key, Math.max((t.bite - L.bite) / 0.06, (t.air - L.air) / 0.05), { ...who(loudest(t.bite - L.bite > t.air - L.air ? 'bite' : 'air')), value: t.top, airy: t.air - L.air > t.bite - L.bite });
-    add('dull', h.key, (L.bright - t.bright) / 0.015, { tracks: [], value: t.top });
-    add('boomy', h.key, (t.rumble + t.low - L.boomy) / 0.1, { ...who(loudest('low')), value: t.rumble + t.low });
+    add('harsh', h.key, Math.max((t.bite - L.bite) / 0.06, (t.air - L.air) / 0.05), { ...who(loudest(t.bite - L.bite > t.air - L.air ? 'bite' : 'air')), value: m.out.top, airy: t.air - L.air > t.bite - L.bite });
+    add('dull', h.key, (L.bright - t.bright) / 0.015, { tracks: [], value: m.out.top });
+    add('boomy', h.key, (t.rumble + t.low - L.boomy) / 0.1, { ...who(loudest('low')), value: m.out.rumble + m.out.low });
     let low = 0; const deep = inZone(m, 'rumble').filter(x => role.get(x.id) !== 'bass'); for (const x of deep) low += x.share; add('rumble', h.key, (low * t.rumble - L.rumble) / 0.02, { ...who(deep.slice(0, 1)), value: low * t.rumble });
     const base = c?.bass ?? f.tracks.find(x => x.part === 'bass')?.id, b = base && m.tracks[base], off = b && !b.silent ? 10 * Math.log10(Math.max(b.left, 1e-12) / Math.max(b.right, 1e-12)) : 0, lean = m.sides.lean;
     add('lopsided', h.key, Math.max((Math.abs(lean) - L.lean) / 3, (Math.abs(off) - 4) / 6), { tracks: leaning(m, lean, f, off, base), value: lean, off });
@@ -36,23 +29,18 @@ export function weigh(p, heards, notes, strict) {
   }
   const [hook, verse] = ['hook', 'verse'].map(k => M.find(([h]) => h.key === k)), kinds = f.sections, real = hook && verse && (kinds[hook[0].i]?.hook || kinds[hook[0].i]?.kind === 'hook') && kinds[verse[0].i]?.kind === 'verse';
   if (real) { const d = hook[1].loud - verse[1].loud, aim = hardest(notes) ? L.wished : L.lift; add('lift', 'hook', (aim - d) / 2, { tracks: [], value: d, aim }); }
-  for (const t of f.tracks) {   // heard nowhere, in no stretch in which it plays
+  for (const t of f.tracks) {
     if (t.mute || t.vol === 0) continue; const on = M.map(([, m]) => m.tracks[t.id]).filter(x => x && !x.silent && x.frames > 3); if (!on.length) continue; const best = Math.max(...on.map(x => x.clear)), near = Math.max(...on.map(x => x.under)); add('lost', M.find(([, m]) => m.tracks[t.id] === on[0])[0].key, Math.max((L.lost - best) / L.lost, (L.under - near) / 10), { tracks: [t.id], value: near });
   }
-  // the same trouble in both stretches is one; dullness that comes from mud is mud, a drowning low end explains the dullness, too
+  // the same trouble in both stretches is one; mud or a drowning low end is also why a mix sounds dull
   const first = new Map(); for (const x of out) { const o = first.get(x.id); if (!o) first.set(x.id, { ...x, keys: [x.key] }); else { o.keys.push(x.key); if (x.score > o.score) first.set(x.id, { ...x, keys: o.keys }); } }
   if (strict !== 'dull' && (first.has('mud') || first.has('boomy'))) first.delete('dull'); return [...first.values()].sort((a, b) => b.score * WEIGHT[b.kind] - a.score * WEIGHT[a.kind]);
 }
 const who = l => ({ tracks: l.map(x => x.id), hz: l[0]?.hz });
 function leaning(m, lean, f, off, base) { if (Math.abs(lean) <= LIMIT.lean && Math.abs(off) > 4) return [base]; const side = Math.sign(lean), l = Object.entries(m.tracks).filter(([, x]) => !x.silent).map(([id, x]) => [id, (x.left - x.right) * side]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); return l.filter(x => x[1] > (l[0]?.[1] || 0) * 0.15).map(x => x[0]).slice(0, 4); }
 
-/** 'Chorus 1', without what stands in brackets */
 export const plainly = name => String(name).replace(/\s*\([^)]*\)/g, '').trim() || name;
 const bars = ([a, b]) => a === b ? `bar ${a}` : `bars ${a}–${b}`;
-/**
- * The findings, worst first: [{id, kind, title, text, tracks, bars, hz?, weight, score, key, value}]. title: one plain sentence; text: why it matters and where it was measured.
- * notes: the aims and wishes of the Brain
- */
 export function examine(p, heards, notes) {
   const f = facts(p), name = id => f.tracks.find(t => t.id === id)?.name ?? id, low = s => s.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()), v = (n, more, verb) => many(n) ? more : verb;
   return weigh(p, heards, notes).map(x => {
@@ -73,12 +61,11 @@ export function examine(p, heards, notes) {
     }[x.kind](); return { ...x, title, text, bars: x.kind === 'lift' ? hook.bars : h.bars, weight: x.score * WEIGHT[x.kind] };
   });
 }
-/** the few numbers that show how the mix stands: [{name, value, usual, ok}] */
 export function vitals(p, heards) {
   const f = facts(p), named = () => ['hook', 'verse'].every(k => { const s = f.sections[heards.find(h => h.key === k)?.i]; return k === 'hook' ? s?.hook || s?.kind === 'hook' : s?.kind === k; }), M = new Map(heards.map(h => [h.key, measure(h, p, f)])), hook = M.get('hook'), verse = M.get('verse'), out = []; if (!hook) return out; const f1 = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${one(Math.abs(x))} dB`;
   if (verse && named()) out.push({ id: 'lift', name: 'Hook above the verse', value: f1(hook.loud - verse.loud), usual: '2 to 6 dB', ok: hook.loud - verse.loud >= LIMIT.lift });
   if (hook.lead) out.push({ id: 'lead', name: `${f.tracks.find(t => t.id === hook.lead.track).name} against the rest`, value: f1(hook.lead.margin), usual: '0 to 8 dB', ok: hook.lead.margin >= LIMIT.margin });
   if (hook.clash) out.push({ id: 'kick', name: 'Kick heard through the bass', value: hook.clash.left >= LIMIT.clash ? 'clear' : 'covered', usual: 'clear', ok: hook.clash.left >= LIMIT.clash });
-  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.tone.rumble + hook.tone.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.tone.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Limiter at work', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); return out;
+  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.out.rumble + hook.out.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.out.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Limiter at work', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); return out;
 }
 export { quantile };

@@ -25,9 +25,10 @@ export function blockAt(p, track, beat) {
   const x = index(p); let c = null; for (const k of x.lanes.get(track) || []) if (!k.mute && k.t <= beat + EPS && k.t + k.len > beat + EPS && (!c || k.t >= c.t)) c = k; if (!c) return null;
   const q = x.pats.get(c.p); return { c, q, local: mod(beat - c.t + (c.off || 0), q.len) };
 }
+// A hit well before a step is the end of a roll and belongs to the step it began in; only a little before it, it is that step, played early.
 export function cells(p, track, row, from, step, count) {
   const out = Array.from({ length: count }, () => []);
-  for (const h of sounding(p, track, from - step / 2 + EPS, from + count * step - EPS)) { if (row !== null && h.row !== row) continue; const s = straight(p, h.t), k = Math.round((s - from) / step - 1e-6); if (k >= 0 && k < count) out[k].push({ ...h, off: round(s - from - k * step) }); }
+  for (const h of sounding(p, track, from - step / 2 + EPS, from + count * step - EPS)) { if (row !== null && h.row !== row) continue; const s = straight(p, h.t), x = (s - from) / step, near = Math.round(x - 1e-6), k = near - x > 0.3 ? near - 1 : near; if (k >= 0 && k < count) out[k].push({ ...h, off: round(s - from - k * step) }); }
   return out;
 }
 export const playing = (p, track, from, to) => sounding(p, track, from - 64, to).filter(h => h.t + h.m.l > from + EPS);

@@ -17,7 +17,7 @@ export class Tone {
   spot(k) { const v = this.s[k], usual = P.find(e => e[0] === k)[2]; return CUT.has(k) ? { hz: v || usual, db: 0, q: 1 } : { hz: v?.[0] ?? this.kept?.[`${this.m.id} ${k}`] ?? usual, db: v?.[1] ?? 0, q: v?.[2] ?? 1 }; }
   put(o, k = this.at) {
     const now = { ...this.spot(k), ...o }, id = this.m.id; let v; if (CUT.has(k)) v = (k === 'hp' ? now.hz <= 22 : now.hz >= 18500) ? undefined : Math.round(now.hz); else { (this.kept ||= {})[`${id} ${k}`] = now.hz; v = now.db ? [Math.round(now.hz), now.db, ...(k === 'a' || k === 'b' ? [now.q] : [])] : undefined; }   // a point without gain does nothing: it only keeps its place on the screen
-    this.m.edit('equalizer', p => F.setStrip(p, id, { [k]: v }), `eq ${id} ${k}`); this.draw(); this.paint();
+    this.m.edit('equalizer', p => F.setStrip(p, id, { [k]: v }), `eq ${id} ${k} ${Object.keys(o).join()}`); this.draw(); this.paint();
   }
   draw() {
     const s = this.s, k = this.at, v = this.spot(k), cut = CUT.has(k); for (const b of this.chips.children) { b.setAttribute('aria-pressed', String(b.dataset.k === k)); b.classList.toggle('used', Boolean(s[b.dataset.k])); }

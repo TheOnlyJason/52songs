@@ -4,56 +4,75 @@ import { lengthOf } from '../model.js';
 import { $, announce, icon } from '../ui.js';
 import { nextSteps } from './next.js';
 
-const KEEP = '52songs-studio/next', TIRED = 3, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const KEEP = '52songs-studio/next', TIRED = 3, PAUSE = 8000, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const saved = () => { try { const o = JSON.parse(localStorage.getItem(`${KEEP}/learned`) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
+const gone = () => { try { const l = JSON.parse(localStorage.getItem(`${KEEP}/away`) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
 const kindOf = id => id.split(':')[0];
 
 export class Next {
   constructor(app, ghost) {
-    Object.assign(this, { app, ghost, step: null, skipped: new Set(), heard: null, near: false, learned: saved(), on: true }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
+    Object.assign(this, { app, ghost, step: null, skipped: new Set(), heard: null, near: false, until: 0, away: new Set(gone()), learned: saved(), on: true }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
     this.build(); app.keys.push(e => this.key(e));
     app.on(what => { if (what.has('week')) this.skipped = new Set(); if (this.heard && (app.project !== this.heard.base || ['mode', 'loop', 'looping', 'side'].some(k => what.has(k)))) this.unhear(true); if (['project', 'week', 'side', 'desk', 'panel'].some(k => what.has(k))) this.later(); });
     app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); });
     // Tab is taken only from somebody who works in the panels: with the keyboard anywhere else it has to go on to the next button
     addEventListener('pointerdown', e => { this.near = Boolean(e.target.closest?.('main') && !e.target.closest('button, input, select')); }, true); this.later();
   }
-  later(ms = 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
-  get idle() { const { app } = this; return Boolean(app.project) && !app.readOnly && this.on && !Object.values(app.views).some(v => v.drag); }
+  // the line takes height from the panels: in a finished song, where it is rarely there, it must not push them about under somebody's hands
+  later(ms = this.box.hidden && !/^o/.test(this.app.project?.week || '') ? PAUSE : 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
+  get idle() { const { app } = this; return Boolean(app.project) && !app.readOnly && this.on && !this.away.has(app.project.week) && !Object.values(app.views).some(v => v.drag); }
   get offers() {
-    const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [] });
+    const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [], was: /^o/.test(p.week) ? null : app.model.original });
     return [...l.filter(s => !tired(s)), ...this.mix(p), ...l.filter(tired)].filter(s => !this.skipped.has(s.id));
   }
   // The mix is worth a look once the song has its shape: before that every new part changes it again.
   mix(p) {
-    const d = this.app.doctor, own = /^o/.test(p.week); if (!own || !arranged(p)) return []; const last = { id: 'save', text: 'It is a song. Save it', run: () => $('#export').click(), button: 'Save' }; if (!d || !STOPS) return [last];
-    if (['busy', 'fixing', 'mending'].includes(d.state)) return [{ id: 'wait', text: d.state === 'busy' ? `Mix Doctor is listening${d.at ? `: ${Math.round(d.at * 100)} %` : ''}` : 'Mix Doctor is trying out fixes', wait: true }]; const r = d.result; if (!r || !d.now) return [...(this.listened === p.week && !r ? [] : [{ id: 'mix', text: 'Let Mix Doctor listen to the song', button: 'Listen', run: () => { this.listened = p.week; d.listen(); this.watch(); } }]), last];
-    const fixes = r.found.filter(x => !d.fixed(x) && d.fix(x)).map(x => { const steps = () => [...d.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }]; return { id: `fix:${x.id}`, text: `${x.title}. ${x.fix.title}`, make: () => { const q = d.build(steps()), s = r.stretches.find(k => k.key === x.key) || r.stretches[0]; return q && { project: q, title: x.fix.title, note: x.title, from: s.from, to: Math.min(s.to, s.from + 8 * p.bar) }; }, take: () => d.put(x.fix.title, steps(), x.title) }; }); return [...fixes, last];
+    const d = this.app.doctor, own = /^o/.test(p.week); if (!arranged(p) || !own && !this.remixed(p)) return []; const last = own ? this.closing(p) : []; if (!d || !STOPS) return last;
+    if (['busy', 'fixing', 'mending'].includes(d.state)) return [{ id: 'wait', text: d.state === 'busy' ? `Mix Doctor is listening${d.at ? `: ${Math.round(d.at * 100)} %` : ''}` : 'Mix Doctor is trying out fixes', wait: true }]; const r = d.result; if (!r || !d.now) return [...(this.listened === p.week && !r ? [] : [{ id: 'mix', text: 'Check the mix: Mix Doctor finds what gets in the way', button: 'Check', run: () => { this.listened = p.week; d.listen(); this.watch(); } }]), ...last];
+    const fixes = r.found.filter(x => !d.fixed(x) && d.fix(x)).map(x => { const steps = () => [...d.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }]; return { id: `fix:${x.id}`, text: `${x.title}. ${x.fix.title}`, make: () => { const q = d.build(steps()), s = r.stretches.find(k => k.key === x.key) || r.stretches[0]; return q && { project: q, title: x.fix.title, note: x.title, from: s.from, to: Math.min(s.to, s.from + 8 * p.bar) }; }, take: () => d.put(x.fix.title, steps(), x.title) }; }); return [...fixes, ...last];
+  }
+  remixed(p) { const was = this.app.first.tracks; return p.tracks.some(t => { const o = was.get(t.id); return o !== t && (!o || ['voices', 'vol', 'fx', 'rack', 'strip'].some(k => JSON.stringify(o[k]) !== JSON.stringify(t[k]))); }); }
+  closing(p) {
+    const { app } = this, s = Math.round(lengthOf(p) * 60 / p.bpm), long = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    return [{ id: 'play', text: `Your song is ready, ${long}. Hear it from the start`, button: 'Play', run: () => { app.set({ mode: 'song', looping: false }); app.player.play(0).catch(() => {}); } }, ...(/^(new song|my song|song|untitled)( \d+)?$/i.test(p.title.trim()) && app.songs ? [{ id: 'name', text: 'Give your song a name', button: 'Name it', run: () => app.songs.rename() }] : []), { id: 'save', text: `${/^(new|my) song/i.test(p.title) ? 'Your song' : `"${p.title}"`} is saved. Get it as an MP3`, button: 'Get MP3', run: () => app.mp3?.() || $('#export').click() }, ...(app.songs ? [{ id: 'new', text: 'That was a whole song. Begin another one', button: 'New song', run: () => app.songs.begin() }] : [])];
   }
   watch() { clearInterval(this.watching); this.watching = setInterval(() => { this.now(); if (!['busy', 'fixing', 'mending'].includes(this.app.doctor.state)) clearInterval(this.watching); }, 400); }
   now() {
-    clearTimeout(this.soon); if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const l = this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; if (this.heard && was?.id !== step?.id) this.unhear(true);
+    clearTimeout(this.soon); if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const l = this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; this.of = this.app.project; if (this.heard && was?.id !== step?.id) this.unhear(true);
     this.dress();
   }
   // one offer at a time: where ghost notes stand, Tab means them
   get ghosts() { const { ghost, app } = this; return Boolean(ghost.idea && ghost.seen && app.state.panel === 'notes'); }
 
   made(way = 0) { const s = this.step, p = this.app.project; if (!s?.make) return null; if (this.cache?.p !== p || this.cache.id !== s.id) this.cache = { p, id: s.id, ways: new Map() }; const { ways } = this.cache; if (!ways.has(way)) { let r = null; try { r = s.make(way); } catch (e) { console.warn(`next: ${e.stack || e}`); } ways.set(way, r); } return ways.get(way); }
+  // a press can come right after an edit, before the offer was renewed: made from the song before it, the step would throw that edit away
+  current() { const asked = this.step; if (!asked || this.of === this.app.project) return asked; this.now(); return this.step?.id === asked.id ? this.step : null; }
   take() {
-    const s = this.step, { app } = this; if (!s || s.wait) return; if (this.heard) this.unhear(true); if (s.run) { this.tell(s, true); return s.run(); } const first = this.made(); if (!first) { this.skipped.add(s.id); return this.now(); }
-    const before = new Set(app.project.patterns.map(q => q.id)), all = [first, ...Array.from({ length: (s.ways || 1) - 1 }, (_, i) => this.made(i + 1)).filter(Boolean)]; this.tell(s, true); const take = s.take ? s.take() : app.takes?.propose({ tool: 'ghost', title: first.title, about: all.length > 1 ? '' : first.note, versions: all.map(r => ({ title: r.name || '', note: r.note || '', project: r.project })) }); if (!take) { this.skipped.add(s.id); return this.now(); }
-    for (const q of app.project.patterns) if (!before.has(q.id)) this.ghost.look(q).away = true; if (s.id === 'song') { this.ghost.show(null); app.views.song?.zoomTo?.(0, lengthOf(app.project)); } this.now();
+    const s = this.current(), { app } = this; if (!s || s.wait) return; const { player } = app, went = this.heard ? 'heard' : player.playing && 'playing'; this.rest(); if (this.heard) this.unhear(true); if (s.run) { this.tell(s, true); this.skipped.add(s.id); s.run(); return this.later(60); } const kept = app.takes?.open, first = this.made(); if (!first) { this.skipped.add(s.id); return this.now(); }
+    const before = new Set(app.project.patterns.map(q => q.id)), all = [first, ...Array.from({ length: (s.ways || 1) - 1 }, (_, i) => this.made(i + 1)).filter(Boolean)]; this.tell(s, true); if (kindOf(s.id) === 'rub') this.skipped.add(s.id); const take = s.take ? s.take() : app.takes?.propose({ tool: 'ghost', title: first.title, about: all.length > 1 ? '' : first.note, versions: all.map(r => ({ title: r.name || '', note: r.note || '', project: r.project })) }); if (!take) { this.skipped.add(s.id); return this.now(); }
+    for (const q of app.project.patterns) if (!before.has(q.id)) this.ghost.look(q).away = true; if (kindOf(s.id) === 'song') this.land(); this.now();
+    if (kindOf(s.id) === 'song' ? went : went === 'heard') player.play(kindOf(s.id) === 'song' ? 0 : first.from).catch(() => {});
+    if (kept && !this.said) { this.said = true; app.say('Kept. Each next step keeps the one before; Undo leads back.'); }
   }
-  other() { const s = this.step; if (!s || s.wait) return; if (this.heard) this.unhear(true); this.tell(s, false); this.skipped.add(s.id); this.now(); announce(this.step ? `Next: ${this.step.text}` : 'No more ideas for now'); }
-  hide() { if (this.heard) this.unhear(true); for (const s of this.offers) this.skipped.add(s.id); this.now(); }
-  toggle(on = !this.on) { this.on = on; if (on) this.skipped = new Set(); try { localStorage.setItem(KEEP, on ? 'on' : 'off'); } catch { /* storage can be blocked */ } this.now(); this.app.say(on ? 'The next step for your song stands below the panels' : 'No next steps are shown'); }
+  // after a whole song was built, its hook is what the person wants to see and hear first
+  land() {
+    const { app } = this, p = app.project, hook = p.sections.find(s => s.hook) || p.sections[0], x = app.index; this.ghost.show(null); const clip = ['vocal', 'lead'].flatMap(r => p.tracks.filter(t => t.role === r)).concat(p.tracks).flatMap(t => x.lanes.get(t.id)).find(c => c.t >= hook.t - 0.01 && c.t < hook.t + hook.len); if (clip) app.select([clip.id]); if (!app.player.playing) app.player.seek(hook.t); app.views.song?.zoomTo?.(0, lengthOf(p));
+  }
+  other() { const s = this.current(); if (!s || s.wait) return; if (this.heard) this.unhear(true); this.tell(s, false); this.skipped.add(s.id); this.now(); announce(this.step ? `Next: ${this.step.text}` : 'No more ideas for now'); }
+  hide() { if (this.heard) this.unhear(true); this.away.add(this.app.project.week); this.remember(); this.now(); }
+  remember() { try { localStorage.setItem(`${KEEP}/away`, JSON.stringify([...this.away].slice(-40))); } catch { /* storage can be blocked */ } }
+  toggle(on = !this.on) { this.on = on; if (on) { this.skipped = new Set(); this.away.delete(this.app.project?.week); this.remember(); } try { localStorage.setItem(KEEP, on ? 'on' : 'off'); } catch { /* storage can be blocked */ } this.now(); this.app.say(on ? 'The next step for your song stands below the panels' : 'No next steps are shown'); }
   tell(s, kept) { const k = kindOf(s.id), l = this.learned[k] || [0, 0]; this.learned[k] = kept ? [l[0] + 1, 0] : [l[0], l[1] + 1]; try { localStorage.setItem(`${KEEP}/learned`, JSON.stringify(this.learned)); } catch { /* storage can be blocked */ } this.app.brain?.learn?.('next', { step: k, kept }); }
+  // presses that come faster than the next step can be read are meant for the step before
+  get calm() { return performance.now() < this.until; }
+  rest(ms = 600) { this.until = performance.now() + ms; }
   key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^(Tab|Escape|h|H)$/.test(e.key) || !this.step || this.box.hidden || this.ghosts) return false; const el = document.activeElement, { app } = this, S = app.state, inside = el && Object.values(app.views).some(v => v.scroll?.contains?.(el) || v.host === el); if (!inside && !((!el || el === document.body) && this.near)) return false;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^(Tab|Escape|h|H)$/.test(e.key) || this.ghosts) return false; if (this.calm && e.key === 'Tab') return true; if (!this.step || this.box.hidden) return false; const el = document.activeElement, { app } = this, S = app.state, inside = el && Object.values(app.views).some(v => v.scroll?.contains?.(el) || v.host === el); if (!inside && !((!el || el === document.body) && this.near)) return false;
     if (Object.values(app.views).some(v => v.drag)) return false; if (e.key === 'Escape' && (S.panel === 'song' ? S.sel.size > 0 : S.notes.size > 0 || S.draw)) return false; if (e.repeat || this.step.wait) return e.key === 'Tab'; if (e.key === 'Tab') this.take(); else if (e.key === 'Escape') this.other(); else this.hear(); document.body.classList.remove('bykey'); return true;
   }
 
   hear() {
-    if (this.heard) return this.unhear(true); const r = this.made(), { app } = this, { player } = app; if (!r) return; if (this.ghost.heard) this.ghost.unhear(true); const rest = player.playing ? player.position : player.rest, { home } = player; if (player.playing) player.pause(); this.heard = { base: app.project, rest, home }; player.pattern = null; player.loop = [r.from, Math.max(r.to, r.from + app.project.bar)]; player.update(r.project); this.dress(); player.play(r.from).catch(() => this.unhear());
+    if (this.heard) return this.unhear(true); if (!this.current()) return; const r = this.made(), { app } = this, { player } = app; if (!r) return; if (this.ghost.heard) this.ghost.unhear(true); const rest = player.playing ? player.position : player.rest, { home } = player; if (player.playing) player.pause(); this.heard = { base: app.project, rest, home }; player.pattern = null; player.loop = [r.from, Math.max(r.to, r.from + app.project.bar)]; player.update(r.project); this.dress(); player.play(r.from).catch(() => this.unhear());
   }
   unhear(stop) {
     const { app, heard } = this, { player } = app; if (!heard) return; this.heard = null;
@@ -64,10 +83,10 @@ export class Next {
 
   build() {
     const el = this.box = make('div', 'next'), button = (cls, text, title, run) => { const b = make('button', cls, text); b.type = 'button'; b.title = title; b.onclick = run; return b; }; el.id = 'next'; el.hidden = true; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Next step');
-    this.words = make('span', 'next-text'); this.play = button('ic', '', 'Hear it first (H)', () => this.hear()); this.go = button('main', 'Add', '', () => this.take()); this.tab = make('kbd', '', 'Tab'); this.not = button('', 'Other', 'Another step (Esc)', () => this.other()); this.shut = button('ic next-shut', '', 'Not now', () => this.hide()); this.shut.innerHTML = icon('close'); this.shut.setAttribute('aria-label', 'Not now'); el.append(make('b', '', 'Next'), this.words, this.play, this.go, this.tab, this.not, this.shut); $('#room').after(el);
+    this.words = make('span', 'next-text'); this.play = button('ic', '', 'Hear it first (H)', () => this.hear()); this.go = button('main', 'Add', '', () => this.calm || this.take()); this.tab = make('kbd', '', 'Tab'); this.not = button('', 'Other', 'Another step (Esc)', () => this.calm || this.other()); this.shut = button('ic next-shut', '', 'Not in this song', () => this.hide()); this.shut.innerHTML = icon('close'); this.shut.setAttribute('aria-label', 'Not in this song'); const name = button('next-name', 'Next', '', () => el.classList.toggle('open')); name.tabIndex = -1; el.append(name, this.words, this.play, this.go, this.tab, this.not, this.shut); $('#room').after(el);
   }
   dress() {
-    const s = this.step, el = this.box; if (el.hidden !== !s) { el.hidden = !s; document.body.classList.toggle('nexted', Boolean(s)); requestAnimationFrame(() => { for (const v of Object.values(this.app.views)) v.fit?.(); }); } if (!s) return; if (this.words.textContent !== s.text) { this.words.textContent = s.text; this.words.title = s.text; } const wait = Boolean(s.wait), on = Boolean(this.heard); this.play.hidden = !s.make; this.go.hidden = this.not.hidden = this.tab.hidden = wait; this.go.textContent = s.button || (kindOf(s.id) === 'fix' ? 'Fix' : kindOf(s.id) === 'look' ? 'Do it' : kindOf(s.id) === 'song' ? 'Build' : 'Add'); this.not.disabled = this.many < 2;
+    const s = this.step, el = this.box; if (el.hidden !== !s) { el.hidden = !s; document.body.classList.toggle('nexted', Boolean(s)); requestAnimationFrame(() => { for (const v of Object.values(this.app.views)) v.fit?.(); }); } if (!s) return; const wait = Boolean(s.wait), on = Boolean(this.heard), text = on ? `Hearing it, not in your song yet: ${s.text}` : s.text; if (this.words.textContent !== text) { this.words.textContent = text; this.words.title = text; } this.play.hidden = !s.make; this.go.hidden = this.not.hidden = this.tab.hidden = wait; this.go.textContent = s.button || (/^(fix|rub)$/.test(kindOf(s.id)) ? 'Fix' : kindOf(s.id) === 'look' ? 'Do it' : kindOf(s.id) === 'song' ? 'Build' : 'Add'); this.not.disabled = this.many < 2;
     if (this.play.dataset.on !== String(on)) { this.play.dataset.on = String(on); this.play.innerHTML = icon(on ? 'stop' : 'play'); this.play.setAttribute('aria-label', on ? 'Stop' : 'Hear it first'); this.play.setAttribute('aria-pressed', String(on)); }
   }
 }
