@@ -3,7 +3,7 @@ import { register } from '../ops.js';
 import { DRUMS, get, library, load, needs, put, voiceAt } from './library.js';
 import { find } from './find.js';
 import { listen, now } from './now.js';
-import { levelFor, roomy } from './try.js';
+import { levelFor, placed } from './try.js';
 import { KNOBS, setKnob } from './shape.js';
 
 export { DRUMS, get, library, load, needs, put, find, listen, now };
@@ -12,7 +12,7 @@ register('sound', (p, o, { tracksNamed, rowNamed, say, all }) => {
   const [t] = tracksNamed(p, o.track, true), s = get(o.sound) || say(`There is no sound "${o.sound}". Look for one with find_sounds`), row = t.kind === 'drums' ? rowNamed(t, o.row ?? say(`${t.name} is a drum kit: give the "row", one of ${t.rows.join(', ')}`)) : undefined; if (row < 0) say(`${t.name} has no "${o.row}". It has ${t.rows.join(', ')}`); if (t.kind === 'audio') say(`${t.name} is a recording: it has no sound to change`);
   return { p: put(p, t.id, s.id, { row, level: levelFor(p, s, t.id, row) })[0], text: `${t.name}${row === undefined ? '' : `, ${t.rows[row]}`}: now ${s.name}`, spans: all(p) };
 }, 'sound {track, row?, sound}: another sound for an instrument, or for one row of a drum kit; `sound` is an id from find_sounds. The notes and accents stay.');
-register('add_track', (p, o, { say, all }) => { const s = get(o.sound) || say(`There is no sound "${o.sound}". Look for one with find_sounds`), [q, id] = put(p, null, s.id, { name: o.name }); return { p: roomy(q, id, s), text: `New instrument: ${M.index(q).tracks.get(id).name}`, spans: all(p) }; }, 'add_track {name, sound}: a new instrument, still without notes; write them next with `write`.');
+register('add_track', (p, o, { say, all }) => { const s = get(o.sound) || say(`There is no sound "${o.sound}". Look for one with find_sounds`), [q, id] = placed(p, s, null, o.name); return { p: q, text: `New instrument: ${M.index(q).tracks.get(id).name}`, spans: all(p) }; }, 'add_track {name, sound}: a new instrument, still without notes; write them next with `write`.');
 
 register('shape', (p, o, { tracksNamed, say, all }) => {
   const [t] = tracksNamed(p, o.track, true), said = []; if (t.kind === 'audio') say(`${t.name} is a recording: shape it with eq`); let q = p;
