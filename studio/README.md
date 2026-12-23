@@ -127,7 +127,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 **Speed.** What is to be seen first comes first: `index.html` with `style.css`, then `main.js`, its modules and the song; when the song is on the screen the
 tools and their styles (`tools.js`); when they are in, what Play will need (`warm()` in `engine.js`: the engine, the synths, the sounds of this song), unless the
 browser is told to save data. Browsers find modules one behind the other, so the build writes the list of all of them into `dist/index.html` (`ahead()` in
-`studio_build.py`): nobody has to keep it. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
+`studio_build.py`) and puts `style.css` into it: nobody has to keep that. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
 engine is packed (raw deflate) and Sonic Pi's samples are FLAC, both as base64 in `.txt`, because `.bin` and `.flac` do not reach everybody the page is shared with:
 about half the size, the same numbers (`test/tools/sound-files.cjs`).
 While nothing happens nothing works or paints: `test/tools/rest.cjs` counts frames, timers and changes with every tool open.

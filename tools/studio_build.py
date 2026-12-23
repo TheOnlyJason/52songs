@@ -79,11 +79,13 @@ def imports(path, seen):
 
 
 def ahead():
-    """browsers find modules one behind the other: index.html names them all, the tools' own for later (main.js)"""
+    """browsers find modules one behind the other: index.html names them all, the tools' own for later (tools.js)"""
     page = os.path.join(DIST, "index.html"); link = lambda f: f'<link rel="modulepreload" href="./{os.path.relpath(f, DIST)}">'; now = imports(os.path.join(DIST, "main.js"), {}); later = {}
     for f in [*sorted(glob.glob(os.path.join(DIST, "*/index.js"))), os.path.join(DIST, "sounds/panel.js"), os.path.join(DIST, "find.js")]: imports(f, later)
     s = open(page).read(); head = "\n".join([*map(link, now), '<link rel="preload" as="fetch" crossorigin href="./songs/index.json">', f'<template id="later">{"".join(link(f) for f in later if f not in now)}<link rel="preload" as="fetch" crossorigin href="./sounds/library.json"></template>'])
-    if "</head>" not in s: sys.exit("index.html has no </head>")
+    sheet = '<link rel="stylesheet" href="./style.css">'
+    if "</head>" not in s or sheet not in s: sys.exit("index.html has no </head>, or does not name style.css")
+    s = s.replace(sheet, "<style>\n" + open(os.path.join(DIST, "style.css")).read() + "</style>", 1)   # the first thing to be seen waits for nothing
     open(page, "w").write(s.replace("</head>", head + "\n</head>", 1))
 
 
