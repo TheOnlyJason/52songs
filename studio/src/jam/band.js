@@ -1,8 +1,3 @@
-// What each player plays, half a beat at a time. Pure: the same situation gives the same notes.
-// A situation S: {b: the half beat (band's count), bar: beats in a bar, pos: beat in the bar, bars: bars since the band came in, per: 4 | 3 (swung), swing, riff: cells of ear.js, at(beat) -> cell number, chord(beat) -> chord, notes: Set of pitch classes,
-//   key, degree: 0..6 how open the drums are, held: the pitches of the last chord of the keys, sounds(b): Set of pitch classes the person sounds there, heat, you: {mid: usual pitch, busy: notes per beat}, fill: beats of fill at the end of this bar or 0, crash, seed;
-//   and from the leader: build: 0..1 on the way up (long: beats it takes), stop | end: beats since everybody stopped together or ended, hats: no more than a hi-hat, sing: the bass is alone, under: somebody plays a solo}
-// Returned notes: {who, b, n, v, l, x?: drum, up?: comes from so many semitones away, in so many beats}
 const mod = (a, n) => ((a % n) + n) % n, R = x => Math.round(x * 1e4) / 1e4;
 export const luck = (...a) => { let h = 2166136261; for (const x of a) { h ^= Math.round(x * 48) + 0x9e37; h = Math.imul(h, 16777619); h ^= h >>> 13; } return ((Math.imul(h ^ (h >>> 16), 2246822507) >>> 0) % 65536) / 65536; };
 export const METRE = { 3: { kick: [0], snare: [1, 2], half: [2] }, 4: { kick: [0, 2], snare: [1, 3], half: [2] }, 5: { kick: [0, 3], snare: [2, 4], half: [4] }, 7: { kick: [0, 4], snare: [2, 6], half: [5] } };

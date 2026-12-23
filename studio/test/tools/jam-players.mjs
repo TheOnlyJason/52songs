@@ -1,5 +1,3 @@
-//   for (const e of play(riff, {bpm, loose, drift, ...})) -> {t, n, v, len, beat}      seconds, pitch, level, seconds held, the beat it was meant for
-/** seconds that do not depend on the run */
 export const dice = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export const bell = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
 export const RIFFS = {
@@ -21,10 +19,6 @@ export const RIFFS = {
   longLine: { key: 'Eb major', len: 16, bar: 4, notes: [[0, 63, 1.5], [1.5, 65, 0.5], [2, 67, 2], [4, 70, 1], [5, 67, 1], [6, 65, 2], [8, 63, 1], [9, 62, 0.5], [9.5, 63, 0.5], [10, 65, 1.5], [11.5, 67, 0.5], [12, 63, 2], [14, 58, 1], [15, 60, 1]] },
 };
 export const NAMES = Object.keys(RIFFS), TEMPO = { minorWalk: 92, funk: 104, chordsPop: 118, quarters: 128, slowChords: 74, sixteenths: 86, shuffle: 112, offbeat: 140, tresillo: 96, waltz: 144, seven: 126, five: 110, pickup: 100, sparse: 82, boogie: 132, longLine: 88 };
-/**
- *   loose: seconds the notes are off (standard deviation) · drift: 'none' | 'wander' | 'faster' | 'slower' · listens: 0 (goes their own way) to 1, how much they go with the band
- *   level(beat) -> times louder, thin(beat) -> 0..1 share of notes left out, slips: share of wrong notes, rest: [[from, to]] beats without playing, vary: share of notes changed on each round
- */
 export function person(riff, { bpm, loose = 0.015, drift = 'none', listens = 0.1, seed = 1, seconds = 40, level = () => 1, thin = () => 0, slips = 0, rest = [], vary = 0, shift = 0 } = {}) {
   const r = dice(seed), R = typeof riff === 'string' ? RIFFS[riff] : riff, p0 = 60 / (bpm || TEMPO[riff] || 100), list = [...R.notes].sort((a, b) => a[0] - b[0]); let beat = R.start || 0, i = list.findIndex(n => n[0] >= beat - 1e-6), round = 0, now = 0.5, at = beat, p = p0, away = 0; const beats = [];
   const go = to => { while (at < to - 1e-9) { const step = Math.min(to - at, Math.floor(at + 1e-9) + 1 - at); if (Math.abs(at - Math.round(at)) < 1e-6) { beats.push([Math.round(at), now]); if (drift === 'wander') p = Math.min(Math.max(p * (1 + 0.004 * bell(r)), p0 * 0.92), p0 * 1.08); else if (drift === 'faster') p *= 1 - 0.0016; else if (drift === 'slower') p *= 1 + 0.0016; now += away * listens * 0.5; p *= 1 + away / p * listens * 0.12; away = 0; } now += step * p; at += step; } };
@@ -40,7 +34,6 @@ export function person(riff, { bpm, loose = 0.015, drift = 'none', listens = 0.1
     time(b) { const k = beats.findIndex(x => x[0] === b); return k < 0 ? null : beats[k][1]; } };
 }
 
-/** a riff nobody wrote: for checking what was tuned on the ones above */
 export function anyRiff(seed) {
   const r = dice(seed * 7919), pick = l => l[Math.floor(r() * l.length)], len = pick([4, 4, 8, 8, 8]), feel = pick(['eighths', 'eighths', 'sync', 'quarters', 'sixteenths', 'shuffle']), minor = r() < 0.6, tonic = Math.floor(r() * 12), scale = (minor ? [0, 3, 5, 7, 10, 12, 15] : [0, 2, 4, 7, 9, 12, 14]), notes = [];
   const chance = { eighths: { 0: 0.85, 0.5: 0.6 }, sync: { 0: 0.6, 0.5: 0.55, 0.75: 0.4, 0.25: 0.1 }, quarters: { 0: 0.9, 0.5: 0.15 }, sixteenths: { 0: 0.95, 0.5: 0.8, 0.25: 0.5, 0.75: 0.6 }, shuffle: { 0: 0.9, [2 / 3]: 0.65 } }[feel]; let k = 0;

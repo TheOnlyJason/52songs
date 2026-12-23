@@ -16,7 +16,7 @@ const hash = s => [...String(s)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>>
 
 const meterOf = p => isCompound(p) ? '6/8' : p.bar === 3 ? '3/4' : p.bar === 4 ? '4/4' : null, built = new Map();
 export function piece(p, style) {
-  const meter = meterOf(p), key = `${style} ${p.bpm} ${p.key} ${meter}`; if (!built.has(key)) { if (built.size > 40) built.clear(); built.set(key, build({ style, bpm: p.bpm, key: p.key, meter: meter || '4/4', week: 'o000000' })); } return built.get(key);
+  const meter = meterOf(p), turn = hash(`${p.week} turn`) % 3, key = `${style} ${turn} ${p.bpm} ${p.key} ${meter}`; if (!built.has(key)) { if (built.size > 40) built.clear(); built.set(key, build({ style, turn, bpm: p.bpm, key: p.key, meter: meter || '4/4', week: 'o000000' })); } return built.get(key);
 }
 const kicks = p => { const d = facts(p).drums; if (!d || d.kick === null) return []; const t = index(p).tracks.get(d.track); return sounding(p, d.track, 0, p.bar * 2).filter(s => t.voices[s.m.x || 0]?.row === d.kick).map(s => ({ t: s.t })); };
 export function stylesFor(p, part) {
@@ -44,9 +44,10 @@ export function harmonize(p, from, to, way = 0, end = 'open') {
   for (const t of p.tracks) { const part = F.tracks.find(f => f.id === t.id)?.part, w = TUNE.has(part) ? 1 : part === 'bass' ? 0.8 : HARMONIC.has(part) ? 1.2 : 0; if (!w || t.mute || t.kind !== 'notes') continue; for (const s of sounding(p, t.id, from, to)) { const b = Math.floor((s.t - from) / p.bar + 0.004); if (b >= 0 && b < n) evidence[b].push({ tune: TUNE.has(part), l: s.m.l, n: pc(s.n), w: w * Math.min(s.m.l, p.bar) * (0.35 + weight(c, s.t - from)), root: part === 'bass' && (s.t - from) % p.bar < 0.05 }); } }
   // a phrase is heard by the note it stops on: that one has to belong to its chord
   for (const i of [n - 1, (n >> 1) - 1]) { const l = evidence[i]?.filter(m => m.tune), end = l?.at(-1); if (end && end.l >= p.bar / 4) end.w *= 2.5; }
+  const goal = evidence[n - 1]?.filter(m => m.tune).at(-1); if (n > 3 && goal && goal.n === key.tonic && goal.l >= p.bar / 4) end = 'home';
   if (!evidence.some(e => e.length)) return Array.from({ length: n }, (_, i) => triad(key, ROWS[mode][way % 3][i % 4]));
   const first = way ? harmonize(p, from, to, 0, end).map(k => k.degree) : [], raised = mode === 'minor' && evidence.some(e => e.some(m => m.n === mod(key.tonic + 11, 12))), five = mod(key.tonic + 7, 12), cand = [...[1, 2, 3, 4, 5, 6, 7].map(d => triad(key, d)), ...(raised ? [{ ...triad(key, 5), pcs: new Set([five, mod(five + 4, 12), mod(five + 7, 12)]) }] : [])], dim = k => mod([...k.pcs][2] - k.root, 12) === 6;
-  const fits = (k, i) => { const e = evidence[i], all = e.reduce((a, m) => a + m.w, 0); let s = all ? e.reduce((a, m) => a + (k.pcs.has(m.n) ? m.w : [...k.pcs].some(q => mod(m.n - q, 12) === 1) ? -m.w * 1.5 : -m.w * 0.6), 0) / all : 0; if (e.some(m => m.root && m.n === k.root)) s += 0.9; if (dim(k)) s -= 1.2; if (!i && k.degree === START[mode][way % 3]) s += way ? 0.7 : 0.55; if (first[i] === k.degree) s -= 0.3; if (i === n - 1) s += end === 'home' ? (k.degree === 1 ? 1.2 : 0) : k.degree === 5 ? 0.45 : k.degree === (mode === 'minor' ? 7 : 4) ? 0.25 : k.degree === 1 ? -0.3 : 0; return s; };
+  const fits = (k, i) => { const e = evidence[i], all = e.reduce((a, m) => a + m.w, 0); let s = all ? e.reduce((a, m) => a + (k.pcs.has(m.n) ? m.w : [...k.pcs].some(q => mod(m.n - q, 12) === 1) ? -m.w * 1.5 : -m.w * 0.6), 0) / all : 0; if (e.some(m => m.root && m.n === k.root)) s += 0.9; if (dim(k)) s -= 1.2; if (!i && k.degree === START[mode][way % 3]) s += way ? 0.7 : 0.55; if (first[i] === k.degree) s -= 0.3; if (i === n - 1) s += end === 'home' ? (k.degree === 1 ? 1.2 : 0) : k.degree === 5 ? 0.45 : k.degree === (mode === 'minor' ? 7 : 4) ? 0.25 : k.degree === 1 ? -0.3 : 0; if (end === 'home' && i === n - 2) s += k.degree === 5 ? 0.35 : k.degree === 4 ? 0.2 : k.degree === 1 ? -0.3 : 0; return s; };
   const step = (a, b) => a.degree === b.degree ? -0.35 : [0.25, 0.18, 0.1, 0.02, 0][MOVE[mode][a.degree].indexOf(b.degree)] ?? -0.25; let row = cand.map(k => ({ k, s: fits(k, 0), back: null })); for (let i = 1; i < n; i++) row = cand.map(k => { const top = row.reduce((m, r) => { const s = r.s + step(r.k, k); return !m || s > m.s ? { s, r } : m; }, null); return { k, s: top.s + fits(k, i), back: top.r }; });
   let e = row.reduce((a, b) => b.s > a.s ? b : a); const out = []; while (e) { out.unshift(e.k); e = e.back; } return out;
 }
@@ -110,7 +111,7 @@ function seated(p, id, S, t) {
 }
 function beat(p, id, S, from, len, to) {
   const T = index(p).tracks.get(id), source = S.tracks.find(k => k.id === 'drums'), seat = l => l.map(m => { const x = T.voices.findIndex(v => (v.row ?? 0) === to.get(source.voices[m.x || 0].row ?? 0)); const { x: _, ...rest } = m; return x ? { ...rest, x } : rest; });
-  const main = S.patterns.find(q => q.track === 'drums'), last = S.patterns.find(q => q.track === 'drums' && q !== main), body = last && len > last.len + EPS ? len - last.len : len; let q = p, a; [q, a] = addPattern(q, id, main.len, 'Beat'); q = setNotes(q, a, seat(main.notes)); [q] = addClip(q, a, from, { len: round(body) });
+  const lane = index(S).lanes.get(source.id), main = index(S).pats.get(lane[0].p), end = index(S).pats.get(lane.at(-1).p), last = end === main ? null : end, body = last && len > last.len + EPS ? len - last.len : len; let q = p, a; [q, a] = addPattern(q, id, main.len, 'Beat'); q = setNotes(q, a, seat(main.notes)); [q] = addClip(q, a, from, { len: round(body) });
   if (body < len) { [q, a] = addPattern(q, id, last.len, 'Last bar'); q = setNotes(q, a, seat(last.notes)); [q] = addClip(q, a, from + body); } return q;
 }
 

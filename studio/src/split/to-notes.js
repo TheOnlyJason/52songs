@@ -15,11 +15,12 @@ export function onGrid(result, { bpm, at = 0, step, key }) {
   const k = bpm / 60, place = l => l.map(({ at: s, len, ...o }) => ({ ...o, t: at + s * k, ...(len === undefined ? {} : { l: len * k }) })), all = [...place(result.notes), ...place(result.hits)], { close, lag } = fit(all.map(o => o.t), step);
   // people sing and tap a little late, all notes alike; taken out, each note finds the line it was meant for. A spread-out rhythm has no such lag
   const late = close > 0.5 && Math.abs(lag) < 0.4 * step ? lag : 0, snap = t => Math.max(Math.round((t - late) / step) * step, 0), tidy = x => Math.round(x * 1e4) / 1e4;
-  const hits = [], seen = new Map(); for (const h of place(result.hits)) { const t = tidy(snap(h.t)), id = `${h.drum} ${t}`; if (seen.has(id)) seen.get(id).v = Math.max(seen.get(id).v, h.v); else { const o = { ...h, t }; seen.set(id, o); hits.push(o); } }
-  const line = []; for (const o of place(result.notes)) {
-    const t = tidy(snap(o.t)), end = o.t - late + o.l; let n = o.n; if (key && !inKey(n, key)) { const p = o.p ?? n, up = [1, 2].find(d => inKey(n + d, key)), down = [1, 2].find(d => inKey(n - d, key)); n = down === undefined || up !== undefined && n + up - p < p - (n - down) ? n + up : n - down; }
-    const was = line.at(-1), now = { t, l: Math.max(end - t, step / 2), n, v: o.v }; if (was && t <= was.t) { if (now.l > was.l) line[line.length - 1] = now; } else line.push(now);
-  }
+  // two sung in one step of the grid stay two: the second goes half a step on, and pushes those that follow only as far as it must
+  const after = (t, was) => was === undefined || t > was + step / 4 ? t : was + step / 2, ends = new Map(), hits = place(result.hits).map(h => { const t = tidy(after(snap(h.t), ends.get(h.drum))); ends.set(h.drum, t); return { ...h, t, raw: tidy(h.t) }; });
+  let was; const line = place(result.notes).map(o => {
+    const t = tidy(after(snap(o.t), was)), end = o.t - late + o.l; was = t; let n = o.n; if (key && !inKey(n, key)) { const p = o.p ?? n, up = [1, 2].find(d => inKey(n + d, key)), down = [1, 2].find(d => inKey(n - d, key)); n = down === undefined || up !== undefined && n + up - p < p - (n - down) ? n + up : n - down; }
+    return { t, l: Math.max(end - t, step / 2), n, v: o.v, raw: tidy(o.t) };
+  });
   // the breath and the consonant between two sung notes are no rests
-  line.forEach((o, i) => { const room = (line[i + 1]?.t ?? Infinity) - o.t; o.l = tidy(o.l > room - 0.6 * step ? room : o.l); }); return { ...result, notes: line, hits, close };
+  line.forEach((o, i) => { const room = (line[i + 1]?.t ?? Infinity) - o.t; o.l = tidy(o.l > room - 0.6 * step ? room : o.l); }); return { ...result, notes: line, hits, close, late: tidy(late) };
 }

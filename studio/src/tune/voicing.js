@@ -1,5 +1,6 @@
 import * as M from '../model.js';
 import * as P from './plan.js';
+import { gridBeats } from '../theory.js';
 import { blobs } from '../blobs.js';
 import { look, store } from '../record/files.js';
 import { channelsOf, decode } from '../record/waves.js';
@@ -41,19 +42,33 @@ export class Voicing {
     this.version++; this.tell();
   }
   /** fn(notes) -> notes; more: {k, x, merge}. The notes in the song change at once, the sound follows as soon as it is sung: so undo, another edit or another song cannot lose anything */
-  edit(label, fn, { merge, ...more } = {}) {
-    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k) return false;
+  edit(label, fn, { merge, also = p => p, ...more } = {}) {
+    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k) return also(n.p) === n.p ? false : app.edit(label, also);
     if (k > LONGER || k < 1 / LONGER) return void app.say('The recording cannot be stretched any further');
     const plain = k === 1 && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
-    return app.edit(label, p => P.planned(p, n.name, of, plain ? { src: n.root, dur: n.long } : null), merge ? { merge: `voice ${merge}` } : {});
+    return app.edit(label, p => also(P.planned(p, n.name, of, plain ? { src: n.root, dur: n.long } : null)), merge ? { merge: `voice ${merge}` } : {});
   }
 
+  /** the notes of this block are there; null when there are none, and the person knows why */
+  async open(clip) {
+    const { app } = this; if (app.readOnly) return void app.edit(); app.select([clip], clip); if (!this.now) return null; this.load(); if (this.state === 'busy') app.say('Finding the sung notes', null, 0); const { turn } = this;
+    while (this.state === 'busy' && this.turn === turn) await new Promise(ok => setTimeout(ok, 30)); if (this.turn !== turn) return null;
+    if (this.state !== 'ready') { app.say({ empty: 'No sung notes were found here. This works with one voice, or one instrument that plays one note at a time.', missing: 'This recording is not on this device' }[this.state] || 'This recording could not be read', null, 7000); return null; }
+    return { label: 'Show the notes', run: () => app.shell.go('voice') };
+  }
   async fix(clip, x = 0.5) {
-    const { app } = this; if (app.readOnly) return void app.edit(); app.select([clip], clip); if (!this.now) return false; this.load(); if (this.state === 'busy') app.say('Finding the sung notes', null, 0); const { turn } = this;
-    while (this.state === 'busy' && this.turn === turn) await new Promise(ok => setTimeout(ok, 30)); if (this.turn !== turn) return false; const show = { label: 'Show the notes', run: () => app.shell.go('voice') };
-    if (this.state !== 'ready') { app.say({ empty: 'No sung notes were found here. This works with one voice, or one instrument that plays one note at a time.', missing: 'This recording is not on this device' }[this.state] || 'This recording could not be read', null, 7000); return false; }
+    const { app } = this, show = await this.open(clip); if (!show) return false;
     const was = this.notes, key = app.project.key; if (!this.edit('tune a recording to the key', l => P.fix(l, app.key.pcs, x), { x })) { app.say(`It is in tune with ${key} already`, show, 7000); return false; }
     const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length; app.say(`In tune with ${key}: ${n} of ${was.length} notes moved`, show, 9000); return true;
+  }
+
+  /** one click after singing: in tune, in time and at a level in front of the band, as one step. Resolves with true when anything was changed */
+  async finish(clip, x = 0.5) {
+    const { app } = this, show = await this.open(clip); if (!show) return false; const { turn } = this, before = app.project; app.say('Listening to it with the band', null, 0); const { levelled, seat } = await import('./seat.js'), sits = await seat(before, clip).catch(e => { console.error(e); return null; }); if (this.turn !== turn || !this.now) return false;
+    const n = this.now, p = n.p, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * n.spb > 0.11) || 1, beat = t => n.base + t / n.spb, sec = b => (b - n.base) * n.spb, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
+    const next = P.inTime(P.fix(was, app.key.pcs, x), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, also: q => level ? levelled(q, n.q.id, sits.g) : q })) { app.say('It sits in the song already', show, 7000); return false; }
+    const tuned = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length, moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
+    app.say(`${tuned ? `${tuned} of ${was.length} notes tuned to ${p.key}` : `In tune with ${p.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${sits ? db ? `, ${Math.abs(db)} dB ${db > 0 ? 'louder' : 'softer'}` : ', level kept' : ', level not measured'}`, show, 9000); return true;
   }
 
   waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && !this.failed.has(of)) return { name, of }; } return null; }
