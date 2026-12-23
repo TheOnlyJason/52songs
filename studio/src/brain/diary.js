@@ -1,11 +1,10 @@
-// Where the habits are kept: in this browser, and in the page's database at data/users/<id>/habits, which only the person can read, not even the owner of the page.
 import { cleared, empty, forgotten, habitsOf, mended, merged, noted, sentence, stated, tasteOf } from './habits.js';
 
 const KEY = '52songs-studio/habits', WAIT = 4000;
 export class Diary {
   constructor(tell = () => {}, wait = WAIT) {
     Object.assign(this, { tell, wait, doc: null, busy: false, again: false }); this.d = this.here(); this.ready = this.reach().catch(() => {}); globalThis.addEventListener?.('pagehide', () => this.store()); globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.hidden && this.timer) this.send(); });
-    globalThis.addEventListener?.('storage', e => { if (e.key === KEY) { this.d = merged(this.d, this.here()); this.fresh(); } });   // another window of the studio
+    globalThis.addEventListener?.('storage', e => { if (e.key === KEY) { this.d = merged(this.d, this.here()); this.fresh(); } });
   }
   here() { try { return mended(JSON.parse(localStorage.getItem(KEY))); } catch { return empty(); } }
   store() { try { localStorage.setItem(KEY, JSON.stringify(merged(this.d, this.here()))); } catch { /* then only the database has it */ } }
@@ -24,7 +23,6 @@ export class Diary {
   learn(event, data, opts) { this.change(noted(this.d, event, data, opts)); }
   forget(id, never) { this.change(forgotten(this.d, id, { never })); }
   state(text) { this.change(stated(this.d, text)); }
-  /** everything, in the browser and in the database */
   clear() { this.change(cleared(this.d)); }
   get habits() { return this.list ||= habitsOf(this.d); }
   sentences() { return this.habits.map(sentence); }

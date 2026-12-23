@@ -117,6 +117,8 @@ track.duck    {by: track id, row?: number of the drum row, db, ms}            st
 track.rack    [{i, fx, a: {arguments}, off?: 1}]                              effect slots, in their order; i: a number that stays with the slot
 track.lines   {vol | pan | ...: [[beat, value], ...]}                         curves over the song (volume fades); values as the setting itself
 track.sound, track.sounds {row: id}                                           which library sound it is
+track.long    -1..1                                                           how much longer or shorter its sounds were made (Sound Finder); the times in the voices are changed already
+voice.loop    1                                                               a loop in step with the song: `setSong` changes its speed with the tempo
 samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.wav'); zones: instruments recorded note by note
 project.mix   {vol?, strip?, rack?, lines?}                                   the whole mix, before the song's own level
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)

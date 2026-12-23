@@ -2,8 +2,9 @@
 // effects and samples of the songs. Used by the live player and by the file export.
 import { Alloc, outlet } from './session.js';
 import { defOf } from './compile.js';
-import { used } from './model.js';
+import { ownFiles } from './model.js';
 import { blobs } from './blobs.js';
+import { cutUp } from './zones.js';
 
 const HOME = new URL('./', import.meta.url).href, VENDOR = `${HOME}vendor/`;
 let lib, defs;
@@ -26,7 +27,7 @@ const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
 
 const FULL = /allocation failed/;
-const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck'];
+const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', 'studio_time'];
 
 export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */
@@ -43,8 +44,8 @@ export class Engine {
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).then(() => { this.have.add(name); }).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     [...ALWAYS, ...Object.keys(project.scale).map(defOf)].forEach(def);
-    const own = new Map([...project.clips ? used(project) : []].map(([src, s]) => [s, src])), load = async (s, n, x, src) => { await this.fill(n, x, Boolean(src)); this.bufs[s] = n; if (src) this.from.set(s, src); this.lost.delete(src); }, once = (k, fn) => { if (!this.loads.has(k)) this.loads.set(k, fn().finally(() => this.loads.delete(k))); job(this.loads.get(k)); };   // asked for twice at the same time: loaded once
-    for (const s in project.samples) { const { src } = project.samples[s]; if (!src?.startsWith('own:') && this.bufs[s] === undefined) once(s, () => load(s, this.nextBuf++, sampleURL(s, src))); }
+    const own = ownFiles(project), load = async (s, n, x, src) => { await this.fill(n, x, Boolean(src)); this.bufs[s] = n; if (src) this.from.set(s, src); this.lost.delete(src); }, once = (k, fn) => { if (!this.loads.has(k)) this.loads.set(k, fn().finally(() => this.loads.delete(k))); job(this.loads.get(k)); };   // asked for twice at the same time: loaded once
+    for (const s in project.samples) { const { src } = project.samples[s]; if (!src?.startsWith('own:') && this.bufs[s] === undefined) once(s, () => project.samples[s].zones ? this.instrument(s, project.samples[s]) : load(s, this.nextBuf++, sampleURL(s, src))); }
     for (const [s, src] of own) if (this.bufs[s] === undefined || this.from.get(s) !== src) once(`${s} ${src}`, async () => {   // the person's own: whatever is wrong with one of them, the song plays without it
       const x = late && !await blobs.here(src) ? null : await blobs.get(src).catch(() => null); if (!x) { this.drop(s); this.lost.add(src); return; }
       try { await load(s, this.nextBuf++, x, src); } catch (e) { this.drop(s); this.lost.add(src); if (FULL.test(e.message)) globalThis.dispatchEvent?.(new Event('studio:full')); else console.warn('a recording could not be read', e); }
@@ -55,15 +56,19 @@ export class Engine {
     await this.sc.sync();
   }
   /** recordings that this project does not play make room, a little later: what fades out may still need them */
-  tidy(project) { const want = new Set([...used(project).values()]); for (const s of this.from.keys()) if (!want.has(s)) this.drop(s); }
+  tidy(project) { const want = ownFiles(project); for (const s of this.from.keys()) if (!want.has(s)) this.drop(s); }
   drop(s) { const n = this.bufs[s]; if (!this.from.has(s)) return; delete this.bufs[s]; this.from.delete(s); if (n !== undefined) setTimeout(() => { try { this.sc.send('/b_free', n); } catch { /* the engine is gone */ } }, 600); }
   /** a sound into buffer n. The engine's memory grows by one request at a time and refuses the others meanwhile: those ask again. Long recordings go in one after the other */
   async fill(n, x, own) {
     if (!own) x = await taken(x); const go = async () => { for (let i = 0; ; i++) try { return await this.sc.loadSample(n, typeof x === 'string' ? x : x.slice(0)); } catch (e) { if (i > 30 || !FULL.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 10 * i)); } };
     return own ? this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(go) : go();
   }
+  async instrument(name, s) {
+    const url = sampleURL(name, s.src), ask = async () => { const r = await fetch(url); if (!r.ok) throw new Error('a sound is missing'); return r.arrayBuffer(); }, here = await taken(url), file = here !== url ? here : await ask().catch(() => new Promise(ok => setTimeout(ok, 800)).then(ask));
+    for (const [k, x] of Object.entries(await cutUp(name, s, file))) { const b = this.nextBuf++; await this.fill(b, x, true); this.bufs[k] = b; } this.bufs[name] = 0;
+  }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */
-  ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || project.samples[k].src?.startsWith('own:')) && [...used(project)].every(([src, s]) => this.lost.has(src) || (this.bufs[s] !== undefined && this.from.get(s) === src)) && (!project.scale.piano || this.tuned); }
+  ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || project.samples[k].src?.startsWith('own:')) && [...ownFiles(project)].every(([s, src]) => this.lost.has(src) || (this.bufs[s] !== undefined && this.from.get(s) === src)) && (!project.scale.piano || this.tuned); }
   /** the engine's clock in seconds */
   now() { return this.osc.ntpNow(); }
   /** how far the sound is worked out ahead of the clock, in seconds */
