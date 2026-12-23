@@ -134,6 +134,7 @@ dialog .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-in
 @media (min-width: 1501px) { #desk-start .tiles { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } } @media (min-width: 1001px) and (max-width: 1500px) { #desk-start .tile small { display: none; } }
 @media (max-width: 1000px) { #desk-start .tiles:not(.all) .tile:nth-child(n+8):not(.more) { display: none; } #desk-start .tiles:not(.all) .tile.more { display: grid; align-content: center; grid-template: auto auto / 1fr; } }
 @media (max-width: 699px) { #desk-start .inside { padding: 12px; } #desk-start .tiles { grid-template-columns: 1fr 1fr; } #desk-start .ways { grid-template-columns: 1fr; } }
+@media (min-width: 1081px) { #save { min-width: 74px; } }   /* "Saving" and "Saved" must not push the others about */
 /* everything by name */
 #find { min-width: 40px; color: var(--dim); font-weight: 400; } #find span { margin-right: 26px; } #find kbd { padding: 3px 6px; border-radius: 3px; background: #1b2227; }
 #find-box { width: min(600px, calc(100vw - 16px)); margin: min(12vh, 90px) auto auto; max-height: min(560px, calc(100% - 24px)); overflow: hidden; } #find-box[open] { display: flex; flex-direction: column; }
