@@ -2,7 +2,7 @@ import { index } from '../model.js';
 import { read } from './cast.js';
 import { FORMS, formOf, plan, suits } from './forms.js';
 import { RESHAPES, reshape } from './again.js';
-import { build, isOwn } from './build.js';
+import { build, isOwn, sourceOf } from './build.js';
 import { waysOf } from './moves.js';
 
 const CONTRAST = { pop: ['club', 'ballad'], hiphop: ['festival', 'loop'], club: ['pop', 'ballad'], festival: ['hiphop', 'ballad'], ballad: ['pop', 'club'], loop: ['pop', 'festival'], clip: ['festival', 'hiphop'], guide: ['pop', 'club'] };
@@ -26,7 +26,7 @@ const FEELS = [
 const KEEPS_WORDS = new Set(['double', 'high', 'soft', 'quiet', 'fadein']);
 
 export function threeTakes(p, pl, i) {
-  const S = pl.sections[i], M = read(p, S.take || pl.take), at = pl.sections.slice(0, i).reduce((n, s) => n + s.bars, 0) * p.bar, len = S.bars * p.bar, print = q => { const x = index(q); return q.tracks.filter(t => !isOwn(t)).map(t => x.lanes.get(t.id).filter(c => !c.mute && c.t < at + len - 0.01 && c.t + c.len > at + 0.01).map(c => `${c.t - at} ${c.len} ${c.off || 0} ${c.g ?? 1} ${c.tr || 0} ${c.bus?.length || 0} ${x.pats.get(c.p).notes.map(m => `${m.t},${m.n},${m.l},${m.v ?? 1}`).join(' ')}`).join('/')).join('|'); };
+  const S = pl.sections[i], M = sourceOf(p, pl, S), at = pl.sections.slice(0, i).reduce((n, s) => n + s.bars, 0) * p.bar, len = S.bars * p.bar, print = q => { const x = index(q); return q.tracks.filter(t => !isOwn(t)).map(t => x.lanes.get(t.id).filter(c => !c.mute && c.t < at + len - 0.01 && c.t + c.len > at + 0.01).map(c => `${c.t - at} ${c.len} ${c.off || 0} ${c.g ?? 1} ${c.tr || 0} ${c.bus?.length || 0} ${x.pats.get(c.p).notes.map(m => `${m.t},${m.n},${m.l},${m.v ?? 1}`).join(' ')}`).join('/')).join('|'); };
   const known = new Set([print(build(p, pl))]), out = [];
   for (const f of FEELS) {
     if (out.length === 3) break; if (f.title === 'Without the kick' && !M.has('kick')) continue; const all = f.title === 'Fuller' && !S.same ? [...new Set([...S.play, ...M.own.filter(t => !isOwn(t.track)).map(t => t.id)])] : S.play, ways = {}, play = [];

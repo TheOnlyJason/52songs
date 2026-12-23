@@ -8,7 +8,7 @@ import { addRow } from '../rack/steps.js';
 import { sounding } from '../score.js';
 import { isCompound } from '../theory.js';
 import { EPS, clamp, dice, isMinor, mod, near, pc, triad, weight } from './context.js';
-import { alike, land, pitches } from './melody.js';
+import { alike, land, pitches, sentence } from './melody.js';
 import { carry, lead } from './parts.js';
 
 export const HARMONIC = new Set(['chords', 'pad', 'keys', 'arp', 'bass']), TUNE = new Set(['vocal', 'lead']);
@@ -94,7 +94,7 @@ export function addAnswer(p, { sections, tuneId, way = 0 }) {
   for (const s of sections) {
     const l = sounding(p, tuneId, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: m.t - s.t, l: m.m.l, n: m.n })), mean = l.reduce((a, m) => a + m.n, 0) / Math.max(l.length, 1), at = chordsFor(p, s.t, s.t + s.len), slots = [], centre = mean + (mean < 71 ? 7 : -7), c = { key: parseKey(p.key), bar: p.bar, phase: 0, compound: isCompound(p), kind: 'melody', notes: [], track: { role: 'lead' } }; let turn = 0;
     // every second opening only: filled all the way it would talk over the tune instead of answering it
-    openings(p, tuneId, s).forEach(({ from, to, room, u }) => { if (turn++ % 2 === way % 2) return; const n = Math.min(room, 3); for (let k = 0; k < n; k++) slots.push({ t: round(from + k * u), l: k === n - 1 ? round(Math.min(Math.max(to - from - k * u - 0.1, u * 0.8), 1.5)) : u * 0.9, want: centre + [[3, 0, -2], [-3, 0, 4], [0, 3, 0]][(turn + way) % 3][k] }); });
+    openings(p, tuneId, s).forEach(({ from, to, room, u }) => { if (turn++ % 2 === way % 2) return; const n = Math.min(room, 3); for (let k = 0; k < n; k++) slots.push({ t: round(from + k * u), l: k === n - 1 ? round(Math.min(Math.max(to - from - k * u - 0.1, u * 0.8), 1.5)) : u * 0.9, want: centre + [[3, 0, -2], [-3, 0, 4], [0, 3, 0]][way % 3][k] }); });
     if (slots.length < 2) continue; const n = pitches(c, slots, at, held(p, null, s.t), { lo: Math.round(centre - 8), hi: Math.round(centre + 8), pull: 0.3, roll: dice(hash(p.week) + way) }); any = true; [q] = lay(q, id, slots.map((x, i) => ({ t: x.t, l: x.l, v: 0.9, n: n[i] })), s.t, s.len, 'Answer');
   }
   return any ? { project: q, style } : null;
@@ -118,5 +118,8 @@ function beat(p, id, S, from, len, to) {
 export function tune({ key, p, bars, chord, rhythm, centre, seed, clash = () => [], span = 7, home = true }) {
   const roll = dice(seed), c = { key, bar: p.bar, phase: 0, compound: isCompound(p), kind: 'melody', notes: [], track: { role: 'lead' } }, lo = Math.round(centre - span), hi = Math.round(centre + span + 1), shapes = [[-3, 0, 2, 4, 2, 0], [2, 0, -2, 0, 3, 2], [0, 4, 3, 1, -1, 0], [-2, 2, 0, 4, 1, -2]], a = shapes[Math.floor(roll() * 4)], b = shapes[Math.floor(roll() * 4)], slots = [];
   for (let i = 0; i < bars; i++) { let r = rhythm[i % rhythm.length]; if (!r.length) continue; const last = i === bars - 1; if (last || i === (bars >> 1) - 1) r = land(c, r, last); const shape = i % 2 ? b : a, lift = i === bars - 2 ? 3 : i >= bars / 2 ? 1 : 0; r.forEach((m, k) => { const at = m.t / p.bar * (shape.length - 1), f = Math.floor(at), x = shape[f] + (shape[Math.min(f + 1, shape.length - 1)] - shape[f]) * (at - f); slots.push({ t: round(i * p.bar + m.t), l: m.l, v: m.v, want: centre + x + lift, end: last && k === r.length - 1 }); }); }
+  const two = slots.filter(s => s.t < 2 * p.bar - EPS), bar = i => two.filter(s => Math.floor(s.t / p.bar + 0.004) === i); if (home && bars === 8 && bar(0).length > 1 && bar(1).length) {
+    const shaped = two.map((s, i) => ({ ...s, want: centre - 4 + (s.want - centre) * 1.5 + (i === 1 ? 3 : 0) })), m = pitches(c, shaped, chord, clash, { lo: lo - 2, hi: hi - 5, pull: 0.6, roll }), first = two.map((s, i) => ({ t: s.t, l: round(Math.min(s.l, (two[i + 1]?.t ?? 2 * p.bar) - s.t)), v: s.v, n: m[i] })), part = i => first.filter(s => Math.floor(s.t / p.bar + 0.004) === i).map(s => ({ ...s, t: round(s.t - i * p.bar) })), ch = chord(7.5 * p.bar); return [...first, ...sentence(c, part(0), part(1), chord, clash, { roll, home: ch && !ch.pcs.has(key.tonic) ? [ch.root, ...ch.pcs] : [key.tonic] })];
+  }
   if (!slots.length) return []; const ch = chord(slots.at(-1).t), n = pitches(c, slots, chord, clash, { lo, hi, pull: 0.3, home: !home ? null : ch && !ch.pcs.has(key.tonic) ? [ch.root, ...ch.pcs] : [key.tonic], roll }); return slots.map((s, i) => ({ t: s.t, l: s.l, v: s.v, n: n[i] })).map((m, i, l) => l[i + 1] && m.t + m.l > l[i + 1].t ? { ...m, l: round(l[i + 1].t - m.t) } : m);
 }

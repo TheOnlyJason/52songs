@@ -39,7 +39,7 @@ export function actions(app) {
     },
     /** longer or shorter by whole bars, by key */
     lengthen(dir) { const ids = some(); if (!ids) return; const under = below(ids), by = dir * (s().snap === 'auto' ? p().bar : gridBeats(p(), s().snap) || 1); if (app.edit('block length', q => ids.reduce((r, i) => { const c = M.index(r).clips.get(i); return c.len + by < 0.2 ? r : M.resizeClip(r, i, 'r', c.t + c.len + by); }, q), { merge: `ln${ids}` })) { blocks.landed(ids, under); tellBlocks(); } },
-    pitch(d) { const all = some(), ids = all && all.filter(id => M.trackOf(p(), id).kind !== 'audio'); if (all && !ids.length) return app.say('A recording keeps its pitch: higher would also be faster, and off the beat'); if (ids && app.edit(`pitch ${way(d)}`, q => M.transposeClips(q, ids, d), { merge: `tr${way(d)}${ids}` })) { app.hear?.(); tellBlocks(); } },
+    pitch(d) { const all = some(), ids = all && all.filter(id => M.trackOf(p(), id).kind !== 'audio'); if (all && !ids.length) return app.tune?.move && new Set(all.map(id => M.patternOf(p(), id).id)).size === 1 ? void app.tune.move(all[0], d) : app.say('Choose one recording to move its pitch'); if (ids && app.edit(`pitch ${way(d)}`, q => M.transposeClips(q, ids, d), { merge: `tr${way(d)}${ids}` })) { app.hear?.(); tellBlocks(); } },
     setPitch(v) { const ids = some(); if (ids) app.edit('pitch', q => M.setClips(q, ids, { tr: M.shift(0, v) })); },
     level(g) { const ids = some(); if (ids) app.edit('block level', q => M.setClips(q, ids, c => { const { g: _, ...rest } = c; return Math.abs(g - 1) < 0.005 ? rest : { ...rest, g }; }), { merge: `g${ids}` }); },
     mute() { const ids = some(); if (!ids) return; const on = ids.some(i => !x().clips.get(i).mute); if (app.edit(on ? 'mute block' : 'unmute block', q => M.setClips(q, ids, { mute: on }))) tellBlocks(); },
@@ -100,12 +100,12 @@ export function actions(app) {
     paste(at) {
       const q = loop(); if (!q) return; if (!notesCopied || notesCopied.week !== s().week) return app.say('No notes copied yet'); const same = notesCopied.track === q.track, a = x().tracks.get(notesCopied.track).kind, b = x().tracks.get(q.track).kind; if (a !== b) return app.say('Drum hits and notes cannot be mixed');
       const g = gridBeats(p(), s().rsnap), c = x().clips.get(s().clip), base = c ? c.t - (c.off || 0) : 0, on = (snap, b) => Math.max(M.round(snap(base + b, g) - base), 0), here = app.within ?? 0, near = on(snapTo, here), t0 = at ?? (near < q.len - 1e-3 ? near : on(snapDown, Math.min(here, q.len - (g ? 1e-3 : 0.25)))); let made;   // on the song's grid, and never behind the end of the loop
-      if (app.edit('paste notes', r => { const [u, m] = M.pasteNotes(r, q.id, notesCopied.notes, t0, same ? notesCopied.slots : undefined); made = m; return u; })) { app.set({ notes: new Set(made) }); tellNotes(); const lost = notesCopied.notes.length - made.length; if (lost) app.say(`${n(lost, 'note')} did not fit: make the loop longer first`, undo); }
+      if (app.edit('paste notes', r => { const [u, m] = M.pasteNotes(r, q.id, notesCopied.notes, t0, same ? notesCopied.slots : undefined); made = m; return u; })) { app.set({ notes: new Set(made) }); app.views.notes?.seek?.(); tellNotes(); const lost = notesCopied.notes.length - made.length; if (lost) app.say(`${n(lost, 'note')} did not fit: make the loop longer first`, undo); }
     },
     get canPaste() { return Boolean(notesCopied && notesCopied.week === s().week); },
     /** move note starts onto the grid of the song. A note that leads into the next round, just before the loop's end, stays: the grid step it belongs to is outside */
-    straighten() {
-      const q = loop(), g = q && (gridBeats(p(), s().rsnap) || gridBeats(p(), '16')); if (!q) return; const own = new Set(picked(q)), c = x().clips.get(s().clip), base = c ? c.t - (c.off || 0) : 0, to = t => { const u = M.round(snapTo(base + t, g) - base); return u < 0 || (t < q.len && u > q.len - 1e-3) ? t : u; };
+    straighten(how) {
+      const q = loop(), g = q && (gridBeats(p(), s().rsnap) || gridBeats(p(), '16')); if (!q) return; const own = new Set(picked(q)), c = x().clips.get(s().clip), base = c ? c.t - (c.off || 0) : 0, part = typeof how === 'number' ? how : 1, to = t => { const u = M.round(t + (snapTo(base + t, g) - base - t) * part); return u < 0 || (t < q.len && u > q.len - 1e-3) ? t : u; };
       const notes = q.notes.map(m => own.has(m.i) ? { ...m, t: to(m.t) } : m); app.edit('straighten timing', r => notes.some((m, i) => Math.abs(m.t - q.notes[i].t) > 1e-4) ? M.setNotes(r, q.id, notes) : r) ? tellNotes() : app.readOnly || app.say('The notes are already on the grid');
     },
     all() { const q = loop(); if (q) app.set({ notes: new Set(q.notes.map(m => m.i)) }); },
