@@ -24,13 +24,13 @@ export class Leader {
     this.plan(kind, at, by); this.since = at; return at;
   }
   /** nobody comes in now: the others are resting on purpose */
-  get closed() { const no = k => k === 'down' || k === 'drums' || k === 'break' || k === 'end'; return no(this.mode.kind) || this.queue.some(q => no(q.kind) || q.kind === 'stop'); }
+  get closed() { const no = k => k === 'down' || k === 'drums' || k === 'break' || k === 'end'; return no(this.mode.kind) || this.queue.some(q => no(q.kind) || q.kind === 'stop' || (q.kind === 'drop' && this.mode.kind !== 'build')); }
   /** the first beat of the bar, or the length of a bar, has been corrected: what was planned moves to the new bars */
   realign() {
     const j = this.jam, now = `${j.one} ${j.bar}`; if (this.grid === now) return; const first = this.grid === undefined; this.grid = now; if (first) return; this.origin = j.one; const next = at => at + mod(j.one - at, j.bar);
     for (const q of this.queue) { const at = next(q.at); for (const l of j.looks) if (l.at === q.at && l.what === q.kind) l.at = at; q.at = at; } if (this.mode.to !== Infinity) { const to = next(this.mode.to); for (const l of j.looks) if (l.at === this.mode.to) l.at = to; this.mode.to = to; }
   }
-  plan(kind, at, by, more = {}) { const text = kind === 'drop' && this.mode.kind === 'build' && this.mode.to >= at ? 'It drops now' : TOLD[kind], who = kind === 'solo' || kind === 'trade' ? 'lead' : kind === 'chord' ? 'keys' : 'all'; this.queue.push({ kind, at, by, ...more }); this.jam.looks.push({ who, at, from: by === 'you' ? 0 : at - Math.min(4, this.jam.bar), what: kind, text, by }); if (kind === 'chord') this.jam.looks.push({ who: 'bass', at, from: at - Math.min(4, this.jam.bar), what: kind, text: TOLD[kind], by }); }
+  plan(kind, at, by, more = {}) { const text = kind === 'drop' && this.mode.kind === 'build' && this.mode.to >= at ? 'It drops now' : TOLD[kind], who = kind === 'solo' || kind === 'trade' ? 'lead' : kind === 'chord' ? 'keys' : 'all'; this.queue.push({ kind, at, by, ...more }); if (this.closed) { this.jam.coming = {}; this.jam.looks = this.jam.looks.filter(l => l.what !== 'in' || l.at < at); } this.jam.looks.push({ who, at, from: by === 'you' ? 0 : at - Math.min(4, this.jam.bar), what: kind, text, by }); if (kind === 'chord') this.jam.looks.push({ who: 'bass', at, from: at - Math.min(4, this.jam.bar), what: kind, text: TOLD[kind], by }); }
   /** that was good, stay here: the groove is kept for a while, and the moment is marked */
   nod(b) {
     const j = this.jam; j.mark(b, 'nod'); if (this.mode.kind === 'end') return b; this.queue = this.queue.filter(q => q.by === 'you' || q.at < b + 1); j.looks = j.looks.filter(l => l.at <= b || l.by !== 'band'); this.lock = b + 4 * j.bar; if (this.mode.kind === 'trade') this.mode.rounds += 1; else if (this.mode.kind === 'solo') this.mode.to += this.length; else if (this.mode.kind === 'down' || this.mode.kind === 'drums') this.mode.to = Math.max(this.mode.to, this.head(b, 4 * j.bar));
