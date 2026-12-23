@@ -60,12 +60,17 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   src,                                        first 10 characters of the sha1 of song.rb
   sections: [{name, t, len, hook?, i, k?, m?}],   i: which section of the original, k: which copy of it, m: 1 = moved by the person (all three given by the page)
   master:   [{fx, a, kd}],                    effects around the whole song, outermost first
-  samples:  {name: {dur, players}},           dur in seconds
+  samples:  {name: {dur, players}},           dur in seconds; more fields: `src` the file (or `own:<id>`, a file of the person's), `channels`,
+            `zones` for an instrument recorded note by note (player `studio_sampler`, stereo `studio_sampler2`): [{lo, hi, root, start, end}] = the stretch of
+            the file for these pitches and the pitch it was recorded at (a fraction puts it in tune), in seconds; may have `loop` [from, to], `gain`, `v` [from, to] only
+            for notes of this strength, `key` a drum of a kit, `tone` Hz, and how it dies away while held: `wait` s, then `fade` s down to `low` dB.
+            Saved songs carry their zones: a published instrument file never changes, a better one gets a new name (`src/zones.js`).
   scale:    {synth | "fx_name" | player: [arguments that are in beats and become seconds]},
   tracks:   [{id, name, role, kind: "notes"|"drums", color, rows?: [names of the drum rows],
               voices: [voice], fx: [unit], vol?, mute?, solo?, tr?}],
   patterns: [{id, track, name, len, notes: [note]}],                  a loop
-  clips:    [{id, p, t, len, off?, bus?, g?, tr?, mute?, w?, cut?, h?}] }   a block: plays loop p from beat t for len beats
+  times:    [{id, t, len, k, track?, d?, a?, cy?, p?, v?, off?, full?}],   time effects, on one instrument or on the whole song: src/times.js, src/tune/README.md. Missing: none
+  clips:    [{id, p, t, len, off?, bus?, g?, tr?, mute?, w?, cut?, h?, e?}] }   a block: plays loop p from beat t for len beats. e: time effects on it, t from its start
 ```
 
 - **voice** `{len, row?, layers: [{y, m, amp, a, p?, dn?, dt?, c?}]}`: the sound of a note, recorded at length `len`. A layer is one
@@ -98,6 +103,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `theory.js` | keys, note names, bar:beat, grids |
 | `model.js` | undo history and every edit as a pure function `(project, ...) -> project`; packing; the list of changes in words |
 | `bend.js` | the pitch line of a note; pure |
+| `times.js` | time effects: stutter, tape stop, scratch, gate ...; pure |
 | `compile.js` | project -> timed sound events (`compile`), pure |
 | `session.js`, `engine.js` | events -> commands for the sound engine (SuperSonic: Sonic Pi's own synth server as WebAssembly) |
 | `player.js` | live playback: sends what comes next a little ahead, edits are heard from the next moment on |
@@ -148,7 +154,7 @@ The page is the private artifact "52songs studio" (address and slug in `CLAUDE.m
 address and everything saved in its database stay: `list_files` gives the live version and the checksums; `publish_files` with the slug,
 that version as `base_version` and the files of `studio/dist` that differ (`as` = the path inside `dist`; `remove` for files that are
 gone). Open pages load the new version by themselves; `main.js` hands over the open song with its changes, the selected block and the playhead. The page
-declares `db` (`{path: "", read: "view", write: "admin"}`), `downloads`, `ui` (`claims: "all"`) and `user`; the declaration stays when a
+declares `db` (`{path: "", read: "view", write: "admin"}`), `downloads`, `ui` (`claims: "all"`), `user`, `sample` and `dictation` (Claude in the panel), `assets` (recordings); a service that comes new is declared before the code that uses it is published (`declare_capabilities` takes the whole list). The declaration stays when a
 version is published. What was saved must keep loading: `prepare()` in `model.js` fills in what older
 documents lack, `checked()` refuses damaged ones (a new field needs its place in the shapes above it).
 
@@ -174,5 +180,6 @@ another song opens and comes back with its own.
 
 ## Licences
 
-The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0),
+The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0), recorded instruments cut out of
+the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
 lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
