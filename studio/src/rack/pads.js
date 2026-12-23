@@ -46,7 +46,6 @@ export class Pads {
     const { last } = app.model, key = `pads ${this.serial} ${this.pass()}`; if (last?.merge === key) last.at = Date.now(); let off = 0; this.first = this.first && raw < a + 1;
     if (app.edit(`play in ${t.rows[row]}`, p => { const [q, o] = tapInto(p, t.id, row, beat, level, { feel: this.feel, size: this.size(), len: b - a, region: this.region }); off = o; return q; }, { merge: key })) { this.count++; this.tell(); if (this.lag.add(off * 60 / bpm)) say('Your taps all come a little beside the beat. With Bluetooth or slow speakers that is the sound, not you', { label: 'Set the timing', now: true, run: () => this.measure() }, 9000); }
   }
-  /** a triplet grid in the rack is the grid for the taps, too */
   size() { const s = this.rack.grid; return /^(3|6)$/.test(s.id) ? s.beats : undefined; }
   pass() { const { runs } = this.app.player; return runs.length ? runs[runs.length - 1].pass : 0; }
 

@@ -44,6 +44,7 @@ export class Store {
   }
   async ask(week, d) {
     this.found = d; this.queue.delete(PATH(week)); if (this.asking) return; this.asking = true; const other = await this.app.choose(d); this.asking = false; if (this.week !== week) return; d = this.found;
+    if (other && d.gone) return this.take(week, d) && this.mark(week, pack(this.app.model.project), Date.now());
     if (other) { this.shelve(); return this.take(week, d) && this.later(0); }   // a write of ours may have come after it
     this.before.push(d); this.seen = d.at; this.later(0);
   }
@@ -97,10 +98,10 @@ export class Store {
     const { model } = this.app, body = this.body(model.project, Math.max(Date.now(), this.seen + 1)), copy = { at: body.at, seen: this.seen, src: body.src, project: body.project ? pack(model.project) : null }, path = PATH(this.week); this.kept = local.set(this.week, copy); this.loaded = copy; this.broken = false;
     if (this.live && !this.refused && !this.asking) { this.queue.delete(path); this.queue.set(path, { week: this.week, body, copy }); } return true;
   }
-  save() { if (this.keep() && !this.queue.has(PATH(this.week))) this.here(); this.send(); }
+  save() { if (this.failed && this.dirty && Date.now() - this.failed > 3000) this.refused = this.failed = false; if (this.keep() && !this.queue.has(PATH(this.week))) this.here(); this.send(); }
   here() {
     if (!this.kept) this.status('Not saved', true, 'Your changes are not being kept: this browser stores no data for the page. Save them to a file before you close it: Export, Project file only.');
-    else this.status('Saved in this browser', false, this.refused ? 'You can try things out here. Your changes stay in this browser.' : '');
+    else this.status('Saved in this browser', false, this.failed ? 'Saving online did not work. Your changes are kept in this browser, and the next change tries again.' : this.refused ? 'You can try things out here. Your changes stay in this browser.' : '');
   }
   async send() {
     if (this.busy || !this.queue.size) return; this.busy = true; clearTimeout(this.pause); const [path, job] = [...this.queue][0], { body, copy } = job, here = () => copy && job.week === this.week; this.queue.delete(path); this.flying = path; this.flyingAt = body.at; let again = 0, slow;
@@ -115,7 +116,7 @@ export class Store {
       })();
       await Promise.race([write, new Promise((_, no) => { this.hurry = () => no({ code: 'unavailable' }); slow = setTimeout(this.hurry, Store.patience); })]);
     } catch (e) {
-      if (e?.code === 'invalid_argument') { this.refused = true; this.queue.clear(); this.here(); }   // this person may look, but not write
+      if (e?.code === 'invalid_argument') { this.refused = this.failed = Date.now(); this.queue.clear(); this.here(); }   // perhaps this person may look, but not write; perhaps it was this one version
       else if (e?.code === 'newer') { /* the person decides which version goes on */ }
       else if (e?.code === 'too_large') { if (here()) this.status(this.kept ? 'Too large to save online' : 'Not saved', true, 'This version is too large to be saved online. Keep it as a file: Export, Project file only.'); }
       else {

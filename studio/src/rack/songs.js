@@ -57,5 +57,6 @@ export class Songs {
     const { week } = this.app.state, title = this.app.project.title; this.store.mark(week, M.pack(this.app.project), Date.now()); const s = this.all.find(k => k.week === week); if (s) Object.assign(s, { gone: Date.now(), title }); else this.all.push({ week, title, bpm: this.app.project.bpm, gone: Date.now() });
     const next = this.live[0]; await (next ? this.open(next.week) : this.fall()); say(`${title} deleted. It stays under Deleted songs.`, { label: 'Bring it back', run: () => this.restore({ week, title }) }, 9000);
   }
+  async leave(week) { const s = this.all.find(k => k.week === week); if (s) s.gone = Date.now(); const next = this.live.find(k => k.week !== week); await (next ? this.open(next.week) : this.fall()); }
   async restore({ week, title }) { const p = await this.store.load(week, true); if (!p) return say('This song could not be loaded. Is the connection working?'); this.store.mark(week, M.pack(p), 0); const s = this.all.find(k => k.week === week); if (s) delete s.gone; await this.open(week); say(`${this.app.state.week === week ? this.app.project.title : title} is back`); }
 }

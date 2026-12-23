@@ -30,7 +30,7 @@ test('fill, shift, copy and paste', () => {
   const two = { ...bar, count: 32 }, s = R.fillRow(q, id, 2, two, 4); assert.equal(s.patterns[0].notes.length, 4, 'two bars in view, a loop of one: every hit once'); assert.equal(line(R.fillRow(q, id, 2, bar, 8), id, 2, two), 'x-------'.repeat(4));
 });
 test('two different bars pasted into a loop of one bar make it two bars long', () => {
-  const [p, id] = kit(), two = { ...bar, count: 32 }, a = R.fillRow(p, id, 2, bar, 4), copy = { step: 0.25, count: 32, hits: Array.from({ length: 32 }, (_, k) => k === 4 || k === 29 ? 1 : 0) }, q = R.pasteRow(a, id, 1, two, copy); assert.equal(line(q, id, 1, two), Array.from({ length: 32 }, (_, k) => k === 4 || k === 29 ? 'x' : '-').join('')); assert.equal(line(q, id, 2, two), 'x---'.repeat(8)); assert.equal(q.patterns[0].len, 8);
+  const [p, id] = kit(), two = { ...bar, count: 32 }, a = R.fillRow(p, id, 2, bar, 4), copy = { span: 8, hits: [{ t: 1, v: 1 }, { t: 7.25, v: 1 }] }, q = R.pasteRow(a, id, 1, two, copy); assert.equal(line(q, id, 1, two), Array.from({ length: 32 }, (_, k) => k === 4 || k === 29 ? 'x' : '-').join('')); assert.equal(line(q, id, 2, two), 'x---'.repeat(8)); assert.equal(q.patterns[0].len, 8);
 });
 test('a longer loop sounds the same; a shorter one hides its end, which comes back', () => {
   for (const [p, id] of [[one, 'drums'], [twelve, 'drums']]) { const c = p.clips.find(k => M.index(p).pats.get(k.p).track === id && k.len > M.index(p).pats.get(k.p).len) || p.clips.find(k => M.index(p).pats.get(k.p).track === id), q = M.index(p).pats.get(c.p), r = M.checked(R.loopLength(p, q.id, q.len * 2)); assert.deepEqual(heard(r, id), heard(p, id)); const s = R.loopLength(R.loopLength(r, q.id, q.len), q.id, q.len * 2); assert.ok(M.same(s, r)); }
@@ -56,3 +56,7 @@ test('several loops for one place', () => {
 test('12/8 and triplets', () => {
   const [p, id] = kit({ bar: 4, meter: '12/8 (bar = 4 beats)' }), s = R.sizeOf(p, '16'); assert.equal(s.group, 6); const view = { from: 0, step: s.beats, count: 24 }, q = R.fillRow(p, id, 2, view, 2); assert.equal(line(q, id, 2, view), 'x-'.repeat(12)); assert.ok(q.patterns[0].notes.every(n => Math.abs(n.t * 3 - Math.round(n.t * 3)) < 1e-3));
 });
+test('a copied row keeps rolls, triplets and feel', () => {
+  const [p, id] = kit(), loop = q => R.blockAt(q, id, 0).q, a = R.fillRow(p, id, 2, bar, 4), b = M.addNote(M.addNote(M.addNote(a, loop(a).id, { t: 3.5, row: 2 })[0], loop(a).id, { t: 3.625, row: 2, v: 0.55 })[0], loop(a).id, { t: 1.02, row: 2 })[0], q = R.pasteRow(b, id, 0, bar, R.copyRow(b, id, 2, bar)), of = r => loop(q).notes.filter(n => M.rowOf(M.index(q).tracks.get(id), n) === r).map(n => [n.t, n.v ?? 1].join()).sort(); assert.deepEqual(of(0), of(2)); assert.ok(of(0).includes('3.625,0.55'));
+});
+test('a muted loop is no empty place', () => { const [p, id] = kit(), a = R.fillRow(p, id, 0, bar, 4), q = { ...a, clips: a.clips.map(c => ({ ...c, mute: true })) }; assert.equal(R.blockAt(q, id, 1), null); assert.equal(R.mutedAt(q, id, 1).id, a.clips[0].id); assert.equal(R.mutedAt(a, id, 1), null); });

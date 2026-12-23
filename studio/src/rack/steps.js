@@ -66,8 +66,18 @@ export function shiftRow(p, track, row, view, dir) {
   return q;
 }
 const move = (p, t, d, len) => { const to = mod(straight(p, t) + d, len); return Math.min(swung(p, to), round(len - 0.01)); };
-export const copyRow = (p, track, row, view) => ({ step: view.step, count: view.count, hits: cells(p, track, row, view.from, view.step, view.count).map(l => l.length ? Math.max(...l.map(h => h.m.v ?? 1)) / normalOf(p, track, row) : 0) });
-export const pasteRow = (p, track, row, view, copy) => { const f = view.step / copy.step, span = view.step * view.count, at = blockAt(p, track, view.from), k0 = at && Math.round(at.q.len / copy.step); if (at && at.q.len < span - EPS && copy.hits.some((h, i) => Boolean(h) !== Boolean(copy.hits[i % k0]))) p = loopLength(p, at.q.id, span); return writeRow(p, track, row, view, k => { const j = k * f; return Math.abs(j - Math.round(j)) < EPS ? copy.hits[Math.round(j) % copy.count] || 0 : 0; }); };
+export const copyRow = (p, track, row, view) => ({ span: round(view.step * view.count), hits: cells(p, track, row, view.from, view.step, view.count).flatMap((l, k) => l.map(h => ({ t: Math.max(round(k * view.step + h.off), 0), v: (h.m.v ?? 1) / normalOf(p, track, row) }))) });
+export function pasteRow(p, track, row, view, copy) {
+  const span = round(view.step * view.count), at = blockAt(p, track, view.from), same = (a, b) => Math.abs(a - b) < 0.01, len = at?.q.len; let q = p;
+  if (at && len < span - EPS && copy.hits.some(h => Array.from({ length: Math.round(copy.span / len) }, (_, k) => h.t % len + k * len).some(t => t < copy.span - EPS && !copy.hits.some(o => same(o.t, t))))) q = loopLength(q, at.q.id, span);
+  q = clearHits(q, cells(q, track, row, view.from, view.step, view.count).flat());
+  for (let turn = 0; turn < span - EPS; turn += copy.span) for (const { t, v } of copy.hits) {
+    if (turn + t >= span - EPS) continue; const beat = round(view.from + turn + t), there = blockAt(q, track, beat), tr = there && index(q).tracks.get(track); if (there && there.q.notes.some(n => M.rowOf(tr, n) === row && same(straight(q, n.t), there.local))) continue;
+    q = setHit(q, track, row, beat, { v, len: Math.max(span, p.bar) });
+  }
+  return q;
+}
+export const mutedAt = (p, track, beat) => blockAt(p, track, beat) ? null : (index(p).lanes.get(track) || []).find(c => c.mute && c.t <= beat + EPS && c.t + c.len > beat + EPS) || null;
 
 export function loopLength(p, id, len) {
   const q = index(p).pats.get(id), l = round(Math.max(len, 0.25)); if (l === q.len) return p; let notes = q.notes;
