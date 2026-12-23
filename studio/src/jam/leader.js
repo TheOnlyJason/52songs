@@ -9,6 +9,7 @@ export const ORDERS = {
 export const understood = text => { const t = String(text).toLowerCase(); let best = null, at = -1; for (const k in ORDERS) for (const m of t.matchAll(new RegExp(ORDERS[k].words, 'g'))) if (m.index >= at) { at = m.index; best = k; } const nice = /\b(nice|great|that's good|that was good|love (it|that|this)|stay (here|there)|keep (it|that|going))\b/.exec(t); if (nice && (!best || /^( |that|the|this|a)*$/.test(t.slice(nice.index + nice[0].length, at)))) return 'nod'; return best || (/\b(yeah|yes)\b/.test(t) ? 'nod' : null); };   // "nice solo" is praise, "nice, now drop it" is a wish
 const TOLD = { down: 'Only the bass', build: 'Here it goes up', drop: 'Everything stops, then drops', drums: 'Just drums', all: 'Everybody in', solo: 'My solo', stop: 'Last note', trade: 'I answer you', break: 'Short stop', chord: 'New chord' };
 
+export const CAN = ['trade', 'build', 'break', 'chord', 'solo', 'down', 'drums'];
 export class Leader {
   constructor(jam) { Object.assign(this, { jam, mode: { kind: 'groove', from: 0, to: Infinity }, queue: [], since: 0, hold: null, moves: 0, done: [], twist: Math.floor(luck(jam.seed, 1) * 5), chord: null, lead: [], next: null }); }
   get length() { const { bar } = this.jam; return bar <= 4 ? 2 * bar : bar; }
@@ -16,11 +17,11 @@ export class Leader {
   ask(kind, b, by = 'you') {
     const j = this.jam; if (!j.on.drums) return null; if (kind === 'nod') return this.nod(b);
     const at = this.head(b, kind === 'stop' ? 0.75 : 1); if (by === 'you') { this.queue = this.queue.filter(q => q.by === 'you' && q.at < at); j.looks = j.looks.filter(l => l.at <= b || l.what === 'in' || this.queue.some(q => q.at === l.at && q.kind === l.what)); this.hold = null; }
-    this.plan(kind, at, by); this.since = at; return at;
+    this.script = null; this.plan(kind, at, by); this.since = at; return at;
   }
   get closed() { const no = k => k === 'down' || k === 'drums' || k === 'break' || k === 'end'; return no(this.mode.kind) || this.queue.some(q => no(q.kind) || q.kind === 'stop' || (q.kind === 'drop' && this.mode.kind !== 'build')); }
   realign() {
-    const j = this.jam, now = `${j.one} ${j.bar}`; if (this.grid === now) return; const first = this.grid === undefined; this.grid = now; if (first) return; this.origin = j.one; const next = at => at + mod(j.one - at, j.bar);
+    const j = this.jam, now = `${j.one} ${j.bar}`; if (this.grid === now) return; const first = this.grid === undefined; this.grid = now; if (first) return; this.origin = j.one; const next = at => at + mod(j.one - at, j.bar); for (const m of this.script || []) m.at = next(m.at);
     for (const q of this.queue) { const at = next(q.at); for (const l of j.looks) if (l.at === q.at && l.what === q.kind) l.at = at; q.at = at; } if (this.mode.to !== Infinity) { const to = next(this.mode.to); for (const l of j.looks) if (l.at === this.mode.to) l.at = to; this.mode.to = to; }
   }
   plan(kind, at, by, more = {}) { const text = kind === 'drop' && this.mode.kind === 'build' && this.mode.to >= at ? 'It drops now' : TOLD[kind], who = kind === 'solo' || kind === 'trade' ? 'lead' : kind === 'chord' ? 'keys' : 'all'; this.queue.push({ kind, at, by, ...more }); if (this.closed) { this.jam.coming = {}; this.jam.looks = this.jam.looks.filter(l => l.what !== 'in' || l.at < at); } this.jam.looks.push({ who, at, from: by === 'you' ? 0 : at - Math.min(4, this.jam.bar), what: kind, text, by }); if (kind === 'chord') this.jam.looks.push({ who: 'bass', at, from: at - Math.min(4, this.jam.bar), what: kind, text: TOLD[kind], by }); }
@@ -61,9 +62,17 @@ export class Leader {
   }
   /** too polite is a backing track: now and then the band leads. Never while a groove is being kept, never into something the person asked for */
   dare(b) {
-    const j = this.jam, bar = j.bar; if (!j.on.keys || j.lost || this.queue.length || (this.lock ?? -1) > b || mod(b - j.one, bar) || j.you.quiet > 2 * bar || j.pulse.sure < 0.35) return; const patience = (this.moves ? 8 + Math.floor(luck(this.moves, j.seed) * 4) : 4) * bar; if (b - Math.max(this.since, j.keysAt) < patience) return;
-    const at = this.head(b, Math.min(4, bar), 2), hot = j.heat.value > 0.3, order = this.moves === 0 ? ['trade'] : hot ? ['build', 'break', 'trade', 'chord'] : ['chord', 'trade', 'build', 'break'], last = this.last?.slice(-2) || []; let kind = order.find(k => !last.includes(k) && !(k === 'chord' && j.chordal));
-    if (kind === 'chord') { const where = at + bar, heard = new Map(); for (let i = 0; i < bar * j.per && j.riff; i++) for (const [n, w] of j.riff[mod(Math.round((where - j.one) * j.per) + i, j.riff.length)].ns) heard.set(mod(n, 12), (heard.get(mod(n, 12)) || 0) + w); const chord = surprise(j.knownAt(where), j.key, heard); if (chord) this.plan('chord', where, 'band', { chord }); else kind = 'trade'; } if (kind !== 'chord') this.plan(kind, at, 'band'); (this.last ||= []).push(kind); this.moves++; this.since = at;
+    if (this.follow(b)) return; const j = this.jam, bar = j.bar; if (!j.on.keys || j.lost || this.queue.length || (this.lock ?? -1) > b || mod(b - j.one, bar) || j.you.quiet > 2 * bar || j.pulse.sure < 0.35) return; const patience = (this.moves ? 8 + Math.floor(luck(this.moves, j.seed) * 4) : 4) * bar; if (b - Math.max(this.since, j.keysAt) < patience) return;
+    const at = this.head(b, Math.min(4, bar), 2), hot = j.heat.value > 0.3, order = this.moves === 0 ? ['trade'] : hot ? ['build', 'break', 'trade', 'chord'] : ['chord', 'trade', 'build', 'break'], last = this.last?.slice(-2) || []; this.move(order.find(k => !last.includes(k) && !(k === 'chord' && j.chordal)), at);
+  }
+  move(kind, at) {
+    const j = this.jam, bar = j.bar; if (kind === 'chord') { const where = at + bar, heard = new Map(); for (let i = 0; i < bar * j.per && j.riff; i++) for (const [n, w] of j.riff[mod(Math.round((where - j.one) * j.per) + i, j.riff.length)].ns) heard.set(mod(n, 12), (heard.get(mod(n, 12)) || 0) + w); const chord = surprise(j.knownAt(where), j.key, heard); if (chord) this.plan('chord', where, 'band', { chord }); else kind = 'trade'; } if (kind !== 'chord') this.plan(kind, at, 'band'); (this.last ||= []).push(kind); this.moves++; this.since = at;
+  }
+  /** a plan from outside, bars already turned into beats. While it lasts the band dares nothing else; what comes too late to be announced is left out */
+  brief(moves, until) { this.script = moves.filter(m => CAN.includes(m.kind)).sort((a, b) => a.at - b.at); this.until = until; }
+  follow(b) {
+    const j = this.jam, lead = Math.min(4, j.bar); while (this.script?.length && this.script[0].at < b + 2) this.script.shift(); if (!this.script) return false; if (!this.script.length && b >= this.until) { this.script = null; return false; }
+    const m = this.script[0]; if (m && m.at <= b + lead && !this.queue.length && (this.lock ?? -1) <= b && j.on.keys && !j.lost && j.you.quiet <= 2 * j.bar) { this.script.shift(); this.move(m.kind, m.at); } return true;
   }
   chordAt(b) { const c = this.chord || this.queue.find(q => q.kind === 'chord' && b >= q.at && b < q.at + this.jam.bar); return c && b >= (c.from ?? c.at) - 1e-6 && b < (c.to ?? c.at + this.jam.bar) - 1e-6 ? c.chord : null; }
   bend(d) { return this.hold ? Math.min(Math.max(d, this.hold.min), this.hold.max) : d; }
