@@ -1,6 +1,6 @@
 # Pitch and time
 
-What there is: **pitch slides** within notes, and **time effects** on blocks, sections and any stretch. To come: pitch correction of recordings (`studio/PLAN.md`).
+What there is: **pitch slides** within notes, **time effects** on blocks, sections and any stretch, and **recordings in tune and in time**. The piano roll itself (`../roll.js`) belongs to this part too.
 
 ## The pitch line of a note (`../bend.js`)
 
@@ -58,9 +58,9 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 | file | what |
 |---|---|
 | `voice.js` | pure: `track` (pitch every 5 ms), `notes`, `shifts` (the new pitch curve), `marks`, `sing` |
-| `plan.js` | pure: what is done to the notes (fix to the key, move, cut, join, line up, stretch), and `swap`, which puts the new sound into the song |
+| `plan.js` | pure: what is done to the notes (fix to the key, move, cut, join, line up, stretch), and `planned` and `arrived`, which put it and its sound into the song |
 | `voice-worker.js` | both, away from the page; keeps the open recording, so that a change takes only the singing |
-| `voicing.js` | the open recording: loads it, holds the draft while it is sung anew, keeps the song and the sounds in step |
+| `voicing.js` | the open recording: loads it, has it sung anew, keeps the song and the sounds in step |
 | `sheet.js` | the panel "Voice" beside the piano roll, with its rows, keys and ruler |
 | `tuning.js` | the page "Voice" of the side panel |
 
@@ -78,3 +78,11 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 Measured (`test/tools/tune-singer.test.mjs`, on an artificial singer whose pitch is known, `singer.js`): half of all moments within 2 cents, 95 % within 7.3; no octave errors, also with breath and noise; corrected notes within 0.6 cents; vowels within 4.5 dB of a voice that really sings there, four semitones away. Three minutes take about 4 s to find and 1 to 2 s to sing. An octave up, the lower octave stays more than 70 dB below the note. Not measured: real singers.
 
 Not there: chords and several voices at once; Claude cannot tune recordings by itself; whispering and rapping have no pitch to move.
+
+## The piano roll (`../roll.js`)
+
+Notes for melodic instruments, a grid of sounds for drums, below it the level of every note (folded away where the window is low). `open` is what it shows: the loop `q`, its track, the block `c`, `shift` (semitones added by block and track) and `base` (the beat of the song where beat 0 of the loop lies). Bars on the ruler are those of the song at the block, pitches those that are heard there.
+
+Rows keep their height as long as the same loop is open, and the view scrolls only when a changed note would leave it. With the key lock on, moved notes climb steps of the key and new ones land in it.
+
+On a pitch line: pull a note and the line leaves it where it was taken; pull a round point to move it, a diamond to bend the way; twice on a line makes a point, twice on a point removes it. On the curve of a time effect: draw across it, or pull points; keys: left and right from point to point, up and down move it, Enter adds one, Delete removes one.

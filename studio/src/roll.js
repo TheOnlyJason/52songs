@@ -27,6 +27,7 @@ export class Roll extends View {
   /** rows a little lower than usual if the whole melody fits that way */
   shape() {
     const o = this.open, touch = coarse(), room = this.H - this.top - this.bottom, fit = Math.floor(room / (this.reach(o) + 0.4)), [least, usual, most] = touch ? [19, 22, 22] : [12, 14, 16]; this.gutter = o?.drums ? (this.host.clientWidth < 560 ? 92 : 124) : touch ? 52 : 60;
+    const now = `${o?.q.id} ${room} ${o?.drums}`; if (o && !o.drums && now === this.shaped) return; this.shaped = now;   // rows of another height at every new pitch would move the notes away from under the pointer
     this.rowH = o?.drums ? Math.min(Math.max(room / o.t.rows.length, touch ? 36 : 20), 44) : fit >= least ? Math.min(fit, most) : usual;
   }
   /** rows from the highest to the lowest note */
@@ -37,6 +38,7 @@ export class Roll extends View {
   }
   /** a loop was opened: show it whole, or its first bars, with its notes in the middle */
   home() {
+    this.shaped = null;
     this.waiting = null; this.fit(); if (!this.settle()) return; const o = this.open; this.shape(); if (!o) return this.measure(); const p = this.app.project, c = o.c, touch = coarse(), from = c ? c.off || 0 : 0;
     const most = o.drums && touch ? (this.W - this.gutter - 16) / 18 * (this.grid || 0.25) : Math.max(p.bar * (touch ? 2 : 8), 4), fits = len => len <= most * (o.drums && touch ? 1.02 : 1.25), whole = fits(o.q.len), more = Math.max(0, ...this.layers.map(l => l.room?.(this) || 0)); this.zoomTo(whole ? 0 : from, whole ? o.q.len + (fits(o.q.len + more) ? more : 0) : from + most);   // a drum cell has to be wide enough for a thumb
     const rows = o.q.notes.map(n => this.rowOf(o, n)), mid = rows.length ? (Math.min(...rows) + Math.max(...rows)) / 2 : o.drums ? 0 : HIGH - this.usual(o); this.scroll.scrollTop = (mid + 0.5) * this.rowH - (this.H - this.top - this.bottom) / 2; this.redraw();
@@ -58,7 +60,7 @@ export class Roll extends View {
     g.fillStyle = '#273138'; g.fillRect(0, 0, W, H); if (!o) { if (p) { g.fillStyle = '#9fb0b9'; g.font = `500 16px ${FONT}`; g.textAlign = 'center'; g.fillText(app.index.tracks.get(app.index.pats.get(S.pattern)?.track)?.kind === 'audio' ? 'What is sung in a recording is in the panel Voice' : 'Select a block above to see its notes', W / 2, H / 2 - 10); g.textAlign = 'left'; } return; }
     const { q, t, c, drums, base } = o, key = app.key, X = b => Math.round(this.x(b)), l = Math.max(X(0), G), r = Math.min(X(q.len), W), r0 = Math.max(Math.floor(this.rowAt(T)), 0), r1 = Math.min(Math.ceil(this.rowAt(foot)), this.rows);
     g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip();
-    for (let i = r0; i < r1; i++) { const y = Math.round(this.y(i)), h = Math.round(this.y(i + 1)) - y, n = HIGH - i; g.fillStyle = drums ? i % 2 ? '#313c44' : '#36424a' : (n - key.tonic) % 12 === 0 ? '#3d4b55' : inKey(n, key) ? '#36424a' : '#2c363d'; g.fillRect(l, y, r - l, h); g.fillStyle = !drums && n % 12 === 0 ? '#1f272d' : '#29333a'; g.fillRect(l, y + h - 1, r - l, 1); }
+    for (let i = r0; i < r1; i++) { const y = Math.round(this.y(i)), h = Math.round(this.y(i + 1)) - y, n = HIGH - i; g.fillStyle = drums ? i % 2 ? '#313c44' : '#36424a' : (n - key.tonic) % 12 === 0 ? '#46555f' : inKey(n, key) ? '#394650' : '#262f35'; g.fillRect(l, y, r - l, h); g.fillStyle = !drums && n % 12 === 0 ? '#1f272d' : '#29333a'; g.fillRect(l, y + h - 1, r - l, 1); }
     // grid lines lie on the song's bars and beats, wherever in the bar the loop begins; in the drum grid every second beat is lighter, as on a step sequencer
     const step = this.grid || 1, line = (b, col, w = 1) => { const x = X(b - base); if (x >= l && x <= r) { g.fillStyle = col; g.fillRect(x, T, w, foot - T); } }, a = base + Math.max(this.from, 0), z = base + Math.min(this.to, q.len);
     if (drums && zx >= 5) { g.fillStyle = '#ffffff0d'; for (let b = Math.floor(a); b < z; b++) if (Math.round(b % p.bar) % 2) { const x = Math.max(X(b - base), l); g.fillRect(x, T, Math.min(X(b + 1 - base), r) - x, foot - T); } }
@@ -168,6 +170,10 @@ export class Roll extends View {
       app.edit(copy ? 'copy notes' : own.length > 1 ? 'move notes' : 'move note', r => { let u = r, w = which; if (copy) { const [v, m] = M.duplicateNotes(r, q.id, which, dt); u = v; w = made = new Set(m); } else u = M.moveNotes(r, q.id, which, dt, 0); return !dr ? u : o.drums ? M.rowNotes(u, q.id, w, dr) : M.pitchNotes(u, q.id, w, v => up.n({ n: v })); }); if (copy) app.set({ notes: new Set(made) });
     } }; return d;
   }
+  /** with the key lock, a note that is put in goes to the row of the key nearest to the pointer */
+  fitting(row, exact = row + 0.5) {
+    const { key } = this.app, o = this.open; if (!this.app.state.lock || o.drums) return row; let best = row, d = 99; for (const r of [row - 1, row, row + 1]) if (r >= 0 && r < this.rows && inKey(HIGH - r, key) && Math.abs(r + 0.5 - exact) < d) { d = Math.abs(r + 0.5 - exact); best = r; } return best;
+  }
   /** the pencil: a note as long as it is pulled, in the drum grid a hit in every cell of the row that is passed */
   drawing(h, p, o) {
     const { app } = this, { q, base } = o, g = this.grid || 0.05, t = this.cell(o, p.beat); let last = p.beat;
@@ -175,8 +181,8 @@ export class Roll extends View {
       const taken = b => q.notes.some(n => this.rowOf(o, n) === h.row && Math.abs(n.t - b) < g / 2), d = { kind: 'new', sideways: true, made: [], move: m => { const step = Math.max(g, 0.125), k = Math.ceil(Math.abs(m.beat - last) / step * 2); for (let i = 0; i <= k; i++) { const b = this.cell(o, last + (m.beat - last) * (k ? i / k : 1)); if (b >= 0 && b < q.len - 1e-3 && !taken(b) && !d.made.some(x => Math.abs(x.t - b) < step / 2)) d.made.push({ n: 60, v: 1, t: b, l: 0.25, row: h.row }); } last = m.beat; d.text = `${o.t.rows[h.row]}: ${d.made.length} hit${d.made.length === 1 ? '' : 's'}`; this.redraw(); },
         end: () => { const made = []; if (d.made.length && app.edit('draw hits', r => { let u = r; for (const m of d.made) { const [v, i] = M.addNote(u, q.id, { t: m.t, row: h.row }); u = v; made.push(i); } return u; })) { app.set({ notes: new Set(made) }); this.hear(this.open.q.notes.find(n => n.i === made[0])); } } }; return d;
     }
-    const note = { n: HIGH - h.row - o.shift, v: 1, t, l: g, row: h.row }, d = { kind: 'new', made: [note], move: m => {
-      const e = m.free ? m.beat : snapTo(base + m.beat, g) - base; note.l = M.round(Math.min(Math.max(e - t, g), q.len - t)); const row = Math.min(Math.max(Math.floor(m.row), 0), this.rows - 1); if (row !== note.row) { note.row = this.lit = row; note.n = HIGH - row - o.shift; this.hear({ ...(q.notes[0] || {}), ...note }); this.redraw(); } d.text = `${noteName(HIGH - row, app.key)}, ${many(note.l, 'beat')} long`;
+    const first = this.fitting(h.row, p.row), note = { n: HIGH - first - o.shift, v: 1, t, l: g, row: first }, d = { kind: 'new', made: [note], move: m => {
+      const e = m.free ? m.beat : snapTo(base + m.beat, g) - base; note.l = M.round(Math.min(Math.max(e - t, g), q.len - t)); const row = this.fitting(Math.min(Math.max(Math.floor(m.row), 0), this.rows - 1), m.row); if (row !== note.row) { note.row = this.lit = row; note.n = HIGH - row - o.shift; this.hear({ ...(q.notes[0] || {}), ...note }); this.redraw(); } d.text = `${noteName(HIGH - row, app.key)}, ${many(note.l, 'beat')} long`;
     }, end: () => { let made; if (app.edit('add note', r => { const [u, i] = M.addNote(r, q.id, { t: note.t, n: note.n, l: note.l }); made = i; return u; })) { this.lastLen = note.l; app.set({ notes: new Set([made]) }); } } }; this.hear({ ...(q.notes[0] || {}), ...note }); return d;
   }
   /** the start of the grid step at this beat of the loop; steps lie on the song's bars */
@@ -201,7 +207,7 @@ export class Roll extends View {
   /** a new note or hit where was clicked; behind the end the loop grows by whole bars to hold it */
   add(h, p) {
     const { app } = this, o = this.open, { bar } = app.project, t = this.cell(o, p.beat), len = t < o.q.len - 1e-3 ? 0 : (Math.floor(t / bar + 1e-6) + 1) * bar; let made;
-    if (app.edit(o.drums ? 'add hit' : 'add note', r => { const [u, i] = M.addNote(len ? M.setPatternLength(r, o.q.id, len, app.do.notes.before) : r, o.q.id, o.drums ? { t, row: h.row } : { t, n: HIGH - h.row - o.shift, l: Math.min(this.lastLen, (len || o.q.len) - t) }); made = i; return u; })) { this.fresh = { i: made, at: Date.now() }; app.set({ notes: new Set([made]) }); this.hear(this.open.q.notes.find(n => n.i === made)); if (len) app.say(`The loop is ${many(len / bar, 'bar')} long now`, { label: 'Undo', now: true, run: () => app.undo() }); }
+    if (app.edit(o.drums ? 'add hit' : 'add note', r => { const [u, i] = M.addNote(len ? M.setPatternLength(r, o.q.id, len, app.do.notes.before) : r, o.q.id, o.drums ? { t, row: h.row } : { t, n: HIGH - this.fitting(h.row, p.row) - o.shift, l: Math.min(this.lastLen, (len || o.q.len) - t) }); made = i; return u; })) { this.fresh = { i: made, at: Date.now() }; app.set({ notes: new Set([made]) }); this.hear(this.open.q.notes.find(n => n.i === made)); if (len) app.say(`The loop is ${many(len / bar, 'bar')} long now`, { label: 'Undo', now: true, run: () => app.undo() }); }
   }
   dbl(h, p) {
     const { app } = this; if (!h) return; if (h.kind === 'note') { if (p.touch || (this.fresh?.i === h.i && Date.now() - this.fresh.at < 700)) return this.click(h, p); app.set({ notes: new Set([h.i]) }); app.do.notes.remove(); }   // a finger needs Delete; a quick second click on a new note is no wish to remove it
