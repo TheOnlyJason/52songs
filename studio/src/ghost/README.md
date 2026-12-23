@@ -35,7 +35,10 @@ One line offers the best next step for the whole song. H plays it first, Tab tak
 - Chords: what other instruments play counts; else one chord per bar, the whole row chosen together. A part keeps the rhythm and sound of its style, so levels are the ones measured there.
 - The first style is stored as the song's `genre`, so that later parts come from the same one.
 - Where ghost notes stand in the open notes the line is hidden: Tab means one thing at a time. With Next on, ghost notes come by themselves only up to 8 bars in songs of one's own.
-- Finished songs get offers only for what `app.brain.outstanding` can put right. A kind of step that was skipped three times in a row goes to the end. It tells the Brain `learn('next', {step, kept})`.
+- An instrument that is there but empty is filled instead of adding another; a kit keeps its own sounds and gets only the drums it lacks.
+- A song ends with: hear it from the start, a name if it has none, saving.
+- `was` (the finished song before the person changed it) lets it offer: what is new in one hook for all hooks, the note that rubs since the change, a mix check when sounds or instruments changed. An unchanged finished song gets nothing.
+- Finished songs otherwise get offers only for what `app.brain.outstanding` can put right. A kind of step that was skipped three times in a row goes to the end. It tells the Brain `learn('next', {step, kept})`.
 
 ## Rules
 - Ideas 0, 1, 2 are different ways (answer / move / new; follow / livelier / calmer; ...), 3, 4, 5 further ones of each.

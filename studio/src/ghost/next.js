@@ -1,12 +1,13 @@
 import { kindOf, facts } from '../brain/facts.js';
 import { parseKey } from '../brain/keys.js';
+import { checks } from '../brain/checks.js';
 import { chordsOf } from '../brain/harmony.js';
 import { setKey } from '../brain/corrections.js';
 import { best, read } from '../arrange/cast.js';
 import { arranged } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
 import { FORMS, plan, secondsOf, suits } from '../arrange/forms.js';
-import { index, lengthOf, prepare, removeClips, resizeClip, round, setTrack, splitClips } from '../model.js';
+import { addClip, index, lengthOf, prepare, removeClips, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { sounding } from '../score.js';
 import { EPS, isMinor, mod, near, pc, triad } from './context.js';
 import { HARMONIC, TUNE, addPart, keyFor, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
@@ -30,20 +31,21 @@ function inKey(p) { const key = keyFor(p); return key ? [prepare(setKey(p, key))
 
 const PART = { chords: 'Chords', bass: 'A bass', drums: 'A beat', melody: 'A melody', pad: 'A soft pad' };
 function loopSteps(p, { aims = [] }) {
-  const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
+  let later = []; const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
   const bars = Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)), to = L.from + bars * p.bar, under = has('tune') ? 'under the melody' : has('drums') && !has('chords') && !has('bass') ? 'over the beat' : 'to go with it';
   if (alone && q.notes.length > 1 && n < LOOP && c.len < LOOP * p.bar - EPS) steps.push({ id: 'finish', ways: 3, text: `Finish the melody: ${LOOP} bars with an ending`, make: way => { const [k, said] = inKey(p), l = endings(k, { pattern: q.id, clip: c.id }), r = l[way]; return r && { project: r.project, title: `Melody finished, ${r.bars} bars`, name: r.title, note: said, from: c.t, to: c.t + r.bars * p.bar }; } });
   const part = (id, text) => ({ id, ways: Math.min(3, stylesFor(p, id).length), text, make: way => {
     const [k, said] = inKey(p), r = addPart(even(k, L, to), id, { from: L.from, to, way }); return r && { project: r.project, title: text, name: `In the manner of ${r.style.name}`, note: said, from: L.from, to, track: r.track }; } });
   const order = has('tune') ? ['chords', 'bass', 'drums'] : has('chords') || has('bass') ? ['drums', 'bass', 'chords', 'melody'] : has('drums') ? ['chords', 'bass', 'melody'] : ['drums', 'chords'];
   for (const k of order) if (!has(k === 'melody' ? 'tune' : k)) steps.push(part(k, k === 'drums' ? has('tune') || has('chords') ? 'A beat for it' : 'A beat to start with' : `${PART[k]} ${L.live.length ? under : 'to start with'}`));
-  const parts = ['tune', 'chords', 'bass', 'drums'].filter(has).length; if (parts >= 3 || parts >= 2 && L.bars >= LOOP) steps.splice(parts >= 4 || !steps.length ? 0 : steps.length, 0, song(p, L, to));
-  if (parts === 4 && L.live.length < 6 && !aims.includes('space') && !L.F.tracks.some(t => t.part === 'pad')) steps.push(part('pad', 'A soft pad behind it')); return steps;
+  const parts = ['tune', 'chords', 'bass', 'drums'].filter(has).length; if (parts >= 3 || parts >= 2 && L.bars >= LOOP) { const l = song(p, L, to); steps.splice(parts >= 4 || !steps.length ? 0 : steps.length, 0, l[0]); later = l.slice(1); }
+  if (parts === 4 && L.live.length < 6 && !aims.includes('space') && !L.F.tracks.some(t => t.part === 'pad')) steps.push(part('pad', 'A soft pad behind it')); return [...steps, ...later];
 }
 function song(p, L, to) {
-  return { id: 'song', ways: 3, text: 'Make it a song', make: way => {
-    const q = prepare(even(p, L, to)), b = best(q), take = [b.from, b.to], first = suits(q, read(q, take)), forms = [first, ...['pop', 'hiphop', 'ballad', 'club'].filter(f => f !== first)], form = FORMS.find(f => f.id === forms[way % forms.length]), x = plan(q, { take, form: form.id }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
-    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: form.about, from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } };
+  const q = prepare(even(p, L, to)), b = best(q), take = [b.from, b.to], first = suits(q, read(q, take)), forms = [first, ...['pop', 'hiphop', 'ballad', 'club'].filter(f => f !== first)].slice(0, 3);
+  return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another shape: ${FORMS.find(f => f.id === forms[turn]).name}` : 'Make it a song', make: way => {
+    const form = FORMS.find(f => f.id === forms[(way + turn) % forms.length]), x = plan(q, { take, form: form.id }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
+    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: form.about, from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
 const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0 }));
@@ -74,12 +76,24 @@ function ending(p, S, F) {
       if (notes?.length) q = lay(q, t.id, notes.map(m => t.part === 'drums' ? m : { ...m, n: m.n - tr }), end, len, 'Ending')[0]; }
     return { project: q, title: 'An ending that rings out', note: '', from: Math.max(end - 4 * p.bar, 0), to: end + len }; } };
 }
+// what the person added to one hook is most likely meant for all of them, but only they can say so
+function everywhere(p, S, F, was) {
+  const hooks = S.filter(s => s.kind === 'hook'), old = was && index(was), isNew = c => !old || !old.clips.has(c.id); if (hooks.length < 2) return []; return F.tracks.filter(t => !t.mute && !['drums', 'fx'].includes(t.part)).flatMap(t => {
+    const lane = index(p).lanes.get(t.id).filter(c => !c.mute && index(p).pats.get(c.p).notes.length), of = s => lane.filter(c => c.t >= s.t - EPS && c.t + c.len <= s.t + s.len + EPS), none = hooks.filter(s => !lane.some(c => c.t < s.t + s.len - EPS && c.t + c.len > s.t + EPS)), from = hooks.find(s => of(s).some(isNew)); if (!from || !none.length || none.length + 1 !== hooks.length) return [];
+    const word = bare(from).replace(/\s*\d+$/, '').toLowerCase(), text = `${t.name} in ${none.length > 1 ? `the other ${word}s` : `the other ${word}`}, too`; return [{ id: `all:${t.id}`, ways: 1, text, make: () => { let q = p; for (const s of none) for (const c of of(from)) { const at = c.t - from.t, { id, p: pat, t: _, len, ...rest } = c; if (at < s.len - EPS) [q] = addClip(q, pat, s.t + at, { ...rest, len: round(Math.min(len, s.len - at)) }); } return { project: q, title: text, note: '', from: none[0].t, to: none[0].t + Math.min(none[0].len, 8 * p.bar) }; } }];
+  });
+}
+function rubs(p, was) {
+  const key = c => `${c.kind} ${c.tracks} ${c.notes}`, old = new Set(was ? checks(was).map(key) : []), weigh = q => checks(q).reduce((a, c) => a + c.weight * c.bars.length, 0); return checks(p).filter(c => c.weight >= 0.6 && !old.has(key(c))).slice(0, 2).map(c => ({ id: `rub:${key(c)}`, ways: 1, text: c.text, make: () => {
+    const K = parseKey(p.key), now = weigh(p); let top = null; for (const id of c.tracks) for (const s of sounding(p, id, c.at - 0.05, c.at + c.len)) for (const d of [-2, -1, 1, 2]) { const q0 = index(p).pats.get(s.c.p), n = s.m.n + d; if (s.t > c.at + 0.05 || !K.pcs.has(pc(s.n + d))) continue; const q = prepare(setNotes(p, q0.id, q0.notes.map(m => m.i === s.m.i ? { ...m, n } : m))), left = weigh(q); if (left < now - 0.2 && (!top || left + Math.abs(d) * 0.1 < top.cost)) top = { q, cost: left + Math.abs(d) * 0.1, name: index(p).tracks.get(id).name }; }
+    return top && { project: top.q, title: `One note of ${top.name} moved`, note: c.text, from: Math.max(Math.floor(c.at / p.bar) - 1, 0) * p.bar, to: Math.min((Math.floor(c.at / p.bar) + 3) * p.bar, lengthOf(p)) }; } }));
+}
 function noticed(p, outstanding) {
   return outstanding.filter(o => o.kind === 'look' && o.do && (!o.do.key || keyFor(p)) && !/^(lift|check|silent|idle)/.test(o.id)).map(o => ({ id: `look:${o.id}`, ways: 1, text: o.do.key ? `${o.text}. Go by the notes` : o.do.unsolo ? 'Let all instruments be heard: solo off' : o.do.unmute ? `${o.text}. Switch ${o.do.unmute.length > 1 ? 'them' : 'it'} on` : o.text, make: () => {
     let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); for (const id of o.do.unmute || []) q = setTrack(q, id, { mute: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
 }
 // Runs after every edit: nothing is worked out before make() is called.
-export function nextSteps(p, { aims = [], outstanding = [] } = {}) {
+export function nextSteps(p, { aims = [], outstanding = [], was = null } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
-  return [...noticed(p, outstanding), ...(own ? [bridge(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
+  return [...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [bridge(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }
