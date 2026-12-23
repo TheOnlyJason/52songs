@@ -12,6 +12,8 @@ Turns a loop into a whole song and a song into another shape of itself. Everythi
 | `three.js` | `threeShapes`, `threeReshapes`, `threeTakes(p, plan, i)`: versions for one take, each with the plan it was built from; `guideForm(app.brain.guide)`: a guide song as a shape |
 | `op.js` | operation `arrange` and `readPlan(p, answer)` for a plan by Claude |
 | `panel.js`, `index.js` | the panel, menu entries, `app.arranger.open([from, to])` and `app.arranger.otherTakes(section)` for other tools |
+| `events.js` | the one thing that happens once in a song: `EVENTS`, `possible(M, sections, id)`, `chosen` (from the loop itself, so that songs differ), `happen(M, sections, id)` |
+| `spare.js` | loops that lie nowhere on the timeline: `part` says where they belong (`verse`, `pre`, `hook2` from the second hook on, `last`; in front of it what they are: `answer`, `ornament`, `build`). The Channel Rack writes them. A section that uses them has `loops: {track id: loop id}` and is read as if they were the take |
 
 A plan: `{take: [from, to] in beats, form, seconds, extras, sections: [{name, kind, bars, play: [track ids], with: {id: [ways]}, end: [endings], at, order, level}]}`; `at` is the bar of the take a section begins with. In a song that is rearranged a section has `same: true` and its own `take`, and is taken over block by block.
 
@@ -23,7 +25,8 @@ Rules that keep it music:
 - The hook has the most energy; an instrument alone thins out instead of leaving gaps; held bass notes are softer because they carry more.
 - Verse, build and bridge get tunes of their own from the hook's rhythm and range (`ownTune`), without words. Four bars of a verse are one line with an arc (`ARCS`): off the beat, one high point, one long landing. Which arc and which figures of a build a song gets comes from its own notes, so that building twice gives the same. A sparse hook gets a sparse verse, and such a tune never carries more weight than the hook's. The verse stays under the hook's highest note, its lines come back, and the second verse differs in its last line. The build climbs to just below the hook.
 - Verse, build and bridge take the loop's bars in an order of their own (`order` in a section, `harmony` in `forms.js`): the verse begins at home, goes on to another chord than the hook and changes half as often, the build stays away from home. Drums go on through their own bars. A loop with fewer than three different roots keeps its order: turned round it only gets poorer.
-- Something happens once: the last hook begins without bass and drums and they come in with a crash (`enter`); in every form but pop, laid-back and guide it holds its breath in the middle instead (`gap`). Only the last bass note of a bar goes up an octave there, so that the low end stays.
+- Something happens once (`event` in a plan, to be chosen in the panel): the last hook goes up a step (`lift` in a section, semitones), begins without the beat or with the tune alone, holds its breath, starts at half speed, comes again after a false ending, or one instrument has the breakdown. Only the last bass note of a bar goes up an octave in the last hook, so that the low end stays.
+- If a verse, build, bridge or breakdown has chords, pad or bass of its own among the spare loops, only instruments with such a loop play there, for the others have other chords.
 - Levels of a section are written into the loops made for it; only the person's own loops carry them on the block, so that few blocks show a percentage.
 - Fills are for borders that matter: into and out of a hook. The second verse begins without bass and drums, picks up its lines earlier and runs on into the build.
 - Outside of club songs and slow ones everybody comes back for the last chord (`finale`).
