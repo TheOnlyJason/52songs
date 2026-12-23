@@ -20,3 +20,4 @@
 .takes-all small { display: block; font-size: 13px; opacity: .8; margin-top: 2px; } .takes-all small.takes-now { color: #ffd08a; opacity: 1; } .takes-do { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } @media (pointer: coarse) { .takes-do button { min-height: 42px; } } .takes-what-all { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.45; } .takes-what-all .off { opacity: .6; }
 @media (max-height: 500px) and (max-width: 639px) { .taking #take { flex-wrap: wrap; } .takes-bar .takes-compare, .takes-bar .takes-parts { flex: 1 1 auto; } }
 @media (max-width: 480px) { .takes-bar .seg button, .takes-act button { padding: 0 8px; } }
+@media (max-width: 480px) and (max-height: 700px) { .takes-bar:not(.turns) .takes-what small { display: none; } .takes-bar { padding: 4px 8px; } }

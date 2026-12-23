@@ -1,7 +1,6 @@
 // Compare: the changed part again and again, before and after in turn. The song on the screen stays as it is, only the player gets the other version,
 // just before a round begins (player.js, `round` and `join`), without a gap.
 import { STOPS } from '../engine.js';
-import { renderParts } from '../render.js';
 import { db, power, spectrum } from '../dsp.js';
 import * as M from '../model.js';
 import { heard, spotFor } from './diff.js';
@@ -44,7 +43,7 @@ export class Compare {
   async level(on) {
     if (!STOPS || !this.takes.pieces(on.t, on.k).every(h => /^(vol|mix|master|comp|drive|tone)$/.test(h.kind) || /louder|quieter|softer/.test(h.text))) return;
     try {
-      const x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = onlyLouder(...x); if (!d) return;
+      const { renderParts } = await import('../render.js'), x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = onlyLouder(...x); if (!d) return;
       on.louder = d; on.gain = d > 0 ? [1, 10 ** (-d / 20)] : [10 ** (d / 20), 1]; this.app.player.setGain(on.gain[on.side]); this.takes.tell(); this.app.announce(this.words);
     } catch { /* not measured: then both as they are */ }
   }

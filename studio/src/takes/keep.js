@@ -19,10 +19,10 @@ export function unsqueeze(a, d) {
   for (const k in d.lists) { const old = new Map(was[k].map(o => [o.id, o])), now = new Map(d.lists[k].items.map(o => [o.id, o])); same[k] = new Set(d.lists[k].ids.filter(id => !now.has(id))); p[k] = d.lists[k].ids.map(id => now.get(id) || old.get(id)); }
   const q = prepare(checked(p)); for (const k of LISTS) { if (!d.lists[k]) q[k] = a[k]; else { const mine = new Map(a[k].map(o => [o.id, o])); q[k] = q[k].map(o => same[k].has(o.id) ? mine.get(o.id) : o); } } return q;
 }
-/** a take without the page's objects, and back. projects: [before, version 1, ...], as they are now and as they came */
-export function freeze(take) { const { projects, came, ...about } = take, [a] = came; return { ...about, v: 1, before: pack(a), came: came.slice(1).map(p => squeeze(a, p)), now: projects.map((p, i) => p === came[i] ? 0 : squeeze(a, p)) }; }
+/** a take without the page's objects, and back. projects: [before, version 1, ...], as they are now and as they came; pairs: of every version {piece id: [the song with it, without it]} */
+export function freeze(take) { const { projects, came, pairs = [], ...about } = take, [a] = came; return { ...about, v: 1, pairs: pairs.map(o => Object.fromEntries(Object.entries(o).map(([id, l]) => [id, l.map(p => squeeze(a, p))]))), before: pack(a), came: came.slice(1).map(p => squeeze(a, p)), now: projects.map((p, i) => p === came[i] ? 0 : squeeze(a, p)) }; }
 export function thaw(row) {
-  if (row?.v !== 1) throw new Error('not a take'); const { before, came, now, v, ...about } = row, a = prepare(checked(before)), all = [a, ...came.map(d => unsqueeze(a, d))]; return { ...about, came: all, projects: now.map((d, i) => d ? unsqueeze(a, d) : all[i]) };
+  if (row?.v !== 1) throw new Error('not a take'); const { before, came, now, v, pairs = [], ...about } = row, a = prepare(checked(before)), all = [a, ...came.map(d => unsqueeze(a, d))]; return { ...about, came: all, pairs: came.map((_, i) => Object.fromEntries(Object.entries(pairs[i] || {}).map(([id, l]) => [id, l.map(d => unsqueeze(a, d))]))), projects: now.map((d, i) => d ? unsqueeze(a, d) : all[i]) };
 }
 
 const KEY = w => `52songs-studio/w${w}/take/`, SONG = w => `52songs-studio/w${w}`, json = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };

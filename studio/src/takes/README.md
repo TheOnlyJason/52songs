@@ -35,6 +35,8 @@ If the two songs cannot be compared bar by bar (another bar length, sections tha
 
 Switching a piece is no step for Undo. As long as nothing was edited by hand the version is mixed anew from the change as it came; after that the piece alone is carried over with `graft`, so the edits stay.
 
+Edits by hand and switches: when the version holds edits of the person, the song with and without the piece is remembered at each switch (`pairs`, one pair for each piece of each version, stored with the take). Switching again does the way between these two songs once more (`redone()`) in the song as it is then. So an edit that went with a piece comes back with it, also after other edits, a look at another version, or a reload. The page says so when an edit goes.
+
 ## Compare
 
 `Compare` repeats up to 8 bars of the change. The song on the screen and the saved one stay as they are, only the player is given the other version: `player.round(time)` is called before each new round and gives it with `player.join()`, which counts from that time on. So there is no gap, also with other instruments, effects or another tempo. While the sounds of the changed version are being loaded, Before is repeated.

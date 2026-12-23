@@ -66,11 +66,13 @@ function lay(p, f, side, at) {
 }
 
 // ---------------------------------------------------------------- 2. the blocks of one instrument
+/** does it matter how long this sound is held? Not for one that always plays to its end */
+const lasting = (track, x) => track.kind === 'audio' || track.voices[x]?.layers.some(la => la.m !== 'x') !== false;
 /** what these blocks play, note by note; muted ones, too */
 function played(p, track, list) {
   const pats = index(p).pats, ends = endings(list.map(x => x.c), pats), timed = track.fx.some(u => u.on);
   return list.map(x => {
-    const { c } = x, q = pats.get(c.p), off = c.off || 0, stop = ends(c), notes = [], add = (m, t, l, pos = '') => { const n = { t, n: round(m.n + (c.tr || 0)), l: round(l), v: (m.v ?? 1) * (c.g ?? 1), x: m.x || 0, u: c.bus ? c.bus[m.b || 0] ?? -1 : -1, w: m.w || '', mute: Boolean(c.mute), g: c.g ?? 1, c }; n.key = [Math.round(t * 500 + 0.137), n.n, Math.round(l * 100), Math.round(n.v * 1e4), n.x, n.u, n.w, n.mute, timed && c.w !== undefined ? Math.round((t - c.t + c.w) * 100) : '', pos].join('|'); notes.push(n); };
+    const { c } = x, q = pats.get(c.p), off = c.off || 0, stop = ends(c), notes = [], add = (m, t, l, pos = '') => { const n = { t, n: round(m.n + (c.tr || 0)), l: round(l), v: (m.v ?? 1) * (c.g ?? 1), x: m.x || 0, u: c.bus ? c.bus[m.b || 0] ?? -1 : -1, w: m.w || '', mute: Boolean(c.mute), g: c.g ?? 1, c }; n.key = [Math.round(t * 500 + 0.137), n.n, lasting(track, n.x) ? Math.round(l * 100) : '', Math.round(n.v * 1e4), n.x, n.u, n.w, n.mute, timed && c.w !== undefined ? Math.round((t - c.t + c.w) * 100) : '', pos].join('|'); notes.push(n); };
     if (track.kind === 'audio') { for (const m of q.notes) add(m, c.t, c.len, `${round(off - m.t)} ${m.l} ${q.len}`); return { ...x, notes }; }
     for (let k = 0; k * q.len - off < c.len - EPS; k++) for (const m of q.notes) { const rel = k * q.len - off + m.t, t = round(c.t + rel); if (m.t > q.len - EPS || rel < -EPS || rel > c.len - EPS) continue; add(m, t, t + m.l > stop + EPS ? Math.max(stop - t, 0.05) : m.l); } return { ...x, notes };
   });
@@ -92,7 +94,7 @@ function ringing(was, is, seams, bar) { const k = l => l.map(n => [n.t, n.n, n.x
 function compared(A, B, track, a, b, bar, edges, seams) {
   const ra = runs(A, a), rb = runs(B, b), waiting = new Map(), same = [], odd = [], text = r => r.notes.map(n => n.key).sort().join(); for (const r of ra) { r.text = text(r); const l = waiting.get(r.text); if (l) l.push(r); else waiting.set(r.text, [r]); }
   for (const r of rb) { r.text = text(r); const l = r.text && waiting.get(r.text), o = l && l.pop(); if (o) { same.push(...r.list); o.done = true; } else odd.push({ ...r, b: r.list, a: [] }); } for (const r of ra) if (!r.done) odd.push({ ...r, a: r.list, b: [] });
-  odd.sort((x, y) => x.from - y.from); const groups = [], rings = (n, at) => n.t < at - 0.01 && n.t + n.l > at + 0.05 && (track.kind === 'audio' || track.voices[n.x]?.layers.some(la => la.m !== 'x') !== false);
+  odd.sort((x, y) => x.from - y.from); const groups = [], rings = (n, at) => n.t < at - 0.01 && n.t + n.l > at + 0.05 && lasting(track, n.x);
   const cutShort = (l, at) => l.some(x => x.notes.some(n => rings(n, at - 0.06)));
   for (const r of odd) { const g = groups.at(-1); if (g && (r.from < g.to - EPS || (r.from < g.to + EPS && cutShort([...g.a, ...g.b], r.from)))) { g.a.push(...r.a); g.b.push(...r.b); g.to = Math.max(g.to, r.to); } else groups.push({ a: [...r.a], b: [...r.b], from: r.from, to: r.to }); }
   const parts = []; for (const g of groups) {
@@ -161,7 +163,7 @@ function make(A, B, edges) {
   if (f) {
     for (const e of f.now) if (e.kind === 'new') { const [s] = inside(sb, e.b, e.len), like = s?.s.k ? sb.find(k => k.s.i === s.s.i && !k.s.k)?.s : null; e.h = add({ id: e.id, kind: 'section', sort: 'new', about: inside(sb, e.b, e.len).map(k => k.key).join() || e.len, from: e.b * bar, to: (e.b + e.len) * bar, text: s && Math.abs(s.s.t - e.b * bar) < EPS ? like ? `${like.name} plays once more` : `New section: ${s.s.name}` : `${count(e.len, 'new bar')} at bar ${e.b + 1}` }); }
     for (const e of f.was) if (e.kind === 'gone') { const [s] = inside(sa, e.a, e.len), full = s && Math.abs(s.s.t - e.a * bar) < EPS && s.s.len <= e.len * bar + EPS, [t] = now([at.get(e), at.get(e) + bar]); e.h = add({ id: e.id, kind: 'section', sort: 'gone', about: inside(sa, e.a, e.len).map(k => k.key).join() || e.len, from: Math.max(t - bar, 0), to: t + bar, text: full ? `${s.s.name} taken out` : `${aBars(e.a, e.len)} taken out` }); }
-    for (const e of f.now) if (e.moved) { const l = inside(sb, e.b, e.len), before = sb.filter(k => k.s.t < e.b * bar - EPS).at(-1); e.h = add({ id: e.id, kind: 'section', sort: 'moved', from: e.b * bar, to: (e.b + e.len) * bar, text: `${l.length ? listed(l.map(k => k.s.name)) : aBars(e.a, e.len)} moved, now ${before ? `after ${before.s.name}` : 'at the start'}` }); }
+    for (const e of f.now) if (e.moved) { const l = inside(sb, e.b, e.len), before = sb.filter(k => k.s.t < e.b * bar - EPS).at(-1); e.h = add({ id: e.id, kind: 'section', sort: 'moved', from: e.b * bar, to: (e.b + e.len) * bar, text: `${l.length ? listed(l.map(k => k.s.name)) : aBars(e.a, e.len)} moved, now ${before ? `${before.s.t + before.s.len > e.b * bar + EPS ? 'inside' : 'after'} ${before.s.name}` : 'at the start'}` }); }
   }
   for (const { s, key } of sb) { const o = oldS.get(key); if (o && !alike({ ...o, t: 0, len: 0, m: 0 }, { ...s, t: 0, len: 0, m: 0 })) add({ id: `name:${key}`, kind: 'section', section: key, from: s.t, to: round(s.t + s.len), text: o.name !== s.name ? `${o.name} is now called ${s.name}` : `${s.name}: details changed` }); }
   const home = (l, t, k) => l.find(e => e[k] !== undefined && t >= e[k] * bar - EPS && t < (e[k] + e.len) * bar - EPS);
@@ -253,17 +255,19 @@ export function mixed(before, after, off) {
 }
 /** for the tests: a mix put together from its pieces in any case, also when all or none of them are off */
 export const assembled = (before, after, off) => plan(before, after).build(new Set(off));
-/** the pieces that lead from `into` to `like` and that are the pieces `hs` of another change (back: undone): {project, missed: those of hs that were not found} */
-function carry(into, like, hs, after, back) {
-  const own = hs.map(h => ({ h, spots: (h.places || []).map(([a, b]) => M.follow(after, like, [a, b]) || [a, b]), found: false })), p = plan(into, like, own.flatMap(o => o.spots.flat())), turned = { new: 'gone', gone: 'new', moved: 'moved' };
-  const is = (k, { h, spots }) => k.kind === h.kind && (h.kind === 'notes' ? (h.tracks || [h.track]).some(t => (k.tracks || [k.track]).includes(t)) && k.places.some(([a, b]) => spots.some(([c, d]) => a < d - EPS && c < b - EPS)) : h.sort ? k.sort === (back ? turned[h.sort] : h.sort) && k.about === h.about : k.id === h.id);
-  const off = p.list.filter(k => { let any = false; for (const o of own) if (is(k, o)) any = o.found = true; return !any; }); return { project: off.length === p.list.length ? into : p.build(new Set(off.map(k => k.id))), missed: own.filter(o => !o.found).map(o => o.h) };
+/** what leads from `is` to `like`, done in `into`, which is `is` with other things changed: {project, of: how many pieces that is, missed: how many were not found} */
+function carry(into, is, like) {
+  const own = plan(is, like).list.map(h => ({ h, spots: h.places || [], found: false })), p = plan(into, like, own.flatMap(o => o.spots.flat()));
+  const fits = (k, { h, spots }) => k.kind === h.kind && (h.kind === 'notes' ? (h.tracks || [h.track]).some(t => (k.tracks || [k.track]).includes(t)) && k.places.some(([a, b]) => spots.some(([c, d]) => a < d - EPS && c < b - EPS)) : h.sort ? k.sort === h.sort && k.about === h.about : k.id === h.id);
+  const off = p.list.filter(k => { let any = false; for (const o of own) if (fits(k, o)) any = o.found = true; return !any; }); return { project: off.length === p.list.length ? into : p.build(new Set(off.map(k => k.id))), of: own.length, missed: own.filter(o => !o.found).length };
 }
 /** several pieces of the change from.before -> from.after at once, by their ids: see graft() */
 export function grafted(into, from, ids, { back = false, off } = {}) {
-  const { list } = plan(from.before, from.after), hs = list.filter(k => ids.includes(k.id)); if (!hs.length) return { project: into, missed: [] }; const no = new Set(off || (back ? [] : list.map(k => k.id))); for (const h of hs) if (back) no.add(h.id); else no.delete(h.id);
-  return carry(into, mixed(from.before, from.after, no), hs, from.after, back);
+  const { list } = plan(from.before, from.after), hs = list.filter(k => ids.includes(k.id)); if (!hs.length) return { project: into, of: 0, missed: 0 }; const to = new Set(off || (back ? [] : list.map(k => k.id))), is = new Set(to); for (const h of hs) { (back ? to : is).add(h.id); (back ? is : to).delete(h.id); }
+  return carry(into, mixed(from.before, from.after, is), mixed(from.before, from.after, to));
 }
+/** the whole way from one song to another, done in a third one that is like the first but for other changes */
+export const redone = (into, is, like) => carry(into, is, like);
 /**
  * One piece of the change from.before -> from.after in another version of the song; what else is different there stays. back: take the piece back there. off: ids of the pieces that are not in that version.
  * Returns the project, the same one when there is nothing to do.
