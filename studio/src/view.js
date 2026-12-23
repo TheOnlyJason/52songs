@@ -107,7 +107,7 @@ export class View {
   }
   /** text cut to a width, with an ellipsis */
   clipText(g, text, w) {
-    if (w < 12) return ''; const k = `${g.font}|${text}|${Math.floor(w / 4)}`, c = this.texts ||= new Map(); if (c.size > 4000) c.clear();
+    if (w < 12) return ''; w = Math.floor(w); const k = `${g.font}|${text}|${w}`, c = this.texts ||= new Map(); if (c.size > 4000) c.clear();
     if (!c.has(k)) { let t = text; if (g.measureText(t).width > w) { while (t.length > 1 && g.measureText(`${t}…`).width > w) t = t.slice(0, -1); t = t.length > 1 ? `${t.trimEnd()}…` : ''; } c.set(k, t); }
     return c.get(k);
   }

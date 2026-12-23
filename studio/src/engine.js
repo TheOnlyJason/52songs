@@ -26,12 +26,12 @@ export class Engine {
   }
   /** load what a project needs and this engine does not have yet; onProgress(done, total). For sounds outside a song {scale, samples} is enough. `lost`: the person's own sounds that this device does not have; their notes stay silent */
   async prepare(project, onProgress = () => {}) {
-    const all = await synthdefs(), jobs = []; let done = 0;
+    await this.line?.catch(() => {}); this.spare(project); const all = await synthdefs(), jobs = []; let done = 0;
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
     const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(bytes(all[name])).then(() => { this.have.add(name); }).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     [...ALWAYS, ...Object.keys(project.scale).map(defOf)].forEach(def);
     for (const s in project.samples) if (this.bufs[s] === undefined) {   // asked for twice at the same time: loaded once
-      if (!this.loads.has(s)) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); this.loads.set(s, from.then(x => { if (!x) { this.lost.add(s); return null; } return this.sample(n, () => own ? x.slice(0) : x).then(() => { this.bufs[s] = n; this.lost.delete(s); }); }).finally(() => this.loads.delete(s))); }
+      if (!this.loads.has(s)) { const n = this.nextBuf++, { src } = project.samples[s], own = src?.startsWith('own:'), from = own ? blobs.get(src) : Promise.resolve(src ? HOME + src : `${s}.wav`); this.loads.set(s, from.then(x => { if (!x) { this.lost.add(s); return null; } return (own ? this.inLine(n, x) : this.sample(n, () => x)).then(() => { this.bufs[s] = n; this.lost.delete(s); if (own) this.own.set(s, project.samples[s].dur); }, e => { if (!own) throw e; this.lost.add(s); }); }).finally(() => this.loads.delete(s))); }
       job(this.loads.get(s));
     }
     if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.sample(n, () => 'mda_piano.wav').then(() => { this.sc.send('/supersonic/piano/wavetable', n); this.tuned = true; }).catch(e => { this.piano = null; throw e; }); }
@@ -39,8 +39,16 @@ export class Engine {
     await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.sc.send(...m);   // at once, without a time: in a file export the engine's clock is not this computer's
     await this.sc.sync();
   }
+  /** a recording can be a whole song. When those of this project need the room, the ones it does not use (undone, another song) go */
+  spare(project) {
+    const mine = p => Object.keys(p.samples).filter(k => p.samples[k].src?.startsWith('own:')), sum = l => l.reduce((n, d) => n + d, 0); this.own ||= new Map(); for (const k of mine(project)) if (this.bufs[k] === undefined) this.lost.delete(k);
+    const held = [...this.own.keys()].filter(k => this.bufs[k] !== undefined), coming = mine(project).filter(k => this.bufs[k] === undefined).map(k => project.samples[k].dur); if (!coming.length || sum(held.map(k => this.own.get(k))) + sum(coming) < 1500) return;
+    for (const k of held) if (!project.samples[k]) { this.sc.send('/b_free', this.bufs[k]); delete this.bufs[k]; this.own.delete(k); }
+  }
+  /** the person's own recordings go in one after the other: a big one takes all the room there is for a moment. One that does not fit any more stays silent */
+  inLine(n, x) { return this.line = (this.line || Promise.resolve()).catch(() => {}).then(() => this.sample(n, () => x.slice(0), 12)); }
   /** one sample into the engine. While it makes room for one, it refuses all others that need room, too: those ask again */
-  async sample(n, from) { for (let k = 0; ; k++) try { return await this.sc.loadSample(n, from()); } catch (e) { if (k > 60 || !/allocation failed/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 5 * k)); } }
+  async sample(n, from, tries = 60) { for (let k = 0; ; k++) try { return await this.sc.loadSample(n, from()); } catch (e) { if (k >= tries || !/allocation failed/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 5 * k)); } }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count */
   ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || this.lost.has(k)) && (!project.scale.piano || this.tuned); }
   /** the engine's clock in seconds */
