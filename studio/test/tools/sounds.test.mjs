@@ -56,6 +56,10 @@ test('"a darker 808 that fits this kick", and other wishes, on both songs', () =
   const wrong = S.find('darker', { project: S.put(one, 'bass', '808-soft')[0], track: 'bass' }); assert.ok(!wrong.length ? /darker/.test(wrong.none) : wrong.every(x => x.sound.f.bright < S.get('808-soft').f.bright));
 });
 
+test('what the Brain knows of the person counts, and only a little', () => {
+  const q = 'warm 808', opt = { project: one, track: 'bass', limit: 400 }, base = S.find(q, opt), mine = base[3].sound.id, liked = S.find(q, { ...opt, taste: w => w === 'sound.808' ? mine : undefined }), at = l => l.findIndex(x => x.sound.id === mine); assert.ok(at(liked) <= at(base)); assert.match(liked[at(liked)].why, /one you go back to/i); assert.equal(liked.length, base.length);
+  const lead = S.find('lead', { limit: 400 }), dark = S.find('lead', { limit: 400, taste: w => w === 'sound.wish' ? 'darker' : undefined }), mid = l => l.slice(0, 5).reduce((a, x) => a + Math.log2(x.sound.f.bright), 0); assert.ok(mid(dark) < mid(lead)); assert.equal(S.find('Deep 808', { ...opt, taste: () => 'pad-warm' })[0].sound.id, '808-deep');
+});
 test('where a sound goes', () => {
   assert.equal(seat(one, '808', 'drums', 0).track, 'bass'); assert.deepEqual([seat(one, 'snare', 'vocal').track, seat(one, 'snare', 'vocal').row], ['drums', 1]); assert.equal(seat(one, 'pad', 'guitar').track, 'pad'); assert.equal(seat(one, 'bell', 'drums', 0), null); assert.equal(kindAt(track(one, 'drums'), 2), 'hat'); assert.equal(kindAt(track(two, 'sub')), 'sub');
   const x = apply(one, [{ op: 'sound', track: 'Bass', sound: '808-deep' }, { op: 'sound', track: 'Drums', row: 'snare', sound: 'snare-fat' }]); assert.equal(x.failed.length, 0); assert.match(apply(M.addAudio(one, { src: 'own:abc123', dur: 3, name: 'Take' })[0], [{ op: 'sound', track: 'Take', sound: '808-deep' }]).failed[0].why, /recording/);

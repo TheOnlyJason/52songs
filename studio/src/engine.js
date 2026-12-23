@@ -53,7 +53,7 @@ export class Engine {
     return own ? this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(go) : go();
   }
   async instrument(name, s) {
-    const r = await fetch(HOME + s.src); if (!r.ok) throw new Error('a sound is missing');
+    const ask = () => fetch(HOME + s.src), r = await ask().catch(() => new Promise(ok => setTimeout(ok, 800)).then(ask)); if (!r.ok) throw new Error('a sound is missing');
     for (const [k, x] of Object.entries(await cutUp(name, s, await r.arrayBuffer()))) { const b = this.nextBuf++; await this.fill(b, x, true); this.bufs[k] = b; } this.bufs[name] = 0;
   }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */
