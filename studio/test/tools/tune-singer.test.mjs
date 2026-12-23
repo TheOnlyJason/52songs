@@ -9,6 +9,14 @@ test('the pitch is found: no octave errors, breath, consonants, vibrato and slid
     const mid = off[off.length >> 1], most = off[Math.floor(off.length * 0.95)]; report(t, `from ${low} ${JSON.stringify(o)}: half within ${mid.toFixed(1)} cents, 95 % within ${most.toFixed(1)}, ${ns.length} notes of 12`); assert.equal(octave, 0); assert.ok(missed / n < 0.005 && made < 4 && mid < 3 && most < 10); assert.ok(Math.abs(ns.length - 12) <= 1);
   }
 });
+test('the gentle end keeps what the singer does: vibrato, slides into notes, falls', t => {
+  const H = V.HOP; let at = 0.2; const s = sing([[0.9, 60, -35, 55, 5.2, -2], [0.45, 62, 30, 0, 5, 0], [1.4, 64, -45, 70, 5.6, -3], [0.5, 65, 25, 0, 5, -1.5], [1.1, 60, -40, 90, 5.9, 2], [0.4, 64, -30, 0, 5, 2], [1.6, 62, 35, 80, 4.8, -2.5]].map(([l, n, off, vib, rate, from], i) => { const o = { t: at, l, n, off, vib, rate, from, v: 'aeiou'[i % 5] }; at += l + 0.02; return o; })), tr = V.track(s.x, s.rate), ns = V.notes(tr); assert.equal(ns.length, 7, 'a slide is no note of its own');
+  for (const x of [0.25, 0.5]) { const list = P.fix(ns, C, x), [y] = V.sing([s.x], s.rate, tr, { shift: V.shifts(tr, list) }), now = sung(y, s.rate); let most = 0;
+    for (const [k, n] of s.notes.entries()) { const up = P.pitch(list[k]) - list[k].n, off = []; for (let u = n.t + 0.05; u < n.t + n.l - 0.05; u += H) { const j = Math.round(u / H); off.push(Math.abs(now.f[j] - tr.f[j] - up) * 100); } off.sort((a, b) => a - b); most = Math.max(most, off[Math.floor(off.length * 0.95)]); } report(t, `strength ${x}: every note is only moved, 95 % of it within ${most.toFixed(1)} cents of its own line`); assert.ok(most < 12, `${most}`); }
+});
+test('short notes are notes: quick runs are found one by one', () => {
+  for (const [l, vib] of [[0.15, 0], [0.12, 0], [0.15, 40]]) { const s = sing([60, 62, 64, 65, 67, 65, 64, 62].map((n, i) => ({ t: 0.2 + i * l, l: l - 0.005, n, vib, off: [20, -15, 10][i % 3], from: i % 2 ? -0.5 : 0 }))), ns = V.notes(V.track(s.x, s.rate)); assert.deepEqual(ns.map(n => Math.round(n.n)), [60, 62, 64, 65, 67, 65, 64, 62], `${l} s each`); }
+});
 test('silence, noise and very short sound do no harm', () => {
   const r = 44100; for (const x of [new Float32Array(r), new Float32Array(10), new Float32Array(1), Float32Array.from({ length: r }, (_, i) => Math.sin(i * i * 12.9898) * 0.2)]) { const tr = V.track(x, r), ns = V.notes(tr); assert.ok(ns.length < 4); const [y] = V.sing([x], r, tr, {}); assert.equal(y.length, x.length); assert.ok(y.every(Number.isFinite)); const [z] = V.sing([x], r, tr, { shift: new Float32Array(tr.f.length).fill(3), map: [[0, 0], [x.length / r, x.length / r * 1.5]] }); assert.ok(z.every(Number.isFinite)); }
 });

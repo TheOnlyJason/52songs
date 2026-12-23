@@ -50,6 +50,11 @@ export function lineUp(notes, where, how, only, dur = Infinity) {
   for (let i = notes.length - 1, last = dur; i >= 0; i--) { go[i] = Math.max(Math.min(go[i], last - SHORT), 0); last = go[i] - (tied(notes[i - 1], notes[i]) ? gap(notes[i - 1], notes[i]) : GAP); }
   return notes.map((n, i) => { const q = notes[i + 1], stop = q ? go[i + 1] - (tied(n, q) ? gap(n, q) : GAP) : Infinity, e = tied(n, q) ? stop : Math.min(go[i] + len(n), stop); return put(n, go[i], Math.max(Math.min(e, dur) - go[i], SHORT)); });
 }
+/** In time without losing the feel: how late somebody is all the way through comes out whole, of what is left 60 %. Whoever is within 15 ms on average is left alone. t: seconds, `beat(t)` and `sec(beat)` the song's place and back, g: the grid in beats */
+export function inTime(notes, beat, sec, g, dur = Infinity) {
+  if (!notes.length || notes.reduce((s, n) => s + Math.abs(at(n) - sec(Math.round(beat(at(n)) / g) * g)), 0) / notes.length < 0.015) return notes; let x = 0, y = 0; for (const n of notes) { const a = beat(at(n)) / g * 2 * Math.PI; x += Math.cos(a); y += Math.sin(a); } const sure = Math.hypot(x, y) / Math.max(notes.length, 1), late = notes.length > 3 && sure > 0.35 ? Math.atan2(y, x) / 2 / Math.PI * g : 0;
+  return lineUp(notes, t => { const b = beat(t) - late, near = Math.round(b / g) * g; return sec(b + (near - b) * 0.6); }, 1, null, dur);
+}
 export function cut(notes, i, t, tr) {
   const n = notes[i], x = n.a + (t - at(n)) / len(n) * (n.b - n.a); if (!n || t - at(n) < SHORT || end(n) - t < SHORT || x - n.a < 0.04 || n.b - x < 0.04) return notes; const up = pitch(n) - n.n;
   const part = (a, b, t0, t1) => { const m = r4(V.centre(tr, a, b)) || n.n; return put({ ...n, a: r4(a), b: r4(b), n: m, ...(up ? { to: r4(m + up) } : {}) }, t0, t1 - t0); }; return [...notes.slice(0, i), part(n.a, x, at(n), t), part(x, n.b, t, end(n)), ...notes.slice(i + 1)];
