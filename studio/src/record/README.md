@@ -49,6 +49,7 @@ The page has to declare `microphone`. The first time, claude.ai asks and loads t
 The panel "Play": two octaves (or the pads of a drum kit) to touch, the letters of the computer, MIDI keyboards where the browser and the page's frame allow them. `app.record.hands` is an instance of `Hands`.
 
 - `player.quick()` makes a sound context with `latencyHint: 'interactive'` in place of the usual one, once, at the first key; it stays until the page is loaded again. `player.press(clip, note, track)` starts a note at once and holds it, `player.let(h)` ends it with its own release (32 beats at most).
+- Every start of the song takes the instruments of before away; `Hands` presses a held key again on the player's 'fresh'.
 - Measured in headless Chromium, from the key to the engine's output: a drum 23 ms, pitched synths 36 to 40 ms (their own onset included). The loudspeaker comes on top (`outputLatency`, 32 ms there). Not measured on a real computer or phone.
 - A played note is placed where the song was *heard* when the key went down (`when()`, from the event's own time stamp), so neither the sound's way nor a busy page moves it. The test finds them less than 1 ms beside their place.
 - While recording, a finished note goes into the loop once its place has gone by, or it would sound twice in that round. All notes of one recording are one step of undo.

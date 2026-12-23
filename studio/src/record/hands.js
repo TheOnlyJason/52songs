@@ -12,6 +12,7 @@ export class Hands {
   constructor(app) {
     Object.assign(this, { app, metro: new Metro(app), phase: 'idle', subs: new Set(), down: new Map(), past: [], opts: { octave: 0, loud: 0.9, grid: 0.25, pull: 0.75, count: 1, click: true, bars: 2, ...settings.get().keys } });
     app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); }); app.on(w => { if (w.has('week') || w.has('side')) { this.release(); this.last = null; if (w.has('week')) { this.past = []; this.waits = []; this.track = null; } this.stop(); } else if (/count|on/.test(this.phase) && this.where !== this.place) app.player.pause(); });
+    app.player.on(w => { if (w === 'fresh') for (const e of this.down.values()) if (e.row === undefined && e.h) { app.player.let(e.h); e.h = e.sound(); } });   // every start of the song takes the instruments of before away, and a held note with them
     app.model.on(({ kind, label }) => { if (kind === 'undo' && /^(play in|hum|keep what was played|new loop)$/.test(label)) this.last = null; });
   }
   on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(); }
@@ -26,9 +27,9 @@ export class Hands {
     if (this.down.has(key)) this.lift(key); const { app } = this, t = this.inst; if (!t || app.project.tracks.length === 0) return; const l = this.loop, clip = l?.c || app.project.clips.find(c => app.index.pats.get(c.p).track === t.id) || null, shift = (clip?.tr || 0) + (t.tr || 0);
     const k = `${t.id} ${l?.q.id} ${what.row ?? ''} ${what.n ?? ''} ${shift}`; if (this.sure !== app.project) { this.sure = app.project; this.likes = new Map(); } let like = this.likes.get(k);
     if (!like) { const near = app.project.patterns.filter(q => q.track === t.id && q.notes.length), id = l?.q.id ?? (clip ? clip.p : near[0]?.id); if (id) { const [r, i] = M.addNote(app.project, id, { t: 0, ...(what.row !== undefined ? { row: what.row } : { n: what.n - shift }) }); like = M.index(r).pats.get(id).notes.find(n => n.i === i); } else like = { n: what.n === undefined ? 60 : what.n - shift, l: 1, x: Math.max(t.voices.findIndex(o => (o.row ?? 0) === (what.row ?? 0)), 0) }; this.likes.set(k, like); }
-    const { i: _, ...note } = like, h = app.player.press(clip ? { ...clip, t: 0, off: 0 } : null, { ...note, t: 0, v }, t.id), e = { key, track: t.id, ...what, v, at, h, ...this.when(at) }; this.down.set(key, e); this.past.push(e); this.past = this.past.filter(o => at - o.at < KEEP); this.tell();
+    const { i: _, ...note } = like, sound = () => app.player.press(clip ? { ...clip, t: 0, off: 0 } : null, { ...note, t: 0, v }, t.id), h = sound(), e = { key, track: t.id, ...what, v, at, h, sound, ...this.when(at) }; this.down.set(key, e); this.past.push(e); this.past = this.past.filter(o => at - o.at < KEEP); this.tell();
   }
-  lift(key, at = performance.now()) { const e = this.down.get(key); if (!e) return; this.down.delete(key); this.app.player.let(e.h); e.h = null; e.off = Math.max(at, e.at + 30); if (e.take) this.write(e); this.tell(); }
+  lift(key, at = performance.now()) { const e = this.down.get(key); if (!e) return; this.down.delete(key); this.app.player.let(e.h); e.h = e.sound = null; e.off = Math.max(at, e.at + 30); if (e.take) this.write(e); this.tell(); }
   get home() { const { app } = this, pl = app.player, c = pl.pattern && (app.index.clips.get(app.state.clip) || app.index.uses.get(pl.pattern)?.[0]); return c ? c.t - (c.off || 0) : 0; }
   release() { for (const k of [...this.down.keys()]) this.lift(k); }
   when(at) {
