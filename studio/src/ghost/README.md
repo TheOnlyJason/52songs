@@ -13,13 +13,36 @@ the notes switches it off, asks for an idea, finishes a rough loop or tidies it.
 | `finish.js` | `tidied(project, {pattern, clip})` and `finished(project, {pattern, clip}, way)`: offers for the whole loop |
 | `claude.js` | "Ask Claude for an idea": the question, and the check of the answer (a few slips are put right, what does not fit is not shown) |
 | `habit.js` | learned in this browser: how busy the kept ideas were against the skipped ones, which way is kept most; the Brain's word goes first |
+| `compose.js` | whole parts for a song: which key and chords the notes ask for, a part borrowed from a style of the Channel Rack and moved onto these chords |
+| `next.js` | `nextSteps(project, {aims, outstanding})`: what would do the song most good now |
+| `line.js` | the line "Next" below the panels: `app.ghost.next` |
 | `index.js` `style.css` | the page: `app.ghost` |
 
 All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chance (the same place gives the same idea).
 
+## The calls
+- `suggest(project, {pattern, clip?, at?, bars?, idea?, end?}, {taste?})` -> null or `{kind, title, at, len, bars, idea, notes: [{t, l, v, n | row, x?, b?}]}`: beats of the loop, pitches as written in the loop (block and instrument shifts taken off). `at`: default the first bar line behind the last note; `end`: it closes at home; `taste.density`: 1 = as busy as what is there.
+- `place(project, {pattern, clip}, asked)` -> `{at, len, bars, used, free, room, notes}` or null: where the next bars would stand.
+- `keep(project, id, idea, until?, before?)`: the project with these bars in the loop.
+- `finished(project, {pattern, clip}, way, {taste})` -> `{project, bars, from, title, tidy, tight}`; `tidied(project, {pattern, clip})` -> `{project, moved, tuned, title}`; null when there is nothing to do.
+- `context.js` works in pitches as heard and beats of the loop; bars are the song's bars, so a loop that begins inside one has a first bar that is not whole, and `at` can lie before 0 in an empty one.
+
+## Next
+One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Esc shows another, the cross hides it until there is something new.
+
+- Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, other chords in the bridge when it repeats the hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
+- A step is `{id, text, ways, make(way) -> {project, title, name, note, from, to} | null}`; `from` to `to` is what the preview repeats. Steps that act on the page have `run()`.
+- Chords: what other instruments play counts; else one chord per bar, the whole row chosen together. A part keeps the rhythm and sound of its style, so levels are the ones measured there.
+- The first style is stored as the song's `genre`, so that later parts come from the same one.
+- Where ghost notes stand in the open notes the line is hidden: Tab means one thing at a time. With Next on, ghost notes come by themselves only up to 8 bars in songs of one's own.
+- Finished songs get offers only for what `app.brain.outstanding` can put right. A kind of step that was skipped three times in a row goes to the end. It tells the Brain `learn('next', {step, kept})`.
+
 ## Rules
 - Ideas 0, 1, 2 are different ways (answer / move / new; follow / livelier / calmer; ...), 3, 4, 5 further ones of each.
 - A loop of the finished song stays quiet until it is changed or the person asks. Automatic ideas need two notes, room behind the block, fewer than 16 bars, and a block in which they would be heard.
+- An idea stops where its section ends; only a last section shorter than 8 bars grows with it.
+- Quiet for two minutes after Skip or the third Esc, in every loop, unless asked; and while a take waits for an answer.
+- With notes selected Esc lets go of them first.
 - Keys are taken only while ghost notes are visible and the notes have the keyboard. Keeping is one undo step.
 - Finish and Tidy go through `app.takes.propose`; ghost notes that the person keeps are the person's own edit.
 - It tells the Brain `learn('ghost', {what: kept|skipped|other, kind, role, way, bars, density, was})` and reads `taste('ghost.density')` (1 = as busy as the bars that are there).
@@ -29,4 +52,5 @@ All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chan
 ## Checking it
 `node test/tools/ghost-measure.mjs [week] [--worst]` hides the end of every loop of the songs and compares the ideas with what really comes there,
 with the last bars again, and with chance: chord fit, rhythm, rubbing, range, repetition. `test/tools/ghost.test.mjs` holds the limits, `ghost.cjs` uses the page.
+`next.test.mjs` goes from seven beginnings to a whole song in three ways each and compares the chords with those the styles were written with; `next.cjs` does it in the page, with the time it takes.
 Nobody can listen here: the numbers say that an idea fits, not that it is liked.
