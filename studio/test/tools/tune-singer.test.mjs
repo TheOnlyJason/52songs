@@ -1,6 +1,6 @@
 // Pitch correction, measured on an artificial singer whose pitch is known. node --test studio/test/tools/tune-singer.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { sing, line } from './singer.js'; import * as V from '../../src/tune/voice.js'; import * as P from '../../src/tune/plan.js'; import * as M from '../../src/model.js'; import { spectrum, db } from '../../src/dsp.js';
+import { sing, line } from './singer.js'; import * as V from '../../src/tune/voice.js'; import * as P from '../../src/tune/plan.js'; import * as M from '../../src/model.js'; import { spectrum, db } from '../../src/dsp.js'; import { flac } from '../../src/record/flac.js';
 const near = (a, b, d, what = '') => assert.ok(Math.abs(a - b) <= d, `${what} ${a} instead of ${b}`), C = new Set([0, 2, 4, 5, 7, 9, 11]), all = l => new Set(l.keys()), report = (t, s) => t.diagnostic(s);
 const take = (low, o, count) => { const s = sing(line(low, count), o), tr = V.track(s.x, s.rate); return { s, tr, ns: V.notes(tr) }; }, sung = (x, rate) => V.track(x, rate);
 test('the pitch is found: no octave errors, breath, consonants, vibrato and slides', t => {
@@ -40,3 +40,4 @@ test('in the song: another sound in its place, blocks go with a new length, and 
   const a = P.swap(p, 'own:aa', { src: 'own:bb', dur: 6 }, of); M.checked(M.pack(a)); assert.ok(M.used(a).has('own:bb') && !M.used(a).has('own:aa') && M.roots(a).has('own:aa')); assert.equal(c(a).len, c(p).len); const b = P.swap(a, 'own:bb', { src: 'own:cc', dur: 9 }, { ...of, k: 1.5 }); near(c(b).len, c(p).len * 1.5, 1e-3); assert.equal(c(b).t, 16); assert.equal(Object.keys(b.samples).length, Object.keys(p.samples).length);
   const z = P.swap(b, 'own:cc', { src: 'own:aa', dur: 6 }, null); near(c(z).len, c(p).len, 1e-3); assert.ok(M.used(z).has('own:aa') && !M.roots(z).size); assert.ok(track);
 });
+test('a stored recording says its rate in every block: WebKit cannot read it otherwise', () => { for (const [rate, code] of [[44100, 9], [48000, 10], [37800, 13]]) assert.equal(flac([new Float32Array(9000)], rate, 16)[42 + 2] & 15, code); });
