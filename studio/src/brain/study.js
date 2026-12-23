@@ -96,18 +96,28 @@ function named(secs) {
 
 const NEAR = 0.04;
 /** Half and double tempo cannot be told apart by listening. The open song decides only between these, never for a tempo of its own. */
-const asWritten = (t, like) => { if (!like) return t; const better = [t.bpm / 2, t.bpm * 2].find(b => Math.abs(b / like - 1) < NEAR && b >= 50 && b <= 220); return better && Math.abs(t.bpm / like - 1) > NEAR ? { ...t, bpm: round(better), others: [t.bpm, ...t.others.filter(b => Math.abs(b / better - 1) > 0.02)].slice(0, 3) } : t; };
+const asWritten = (t, like) => { if (!like) return t; const better = [t.bpm / 2, t.bpm * 2].find(b => Math.abs(b / like - 1) < NEAR && b >= 50 && b <= 220); return better && Math.abs(t.bpm / like - 1) > NEAR ? { ...t, chosen: true, bpm: round(better), others: [t.bpm, ...t.others.filter(b => Math.abs(b / better - 1) > 0.02)].slice(0, 3) } : t; };
 
-function barLines(mono, n, found, low, power, rate) {
-  const { tempo: t } = found, seconds = n / rate; let per = 4, first = found.start, long = NO_TEMPO_BAR;
+const LILT = 126, PAIRED = 0.5;
+/** Three quick beats are felt as one: a song in 6/8 is counted in two slow beats of three. */
+const lilting = (bpm, like) => like && Math.abs(bpm / 3 / like - 1) < NEAR || bpm >= LILT;
+
+/** In 6/8 the harmony changes with every second group of three, in a waltz with any of them. */
+function pairedBars({ tones, bass }, n) {
+  const deep = bass.map(b => b.reduce((a, x) => a + x, 0)), least = 0.2 * quantile(deep, 0.8), held = i => deep[i] > least && deep[i - 1] > least;
+  const change = [0, 0], count = [0, 0]; for (let i = 1; i < n; i++) { change[i % 2] += 1 - kindred(tones[i - 1], tones[i]) + (held(i) ? 1 - kindred(bass[i - 1], bass[i]) : 0); count[i % 2]++; } const [a, b] = change.map((x, i) => x / Math.max(count[i], 1)); return Math.abs(a - b) / Math.max(a + b, 1e-9) > PAIRED;
+}
+
+function barLines(mono, n, found, low, power, rate, like, pairs = true) {
+  const { tempo: t } = found, seconds = n / rate; let per = 4, compound = false, first = found.start, long = NO_TEMPO_BAR;
   if (t) {
     const beat = 60 / t.bpm, tones = chroma(mono, n, Array.from({ length: Math.max(Math.floor((seconds - t.first) / beat), 1) }, (_, b) => [t.first + b * beat, t.first + (b + 1) * beat]), rate), kicks = tones.map((_, b) => { const i = Math.round((t.first + b * beat) * 100); return Math.max(low[i] || 0, low[i + 1] || 0, low[i - 1] || 0); });
-    per = beatsOfBar(tones, kicks); long = per * beat; first = firstBar(t, per, tones, low, found.start);
+    per = beatsOfBar(tones, kicks); compound = pairs && per === 3 && !t.chosen && lilting(t.bpm, like); if (compound) per = 6; long = per * beat; first = firstBar(t, per, tones, low, found.start);
   }
   // the frames of hear() look 0.2 s ahead, so the end of a silent bar already hears the next one
   first = Math.max(first, 0); const edges = [], sounds = (a, z) => { let s = 0, k = 0; for (let f = Math.max(Math.floor(a * rate / HOP), 0); f < Math.min(z * rate / HOP, power.length); f++, k++) s += power[f]; return k > 0 && s / k > loudest * 1e-5; }, loudest = Math.max(...power);
   for (let s = first; s < seconds - long * 0.4; s += long) edges.push(s); edges.push(Math.min((edges.at(-1) ?? 0) + long, seconds)); if (first > long * 0.75 && sounds(first - long, first - 0.2 * long)) edges.unshift(Math.max(first - long, 0));
-  while (edges.length > 2 && !sounds(edges.at(-2), edges.at(-1))) edges.pop(); while (edges.length > 2 && !sounds(edges[0], edges[1] - 0.2 * long)) edges.shift(); return { per, edges };
+  while (edges.length > 2 && !sounds(edges.at(-2), edges.at(-1))) edges.pop(); while (edges.length > 2 && !sounds(edges[0], edges[1] - 0.2 * long)) edges.shift(); return { per: compound ? 2 : per, compound, edges };
 }
 
 /** The standard for loudness gates blocks of 0.4 s: single frames would leave out the gaps between drum hits. */
@@ -117,12 +127,13 @@ export function study(left, right, { name = '', like = 0, rate = 44100, step = (
   const n = left.length, seconds = n / rate, whole = new Int16Array(2 * n); let top = 0, square = 0; for (let i = 0; i < n; i++) { whole[2 * i] = clamp(left[i], -1, 1) * 32767; whole[2 * i + 1] = clamp(right[i], -1, 1) * 32767; top = Math.max(top, Math.abs(left[i]), Math.abs(right[i])); square += left[i] ** 2 + right[i] ** 2; } if (top < 1e-3) throw new Error('silent');
   step(0.05); const found = find({ mix: whole }, { rate }); if (found.tempo) found.tempo = found.tempo.sure > 0.15 ? asWritten(found.tempo, like) : null; const t = found.tempo; step(0.4);
   const sound = hear([left, right], rate), power = course(sound), gain = 0.1 / Math.sqrt(square / (2 * n)), mono = i => (left[i] + right[i]) / 2 * gain; step(0.65);
-  const { all: curve, low } = onsets(mono, n, rate), { per, edges } = barLines(mono, n, found, low, power, rate), { power: bars, marks } = looks(sound, power, curve, edges, rate); step(0.8);
-  const notes = notesOf(mono, n, edges, rate), parts = cut(marks), levels = parts.map(([a, z]) => db(mean(bars.slice(a, z)) + 1e-9)), same = families(parts, marks, notes.tones, levels), key = keyIn(notes, parts); step(0.95);
+  const { all: curve, low } = onsets(mono, n, rate), lines = pairs => { const l = barLines(mono, n, found, low, power, rate, like, pairs), seen = looks(sound, power, curve, l.edges, rate); return { ...l, bars: seen.power, marks: seen.marks, parts: cut(seen.marks) }; };
+  let laid = lines(true); if (laid.compound && !(like && Math.abs(t.bpm / 3 / like - 1) < NEAR)) { const single = lines(false); if (!pairedBars(notesOf(mono, n, single.edges, rate), single.edges.length - 1)) laid = single; } const { per, compound, edges, bars, marks, parts } = laid; step(0.8);
+  const notes = notesOf(mono, n, edges, rate), levels = parts.map(([a, z]) => db(mean(bars.slice(a, z)) + 1e-9)), same = families(parts, marks, notes.tones, levels), key = keyIn(notes, parts); step(0.95);
   const frame = s => clamp(Math.round(s * rate / HOP), 0, sound.frames - 1), blocks = inBlocks(power), strength = parts.map(([a, z]) => mean(bars.slice(a, z))), most = Math.max(...strength);
   const sections = parts.map(([a, z], i) => ({ from: round(edges[a]), to: round(edges[z]), at: a + 1, bars: z - a, energy: round(Math.sqrt(strength[i] / most)), loud: round(loudness(blocks, frame(edges[a]), frame(edges[z]) + 1), 1), same: same[i] })); named(sections);
   const hook = sections.filter(s => s.kind === 'hook').sort((a, b) => b.loud - a.loud)[0] || [...sections].sort((a, b) => b.loud - a.loud)[0], sounds = Object.fromEntries([...new Set(same)].map(k => { const s = sections.filter(x => x.same === k).sort((a, b) => b.loud - a.loud)[0]; return [k, { loud: s.loud, ...balance(sound, frame(s.from), frame(s.to) + 1) }]; })), strong = sounds[hook.same], short = Math.round(3 * rate / HOP), windows = []; for (let f = 0; f + short <= power.length; f += short >> 2) windows.push(db(mean([...power.slice(f, f + short)])));
-  const loudest = Math.max(...windows), audible = windows.filter(x => x > loudest - 20), beats = (edges.at(-1) - edges[0]) * (t ? t.bpm / 60 : 1), all = hits(curve, 0.2).length, deep = Math.min(hits(deepOnsets(mono, n, rate), 0.4).length, all); step(1);
-  return { v: 1, name: String(name).trim().slice(0, 80), at: Date.now(), seconds: round(seconds, 1), bpm: t ? t.bpm : null, bpmSure: t ? round(t.sure) : 0, others: t ? t.others : [], steady: t ? round(t.steady) : 0, bar: per, first: round(edges[0]), key: key ? simpleKey(key.key) : null, keySure: key ? round(key.sure) : 0, keyOther: key?.other ? simpleKey(key.other) : null, loud: round(loudness(blocks), 1), peak: round(20 * Math.log10(top), 1), range: audible.length > 2 ? round(quantile(audible, 0.95) - quantile(audible, 0.1), 1) : 0,
-    ...balance(sound, 0, sound.frames), hook: { loud: strong.loud, tone: strong.tone, bands: strong.bands, wide: strong.wide }, drums: { busy: round(all / beats, 1), low: round(deep / beats, 1), swing: t && t.steady > 0.7 ? swingOf(curve, t.first, 60 / t.bpm) : null, sure: round(t ? t.sure * t.steady : 0) }, sections, sounds, curve: bars.map(p => round(Math.min(Math.sqrt(p / most), 2))) };
+  const loudest = Math.max(...windows), audible = windows.filter(x => x > loudest - 20), slow = compound ? 3 : 1, bpm = t && round(t.bpm / slow), beats = (edges.at(-1) - edges[0]) * (t ? t.bpm / slow / 60 : 1), all = hits(curve, 0.2).length, deep = Math.min(hits(deepOnsets(mono, n, rate), 0.4).length, all); step(1);
+  return { v: 1, name: String(name).trim().slice(0, 80), at: Date.now(), seconds: round(seconds, 1), bpm: t ? bpm : null, bpmSure: t ? round(t.sure) : 0, others: t ? compound ? [t.bpm, ...t.others].slice(0, 3) : t.others : [], steady: t ? round(t.steady) : 0, bar: per, first: round(edges[0]), key: key ? simpleKey(key.key) : null, keySure: key ? round(key.sure) : 0, keyOther: key?.other ? simpleKey(key.other) : null, loud: round(loudness(blocks), 1), peak: round(20 * Math.log10(top), 1), range: audible.length > 2 ? round(quantile(audible, 0.95) - quantile(audible, 0.1), 1) : 0,
+    ...balance(sound, 0, sound.frames), hook: { loud: strong.loud, tone: strong.tone, bands: strong.bands, wide: strong.wide }, drums: { busy: round(all / beats, 1), low: round(deep / beats, 1), swing: t && !compound && t.steady > 0.7 ? swingOf(curve, t.first, 60 / t.bpm) : null, sure: round(t ? t.sure * t.steady : 0) }, sections, sounds, curve: bars.map(p => round(Math.min(Math.sqrt(p / most), 2))) };
 }

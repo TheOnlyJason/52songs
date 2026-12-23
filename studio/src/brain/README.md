@@ -109,7 +109,7 @@ app.brain.guide = {
   v: 1, name: 'My favourite', at: 1766520000000, seconds: 187.3,
   bpm: 104, bpmSure: 0.8, others: [52, 208],     // sure 0..1; others: tempos that could be meant instead. bpm null: no steady beat
   steady: 0.95,                                  // 1: one tempo from beginning to end; below 0.5 bars are only rough
-  bar: 4,                                        // beats of a bar: 4 or 3
+  bar: 4,                                        // beats of a bar: 4, 3, or 2 slow ones of three quick notes each (6/8)
   first: 0.52,                                   // the second at which the first bar begins
   key: 'F# minor', keySure: 0.6, keyOther: 'A major',   // keyOther: the relative key, when it could be that one as well; else null
   loud: -9.8, peak: -0.1, range: 5.2,            // LUFS of the whole song (frames of 46 ms), dBFS, dB between its quiet and its loud parts
@@ -136,7 +136,8 @@ How well it hears, a song of three minutes in about 5 s:
 
 - 56 made-up songs with known truth (drum samples with synthesised bass, chords and tune; 70 to 178 BPM, 3/4 and 4/4, swing, silence, drifting tempo, very loud and very quiet): the tempo or its half or double right in every one that keeps a
   tempo, beats of a bar right, the key right in 53 of the 54 with notes, the last one names the right key second. Loudness within 0.6 dB of ffmpeg's ebur128. Limited very hard (peaks cut by 6 dB), verse and hook flow into one.
-- Weeks 01 and 12: both keys; of 19 places where a section begins 18 to the bar, and seven more cuts inside sections. The method was tuned on all of these, so real records will come out less well.
+- Weeks 01 and 12: both keys; of 19 places where a section begins 18 to the bar, and four more cuts inside sections. The method was tuned on all of these, so real records will come out less well.
+- Three quick beats (from 126 a minute) are counted as one slow beat, two to a bar: week 12 reads 52 in 6/8, not 156. In a fast waltz the chords change with any group of three, in 6/8 with every second one (`PAIRED`: 0.72 and more in six excerpts of week 12, 0.37 and less in four made-up waltzes). The person can switch between the two.
 - Half and double tempo cannot be told apart by listening: slow songs often read double. The tempo of the open song decides when it is close to one of the two, else the person can switch (`choices`, `retimed` in `guide.js`).
 - Not tried: commercial and live recordings, sung vocals, 5/4, 7/8. Names of sections are guesses.
 
