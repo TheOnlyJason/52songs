@@ -11,7 +11,7 @@ export function pulled(p, t, grid, strength) { if (!grid || !strength) return M.
 export class Hands {
   constructor(app) {
     Object.assign(this, { app, metro: new Metro(app), phase: 'idle', subs: new Set(), down: new Map(), past: [], opts: { octave: 0, loud: 0.9, grid: 0.25, pull: 0.75, count: 1, click: true, bars: 2, ...settings.get().keys } });
-    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); }); app.on(w => { if (w.has('week') || w.has('side')) { this.release(); this.last = null; if (w.has('week')) { this.past = []; this.waits = []; this.track = null; } if (/count|on/.test(this.phase)) app.player.pause(); } else if (/count|on/.test(this.phase) && this.where !== this.place) app.player.pause(); });
+    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); }); app.on(w => { if (w.has('week') || w.has('side')) { this.release(); this.last = null; if (w.has('week')) { this.past = []; this.waits = []; this.track = null; } this.stop(); } else if (/count|on/.test(this.phase) && this.where !== this.place) app.player.pause(); });
     app.model.on(({ kind, label }) => { if (kind === 'undo' && /^(play in|hum|keep what was played|new loop)$/.test(label)) this.last = null; });
   }
   on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(); }
@@ -36,19 +36,24 @@ export class Hands {
   }
 
   /** the loop that the next notes go into, made if there is none, and its stretch of the song on repeat */
-  ground() {
-    const { app } = this; let l = this.loop, made = false; if (!l?.c) { if (!this.fresh(Math.max(app.spot ?? 0, 0))) return null; made = true; l = this.loop; } const alone = app.state.mode === 'loop', part = this.part(l, alone);
-    this.before = alone ? null : { loop: app.state.loop, looping: app.state.looping }; this.turn = (this.turn || 0) + 1; this.last = null; this.waits = []; if (!alone) app.set({ loop: [l.c.t, l.c.t + part[1] - part[0]], looping: true }); this.where = this.place; return this.goal = { q: l.q.id, c: l.c.id, alone, part, made, n: 0 };
+  ground(label) {
+    const { app } = this; this.turn = (this.turn || 0) + 1; let l = this.loop, made = false; if (!l?.c) { if (!this.fresh(Math.max(app.spot ?? 0, 0), 0, null, label)) return null; made = true; l = this.loop; } const alone = app.state.mode === 'loop', part = this.part(l, alone);
+    this.before = alone ? null : { week: app.state.week, loop: app.state.loop, looping: app.state.looping }; this.last = null; this.waits = []; if (!alone) app.set({ loop: [l.c.t, l.c.t + part[1] - part[0]], looping: true }); this.where = this.place; return this.goal = { q: l.q.id, c: l.c.id, alone, part, made, t: l.c.t, week: app.state.week, n: 0 };
   }
   /** an empty loop that was made for notes that never came goes again */
-  clear() { const { app, goal } = this; if (goal?.made && app.index?.pats.get(goal.q)?.notes.length === 0 && app.model.past.at(-1)?.label === 'new loop') app.model.undo(); }
+  clear() {
+    const { app: { model, state }, goal } = this; if (!goal?.made || goal.week !== state.week || M.index(model.project).pats.get(goal.q)?.notes.length !== 0) return; goal.made = false;
+    if (model.last?.merge === `hands${this.turn}`) model.undo(); else model.edit('remove an empty loop', p => ({ ...p, clips: p.clips.filter(c => c.p !== goal.q), patterns: p.patterns.filter(q => q.id !== goal.q) }));
+  }
+  /** the song's own repeat again, and no empty loop left. Another song never gets the repeat of this one */
+  restore() { const { app, before } = this; this.before = null; if (before && before.week === app.state.week) app.set({ loop: before.loop, looping: before.looping }); this.clear(); }
   async start() {
-    const { app } = this, pl = app.player, t = this.inst; if (this.phase !== 'idle' || !t) return; if (app.readOnly) return app.edit(); this.phase = 'wait'; this.no = false; this.tell();
+    const { app } = this, pl = app.player, t = this.inst; if (this.phase !== 'idle' || !t) return; if (app.record.hum.on || app.record.rec.phase !== 'idle') return app.say('The microphone is in use: stop that first'); if (app.readOnly) return app.edit(); this.phase = 'wait'; this.no = false; this.tell();
     try {
-      if (pl.playing) { pl.pause(); await wait(120); } await this.metro.ready(); if (this.no || !this.ground()) return this.idle(); const p = app.project, spb = 60 / p.bpm, count = this.opts.count * p.bar;
-      const first = await pl.play(pl.region[0], { wait: count * spb }); if (!first) throw new Error('another start'); if (this.no) { pl.pause(); if (this.before) app.set(this.before); this.clear(); return this.idle(); } this.metro.sent = -Infinity; this.metro.count(count, first.t0, spb); this.t0 = first.t0; this.beats = count; this.spb = spb;
+      if (pl.playing) { pl.pause(); await wait(120); } await this.metro.ready(); if (this.no || !this.ground('play in')) return this.idle(); const p = app.project, spb = 60 / p.bpm, count = this.opts.count * p.bar;
+      const first = await pl.play(pl.region[0], { wait: count * spb }); if (!first) throw new Error('another start'); if (this.no) { pl.pause(); this.restore(); return this.idle(); } this.metro.sent = -Infinity; this.metro.count(count, first.t0, spb); this.t0 = first.t0; this.beats = count; this.spb = spb;
       this.phase = count ? 'count' : 'on'; this.timer = setInterval(() => { if (this.phase === 'count' && pl.engine.now() - pl.latency >= this.t0) { this.phase = 'on'; this.tell(); } this.metro.beat(this.opts.click); this.put(); }, 40); this.tell();
-    } catch (e) { console.error(e); this.phase = 'idle'; this.tell(); app.say('It could not start. Try it once more.'); }
+    } catch (e) { console.error(e); this.restore(); this.idle(); app.say('It could not start. Try it once more.'); }
   }
   get left() { const pl = this.app.player; return this.phase === 'count' ? Math.min(Math.max(Math.ceil((this.t0 - pl.engine.now() + pl.latency) / this.spb), 1), this.beats) : 0; }
   idle() { this.phase = 'idle'; this.tell(); }
@@ -56,7 +61,7 @@ export class Hands {
   /** the stretch of the loop that is heard again and again, in beats of the loop */
   part({ q, c }, alone) { if (alone) return [0, q.len]; const a = (c.off || 0) % q.len; return [a, a + Math.min(c.len, q.len - a)]; }
   finish() {
-    clearInterval(this.timer); const { app, goal, before } = this; this.release(); this.phase = 'idle'; try { this.put(true); } finally { if (before && app.state.week) app.set(before); this.clear(); this.tell(); }
+    clearInterval(this.timer); const { app, goal } = this; this.release(); this.phase = 'idle'; try { this.put(true); } finally { this.restore(); this.tell(); }
     const rest = this.idea.length && goal.lost; if (goal.n || !rest) app.say(goal.n ? `${goal.n} note${goal.n > 1 ? 's' : ''} recorded` : 'Nothing was played', goal.n ? { label: 'Undo', now: true, run: () => app.undo() } : undefined); else setTimeout(() => app.say('The loop is not there any more, but what you played is not lost', { label: 'Keep it', run: () => this.keepIdea() }, 12000), 60);   // after the words of the undo that took it away
   }
   /** the note waits until its place has gone by, or it would sound twice in this round */
@@ -77,20 +82,21 @@ export class Hands {
   mark(played, last) { for (const e of played) { delete e.take; e.kept = last; } }
   isKept(e) { const q = e.kept && this.app.index.pats.get(e.kept.q); return Boolean(q && q.notes.some(n => e.kept.notes.some(o => o.i === n.i))); }
   /** The same pitch at the same moment takes the place of what was there. `mine`: played in the same go; those are compared as they were played, not as they lie on the grid */
-  lay(p, id, { raw, len, what, v, part }, mine = []) {
-    const q = M.index(p).pats.get(id), track = M.index(p).tracks.get(q.track), by = new Map(mine.map(o => [o.i, o])), t = this.fit(p, q, raw, part), l = M.round(Math.min(Math.max(len, 0.1), q.len - t));
-    const twin = q.notes.filter(n => (what.row !== undefined ? M.rowOf(track, n) === what.row : Math.abs(n.n - what.n) < 0.01) && Math.abs(by.has(n.i) ? by.get(n.i).raw - raw : n.t - t) < 0.06), [r, i] = M.addNote(p, id, { t, v, ...what, ...(what.row === undefined ? { l } : {}) }), o = { i, raw, len, part, pitch: what.row ?? what.n };
+  lay(p, id, { raw, len, what, v, part, once }, mine = []) {
+    const q = M.index(p).pats.get(id), track = M.index(p).tracks.get(q.track), by = new Map(mine.map(o => [o.i, o])), t = this.fit(p, q, { raw, part, once }), l = M.round(Math.min(Math.max(len, 0.1), q.len - t));
+    const twin = q.notes.filter(n => (what.row !== undefined ? M.rowOf(track, n) === what.row : Math.abs(n.n - what.n) < 0.01) && Math.abs(by.has(n.i) ? by.get(n.i).raw - raw : n.t - t) < 0.06), [r, i] = M.addNote(p, id, { t, v, ...what, ...(what.row === undefined ? { l } : {}) }), o = { i, raw, len, part, once, pitch: what.row ?? what.n };
     return [this.settle(twin.length ? M.removeNotes(r, id, twin.map(n => n.i)) : r, id, [...mine, o]), o];
   }
   /** Notes played one after the other never become one because the grid is coarse: the nearest gets the place, the others stay where they were played, and another grid can still tell them apart */
   settle(p, id, mine) {
-    const q = M.index(p).pats.get(id), by = new Map(mine.map(o => [o.i, o])), taken = [], to = new Map(), list = q.notes.filter(n => by.has(n.i)).map(n => { const o = by.get(n.i), t = this.fit(p, q, o.raw, o.part); return { i: n.i, o, t, far: Math.abs(t - o.raw) }; }).sort((a, b) => a.far - b.far);
-    for (const { i, o, t } of list) { const at = taken.some(([x, pitch]) => pitch === o.pitch && Math.abs(x - t) < 0.03) ? this.fit(p, q, o.raw, o.part, 0) : t; taken.push([at, o.pitch]); to.set(i, at); }
+    const q = M.index(p).pats.get(id), by = new Map(mine.map(o => [o.i, o])), taken = [], to = new Map(), list = q.notes.filter(n => by.has(n.i)).map(n => { const o = by.get(n.i), t = this.fit(p, q, o); return { i: n.i, o, t, far: Math.abs(t - o.raw) }; }).sort((a, b) => a.far - b.far);
+    for (const { i, o, t } of list) { const at = taken.some(([x, pitch]) => pitch === o.pitch && Math.abs(x - t) < 0.03) ? this.fit(p, q, o, 0) : t; taken.push([at, o.pitch]); to.set(i, at); }
     const notes = q.notes.map(n => { const t = to.get(n.i); return t === undefined || Math.abs(t - n.t) < 1e-4 ? n : { ...n, t, l: M.round(Math.min(n.l, q.len - t)) }; }); return notes.some((n, i) => n !== q.notes[i]) ? M.setNotes(p, id, notes) : p;
   }
-  fit(p, q, raw, part, pull = this.opts.pull) { const [a, b] = part || [0, q.len], t = pulled(p, raw, this.opts.grid, pull); return M.round(Math.min(Math.max(t >= b - 0.02 ? part ? a + Math.max(t - b, 0) : b - 0.05 : t, a), b - 0.05)); }
+  /** once: a tune heard one time. Its last note must not become its first, as it does for one who plays round after round */
+  fit(p, q, { raw, part, once }, pull = this.opts.pull) { const [a, b] = part || [0, q.len]; let t = pulled(p, raw, this.opts.grid, pull); if (once && t >= b - 0.02) t = Math.min(raw, b - 0.05); return M.round(Math.min(Math.max(t >= b - 0.02 ? part ? a + Math.max(t - b, 0) : b - 0.05 : t, a), b - 0.05)); }
   regrid(patch) { this.set(patch); const { app, last } = this; if (last && app.index?.pats.has(last.q) && !app.readOnly) app.edit('straighten timing', p => this.settle(p, last.q, last.notes), { merge: `regrid${last.turn}` }); }
-  fresh(t, beats, fill) { const { app } = this, b = app.project.bar, at = Math.floor(t / b + 1e-6) * b, len = beats || this.opts.bars * b; let id; const ok = app.edit('new loop', p => { const [r, q] = M.addPattern(p, this.inst.id, len), [s, c] = M.addClip(r, q, at); id = c; return fill ? fill(s, q) : s; }); if (!ok) return null; app.select([id], id); return id; }
+  fresh(t, beats, fill, label = 'new loop') { const { app } = this, b = app.project.bar, at = Math.floor(t / b + 1e-6) * b, len = beats || this.opts.bars * b; let id; const ok = app.edit(label, p => { const [r, q] = M.addPattern(p, this.inst.id, len), [s, c] = M.addClip(r, q, at); id = c; return fill ? fill(s, q) : s; }, { merge: fill ? undefined : `hands${this.turn}` }); if (!ok) return null; app.select([id], id); return id; }
 
   get idea() { const l = this.past.filter(e => e.off), z = l.at(-1), free = e => !e.take && !this.isKept(e); if (!z || !free(z)) return []; const out = [z]; for (let i = l.length - 2; i >= 0; i--) { const e = l[i]; if (!free(e) || e.kept !== z.kept || e.track !== z.track || out[0].at - e.off > PAUSE || (e.beat === undefined) !== (z.beat === undefined) || e.alone !== z.alone) break; out.unshift(e); } return out; }
   keepIdea() {

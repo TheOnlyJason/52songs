@@ -62,11 +62,12 @@ Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop|odd]`.
 
 ## Hum it (`hum.js`)
 
-"Hum it" (for drums "Beatbox it") in the panel "Play" listens to one round of the open loop, or of a new one at the playhead, and puts what it heard into it. `app.record.hum.go()` starts and stops it.
+"Hum it" (for drums "Beatbox it") in the panel "Play" listens to one round of the open loop, or of a new one at the playhead, and puts what it heard into it. `app.record.hum.go()` starts and stops it. `cancel()` ends it at once in every phase, also while a question about the microphone is open; `main.js` calls it before another song opens, so that the repeat and a new, still empty loop are put right in the song they belong to.
 
 - The recorder runs with `hum: {beats, count, click, alone, done, none}`: the same count-in, delay and safety copy as any recording, but it ends after `beats`, and the sound goes to `done` and not onto the timeline.
 - Without "I wear headphones" the song is silent after the count-in: a loudspeaker in the microphone would be heard as notes.
 - `toNotes()` (`src/split`) hears the notes and hits; `placed()` takes out what all of them are late together, pulls pitches into the song's key, moves a tune by whole octaves to where the instrument plays, and finds the rows of a drum kit by name. The grid and its strength are the ones of the panel (`Hands.lay`), so both can be changed afterwards.
+- The notes and the new loop they went into are one step of undo (the same for playing in). A tune is heard once: its last note, pulled past the end, stays at the end (`once`).
 - Nothing heard: it says so and offers to keep the sound as a recording.
 - Tested with made-up voices only. Real humming and beatboxing in a real room were not.
 
