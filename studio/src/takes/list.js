@@ -1,9 +1,11 @@
+import { beside } from './beside.js';
+
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const STATE = { open: 'Not decided', kept: 'Kept', back: 'Taken back' };
 export function when(at, now = Date.now()) { const d = new Date(at), day = x => new Date(x).setHours(0, 0, 0, 0), ago = Math.round((day(now) - day(at)) / 864e5), clock = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }); return ago <= 0 ? `today ${clock}` : ago === 1 ? `yesterday ${clock}` : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(ago > 300 ? { year: 'numeric' } : {}) })} ${clock}`; }
 export function panel(app, takes) {
   const open = host => {
-    const none = make('p', 'takes-none', 'Changes from Claude and the other tools are listed here, so that you can hear them again and take them back later.'), list = make('ul', 'takes-all'), foot = make('p', 'takes-none', 'This list is kept in this browser only.'); host.append(none, list, foot); const wide = new Set();
+    const none = make('p', 'takes-none', 'Changes from Claude and the other tools are listed here, so that you can hear them again and take them back later.'), list = make('ul', 'takes-all'), foot = make('p', 'takes-none', 'This list is kept in this browser only.'); host.append(none, list, foot); const wide = new Set(), two = beside(app, takes, host);
     const draw = () => {
       if (host.hidden) return; const all = [...takes.list].reverse(), cmp = takes.compare.on, at = document.activeElement?.closest?.('.takes-all button'), focus = at && [at.closest('li').dataset.id, at.dataset.do]; none.hidden = all.length > 0; foot.hidden = !all.length;
       list.replaceChildren(...all.map(t => {
@@ -14,7 +16,7 @@ export function panel(app, takes) {
         if (wide.has(t.id)) { const ul = make('ul', 'takes-what-all'); for (const h of takes.pieces(t, t.last)) ul.append(make('li', t.off[t.last].has(h.id) ? 'off' : '', `${h.text}${t.off[t.last].has(h.id) ? ' (left out)' : ''}`)); li.append(ul); } return li;
       })); if (focus) list.querySelector(`li[data-id="${focus[0]}"] button[data-do="${focus[1]}"]`)?.focus();
     };
-    takes.on(draw); return { shown: draw };
+    takes.on(draw); return { shown: () => { two(); draw(); } };
   };
   app.shell?.side({ id: 'takes', name: 'Changes', icon: 'takes', order: 50, open });
 }

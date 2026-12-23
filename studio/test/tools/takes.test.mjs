@@ -5,6 +5,8 @@ import * as M from '../../src/model.js';
 import { apply } from '../../src/ops.js';
 import * as sounds from '../../src/sounds/index.js';
 import { assembled, graft, heard, hunks, mixed, spotFor } from '../../src/takes/diff.js';
+import { adopt, differing, rows } from '../../src/takes/sections.js';
+import { threeReshapes } from '../../src/arrange/three.js';
 import { compile } from '../../src/compile.js';
 import { freeze, squeeze, thaw, unsqueeze } from '../../src/takes/keep.js';
 
@@ -74,4 +76,16 @@ test('slides, fades, chosen takes, swing and single drum levels are pieces, too'
   const swung = { ...w1, swing: 0.3 }; assert.equal(names(w1, swung), 'Swing 0 to 30 %'); exact(w1, swung);
   const [rec] = M.addAudio(w1, { src: 'own:rec1', dur: 8, channels: 1, name: 'Take', t: 16 }), c = rec.clips.find(k => M.trackOf(rec, k.id).kind === 'audio'), faded = M.fadeClips(rec, [c.id], 'fi', 2); assert.match(names(rec, faded), /other fades/); exact(rec, faded);
   const twice = M.setClips(rec, [c.id], k => ({ ...k, tk: { k: 0, at: [0, 2] } })), other = M.chooseTake(twice, [c.id], 1); assert.match(names(twice, other), /another take/); exact(twice, other);
+});
+for (const [name, p] of [['week 1', one], ['week 12', twelve]]) test(`${name}: a section taken from another version sounds as it does there, and nothing else changes`, () => {
+  const bass = p.tracks.find(t => /bass/i.test(t.name)), louder = { ...p, tracks: p.tracks.map(t => t.id === bass.id ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(l => ({ ...l, amp: l.amp / 2 })) })) } : t) };
+  for (const o of [run(p, { op: 'transpose', tracks: bass.name, by: 2, bars: 'all' }), run(p, { op: 'tempo', bpm: 100 }), louder, ...threeReshapes(p).map(x => x.project)]) {
+    const all = rows(p, o); assert.deepEqual(all.map(r => r[1]).filter(j => j !== null).sort((a, b) => a - b), [...o.sections.keys()]); assert.deepEqual(all.map(r => r[0]).filter(i => i !== null), [...p.sections.keys()]);
+    for (const [k, [i, j]] of all.entries()) {
+      if (j === null) continue; const b = all.slice(0, k).findLast(r => r[0] !== null), at = i !== null ? undefined : b ? p.sections[b[0]].t + p.sections[b[0]].len : 0, { project: q, own } = adopt(p, i, o, j, at), z = i ?? (b ? b[0] + 1 : 0);
+      assert.deepEqual(differing(q, z, o, j), [], `${o.sections[j].name} as it is there`); p.sections.forEach((s, m) => { if (m !== i) assert.deepEqual(differing(p, m, q, i === null && m >= z ? m + 1 : m), [], `${s.name} as it was`); });
+      assert.equal(q.length, p.length - (i === null ? 0 : p.sections[i].len) + o.sections[j].len); assert.equal(q.bpm, p.bpm); if (o !== louder) assert.deepEqual(own, []);
+    }
+  }
+  const i = p.sections.findIndex(s => s.hook), once = adopt(p, i, louder, i); assert.deepEqual(once.own, [bass.name]); assert.equal(once.project.tracks.length, p.tracks.length + 1); const back = adopt(once.project, i, p, i).project; assert.equal(back.tracks.length, p.tracks.length, 'the extra instrument goes when nothing plays it'); assert.equal(heard(back, p).clips.size, 0);
 });

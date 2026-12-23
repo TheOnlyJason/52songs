@@ -8,6 +8,9 @@ Every change a tool proposes goes through `app.takes.propose({tool, title, about
 | `bar.js` | the bar over the panels |
 | `compare.js` | the changed part again and again, before and after in turn |
 | `list.js` | the panel with all takes |
+| `directions.js` | two whole versions of the song: switching, storing, putting one away |
+| `beside.js` | both versions section by section, at the top of the panel |
+| `sections.js` | which sections of two songs belong together, what differs, and one section taken over; pure |
 | `marks.js` | the marks in the timeline and the piano roll |
 | `diff.js` | what differs between two versions of a song; pure, no page |
 | `pieces.js` | a change split into pieces, any mix of them, and one piece in another version of the song; pure |
@@ -50,6 +53,16 @@ Edits by hand and switches: when the version holds edits of the person, the song
 
 If a change is only a matter of levels or tone, both parts are computed with `renderParts` and measured octave by octave. When every octave differs by the same amount, one version is only louder: it is turned down (`player.setEvened`) and the bar says by how much. Not in Firefox, which cannot compute parts.
 
+## Two directions
+
+`takes.directions.two` is `{week, at, names, shown, lines: [line, line]}`: two whole versions, each with its own steps for Undo. Direction 2 starts without steps, so Undo there never goes back to before it was made. A switch settles an open take by what is on the screen, as a new proposal does, because a take belongs to the song it was made in. `end()` puts the other version into the list as a take that was taken back, so "Bring back" works on it like on any other.
+
+`adopt(into, i, from, j, at)` puts section j of one song in place of section i of the other. The bars go out and in with `removeTime` and `insertTime`, so upbeats and last notes go with their phrase. What is played comes along with its sounds and effects; levels, mixer, key and tempo stay those of the song. An instrument whose sound is another one there comes along as an instrument of its own ("Bass, other") and goes again when nothing plays it. `rows(a, b)` pairs sections by name before number, because an arrangement made anew counts its own.
+
+The panel offers sections from every other version there is: Before and the versions of an open take, and the other direction. Compare on a row plays that section of both in turn.
+
+Both versions are stored in this browser (`52songs-directions/w<week>` and, under `directions/`, in the database) at every switch; the song on the screen is saved by the store as always. If the page closed between the two, the newer one counts (`row.song`, as for takes).
+
 ## All takes
 
 The panel "Changes" lists them. `again(id)` takes an older take out of the song as it is now, or brings one back, with `grafted()`; the result is a new proposal (`of: {id, to}`), so it is heard first and is one step for Undo. The older take's state follows.
@@ -62,4 +75,4 @@ The open take is in the quick store (`52songs-studio/w<week>/take/<id>`) and in 
 
 ## Tests
 
-`test/tools/takes.test.mjs` (what is different, pieces in random mixes, storage) and in the browser `takes.cjs` (mouse, pieces, touch), `takes-kept.cjs` (sound, reload, ways to lose work) and `takes-turns.cjs` (Compare, the list). One part alone: `node test/tools/takes.cjs list`.
+`test/tools/takes.test.mjs` (what is different, pieces in random mixes, storage) and in the browser `takes.cjs` (mouse, pieces, touch), `takes-kept.cjs` (sound, reload, ways to lose work) `takes-turns.cjs` (Compare, the list) and `takes-two.cjs` (two directions, sections). One part alone: `node test/tools/takes.cjs list`.

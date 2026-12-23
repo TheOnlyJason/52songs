@@ -1,0 +1,56 @@
+import { compile } from '../compile.js';
+import * as M from '../model.js';
+import { longId } from './pieces.js';
+
+const { round } = M, COPY = /~b\d*$/, J = JSON.stringify, bare = s => s.name.replace(/ \(\d+\)$/, '').toLowerCase();
+
+/** [[section number in a or null, section number in b or null]], in the order of a; what only b has comes after its neighbour */
+export function rows(a, b) {
+  const left = new Set(b.sections.keys()), of = new Map(), pair = fits => a.sections.forEach((s, i) => { if (of.has(i)) return; const j = [...left].find(k => fits(s, b.sections[k])); if (j !== undefined) { of.set(i, j); left.delete(j); } });
+  // the numbers of sections alone are not enough: an arrangement made anew counts its own
+  const id = s => `${s.i}/${s.k || 0}`; pair((s, o) => s.name === o.name && id(s) === id(o)); pair((s, o) => s.name === o.name); pair((s, o) => id(s) === id(o) && s.len === o.len); pair((s, o) => bare(s) === bare(o));
+  const out = a.sections.map((_, i) => [i, of.get(i) ?? null]); for (const j of [...left].sort((x, y) => x - y)) { const k = out.findIndex(r => r[1] === j - 1); out.splice(k < 0 ? (j ? out.length : 0) : k + 1, 0, [null, j]); } return out;
+}
+
+const parts = new WeakMap();
+function sounding(p) {
+  if (parts.has(p)) return parts.get(p); const at = new Map(), all = p.sections.map(() => new Map()); p.sections.forEach((s, i) => { for (const c of M.blocksOf(p, i)) at.set(c.id, i); });
+  for (const n of compile({ ...p, bpm: 120 }).notes) { const i = at.get(n.clip); if (i === undefined) continue; const m = all[i], id = n.track.replace(COPY, ''); if (!m.has(id)) m.set(id, []); m.get(id).push(`${(n.t - p.sections[i].t).toFixed(2)} ${n.n} ${J(n.layers)}`); }
+  for (const m of all) for (const [k, l] of m) m.set(k, l.sort().join('\n')); parts.set(p, all); return all;
+}
+/** the instruments that play something else in section i of a than in section j of b, whatever the tempo */
+export function differing(a, i, b, j) {
+  const x = sounding(a)[i], y = sounding(b)[j], name = id => [a, b].map(p => M.index(p).tracks.get(id) || p.tracks.find(t => t.id.replace(COPY, '') === id)).find(Boolean).name; return [...new Set([...x.keys(), ...y.keys()])].filter(id => x.get(id) !== y.get(id)).map(name);
+}
+
+// levels and the mixer channel belong to the song, the sounds and effects to what is played
+function room(t, o, notes, buses) {
+  const xs = [...new Set(notes.map(n => n.x || 0))], us = [...new Set(buses)].filter(u => u >= 0), unit = u => { const { on, ...rest } = u; return J(rest); }; for (const u of us) for (let k = o.fx[u]?.up ?? -1; k >= 0; k = o.fx[k].up ?? -1) if (!us.includes(k)) us.push(k);
+  if (t.kind !== o.kind || xs.some(x => t.voices[x] && J(t.voices[x]) !== J(o.voices[x])) || us.some(u => t.fx[u] && unit(t.fx[u]) !== unit(o.fx[u])) || (o.kind === 'drums' && J(t.rows) !== J(o.rows)) || (o.kind !== 'notes' && (t.tr || 0) !== (o.tr || 0))) return null;
+  const voices = xs.some(x => !t.voices[x]) ? [...t.voices, ...o.voices.slice(t.voices.length)] : t.voices, fx = us.some(u => !t.fx[u]) ? [...t.fx, ...o.fx.slice(t.fx.length).map(u => u.on ? { ...u, on: [] } : u)] : t.fx; return voices === t.voices && fx === t.fx ? t : { ...t, voices, fx };
+}
+const free = (id, taken) => { let n = longId(`${id}~b`); for (let k = 2; taken(n); k++) n = longId(`${id}~b${k}`); return n; };
+
+/**
+ * Section j of `from` in place of section i of `into` (null: as a new one, at beat `at`). Everything else stays.
+ * An instrument that sounds different there comes along as one of its own: {project, own: [their names]}
+ */
+export function adopt(into, i, from, j, at = i === null ? into.length : into.sections[i].t) {
+  if (into.bar !== from.bar) throw new Error('another bar length'); const s = from.sections[j], old = i === null ? null : into.sections[i], r = M.copyRange(from, s.t, s.len), X = M.index(from), length = into.length - (old?.len || 0) + s.len;
+  let q = old ? into.sections.length === 1 ? { ...into, sections: [], clips: [] } : M.removeTime(into, old.t, old.len) : into; if (q.sections.length) q = M.insertTime(q, at, s.len);
+  const tracks = new Map(q.tracks.map(t => [t.id, t])), patterns = new Map(q.patterns.map(p => [p.id, p])), samples = { ...q.samples }, to = new Map(), own = [], came = new Map(); for (const c of r.clips) { const id = X.pats.get(c.p).track; if (!came.has(id)) came.set(id, []); came.get(id).push(c); }
+  for (const o of from.tracks) {
+    const clips = came.get(o.id); if (!clips) continue; const notes = clips.flatMap(c => X.pats.get(c.p).notes), buses = clips.flatMap(c => c.bus || []), names = [...tracks.values()].filter(t => t.id === o.id || t.id.startsWith(longId(`${o.id}~b`))); let t = null;
+    for (const k of names) { t = room(k, o, notes, buses); if (t) break; }
+    if (!t) { const there = tracks.has(o.id); t = { ...o, fx: o.fx.map(u => u.on ? { ...u, on: [] } : u) }; if (there) { t.id = free(o.id, id => tracks.has(id)); t.name = `${o.name}, other`.slice(0, 300); own.push(o.name); } if (t.duck && !tracks.has(t.duck.by) && !came.has(t.duck.by)) delete t.duck; }
+    const k = from.tracks.indexOf(o); if (r.on[k].some(l => l.length)) t = { ...t, fx: t.fx.map((u, n) => r.on[k][n]?.length ? { ...u, on: [...(u.on || []), ...r.on[k][n].map(([a, b]) => [Math.max(round(a - s.t + at), 0), round(b - s.t + at)])].sort((x, y) => x[0] - y[0]) } : u) }; tracks.set(t.id, t); to.set(o.id, t.id);
+  }
+  for (const v of [...to.values()].flatMap(id => tracks.get(id).voices)) for (const l of v.layers) if (l.y[0] === '*' && !samples[l.y.slice(1)] && from.samples[l.y.slice(1)]) samples[l.y.slice(1)] = from.samples[l.y.slice(1)];
+  const loops = new Map(), loop = id => { if (loops.has(id)) return loops.get(id); const o = X.pats.get(id), like = { ...o, track: to.get(o.track) }, same = k => k && J({ ...k, id: 0 }) === J({ ...like, id: 0 }); let n = [id, ...[...patterns.keys()].filter(k => k.startsWith(longId(`${id}~b`)))].find(k => same(patterns.get(k))); if (!n) { n = patterns.has(id) ? free(id, k => patterns.has(k)) : id; patterns.set(n, { ...like, id: n }); } loops.set(id, n); return n; };
+  const lift = c => { const o = X.tracks.get(X.pats.get(c.p).track), by = (o.tr || 0) - (tracks.get(to.get(o.id)).tr || 0); return by ? { tr: (c.tr || 0) + by } : {}; };
+  const names = new Set(q.clips.map(c => c.id)), clips = r.clips.map(c => { let id = c.id; for (let k = 2; names.has(id); k++) id = longId(`${c.id}~m${k}`); names.add(id); const { h, ...rest } = c; return { ...rest, ...(h && patterns.has(h.p) ? { h } : {}), id, p: loop(c.p), ...lift(c), t: Math.max(round(c.t - s.t + at), 0) }; });
+  const key = (x, k = 0) => q.sections.some(o => o.i === x && (o.k || 0) === k), sec = { ...s, t: at }; if (s.i !== undefined && key(s.i, s.k)) { sec.i = Math.max(...q.sections.map(o => o.i ?? 0)) + 1; delete sec.k; }
+  const all = [...q.clips, ...clips].sort((a, b) => a.t - b.t), used = new Set(all.flatMap(c => [c.p, ...(c.h ? [c.h.p] : [])])), kept = [...patterns.values()].filter(p => used.has(p.id) || !COPY.test(p.id)), lively = new Set(kept.map(p => p.track));
+  let list = [...tracks.values()].filter(t => lively.has(t.id) || !COPY.test(t.id)); const there = new Set(list.map(t => t.id)); list = list.map(t => { if (!t.duck || there.has(t.duck.by)) return t; const { duck, ...rest } = t; return rest; });
+  return { project: M.heal(M.checked({ ...q, length, tracks: list, patterns: kept.filter(p => there.has(p.track)), clips: all, samples, sections: [...q.sections, sec].sort((a, b) => a.t - b.t) })), own };
+}

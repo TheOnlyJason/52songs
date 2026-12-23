@@ -35,5 +35,6 @@ const range = week => IDBKeyRange.bound(`${week}/`, `${week}/\uffff`);
 export const shelf = {
   put: (week, id, row) => run('readwrite', s => s.put(row, `${week}/${id}`)).then(() => true, () => false),
   all: week => run('readonly', s => s.getAll(range(week))).catch(() => []),
+  get: (week, id) => run('readonly', s => s.get(`${week}/${id}`)).catch(() => null),
   drop: (week, id) => run('readwrite', s => s.delete(`${week}/${id}`)).catch(() => {}),
 };

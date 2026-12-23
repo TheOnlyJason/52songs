@@ -7,7 +7,7 @@ import { parseKey } from '../theory.js';
 const EPS = 1e-4, MOST = 8, { index, round } = M, J = JSON.stringify, alike = (a, b) => a === b || J(a) === J(b);
 const count = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`, dB = x => `${+Math.abs(x).toFixed(Math.abs(x) < 10 ? 1 : 0)} dB ${x < 0 ? 'quieter' : 'louder'}`, inOrder = l => [...l].sort((a, b) => a.t - b.t);
 const listed = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`, mod = (a, n) => { const r = ((a % n) + n) % n; return n - r < EPS ? 0 : round(r); };
-const longId = s => { if (s.length <= 60) return s; let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return `${s.slice(0, 48)}~${h.toString(36)}`; };
+export const longId = s => { if (s.length <= 60) return s; let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return `${s.slice(0, 48)}~${h.toString(36)}`; };
 
 function sectionsOf(p) { const n = new Map(); return inOrder(p.sections).map(s => { const k = `${s.i ?? s.name}/${s.k || 0}`, c = n.get(k) || 0; n.set(k, c + 1); return { s, key: c ? `${k}#${c}` : k }; }); }
 function tiles(p) {

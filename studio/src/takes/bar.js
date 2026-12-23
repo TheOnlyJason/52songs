@@ -1,4 +1,5 @@
 import { CMD, icon } from '../ui.js';
+import { arrows, choice } from './beside.js';
 
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 export function bar(app, takes) {
@@ -6,8 +7,8 @@ export function bar(app, takes) {
   const what = make('div', 'takes-what'), mark = make('i'), words = make('div'), title = make('b'), about = make('small'), seg = make('div', 'seg'), act = make('div', 'takes-act'), keep = make('button', 'takes-keep', 'Keep'), back = make('button', '', 'Take back'); mark.innerHTML = icon('takes'); words.append(title, about); what.append(mark, words);
   seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Version to hear'); keep.type = back.type = 'button'; keep.onclick = () => takes.keep(); back.onclick = () => takes.takeBack(); keep.title = `Keep the change (${CMD} Enter)`; back.title = `Back to how it was before (${CMD} Backspace)`; act.append(keep, back);
   const parts = make('button', 'takes-parts'), list = make('div', 'takes-pieces'), turn = make('button', 'takes-compare', 'Compare'); turn.type = 'button'; turn.title = 'Before and after in turn (Shift B)'; turn.onclick = () => takes.compare.toggle(); parts.type = 'button'; parts.setAttribute('aria-expanded', 'false'); parts.setAttribute('aria-controls', 'pieces'); list.id = 'pieces'; list.hidden = true; list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Parts of the change');
-  parts.onclick = () => { list.hidden = !list.hidden; draw(); }; el.append(what, seg, turn, parts, act, list); el.addEventListener('keydown', e => { if (e.key === 'Escape' && !list.hidden) { list.hidden = true; draw(); parts.focus(); e.stopPropagation(); } });
-  seg.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; const b = [...seg.children], n = b[(b.indexOf(document.activeElement) + d + b.length) % b.length]; n.focus(); n.click(); e.preventDefault(); e.stopPropagation(); });
+  parts.onclick = () => { list.hidden = !list.hidden; draw(); }; el.append(what, seg, turn, parts, act, list); const two = make('div', 'takes-ways'), way = make('div', 'seg'), say = make('small'), open = make('button', '', 'Sections'), only = make('button', 'takes-only', 'Keep only this one'); open.type = only.type = 'button'; way.setAttribute('aria-label', 'Direction to hear'); arrows(way); open.title = 'Both versions section by section'; open.onclick = () => app.shell.show('takes'); only.onclick = () => takes.directions.end(); two.append(way, say, open, only); el.append(two); el.addEventListener('keydown', e => { if (e.key === 'Escape' && !list.hidden) { list.hidden = true; draw(); parts.focus(); e.stopPropagation(); } });
+  arrows(seg);
   let built = 0, rows = ''; const pieces = t => {
     const all = takes.pieces(), n = all.filter(h => takes.isOff(h.id)).length; parts.hidden = all.length < 2; if (parts.hidden) list.hidden = true; const s = `${n ? `${all.length - n} of ${all.length}` : all.length} parts`; if (parts.textContent !== s) parts.textContent = s; parts.title = 'Keep only some parts of the change'; parts.setAttribute('aria-expanded', String(!list.hidden)); el.classList.toggle('open', !list.hidden); if (list.hidden) { rows = ''; list.replaceChildren(); return; }
     const key = `${t.id} ${t.last}`; if (rows !== key) { rows = key; list.scrollTop = 0; list.replaceChildren(...all.map(h => {
@@ -15,7 +16,9 @@ export function bar(app, takes) {
     for (const b of list.querySelectorAll('.takes-switch')) { b.setAttribute('aria-checked', String(!takes.isOff(b.dataset.id))); }
   };
   const draw = () => {
-    const t = takes.open; if (el.hidden !== !t) { el.hidden = !t; document.body.classList.toggle('taking', Boolean(t)); } if (!t) { built = 0; rows = ''; list.hidden = true; list.replaceChildren(); return; }
+    const t = takes.open, pair = !t && takes.directions.two, none = !t && !pair; if (el.hidden !== none) { el.hidden = none; document.body.classList.toggle('taking', !none); } el.classList.toggle('two', Boolean(pair));
+    if (pair) { choice(way, pair.names, app.readOnly ? -1 : pair.shown, k => takes.directions.show(k, { play: true })); const on = takes.compare.on; say.textContent = app.readOnly ? 'You see the original' : on ? `${on.t.title}: you hear ${takes.label(takes.compare.heard, on.t)}` : 'Two versions of the whole song (B switches)'; }
+    if (!t) { built = 0; rows = ''; list.hidden = true; list.replaceChildren(); return; }
     if (built !== t.id) {
       list.hidden = true;      built = t.id; seg.replaceChildren(...[-1, ...t.versions.keys()].map(k => { const b = make('button', '', k < 0 ? 'Before' : t.versions.length > 1 ? '' : 'After'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = k; if (!b.textContent) { b.append(make('span', 'takes-long', 'Version '), make('span', 'takes-short', 'V'), String(k + 1)); b.setAttribute('aria-label', `Version ${k + 1}`); } b.onclick = () => takes.press(k); b.title = `Hear ${takes.label(k).toLowerCase()}${t.versions[k]?.title ? `: ${t.versions[k].title}` : ''} (B switches)`; return b; }));
     }

@@ -5,13 +5,14 @@ import { bar } from './bar.js';
 import { marks } from './marks.js';
 import { Compare } from './compare.js';
 import { panel } from './list.js';
+import { Directions } from './directions.js';
 
 const LONGEST = 60;
 const lineOf = (project, past = []) => ({ project, past, future: [], depth: past.length });
 
 export class Takes {
   constructor(app) {
-    Object.assign(this, { app, open: null, list: [], subs: new Set(), serial: 0 }); const m = app.model; this.compare = new Compare(app, this);
+    Object.assign(this, { app, open: null, list: [], subs: new Set(), serial: 0 }); const m = app.model; this.compare = new Compare(app, this); this.directions = new Directions(app, this);
     m.on(ch => this.changed(ch)); addEventListener('pagehide', () => this.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); }); if (app.project) this.load();
   }
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
@@ -26,7 +27,7 @@ export class Takes {
     this.open = take; this.list.push(take); this.hold = true; try { app.edit(title, () => projects[1], { quiet: true, take: id }); } finally { this.hold = false; }
     this.mind(); this.look(true); this.save(); this.tell(); app.announce(`${this.maker(take)}: ${title}. You hear it after the change. B switches between before and after.`); return take;
   }
-  maker(t) { const known = { chat: 'Claude', ghost: 'Ghostwriter', sounds: 'Sound Finder', arrange: 'Arranger', doctor: 'Mix Doctor', brain: 'Project Brain', jam: 'Live Jam', split: 'Stem separation', tune: 'Pitch and time', rack: 'Channel Rack', mixer: 'Mixer' }; return known[t.tool] || this.app.shell?.tools.get(t.tool)?.name || 'Change'; }
+  maker(t) { const known = { chat: 'Claude', ghost: 'Ghostwriter', sounds: 'Sound Finder', arrange: 'Arranger', doctor: 'Mix Doctor', brain: 'Project Brain', jam: 'Live Jam', split: 'Stem separation', tune: 'Pitch and time', rack: 'Channel Rack', mixer: 'Mixer', two: 'Another direction' }; return known[t.tool] || this.app.shell?.tools.get(t.tool)?.name || 'Change'; }
 
   get other() { const t = this.open; return t && (t.shown < 0 ? t.lines[t.last + 1].project : t.lines[0].project); }
   get marks() { const t = this.open, p = this.app.model.project; if (!t || this.app.readOnly) return null; if (this.what?.p !== p || this.what.o !== this.other) this.what = { p, o: this.other, h: heard(p, this.other) }; return this.what.h; }
@@ -41,7 +42,7 @@ export class Takes {
   onto(t, k) { const l = t.lines[k + 1], b = t.lines[0], rest = l.past.slice(l.past.findIndex(s => s.take === t.id) + 1); return { ...l, past: [...b.past, { project: b.project, label: t.title, take: t.id }, ...rest], depth: b.depth + 1 + rest.length }; }
   // when another song is opened, the line on the screen is gone before anyone is told
   mind() { const t = this.open, m = this.app.model; this.was = t && m.line; if (t?.shown >= 0 && !this.known().has(m.project)) this.note(m.project, t, t.shown); }
-  label(k, t = this.open) { return k < 0 ? 'Before' : t.versions.length > 1 ? `Version ${k + 1}` : 'After'; }
+  label(k, t = this.open) { return t.names ? t.names[k < 0 ? 0 : 1] : k < 0 ? 'Before' : t.versions.length > 1 ? `Version ${k + 1}` : 'After'; }
   listen(near, { on, play, again }) {
     const { app } = this, S = app.state, v = app.player, p = app.project; if (!on && !play) return;
     if (S.mode === 'loop') { const a = app.index.pats.get(S.pattern), b = M.index(this.other).pats.get(S.pattern); if (a && b && a !== b) { if (!on || again) v.play(0).catch(() => {}); return; } app.set({ mode: 'song' }); near = -1; }
@@ -132,6 +133,10 @@ export class Takes {
     for (const d of hunks(made, now)) for (const h of own) if (meets(h, d) && !done.get(t.id).has(h.id)) { done.get(t.id).add(h.id); this.app.brain.learn('take changed', { tool: t.tool, title: t.title, piece: h.text, kind: h.kind, track: h.track, now: d.text }); }
   }
 
+  shelve(title, here, other) {
+    if (M.same(here, other)) return null; const id = this.serial = Math.max(Date.now(), this.serial + 1), t = { id, week: this.app.state.week, tool: 'two', title, about: '', at: id, versions: [{ title: '', note: '' }], state: 'back', shown: -1, last: 0, off: [new Set()], pairs: [{}], came: [here, other], lines: [lineOf(here), lineOf(other)], done: id }; this.list.push(t); this.store(t); return t;
+  }
+  unlist(t) { const k = this.list.indexOf(t); if (k >= 0) this.list.splice(k, 1); shelf.drop(t.week, t.id); }
   row(t) { const { lines, view, ...about } = t, now = this.open === t ? lines.map((l, i) => i === t.shown + 1 ? this.app.model.project : l.project) : lines.map(l => l.project); return freeze({ ...about, off: t.off.map(s => [...s]), projects: now }); }
   later() { clearTimeout(this.timer); this.timer = setTimeout(() => this.save(), 500); }
   save() { clearTimeout(this.timer); if (this.open) this.write(this.open); }
@@ -156,6 +161,7 @@ export class Takes {
   revive(row) { const { projects, ...t } = thaw(row), step = { project: projects[0], label: t.title, take: t.id }; return { ...t, off: t.versions.map((_, i) => new Set(Array.isArray(t.off?.[i]) ? t.off[i] : [])), lines: projects.map((p, i) => lineOf(p, i ? [step] : [])) }; }
 }
 export function install(app) {
-  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); panel(app, t); app.shell?.helps.set('Take Diff', touch => `What a tool changes is shown in a bar above the song. Before and After switch while it plays${touch ? '' : ', or press B'}. Compare plays both in turn. Parts lets you keep only some of it. Changes, at the right, lists everything from before.`);
-  app.keys.push(e => { if (!t.open || e.altKey) return false; const mod = e.ctrlKey || e.metaKey; if (!mod && e.key.toLowerCase() === 'b') { if (!e.repeat) { if (e.shiftKey) t.compare.toggle(); else t.toggle(); } return true; } if (mod && e.key === 'Enter') { t.keep(); return true; } if (mod && e.key === 'Backspace') { t.takeBack(); return true; } return false; });
+  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); panel(app, t); app.shell?.helps.set('Take Diff', touch => `What a tool changes is shown in a bar above the song. Before and After switch while it plays${touch ? '' : ', or press B'}. Compare plays both in turn. Parts lets you keep only some of it. Changes, at the right, lists everything from before. There you can also try another direction: a second version of the whole song, and take any section from one into the other.`);
+  app.adds.more.push(() => t.directions.two ? [] : [{ label: 'Try another direction', run: () => { t.directions.start(); } }]);
+  app.keys.push(e => { if (e.altKey) return false; const mod = e.ctrlKey || e.metaKey; if (!t.open) { if (!t.directions.two || mod || e.shiftKey || e.key.toLowerCase() !== 'b') return false; if (!e.repeat) t.directions.toggle(); return true; } if (!mod && e.key.toLowerCase() === 'b') { if (!e.repeat) { if (e.shiftKey) t.compare.toggle(); else t.toggle(); } return true; } if (mod && e.key === 'Enter') { t.keep(); return true; } if (mod && e.key === 'Backspace') { t.takeBack(); return true; } return false; });
 }
