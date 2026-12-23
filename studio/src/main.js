@@ -7,6 +7,7 @@ import { Store } from './store.js';
 import { STOPS, warm } from './engine.js';
 import { Shell } from './shell.js';
 import { install } from './tools.js';
+import { glow } from './glow.js';
 import { Songs } from './rack/songs.js';
 import { changes, checked, isOwn, kindred, pack, prepare, step } from './model.js';
 import { barBeat, barOf, clock, gridOf, grids } from './theory.js';
@@ -16,7 +17,7 @@ for (const b of document.querySelectorAll('[title*=Ctrl]')) b.title = b.title.re
 const app = new App(), S = () => app.state, on = (sel, ev, fn) => $(sel).addEventListener(ev, fn), pl = app.player;
 Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); const act = app.do = actions(app); window.studio = app;
 app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'), app) };
-const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); let shown; app.tools = new Promise(r => { shown = r; }).then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide());
+const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); let shown; app.tools = new Promise(r => { shown = r; }).then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide()); glow(app);
 { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap'; l.onload = () => Promise.all([500, 600].map(w => document.fonts.load(`${w} 13px "Barlow Semi Condensed"`))).then(() => Object.values(app.views).forEach(v => v.lettering()), () => {}); document.head.append(l); }   // from outside: nothing waits for it
 
 // ---------------------------------------------------------------- fixed icons
@@ -72,7 +73,7 @@ radio('#side', () => S().side, version);
 radio('#tabs', () => S().panel, v => { hush(); app.set({ panel: v }); });
 radio('#mode', () => S().mode, v => { if (v === 'loop' && !S().pattern) return say('Open a loop first: select a block'); app.set({ mode: v }); });
 let ticking = 0;   // one clock, however often something asks for it
-function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b = pl.position; if (!p) return; $('#pos').textContent = barBeat(b, p); $('#time').textContent = clock(b, p); $('#meter').style.transform = `scaleX(${Math.sqrt(pl.peak).toFixed(3)})`; if (pl.playing) ticking = requestAnimationFrame(clockwork); }
+function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b = pl.position; if (!p) return; $('#pos').textContent = barBeat(b, p); $('#time').textContent = clock(b, p); $('#meter').style.transform = `scaleX(${Math.sqrt(pl.peak).toFixed(3)})`; $('#lcd').style.setProperty('--beat', pl.playing ? ((1 - b % 1) ** 2 * (b % p.bar < 1 ? 1 : 0.45)).toFixed(2) : '0'); if (pl.playing) ticking = requestAnimationFrame(clockwork); }
 // sounds that neither come nor fail: a connection that hangs, a computer without a sound card
 app.patience = 20000; let doubt = 0, doubted = false; const hope = () => { clearTimeout(doubt); if (doubted) hush(); if (pl.status === 'loading') doubt = setTimeout(() => { doubted = true; say('Still no sound. Is the connection working, and does this device have a loudspeaker?', { label: 'Load the page again', run: () => location.reload(), gone: () => { doubted = false; } }, 0); }, app.patience); };
 let sorry = false;   // it says that the sounds could not be loaded: until they are, or it is tried again
@@ -163,7 +164,7 @@ addEventListener('keydown', e => {
 { const bar = $('#split'), main = $('main'); let share = 0, own = 0; try { own = +localStorage.getItem('52songs-studio/share') || 0; } catch { /* fine */ }
   const set = s => { share = Math.min(Math.max(s, 0.2), 0.8); main.style.setProperty('--share', `${share}fr`); main.style.setProperty('--rest', `${1 - share}fr`); bar.setAttribute('aria-valuenow', Math.round(share * 100)); };
   /** until the bar is pulled: high enough to see every instrument, as far as that leaves an octave of notes below */
-  const usual = () => { if (own) return; if (S().desk === 'start') return set(0.38); const css = getComputedStyle(main), all = Math.max(main.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - bar.offsetHeight - $('#desks').offsetHeight - (parseFloat(getComputedStyle($('#desks')).marginTop) || 0), 1), tools = $('#song .tools').offsetHeight + 2, { song, notes } = app.views; set(Math.min(Math.max(Math.min(tools + song.top + 32 * (app.project?.tracks.length || 9), all - tools - notes.top - 186) / all, 0.5), 0.7)); }, mine = s => { set(s); own = share; };
+  const usual = () => { if (own) return; if (S().desk === 'start') return set(Math.max(0.38, 1 - 420 / Math.max(main.clientHeight, 1))); const css = getComputedStyle(main), all = Math.max(main.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - bar.offsetHeight - $('#desks').offsetHeight - (parseFloat(getComputedStyle($('#desks')).marginTop) || 0), 1), tools = $('#song .tools').offsetHeight + 2, { song, notes } = app.views; set(Math.min(Math.max(Math.min(tools + song.top + 32 * (app.project?.tracks.length || 9), all - tools - notes.top - 186) / all, 0.5), 0.7)); }, mine = s => { set(s); own = share; };
   own ? set(own) : usual(); app.on(what => { if (what.has('week') || what.has('desk')) usual(); }); new ResizeObserver(usual).observe($('#desks')); addEventListener('resize', usual);
   bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); const r = main.getBoundingClientRect(); bar.onpointermove = m => mine((m.clientY - r.top) / r.height); bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; keep(); }; }); const keep = () => { try { if (own) localStorage.setItem('52songs-studio/share', own); else localStorage.removeItem('52songs-studio/share'); } catch { /* fine */ } }; bar.addEventListener('dblclick', () => { own = 0; usual(); keep(); });
   bar.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { mine(share + (e.key === 'ArrowUp' ? -0.04 : 0.04)); keep(); e.preventDefault(); e.stopPropagation(); } }); }

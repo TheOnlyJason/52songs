@@ -6,7 +6,7 @@ import { parseKey } from './theory.js';
 export class App {
   constructor() {
     this.model = new Model(); this.player = new Player(); this.subs = new Set(); this.views = {};
-    this.keys = []; this.adds = { block: [], notes: [], section: [], track: [], more: [], export: [] };
+    this.keys = []; this.adds = { block: [], notes: [], section: [], track: [], more: [], export: [], find: [] };
     this.state = {
       week: null, side: 'mine',            // 'mine' or 'original' (to compare; read only)
       sel: new Set(), clip: null, pattern: null, notes: new Set(),   // selected blocks; the block and loop open in the note editor; selected notes (their numbers `i`)

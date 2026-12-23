@@ -108,6 +108,9 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
 | `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
+| `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
+| `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
+| `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `store.js` | saving: page database, copy in the browser |
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
@@ -121,6 +124,13 @@ browser is told to save data. Browsers find modules one behind the other, so the
 `studio_build.py`): nobody has to keep it. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
 engine is packed (raw deflate) and Sonic Pi's samples are FLAC under the name `.bin`: half the size, the same numbers (`test/tools/sound-files.cjs`).
 While nothing happens nothing works or paints: `test/tools/rest.cjs` counts frames, timers and changes with every tool open.
+
+**Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);
+the tool at the side is kept by `shell.js`. Tests open the page as somebody who has been here; `open({fresh: true})` is a newcomer.
+
+**One look.** Order, groups and short names of the tools at the edge are in `RAIL` (`shell.js`). `style.css` has what all panels share: headings `h3`, the first
+sentence, `.dim`, the one main button `.main`, `--btn`. A tool's own sheet names the tool in every selector; `test/tools/reach.cjs` finds rules that do not, or that hit
+something outside the tool. Motion is short (under 0.35 s), answers something the person did, and is off with `prefers-reduced-motion`.
 
 How a file is made: `renderSong()` runs the same engine in an `OfflineAudioContext` that stops every few milliseconds of sound until the
 engine has loaded, then every half second to take new events. The engine compares its sound clock with the computer's and corrects the
