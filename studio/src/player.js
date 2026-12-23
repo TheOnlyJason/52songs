@@ -39,7 +39,7 @@ export class Player {
       try {
         await this.resuming; this.engine ||= await Engine.create(this.ctx);
         if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); }
-        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true });
+        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true, quick: this.quick });
         if (this.waking !== job) return this.waking || this.wake(); if (!this.engine.ready(this.project)) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song, or a version with other sounds, was opened meanwhile
         this.fresh(); this.status = 'ready'; this.tell('status'); this.idle();
       } catch (e) { if (this.waking === job) { this.waking = null; if (!this.engine) { this.ctx?.close().catch(() => {}); this.ctx = null; } this.fail(e); } throw e; }   // a sound context remembers a file that did not come: the next try needs a new one
@@ -57,7 +57,7 @@ export class Player {
   surely(m) { this.gone = [...this.gone, ...(m || [])].slice(-400); const now = m || this.gone; if (now.length) this.engine.send(now); clearTimeout(this.sure); this.sure = setTimeout(() => { this.gone = []; }, 1000); }
 
   /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
-  async play(from) {
+  async play(from, wait = 0) {
     this.leave?.();
     const turn = ++this.turn, awake = async () => { for (;;) { const w = this.wake(); await w; await this.resuming; if (turn !== this.turn) return false; if (this.session) return true; if (this.waking === w) this.waking = null; } }; if (!await awake()) return;   // a version with other sounds can come while it waits
     if (this.pattern && !this.has(this.live, this.pattern) && this.has(this.project, this.pattern)) { await this.engine.prepare(this.project); if (turn !== this.turn || !await awake()) return; if (this.engine.ready(this.project)) this.take(); }
@@ -65,7 +65,7 @@ export class Player {
     if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
     if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); if (!this.session && !await awake()) return; }
-    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
+    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + wait + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
   }
   has(p, id) { return Boolean(p?.patterns.some(q => q.id === id)); }
   /** the loop that plays alone: the open one, or the one before it until the version that has it sounds */
