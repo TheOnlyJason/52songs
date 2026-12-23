@@ -1,0 +1,19 @@
+# Claude in the panel
+
+The person writes what they want; Claude reads the song, changes it, answers. Nothing is asked without a click.
+
+| file | what it does |
+|---|---|
+| `digest.js` | pure: `overview` (the song in short lines), `exactNotes` (notes as text, the place in question first), `meant` (sections named in a sentence), `aim` (what "this" is) |
+| `prompt.js` | pure: `standing` (instructions, with the manual `HELP` of `ops.js`), `situation` (the last turn), `turnsOf` (the conversation so far), `parted` (answer and "Next:" line) |
+| `check.js` | pure: `worries(before, after)`: what a change made worse, in words for Claude |
+| `turn.js` | one question: the tools and the versions made with them, beside the song; `settle()` puts them on top of what the song is by then. No page needed |
+| `index.js`, `style.css` | the panel, the conversation (browser, `52songs-studio/chat/w01`), menu entries |
+
+A question is one call with tools; every use of a tool is a round that reads everything again and counts towards the person's usage. So the last turn
+carries the notes of the place that is meant (about 12,000 characters in all), and all operations go into one `change`. The song itself is touched
+once, at the end, through `app.takes.propose`. Stop drops everything; a failure after a change keeps the change.
+
+A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
+
+Trials: `test/tools/ask.mjs` prints what Claude would get and takes its tool calls and its answer. Results: `test/tools/chat-trials.md`.

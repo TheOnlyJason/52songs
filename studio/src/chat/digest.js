@@ -1,0 +1,86 @@
+// The song as Claude reads it: an overview in short lines, and the notes themselves as far as they fit. Pure functions.
+import { clock, noteName, parseKey } from '../theory.js';
+import { index, lengthOf } from '../model.js';
+import { facts as read } from '../brain/facts.js';
+import { barList, counts, noteBar, sounding, tail, toText, wordsOf } from '../score.js';
+
+const EPS = 1e-4, dash = ([a, b]) => a === b ? `${a}` : `${a}-${b}`, db = v => `${v >= 1 ? '+' : ''}${(20 * Math.log10(Math.max(v, 1e-3))).toFixed(1).replace(/\.0$/, '')} dB`;
+
+/** the chords of some bars, bar by bar: 'E | A | C#m B'; rounds that repeat are written once: '(E | A | C#m | B) x4' */
+export function chordLine(f, [a, b]) {
+  const bars = []; for (let n = a; n <= b; n++) { const from = (n - 1) * f.bar, l = f.chords.filter(c => c.at < from + f.bar - EPS && c.at + c.len > from + EPS).map(c => c.name || '-'); bars.push(l.filter((c, i) => c !== l[i - 1]).join(' ') || '-'); }
+  if (bars.every(x => x === '-')) return ''; const out = []; for (let i = 0; i < bars.length;) {
+    let best = null; for (const size of [8, 4, 2, 1]) { let k = 1; while (i + (k + 1) * size <= bars.length && bars.slice(i, i + size).every((x, j) => x === bars[i + k * size + j])) k++; if (k > 1 && (!best || k * size > best.k * best.size || (k * size === best.k * best.size && size < best.size))) best = { k, size }; }
+    if (best) { const r = bars.slice(i, i + best.size).join(' | '); out.push(best.size === 1 ? `${r} x${best.k}` : `(${r}) x${best.k}`); i += best.k * best.size; } else out.push(bars[i++]);
+  }
+  return out.join(' | ');
+}
+/** what an instrument's channel does beyond letting it through */
+function channel(f, t, track) {
+  const s = track.strip || {}, out = []; if (t.mute) out.push('MUTED'); if (t.solo) out.push('SOLO: only it is heard'); if (Math.abs(t.vol - 1) > 0.02) out.push(`fader ${db(t.vol)}`); if (t.pan) out.push(`${Math.round(Math.abs(t.pan) * 100)} % ${t.pan < 0 ? 'left' : 'right'}`);
+  if (s.hp) out.push(`low cut ${s.hp} Hz`); if (s.lp) out.push(`high cut ${s.lp} Hz`); for (const [k, w] of [['low', 'below'], ['a', 'at'], ['b', 'at'], ['high', 'above']]) if (s[k]) out.push(`${s[k][1] > 0 ? '+' : ''}${s[k][1]} dB ${w} ${s[k][0]} Hz`); if (s.comp) out.push('compressed'); if (s.drive) out.push('driven');
+  if (t.duck) { const by = f.tracks.find(x => x.id === t.duck.by); out.push(`steps back ${t.duck.db} dB for ${by?.name || 'another one'}`); } if (track.lines?.vol?.length) out.push('has a volume curve'); if (t.effects.length) out.push(`effects: ${t.effects.join(', ')}`); return out;
+}
+/** the song in short lines; brain: {facts, notes, habits()} as far as it is there */
+export function overview(p, brain = null) {
+  const f = brain?.facts || read(p), key = parseKey(p.key), out = [], x = index(p), name = id => x.tracks.get(id)?.name || id, off = f.tracks.filter(t => t.mute || (f.tracks.some(k => k.solo) && !t.solo)).map(t => t.id);
+  out.push(`"${p.title}"${p.genre ? `, ${p.genre}` : ''}. ${f.key}, ${f.bpm} BPM, ${String(f.meter).replace(/\s*\(bar = .*?\)/, '')}: ${counts(p)} counts in a bar. ${f.bars} bars, ${clock(lengthOf(p), p)}; a bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} s.`);
+  if (f.sections.length) {
+    out.push('', 'Sections: bars, how full it is (0-10), who plays there, chords bar by bar'); const all = f.tracks.filter(t => t.plays.length).map(t => t.id);
+    for (const s of f.sections) { const heard = s.plays.filter(id => !off.includes(id)), rest = all.filter(id => !s.plays.includes(id)), chords = chordLine(f, s.bars); out.push(`- ${s.name}${s.hook && !/hook/i.test(s.name) ? ' (the hook)' : ''}: ${dash(s.bars)}, ${Math.round(s.energy * 10)}, ${!heard.length ? 'nobody' : rest.length && rest.length < heard.length ? `all but ${rest.map(name).join(', ')}` : rest.length ? heard.map(name).join(', ') : 'all'}${chords ? `; ${chords}` : ''}`); }
+  }
+  out.push('', 'Instruments: role, range, bars in which they play, settings'); if (!f.tracks.length) out.push('- none yet: the song is empty');
+  for (const t of f.tracks) { const track = x.tracks.get(t.id), more = channel(f, t, track), many = t.plays.length > 9; out.push(`- ${t.name}: ${t.role}${t.kind === 'audio' ? ', a recording (its notes cannot be read)' : ''}${t.low === null ? '' : `, ${noteName(t.low, key)} to ${noteName(t.high, key)}`}${track.rows?.length ? `, rows ${track.rows.join(', ')}` : ''}; ${t.plays.length ? `${many ? `${t.plays[0][0]}-${t.plays.at(-1)[1]} with pauses` : t.plays.map(dash).join(',')}` : 'does not play'}${more.length ? `; ${more.join('; ')}` : ''}`); }
+  const notes = brain?.notes || [], habits = (brain?.habits?.() || []).slice(0, 5).map(h => typeof h === 'string' ? h : h?.text).filter(Boolean);
+  if (notes.length) out.push('', 'Written down for this song (keep to it):', ...notes.slice(-12).map(n => `- ${n.text}`)); if (habits.length) out.push('', 'How this person works:', ...habits.map(h => `- ${h}`));
+  return out.join('\n');
+}
+
+const WEIGHT = { vocal: 0, bass: 1, chords: 2, keys: 2, drums: 3, lead: 3, backing: 4, pad: 4, perc: 5, fx: 6 };
+/**
+ * Notes as text, as many as fit into `limit` characters: every instrument in the stretches `focus` [[from, to]] (beats), those in `tracks` first; then whole instruments, the most telling first.
+ * Returns {text, left: what is not there, in words, or ''}
+ */
+export function exactNotes(p, { focus = [], tracks = [], limit = 12000 } = {}) {
+  const whole = [[0, lengthOf(p) + p.bar]], spans = focus.length ? focus : [], own = p.tracks.filter(t => t.kind !== 'audio'), rank = t => (tracks.includes(t.id) ? -10 : 0) + (WEIGHT[t.role] ?? 3), order = own.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(e => e[0]);
+  const say = (t, s) => { const l = toText(p, t.id, s); return l.length ? l.join('\n') : ''; }, got = new Map(), full = new Set(), none = []; let size = 0;
+  if (spans.length) for (const t of order) { const s = say(t, spans); if (s && size + s.length > limit) { none.push(t); continue; } got.set(t, s); size += s.length + 30; }
+  for (const t of order) { if (none.includes(t)) continue; const s = say(t, whole), more = s.length - (got.get(t)?.length || 0); if (size + more + 30 > limit) continue; got.set(t, s); full.add(t); size += more; }
+  const at = barList([...new Set(spans.flatMap(([a, b]) => { const l = []; for (let k = Math.floor(a / p.bar + EPS); k * p.bar < b - EPS; k++) l.push(k + 1); return l; }))].sort((a, b) => a - b)), text = own.filter(t => got.get(t)).map(t => `${t.name}${full.has(t) ? '' : ` (here only bars ${at})`}\n${got.get(t)}`).join('\n\n');
+  const partly = own.filter(t => got.has(t) && !full.has(t)), away = own.filter(t => !got.has(t)), names = l => l.map(t => t.name).join(', '); return { text, left: [partly.length && `${names(partly)}: other bars than ${at}`, away.length && `${names(away)}: everything`].filter(Boolean).join('; ') };
+}
+
+/** the sections a person means who says 'the second verse', 'verse 2', 'before the chorus', 'the hook': their numbers. Without a number: all of the kind. Only what is said plainly */
+export function meant(p, words) {
+  const f = read(p), s = ` ${String(words).toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `, KIND = { 'pre chorus': 'pre', prechorus: 'pre', intro: 'intro', beginning: 'intro', outro: 'outro', ending: 'outro', verse: 'verse', chorus: 'hook', hook: 'hook', refrain: 'hook', drop: 'hook', bridge: 'bridge', breakdown: 'break', break: 'break' }, NTH = { first: 0, '1st': 0, second: 1, '2nd': 1, third: 2, '3rd': 2, last: -1, final: -1 }, out = new Set();
+  let left = s; for (const [w, kind] of Object.entries(KIND)) {
+    const re = new RegExp(` (?:(first|second|third|last|final|1st|2nd|3rd) )?${w}(?:e?s)?(?: (\\d))?(?= )`, 'g'), all = f.sections.filter(x => x.kind === kind); if (!all.length) continue;
+    left = left.replace(re, (m, nth, k, at) => { const one = nth ? all.at(NTH[nth]) : k ? all[+k - 1] : null, list = one ? [one] : nth || k ? [] : all; for (const x of list) { if (/ (before|into|to|towards|leading to)( the)?$/.test(left.slice(0, at)) && x.i) out.add(x.i - 1); out.add(x.i); } return ' '.repeat(m.length); });
+  }
+  for (const m of s.matchAll(/ bars? (\d+)(?: (?:to |until |and )?(\d+))?(?= )/g)) for (const x of f.sections) if (x.bars[0] <= +(m[2] || m[1]) && x.bars[1] >= +m[1]) out.add(x.i);
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * What "this" is: about = {section: number} | {track: id} | {song: true} chosen in a menu; notes: numbers of selected notes in loop `pattern` as block `clip` plays it; sel: ids of selected blocks; loop: marked [from, to]; spot: beat of the playhead, or null.
+ * Returns {kind, label (for the person), text (for Claude), spans: [[from, to]] in beats, tracks: [ids]}
+ */
+export function aim(p, { about = null, notes = [], pattern = null, clip = null, sel = [], loop = null, spot = null } = {}) {
+  const x = index(p), key = parseKey(p.key), nums = (a, b) => [Math.floor(a / p.bar + EPS) + 1, Math.max(Math.ceil(b / p.bar - EPS), Math.floor(a / p.bar + EPS) + 1)], bars = (a, b) => { const [m, n] = nums(a, b); return m === n ? `bar ${m}` : `bars ${m}–${n}`; }, at = t => p.sections.filter(s => s.t <= t + EPS).at(-1), within = t => at(t) ? ` in ${at(t).name}` : '';
+  if (about?.song) return { kind: 'song', label: 'The whole song', text: 'nothing is selected, the whole song is meant', spans: [], tracks: [] };
+  if (about?.section !== undefined && p.sections[about.section]) { const s = p.sections[about.section]; return { kind: 'section', label: `${s.name}, ${bars(s.t, s.t + s.len)}`, text: `the section ${s.name} (${bars(s.t, s.t + s.len)})`, spans: [[s.t, s.t + s.len]], tracks: [] }; }
+  if (about?.track && x.tracks.has(about.track)) { const t = x.tracks.get(about.track); return { kind: 'track', label: `${t.name}, whole song`, text: `the instrument ${t.name}, in the whole song`, spans: [], tracks: [t.id] }; }
+  const c = x.clips.get(clip), q = c && x.pats.get(c.p), chosen = new Set(notes);
+  if (q && q.id === pattern && chosen.size) {
+    const t = x.tracks.get(q.track), l = sounding(p, t.id, c.t, c.t + c.len).filter(h => h.c.id === c.id && chosen.has(h.m.i)), all = q.notes.filter(n => chosen.has(n.i)).length;
+    if (l.length) { const a = l[0].t, b = Math.max(...l.map(h => h.t)) + 0.01, what = t.kind === 'drums' ? (all === 1 ? 'hit' : 'hits') : all === 1 ? 'note' : 'notes', line = t.kind === 'drums' ? [...new Set(l.map(h => t.rows[h.row]))].join(', ') : noteBar(p, l.slice(0, 24), key, nums(a, b)[0] * p.bar - p.bar, tail(p, t.id));
+      return { kind: 'notes', label: `${all} ${what} of ${t.name}, ${bars(a, b)}`, text: `${all} ${what} of ${t.name} in ${bars(a, b)}${within(a)}: ${line}${t.kind === 'drums' ? '' : ` (positions counted from bar ${nums(a, b)[0]})`}`, spans: [[(nums(a, b)[0] - 1) * p.bar, nums(a, b)[1] * p.bar]], tracks: [t.id] }; }
+  }
+  const blocks = [...sel].map(id => x.clips.get(id)).filter(Boolean); if (blocks.length) {
+    const ids = [...new Set(blocks.map(b => x.pats.get(b.p).track))], a = Math.min(...blocks.map(b => b.t)), b = Math.max(...blocks.map(k => k.t + k.len)), names = ids.map(id => x.tracks.get(id).name), who = names.length > 3 ? `${names.length} instruments` : names.join(', '), far = nums(a, b)[1] - nums(a, b)[0] > blocks.length * 16 + 16, sung = blocks.length < 5 && ids.length === 1 ? wordsOf(blocks.flatMap(k => x.pats.get(k.p).notes)) : '';
+    return { kind: 'blocks', label: `${who}, ${bars(a, b)}`, text: `${blocks.length === 1 ? 'one block' : `${blocks.length} blocks`}: ${names.join(', ')}, ${far ? [...new Set(blocks.map(k => bars(k.t, k.t + k.len)))].slice(0, 12).join('; ') : bars(a, b)}${within(a)}${sung ? `, sung "${sung.slice(0, 200)}"` : ''}`, spans: far ? blocks.map(k => [k.t, k.t + k.len]) : [[a, b]], tracks: ids };
+  }
+  if (loop) { const s = p.sections.find(k => Math.abs(k.t - loop[0]) < EPS && Math.abs(k.t + k.len - loop[1]) < EPS), name = s ? `${s.name}, ` : ''; return { kind: 'marked', label: `${name}${bars(loop[0], loop[1])}`, text: `the marked part, ${name}${bars(loop[0], loop[1])}${s ? '' : within(loop[0])}`, spans: [[loop[0], loop[1]]], tracks: [] }; }
+  const s = spot !== null && spot > EPS && at(spot); if (s) return { kind: 'here', label: `Where you are: ${s.name}, bar ${nums(spot, spot)[0]}`, text: `nothing is selected; the playhead stands in bar ${nums(spot, spot)[0]}, in ${s.name}`, spans: [[s.t, s.t + s.len]], tracks: [] };
+  return { kind: 'song', label: 'The whole song', text: 'nothing is selected', spans: [], tracks: [] };
+}

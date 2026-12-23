@@ -373,10 +373,10 @@ const SAMPLE = shape({ dur: num(0, 3600) }, { players: list(SOUND, 9), src: str(
 const PROJECT = shape({
   week: str(/^(\d\d|o[a-z0-9]{6,12})$/), title: TEXT, bpm: num(20, 400), key: TEXT, meter: TEXT, bar: num(0.5, 16), length: LONG, src: TEXT, master: list(UNIT, 16), samples: every(SAMPLE), scale: every(list(SOUND, 99)),
   sections: list(shape({ name: TEXT, t: BEAT, len: LONG }, { i: int(0, 499), k: int(0, 1e6), m: int(0, 1) }), 500, 1),
-  tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99) }), lines: LINES, sound: NAME, sounds: every(NAME) }), 64),
+  tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99), vol: num(0, 8), pan: num(-1, 1), raw: list(LAYER, 32, 1) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99) }), lines: LINES, sound: NAME, sounds: every(NAME) }), 64),
   patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9) }), 20000) }), 5000),
   clips: list(shape({ id: ID, p: ID, t: BEAT, len: BEAT }, { off: BEAT, w: BEAT, cut: int(0, 1), g: num(0, 20), tr: num(-99, 99), bus: list(int(-1, 63), 64), h: shape({ p: ID }, { bus: list(int(-1, 63), 64), w: BEAT }) }), 20000),
-}, { mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES }), brain: plain });
+}, { mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES }), brain: plain, swing: num(0, 1) });
 /** the unpacked project, or an error if anything in it would break the page */
 export function checked(raw) {
   const p = unpack(raw), stop = what => { throw new Error(`not a project: ${what}`); }, same = (list, what) => new Set(list.map(x => x.id)).size === list.length || stop(`${what} twice`); if (!PROJECT(p)) stop('something is missing or no number');
@@ -398,7 +398,7 @@ const SHAPING = ['pan', 'strip', 'rack', 'duck', 'lines'], tones = new WeakMap()
 const mark = (o, what) => { if (!tones.has(o)) tones.set(o, hash(JSON.stringify(what))); return tones.get(o); }, tone = t => mark(t.voices, t.voices), wet = t => mark(t.fx, t.fx.map(u => [u.fx, u.a, u.up ?? -1]));   // effects: without the times at which they move, those go along when bars are inserted
 const prints = new WeakMap(), byId = (a, b) => a[0] < b[0] ? -1 : 1;
 function print(p) {
-  if (!prints.has(p)) prints.set(p, JSON.stringify([p.bpm, p.key, p.length, p.mix || 0, p.sections.map(s => [s.name, s.t, s.len]), p.brain || 0, p.tracks.map(t => [t.id, t.vol ?? 1, t.tr || 0, Boolean(t.mute), Boolean(t.solo), t.name, ...SHAPING.map(k => t[k] || 0), tone(t), wet(t)]),
+  if (!prints.has(p)) prints.set(p, JSON.stringify([p.bpm, p.key, p.length, p.mix || 0, p.sections.map(s => [s.name, s.t, s.len]), p.brain || 0, p.swing || 0, p.tracks.map(t => [t.id, t.vol ?? 1, t.tr || 0, Boolean(t.mute), Boolean(t.solo), t.name, ...SHAPING.map(k => t[k] || 0), tone(t), wet(t)]),
     p.patterns.map(q => [q.id, q.track, q.name, q.len, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || ''])]).sort(byId),
     p.clips.map(c => [c.id, c.p, c.t, c.len, c.off || 0, c.tr || 0, c.g ?? 1, Boolean(c.mute), c.bus || [-1]]).sort(byId)]));
   return prints.get(p);
@@ -425,7 +425,7 @@ export function changes(a, b) {
   if (same(a, b)) return []; const { told, like } = JSON.stringify(a.sections) === JSON.stringify(b.sections) ? { told: [], like: a } : arrangement(a, b);
   const out = [], A = index(like), B = index(b), key = parseKey(b.key), cut = s => s.length > 34 ? `${s.slice(0, 32)}…` : s, name = q => `"${cut(q.name || '')}"`, count = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`, beats = v => count(round(Math.abs(v)), 'beat').replace(/^(\d*\.\d\d)\d+/, '$1');
   const at = t => { const bar = barOf(t, b), beat = +(t - (bar - 1) * b.bar + 1).toFixed(2); return `bar ${bar}${beat > 1 ? `, beat ${beat}` : ''}`; }, few = l => `${l.slice(0, 6).join(', ')}${l.length > 6 ? ` and ${l.length - 6} more` : ''}`, track = id => B.tracks.get(id) || A.tracks.get(id);   // (a revised song can have other instruments)
-  if (a.bpm !== b.bpm) out.push(`Tempo ${a.bpm} to ${b.bpm} BPM`); if (a.key !== b.key) out.push(`Key ${a.key} to ${b.key}`); if (JSON.stringify(a.mix || 0) !== JSON.stringify(b.mix || 0)) out.push('The whole mix: volume, tone or effects changed'); if (JSON.stringify(a.brain || 0) !== JSON.stringify(b.brain || 0)) out.push('What the Brain keeps about the song changed');
+  if (a.bpm !== b.bpm) out.push(`Tempo ${a.bpm} to ${b.bpm} BPM`); if (a.key !== b.key) out.push(`Key ${a.key} to ${b.key}`); if (JSON.stringify(a.mix || 0) !== JSON.stringify(b.mix || 0)) out.push('The whole mix: volume, tone or effects changed'); if (JSON.stringify(a.brain || 0) !== JSON.stringify(b.brain || 0)) out.push('What the Brain keeps about the song changed'); if ((a.swing || 0) !== (b.swing || 0)) out.push(`Swing ${Math.round((a.swing || 0) * 100)} to ${Math.round((b.swing || 0) * 100)} %`);
   out.push(...told);
   for (const t of b.tracks) {
     const o = A.tracks.get(t.id); if (!o) { out.push(`${t.name}: new instrument`); continue; } if (o === t) continue; const vol = x => Math.round((x.vol ?? 1) * 100), other = k => JSON.stringify(o[k] || 0) !== JSON.stringify(t[k] || 0), spot = v => v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'left' : 'right'}` : 'middle';
