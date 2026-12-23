@@ -73,6 +73,8 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 - **Many versions**: every change makes a new sound. Only the one still in use after 20 seconds goes to the page (`Keep.slow`); in the browser stay those in use and the newest twelve. One that is missing is sung again from the original (`Voicing.remake`), on another device, too.
 - `m` of a note: set by hand and left alone by "Fix it to the key" for the whole recording. 1 its pitch, 2 its vibrato or how straight it is.
 
+`app.tune.fix(clip, x = 0.5)` tunes a block of a recording in one go, says what it did, and resolves with true when notes were moved: for the message after a recording.
+
 Measured (`test/tools/tune-singer.test.mjs`, on an artificial singer whose pitch is known, `singer.js`): half of all moments within 2 cents, 95 % within 7.3; no octave errors, also with breath and noise; corrected notes within 0.6 cents; vowels within 4.5 dB of a voice that really sings there, four semitones away. Three minutes take about 4 s to find and 1 to 2 s to sing. An octave up, the lower octave stays more than 70 dB below the note. Not measured: real singers.
 
 Not there: chords and several voices at once; Claude cannot tune recordings by itself; whispering and rapping have no pitch to move.
