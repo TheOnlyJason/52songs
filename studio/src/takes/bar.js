@@ -10,10 +10,10 @@ export function bar(app, takes) {
   let built = 0; const draw = () => {
     const t = takes.open; if (el.hidden !== !t) { el.hidden = !t; document.body.classList.toggle('taking', Boolean(t)); } if (!t) { built = 0; return; }
     if (built !== t.id) {
-      built = t.id; seg.replaceChildren(...[-1, ...t.versions.keys()].map(k => { const b = make('button', '', k < 0 ? 'Before' : t.versions.length > 1 ? '' : 'After'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = k; if (!b.textContent) { b.append(make('span', 'takes-long', 'Version '), String(k + 1)); b.setAttribute('aria-label', `Version ${k + 1}`); } b.onclick = () => takes.press(k); b.title = `Hear ${takes.label(k).toLowerCase()}${t.versions[k]?.title ? `: ${t.versions[k].title}` : ''} (B switches)`; return b; }));
+      built = t.id; seg.replaceChildren(...[-1, ...t.versions.keys()].map(k => { const b = make('button', '', k < 0 ? 'Before' : t.versions.length > 1 ? '' : 'After'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = k; if (!b.textContent) { b.append(make('span', 'takes-long', 'Version '), make('span', 'takes-short', 'V'), String(k + 1)); b.setAttribute('aria-label', `Version ${k + 1}`); } b.onclick = () => takes.press(k); b.title = `Hear ${takes.label(k).toLowerCase()}${t.versions[k]?.title ? `: ${t.versions[k].title}` : ''} (B switches)`; return b; }));
     }
-    for (const b of seg.children) { const on = +b.dataset.v === t.shown; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
-    const v = t.versions[t.shown]; title.textContent = `${takes.maker(t)}: ${t.title}`; about.textContent = t.shown < 0 ? 'You hear the song as it was before' : (t.versions.length > 1 ? [v.title, v.note] : [v.note || t.about || v.title]).filter(Boolean).join(': ') || 'You hear the song with the change'; what.title = [t.title, about.textContent].join('\n'); keep.textContent = t.versions.length > 1 ? `Keep ${t.last + 1}` : 'Keep'; keep.setAttribute('aria-label', t.versions.length > 1 ? `Keep version ${t.last + 1}` : 'Keep the change');
+    for (const b of seg.children) { const on = +b.dataset.v === t.shown; b.setAttribute('aria-checked', String(on && !app.readOnly)); b.tabIndex = on ? 0 : -1; }
+    const v = t.versions[t.shown]; title.textContent = `${takes.maker(t)}: ${t.title}`; about.textContent = app.readOnly ? 'You see the original' : t.shown < 0 ? 'You hear the song as it was before' : (t.versions.length > 1 ? [v.title, v.note] : [v.note || t.about || v.title]).filter(Boolean).join(': ') || 'You hear the song with the change'; what.title = [t.title, about.textContent].join('\n'); keep.textContent = t.versions.length > 1 ? `Keep ${t.last + 1}` : 'Keep'; keep.setAttribute('aria-label', t.versions.length > 1 ? `Keep version ${t.last + 1}` : 'Keep the change');
   };
-  takes.on(draw); draw();
+  takes.on(draw); app.on?.(what => { if (what.has('side')) draw(); }); draw();
 }
