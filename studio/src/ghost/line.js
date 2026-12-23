@@ -38,15 +38,17 @@ export class Next {
   }
   watch() { clearInterval(this.watching); this.watching = setInterval(() => { this.now(); if (!['busy', 'fixing', 'mending'].includes(this.app.doctor.state)) clearInterval(this.watching); }, 400); }
   now() {
-    clearTimeout(this.soon); if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const l = this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; if (this.heard && was?.id !== step?.id) this.unhear(true);
+    clearTimeout(this.soon); if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const l = this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; this.of = this.app.project; if (this.heard && was?.id !== step?.id) this.unhear(true);
     this.dress();
   }
   // one offer at a time: where ghost notes stand, Tab means them
   get ghosts() { const { ghost, app } = this; return Boolean(ghost.idea && ghost.seen && app.state.panel === 'notes'); }
 
   made(way = 0) { const s = this.step, p = this.app.project; if (!s?.make) return null; if (this.cache?.p !== p || this.cache.id !== s.id) this.cache = { p, id: s.id, ways: new Map() }; const { ways } = this.cache; if (!ways.has(way)) { let r = null; try { r = s.make(way); } catch (e) { console.warn(`next: ${e.stack || e}`); } ways.set(way, r); } return ways.get(way); }
+  // a press can come right after an edit, before the offer was renewed: made from the song before it, the step would throw that edit away
+  current() { const asked = this.step; if (!asked || this.of === this.app.project) return asked; this.now(); return this.step?.id === asked.id ? this.step : null; }
   take() {
-    const s = this.step, { app } = this; if (!s || s.wait) return; const { player } = app, went = this.heard ? 'heard' : player.playing && 'playing'; this.rest(); if (this.heard) this.unhear(true); if (s.run) { this.tell(s, true); this.skipped.add(s.id); s.run(); return this.later(60); } const kept = app.takes?.open, first = this.made(); if (!first) { this.skipped.add(s.id); return this.now(); }
+    const s = this.current(), { app } = this; if (!s || s.wait) return; const { player } = app, went = this.heard ? 'heard' : player.playing && 'playing'; this.rest(); if (this.heard) this.unhear(true); if (s.run) { this.tell(s, true); this.skipped.add(s.id); s.run(); return this.later(60); } const kept = app.takes?.open, first = this.made(); if (!first) { this.skipped.add(s.id); return this.now(); }
     const before = new Set(app.project.patterns.map(q => q.id)), all = [first, ...Array.from({ length: (s.ways || 1) - 1 }, (_, i) => this.made(i + 1)).filter(Boolean)]; this.tell(s, true); if (kindOf(s.id) === 'rub') this.skipped.add(s.id); const take = s.take ? s.take() : app.takes?.propose({ tool: 'ghost', title: first.title, about: all.length > 1 ? '' : first.note, versions: all.map(r => ({ title: r.name || '', note: r.note || '', project: r.project })) }); if (!take) { this.skipped.add(s.id); return this.now(); }
     for (const q of app.project.patterns) if (!before.has(q.id)) this.ghost.look(q).away = true; if (kindOf(s.id) === 'song') this.land(); this.now();
     if (kindOf(s.id) === 'song' ? went : went === 'heard') player.play(kindOf(s.id) === 'song' ? 0 : first.from).catch(() => {});
@@ -56,7 +58,7 @@ export class Next {
   land() {
     const { app } = this, p = app.project, hook = p.sections.find(s => s.hook) || p.sections[0], x = app.index; this.ghost.show(null); const clip = ['vocal', 'lead'].flatMap(r => p.tracks.filter(t => t.role === r)).concat(p.tracks).flatMap(t => x.lanes.get(t.id)).find(c => c.t >= hook.t - 0.01 && c.t < hook.t + hook.len); if (clip) app.select([clip.id]); if (!app.player.playing) app.player.seek(hook.t); app.views.song?.zoomTo?.(0, lengthOf(p));
   }
-  other() { const s = this.step; if (!s || s.wait) return; if (this.heard) this.unhear(true); this.tell(s, false); this.skipped.add(s.id); this.now(); announce(this.step ? `Next: ${this.step.text}` : 'No more ideas for now'); }
+  other() { const s = this.current(); if (!s || s.wait) return; if (this.heard) this.unhear(true); this.tell(s, false); this.skipped.add(s.id); this.now(); announce(this.step ? `Next: ${this.step.text}` : 'No more ideas for now'); }
   hide() { if (this.heard) this.unhear(true); this.away.add(this.app.project.week); this.remember(); this.now(); }
   remember() { try { localStorage.setItem(`${KEEP}/away`, JSON.stringify([...this.away].slice(-40))); } catch { /* storage can be blocked */ } }
   toggle(on = !this.on) { this.on = on; if (on) { this.skipped = new Set(); this.away.delete(this.app.project?.week); this.remember(); } try { localStorage.setItem(KEEP, on ? 'on' : 'off'); } catch { /* storage can be blocked */ } this.now(); this.app.say(on ? 'The next step for your song stands below the panels' : 'No next steps are shown'); }
@@ -70,7 +72,7 @@ export class Next {
   }
 
   hear() {
-    if (this.heard) return this.unhear(true); const r = this.made(), { app } = this, { player } = app; if (!r) return; if (this.ghost.heard) this.ghost.unhear(true); const rest = player.playing ? player.position : player.rest, { home } = player; if (player.playing) player.pause(); this.heard = { base: app.project, rest, home }; player.pattern = null; player.loop = [r.from, Math.max(r.to, r.from + app.project.bar)]; player.update(r.project); this.dress(); player.play(r.from).catch(() => this.unhear());
+    if (this.heard) return this.unhear(true); if (!this.current()) return; const r = this.made(), { app } = this, { player } = app; if (!r) return; if (this.ghost.heard) this.ghost.unhear(true); const rest = player.playing ? player.position : player.rest, { home } = player; if (player.playing) player.pause(); this.heard = { base: app.project, rest, home }; player.pattern = null; player.loop = [r.from, Math.max(r.to, r.from + app.project.bar)]; player.update(r.project); this.dress(); player.play(r.from).catch(() => this.unhear());
   }
   unhear(stop) {
     const { app, heard } = this, { player } = app; if (!heard) return; this.heard = null;
