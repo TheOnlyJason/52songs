@@ -11,9 +11,11 @@ the notes switches it off, asks for an idea, finishes a rough loop or tidies it.
 | `parts.js` `drums.js` | bass, chords (voice leading), broken chords; grooves with fills |
 | `suggest.js` | `suggest(project, {pattern, clip, at, bars, idea, end}, {taste})`, `place`, `keep`: the calls for others |
 | `finish.js` | `tidied(project, {pattern, clip})` and `finished(project, {pattern, clip}, way)`: offers for the whole loop |
+| `claude.js` | "Ask Claude for an idea": the question, and the check of the answer (a few slips are put right, what does not fit is not shown) |
+| `habit.js` | learned in this browser: how busy the kept ideas were against the skipped ones, which way is kept most; the Brain's word goes first |
 | `index.js` `style.css` | the page: `app.ghost` |
 
-All but `index.js` is pure: no page, no clock, no chance (the same place gives the same idea).
+All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chance (the same place gives the same idea).
 
 ## Rules
 - Ideas 0, 1, 2 are different ways (answer / move / new; follow / livelier / calmer; ...), 3, 4, 5 further ones of each.
@@ -22,6 +24,7 @@ All but `index.js` is pure: no page, no clock, no chance (the same place gives t
 - Finish and Tidy go through `app.takes.propose`; ghost notes that the person keeps are the person's own edit.
 - It tells the Brain `learn('ghost', {what: kept|skipped|other, kind, role, way, bars, density, was})` and reads `taste('ghost.density')` (1 = as busy as the bars that are there).
 - `view.layers[].room(view)` (used by `roll.js` `home()`): beats behind the end of a loop that has just been opened, so that ideas are in sight.
+- Claude is asked only from the menu, once per click, and not offered where the page cannot ask.
 
 ## Checking it
 `node test/tools/ghost-measure.mjs [week] [--worst]` hides the end of every loop of the songs and compares the ideas with what really comes there,

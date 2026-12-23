@@ -28,7 +28,7 @@ export function suggest(p, { pattern, clip = null, at, bars, idea = 0, end = fal
   return r.notes.length ? { kind: c.kind, title: r.title, at: Math.max(c.at, 0), len: round(len + Math.min(c.at, 0)), bars: n, idea, notes: r.notes.map(m => c.drums ? m : { ...m, n: round(m.n - c.shift) }) } : null;
 }
 /** in order, inside the new bars, no pitch twice at the same moment, one voice at a time where it is one voice */
-function tidy(c, notes, len) {
+export function tidy(c, notes, len) {
   const over = rings(c.notes, c.kind);
   const end = c.at + len, seen = new Set(), out = notes.filter(m => m.t >= c.at - EPS && m.t < end - EPS).sort((a, b) => a.t - b.t || (a.n ?? a.row) - (b.n ?? b.row)).filter(m => { const k = `${Math.round(m.t * 32)}/${m.row ?? m.n}`; return seen.has(k) ? false : seen.add(k); }).map(m => ({ ...m, l: round(Math.max(over ? m.l : Math.min(m.l, end - m.t + (c.drums ? 1 : 0)), 0.05)) }));
   if (!over && /melody|bass|arp/.test(c.kind)) out.forEach((m, i) => { const next = out[i + 1]; if (next && m.t + m.l > next.t + 0.08) m.l = round(Math.max(next.t - m.t + 0.02, 0.05)); }); return out;

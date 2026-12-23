@@ -1,7 +1,7 @@
 // What Ghostwriter knows before it writes: the open loop bar by bar, where the next bars begin, which chords sound there, what the others play. Pure.
 // All pitches here are the ones heard (block and instrument pitch included); all times are beats of the loop.
 import { index, round, rowOf } from '../model.js';
-import { chordsOf, readChord } from '../brain/harmony.js';
+import { chordsOf, readChord, said } from '../brain/harmony.js';
 import { sounding } from '../score.js';
 import { isCompound, parseKey } from '../theory.js';
 
@@ -47,9 +47,9 @@ function heardChords(p, tracks, from, to) {
  */
 export function harmony(c, len) {
   const { p, base, at, bar, track } = c, from = Math.max(base + c.line(Math.max(c.next - 8, 0)), 0), end = base + at + len, others = p.tracks.filter(t => t.id !== track.id && t.kind === 'notes' && !t.mute && t.role !== 'vocal'), theirs = heardChords(p, others, Math.floor(from), Math.ceil(end));
-  const mine = c.drums ? [] : heardChords({ ...p, clips: [{ id: '~', p: c.q.id, t: Math.max(base, 0), off: Math.max(-base, 0), len: Math.max(c.at - Math.max(-base, 0), 0.1), tr: c.clip?.tr || 0 }] }, [{ ...track, mute: false, role: track.role === 'vocal' ? 'lead' : track.role }], Math.floor(from), Math.ceil(base + at)), fixed = p.brain?.chords || {};
+  const mine = c.drums ? [] : heardChords({ ...p, clips: [{ id: '~', p: c.q.id, t: Math.max(base, 0), off: Math.max(-base, 0), len: Math.max(c.at - Math.max(-base, 0), 0.1), tr: c.clip?.tr || 0 }] }, [{ ...track, mute: false, role: track.role === 'vocal' ? 'lead' : track.role }], Math.floor(from), Math.ceil(base + at));
   const find = (l, t) => { for (let i = l.length - 1; i >= 0; i--) if (l[i].at <= t + 0.02) return l[i].at + l[i].len > t + 0.02 && l[i].name !== null ? l[i] : null; return null; };
-  const given = t => { const s = base + t, named = fixed[Math.floor(s / bar + 0.004) + 1], r = named && readChord(typeof named === 'string' ? named : named.name); return r ? { ...r, sure: 1 } : find(theirs, s); }, get = t => given(t) || (t < at - EPS ? find(mine, base + t) : null);
+  const given = t => { const s = base + t, named = said(p, Math.floor(s / bar + 0.004) + 1), r = typeof named === 'string' && readChord(named); return r ? { ...r, sure: 1 } : find(theirs, s); }, get = t => given(t) || (t < at - EPS ? find(mine, base + t) : null);
   const past = c.bars.map((_, k) => get(Math.max(c.line(k), 0)) || get(c.line(k) + bar / 2)), next = Array.from({ length: Math.round(len / bar) }, (_, k) => get(at + k * bar) || get(at + (k + 0.5) * bar)); return { get, given, past, next, theirs: theirs.length > 0 };
 }
 export const triad = (key, degree) => { const s = [...key.pcs].map(n => mod(n - key.tonic, 12)).sort((a, b) => a - b), at = k => mod(key.tonic + s[mod(k, 7)], 12), root = at(degree - 1), pcs = [root, at(degree + 1), at(degree + 3)]; return { root, pcs: new Set(pcs), bass: root, degree, sure: 0.5, name: '' }; };

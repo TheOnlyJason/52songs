@@ -3,7 +3,10 @@
 import { barOf, noteName } from '../theory.js';
 import { FONT, box, coarse, mix } from '../view.js';
 import { announce, icon, under } from '../ui.js';
+import { AskError, ask, claude } from '../ask.js';
+import { Misfit, answered, question } from './claude.js';
 import { finished, tidied } from './finish.js';
+import { density, first, remember, store } from './habit.js';
 import { keep, place, suggest } from './suggest.js';
 
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h6v4H3zM9 13h5v4H9z" fill="currentColor"/><path d="M15 6h6v4h-6zM17 14h4v4h-4z" stroke-dasharray="2.4 2"/></svg>';
@@ -11,7 +14,7 @@ const MOST = 16, LOOKS = 3, KEEP = '52songs-studio/ghost', many = (n, one) => `$
 
 export class Ghost {
   constructor(app) {
-    this.app = app; this.view = app.views.notes; this.idea = null; this.looks = new WeakMap(); this.asked = null; this.heard = null; this.on = true; try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* fine */ }
+    this.app = app; this.view = app.views.notes; this.idea = null; this.looks = new WeakMap(); this.asked = null; this.heard = null; this.on = true; this.learned = store.get(); this.able = false; this.wait = null; claude().then(c => { this.able = Boolean(c); }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* fine */ }
     this.layer = { paint: g => this.paint(g), front: g => this.front(g), beats: v => this.idea ? Math.max(this.idea.at + this.idea.len - v.open.q.len, 0) + app.project.bar * 0.25 : 0, room: v => this.behind(v.open) }; this.view.layers.push(this.layer);
     this.button(); this.bar(); app.keys.push(e => this.key(e)); app.adds.notes.push(() => app.readOnly ? [] : this.entries().filter(e => e !== '-'));
     app.on(what => { if (['project', 'pattern', 'clip', 'desk', 'side', 'week', 'mode', 'loop', 'looping'].some(k => what.has(k))) this.changed(what); }); app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); }); this.view.scroll.addEventListener('scroll', () => this.dress(), { passive: true }); new ResizeObserver(() => this.dress()).observe(this.view.host); this.changed(new Set(['pattern']));
@@ -32,13 +35,13 @@ export class Ghost {
     if (this.idea && (!s || this.idea.pattern !== s.pattern || this.idea.clip !== s.clip || this.idea.week !== app.state.week || s.q !== this.idea.q)) this.show(null); clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), what.has('pattern') || what.has('week') ? 30 : 110);
   }
   /** what was looked at for these very notes: {n: number of the idea, left: how many may still be shown, rest: what is left of an idea of which a part was kept} */
-  look(q) { if (!this.looks.has(q)) this.looks.set(q, { n: 0, seen: 1, away: false, rest: null }); return this.looks.get(q); }
+  look(q) { if (!this.looks.has(q)) this.looks.set(q, { n: first(this.learned, this.kinds?.get(q.track)), seen: 1, away: false, rest: null }); return this.looks.get(q); }
   now() {
     clearTimeout(this.soon); if (this.view.drag) { this.soon = setTimeout(() => this.now(), 150); return; } const { app } = this, w = this.want(); if (!w) return this.show(null); const l = this.look(w.q); if (l.away) return this.show(null);
     if (l.rest && (Math.abs(l.rest.at - w.at) > 1e-3 || l.rest.bars > w.bars)) l.rest = null;   // the place for it has changed
-    const x = l.rest || suggest(app.project, { pattern: w.pattern, clip: w.clip, bars: w.bars, idea: l.n }, { taste: this.taste() }); this.show(x && { ...x, q: w.q, pattern: w.pattern, clip: w.clip, week: app.state.week, was: w.notes });
+    const x = l.rest || suggest(app.project, { pattern: w.pattern, clip: w.clip, bars: w.bars, idea: l.n }, { taste: this.taste() }); if (x) (this.kinds ||= new Map()).set(w.q.track, x.kind); this.show(x && { ...x, q: w.q, pattern: w.pattern, clip: w.clip, week: app.state.week, was: w.notes });
   }
-  taste() { const t = k => { const v = this.app.brain?.taste?.(k); return typeof v === 'number' && Number.isFinite(v) ? v : undefined; }; return { density: t('ghost.density') }; }
+  taste() { const t = k => { const v = this.app.brain?.taste?.(k); return typeof v === 'number' && Number.isFinite(v) ? v : undefined; }; return { density: t('ghost.density') ?? density(this.learned) }; }
   show(idea) { const was = this.idea; this.idea = idea; if (!was && !idea) return; this.view.measure(); this.dress(); if (this.heard && idea) this.replay(); if (idea) this.hint(); }
   /** once, what the light notes are; never in place of another message */
   hint() { try { if (this.told || !this.seen || document.querySelector('#say.on') || localStorage.getItem(`${KEEP}/seen`)) return; localStorage.setItem(`${KEEP}/seen`, '1'); } catch { /* fine */ } this.told = true; this.app.say(coarse() ? 'The light notes are an idea for the next bars. Keep puts them into your loop.' : 'The light notes are an idea for the next bars. Tab keeps them, Esc shows another.', null, 7000); }
@@ -58,6 +61,13 @@ export class Ghost {
   skip(told) { const { idea } = this; if (!idea) return; if (!told) this.tell('skipped'); const l = this.look(idea.q); l.away = true; this.asked = null; if (this.heard) this.unhear(true); this.show(null); announce('No idea here now'); }
   /** an idea now, also in a loop that is finished or empty, or where another block follows */
   ask() { const s = this.spot, { app } = this; if (!s) return app.say(app.state.pattern ? 'There is nothing to write in this loop' : 'Open a loop first'); this.asked = s.pattern; const l = this.look(s.q); if (l.away) Object.assign(l, { away: false, seen: 1, n: l.n + 1 }); this.now(); if (this.idea) this.reveal(this.idea.at); else app.say('No idea for this loop yet. Draw a few notes first.'); }
+  /** one question to Claude, from a click only; what comes back stands there like every other idea, if the loop is still the same and the notes fit */
+  async deeper() {
+    const s = this.spot, { app } = this, w = s && place(app.project, s, true); if (!w || !w.notes) return app.say('Draw a few notes first, so that Claude has something to go on from'); const stop = this.wait = new AbortController(), where = { pattern: s.pattern, clip: s.clip, at: w.at, bars: w.bars }, p = app.project; app.say(`Claude thinks about the next ${many(w.bars, 'bar')}`, { label: 'Stop', run: () => stop.abort() }, 90000);
+    try {
+      const a = await ask(question(p, where), { json: true, signal: stop.signal }), now = this.spot; if (stop.signal.aborted) return; if (!now || now.pattern !== s.pattern || now.q !== s.q) return app.say('The loop changed while Claude was thinking. Ask again for the new one.'); const idea = answered(p, where, a); this.asked = s.pattern; Object.assign(this.look(s.q), { rest: { ...idea, idea: this.look(s.q).n }, away: false, seen: 1 }); this.now(); if (this.idea) { this.reveal(this.idea.at); app.say(`Claude's idea: ${idea.title}`); }
+    } catch (e) { if (e.gone) this.able = false; if (e.stopped || stop.signal.aborted) app.say('Stopped'); else app.say(e instanceof AskError ? e.message : e instanceof Misfit ? 'What Claude wrote did not fit your loop. Ask again if you like.' : 'Claude did not answer properly. Try it again.'); if (!(e instanceof AskError || e instanceof Misfit)) console.warn(e); } finally { if (this.wait === stop) this.wait = null; }
+  }
   /** a change to the whole loop goes through Take Diff, which shows it before and after; what may be covered by a longer loop is said as always */
   offer(s, title, versions, end) {
     const { app } = this, ids = app.project.clips.filter(c => c.p === s.pattern).map(c => c.id), was = s.q.len; if (this.heard) this.unhear(true); const take = app.takes?.propose({ tool: 'Ghostwriter', title, versions }); if (!take) return; const q = app.index.pats.get(s.pattern); if (q && q.len > was + 1e-3) app.do.blocks.landed(ids); this.now(); if (q && end && this.view.open?.q === q) this.reveal(Math.min(end, q.len));
@@ -69,7 +79,8 @@ export class Ghost {
   }
   tidy() { const s = this.spot, { app } = this; if (!s) return; const r = tidied(app.project, s); if (!r) return app.say(s.q.notes.length < 2 ? 'There is nothing to tidy yet' : 'Nothing to tidy: every note is in time and in key'); this.offer(s, r.title, [{ title: 'Tidied', project: r.project }]); }
   toggle(on = !this.on) { this.on = on; try { localStorage.setItem(KEEP, on ? 'on' : 'off'); } catch { /* fine */ } if (!on) this.asked = null; if (this.heard) this.unhear(true); this.now(); this.press(); this.app.say(on ? 'Ghostwriter writes along: ideas for the next bars appear while you write' : 'Ghostwriter is quiet'); }
-  tell(what, more = {}, idea = this.idea) { const { app } = this, t = app.index.tracks.get(idea.q.track), per = (n, beats) => +(n / Math.max(beats, 1)).toFixed(3); app.brain?.learn?.('ghost', { what, kind: idea.kind, role: t?.role, way: idea.by === 'claude' ? 'claude' : idea.idea % 3, bars: idea.bars, density: per(idea.notes.length, idea.len), was: per(idea.q.notes.length, Math.max(idea.at, app.project.bar)), ...more }); }
+  tell(what, more = {}, idea = this.idea) { const { app } = this, t = app.index.tracks.get(idea.q.track), per = (n, beats) => +(n / Math.max(beats, 1)).toFixed(3); const was = per(idea.q.notes.filter(n => n.t < idea.at).length, idea.at); if (what !== 'other' && was) { this.learned = remember(this.learned, { what, kind: idea.kind, way: idea.by ? -1 : idea.idea % 3, ratio: +(per(idea.notes.length, idea.len) / was).toFixed(2) }); store.put(this.learned); }
+    app.brain?.learn?.('ghost', { what, kind: idea.kind, role: t?.role, way: idea.by === 'claude' ? 'claude' : idea.idea % 3, bars: idea.bars, density: per(idea.notes.length, idea.len), was: per(idea.q.notes.length, Math.max(idea.at, app.project.bar)), ...more }); }
   key(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || !/^(Tab|Escape|h|H)$/.test(e.key) || this.app.state.panel !== 'notes') return false; const el = document.activeElement; if (el && el !== document.body && !this.view.scroll.contains(el)) return false;   // Tab moves on from every button, as always
     if (Object.values(this.app.views).some(v => v.drag)) return false; if (e.key === 'Escape' && e.shiftKey) return false; if (!this.idea && this.on) this.now(); if (!this.seen) return false; if (e.repeat) return true;
@@ -115,7 +126,7 @@ export class Ghost {
   /** its button among the tools above the notes, and the menu behind it */
   button() { const b = this.knob = document.createElement('button'); b.type = 'button'; b.id = 'ghostwriter'; b.className = 'ic'; b.innerHTML = ICON; b.title = 'Ghostwriter: ideas for the next bars'; b.setAttribute('aria-label', 'Ghostwriter'); b.setAttribute('aria-haspopup', 'menu'); b.onclick = () => under(b, this.entries()); document.querySelector('#ghosts').after(b); this.press(); }
   press() { this.knob.classList.toggle('lit', this.on); }
-  entries() { const s = this.spot; return [{ label: 'Ghostwriter writes along', on: this.on, run: () => this.toggle() }, { label: 'An idea for the next bars', off: !s, run: () => this.ask() }, '-', { label: 'Finish this loop', off: !s, run: () => this.finish() }, { label: 'Tidy it up: timing and wrong notes', off: !s, run: () => this.tidy() }]; }
+  entries() { const s = this.spot; return [{ label: 'Ghostwriter writes along', on: this.on, run: () => this.toggle() }, { label: 'An idea for the next bars', off: !s, run: () => this.ask() }, this.able && { label: this.wait ? 'Stop asking Claude' : 'Ask Claude for an idea', off: !s, run: () => this.wait ? this.wait.abort() : this.deeper() }, '-', { label: 'Finish this loop', off: !s, run: () => this.finish() }, { label: 'Tidy it up: timing and wrong notes', off: !s, run: () => this.tidy() }].filter(Boolean); }
   bar() {
     const el = this.box = document.createElement('div'), add = (cls, html, title, run) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.title = title; b.onclick = run; el.append(b); return b; }; el.className = 'ghost'; el.hidden = true; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Ghostwriter'); this.name = document.createElement('span'); el.append(this.name);
     this.play = add('ic hear', icon('play'), 'Hear it with the bars before (H)', () => this.hear()); add('main keep', 'Keep', 'Keep these bars (Tab). Shift Tab keeps one', () => this.keep()); add('other', 'Other', 'Another idea (Esc)', () => this.other()); add('skip', 'Skip', 'No idea here for now', () => this.skip()); this.go = add('go', 'Show the idea', 'Ghostwriter has an idea for the next bars', () => this.reveal(this.idea.at)); for (const ev of ['pointerdown', 'dblclick', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true }); this.view.host.append(el);
