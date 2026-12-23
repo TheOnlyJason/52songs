@@ -172,6 +172,10 @@ const EDITS = {
   'names, levels and lengths that a script could stumble over'(p, { chords, lead }) {   // Sonic Pi takes some texts for code, even inside strings and comments
     p = structuredClone(p); p.title = 'One "#{exit}"\nexit'; p.genre = 'scale = major'; ['scale = major', '(ring 1, 2)', ':a:bc:de', 'Verse  # 2, "#{exit}" \\'].forEach((name, i) => { p.sections[i].name = p.tracks[i].name = p.patterns[i].name = name; });
     const line = p.patterns.find(q => q.track === 'vocal' && q.notes.some(n => n.w)), id = p.tracks.find(t => t.kind === 'drums').id; line.notes.find(n => n.w).w = '(ring,'; p.patterns.find(q => q.track === chords).notes[0].l = 0;
+    p.patterns.filter(q => q.track === id).forEach(q => q.notes.forEach((n, i) => { if (i % 9) n.v = 0; }));   // most hits are silent
+    const pad = p.tracks.find(t => t.id === 'pad'), slow = (attack, sustain, release) => ({ ...pad.voices[0].layers[0], a: { attack, sustain, release } });   // two layers that swell slowly, recorded in two lengths
+    pad.voices = [2.3, 4.1].map(len => ({ len, layers: [slow(0.5, len / 2, 0.4 * len), slow(0.3, 0.3 * len, 0.2 * len)] }));
+    p.patterns.filter(q => q.track === 'pad').forEach(q => q.notes.forEach((n, i) => { n.x = i % 2; n.l = [2.3, 0.17, 0.6, 4.1, 1.1][i % 5]; }));
     let q = loop(p = M.setTrack(M.prepare(p), lead, { vol: 0.003 }), 'pad', 0), third; p = M.addNote(p, q.id, { t: q.len - 0.001, n: 60, l: 0.001 })[0];
     [p, third] = M.addPattern(p, id, 8 / 3); for (const t of [0, 1 / 3, 7 / 3]) p = M.addNote(p, third, { t, row: 0 })[0]; return M.addClip(p, third, 0, { len: 40 * 8 / 3 })[0];
   },

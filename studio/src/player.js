@@ -120,7 +120,11 @@ export class Player {
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */
   setLoop(range) { this.loop = range; this.changed(); }
-  setPattern(id, clip = null) { if (id === this.pattern && clip === this.clip) return; const was = this.pattern; if (!was && id) this.songAt = this.position; this.pattern = id; this.clip = clip; if (!was !== !id) this.rest = this.home = id ? 0 : this.songAt || 0; if (this.playing) { if (!was !== !id) this.play(this.rest).catch(() => {}); else this.dirty = true; } else this.tell('seek'); }
+  setPattern(id, clip = null) {
+    if (id === this.pattern && clip === this.clip) return; const was = this.pattern; if (!was && id) this.songAt = this.position; this.pattern = id; this.clip = clip; if (!was !== !id) this.rest = this.home = id ? 0 : this.songAt || 0;
+    if (this.playing) { if (!was !== !id) this.play(this.rest).catch(() => {}); else this.dirty = true; return; }
+    if (id && this.region && this.rest >= this.region[1] - 1e-3) this.rest = this.home = 0; this.tell('seek');   // a shorter loop than the one before
+  }
   changed() { if (!this.playing) return; const p = this.position, r = this.region; if (r && (p < r[0] || p >= r[1])) this.play(r[0]).catch(() => {}); else this.dirty = true; }
   setVolume(v) { this.volume = v; if (this.session) this.engine.send(this.session.volume(v)); }
 

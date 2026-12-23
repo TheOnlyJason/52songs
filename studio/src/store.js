@@ -35,7 +35,7 @@ export class Store {
   async open(week) {
     this.off?.(); const copy = local.get(week); let broken = false; try { if (copy?.project) checked(copy.project); } catch { broken = true; }   // a copy that cannot be read says nothing about what is the newest version
     const here = copy?.project && !broken ? 'Saved in this browser' : ''; Object.assign(this, { off: null, week, live: false, dirty: false, broken, loaded: copy, before: [], seen: (!broken && copy?.seen) || 0, sent: new Set() }); this.status(here);
-    await this.ready; if (this.week !== week) return; if (!this.db) return this.old(copy); const looking = 'Looking for your saved version'; if (!copy) { this.status(looking); setTimeout(() => { if (this.week === week && !this.live && this.app.state.save === looking) this.status(here); }, Store.patience); }
+    await this.ready; if (this.week !== week) return; if (!this.db) return broken ? this.unread({ v: 1, week, title: this.app.model.original.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }) : this.old(copy); const looking = 'Looking for your saved version'; if (!copy) { this.status(looking); setTimeout(() => { if (this.week === week && !this.live && this.app.state.save === looking) this.status(here); }, Store.patience); }
     this.off = this.db.doc(PATH(week)).onSnapshot(s => this.arrived(week, s), () => { this.live = false; if (this.app.state.save === looking) this.status(here); });
   }
   arrived(week, snap) {
@@ -56,11 +56,13 @@ export class Store {
   }
   /** go on with a version from the database; true if it is on the screen now */
   take(week, d) {
-    const m = this.app.model; let p = null; this.seen = d.at; try { p = d.project ? checked(JSON.parse(d.project)) : null; } catch { this.before.push(d); return void this.status('The saved version could not be read', true, 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.'); }
+    const m = this.app.model; let p = null; this.seen = d.at; try { p = d.project ? checked(JSON.parse(d.project)) : null; } catch { return void this.unread(d); }
     if (p && d.src !== m.original.src) return void this.older(p, d.at);
     this.quiet = true; try { const next = p || m.original; if (!m.past.length) m.replace(next); else if (p || m.changed) m.edit('saved version', () => prepare(next), { whole: true }); } finally { this.quiet = false; }
     this.dirty = false; this.loaded = { at: d.at, seen: d.at, src: d.src, project: p && pack(prepare(p)) }; local.set(week, this.loaded); this.status(p ? 'Saved' : ''); return true;
   }
+  /** a saved version that no longer makes sense: said, and kept among the earlier versions */
+  unread(d) { this.before.push(d); this.status('The saved version could not be read', true, 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.'); }
   /** a copy in this browser from before the song was revised */
   old(copy) {
     if (!copy?.project || copy.src === this.app.model.original.src) return false; let p; try { p = checked(copy.project); } catch { return false; }
@@ -92,7 +94,7 @@ export class Store {
   keep() {
     clearTimeout(this.timer); if (!this.dirty || !this.week) return false; this.dirty = false; for (const d of this.before.splice(0)) this.aside(d);
     if (!this.db) { const c = local.get(this.week); if (c?.project && c.at !== this.loaded?.at) try { this.aside(this.body(prepare(checked(c.project)), c.at)); } catch { /* not readable: nothing to keep */ } }   // the browser's copy is all there is, and another window has written its own version there
-    const { model } = this.app, body = this.body(model.project, Math.max(Date.now(), this.seen + 1)), copy = { at: body.at, seen: this.seen, src: body.src, project: body.project ? pack(model.project) : null }, path = PATH(this.week); this.kept = local.set(this.week, copy); this.loaded = copy;
+    const { model } = this.app, body = this.body(model.project, Math.max(Date.now(), this.seen + 1)), copy = { at: body.at, seen: this.seen, src: body.src, project: body.project ? pack(model.project) : null }, path = PATH(this.week); this.kept = local.set(this.week, copy); this.loaded = copy; this.broken = false;
     if (this.live && !this.refused && !this.asking) { this.queue.delete(path); this.queue.set(path, { week: this.week, body, copy }); } return true;
   }
   save() { if (this.keep() && !this.queue.has(PATH(this.week))) this.here(); this.send(); }

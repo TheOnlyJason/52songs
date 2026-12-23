@@ -47,8 +47,8 @@ const argsOf = la => Object.entries(la.a).filter(([k]) => !DONE.has(k));
 /** What a layer is apart from its level, its pan and what follows the note: the length and, for samples relative to `base`, the pitch. `open`: and apart from the values of its arguments. */
 const kind = (la, base = 0, open) => JSON.stringify([la.y, la.p, la.m, la.dn || 0, la.dt || 0, la.c, isSample(la) && +(tuning(la) - base).toFixed(2), la.a.rate < 0,
   argsOf(la).filter(([k]) => !FOLLOWS[la.m].includes(k)).map(([k, v]) => [k, open ? 0 : +v.toFixed(5)])]);
-/** an attack that gives way in a note that is shorter: layerEnvelope() in compile.js */
-const slow = la => la.m === 's' && la.a.attack > SLOW;
+/** slow: an attack that gives way in shorter notes, see layerEnvelope() in compile.js; spare: how much longer than such a note it may be */
+const slow = la => la.m === 's' && la.a.attack > SLOW, spare = (la, voice) => slow(la) ? la.a.attack + (la.a.sustain || 0) + (la.a.release ?? 1) - voice.len - 0.02 : 0;
 const alike = (a, b) => a.every((la, i) => Math.abs(la.amp * b[0].amp - b[i].amp * a[0].amp) <= la.amp * b[0].amp * 3e-4);
 
 /** Single sounds of a drum track struck together that add up to another sound of the track, the parts of a stick click for example, become that sound. */
@@ -98,8 +98,8 @@ function laws(points, ringing) {
     let best = null;
     const attempt = (p, q, d, e) => {
       const a = q ? (q.l - p.l) / (e - d) : 1, b = p.l - a * d; if (!(a > 0.8 && a < 1.2)) return;
-      const f = p.env.map((v, i) => { const u = q ? (q.env[i] - v) / (e - d) : p.slope[i]; return [u, v - u * d]; });
-      const own = left.filter(m => m === p || (m.l - b) / a > 0.01 && f.every(([u, w], i) => Math.abs(u * (m.l - b) / a + w - m.env[i]) < NEAR));
+      const f = p.env.map((v, i) => { const u = q ? (q.env[i] - v) / (e - d) : p.slope[i]; return [u, v - u * d]; }); if (f.some(([u]) => u < -0.01 || u > 4)) return;   // two notes that have nothing to do with each other
+      const own = left.filter(m => m === p || (m.l - b) / a > 0.01 && f.every(([u, w], i) => Math.abs(u * (m.l - b) / a + w - m.env[i]) < NEAR) && m.spare.every((x, i) => Math.abs(x - p.spare[i]) < NEAR));
       const score = own.reduce((s, m) => s + (isRound((m.l - b) / a) ? 1 : 0.5) + m.n * 1e-6, 0);
       if (own.length && (!best || score > best.score)) best = { score, a, b, f, own };
     };
@@ -148,7 +148,7 @@ function instrument(track, loops, name) {
       let p = g.points.get(id(m, i));
       if (!p) {
         const env = layers.flatMap(la => { const a = layerEnvelope(la, track.voices[x], m.l); return FOLLOWS[la.m].map(k => a[k] ?? (k === 'release' ? 1 : 0)); });
-        g.points.set(id(m, i), p = { id: id(m, i), x, l: m.l, n: 0, gaps: new Map(), amp: layers[0].amp, base, env, slope: layers.flatMap(la => FOLLOWS[la.m].map(k => k === 'sustain' ? 1 : 0)), loops: new Set() });
+        g.points.set(id(m, i), p = { id: id(m, i), x, l: m.l, n: 0, gaps: new Map(), amp: layers[0].amp, base, env, spare: layers.map(la => spare(la, track.voices[x])), slope: layers.flatMap(la => FOLLOWS[la.m].map(k => k === 'sustain' ? 1 : 0)), loops: new Set() });
       }
       p.n++; p.loops.add(q); count(p.gaps, +((starts.find(t => t > m.t + EPS) ?? q.len) - m.t).toFixed(4));
     });
@@ -157,7 +157,7 @@ function instrument(track, loops, name) {
     const ringing = held && !layers.some(la => la.m === 's'), all = [...points.values()];
     for (const law of held ? laws(all, ringing) : [{ a: 1, b: 0, f: [], own: all }]) {
       const own = law.own.sort((p, q) => q.n - p.n), first = own[0], length = p => (p.l - law.b) / law.a, lens = own.map(length);
-      const s = { layers, amp: first.amp, base, x: first.x, a: law.a, b: law.b, lens, n: own.reduce((k, p) => k + p.n, 0), loops: new Set(own.flatMap(p => [...p.loops])) };
+      const s = { layers, amp: first.amp, base, x: first.x, spare: first.spare, a: law.a, b: law.b, lens, n: own.reduce((k, p) => k + p.n, 0), loops: new Set(own.flatMap(p => [...p.loops])) };
       s.f = law.f.map((f, i) => neat(f, own.map(p => [length(p), p.env[i]]))); s.total = neat([law.a, law.b], own.map(p => [length(p), p.l])); s.choir = choirs.get(first.x); s.open = open || [];
       s.long = held && (!ringing || new Set(own.map(p => p.l)).size > 1); s.usual = ringing && s.long ? lens.find(d => d > EPS) : null; if (!s.long) s.total = [0, first.l];
       for (const p of own) at.set(p.id, { s, d: s.long ? length(p) : null, shift: Math.round(p.base - s.base), level: p.amp / s.amp, place: s.choir ? s.choir.indexOf(p.x) : 0, set: p.set });
@@ -181,10 +181,10 @@ function instrument(track, loops, name) {
   const play = m => parts[m.x || 0].map((_, i) => {
     const p = at.get(id(m, i)), s = p.s.into || p.s; return { s, n: m.n + p.shift, level: (m.v ?? 1) * p.level / (s.full || 1), d: p.d, place: p.place, set: p.set, t: m.t, b: m.b || 0, w: m.w };
   });
-  for (const s of out) {   // 100 % is the level that makes the texts shortest
+  for (const s of out) {   // 100 % is the level that makes the texts shortest, but no whisper
     const levels = loops.map(q => q.notes.flatMap(play).filter(h => h.s === s).sort(byTime).map(h => +h.level.toFixed(4))), all = levels.flat(), often = new Map(); for (const l of all) count(often, l);
     const size = full => levels.reduce((sum, row) => row.reduce((n, l, k) => n + (l === full || (!drums && l === row[k - 1]) ? 0 : percent(l / full, 4e-3).length), sum), 0);
-    s.full = [...often].sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]).concat(Math.max(...all)).map(l => [l, size(l)]).reduce((a, b) => b[1] < a[1] ? b : a)[0];
+    const loudest = Math.max(...all); s.full = [...often].sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]).filter(l => l > loudest / 10).concat(loudest).map(l => [l, size(l)]).reduce((a, b) => b[1] < a[1] ? b : a)[0];
   }
   return { sounds: out, play, name, used };
 }
@@ -217,7 +217,7 @@ function layerCode(s, full = 1) {
     const args = new Map(isPitched(la) ? [['note', `n${plus(la.dn)}`]] : []), loud = la.amp * amp * full / layers[0].amp, level = short(loud, loud * 2e-4), follows = FOLLOWS[la.m], [values, needs] = follows.length ? envelopeText(la, s.f.slice(i, i += follows.length), s) : [];
     for (const [k, v] of argsOf(la)) args.set(k, num(v)); follows.forEach((k, n) => args.set(k, values[n]));
     if (slow(la)) {   // a slow attack takes what the length of the note leaves it
-      const { attack, sustain = 0, release = 1 } = la.a, less = attack + sustain + release - track.voices[s.x].len - 0.02, [u, w] = s.total, lens = s.lens.map(d => u * d + w), limits = [...lens.some(l => l + less < attack - NEAR) ? [linear([u, w + less])] : [], ...s.cut ? [`max${plus(+less.toFixed(4))}`] : []];
+      const { attack } = la.a, less = s.spare[j], [u, w] = s.total, lens = s.lens.map(d => u * d + w), limits = [...lens.some(l => l + less < attack - NEAR) ? [linear([u, w + less])] : [], ...s.cut ? [`max${plus(+less.toFixed(4))}`] : []];
       const text = `[${[num(attack), ...limits].join(', ')}].min`; if (limits.length) args.set('attack', Math.min(...lens, ...s.cut ? [0.05] : []) + less < 0.01 ? `[${text}, 0.01].max` : text);
     }
     if (isSample(la)) {
@@ -397,9 +397,9 @@ const wrap = (fx, inner, named) => !named && inner.length === 1 && fx.length + i
 /** seconds an effect rings on after its last note if the script does not say */
 const tail = ({ fx, a }, spb) => ({ reverb: Math.min(1 + 10 * (a.room ?? 0.6), 11), gverb: a.release ?? 3, echo: (a.decay ?? 2) * spb, ping_pong: Math.log(0.01) / Math.log(a.feedback ?? 0.5) * (a.phase ?? 0.25) * spb })[fx] ?? 1;
 const fxText = (u, spb) => `:${u.fx}${argText(u.a)}${Math.abs(tail(u, spb) - (u.kd ?? 1)) < 0.01 ? '' : `, kill_delay: ${num(u.kd ?? 1)}`}`;
-/** The later changes of an effect: those at its start as they are, more than one after that in a thread that waits from each to the next. */
-function changesText(auto) {
-  const set = a => `control fx${argText(a)}`, now = auto.filter(s => s.dt <= EPS).map(s => set(s.a)), later = auto.filter(s => s.dt > EPS), n = later.length;
+/** The later changes of an effect: those at its start in one line, more than one after that in a thread that waits from each to the next. */
+function changesText({ a: first, auto = [] }) {
+  const set = a => `control fx${argText(a)}`, later = auto.filter(s => s.dt > EPS), n = later.length, news = Object.entries(Object.assign({}, ...auto.filter(s => s.dt <= EPS).map(s => s.a))).filter(([k, v]) => first[k] !== v), now = news.length ? [set(Object.fromEntries(news))] : [];
   if (n < 2) return [...now, ...later.map(s => `in_thread(delay: ${num(s.dt)}) { ${set(s.a)} }`)];
   const gap = later[n - 1].dt / n, even = later.every((s, i) => Math.abs(s.dt - (i + 1) * gap) < NEAR), keys = Object.keys(later[0].a); let t = 0;
   const waits = later.map(s => { const wait = even ? short(gap, NEAR / n) : num(s.dt - t); t += +wait; return wait; });
@@ -423,7 +423,7 @@ function playTrack(track, name, parts, { insts, sections, spb, scale }) {
   const inside = (key, now) => {
     const out = [...plays.get(key) || []], start = k => typeof k === 'number' ? now : insts.get(k).t0;
     for (const k of [...children.get(key) || []].sort((a, b) => start(a) - start(b))) {
-      const u = unit(k), t0 = start(k), steps = typeof k === 'number' ? [] : changesText(u.auto || []);
+      const u = unit(k), t0 = start(k), steps = typeof k === 'number' ? [] : changesText(u);
       const lines = wrap(fxText(u, spb), [...steps, ...inside(k, t0)], steps.length);
       const s = sections.findLast(x => x.t <= t0 + EPS), name = !now && called(s, sections), late = name ? `start_of(${quote(name)})${plus(t0 - s.t)}` : num(t0 - now);
       out.push(...t0 - now > EPS ? [`in_thread delay: ${late} do`, ...indent(lines), 'end'] : lines);
@@ -436,7 +436,7 @@ function playTrack(track, name, parts, { insts, sections, spb, scale }) {
 // ---------------------------------------------------------------- the script
 
 // a line that ends with # and a sign is only for songs with: + named arguments, ! notes that blocks cut, = a section like another, ~ a track with several ways through its effects, | bar lines
-const HOW_TO = `# The song is the list of sections at the end. There, bass: "8 verse_a" is the loop verse_a of the bass from beat 8 of the section.
+const HOW_TO = `# The song is the list of sections at the end. There, ROW: "BEAT LOOP" is the loop LOOP of ROW from beat BEAT of the section.
 #   Behind the name: x3 three times, +2 or -2 semitones, *80 at 80 %, from 2 = from beat 2 of the loop, for 6 = 6 beats of it
 #   for 6 also ends the notes that are still held then: max tells a sound how many beats are left; hold 8 = they may last until beat 8 #!
 #   like: "Chorus 1" = everything else as in that section #=
@@ -576,7 +576,7 @@ function script(project, comfort) {
   for (const n of song.notes) { if (!notes.has(n.clip)) notes.set(n.clip, []); notes.get(n.clip).push(n); }
   const sections = [...project.sections].sort(byTime).map(s => ({ name: inLine(`${s.name}${s.hook && !/hook/i.test(s.name) ? ' (TIKTOK HOOK)' : ''}`), t: s.t, rows: new Map() }));
   if (!sections.length || sections[0].t > EPS) sections.unshift({ name: '', t: 0, rows: new Map() });
-  const insts = new Map(song.insts.map(i => [i.key, i])), used = new Set(RESERVED.split(' ')), samples = new Set(), mix = [], sounds = [], plays = [], silent = []; let named = false, cuts = false, part;
+  const insts = new Map(song.insts.map(i => [i.key, i])), used = new Set(RESERVED.split(' ')), samples = new Set(), mix = [], sounds = [], plays = [], silent = []; let named = false, cuts = false, part, row;   // the last two: examples for the guide
   for (const track of project.tracks) {
     const clips = project.clips.filter(c => notes.has(c.id) && pats.get(c.p).track === track.id); if (!levels[track.id] || !clips.length) { silent.push(remark(track.name)); continue; }
     const mixed = project.tracks.some(o => o !== track && nameOf(track.id, 12).startsWith(`${nameOf(o.id, 12)}_`));   // bass_drop could be the drop sound of a track called bass
@@ -592,7 +592,9 @@ function script(project, comfort) {
       const at = x.blocks.map(b => sections.findLast(s => s.t <= b.t + EPS).name.replace(/ *\(.*\)/, '')), kinds = new Map(); for (const s of at) count(kinds, s.replace(/ *\d+$/, ''));
       const kind = nameOf(most(kinds), 12), key = slug(keys.has(kind) ? at[0] : kind, 12, keys); if (keys.size > 1) { x.key = key; part ??= { PART: `${name}_${key}`, TRACK: name }; }
     }
-    for (const x of parts) for (const [s, text] of rowsOf(x.blocks, sections)) s.rows.set(x.key ? `${name}_${x.key}` : name, text);
+    for (const x of parts) for (const [s, text] of rowsOf(x.blocks, sections)) {
+      s.rows.set(x.key ? `${name}_${x.key}` : name, text); const eg = !x.key && /(?:^|, )([1-9]\d*) (\w+)(?=,|$)/.exec(text); if (eg) row ??= { ROW: name, BEAT: eg[1], LOOP: eg[2] };
+    }
     const ctx = { track, bar: comfort > 2 && project.bar, drums: track.kind === 'drums', flats: parseKey(project.key).flats }, texts = own.map(q => loopText(q, inst, ctx));
     named ||= inst.sounds.some(s => s.open.length); for (const s of inst.sounds) for (const la of [...s.layers, ...s.more ? s.more.hi.layers : []]) if (isSample(la)) samples.add(la.y.slice(1));
     sounds.push('', title(track.name), ...inst.sounds.flatMap(functionText), `loops[:${name}] = {`, ...indent(texts).map((t, i) => `${t}${i < texts.length - 1 ? ',' : ''}`), '}');
@@ -611,7 +613,7 @@ function script(project, comfort) {
     ...Object.entries({ Title: project.title, Week: project.week, Genre: project.genre, BPM: num(project.bpm), Key: project.key, Meter: /bar\s*=/.test(project.meter) ? project.meter : `${project.meter} (bar = ${num(project.bar)} beats)` }).map(([k, v]) => `# ${k}: ${remark(v)}`),
     '#', '# Made with the 52songs studio: the song as it was in the page, edits included.', '# In the Sonic Pi app play it with  run_file "/full/path/to/song.rb"',
     ...silent.length ? [`# Left out, because they were silent in the page: ${silent.join(', ')}`] : [],
-    '#', given(HOW_TO).replace(/PART|TRACK/g, w => part[w]), '', `use_bpm ${num(project.bpm)}`, `use_random_seed ${parseInt(project.week, 10) || 1}`, 'use_debug false',
+    '#', given(HOW_TO).replace(/PART|TRACK|ROW|BEAT|LOOP/g, w => ({ ROW: 'bass', BEAT: 8, LOOP: 'verse_a', ...part, ...row })[w]), '', `use_bpm ${num(project.bpm)}`, `use_random_seed ${parseInt(project.week, 10) || 1}`, 'use_debug false',
     `use_sched_ahead_time ${Math.ceil(0.5 + effects / 15)}   # seconds from Run to the first sound: time to set up ${effects} effects`,
     ...samples.size ? [`%i[${[...samples].join(' ')}].each { |name| load_sample name }`] : [],
     '', '# Level in % and semitones of every track', ...wrapped('mix = { ', mix, ' }'), 'loops = {}', 'song = []', ...sounds, '', given(PLAYER), '',

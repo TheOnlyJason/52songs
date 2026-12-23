@@ -47,7 +47,7 @@ export class Roll extends View {
   reached() { const o = this.open; if (!o || o.drums) return null; const S = this.app.state.notes, r = o.q.notes.filter(n => !S.size || S.has(n.i)).map(n => this.rowOf(o, n)); return r.length ? [Math.min(...r), Math.max(...r)] : null; }
   /** notes that changed their pitch stay in view */
   trail() {
-    const was = this.span, now = this.span = this.reached(); if (this.drag || !was || !now || (was[0] === now[0] && was[1] === now[1])) return; const h = this.H - this.top - this.bottom;
+    const was = this.span, now = this.span = this.reached(); if (this.drag || !was || !now || (was[0] === now[0] && was[1] === now[1])) return; if (!this.scroll.clientWidth) return void this.settle(); const h = this.H - this.top - this.bottom;
     if ((now[1] - now[0] + 1) * this.rowH > h) this.scroll.scrollTop = ((now[0] + now[1] + 1) / 2) * this.rowH - h / 2; else { this.revealRow(now[1]); this.revealRow(now[0]); }
   }
   show() { this.home(); if (this.app.state.panel === 'notes') this.scroll.focus({ preventScroll: true }); }
@@ -79,8 +79,12 @@ export class Roll extends View {
     if (h >= 10) this.text(g, n.w ? n.w.replace(/-$/, '') : noteName(n.n + shift, this.app.key), X + 4, y + h / 2 + 0.5, w - 6);
     if (w > 16) { g.fillStyle = '#141b2055'; g.fillRect(X + w - 4, y + 4, 1.5, h - 6); }
   }
-  /** the pitch a drum hit had in the song as composed (new hits: 60, the sound as it is) */
-  composed(o, n) { const q = this.app.first.pats.get(o.q.id); if (!this.came || this.came.q !== q) this.came = { q, at: new Map(q?.notes.map(m => [m.i, m.n])) }; return this.came.at.get(n.i) ?? 60; }
+  /** the pitch a drum hit had in the song as composed. A hit that is new in this loop: its own, where the song has this sound at this pitch somewhere, or 60, the sound as it is */
+  composed(o, n) {
+    const f = this.app.first, q = f.pats.get(o.q.id), name = m => `${this.rowOf(o, m)}/${m.n}`;
+    if (this.came?.f !== f || this.came.q !== q || this.came.t !== o.t.id) this.came = { f, q, t: o.t.id, at: new Map(q?.notes.map(m => [m.i, m.n])), all: new Set([...f.pats.values()].flatMap(k => k.track === o.t.id ? k.notes.map(name) : [])) };
+    return this.came.at.get(n.i) ?? (this.came.all.has(name(n)) ? n.n : 60);
+  }
   text(g, s, x, y, w) { g.font = `600 13px ${FONT}`; const c = this.clipText(g, s, w); if (c) { g.fillStyle = INK; g.fillText(c, x, y); } }
   /** what the other melodic instruments play at that time, in grey */
   others(g, o, l, r) {
@@ -211,8 +215,9 @@ export class Roll extends View {
   menuKey() { const { app } = this, o = this.open; if (!o || app.readOnly) return; const n = this.picked(o)[0], e = n ? this.spot(this.x(n.t) + 10, this.y(this.rowOf(o, n)) + this.rowH) : this.spot(this.gutter + 20, this.top + 10); app.menu(app.noteMenu(), e.clientX, e.clientY, null, true); }
   /** a note at the playhead, or behind the selected one, by key */
   insert() {
-    const { app } = this, o = this.open; if (!o || app.readOnly) return; const sel = this.picked(o), last = sel.at(-1), g = this.grid || 0.25, at = last ? last.t + (o.drums ? g : Math.max(last.l, g)) : app.within ?? 0, t = Math.max(Math.min(this.cell(o, at + g * 0.36), M.round(snapDown(o.base + o.q.len - 1e-3, g) - o.base)), 0);
-    this.add({ row: last ? this.rowOf(o, last) : o.drums ? this.drum : HIGH - this.usual(o) }, { beat: t + (o.drums ? g * 0.35 : 0) }); app.do.notes.tell();
+    const { app } = this, o = this.open; if (!o || app.readOnly) return; const sel = this.picked(o), last = sel.at(-1), g = this.grid || 0.25, at = last ? last.t + (o.drums ? g : Math.max(last.l, g)) : app.within ?? 0, row = last ? this.rowOf(o, last) : o.drums ? this.drum : HIGH - this.usual(o);
+    const well = b => this.grid ? b + g * 0.35 : b, t = Math.max(Math.min(this.cell(o, well(at)), M.round(snapDown(o.base + o.q.len - 1e-3, g) - o.base)), 0);   // well inside the step, whatever a rounded third of a beat has lost
+    if (o.q.notes.some(n => this.rowOf(o, n) === row && Math.abs(n.t - t) < g / 2 - 1e-3)) return app.say(o.drums ? 'There is a hit here already' : 'There is a note here already'); this.add({ row }, { beat: well(t) }); app.do.notes.tell();
   }
 
   // ---- keys: from note to note

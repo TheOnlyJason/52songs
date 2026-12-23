@@ -18,7 +18,7 @@ node --test studio/test/files.test.mjs          # MIDI and zip
 node --test studio/test/sonicpi.test.mjs        # the exported script, played by a real Sonic Pi (tools/setup_audio.sh first) and compared note by note; FULL=1: every kind of edit alone
 node studio/test/ui.cjs blocks                  # real mouse, keys and touch in Chromium, one part at a time (three at once are fine); ALL=1 prints every check:
                                                 # firsts tries blocks arrange notes drawing keys places shared page arriving playing holding
-                                                # saving versions offline away files phone thumbs fingers sideways
+                                                # saving versions offline away files odds phone thumbs fingers sideways
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors

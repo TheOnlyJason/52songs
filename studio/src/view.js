@@ -146,10 +146,10 @@ export class View {
   }
   /** give up the drag in progress (Escape, a second finger) */
   stop() { if (!this.drag) return false; const g = this.drag; this.drag = null; g.cancel?.(); this.redraw(); return true; }
-  /** scroll along while dragging near an edge, if that is where the drag is going. Notes or blocks in hand have to go a little way and stay there a moment: who takes the highest note one row up, or the last block one bar on, does not want to travel */
+  /** scroll along while dragging near an edge, if that is where the drag is going. Notes, blocks or the end of a loop in hand have to go a little way and stay there a moment: who takes the highest note one row up, or the last block one bar on, does not want to travel */
   push() {
     const p = this.last, q = this.start, d = this.drag; if (!d || !p || d.still) return; const now = performance.now(), ticks = Math.min(now - (this.pushed || now), 50) / 16.7; this.pushed = now;   // as fast on a quick screen as on a slow one
-    const s = this.scroll, l = s.scrollLeft, t = s.scrollTop, held = d.which || d.ids, m = held && !p.touch ? 16 : 28, k = held || p.touch ? 0.12 : 0.22, top = p.touch ? 5 : 9;
+    const s = this.scroll, l = s.scrollLeft, t = s.scrollTop, held = d.which || d.ids || /^(end|new)$/.test(d.kind), m = held && !p.touch ? 16 : 28, k = held || p.touch ? 0.12 : 0.22, top = p.touch ? 5 : 9;
     const go = (way, by, slow = 1) => { const v = (this.part[way] || 0) + Math.sign(by) * Math.min(Math.abs(by) * k, top) * ticks * slow, n = Math.trunc(v); this.part[way] = v - n; s[way] += n; };   // whole pixels; what is left over counts for the next step
     let L = this.gutter + m, R = this.W - m, T = this.top + 14, B = this.H - this.bottom - 14;
     if (held) { const far = this.slow < 1 ? Math.max(2.2 * this.rowH, 24) : 24; L = Math.max(Math.min(L, q.x - 24), this.gutter - 4); R = Math.min(Math.max(R, q.x + 24), this.W - 8); T = Math.max(Math.min(T, q.y - far), 4); B = Math.min(Math.max(B, q.y + far), this.H - 4); }
