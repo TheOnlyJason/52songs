@@ -41,17 +41,17 @@ export function carried(p, it, sel = {}) {
       const by = up * (it.db || STEP[it.size] || 3), f = 10 ** (by / 20); if (notes) { const q = M.velocity(p, sel.pattern, sel.notes, v => v * f), v = (r, i) => M.index(r).pats.get(sel.pattern).notes.find(k => k.i === i).v ?? 1, got = reached(sel.notes.map(i => [v(p, i), v(q, i)]), by), what = n(sel.notes.length, who[0].kind === 'drums' ? 'hit' : 'note'); return got === null ? same(`${what}: as loud as it goes`) : done(q, `${what}: ${got}${shared}`); }
       if (blocks) { const q = M.setClips(p, chosen, c => ({ ...c, g: M.round(clamp((c.g ?? 1) * f, 0, Math.max(TOP, c.g ?? 1))) })), g = (r, id) => M.index(r).clips.get(id).g ?? 1, got = reached(chosen.map(id => [g(p, id), g(q, id)]), by), what = `${n(chosen.length, 'block')} of ${name}`; return got === null ? same(`${what}: as loud as it goes`) : done(q, `${what}: ${got}`); }
       if (every && bars === 'all') { const g = fader(p.mix?.vol ?? 1, by, 'The whole song', ''); return g.said ? same(g.said) : done(setChannel(p, MIX, { vol: g.after }), g.text); } if (who.length === 1 && bars === 'all') { const [t] = who, g = fader(t.vol ?? 1, by, t.name, ''); return g.said ? same(g.said) : done(M.setTrack(p, t.id, { vol: g.after }), g.text); }
-      return ops({ op: 'level', tracks: every ? 'all' : who.map(t => `#${t.id}`), bars, db: by });
+      const r = ops({ op: 'level', tracks: every ? 'all' : who.map(t => `#${t.id}`), bars, db: by }); return r?.said ? same(`${name}: ${by > 0 ? 'as loud as it goes there' : 'silent there already'}`) : r;
     }
-    case 'tempo': { const f = 1 + (RUSH[it.size] || 0.06), to = it.bpm || (it.by ? p.bpm + (it.dir === 'faster' ? it.by : -it.by) : Math.round(it.dir === 'faster' ? Math.max(p.bpm * f, p.bpm + 1) : Math.min(p.bpm / f, p.bpm - 1))); return to < 40 || to > 260 ? same('The tempo can be 40 to 260 beats per minute') : done(M.setSong(p, { bpm: to }), `Tempo: ${p.bpm} to ${to} BPM`); }
+    case 'tempo': { const f = 1 + (RUSH[it.size] || 0.06), to = it.bpm || (it.by ? p.bpm + (it.dir === 'faster' ? it.by : -it.by) : Math.round(it.dir === 'faster' ? Math.max(p.bpm * f, p.bpm + 1) : Math.min(p.bpm / f, p.bpm - 1))); return to < 40 || to > 260 ? same('The tempo can be 40 to 260 beats per minute') : to === p.bpm ? same(`The tempo is ${to} BPM already`) : done(M.setSong(p, { bpm: to }), `Tempo: ${p.bpm} to ${to} BPM`); }
     case 'mute': case 'unmute': {
       const on = it.act === 'mute'; if (notes) return null; if (blocks) return done(M.setClips(p, chosen, { mute: on }), `${n(chosen.length, 'block')} of ${name}: ${on ? 'muted' : 'no longer muted'}`);
-      if (!on && bars === 'all') { const quiet = who.filter(t => t.mute); return quiet.length ? done(quiet.reduce((q, t) => M.setTrack(q, t.id, { mute: false }), p), `${quiet.map(t => t.name).join(', ')}: no longer muted`) : same(every ? 'Nothing is muted' : `${name}: not muted`); } return ops({ op: 'mute', tracks: who.map(t => `#${t.id}`), bars, on });
+      if (!on && bars === 'all') return heardAgain(p, who, every ? 'Nothing is muted' : `${name}: not muted`); return ops({ op: 'mute', tracks: who.map(t => `#${t.id}`), bars, on });
     }
-    case 'solo': { if (it.where !== 'song') { const others = p.tracks.filter(t => !who.includes(t)).map(t => `#${t.id}`); return !bars || !others.length ? null : alone(p, others, bars, name); } return done(p.tracks.reduce((q, t) => Boolean(t.solo) === who.includes(t) ? q : M.setTrack(q, t.id, { solo: who.includes(t) }), p), `Only ${name} can be heard now`); }
+    case 'solo': { if (it.where !== 'song') { const others = p.tracks.filter(t => !who.includes(t)).map(t => `#${t.id}`); return !bars || !others.length ? null : alone(p, others, bars, name); } return done(p.tracks.reduce((q, t) => Boolean(t.solo) === who.includes(t) && !(t.mute && who.includes(t)) ? q : M.setTrack(q, t.id, { solo: who.includes(t), ...(who.includes(t) ? { mute: false } : {}) }), p), `Only ${name} can be heard now`); }
     case 'unsolo': return p.tracks.some(t => t.solo) ? done(p.tracks.reduce((q, t) => t.solo ? M.setTrack(q, t.id, { solo: false }) : q, p), 'All instruments can be heard again') : same('Nothing is on solo');
     case 'pitch': {
-      const by = it.semitones; if ((notes || blocks) && who.some(t => t.kind !== 'notes') && !(every && who.some(t => t.kind === 'notes'))) return null; if (notes) return done(M.pitchNotes(p, sel.pattern, sel.notes, v => v + by), `${n(sel.notes.length, 'note')}: ${M.step(by)}${shared}`); if (blocks) return done(M.transposeClips(p, chosen, by), `${n(chosen.length, 'block')} of ${name}: ${M.step(by)}`);
+      const by = it.semitones; if ((notes || blocks) && who.some(t => t.kind !== 'notes') && !(every && who.some(t => t.kind === 'notes'))) return null; if (notes) { const q = M.pitchNotes(p, sel.pattern, sel.notes, v => v + by), at = (r, i) => M.index(r).pats.get(sel.pattern).notes.find(k => k.i === i).n, short = sel.notes.filter(i => at(q, i) - at(p, i) !== by).length, what = n(sel.notes.length, 'note'); return q === p ? same(`${what}: as far as they go`) : done(q, `${what}: ${M.step(by)}${short ? `, ${short} of them only as far as they go` : ''}${shared}`); } if (blocks) return done(M.transposeClips(p, chosen, by), `${n(chosen.length, 'block')} of ${name}: ${M.step(by)}`);
       if (every && bars === 'all') return Math.abs(by) > 12 ? null : ops({ op: 'key', by }); const l = who.filter(t => t.kind === 'notes'); return !l.length || (!every && l.length < who.length) ? null : ops({ op: 'transpose', tracks: l.map(t => `#${t.id}`), bars, by });
     }
     case 'repeat': { if (it.what !== 'selection') return ops({ op: 'repeat_section', section: it.what }); if (sel.kind === 'section') return ops({ op: 'repeat_section', section: sel.section }); if (!blocks) return null; const [q, made] = M.duplicateClips(p, sel.ids, M.spanOf(p, sel.ids)), under = M.beneath(q, made).length; return done(under ? M.clearBeneath(q, made) : q, `${n(sel.ids.length, 'block')} repeated right behind${under ? ', in place of what was there' : ''}`); }
@@ -61,9 +61,16 @@ export function carried(p, it, sel = {}) {
       return blocks ? done(M.removeClips(p, sel.ids), `${n(sel.ids.length, 'block')} removed`) : notes ? done(M.removeNotes(p, sel.pattern, sel.notes), `${n(sel.notes.length, 'note')} removed${shared}`) : null;
     }
     case 'reverb': { let q = p; const l = []; for (const t of who) { const r = roomier(q, M.index(q).tracks.get(t.id), it.dir, it.size); if (r.project) { q = r.project; l.push(r.text); } else if (who.length === 1) return r; } return done(q, `${l.join('; ')}${sel.kind && sel.kind !== 'track' ? ', in the whole song' : ''}`); }
-    case 'sound': return ops({ op: 'sound', track: `#${who[0].id}`, ...(it.row ? { row: it.row } : {}), sound: it.sound });
+    case 'sound': { const r = ops({ op: 'sound', track: `#${who[0].id}`, ...(it.row ? { row: it.row } : {}), sound: it.sound }); return r?.project && sel.kind && sel.kind !== 'track' ? { ...r, text: `${r.text}, in the whole song` } : r; }
     default: return null;
   }
+}
+/** an instrument can be silent as a whole, in some of its blocks, or in one drum of a kit */
+function heardAgain(p, who, already) {
+  let q = p; const names = []; for (const t of who) {
+    const was = q; if (t.mute) q = M.setTrack(q, t.id, { mute: false }); const muted = (M.index(q).lanes.get(t.id) || []).filter(c => c.mute).map(c => c.id); if (muted.length) q = M.setClips(q, muted, { mute: false });
+    if (t.kind === 'drums') t.rows.forEach((_, row) => { if (rowSettings(M.index(q).tracks.get(t.id), row).mute) q = setRow(q, t.id, row, { mute: false }); }); if (q !== was) names.push(t.name);
+  } return names.length ? { project: q, text: `${names.join(', ')}: no longer muted` } : same(already);
 }
 /** "Only the drums in the bridge": the others are silent there, whether or not each of them plays there */
 function alone(p, others, bars, name) {

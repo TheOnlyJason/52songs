@@ -221,8 +221,8 @@ export const OPS = {
   level(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Map(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.set(t.name, [...(full.get(t.name) || []), 20 * Math.log10(y / v)]); return y; };
     if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1, t) }); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
-    const got = r => { const a = short(Math.round(Math.min(...r) * 10) / 10), b = short(Math.round(Math.max(...r) * 10) / 10); return `${a === b ? a : `${a} to ${b}`} dB`; };
-    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${top ? ` (${listed([...full].map(([name, r]) => `${l.length > 1 ? `${name} ` : ''}only ${got(r)}${l.length > 1 ? '' : ' in places that have no more room'}`))}: the fader ends there)` : ''}`, spans, top };
+    const got = r => { const [a, b] = [Math.min(...r), Math.max(...r)].map(v => String(Math.abs(Math.round(v * 10) / 10))); return `${a === b ? a : `${a} to ${b}`} dB`; };
+    return { p: q, text: `${who(l)}, ${where(p, spans)}: ${louder(db)}${top ? ` (${listed([...full].map(([name, r]) => `${l.length > 1 ? `${name} ` : ''}only ${got(r)} in places that have no more room`))}: the fader ends there)` : ''}`, spans, top };
   },
   fade(p, o) {
     const l = tracksNamed(p, o.tracks ?? o.track), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), a = number({ db: 0, ...o }, 'db', -40, 12, 'decibels at the beginning'), b = number({ to_db: 0, ...o }, 'to_db', -40, 12, 'decibels at the end'); if (a === b) say('"db" (at the beginning) and "to_db" (at the end) are the same: use "level"');
