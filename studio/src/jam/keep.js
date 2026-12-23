@@ -1,22 +1,15 @@
-// What stays of a jam: everything that was played, the strongest moments of it, and a song made from any stretch. Pure.
 // A chapter is a stretch with one count of beats: {bpm, one, bar, per, key, came, end, you: [{b, n, v, l, s: sound}], band: [{who, b, n, v, l, x?}], marks: [{b, kind}], moves: [{b, kind, to}], heat: [[b, value]], laid: [[b, seconds]]}
 import { emptySong, prepare } from '../model.js';
 import { keyName } from './ear.js';
 import { BAND, DRUMS, SAMPLES, SCALE, yours } from './kit.js';
 const mod = (a, n) => ((a % n) + n) % n, R = x => Math.round(x * 1e4) / 1e4, COLOR = { drums: '#d95d5d', bass: '#3fb68b', keys: '#5aa9e6', lead: '#e86a92', you: '#f2b134' };
 
-/** the chapter a jam is in. sounds: [[seconds, sound]] what the person played with, from when on */
 export function chapterOf(jam, sounds = []) {
   if (!jam.clock || !jam.key || !jam.log.length) return null; const from = jam.since ?? -Infinity, end = jam.beatOf(jam.now), soundAt = t => sounds.findLast(s => s[0] <= t)?.[1] || 'electric', laid = jam.laidAll || jam.clock.laid, whole = laid.filter(l => l[0] >= jam.came), a = whole[0], z = whole.at(-1); if (!a || z[0] - a[0] < 4) return null;
   return { bpm: 60 * (z[0] - a[0]) / (z[1] - a[1]), one: jam.one, bar: jam.bar, per: jam.per, key: jam.key, came: jam.came, end, t: a[1], you: jam.notes.filter(m => m.b !== null && m.t >= from).map(m => ({ b: m.b, n: m.n, v: m.v, l: m.l, t: m.t, s: soundAt(m.t) })), band: jam.log.filter(m => m.t >= from && m.b <= end + 0.01), marks: jam.marks.filter(m => m.t >= from), moves: jam.boss.done.map(d => ({ ...d })), heat: jam.heats || [], laid };
 }
 const NAMES = { down: 'Breakdown', drums: 'Drums', build: 'Build', drop: 'Drop', break: 'Stop', solo: 'Solo', trade: 'Trading phrases', all: 'Everybody', chord: 'New chord' };
-/** why this stretch: words for the person, the weightiest first */
 const WHY = { nod: 'You said this was nice', drop: 'The drop', trade: 'You and the lead trade phrases', solo: 'The solo', hot: 'You played hardest here', full: 'Everybody together' };
-/**
- * the strongest stretches of a chapter, best first: [{from, to: beats, why: [words], score, seconds}]. bars: how long they are
- * What counts: that the person said so; a drop, a trade, a solo; how hard they played against the rest of the jam; everybody playing; nobody waiting or searching.
- */
 export function moments(c, { bars = 8, most = 4 } = {}) {
   const { bar, one } = c, len = bars * bar, first = Math.ceil((c.came - one) / bar) * bar + one, out = [], last = Math.floor((c.end - one) / bar) * bar + one; if (last - first < 2 * bar) return []; const size = Math.min(len, last - first), step = Math.max(bar, 1), loud = (l, a, z) => { let v = 0; for (const m of l) if (m.b >= a - 0.1 && m.b < z - 0.1) v += m.v; return v / (z - a); };
   const usual = loud(c.you, first, last) || 1, near = (kind, a, z) => c.marks.filter(m => m.kind === kind && m.b > a && m.b <= z).length;
@@ -29,12 +22,10 @@ export function moments(c, { bars = 8, most = 4 } = {}) {
   }
   const kept = []; for (const m of out.sort((x, y) => y.score - x.score)) { if (kept.length >= most) break; if (kept.some(k => m.from < k.to - size * 0.25 && k.from < m.to - size * 0.25)) continue; kept.push(m); } if (kept.length && !kept[0].why.length) kept[0].why = ['The fullest part']; for (const m of kept) if (!m.why.length) m.why = ['Steady groove']; return kept;
 }
-/** sections of a stretch, from what was asked for and dared */
 function sections(c, from, to) {
   const cuts = [{ t: 0, name: 'Groove' }]; for (const m of c.moves) { if (m.b < from - 0.01 || m.b >= to - 0.01 || !NAMES[m.kind] || m.kind === 'chord' || m.kind === 'all') continue; const t = m.b - from; if (t === cuts.at(-1).t) cuts.at(-1).name = NAMES[m.kind]; else cuts.push({ t, name: NAMES[m.kind] }); const back = m.to; if (back && back < to - 0.01) cuts.push({ t: back - from, name: m.kind === 'build' || m.kind === 'drop' ? 'Drop' : 'Groove' }); }
   cuts.sort((a, b) => a.t - b.t); const l = cuts.filter((x, i) => i === cuts.length - 1 || cuts[i + 1].t > x.t), n = {}; for (const x of l) n[x.name] = (n[x.name] || 0) + 1; const k = {}; return l.map((x, i) => { k[x.name] = (k[x.name] || 0) + 1; return { name: n[x.name] > 1 ? `${x.name} ${k[x.name]}` : x.name, t: x.t, len: (l[i + 1]?.t ?? to - from) - x.t }; });
 }
-/** a song in the studio's format: these beats of a chapter, every player and every sound of the person as an instrument, in loops of four bars. tidy: 0 as it was played … 1 exactly on the grid */
 export function songOf(c, { from, to, title = 'My jam', week, tidy = 0 } = {}) {
   const { bar } = c, len = R(to - from), key = keyName(c.key), song = emptySong({ title, bpm: Math.round(c.bpm * 100) / 100, key, bar, meter: `${bar}/4 (bar = ${bar} beats)`, bars: Math.ceil(len / bar), ...(week ? { week } : {}) }), piece = 4 * bar, tracks = [], patterns = [], clips = [];
   const lane = (id, track, notes) => {
@@ -46,5 +37,4 @@ export function songOf(c, { from, to, title = 'My jam', week, tidy = 0 } = {}) {
   for (const who of ['lead', 'keys', 'bass', 'drums']) lane(who, { ...BAND[who], color: COLOR[who] }, c.band.filter(m => m.who === who && m.b >= from - 0.01 && m.b < to - 0.01).map(m => ({ ...into(m), ...(m.x ? { x: DRUMS.indexOf(m.x) } : {}) })));
   return prepare({ ...song, length: Math.ceil(len / bar) * bar, sections: sections(c, from, to), samples: SAMPLES, scale: SCALE, tracks, patterns, clips });
 }
-/** the notes of a stretch to be played again on the stage: [{t: seconds from its beginning, who | sound, n, v, d, x?, up?, over?}] */
 export function again(c, from, to) { const p = 60 / c.bpm, out = []; for (const m of c.band) if (m.b >= from - 0.01 && m.b < to - 0.01) out.push({ ...m, t: Math.max(m.b - from, 0) * p, d: Math.min(m.l, to - m.b) * p }); for (const m of c.you) if (m.b >= from - 0.12 && m.b < to - 0.12) out.push({ sound: m.s, n: m.n, v: m.v, t: Math.max(m.b - from, 0) * p, d: Math.min(m.l, to - m.b) * p }); return out.sort((a, b) => a.t - b.t); }

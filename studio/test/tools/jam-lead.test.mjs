@@ -1,4 +1,3 @@
-// Live Jam without a page, part three: what the person asks for, what the band dares by itself, and what the lead makes of the person's phrase.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { together } from './jam-try.mjs';
@@ -6,7 +5,6 @@ import { NAMES, TEMPO, RIFFS } from './jam-players.mjs';
 import { ORDERS, understood } from '../../src/jam/leader.js';
 import { TWISTS, answer, solo } from '../../src/jam/solo.js';
 const mod = (a, n) => ((a % n) + n) % n;
-/** play, and ask for things: [[seconds, what]]; returns the asks with the beat they were made and the beat they happen */
 const steer = (n, asks, seconds, o = {}) => { const got = [], ups = [], left = [...asks], R = together(n, { loose: 0.015, seed: 3, seconds, ...o }, { each(j, now) { while (left.length && now >= left[0][0]) { const [t, what] = left.shift(); got.push({ what, t, b: j.beatOf(now), at: j.ask(what) }); } for (const l of j.looks) if (!ups.includes(l)) ups.push(l); } }); return { ...R, got, ups }; };
 const count = (R, who, a, z, f = () => true) => R.out.filter(e => e.who === who && e.b >= a - 0.01 && e.b < z - 0.01 && f(e)).length;
 

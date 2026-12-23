@@ -1,4 +1,3 @@
-// Live Jam: a band that hears you. README.md in this folder says how it works.
 import { icon } from '../ui.js';
 export function install(app) {
   let stand = null, stage = null;

@@ -1,4 +1,3 @@
-// Live Jam without a page, part four: what is kept. The strongest moments, and a song made from them that plays what was played.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { together } from './jam-try.mjs';

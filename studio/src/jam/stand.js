@@ -1,4 +1,3 @@
-// The sound of a jam: an engine of its own in a sound context made for playing live. The person's notes sound at once, the band's at the time they were planned for.
 import { Engine, STOPS } from '../engine.js';
 import { Session, SOON } from '../session.js';
 import { noteLayers } from '../compile.js';
@@ -25,30 +24,21 @@ export class Stand {
     })();
   }
   open() { const e = this.engine; this.session = new Session(this.project, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(Object.fromEntries(this.project.tracks.map(t => [t.id, t.vol ?? 1])))); }
-  /** seconds on the clock the notes are timed by */
   now() { return this.engine.now(); }
-  /** the time of a key press or touch on that clock */
   at(event) { const gap = (performance.now() - event.timeStamp) / 1000; return this.now() - (gap > 0 && gap < 0.3 ? gap : 0); }
-  /** how much later than planned a sound leaves the loudspeaker */
   get latency() { return !this.ctx ? 0 : STOPS ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0.03; }
-  /** the lead over the clock that planned notes need here */
   get lead() { return this.engine.lead(); }
 
   send(track, note, t, bpm, glide) {
     const { layers } = noteLayers({ ...this.project, bpm }, this.tracks.get(track), note), ids = [], e = this.engine; if (glide) for (const la of layers) { const to = la.a.note; la.a.note = to + glide.up; la.ctl.push({ dt: 0, a: { note: to, note_slide: glide.over } }); }
     for (const [dt, m] of this.session.note({ track, unit: -1, layers })) { e.send(m, t + dt); for (const x of m) if (x[0] === '/s_new') ids.push(x[2]); } return ids;
   }
-  /** one note of the band: {who, t, n, v, d: seconds, x?: drum, up?, over?} */
   play(m) { if (!this.session) return; const x = m.x ? DRUMS.indexOf(m.x) : 0; this.send(m.who, { t: 0, n: m.n, l: m.d, v: m.v, ...(x > 0 ? { x } : {}) }, m.t, 60, m.up ? { up: m.up, over: m.over * (m.p || 0.5) } : null); }
-  /** a note of an earlier moment: the band's, or the person's with the sound it had */
   replay(m) { if (!this.session) return; if (m.sound) this.send(`you-${m.sound}`, { t: 0, n: m.n, l: m.d, v: m.v }, m.t, 60); else this.play(m); }
-  /** a key goes down: heard at once */
   press(n, v) { if (!this.session) return; this.release(n); const t = this.now(); this.held.set(n, { t, ids: this.send(`you-${this.sound}`, { t: 0, n, l: 8, v }, t, 60) }); }
   release(n) { const h = this.held.get(n); if (!h) return; this.held.delete(n); this.engine.send(h.ids.map(id => ['/n_set', id, 'amp_slide', 0.09, 'amp', 0]), Math.max(this.now(), h.t + SOON)); }
   releaseAll() { for (const n of [...this.held.keys()]) this.release(n); }
-  /** one instrument of the band louder or softer: 0 silent */
   fade(track, level, seconds = 0.05, at) { if (this.session) this.engine.send([['/n_set', this.session.strips.get(track), 'amp_slide', seconds, 'amp', level * (this.tracks.get(track).vol ?? 1)]], at); }
-  /** everything ends: what sounds and what is on its way */
   async hush(seconds = 0.12) { const s = this.session, e = this.engine; if (!s) return; this.session = null; this.held.clear(); e.send(s.fade(seconds)); const end = () => e.send(s.close()); await e.sc.purge(); e.send(s.fade(seconds)); setTimeout(end, seconds * 1000 + 60); setTimeout(end, 1000); this.open(); }
   /** the browser took the sound away (a call, a locked screen): ask for it back; only from a key, a click or a touch */
   get silent() { return Boolean(this.ctx) && this.ctx.state !== 'running'; }

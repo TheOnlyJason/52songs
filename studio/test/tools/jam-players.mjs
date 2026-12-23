@@ -1,9 +1,7 @@
-// People to try the band on, made up: riffs in many shapes, played loosely, drifting, louder and softer, with mistakes and pauses.
 //   for (const e of play(riff, {bpm, loose, drift, ...})) -> {t, n, v, len, beat}      seconds, pitch, level, seconds held, the beat it was meant for
 /** seconds that do not depend on the run */
 export const dice = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export const bell = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-/** key: pitch classes a listener would name; bar: beats; notes: [beat, pitch or [pitches], length, level?] */
 export const RIFFS = {
   minorWalk: { key: 'A minor', len: 8, bar: 4, notes: [[0, 57, 1], [1, 60, 0.5], [1.5, 62, 0.5], [2, 64, 1.5], [3.5, 62, 0.5], [4, 60, 1], [5, 57, 0.5], [5.5, 55, 0.5], [6, 57, 2]] },
   funk: { key: 'E minor', len: 4, bar: 4, notes: [[0, 52, 0.25, 1], [0.75, 52, 0.25], [1.5, 55, 0.5], [2.25, 57, 0.25], [2.75, 55, 0.25], [3, 52, 0.5, 0.9], [3.5, 50, 0.5]] },
@@ -24,7 +22,6 @@ export const RIFFS = {
 };
 export const NAMES = Object.keys(RIFFS), TEMPO = { minorWalk: 92, funk: 104, chordsPop: 118, quarters: 128, slowChords: 74, sixteenths: 86, shuffle: 112, offbeat: 140, tresillo: 96, waltz: 144, seven: 126, five: 110, pickup: 100, sparse: 82, boogie: 132, longLine: 88 };
 /**
- * A person playing a riff over and over: a generator of notes in the order of time, that can be told what the band does: next({t, p}) = the band has a beat at t, p seconds apart.
  *   loose: seconds the notes are off (standard deviation) · drift: 'none' | 'wander' | 'faster' | 'slower' · listens: 0 (goes their own way) to 1, how much they go with the band
  *   level(beat) -> times louder, thin(beat) -> 0..1 share of notes left out, slips: share of wrong notes, rest: [[from, to]] beats without playing, vary: share of notes changed on each round
  */
@@ -32,7 +29,6 @@ export function person(riff, { bpm, loose = 0.015, drift = 'none', listens = 0.1
   const r = dice(seed), R = typeof riff === 'string' ? RIFFS[riff] : riff, p0 = 60 / (bpm || TEMPO[riff] || 100), list = [...R.notes].sort((a, b) => a[0] - b[0]); let beat = R.start || 0, i = list.findIndex(n => n[0] >= beat - 1e-6), round = 0, now = 0.5, at = beat, p = p0, away = 0; const beats = [];
   const go = to => { while (at < to - 1e-9) { const step = Math.min(to - at, Math.floor(at + 1e-9) + 1 - at); if (Math.abs(at - Math.round(at)) < 1e-6) { beats.push([Math.round(at), now]); if (drift === 'wander') p = Math.min(Math.max(p * (1 + 0.004 * bell(r)), p0 * 0.92), p0 * 1.08); else if (drift === 'faster') p *= 1 - 0.0016; else if (drift === 'slower') p *= 1 + 0.0016; now += away * listens * 0.5; p *= 1 + away / p * listens * 0.12; away = 0; } now += step * p; at += step; } };
   return { beats, p: () => p, key: R.key, bar: R.bar, len: R.len, p0,
-    /** the next notes: all that come before `until`; band(t) -> seconds by which the band's beat is later than this person's at time t, or null */
     until(end, band) {
       const out = []; for (;;) {
         const n = list[i], target = round * R.len + n[0]; if (this.next === undefined) { go(target); this.next = now; } if (this.next >= end || this.next > seconds) break;
@@ -41,7 +37,6 @@ export function person(riff, { bpm, loose = 0.015, drift = 'none', listens = 0.1
       }
       return out.sort((a, b) => a.t - b.t);
     },
-    /** the time this person means by a beat (whole beats that have come) */
     time(b) { const k = beats.findIndex(x => x[0] === b); return k < 0 ? null : beats[k][1]; } };
 }
 

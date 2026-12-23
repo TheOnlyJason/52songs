@@ -1,7 +1,6 @@
 // node studio/test/tools/jam.cjs   the jam in a real browser with the real engine: a riff on the computer's keys, the band finds it; how soon a key sounds and how exactly the band's sounds come, measured in the sound itself
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 const start = async page => { await page.waitForFunction(() => window.studio?.booted, null, { timeout: 15000 }); await page.click('#rail [data-v=jam]'); await page.click('.jam-start'); await page.waitForFunction(() => studio.jam.stage?.jam, null, { timeout: 20000 }); };
-/** a loose player on the computer's keys, running in the page: [beat, key, beats] */
 const riff = (page, { bpm = 96, seconds, loose = 15, len = 8, notes = [[0, 'KeyN', 1], [1, 'KeyQ', 0.5], [1.5, 'KeyW', 0.5], [2, 'KeyE', 1.5], [3.5, 'KeyW', 0.5], [4, 'KeyQ', 1], [5, 'KeyN', 0.5], [5.5, 'KeyB', 0.5], [6, 'KeyN', 2]] }) => page.evaluate(o => {
   let a = 7; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, p = 60 / o.bpm, t0 = performance.now() + 200; window.mine = { t0, p }; const fire = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: 'x', bubbles: true, cancelable: true }));
   for (let k = 0; k * o.len * p < o.seconds; k++) for (const [b, code, l] of o.notes) { const at = t0 + (k * o.len + b) * p * 1000 + (r() + r() + r() - 1.5) * o.loose * 1.4; setTimeout(() => fire('keydown', code), at - performance.now()); setTimeout(() => fire('keyup', code), at + l * p * 850 - performance.now()); } }, { bpm, seconds, loose, len, notes });
@@ -9,7 +8,6 @@ module.exports = { start, riff, ok };
 if (require.main === module) (async () => {
   const wide = async () => {
     const t = await open({ width: 1366, height: 800 }), { page } = t; await start(page);
-    // the sound itself: how soon after the key, and are planned sounds where they were planned?
     const m = await page.evaluate(async () => {
       const g = studio.jam.stage, s = g.stand, { ctx } = s, wait = ms => new Promise(r => setTimeout(r, ms)); await ctx.audioWorklet.addModule('/tape-worklet.js'); const tape = new AudioWorkletNode(ctx, 'tape', { outputChannelCount: [2] }), parts = []; let first = 0; tape.port.onmessage = ({ data }) => { if (data.part) parts.push(data.part[0]); else first = data.first; }; s.out.connect(tape); tape.connect(ctx.destination); await wait(400);
       const keys = [], plan = []; for (let i = 0; i < 8; i++) { keys.push(ctx.currentTime); s.press(60 + i, 0.9); await wait(60); s.release(60 + i); await wait(330); }

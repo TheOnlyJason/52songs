@@ -1,11 +1,9 @@
-// Lets a made-up person (jam-players.mjs) play with the band, in the steps of a real page, and measures how well the band heard them.
 import { Jam } from '../../src/jam/jam.js';
 import { RIFFS, TEMPO, person } from './jam-players.mjs';
 import { parseKey } from '../../src/theory.js';
 export const AHEAD = 0.16, TICK = 0.025;
 const mid = a => { const s = a.filter(x => x !== null && Number.isFinite(x)).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; }, part = (a, q) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(Math.floor(s.length * q), s.length - 1)] : null; };
 export { mid, part };
-/** play for `seconds`; returns {jam, out: the band's notes, you: the person's notes, P} */
 export function together(riff, o = {}, more = {}) {
   const P = person(riff, { bpm: typeof riff === 'string' ? TEMPO[riff] : riff.bpm, ...o }), jam = new Jam({ seed: o.seed || 1 }), out = [], you = [], end = o.seconds || 40, ups = [];
   const band = t => { if (!jam.clock || !jam.on.drums) return null; const b = Math.round(jam.beatOf(t)), k = P.beats.findLast(x => x[1] <= t + 0.02); if (!k) return null; const d = jam.timeOf(b) - k[1], p = P.p(); return ((d + p / 2) % p + p) % p - p / 2; };
@@ -14,7 +12,6 @@ export function together(riff, o = {}, more = {}) {
   }
   return { jam, out, you, P, end };
 }
-/** the beat of the person at time t: beats as they mean them */
 export const meant = (P, t) => { const l = P.beats; let i = l.findIndex(x => x[1] > t); if (i < 1) return null; const [b, a] = l[i - 1], z = l[i][1]; return b + (t - a) / (z - a); };
 export function judge({ jam, out, you, P }) {
   const first = you[0]?.t ?? 0, hats = out.filter(e => e.who === 'drums'), start = hats[0]?.t, beats = [], place = []; for (const [b, t] of jam.clock?.laid || []) { if (b % 1 || b < jam.came) continue; const x = meant(P, t); if (x === null) continue; const near = Math.round(x * 2) / 2, gap = (x - near) * P.p() * 1000; beats.push(Math.abs(gap)); place.push([near % 1 === 0, b, x]); }

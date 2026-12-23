@@ -1,4 +1,3 @@
-// The best moments of what was jammed: hear one again, make it a song in the studio, or save it for FL Studio (MIDI and a sound file per instrument).
 import { again, moments, songOf } from './keep.js';
 import { keyName } from './ear.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }, clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -11,9 +10,7 @@ export async function filesOf(song, { onProgress, signal } = {}) {
   files.push({ name: 'Read me.txt', data: `${song.title}\r\n\r\nTempo: ${song.bpm} BPM\r\nKey: ${song.key}\r\nMeter: ${song.bar}/4\r\nLength: ${song.length / song.bar} bars\r\n\r\nIn FL Studio, set the project to this tempo first. Then drag the sound files into the Playlist, each on its own track, all at bar 1.\r\nThe .mid file has the notes of every instrument: File, Import, MIDI file.\r\n${silent ? '\r\nThis browser could not make the sound files. Chrome, Edge and Safari can.\r\n' : ''}` }); return { files, silent, name: `${base}.zip` };
 }
 export class Best {
-  /** host: where it is drawn; tell(text); stand; make(song): opens it in the studio, or null */
   constructor(host, { stand, tell, make, back }) { Object.assign(this, { host, stand, tell, make, back, reel: stand.reel ||= [] }); this.on = null; }
-  /** something was played: remember it. Returns whether there is anything to show */
   add(c, date = new Date()) { if (!c || !c.you.length || !moments(c).length) return false; this.reel.push({ c, date, name: `Jam ${this.reel.length + 1}` }); return true; }
   get any() { return this.reel.length > 0; }
   show() {
