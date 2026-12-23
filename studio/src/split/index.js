@@ -1,6 +1,7 @@
 import { icon } from '../ui.js';
 import { blobs } from '../blobs.js';
 import { index, setSong } from '../model.js';
+import { coarse } from '../view.js';
 import { newId } from '../rack/songs.js';
 import { PARTS, onGrid, placed, recorded, remix } from './place.js';
 import { hearing } from './hear.js';
@@ -11,7 +12,7 @@ const button = (label, run, props = {}) => { const { pic, ...more } = props, b =
 
 export function install(app) {
   const { hear, entries } = hearing(app); let panel = null; const show = () => { app.shell.show('split'); return panel; };
-  app.shell.side({ id: 'split', name: 'Stem separation', short: 'Split', icon: 'split', order: 70, open(host) { panel = new Panel(app, host, hear); return { hidden: () => panel.quiet() }; } });
+  app.shell.side({ id: 'split', name: 'Stem separation', short: 'Split', icon: 'split', order: 70, help: 'Takes a finished song apart into its stems, the separate parts: vocals, drums, bass and the rest. Put them in your song, save them as files, or make a remix project of them. Turn into notes, there and in the menu of a recording, writes down a melody, a bass or a beat.', open(host) { panel = new Panel(app, host, hear); return { hidden: () => panel.quiet() }; } });
   const recording = () => { const i = index(app.project), c = app.state.sel.size === 1 && i.clips.get([...app.state.sel][0]), t = c && i.tracks.get(i.pats.get(c.p).track); if (t?.kind !== 'audio') return null; const l = t.voices[i.pats.get(c.p).notes[0]?.x || 0]?.layers[0], s = l && app.project.samples[l.y.slice(1)]; return s?.src ? { src: s.src, name: i.pats.get(c.p).name, under: { week: app.state.week, id: c.id }, kind: { bass: 'bass', perc: 'drums', drums: 'drums' }[t.role] || 'auto' } : null; };
   app.adds.block.push(() => { const r = recording(); return r ? [{ label: 'Split into vocals, drums, bass and rest', run: async () => { const p = show(), bytes = await blobs.get(r.src); if (bytes) p.take(bytes.slice(0), r.name, r.under); else app.say('This recording is not on this device'); } }, ...entries(r)] : []; });
   app.split = { open: async (file, name = file.name) => show().take(file.arrayBuffer ? await file.arrayBuffer() : file, name) };
@@ -26,11 +27,11 @@ class Panel {
   clear() { this.quiet(); this.heard = null; for (const u of Object.values(this.result?.urls || {})) URL.revokeObjectURL(u); this.song = this.result = null; }
   start(trouble = '', first = false) {
     const had = this.host.contains(document.activeElement); this.asked++; this.clear(); const file = this.input = el('input', { type: 'file', accept: 'audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac', hidden: true, onchange: () => { if (file.files[0]) this.file(file.files[0]); file.value = ''; } });
-    this.draw(el('p', {}, 'Takes a finished song apart into vocals, drums, bass and the rest, so that you can remix or sample them.'), trouble && el('p', { className: 'trouble', role: 'alert' }, trouble),
-      el('div', { className: 'drop' }, button('Choose a song', () => file.click(), { className: 'main', id: 'split-choose' }), el('small', {}, 'or drop a file here: MP3, WAV, FLAC, M4A'), file),
+    this.draw(el('p', {}, 'Takes a finished song apart into its stems, the separate parts: vocals, drums, bass and the rest. You can remix or sample them.'), trouble && el('p', { className: 'trouble', role: 'alert' }, trouble),
+      el('div', { className: 'drop' }, button('Choose a song', () => file.click(), { className: 'main', id: 'split-choose' }), el('small', {}, `${coarse() ? '' : 'or drop a file here: '}MP3, WAV, FLAC, M4A`), file),
       el('p', { className: 'fine' }, 'It is done on this device. Your song is not sent anywhere.'), this.rights(), this.expect()); if (!first && (had || document.activeElement === document.body)) this.host.querySelector('#split-choose').focus({ preventScroll: true });
   }
-  rights() { return el('p', { className: 'fine' }, 'Songs of others belong to others: ask them before you publish what you make from theirs.'); }
+  rights() { return el('p', { className: 'fine' }, 'If the song is not yours, ask its owner before you publish anything made from it.'); }
   expect() {
     const d = el('details', {}, el('summary', {}, 'What to expect')); d.append(el('p', {}, 'A sung or rapped voice comes out best, then the bass. Drums and the rest keep traces of each other, and sound above 11 kHz (the air of cymbals) is shared out by estimate.'), el('p', {}, 'Good enough to sample, to practise with or to remix; alone and loud you will hear what is missing. A melody that is played, not sung, usually lands in the rest.'), el('p', {}, 'Notes are taken from one voice at a time: a beat, a bass line, a sung or whistled melody. Expect some wrong or missing ones, more where other instruments are loud.'), el('p', {}, 'Songs up to 7 minutes; of longer ones the first 7.')); return d;
   }

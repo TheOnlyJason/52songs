@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as M from '../../src/model.js';
-import { choices, guideOf, retimed } from '../../src/brain/guide.js';
+import { choices, guideOf, rekeyed, renamed, retimed } from '../../src/brain/guide.js';
 import { study } from '../../src/brain/study.js';
 import { Brain } from '../../src/brain/brain.js';
 
@@ -36,3 +36,7 @@ test('cut just after the first beat, or with silence in front: the same song', (
 test('the open song decides between half and double, and nothing else', () => { const [l, r] = play({ bpm: 90, per: 3, plan: FORM }); assert.ok(Math.abs(study(l, r, { like: 120 }).bpm - 90) < 0.1); const g = study(l, r, { like: 180 }); assert.ok(Math.abs(g.bpm - 180) < 0.2, String(g.bpm)); });
 test('counted at half the tempo and back', () => { const g = study(...play({ bpm: 120, per: 4, plan: FORM })), half = retimed(g, choices(g).find(b => b < g.bpm)); assert.ok(guideOf({ brain: { guide: half } })); assert.deepEqual(half.sections.map(s => [s.at, s.bars]).slice(0, 3), [[1, 4], [5, 4], [9, 4]]); assert.ok(choices(half).includes(g.bpm)); assert.deepEqual(retimed(half, g.bpm).sections.map(s => s.at), g.sections.map(s => s.at)); });
 test('what no tool could read is not kept', () => { let p = one; const b = new Brain({ get project() { return p; }, on() {}, edit(_, fn) { p = fn(p); return true; } }); assert.equal(b.setGuide({ v: 1, name: 'x' }), false); assert.equal(p, one); clearTimeout(b.diary.timer); });
+test('the person knows better: key, and which part is the hook', () => {
+  const g = study(...play({ bpm: 120, per: 4, plan: FORM })), was = g.hook.loud, other = renamed(g, 0, 'hook'); assert.deepEqual(other.sections.map(s => s.kind), ['hook', 'other', 'hook', 'other']); assert.ok(other.hook.loud < was - 4); assert.equal(other.sections[0].by, 'you'); assert.ok(guideOf({ brain: { guide: other } })); assert.equal(renamed(other, 1, 'hook').hook.loud, was); assert.equal(renamed(g, 0, 'intro').hook.loud, was);
+  assert.deepEqual([rekeyed(g, 'D minor').key, rekeyed(g, 'D minor').keyOther], ['D minor', null]);
+});
