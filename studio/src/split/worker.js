@@ -1,7 +1,6 @@
-// Takes a song through the networks piece by piece (core.js); the networks sit in workers of their own (net-worker.js), reached through ports.
 import { Splitting } from './core.js';
 import { find } from './find.js';
-const AHEAD = 2;   // pieces on their way at once: the networks go on while the last piece becomes sound
+const AHEAD = 2;   // the networks go on while the last piece becomes sound
 onmessage = ({ data: { left, right, want, ports, per, like } }) => {
   try {
     const s = new Splitting(left, right, want), waiting = new Map(); let sent = 0, done = 0;

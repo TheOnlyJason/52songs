@@ -13,6 +13,15 @@ Drop a song, get vocals, drums, bass and the rest as recordings on the timeline 
 | `notes.js`, `notes-worker.js` | one voice (a bass, a melody) into notes. Pure; the worker runs it beside the page |
 | `place.js` | the parts as recordings in a project, their first bar on a bar line. Pure |
 
+What the modules give each other:
+
+- `split({left, right}, {want, per, like, onProgress, signal})` in `run.js` uses up `left` and `right` and gives `{files: {name: WAV file, 16 bit}, scale, took, found}`; `want`: names of stems, or `backing` (all but the vocals).
+  `scale` is how much quieter the files are than the song. `onProgress({stage: 'load' | 'start' | 'split' | 'listen', done: 0..1, left: seconds or null})`.
+- `find(parts, {per, rate, like})` in `find.js`: parts are `Int16Array`s, left and right in turn; `per` beats of a bar; `like` a tempo to prefer when it fits as well. Gives `{tempo: {bpm, first, sure, steady, others} or null, bar, key: {key, sure, others} or
+  null, start}`; `first`, `bar` (where the first bar begins) and `start` (the first sound) in seconds, `sure` and `steady` 0 to 1, `others` what could be meant instead.
+- `follow(x, n, range, rate)` in `notes.js`: `x(i)` gives a sample. Gives `{pitch, level, r: 100}`, 100 values a second, MIDI numbers with fractions (0: none) and dB. `notes()` makes `{off, notes: [{at, len, n, v}]}` of it, in seconds.
+- `placed`, `noted` and `onGrid` in `place.js` take a project and give a new one, or a beat. `at` is the beat where the recording begins and may lie before the song; `under` is the block that the parts come from and that falls silent.
+
 ## The model
 
 Spleeter's four-stem model (Deezer; release v1.4.0; the paper in its repository puts source code and pretrained models under the MIT licence). `tools/studio_split.py` makes the page's files

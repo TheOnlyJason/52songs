@@ -1,4 +1,3 @@
-// Stem separation, the panel: choose a song, get its vocals, drums, bass and the rest as recordings in the timeline or as files. run.js does the work.
 import { icon } from '../ui.js';
 import { blobs } from '../blobs.js';
 import { index, setSong } from '../model.js';
@@ -13,10 +12,8 @@ const button = (label, run, props = {}) => { const { pic, ...more } = props, b =
 export function install(app) {
   let panel = null; const show = () => { app.shell.show('split'); return panel; };
   app.shell.side({ id: 'split', name: 'Stem separation', short: 'Split', icon: 'split', order: 70, open(host) { panel = new Panel(app, host, hear); return { hidden: () => panel.quiet() }; } });
-  /** the selected block, when it is a recording of the person's own */
   const recording = () => { const i = index(app.project), c = app.state.sel.size === 1 && i.clips.get([...app.state.sel][0]), t = c && i.tracks.get(i.pats.get(c.p).track); if (t?.kind !== 'audio') return null; const l = t.voices[i.pats.get(c.p).notes[0]?.x || 0]?.layers[0], s = l && app.project.samples[l.y.slice(1)]; return s?.src ? { src: s.src, name: i.pats.get(c.p).name, under: { week: app.state.week, id: c.id }, range: t.role === 'bass' ? 'bass' : t.role === 'perc' || t.role === 'drums' ? null : 'melody' } : null; };
   app.adds.block.push(() => { const r = recording(); return r ? [{ label: 'Split into vocals, drums, bass and rest', run: async () => { const p = show(), bytes = await blobs.get(r.src); if (bytes) p.take(bytes.slice(0), r.name, r.under); else app.say('This recording is not on this device'); } }, ...(r.range ? [{ label: VOICES[r.range].text, run: async () => { const bytes = await blobs.get(r.src); if (bytes) hear(bytes, r.range, r.name, p => { const c = r.under.week === app.state.week && index(p).clips.get(r.under.id); return c && { at: c.t - (c.off || 0), from: c.t, to: c.t + c.len }; }); else app.say('This recording is not on this device'); } }] : [])] : []; });
-  /** one voice of a recording as notes, in a new instrument. where(project) -> {at, from, to: beats, bpm?}, or null when its place is gone */
   let hearing = false; const hear = async (bytes, range, title, where) => {
     if (app.readOnly) return app.edit('', p => p); if (hearing) return app.say('Still listening to the last one'); hearing = true; const v = VOICES[range], week = app.state.week; app.say('Listening for notes…', null, 60000);
     try {
@@ -27,16 +24,15 @@ export function install(app) {
       if (!n) return app.say(`No clear ${range} was heard in this recording`, null, 9000); app.select([clip]); requestAnimationFrame(() => { const s = app.views.song; s?.show?.([clip]); s?.revealRow?.(s.rowOfClip(clip)); }); app.say(`${n} ${n === 1 ? 'note' : 'notes'} in a new instrument${cut ? ', from the first 7 minutes' : ''}. Mute the recording to hear them alone.`, { label: 'Undo', now: true, run: () => app.undo() });
     } catch (e) { console.warn(`split: ${e.stack || e}`); app.say('That did not work. Try again, or load the page again.', null, 9000); } finally { hearing = false; }
   };
-  app.split = { /** a File, or the bytes of one */ open: async (file, name = file.name) => show().take(file.arrayBuffer ? await file.arrayBuffer() : file, name) };
+  app.split = { open: async (file, name = file.name) => show().take(file.arrayBuffer ? await file.arrayBuffer() : file, name) };
 }
 
 class Panel {
   constructor(app, host, hear) { Object.assign(this, { app, host, hear, want: 'four', song: null, result: null, job: null, asked: 0 }); host.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); host.classList.add('over'); } }); host.addEventListener('dragleave', e => { if (!host.contains(e.relatedTarget)) host.classList.remove('over'); }); app.player.on(() => { if (app.player.playing) this.quiet(); }); host.addEventListener('drop', e => { host.classList.remove('over'); const all = e.dataTransfer.files, f = all[0]; if (!f) return; if (all.length > 1) app.say('One song at a time: the first of these files is taken'); e.preventDefault(); e.stopPropagation(); if (this.job) return app.say('One song at a time. Press Stop to choose another one.'); this.file(f); }); this.start('', true); }
   draw(...kids) { this.quiet(); this.host.replaceChildren(...kids.flat().filter(Boolean)); }
-  /** where the panel had the keyboard, it goes on having it */
+  // Redrawing the panel would otherwise throw the keyboard back to the start of the page.
   focus(e) { if (this.host.contains(document.activeElement) || document.activeElement === document.body) e?.focus({ preventScroll: true }); }
 
-  /** forget the song before: its sound stops, its files go */
   clear() { this.quiet(); this.heard = null; for (const u of Object.values(this.result?.urls || {})) URL.revokeObjectURL(u); this.song = this.result = null; }
   start(trouble = '', first = false) {
     const had = this.host.contains(document.activeElement); this.asked++; this.clear(); const file = this.input = el('input', { type: 'file', accept: 'audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac', hidden: true, onchange: () => { if (file.files[0]) this.file(file.files[0]); file.value = ''; } });
@@ -49,7 +45,6 @@ class Panel {
     const d = el('details', {}, el('summary', {}, 'What to expect')); d.append(el('p', {}, 'A sung or rapped voice comes out best, then the bass. Drums and the rest keep traces of each other, and sound above 11 kHz (the air of cymbals) is shared out by estimate.'), el('p', {}, 'Good enough to sample, to practise with or to remix; alone and loud you will hear what is missing. A melody that is played, not sung, usually lands in the rest.'), el('p', {}, 'Notes are taken from one voice at a time: a bass line, a sung or whistled melody. Expect some wrong or missing ones, more where other instruments are loud.'), el('p', {}, 'Songs up to 7 minutes; of longer ones the first 7.')); return d;
   }
   async file(f) { const mine = ++this.asked; this.draw(el('p', { role: 'status' }, 'Reading the file…')); let bytes; try { bytes = await f.arrayBuffer(); } catch { if (mine === this.asked) this.start('This file could not be read.'); return; } if (mine === this.asked) this.take(bytes, f.name.replace(/\.\w{1,5}$/, '')); }
-  /** under: the block of the timeline that this recording comes from, {week, id} */
   async take(bytes, name, under = null) {
     if (this.job) return this.app.say('One song at a time. Press Stop to choose another one.'); const title = name.slice(0, 60) || 'Song'; this.clear(); const mine = ++this.asked; this.draw(el('p', { role: 'status', tabIndex: -1 }, 'Reading the file…')); this.focus(this.host.firstChild);
     try {
@@ -75,9 +70,7 @@ class Panel {
     } catch (e) { this.job = null; if (e.name === 'AbortError') return this.ready(); console.warn(`split: ${e.stack || e}`); this.start(e.message === 'silent' ? 'There is no sound in this file.' : /did not arrive|fetch|network|load failed/i.test(e.message) ? 'Part of the tool did not arrive. Check the connection and try again.' : /memory|allocat/i.test(e.message) ? 'This device ran out of memory. Close other pages, or try a shorter piece.' : 'That did not work. Try again, or load the page again.'); }
   }
 
-  /** beats of a bar of the open song */
   per() { return Math.max(Math.round(this.app.project.bar), 1); }
-  /** the block this recording comes from, when it is still in the open song */
   source() { const u = this.song.under, { app } = this; return u && u.week === app.state.week && app.index.clips.get(u.id) || null; }
 
   done() {
@@ -87,12 +80,10 @@ class Panel {
     this.draw(el('h3', {}, title), el('p', { className: 'fine' }, `Split in ${about(r.took).replace('about ', '')}. Listen to the parts and choose which you want.`), el('ul', { className: 'parts' }, ...rows), this.facts(), this.source() ? el('p', { className: 'fine' }, 'They go right under the recording they come from, and that one is muted.') : this.grid(), el('p', { className: 'row' }, put, save), el('p', { className: 'row' }, ...[['bass', 'bass'], ['vocals', 'melody']].filter(([k]) => r.files[k]).map(([k, v]) => { const b = button(VOICES[v].text, async () => { b.disabled = true; try { await this.notes(k); } finally { b.disabled = false; } }); b.dataset.notes = k; return b; })), el('p', { className: 'row' }, button('Another song', () => this.start())), this.rights(), this.expect()); this.focus(put); none();
     if (!window.claude?.use) save.hidden = true;
   }
-  /** tempo and key, as far as they are clear */
   facts() {
     const f = this.result.found, t = f?.tempo, said = []; if (t) said.push(`${t.bpm} BPM${t.sure < 0.35 ? ' (not sure)' : ''}`); if (f?.key) said.push(`${f.key.key}${f.key.sure < 0.25 ? ` or ${f.key.others[0]}` : ''}`); if (!said.length) return el('p', { className: 'fine' }, 'No steady beat and no clear key were found.');
     return el('p', { className: 'tells' }, `Found: ${said.join(', ')}.`, t && t.steady < 0.5 ? el('small', {}, ' Its tempo moves, so not every bar will lie on the grid.') : '');
   }
-  /** where the parts go: from which bar, at whose tempo, and which beat of the recording is the first of a bar */
   grid() {
     const r = this.result, { app } = this, t = r.found?.tempo, now = app.project.bpm, bar = Math.floor((app.player.position ?? 0) / app.project.bar + 1e-6) + 1; this.where = el('input', { type: 'number', min: 1, max: 999, value: bar, id: 'split-bar', inputMode: 'numeric' });
     const where = el('label', { className: 'where' }, t ? 'First bar at bar' : 'From bar', this.where); if (!t) { this.how = null; return where; }
@@ -102,7 +93,6 @@ class Panel {
     return el('div', { className: 'grid' }, same ? el('p', { className: 'fine' }, 'That fits the tempo of your song.') : el('fieldset', {}, el('legend', {}, 'Tempo'), one('keep', `Keep the song at ${now} BPM`, el('small', {}, 'The recording runs at its own speed, beside the grid')), one('set', 'Set the song to ', pick, ' BPM', el('small', {}, 'The parts lie on the grid; the notes you have play at that tempo, too'))),
       el('div', { className: 'where' }, el('span', {}, 'First bar begins'), step(-1, 'minus', 'A beat earlier'), at, step(1, 'plus', 'A beat later')), where);
   }
-  /** plays one part; another one goes on at the same place */
   listen(k) {
     const was = this.heard, t = was?.a.currentTime || 0; if (was && !was.a.paused) { this.quiet(); if (was.k === k) return; } this.app.player.pause(); const a = was?.k === k ? was.a : new Audio(this.result.urls[k]), b = this.host.querySelector(`[data-part=${k}]`); if (a !== was?.a) a.currentTime = t; this.heard = { a, k };
     a.onended = () => { this.heard = null; this.mark(null); }; a.play().then(() => this.mark(k), () => this.app.say('This browser does not play it here. Put it in the song to hear it.')); b?.focus();
@@ -110,9 +100,7 @@ class Panel {
   mark(k) { for (const b of this.host.querySelectorAll('[data-part]')) { const on = b.dataset.part === k; b.innerHTML = icon(on ? 'pause' : 'play'); b.setAttribute('aria-label', `${on ? 'Pause' : 'Listen'}: ${PARTS[b.dataset.part].name}`); } }
   quiet() { if (this.heard) { this.heard.a.pause(); this.mark(null); } }
 
-  /** where the recording begins in the song: {at: beat, bpm} */
   spot(under) { const { app, how } = this, bpm = !under && how?.set ? how.bpm : app.project.bpm, bar = under ? 1 : Math.min(Math.max(Math.round(+this.where.value) || 1, 1), 999); return { bpm, at: under ? under.t : onGrid({ bar, bpm, per: app.project.bar, first: how?.first || 0, start: this.result.found?.start || 0 }) }; }
-  /** the bass, or what is sung, as notes, where its recording is or would be */
   notes(part) {
     const under = this.source(); if (this.song.under && !under && !this.where) return this.done(); const { at, bpm } = this.spot(under), set = !under && this.how?.set;
     return this.hear(this.result.files[part], part === 'bass' ? 'bass' : 'melody', this.song.title, () => under ? { at: under.t - (under.off || 0), from: under.t, to: under.t + under.len } : { at, ...(set ? { bpm } : {}) });
