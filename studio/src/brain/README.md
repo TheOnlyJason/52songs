@@ -145,10 +145,10 @@ How well it hears, a song of three minutes in about 5 s:
 ```js
 app.brain.hear(project, 3, { db: -14.2, tracks: { bass: -19.1 } })   // a tool that has listened (Mix Doctor) writes down the level of a section; more fields are welcome
 app.brain.measured(3)       // the same for section 3 as it is now; null: nobody listened, or it sounds different by now. After Undo it is there again
-app.brain.outstanding       // [{id, kind: 'look' | 'is', text: 'Chorus 1 is not fuller than Verse 1', bars: [35, 51], do?: {key: 'A minor'}}]
+app.brain.outstanding       // [{id, kind: 'look' | 'next' | 'is', text: 'Chorus 1 is not fuller than Verse 1', bars: [35, 51], do?: {key: 'A minor'}}]
 ```
 
-`look`: worth a look, the weightiest first (hook not fuller than its verse, no bass, no drums, nobody has the melody, empty bars, another key than the notes, something on solo or muted, the worst of `checks`); none on the two finished songs. `is`: what the song is made of.
+`look`: worth a look, the weightiest first (hook not fuller than its verse, no bass, no drums, nobody has the melody, empty bars, another key than the notes, something on solo or muted, the worst of `checks`); none on the two finished songs. `next`: a song of only one part, what it has and still lacks, in the words of Ghostwriter's Next. `is`: what the song is made of.
 The `look` items come in the order a listener would notice them: something on solo, empty bars, wrong notes, a hook without drums or tune, sections without bass, a hook that does not lift, muted instruments, then what only the tools go by (the key).
 
 ```js

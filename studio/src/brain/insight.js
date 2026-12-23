@@ -26,6 +26,13 @@ const marks = new WeakMap();
 export function soundMark(p, i) { let l = marks.get(p); if (!l) marks.set(p, l = []); return l[i] ??= markOf(p, i); }
 function markOf(p, i) { const s = p.sections[i], solo = p.tracks.some(t => t.solo); return hash(JSON.stringify([p.bpm, s.len, p.mix || 0, p.tracks.filter(t => !solo || t.solo).map(t => [t.id, setting(t), soundOf(t), notesIn(p, t, s)]).filter(x => x[3])])); }
 
+const THERE = [['tune', 'a melody', p => ['vocal', 'lead', 'backing'].includes(p)], ['chords', 'chords', p => ['chords', 'keys', 'pad', 'arp'].includes(p)], ['bass', 'a bass', p => p === 'bass'], ['drums', 'a beat', p => p === 'drums' || p === 'perc']];
+/** A song of one part has no chorus to judge. What helps there is what it has and what it lacks, in the words of Ghostwriter's Next. */
+function loop(f) {
+  const live = f.tracks.filter(t => !t.mute && t.plays.length), has = THERE.filter(([, , is]) => live.some(t => is(t.part))), not = THERE.filter(k => !has.includes(k)), last = Math.max(...live.flatMap(t => t.plays.map(x => x[1]))); if (!has.length) return [];
+  return [{ id: 'there', kind: 'next', weight: 0.5, text: `So far ${last === 1 ? 'one bar' : `${last} bars`} with ${list(has.map(k => k[1]))}` }, ...not.map(([id, name]) => ({ id: `missing:${id}`, kind: 'next', weight: 0.45, text: `Still without ${name}` })), { id: 'onepart', kind: 'next', weight: 0.4, text: 'Only one part: no verse and chorus yet' }];
+}
+
 /** Weighed by what a listener would notice first: missing instruments and holes before wrong notes, wrong notes before a hook that does not lift; what only the tools go by comes late. */
 export function standsOut(p, levels = null) {
   const f = facts(p), look = [], is = [], S = f.sections, bass = f.tracks.filter(t => t.part === 'bass' && !t.mute).map(t => t.id), beat = f.tracks.filter(t => t.part === 'drums' && !t.mute).map(t => t.id), tune = f.tracks.filter(t => t.part === 'vocal' || t.part === 'lead').map(t => t.id), add = (l, id, weight, text, more = {}) => l.push({ id, kind: l === look ? 'look' : 'is', weight, text, ...more }), has = (s, ids) => s.plays.some(t => ids.includes(t));
@@ -44,7 +51,8 @@ export function standsOut(p, levels = null) {
   if (full && S.some(s => s.energy < full.energy - 0.1)) { const v = verses[0], a = top && db(top), b = v && db(v); add(is, 'peak', 0.9, a !== null && a !== undefined && b !== null && b !== undefined && a - b >= 1 ? `${shortName(top)} is ${(a - b).toFixed(1)} dB louder than ${shortName(v)} (measured)` : `${shortName(full)} is the biggest moment, ${span(full)}`, { bars: full.bars }); }
   const out = new Map(); for (const c of f.chords) if (c.name && c.sure >= 0.7 && [...c.pcs].some(x => !key.pcs.has(x)) && !S.some(s => s.key && c.at >= s.from - EPS && c.at < s.to - EPS)) { const n = c.name.split('/')[0]; if (!out.has(n)) out.set(n, new Set()); out.get(n).add(Math.floor(c.at / f.bar + EPS) + 1); } if (!f.heard || f.heard.agrees) for (const [n, b] of [...out].sort((a, z) => z[1].size - a[1].size).slice(0, 2)) if (b.size > 1) add(is, `outside:${n}`, 0.4, `A chord from outside the key adds colour, nothing to mend: ${n} in ${bars([...b])}`, { bars: [[...b][0], [...b][0]] });
   for (const s of S) if (s.key) add(is, `moved:${s.id}`, 0.85, `${shortName(s)} is in ${s.key}`, { bars: s.bars }); const calm = S.length > 4 && S.filter(s => !['intro', 'outro'].includes(s.kind)).reduce((m, s) => s.energy < m.energy ? s : m); if (calm && calm.energy < 0.35) add(is, 'calm', 0.6, `The calmest moment is ${shortName(calm)}, ${span(calm)}`, { bars: calm.bars });
-  return [...look.sort((a, b) => b.weight - a.weight), ...is.sort((a, b) => b.weight - a.weight)];
+  const next = S.length === 1 ? loop(f) : [];
+  return [...look.sort((a, b) => b.weight - a.weight), ...next, ...is.sort((a, b) => b.weight - a.weight)];
 }
 
 export function snapshot(p) { return { bpm: p.bpm, key: p.key, sections: p.sections.map((s, i) => [`${s.i ?? i}/${s.k || 0}`, shortName(s), s.len]), tracks: Object.fromEntries(p.tracks.map(t => [t.id, [t.name, setting({ ...t, vol: 1, tr: 0 }), soundOf(t), t.mute ? 1 : 0, t.vol ?? 1, t.tr || 0, Object.fromEntries(p.sections.map((s, i) => [`${s.i ?? i}/${s.k || 0}`, notesIn({ ...p, tracks: p.tracks }, { ...t, mute: false }, s)]))]])) }; }
