@@ -46,10 +46,12 @@ export class Doctor {
     const { app } = this, project = this.build(steps); if (!project) { app.say('The song has changed too much for this. Check the mix again.'); return null; } this.known.set(project, { steps, after }); const take = this.propose(title, project, about); if (take && app.project !== project && !this.now) this.known.set(app.project, { steps, after }); this.follow(); return take;
   }
   build(steps) { let p = this.result.project; for (const s of steps) { const r = apply(p, s.ops); if (r.failed.length) return null; p = r.project; } return p; }
-  use(x) { if (!this.now) return this.app.say('The song has changed since this check. Check it again first.'); if (this.put(x.fix.title, [...this.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }], x.title)) this.hear(x); }
+  /** the keyboard stays in the panel, though the change opens a bar elsewhere */
+  hold(mine, id) { const { host } = this; if (mine && !host.contains(document.activeElement)) ([...host.querySelectorAll('.card')].find(c => c.dataset.card === id) || host).focus({ preventScroll: true }); }
+  use(x) { const mine = this.host?.contains(document.activeElement); if (!this.now) return this.app.say('The song has changed since this check. Check it again first.'); if (this.put(x.fix.title, [...this.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }], x.title)) this.hear(x); this.hold(mine, x.id); }
   back(k) {
-    const { app, steps } = this, s = steps[k], rest = steps.filter(q => q !== s); if (!this.now) return app.say('The song has changed since then. Undo takes back the last steps.');
-    this.put(`Taken back: ${s.title}`, rest);
+    const { app, steps } = this, s = steps[k], rest = steps.filter(q => q !== s), mine = this.host.contains(document.activeElement); if (!this.now) return app.say('The song has changed since then. Undo takes back the last steps.');
+    this.put(`Taken back: ${s.title}`, rest); this.hold(mine, s.id);
   }
   async everything() {
     const { app } = this, r = this.result; if (app.readOnly) return app.say('This is the original. Switch to My version to change it.'); if (!this.now || this.steps.length) return app.say('The song has changed since this check. Check it again first.'); this.together(); const halt = this.halt = new AbortController(); this.state = 'mending'; this.text = 'Working out what fits together'; this.at = undefined; this.draw(true);
@@ -97,7 +99,7 @@ export class Doctor {
     if (!found.length && !fixing) out.push(el('p', '', 'Nothing gets in the way of anything else in the parts that were checked. The numbers are below.'));
     const row = el('p', 'row'), fixable = open.filter(x => this.fix(x)).length; if (fixing) out.push(el('p', 'dim now', this.rest || 'Trying out fixes and measuring them')); if (fixable > 1 && !this.steps.length && this.now && !busy && !this.app.readOnly) { const b = button('Fix everything', () => this.everything(), 'main'); b.dataset.k = 'all'; row.append(b); } if (!busy) { const b = button('Check again', () => this.listen()); b.dataset.k = 'go'; row.append(b); } if (row.childNodes.length) out.push(row);
     const stale = el('p', 'warn stale', 'The song has changed since this check.'); stale.hidden = Boolean(this.now); out.push(stale);
-    if (this.steps.length && this.now) out.push(el('div', 'steps', el('p', 'dim', after ? 'In the song now, measured together:' : 'In the song now. Check again to measure them together:'), el('ul', '', ...this.steps.map((s, k) => { const b = button('Take back', () => this.back(k)); b.dataset.k = `back ${s.id} ${k}`; b.setAttribute('aria-label', `Take back: ${s.title}`); b.disabled = this.state === 'mending' || this.app.readOnly; return el('li', '', el('span', '', s.title), b); }))));
+    if (this.steps.length && this.now) out.push(el('div', 'applied', el('p', 'dim', after ? 'In the song now, measured together:' : 'In the song now. Check again to measure them together:'), el('ul', '', ...this.steps.map((s, k) => { const b = button('Take back', () => this.back(k)); b.dataset.k = `back ${s.id} ${k}`; b.setAttribute('aria-label', `Take back: ${s.title}`); b.disabled = this.state === 'mending' || this.app.readOnly; return el('li', '', el('span', '', s.title), b); }))));
     out.push(...found.map(x => this.card(x)), this.numbers()); return out;
   }
   card(x) {
