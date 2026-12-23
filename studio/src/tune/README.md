@@ -77,6 +77,8 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 
 `app.tune.finish(clip, x = 0.5)` ("Make it sit in the song") does it all in one step to undo: in tune, in time (`inTime`) and at a level about 3 dB in front of the band between 300 Hz and 5 kHz while the voice sings (`seat.js`; 12 seconds of the song are computed for it, not in Firefox, which says so). What sits already is left alone.
 
+The message after a recording offers it (`record/recorder.js`). The whole way in the page (`test/tools/tune-finish.cjs`: record, stop, one press; an artificial singer over week 1): 5 s after the stop, 12 of 12 notes in the key, 9 ms beside the beat instead of 80, 3 dB in front of the band.
+
 Measured (`test/tools/tune-singer.test.mjs`, on an artificial singer whose pitch is known, `singer.js`): half of all moments within 2 cents, 95 % within 7.3; no octave errors, also with breath and noise; corrected notes within 0.6 cents; at the gentle end (up to "natural", the default) vibrato, slides and falls stay: 95 % of every note within 7.4 cents of its own line, only moved; vowels within 4.5 dB of a voice that really sings there, four semitones away. Three minutes take about 4 s to find and 1 to 2 s to sing. An octave up, the lower octave stays more than 70 dB below the note. Not measured: real singers.
 
 Notes shorter than about 0.12 s in a quick run are taken together with their neighbours. Not there: chords and several voices at once; Claude cannot tune recordings by itself; whispering and rapping have no pitch to move.

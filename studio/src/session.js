@@ -230,7 +230,6 @@ function rest(set, gone) {
   return { dur: Math.max(set.dur - gone, 1e-3), d0: at(set.d0, set.d1, set.dq), d1: set.d1, dq: set.dq * k, g0: at(set.g0, set.g1, set.gq), g1: set.g1, gq: set.gq * k };
 }
 
-
 export function trackLevels(project) {
   const solo = project.tracks.some(t => t.solo);
   return Object.fromEntries(project.tracks.map(t => [t.id, t.mute || (solo && !t.solo) ? 0 : t.vol ?? 1]));
