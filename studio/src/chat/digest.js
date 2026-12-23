@@ -27,17 +27,23 @@ export function overview(p, brain = null) {
     for (const s of f.sections) { const heard = s.plays.filter(id => !off.includes(id)), rest = all.filter(id => !s.plays.includes(id)), chords = chordLine(f, s.bars); out.push(`- ${s.name}${s.hook && !/hook/i.test(s.name) ? ' (the hook)' : ''}: ${dash(s.bars)}, ${Math.round(s.energy * 10)}, ${!heard.length ? 'nobody' : rest.length && rest.length < heard.length ? `all but ${rest.map(name).join(', ')}` : rest.length ? heard.map(name).join(', ') : 'all'}${chords ? `; ${chords}` : ''}`); }
   }
   out.push('', 'Instruments: role, range, bars in which they play, settings'); if (!f.tracks.length) out.push('- none yet: the song is empty');
-  for (const t of f.tracks) { const track = x.tracks.get(t.id), more = channel(f, t, track), many = t.plays.length > 9; out.push(`- ${t.name}: ${t.role}${t.kind === 'audio' ? ', a recording (its notes cannot be read)' : ''}${t.low === null ? '' : `, ${noteName(t.low, key)} to ${noteName(t.high, key)}`}${track.rows?.length ? `, rows ${track.rows.join(', ')}` : ''}; ${t.plays.length ? `${many ? `${t.plays[0][0]}-${t.plays.at(-1)[1]} with pauses` : t.plays.map(dash).join(',')}` : 'does not play'}${more.length ? `; ${more.join('; ')}` : ''}`); }
+  for (const t of f.tracks) { const track = x.tracks.get(t.id), more = [...(track.sound ? [`sound ${track.sound}`] : []), ...channel(f, t, track)], many = t.plays.length > 9; out.push(`- ${t.name}: ${t.role}${t.kind === 'audio' ? ', a recording (its notes cannot be read)' : ''}${t.low === null ? '' : `, ${noteName(t.low, key)} to ${noteName(t.high, key)}`}${track.rows?.length ? `, rows ${track.rows.join(', ')}` : ''}; ${t.plays.length ? `${many ? `${t.plays[0][0]}-${t.plays.at(-1)[1]} with pauses` : t.plays.map(dash).join(',')}` : 'does not play'}${more.length ? `; ${more.join('; ')}` : ''}`); }
   const fx = effectsOf(p); if (fx.length) out.push('', 'Time effects (time_effect changes them):', ...fx.slice(0, 40).map(o => `- ${o.clip ? name(x.pats.get(o.clip.p).track) : o.e.track ? name(o.e.track) : 'whole song'}, from ${barBeat(o.t, p)} to ${barBeat(o.t + o.len, p)}: ${words(o.e)}`));
   const notes = brain?.notes || [], habits = (brain?.habits?.() || []).slice(0, 5).map(h => typeof h === 'string' ? h : h?.text).filter(Boolean);
   if (notes.length) out.push('', 'Written down for this song (keep to it):', ...notes.slice(-12).map(n => `- ${n.text}`)); if (habits.length) out.push('', 'How this person works:', ...habits.map(h => `- ${h}`));
   return out.join('\n');
 }
 
+// The notes do not show the level of the block that plays them: without this a chorus with a 6 dB louder bass reads like the others.
+export function blockLevels(p, id, spans = [[0, Infinity]]) {
+  const x = index(p), by = new Map(); for (const c of x.lanes.get(id) || []) { const v = Math.round(20 * Math.log10(Math.max(c.g ?? 1, 1e-3)) * 2) / 2; if (c.mute || !v || !spans.some(([a, b]) => c.t < b - EPS && c.t + c.len > a + EPS)) continue; if (!by.has(v)) by.set(v, new Set()); for (let k = Math.floor(c.t / p.bar + EPS); k * p.bar < c.t + c.len - EPS; k++) by.get(v).add(k + 1); }
+  return by.size ? `(on top of the notes, whole blocks: ${[...by].map(([v, bars]) => `${v > 0 ? '+' : ''}${v} dB in bars ${barList([...bars].sort((a, b) => a - b))}`).join('; ')})` : '';
+}
+
 const WEIGHT = { vocal: 0, bass: 1, chords: 2, keys: 2, drums: 3, lead: 3, backing: 4, pad: 4, perc: 5, fx: 6 };
 export function exactNotes(p, { focus = [], tracks = [], limit = 12000 } = {}) {
   const whole = [[0, lengthOf(p) + p.bar]], spans = focus.length ? focus : [], own = p.tracks.filter(t => t.kind !== 'audio'), rank = t => (tracks.includes(t.id) ? -10 : 0) + (WEIGHT[t.role] ?? 3), order = own.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(e => e[0]);
-  const say = (t, s) => { const l = toText(p, t.id, s); return l.length ? l.join('\n') : ''; }, got = new Map(), full = new Set(), none = []; let size = 0;
+  const say = (t, s) => { const l = toText(p, t.id, s); return l.length ? [blockLevels(p, t.id, s), ...l].filter(Boolean).join('\n') : ''; }, got = new Map(), full = new Set(), none = []; let size = 0;
   if (spans.length) for (const t of order) { const s = say(t, spans); if (s && size + s.length > limit) { none.push(t); continue; } got.set(t, s); size += s.length + 30; }
   for (const t of order) { if (none.includes(t)) continue; const s = say(t, whole), more = s.length - (got.get(t)?.length || 0); if (size + more + 30 > limit) continue; got.set(t, s); full.add(t); size += more; }
   const at = barList([...new Set(spans.flatMap(([a, b]) => { const l = []; for (let k = Math.floor(a / p.bar + EPS); k * p.bar < b - EPS; k++) l.push(k + 1); return l; }))].sort((a, b) => a - b)), text = own.filter(t => got.get(t)).map(t => `${t.name}${full.has(t) ? '' : ` (here only bars ${at})`}\n${got.get(t)}`).join('\n\n');

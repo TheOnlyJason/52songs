@@ -71,6 +71,12 @@ also what falls silent for much of it. With that all three faults of the spoiled
 - How loud a new instrument is against the others is known only after measuring.
 - The real Claude, its waiting times and its usage have not been tried: that needs the published page.
 
+## What a critic found, playing the model
+
+Mended: the level of whole blocks was in no notes, so "is the bass equally loud in all choruses" was answered wrongly; "the chorus" meant one chorus when the playhead stood in it; Stop waited
+for the service; "no, less than that" could only be taken back to the change that had been refused (`change` with `instead`); the version not chosen could not be read (`look` with `other`); a
+second question during an answer was swallowed; the sound of an instrument was not named. Open: a sound that came with the song has no name, so "put the old bass back" works only with Undo.
+
 # Simple wishes without Claude
 
 `plain.js` understands a wish when every word of it has a meaning and the meanings, in their order, make one of the sentences in `SHAPES`; `deed.js` carries it out.

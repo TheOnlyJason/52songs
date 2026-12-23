@@ -1,4 +1,4 @@
-import { ask, claude } from '../ask.js';
+import { AskError, ask, claude } from '../ask.js';
 import { announce, hush, icon } from '../ui.js';
 import { changes, prepare, same } from '../model.js';
 import { aim } from './digest.js';
@@ -109,14 +109,16 @@ class Chat {
   // A suggestion must not wipe what is being written in the field.
   async send(words, typed = false, asked = false) {
     if (this.ear?.active()) { await this.ear.stop().catch(() => {}); if (typed) words = this.field.value; }
-    words = String(words).trim(); const { app } = this; if (!words || this.busy || !app.project || this.dead) return; if (!asked && this.atOnce(words, typed)) return; const p = app.project, a = this.aim(), week = this.week, locked = app.readOnly, ctl = new AbortController(), about = ['here', 'song'].includes(a.kind) ? '' : a.label;
+    words = String(words).trim(); const { app } = this; if (!words || !app.project || this.dead) return; if (!asked && this.atOnce(words, typed)) return;
+    if (this.busy) { this.heard.textContent = 'Claude is still working. Your words stay here: send them when the answer is there.'; this.heard.hidden = false; announce(this.heard.textContent); return; } const p = app.project, a = this.aim(), week = this.week, locked = app.readOnly, ctl = new AbortController(), about = ['here', 'song'].includes(a.kind) ? '' : a.label;
     const { text } = situation(p, { words, aim: a, brain: app.brain, since: this.since(), locked: locked ? 'The person looks at the original version, which cannot be changed. For changes they have to switch to "My version" at the top.' : this.can.limits.tools ? '' : 'Here you cannot change the song, only talk about it. Say so if they want a change.' });
     const turns = [{ role: 'user', content: standing() }, ...turnsOf(this.log), { role: 'user', content: text }], mine = { who: 'you', text: words, at: Date.now(), ...(about ? { about } : {}) }, m = { who: 'claude', text: '', at: Date.now(), live: this.met ? 'Thinking…' : FIRST };
-    let all = '', cut = 0; const turn = new Turn(p, { locked, render: STOPS ? (...a) => import('../render.js').then(m => m.renderParts(...a)) : null, sounds: app.sounds?.find, note: app.brain?.note ? s => s : null, on: (what, d = {}) => { this.met = true; cut = all.length; m.text = ''; const t = m.node?.querySelector('.text'); if (t) { t.textContent = ''; t.hidden = true; } this.say(m, what === 'look' ? `Reading ${d.tracks.length ? d.tracks.slice(0, 3).join(', ') : 'the notes'}, ${d.where}…` : what === 'change' ? `Working on it: ${d.title}…` : what === 'listen' ? `Measuring ${d.where}…` : what === 'sounds' ? `Looking for a sound: ${d.text}…` : 'Writing that down…'); } });
+    let all = '', cut = 0; const last = this.log.findLast(x => x.change)?.change, whole = last && !last.lost && !locked && p === last.after ? last : null, turn = new Turn(p, { locked, before: whole?.before, other: whole?.all?.find(v => v.project && v.project !== p)?.project, render: STOPS ? (...a) => import('../render.js').then(m => m.renderParts(...a)) : null, sounds: app.sounds?.find, note: app.brain?.note ? s => s : null, on: (what, d = {}) => { if (ctl.signal.aborted) return; this.met = true; cut = all.length; m.text = ''; const t = m.node?.querySelector('.text'); if (t) { t.textContent = ''; t.hidden = true; } this.say(m, what === 'look' ? `Reading ${d.tracks.length ? d.tracks.slice(0, 3).join(', ') : 'the notes'}, ${d.where}…` : what === 'change' ? `Working on it: ${d.title}…` : what === 'listen' ? `Measuring ${d.where}…` : what === 'sounds' ? `Looking for a sound: ${d.text}…` : 'Writing that down…'); } });
     const slow = setTimeout(() => { if (m.live === FIRST) this.say(m, 'No answer yet. If a window asks for access, Claude waits for your choice there. Otherwise it can take a minute.'); else if (m.live === 'Thinking…') this.say(m, 'Still thinking. This can take a minute.'); }, 20000), busy = this.busy = { ctl, m };
     this.log.push(mine, m); this.keep(); if (typed) { this.field.value = ''; this.grow(); } this.draw(); this.follow(mine, true); this.working(true); announce('Asked. Claude is thinking.');
     const show = s => { this.met = true; all = s; m.text = parted(s.slice(cut)).text; const t = m.node?.querySelector('.text'); if (t) { t.textContent = m.text; t.hidden = !m.text; } if (m.text) this.say(m, 'Writing…'); this.follow(m); };
-    let failed = null; try { const r = await ask(turns, { tools: turn.tools(), signal: ctl.signal, onText: s => { if (!ctl.signal.aborted) show(s); } }); this.met = true; const end = parted(r.text.slice(cut) || r.text); m.text = end.text; m.next = end.next; if (r.cut) m.trouble = 'The answer was cut short.'; else if (!m.text && !turn.versions.size) m.trouble = 'Claude had no answer. Try saying it differently.'; } catch (e) { failed = e; }
+    // Stop frees the panel whether or not the service lets go at once.
+    let failed = null; try { const halted = new Promise((_, no) => ctl.signal.addEventListener('abort', () => no(new AskError({ code: 'cancelled' })))), asking = ask(turns, { tools: turn.tools(), signal: ctl.signal, onText: s => { if (!ctl.signal.aborted) show(s); } }); asking.catch(() => {}); const r = await Promise.race([asking, halted]); this.met = true; const end = parted(r.text.slice(cut) || r.text); m.text = end.text; m.next = end.next; if (r.cut) m.trouble = 'The answer was cut short.'; else if (!m.text && !turn.versions.size) m.trouble = 'Claude had no answer. Try saying it differently.'; } catch (e) { failed = e; }
     clearTimeout(slow); delete m.live; const here = this.busy === busy, same = this.week === week;
     if (failed) { if (failed.stopped) { m.stopped = true; m.trouble = 'Stopped. Nothing was changed.'; m.text = ''; } else { console.warn('chat:', failed.code, failed.detail); m.trouble = failed.message || 'Claude did not answer properly. Try it again.'; if (failed.text) m.text = parted(failed.text.slice(cut)).text; else m.text = ''; if (failed.gone) this.dead = true; } }
     if (same && !failed?.stopped) this.take(m, turn, p); if (here) { this.busy = null; this.working(false); } if (!same) { const l = store.get(week).filter(x => x.at !== mine.at && x.at !== m.at); store.set(week, [...l, mine, { ...m, trouble: 'Stopped, because another song was opened. Nothing was changed.' }]); return; }
@@ -124,7 +126,7 @@ class Chat {
     if (app.state.tool !== 'chat' && !m.change && !failed?.stopped) app.say(m.trouble ? 'Claude could not finish. The Claude panel says why.' : 'Claude has answered in the Claude panel.', { label: 'Read it', run: () => app.shell.show('chat') }); else announce([m.text, m.trouble, m.change && `Changed: ${m.change.title}`].filter(Boolean).join(' '));
   }
   take(m, turn, asked) {
-    const { app } = this, l = turn.versions.size ? turn.settle(app.model.project) : [];   // on top of the song as it is now, whatever was done by hand meanwhile
+    const { app } = this, fresh = !turn.instead || app.model.project === asked, l = !turn.versions.size ? [] : fresh ? (turn.instead && this.back(turn.before), turn.settle(app.model.project)) : null;   // on top of the song as it is now, whatever was done by hand meanwhile
     if ((l?.length || turn.kept?.length) && app.state.side === 'original') app.set({ side: 'mine' });   // asked about "My version": the person only looked at the original while waiting
     if (turn.kept && app.brain?.note) m.wrote = turn.kept.map(text => ({ text, i: app.brain.note(text, { by: 'claude', kind: 'wish' }) }));
     if (!l) { m.left = true; m.text = ''; m.next = []; m.trouble = `The song was changed while Claude was working, so “${[...turn.versions.values()][0].title}” no longer fitted and was left out. Send your words again if you still want it.`; return; } if (!l.length) return;
@@ -132,6 +134,8 @@ class Chat {
     const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The song is like that already, so nothing was changed.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
     m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
   }
+  /** a correction takes the place of the change it corrects */
+  back(before) { const { app } = this, open = app.takes?.open; if (open && this.log.some(x => x.change?.take === open.id)) app.takes.settle('back', { quiet: true }); else if (app.model.past.at(-1)?.project === before) app.back('undo'); if (app.model.project !== before) app.edit('without the last change', () => before, { quiet: true }); }
   hold(m) { const { before, after } = m.change; store.back(this.week, { at: m.at, before, after }); }
   /** a simple wish: the page does it itself, and nothing is asked */
   atOnce(words, typed) {
@@ -142,7 +146,7 @@ class Chat {
     const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}) };
     this.log.push({ who: 'you', text: words, at: Date.now() - 1 }, m); this.keep(); this.draw(); if (this.host) this.follow(m, true);
   }
-  working(on) { if (!this.host) return; this.halt.hidden = !on; this.go.hidden = on; this.host.classList.toggle('busy', on); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
+  working(on) { if (!this.host) return; if (!on && !this.ear?.active()) this.heard.hidden = true; this.halt.hidden = !on; this.go.hidden = on; this.host.classList.toggle('busy', on); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
 }
 
 export function install(app) {
