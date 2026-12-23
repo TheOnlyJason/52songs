@@ -4,11 +4,12 @@ import { announce, icon, under } from '../ui.js';
 import { AskError, ask, claude } from '../ask.js';
 import { Misfit, answered, question } from './claude.js';
 import { finished, tidied } from './finish.js';
+import { Next } from './line.js';
 import { density, first, remember, store } from './habit.js';
 import { keep, place, suggest } from './suggest.js';
 
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h6v4H3zM9 13h5v4H9z" fill="currentColor"/><path d="M15 6h6v4h-6zM17 14h4v4h-4z" stroke-dasharray="2.4 2"/></svg>';
-const MOST = 16, LOOKS = 3, KEEP = '52songs-studio/ghost', many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`, plain = q => JSON.stringify([q.len, q.notes.map(n => [n.t, n.n, n.l, n.v ?? 1, n.x || 0])]);
+const MOST = 16, PHRASE = 8, LOOKS = 3, KEEP = '52songs-studio/ghost', many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`, plain = q => JSON.stringify([q.len, q.notes.map(n => [n.t, n.n, n.l, n.v ?? 1, n.x || 0])]);
 
 export class Ghost {
   constructor(app) {
@@ -20,7 +21,7 @@ export class Ghost {
   get spot() { const { app } = this, s = app.state; if (!app.project || app.readOnly || !s.pattern || s.desk !== 'notes') return null; const q = app.index.pats.get(s.pattern), t = q && app.index.tracks.get(q.track); return q && t.kind !== 'audio' && t.role !== 'fx' ? { q, pattern: q.id, clip: s.clip } : null; }
   // a finished song stays quiet until the person changes the loop: nobody asked for ideas there
   mine(q) { const { app } = this; if (/^o/.test(app.project.week)) return true; const was = app.first.pats.get(q.id) || app.first.pats.get(app.first.clips.get(app.state.clip)?.p); return !was || (was.notes !== q.notes && plain(was) !== plain(q)); }
-  want() { const s = this.spot; if (!s) return null; const asked = this.asked === s.pattern; if (!asked && (!this.on || !this.mine(s.q))) return null; const w = place(this.app.project, s, asked); return w && (asked || (w.notes > 1 && w.used < MOST)) ? { ...s, ...w } : null; }
+  want() { const s = this.spot; if (!s) return null; const asked = this.asked === s.pattern; if (!asked && (!this.on || !this.mine(s.q))) return null; const w = place(this.app.project, s, asked); return w && (asked || (w.notes > 1 && w.used < (this.next?.on ? PHRASE : MOST))) ? { ...s, ...w } : null; }
   behind(o) { const s = this.spot; if (!o || !s || !this.on || !this.mine(s.q)) return 0; const w = this.want(); return w ? Math.max(w.at + w.len - o.q.len, 0) : o.q.notes.length < 2 && o.q.len <= this.app.project.bar * 2 ? o.q.len : 0; }
 
   changed(what) {
@@ -34,7 +35,7 @@ export class Ghost {
     const x = l.rest || suggest(app.project, { pattern: w.pattern, clip: w.clip, bars: w.bars, idea: l.n }, { taste: this.taste() }); if (x) (this.kinds ||= new Map()).set(w.q.track, x.kind); this.show(x && { ...x, q: w.q, pattern: w.pattern, clip: w.clip, week: app.state.week, was: w.notes });
   }
   taste() { const t = k => { const v = this.app.brain?.taste?.(k); return typeof v === 'number' && Number.isFinite(v) ? v : undefined; }; return { density: t('ghost.density') ?? density(this.learned) }; }
-  show(idea) { const was = this.idea; this.idea = idea; if (!was && !idea) return; this.view.measure(); this.dress(); if (this.heard && idea) this.replay(); if (idea) this.hint(); }
+  show(idea) { const was = this.idea; this.idea = idea; if (!was && !idea) return; if (!was !== !idea) this.next?.later(60); this.view.measure(); this.dress(); if (this.heard && idea) this.replay(); if (idea) this.hint(); }
   hint() { try { if (this.told || !this.seen || document.querySelector('#say.on') || localStorage.getItem(`${KEEP}/seen`)) return; localStorage.setItem(`${KEEP}/seen`, '1'); } catch { /* storage can be blocked */ } this.told = true; this.app.say(coarse() ? 'The light notes are an idea for the next bars. Keep puts them into your loop.' : 'The light notes are an idea for the next bars. Tab keeps them, Esc shows another.', null, 7000); }
   get seen() { const { idea, view: v } = this; if (!idea || !v.W || !v.host.offsetParent || !v.open || v.x(idea.at) > v.W - 24 || v.x(idea.at + idea.len) < v.gutter + 12) return false; const o = v.open; return idea.notes.some(n => { const y = v.y(o.drums ? n.row : v.rowOf(o, n)); return y > v.top - v.rowH / 2 && y < v.H - v.bottom - v.rowH / 2; }); }
 
@@ -100,7 +101,7 @@ export class Ghost {
   }
   button() { const b = this.knob = document.createElement('button'); b.type = 'button'; b.id = 'ghostwriter'; b.className = 'ic'; b.innerHTML = ICON; b.title = 'Ghostwriter: ideas for the next bars'; b.setAttribute('aria-label', 'Ghostwriter'); b.setAttribute('aria-haspopup', 'menu'); b.onclick = () => under(b, this.entries()); document.querySelector('#ghosts').after(b); this.press(); }
   press() { this.knob.classList.toggle('lit', this.on); }
-  entries() { const s = this.spot; return [{ label: 'Ghostwriter writes along', on: this.on, run: () => this.toggle() }, { label: 'An idea for the next bars', off: !s, run: () => this.ask() }, this.able && { label: this.wait ? 'Stop asking Claude' : 'Ask Claude for an idea', off: !s, run: () => this.wait ? this.wait.abort() : this.deeper() }, '-', { label: 'Finish this loop', off: !s, run: () => this.finish() }, { label: 'Tidy it up: timing and wrong notes', off: !s, run: () => this.tidy() }].filter(Boolean); }
+  entries() { const s = this.spot; return [{ label: 'Ghostwriter writes along', on: this.on, run: () => this.toggle() }, { label: 'An idea for the next bars', off: !s, run: () => this.ask() }, this.able && { label: this.wait ? 'Stop asking Claude' : 'Ask Claude for an idea', off: !s, run: () => this.wait ? this.wait.abort() : this.deeper() }, '-', { label: 'Finish this loop', off: !s, run: () => this.finish() }, { label: 'Tidy it up: timing and wrong notes', off: !s, run: () => this.tidy() }, '-', { label: 'Show the next step for the song', on: Boolean(this.next?.on), run: () => this.next?.toggle() }].filter(Boolean); }
   bar() {
     const el = this.box = document.createElement('div'), add = (cls, html, title, run) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.title = title; b.onclick = run; el.append(b); return b; }; el.className = 'ghost'; el.hidden = true; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Ghostwriter'); this.name = document.createElement('span'); el.append(this.name);
     this.play = add('ic hear', icon('play'), 'Hear it with the bars before (H)', () => this.hear()); add('main keep', 'Keep', 'Keep these bars (Tab). Shift Tab keeps one', () => this.keep()); add('other', 'Other', 'Another idea (Esc)', () => this.other()); add('skip', 'Skip', 'No idea here for now', () => this.skip()); this.go = add('go', 'Show the idea', 'Ghostwriter has an idea for the next bars', () => this.reveal(this.idea.at)); for (const ev of ['pointerdown', 'dblclick', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true }); this.view.host.append(el);
@@ -111,4 +112,4 @@ export class Ghost {
     const high = el.offsetHeight, bars = v.host.clientHeight - v.H; el.style.bottom = `${bars + (!v.folded && v.bottom >= high + 4 ? Math.round((v.bottom - high) / 2) : v.bottom + 5)}px`; el.style.right = `${v.host.clientWidth - v.W + 8}px`;
   }
 }
-export function install(app) { app.ghost = new Ghost(app); app.shell?.helps.set('Ghostwriter', touch => `Draw a few notes in a loop and the next bars stand there as ghost notes. ${touch ? 'Play, keep or skip them, or ask for another idea, with the buttons beside them.' : 'Tab keeps them, Shift Tab one bar, Esc shows another idea, H plays them first.'} The button above the notes switches it off, finishes a loop or tidies it.`); }
+export function install(app) { app.ghost = new Ghost(app); app.ghost.next = new Next(app, app.ghost); app.adds.more.push(() => [{ label: 'Show the next step for the song', on: app.ghost.next.on, run: () => app.ghost.next.toggle() }]); app.ghost.changed(new Set(['pattern'])); app.shell?.helps.set('Ghostwriter', touch => `Draw a few notes in a loop and the next bars stand there as ghost notes. ${touch ? 'Play, keep or skip them, or ask for another idea, with the buttons beside them.' : 'Tab keeps them, Shift Tab one bar, Esc shows another idea, H plays them first.'} The button above the notes switches it off, finishes a loop or tidies it. The line below the panels has the next step for the whole song: a bass, a beat, the arrangement. ${touch ? 'Play it first, add it, or see another.' : 'H plays it first, Tab takes it, Esc shows another.'}`); }

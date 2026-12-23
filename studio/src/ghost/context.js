@@ -38,6 +38,7 @@ export function harmony(c, len) {
   const given = t => { const s = base + t, named = said(p, Math.floor(s / bar + 0.004) + 1), r = typeof named === 'string' && readChord(named); return r ? { ...r, sure: 1 } : find(theirs, s); }, get = t => given(t) || (t < at - EPS ? find(mine, base + t) : null);
   const past = c.bars.map((_, k) => get(Math.max(c.line(k), 0)) || get(c.line(k) + bar / 2)), next = Array.from({ length: Math.round(len / bar) }, (_, k) => get(at + k * bar) || get(at + (k + 0.5) * bar)); return { get, given, past, next, theirs: theirs.length > 0 };
 }
+export const near = (n, want) => { const d = mod(want - pc(n), 12); return Math.round(n) + (d > 6 ? d - 12 : d); };
 export const triad = (key, degree) => { const s = [...key.pcs].map(n => mod(n - key.tonic, 12)).sort((a, b) => a - b), at = k => mod(key.tonic + s[mod(k, 7)], 12), root = at(degree - 1), pcs = [root, at(degree + 1), at(degree + 3)]; return { root, pcs: new Set(pcs), bass: root, degree, sure: 0.5, name: '' }; };
 export const degreeOf = (key, root) => { const s = [...key.pcs].map(n => mod(n - key.tonic, 12)).sort((a, b) => a - b), d = s.indexOf(mod(root - key.tonic, 12)); return d < 0 ? null : d + 1; };
 export const isMinor = key => key.pcs.has(mod(key.tonic + 3, 12));

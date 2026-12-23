@@ -1,7 +1,6 @@
-import { EPS, clamp, dice, mod, pc, round, weight } from './context.js';
+import { near, EPS, clamp, dice, mod, pc, round, weight } from './context.js';
 import { fill, range, sources, thin } from './melody.js';
 
-const near = (n, want) => { const d = mod(want - pc(n), 12); return Math.round(n) + (d > 6 ? d - 12 : d); };
 const closest = (n, set) => [...set].map(q => near(n, q)).sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b)[0];
 export function carry(n, was, now, key, lo, hi) {
   if (!was || !now) return now ? closest(n, now.pcs) : n; if (was.root === now.root && [...now.pcs].every(q => was.pcs.has(q))) return n; let d = mod(now.root - was.root, 12); if (d > 6) d -= 12; let m = n + d; if (was.pcs.has(pc(n)) && !now.pcs.has(pc(m))) m = pc(n) === was.root ? near(m, now.root) : closest(m, now.pcs); else if (!now.pcs.has(pc(m)) && !key.pcs.has(pc(m))) m = closest(m, key.pcs);

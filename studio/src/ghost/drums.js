@@ -4,11 +4,11 @@ import { sources } from './melody.js';
 const find = (rows, ...res) => { for (const re of res) { const i = rows.findIndex(r => re.test(r)); if (i >= 0) return i; } return -1; };
 export const kit = rows => ({ kick: find(rows, /kick|bass drum|\bbd\b|808/i), snare: find(rows, /snare/i, /clap|rim|\bsn\b/i), clap: find(rows, /clap/i), hat: find(rows, /closed|^\s*(hi-?)?\s*hat/i, /hat|shaker|tick/i), open: find(rows, /open/i), crash: find(rows, /crash|cymbal/i), toms: rows.map((r, i) => /tom/i.test(r) ? i : -1).filter(i => i >= 0) });
 
-function filled(c, b, k, way, loud) {
+export function filled(c, b, k, way, loud) {
   const u = c.compound ? 1 / 3 : 0.5, fine = b.some(m => Math.abs(m.t / u - Math.round(m.t / u)) > 0.05) && !c.compound, len = c.compound ? c.bar / 2 : way === 1 ? 2 : 1, from = c.bar - Math.min(len, c.bar), step = way === 1 && !fine ? u : u / 2, count = Math.round((c.bar - from) / step), voice = k.toms.length >= 2 ? [k.snare >= 0 ? k.snare : k.toms[0], ...k.toms] : k.snare >= 0 ? [k.snare] : k.other >= 0 ? [k.other] : []; if (!voice.length) return b;
   const keep = b.filter(m => m.t < from - EPS || m.row === k.kick && weight(c, m.t) >= 0.6), out = []; for (let i = 0; i < count; i++) { if (voice.length === 1 && way === 0 && i === 1 && count > 2) continue; const row = voice[Math.min(Math.floor(i / count * voice.length), voice.length - 1)]; out.push({ t: round(from + i * step), l: 0.25, row, v: round(loud * (0.62 + 0.38 * i / Math.max(count - 1, 1))) }); } return [...keep, ...out];
 }
-const level = (c, row) => { const l = c.notes.filter(m => m.row === row).map(m => m.v).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : 1; };
+export const level = (c, row) => { const l = c.notes.filter(m => m.row === row).map(m => m.v).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : 1; };
 
 export function drums(c, { n, idea, close, taste }) {
   const way = idea % 3, k = kit(c.track.rows), roll = dice(idea * 91 + c.next * 7), empty = !c.notes.length, out = [], beats = c.compound ? 2 : c.bar, u = c.compound ? 1 / 3 : 0.5, hit = (t, row, v = 1) => ({ t: round(t), l: 0.25, row, v });
