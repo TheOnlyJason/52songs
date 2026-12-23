@@ -64,7 +64,7 @@ function drumBar(p, track, hits, normal, start) {
 const group = (s, n) => s.match(new RegExp(`.{1,${Math.round(n)}}`, 'g')).join(' ');
 /** a level that is worth telling, or nothing */
 export const level = m => { const v = m.v ?? 1; return Math.abs(v - 1) > 0.15 ? `${Math.round(v * 100)}%` : ''; };
-function noteBar(p, notes, key, start, over) {
+export function noteBar(p, notes, key, start, over) {
   const u = unit(p), out = []; for (const h of notes) {
     const l = len(p, h.m.l, over), v = level(h.m), e = out.at(-1);
     if (e && Math.abs(e.t - h.t) < NEAR && e.l === l && e.v === v && !(e.w && h.m.w)) { e.n.push(noteName(h.n, key)); e.w ||= h.m.w; } else out.push({ t: h.t, n: [noteName(h.n, key)], l, v, w: h.m.w });

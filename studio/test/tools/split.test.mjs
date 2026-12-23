@@ -16,6 +16,9 @@ test('tempo, first bar and key', () => {
   for (const [bpm, lead] of [[92, 0], [117.4, 1.234], [150, 0.4]]) { const r = find(made({ bpm, bars: 12, lead, chords: C })); assert.ok(Math.abs(r.tempo.bpm - bpm) < 0.06, `${r.tempo.bpm} for ${bpm}`); assert.ok(Math.abs(r.bar - lead) < 0.012, `first bar ${r.bar} for ${lead}`); assert.equal(r.key.key, 'C major'); assert.ok(r.tempo.steady > 0.9); }
   assert.equal(find(made({ bpm: 90, bars: 10, chords: C }), { like: 180 }).tempo.bpm, 180);   // the tempo of the open song, when it fits as well
 });
+test('a tempo that moves is noticed', () => {
+  const a = made({ bpm: 100, bars: 6, chords: C }), b = made({ bpm: 104, bars: 6, chords: C }), c = made({ bpm: 98, bars: 6, chords: C }), join = k => { const x = new Int16Array(a[k].length + b[k].length + c[k].length); x.set(a[k]); x.set(b[k], a[k].length); x.set(c[k], a[k].length + b[k].length); return x; }; assert.ok(find({ drums: join('drums'), other: join('other') }).tempo.steady < 0.5);
+});
 test('silence and very short sound: nothing is claimed', () => { for (const n of [RATE, 10 * RATE]) { const r = find({ other: new Int16Array(2 * n) }); assert.equal(r.tempo, null); assert.equal(r.key, null); } });
 test('the first bar lies on a bar line; no sound is cut off', () => {
   const o = { bar: 3, bpm: 120, per: 4 }; assert.equal(onGrid({ ...o, first: 0 }), 8); assert.equal(onGrid({ ...o, first: 1 }), 6); assert.equal(onGrid({ ...o, bar: 1, first: 1, start: 1 }), -2); assert.equal(onGrid({ ...o, bar: 1, first: 1, start: 0 }), 2);
