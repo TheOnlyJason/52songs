@@ -52,22 +52,23 @@ export function pitches(c, slots, chord, clash, { from = null, lo, hi, pull = 0.
   let e = best.reduce((a, b) => b.sum < a.sum ? b : a); const out = []; while (e) { out.unshift(e.n); e = e.back; } return out;
 }
 /** what a step from note to note costs: small ones are easy, wide ones have to be wished for; the direction of the source is kept */
-function jump(d, wish) { const a = Math.abs(d); let s = a <= 2 ? 0 : a <= 4 ? 0.15 : a <= 7 ? 0.45 : a <= 9 ? 1.2 : a === 12 ? 1 : 3; if (wish !== null) { if (Math.sign(d) !== Math.sign(wish)) s += 0.55; s = Math.max(s - (Math.abs(a - Math.abs(wish)) <= 1 ? 0.8 : 0), 0) + Math.abs(a - Math.abs(wish)) * 0.06; } else if (!d) s += 0.35; return s; }
+function jump(d, wish) { const a = Math.abs(d); let s = a <= 2 ? 0 : a <= 4 ? 0.15 : a <= 7 ? 0.45 : a <= 9 ? 1.2 : a === 12 ? 1 : 3; if (wish !== null) { if (Math.sign(d) !== Math.sign(wish)) s += d ? 0.55 : 0.95; s = Math.max(s - (Math.abs(a - Math.abs(wish)) <= 1 ? 0.8 : 0), 0) + Math.abs(a - Math.abs(wish)) * 0.06; } else if (!d) s += 0.35; return s; }
 
 const START = [[0, 1, 1.5, 2, 3], [0, 0.5, 1.5, 2, 2.5], [0, 1.5, 2]], START6 = [[0, 2 / 3, 1, 4 / 3], [0, 1 / 3, 2 / 3, 1], [0, 1]];
 /** three ways on: 0 the phrase is answered, 1 it moves to another step, 2 something new from the same notes */
-export function melody(c, h, clash, { n, idea, close, taste }) {
+export function melody(c, h, clash, { n, idea, close, taste, end }) {
   const way = idea % 3, roll = dice(idea * 77 + c.next * 13 + c.notes.length), { key } = c, tune = c.notes, [lo, hi] = range(c, way ? 2 : 0), more = Math.floor(idea / 3), chord = h.chord, empty = !tune.length, base = empty ? (c.compound ? START6 : START)[way].map((t, i, l) => ({ t: t * (c.compound ? c.bar / 2 : c.bar / 4), l: ((l[i + 1] ?? (c.compound ? 2 : 4)) - t) * 0.92 * (c.compound ? c.bar / 2 : c.bar / 4), v: 1, n: null })) : null;
   const src = empty ? Array(n).fill(0) : sources(c, n, way === 2 && c.used > 1 ? 1 : 0), mean = empty ? (lo + hi) / 2 : tune.reduce((a, m) => a + m.n, 0) / tune.length, room = hi - Math.max(...tune.map(m => m.n), mean), up = (room >= 2.5 ? 1 : -1) * (more % 2 ? -1 : 1), slots = [];
   const past = c.bars.filter(b => b.length), per = past.reduce((a, b) => a + b.length, 0) / Math.max(past.length, 1), dens = clamp(taste.density ?? 1, 0.6, 1.5);
+  const lift = clamp(hi - 2 * mean + Math.min(...tune.map(m => m.n), mean), 0, 3);   // the line turned over must not press against the top
   const step = (v, k) => { let m = v; for (let i = 0; i < Math.abs(k); i++) do m += Math.sign(k); while (!key.pcs.has(pc(m))); return m; };
   for (let i = 0; i < n; i++) {
     const from = empty ? null : c.line(src[i]), then = empty ? null : h.get(Math.max(from, 0)), now = chord(c.at + i * c.bar), same = Boolean(then && now && then.root === now.root) || (!then && !now); let b = empty ? base : c.bars[src[i]].map(m => ({ ...m })), last = i === n - 1, turn = way ? 0 : 1; const phrase = last || (n >= 4 && i === n / 2 - 1);
     if (way === 1) turn = up * ((n > 2 && i >= n / 2 ? 2 : 1) + (more >> 1) % 2); if (way === 2) { b = i % 2 && b.length < per * 0.8 ? fill(c, b, 1) : thin(c, b, b.length > 5 ? 0.35 : b.length > 2 ? 0.25 : 0, roll); }
     if (dens < 0.85) b = thin(c, b, 1 - dens, roll); else if (dens > 1.2) b = fill(c, b, Math.round(b.length * (dens - 1))); if (phrase && (close || last)) b = land(c, b, last && close === 'full');
-    for (const m of b) { let want = m.n; if (want !== null) { if (way === 1) want = clamp(step(want, turn), lo, hi); if (way === 2) want = clamp(2 * mean - want + (i < n / 2 ? 3 : 0) - more % 3 * 3, lo, hi); if (way === 0 && last && !m.end) want = want + (m.t / c.bar) * (mean - want) * 0.5; } slots.push({ t: round(c.at + i * c.bar + m.t), l: m.l, v: m.v, x: m.x, b: m.b, want, end: m.end && last, same: same && way === 0 && !last }); }
+    for (const m of b) { let want = m.n; if (want !== null) { if (way === 1) want = clamp(step(want, turn), lo, hi); if (way === 2) want = clamp(2 * mean - want + (i < n / 2 ? lift : 0) - more % 3 * 2, lo, hi); if (way === 0 && last && !m.end) want = want + (m.t / c.bar) * (mean - want) * 0.5; } slots.push({ t: round(c.at + i * c.bar + m.t), l: m.l, v: m.v, x: m.x, b: m.b, want, end: m.end && last, same: same && way === 0 && !last }); }
   }
-  const third = [...key.pcs].map(s => mod(s - key.tonic, 12)).find(s => s === 3 || s === 4) ?? 4, home = close === 'full' ? [key.tonic, mod(key.tonic + third, 12)] : close === 'half' ? [mod(key.tonic + 7, 12), mod(key.tonic + 2, 12), mod(key.tonic + third, 12)] : null;
-  const p = pitches(c, slots, chord, clash, { from: tune.at(-1)?.n ?? null, lo, hi, pull: [0.35, 0.7, 0.16][way], home, leap: way === 2 ? 1.2 : 1, roll });
+  const third = [...key.pcs].map(s => mod(s - key.tonic, 12)).find(s => s === 3 || s === 4) ?? 4, lies = end && h.given(slots.at(-1)?.t ?? c.at), home = lies && !lies.pcs.has(key.tonic) ? [lies.root, ...lies.pcs] : end ? [key.tonic] : close === 'full' ? [key.tonic, mod(key.tonic + third, 12)] : close === 'half' ? [mod(key.tonic + 7, 12), mod(key.tonic + 2, 12), mod(key.tonic + third, 12)] : null;
+  const p = pitches(c, slots, chord, clash, { from: tune.at(-1)?.n ?? null, lo, hi, pull: [0.35, 0.45, 0.16][way], home, leap: way === 2 ? 1.2 : 1, roll });
   return { title: empty ? 'A first phrase' : ['Answers it', up > 0 ? 'Climbs from there' : 'Steps down from there', 'Something new from it'][way], notes: slots.map((s, i) => ({ t: s.t, l: s.l, v: s.v, x: s.x, b: s.b, n: p[i] })) };
 }

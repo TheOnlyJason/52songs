@@ -3,6 +3,7 @@
 import { barOf, noteName } from '../theory.js';
 import { FONT, box, coarse, mix } from '../view.js';
 import { announce, icon, under } from '../ui.js';
+import { finished, tidied } from './finish.js';
 import { keep, place, suggest } from './suggest.js';
 
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h6v4H3zM9 13h5v4H9z" fill="currentColor"/><path d="M15 6h6v4h-6zM17 14h4v4h-4z" stroke-dasharray="2.4 2"/></svg>';
@@ -13,12 +14,12 @@ export class Ghost {
     this.app = app; this.view = app.views.notes; this.idea = null; this.looks = new WeakMap(); this.asked = null; this.heard = null; this.on = true; try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* fine */ }
     this.layer = { paint: g => this.paint(g), front: g => this.front(g), beats: v => this.idea ? Math.max(this.idea.at + this.idea.len - v.open.q.len, 0) + app.project.bar * 0.25 : 0, room: v => this.behind(v.open) }; this.view.layers.push(this.layer);
     this.button(); this.bar(); app.keys.push(e => this.key(e)); app.adds.notes.push(() => app.readOnly ? [] : this.entries().filter(e => e !== '-'));
-    app.on(what => { if (['project', 'pattern', 'clip', 'desk', 'side', 'week'].some(k => what.has(k))) this.changed(what); }); app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); }); this.view.scroll.addEventListener('scroll', () => this.dress(), { passive: true }); new ResizeObserver(() => this.dress()).observe(this.view.host); this.changed(new Set(['pattern']));
+    app.on(what => { if (['project', 'pattern', 'clip', 'desk', 'side', 'week', 'mode', 'loop', 'looping'].some(k => what.has(k))) this.changed(what); }); app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); }); this.view.scroll.addEventListener('scroll', () => this.dress(), { passive: true }); new ResizeObserver(() => this.dress()).observe(this.view.host); this.changed(new Set(['pattern']));
   }
   /** the open loop as suggest() wants it, or null where nothing can be written */
   get spot() { const { app } = this, s = app.state; if (!app.project || app.readOnly || !s.pattern || s.desk !== 'notes') return null; const q = app.index.pats.get(s.pattern), t = q && app.index.tracks.get(q.track); return q && t.kind !== 'audio' && t.role !== 'fx' ? { q, pattern: q.id, clip: s.clip } : null; }
   /** a loop that is part of the finished song stays as it is until the person changes it: ideas there only when they ask */
-  mine(q) { const { app } = this; if (/^o/.test(app.project.week)) return true; const was = app.first.pats.get(q.id); return !was || (was.notes !== q.notes && plain(was) !== plain(q)); }
+  mine(q) { const { app } = this; if (/^o/.test(app.project.week)) return true; const was = app.first.pats.get(q.id) || app.first.pats.get(app.first.clips.get(app.state.clip)?.p); return !was || (was.notes !== q.notes && plain(was) !== plain(q)); }
   /** where ideas would stand now, or null */
   want() { const s = this.spot; if (!s) return null; const asked = this.asked === s.pattern; if (!asked && (!this.on || !this.mine(s.q))) return null; const w = place(this.app.project, s, asked); return w && (asked || (w.notes > 1 && w.used < MOST)) ? { ...s, ...w } : null; }
   /** beats behind the end of a loop that has just been opened, so that what will stand there is in sight */
@@ -27,13 +28,14 @@ export class Ghost {
   // ---- finding ideas
   /** something is different: what was shown goes when it does not fit any more, new ideas come a moment later, never while something is being dragged */
   changed(what) {
-    const { app } = this, s = this.spot; if (this.heard && app.project !== this.heard.base) this.unhear(); if (this.asked && this.asked !== app.state.pattern) this.asked = null;
+    const { app } = this, s = this.spot; if (this.heard && (app.project !== this.heard.base || !s || s.pattern !== this.idea?.pattern || s.clip !== this.idea.clip || ['mode', 'loop', 'looping', 'side'].some(k => what.has(k)))) this.unhear(true); if (this.asked && this.asked !== app.state.pattern) this.asked = null;
     if (this.idea && (!s || this.idea.pattern !== s.pattern || this.idea.clip !== s.clip || this.idea.week !== app.state.week || s.q !== this.idea.q)) this.show(null); clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), what.has('pattern') || what.has('week') ? 30 : 110);
   }
   /** what was looked at for these very notes: {n: number of the idea, left: how many may still be shown, rest: what is left of an idea of which a part was kept} */
   look(q) { if (!this.looks.has(q)) this.looks.set(q, { n: 0, seen: 1, away: false, rest: null }); return this.looks.get(q); }
   now() {
     clearTimeout(this.soon); if (this.view.drag) { this.soon = setTimeout(() => this.now(), 150); return; } const { app } = this, w = this.want(); if (!w) return this.show(null); const l = this.look(w.q); if (l.away) return this.show(null);
+    if (l.rest && (Math.abs(l.rest.at - w.at) > 1e-3 || l.rest.bars > w.bars)) l.rest = null;   // the place for it has changed
     const x = l.rest || suggest(app.project, { pattern: w.pattern, clip: w.clip, bars: w.bars, idea: l.n }, { taste: this.taste() }); this.show(x && { ...x, q: w.q, pattern: w.pattern, clip: w.clip, week: app.state.week, was: w.notes });
   }
   taste() { const t = k => { const v = this.app.brain?.taste?.(k); return typeof v === 'number' && Number.isFinite(v) ? v : undefined; }; return { density: t('ghost.density') }; }
@@ -56,12 +58,22 @@ export class Ghost {
   skip(told) { const { idea } = this; if (!idea) return; if (!told) this.tell('skipped'); const l = this.look(idea.q); l.away = true; this.asked = null; if (this.heard) this.unhear(true); this.show(null); announce('No idea here now'); }
   /** an idea now, also in a loop that is finished or empty, or where another block follows */
   ask() { const s = this.spot, { app } = this; if (!s) return app.say(app.state.pattern ? 'There is nothing to write in this loop' : 'Open a loop first'); this.asked = s.pattern; const l = this.look(s.q); if (l.away) Object.assign(l, { away: false, seen: 1, n: l.n + 1 }); this.now(); if (this.idea) this.reveal(this.idea.at); else app.say('No idea for this loop yet. Draw a few notes first.'); }
+  /** a change to the whole loop goes through Take Diff, which shows it before and after; what may be covered by a longer loop is said as always */
+  offer(s, title, versions, end) {
+    const { app } = this, ids = app.project.clips.filter(c => c.p === s.pattern).map(c => c.id), was = s.q.len; if (this.heard) this.unhear(true); const take = app.takes?.propose({ tool: 'Ghostwriter', title, versions }); if (!take) return; const q = app.index.pats.get(s.pattern); if (q && q.len > was + 1e-3) app.do.blocks.landed(ids); this.now(); if (q && end && this.view.open?.q === q) this.reveal(Math.min(end, q.len));
+  }
+  /** a rough loop goes on to a proper ending, in the key and in time: three ways */
+  finish() {
+    const s = this.spot, { app } = this; if (!s) return; const all = [0, 1, 2].map(way => finished(app.project, s, way, { taste: this.taste() })), l = all.filter((r, i) => r && all.findIndex(o => o && plain(o.project.patterns.find(q => q.id === s.pattern)) === plain(r.project.patterns.find(q => q.id === s.pattern))) === i); if (!l.length) return app.say('Draw or play a few notes first, then Ghostwriter can finish them');
+    const [r] = l, fixed = r.tidy ? [r.tidy.moved && `${many(r.tidy.moved, 'note')} put in time`, r.tidy.tuned && `${many(r.tidy.tuned, 'note')} put in key`].filter(Boolean).join(', ') : ''; this.offer(s, `Finished: ${many(r.bars, 'bar')} with an ending${fixed ? `, ${fixed}` : ''}`, l.map(o => ({ title: o.title, note: fixed, project: o.project })), r.from + app.project.bar);
+  }
+  tidy() { const s = this.spot, { app } = this; if (!s) return; const r = tidied(app.project, s); if (!r) return app.say(s.q.notes.length < 2 ? 'There is nothing to tidy yet' : 'Nothing to tidy: every note is in time and in key'); this.offer(s, r.title, [{ title: 'Tidied', project: r.project }]); }
   toggle(on = !this.on) { this.on = on; try { localStorage.setItem(KEEP, on ? 'on' : 'off'); } catch { /* fine */ } if (!on) this.asked = null; if (this.heard) this.unhear(true); this.now(); this.press(); this.app.say(on ? 'Ghostwriter writes along: ideas for the next bars appear while you write' : 'Ghostwriter is quiet'); }
   tell(what, more = {}, idea = this.idea) { const { app } = this, t = app.index.tracks.get(idea.q.track), per = (n, beats) => +(n / Math.max(beats, 1)).toFixed(3); app.brain?.learn?.('ghost', { what, kind: idea.kind, role: t?.role, way: idea.by === 'claude' ? 'claude' : idea.idea % 3, bars: idea.bars, density: per(idea.notes.length, idea.len), was: per(idea.q.notes.length, Math.max(idea.at, app.project.bar)), ...more }); }
   key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || !/^(Tab|Escape)$/.test(e.key) || this.app.state.panel !== 'notes') return false; const el = document.activeElement; if (el && el !== document.body && !this.view.scroll.contains(el)) return false;   // Tab moves on from every button, as always
+    if (e.ctrlKey || e.metaKey || e.altKey || !/^(Tab|Escape|h|H)$/.test(e.key) || this.app.state.panel !== 'notes') return false; const el = document.activeElement; if (el && el !== document.body && !this.view.scroll.contains(el)) return false;   // Tab moves on from every button, as always
     if (Object.values(this.app.views).some(v => v.drag)) return false; if (e.key === 'Escape' && e.shiftKey) return false; if (!this.idea && this.on) this.now(); if (!this.seen) return false; if (e.repeat) return true;
-    if (e.key === 'Tab') this.keep(e.shiftKey ? 1 : undefined); else this.other(true); document.body.classList.remove('bykey'); return true;
+    if (/^h$/i.test(e.key)) { this.hear(); return true; } if (e.key === 'Tab') this.keep(e.shiftKey ? 1 : undefined); else this.other(true); document.body.classList.remove('bykey'); return true;
   }
   /** the new end of the loop and what may come after it, with the bars before */
   reveal(end) {
@@ -85,7 +97,8 @@ export class Ghost {
   }
   replay() { if (this.heard) { this.load(); this.app.player.changed(); } }
   /** back to the song as it is */
-  unhear(stop) { const { app, heard } = this, { player } = app; if (!heard) return; this.heard = null; if (stop && player.playing) player.pause(); player.pattern = app.state.mode === 'loop' ? app.state.pattern : null; player.loop = app.state.looping ? app.state.loop : null; player.update(app.project); if (!player.playing) { player.rest = heard.rest; player.home = heard.home; player.tell('seek'); } this.dress(); this.view.redraw(); }
+  unhear(stop) { const { app, heard } = this, { player } = app; if (!heard) return; this.heard = null; if (stop) { if (player.playing) player.pause(); else player.turn++; }   // also a start that still waits for its sounds
+    player.pattern = app.state.mode === 'loop' ? app.state.pattern : null; player.loop = app.state.looping ? app.state.loop : null; player.update(app.project); if (!player.playing) { player.rest = heard.rest; player.home = heard.home; player.tell('seek'); } this.dress(); this.view.redraw(); }
 
   // ---- what is seen
   paint(g) {
@@ -102,10 +115,10 @@ export class Ghost {
   /** its button among the tools above the notes, and the menu behind it */
   button() { const b = this.knob = document.createElement('button'); b.type = 'button'; b.id = 'ghostwriter'; b.className = 'ic'; b.innerHTML = ICON; b.title = 'Ghostwriter: ideas for the next bars'; b.setAttribute('aria-label', 'Ghostwriter'); b.setAttribute('aria-haspopup', 'menu'); b.onclick = () => under(b, this.entries()); document.querySelector('#ghosts').after(b); this.press(); }
   press() { this.knob.classList.toggle('lit', this.on); }
-  entries() { const s = this.spot; return [{ label: 'Ghostwriter writes along', on: this.on, run: () => this.toggle() }, { label: 'An idea for the next bars', off: !s, run: () => this.ask() }]; }
+  entries() { const s = this.spot; return [{ label: 'Ghostwriter writes along', on: this.on, run: () => this.toggle() }, { label: 'An idea for the next bars', off: !s, run: () => this.ask() }, '-', { label: 'Finish this loop', off: !s, run: () => this.finish() }, { label: 'Tidy it up: timing and wrong notes', off: !s, run: () => this.tidy() }]; }
   bar() {
     const el = this.box = document.createElement('div'), add = (cls, html, title, run) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.title = title; b.onclick = run; el.append(b); return b; }; el.className = 'ghost'; el.hidden = true; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Ghostwriter'); this.name = document.createElement('span'); el.append(this.name);
-    this.play = add('ic hear', icon('play'), 'Hear it with the bars before', () => this.hear()); add('main keep', 'Keep', 'Keep these bars (Tab). Shift Tab keeps one', () => this.keep()); add('other', 'Other', 'Another idea (Esc)', () => this.other()); add('skip', 'Skip', 'No idea here for now', () => this.skip()); this.go = add('go', 'Show the idea', 'Ghostwriter has an idea for the next bars', () => this.reveal(this.idea.at)); for (const ev of ['pointerdown', 'dblclick', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true }); this.view.host.append(el);
+    this.play = add('ic hear', icon('play'), 'Hear it with the bars before (H)', () => this.hear()); add('main keep', 'Keep', 'Keep these bars (Tab). Shift Tab keeps one', () => this.keep()); add('other', 'Other', 'Another idea (Esc)', () => this.other()); add('skip', 'Skip', 'No idea here for now', () => this.skip()); this.go = add('go', 'Show the idea', 'Ghostwriter has an idea for the next bars', () => this.reveal(this.idea.at)); for (const ev of ['pointerdown', 'dblclick', 'wheel']) el.addEventListener(ev, e => e.stopPropagation(), { passive: true }); this.view.host.append(el);
   }
   dress() {
     const { box: el, idea, view: v, app } = this; if (!el) return; const show = Boolean(idea && v.W && v.open?.q === idea.q); if (el.hidden !== !show) el.hidden = !show; if (!show) return; const seen = this.seen; el.classList.toggle('far', !seen); const base = v.open.base, a = barOf(base + idea.at + 1e-3, app.project), z = a + idea.bars - 1, name = `${idea.title}, ${a === z ? `bar ${a}` : `bars ${a}-${z}`}`; if (this.name.textContent !== name) this.name.textContent = name;
