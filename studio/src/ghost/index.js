@@ -137,4 +137,4 @@ export class Ghost {
     const high = el.offsetHeight, bars = v.host.clientHeight - v.H; el.style.bottom = `${bars + (!v.folded && v.bottom >= high + 4 ? Math.round((v.bottom - high) / 2) : v.bottom + 5)}px`; el.style.right = `${v.host.clientWidth - v.W + 8}px`;
   }
 }
-export function install(app) { app.ghost = new Ghost(app); }
+export function install(app) { app.ghost = new Ghost(app); app.shell?.helps.set('Ghostwriter', 'Draw a few notes in a loop and the next bars stand there as ghost notes. Tab keeps them, Shift Tab one bar, Esc shows another idea, H plays them first. The button above the notes switches it off, finishes a loop or tidies it.'); }

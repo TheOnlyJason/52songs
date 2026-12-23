@@ -75,7 +75,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 **Hooks** (`app`):
 - `app.adds.{block, notes, section, track, more, export}`: arrays of functions that return more entries `{label, run, off?, key?}` for a menu: of the selected blocks
   `(touch)`, of notes `(touch)`, of a section `(its number)`, of an instrument `(track id)`, the "more" menu `()`, the export menu `()`.
-- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types.
+- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types. Letters that have a meaning already: P N L M S Q (the page), B (Take Diff: before and after), G (slides), H (Ghostwriter plays its idea), Tab and Esc while ghost notes are visible. Tell the lead before you take another one.
 - `app.views.song.layers`, `app.views.notes.layers`: `push({paint(g, view), front(g, view), beats(view), hit(p, view), press, click, dbl, down, menu, cursor})`: draw over the timeline or the
   piano roll and take the pointer where `hit` returns an object. `view.x(beat) y(row) beatAt(x) rowAt(y) ask()` give the coordinates (see `view.js`).
 - `app.on(fn(what: Set))`: something in `app.state` or the project changed; `app.model.on(fn(change))`: `{kind: 'edit'|'undo'|'load'|..., label, prev, whole, quiet}`; `app.player.on(fn(what))`.

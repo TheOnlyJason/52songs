@@ -96,12 +96,12 @@ function slide(app, on, show) {
 }
 export function install(app) {
   app.state.slide = false; app.state.slideFree = false; const lines = new Lines(app); app.views.notes.layers.push(lines);
-  const b = h('button', { id: 'slide', type: 'button', className: 'ic', title: 'Slide: pull a note to another pitch (B)', 'aria-label': 'Slide: pull notes to another pitch', onclick: () => slide(app, !app.state.slide) }); b.innerHTML = icon('tune'); document.querySelector('#draw').after(b);
+  const b = h('button', { id: 'slide', type: 'button', className: 'ic', title: 'Slide: pull a note to another pitch (G)', 'aria-label': 'Slide: pull notes to another pitch', onclick: () => slide(app, !app.state.slide) }); b.innerHTML = icon('tune'); document.querySelector('#draw').after(b);
   app.on(what => {
     const o = app.views.notes.open; if (app.state.slide && ((what.has('draw') && app.state.draw) || app.readOnly || !o || o.drums || able(app.project, o.t) === 'none')) return app.set({ slide: false }); if (what.has('slide') || what.has('slideFree')) app.views.notes.redraw();
     b.setAttribute('aria-pressed', String(Boolean(app.state.slide))); b.disabled = Boolean(!o || o.drums || app.readOnly);
   });
-  app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || app.state.panel !== 'notes') return false; if (e.key.toLowerCase() === 'b' && !e.shiftKey) { slide(app, !app.state.slide); return true; } if (e.key === 'Escape' && app.state.slide && !app.state.notes.size && !app.views.notes.drag) { app.set({ slide: false }); return true; } return false; });
-  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, open: host => (panel = new Panel(host, app, lines)) });
+  app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || app.state.panel !== 'notes') return false; if (e.key.toLowerCase() === 'g' && !e.shiftKey) { slide(app, !app.state.slide); return true; } if (e.key === 'Escape' && app.state.slide && !app.state.notes.size && !app.views.notes.drag) { app.set({ slide: false }); return true; } return false; });
+  let panel; app.shell.side({ id: 'tune', name: 'Pitch and time', short: 'Pitch', icon: 'tune', order: 75, help: 'Lets notes glide, bend or tremble: choose a slide for the selected notes, or press G and pull a note to where it shall arrive.', open: host => (panel = new Panel(host, app, lines)) });
   app.adds.notes.push(() => app.readOnly ? [] : [{ label: 'Slides and vibrato', hint: '', off: !app.state.notes.size, run: () => app.shell.show('tune') }]);
 }

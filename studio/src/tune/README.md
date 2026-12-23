@@ -27,7 +27,7 @@ In MIDI a bent note that sounds together with others of its instrument gets a fr
 
 ## In the page
 
-`lines.js` is a layer of the piano roll: it draws the lines, and while Slide is on (button beside the pencil, key B) it takes the mouse and the finger. `index.js` is the panel: ready-made lines, their
+`lines.js` is a layer of the piano roll: it draws the lines, and while Slide is on (button beside the pencil, key G) it takes the mouse and the finger. `index.js` is the panel: ready-made lines, their
 numbers, every point in numbers. Drum hits slide by the panel only. `ops.js` is the operation `slide` for Claude; `score.js` writes lines as `[E2@0 E2@1.5 G2@2]`.
 
 ## Measured
