@@ -24,6 +24,8 @@ The song before and after the last change is kept in the browser (`.../back`), s
 Two versions: `change` with `version: 2` builds a second draft from the same song; the card shows a button for each. The first goes in, the other replaces
 it by one undo and one edit, only as long as nothing else was changed since.
 
+A correction ("less than that") is `change` with `instead`: the last change is taken back and the new one begins from the song before it, so taking back never leads to what was refused.
+
 `listen` renders the stretch with every instrument apart and is offered only where the engine can do that (not in Firefox). Speaking (`dictation`) is
 offered only where the page gets it. Without `sample` there is no Claude panel at all, and everything else works as before.
 
