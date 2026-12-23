@@ -96,22 +96,23 @@ function named(secs) {
 
 const NEAR = 0.04;
 /** Half and double tempo cannot be told apart by listening. The open song decides only between these, never for a tempo of its own. */
-const asWritten = (t, like) => { if (!like) return t; const better = [t.bpm / 2, t.bpm * 2].find(b => Math.abs(b / like - 1) < NEAR && b >= 50 && b <= 220); return better && Math.abs(t.bpm / like - 1) > NEAR ? { ...t, bpm: round(better), others: [t.bpm, ...t.others.filter(b => Math.abs(b / better - 1) > 0.02)].slice(0, 3) } : t; };
+const asWritten = (t, like) => { if (!like) return t; const better = [t.bpm / 2, t.bpm * 2].find(b => Math.abs(b / like - 1) < NEAR && b >= 50 && b <= 220); return better && Math.abs(t.bpm / like - 1) > NEAR ? { ...t, chosen: true, bpm: round(better), others: [t.bpm, ...t.others.filter(b => Math.abs(b / better - 1) > 0.02)].slice(0, 3) } : t; };
 
 const LILT = 126, PAIRED = 0.5;
-/** Three quick beats are felt as one: a song in 6/8 is counted in two slow beats of three, unless the open song counts the quick ones. */
-const lilting = (bpm, like) => like && Math.abs(bpm / 3 / like - 1) < NEAR ? true : like && Math.abs(bpm / like - 1) < NEAR ? false : bpm >= LILT;
+/** Three quick beats are felt as one: a song in 6/8 is counted in two slow beats of three. */
+const lilting = (bpm, like) => like && Math.abs(bpm / 3 / like - 1) < NEAR || bpm >= LILT;
 
 /** In 6/8 the harmony changes with every second group of three, in a waltz with any of them. */
 function pairedBars({ tones, bass }, n) {
-  const change = [0, 0], count = [0, 0]; for (let i = 1; i < n; i++) { change[i % 2] += 2 - kindred(tones[i - 1], tones[i]) - kindred(bass[i - 1], bass[i]); count[i % 2]++; } const [a, b] = change.map((x, i) => x / Math.max(count[i], 1)); return Math.abs(a - b) / Math.max(a + b, 1e-9) > PAIRED;
+  const deep = bass.map(b => b.reduce((a, x) => a + x, 0)), least = 0.2 * quantile(deep, 0.8), held = i => deep[i] > least && deep[i - 1] > least;
+  const change = [0, 0], count = [0, 0]; for (let i = 1; i < n; i++) { change[i % 2] += 1 - kindred(tones[i - 1], tones[i]) + (held(i) ? 1 - kindred(bass[i - 1], bass[i]) : 0); count[i % 2]++; } const [a, b] = change.map((x, i) => x / Math.max(count[i], 1)); return Math.abs(a - b) / Math.max(a + b, 1e-9) > PAIRED;
 }
 
 function barLines(mono, n, found, low, power, rate, like, pairs = true) {
   const { tempo: t } = found, seconds = n / rate; let per = 4, compound = false, first = found.start, long = NO_TEMPO_BAR;
   if (t) {
     const beat = 60 / t.bpm, tones = chroma(mono, n, Array.from({ length: Math.max(Math.floor((seconds - t.first) / beat), 1) }, (_, b) => [t.first + b * beat, t.first + (b + 1) * beat]), rate), kicks = tones.map((_, b) => { const i = Math.round((t.first + b * beat) * 100); return Math.max(low[i] || 0, low[i + 1] || 0, low[i - 1] || 0); });
-    per = beatsOfBar(tones, kicks); compound = pairs && per === 3 && lilting(t.bpm, like); if (compound) per = 6; long = per * beat; first = firstBar(t, per, tones, low, found.start);
+    per = beatsOfBar(tones, kicks); compound = pairs && per === 3 && !t.chosen && lilting(t.bpm, like); if (compound) per = 6; long = per * beat; first = firstBar(t, per, tones, low, found.start);
   }
   // the frames of hear() look 0.2 s ahead, so the end of a silent bar already hears the next one
   first = Math.max(first, 0); const edges = [], sounds = (a, z) => { let s = 0, k = 0; for (let f = Math.max(Math.floor(a * rate / HOP), 0); f < Math.min(z * rate / HOP, power.length); f++, k++) s += power[f]; return k > 0 && s / k > loudest * 1e-5; }, loudest = Math.max(...power);

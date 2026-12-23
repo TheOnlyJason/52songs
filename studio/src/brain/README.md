@@ -137,7 +137,7 @@ How well it hears, a song of three minutes in about 5 s:
 - 56 made-up songs with known truth (drum samples with synthesised bass, chords and tune; 70 to 178 BPM, 3/4 and 4/4, swing, silence, drifting tempo, very loud and very quiet): the tempo or its half or double right in every one that keeps a
   tempo, beats of a bar right, the key right in 53 of the 54 with notes, the last one names the right key second. Loudness within 0.6 dB of ffmpeg's ebur128. Limited very hard (peaks cut by 6 dB), verse and hook flow into one.
 - Weeks 01 and 12: both keys; of 19 places where a section begins 18 to the bar, and four more cuts inside sections. The method was tuned on all of these, so real records will come out less well.
-- Three quick beats (from 126 a minute) are counted as one slow beat, two to a bar: week 12 reads 52 in 6/8, not 156. In a fast waltz the chords change with any group of three, in 6/8 with every second one (`PAIRED`: 0.68 and more in six excerpts of week 12, 0.34 and less in four made-up waltzes). The person can switch between the two.
+- Three quick beats (from 126 a minute) are counted as one slow beat, two to a bar: week 12 reads 52 in 6/8, not 156. In a fast waltz the chords change with any group of three, in 6/8 with every second one (`PAIRED`: 0.72 and more in six excerpts of week 12, 0.37 and less in four made-up waltzes). The person can switch between the two.
 - Half and double tempo cannot be told apart by listening: slow songs often read double. The tempo of the open song decides when it is close to one of the two, else the person can switch (`choices`, `retimed` in `guide.js`).
 - Not tried: commercial and live recordings, sung vocals, 5/4, 7/8. Names of sections are guesses.
 
