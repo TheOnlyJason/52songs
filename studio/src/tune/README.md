@@ -65,6 +65,7 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 | `tuning.js` | the page "Voice" of the side panel |
 
 - **Finding**: YIN's difference function on a copy at about 11 kHz gives up to five candidates for each moment; the cheapest way through all of them decides, which is what keeps octaves right; then each is measured again at the full rate. 60 to 1400 Hz, one voice at a time.
+- **Used by others**: Stem separation finds melodies with `track(x, rate)`. Its `f` stays semitones (0: nothing sung), one value every `HOP` seconds; tell that part before it changes.
 - **Singing**: TD-PSOLA. The sound is taken apart into single vibrations and put together at other distances; the vibrations stay as they are, so vowels do, too. Where nothing is changed every sample stays the same.
 - **The note's pitch** is the mean of its steady part. "Fix it to the key" moves that (`to`); up to "natural" everything inside a note stays, beyond it slow drift (`flat`) and vibrato (`vib`) go. A singer who is a little flat all the way through is measured by their own tuning (`drift`). 
 - **Times**: with at most a consonant between two notes, the neighbour gives way and the consonant keeps its length.
