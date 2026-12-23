@@ -4,9 +4,9 @@ import { finished, markOf, remains } from './mark.js';
 const one = x => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}`, plus = x => `${x > 0.049 ? '+' : ''}${one(x)}`, place = hz => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`, apart = ({ was, now }) => Math.round((now.loud - was.loud) * 10) / 10;
 const louder = m => { const d = apart(m); return Math.abs(d) < 0.3 ? 'as loud as before' : `${one(Math.abs(d))} dB ${d > 0 ? 'louder' : 'softer'}`; };
 /** what was done to the whole mix, for somebody who has never seen a mixer */
-export function deeds({ did, was, now }) {
+export function deeds({ did, was, now, like }) {
   const { strip: s, width, push, held } = did, turn = ([, d], what) => `${what} ${one(Math.abs(d))} dB ${d > 0 ? 'up' : 'down'}`, out = [louder({ was, now })];
-  if (s.low) out.push(turn(s.low, 'deep bass')); for (const k of ['a', 'b']) if (s[k]) out.push(turn(s[k], `around ${place(s[k][0])}`)); if (s.high) out.push(turn(s.high, 'highs')); if (width) out.push(width > 0 ? 'a little wider' : 'a little narrower'); if (push > 0.2 || held) out.push('short peaks held back'); const text = out.join(', '); return `${text[0].toUpperCase()}${text.slice(1)}.`;
+  if (s.low) out.push(turn(s.low, 'deep bass')); for (const k of ['a', 'b']) if (s[k]) out.push(turn(s[k], `around ${place(s[k][0])}`)); if (s.high) out.push(turn(s.high, 'highs')); if (width) out.push(width > 0 ? 'a little wider' : 'a little narrower'); if (push > 0.2 || held) out.push(did.own ? 'your limiter set anew' : 'short peaks held back'); const text = out.join(', '); return `${text[0].toUpperCase()}${text.slice(1)}.${!like && apart({ was, now }) <= -0.3 ? ' Softer, because its highest peaks went too far up: holding them back and staying as loud would squeeze the song too much.' : ''}`;
 }
 /** the finished sound: one button in the panel of the Mix Doctor, its numbers, and the comparison at equal loudness */
 export class Final {
@@ -31,7 +31,7 @@ export class Final {
   off() { const { app, doctor: d } = this, m = this.mark; if (!m) return; import('./mark.js').then(({ unfinished }) => { if (app.project.brain?.finish !== m) return; d.propose('Finished sound taken off', unfinished(app.project), 'The whole mix is as it was before.'); d.draw(); }); }
   card({ el, button }) {
     const { app, doctor: d, guide, mark: m } = this, c = el('section', 'whole-mix', el('h4', '', m && (this.comparing || finished(app.project)) ? m.like ? `Balanced like ${m.like}` : 'Finished sound' : m ? 'Finished sound, changed since' : 'Finish the sound')); if (!STOPS) return null; const still = d.state !== 'new' && d.state !== 'done' || app.readOnly, go = (label, run, k, cls) => { const b = button(label, run, cls); b.dataset.k = k; b.disabled = still; return b; };
-    if (!m) c.append(el('p', 'why', 'One press makes the whole mix as loud, clear and even as this song allows, measured against the average of many records. One press takes it back.')); else {
+    if (!m) c.append(el('p', 'why', 'One press makes the whole mix louder where there is room, clearer and more even, measured against the average of many records. One press takes it back.')); else {
       c.append(el('p', 'why', deeds(m))); if (this.comparing) { c.classList.add('comparing'); const b = button('Same loudness for both', () => { this.equal = !this.equal; this.level(); d.draw(); }); b.dataset.k = 'equal'; b.setAttribute('aria-pressed', String(this.equal)); c.append(el('p', 'row', b), el('p', 'dim', this.equal ? 'Before and after play equally loud now, so that louder does not win by itself. The song keeps its new loudness.' : 'You hear the new loudness as it is.')); } if (!finished(app.project)) c.append(el('p', 'dim', 'The whole mix has been changed since it was measured. What you have set yourself stays when you take the finish off.')); c.append(this.table(m, el));
     }
     if (this.trouble) c.append(el('p', 'warn', this.trouble)); const row = el('p', 'row', go(m ? 'Finish it again' : 'Finish the sound', () => this.run(false), 'final', m || d.state === 'new' ? '' : 'main')); if (guide) row.append(go(`Balance like ${guide.name}`, () => this.run(true), 'like')); if (m && !this.comparing) row.append(go('Take it off', () => this.off(), 'off')); c.append(row);
@@ -39,6 +39,6 @@ export class Final {
   }
   table({ was, now, like, sections }, el) {
     const t = el('table', 'numbers'), head = el('tr', '', ...['Whole mix', 'Before', 'After', 'Usual'].map(x => el('th', '', x))), rows = [['Loudness, LUFS', one(was.loud), one(now.loud), '−14 to −8'], ['Highest peak, dB', plus(was.peak), plus(now.peak), 'below −1'], [like ? 'Off its balance by' : 'Off the average by', `${one(was.far)} dB`, `${one(now.far)} dB`, 'little'], ['Width', `${Math.round(was.wide * 100)} %`, `${Math.round(now.wide * 100)} %`, '3 % or more'], ...(was.range ? [['Loudest section above the usual one', `${one(was.range)} dB`, `${one(now.range)} dB`, 'as before']] : [])];
-    t.append(el('thead', '', head), el('tbody', '', ...rows.map(([n, ...v]) => { const h = el('th', '', n); h.scope = 'row'; return el('tr', '', h, ...v.map((x, i) => el('td', i === 2 ? 'dim' : '', x))); }))); return el('div', '', t, el('p', 'dim', sections > 1 ? 'Measured in a short piece of every section.' : 'Measured in the whole song.'));
+    t.append(el('thead', '', head), el('tbody', '', ...rows.map(([n, ...v]) => { const h = el('th', '', n); h.scope = 'row'; return el('tr', '', h, ...v.map((x, i) => el('td', i === 2 ? 'dim' : '', x))); }))); return el('div', '', t, el('p', 'dim', `${sections > 1 ? 'Measured in a short piece of every section.' : 'Measured in the whole song.'} The highest peak is the true one, between the samples too, so it can be a little above what the Mixer shows.`));
   }
 }

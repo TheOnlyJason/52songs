@@ -3,8 +3,8 @@ import { BANDS, EDGES, MIDDLES, db, hear, spread } from './ear.js';
 import { blocks, filtered, integrated, truePeak } from './loud.js';
 
 const round = (x, n = 10) => Math.round(x * n) / n, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
-// -10 LUFS: as loud as most records. `squeeze`: dB the limiter may take away on average; beyond that it is heard, and the song stays softer instead. The streaming services ask for -1 dBTP, so that their encoders do not clip; half a dB is kept for the places between the pieces that were heard. `flat`: dB of the difference between the loudest section and the usual one that may always be lost; what is above 3 dB may go, too, up to 2. `eq`: gentler than for a guide song, because the average of all records is not the sound of every style.
-export const AIM = { loud: -10, peak: -1.5, squeeze: 2, flat: 0.7, eq: 3, guided: 6, slack: 1.5, wide: [0.03, 0.12] };
+// -10 LUFS: as loud as most records. `squeeze`: dB the limiter may take away on average; beyond that it is heard, and the song stays softer instead, but not softer than it was: for that it may take up to `most`, and as much as the person's own limiter took. The streaming services ask for -1 dBTP, so that their encoders do not clip; half a dB is kept for the places between the pieces that were heard. `flat`: dB of the difference between the loudest section and the usual one that may always be lost; what is above 3 dB may go, too, up to 2. `eq`: gentler than for a guide song, because the average of all records is not the sound of every style.
+export const AIM = { loud: -10, peak: -1.5, squeeze: 2, most: 5, flat: 0.7, eq: 3, guided: 6, slack: 1.5, wide: [0.03, 0.12] };
 
 // The average of commercial records: a peak around 100 Hz, about 2 dB less per octave up to 4 kHz, steeper above (Pestana et al., AES 135, 2013).
 const slope = hz => hz < 60 ? -14 * Math.log2(60 / hz) : hz < 120 ? 0 : hz < 4000 ? -2 * Math.log2(hz / 120) : -2 * Math.log2(4000 / 120) - 4 * Math.log2(hz / 4000) - (hz > 10000 ? 6 * Math.log2(hz / 10000) : 0);
@@ -60,20 +60,22 @@ function few(places, each, sound, most = 5) {
 }
 const joined = (sound, places) => { let n = 0; const at = places.map(s => ({ ...s, from: n, to: n += s.to - s.from })); return { places: at, sound: sound.map(c => { const o = new Float32Array(n); places.forEach((s, i) => o.set(c.subarray(s.from, s.to), at[i].from)); return o; }) }; };
 /**
+ * own: {push, top} of a limiter of the person's that this one replaces; `sound` and `whole` are without it, floor: how loud the song was with it.
  * level: from there to the page's output. sound: the mix as one hears it now; whole: the same before its level and the output stage (render.js).
  * The limiter sits before the equaliser of the whole mix (session.js), which can raise its peaks again: so both are computed in that order and its ceiling gives way.
  */
-export function design(sound, whole, { level = 0.3, places, taken = {}, guide = null } = {}) {
-  const was = verdict(sound, places), aim = guide?.bands || RECORD, goal = Number.isFinite(guide?.loud) ? clamp(guide.loud, -16, -8) : AIM.loud, strip = balance(was.bands, aim, { taken, ...(guide ? { most: AIM.guided, slack: 0.7 } : { part: 0.75 }) });
+export function design(sound, whole, { level = 0.3, places, taken = {}, own = null, floor, guide = null } = {}) {
+  const was = verdict(sound, places), aim = guide?.bands || RECORD, before = floor ?? was.loud, goal = Number.isFinite(guide?.loud) ? clamp(guide.loud, -16, -8) : clamp(before, AIM.loud, -8), strip = balance(was.bands, aim, { taken, ...(guide ? { most: AIM.guided, slack: 0.7 } : { part: 0.75 }) });
   if (places) { const some = few(places, was.each, equalized(whole, strip)); sound = joined(sound, some).sound; ({ sound: whole, places } = joined(whole, some)); } const all = heardOf(sound, places).loud - was.loud, spare = clamp(was.range - 3, AIM.flat, 2);
   const [thin, wide] = Number.isFinite(guide?.wide) ? [Math.max(guide.wide - 0.03, 0), guide.wide + 0.06] : AIM.wide; let raw = whole, width = 0; const some = () => raw.map(c => c.subarray(0, RATE * 6));
   if (was.wide < thin) { const piece = some(), had = breadth(piece); for (width = 0.1; width < 0.5; width += 0.1) if (breadth(widened(piece, width)) - had >= thin - was.wide) break; } else if (Number.isFinite(guide?.wide) && was.wide > wide) width = -clamp((was.wide - wide) / was.wide * 0.6, 0.1, 0.4);
   width = round(width); if (width) raw = widened(raw, width);
   const free = heardOf(leaving(times(equalized(raw, strip), level)), places), wideAt = range(free.each);   // the tone alone changes loudness and contrast, too: that is not to be charged to the limiter
   const run = (push, top) => { const { sound: x, less } = limited(raw, push, top), y = leaving(times(equalized(x, strip), level)), h = heardOf(y, places); return { less, loud: h.loud - all, flat: wideAt ? (1 - range(h.each) / wideAt) * was.range : 0, peak: truePeak(y) }; };
+  const need = Math.min(goal, before + 0.2), squeeze = Math.max(AIM.squeeze, own ? limited(raw, own.push, own.top).less : 0), most = Math.max(AIM.most, squeeze);
   let top = 20 * Math.log10(1 / level) + AIM.peak - 0.3, push = clamp(goal - free.loud + all, 0, 15), best = null;
   for (let k = 0; k < 7; k++) {
-    const r = run(push, top); best = { push: round(push), top: round(top), ...r }; const over = r.peak - Math.max(r.loud - goal, 0) - (AIM.peak - 0.1), low = goal - r.loud, room = Math.min(AIM.squeeze - r.less, (spare - r.flat) * 1.5); if ((Math.abs(low) < 0.25 || low < 0 && push === 0) && over < 0.15 && over > -0.4 && room > -0.15) break; if (room < 0.15 && room > -0.15 && over < 0.15 && over > -0.4) break;
+    const r = run(push, top); best = { push: round(push), top: round(top), ...r }; const over = r.peak - Math.max(r.loud - goal, 0) - (AIM.peak - 0.1), low = goal - r.loud, room = Math.max(Math.min(squeeze - r.less, (spare - r.flat) * 1.5), Math.min(need - r.loud, most - r.less)); if ((Math.abs(low) < 0.25 || low < 0 && push === 0) && over < 0.15 && over > -0.4 && room > -0.15) break; if (room < 0.15 && room > -0.15 && over < 0.15 && over > -0.4) break;
     top = clamp(top - over, -8, 10.4); push = clamp(push + (room < 0 ? room : Math.min(low, room)), 0, 15);
   }
   return { was, strip, width, ...best, goal };
