@@ -144,7 +144,7 @@ dialog .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-in
 #say, .seg button, button { transition: opacity .15s, transform .15s, visibility .15s, background .1s; }
 /* answers: what opens comes from where it belongs, what is pressed gives way. All of it is over before one could wait for it */
 @keyframes from-right { from { opacity: 0; transform: translateX(14px); } } @keyframes shown { from { opacity: .2; } } @keyframes open { from { opacity: 0; transform: translateY(-6px); } } @keyframes landed { 40% { transform: scale(1.18); } }
-#tool:not([hidden]) { animation: from-right .14s ease-out; } #menu:not([hidden]) { animation: open .09s ease-out; } dialog[open]:not(.stage) { animation: open .11s ease-out; } .low:not([hidden]) > * { animation: shown .12s ease-out; }
+#tool:not([hidden]) { animation: from-right .14s ease-out; } #menu:not([hidden]) { animation: shown .09s ease-out; } dialog[open]:not(.stage) { animation: open .11s ease-out; } .low:not([hidden]) > * { animation: shown .12s ease-out; }
 #rail button[aria-pressed=true] svg { animation: landed .22s ease-out; } #play:active, .tile:active, .way:active, .main:active { transform: scale(.97); } #pos { position: relative; padding-left: 13px; } #pos::before { content: ""; position: absolute; left: 0; top: calc(50% - 3.5px); width: 7px; height: 7px; border-radius: 50%; background: var(--go); opacity: calc(.16 + .84 * var(--beat, 0)); }
 #say.on { transition: opacity .15s, transform .15s; }   /* with the keyboard its button can be reached at once */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } #lcd { --beat: 0 !important; } }
