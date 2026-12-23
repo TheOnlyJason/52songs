@@ -30,11 +30,14 @@ export class Compare {
     const { app, takes } = this, v = app.player; if (!t || this.on) return; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
     const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, songs = [song(-1), song(t.last)], spans = stretch(...songs, near), on = this.on = { t, songs, spans, side: 0, gain: [1, 1], louder: 0, k: t.last, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
     v.round = at => this.round(at); v.loop = spans[0]; v.setGain(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); this.level(on); takes.tell(); app.announce('Before and after in turn, Before first');
-    v.wake().then(() => v.engine.prepare(songs[1])).catch(() => { if (this.on === on) { this.stop(); app.say('The sounds of this change could not be loaded. Try again.'); } });
+    v.wake().then(() => this.load(on, 1)).catch(() => this.failed(on));
   }
+  async load(on, k) { if (on.loading) return; on.loading = true; try { await this.app.player.engine.prepare(on.songs[k]); } catch { this.failed(on); } finally { on.loading = false; } }
+  failed(on) { if (this.on === on) { this.stop(); this.app.say('The sounds of this change could not be loaded. Try again.'); } }
   /** the next round begins at time `at` of the engine: the other one's turn. As long as its sounds are being loaded it is the same one again */
   round(at) {
-    const { on } = this, v = this.app.player, k = on ? 1 - on.side : 0; if (!on || !v.engine.ready(on.songs[k])) return; on.heard = on.side; on.side = k; v.join(on.songs[k], on.spans[k], on.gain[k], at);
+    const { on } = this, v = this.app.player, k = on ? 1 - on.side : 0; if (!on) return; if (!v.engine.ready(on.songs[k])) return void this.load(on, k);   // the player drops recordings that the version it starts with does not have
+    on.heard = on.side; on.side = k; v.join(on.songs[k], on.spans[k], on.gain[k], at);
     setTimeout(() => { if (this.on === on && on.side === k) { on.heard = undefined; this.takes.tell(); } }, Math.max((at - v.engine.now() + v.latency) * 1000, 0) + 15);
   }
   /** which one is heard at this moment: -1 before, or the number of the version */

@@ -1,6 +1,8 @@
 // Project -> Standard MIDI File (type 1) for any music workstation: the notes compile() plays, one named track per studio track.
-import { compile, isPitched } from '../compile.js';
-import { lengthOf, rowOf } from '../model.js';
+import { get } from '../sounds/library.js';
+import { compile, glides, isPitched } from '../compile.js';
+import * as B from '../bend.js';
+import { lengthOf, notesOnly, rowOf } from '../model.js';
 import { isCompound, parseKey } from '../theory.js';
 
 const PPQ = 480, DRUM_CHANNEL = 9, CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];   // counted from 0: channel 10 is for drums only
@@ -36,7 +38,7 @@ const level = la => Math.max(la.amp, ...(la.c || []).map(c => c.a.amp ?? 0));   
 const loudest = layers => layers.reduce((a, b) => level(b) > level(a) ? b : a);
 const soundOf = voice => loudest(voice.layers).y.replace('*', '').replace(/_/g, ' ');
 
-const programOf = t => rule(PROGRAMS, `${t.name}, ${t.role} ${soundOf(t.voices[0])}`)[0];
+const programOf = t => { const s = get(t.sound); return rule(PROGRAMS, s ? `${s.kind === '808' ? 'synth bass 808' : s.name} ${s.kind}, ${t.role} ${s.kind}` : `${t.name}, ${t.role} ${soundOf(t.voices[0])}`)[0]; };   // a sound of the library says what it is
 /** one drum note per row of a kit: every row its first choice if it is free, then what is left */
 function drumNotes(t) {
   const out = [], wishes = t.rows.map((name, row) => {
@@ -95,6 +97,33 @@ function untangle(notes) {
   return out;
 }
 
+const RANGES = [2, 12, 24, 48], LEGATO = 0.12;   // semitones a pitch wheel can be told to reach; beats by which a note may overlap the next one of its line
+/**
+ * Notes with a pitch line (bend.js) move the pitch wheel, and that moves every note of its channel. A bent note that sounds together with others of its track goes to
+ * a channel nobody uses, with the same program; where there is none left it stays straight. Returns {ranges: Map channel -> semitones, extra: Map track -> channels it got}.
+ */
+function wheels(all, used, tick) {
+  const free = CHANNELS.filter(c => !used.has(c)), busy = new Map(), ranges = new Map(), extra = new Map(), near = tick(LEGATO);
+  for (const n of all) {
+    if (!n.bend) continue; const mates = all.filter(m => m !== n && m.channel === n.channel && m.t < n.end && m.end > n.t && !(m.t === n.t && m.pitch === n.pitch && !m.bend));
+    const joined = m => m.t < n.t ? m.end - n.t <= near : m.t > n.t && n.end - m.t <= near;
+    if (mates.every(joined)) for (const m of mates) if (m.t < n.t) m.end = n.t; else n.end = m.t;
+    if (mates.some(m => !joined(m))) {
+      const c = free.find(k => (busy.get(k) || []).every(b => (b.part === n.part) && (b.end <= n.t || b.t >= n.end))); if (c === undefined) { n.bend = undefined; continue; }
+      if (!busy.has(c)) busy.set(c, []); busy.get(c).push(n); n.channel = c; if (!extra.has(n.part)) extra.set(n.part, new Set()); extra.get(n.part).add(c);
+    }
+    const far = Math.max(...n.bend.map(x => Math.abs(x[1]))); ranges.set(n.channel, Math.max(ranges.get(n.channel) || 0, RANGES.find(r => r >= far - 1e-3) ?? 48));
+  }
+  return { ranges, extra };
+}
+/** events that turn the wheel along with these notes; a straight note on a channel that has been bent begins with the wheel in the middle */
+function turns(own, ranges) {
+  const out = [], at = new Map(); for (const n of [...own].sort((a, b) => a.t - b.t)) {
+    const range = ranges.get(n.channel); if (!range) continue; for (const [t, up] of n.bend || [[0, 0]]) { const v = Math.min(Math.max(Math.round(up / range * 8192) + 8192, 0), 16383); if (n.t + t < Math.max(n.end, n.t + 1) && at.get(n.channel) !== v) { at.set(n.channel, v); out.push([n.t + t, TEXT, [0xe0 | n.channel, v & 127, v >> 7]]); } }
+  }
+  return out;
+}
+
 const bytes = (n, size) => Array.from({ length: size }, (_, i) => (n >>> 8 * (size - 1 - i)) & 255);
 const varLen = n => n < 128 ? [n] : [...varLen(n >>> 7).map(b => b | 128), n & 127];
 const meta = (type, data) => [0xff, type, ...varLen(data.length), ...data];
@@ -117,6 +146,7 @@ function songTrack(p, quarters, tick) {
 
 /** The song as it sounds now: what is muted or at level 0 is left out, and all other tracks while one is on solo. Returns the file as a Uint8Array. */
 export function midiFile(project) {
+  project = notesOnly(project);
   const quarters = isCompound(project) ? 1.5 : 1, tick = beats => Math.round(beats * quarters * PPQ);   // compound metres count dotted quarters
   const parts = new Map(project.tracks.map(t => [t.id, { velocity: velocities(project, t), ...(t.kind === 'drums' ? { channel: DRUM_CHANNEL, kit: drumNotes(t) } : { program: programOf(t) }) }]));
   shareChannels([...parts.values()].filter(x => !x.kit));
@@ -124,19 +154,25 @@ export function midiFile(project) {
   const all = compile(project).notes.filter(n => audible.has(n.track)).flatMap(n => {
     const t = audible.get(n.track), { channel, kit, velocity } = parts.get(n.track), { layers } = t.voices[n.note.x || 0], v = velocity(n), bare = !kit && !layers.some(isPitched);
     if (!v) return [];
+    if (!kit && n.note.s && layers.some(la => glides(project, la))) {   // its pitch line, a step every 5 ms
+      const pitch = Math.min(Math.max(Math.round(n.n), 0), 127), len = Math.max(tick(n.t + n.note.l) - tick(n.t), 1), step = quarters * PPQ * project.bpm / 12000, bend = Array.from({ length: Math.ceil(len / step) }, (_, i) => [Math.round(i * step), n.n - pitch + B.at(n.note.s, i * step / quarters / PPQ, 60 / project.bpm)]);
+      return [{ part: n.track, channel, pitch, t: tick(n.t), end: tick(n.t) + len, v, w: n.note.w, bare, bend }];
+    }
     return (kit ? [[0, kit[rowOf(t, n.note)]]] : pitches(n, layers[0])).map(([dt, pitch], i, steps) => {
       const start = tick(n.t + dt), stop = tick(n.t + (steps[i + 1]?.[0] ?? n.note.l));
       return { part: n.track, channel, pitch: Math.min(Math.max(pitch, 0), 127), t: start, end: Math.max(stop, start + 1), v, w: i ? undefined : n.note.w, bare };
     });
   }).sort((a, b) => a.t - b.t);
   // a bare sample or noise that starts with a note of its melodic track is the attack of that note; as a note of its own it would be a wrong one
+  const { ranges, extra } = wheels(all.filter(n => parts.get(n.part).kit === undefined), new Set([...parts.values()].map(x => x.channel)), tick);
   const notes = untangle(all.filter(n => !n.bare || !all.some(m => m.part === n.part && m.t === n.t && !m.bare)));
   const bar = tick(project.bar), end = Math.ceil(notes.reduce((m, n) => Math.max(m, n.end), tick(lengthOf(project))) / bar) * bar;   // whole bars, with the last note rung out
   const tracks = [...audible.values()].map(t => {
-    const { channel, program, kit } = parts.get(t.id), own = notes.filter(n => n.part === t.id);
+    const { channel, program, kit } = parts.get(t.id), own = notes.filter(n => n.part === t.id), channels = kit ? [] : [channel, ...extra.get(t.id) || []], control = (c, k, v) => [0, FIRST, [0xb0 | c, k, v]];
     const words = new Map(all.filter(n => n.part === t.id && n.w && n.w !== '~').map(n => [`${n.t} ${n.w}`, n]));   // each once, also where blocks of the same words lie on top of each other
-    return own.length && track([[0, FIRST, text(3, t.name)], ...(kit ? [] : [[0, FIRST, [0xc0 | channel, program]]]), [0, FIRST, [0xb0 | channel, 7, scaled(100, t.vol ?? 1)]],
-      ...own.flatMap(n => [[n.t, ON, [0x90 | channel, n.pitch, n.v]], [n.end, OFF, [0x80 | channel, n.pitch, 64]]]),
+    return own.length && track([[0, FIRST, text(3, t.name)], ...channels.map(c => [0, FIRST, [0xc0 | c, program]]), ...(kit ? [channel] : channels).map(c => control(c, 7, scaled(100, t.vol ?? 1))),
+      ...channels.filter(c => ranges.has(c)).flatMap(c => [[101, 0], [100, 0], [6, ranges.get(c)], [38, 0], [101, 127], [100, 127]].map(([k, v]) => control(c, k, v))), ...turns(own, ranges),
+      ...own.flatMap(n => [[n.t, ON, [0x90 | n.channel, n.pitch, n.v]], [n.end, OFF, [0x80 | n.channel, n.pitch, 64]]]),
       // lyric events as the MIDI standard wants them: a space ends a word, no space means it goes on; a held syllable (~) needs none
       ...[...words.values()].map(n => [n.t, TEXT, text(5, n.w.endsWith('-') ? n.w.slice(0, -1) : `${n.w} `)])], end);
   }).filter(Boolean);

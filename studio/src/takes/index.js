@@ -182,6 +182,6 @@ export class Takes {
   revive(row) { const { projects, ...t } = thaw(row), step = { project: projects[0], label: t.title, take: t.id }; return { ...t, off: t.versions.map((_, i) => new Set(Array.isArray(t.off?.[i]) ? t.off[i] : [])), lines: projects.map((p, i) => lineOf(p, i ? [step] : [])) }; }
 }
 export function install(app) {
-  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); panel(app, t); app.shell?.helps.set('Take Diff', 'What a tool changes is shown in a bar above the song. Before and After switch while it plays, or press B. Compare plays both in turn. Parts lets you keep only some of it. Changes, at the right, lists everything from before.');
+  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); panel(app, t); app.shell?.helps.set('Take Diff', touch => `What a tool changes is shown in a bar above the song. Before and After switch while it plays${touch ? '' : ', or press B'}. Compare plays both in turn. Parts lets you keep only some of it. Changes, at the right, lists everything from before.`);
   app.keys.push(e => { if (!t.open || e.altKey) return false; const mod = e.ctrlKey || e.metaKey; if (!mod && e.key.toLowerCase() === 'b') { if (!e.repeat) { if (e.shiftKey) t.compare.toggle(); else t.toggle(); } return true; } if (mod && e.key === 'Enter') { t.keep(); return true; } if (mod && e.key === 'Backspace') { t.takeBack(); return true; } return false; });
 }

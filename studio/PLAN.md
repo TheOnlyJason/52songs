@@ -4,7 +4,7 @@ What the studio is to become, who builds what, and what everybody can rely on. R
 Each part is built in a session of its own, all at the same time; nobody waits for anybody. The **lead session** wrote the base, brings the
 parts together, updates the page and talks to the person about the whole.
 
-Contents: 1 what the person wants · 2 the base (what is there) · 3 the song format · 4 the parts (who builds what) · 5 rules · 6 handing over · 7 facts worth knowing
+Contents: 1 what the person wants · 2 the base (what is there) · 3 the song format · 4 the parts (who builds what) · 5 rules · 6 handing over · 7 facts worth knowing · 8 the bar: ten times better
 
 ## 1. What the person wants, in their words
 
@@ -63,19 +63,19 @@ selectors under `.NAME` (the class of your panel). A file `src/NAME/needs.json` 
 synths, effects and samples into the build. `src/NAME/README.md` (not published) documents the tool for whoever changes it next.
 
 **Places** (`app.shell`):
-- `side({id, name, short, icon, order, help, open(host) -> {shown?(), hidden?()}})`: a panel at the right edge; `help`: one or two sentences for the help window (a tool without a panel: `app.shell.helps.set(name, text)`); its button on the rail comes by itself. `open` is
+- `side({id, name, short, icon, order, help, open(host) -> {shown?(), hidden?()}})`: a panel at the right edge; `help`: one or two sentences for the help window, or a function `(touch) -> text`, because fingers have no keys (a tool without a panel: `app.shell.helps.set(name, text)`); its button on the rail comes by itself. `open` is
   called once, at the first showing. The host scrolls, is 320 to 400 px wide on a desktop, a sheet over the panels below 1100 px, and fills the place
   below the tabs on a phone. `show(id)`, `hide()`, `toggle(id)`; `app.state.tool` = the open one or null.
   Orders: chat 10, sounds 20, arrange 30, doctor 40, takes 50, jam 60, record 65, split 70, tune 75, brain 90. The icons with these names are in `ui.js`.
 - `desk({id, name, order, help, open(host) -> view})`: a panel in the place of the piano roll, with a tab ("Notes | Channel Rack | Mixer"). `view` is a
-  `View` (canvas) or extends `Board` in `shell.js`: it needs `fit() ask() lettering() key(event) zoom() stop() home() host scroll zx drag`. `go(id)`;
+  `View` (canvas) or extends `Board` in `shell.js`: it needs `fit() ask() lettering() key(event) zoom() stop() home() host scroll zx drag`: `fit` after it was shown or resized, `ask` when the playhead moved or sound started or stopped, `key` returns true when it took the key. `go(id)`;
   `app.state.desk` = the panel below, `app.state.panel` = which one has the keyboard: 'song' or the desk's id. Orders: notes 10, rack 20, mixer 30.
 - `stage({name, open(host) -> {closed?()}})`: the whole window, for a while; returns a function that closes it.
 
 **Hooks** (`app`):
 - `app.adds.{block, notes, section, track, more, export}`: arrays of functions that return more entries `{label, run, off?, key?}` for a menu: of the selected blocks
   `(touch)`, of notes `(touch)`, of a section `(its number)`, of an instrument `(track id)`, the "more" menu `()`, the export menu `()`.
-- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types.
+- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types. Letters that have a meaning already: P N L M S Q (the page), B (Take Diff: before and after), G (slides), H (Ghostwriter plays its idea), Tab and Esc while ghost notes are visible. Tell the lead before you take another one.
 - `app.views.song.layers`, `app.views.notes.layers`: `push({paint(g, view), front(g, view), beats(view), hit(p, view), press, click, dbl, down, menu, cursor})`: draw over the timeline or the
   piano roll and take the pointer where `hit` returns an object. `view.x(beat) y(row) beatAt(x) rowAt(y) ask()` give the coordinates (see `view.js`).
 - `app.on(fn(what: Set))`: something in `app.state` or the project changed; `app.model.on(fn(change))`: `{kind: 'edit'|'undo'|'load'|..., label, prev, whole, quiet}`; `app.player.on(fn(what))`.
@@ -126,7 +126,7 @@ project.brain {notes: [{i, text, by, kind, at}], chords?: {bar: name}, ...}   wh
   An instrument without any setting keeps Sonic Pi's plain mixer, so finished songs sound exactly as they were made.
 - A **recording** is a block like any other: a track of kind `audio`, a sample with `src`, a loop with one note as long as the sound. `addAudio(p, {src, dur, channels, name, t, track?})` in `model.js` makes it; it can be moved, cut and entered midway, and plays at its own speed whatever the tempo is.
 - `addTrack(p, {name, role, kind, voices, rows?, fx?, sound?, scale, samples})` -> `[project, id]`, `removeTrack(p, id)`, `emptySong({title, bpm, key, bar, bars})`.
-- **The studio's own synths and effects**: write `studio/data/defs/studio_NAME.py` (see `studio_strip.py`), run `python3 tools/studio_defs.py`, commit both files. In a project it is `studio_NAME`, as an effect `fx_studio_NAME` (`defOf` in `compile.js`).
+- **The studio's own synths and effects**: write `studio/data/defs/studio_NAME.py` with `build(U, SynthDefBuilder, ParameterRate)` that returns a SynthDef called `studio_NAME` (`U`: the unit generators of the Python library supriya; see `studio_strip.py`; what several share is in `studio/data/defs/parts/`), run `python3 tools/studio_defs.py [NAME]`, commit both files. In a project it is `studio_NAME`, as an effect `fx_studio_NAME` (`defOf` in `compile.js`).
   Units the engine has: AllpassC/N, Amplitude, B* filters (BPeakEQ, BLowShelf, ...), BufRd/BufWr, PlayBuf, RecordBuf, BufDelayC, CombC, Compander, Limiter, Normalizer, CrossoverDistortion, DelayC, DelTapRd/Wr, DetectSilence, FreeVerb, GVerb, FreqShift, Formant, GrainBuf, GrainIn, TGrains, Warp1, Hilbert, LocalIn/Out, LocalBuf, MdaPiano, MoogFF, RLPF/RHPF, Pitch, PitchShift, Pluck, PartConv, FFT/IFFT/PV_*, SendPeakRMS, SendReply, ScopeOut2, EnvGen, Phasor, Sweep, VOsc, Vibrato and the usual oscillators and noises.
 - Sonic Pi's synths and effects are described in `studio/data/synthinfo.json` (`scale`: arguments in beats that become seconds; `d`: defaults). The npm package `supersonic-scsynth-synthdefs` 0.107.0 (MIT) also has the newer ones (`rhodey organ_tonewheel kalimba bass_foundation bass_highend sc808_* gabberkick fx_autotuner ...`): copy the `.scsyndef` files you need into `studio/data/defs/`; the build takes them from there.
 
@@ -264,7 +264,7 @@ Own: `src/jam/`. In their words:
 
 **For the person.** Everything they read, in the page and in your messages, is in plain words: no jargon, no code, no file names; sentence case, no exclamation marks, no emoji; bars count from 1. A message says what happened and what can be done. Say honestly what does not work and what nobody could check (nobody here can listen: say "measured", not "sounds good").
 
-**Code.** Plain ES modules, no build step, no dependencies in the page beyond what the build fetches (pinned, with checksum, licence noted). Chrome 120, Firefox 120, Safari 17. The style of the files that are there: a header comment that says what the module is for, short names, dense lines, comments only where the reason is not obvious. No name of a model or of a tool that wrote it in code, comments, commits or files. `CLAUDE.md` has the rules of the repository.
+**Code.** Plain ES modules, no build step, no dependencies in the page beyond what the build fetches (pinned, with checksum, licence noted). Chrome 120, Firefox 120, Safari 17. The style of the files that are there: short names, dense lines. Comments follow "Commenting rules" in `CLAUDE.md`: only the *why*, never the *what*; so no header that says what a file is for and no lines above a function that say what it does. How a part works belongs in its `README.md`. Older files still have such comments: they go when the code beside them is changed. No name of a model or of a tool that wrote it in code, comments, commits or files. `CLAUDE.md` has the rules of the repository.
 
 **The page** is served in a sandboxed frame: no `alert/confirm/prompt/print/window.open`, no `<a download>` (use `give()` in `main.js`), no service worker, no WebRTC, no requests to other hosts except Google Fonts (scripts also from cdnjs, jsDelivr npm, unpkg); web workers from own files or blobs. Sound, microphone and clipboard only from a click. Everything from files, the database or Claude goes in with `textContent`. localStorage and IndexedDB may throw. No sideways scrolling down to 360 px; touch targets about 44 px on touch screens; inputs 16 px on touch; text at least 13 px; visible focus; everything also with the keyboard; `prefers-reduced-motion`. One dark slate palette (variables in `style.css`).
 
@@ -299,3 +299,55 @@ Claims about sound or music are measured. Look at pictures of your panel in four
 - `python3 tools/studio_defs.py` fetches the Python library `supriya` for compiling synths.
 - Measuring trap: with separate outputs the engine's private buses must begin behind them (`Engine.create({outs})` does it).
 - A change that a sound should hear must come at least 7 ms after its start (`SOON`).
+
+## 8. The bar: ten times better
+
+> I want this to be 10x better than FL Studio x Cursor!
+
+Having the same functions is the first round. The second round is what neither of them does. What it means here:
+
+- **No waiting.** What is worked out on the person's computer is there in under 0.1 s, a whole song in under 1 s. Whatever takes longer shows something useful at once.
+- **No dead end.** Every place offers a good next step. Nobody has to know music theory, mixing or this program; whoever does can still do all of it by hand.
+- **Arrives finished.** What a tool adds is in tune, in time, at the right level and leaves room for the others. There is nothing to clean up after it.
+- **By ear.** Every change is heard against what was before, with one key, while it plays, piece by piece.
+- **It knows the song and the person.** Every tool asks the Brain first and tells it what happened. The tenth song goes faster than the first.
+- **It feels like playing**, not like operating a program.
+
+What we measure, on an ordinary laptop, in the page itself:
+
+| job | limit | who |
+|---|---|---|
+| From opening the page to a beat of one's own that plays | 20 s, 3 clicks | Channel Rack |
+| A hummed or tapped idea is notes on the grid, in key and in time | 5 s after the last note | Recording, Stem separation |
+| The next bars stand there | 0.1 s | Ghostwriter |
+| From two bars to a finished song with one key | 2 min | Ghostwriter ("Next") |
+| "A darker 808 that fits this kick" is heard in the song | 1 s, no knob touched afterwards | Sound Finder |
+| 8 bars become a song, three shapes to compare by ear | 1 s each | Arranger |
+| What is wrong with the mix, with a fix to hear | 10 s | Mix Doctor |
+| A simple wish in words ("bass louder in the chorus") is done | 0.2 s, without asking Claude | Claude |
+| Any other wish is there to hear, before and after | 30 s | Claude, Take Diff |
+| A song somebody loves: its tempo, key, shape and balance as a guide for one's own | 60 s | Project Brain, Stem separation |
+| A sung verse sits in the song, best take, in tune | 1 min after singing | Recording, Pitch and time |
+| The band has the beat after somebody begins to play | 5 s | Live Jam |
+| Lost work | never | all, Take Diff first |
+
+Every one of these also on a phone, where the device allows it.
+
+### The second round
+
+After the brief in part 4, in this order; each is handed over like the first round.
+
+- **Ghostwriter: Next.** Tab for the whole song. One quiet line shows the best next step for this song, with a preview to hear: a bass under the melody, chords, a beat, "make it a song", a fill before the hook, the worst thing Mix Doctor finds, an ending. Tab takes it (as a take), Esc shows another. Worked out here, without Claude, from `app.brain` and what the other tools offer. It never nags, learns, and can be switched off. Tab keeps its usual meaning when nothing is offered and outside the panels.
+- **Claude: at the spot, and at once.** Select something, press Ctrl or Cmd K, and say the wish right there. Simple wishes are carried out at once by the page itself, without a question to Claude: louder, quieter, faster, slower, mute, solo, octave, repeat, remove, sounds by name, in all plain ways of saying it; whatever is not certain goes to Claude.
+- **Arranger: three at once.** Three clearly different shapes as versions of one take. "Shape like this song": the energy curve of a guide song (`app.brain.guide`).
+- **Project Brain: guide songs.** Drop a song you love: tempo, key, energy section by section, tonal balance, loudness, how busy the drums are, kept with the project as `app.brain.guide` for all tools. Its qualities, never its melody, words or beat.
+- **Mix Doctor: finished sound.** "Balance like this song" (the guide), and one button that makes the whole mix as loud and even as a record, measured and to compare at equal loudness.
+- **Sound Finder: arrives finished.** A new sound has the right octave, level and place, and room is made for kick and voice, all measured. Arrow keys go through the results while the song plays. Four knobs that mean something for every sound: brighter, longer, dirtier, wider.
+- **Channel Rack: play a beat.** Hear a style before you choose it. Pads on the screen and on the keys: tap a beat along with the song and it stands in the grid, in time, with the feel kept. "Groove like ..." another section or song.
+- **Stem separation: into notes.** `toNotes(recording)` for a tune, a bass and drums, for every recording and for Recording's "Hum it". "Make a remix project": a song becomes parts, tempo, key and sections in one go.
+- **Recording: Hum it.** Press, hum a tune or beatbox a beat, and it is notes in the open loop, for the chosen instrument.
+- **Take Diff: two directions.** Two whole versions of a song beside each other, and "take this chorus from the other one".
+- **Pitch and time: one click.** "Fix it to the key" straight on a recording that has just been made.
+- **Mixer: by name.** Channel settings under names people use ("warm vocal", "tight kick", "far away"), each a starting point that fits what is measured.
+- **Live Jam**: goes through its five steps; its best moments open as a song that all other tools understand.
+- **Lead**: the chain from the first idea to the finished song, tried from beginning to end; the numbers above, measured again with every update.
