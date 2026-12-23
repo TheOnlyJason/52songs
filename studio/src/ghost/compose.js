@@ -1,0 +1,89 @@
+import { parseKey } from '../brain/keys.js';
+import { chordsOf } from '../brain/harmony.js';
+import { facts } from '../brain/facts.js';
+import { addClip, addPattern, addTrack, index, round, setNotes } from '../model.js';
+import { STYLES, build } from '../rack/styles.js';
+import { sounding } from '../score.js';
+import { isCompound } from '../theory.js';
+import { EPS, clamp, dice, isMinor, mod, near, pc, triad, weight } from './context.js';
+import { alike, land, pitches } from './melody.js';
+import { carry, lead } from './parts.js';
+
+export const HARMONIC = new Set(['chords', 'pad', 'keys', 'arp', 'bass']), TUNE = new Set(['vocal', 'lead']);
+const hash = s => [...String(s)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381);
+
+const meterOf = p => isCompound(p) ? '6/8' : p.bar === 3 ? '3/4' : p.bar === 4 ? '4/4' : null, built = new Map();
+export function piece(p, style) {
+  const meter = meterOf(p), key = `${style} ${p.bpm} ${p.key} ${meter}`; if (!built.has(key)) { if (built.size > 40) built.clear(); built.set(key, build({ style, bpm: p.bpm, key: p.key, meter: meter || '4/4', week: 'o000000' })); } return built.get(key);
+}
+const kicks = p => { const d = facts(p).drums; if (!d || d.kick === null) return []; const t = index(p).tracks.get(d.track); return sounding(p, d.track, 0, p.bar * 2).filter(s => t.voices[s.m.x || 0]?.row === d.kick).map(s => ({ t: s.t })); };
+export function stylesFor(p, part) {
+  const own = kicks(p), minor = isMinor(parseKey(p.key)), genre = (p.genre || '').toLowerCase(), words = genre.split(/[^a-z&]+/).filter(w => w.length > 2);
+  return STYLES.filter(s => s.id !== 'empty' && meterOf(p)).map(s => {
+    const far = Math.min(...[1, 2, 0.5].map(k => Math.abs(Math.log2(p.bpm * k / s.bpm)) + (k === 1 ? 0 : 0.18))), same = genre && s.genre === genre ? -3 : words.some(w => (s.genre || '').includes(w)) ? -1 : 0, mood = /minor/.test(s.key) === minor ? 0 : 0.12; let cost = far + same + mood;
+    if (own.length && part !== 'drums') cost += (1 - alike(own, kicks(piece(p, s.id)))) * 0.35; if ((isCompound(p) || p.bar === 3) && !/ballad|folk|lo-?fi|r&b/.test(s.genre || '')) cost += 0.6; return { id: s.id, name: s.name, genre: s.genre, cost };
+  }).sort((a, b) => a.cost - b.cost);
+}
+
+// A new song says C minor before anybody has played a note, so the notes decide when they do not fit.
+export function keyFor(p) {
+  const F = facts(p), h = Array(12).fill(0), said = parseKey(p.key); let all = 0, first = null, last = null, low = Infinity; for (const t of F.tracks) if (!t.mute && (TUNE.has(t.part) || HARMONIC.has(t.part))) for (const s of sounding(p, t.id)) { const w = Math.min(s.m.l, 2) + 0.2; h[pc(s.n)] += w; all += w; if (!first || s.t < first.t || s.t === first.t && s.n < first.n) first = s; if (!last || s.t > last.t || s.t === last.t && s.n < last.n) last = s; low = Math.min(low, s.n); }
+  const out = k => h.reduce((a, w, q) => a + (k.pcs.has(q) ? 0 : w), 0) / all; if (!all || out(said) <= 0.1) return null; let top = null; for (const mode of ['major', 'minor']) for (const n of mode === 'major' ? ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] : ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']) { const k = parseKey(`${n} ${mode}`), fifth = mod(k.tonic + 7, 12), s = -out(k) * 4 + h[k.tonic] / all * 1.2 + h[fifth] / all * 0.5 + (pc(last.n) === k.tonic ? 0.5 : 0) + (pc(first.n) === k.tonic ? 0.35 : pc(first.n) === fifth ? 0.1 : 0) + (h[mod(k.tonic + (mode === 'major' ? 4 : 3), 12)] ? 0.1 : 0); if (!top || s > top.s) top = { s, name: `${n} ${mode}`, k }; }
+  return out(top.k) < out(said) * 0.6 ? top.name : null;
+}
+const START = { major: [1, 6, 4], minor: [1, 6, 4] }, ROWS = { major: [[1, 5, 6, 4], [6, 4, 1, 5], [1, 6, 4, 5]], minor: [[1, 6, 3, 7], [1, 4, 6, 7], [6, 7, 1, 1]] };
+const MOVE = { major: { 1: [4, 5, 6, 2, 3], 2: [5, 4, 1], 3: [6, 4], 4: [5, 1, 2, 6], 5: [1, 6, 4], 6: [4, 2, 5, 3, 1], 7: [1] }, minor: { 1: [6, 4, 7, 3, 5], 2: [5], 3: [7, 6, 4], 4: [7, 1, 5, 6], 5: [1, 6], 6: [7, 3, 4, 1], 7: [1, 3, 6] } };
+function told(p, from, to) {
+  const own = p.tracks.filter(t => HARMONIC.has(facts(p).tracks.find(f => f.id === t.id)?.part) && !t.mute), ids = new Set(own.map(t => t.id)); if (!own.length) return null; const clips = p.clips.filter(c => ids.has(index(p).pats.get(c.p).track)), pats = new Set(clips.map(c => c.p));
+  const l = chordsOf({ ...p, tracks: own, clips, patterns: p.patterns.filter(q => pats.has(q.id)) }).filter(c => c.at + c.len > from + EPS && c.at < to - EPS && c.name && c.sure >= 0.4); return l.length ? l : null;
+}
+export function harmonize(p, from, to, way = 0, end = 'open') {
+  const key = parseKey(p.key), mode = isMinor(key) ? 'minor' : 'major', n = Math.round((to - from) / p.bar), F = facts(p), c = { bar: p.bar, compound: isCompound(p) }, evidence = Array.from({ length: n }, () => []);
+  for (const t of p.tracks) { const part = F.tracks.find(f => f.id === t.id)?.part, w = TUNE.has(part) ? 1 : part === 'bass' ? 0.8 : HARMONIC.has(part) ? 1.2 : 0; if (!w || t.mute || t.kind !== 'notes') continue; for (const s of sounding(p, t.id, from, to)) { const b = Math.floor((s.t - from) / p.bar + 0.004); if (b >= 0 && b < n) evidence[b].push({ n: pc(s.n), w: w * Math.min(s.m.l, p.bar) * (0.35 + weight(c, s.t - from)), root: part === 'bass' && (s.t - from) % p.bar < 0.05 }); } }
+  if (!evidence.some(e => e.length)) return Array.from({ length: n }, (_, i) => triad(key, ROWS[mode][way % 3][i % 4]));
+  const first = way ? harmonize(p, from, to, 0, end).map(k => k.degree) : [], raised = mode === 'minor' && evidence.some(e => e.some(m => m.n === mod(key.tonic + 11, 12))), five = mod(key.tonic + 7, 12), cand = [...[1, 2, 3, 4, 5, 6, 7].map(d => triad(key, d)), ...(raised ? [{ ...triad(key, 5), pcs: new Set([five, mod(five + 4, 12), mod(five + 7, 12)]) }] : [])], dim = k => mod([...k.pcs][2] - k.root, 12) === 6;
+  const fits = (k, i) => { const e = evidence[i], all = e.reduce((a, m) => a + m.w, 0); let s = all ? e.reduce((a, m) => a + (k.pcs.has(m.n) ? m.w : [...k.pcs].some(q => mod(m.n - q, 12) === 1) ? -m.w * 1.5 : -m.w * 0.6), 0) / all : 0; if (e.some(m => m.root && m.n === k.root)) s += 0.9; if (dim(k)) s -= 1.2; if (!i && k.degree === START[mode][way % 3]) s += way ? 0.7 : 0.4; if (first[i] === k.degree) s -= 0.3; if (i === n - 1) s += end === 'home' ? (k.degree === 1 ? 1.2 : 0) : k.degree === 5 || k.degree === (mode === 'minor' ? 7 : 4) ? 0.25 : k.degree === 1 ? -0.3 : 0; return s; };
+  const step = (a, b) => a.degree === b.degree ? -0.35 : [0.25, 0.18, 0.1, 0.02, 0][MOVE[mode][a.degree].indexOf(b.degree)] ?? -0.25; let row = cand.map(k => ({ k, s: fits(k, 0), back: null })); for (let i = 1; i < n; i++) row = cand.map(k => { const top = row.reduce((m, r) => { const s = r.s + step(r.k, k); return !m || s > m.s ? { s, r } : m; }, null); return { k, s: top.s + fits(k, i), back: top.r }; });
+  let e = row.reduce((a, b) => b.s > a.s ? b : a); const out = []; while (e) { out.unshift(e.k); e = e.back; } return out;
+}
+export function chordsFor(p, from, to, way = 0) {
+  const l = told(p, from, to), row = harmonize(p, from, to, l ? 0 : way), at = t => { const b = from + t + 0.02, c = l?.findLast(k => k.at <= b && k.at + k.len > b); return c ? { ...c, pcs: c.full || c.pcs } : row[clamp(Math.floor(t / p.bar + 0.004), 0, row.length - 1)]; }; at.told = Boolean(l); return at;
+}
+
+const ROLE = { bass: ['bass'], chords: ['chords', 'keys', 'pad'], pad: ['pad'], melody: ['lead'], drums: ['drums'] };
+const used = (S, t) => { const y = new Set([...t.voices.flatMap(v => v.layers.map(la => la.y)), ...t.fx.map(u => `fx_${u.fx}`)]), samples = {}; for (const k of [...y]) if (k[0] === '*') { const s = S.samples[k.slice(1)]; samples[k.slice(1)] = s; for (const x of s.players) y.add(x); } return { samples, scale: Object.fromEntries([...y].filter(k => S.scale[k]).map(k => [k, S.scale[k]])) }; };
+function borrow(p, S, t) { const { id, name, role, kind, color, voices, fx, rows } = t; return addTrack(p, { id, name, role, kind, color, voices, fx, ...(rows ? { rows } : {}), ...used(S, t) }); }
+const strokes = l => { const out = []; for (const m of l) { const g = out.at(-1); if (g && m.t - g[0].t < 0.09) g.push(m); else out.push([m]); } return out; };
+
+export function moved(notes, part, was, now, key, bar = 4) {
+  const l = notes.map(m => m.n), lo = Math.min(...l), hi = Math.max(...l); if (part === 'bass') return notes.map(m => { const a = was(m.t), b = now(m.t); let n = carry(m.n, a, b, key, Math.max(lo - 3, 26), Math.max(hi, 40)); if (a && b && m.l >= 0.95 && !b.pcs.has(pc(n))) n = near(n, b.root); while (n < 26) n += 12; return { ...m, n }; }).map((m, i, all) => ({ ...m, low: Math.min(...all.filter(o => Math.floor(o.t / bar + 0.004) === Math.floor(m.t / bar + 0.004)).map(o => o.n)) })).map(({ low, ...m }) => low > 45 ? { ...m, n: m.n - 12 } : m);
+  return strokes(notes).flatMap(g => { const a = was(g[0].t), b = now(g[0].t); if (!b) return g; if (g.length < 2) return g.map(m => ({ ...m, n: carry(m.n, a, b, key, lo - 2, hi + 2) })); const v = [...new Set(g.map(m => m.n))].sort((x, y) => x - y), to = lead(v, a, b, lo - 2, hi + 2), seen = new Set(); return g.map(m => ({ ...m, n: to[v.indexOf(m.n)] ?? m.n })).filter(m => !seen.has(m.n) && seen.add(m.n)); });
+}
+const kept = m => ({ t: round(m.t), n: m.n, l: round(m.l), ...(Math.abs((m.v ?? 1) - 1) > 1e-3 ? { v: round(m.v) } : {}), ...(m.x ? { x: m.x } : {}) });
+export function lay(p, track, notes, from, len, name) { let id; [p, id] = addPattern(p, track, round(len), name); p = setNotes(p, id, notes.map((m, i) => ({ ...kept(m), i }))); const [q, clip] = addClip(p, id, from); return [q, id, clip]; }
+
+export function addPart(p, part, { from, to, way = 0 }) {
+  const list = stylesFor(p, part), has = s => piece(p, s.id).tracks.find(t => ROLE[part].includes(t.role)), able = list.filter(has); if (!able.length) return null; const style = able[Math.min(way, able.length - 1)], S = piece(p, style.id), t = has(style), len = to - from, bars = Math.round(len / p.bar), key = parseKey(p.key); let q, id;
+  [q, id] = borrow(p, S, t); if (!q.genre) q = { ...q, genre: style.genre || '' };
+  if (part === 'drums') return { project: beat(q, id, S, from, len), track: id, style };
+  const total = S.length, was = (l => b => l.findLast(c => c.at <= b + 0.02 && c.name) || null)(chordsOf(S)), now = chordsFor(p, from, to, way), src = sounding(S, t.id, 0, total); let notes = [];
+  if (part === 'melody') notes = tune({ p, key, bars, chord: now, rhythm: Array.from({ length: bars }, (_, i) => src.filter(s => Math.floor(s.t / p.bar + 0.004) === i % Math.round(total / p.bar)).map(s => ({ t: s.t - Math.floor(s.t / p.bar + 0.004) * p.bar, l: s.m.l, v: s.m.v ?? 1 }))), centre: 71, seed: hash(p.week) + way * 101, clash: held(p, null, from) });
+  else for (let k = 0; k * total < len - EPS; k++) notes.push(...moved(src.filter(s => k * total + s.t < len - EPS).map(s => ({ t: s.t, n: s.n, l: Math.min(s.m.l, len - k * total - s.t), v: s.m.v ?? 1, x: s.m.x || 0 })), part, was, b => now(k * total + b), key, p.bar).map(m => ({ ...m, t: m.t + k * total })));
+  if (part !== 'melody') notes = apart(notes, p, from, len, part); return { project: lay(q, id, notes, from, len, t.name)[0], track: id, style };
+}
+const held = (p, skip, from) => { const l = p.tracks.filter(t => t.kind === 'notes' && t.id !== skip && !t.mute && t.role !== 'fx').flatMap(t => sounding(p, t.id).map(s => ({ a: s.t - from, z: s.t - from + s.m.l, n: s.n }))); return (a, z) => l.filter(s => s.a < z - 0.12 && s.z > a + 0.12); };
+// a voice that holds a semitone against the tune would spoil it, so it is left out
+function apart(notes, p, from, len, part) {
+  const F = facts(p), l = p.tracks.filter(t => TUNE.has(F.tracks.find(f => f.id === t.id)?.part) && !t.mute).flatMap(t => sounding(p, t.id, from, from + len)).map(s => ({ a: s.t - from, z: s.t - from + s.m.l, n: s.n })); if (!l.length || part === 'bass') return notes;
+  return notes.filter(m => !l.some(s => Math.abs(mod(s.n - m.n + 6, 12) - 6) === 1 && Math.abs(s.n - m.n) < 14 && Math.min(s.z, m.t + m.l) - Math.max(s.a, m.t) > 0.45));
+}
+function beat(p, id, S, from, len) {
+  const main = S.patterns.find(q => q.track === 'drums'), last = S.patterns.find(q => q.track === 'drums' && q !== main), body = last && len > last.len + EPS ? len - last.len : len; let q = p, a; [q, a] = addPattern(q, id, main.len, 'Beat'); q = setNotes(q, a, main.notes); [q] = addClip(q, a, from, { len: round(body) });
+  if (body < len) { [q, a] = addPattern(q, id, last.len, 'Last bar'); q = setNotes(q, a, last.notes); [q] = addClip(q, a, from + body); } return q;
+}
+
+export function tune({ key, p, bars, chord, rhythm, centre, seed, clash = () => [], span = 7, home = true }) {
+  const roll = dice(seed), c = { key, bar: p.bar, phase: 0, compound: isCompound(p), kind: 'melody', notes: [], track: { role: 'lead' } }, lo = Math.round(centre - span), hi = Math.round(centre + span + 1), shapes = [[-3, 0, 2, 4, 2, 0], [2, 0, -2, 0, 3, 2], [0, 4, 3, 1, -1, 0], [-2, 2, 0, 4, 1, -2]], a = shapes[Math.floor(roll() * 4)], b = shapes[Math.floor(roll() * 4)], slots = [];
+  for (let i = 0; i < bars; i++) { let r = rhythm[i % rhythm.length]; if (!r.length) continue; const last = i === bars - 1; if (last || i === (bars >> 1) - 1) r = land(c, r, last); const shape = i % 2 ? b : a, lift = i === bars - 2 ? 3 : i >= bars / 2 ? 1 : 0; r.forEach((m, k) => { const at = m.t / p.bar * (shape.length - 1), f = Math.floor(at), x = shape[f] + (shape[Math.min(f + 1, shape.length - 1)] - shape[f]) * (at - f); slots.push({ t: round(i * p.bar + m.t), l: m.l, v: m.v, want: centre + x + lift, end: last && k === r.length - 1 }); }); }
+  if (!slots.length) return []; const ch = chord(slots.at(-1).t), n = pitches(c, slots, chord, clash, { lo, hi, pull: 0.3, home: !home ? null : ch && !ch.pcs.has(key.tonic) ? [ch.root, ...ch.pcs] : [key.tonic], roll }); return slots.map((s, i) => ({ t: s.t, l: s.l, v: s.v, n: n[i] })).map((m, i, l) => l[i + 1] && m.t + m.l > l[i + 1].t ? { ...m, l: round(l[i + 1].t - m.t) } : m);
+}
