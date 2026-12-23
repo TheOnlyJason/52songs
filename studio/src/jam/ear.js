@@ -7,7 +7,6 @@ const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
 export const keyName = k => `${(FLATS.has(k.mode + k.tonic) ? FLAT : SHARP)[k.tonic]} ${k.mode}`;
 export const chordName = (c, key) => `${(FLATS.has(key.mode + key.tonic) ? FLAT : SHARP)[c.root]}${c.minor ? 'm' : ''}${c.dim ? 'dim' : ''}`;
 
-/** the likeliest keys for these notes: [{tonic, mode, score, share}], and `sure`: how much speaks for the notes of the first one against keys with other notes. now: beat; notes fade with a half-life of `half` beats */
 export function keysOf(notes, now, { half = 24, first } = {}) {
   const w = new Float64Array(12), base = new Float64Array(12); let all = 0, deepest = 200; for (const m of notes) deepest = Math.min(deepest, m.n);
   for (const m of notes) { const x = 0.5 ** ((now - m.b) / half) * (0.5 + 0.5 * Math.min(m.l || 0.5, 2)) * (0.6 + 0.5 * m.v) * (m.odd ? 0.3 : 1); w[mod(m.n, 12)] += x; all += x; const strong = Math.abs(m.b - Math.round(m.b)) < 0.15 && mod(Math.round(m.b), 4) === 0; base[mod(m.n, 12)] += x * (m.n <= deepest + 9 ? 0.7 : 0.1) * (strong ? 2 : 1); }
@@ -26,11 +25,13 @@ export function palette(key, w, liked = new Set()) {
 }
 export function triads(notes, key) { const out = []; for (const root of notes) { const has = x => notes.has((root + x) % 12); if (has(4) && has(7)) out.push({ root, minor: false, pcs: [root, (root + 4) % 12, (root + 7) % 12] }); if (has(3) && has(7)) out.push({ root, minor: true, pcs: [root, (root + 3) % 12, (root + 7) % 12] }); } if (!out.length) { const m = key.mode === 'minor'; out.push({ root: key.tonic, minor: m, pcs: [key.tonic, (key.tonic + (m ? 3 : 4)) % 12, (key.tonic + 7) % 12] }); } return out; }
 
-export const barFor = loop => loop % 7 === 0 ? 7 : loop % 5 === 0 ? 5 : loop % 3 === 0 && loop !== 12 ? 3 : 4;
+export const barFor = (loop, notes = []) => loop % 7 === 0 ? 7 : loop % 5 === 0 ? 5 : loop % 12 === 0 ? threes(notes) > 0 ? 3 : 4 : loop % 3 === 0 ? 3 : 4;
+/** twelve beats are three bars of four or four of three: where the low, loud and long notes fall tells which */
+export function threes(notes) {
+  const H = new Map(); for (const m of notes) { const r = Math.round(m.b); if (Math.abs(m.b - r) > 0.2) continue; const h = H.get(r) || { v: 0, low: 200, l: 0 }; H.set(r, { v: Math.max(h.v, m.v), low: Math.min(h.low, m.n), l: Math.max(h.l, m.l) }); } if (H.size < 8) return 0; const all = [...H.values()], mean = k => all.reduce((a, h) => a + h[k], 0) / all.length, V = mean('v'), L = mean('low'), D = mean('l'), from = Math.min(...H.keys()), to = Math.max(...H.keys());
+  const best = n => { let top = -9; for (let i = 0; i < n; i++) { let on = 0, k = 0, off = 0, o = 0; for (let r = from; r <= to; r++) { const h = H.get(r), w = h ? 0.4 + 3 * (h.v - V) + 0.07 * (L - h.low) + 0.35 * Math.min(h.l / D - 1, 1.5) : -0.4; if (mod(r, n) === i) { on += w; k++; } else { off += w; o++; } } top = Math.max(top, on / Math.max(k, 1) - off / Math.max(o, 1)); } return top; }; return best(3) - best(4);
+}
 
-/**
- * from: a beat where the loop begins; per: steps in a beat (4, or 3 when it is swung). Cells: {on: 0..1, v, low, ns: Map(pitch -> weight) what begins there, hs: the same for what sounds there, busy: 0..1 share of the time something sounds}
- */
 export function riffOf(notes, now, from, loop, per) {
   const size = loop * per, cells = Array.from({ length: size }, () => ({ on: 0, v: 0, low: 200, ns: new Map(), hs: new Map(), busy: 0 })), since = notes.length ? notes[0].b : now, rounds = Math.min(Math.max(Math.ceil((now - since) / loop), 1), 4), start = now - rounds * loop, sum = new Float64Array(size), hit = new Map();
   for (let s = Math.ceil(start * per); s < Math.floor(now * per + 1e-6); s++) { if (s / per < since - 0.3) continue; sum[mod(s - from * per, size)] += 0.55 ** Math.floor((now - s / per) / loop); }
