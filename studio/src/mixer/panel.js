@@ -1,5 +1,5 @@
 import { Board } from '../shell.js';
-import { icon, under } from '../ui.js';
+import { hush, icon, under } from '../ui.js';
 import * as F from './effects.js';
 import { STOPS } from '../engine.js';
 import { fitted, named, offered } from './names.js';
@@ -120,7 +120,7 @@ export class Mixer extends Board {
   async settle(n) {
     const { app, id } = this, p = this.p, week = app.state.week, name = this.name(id); if (app.readOnly) return this.edit(); this.hearing?.abort(); const stop = this.hearing = new AbortController(), put = fn => { this.open = null; if (app.edit(`${n.name.toLowerCase()}: ${name}`, fn)) app.say(`${name}: ${n.name.toLowerCase()}`, { label: 'Undo', now: true, run: () => app.undo() }); };
     if (!STOPS) return put(q => named(q, id, n)); app.say(`Listening to ${id === MIX ? 'the song' : name}`, null, 0);
-    try { const fit = await fitted(p, id, n, (await import('../render.js')).renderParts, stop.signal); if (stop.signal.aborted || app.state.week !== week || app.readOnly || !(id === MIX || app.index.tracks.has(id))) return; put(fit ? fit.put : q => named(q, id, n)); } catch (e) { if (e.name === 'AbortError') return; console.error(e); put(q => named(q, id, n)); }
+    try { const fit = await fitted(p, id, n, (await import('../render.js')).renderParts, stop.signal); if (stop.signal.aborted) return; if (app.state.week !== week || app.readOnly || !(id === MIX || app.index.tracks.has(id))) return hush(); put(fit ? fit.put : q => named(q, id, n)); } catch (e) { if (e.name === 'AbortError') return; console.error(e); put(q => named(q, id, n)); }
   }
   choices() { return F.EFFECTS.map(e => ({ label: e.name, hint: e.about, run: () => { let i; this.edit(`add ${e.name.toLowerCase()}`, p => { let q; [q, i] = F.addEffect(p, this.id, e); return q; }); if (i !== undefined) { this.open = i; this.detailed(); this.pages.fx.querySelector(`[data-f="n${i}"]`)?.scrollIntoView({ block: 'nearest' }); } } })); }
   card(u) {

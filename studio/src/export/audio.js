@@ -1,5 +1,5 @@
 import { renderParts, renderSong } from '../render.js';
-import { index } from '../model.js';
+import { index, lengthOf } from '../model.js';
 import { wav } from '../dsp.js';
 import { LEVEL } from '../session.js';
 import { curve } from '../mixer/lines.js';
@@ -20,6 +20,7 @@ export async function songWav(p, { bits = 24, ...how }) { const { left, right, r
 export async function stems(p, { bits = 24, together = 4, keep = x => x, onProgress = () => {}, signal } = {}) {
   const solo = p.tracks.some(t => t.solo), pats = index(p).pats, plays = new Set(p.clips.filter(c => !c.mute).map(c => pats.get(c.p).track)), list = p.tracks.filter(t => plays.has(t.id) && !t.mute && (t.solo || !solo)), files = [], runs = Math.max(Math.ceil(list.length / together), 1), names = new Set(['Whole song']), fall = curve(p, 'mix'), all = LEVEL * (p.mix?.vol ?? 1); let about, end, over = 0;
   const unique = n => { const plain = n.replace(/[^\p{L}\p{N} ()'-]+/gu, ' ').trim() || 'Instrument'; let s = plain; for (let i = 2; names.has(s); i++) s = `${plain} ${i}`; names.add(s); return s; }, two = n => String(n).padStart(2, '0');
+  if (lengthOf(p) * 60 / p.bpm * 44100 * bits / 4 * (list.length + 1) > 4.2e9) throw new Error(`together they are larger than a zip file can be. ${bits > 16 ? 'Take 16 bit, or mute' : 'Mute'} some instruments and make the files in two goes`);
   for (let r = 0; r < runs; r++) {
     const own = list.slice(r * together, (r + 1) * together), got = await renderParts(p, { from: 0, tracks: own.map(t => t.id), tail: 6, signal, onProgress: x => onProgress((r + x) / runs) });
     if (!r) { const [a, b] = got.mix = got.mix.map(x => x.subarray(AHEAD)); let n = a.length; while (n > got.rate && Math.abs(a[n - 1]) < QUIET && Math.abs(b[n - 1]) < QUIET) n--; end = Math.min(n + got.rate / 5, a.length); const whole = got.mix.map(x => x.subarray(0, end)); about = measure(whole, got.rate); files.push({ name: '00 Whole song.wav', data: keep(file(whole, got.rate, bits)) }); }

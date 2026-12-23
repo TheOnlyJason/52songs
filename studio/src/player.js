@@ -88,6 +88,7 @@ export class Player {
       while (r.i < r.list.length) {
         const a = r.list[r.i], t = time(a.t); if (t >= until) break;
         if ((a.t >= r.to - 1e-6 && a.k !== 3) || (a.k === 1 && t < e.now() - 0.05)) { r.i++; continue; }   // past the repeated part, or missed while the computer stood still: not all of it at once now
+        if (a.line && !a.line.first && r.to < Infinity && a.t > r.to - 0.013 / r.spb) { r.i++; continue; }   // it would come after the first level of the next round, which is sent 12 ms early
         if (a.k === 3 && r.to < Infinity && a.t > r.to) { r.i++; continue; }   // effects still ringing at the loop's end are closed below
         const was = a.line && this.session.curve.get(a.line.track); for (const [dt, m] of perform(a, this.session, t)) if (m.length) e.send(m, t + dt);
         if (a.line) { this.glides.push({ t, line: a.line, was }); if (this.glides.length > 2000) this.glides.splice(0, 1000); }
@@ -110,7 +111,7 @@ export class Player {
     const e = this.engine, T = Math.max(this.sent, this.turned || 0, e.now() + 0.02 + e.lead()), r = this.runs[this.runs.length - 1], at = Math.max(r.from + (T - r.t0) / r.spb, r.from); this.dirty = false;
     const reg = this.region, from = reg && at >= reg[1] ? reg[0] : at, n = this.run(from, T, from === at, from === at ? r.past : from), kept = new Set(n.list.filter(a => a.k === 0).map(a => a.i.key));
     for (const k of this.session.timed) if (!kept.has(k)) e.send(this.session.closeInst(k), this.ringing(k, T) + 2);
-    for (const a of n.list) if (a.k > 2) a.t = Math.max(a.t, from + (this.ringing(a.i.key, 0) - T) / n.spb + 1 / n.spb); n.list.sort((a, b) => a.t - b.t || a.k - b.k);
+    for (const a of n.list) if (a.line?.first && from === at) a.t = from; else if (a.k > 2) a.t = Math.max(a.t, from + (this.ringing(a.i.key, 0) - T) / n.spb + 1 / n.spb); n.list.sort((a, b) => a.t - b.t || a.k - b.k);
     this.wind(n, T, from === at); if (from === at) { n.pass = r.pass; n.list = this.meet(n.list, at, T, r); } r.stop = T; this.runs.push(n); if (this.runs.length > 4) this.runs.shift();
   }
   /** when the last note that plays through this effect has died away, T at the earliest */

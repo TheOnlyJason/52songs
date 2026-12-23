@@ -168,7 +168,7 @@ addEventListener('keydown', e => {
 
 // ---------------------------------------------------------------- files
 let downloads = null; window.claude?.use?.('downloads').then(d => { downloads = d; }, () => {});
-const fileName = ext => `${isOwn(S().week) ? '' : `week-${S().week} `}${app.project.title.replace(/[^\w ()'-]+/g, '').trim() || 'My song'}${app.model.changed && !app.readOnly && !isOwn(S().week) ? ' (my version)' : ''}.${ext}`;
+const fileName = ext => `${isOwn(S().week) ? '' : `week-${S().week} `}${app.project.title.normalize('NFD').replace(/[^\w ()'-]+/g, '').trim() || 'My song'}${app.model.changed && !app.readOnly && !isOwn(S().week) ? ' (my version)' : ''}.${ext}`;
 async function give(name, data) { try { await downloads.save({ filename: name, data }); say(`${name} saved`); return true; } catch (e) { if (e?.code !== 'declined' && e?.name !== 'AbortError') say('The file was not saved'); return false; } }
 /** muted instruments would be missing in a file: ask first. go(project, question asked); if it returns false the dialog stays */
 function whole(title, go) {

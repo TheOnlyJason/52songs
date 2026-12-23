@@ -9,7 +9,7 @@ export const loudness = ({ lufs, peak }) => Number.isFinite(lufs) ? `Loudness ${
 /** kind: 'mp3', 'wav' or 'stems'; give(name, data) saves */
 export function sheet(kind, p, { title, base, give }) {
   if (kind === 'mp3') return make(kind, p, { title, base, give }); if (kind === 'stems' && !STOPS) return dialog(title, para('This browser can only make files of the whole song. Chrome, Edge and Safari can take the instruments apart.'), [{ label: 'Close', main: true }], { light: true });
-  const go = bits => () => { make(kind, p, { title, base, give, bits }); return false; }, about = kind === 'stems' ? 'One WAV file per instrument, with its effects and its fades, plus one of the whole song. All begin at the same moment, so any music program can put them side by side. Effects of the whole mix are only in the file of the whole song.' : 'The song without any loss, in a zip file.';
+  const go = bits => () => { make(kind, p, { title, base, give, bits }); return false; }, about = kind === 'stems' ? 'One WAV file per instrument, with its effects and its fades, plus one of the whole song. All begin at the same moment, so any music program can put them side by side. Effects of the whole mix are only in the file of the whole song.' + (p.times?.some(e => !e.track) ? ' So are the time effects on the whole song: the instruments play on through its stutters, stops and silences.' : '') : 'The song without any loss, in a zip file.';
   dialog(title, para(about, '24 bit is best for mixing and mastering. 16 bit is a third smaller and plays everywhere.'), [{ label: '16 bit', run: go(16) }, { label: '24 bit', main: true, run: go(24) }], { light: true });
 }
 
@@ -26,6 +26,6 @@ async function make(kind, p, { title, base, give, bits }) {
       ({ about, over = 0 } = r); name = kind === 'wav' ? `${base} (WAV).zip` : `${base} (instruments).zip`; data = zipBlob(r.files.map(f => kind === 'wav' ? { ...f, name: `${base}.wav` } : f));
     }
     if (!d.open || stop.signal.aborted) return; const size = data.size ?? data.length;
-    dialog(kind === 'stems' ? 'The files are ready' : `The ${kind === 'mp3' ? 'MP3' : 'WAV'} is ready`, para(`${name}, ${mb(size)}`, loudness(about), ...over ? [`${over === 1 ? 'One instrument was' : `${over} instruments were`} too loud for a file and ${over === 1 ? 'is' : 'are'} a little quieter there than in the song.`] : []), [{ label: 'Save the file', main: true, run: () => { give(name, data); } }]);
-  } catch (e) { if (e.name !== 'AbortError') { d.close(); say(`The file could not be made: ${e.message}`); } } finally { d.removeEventListener('close', closed); }
+    const ready = para(`${name}, ${mb(size)}`, loudness(about), ...over ? [`${over === 1 ? 'One instrument was' : `${over} instruments were`} too loud for a file and ${over === 1 ? 'is' : 'are'} a little quieter there than in the song.`] : []); dialog(kind === 'stems' ? 'The files are ready' : `The ${kind === 'mp3' ? 'MP3' : 'WAV'} is ready`, ready, [{ label: 'Save the file', main: true, run: () => { give(name, data).then(saved => { if (saved && ready.isConnected) d.close(); }); return false; } }]);
+  } catch (e) { if (e.name !== 'AbortError' && !stop.signal.aborted) { d.close(); say(`The file could not be made: ${e.message}`); } } finally { d.removeEventListener('close', closed); }
 }
