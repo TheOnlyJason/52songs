@@ -1,0 +1,2 @@
+export const el = (tag, more = {}, ...kids) => { const e = document.createElement(tag), { data, ...rest } = more; Object.assign(e, tag === 'button' ? { type: 'button', ...rest } : rest); Object.assign(e.dataset, data); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
+export const secs = s => { const r = Math.round(s); return r < 60 ? `${s < 10 ? s.toFixed(1) : r} s` : `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };

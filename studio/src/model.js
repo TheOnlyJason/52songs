@@ -129,6 +129,18 @@ export const notesOnly = p => { const own = new Set(p.tracks.filter(t => t.kind 
 export const fadeClips = (p, which, side, beats) => setClips(p, which, c => { if (trackOf(p, c.id)?.kind !== 'audio') return c; const seen = side === 'fi' ? fadeIn(c) : fadeOut(c), v = round(Math.min(Math.max(typeof beats === 'function' ? beats(seen, c) : beats, 0), c.len)), other = side === 'fi' ? 'fo' : 'fi', rest = side === 'fi' ? fadeOut(c) : fadeIn(c), room = c.len - v; return faded({ ...c, [side]: v, [side === 'fi' ? 'fa' : 'fz']: 0, ...(rest > room + EPS ? { [other]: room, [other === 'fi' ? 'fa' : 'fz']: 0 } : {}) }); });
 /** a recording's block plays another take. tk: {k: which one, at: where in the sound each begins}; a piece of a block goes to the same place in the other take */
 export const chooseTake = (p, which, k) => setClips(p, which, c => { const at = c.tk?.at; if (!at || at[k] === undefined || k === c.tk.k) return c; const len = patternOf(p, c.id).len, off = Math.min(Math.max((c.off || 0) + at[k] - at[c.tk.k], 0), len - 0.05); return faded({ ...c, off: round(off), len: round(Math.min(c.len, len - off)), tk: { ...c.tk, k } }); });
+/** the pieces that show one recording of several takes in its place, in order: {ids, from, to: the part that was repeated, at, k: takes by piece}; null for anything else. A piece that was moved elsewhere is another one */
+export function takesOf(p, id) {
+  const zero = c => c.t - (c.off || 0) + c.tk.at[c.tk.k], me = index(p).clips.get(id); if (!me?.tk) return null; const from = round(zero(me)), { at } = me.tk, own = p.clips.filter(c => c.p === me.p && c.tk && c.tk.at.length === at.length && Math.abs(zero(c) - from) < 2e-3).sort((a, b) => a.t - b.t);
+  return { ids: own.map(c => c.id), from, to: round(from + (at.length > 1 ? at[1] - at[0] : patternOf(p, id).len - at[0])), at, k: own.map(c => c.tk.k) };
+}
+/** between beats a and b this recording plays take k, as far as that one was sung; pieces that go on in the same take become one again */
+export function takeFor(p, id, a, b, k) {
+  const g = takesOf(p, id); if (!g || g.at[k] === undefined) return p; b = Math.min(b, round(g.from + patternOf(p, id).len - g.at[k])); if (b - a < 0.05) return p; let q = p; for (const at of [a, b]) q = splitClips(q, takesOf(q, id).ids, at)[0];
+  const x = index(q).clips; q = chooseTake(q, takesOf(q, id).ids.filter(i => { const c = x.get(i); return c.t > a - EPS && c.t + c.len < b + EPS; }), k); let last = null; const gone = new Set(), now = new Map(), feel = c => JSON.stringify([c.tk.k, c.g ?? 1, c.tr || 0, Boolean(c.mute), c.bus || 0]);
+  for (const i of takesOf(q, id).ids) { const c = index(q).clips.get(i); if (last && Math.abs(last.t + last.len - c.t) < 2e-3 && Math.abs((last.off || 0) + last.len - (c.off || 0)) < 2e-3 && feel(last) === feel(c) && joined(last, c)) { last = tidy({ ...last, len: round(c.t + c.len - last.t), fo: c.fo || 0, fz: c.fz || 0 }); now.set(last.id, last); gone.add(i); } else last = c; }
+  return { ...q, clips: q.clips.filter(c => !gone.has(c.id)).map(c => now.get(c.id) || c) };
+}
 /** a recording's blocks on another row for recordings, or on a new one (track null, name). Returns [project, track id] */
 export function rowClips(p, which, track, name) {
   const s = ids(which), x = index(p), own = [...s].map(i => x.clips.get(i)).filter(c => c && trackOf(p, c.id).kind === 'audio'); if (!own.length) return [p, track]; let q = p, to = track; const made = new Map();

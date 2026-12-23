@@ -56,14 +56,14 @@ export class Player {
   surely(m) { this.gone = [...this.gone, ...(m || [])].slice(-400); const now = m || this.gone; if (now.length) this.engine.send(now); clearTimeout(this.sure); this.sure = setTimeout(() => { this.gone = []; }, 1000); }
 
   /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
-  async play(from) {
+  async play(from, { wait = 0 } = {}) {   // wait: seconds of silence before it, for a count-in (record/recorder.js)
     const turn = ++this.turn, awake = async () => { for (;;) { const w = this.wake(); await w; await this.resuming; if (turn !== this.turn) return false; if (this.session) return true; if (this.waking === w) this.waking = null; } }; if (!await awake()) return;   // a version with other sounds can come while it waits
     if (this.pattern && !this.has(this.live, this.pattern) && this.has(this.project, this.pattern)) { await this.engine.prepare(this.project); if (turn !== this.turn || !await awake()) return; if (this.engine.ready(this.project)) this.take(); }
     const r = this.region; from ??= this.rest;
     if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
     if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); if (!this.session && !await awake()) return; }
-    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead(); this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play');   // working out the song takes a slow phone longer than those 0.12 s
+    this.used = true; const first = this.run(from, 0); first.t0 = this.engine.now() + 0.12 + this.engine.lead() + wait; this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play'); return first;   // working out the song takes a slow phone longer than those 0.12 s
   }
   /** what is repeated: the loop region, or in loop mode the open loop */
   has(p, id) { return Boolean(p?.patterns.some(q => q.id === id)); }
@@ -97,7 +97,7 @@ export class Player {
       const t1 = time(r.to), kd = 2; for (const k of this.session.timed) e.send(this.session.closeInst(k), this.ringing(k, t1) + kd);
       this.runs.push(this.run(this.region ? this.region[0] : r.to, t1)); if (this.runs.length > 4) this.runs.shift();
     }
-    const r = this.runs[this.runs.length - 1]; if (r.to === Infinity && r.i >= r.list.length && e.now() > r.t0 + (r.end - r.from) * r.spb + 0.4) this.stop();
+    const r = this.runs[this.runs.length - 1]; if (!this.endless && r.to === Infinity && r.i >= r.list.length && e.now() > r.t0 + (r.end - r.from) * r.spb + 0.4) this.stop();
   }
   /** remember a note that is on its way, with the synths it became, until it has ended */
   keep(n, r, t) { const end = t + (n.end - n.t) * r.spb, at = n.was?.t ?? n.t, layers = n.was?.layers || n.layers, ids = layers.map((_, k) => n.ids[n.was ? n.layers.findIndex(la => la.k === k) : k]); this.session.busy(n.lane, end); this.voices.push({ n, ids, t, t0: t - (n.t - at) * r.spb, end, pass: r.pass, at, layers, lane: n.lane }); if (this.voices.length > 600 || this.voices[0].end < t - 2) { const now = this.engine.now() - 0.1; this.voices = this.voices.filter(v => v.end > now); } }
