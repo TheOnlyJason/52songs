@@ -36,7 +36,7 @@ export class Player {
       try {
         await this.resuming; this.engine ||= await Engine.create(this.ctx);
         if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); }
-        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true });
+        await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true, quick: this.quick });
         if (this.waking !== job) return this.waking || this.wake(); if (!this.engine.ready(this.project)) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song, or a version with other sounds, was opened meanwhile
         this.fresh(); this.status = 'ready'; this.tell('status'); this.idle();
       } catch (e) { if (this.waking === job) { this.waking = null; if (!this.engine) { this.ctx?.close().catch(() => {}); this.ctx = null; } this.fail(e); } throw e; }   // a sound context remembers a file that did not come: the next try needs a new one

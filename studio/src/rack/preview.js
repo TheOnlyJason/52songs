@@ -11,7 +11,7 @@ export class Preview {
 
   // Called from the click that opens the dialog: browsers allow sound only there, and the first style is to sound at once.
   warm(options) {
-    const { player } = this; this.back = { playing: player.playing, songAt: player.songAt, rest: player.position, home: player.playing ? player.position : player.home, left: this.view?.scrollLeft }; this.demo = build(options); player.load(this.demo);
+    const { player } = this; this.back = { playing: player.playing, songAt: player.songAt, rest: player.position, home: player.playing ? player.position : player.home, left: this.view?.scrollLeft }; this.demo = build(options); player.quick = true; player.load(this.demo);
     player.wake().then(() => player.engine.prepare(everySound)).catch(() => {});
   }
   hear(options) {
@@ -23,7 +23,7 @@ export class Preview {
   /** the beat to go on from in the song that is made of it, or null when nothing plays */
   take() { const at = this.style && this.player.status !== 'failed' ? this.player.position : null; this.demo = this.style = this.back = null; return at; }
   end() {
-    if (!this.back) return; const { player, app: { state, project } } = this, { rest, home, left, songAt, playing } = this.back; this.demo = this.style = this.back = null; if (!project) return;
+    if (!this.back) return; this.player.quick = false; const { player, app: { state, project } } = this, { rest, home, left, songAt, playing } = this.back; this.demo = this.style = this.back = null; if (!project) return;
     player.load(project); player.setLoop(state.looping ? state.loop : null); player.setPattern(state.mode === 'loop' ? state.pattern : null, state.clip); player.songAt = songAt; player.rest = rest; player.home = home; player.tell('seek'); if (this.view) this.view.scrollLeft = left; if (playing) player.play(rest).then(() => { player.home = home; }).catch(() => {});
   }
 }

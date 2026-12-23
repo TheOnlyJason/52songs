@@ -44,7 +44,7 @@ export class Songs {
   }
   async make({ style, bpm, key, meter, title }) {
     const at = this.preview.take(), p = build({ style, bpm, key, meter, title: this.free(title), week: newId() }); await this.start(p); this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // else Space presses the button the dialog came from
-    if (at !== null) this.app.player.play(at).catch(() => {});
+    if (at !== null) await this.app.player.play(at).catch(() => {}); this.app.player.quick = false;
     say(style === 'empty' ? 'Click steps to build a beat. Play makes it go round.' : at === null ? `${styleOf(style).name}: press Play, then change what you like` : 'This is your song now: change what you like while it plays', null, 7000);
   }
   async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, at: Date.now() }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }
