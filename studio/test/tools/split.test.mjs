@@ -1,6 +1,6 @@
 // node --test studio/test/tools/split.test.mjs   Stem separation without a browser: the transform, tempo, first bar and key of made-up sound, where the parts go
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { FFT } from '../../src/split/core.js'; import { find } from '../../src/split/find.js'; import { onGrid, placed, recorded } from '../../src/split/place.js'; import { addAudio, checked, index, setClips } from '../../src/model.js';
+import { FFT } from '../../src/split/core.js'; import { find } from '../../src/split/find.js'; import { RANGES, follow, notes } from '../../src/split/notes.js'; import { noted, onGrid, placed, recorded } from '../../src/split/place.js'; import { addAudio, checked, index, setClips } from '../../src/model.js';
 const RATE = 44100, project = () => JSON.parse(fs.readFileSync(new URL('../../songs/w01.json', import.meta.url), 'utf8'));
 
 /** a made-up song: a kick on every beat, hats between, a chord and its bass note for every bar; `lead` seconds of silence before it */
@@ -28,4 +28,16 @@ test('parts in the song', () => {
   let [q, ids, tracks] = placed(p, { parts, dur, title: 'Demo', scale: 0.5, at: -2 }); let i = index(q); for (const id of ids) { const c = i.clips.get(id); assert.equal(c.t, 0); assert.equal(c.off, 2); assert.equal(c.g, 2); assert.ok(Math.abs(c.len - (all - 2)) < 0.01); } assert.equal(tracks.length, 2); assert.equal(recorded(q), 40); assert.deepEqual(checked(q).clips.length, q.clips.length); assert.equal(recorded(p), 0);
   let id; [q, , id] = addAudio(p, { src, dur, name: 'Take', t: 6 }); q = setClips(q, id, { off: 4, len: 8, g: 0.8 }); [q, ids] = placed(q, { parts, dur, title: 'Take', under: id }); i = index(q); for (const x of ids) { const c = i.clips.get(x); assert.deepEqual([c.t, c.off, c.len, c.g], [6, 4, 8, 0.8]); } assert.equal(i.clips.get(id).mute, true); assert.ok(ids.every(x => !i.clips.get(x).mute)); assert.ok(checked(q).clips.find(c => c.id === id).mute);
   assert.equal(recorded({ ...q, tracks: q.tracks.slice(0, p.tracks.length) }), 0);   // recordings of instruments that are gone need no room
+});
+test('a bass line and a melody as notes', () => {
+  for (const [range, line] of [['bass', [28, 28, 40, 35, 33, 33, 45, 38]], ['melody', [60, 64, 67, 67, 72, 71, 55, 76]]]) for (const cents of [0, 0.3]) {
+    const step = 0.25, n = Math.round((line.length * step + 0.3) * RATE), x = new Float32Array(n); line.forEach((m, k) => { const a = Math.round((0.1 + k * step) * RATE), f = 440 * 2 ** ((m + cents - 69) / 12); for (let i = 0; i < 0.22 * RATE; i++) { const s = i / RATE, e = Math.min(s * 200, 1) * Math.min((0.22 - s) * 60, 1) * 0.3 * Math.exp(-s * 2); for (let h = 1; h < 6; h++) x[a + i] += e / h * Math.sin(2 * Math.PI * f * h * s); } });
+    const r = notes(follow(i => x[i], n, RANGES[range])); assert.deepEqual(r.notes.map(o => o.n), line, `${range} ${cents}`); r.notes.forEach((o, k) => assert.ok(Math.abs(o.at - 0.1 - k * step) < 0.03, `${range}: note ${k} at ${o.at}`)); assert.ok(Math.abs(r.off - cents) < 0.05);
+  }
+  assert.deepEqual(notes(follow(() => 0, RATE, RANGES.bass)).notes, []); let seed = 3; assert.ok(notes(follow(() => (seed = seed * 16807 % 2147483647) / 2147483647 - 0.5, 2 * RATE, RANGES.melody)).notes.length < 3);
+});
+test('heard notes lie where the recording lies', () => {
+  const p = project(), k = 60 / p.bpm, sound = q => [{ ...q, tracks: [...q.tracks, { ...q.tracks.find(t => t.kind === 'notes'), id: 'new', name: 'New' }] }, 'new'], heard = [0, 1, 4, 9].map(b => ({ at: b * k, len: k / 2, n: 40, v: 1 }));
+  let [q, id, n] = noted(p, { heard, name: 'Bass', at: 9, sound }), c = index(q).clips.get(id), pat = index(q).pats.get(c.p); assert.equal(n, 4); assert.equal(c.t, 8); assert.equal(c.len, 12); assert.deepEqual(pat.notes.map(m => c.t + m.t), [9, 10, 13, 18]); assert.ok(checked(q).clips.some(x => x.id === id));
+  [q, id, n] = noted(p, { heard, name: 'Bass', at: 9, from: 10, to: 14, sound }); c = index(q).clips.get(id); assert.deepEqual(index(q).pats.get(c.p).notes.map(m => c.t + m.t), [10, 13]); assert.deepEqual(noted(p, { heard: [], name: 'x', at: 0, sound }), [p, null, 0]);
 });
