@@ -23,8 +23,9 @@ export function heardFrom(p, s, parts, f = facts(p)) {
   const { rate } = parts, tracks = {}, l = parts.mix[0].length, sum = [new Float32Array(l), new Float32Array(l)]; let kick = null;
   for (const id in parts.tracks) { const x = hear(parts.tracks[id], rate); if (id === KICK) { kick = x; continue; } tracks[id] = x; if (x.peak > 1e-5) for (const k of [0, 1]) for (let i = 0, a = sum[k], b = parts.tracks[id][k]; i < l; i++) a[i] += b[i]; }
   const mix = hear(parts.mix, rate), n = Math.floor(l / TENTH), tops = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let k = i * TENTH; k < (i + 1) * TENTH; k++) { const a = Math.abs(sum[0][k]), b = Math.abs(sum[1][k]); if (a > m) m = a; if (b > m) m = b; } tops[i] = m; }
-  let out = wayOut(p); if (out === null) { const all = Object.values(tracks), r = []; for (let q = 0; q < mix.frames; q++) { let a = 0, b = 0; for (let k = 8; k < BANDS; k++) { const o = q * BANDS + k; a += mix.ll[o] + mix.rr[o]; for (const t of all) b += t.ll[o] + t.rr[o]; } if (b > 1e-6) r.push(Math.sqrt(a / b)); } r.sort((a, b) => a - b); out = r[Math.floor(r.length * 0.8)] || 0.3; }
-  for (let i = 0; i < n; i++) tops[i] *= out;
+  let out = wayOut(p); const direct = out !== null; if (!direct) { const all = Object.values(tracks), r = []; for (let q = 0; q < mix.frames; q++) { let a = 0, b = 0; for (let k = 8; k < BANDS; k++) { const o = q * BANDS + k; a += mix.ll[o] + mix.rr[o]; for (const t of all) b += t.ll[o] + t.rr[o]; } if (b > 1e-6) r.push(Math.sqrt(a / b)); } r.sort((a, b) => a - b); out = r[Math.floor(r.length * 0.8)] || 0.3; }
+  // behind effects of the whole mix, a limiter for one, the sum of the instruments says nothing about the peaks
+  if (direct) for (let i = 0; i < n; i++) tops[i] *= out; else for (let i = 0; i < n; i++) { let m = 0; for (const c of parts.mix) for (let k = i * TENTH; k < (i + 1) * TENTH; k++) m = Math.max(m, Math.abs(c[k])); tops[i] = m; }
   const hit = kick && f.drums ? [...new Set(hits(p, f.drums.track, f.drums.kick, s.from, s.to).map(t => Math.round(t * rate / HOP)))].filter(q => q < mix.frames) : [];
   return { ...s, secs: l / rate, tracks, kick: hit.length ? kick : null, kickOf: f.drums?.track, hits: hit, mix, out, tops };
 }

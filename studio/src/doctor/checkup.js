@@ -5,20 +5,22 @@ import { KICK, beside, stretches } from './stretch.js';
 import { LIMIT } from './examine.js';
 import { medley, settle } from './survey.js';
 
-function helper(signal) {
+export function helper(signal) {
   const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), open = new Map(); let n = 0, dead = null; const fail = e => { dead = e; for (const [, bad] of open.values()) bad(e); open.clear(); w.terminate(); };
   w.onerror = e => fail(new Error(e.message || 'the measuring did not start')); w.onmessage = ({ data }) => { const o = open.get(data.n); if (!o) return; open.delete(data.n); data.bad ? o[1](new Error(data.bad)) : o[0](data.ok); };
   const stop = () => fail(new DOMException('cancelled', 'AbortError')); if (signal?.aborted) stop(); signal?.addEventListener('abort', stop, { once: true });
   return { ask: (what, more = {}, give = []) => new Promise((ok, bad) => { if (dead) return bad(dead); open.set(++n, [ok, bad]); w.postMessage({ n, do: what, ...more }, give); }), end: () => { signal?.removeEventListener('abort', stop); dead = new Error('over'); w.terminate(); } };
 }
+const PEEK = 4;
 const buffers = parts => [parts.mix, ...Object.values(parts.tracks)].flat().map(x => x.buffer);
 // The engine now and then does not get its memory at the first go; a second one has always worked.
-const again = async (go, signal) => { try { return await go(); } catch (e) { if (signal?.aborted || e.name === 'AbortError' || e.name === 'NotSupportedError') throw e; return go(); } };
+export const again = async (go, signal) => { try { return await go(); } catch (e) { if (signal?.aborted || e.name === 'AbortError' || e.name === 'NotSupportedError') throw e; return go(); } };
 
-export async function check(project, { notes = [], signal, on = () => {}, render = renderParts, fixes = true, sections = fixes } = {}) {
+export async function check(project, { notes = [], signal, on = () => {}, render = renderParts, fixes = true, sections = fixes, glance = true } = {}) {
   if (project.tracks.some(t => t.solo && !t.mute)) throw new Error('solo'); const f = facts(project), parts = stretches(project, f); if (!parts.length || !f.tracks.some(t => t.plays !== 0 && !t.mute)) throw new Error('empty'); const w = helper(signal), whole = parts.reduce((s, x) => s + x.to - x.from, 0); let done = 0;
   try {
     await w.ask('start', { p: project, notes }); const work = [], q = f.drums?.kick != null && !index(project).tracks.get(f.drums.track).mute ? beside(project, project, f.drums.track, KICK, f.drums.kick) : project;
+    if (glance && fixes) peek(project, q, parts[0], w, { signal, render, on }).catch(() => {});
     for (const s of parts) {
       on('listen', { at: done / whole, name: s.name, key: s.key }); const h = await again(() => render(q, { from: s.from, to: s.to, tail: 0, aside: q === project ? [] : [KICK], signal, onProgress: x => on('listen', { at: (done + x * (s.to - s.from)) / whole, name: s.name, key: s.key }) }), signal);
       done += s.to - s.from; const job = w.ask('sound', { s, parts: h }, buffers(h)); job.catch(() => {}); work.push(job);
@@ -28,6 +30,11 @@ export async function check(project, { notes = [], signal, on = () => {}, render
     out.mend = async ({ signal, on = () => {} } = {}) => { on('think'); const first = out.found.filter(x => (x.kind === 'jump' || x.whole) && x.fix).map(x => ({ id: x.id, ops: x.fix.ops, title: x.fix.title })), r = await w.ask('all', { first }); if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); if (!r.steps.length) return { ...r, after: null }; on('again'); return { ...r, after: await check(r.project, { notes, signal, render, fixes: false, sections: r.steps.some(s => s.ops.some(o => o.bars)), on }) }; };
     return out;
   } catch (e) { w.end(); throw e; }
+}
+// Beside the long stretches: the engine needs a second to start, whatever it plays, and nobody should wait for the end of twenty.
+async function peek(project, q, hook, w, { signal, render, on }) {
+  const bars = Math.max(1, Math.min(Math.round(PEEK * project.bpm / 60 / project.bar), hook.bars[1] - hook.bars[0] + 1)), s = { ...hook, to: hook.from + bars * project.bar, bars: [hook.bars[0], hook.bars[0] + bars - 1] }; if (s.to >= hook.to) return;
+  const h = await render(q, { from: s.from, to: s.to, tail: 0, aside: q === project ? [] : [KICK], signal }); on('glance', { ...await w.ask('glance', { s, parts: h }, buffers(h)), name: s.name, bars: s.bars });
 }
 async function survey(project, out, w, { signal, render, on, fixes }) {
   const hear = async p => { const m = medley(p); if (m.places.length < 3) return []; const h = await again(() => render(m.project, { from: 0, to: m.places.at(-1).to, tracks: [], tail: 0, signal, onProgress: at => on('sections', { at }) }), signal); return w.ask('survey', { p, places: m.places, mix: h.mix, rate: h.rate }, h.mix.map(x => x.buffer)); };

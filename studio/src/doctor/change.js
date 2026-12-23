@@ -5,9 +5,9 @@ import { hits } from './stretch.js';
 
 const RATE = 44100, TURN = 2 * Math.PI / RATE;
 const biquad = (hz, [b0, b1, b2, a0, a1, a2]) => { const c = Math.cos(TURN * hz), s = Math.sin(TURN * hz), c2 = Math.cos(2 * TURN * hz), s2 = Math.sin(2 * TURN * hz); return ((b0 + b1 * c + b2 * c2) ** 2 + (b1 * s + b2 * s2) ** 2) / ((a0 + a1 * c + a2 * c2) ** 2 + (a1 * s + a2 * s2) ** 2); };
-const pass = (f, rq, high) => { const w = TURN * f, c = Math.cos(w), al = Math.sin(w) * rq / 2, k = high ? 1 + c : 1 - c; return [k / 2, high ? -k : k, k / 2, 1 + al, -2 * c, 1 - al]; };
-const bell = (f, d, q) => { const A = 10 ** (d / 40), w = TURN * f, c = Math.cos(w), al = Math.sin(w) / (2 * Math.max(q, 0.1)); return [1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A]; };
-const shelf = (f, d, up) => { const A = 10 ** (d / 40), w = TURN * f, c = Math.cos(w) * (up ? -1 : 1), k = 2 * Math.sqrt(A) * Math.sin(w) / 2 * Math.SQRT2, s = up ? -1 : 1; return [A * (A + 1 - (A - 1) * c + k), s * 2 * A * (A - 1 - (A + 1) * c), A * (A + 1 - (A - 1) * c - k), A + 1 + (A - 1) * c + k, s * -2 * (A - 1 + (A + 1) * c), A + 1 + (A - 1) * c - k]; };
+export const pass = (f, rq, high) => { const w = TURN * f, c = Math.cos(w), al = Math.sin(w) * rq / 2, k = high ? 1 + c : 1 - c; return [k / 2, high ? -k : k, k / 2, 1 + al, -2 * c, 1 - al]; };
+export const bell = (f, d, q) => { const A = 10 ** (d / 40), w = TURN * f, c = Math.cos(w), al = Math.sin(w) / (2 * Math.max(q, 0.1)); return [1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A]; };
+export const shelf = (f, d, up) => { const A = 10 ** (d / 40), w = TURN * f, c = Math.cos(w) * (up ? -1 : 1), k = 2 * Math.sqrt(A) * Math.sin(w) / 2 * Math.SQRT2, s = up ? -1 : 1; return [A * (A + 1 - (A - 1) * c + k), s * 2 * A * (A - 1 - (A + 1) * c), A * (A + 1 - (A - 1) * c - k), A + 1 + (A - 1) * c + k, s * -2 * (A - 1 + (A + 1) * c), A + 1 + (A - 1) * c - k]; };
 const clip = (x, a, b) => Math.min(Math.max(x, a), b);
 export function through(s = {}, hz) {
   let g = 1; if (s.hp > 15) { const f = clip(s.hp, 15, 18000); g *= biquad(hz, pass(f, 0.7654, true)) * biquad(hz, pass(f, 1.8478, true)); } if (s.lp > 15) g *= biquad(hz, pass(clip(s.lp, 60, 19000), 1.4142, false));

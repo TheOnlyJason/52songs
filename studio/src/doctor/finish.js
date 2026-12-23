@@ -1,0 +1,81 @@
+import { through, bell, pass, shelf } from './change.js';
+import { BANDS, EDGES, MIDDLES, db, hear, spread } from './ear.js';
+import { blocks, filtered, integrated, truePeak } from './loud.js';
+
+const round = (x, n = 10) => Math.round(x * n) / n, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
+// -10 LUFS: as loud as most records. `squeeze`: dB the limiter may take away on average; beyond that it is heard, and the song stays softer instead. The streaming services ask for -1 dBTP, so that their encoders do not clip; half a dB is kept for the places between the pieces that were heard. `flat`: dB of the difference between the loudest section and the usual one that may always be lost; what is above 3 dB may go, too, up to 2. `eq`: gentler than for a guide song, because the average of all records is not the sound of every style.
+export const AIM = { loud: -10, peak: -1.5, squeeze: 2, flat: 0.7, eq: 3, guided: 6, slack: 1.5, wide: [0.03, 0.12] };
+
+// The average of commercial records: a peak around 100 Hz, about 2 dB less per octave up to 4 kHz, steeper above (Pestana et al., AES 135, 2013).
+const slope = hz => hz < 60 ? -14 * Math.log2(60 / hz) : hz < 120 ? 0 : hz < 4000 ? -2 * Math.log2(hz / 120) : -2 * Math.log2(4000 / 120) - 4 * Math.log2(hz / 4000) - (hz > 10000 ? 6 * Math.log2(hz / 10000) : 0);
+const share = power => { const all = power.reduce((a, b) => a + b, 0); return Float64Array.from(power, v => db(Math.max(v / Math.max(all, 1e-12), 1e-9))); };
+export const RECORD = share(Float64Array.from(MIDDLES, (hz, k) => 10 ** (slope(hz) / 10) * Math.log2(EDGES[k + 1] / EDGES[k])));
+const smooth = bands => { const w = Float64Array.from(bands, (d, k) => 10 ** (d / 10)); return Float64Array.from(MIDDLES, hz => { let p = 0, n = 0; MIDDLES.forEach((m, k) => { const g = Math.exp(-((Math.log2(m / hz) / 0.55) ** 2)); p += g * w[k]; n += g * Math.log2(EDGES[k + 1] / EDGES[k]); }); return db(p / n); }); };
+
+const PLACES = { low: [70, 100, 150], high: [4500, 7000, 10000], a: [220, 300, 420, 600, 850], b: [1200, 1800, 2700, 4000] };
+const setting = (key, hz, d) => key === 'low' || key === 'high' ? [hz, d] : [hz, d, 0.7], curve = strip => Float64Array.from(MIDDLES, hz => db(through(strip, hz)));
+/** taken: what the person has set on the whole mix already stays theirs */
+export function balance(bands, aim, { taken = {}, most = AIM.eq, slack = AIM.slack, part = 1 } = {}) {
+  const a = smooth(bands), b = smooth(aim), heard = MIDDLES.map(hz => hz > 40 && hz < 12000 ? 1 : 0.15), off = Float64Array.from(a, (v, k) => v - b[k]); let mean = 0, n = 0; off.forEach((v, k) => { mean += v * heard[k]; n += heard[k]; }); mean /= n;
+  const wish = off.map(v => { const d = v - mean; return -Math.sign(d) * Math.max(Math.abs(d) - slack, 0) * part; }), keys = Object.keys(PLACES).filter(k => !taken[k]), strip = {};
+  const cost = s => { const c = curve(s); let m = 0; c.forEach((v, k) => { m += (v - wish[k]) * heard[k]; }); m /= n; let e = 0; c.forEach((v, k) => { e += (v - m - wish[k]) ** 2 * heard[k]; }); return e + Object.values(s).reduce((x, v) => x + v[1] ** 2 * 0.12, 0); }; let best = cost(strip);
+  for (let turn = 0; turn < 3; turn++) for (const key of keys) for (const hz of PLACES[key]) for (let d = -most; d <= most; d += 0.5) { const s = { ...strip }; if (d) s[key] = setting(key, hz, d); else delete s[key]; const c = cost(s); if (c < best - 1e-6) { best = c; delete strip[key]; Object.assign(strip, s); } }
+  for (const key of keys) if (strip[key] && Math.abs(strip[key][1]) < 1) delete strip[key]; return strip;
+}
+export const distance = (bands, aim) => { const a = smooth(bands), b = smooth(aim), l = []; MIDDLES.forEach((hz, k) => { if (hz > 40 && hz < 12000) l.push(a[k] - b[k]); }); const m = l.reduce((x, y) => x + y, 0) / l.length; return Math.sqrt(l.reduce((x, y) => x + (y - m) ** 2, 0) / l.length); };
+
+const RATE = 44100, UP = Math.exp(Math.log(0.1) / (0.0005 * RATE)), DOWN = Math.exp(Math.log(0.1) / (0.12 * RATE)), LATE = 66;
+// The same arithmetic as data/defs/studio_limit.py and studio_wide.py: a change there has to be made here, too. The trial in the engine would show the difference.
+export function limited([l, r], push, top) {
+  const u = 10 ** (push / 20), t = 10 ** (top / 20), n = l.length, L = new Float32Array(n), R = new Float32Array(n); let env = 0, less = 0, busy = 0;
+  for (let i = 0; i < n; i++) { const v = Math.max(Math.abs(l[i]), Math.abs(r[i])) * u; env = v + (v > env ? UP : DOWN) * (env - v); const g = env > t ? t / env : 1; if (env > t * 0.05) { less -= 20 * Math.log10(g); busy++; } const a = i >= LATE ? l[i - LATE] * u * g : 0, b = i >= LATE ? r[i - LATE] * u * g : 0; L[i] = clamp(a, -t, t); R[i] = clamp(b, -t, t); }
+  return { sound: [L, R], less: busy ? less / busy : 0 };
+}
+export function widened([l, r], mix) {
+  const n = l.length, m = new Float32Array(n), up = Math.max(mix, 0); for (let i = 0; i < n; i++) m[i] = (l[i] + r[i]) / 2; let a = filtered(m, pass(350, 1.2, true));
+  for (const t of [0.0061, 0.0093, 0.0137]) { const d = Math.round(t * RATE), g = 10 ** (-3 * t / 0.04), y = new Float32Array(n), w = new Float32Array(n); for (let i = 0; i < n; i++) { const old = i >= d ? w[i - d] : 0; w[i] = a[i] + g * old; y[i] = old - g * w[i]; } a = y; }
+  const L = new Float32Array(n), R = new Float32Array(n), k = (1 + Math.min(mix, 0)) * (1 + 0.6 * up); for (let i = 0; i < n; i++) { const s = (l[i] - r[i]) / 2 * k + a[i] * 0.6 * up; L[i] = m[i] + s; R[i] = m[i] - s; } return [L, R];
+}
+export const equalized = (sound, s) => { const l = [...(s.low ? [shelf(...s.low, false)] : []), ...(s.a ? [bell(...s.a)] : []), ...(s.b ? [bell(...s.b)] : []), ...(s.high ? [shelf(...s.high, true)] : [])]; return l.length ? sound.map(c => l.reduce(filtered, c)) : sound; };
+// Every sound leaves through Sonic Pi's own output (synth sonic-pi-mixer), whose filters below 35 Hz turn the bass and so raise the peaks a limiter has just cut, by 3 dB in week 01.
+const LOW = 440 * 2 ** ((22 - 69) / 12), OUTPUT = [pass(LOW, Math.SQRT2, true), [1, -1, 0, 1, -0.995, 0], pass(10, Math.SQRT2, true)];
+export const leaving = sound => sound.map(c => OUTPUT.reduce(filtered, c));
+const times = (sound, g) => sound.map(c => c.map(v => v * g));
+
+export const breadth = sound => { const h = hear(sound); let side = 0, all = 0; for (let i = 0; i < h.ll.length; i++) { side += (h.ll[i] + h.rr[i] - 2 * h.lr[i]) / 2; all += h.ll[i] + h.rr[i]; } return side / Math.max(all, 1e-12); };
+/** places: {from, to, weight, hook} in samples: weight, how many seconds of the song the piece stands for */
+const spans = (n, places) => places.map(s => [Math.ceil(s.from / RATE * 10) + 2, Math.min(Math.floor(s.to / RATE * 10) - 4, n - 1), s.weight]);
+const weightsOf = (n, places) => { if (!places) return undefined; const w = new Float64Array(n); for (const [a, b, g] of spans(n, places)) w.fill(g / Math.max(b - a + 1, 1), a, b + 1); return w; };
+const levels = (power, places) => spans(power.length, places).map(([a, b]) => integrated(power.subarray(a, b + 1)));
+/** by how much the loudest part stands out from the usual one */
+const range = l => { if (l.length < 2) return 0; const [top, ...rest] = [...l].sort((a, b) => b - a); return top - rest[rest.length >> 1]; };
+const heardOf = (sound, places) => { const power = blocks(sound, RATE); return { loud: integrated(power, weightsOf(power.length, places)), each: places ? levels(power, places) : [] }; };
+export function verdict(sound, places, scale = 1) {
+  if (scale !== 1) sound = times(sound, scale);
+  const { loud, each } = heardOf(sound, places), hook = places?.filter(s => s.hook), strong = hook?.length ? hook : places, bands = new Float64Array(BANDS); for (const s of strong || [{ from: 0, to: sound[0].length }]) spread(hear(sound.map(c => c.subarray(s.from, s.to)))).forEach((v, k) => { bands[k] += v; });
+  const piece = strong ? sound.map(c => c.subarray(strong[0].from, strong[0].to)) : sound; return { loud, each, range: range(each), peak: truePeak(sound), bands: Array.from(share(bands), v => round(v)), wide: breadth(piece) };
+}
+// Loudest, quietest, one between and the one with the highest peak: what decides peak, loudness and range. All pieces are heard again in the proof.
+function few(places, each, sound, most = 5) {
+  if (!places || places.length <= most) return places; const l = places.map((s, i) => [each[i], s]).sort((a, b) => b[0] - a[0]).map(x => x[1]), quiet = l.findLast((s, i) => each[places.indexOf(s)] > each[places.indexOf(l[0])] - 14); const high = places.map(s => [Math.max(...sound.map(c => { let m = 0; for (let i = s.from; i < s.to; i++) m = Math.max(m, Math.abs(c[i])); return m; })), s]).sort((a, b) => b[0] - a[0])[0][1]; return [...new Set([high, l[0], l[1], l[l.length >> 1], quiet])];
+}
+const joined = (sound, places) => { let n = 0; const at = places.map(s => ({ ...s, from: n, to: n += s.to - s.from })); return { places: at, sound: sound.map(c => { const o = new Float32Array(n); places.forEach((s, i) => o.set(c.subarray(s.from, s.to), at[i].from)); return o; }) }; };
+/**
+ * level: from there to the page's output. sound: the mix as one hears it now; whole: the same before its level and the output stage (render.js).
+ * The limiter sits before the equaliser of the whole mix (session.js), which can raise its peaks again: so both are computed in that order and its ceiling gives way.
+ */
+export function design(sound, whole, { level = 0.3, places, taken = {}, guide = null } = {}) {
+  const was = verdict(sound, places), aim = guide?.bands || RECORD, goal = Number.isFinite(guide?.loud) ? clamp(guide.loud, -16, -8) : AIM.loud, strip = balance(was.bands, aim, { taken, ...(guide ? { most: AIM.guided, slack: 0.7 } : { part: 0.75 }) });
+  if (places) { const some = few(places, was.each, equalized(whole, strip)); sound = joined(sound, some).sound; ({ sound: whole, places } = joined(whole, some)); } const all = heardOf(sound, places).loud - was.loud, spare = clamp(was.range - 3, AIM.flat, 2);
+  const [thin, wide] = Number.isFinite(guide?.wide) ? [Math.max(guide.wide - 0.03, 0), guide.wide + 0.06] : AIM.wide; let raw = whole, width = 0; const some = () => raw.map(c => c.subarray(0, RATE * 6));
+  if (was.wide < thin) { const piece = some(), had = breadth(piece); for (width = 0.1; width < 0.5; width += 0.1) if (breadth(widened(piece, width)) - had >= thin - was.wide) break; } else if (Number.isFinite(guide?.wide) && was.wide > wide) width = -clamp((was.wide - wide) / was.wide * 0.6, 0.1, 0.4);
+  width = round(width); if (width) raw = widened(raw, width);
+  const free = heardOf(leaving(times(equalized(raw, strip), level)), places), wideAt = range(free.each);   // the tone alone changes loudness and contrast, too: that is not to be charged to the limiter
+  const run = (push, top) => { const { sound: x, less } = limited(raw, push, top), y = leaving(times(equalized(x, strip), level)), h = heardOf(y, places); return { less, loud: h.loud - all, flat: wideAt ? (1 - range(h.each) / wideAt) * was.range : 0, peak: truePeak(y) }; };
+  let top = 20 * Math.log10(1 / level) + AIM.peak - 0.3, push = clamp(goal - free.loud + all, 0, 15), best = null;
+  for (let k = 0; k < 7; k++) {
+    const r = run(push, top); best = { push: round(push), top: round(top), ...r }; const over = r.peak - Math.max(r.loud - goal, 0) - (AIM.peak - 0.1), low = goal - r.loud, room = Math.min(AIM.squeeze - r.less, (spare - r.flat) * 1.5); if ((Math.abs(low) < 0.25 || low < 0 && push === 0) && over < 0.15 && over > -0.4 && room > -0.15) break; if (room < 0.15 && room > -0.15 && over < 0.15 && over > -0.4) break;
+    top = clamp(top - over, -8, 10.4); push = clamp(push + (room < 0 ? room : Math.min(low, room)), 0, 15);
+  }
+  return { was, strip, width, ...best, goal };
+}

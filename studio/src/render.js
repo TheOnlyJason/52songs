@@ -34,23 +34,24 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
 
 /** Every instrument also goes to a pair of outputs of its own, as it leaves its channel: with its effects and its level, before the effects of the whole mix */
 class Apart extends Session {
+  open(levels) { const m = super.open(levels); if (this.whole) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), 3, this.mixer, 'in_bus', this.songBus, 'out_bus', 2, 'amp', 1]); return m; }
   openTrack(t, level) {
     const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.lanes.get(t.id).chain.strip); if (k < 0 && !this.aside?.includes(t.id)) return m;
     const own = this.bus(), i = strip.indexOf('out_bus'), to = strip[i + 1], g = strip[4]; strip[i + 1] = own; if (k < 0) return m;   // heard in another run, and never in the mix
-    if (!this.aside?.includes(t.id)) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1]); m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k, 'amp', 1]); return m;
+    if (!this.aside?.includes(t.id)) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1]); m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k + (this.whole ? 2 : 0), 'amp', 1]); return m;
   }
 }
 export const MOST = 15;   // instruments in one go: browsers compute at most 32 channels
 /**
  * A stretch of the song (beats) with every instrument apart: {rate, from, to, mix: [left, right], tracks: {id: [left, right]}}, Float32Arrays that begin at `from` and end `tail` seconds after `to`.
- * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. aside: tracks that are heard apart only and are not in the mix (another version of an instrument, to compare). Not in a browser without STOPS (Firefox): rejects with name 'NotSupportedError'.
+ * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. aside: tracks that are heard apart only and are not in the mix (another version of an instrument, to compare). whole: true gives {whole: [left, right]} as well, the mix with its effects but before its level and before Sonic Pi's output stage with its filters and limiter; for at most 14 tracks. Not in a browser without STOPS (Firefox): rejects with name 'NotSupportedError'.
  */
-export async function renderParts(project, { from = 0, to, tracks, aside, tail = 1, onProgress = () => {}, signal } = {}) {
+export async function renderParts(project, { from = 0, to, tracks, aside, whole = false, tail = 1, onProgress = () => {}, signal } = {}) {
   if (!STOPS) throw new DOMException('this browser cannot compute instruments apart', 'NotSupportedError'); const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); };
-  const all = tracks || project.tracks.map(t => t.id), c = compile(project, { from, to, chase: true }), end = to ?? c.end, n = Math.round((end - from) * c.spb * RATE + tail * RATE), out = { rate: RATE, from, to: end, mix: null, tracks: {} }, runs = Math.max(Math.ceil(all.length / MOST), 1);
+  const all = tracks || project.tracks.map(t => t.id), c = compile(project, { from, to, chase: true }), end = to ?? c.end, n = Math.round((end - from) * c.spb * RATE + tail * RATE), out = { rate: RATE, from, to: end, mix: null, tracks: {} }, more = whole ? 2 : 0, runs = Math.max(Math.ceil(all.length / MOST), 1);
   for (let r = 0; r < runs; r++) {
-    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } }, { buf, from: at } = await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length, make, signal, stop, onProgress: x => onProgress((r + x) / runs) }), a = Math.round(at * RATE), cut = k => buf.getChannelData(k).slice(a, a + n);
-    out.mix ||= [cut(0), cut(1)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + 2 * k), cut(3 + 2 * k)]; });
+    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } get whole() { return whole; } }, { buf, from: at } = await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length + more, make, signal, stop, onProgress: x => onProgress((r + x) / runs) }), a = Math.round(at * RATE), cut = k => buf.getChannelData(k).slice(a, a + n);
+    out.mix ||= [cut(0), cut(1)]; if (whole) out.whole ||= [cut(2), cut(3)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + more + 2 * k), cut(3 + more + 2 * k)]; });
   }
   onProgress(1); return out;
 }

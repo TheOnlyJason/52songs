@@ -191,7 +191,9 @@ export class Player {
     if (id && this.region && this.rest >= this.region[1] - 1e-3) this.rest = this.home = 0; this.tell('seek');   // a shorter loop than the one before
   }
   changed() { if (!this.playing) return; const p = this.position, r = this.region; if (r && (p < r[0] || p >= r[1])) this.play(r[0]).catch(() => {}); else this.dirty = true; }
-  setVolume(v) { this.volume = v; if (this.session) this.engine.send(this.session.volume(v)); }
+  /** plays this much louder or softer than the person has set it, so that two versions can be compared at the same loudness */
+  match(k) { if (k === (this.matched ?? 1)) return; this.matched = k; this.setVolume(this.wanted ?? 1); }
+  setVolume(v) { this.wanted = v; this.volume = v * (this.matched ?? 1); if (this.session) this.engine.send(this.session.volume(v)); }
 
   /** play one note as this block would: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */
   async audition(clip, note, track) {
