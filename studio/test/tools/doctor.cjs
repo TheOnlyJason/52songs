@@ -1,7 +1,7 @@
 const { open, SLACK } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
-const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted && studio.doctor, null, { timeout: 9000 }); await t.page.click('#rail [data-v=doctor]'); await t.page.waitForSelector('.doctor p'); return t; };
+const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted && studio.doctor, null, { timeout: 9000 * SLACK }); await t.page.click('#rail [data-v=doctor]'); await t.page.waitForSelector('.doctor p'); return t; };
 const spoil = page => page.evaluate(async () => { const { apply } = await import('./ops.js'); studio.edit('spoil it', p => apply(p, [{ op: 'level', tracks: ['Lead vocal'], db: -12 }, { op: 'eq', tracks: ['Bass'], kind: 'bell', hz: 65, db: 9, q: 1 }]).project, { quiet: true }); studio.model.past = []; });
-const done = page => page.waitForFunction(() => studio.doctor.state === 'done', null, { timeout: 60000 }), said = page => page.evaluate(() => document.querySelector('.doctor').innerText);
+const done = page => page.waitForFunction(() => studio.doctor.state === 'done', null, { timeout: 60000 * SLACK }), said = page => page.evaluate(() => document.querySelector('.doctor').innerText);
 const computer = async () => {
   const t = await start({ width: 1366, height: 800, claude: true }), { page } = t; await spoil(page);
   await page.click('.doctor >> text=Check the mix'); await page.waitForSelector('.doctor progress'); await page.click('.doctor >> text=Stop'); await page.waitForTimeout(400); ok(await page.evaluate(() => studio.doctor.state === 'new' && !document.querySelector('.doctor progress')), 'Stop ends the check-up at once');

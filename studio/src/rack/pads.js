@@ -50,7 +50,7 @@ export class Pads {
   pass() { const { runs } = this.app.player; return runs.length ? runs[runs.length - 1].pass : 0; }
 
   async begin() {
-    const { app, rack } = this, { player } = app; if (app.readOnly || this.on || this.starting) return; const wish = ++this.wish; const t = this.track, S = app.state; this.starting = true; this.serial = (this.serial || 0) + 1; this.count = 0; this.first = true; this.tell('Getting ready');
+    const { app, rack } = this, { player } = app; if (app.readOnly || this.on || this.starting || rack.asleep(this.track.id, rack.view.from)) return; const wish = ++this.wish; const t = this.track, S = app.state; this.starting = true; this.serial = (this.serial || 0) + 1; this.count = 0; this.first = true; this.tell('Getting ready');
     try {
       const bare = R.blockAt(this.p, t.id, rack.view.from); if (bare && !bare.q.notes.length && bare.q.len <= this.p.bar && bare.c.len >= 2 * this.p.bar) app.edit('two bars to play in', p => R.loopLength(p, bare.q.id, 2 * p.bar));
       const v = loopView(this.p, t.id, rack.view), playing = player.playing, len = Math.max(M.round(v.step * v.count), this.p.bar), section = this.p.sections[R.sectionAt(this.p, v.from)], region = [v.from, Math.min(M.round(v.from + len), Math.max(section.t + section.len, v.from + this.p.bar))]; this.region = region;
