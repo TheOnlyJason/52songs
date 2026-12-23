@@ -14,6 +14,7 @@ import { waysOf } from '../../src/arrange/moves.js';
 import { guideForm, threeReshapes, threeShapes, threeTakes } from '../../src/arrange/three.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { chordsOf } from '../../src/brain/harmony.js';
+import { sounding } from '../../src/score.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
@@ -64,6 +65,11 @@ test('what a listener would stumble over', () => {
   const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => m.w)).filter(Boolean).join(' '); }; const clip = words(build(twelve, reshape(twelve, 'clip'))); assert.match(clip, /^All my life/); assert.match(clip, /then$/, 'the last line is sung to its end');
   const p = M.setTrack(LOOPS.trap, LOOPS.trap.tracks[2].id, { mute: true }), pl = plan(p, { form: 'hiphop' }); assert.ok(pl.sections.every(s => !s.play.includes(p.tracks[2].id)), 'an instrument that is switched off is not counted on');
   const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
+});
+
+test('a voice sung through the count-in is in the song that is built, where one without a count-in would be', () => {
+  for (const { id, bpm, key } of STYLES.filter(s => s.id !== 'empty')) { const p0 = starter({ style: id, bpm, key, title: id, week: 'oaaaaaa1' }), len = 2 * p0.bar, built = off => { const [p, track] = M.addAudio(p0, { src: 'sungsungsung', dur: (len + off + 1.5) * 60 / p0.bpm, name: 'Recording 1', more: { off, len } }), q = M.checked(p), b = best(q); assert.equal(sounding(q, track).length, 1, id); return threeShapes(q, { take: [b.from, b.to] }).map(v => { const own = new Set(v.project.patterns.filter(k => k.track === track).map(k => k.id)); return v.project.clips.filter(c => own.has(c.p)).map(c => `${c.t} ${c.len} ${M.round((c.off || 0) - off)}`).join(); }); };
+    const plain = built(0); assert.ok(plain.every(Boolean), id); assert.deepEqual(built(4.2), plain, id); }
 });
 
 test('three at once: different shapes, different takes on a section, the curve of a guide song', () => {
