@@ -1,0 +1,99 @@
+// The jam: hears the person's notes, keeps the time, decides who plays, and hands out the band's notes a moment ahead. Pure: no sound, no page, no clock of its own.
+//   const jam = new Jam(); jam.down(t, pitch, level); jam.up(t, pitch);     what the person plays, seconds
+//   for (const e of jam.plan(now + AHEAD)) ...                              {t, who, n, v, d: seconds, x?, up?, over?}: the band's notes up to then, once each
+//   jam.looks                                                               who looks up, for what, on which beat
+import { Pulse } from './pulse.js';
+import { Heat, barFor, chordName, harmony, keyName, keysOf, palette, riffOf } from './ear.js';
+import { repeats } from './pulse.js';
+import * as play from './band.js';
+const mod = (a, n) => ((a % n) + n) % n, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
+
+export class Jam {
+  constructor({ seed = 1 } = {}) {
+    Object.assign(this, { seed, pulse: new Pulse(), heat: new Heat(), notes: [], held: new Map(), phase: 'listen', clock: null, bar: 4, one: 0, loop: 0, per: 4, riff: null, key: null, keySure: 0, tones: null, liked: new Set(), degree: 0, on: { drums: false, bass: false, keys: false, lead: false }, looks: [], log: [], last: -1, voicing: null, events: [], solid: false });
+  }
+  say(kind, more = {}) { this.events.push({ kind, t: this.now, ...more }); }
+
+  // ---- the person
+  down(t, n, v = 0.8) { const m = { t, n, v, l: 0.4, b: this.clock ? this.beatOf(t) : null }; this.notes.push(m); if (this.notes.length > 3000) this.notes.shift(); this.held.set(n, m); this.last = t; this.pulse.hit(t, n, v); this.due = t + 0.05; this.now = Math.max(this.now || 0, t); return m; }
+  up(t, n) { const m = this.held.get(n); if (!m) return; this.held.delete(n); m.end = t; m.l = this.clock ? clamp((t - m.t) / this.clock.p, 0.05, 16) : 0.4; }
+
+  // ---- the time
+  /** the band's own beat: laid out half a beat at a time. What has been laid stays; what comes leans towards the person */
+  beatOf(t) { const c = this.clock; let k = c.laid.length - 1; while (k > 0 && c.laid[k][1] > t) k--; const [b, at] = c.laid[k], next = c.laid[k + 1], half = next ? next[1] - at : c.p / 2; return b + (t - at) / half * 0.5; }
+  timeOf(b) { const c = this.clock; let k = c.laid.length - 1; while (k > 0 && c.laid[k][0] > b + 1e-6) k--; const [b0, at] = c.laid[k], next = c.laid[k + 1]; return at + (b - b0) * 2 * (next ? next[1] - at : c.p / 2); }
+  start(t) {
+    const p = this.pulse.beat, first = this.notes.find(m => m.t > t - 14 && !this.notes.some(o => o.t < m.t && o.t > m.t - 2.5)) || this.notes[0], back = Math.round((p.at - first.t) / p.p); p.n = back; this.clock = { p: p.p, laid: [[0, p.at - back * p.p]], from: 0 }; const c = this.clock;
+    for (let b = 0.5; this.timeOf(b) < t + 0.02; b += 0.5) c.laid.push([b, c.laid[0][1] + b * p.p]);
+    for (const m of this.notes) { m.b = (m.t - c.laid[0][1]) / p.p; if (m.end) m.l = clamp((m.end - m.t) / p.p, 0.05, 16); }
+    this.per = p.swung ? 3 : 4; this.came = Math.ceil(this.beatOf(t)); this.at = null;
+  }
+  /** the next half beat of the band's time */
+  lay() {
+    const c = this.clock, p = this.pulse.beat, [b, t] = c.laid.at(-1), k = Math.round((t - p.at) / p.p * 2) / 2, aim = p.at + (k + 0.5) * p.p; const step = p.p / 2, off = aim - (t + step); c.off = off; c.p = p.p; c.laid.push([b + 0.5, t + step + clamp(off * 0.6, -0.07 * step, 0.07 * step)]); if (c.laid.length > 400) c.laid.shift();
+  }
+
+  // ---- listening, once a beat
+  listen(now) {
+    const b = this.beatOf(now), p = this.pulse.beat, recent = this.notes.filter(m => m.b !== null && m.b > b - 48); if (!recent.length) return;
+    const reps = repeats(this.pulse.hits, 16 * p.p + 0.5).map(r => ({ ...r, k: Math.round(r.lag / p.p) })).filter(r => r.fit > 0.72 && r.k >= 2 && Math.abs(r.lag / p.p - r.k) * p.p < 0.12), best = reps[0]; let loop = best ? Math.min(...reps.filter(r => r.fit > best.fit - 0.08).map(r => r.k)) : 0; if (loop && loop <= 2) loop = 4; const fresh = b - (this.last_b ?? -99) > 0;
+    if (loop && loop !== this.loop) { this.loopVotes = this.loopNew === loop ? (this.loopVotes || 0) + 1 : 1; this.loopNew = loop; if (!this.loop || this.loopVotes >= 6) { this.loop = loop; this.loopVotes = 0; } } else this.loopVotes = 0; void fresh;
+    const bar = this.loop ? barFor(this.loop) : this.bar; if (bar !== this.bar && !this.on.bass) { this.bar = bar; }
+    this.downbeat(recent, b);
+    const first = recent[0], k = keysOf(recent, b, { first: mod(first.n, 12) }); this.keySure = k.sure; const top = k.list[0]; if (top && (!this.key || (top.tonic !== this.key.tonic || top.mode !== this.key.mode))) { const own = this.key && k.list.find(x => x.tonic === this.key.tonic && x.mode === this.key.mode); if (!own || !this.on.bass || top.score - own.score > 2.2) this.key = { tonic: top.tonic, mode: top.mode }; }
+    this.odd(recent, b); this.tones = palette(this.key, k.w, this.liked); const size = this.loop && this.loop % this.bar === 0 ? this.loop : this.bar * (this.loop ? 1 : 1); this.size = size;
+    this.riff = riffOf(recent, b, this.one, size, this.per); this.chords = harmony(this.riff, this.per, this.bar, size, this.key, this.tones); this.heat.feel(recent, b, this.riff, this.one, this.per);
+    const l = recent.filter(m => m.b > b - 16), s = l.map(m => m.n).sort((x, y) => x - y), on = new Set(l.filter(m => m.b > b - 8).map(m => Math.round(m.b * 6))).size; this.you = { mid: s.length ? s[s.length >> 1] : this.you?.mid ?? 60, busy: on / 8, quiet: b - recent.at(-1).b };
+  }
+  /** where the bar begins: strong, low and long notes, and the note everything started with */
+  downbeat(notes, b) {
+    if (this.on.bass) return; const n = this.bar, w = new Float64Array(n), first = this.notes[0], H = new Map(); for (const m of notes) { const r = Math.round(m.b); if (Math.abs(m.b - r) > 0.2) continue; const h = H.get(r) || { v: 0, low: 200, l: 0 }; h.v = Math.max(h.v, m.v); h.low = Math.min(h.low, m.n); h.l = Math.max(h.l, m.l); H.set(r, h); } if (!H.size) return; const all = [...H.values()], mean = k => all.reduce((a, h) => a + h[k], 0) / all.length, V = mean('v'), L = mean('low'), D = mean('l');
+    for (const [r, h] of H) w[mod(r, n)] += 1 + 4 * (h.v - V) + 0.09 * (L - h.low) + 0.35 * Math.min(h.l / D - 1, 1.5); const count = new Float64Array(n); for (let r = Math.ceil(notes[0].b - 0.2); r <= b; r++) count[mod(r, n)]++; for (let i = 0; i < n; i++) w[i] /= Math.max(count[i], 1);
+    const f = Math.round(first.b); w[mod(f, n)] += Math.abs(first.b - f) < 0.2 ? 0.55 : 0; let top = 0; for (let i = 1; i < n; i++) if (w[i] > w[top]) top = i; const sorted = [...w].sort((x, y) => y - x); this.oneSure = sorted[0] - sorted[1]; if (this.drumsBars === undefined || this.drumsBars < 2 || w[top] - w[mod(this.one, n)] > 0.7) this.one = top;
+  }
+  /** a wrong note played once is overheard; the same one again soon after belongs to the music */
+  odd(notes, b) {
+    const own = this.key && palette(this.key, new Float64Array(12)); if (!own) return; const seen = new Map(); for (const m of notes) { if (own.has(mod(m.n, 12))) continue; const pc = mod(m.n, 12); m.odd = !this.liked.has(pc); if (m.b < b - 17) continue; const l = seen.get(pc) || []; if (!l.length || m.b - l.at(-1) > 0.3) l.push(m.b); seen.set(pc, l); }
+    for (const [pc, l] of seen) if (l.length >= 2 && !this.liked.has(pc)) { this.liked.add(pc); for (const m of notes) if (mod(m.n, 12) === pc) m.odd = false; this.say('accident', { pc }); } for (const pc of this.liked) if (!seen.has(pc) && !notes.some(m => mod(m.n, 12) === pc)) this.liked.delete(pc);
+  }
+
+  // ---- the leader made of rules
+  lead(b) {
+    const bars = Math.floor((b - this.came) / this.bar), pos = mod(b - this.one, this.bar), head = pos === 0, quiet = this.you?.quiet ?? 0; if (!this.on.drums) return; this.drumsBars = bars;
+    if (!this.solid && ((this.pulse.sure > 0.55 && b - this.came >= 2) || b - this.came >= this.bar * 2) && this.you) { this.solid = true; this.say('solid'); }
+    const grown = !this.solid ? 0 : bars < 1 ? 1 : bars < 3 ? 2 : 3, heat = this.heat.value, aim = clamp(Math.round(grown + 2.6 * heat), this.solid ? (bars < 2 && heat < 0.3 ? 0 : 1) : 0, 6), was = this.degree;
+    if (aim > was && (Number.isInteger(b) && (aim - was > 1 || this.heat.quick > 0.35) || head)) { this.degree = aim - was > 1 && this.heat.quick > 0.3 ? aim : was + 1; this.risen = b; if (this.degree - was > 1 || (this.degree >= 4 && was < 4)) this.crash = true; } else if (aim < was && (head || (was - aim > 1 && pos === Math.floor(this.bar / 2))) && b - (this.risen ?? -9) > 2) { this.degree = was - aim > 1 ? was - 2 : was - 1; }
+    const sure = this.keySure, long = b - this.came; if (!this.on.bass && this.solid && this.riff && quiet < 3 && ((sure > 0.8 && long >= Math.min(this.bar, 4)) || (sure > 0.6 && long >= 10) || (sure > 0.25 && long >= 18))) this.enter('bass', b);   // a riff of two or three notes never says more about its key: then the bass stays on what is certain, the root
+    if (!this.on.keys && this.on.bass && b - this.bassAt >= this.bar * 2 && (this.keySure > 0.75 || long > 30)) this.enter('keys', b);
+  }
+  /** someone comes in on the next bar: they look up first */
+  enter(who, b) { if (this.coming?.[who] !== undefined) return; let at = b + mod(this.one - b, this.bar); while (at - b < 2) at += this.bar; (this.coming ||= {})[who] = at; this.look(who, at, 'in'); }
+  look(who, at, what) { this.looks.push({ who, at, what, from: Math.max(at - 4, 0) }); if (this.looks.length > 40) this.looks.shift(); }
+
+  // ---- the band's notes
+  situation(b) {
+    const pos = mod(b - this.one, this.bar), self = this, near = this.riff ? this.size : 1, bars = Math.floor((b - this.one) / this.bar), phrase = mod(bars - Math.floor((this.came - this.one) / this.bar), 4) === 3;
+    const S = { b, pos, bar: this.bar, bars, per: this.per, swing: this.per === 3 ? this.pulse.swing : clamp(this.pulse.swing, 0.5, 0.58), p: this.clock.p, riff: this.riff, at: beat => mod(Math.round((beat - this.one) * this.per), near * this.per), chord: beat => { const h = this.chords; return h.list[Math.floor(mod(beat - this.one, this.size) / h.half + 1e-6) % h.list.length]; }, notes: this.tones, key: this.key, degree: this.degree, heat: this.heat.value, you: this.you || { mid: 60, busy: 2 }, solid: this.solid, level: this.pulse.sure > 0.5 ? 'beat' : 'even', crash: this.crash, seed: this.seed, fill: phrase && this.degree >= 2 ? (this.degree >= 4 ? 1 : 0.5) : 0, held: this.voicing, voiced(v) { self.voicing = v; } }; if (pos === 0) this.crash = false; return S;
+  }
+  /** everything the band plays that begins before `until` and has not been handed out yet */
+  plan(until, now = until) {
+    this.now = now; const out = [];
+    if (this.due && now >= this.due) { this.due = 0; const r = this.pulse.think(now); if (r === 'found') { this.start(now); this.listen(now); this.on.drums = true; this.say('found', { bpm: 60 / this.pulse.beat.p }); } else if (r === 'moved' && this.clock) this.moved(now); }
+    if (!this.clock) return out;
+    for (let guard = 0; guard < 40; guard++) {
+      const [b, t] = this.clock.laid.at(-1); if (t >= until) break; if (Number.isInteger(b)) { this.listen(now); this.lead(b); } this.lay();
+      if (b < this.came || t < now - 0.03) continue; for (const e of this.half(b)) { const at = this.timeOf(e.b), m = { ...e, t: at, d: e.l * this.clock.p }; out.push(m); this.log.push(m); }
+    }
+    if (this.log.length > 20000) this.log.splice(0, 5000); return out;
+  }
+  half(b) {
+    const S = this.situation(b), out = []; for (const who of ['bass', 'keys']) if (this.coming?.[who] === b) { this.on[who] = true; this[`${who}At`] = b; delete this.coming[who]; this.say('in', { who }); }
+    if (this.on.drums) out.push(...play.drums(S)); if (this.on.bass && this.chords) out.push(...play.bass({ ...S, enter: this.bassAt })); if (this.on.keys && this.chords) out.push(...play.keys(S)); return out;
+  }
+  /** the person has gone somewhere else with the beat: go there, quietly at first */
+  moved(now) { const t = this.clock.laid.at(-1), p = this.pulse.beat, k = Math.round((t[1] - p.at) / p.p); this.say('moved', { bpm: 60 / p.p }); void k; const from = now; this.start(from); while (this.timeOf(this.came) < t[1]) this.came++; this.clock.laid = this.clock.laid.filter(x => x[0] <= this.came); this.solid = false; this.degree = 0; this.loop = 0; this.riff = null; this.on = { drums: true, bass: false, keys: false, lead: false }; this.coming = {}; this.listen(now); }
+
+  /** for the page: what the band believes */
+  get state() { return { bpm: this.clock ? 60 / this.clock.p : null, key: this.key && this.keySure > 0.6 ? keyName(this.key) : null, chord: this.chords && this.on.bass ? chordName(this.situationChord(), this.key) : null, degree: this.degree, on: this.on, heat: this.heat.value, bar: this.bar, loop: this.loop }; }
+  situationChord() { const h = this.chords, b = this.beatOf(this.now); return h.list[Math.floor(mod(b - this.one, this.size) / h.half + 1e-6) % h.list.length]; }
+}
