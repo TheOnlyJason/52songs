@@ -89,7 +89,7 @@ function stateAt(a, steps, x) {
 
 const mod = (a, n) => ((a % n) + n) % n;
 /** clip -> the beat at which its notes have to stop (Infinity: they ring as long as they are) */
-function endings(clips, pats) {
+export function endings(clips, pats) {
   const key = (p, t, off, len) => `${p}|${t.toFixed(3)}|${(mod(off + 1e-4, len) - 1e-4).toFixed(3)}`, start = new Map(), at = new Map(), inside = c => { const x = ((c.off || 0) + c.len) / pats.get(c.p).len; return Math.abs(x - Math.round(x)) * pats.get(c.p).len > 1e-3; };
   for (const c of clips) if (!c.mute && pats.has(c.p)) start.set(key(c.p, c.t, c.off || 0, pats.get(c.p).len), c);
   const next = c => start.get(key(c.p, c.t + c.len, (c.off || 0) + c.len, pats.get(c.p).len));

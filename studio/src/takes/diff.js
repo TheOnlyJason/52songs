@@ -64,3 +64,4 @@ export function spotFor(p, what, near = -1) {
   const s = what.spans; if (!s.length || s.some(([a, b]) => near >= a - EPS && near < b - 0.5)) return null;
   const long = s.reduce((n, [a, b]) => n + b - a, 0) > p.length * 0.4, hook = long && p.sections.find(k => k.hook), at = hook && s.find(([a, b]) => a < hook.t + hook.len - EPS && b > hook.t + EPS); return at ? Math.max(at[0], hook.t) : s[0][0];
 }
+export { assembled, graft, hunks, mixed } from './pieces.js';
