@@ -9,6 +9,8 @@ const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoi
 const EPS = 1e-4, M4 = x => Math.round(x * 1e4) / 1e4;
 const phased = new Set(['slicer', 'panslicer', 'wobble', 'tremolo', 'ixi_techno', 'flanger', 'ring_mod']);
 
+/** beats that must be left of a held note for playback to come in on it */
+export const LATE = 0.2;
 export const SLOW = 0.1;   // beats: a longer attack gives way in notes that are shorter
 /** the engine's name of a synth, player or effect ('saw', 'fx_reverb'): Sonic Pi's, or one of this studio's own ('studio_strip', 'fx_studio_tape'; tools/studio_defs.py) */
 export const defOf = key => /^(fx_)?studio_/.test(key) ? key.replace(/^fx_/, '') : `sonic-pi-${key}`;
@@ -111,7 +113,7 @@ function endings(clips, pats) {
  *   opts.hold     recordings stop here at the latest (the end of a repeated part; default: `to`)
  *   opts.chase    also start notes that began before `from` and still sound there (playback from the middle of a chord)
  * Returns {spb, from, to, end, notes, insts}: `end` is the beat at which the last note has died away
- *   notes: {t, end, track, unit, layers, clip, note, n}   unit = effect target: a unit number (always on) or an instance key
+ *   notes: {t, end, track, unit, layers, clip, note, n, was?}   unit = effect target: a unit number (always on) or an instance key; was: {t, layers} of a note that began before `from`, as it began
  *   insts: {key, track, unit, up, t0, t1, a, ctl}         effects that must start at a given moment (sweeps, tempo-synced ones)
  * Muted tracks are included (the player mutes them live); muted clips are not.
  * A block that was cut inside its loop ends there: held notes stop with it, unless the next block goes on with the loop at that very
@@ -134,12 +136,12 @@ export function compile(project, opts = {}) {
     for (let k = 0; k * p.len - off < c.len - EPS; k++) {
       for (let note of p.notes) {
         const rel = k * p.len - off + note.t, t = c.t + rel;
-        if (track.kind === 'audio') { if (led.has(c) && (c.t > from + EPS || !opts.chase)) continue; const at = Math.max(t, c.t, from), z = last(c), a = head(c), stop = Math.min(t + note.l, z.t + z.len), l = Math.min(stop, hold) - at, fades = { fi: (a.fi || 0) * spb, fa: (a.fa || 0) * spb, fo: (z.fo || 0) * spb, fz: (z.fz || 0) * spb, on: (at - a.t) * spb, left: (z.t + z.len - at) * spb }; if (l > EPS && at < Math.min(to, c.t + c.len) - EPS && (at === t || opts.chase || c.t >= from - EPS)) { const x = recording(project, track, { ...note, l }, { gain: c.g ?? 1, shift, gone: (at - t) * spb, ...fades }); if (x) notes.push({ rec: [track.id, x.layers[0].buf, t, at + l, c.g ?? 1, shift, fades.fi, fades.fo, fades.fa, fades.fz, a.t, spb].map(v => typeof v === 'number' ? M4(v) : v).join(), t: at, end: at + x.end / spb, track: track.id, unit: c.bus ? c.bus[note.b || 0] ?? -1 : -1, layers: x.layers, clip: c.id, note, n: note.n + shift, run }); } continue; }
+        if (track.kind === 'audio') { if (led.has(c) && (c.t > from + EPS || !opts.chase)) continue; const at = Math.max(t, c.t, from), z = last(c), a = head(c), stop = Math.min(t + note.l, z.t + z.len), l = Math.min(stop, hold) - at, fades = { fi: (a.fi || 0) * spb, fa: (a.fa || 0) * spb, fo: (z.fo || 0) * spb, fz: (z.fz || 0) * spb, on: (at - a.t) * spb, left: (z.t + z.len - at) * spb }; if (l > EPS && at < Math.min(to, c.t + c.len) - EPS && (at === t || opts.chase || c.t >= from - EPS)) { const set = { gain: c.g ?? 1, shift, ...fades }, x = recording(project, track, { ...note, l }, { ...set, gone: (at - t) * spb }), t0 = Math.max(t, a.t), whole = x && at > t0 + EPS && recording(project, track, { ...note, l: at + l - t0 }, { ...set, gone: (t0 - t) * spb, on: (t0 - a.t) * spb, left: (z.t + z.len - t0) * spb }); if (x) notes.push({ t: at, end: at + x.end / spb, track: track.id, unit: c.bus ? c.bus[note.b || 0] ?? -1 : -1, layers: x.layers, clip: c.id, note, n: note.n + shift, run, ...(whole ? { was: { t: t0, layers: whole.layers } } : {}) }); } continue; }
         if (note.t > p.len - EPS || rel < -EPS || rel > c.len - EPS || t > to - EPS) continue;
         const unit = c.bus ? c.bus[note.b || 0] ?? -1 : -1; if (t + note.l > stop + EPS) note = { ...note, l: Math.max(stop - t, 0.05) };
         if (t < from - EPS) {
-          const late = opts.chase && t + note.l > from + 0.2 && chased(noteLayers(project, track, note, { gain: c.g ?? 1, shift }), (from - t) * spb);
-          if (late) notes.push({ t: from, end: from + late.end / spb, track: track.id, unit, layers: late.layers, clip: c.id, note, n: note.n + shift, run });
+          const whole = opts.chase && t + note.l > from + LATE && noteLayers(project, track, note, { gain: c.g ?? 1, shift }), late = whole && chased(whole, (from - t) * spb);
+          if (late) notes.push({ t: from, end: from + late.end / spb, track: track.id, unit, layers: late.layers, clip: c.id, note, n: note.n + shift, run, was: { t, layers: whole.layers } });
           continue;
         }
         const { layers, end } = noteLayers(project, track, note, { gain: c.g ?? 1, shift });
@@ -164,15 +166,16 @@ function recording(project, track, note, { gain, shift, gone, fi = 0, fo = 0, fa
   const bends = (up > down ? [((left + fz) * fi - (on + fa) * fo) / (fi + fo)] : [up, down]).filter(t => t > 1.5 * soft && t < secs - 1.5 * rel), rise = fi > 0 && level(0) < 0.02, fall = fo > 0 && level(secs) < 0.02, pts = [...(rise ? [] : [soft]), ...bends, ...(fall ? [] : [secs])]; if (!pts.length) pts.push(secs / 2); if (pts.length > 3) pts.splice(2, 1);
   const v = pts.map(t => M4(level(t))), n = pts.length, flat = v.every(x => x === 1), env = { attack: pts[0], decay: n > 2 ? pts[1] - pts[0] : 0, sustain: n > 1 ? pts[n - 1] - pts[n - 2] : 0.002, ...(flat ? {} : { attack_level: v[0], decay_level: n > 2 ? v[1] : v[0], sustain_level: v[n - 1] }) };
   if (env.sustain < 0.002) { env[env.decay > env.attack ? 'decay' : 'attack'] -= 0.002 - env.sustain; env.sustain = 0.002; }
-  env.release = fall ? Math.max(secs - env.attack - env.decay - env.sustain, 0.002) : rel; return { layers: [{ ...la, a: { ...la.a, start, ...env } }], end: secs };
+  env.release = fall ? Math.max(secs - env.attack - env.decay - env.sustain, 0.002) : rel; return { layers: [{ ...la, k: 0, rec: true, a: { ...la.a, start, ...env } }], end: secs };
 }
+/** seconds for which a layer is held, before it dies away; 0: it only dies away */
+export const held = la => la.a.sustain > 0 ? (la.a.attack || 0) + (la.a.decay || 0) + la.a.sustain + (la.rec ? la.a.release : 0) : 0;   // a recording's fade out is a part of it
 function chased({ layers }, gone) {
   const out = [];
-  for (const la of layers) {
-    const held = (la.a.attack || 0) + (la.a.decay || 0) + (la.a.sustain || 0), left = held - gone;
-    if (la.buf !== undefined || !(la.a.sustain > 0) || left < 0.08) continue;
+  for (const [k, la] of layers.entries()) {
+    const left = held(la) - gone; if (la.buf !== undefined || left < 0.08) continue;
     const { now, left: go } = stateAt(la.a, la.ctl, gone), rest = Object.assign({}, ...Object.entries(go).map(([k, x]) => ({ [k]: x.to, [`${k}_slide`]: x.slide })));
-    out.push({ ...la, dt: 0, a: { ...now, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...(Object.keys(rest).length ? [{ dt: 0, a: rest }] : []), ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
+    out.push({ ...la, k, dt: 0, a: { ...now, attack: 0.03, decay: 0, sustain: left - 0.03 }, ctl: [...(Object.keys(rest).length ? [{ dt: 0, a: rest }] : []), ...la.ctl.filter(c => c.dt > gone + EPS).map(c => ({ ...c, dt: c.dt - gone }))] });
   }
   return out.length && { layers: out, end: Math.max(...out.map(la => 0.03 + la.a.sustain + (la.a.release ?? 0))) };
 }
