@@ -1,4 +1,3 @@
-// Live Jam without a page: made-up people play loosely, drift, dig in, stop, slip; does the band hear them? The numbers the jam is judged by are printed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { together, judge, mid } from './jam-try.mjs';
@@ -17,7 +16,6 @@ test('riffs nobody tuned the band on', t => {
   say(t, `hi-hat after ${n1(mid(l.map(r => r.hat)))} s, right ${share(l, r => r.hatRight)}; the person's own beat ${share(l, beatOk).toFixed(2)}, bar ${share(l, r => r.one > 0.9).toFixed(2)}; error ${n1(mid(l.map(r => r.err)))} ms; bass there ${share(l, r => r.bass !== null).toFixed(2)}, in key ${share(l, r => r.bassRight !== false).toFixed(2)}`);
   assert.ok(share(l, r => r.hatRight) >= 0.95); assert.ok(share(l, beatOk) > 0.85); assert.ok(share(l, r => r.one > 0.9) > 0.8); assert.ok(share(l, r => r.bassRight !== false) > 0.95);
 });
-/** how open the drums are, beat by beat (the person's) */
 const watch = (n, o, beats) => { const deg = [], more = { each(jam, now, P) { const b = P.beats.findLast(x => x[1] <= now)?.[0]; if (b !== undefined) while (deg.length <= b) deg.push(jam.degree); } }; const r = together(n, { loose: 0.018, ...o, seconds: beats * 60 / TEMPO[n] }, more); return { deg, r }; };
 const FEW = ['minorWalk', 'funk', 'sixteenths', 'boogie', 'tresillo', 'chordsPop'];
 test('you dig in and the drums open up; you play less and they calm down', t => {

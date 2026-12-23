@@ -116,7 +116,7 @@ export const shift = (tr, d) => Math.min(Math.max((tr || 0) + d, -48), 48);
 export const transposeClips = (p, which, semitones) => setClips(p, which, c => ({ ...c, tr: shift(c.tr, semitones) }));
 const later = (c, d) => c.w === undefined ? {} : { w: Math.max(round(c.w + d), 0) };
 /** Fades of a recording's block, in beats: `fi` in, `fo` out. A cut inside a fade leaves each piece its part of the same slope: `fa` of the fade in lie before the block, `fz` of the fade out behind it */
-const faded = c => { if (!c.fi && !c.fo) return c; const o = { ...c }; if (!((c.fi || 0) - (c.fa || 0) > EPS)) o.fi = o.fa = 0; if (!((c.fo || 0) - (c.fz || 0) > EPS)) o.fo = o.fz = 0; for (const k of ['fi', 'fo', 'fa', 'fz']) if (o[k]) o[k] = round(o[k]); return tidy(o); };
+export const faded = c => { if (!c.fi && !c.fo) return c; const o = { ...c }; if (!((c.fi || 0) - (c.fa || 0) > EPS)) o.fi = o.fa = 0; if (!((c.fo || 0) - (c.fz || 0) > EPS)) o.fo = o.fz = 0; for (const k of ['fi', 'fo', 'fa', 'fz']) if (o[k]) o[k] = round(o[k]); return tidy(o); };
 /** how loud a block is x beats after its start because of its fades, 0..1 */
 export const fadeAt = (c, x) => { const k = v => Math.min(Math.max(v, 0), 1); return Math.min(c.fi ? k((x + (c.fa || 0)) / c.fi) : 1, c.fo ? k((c.len - x + (c.fz || 0)) / c.fo) : 1); };
 /** what is seen of a fade in this block */
@@ -372,10 +372,21 @@ export const within = (c, at, end, bar) => side(c, at, bar) > 0 && side(c, end, 
 export const blocksOf = (p, i) => { const s = p.sections[i]; return p.clips.filter(c => within(c, s.t, s.t + s.len, p.bar)); };
 const windows = (p, fn) => p.tracks.map(t => t.fx.some(u => u.on) ? { ...t, fx: t.fx.map(u => u.on ? { ...u, on: fn(u.on) } : u) } : t);
 /** cut the blocks that belong to both sides (only: those of these tracks). The pieces are marked, so that they grow together when they meet again */
-export function cutAt(p, at, only) {
-  const both = p.clips.filter(c => side(c, at, p.bar) === 0 && (!only || only.has(index(p).pats.get(c.p).track))); if (!both.length) return p; const name = (c, d) => { const id = `${c.id}~c${round(d)}`; return index(p).clips.has(id) ? uid('c') : id; };
-  const [q, made] = splitClips(p, both.map(c => c.id), at, name), cut = new Set(made); return { ...q, clips: q.clips.map(c => cut.has(c.id) ? { ...c, cut: 1 } : c) };
+const EARLY = 0.1, atEdge = (p, at) => p.sections.some(s => Math.abs(s.t - at) < EPS || Math.abs(s.t + s.len - at) < EPS);
+const startsAfter = (p, c, at) => { const q = patternOf(p, c.id), off = c.off || 0; return q.notes.some(n => { const k = Math.max(Math.ceil((at - EARLY - c.t + off - n.t) / q.len), Math.ceil((off - n.t - EPS) / q.len), 0); return k * q.len - off + n.t < c.len - EPS; }); };
+// a hit pulled a little ahead of the beat still is that beat: the cut goes before it
+function cutInside(p, c, at) {
+  if (c.t > at - EPS || c.t + c.len < at + EPS) return null; const { bar } = p, q = patternOf(p, c.id), off = c.off || 0; if (trackOf(p, c.id).kind === 'audio') return at;
+  let cut = at, later = false; for (let k = 0; k * q.len - off < c.len - EPS; k++) for (const n of q.notes) { const t = c.t + k * q.len - off + n.t; if (t < c.t - EPS || t > c.t + c.len - EPS) continue; if (t > at - EARLY) { later = true; if (t < cut) cut = round(t); } }
+  return (!later && c.t + c.len < at + bar + EPS) || cut <= c.t + EPS ? null : cut;
 }
+export function cutAt(p, at, only) {
+  const mine = c => !only || only.has(index(p).pats.get(c.p).track), edge = atEdge(p, at), by = new Map(); for (const c of p.clips) { const t = !mine(c) ? null : edge ? side(c, at, p.bar) === 0 ? at : null : cutInside(p, c, at); if (t !== null) by.set(t, [...(by.get(t) || []), c.id]); } if (!by.size) return p;
+  const x = index(p).clips, cut = new Set(), name = (c, d) => { const id = `${c.id}~c${round(d)}`; return x.has(id) ? uid('c') : id; }; let q = p; for (const [t, own] of by) { const [r, made] = splitClips(q, own, t, name); q = r; for (const id of made) cut.add(id); }
+  return { ...q, clips: q.clips.map(c => cut.has(c.id) ? { ...c, cut: 1 } : c) };
+}
+export const sideOf = (p, c, at) => atEdge(p, at) ? side(c, at, p.bar) : c.t > at - EPS ? 1 : c.t + c.len < at + EPS ? -1 : trackOf(p, c.id).kind === 'audio' ? 0 : startsAfter(p, c, at) ? 1 : -1;
+const part = (p, w, at) => atEdge(p, at) ? side(span(w), at, p.bar) : w[0] > at - EARLY ? 1 : w[1] < at + EPS ? -1 : 0;
 export function heal(p) {
   const gone = new Set(), grown = new Map(), like = c => JSON.stringify([c.p, c.tr || 0, c.g ?? 1, Boolean(c.mute), c.bus || null]);
   for (const c of inOrder(p.clips.filter(k => k.cut))) {
@@ -386,13 +397,13 @@ export function heal(p) {
 }
 export function insertTime(p, at, len) {
   const q = cutAt(p, at), mv = t => t >= at - EPS ? round(t + len) : t;
-  return { ...q, ...(q.times ? { times: X.open(q.times, at, len) } : {}), length: q.length + len, clips: inOrder(q.clips.map(c => side(c, at, q.bar) > 0 ? { ...c, t: round(c.t + len) } : c)), sections: q.sections.map(s => ({ ...s, t: mv(s.t) })),
-    tracks: windows(q, on => on.map(w => { const k = side(span(w), at, q.bar); return [k > 0 ? round(w[0] + len) : w[0], k >= 0 ? round(w[1] + len) : w[1]]; })) };
+  return { ...q, ...(q.times ? { times: X.open(q.times, at, len) } : {}), length: q.length + len, clips: inOrder(q.clips.map(c => sideOf(q, c, at) > 0 ? { ...c, t: round(c.t + len) } : c)), sections: q.sections.map(s => ({ ...s, t: mv(s.t) })),
+    tracks: windows(q, on => on.map(w => { const k = part(p, w, at); return [k > 0 ? round(w[0] + len) : w[0], k >= 0 ? round(w[1] + len) : w[1]]; })) };
 }
 export function removeTime(p, at, len) {
   const end = at + len, q = cutAt(cutAt(p, at), end), mv = t => t >= end - EPS ? round(t - len) : Math.min(t, at), gone = t => t >= at - EPS && t < end - EPS;
-  return { ...q, ...(q.times ? { times: X.close(q.times, at, len) } : {}), length: Math.max(q.length - len, q.bar), clips: inOrder(q.clips.filter(c => !within(c, at, end, q.bar)).map(c => side(c, end, q.bar) > 0 ? { ...c, t: Math.max(round(c.t - len), 0) } : c)), sections: q.sections.filter(s => !gone(s.t)).map(s => ({ ...s, t: mv(s.t) })),
-    tracks: windows(q, on => on.filter(w => !within(span(w), at, end, q.bar)).map(w => side(span(w), end, q.bar) > 0 ? [Math.max(round(w[0] - len), 0), round(w[1] - len)] : side(span(w), at, q.bar) < 0 ? w : [mv(w[0]), mv(w[1])])) };
+  return { ...q, ...(q.times ? { times: X.close(q.times, at, len) } : {}), length: Math.max(q.length - len, q.bar), clips: inOrder(q.clips.filter(c => !(sideOf(q, c, at) > 0 && sideOf(q, c, end) < 0)).map(c => sideOf(q, c, end) > 0 ? { ...c, t: Math.max(round(c.t - len), 0) } : c)), sections: q.sections.filter(s => !gone(s.t)).map(s => ({ ...s, t: mv(s.t) })),
+    tracks: windows(q, on => on.filter(w => !(part(p, w, at) > 0 && part(p, w, end) < 0)).map(w => part(p, w, end) > 0 ? [Math.max(round(w[0] - len), 0), round(w[1] - len)] : part(p, w, at) < 0 ? w : [mv(w[0]), mv(w[1])])) };
 }
 function copyRange(p, at, len) {
   const end = at + len, q = cutAt(cutAt(p, at), end);
