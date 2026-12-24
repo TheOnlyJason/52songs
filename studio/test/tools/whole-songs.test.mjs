@@ -10,6 +10,7 @@ import { SEEDS } from '../../src/rack/seeds.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { untouched } from '../../src/rack/print.js';
 import { parseKey } from '../../src/theory.js';
+import { load } from '../../src/sounds/library.js';
 import { songOf } from '../../src/year/make.js';
 import { sectionOf } from '../../src/words/fit.js';
 import { linesOf, sounding } from '../../src/score.js';
@@ -18,6 +19,7 @@ import { gapsIn } from '../../src/arrange/band.js';
 import { crumbs, songs } from './blocks.mjs';
 import { hummed } from './whole-songs.mjs';
 
+load(JSON.parse(readFileSync(new URL('../../src/sounds/library.json', import.meta.url))));
 const EPS = 1e-3;
 const song = p => { const b = best(p), pl = plan(p, { take: [b.from, b.to] }); return { q: M.prepare(M.checked(build(p, pl))), pl }; };
 const barsOf = (q, id, s) => Array.from({ length: Math.round(s.len / q.bar) }, (_, b) => { const from = s.t + b * q.bar; return sounding(q, id, from, from + q.bar).filter(m => m.t >= from - EPS && m.t < from + q.bar - EPS).map(m => `${(m.t - from).toFixed(2)} ${m.n}`).sort().join(); });
@@ -81,7 +83,7 @@ const planned = (p, more = {}) => { const b = best(p); return plan(p, { take: [b
 test('an ending of any length has no two silent bars, and its one hit no wrong note', () => {
   for (const [name, p] of every()) for (const bars of [4, 8]) {
     const pl = planned(p), at = pl.sections.length - 1; if (pl.sections[at].kind !== 'outro') continue; const q = M.prepare(build(p, { ...pl, sections: pl.sections.map((s, i) => i === at ? { ...s, bars } : s) })), s = q.sections.at(-1), silent = Array.from({ length: bars - 1 }, (_, b) => !plays(q, s.t + b * q.bar, s.t + (b + 1) * q.bar).length); assert.ok(!silent.some((x, b) => x && silent[b + 1]), `${name}, ${bars} bars: ${silent.map(Number)}`);
-    if (!Object.values(pl.sections[at].with || {}).some(w => w.includes('once'))) continue; const hit = plays(q, s.t + (bars - 4) * q.bar, s.t + (bars - 4) * q.bar + 0.1).filter(m => m.track.kind === 'notes' && Math.abs(m.t - s.t - (bars - 4) * q.bar) < 0.05), low = hit.filter(m => m.track.role === 'bass'), rub = hit.find(a => hit.some(b => a.track !== b.track && Math.abs(Math.round(a.n) - Math.round(b.n)) % 12 === 1 && Math.abs(a.n - b.n) < 14)); assert.ok(!rub || low.length > 1 || heardTogether(p, rub, hit), `${name}: ${hit.map(m => `${m.track.name} ${m.n}`)}`);
+    if (!Object.values(pl.sections[at].with || {}).some(w => w.includes('once'))) continue; for (const t of q.tracks.filter(k => k.kind === 'drums')) { const two = M.prepare(build(p, { ...pl, sections: pl.sections.map((o, i) => i === at ? { ...o, bars: 2 } : o) })), end = two.sections.at(-1), l = sounding(two, t.id, end.t, end.t + end.len).filter(m => m.t >= end.t - 0.01).map(m => `${m.t.toFixed(2)} ${m.m.x || 0}`); assert.equal(new Set(l).size, l.length, `${name}: a drum hit stands twice in an ending of two bars`); } const hit = plays(q, s.t + (bars - 4) * q.bar, s.t + (bars - 4) * q.bar + 0.1).filter(m => m.track.kind === 'notes' && Math.abs(m.t - s.t - (bars - 4) * q.bar) < 0.05), low = hit.filter(m => m.track.role === 'bass'), rub = hit.find(a => hit.some(b => a.track !== b.track && Math.abs(Math.round(a.n) - Math.round(b.n)) % 12 === 1 && Math.abs(a.n - b.n) < 14)); assert.ok(!rub || low.length > 1 || heardTogether(p, rub, hit), `${name}: ${hit.map(m => `${m.track.name} ${m.n}`)}`);
   }
 });
 // what a style itself strikes together on a first beat is its chord, a major seventh, say

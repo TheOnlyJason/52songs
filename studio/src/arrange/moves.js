@@ -225,8 +225,12 @@ function farewell(l, x) {
 const rising = (l, x) => l.map(m => m.t < x.len / 2 ? { ...m, v: round(m.v * 0.88) } : { ...m, v: round(m.v * (0.9 + 0.4 * (m.t - x.len / 2) / (x.len / 2))) });
 // silence, then a pulse, then the whole kit: a bridge whose drums only thin out rests instead of going somewhere
 const wakes = (l, x) => x.bars < 8 || !x.T.kit ? l : byTime([...DRUM.hats(l, x).filter(m => m.t >= x.len / 4 - EPS && m.t < x.len / 2 - EPS), ...DRUM.half(l, x).filter(m => m.t >= x.len / 2 - EPS && m.t < x.len * 0.75 - EPS), ...DRUM.build(l, x).filter(m => m.t >= x.len * 0.75 - EPS)]);
-// The hit comes three bars before the last chord, however long the section is. Who has no note on that beat rests in it: a later note belongs to another chord
-const once = (l, x) => { const from = Math.max(x.bars - 4, 0) * x.bar, out = l.filter(m => Math.abs(m.t - from) < 0.05).map(m => ({ ...m, l: round(Math.min(m.l, 0.5)) })); return [...l.filter(m => m.t < from - 0.05).map(m => !x.T.kit && m.t + m.l > from ? { ...m, l: round(from - m.t) } : m), ...out, ...(x.T.kit ? out.map(m => ({ ...m, t: round(m.t + 2 * x.bar) })) : [])]; };
+// The hit comes three bars before the last chord, however long the section is. Who has no note on that beat plays its next one as a note of the chord that is there: as it stands it belongs to another chord, and without it the hit is thin
+const once = (l, x) => {
+  const from = Math.max(x.bars - 4, 0) * x.bar, there = l.filter(m => Math.abs(m.t - from) < 0.05), next = there.length || x.T.kit || !['chords', 'pad', 'bass'].includes(x.T.part) ? [] : hitsOf(l.filter(m => m.t >= from))[0]?.notes || [], chord = x.chord(from), used = new Set();
+  const lent = chord ? next.map(m => ({ ...m, t: from, n: nearest(m.n, k => { const pc = mod(k + x.tr, 12); return x.T.part === 'bass' ? pc === chord.root : [0, 3, 4, 7].includes(mod(pc - chord.root, 12)) && chord.pcs.has(pc) && !used.has(k); }) })).map(m => (used.add(m.n), m)) : [];
+  const out = [...there, ...lent].map(m => ({ ...m, l: round(Math.min(m.l, 0.5)) })); return [...l.filter(m => m.t < from - 0.05).map(m => !x.T.kit && m.t + m.l > from ? { ...m, l: round(from - m.t) } : m), ...out, ...(x.T.kit && x.bars > 2 ? out.map(m => ({ ...m, t: round(m.t + 2 * x.bar) })) : [])];
+};
 // two or three notes on the way to the first one, before the bar line: nobody waits for the one with the hands in the lap
 function runTo(l, x, to, from = null) {
   const first = l.find(m => m.t >= to - EPS); if (!first || first.t > to + 0.05) return []; const e = eighth(x.M), many = 2 + song(x) % 2, up = from === null ? song(x) % 3 ? 1 : -1 : from < first.n ? 1 : -1, { w: _, run: __, s: ___, whole: ____, ...tone } = first;
