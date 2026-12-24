@@ -1,0 +1,94 @@
+import { addClip, addPattern, index, prepare, setNotes } from '../model.js';
+import { build as styled, styleOf } from '../rack/styles.js';
+import { plan } from '../arrange/forms.js';
+import { build } from '../arrange/build.js';
+import { melodyFor } from './tunes.js';
+import { weight } from './fit.js';
+import { linesOf, sounding } from '../score.js';
+import { parseKey } from '../theory.js';
+import { spoken } from './sound.js';
+
+const R = x => Math.round(x * 1e4) / 1e4, mod = n => ((n % 12) + 12) % 12, plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const OWN = 'My words, ';
+export const KINDS = { verse: 'Verse', pre: 'Pre-Chorus', hook: 'Chorus', bridge: 'Bridge', other: 'Part' };
+const HEADS = [['pre', /^pre ?(?:chorus|hook)$|^pre$|^build$/], ['hook', /^(?:chorus|hook|refrain|drop)$/], ['verse', /^(?:verse|vers|strophe|part|rap)$/], ['bridge', /^(?:bridge|middle ?(?:8|eight)|c part)$/], ['other', /^(?:intro|outro|ending|end|tag|coda|interlude|break)$/]];
+const NTH = 'one|two|three|four|five|six|i{1,3}|iv|vi?', FIRST = '\\d(?:st|nd|rd|th)|first|second|third|last|final';
+/** a line that only says which part begins: {kind, name}, or null */
+function headOf(row) {
+  const marked = /^\s*[[(#*]/.test(row) || /:\s*$/.test(row), own = plain(marked ? row.replace(/:.*/, '') : row), bare = own.replace(/\s*\(?(?:x ?\d+|\d+ ?x|\d+ times|twice)\)?$/, '').replace(new RegExp(`\\s*(?:\\d+|(?<=\\s)(?:${NTH}))$`), '').replace(new RegExp(`^(?:${FIRST}) `), ''), m = HEADS.find(([, re]) => re.test(bare)); if (m) return { kind: m[0], name: m[0] === 'other' ? bare[0].toUpperCase() + bare.slice(1) : '' }; return marked && /^\s*[[(].*[\])]\s*$/.test(row) && aside(row) ? { skip: true } : null;
+}
+const CHORD = /^(?:[A-G][#b♯♭]?(?:maj|min|dim|aug|sus|add|m|M|°|\+)?\d*(?:(?:sus|add|maj|b|#)\d+)*(?:\/[A-G][#b♯♭]?)?|[|/%–-]+|n\.?c\.?|x\d+)$/i;
+const STRONG = /\b(?:solo|instrumental|spoken|whisper(?:ed|s)|repeat(?:ed|s)?|riff|x ?\d+|\d+ ?x|\d+ times|a ?cappella|ad ?libs?)\b/, WEAK = /^(?:music|break|softly|quietly|slowly|loudly|shouted|twice|guitars?|piano|drums?|bass|strings|beat|pause|fades?|out|in|harmon(?:y|ies)|backing|vocals?|voices?|male|female|both|all|only|with|and|no|the|chorus|verse|bridge|hook)$/;
+/** "(hold me)" is the second voice, "(guitar solo)" and everything in square brackets a note to oneself */
+const aside = row => /^\s*\[.*\]\s*$/.test(row) || STRONG.test(plain(row)) || plain(row).split(' ').every(w => WEAK.test(w));
+/** chords that stand above a line: nobody sings those */
+const chordsOnly = row => { const l = row.split(/\s+/); return l.every(w => CHORD.test(w)) && l.some(w => /^[A-G]/.test(w)) && !/^A$/.test(row); };
+/**
+ * A text as somebody has it in a notebook: [{kind, name, lines}]. Blank lines and headings divide it; without headings the part whose lines come again is the chorus, else the second one is.
+ * A heading with nothing below it, or a chorus written once between verses, is sung again
+ */
+export function read(text) {
+  const parts = [], skipped = []; let now = null, title = ''; const rows = String(text).split(/\r\n|[\n\r\v\f\u2028\u2029]/); rows.forEach((raw, i) => {
+    const row = raw.trim().replace(/^(?:[-*•]|\d{1,2}[.)])\s+/, ''); if (!row) { now = null; return; } const head = headOf(row); if (head?.skip) { skipped.push(row); return; } if (head) { parts.push(now = { ...head, lines: [], said: true }); return; } if (!/[\p{L}\p{N}]/u.test(row) || chordsOnly(row)) return;
+    if (!now && parts.length && !parts.at(-1).lines.length) now = parts.at(-1); if (!now) { if (!i && rows.length > 2 && !rows[1].trim() && plain(row).split(' ').length < 7) { title = row.replace(/[.,;:]+$/, ''); return; } parts.push(now = { kind: '', name: '', lines: [] }); } now.lines.push(/^\(.*\)$/.test(row) ? row.slice(1, -1).trim() : row);
+  });
+  for (const p of parts) if (p.said && !p.lines.length) p.lines = [...(parts.find(o => o.kind === p.kind && o.lines.length)?.lines || [])]; const l = parts.filter(p => p.lines.length), sung = p => p.lines.map(plain).join('/'), open = l.filter(p => !p.kind);
+  if (open.length && !l.some(p => p.kind === 'hook')) {
+    const again = open.find(p => open.some(o => o !== p && sung(o) === sung(p))), inside = p => new Set(p.lines.map(plain)).size < p.lines.length, hook = again || (open.length > 1 && (open.find((p, i) => i && inside(p)) || open.find(inside) || open[1])); if (hook) for (const p of open) if (sung(p) === sung(hook)) p.kind = 'hook';
+  }
+  const rest = l.filter(p => !p.kind), last = rest.length > 2 && l.at(-1) !== rest.at(-1) ? rest.at(-1) : null; for (const p of rest) p.kind = p === last ? 'bridge' : 'verse'; return { title, skipped, parts: named(l.map(({ kind, name, lines }) => ({ kind, name: name || '', lines }))) };
+}
+/** the parts with their names: Verse 1, Verse 2, Chorus */
+export function named(parts) { const many = k => parts.filter(p => p.kind === k).length, n = {}; return parts.map(p => { n[p.kind] = (n[p.kind] || 0) + 1; return { ...p, name: p.kind === 'other' && p.name ? p.name : `${KINDS[p.kind]}${many(p.kind) > 1 ? ` ${n[p.kind]}` : ''}` }; }); }
+/** the order in which it is sung: a chorus that was written down once comes after every verse */
+export function order(parts) { const hooks = parts.filter(p => p.kind === 'hook'), verses = parts.filter(p => p.kind === 'verse'); if (hooks.length !== 1 || verses.length < 2) return named(parts); const h = parts.indexOf(hooks[0]), out = []; parts.forEach((p, i) => { out.push(p); if (i > h && (p.kind === 'verse' || p.kind === 'bridge') && !(parts[i + 1]?.kind === 'pre')) out.push({ ...hooks[0] }); else if (i > h && p.kind === 'pre') out.push({ ...hooks[0] }); }); return named(out); }
+
+const RANGE = { verse: [57, 72, 64], other: [57, 72, 65], pre: [60, 74, 66], bridge: [60, 76, 68], hook: [62, 76, 69] }, WAY = { verse: 0, other: 0, pre: 2, bridge: 1, hook: 2 };   // A3 to E5; the title may reach G5
+/** the bars that one line of a part takes: enough to sing the longest one without haste, and to breathe */
+export function room(p, lines) { const spb = 60 / p.bpm, most = Math.max(...lines.map(l => spoken(l).length)), need = most * 0.27 + 0.95; let bars = p.bar * spb >= 4.6 ? 0.5 : 1; while (bars * p.bar * spb < need) bars *= 2; return bars; }
+/** one try at a tune for the lines of a part, a note for each syllable: the second pair of lines is sung like the first, a line that begins with the same words begins with the same figure, questions stay open and answers come home, and the title has the one highest note */
+function attempt(q, id, part, S, seed, up = 0) {
+  const [lo, hi, middle] = RANGE[part.kind], mid = middle + up, spb = 60 / q.bpm, size = room(q, part.lines) * q.bar, len = R(size - Math.max(0.45 / spb, 0.4)), out = [], made = [], own = part.lines.map(plain), title = part.kind !== 'hook' ? -1 : Math.max(own.findIndex((l, i) => own.indexOf(l) !== i), 0), first = l => l.split(' ')[0]; let prev = null;
+  part.lines.forEach((text, k) => {
+    const syl = spoken(text).filter(s => s.w !== '~'); if (!syl.length) return; const same = made.find(m => m?.text === own[k]), pair = k % 4 === 2 ? made[k - 2] : k % 4 === 3 ? null : k >= 4 ? made[k - 4] : null, begins = made.findLast(m => m && first(m.text) === first(own[k])), twin = same || pair || begins, near = twin && k !== title && (twin === begins && twin !== pair || Math.abs(twin.notes.length - syl.length) < 4) ? twin.notes : null, from = S.t + k * size, end = k === part.lines.length - 1 || k % 2 === 1;
+    const l = melodyFor(q, syl, { from, len, lo, hi: k === title ? Math.min(hi + 3, 79) : hi - (title >= 0 ? 1 : 0), mid: mid + (part.kind === 'verse' && k >= part.lines.length / 2 ? 1 : 0), prev, home: id, like: near, peak: k === title ? 6 : 2.5, sung: true, close: end }, WAY[part.kind] + (k % 2 && !near ? 1 : 0) + seed % 3, seed * 13 + k * 7); prev = l.at(-1).n; made[k] = { text: own[k], syl, notes: l.map(m => ({ ...m, at: m.t - from })) };
+    l.forEach((m, j) => out.push({ t: R(m.t - S.t), l: m.l, n: m.n, v: 1, w: `${syl[j].w}${syl[j].join ? '-' : ''}`, ...(j ? {} : { br: k === title ? 2 : 1 }) }));
+  }); return { notes: out, lines: made.filter(Boolean) };
+}
+/** what a singing teacher would mark in a tune: weak syllables that are held, high or on the beat, leaps that nobody has to make, a high point that is not the only one or not on a strong word, lines that all end alike */
+export function marks(p, lines, hook = false) {
+  const spb = 60 / p.bpm, scale = parseKey(p.key).pcs, all = lines.flatMap(l => l.notes), top = Math.max(...all.map(m => m.n)), ends = lines.map(l => l.notes.at(-1).n); let bad = Math.max(top - Math.min(...all.map(m => m.n)) - 14, 0) * 1.5 + (hook ? (all.filter(m => m.n === top).length - 1) * 1.5 : 0) + (lines.length > 2 && new Set(ends).size === 1 ? 3 : 0) + all.filter(m => !scale.has(mod(m.n)) && m.l * spb > 0.4).length * 2 + (mod(ends.at(-1)) === parseKey(p.key).tonic ? 0 : 0.8);
+  for (const { syl, notes } of lines) {
+    const high = Math.max(...notes.map(m => m.n)), key = syl.findLastIndex(s => s.heavy === 2), last = notes[key]; if (new Set(notes.map(m => m.n)).size < 4 && notes.length > 5) bad += 2; if (!notes.some((m, j) => m.n === high && syl[j].heavy === 2)) bad += 2; if (last) bad += (last.l * spb < 0.55 ? 1.2 : 0) + (weight(p, last.t) < 0.5 ? 1 : 0); let leaps = 0;
+    notes.forEach((m, j) => {
+      const a = notes[j - 1], z = notes[j + 1], w = weight(p, m.t), d = a ? m.n - a.n : 0, weak = syl[j].heavy === 0, inside = a && syl[j - 1].join; if (weak && m.l * spb > (j < notes.length - 1 ? 0.7 : 0.9)) bad += 1.5; if (weak && w >= 0.8) bad += 1.2; if (syl[j].heavy === 2 && w <= 0.1) bad += 0.8;
+      if (inside && weak && syl[j - 1].heavy === 2) bad += (d > 0 ? 1 : 0) + (m.l > a.l + 0.05 ? 1 : 0); if (inside && Math.abs(d) > 4) bad += 1.5; if (Math.abs(d) > 4) { leaps++; bad += (weak ? 1.5 : 0.3) + (Math.abs(d) > 7 ? 2 : Math.abs(d) === 6 ? 1.5 : 0) + (z && Math.sign(z.n - m.n) === Math.sign(d) ? 0.8 : 0) + (z && Math.abs(z.n - m.n) > 4 ? 1 : 0); }
+      if (j > 2 && [1, 2, 3].every(k => notes[j - k].n === m.n)) bad += 1; if (j > 2 && notes[j - 2].n === m.n && notes[j - 1].n === notes[j - 3].n && m.n !== notes[j - 1].n) bad += 0.4;
+    }); bad += Math.max(leaps - 1, 0) * 0.8;
+  } return bad;
+}
+/** beats in which the tune rubs against somebody in the band: a semitone, or a semitone short of an octave below */
+function rubs(q, id, notes, S) { let sum = 0; for (const t of q.tracks) if (t.kind === 'notes' && t.id !== id && !t.mute && t.role !== 'fx') for (const h of sounding(q, t.id, S.t, S.t + S.len)) for (const m of notes) { const a = Math.max(h.t - S.t, m.t), z = Math.min(h.t - S.t + h.m.l, m.t + m.l), d = m.n - h.n; if (z - a > 0.2 && (Math.abs(d) === 1 || d === 13 || d === -11)) sum += z - a; } return sum; }
+const apart = (a, b) => a.filter((m, j) => !b[j] || Math.abs(m.t - b[j].t) > 0.02 || m.n !== b[j].n).length / a.length;
+/** of two dozen tries the one with the fewest marks. nth: every search ends at the same best tune, so another tune is the next best that a listener would tell from those before it */
+function tuneOf(q, id, part, S, seed, nth = 0) {
+  if (!nth) { let best = null; for (let k = 0; k < 24; k++) { const a = attempt(q, id, part, S, seed + k), own = marks(q, a.lines, part.kind === 'hook'); if (best && own >= best.bad) continue; const bad = own + rubs(q, id, a.notes, S) * 3; if (!best || bad < best.bad) best = { ...a, bad }; } return best.notes; }
+  const all = Array.from({ length: 48 }, (_, k) => { const a = attempt(q, id, part, S, seed + k, k < 24 ? 0 : k % 2 ? 4 : -3); return { notes: a.notes, bad: marks(q, a.lines, part.kind === 'hook') + rubs(q, id, a.notes, S) * 3 }; }).sort((a, b) => a.bad - b.bad), had = [tuneOf(q, id, part, S, seed)];
+  const far = a => Math.min(...had.map(b => apart(a.notes, b))); while (had.length <= nth) had.push((all.find(a => far(a) >= 0.4) || all.reduce((a, b) => far(b) > far(a) ? b : a)).notes); return had[nth];
+}
+
+const barsOf = (p, part) => Math.max(Math.ceil(part.lines.length * room(p, part.lines) / 4 - 1e-6) * 4, 4), edge = p => p.bar * 60 / p.bpm > 3.2 ? 2 : 4;
+/** how long that song will be, in seconds, without building it */
+export function lasts(parts, style) { const p = styled({ style, title: 'x', week: 'x', ...(styleOf(style).bpm ? { bpm: styleOf(style).bpm } : {}) }); return parts.length ? (parts.reduce((n, x) => n + barsOf(p, x), 0) + 2 * edge(p)) * p.bar * 60 / p.bpm : 0; }
+/** a song around these words: the band of a style in as many bars as the words need, and a tune cut to them. parts: as `order` gives them */
+export function songFrom(parts, { style = 'pop', title = 'My song', week, seed = 1, nth = 0, own = null } = {}) {
+  const look = styleOf(style), base = prepare(styled({ style, title, week, ...(own ? { own } : {}), ...(look.bpm ? { bpm: look.bpm } : {}) })), form = { id: 'pop', parts: [{ kind: 'intro', name: 'Intro', secs: 7, opt: 0 }, ...parts.map(p => ({ kind: p.kind === 'other' ? 'verse' : p.kind, name: p.name, secs: 20, opt: 0 })), { kind: 'outro', name: 'Outro', secs: 7, opt: 0 }] }, P = plan(base, { form, seconds: Math.max(parts.length * 20 + 14, 30), event: null });
+  const names = form.parts.map(p => p.name), sections = names.map(name => P.sections.find(s => s.name === name)).filter(Boolean), lead = base.tracks.find(t => t.role === 'lead') || base.tracks.find(t => t.role === 'vocal'), aside = new Set(base.tracks.filter(t => /^(?:backing|counter)$/.test(t.role)).map(t => t.id)); sections.forEach(s => { const part = parts.find(p => p.name === s.name); s.bars = part ? barsOf(base, part) : edge(base); s.play = s.play.filter(id => id !== lead.id && !aside.has(id)); });
+  let q = build(base, { ...P, sections }); if (!index(q).tracks.has(lead.id)) q = { ...q, tracks: [...q.tracks, lead] }; const loops = new Map(); parts.forEach((part, k) => {
+    const S = q.sections.find(s => s.name === part.name), key = part.kind === 'hook' ? part.lines.map(plain).join('/') : `${k}`; let id = loops.get(key); if (!id) { const notes = tuneOf(q, lead.id, part, S, seed * 31 + k * 101, nth); [q, id] = addPattern(q, lead.id, R(S.len), `${OWN}${part.name}`); q = setNotes(q, id, notes.map((m, i) => ({ ...m, i }))); loops.set(key, id); } [q] = addClip(q, id, S.t);
+  }); return prepare(q);
+}
+/** the song as it is now with the tunes of another try; make: songFrom for these parts. The words may have been changed since, and the band as well: both stay */
+export function retuned(p, parts, make) {
+  const all = linesOf(p), now = parts.map(part => { const s = p.sections.find(x => x.name === part.name), l = s ? all.filter(x => x.text && (x.from + x.to) / 2 >= s.t && (x.from + x.to) / 2 < s.t + s.len).map(x => x.text) : []; return l.length ? { ...part, lines: l } : part; }), other = new Map(make(now).patterns.map(q => [q.name, q])); return { ...p, patterns: p.patterns.map(q => { const o = q.name?.startsWith(OWN) && other.get(q.name); return o && o.len === q.len ? { ...q, notes: o.notes } : q; }) };
+}

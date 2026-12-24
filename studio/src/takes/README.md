@@ -102,15 +102,23 @@ A change with several ideas has a table in the bar: instruments down, Before and
 
 ## The ear
 
-Behind every proposed change the page listens (`ear.js`, `src/audition`). The change plays at once, as the tool made it. 0.7 s later the listening begins, and what it puts right goes into the version on the screen: not into the idea of the tool (`came`), but as steps on it (`take.ears[k] = {steps, done, why, off, left}`), each with a switch under "Checked by measuring, and put right". They are no step for Undo; they go with the change, and `clean(t, k)` is the version with the parts and repairs that are on.
+Behind every proposed change the page listens (`ear.js`, `src/audition`). Whoever compares two versions has to find them again as they were, so:
 
-Not on phones and tablets: for a moment it takes about 950 MB (playing: about 500), measured in Chromium with one change in week 1. It is free again within half a minute.
+- The change plays at once, as the tool made it.
+- By itself the page puts right only small things in the instruments the change has touched, and only as long as nobody has pressed anything (Before, After, an idea, Compare, a switch) and at most 6 s after the change. `take.ears[k] = {steps, done, why, off, offer}`; each has a switch under "What changed", they are no step for Undo, and `clean(t, k)` is the version with those that are on.
+- Everything else is one question in the bar, with "Hear both", "Yes" and "Not now". Undo right after Yes takes back only that, a second Undo the change. `ear.offer` lives only as long as its change is open; Keep, Undo and an edit take it away, and after "Not now" it does not come back.
+- After that nothing moves without a press.
+- When it is too late for the small things, they are the question instead (`late`), and the other one is left out.
+- `ear.report(take)` tells Claude what was put right, what was only asked, and what the person did with both. A second lock (`modest`) drops every step on an instrument the change has not touched, over 3 dB, or on room and tone, whatever the ear hands over.
+- Without `app.brain.prime()` beforehand the answer comes after about 7 s, so it is mostly a question; the chat calls it when a wish is sent.
 
-It gives up when the person edits, keeps, undoes or switches a part meanwhile, and after 15 s. It is silent when it finds nothing. Several ideas: each is heard when it is chosen. Not heard: Mix Doctor and Mixer (they are the person's own hand or measured already), pitch and time, what was sung or recorded, the person's own mix, and what is taken back from the list.
+Several ideas: each is heard when it is chosen, and a chosen one is never touched, only asked about. Not heard: Mix Doctor and Mixer, pitch and time, what was sung or recorded, the person's own mix, what is taken back from the list, and the chat without a `wish`. Not on phones and tablets: for a moment it takes about 950 MB (playing: about 500), measured in Chromium with one change in week 1.
 
-A tool passes `propose({wish, versions: [{project, ops}]})`: `wish` only when the person said something, in their words, because it decides what counts as meant. `ear: false` for what the tool has had checked itself. The chat is heard only with a `wish`.
+A tool passes `propose({wish, versions: [{project, ops}]})`: `wish` only when the person said something, in their words, because it decides what counts as meant. `ear: false` for what the tool has had checked itself. A repair makes the song on the screen another object than the one a tool proposed: a tool that asks "is this still mine?" compares with `app.takes.origin()`.
 
-A repair makes the song on the screen another object than the one a tool proposed. A tool that asks "is this still mine?" compares with `app.takes.origin()`, which gives the proposed project as long as nobody but the ear has changed it.
+## Names and words
+
+A change is called by the idea that is in the song (`called(t)`), in the list, in messages, in the steps of Undo and in what Claude reads; not by the first idea. Ideas of Claude have names of their own; those of the other tools ("This part", "Shorter") stand behind the name of the change. The parts say what a person hears ("Kick rests", "plays less", "new notes", with the name of the section), not how many notes it were.
 
 ## Memory
 

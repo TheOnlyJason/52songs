@@ -64,8 +64,10 @@ function remembered(line, text) {
  * way: 0 the best division; for too many also 'behind' (sung on after the last note), for too few 'last' (only the last note is held) and 'drop' (notes are left out). until: the beat where the line has to end
  */
 export function fit(p, line, text, { way = 0, until = Infinity } = {}) {
-  const spb = 60 / p.bpm, asked = grouped(spoken(remembered(line, text))), was = line.notes, base = whole(was), out = { gone: [], split: [], held: [], lean: [], full: false, way: 0, text };
-  const said = asked.flatMap(s => [s, ...Array(s.held).fill({ w: '~', heavy: 0 })]), m = asked.length + asked.reduce((a, s) => a + s.held, 0), end = Math.min(until, line.c.t + line.c.len), roomOf = (l, k) => (l[k + 1]?.t ?? Math.max(end - 0.25, l[k].t + l[k].l)) - l[k].t; out.m = m; out.n = base.length;
+  const spb = 60 / p.bpm, asked = grouped(spoken(remembered(line, text))), out = { gone: [], split: [], held: [], lean: [], full: false, way: 0, text };
+  const said = asked.flatMap(s => [s, ...Array(s.held).fill({ w: '~', heavy: 0 })]), m = asked.length + asked.reduce((a, s) => a + s.held, 0), end = Math.min(until, line.c.t + line.c.len), roomOf = (l, k) => (l[k + 1]?.t ?? Math.min(Math.max(end - 0.25, l[k].t + l[k].l), end)) - l[k].t; 
+  // a note may be written longer than its block, but a syllable behind the end of the block is not heard
+  const was = m > whole(line.notes).length ? line.notes.map(e => e.t + e.l > end + EPS && e.t < end ? { ...e, l: R(end - e.t) } : e) : line.notes, base = whole(was); out.m = m; out.n = base.length;
   const lay = (slots, syl, last) => { const D = deal(p, slots, syl, i => i === slots.length - 1 ? last : roomOf(slots, i)); return { cost: D.cost, notes: D.plan.flatMap(o => { const e = slots[o.i]; if (o.k > 1) return division(p, e, o.cut).map((d, q) => ({ e, ...d, s: syl[o.j + q] })); return [{ e, t: e.t, l: e.l, sp: 0, s: syl[o.j] }, ...Array.from({ length: o.n - 1 }, (_, q) => { const h = slots[o.i + q + 1]; return { e: h, t: h.t, l: h.l, sp: 0, s: { w: '~', of: syl[o.j] } }; })]; }) }; };
   if (!m) { out.kind = 'none'; out.ways = [0]; out.notes = base.map(e => ({ e, t: e.t, l: e.l, sp: 0, w: '' })); out.gone = base.flatMap(e => e.gone); return out; }
   out.kind = m === base.length ? 'even' : m > base.length ? 'more' : 'fewer'; const free = roomOf(base, base.length - 1) - base.at(-1).l; out.ways = out.kind === 'more' ? [0, ...(free / (m - base.length) * spb > 0.18 && free / (m - base.length) > 0.24 ? ['behind'] : [])] : out.kind === 'fewer' ? [0, 'last', ...(m > 1 ? ['drop'] : [])] : [0]; out.way = out.ways.includes(way) ? way : 0;
@@ -117,13 +119,16 @@ export function sectionOf(p, l) { let best = 0, most = -1; p.sections.forEach((s
 export function twins(p, line, lines = linesOf(p, 0, Infinity, { track: line.track, tune: true })) {
   const own_ = tuneOf(line), same = lines.filter(l => l.track === line.track && tuneOf(l) === own_), here = sectionOf(p, line), kind = kindOf(p, here), mine = l => l.from === line.from, sects = new Map(); for (const l of same) { const s = sectionOf(p, l); if (!sects.has(s)) sects.set(s, []); sects.get(s).push(l); }
   const words = l => l.text === line.text, usual = same.filter(mine);
-  if (kind !== 'own') {   // by its place, not by its pitches: a hook that comes back changes some of its notes, and two of its lines often have the same tune
-    const of = i => lines.filter(l => l.track === line.track && sectionOf(p, l) === i), at = of(here), tunes = at.map(tuneOf), round = [...at.keys()].slice(2).find(r => at.length % r === 0 && tunes.every((t, j) => t === tunes[j % r])) || at.length, k = at.findIndex(mine) % round;
-    p.sections.forEach((_, i) => { if (kindOf(p, i) !== kind) return; of(i).forEach((l, j) => { if (j % round === k && !mine(l) && words(l) && Math.abs(l.notes.length - line.notes.length) <= 3) usual.push(l); }); });
+  if (kind !== 'own') {   // by its place in the round, not by its pitches: a hook that comes back has other notes here and there, two of its lines often have the same tune, and a held note can join two lines or split one
+    const of = i => lines.filter(l => l.track === line.track && sectionOf(p, l) === i), at = of(here), tunes = at.map(tuneOf), round = [...at.keys()].slice(2).find(r => at.length % r === 0 && tunes.every((t, j) => t === tunes[j % r])) || at.length, k = at.findIndex(mine) % round, S = p.sections[here], long = S.len / (at.length / round), begins = at.slice(0, round).map(l => l.from - S.t), away = (a, b) => { const d = Math.abs(a - b) % long; return Math.min(d, long - d); };
+    p.sections.forEach((s, i) => {
+      if (kindOf(p, i) !== kind) return; const l = of(i), late = s.len < long - EPS && /last line|once more/i.test(s.name) ? long - s.len : 0, rounds = new Map(); for (const x of l) { const r = Math.floor((x.from - s.t + late + 1) / long); rounds.set(r, [...(rounds.get(r) || []), x]); }   // "Last line" and "Once more" sing the end of the round, a shorter chorus its beginning
+      for (const own of rounds.values()) { const timed = own.map(x => ({ x, d: begins.map(b => away(x.from - s.t + late, b)) })).filter(o => o.d.every(d => o.d[k] <= d) && o.d[k] < 1.6).sort((a, b) => a.d[k] - b.d[k])[0]?.x, to = own.length === round ? own[k] : timed; if (to && !mine(to) && words(to)) usual.push(to); }
+    });
   } return { all: same.filter(l => mine(l) || (words(l) && sectionOf(p, l) !== here)), usual };
 }
 /** where the next line of this voice begins, so that a longer line does not run into it */
-const untilOf = (lines, line) => { const n = lines.find(l => l.from > line.to - 0.3 && l.from > line.from + EPS); return n ? n.from : Infinity; };
+const untilOf = (lines, line) => { const n = lines.find(l => l.from > line.notes.at(-1).t + EPS); return n ? n.from : Infinity; };
 
 /** a line gets new words: {project, fit, at: [the lines that changed]}. where: 'usual' | 'here' | 'all' */
 export function lay(p, line, text, { way = 0, where = 'usual' } = {}) {

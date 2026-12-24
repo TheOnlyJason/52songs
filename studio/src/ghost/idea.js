@@ -59,7 +59,7 @@ const USUAL = { rhythms: [4.35, 1.03], peak: [6.63, 0.7], rise: [2.08, 0.97], st
 export const worth = t => Object.entries(LIKED).reduce((a, [k, [m, s, w]]) => a + Math.min(Math.max((t[k] - m) / s, -2.5), 2.5) * w, 0) - 0.12 * Object.entries(USUAL).reduce((a, [k, [m, s]]) => a + Math.max(Math.abs(t[k] - m) / s - 1, 0) ** 2, 0);
 
 /** many candidates, best first; plan: only of this one */
-export function candidates({ key, chord, held, drums, centre, low, high, seed, plan = null, many = 800 }) {
-  const roll = dice(seed), out = [], clash = (a, z) => held.filter(h => h.a < z - 0.05 && h.z > a + 0.05); for (let k = 0; k < many; k++) { const x = idea({ key, chord, clash, centre: centre + k % 3 - 1, low, high, roll, only: plan }); if (!x) continue; const t = traits(x.notes, chord, drums); if (t.sour > 0.08 || t.wide < 8 || t.wide > 16 || t.doubled > 0.8) continue; out.push({ ...x, traits: t, worth: worth(t) }); }
+export function* writing({ key, chord, held, drums, centre, low, high, seed, plan = null, many = 800 }) {
+  const roll = dice(seed), out = [], clash = (a, z) => held.filter(h => h.a < z - 0.05 && h.z > a + 0.05); for (let k = 0; k < many; k++) { if (k % 12 === 11) yield; const x = idea({ key, chord, clash, centre: centre + k % 3 - 1, low, high, roll, only: plan }); if (!x) continue; const t = traits(x.notes, chord, drums); if (t.sour > 0.08 || t.wide < 8 || t.wide > 16 || t.doubled > 0.8) continue; out.push({ ...x, traits: t, worth: worth(t) }); }
   return out.sort((a, b) => b.worth - a.worth);
 }

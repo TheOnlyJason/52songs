@@ -28,3 +28,5 @@
 .takes-which { display: block; margin: 8px 6px 2px; font-size: 13px; opacity: .8; } .takes-which[hidden] { display: none; }
 @media (max-height: 500px) { .sided #take.takes-bar:not(.two) > .takes-parts, .sided #take.takes-bar:not(.two) > .takes-act button { padding-inline: 3px; } .sided #take.takes-bar:not(.two) > .takes-act { gap: 3px; } .sided #take.takes-bar:not(.two) { gap: 3px; } }
 .takes-bar.hearing .takes-what > i { animation: takes-hearing 1.2s ease-in-out infinite alternate; } @keyframes takes-hearing { to { opacity: .35; } }
+.takes-ask { flex: 1 1 100%; order: -4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 0 8px; border-bottom: 1px solid #ffffff24; } .takes-ask[hidden] { display: none; } .takes-ask p { flex: 1 1 260px; margin: 0; font-size: 15px; line-height: 1.35; } .takes-bar .takes-ask button { flex: none; padding: 0 12px; } .takes-ask [aria-pressed=true] { background: linear-gradient(#ffd08a, #f2a94a); color: #2a1a04; }
+@media (max-width: 699px) { .takes-ask p { flex-basis: 100%; } .takes-bar .takes-ask button { flex: 1 1 auto; min-height: 44px; } }

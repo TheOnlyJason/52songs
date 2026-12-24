@@ -28,6 +28,9 @@ All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chan
 - `context.js` works in pitches as heard and beats of the loop; bars are the song's bars, so a loop that begins inside one has a first bar that is not whole, and `at` can lie before 0 in an empty one.
 
 ## Next
+
+- `app.ghost.next.whole()` builds the whole song from the open loop at once, in pieces, as Build does, whatever the line offers and also when it is off. It resolves to true when the song is there. Live Jam uses it.
+- Once a line of words is written, `unworded(p)` (next.js) names the parts that have a tune and no words. The line asks about them before it says that the song is ready.
 One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Other shows another; in the song Esc does so, too, from the notes it leads back to the song; the cross hides it until there is something new. On an upright phone the word Next does the step, or shows the line when it is folded up; it never hides it.
 
 - Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, chords of its own for the verse where they repeat the hook's, chords in the bridge that the hook does not have, a second voice in the hooks, a new highest note and two almost empty bars for the last hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
@@ -101,6 +104,8 @@ How the set of five came about, always old against new for the same song, three 
 24 December 2026, single tunes marked instead of whole sets (`../../drafts/real/tunes/FINDINGS.md`): "One note, one twist" (4.2 to 5.0) and "Off the beat" (4.7 to 5.2) were the weakest kinds of the set in all three rounds, so they are out of the set for eight bars in 4/4. Out against in, six other songs, three readers: 5.6 against 6.1, 7 against 10 tunes kept, 1 in both. Three plans copied from what Claude's tunes do (a figure that climbs step by step, goes down and up, ends low and then high) got 4.3, 5.0 and 5.7 and are gone.
 
 A tune by Claude got 7.1 and 7.3 where the tunes of the page got 5.8 and 5.6: worth asking for. Its button stands before "More like this".
+
+`five()` returns all at once; the screen uses `writeFive()`, the same as a generator: it yields the tunes there are so far, or nothing where the page can take a breath. Kinds that find nothing for a song are made up for by the older kinds.
 
 While the tunes are open the song can change by itself (an answer of Claude's, a loop that was fitted, another device). `renewed()` then puts the chosen tune over the song as it is now and gives it back to the player; where the chords under the hook are others, five new tunes are made for them; where the hook is gone, the page closes and says so.
 

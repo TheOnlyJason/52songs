@@ -15,6 +15,8 @@ const r2 = x => Math.round(x * 100) / 100;
 /** what a voice sends into the room of a song that is neither dry nor wet */
 export const VOICE = SEATS.vocal.send;
 export const roomOf = style => (ROOMS[style] || ROOMS.usual)[0];
+/** has the person set the shared room? One that a style brought is exactly that of the style */
+export const ownRoom = p => { const r = p.mix?.room; return Boolean(r) && !Object.values(ROOMS).some(([o]) => ['size', 'dark', 'pre'].every(k => o[k] === r[k])); };
 /**
  * Where a part belongs: {pan, width, send, under}. taken: the balances (-1..1) of the instruments that are there already; it goes to the side that is emptier.
  * For every tool that adds an instrument, and for whoever draws the stage.
@@ -25,7 +27,7 @@ export function spotOf(part, { style, taken = [] } = {}) {
 }
 /** the instrument takes this place: balance, width and room, all of them settings one can see in the Mixer. What is set on the channel already stays */
 export function seat(p, id, place) {
-  const t = p.tracks.find(x => x.id === id), wide = effectNamed('width'); let q = setChannel(p, id, { ...(place.pan && !t.pan ? { pan: place.pan } : {}), ...(place.send && t.send === undefined ? { send: place.send } : {}) });
+  const t = p.tracks.find(x => x.id === id), wide = effectNamed('width'); let q = setChannel(p, id, { ...(place.pan && !t.pan && !t.lines?.pan?.length && !t.moves?.pan ? { pan: place.pan } : {}), ...(place.send && t.send === undefined ? { send: place.send } : {}) });
   if (place.width && !slotsOf(q, id).some(u => u.fx === wide.fx)) [q] = addEffect(q, id, wide, { mix: place.width }); return place.send && !q.scale.fx_studio_reverb ? { ...q, scale: { ...q.scale, fx_studio_reverb: [] } } : q;
 }
 /** where the instruments of a song stand already */

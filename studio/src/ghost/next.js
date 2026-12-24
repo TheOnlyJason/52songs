@@ -4,12 +4,14 @@ import { checks } from '../brain/checks.js';
 import { chordsOf } from '../brain/harmony.js';
 import { setKey, setPart } from '../brain/corrections.js';
 import { best, read } from '../arrange/cast.js';
-import { arranged } from '../arrange/again.js';
+import { arranged, asItStands, begun } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
 import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { newId } from '../times.js';
 import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { linesOf, sounding } from '../score.js';
+import { sectionOf } from '../words/fit.js';
+import { voicesIn } from '../maker.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
 import { HARMONIC, TUNE, addAnswer, addPart, harmonize, keyFor, openings, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
 import { filled, kit, level } from './drums.js';
@@ -45,6 +47,13 @@ const SUNG = 'sung-notes';
 // what the page found in a recording stands beside it as notes while a part is made, so key, chords and rubs go by the voice itself
 export function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
 export const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
+/** the whole song from a loop as one step, whatever else the loop could still get; null: there is nothing to build from */
+export function wholeSong(p) { const L = look(p); if (!L.live.length || arranged(p)) return null; const from = L.from + Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)) * p.bar; return song(p, L, from)[0]; }
+/** the parts that still have a tune without words in a song whose words were begun, in their order: [{section, name, line}] */
+export function unworded(p) {
+  const by = new Map(); for (const l of linesOf(p)) by.set(l.track, (by.get(l.track) || 0) + 1); const [track] = [...by].sort((a, b) => b[1] - a[1])[0] || []; if (!track) return []; const all = linesOf(p, 0, Infinity, { track, tune: true }).filter(l => l.text || l.syl.length > 1);
+  return p.sections.flatMap((s, i) => { const l = all.filter(k => sectionOf(p, k) === i), open = l.filter(k => !k.text); return open.length && !voicesIn(p, s.t, s.t + s.len).length ? [{ section: i, name: s.name, line: open[0] }] : []; });
+}
 function loopSteps(p, { aims = [], sung = null, keyed = false }) {
   let later = []; const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
   const bars = Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)), to = L.from + bars * p.bar, under = has('tune') ? 'under the melody' : has('drums') && !has('chords') && !has('bass') ? 'over the beat' : 'to go with it';
@@ -60,13 +69,20 @@ function loopSteps(p, { aims = [], sung = null, keyed = false }) {
 }
 // what somebody recorded must not vanish without a word
 const playing = p => new Set(p.clips.filter(c => !c.mute).map(c => index(p).pats.get(c.p).track)), homeless = (p, q) => { const now = playing(q); return p.tracks.filter(t => !t.mute && playing(p).has(t.id) && !now.has(t.id)).map(t => t.name); };
+const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, SAID = { verse: 'verse', pre: 'build', hook: 'chorus', bridge: 'bridge', break: 'breakdown' };
+// who has made a verse and a chorus wants a song of these two, not three minutes in which one has to look for them
+function standing(p) {
+  const x = asItStands(p), project = build(p, x), s = Math.round(secondsOf(p, x)), l = x.sections.filter(k => k.same && SAID[k.kind]), many = Object.entries(l.reduce((n, k) => ({ ...n, [k.kind]: (n[k.kind] || 0) + 1 }), {})).map(([k, n]) => n > 1 ? `your ${n} ${SAID[k]}${/s$/.test(SAID[k]) ? 'es' : 's'}` : `your ${SAID[k]}`), added = [x.sections[0].same ? '' : 'a beginning', x.sections.at(-1).same ? '' : 'an end'].filter(Boolean), all = [...many, ...added], said = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0];
+  return { project, title: 'A whole song', name: `${clock(s)}, ${said}`, note: 'What you made stays as it is', from: 0, to: Math.min(lengthOf(project), 16 * p.bar) };
+}
 function song(p, L, to) {
   const q = prepare(even(p, L, to)), b = best(q), take = [b.from, b.to], first = suits(q, read(q, take)), forms = [first, ...['pop', 'hiphop', 'ballad', 'club'].filter(f => f !== first)].slice(0, 3);
   // who sang over the loop may have meant the verse as well as the hook, so the second version takes it the other way round
   const as = sungAs(q, take), other = as === 'hook' ? 'verse' : 'hook', role = way => as && { voice: way === 1 ? other : as }, shape = way => as ? way >> 1 : way;
   const lost = p.tracks.some(t => t.kind === 'audio') ? homeless(q, build(q, plan(q, { take, form: first }))) : []; return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another shape: ${FORMS.find(f => f.id === forms[turn]).name}` : lost.length ? `Make it a song. ${lost.join(' and ')} would not be in it` : 'Make it a song', make: way => {
-    const form = FORMS.find(f => f.id === forms[(shape(way) + turn) % forms.length]), x = plan(q, { take, form: form.id, ...role(way) }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
-    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : form.about), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
+    if (!turn && !way && begun(p)) return standing(p);
+    const form = FORMS.find(f => f.id === (!turn && way === 2 ? 'short' : forms[(shape(way) + turn) % forms.length])), x = plan(q, { take, form: form.id, ...role(way) }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
+    return { project, title: 'A whole song', name: `${clock(s)}, ${form.name}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : form.about), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
 export const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0, ...carried(m.m) }));
@@ -97,7 +113,7 @@ function fillBefore(p, S, F) {
 // a hook lifts more when the verse before it stood on other ground
 function verseChords(p, S, F) {
   const mine = placed(p, S, 'verse', S.filter(s => s.kind === 'verse'), { text: 'Music of its own for the verse' }); if (mine) return mine;
-  const verses = S.filter(s => s.kind === 'verse' && s.len >= 4 * p.bar - EPS), hook = S.find(s => s.kind === 'hook'), backing = F.tracks.filter(t => t.kind === 'notes' && HARMONIC.has(t.part) && !t.mute), tunes = new Set(F.tracks.filter(t => t.kind === 'notes' && TUNE.has(t.part) && !t.mute).map(t => t.id)); if (!verses.length || !hook || !backing.length || !tunes.size) return null;
+  const verses = S.filter(s => s.kind === 'verse' && s.len >= 4 * p.bar - EPS), hook = S.find(s => s.kind === 'hook'), backing = F.tracks.filter(t => t.kind === 'notes' && HARMONIC.has(t.part) && !t.mute), tunes = new Set(F.tracks.filter(t => t.kind === 'notes' && TUNE.has(t.part) && !t.mute).map(t => t.id)); if (!verses.length || !hook || !backing.length || !tunes.size) return null; const ids = new Set(backing.map(t => t.id)); if (p.patterns.some(q => ids.has(q.track) && verses.some(v => q.name.replace(/ \(\d+\)$/, '') === bare(v)))) return null;
   const n = s => Math.min(Math.round(s.len / p.bar), LOOP), row = s => Array.from({ length: n(s) }, (_, i) => heardAt(p, s.t)(i * p.bar)?.root ?? null), b = row(hook), like = l => Math.max(...b.map((_, k) => l.filter((x, i) => x === b[(i + k) % b.length]).length / l.length)); if (like(row(verses[0])) < 0.7) return null;
   const own = prepare({ ...p, tracks: p.tracks.filter(t => tunes.has(t.id)), patterns: p.patterns.filter(q => tunes.has(q.track)), clips: p.clips.filter(c => tunes.has(index(p).pats.get(c.p).track)) }), rows = [1, 2, 0].map(way => verses.map(s => harmonize(own, s.t, s.t + s.len, way))).filter(l => l.every(r => like(r.slice(0, LOOP).map(c => c.root)) <= 0.63)); if (!rows.length) return null; let made = null;
   return { id: 'verse', ways: rows.length, text: 'Chords of its own for the verse', make: way => { const s = verses[0]; made ||= rows.map(l => dressed(l)).sort((x, y) => clashing(x) - clashing(y)); return { project: made[way % made.length], title: 'Chords of its own for the verse', note: 'so that the hook opens up', from: s.t, to: Math.min(s.t + LOOP * p.bar, s.t + s.len) }; } };
@@ -115,12 +131,13 @@ function summit(p, S, F) {
   if (F.sections.filter(s => s.hook).at(-1)?.key) return null;
   if (p.patterns.some(q => String(q.part || '').split(/\s+/).includes('last') && index(p).uses.get(q.id)?.length)) return null;
   const hooks = S.filter(s => s.kind === 'hook'), s = hooks.findLast(k => k.len >= 8 * p.bar - EPS) || hooks.at(-1), tune = F.tracks.find(t => TUNE.has(t.part) && t.kind === 'notes' && !t.mute); if (hooks.length < 2 || !tune || s.len < 4 * p.bar - EPS) return null; const all = hooks.flatMap(h => inside(p, tune.id, h)), top = Math.max(...S.flatMap(k => inside(p, tune.id, k)).map(m => m.n)), K = parseKey(p.key), at = heardAt(p, s.t), l = inside(p, tune.id, s), highest = n => !l.some(o => Math.abs(o.t - n.t) < 0.05 && o.n > n.n);
-  if (Math.max(...inside(p, tune.id, s).map(m => m.n)) > Math.max(...S.filter(k => k !== s).flatMap(k => inside(p, tune.id, k)).map(m => m.n))) return null; const second = Math.max(...l.filter(m => m.t >= s.len / 2 - EPS).map(m => m.n)), spots = l.filter(m => m.n === second && m.t >= s.len / 2 - EPS && m.t < s.len - p.bar - EPS && m.l >= 0.45 && highest(m)).flatMap(m => { const c = at(m.t), up = c && [1, 2, 3, 4, 5].map(d => top + d).find(n => (c.full || c.pcs).has(pc(n)) && n <= (tune.part === 'vocal' ? 81 : 84)); return up && up - m.n <= 9 ? [{ m, up }] : []; }).sort((a, b) => b.m.t - a.m.t).slice(0, 1); if (!spots.length) return null;
+  if (Math.max(...inside(p, tune.id, s).map(m => m.n)) > Math.max(...S.filter(k => k !== s).flatMap(k => inside(p, tune.id, k)).map(m => m.n))) return null; const second = Math.max(...l.filter(m => m.t >= s.len / 2 - EPS).map(m => m.n)), spots = l.filter(m => m.n === second && m.t >= s.len / 2 - EPS && m.t < s.len - p.bar - EPS && m.l >= 0.45 && highest(m)).flatMap(m => { const c = at(m.t), up = c && [1, 2, 3, 4, 5].map(d => top + d).find(n => (c.full || c.pcs).has(pc(n)) && n <= (tune.part === 'vocal' || top <= 79 || l.some(m => m.w) ? 79 : 84)); return up && up - m.n <= 9 ? [{ m, up }] : []; }).sort((a, b) => b.m.t - a.m.t).slice(0, 1); if (!spots.length) return null;
   return { id: 'summit', ways: spots.length, text: `A new highest note in ${bare(s)}`, make: way => { const { m, up } = spots[way % spots.length], tr = index(p).tracks.get(tune.id).tr || 0; return { project: lay(emptied(p, tune.id, s), tune.id, climbing(l, m, up, K, at).map(o => ({ ...o, n: o.n - tr })), s.t, s.len, bare(s))[0], title: `A new highest note in ${bare(s)}`, name: `In bar ${Math.floor((s.t + m.t) / p.bar + 0.004) + 1}`, note: 'kept for the end', from: s.t + Math.max(Math.floor(m.t / p.bar) - 2, 0) * p.bar, to: Math.min(s.t + (Math.floor(m.t / p.bar) + 2) * p.bar, s.t + s.len) }; } };
 }
 // a song can bring loops along that no block plays yet (pattern.part): written for it, they are better than anything made up here
 const marked = (p, part) => p.patterns.filter(q => String(q.part || '').split(/\s+/).includes(part) && q.notes.length);
-const waiting = (p, part) => marked(p, part).filter(q => !index(p).uses.get(q.id)?.length);
+// what the Arranger had before it when it built the song has had its turn, whatever became of it (`used`, arrange/build.js)
+const waiting = (p, part) => marked(p, part).filter(q => !index(p).uses.get(q.id)?.length && !/\bused\b/.test(q.part));
 // The Arranger builds with such a loop, too, but plays copies of it, cut or in another key: then it waits no longer
 const heardIn = (p, q, sections) => sections.some(s => [0, Math.max(q.len - s.len, 0)].some(from => { const l = q.notes.filter(n => n.t >= from - EPS && n.t < from + s.len - EPS), now = inside(p, q.track, s), moved = [0, 1, 2].map(by => l.filter(n => now.some(m => Math.abs(m.t - n.t + from) < 0.06 && m.n === n.n + by)).length); return l.length > 0 && Math.max(...moved) > l.length * 0.7; }));
 function placed(p, S, part, sections, more) {

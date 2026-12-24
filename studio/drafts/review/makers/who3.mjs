@@ -1,0 +1,5 @@
+import {M,K,O,C,H,styles,song,tune,loop,first,step,who,hummed} from './lib.mjs';
+const [h,id]=hummed(),q=first(h,id);
+for(const o of [{tighten:100},{swing:50},{push:120},{loosen:30}]){const r=O.apply(h,[{op:'groove',track:'My tune',...o}]);console.log(JSON.stringify(o),Object.keys(r).join(),JSON.stringify(r.errors||r.failed||r.done?.map(d=>d.text)).slice(0,160));if(!r.project)continue;const z=step(h,()=>r.project,'claude');const l=M.index(z).lanes.get(id).map(c=>c.p);console.log('   plays:',[...new Set(l)].map(k=>`${loop(z,k).name} -> ${who(z,k)}  kept ${K.kept(loop(z,k),q,4).toFixed(2)}`).join('; '))}
+let w=h;for(const k of [0,1,2,3])w=step(w,r=>M.setNotes(r,q.id,loop(w,q.id).notes.map(m=>m.t>=k*4&&m.t<k*4+4?{...m,n:m.n+[3,-2,5,-4,1][m.i%5],t:Math.floor(m.t)+[.5,.25,.75][m.i%3]}:m)),'claude');console.log('Claude rewrites bar after bar, four turns; kept of mine:',K.kept(loop(w,q.id),q,4).toFixed(2),'->',who(w,q.id));
+const lib=(await import('/home/user/52songs/studio/src/sounds/library.js'));console.log(Object.keys(lib).join(' '));

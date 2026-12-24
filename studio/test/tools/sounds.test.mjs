@@ -9,8 +9,10 @@ import * as S from '../../src/sounds/index.js';
 import { voiceAt, roleOf, played } from '../../src/sounds/library.js';
 import { read, seat } from '../../src/sounds/find.js';
 import { kindAt } from '../../src/sounds/now.js';
-import { levelFor, phrase, stretch, trial } from '../../src/sounds/try.js';
+import { levelFor, phrase, placed, stretch, trial } from '../../src/sounds/try.js';
 import { setRow } from '../../src/rack/steps.js';
+import { STYLES, build } from '../../src/rack/styles.js';
+import { wearKit } from '../../src/sounds/bag.js';
 import { plain, strange } from '../../src/sounds/plain.js';
 import { sonicPi } from '../../src/export/sonicpi.js';
 import { midiFile } from '../../src/export/midi.js';
@@ -65,8 +67,13 @@ test('an instrument named after "for" gets the sound; one the sound cannot stand
   const k = S.find('a darker 808 for this kick', { project: one, track: 'bass' }); assert.equal(k.seat.track, 'bass'); assert.equal(k.fits.what, 'kick'); const s = one.tracks.find(t => t.id === 'drums').rows.findIndex(r => /snare/i.test(r)); assert.deepEqual([seat('a tighter one for the snare').track, seat('a tighter one for the snare').row], ['drums', s]);
 });
 test('long wishes in a person\'s words', () => {
-  const l = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), names = new Set(S.library().map(s => s.name)); for (const k of ['tuned', 'held']) { const list = l[k]; let first = 0, three = 0; for (const [say, best, good] of list) { for (const n of [...best, ...good]) assert.ok(names.has(n), n); const r = S.find(say, { project: one, limit: 5 }).map(x => x.sound.name); assert.ok(r.length >= 3, say); if (best.includes(r[0])) first++; three += r.slice(0, 3).filter(n => good.includes(n)).length; } assert.ok(first >= 18, `${k}: ${first} of ${list.length} first`); assert.ok(three >= 46, `${k}: ${three} among the first three`); }
+  const l = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), names = new Set([...S.kits(), ...S.library()].map(s => s.name)); for (const k of ['tuned', 'held']) { const list = l[k]; let first = 0, three = 0; for (const [say, best, good] of list) { for (const n of [...best, ...good]) assert.ok(names.has(n), n); const r = S.find(say, { project: one, limit: 5 }).map(x => x.sound.name); assert.ok(r.length >= 3, say); if (best.includes(r[0])) first++; three += r.slice(0, 3).filter(n => good.includes(n)).length; } assert.ok(first >= 18, `${k}: ${first} of ${list.length} first`); assert.ok(three >= 46, `${k}: ${three} among the first three`); }
   assert.match(S.find('big wide supersaw festival lead', { project: one })[0].sound.name, /Super lead/); assert.equal(S.find('zzyzx qwert', { project: one }).length, 0); assert.ok(!S.find('a pad without tape', { project: one, limit: 99 }).some(x => x.sound.tags.includes('tape')));
+});
+test('whole kits: found by what a person says, made only when heard, each fits under any beat', () => {
+  const first = w => S.find(w, { project: one, limit: 1 })[0]?.sound.name; for (const [w, re] of [['real drums', /, live$/], ['a drummer in a room', /, live$/], ['live rock drums', /^Rock kit/], ['lofi drums', /^(Dusty|Tape) kit/], ['808 kit', /^808 kit/], ['techno drums', /^909 kit/], ['drum and bass drums', /^Drum and bass kit/], ['disco drum kit', /^Disco kit/], ['a kick for this kit', /[Kk]ick/], ['string section', /orchestra/], ['kick', /[Kk]ick/]]) assert.match(first(w), re, w);
+  for (const { id: style } of STYLES) { const p = M.prepare(build({ style, week: 'okittest1' })), id = p.tracks.find(t => t.kind === 'drums').id, hits = q => q.patterns.filter(k => k.track === id).reduce((n, k) => n + k.notes.length, 0); for (const s of S.kits()) assert.equal(hits(wearKit(p, id, s.piece)), hits(p), `${s.name} under ${style}`); }
+  for (const s of S.kits()) { const t = s.piece.track; assert.deepEqual(s.about.toLowerCase().split(', '), t.rows.map(r => r.toLowerCase()), s.name); const [a, id] = placed(one, s, null), [b] = placed(one, s, { track: 'drums' }); M.checked(a); M.checked(b); assert.deepEqual(track(a, id).rows, t.rows); const hits = p => p.patterns.filter(q => q.track === 'drums').reduce((n, q) => n + q.notes.length, 0); assert.ok(hits(b) === hits(M.checked(one)), s.name); assert.ok(!/okits/.test(JSON.stringify(a)), s.name); }
 });
 test('what is refused stays behind, and words that only stand by change nothing', () => {
   const { refused: r, asides } = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), first = w => S.find(w, { project: one, limit: 1 })[0]?.sound; for (const way of r.ways) { let n = 0; const bad = []; for (const w of r.words) for (const k of r.kinds) { const means = hintsFor(w), has = s => s.tags.some(t => means.includes(t)), all = S.library().filter(s => s.kind === k); if (!all.some(has) || all.every(has)) continue; n++; const say = way.replace('KIND', k).replace('WORD', w), s = first(say); if (!s || has(s) || s.kind !== k) bad.push(`${say}: ${s?.name}`); } assert.ok(n > 200); assert.ok(bad.length <= 4, `${bad.length} of ${n}, ${bad.slice(0, 5).join('; ')}`); }

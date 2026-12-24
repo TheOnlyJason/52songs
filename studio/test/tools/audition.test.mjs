@@ -10,7 +10,7 @@ import { onlyOwn } from '../../src/audition/repair.js';
 import { gather } from '../../src/audition/gather.js';
 import { doubles, given, scope, stand } from '../../src/audition/scope.js';
 import { granted, wishOf } from '../../src/audition/wish.js';
-import { report, told } from '../../src/audition/index.js';
+import { question, report, told } from '../../src/audition/index.js';
 import { song } from './brain-songs.mjs';
 
 const RATE = 44100, line = (from, n, notes, len = 1) => Array.from({ length: n }, (_, i) => [from + i * len, notes[i % notes.length], len * 0.9]);
@@ -44,6 +44,14 @@ const other = (p, id) => M.index(p).tracks.get(id).voices.map(v => ({ ...v, laye
 test('what the change has not touched is not moved, however much it is in the way: that is a question', async () => {
   const p = base(), id = p.tracks[0].id, q = M.setTrack(p, id, { voices: other(p, id) }), { w, r } = await hear(p, q, { wish: 'another sound for the tune', levels: { ...LEVELS, Tune: 0.02, Pad: 0.12 }, was: { ...LEVELS, Pad: 0.12 } }); assert.ok(r.found.some(x => /^(tune|mix:masked)/.test(x.id)), JSON.stringify(r.found));
   for (const [k, s] of r.steps.entries()) for (const t of q.tracks) if (t.id !== id) assert.equal(JSON.stringify(M.index(s).tracks.get(t.id)), JSON.stringify(t), r.done[k].title); assert.ok(Math.abs(20 * Math.log10(M.index(r.project).tracks.get(id).vol ?? 1)) < 3.1); assert.ok(onlyOwn(q, r.project, new Set([id]), w.spans)); assert.ok(r.offer && r.offer.text.split('?').length === 2, JSON.stringify([r.offer, r.left]).slice(0, 400));
+});
+test('a new sound that nobody can hear is asked about, and Yes makes it heard', async () => {
+  const p = base(), id = p.tracks[2].id, q = M.setTrack(p, id, { voices: other(p, id), name: "Mum's voice" }), { r } = await hear(p, q, { levels: { ...LEVELS, "Mum's voice": 0.0025 }, was: LEVELS }), up = r.offer && 20 * Math.log10(M.index(r.offer.project).tracks.get(id).vol ?? 1) + (M.index(r.offer.project).tracks.get(id).strip?.comp?.[4] || 0); assert.ok(r.found.some(x => x.id === `mix:lost:${id}`), JSON.stringify(r.found)); assert.match(r.offer?.text || '', /Turn mum's voice up/, JSON.stringify(r.left)); assert.ok(up > 3 && r.offer.done[0].tracks.join() === id, String(up));
+});
+test('somebody turns an instrument up over the tune: nobody else is blamed for it', async () => {
+  const p = base(), pad = p.tracks[2].id, [q0, wall] = M.addTrack(p, { name: 'Wall', role: 'chords', kind: 'notes', voices: p.tracks[2].voices }), high = (id, track) => ({ id, track, name: id, len: 64, notes: line(0, 64, [72, 75, 79, 77]).map(([t, n, l], i) => ({ t, n, l, i })) });
+  const b = M.checked({ ...q0, patterns: [...q0.patterns.filter(x => x.track !== pad), high('w', wall), high('v', pad)], clips: [...q0.clips.filter(c => M.index(q0).pats.get(c.p).track !== pad), { id: 'wc', p: 'w', t: 0, len: 64 }, { id: 'vc', p: 'v', t: 0, len: 64 }] }), q = apply(b, [{ op: 'level', tracks: ['Pad'], db: 4 }]).project, { r } = await hear(b, q, { levels: { ...LEVELS, Bass: 1.2, Wall: 0.09, Pad: 0.06 } });
+  assert.ok(r.found.some(x => /^(tune|mix:masked)/.test(x.id)), JSON.stringify(r.found)); assert.ok(!r.offer?.done[0].tracks.includes(wall), r.offer?.text); assert.ok(M.index(r.project).tracks.get(pad).vol >= M.index(q).tracks.get(pad).vol - 1e-6, 'and what was turned up stays up');
 });
 test('the lock itself: another instrument, other bars, the whole mix', () => {
   const p = base(), own = new Set([p.tracks[0].id]), spans = [[32, 64]], run = ops => apply(p, ops).project; assert.ok(onlyOwn(p, run([{ op: 'level', tracks: ['Tune'], bars: '9-16', db: -3 }]), own, spans)); assert.ok(!onlyOwn(p, run([{ op: 'level', tracks: ['Tune'], bars: '5-6', db: -3 }]), own, spans)); assert.ok(!onlyOwn(p, run([{ op: 'level', tracks: ['Pad'], bars: '9-16', db: -1 }]), own, spans)); assert.ok(!onlyOwn(p, { ...p, mix: { ...p.mix, vol: 0.9 } }, own, spans));
@@ -83,4 +91,9 @@ test('the repairs by instrument: each switch is its own, and all of them togethe
 test('Claude is told what the page did, what it only offered and what the person made of it', () => {
   const r = { where: { name: 'Chorus 1', bars: [9, 16] }, done: [{ title: 'Trumpet: 3 dB louder', for: 'Trumpet stands out less' }], offer: { text: 'The guitars cover the trumpet. Turn the guitars down?' }, left: [] };
   assert.match(report(r), /By itself it put right: Trumpet: 3 dB louder.*only offered, and the song does not have it: The guitars/); assert.match(report(r, { taken: true }), /the person took it: The guitars/); assert.match(report(r, { off: new Set([0]) }), /changed nothing by itself.*Switched off again by the person: Trumpet/); assert.match(report(r, { late: true }), /changed nothing by itself.*the person has not taken it: Trumpet/); assert.ok(!/guitars/.test(report(r, { late: true })));
+});
+test('repairs that come too late are asked about in plain words: no figures, one question', () => {
+  const p = base(), ask = (l, project) => { let q = p; const steps = l.map(d => q = apply(q, d.ops).project), g = gather(p, { done: l, steps, project: project || q }); return question({ ...g, where: { bars: [9, 16] } }, p); }, up = (id, db, say) => ({ for: `${say}: +4.2 dB against the others`, say, ask: 'x', title: 'x', ops: [{ op: 'level', tracks: [id], db }] }), [tune, bass, pad] = p.tracks.map(t => t.id);
+  assert.equal(ask([up(tune, 3, 'Tune stands out less than before')]).text, 'Tune stands out less than before. Turn it up a little?'); assert.equal(ask([up(tune, 3, 'Tune stands out less than before')]).label, 'Tune: 3 dB louder'); assert.equal(ask([up(bass, -2, 'Tune stands out less than before')]).text, 'Tune stands out less than before. Turn the bass down a little?');
+  const two = ask([up(tune, 2, 'Tune stands out less than before'), up(pad, -2, 'Tune gets lost')]); assert.equal(two.text, 'Tune stands out less than before. Turn the tune up a little and turn the pad down a little?'); assert.equal(two.from, p); assert.equal(question({ done: [], steps: [], where: {} }, p), null);
 });

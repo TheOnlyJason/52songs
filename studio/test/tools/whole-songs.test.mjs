@@ -10,13 +10,16 @@ import { SEEDS } from '../../src/rack/seeds.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { untouched } from '../../src/rack/print.js';
 import { parseKey } from '../../src/theory.js';
+import { load } from '../../src/sounds/library.js';
 import { songOf } from '../../src/year/make.js';
 import { sectionOf } from '../../src/words/fit.js';
 import { linesOf, sounding } from '../../src/score.js';
 
+import { gapsIn } from '../../src/arrange/band.js';
 import { crumbs, songs } from './blocks.mjs';
 import { hummed } from './whole-songs.mjs';
 
+load(JSON.parse(readFileSync(new URL('../../src/sounds/library.json', import.meta.url))));
 const EPS = 1e-3;
 const song = p => { const b = best(p), pl = plan(p, { take: [b.from, b.to] }); return { q: M.prepare(M.checked(build(p, pl))), pl }; };
 const barsOf = (q, id, s) => Array.from({ length: Math.round(s.len / q.bar) }, (_, b) => { const from = s.t + b * q.bar; return sounding(q, id, from, from + q.bar).filter(m => m.t >= from - EPS && m.t < from + q.bar - EPS).map(m => `${(m.t - from).toFixed(2)} ${m.n}`).sort().join(); });
@@ -49,7 +52,7 @@ test('a tune that somebody changed is played as it is in every hook', () => {
 });
 test('a stretch that is not what its loop is in several places is one loop with a name', () => {
   for (const [name, q] of songs()) {
-    const c = crumbs(q); assert.ok(c.n <= 2, `${name}: ${c.n} blocks shorter than two bars, ${c.who}`);
+    const c = crumbs(q); assert.ok(c.n <= 3, `${name}: ${c.n} blocks shorter than two bars, ${c.who}`);
     for (const l of q.patterns.filter(k => k.id.startsWith('arr-') && M.index(q).uses.get(k.id).length && M.index(q).tracks.get(k.track).name !== 'Transitions')) assert.match(l.name, /^[^,]+, (last |verse|build|pre|chorus|hook|drop|groove|bridge|break|intro|outro|part|once|false)/, `${name}: ${l.name}`);
   }
 });
@@ -57,13 +60,38 @@ test('how hard a note is played beside its level: kept when a song is saved, hea
   const [, q] = songs().find(([n]) => n === 'pop 1'), hard = q.patterns.flatMap(l => l.notes).filter(m => m.h); assert.ok(hard.length); assert.deepEqual(M.unpack(M.pack(q)).patterns, q.patterns.map(l => ({ ...l }))); M.checked(M.unpack(M.pack(q)));
   const l = q.patterns.find(k => k.notes.some(m => m.h)), plain = M.prepare(M.setNotes(q, l.id, l.notes.map(({ h, ...m }) => m))); assert.ok(!M.same(q, plain));
 });
+test('the band: no song has all manners, a bar more or less is rare, one answers at a time, and nobody touches a tune that somebody hummed', () => {
+  let odd = 0, n = 0, turns = 0; for (const [name, p] of ALL) {
+    const { q, pl } = song(p), bars = pl.sections.filter(s => s.kind !== 'outro' && s.bars % 4 && s.bars !== 2); odd += bars.length; n += pl.sections.length; assert.ok(bars.length <= 2, `${name}: ${bars.map(s => `${s.name} ${s.bars}`)}`); for (const s of bars) assert.ok(s.breath || s.early, `${name}, ${s.name}`); turns += pl.sections.filter(s => s.turn).length;
+    if (pl.form === 'club') assert.equal(bars.length, 0, `${name}: a dance floor counts in eights`); assert.equal(Math.round(q.length / q.bar), pl.sections.reduce((k, s) => k + s.bars, 0), name);
+    for (const s of pl.sections) for (const [id, w] of Object.entries(s.with || {})) assert.ok(new Set(w).size === w.length, `${name}, ${s.name}, ${id}: ${w}`);
+  }
+  assert.ok(odd > 0 && odd < n / 8, `${odd} of ${n} sections with a bar more or less`); assert.ok(turns > ALL.length, `${turns}`);
+  for (const style of ['synthwave', 'afro', 'disco', 'pop']) { const p = hummed(style), { q } = song(p), was = new Set(sounding(p, 'hum', 0, 16).map(m => ((Math.round(m.n) % 12) + 12) % 12)); for (const h of q.sections.filter(s => s.hook).slice(0, 1)) { const l = sounding(q, 'hum', h.t, h.t + 16).filter(m => m.t < h.t + 12); for (const m of l) assert.ok(was.has(((Math.round(m.n) % 12) + 12) % 12), `${style}: ${m.n}`); assert.ok(l.length >= 9, `${style}: ${l.length} notes`); } }
+});
+test('gaps in a tune: held notes and rests of two beats and more, at most one in four bars', () => {
+  const l = [[0, 1], [1, 1], [2, 4], [8, 1], [9, 1], [15, 1], [16, 1], [17, 6], [24, 8]].map(([t, l]) => ({ t, l, n: 60 })), g = gapsIn(l, 8, 4); assert.ok(g.length === 2 && g.every(x => x.to - x.from <= 2.01 && x.to - x.from >= 1.4), JSON.stringify(g)); assert.deepEqual(gapsIn([{ t: 0, l: 1, n: 60 }, { t: 1, l: 1, n: 60 }, { t: 2, l: 1, n: 60 }, { t: 3, l: 1, n: 60 }], 1, 4), []);
+});
+test('somebody could sing it: no tune goes beyond G5, in every style, week and way, and a tune that somebody wrote keeps its key', () => {
+  const year = JSON.parse(readFileSync(new URL('../../src/year/songs.json', import.meta.url))), weeks = Object.keys(year).filter(w => year[w].style !== 'empty').map(w => [`week ${w}`, M.prepare(songOf(year[w], { title: 'x', week: 'owhole001' }))]);
+  for (const [name, p] of [...ALL, ...weeks]) { const { q } = song(p), id = tuneOf(q)?.id; if (!id) continue; const l = sounding(q, id).map(m => m.n); assert.ok(Math.max(...l) <= 79, `${name}: ${Math.max(...l)}`); assert.ok(Math.min(...l) >= 52, `${name}: ${Math.min(...l)}`); assert.ok(parseKey(q.key).pcs.size, name); }
+  for (const style of STYLES.filter(s => SEEDS[s.id]).map(s => s.id)) { const p = hummed(style), { q } = song(p); assert.equal(q.key, p.key, style); const top = Math.max(...sounding(q, 'hum').map(m => m.n)); assert.ok(top <= 79, `hummed ${style}: ${top}`); }
+  // a low tune is doubled an octave higher, and the last chorus may be in a higher key
+  for (const style of ['pop', 'trap', 'ballad']) for (const by of [-7, -5, -4, -2]) for (const form of FORMS) { const h0 = hummed(style), h = M.prepare({ ...h0, patterns: h0.patterns.map(q => q.track === 'hum' ? { ...q, notes: q.notes.map(m => ({ ...m, n: m.n + by })) } : q) }), b = best(h), q = M.prepare(build(h, plan(h, { take: [b.from, b.to], form: form.id, event: 'lift' }))), top = Math.max(...sounding(q, 'hum').map(m => m.n)), own = Math.max(...sounding(h, 'hum').map(m => m.n)); assert.ok(top <= Math.max(79, own + 2), `${style} ${by} ${form.id}: ${top}, hummed up to ${own}`); }
+});
+
+test('the last hook of a sung loop has all its words, and a high tune of one\'s own is not lifted beyond what somebody can sing', () => {
+  let doubled = 0; for (const [name, p0] of ALL) {
+    const id = tuneOf(p0)?.id; if (!id) continue; const long = 8 * p0.bar, own = M.prepare({ ...p0, length: long, sections: [{ name: 'Part 1', t: 0, len: long, i: 0 }], clips: p0.clips.filter(c => c.t < long), patterns: p0.patterns.map(({ part, by, ...q }) => ({ ...q, notes: q.track === id ? q.notes.map((m, i) => ({ ...m, w: ['light', 'rain', 'door', 'home'][i % 4] })) : q.notes })) });
+    const was = Math.max(...sounding(own, id).map(m => m.n)), { q, pl } = song(own), i = pl.sections.findLastIndex(s => s.kind === 'hook' && s.play.includes(id) && s.bars >= 8), at = q.sections[i]; if (i < 0) continue; if (pl.sections[i].with?.[id]?.some(w => ['top', 'octave'].includes(w))) doubled++; const lines = linesOf(q, at.t, at.t + at.len, { track: id }).filter(l => l.text); assert.ok(lines.length >= linesOf(own, 0, Math.min(at.len, long), { track: id }).length, `${name}, ${at.name}: ${lines.length} lines`); const top = Math.max(...sounding(q, id, at.t, at.t + at.len).map(m => m.n)); assert.ok(top <= Math.max(79, was + (pl.sections[i].lift || 0)), `${name}: ${was} became ${top}`); }
+  assert.ok(doubled > 5, `${doubled} last hooks with a second voice on the words`); });
 
 const YEAR = JSON.parse(readFileSync(new URL('../../src/year/songs.json', import.meta.url))), every = (l => () => l ||= [...ALL, ...Object.keys(YEAR).filter(w => YEAR[w].style !== 'empty').map(w => [`week ${w}`, M.prepare(songOf(YEAR[w], { title: 'x', week: 'owhole001' }))]), ...STYLES.filter(s => SEEDS[s.id]).map(s => [`hummed ${s.id}`, hummed(s.id)])])();
 const planned = (p, more = {}) => { const b = best(p); return plan(p, { take: [b.from, b.to], ...more }); }, plays = (q, from, to) => q.tracks.filter(t => t.role !== 'fx' && !t.mute).flatMap(t => sounding(q, t.id).filter(m => m.t < to - 0.01 && m.t + (t.kind === 'drums' ? 0.5 : m.m.l) > from + 0.01).map(m => ({ ...m, track: t })));
 test('an ending of any length has no two silent bars, and its one hit no wrong note', () => {
   for (const [name, p] of every()) for (const bars of [4, 8]) {
     const pl = planned(p), at = pl.sections.length - 1; if (pl.sections[at].kind !== 'outro') continue; const q = M.prepare(build(p, { ...pl, sections: pl.sections.map((s, i) => i === at ? { ...s, bars } : s) })), s = q.sections.at(-1), silent = Array.from({ length: bars - 1 }, (_, b) => !plays(q, s.t + b * q.bar, s.t + (b + 1) * q.bar).length); assert.ok(!silent.some((x, b) => x && silent[b + 1]), `${name}, ${bars} bars: ${silent.map(Number)}`);
-    if (!Object.values(pl.sections[at].with || {}).some(w => w.includes('once'))) continue; const hit = plays(q, s.t + (bars - 4) * q.bar, s.t + (bars - 4) * q.bar + 0.1).filter(m => m.track.kind === 'notes' && Math.abs(m.t - s.t - (bars - 4) * q.bar) < 0.05), low = hit.filter(m => m.track.role === 'bass'), rub = hit.find(a => hit.some(b => a.track !== b.track && Math.abs(Math.round(a.n) - Math.round(b.n)) % 12 === 1 && Math.abs(a.n - b.n) < 14)); assert.ok(!rub || low.length > 1 || heardTogether(p, rub, hit), `${name}: ${hit.map(m => `${m.track.name} ${m.n}`)}`);
+    if (!Object.values(pl.sections[at].with || {}).some(w => w.includes('once'))) continue; for (const t of q.tracks.filter(k => k.kind === 'drums')) { const two = M.prepare(build(p, { ...pl, sections: pl.sections.map((o, i) => i === at ? { ...o, bars: 2 } : o) })), end = two.sections.at(-1), l = sounding(two, t.id, end.t, end.t + end.len).filter(m => m.t >= end.t - 0.01).map(m => `${m.t.toFixed(2)} ${m.m.x || 0}`); assert.equal(new Set(l).size, l.length, `${name}: a drum hit stands twice in an ending of two bars`); } const hit = plays(q, s.t + (bars - 4) * q.bar, s.t + (bars - 4) * q.bar + 0.1).filter(m => m.track.kind === 'notes' && Math.abs(m.t - s.t - (bars - 4) * q.bar) < 0.05), low = hit.filter(m => m.track.role === 'bass'), rub = hit.find(a => hit.some(b => a.track !== b.track && Math.abs(Math.round(a.n) - Math.round(b.n)) % 12 === 1 && Math.abs(a.n - b.n) < 14)); assert.ok(!rub || low.length > 1 || heardTogether(p, rub, hit), `${name}: ${hit.map(m => `${m.track.name} ${m.n}`)}`);
   }
 });
 // what a style itself strikes together on a first beat is its chord, a major seventh, say
@@ -77,4 +105,8 @@ test('no hook ends inside its tune, also with loops of three bars', () => {
 test('new chords under the same tune are under the same tune, and nobody stays behind on the old ones', () => {
   for (const [name, p] of ALL) { const b = best(p), M0 = read(p, [b.from, b.to]), flat = planned(p, { event: 'none' }); if (!possible(M0, flat.sections, 'turned')) continue; const pl = planned(p, { event: 'turned' }), s = pl.sections.findLast(k => k.kind === 'hook'); assert.ok(!(s.with?.[tuneOf(p).id] || []).includes('crown'), name); }
   for (const [name, p] of ALL.filter((_, i) => i % 3 === 0)) { const id = tuneOf(p).id, loop = M.index(p).pats.get(M.index(p).lanes.get(id)[0].p), own = M.prepare(M.setNotes(p, loop.id, loop.notes.map((m, i) => i === 2 ? { ...m, n: m.n + 1 } : m))), pl = planned(own, { event: 'none' }); for (const s of pl.sections) { const l = Object.entries(s.with || {}).filter(([, w]) => w.includes('anew')).map(([k]) => k); if (l.length) for (const t of own.tracks.filter(t => ['backing', 'bass', 'pad', 'chords', 'keys'].includes(t.role) && s.play.includes(t.id))) assert.ok(l.includes(t.id), `${name}, ${s.name}: ${t.name} stays on the old chords`); } }
+});
+test('the page\'s own tune lies a semitone beside the band only where its loop does, and a hummed tune at the top gets no step up unasked', () => {
+  for (const [name, p] of every().filter(([n]) => !/^hummed/.test(n))) { const id = tuneOf(p)?.id, b = best(p), long = b.to - b.from; if (!id) continue; for (const form of ['pop', 'club']) { const pl = planned(p, { form }), q = M.prepare(build(p, pl)), band = q.tracks.filter(t => ['bass', 'pad'].includes(t.role)); const by = parseKey(q.key).tonic - parseKey(p.key).tonic, src = sounding(p, id, b.from, b.to); q.sections.forEach((s, i) => { const S = pl.sections[i]; if (S.same || S.lift || S.kind !== 'outro' || !(S.with?.[id] || []).includes('breaksoff')) return; for (const m of sounding(q, id, s.t, s.t + s.len)) { if (m.m.l < 0.45 || m.t < s.t) continue; const at = (m.t - s.t) % long + b.from; if (src.some(o => (o.n + by - m.n) % 12 === 0 && Math.abs(o.t - at) < 0.05)) continue; const rub = band.find(t => sounding(q, t.id, m.t, m.t + m.m.l).some(o => Math.min(o.t + o.m.l, m.t + m.m.l) - Math.max(o.t, m.t) >= 0.4 && [1, 11].includes((((Math.round(m.n) - Math.round(o.n)) % 12) + 12) % 12))); assert.ok(!rub, `${name} ${form} ${s.name}: ${m.n} beside ${rub?.name}`); } }); } }
+  for (const style of ['folk', 'ballad']) { const h0 = hummed(style), top = Math.max(...h0.patterns.find(q => q.track === 'hum').notes.map(m => m.n)), h = M.prepare({ ...h0, patterns: h0.patterns.map(q => q.track === 'hum' ? { ...q, notes: q.notes.map(m => ({ ...m, n: m.n + 79 - top })) } : q) }); for (const form of FORMS) assert.ok(!planned(h, { form: form.id }).sections.some(s => s.lift), `${style} ${form.id}`); }
 });

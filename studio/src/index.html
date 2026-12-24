@@ -9,7 +9,7 @@
 <script>
 /* How much larger the page is on a large screen: before the first picture, so that nothing jumps. large.js goes on from here */
 window.grown = (w, h) => Math.round(Math.min(Math.max(Math.min(w / 1680, h / 900), 1), 1.6) * 200) / 200;
-try { if (localStorage.getItem('52songs-studio/small') !== '1' && grown(innerWidth, innerHeight) > 1) document.documentElement.style.zoom = grown(innerWidth, innerHeight); } catch {}
+try { const by = Math.min(devicePixelRatio, 1), z = grown(innerWidth * by, innerHeight * by); if (localStorage.getItem('52songs-studio/small') !== '1' && z > 1) document.documentElement.style.zoom = z; } catch {}
 </script>
 <script>
 /* The song is asked for before main.js is there to ask for it. A wrong guess costs only this one request. */
@@ -29,6 +29,7 @@ try { if (localStorage.getItem('52songs-studio/small') !== '1' && grown(innerWid
   <button id="save" type="button" hidden></button>
   <div id="side" class="seg" role="radiogroup" aria-label="Version to hear and see"><button type="button" role="radio" data-v="mine">My version</button><button type="button" role="radio" data-v="original">Original</button></div>
   <button id="export" type="button" aria-haspopup="menu" aria-label="Export and changes"></button>
+  <button id="get" type="button" title="Install the studio as a program, with its own window and icon" hidden>Install</button>
   <button id="more" class="ic" type="button" aria-label="More: tempo, version, help" aria-haspopup="menu"></button>
   <button id="help" class="ic" type="button" aria-label="Help and shortcuts" title="Help and shortcuts"></button>
 </claude-header>

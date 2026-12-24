@@ -2,7 +2,7 @@ import { changes, checked, isOwn, pack, prepare, same } from './model.js';
 import { opened, pathOf } from './shared.js';
 import { blobs } from './blobs.js';
 
-const PATH = w => `songs/w${w}`, WAIT = 1200, LIMIT = 250000, SHELF = 5, FORMAT = 3, bytes = x => new TextEncoder().encode(JSON.stringify(x)).length;
+const HOME = '52songs-studio/home', PATH = w => `songs/w${w}`, WAIT = 1200, LIMIT = 250000, SHELF = 5, FORMAT = 4, bytes = x => new TextEncoder().encode(JSON.stringify(x)).length;
 const local = {
   get(w, what = '') { try { return JSON.parse(localStorage.getItem(`52songs-studio/w${w}${what}`)); } catch { return null; } },
   own() { try { return Object.keys(localStorage).map(k => /^52songs-studio\/w(o[a-z0-9]{6,12})$/.exec(k)?.[1]).filter(Boolean); } catch { return []; } },
@@ -32,7 +32,9 @@ export class Store {
     Object.assign(this, { app, db: null, week: null, seen: 0, live: false, refused: false, asking: false, dirty: false, kept: true, cut: false, broken: false, tries: 0, before: [], queue: new Map(), sent: new Set(), told: new Set(), online: new Set(), known: new Map(), guest: false, linked: null, link: null, sent_: new Map() });
     this.ready = (async () => {
       const c = window.claude; if (!c?.use) return; const [db, user] = await Promise.all([c.use('db').catch(() => null), c.use('user').catch(() => null)]);
-      const ask = async fn => { try { return await fn(); } catch { return null; } }, may = await ask(() => user?.can?.('data.write')); this.db = db; this.refused = may === false || (may !== true && await ask(() => user?.canEdit?.()) === false); this.guest = this.refused;   // for people from outside, can() has no answer
+      const ask = async fn => { try { return await fn(); } catch { return null; } }, may = await ask(() => user?.can?.('data.write')), edits = may === null || may === undefined ? await ask(() => user?.canEdit?.()) : may; this.db = db; this.editor = edits === true;
+      // Where the platform knows nothing, can() is null and canEdit() false: for people from outside, and for the owner in a visit that went wrong. Whoever has worked here in this browser is no guest then: they would be given the copy that was sent in place of their song
+      let home = false; try { if (this.editor) localStorage.setItem(HOME, '1'); else if (may === false) localStorage.removeItem(HOME); home = localStorage.getItem(HOME) === '1'; } catch { /* storage can be blocked */ } this.refused = may === false || edits === false && !home; this.guest = this.refused;
     })().catch(() => {}); blobs.after(this.ready.then(() => { blobs.guest = this.guest; }));
     app.model.on(ch => { if (ch.kind === 'undo' && ch.outside && this.aside(this.body(ch.prev, Date.now()))) this.laid = ch.prev; if (ch.kind !== 'load' && ch.kind !== 'replace' && !this.quiet) this.later(); });
     addEventListener('pagehide', () => this.keep()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
@@ -43,7 +45,8 @@ export class Store {
   /** what somebody sent with the link that has this key: {week, title, sent, project}; null when nothing is there (any more), undefined when the page did not answer */
   given(key) {
     if (!this.sent_.has(key)) { const job = (async () => {
-      await this.ready; if (!this.db) return null; let slow; try {
+      let slow; try {
+        await Promise.race([this.ready, new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); clearTimeout(slow); if (!this.db) return null;
         const s = await Promise.race([pathOf(key).then(path => this.db.doc(path).get()), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); if (!s.exists) { if (!s.metadata?.fromCache) return null; throw 0; }
         const d = await opened(key, s.data()), project = checked(JSON.parse(d.project)); for (const id in d.recordings) blobs.given.set(id, d.recordings[id]); return { week: project.week, title: d.title, sent: d.sent, project };
       } catch { this.sent_.delete(key); return undefined; } finally { clearTimeout(slow); }
@@ -52,7 +55,7 @@ export class Store {
   /** the page was opened through a link: which song it is for */
   async follow(key) { this.link = key; const g = await this.given(key); if (g === undefined) this.silent = true; return g?.week || null; }
   /** the key of the link through which a guest has this song */
-  keyOf(week) { return week === this.linked && this.link || local.get(week)?.lent || null; }
+  keyOf(week) { return week === this.linked && (this.link || this.came) || local.get(week)?.lent || null; }
   /** a song that was begun in this browser */
   begun(week) { const c = local.get(week); return Boolean(c?.project && !c.lent && !c.seen); }
   /** a song that somebody else made and sent */
@@ -60,7 +63,9 @@ export class Store {
   /** this browser's copy is somebody else's song, not one that was begun here */
   lent(week) { const c = local.get(week); return Boolean(c && (c.lent || (this.guest && c.seen))); }
   /** the song a guest came for, or tried something in: as it was sent, whatever this browser still has of it */
-  async sentTo(week) { const key = this.keyOf(week); if (!key) return null; await this.ready; return this.guest ? this.given(key) : null; }
+  async sentTo(week) { const key = this.keyOf(week); if (!key) return null; await this.ready; return this.guest || !isOwn(week) && !this.editor && key === this.link && await this.only(week) ? this.given(key) : null; }
+  /** the page could not say who this is, and only the copy is there for them */
+  async only(week) { let slow; try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); if (s.exists || s.metadata?.fromCache || !await this.given(this.link)) return false; this.guest = this.refused = blobs.guest = true; return true; } catch { return false; } finally { clearTimeout(slow); } }
   /** titles of the other songs that hold this text, or null when the page's own list did not answer */
   async holding(text) {
     const found = new Map(), look = (w, d) => { if (w !== this.week && d) { if (!d.gone && JSON.stringify(d).includes(text)) found.set(w, d.title || d.project?.title || (isOwn(w) ? 'another song' : `Week ${+w}`)); else found.delete(w); } }; let slow, sure = true;
@@ -70,13 +75,16 @@ export class Store {
   status(text, trouble = false, news = '') { if (this.week !== this.app.state.week) return; this.app.set({ save: text, trouble, news }); if (news && !this.told.has(news)) { this.told.add(news); this.app.say(news, null, 9000); } }
   /** whether this browser's copy was written after a moment, by another window for example */
   newer(week, moment) { return (local.get(week)?.at || 0) > moment; }
-  mine(week, src) { const c = local.get(week); try { return c?.project && c.src === src ? checked(c.project) : null; } catch { return null; } }
+  mine(week, src) { const c = local.get(week); try { return c?.project && c.src === src && (this.guest || !c.lent) ? checked(c.project) : null; } catch { return null; } }
 
   async open(week) {
-    this.off?.(); const copy = local.get(week); let broken = false; try { if (copy?.project) checked(copy.project); } catch { broken = true; }   // a copy that cannot be read says nothing about what is the newest version
+    this.off?.(); let copy = local.get(week), broken = false; try { if (copy?.project) checked(copy.project); } catch { broken = true; }   // a copy that cannot be read says nothing about what is the newest version
     const here = copy?.project && !broken ? 'Saved in this browser' : ''; Object.assign(this, { off: null, week, live: false, dirty: false, broken, ahead: false, loaded: copy, before: [], top: 0, from: [], seen: (!broken && copy?.seen) || 0, sent: new Set([...Array.isArray(copy?.sent) ? copy.sent : [], ...copy?.at ? [copy.at] : [], ...this.flying === PATH(week) ? [this.flyingAt] : []]) });   // one of ours may still be on its way, also from the visit before
     this.status(here);
-    await this.ready; if (this.week !== week) return; if (this.guest) return this.visit(week, copy); if (!this.db) return broken ? this.unread({ v: 1, week, title: this.app.model.original.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }) : this.old(copy); const looking = 'Looking for your saved version'; if (!copy) { this.status(looking); setTimeout(() => { if (this.week === week && !this.live && this.app.state.save === looking) this.status(here); }, Store.patience); }
+    await this.ready; if (this.week !== week) return; if (this.guest) return this.visit(week, copy);
+    // what was tried in the copy of a link is not a version of the song
+    if (copy?.lent) { try { this.aside(this.body(prepare(checked(copy.project)), copy.at)); } catch { /* not readable: nothing to keep */ } copy = null; Object.assign(this, { loaded: null, seen: 0, sent: new Set() }); }
+    if (!this.db) return broken ? this.unread({ v: 1, week, title: this.app.model.original.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }) : this.old(copy); const looking = 'Looking for your saved version'; if (!copy) { this.status(looking); setTimeout(() => { if (this.week === week && !this.live && this.app.state.save === looking) this.status(here); }, Store.patience); }
     this.listen(week, () => { if (this.app.state.save === looking) this.status(here); });
   }
   /** a guest's song: nothing is listened to and nothing written. What they tried in it the last time is kept beside it */
@@ -148,7 +156,7 @@ export class Store {
 
   // never over something in the database that this browser has not seen: opening the song asks about that
   async own() {
-    const found = new Map(), docs = new Map(), add = (week, at, gone, p) => { if (!((found.get(week)?.at ?? -1) >= at)) found.set(week, { week, title: p.title, bpm: p.bpm, sketch: p.sketch, year: p.year, idea: p.idea, at, ...(gone ? { gone } : {}) }); }; for (const w of local.own()) { const c = local.get(w); if (c?.project?.title) add(w, c.at || 0, c.gone, c.project); }
+    const found = new Map(), docs = new Map(), add = (week, at, gone, p) => { if (!((found.get(week)?.at ?? -1) >= at)) found.set(week, { week, title: p.title, bpm: p.bpm, sketch: p.sketch, year: p.year, idea: p.idea, done: p.done, since: p.since, at, ...(gone ? { gone } : {}) }); }; for (const w of local.own()) { const c = local.get(w); if (c?.project?.title) add(w, c.at || 0, c.gone, c.project); }
     await this.ready; let slow; if (this.shelf) try {
       const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const w = x.id.slice(1), d = isOwn(w) && x.data(); if (d?.project) try { docs.set(w, d.at || 0); this.known.set(w, d.at || 0); add(w, d.at || 0, d.gone, JSON.parse(d.project)); } catch { } }
       if (!s.metadata?.fromCache && !this.refused) { for (const w of local.own()) { const c = local.get(w), path = PATH(w); if (w !== this.week && c?.project && fresh(c) && (docs.get(w) ?? 0) === (c.seen || 0) && !this.queue.has(path)) try { this.queue.set(path, { week: w, body: whole(w, checked(c.project), c.at, c.gone), copy: c }); } catch { /* damaged here: what the database has stays */ } } this.send(); }
@@ -166,8 +174,8 @@ export class Store {
     const read = raw => { try { return raw ? checked(raw) : null; } catch { return null; } }, c = local.get(week), mine = c && (gone || !c.gone) ? read(c.project) : null, visits = week === this.linked; if (mine && !gone && !visits && !c.lent) return mine;
     const sent = async () => { const key = this.keyOf(week), g = key ? await this.given(key) : null; if (g === undefined) this.silent = true; return g?.project || null; };
     await this.ready; if (this.guest) return this.lent(week) || visits && !mine ? sent() : mine; if (!this.db) return visits && c && (c.lent || c.seen) ? null : mine; let slow, none = false;
-    try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), d = s.exists ? s.data() : null; none = !d && !s.metadata?.fromCache; if (d) this.known.set(week, d.at || 0); if (!(none && visits && (c?.lent || !mine))) return mine && (d?.at || 0) <= c.at ? mine : (d?.project && (gone || !d.gone) ? read(JSON.parse(d.project)) : null) || mine; } catch { this.silent = true; return mine; } finally { clearTimeout(slow); }
-    const p = await sent(); if (p || c?.lent) { this.guest = this.refused = blobs.guest = true; try { localStorage.setItem('52songs-studio/guest', '1'); } catch { /* asked again the next time */ } } return p;   // the page could not say who this is, but only the copy is there for them
+    try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), d = s.exists ? s.data() : null; none = !d && !s.metadata?.fromCache; if (d) this.known.set(week, d.at || 0); if (!(none && visits && (c?.lent || !mine))) return mine && !c.lent && (d?.at || 0) <= c.at ? mine : (d?.project && (gone || !d.gone) ? read(JSON.parse(d.project)) : null) || mine; } catch { this.silent = true; return mine; } finally { clearTimeout(slow); }
+    const p = await sent(); if ((p || c?.lent) && !this.editor) { this.guest = this.refused = blobs.guest = true; try { localStorage.setItem('52songs-studio/guest', '1'); } catch { /* asked again the next time */ } } return p;   // the page could not say who this is, but only the copy is there for them
   }
   mark(week, project, gone) {
     if (week === this.week) { clearTimeout(this.timer); this.dirty = false; } const at = Math.max(Date.now(), (local.get(week)?.at || 0) + 1, (this.known.get(week) || 0) + 1, week === this.week ? this.seen + 1 : 0), copy = { at, seen: Math.max(local.get(week)?.seen || 0, this.known.get(week) || 0, week === this.week ? this.seen : 0), src: week, project, ...(gone ? { gone } : {}) }, path = PATH(week); local.set(week, copy); if (week === this.week) this.loaded = copy;
