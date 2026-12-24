@@ -1,0 +1,5 @@
+// node doc.cjs JOBS.json   what Mix Doctor finds in a project: [{proj, name}]
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs'), fs = require('fs'); const R = '/tmp/claude-0/s/704629355729/scratchpad/third/record';
+(async () => { const jobs = JSON.parse(fs.readFileSync(process.argv[2])), t = await open({ claude: true }), { page } = t; await page.waitForFunction(() => window.studio?.booted, null, { timeout: 60000 });
+  for (const j of jobs) { const p = JSON.parse(fs.readFileSync(`${R}/proj/${j.proj}`)); const r = await page.evaluate(async p => { const [{ check }, { prepare }] = await Promise.all([import('/doctor/checkup.js'), import('/model.js')]), r = await check(prepare(p), { fixes: false, sections: false, glance: false }); r.close(); return { found: r.found.map(x => x.title), vitals: r.vitals.map(v => `${v.name} ${v.value}${v.ok ? '' : ' (!)'}`) }; }, p); console.log(j.name || j.proj, JSON.stringify(r)); }
+  await t.close(); })().catch(e => { console.log(`BROKE ${e.stack}`); process.exit(1); });
