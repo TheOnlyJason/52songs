@@ -21,3 +21,14 @@ export function zip(files) { const [parts, size] = pieces(files), out = new Uint
 export const stored = data => ({ blob: new Blob([data]), length: data.length, crc: crc32(data) });
 /** for hundreds of megabytes: nothing is copied in the page's own memory */
 export const zipBlob = files => new Blob(pieces(files)[0].map(p => p.blob || (p instanceof Uint8Array ? p : Uint8Array.from(p))), { type: 'application/zip' });
+
+const inflated = async data => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+/** the files in a zip, also one that another program packed: [{name, data}] */
+export async function unzip(bytes) {
+  const b = new Uint8Array(bytes), v = new DataView(b.buffer, b.byteOffset, b.byteLength), out = []; let end = b.length - 22; while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--; if (end < 0) throw new Error('no zip');
+  for (let i = v.getUint16(end + 10, true), o = v.getUint32(end + 16, true); i--;) {
+    if (v.getUint32(o, true) !== 0x02014b50) throw new Error('a damaged zip'); const how = v.getUint16(o + 10, true), size = v.getUint32(o + 20, true), n = v.getUint16(o + 28, true), at = v.getUint32(o + 42, true), name = new TextDecoder().decode(b.subarray(o + 46, o + 46 + n)), from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), data = b.subarray(from, from + size);
+    if (!/\/$|(^|\/)(__MACOSX\/|\._)/.test(name)) out.push({ name, data: how === 8 ? await inflated(data) : data }); o += 46 + n + v.getUint16(o + 30, true) + v.getUint16(o + 32, true);
+  }
+  return out;
+}
