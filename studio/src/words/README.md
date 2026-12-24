@@ -8,7 +8,9 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 | `sound.js` | syllables, stress, rhymes; pure. `learn(table)` makes it better, the rules alone find 97 % of the counts |
 | `odd.js` `table.txt` | words that mislead the rules; 11,000 common words by rhyme. Written by `tools/studio_words.mjs`, sources in `CREDITS.txt` |
 | `fit.js` | words onto a tune: `fit` one line, `lay` it in all places that sing it, `verse` for a stretch, `mark` where a line begins; pure |
-| `keep.js` | words that outlive a change of the tune; pure |
+| `settle.js` `onto.js` | text onto a tune whatever its lines are, words that outlive a change of the tune; pure |
+| `notebook.js` `begin.js` | a song around words that somebody brings along: pure, and its window |
+| `keep.js` | where a section is after a change, which words are missing; pure |
 | `tunes.js` | three tunes for words that have none; pure |
 | `song.js` | the words of a whole song: what has to be written (`planOf`), the question, reading the answer while it comes, `faults`; pure |
 | `whole.js` | the card above the sheet, the parts to choose from |
@@ -29,7 +31,11 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - `spoken(text)` -> `[{w, join, heavy}]`, one for each note; `split(word)`; `rhymeOf(text)`.
 - MIDI and Sonic Pi exports read `w` as before.
 
-- **After a tool has changed a tune**: `keepWords(before, after, {track?, to?})` in `keep.js` -> `{project, laid: [texts], lost: [{section, text}]}`. It puts the words onto the new tune, section by section, with the same fitting as typed words. Words that are there stay, new ones too; half a line is made whole. A section that is new takes the words of one with the same name; a hook or pre-chorus those of the first of its kind. `to`: another instrument plays the tune now. Say `lost` to the person.
+- **Words outlive their tune, whatever changes it** (`settle.js`). `app.edit` and `app.takes.propose` ask `app.words.outlive(before, after)`, so no tool has to do anything: lines whose notes are gone are laid onto the new tune of their section, in the same step for Undo; what finds no room waits with the section (`brain.words.rest`: `[{id: sectionId, text}]`, `app.words.waiting(i)`), is shown there, and goes onto the next tune that comes. One sentence says what became of them: after "Kept", or as a message of its own. A tool that brings new words with its tune is left alone, and so is what somebody means to do: taking words away, muting, moving, cutting blocks, deleting single notes, removing a section.
+- `settle(project, instrument, [{from, to}], lines, {all})` -> `{project, rows: [{text, fit} | {text, lost}]}`: text onto a stretch, in several places at once. The lines of the tune are joined and cut to the text (11, 2, 11 and 2 notes become four lines of six), not the text to them.
+- `onto(project, instrument, parts)` in `onto.js`: a whole text, each part onto the next section of its kind, a chorus onto all of them.
+- `app.words.have({here})`: the window "I have words". `notebook.js` (pure): `read(text)` -> `{title, parts: [{kind, name, lines}]}`, `order(parts)`, `songFrom(parts, {style, title, week, seed, own})`: the band of a style in as many bars as the words need (Arranger), and tunes with one note for each syllable (`melodyFor`, with Ghostwriter's `pitches`), from A3 to E5; only the title line may reach G5.
+  `marks()` says what a singing teacher would mark in a tune (weak syllables that are held, high or on the beat, leaps inside a word, a high point that is not the only one, a last word without time, notes outside the key); of two dozen tries the one with the fewest is taken. The rules come from readers who judged three such songs beside weeks 1 and 12 (of 50): folk 33, 36, ballad 26, 31, R&B 27, 28; week 1 41, week 12 36 to 41. Nobody has listened.
 - **In the tests of every tool**: `wordsKept(before, after)`, and `wordsLost` for the lines: sung lines that are gone in sections that are still there.
 - `whereNow(before, after, i)` -> `{i, by}` or null: where a section is by now.
 
@@ -50,6 +56,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - Stress: when the beat falls on a word or syllable that nobody leans on ("cor-NER"), the line says so. Quiet on both finished songs.
 - Edits are `quiet`: the page tells itself where else the words went. The general message "Changed in all places" would offer to undo more than the last line.
 - A line that is being typed is sung the moment somebody goes elsewhere (`away`): a menu, a file, another song or a hidden page would still have the old one. Only Escape leaves it as it was.
+- The page runs along with the song only after Play was pressed with it in front (or a line was played), and never while somebody writes or "Write with Claude" is open.
 - `key()` lets no key through that would move or delete blocks of the timeline; F keys and Ctrl S, R, F, K are left to the page.
 - Letters typed on this page never reach the shortcuts of the song: they go into the first line in sight without words.
 - A click selects a line and plays it. The field is there already, unseen: typing replaces the line, Space is still Play. On touch the second tap writes.
@@ -69,5 +76,5 @@ To judge a change of the question: `test/outside.cjs` with `press` (cases in `dr
 
 ## Checking it
 
-`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | whole | empty | hands | sungover | phone]`: the page. The lit syllable is compared with the playhead in every frame.
+`node --test test/tools/words-outlive.test.mjs`: words and new tunes, the notebook in 16 styles. `node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | whole | empty | hands | sungover | notebook | stays | phone]`: the page. The lit syllable is compared with the playhead in every frame.
 Nobody can listen here. That a tune fits its words is measured (strong syllables on beats, no semitone against the others, range), not heard. Stress and rhyme are English; other languages get syllables by their vowels, and hyphens.
