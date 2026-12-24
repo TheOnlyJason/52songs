@@ -1,0 +1,4 @@
+// a few bars of a sung tune written anew: what is left of the line. node drafts/review/words/half.mjs (from studio/)
+import fs from 'node:fs'; import * as M from '../../../src/model.js'; import { apply } from '../../../src/ops.js'; import { linesOf } from '../../../src/score.js'; import { outlive, waiting } from '../../../src/words/settle.js';
+const p = M.prepare(JSON.parse(fs.readFileSync(new URL('../../../songs/w01.json', import.meta.url)))), say = q => linesOf(q, 40, 56).map(l => l.text); console.log('before ', say(p));
+const q = M.prepare(apply(p, [{ op: 'write', track: 'Lead vocal', notes: '12: 1 E4 1, 2 G#4 1, 3 B4 1, 4 G#4 1' }]).project), r = outlive(p, q, { stripped: true }); console.log('bar 12 anew', say(r.project), '| said:', r.said || 'nothing', '| waiting:', waiting(r.project).length);
