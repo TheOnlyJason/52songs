@@ -141,7 +141,7 @@ the tool at the side is kept by `shell.js`. Tests open the page as somebody who 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
 
-**Nothing moves under the hand.** What comes up by itself lies over the page and takes no place in it: the bar of a change (`#take`) stands at the lower edge over the line of the next step, grows upwards, keeps its
+**Nothing moves under the hand.** What comes up by itself lies over the page and takes no place in it: the bar of a change (`#take`) stands at the lower edge above the line of the next step, grows upwards, keeps its
 buttons where they are, and takes no press for its first half second (`shell.settle`). Where it stands is in `style.css`, how it looks inside in `takes/style.css`; `test/tools/stays.cjs` compares the places of everything before, while and after.
 
 **Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
