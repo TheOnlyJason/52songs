@@ -3,7 +3,7 @@ import { seedOf } from './events.js';
 
 /** What a band does that a grid does not. Every kind of song has its manners, and no song gets all of them: a listener hears a rule as soon as it is always kept. */
 const MANNERS = {
-  pop: ['lead', 'wait', 'hold', 'listen', 'turn', 'bars'], hiphop: ['lead', 'wait', 'hold', 'listen', 'bars', 'turn'], club: ['lead', 'wait', 'listen', 'turn'], festival: ['lead', 'wait', 'listen'], ballad: ['lead', 'wait', 'listen', 'turn', 'bars'], loop: ['lead', 'wait', 'listen', 'turn'],
+  pop: ['lead', 'wait', 'hold', 'listen', 'turn', 'bars'], short: ['lead', 'hold', 'listen', 'turn'], hiphop: ['lead', 'wait', 'hold', 'listen', 'bars', 'turn'], club: ['lead', 'wait', 'listen', 'turn'], festival: ['lead', 'wait', 'listen'], ballad: ['lead', 'wait', 'listen', 'turn', 'bars'], loop: ['lead', 'wait', 'listen', 'turn'],
 };
 export function mannersOf(M, form) { const all = MANNERS[form] || MANNERS.pop, seed = Math.floor(seedOf(M) / 3); return new Set(all.length > 4 ? all.filter((_, i) => i !== 1 + seed % (all.length - 1)) : all); }
 

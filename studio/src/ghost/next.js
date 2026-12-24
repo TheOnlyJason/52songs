@@ -4,7 +4,7 @@ import { checks } from '../brain/checks.js';
 import { chordsOf } from '../brain/harmony.js';
 import { setKey, setPart } from '../brain/corrections.js';
 import { best, read } from '../arrange/cast.js';
-import { arranged } from '../arrange/again.js';
+import { arranged, asItStands, begun } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
 import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { newId } from '../times.js';
@@ -60,13 +60,20 @@ function loopSteps(p, { aims = [], sung = null, keyed = false }) {
 }
 // what somebody recorded must not vanish without a word
 const playing = p => new Set(p.clips.filter(c => !c.mute).map(c => index(p).pats.get(c.p).track)), homeless = (p, q) => { const now = playing(q); return p.tracks.filter(t => !t.mute && playing(p).has(t.id) && !now.has(t.id)).map(t => t.name); };
+const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, SAID = { verse: 'verse', pre: 'build', hook: 'chorus', bridge: 'bridge', break: 'breakdown' };
+// who has made a verse and a chorus wants a song of these two, not three minutes in which one has to look for them
+function standing(p) {
+  const x = asItStands(p), project = build(p, x), s = Math.round(secondsOf(p, x)), l = x.sections.filter(k => k.same && SAID[k.kind]), many = Object.entries(l.reduce((n, k) => ({ ...n, [k.kind]: (n[k.kind] || 0) + 1 }), {})).map(([k, n]) => n > 1 ? `your ${n} ${SAID[k]}${/s$/.test(SAID[k]) ? 'es' : 's'}` : `your ${SAID[k]}`), added = [x.sections[0].same ? '' : 'a beginning', x.sections.at(-1).same ? '' : 'an end'].filter(Boolean), all = [...many, ...added], said = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0];
+  return { project, title: 'A whole song', name: `${clock(s)}, ${said}`, note: 'What you made stays as it is', from: 0, to: Math.min(lengthOf(project), 16 * p.bar) };
+}
 function song(p, L, to) {
   const q = prepare(even(p, L, to)), b = best(q), take = [b.from, b.to], first = suits(q, read(q, take)), forms = [first, ...['pop', 'hiphop', 'ballad', 'club'].filter(f => f !== first)].slice(0, 3);
   // who sang over the loop may have meant the verse as well as the hook, so the second version takes it the other way round
   const as = sungAs(q, take), other = as === 'hook' ? 'verse' : 'hook', role = way => as && { voice: way === 1 ? other : as }, shape = way => as ? way >> 1 : way;
   const lost = p.tracks.some(t => t.kind === 'audio') ? homeless(q, build(q, plan(q, { take, form: first }))) : []; return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another shape: ${FORMS.find(f => f.id === forms[turn]).name}` : lost.length ? `Make it a song. ${lost.join(' and ')} would not be in it` : 'Make it a song', make: way => {
-    const form = FORMS.find(f => f.id === forms[(shape(way) + turn) % forms.length]), x = plan(q, { take, form: form.id, ...role(way) }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
-    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : form.about), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
+    if (!turn && !way && begun(p)) return standing(p);
+    const form = FORMS.find(f => f.id === (!turn && way === 2 ? 'short' : forms[(shape(way) + turn) % forms.length])), x = plan(q, { take, form: form.id, ...role(way) }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
+    return { project, title: 'A whole song', name: `${clock(s)}, ${form.name}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : form.about), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
 export const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0, ...carried(m.m) }));
