@@ -7,7 +7,7 @@ import { DRUMS, stage } from './kit.js';
 const soft = () => { const n = 4097, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); } return c; };
 export class Stand {
   loudness(v) { this.level = v; if (this.out) this.out.gain.value = v; }
-  constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.sound = 'electric'; this.level = 1; this.wakes = 0; }
+  constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.early = new Map(); this.hushing = null; this.sound = 'electric'; this.level = 1; this.wakes = 0; }
   /** call it from a click or a key: browsers allow sound only there */
   wake(onProgress = () => {}) {
     if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) return Promise.reject(new Error('This browser cannot play live.')); this.ctx = new AC({ latencyHint: 'interactive', sampleRate: 48000 }); this.ctx.onstatechange = () => this.changed?.(this.ctx.state); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }
@@ -36,11 +36,13 @@ export class Stand {
   }
   play(m) { if (!this.session) return; const x = m.x ? DRUMS.indexOf(m.x) : 0; this.send(m.who, { t: 0, n: m.n, l: m.d, v: m.v, ...(x > 0 ? { x } : {}) }, m.t, 60, m.up ? { up: m.up, over: m.over * (m.p || 0.5) } : null); }
   replay(m) { if (!this.session) return; if (m.sound) this.send(`you-${m.sound}`, { t: 0, n: m.n, l: m.d, v: m.v }, m.t, 60); else this.play(m); }
-  press(n, v) { if (!this.session) return; this.release(n); const t = this.now(); this.held.set(n, { t, ids: this.send(`you-${this.sound}`, { t: 0, n, l: 8, v }, t, 60) }); }
-  release(n) { const h = this.held.get(n); if (!h) return; this.held.delete(n); this.engine.send(h.ids.map(id => ['/n_set', id, 'amp_slide', 0.09, 'amp', 0]), Math.max(this.now(), h.t + SOON)); }
+  /** while the sound is being cleared away a key has to wait a moment, but may not be lost */
+  press(n, v) { if (!this.session) { if (this.hushing) this.early.set(n, { v, up: false }); return; } this.release(n); const t = this.now(); this.held.set(n, { t, ids: this.send(`you-${this.sound}`, { t: 0, n, l: 8, v }, t, 60) }); }
+  release(n) { const e = this.early.get(n); if (e) e.up = true; const h = this.held.get(n); if (!h) return; this.held.delete(n); this.engine.send(h.ids.map(id => ['/n_set', id, 'amp_slide', 0.09, 'amp', 0]), Math.max(this.now(), h.t + SOON)); }
   releaseAll() { for (const n of [...this.held.keys()]) this.release(n); }
   fade(track, level, seconds = 0.05, at) { if (this.session) this.engine.send([['/n_set', this.session.strips.get(track), 'amp_slide', seconds, 'amp', level * (this.tracks.get(track).vol ?? 1)]], at); }
-  async hush(seconds = 0.12) { const s = this.session, e = this.engine; if (!s) return; this.session = null; this.held.clear(); e.send(s.fade(seconds)); const end = () => e.send(s.close()); await e.sc.purge(); e.send(s.fade(seconds)); setTimeout(end, seconds * 1000 + 60); setTimeout(end, 1000); this.open(); }
+  hush(seconds) { return this.hushing ||= this.clear(seconds).finally(() => { this.hushing = null; if (this.session) for (const [n, { v, up }] of this.early) { this.press(n, v); if (up) this.release(n); } this.early.clear(); }); }
+  async clear(seconds = 0.12) { const s = this.session, e = this.engine; if (!s) return; this.session = null; this.held.clear(); e.send(s.fade(seconds)); const end = () => e.send(s.close()); await e.sc.purge(); e.send(s.fade(seconds)); setTimeout(end, seconds * 1000 + 60); setTimeout(end, 1000); this.open(); }
   /** the browser took the sound away (a call, a locked screen): ask for it back; only from a key, a click or a touch */
   get silent() { return Boolean(this.ctx) && this.ctx.state !== 'running'; }
   resume() { return this.engine.sc.resume(); }
