@@ -13,3 +13,6 @@ body:not([data-panel=song]):has(.ghost:not([hidden])) #say { bottom: 92px; } /* 
 @media (max-height: 500px) { .next { position: fixed; z-index: 6; right: 2px; bottom: 6px; margin: 0; max-width: min(520px, calc(100vw - 76px)); padding: 2px 4px 2px 10px; box-shadow: 0 3px 12px #0008; background: #39454df2; } .next-text { flex: 0 1 auto; } .next button.next-name { display: inline-flex; padding: 0 12px 0 4px; pointer-events: auto; } .next .next-shut { display: inline-flex; } .next:not(.open) > :not(.next-name) { display: none; } .next:not(.open) { padding: 2px; } .next:not(.open) .next-name { padding: 0 8px; } .nexted #rail { padding-bottom: 58px; } }
 .nexted #say { bottom: 64px; } @media (pointer: coarse) { .nexted #say { bottom: 78px; } }
 @media (max-height: 500px) { .nexted #say { bottom: 8px; } }
+/* in a finished song the line is rarely there: after an edit it lies over the panels, so that nothing moves under the hands */
+.next.lies { position: fixed; z-index: 6; right: 12px; bottom: 12px; margin: 0; max-width: min(640px, calc(100vw - 24px)); box-shadow: 0 3px 12px #0008; background: #39454df2; }
+#song .heads.away { visibility: hidden; }
