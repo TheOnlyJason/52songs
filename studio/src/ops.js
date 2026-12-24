@@ -1,10 +1,11 @@
 // What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
 import * as M from './model.js';
-import { LOUD, counts, fromText, likeIn, lineText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { LOUD, counts, fromText, likeIn, lineText, rowNamed, rowSaid, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
 import { bent as bentBy, refit } from './bend.js';
 import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
+import { heardAgain } from './sing/lines.js';
 import { verse } from './words/fit.js';
 import { renameRow, renameTrack, rowSettings, setRow } from './rack/steps.js';
 import { rowOut } from './mixer/apart.js';
@@ -188,7 +189,7 @@ export function drumsNamed(p, names) {
   const list = (Array.isArray(names) ? names : String(names ?? '').split(/\s*,\s*(?![^()]*\))/)).map(String).filter(Boolean), kits = p.tracks.filter(t => t.kind === 'drums'), found = list.map(name => {
     const exact = /^#([^#]+)#(.+)$/.exec(name); if (exact) { const t = kits.find(k => k.id === exact[1]), row = t ? t.rows.indexOf(exact[2]) : -1; return row < 0 ? null : { t, row }; }
     const m = /^(.+?)\s*[:/>]\s*(.+)$/.exec(name); if (m) { if (ownDrum(p, name)) return null; let t; try { [t] = tracksNamed(p, m[1], true); } catch { return null; } if (t.kind !== 'drums') return null; const row = rowNamed(t, m[2]); return row < 0 ? say(`${t.name} has no "${m[2]}". It has ${listed(t.rows)}`) : { t, row }; }
-    if (p.tracks.some(t => t.id === name || low(t.name) === low(name) || (t.kind !== 'drums' && ` ${low(t.name)} `.includes(` ${low(name)} `)))) return null; const own = kits.map(t => ({ t, row: rowNamed(t, name) })).filter(r => r.row >= 0), main = own.filter(r => r.t.role !== 'fx'); if ((main.length ? main : own).length === 1) return (main.length ? main : own)[0]; const kit = kits.find(t => t.role !== 'fx'), many = kit && /s$/.test(low(name)) ? kit.rows.map((r, row) => ({ t: kit, row })).filter(({ row }) => ` ${low(kit.rows[row])} `.includes(` ${low(name).replace(/s$/, '')} `)) : []; return many.length ? many : null;   // "hats": the closed and the open one
+    if (/^(?:the )?(?:all|everything|everybody|all (?:tracks|instruments)|whole song|mix)$/.test(low(name)) || p.groups?.some(g => low(g.name) === low(name))) return null; if (p.tracks.some(t => t.id === name || t.role === low(name).replace(/s$/, '') || low(t.name) === low(name) || (t.kind !== 'drums' && ` ${low(t.name)} `.includes(` ${low(name)} `)))) return null; const own = kits.map(t => ({ t, row: rowSaid(t, name) })).filter(r => r.row >= 0), main = own.filter(r => r.t.role !== 'fx'); if ((main.length ? main : own).length === 1) return (main.length ? main : own)[0]; const kit = kits.find(t => t.role !== 'fx'), many = kit && /s$/.test(low(name)) ? kit.rows.map((r, row) => ({ t: kit, row })).filter(({ row }) => ` ${low(kit.rows[row])} `.includes(` ${low(name).replace(/s$/, '')} `)) : []; return many.length ? many : null;   // "hats": the closed and the open one
   });
   if (!found.some(Boolean)) return null; return found.every(Boolean) ? found.flat() : say('Single drums and whole instruments in one operation: use one for each');
 }
@@ -331,7 +332,7 @@ register('duck', (p, o) => {
   return channel(p, o, () => ({ duck: plain({ by: by.id, row, db, ms }) }), () => `gets ${db} dB quieter for ${ms} ms at every ${row === undefined ? `note of ${by.name}` : by.rows[row].toLowerCase()}`);
 }, 'duck {tracks, by: "Drums: Kick", db: 1..30, ms: 20..1500}: instruments step back for a moment at every hit of another one. db 0 ends it.');
 register('compress', (p, o) => { const a = number(o, 'amount', 0, 100, 'per cent') / 100; return channel(p, o, t => ({ strip: plain({ ...t.strip, comp: a ? [Math.round(-6 - 18 * a), round(1.5 + 4.5 * a), 10, 120, Math.round(8 * a)] : undefined }) }), () => a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'); }, 'compress {tracks, amount: 0..100}: evens out loud and soft; 0 switches it off.');
-register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(p, t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
+register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(heardAgain(p, M.index(p).lanes.get(t.id).map(c => c.id)), t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
 
 /** ids of the blocks of `b` that are not in `a` as they are, or play other notes */
 export function changedClips(a, b) { const A = index(a), B = index(b); return b.clips.filter(c => { const o = A.clips.get(c.id); return o !== c || A.pats.get(c.p) !== B.pats.get(c.p); }).map(c => c.id); }
