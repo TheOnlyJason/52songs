@@ -1,5 +1,6 @@
 // Puts the page together: header, playback bar, the two panels with their tools, keys, files, saving.
 import { large } from './large.js';
+import { sized } from './sized.js';
 import { placeOf } from './speakers.js';
 import { App } from './app.js';
 import { actions } from './actions.js';
@@ -134,7 +135,7 @@ function draw(what) {
   if (has('snap', 'rsnap', 'week')) for (const [id, k] of [['#snap', 'snap'], ['#rsnap', 'rsnap']]) $(id).innerHTML = `<span><span class="long">Grid: </span>${gridName(k)}</span>${icon('down')}`;
   if (has('project', 'sel', 'clip', 'pattern', 'side')) {
     const cs = [...s.sel].map(i => x.clips.get(i)).filter(Boolean), one = cs.length === 1 && cs[0], q = one && x.pats.get(one.p), ts = new Set(cs.map(c => x.pats.get(c.p).track)), t = ts.size === 1 && x.tracks.get([...ts][0]);
-    $('#block-act').hidden = !cs.length || app.readOnly; $('#block-tip').textContent = app.readOnly ? 'The original: to hear and compare' : 'Tap a block to change it'; $('#block-chip').style.background = t ? t.color : ''; $('#block-name').textContent = one ? q.name : cs.length ? count(cs.length, 'block') : 'Song'; $('#block-info').textContent = one ? `${t.name}, ${times(x.uses.get(q.id).length)}` : cs.length ? (t ? t.name : count(ts.size, 'instrument')) : count(p.tracks.length, 'instrument');
+    $('#block-act').hidden = !cs.length || app.readOnly; $('#block-tip').textContent = app.readOnly ? 'The original: to hear and compare' : 'Tap a block to change it'; $('#block-chip').style.background = t ? t.color : ''; $('#block-name').textContent = one ? q.name : cs.length ? count(cs.length, 'block') : 'Song'; $('#block-info').textContent = one ? `${t.name}, ${times(x.uses.get(q.id).length)}` : cs.length ? (t ? t.name : count(ts.size, 'instrument')) : `${p.sections.length > 1 ? `${sized(p)}, ` : ''}${count(p.tracks.length, 'instrument')}`;
     if (cs.length) { const tr = new Set(cs.map(c => c.tr || app.tune?.up?.(c.id) || 0)); $('#block-pitch').textContent = tr.size > 1 ? 'Pitch' : `Pitch ${plus([...tr][0])}`; const l = $('#block-level'), g = cs[0].g ?? 1; if (document.activeElement !== l) l.value = g; $('#block-loud').textContent = `${Math.round(g * 100)} %`; l.setAttribute('aria-valuetext', `${Math.round(g * 100)} %`); $('#block-mute').setAttribute('aria-pressed', String(cs.every(c => c.mute))); }
   }
   if (has('project', 'clip', 'pattern', 'notes', 'side', 'sel')) {
@@ -154,9 +155,12 @@ for (const ev of ['click', 'change']) addEventListener(ev, e => { const b = e.ta
 const MOD = e => e.ctrlKey || e.metaKey;
 // the frame around the panel with the keyboard shows once the keyboard is used to get about (style.css)
 addEventListener('keydown', e => { if (/^(Tab|Arrow.*|[.,])$/.test(e.key)) document.body.classList.add('bykey'); }, true); addEventListener('pointerdown', () => document.body.classList.remove('bykey'), true);
+// somebody who pressed in a tool with a field and types means the field, not the song: letters are no commands there
+let pressed = null; addEventListener('pointerdown', e => { pressed = e.target.closest?.('#tool, #rail, #desk-words') || null; }, true); const FIELD = 'textarea, input[type=text], input[type=search]', beside = () => { const box = pressed && (pressed.id === 'desk-words' ? pressed : $('#tool')); return Boolean(box && !box.hidden && [...box.querySelectorAll(FIELD)].some(f => f.offsetParent)); };
 addEventListener('keydown', e => {
   if (e.defaultPrevented || $('dialog[open]') || (looking && (e.preventDefault(), true)) || !$('#menu').hidden) return; let el = document.activeElement; if (el?.tagName === 'BUTTON' && el !== held && /^( |Enter)$/.test(e.key)) { el.blur(); el = null; }   // pressed with the mouse, or put in the place of the one that was: the keys belong to the song
   const typing = el && (/^(text|number|search|textarea)$/.test(el.type) || el.isContentEditable), button = el && el.tagName === 'BUTTON', k = e.key, low = k.length === 1 ? k.toLowerCase() : k;
+  if (!typing && beside() && k.length === 1 && k !== ' ' && !MOD(e) && !e.altKey && !(app.takes?.open && /^[bc]$/.test(low))) return;
   if (typing && (/^F[5-9]$/.test(k) || (MOD(e) && !e.altKey && !e.shiftKey && /^[sr]$/.test(low))) && (low === 's' || hands.fl)) { e.preventDefault(); if (low !== 's') el.blur(); hands.key(e); return; }   // the browser would load the page anew and lose what is being written
   if (typing) { if (k === 'Escape') { if (el.id === 'tempo') el.value = app.project.bpm; if (el.id === 'loop-name') el.value = app.index.pats.get(S().pattern)?.name ?? ''; el.blur(); } return; } if (button && (k === 'Enter' || (k === ' ' && el.id !== 'play'))) return; if (el && el.type === 'range' && /^(Arrow|Home|End|Page)/.test(k)) return;
   if (el?.matches?.('select, summary, input[type=checkbox], input[type=radio], [role=log]') && (/^( |Enter|Arrow|Home|End|Page)/.test(k) || (el === held && el.tagName === 'SELECT' && k.length === 1 && !MOD(e)))) return;
