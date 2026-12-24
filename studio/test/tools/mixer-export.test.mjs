@@ -24,3 +24,6 @@ test('what a file cannot hold is said, and an untouched song says nothing', () =
   assert.deepEqual(mixerOnly(p), ['Bass: reverb', 'Drums: volume curve or fades', 'Whole mix: compressor']); assert.deepEqual(mixerOnly(p, { notes: true }), ['Bass: reverb', 'Drums: volume curve or fades', 'Whole mix: compressor']); assert.match(sonicPi(p), /# Only in the studio .*: Bass: reverb\n/);
 });
 test('a zip as a blob is the same archive', async () => { const f = [{ name: 'a.wav', data: Uint8Array.of(1, 2, 3) }, { name: 'ü.txt', data: 'x' }]; assert.deepEqual(new Uint8Array(await zipBlob(f).arrayBuffer()), zip(f)); assert.deepEqual(new Uint8Array(await zipBlob(f.map(x => ({ ...x, data: typeof x.data === 'string' ? x.data : stored(x.data) }))).arrayBuffer()), zip(f)); });
+test('nothing is cut off in a file: what goes over is turned down as a whole, what fits stays bit for bit', async () => {
+  const { fit } = await import('../../src/export/loudness.js'), a = Float32Array.from([0.2, -0.5, 0.99]), b = Float32Array.from([1.1, 0.55, -0.2]); fit([a]); assert.deepEqual([...a], [...Float32Array.from([0.2, -0.5, 0.99])]); fit([a, b]); assert.ok(Math.abs(b[0] - 0.98) < 1e-6 && Math.abs(a[0] / b[1] - 0.2 / 0.55) < 1e-6);
+});
