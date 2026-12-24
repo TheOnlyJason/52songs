@@ -1,0 +1,11 @@
+// words by hand: is there a way to write or change a sung word in the page? week 1, the hook line
+const { lab } = require('./lab.cjs');
+(async () => {
+  const l = await lab(), { page } = l; const spot = await page.evaluate(() => { const v = studio.views.song, t = 0, r = v.stick.getBoundingClientRect(); return { x: r.left + v.x(39 * 4 + 1), y: r.top + v.y(t) + 14 }; }); await page.mouse.dblclick(spot.x, spot.y); await page.waitForTimeout(600);
+  console.log('open:', await page.evaluate(() => studio.index.pats.get(studio.state.pattern)?.name)); const n = await page.evaluate(() => { const v = studio.views.notes, o = v.open, m = o.q.notes[0], r = v.stick.getBoundingClientRect(), row = v.rowOf(o, m); return { x: r.left + v.x(m.t) + 8, y: r.top + (v.y(row) + v.y(row + 1)) / 2, w: m.w, all: o.q.notes.map(x => x.w).join(' ') }; }); console.log('words on the notes:', n.all);
+  await page.mouse.click(n.x, n.y); await page.waitForTimeout(200); await page.mouse.click(n.x, n.y, { button: 'right' }); await page.waitForTimeout(400); console.log('menu of the note:', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#menu:not([hidden]) button')].map(b => b.innerText.replace(/\s+/g, ' '))))); await l.shot('words-1.png'); await page.keyboard.press('Escape'); await page.mouse.dblclick(n.x, n.y); await page.waitForTimeout(400); console.log('after a double click on the note: notes', await page.evaluate(() => studio.views.notes.open?.q.notes.length), 'dialog', await page.evaluate(() => document.querySelector('dialog[open]')?.innerText?.slice(0, 200) || 'none')); await page.evaluate(() => { while (studio.model.canUndo) studio.undo(); });
+  // in words, through the chat and at the spot
+  for (const w of ['change the words to "Three dots, same screen, no reply"', 'show me the lyrics']) { const r = await l.wish(w, { calls: [], answer: 'x' }); console.log(w, r ? '-> asked Claude' : '-> page'); }
+  // the instruments without words: what the lyrics of the whole song look like if one collects them
+  console.log((await page.evaluate(async () => { const S = await import('/score.js'); const p = studio.project, v = p.tracks[0].id; return p.sections.slice(1, 4).map(s => `${s.name}: ${S.wordsOf(S.sounding(p, v, s.t, s.t + s.len))}`); })).join('\n')); await l.close();
+})().catch(e => { console.error(e); process.exit(1); });
