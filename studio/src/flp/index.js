@@ -3,9 +3,10 @@ import { dialog } from '../ui.js';
 import { isSound, levelled, roleOf, take } from '../record/files.js';
 import { bring } from '../arrive.js';
 import { sized } from '../sized.js';
+import { MIX } from '../mixer/effects.js';
 
 const isFlp = f => /\.(flp|fsc)$/i.test(f.name || ''), isZip = f => /\.zip$/i.test(f.name || '') || /zip/.test(f.type || ''), LARGE = 300e6, KEY = '52songs-studio/flp';
-const GROUPS = [['same', 'Came over'], ['other', 'Became something else'], ['missing', 'Is missing']], el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
+const GROUPS = [['same', 'Came over'], ['other', 'Became something else'], ['missing', 'Is missing'], ['fx', 'In the mixer of FL Studio there was']], el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const WAY_OUT = 'In FL Studio choose File, Export, MIDI file, and drop that file here: its notes come over for certain';
 /** real files of versions 9, 11 and 20.8 were tried */
 export const untried = version => { const [a, b = 0] = String(version || '').split('.').map(Number); return a > 0 && !(a === 9 || a === 11 || a === 20 && b >= 8) ? `FL Studio ${a === 20 ? `20.${b}` : a}` : ''; };
@@ -65,7 +66,14 @@ class Projects {
   }
   act(r) {
     const { app } = this, t = r.track && app.index.tracks.get(r.track); if (t && r.channel !== undefined && t.kind !== 'audio') return { label: 'Another sound', run: () => { app.shell.go('rack'); app.rack.swap({ track: r.track, row: r.row ?? null, name: r.name, kind: r.row === undefined ? 'notes' : 'drum' }); } };
+    if (r.loops) return { label: 'Put it into the song', run: () => this.play(r) }; if (r.state === 'fx') { const id = r.track === 'mix' ? null : r.track; return id === undefined ? null : { label: 'Open its channel', run: () => { app.shell.go('mixer'); app.views.mixer?.choose(id && app.index.tracks.has(id) ? id : MIX, true); } }; }
     if (r.audio) return { label: 'Choose the file', run: () => this.find(r) }; if (r.muted) return { label: 'Turn them on', run: () => { if (app.edit('unmute blocks', p => ({ ...p, clips: p.clips.map(({ mute, ...c }) => c) }))) app.say('All blocks play now', { label: 'Undo', now: true, run: () => app.undo() }); } }; if (r.name === 'Volume and balance' || r.name === 'Automation') return { label: 'Open the mixer', run: () => app.shell.go('mixer') }; return null;
+  }
+  /** a pattern that was not in the playlist: at the end, as a part with its name */
+  async play(r) {
+    const { app } = this, { newSection } = await bring('rack/steps.js'), ids = r.loops.filter(id => app.index.pats.has(id)); if (!ids.length) return app.say(`"${r.name}" is no longer among the loops`); let at = 0;
+    if (!app.edit(`add ${r.name}`, p => { at = p.length; let q = newSection(p, p.sections.length - 1, Math.max(...ids.map(id => M.index(p).pats.get(id).len)), r.name.slice(0, 60)); for (const id of ids) [q] = M.addClip(q, id, at); return q; })) return;
+    app.do.song.once(); app.set({ panel: 'song' }); app.do.song.to(at); requestAnimationFrame(() => app.views.song.show?.(app.project.clips.filter(c => c.t >= at - 1e-3).map(c => c.id))); app.say(`"${r.name}" stands at the end now, from bar ${Math.round(at / app.project.bar) + 1}`, { label: 'Undo', now: true, run: () => app.undo() }, 9000);
   }
   find(r) { const { app } = this, f = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.wav,.mp3,.flac,.m4a,.ogg', hidden: true }); document.body.append(f); f.oncancel = () => f.remove(); f.onchange = async () => { const [file] = f.files, { week } = app.state; f.remove(); if (!file) return; try { const s = await take(file); if (app.state.week !== week) return; if (app.edit(`add "${r.name}"`, p => placed(p, s, r.audio))) { const told = this.told(); if (told) { const i = told.rows.findIndex(x => x.audio?.channel === r.audio.channel); if (i >= 0) { told.rows[i] = { state: 'same', name: r.name, text: file.name }; this.keep(told); } } app.say(`"${r.name}" is at its ${r.audio.at.length === 1 ? 'place' : 'places'}`); } } catch (e) { app.say(e.plain ? e.message : 'This file could not be read', null, 9000); } }; f.click(); }
 }

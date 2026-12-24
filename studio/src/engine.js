@@ -40,7 +40,7 @@ function needed(p) {
   if (!p.clips?.length) return null; if (!needs.has(p)) { const placed = new Set(p.clips.map(c => c.p)), loose = p.patterns.filter(q => !placed.has(q.id)).map(q => ({ id: `${q.id}@loose`, p: q.id, t: 0, len: q.len })), l = new Set(); for (const n of compile({ ...p, clips: [...p.clips, ...loose] }, { level: false, plain: true }).notes) for (const la of n.layers) if (typeof la.buf === 'string' && la.buf.includes('@') && !l.has(la.buf)) { const name = la.buf.slice(0, la.buf.lastIndexOf('@')); for (const b of besides(name, p.samples[name], la.buf)) l.add(b); } needs.set(p, l); } return needs.get(p);
 }
 // after the engine has set its clock its figure shoots up to 45 ms too high and comes down again: until two in a row agree, only a large error counts. An error below HEARD is left alone, and the figure is no exacter than SLIP
-const CALM = 700, LARGE = 0.06, EVEN = 0.004, STILL = 350, HEARD = 0.01, SLIP = 0.005, STALE = 400;
+const CALM = 700, LARGE = 0.06, EVEN = 0.004, STILL = 350, HEARD = 0.01, SLIP = 0.005, STALE = 400, CREEP = 2e-6;
 const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_channel', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', 'studio_time'];
 
 // for echoes and rooms, in KB. A phone closes a page that asks for too much
@@ -130,10 +130,11 @@ export class Engine {
     // sound is computed in bursts of one buffer, so that the engine is a fifth of it ahead when all is well
     const off = m.clockDriftUs / 1e6 - 0.2 * (this.ctx.baseLatency || 0), d = Math.abs(off); if (off !== this.figure) { this.even = Math.abs(off - this.figure) < EVEN; this.figure = off; }
     if (!(Math.abs(off - this.stood) < EVEN)) { this.stood = off; this.still = t; }
-    const was = this.early, to = d < (was ? HEARD / 2 : this.even && t - this.anchored > CALM ? HEARD : LARGE) ? 0 : Math.abs(off - was) > SLIP ? off : was; if (this.anchored > this.since || Math.abs(to - was) > LARGE) this.early = to;
+    const calm = this.even && t - this.anchored > CALM; if (this.anchored <= this.since && calm) { this.apart ??= off - this.early; const by = off - this.apart - this.early, most = CREEP * Math.min(t - (this.crept ?? t), 1000); this.crept = t; this.early = Math.abs(by) > LARGE ? off - this.apart : this.early + Math.min(Math.max(by, -most), most); return; }
+    const was = this.early, to = d < (was ? HEARD / 2 : calm ? HEARD : LARGE) ? 0 : Math.abs(off - was) > SLIP ? off : was; if (this.anchored > this.since || Math.abs(to - was) > LARGE) this.early = to;
   }
-  /** While a song plays, what is made up for stays as it was at the first note. A change is heard as a stumble, and a recording that sounds already would lie beside the band until it ends. It gives way only when the engine has set its clock anew, or is far off */
-  hold() { this.since = performance.now(); }
+  /** While a song plays, it stays as far beside the clock as it was at the first note: a correction would be heard as a stumble. But the engine's own error goes on shrinking, a hundredth of a second in ten, and has to be followed, no faster than that (CREEP: seconds in a millisecond), for on a busy computer the figure jumps by itself: or the band slides beside a recording that sounds already or is just being made. It gives way only when the engine has set its clock anew */
+  hold() { this.since = performance.now(); this.apart = this.crept = undefined; }
   free() { this.since = -Infinity; }
   /** Where a microphone is turned on, some devices stop the sound for a moment, and the engine's error then moves for a second or two. What must lie exactly beside what comes later (the marks of a recording) waits until it stands still, which it does already nearly always; `most`: ms after which it goes on all the same */
   async steady(most = 3000) {

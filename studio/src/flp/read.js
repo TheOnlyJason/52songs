@@ -1,7 +1,7 @@
 // An FL Studio project (.flp) or score (.fsc): a short head, then a row of events: one byte says what, below 64 one byte follows, below 128 two, below 192 four, above that a counted number.
 const E = {
   meterBeats: 17, meterUnit: 18, swing: 11, on: 0, kind: 21, insert: 22, channel: 64, pattern: 65, oldTempo: 66, step: 91, color: 128, root: 135, markerAt: 148, insertColor: 149, patternColor: 150, tempo: 156,
-  oldName: 192, patternName: 193, title: 194, sample: 196, version: 199, plugin: 201, name: 203, insertName: 204, markerName: 205, genre: 206, author: 207, levels: 219, notes: 224, mixer: 225, playlist: 233, routes: 235, insertFlags: 236, track: 238, trackName: 239,
+  oldName: 192, patternName: 193, title: 194, sample: 196, version: 199, plugin: 201, name: 203, insertName: 204, markerName: 205, genre: 206, author: 207, levels: 219, notes: 224, mixer: 225, playlist: 233, routes: 235, insertFlags: 236, slot: 98, track: 238, trackName: 239,
 };
 const KNOWN = new Set(Object.values(E)), KINDS = { 0: 'sampler', 2: 'plugin', 3: 'layer', 4: 'plugin', 5: 'automation' };
 /** centre and usual value of FL's own scales */
@@ -20,7 +20,7 @@ export function readFlp(buffer) {
   const b = new Uint8Array(buffer), v = new DataView(b.buffer, b.byteOffset, b.length), tag = o => String.fromCharCode(...b.subarray(o, o + 4)); if (b.length < 22 || tag(0) !== 'FLhd') throw new NoProject('This is no FL Studio file');
   const head = v.getUint32(4, true), format = v.getInt16(8, true), ppq = v.getUint16(12, true); let o = 8 + head; while (o + 8 <= b.length && tag(o) !== 'FLdt') o += 8 + v.getUint32(o + 4, true); if (o + 8 > b.length || !ppq) throw new NoProject('This FL Studio file is damaged: its contents are missing');
   const said = v.getUint32(o + 4, true), end = Math.min(o + 8 + said, b.length), out = { score: format === 0x10, version: '', ppq, bpm: null, title: '', author: '', genre: '', meter: null, swing: 0, channels: [], patterns: [], blocks: [], tracks: [], inserts: [], markers: [], events: 0, unknown: new Map(), odd: [], cut: o + 8 + said > b.length }; o += 8;
-  const channels = new Map(), patterns = new Map(), inserts = new Map(), channelOf = id => { if (!channels.has(id)) channels.set(id, { id, name: '', plugin: '', sample: '', color: null, kind: 'sampler', on: true, vol: 1, pan: 0, insert: null, root: null }); return channels.get(id); }, patternOf = id => { if (!patterns.has(id)) patterns.set(id, { id, name: '', color: null, notes: [] }); return patterns.get(id); }, insertOf = id => { if (!inserts.has(id)) inserts.set(id, { id, name: '', vol: 1, pan: 0 }); return inserts.get(id); };
+  const channels = new Map(), patterns = new Map(), inserts = new Map(), channelOf = id => { if (!channels.has(id)) channels.set(id, { id, name: '', plugin: '', sample: '', color: null, kind: 'sampler', on: true, vol: 1, pan: 0, insert: null, root: null }); return channels.get(id); }, patternOf = id => { if (!patterns.has(id)) patterns.set(id, { id, name: '', color: null, notes: [] }); return patterns.get(id); }, insertOf = id => { if (!inserts.has(id)) inserts.set(id, { id, name: '', vol: 1, pan: 0, effects: [] }); return inserts.get(id); };
   const words = d => (!out.version || newer(out.version, 11, 5) ? wide : latin).decode(d).replace(/\0.*$/s, '').trim().slice(0, 200);   // two bytes per letter from version 11.5 on
   let channel = null, pattern = null, marker = null, insert = null, called = '', tracks = 0, coarse = null, playlist = null;
   const notes = d => { if (!pattern && out.score) pattern = patternOf(1); if (!pattern) return void out.odd.push('notes without a pattern'); if (d.length % NOTE) out.odd.push('notes of an unknown length'); const w = new DataView(d.buffer, d.byteOffset, d.length); for (let k = 0; k + NOTE <= d.length; k += NOTE) pattern.notes.push({ t: tidy(w.getUint32(k, true) / ppq), l: tidy(w.getUint32(k + 8, true) / ppq), n: w.getUint16(k + 12, true), v: d[k + 21] / 100, p: tidy(clamp((d[k + 20] - 64) / 64, -1, 1)), channel: w.getUint16(k + 6, true), slide: Boolean(w.getUint16(k + 4, true) & SLIDE), color: d[k + 19] & 15, fine: d[k + 16] ? (d[k + 16] - 120) / 10 : 0 }); };
@@ -36,8 +36,8 @@ export function readFlp(buffer) {
       case E.insert: if (channel) channel.insert = n < 128 ? n : null; break;
       case E.color: if (channel) channel.color = hex(n); break;
       case E.root: if (channel) channel.root = n; break;
-      case E.plugin: if (channel && insert === null) channel.plugin = words(d); break;
-      case E.oldName: case E.name: if (channel && insert === null) channel.name = words(d) || channel.name; break;
+      case E.plugin: if (insert !== null) insertOf(insert).effects.push({ plugin: words(d), name: '' }); else if (channel) channel.plugin = words(d); break;   // in the mixer a slot without an effect has no such line
+      case E.oldName: case E.name: if (insert !== null) { const last = insertOf(insert).effects.at(-1); if (last && id === E.name) last.name = words(d); } else if (channel) channel.name = words(d) || channel.name; break;
       case E.sample: if (channel && insert === null) channel.sample = words(d); break;
       case E.levels: if (channel && insert === null && d.length >= 8) { const w = new DataView(d.buffer, d.byteOffset, d.length); channel.pan = tidy(clamp((w.getInt32(0, true) - MIDDLE) / MIDDLE, -1, 1)); channel.vol = tidy(clamp(w.getInt32(4, true) / LEVEL, 0, 2)); } break;
       case E.notes: notes(d); break;

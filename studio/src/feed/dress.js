@@ -4,7 +4,7 @@ import { facts } from '../brain/facts.js';
 import { addPart, keyFor, stylesFor } from '../ghost/compose.js';
 import { chordsOf } from '../brain/harmony.js';
 import { besideVoice, silent } from '../ghost/next.js';
-import { roomed } from '../mixer/places.js';
+import { ownRoom, roomed } from '../mixer/places.js';
 import { addClip, addPattern, index, lengthOf, prepare, removeClips, removeTrack, round, setNotes } from '../model.js';
 import { STYLES as BANDS } from '../players/drummers.js';
 import { STYLES } from '../rack/styles.js';
@@ -60,9 +60,9 @@ export function agreeing(p, tune, ids, base = () => 0) {
 }
 // dB, measured with two tunes on two instruments in every style: a tune in a style is as loud as the beats of that style (mean of three)
 export const EVEN = { trap: 0.55, lofi: 0.95, rnb: 1.9, drill: 1.05, reggaeton: 1.3, ballad: 1.35, dnb: 0.55, amapiano: 2.4, pop: 1.2, house: 1.9, boombap: 1.6, afro: 2.5, poppunk: 1.6, synthwave: 1.25, disco: 1.7, folk: 1.75 };
-/** a style is also how its band plays and the room it plays in. What somebody tapped as their own feel stays */
+/** A style is also how its band plays and the room it plays in. A room and a dial that the person has set, and what they tapped as their own feel, stay */
 export function played(p, look) {
-  const own = p.feel?.own, { mix, ...rest } = p, { room, ...desk } = mix || {}; return roomed({ ...rest, ...(Object.keys(desk).length ? { mix: desk } : {}), feel: { by: BANDS[look.id]?.[1] ?? 2, style: look.id, ...(own ? { own } : {}) } }, look.id);
+  const f = p.feel, own = f?.own, usual = id => BANDS[id]?.[1] ?? 2, by = f && f.by !== usual(f.style) ? f.by : usual(look.id), { mix, ...rest } = p, { room, ...others } = mix || {}, desk = ownRoom(p) ? mix : others; return roomed({ ...rest, ...(Object.keys(desk).length ? { mix: desk } : {}), feel: { by, style: look.id, ...(own ? { own } : {}) } }, look.id);
 }
 export function dress(base, look, way = 0, tune = null) {
   let p = { ...tune?.voice ? besideVoice(base, tune.notes) : base, genre: look.genre }; for (const part of PARTS) { const r = addPart(p, part, { from: 0, to: base.length, way, look: look.id }); if (r) p = r.project; }
