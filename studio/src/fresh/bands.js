@@ -4,7 +4,7 @@ import { BAND_LEVELS } from './band-levels.js';
 export const MINOR = { trap: 0.9, pop: 0.35, lofi: 0.5, house: 0.75, rnb: 0.6, boombap: 0.8, drill: 1, afro: 0.7, reggaeton: 0.8, poppunk: 0.2, ballad: 0.45, synthwave: 0.75, dnb: 0.8, disco: 0.65, amapiano: 0.8, folk: 0.3 };
 
 const lead = (name, voice) => ({ name, voice, role: 'lead', tune: true }), answer = (name, voice) => ({ name, voice, role: 'backing', answer: true }), LATE = ['-:4', '-:4', '-:4', '-:4'];
-/** other bands for a style than the one it was written with: who plays, in which figures, on which drums, how fast. A listener should hear another room. `figures` are ways to play the same part, one is chosen for a song */
+/** other bands for a style than the one it was written with: who plays, in which figures, on which drums, how fast. A listener should hear another room. `figures` are ways to play the same part, one is chosen for a song; `deep` plays a tune that goes too low for the instrument, this much louder or softer */
 export const BANDS = {
   rnb: [
     { id: 'organ', bpm: [64, 78], kit: { Kick: 'live-dusty-kick', Snap: 'live-dusty-stick', Hat: 'live-dusty-hat' }, parts: [
@@ -21,7 +21,7 @@ export const BANDS = {
       answer('Cello', 'real-cello')] },
     { id: 'nylon', bpm: [66, 80], kit: { Kick: 'kick-trap', Snap: 'rim-click', Snare: 'clap-tight', Hat: 'hat-trap', Shaker: 'live-hand-shaker' }, parts: [
       { name: 'Deep bass', voice: 'sub808', role: 'bass', figures: [['r:2.5 -:.5 r:.5 n:.5', 'r:3.5 -:.5'], ['r:1.5 -:1 8:.5 r:1', 'r:3 -:1']], verse: ['r:3.5 -:.5', '-:4'], low: 29, high: 40 },
-      lead('Flute', 'real-flute'),
+      { ...lead('Flute', 'real-flute'), deep: ['real-pan-flute', 0.77] },
       { name: 'Nylon guitar', voice: 'real-nylon', role: 'chords', figures: [["1:.5 3':.5 4':.5 2':.5 3':.5 4':.5 2':1", "1:.5 3':.5 2':.5 4':1 3':.5 2':1"], ["1:.75 2':.75 3':.5 4':1 3':1", "1:.75 2':.75 4':.5 3':2"]], verse: ["1:1 3':1 2':2", "1:1 2':1 4':2"], low: 52, high: 72, voices: 4 },
       answer('Kalimba', 'real-kalimba')] },
   ],
