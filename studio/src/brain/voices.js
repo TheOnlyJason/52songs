@@ -11,7 +11,7 @@ function pitches(notes) {
 const named = (tonic, mode) => simpleKey(`${(/^(minor|dorian|phrygian|harmonic minor)$/.test(mode) ? SHARPS : FLATS)[mod(tonic)]} ${mode}`);
 /** {key, by: semitones the voice lies above the song} when it is clearly in another key, else null. The judgement is that of Pitch and time, so that both say the same. notes: [{a, b: seconds, n: pitch}] */
 export function sungApart(notes, name) {
-  const seconds = notes.reduce((s, m) => s + m.b - m.a, 0); if (notes.length < LEAST_NOTES || seconds < LEAST_SECONDS) return null; const key = parseKey(name), by = foreign(notes, key); return by ? { by, key: named(key.tonic + by, name.trim().replace(/^\S+\s*/, '') || 'major') } : null;
+  const seconds = notes.reduce((s, m) => s + m.b - m.a, 0); if (notes.length < LEAST_NOTES || seconds < LEAST_SECONDS) return null; const other = foreign(notes, parseKey(name)); return other ? { by: other.by, key: other.name } : null;
 }
 /** The key of a tune that is sung with nothing around it, or null when it could be several that differ in their notes. */
 export function keyOfTune(notes) {
