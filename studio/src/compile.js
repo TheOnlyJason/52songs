@@ -181,7 +181,7 @@ export function compile(project, opts = {}) {
         if (note.t > p.len - EPS || rel < -EPS || rel > c.len - EPS || t > to - EPS) continue;
         const unit = c.bus ? c.bus[note.b || 0] ?? -1 : -1; if (t + note.l > stop + EPS) note = { ...note, l: Math.max(stop - t, 0.05) };
         const hand = hands?.(track, p, source, t), at = hand ? Math.min(Math.max(t + hand.d, 0), Math.max(to - 2e-3, t)) : t, gone = opts.on ? at < from - EPS : t < from - EPS; if (hand) note = { ...note, v: M4((note.v ?? 1) * hand.v) };
-        const sound = () => { const x = noteLayers(project, track, hand?.n ? { ...note, n: note.n + hand.n } : note, { gain: c.g ?? 1, shift, turn: turn?.(c, source, k), written: source.v ?? 1 }); if (hand) coloured(x.layers, hand, source.v ?? 1); return x; }, about = { track: track.id, unit, clip: c.id, note, n: note.n + shift, run, on: t };
+        const sound = () => { const x = noteLayers(project, track, hand?.n ? { ...note, n: note.n + hand.n } : note, { gain: c.g ?? 1, shift, turn: turn?.(c, source, k), written: (source.v ?? 1) * (source.h ?? 1) }); if (hand) coloured(x.layers, hand, source.v ?? 1); return x; }, about = { track: track.id, unit, clip: c.id, note, n: note.n + shift, run, on: t };
         if (gone) {
           const whole = opts.chase && at + note.l > from + LATE && sound(), late = whole && chased(whole, Math.max(from - at, 0) * spb, spb);
           if (late) notes.push({ t: from, end: from + late.end / spb, layers: late.layers, ...about, was: { t: at, layers: whole.layers } }); else if (opts.on && at > from - REACH) { const { layers, end } = sound(); notes.push({ t: from, end: from + end / spb, layers, ...about, edge: true }); }

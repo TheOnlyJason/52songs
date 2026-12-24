@@ -37,7 +37,9 @@ function heads(q, t, ms) {
   const kept = chords.get(q); if (kept?.ms === ms) return kept.out; const out = new Map(), last = new Map(); for (const n of [...q.notes].sort((a, b) => a.t - b.t)) { const row = t.kind === 'drums' ? t.voices[n.x || 0]?.row ?? 0 : 0, h = last.get(row); if (h && n.t - h.t < GROUP * ms) out.set(n, { t: h.t, even: n.t === h.t, size: ++h.size, of: h }); else { const g = { t: n.t, size: 1 }; last.set(row, g); out.set(n, { t: n.t, even: true, of: g }); } } chords.set(q, { ms, out }); return out;
 }
 
-const SIX = [0, 1, 2, 1, 2, 3], usual = n => Math.abs((n.v ?? 1) - 1) < 1e-3;
+const SIX = [0, 1, 2, 1, 2, 3], plain = new WeakMap();
+// The Arranger writes the level of a quiet section into its notes: the usual strength is the one most notes of the loop have, not 1.
+const strength = q => { if (!plain.has(q)) { const n = new Map(); for (const m of q.notes) { const v = Math.round((m.v ?? 1) * 1000); n.set(v, (n.get(v) || 0) + 1); } plain.set(q, [...n].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] / 1000 || 1); } return plain.get(q); }, usual = (n, q) => Math.abs((n.v ?? 1) / strength(q) - 1) < 2e-3;
 /** the four places of a beat that the tables know */
 const placeOf = (beat, six) => six ? SIX[Math.round(mod(beat, 1) * 6) % 6] : Math.round(mod(beat, 1) * 4) % 4;
 
@@ -52,12 +54,12 @@ export function player(p) {
   const step = beat => mod(Math.round(mod(beat, p.bar) * (six ? 6 : 4)), Math.round(p.bar * (six ? 6 : 4)));
   const accent = (w, beat) => own ? own.db[step(beat) % own.db.length] || 0 : w.at ? w.at[1][placeOf(beat, six)] : 0;
   /** accents must not make a part louder or softer as a whole */
-  const middle = (w, q, t, row) => { let by = evened.get(q); if (!by) evened.set(q, by = new Map()); if (!by.has(row)) { const l = q.notes.filter(n => usual(n) && (t.kind !== 'drums' || (t.voices[n.x || 0]?.row ?? 0) === row)); by.set(row, l.length ? 10 * Math.log10(l.reduce((s, n) => s + 10 ** (accent(w, straight(p, n.t)) / 10), 0) / l.length) : 0); } return by.get(row); };
+  const middle = (w, q, t, row) => { let by = evened.get(q); if (!by) evened.set(q, by = new Map()); if (!by.has(row)) { const l = q.notes.filter(n => usual(n, q) && (t.kind !== 'drums' || (t.voices[n.x || 0]?.row ?? 0) === row)); by.set(row, l.length ? 10 * Math.log10(l.reduce((s, n) => s + 10 ** (accent(w, straight(p, n.t)) / 10), 0) / l.length) : 0); } return by.get(row); };
   return (t, q, note, beat) => {
     const row = t.kind === 'drums' ? t.voices[note.x || 0]?.row ?? 0 : 0, w = seats(t, row); if (!w) return null; const g = heads(q, t, ms).get(note) || { t: note.t, even: true, of: { size: 1 } }, line = straight(p, g.t), b = beat - note.t + line, k = Math.round(b * GRID), off = Math.abs(line * GRID - Math.round(line * GRID)) / GRID / ms > OFF_LINE, { h } = w;
     const shared = w.quiet ? 0 : 0.86 * together(k / GRID) + (off ? 0 : 0.6 * bell(w.seat, k, TIME)), late = off ? 0 : (h.late || 0) + (own ? (h.as ? own.at[h.as] ?? 0 : 0) + (own.ms[step(b) % own.ms.length] || 0) : w.quiet ? 0 : w.at ? w.at[0][placeOf(b, six)] : 0);
     const finger = h.strum && g.even && g.of.size > 1 ? hash(w.own, k, FINGER + note.n * 8) / 4294967296 * h.strum : 0, d = clamp((shared * h.loose * (own ? own.loose : 1) + finger) * stop.loose + late * stop.late, -most / ms, most / ms) * ms;
-    const force = bell(w.own, k, FORCE) * h.level + (h.each ? bell(w.own, k, FORCE + note.n * 8) * h.each : 0) + 0.45 * wander(k / GRID, p.bar, w.own, PHRASE), dB = clamp((force + (usual(note) ? accent(w, b) - middle(w, q, t, row) : 0)) * stop.level, -9, 4);
+    const force = bell(w.own, k, FORCE) * h.level + (h.each ? bell(w.own, k, FORCE + note.n * 8) * h.each : 0) + 0.45 * wander(k / GRID, p.bar, w.own, PHRASE), dB = clamp((force + (usual(note, q) ? accent(w, b) - middle(w, q, t, row) : 0)) * stop.level, -9, 4);
     return { d, dB, v: 10 ** (dB / 20), n: h.tune && t.kind === 'drums' ? bell(w.own, k, TUNE) * h.tune * Math.min(stop.level, 1) : 0, dull: h.dull || 0 };
   };
 }
