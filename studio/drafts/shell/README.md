@@ -4,7 +4,7 @@
 
 | | what cost most | what was done | pictures |
 |---|---|---|---|
-| 1 | The start: 25 choices of the same weight from edge to edge, the lower half of a large window empty, a second orange button (Play, for a song that is somebody else's), "My version / Original" before there is a version | seven styles and "More styles", larger; the ways to begin below them in four columns, all in sight; nothing wider than 1120 px; "Hum it" is the only orange button, "My 52 songs" stands beside it and names the next week that waits (the picture at 1920 is from before that) | `1-start-*` |
+| 1 | The start: 25 choices of the same weight from edge to edge, the lower half of a large window empty, a second orange button (Play, for a song that is somebody else's), "My version / Original" before there is a version | six styles, "Empty" for those who begin with an empty pattern, and "More styles", larger; the ways to begin below them in four columns, all in sight; nothing wider than 1120 px; "Hum it" is the only orange button, "My 52 songs" stands beside it and names the next week that waits (the picture at 1920 is from before that) | `1-start-*` |
 | 2 | Two questions at once: "Keep it?" in green and "Next: Build" in orange below it | the next step stands there without colour until the change is answered | `2-one-question` |
 | 3 | Orange everywhere: Repeat, Follow, Behind and Draw were as loud as the button to press next | what is only switched on is dark with an orange sign | `3-orange` |
 | 4 | The lowest tool (Clip) was cut off as soon as the line "Next" came, also at 1440x900; at 1200x800 the strip jumped from one column to two after the first style | the buttons give way down to 44 px before a second column is needed | `4-strip` |
