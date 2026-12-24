@@ -66,3 +66,17 @@ with the last bars again, and with chance: chord fit, rhythm, rubbing, range, re
 Nobody can listen here: the numbers say that an idea fits, not that it is liked.
 
 `node test/tools/next-sheets.mjs FOLDER [SEED] [styles]` writes whole songs made with Next (from seven beginnings, or with `styles` from new songs of the Channel Rack) and the two finished ones as note sheets in random order, and prints which is which and the question for a blind reader. A reader is a fresh agent that sees only the folder; compare averages, one reader is off by half a point easily.
+
+## What follows from an edit
+
+After an edit by hand, or a change by Claude that was kept, the line Next shows what else would change with it. Tab does it and goes to the next place, Shift Tab does all of them, H plays it first, Esc lets it be. After two refusals in a row it is quiet; "Show what follows from an edit" in the Ghostwriter menu switches it on again. A chain of Tabs is one step to undo. Only in songs that have sections.
+
+- `ripple.js` (pure) compares the song before the edit with the song now, bar by bar **as it sounds**, so it does not matter in which loop, copy or cut block something was changed. `ripples(was, now, {track, refused})` gives the offers.
+  - `twin`: a bar of the same instrument that was exactly the same before. A bar repeated by its neighbour (a plain beat) is only offered at the same place of the other phrases: a fill belongs there. A note that went over a bar line belongs to both bars.
+  - `figure`: the same figure from another step of the key. Shift Tab leaves these out, they are a guess.
+  - `chord`: the bass, or an instrument with chords, went to another chord of the key; the others follow (`moved()` in `compose.js`), long notes of the tune that would rub go to the nearest note of the chord. Offered only when the bar then has one chord in all instruments and `checks()` finds nothing new.
+- `rewrite()` changes a loop itself when every place that plays these beats is meant, otherwise it puts a block of its own there. In a hook in a higher key the change goes along.
+- `follow.js` holds the song from before the first edit; every offer is worked out from there. It marks the place on the timeline and draws the change into the notes.
+- `node test/tools/ripple-measure.mjs [EDITS]` measures how often the first offer is right: single edits in 18 songs, and changes of the bass as in the tester's follow.mjs.
+
+While a whole song is only heard, `preview.js` draws it over the timeline, with the playhead.

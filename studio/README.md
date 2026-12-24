@@ -83,8 +83,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing. In a note that is too short for its
   sound the release gives way first, then an attack longer than 0.1 beat, so that the note still ends where it is drawn. A reversed
   sample (`rate` below 0) that is the first layer leads to a beat: at a slower tempo it starts later and ends on the same beat.
-- **note** `{t, n, l, v?, x?, b?, w?, s?, br?, sp?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
-  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`), a sung line begins here, a note that only a syllable needed (`src/words/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
+- **note** `{t, n, l, v?, x?, b?, w?, s?, p?, br?, sp?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
+  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`), side (-1 left to 1 right, on top of the side of its sound; `sided()` in `model.js` writes such notes as sounds of their own, for what knows no sides of notes), `br` a sung line begins here, `sp` a note that only a syllable needed (`src/words/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
 - **clip**: `off` = where in the loop it starts; longer than its loop = the loop repeats; `g` level, `tr` semitones;
   `bus: [effect unit for each slot, -1 = dry]`. Written by the page only: `w` = beats that had passed since its timed effect began, so that a
@@ -143,6 +143,9 @@ the tool at the side is kept by `shell.js`. Tests open the page as somebody who 
 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
+
+**Nothing moves under the hand.** What comes up by itself lies over the page and takes no place in it: the bar of a change (`#take`) stands at the lower edge above the line of the next step, grows upwards, keeps its
+buttons where they are, and takes no press for its first half second (`shell.settle`). Where it stands is in `style.css`, how it looks inside in `takes/style.css`; `test/tools/stays.cjs` compares the places of everything before, while and after.
 
 **Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
 
