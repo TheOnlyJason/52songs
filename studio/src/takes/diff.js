@@ -3,7 +3,9 @@ import { index } from '../model.js';
 import { curved } from './pieces.js';
 import { all as effects } from '../times.js';
 
-const EPS = 1e-4, known = fn => { const m = new WeakMap(); return p => { if (!m.has(p)) m.set(p, fn(p)); return m.get(p); }; };
+const EPS = 1e-4;
+// only of the last songs: Undo keeps hundreds of them, and what is worked out from one is larger than itself
+const known = fn => { let l = []; return p => { let x = l.find(o => o.p === p); if (!x) l = [x = { p, is: fn(p) }, ...l].slice(0, 8); return x.is; }; };
 export const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 const name = s => `${s.i}/${s.k || 0}`;
