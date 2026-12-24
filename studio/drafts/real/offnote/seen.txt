@@ -1,0 +1,14 @@
+Melody, bars 25–32
+
+something sounds off in the chorus, can you find it and fix it?
+
+The likeliest cause is in the second bar of each chorus, where the tune held an F over a C chord and rubbed against the E in the piano and pad. It now lands on E in bars 26 and 42, and on F in bar 62, which is the same move in the higher key.
+
+Fixed a rubbing tune note in the choruses
+Melody, bars 26, 42, 62: 3 notes changed
+
+Compare it, keep it or take it back in the bar above.
+
+It still sounds off
+Put the old note back
+Make the chorus hit harder

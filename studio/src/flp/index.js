@@ -1,6 +1,7 @@
 import * as M from '../model.js';
 import { dialog } from '../ui.js';
 import { isSound, levelled, roleOf, take } from '../record/files.js';
+import { bring } from '../arrive.js';
 
 const isFlp = f => /\.(flp|fsc)$/i.test(f.name || ''), isZip = f => /\.zip$/i.test(f.name || '') || /zip/.test(f.type || ''), LARGE = 300e6, KEY = '52songs-studio/flp';
 const GROUPS = [['same', 'Came over'], ['other', 'Became something else'], ['missing', 'Is missing']], el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
@@ -21,8 +22,8 @@ class Projects {
   async open(file, where) {
     const { app } = this; if (this.busy) return app.say('One moment: the project before this one is still being read'); this.busy = true; app.say(`Reading "${file.name}"`, null, 0);
     try {
-      if (file.size > LARGE) throw plain(`"${file.name}" is larger than 300 MB`); const buffer = await file.arrayBuffer(), [{ readFlp }, { songOf, scoreOf }] = await Promise.all([import('./read.js'), import('./song.js')]); let bytes = buffer, name = file.name, beside = [];
-      if (isZip(file)) { const { unzip } = await import('./unzip.js'), all = unzip(buffer), project = all.filter(f => /\.flp$/i.test(f.name)).sort((a, b) => /backup|autosave|overwritten/i.test(a.name) - /backup|autosave|overwritten/i.test(b.name) || b.size - a.size)[0]; beside = all.filter(f => isSound({ name: f.name, type: '' })); if (!project) return beside.length && this.files ? await this.loose(beside, where) : app.say(`There is no FL Studio project in "${file.name}"`, null, 9000); bytes = await project.bytes(); name = project.name.split('/').pop(); }
+      if (file.size > LARGE) throw plain(`"${file.name}" is larger than 300 MB`); const buffer = await file.arrayBuffer(), [{ readFlp }, { songOf, scoreOf }] = await Promise.all([bring('flp/read.js'), bring('flp/song.js')]); let bytes = buffer, name = file.name, beside = [];
+      if (isZip(file)) { const { unzip } = await bring('flp/unzip.js'), all = unzip(buffer), project = all.filter(f => /\.flp$/i.test(f.name)).sort((a, b) => /backup|autosave|overwritten/i.test(a.name) - /backup|autosave|overwritten/i.test(b.name) || b.size - a.size)[0]; beside = all.filter(f => isSound({ name: f.name, type: '' })); if (!project) return beside.length && this.files ? await this.loose(beside, where) : app.say(`There is no FL Studio project in "${file.name}"`, null, 9000); bytes = await project.bytes(); name = project.name.split('/').pop(); }
       const flp = readFlp(bytes); if (flp.cut && !flp.patterns.some(q => q.notes.length)) throw plain(`"${name}" is damaged: it breaks off before its first notes. ${WAY_OUT}`); await app.sounds.ready; if (flp.score || /\.fsc$/i.test(name)) return this.score(scoreOf(flp), name); return await this.song(flp, name.replace(/\.\w+$/, ''), beside, songOf);
     } catch (e) { const known = e.plain || e.constructor.name === 'NoProject' || /^This (ZIP|FL)/.test(e.message); if (!known) console.error(e); app.say(known ? e.message : `"${file.name}" could not be opened. Not every version of FL Studio has been tried here. ${WAY_OUT}`, null, 15000); return null; } finally { this.busy = false; }
   }
@@ -47,7 +48,7 @@ class Projects {
       if (r.audio) { const s = await take(await from.file()); if (app.state.week !== week || !app.edit(`add "${r.name}"`, p => placed(p, s, r.audio))) return; delete r.audio; } else { const s = await this.mine(path, from), t = app.index.tracks.get(r.track); if (!t || app.state.week !== week) continue; if (!app.edit(`${r.name}: its own sample`, p => app.sounds.put(p, r.track, s.id, r.row === undefined ? {} : { row: r.row })[0])) return; delete r.sample; } r.state = 'same'; r.text = 'Plays with its own sample'; found++; } catch (e) { console.warn(path, e); } }
     this.keep(told); app.say(found ? `${found} of its own ${found === 1 ? 'sample' : 'samples'} found` : 'None of its samples are in this folder. FL Studio\'s own sounds are in the folder of FL Studio itself', null, 9000); this.table(told);
   }
-  async fresh() { const { newId } = await import('../rack/songs.js'); return newId(); }
+  async fresh() { const { newId } = await bring('rack/songs.js'); return newId(); }
 
   score(s, name) {
     const { app } = this, q = app.index?.pats.get(app.state.pattern), t = q && app.index.tracks.get(q.track); if (!s?.notes.length) return app.say(`There are no notes in "${name}"`, null, 9000); if (!t || t.kind !== 'notes') return app.say('A score has notes for one instrument: choose a block of that instrument first', null, 9000);

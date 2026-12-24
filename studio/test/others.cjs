@@ -40,9 +40,9 @@ const HELP = () => {
     note: i => { const v = notes(), o = v.open, m = o.q.notes.find(q => q.i === i); return at(v, v.x(m.t) + m.l * v.zx * 0.4, v.y(v.rowOf(o, m)) + v.rowH / 2); }, open: () => notes().open.q };
 };
 
-async function run(main, { fresh = false } = {}) {
+async function run(main, { fresh = false, missing = [] } = {}) {
   try {
-    const { srv, url } = await serve([], true, fresh), b = await browser(1200, 800); console.log(kind, b.capabilities.browserVersion); await b.go(url);
+    const { srv, url } = await serve(missing, true, fresh), b = await browser(1200, 800); console.log(kind, b.capabilities.browserVersion); await b.go(url);
     const booted = async () => { const ok = await b.until(() => window.studio?.booted, 20000); await b.js(HELP); return ok; };
     await main(b, booted, url); const wrong = await b.js(() => window.wrong); check('no page errors', !wrong.length, wrong); if (bad) await b.shot(path.join(__dirname, `out/${kind}.png`)).catch(() => {}); await b.close(); srv.close();
   } catch (e) { bad++; console.log('FAIL', e.message); }

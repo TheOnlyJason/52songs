@@ -7,13 +7,16 @@ import { loopOf } from './carry.js';
 export const WORDS = { look: 'Looking for it', here: 'In this browser', alone: 'In this browser only', going: 'Being saved with the song', page: 'Saved with the song', coming: 'On its way to this browser', missing: 'Not found', offline: 'Not here yet: the page does not answer. It is looked for again', loose: 'Not kept: it is gone when you close this page', full: 'Only in this browser: the page has no more room', failed: 'Only in this browser for now' };
 export class Keep {
   constructor(app) {
-    Object.assign(this, { app, is: new Map(), slow: new Set(), subs: new Set(), line: Promise.resolve(), told: new Set(), assets: Promise.resolve(window.claude?.use?.('assets')).catch(() => null).then(a => a || null) });
-    const soon = () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.look(), 300); }; soon(); app.on(what => { if (what.has('project') || what.has('week')) soon(); }); const once = () => { for (const [src, s] of this.is) if (/failed|offline/.test(s.k)) this.is.delete(src); this.look(); }; addEventListener('online', once); setInterval(() => { if ([...this.is.values()].some(s => s.k === 'offline')) once(); }, 60000);
+    Object.assign(this, { app, is: new Map(), slow: new Set(), subs: new Set(), line: Promise.resolve(), told: new Set(), tries: new Map(), assets: Promise.resolve(window.claude?.use?.('assets')).catch(() => null).then(a => a || null) });
+    const soon = () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.look(), 300); }; soon(); app.on(what => { if (what.has('project') || what.has('week')) soon(); }); const once = (which = /failed|offline/) => { for (const [src, s] of this.is) if (which.test(s.k)) this.is.delete(src); this.look(); }; addEventListener('online', () => once()); setInterval(() => this.anew(once), 60000);
   }
+  /** what did not reach the page is sent again by itself, but not for ever: some failures stay */
+  anew(once) { const due = [...this.is].filter(([src, s]) => s.k === 'failed' && (this.tries.get(src) || 0) < 5 && this.needs().has(src)); for (const [src] of due) this.tries.set(src, (this.tries.get(src) || 0) + 1); if ([...this.is.values()].some(s => s.k === 'offline')) once(/offline/); for (const [src] of due) this.go(src); }
   on(fn) { this.subs.add(fn); }
   state(src) { return this.is.get(src)?.k || 'look'; }
   set(src, k, done) { this.is.set(src, { k, done }); for (const fn of this.subs) fn(src, k); }
-  look() { if (this.app.project) for (const src of new Set([...ownFiles(this.app.project).values(), ...heldFiles(this.app.project), ...roots(this.app.project)])) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
+  needs() { const p = this.app.project; return new Set(p ? [...ownFiles(p).values(), ...heldFiles(p), ...roots(p)] : []); }
+  look() { for (const src of this.needs()) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
   async settle(src) {
     if (await blobs.here(src)) { this.rest(src, 'here'); if (!this.slow.has(src)) return this.go(src); return void setTimeout(() => { this.slow.delete(src); if (this.app.project && used(this.app.project).has(src)) this.go(src); else this.is.delete(src); }, 20000); }   // slow: versions while somebody is at work on a recording; only the one that stays is sent
     const p = this.app.project, of = p.samples[used(p).get(src)]?.of, remade = async () => Boolean(of && await this.remake?.(src)); if (of && await blobs.here(of.src) && await remade()) return;   // sung anew here: sooner there than from the page

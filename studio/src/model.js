@@ -270,8 +270,8 @@ export function defaultBus(p, track, t) {
 }
 function commonVoice(p, track, row) {
   const n = new Map(), voices = index(p).tracks.get(track).voices;
-  for (const q of p.patterns) if (q.track === track) for (const m of q.notes) { const x = m.x || 0; if (row === undefined || voices[x].row === row) n.set(x, (n.get(x) || 0) + 1); }
-  let best = row === undefined ? 0 : Math.max(voices.findIndex(v => v.row === row), 0), c = -1; for (const [x, k] of n) if (k > c) { c = k; best = x; }
+  for (const q of p.patterns) if (q.track === track) for (const m of q.notes) { const x = m.x || 0; if (row === undefined || (voices[x].row ?? 0) === row) n.set(x, (n.get(x) || 0) + 1); }
+  let best = row === undefined ? 0 : voices.findIndex(v => (v.row ?? 0) === row), c = -1; for (const [x, k] of n) if (k > c) { c = k; best = x; }
   return best;
 }
 
@@ -369,7 +369,7 @@ function sound(p, id, { t = 0, n = 60, row }) {
   const q = index(p).pats.get(id), track = index(p).tracks.get(q.track); let like = null, unit = -1, host = null;
   if (row !== undefined) {
     const same = m => rowOf(track, m) === row, spot = qq => qq.notes.find(same);
-    host = q.notes.some(same) ? q : p.patterns.find(qq => qq.track === track.id && spot(qq)); const x = commonVoice(p, track.id, row);
+    host = q.notes.some(same) ? q : p.patterns.find(qq => qq.track === track.id && spot(qq)); const x = commonVoice(p, track.id, row); if (x < 0) throw Object.assign(new Error(`“${track.rows[row]}” in ${track.name} has no sound yet. Choose one for it first`), { tell: true });
     like = host ? host.notes.find(m => same(m) && (m.x || 0) === x) || spot(host) : { x, l: track.voices[x].len, n: 60 };
   } else {
     let d = Infinity; for (const m of q.notes) { const e = Math.abs(m.t - t) * 2 + Math.abs(m.n - n) / 6; if (e < d) { d = e; like = m; host = q; } }
