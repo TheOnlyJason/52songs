@@ -7,7 +7,7 @@ import { toNotes } from '../split/to-notes.js';
 import { listen } from '../split/listen.js';
 import { sketch } from './free.js';
 import { alone, beatsFor, compose, filled } from './seed.js';
-import { versions } from './into.js';
+import { canLean, chordsOnly, versions } from './into.js';
 import { warm } from '../engine.js';
 import { el } from './dom.js';
 
@@ -30,36 +30,48 @@ export class Sketch {
     this.beat = b('beat', 'With a beat', () => this.another()); this.play = b('play', 'Play', () => app.player.playing ? app.player.pause() : this.hear()); this.keep = b('keep', 'Keep the sound', () => this.asSound());
     this.next = el('div', { className: 'onward' }, this.beat, this.whole = b('song', 'Make it a song', () => this.song()), b('again', 'Hum another', () => this.start()));
     this.fine = el('div', { className: 'fine' }, this.play, this.slower = b('slower', 'Half the tempo', () => this.set({ faster: this.how.faster / 2 }, 'half the tempo')), this.quicker = b('quicker', 'Twice the tempo', () => this.set({ faster: this.how.faster * 2 }, 'twice the tempo')), b('shift', 'Shift by half a beat', () => this.set({ shift: (this.how.shift + 0.5) % 1 }, 'shift by half a beat')));
-    this.other = el('div', { className: 'other' }, this.keep, b('memo', 'Choose a voice memo', () => this.choose()), b('tap', 'Tap a beat with two thumbs', () => this.tapping()));
+    this.phones = b('phones', 'I wear headphones: play the chords', () => { const { hum } = app.record; hum.set({ phones: !hum.phones }); this.be('off', this.asks()); }, { hidden: !here || !canLean(app.project) });
+    this.other = el('div', { className: 'other' }, this.phones, this.keep, b('memo', 'Choose a voice memo', () => this.choose()), b('tap', 'Tap a beat with two thumbs', () => this.tapping()));
     this.box = el('div', { className: 'record sketch' }, this.words, this.time, this.pads, this.big, this.next, this.fine, this.other); this.show();
-    this.off ||= app.player.on(() => this.label()) || true; this.be('off', words || (here ? 'Tap, then hum it or beatbox a beat. You hear it in the song, and can compare it with what is there.' : 'Tap, then hum, sing or beatbox. No tempo, no count-in: it finds them by itself.')); if (listen) this.start(); else this.big.focus({ preventScroll: true });
+    this.off ||= app.player.on(() => this.label()) || true; this.be('off', words || this.asks()); if (listen) this.start(); else this.big.focus({ preventScroll: true });
   }
   /** the close event of the sheet before may come when this one is open already */
+  get leans() { return Boolean(this.here && this.app.record.hum.phones && !this.phones.hidden); }
+  asks() { return this.leans ? `Tap. After a count-in the chords of ${this.here.name} play softly: hum or beatbox to them.` : this.here ? 'Tap, then hum it or beatbox a beat. You hear it in the song, and can compare it with what is there.' : 'Tap, then hum, sing or beatbox. No tempo, no count-in: it finds them by itself.'; }
   show() { const { box, here } = this; this.sheet = dialog(here ? `A new tune for ${here.name}` : 'Hum it', box); this.sheet.classList.add('hum'); const closed = () => { if (this.box === box && this.shown) return; this.sheet.removeEventListener('close', closed); this.shut(box); }; this.sheet.addEventListener('close', closed); }
   get shown() { return Boolean(this.sheet?.open && this.box.isConnected); }
   be(phase, words) {
     this.phase = phase; if (!this.box) return; const { big, box, job } = this, tapping = Boolean(job?.hits) && phase === 'on', text = { off: 'Hum it', asking: 'One moment', on: 'Done', busy: 'Writing it down', failed: 'Try again' }[phase]; box.dataset.phase = phase; if (words !== undefined) this.words.textContent = words;
     big.hidden = phase === 'done'; big.disabled = phase === 'busy' || phase === 'asking'; big.replaceChildren(el('span', { innerHTML: icon(phase === 'on' ? 'stop' : 'record') }), text || ''); this.pads.hidden = !tapping; this.time.hidden = phase !== 'on'; this.next.hidden = this.fine.hidden = phase !== 'done'; this.other.hidden = /busy|done/.test(phase) || tapping; this.other.classList.remove('gone'); this.keep.hidden = phase !== 'failed' || !job?.raw; this.label();
+    this.phones.setAttribute('aria-pressed', String(this.app.record.hum.phones)); this.phones.disabled = phase === 'on' || phase === 'asking';
     cancelAnimationFrame(this.raf); if (phase === 'on') this.look(); if (phase === 'done') { this.beat.hidden = this.heard.kind === 'drums'; (this.beat.hidden ? this.whole : this.beat).focus({ preventScroll: true }); } else if (!big.disabled) big.focus({ preventScroll: true });
   }
   label() { if (!this.play || this.phase !== 'done') return; this.play.textContent = this.app.player.playing ? 'Stop' : 'Play'; }
   /** once something was heard, a thumb beside "Done" must not throw it away */
-  look() { const { job } = this, s = (performance.now() - job.since) / 1000, text = clock(s); if (this.time.textContent !== text) this.time.textContent = text; if (job.ears) { const l = Math.max(...this.mic.level()); this.big.style.setProperty('--level', Math.min(l * 1.6, 1)); if (l > 0.03 || s > 4) this.other.classList.add('gone'); } this.raf = requestAnimationFrame(() => this.look()); }
+  look() { const { job } = this, s = Math.max((performance.now() - job.since) / 1000, 0), text = clock(s); if (this.time.textContent !== text) this.time.textContent = text; if (job.ears || job.leans) { const l = Math.max(...this.mic.level()); this.big.style.setProperty('--level', Math.min(l * 1.6, 1)); if (l > 0.03 || s > 4) this.other.classList.add('gone'); } this.raf = requestAnimationFrame(() => this.look()); }
   press() { if (this.phase === 'on') return this.done(); if (this.phase === 'off') return this.start(); if (this.phase === 'failed') return { tap: () => this.tapping(), memo: () => this.choose() }[this.job?.way]?.() ?? (this.job?.way ? undefined : this.start()); }
 
   /** another job begins, and what the one before still held is let go */
   begin(way) {
-    const { job } = this; if (job) { job.over = true; if (this.phase === 'asking') { Sketch.wished(); if (job.mine) this.mic.close(); } if (job.ears && this.phase === 'on') { job.ears.stop(); this.quiet(job); } job.drop?.(); } if (this.app.player.playing) this.app.player.pause(); return this.job = { way, here: this.here };
+    const { job } = this; if (job) { job.over = true; if (this.phase === 'asking') { Sketch.wished(); if (job.mine) this.mic.close(); } if (job.ears && this.phase === 'on') { job.ears.stop(); this.quiet(job); } if (job.leans && !job.sung) { this.rec.cancel(); this.quiet(job); } job.drop?.(); } if (this.app.player.playing) this.app.player.pause(); return this.job = { way, here: this.here };
   }
   quiet(job) { if (job.mine) this.mic.close(); }
   async start() {
     const { mic } = this, job = this.begin(''); job.mine = mic.state !== 'on'; this.be('asking', 'Waiting for the microphone');
     if (job.mine) { try { localStorage.setItem(WISH, JSON.stringify({ here: job.here })); } catch { /* the page forgets it, then */ } const open = await mic.open({ device: this.rec.opts.device, echo: false }); if (job.over) return; Sketch.wished(); if (!open) return this.be('failed', mic.words || 'The microphone did not open.'); }
+    if (this.leans) return this.lean(job);
     try {
       const rate = mic.ctx.sampleRate, n = await hearing(mic.ctx), parts = []; if (job.over) return n.disconnect(); const draft = new Draft({ sketch: true, rate }); job.drop = () => draft.drop(); job.saved = () => draft.end(); let end, long = 0; const ended = new Promise(r => { end = r; });
       n.port.onmessage = ({ data }) => { if (data.end) return end(); const d = { frame: data.frame, mic: data.mic }; parts.push(d); draft.add(d); long += d.mic[0].length; if (long > LONGEST * rate && this.job === job && this.phase === 'on') this.done(); };
       mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
     } catch (e) { console.error(e); if (!job.over) { this.quiet(job); this.be('failed', 'The microphone is open, but nothing could be recorded.'); } }
+  }
+  /** with the chords of the place in the headphones: the recorder plays them, counts in and knows where each moment lies in the song */
+  async lean(job) {
+    const { app, rec } = this, { here } = job, { looping, mode } = app.state, back = () => app.set({ looping, mode }); job.leans = true; app.set({ mode: 'song', looping: false }); app.player.seek(here.t);
+    const none = () => { back(); if (!job.over && !job.sung) { job.sung = true; this.quiet(job); this.fail(job, 'Nothing came in. Is the right microphone chosen, and is it switched on?'); } };
+    await rec.start({ hum: { beats: here.len, count: app.project.bar, click: false, heard: chordsOnly, none, done: async d => { if (job.over) return; job.sung = true; this.quiet(job); this.be('busy', 'Finding the notes.'); await this.read(job, d.sound.ch, d.sound.rate, null, d.sound.pre); } } }); if (job.over) return rec.cancel();
+    if (rec.phase === 'idle') { if (!job.sung) none(); return; } job.since = performance.now() + app.project.bar * 60000 / app.project.bpm; this.be('on', `After the count-in, hum to the chords of ${here.name}.`);
   }
   tapping() { const job = this.begin('tap'); job.hits = []; job.since = performance.now(); this.be('on', 'Tap your beat with both thumbs, a few bars of it.'); }
   tap(drum, at, n) { const { job } = this; if (!job?.hits || this.phase !== 'on') return; job.hits.push({ at: at / 1000, drum, v: 0.8 }); navigator.vibrate?.(8); n.classList.remove('hit'); void n.offsetWidth; n.classList.add('hit'); }
@@ -67,14 +79,14 @@ export class Sketch {
   /** sound can only be allowed inside a click, and this is the last one before the sketch plays */
   allow() { const { player } = this.app; if (this.app.project) player.wake().catch(() => {}); else player.allow(); }
   async done() {
-    if (this.phase !== 'on') return; const { job } = this; this.be('busy', 'Finding the notes, the tempo and the key.'); if (job.hits) { this.allow(); return this.write(job, { kind: 'drums', notes: [], hits: job.hits }, null); } await job.ears.stop(); this.quiet(job); this.allow(); await this.read(job, joined(job.ears.parts), job.ears.rate);
+    if (this.phase !== 'on') return; const { job } = this; if (job.leans) { this.be('busy', 'Finding the notes.'); this.allow(); return this.rec.stop(); } this.be('busy', 'Finding the notes, the tempo and the key.'); if (job.hits) { this.allow(); return this.write(job, { kind: 'drums', notes: [], hits: job.hits }, null); } await job.ears.stop(); this.quiet(job); this.allow(); await this.read(job, joined(job.ears.parts), job.ears.rate);
   }
   /** what was recorded or taken from a file; kept: the file is stored already */
-  async read(job, channels, rate, kept = null) {
+  async read(job, channels, rate, kept = null, pre) {
     const power = channels.map(x => x.reduce((s, v) => s + v * v, 0)); let x = channels[power.indexOf(Math.max(...power))], top = 0; for (const v of x || []) top = Math.max(top, Math.abs(v)); if (top < QUIET) return this.fail(job, kept ? 'There is nothing to hear in this file.' : 'Nothing came in. Is the right microphone chosen, and is it switched on?');
     if (!kept) x = x.map(v => v * Math.min(0.89 / top, 200)); job.cut = x.length > (LONGEST + 1) * rate;
     job.sound = kept; job.raw = { x, rate }; if (!kept && !job.here) await this.stored(job);
-    try { await this.write(job, await this.notes(x.slice(0, LONGEST * rate), rate), job.sound); } catch (e) { console.error(e); this.fail(job, 'That could not be read.'); }
+    try { const heard = await this.notes(x.slice(0, LONGEST * rate), rate); await this.write(job, pre === undefined ? heard : { ...heard, pre }, job.sound); } catch (e) { console.error(e); this.fail(job, 'That could not be read.'); }
   }
   async stored(job) { const { raw } = job; try { return job.sound ||= raw && await store([raw.x], raw.rate, { name: named('tune'), bits: 16 }); } catch (e) { console.error(e); return null; } }
   /** here when the worker cannot be loaded: a tune must not be lost because the connection is */
@@ -110,7 +122,7 @@ export class Sketch {
   async recover(id, about) { const parts = await Draft.parts(id); if (/on|asking|busy/.test(this.phase)) return; if (this.shown) this.sheet.close(); this.open(); if (!this.shown) return; this.here = null; const job = this.begin(''); job.saved = () => Draft.erase(id); this.be('busy', 'Finding the notes, the tempo and the key.'); this.allow(); await this.read(job, joined(parts), about.rate); }
 
   /** closed while it listens or writes: what was hummed still counts, and opens when it is written down */
-  shut(box) { if (box !== this.box) return; cancelAnimationFrame(this.raf); const { job, phase } = this; if (phase === 'busy') return; if (phase === 'on' && (job.ears || job.hits.length)) return this.done(); this.begin(''); this.job = null; this.phase = 'off'; }
+  shut(box) { if (box !== this.box) return; cancelAnimationFrame(this.raf); const { job, phase } = this; if (phase === 'busy') return; if (phase === 'on' && (job.ears || job.leans || job.hits?.length)) return this.done(); this.begin(''); this.job = null; this.phase = 'off'; }
 }
 const joined = parts => { if (!parts.length) return []; const n = Math.max(...parts.map(p => p.mic.length)), size = parts.reduce((s, p) => s + p.mic[0].length, 0), all = Array.from({ length: n }, () => new Float32Array(size)); let at = 0; for (const p of parts) { all.forEach((x, i) => x.set(p.mic[i] || p.mic[0], at)); at += p.mic[0].length; } return all; };
 const louder = sound => sound && { ...sound, amp: levelled(sound.wave.loud) * (sound.gain || 1) };

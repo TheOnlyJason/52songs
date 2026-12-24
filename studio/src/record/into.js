@@ -2,7 +2,7 @@ import * as M from '../model.js';
 import { inKey, isCompound, parseKey } from '../theory.js';
 import { HARMONIC, lay } from '../ghost/compose.js';
 import { emptied, heardAt, inside } from '../ghost/next.js';
-import { octaves, rowsFor } from './hum.js';
+import { lateness, octaves, oneMouth, placed, rowsFor } from './hum.js';
 import { kit } from './seed.js';
 import { sketch } from './free.js';
 
@@ -17,11 +17,19 @@ export function step(p, from, notes) {
 export function read(heard, p) {
   const three = isCompound(p), how = { bar: p.bar, step: three ? 1 / 3 : 0.25 }, one = sketch(heard, how); if (!one) return null; const way = [1, 0.5, 2, ...three ? [1 / 3, 2 / 3, 1.5, 3] : []].map(f => ({ f, off: Math.abs(Math.log2(one.bpm * f / p.bpm)) })).sort((a, b) => a.off - b.off)[0].f; return way === 1 ? one : sketch(heard, { ...how, faster: way });
 }
+/** hummed while the song played: each note is where it was sung. pre: seconds before the place begins */
+function along(heard, p, pre, len) {
+  const step = isCompound(p) ? 1 / 3 : 0.25, k = p.bpm / 60, snap = t => Math.max(Math.round(t / step) * step, 0), out = { bar: p.bar, kind: heard.kind }; if (heard.kind === 'drums') { const raw = oneMouth(heard.hits).map(h => ({ ...h, t: (h.at - pre) * k })).filter(h => h.t > -0.35 && h.t < len), late = lateness(raw.map(h => h.t), step, k); out.hits = raw.map(h => ({ t: snap(h.t - late), drum: h.drum, v: 0.55 + 0.45 * h.v })); return out.hits.length > 2 ? out : null; }
+  let was = -step; out.notes = placed(heard, { bpm: p.bpm, pre, part: [0, len], step, key: null, middle: 60 }).map(o => { const t = Math.max(snap(o.raw), was + step); was = t; return { t, n: o.n, l: Math.max(snap(o.len), step), v: o.v }; }).filter(o => o.t < len - 1e-3); return out.notes.length > 2 ? out : null;
+}
+/** the song with only what a tune can lean on, softly */
+export const chordsOnly = p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, solo: false, mute: Boolean(t.mute) || !(t.kind === 'notes' && HARMONIC.has(t.role)), vol: (t.vol ?? 1) * 0.6 })) });
+export const canLean = p => chordsOnly(p).tracks.some(t => !t.mute);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`, notes = (...l) => l.filter(Boolean).join('. '), named = l => l.map(t => t.name).join(' and ');
 
 /** what was hummed or beaten, for the bars {t, len} of a song: [{title, note, project}] to compare. Nothing outside of them changes */
 export function versions(p, heard, place, put) {
-  const r = read(heard, p); if (!r) return null; const end = Math.max(...(r.hits || r.notes).map(o => o.t + (o.l ?? 0.25))), all = Math.max(Math.ceil(end / r.bar - 0.05), 1) * r.bar, long = Math.min(all, place.len), cut = all > place.len + 0.01 ? `Only the first ${plural(Math.round(place.len / p.bar * 10) / 10, 'bar')} of it fit here` : '', much = t => inside(p, t.id, place).length, most = l => l.sort((a, b) => much(b) - much(a))[0];
+  const r = heard.pre === undefined ? read(heard, p) : along(heard, p, heard.pre, place.len); if (!r) return null; const end = Math.max(...(r.hits || r.notes).map(o => o.t + (o.l ?? 0.25))), all = Math.max(Math.ceil(end / r.bar - 0.05), 1) * r.bar, long = Math.min(all, place.len), cut = all > place.len + 0.01 ? `Only the first ${plural(Math.round(place.len / p.bar * 10) / 10, 'bar')} of it fit here` : '', much = t => inside(p, t.id, place).length, most = l => l.sort((a, b) => much(b) - much(a))[0];
   const round = l => Array.from({ length: Math.ceil(place.len / long - 1e-6) }, (_, i) => l.filter(o => o.t < long - 1e-3).map(o => ({ ...o, t: o.t + i * long }))).flat().filter(o => o.t < place.len - 1e-3).map(o => ({ ...o, l: Math.min(o.l ?? 0.25, place.len - o.t) })), onto = (q, id, l, name) => lay(q, id, l, place.t, place.len, name)[0];
   if (r.hits) {
     const kits = p.tracks.filter(t => t.kind === 'drums' && !t.mute), real = kits.filter(t => t.role === 'drums'); let base = p, t = most(real.length ? real : kits.filter(t => t.role !== 'fx')); const old = Boolean(t); if (!t) { let id; [base, id] = kit(p, put); t = M.index(base).tracks.get(id); }
