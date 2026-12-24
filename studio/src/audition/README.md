@@ -1,0 +1,46 @@
+# Audition
+
+An ear of the page's own: it hears a change before the person does, says in a musician's words what got worse, and puts right what it can. Nothing is asked of Claude and nothing leaves the page.
+
+```js
+const r = await app.brain.audition(before, after, { wish: 'make the hook hit like a festival', ops, signal });
+```
+
+`before`, `after`: projects. `wish`: what was asked for, in the person's words. `ops`: the operations it was made with, so that a level that was meant is not taken for an accident. `repair: false` only listens.
+null: nothing that sounds is different. Rejects with `NotSupportedError` where the browser cannot render in the background (Firefox), with `AbortError` after the signal.
+
+```js
+r = {
+  ok: true,                    // nothing is left that is worse than before
+  project,                     // the change with the page's repairs: offer this one instead of `after`
+  steps: [project, ...],       // the song after each repair, in the order of `done`
+  done:  [{for: 'Drums got 6.6 dB softer only through its new settings', title: 'Drums as loud as before', ops?}],
+  found: [{id, text, tracks, bars, score}],     // everything that was wrong with `after`, the heaviest first
+  left:  [{id, text, tracks, bars, score}],     // what the page could not put right
+  wishes: [{wish: 'big', ok: true, text: 'It is louder and wider than before'}],
+  numbers: {before, after, now: {loud, low, wide, dense, bright}, lift},   // dB, share below 250 Hz, dB middle over sides, onsets per beat, dB top over middle; lift: hook over verse
+  said: 'Checked in Hook 2: 3 things put right (...).',     // one line for the person
+  closing: 'Hook 2 is now 4.4 dB above the verse.',         // something measured to end an answer with
+  forClaude: '',               // only what is left, with the numbers: for one more round, else empty
+  where: {name, bars}, took    // ms
+}
+```
+
+## How it listens
+
+`scope.js` takes the strongest section that was touched and at most 8 bars (15 s) of it, the same bars of the song before, and four bars of a verse when it is a hook. The three are rendered at the same time with every instrument apart; the song before is kept for the next idea.
+`worker.js` measures them with Mix Doctor's ear and `judge.js` compares:
+
+| id | what |
+|---|---|
+| `mix:...` | what Mix Doctor finds now and did not find before (`doctor/examine.js`, its limits) |
+| `low` | the share below 250 Hz fell by more than 5 points, unless the wish asks for that |
+| `tune` `gone` | the tune of the song before stands out less, or is not heard any more |
+| `setting:id` | an instrument became more than 1 dB louder or softer only through a ready setting or an effect |
+| `along:id` | a new instrument plays the tune along and is not 3 to 10 dB below it |
+| `notes:...` | new wrong notes (`brain/checks.js`) |
+| `lift` | the hook rises less over the verse than before |
+| `wish:...` | what was asked for cannot be measured (`wish.js`: big, loud, soft, bright, dark, wide, sparse, dense, deep, lean) |
+
+Repairs, in this order: notes (`brain/mend.js`), timing, levels of settings, then the heaviest point first with Mix Doctor's remedies and level steps of what is new, the bass and the tune. Each is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum
+of all points gets smaller. The fader of an instrument that was there before is moved only when nothing gentler helps.

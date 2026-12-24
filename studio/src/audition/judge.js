@@ -1,0 +1,97 @@
+import { facts } from '../brain/facts.js';
+import { checks } from '../brain/checks.js';
+import { mend } from '../brain/mend.js';
+import { standsOut } from '../brain/insight.js';
+import { foretell } from '../doctor/change.js';
+import { BANDS, db } from '../doctor/ear.js';
+import { examine, weigh } from '../doctor/examine.js';
+import { ZONES, dot, measure } from '../doctor/measure.js';
+import { remedy } from '../doctor/remedy.js';
+import { index } from '../model.js';
+import { apply } from '../ops.js';
+import { density, doubles } from './scope.js';
+import { granted, wishOf } from './wish.js';
+
+export const LIMIT = { low: 0.05, buried: 1.5, front: 1, setting: 1, along: [-10, -3], trouble: 0.25, lift: 1 };
+const GOAL_ALONG = -6, STEPS = 5, half = x => Math.round(x * 2) / 2, signed = x => `${x > 0 ? '+' : '−'}${Math.abs(Math.round(x * 10) / 10)} dB`;
+const lower = s => s.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()), bare = s => s.replace(/\s*\([^)]*\)/g, '').trim() || s;
+
+/** How far an instrument stands out where one listens for a tune, in dB against everything else while it plays. */
+function stands(h, id) {
+  const t = h.tracks[id]; if (!t || t.peak < 1e-4) return null; const n = h.mix.frames, own = new Float64Array(n), z = ZONES.lead; let top = 0; for (let f = 0; f < n; f++) { let s = 0; for (let k = 0, o = f * BANDS; k < BANDS; k++, o++) s += z[k] * (t.ll[o] + t.rr[o]); own[f] = s; top = Math.max(top, s); }
+  let mine = 0, rest = 0; for (let f = 0; f < n; f++) if (own[f] > top * 0.03) { mine += own[f]; for (const id2 in h.tracks) if (id2 !== id) { const x = h.tracks[id2]; for (let k = 0, o = f * BANDS; k < BANDS; k++, o++) rest += z[k] * (x.ll[o] + x.rr[o]); } } return db(mine / Math.max(rest, 1e-12));
+}
+export function portrait(p, h) {
+  const f = facts(p), m = measure(h, p, f), own = Object.fromEntries(Object.entries(m.tracks).map(([id, t]) => [id, t.silent ? null : t.loud])), bass = f.tracks.filter(t => t.part === 'bass' && own[t.id] !== null && own[t.id] !== undefined);
+  return { loud: m.loud, wide: m.sides.wide, low: m.out.rumble + m.out.low, bright: 10 * Math.log10(Math.max(dot(ZONES.top, m.sum) / Math.max(dot(ZONES.warm, m.sum), 1e-9), 1e-6)), dense: density(p, h), tracks: own, tune: m.lead?.track ?? null, bass: bass.map(t => t.id) };
+}
+
+const key = c => `${c.kind}:${c.tracks.join()}:${c.notes.join()}`;
+const newNotes = (a, b, spans) => { const had = new Set(checks(a).map(key)); return checks(b, spans).filter(c => !had.has(key(c))); };
+/** Hits that miss the grid that everybody else keeps, told for instruments whose notes are new. */
+function late(p, id) {
+  const x = index(p), beat = p.bar >= 3 ? 0.25 : 1 / 6, off = [], secs = 60 / p.bpm; for (const c of x.lanes.get(id) || []) for (const m of x.pats.get(c.p).notes) { const t = m.t / beat; off.push((t - Math.round(t)) * beat * secs * 1000); } if (off.length < 6) return 0; off.sort((a, b) => a - b); const mid = off[off.length >> 1]; return off.filter(v => Math.abs(v - mid) < 12).length > off.length * 0.6 ? mid : 0;
+}
+
+/** One version against the song before: everything that got worse, the heaviest first, and what it would cost to leave it. */
+export function faults(ctx, p, h, v, extra = []) {
+  const { before, hb, a, notes, touched, wishes } = ctx, b = portrait(p, h), out = [], x = index(p), name = id => x.tracks.get(id)?.name ?? index(before).tracks.get(id)?.name, add = (id, score, text, more = {}) => { if (score > 0) out.push({ id, score: Math.min(score, 3), text, ...more }); };
+  const verse = v ? [v] : [], was = new Map(weigh(before, [hb, ...(ctx.verse ? [ctx.verse] : [])], notes).map(t => [t.id, t.score])); for (const t of examine(p, [h, ...verse], notes)) { const had = was.get(t.id) || 0; if (t.score - had > LIMIT.trouble) add(`mix:${t.id}`, t.score - had + 0.2, t.title, { trouble: t, tracks: t.tracks, bars: t.bars }); }
+  const lost = a.low - b.low; if (lost > LIMIT.low && !wishes.includes('lean') && !wishes.includes('bright')) add('low', 0.4 + (lost - LIMIT.low) * 12, `The low end is lost: ${Math.round(a.low * 100)} % of the sound before, ${Math.round(b.low * 100)} % now`, { tracks: b.bass });
+  if (a.tune && b.tracks[a.tune] != null) { const s0 = stands(hb, a.tune), s1 = stands(h, a.tune); if (s0 !== null && s1 !== null && s0 - s1 > LIMIT.buried && s1 < LIMIT.front) add('tune', 0.3 + (s0 - s1 - LIMIT.buried) / 3, `${name(a.tune)} no longer stands out: ${signed(s0)} against the others before, ${signed(s1)} now`, { tracks: [a.tune] }); }
+  if (a.tune && index(before).tracks.has(a.tune) && b.tracks[a.tune] == null && a.tracks[a.tune] != null) add('gone', 1.5, `${name(a.tune)}, the tune, is not heard any more`, { tracks: [a.tune], cannot: true });
+  for (const t of touched) {
+    const l0 = a.tracks[t.id], l1 = b.tracks[t.id]; if (l1 == null) continue;
+    if (!t.fresh && t.set && !t.notes && l0 != null) { const goal = ctx.meant.get(t.id) ?? 0, d = l1 - l0 - goal; if (Math.abs(d) > LIMIT.setting) add(`setting:${t.id}`, 0.3 + (Math.abs(d) - 1) / 3, `${name(t.id)} got ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'softer'} only through its new settings`, { tracks: [t.id], by: -d }); }
+    const tune = a.tune && a.tune !== t.id && b.tracks[a.tune] != null ? a.tune : null; if (t.fresh && tune && doubles(p, t.id, tune, h)) { const d = l1 - b.tracks[tune], [lo, hi] = LIMIT.along; if (d < lo || d > hi) add(`along:${t.id}`, 0.3 + Math.max(lo - d, d - hi) / 4, `${name(t.id)} plays the tune along and is ${d > 0 ? 'louder than' : d > hi ? 'as loud as' : 'hardly heard behind'} ${name(tune)}`, { tracks: [t.id], by: GOAL_ALONG - d }); }
+  }
+  for (const c of extra) add(`notes:${key(c)}`, 0.3 + c.weight, c.text, { tracks: c.tracks, bars: [c.bar, c.bar], cannot: true }); for (const w of granted(wishes, a, b)) if (!w.ok) add(`wish:${w.wish}`, w.wish === 'big' ? 1 : 0.6, `Not yet what was asked for. ${w.text}`, { wish: w.wish });
+  if (v && ctx.hook) { const l0 = a.loud - ctx.verseLoud, l1 = b.loud - measure(v, p, facts(p)).loud; if (l0 - l1 > LIMIT.lift && l1 < 3) add('lift', 0.3 + (l0 - l1 - 1) / 3, `The hook rises less over the verse than before: ${signed(l0)} before, ${signed(l1)} now`, {}); }
+  return { list: out.sort((u, v) => v.score - u.score), b };
+}
+const cost = l => l.reduce((s, x) => s + x.score, 0);
+
+const levelOp = (id, d) => ({ op: 'level', tracks: [id], db: half(d) });
+/** A level that a ready setting has moved is put right where the setting makes it, and the fader of the person stays where it was. */
+const makeup = (p, id, d) => ({ ...p, tracks: p.tracks.map(t => { if (t.id !== id) return t; const c = t.strip?.comp || [0, 1, 10, 100, 0]; return { ...t, strip: { ...t.strip, comp: [...c.slice(0, 4), Math.round(Math.max(-24, Math.min(24, (c[4] || 0) + d)) * 10) / 10] } }; }) });
+
+const turned = (h, id, d) => { const t = h.tracks[id]; if (!t) return h; const g = 10 ** (d / 10), up = l => l.map(x => x * g); return { ...h, tracks: { ...h.tracks, [id]: { ...t, ll: up(t.ll), rr: up(t.rr), lr: up(t.lr), peak: t.peak * Math.sqrt(g) } } }; };
+/** What a repair turns up or down is meant, too, and no new accident. */
+const also = (meant, ops) => { const m = new Map(meant); for (const o of ops || []) if (o.op === 'level' && !o.bars) for (const id of [o.tracks].flat()) m.set(id, (m.get(id) || 0) + o.db); return m; };
+
+function* ways(ctx, p, x, name) {
+  const others = ctx.touched.filter(t => t.id !== ctx.a.tune && !ctx.a.bass.includes(t.id)), all = d => others.length && others.map(t => levelOp(t.id, d)), step = (ops, title) => { const r = ops && ops.length ? apply(p, ops) : null; return r && !r.failed.length && r.project !== p ? { project: r.project, title, ops, size: ops.reduce((s, o) => s + Math.abs(o.db || 2), 0) } : null; };
+  const kind = x.id.split(':')[0], who = others.map(t => name(t.id)), said = who.length > 2 ? `${who.length} instruments` : who.map((n, i) => i ? lower(n) : n).join(' and ');
+  if (kind === 'along') { yield step([levelOp(x.tracks[0], x.by)], `${name(x.tracks[0])} placed below the tune`); return; }
+  if (['low', 'tune', 'wish', 'lift'].includes(kind)) {
+    if (kind !== 'lift' && kind !== 'wish') for (const d of [-1.5, -3, -4.5, -6, -8, -10]) yield step(all(d), `${said} ${-d} dB softer`); const bass = ctx.a.bass.filter(id => index(p).tracks.has(id));
+    if (kind === 'low') for (const d of [1.5, 3, 4.5]) { yield step(bass.map(id => levelOp(id, d)), `${bass.map(name).join(' and ')} ${d} dB louder`); for (const e of [-1.5, -3, -4.5, -6]) yield step([...(all(e) || []), ...bass.map(id => levelOp(id, d))], `${bass.map(name).join(' and ')} ${d} dB louder, ${lower(said || 'the others')} ${-e} dB softer`); }
+    if (kind === 'tune') for (const d of [1.5, 3, 4.5]) { yield step([levelOp(ctx.a.tune, d)], `${name(ctx.a.tune)} ${d} dB louder`); for (const e of [-1.5, -3, -4.5]) yield step([...(all(e) || []), levelOp(ctx.a.tune, d)], `${name(ctx.a.tune)} ${d} dB louder, ${lower(said || 'the others')} ${-e} dB softer`); }
+    if (kind === 'lift' || x.wish === 'big' || x.wish === 'loud') { const h = ctx.h; for (const d of [1, 1.5, 2, 3]) yield step([{ op: 'level', tracks: ['all'], bars: `${h.whole[0]}-${h.whole[1]}`, db: d }], `${bare(h.name)} ${d} dB louder as a whole`); }
+  }
+}
+
+/**
+ * Listens to the version with ears that know the song before it, and puts right what it can by itself, the heaviest first. A repair stays only when it makes the whole better, not just its own point.
+ */
+export async function judge({ before, after, a: ha, b: hb1, verse, scope, wish = '', notes = [], repair = true, ops = [] }) {
+  const wishes = wishOf(wish), a = portrait(before, ha), meant = new Map(), x = index(after); for (const o of ops) if (o.op === 'level' && !o.bars) for (const t of [o.tracks].flat()) { const id = x.tracks.has(t) ? t : after.tracks.find(k => k.name.toLowerCase() === String(t).toLowerCase())?.id; if (id) meant.set(id, (meant.get(id) || 0) + (Number(o.db) || 0)); }
+  const ctx = { before, after, hb: ha, h: hb1, a, notes, wishes, touched: scope.tracks, meant, verse, hook: scope.main.key === 'hook', verseLoud: verse ? measure(verse, after, facts(after)).loud : null }, name = id => index(after).tracks.get(id)?.name ?? id;
+  const t0 = performance.now(); let p = after, h = hb1, v = verse; const done = [], first = faults(ctx, p, h, v, newNotes(before, p, scope.spans)), found = first.list; let now = first;
+  if (repair) {
+    for (let k = 0; k < STEPS; k++) {
+      const c = newNotes(before, p, scope.spans)[0]; if (!c) break; const item = standsOut(p).find(s => s.id === `check:${key(c)}`), r = item && mend(p, item); if (!r) break; if (newNotes(before, r.project, scope.spans).length >= newNotes(before, p, scope.spans).length) break; p = r.project; done.push({ for: c.text, title: r.title, project: p, notes: true });
+    }
+    for (const t of scope.tracks) if (t.fresh || t.notes) { const ms = late(p, t.id); if (Math.abs(ms) > 25 && !(index(before).tracks.has(t.id) && Math.abs(late(before, t.id)) > 15)) { const r = apply(p, [{ op: 'groove', tracks: [t.id], push: -Math.round(ms) }]); if (!r.failed.length && r.project !== p) { p = r.project; done.push({ for: `${name(t.id)} comes ${Math.abs(Math.round(ms))} ms ${ms > 0 ? 'after' : 'before'} the beat`, title: `${name(t.id)} moved onto the beat`, project: p, notes: true }); } } }
+    now = faults(ctx, p, h, v, newNotes(before, p, scope.spans));
+    for (const s of now.list.filter(q => q.id.startsWith('setting:'))) { const [id] = s.tracks, q = makeup(p, id, s.by), nh = turned(h, id, s.by), nv = v && turned(v, id, s.by), next = faults(ctx, q, nh, nv, newNotes(before, q, scope.spans)); if (cost(next.list) < cost(now.list)) { p = q; h = nh; v = nv; now = next; done.push({ for: s.text, title: `${name(id)} as loud as before`, project: p }); } }
+    const given = new Set(); for (let k = 0; k < STEPS * 2; k++) {
+      const s = now.list.find(q => !given.has(q.id) && !q.cannot && !q.id.startsWith('setting:')); if (!s) break; let best = null; const take = r => { if (!r) return; const nh = foretell(h, p, r.project), nv = v && foretell(v, p, r.project), kept = ctx.meant; ctx.meant = also(kept, r.ops); const next = faults(ctx, r.project, nh, nv, newNotes(before, r.project, scope.spans)), left = next.list.find(q => q.id === s.id); ctx.meant = kept; const worth = cost(now.list) - cost(next.list) - 0.02 * (r.size ?? 4); if ((!left || left.score < s.score * 0.6) && worth > 0.08 && (!best || worth > best.worth)) best = { ...r, h: nh, v: nv, next, worth }; };
+      if (s.trouble) { const r = await remedy(p, [h, ...(v ? [v] : [])], s.trouble, notes); if (r) take({ project: r.project, title: r.title, ops: r.ops }); } for (const r of ways(ctx, p, s, name)) take(r);
+      if (!best) { given.add(s.id); continue; } p = best.project; h = best.h; v = best.v; ctx.meant = also(ctx.meant, best.ops); now = best.next; done.push({ for: s.text, title: best.title, ops: best.ops, project: p });
+    }
+  }
+  const gone = now.b, answer = granted(wishes, a, gone), hook = ctx.hook && verse ? gone.loud - measure(v, p, facts(p)).loud : null, slim = x => ({ id: x.id, text: x.text, tracks: x.tracks || [], bars: x.bars || scope.main.bars, score: Math.round(x.score * 100) / 100 });
+  return { ok: !now.list.length, found: found.map(slim), left: now.list.map(slim), done: done.map(({ project, ...d }) => d), steps: done.map(d => d.project), project: p, wishes: answer, numbers: { before: slimmed(a), after: slimmed(first.b), now: slimmed(gone), lift: hook === null ? null : Math.round(hook * 10) / 10 }, where: { name: bare(scope.main.name), bars: scope.main.bars }, thought: Math.round(performance.now() - t0) };
+}
+const slimmed = x => ({ loud: Math.round(x.loud * 10) / 10, low: Math.round(x.low * 100) / 100, wide: Math.round(x.wide * 10) / 10, dense: Math.round(x.dense * 100) / 100, bright: Math.round(x.bright * 10) / 10 });
