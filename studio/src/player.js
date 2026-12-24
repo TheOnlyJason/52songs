@@ -85,7 +85,7 @@ export class Player {
     return { from, to, t0, past, spb: c.spb, pass: this.passes = (this.passes || 0) + 1, list: acts(c), i: 0, end: to < Infinity ? to : Math.max(c.end, Math.min(this.end, c.end + 8)) };
   }
   tick() {
-    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : AHEAD) + e.lead(); if (!this.playing || !this.runs.length) return;
+    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : this.ahead ?? AHEAD) + e.lead(); if (!this.playing || !this.runs.length) return;
     { const m = this.session.sweep(e.now()); if (m.length) e.send(m); } if (this.dirty && this.sent) this.splice();
     for (let guard = 0; guard < 500; guard++) {
       const r = this.runs[this.runs.length - 1], time = b => r.t0 + (b - r.from) * r.spb;
