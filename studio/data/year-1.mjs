@@ -22,7 +22,7 @@ export const FIRST = [
   fig: { chords: ["c!:.75 c:.75 c:.5 c:.75 c:.75 c':.5"] },
   t: "3:.5 3':.5 3:.5 5:.5 6:1 5:1 | 3:.5 5:.5 6:1.5 -:1.5 | 8:1.5 8:1 7:.5 5:1 | 7:.5 5':.5 3:1.5 -:1.5 | 6:.5 6':.5 6:.5 5:.5 8:1 6:1 | 5:.5 6:.5 8:1.5 -:1.5 | 9:1.5 9:1 7:.5 9:1 | 8:.5 9:.5 0!:2 -:1", sign: ['Sleigh bells in sixteenths', 'a tambourine, half as fast', 'Chords like gusts of wind', 'bright stabs'] },
 { w: 6, s: 'ballad', gap: 4, drums: false, say: 'The piano she writes on has one dead key, and he used to hum that note for her. Since he left, every song has a hole in the same place.',
-  v: 'C | Em | F | Gsus4 G | C | Em | F | Gsus4 G', h: 'C G | Bb F | Ab C | D7 G | C G | Bb F | Ab C | F G', p: 'Am | Em | F | G', b: 'Fm | C | Fm | G | Fm | C | Fm | G', e: 'F G | C',
+  v: 'C | Em | F | Gsus4 G | C | Em | F | Gsus4 G', h: 'C F | Bb F | Ab C | D7 G | C G | Bb F | Ab C | F G', p: 'Am | Em | F | G', b: 'Fm | C | Fm | G | Fm | C | Fm | G', e: 'F G | C',
   kit: [['Dead key', 'rim-soft', '----o-----------|----------------|--------o-------|----------------', 0.9]],
   band: { lead: 'real-grand', echo: 'real-celesta', bass: 'real-contrabass', chords: 'piano-felt', keys: 'real-grand-dark', pad: 'strings-slow' },
   t: "1:.5 2:.5 -:.5 4:1.5 2:1 | -:.5 4:.5 4':.5 4:.5 6:.5 5:.5 4:1 | b6:1 5:1 5':.5 3:1.5 | #4:.5 4:.5 2:2 -:1 | 1:.5 2:.5 -:.5 5:1.5 2:1 | -:.5 4:.5 6:.5 6':.5 8:1 6:1 | 8:1.5 b6:.5 5:1 5':1 | 6:.5 6':.5 7:1 2:1 -:1", sign: ['A dead key that only thuds', 'a soft rim, in the hole of the tune', 'A piano alone', 'a piano with a low bass and quiet strings'] },
