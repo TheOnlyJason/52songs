@@ -18,6 +18,12 @@ export function linesOf(p, from, to) {
   for (const h of list) { const k = `${h.c.id} ${h.k}`, last = groups.at(-1), rest = last && h.t - Math.max(...last.map(o => o.t + o.m.l)) > REST && !last.at(-1).m.w?.endsWith('-'); if (k !== key || rest) groups.push([h]); else last.push(h); key = k; }
   return { track, notes: list.map(h => ({ t: h.t, end: Math.min(h.t + h.m.l, to), n: h.n })), lines: groups.map(words).filter(l => l.length).flatMap(short).map(line) };
 }
+/** The same from what `app.words.lines(from, to)` gives (part Words): of all who sing there the one with the most words. Its lines are cut to be read at a glance, the notes come from the song */
+export function linesFrom(all, p, from, to) {
+  all = all.filter(l => l.text && l.words.length && (l.from + l.to) / 2 >= from && (l.from + l.to) / 2 < to);   // a line that only rings on from the part before is not sung here, a pick-up into this one is
+  const many = new Map(); for (const l of all) many.set(l.track, (many.get(l.track) || 0) + l.words.length); const track = [...many].sort((a, b) => b[1] - a[1])[0]?.[0]; if (!track) return linesOf(p, from, to);
+  return { track, notes: sounding(p, track, from, to).sort((a, b) => a.t - b.t).map(h => ({ t: h.t, end: Math.min(h.t + h.m.l, to), n: h.n })), lines: all.filter(l => l.track === track).flatMap(l => short(l.words.map(w => ({ t: w.from, end: w.to, text: w.text })))).map(line) };
+}
 /** which line stands there at this beat: the one that has begun, before the first the first */
 export const lineAt = (lines, beat) => Math.max(lines.findLastIndex(l => l.t <= beat + 1e-3), 0);
 /** rows of a recording that lie on this voice: its bars are silent while the person's own voice sings them */

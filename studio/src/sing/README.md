@@ -4,7 +4,7 @@ The whole screen for singing one part of the song: in the menu of every section,
 
 | file | what |
 |---|---|
-| `lines.js` | pure: who sings the part (`voiceOf`), its lines and notes (`linesOf`), the row for the voice, two parts of one performance made one (`joined`) |
+| `lines.js` | pure: who sings the part (`voiceOf`), its lines and notes (`linesOf`; `linesFrom` takes the lines of the part Words where it is there), the row for the voice, two parts of one performance made one (`joined`) |
 | `screen.js` | the screen, one step after the other: ready, asking, wait, count, on, saving, then review or cut |
 | `pitch-worker.js` | the pitch of the last moment, from the sound the recorder passes on (`Recorder.tap`), found by `../tune/voice.js` |
 
