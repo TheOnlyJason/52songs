@@ -17,6 +17,8 @@ import { chordsOf } from '../../src/brain/harmony.js';
 import { EVENTS, possible } from '../../src/arrange/events.js';
 import { sounding } from '../../src/score.js';
 import * as T from '../../src/times.js';
+import { climaxes } from './climaxes.mjs';
+import { SEEDS } from '../../src/rack/seeds.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
@@ -80,7 +82,7 @@ test('three at once: different shapes, different takes on a section, the curve o
   for (const name in songs) {
     const p = songs[name], b = best(p), take = takes[name]?.map(x => x * p.bar) || [b.from, b.to], l = threeShapes(p, { take }); l.forEach(v => M.checked(v.project)); assert.equal(new Set(l.map(v => v.plan.sections.map(s => s.kind).join())).size, 3, name);
     const pl = l[0].plan; for (const kind of ['intro', 'verse', 'hook']) { const i = pl.sections.findIndex(s => s.kind === kind); if (i < 0) continue; const three = threeTakes(p, pl, i); assert.equal(three.length, 3, `${name} ${kind}`); for (const v of three) { M.checked(v.project); assert.equal(v.project.length, l[0].project.length); } }
-    const like = plan(p, { take, form: guideForm(guide) }), q = M.checked(build(p, like)), e = energy(q); assert.equal(like.sections.map(s => s.kind).join(), guide.sections.map(s => s.kind).join()); assert.ok(Math.abs(secs(q) - 203) < 30, `${name} ${secs(q)}`); if (read(p, take).own.length > 2) { const at = kind => e[like.sections.findIndex(s => s.kind === kind)].energy; assert.ok(at('break') < at('verse') && at('verse') < at('hook') && at('outro') < at('verse'), `${name}: rises and falls with the guide ${e.map(x => x.energy)}`); }
+    const like = plan(p, { take, form: guideForm(guide), event: 'none' }), q = M.checked(build(p, like)), e = energy(q); assert.equal(like.sections.map(s => s.kind).join(), guide.sections.map(s => s.kind).join()); assert.ok(Math.abs(secs(q) - 203) < 30, `${name} ${secs(q)}`); if (read(p, take).own.length > 2) { const at = kind => e[like.sections.findIndex(s => s.kind === kind)].energy; assert.ok(at('break') < at('verse') && at('verse') < at('hook') && at('outro') < at('verse'), `${name}: rises and falls with the guide ${e.map(x => x.energy)}`); }
   }
   const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.w && m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => [c.t - (c.off || 0) + m.t, m.w])).sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' '); }; for (const p of [one, twelve]) { const whole = asPlan(p), i = whole.sections.findIndex(s => s.hook); for (const v of threeTakes(p, whole, i)) { M.checked(v.project); assert.equal(words(v.project), words(p), `${v.title} keeps the words`); } assert.equal(threeReshapes(p).length, 3); }
   assert.equal(guideForm(null), null); assert.equal(guideForm({ sections: [] }), null);
@@ -91,7 +93,7 @@ test('the songs that people start from: the hook rises, begins at its beginning,
   for (const p of list) {
     const b = best(p), pl = plan(p, { take: [b.from, b.to] }), q = M.checked(build(p, pl)), M0 = read(p, pl.take), tune = M0.of('melody')[0], l = heard(q), what = `${p.genre || p.title}`;
     const mean = kind => { const v = l.filter(m => m.track === tune.id && q.sections.some((s, i) => pl.sections[i].kind === kind && m.t >= s.t && m.t < s.t + s.len)); return v.reduce((s, m) => s + m.n, 0) / v.length; }; if (tune) assert.ok(mean('hook') > mean('verse') + 1, `${what}: ${mean('verse')} to ${mean('hook')}`);
-    for (const s of pl.sections) if (s.kind === 'hook') { assert.ok(!s.at, `${what}: ${s.name} begins at bar ${s.at}`); for (const T of M0.of('counter')) assert.ok(s.play.includes(T.id), `${what}: ${T.name} is missing in ${s.name}`); }
+    for (const s of pl.sections) if (s.kind === 'hook') { assert.ok(!s.at || s.bars < M0.bars && ['Last line', 'Once more'].includes(s.name), `${what}: ${s.name} begins at bar ${s.at}`); for (const T of M0.of('counter')) assert.ok(s.play.includes(T.id), `${what}: ${T.name} is missing in ${s.name}`); }
     if (pl.sections.some(s => s.order || s.loops)) ordered++; const wrong = { ...p, key: /minor/.test(p.key) ? 'C# major' : 'D major' }, wp = plan(wrong, { take: [b.from, b.to] }), w = build(wrong, wp), own = new Set(p.patterns.filter(o => p.tracks.find(t => t.id === o.track).kind === 'notes').flatMap(o => o.notes.map(m => Math.round(m.n) % 12))), k = parseKey(p.key), out = level(w, wp, heard(w), n => own.has(Math.round(n) % 12) || inKey(n, k)).filter(m => !m.drum && !m.own && !own.has(Math.round(m.n) % 12) && !inKey(m.n, k)); assert.equal(out.length, 0, `${what}: a wrong key name makes no wrong notes`);
   }
   assert.ok(ordered > list.length / 2, `${ordered} of ${list.length} songs have a section with chords in another order, or of its own`);
@@ -125,7 +127,7 @@ test('one thing happens once: every event, where it is possible, and different o
   const seen = new Set(); for (const s of STYLES) { const p = starter({ style: s.id }); if (!p.patterns.some(q => q.notes.length)) continue; const b = best(p), take = [b.from, b.to], M0 = read(p, take); for (const f of FORMS) seen.add(plan(p, { take, form: f.id }).event);
     for (const f of ['pop', 'club', 'ballad']) { const none = plan(p, { take, form: f, event: 'none' }); for (const e of EVENTS) { if (!possible(M0, none.sections, e.id)) continue; const pl = plan(p, { take, form: f, event: e.id }), q = M.checked(build(p, pl)); assert.notDeepEqual(pl.sections, none.sections, `${s.id} ${e.id}`);
       if (e.id === 'lift') { const i = pl.sections.findIndex(x => x.lift), S = q.sections[i], flat = build(p, none), notes = song => heard(song).filter(m => !m.drum && !m.own && m.t >= S.t && m.t < S.t + S.len).map(m => `${m.track} ${m.t.toFixed(2)}`).length; assert.ok(i > 0 && pl.sections[i].kind === 'hook'); assert.equal(notes(q), notes(flat)); }
-      if (e.id === 'again') assert.equal(q.length, build(p, none).length + 2 * q.bar); } } }
+      if (e.id === 'again') assert.ok(pl.sections.some(s => s.name === 'False ending') && pl.sections.at(-2).name === 'Once more' && Math.abs(q.length - build(p, none).length) <= 6 * q.bar); } } }
   assert.ok(seen.size >= 6, [...seen].join());
 });
 test('loops of the style that lie nowhere are used where they say, and stay for the next time', () => {
@@ -170,4 +172,19 @@ test('an ending closes only the last round, a short break takes the bars that le
   assert.deepEqual([...new Set(on(q, 'end').map(c => c.t))], [S.t + 32], 'the ending comes in the second round'); assert.ok(on(q, p0.patterns.find(k => k.track === lead).id).some(c => c.t >= S.t && c.t < S.t + 32), 'the hook itself in the first');
   const k = pl.sections.findIndex(s => s.kind === 'break'), B = q.sections[k]; assert.ok(on(q, 'br').some(c => c.t >= B.t && c.t < B.t + B.len)); if (pl.sections[k].bars === 4) assert.ok(on(q, 'br').filter(c => c.t < B.t + B.len).every(c => c.off === 16), 'the last four bars of the break');
   const ups = pl.sections.map((s, i) => s.kind === 'pre' ? i : -1).filter(i => i >= 0); assert.ok(ups.length >= 1 && ups.every(i => pl.sections[i + 1].kind === 'hook' && pl.sections[i].bars === 4)); assert.ok(Math.abs(Math.log(secs(q) / pl.seconds)) < 0.3, secs(q)); assert.ok(!plan(p0, { form: 'hiphop' }).sections.some(s => s.kind === 'pre'), 'without one the form stays as it is');
+});
+
+test('48 songs, no climax more than one time in five, none twice in all three turns of a style, not too many rounds of one tune', () => {
+  const l = climaxes(), count = {}; assert.equal(l.length, 48); for (const s of l) count[s.event] = (count[s.event] || 0) + 1; assert.ok(Object.values(count).every(n => n <= 9), JSON.stringify(count)); assert.ok(Object.keys(count).length >= 9, JSON.stringify(count)); for (const style of new Set(l.map(s => s.style))) assert.ok(new Set(l.filter(s => s.style === style).map(s => s.event)).size > 1, style);
+});
+test('the last line of the last hook ends higher than anything before it, a voice at least at its highest note, with the same words in the same rhythm', () => {
+  for (const [p, take] of [[one, takes.w01], [LOOPS.trap, null], [LOOPS.melody, null], [LOOPS.waltz, null]]) { const b = best(p), t = take?.map(x => x * p.bar) || [b.from, b.to], pl = plan(p, { take: t, form: 'pop', event: 'none' }), q = build(p, pl), id = read(p, t).of('melody')[0].id, hook = q.sections[pl.sections.findLastIndex(s => s.kind === 'hook')], first = q.sections[pl.sections.findIndex(s => s.kind === 'hook')], tune = (S, from, to) => heard(q).filter(m => m.track === id && m.t >= S.t + from && m.t < S.t + to), top = l => Math.max(...l.map(m => m.n));
+    const end = tune(hook, hook.len - 4 * q.bar, hook.len); assert.ok(top(end.filter(m => m.v > 0.6)) >= top(tune(first, 0, first.len)) + (id === 'vocal' ? 0 : 1), `${id}: ${top(end)} after ${top(tune(first, 0, first.len))}`); }
+});
+
+test('a verse of two rounds goes on, a stripped last hook has time, a song says goodbye without quoting what it has just closed', () => {
+  const p = starter({ style: 'house', turn: 0 }), b = best(p), pl = plan(p, { take: [b.from, b.to] }), q = M.checked(build(p, pl)), parts = i => { const S = q.sections[i]; return q.clips.filter(c => c.t >= S.t - 0.01 && c.t < S.t + S.len - 0.01).map(c => q.patterns.find(k => k.id === c.p)).filter(k => k.track === 'lead').map(k => k.part); }, verses = pl.sections.map((s, i) => s.kind === 'verse' ? i : -1).filter(i => i >= 0);
+  assert.equal(verses.length, 2, 'a club song has its groove back between the drops'); if (pl.sections[verses[0]].bars === 16) assert.deepEqual([...new Set(parts(verses[0]))], ['verse', 'verse2']); assert.deepEqual([...new Set(parts(verses[1]))], ['verse2']);
+  for (const s of STYLES.filter(k => SEEDS[k.id])) for (const turn of [0, 1, 2]) { const p = starter({ style: s.id, turn }), b = best(p), pl = plan(p, { take: [b.from, b.to] }), hook = pl.sections.findLast(k => k.kind === 'hook' && k.bars >= 8); if (['duo', 'chant', 'half'].includes(pl.event)) assert.ok(hook.bars >= 16, `${s.id} ${turn}: ${pl.event} over ${hook.bars} bars`); if (['club', 'festival'].includes(pl.form)) assert.notEqual(pl.event, 'half');
+    const seconds = pl.sections.reduce((n, k) => n + k.bars, 0) * p.bar * 60 / p.bpm; assert.ok(seconds >= 118 && seconds <= 240, `${s.id} ${turn}: ${seconds} s`); }
 });
