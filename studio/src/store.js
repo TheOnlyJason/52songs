@@ -55,7 +55,7 @@ export class Store {
   /** the page was opened through a link: which song it is for */
   async follow(key) { this.link = key; const g = await this.given(key); if (g === undefined) this.silent = true; return g?.week || null; }
   /** the key of the link through which a guest has this song */
-  keyOf(week) { return week === this.linked && this.link || local.get(week)?.lent || null; }
+  keyOf(week) { return week === this.linked && (this.link || this.came) || local.get(week)?.lent || null; }
   /** a song that was begun in this browser */
   begun(week) { const c = local.get(week); return Boolean(c?.project && !c.lent && !c.seen); }
   /** a song that somebody else made and sent */
@@ -78,10 +78,13 @@ export class Store {
   mine(week, src) { const c = local.get(week); try { return c?.project && c.src === src && (this.guest || !c.lent) ? checked(c.project) : null; } catch { return null; } }
 
   async open(week) {
-    this.off?.(); const copy = local.get(week); let broken = false; try { if (copy?.project) checked(copy.project); } catch { broken = true; }   // a copy that cannot be read says nothing about what is the newest version
+    this.off?.(); let copy = local.get(week), broken = false; try { if (copy?.project) checked(copy.project); } catch { broken = true; }   // a copy that cannot be read says nothing about what is the newest version
     const here = copy?.project && !broken ? 'Saved in this browser' : ''; Object.assign(this, { off: null, week, live: false, dirty: false, broken, ahead: false, loaded: copy, before: [], top: 0, from: [], seen: (!broken && copy?.seen) || 0, sent: new Set([...Array.isArray(copy?.sent) ? copy.sent : [], ...copy?.at ? [copy.at] : [], ...this.flying === PATH(week) ? [this.flyingAt] : []]) });   // one of ours may still be on its way, also from the visit before
     this.status(here);
-    await this.ready; if (this.week !== week) return; if (this.guest) return this.visit(week, copy); if (!this.db) return broken ? this.unread({ v: 1, week, title: this.app.model.original.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }) : this.old(copy); const looking = 'Looking for your saved version'; if (!copy) { this.status(looking); setTimeout(() => { if (this.week === week && !this.live && this.app.state.save === looking) this.status(here); }, Store.patience); }
+    await this.ready; if (this.week !== week) return; if (this.guest) return this.visit(week, copy);
+    // what was tried in the copy of a link is not a version of the song
+    if (copy?.lent) { try { this.aside(this.body(prepare(checked(copy.project)), copy.at)); } catch { /* not readable: nothing to keep */ } copy = null; Object.assign(this, { loaded: null, seen: 0, sent: new Set() }); }
+    if (!this.db) return broken ? this.unread({ v: 1, week, title: this.app.model.original.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }) : this.old(copy); const looking = 'Looking for your saved version'; if (!copy) { this.status(looking); setTimeout(() => { if (this.week === week && !this.live && this.app.state.save === looking) this.status(here); }, Store.patience); }
     this.listen(week, () => { if (this.app.state.save === looking) this.status(here); });
   }
   /** a guest's song: nothing is listened to and nothing written. What they tried in it the last time is kept beside it */
@@ -101,8 +104,7 @@ export class Store {
     });
   }
   arrived(week, snap) {
-    if (this.week !== week || snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) return; const first = !this.live, src = this.app.model.original.src; if (first && this.loaded?.lent && snap.exists) { this.loaded = null; this.seen = 0; this.sent = new Set(); }   // what was tried in the copy of a link is not a version of the song: take() puts it aside
-    const mine = first && !this.broken ? this.loaded : null, d = snap.exists ? snap.data() : null, at = d?.at || 0; this.live = true;   // not read anew: another window may have changed the copy since
+    if (this.week !== week || snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) return; const first = !this.live, src = this.app.model.original.src, mine = first && !this.broken ? this.loaded : null, d = snap.exists ? snap.data() : null, at = d?.at || 0; this.live = true;   // not read anew: another window may have changed the copy since
     if (d?.project && d.src !== src && !this.before.some(o => o.at === at)) this.before.push(d);
     const unsent = (this.asking && !first) || this.dirty || this.queue.has(PATH(week)) || this.flying === PATH(week) || (fresh(mine) && mine.src === src);
     const held = at && at < Math.max(this.seen, this.top); this.top = Math.max(this.top, at); this.there = at;
