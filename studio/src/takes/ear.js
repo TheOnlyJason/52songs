@@ -40,7 +40,7 @@ export class Ear {
   }
   found({ t, k }, r) {
     const { app, takes } = this, made = t.came[k + 1], here = t.shown === k, now = here ? app.model.project : t.lines[k + 1].project; if (takes.open !== t || app.readOnly || !M.same(now, made)) return;
-    const all = parted(t.came[0], made, r), free = !t.pressed && !app.engaged && performance.now() - t.born < SOON, l = free ? all.small : []; (t.ears ||= t.versions.map(() => null))[k] = { steps: l.map(x => x.project), done: l.map(x => x.title), why: l.map(x => x.why), off: new Set() };
+    const all = parted(t.came[0], made, r), free = !t.pressed && !t.listened && !app.engaged && performance.now() - t.born < SOON, l = free ? all.small : []; (t.ears ||= t.versions.map(() => null))[k] = { steps: l.map(x => x.project), done: l.map(x => x.title), why: l.map(x => x.why), off: new Set() };
     const base = l.at(-1)?.project || made, late = !free && Boolean(all.late), o = late ? all.late : all.offer; if (r) t.ears[k].heard = { done: r.done.filter((_, j) => late || l.some(x => x.nth === j)).map(({ title, for: why }) => ({ title, for: why })), offer: o && !late ? { text: o.text } : null, left: r.left.map(({ text }) => ({ text })), where: r.where, silent: r.silent, late, own: l.length };
     if (o && !M.same(o.project, o.from)) { this.offer = { t, k, ...o }; t.ears[k].offer = { text: o.text, label: o.title, taken: false }; } if (l.length) { this.put(t, k, now, base); app.announce(`Put right: ${l.map(x => x.title).join('. ')}`); } else { takes.save(); takes.tell(); } if (this.offer) app.announce(this.offer.text);
   }

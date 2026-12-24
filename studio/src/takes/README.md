@@ -131,3 +131,13 @@ A note about a song names its take by number (`known()`), never the take itself:
 `gathered(before, after)` (`together.js`) tells the parts as somebody would: what three or more instruments do alike in the same place is one line `{id, text, of: [parts]}`, with its parts folded under it. `takes.told()` gives the lines, `takes.pieces()` the single parts; `piece(id)` takes the id of either.
 
 "Then and now" in the list plays the whole song as it was after a change and today's song in turn, at the place where they differ most or where the song plays, both equally loud (`louderBy`). "Go back to then" makes that song a change like any other (`tool: 'then'`): what has come since stands under "What changed", and each of it can stay. Only changes from tools are in the list, not the person's own edits between them.
+
+## A change plays by itself
+
+Whoever says yes to everything has never heard the difference. So after a change that can be heard the page plays it (`itself.js`): two bars before, two bars after, at the place of the change, every idea in turn when there are several, and the song goes on behind it. Not when something plays already, while somebody types, records, sings or reads a window, for words only, for what is taken back from the list, or for what somebody has just done by ear. Space or any press on the bar ends it; Go on and Undo also end the sound, because the page began it. Stopped three times within the first 15 s, it never comes again, until "Changes play by themselves" in the menu is switched on.
+
+While the ideas play, the green button means the one that is heard. A small repair of the ear that arrives while Before still sounds takes its place in After (`compare.keeps`); once After was heard (`take.listened`), it is only asked about.
+
+`src/heard.js`: which bars of a song were ever played, and one question before its first MP3 or clip, "Hear it once from the beginning?", once for each song and never again after a no for two of them. `await app.heardOnce()`: true, go on with the file.
+
+In the tests both are off (`test/page.cjs`) unless a page is opened with `plays: true` or `fresh: true`.
