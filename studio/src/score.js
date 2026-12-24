@@ -197,7 +197,7 @@ const lined = new WeakMap();
  * The sung lines from beat `from` to beat `to`, in time: [{i, track, c: block, q: loop, k: round of the loop, from, to, text, words: [{text, from, to, syl: [indexes]}], syl: [{t, l, n, w, join, i, m, all, held}], notes}].
  * w has no hyphen; join: the word goes on in the next one; l lasts until the last note that holds the syllable ends; all: its notes as sounding() gives them, a chord counts once.
  * title: the line that holds the title of the song (note field br 2), only where there is one.
- * guide: a recorded voice sings here in its place; the instrument itself is silent.
+ * guide: the instrument itself is silent, muted or because a recorded voice sings here in its place.
  * notes: every place of the line where something begins, [{t, l, w, br, all}].
  * track: only this instrument. tune: this instrument's lines without words are there, too, and so are notes without a word (w: '').
  */
@@ -207,10 +207,11 @@ export function linesOf(p, from = 0, to = Infinity, { track, tune = false } = {}
 /**
  * Who has sung over the guide has silenced its blocks, but what stands on them is what they sing: the song with those blocks open, and their ids.
  * A block counts when a recorded voice covers most of it and its own instrument plays nothing else there; another take on the same instrument has words of its own.
+ * An instrument that is muted as a whole still has its text: people mute the guide to sing, or to hear the beat.
  */
 function awake(p) {
-  const x = index(p), voices = p.tracks.filter(t => t.kind === 'audio' && /^(?:vocal|backing)$/.test(t.role)).flatMap(t => (x.lanes.get(t.id) || []).filter(c => !c.mute)), ids = new Set(); if (!voices.length) return [p, ids];
-  const over = (a, b) => Math.max(Math.min(a.t + a.len, b.t + b.len) - Math.max(a.t, b.t), 0); for (const T of p.tracks) if (T.kind === 'notes') { const lane = x.lanes.get(T.id) || []; for (const c of lane) if ((c.mute || T.mute) && voices.reduce((n, v) => n + over(c, v), 0) > c.len * 0.4 && !(c.mute && !T.mute && lane.some(o => !o.mute && over(o, c) > 0.1))) ids.add(c.id); }
+  const x = index(p), words = t => t.role === 'vocal' || (x.lanes.get(t.id) || []).some(c => x.pats.get(c.p).notes.some(sung)), voices = p.tracks.filter(t => t.kind === 'audio' && /^(?:vocal|backing)$/.test(t.role)).flatMap(t => (x.lanes.get(t.id) || []).filter(c => !c.mute)), ids = new Set(), off = new Set(p.tracks.filter(t => t.mute && t.kind === 'notes' && words(t)).map(t => t.id)); if (!voices.length && !off.size) return [p, ids];
+  const over = (a, b) => Math.max(Math.min(a.t + a.len, b.t + b.len) - Math.max(a.t, b.t), 0); for (const T of p.tracks) if (T.kind === 'notes') { const lane = x.lanes.get(T.id) || []; for (const c of lane) if (!c.mute && off.has(T.id)) ids.add(c.id); else if ((c.mute || T.mute) && voices.reduce((n, v) => n + over(c, v), 0) > c.len * 0.4 && !(c.mute && !T.mute && lane.some(o => !o.mute && over(o, c) > 0.1))) ids.add(c.id); }
   return [ids.size ? { ...p, clips: p.clips.map(c => c.mute && ids.has(c.id) ? { ...c, mute: false } : c) } : p, ids];
 }
 function all(song, only, tune) {
