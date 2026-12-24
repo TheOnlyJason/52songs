@@ -10,7 +10,7 @@ import { onlyOwn } from '../../src/audition/repair.js';
 import { gather } from '../../src/audition/gather.js';
 import { doubles, given, scope, stand } from '../../src/audition/scope.js';
 import { granted, wishOf } from '../../src/audition/wish.js';
-import { report, told } from '../../src/audition/index.js';
+import { question, report, told } from '../../src/audition/index.js';
 import { song } from './brain-songs.mjs';
 
 const RATE = 44100, line = (from, n, notes, len = 1) => Array.from({ length: n }, (_, i) => [from + i * len, notes[i % notes.length], len * 0.9]);
@@ -83,4 +83,9 @@ test('the repairs by instrument: each switch is its own, and all of them togethe
 test('Claude is told what the page did, what it only offered and what the person made of it', () => {
   const r = { where: { name: 'Chorus 1', bars: [9, 16] }, done: [{ title: 'Trumpet: 3 dB louder', for: 'Trumpet stands out less' }], offer: { text: 'The guitars cover the trumpet. Turn the guitars down?' }, left: [] };
   assert.match(report(r), /By itself it put right: Trumpet: 3 dB louder.*only offered, and the song does not have it: The guitars/); assert.match(report(r, { taken: true }), /the person took it: The guitars/); assert.match(report(r, { off: new Set([0]) }), /changed nothing by itself.*Switched off again by the person: Trumpet/); assert.match(report(r, { late: true }), /changed nothing by itself.*the person has not taken it: Trumpet/); assert.ok(!/guitars/.test(report(r, { late: true })));
+});
+test('repairs that come too late are asked about in plain words: no figures, one question', () => {
+  const p = base(), ask = (l, project) => { let q = p; const steps = l.map(d => q = apply(q, d.ops).project), g = gather(p, { done: l, steps, project: project || q }); return question({ ...g, where: { bars: [9, 16] } }, p); }, up = (id, db, say) => ({ for: `${say}: +4.2 dB against the others`, say, ask: 'x', title: 'x', ops: [{ op: 'level', tracks: [id], db }] }), [tune, bass, pad] = p.tracks.map(t => t.id);
+  assert.equal(ask([up(tune, 3, 'Tune stands out less than before')]).text, 'Tune stands out less than before. Turn it up a little?'); assert.equal(ask([up(tune, 3, 'Tune stands out less than before')]).label, 'Tune: 3 dB louder'); assert.equal(ask([up(bass, -2, 'Tune stands out less than before')]).text, 'Tune stands out less than before. Turn the bass down a little?');
+  const two = ask([up(tune, 2, 'Tune stands out less than before'), up(pad, -2, 'Tune gets lost')]); assert.equal(two.text, 'Tune stands out less than before. Turn the tune up a little and turn the pad down a little?'); assert.equal(two.from, p); assert.equal(question({ done: [], steps: [], where: {} }, p), null);
 });

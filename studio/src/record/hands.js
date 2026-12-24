@@ -1,3 +1,4 @@
+import { far } from '../far.js';
 import * as M from '../model.js';
 import { straight, swung } from '../rack/steps.js';
 import { barBeat } from '../theory.js';
@@ -24,7 +25,7 @@ export class Hands {
   get place() { const { mode, loop, looping, pattern, clip } = this.app.state, x = this.app.index; return JSON.stringify([mode, loop, looping, pattern, clip, x?.pats.has(pattern), x?.clips.has(clip)]); }
 
   press(key, what, v = this.opts.loud, at = performance.now()) {
-    if (this.down.has(key)) this.lift(key); const { app } = this, t = this.inst; if (!t || app.project.tracks.length === 0) return; const l = this.loop, clip = l?.c || app.project.clips.find(c => app.index.pats.get(c.p).track === t.id) || null, shift = (clip?.tr || 0) + (t.tr || 0);
+    if (this.down.has(key)) this.lift(key); const { app } = this, t = this.inst; if (!t || app.project.tracks.length === 0) return; const l = this.loop; if (app.player.status === 'ready' && app.player.hint === 'interactive') far(app.player.latency, app.say); const clip = l?.c || app.project.clips.find(c => app.index.pats.get(c.p).track === t.id) || null, shift = (clip?.tr || 0) + (t.tr || 0);
     const k = `${t.id} ${l?.q.id} ${what.row ?? ''} ${what.n ?? ''} ${shift}`; if (this.sure !== app.project) { this.sure = app.project; this.likes = new Map(); } let like = this.likes.get(k);
     if (!like) { const near = app.project.patterns.filter(q => q.track === t.id && q.notes.length), id = l?.q.id ?? (clip ? clip.p : near[0]?.id); if (id) { const [r, i] = M.addNote(app.project, id, { t: 0, ...(what.row !== undefined ? { row: what.row } : { n: what.n - shift }) }); like = M.index(r).pats.get(id).notes.find(n => n.i === i); } else like = { n: what.n === undefined ? 60 : what.n - shift, l: 1, x: Math.max(t.voices.findIndex(o => (o.row ?? 0) === (what.row ?? 0)), 0) }; this.likes.set(k, like); }
     const { i: _, ...note } = like, sound = () => app.player.press(clip ? { ...clip, t: 0, off: 0 } : null, { ...note, t: 0, v }, t.id), h = sound(), e = { key, track: t.id, ...what, v, at, h, sound, ...this.when(at) }; this.down.set(key, e); this.past.push(e); this.past = this.past.filter(o => at - o.at < KEEP); this.tell();

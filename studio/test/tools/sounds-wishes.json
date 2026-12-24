@@ -10,7 +10,7 @@
 ["angry distorted bass that growls", ["Growl bass", "Gritty bass"], ["Growl bass", "Gritty bass", "Driven bass", "Growling 808", "Dirty 808", "Wobbling bass"]],
 ["eighties synth brass", ["Synth brass"], ["Synth brass", "Synthwave lead"]],
 ["a sad solo violin", ["Violin", "Solo string", "Cello", "Viola"], ["Violin", "Solo string", "Cello", "Viola"]],
-["crispy lo-fi drums", ["Dusty kick", "Dusty snare", "Dusty hat", "Dark clap", "Dusty open hat", "Tiny kick"], ["Dusty kick", "Dusty snare", "Dusty hat", "Dark clap", "Dusty open hat", "Tiny kick", "Brush snare", "Sand shaker", "Soft kick"]],
+["crispy lo-fi drums", ["Dusty kit, live", "Tape kit, live", "Dusty kick", "Dusty snare", "Dusty hat", "Dark clap", "Dusty open hat", "Tiny kick"], ["Dusty kit, live", "Tape kit, live", "Dusty kick", "Dusty snare", "Dusty hat", "Dark clap", "Dusty open hat", "Tiny kick", "Brush snare", "Sand shaker", "Soft kick"]],
 ["bouncy house bass, short and clean", ["Plucky bass", "Organ house bass"], ["Plucky bass", "Organ house bass", "Rubber bass", "Muted bass"]],
 ["stadium claps", ["Big clap"], ["Big clap", "Group clap", "Real claps", "Clap"]],
 ["heavenly choir", ["Ah choir", "Real choir, aah", "Voice pad", "Oo choir"], ["Ah choir", "Real choir, aah", "Voice pad", "Oo choir", "Real voices, ooh"]],
@@ -41,7 +41,7 @@
 ["vintage vinyl noise", ["Vinyl crackle"], ["Vinyl crackle", "Tape hiss"]],
 ["african percussion groove", ["Hand percussion loop", "High conga", "Low conga", "Mid conga", "Log drum", "Real kalimba", "Open conga"], ["Hand percussion loop", "High conga", "Low conga", "Mid conga", "Log drum", "Real kalimba", "Open conga", "Afro kick", "Kalimba", "Shaker"]]
 ],
-"refused": {"words": ["epic", "spooky", "angry", "dreamy", "heavenly", "magical", "summer", "night", "sad", "romantic", "vintage", "retro", "cute", "dusty", "african", "metallic", "real", "big", "massive", "booming", "crispy", "smoky"], "kinds": ["kick", "snare", "bass", "808", "pad", "lead", "bell", "strings", "piano", "guitar", "brass", "choir", "hat", "clap", "pluck", "keys"], "ways": ["a KIND, not WORD", "a KIND without anything WORD", "KIND, but not too WORD", "a KIND, nothing WORD or cheesy"]},
+"refused": {"words": ["epic", "spooky", "angry", "dreamy", "heavenly", "magical", "summer", "night", "sad", "romantic", "vintage", "retro", "cute", "dusty", "african", "metallic", "real", "big", "massive", "booming", "crispy", "smoky"], "kinds": ["kick", "snare", "bass", "808", "pad", "lead", "bell", "strings", "piano", "guitar", "brass", "choir", "hat", "clap", "pluck", "keys"], "ways": ["a KIND, not WORD", "a KIND without anything WORD", "KIND, but not too WORD", "a KIND, nothing WORD or cheesy", "a KIND without the WORD sound"]},
 "commas": {"pairs": [["dark", "gritty"], ["warm", "soft"], ["bright", "wide"], ["short", "punchy"], ["deep", "long"], ["clean", "warm"], ["tight", "dry"], ["big", "wide"]], "kinds": {"808": "808", "kick": "kick", "snare": "snare", "clap": "clap", "bass": "bass", "pad": "pad", "lead": "lead", "pluck": "pluck", "bell": "bell", "strings": "strings", "electric piano": "keys", "choir": "choir"}, "ways": ["A, B KIND", "A and B KIND", "KIND, A, B", "A KIND for the chorus"]},
 "asides": [["a little longer kick", "a longer kick"], ["a little darker 808", "a darker 808"], ["a drum for the next section"], ["a cymbal for this section"], ["a bass for bars 9 to 16"], ["I would love a warm pad", "a warm pad"]]
 }
