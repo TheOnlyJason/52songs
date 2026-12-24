@@ -24,7 +24,7 @@ test('playback that comes in on a held note knows how the note began', () => {
 // ---------------------------------------------------------------- effects and the operation
 const F = await import('../../src/mixer/effects.js'), { effect } = await import('../../src/mixer/op.js'), ops = await import('../../src/ops.js'); ops.register('effect', effect, ''); const twelve = load('12');
 test('every effect: usual settings and both ends of every knob make a project that is accepted, and find their way back', () => {
-  for (const p of [one, twelve]) for (const e of F.EFFECTS) for (const id of [p.tracks[0].id, F.MIX]) { let [q, i] = F.addEffect(p, id, e); M.checked(q); assert.equal(F.effectOf(F.slotsOf(q, id)[0]), e, e.id);
+  for (const p of [one, twelve]) for (const e of F.EFFECTS) for (const id of e.whole ? [F.MIX] : [p.tracks[0].id, F.MIX]) { let [q, i] = F.addEffect(p, id, e); M.checked(q); assert.equal(F.effectOf(F.slotsOf(q, id)[0]), e, e.id);
     for (const n of e.knobs) for (const v of F.steps(n, p)?.map(x => x[1]) || [0, 0.5, 1].map(x => F.valueAt(n, x))) { const r = M.checked(F.setEffect(q, id, i, { [n.k]: v })); assert.equal(F.effectOf(F.slotsOf(r, id)[0]), e); assert.ok(F.reading(n, v, p).length); if (!F.steps(n, p)) assert.ok(Math.abs(F.valueAt(n, F.share(n, v)) - v) <= Math.abs(v) * 0.02 + 0.002); }
     q = F.removeEffect(q, id, i); assert.deepEqual({ ...q, scale: 0 }, { ...p, scale: 0 }, 'taken away, the song is as before'); }
 });

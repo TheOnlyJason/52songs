@@ -1,20 +1,23 @@
 import { splitClips } from '../model.js';
 import { apply } from '../ops.js';
+import { lineAt } from '../mixer/lines.js';
 import { facts } from '../brain/facts.js';
 import { HOP, course, hear, loudness } from './ear.js';
 import { plainly } from './examine.js';
 import { called } from './remedy.js';
 
 const PIECE = 6, GAP = 0.6, SPARE = 0.4;
+// The pieces are put side by side: the curves of volume, balance and filter go along, or a verse that steps back would be heard with the level of another place.
+function curved(o, spans) { if (!o?.lines) return o; const lines = {}; for (const [k, l] of Object.entries(o.lines)) if (l?.length) lines[k] = spans.flatMap(({ from, to, at }) => [[at, lineAt(l, from)], ...l.filter(q => q[0] > from + 1e-3 && q[0] < to - 1e-3).map(([b, v]) => [b - from + at, v]), [at + to - from, lineAt(l, to, -1)]]); return { ...o, lines }; }
 // `last`: a last hook that is bigger than the others is usually meant that way.
 export const JUMP = { apart: 2.5, last: 4.5, above: 1.2 };
 export function medley(p, f = facts(p)) {
-  const n = Math.max(1, Math.round(PIECE * p.bpm / 60 / p.bar)), places = [], clips = []; let at = 0;
+  const n = Math.max(1, Math.round(PIECE * p.bpm / 60 / p.bar)), places = [], clips = [], spans = []; let at = 0;
   for (const s of f.sections) {
     const bars = s.bars[1] - s.bars[0] + 1; if (!s.plays.length || bars < 2) continue; const len = Math.min(n, bars) * p.bar, from = s.from + Math.floor((bars - Math.min(n, bars)) / 2) * p.bar, to = from + len; let q = p; for (const edge of [from, to]) [q] = splitClips(q, q.clips.filter(c => c.t < edge && c.t + c.len > edge).map(c => c.id), edge);
-    for (const c of q.clips) if (c.t >= from - 1e-3 && c.t + c.len <= to + 1e-3) clips.push({ ...c, id: `${places.length}:${c.id}`, t: c.t - from + at }); places.push({ i: s.i, name: s.name, kind: s.kind, hook: Boolean(s.hook || s.kind === 'hook'), bars: s.bars, from: at, to: at + len }); at += len + Math.ceil(GAP * p.bpm / 60);
+    for (const c of q.clips) if (c.t >= from - 1e-3 && c.t + c.len <= to + 1e-3) clips.push({ ...c, id: `${places.length}:${c.id}`, t: c.t - from + at }); places.push({ i: s.i, name: s.name, kind: s.kind, hook: Boolean(s.hook || s.kind === 'hook'), bars: s.bars, from: at, to: at + len }); spans.push({ from, to, at }); at += len + Math.ceil(GAP * p.bpm / 60);
   }
-  return { project: { ...p, clips: clips.sort((a, b) => a.t - b.t), sections: [] }, places };
+  return { project: { ...p, clips: clips.sort((a, b) => a.t - b.t), sections: [], tracks: p.tracks.map(t => curved(t, spans)), ...(p.mix?.lines ? { mix: curved(p.mix, spans) } : {}), ...(p.groups ? { groups: p.groups.map(g => curved(g, spans)) } : {}) }, places };
 }
 // The first moment of every piece still has the tail of the one before in it.
 export function louds(mix, places, p, rate) { const c = course(hear(mix, rate)), at = b => Math.round(b * 60 / p.bpm * rate / HOP); return places.map(s => loudness(c, at(s.from) + 5, Math.max(at(s.to) - 2, at(s.from) + 6))); }

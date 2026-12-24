@@ -25,10 +25,10 @@ While the long stretches are rendered, four seconds of the hook are heard beside
 One button for the whole mix, through `project.mix` only: tone (`strip`), width and limiter (`rack`), level (`vol`). It never touches an instrument.
 
 1. A short piece of every section is rendered, once as one hears it and once before Sonic Pi's output stage (`renderParts` with `whole`). `verdict` measures loudness (BS.1770, tested against EBU Tech 3341 and ffmpeg), true peak (four times oversampled), balance, width, and by how much the loudest section stands out.
-2. `design` computes the rest without the engine: a gentle equaliser towards the average of many records (`RECORD`), some width when the mix is nearly mono, and as much limiter as goes. It stops at −10 LUFS, or earlier: when the limiter takes away 2 dB on average, or when the loudest section would stand out too much less (`AIM`). So most songs end between −11 and −13.
-3. The result is rendered again and measured. The plan was right within 0.3 dB in both songs and all 15 starter beats. What is over the peak or over a guide's loudness is taken off the level.
+2. `design` computes the rest without the engine: a gentle equaliser towards the average of many records (`RECORD`), some width when the mix is nearly mono, and as much limiter as goes. It stops at −9 LUFS, or earlier, when the limiter takes away 2 dB on average (`AIM`). So most songs end between −9 and −12.5. The limiter takes most from the hook; so that it does not flatten the step into it, every other section steps back by as much (`stepsBack`), as a volume curve of the whole mix that one can see and drag. A curve the person has drawn there stays, and then the finish draws none.
+3. The result is rendered again and measured. The plan was right within 0.3 dB in both songs and all 15 starter beats. What is over the peak or over a guide's loudness is taken off the push and the ceiling of the limiter alike.
 
-The limiter sits before the equaliser, and the output stage has three filters below 35 Hz that turn the bass and raise peaks by up to 3 dB. That is why the plan computes all of it in the engine's order. `limited`, `widened` and `equalized` repeat the arithmetic of `data/defs`.
+The limiter is `studio_end` (the effect "Final limiter"), the very last thing: Sonic Pi's own output has filters that turn the bass and raise peaks by up to 3 dB, so a finished song does not go through it. `studio_end` has the same filters with the limiter behind them and is exactly as late, so before and after lie on top of each other; the listening volume comes behind it. Songs without it take the old way, bit for bit. `ended`, `arriving`, `limited`, `widened` and `equalized` repeat the arithmetic of `data/defs`.
 
 `project.brain.finish = {made, before, was (what was heard until then, so perhaps an earlier finish), now, goal, sections, like, did}` is the mark: with it a second finish starts from the song before the first, "Take it off" gives back what was there, and what the person has set on the whole mix since then stays. While its take is open, `player.setEvened` plays the finished version as loud as the one before.
 
@@ -65,7 +65,7 @@ A song that a fix of the panel made is known by the project object itself (`know
 
 ## Not yet
 
-- The highest peak is that of the pieces that were heard. With a strong guide the whole of week 01 reached +0.2 dBTP at one other place; the page's own limiter keeps the samples below full scale.
+- The highest peak is that of the pieces that were heard. With a strong guide the whole of week 01 reached +0.2 dBTP at one other place; its samples never go above the ceiling.
 - A whole-song look at anything but level: mud or a clash that is only in the bridge goes unheard.
 - With an instrument on solo it asks to switch solo off first.
 - A fix for hollow sound: it is only named.
