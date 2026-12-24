@@ -11,12 +11,13 @@ export class Tone {
     this.m = m; this.at = 'a'; this.avg = null; this.w = 0; const c = this.canvas = el('canvas'); c.setAttribute('role', 'img'); this.chips = el('div', 'chips'); this.chips.setAttribute('role', 'group'); this.chips.setAttribute('aria-label', 'Points of the equalizer');
     for (const [k, name, , n] of P) { const b = el('button', '', name); b.dataset.k = k; b.prepend(el('b', '', n)); b.onclick = () => { this.at = k; this.draw(); }; this.chips.append(b); }
     this.hz = slider('Frequency', x => this.put({ hz: F.valueAt(freq, x) }), { type: t => { const hz = F.typed({ ...freq, unit: 'Hz' }, t); if (hz) this.put({ hz }); } }); this.db = slider('Louder or quieter', x => { let d = Math.round((x * 2 - 1) * UP * 2) / 2; if (Math.abs(d) < 0.6) d = 0; this.put({ db: d }); }, { usual: () => this.put({ db: 0 }), type: t => { const db = F.typed({ lo: -UP, hi: UP }, t); if (db !== null) this.put({ db: Math.round(db * 10) / 10 }); } }); this.q = slider('How narrow', x => this.put({ q: F.valueAt(narrow, x) })); this.reset = el('button', 'flat', 'Reset all'); this.reset.onclick = () => m.edit('reset equalizer', p => F.setStrip(p, m.id, Object.fromEntries(P.map(([k]) => [k, undefined]))));
+    for (const [k, r] of [['hz', this.hz], ['db', this.db], ['q', this.q]]) m.moving.add(r, () => CUT.has(this.at) ? `eq.${this.at}` : `eq.${this.at}.${k}`);
     page.append(c, this.chips, this.hz, this.db, this.q, this.reset); this.hands(c);
   }
   get s() { return F.channelOf(this.m.p, this.m.id)?.strip || {}; }
   spot(k) { const v = this.s[k], usual = P.find(e => e[0] === k)[2]; return CUT.has(k) ? { hz: v || usual, db: 0, q: 1 } : { hz: v?.[0] ?? this.kept?.[`${this.m.id} ${k}`] ?? usual, db: v?.[1] ?? 0, q: v?.[2] ?? 1 }; }
   put(o, k = this.at) {
-    const now = { ...this.spot(k), ...o }, id = this.m.id; let v; if (CUT.has(k)) v = (k === 'hp' ? now.hz <= 22 : now.hz >= 18500) ? undefined : Math.round(now.hz); else { (this.kept ||= {})[`${id} ${k}`] = now.hz; v = now.db ? [Math.round(now.hz), now.db, ...(k === 'a' || k === 'b' ? [now.q] : [])] : undefined; }   // a point without gain does nothing: it only keeps its place on the screen
+    const now = { ...this.spot(k), ...o }, id = this.m.id, c = F.channelOf(this.m.p, id), told = Object.keys({ ...c?.lines, ...c?.moves }).some(x => x === `eq.${k}` || x.startsWith(`eq.${k}.`)); let v; if (CUT.has(k)) v = !told && (k === 'hp' ? now.hz <= 22 : now.hz >= 18500) ? undefined : Math.round(now.hz); else { (this.kept ||= {})[`${id} ${k}`] = now.hz; v = now.db || told ? [Math.round(now.hz), now.db, ...(k === 'a' || k === 'b' ? [now.q] : [])] : undefined; }   // a point without gain does nothing: it only keeps its place on the screen
     this.m.edit('equalizer', p => F.setStrip(p, id, { [k]: v }), `eq ${id} ${k} ${Object.keys(o).join()}`); this.draw(); this.paint();
   }
   draw() {

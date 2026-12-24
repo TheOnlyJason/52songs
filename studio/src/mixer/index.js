@@ -14,5 +14,6 @@ export function install(app) {
   register('solo', solo, 'solo {tracks, on?}: only these are heard; on false ends it for them.');
   register('colour', colour, `colour {tracks, to: ${Object.keys(NAMED).join(' | ')}}: the colour of instruments on the page. Changes nothing in the sound.`);
   const curves = app.curves = new Curves(app); app.on(() => curves.hang()); curves.hang();
+  app.adds.find.push(() => [{ id: 'mixer moves', label: 'Move a knob over the song', words: 'automation automate lfo modulation sidechain ride envelope curve swing', icon: 'mixer', run: () => { app.shell.go('mixer'); app.say('Press the name of any knob, or turn it while the song plays', null, 9000); } }]);
   app.shell.desk({ id: 'mixer', name: 'Mixer', order: 30, open: host => new Mixer(host, app) });
 }
