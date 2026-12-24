@@ -1,0 +1,57 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Drums played with more give and take",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "1,5,13,17,21,29,33,37,41,49,53,57,61: Kick at 1X 2.79o 3.5 / Snare at 2 4 / Ghost snare at 3.29o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 4.5o\n3,7,15,19,23,31,35,39,43,51,55,59,63: Kick at 1X 2.79 3.5 / Snare at 2 4X / Ghost snare at 1.79o 3.29o 4.79o / Hat at 1 1.5o 2 2.5o 2.79o 3 3.5o 4 4.5o\n2,6,14,18,22,30,34,42,50,54,58,62: Kick at 1X 1.5o 2.79 3.5 / Snare at 2 4X / Ghost snare at 2.79o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 / Open hat at 4.5o\n4,20,32,52,60: Kick at 1X 1.5 2.79o 3.5 / Snare at 2 4 / Ghost snare at 2.79o 4.29o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 3.79o 4 / Open hat at 4.5\n16,24,40,44: Kick at 1X 1.5o 2.79 3.5 / Snare at 2 4 4.5o / Ghost snare at 2.79o 3.79o 4.29o 4.79 / Hat at 1 1.5o 2 2.5o 3 3.5o\n9,11: Kick at 1X 3.5o / Hat at 1 2o 3 4o\n10: Kick at 1X 3.5 / Hat at 1 2o 3 4 4.79o / Open hat at 4.5o\n12: Kick at 1X 3.5 / Ghost snare at 4.5o 4.79 / Hat at 1 2o 3 4 / Open hat at 4.5\n25,27: Kick at 1X / Ghost snare at 2 4 / Hat at 1 1.5o 2 2.5o 3 3.5o 4 4.5o\n26: Kick at 1X / Ghost snare at 2 4 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 4.5o\n36,64: Kick at 1X 2.79 / Snare at 2 3.5o 4o 4.29o 4.5 4.79X / Hat at 1 1.5o 2 2.5o\n48: Snare at 3o 3.5o 4o 4.29 4.5 4.79X / Hat at 1o 1.5o 2o 2.5o\n65,67: Kick at 1 3.5o / Snare at 3 / Hat at 1 1.5o 2o 2.5o 3 3.5o 4o 4.5o\n66: Kick at 1 3.5o / Snare at 3 / Ghost snare at 4.79o / Hat at 1 1.5o 2o 2.5o 3 3.5o 4o 4.5o\n38: Kick at 1X 1.5o 2.79 3.5 / Snare at 2 4X / Ghost snare at 2.79o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 / Open hat at 4.5o"
+      },
+      {
+       "op": "groove",
+       "tracks": [
+        "Drums"
+       ],
+       "bars": "all",
+       "loosen": 8
+      }
+     ],
+     "answer": "The drums now lean on the main hits and lighten the ones in between, the quiet clap touches change from bar to bar, and there are small fills in bars 16, 24, 40 and 44 and softer build-ups in bars 36, 48 and 64. I also let the timing drift very slightly through the whole song, so it is less exact than before.\nNext: Even looser | Fewer fills | Make the snare a bit lazier"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Drums played with more give and take",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "1,5,13,17,21,29,33,37,41,49,53,57,61: Kick at 1X 2.79o 3.5 / Snare at 2 4 / Ghost snare at 3.29o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 4.5o\n3,7,15,19,23,31,35,39,43,51,55,59,63: Kick at 1X 2.79 3.5 / Snare at 2 4X / Ghost snare at 1.79o 3.29o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 3.79o 4 4.5o\n2,6,14,18,22,30,34,42,50,54,58,62: Kick at 1X 1.5o 2.79 3.5 / Snare at 2 4X / Ghost snare at 2.79o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 / Open hat at 4.5o\n4,20,32,52,60: Kick at 1X 1.5 2.79o 3.5 / Snare at 2 4 / Ghost snare at 2.79o 4.29o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 3.79o 4 / Open hat at 4.5\n16,24,40,44: Kick at 1X 1.5o 2.79 3.5 / Snare at 2 4 4.5o / Ghost snare at 2.79o 3.79o 4.29o 4.79 / Hat at 1 1.5o 2 2.5o 3 3.5o\n9,11: Kick at 1X 3.5o / Hat at 1 2o 3 4o\n10: Kick at 1X 3.5 / Hat at 1 2o 3 4 4.79o / Open hat at 4.5o\n12: Kick at 1X 3.5 / Ghost snare at 4.5o 4.79 / Hat at 1 2o 3 4 / Open hat at 4.5\n25,27: Kick at 1X / Ghost snare at 2 4 / Hat at 1 1.5o 2 2.5o 3 3.5o 4 4.5o\n26: Kick at 1X / Ghost snare at 2 4 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 4.5o\n36,64: Kick at 1X 2.79 / Snare at 2 3.5o 4o 4.29o 4.5 4.79X / Hat at 1 1.5o 2 2.5o\n48: Snare at 3o 3.5o 4o 4.29 4.5 4.79X / Hat at 1o 1.5o 2o 2.5o\n65,67: Kick at 1 3.5o / Snare at 3 / Hat at 1 1.5o 2o 2.5o 3 3.5o 4o 4.5o\n66: Kick at 1 3.5o / Snare at 3 / Ghost snare at 4.79o / Hat at 1 1.5o 2o 2.5o 3 3.5o 4o 4.5o\n38: Kick at 1X 1.5o 2.79 3.5 / Snare at 2 4X / Ghost snare at 2.79o 4.79o / Hat at 1 1.5o 2 2.5o 3 3.5o 4 / Open hat at 4.5o"
+      },
+      {
+       "op": "groove",
+       "tracks": [
+        "Drums"
+       ],
+       "bars": "all",
+       "loosen": 5
+      }
+     ],
+     "answer": "The drums now lean on the main hits and lighten the ones in between, the quiet clap touches change from bar to bar, and there are small fills in bars 16, 24, 40 and 44 and softer build-ups in bars 36, 48 and 64. I also let the timing drift very slightly through the whole song, so it is less exact than before.\nNext: Even looser | Fewer fills | Make the snare a bit lazier",
+     "again": true
+    }
+   }
+  ]
+ }
+]
