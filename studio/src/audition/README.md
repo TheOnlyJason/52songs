@@ -54,7 +54,7 @@ report(r, {off, taken, late})  // index.js: forClaude again, once it is known wh
 | `wish:...` | what was asked for cannot be measured (`wish.js`: big, loud, soft, bright, dark, wide, sparse, dense, deep, lean) |
 
 Repairs, in this order: wrong notes (`brain/mend.js`), a new instrument beside the beat, levels of settings, then levels of the instruments of the change, in steps of 1 to 3 dB. Each is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum of all points gets smaller. Where only some bars are new, only these are turned.
-The offer goes by the heaviest point for which one step helps: another instrument by at most 4 dB, one remedy of Mix Doctor, or the full way for a newcomer or a setting that is far off. What the change has put everywhere is turned everywhere, other instruments in the sections of that kind.
+The offer goes by the heaviest point for which one step helps: another instrument by at most 4 dB (only when the tune itself was changed: who turns the guitars up over it is not told that the choir is in the way), one remedy of Mix Doctor, or the full way for a newcomer or a setting that is far off. What the change has put everywhere is turned everywhere, other instruments in the sections of that kind.
 What was asked for is never a fault: words about bass or drums, or another bass, and the low end is not lost; louder drums may cover others, a brighter guitar may be sharp (`asked`, `ownLow`). What was turned down on purpose is not turned up again, nor the other way round (`chosen`).
 
 A section that is new has nothing to be compared with: only Mix Doctor, wrong notes and doublings are looked at. When something was only taken out, only the wish is judged.
