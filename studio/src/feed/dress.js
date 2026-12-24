@@ -38,12 +38,12 @@ export function bare(p, tune) {
   q = prepare(q); const key = keyFor(tune.voice ? besideVoice(q, tune.notes) : q); return key ? prepare(setKey(q, key)) : q;
 }
 const mod = (a, n) => ((a % n) + n) % n, beside = (a, b) => Math.abs(mod(a - b + 6, 12) - 6) === 1;
-/** The tune cannot give way, so what is played under it does: a chord note that holds a semitone against it ends before it or is left out, a bass goes to another note of its chord */
+/** The tune cannot give way, so what is played under it does: a chord note that holds a semitone against it ends before it or is left out, a bass goes to another note of its chord, never a semitone away: that would rub against the chord instead */
 export function yielding(p, tune, ids) {
   const long = tune.notes.filter(m => m.l > 0.3), F = facts(p), chords = chordsOf(p), against = (n, t, z) => long.find(m => beside(m.n, n) && Math.min(m.t + m.l, z) - Math.max(m.t, t) > 0.05); return { ...p, patterns: p.patterns.map(q => {
     if (!ids.has(q.track)) return q; const bass = F.tracks.find(t => t.id === q.track)?.part === 'bass'; let hit = false; const notes = q.notes.flatMap(m => {
       const n = m.n + (index(p).tracks.get(q.track).tr || 0), it = against(n, m.t, m.t + m.l); if (!it) return [m]; hit = true; if (it.t - m.t > 0.2) return [{ ...m, l: round(it.t - m.t) }]; if (!bass) return [];
-      const c = chords.findLast(c => c.at <= m.t + 0.02), to = c?.pcs && [...c.pcs].flatMap(k => [mod(k - n, 12), mod(k - n, 12) - 12]).filter(d => d && Math.abs(d) < 8 && !against(n + d, m.t, m.t + m.l)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return to ? [{ ...m, n: m.n + to }] : [];
+      const c = chords.findLast(c => c.at <= m.t + 0.02), to = c?.pcs && [...c.pcs].flatMap(k => [mod(k - n, 12), mod(k - n, 12) - 12]).filter(d => Math.abs(d) > 1 && Math.abs(d) < 8 && !against(n + d, m.t, m.t + m.l)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return to ? [{ ...m, n: m.n + to }] : [];
     }); return hit ? { ...q, notes } : q; }) };
 }
 /** two parts of the band can still disagree about a chord (six-eight changes it within a bar): the pad leaves the note out, the bass goes to one that fits. base: the beat of the song where a loop begins */
@@ -64,4 +64,7 @@ export function dress(base, look, way = 0, tune = null) {
 export function orderFor(base, kept = {}) { const cost = new Map(stylesFor(base, 'drums').map(s => [s.id, s.cost - 0.12 * Math.min(kept[s.id] || 0, 4)])); return [...LOOKS].sort((a, b) => cost.get(a.id) - cost.get(b.id)); }
 /** a loop of one's own becomes the version that was kept; a song that has more in it than this tune is not replaced by eight bars of it */
 export const isLoop = (p, tune) => /^o/.test(p.week) && p.sections.length < 2 && !tune.cut;
-export function keptIn(p, version) { const { chords, ...brain } = p.brain || {}; return { ...version, title: p.title, week: p.week, ...(p.src ? { src: p.src } : {}), ...(Object.keys(brain).length ? { brain } : {}) }; }
+export function keptIn(p, version) {
+  const { chords, ...brain } = p.brain || {}, { sketch, ...own } = version, put = p.tracks.filter(t => t.aside && !version.tracks.some(k => k.id === t.id)), ids = new Set(put.map(t => t.id)), loops = p.patterns.filter(q => ids.has(q.track)), has = new Set(loops.map(q => q.id));   // the sound of what was hummed lies beside the tune, muted: it is the person's, and stays
+  return { ...own, title: p.title, week: p.week, tracks: [...version.tracks, ...put], patterns: [...version.patterns, ...loops], clips: [...version.clips, ...p.clips.filter(c => has.has(c.p))], samples: { ...p.samples, ...version.samples }, ...(p.src ? { src: p.src } : {}), ...(Object.keys(brain).length ? { brain } : {}) };
+}
