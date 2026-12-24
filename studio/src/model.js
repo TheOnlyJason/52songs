@@ -480,7 +480,7 @@ export function moveSection(p, i, dir) {
 export function follow(a, b, [from, to]) {
   if (a.sections === b.sections) return [from, to]; const id = s => `${s.i}/${s.k || 0}`, now = new Map(b.sections.map(s => [id(s), s]));
   const first = a.sections.find(s => from >= s.t - EPS && from < s.t + s.len - EPS), last = a.sections.find(s => to > s.t + EPS && to <= s.t + s.len + EPS) || a.sections.at(-1), x = first && now.get(id(first)), y = now.get(id(last));
-  if (!x || !y) return null; const r = [round(from + x.t - first.t), round(to + y.t - last.t)]; return r[1] > r[0] + EPS ? r : null;
+  if (!x || !y) return null; const end = y.t + y.len, whole = Math.abs(to - last.t - last.len) < EPS, r = [round(from + x.t - first.t), round(whole ? end : Math.min(to + y.t - last.t, end))]; return r[1] > r[0] + EPS ? r : null;
 }
 export const renameSection = (p, i, name) => ({ ...p, sections: p.sections.map((s, k) => k === i ? { ...s, name } : s) });
 

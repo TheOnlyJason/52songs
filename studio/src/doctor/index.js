@@ -66,7 +66,7 @@ export class Doctor {
     } catch (e) { if (this.halt !== halt) return; this.halt = null; this.state = 'done'; if (e.name !== 'AbortError') { console.warn(`doctor: ${e.stack || e}`); app.say('That did not work. Try the fixes one by one.'); } this.draw(); }
   }
 
-  loop(s) { const { app } = this, b = app.project.bar, from = s.from, to = Math.min(s.to, from + 8 * b), { mode, loop, looping } = app.state; if (!this.region || loop !== this.region) this.before = { mode, loop, looping }; this.region = [from, to]; app.set({ mode: 'song', loop: this.region, looping: true }); const p = app.player; if (!p.playing || p.position < from || p.position >= to) { p.seek(from); if (!p.playing) p.play().catch(() => {}); } }
+  loop(s) { const { app } = this; if (app.engaged) return; const b = app.project.bar, from = s.from, to = Math.min(s.to, from + 8 * b), { mode, loop, looping } = app.state; if (!this.region || loop !== this.region) this.before = { mode, loop, looping }; this.region = [from, to]; app.set({ mode: 'song', loop: this.region, looping: true }); const p = app.player; if (!p.playing || p.position < from || p.position >= to) { p.seek(from); if (!p.playing) p.play().catch(() => {}); } }
   // unless the person has marked another part meanwhile
   restore() { const { app } = this; if (this.region && app.state.loop === this.region) app.set(this.before); this.region = null; }
   hear(x) { const b = this.app.project.bar, s = x.kind === 'jump' ? { from: Math.max((x.bars[0] - 3) * b, 0), to: x.bars[1] * b } : this.result.stretches.find(q => q.key === x.key); this.together(); if (s) this.loop(s); }

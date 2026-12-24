@@ -543,6 +543,8 @@ loses or changes work; words (also doctor, chat)
 
 **Cause.** words/sheet.js:170 (song.to(lines[0].from, true)), doctor/final.js:28 and doctor/index.js:65 (loop() at line 69 sets the repeat and plays), chat/press.js:55. record/recorder.js:16-17 takes every jump and every new repeat for the person's wish and ends the recording. Nobody asks whether something is being recorded or a full-screen page is open.
 
+**Settled so far.** Take Diff and Mix Doctor ask `app.recording` / `app.engaged` now (app.js); `app.do.song.later(beat, play)` is `to()` for work that ends later than it was begun. Open: words/sheet.js, doctor/final.js where it does not go through loop(), chat/press.js.
+
 **Repair.** One question in app.js: engaged = a dialog[open] or #singing is there, or the phase of record.rec or record.hands is not idle. The four places neither play nor set the repeat while it is true. Tried in a copy: the takes ran on and the jam stayed silent.
 
 ### sound-2: "Keep it" writes the movement of a fader or knob into the wrong bars while the clip plays, or while only the open loop plays.
@@ -612,6 +614,8 @@ silence or a wrong sound; feed (the line is in studio/src/model.js); loop for St
 **Seen.** "the tune is 4 bars long, repeats [0,16]"; kept: "4 bars", loop [0,32], looping true. Loudest moment in bars 1 to 7: 0.65 0.71 0.78 0.84 0.11 0.0001 0. Start from a loop, bars 1 to 7: 0.48 0.47 0.48 0.34 0 0 0.
 
 **Cause.** model.js:477, follow(): the new section has the number of the old one, so a repeat up to the end of the old section stays at beat 32 although the section now ends at 16 (called after feed/stage.js:37). For Start from a loop: loop/index.js:48 takes over tempo and key, but the empty song stays 8 bars long.
+
+**Settled so far.** follow() keeps a stretch that ended with its section ending with it. Open: Start from a loop with a loop shorter than the empty song.
 
 **Repair.** In follow(): a stretch that ended with its section ends with it afterwards, too. Tried in a copy: Repeat becomes [0,16] and all bars sound. In drop() for an empty song: make the song as long as the loop (not tried).
 
@@ -711,6 +715,8 @@ a dead end or a wrong promise; sounds (the line is in studio/src/actions.js)
 
 **Cause.** sounds/panel.js:36 and ghost/line.js:91 put a repeat of their own into the player. After Use it, panel.js:54 leaves it there. actions.js:154, to(), knows only the repeat of the page, and player.js:70 pulls every start back into the player's repeat.
 
+**Settled so far.** to() puts the page's own repeat back. Open: the Sound Finder leaves its repeat behind after Use it.
+
 **Repair.** In actions.js to(): when player.loop is not the repeat that the page shows, put that one back before going there. Tried in a copy: the click goes to bar 52, and to bar 41 with the idea still heard.
 
 ### sound-14: In Five tunes and My tune in 16 styles, Space after a click presses the clicked button again instead of Pause.
@@ -751,34 +757,6 @@ Smaller faults, shown but left out for room:
 Firefox, Safari and a real phone; a real microphone or headphones; a band that is really playing in Live Jam against the other parts (only an idle jam was crossed); the stems' own playback in Stem separation; Hum it and Beatbox it when something arrives in the middle; lock-screen buttons; two windows. The machine was busy with other agents (load 3 to 28), so waiting times are not those of a laptop: fitting a loop of 38 s took 29 to 44 s here. "Finish the sound" cutting off a recording was shown in the panel Recording only; in Sing it the recording was over before the finish came. Untried fixes: the own loop in the Sound Finder, the length of the song in Start from a loop, 16 styles when something arrives, the place of a take in Sing it.
 
 ## world
-
-### world-1: With a fitted loop in the song, a second window or device that nobody touches asks 'Changed in two places', and closing that question puts its old state over the newer work.
-
-loses or changes work; src (store.js)
-
-**The person.** I have the song open in two windows, or on laptop and phone. I change the tempo in one and work on there. The other one asks which version I want, although I did nothing in it. Later I press Esc there (or the highlighted button), and in the window I worked in everything since the tempo change is gone from the screen, without a word. Undo and 'Earlier versions' still have it.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t3b-two-lost.cjs (the loss); $S/slot.sh node $S/world/t3-two.cjs 8 (how often); $S/slot.sh node $S/world/t13-devices-loop.cjs (two devices)
-
-**Seen.** 'window B asks after 1 change(s) of the tempo in window A: Changed in two places | Another version of this song was saved on ...'. A before: title 'Two windows, much better', 18 blocks. After Esc in B, A shows title 'Two windows', 9 blocks, last step 'saved version', message ''. How often in two windows: asked 2 of 3, 2 of 5, 3 of 8 tempo changes. Also seen in the one run with two devices.
-
-**Cause.** src/loop/index.js:87-89: every open window makes the loop's new sound itself and swaps it in. src/store.js:30 takes that swap for unsaved work, and arrived() (store.js:61-68) asks without looking whether both versions are the same song. src/tune/voicing.js:97-102 works the same way for a tuned voice; one run with a voice gave no question.
-
-**Repair.** In arrived(), before ask(): if the version that came is the same song as the one on the screen (same(), as take() already does), take over its time and ask nothing. Tried in a copy (world/fix/studio/src/store.js, 'twin'): 0 questions in 8 changes.
-
-### world-2: A tab that still runs the older page (0de00a3) cannot read a song with a fitted loop, and one change made there throws the loop and all later work out of the song.
-
-loses or changes work; loop and src (model.js, store.js)
-
-**The person.** An older tab is still open. I drop a loop in the new page; the old tab says the song could not be read. I change the tempo in the old tab, and in the new one the loop and the new title are gone, without a message. Undo and 'Earlier versions' still have them. If I open the song in the old page, it says 'This song could not be found'.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t4b-old-edit.cjs; $S/slot.sh node $S/world/t4-old.cjs reopen; node $S/world/t33-field.mjs
-
-**Seen.** Old tab: 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.' New tab before: tracks '...,Bell,chords 100bpm', loops 1. After one tempo change in the old tab: tracks '...,Bell', loops 0, last step 'saved version', message ''.
-
-**Cause.** src/model.js:494-495: the loop's facts stand in samples[x].of, where the older check demands 'notes', so it refuses the whole song. Then store.js:84 unread() lets that tab go on and save over the version it could not read. The new code has the same unread(), so the next new field will do this to today's tabs.
-
-**Repair.** Put the loop's facts under a field of their own (checked: the older page reads the song with samples[x].fit). In unread(): do not save over that version, offer 'Load the page again' instead.
 
 ### world-4: In Safari's engine (every iPhone) a file that was lost once is never asked for again: Play stays silent for the whole visit, and 'Try again' or 'Close it and open it again' cannot help.
 
@@ -878,20 +856,6 @@ a dead end or a wrong promise; record, export
 
 **Repair.** For somebody who may not write, list only the recordings of the open song and no Delete. Until then the send dialog should say that recordings can be found and heard as well.
 
-### world-11: When the page's database refuses for another reason than the connection (full, access withdrawn, a guest from outside), the page says the wrong thing.
-
-a dead end or a wrong promise; src (store.js)
-
-**The person.** The database is full: I read 'There is no connection. Your changes are saved online as soon as it is back.' and wait for something that never comes. A friend from outside who tries something reads 'Saving online did not work. Your changes are kept in this browser, and the next change tries again', although they can never save here.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t6-quota.cjs; $S/slot.sh node $S/world/t5b-outside.cjs outside
-
-**Seen.** quota_exceeded, revoked and resource_exhausted all end as 'No connection: kept in this browser' and 'There is no connection. ...', with 4 to 5 writes tried in 24 s. Guest: 'Saving online did not work. ... the next change tries again.' The sender's song stays unchanged (104 BPM).
-
-**Cause.** src/store.js:157-162 knows only invalid_argument and too_large; every other code counts as no connection and is tried for ever. store.js:28 trusts user.can('data.write') === false, but the platform answers null for people from outside.
-
-**Repair.** quota_exceeded: 'The page has no more room online. Your song is kept in this browser; save it as a file', and no more tries. revoked and not_granted: 'can no longer be saved online'. When can() is null, ask canEdit(): false means a guest, who gets the sentence 'You can try things out here. Your changes stay in this browser.'
-
 ### world-12: The first 'Hum a tune' ends in the wrong panel: after claude.ai has asked for the microphone, the page comes back with Recording open, not Play.
 
 a dead end or a wrong promise; record
@@ -905,20 +869,6 @@ a dead end or a wrong promise; record
 **Cause.** src/record/index.js:65 always opens Recording after that reload. hum.js:33 does not note what was wanted, as sing/screen.js does with its wish.
 
 **Repair.** hum.go() notes the wish in sessionStorage before mic.open(). After the reload the panel Play opens with the same instrument and says 'The microphone is allowed now: press Hum it'.
-
-### world-13: When the browser's small store is full of my own songs, the page says that my work is not being kept although it is saved online, and the next visit opens Week 1 instead of tonight's song.
-
-a dead end or a wrong promise; src (store.js)
-
-**The person.** After many evenings I start a new song and read 'Your changes are not being kept: this browser has no room left for the page. Save them to a file before you close it', while the header says 'Saved'. The next day the page opens Week 1; tonight's song is only in the menu.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t21-full.cjs
-
-**Seen.** 'own songs that fit into this browser: 64' (each as large as week 1; a whole song from the Arranger is about half as large). New song: save 'Saved', message 'Your changes are not being kept: ...'. 'opened again, address without a song: week 01', menu: 'My songs | Tonight | 127 BPM'.
-
-**Cause.** src/store.js:10-15 makes room only from older versions and the chat's way back, never from copies of other songs that are safely online. here() (store.js:140) speaks before the database has answered. main.js:38 cannot write which song was last.
-
-**Repair.** In local.keep() let copies of other songs go, too, whose 'seen' equals 'at' (they are online), oldest first, down to some free room. Say 'not being kept' only when the online save is impossible or has failed.
 
 ### world-14: When a file for MP3, WAV, MIDI or the link does not arrive, the person reads program words with an address in them.
 
