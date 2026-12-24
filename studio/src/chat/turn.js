@@ -28,7 +28,7 @@ export class Turn {
     ].filter(Boolean);
   }
   use(o) {
-    const it = { name: String(o.name || ''), ...(o.to === undefined || o.to === null ? {} : { to: String(o.to).toLowerCase().replace(/\s*\([^)]*\)/g, '').trim() }), ...(o.bars ? { bars: String(o.bars) } : {}), ...(o.track ? { track: String(o.track) } : {}), loose: true }, how = this.press(it, this); if (how.no) throw new Error(how.no); if (this.presses.length >= 4) throw new Error('Four at a time are the most'); this.on('press', it);
+    const it = { name: String(o.name || ''), ...(o.to === undefined || o.to === null ? {} : { to: String(o.to).toLowerCase().replace(/\s*\([^)]*\)/g, '').trim() }), ...(o.bars ?? o.section ? { bars: String(o.bars ?? o.section) } : {}), ...(o.track ? { track: String(o.track) } : {}), loose: true }, how = this.press(it, this); if (how.no) throw new Error(how.no); if (this.presses.length >= 4) throw new Error('Four at a time are the most'); this.on('press', it);
     this.presses.push({ ...it, button: how.button }); return how.button ? `It is a button in your answer now: "${how.label}". ${how.why}` : 'It will be done when your answer is there, and the page tells the person what came of it. You will not see the result in this answer, so promise none.';
   }
   look(o) {
@@ -37,6 +37,7 @@ export class Turn {
     if (!size && left.length) throw new Error('That is too much at once: ask for fewer bars or instruments'); return out.join('\n\n') + (left.length ? `\n\nToo much for one answer, left out: ${left.join(', ')}` : '');
   }
   change(o) {
+    if (this.presses.some(p => /^(?:undo|redo)$/.test(p.name))) throw new Error('You pressed undo or redo in this answer. That is done first, when the answer is there, and this change would be made from the song before it. Change the song in your next answer');
     if (o.instead && this.before && !this.instead && !this.versions.size) { this.instead = true; this.base = this.before; }
     const l = ops(o.ops), key = Number(o.version) === 2 ? 2 : 1, had = !o.again && this.versions.get(key), from = had ? had.project : this.base, title = (typeof o.title === 'string' && o.title.trim() || had?.title || 'Change by Claude').slice(0, 80); this.on('change', { title });
     const r = apply(from, l), done = r.project !== from; if (done || o.again) { if (done) { const ran = r.done.map(d => l[d.n - 1]); this.versions.set(key, { title, project: r.project, ops: [...(had?.ops || []), ...ran], lines: [...(had?.lines || []), ...r.done.map(d => d.text)], spans: r.moved ? r.spans : joined([...(had?.spans || []), ...r.spans]), moved: Boolean(had?.moved || r.moved) }); this.last = key; } else { this.versions.delete(key); this.last = [...this.versions.keys()].pop() ?? null; } }

@@ -41,7 +41,7 @@ export function tracksNamed(p, names, one = false) {
     const w = low(name).replace(/^the /, ''); if (/^(all|everything|all (tracks|instruments))$/.test(w)) { p.tracks.forEach(t => out.add(t)); continue; }
     const lot = p.groups?.find(g => (low(g.name) === w && !p.tracks.some(t => low(t.name) === w)) || `group ${low(g.name)}` === w || `${low(g.name)} group` === w || `#${g.id}` === name); if (lot) { p.tracks.filter(t => t.group === lot.id).forEach(t => out.add(t)); continue; }
     const exact = p.tracks.find(t => t.id === name || low(t.name) === w || low(t.id) === w), part = p.tracks.filter(t => w && (` ${low(t.name)} `.includes(` ${w} `) || low(t.name).includes(w.replace(/s$/, ''))));
-    const t = exact || ownDrum(p, name) || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t && drumsNamed(p, [name])) say(`${name} is a single drum. level, mute, clear and sound take it as it is; for anything else give it a channel of its own first: {"op": "own_channel", "drum": "${name}"}, and use its new name`); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);
+    const t = exact || ownDrum(p, name) || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t && drumsNamed(p, [name])) say(`${name} is a single drum. level, mute and clear take it as it is, sound with "row"; for anything else give it a channel of its own first: {"op": "own_channel", "drum": "${name}"}, and use its new name`); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);
     out.add(t);
   }
   if (one && out.size > 1) say('Only one instrument at a time here'); return [...out];
@@ -240,8 +240,10 @@ export const OPS = {
   },
   level(p, o) {
     const single = drumsNamed(p, o.tracks ?? o.track); if (single) {
-      const db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)), text = `${drums(single)}, ${where(p, spans)}: ${louder(db)}`; if (spans.some(s => s.all)) return { p: single.reduce((q, { t, row }) => setRow(q, t.id, row, { vol: round(clamp(rowSettings(index(q).tracks.get(t.id), row).vol * f, 0, Math.max(TOP, rowSettings(t, row).vol))) }), p), text, spans };
-      return { p: hitsOf(p, single, spans, h => ({ v: round(clamp((h.m.v ?? 1) * f, 0.02, 2)) })), text, spans };
+      const db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)), got = []; const set = (v, top) => { const y = round(clamp(v * f, 0, Math.max(top, v))); if (v > 0) got.push(20 * Math.log10(Math.max(y, 1e-4) / v)); return y; }, told = q => { const least = Math.min(...got), short_ = db > 0 && least < db - 0.15; return { p: q, text: `${drums(single)}, ${where(p, spans)}: ${louder(db)}${short_ ? ` (only ${Math.round(least * 10) / 10} dB where there is no more room)` : ''}`, spans, top: short_ }; };
+      for (const { t, row } of single) if (!p.patterns.some(q => q.track === t.id && q.notes.some(h => t.voices[h.x || 0]?.row === row))) say(`${t.rows[row]} (${t.name}) plays nowhere in the song`);
+      if (spans.some(s => s.all)) return told(single.reduce((q, { t, row }) => setRow(q, t.id, row, { vol: set(rowSettings(index(q).tracks.get(t.id), row).vol, TOP) }), p));
+      return told(hitsOf(p, single, spans, h => ({ v: Math.max(set(h.m.v ?? 1, 2), 0.02) })));
     }
     const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Map(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.set(t.name, [...(full.get(t.name) || []), 20 * Math.log10(y / v)]); return y; };
     if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1, t) }); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
@@ -321,7 +323,7 @@ register('eq', (p, o) => {
   return channel(p, o, t => { const s = t.strip || {}, near = x => s[x] && Math.abs(Math.log2(s[x][0] / hz)) < 0.34, slot = near('a') ? 'a' : near('b') ? 'b' : !s.a ? 'a' : !s.b ? 'b' : Math.abs(Math.log2(s.a[0] / hz)) < Math.abs(Math.log2(s.b[0] / hz)) ? 'a' : 'b'; return { strip: plain({ ...s, [slot]: db ? [hz, db, q] : undefined }) }; }, text);
 }, 'eq {tracks, kind: bell | low shelf | high shelf | low cut | high cut, hz, db?, q?}: change the tone of an instrument. hz 0 takes a cut away, db 0 a bell or shelf. Two bells per instrument; one near the same frequency is replaced.');
 register('duck', (p, o) => {
-  const words = String(o.by ?? '').split(':').map(s => s.trim()), db = number({ db: 6, ...o }, 'db', 0, 30, 'decibels'), ms = number({ ms: 180, ...o }, 'ms', 20, 1500, 'milliseconds'); if (!db) return channel(p, o, () => ({ duck: undefined }), () => 'makes room for nothing any more');
+  const lone = !String(o.by ?? '').includes(':') && drumsNamed(p, o.by ? [String(o.by)] : []), words = (lone?.length === 1 ? `#${lone[0].t.id}:${lone[0].t.rows[lone[0].row]}` : String(o.by ?? '')).split(':').map(s => s.trim()), db = number({ db: 6, ...o }, 'db', 0, 30, 'decibels'), ms = number({ ms: 180, ...o }, 'ms', 20, 1500, 'milliseconds'); if (!db) return channel(p, o, () => ({ duck: undefined }), () => 'makes room for nothing any more');
   const [by] = tracksNamed(p, words[0] || say('Which instrument is it to make room for? Give "by", for example "Drums: Kick"'), true), row = words[1] && by.rows ? rowNamed(by, words[1]) : undefined; if (row < 0) say(`${by.name} has no "${words[1]}". It has ${by.rows.join(', ')}`); if (tracksNamed(p, o.tracks ?? o.track).some(t => t.id === by.id)) say('An instrument cannot make room for itself');
   return channel(p, o, () => ({ duck: plain({ by: by.id, row, db, ms }) }), () => `gets ${db} dB quieter for ${ms} ms at every ${row === undefined ? `note of ${by.name}` : by.rows[row].toLowerCase()}`);
 }, 'duck {tracks, by: "Drums: Kick", db: 1..30, ms: 20..1500}: instruments step back for a moment at every hit of another one. db 0 ends it.');
@@ -340,15 +342,25 @@ export function joined(spans) { const out = []; for (const s of [...spans].sort(
 const known = new Map();
 /** what an operation takes, read from its own help, so that both cannot differ: the names in the first braces of each "name {...}" */
 function fields(name) {
-  if (known.has(name)) return known.get(name); const text = HELP[name] || '', out = new Set(['op']); for (const m of text.matchAll(new RegExp(`(?:^|[^\\w])${name} ?\\{`, 'g'))) {
-    let deep = 1, part = ''; const parts = []; for (let i = m.index + m[0].length; i < text.length && deep; i++) { const c = text[i]; if ('{[('.includes(c)) deep++; if ('}])'.includes(c)) deep--; if (deep === 1 && c === ',') { parts.push(part); part = ''; } else if (deep) part += c; } parts.push(part);
+  if (known.has(name)) return known.get(name); const text = HELP[name] || '', out = new Set(['op']), all_ = Object.values(HELP).join('\n'); for (const m of all_.matchAll(new RegExp(`(?:^|[^\\w])${name} ?\\{`, 'gm'))) {   // another operation's help can show a form of this one: effect {group: ...}
+    let deep = 1, part = ''; const parts = []; for (let i = m.index + m[0].length; i < all_.length && deep; i++) { const c = all_[i]; if ('{[('.includes(c)) deep++; if ('}])'.includes(c)) deep--; if (deep === 1 && c === ',') { parts.push(part); part = ''; } else if (deep) part += c; } parts.push(part);
     for (const x of parts) for (const w of x.split(':')[0].split('|')) { const f = /^\s*([a-z_]+)/.exec(w.replace(/\([^)]*\)/g, '')); if (f) out.add(f[1]); }
   }
   for (const m of text.matchAll(/(?:^|[ .])([a-z_]+)\?: /g)) out.add(m[1]); if (out.has('track') || out.has('tracks')) { out.add('track'); out.add('tracks'); } if (out.has('bars') || out.has('section')) { out.add('bars'); out.add('section'); } known.set(name, out); return out;
 }
+const TEXTS = new Set(['op', 'text', 'name', 'to', 'title', 'notes']), IDLE = [
+  ['eq', o => /cut/i.test(o.kind) && o.db, 'a cut has no "db": use a shelf or a bell'], ['eq', o => /cut|shelf/i.test(o.kind) && o.q !== undefined, 'only a bell has a "q"'], ['time_effect', o => o.kind === 'tape_stop' && (o.strength !== undefined || o.step !== undefined), 'tape_stop has no "strength" and no "step"'],
+  ['slide', o => o.kind === 'next' && o.by !== undefined, 'a slide to the next note has no "by": it goes where that note is'], ['effect', o => o.fx === 'compressor' && o.set, 'the compressor has only "amount"'], ['effect', o => o.named && (o.amount !== undefined || o.set), 'a ready setting has no "amount" and no "set"'],
+  ['move_section', o => o.before !== undefined && o.after !== undefined, 'give "before" or "after", not both'], ['arrange', o => o.shape && (o.form !== undefined || o.event !== undefined), 'give "shape" or "form", not both'],
+  ['', o => o.tracks !== undefined && o.track !== undefined && String(o.tracks) !== String(o.track), 'give "tracks" or "track", not both'], ['', o => o.bars !== undefined && o.section !== undefined && String(o.bars) !== String(o.section), 'give "bars" or "section", not both'],
+];
+/** "false" in quotes is meant as false */
+const meantAs = o => { const q = { ...o }; for (const k in q) if (!TEXTS.has(k) && /^(true|false)$/i.test(q[k])) q[k] = /true/i.test(q[k]); return q; };
 /** A field that an operation does not know is said, never swallowed: "eq" with "bars" would change the whole song and report "done". */
 function fieldsFit(name, o) {
+  for (const [op, is, why] of IDLE) if ((!op || op === name) && is(o)) say(`Nothing done: ${why}`);
   const own = fields(name), odd = Object.keys(o).filter(k => !own.has(k) && o[k] !== undefined && o[k] !== null); if (own.size < 2 || !odd.length) return; const place = odd.includes('bars') || odd.includes('section');
+  const other = place && { fade: ': the bars go into "from" and "to"', rename: ': a section gets its name with "rename_section"' }[name]; if (other) say(`"${name}" takes no ${listed(odd.map(k => `"${k}"`))}${other}`);
   say(`"${name}" takes no ${listed(odd.map(k => `"${k}"`))}${place ? ': it always counts for the whole song. For some bars only, use level, mute, clear, fade or time_effect, or put those bars on an instrument of their own' : ''}. It takes ${listed([...own].filter(k => k !== 'op'))}`);
 }
 export function apply(project, list, { most = 60 } = {}) {
@@ -356,14 +368,14 @@ export function apply(project, list, { most = 60 } = {}) {
   const all = Array.isArray(list) ? list : [list]; all.slice(0, most).forEach((o, k) => {
     const name = o && typeof o === 'object' ? String(o.op ?? '') : '';
     try {
-      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); fieldsFit(name, o); const r = OPS[name](p, o); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: r.text }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
+      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const q = meantAs(o); fieldsFit(name, q); const r = OPS[name](p, q); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: r.text }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
     } catch (e) { failed.push({ n: k + 1, op: name, why: e.message }); }
   }); if (all.length > most) failed.push({ n: most + 1, op: 'the rest', why: `${all.length - most} operations more than fit into one list of ${most}: send them, from number ${most + 1} on, in another change` });
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
 }
 
-register('own_channel', (p, o) => { const [d] = drumsNamed(p, o.drum) || say('Which drum? Give "drum", for example "Drums: Kick"'), name = d.t.rows[d.row]; if (d.t.rows.length < 2) say(`${d.t.name} has only this one`); const [q, id] = rowOut(p, d.t.id, d.row); return { p: q, text: `${name} has a channel of its own now: ${index(q).tracks.get(id).name}`, spans: all(p) }; }, 'own_channel {drum}: makes one drum ("Drums: Kick") an instrument of its own, for eq, effect, compress, pan or groove on it alone. level, mute and clear take "Drums: Kick" as tracks without that.');
+register('own_channel', (p, o) => { let q = p; const out = []; for (const d of drumsNamed(p, o.drum) || say('Which drum? Give "drum", for example "Drums: Kick"')) { const name = d.t.rows[d.row]; if (d.t.rows.length < 2) say(`${d.t.name} has only this one`); let id; [q, id] = rowOut(q, d.t.id, d.row); out.push(`${name} has a channel of its own now: ${index(q).tracks.get(id).name}`); } return { p: q, text: out.join('; '), spans: all(p) }; }, 'own_channel {drum}: makes one drum ("Drums: Kick") an instrument of its own, for eq, effect, compress, pan or groove on it alone. level, mute and clear take "Drums: Kick" as tracks without that.');
 register('rename', (p, o) => {
   const to = String(o.to ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) || say('"to" is the new name'), is = (a, b) => `${a} is called ${b} now`; if (o.song) return { p: { ...p, title: to }, text: is('The song', to), spans: all(p) };
-  const d = drumsNamed(p, o.track ?? o.tracks); if (d) { const [{ t, row }] = d; return { p: renameRow(p, t.id, row, to), text: is(`${t.rows[row]} (${t.name})`, to), spans: all(p) }; } const [t] = tracksNamed(p, o.track ?? o.tracks ?? say('What? Give "track", or "song": true'), true), q = renameTrack(p, t.id, to); return { p: q, text: is(t.name, index(q).tracks.get(t.id).name), spans: all(p) };
+  const d = drumsNamed(p, o.track ?? o.tracks); if (d) { const [{ t, row }] = d; if (d.length > 1) say('One drum at a time'); const q = renameRow(p, t.id, row, to); return { p: q, text: is(`${t.rows[row]} (${t.name})`, index(q).tracks.get(t.id).rows[row]), spans: all(p) }; } const [t] = tracksNamed(p, o.track ?? o.tracks ?? say('What? Give "track", or "song": true'), true), q = renameTrack(p, t.id, to); return { p: q, text: is(t.name, index(q).tracks.get(t.id).name), spans: all(p) };
 }, 'rename {track | song: true, to}: a new name for it.');

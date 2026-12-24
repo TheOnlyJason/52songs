@@ -9,7 +9,7 @@ import { atOnce, meantBy } from './atonce.js';
 import { install as installSpot } from './spot.js';
 import { mentions } from './mention.js';
 import { worries } from './check.js';
-import { changesSong, hindered, isTheirs, labelOf, press, standsNow } from './press.js';
+import { changesSong, hindered, isTheirs, labelOf, press, safe, standsNow } from './press.js';
 
 const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11h2a4 4 0 0 0 8 0h2a6 6 0 0 1-5 5.900V20h3v2H8v-2h3v-3.100A6 6 0 0 1 6 11z"/></svg>';
 // The viewer may show its window for permission seconds after Send, and the page is not told.
@@ -33,7 +33,7 @@ const TOOK = '52songs-studio/chat/took', usually = () => { const l = store.read(
 const grid = p => p.sections.map(x => `${x.t}+${x.len}`).join();
 class Chat {
   constructor(app, can) { this.app = app; this.can = can; this.log = []; this.queue = []; this.week = null; this.about = null; this.seen = ''; this.busy = null; app.on(what => this.told(what)); app.model.on(c => { if (c.kind === 'load') this.turnTo(); if (c.kind === 'load' || c.kind === 'replace') this.revive(); }); app.takes?.on?.(() => { this.fates(); this.refresh(); }); this.turnTo(); }
-  turnTo() { const w = this.app.state.week ?? this.app.model.project?.week ?? null; if (w === this.week) return; if (this.busy) { this.busy.ctl.abort(); this.busy = null; this.working(false); } this.deafen(true); if (this.queue.length) { store.set(this.week, [...store.get(this.week), ...this.queue.flatMap((q, i) => [{ who: 'you', text: q.words, at: Date.now() + i * 2 }, { who: 'claude', text: '', trouble: 'Not sent, because another song was opened.', at: Date.now() + i * 2 + 1 }])]); this.queue = []; this.lineUp(); } this.week = w; this.log = w ? store.get(w) : []; for (const m of this.log) if (m.change) m.change.lost = true; this.about = null;
+  turnTo() { const w = this.app.state.week ?? this.app.model.project?.week ?? null; if (w === this.week) return; if (this.busy) { this.busy.ctl.abort(); this.busy = null; this.working(false); } this.deafen(true); if (this.queue.length) { store.set(this.week, [...store.get(this.week), ...this.queue.flatMap((q, i) => [{ who: 'you', text: q.words, at: Date.now() + i * 2 }, { who: 'claude', text: '', trouble: 'Not sent, because another song was opened.', at: Date.now() + i * 2 + 1 }])]); this.queue = []; this.lineUp(); } this.was = this.week; this.week = w; this.log = w ? store.get(w) : []; for (const m of this.log) if (m.change) m.change.lost = true; this.about = null;
     const [q, m] = this.log.slice(-2); if (m?.who === 'claude' && !m.text && !m.trouble && !m.change) { m.trouble = 'The page was closed before the answer was there. Nothing was changed.'; if (q?.who === 'you' && q.text.length <= 200) m.next = [q.text]; } this.revive(); this.draw(); }
   revive() {
     const m = this.log.findLast(x => x.change), p = this.app.model.project; if (!m?.change.lost || !p || p.week !== this.week) return; const b = store.back(this.week); if (!b || b.at !== m.at) return;
@@ -91,7 +91,7 @@ class Chat {
   bubble(m) {
     const box = el('div', `msg ${m.who}`); m.node = box; if (m.about) box.append(el('small', '', m.about)); const t = el('p', 'text', m.text); t.hidden = !m.text; box.append(t); if (m.live) { box.append(el('p', 'doing', m.live)); for (const t of m.pressed || []) box.append(el('p', 'dim', t)); if (m.change) box.append(this.card(m)); return box; }
     if (m.page && m === this.log.at(-1) && !this.dead && (!m.did || (m.changed && this.app.model.project === m.changed))) { const row = el('div', 'row'); row.append(button('Ask Claude instead', () => { if (this.busy) { this.app.say('Claude is still working on your last wish.'); return; } if (m.changed && this.app.model.project === m.changed) this.app.back('undo'); m.changed = null; m.did = false; this.send(m.page, false, true); })); if (m.changed && this.app.model.project === m.changed) row.prepend(button('Undo', () => { if (this.app.model.project === m.changed) this.app.back('undo'); m.changed = null; m.did = false; m.text = `${m.text} (undone)`; this.keep(); this.draw(); this.follow(m, true); })); box.append(row); }
-    for (const t of m.pressed || []) box.append(el('p', 'dim', t)); if (m.buttons?.length && !this.app.readOnly) { const row = el('div', 'row pressing'); for (const o of m.buttons) row.append(button(labelOf(o), () => this.pressing(m, o))); box.append(row); }
+    for (const t of m.pressed || []) box.append(el('p', 'dim', t)); const theirs = (m.buttons || []).filter(o => !this.app.readOnly || safe(o)); if (theirs.length) { const row = el('div', 'row pressing'); for (const o of theirs) row.append(button(labelOf(o), () => this.pressing(m, o))); box.append(row); }
     if (m.trouble) box.append(el('p', 'trouble', m.trouble)); if (m.change) box.append(this.card(m));
     for (const w of m.wrote || []) { const note = el('p', 'dim', `Written down for this song: ${w.text}`), there = this.app.brain?.notes?.some(x => x.i === w.i && x.text === w.text); if (there && !this.app.readOnly) note.append(' ', button('Forget', () => this.app.brain.unnote(w.i))); else if (!there) note.append(' (no longer)'); box.append(note); } return box;
   }
@@ -167,7 +167,7 @@ class Chat {
   }
   /** whether Claude may press this itself, or the person has to */
   may(o, turn) {
-    const { app } = this, no = hindered(app, o); if (no) return { no }; if (isTheirs(o)) return { button: true, label: labelOf(o), why: 'Only the person may do that' };
+    const { app } = this, no = hindered(app, o); if (no) return { no }; if (/^(?:undo|redo)$/.test(o.name) && turn.versions.size) return { no: 'You have changed the song in this answer already. Undo would take that back. If the last step should go, use "change" with instead, or press undo in an answer of its own' }; if (isTheirs(o)) return { button: true, label: labelOf(o), why: 'Only the person may do that' };
     if (changesSong(o) && (turn.versions.size || turn.presses.some(changesSong))) return { button: true, label: labelOf(o), why: 'It works on the song with your other change in it, so the person starts it after hearing that' }; return {};
   }
   afterwards(m, turn) {
@@ -175,7 +175,7 @@ class Chat {
   }
   pressing(m, o) {
     const { app } = this, r = press(app, o), put = text => { if (!text || !this.log.includes(m)) return; m.pressed = [...(m.pressed || []).filter(t => t !== r.said), text]; this.keep(); const old = m.node; if (this.host && old?.isConnected) { const keep = this.list.scrollTop; old.replaceWith(this.bubble(m)); this.list.scrollTop = keep; } if (app.state.tool !== 'chat') app.say(text); else announce(text); };
-    if (m.buttons) m.buttons = m.buttons.filter(x => x !== o || isTheirs(x)); put(r.said); r.later?.then(put, e => { console.warn('press:', e); put('That did not work. Try it again in its own panel.'); });
+    if (m.buttons) m.buttons = m.buttons.filter(x => x !== o || isTheirs(x)); put(r.said); r.later?.then(text => { if (this.log.includes(m)) put(text); else this.elsewhere(m); }, e => { console.warn('press:', e); put('That did not work. Try it again in its own panel.'); });
   }
   /** a correction takes the place of the change it corrects */
   back(before) { const { app } = this, open = app.takes?.open; if (open && this.log.some(x => x.change?.take === open.id)) app.takes.settle('back', { quiet: true }); else if (app.model.past.at(-1)?.project === before) app.back('undo'); if (app.model.project !== before) app.edit('without the last change', () => before, { quiet: true }); }
@@ -199,9 +199,11 @@ class Chat {
   }
   /** what the page did itself is part of the conversation, also when it was said in the field at the selection */
   record(words, done) {
-    const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}), ...(done.buttons ? { buttons: done.buttons } : {}) }; done.later?.then(text => { if (!text || !this.log.includes(m)) return; m.text = text; this.keep(); this.draw(); if (this.host) this.follow(m, true); if (this.app.state.tool !== 'chat') this.app.say(text, null, 8000); }).catch(e => { console.warn('press:', e); m.text = 'That did not work. Try it again in its own panel.'; this.keep(); this.draw(); });
+    const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}), ...(done.buttons ? { buttons: done.buttons } : {}) }; done.later?.then(text => { if (!this.log.includes(m)) return this.elsewhere(m); if (!text) return; m.text = text; this.keep(); this.draw(); if (this.host) this.follow(m, true); if (this.app.state.tool !== 'chat') this.app.say(text, null, 8000); }).catch(e => { console.warn('press:', e); m.text = 'That did not work. Try it again in its own panel.'; this.keep(); this.draw(); });
     this.log.push({ who: 'you', text: words, at: Date.now() - 1 }, m); this.keep(); this.draw(); if (this.host) this.follow(m, true);
   }
+  /** another song was opened before this was done: its own conversation must not wait for ever */
+  elsewhere(m) { for (const w of [this.was, this.week]) { const l = store.get(w), k = l.find(x => x.who === 'claude' && x.at === m.at); if (!k) continue; const text = 'Not finished, because another song was opened.'; if (k.page) k.text = text; else k.pressed = [text]; store.set(w, l); } }
   working(on) { if (!this.host) return; if (!on && !this.ear?.active()) this.heard.hidden = true; this.halt.hidden = !on; this.host.classList.toggle('busy', on); this.grow(); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
 }
 
