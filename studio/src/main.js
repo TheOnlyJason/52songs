@@ -185,7 +185,7 @@ let downloads; const savable = d => { downloads = d || null; app.tell(new Set(['
 app.saves = () => downloads === undefined ? null : Boolean(downloads);
 const fileName = ext => `${isOwn(S().week) ? '' : `week-${S().week} `}${app.project.title.replace(/[ßøæœłđØÆŒŁĐ]/g, c => ({ ß: 'ss', ø: 'o', æ: 'ae', œ: 'oe', ł: 'l', đ: 'd', Ø: 'O', Æ: 'Ae', Œ: 'Oe', Ł: 'L', Đ: 'D' })[c]).normalize('NFD').replace(/[^\w ()'-]+/g, '').trim() || 'My song'}${app.model.changed && !app.readOnly && !isOwn(S().week) ? ' (my version)' : ''}.${ext}`;
 async function give(name, data) { if (downloads === undefined) await answer; if (!downloads) { say('Files cannot be saved where the studio is open now. They can when you open it in Claude, signed in.', null, 9000); return false; } try { await downloads.save({ filename: name, data }); say(`Done: ${name} is saved. Look in your downloads.`, null, 8000); return true; } catch (e) { if (NEVER.test(e?.code)) { savable(null); say('Files cannot be saved where the studio is open now.', null, 9000); } else if (e?.code !== 'declined' && e?.name !== 'AbortError') say('The file was not saved'); return false; } }
-const named = (title, go) => !isOwn(S().week) || app.readOnly ? go() : import('./export/link.js').then(m => m.named(app, title, go), go);
+const named = (title, go) => !isOwn(S().week) || app.readOnly ? go() : bring('export/link.js', { quiet: true }).then(m => m.named(app, title, go), go);
 const whole = (title, go) => named(title, () => entire(title, go));
 /** muted instruments would be missing in a file: ask first. go(project, question asked); if it returns false the dialog stays */
 function entire(title, go) {
