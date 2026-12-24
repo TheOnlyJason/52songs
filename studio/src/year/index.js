@@ -15,9 +15,6 @@ class Year {
   /** songs of one's own for a week, the one that was changed last first */
   songs(week) { const { songs, state, project } = this.app, here = songs.here && project ? [{ week: state.week, title: project.title, year: project.year, idea: project.idea, at: Infinity }] : []; return [...here, ...songs.live.filter(s => !here.some(h => h.week === s.week))].filter(s => s.year === week).sort((a, b) => b.at - a.at); }
 
-  /** the first week that waits for a song: what the start page names */
-  async next() { this.cards ||= await json('./cards.json'); return this.cards.find(c => !c.done && !this.songs(c.week).length) || null; }
-
   async wall() {
     const { app } = this; try { this.cards ||= await json('./cards.json'); } catch { return say('Your 52 songs could not be loaded. Is the connection working?'); } await app.songs.look();
     const page = el('div', 'year-page'), find = this.find = el('input', 'year-find'), none = this.none = el('p', 'year-none', 'No week has that. Try a genre, a word of the story or a number.'), box = this.box = el('div', 'year-wall'); Object.assign(find, { type: 'search', placeholder: 'Find a week: trap, rain, 7', autocomplete: 'off', spellcheck: false }); find.setAttribute('aria-label', 'Find a week'); find.oninput = () => this.thin(); page.append(find, none, box); this.draw();
