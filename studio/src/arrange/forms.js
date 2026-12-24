@@ -17,8 +17,8 @@ export const FORMS = [
 ];
 // other orders of the same sections, by their place in `parts`: a form is a manner, and ten songs in one order would be heard as one plan
 const ORDERS = { pop: [[1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 3, 4, 5, 6, 7, 8, 9], [3, 1, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4, 6, 7, 5, 8, 9]], hiphop: [[1, 2, 3, 4, 5, 6, 7], [0, 2, 1, 4, 5, 6, 7], [0, 1, 2, 3, 5, 4, 6, 7]], club: [[0, 1, 2, 3, 5, 4, 6, 7, 8], [0, 4, 2, 3, 5, 6, 7, 8]], ballad: [[1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 3, 4, 5, 6, 7, 8]], loop: [[1, 2, 4, 3, 5, 6], [0, 2, 1, 4, 5, 6]] };
-// only for songs that bring a part for every section, and never for a form somebody has picked from the list, where it says what comes when
-function ordered(form, M) { const l = ORDERS[form.id], k = l && M.p.patterns.some(q => /\bpre\b/.test(q.part || '')) ? Math.floor(seedOf(M) / 13) % (l.length + 1) : 0; return k ? { ...form, parts: l[k - 1].map(i => form.parts[i]) } : form; }
+// only for songs that bring a part for every section, not where a voice needs its whole length in every hook, and never for a form somebody has picked from the list, where it says what comes when
+function ordered(form, M) { const l = ORDERS[form.id], k = l && !M.own.some(isVoice) && M.p.patterns.some(q => /\bpre\b/.test(q.part || '')) ? Math.floor(seedOf(M) / 13) % (l.length + 1) : 0; return k ? { ...form, parts: l[k - 1].map(i => form.parts[i]) } : form; }
 export const formOf = id => FORMS.find(f => f.id === id) || FORMS[0];
 
 export function suits(p, M) {

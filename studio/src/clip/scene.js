@@ -29,7 +29,7 @@ function guide(p, id, from, to) { if (!recordedIn(p, from, to)) return p; const 
 export const tuneOn = (p, id, from, to) => sounding(guide(p, id, from, to), id, from, to);
 /** what is sung, in lines: [{syl: [{t, l, n, w, join}], c}]; join: the word goes on in the next syllable */
 export function phrases(p, from, to, id) {
-  return linesIn(guide(p, id, from, to), from, to, { track: id }).map(l => { const syl = l.syl.filter(s => s.w && s.t >= from - EPS && s.t < to - EPS).map(({ t, l, n, w, join }) => ({ t, l, n, w, join })); hyphens(syl); return { c: l.c, syl, ...(l.title ? { title: true } : {}) }; }).filter(l => l.syl.length);
+  return linesIn(p, from, to, { track: id }).map(l => { const syl = l.syl.filter(s => s.w && s.t >= from - EPS && s.t < to - EPS).map(({ t, l, n, w, join }) => ({ t, l, n, w, join })); hyphens(syl); return { c: l.c, syl, ...(l.title ? { title: true } : {}) }; }).filter(l => l.syl.length);
 }
 // a word that is split for singing and a real hyphen look the same in the notes: these are the ones that people write with it
 const TENS = /^(twen|thir|for|fif|six|seven|eigh|nine)ty$/i, ONES = /^(one|two|three|four|five|six|seven|eight|nine)\b/i, SOUND = /^(m+|h?mm+|oh+|ooh*|a+h+|whoa|la+|na+|da+|doo+|ha+|hey|yeah|uh|brr+)[,.!?]*$/i;
