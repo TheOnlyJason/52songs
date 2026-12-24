@@ -2,7 +2,7 @@ import { index } from '../model.js';
 import { kindOf } from '../brain/facts.js';
 import { best, mod, read } from './cast.js';
 import { isOwn } from './build.js';
-import { breathe, chosen, happen } from './events.js';
+import { breathe, chosen, happen, seedOf } from './events.js';
 import { endings, readWith, spares } from './spare.js';
 
 const F = (kind, name, secs, opt = 0, more = {}) => ({ kind, name, secs, opt, ...more });
@@ -41,6 +41,8 @@ export function fit(form, seconds, M, p) {
 // what sounds while the tune rests is its answer and belongs to it from the first hook on
 const answers = (M, t) => { const tune = M.of('melody').flatMap(k => k.notes), alone = t.notes.filter(m => !tune.some(k => k.t < m.t + 0.05 && k.t + k.l > m.t + 0.05)).length; return alone > t.notes.length / 2; };
 const sparseKit = (M, drums) => { const n = kind => drums.reduce((s, t) => s + (t.kit ? t.notes.filter(m => t.kit.part[t.track.voices[m.x]?.row ?? 0] === kind).length : 0), 0) / M.bars; return n('kick') <= 1.6 && n('snare') <= 1.1; };
+// how a song leaves: with the beginning of the tune, with its last line, without it, or with the second voice
+const outroOf = M => { const way = Math.floor(seedOf(M) / 7) % 4; return way === 0 && M.p.patterns.some(q => /\blast\b/.test(q.part || '')) ? 2 : way; };
 function cast(M, form, s, list, i) {
   const kind = s.kind, play = new Map(), put = (l, ...ways) => { for (const t of [l].flat()) if (t) play.set(t.id, ways.filter(Boolean)); }, same = list.filter(k => k.kind === kind), nth = same.indexOf(s), last = nth === same.length - 1, next = list[i + 1], club = form.id === 'club' || form.id === 'festival', calm = form.id === 'ballad' || form.id === 'loop';
   const drums = M.of('drums'), bass = M.of('bass'), melody = M.of('melody'), others = [...M.of('counter'), ...M.of('backing')], backing = M.of('backing'), counter = M.of('counter'), perc = M.of('perc'), fx = M.of('fx'), H = [...M.of('chords'), ...M.of('pad')].sort((a, b) => b.rate - a.rate), busy = H[0], still = H.length > 1 ? H.at(-1) : null, middle = H.slice(1, -1), rich = M.own.filter(t => t.part !== 'fx').length, bed = still || busy, long = s.bars >= 8;
@@ -51,6 +53,8 @@ function cast(M, form, s, list, i) {
     else if (form.id === 'clip') { put(busy, 'thin'); put(melody, 'tease'); put(drums, 'hats'); if (!H.length && !melody.length) put(bass, 'held'); }
     else if (calm) { put(bed, still ? '' : 'held', still ? '' : 'soft'); if (still && form.id === 'ballad') put(busy, 'thin', 'soft'); if (form.id === 'loop') { put(drums, 'hats', 'late'); put(busy, 'muffled'); put(perc, 'late'); } if (!H.length) put(melody, 'tease'); else if (long) put(melody, 'answer', 'quiet'); }
     else { put(bed, 'muffled'); put(melody, 'tease'); put(drums, 'hats', long ? 'late' : ''); if (!H.length) put(bass, 'held'); if (still && long) put(busy, 'thin', 'late', 'soft'); }
+    // the same two bars of the tune at the beginning of every song would give the plan away: some let the band begin alone, in some the tune waits
+    const way = Math.floor(seedOf(M) / 3) % 3; if (!club && form.id !== 'clip' && melody.length && H.length && play.size > 2 && way) { if (way === 1) { for (const t of melody) play.delete(t.id); if (counter[0] || backing[0]) put(counter[0] || backing[0], 'tease', 'soft'); if (busy !== bed) put(busy, 'thin'); } else put(melody, 'answer'); }
     put(fx); end = form.id === 'hiphop' ? ['swell', 'stop'] : !calm && next?.kind === 'hook' ? ['fill'] : [];
   } else if (kind === 'verse') {
     const second = nth > 0; put(drums, 'light', calm && !second ? (form.id === 'ballad' ? 'late' : 'soft') : ''); put(bass, form.id === 'ballad' ? 'held' : second ? '' : 'simple', club ? '' : 'soft', form.id === 'ballad' && !second && H.length ? 'late' : '');
@@ -73,6 +77,7 @@ function cast(M, form, s, list, i) {
     if (!H.length && !melody.length) put(drums, 'half'); else if (perc.length) put(perc, 'late', 'quiet'); if (form.id === 'loop' || form.id === 'hiphop') put(drums, 'hats', 'soft'); end = form.id === 'festival' || form.id === 'club' ? ['swell'] : ['swell', 'fill'];
   } else if (kind === 'outro') {
     if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, 'early', 'soft'); put(melody, 'tease', 'early', 'soft'); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', calm && s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
+    if (form.id !== 'club' && form.id !== 'clip' && H.length && melody.length) { const way = outroOf(M); if (way === 2 || way === 3) { put(melody, 'finale'); if (busy !== bed) put(busy, 'held', 'soft'); if (way === 3 && (counter[0] || backing[0])) put(counter[0] || backing[0], 'tease', 'soft'); } else if (way === 1) put(melody, 'soft'); }
     end = ['ring']; if (!calm && form.id !== 'club' && s.bars > 2) for (const t of M.own) if (t.part !== 'fx' && !play.has(t.id)) put(t, 'finale');
   }
   // a recording cannot be thinned out or sung over other chords, so it stays with the hook it belongs to, and in full
@@ -127,8 +132,8 @@ function section(p, given, f, s, list, i) {
   if (s.home) { play = M.own.map(T => T.id); ways = undefined; }
   // a style that brings its own verses and answers was written to be played as it stands
   if (written && s.kind === 'hook') { const drums = M.of('drums').map(T => T.id).filter(id => ways?.[id]); ways = drums.length ? Object.fromEntries(drums.map(id => [id, [ways[id].includes('blaze') ? 'blaze' : 'crash']])) : undefined; play = M.own.map(T => T.id); }
-  const rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && !loops && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, order = loops || s.home ? null : harmony(M, s), peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');   // a short section ends where the take ends, so that its chords lead on
-  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), ...(loops ? { loops } : {}), ...(ending ? { ending } : {}), ...(s.home ? { take: s.home, sung: true } : {}), end, ...(order ? { order } : at ? { at } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? 1.12 : s.home ? 1 : loops ? WRITTEN[s.kind] ?? 1 : s.kind === 'intro' && M.own.length < 3 ? 1 : LEVELS[s.kind] ?? 1 };
+  const rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && !loops && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, echo = s.kind === 'outro' && f.id !== 'club' && f.id !== 'clip' && outroOf(M) === 1 && s.bars < M.bars ? M.bars - s.bars : 0, order = loops || s.home ? null : harmony(M, s), peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');   // a short section ends where the take ends, so that its chords lead on
+  return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), ...(loops ? { loops } : {}), ...(ending ? { ending } : {}), ...(s.home ? { take: s.home, sung: true } : {}), end, ...(order ? { order } : at || echo ? { at: at || echo } : {}), level: peak && list.filter(k => k.kind === 'hook').length > 1 ? 1.12 : s.home ? 1 : loops ? WRITTEN[s.kind] ?? 1 : s.kind === 'intro' && M.own.length < 3 ? 1 : LEVELS[s.kind] ?? 1 };
 }
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;

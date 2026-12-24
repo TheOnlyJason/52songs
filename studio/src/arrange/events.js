@@ -46,9 +46,10 @@ function suits(M, form) {
 }
 // measured on the 48 songs of the Channel Rack (test/tools/climaxes.mjs), so that no climax is found much more often than another
 export const EVEN = { lift: 0.05, turned: -0.35, under: -0.17, duo: -0.19, chant: 0.2, half: -0.04, tag: -0.14, again: -0.04, sparkle: -0.07, enter: 0.35, bare: 0.07, gap: 0.33 };
+export const seedOf = M => (M.of('melody')[0] || M.own[0]).notes.reduce((h, m) => mod(h * 31 + Math.round(m.n) * 7 + Math.round(m.t * 4), 9973), M.key.tonic + 13);
 export function chosen(M, form, sections) {
   if (form === 'clip' || lastHook(sections) < 0) return 'none'; const can = EVENTS.map(e => e.id).filter(id => possible(M, sections, id)); if (!can.length) return 'none';
-  const tune = (M.of('melody')[0] || M.own[0]).notes, seed = tune.reduce((h, m) => mod(h * 31 + Math.round(m.n) * 7 + Math.round(m.t * 4), 9973), M.key.tonic + 13), points = suits(M, form), of = id => points[id] + (EVEN[id] || 0) + mod(seed * (EVENTS.findIndex(e => e.id === id) * 2 + 3), 97) / 97; return can.reduce((a, b) => of(b) > of(a) ? b : a);
+  const seed = seedOf(M), points = suits(M, form), of = id => points[id] + (EVEN[id] || 0) + mod(seed * (EVENTS.findIndex(e => e.id === id) * 2 + 3), 97) / 97; return can.reduce((a, b) => of(b) > of(a) ? b : a);
 }
 export function happen(M, sections, id) {
   if (id === 'none' || !possible(M, sections, id)) return sections; const i = lastHook(sections), at = (k, s) => sections.map((o, j) => j === k ? s : o), ids = (...parts) => parts.flatMap(part => M.of(part).map(T => T.id));
@@ -71,8 +72,8 @@ export function happen(M, sections, id) {
   const stop = { name: 'False ending', kind: 'outro', bars: 2, play: s.play, end: ['ring'], rings: 'first', level: 1, ...(s.loops ? { loops: s.loops } : {}) };
   return [...sections.slice(0, i), { ...before, end: [], ...(s.bars >= 2 * M.bars ? { bars: s.bars - M.bars } : {}) }, stop, { ...add(s, rest, 'enter'), ...short, name: 'Once more' }, ...sections.slice(i + 1)];
 }
-// five rounds of the same tune are too many: in the middle hook the band plays the second round alone
+// five rounds of the same tune are too many, and a round without it is a hole: the middle hook goes round once
 export function breathe(M, sections) {
-  const hooks = sections.filter(s => s.kind === 'hook'), rounds = hooks.reduce((n, s) => n + s.bars / M.bars, 0), tune = M.of('melody').map(T => T.id); if (rounds < 4.4 || hooks.length < 3 || !tune.length || M.own.length < 3) return sections;
-  const middle = hooks.slice(1, -1).filter(s => s.bars >= 2 * M.bars).at(-1); return middle ? sections.map(s => s === middle ? add(s, tune, 'early') : s) : sections;
+  const hooks = sections.filter(s => s.kind === 'hook'), rounds = hooks.reduce((n, s) => n + s.bars / M.bars, 0); if (rounds < 4.4 || hooks.length < 3) return sections;
+  const middle = hooks.slice(1, -1).filter(s => s.bars >= 2 * M.bars && M.bars >= 4); return sections.map(s => middle.includes(s) ? { ...s, bars: M.bars } : s);
 }
