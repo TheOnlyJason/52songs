@@ -4,7 +4,7 @@
 import * as M from '../model.js';
 import { choose, judge } from './judge.js';
 import { leak, marksAt, roundTrip, sides } from './timing.js';
-import { ear, settings } from './mic.js';
+import { hearing, settings } from './mic.js';
 import { Metro } from './metro.js';
 import { Draft } from './draft.js';
 
@@ -37,11 +37,11 @@ export class Recorder {
   /** both ends into the worklet. A browser that cannot bring a microphone of another rate into the engine's clock (Firefox) gets two worklets and compares their clocks */
   async listen() {
     const pl = this.app.player, { ctx } = pl, song = pl.engine.sc.node;
-    const one = await ear(ctx), got = { mic: [], song: [], micRate: ctx.sampleRate, rate: ctx.sampleRate, two: false }, off = []; song.connect(one, 0, 1); off.push(() => { try { song.disconnect(one, 0, 1); } catch { /* the engine is another one now */ } });
+    const one = await hearing(ctx), got = { mic: [], song: [], micRate: ctx.sampleRate, rate: ctx.sampleRate, two: false }, off = []; song.connect(one, 0, 1); off.push(() => { try { song.disconnect(one, 0, 1); } catch { /* the engine is another one now */ } });
     try { const src = this.line(ctx); src.connect(one, 0, 0); off.push(() => { try { src.disconnect(one); } catch { /* the microphone is off */ } }); } catch { got.two = true; }
     const ends = [], hook = (n, fn) => { ends.push(new Promise(r => { n.port.onmessage = ({ data }) => { if (data.end) r(); else fn(data); }; })); off.push(() => { n.port.postMessage({ gone: true }); n.disconnect(); }); };
     hook(one, ({ frame, wall, mic, song: x }) => { const d = { frame, wall, ...(got.two ? {} : { mic }), ...(got.song.length < NEEDS ? { song: x } : {}) }; if (d.song) got.song.push(d); if (d.mic) got.mic.push(d); if (d.song || d.mic) this.draft?.add(d); if (d.mic) this.hears(mic, ctx.sampleRate, frame); }); const nodes = [one];
-    if (got.two) { const c = this.mic.ctx, n = await ear(c); this.mic.src.connect(n, 0, 0); off.push(() => { try { this.mic.src?.disconnect(n); } catch { /* closed */ } }); got.micRate = c.sampleRate; hook(n, ({ frame, wall, mic }) => { const d = { frame, wall, mic }; got.mic.push(d); this.draft?.add(d); this.hears(d.mic, c.sampleRate, d.frame); }); nodes.push(n); }
+    if (got.two) { const c = this.mic.ctx, n = await hearing(c); this.mic.src.connect(n, 0, 0); off.push(() => { try { this.mic.src?.disconnect(n); } catch { /* closed */ } }); got.micRate = c.sampleRate; hook(n, ({ frame, wall, mic }) => { const d = { frame, wall, mic }; got.mic.push(d); this.draft?.add(d); this.hears(d.mic, c.sampleRate, d.frame); }); nodes.push(n); }
     for (const n of nodes) n.port.postMessage({ on: true });
     return { got, stop: async () => { for (const n of nodes) n.port.postMessage({ on: false }); await Promise.race([Promise.all(ends), wait(600)]); off.forEach(f => f()); } };
   }

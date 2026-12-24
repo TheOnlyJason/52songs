@@ -2,7 +2,7 @@ import { dialog, icon } from '../ui.js';
 import { levelled, store, take } from './files.js';
 import { channelsOf, decode } from './waves.js';
 import { Draft } from './draft.js';
-import { ear } from './mic.js';
+import { hearing } from './mic.js';
 import { toNotes } from '../split/to-notes.js';
 import { listen } from '../split/listen.js';
 import { sketch } from './free.js';
@@ -56,7 +56,7 @@ export class Sketch {
     const { mic } = this, job = this.begin(''); job.mine = mic.state !== 'on'; this.be('asking', 'Waiting for the microphone');
     if (job.mine) { try { localStorage.setItem(WISH, JSON.stringify({ here: job.here })); } catch { /* the page forgets it, then */ } const open = await mic.open({ device: this.rec.opts.device, echo: false }); if (job.over) return; Sketch.wished(); if (!open) return this.be('failed', mic.words || 'The microphone did not open.'); }
     try {
-      const rate = mic.ctx.sampleRate, n = await ear(mic.ctx), parts = []; if (job.over) return n.disconnect(); const draft = new Draft({ sketch: true, rate }); job.drop = () => draft.drop(); job.saved = () => draft.end(); let end, long = 0; const ended = new Promise(r => { end = r; });
+      const rate = mic.ctx.sampleRate, n = await hearing(mic.ctx), parts = []; if (job.over) return n.disconnect(); const draft = new Draft({ sketch: true, rate }); job.drop = () => draft.drop(); job.saved = () => draft.end(); let end, long = 0; const ended = new Promise(r => { end = r; });
       n.port.onmessage = ({ data }) => { if (data.end) return end(); const d = { frame: data.frame, mic: data.mic }; parts.push(d); draft.add(d); long += d.mic[0].length; if (long > LONGEST * rate && this.job === job && this.phase === 'on') this.done(); };
       mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
     } catch (e) { console.error(e); if (!job.over) { this.quiet(job); this.be('failed', 'The microphone is open, but nothing could be recorded.'); } }

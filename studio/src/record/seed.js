@@ -13,7 +13,7 @@ export function compose(read, sounds, { week, title, sound, beat }) {
   if (beat !== undefined && !drums) p = addPart(p, 'drums', { ...FULL, to: long, way: beat })?.project || p;
   if (sound) {
     const beats = s => M.round(s * read.bpm / 60), off = Math.max(beats(read.lead), 0), t = Math.max(-beats(read.lead), 0), len = Math.min(beats(sound.dur) - off, long - t);
-    if (len > 0.25) { let own; [p, own] = M.addAudio(p, { src: sound.src, dur: sound.dur, channels: sound.channels, name: 'As I sang it', t, role: 'fx', amp: sound.amp, more: { off, len } }); p = M.setTrack(p, own, { mute: true }); }
+    if (len > 0.25) { let own; [p, own] = M.addAudio(p, { src: sound.src, dur: sound.dur, channels: sound.channels, name: 'As I sang it', t, role: 'fx', amp: sound.amp, more: { off, len } }); p = M.setTrack(p, own, { mute: true, aside: true }); }
   }
   return p;
 }
