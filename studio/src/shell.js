@@ -41,7 +41,7 @@ export class Shell {
     this.rail(); if (t || was) { this.last = null; try { if (t) localStorage.setItem('52songs-studio/tool', id); else localStorage.removeItem('52songs-studio/tool'); } catch { /* storage can be blocked */ } }   // a song that opens before the tools are in says nothing about them
   }
   lay() {
-    const { desk, panel } = this.app.state; for (const d of this.desks.values()) { const mine = d.id === desk; d.el.hidden = !mine; if (mine && d.open && !d.view) { d.view = d.open(d.el); this.app.views[d.id] = d.view; } }
+    const { desk, panel } = this.app.state; document.body.classList.toggle('starting', desk === 'start'); for (const d of this.desks.values()) { const mine = d.id === desk; d.el.hidden = !mine; if (mine && d.open && !d.view) { d.view = d.open(d.el); this.app.views[d.id] = d.view; } }
     if (panel !== 'song' && panel !== desk) return this.desks.has(panel) ? this.app.set({ desk: panel }) : this.app.set({ panel: desk }); this.tabs(); requestAnimationFrame(() => this.app.views[desk]?.fit());
   }
   sorted(map) { return [...map.values()].sort((a, b) => a.order - b.order); }
