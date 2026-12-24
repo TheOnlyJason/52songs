@@ -21,7 +21,7 @@ const alone = p => p.tracks.filter(t => t.solo).map(t => t.id).sort().join(), sa
 const wholeSong = (a, b) => alone(a) !== alone(b) || !same(a.groups, b.groups);
 function touchedBy(before, after, what, main, twin) {
   const A = index(before), B = index(after), clips = new Set([...[...what.clips.keys()].map(id => B.pats.get(B.clips.get(id)?.p)?.track), ...what.gone.map(n => n.track), ...what.lost.map(n => n.track)]);
-  return after.tracks.filter(t => clips.has(t.id) || what.tracks.includes(t.id) || !A.tracks.has(t.id)).map(t => { const was = A.tracks.get(t.id); return { id: t.id, fresh: !was, notes: !was || played(before, t.id, twin) !== played(after, t.id, main), set: Boolean(was) && setting(was) !== setting(t), ducked: Boolean(t.duck) && !same(was?.duck, t.duck) }; });
+  return after.tracks.filter(t => clips.has(t.id) || what.tracks.includes(t.id) || !A.tracks.has(t.id)).map(t => { const was = A.tracks.get(t.id); return { id: t.id, fresh: !was, notes: !was || played(before, t.id, twin) !== played(after, t.id, main), set: Boolean(was) && setting(was) !== setting(t), sound: Boolean(was) && !same(was.voices, t.voices), ducked: Boolean(t.duck) && !same(was?.duck, t.duck) }; });
 }
 /** The section of the song before that a new one is held against: of its own kind and near it. */
 const cousin = (f, g, s) => { const near = l => [...l].sort((a, b) => Math.abs(a.i - s.i) - Math.abs(b.i - s.i))[0], sings = g.sections.filter(x => x.plays.length); return near(sings.filter(x => keyOf(x) === keyOf(s))) || near(sings) || g.sections[0]; };
