@@ -49,6 +49,8 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - Loops: when all places get the new words, the loop itself changes. Otherwise the others keep the old one.
 - Stress: when the beat falls on a word or syllable that nobody leans on ("cor-NER"), the line says so. Quiet on both finished songs.
 - Edits are `quiet`: the page tells itself where else the words went. The general message "Changed in all places" would offer to undo more than the last line.
+- A line that is being typed is sung the moment somebody goes elsewhere (`away`): a menu, a file, another song or a hidden page would still have the old one. Only Escape leaves it as it was.
+- `key()` lets no key through that would move or delete blocks of the timeline; F keys and Ctrl S, R, F, K are left to the page.
 - Letters typed on this page never reach the shortcuts of the song: they go into the first line in sight without words.
 - A click selects a line and plays it. The field is there already, unseen: typing replaces the line, Space is still Play. On touch the second tap writes.
 - Claude is asked only from a click or Tab, once: eight ways to end a line, of which the three that fit count, stress and rhyme best are shown, or the words of a whole section. Whatever comes back is laid onto the tune, so a wrong count costs no second question. Without Claude: rhymes from the table, everything else by hand.
@@ -67,5 +69,5 @@ To judge a change of the question: write the question of a few songs to files, l
 
 ## Checking it
 
-`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | whole | empty | sungover | phone]`: the page. The lit syllable is compared with the playhead in every frame.
+`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | whole | empty | hands | sungover | phone]`: the page. The lit syllable is compared with the playhead in every frame.
 Nobody can listen here. That a tune fits its words is measured (strong syllables on beats, no semitone against the others, range), not heard. Stress and rhyme are English; other languages get syllables by their vowels, and hyphens.

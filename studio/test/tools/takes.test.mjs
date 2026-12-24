@@ -9,6 +9,7 @@ import { adopt, differing, rows } from '../../src/takes/sections.js';
 import * as Times from '../../src/times.js';
 import { apart as apartNotes, before as beforeNotes } from '../../src/takes/notes.js';
 import * as Lines from '../../src/mixer/lines.js';
+import { makeGroup } from '../../src/mixer/groups.js';
 import { threeReshapes } from '../../src/arrange/three.js';
 import { compile } from '../../src/compile.js';
 import { freeze, squeeze, thaw, unsqueeze } from '../../src/takes/keep.js';
@@ -152,4 +153,12 @@ test('single notes: gone ones come back, changed ones change back, new ones go, 
     const sound = r => compile(r).notes.filter(n => n.clip === c.id).map(n => `${Math.round(n.t * 200)} ${n.n} ${JSON.stringify(n.layers)}`).sort(); assert.deepEqual(sound(beforeNotes(now, o(now), d)), sound(p), `${t.name} ${q.id}`);
     if (d.lone.length > 1) { const r = beforeNotes(now, o(now), { lone: [d.lone[0]] }); assert.equal(o(r).q.notes.length, o(now).q.notes.length + 1); assert.equal(apartNotes(takes(r), o(r)).lone.length, d.lone.length - 1); }
   } assert.ok(tried > 20, `${tried}`); assert.equal(apartNotes({ marks: null }, null), null);
+});
+test('a section comes from the other direction with whatever sound an instrument has there', () => {
+  for (const p of [one, twelve]) { const t = p.tracks.filter(k => k.kind === 'notes')[1], i = p.sections.findIndex((_, j) => M.blocksOf(p, j).some(c => M.trackOf(p, c.id) === t)); let n = 0; for (const s of sounds.library()) { const r = apply(p, [{ op: 'sound', track: t.name, sound: s.id }]); if (r.failed.length || n++ % 9) continue; const a = adopt(p, i, r.project, i); assert.deepEqual(differing(a.project, i, r.project, i), [], s.id); } assert.ok(n > 200); }
+});
+test('the curve of a group goes with its bars, too', () => {
+  const made = makeGroup(one, one.tracks.slice(-3, -1).map(t => t.id), 'Rhythm'), plain = Array.isArray(made) ? made[0] : made, id = plain.groups[0].id, end = p => p.sections.at(-1), p = Lines.setLine(plain, id, Lines.lineOut([], end(one).t, end(one).t + end(one).len)), at = q => Lines.lineOf(q, id).map(x => x[0] - end(q).t);
+  const q = run(p, { op: 'repeat_section', section: 'Verse 1' }), l = hunks(p, q); assert.equal(l.length, 1, l.map(h => h.text).join()); assert.ok(M.same(mixed(p, q, [l[0].id]), p)); const more = run(q, { op: 'level', tracks: 'Bass', db: -3 }), off = mixed(p, more, [hunks(p, more).find(h => /once more/.test(h.text)).id]); assert.deepEqual(at(off), at(p));
+  const i = one.sections.length - 1; assert.deepEqual(at(adopt(plain, i, p, i).project), at(p)); assert.equal(Lines.lineOf(adopt(p, i, plain, i).project, id).length, 0); assert.ok(hunks(plain, p).some(h => h.id === 'groups'));
 });
