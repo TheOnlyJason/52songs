@@ -213,11 +213,11 @@ export class Rack extends Board {
   /** kits that were kept and those of the other songs: as a new instrument, or under the beat that `track` plays */
   async kits(track) {
     const { shelf } = this.app.sounds, { week } = this.app.state, key = `kit${Date.now()}`, box = el('div', 'rack-kits'), d = dialog(track ? 'Play it with one of my kits' : 'One of my kits', box, [], { light: true }); box.append(el('p', '', 'Looking through your songs'));
-    await shelf.look().catch(() => {}); if (!box.isConnected || this.app.state.week !== week) return; const l = shelf.list('kit'); if (!l.length) return void box.replaceChildren(el('p', '', 'No kits yet. "Keep this kit for other songs" is in the menu of your drums, and the drums of your other songs show up here, too.'));
-    box.replaceChildren(...l.map(k => { const b = el('button'); b.append(el('b', '', k.name), el('small', '', k.starred ? 'Kept' : `From ${k.song}`)); b.onclick = () => {
+    await shelf.look().catch(() => {}); if (!box.isConnected || this.app.state.week !== week) return; const l = shelf.list('kit'), one = (k, ready) => { const b = el('button'); b.append(el('b', '', k.name), ...(ready ? [] : [el('small', '', k.starred ? 'Kept' : `From ${k.song}`)])); b.onclick = () => {
       let id = track; if (!this.app.edit(track ? `play with ${k.name}` : `add ${k.name}`, p => { if (track) return wearKit(p, track, k.piece); const [q, made] = bring(p, k.piece, k.name); id = made; return q; }, track ? { merge: key, long: true } : undefined)) return;
-      this.fold.set(id, false); if (track) { for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); this.hearRow(id, 0); } else { d.close(); this.choose({ track: id, row: 0 }); this.seek = true; this.draw(); say(`${k.name} added: click its steps`); }
-    }; return b; }));
+      this.fold.set(id, false); if (track) { for (const o of box.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b)); this.hearRow(id, 0); } else { d.close(); this.choose({ track: id, row: 0 }); this.seek = true; this.draw(); say(`${k.name} added: click its steps`); }
+    }; return b; };
+    box.replaceChildren(...(l.length ? l.map(k => one(k)) : [el('p', '', '"Keep this kit for other songs" is in the menu of your drums, and the drums of your other songs show up here, too.')]), el('h3', '', 'Ready kits'), ...(this.app.sounds.kits?.() || []).map(k => one(k, true)));
   }
   addInstrument() { pick(this.app, { title: 'Add an instrument', drums: false, close: true, use: s => { let id; if (this.app.edit(`add ${s.name}`, p => { const [q, made] = this.app.sounds.put(p, null, s.id); id = made; return q; })) { this.choose({ track: id, row: null }); this.rows.find(r => r.track === id)?.el.scrollIntoView({ block: 'nearest' }); this.hearRow(id, null); say(`${s.name} added`, { label: 'Draw its notes', run: () => this.notes(id) }, 7000); } } }); }
 

@@ -408,9 +408,18 @@ export function doubleNotes(p, id, which, { grid = 0.25, before } = {}) {
   const s = ids(which), q = index(p).pats.get(id), own = q.notes.filter(n => s.has(n.i)); if (!own.length) return [p, []];
   const { bar } = p, first = Math.min(...own.map(n => n.t)), last = Math.max(...own.map(n => n.t)), end = f => Math.max(...own.map(n => Math.min(n.t + f(n), q.len))), all = own.length === q.notes.length; let dt;
   if (all || end(n => n.l) - first > bar - EPS) { dt = (Math.max(Math.ceil((end(n => n.l) - 0.5) / bar - EPS), Math.floor(last / bar + 1e-6) + 1) - Math.floor((first + 0.1) / bar)) * bar; if (all) dt = Math.min(dt, q.len); }   // a last note that rings a little over the bar line does not cost a bar
-  else dt = Math.max(Math.ceil((end(n => Math.min(n.l, grid * 4)) - first) / grid - EPS) * grid, grid);
+  else {   // short hits last until the next one would come: four kicks on the beat are a bar, not three beats and a sixteenth
+    const starts = [...new Set(own.map(n => n.t))].sort((a, b) => a - b), gap = starts.length > 1 ? starts.at(-1) - starts.at(-2) : 0; dt = Math.max(Math.ceil((Math.max(end(n => Math.min(n.l, grid * 4)), last + gap) - first) / grid - EPS) * grid, grid); if (dt > bar / 2 + EPS) dt = Math.ceil(dt - EPS);
+  }
   const [r, made] = duplicateNotes(roomFor(p, id, last + dt, before), id, s, dt), was = new Map(q.notes.map(n => [`${round(n.t)} ${n.n} ${n.x || 0}`, n.i])), twice = new Set(), now = new Map(index(r).pats.get(id).notes.map(n => [n.i, n]));
-  const at = made.map(i => { const n = now.get(i), there = was.get(`${n.t} ${n.n} ${n.x || 0}`); if (there === undefined) return i; twice.add(i); return there; }); return [twice.size ? removeNotes(r, id, twice) : r, at];
+  const at = made.map(i => { const n = now.get(i), there = was.get(`${n.t} ${n.n} ${n.x || 0}`); if (there === undefined) return i; twice.add(i); return there; }); if (twice.size === made.length) return [p, at]; return [twice.size ? removeNotes(r, id, twice) : r, at];
+}
+/** does this block play only a part of its loop, or begin inside it? */
+export const cutShort = (p, id) => { const c = index(p).clips.get(id); return Boolean(c && (c.off || c.len < index(p).pats.get(c.p).len - EPS)); };
+/** What such a block plays, as a loop of its own that begins where the block begins; the other places of the loop stay as they are. The notes keep their numbers. Returns [project, loop, by how much its notes stand earlier now] */
+export function playedAlone(p, id) {
+  const c = index(p).clips.get(id), q = index(p).pats.get(c.p), off = c.off || 0, len = round(Math.min(c.len, q.len)), at = n => round(mod(n.t - off, q.len)), own = { ...q, id: uid('p'), name: freeName(p, q.track, q.name), len, notes: byTime(q.notes.map(n => ({ ...n, t: at(n) })).filter(n => n.t < len - EPS)) };
+  return [{ ...p, patterns: [...p.patterns, own], clips: p.clips.map(k => k.id === id ? { ...without(k, 'off'), p: own.id } : k) }, own.id, off];
 }
 /** the effect units that slots 0, 1, ... of a loop's notes stand for */
 export const slotsOf = (p, id) => index(p).uses.get(id)?.[0]?.bus || [-1];
@@ -490,7 +499,8 @@ export function counted(p, name) {
 /** once more, right after it. The copy knows its section (`i`) and its number (`k`), and so do its blocks: their names end in ~k */
 export function repeatSection(p, i) {
   const s = p.sections[i], r = copyRange(p, s.t, s.len), base = s.name.replace(/ \(\d+\)$/, ''); let k = 1; while (p.sections.some(o => o.i === s.i && o.k === k) || r.clips.some(c => index(p).clips.has(copyId(c.id, k)))) k++;
-  let n = 2; while (p.sections.some(o => o.name === `${base} (${n})`)) n++; r.sections = r.sections.map(o => ({ ...o, name: `${base} (${n})` })); return pasteRange(insertTime(p, s.t + s.len, s.len), s.t + s.len, r, k);
+  let n = 2; while (p.sections.some(o => o.name === `${base} (${n})`)) n++; r.sections = r.sections.map(o => ({ ...o, name: `${base} (${n})` })); const q = pasteRange(insertTime(p, s.t + s.len, s.len), s.t + s.len, r, k), kinds = p.brain?.kinds, own = kinds?.[`${s.i ?? i}/${s.k || 0}`];
+  return own === undefined || own === kinds[`${s.i ?? i}/0`] ? q : { ...q, brain: { ...q.brain, kinds: { ...kinds, [`${s.i ?? i}/${k}`]: own } } };   // what the person said of a copy goes along: without it the next one would be what the first of them all is
 }
 export const removeSection = (p, i) => { const q = heal(removeTime(p, p.sections[i].t, p.sections[i].len)); return q.sections.length ? q : p; };
 /** swap a section with the one before (-1) or after (+1) it */
