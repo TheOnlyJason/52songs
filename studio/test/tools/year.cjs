@@ -1,6 +1,6 @@
 // The wall of the 52 weeks: start one from its idea, give a song to a week, take it off: node studio/test/tools/year.cjs
 const { open } = require('../page.cjs'); let bad = 0; const ok = (x, what) => { if (x) console.log(`ok   ${what}`); else { bad++; console.log(`FAIL ${what}`); } };
-const init = () => { const sample = async () => ({ text: '' }); sample.limits = async () => ({}); sample.json = async () => ({}); const { use } = window.claude; window.claude.use = async (name, ...a) => name === 'sample' ? sample : use.call(window.claude, name, ...a); };
+const init = () => { const sample = async () => ({ text: '' }); sample.limits = async () => ({}); sample.json = async () => ({}); window.mockMore = { sample }; };
 (async () => {
   for (const [name, o] of [['computer', { width: 1366, height: 860 }], ['phone', { width: 360, height: 740, touch: true }]]) {
     const t = await open({ claude: true, init, ...o }), { page } = t, card = w => page.evaluate(w => { const c = document.querySelector(`[data-week="${w}"].year-card`); return [c.querySelector('.year-state').textContent, c.querySelector('h3').textContent, c.querySelector('.year-act button').textContent]; }, w), wall = async () => { await page.evaluate(() => studio.year.wall()); await page.waitForSelector('.year-card'); }, choose = async (w, label) => { await page.click(`.year-card[data-week="${w}"] .ic`); await page.click(`[role=menuitem]:has-text("${label}")`); };
