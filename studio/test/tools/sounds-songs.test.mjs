@@ -11,6 +11,10 @@ import { find } from '../../src/sounds/find.js';
 import { keepSongs } from '../../src/sounds/library.js';
 import { asSound } from '../../src/sounds/shelf.js';
 import { rowSettings, setRow } from '../../src/rack/steps.js';
+import { hearLoop } from '../../src/loop/ear.js';
+import { lasts, target } from '../../src/loop/follow.js';
+import { RATE, chordLoop } from './loop-sounds.mjs';
+import { setChannel } from '../../src/mixer/effects.js';
 import { setKnob } from '../../src/sounds/shape.js';
 
 const file = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))); S.load(file('../../src/sounds/library.json'));
@@ -64,3 +68,14 @@ test('pitch and length of a drum, and the side of a note, come along', () => {
   const lasts = (q, k) => { const v = track(q, k).voices.find(v => (v.row ?? 0) === 0); return v.layers.map(la => (la.a.release ?? 0) / q.bpm); }; lasts(a, id).forEach((x, i) => assert.ok(!x || la0(p, i) === undefined || Math.abs(x - lasts(p, kit)[i]) < 1e-3 || !timed(p, i)));
 });
 const la0 = (p, i) => track(p, kit).voices.find(v => (v.row ?? 0) === 0).layers[i], timed = (p, i) => { const la = la0(p, i); return (p.scale[la.y[0] === '*' ? la.p : la.y] || []).includes('release'); };
+
+test('a loop that follows its song is in tempo and key of the one it is pasted into, and follows that one', () => {
+  const heard = { ...hearLoop(chordLoop(), null, RATE), follow: 1 }, src = `own:${'a'.repeat(20)}`, into = p => { const st = target(heard, p); let [q, , id] = M.addAudio(p, { src, dur: lasts(heard, st.at), name: 'Chord loop', role: 'chords' }); const name = Object.keys(q.samples).find(k => q.samples[k].src === src); return [{ ...q, samples: { ...q.samples, [name]: { ...q.samples[name], of: { src, dur: heard.seconds, loop: heard, ...st } } } }, id]; }, say = (p, id) => { const c = M.index(p).clips.get(id), s = Object.values(p.samples).find(s => s.of?.loop); return [c.len, s.of.at, s.of.up || 0, Math.round(s.dur * p.bpm / 60 * 1000) / 1000]; };
+  const [a, id] = into(M.emptySong({ bpm: 140, key: 'F minor' })), box = JSON.parse(JSON.stringify(B.parcel(a, [M.index(a).clips.get(id)]))), there = { ...house, bpm: 90 }, [b, ids] = B.unpackIn(there, box, 0), [want, wid] = into(there); ok(b); assert.deepEqual(say(b, ids[0]), say(want, wid)); const c = ok(M.setSong(b, { bpm: 100 })); assert.deepEqual(say(c, ids[0]).slice(0, 2), [say(want, wid)[0], 100]);
+});
+test('pitch and length set for a drum stay under another kit', () => { const at = house.tracks.find(t => t.kind === 'drums'), p = setRow(setRow(house, at.id, 0, { up: 5 }), at.id, 1, { long: -0.6 }), t = track(ok(B.wearKit(p, at.id, B.pieceOf(trap, kit))), at.id); assert.equal(rowSettings(t, t.rows.findIndex(r => /kick/i.test(r))).up, 5); assert.equal(rowSettings(t, t.rows.findIndex(r => r === house.tracks.find(k => k.id === at.id).rows[1] || /clap/i.test(r))).long, -0.6); });
+test('old curves do not move new effects, and what follows a drum follows the same kind of drum', () => {
+  const id = house.tracks.find(t => t.role === 'lead').id; let [p] = addEffect(house, id, effectNamed('delay')); const slot = track(p, id).rack[0].i; p = setChannel(p, id, { lines: { [`fx${slot}.mix`]: [[0, 0], [32, 1]], vol: [[0, 1], [32, 0.5]] } }); ok(p); let [q] = addEffect(trap, lead, effectNamed('bitcrusher')); const kinds = track(q, kit).rows.findIndex(r => /snare|clap/i.test(r)), i = track(q, lead).rack[0].i; q = ok(setChannel(q, lead, { moves: { [`fx${i}.mix`]: { by: 0.5, of: kit, row: kinds, ms: 200 }, pan: { by: 0.2, every: 4, form: 'wave' } } }));
+  const piece = JSON.parse(JSON.stringify(B.pieceOf(q, lead))); for (const r of [B.wear(p, id, piece), B.settings(p, id, piece)]) { ok(r); assert.deepEqual(Object.keys(track(r, id).lines), ['vol']); } const [n, own] = B.bring(house, piece), m = track(ok(n), own).moves, d = track(n, m[`fx${i}.mix`].of); assert.match(d.rows[m[`fx${i}.mix`].row], /snare|clap/i); assert.equal(m.pan.form, 'wave'); const [e, lone] = B.bring(M.emptySong({ bpm: 90 }), piece); ok(e); assert.deepEqual(Object.keys(track(e, lone).moves), ['pan']);
+  const g = { ...q, groups: [{ id: 'g1', name: 'G', lines: { vol: [[0, 1], [16, 0]] } }], tracks: q.tracks.map(t => t.id === lead ? { ...t, group: 'g1' } : t) }, like = ok(B.likeSong(ok(g), { week: 'olike001', title: 'x' })); assert.equal(like.groups[0].lines, undefined);
+});
