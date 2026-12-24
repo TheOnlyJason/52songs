@@ -5,6 +5,7 @@ import { length, worries } from './check.js';
 import { blockLevels } from './digest.js';
 import { measure, told } from './listen.js';
 import { NAMES } from './named.js';
+import { carriedOver } from './carry.js';
 
 const list = x => Array.isArray(x) ? x : typeof x === 'string' && /^\s*\[/.test(x) ? JSON.parse(x) : x === undefined || x === null || x === '' ? [] : [x], LOOK = 9000;
 const ops = x => { let l; try { l = typeof x === 'string' ? JSON.parse(x) : x; } catch { throw new Error('"ops" could not be read. It is a list: [{"op": "level", "tracks": "Bass", "bars": "Chorus 1", "db": 2}]'); } l = Array.isArray(l) ? l : l && typeof l === 'object' ? [l] : []; if (!l.length) throw new Error('"ops" is empty: give the list of operations'); return l; };
@@ -41,7 +42,7 @@ export class Turn {
     const r = apply(from, l), done = r.project !== from; if (done || o.again) { if (done) { const ran = r.done.map(d => l[d.n - 1]); this.versions.set(key, { title, project: r.project, ops: [...(had?.ops || []), ...ran], lines: [...(had?.lines || []), ...r.done.map(d => d.text)], spans: r.moved ? r.spans : joined([...(had?.spans || []), ...r.spans]), moved: Boolean(had?.moved || r.moved) }); this.last = key; } else { this.versions.delete(key); this.last = [...this.versions.keys()].pop() ?? null; } }
     const out = []; if (r.done.length) out.push('Done:', ...r.done.map(d => `${d.n}. ${d.text}`)); if (r.failed.length) out.push(`Not done${r.done.length ? ' (everything else is, do not send that again)' : ''}:`, ...r.failed.map(f => `${f.n}. ${f.op}: ${f.why}`));
     if (done) { const bad = worries(this.base, r.project, { moved: this.versions.get(key).moved }), len = length(this.base, r.project); if (len) out.push(`${len}.`); const lost = gone(this.base, r.project); if (lost) out.push(`No longer sung: ${lost}.`); if (r.moved) out.push(`Sections now: ${r.project.sections.map(s => `${s.name} ${Math.round(s.t / r.project.bar) + 1}-${Math.round((s.t + s.len) / r.project.bar)}`).join(', ')}.`); if (bad.length) out.push('Check these, unless you meant them:', ...bad.map(w => `- ${w}`)); } else if (r.done.length) out.push('The song is the same as before: nothing to hear.');
-    return out.join('\n');
+    if (done) this.on('ready'); return out.join('\n');
   }
   async listen(o, context) {
     const p = this.now, most = Math.max(Math.floor(24 * p.bpm / 60 / p.bar), 1) * p.bar, spots = [o.bars, o.against].filter(x => x !== undefined && x !== null && x !== '').map(x => { const [s] = places(p, x), to = Math.min(s.to, s.from + most); return { from: s.from, to, name: `${where(p, [s])}${to < s.to ? ` (its first ${Math.round(to / p.bar - s.from / p.bar)} bars)` : ''}` }; }), out = []; if (!spots.length) throw new Error('Which bars? Give "bars"');
@@ -49,8 +50,10 @@ export class Turn {
     return told(p, out, spots.map(s => s.name));
   }
   find(o) { const text = String(o.text || ''); this.on('sounds', { text }); const l = this.sounds(text, { limit: 8, project: this.now }); return l.length ? l.map(({ sound, why }) => `${sound.id}: ${sound.name} (${sound.kind}${why ? `; ${why}` : ''})`).join('\n') : 'Nothing found. Try a kind: 808, bass, kick, snare, clap, hat, keys, piano, pad, strings, pluck, bell, lead.'; }
-  settle(current = this.base) {
-    const out = []; for (const v of [...this.versions].sort((a, b) => a[0] - b[0]).map(e => e[1])) { if (current === this.base) { out.push(v); continue; } if (v.moved || !fits(current, this.base)) return null; const r = apply(current, v.ops, { most: Infinity }); if (r.failed.length) return null; out.push({ ...v, project: r.project, lines: r.done.map(d => d.text) }); }
+  /** the versions on top of the song as it is by now. from: how many operations of each version are in it already */
+  settle(current = this.base, from = null) {
+    const out = []; for (const v of [...this.versions].sort((a, b) => a[0] - b[0]).map(e => e[1])) { if (current === this.base) { out.push(v); continue; } let ops = from ? v.ops.slice(from.get(v) ?? 0) : v.ops, gone = []; if (!ops.length) continue; if (!fits(current, this.base)) { if (from) return null; const c = carriedOver(ops, this.base, current); if (!c) return null; ({ ops, gone } = c); }
+      const r = apply(current, ops, { most: Infinity }); if (r.failed.length) return null; out.push({ ...v, project: r.project, lines: [...r.done.map(d => d.text), ...(gone.length ? [`${gone.length} ${gone.length === 1 ? 'bar that is' : 'bars that are'} no longer in the song left out`] : [])], spans: r.spans, moved: v.moved || r.moved }); }
     return out.filter(v => v.project !== current);
   }
 }

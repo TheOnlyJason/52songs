@@ -196,7 +196,8 @@ const drums = l => listed(l.map(({ t, row }) => `${t.rows[row]} (${t.name})`));
 function hitsOf(p, l, spans, fn) { let q = p, k = 0; for (const { t, row } of l) { let n_; [q, n_] = revise(q, t.id, spans, h => h.row === row ? fn(h) : undefined); k += n_; } if (!k) say(`${drums(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return q; }
 const melodic = (p, names) => { const l = tracksNamed(p, names), k = l.filter(t => t.kind === 'notes'); return k.length ? k : say(`${who(l)} ${l.length > 1 ? 'have' : 'has'} hits, not notes: change the hits with "write"`); };
 const one = (p, name) => { const l = sectionsNamed(p, name ?? say('Which section? Give "section"')); return l.length === 1 ? l[0] : say(l.length ? `More than one section could be "${name}": ${listed(l.map(i => p.sections[i].name))}` : `There is no section "${name}". The sections are ${listed(p.sections.map(s => s.name))}`); };
-const bars = o => o.bars ?? o.section, times = (d, p) => `${short(Math.abs(d) / unit(p))} ${Math.abs(d) / unit(p) === 1 ? 'count' : 'counts'}`;
+export const bars = o => o.bars ?? o.section;
+const times = (d, p) => `${short(Math.abs(d) / unit(p))} ${Math.abs(d) / unit(p) === 1 ? 'count' : 'counts'}`;
 /** decibels for people: what a change of level feels like */
 const louder = db => `${short(Math.abs(db))} dB ${db > 0 ? 'louder' : 'quieter'}`;
 const noise = k => { const x = Math.sin(k * 12.9898 + 4.1414) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };   // the same every time
