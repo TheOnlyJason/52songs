@@ -131,6 +131,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `large.js` | on a large window (from about 1680 x 900) the whole page grows with it, up to 1.6 times; a switch under Help and in Find anything (`52songs-studio/small`) |
 | `keys.js`, `letters.js` | the keys of FL Studio for hands that know them (offered once, `52songs-studio/hands`), the list of all keys (`TABLE`); which letters play which note |
 | `whole.js`, `sized.js` | after a great moment (a song begun, kept, built, opened): the song in sight from its start and one sentence, `app.whole({first, quiet})`; "3:08, three choruses" |
+| `partner.js`, `line.js` | the one voice of the page: `app.partner.say({text, buttons, weight, id, until, from, gone})`. The first decides (order, silence, memory; pure, with a clock from outside), the second is the line below the song |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |

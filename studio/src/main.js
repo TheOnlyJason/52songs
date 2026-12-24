@@ -1,5 +1,6 @@
 // Puts the page together: header, playback bar, the two panels with their tools, keys, files, saving.
 import { large } from './large.js';
+import { line } from './line.js';
 import { sized } from './sized.js';
 import { placeOf } from './speakers.js';
 import { App } from './app.js';
@@ -23,7 +24,7 @@ import { RELOAD, SORRY, bring, sorry as excused } from './arrive.js';
 
 for (const b of document.querySelectorAll('[title*=Ctrl], [title*="(Del)"]')) b.title = keyed(b.title);
 const app = new App(), S = () => app.state, on = (sel, ev, fn) => $(sel).addEventListener(ev, fn), pl = app.player;
-Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); app.on(what => { if (what.has('tool') || what.has('desk')) aside(); }); const act = app.do = actions(app); window.studio = app;
+Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); line(app); app.on(what => { if (what.has('tool') || what.has('desk')) aside(); }); const act = app.do = actions(app); window.studio = app;
 app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'), app) };
 const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); there(app); let shown; app.tools = new Promise(r => { shown = r; }).then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide()); glow(app); const remember = steps(app);
 { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap'; l.onload = () => Promise.all([500, 600].map(w => document.fonts.load(`${w} 13px "Barlow Semi Condensed"`))).then(() => Object.values(app.views).forEach(v => v.lettering()), () => {}); document.head.append(l); }   // from outside: nothing waits for it
