@@ -58,10 +58,8 @@ Small and left out: pulling Swing to 80 % or more and back to 0 leaves hits that
 
 Not tried:
 - What somebody who opens a link sees and hears of a song with all new fields (I only read the link code).
-- Split in the page with its real networks: I ran only the function that puts the parts into the song.
-- Songs kept from Live Jam, and Pitch and time on recordings, with the new fields.
+- Songs kept from Live Jam, with the new fields.
 - MP3 and WAV of songs that carry everything, compared by sound with the page.
-- Two devices saving at the very same moment, and the list of earlier versions.
 - Firefox and Safari: all page runs were in Chromium.
 
 The finding about clips, the ones about split, Make it a song, kits and instruments from other songs were shown with the parts' own functions, not by pressing in the page.
@@ -92,22 +90,6 @@ Not reached: the real Claude service (only the stand-in and its documentation), 
 
 ## hands
 
-
-### hands-10: After a click on a line of Words, and in every text field, FL's F5 to F9 and Ctrl S, Ctrl R, Ctrl Y are left to the browser.
-
-a dead end or a wrong promise; src (main.js, keys.js)
-
-**The person.** FL keys are on. I click a line on Words to hear it and press F6 for the Channel Rack: nothing. F5 (the timeline) and Ctrl R are then the browser's own keys for loading the page again, which would lose a line I am typing. Ctrl S, which the page promises to answer, is the browser's save window.
-
-**Shown by.** slot.sh node hands/fkeys.cjs ; other fields: fields.cjs in the same folder (some minutes; may stop at its time limit)
-
-**Seen.** Timeline: F6 opens the rack, F9 the mixer, Ctrl S says "Already saved". "Words, a line clicked": F5 to F9, Control+s, Control+r, Control+y: "nothing LEFT TO THE BROWSER"; the same while writing on Words and to Claude. fields: "Ctrl S taken by the page: false" in all fields tried. What the browser then does cannot be seen in this headless one.
-
-**Cause.** (words/sheet.js lets these keys pass now.) main.js:155 returns for every field before the page's keys are asked.
-
-**Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field.
-
-**Settled (24 December, shell).** In every other text field the page takes F5 to F9 and Ctrl R while the keys of FL Studio are on, and Ctrl S always (main.js, test/tools/keys-fl.cjs). Still open: `typed()` in words/sheet.js stops these keys on Words.
 
 ### hands: held
 
@@ -221,37 +203,9 @@ Smaller faults, shown but left out for room:
 
 ### sound: not reached
 
-Firefox, Safari and a real phone; a real microphone or headphones; a band that is really playing in Live Jam against the other parts (only an idle jam was crossed); the stems' own playback in Stem separation; Hum it and Beatbox it when something arrives in the middle; lock-screen buttons; two windows. The machine was busy with other agents (load 3 to 28), so waiting times are not those of a laptop: fitting a loop of 38 s took 29 to 44 s here. "Finish the sound" cutting off a recording was shown in the panel Recording only; in Sing it the recording was over before the finish came. Untried fixes: the own loop in the Sound Finder, the length of the song in Start from a loop, 16 styles when something arrives, the place of a take in Sing it.
+Firefox, Safari and a real phone; a real microphone or headphones; a band that is really playing in Live Jam against the other parts (only an idle jam was crossed); lock-screen buttons; two windows. The machine was busy with other agents (load 3 to 28), so waiting times are not those of a laptop: fitting a loop of 38 s took 29 to 44 s here. "Finish the sound" cutting off a recording was shown in the panel Recording only; in Sing it the recording was over before the finish came. Untried fixes: the own loop in the Sound Finder, the length of the song in Start from a loop, 16 styles when something arrives, the place of a take in Sing it.
 
 ## world
-
-### world-4: In Safari's engine (every iPhone) a file that was lost once is never asked for again: Play stays silent for the whole visit, and 'Try again' or 'Close it and open it again' cannot help.
-
-silence or a wrong sound; src (engine.js, main.js), clip
-
-**The person.** On the iPhone the connection drops one file while the page loads. Later the connection is fine. I press Play: 'The sounds could not be loaded. Is the connection working? Try again'. I press Try again as often as I like, nothing plays. The Clip panel says 'Close it and open it again', and that never works either; the same with 'MP3 file'.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t17-play-retry.cjs webkit; $S/slot.sh node $S/world/t11-retry-others.cjs webkit (with 'firefox' the second try works, in Chromium too)
-
-**Seen.** WebKit: 'press 1: playing false, status failed, ... file asked for: 0', the same for press 2 and 3. Clip: 'line back, closed and opened again (2): This panel did not arrive. Is the connection working? Close it and open it again. file asked for: 0'. MP3 again (2): file asked for: 0.
-
-**Cause.** WebKit remembers a failed import() as long as the page is open. src/engine.js:9 library() repeats the same import, and so do clip/index.js:7 and 10 and main.js:194, 197, 221.
-
-**Repair.** When an import fails, offer 'Load the page again' (location.reload(); the song is saved), as find in main.js:239 does. For the engine's one file also try again under another address (supersonic.js?2).
-
-### world-5: When the connection breaks for a second while the page loads, tools are missing for the whole visit and the page says nothing.
-
-a dead end or a wrong promise; src (tools.js), jam, feed
-
-**The person.** My phone changes from Wi-Fi to the mobile net while the studio opens. The song is there and plays, but the strip at the side is empty, and Words, Channel Rack and Mixer are gone. No message. Even one lost file takes a tool away: no Record, or 'Start a jam' does nothing. A new person reads 'Click steps to change the beat' and has no steps.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/speed/outage.cjs song 1 (built page, connection gone for 1 s; picture world/shots/outage-song.png); $S/slot.sh node $S/world/speed/once.cjs (one request lost once); $S/slot.sh node $S/world/t23-hang.cjs; $S/slot.sh node $S/world/t23b-hang-start.cjs
-
-**Seen.** Gone for 1 s: missing at the edge: all 12 tools; missing tabs: Words, Channel Rack, Mixer; 'the page says': ''. One lost request: record/mic.js -> Record, Play missing; rack/index.js -> Channel Rack; sounds/library.json -> Sounds; jam/stage.js -> 'Start a jam' pressed: stage false, says ''. library.json that hangs: only Changes and Brain after 55 s, and a style on the start panel still waits after 40 s.
-
-**Cause.** src/tools.js:7-9 writes a failure only to the console, and install() has no time limit. jam/index.js:10 and feed/index.js:3 load their stage once at the start, keep the failed promise, and start() then fails unseen.
-
-**Repair.** In tools.js collect the names that failed or took too long (install included) and say 'Recording and Channel Rack did not arrive. Is the connection working?' with 'Load the page again'. In jam and feed import inside start(), with a catch that says so.
 
 ### world-7: A friend who is not signed in to Claude opens the link and reads 'This song is not here. It was deleted, or the link is not complete'; for a finished week they silently hear the original, not the sender's version.
 

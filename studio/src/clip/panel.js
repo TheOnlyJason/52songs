@@ -80,7 +80,7 @@ export class Clip {
   async bring(file) {
     if (!file) return; this.leave(); const turn = this.filming = {}; this.tell('Reading the film.'); try {
       const read = await readFilm(file); if (this.filming !== turn) return; const video = Object.assign(document.createElement('video'), { src: URL.createObjectURL(file), muted: true, playsInline: true, preload: 'auto' }); video.addEventListener('seeked', () => this.draw()); video.addEventListener('loadeddata', () => this.draw(true)); this.film = { ...read, video, x: 0.5, y: 0.5, high: false, places: new Map(), number: this.films = (this.films || 0) + 1 }; this.scenes(); this.dress(); this.draw(true); await this.seek();
-    } catch (e) { if (this.filming !== turn) return; console.warn(`clip: ${e.stack || e}`); this.tell(e instanceof FilmError ? e.message : 'This film could not be read. Try another one, or save it as MP4 first.'); }
+    } catch (e) { if (this.filming !== turn) return; console.warn(`clip: ${e.stack || e}`); this.tell(e instanceof FilmError || e.name === 'Lost' ? e.message : 'This film could not be read. Try another one, or save it as MP4 first.'); }
   }
   leave() { this.filming = null; const f = this.film; this.film = null; if (f) { f.video.pause(); URL.revokeObjectURL(f.video.src); f.video.removeAttribute('src'); } if (this.filmed) this.tell(''); }
   tell(text) { this.filmed.textContent = text; }
