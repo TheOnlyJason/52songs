@@ -24,3 +24,4 @@ test('a long note on a little word or on an ending is named, and a line that sto
   assert.match(said('From the day you left', [2, 0.5, 0.5, 0.5, 1.5]), /"From" is held, a word that says nothing/); assert.doesNotMatch(said('Dad, it was the snow', [2, 0.5, 0.5, 0.5, 1.5]), /held/); assert.match(said('I paid on Monday noon', [0.5, 0.5, 0.5, 0.5, 1.5, 0.5]), /"Mon-DAY" is held on the wrong syllable/);
   assert.doesNotMatch(said('I kept your voicemail', [0.5, 1, 0.5, 0.5, 1.5]), /held/); assert.match(said('We are never getting the', [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), /breaks off/);
 });
+test('a line that was left out leaves its place empty', () => { const r = S.readSong('[HOOK]\n1. sign here\n2. roses from him\n4. from him', [{ id: 'HOOK', lines: [1, 2, 3, 4, 5] }], true); assert.deepEqual(r.texts.get('HOOK'), ['sign here', 'roses from him', '', 'from him']); });
