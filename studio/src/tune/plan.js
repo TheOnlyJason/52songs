@@ -1,4 +1,5 @@
 import * as M from '../model.js';
+import * as X from '../times.js';
 import * as V from './voice.js';
 
 const r4 = x => Math.round(x * 1e4) / 1e4 || 0, clamp = (v, a, b) => Math.min(Math.max(v, a), b), SHORT = 0.06, GAP = 0.02, NEAR = 0.12;
@@ -80,7 +81,7 @@ export const stretched = (notes, by) => notes.map(n => put(n, at(n) * by, len(n)
 function longer(p, ids, by) {
   const far = x => M.round(x * by), T = new Map(p.patterns.map(q => [q.id, q.track])), to = new Map(); let first = null, last = null, lane = null;
   for (const c of p.clips.filter(c => ids.has(c.p)).sort((a, b) => (T.get(a.p) < T.get(b.p) ? -1 : T.get(a.p) > T.get(b.p) ? 1 : a.t - b.t))) { const start = o => o.t - (o.off || 0), on = first && lane === T.get(c.p) && (Math.abs(last.t + last.len - c.t) < 2e-3 || (c.p === last.p && Math.abs(start(c) - start(last)) < 2e-3)); if (!on) first = c; to.set(c.id, M.round(first.t + (c.t - first.t) * by)); last = c; lane = T.get(c.p); }
-  return { ...p, patterns: p.patterns.map(o => ids.has(o.id) ? { ...o, len: far(o.len), notes: o.notes.map(n => ({ ...n, l: far(n.l) })) } : o), clips: p.clips.map(c => { if (!ids.has(c.p)) return c; const n = { ...c, t: to.get(c.id), len: far(c.len) }; for (const f of ['off', 'fi', 'fo', 'fa', 'fz']) if (c[f]) n[f] = far(c[f]); if (c.tk) n.tk = { ...c.tk, at: c.tk.at.map(far) }; return n; }) };
+  return { ...p, patterns: p.patterns.map(o => ids.has(o.id) ? { ...o, len: far(o.len), notes: o.notes.map(n => ({ ...n, l: far(n.l) })) } : o), clips: p.clips.map(c => { if (!ids.has(c.p)) return c; const n = { ...c, t: to.get(c.id), len: far(c.len) }; for (const f of ['off', 'fi', 'fo', 'fa', 'fz']) if (c[f]) n[f] = far(c[f]); if (c.tk) n.tk = { ...c.tk, at: c.tk.at.map(far) }; return X.resized(n, { ...c, t: n.t }); }) };
 }
 const plays = (p, name) => { const T = new Map(p.tracks.map(t => [t.id, t])), y = `*${name}`; return new Set(p.patterns.filter(o => T.get(o.track)?.kind === 'audio' && o.notes.some(n => T.get(o.track).voices[n.x || 0]?.layers[0].y === y)).map(o => o.id)); };
 const shared = (p, name) => p.tracks.some(t => t.kind !== 'audio' && t.voices.some(v => v.layers.some(l => l.y === `*${name}`)));

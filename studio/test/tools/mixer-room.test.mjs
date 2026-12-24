@@ -5,7 +5,7 @@ import * as M from '../../src/model.js';
 import * as F from '../../src/mixer/effects.js';
 import * as L from '../../src/mixer/lines.js';
 import * as ops from '../../src/ops.js';
-import { effect, fade } from '../../src/mixer/op.js';
+import { colour, effect, fade, solo } from '../../src/mixer/op.js';
 import { compile } from '../../src/compile.js';
 import { midiFile } from '../../src/export/midi.js';
 import { missing } from '../../src/export/leftout.js';
@@ -13,7 +13,7 @@ import { Session, timeline } from '../../src/session.js';
 import { setLine } from '../../src/mixer/lines.js';
 import { adopt } from '../../src/takes/sections.js';
 
-ops.register('effect', effect, ''); ops.register('fade', fade, ''); const load = w => M.prepare(JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), one = load('01'), track = (p, id) => p.tracks.find(t => t.id === id), go = (p, ...l) => ops.apply(p, l);
+ops.register('effect', effect, ''); ops.register('fade', fade, ''); ops.register('solo', solo, ''); ops.register('colour', colour, ''); const load = w => M.prepare(JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), one = load('01'), track = (p, id) => p.tracks.find(t => t.id === id), go = (p, ...l) => ops.apply(p, l);
 const played = p => { const s = new Session(p); return timeline(p, compile(p), s).flatMap(x => x[1]); };
 
 test('a song without the shared reverb has none, one with it has one, in front of the effects of the whole mix', () => {
@@ -41,4 +41,8 @@ test('MIDI: two kits share a channel and do not disturb each other', () => {
 
 test('a section taken from another version brings the shared reverb and the effects it needs', () => {
   const other = F.addEffect(F.setSend(one, 'bass', 0.8), 'bass', F.effectNamed('delay'))[0], into = M.removeTrack(one, 'bass'), i = one.sections.findIndex((_, k) => M.blocksOf(one, k).some(c => M.trackOf(one, c.id).id === 'bass')), { project: p } = adopt(into, i, other, i); M.checked(M.pack(p)); assert.equal(track(p, 'bass').send, 0.8); assert.ok(p.scale.fx_studio_reverb && p.scale.fx_studio_delay);
+});
+
+test('solo and colour in words', () => {
+  let r = go(one, { op: 'solo', tracks: ['Bass', 'Drums'] }, { op: 'solo', tracks: 'Bass', on: false }, { op: 'colour', tracks: ['Bass', 'Drums'], to: 'Green' }); assert.equal(r.failed.length, 0, JSON.stringify(r.failed)); assert.deepEqual(r.project.tracks.filter(t => t.solo).map(t => t.id), ['drums']); assert.equal(track(r.project, 'drums').color, track(one, 'bass').color); assert.equal(go(one, { op: 'colour', tracks: 'Bass', to: 'plaid' }).failed.length, 1);
 });
