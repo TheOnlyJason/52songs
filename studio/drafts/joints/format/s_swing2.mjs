@@ -1,0 +1,7 @@
+// hats on every 16th; every second one is laid back by hand (lane "Late", 30 %); then the Swing slider is pulled up and back to 0
+import { M, R, D, ST, J } from './lib.mjs';
+const p0 = ST.build({ style: 'house', turn: 0, bpm: 90, key: 'C minor', meter: '4/4', title: 'T', week: 'ohouse001' }), kit = p0.tracks.find(t => t.kind === 'drums'), row = kit.rows.findIndex(x => /hat/i.test(x)), view = { from: 0, step: 0.25, count: 16 };
+const base = R.setSwing(p0, 0); const at = R.blockAt(base, kit.id, 0), q0 = M.setNotes(base, at.q.id, [...at.q.notes.filter(n => M.rowOf(kit, n) !== row), ...Array.from({ length: 16 }, (_, k) => ({ t: k * 0.25, n: 60, l: 0.25, x: kit.voices.findIndex(v => (v.row ?? 0) === row), i: 900 + k }))]);
+const hits = p => D.hitsIn(p, kit.id, row, view), odd = hits(q0).filter(h => h.k % 2), q = D.put(q0, kit.id, row, view, 'late', odd.map(h => [h, 0.3])), late = x => hits(x).filter(h => h.k % 2).map(h => `${Math.round(h.late * 100)}%`).join(' ');
+const pull = (p, top, by) => { let x = p; for (let v = 0; v <= top + 1e-9; v += by) x = R.setSwing(x, +v.toFixed(2)); for (let v = top; v > 0; v -= by) x = R.setSwing(x, +v.toFixed(2)); return R.setSwing(x, 0); };
+console.log(`${kit.rows[row]}, ${hits(q0).length} hits. Laid back by hand:`, late(q)); for (const top of [0.3, 0.5, 0.8, 1]) console.log(`Swing pulled to ${top * 100} % and back to 0:`.padEnd(42), late(pull(q, top, 0.01))); const ms = 0.25 * 60 / 90 * 1000; console.log(`a 16th is ${ms.toFixed(0)} ms here`);

@@ -32,7 +32,7 @@ test('"this" is the selected notes, else the blocks, the marked part, the sectio
   const a = aim(one, { ...all, notes: [q.notes[0].i, q.notes[1].i] }); assert.equal(a.kind, 'notes'); assert.match(a.label, /^2 notes of Lead vocal, bar/); assert.deepEqual(a.tracks, ['vocal']); assert.equal(aim(one, all).kind, 'blocks'); assert.equal(aim(one, { ...all, sel: [] }).kind, 'marked'); assert.match(aim(one, { spot: 300 }).label, /Chorus 1|Chorus 2|Pre-Chorus 2/); assert.equal(aim(one, { spot: 0 }).kind, 'song');
   assert.match(aim(one, { ...all, about: { section: 4 } }).label, /^Verse 2, bars 52–67$/); assert.equal(aim(one, { ...all, about: { track: 'bass' } }).kind, 'track'); assert.equal(aim(one, { ...all, about: { song: true } }).kind, 'song');
 });
-test('the instructions explain every operation there is', () => { const s = standing(); for (const k of Object.keys(OPS)) assert.ok(HELP[k] && s.includes(`- ${k} {`), k); assert.ok(s.length < 9000); });
+test('the instructions explain every operation there is', () => { const s = standing(); for (const k of Object.keys(OPS)) assert.ok(HELP[k] && s.includes(`- ${k} {`), k); assert.ok(s.length < 9900); assert.ok(standing({ full: new Set(), corrects: false }).length < 9200); });
 test('the last turn holds the place that was named, and what cannot be done now', () => {
   const { text, spans } = situation(one, { words: 'less drums in verse 2', aim: aim(one, {}), locked: 'The person looks at the original.' }); assert.ok(text.trim().endsWith('less drums in verse 2')); assert.deepEqual(spans, [[one.sections[4].t, one.sections[4].t + one.sections[4].len]]); assert.match(text, /looks at the original/); assert.match(text, /52,60: Kick/);
 });
@@ -92,4 +92,9 @@ test('a recording is there although its block begins after the count-in, or was 
 });
 test('"@" offers sections, instruments and bars', () => {
   const names = t => offered(one, t)?.list.map(o => o.name); assert.deepEqual(names('make @ver'), ['Verse 1', 'Verse 2']); assert.ok(names('@bas').includes('Bass')); assert.deepEqual(names('in @12'), ['bar 12']); assert.equal(names('mail me a@b'), undefined); assert.equal(names('Verse 2 is'), undefined); assert.deepEqual(names('@nothing like it'), []);
+});
+
+test('the service takes a tool only with a description of at most 1 KB and a schema of at most 4 KB', () => {
+  const bytes = x => new TextEncoder().encode(typeof x === 'string' ? x : JSON.stringify(x)).length, yes = () => ({}); for (const program of [true, false]) for (const within of [[], [{ id: 'a', title: 'x', state: 'open', project: one }]]) for (const before of [null, one]) for (const locked of [true, false]) for (const t of new Turn(one, { program, within, before, locked, press: yes, render: yes, sounds: yes, note: yes, full: new Set() }).tools()) {
+    assert.ok(bytes(t.description) <= 1000, `${t.name}: ${bytes(t.description)} bytes`); assert.ok(bytes(t.inputSchema) <= 4000, `${t.name}: schema ${bytes(t.inputSchema)}`); }
 });

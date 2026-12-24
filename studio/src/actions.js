@@ -1,5 +1,6 @@
 // Every command of the studio, one function each. Buttons, menus, keys and the canvases all go through these.
 import * as M from './model.js';
+import { heardAgain } from './sing/lines.js';
 import { inKey, notesFor, parcel, pieceOf, unpackIn } from './sounds/bag.js';
 import { barBeat, barOf, gridBeats, noteName, snapDown, snapTo, stepInKey } from './theory.js';
 
@@ -50,7 +51,7 @@ export function actions(app) {
     setPitch(v) { const ids = some(); if (ids) app.edit('pitch', q => M.setClips(q, ids, { tr: M.shift(0, v) })); },
     level(g) { const ids = some(); if (ids) app.edit('block level', q => M.setClips(q, ids, c => { const { g: _, ...rest } = c; return Math.abs(g - 1) < 0.005 ? rest : { ...rest, g }; }), { merge: `g${ids}` }); },
     mute() { const ids = some(); if (!ids) return; const on = ids.some(i => !x().clips.get(i).mute); if (app.edit(on ? 'mute block' : 'unmute block', q => M.setClips(q, ids, { mute: on }))) tellBlocks(); },
-    remove() { const ids = some(); if (ids && app.edit(`delete ${n(ids.length, 'block')}`, q => M.removeClips(q, ids))) app.say(`${n(ids.length, 'block')} deleted`, undo); },
+    remove() { const ids = some(); let woke = false; if (ids && app.edit(`delete ${n(ids.length, 'block')}`, q => { const r = heardAgain(q, ids); woke = r !== q; return M.removeClips(r, ids); })) app.say(`${n(ids.length, 'block')} deleted${woke ? '. The tune plays there again' : ''}`, undo); },
     /** copies right behind the selection, or `dt` beats away */
     duplicate(dt) { const ids = some(); if (!ids) return; let made; if (app.edit(`duplicate ${n(ids.length, 'block')}`, q => { const [r, m] = M.duplicateClips(q, ids, dt ?? M.spanOf(q, ids)); made = m; return r; })) { app.select(made); app.views.song?.show?.(made); blocks.landed(made); tellBlocks(); } },
     split(at) { const ids = some(); if (!ids) return; const b = at ?? app.spot ?? -1; let made = []; app.edit('split block', q => { const [r, m] = M.splitClips(q, ids, b); made = m; return r; }); if (made.length) app.select([...ids, ...made], made[0]); else app.say('Put the playhead inside the block to split it there'); },
@@ -152,11 +153,14 @@ export function actions(app) {
     once() { app.set({ looping: false, loop: s().loop?.[2] ? null : s().loop }); },
     /** the playhead to this place in the song, or play from there. Who points at a place outside the repeated part, or while only the open loop plays, wants to hear that place */
     to(beat, play) {
-      const r = s().loop; if (s().mode === 'loop') app.set({ mode: 'song' }); if (s().looping && r && (beat < r[0] - 1e-3 || beat >= r[1] - 1e-3)) { song.once(); app.say('Repeat is off'); }
+      const r = s().loop, own = s().looping ? r : null; if (app.player.loop !== own) app.player.setLoop(own);   // a sound or an idea that is being tried goes round by itself
+      if (s().mode === 'loop') app.set({ mode: 'song' }); if (s().looping && r && (beat < r[0] - 1e-3 || beat >= r[1] - 1e-3)) { song.once(); app.say('Repeat is off'); }
       if (play) app.player.play(beat).catch(() => {}); else app.player.seek(beat);
     },
+    /** the same for work that ends later than it was begun: not while somebody records or is on a stage of its own */
+    later(beat, play) { if (!app.engaged) song.to(beat, play); },
     /** the playhead to the next bar or back to the one before */
-    bar(dir) { const v = app.player, g = p().bar, b = v.position, t = Math.max(dir > 0 ? snapDown(b + g, g) : snapDown(b - 0.01, g), 0); if (s().mode === 'loop') v.seek(Math.min(t, x().pats.get(s().pattern)?.len ?? t)); else { song.to(Math.min(t, app.length)); app.views.song?.reveal?.(v.rest); } app.announce(`bar ${barBeat(v.rest, p())}`); },
+    bar(dir) { const v = app.player, g = p().bar, b = app.elsewhere?.(v.position) ?? v.position, t = Math.max(dir > 0 ? snapDown(b + g, g) : snapDown(b - 0.01, g), 0); if (s().mode === 'loop') v.seek(Math.min(t, x().pats.get(s().pattern)?.len ?? t)); else { song.to(Math.min(t, app.length)); app.views.song?.reveal?.(v.rest); } app.announce(`bar ${barBeat(v.rest, p())}`); },
     stop() { const v = app.player; if (v.first && !v.playing) v.quit(); else v.stop(); },
     toStart() { app.player.seek(app.state.mode === 'loop' ? 0 : app.state.looping && app.state.loop ? app.state.loop[0] : 0); },
     /** the marked part over and over, or not. Nothing marked: the section where the playhead is; while only the open loop plays, that of the open block */

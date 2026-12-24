@@ -53,3 +53,12 @@ test('chords for what was sung: only bars that do not fit are changed, and chord
   assert.match(chordsUnder(twelve, line).said, /already/); const bad = apply(twelve, [{ op: 'transpose', tracks: ['Piano', 'Soft pad', 'Sub bass', 'Music box'], bars: 'Verse 1', by: 3, in_key: true }]).project, r = chordsUnder(bad, line); assert.ok(fit(bad) < 0.5 && fit(r.project) > 0.85, `${fit(bad)} ${fit(r.project)}`); assert.deepEqual(sounding(r.project, id), sounding(bad, id));
   for (const t of twelve.tracks) assert.deepEqual(sounding(r.project, t.id, s.t + s.len).map(h => [h.t, h.n]), sounding(bad, t.id, s.t + s.len).map(h => [h.t, h.n]), t.name); assert.match(chordsUnder(twelve, line.slice(0, 2)).said, /too little/); assert.equal(wish('make the chords fit my voice').act, 'chords'); assert.equal(wish('make my voice fit the chords'), null); assert.ok(sungIn(twelve, { of: 'voice' }).tune);
 });
+
+test('in every style: everything is every instrument, and the hook is found whatever it is called', async () => {
+  const { STYLES, build } = await import('../../src/rack/styles.js'), F = await import('../../src/arrange/forms.js'), B = await import('../../src/arrange/build.js'), O = await import('../../src/ops.js');
+  for (const { id } of STYLES) {
+    const loop = M.prepare(build({ style: id, week: 'oabcdef12' })); let p; try { p = B.build(loop, F.plan(loop, { take: [0, loop.length] })); } catch { continue; } const hooks = p.sections.filter(s => s.hook).map(s => s.name), where = w => understood(p, w, { sel: {}, sounds: [] })?.where;
+    for (const s of p.sections) { const l = O.apply(p, [{ op: 'level', tracks: 'all', bars: s.name, db: -3 }]).done[0]?.text || ''; assert.ok(!/^Falling|^Reverse/.test(l), `${id}: ${l}`); assert.deepEqual(where(`bass louder in ${s.name}`), [s.name], `${id}: ${s.name}`); } for (const n of ['all', ['all'], 'everything', 'one', 'in']) assert.equal(O.drumsNamed(p, n), null, `${id}: ${n}`);
+    assert.deepEqual(where('bass louder in the hook'), hooks, id); assert.deepEqual(where('bass louder in the drop'), hooks, id); assert.ok(where('bass louder in the chorus').length >= 2, id);
+  }
+});

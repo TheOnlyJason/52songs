@@ -18,14 +18,15 @@ const TASK = {
   pre: 'the turn: from what is seen to what it does to the person. It ends on a thought or a question that the first words of the hook answer.',
   bridge: 'the other side: another person\'s view, a memory from before, or what the person has not admitted so far. The one place that may be plainer or stranger than the rest.',
   last: 'the hook for the last time, after all that has happened. Keep the title line word for word and most of the rest; change one or two lines so that the title now means something else.',
+  tag: 'the very last words, after the last hook: the title or its best half once more, said by or to somebody else, or as it is meant now.',
   other: 'the next step of the story.',
 };
 /** what has to be written, in the order in which it is thought of: [{id, name, role, task, section, lines: [{line, n, beat, fixed}], scheme}]. Sections that sing the words of another one are left to `lay` */
 export function planOf(p, track) {
   const all = linesOf(p, 0, Infinity, { track, tune: true }).filter(l => l.syl.length > 1 || l.text), of = p.sections.map((_, i) => all.filter(l => sectionOf(p, l) === i)), roles = p.sections.map(roleOf), sung = i => of[i].length > 0 && roles[i] !== 'none'; if (!roles.includes('hook')) { const i = p.sections.map((s, k) => k).filter(sung).sort((a, b) => of[b].length - of[a].length || a - b)[0]; if (i !== undefined) roles[i] = 'hook'; else if (of.some(l => l.length)) roles[of.findIndex(l => l.length)] = 'hook'; }
-  const hooks = p.sections.map((_, i) => i).filter(i => roles[i] === 'hook' && of[i].length), pres = p.sections.map((_, i) => i).filter(i => roles[i] === 'pre' && of[i].length), slots = [], add = (i, id, role, task, also = []) => slots.push({ id, name: bare(p.sections[i].name), role, task: TASK[task], section: i, also, lines: of[i].map(line => ({ line, n: line.syl.length, beat: signs(p, line), fixed: line.text || null })), scheme: rhymes(of[i].map(l => l.syl.length)) });
+  const all_ = p.sections.map((_, i) => i).filter(i => roles[i] === 'hook' && of[i].length), full = i => of[i].length * 2 > of[all_[0]].length, end = all_.findLastIndex(full), hooks = all_.slice(0, end + 1), tags = all_.slice(end + 1), pres = p.sections.map((_, i) => i).filter(i => roles[i] === 'pre' && of[i].length), slots = [], add = (i, id, role, task, also = []) => slots.push({ id, name: bare(p.sections[i].name), role, task: TASK[task], section: i, also, lines: of[i].map(line => ({ line, n: line.syl.length, beat: signs(p, line), fixed: line.text || null })), scheme: rhymes(of[i].map(l => l.syl.length)) });
   if (hooks.length) add(hooks[0], 'HOOK', 'hook', 'hook', hooks.slice(1, hooks.length > 1 ? -1 : undefined)); let verse = 0, other = 0; p.sections.forEach((s, i) => { if (!of[i].length) return; if (roles[i] === 'verse') { verse++; add(i, `VERSE ${verse}`, 'verse', `verse${Math.min(verse, 3)}`); } else if (roles[i] === 'bridge') add(i, `BRIDGE${slots.some(x => x.role === 'bridge') ? ` ${i}` : ''}`, 'bridge', 'bridge'); else if (roles[i] === 'other') add(i, `PART ${++other}`, 'other', other === 1 && !verse ? 'verse1' : 'other'); });
-  if (pres.length) { const same = pres.slice(1).filter(i => sameTune(of[i], of[pres[0]])); add(pres[0], 'PRE', 'pre', 'pre', same); pres.slice(1).filter(i => !same.includes(i)).forEach((i, k) => add(i, `PRE ${k + 2}`, 'pre', 'pre')); } if (hooks.length > 1) add(hooks.at(-1), 'LAST HOOK', 'last', 'last');
+  if (pres.length) { const same = pres.slice(1).filter(i => sameTune(of[i], of[pres[0]])); add(pres[0], 'PRE', 'pre', 'pre', same); pres.slice(1).filter(i => !same.includes(i)).forEach((i, k) => add(i, `PRE ${k + 2}`, 'pre', 'pre')); } if (hooks.length > 1) add(hooks.at(-1), 'LAST HOOK', 'last', 'last'); tags.forEach((i, k) => add(i, k ? `TAG ${k + 1}` : 'TAG', 'tag', 'tag'));
   return slots.sort((a, b) => (a.role === 'hook' ? -1 : b.role === 'hook' ? 1 : a.section - b.section));
 }
 /** the rhythm as it is told to a writer: da DUM, and * where a vowel has to stay open: a long note or the highest one */
@@ -106,7 +107,7 @@ const clean = s => s.replace(/^\s*(?:\d+[.)]\s+|[-*•]\s+)/, '').replace(/^["�
 /** what has come so far: {title, story, texts: Map id -> lines, done: Set of ids}. A part is done when something follows it */
 export function readSong(text, slots, finished = false) {
   const out = { title: '', story: '', texts: new Map(), done: new Set() }, ids = new Map(slots.map(s => [s.id, s])); let now = null; const rows = String(text).split('\n'); rows.forEach((raw, i) => {
-    const whole = i < rows.length - 1 || finished, s = raw.trim(), head = /^[#*\s]*\[?\s*(END|HOOK|LAST HOOK|VERSE \d+|PRE(?: \d+)?|BRIDGE(?: \d+)?|PART \d+)\s*\]?[:*\s]*$/i.exec(s), t = /^\W*TITLE\W*:\W*(.+)$/i.exec(s), st = /^\W*STORY\W*:\s*(.+)$/i.exec(s);
+    const whole = i < rows.length - 1 || finished, s = raw.trim(), head = /^[#*\s]*\[?\s*(END|HOOK|LAST HOOK|TAG(?: \d+)?|VERSE \d+|PRE(?: \d+)?|BRIDGE(?: \d+)?|PART \d+)\s*\]?[:*\s]*$/i.exec(s), t = /^\W*TITLE\W*:\W*(.+)$/i.exec(s), st = /^\W*STORY\W*:\s*(.+)$/i.exec(s);
     if (head) { if (now) out.done.add(now.id); now = ids.get(head[1].toUpperCase()) || null; if (now && !out.texts.has(now.id)) out.texts.set(now.id, []); return; } if (t && whole) { out.title = clean(t[1]).replace(/[."”]+$/, ''); return; } if (st && whole) { out.story = clean(st[1]); return; } if (!now || !whole) return; const l = clean(s); if (/[\p{L}\p{N}]/u.test(l) && out.texts.get(now.id).length < now.lines.length) out.texts.get(now.id).push(l);
   }); if (finished && now) out.done.add(now.id); return out;
 }
@@ -115,13 +116,13 @@ export function readMended(text, slots) { const out = []; for (const row of Stri
 
 /** what a singer or a listener would stumble over: [{id, row, text, why: [words], rhyme?}] */
 export function faults(p, slots, texts, { sentence = '' } = {}) {
-  const out = [], own = plain(sentence), where = new Map(); for (const s of slots) if (s.role !== 'last') (texts.get(s.id) || []).forEach((t, i) => { const k = plain(t); if (!where.has(k)) where.set(k, [s.id, i]); });
+  const out = [], own = plain(sentence), where = new Map(); for (const s of slots) if (s.role !== 'last' && s.role !== 'tag') (texts.get(s.id) || []).forEach((t, i) => { const k = plain(t); if (!where.has(k)) where.set(k, [s.id, i]); });
   for (const s of slots) { const l = texts.get(s.id) || []; l.forEach((text, row) => {
     const at = s.lines[row]; if (!at || at.fixed) return; const why = [], f = fit(p, at.line, text), off = f.m - at.n, w = WORNRE.exec(text), words = plain(text).split(' '), end = last(text); let rhyme = null;
     if (Math.abs(off) > 1) why.push(`${Math.abs(off)} syllables too ${off > 0 ? 'many' : 'few'}`); if (f.full) why.push('too fast to sing'); if (f.lean.length) why.push(`the beat falls on ${f.lean.slice(0, 2).map(x => `"${x}"`).join(' and ')}`); if (w && !own.includes(plain(w[0]))) why.push(`"${w[0]}" has been sung too often`); if (words.filter(x => EMPTY.test(x)).length > 0 && s.role !== 'hook') why.push('a filler word');
     const heads = f.notes.filter(n => n.w && n.w !== '~'), syl = spoken(text).filter(x => x.w !== '~'), long = heads.findIndex((n, i) => i === heads.length - 1 && n.l * 60 / p.bpm > 0.9 && syl[i]?.heavy !== 0 && /^(?:IH|UH)$/.test(vowelOf(text))); if (long >= 0) why.push(`"${end}" is hard to hold on a long note`);
     const c = s.scheme[row], mates = c === 'x' ? [] : [...s.scheme].map((x, i) => x === c && i < row ? i : -1).filter(i => i >= 0 && l[i]); if (mates.length) { const m = last(l[mates[0]]); rhyme = m; if (m === end) why.push(`"${end}" rhymes with itself`); else if (!sounds(l[mates[0]], text)) why.push(`does not rhyme with "${m}"`); else if (EASY.some(x => x.includes(m) && x.includes(end))) why.push(`"${m}" and "${end}" is a worn rhyme`); }
-    const first = where.get(plain(text)); if (s.role !== 'last' && first && (first[0] !== s.id || first[1] !== row) && s.role !== 'hook') why.push('was sung already'); if (why.length) out.push({ id: s.id, row, text, why, ...(rhyme ? { rhyme } : {}) });
+    const first = where.get(plain(text)); if (s.role !== 'last' && s.role !== 'tag' && first && (first[0] !== s.id || first[1] !== row) && s.role !== 'hook') why.push('was sung already'); if (why.length) out.push({ id: s.id, row, text, why, ...(rhyme ? { rhyme } : {}) });
   }); } return out;
 }
 const tail = s => rhymeOf(s).replace('+', '').toUpperCase().replace(/(N)[TD](?=[SZ])/, '$1');

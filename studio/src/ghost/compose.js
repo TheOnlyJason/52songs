@@ -10,6 +10,7 @@ import { sounding } from '../score.js';
 import { isCompound } from '../theory.js';
 import { harmonic } from '../loop/follow.js';
 import { EPS, clamp, dice, isMinor, mod, near, pc, triad, weight } from './context.js';
+import { carried } from './words.js';
 import { alike, land, pitches, sentence } from './melody.js';
 import { carry, lead } from './parts.js';
 
@@ -76,7 +77,7 @@ export function moved(notes, part, was, now, key, bar = 4) {
   const l = notes.map(m => m.n), lo = Math.min(...l), hi = Math.max(...l); if (part === 'bass') return rooted(notes, now, notes.map(m => { const a = was(m.t), b = now(m.t); let n = carry(m.n, a, b, key, Math.max(lo - 3, 26), Math.max(hi, 40)); if (a && b && m.l >= 0.95 && !b.pcs.has(pc(n))) n = near(n, b.root); while (n < 26) n += 12; return { ...m, n }; }).map((m, i, all) => ({ ...m, low: Math.min(...all.filter(o => Math.floor(o.t / bar + 0.004) === Math.floor(m.t / bar + 0.004)).map(o => o.n)) })).map(({ low, ...m }) => low > 45 ? { ...m, n: m.n - 12 } : m));
   const g = strokes(notes); if (g.filter(x => x.length < 2).length > g.length * 0.6) return figure(notes, was, now, lo, hi, bar); return g.flatMap(g => { const a = was(g[0].t), b = now(g[0].t); if (!b) return g; if (g.length < 2) return g.map(m => ({ ...m, n: carry(m.n, a, b, key, lo - 2, hi + 2) })); const v = [...new Set(g.map(m => m.n))].sort((x, y) => x - y), to = lead(v, a, b, lo - 2, hi + 2), seen = new Set(); return g.map(m => ({ ...m, n: to[v.indexOf(m.n)] ?? m.n })).filter(m => !seen.has(m.n) && seen.add(m.n)); });
 }
-const kept = m => ({ t: round(m.t), n: m.n, l: round(m.l), ...(Math.abs((m.v ?? 1) - 1) > 1e-3 ? { v: round(m.v) } : {}), ...(m.x ? { x: m.x } : {}) });
+const kept = m => ({ t: round(m.t), n: m.n, l: round(m.l), ...(Math.abs((m.v ?? 1) - 1) > 1e-3 ? { v: round(m.v) } : {}), ...(m.x ? { x: m.x } : {}), ...carried(m) });
 export function lay(p, track, notes, from, len, name) { let id; [p, id] = addPattern(p, track, round(len), name); p = setNotes(p, id, notes.map((m, i) => ({ ...kept(m), i }))); const [q, clip] = addClip(p, id, from); return [q, id, clip]; }
 
 export function addPart(p, part, { from, to, way = 0, look = null }) {

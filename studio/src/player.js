@@ -80,9 +80,10 @@ export class Player {
   async measured() {
     const { engine: e, ctx } = this, wait = ms => new Promise(r => setTimeout(r, ms)), R = ctx.sampleRate; try {
       await e.prepare({ scale: { beep: [] }, samples: {}, tracks: [], patterns: [], clips: [] }); const a = ctx.createAnalyser(), x = new Float32Array(a.fftSize = 8192), one = ctx.createBuffer(1, 1, R); one.getChannelData(0)[0] = -0.01; e.sc.node.connect(a);
-      try { for (let k = 0; k < 5; k++) {
+      let had = null; try { for (let k = 0; k < 8; k++) {
         let d = Infinity; for (let i = 0; i < 12; i++) { d = Math.min(d, e.now() - ctx.currentTime); await wait(3); } const at = Math.ceil((ctx.currentTime + 0.07) * R) / R, T = at + d, s = ctx.createBufferSource(); s.buffer = one; s.connect(a); s.start(at); e.send([['/s_new', 'sonic-pi-beep', e.alloc.node(), 1, 0, 'note', 120, 'amp', 3e-5, 'attack', 0, 'sustain', 0.002, 'release', 0, 'out_bus', 0]], T);
-        for (let i = 0; i < 30; i++) { await wait(10); if (ctx.currentTime > at + 0.06) break; } a.getFloatTimeDomainData(x); const own = x.findIndex(v => v < -0.005), its = x.findIndex((v, i) => Math.abs(i - own) > 1 && Math.abs(v) > 3e-6); if (own > 0 && its > 0) return T - at - (its - own) / R;
+        for (let i = 0; i < 30; i++) { await wait(10); if (ctx.currentTime > at + 0.06) break; } a.getFloatTimeDomainData(x); const own = x.findIndex(v => v < -0.005), its = x.findIndex((v, i) => Math.abs(i - own) > 1 && Math.abs(v) > 3e-6); let end = its; for (let i = its; i >= 0 && i < x.length; i++) if (Math.abs(i - own) > 1 && Math.abs(x[i]) > 3e-6) end = i;
+        if (own < 0 || its < 0 || end - its > 0.015 * R) { had = null; continue; } const apart = T - at - (its - own) / R; if (had !== null && Math.abs(apart - had) < 0.0035) return (apart + had) / 2; had = apart;   // something else came out of the engine just then: only a short sound by itself counts, and only when two agree
       } } finally { e.sc.node.disconnect(a); }
     } catch { /* then it begins as usual */ } return null;
   }

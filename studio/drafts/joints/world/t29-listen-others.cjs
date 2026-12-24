@@ -1,0 +1,9 @@
+// node t29-listen-others.cjs webkit|firefox   a friend with an iPhone (Safari's engine) or Firefox opens the link and presses the large Play
+const { run, check, wait } = require('./drive.cjs'), fs = require('fs'), { world } = require('./kit.cjs');
+(async () => {
+  const w = await world({ shared: false }), a = await w.win(); await a.ev(async () => { await studio.songs.make({ style: 'pop', bpm: 104, key: 'C major', title: 'Rain on the roof' }); }); await a.until(() => studio.state.save === 'Saved'); await wait(500); const { docs, week } = await a.ev(() => ({ docs: mock.docs(), week: studio.state.week })); await w.close();
+  run(async (b, booted, url) => {
+    const { js } = b; await b.until(() => window.studio?.booted, 25000); await js(d => { sessionStorage.setItem('mock-docs', d); localStorage.removeItem('52songs-studio/seen'); localStorage.removeItem('52songs-studio/last'); }, JSON.stringify(docs)); await b.go(`${url}index.html?a=1#song-${week}`); check('the listening page', await b.until(() => Boolean(document.querySelector('.listen .go')), 25000)); console.log('sees:', await js(() => document.querySelector('.listen')?.innerText.replace(/\n+/g, ' | '))); await wait(1500);
+    const t0 = Date.now(); await b.press('.listen .go'); const ok = await b.until(() => studio.player.playing && studio.player.peak > 0.001, 25000); check('sound after one press', ok, await js(() => [studio.player.status, document.querySelector('.listen .time').textContent])); console.log('sound after', Date.now() - t0, 'ms'); await wait(1500); console.log(await js(() => document.querySelector('.listen .time').textContent)); await b.press('.listen .go'); await wait(400); check('pauses', !await js(() => studio.player.playing)); await b.press('.listen .into'); await wait(500); check('the way into the studio', !await js(() => Boolean(document.querySelector('.listen')))); await js(() => { window.wrong = window.wrong || []; });
+  }, { fresh: true });
+})();
