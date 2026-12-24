@@ -15,9 +15,12 @@ const HEADS = [['pre', /^pre ?(?:chorus|hook)$|^pre$|^build$/], ['hook', /^(?:ch
 const NTH = 'one|two|three|four|five|six|i{1,3}|iv|vi?', FIRST = '\\d(?:st|nd|rd|th)|first|second|third|last|final';
 /** a line that only says which part begins: {kind, name}, or null */
 function headOf(row) {
-  const marked = /^\s*[[(#*]/.test(row) || /:\s*$/.test(row), own = plain(marked ? row.replace(/:.*/, '') : row), bare = own.replace(/\s*\(?(?:x ?\d+|\d+ ?x|\d+ times|twice)\)?$/, '').replace(new RegExp(`\\s*(?:\\d+|(?<=\\s)(?:${NTH}))$`), '').replace(new RegExp(`^(?:${FIRST}) `), ''), m = HEADS.find(([, re]) => re.test(bare)); if (m) return { kind: m[0], name: m[0] === 'other' ? bare[0].toUpperCase() + bare.slice(1) : '' }; return marked && /^\s*[[(].*[\])]\s*$/.test(row) ? { skip: true } : null;
+  const marked = /^\s*[[(#*]/.test(row) || /:\s*$/.test(row), own = plain(marked ? row.replace(/:.*/, '') : row), bare = own.replace(/\s*\(?(?:x ?\d+|\d+ ?x|\d+ times|twice)\)?$/, '').replace(new RegExp(`\\s*(?:\\d+|(?<=\\s)(?:${NTH}))$`), '').replace(new RegExp(`^(?:${FIRST}) `), ''), m = HEADS.find(([, re]) => re.test(bare)); if (m) return { kind: m[0], name: m[0] === 'other' ? bare[0].toUpperCase() + bare.slice(1) : '' }; return marked && /^\s*[[(].*[\])]\s*$/.test(row) && aside(row) ? { skip: true } : null;
 }
 const CHORD = /^(?:[A-G][#b♯♭]?(?:maj|min|dim|aug|sus|add|m|M|°|\+)?\d*(?:(?:sus|add|maj|b|#)\d+)*(?:\/[A-G][#b♯♭]?)?|[|/%–-]+|n\.?c\.?|x\d+)$/i;
+const STRONG = /\b(?:solo|instrumental|spoken|whisper(?:ed|s)|repeat(?:ed|s)?|riff|x ?\d+|\d+ ?x|\d+ times|a ?cappella|ad ?libs?)\b/, WEAK = /^(?:music|break|softly|quietly|slowly|loudly|shouted|twice|guitars?|piano|drums?|bass|strings|beat|pause|fades?|out|in|harmon(?:y|ies)|backing|vocals?|voices?|male|female|both|all|only|with|and|no|the|chorus|verse|bridge|hook)$/;
+/** "(hold me)" is the second voice, "(guitar solo)" and everything in square brackets a note to oneself */
+const aside = row => /^\s*\[.*\]\s*$/.test(row) || STRONG.test(plain(row)) || plain(row).split(' ').every(w => WEAK.test(w));
 /** chords that stand above a line: nobody sings those */
 const chordsOnly = row => { const l = row.split(/\s+/); return l.every(w => CHORD.test(w)) && l.some(w => /^[A-G]/.test(w)) && !/^A$/.test(row); };
 /**
@@ -25,15 +28,15 @@ const chordsOnly = row => { const l = row.split(/\s+/); return l.every(w => CHOR
  * A heading with nothing below it, or a chorus written once between verses, is sung again
  */
 export function read(text) {
-  const parts = []; let now = null, title = ''; const rows = String(text).split(/\r\n|[\n\r\v\f\u2028\u2029]/); rows.forEach((raw, i) => {
-    const row = raw.trim().replace(/^(?:[-*•]|\d{1,2}[.)])\s+/, ''); if (!row) { now = null; return; } const head = headOf(row); if (head?.skip) return; if (head) { parts.push(now = { ...head, lines: [], said: true }); return; } if (!/[\p{L}\p{N}]/u.test(row) || chordsOnly(row)) return;
-    if (!now && parts.length && !parts.at(-1).lines.length) now = parts.at(-1); if (!now) { if (!i && rows.length > 2 && !rows[1].trim() && plain(row).split(' ').length < 7) { title = row.replace(/[.,;:]+$/, ''); return; } parts.push(now = { kind: '', name: '', lines: [] }); } now.lines.push(row);
+  const parts = [], skipped = []; let now = null, title = ''; const rows = String(text).split(/\r\n|[\n\r\v\f\u2028\u2029]/); rows.forEach((raw, i) => {
+    const row = raw.trim().replace(/^(?:[-*•]|\d{1,2}[.)])\s+/, ''); if (!row) { now = null; return; } const head = headOf(row); if (head?.skip) { skipped.push(row); return; } if (head) { parts.push(now = { ...head, lines: [], said: true }); return; } if (!/[\p{L}\p{N}]/u.test(row) || chordsOnly(row)) return;
+    if (!now && parts.length && !parts.at(-1).lines.length) now = parts.at(-1); if (!now) { if (!i && rows.length > 2 && !rows[1].trim() && plain(row).split(' ').length < 7) { title = row.replace(/[.,;:]+$/, ''); return; } parts.push(now = { kind: '', name: '', lines: [] }); } now.lines.push(/^\(.*\)$/.test(row) ? row.slice(1, -1).trim() : row);
   });
   for (const p of parts) if (p.said && !p.lines.length) p.lines = [...(parts.find(o => o.kind === p.kind && o.lines.length)?.lines || [])]; const l = parts.filter(p => p.lines.length), sung = p => p.lines.map(plain).join('/'), open = l.filter(p => !p.kind);
   if (open.length && !l.some(p => p.kind === 'hook')) {
     const again = open.find(p => open.some(o => o !== p && sung(o) === sung(p))), inside = p => new Set(p.lines.map(plain)).size < p.lines.length, hook = again || (open.length > 1 && (open.find((p, i) => i && inside(p)) || open.find(inside) || open[1])); if (hook) for (const p of open) if (sung(p) === sung(hook)) p.kind = 'hook';
   }
-  const rest = l.filter(p => !p.kind), last = rest.length > 2 && l.at(-1) !== rest.at(-1) ? rest.at(-1) : null; for (const p of rest) p.kind = p === last ? 'bridge' : 'verse'; return { title, parts: named(l.map(({ kind, name, lines }) => ({ kind, name: name || '', lines }))) };
+  const rest = l.filter(p => !p.kind), last = rest.length > 2 && l.at(-1) !== rest.at(-1) ? rest.at(-1) : null; for (const p of rest) p.kind = p === last ? 'bridge' : 'verse'; return { title, skipped, parts: named(l.map(({ kind, name, lines }) => ({ kind, name: name || '', lines }))) };
 }
 /** the parts with their names: Verse 1, Verse 2, Chorus */
 export function named(parts) { const many = k => parts.filter(p => p.kind === k).length, n = {}; return parts.map(p => { n[p.kind] = (n[p.kind] || 0) + 1; return { ...p, name: p.kind === 'other' && p.name ? p.name : `${KINDS[p.kind]}${many(p.kind) > 1 ? ` ${n[p.kind]}` : ''}` }; }); }
@@ -74,10 +77,13 @@ function tuneOf(q, id, part, S, seed, nth = 0) {
   const far = a => Math.min(...had.map(b => apart(a.notes, b))); while (had.length <= nth) had.push((all.find(a => far(a) >= 0.4) || all.reduce((a, b) => far(b) > far(a) ? b : a)).notes); return had[nth];
 }
 
+const barsOf = (p, part) => Math.max(Math.ceil(part.lines.length * room(p, part.lines) / 4 - 1e-6) * 4, 4), edge = p => p.bar * 60 / p.bpm > 3.2 ? 2 : 4;
+/** how long that song will be, in seconds, without building it */
+export function lasts(parts, style) { const p = styled({ style, title: 'x', week: 'x', ...(styleOf(style).bpm ? { bpm: styleOf(style).bpm } : {}) }); return parts.length ? (parts.reduce((n, x) => n + barsOf(p, x), 0) + 2 * edge(p)) * p.bar * 60 / p.bpm : 0; }
 /** a song around these words: the band of a style in as many bars as the words need, and a tune cut to them. parts: as `order` gives them */
 export function songFrom(parts, { style = 'pop', title = 'My song', week, seed = 1, nth = 0, own = null } = {}) {
-  const look = styleOf(style), base = prepare(styled({ style, title, week, ...(own ? { own } : {}), ...(look.bpm ? { bpm: look.bpm } : {}) })), bar = base.bar * 60 / base.bpm, form = { id: 'pop', parts: [{ kind: 'intro', name: 'Intro', secs: 7, opt: 0 }, ...parts.map(p => ({ kind: p.kind === 'other' ? 'verse' : p.kind, name: p.name, secs: 20, opt: 0 })), { kind: 'outro', name: 'Outro', secs: 7, opt: 0 }] }, P = plan(base, { form, seconds: Math.max(parts.length * 20 + 14, 30), event: null });
-  const names = form.parts.map(p => p.name), sections = names.map(name => P.sections.find(s => s.name === name)).filter(Boolean), lead = base.tracks.find(t => t.role === 'lead') || base.tracks.find(t => t.role === 'vocal'), aside = new Set(base.tracks.filter(t => /^(?:backing|counter)$/.test(t.role)).map(t => t.id)); sections.forEach(s => { const part = parts.find(p => p.name === s.name); if (part) s.bars = Math.max(Math.ceil(part.lines.length * room(base, part.lines) / 4 - 1e-6) * 4, 4); else s.bars = bar > 3.2 ? 2 : 4; s.play = s.play.filter(id => id !== lead.id && !aside.has(id)); });
+  const look = styleOf(style), base = prepare(styled({ style, title, week, ...(own ? { own } : {}), ...(look.bpm ? { bpm: look.bpm } : {}) })), form = { id: 'pop', parts: [{ kind: 'intro', name: 'Intro', secs: 7, opt: 0 }, ...parts.map(p => ({ kind: p.kind === 'other' ? 'verse' : p.kind, name: p.name, secs: 20, opt: 0 })), { kind: 'outro', name: 'Outro', secs: 7, opt: 0 }] }, P = plan(base, { form, seconds: Math.max(parts.length * 20 + 14, 30), event: null });
+  const names = form.parts.map(p => p.name), sections = names.map(name => P.sections.find(s => s.name === name)).filter(Boolean), lead = base.tracks.find(t => t.role === 'lead') || base.tracks.find(t => t.role === 'vocal'), aside = new Set(base.tracks.filter(t => /^(?:backing|counter)$/.test(t.role)).map(t => t.id)); sections.forEach(s => { const part = parts.find(p => p.name === s.name); s.bars = part ? barsOf(base, part) : edge(base); s.play = s.play.filter(id => id !== lead.id && !aside.has(id)); });
   let q = build(base, { ...P, sections }); if (!index(q).tracks.has(lead.id)) q = { ...q, tracks: [...q.tracks, lead] }; const loops = new Map(); parts.forEach((part, k) => {
     const S = q.sections.find(s => s.name === part.name), key = part.kind === 'hook' ? part.lines.map(plain).join('/') : `${k}`; let id = loops.get(key); if (!id) { const notes = tuneOf(q, lead.id, part, S, seed * 31 + k * 101, nth); [q, id] = addPattern(q, lead.id, R(S.len), `${OWN}${part.name}`); q = setNotes(q, id, notes.map((m, i) => ({ ...m, i }))); loops.set(key, id); } [q] = addClip(q, id, S.t);
   }); return prepare(q);

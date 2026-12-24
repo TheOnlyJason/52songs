@@ -42,10 +42,9 @@ function turned(h, id, d) {
 }
 
 export const low = s => s.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
-export const the = who => /^the /i.test(who) ? low(who) : `the ${low(who)}`;
+export const the = who => /^the |^\S+['’]s /i.test(who) ? low(who) : `the ${low(who)}`;
 const much = d => Math.abs(d) < 3.25 ? ' a little' : Math.abs(d) > 6 ? ' a good deal' : '';
 export const turn = (who, d) => `Turn ${who} ${d > 0 ? 'up' : 'down'}${much(d)}`;
-/** A remedy of Mix Doctor as something one would say to a friend at the desk. */
 function spoken(o, name) {
   const who = o.tracks[0] === 'all' ? 'everything' : o.tracks.map(id => the(name(id))).join(' and '); if (o.op === 'level') return turn(who, o.db); if (o.op === 'pan') return o.to ? `Move ${who} to the ${o.to < 0 ? 'left' : 'right'}` : `Put ${who} in the middle`; if (o.op === 'duck') return `Let ${who} step back for a moment at every kick`;
   if (o.op !== 'eq' || !(o.db < 0)) return o.kind === 'low cut' ? `Take the rumble out of ${who}` : o.op === 'eq' && o.db > 0 ? `Make ${who} a little ${o.hz > 1000 ? 'brighter' : 'fuller'}` : null; return o.kind === 'low shelf' ? `Take a little of the low end out of ${who}` : o.hz > 2000 ? `Make ${who} a little less sharp` : `Make a little room in ${who}`;
@@ -93,6 +92,7 @@ export class Hand {
       const kind = x.trouble ? x.trouble.kind : x.id.split(':')[0]; if (kind === 'setting') return Math.abs(x.by) <= MADE_UP ? [{ project: makeup(p, x.tracks[0], x.by), h: [x.tracks[0], x.by], ops: [], label: `${louder(this.name(x.tracks[0]), half(x.by))}, as before`, ask: `Make ${the(this.name(x.tracks[0]))} as loud as before`, size: 1 }] : [];
       // a fader ends at 4 dB; beyond that the level comes from the instrument's own strip
       if (kind === 'along') { const [id] = x.tracks, d = half(Math.max(-MADE_UP, Math.min(MADE_UP, x.by))), l = level(id, d); return [l, { ...l, project: makeup(p, id, d), h: [id, d], ops: [] }]; } if (kind === 'lift' || x.wish === 'big' || x.wish === 'loud') return [1, 1.5, 2, 3].map(d => ({ ops: [{ op: 'level', tracks: ['all'], bars: whole, db: d }], label: louder(section.title, d), ask: `Make ${section.title} a little louder as a whole`, size: d }));
+      if (kind === 'lost' && this.own.has(x.tracks[0])) { const [id] = x.tracks; return [2, 3, OFFERED, 6, 9, MADE_UP].map(d => { const l = level(id, d); return d <= OFFERED ? l : { ...l, project: makeup(p, id, d), h: [id, d], ops: [] }; }); }
       const l = []; if (kind === 'tune' || kind === 'masked') { for (const id of here([...covers, ...this.own]).filter(id => id !== tune)) for (const d of [-1.5, -2, -3, -OFFERED]) l.push(level(id, d)); if (tune) for (const d of [1.5, 2, 3]) l.push(level(tune, d)); }
       if (kind === 'low') { for (const id of here(bass)) for (const d of [1.5, 2, 3]) l.push(level(id, d)); for (const id of this.own) if (!bass.includes(id)) for (const d of [-2, -3, -OFFERED]) l.push(level(id, d)); }
       if (x.trouble) for (const long of tries(p, [this.h, ...(this.v ? [this.v] : [])], x.trouble)) { const ops = plain(long); if (ops.length === 1 && ops[0].op !== 'level' && !(ops[0].op === 'duck' && ops[0].db > DEEPEST) && !(ops[0].op === 'eq' && ops[0].db > 0)) { const asks = ops.map(o => spoken(o, id => this.name(id))); if (!asks.includes(null)) l.push({ ops, label: words(p, long), ask: asks.map((t, i) => i ? low(t) : t).join(' and '), size: price(long) * 5 + 1 }); } } return l;
