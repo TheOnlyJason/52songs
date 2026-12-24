@@ -303,7 +303,7 @@ export function acts(compiled) {
   const out = compiled.notes.map(n => ({ t: n.t, k: 1, n }));
   for (const s of compiled.sync || []) out.push({ t: s.t, k: 1, sync: s });
   for (const l of compiled.lines || []) out.push({ t: l.t, k: 1, line: l });
-  for (const d of compiled.dips || []) out.push({ t: d.t, k: 1, dip: d.track });
+  for (const d of compiled.dips || []) out.push({ t: d.t, k: 1, dip: d.track, of: d.of });
   for (const i of compiled.insts) { out.push({ t: i.t0, k: 0, i }, { t: i.t1, k: 3 - i.depth / 100, i }); for (const c of i.ctl) out.push({ t: c.t, k: 2, i, a: c.a }); }
   for (const x of compiled.times || []) out.push({ t: x.t, k: 0.5, tape: x, spb: compiled.spb });
   return out.sort((a, b) => a.t - b.t || a.k - b.k);
