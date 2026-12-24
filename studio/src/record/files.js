@@ -3,7 +3,7 @@ import { blobs } from '../blobs.js';
 import { channelsOf, decode, waveform } from './waves.js';
 
 export const LONGEST = 20 * 60;   // seconds
-export const SOUNDS = 'audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus';
+export const SOUNDS = 'audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.mid,.midi';
 export const isSound = f => /^audio\//.test(f.type) || /\.(wav|wave|mp3|flac|m4a|aac|ogg|oga|opus|aiff?|weba)$/i.test(f.name || '');
 const LOUD = -12;   // dB: how loud the voice of a recording is in the song at first. The instruments of the songs lie around this
 export const levelled = loud => round(Math.min(Math.max(10 ** ((LOUD - loud) / 20), 0.05), 12));
