@@ -12,7 +12,7 @@ const picture = style => {
 /** other ways in, for those whose tool is there */
 const WAYS = [
   { icon: 'play', name: 'Hear a finished song', about: 'Then change what you like', can: () => true, run: app => { app.set({ panel: 'song', desk: 'notes' }); app.do.song.play(); } },
-  { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
+  { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'note', name: 'Hum a tune', about: 'It becomes notes in a new song', can: app => app.shell.tools.has('play'), run: async app => { await app.songs.make({ style: 'empty', bpm: 100, key: 'C major', title: 'My song' }); app.record.hum.tune(); } }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
   { icon: 'split', name: 'Take a song apart', about: 'Vocals, drums, bass, the rest', tool: 'split' }, { icon: 'chat', name: 'Ask Claude', about: 'Say what you want to hear', tool: 'chat' },
 ];
 
@@ -25,10 +25,10 @@ class Start extends Board {
     const more = el('button', 'tile bare more', el('b', '', 'More styles'), el('small', '', `${tiles.children.length} in all`)); more.type = 'button'; more.onclick = () => { tiles.classList.add('all'); tiles.children[7].focus({ preventScroll: true }); }; tiles.append(more);
     this.fill(ways); app.tools.then(() => this.fill(ways));
   }
-  fill(ways) { const { app } = this, now = WAYS.filter(w => w.tool ? app.shell.tools.has(w.tool) : w.can()); ways.replaceChildren(...now.map(w => { const b = el('button', 'way'), t = el('span', '', el('b', '', w.name), el('small', '', w.about)); b.type = 'button'; b.innerHTML = icon(w.icon); b.append(t); b.onclick = () => w.tool ? app.shell.show(w.tool) : w.run(app); return b; })); }
+  fill(ways) { const { app } = this, now = WAYS.filter(w => w.tool ? app.shell.tools.has(w.tool) : w.can(app)); ways.replaceChildren(...now.map(w => { const b = el('button', 'way'), t = el('span', '', el('b', '', w.name), el('small', '', w.about)); b.type = 'button'; b.innerHTML = icon(w.icon); b.append(t); b.onclick = () => w.tool ? app.shell.show(w.tool) : w.run(app); return b; })); }
   async make(s, b) {
     if (this.made) return; this.made = true; const { app } = this, { player } = app; b.classList.add('going'); if (app.project) player.wake().catch(() => {}); else player.allow();   // browsers allow sound only inside the click; making the song takes longer
-    try { await app.tools; await app.songs.make({ style: s.id, bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, null, 6000); } finally { this.made = false; b.classList.remove('going'); }
+    try { await app.tools; await app.songs.make({ style: s.id, bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, s.id === 'empty' ? { label: 'Hum a tune', run: () => app.record.hum.tune() } : null, s.id === 'empty' ? 12000 : 6000); } finally { this.made = false; b.classList.remove('going'); }
   }
 }
 export function start(app) { app.shell.desk({ id: 'start', name: 'Start', order: 5, open: host => new Start(host, app) }); }
