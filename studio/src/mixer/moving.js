@@ -51,8 +51,8 @@ export class Moving {
   hook(id, key, x) { this.app.edit(`${this.name(id, key)} in the hook`, p => { const usual = key === 'vol' || key === 'pan', rest = L.lineOf(p, id, key).length ? L.lineOf(p, id, key) : [[0, usual ? 1 : K.placeOf(F.channelOf(p, id), key)]]; let l = rest; for (const s of p.sections) if (s.hook) { const a = s.t, b = s.t + s.len; l = [...l.filter(q => q[0] < a - 1e-4), [a, L.lineAt(l, a, -1)], [a, x], [b, x], ...(b < p.length - 1e-4 ? [[b, L.lineAt(l, b)]] : []), ...l.filter(q => q[0] > b + 1e-4)]; } return L.setLine(p, id, l, key); }); }
 
   // ---- the hand while the song plays. One gesture can turn several knobs: a point of the equalizer, faders of several channels, two fingers
-  /** the beat of the song that is heard now: while a clip plays, the player counts the beats of the clip */
-  get place() { const { app } = this, b = app.player.position; return app.elsewhere?.(b) ?? b; }
+  /** the beat of the song that is heard now: while a clip or a loop alone plays, the player counts the beats of that. Where the open block does not play, it is the last beat that was */
+  get place() { const { app } = this, b = app.spot; if (b !== null) this.last = b; return this.last ?? app.player.position; }
   /** before a knob is turned. From here on "Keep it" knows which steps are the hand's own */
   grab(id, key) {
     const { app } = this; if (!app.player.playing || app.readOnly) return; clearTimeout(this.timer); this.at = null; const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
