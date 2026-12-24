@@ -38,8 +38,8 @@ class Apart extends Session {
   }
   /** heard apart, an instrument goes through a copy of its group's effects, so that it is what the song has of it */
   grouped(t, g, from, m) {
-    const band = t.group && this.bands().find(b => b.id === t.group); if (!band) return from; const chain = { units: [] }; for (const u of this.slots(band.rack)) { const to = this.bus(), id = this.node(); m.push(['/s_new', defOf(`fx_${u.fx}`), id, TAIL, g, ...Object.entries(u.a).filter(([, v]) => typeof v === 'number').flat(), 'in_bus', from, 'out_bus', to]); chain.units.push({ ...u, id }); from = to; }
-    const to = this.bus(); m.push(this.strip(band, this.node(), TAIL, g, { in_bus: from, out_bus: to, amp: band.vol ?? 1 })); (this.copies ||= []).push(chain); return to;
+    const band = t.group && this.bands().find(b => b.id === t.group); if (!band) return from; const chain = { id: band.id, units: [] }; for (const u of this.slots(band)) { const to = this.bus(), id = this.node(); m.push(['/s_new', defOf(`fx_${u.fx}`), id, TAIL, g, ...Object.entries(u.a).filter(([, v]) => typeof v === 'number').flat(), 'in_bus', from, 'out_bus', to]); chain.units.push({ ...u, id }); from = to; }
+    const to = this.bus(); chain.strip = this.node(); m.push(this.strip(band, chain.strip, TAIL, g, { in_bus: from, out_bus: to, amp: band.vol ?? 1 })); (this.copies ||= []).push(chain); return to;
   }
   get chains() { return [...super.chains, ...this.copies || []]; }
   openTrack(t, level) {

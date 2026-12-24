@@ -180,7 +180,7 @@ export function compile(project, opts = {}) {
   for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
   const moving = [...project.tracks.flatMap(t => t.rack || []), ...(project.mix?.rack || []), ...(project.groups || []).flatMap(g => g.rack || [])].some(u => !u.off && /^studio_(pulse|sweep)$/.test(u.fx)), until = Math.min(to, notes.reduce((m, n) => Math.max(m, n.end), from)), sync = [];   // effects that move with the song hear of every bar
   if (moving) for (let b = from; b <= until; b = (Math.floor(b / project.bar + EPS) + 1) * project.bar) sync.push({ t: b - base, beat: b });
-  const lines = opts.pattern || opts.level === false ? [] : bends(project, from, to);
+  const lines = opts.pattern || opts.level === false ? [] : bends(project, from, to, notes);
   if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; if (n.was) n.was.t -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
   return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}), ...(lines.length ? { lines } : {}) };
 }

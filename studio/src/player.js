@@ -166,7 +166,7 @@ export class Player {
   levelled(now) { const at = Math.max(this.engine.now(), (this.turned || 0) + SOON); for (const [id, lane] of this.session.lanes) if (now[id] !== undefined && now[id] !== lane.level) this.engine.send(this.session.level(id, now[id]), at); }
   /** The glides of volume curves are sent ahead. When `change` makes new channels at time `at`, those still to come were sent to the channels before: they are sent again */
   anew(at, change) {
-    const s = this.session, later = this.glides.filter(g => g.t > at), first = new Map(); for (const g of later) if (!first.has(g.line.track)) first.set(g.line.track, g.was); for (const [track, v] of first) if (v === undefined || v === null) s.curve.delete(track); else s.curve.set(track, v);
+    const s = this.session, later = this.glides.filter(g => g.t > at), first = new Map(); for (const g of later) if (!first.has(g.line.track)) first.set(g.line.track, g.was); for (const [track, v] of first) s.hold(track, v);
     change(); for (const { t, line } of later) { const m = s.bend(line.track, line.v, line.d); if (m.length) this.engine.send(m, Math.max(t, at + SOON)); }
   }
   /** the mixer panel is open: `loud` (channel -> {l, r, t}: highest levels of the last 24th of a second, before the song's own level) and `gain` ({comp, dip}: factors) of the channel it looks at */

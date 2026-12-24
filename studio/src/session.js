@@ -5,7 +5,9 @@
 
 import { defOf, engineArgs } from './compile.js';
 import { parseKey } from './theory.js';
-import { bentIn } from './mixer/lines.js';
+import { bentIn, seen } from './mixer/lines.js';
+import { ROOM } from './mixer/effects.js';
+export { ROOM };
 import { DRY, WHOLE, keeps } from './times.js';
 import { banded, groupOf, groupsOf } from './mixer/groups.js';
 
@@ -25,8 +27,7 @@ export function stripArgs(t = {}) {
 }
 
 const PARTS = { vol: ['line_slide', 'line', 1], pan: ['pan_slide', 'pan_line', 0], tone: ['tone_slide', 'tone', 0] };
-/** the room all instruments can share: they send into it behind their channel, it plays into the whole mix */
-export const ROOM = { size: 0.55, dark: 0.4, pre: 0.02 }, SHARED = '~room', roomed = p => p.tracks.some(t => t.send > 0);
+export const SHARED = '~room', roomed = p => p.tracks.some(t => t.send > 0);
 
 export class Alloc {
   constructor() { this.nextNode = 1000; this.nextBus = 16; this.free = []; }
@@ -55,19 +56,33 @@ const moved = (id, a, b) => { const d = {}; for (const k in b) if (a[k] !== b[k]
 export class Session {
   constructor(project, { bufs = {}, alloc = new Alloc() } = {}) {
     this.project = project; this.bufs = bufs; this.alloc = alloc; this.own = new Set();
-    this.units = new Map(); this.lanes = new Map(); this.old = []; this.later = []; this.curve = new Map(); this.bent = bentIn(project); this.tapes = new Map();   // curve: channel -> where its volume curve is now (mixer/lines.js)
+    this.units = new Map(); this.lanes = new Map(); this.old = []; this.later = []; this.curve = new Map(); this.bent = bentIn(project); this.tapes = new Map(); this.turns = new Map();   // turns: channel -> places of its knobs that are told by a curve or a movement; curve: channel -> where its volume curve is now (mixer/lines.js)
   }
   node() { return this.alloc.node(); }
   /** a channel with a volume curve needs studio_strip, too: there the curve and the fader are apart, so that neither undoes what the other was told */
   shaped(t, id) { return this.bent.has(id) || shaped(t); }
+  hold(key, v) {
+    if (v === null || v === undefined) this.curve.delete(key); else this.curve.set(key, v); const at = key.indexOf('|'), id = key.slice(0, at), k = key.slice(at + 1); if (at < 0 || PARTS[k]) return;
+    const m = new Map(this.turns.get(id)); if (this.curve.has(key)) m.set(k, v); else m.delete(k); if (m.size) this.turns.set(id, m); else this.turns.delete(id);
+  }
+  /** a channel with its knobs as they stand at this moment */
+  asNow(o, id = o.id) { return seen(o, this.turns.get(id)); }
+  get mixNow() { return this.asNow(this.project.mix || {}, 'mix'); }
+  turnKnob(id, key) {
+    const lane = this.lanes.get(id), mix = id === 'mix', own = mix ? this.mixChain : lane?.chain, m = []; if (!own) return m; const o = mix ? this.mixNow : this.asNow(lane.t), [part, k] = key.split('.'), chains = [own, ...(this.copies || []).filter(c => c.id === id)];
+    if (part === 'room') return this.openRoom(); if (part === 'own') { for (const u of lane.units) if (u.fx === k) { const a = this.args(o.fx[u.i]); m.push(...moved(u.id, u.a, a)); u.a = a; } return m; }
+    const fx = /^fx(\d+)$/.exec(part); for (const c of chains) if (fx) { const u = c.units.find(x => x.i === +fx[1]), to = u && o.rack?.find(x => x.i === u.i); if (to) { const a = this.args(to); m.push(...moved(u.id, u.a, a)); u.a = a; } }
+      else if (c.strip && !c.plain) { const now = mix ? stripArgs(o) : this.dress(lane.t), was = c.dressed || {}, news = Object.fromEntries(Object.entries(now).filter(([n, v]) => was[n] !== v)); c.dressed = now; if (Object.keys(news).length) m.push(['/n_set', c.strip, ...flat(news)]); }
+    return m;
+  }
   line(id) { return Object.fromEntries(Object.entries(PARTS).map(([k, [, name, usual]]) => [name, this.curve.get(k === 'vol' ? id : `${id}|${k}`) ?? usual])); }
   /** groups with a way of their own are lanes without notes: their instruments play into the bus of the lane instead of the whole mix */
   wayOf(g) { return banded(g) || this.lanes.has(g.id); }   // once it has a way of its own it keeps it until Stop: taking that away would be heard
   bands(p = this.project) { return groupsOf(p).filter(g => this.wayOf(g)).map(g => ({ ...g, fx: [], band: g })); }
   goal(t) { return (t.group && this.lanes.get(t.group)?.bus) || this.masterBus; }
   share(t) { const g = t.group && this.lanes.has(t.group) && groupOf(this.project, t.group); return (t.send || 0) * (g ? g.vol ?? 1 : 1); }   // the room hears an instrument before its group: its part goes down with the group's fader
-  dress(t) { return { ...stripArgs(t), send: this.share(t), send_bus: this.room?.bus ?? 0 }; }
-  roomArgs() { return { mix: 1, dry: 0, ...ROOM, ...this.project.mix?.room }; }
+  dress(o) { const t = this.asNow(o); return { ...stripArgs(t), send: this.share(t), send_bus: this.room?.bus ?? 0 }; }
+  roomArgs() { return { mix: 1, dry: 0, ...ROOM, ...this.mixNow.room }; }
   /** once made it stays: an empty room costs little, and one taken away would cut its echo off */
   openRoom() {
     const a = this.roomArgs(); if (this.room) { const m = moved(this.room.id, this.room.a, a); this.room.a = a; return m; } if (!roomed(this.project)) return [];
@@ -76,9 +91,9 @@ export class Session {
   bus(to) { const b = this.alloc.bus(); this.own.add(b); to?.push(b); return b; }
   give(buses) { for (const b of buses.splice(0)) if (this.own.delete(b)) this.alloc.release(b); }
   args(u) { const a = engineArgs(u.a, `fx_${u.fx}`, this.project, 60 / this.project.bpm); if (u.fx === 'studio_tune' && !a.keys) a.keys = [...parseKey(this.project.key).pcs].reduce((m, pc) => m + 2 ** pc, 0); return a; }   // auto-tune without notes of its own goes by the key of the song
-  slots(rack) { return (rack || []).filter(u => !u.off).map(u => ({ i: u.i, fx: u.fx, a: this.args(u) })); }
+  slots(o, id) { return (this.asNow(o, id).rack || []).filter(u => !u.off).map(u => ({ i: u.i, fx: u.fx, a: this.args(u) })); }
   /** effects of the whole mix, in the order of the sound: those the song was composed with (innermost first), then those of the mixer */
-  get mixSlots() { return [...this.project.master.map((u, k) => ({ i: `m${k}`, fx: u.fx, a: this.args(u) })).reverse(), ...this.slots(this.project.mix?.rack)]; }
+  get mixSlots() { return [...this.project.master.map((u, k) => ({ i: `m${k}`, fx: u.fx, a: this.args(u) })).reverse(), ...this.slots(this.project.mix || {}, 'mix')]; }
 
   open(levels = {}) {
     const m = [], root = this.root = this.node(), mix = this.node(), songBus = this.songBus = this.bus(), shared = this.alloc.out !== undefined, outBus = this.outBus = shared ? this.alloc.out : this.bus();
@@ -86,7 +101,7 @@ export class Session {
     m.push(['/s_new', 'sonic-pi-basic_mixer', this.mixer = this.node(), HEAD, mix, 'in_bus', songBus, 'out_bus', outBus, 'amp', LEVEL * (this.project.mix?.vol ?? 1)]);
     if (!shared) m.push(['/s_new', 'sonic-pi-mixer', this.node(), TAIL, mix, 'in_bus', outBus]);
     this.mix = mix; this.now = 0; let into = songBus; const own = this.project.mix || {}, slots = this.mixSlots, n = this.project.master.length, c = this.mixChain = { units: [], strip: null, nodes: [], buses: [] };   // settings for the whole mix: effects, then a channel, before the song's level
-    if (this.shaped(own, 'mix')) { const b = this.bus(c.buses); m.push(['/s_new', 'studio_strip', c.strip = this.node(), HEAD, mix, 'in_bus', b, 'out_bus', into, 'amp', 1, ...flat({ ...stripArgs(own), ...this.line('mix') })]); into = b; } else if (slots.length > n) { const b = this.bus(c.buses); m.push(['/s_new', 'sonic-pi-basic_mixer', c.end = this.node(), HEAD, mix, 'in_bus', b, 'out_bus', into, 'amp', 1, 'amp_slide', 0.03]); into = b; }
+    if (this.shaped(own, 'mix')) { const b = this.bus(c.buses); m.push(['/s_new', 'studio_strip', c.strip = this.node(), HEAD, mix, 'in_bus', b, 'out_bus', into, 'amp', 1, ...flat({ ...(c.dressed = stripArgs(this.mixNow)), ...this.line('mix') })]); into = b; } else if (slots.length > n) { const b = this.bus(c.buses); m.push(['/s_new', 'sonic-pi-basic_mixer', c.end = this.node(), HEAD, mix, 'in_bus', b, 'out_bus', into, 'amp', 1, 'amp_slide', 0.03]); into = b; }
     const add = (u, how, where) => { const b = this.bus(c.buses), x = ['/s_new', defOf(`fx_${u.fx}`), this.node(), how, where, ...flat(u.a, { in_bus: b, out_bus: into })]; c.units.unshift({ ...u, id: x[2] }); into = b; return x; };
     for (const u of slots.slice(n).reverse()) m.push(add(u, HEAD, mix));
     const masters = []; for (const u of slots.slice(0, n).reverse()) masters.unshift(add(u, TAIL, null));   // outermost first: each inner effect plays into the outer one
@@ -102,15 +117,15 @@ export class Session {
     if ((t.band || t.way) && !this.bandsAt) { this.bandsAt = this.node(); this.last ??= this.bandsAt; m.push(['/g_new', this.bandsAt, 3, this.tracks]); }
     m.push(['/g_new', g, TAIL, t.band || t.way ? this.bandsAt : this.tracks], ['/g_new', notes, HEAD, g], ['/g_new', inner, 3, notes]);
     const tap = this.meters ? this.tap(lane) : []; m.push(...this.chain(lane, t, level, bus, strip), ...tap); this.units.set(`${t.id}/-1`, { notes, inner, bus }); this.lanes.set(t.id, lane);
-    const timed = []; t.fx.forEach((u, i) => {
+    const timed = [], now = this.asNow(t); t.fx.forEach((u, i) => {
       timed[i] = Boolean(u.on) || (u.up >= 0 && timed[u.up]);
-      if (!timed[i]) { const a = this.args(u); m.push(...this.openUnit(`${t.id}/${i}`, `${t.id}/${u.up ?? -1}`, u.fx, a)); lane.units.push({ i, fx: u.fx, a, id: this.units.get(`${t.id}/${i}`).id }); }
+      if (!timed[i]) { const a = this.args(now.fx[i]); m.push(...this.openUnit(`${t.id}/${i}`, `${t.id}/${u.up ?? -1}`, u.fx, a)); lane.units.push({ i, fx: u.fx, a, id: this.units.get(`${t.id}/${i}`).id }); }
     });
     return m;
   }
   chain(lane, t, level, from, strip = this.node()) {
     const m = [], c = lane.chain = { units: [], strip, plain: !this.shaped(t, t.id), nodes: [], buses: [], born: this.now };
-    for (const u of this.slots(t.rack)) { const b = this.bus(c.buses), id = this.node(); m.push(['/s_new', defOf(`fx_${u.fx}`), id, TAIL, lane.g, ...flat(u.a, { in_bus: from, out_bus: b })]); c.units.push({ ...u, id }); from = b; }
+    for (const u of this.slots(t)) { const b = this.bus(c.buses), id = this.node(); m.push(['/s_new', defOf(`fx_${u.fx}`), id, TAIL, lane.g, ...flat(u.a, { in_bus: from, out_bus: b })]); c.units.push({ ...u, id }); from = b; }
     c.from = from; c.nodes = c.units.map(u => u.id); m.push(this.strip(t, strip, TAIL, lane.g, { in_bus: from, out_bus: lane.out ?? this.goal(t), amp: level })); this.lead(lane, t); lane.sent = this.share(t); return m;
   }
   /** settings for something that runs. What was made a moment ago cannot hear them yet: it gets them SOON */
@@ -134,8 +149,8 @@ export class Session {
       // by: what still sounds in the old lane was as loud with another fader
       const lane = this.lanes.get(t.id), level = fresh.has(t.id) ? 1 : levels[t.id] ?? 1; if (!lane) { m.push(...this.openTrack(t, level)); continue; } if ((round || lane.t.group !== t.group) && lane.goal !== this.goal(t)) { const by = lane.level > 0 && level > 0 ? lane.level / level : 1; m.push(...this.leave(lane, now)); for (const s of this.old.at(-1).strips) s.by = (s.by ?? 1) * by; m.push(...this.openTrack(t, level)); continue; } if ((lane.t === t || (t.band && lane.t.band === t.band)) && !tempo && before.has(t.id) === this.bent.has(t.id)) continue; lane.t = t;
       if (this.kit(t) !== lane.fx) { m.push(...this.leave(lane, now), ...this.openTrack(t, level)); continue; }
-      for (const u of lane.units) { const a = this.args(t.fx[u.i]); this.tell(lane, moved(u.id, u.a, a), m); u.a = a; }
-      const slots = this.slots(t.rack), c = lane.chain; if (alike(c.units, slots)) { c.units.forEach((u, k) => { this.tell(c, moved(u.id, u.a, slots[k].a), m); u.a = slots[k].a; }); m.push(...this.reshape(t, level)); continue; }
+      for (const u of lane.units) { const a = this.args(this.asNow(t).fx[u.i]); this.tell(lane, moved(u.id, u.a, a), m); u.a = a; }
+      const slots = this.slots(t), c = lane.chain; if (alike(c.units, slots)) { c.units.forEach((u, k) => { this.tell(c, moved(u.id, u.a, slots[k].a), m); u.a = slots[k].a; }); m.push(...this.reshape(t, level)); continue; }
       const b = this.bus(), split = this.node(); this.retire({ nodes: [...c.nodes, c.strip, ...(lane.split ? [lane.split] : [])], buses: c.buses, strips: [c], track: t.id, of: lane }, now);
       m.push(['/s_new', 'studio_handover', lane.split = split, 3, this.tapes.get(t.id)?.id ?? lane.inner, 'in_bus', lane.bus, 'out_bus', b], ...this.chain(lane, t, level, b)); lane.chain.buses.push(b);
     }
@@ -146,11 +161,11 @@ export class Session {
     m.push(...this.reel()); return [[0, m], ...(this.later.length ? [[SOON, this.later]] : [])];
   }
   turnMix(now) {
-    const c = this.mixChain, own = this.project.mix || {}, slots = this.mixSlots; if (alike(c.units, slots) && (c.strip || !this.shaped(own, 'mix'))) { const m = []; if (c.strip) this.tell(c, [['/n_set', c.strip, ...flat(stripArgs(own))]], m); c.units.forEach((u, k) => { this.tell(c, moved(u.id, u.a, slots[k].a), m); u.a = slots[k].a; }); return m; }
+    const c = this.mixChain, own = this.project.mix || {}, slots = this.mixSlots; if (alike(c.units, slots) && (c.strip || !this.shaped(own, 'mix'))) { const m = []; if (c.strip) this.tell(c, [['/n_set', c.strip, ...flat(c.dressed = stripArgs(this.mixNow))]], m); c.units.forEach((u, k) => { this.tell(c, moved(u.id, u.a, slots[k].a), m); u.a = slots[k].a; }); return m; }
     const m = [], x = this.mixChain = { units: [], strip: null, nodes: [], buses: [], split: this.node(), born: now }; let from = this.bus(x.buses), last = c.units.at(-1); this.retire({ nodes: [...c.nodes, ...(c.split ? [c.split] : [])], buses: c.buses, of: this, strips: c.end ? [{ strip: c.end }] : last ? [{ strip: last.id, slides: true }] : [] }, now);
     m.push(['/s_new', 'studio_handover', x.split, 3, this.last ?? this.tracks, 'in_bus', this.masterBus, 'out_bus', from]);
     for (const u of slots) { const b = this.bus(x.buses), id = this.node(); m.push(['/s_new', defOf(`fx_${u.fx}`), id, 2, this.tapes.get(WHOLE)?.id ?? this.mixer, ...flat(u.a, { in_bus: from, out_bus: b })]); x.units.push({ ...u, id }); from = b; }
-    const end = this.node(), full = this.shaped(own, 'mix'); m.push(['/s_new', full ? 'studio_strip' : 'sonic-pi-basic_mixer', end, 2, this.tapes.get(WHOLE)?.id ?? this.mixer, ...flat({ in_bus: from, out_bus: this.songBus, amp: 1, ...(full ? { ...stripArgs(own), ...this.line('mix') } : { amp_slide: 0.03 }) })]); x.end = end; if (full) x.strip = end;
+    const end = this.node(), full = this.shaped(own, 'mix'); m.push(['/s_new', full ? 'studio_strip' : 'sonic-pi-basic_mixer', end, 2, this.tapes.get(WHOLE)?.id ?? this.mixer, ...flat({ in_bus: from, out_bus: this.songBus, amp: 1, ...(full ? { ...(x.dressed = stripArgs(this.mixNow)), ...this.line('mix') } : { amp_slide: 0.03 }) })]); x.end = end; if (full) x.strip = end;
     x.nodes = [...x.units.map(u => u.id), end]; return m;
   }
   /** an instrument that is gone, or whose loops have other effects now: its lane plays what is in it to the end. gone: it falls silent at once */
@@ -229,7 +244,7 @@ export class Session {
   level(track, amp) { const lane = this.lanes.get(track); if (lane) lane.level = amp; return this.channels(track).map(c => ['/n_set', c.strip, 'amp', amp * (c.by ?? 1)]); }
   /** the volume curve of a channel: to v within d seconds; v null: it has none any more */
   bend(key, v, d) {
-    if (v === null) this.curve.delete(key); else this.curve.set(key, v); const [track, kind = 'vol'] = key.split('|'), [slide, name, usual] = PARTS[kind];
+    this.hold(key, v); const [track, kind = 'vol'] = key.split('|'); if (!PARTS[kind]) return this.turnKnob(track, kind); const [slide, name, usual] = PARTS[kind];
     return (track === 'mix' ? [this.mixChain] : this.channels(track)).filter(c => track === 'mix' ? c.strip : !c.plain).map(c => ['/n_set', c.strip, slide, d, name, v ?? usual]);
   }
   volume(amp) { this.loud = amp; return [['/n_set', this.mixer, 'amp', LEVEL * amp * (this.project.mix?.vol ?? 1)]]; }
@@ -292,7 +307,7 @@ export function perform(act, session, now) {
 
 /** The whole song as [[seconds, messages], ...] sorted by time: for file export and tests. */
 export function timeline(project, compiled, session) {
-  for (const l of compiled.lines || []) if (l.first) session.curve.set(l.track, l.v); const out = [[0, session.open(laneLevels(project))]];
+  for (const l of compiled.lines || []) if (l.first) session.hold(l.track, l.v); const out = [[0, session.open(laneLevels(project))]];
   for (const a of acts(compiled)) { if (a.line?.first) continue; const now = (a.t - compiled.from) * compiled.spb; for (const [dt, m] of perform(a, session, now)) if (m.length) out.push([now + dt, m]); }
   return out.sort((a, b) => a[0] - b[0]);
 }

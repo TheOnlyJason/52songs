@@ -1,5 +1,6 @@
 import { register } from '../ops.js';
-import { EFFECTS, NAMED } from './effects.js';
+import { NAMED } from './colours.js';
+import { EFFECTS } from './effects.js';
 import { Curves } from './curves.js';
 import { NAMES } from './names.js';
 import { colour, effect, fade, group, solo } from './op.js';

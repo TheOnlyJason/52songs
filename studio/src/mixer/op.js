@@ -1,4 +1,5 @@
-import { EFFECTS, FULL, NAMED, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
+import { NAMED } from './colours.js';
+import { EFFECTS, FULL, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
 import { NAMES, nameOf, named } from './names.js';
 import { groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
 import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
