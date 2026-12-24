@@ -1,4 +1,4 @@
-import { called, voicesOf } from './kin.js';
+import { called, names, voicesOf } from './kin.js';
 import { many } from './examine.js';
 
 const LEVEL = [[2.5, 'a little'], [6, 'clearly'], [Infinity, 'a lot']], TONE = [[2.5, 'a little'], [6, 'some'], [Infinity, 'a lot']], word = (list, n) => list.find(([to]) => n <= to)[1];
@@ -42,18 +42,21 @@ const STILL = { forward: n => `${n} is still rather loud`, masked: n => n === 'y
 const WORTH = 0.25;   // of a trouble: what was hardly there cannot be heard to be gone
 /** One sentence about what one hears after "Mix it", for somebody who does not mix: at most two things and the loudness, no numbers. What is still wrong comes along, and nothing done to the person's voice goes unsaid */
 export function sentence(p, { before, after, steps, left, was, now }) {
-  const gone = x => after && (after.found.find(q => q.id === x.id)?.score ?? 0) < x.score * 0.5, name = x => i => spokenName(p, x.tracks[i]), good = HEARD.flatMap(([kind, say]) => { const x = before.found.find(q => q.kind === kind && q.score >= WORTH && gone(q)); return x ? [say(x, name(x))] : []; }), voice = new Set(voicesOf(p)), sung = steps.flatMap(s => s.ops).filter(o => o.tracks?.some(id => voice.has(id))), told = good.slice(0, 2);
+  const gone = x => after && (after.found.find(q => q.id === x.id)?.score ?? 0) < x.score * 0.5, name = x => i => spokenName(p, x.tracks[i]), good = HEARD.flatMap(([kind, say]) => { const x = before.found.find(q => q.kind === kind && (q.score >= WORTH || steps.some(s => s.id === q.id && s.ops.some(o => Math.abs(o.db) >= 5))) && gone(q)); return x ? [say(x, name(x))] : []; }), voice = new Set(voicesOf(p)), sung = steps.flatMap(s => s.ops).filter(o => o.tracks?.some(id => voice.has(id))), told = good.slice(0, 2);
   if (sung.length && !told.some(t => /your voice/.test(t))) { const by = sung.filter(o => o.op === 'level').reduce((d, o) => d + o.db, 0), say = by > 0.4 ? 'your voice is a little louder' : by < -0.4 ? 'your voice is a little softer' : 'the sound of your voice has changed a little'; told.length > 1 ? told.splice(1, 1, say) : told.push(say); }
   if (now.loud > was.loud + 1.5) told.push(now.loud > -13 ? 'it is as loud as other songs' : 'it is louder'); const still = left[0] && STILL[left[0].kind]?.(left[0].tracks[0] ? spokenName(p, left[0].tracks[0]) : '');
   if (!steps.length && told.length) told.unshift('nothing was in the way'); const text = told.length ? listed(told) : 'nothing was in the way, so hardly anything has changed'; return `${text[0].toUpperCase()}${text.slice(1)}${still ? `. Only ${still}` : ''}.`;
 }
 
 const much = d => Math.abs(d) <= 2.5 ? 'a little ' : Math.abs(d) <= 6 ? '' : 'a lot ';
+const count = n => ['four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n - 4] || 'many';
+/** what was done to several instruments in one step is one line, not nine */
+const alike = ops => { const out = new Map(); for (const o of ops) { const { tracks, ...rest } = o, k = JSON.stringify(rest.kind === 'high cut' || /shelf$/.test(rest.kind || '') ? [rest.op, rest.kind] : rest), had = out.get(k); out.set(k, had ? { ...had, tracks: [...had.tracks, ...tracks] } : o); } return [...out.values()]; };
 /** the same in full, one line for each instrument, in the past tense and without a number: what somebody wants to know who looks up what happened to the song */
 export function told(p, steps, { did, was, now }) {
   const out = [], who = o => listedShort([...new Set(o.tracks.map(id => spokenName(p, id)))]), cap = t => `${t[0].toUpperCase()}${t.slice(1)}.`;
-  for (const { id, ops } of steps) for (const o of ops) {
-    const kind = id.split(':')[0], all = o.tracks?.[0] === 'all', n = all ? 'everything' : who(o), is = !all && (o.tracks.length > 1 && n.includes(' and ') || many(n)) ? 'are' : 'is', at = o.bars ? `, only in ${/^\d/.test(o.bars) ? `bars ${o.bars}` : o.bars}` : '';
+  for (const { id, ops: every } of steps) for (const o of alike(every)) {
+    const kind = id.split(':')[0], all = o.tracks?.[0] === 'all', crowd = !all && names(p, o.tracks).length > 3, n = all ? 'everything' : crowd ? `${count(names(p, o.tracks).length)} instruments` : who(o), is = !all && (crowd || o.tracks.length > 1 && n.includes(' and ') || many(n)) ? 'are' : 'is', at = o.bars ? `, only in ${/^\d/.test(o.bars) ? `bars ${o.bars}` : o.bars}` : '';
     if (o.op === 'level') out.push(`${n} ${is} ${much(o.db)}${o.db > 0 ? 'louder' : 'softer'}${at}`); else if (o.op === 'duck') out.push(`${n} ${is === 'are' ? 'make' : 'makes'} room for the kick`); else if (o.op === 'pan') out.push(`${n} ${is} ${o.to ? `further ${o.to < 0 ? 'left' : 'right'}` : 'in the middle'} now`);
     else if (kind === 'mud') out.push(`${n} ${is} less muddy`); else if (kind === 'harsh') out.push(`${n} ${is} less sharp`); else if (kind === 'rumble') out.push(`a rumble that no loudspeaker plays is out of ${n}`); else if (kind === 'dull') out.push(`${n} ${is} brighter`); else if (kind === 'masked') out.push(`${n} ${is === 'are' ? 'leave' : 'leaves'} more room for ${voicesOf(p).length ? 'your voice' : 'the tune'}`); else out.push(`the sound of ${n} has changed a little`);
   }

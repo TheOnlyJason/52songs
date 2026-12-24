@@ -13,6 +13,7 @@ test('one sentence without a number: at most two things and the loudness', () =>
 });
 test('what was done, in the past tense and without a number', () => {
   const l = told(song, [{ id: 'mud:keys', ops: [{ op: 'eq', tracks: ['keys'], db: -5 }] }, { id: 'masked:recording-1', ops: [level(4, ...voicesOf(song)).ops[0]] }, { id: 'clash:bass', ops: [{ op: 'duck', tracks: ['bass'], db: 4 }] }], { did: { strip: { low: [70, 1] }, width: 0.2, back: true }, was: { loud: -18 }, now: { loud: -10 } }); assert.deepEqual(l.slice(0, 3), ['The keys are less muddy.', 'Your voice is louder.', 'The bass makes room for the kick.']); assert.ok(l.every(x => !/\d|dB|Hz/.test(x)));
+  const many = { tracks: 'abcde'.split('').map(k => ({ id: k, name: k.toUpperCase() + 'xx', kind: 'notes', role: 'keys' })) }; assert.deepEqual(told(many, [{ id: 'dull', ops: many.tracks.map(t => ({ op: 'eq', kind: 'high cut', tracks: [t.id] })) }], { did: {}, was: { loud: -9 }, now: { loud: -9 } }), ['Five instruments are brighter.']);
 });
 test('nothing done to the voice goes unsaid, and what is hardly heard is not called a rescue', () => {
   assert.match(say([x('mud', 1, 'keys'), x('harsh', 1, 'keys')], [], [level(-3, 'recording-1')]), /your voice is a little softer/); assert.equal(say([x('masked', 0.1, 'recording-1')], [], [level(0.5, 'recording-1')], [-10, -9.8]), 'Your voice is a little louder.'); assert.match(say([], [], [{ ops: [{ op: 'eq', tracks: ['recording-1'], db: -3 }] }]), /sound of your voice has changed/);
