@@ -1,4 +1,5 @@
 import { mod } from './cast.js';
+import { SUNG } from './moves.js';
 
 export const EVENTS = [
   { id: 'lift', name: 'The last hook goes up a step' }, { id: 'turned', name: 'The last hook gets new chords under the same tune' }, { id: 'under', name: 'A second tune runs under the last hook' }, { id: 'duo', name: 'The tune and one instrument alone, then everybody' }, { id: 'chant', name: 'The last hook begins without chords' },
@@ -48,7 +49,7 @@ function suits(M, form) {
 export const EVEN = { lift: 0.05, turned: -0.28, under: -0.17, duo: -0.26, chant: 0.17, half: -0.04, tag: -0.14, again: -0.04, sparkle: -0.04, enter: 0.39, bare: 0.07, gap: 0.29 };
 export const seedOf = M => (M.of('melody')[0] || M.own[0]).notes.reduce((h, m) => mod(h * 31 + Math.round(m.n) * 7 + Math.round(m.t * 4), 9973), M.key.tonic + 13);
 export function chosen(M, form, sections) {
-  if (form === 'clip' || lastHook(sections) < 0) return 'none'; const can = EVENTS.map(e => e.id).filter(id => possible(M, sections, id)); if (!can.length) return 'none';
+  if (form === 'clip' || lastHook(sections) < 0) return 'none'; const high = M.of('melody').some(T => T.mine) && highest(M) >= SUNG, can = EVENTS.map(e => e.id).filter(id => possible(M, sections, id) && !(id === 'lift' && high)); if (!can.length) return 'none';
   const seed = seedOf(M), points = suits(M, form), of = id => points[id] + (EVEN[id] || 0) + mod(seed * (EVENTS.findIndex(e => e.id === id) * 2 + 3), 97) / 97; return can.reduce((a, b) => of(b) > of(a) ? b : a);
 }
 export function happen(M, sections, id) {
