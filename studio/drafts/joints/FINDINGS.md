@@ -526,20 +526,6 @@ loses or changes work; words
 
 **Repair.** In key(): with a line chosen, give the keyboard back to its field and let that handle the key; without one, return true for arrows, Delete, Backspace and Ctrl A, C, X, V, D.
 
-### hands-2: On the page a friend gets from "Send a link", keys reach the hidden studio as soon as the slider was clicked.
-
-loses or changes work; src (listen.js, main.js)
-
-**The person.** A friend opens the link, clicks Play and then the slider to jump. From then on T four times makes the song almost three times as fast, L repeats one section for ever, F opens the studio's search, Ctrl A and Delete empties the song. Nothing on the page says why. It is kept in their browser, and the link then opens the studio instead of the page with Play. With the right to save (I try my own link on another computer) it is saved over my song.
-
-**Shown by.** slot.sh node hands/listen2.cjs ; for a friend who may not save online: hands/listen3.cjs
-
-**Seen.** listen2: slider clicked: keyboard on the body, "0:46 of 2:39", bpm 52; L: looping true; F: dialog find-box; T four times: bpm 145, "0:13 of 0:57"; Ctrl A, Delete: blocks 143 -> 0; saved online ["songs/w12"]; the link opened again: listening page false, blocks 0. listen3 (saving refused): saved online [], here w12; opened again: listening page false, bpm 141.
-
-**Cause.** studio/src/main.js:152-164 stops for an open dialog or menu, but not for the listening page, which is a div (inert does not stop a handler on the window). listen.js:18 stops keys only while the focus is inside the page, and main.js:148 takes it from the slider after a click. The same handler lets N on the Start page open the menu of a hidden button in the top left corner (startkeys.cjs).
-
-**Repair.** While the listening page is there, take keys on the window in the capture phase, as sing/screen.js does: Space plays, everything else stops there.
-
 ### hands-3: A line typed on Words but not ended with Enter is not in the song when a menu is opened next: clip and files have the old words, and another song chosen there loses the line.
 
 loses or changes work; words
@@ -679,34 +665,6 @@ a dead end or a wrong promise; src (keys.js), and record
 **Cause.** studio/src/keys.js:17 lists R without the exceptions in rack/index.js:149 and record/piano.js:25; record/piano.js:39 and 46 write Z, X and R whatever keys are on. keys.js:58 makes the promise, but main.js:156-164 ignores Shift, and Shift or Alt beside Ctrl.
 
 **Repair.** Say "not in the Channel Rack" at Record, as is done for T; take the tooltips from the keys that are on; list N, [ and ]; ignore letters with a modifier that is not listed, or drop the sentence.
-
-### hands-13: Text marked with the mouse cannot be copied with Ctrl C: the page copies the chosen block instead.
-
-a dead end or a wrong promise; src (main.js)
-
-**The person.** In Clip I mark the text to write under the video, or in Claude's panel a piece of the answer, and press Ctrl C. The page says "1 block copied", and what I paste elsewhere is what was in the clipboard before.
-
-**Shown by.** slot.sh node hands/words2.cjs
-
-**Seen.** Clip: marked "It's day one again!" From; Ctrl C gives "BEFORE", message "1 block copied". Claude: marked "The bass sits under the voic"; Ctrl C gives "BEFORE", message "1 block copied". Picture hands/pics/words2-clip-copy.png. When the button Copy is refused, Clip itself says "The text is marked: copy it by hand" (clip/panel.js:131).
-
-**Cause.** studio/src/main.js:161 takes Ctrl C for blocks or notes without looking whether text is marked.
-
-**Repair.** When text is marked (getSelection() is not empty), leave Ctrl C to the browser.
-
-### hands-14: Find anything cannot find the panel Play while the song stands still, and lists every section as "Bridge: words of".
-
-a dead end or a wrong promise; src (find.js)
-
-**The person.** I look for the keys to play on: "play", "piano", "keyboard" and "keys" do not lead to the panel Play. While the song plays, "play" does. "words" lists "Bridge: words of", "Verse 1: words of" and so on for all ten sections.
-
-**Shown by.** slot.sh node hands/findplay.cjs
-
-**Seen.** stopped, "play": "Play / Command / Space", "Play the whole song", ... no tool Play among the first nine, nor in the whole list (names.cjs); stopped, "piano": "Notes / Panel", "Pencil: draw notes", ... no Play; playing, "play": "Play / Tool". "words": "Words / Panel", "Bridge: words of / Section", "Outro: words of / Section", ...
-
-**Cause.** studio/src/find.js:27 drops entries with the same label: the command Play and the tool Play share one name (while it plays the command is called Pause). WORDS (find.js:8) has nothing for this tool. find.js:12 cuts " it" out of "Words of it" (words/index.js:29).
-
-**Repair.** Compare label and kind in find.js:27, add words for play (piano, keyboard, keys, pads, hum), and cut " it" only when more words follow.
 
 ### hands: held
 
