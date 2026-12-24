@@ -34,12 +34,12 @@ export function steps(app) {
    * A browser does not always finish writing when the page closes, so the song can be ahead of its list by a change or two: they come back as one step
    */
   const bring = row => {
-    const d = JSON.parse(row.now), now = d.whole ? prepare(checked(d.whole)) : unsqueeze(model.original, d), take = app.takes?.open, own = take ? model.past.findIndex(s => s.take === take.id) + 1 : 0;
-    const began = model.past[own]?.project ?? model.project, front = own ? model.past[own - 1].project : began, end = [began, front].find(p => same(p, now)); if (!end && row.src !== model.original.src) return;
+    const d = JSON.parse(row.now), now = d.whole ? prepare(checked(d.whole)) : unsqueeze(model.original, d), take = app.takes?.open, own = take ? model.past.findIndex(s => s.take === take.id) + 1 : 0, rest = own + (own && model.past[own]?.lump ? 1 : 0);
+    const began = model.past[rest]?.project ?? model.project, front = own ? model.past[own - 1].project : began, end = [began, front].find(p => same(p, now)); if (!end && row.src !== model.original.src) return;
     const old = thaw(row, end || now), k = take ? old.past.findIndex(s => s.take === take.id) : -1, inside = k >= 0, last = inside ? old.past[k].project : old.project;
     const before = [...inside ? old.past.slice(0, k) : old.past, ...same(last, front) ? [] : [{ project: last, label: 'last changes', outside: true }]], after = inside && end === began ? old.past.slice(k + 1) : [];
     if (take) take.lines = take.lines.map(l => ({ ...l, past: [...before, ...l.past], depth: l.depth + before.length }));
-    const past = own ? [...before, ...model.past.slice(0, own), ...after, ...model.past.slice(own)] : [...before, ...model.past];
+    const past = own ? [...before, ...model.past.slice(0, own), ...after.length ? after : model.past.slice(own, rest), ...model.past.slice(rest)] : [...before, ...model.past];
     model.swap({ project: model.project, past, future: model.past.length || end !== began ? model.future : old.future, depth: past.length }); app.takes?.mind?.(); app.tell(new Set(['project']));
   };
   return async week => {
