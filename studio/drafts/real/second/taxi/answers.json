@@ -1,0 +1,112 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "find_sounds",
+    "input": {
+     "text": "warm dark electric piano"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Slower, darker, late-night",
+     "ops": [
+      {
+       "op": "tempo",
+       "bpm": 106
+      },
+      {
+       "op": "key",
+       "by": -2
+      },
+      {
+       "op": "sound",
+       "track": "Piano",
+       "sound": "keys-electric"
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "28,64: Kick x--- x--- x--- ---- / Clap ---- x--- ---- x-o- / Shaker xoxo xoxo xoxo xoxo"
+      },
+      {
+       "op": "level",
+       "tracks": "Drums: Shaker",
+       "bars": "all",
+       "db": -7
+      },
+      {
+       "op": "level",
+       "tracks": "Drums: Open hat",
+       "bars": "all",
+       "db": -6
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Organ",
+        "Bell",
+        "Transitions"
+       ],
+       "bars": "all",
+       "db": -5
+      },
+      {
+       "op": "shape",
+       "track": "Drums",
+       "brighter": -0.4
+      },
+      {
+       "op": "shape",
+       "track": "Melody",
+       "brighter": -0.6,
+       "longer": 0.2
+      },
+      {
+       "op": "shape",
+       "track": "Organ",
+       "brighter": -0.6
+      },
+      {
+       "op": "shape",
+       "track": "Pad",
+       "brighter": -0.4,
+       "wider": 0.3
+      },
+      {
+       "op": "groove",
+       "tracks": "Drums",
+       "bars": "all",
+       "swing": 25,
+       "grid": 16
+      },
+      {
+       "op": "effect",
+       "tracks": [
+        "Melody"
+       ],
+       "fx": "reverb",
+       "amount": 38
+      },
+      {
+       "op": "effect",
+       "tracks": [
+        "Piano"
+       ],
+       "fx": "lowpass",
+       "amount": 35
+      }
+     ],
+     "answer": "The whole song now moves at 106 instead of 124 and sits two semitones lower, in G minor, so it runs a bit over three minutes. The piano is now an electric piano the library describes as warm and dark, the tune, organ, pad and drums are duller, the shaker, open hats, bells and crashes are pulled back, and the rolls into both drops (bars 28 and 64) are calmer. A light swing and more space around the tune are there to give it that half-awake ride home.\nNext: Even slower | Take the drums out of the first drop | Keep it dark but in the old key"
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,12 @@
+something sounds off in the chorus, can you find it and fix it?
+
+Found it: in bars 26 and 42 the tune held an F over the piano's E, and bar 62 did the same one step higher, so the two rubbed right at the start of each chorus. The tune now lands on the piano's note there, E in bars 26 and 42 and F in bar 62, and everything else is as it was.
+
+Clashing tune note fixed in all three choruses
+Melody, bars 26, 42, 62: 3 notes changed
+
+Compare it, keep it or take it back in the bar above.
+
+Still sounds off
+Put the high note back but change the piano
+Make Chorus 1 fuller

@@ -1,0 +1,13 @@
+make the drums feel like a real drummer, not a machine
+
+The drums now play with a looser, lightly swung timing, the hi-hat leans on the beat and falls back in between, and the ghost snare and kick change from bar to bar. I added short snare fills where a drummer would turn the corner, such as bars 16, 24, 32, 40, 44, 52 and 60, with the hat dropping out under most of them as their hands move to the snare.
+
+Drums played more like a drummer
+Drums, bars 1–68: 482 hits changed, 85 new, 39 gone (fewer: Open hat 7)
+Drums, the whole song: swing 18 %, up to 8 ms loose
+
+Compare it, keep it or take it back in the bar above.
+
+Even looser
+Fewer fills
+Try an acoustic drum kit
