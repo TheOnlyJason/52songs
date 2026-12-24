@@ -18,7 +18,7 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 | `film.js`, `line-up.js` | a film of the person's own: its sound and pictures, and where in it the clip begins (pure) |
 
 - **A kind** gives `{p, len, where, names, ...}`: `p` a song that only holds the clip, `where(beat)` the place in the real song (the playhead of the timeline goes there, `app.elsewhere`), `names` what stands on the picture while the band comes in. A new one is a function in `stretch.js` and a row in `KINDS`.
-- **A look** is a painter in `paint.js` for what lies behind the words, and a row in `LOOKS`. A song without words gets the falling notes. At `flip` (the half, the hook, your turn) the colours change, so that the second half has something new.
+- **A look** is a painter for what lies behind the words, and a row in `LOOKS`. The usual one is "One line" (`line-look.js`, `colors.js`): one colour from the key and tempo, a disc that beats with the drums, the tune as a line that is drawn across it. Three readers who were shown finished clips wanted that instead of tiles, boxes and labels: few colours, one large shape, whole words on one baseline, nothing on the screen long before it is sung, the caption gone after 2.6 s, the title at the end. At `flip` (the half, the hook, your turn) the colours change, so that the second half has something new.
 - **Moved blocks**: `lay` takes volume curves and time effects along; effect windows (`fx.on`) belong to places in the song, so every block gets `w` instead.
 - **It closes**: what rings on after the last beat lies under the first (`closed`), and the limiter goes round.
 - **Who sings**: all instruments with the role vocal or backing (`singers`); a recorded voice counts, and keeps the words of the guide even when that is muted. Where the lead is silent, the words of the others are shown.
@@ -27,7 +27,8 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 - **While the clip plays**, `player.seek` and `player.play(beat)` give the song back first: whoever sends the player somewhere means a place in the song.
 - **A film** is lined up by when things begin in seven bands, so a small loudspeaker, a room and a voice on top do not matter. `sure` below 1 means that another place fits nearly as well: the panel says so and offers to move it by hand. It is not kept: after a reload it has to be chosen again.
 - **Libraries** (only when a file is made): mediabunny and its AAC encoder, `vendor/clip`, pinned in `tools/studio_build.py`. AAC always comes from there: Firefox and Chrome on Linux have none, and Safari's has reported faults.
-- **Firefox** has no `renderParts`: there the clip is played through once, unheard. Firefox for Android cannot encode at all, and the panel says so.
+- **What a browser can write** (`able`): H.264; else VP9 or VP8, also in an MP4, and the panel says that an app may refuse it; else the clip runs through once and `MediaRecorder` records it (`live-tape.js`). `node studio/test/others-clip.cjs webkit | firefox` tries it. The WebKit of this machine has no H.264, Safari has.
+- **Firefox** has no `renderParts`: there the clip is played through once, unheard.
 
 Measured in the finished files of both songs: words light within one picture of their note, the sound lies on the beats, -14 LUFS within 0.1.
 Not checked by anybody yet: a real phone, hardware encoders, Safari, what the apps' own compression does to the picture.
