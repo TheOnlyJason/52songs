@@ -11,6 +11,7 @@ import { Lane, hands } from './lane.js';
 import { Pads } from './pads.js';
 import { pulled, roll } from './detail.js';
 import { pick } from './picker.js';
+import { landing } from './landing.js';
 import { heardAgain } from '../sing/lines.js';
 import { bring, wearKit } from '../sounds/bag.js';
 import { kindOf, loopView, newBeat, surprise, tapper, vary } from './groove.js';
@@ -23,7 +24,7 @@ const kept = (k, v) => { try { if (v === undefined) return localStorage.getItem(
 export class Rack extends Board {
   constructor(host, app) {
     super(host, app); host.classList.add('rack'); Object.assign(this, { section: 0, page: 0, bars: +kept('bars') || 1, size: kept('size') || '16', brush: 'x', chase: kept('chase') === '1', cur: null, col: 0, fold: new Map(), rows: [], cols: [], still: false, copied: null, week: null });
-    this.bar = el('div', 'tools'); this.list = el('div', 'rows'); this.list.tabIndex = -1; host.append(this.bar, this.list); this.scroll = this.list; this.toolbar(); this.large = this.enlarged(); this.hands(); this.pads = new Pads(this); this.bar.after(this.pads.host); this.pads.host.after(this.large.host); this.lane = new Lane(this); this.list.after(this.lane.host); this.list.addEventListener('scroll', () => this.lane.paint()); this.tip = el('div', 'roll-tip'); this.tip.hidden = true; host.append(this.tip); for (const ev of ['pointerdown', 'pointerup', 'pointercancel']) host.addEventListener(ev, e => { if (!this.follow.contains(e.target)) this.touch(); }, true); host.addEventListener('keydown', e => { if (e.key !== ' ') this.touch(); }, true);
+    this.bar = el('div', 'tools'); this.list = el('div', 'rows'); this.list.tabIndex = -1; host.append(this.bar, this.list); this.scroll = this.list; this.toolbar(); this.large = this.enlarged(); this.hands(); this.pads = new Pads(this); this.bar.after(this.pads.host); this.pads.host.after(this.large.host); this.lane = new Lane(this); this.list.after(this.lane.host); this.list.addEventListener('scroll', () => this.lane.paint()); this.tip = el('div', 'roll-tip'); this.tip.hidden = true; host.append(this.tip); landing(this); for (const ev of ['pointerdown', 'pointerup', 'pointercancel']) host.addEventListener(ev, e => { if (!this.follow.contains(e.target)) this.touch(); }, true); host.addEventListener('keydown', e => { if (e.key !== ' ') this.touch(); }, true);
     app.on(what => { if (what.has('week')) this.fresh(); if (!host.hidden && ['project', 'clip', 'side', 'week', 'desk', 'mode'].some(k => what.has(k))) this.draw(); });
     app.on(what => { const now = app.state.clip, fresh = now !== this.known; this.known = now; if (what.has('clip') && fresh && !what.has('week') && !this.mine) {   // every edit tells of 'clip', too
       const c = app.index.clips.get(app.state.clip), t = c && M.trackOf(this.p, c.id); if (t && this.cur?.track !== t.id) { this.cur = this.first(t); this.seek = true; } this.look(c); } }); this.fresh();

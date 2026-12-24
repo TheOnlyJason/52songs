@@ -4,7 +4,7 @@ export function template(items, pick, path = []) {
   const out = []; for (const i of items.filter(Boolean)) {
     if (i === '-') { if (out.length && out.at(-1).type !== 'separator') out.push({ type: 'separator' }); continue; } if (i.title) { out.push({ label: i.title, enabled: false }); continue; }
     const label = i.hint ? `${i.label} (${i.hint})` : i.label, way = [...path, i.label]; if (i.sub) { const under = path.length < DEEP && !i.off ? template(i.sub(), pick, way).slice(0, LONG) : []; out.push(under.length ? { label, submenu: under } : { label, enabled: false }); continue; }
-    out.push({ label, ...(i.on === undefined ? {} : { type: 'checkbox', checked: Boolean(i.on) }), ...(i.off ? { enabled: false } : {}), click: () => pick(way) });
+    out.push({ label, ...(i.on === undefined ? {} : { type: 'checkbox', checked: Boolean(i.on) }), ...(i.off ? { enabled: false } : {}), ...(i.accelerator ? { accelerator: i.accelerator } : {}), click: () => pick(way) });
   } while (out.at(-1)?.type === 'separator') out.pop(); return out;
 }
 /** the entry these labels lead to, in the menus as they are now */
