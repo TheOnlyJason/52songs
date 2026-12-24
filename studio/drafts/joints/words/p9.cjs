@@ -1,8 +1,0 @@
-const { start } = require('./kit.cjs');
-// M on the instrument that sings, then Sing it, Words and the clip
-(async () => {
-  const P = await start(), { page } = P; await P.until(() => studio.state.week === '01'); const names = await P.ev(() => studio.project.tracks.map(t => `${t.name}/${t.role}`)); console.log(names.join(', '));
-  const look = async w => { await P.wordsPage(); console.log(`-- ${w}`); console.log('   Words:', await P.ev(() => document.querySelector('.words .sung').textContent), JSON.stringify((await P.read()).find(s => /^Chorus 1/.test(s.name))?.lines)); const n = await P.ev(() => studio.project.sections.find(s => /^Chorus 1/.test(s.name)).name); await P.sectionMenu(n, 'Sing it'); await P.until(() => studio.sing.step === 'ready'); await P.wait(300); console.log('   Sing it:', JSON.stringify(await P.ev(() => ({ now: document.querySelector('.sg-now').textContent, next: document.querySelector('.sg-next').textContent, note: document.querySelector('.sg-note').textContent, lines: studio.sing.text.lines.length, notes: studio.sing.text.notes.length })))); if (/muted/.test(w)) await P.shot('p9'); await P.ev(() => studio.sing.close()); };
-  await look('as it is'); await page.locator('#song button[aria-label*="Mute"], #song button', { hasText: /^M$/ }).first().click(); await P.wait(300); console.log('muted:', await P.ev(() => studio.project.tracks.filter(t => t.mute).map(t => t.name).join())); await look('the lead vocal is muted');
-  if (P.t.errors.length) console.log('errors', P.t.errors.slice(0, 3)); await P.t.close();
-})().catch(e => { console.error('FAIL', e.stack); process.exit(1); });
