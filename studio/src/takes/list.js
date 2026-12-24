@@ -1,8 +1,8 @@
+import { when } from './when.js';
 import { beside } from './beside.js';
 
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const STATE = { open: 'Not decided', kept: 'Kept', back: 'Taken back' };
-export function when(at, now = Date.now()) { const d = new Date(at), day = x => new Date(x).setHours(0, 0, 0, 0), ago = Math.round((day(now) - day(at)) / 864e5), clock = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }); return ago <= 0 ? `today ${clock}` : ago === 1 ? `yesterday ${clock}` : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(ago > 300 ? { year: 'numeric' } : {}) })} ${clock}`; }
 const ago = (at, now = Date.now()) => { const m = Math.round((now - at) / 6e4); return m < 5 || m > 600 ? '' : m < 45 ? `, ${m} minutes ago` : m < 90 ? ', an hour ago' : `, ${Math.round(m / 60)} hours ago`; };
 export function panel(app, takes) {
   const open = host => {

@@ -13,7 +13,8 @@ import { marks } from './marks.js';
 import { notes, toDifference } from './notes.js';
 import { Compare, stretch } from './compare.js';
 import { gathered } from './together.js';
-import { panel, when } from './list.js';
+import { panel } from './list.js';
+import { when } from './when.js';
 import { Directions } from './directions.js';
 
 const LONGEST = 60;
@@ -146,15 +147,16 @@ export class Takes {
   words(a, b) { return gathered(a, b).map(h => h.text); }
   recall(text) { return recall(this.app, this, text); }
   /** the whole song as it was when a change was decided on, or null when it is like that now */
-  then(t) { return this.isNow(t) ? null : t.lines[t.last + 1].project; }
+  // not called "then": whoever awaited this object would call it
+  asThen(t) { return this.isNow(t) ? null : t.lines[t.last + 1].project; }
   isNow(t) { return t === this.open || this.folds.endOf(t, t.last + 1) === this.folds.mark(this.app.model.project); }
   /** that song and today's in turn, at the place where they differ most or where the song plays */
   thenAndNow(t) {
-    const { app, compare } = this; if (compare.on?.t.of === t) return compare.toggle(compare.on.t); if (compare.on) { compare.stop(); app.player.stop(); } const was = this.then(t); if (!was) return; const now = app.model.project, v = app.player, [a, b] = stretch(was, now, v.playing && app.state.mode === 'song' ? v.position : -1);
+    const { app, compare } = this; if (compare.on?.t.of === t) return compare.toggle(compare.on.t); if (compare.on) { compare.stop(); app.player.stop(); } const was = this.asThen(t); if (!was) return; const now = app.model.project, v = app.player, [a, b] = stretch(was, now, v.playing && app.state.mode === 'song' ? v.position : -1);
     compare.start({ of: t, even: true, songs: [was, now], spans: [a, b], names: [`then, ${when(t.done || t.at)}`, 'now'], versions: [{}], title: this.called(t) });
   }
   /** that song as a change of its own: heard before it is kept, and whatever has come since can stay part by part */
-  backTo(t) { const { app, compare } = this, project = this.then(t); if (!project) return null; if (compare.on) compare.stop(); return this.propose({ tool: 'then', title: `The song as it was ${when(t.done || t.at)}`, about: 'What has changed since then stands under What changed: switch off what should stay as it is now', versions: [{ project }], back: true, ear: false }); }
+  backTo(t) { const { app, compare } = this, project = this.asThen(t); if (!project) return null; if (compare.on) compare.stop(); return this.propose({ tool: 'then', title: `The song as it was ${when(t.done || t.at)}`, about: 'What has changed since then stands under What changed: switch off what should stay as it is now', versions: [{ project }], back: true, ear: false }); }
   /** every version of the song that is still there, newest first: [{id, title, state, project}]. `project` is read when it is asked for. An id is good as long as the change is in the list */
   reach() {
     const { model } = this.app, seen = new Set([this.folds.mark(model.project)]), out = []; for (const t of [...this.list].reverse()) { if (t.tool === 'two') continue; const many = t.versions.length > 1, mine = t === this.open; for (const k of [...t.versions.keys(), -1]) { const is = mine ? k === t.shown ? model.project : t.lines[k + 1].project : null, mark = is ? this.folds.mark(is) : this.folds.markOf(t, k + 1); if (seen.has(mark)) continue; seen.add(mark); out.push({ id: `${t.id}:${k}`, title: k < 0 ? `Before: ${this.called(t)}` : many ? `${this.label(k, t)}: ${t.versions[k].mix ? t.title : this.called(t, k)}` : t.title, state: k < 0 ? 'before' : mine ? 'open' : t.state, get project() { return is || t.came[k + 1]; } }); } } return out.slice(0, 40);
