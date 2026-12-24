@@ -20,6 +20,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `folder/` | the person's sample folder: `source.js` ways to a folder, `words.js` what paths say, `pcm.js` WAV as numbers, `worker.js` measures, `memory.js` what is known on the next visit, `loops.js` a loop as the song would have it, `folder.js` the whole |
 | `measure-worker.js` | measures the song's own instruments beside the page |
 | `says.js` | words people use that the library does not ("3am", "heavenly", "massive") and what they mean there |
+| `carry.js`, `hand.js` | a sound pulled out of the list: over the timeline (`dropOver`), and what is being pulled at the moment |
 | `kits.js` | whole drum kits: the drums of the styles, each made when it is first heard |
 | `panel.js` | the panel |
 
@@ -81,6 +82,16 @@ First sound right: 16 of 20 before, 19 after (`tuned`); 15 before, 19 after (`he
 A search runs on the page itself while the song plays. `searching()` is the same search as `find()` in small steps; with 300 files and more in the sample folder the panel runs it in pieces of 8 ms (`src/breath.js`) and drops it when somebody types on. What a sound is called and where it stands among its kind is kept (`kept`, `places`), and a wish's words are compared with each word of the library once (`holder`).
 
 Whoever changes the search with the `held` ones in view should write new ones.
+
+## Files and sounds let go over the song
+
+`src/rack/landing.js` (rows of the Channel Rack), `src/playlist.js` with `carry.js` (timeline), `panel.js` (the list itself). The same for files of the computer and for sounds pulled out of the list; the tip says beforehand what will happen.
+
+- On a row: its new sound. All hits stay, and so do its volume, balance, pitch and length. More files at once become rows under it.
+- Between two rows: a new row just there. Under all rows: a new row of the drums, or an instrument for a sound with a pitch; a loop goes into the song and fits itself.
+- On the timeline: a sample becomes a block, an instrument of the library the new sound of what lies there. A kick, or anything else shorter than 1.5 s or with a single hit, never gives the song tempo or key (`Loops.drop`).
+- "My samples" (`mine` in `find()`): own sounds and folder together.
+- Names come from a Mac with the dots of ü as a letter of their own: they are put together (`normalize('NFC')`) when a file is read.
 
 ## Whole kits
 
