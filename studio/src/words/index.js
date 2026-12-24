@@ -24,6 +24,8 @@ export class Words {
 export function install(app) {
   const words = app.words = new Words(app);
   app.shell.desk({ id: 'words', name: 'Words', order: 15, help: touch => `The song as text, one line for each sung line. ${touch ? 'Tap a line to hear it, tap it again to change it.' : 'Click a line to hear it and type over it; Enter sings it, Shift Enter fits it to the tune another way.'} Too many syllables split notes, too few hold them. A tune without words shows its rhythm: da da DUM. A word with hyphens (ev-er-y) is cut where you say, ~ holds a syllable one note longer.`, open: host => { ready().then(() => words.sheet?.draw()); return words.sheet = new Sheet(host, app); } });
+  // before the tools' own letters: whoever types on this page writes
+  app.keys.unshift(e => app.state.panel === 'words' && !words.sheet?.host.hidden && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && Boolean(words.sheet?.letter(e.key)));
   app.adds.section.push(i => [{ label: words.lines().some(l => sectionOf(app.project, l) === i) ? 'Words of it' : 'Write words for it', run: () => words.show({ section: i, write: !matchMedia('(pointer: coarse)').matches }) }]);
   app.adds.notes.push(() => { const v = app.views.notes, o = v?.open, n = o && !o.drums && v.picked(o)[0]; return n && o.c && !app.readOnly ? [{ label: n.w ? 'Change its word' : 'Write words', run: () => n.w ? words.word(o.c.id, n.i) : words.show({ line: { track: o.t.id, from: o.base + n.t }, write: true }) }] : []; });
 }

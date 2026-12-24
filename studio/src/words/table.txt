@@ -19,11 +19,11 @@ EHSAHBAHL 14ac.ces.si.ble 25i.nac.ces.si.ble
 AEKSAHDAHNT 03ac.ci.dent
 EHNTAHL 24ac.ci.den.tal 35ex.pe.ri.men.tal 24fun.da.men.tal 24con.ti.nen.tal 35en.vi.ron.men.tal 02gen.tle 24in.ci.den.tal 24in.stru.men.tal 02men.tal 24o.ri.en.tal 24sen.ti.men.tal
 EHNTAHLIY 25ac.ci.den.tal.ly 25fun.da.men.tal.ly 25in.ci.den.tal.ly 36ex.pe.ri.men.tal.ly 03men.tal.ly
-AORD 12ac.cord 12af.ford 12a.ward 01board 02card.board 12ig.nored 02key.board 12re.cord 12res.tored 01stored 12to.ward 02dash.board 02black.board 01bored 01chord 12ex.plored 01horde 02land.lord 01lord 01poured 12re.ward 01scored 01sword 01ward
-AORDIHD 13ac.cord.ed 13re.cord.ed 13a.ward.ed
-AORDIHNG 13ac.cord.ing 13re.cord.ing 13a.ward.ing
+AORD 12ac.cord 12af.ford 12a.ward 01board 02card.board 12ig.nored 02key.board 12res.tored 01stored 12to.ward 02dash.board 02black.board 01bored 01chord 12ex.plored 01horde 02land.lord 01lord 01poured 12re.ward 01scored 01sword 01ward
+AORDIHD 13ac.cord.ed 13rec.ord.ed 13a.ward.ed
+AORDIHNG 13ac.cord.ing 13rec.ord.ing 13a.ward.ing
 AORDIHNGLIY 14ac.cord.ing.ly
-AORDZ 12ac.cords 01board's 01boards 12re.cords 12to.wards 12a.wards 01hordes 02key.boards 01lord's 01lords 12re.wards
+AORDZ 12ac.cords 01board's 01boards 12to.wards 12a.wards 01hordes 02key.boards 01lord's 01lords 12re.wards
 AWNT 12ac.count 12a.mount 01count 12dis.count 01mount
 AWNTS 12ac.count's 12ac.counts 12a.mounts 01counts 12dis.counts 01mounts
 AEKYERAHSIY 04ac.cu.ra.cy 15i.nac.cu.ra.cy
@@ -60,8 +60,8 @@ AEDZ 01adds 01pads
 AEDAHKWAHT 03ad.equ.ate 14i.nad.equ.ate
 AHST 12ad.just 12dis.cussed 01just 01must 01trust 01bust 12dis.gust 01dust 01lust 12ro.bust 01thrust
 EYSHAHN 35ad.mi.nist.ra.tion 24ap.pli.ca.tion 35as.so.cia.ti.on 24cal.cu.la.tion 04cir.cu.la.tion 24com.bi.na.tion 35com.mu.ni.ca.tion 35con.si.de.ra.tion 35con.ti.nua.ti.on 24con.ver.sa.tion 13crea.ti.on 24de.mon.stra.tion 35do.cu.men.ta.tion 24e.du.ca.tion 24ex.pla.na.tion 24ge.ne.ra.tion 35i.ma.gi.na.tion 24im.pli.ca.tion 24in.di.ca.tion 24in.for.ma.tion 35in.ter.pre.ta.tion 24in.vi.ta.tion 35jus.ti.fi.ca.tion 13lo.ca.tion 35ma.ni.pu.la.tion 02na.tion 24ob.ser.va.tion 24o.pe.ra.tion 24po.pu.la.tion 24pre.pa.ra.tion 24pu.bli.ca.tion 24punc.tua.ti.on 35re.com.men.da.tion 24re.gu.la.tion 13re.la.tion 35re.pre.sen.ta.tion 24si.tua.ti.on 02sta.tion 13trans.la.tion 13va.ca.tion 24va.ria.ti.on 35or.ga.ni.za.tion 35or.ga.ni.sa.tion 35ab.bre.via.ti.on 35ac.com.mo.da.tion 24ac.cu.sa.tion 24a.dap.ta.tion 24ad.mi.ra.tion 24al.le.ga.tion 24al.lo.ca.tion 24al.te.ra.tion 35an.ti.ci.pa.tion 35ap.pre.cia.ti.on 35ap.prox.i.ma.tion 24ce.le.bra.tion 35cla.ri.fi.ca.tion 35clas.si.fi.ca.tion 35col.la.bo.ra.tion 24com.pen.sa.tion 24com.pi.la.tion 24com.pli.ca.tion 24com.pu.ta.tion 24con.cen.tra.tion 24con.dem.na.tion 35con.fi.gu.ra.tion 24con.fir.ma.tion 24con.no.ta.tion 24con.ser.va.tion 24con.so.la.tion 24con.sul.ta.tion 24coo.pe.ra.tion 35coor.di.na.ti.on 24cor.po.ra.tion 24cor.re.la.tion 13dam.na.tion 24de.cla.ra.tion 24de.gra.da.tion 24des.ti.na.tion 35de.ter.mi.na.tion 24de.via.ti.on 35disc.ri.mi.na.tion 24dis.ser.ta.tion 13do.na.tion 24du.pli.ca.tion 03dur.a.tion 24e.mu.la.tion 24es.ti.ma.tion 35e.va.lua.ti.on 35ex.a.mi.na.tion 24ex.cla.ma.tion 24ex.pec.ta.tion 46ex.pe.ri.men.ta.tion 24ex.ploi.ta.tion 24ex.plo.ra.tion 24fluc.tua.ti.on 13for.ma.tion 24for.mu.la.tion 13foun.da.tion 13frust.ra.tion 24gra.dua.ti.on 46i.den.ti.fi.ca.tion 24il.lust.ra.tion 35im.ple.men.ta.tion 14in.car.na.tion 24in.cli.na.tion 13in.fla.tion 24in.no.va.tion 24in.spi.ra.tion 24in.stal.la.tion 24in.te.gra.tion 35in.ves.ti.ga.tion 24ir.ri.ta.tion 24i.so.la.tion 24le.gi.sla.tion 24li.mi.ta.tion 35ma.ni.fes.ta.tion 13mi.gra.tion 24mo.de.ra.tion 35mo.di.fi.ca.tion 24mo.ti.va.tion 35mul.ti.pli.ca.tion 35ne.go.tia.ti.on 13no.ta.tion 35no.ti.fi.ca.tion 24o.bli.ga.tion 24oc.cu.pa.tion 35o.rien.ta.ti.on 24pre.sen.ta.tion 35pro.li.fe.ra.tion 35pro.nun.cia.ti.on 35qua.li.fi.ca.tion 13quo.ta.tion 24ra.dia.ti.on 24re.gist.ra.tion 14re.lo.ca.tion 24re.pu.ta.tion 24re.ser.va.tion 24re.sig.na.tion 24re.ve.la.tion 13ro.ta.tion 13sal.va.tion 13sen.sa.tion 24se.pa.ra.tion 24si.mu.la.tion 35spe.ci.fi.ca.tion 24spe.cu.la.tion 24sti.mu.la.tion 13tax.a.tion 13temp.ta.tion 24ter.mi.na.tion 24trans.for.ma.tion 35ve.ri.fi.ca.tion 24vio.la.ti.on 03work.sta.tion 35au.tho.ri.za.tion 35ci.vi.li.za.tion 35gen.era.li.za.tion 35op.ti.mi.za.tion 05pri.va.ti.za.tion 04rea.li.za.tion 05pri.va.ti.sa.tion 04rea.li.sa.tion
-IHT 12ad.mit 01bit 01fit 01hit 01it 12o.mit 12per.mit 01quit 01sit 01split 12sub.mit 12com.mit 12e.mit 03hyp.o.crite 01kit 01lit 01pit 01spit 12trans.mit 01wit
-IHTS 12ad.mits 01bits 01fits 01hits 01it's 01its 12o.mits 12per.mits 01quits 01sits 14so.phis.ti.cates 01splits 12sub.mits 12com.mits 01kits 01spits 12trans.mits
+IHT 12ad.mit 01bit 01fit 01hit 01it 12o.mit 02per.mit 01quit 01sit 01split 12sub.mit 12com.mit 12e.mit 03hyp.o.crite 01kit 01lit 01pit 01spit 12trans.mit 01wit
+IHTS 12ad.mits 01bits 01fits 01hits 01it's 01its 12o.mits 02per.mits 01quits 01sits 14so.phis.ti.cates 01splits 12sub.mits 12com.mits 01kits 01spits 12trans.mits
 IHTIHD 13ad.mit.ted 13per.mit.ted 13sub.mit.ted 13com.mit.ted 13trans.mit.ted
 IHTIHDLIY 14ad.mit.ted.ly
 IHTIHNG 13ad.mit.ting 02fit.ting 02hit.ting 13o.mit.ting 13per.mit.ting 02quit.ting 02sit.ting 02split.ting 13sub.mit.ting 13com.mit.ting 02spit.ting 13trans.mit.ting
@@ -82,7 +82,7 @@ AYZIHNG 04ad.ver.tis.ing 13ad.vis.ing 13sur.pris.ing 04or.ga.niz.ing 04rea.li.z.
 AYS 12ad.vice 12de.vice 01ice 01nice 12pre.cise 01price 12suf.fice 01twice 01vice 12con.cise 01dice 01mice 23o.ver.price 03par.a.dise 01rice 03sac.ri.fice 01slice
 EHR 12af.fair 01air 03an.y.where 12a.ware 01bear 01care 01chair 12com.pare 01dare 12de.clare 02else.where 01err 03ev.ery.where 01fair 01hair 02hard.ware 02no.where 01pair 12pre.pare 01rare 12re.pair 01share 02sof.tware 02some.where 01spare 01square 01their 01there 23u.na.ware 01wear 01where 01they're 01bare 12be.ware 12des.pair 01fare 12im.pair 02night.mare 01prayer 23ques.tion.naire 01scare 01stair 01stare 01swear 01tear 03tho.rough.fare 12un.fair 02wel.fare
 EHRZ 12af.fair's 12af.fairs 01bear's 01bears 01care's 01cares 12com.pares 12de.clares 01pairs 12pre.pares 01share's 01shares 01there's 01wears 01chairs 01dares 02down.stairs 01hair's 01hairs 12im.pairs 01prayers 12re.pairs 01scares 01spares 01squares 01stairs 01stares 01swears 01tears 01theirs 03tho.rough.fares 12up.stairs
-EHKT 12af.fect 02as.pect 01checked 12col.lect 12con.nect 12cor.rect 12de.tect 12di.rect 12ef.fect 12e.lect 12ex.pect 23in.cor.rect 12per.fect 12pro.tect 12re.flect 12re.ject 12res.pect 12se.lect 12sub.ject 12sus.pect 03di.a.lect 23dis.con.nect 23in.di.rect 12in.fect 12in.ject 02in.sect 12in.spect 03in.tel.lect 23mis.di.rect 12ne.glect 23re.di.rect 01sect 01wrecked
+EHKT 12af.fect 02as.pect 01checked 12col.lect 12con.nect 12cor.rect 12de.tect 12di.rect 12ef.fect 12e.lect 12ex.pect 23in.cor.rect 12pro.tect 12re.flect 12re.ject 12res.pect 12se.lect 12sus.pect 03di.a.lect 23dis.con.nect 23in.di.rect 12in.fect 12in.ject 02in.sect 12in.spect 03in.tel.lect 23mis.di.rect 12ne.glect 23re.di.rect 01sect 01wrecked
 EHKTIHD 13af.fect.ed 13con.nect.ed 13pro.tect.ed 13re.flect.ed 13re.ject.ed 13se.lect.ed 13sus.pect.ed 24dis.con.nect.ed 13in.fect.ed 13in.spect.ed 24mis.di.rect.ed 13res.pect.ed 13sub.ject.ed 24u.naf.fect.ed 24un.con.nect.ed 24u.nex.pect.ed
 EHKTIHNG 13af.fect.ing 13col.lect.ing 13con.nect.ing 13cor.rect.ing 13de.tect.ing 13di.rect.ing 13e.lect.ing 13ex.pect.ing 13ob.ject.ing 13pro.tect.ing 13re.flect.ing 13re.ject.ing 13se.lect.ing 13sus.pect.ing 24dis.con.nect.ing 13in.fect.ing 13in.spect.ing 13ne.glect.ing 13proj.ect.ing 13res.pect.ing 13sub.ject.ing 24un.sus.pect.ing
 EHKTS 12af.fects 02as.pects 12col.lects 12con.nects 12cor.rects 12de.tects 12di.rects 12ef.fects 12e.lects 12ex.pects 12pro.tects 12re.flects 12re.jects 12res.pects 12se.lects 12sus.pects 03di.a.lects 23dis.con.nects 12e.lect's 12in.fects 02in.sect's 02in.sects 12in.spects 12ne.glects 01sect's 01sects 12sus.pect's
@@ -252,7 +252,7 @@ EHNDIHNG 13at.tend.ing 13de.pend.ing 02end.ing 13ex.tend.ing 13in.tend.ing 24re.
 EHNDZ 12at.tends 12de.pends 01ends 12ex.tends 01friend's 01friends 12in.tends 23re.com.mends 01sends 01spends 12sus.pends 01tends 12a.mends 12as.cends 01bends 12de.fends 12des.cends 01lends 12of.fends 12pre.tends 01trends 02wee.kend's 02wee.kends
 EHNSHAHN 13at.ten.tion 13con.ven.tion 13ex.ten.sion 24in.ter.ven.tion 02men.tion 24com.pre.hen.sion 13con.ten.tion 13di.men.sion 13in.ven.tion 13pre.ven.tion 13sus.pen.sion 02ten.sion
 UWD 03at.ti.tude 12ex.clude 01food 12in.clude 03mag.ni.tude 01chewed 12con.clude 01crude 03in.ter.viewed 01mood 12pur.sued 12re.newed 12re.viewed 01rude 01screwed 01sued 01viewed
-AADIYAHNS 03aud.ien.ce
+AADIYAHNS 03aud.i.ence
 AATHER 02au.thor
 AATHERZ 02au.thor's 02au.thors
 AORAHTIYZ 14au.tho.ri.ties 14mi.no.ri.ties 14pri.o.ri.ties
@@ -305,7 +305,7 @@ EHT 01bet 12cas.sette 12for.get 01get 01let 01met 01net 12re.gret 01set 02sub.se
 EHTS 01bets 12for.gets 01gets 01let's 01lets 01sets 12up.sets 02as.sets 01bet's 12cas.settes 01nets 02off.sets 12re.grets 12re.sets 01sweats 01threats
 EHTER 02bet.ter 02let.ter 03news.let.ter
 EHTIHNG 02bet.ting 13for.get.ting 02get.ting 04in.ter.pret.ing 02let.ting 02set.ting 13up.set.ting 13off.set.ting 13re.gret.ting 02sweat.ing 03type.set.ting 02wet.ting
-IYN 12bet.ween 01clean 03gas.o.line 01green 01keen 12ma.chine 01mean 12rou.tine 01scene 01screen 01seen 23tam.bou.rine 23tang.e.rine 01bean 12caf.feine 12eigh.teen 12fif.teen 02four.teen 01gene 01glean 23in.ter.vene 01lean 03mag.a.zine 12ob.scene 02pro.tein 01queen 12six.teen 03sub.rou.tine 12un.seen
+IYN 12be.tween 01clean 03gas.o.line 01green 01keen 12ma.chine 01mean 12rou.tine 01scene 01screen 01seen 23tam.bou.rine 23tang.e.rine 01bean 12caf.feine 12eigh.teen 12fif.teen 02four.teen 01gene 01glean 23in.ter.vene 01lean 03mag.a.zine 12ob.scene 02pro.tein 01queen 12six.teen 03sub.rou.tine 12un.seen
 AAND 12bey.ond 12res.pond 01bond 23cor.res.pond 01fond
 IHD 01bid 01did 01hid 01kid 01rid 12for.bid 01grid 01id 01lid 01slid 12un.did
 IHDIHNG 02bid.ding 02rid.ding 13for.bid.ding 02kid.ding
@@ -868,13 +868,13 @@ UWTIHD 04ex.e.cut.ed 02suit.ed 04per.se.cut.ed 04pros.e.cut.ed 13re.cruit.ed 02r
 IHSTAHD 13ex.ist.ed 13in.sist.ed 02list.ed 13con.sist.ed
 IHSTIHNG 13ex.ist.ing 13in.sist.ing 02list.ing 13as.sist.ing 13con.sist.ing 02twist.ing
 AENDAHD 13ex.pand.ed 02hand.ed 02land.ed 13de.mand.ed
-AENDIHNG 13ex.pand.ing 02hand.ing 02land.ing 35mi.sun.der.stand.ing 02stand.ing 24un.der.stand.ing 02brand.ing 13de.mand.ing 24not.with.stand.ing 13out.stand.ing
+AENDIHNG 13ex.pand.ing 02hand.ing 02land.ing 35mi.sun.der.stand.ing 02stand.ing 24un.der.stand.ing 02brand.ing 13de.mand.ing 24no.twith.stand.ing 13out.stand.ing
 AENSHAHN 13ex.pan.sion
 EHNS 12ex.pense 01hence 01sense 12de.fense 12de.fence 12com.mence 12con.dense 01dense 01fence 12im.mense 12in.tense 01pence 01tense 01whence 12of.fense
-IHRIYAHNS 14ex.per.ien.ce
-IHRIYAHNST 14ex.per.ien.ced 25i.nex.per.ien.ced
-IHRIYAHNSIHZ 15ex.per.ien.c.es
-IHRIYAHNSIHNG 15ex.per.ien.c.ing
+IHRIYAHNS 14ex.per.i.ence
+IHRIYAHNST 14ex.per.i.enced 25i.nex.per.i.enced
+IHRIYAHNSIHZ 15ex.per.i.enc.es
+IHRIYAHNSIHNG 15ex.per.i.enc.ing
 EHRAHMAHNT 14ex.per.i.ment
 EHRAHMAHNTS 14ex.per.i.ment's 14ex.per.i.ments
 EHKSPERT 02ex.pert
@@ -1126,7 +1126,7 @@ IHNDAHSTRIY 03in.dust.ry
 EHVAHTAHBLIY 15i.nev.i.ta.bly
 IHRIYER 14in.fer.i.or 14su.per.i.or 14in.ter.i.or
 IHNFAHNAHT 03in.fi.nite
-IHNFLUWAHNS 03in.fluen.ce
+IHNFLUWAHNS 03in.flu.ence
 IHNFOW 02in.fo
 IHSHAHLIY 14i.nit.ial.ly 25ar.ti.fic.ial.ly 14of.fic.ial.ly 05su.per.fic.ial.ly
 IHSHAHLZ 13i.nit.ials 13of.fic.ial's 13of.fic.ials
@@ -1415,7 +1415,7 @@ AAPAHZAHT 03op.po.site
 AAPSHAHN 02op.tion 13a.dop.tion
 AAPSHAHNZ 02op.tion's 02op.tions
 AAPSHAHNAHL 03op.tio.nal
-AORDER 02or.der 02bor.der 13di.sor.der 13re.cord.er
+AORDER 02or.der 02bor.der 13di.sor.der 13rec.ord.er
 AORDERZ 02or.der's 02or.ders
 AORDERD 02or.dered
 AORDERIHNG 03or.der.ing
@@ -1451,6 +1451,7 @@ AETERNZ 02pat.terns
 IYK 01peak 01seek 01speak 12tech.nique 12u.nique 01week 12an.tique 01cheek 01clique 01freak 01leak 01sneak 01weak
 UWLYER 13pe.cu.liar
 IYPAHL 02peo.ple
+IHKT 02per.fect 01picked 12rest.rict 01strict 12ad.dict 23con.tra.dict 12in.flict 01kicked 01nicked 12pre.dict
 ERFAHKTLIY 03per.fect.ly
 AORMAHNS 13per.for.mance
 IHRIYAHD 03per.i.od
@@ -1468,7 +1469,6 @@ AASAHFIY 14phi.los.o.phy
 EYZAHZ 02phras.es 02rais.es 02phas.es
 IHZIHKAHL 03phys.i.cal
 IHK 01pick 01quick 01stick 01trick 01brick 01click 01kick 03lu.na.tic 01nick 01sic 01sick 01thick 01tick
-IHKT 01picked 12rest.rict 01strict 12ad.dict 23con.tra.dict 12in.flict 01kicked 01nicked 12pre.dict
 IHKIHNG 02pick.ing 02stick.ing 02kick.ing
 IHKCHER 02pic.ture
 IHKCHERZ 02pic.ture's 02pic.tures
@@ -1606,7 +1606,8 @@ IYZAHNAHBAHL 04rea.son.a.ble
 IYZAHNAHBLIY 04rea.so.na.bly
 IYZAHNZ 02rea.sons
 IYSAHNTLIY 03re.cent.ly
-EHKERDZ 02re.cord's
+EHKERD 02rec.ord
+EHKERDZ 02rec.ord's 02rec.ords
 AHNDAHNT 13re.dun.dant
 EHFRAHNSIHZ 03ref.erenc.es 03pref.erenc.es
 AARDIHD 13re.gard.ed 13dis.card.ed
@@ -1650,11 +1651,11 @@ IHLAHTIY 36res.pon.si.bil.i.ty 14u.til.i.ty 36a.vai.la.bil.i.ty 25cap.a.bil.i.ty
 AANSAHBAHL 14res.pon.si.ble 25ir.res.pon.si.ble
 IHKTAHD 13rest.rict.ed 24con.tra.dict.ed 13con.vict.ed
 IHKTIHNG 13rest.rict.ing 13ad.dict.ing 13con.flict.ing 24con.tra.dict.ing 13con.vict.ing 13pre.dict.ing
-IHKTS 12rest.ricts 12ad.dicts 12con.flicts 23con.tra.dicts 12pre.dicts
-AHLT 12re.sult 12a.dult 12con.sult 01cult 12in.sult
+IHKTS 12rest.ricts 12ad.dicts 23con.tra.dicts 12pre.dicts
+AHLT 12re.sult 12a.dult 12con.sult 01cult 02in.sult
 AHLTIHD 13re.sult.ed 13in.sult.ed
 AHLTIHNG 13re.sult.ing 13con.sult.ing 13in.sult.ing
-AHLTS 12re.sults 12a.dults 12con.sults 12in.sults
+AHLTS 12re.sults 12a.dults 12con.sults 02in.sults
 ERS 12re.verse 01worse 12ad.verse 01curse 12di.verse 12in.verse 01nurse 12per.verse 01terse 03u.ni.verse 01verse
 IHKYAHLAHS 14ri.dic.u.lous
 AHFLIY 02rough.ly
@@ -1672,9 +1673,9 @@ EYVD 01saved 12be.haved 01raved 01waved
 EYVZ 01saves 12be.haves 01raves 01save's 01slaves 01waves
 EYVIHNG 02sav.ing 13be.hav.ing 02rav.ing 02wav.ing
 EHZ 01says
-AYAHNS 02scien.ce 13al.lian.ce
+AYAHNS 02sci.ence 13al.li.ance
 AYAHNSIHZ 03sci.en.ce's
-AYAHNSAHZ 03scien.c.es
+AYAHNSAHZ 03sci.enc.es
 IHFIHK 24sci.en.tif.ic 13spe.cif.ic 13hor.rif.ic
 IHPT 01script 01clipped 01dripped 12equ.ipped 01flipped 02post.script 01ripped 01shipped 01skipped 01slipped 01stripped 02tran.script
 ERCHT 01searched
@@ -1781,6 +1782,7 @@ AHDIYZ 02stud.ies 02stud.y's
 AHDIY 02stud.y
 AHDIYIHNG 03stud.y.ing
 UWPAHD 02stu.pid
+AHBJHIHKT 02sub.ject
 AHBJHIHKTS 02sub.ject's 02sub.jects
 AHBSAHKWAHNT 03sub.sequ.ent
 AHTAHL 02sub.tle
@@ -2191,7 +2193,7 @@ ERNIYZ 13at.tor.ney's 13at.tor.neys
 IHBYAHTIHD 14at.tri.but.ed
 IHBYAHTIHNG 14at.tri.but.ing
 AADAHBAHL 03aud.i.ble
-AADIYAHNSAHZ 04aud.i.en.ce's 04aud.ien.c.es
+AADIYAHNSAHZ 04aud.i.en.ce's 04aud.i.enc.es
 EHNTIHK 13au.then.tic
 AAGRAHFIY 36au.to.bi.og.ra.phy 14bi.og.ra.phy 14ge.og.ra.phy
 EHRNAHS 13a.ware.ness 02fair.ness
@@ -2507,6 +2509,7 @@ AELAHTIY 47con.fi.den.ti.al.i.ty 14men.tal.i.ty 14mo.ral.i.ty 14mor.tal.i.ty 14n
 IHGYERD 13con.fig.ured 02fig.ured
 IHGYERIHNG 14con.fig.ur.ing 03fig.ur.ing
 AANFLIHKT 02con.flict
+AANFLIHKTS 02con.flicts
 AHNTAHD 13con.front.ed 02hunt.ed
 AHNTIHNG 13con.front.ing 02hunt.ing
 AHNTS 12con.fronts 01hunts 01punts
@@ -3205,9 +3208,9 @@ IHNFAHNTIHL 03in.fan.tile
 IHNFERAHNS 03in.fe.rence
 IHNFAHNAHTLIY 04in.fi.nite.ly
 IHNIHTIY 14in.fi.nit.y
-IHNFLUWAHNST 03in.fluen.ced
-UWAHNSIHZ 04in.fluen.c.es
-UWAHNSIHNG 04in.fluen.c.ing
+IHNFLUWAHNST 03in.flu.enced
+UWAHNSIHZ 04in.flu.enc.es
+UWAHNSIHNG 04in.flu.enc.ing
 AORMAHTIHV 14in.for.ma.tive
 IHNJHMAHNT 13in.fringe.ment
 IYDIYAHNT 14in.gre.di.ent
@@ -3805,7 +3808,7 @@ EHKLAHS 02rec.kless
 EHKAHN 02reck.on
 EHKAHNIHNG 03reck.on.ing
 EHKAHNZ 02reck.ons
-AORDIHNGZ 13re.cord.ings
+AORDIHNGZ 13rec.ord.ings
 UWTMAHNT 13re.cruit.ment
 EHKTAENGGAHL 03rec.tan.gle
 AENGGYAHLER 14rec.tang.u.lar
@@ -4204,7 +4207,7 @@ AENIHSH 02van.ish
 AENIHSHT 02van.ished
 AENIHSHIHZ 03van.ish.es
 AENIHSHIHNG 03van.ish.ing
-EHRIYAHNS 03var.ian.ce
+EHRIYAHNS 03var.i.ance
 EHRIYAHNT 03var.i.ant
 EHRIYAHNTS 03var.i.ants
 EHJHTAHBAHL 03vege.ta.ble

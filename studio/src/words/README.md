@@ -39,6 +39,9 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - Hyphens that were typed win. Strokes and dashes that stand alone are no syllables. Numbers are counted as they are said.
 - Where it goes: words of a hook or pre-chorus go to all sections of that kind that sing the same there, words of other sections stay where they were typed. "Only here" and "In Verse 2, too" turn that round, in the same step for Undo.
 - Loops: when all places get the new words, the loop itself changes. Otherwise the others keep the old one.
+- Stress: when the beat falls on a word or syllable that nobody leans on ("cor-NER"), the line says so. Quiet on both finished songs.
+- Edits are `quiet`: the page tells itself where else the words went. The general message "Changed in all places" would offer to undo more than the last line.
+- Letters typed on this page never reach the shortcuts of the song: they go into the first line in sight without words.
 - A click selects a line and plays it. The field is there already, unseen: typing replaces the line, Space is still Play. On touch the second tap writes.
 - Claude is asked only from a click or Tab, once: eight ways to end a line, of which the three that fit count, stress and rhyme best are shown, or the words of a whole section. Whatever comes back is laid onto the tune, so a wrong count costs no second question. Without Claude: rhymes from the table, everything else by hand.
 - A tune for new words: rhythm first (strong syllables on strong beats, the last one held), then pitches with Ghostwriter's `pitches` over the chords that are there.
