@@ -1,6 +1,7 @@
 import * as M from './model.js';
 import { gridBeats } from './theory.js';
 import { $, CMD, dialog, esc, say } from './ui.js';
+import { bring, sorry } from './arrive.js';
 
 const KEEP = '52songs-studio/hands', get = () => { try { return localStorage.getItem(KEEP); } catch { return null; } }, put = v => { try { localStorage.setItem(KEEP, v); } catch { /* for this visit only */ } };
 /** each note lasts until the next one begins; the last ones stay as they are */
@@ -30,7 +31,7 @@ export class Keys {
   /** what runs on the notes that are selected, or on all of the open loop */
   notes(label, fn, none) {
     const { app } = this, q = app.index.pats.get(app.state.pattern); if (app.state.panel !== 'notes' || !q) return say('Open the notes of a block first'); if (app.index.tracks.get(q.track).kind !== 'notes') return say('This works with notes, not with drums'); const which = app.state.notes.size ? app.state.notes : new Set(q.notes.map(n => n.i));
-    import('./tune/notes.js').then(N => { let made; if (app.edit(label, p => { const r = fn(N, p, q.id, new Set(which)); if (!Array.isArray(r)) return r; made = r[1]; return r[0]; })) { if (made && app.state.notes.size) app.set({ notes: new Set(made) }); app.hear?.(); } else if (!app.readOnly) say(none); }).catch(() => say('This could not be loaded. Is the connection working?'));
+    bring('tune/notes.js').then(N => { let made; if (app.edit(label, p => { const r = fn(N, p, q.id, new Set(which)); if (!Array.isArray(r)) return r; made = r[1]; return r[0]; })) { if (made && app.state.notes.size) app.set({ notes: new Set(made) }); app.hear?.(); } else if (!app.readOnly) say(none); }).catch(sorry);
   }
   get map() {
     const { app } = this, act = app.do, S = app.state, in_ = S.panel === 'notes', on = in_ ? act.notes : S.panel === 'song' ? act.blocks : null, step = gridBeats(app.project, S.rsnap) || 0.25, edit = fn => () => on ? fn(on) : say('Choose the song or the notes first'), go = id => () => app.shell.go(id), some = in_ || S.sel.size;
