@@ -1,0 +1,3 @@
+import { w01, M, J, TS, L, track, again } from './lib.mjs'; import { dice, dressed } from './everything.mjs';
+const ln = o => [...o.tracks, ...(o.groups || []), { id: 'mix', ...(o.mix || {}) }].flatMap(t => Object.entries(t.lines || {}).map(([k, l]) => `${t.id}.${k} ${J(l)}`)).sort();
+for (const s of [34, 59, 84, 148]) { const r = dice(s), [p, did] = dressed(r, r.int(5, 18)); const i = r.int(0, p.sections.length - 1), z = p.sections[i]; const { project: q } = TS.adopt(p, i, p, i); const a = ln(p), b = ln(q); console.log(`seed ${s}: section ${i} ${z.name} at ${z.t} to ${z.t + z.len} of ${p.length}`); a.filter(x => !b.includes(x)).forEach(x => console.log('   was', x)); b.filter(x => !a.includes(x)).forEach(x => console.log('   now', x)); }
