@@ -9,7 +9,8 @@ const flip = (name, on, go, title = '', disabled = false) => el('button', { disa
 
 export function deck(host, app, { mic, rec, go }) {
   const box = el('div', { className: 'deck' }), bars = [0, 1].map(() => el('i')), meter = el('div', { className: 'meter', role: 'img', ariaLabel: 'Level of the microphone' }, ...bars.map(b => el('span', {}, b))), words = el('p', { className: 'quiet hint' }), clock = el('output', { className: 'clock' }); let raf = 0, peak = 0, since = 0, open = false, was = '';
-  host.append(el('section', {}, el('h3', { textContent: 'Record' }), box));
+  const voice = el('button', { className: 'main', textContent: 'Sing', data: { k: 'voice' }, title: 'The words and the tune run along', onclick: () => app.sing.start() }); voice.insertAdjacentHTML('afterbegin', icon('record')); app.tools.then(() => { voice.disabled = !app.sing; });
+  host.append(el('section', { className: 'voice' }, el('h3', { textContent: 'Your voice' }), voice, el('p', { className: 'quiet', textContent: 'The words and the tune run along on the whole screen. Where nothing is there to sing yet, hum one.' })), el('section', {}, el('h3', { textContent: 'An instrument, or without the words' }), box));
   const on = () => mic.open({ device: rec.opts.device, echo: rec.opts.echo }), again = patch => { rec.set(patch); on(); }, busy = () => rec.phase !== 'idle';
   const where = () => { const r = app.player.region, p = app.project; if (!p) return ''; if (r && app.state.mode === 'song') { const [a, b] = [barBeat(r[0], p), barBeat(r[1], p)], even = /\.1$/.test(a) && /\.1$/.test(b), m = parseInt(a, 10), n = parseInt(b, 10) - 1; return `${even ? m === n ? `Bar ${m} repeats` : `Bars ${m} to ${n} repeat` : `${a} to ${b} repeats`}: every round is a take, and you choose the best`; } return `Starts at bar ${barBeat(Math.round(app.player.rest * 4) / 4, p)}. For several takes, repeat a part of the song first`; };
   const target = () => app.index.tracks.get(rec.opts.row)?.name;
@@ -27,7 +28,7 @@ export function deck(host, app, { mic, rec, go }) {
 
   function draw() {
     if (host.hidden || !app.project) return; const s = mic.state, { phase, opts } = rec, run = /count|on/.test(phase), every = last(), back = kept(box);
-    if (s !== 'on') box.replaceChildren(el('p', { className: 'quiet', textContent: mic.words || 'Sing, or plug in a guitar or a keyboard. The page listens only while the microphone is switched on here.' }), el('button', { className: 'main', data: { k: 'on' }, disabled: s === 'asking', textContent: s === 'asking' ? 'Waiting for the microphone' : s === 'failed' ? 'Try again' : 'Switch the microphone on', onclick: on }));
+    if (s !== 'on') box.replaceChildren(el('p', { className: 'quiet', textContent: mic.words || 'Plug in a guitar or a keyboard, or play in front of the microphone. The page listens only while the microphone is switched on here.' }), el('button', { className: 'main', data: { k: 'on' }, disabled: s === 'asking', textContent: s === 'asking' ? 'Waiting for the microphone' : s === 'failed' ? 'Try again' : 'Switch the microphone on', onclick: on }));
     else {
       const more = el('details', { open }, el('summary', { onclick: e => { open = !e.target.closest('details').open; }, textContent: 'More' }), pick('Record onto', [['', 'A new row'], ...rows()], opts.row || '', v => rec.set({ row: v })),
         mic.stereo && pick('Input', [['auto', 'Whatever has sound'], ['left', 'Left only'], ['right', 'Right only'], ['both', 'Left and right']], opts.side, v => rec.set({ side: v })),

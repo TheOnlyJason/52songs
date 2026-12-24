@@ -1,10 +1,15 @@
 # Sing it
 
-The whole screen for singing one part of the song: in the menu of every section, and under "Sing ..." in Find anything. `app.sing.open(i)` opens it for section `i`.
+The whole screen for singing one part of the song. "Sing" stands beside Play; the panel Recording, Claude ("record"), the menu of every section and Find anything lead to the same screen.
+
+- `app.sing.start(i)`: for whoever offers singing. Section `i`, or without a number the one that is meant (`enter.js`): what plays, else the playhead if it is in sight, else what is in sight. At the very beginning of a song nobody has chosen anything: then the first hook. Where neither words nor a tune are, it opens "Hum it" for these bars instead, and in an empty song for a new one.
+- `app.sing.open(i)`: the screen for section `i`, whatever is there.
+- A guitar or keys are recorded in the panel Recording.
 
 | file | what |
 |---|---|
 | `lines.js` | pure: who sings the part (`voiceOf`), its lines and notes (`linesOf`; `linesFrom` takes the lines of the part Words where it is there), the row for the voice, two parts of one performance made one (`joined`) |
+| `enter.js` | which section is meant, and whether there is something to sing |
 | `screen.js` | the screen, one step after the other: ready, asking, wait, count, on, saving, then review or cut |
 | `echo.js` | the voice right after Stop, before the engine has it |
 | `lock.js` | title and buttons on the lock screen, for the whole page |
