@@ -15,19 +15,9 @@ export const KITS = {
  },
  "hat-crisp": { "voice": { "len": 0.125, "layers": [ { "y": "studio_metal", "m": "x", "amp": 1.459, "a": { "release": 0.23, "metal": 0.5, "noise": 0.6, "low": 9500, "high": 19500, "tick": 0.3 } } ] }, "scale": { "studio_metal": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
  },
- "hat-lofi": { "voice": { "len": 0.125, "layers": [ { "y": "studio_metal", "m": "x", "amp": 1.795, "a": { "release": 0.276, "metal": 0.3, "noise": 0.7, "low": 3500, "high": 7500, "tick": 0.05 } } ] }, "scale": { "studio_metal": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
- },
  "hat-trap": { "voice": { "len": 0.125, "layers": [ { "y": "studio_metal", "m": "x", "amp": 3.155, "a": { "release": 0.207, "metal": 1, "noise": 0.2, "low": 8500, "high": 19000, "tick": 0.5 }, "dn": 2 } ] }, "scale": { "studio_metal": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
  },
  "kick-909": { "voice": { "len": 0.25, "layers": [ { "y": "studio_boom", "m": "x", "amp": 1, "a": { "release": 0.7, "drop": 36, "drop_time": 0.05, "click": 0.35, "click_hz": 3500, "drive": 0.2 }, "dn": -27 } ] }, "scale": { "studio_boom": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
- },
- "kick-afro": { "voice": { "len": 0.25, "layers": [ { "y": "studio_boom", "m": "x", "amp": 1.928, "a": { "release": 0.5, "drop": 26, "drop_time": 0.06, "click": 0.12, "click_hz": 1500, "second": 0.06 }, "dn": -26 } ] }, "scale": { "studio_boom": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
- },
- "kick-deep": { "voice": { "len": 0.25, "layers": [ { "y": "studio_boom", "m": "x", "amp": 1.66, "a": { "release": 0.7, "drop": 20, "drop_time": 0.045, "click": 0.05, "cutoff": 90 }, "dn": -29 } ] }, "scale": { "studio_boom": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
- },
- "kick-fat": { "voice": { "len": 0.25, "layers": [ { "y": "*bd_fat", "m": "x", "amp": 2.6, "a": {}, "p": "basic_mono_player" } ] }, "scale": { "basic_mono_player": [ "amp_slide", "pan_slide" ] }, "samples": { "bd_fat": { "dur": 0.23, "players": [ "basic_mono_player" ] } }
- },
- "kick-lofi": { "voice": { "len": 0.25, "layers": [ { "y": "studio_boom", "m": "x", "amp": 1.175, "a": { "release": 0.4, "drop": 18, "drop_time": 0.035, "click": 0.25, "click_hz": 900, "drive": 0.4, "second": 0.15, "cutoff": 82 }, "dn": -24 } ] }, "scale": { "studio_boom": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
  },
  "kick-punch": { "voice": { "len": 0.25, "layers": [ { "y": "studio_boom", "m": "x", "amp": 1.318, "a": { "release": 0.42, "drop": 38, "drop_time": 0.045, "click": 0.4, "click_hz": 2800, "drive": 0.25 }, "dn": -25 } ] }, "scale": { "studio_boom": [ "amp_slide", "attack", "cutoff_slide", "decay", "note_slide", "pan_slide", "release", "sustain" ] }, "samples": {}
  },

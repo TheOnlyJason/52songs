@@ -10,14 +10,14 @@ export const BEATS = {
     fill: { Hat: w('x-x-t-x-r-r-rrrr x-r-x-r-t-t-rrrr x-x-x-x-t---t--- x-x-xxxxr-r-r-rr'), Clap: w('--------X-----xx --------X--x--x- --------X-x-x-xx --------X-------'), Kick: w('X-----x--------- X--x------------ X---------x-----') },
   },
   pop: {
-    bpm: [104, 126], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: { Kick: ['kick-punch', 'kick-909'], Clap: ['clap-tight', 'clap-big'], Hat: ['hat-crisp', 'hat-closed', 'hat-909'] },
+    bpm: [104, 126], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: { Hat: ['live-pop-hat', 'live-dusty-hat'] },
     Kick: [w('X-----x-X-----x- X-------X-x----- X--x----X------- X-----x---x----- X---x---X---x--- X--x--x-X------- X-------X-----x- X-----xxX-------'), w('X-----x-X---x--- X-x-----X-x----- X--x----X-----x- X---------x---x- X-----x-X-x----- X-------x-X----- X--x----X--x---- X---x---X---x-x-')],
     Hat: [w('x-x-x-x-x-x-x-xo x-o-x-o-x-o-x-o- xoxoxoxoxoxoxoxo --x---x---x---x- x---x---x---x-x- x-xox-xox-xox-xo'), w('x-x-x-x-x-x-x-xo x-x-x-xox-x-xox- xoxoxoxoxoxoxoxx --x---x---x--xx- x-xox-xox-x-x-x-')],
     'Open hat': [w('. . --------------x- ------x---------'), w('--------------x- ------x-------x- ----------x----- --------------x-')], Tambourine: [w('x-o-x-o-x-o-x-o- ----x-------x--- --x---x---x---x- xooxxooxxooxxoox'), w('x-o-x-o-x-o-x-o- ----x-------x-x- --x---x---x---x- xooxxooxxooxxooo')],
     fill: { Snare: w('----X-----x-xxXX ----X---x-x-x-xx ----X--x--x-XXXX ----X-------x-x-'), Kick: w('X-----x-X------- X-------X------- X---x---X---x---') },
   },
   lofi: {
-    bpm: [70, 88], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: { Kick: ['kick-lofi', 'kick-afro'], Hat: ['hat-lofi', 'hat-closed'] },
+    bpm: [70, 88], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: {},
     Kick: [w('x------x--x----- x---------x----- x--x------x----- x-----x-x------- x------x-x------ x---------xx---- x-x-------x-----'), w('x-----x---x----- x------x---x---- x--x------x--x-- x-------x-x----- ---x--x---x----- x---------x---x- x-----xx--x-----')],
     Rim: [w('. ---------------o -------o-------- ---o------------'), w('-------o------o- ----------o--o-- ---o-----o------ -------o--o----- ---------o-----o')], Hat: [w('x-xox-x-x-xox-xo x-x-x-xox-x-x-xo x-o-x-o-x-o-x-o- x--xx-x-x--xx-x- x-x-xox-x-x-xox-'), w('x-x-x-x-x-xox-x- x-xox-xox-x-x-x- x-o-x-oox-o-x-o- x--xx-x-x-x-x-xo x-x-x-oox-x-x-x-')], Crackle: w('o---------------|.'),
     fill: { Snare: w('----x-------x-ox ----x-----o-x--- ----x--o----xo-o ----x-------x---'), Kick: w('x------x-------- x---------x----- x-----x---------') },
@@ -31,14 +31,14 @@ export const BEATS = {
     fill: { Kick: w('X---x---X------- X---x---x-x-x--- X---x---X---xxxx X---x-----------'), Clap: w('----x-------x-xx ----x---x-x-xxxx ----x--x--x-x-x- ----x-------x---') },
   },
   rnb: {
-    bpm: [62, 78], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: { Kick: ['kick-deep', 'kick-afro'], Hat: ['hat-crisp', 'hat-closed'] },
+    bpm: [62, 78], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: { Hat: ['live-pop-hat', 'live-dusty-hat'] },
     Kick: [w('x--x------x----- x------x--x----- x-----x-------x- x--x--x---x----- x---------x--x-- x-----xx--x-----'), w('x-----x---x--x-- x--x-------x---- x---------xx---- x-x----x--x----- ---x--x---x---x- x------x-x----x-')],
     Hat: [w('x-x-x-xrx-x-x-x- x-xox-xox-x-r-x- x-x-r-x-x-x-x-t- xoxoxoxoxoxoxoxo x-x-x-x-xxx-x-x- x--xx-x-x--xx-r-'), w('x-x-xrx-x-x-x-t- x-x-x-r-x-xxx-x- x-r-x-x-x-x-r-r- xoxoxoxrxoxoxoxo x-x-t---x-x-x-xr x--xx-x-r--xx-x-')],
     Shaker: [w('o-xoo-xoo-xoo-xo o---x---o---x--- . --o---o---o---o-'), w('o-xoo-xoo-xoo-xo o---x---o---x-o- . --o---o---o---oo')], Snap: [w('----x-------x---'), w('----x-------x--- ----x-------x--o ----x-------x-o- ----x--o----x---')],
     fill: { Snap: w('----x-------x-x- ----x-----x-x--- ----x-------x---'), Hat: w('x-x-x-x-r-x-r-rr x-x-r-r-x-t---t- x-x-x-x-x-------') },
   },
   boombap: {
-    bpm: [84, 98], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: { Kick: ['kick-fat', 'kick-punch'] },
+    bpm: [84, 98], keys: [-4, -3, -2, -1, 0, 1, 2, 3, 4], sounds: { Hat: ['live-dusty-hat', 'live-pop-hat'] },
     Kick: [w('X------x--x----- X-x-------x----- X------x-x------ X--x------x----- X---------xx---- X-------x-x----- X-x----x--x-----'), w('X-x----x--x----- X------x--x--x-- X--x---x--x----- X-----x---x----- X---------x---x- --x----x-xx----- X------xx-x-----')],
     'Ghost snare': [w('---------o-----o -------o-o------ . -------o-------- ---------o------'), w('-------o-------o ---------o---o-- -------o-o-----o ---o---------o-- ---------o-----o')], Hat: [w('x-x-x-x-x-x-x-x- x-xox-x-x-xox-x- x-x-x-xxx-x-x-x- x-x-x-x-x-x-xox-'), w('x-x-x-x-x-x-x-x- x-x-x-xox-xox-x- x-x-xxx-x-x-x-xx x-xox-xox-x-x-x-')], 'Open hat': [w('. . ------x---------'), w('--------------x- ------x--------- ----------x----- .')],
     fill: { Snare: w('----X-------X-xx ----X--x--x-X--x ----X-------XxXx ----X---x-x-X---'), Kick: w('X------x-------- X---------x----- X-x----x--------') },
