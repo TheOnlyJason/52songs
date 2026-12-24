@@ -1,7 +1,7 @@
 import { dialog } from '../ui.js';
 import { entry, shape, template } from './menu.js';
 import { asked } from './checks.js';
-import { bring } from '../arrive.js';
+import { bring, sorry } from '../arrive.js';
 
 const FILES = /^(Open a project file|Add a sound file)$/;
 export class Program {
@@ -25,7 +25,7 @@ export class Program {
     const { item } = this; if (!item || this.state === 'installed') return; try { localStorage.setItem(KEY, '1'); } catch { /* fine */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: this.state === 'available' ? 'Install it' : 'Show me how', run: item.run }, 14000);
   }
   async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. Then it is among your programs, in a window of its own.', null, 9000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
-  works() { return bring('program/works.js').then(m => m.works(this.app, this.where)).catch(e => console.warn(e)); }
+  works() { return bring('program/works.js').then(m => m.works(this.app, this.where)).catch(sorry); }
 
   menus() {
     const { app } = this, act = app.do.song; if (!app.project) return []; return [

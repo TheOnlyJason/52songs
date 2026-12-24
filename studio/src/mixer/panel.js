@@ -196,7 +196,7 @@ export class Mixer extends Board {
     const put = () => { this.open = null; if (app.edit(`${n.name.toLowerCase()}: ${title}`, q => puts.reduce((r, fn) => fn(r), q))) app.say(`${title}: ${n.name.toLowerCase()}`, { label: 'Undo', now: true, run: () => app.undo() }); }, there = id => id === MIX || Boolean(F.channelOf(app.project, id));
     for (const [k, id] of ids.entries()) {
       const usual = q => named(q, id, n); if (!STOPS) { puts.push(usual); continue; } app.say(`Listening to ${id === MIX ? 'the song' : this.name(id)}${ids.length > 1 ? `, ${k + 1} of ${ids.length}` : ''}`, null, 0);
-      try { const fit = await fitted(p, id, n, (await bring('render.js')).renderParts, stop.signal); if (stop.signal.aborted) return; if (app.state.week !== week || app.readOnly) return hush(); if (there(id)) puts.push(fit ? fit.put : usual); } catch (e) { if (e.name === 'AbortError') return; console.error(e); puts.push(usual); }
+      try { const fit = await fitted(p, id, n, (await bring('render.js', { quiet: true })).renderParts, stop.signal); if (stop.signal.aborted) return; if (app.state.week !== week || app.readOnly) return hush(); if (there(id)) puts.push(fit ? fit.put : usual); } catch (e) { if (e.name === 'AbortError') return; console.error(e); puts.push(usual); }
     }
     if (puts.length) put(); else hush();
   }

@@ -29,7 +29,7 @@ async function known(render, p, list, signal, keep = false) {
   }
   return names;
 }
-const engine = async render => { if (!STOPS && !render) throw new DOMException('this browser cannot listen in the background', 'NotSupportedError'); return render || (await bring('render.js')).renderParts; };
+const engine = async render => { if (!STOPS && !render) throw new DOMException('this browser cannot listen in the background', 'NotSupportedError'); return render || (await bring('render.js', { quiet: true })).renderParts; };
 
 /** While the person writes or Claude thinks: hears the song as it is, so that only what is new has to be heard afterwards. about: {from, to} in beats, the bars the wish is about. */
 export async function prime(project, { about, signal, render } = {}) { const l = stand(project, about); if (l.length) await known(await engine(render), project, l, signal, true); }

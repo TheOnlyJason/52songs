@@ -44,7 +44,7 @@ function beside(l, r, rate, how) {
   const here = () => new Promise(ok => setTimeout(() => ok(features(l, r, rate, how)))); if (!worker) return here(); return new Promise(ok => { const id = ++count; waits.set(id, { ok, again: () => here().then(ok) }); worker.postMessage({ id, l, r, rate, how }); });
 }
 async function measure(p, list) {
-  const { renderParts } = await bring('render.js'), beats = s => s * p.bpm / 60, tracks = [], patterns = [], clips = [], held = []; let to = 1;
+  const { renderParts } = await bring('render.js', { quiet: true }), beats = s => s * p.bpm / 60, tracks = [], patterns = [], clips = [], held = []; let to = 1;
   list.forEach(([, o], i) => { const l = o.t.kind === 'drums' ? o.voice.len : beats(LONG[o.kind] || 0.5), id = `m${i}`, { row, ...voice } = o.voice; held.push(l * 60 / p.bpm); to = Math.max(to, beats(0.1) + Math.min(l, beats(2)) + beats(1.4)); tracks.push({ id, name: id, role: 'keys', kind: 'notes', fx: [], voices: [voice], ...(knob(o.t) ? { rack: [knob(o.t)] } : {}) }); patterns.push({ id: `p${i}`, track: id, name: id, len: 1e3, notes: [{ t: 0, n: o.n, l, i: 0 }] }); clips.push({ id: `c${i}`, p: `p${i}`, t: beats(0.1), len: 1e3 }); });
   const scale = p.scale.fx_studio_shape ? { fx_studio_shape: p.scale.fx_studio_shape } : {}, samples = {}; for (const [, o] of list) for (const la of o.voice.layers) { const k = la.y[0] === '*' ? la.p : la.y; scale[k] = p.scale[k] || []; if (la.y[0] === '*') samples[la.y.slice(1)] = p.samples[la.y.slice(1)]; }
   const r = await renderParts({ ...p, master: [], mix: undefined, length: to, sections: [{ name: 'a', t: 0, len: to }], scale, samples, tracks, patterns, clips }, { from: 0, to, tail: 0.1 }), a = Math.round(0.08 * r.rate);
