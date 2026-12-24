@@ -23,4 +23,16 @@ How a band plays what is written: the dial "Feel" (Machine, Tight, Live, Loose),
 - **Live** (`meet` in `player.js`): when the dial is turned, a hit may lie before the cut in one version and behind it in the other. `on` is the beat where a note is written; by it a hit is recognised, so that it comes once.
 - The Sonic Pi script stands on the line and says so.
 
+## Recorded drums
+
+`tools/studio_drums.py` mixes 24 drums from the microphones of four CC0 collections (`src/sounds/instruments/CREDITS.txt`): three kits (pop, rock, dusty) and hand percussion, with two to four strengths and up to four takes of each. In the library they are the sounds `live-...`; nine played styles use them, house and amapiano the percussion.
+
+- A strength is a zone with `v`, a take a second zone with the same `v` (`src/zones.js`). `turns()` in `compile.js` counts the hits of a row through the whole song, so the same take never comes twice in a row, from wherever one plays. At Machine and for an exact instrument it is always the first take.
+- The feel chooses among strengths only where there are takes. The sound font's instruments have two strengths that sound like two instruments: there the written level chooses.
+- Every zone is as loud as the others at the level it is made for, with the sampler's own low-pass counted in; the level comes from the note.
+- Under each recorded kick lies a short sine (`WEIGHT` in `tools/studio_soundlist.py`): without it the lowest octave lacks 5 dB against the kicks they replace.
+- The levels in `rack/styles.js` make each drum as loud as the one it replaced (K-weighted, within 1 dB).
+
+`node test/tools/pairs.cjs FOLDER NAME STYLE "p => A" "p => B"` makes two versions of the same bars, equally loud, to judge by ear.
+
 Checks: `test/tools/players.test.mjs`, `players.cjs`; `node test/tools/players-measure.mjs [stop] [styles]` prints spread, lateness, levels and copies.
