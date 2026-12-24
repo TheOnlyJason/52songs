@@ -9,7 +9,7 @@ function services() {
   const sample = async (turns, o = {}) => {
     // every use of a tool sends the whole conversation again, so what a wish costs is the sum over its rounds
     const size = JSON.stringify(turns).length + JSON.stringify((o.tools || []).map(({ execute, ...t }) => t)).length, log = { rounds: 1, chars: size, words: turns.at(-1)?.content?.slice?.(-300) }; asked.push(log); let grown = size; const use = async (name, input) => { const t = (o.tools || []).find(x => x.name === name); if (!t) return ''; const out = await t.execute(input), text = typeof out === 'string' ? out : JSON.stringify(out); grown += text.length + JSON.stringify(input).length; log.rounds++; log.chars += grown; return text; };
-    await use('change', { title: 'The second verse is emptier', ops: [{ op: 'level', tracks: 'all', bars: 'Verse 2', db: -4 }] }); return { text: 'Verse 2 is quieter now, so that the hook after it feels bigger.' };
+    await use('change', { title: 'The second verse is emptier', ops: [{ op: 'level', tracks: 'all', bars: (studio.project.sections.findLast(x => /verse|groove|part/i.test(x.name)) || studio.project.sections[1]).name, db: -4 }] }); return { text: 'Verse 2 is quieter now, so that the hook after it feels bigger.' };
   };
   sample.limits = async () => ({ maxPromptBytes: 262144, tools: { maxCount: 16 } }); sample.json = async () => ({});
   window.mockMore = { sample, ui: { share: async ({ change }) => { shared.push(location.href); change({ open: false }); return { set: s => change({ open: s.open }) }; } } };
