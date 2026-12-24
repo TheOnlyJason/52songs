@@ -21,8 +21,19 @@ async function open({ width = 1200, height = 800, path: p = 'index.html', touch 
   if (!stops) await ctx.addInitScript(() => { delete OfflineAudioContext.prototype.suspend; });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000 * SLACK);
   page.on('pageerror', e => errors.push(`error: ${e.message}`)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_(TUNNEL|NAME|INTERNET|CONNECTION)/.test(m.text() + (m.location().url || ''))) errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url || ''}`); });
+  if (touch && width < 700 && height > 500) thumbs(page);
   await page.goto(url + p);
   return { page, errors, url, browser, close: async () => { await browser.close(); srv.close(); } };
 }
-module.exports = { open, serve, TYPES, SLACK };
+/** on an upright phone the tools are a sheet, and a tool that has done its work lies low: whoever wants one opens it first */
+function thumbs(page) {
+  for (const press of ['tap', 'click', 'fill']) {
+    const real = page[press].bind(page); page[press] = async (sel, ...more) => {
+      if (/^#rail /.test(sel) && !await page.isVisible('#rail')) { await page.locator('#tools').tap(); await page.waitForTimeout(180); }
+      else if (!/^#(tool|take|tabs|next)\b/.test(sel) && await page.evaluate(() => document.body.classList.contains('slipped')) && await page.locator(sel).first().evaluate(e => Boolean(e.closest('#tool-body')), null, { timeout: 1500 }).catch(() => false)) { await page.locator('#tool-name').tap(); await page.waitForTimeout(180); }
+      return real(sel, ...more);
+    };
+  }
+}
+module.exports = { open, serve, thumbs, TYPES, SLACK };
 if (require.main === module) serve().then(({ url }) => console.log(url));
