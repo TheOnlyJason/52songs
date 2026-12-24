@@ -116,7 +116,8 @@ track.strip   {hp?: Hz, lp?: Hz, low?: [Hz, dB], a?: [Hz, dB, Q], b?: [Hz, dB, Q
 track.duck    {by: track id, row?: number of the drum row, also?: [track ids], db, ms}   steps back at every hit of the other instrument; `also`: a drum that was made an instrument of its own
 track.send    0..1                                                            how much of it goes into the room that all share (mix.room)
 track.rack    [{i, fx, a: {arguments}, off?: 1}]                              effect slots, in their order; i: a number that stays with the slot
-track.lines   {vol | pan | tone: [[beat, value], ...]}                        curves over the song; vol as the setting itself, pan (balance) and tone (filter) 0..2 with 1 in the middle
+track.lines   {vol | pan | tone | knob: [[beat, value], ...]}                 curves over the song; vol as the setting itself, pan (balance) and tone (filter) 0..2 with 1 in the middle; every other knob by its key (`fx3.mix`, `eq.a.db`, `comp.0`, `send` ...: `knobOf` in src/mixer/knobs.js) as its place on the page, 0..1. Groups and mix, too
+track.moves   {knob: {by, every, form?} | {knob: {by, of, row?, also?, ms}}}  a knob that swings with the beat or follows another sound; groups and mix, too
 pattern.part  'verse' | 'pre' | 'hook2' | 'last' ... (src/arrange/spare.js)    a loop that lies nowhere on the timeline: the Arranger puts it where it belongs
 track.sound, track.sounds {row: id}                                           which library sound it is
 track.long    -1..1                                                           how much longer or shorter its sounds were made (Sound Finder); the times in the voices are changed already
@@ -124,7 +125,10 @@ voice.up, voice.long                                                          pi
 voice.loop    1                                                               a loop in step with the song: `setSong` changes its speed with the tempo
 samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.wav'); zones: instruments recorded note by note
 note.p        -1..1                                                           where a single note or hit stands, on top of the side of its sound (Channel Rack). Its exact place in time is `t`
-project.mix   {vol?, strip?, rack?, lines?, room?: {size, dark, pre}}         the whole mix, before the song's own level; room: the shared reverb
+note.br       1                                                               a sung line begins here
+note.sp       1 | 2                                                           the note is there only because a syllable needed it: split off the one before, or added behind it
+samples[name].of  {src, dur, notes ...} | {src, dur, at, up, loop: {...}}     made from another recording: a voice in tune (src/tune), a loop in the song's tempo and key (src/loop). `due`: not made yet
+project.mix   {vol?, strip?, rack?, lines?, moves?, room?: {size, dark, pre}} the whole mix, before the song's own level; room: the shared reverb. A rack slot `studio_end` (Final limiter) is the very last thing, behind Sonic Pi's own output
 project.times, clip.e   [{id, t, len, k, ...}]                                 time effects (tape stop, stutter ...) of the song and of one block (src/times.js)
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)
 project.brain {notes: [{i, text, by, kind, at}], chords?: {bar: name}, ...}   what the Brain keeps with the song
