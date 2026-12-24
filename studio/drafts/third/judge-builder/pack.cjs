@@ -1,0 +1,10 @@
+// 119 one-shots at once, as somebody with a sample pack would choose them: how long, does the page stay usable, is the search still quick, what is left after a reload
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs'), fs = require('fs'), D = __dirname;
+(async () => {
+  const t = await open({ width: 1366, height: 768, claude: true }), { page } = t; page.setDefaultTimeout(20000); await page.waitForFunction(() => window.studio?.booted && studio.shell.tools.size > 9, null, { timeout: 60000 }); await page.evaluate(() => studio.tools); await page.waitForTimeout(1500);
+  await page.click('#rail [data-v=sounds]'); await page.waitForSelector('.tool.sounds input[type=file]', { state: 'attached' }); const files = fs.readdirSync(D + '/pack').map(f => `${D}/pack/${f}`);
+  await page.evaluate(() => { window.gaps = []; let was = performance.now(); (function f() { const n = performance.now(); if (n - was > 120) gaps.push(Math.round(n - was)); was = n; requestAnimationFrame(f); })(); });
+  const from = Date.now(); await page.setInputFiles('.tool.sounds input[type=file]', files); await page.waitForFunction(() => /sounds added|added/.test(document.querySelector('#say')?.textContent || ''), null, { timeout: 400000, polling: 100 }); const took = Date.now() - from;
+  const r = await page.evaluate(async () => { const { library } = await import('./sounds/library.js'), own = library().filter(s => s.own), kinds = {}; for (const s of own) kinds[s.kind] = (kinds[s.kind] || 0) + 1; const t0 = performance.now(), l = studio.sounds.find('a punchy kick', { project: studio.project }); return { said: document.querySelector('#say').textContent, own: own.length, kinds, gaps: gaps.length, longest: Math.max(0, ...gaps), search: +(performance.now() - t0).toFixed(1), firstThree: l.slice(0, 3).map(x => `${x.sound.name}${x.sound.own ? ' (mine)' : ''}`) }; });
+  console.log(`${files.length} files in ${(took / 1000).toFixed(1)} s`, JSON.stringify(r)); await page.screenshot({ path: 'pack.png' }); console.log('errors', t.errors.slice(0, 3)); await t.close();
+})().catch(e => { console.error(e); process.exit(1); });
