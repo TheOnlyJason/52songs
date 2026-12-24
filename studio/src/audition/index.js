@@ -29,13 +29,13 @@ export async function prime(project, { about, signal, render } = {}) { const l =
 
 /**
  * Hears a change before the person does. README.md has the answer in full; null when nothing that sounds is different.
- * wish: what was asked for, in the person's words. ops: how it was made, so that a level that was meant is not taken for an accident.
+ * wish: what was asked for, in the person's words.
  */
-export async function audition(before, after, { wish = '', ops = [], notes = [], repair = true, signal, render } = {}) {
+export async function audition(before, after, { wish = '', notes = [], repair = true, signal, render } = {}) {
   const t0 = performance.now(), what = scope(before, after); if (!what) return null; render = await engine(render); let quit; const gone = signal && new Promise((_, no) => { quit = () => no(new DOMException('cancelled', 'AbortError')); if (signal.aborted) quit(); signal.addEventListener('abort', quit, { once: true }); }); gone?.catch(() => {});
   const listen = async () => {
     const { main, same, verse, verseWas } = what, some = same && (!verse || verseWas) ? lean(before, after, what) : null, old = [same || { ...main, to: Math.min(main.to, before.length) }, ...(verseWas ? [verseWas] : [])], fresh = [main, ...(verse ? [verse] : [])];
-    const [was, now] = await Promise.all([known(render, before, old, signal), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, ops, notes, repair, a: was[0], verse: was[1] };
+    const [was, now] = await Promise.all([known(render, before, old, signal), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, notes, repair, a: was[0], verse: was[1] };
     const r = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []); return { ...r, ...told(r), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
   };
   try { return await (gone ? Promise.race([listen(), gone]) : listen()); } finally { if (quit) signal.removeEventListener('abort', quit); }

@@ -3,10 +3,11 @@
 An ear of the page's own: it hears a change before the person does, says in a musician's words what got worse, and puts right what it can. Nothing is asked of Claude and nothing leaves the page.
 
 ```js
-const r = await app.brain.audition(before, after, { wish: 'make the hook hit like a festival', ops, signal });
+const r = await app.brain.audition(before, after, { wish: 'make the hook hit like a festival', signal });
 ```
 
-`before`, `after`: projects. `wish`: what was asked for, in the person's words. `ops`: the operations it was made with, so that a level that was meant is not taken for an accident. `repair: false` only listens.
+`before`, `after`: projects. `wish`: what was asked for, in the person's words. A level that was changed by fader or block counts as meant. `repair: false` only listens.
+`prime(project, {about: {from, to}})` in `index.js` listens to the song before while the person writes or Claude thinks; then only what is new has to be heard.
 null: nothing that sounds is different. Rejects with `NotSupportedError` where the browser cannot render in the background (Firefox), with `AbortError` after the signal.
 
 ```js
