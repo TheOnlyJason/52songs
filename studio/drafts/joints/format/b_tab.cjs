@@ -1,0 +1,16 @@
+// Week 12: pull one sung note two semitones up in the piano roll, press Tab ("Same figure in bar 6"), read the words
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs');
+(async () => {
+  const t = await open({ width: 1366, height: 800, claude: true, path: 'index.html#week-12' }), { page } = t;
+  const words = () => page.evaluate(async () => { const S = await import('/score.js'); return S.linesOf(studio.project, 0, 40, { track: 'vocal' }).map(l => `bar ${Math.floor(l.t / studio.project.bar) + 1}: ${l.text}`); }), offer = () => page.evaluate(() => { const n = studio.ghost.next; return n.box.hidden || !n.box.offsetHeight ? null : n.words.textContent; });
+  const spot = () => page.evaluate(() => { const v = studio.views.notes, o = v.open, m = o.q.notes.find(n => n.n === 70), r = v.stick.getBoundingClientRect(); v.revealRow(v.rowOf(o, m)); return { x: r.left + v.x(m.t) + 6, y: r.top + v.y(v.rowOf(o, m)) + v.rowH / 2, h: v.rowH, syllable: m.w }; });
+  try {
+    await page.waitForFunction(() => window.studio?.booted && studio.state.week === '12' && studio.ghost?.next && studio.takes, null, { timeout: 30000 }); await page.waitForTimeout(700); const id = await page.evaluate(() => studio.project.tracks.find(x => x.role === 'vocal').id); console.log('the vocal is', id);
+    await page.evaluate(id => { const c = studio.index.lanes.get(id).find(k => k.t === 4 * studio.project.bar); studio.select([c.id], c.id); studio.set({ panel: 'notes', desk: 'notes' }); studio.views.notes.show(); }, id); await page.waitForTimeout(500);
+    const before = await page.evaluate(async id => { const S = await import('/score.js'); return S.linesOf(studio.project, 0, 400, { track: id }).map(l => `bar ${Math.floor(l.t / studio.project.bar) + 1}: ${l.text}`); }, id); console.log('words before      ', JSON.stringify(before.slice(0, 5)));
+    await spot(); await page.waitForTimeout(200); const a = await spot(); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(a.x, a.y - 2 * a.h, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(500); console.log('one note pulled, syllable', a.syllable, '| offered:', await offer());
+    const lines = id => page.evaluate(async id => { const S = await import('/score.js'); return S.linesOf(studio.project, 0, 400, { track: id }).map(l => `bar ${Math.floor(l.t / studio.project.bar) + 1}: ${l.text}`); }, id); const after = await lines(id); console.log('words after the pull', JSON.stringify(after.slice(0, 5)));
+    const said = []; for (let k = 0; k < 6 && /^Same/.test(await offer() || ''); k++) { said.push(await offer()); await page.keyboard.press('Tab'); await page.waitForTimeout(400); } console.log('Tab was pressed for:', said.join(' | ')); const end = await lines(id); console.log('gone:', JSON.stringify(after.filter(x => !end.includes(x)))); console.log('now :', JSON.stringify(end.filter(x => !after.includes(x)))); console.log('message:', await page.evaluate(() => document.querySelector('#say').textContent)); await page.screenshot({ path: 'b_tab.png' });
+  } catch (e) { console.log('STOPPED', e.message.slice(0, 700)); await page.screenshot({ path: 'b_err.png' }); }
+  console.log('errors', t.errors.slice(0, 3)); await t.close();
+})();

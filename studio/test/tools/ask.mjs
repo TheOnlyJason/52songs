@@ -5,7 +5,7 @@ import * as M from '../../src/model.js';
 import { apply, places, tracksNamed } from '../../src/ops.js';
 import * as sounds from '../../src/sounds/index.js';
 import { aim } from '../../src/chat/digest.js';
-import { parted, situation, standing, turnsOf } from '../../src/chat/prompt.js';
+import { parted, situation, standing, turnsOf, wantsOf } from '../../src/chat/prompt.js';
 import { Turn } from '../../src/chat/turn.js';
 import { worries } from '../../src/chat/check.js';
 import { toText } from '../../src/score.js';
@@ -24,7 +24,7 @@ const turnOf = s => new Turn(s.project, { before: s.log.at(-1)?.change?.fate ===
 async function replay(s) { const turn = turnOf(s), tools = turn.tools(); let last = ''; for (const c of s.calls) { if (c.name === 'listen' && c.said) { last = c.said; continue; } const t = tools.find(x => x.name === c.name); try { last = t ? String(await t.execute(structuredClone(c.input), {})) : `Error: there is no tool "${c.name}"`; } catch (e) { last = `Error: ${e.message}`; } if (c.name === 'listen') c.said = last; } return [turn, last]; }
 function prompt(s) {
   const p = s.project, sp = s.bars && places(p, s.bars)[0], a = aim(p, { about: s.section ? { section: p.sections.findIndex(x => x.name === s.section) } : s.track ? { track: tracksNamed(p, s.track)[0].id } : null, loop: sp ? [sp.from, sp.to] : null, spot: s.at ? (s.at - 1) * p.bar + 0.1 : null });
-  const turns = [{ role: 'user', content: standing() }, ...turnsOf(s.log), { role: 'user', content: situation(p, { words: s.say, aim: a }).text }], tools = turnOf(s).tools().map(({ execute, ...t }) => t); s.about = ['here', 'song'].includes(a.kind) ? '' : a.label;
+  const wants = wantsOf(p, s.say, a), turns = [{ role: 'user', content: standing({ full: wants.full, corrects: s.log.some(x => x.change) }) }, ...turnsOf(s.log), { role: 'user', content: situation(p, { words: s.say, aim: a, wants }).text }], tools = turnOf(s).tools().map(({ execute, ...t }) => t); s.about = ['here', 'song'].includes(a.kind) ? '' : a.label;
   const text = `${turns.map(t => `===== ${t.role.toUpperCase()} =====\n${t.content}`).join('\n\n')}\n\n===== TOOLS =====\n${tools.map(t => JSON.stringify(t)).join('\n')}\n`; fs.writeFileSync(here('prompt.txt'), text); console.log(`${here('prompt.txt')}: ${text.length} characters`);
 }
 

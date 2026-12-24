@@ -9,6 +9,7 @@ const P = {
   mute: '<path d="M4 9h4l5-4v14l-5-4H4zm11.600.200L17 7.800l2 2 2-2 1.400 1.400-2 2 2 2-1.400 1.400-2-2-2 2-1.400-1.400 2-2z"/>', phone: '<path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v12h8V5zm3 13.500v1.500h2v-1.500z"/>', sound: '<path d="M4 9h4l5-4v14l-5-4H4zm11-1a5 5 0 0 1 0 8l-1-1.700a3 3 0 0 0 0-4.600zm2-3.500a9 9 0 0 1 0 15l-1-1.700a7 7 0 0 0 0-11.600z"/>',
   minus: '<path d="M5 11h14v2H5z"/>', plus: '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>', more: '<path d="M5 10h4v4H5zm5.500 0h3v4h-3zM15 10h4v4h-4z"/>', down: '<path d="m6 9 6 6 6-6z"/>', help: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2zm1.800-7.200-1 1A2.600 2.600 0 0 0 13 14h-2a4 4 0 0 1 1.300-3l1.200-1.200a1.500 1.500 0 1 0-2.600-1H9a3.500 3.500 0 1 1 5.800 2z"/>',
   file: '<path d="M11 3h2v9l3-3 1.400 1.400L12 15.800l-5.400-5.400L8 9l3 3zM5 18h14v2H5z"/>', out: '<path d="M10 4a6 6 0 1 0 3.700 10.700l4.800 4.800 1.400-1.400-4.800-4.800A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM7 9h6v2H7z"/>', in: '<path d="M10 4a6 6 0 1 0 3.700 10.700l4.800 4.800 1.400-1.400-4.800-4.800A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM9 7h2v2h2v2h-2v2H9v-2H7V9h2z"/>',
+  mic: '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.900V21h-2v-3.100A7 7 0 0 1 5 11z"/>',
   find: '<path d="M10 3a7 7 0 1 0 4.200 12.600l4.900 4.900 1.500-1.500-4.900-4.900A7 7 0 0 0 10 3zm0 2.100a4.900 4.900 0 1 1 0 9.800 4.900 4.900 0 0 1 0-9.800z"/>', section: '<path d="M3 5h18v5H3zm0 7h8v7H3zm10 0h8v7h-8z" opacity=".9"/>', note: '<path d="M9 4l11-2v13.500a3 3 0 1 1-2-2.800V7L11 8.300v9.200a3 3 0 1 1-2-2.800z"/>', set: '<path d="M4 7h8.200a3 3 0 0 1 5.600 0H20v2h-2.200a3 3 0 0 1-5.600 0H4zm0 8h2.200a3 3 0 0 1 5.600 0H20v2h-8.200a3 3 0 0 1-5.600 0H4z"/>',
   // the tools at the side and below
   chat: '<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 4v2h10V8zm0 4v2h7v-2z"/>', brain: '<path d="M11 3v18H9a3 3 0 0 1-3-3 3.500 3.500 0 0 1-2-6 3.500 3.500 0 0 1 1.500-5A3.500 3.500 0 0 1 9 3zm2 0h2a3.500 3.500 0 0 1 3.500 4 3.500 3.500 0 0 1 1.500 5 3.500 3.500 0 0 1-2 6 3 3 0 0 1-3 3h-2z"/>',
@@ -33,8 +34,17 @@ export function say(text, action, ms = action ? 9000 : 2600) {
   hush(); const el = $('#say'); let pressed = false; addEventListener('pointerdown', () => { pressed = true; }, { capture: true, once: true }); const meant = e => pressed || !e.detail;   // the click of the tap that brought the message up can land on it
   el.textContent = text; el.onclick = e => { if (e.target === el && meant(e)) hush(); }; last = action || null;
   if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = e => { if (!meant(e)) return; b.remove(); hush(); action.run(); }; el.append(' ', b); }
-  el.classList.toggle('stay', !ms); el.classList.add('on'); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
+  el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
 }
+/** on an upright phone a message stands as low as it can without lying on a button; where that is not possible, on as few as possible */
+const upright = globalThis.matchMedia?.('(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)') ?? { matches: false };
+function stand(el) {
+  if (!upright.matches || $('dialog[open]')) { el.style.removeProperty('top'); el.style.removeProperty('bottom'); return; } const h = el.offsetHeight, w = el.offsetWidth, l = (innerWidth - w) / 2, r = l + w, taken = [...document.querySelectorAll('button, input, select, textarea, a')].filter(b => !el.contains(b) && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').map(b => b.getBoundingClientRect()).filter(q => q.width && q.right > l && q.left < r);
+  const own = $('button', el)?.getBoundingClientRect(), base = el.getBoundingClientRect(), under = (q, top) => own && q.left + q.width / 2 > own.left - 2 && q.left + q.width / 2 < own.right + 2 && q.top + q.height / 2 > own.top - base.top + top - 2 && q.top + q.height / 2 < own.bottom - base.top + top + 2;   // its text lets presses through, its own button does not
+  let best = [Infinity, 0]; for (let top = innerHeight - h - 6; top >= 4; top -= 6) { const n = taken.filter(q => q.bottom > top + 1 && q.top < top + h - 1).reduce((m, q) => m + (under(q, top) ? 100 : 1), 0); if (n < best[0]) best = [n, top]; if (!n) break; } el.style.setProperty('top', `${best[1]}px`, 'important'); el.style.setProperty('bottom', 'auto', 'important');
+}
+/** what lies under a message has moved: it looks for its place again */
+export const restand = () => { const el = $('#say'); if (el.classList.contains('on')) stand(el); };
 /** something changed: "Undo" in a message would now undo that instead */
 export const outdated = () => { if (passing) hush(); };
 
