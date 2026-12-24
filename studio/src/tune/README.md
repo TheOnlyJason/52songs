@@ -39,7 +39,7 @@ whole, with or without slides. Detuned and FM sounds have no single pitch to mea
 
 Stutter, faster and faster, half speed, tape stop and start, backwards, there and back, scratch, scratch with cuts, gate, gate in a pattern, pump, silence, or a curve drawn by hand.
 
-`{t, len, k, d?, a?, cy?, p?, v?}`: from beat `t` for `len` beats, kind `k`, step `d` in beats, strength `a` 0..1. `p: [[x, y, bow?], ...]`: at beat x of a cycle of `cy` beats the sound of beat y is heard, never later than x. `v: [[x, level, bow?], ...]`: how loud. Without `p` and `v` the curves follow from the kind (`KINDS`, `curves`); `heard(e, beat)` is what everything is measured against.
+`{t, len, k, d?, a?, cy?, p?, v?}`: from beat `t` for `len` beats, kind `k`, step `d` in beats, strength `a` 0..1. `p: [[x, y, bow?], ...]`: at beat x of a cycle of `cy` beats the sound of beat y is heard, never later than x. `v: [[x, level, bow?], ...]`: how loud. Without `p` and `v` the curves follow from the kind (`KINDS`, `curves`); a new effect gets the step and, for the gate in a pattern, the bar (`cy`) that go with the meter (`fitting`), an effect without them keeps those of 4/4; `heard(e, beat)` is what everything is measured against.
 
 - `project.times`: with `id`, and `track` for one instrument; without it the whole song. `clip.e`: on a block, `t` from its start; they are moved, copied, cut and resized with it. A key (`find`, `change`) is the id, or `clip/id`.
 - Where two on the same instrument meet, the later one takes over; one on the instrument wins against that of a block (`lanes`). Song edits (sections, inserted and removed bars) take them along (`open`, `close`, `taken`).

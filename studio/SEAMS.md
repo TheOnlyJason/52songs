@@ -104,19 +104,6 @@ t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0
 - Cause: studio/src/takes/style.css:10: the list takes up to 30vh, while studio/src/style.css:66 insists on 120 px for each panel; together with Next that is more than the window has.
 - Repair: Let the list take only what is left: max-height: min(30vh, 260px, max(90px, 100vh - 465px)). Tried in fix6.cjs: no overlap at any of the six sizes.
 
-## tune
-
-### time-10: Stutter, gate and other time effects run against the beat in 6/8 and 3/4
-
-**wrong sound**. In week 12 (6/8) Stutter and Gate sound out of time as soon as I click them. "Gate in a pattern", which "comes round every bar", drifts in a waltz.
-
-- Steps: 1. Open week 12.
-2. Time effects, Stutter or Gate before a chorus, or a stutter from Claude for the piano in bar 16.
-3. Listen, or read the steps.
-- Seen: t23.mjs: in 6/8 (2 beats a bar) Stutter and Gate use steps of 0.25 beat. The repeats begin at 0, 0.25, 0.5, 0.75 ... (8 in a bar), while the eighths of the song are at 0, 0.333, 0.667 ... (6 in a bar). "Faster and faster" starts with 0.5. "Gate in a pattern" and "Half speed" come round every 4 beats: 2 bars in 6/8 and 1.33 bars in 3/4. A step that fits (1/6 or 1/3 beat) can be chosen by hand for some of them, but none is the default.
-- Cause: studio/src/times.js:5-16 and 22: the default step is the first one in the list whatever the meter is, and the pattern always has 16 steps. studio/src/tune/time.js:45 (use) and studio/src/tune/ops.js:31 set no step.
-- Repair: Choose the step where the effect is made, in use() and in time_effect: in 6/8, 9/8 and 12/8 take 1/6 instead of 0.25 and 1/3 instead of 0.5. Let the pattern be as long as the bar (bar / step signs of the row), and use a bar-long cycle for Half speed in 3/4. Effects already in a song keep their step. Not tried.
-
 ## mixdoctor
 
 ### sound-2: "Hear only these two", then Keep: the song stays reduced to two instruments
