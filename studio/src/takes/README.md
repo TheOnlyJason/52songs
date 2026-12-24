@@ -85,3 +85,7 @@ The open take is in the quick store (`52songs-studio/w<week>/take/<id>`) and in 
 ## Words on the bar
 
 Every tool ends in the bar, so its words were tried on readers who had never seen the studio. "Compare", "V 1", "13 parts" and "Take back" were not understood; "Before / After", "Idea 1", "Undo this change" and "Play before, then after" were. The small line says what happens if one presses nothing. It is hidden where a phone has no room for it: while a panel is open, on screens up to 700 px high, and held sideways.
+
+## Single notes
+
+`notes.js` pairs what is gone in the open block with what is new or different there (`apart`): the same note at another pitch, level or time is one pair, the rest is gone or new. `before` puts any of them back into the loop. A gone note is brought back with a click on its dashed outline, a changed one from its menu. These are edits of the person like any other, so Undo takes them back, and they change the loop everywhere it plays.
