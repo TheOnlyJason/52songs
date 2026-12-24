@@ -91,3 +91,4 @@ While a whole song is only heard, `preview.js` draws it over the timeline, with 
 - A tune by Claude (`question`, `answered`) only when the person asks: under 2,600 letters, and it is dropped when it does not fit.
 - `node test/tools/hooks-measure.mjs [FILE] [SONGS]` measures all of it and writes the tunes as notes for blind readers.
 
+`write.js` (pure): `writeTune({part, key, bar, bars, chords, beat, low, high, seed, hook, style})` writes a tune for one part of a song from its chords alone, for the Arranger. Parts: hook, verse, verse2, pre, bridge, last, answer. The same seed gives the same tune; null means: take the next seed, or for `last` that the hook has no room for a higher note.
