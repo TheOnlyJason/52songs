@@ -1,4 +1,5 @@
 import { STOPS } from '../engine.js';
+import { gather } from './gather.js';
 import { joined, lean, withKick } from './pieces.js';
 import { scope, stand } from './scope.js';
 
@@ -46,7 +47,7 @@ export async function audition(before, after, { wish = '', notes = [], repair = 
   const listen = async () => {
     const { main, same, verse, verseWas } = what, some = !verse || verseWas ? lean(before, after, what) : null, old = [same, ...(verseWas ? [verseWas] : [])], fresh = [main, ...(verse ? [verse] : [])];
     const [was, now] = await Promise.all([known(render, before, old, signal, Boolean(some)), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, notes, repair, a: was[0], verse: was[1] };
-    const first = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []), r = repair && first.unsure ? await proved(first).catch(e => { if (signal?.aborted || e.name === 'AbortError') throw e; return first; }) : first; return { ...r, project: r.done.length ? r.project : after, ...told(r), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
+    const first = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []), r = repair && first.unsure ? await proved(first).catch(e => { if (signal?.aborted || e.name === 'AbortError') throw e; return first; }) : first, full = { ...r, project: r.done.length ? r.project : after, ...gather(after, r) }; return { ...full, ...told(full), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
   };
   // the worker keeps only so much: what it has let go in between is played once more
   const again = () => listen().catch(e => { if (e.message !== 'forgotten') throw e; ready.clear(); return listen(); });
