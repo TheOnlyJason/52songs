@@ -1,0 +1,5 @@
+// All words of the page's own table of common words: which of them come back from the notes with a hyphen that nobody wrote? (score.js, written)
+import { readFileSync } from 'node:fs';
+const R = '/tmp/claude-0/s/704629355729/scratchpad/review/tree/studio/src', S = await import(`${R}/score.js`), W = await import(`${R}/words/sound.js`), text = readFileSync(`${R}/words/table.txt`, 'utf8'); W.learn(text);
+const odd = []; let n = 0; for (const row of text.split('\n')) for (const e of row.split(' ').slice(1)) { const w = e.slice(2).replace(/\./g, ''); n++; const back = S.written(W.split(w)).join(''); if (back !== w) odd.push(`${w} -> ${back}`); } console.log(n, 'words,', odd.length, 'changed:', [...new Set(odd)].join(', '));
+for (const w of ['banana', 'Canada', 'nada', 'bandana', 'Granada', 'Havana', 'Hannah', 'Yolanda', 'lala', 'mama', 'Ramada', 'sonata', 'Nanaimo', 'piranha', 'Oklahoma', 'Omaha', 'Yahoo', 'aha', 'hahaha', 'Nevada', 'armada', 'Dada', 'Lalande', 'Bahamas', 'Mahalo', 'Ohana', 'alaska']) { const l = W.split(w), b = S.written(l).join(''); if (b !== w) console.log(w, l.join('|'), '->', b); }
