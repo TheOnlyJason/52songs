@@ -50,10 +50,10 @@ function guided(p, clips, used, ids, id) {
     }
   }
 }
-// Every sung note knows its line: a line is sung whole or not at all, and never cut by a loop that begins in its middle
+// Every sung note knows its line: a line is sung whole or not at all, and never cut by a loop that begins in its middle. A tune without words is not cut there either: it may get them later, and then the same line has to be found in every hook
 function lined(p, M, T) {
-  if (T.track.kind !== 'notes' || !T.notes.some(m => m.w)) return null; const cross = Array(M.bars).fill(false);
-  linesOf(p, M.from, M.to, { track: T.track.id }).forEach((l, i) => { const own = T.notes.filter(m => m.w && m.t >= l.from - M.from - 0.05 && m.t < l.to - M.from - 0.02).sort((a, b) => a.t - b.t); own.forEach((m, k) => { m.ln = i + 1; m.lk = k; m.lz = own.length; }); if (own.length) for (let b = Math.floor(own[0].t / M.bar + EPS); b < Math.floor(own.at(-1).t / M.bar + EPS); b++) if (b >= 0) cross[b] = true; }); return cross;
+  const sung = T.notes.some(m => m.w); if (T.track.kind !== 'notes' || !sung && T.part !== 'melody') return null; const cross = Array(M.bars).fill(false);
+  linesOf(p, M.from, M.to, { track: T.track.id, tune: !sung }).forEach((l, i) => { const own = T.notes.filter(m => (m.w || !sung) && m.t >= l.from - M.from - 0.05 && m.t < l.to - M.from - 0.02).sort((a, b) => a.t - b.t); if (sung) own.forEach((m, k) => { m.ln = i + 1; m.lk = k; m.lz = own.length; }); if (own.length) for (let b = Math.floor(own[0].t / M.bar + EPS); b < Math.floor(own.at(-1).t / M.bar + EPS); b++) if (b >= 0) cross[b] = true; }); return cross;
 }
 function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
