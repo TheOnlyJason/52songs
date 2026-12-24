@@ -1,0 +1,9 @@
+// In the page: a song whose loops are all three bars long (beat, bass, chords, tune). The Arranger opens with a plan. How long are the hooks?
+const TREE = process.argv[2] || 'tree', { open } = require(`/tmp/claude-0/s/704629355729/scratchpad/review/${TREE}/studio/test/page.cjs`);
+(async () => {
+  const { tree } = await import('./lib.mjs'), B2 = await import('./b2.mjs'), T = await tree(TREE), p = B2.written(await B2.loops(T, TREE), 3, 4, 100), t = await open({ width: 1366, height: 1000 }), { page } = t; page.setDefaultTimeout(20000); try {
+    await page.waitForFunction(() => window.studio?.booted, null, { timeout: 60000 }); await page.evaluate(p => studio.songs.start({ ...p, week: 'othreebars1' }), JSON.parse(JSON.stringify(p))); await page.waitForTimeout(500); await page.evaluate(() => studio.shell.show('arrange')); await page.waitForSelector('.arr .rows');
+    console.log(TREE, await page.evaluate(() => `${[...document.querySelectorAll('.arr .step output')].slice(0, 2).map(o => o.textContent).join(' / ')} | ${[...document.querySelectorAll('.arr .row')].map(r => `${r.querySelector('b').textContent} ${r.querySelector('small').textContent.split(',')[0]}`).join(', ')}`)); await page.click('[data-k=make]'); await page.waitForTimeout(400);
+    console.log('  the tune in Chorus 1, bar by bar:', await page.evaluate(async () => { const { sounding } = await import('/score.js'), p = studio.project, s = p.sections.find(s => s.hook), t = p.tracks.find(t => t.role === 'lead'), l = sounding(p, t.id, s.t, s.t + s.len), known = new Map(); return Array.from({ length: s.len / p.bar }, (_, b) => { const k = l.filter(m => Math.floor((m.t - s.t) / p.bar + 0.004) === b).map(m => m.n).join(); if (!known.has(k)) known.set(k, 'ABCDEFGH'[known.size]); return known.get(k); }).join(' '); })); console.log('errors', t.errors);
+  } finally { await t.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

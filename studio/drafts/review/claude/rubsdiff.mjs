@@ -1,0 +1,3 @@
+import { songs, mod } from './lib.mjs';
+const l = await songs('now'); for (const w of ['was', 'now']) { const C = await mod(w, 'src/chat/check.js'), M = await mod(w, 'src/model.js'); let n = 0; for (const [name, p0] of l) { const p = M.prepare(p0), r = C.rubs(p).map(C.rubText); n += r.length; for (const x of r) console.log(w, name, x); } console.log(w, 'rubs in finished songs:', n); }
+const R = await mod('now', 'src/score.js'); const p = new Map(l).get('year 18'); for (const id of p.tracks.filter(t => /bass|piano|guitar/i.test(t.name)).map(t => t.id)) console.log(p.tracks.find(t => t.id === id).name, R.toText(p, id, [[60 * p.bar, 64 * p.bar]]).join(' || ')); console.log(p.key);

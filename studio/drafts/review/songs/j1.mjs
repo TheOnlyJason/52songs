@@ -1,0 +1,11 @@
+// The note field h: does a song that has it survive saving, checking, copying, splitting, transposing, retracking, the ops?
+import { tree } from './lib.mjs'; import { heard, diff } from './c1.mjs';
+const T = await tree('tree'), { M } = T, ops = await import('/tmp/claude-0/s/704629355729/scratchpad/review/tree/studio/src/ops.js'), W = await import('/tmp/claude-0/s/704629355729/scratchpad/review/tree/studio/test/tools/whole-songs.mjs'); let n = 0, songs = 0;
+for (const s of ['synthwave', 'afro', 'disco', 'ballad', 'lofi', 'rnb', 'folk', 'house', 'pop']) {
+  const q = T.whole(W.hummed(s)), withH = q.patterns.flatMap(x => x.notes).filter(m => m.h); if (!withH.length) { console.log(s, 'no h'); continue; } songs++; n += withH.length;
+  const back = M.checked(JSON.parse(JSON.stringify(M.pack(q)))); console.log(s, withH.length, 'notes with h between', Math.min(...withH.map(m => m.h)).toFixed(3), Math.max(...withH.map(m => m.h)).toFixed(3), 'saved and read again the same:', M.same(q, back), 'sound:', diff(heard(T, q), heard(T, back)).map(l => l.length).join('/'));
+  const pat = q.patterns.find(x => x.notes.some(m => m.h)), clip = q.clips.find(c => c.p === pat.id), track = pat.track; const keep = (r, id = pat.id) => M.index(r).pats.get(id).notes.filter(m => m.h).length;
+  let r = M.moveNotes(q, pat.id, pat.notes.map(m => m.i), 0, 1); console.log('   transposed', keep(r)); r = M.duplicateNotes(q, pat.id, [pat.notes.find(m => m.h).i], 0.5)[0]; console.log('   doubled', keep(r), 'of', keep(q) + 1);
+  const l = pat.notes.filter(m => m.h).slice(0, 3); [r] = M.pasteNotes(q, pat.id, l, 8, M.slotsOf(q, pat.id)); console.log('   pasted', keep(r), 'of', keep(q) + l.length); const u = M.uniqueClips(q, [clip.id]); console.log('   split', keep(M.splitClips(q, [clip.id], clip.t + 4)[0])); const o = ops.apply(q, [{ op: 'transpose', tracks: `#${track}`, by: 2 }]); if (o.failed.length) console.log('   op failed', o.failed[0]?.why || JSON.stringify(o.failed[0]).slice(0, 200)); else console.log('   op transpose', o.project.patterns.flatMap(x => x.track === track ? x.notes : []).filter(m => m.h).length, 'of', q.patterns.flatMap(x => x.track === track ? x.notes : []).filter(m => m.h).length);
+}
+console.log(songs, 'songs', n, 'notes');
