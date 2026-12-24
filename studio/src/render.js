@@ -1,6 +1,6 @@
 import { Engine, STOPS } from './engine.js';
 import { compile } from './compile.js';
-import { Session, timeline } from './session.js';
+import { SHARED, Session, timeline } from './session.js';
 
 const RATE = 44100, LOADING = 12, LEAD = 0.1, TAIL = 1, wait = ms => new Promise(r => setTimeout(r, ms));
 const frame = s => Math.round(s * RATE / 128) * 128;
@@ -32,6 +32,10 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
 
 class Apart extends Session {
   open(levels) { const m = super.open(levels); if (this.whole) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), 3, this.mixer, 'in_bus', this.songBus, 'out_bus', 2, 'amp', 1]); return m; }
+  openRoom() {
+    const fresh = !this.room, m = super.openRoom(), k = this.apart.indexOf(SHARED), s = m[0]; if (!fresh || !s || k < 0) return m; const own = this.bus(), i = s.indexOf('out_bus'), to = s[i + 1]; s[i + 1] = own;
+    for (const out of [to, 2 + 2 * k + (this.whole ? 2 : 0)]) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), 3, this.room.id, 'in_bus', own, 'out_bus', out, 'amp', 1]); return m;
+  }
   openTrack(t, level) {
     const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.lanes.get(t.id).chain.strip); if (k < 0 && !this.aside?.includes(t.id)) return m;
     const own = this.bus(), i = strip.indexOf('out_bus'), to = strip[i + 1], g = strip[4]; strip[i + 1] = own; if (k < 0) return m;   // heard in another run, and never in the mix

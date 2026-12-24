@@ -33,7 +33,7 @@ const still = ({ dn, ...a }) => Object.fromEntries(Object.entries(a).filter(([k]
 
 /** when an instrument makes room for another one (track.duck): the times of the other one's hits. A muted one makes nobody duck */
 function dips(project, notes, from) {
-  const out = []; for (const t of project.tracks) { if (!t.duck) continue; const by = project.tracks.find(k => k.id === t.duck.by); if (!by || by.mute) continue; let last = -1; for (const n of notes) if (n.track === by.id && n.t >= from - EPS && (t.duck.row === undefined || by.voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id }); last = n.t; } } return out;
+  const out = []; for (const t of project.tracks) { if (!t.duck) continue; const names = new Set([t.duck.by, ...t.duck.also || []]), by = new Map(project.tracks.filter(k => names.has(k.id) && !k.mute).map(k => [k.id, k])); if (!by.size) continue; let last = -1; for (const n of notes) if (by.has(n.track) && n.t >= from - EPS && (t.duck.row === undefined || by.get(n.track).voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id }); last = n.t; } } return out;
 }
 
 /** Arguments of one synth, sample or effect in engine units: tempo-scaled ones from beats to seconds. */
