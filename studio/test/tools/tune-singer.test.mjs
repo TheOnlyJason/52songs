@@ -1,6 +1,6 @@
 // Pitch correction, measured on an artificial singer whose pitch is known. node --test studio/test/tools/tune-singer.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { sing, line } from './singer.js'; import * as V from '../../src/tune/voice.js'; import * as P from '../../src/tune/plan.js'; import * as M from '../../src/model.js'; import { spectrum, db } from '../../src/dsp.js'; import { flac } from '../../src/record/flac.js';
+import { sing, line } from './singer.js'; import * as V from '../../src/tune/voice.js'; import * as P from '../../src/tune/plan.js'; import * as M from '../../src/model.js'; import { parseKey } from '../../src/theory.js'; import { spectrum, db } from '../../src/dsp.js'; import { flac } from '../../src/record/flac.js';
 const near = (a, b, d, what = '') => assert.ok(Math.abs(a - b) <= d, `${what} ${a} instead of ${b}`), C = new Set([0, 2, 4, 5, 7, 9, 11]), all = l => new Set(l.keys()), report = (t, s) => t.diagnostic(s);
 const take = (low, o, count) => { const s = sing(line(low, count), o), tr = V.track(s.x, s.rate); return { s, tr, ns: V.notes(tr) }; }, sung = (x, rate) => V.track(x, rate);
 test('the pitch is found: no octave errors, breath, consonants, vibrato and slides', t => {
@@ -22,9 +22,14 @@ test('in time: somebody who is late all the way through lands on the right beat,
   for (const late of [-0.04, 0.03, 0.06, 0.09, 0.12]) P.inTime(take(late), beat, sec, g).forEach((n, i) => near(P.at(n), (1 + i) * spb, 0.02, `late by ${late}, note ${i}`)); const tight = take(0).map((n, i) => ({ ...n, a: n.a - uneven[i] * 0.6 })); assert.equal(P.inTime(tight, beat, sec, g), tight); assert.deepEqual(P.inTime([], beat, sec, g), []);
 });
 test('sung in another key: noticed when it is plain, and never otherwise', () => {
-  const tune = (k, o = 0, steps = [0, 2, 4, 5, 7, 9, 11, 12, 7, 4, 2, 0]) => steps.map((n, i) => ({ a: i, b: i + 0.8, n: 60 + k + n + o + [0.3, -0.35, 0.2, 0.35, -0.25][i % 5] }));
-  for (const k of [2, -2, 3, -3, 4, -4, 6]) assert.equal(Math.abs(P.foreign(tune(k), { pcs: C, tonic: 0 })), Math.abs(k), `${k}`); assert.equal(P.foreign(tune(4), { pcs: C, tonic: 0 }), 4); assert.equal(P.foreign(tune(-3), { pcs: C, tonic: 0 }), -3); const list = P.fix(tune(4), C, 0.5, null, -4); assert.deepEqual(list.map(P.pitch), [60, 62, 64, 65, 67, 69, 71, 72, 67, 64, 62, 60]);
-  for (const l of [tune(0), tune(0, -0.35), tune(5), tune(7), tune(0, 0, [0, 1, 2, 4, 6, 7, 9, 12, 7, 4]), tune(4, 0, [0, 2, 0, 2, 0, 2, 0]), tune(1).slice(0, 4)]) assert.equal(P.foreign(l, { pcs: C, tonic: 0 }), 0, JSON.stringify(l.map(n => n.n)));
+  const key = parseKey('C major'), tune = (k, o = 0, steps = [0, 2, 4, 5, 7, 9, 11, 12, 7, 4, 2, 0]) => steps.map((n, i) => ({ a: i, b: i + 0.8, n: 60 + k + n + o + [0.3, -0.35, 0.2, 0.35, -0.25][i % 5] }));
+  for (const [k, name] of [[2, 'D major'], [-2, 'Bb major'], [3, 'Eb major'], [-3, 'A major'], [4, 'E major'], [-4, 'Ab major'], [6, 'F# major']]) { const f = P.foreign(tune(k), key); assert.equal(f?.name, name); assert.equal(((f.by - k) % 12 + 12) % 12, 0); } const list = P.fix(tune(4), C, 0.5, null, -4); assert.deepEqual(list.map(P.pitch), [60, 62, 64, 65, 67, 69, 71, 72, 67, 64, 62, 60]);
+  for (const l of [tune(0), tune(0, -0.35), tune(5), tune(7), tune(0, 0, [0, 1, 2, 4, 6, 7, 9, 12, 7, 4]), tune(4, 0, [0, 2, 0, 2, 0, 2, 0]), tune(1).slice(0, 4)]) assert.equal(P.foreign(l, key), null, JSON.stringify(l.map(n => n.n)));
+});
+test('the key a tune was sung in: major over minor, minor in its own way, and tunes that bend far', () => {
+  const sung = steps => steps.map((n, i) => ({ a: i, b: i + 0.8, n: n + [0.3, -0.35, 0.2, 0.35, -0.25][i % 5] })), f = sung([65, 69, 72, 70, 69, 67, 65, 69, 76, 74, 72, 69, 65]); assert.equal(P.foreign(f, parseKey('C minor')).name, 'F major'); assert.equal(P.foreign(f, parseKey('F major')), null); assert.equal(P.foreign(f, parseKey('D minor')), null, 'the same notes');
+  assert.equal(P.foreign(sung([60, 62, 63, 65, 67, 71, 72, 67, 63, 62, 71, 60]), parseKey('C minor')), null, 'the raised seventh'); assert.equal(P.foreign(sung([60, 63, 65, 66, 67, 70, 72, 70, 67, 63, 65, 60]), parseKey('C major')), null, 'blue notes over major');
+  const wrong = P.fix(sung([64, 66, 68, 71, 73, 68, 75, 68, 66, 71, 73, 68]), parseKey('F major').pcs, 0.5); assert.ok(P.bent(wrong.map(P.sung), wrong)); const right = P.fix(f, parseKey('F major').pcs, 0.5); assert.ok(!P.bent(right.map(P.sung), right));
 });
 test('silence, noise and very short sound do no harm', () => {
   const r = 44100; for (const x of [new Float32Array(r), new Float32Array(10), new Float32Array(1), Float32Array.from({ length: r }, (_, i) => Math.sin(i * i * 12.9898) * 0.2)]) { const tr = V.track(x, r), ns = V.notes(tr); assert.ok(ns.length < 4); const [y] = V.sing([x], r, tr, {}); assert.equal(y.length, x.length); assert.ok(y.every(Number.isFinite)); const [z] = V.sing([x], r, tr, { shift: new Float32Array(tr.f.length).fill(3), map: [[0, 0], [x.length / r, x.length / r * 1.5]] }); assert.ok(z.every(Number.isFinite)); }

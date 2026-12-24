@@ -164,7 +164,9 @@ they had. It finds nothing for a tune that lies wrong as a whole or an instrumen
 Give all sections in one go: a hook is compared with the verse before it, with measured levels as soon as both have one, and says so. Measurements last until the page is closed. What Mix Doctor leaves in `heard.get('mix')` is found by `measured`, too: the hook and the verse it listened to, with `tone`, `lead` and `tracks`.
 
 A recording that is sung in another key than the song is a `look` item with `voice: {by, key}`: `transposed(by, key)` brings the song to the voice. `voices.js` takes the sung notes from Pitch and time (`app.tune.voice`): those it has found already, else, while
-the panel is open, one recording after the other. It speaks from 8 notes and 4 seconds on, when less than 80 % of the sung time lies in the song's key and more than 92 % in another. A voice a fifth away shares six of seven notes and may go unnoticed.
+the panel is open, one recording after the other. It speaks from 8 notes and 4 seconds on; whether the key is another one is decided by `foreign` of Pitch and time, so both say the same.
+A recording that was just made is read at once, whatever is open: a voice beside the key is offered to be moved, and in an empty song (`keyIsOpen`: nothing but drums, and nobody has named the key) the first tune decides the key
+(`keyOfTune`: 2823 of 3000 made-up tunes right, 104 with the same notes under the relative's name, 73 that fit two keys equally well). It is one step for Undo, and settled before "Fix it to the key" asks for the key. A voice a fifth away shares six of seven notes and may go unnoticed.
 Tried with made-up voices only, flat and wavering ones included. A muted lead or vocal beside a recording that plays is taken as wanted.
 
 `visits.js` keeps a small picture of each song in the browser (`52songs-studio/w01/visit`). After more than half an hour away a new visit begins; the panel then tells what is different since, and what was done in the visit before.

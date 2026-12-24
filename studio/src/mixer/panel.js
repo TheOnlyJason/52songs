@@ -44,7 +44,7 @@ export class Mixer extends Board {
     this.det.addEventListener('pointerdown', e => { this.held ??= e.pointerId; }, true); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerId === this.held) this.held = null; }, true);   // a finger on a slider: the channel it belongs to stays
     this.det.addEventListener('keydown', e => { if (e.key === 'Escape') { this.strips.get(this.id)?.name.focus(); e.stopPropagation(); e.preventDefault(); } });
     app.on(what => { if (what.has('week')) { this.many.clear(); this.picking = false; this.id = MIX; this.open = null; this.levels.clear(); if (this.was) app.player.look(MIX); } if (what.has('project') || what.has('side')) { for (const l of this.levels.values()) l.top = 0; this.taken = 0; this.settled = performance.now() + 500; this.bare = null; } if (what.has('clip')) { const t = this.near(); if (t && t !== this.linked) { this.linked = t; if (!what.has('week')) this.choose(t, true); } } if (this.shown && ['project', 'side', 'week'].some(k => what.has(k))) this.draw(); if (what.has('desk') || what.has('panel')) requestAnimationFrame(() => this.fit()); });
-    app.player.on(what => { if (what === 'play') { this.taken = 0; for (const l of this.levels.values()) l.top = 0; this.run(); } });
+    app.player.on(what => { if (what === 'play') { this.taken = 0; this.settled = Math.max(this.settled || 0, performance.now() + 250); for (const l of this.levels.values()) l.top = 0; this.run(); } });
     new ResizeObserver(() => { if (this.shown) this.size(); }).observe(host); addEventListener('visibilitychange', () => this.fit()); this.fit();
   }
   get p() { return this.app.project; }
@@ -128,7 +128,7 @@ export class Mixer extends Board {
   run() { if (this.going || !this.shown) return; this.going = true; this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); }
   frame(t) {
     if (!this.shown) { this.going = false; return; } const dt = Math.min((t - this.last) / 1000, 0.2); if (dt < 0.03) return void requestAnimationFrame(x => this.frame(x)); this.last = t;
-    const pl = this.app.player, loud = pl.loud, now = performance.now(), whole = LEVEL * (this.p.mix?.vol ?? 1), hearing = Math.max(pl.output ?? 1, 0.02); if (this.heardAt !== hearing) { this.heardAt = hearing; this.settled = Math.max(this.settled || 0, now + 400); }   // how loud somebody listens says nothing about the song
+    const pl = this.app.player, loud = pl.loud, now = performance.now(), whole = LEVEL * (this.p.mix?.vol ?? 1), hearing = Math.max(pl.output ?? 1, 0.02); if (this.heardAt !== hearing) { this.heardAt = hearing; this.settled = Math.max(this.settled || 0, now + 900); }   // how loud somebody listens says nothing about the song
      let alive = pl.playing;
     for (const id of this.strips.keys()) { const l = this.levels.get(id) || this.levels.set(id, { l: FLOOR, r: FLOOR, hold: FLOOR, at: 0, top: 0 }).get(id), m = loud?.get(id) || (this.lot(id) && together(membersOf(this.p, id).map(t => loud?.get(t.id)), now)), fresh = m && now - m.t < 160, g = id === MIX ? 1 / hearing : whole;
       for (const k of ['l', 'r']) l[k] = Math.max(fresh ? dbOf(m[k] * g) : FLOOR, l[k] - FALL * dt, FLOOR); const top = Math.max(l.l, l.r); if (top >= l.hold || now - l.at > 1500) { l.hold = top; l.at = now; } if (fresh && pl.playing && now > (this.settled || 0)) l.top = Math.max(l.top, m.l * g, m.r * g); if (l.hold > FLOOR) alive = true; }

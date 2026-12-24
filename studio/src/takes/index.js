@@ -92,7 +92,7 @@ export class Takes {
     return (p.sections.find(s => s.hook && in_(s)) || p.sections.find(in_))?.t ?? Math.floor(Math.min(...own.map(c => c.t)) / p.bar + 1e-3) * p.bar;
   }
   hear(id) {
-    this.compare.stop(); const t = this.open, { app } = this, h = t && this.pieces().find(x => x.id === id); if (!h) return; if (app.readOnly) app.set({ side: 'mine' }); if (app.state.mode !== 'song') app.set({ mode: 'song' }); const p = app.project, at = this.placeOf(h) ?? this.spotOf(h, p), S = app.state; app.views.song?.reveal(at, Math.min(at + p.bar * 4, p.length));
+    this.compare.stop(); const t = this.open, { app } = this, h = t && this.pieces().find(x => x.id === id); if (!h) return; if (app.readOnly) app.set({ side: 'mine' }); if (app.state.mode !== 'song') app.set({ mode: 'song' }); const p = app.project, at = this.placeOf(h) ?? this.spotOf(h, p), S = app.state; app.views.song?.reveal(at, Math.min(at + p.bar * 4, p.length)); const c = h.track && (app.index.lanes.get(h.track) || []).find(c => c.t + c.len > at + 1e-3); if (c && S.clip !== c.id) app.set({ clip: c.id, pattern: c.p, notes: new Set() });
     const go = () => app.player.play(at).catch(() => {}); if (S.looping && S.loop && (at < S.loop[0] - 1e-3 || at >= S.loop[1] - 1e-3)) { app.do.song.to(at, true); if (!app.player.playing) go(); } else go();
   }
 

@@ -6,8 +6,8 @@ import { setKey, setPart } from '../brain/corrections.js';
 import { best, read } from '../arrange/cast.js';
 import { arranged } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
-import { FORMS, plan, secondsOf, suits } from '../arrange/forms.js';
-import { addClip, index, lengthOf, prepare, removeClips, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
+import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
+import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { sounding } from '../score.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
 import { HARMONIC, TUNE, addAnswer, addPart, harmonize, keyFor, openings, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
@@ -33,14 +33,20 @@ function even(p, L, to) {
 function inKey(p0) { const t = lone(p0), p = t ? prepare(setPart(p0, t, 'lead')) : p0, key = keyFor(p); return key ? [prepare(setKey(p, key)), `in ${key}, as your notes sound`] : [p, '']; }
 
 const PART = { chords: 'Chords', bass: 'A bass', drums: 'A beat', melody: 'A melody', pad: 'A soft pad' };
-function loopSteps(p, { aims = [] }) {
+const SUNG = 'sung-notes';
+// what the page found in a recording stands beside it as notes while a part is made, so key, chords and rubs go by the voice itself
+function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
+const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
+function loopSteps(p, { aims = [], sung = null, keyed = false }) {
   let later = []; const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
   const bars = Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)), to = L.from + bars * p.bar, under = has('tune') ? 'under the melody' : has('drums') && !has('chords') && !has('bass') ? 'over the beat' : 'to go with it';
   if (alone && q.notes.length > 1 && n < LOOP && c.len < LOOP * p.bar - EPS) steps.push({ id: 'finish', ways: 3, text: `Finish the melody: ${LOOP} bars with an ending`, make: way => { const [k, said] = inKey(p), l = endings(k, { pattern: q.id, clip: c.id }), r = l[way]; return r && { project: r.project, title: `Melody finished, ${r.bars} bars`, name: r.title, note: said, from: c.t, to: c.t + r.bars * p.bar }; } });
   const part = (id, text) => ({ id, ways: Math.min(3, stylesFor(p, id).length), text, make: way => {
-    const [k, said] = inKey(p), r = addPart(even(k, L, to), id, { from: L.from, to, way }); return r && { project: r.project, title: text, name: `In the manner of ${r.style.name}`, note: said, from: L.from, to, track: r.track }; } });
+    const [k, heard] = inKey(besideVoice(p, voice)), said = voice ? heard.replace('your notes sound', 'your voice sounds') : heard, r = addPart(even(k, L, to), id, { from: L.from, to, way }); return r && { project: silent(r.project), title: text, name: `In the manner of ${r.style.name}`, note: said, from: L.from, to, track: r.track }; } });
+  const recorded = L.live.some(t => t.kind === 'audio' && !['drums', 'perc', 'fx'].includes(t.part)), written = L.live.some(t => t.kind === 'notes' && !['drums', 'perc', 'fx'].includes(t.part)), voice = recorded && Array.isArray(sung) && sung.length > 3 ? sung : null, unsure = recorded && !written && !voice && !keyed && p.brain?.key === undefined;
+  if (unsure) steps.push(sung === 'busy' ? { id: 'wait', text: 'Finding the notes in your recording', wait: true } : { id: 'key', text: `In which key is your recording? The song says ${p.key}, and chords go by it`, button: 'Choose' });
   const order = has('tune') ? ['chords', 'bass', 'drums'] : has('chords') || has('bass') ? ['drums', 'bass', 'chords', 'melody'] : has('drums') ? ['chords', 'bass', 'melody'] : ['drums', 'chords'];
-  for (const k of order) if (!has(k === 'melody' ? 'tune' : k)) steps.push(part(k, k === 'drums' ? has('tune') || has('chords') ? 'A beat for it' : 'A beat to start with' : `${PART[k]} ${L.live.length ? under : 'to start with'}`));
+  for (const k of order) if (!has(k === 'melody' ? 'tune' : k) && (k === 'drums' || !unsure)) steps.push(part(k, k === 'drums' ? has('tune') || has('chords') ? 'A beat for it' : 'A beat to start with' : `${PART[k]} ${L.live.length ? under : 'to start with'}`));
   const parts = ['tune', 'chords', 'bass', 'drums'].filter(has).length; if (parts >= 3 || parts >= 2 && L.bars >= LOOP) { const l = song(p, L, to); steps.splice(parts >= 4 || !steps.length ? 0 : steps.length, 0, l[0]); later = l.slice(1); }
   if (parts === 4 && L.live.length < 6 && !aims.includes('space') && !L.F.tracks.some(t => t.part === 'pad')) steps.push(part('pad', 'A soft pad behind it')); return [...steps, ...later];
 }
@@ -48,9 +54,11 @@ function loopSteps(p, { aims = [] }) {
 const playing = p => new Set(p.clips.filter(c => !c.mute).map(c => index(p).pats.get(c.p).track)), homeless = (p, q) => { const now = playing(q); return p.tracks.filter(t => !t.mute && playing(p).has(t.id) && !now.has(t.id)).map(t => t.name); };
 function song(p, L, to) {
   const q = prepare(even(p, L, to)), b = best(q), take = [b.from, b.to], first = suits(q, read(q, take)), forms = [first, ...['pop', 'hiphop', 'ballad', 'club'].filter(f => f !== first)].slice(0, 3);
+  // who sang over the loop may have meant the verse as well as the hook, so the second version takes it the other way round
+  const as = sungAs(q, take), other = as === 'hook' ? 'verse' : 'hook', role = way => as && { voice: way === 1 ? other : as }, shape = way => as ? way >> 1 : way;
   const lost = p.tracks.some(t => t.kind === 'audio') ? homeless(q, build(q, plan(q, { take, form: first }))) : []; return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another shape: ${FORMS.find(f => f.id === forms[turn]).name}` : lost.length ? `Make it a song. ${lost.join(' and ')} would not be in it` : 'Make it a song', make: way => {
-    const form = FORMS.find(f => f.id === forms[(way + turn) % forms.length]), x = plan(q, { take, form: form.id }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
-    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || form.about, from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
+    const form = FORMS.find(f => f.id === forms[(shape(way) + turn) % forms.length]), x = plan(q, { take, form: form.id, ...role(way) }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
+    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : form.about), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
 export const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0 }));
@@ -94,10 +102,11 @@ function climbing(l, peak, up, key, at) {
 }
 // a last hook in a higher key, or one that comes back after a false ending, is the song's one event already
 const eventful = (p, S, F) => { const hooks = F.sections.filter(s => s.hook); return Boolean(hooks.at(-1)?.key) || hooks.some(s => /once more/i.test(s.name)); };
+// the last whole hook: a last line that is sung again behind it is only its echo
 function summit(p, S, F) {
   if (F.sections.filter(s => s.hook).at(-1)?.key) return null;
   if (p.patterns.some(q => String(q.part || '').split(/\s+/).includes('last') && index(p).uses.get(q.id)?.length)) return null;
-  const hooks = S.filter(s => s.kind === 'hook'), s = hooks.at(-1), tune = F.tracks.find(t => TUNE.has(t.part) && t.kind === 'notes' && !t.mute); if (hooks.length < 2 || !tune || s.len < 4 * p.bar - EPS) return null; const all = hooks.flatMap(h => inside(p, tune.id, h)), top = Math.max(...S.flatMap(k => inside(p, tune.id, k)).map(m => m.n)), K = parseKey(p.key), at = heardAt(p, s.t), l = inside(p, tune.id, s), highest = n => !l.some(o => Math.abs(o.t - n.t) < 0.05 && o.n > n.n);
+  const hooks = S.filter(s => s.kind === 'hook'), s = hooks.findLast(k => k.len >= 8 * p.bar - EPS) || hooks.at(-1), tune = F.tracks.find(t => TUNE.has(t.part) && t.kind === 'notes' && !t.mute); if (hooks.length < 2 || !tune || s.len < 4 * p.bar - EPS) return null; const all = hooks.flatMap(h => inside(p, tune.id, h)), top = Math.max(...S.flatMap(k => inside(p, tune.id, k)).map(m => m.n)), K = parseKey(p.key), at = heardAt(p, s.t), l = inside(p, tune.id, s), highest = n => !l.some(o => Math.abs(o.t - n.t) < 0.05 && o.n > n.n);
   if (Math.max(...inside(p, tune.id, s).map(m => m.n)) > Math.max(...S.filter(k => k !== s).flatMap(k => inside(p, tune.id, k)).map(m => m.n))) return null; const second = Math.max(...l.filter(m => m.t >= s.len / 2 - EPS).map(m => m.n)), spots = l.filter(m => m.n === second && m.t >= s.len / 2 - EPS && m.t < s.len - p.bar - EPS && m.l >= 0.45 && highest(m)).flatMap(m => { const c = at(m.t), up = c && [1, 2, 3, 4, 5].map(d => top + d).find(n => (c.full || c.pcs).has(pc(n)) && n <= (tune.part === 'vocal' ? 81 : 84)); return up && up - m.n <= 9 ? [{ m, up }] : []; }).sort((a, b) => b.m.t - a.m.t).slice(0, 1); if (!spots.length) return null;
   return { id: 'summit', ways: spots.length, text: `A new highest note in ${bare(s)}`, make: way => { const { m, up } = spots[way % spots.length], tr = index(p).tracks.get(tune.id).tr || 0; return { project: lay(emptied(p, tune.id, s), tune.id, climbing(l, m, up, K, at).map(o => ({ ...o, n: o.n - tr })), s.t, s.len, bare(s))[0], title: `A new highest note in ${bare(s)}`, name: `In bar ${Math.floor((s.t + m.t) / p.bar + 0.004) + 1}`, note: 'kept for the end', from: s.t + Math.max(Math.floor(m.t / p.bar) - 2, 0) * p.bar, to: Math.min(s.t + (Math.floor(m.t / p.bar) + 2) * p.bar, s.t + s.len) }; } };
 }
@@ -153,7 +162,7 @@ function noticed(p, outstanding) {
     let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
 }
 // Runs after every edit: nothing is worked out before make() is called.
-export function nextSteps(p, { aims = [], outstanding = [], was = null } = {}) {
-  if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
+export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false } = {}) {
+  if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims, sung, keyed }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
   return [...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }

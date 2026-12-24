@@ -30,12 +30,12 @@ ${from('const ready = ')}
 const here = () => ({ week: S().week, clip: S().clip, at: app.spot ?? app.index.clips.get(S().clip)?.t ?? pl.rest, desk: S().desk, panel: S().panel }), PLACE = '52songs-studio/place', kept = () => { try { return JSON.parse(localStorage.getItem(PLACE)); } catch { return null; } };
 const leave = () => { try { if (S().week && S().desk !== 'start') localStorage.setItem(PLACE, JSON.stringify(here())); } catch { /* fine */ } }; addEventListener('pagehide', leave); document.addEventListener('visibilitychange', () => document.hidden && leave());
 async function start(was = {}) {
-  songs = await (await fetch('./songs/index.json')).json(); const place = was?.week ? was : kept();
+  songs = await (await fetch('./songs/index.json')).json(); const place = was?.week ? was : kept(), linked = null;
 ${from('  let last = null; try { last = ').replace('await app.tools; back(place);', 'await app.tools;')}
 }
 export const snapshot = ${from('window.claude?.hot?.snapshot?.(').replace('window.claude?.hot?.snapshot?.(', '').replace(/\);$/, '')};
 export const begin = was => { start(was || {}).catch(e => console.error(e)); };
-export async function file(text) { ${from("  f.onchange = async () => {").replace(/^\s*f\.onchange = async \(\) => \{/, '').replace('await f.files[0].text()', 'text').replace(/ \}; f\.click\(\);$/, '')} }
+export async function file(given) { ${from("  f.onchange = async () => {").replace(/^\s*f\.onchange = async \(\) => \{/, '').replace('await unpacked([...f.files])', '{ text: given, sounds: [] }').replace(/ \}; f\.click\(\);$/, '')} }
 export const versions = () => store.versions();
 export function version(v) { let q; try { q = checked(JSON.parse(v.project)); } catch { return say('This version could not be read'); } if (S().side === 'original') app.set({ side: 'mine' }); store.shelve(); return app.edit('earlier version', () => prepare(q), { whole: true }); }
 export { open, app, store };

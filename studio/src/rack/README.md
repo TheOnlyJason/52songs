@@ -64,6 +64,7 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 
 ## Playing a beat in
 
+- The right button on a step does one of two things, as the person chose at the first right click (`second`: remove or loud; later in the menu of a row). People come from programs where it removes.
 - While the pads are open their letters win over the page's shortcuts, except when a dialog lies over the page (Live Jam's stage, too); the panel Play closes them, because it plays on the same letters.
 - Two clocks: the song plays in the page's sound context, the pads in one of their own that answers in about 30 ms. A tap belongs where its *sound* falls on the song one *hears*: the page's position at the moment of the key press, plus the delay of the pads, minus `Lag`. Measured with the real sound: last click to first beat within 13 ms, tap to sound 25 to 35 ms.
 - `Lag` is what the browser does not know about (Bluetooth, slow speakers). Taps that are all beside the beat only make the page offer "Timing", because a delay of more than half a step looks like another step; how long it is comes from tapping to clicks 0.6 s apart (`lagOf`).
