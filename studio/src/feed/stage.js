@@ -5,15 +5,15 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const kept = { get() { try { return JSON.parse(localStorage.getItem(KEPT)) || {}; } catch { return {}; } }, add(id) { try { const k = this.get(); localStorage.setItem(KEPT, JSON.stringify({ ...k, [id]: (k[id] || 0) + 1 })); } catch { /* storage can be blocked */ } } };
 
 export class Feed {
-  constructor(host, { app, shut }) {
-    const p = app.project; Object.assign(this, { app, host, shut, from: p, tune: tuneOf(p), at: 0, ways: new Map(), made: new Map(), over: false, turn: 0 }); this.base = bare(p, this.tune); this.looks = orderFor(this.base, kept.get());
+  constructor(host, { app, shut, sung = null }) {
+    const p = app.project; Object.assign(this, { app, host, shut, from: p, tune: tuneOf(p, sung), at: 0, ways: new Map(), made: new Map(), over: false, turn: 0 }); this.base = bare(p, this.tune); this.looks = orderFor(this.base, kept.get());
     const root = this.root = el('div', 'feed'), top = el('div', 'feed-top'), close = el('button', 'ic'); close.innerHTML = icon('close'); close.setAttribute('aria-label', 'Close'); close.onclick = () => shut(); this.where = el('span', 'feed-where'); top.append(el('h2', '', 'Your tune in 16 styles'), this.where, close);
     this.box = el('div', 'feed-box'); this.box.tabIndex = 0; this.box.setAttribute('role', 'group'); this.box.setAttribute('aria-label', 'Styles. Arrow up and down: another style. Left and right: other chords. Enter: keep it'); this.live = el('p', 'feed-say'); this.live.setAttribute('role', 'status');
     const row = el('div', 'feed-row'), b = (cls, text, fn) => { const x = el('button', cls, text); x.onclick = fn; row.append(x); return x; }; b('feed-back', 'Style before', () => this.go(-1)); b('feed-chords', 'Other chords', () => this.chords(1)); this.keepIt = b('main feed-keep', 'Keep this one', () => this.keep()); this.hold = b('feed-hold', 'Pause', () => this.pause()); b('feed-next', 'Next style', () => this.go(1));
     root.append(top, this.box, this.live, row); host.append(root); this.listen(); this.card = this.draw(); this.box.append(this.card); this.begin();
   }
   get look() { return this.looks[this.at]; }
-  version(at = this.at) { const look = this.looks[at], way = this.ways.get(look.id) || 0, k = `${look.id} ${way}`; if (!this.made.has(k)) this.made.set(k, dress(this.base, look, way)); return this.made.get(k); }
+  version(at = this.at) { const look = this.looks[at], way = this.ways.get(look.id) || 0, k = `${look.id} ${way}`; if (!this.made.has(k)) this.made.set(k, dress(this.base, look, way, this.tune)); return this.made.get(k); }
   async begin() {
     const v = this.app.player; v.pause(); this.was = { rest: v.rest }; v.setPattern(null, null); v.ahead = SOON; v.update(this.version()); v.setLoop([0, this.tune.len]); this.tell('Loading the sounds');
     try { await v.play(0); } catch (e) { console.error(e); if (!this.over) this.tell('The sounds did not load. Is the connection working?'); return; } if (this.over) return; this.now(); if (matchMedia('(pointer: coarse)').matches) this.tell('Swipe up for the next style, tap twice to keep it'); else this.tell('Arrow down for the next style, Enter to keep it'); this.ahead(); const paint = () => { if (this.over) return; this.paint(); this.frame = requestAnimationFrame(paint); }; paint(); this.box.focus({ preventScroll: true });
@@ -31,7 +31,7 @@ export class Feed {
   pause() { const v = this.app.player; this.still = v.playing; if (v.playing) v.pause(); else v.play(v.rest); this.hold.textContent = this.still ? 'Play' : 'Pause'; }
   async keep() {
     if (this.taken) return; this.taken = true; const { app, look } = this, v = this.version(), p = this.from; kept.add(look.id); app.brain?.learn?.('style', { style: look.id }); this.card.classList.add('kept');
-    if (isLoop(p) && !app.readOnly || !app.songs?.start) { app.edit(`my tune as ${look.name}`, () => keptIn(p, v)); this.stay = true; this.shut(); app.say(`Your tune is ${look.name} now`, { label: 'Undo', run: () => app.undo() }); return; }
+    if (isLoop(p, this.tune) && !app.readOnly || !app.songs?.start) { app.edit(`my tune as ${look.name}`, () => keptIn(p, v)); this.stay = true; this.shut(); app.say(`Your tune is ${look.name} now`, { label: 'Undo', run: () => app.undo() }); return; }
     const week = `o${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; this.shut(); try { await app.songs.start({ ...v, week, src: week, title: app.songs.free?.(`${p.title}, ${look.name}`.slice(0, 60)) || p.title }); app.say(`A new song of yours: this tune as ${look.name}. The song before is in the song menu`); } catch (e) { console.error(e); app.say('That could not be kept. Try again'); }
   }
 
