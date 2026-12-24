@@ -7,7 +7,7 @@ import { channelsOf, decode } from '../../record/waves.js';
 import { hearsLoop } from './loops.js';
 import { memory } from './memory.js';
 import { fromFiles, fromHandle } from './source.js';
-import { idOf, namedKind, telling, titleOf, wordsIn } from './words.js';
+import { alike, idOf, namedKind, telling, titleOf, wordsIn } from './words.js';
 
 const LONGEST = 60e6, LENT = 24, WRITE = 50, breath = () => new Promise(ok => setTimeout(ok));
 const usual = new Map(), usualFor = kind => { if (!usual.has(kind)) { const l = library().filter(s => s.kind === kind && !s.own).sort((a, b) => a.f.bright - b.f.bright); usual.set(kind, (l[l.length >> 1] || library()[0])?.f); } return usual.get(kind); };
@@ -88,6 +88,8 @@ export class Folders {
       const made = soundOf({ ...about, src, name: s.file.path.split('/').at(-1), level: levelOf(about.kind, about.f) }); Object.assign(s, { kind: about.kind, voice: made.voice, scale: made.scale, samples: made.samples, beats: made.beats, about: c.about, guess: false, f: { ...about.f, db: Math.round((about.f.db + 20 * Math.log10(made.voice.layers[0].amp)) * 10) / 10 }, made: mark }); this.lent = [...this.lent.filter(x => x.s !== s), { s, src }]; while (this.lent.length > LENT) { const old = this.lent.shift(); old.s.made = null; if (!this.lent.some(x => x.src === old.src)) blobs.back(old.src); } return s;
     })(); s.making = { mark, job }; job.finally(() => { if (s.making?.job === job) s.making = null; }).catch(() => {}); return job;
   }
+  /** the person's file for a path that another program wrote down: the same name, and most of its folders the same, counted from the file */
+  find(path) { const l = [...this.items.values()].map(s => [s, alike(path, `${s.file.folder}/${s.file.path}`)]).filter(e => e[1] > 0); return l.length ? l.reduce((a, b) => b[1] > a[1] ? b : a)[0] : null; }
   /** used: from now on it is one of the person's own sounds */
   async own(s) { const file = await this.file(s), { added, failed } = await addFiles([new File([file], s.file.path.split('/').at(-1), { type: file.type })], () => {}, new Set(), { name: telling(s.file.path), about: s.about }); if (!added.length) throw new Error(failed[0]?.why || 'it could not be read'); return get(added[0].id); }
 }

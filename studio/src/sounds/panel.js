@@ -165,6 +165,7 @@ export function panel(app) {
   let looked = null; const gather = () => { if (looked === app.state.week) return; looked = app.state.week; shelf().put(); shelf().gather().then(() => shelf().measure()).catch(e => { looked = null; console.warn(e); }); };
   app.shell.side({ id: 'sounds', name: 'Sound Finder', short: 'Sounds', icon: 'sounds', order: 20, open, help: `${library().length} sounds. Say what you look for ("a darker 808 that fits this kick"), point at a result or tap it to hear it in the song, then "Use it", or "Add" for a new instrument. It is in the song at once, and Undo takes it back. Notes and accents stay. Shape, above the list, makes the sound brighter, longer, dirtier or wider. Your own sound files can be added at the end of the list or dropped on it.` });
   app.keys.push(e => { if (e.key !== 'Escape' || !(on?.id || waiting)) return false; end(); return true; });
+  app.sounds.add = async (files, told) => { const r = await addFiles(files, () => {}, new Set([...M.ownFiles(app.project).values(), ...M.roots(app.project)]), told); for (const s of r.added) app.record?.keep.fresh(`own:${s.id.slice(4)}`); return r; };
   app.sounds.look = w => find(w, { project: app.project, track: chosen().track, local: true, star: id => app.sounds.shelf.starred(id), taste, limit: 1000 });
   app.sounds.fresh = () => { if (!on) search(); };
   app.sounds.choose = () => { app.shell.show('sounds'); ui?.files.click(); };

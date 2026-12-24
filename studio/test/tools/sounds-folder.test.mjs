@@ -6,7 +6,7 @@ import * as S from '../../src/sounds/index.js';
 import { find } from '../../src/sounds/find.js';
 import { keepFiles } from '../../src/sounds/library.js';
 import { pcm } from '../../src/sounds/folder/pcm.js';
-import { fold, idOf, namedKind, telling, wordsIn } from '../../src/sounds/folder/words.js';
+import { alike, fold, idOf, namedKind, telling, wordsIn } from '../../src/sounds/folder/words.js';
 import { fromFiles, isSoundFile } from '../../src/sounds/folder/source.js';
 
 const file = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))); S.load(file('../../src/sounds/library.json')); const one = M.prepare(file('../../songs/w01.json'));
@@ -19,7 +19,7 @@ test('WAV files of every kind are read as numbers, others are left to the browse
   assert.equal(pcm(new ArrayBuffer(10)), null); assert.equal(pcm(Buffer.from('ID3 something that is no wave file at all, longer than forty-four').buffer), null); assert.equal(pcm(wave(x), 0.001).channels, null); const cut = wave(x).slice(0, 200); assert.ok(pcm(cut).channels[0].length < 100);
 });
 test('the kind by the name, else by the nearest folder that says one', () => {
-  for (const [path, kind] of [['Drums/Kicks/Tight 04.wav', 'kick'], ['Snares/808 snare 2.wav', 'snare'], ['Kit A/HiHat_Closed_01.wav', 'hat'], ['Bass/808/Deep_C.wav', '808'], ['Loops/Chords_120bpm_Am.wav', 'loop'], ['Drum Loops/Top 3.wav', 'loop'], ['Kicks/Clap one.wav', 'clap'], ['Misc/zz01.wav', 'sample']]) assert.equal(namedKind(path), kind, path); assert.match(telling('Drums/Kicks/Tight 04.wav'), /^Kicks /);
+  for (const [path, kind] of [['Drums/Kicks/Tight 04.wav', 'kick'], ['Snares/808 snare 2.wav', 'snare'], ['Kit A/HiHat_Closed_01.wav', 'hat'], ['Bass/808/Deep_C.wav', '808'], ['Loops/Chords_120bpm_Am.wav', 'loop'], ['Drum Loops/Top 3.wav', 'loop'], ['Kicks/Clap one.wav', 'clap'], ['Hat_Open_01.wav', 'open hat'], ['OH 3.wav', 'open hat'], ['BD02.wav', 'kick'], ['SD_tight.wav', 'snare'], ['HH closed 1.wav', 'hat'], ['CP.wav', 'clap'], ['Dark Pad oh so soft.wav', 'pad'], ['Misc/zz01.wav', 'sample']]) assert.equal(namedKind(path), kind, path); assert.match(telling('Drums/Kicks/Tight 04.wav'), /^Kicks /);
   assert.deepEqual(wordsIn('My Samples', 'Zenhiser/Kicks/Tight_04.wav').filter(w => ['samples', 'zenhiser', 'kicks', 'tight', '04'].includes(w)).length, 5); assert.equal(idOf('a', 'b/c.wav'), idOf('a', 'b/c.wav')); assert.notEqual(idOf('a', 'b/c.wav'), idOf('a', 'b/d.wav')); assert.match(idOf('ä', 'ö.wav'), /^file-\w+$/); const ids = new Set(Array.from({ length: 50000 }, (_, i) => idOf('Samples', `Pack ${i % 40}/Kick ${i}.wav`))); assert.equal(ids.size, 50000);
 });
 test('what is no sound, or hidden, is passed over', async () => { const f = p => ({ webkitRelativePath: `Pack/${p}`, name: p.split('/').at(-1), size: 9, lastModified: 1 }), s = fromFiles(['a.wav', 'b/c.MP3', '.DS_Store', '._a.wav', '__MACOSX/a.wav', 'read me.txt', 'b/.hidden/d.wav'].map(f)), l = []; for await (const x of s.list()) l.push(x.path); assert.equal(s.name, 'Pack'); assert.deepEqual(l, ['a.wav', 'b/c.MP3']); assert.ok(isSoundFile('x/y.aiff')); });
@@ -36,3 +36,5 @@ test('names in any letters, and names that are wishes elsewhere', () => {
   const like = S.get('snare-909') || S.library().find(s => s.kind === 'snare'), make = path => ({ ...like, id: idOf('Pack', path), name: path.split('/').at(-1).slice(0, -4), kind: namedKind(path), tags: wordsIn('Pack', path), file: { folder: 'Pack', path } }), l = ['Snares/Tight.wav', 'Snares/Deep.wav', 'Fl\u00f6ten/H\u00fcpfer.wav', 'Fx/gr\u00f6\u00dfe.wav', '\u0411\u0438\u0442\u044b/\u0423\u0434\u0430\u0440.wav', 'Snares/Plain 1.wav'].map(make); keepFiles(l); const top = (w, o = {}) => find(w, { project: one, local: true, folder: true, limit: 50, ...o });
   for (const [w, i] of [['tight', 0], ['deep', 1], ['hupfer', 2], ['h\u00fcpfer', 2], ['gr\u00f6\u00dfe', 3], ['\u0443\u0434\u0430\u0440', 4]]) { const r = top(w); assert.equal(r[0]?.sound.id, l[i].id, w); assert.deepEqual(r.unknown, [], w); } assert.equal(top('\u0443\u0434\u0430\u0440').length, 1); assert.equal(top('\u043d\u0435\u0442').length, 0); assert.equal(fold('Gr\u00f6\u00dfe'), 'Grosse'); keepFiles([]);
 });
+
+test('a path another program wrote down finds the file with the most folders in common', () => { const p = 'D:\\\\Samples\\\\Pack A\\\\Kicks\\\\808 Kick.wav'; assert.equal(alike(p, 'My Samples/Pack A/Kicks/808 kick.WAV'), 3); assert.equal(alike(p, 'My Samples/Pack B/Kicks/808 Kick.wav'), 2); assert.equal(alike(p, 'My Samples/Pack A/Kicks/808 Kick 2.wav'), 0); assert.equal(namedKind('%FLStudioFactoryData%/Data/Patches/Packs/Drums/Kicks/808 Kick.wav'), 'kick'); });
