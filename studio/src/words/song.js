@@ -1,9 +1,11 @@
 import { linesOf } from '../score.js';
+import { kindAt } from '../brain/facts.js';
 import { beats, fit, sectionOf } from './fit.js';
 import { rhymeOf, spoken, vowelOf } from './sound.js';
 
 const EPS = 1e-3, plain = s => s.toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim(), bare = s => s.replace(/\s*\(.*?\)/g, '').trim();
-export const roleOf = s => s.hook ? 'hook' : /^pre\b|^pre-|build/i.test(s.name) ? 'pre' : /chorus|hook|refrain|drop/i.test(s.name) ? 'hook' : /verse/i.test(s.name) ? 'verse' : /bridge|middle/i.test(s.name) ? 'bridge' : /intro|outro|break|solo|end/i.test(s.name) ? 'none' : 'other';
+/** what a section is for the words: hook, pre, verse, bridge, other; none: it stays without */
+export const roleOf = (p, i) => { const k = kindAt(p, i); return ['hook', 'pre', 'verse', 'bridge', 'other'].includes(k) ? k : 'none'; };
 const sameTune = (a, b) => a.length === b.length && a.every((l, i) => l.syl.length === b[i].syl.length);
 /** which lines rhyme: neighbours where they are alike in length, else every second one. x: free */
 export function rhymes(counts) {
@@ -23,7 +25,7 @@ const TASK = {
 };
 /** what has to be written, in the order in which it is thought of: [{id, name, role, task, section, lines: [{line, n, beat, fixed}], scheme}]. Sections that sing the words of another one are left to `lay` */
 export function planOf(p, track) {
-  const all = linesOf(p, 0, Infinity, { track, tune: true }).filter(l => l.syl.length > 1 || l.text), of = p.sections.map((_, i) => all.filter(l => sectionOf(p, l) === i)), roles = p.sections.map(roleOf), sung = i => of[i].length > 0 && roles[i] !== 'none'; if (!roles.includes('hook')) { const i = p.sections.map((s, k) => k).filter(sung).sort((a, b) => of[b].length - of[a].length || a - b)[0]; if (i !== undefined) roles[i] = 'hook'; else if (of.some(l => l.length)) roles[of.findIndex(l => l.length)] = 'hook'; }
+  const all = linesOf(p, 0, Infinity, { track, tune: true }).filter(l => l.syl.length > 1 || l.text), of = p.sections.map((_, i) => all.filter(l => sectionOf(p, l) === i)), roles = p.sections.map((_, i) => roleOf(p, i)), sung = i => of[i].length > 0 && roles[i] !== 'none'; if (!roles.includes('hook')) { const i = p.sections.map((s, k) => k).filter(sung).sort((a, b) => of[b].length - of[a].length || a - b)[0]; if (i !== undefined) roles[i] = 'hook'; else if (of.some(l => l.length)) roles[of.findIndex(l => l.length)] = 'hook'; }
   const all_ = p.sections.map((_, i) => i).filter(i => roles[i] === 'hook' && of[i].length), full = i => of[i].length * 2 > of[all_[0]].length, end = all_.findLastIndex(full), hooks = all_.slice(0, end + 1), tags = all_.slice(end + 1), pres = p.sections.map((_, i) => i).filter(i => roles[i] === 'pre' && of[i].length), slots = [], add = (i, id, role, task, also = []) => slots.push({ id, name: bare(p.sections[i].name), role, task: TASK[task], section: i, also, lines: of[i].map(line => ({ line, n: line.syl.length, beat: signs(p, line), fixed: line.text || null })), scheme: rhymes(of[i].map(l => l.syl.length)) });
   if (hooks.length) add(hooks[0], 'HOOK', 'hook', 'hook', hooks.slice(1, hooks.length > 1 ? -1 : undefined)); let verse = 0, other = 0; p.sections.forEach((s, i) => { if (!of[i].length) return; if (roles[i] === 'verse') { verse++; add(i, `VERSE ${verse}`, 'verse', `verse${Math.min(verse, 3)}`); } else if (roles[i] === 'bridge') add(i, `BRIDGE${slots.some(x => x.role === 'bridge') ? ` ${i}` : ''}`, 'bridge', 'bridge'); else if (roles[i] === 'other') add(i, `PART ${++other}`, 'other', other === 1 && !verse ? 'verse1' : 'other'); });
   if (pres.length) { const same = pres.slice(1).filter(i => sameTune(of[i], of[pres[0]])); add(pres[0], 'PRE', 'pre', 'pre', same); pres.slice(1).filter(i => !same.includes(i)).forEach((i, k) => add(i, `PRE ${k + 2}`, 'pre', 'pre')); } if (hooks.length > 1) add(hooks.at(-1), 'LAST HOOK', 'last', 'last'); tags.forEach((i, k) => add(i, k ? `TAG ${k + 1}` : 'TAG', 'tag', 'tag'));

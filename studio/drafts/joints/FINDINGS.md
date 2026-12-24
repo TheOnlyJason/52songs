@@ -48,20 +48,6 @@ loses or changes work; feed
 
 **Repair.** Pass w, br and sp through in both places. Tried in a copy: 16 of 16 kept styles have the words, and the feed tests pass.
 
-### words-4: A verse by Claude is thrown away when anything in the song changed while it was being written.
-
-loses or changes work; words
-
-**The person.** Presses "Write a verse", is told it can take a minute, and turns the bass down meanwhile. The answer comes and is dropped. They have to ask, wait and pay again.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p6.cjs
-
-**Seen.** After moving only the bass volume: "asked Claude 1 time; the page says: The song changed while Claude was writing. Ask again for the new one.", Verse 1 still "DUM da da da ...", no change waiting. After a word typed in the chorus: no verse either. With nothing changed: "Verse 1 has words from Claude".
-
-**Cause.** words/sheet.js:170: `if (this.p !== p) return app.say(...)`. Any edit at all makes a new project. The Claude panel puts its answer on top of the song as it is by then.
-
-**Repair.** Lay the answer onto the song as it is when it arrives: take the lines of that section again (found by section number and copy) and put line after line onto them. Say "changed meanwhile" only when the section is gone.
-
 ### words-5: Tab ("Same in bar 10") wipes the words of the bar it repeats the edit in; "Other chords in the bridge" wipes those of the bridge.
 
 loses or changes work; ghost
@@ -122,48 +108,6 @@ a dead end or a wrong promise; clip
 
 **Repair.** Keep muted blocks that have words in lay(), and read words through awake() from sing/lines.js in voiceOf and phrases. Tried in a copy: all three kinds show the four lines, and the clip tests pass.
 
-### words-9: Words shows a section that was sung as empty, and "Copy the text" leaves it out.
-
-a dead end or a wrong promise; words
-
-**The person.** Sings Chorus 1 and keeps it. In Words the chorus now reads "Nothing is sung here. Add a line". Whoever wants to mend a word there types the line again and gets a synth under the own voice.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p3.cjs pop (picture p3-2-words.png). In Node: aa1.mjs (the line typed again).
-
-**Seen.** Before: Chorus 1 with its four lines. After Keep: Chorus 1 ["Nothing is sung here. Add a line"], and the copied text begins with "Chorus 2". aa1: "after typing the line again: the synth plays 5 notes under the recorded voice".
-
-**Cause.** linesOf reads sounding(), which leaves out muted blocks (score.js:44, 204). words/sheet.js:32 and app.words.lines take that as it is. Only sing/lines.js:13 (awake) knows that the words of the silenced tune still count.
-
-**Repair.** Put the rule of awake() into all() in score.js, so every reader has it. Tried in a copy: Words shows all four lines, a word changed there also goes to Chorus 2, the tune stays silent, and the words tests pass.
-
-### words-10: Words typed into the first hook do not reach the last hook, and the clip often takes just that one and has no words.
-
-a dead end or a wrong promise; words
-
-**The person.** Builds an R&B song, writes the whole chorus in Chorus 1 and reads "Also sung in Chorus 2". Chorus 3 stays "DUM da da DUM". The clip opens on Chorus 3 without a word. It is the same when the words were there before the song was built.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p1.cjs rnb (pictures p1-rnb-words-last.png, p1-rnb-clip.png); other order: p13.cjs rnb. Counts in Node: a5.mjs, g1.mjs.
-
-**Seen.** p1: Chorus 3 ["DUM da da DUM da DUM da da DUM",...]; Clip: section 'Chorus 3', lines [], "A new hook of mine." a5: "48 songs. The last hook: all lines have words in 0, some in 22, none in 26. Songs in which a line with exactly the same notes stays without words: 38. Clips without any word: 19". g1: in house, pop punk and drum and bass only the first typed line reaches the second round of the hook.
-
-**Cause.** words/fit.js:110: isSame wants the same loop. The last hook has a loop of its own (the style's part for the last time). Where a block of the hook is cut, the first typed line also splits the loops apart, so the next lines no longer find each other.
-
-**Repair.** Compare lines by their notes (time from the start of the line, pitch, length), not by loop. Tried in a copy: 38 becomes 0, last hooks without any word 26 becomes 8, clips without words 19 becomes 1, and the words tests pass. For last lines with other notes, lay the line of the same place in the round with fit().
-
-### words-12: Words does not find a tune that was hummed into an empty song: "No tune yet".
-
-a dead end or a wrong promise; words
-
-**The person.** New song, Empty, "Hum a tune": 16 notes land on a Piano. In Words the button of the singer is grey and says "No tune yet", and the page offers to write a line and get three other tunes for it. In the simulated built song Words finds nobody either.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p18.cjs (picture p18-1.png). In Node, also after building: y1.mjs.
-
-**Seen.** "16 notes from what you hummed", instruments "Drums (drums), Piano (chords)". Words: { sung: 'No tune yet', off: true, first: 'Write the first line below. Three tunes for it come with it.' }. At the same moment Next offers "Finish the melody", the Brain says "Piano=lead" (y1), and Sing it knows the tune with its 16 notes.
-
-**Cause.** words/sheet.js:27-31: singer takes only instruments with words, with the role vocal or lead, or with a name like "melody". record/hum.js adds a Piano, whose role is chords. sheet.js:40 switches the button off when nobody is found. The only way round is "Write words" in the menu of a note.
-
-**Repair.** As a last step in singer, ask voiceOf of sing/lines.js over the whole song (it finds the piano), and never switch the button off while an instrument has notes.
-
 ### words-13: A chosen clip stays at its old bars when sections are copied, moved or removed, and still carries the name of the chorus.
 
 a dead end or a wrong promise; clip
@@ -210,7 +154,7 @@ tried-repairs.diff in the same folder holds the small changes I tried in a copy 
 ### words: not reached
 
 Smaller faults, each seen in a run, that did not fit into the 14:
-- "Kind of section: Chorus" is known to Five tunes, but not to the clip and Words. The clip took "Part 1" instead of the section that was just called the chorus (p12.cjs, r1.mjs; clip/stretch.js:44, words/fit.js:110).
+- "Kind of section: Chorus" is known to Five tunes and Words, but not to the clip. The clip took "Part 1" instead of the section that was just called the chorus (p12.cjs, r1.mjs; clip/stretch.js:44).
 - The clip's best first line, the line sung just before the hook, never comes in songs of one's own, because only the role vocal counts (q1.mjs, clip/say.js:7).
 - After "Again" in Sing it, the second Undo leaves a chorus with neither voice nor tune; the third brings the first take back (p10.cjs twice).
 - Words and Sing it show "Fiftythree!" and "fiftytwo"; the clip writes "fifty-two".

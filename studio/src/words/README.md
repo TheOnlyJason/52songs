@@ -8,6 +8,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 | `sound.js` | syllables, stress, rhymes; pure. `learn(table)` makes it better, the rules alone find 97 % of the counts |
 | `odd.js` `table.txt` | words that mislead the rules; 11,000 common words by rhyme. Written by `tools/studio_words.mjs`, sources in `CREDITS.txt` |
 | `fit.js` | words onto a tune: `fit` one line, `lay` it in all places that sing it, `verse` for a stretch, `mark` where a line begins; pure |
+| `keep.js` | words that outlive a change of the tune; pure |
 | `tunes.js` | three tunes for words that have none; pure |
 | `song.js` | the words of a whole song: what has to be written (`planOf`), the question, reading the answer while it comes, `faults`; pure |
 | `whole.js` | the card above the sheet, the parts to choose from |
@@ -20,13 +21,17 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
   - `syl`: `[{t, l, n, w, join, i, m, all, held}]`, beats of the song. `w` has no hyphen; `join`: the word goes on in the next one; `l` lasts to the end of the last note that holds the syllable; `all`: its notes (`sounding()`), `held`: where the notes begin that go on with it.
   - `words`: `[{text, from, to, syl: [numbers]}]`. `text`: the line in normal spelling, with its commas.
   - All instruments that sing are in it. `track` limits it to one; with `tune: true` lines without words are there, too, and so are notes without a word (`w: ''`).
-  - A tune that was silenced because somebody has sung over it still carries the words: such lines have `guide: true`. One rule for all (`awake` in `score.js`): a recorded voice covers most of the block, and the instrument plays nothing else there. Whether the recording itself is muted makes no difference.
+  - A tune that was silenced because somebody has sung over it still carries the words: such lines have `guide: true`. One rule for all (`awake` in `score.js`): a recorded voice covers most of the block, and the instrument plays nothing else there. Whether the recording itself is muted makes no difference. An instrument with words, or the voice, that is muted as a whole counts, too: people mute the guide to sing.
   - It is kept for each version of a project, so asking in every frame is cheap.
 - `app.words.lines(from, to)`: the same for the open song. `app.words.at(beat)` -> `{line, syl, word, next}` or null: what is sung there, for a screen to sing from. `next` is the line to show beneath.
 - `app.words.show({section | line: {track, from}, write})` opens the page there.
 - `lay(project, line, text, {way, where})` -> `{project, fit, at, twins}`, `told(fit)` says what happened. `line` comes from `linesOf(..., {tune: true})`.
 - `spoken(text)` -> `[{w, join, heavy}]`, one for each note; `split(word)`; `rhymeOf(text)`.
 - MIDI and Sonic Pi exports read `w` as before.
+
+- **After a tool has changed a tune**: `keepWords(before, after, {track?, to?})` in `keep.js` -> `{project, laid: [texts], lost: [{section, text}]}`. It puts the words onto the new tune, section by section, with the same fitting as typed words. Words that are there stay, new ones too; half a line is made whole. A section that is new takes the words of one with the same name; a hook or pre-chorus those of the first of its kind. `to`: another instrument plays the tune now. Say `lost` to the person.
+- **In the tests of every tool**: `wordsKept(before, after)`, and `wordsLost` for the lines: sung lines that are gone in sections that are still there.
+- `whereNow(before, after, i)` -> `{i, by}` or null: where a section is by now.
 
 ## Fields on a note
 
@@ -40,7 +45,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - Too many: notes are split where they are long, not the highest one, strong syllables on strong beats. Too few: syllables are held, best at the end, not across a rest. "Another way" goes through the others: sung on behind the last note; only the last one held; notes left out (never the first or the highest).
 - Below 0.11 s for a syllable the line is called too full. It is sung all the same.
 - Hyphens that were typed win. Strokes and dashes that stand alone are no syllables. Numbers are counted as they are said.
-- Where it goes: words of a hook or pre-chorus go to all sections of that kind that sing the same there, words of other sections stay where they were typed. "Only here" and "In Verse 2, too" turn that round, in the same step for Undo.
+- Where it goes: words of a hook or pre-chorus go to all sections of that kind (`kindAt` in `brain/facts.js`: what the person said counts before the name) that have the same tune and the same words there, in whatever loop or key, and to the same place of a hook that is played a little differently (up to three notes); words of other sections stay where they were typed. "Only here" and "In Verse 2, too" turn that round, in the same step for Undo.
 - Loops: when all places get the new words, the loop itself changes. Otherwise the others keep the old one.
 - Stress: when the beat falls on a word or syllable that nobody leans on ("cor-NER"), the line says so. Quiet on both finished songs.
 - Edits are `quiet`: the page tells itself where else the words went. The general message "Changed in all places" would offer to undo more than the last line.
@@ -52,7 +57,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 ## The words of a whole song
 
 - One sentence of the person, one question. `planOf` groups the sections: a hook that comes back unchanged is written once, the last hook, verses and bridge each on their own, pre-choruses once where their tunes are alike. Intro, outro and breaks stay without words. Lines the person wrote are given as fixed and never overwritten.
-- The answer is text with `[HOOK]`, `[VERSE 1]` ..., so that a part is in the song as soon as the next one begins. Every time the song is put together anew from the song before (`built()`), so parts can be left out, turned and written again in any order, and all of it is one step for Undo. When the person changes something else, that ends: the words stay, the choices go. It does not go through `app.takes`, because a take shows whole versions and this is chosen part by part.
+- The answer is text with `[HOOK]`, `[VERSE 1]` ..., so that a part is in the song as soon as the next one begins. Every time the song is put together anew from the song before (`built()`), so parts can be left out, turned and written again in any order, and all of it is one step for Undo. When the person changes something else, also while Claude is writing, the words that are in the song stay in it (`rebase`), what still comes is laid onto the song as it is by then, found by its sections, and that is a step of its own; of the choices "Another way" stays. It does not go through `app.takes`, because a take shows whole versions and this is chosen part by part.
 - `faults` finds what a singer or a listener stumbles over: count, beat on the wrong syllable, a closed vowel on a long last note, no rhyme where the plan has one, worn rhymes and pictures, fillers, lines sung before. It is shown under the line; "Read it once more and mend it" (`mending`) is one more question, only when the person wants it: Claude gets this list and reads the text as a first-time listener, for what no rule finds (a line that is no longer true when its part comes back). A new line that sings worse is not taken.
 - What the rules in `WAY` are for was learned from blind readers who got only the words. First version: stories were told back alike by three of three, but one lyric was a puzzle (who has which key, what time it is). Since then: one plain idea with one turn, nothing named before it is known, the hook true at each place it comes back.
 - A short call after the last full chorus ("Once more") is a part of its own, `[TAG]`: the last hook is the last full one.
