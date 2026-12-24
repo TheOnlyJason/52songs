@@ -1,0 +1,19 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Tape, straighten } from '../../src/record/tape.js';
+const voice = (n, rate) => { let r = 7; const x = new Float32Array(n), hiss = () => (r = r * 16807 % 2147483647) / 2147483647 - 0.5; for (let i = 0; i < n; i++) { const t = i / rate, word = Math.max(0, Math.sin(2 * Math.PI * 1.3 * t)); x[i] = word * (0.3 * Math.sin(2 * Math.PI * (200 + 40 * Math.sin(t)) * t) + 0.1 * Math.sin(2 * Math.PI * 1700 * t)) + 0.01 * hiss(); } return x; };
+/** the browser's store: 20 ms late; a stop at `stall` drops 70 ms of it for good. The track has it all, in pieces of 10 ms, each up to 2 ms late */
+const run = ({ rate = 48000, own = 48000, secs = 6, stall = 3, gone = 0.07, hole = 0, late = () => 0 }) => {
+  const src = voice(secs * own, own), at = t => { const q = t * own, i = Math.floor(q), f = q - i; return i < 0 || i + 1 >= src.length ? 0 : src[i] * (1 - f) + src[i + 1] * f; }, out = [], tape = new Tape(rate, p => out.push(p)), piece = own / 100, events = [];
+  for (let i = 0; i < secs * 100; i++) { if (hole && i / 100 >= stall && i / 100 < stall + hole) continue; events.push([i / 100 + 0.01 + late(i / 100), () => tape.hear(i / 100 + late(i / 100), own, [src.slice(i * piece, (i + 1) * piece)])]); }
+  for (let f = 0; f + 4096 <= secs * rate; f += 4096) { const x = Float32Array.from({ length: 4096 }, (_, i) => { const t = (f + i) / rate - 0.02; return t < stall ? at(t) : t < stall + gone ? 0 : at(t + gone); }); events.push([(f + 4096) / rate, () => tape.part({ frame: f, wall: 0, mic: [x] })]); }
+  events.sort((a, b) => a[0] - b[0]).forEach(e => e[1]()); tape.stop(); const end = out.at(-1).frame + out.at(-1).mic[0].length, all = new Float32Array(end); let next = 0; for (const p of out) { assert.equal(p.frame, next, 'no hole and nothing twice'); next += p.mic[0].length; all.set(p.mic[0], p.frame); }
+  const off = (a, b) => { let e = 0, s = 0; for (let i = Math.round(a * rate); i < b * rate; i++) { const v = at(i / rate - 0.02); e += (all[i] - v) ** 2; s += v * v; } return e / s; }; return { tape, all, off };
+};
+test('what the browser dropped is put back, and the rest stays on its place', () => { const { off, tape } = run({}); assert.ok(off(0.2, 5.8) < 1e-6, String(off(0.2, 5.8))); assert.equal(tape.lost.length, 0); assert.ok(Math.abs(tape.way - 0.02) < 0.002, String(tape.way)); });
+test('also with a microphone of another rate', () => { const { off } = run({ rate: 44100 }); assert.ok(off(0.2, 5.8) < 0.02, String(off(0.2, 5.8))); });
+test('a recording without a hiccup stays as the worklet gave it', () => { const { tape, off } = run({ gone: 0 }); assert.equal(tape.from, null); assert.ok(off(0.2, 5.8) < 1e-9); });
+test('what the device itself lost is silent, and said', () => { const { tape, off } = run({ hole: 0.2, gone: 0 }); assert.equal(tape.lost.length, 1); assert.ok(Math.abs(tape.lost[0].n / 48000 - 0.2) < 0.003); assert.ok(off(3.3, 5.8) < 1e-6, String(off(3.3, 5.8))); });
+test('pieces that only come late are no loss', () => { const { tape, off } = run({ gone: 0, late: t => t > 3 && t < 3.2 ? 3.2 - t : (t * 700) % 1 * 0.003 }); assert.equal(tape.lost.length, 0); assert.ok(off(0.2, 5.8) < 1e-6); });
+test('no track any more: everything is still handed on', () => { const out = [], tape = new Tape(48000, p => out.push(p)); for (let i = 0; i < 5; i++) tape.part({ frame: i * 4096, wall: 0, mic: [new Float32Array(4096)] }); tape.stop(); assert.equal(out.length, 5); });
+test('samples that the sound card did not count', () => {
+  const parts = Array.from({ length: 60 }, (_, i) => ({ frame: i * 4096, wall: 1000 + (i % 7) * 3 + (i >= 30 ? 90 : 0) + (i === 12 ? 300 : 0), mic: [new Float32Array(4096)] })), lost = straighten(parts, 48000); assert.equal(lost.length, 1); assert.ok(Math.abs(lost[0].n - 4320) < 200, String(lost[0].n)); assert.ok(Math.abs(parts[40].frame - 40 * 4096 - 4320) < 200); assert.equal(parts[12].frame, 12 * 4096);
+});
