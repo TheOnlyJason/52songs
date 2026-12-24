@@ -4,6 +4,8 @@
 // `paint(g)` draws the still picture (grid, blocks), `front(g)` what moves every frame (playhead, things being dragged).
 // The strip `gutter` px wide on the left and `top` px high at the top do not scroll with the content.
 
+import { CMD } from './ui.js';
+
 export class View {
   constructor(host, app, { gutter = 0, top = 0, bottom = 0, label = '' } = {}) {
     Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, slow: 1, drag: null, dirty: true, touched: 0, away: false, place: null, layers: [] });
@@ -144,7 +146,8 @@ export class View {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { clearTimeout(long); down = null; this.stop(); });
     el.addEventListener('pointerleave', () => { if (!down) this.over_?.(null, null); });
-    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; clearTimeout(long); down = null; this.stop(); const p = this.local(e); this.pass('menu', this.at(p), p); });
+    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; clearTimeout(long); down = null; this.stop(); const p = this.local(e); if (CMD === 'Cmd') p.ctrl = e.metaKey;   // on a Mac Ctrl and click is the right button itself
+      this.pass('menu', this.at(p), p); });
     this.scroll.addEventListener('contextmenu', e => { if (e.target === this.scroll) { e.preventDefault(); this.menuKey(); } });
     // one finger scrolls unless it is on something that can be grabbed, or has lifted it by a long touch; two fingers zoom and scroll
     const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => this.local({ clientX: (t[0].clientX + t[1].clientX) / 2, clientY: (t[0].clientY + t[1].clientY) / 2 });

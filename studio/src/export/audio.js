@@ -47,9 +47,10 @@ export const tagOf = (p, title) => `${title} - ${Math.round(p.bpm * 100) / 100} 
  * `together`: how many instruments are computed at once. The browser keeps the whole length of all of them in memory, so a phone takes fewer and longer.
  */
 export async function stems(p, { bits = 24, together = 4, drums = false, only = null, title = 'Song', keep = x => x, onProgress = () => {}, signal } = {}) {
-  const { list, apart, exact } = parts(p, { drums, only }), files = [], names = new Set(['Whole song']), fall = curve(p, 'mix'), all = LEVEL * (p.mix?.vol ?? 1), tag = tagOf(p, title), length = Math.round((lengthOf(p) * 60 / p.bpm + 2) * 44100); let about, end, over = 0, done = 0;
+  const { list, apart, exact } = parts(p, { drums, only }), files = [], names = new Set(['whole song']), fall = curve(p, 'mix'), all = LEVEL * (p.mix?.vol ?? 1), tag = tagOf(p, title), length = Math.round((lengthOf(p) * 60 / p.bpm + 2) * 44100); let about, end, over = 0, done = 0;
   if (sizeOf(p, list.length + 1, bits) > 4.2e9) throw new Error(`together they are larger than a zip file can be. ${bits > 16 ? 'Take 16 bit, or mute' : 'Mute'} some instruments and make the files in two goes`);
-  const unique = n => { const plain = plainName(n, 'Instrument'); let s = plain; for (let i = 2; names.has(s); i++) s = `${plain} ${i}`; names.add(s); return s; }; for (const t of list) t.file = `${tag} - ${unique(t.file || t.name)}.wav`;
+  // Windows and macOS take "Guitar" and "guitar" for one file
+  const unique = n => { const plain = plainName(n, 'Instrument'); let s = plain; for (let i = 2; names.has(s.toLowerCase()); i++) s = `${plain} ${i}`; names.add(s.toLowerCase()); return s; }; for (const t of list) t.file = `${tag} - ${unique(t.file || t.name)}.wav`;
   const goes = [], fill = (l, q) => { for (let i = 0; i < l.length; i += together) { const own = l.slice(i, i + together); goes.push([own, q(own)]); } }; fill(list.filter(t => t.of === 'song'), () => p); if (!goes.length && !only) goes.push([[], p]); fill(list.filter(t => t.of === 'apart'), own => bare(apart, own.map(t => t.id)));
   for (const [own, q] of goes) {
     const got = await renderParts(q, { from: 0, tracks: own.map(t => t.id), tail: 6, signal, onProgress: x => onProgress((done + x) / goes.length) });

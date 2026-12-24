@@ -9,3 +9,6 @@ test('a part that somebody has named keeps its name; a finished song keeps its o
   const mine = { ...one, sections: one.sections.map(s => ({ ...s, name: 'Kitchen' })) }; let p = kind(mine, 0, 'hook'); assert.equal(names(p), 'Kitchen'); assert.ok(p.sections[0].hook); p = again(again(p, 0), 0); assert.equal(names(p), 'Kitchen, Kitchen (2), Kitchen (3)');
   const week = { ...one, week: '01' }; assert.deepEqual(calledKind(week, 0, 'intro').sections, setKind(week, 0, 'intro').sections);
 });
+test('a copy of a copy is what the person said of that copy, not what the first of them all is', () => {
+  let p = kind(again(kind({ ...one, sections: one.sections.map(s => ({ ...s, name: 'Part 1' })) }, 0, 'intro'), 0), 1, 'hook', 'Drop'); p = again(again(p, 1), 1); assert.equal(names(p), 'Intro 1, Drop 1, Drop 2, Drop 3'); assert.deepEqual(facts(p).sections.map(s => s.kind), ['intro', 'hook', 'hook', 'hook']); assert.match(sized(p), /, three drops$/);
+});

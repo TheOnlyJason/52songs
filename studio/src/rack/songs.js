@@ -65,7 +65,13 @@ export class Songs {
     const from = week === this.app.state.week ? this.app.project : await this.store.load(week); if (!from) return say('This song could not be loaded. Is the connection working?'); const made = beat => likeSong(from, { week: id, title: name, beat }), id = newId(), name = this.free(`Like ${title}`.slice(0, 56)), drums = made(true).clips.length > 0; await this.start(made(false));
     say(`${name}: the same instruments, still without notes`, drums && { label: 'Put its beat in', run: () => this.app.state.week === id && this.app.edit(`beat of ${title}`, p => { const b = made(true); return p.patterns.length || b.patterns.some(q => !p.tracks.some(t => t.id === q.track)) ? p : { ...p, patterns: b.patterns, clips: b.clips }; }) }, 12000);
   }
-  async copy() { if (this.store.foreign(this.app.state.week)) await Promise.all([...M.ownFiles(this.app.project).values()].map(src => blobs.hold(src))); const p = this.app.project, title = this.free(`${p.title.replace(/ \(copy\)( \d+)?$/, '').slice(0, 48).trim()} (copy)`), week = newId(); await this.start({ ...M.pack(p), week, src: week, title }); say(`This is ${title}. The song before is in the menu.`); }
+  async copy() {
+    if (this.store.foreign(this.app.state.week)) {
+      const from = this.app.state.week, files = [...new Set(M.ownFiles(this.app.project).values())]; if (files.length) say('Taking the recordings of the song along.', null, 0); const held = await Promise.all(files.map(src => blobs.hold(src))); if (this.app.state.week !== from) return;
+      if (held.includes(false)) return say('A recording of this song has not arrived yet, so your own one would be without it. Is the connection working?', { label: 'Try again', run: () => this.copy() }, 0);
+    }
+    const p = this.app.project, title = this.free(`${p.title.replace(/ \(copy\)( \d+)?$/, '').slice(0, 48).trim()} (copy)`), week = newId(); await this.start({ ...M.pack(p), week, src: week, title }); say(`This is ${title}. The song before is in the menu.`);
+  }
   async remove() {
     const { week } = this.app.state, title = this.app.project.title; this.store.mark(week, M.pack(this.app.project), Date.now()); const s = this.all.find(k => k.week === week); if (s) Object.assign(s, { gone: Date.now(), title }); else this.all.push({ week, title, bpm: this.app.project.bpm, gone: Date.now() });
     this.unshare(week); const next = this.live[0]; await (next ? this.open(next.week) : this.fall()); say(`${title} deleted. It stays under Deleted songs.`, { label: 'Bring it back', run: () => this.restore({ week, title }) }, 9000);
