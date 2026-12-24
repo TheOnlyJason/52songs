@@ -7,6 +7,7 @@ import { apply } from '../ops.js';
 import { setSong } from '../model.js';
 import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
+import { chosen, continued, familyOf, knownOf, recordOf } from './songs.js';
 import { bring } from '../arrive.js';
 
 const ORDER = { look: 0, next: 1, is: 2 };
@@ -41,9 +42,11 @@ export class Brain {
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
-  /** The song before and the change, heard and compared before the person hears it: src/audition/README.md. */
   /** Hears the song as it is, so that a change to it is judged sooner. A phone and a browser that cannot listen are left alone. */
   prime(about) { const p = this.app.project; if (!p || matchMedia('(pointer: coarse) and (hover: none)').matches) return Promise.resolve(); return bring('audition/index.js').then(m => m.prime(p, { about })).catch(() => {}); }
+  /** What Claude should know about its own change before it speaks: README of src/audition, "For Claude". Empty where nobody can listen. */
+  async weighed(before, after, { wish, signal } = {}) { try { const { audition, forAnswer } = await bring('audition/index.js'); return forAnswer(await audition(before, after, { notes: this.notes, wish, repair: false, signal })); } catch { return []; } }
+  /** The song before and the change, heard and compared before the person hears it: src/audition/README.md. */
   async audition(before, after, more = {}) { const { audition } = await bring('audition/index.js'); return audition(before, after, { notes: this.notes, ...more }); }
   /** Worked out only when it is asked for: a second or less, but too long for every redraw. */
   mend(item, p = this.app.project) { return mend(p, item); }
@@ -62,12 +65,25 @@ export class Brain {
   forget(id, never = false) { this.diary.forget(id, never); }
   state(text) { this.diary.state(text); }
   taste(what) { return this.diary.taste(what); }
+  /** What a song is made of, in the words of choose(): for an option that is a whole song. */
+  traits(p = this.app.project) { const { w: _, at: __, ...t } = recordOf(p); return t; }
+  familyOf(track) { return familyOf(track); }
+  /** The one place that knows what was in their songs and what they keep: whoever chooses for them hands over options and gets them back, the best first. README, "Their last songs". */
+  choose(options, { open = false } = {}) { return chosen(this.diary.d, options, { but: open ? this.app.model.project?.week : null }); }
+  /** for Claude, five lines at most; '' while there is nothing to tell */
+  get known() { return knownOf(this.diary.d, this.app.model.project?.week); }
+  remember(p, byPage) { const { d } = this.diary, was = d.songs?.[p.week], now = continued(was, recordOf(p, Math.max(Date.now(), (was?.at || 0) + 1)), { byPage }), { at: _, n: __, ...a } = now, { at: ___, n: ____, ...b } = was || {}; if (JSON.stringify(a) !== JSON.stringify(b)) this.diary.change({ ...d, songs: { ...d.songs, [p.week]: now } }); }
   watch(app) {
+    let byPage = true, open = null, last = app.model.project; const whose = p => /^o/.test(p.week) && !app.store?.foreign?.(p.week) && p.patterns.reduce((n, q) => n + q.notes.length, 0) >= 16;
+    Promise.resolve(app.tools).then(() => app.takes?.on?.(() => {
+      const t = app.takes.open; if (t || !open) return void (open = t); const was = open, made = was.came?.[was.last + 1]; open = null; if (was.state === 'kept') byPage = true;
+      else if (was.state === 'back' && made) { const had = new Set(was.came[0].tracks.map(x => familyOf(x))), given = this.diary.d.songs?.[made.week]?.given || []; for (const f of new Set(made.tracks.map(x => familyOf(x)))) if (f && !had.has(f) && !given.includes(f)) this.learn('refuse', { what: f, tool: was.tool }); } clearTimeout(timer); timer = setTimeout(rest, this.pause);
+    }));
     const moved = new Map(); let timer = 0; const rest = () => {
-      const p = app.model.project; if (!p) return; const f = moved.size || /^o/.test(p.week) ? facts(p) : null; for (const [id, was] of moved) { const t = f.tracks.find(x => x.id === id), db = t && 20 * Math.log10(Math.max(t.vol, 0.001) / Math.max(was, 0.001)); if (t && Math.abs(db) >= 0.5) this.learn('level', { part: t.part, db: Math.max(Math.min(db, 24), -24) }); } moved.clear();
-      if (/^o/.test(p.week) && p.patterns.reduce((n, q) => n + q.notes.length, 0) >= 16) { const s = { week: p.week, bpm: p.bpm, key: p.key }, k = JSON.stringify(s); if (k !== this.known) { this.known = k; this.learn('song', s, { only: 'week' }); } }
+      const p = app.model.project; if (!p) return; if (!app.takes?.open && whose(p)) { this.remember(p, byPage); byPage = false; } const f = moved.size || /^o/.test(p.week) ? facts(p) : null; for (const [id, was] of moved) { const t = f.tracks.find(x => x.id === id), db = t && 20 * Math.log10(Math.max(t.vol, 0.001) / Math.max(was, 0.001)); if (t && Math.abs(db) >= 0.5) this.learn('level', { part: t.part, db: Math.max(Math.min(db, 24), -24) }); } moved.clear();
+      if (/^o/.test(p.week) && p.patterns.reduce((n, q) => n + q.notes.length, 0) >= 16) { const s = { week: p.week, bpm: p.bpm, key: p.key }, k = JSON.stringify(s); if (k !== this.counted) { this.counted = k; this.learn('song', s, { only: 'week' }); } }
     };
-    app.model.on(ch => { if (ch.kind === 'load' || ch.kind === 'replace' || ch.whole) moved.clear(); else if (ch.kind === 'edit' && ch.prev) for (const t of app.model.project.tracks) { const o = ch.prev.tracks.find(x => x.id === t.id); if (!o || o === t || (o.vol ?? 1) === (t.vol ?? 1)) continue; if (ch.quiet) moved.delete(t.id); else if (!moved.has(t.id)) moved.set(t.id, o.vol ?? 1); } clearTimeout(timer); timer = setTimeout(rest, this.pause); });
+    app.model.on(ch => { if (ch.kind === 'load') { if (last && last.week !== app.model.project.week && whose(last)) this.remember(last, byPage); byPage = !this.diary.d.songs?.[app.model.project.week]; } last = app.model.project; if (ch.kind === 'load' || ch.kind === 'replace' || ch.whole) moved.clear(); else if (ch.kind === 'edit' && ch.prev) for (const t of app.model.project.tracks) { const o = ch.prev.tracks.find(x => x.id === t.id); if (!o || o === t || (o.vol ?? 1) === (t.vol ?? 1)) continue; if (ch.quiet) moved.delete(t.id); else if (!moved.has(t.id)) moved.set(t.id, o.vol ?? 1); } clearTimeout(timer); timer = setTimeout(rest, this.pause); });
     app.on(what => { for (const k of ['snap', 'rsnap']) if (what.has(k) && !what.has('week') && app.state[k] !== 'auto') this.learn('grid', { grid: app.state[k], where: k === 'snap' ? 'song' : 'notes' }); });
   }
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }

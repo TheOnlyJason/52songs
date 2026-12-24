@@ -39,13 +39,13 @@ export async function prime(project, { about, signal, render } = {}) { const l =
 
 /**
  * Hears a change before the person does. README.md has the answer in full; null when nothing that sounds is different.
- * wish: what was asked for, in the person's words.
+ * wish: what was asked for, in the person's words. answered: Claude made the change and has heard it.
  */
-export async function audition(before, after, { wish = '', notes = [], repair = true, signal, render } = {}) {
+export async function audition(before, after, { wish = '', notes = [], repair = true, answered = false, signal, render } = {}) {
   const t0 = performance.now(), what = scope(before, after); if (!what) return null; render = await engine(render); let quit; const gone = signal && new Promise((_, no) => { quit = () => no(new DOMException('cancelled', 'AbortError')); if (signal.aborted) quit(); signal.addEventListener('abort', quit, { once: true }); }); gone?.catch(() => {});
   const listen = async () => {
     const { main, same, verse, verseWas } = what, some = !verse || verseWas ? lean(before, after, what) : null, old = [same, ...(verseWas ? [verseWas] : [])], fresh = [main, ...(verse ? [verse] : [])];
-    const [was, now] = await Promise.all([known(render, before, old, signal, Boolean(some)), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, notes, repair, a: was[0], verse: was[1] };
+    const [was, now] = await Promise.all([known(render, before, old, signal, Boolean(some)), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, notes, repair, answered, a: was[0], verse: was[1] };
     const r = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []), full = { ...r, project: r.done.length ? r.project : after, ...gather(after, r) }; full.late = question(full, after); return { ...full, ...told(full), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
   };
   // the worker keeps only so much: what it has let go in between is played once more
@@ -71,4 +71,9 @@ export function told(r) {
   const n = r.done.length, name = r.where.name, forClaude = report(r); if (r.silent) return { said: `Nothing plays in ${name} now.`, closing: `Nothing plays in ${name} now.`, forClaude };
   const { lift } = r.numbers, d = r.numbers.now.loud - r.numbers.before.loud, said = `Checked in ${name}: ${n ? `${n} thing${n > 1 ? 's' : ''} put right (${r.done.map(x => x.title).join('; ')})` : r.left.length ? 'nothing changed by itself' : r.where.isNew ? 'nothing is wrong' : 'nothing got worse'}.`;
   const closing = lift !== null && lift >= 1 ? `${name} is now ${Math.round(lift * 10) / 10} dB above the verse.` : r.where.isNew ? `${name} is new in the song.` : Math.abs(d) >= 0.7 ? `${name} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'softer'} than before.` : `${name} is as loud as before.`; return { said, closing, forClaude };
+}
+
+/** For Claude, before it speaks: what is worse than before and is not among what the chat measures itself (levels, the tune, the low end, rubs). [{key, in, text, plain, heavy}], as weigh() in src/chat has them */
+export function forAnswer(r) {
+  if (!r || r.silent) return []; const own = /^(low|tune|setting:|notes:|time:|mix:(masked|boomy|limiter))/; const { name } = r.where; return r.found.filter(x => !own.test(x.id)).slice(0, 4).map(x => { const lost = /^(gone|mix:lost)/.test(x.id), clash = x.id === 'mix:clash'; return { key: x.id, in: name, text: `${x.text}, in ${name} (bars ${r.where.bars.join('-')})`, plain: lost ? x.text.replace(/^Nobody can hear (.*)$/, 'nobody can hear $1') : clash ? x.text.replace(/ clash at .*$/, ' in each other’s way') : '', heavy: lost || clash }; });
 }
