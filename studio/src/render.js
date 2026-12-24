@@ -5,7 +5,7 @@ import { SHARED, Session, timeline } from './session.js';
 const RATE = 44100, LOADING = 12, LEAD = 0.1, TAIL = 1, wait = ms => new Promise(r => setTimeout(r, ms));
 const frame = s => Math.round(s * RATE / 128) * 128;
 /** An engine for making a file. Its clock is that of its sound context, not the computer's (clock-worklet.js); `time(seconds)` turns the one into the other */
-const engineIn = async (ctx, more) => { await ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url)); return Engine.create(ctx, more); };
+const engineIn = async (ctx, more) => { await ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url)); return Engine.create(ctx, { ...more, live: false }); };
 const time = s => 1.7e9 + 2208988800 + s;
 
 /**
