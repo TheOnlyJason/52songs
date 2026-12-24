@@ -8,7 +8,11 @@ let lib = { v: 0, bpm: 120, scale: {}, samples: {}, sounds: [] }, byId = new Map
 export const load = data => { lib = { bpm: 120, ...data }; byId = new Map(lib.sounds.map(s => [s.id, s])); all = [...mine.values(), ...lib.sounds]; return lib; };
 export const keep = s => { if (typeof s === 'string') mine.delete(s); else mine.set(s.id, s); all = [...mine.values(), ...lib.sounds]; };
 export const library = () => all;
-export const get = id => mine.get(id) || byId.get(id) || null;
+let songs = [], bySong = new Map();
+/** instruments out of the person's songs: apart from the library, whose sounds are what "usual" is measured by */
+export const keepSongs = l => { songs = l; bySong = new Map(l.map(s => [s.id, s])); };
+export const fromSongs = () => songs;
+export const get = id => mine.get(id) || byId.get(id) || bySong.get(id) || null;
 export const raw = () => lib;
 export const DRUMS = new Set(['kick', 'snare', 'clap', 'hat', 'open hat', 'rim', 'tom', 'perc', 'cymbal', 'shaker', 'cowbell']);
 export const EVENTS = new Set([...DRUMS, 'fx', 'loop']);

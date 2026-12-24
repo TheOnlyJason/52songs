@@ -43,3 +43,6 @@
 .sounds.drop, .sounds .drop { outline: 2px dashed var(--go); outline-offset: -4px; }
 .sounds .missing { margin: 4px 12px 8px; padding: 0; mask-image: none; flex-wrap: wrap; }
 .sounds .now { margin: 2px 12px 6px; font-size: 14px; color: var(--ink); } .sounds .now[hidden] { display: none; }
+.sounds .mine { display: flex; align-items: flex-start; gap: 8px; } .sounds .mine .shape { flex: 1; min-width: 0; } .sounds .hold { flex: none; margin-top: 8px; height: 30px; padding: 0 10px; } .sounds .hold[hidden] { display: none; }
+.sounds li .pin { box-shadow: none; flex: none; display: grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--faint); } .sounds li .pin[aria-pressed=true] { color: var(--go); background: none; border: 0; box-shadow: none; }
+@media (pointer: coarse) { .sounds .hold { height: 44px; margin-top: 4px; } .sounds li .pin { width: 44px; height: 44px; } }
