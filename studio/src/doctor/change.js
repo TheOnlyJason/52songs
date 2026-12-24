@@ -1,4 +1,5 @@
 // Drive and compressor are left out: they depend on the signal itself, and the engine measures every fix again anyway.
+import { groupOf } from '../mixer/groups.js';
 import { index } from '../model.js';
 import { BANDS, EDGES, HOP, LOWS } from './ear.js';
 import { hits } from './stretch.js';
@@ -22,7 +23,7 @@ function dips(p, t, s, frames) {
   const over = (f, secs) => { let a = 0, w = 0; const from = f * HOP / RATE; for (let k = Math.ceil(from / STEP); k * STEP < from + secs; k++) { const h = Math.sin(Math.PI * (k * STEP - from) / secs) ** 4; a += (g[k] ?? 1) ** 2 * h; w += h; } return a / w; }; return [Float64Array.from({ length: frames }, (_, f) => over(f, 8192 / RATE)), Float64Array.from({ length: frames }, (_, f) => over(f, 4096 / RATE))];
 }
 const own = (p, id, s) => { const x = index(p), l = (x.lanes.get(id) || []).filter(c => !c.mute && c.t < s.to - 1e-3 && c.t + c.len > s.from + 1e-3); let w = 0, g = 0; for (const c of l) { const d = Math.min(c.t + c.len, s.to) - Math.max(c.t, s.from); w += d; g += d * (c.g ?? 1); } return w ? g / w : 1; };
-const loudOf = (p, t) => t.mute || (p.tracks.some(k => k.solo) && !t.solo) ? 0 : t.vol ?? 1;
+const loudOf = (p, t) => t.mute || (p.tracks.some(k => k.solo) && !t.solo) ? 0 : (t.vol ?? 1) * (groupOf(p, t.group)?.vol ?? 1);
 
 export function foretell(heard, a, b) {
   if (a === b) return heard; const A = index(a), tracks = { ...heard.tracks }, frames = heard.mix.frames; let any = false, kick = heard.kick;

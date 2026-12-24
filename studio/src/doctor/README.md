@@ -77,3 +77,5 @@ A song that a fix of the panel made is known by the project object itself (`know
 `say.js`. A level the person moved by hand (every step Undo knows that no tool proposed, `byHand`) by 2 dB or more is a decision. A finding whose fix would go against it becomes a question with "Yes, leave it", is left out of "Fix everything", and after a yes is not asked again until the level moves or another song opens. `spoken` turns sizes into plain words, with the number small behind.
 
 A limiter the person has on the whole mix gives its place to the finish's own (two in a row press the same peaks twice) and comes back with "Take it off". A song does not get softer than it was, unless that would take more than 5 dB off its peaks on average (or more than the person's own limiter took) or the guide song is softer; then the panel says so.
+
+Highest peak: the true peak of everything the check rendered. Above −1 dB it is marked, because making an MP3 raises peaks by up to about 1 dB (a drill beat at −0.3 dB became +0.4 dB). A render in which nothing moves for 20 seconds is given up and tried once more (`patient` in `checkup.js`).

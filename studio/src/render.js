@@ -1,5 +1,5 @@
 import { Engine, STOPS } from './engine.js';
-import { compile } from './compile.js';
+import { compile, defOf } from './compile.js';
 import { SHARED, Session, timeline } from './session.js';
 
 const RATE = 44100, LOADING = 12, LEAD = 0.1, TAIL = 1, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -36,10 +36,16 @@ class Apart extends Session {
     const fresh = !this.room, m = super.openRoom(), k = this.apart.indexOf(SHARED), s = m[0]; if (!fresh || !s || k < 0) return m; const own = this.bus(), i = s.indexOf('out_bus'), to = s[i + 1]; s[i + 1] = own;
     for (const out of [to, 2 + 2 * k + (this.whole ? 2 : 0)]) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), 3, this.room.id, 'in_bus', own, 'out_bus', out, 'amp', 1]); return m;
   }
+  /** heard apart, an instrument goes through a copy of its group's effects, so that it is what the song has of it */
+  grouped(t, g, from, m) {
+    const band = t.group && this.bands().find(b => b.id === t.group); if (!band) return from; const chain = { units: [] }; for (const u of this.slots(band.rack)) { const to = this.bus(), id = this.node(); m.push(['/s_new', defOf(`fx_${u.fx}`), id, TAIL, g, ...Object.entries(u.a).filter(([, v]) => typeof v === 'number').flat(), 'in_bus', from, 'out_bus', to]); chain.units.push({ ...u, id }); from = to; }
+    const to = this.bus(); m.push(this.strip(band, this.node(), TAIL, g, { in_bus: from, out_bus: to, amp: band.vol ?? 1 })); (this.copies ||= []).push(chain); return to;
+  }
+  get chains() { return [...super.chains, ...this.copies || []]; }
   openTrack(t, level) {
     const m = super.openTrack(t, level), k = this.apart.indexOf(t.id), strip = m.find(x => x[0] === '/s_new' && x[2] === this.lanes.get(t.id).chain.strip); if (k < 0 && !this.aside?.includes(t.id)) return m;
-    const own = this.bus(), i = strip.indexOf('out_bus'), to = strip[i + 1], g = strip[4]; strip[i + 1] = own; if (k < 0) return m;   // heard in another run, and never in the mix
-    if (!this.aside?.includes(t.id)) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1]); m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k + (this.whole ? 2 : 0), 'amp', 1]); return m;
+    let own = this.bus(); const i = strip.indexOf('out_bus'), to = strip[i + 1], g = strip[4]; strip[i + 1] = own; if (k < 0) return m;   // heard in another run, and never in the mix
+    if (!this.aside?.includes(t.id)) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', to, 'amp', 1]); own = this.grouped(t, g, own, m); m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), TAIL, g, 'in_bus', own, 'out_bus', 2 + 2 * k + (this.whole ? 2 : 0), 'amp', 1]); return m;
   }
 }
 export const MOST = 15;   // instruments in one go: browsers compute at most 32 channels
