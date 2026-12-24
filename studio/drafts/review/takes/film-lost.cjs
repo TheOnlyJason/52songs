@@ -1,0 +1,7 @@
+// node film-lost.cjs [tree|before] [n]: the connection drops for the first n tries of the file that reads films and is there again right after. Is the film read?
+const WHICH = process.argv[2] || 'tree', DROPS = +(process.argv[3] ?? 4), fs = require('fs'), { open } = require(`/tmp/claude-0/s/704629355729/scratchpad/review/${WHICH}/studio/test/page.cjs`);
+(async () => {
+  const t = await open({ width: 1366, height: 800 }), { page } = t; await page.waitForFunction(() => window.studio?.booted, null, { timeout: 20000 }); let n = 0; const seen = []; await page.route(/mediabunny\.js/, r => { const u = r.request().url().replace(/^.*vendor/, 'vendor'); if (!/\?/.test(u) && n++ < DROPS) { seen.push(`${u} dropped`); return r.abort(); } seen.push(`${u} ok`); return r.continue(); });
+  const film = fs.readFileSync(`${__dirname}/film.webm`).toString('base64'), res = await page.evaluate(async b64 => { const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), file = new File([bytes], 'film.webm', { type: 'video/webm' }), { readFilm } = await import('/clip/film.js'), t0 = performance.now(); try { const r = await readFilm(file); return { ok: true, w: r.w, h: r.h, secs: r.secs, sound: r.sound?.length, ms: Math.round(performance.now() - t0) }; } catch (e) { return { ok: false, name: e.name, message: e.message, ms: Math.round(performance.now() - t0) }; } }, film);
+  console.log(WHICH, `${DROPS} drops:`, JSON.stringify(res), '|', seen.join(', ')); await t.close(); process.exit(0);
+})().catch(e => { console.log(`FAIL ${e.stack}`); process.exit(1); });
