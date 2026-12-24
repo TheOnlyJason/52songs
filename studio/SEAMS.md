@@ -343,11 +343,3 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## tune
 
-### recordings-10: Every version of a tuned recording stays with the page for ever and fills the list on other devices
-
-**confusing**. After an evening of tuning one take, another device shows 'Not in this song (15)': fifteen entries, all called 'Recording, 4.9 s'. The page's room fills up, and at some point new recordings stay in one browser only.
-
-- Steps: Pull notes in Voice, listen for more than 20 seconds after each change, and do that a dozen times. Open the panel Recording on another device.
-- Seen: b2.cjs, with the 20 seconds shortened to 0.4: 16 changes leave 17 sounds with the page, of which the song needs 2; the second device lists 15 entries called 'Recording' (picture b2-list.png). b7.cjs: on the same device 6 of them show after 18 changes, with 19 files kept. The room of the real page was not tested.
-- Cause: record/keep.js:17 sends every version that is still in use after 20 s. tune/voicing.js:94-97 (sweep) takes old ones away only in the browser; blobs.erase is called only by the Delete button. blobs.js:43-45 does not write `draft`, so elsewhere a version looks like a recording.
-- Repair: Let sweep() erase versions no longer in use from the page as well, since they can be sung again from the first recording. Write `draft` into the page's document, so that the list leaves them out.

@@ -37,5 +37,9 @@ export class Keep {
       catch (e) { const full = e?.code === 'quota_or_state', off = /not_granted|capability|unsupported/.test(e?.code || ''); this.rest(src, full ? 'full' : off ? 'alone' : 'failed'); if (full && !this.told.has('full')) { this.told.add('full'); this.app.say('The page has no more room for recordings and sounds. The new one stays in this browser only.', null, 9000); } }
     }); return this.line;
   }
+  /** a version of a recording that the song does not use any more: it can be sung again, so the page need not keep it. needed(): asked again when its turn comes */
+  retire(src, needed) {
+    this.line = this.line.then(async () => { const a = await this.assets; if (!a || needed() || !await blobs.online(src) || needed()) return; try { await blobs.withdraw(src, a); this.slow.add(src); this.is.delete(src); if (needed()) this.look(); } catch { /* the next look comes round to it */ } }); return this.line;
+  }
   retry(src) { this.set(src, 'look'); again(src); return this.settle(src); }
 }
