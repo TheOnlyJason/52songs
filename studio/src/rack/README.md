@@ -87,6 +87,6 @@ Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.c
 
 `desk.js` gives every beat its desk when it is built, at the first press: places, width and the shared room by role and style (`../mixer/places.js`: `spotOf`, `seat`), an echo or a low cut where the voice asks for one, overtones for the bass (`OVER` in `styles.js`). All of it are settings of the channel that one can see and change. Tune, bass, kick and snare stay in the middle.
 
-`GAIN` levels the parts by their loud moments, not by their average, or somebody who seldom plays shouts: chords 3.7 LU under the tune, keys, answer and ornament 4.6, pad 7.5, and no peak more than 3 dB above the tune's. All 48 beats: sides 7 to 15 % of the sound, at most 0.9 LU lost on one loudspeaker, below 120 Hz the sides at least 20 dB under the middle, the bass on a phone at most 14 LU under the rest.
+`GAIN` levels the parts by their loud moments, not by their average, or somebody who seldom plays shouts: chords 3.7 LU under the tune, keys, answer and ornament 4.6, pad 7.5, and no peak more than 3 dB above the tune's. All 48 written beats: sides 7 to 16 % of the sound, at most 0.9 LU lost on one loudspeaker, below 120 Hz the sides at least 20 dB under the middle, the bass on a phone at most 14 LU under the rest.
 
 What is added later (Next, Sound Finder) takes the free side of the same desk.

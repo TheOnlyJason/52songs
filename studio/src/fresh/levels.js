@@ -1,107 +1,107 @@
 // measured by test/tools/fresh-levels.cjs: the factor that makes an instrument as loud as the one a part was mixed with
 export const LEVELS = {
  "trap": {
-  "Melody": { "bell": 2.16, "real-grand": 2.33, "real-pan-flute": 1.52, "synthPluck": 1.84, "real-kalimba": 1.99, "real-harp": 2.53 },
-  "Keys": { "real-grand-dark": 1.35, "real-kalimba": 1.19, "real-tine": 1.14, "real-nylon": 1.18 },
-  "Dark choir": { "padChoir": 0.91, "real-choir": 0.37, "real-strings-slow": 0.55 },
-  "Answer": { "real-clarinet": 2.12, "synthPluck": 3.31, "bell": 3.49, "real-kalimba": 2.11, "leadSquare": 3.5, "real-harp": 2.84 },
-  "Glass run": { "real-celesta": 1.29, "bell": 1.5, "synthPluck": 1.38, "real-kalimba": 0.9, "real-harp": 1.26 }
+  "Melody": { "bell": 2.16, "real-grand": 1.97, "real-pan-flute": 1.51, "synthPluck": 1.89, "real-kalimba": 1.75, "real-harp": 2.23 },
+  "Keys": { "real-grand-dark": 1.52, "real-kalimba": 1.42, "real-tine": 1.29, "real-nylon": 1.32 },
+  "Dark choir": { "padChoir": 0.83, "real-choir": 0.27, "real-strings-slow": 0.41 },
+  "Answer": { "real-clarinet": 1.04, "synthPluck": 1.87, "bell": 1.83, "real-kalimba": 1.11, "leadSquare": 1.85, "real-harp": 1.36 },
+  "Glass run": { "real-celesta": 1.16, "bell": 1.62, "synthPluck": 1.14, "real-kalimba": 0.78, "real-harp": 1.1 }
  },
  "pop": {
-  "Bass": { "real-finger-bass": 1.02, "real-pick-bass": 1.05, "real-pop-bass": 0.97 },
-  "Melody": { "leadVoice": 2.34, "real-alto-sax": 1.79, "synthPluck": 2.61, "real-grand": 3.16, "real-clean-guitar": 1.91 },
-  "Guitar": { "real-clean-guitar": 1.95, "real-nylon": 2.36, "real-tine": 2.29, "synthPluck": 3.44 },
-  "Soft pad": { "padWarm": 1.42, "real-strings-slow": 0.49, "real-choir": 0.34 },
-  "Answer": { "real-oohs": 3.32, "real-strings-fast": 5.4, "synthPluck": 3.12, "real-clean-guitar": 1.67 },
-  "Glockenspiel": { "real-celesta": 1.56, "real-vibraphone": 1.56, "real-glockenspiel": 2.09, "bell": 1.45 }
+  "Bass": { "real-finger-bass": 0.94, "real-pick-bass": 0.96, "real-pop-bass": 0.91 },
+  "Melody": { "leadVoice": 2.15, "real-alto-sax": 1.41, "synthPluck": 2.2, "real-grand": 2.38, "real-clean-guitar": 1.55 },
+  "Guitar": { "real-clean-guitar": 0.95, "real-nylon": 1.31, "real-tine": 1.29, "synthPluck": 1.98 },
+  "Soft pad": { "padWarm": 1.32, "real-strings-slow": 0.35, "real-choir": 0.25 },
+  "Answer": { "real-oohs": 1.92, "real-strings-fast": 3.06, "synthPluck": 1.85, "real-clean-guitar": 1.16 },
+  "Glockenspiel": { "real-celesta": 2.07, "real-vibraphone": 2.33, "real-glockenspiel": 2.97, "bell": 2.23 }
  },
  "lofi": {
-  "Melody": { "real-vibraphone": 2.81, "real-muted-trumpet": 1.33, "real-jazz-guitar": 2.06, "real-flute": 1.54, "real-tenor-sax": 1.13, "real-kalimba": 2.4 },
-  "Nylon guitar": { "real-nylon": 2.69, "real-harp": 3.32, "real-jazz-guitar": 8.39 },
-  "Answer": { "real-clarinet": 2.73, "real-vibraphone": 4.22, "real-alto-sax": 2.89, "real-flute": 3.13, "real-nylon": 3.62 },
-  "Kalimba": { "real-kalimba": 1.74, "real-celesta": 2.2, "real-harp": 2.36, "real-vibraphone": 2.16 }
+  "Melody": { "real-vibraphone": 2.81, "real-muted-trumpet": 1.46, "real-jazz-guitar": 2.18, "real-flute": 1.79, "real-tenor-sax": 1.35, "real-kalimba": 2.5 },
+  "Nylon guitar": { "real-nylon": 1.7, "real-harp": 2.23, "real-jazz-guitar": 5.02 },
+  "Answer": { "real-clarinet": 1.44, "real-vibraphone": 2.28, "real-alto-sax": 1.95, "real-flute": 1.84, "real-nylon": 1.91 },
+  "Kalimba": { "real-kalimba": 1.68, "real-celesta": 2.62, "real-harp": 2.36, "real-vibraphone": 2.27 }
  },
  "house": {
-  "Melody": { "synthPluck": 2.29, "real-marimba": 3.25, "leadVoice": 2.05, "real-grand": 2.74, "real-vibraphone": 2.69, "leadSquare": 2.41 },
-  "Piano": { "real-grand": 0.7, "real-tine": 0.53, "organStab": 0.96 },
-  "Organ": { "organStab": 4.03, "synthPluck": 2.98, "real-tine": 1.95 },
-  "Answer": { "real-strings-fast": 6.52, "synthPluck": 3.6, "organStab": 4.3, "real-marimba": 3.22 },
-  "Bell": { "real-vibraphone": 1.3, "bell": 1.39, "synthPluck": 1.36 }
+  "Melody": { "synthPluck": 2.29, "real-marimba": 3.05, "leadVoice": 2.59, "real-grand": 2.71, "real-vibraphone": 2.71, "leadSquare": 2.35 },
+  "Piano": { "real-grand": 0.67, "real-tine": 0.49, "organStab": 0.93 },
+  "Organ": { "organStab": 2.86, "synthPluck": 2.29, "real-tine": 1.32 },
+  "Answer": { "real-strings-fast": 2.42, "synthPluck": 1.71, "organStab": 1.93, "real-marimba": 1.4 },
+  "Bell": { "real-vibraphone": 1.44, "bell": 1.72, "synthPluck": 1.21 }
  },
  "rnb": {
-  "Melody": { "leadVoice": 2.6, "real-alto-sax": 2.01, "real-tine": 2.88, "real-clean-guitar": 2.36, "real-flute": 2.04 },
-  "Clean guitar": { "real-clean-guitar": 2.21, "real-nylon": 2.6, "real-harp": 3.2 },
-  "Soft voices": { "padChoir": 0.8, "real-strings-slow": 0.52, "real-choir": 0.35 },
-  "Answer": { "real-oohs": 3.89, "real-tine": 2.3, "real-clean-guitar": 1.98, "real-harp": 3.46 },
-  "Harp": { "real-harp": 2.09, "real-celesta": 1.96, "real-kalimba": 1.48, "bell": 1.77 }
+  "Melody": { "leadVoice": 2.6, "real-alto-sax": 1.86, "real-tine": 2.7, "real-clean-guitar": 2.35, "real-flute": 1.95 },
+  "Clean guitar": { "real-clean-guitar": 1.38, "real-nylon": 1.82, "real-harp": 2.1 },
+  "Soft voices": { "padChoir": 0.97, "real-strings-slow": 0.44, "real-choir": 0.32 },
+  "Answer": { "real-oohs": 2.89, "real-tine": 1.81, "real-clean-guitar": 1.64, "real-harp": 2.99 },
+  "Harp": { "real-harp": 1.95, "real-celesta": 1.94, "real-kalimba": 1.29, "bell": 1.93 }
  },
  "boombap": {
-  "Melody": { "real-muted-trumpet": 1.62, "real-vibraphone": 3.43, "real-tenor-sax": 1.38, "real-flute": 1.88, "real-jazz-guitar": 2.37, "real-tine": 2.48 },
-  "Piano chops": { "real-grand": 1.5, "real-tine": 1.11 },
-  "Jazz guitar": { "real-jazz-guitar": 7.76, "real-harp": 3.08, "real-nylon": 2.45 },
-  "Answer": { "real-clarinet": 2.57, "real-vibraphone": 3.93, "real-muted-trumpet": 2.54, "real-strings-fast": 7.24, "real-jazz-guitar": 10.6 },
-  "Harp": { "real-harp": 1.84, "real-vibraphone": 1.84, "real-celesta": 1.82 }
+  "Melody": { "real-muted-trumpet": 1.62, "real-vibraphone": 3.13, "real-tenor-sax": 1.45, "real-flute": 1.94, "real-jazz-guitar": 2.45, "real-tine": 2.33 },
+  "Piano chops": { "real-grand": 0.7, "real-tine": 0.52 },
+  "Jazz guitar": { "real-jazz-guitar": 5.24, "real-harp": 2.24, "real-nylon": 1.84 },
+  "Answer": { "real-clarinet": 1.16, "real-vibraphone": 1.8, "real-muted-trumpet": 1.31, "real-strings-fast": 3.33, "real-jazz-guitar": 3.83 },
+  "Harp": { "real-harp": 1.39, "real-vibraphone": 1.45, "real-celesta": 1.45 }
  },
  "drill": {
-  "Melody": { "real-grand-dark": 2.46, "bell": 2.45, "real-violin": 2.67, "real-choir": 1.76, "real-harp": 2.69, "synthPluck": 2.09 },
-  "Bells": { "real-celesta": 4.12, "bell": 4.34, "real-harp": 4.14, "real-grand-dark": 3.68 },
-  "Choir": { "real-choir": 0.38, "padChoir": 0.93, "real-strings-slow": 0.58 },
-  "Answer": { "real-oohs": 4.17, "bell": 4.43, "real-choir": 3.81, "real-violin": 5.2, "synthPluck": 4.03 },
-  "Glockenspiel": { "real-glockenspiel": 4.17, "bell": 1.96, "synthPluck": 1.72, "real-harp": 3.85 }
+  "Melody": { "real-grand-dark": 2.51, "bell": 2.61, "real-violin": 2.75, "real-choir": 1.79, "real-harp": 2.83, "synthPluck": 2.21 },
+  "Bells": { "real-celesta": 2.41, "bell": 3.4, "real-harp": 2.39, "real-grand-dark": 2.59 },
+  "Choir": { "real-choir": 0.49, "padChoir": 1.43, "real-strings-slow": 0.74 },
+  "Answer": { "real-oohs": 2.12, "bell": 2.26, "real-choir": 1.67, "real-violin": 2.63, "synthPluck": 1.77 },
+  "Glockenspiel": { "real-glockenspiel": 3.95, "bell": 2.38, "synthPluck": 1.4, "real-harp": 3.92 }
  },
  "afro": {
-  "Melody": { "real-marimba": 3.8, "real-alto-sax": 1.83, "real-pan-flute": 1.96, "real-kalimba": 2.74, "real-clean-guitar": 1.93, "leadVoice": 2.65 },
-  "Nylon guitar": { "real-nylon": 0.93, "real-clean-guitar": 0.76, "real-kalimba": 0.87 },
-  "Answer": { "real-oohs": 4.03, "real-marimba": 3.49, "real-kalimba": 2.52, "real-nylon": 2.64 },
-  "Kalimba": { "real-kalimba": 1.4, "real-marimba": 2.14, "real-vibraphone": 2.11 }
+  "Melody": { "real-marimba": 4.78, "real-alto-sax": 2.43, "real-pan-flute": 2.63, "real-kalimba": 3.61, "real-clean-guitar": 2.75, "leadVoice": 3.79 },
+  "Nylon guitar": { "real-nylon": 1.22, "real-clean-guitar": 1.07, "real-kalimba": 1.15 },
+  "Answer": { "real-oohs": 2.48, "real-marimba": 2.5, "real-kalimba": 1.79, "real-nylon": 1.92 },
+  "Kalimba": { "real-kalimba": 1.52, "real-marimba": 2.54, "real-vibraphone": 2.27 }
  },
  "reggaeton": {
-  "Melody": { "real-muted-trumpet": 2.34, "synthPluck": 4.16, "real-pan-flute": 2.87, "real-nylon": 3.81, "leadSquare": 3.86, "real-marimba": 5.57 },
-  "Nylon guitar": { "real-nylon": 1.14, "real-clean-guitar": 0.9 },
-  "Marimba": { "real-marimba": 1.99, "synthPluck": 2.07, "real-kalimba": 1.51 },
-  "Answer": { "real-oohs": 4.57, "synthPluck": 4.38, "real-nylon": 3.01, "real-marimba": 4.08 },
-  "Glockenspiel": { "real-glockenspiel": 5.07, "bell": 2.25 }
+  "Melody": { "real-muted-trumpet": 2.34, "synthPluck": 4.33, "real-pan-flute": 2.83, "real-nylon": 3.96, "leadSquare": 4.1, "real-marimba": 5.32 },
+  "Nylon guitar": { "real-nylon": 1.02, "real-clean-guitar": 0.84 },
+  "Marimba": { "real-marimba": 2.47, "synthPluck": 2.79, "real-kalimba": 1.83 },
+  "Answer": { "real-oohs": 3.35, "synthPluck": 3.99, "real-nylon": 2.5, "real-marimba": 3.06 },
+  "Glockenspiel": { "real-glockenspiel": 6.03, "bell": 3.73 }
  },
  "poppunk": {
-  "Lead guitar": { "real-overdrive": 5.13, "real-clean-guitar": 4.93, "leadSaw": 5.45 },
-  "Answer": { "real-oohs": 4.03, "real-clean-guitar": 2.18 }
+  "Lead guitar": { "real-overdrive": 5.13, "real-clean-guitar": 4.9, "leadSaw": 5.79 },
+  "Answer": { "real-oohs": 1.95, "real-clean-guitar": 1.05 }
  },
  "ballad": {
-  "Melody": { "leadVoice": 1.99, "real-violin": 2.2, "real-english-horn": 0.76, "real-cello": 1.92, "real-flute": 1.47, "real-oohs": 3.35 },
-  "Harp": { "real-harp": 7.42, "real-nylon": 5.42 },
-  "Answer": { "real-cello": 5.69, "real-violin": 6.55, "real-oohs": 7.71, "real-clarinet": 3.92 },
-  "Celesta": { "real-celesta": 2.82, "real-harp": 3.25, "bell": 2.17 }
+  "Melody": { "leadVoice": 1.99, "real-violin": 2.11, "real-english-horn": 0.78, "real-cello": 1.88, "real-flute": 1.45, "real-oohs": 3.12 },
+  "Harp": { "real-harp": 1.7, "real-nylon": 1.53 },
+  "Answer": { "real-cello": 1.78, "real-violin": 2.32, "real-oohs": 2.94, "real-clarinet": 1.54 },
+  "Celesta": { "real-celesta": 2.35, "real-harp": 2.78, "bell": 1.66 }
  },
  "synthwave": {
-  "Lead": { "leadSaw": 1.64, "leadSquare": 2.19, "leadVoice": 2.07, "synthPluck": 2.29 },
-  "Arpeggio": { "arp": 5.01, "synthPluck": 2.04 },
-  "Answer": { "leadSquare": 5.31, "leadSaw": 4.03, "synthPluck": 5.68 },
-  "Bells": { "real-celesta": 1.72, "bell": 1.47 }
+  "Lead": { "leadSaw": 1.64, "leadSquare": 2.18, "leadVoice": 2.24, "synthPluck": 2.37 },
+  "Arpeggio": { "arp": 5.18, "synthPluck": 2.99 },
+  "Answer": { "leadSquare": 2.22, "leadSaw": 1.67, "synthPluck": 2.25 },
+  "Bells": { "real-celesta": 2.07, "bell": 2 }
  },
  "dnb": {
-  "Melody": { "leadVoice": 1.84, "real-vibraphone": 2.4, "real-oohs": 3.11, "synthPluck": 1.8, "bell": 2.37, "real-grand": 2.42 },
-  "Electric piano": { "real-tine": 0.77, "real-grand": 0.93 },
-  "Marimba": { "real-marimba": 2.46, "synthPluck": 2.12, "real-kalimba": 1.83 },
-  "Answer": { "real-clarinet": 3.47, "real-oohs": 5.24, "synthPluck": 4.81, "bell": 5.58, "real-vibraphone": 4.05 },
-  "Celesta": { "real-celesta": 1.6, "bell": 1.4 }
+  "Melody": { "leadVoice": 1.84, "real-vibraphone": 1.77, "real-oohs": 2.39, "synthPluck": 1.57, "bell": 1.99, "real-grand": 1.79 },
+  "Electric piano": { "real-tine": 0.88, "real-grand": 0.94 },
+  "Marimba": { "real-marimba": 2.28, "synthPluck": 2.17, "real-kalimba": 1.69 },
+  "Answer": { "real-clarinet": 1.9, "real-oohs": 2.95, "synthPluck": 2.53, "bell": 3.58, "real-vibraphone": 2.46 },
+  "Celesta": { "real-celesta": 3.31, "bell": 3.54 }
  },
  "disco": {
-  "Melody": { "real-strings-fast": 3.2, "real-alto-sax": 1.84, "real-flute": 1.87, "leadSaw": 1.97, "synthPluck": 2.62 },
-  "Electric piano": { "real-tine": 1.03, "real-grand": 1.42 },
-  "Answer": { "real-brass-section": 3.2, "real-strings-fast": 9.74, "real-oohs": 6.16 },
-  "Glockenspiel": { "real-glockenspiel": 4.47, "bell": 2.22 }
+  "Melody": { "real-strings-fast": 3.2, "real-alto-sax": 1.64, "real-flute": 1.74, "leadSaw": 1.85, "synthPluck": 2.51 },
+  "Electric piano": { "real-tine": 1.12, "real-grand": 1.4 },
+  "Answer": { "real-brass-section": 1.52, "real-strings-fast": 4.28, "real-oohs": 2.99 },
+  "Glockenspiel": { "real-glockenspiel": 5.19, "bell": 3.54 }
  },
  "amapiano": {
-  "Melody": { "real-flute": 1.66, "real-alto-sax": 1.63, "real-vibraphone": 2.76, "leadVoice": 2.21, "real-marimba": 3.19, "real-pan-flute": 1.74 },
-  "Piano": { "real-grand": 1.23, "real-tine": 0.95 },
-  "Marimba": { "real-marimba": 3.55, "real-kalimba": 2.54 },
-  "Answer": { "real-oohs": 4.08, "real-marimba": 3.53, "real-vibraphone": 3.15, "synthPluck": 3.82 },
-  "Kalimba": { "real-kalimba": 1.43, "real-vibraphone": 2.18 }
+  "Melody": { "real-flute": 1.66, "real-alto-sax": 1.59, "real-vibraphone": 2.67, "leadVoice": 2.55, "real-marimba": 3.14, "real-pan-flute": 1.69 },
+  "Piano": { "real-grand": 0.57, "real-tine": 0.45 },
+  "Marimba": { "real-marimba": 1.52, "real-kalimba": 1.08 },
+  "Answer": { "real-oohs": 2.09, "real-marimba": 1.73, "real-vibraphone": 1.79, "synthPluck": 2.2 },
+  "Kalimba": { "real-kalimba": 1.12, "real-vibraphone": 1.96 }
  },
  "folk": {
-  "Melody": { "real-flute": 1.55, "real-harmonica": 1.85, "real-violin": 2.33, "real-pan-flute": 1.62, "real-oohs": 3.37, "real-accordion": 2.33 },
-  "Banjo": { "real-banjo": 1.26, "real-nylon": 1.54, "real-clean-guitar": 1.22 },
-  "Accordion": { "real-accordion": 1.38, "real-strings-slow": 1 },
-  "Answer": { "real-oohs": 5.07, "real-clarinet": 2.74, "real-violin": 4.95, "real-harmonica": 3.35 }
+  "Melody": { "real-flute": 1.55, "real-harmonica": 1.85, "real-violin": 2.42, "real-pan-flute": 1.66, "real-oohs": 3.41, "real-accordion": 2.42 },
+  "Banjo": { "real-banjo": 0.94, "real-nylon": 1.25, "real-clean-guitar": 0.9 },
+  "Accordion": { "real-accordion": 0.95, "real-strings-slow": 0.54 },
+  "Answer": { "real-oohs": 2.06, "real-clarinet": 1.1, "real-violin": 2.1, "real-harmonica": 1.39 }
  }
 };
