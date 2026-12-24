@@ -1,0 +1,11 @@
+// words typed in the new page, then one change in a tab that still runs the older page
+const { world, wait, W } = require('./kit.cjs');
+const lines = w => w.ev(() => studio.words.lines().map(l => l.text)), marks = w => w.ev(() => studio.project.patterns.reduce((s, q) => [s[0] + q.notes.filter(n => n.br).length, s[1] + q.notes.filter(n => n.sp).length, s[2] + q.notes.filter(n => n.w).length], [0, 0, 0]));
+(async () => {
+  const w = await world({ width: 1366 }), n = await w.win(), { page } = n; await n.ev(async () => { await studio.songs.make({ style: 'pop', bpm: 104, key: 'C major', title: 'Words' }); }); await n.until(() => studio.state.save === 'Saved'); const week = await n.ev(() => studio.state.week); const o = await w.win(`old/index.html#song-${week}`); await o.until(() => studio.state.save === 'Saved'); await page.bringToFront();
+  await page.click('#desks >> text=Words'); await wait(600); const bare = await page.locator('.words .ln.bare .show').count(); console.log('lines without words:', bare);
+  for (const [i, t] of ['I left my keys inside your car', 'and now I walk home in the rain', 'you never call me any more'].entries()) { const row = page.locator('.words .ln.bare .show').first(); if (!await row.count()) break; await row.click(); await wait(250); await page.keyboard.type(t); await page.keyboard.press('Enter'); await wait(300); await page.keyboard.press('Escape'); await wait(200); }
+  await n.until(() => studio.state.save === 'Saved'); await wait(1500); console.log('new page:', JSON.stringify(await lines(n)), 'marks [line begins, added notes, syllables]', await marks(n)); await page.screenshot({ path: `${W}/shots/old-words-1.png` });
+  console.log('old tab save:', await o.ev(() => [studio.state.save, studio.project.bpm])); await o.page.bringToFront(); await o.page.click('#tempo'); await o.page.fill('#tempo', '106'); await o.page.keyboard.press('Enter'); await wait(3500); await page.bringToFront(); await wait(800);
+  console.log('after one change of the tempo in the old tab:', JSON.stringify(await lines(n)), 'marks', await marks(n), 'bpm', await n.ev(() => studio.project.bpm)); await page.screenshot({ path: `${W}/shots/old-words-2.png` }); console.log(n.errors.slice(0, 2), o.errors.slice(0, 2)); await w.close();
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

@@ -1,0 +1,7 @@
+// the drums are on solo (S in the Mixer); then Five tunes for the hook: is any of the tunes heard?
+const { start, show, run, pick, sectionMenu } = require('./lib.cjs');
+run(async () => {
+  const s = await start({ patience: 20000 }), { t, page, ev, snap, wait, listen } = s; const level = () => ev(() => { const v = studio.player, id = studio.tunes.stage.H.track, lane = v.session.lanes.get(id); return { says: document.querySelector('.ghost-tunes-say').textContent, tuneInstrument: studio.index.tracks.get(id).name, itsLevel: lane.level, drums: v.session.lanes.get('drums').level, screenMentionsSolo: /solo/i.test(document.querySelector('.ghost-tunes').innerText) }; });
+  for (const solo of [false, true]) { if (solo) { await page.click('#desks [data-v=mixer]'); await wait(400); await ev(() => studio.views.mixer.strips.get('drums').el.querySelector('.solo').scrollIntoView({ block: 'nearest', inline: 'nearest' })); await page.locator('[aria-label="Drums: solo"]').click(); await wait(300); show('S on the drums', await ev(() => studio.index.tracks.get('drums').solo)); } await sectionMenu(s, 3); await page.click('#menu >> text=Five tunes for this hook'); await page.waitForFunction(() => studio.tunes.stage && studio.player.playing, null, { timeout: 40000 }); await wait(1200); show(solo ? 'with solo' : 'without', await level()); await page.keyboard.press('3'); await wait(900); show('   tune 3', await level()); await page.keyboard.press('Escape'); await wait(400); }
+  show('errors', t.errors); await s.close();
+});
