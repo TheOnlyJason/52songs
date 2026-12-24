@@ -408,9 +408,11 @@ export function doubleNotes(p, id, which, { grid = 0.25, before } = {}) {
   const s = ids(which), q = index(p).pats.get(id), own = q.notes.filter(n => s.has(n.i)); if (!own.length) return [p, []];
   const { bar } = p, first = Math.min(...own.map(n => n.t)), last = Math.max(...own.map(n => n.t)), end = f => Math.max(...own.map(n => Math.min(n.t + f(n), q.len))), all = own.length === q.notes.length; let dt;
   if (all || end(n => n.l) - first > bar - EPS) { dt = (Math.max(Math.ceil((end(n => n.l) - 0.5) / bar - EPS), Math.floor(last / bar + 1e-6) + 1) - Math.floor((first + 0.1) / bar)) * bar; if (all) dt = Math.min(dt, q.len); }   // a last note that rings a little over the bar line does not cost a bar
-  else dt = Math.max(Math.ceil((end(n => Math.min(n.l, grid * 4)) - first) / grid - EPS) * grid, grid);
+  else {   // short hits last until the next one would come: four kicks on the beat are a bar, not three beats and a sixteenth
+    const starts = [...new Set(own.map(n => n.t))].sort((a, b) => a - b), gap = starts.length > 1 ? starts.at(-1) - starts.at(-2) : 0; dt = Math.max(Math.ceil((Math.max(end(n => Math.min(n.l, grid * 4)), last + gap) - first) / grid - EPS) * grid, grid); if (dt > bar / 2 + EPS) dt = Math.ceil(dt - EPS);
+  }
   const [r, made] = duplicateNotes(roomFor(p, id, last + dt, before), id, s, dt), was = new Map(q.notes.map(n => [`${round(n.t)} ${n.n} ${n.x || 0}`, n.i])), twice = new Set(), now = new Map(index(r).pats.get(id).notes.map(n => [n.i, n]));
-  const at = made.map(i => { const n = now.get(i), there = was.get(`${n.t} ${n.n} ${n.x || 0}`); if (there === undefined) return i; twice.add(i); return there; }); return [twice.size ? removeNotes(r, id, twice) : r, at];
+  const at = made.map(i => { const n = now.get(i), there = was.get(`${n.t} ${n.n} ${n.x || 0}`); if (there === undefined) return i; twice.add(i); return there; }); if (twice.size === made.length) return [p, at]; return [twice.size ? removeNotes(r, id, twice) : r, at];
 }
 /** the effect units that slots 0, 1, ... of a loop's notes stand for */
 export const slotsOf = (p, id) => index(p).uses.get(id)?.[0]?.bus || [-1];

@@ -15,6 +15,11 @@ test('a last note that rings a little over the bar line does not cost a bar, a l
 test('a riff of less than a bar comes right behind itself, and grows the loop where it has to', () => {
   const p = loop([[0, 0.5], [0.5, 0.5], [1, 0.5], [6, 1]]), [q, made] = double(p, [0, 1, 2]); assert.deepEqual(at(q), [0, 0.5, 1, 1.5, 2, 2.5, 6]); assert.equal(made.length, 3); const [r] = double(p, [3]); assert.deepEqual(at(r), [0, 0.5, 1, 6, 7]); const [s, one] = double(loop([[0, 1], [7.5, 0.5]]), [1]); assert.equal(len(s), 12); assert.equal(one.length, 1); assert.deepEqual(at(s), [0, 7.5, 8]);
 });
+test('short hits last until the next one would come: four kicks are a bar', () => {
+  const again = ts => { const [q, made] = double(loop([...ts.map(t => [t, 0.25]), [12, 1]], 16), ts.map((_, i) => i)); return made.map(i => M.index(q).pats.get('pp').notes.find(n => n.i === i).t); };
+  assert.deepEqual(again([0, 1, 2, 3]), [4, 5, 6, 7]); assert.deepEqual(again([0, 2]), [4, 6]); assert.deepEqual(again([0, 0.5, 1, 1.5]), [2, 2.5, 3, 3.5]); assert.deepEqual(again([0, 0.25, 2]), [4, 4.25, 6]); assert.deepEqual(again([0]), [0.25]);
+});
+test('when every copy stands there already nothing has been changed', () => { const p = loop([[0, 4], [4, 4]]), [q, made] = double(p, [0]); assert.equal(q, p); assert.equal(made.length, 1); });
 test('a loop shorter than a bar doubles to twice its length', () => { const [q] = double(loop([[0, 0.5], [1, 0.5]], 2)); assert.equal(len(q), 4); assert.deepEqual(at(q), [0, 1, 2, 3]); });
 test('where the same note stands already there are not two', () => { const [q, made] = double(loop([[0, 1], [4, 1], [5, 1]]), [0, 1]); assert.equal(at(q).filter(t => t === 4).length, 1); assert.equal(made.length, 2); });
 test('nothing is ever lost, whatever is chosen', () => {

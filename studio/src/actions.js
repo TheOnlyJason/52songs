@@ -19,7 +19,7 @@ export function actions(app) {
   const safe = fn => q => { const r = fn(q); M.checked(JSON.parse(JSON.stringify(M.pack(r)))); return r; }; const undo = { label: 'Undo', now: true, run: () => app.undo() };
   /** what a screen reader hears after a change by key or button */
   const tellBlocks = () => { const c = x().clips.get(s().clip); if (!c || !s().sel.size) return; app.announce(`${s().sel.size > 1 ? `${s().sel.size} blocks, first ` : ''}${x().pats.get(c.p).name}: bar ${barBeat(c.t, p())}, ${app.views.song?.words?.(c.len)}${c.tr ? `, ${M.step(c.tr)}` : ''}${c.mute ? ', muted' : ''}`); };
-  const tellNotes = () => {
+  const tellNotes = () => { if (app.views.notes) app.views.notes.drawn = null;   // whoever moves what was drawn has chosen it
     const q = x().pats.get(s().pattern), ids = q && picked(q), m = q?.notes.find(k => k.i === ids[0]); if (!m) return; const t = x().tracks.get(q.track), c = x().clips.get(s().clip), up = (c?.tr || 0) + (t.tr || 0), base = c ? c.t - (c.off || 0) : 0;
     app.announce(`${ids.length > 1 ? `${ids.length} notes, first ` : ''}${t.kind === 'drums' ? t.rows[M.rowOf(t, m)] : noteName(m.n + up, app.key)}, ${barBeat(base + m.t, p())}, ${n(+m.l.toFixed(2), 'beat')}, level ${Math.round((m.v ?? 1) * 100)} %`);
   };
