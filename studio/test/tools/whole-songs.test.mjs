@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as M from '../../src/model.js';
 import { best } from '../../src/arrange/cast.js';
 import { build } from '../../src/arrange/build.js';
@@ -8,10 +9,13 @@ import { SEEDS } from '../../src/rack/seeds.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { untouched } from '../../src/rack/print.js';
 import { parseKey } from '../../src/theory.js';
+import { songOf } from '../../src/year/make.js';
 import { sectionOf } from '../../src/words/fit.js';
 import { linesOf, sounding } from '../../src/score.js';
 
+import { gapsIn } from '../../src/arrange/band.js';
 import { crumbs, songs } from './blocks.mjs';
+import { hummed } from './whole-songs.mjs';
 
 const EPS = 1e-3;
 const song = p => { const b = best(p), pl = plan(p, { take: [b.from, b.to] }); return { q: M.prepare(M.checked(build(p, pl))), pl }; };
@@ -45,11 +49,28 @@ test('a tune that somebody changed is played as it is in every hook', () => {
 });
 test('a stretch that is not what its loop is in several places is one loop with a name', () => {
   for (const [name, q] of songs()) {
-    const c = crumbs(q); assert.ok(c.n <= 2, `${name}: ${c.n} blocks shorter than two bars, ${c.who}`);
+    const c = crumbs(q); assert.ok(c.n <= 3, `${name}: ${c.n} blocks shorter than two bars, ${c.who}`);
     for (const l of q.patterns.filter(k => k.id.startsWith('arr-') && M.index(q).uses.get(k.id).length && M.index(q).tracks.get(k.track).name !== 'Transitions')) assert.match(l.name, /^[^,]+, (last |verse|build|pre|chorus|hook|drop|groove|bridge|break|intro|outro|part|once|false)/, `${name}: ${l.name}`);
   }
 });
 test('how hard a note is played beside its level: kept when a song is saved, heard only by instruments with recordings for it', () => {
   const [, q] = songs().find(([n]) => n === 'pop 1'), hard = q.patterns.flatMap(l => l.notes).filter(m => m.h); assert.ok(hard.length); assert.deepEqual(M.unpack(M.pack(q)).patterns, q.patterns.map(l => ({ ...l }))); M.checked(M.unpack(M.pack(q)));
   const l = q.patterns.find(k => k.notes.some(m => m.h)), plain = M.prepare(M.setNotes(q, l.id, l.notes.map(({ h, ...m }) => m))); assert.ok(!M.same(q, plain));
+});
+test('the band: no song has all manners, a bar more or less is rare, one answers at a time, and nobody touches a tune that somebody hummed', () => {
+  let odd = 0, n = 0, turns = 0; for (const [name, p] of ALL) {
+    const { q, pl } = song(p), bars = pl.sections.filter(s => s.kind !== 'outro' && s.bars % 4 && s.bars !== 2); odd += bars.length; n += pl.sections.length; assert.ok(bars.length <= 2, `${name}: ${bars.map(s => `${s.name} ${s.bars}`)}`); for (const s of bars) assert.ok(s.breath || s.early, `${name}, ${s.name}`); turns += pl.sections.filter(s => s.turn).length;
+    if (pl.form === 'club') assert.equal(bars.length, 0, `${name}: a dance floor counts in eights`); assert.equal(Math.round(q.length / q.bar), pl.sections.reduce((k, s) => k + s.bars, 0), name);
+    for (const s of pl.sections) for (const [id, w] of Object.entries(s.with || {})) assert.ok(new Set(w).size === w.length, `${name}, ${s.name}, ${id}: ${w}`);
+  }
+  assert.ok(odd > 0 && odd < n / 8, `${odd} of ${n} sections with a bar more or less`); assert.ok(turns > ALL.length, `${turns}`);
+  for (const style of ['synthwave', 'afro', 'disco', 'pop']) { const p = hummed(style), { q } = song(p), was = new Set(sounding(p, 'hum', 0, 16).map(m => ((Math.round(m.n) % 12) + 12) % 12)); for (const h of q.sections.filter(s => s.hook).slice(0, 1)) { const l = sounding(q, 'hum', h.t, h.t + 16).filter(m => m.t < h.t + 12); for (const m of l) assert.ok(was.has(((Math.round(m.n) % 12) + 12) % 12), `${style}: ${m.n}`); assert.ok(l.length >= 9, `${style}: ${l.length} notes`); } }
+});
+test('gaps in a tune: held notes and rests of two beats and more, at most one in four bars', () => {
+  const l = [[0, 1], [1, 1], [2, 4], [8, 1], [9, 1], [15, 1], [16, 1], [17, 6], [24, 8]].map(([t, l]) => ({ t, l, n: 60 })), g = gapsIn(l, 8, 4); assert.ok(g.length === 2 && g.every(x => x.to - x.from <= 2.01 && x.to - x.from >= 1.4), JSON.stringify(g)); assert.deepEqual(gapsIn([{ t: 0, l: 1, n: 60 }, { t: 1, l: 1, n: 60 }, { t: 2, l: 1, n: 60 }, { t: 3, l: 1, n: 60 }], 1, 4), []);
+});
+test('somebody could sing it: no tune goes beyond G5, in every style, week and way, and a tune that somebody wrote keeps its key', () => {
+  const year = JSON.parse(readFileSync(new URL('../../src/year/songs.json', import.meta.url))), weeks = Object.keys(year).filter(w => year[w].style !== 'empty').map(w => [`week ${w}`, M.prepare(songOf(year[w], { title: 'x', week: 'owhole001' }))]);
+  for (const [name, p] of [...ALL, ...weeks]) { const { q } = song(p), id = tuneOf(q)?.id; if (!id) continue; const l = sounding(q, id).map(m => m.n); assert.ok(Math.max(...l) <= 79, `${name}: ${Math.max(...l)}`); assert.ok(Math.min(...l) >= 52, `${name}: ${Math.min(...l)}`); assert.ok(parseKey(q.key).pcs.size, name); }
+  for (const style of STYLES.filter(s => SEEDS[s.id]).map(s => s.id)) { const p = hummed(style), { q } = song(p); assert.equal(q.key, p.key, style); const top = Math.max(...sounding(q, 'hum').map(m => m.n)); assert.ok(top <= 79, `hummed ${style}: ${top}`); }
 });

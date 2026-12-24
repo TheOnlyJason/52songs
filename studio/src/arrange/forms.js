@@ -2,6 +2,7 @@ import { index } from '../model.js';
 import { kindOf } from '../brain/facts.js';
 import { best, mod, read } from './cast.js';
 import { isOwn } from './build.js';
+import { mannered } from './band.js';
 import { breathe, chosen, happen, seedOf } from './events.js';
 import { endings, readWith, spares } from './spare.js';
 import { untouched } from '../rack/print.js';
@@ -113,7 +114,7 @@ export function plan(p, { take, form, seconds, extras = true, event, voice } = {
   const out = list.at(-1); if (free && out.kind === 'outro' && out.bars < 4 && 4 * long <= 14 && M.bars >= 4 && list.length > 4) out.bars = 4;
   // one round is over before one knows that it is the last
   const crown = list.findLast(s => s.kind === 'hook'); if (free && f.id !== 'clip' && list.filter(s => s.kind === 'hook').length > 1 && M.bars >= 8 && crown.bars === M.bars && (list.reduce((n, s) => n + s.bars, 0) + M.bars) * long <= 215) crown.bars *= 2;
-  const home = ['verse', 'break'].find(k => list.some(s => s.kind === k)), as = guess && ((voice || guess) === 'verse' && home ? 'verse' : 'hook'); list.forEach((s, i) => { if (as) s.voice = as; if (as === 'verse' && s.kind === home) s.carries = true; settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); straight(list); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, ...(as ? { voice: as } : {}), sections: happen(M, breathe(M, sections), what) };
+  const home = ['verse', 'break'].find(k => list.some(s => s.kind === k)), as = guess && ((voice || guess) === 'verse' && home ? 'verse' : 'hook'); list.forEach((s, i) => { if (as) s.voice = as; if (as === 'verse' && s.kind === home) s.carries = true; settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); straight(list); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, ...(as ? { voice: as } : {}), sections: mannered(M, happen(M, breathe(M, sections), what), f.id, { free: free && list.reduce((n, s) => n + s.bars, 0) * long < 220, sung: M.own.some(isVoice), own: ownTune(p, M) }) };
 }
 // The guide's energy is measured, ours is reckoned from notes: only where it is clearly low or high says something about who plays. A verse at half the hook's level is a usual verse.
 const CALM = 0.45, BARE = 0.3, HIGH = 0.8;
@@ -159,6 +160,7 @@ function straight(list) {
 function sungAt(p, kind, [from, to]) {
   const x = index(p), voices = p.tracks.filter(t => t.kind === 'audio' && !t.mute && ['vocal', 'backing', 'lead'].includes(t.role)); return voices.length ? p.sections.filter(s => kindOf(s.name) === kind && (s.t >= to - 0.01 || s.t + s.len <= from + 0.01) && Math.abs(s.t / p.bar - Math.round(s.t / p.bar)) < 0.01 && voices.some(t => x.lanes.get(t.id).some(c => !c.mute && c.t < s.t + s.len - 1 && c.t + c.len > s.t + 1))).map(s => [s.t, s.t + Math.min(Math.max(Math.round(s.len / p.bar), 1), 32) * p.bar]) : [];
 }
+const ownTune = (p, M) => { const tune = M.of('melody')[0], x = index(p); return Boolean(tune) && !isVoice(tune) && !tune.notes.some(m => m.w) && tune.pieces.every(c => !x.pats.has(c.p) || untouched(x.pats.get(c.p))); };
 // the tune of a style may be told on; what somebody sang, wrote or put words to stays as it is
 function toldOn(p, M, base, s, list, { play, ways, loops, peak }) {
   const tune = M.of('melody')[0], x = index(p), again = nthOf(s, list) > 0, out = { ...ways }, more = (id, way) => { if (play.includes(id)) out[id] = [...(out[id] || []), way]; }; if (!tune) return { play, ways };
