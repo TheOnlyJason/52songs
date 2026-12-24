@@ -120,7 +120,7 @@ function ownTune(l, x, style) {
 }
 function composed(l, x, style) {
   if (!l.length || !x.T.notes.length) return l; const cell = cellLength(x), cells = Math.round(x.len / cell), e = eighth(x.M), src = x.T.notes, like = src.find(m => m.t >= 0) || src[0], mean = src.reduce((s, m) => s + m.n, 0) / src.length, peak = Math.max(...src.map(m => m.n)), level = src.reduce((s, m) => s + m.v, 0) / src.length, low = mean + x.tr - 8 >= 54 ? mean - 8 : mean + x.tr - 5 >= 54 ? mean - 5 : mean - 2, out = [];
-  const above = (t, n) => { for (let k = 1; k < 9; k++) if (chordTone(x, t, n + k) === n + k) return n + k; return n; }, { w: _, run: __, ...bareNote } = like, say = (t, n, len, v = 1) => out.push({ ...bareNote, t: round(t), n, l: round(len), v: round(level * v) });
+  const above = (t, n) => { for (let k = 1; k < 9; k++) if (chordTone(x, t, n + k) === n + k) return n + k; return n; }, { w: _, run: __, s: ___, sl: _l, sn: _n, ...bareNote } = like, say = (t, n, len, v = 1) => out.push({ ...bareNote, t: round(t), n, l: round(len), v: round(level * v) });
   const highest = (t, most) => { for (let n = Math.round(most); n > most - 12; n--) if (chordTone(x, t, n) === n) return n; return Math.round(most); };
   if (style === 'climb') {
     const start = src.find(m => m.t >= -EPS)?.n ?? peak, goals = [], top = Math.max(Math.min(peak - 1, start + 4), low + 6), end = x.chord((cells - 1) * cell), floor = low + 2; let n = top; for (let c = cells - 1; c >= 0; c--) { n = highest(c * cell, Math.min(n, Math.max(top - (cells - 1 - c) * 1.3, floor))); goals[c] = n; }
