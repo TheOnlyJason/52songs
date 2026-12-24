@@ -39,7 +39,8 @@ const needs = new WeakMap();
 function needed(p) {
   if (!p.clips?.length) return null; if (!needs.has(p)) { const placed = new Set(p.clips.map(c => c.p)), loose = p.patterns.filter(q => !placed.has(q.id)).map(q => ({ id: `${q.id}@loose`, p: q.id, t: 0, len: q.len })), l = new Set(); for (const n of compile({ ...p, clips: [...p.clips, ...loose] }, { level: false, plain: true }).notes) for (const la of n.layers) if (typeof la.buf === 'string' && la.buf.includes('@')) l.add(la.buf); needs.set(p, l); } return needs.get(p);
 }
-const PROBES = 12, SLIP = 0.005, AGREE = 0.003, APART = 350, BEGUN = 1000;
+// after the engine has set its clock its figure shoots up to 45 ms too high and comes down again: until two in a row agree, only a large error counts. An error below HEARD is left alone, and the figure is no exacter than SLIP
+const CALM = 700, LARGE = 0.06, EVEN = 0.004, HEARD = 0.01, SLIP = 0.005, STALE = 400;
 const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_channel', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', 'studio_time'];
 
 // for echoes and rooms, in KB. A phone closes a page that asks for too much
@@ -51,9 +52,9 @@ export class Engine {
     const [SuperSonic, core] = await Promise.all([library(), wasm()]);
     const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: handy(ctx), pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: ROOM, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
-    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = e.told = 0; e.pending = new Map(); e.zones = new Map(); e.live = live; e.far = 0.08; e.asking = null;
+    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = e.told = 0; e.anchored = -Infinity; e.pending = new Map(); e.zones = new Map(); e.live = live;
     // what does not fit into the engine's memory is left out without a sound, notes as well as effects
-    sc.on('in', m => { if (m[0] === '/c_set') e.answered(m[1]); else if (m[0] === '/fail' && m.some(x => /real time memory/.test(String(x)))) globalThis.dispatchEvent?.(new Event('studio:crowded')); });
+    sc.on('in', m => { if (m[0] === '/fail' && m.some(x => /real time memory/.test(String(x)))) globalThis.dispatchEvent?.(new Event('studio:crowded')); });
     await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; if (live && globalThis.AudioContext && ctx instanceof AudioContext) e.watchTime(); return e;
   }
   /** load what a project needs and this engine does not have yet; onProgress(done, total). For sounds outside a song {scale, samples} is enough. `lost`: the person's own sounds that this device does not have; their notes stay silent. late: do not wait for those that have to come from the page first; Player.renew() when they are there */
@@ -117,32 +118,22 @@ export class Engine {
   now() { return this.osc.ntpNow(); }
   lead() { return Math.min(Math.max((this.sc.getMetrics()?.clockDriftUs || 0) / 1e6 - this.early, 0), 1); }
   /**
-   * When the device drops sound for a tenth of a second, the engine sets its clock anew, a good tenth of a second wrong, and stays there; now and then it begins wrong. Everything would come early by that: the band beside the singer, notes beside the beat they were played on.
-   * So the engine is asked, at times it is told ahead, and how early the answers come tells how early it is. That is inaudible and works while music plays. send() makes up for it (`early`, in seconds), for everybody who goes by now().
+   * The engine counts its samples and compares that with the computer's clock (`clockDriftUs`). It does so where sound is computed, so a busy page does not disturb it. After the device has dropped sound it is up to 0.15 s early or some hundredths late, and comes back by only a thousandth of a second per second; now and then it begins like that.
+   * The band would play beside the singer, and a note beside the beat it was played on. send() makes up for it (`early`, in seconds; below 0: late), for everybody who goes by now().
    */
-  async ask() {
-    const { sc, ctx } = this, wait = ms => new Promise(r => setTimeout(r, ms)); if (this.asking || ctx.state !== 'running') return null; const purged = this.purged, from = this.now() + this.far, due = new Map(), a = this.asking = { due, l: [] };   // each question is about a control bus that nobody uses: its number tells which answer it is, since some can get lost
-    for (let i = 0; i < PROBES; i++) due.set(15000 + (this.asked = (this.asked || 0) + 1) % 1000, from + i * 0.0073);
-    try { for (const [n, t] of due) sc.sendOSC(this.osc.encodeBundle(t, [['/c_get', n]])); for (let i = 0; i < 14 + this.far * 70 && a.l.length < PROBES; i++) await wait(15); if (a.l.length < PROBES * 0.7 || this.purged !== purged) return null; const early = -Math.min(...a.l);
-      // questions that were due already are answered at once, which tells nothing: further ahead the next time
-      if (early > this.far) { this.far = Math.min(early + 0.15, 2); return null; } return early; } catch { return null; } finally { this.asking = null; }
+  keepTime() {
+    const m = this.sc.getMetrics(), t = performance.now(); if (!m) return;
+    if (m.clockAnchors !== this.anchors) { this.anchors = m.clockAnchors; this.anchored = t; this.early = 0; } else if (t - this.woke < STALE) return;   // until it has set its clock after a rest, it says what was so before
+    // sound is computed in bursts of one buffer, so that the engine is a fifth of it ahead when all is well
+    const off = m.clockDriftUs / 1e6 - 0.2 * (this.ctx.baseLatency || 0), d = Math.abs(off); if (off !== this.figure) { this.even = Math.abs(off - this.figure) < EVEN; this.figure = off; }
+    if (d < (this.early ? HEARD / 2 : this.even && t - this.anchored > CALM ? HEARD : LARGE)) this.early = 0; else if (Math.abs(off - this.early) > SLIP) this.early = off;
   }
-  answered(n) { const t = this.asking?.due.get(n); if (t !== undefined) this.asking.l.push(this.now() - t); }
-  async keepTime() {
-    const a = await this.ask(); if (a !== null) await new Promise(r => setTimeout(r, APART)); const b = a === null ? null : await this.ask(), { ctx } = this; this.settled = b !== null && Math.abs(a - b) < Math.max(AGREE, b * 0.06); if (!this.settled) return;   // for half a second after its start, and while the device catches up, the engine is early and finds its time by itself: only what stays is made up for
-    // a sound is computed up to one buffer before it is due: where the browser counts what it drops, it is known that this is right. Elsewhere the first answer has to do
-    // and never the other way: a busy page only makes answers later, which says nothing about the engine
-    const now = (a + b) / 2; this.right ??= ctx.playbackStats && ctx.baseLatency ? 0.8 * ctx.baseLatency : now; const early = Math.max(now - this.right, 0); if (Math.abs(early - this.early) > SLIP) { this.early = early > SLIP ? early : 0; this.settled = false; }
-  }
-  /** at the start, whenever the engine has set its clock anew, and every few seconds */
+  /** A rest of the sound ends every error, for the engine sets its clock when it wakes */
   watchTime() {
-    let n = 0, anchors = -1, busy = false, timer = 0; const { ctx } = this, look = () => {
-      timer = 0; if (this.gone || ctx.state !== 'running') return; const a = this.sc.getMetrics()?.clockAnchors; if (!busy && (a !== anchors || !this.settled || ++n >= 12)) { anchors = a; n = 0; busy = true; this.keepTime().finally(() => { busy = false; }); } later();
-    }, later = () => { timer ||= setTimeout(look, this.settled && performance.now() - this.told > 3000 ? 1000 : 250); };   // seldom when nothing is played, and never while the sound rests
-    ctx.addEventListener('statechange', () => { if (ctx.state === 'running' && !this.gone) { this.settled = false; clearTimeout(timer); timer = setTimeout(look, BEGUN); } }); timer = setTimeout(look, BEGUN);
+    let timer; const { ctx } = this, begin = () => { this.early = 0; this.woke = performance.now(); this.look(); }; this.look = () => { clearTimeout(timer); if (this.gone || ctx.state !== 'running') return; this.keepTime(); timer = setTimeout(this.look, performance.now() - this.told > 3000 ? 1000 : 100); }; ctx.addEventListener('statechange', begin); begin();   // seldom when nothing is played: a page that rests costs a phone no power
   }
   send(msgs, at) {
-    this.told = performance.now();
+    const t = performance.now(), idle = t - this.told > 300; this.told = t; if (idle) this.look?.();
     for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at === undefined ? this.now() : at + this.early, msgs.slice(i, i + 40)));
   }
   shutdown() { this.gone = true; return this.sc.shutdown(); }
