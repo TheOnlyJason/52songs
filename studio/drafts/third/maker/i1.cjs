@@ -1,0 +1,7 @@
+// going through sounds with the arrow keys while the song plays; how fast each one is in the song
+const { run, at, withClaude } = require('./kit.cjs');
+run({ init: withClaude }, async (t, page) => {
+  await t.newSong('trap'); await page.waitForTimeout(800); await page.locator('#rail [data-v=sounds]').click(); await page.waitForTimeout(400); await page.locator('#sounds-words').fill('glassy bell for the melody'); await page.waitForTimeout(600);
+  console.log(await page.evaluate(() => [...document.querySelectorAll('.sounds li')].slice(0, 6).map(l => l.innerText.replace(/\n+/g, ' | ')))); await page.locator('.sounds li .hear').first().click(); await page.waitForTimeout(1500);
+  const ms = []; for (let k = 0; k < 8; k++) { const d = await page.evaluate(() => new Promise(ok => { const was = studio.player.project, t0 = performance.now(); document.activeElement?.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true, cancelable: true })); const look = () => { if (studio.player.project !== was && studio.player.live === studio.player.project) ok(Math.round(performance.now() - t0)); else if (performance.now() - t0 > 6000) ok(null); else setTimeout(look, 4); }; look(); })); ms.push(d); await page.waitForTimeout(700); } console.log('eight sounds in the running song, ms each:', ms, 'playing', await page.evaluate(() => studio.player.playing), 'peak', await page.evaluate(() => +studio.player.peak.toFixed(3))); await t.shot('i1');
+});

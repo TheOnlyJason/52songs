@@ -1,0 +1,2 @@
+const { run, withClaude } = require('./kit.cjs');
+run({ init: withClaude }, async (t, page) => { await t.newSong('trap'); await page.waitForTimeout(300); await page.keyboard.press('f'); await page.waitForTimeout(80); await page.locator('#find-field').fill('voice'); await page.waitForTimeout(150); await t.shot('n1-voice', { clip: { x: 380, y: 60, width: 700, height: 420 } }); console.log(await page.evaluate(() => [...document.querySelectorAll('#find-list [role=option]')].slice(0, 4).map(e => e.innerText.replace(/\n+/g, ' | ')))); });

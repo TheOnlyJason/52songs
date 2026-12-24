@@ -1,0 +1,11 @@
+// the song menu, the more menu, Claude with the keyboard up, the words of week 1, the arrange panel and the take bar on the phone
+const { withSong, phone, audit } = require('./lib.cjs');
+(async () => {
+  const t = await withSong('pop.json', { slow: 1 }), { page } = t; await t.wait(700);
+  await t.tap('#pick'); await t.wait(400); await t.shot('27-1-songs'); console.log('songs:', await t.ev(() => document.querySelector('#menu').innerText.replace(/\n/g, ' | '))); await page.keyboard.press('Escape'); await t.wait(200);
+  await t.tap('#more'); await t.wait(400); await t.shot('27-2-more'); console.log('more:', await t.ev(() => document.querySelector('#menu').innerText.replace(/\n/g, ' | '))); await page.keyboard.press('Escape'); await t.wait(200);
+  await t.tap('#rail [data-v=chat]'); await t.wait(700); await t.shot('27-3-chat'); await t.tap('.chat textarea'); await page.setViewportSize({ width: 390, height: 470 }); await t.wait(600); await t.shot('27-4-chat-keyboard'); console.log('with the keyboard up (470 px left):', JSON.stringify(await t.ev(() => { const r = e => { const b = document.querySelector(e)?.getBoundingClientRect(); return b && [Math.round(b.top), Math.round(b.bottom)]; }; return { field: r('.chat textarea'), send: r('.chat form [type=submit]'), log: r('.chat .talk') }; }))); await page.setViewportSize({ width: 390, height: 780 }); await t.wait(400);
+  await t.tap('#rail [data-v=sounds]'); await t.wait(700); await t.shot('27-5-sounds'); await t.ev(() => studio.shell.show('arrange')); await t.wait(900); await t.shot('27-6-arrange'); await t.ev(() => studio.shell.show('doctor')); await t.wait(700); await t.shot('27-7-doctor'); await t.ev(() => studio.shell.show('brain')); await t.wait(700); await t.shot('27-8-brain'); await t.ev(() => studio.shell.show('takes')); await t.wait(700); await t.shot('27-9-changes');
+  await t.close();
+  const u = await phone({ fresh: false, slow: 1 }); await u.wait(900); await u.shot('27-a-week1'); await u.tap('#tabs [data-v=notes]'); await u.wait(900); await u.shot('27-b-week1-notes'); console.log('week 1, open loop:', JSON.stringify(await u.ev(() => { const q = studio.index.pats.get(studio.state.pattern); return [q.name, q.notes.map(n => n.w || '-').join(' ')]; }))); await u.close();
+})().catch(e => { console.log('FAIL', e.stack); process.exit(1); });

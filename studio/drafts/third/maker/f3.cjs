@@ -1,0 +1,3 @@
+// how long it takes to turn 8 bars of one instrument, and of the whole mix, into sound; twice each
+const { run, withClaude } = require('./kit.cjs');
+run({ init: withClaude }, async (t, page) => { await t.newSong('trap'); await page.keyboard.press('Space'); await page.waitForTimeout(800); console.log(await page.evaluate(async () => { const { renderParts } = await import('./render.js'), out = []; for (const tracks of [['lead'], ['lead'], undefined, undefined]) { const t0 = performance.now(); await renderParts(studio.project, { from: 0, to: 32, tracks, tail: 0 }); out.push(Math.round(performance.now() - t0)); } return out; })); });

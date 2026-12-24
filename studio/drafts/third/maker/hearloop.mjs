@@ -1,0 +1,4 @@
+// what the page's own listening functions say about a loop: tempo, key
+import { read } from './pv.mjs'; const S = '/tmp/claude-0/s/704629355729/scratchpad/online/studio/src/';
+const F = await import(S + 'split/find.js'), B = await import(S + 'sounds/mine.js');
+for (const f of process.argv.slice(2)) { const { x, rate } = read(f), n = x.length, two = new Int16Array(2 * n); for (let i = 0; i < n; i++) two[2 * i] = two[2 * i + 1] = Math.round(x[i] * 32767); const t0 = performance.now(), r = F.find({ mix: two }, { rate }), t1 = performance.now(), h = B.hits(x, x, rate), b = B.beatsOf(f.split('/').pop(), n / rate, h); console.log(f.split('/').pop(), `${(n / rate).toFixed(2)} s`, '| find: tempo', r.tempo?.bpm, 'others', JSON.stringify(r.tempo?.others), 'key', JSON.stringify(r.key).slice(0, 160), Math.round(t1 - t0) + ' ms', '| Sound Finder:', b, 'beats', b && (b * 60 / (n / rate)).toFixed(1) + ' BPM'); }

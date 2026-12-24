@@ -1,0 +1,7 @@
+// how large a question about one hook could be, against the question that is asked today
+import fs from 'node:fs'; import { createRequire } from 'node:module';
+const R = '/tmp/claude-0/s/704629355729/scratchpad/online/studio/src/', M = await import(R + 'model.js'), D = await import(R + 'chat/digest.js'), P = await import(R + 'chat/prompt.js'), S = await import(R + 'score.js'), F = await import(R + 'brain/facts.js'), { tokens } = createRequire(import.meta.url)('./own.cjs');
+const p = M.prepare(JSON.parse(fs.readFileSync(new URL('./own-project.json', import.meta.url)))), f = F.facts(p), h = p.sections.find(s => s.name === 'Hook 1'), id = n => p.tracks.find(t => t.name === n).id, span = [[h.t, h.t + h.len]];
+const small = [`Key ${p.key}, ${p.bpm} BPM, 4/4. Hook, bars 5-12. Chords: ${D.chordLine(f, [5, 12])}`, ...['Melody', '808', 'Drums'].map(n => `${n}\n${S.toText(p, id(n), span).join('\n')}`)].join('\n'), how = P.standing().split('CHANGING THE SONG')[0].split('HOW NOTES ARE WRITTEN')[1], ask = 'Write another tune for these eight bars: one that starts on the off-beat and repeats one short figure, with its highest note in bar 11. Notes only, one line for each bar.';
+const today = tokens(P.standing()) + tokens(P.situation(p, { words: 'give me another tune', aim: D.aim(p, { about: { section: 1 } }) }).text) + 700; const one = tokens(how) + tokens(small) + tokens(ask);
+console.log('today, one question about', today, 'tokens; a small one', one, 'tokens; five small ones', 5 * one); console.log(small);
