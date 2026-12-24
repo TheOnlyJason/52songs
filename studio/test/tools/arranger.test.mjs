@@ -6,8 +6,8 @@ import { apply, OPS } from '../../src/ops.js';
 import { compile } from '../../src/compile.js';
 import { inKey, parseKey } from '../../src/theory.js';
 import { best, read } from '../../src/arrange/cast.js';
-import { FORMS, plan, recast } from '../../src/arrange/forms.js';
-import { build, energy, isOwn, left } from '../../src/arrange/build.js';
+import { FORMS, plan, recast, sungAs } from '../../src/arrange/forms.js';
+import { build, energy, everywhere, isOwn, left, voiceIn } from '../../src/arrange/build.js';
 import { RESHAPES, arranged, asPlan, reshape } from '../../src/arrange/again.js';
 import { install, readPlan } from '../../src/arrange/op.js';
 import { waysOf } from '../../src/arrange/moves.js';
@@ -187,4 +187,18 @@ test('a verse of two rounds goes on, a stripped last hook has time, a song says 
   assert.equal(verses.length, 2, 'a club song has its groove back between the drops'); if (pl.sections[verses[0]].bars === 16) assert.deepEqual([...new Set(parts(verses[0]))], ['verse', 'verse2']); assert.deepEqual([...new Set(parts(verses[1]))], ['verse2']);
   for (const s of STYLES.filter(k => SEEDS[k.id])) for (const turn of [0, 1, 2]) { const p = starter({ style: s.id, turn }), b = best(p), pl = plan(p, { take: [b.from, b.to] }), hook = pl.sections.findLast(k => k.kind === 'hook' && k.bars >= 8); if (['duo', 'chant', 'half'].includes(pl.event)) assert.ok(hook.bars >= 16, `${s.id} ${turn}: ${pl.event} over ${hook.bars} bars`); if (['club', 'festival'].includes(pl.form)) assert.notEqual(pl.event, 'half');
     const seconds = pl.sections.reduce((n, k) => n + k.bars, 0) * p.bar * 60 / p.bpm; assert.ok(seconds >= 118 && seconds <= 240, `${s.id} ${turn}: ${seconds} s`); }
+});
+
+test('a sung verse becomes the verse, a sung hook the hook, and nobody sings against the tune of the beat', () => {
+  for (const id of ['trap', 'pop', 'rnb']) {
+    const beat = starter({ style: id }), b = best(beat), take = [b.from, b.to], len = take[1] - take[0], [sung, v] = M.addAudio(beat, { src: 'voicevoice', dur: len * 60 / beat.bpm, name: 'Voice', t: take[0], role: 'vocal' }), p = M.checked(sung), lead = p.tracks.find(t => t.role === 'lead').id;
+    assert.equal(sungAs(p, take), 'hook'); assert.equal(sungAs(beat, take), null); assert.equal(plan(beat, { take }).voice, undefined);
+    for (const voice of ['verse', 'hook']) { const pl = plan(p, { take, voice }), q = M.checked(build(p, pl)), at = (S, id) => q.clips.filter(c => c.t < S.t + S.len - 0.5 && c.t + c.len > S.t + 0.5 && q.patterns.find(k => k.id === c.p).track === id);
+      pl.sections.forEach((s, i) => { const S = q.sections[i], heard = at(S, v).length > 0; if (s.kind === voice && s.bars * p.bar >= len) { assert.ok(heard, `${id} ${voice}: ${s.name} without the voice`); assert.equal(at(S, lead).length, 0, `${id} ${voice}: the lead plays under the voice in ${s.name}`); assert.ok(!s.order && !(s.kind === 'verse' && s.loops), `${id}: other chords under the voice in ${s.name}`); } if (voice === 'verse' && s.kind !== 'verse') assert.ok(!heard, `${id}: the verse is sung in ${s.name}`); if (voice === 'verse' && s.kind === 'hook') assert.ok(at(S, lead).length, `${id}: ${s.name} has a tune`); });
+      assert.ok(voiceIn(q)[0].startsWith('Voice: ') && voiceIn(q)[0].includes(q.sections[pl.sections.findIndex(s => s.kind === voice)].name)); }
+    const three = threeShapes(p, { take }).map(x => x.plan.voice); assert.deepEqual(three, ['hook', 'verse', 'hook'], 'heard both ways when nobody has said it'); assert.deepEqual(threeShapes(p, { take, voice: 'verse' }).map(x => x.plan.voice), ['verse', 'verse', 'verse']);
+  }
+});
+test('what was sung in one chorus can stand in every chorus, but never on top of something of the same instrument', () => {
+  const hooks = one.sections.filter(s => s.hook), [p, v] = M.addAudio(one, { src: 'secondvoice', dur: 8 * one.bar * 60 / one.bpm, name: 'Second', t: hooks[0].t + one.bar, role: 'vocal' }), clip = p.clips.find(c => p.patterns.find(q => q.id === c.p).track === v), q = M.checked(everywhere(p, clip.id)), own = q.clips.filter(c => c.p === clip.p).map(c => c.t); assert.deepEqual(own, hooks.map(s => s.t + one.bar)); assert.equal(everywhere(q, clip.id), null);
 });
