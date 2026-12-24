@@ -209,7 +209,7 @@ export class Roll extends View {
     else if (h.kind === 'out' || (h.kind === 'empty' && !this.open.drums)) this.add(h, p); else if (h.kind === 'empty') this.click(h, p); else if (h.kind === 'ruler') app.player.play(app.player.rest).catch(() => {});
   }
   menu(h, p) {
-    const { app } = this, o = this.open; if (!h || !o) return; const S = app.state; if (h.kind === 'note' && (S.draw || app.flKeys?.fl) && !p.ctrl && !p.touch && !app.readOnly) { app.set({ notes: new Set(S.notes.has(h.i) ? S.notes : [h.i]) }); return app.do.notes.remove(); }
+    const { app } = this, o = this.open; if (!h || !o) return; const S = app.state; if (h.kind === 'note' && (S.draw || app.flKeys?.fl) && !p.ctrl && !p.touch && !app.readOnly) { app.set({ notes: new Set([h.i]) }); return app.do.notes.remove(); }   // the one under the hand, also when it is one of many: what was just doubled is all selected
     if (h.kind === 'note' && !S.notes.has(h.i)) app.set({ notes: new Set([h.i]) });
     app.menu([...(p.touch || app.readOnly ? [] : [{ label: 'Always draw: left click adds, right click deletes', on: this.kept, run: () => this.keep(!this.kept) }, '-']), ...(h.kind === 'empty' ? [{ label: o.drums ? `Add ${o.t.rows[h.row]} here` : `Add a note here (${noteName(HIGH - h.row, app.key)})`, off: app.readOnly, run: () => this.add(h, p) }, '-'] : []), ...(app.readOnly ? [] : app.noteMenu(p.touch))], p.ev.clientX, p.ev.clientY);
   }
