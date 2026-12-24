@@ -103,7 +103,7 @@ export class View {
       if (this.dirty) { this.dirty = false; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H); this.paint(g); for (const l of this.layers) l.paint?.(g, this); }
       f.setTransform(dpr, 0, 0, dpr, 0, 0); f.clearRect(0, 0, this.W, this.H); f.textBaseline = 'middle'; f.textAlign = 'left'; this.front(f); for (const l of this.layers) l.front?.(f, this);
     } catch (e) { wrong = e; this.dirty = true; for (const c of [this.back, this.over]) c.width = c.width; }   // a mistake while drawing must not leave its clipping behind: the panel would stay blank from then on
-    if (this.app.player.playing || this.drag) { this.push(); this.ask(); } const once = wrong && !this.failed; this.failed = Boolean(wrong); if (once) this.ask(); if (wrong) throw wrong;
+    if (this.app.player.sounding || this.drag) { this.push(); this.ask(); } const once = wrong && !this.failed; this.failed = Boolean(wrong); if (once) this.ask(); if (wrong) throw wrong;
   }
   /** text cut to a width, with an ellipsis */
   clipText(g, text, w) {

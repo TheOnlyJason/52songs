@@ -2,6 +2,7 @@ import { icon, say } from './ui.js';
 import { Board } from './shell.js';
 import { STYLES, build } from './rack/styles.js';
 import { warm } from './engine.js';
+import { firstBars, firstOf, gather } from './firsts.js';
 
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const COLORS = ['#d95d5d', '#f2b134', '#5aa9e6', '#3fb68b'];
@@ -22,13 +23,13 @@ class Start extends Board {
     for (const s of [...STYLES.filter(x => x.kit.some(r => /[a-z]/i.test(r[2]))), STYLES.find(x => x.id === 'empty')]) {
       const b = el('button', s.id === 'empty' ? 'tile bare' : 'tile', s.id === 'empty' ? el('span', 'beat') : picture(s), el('b', '', s.id === 'empty' ? 'Empty' : s.name), el('small', '', s.id === 'empty' ? 'Click your own' : `${s.bpm} BPM`)); b.type = 'button'; b.title = `${s.about}, ${s.bpm} BPM`; b.dataset.style = s.id; b.onclick = () => this.make(s, b); b.onpointerenter = () => { if (app.booted && !this.made) warm(build({ style: s.id })); }; tiles.append(b);
     }
-    const more = el('button', 'tile bare more', el('b', '', 'More styles'), el('small', '', `${tiles.children.length} in all`)); more.type = 'button'; more.onclick = () => { tiles.classList.add('all'); tiles.children[7].focus({ preventScroll: true }); }; tiles.append(more);
-    this.fill(ways); app.tools.then(() => this.fill(ways));
+    const more = el('button', 'tile bare more', el('b', '', 'More styles'), el('small', '', `${tiles.children.length} in all`)); more.type = 'button'; more.onclick = () => { tiles.classList.add('all'); gather(STYLES.map(x => x.id)); tiles.children[7].focus({ preventScroll: true }); }; tiles.append(more);
+    this.fill(ways); app.tools.then(() => { this.fill(ways); gather([...tiles.querySelectorAll('[data-style]')].filter(b => b.offsetWidth).map(b => b.dataset.style)); });
   }
   fill(ways) { const { app } = this, now = WAYS.filter(w => w.tool ? app.shell.tools.has(w.tool) : w.can(app)); ways.replaceChildren(...now.map(w => { const b = el('button', 'way'), t = el('span', '', el('b', '', w.name), el('small', '', w.about)); b.type = 'button'; b.innerHTML = icon(w.icon); b.append(t); b.onclick = () => w.tool ? app.shell.show(w.tool) : w.run(app); return b; })); }
   async make(s, b) {
-    if (this.made) return; this.made = true; const { app } = this, { player } = app; b.classList.add('going'); if (app.project) player.wake().catch(() => {}); else player.allow();   // browsers allow sound only inside the click; making the song takes longer
-    try { await app.tools; await app.songs.make({ style: s.id, bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, s.id === 'empty' ? { label: 'Hum a tune', run: () => app.record.hum.tune() } : null, s.id === 'empty' ? 12000 : 6000); } finally { this.made = false; b.classList.remove('going'); }
+    if (this.made) return; this.made = true; const { app } = this, { player } = app; b.classList.add('going'); const first = firstOf(s.id); const begun = first && player.begin(firstBars(s.id), first); const began = player.first; if (!began) player.allow(); if (!player.engine) player.rouse();   // browsers allow sound only inside the click; making the song takes longer
+    try { if (begun) await Promise.race([begun, new Promise(r => setTimeout(r, 400))]); await app.tools; await app.songs.make({ style: s.id, bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); if (began && !player.first) return; if (player.first) player.first.kept = false; await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, s.id === 'empty' ? { label: 'Hum a tune', run: () => app.record.hum.tune() } : null, s.id === 'empty' ? 12000 : 6000); } finally { if (player.first) player.first.kept = false; this.made = false; b.classList.remove('going'); }
   }
 }
 export function start(app) { app.shell.desk({ id: 'start', name: 'Start', order: 5, open: host => new Start(host, app) }); }

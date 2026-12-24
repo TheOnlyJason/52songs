@@ -11,6 +11,7 @@ const synthdefs = () => defs ||= fetch(`${VENDOR}synthdefs.json`).then(r => { if
 const binary = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
 /** a file of the page as bytes. Engine and samples come as base64 in .txt: other kinds of files do not reach everybody the page is shared with */
 const fetched = async url => { const r = await fetch(url); if (!r.ok) throw new Error('a sound is missing'); return url.endsWith('.txt') ? binary(await r.text()) : r.arrayBuffer(); };
+export const bytesOf = fetched;
 const unpacked = async url => new Response(new Blob([await fetched(url)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
 let core; const wasm = () => core ||= unpacked(`${VENDOR}engine/core/wasm/clockwork-scsynth.txt`).catch(e => { core = null; throw e; });
 const early = new Map(), sampleURL = (s, src) => src ? HOME + src : `${VENDOR}samples/${s}.txt`, PIANO = sampleURL('mda_piano');

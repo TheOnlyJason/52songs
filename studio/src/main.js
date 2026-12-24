@@ -76,14 +76,14 @@ radio('#side', () => S().side, version);
 radio('#tabs', () => S().panel, v => { hush(); app.set({ panel: v }); });
 radio('#mode', () => S().mode, v => { if (v === 'loop' && !S().pattern) return say('Open a loop first: select a block'); app.set({ mode: v }); });
 let ticking = 0;   // one clock, however often something asks for it
-function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b = app.elsewhere?.(pl.position) ?? pl.position; if (!p) return; $('#pos').textContent = barBeat(b, p); $('#time').textContent = clock(b, p); $('#meter').style.transform = `scaleX(${Math.sqrt(pl.peak).toFixed(3)})`; $('#lcd').style.setProperty('--beat', pl.playing ? ((1 - b % 1) ** 2 * (b % p.bar < 1 ? 1 : 0.45)).toFixed(2) : '0'); if (pl.playing) ticking = requestAnimationFrame(clockwork); }
+function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b = app.elsewhere?.(pl.position) ?? pl.position; if (!p) return; $('#pos').textContent = barBeat(b, p); $('#time').textContent = clock(b, p); $('#meter').style.transform = `scaleX(${Math.sqrt(pl.peak).toFixed(3)})`; $('#lcd').style.setProperty('--beat', pl.sounding ? ((1 - b % 1) ** 2 * (b % p.bar < 1 ? 1 : 0.45)).toFixed(2) : '0'); if (pl.sounding) ticking = requestAnimationFrame(clockwork); }
 // sounds that neither come nor fail: a connection that hangs, a computer without a sound card
 app.patience = 20000; let doubt = 0, doubted = false; const hope = () => { clearTimeout(doubt); if (doubted) hush(); if (pl.status === 'loading') doubt = setTimeout(() => { doubted = true; say('Still no sound. Is the connection working, and does this device have a loudspeaker?', { label: 'Load the page again', run: () => location.reload(), gone: () => { doubted = false; } }, 0); }, app.patience); };
 let sorry = false;   // it says that the sounds could not be loaded: until they are, or it is tried again
 pl.on(what => {
   if (what === 'progress' || what === 'status') hope();
   if (what === 'progress') { $('#play').style.setProperty('--done', `${Math.round(pl.progress * 100)}%`); return; }
-  const b = $('#play'), busy = pl.status === 'loading'; b.classList.toggle('busy', busy); if (busy) b.textContent = 'Loading'; else b.innerHTML = icon(pl.playing ? 'pause' : 'play'); b.setAttribute('aria-label', pl.playing ? 'Pause' : 'Play');
+  const b = $('#play'), busy = pl.status === 'loading'; b.classList.toggle('busy', busy && !pl.sounding); if (busy && !pl.sounding) b.textContent = 'Loading'; else b.innerHTML = icon(pl.sounding ? 'pause' : 'play'); b.setAttribute('aria-label', pl.sounding ? 'Pause' : 'Play');
   if (what === 'status' && sorry) hush();
   if (what === 'status' && pl.status === 'failed') { if (pl.unfit) say('This browser cannot play the studio. A current version of Chrome, Edge, Firefox or Safari can.', null, 9000); else { say('The sounds could not be loaded. Is the connection working?', { label: 'Try again', run: act.song.play, gone: () => { sorry = false; } }, 0); sorry = true; } }
   clockwork(); for (const v of Object.values(app.views)) v.ask();

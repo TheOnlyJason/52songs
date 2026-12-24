@@ -141,7 +141,7 @@ export class Playlist extends View {
     if (this.landing?.t != null && !d) { const { t, track } = this.landing, x = Math.round(this.x(t)), r = track?.kind === 'audio' ? p.tracks.indexOf(track) : -1, y = r < 0 ? T : Math.round(this.y(r)); g.fillStyle = '#ffffff2e'; g.fillRect(x, y, W - x, r < 0 ? H - T : this.rowH); g.fillStyle = '#fff'; g.fillRect(x - 1, T, 2, H - T); tag(g, `${r < 0 ? 'New track' : track.name}, bar ${barBeat(t, p)}`, this.last.x, this.last.y, W, H, G); }
     if (d?.kind === 'region') { const l = this.x(d.a), r = this.x(d.b); g.fillStyle = '#f59d4c66'; g.fillRect(l, this.mini + this.parts, r - l, this.bars); g.fillStyle = '#f59d4c1c'; g.fillRect(l, T, r - l, H - T); }
     // playhead: in loop mode it runs inside the block whose loop is open
-    const pos = app.spot ?? -1; if (S.mode !== 'loop' && v.playing && S.follow) this.follow(pos);
+    const pos = app.spot ?? -1; if (S.mode !== 'loop' && v.sounding && S.follow) this.follow(pos);
     if (pos >= 0) { const x = Math.round(this.x(pos)), full = W - G; g.fillStyle = GO; if (x >= G - 6 && x <= W + 6) { g.fillRect(x - 1, T - 4, 2, H); g.beginPath(); g.moveTo(x - 7, T - this.bars + 6); g.lineTo(x + 7, T - this.bars + 6); g.lineTo(x, T - 3); g.fill(); } g.fillRect(G + pos / this.beats * full - 1, 0, 2, this.mini); }
     g.restore(); if (d?.text && this.last) tag(g, d.text, this.last.x, this.last.y, W, H, G);
   }

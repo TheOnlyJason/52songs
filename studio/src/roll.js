@@ -120,7 +120,7 @@ export class Roll extends View {
   front(g) {
     const { app, W, H, gutter: G, top: T } = this, o = this.open, d = this.drag, v = app.player; if (!o) return; const { q } = o, foot = H - this.bottom, pos = app.within ?? -1;
     g.save(); g.beginPath(); g.rect(G, 0, W - G, H); g.clip();
-    if (v.playing && pos >= 0) { if (app.state.follow) this.follow(pos); if (!d) { g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip(); for (const n of q.notes) if (n.t <= pos && pos < n.t + Math.max(o.drums ? 0.2 : n.l, 0.12)) this.note(g, o, n, this.rowOf(o, n), n.t, n.l, false, true); g.restore(); } }
+    if (v.sounding && pos >= 0) { if (app.state.follow) this.follow(pos); if (!d) { g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip(); for (const n of q.notes) if (n.t <= pos && pos < n.t + Math.max(o.drums ? 0.2 : n.l, 0.12)) this.note(g, o, n, this.rowOf(o, n), n.t, n.l, false, true); g.restore(); } }
     if (d?.which && d.at) { g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip(); for (const n of q.notes) if (d.which.has(n.i)) { const m = d.at(n); this.note(g, o, n, m.row, m.t, m.l, true); } g.restore(); }
     if (d?.kind === 'new') { g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip(); for (const m of d.made) this.note(g, o, m, m.row, m.t, m.l, true); g.restore(); }
     if (d?.kind === 'box') { const l = this.x(Math.min(d.a, d.b)), r = this.x(Math.max(d.a, d.b)), t = Math.max(this.y(Math.min(d.r, d.s)), T), b = Math.min(this.y(Math.max(d.r, d.s)), foot); g.fillStyle = '#ffffff1f'; g.fillRect(l, t, r - l, b - t); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(l + 0.5, t + 0.5, r - l, b - t); }
