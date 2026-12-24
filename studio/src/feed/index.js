@@ -8,6 +8,7 @@ export function install(app) {
   };
   const start = async (part = null) => {
     if (open) return; app.player.pause(); if (!app.player.allow()) return void app.say('This browser cannot play the studio\'s sounds'); const waking = app.player.wake(); waking.catch(() => {}); const [{ Feed }, { tuneOf }] = await modules; if (open) return; const sung = part === null ? await heard() : null; if (open || sung === undefined) return;
+    if (part !== null && !ready[2].worth(app.project, part)) { app.say(`${app.project.sections[part]?.name || 'This part'} has no melody or chords that another band could play to`); return; }
     if (part === null && !tuneOf(app.project, sung)) { app.say('There is no tune in this song yet. Play, draw or hum one first'); return; } const shut = app.shell.stage({ name: 'Your tune in 16 styles', open(host) { open = app.feed.stage = new Feed(host, { app, sung, part, shut: () => shut() }); return { closed() { open.closed(); open = app.feed.stage = null; } }; } });
   };
   const all = () => app.project.sections.map((_, i) => i);
@@ -26,6 +27,6 @@ export function install(app) {
   /** the same wish as a line for Find anything, without doing it */
   const reads = words => { const w = ready?.[3].styleIn(words); if (!w || app.readOnly) return null; const name = w.where === 'song' ? 'the whole song' : w.where === 'this' ? app.project.sections[here()]?.name : app.project.sections[ready[3].sectionFor(app.project, w.where, here())]?.name; return name ? w.look ? `${name[0].toUpperCase()}${name.slice(1)} as ${ready[1].LOOKS.find(l => l.id === w.look).name}` : `${name} in another style` : null; };
   app.feed = { reads, start: () => start(), section: i => start(i), change, meant, stage: null };
-  app.adds.section.push(i => ready && ready[2].worth(app.project, i) ? [{ label: 'In another style', off: app.readOnly, run: () => start(i) }] : []); app.adds.more.push(() => [{ label: 'My tune in 16 styles', run: () => start() }]);
+  app.adds.section.push(i => !ready || ready[2].worth(app.project, i) ? [{ label: 'In another style', off: app.readOnly, run: () => start(i) }] : []); app.adds.more.push(() => [{ label: 'My tune in 16 styles', run: () => start() }]);
   app.shell.side({ id: 'feed', name: 'My tune in 16 styles', short: 'Styles', icon: 'loop', order: 55, help: 'Plays the tune of your song as trap, lo-fi, house and 13 other styles, one after the other without a gap. Swipe or use the arrow keys, and keep the one you like.', open(host) { host.innerHTML = `<p>What does your tune want to be? It plays on while you swipe up through 16 styles, always from the same beat. Swipe sideways for other chords, tap twice to keep one.</p><button type="button" class="main feed-start">${icon('play')}<span>Play my tune</span></button>`; host.querySelector('.feed-start').onclick = () => start(); } });
 }
