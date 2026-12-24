@@ -15,5 +15,5 @@ export function install(app) {
   app.adds.section.push(i => { const s = app.project.sections[i]; return s && [{ label: 'Three other takes on this section', off: app.readOnly, run: () => otherTakes(s) }, { label: 'Build a song from this section', off: app.readOnly, run: () => open([s.t, s.t + s.len]) }]; });
   const inEvery = id => { const q = everywhere(app.project, id), s = app.project.sections.find(k => { const c = app.index.clips.get(id); return c && c.t + c.len / 2 >= k.t && c.t + c.len / 2 < k.t + k.len; }); return q && s && { label: `Put it in every ${s.name.replace(/\s*\(?\d+\)?$/, '')}`, off: app.readOnly, run: () => app.edit('put it in every section of this kind', () => q) }; };
   app.adds.block.push(() => app.state.sel.size ? [app.state.sel.size === 1 && inEvery([...app.state.sel][0]), { label: 'Build a song from these bars', off: app.readOnly, run: () => open(spanOfClips(app)) }] : []);
-  app.arranger = { open, otherTakes, everywhere: id => everywhere(app.project, id) };
+  app.arranger = { open, otherTakes, inEvery, everywhere: id => everywhere(app.project, id) };
 }

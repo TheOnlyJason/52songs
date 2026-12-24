@@ -2,7 +2,7 @@ import * as M from '../model.js';
 import { toNotes, onGrid, fit } from '../split/to-notes.js';
 import { settings } from './mic.js';
 
-const DRUMS = { kick: [/kick/i, /bass|808|boom|thump/i], snare: [/snare/i, /clap|rim|stick/i], hat: [/closed hat/i, /hat/i, /tick|shaker|air/i] }, ORDER = ['kick', 'snare', 'hat'], EARLY = 0.35;
+const TUNEFUL = ['lead', 'keys', 'pad'], DRUMS = { kick: [/kick/i, /bass|808|boom|thump/i], snare: [/snare/i, /clap|rim|stick/i], hat: [/closed hat/i, /hat/i, /tick|shaker|air/i] }, ORDER = ['kick', 'snare', 'hat'], EARLY = 0.35, CRUMB = 0.13;   // beats; crumb: the end of a note that was found once more as a note of its own
 
 /** a drum without a row of its name gets one that no other has, if there is one */
 export function rowsFor(names) {
@@ -17,7 +17,7 @@ export function oneMouth(hits) { const out = []; for (const h of [...hits].sort(
 export function placed(result, { bpm, pre, part, step, key, drums, names, middle }) {
   const k = bpm / 60, raw = o => (o.at - pre) * k, times = (drums ? result.hits : result.notes).map(raw).filter(t => t > -EARLY), grid = step || 0.25, { close, lag } = fit(times.map(t => t + part[0]), grid), late = close > 0.5 && Math.abs(lag) < 0.4 * grid ? lag : 0, long = part[1] - part[0], inside = o => o.raw > part[0] - EARLY && o.raw < part[1] - 0.02;
   if (drums) { const rows = rowsFor(names); return oneMouth(result.hits).map(h => ({ raw: raw(h) - late + part[0], len: 0.25, part, once: true, what: { row: rows[h.drum] }, v: M.round(0.55 + 0.5 * h.v) })).filter(inside); }
-  const pitch = n => key ? onGrid({ notes: [n], hits: [] }, { bpm, step: grid, key }).notes[0].n : n.n, line = result.notes.map(n => ({ ...n, n: pitch(n) })), up = octaves(line, middle), all = line.map(n => ({ raw: raw(n) - late + part[0], len: n.len * k, part, once: true, n: n.n + up, v: M.round(0.6 + 0.45 * n.v) })).filter(inside);
+  const pitch = n => key ? onGrid({ notes: [n], hits: [] }, { bpm, step: grid, key }).notes[0].n : n.n, line = result.notes.map(n => ({ ...n, n: pitch(n) })), up = octaves(line, middle), all = line.map(n => ({ raw: raw(n) - late + part[0], len: n.len * k, part, once: true, n: n.n + up, v: M.round(0.6 + 0.45 * n.v) })).filter(inside).filter((o, i, l) => !i || o.n !== l[i - 1].n || o.raw - l[i - 1].raw > CRUMB);
   // the breath and the consonant between two sung notes are no rests
   return all.map((o, i) => { const gap = (all[i + 1]?.raw ?? part[0] + long) - o.raw; return { ...o, len: o.len > gap - Math.max(0.6 * grid, 0.12 * k) ? gap : o.len }; });
 }
@@ -37,6 +37,11 @@ export class Hum {
     } finally { if (!over()) this.end(); }
   }
   end() { this.on = false; this.hands.restore(); this.over?.(); this.over = null; this.hands.tell(); }
+  /** from anywhere in the page to an instrument that can take a tune, with room for one */
+  tune() {
+    const { app, hands } = this; if (app.readOnly) return app.edit(); if (this.on) return; const fits = app.project.tracks.filter(t => t.kind === 'notes' && !/bass|sub/.test(t.role)), to = hands.inst; let id = fits.some(t => t.id === to?.id) ? to.id : TUNEFUL.map(r => fits.find(t => t.role === r)).find(Boolean)?.id || fits[0]?.id;
+    if (!id && !app.edit('add a piano', p => { const [q, made] = app.sounds.put(p, null, 'real-grand', { name: 'Piano' }); id = made; return q; })) return; hands.choose(id); if (hands.opts.bars < 4) hands.set({ bars: 4 }); app.shell.show('play');
+  }
   /** at once, whatever it is waiting for: a question about the microphone may never be answered */
   cancel() { if (!this.on) return; const { live, rec } = this; this.turn++; if (live) rec.cancel(); this.end(); }
   /** the panel is closed: what was hummed so far still counts */
