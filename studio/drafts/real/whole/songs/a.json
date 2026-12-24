@@ -7,7 +7,7 @@
   "bpm": 74,
   "swing": 0.15,
   "sign": "The hook leaps up a seventh and stays there; the verse lines and the answer make the same leap downwards and let go.",
-  "lead": "real-clean-guitar",
+  "lead": "real-alto-sax",
   "echo": "real-tine",
   "beat": {
    "hook": {
@@ -79,7 +79,10 @@
    "7": "D5:.5 C#5:.5 B4:1 G#5!:1 E5:.5 D5:.5",
    "8": "C#5:.5 B4:.5 A4:1.5 -:1.5"
   },
-  "end": "Bm7 E7 | A"
+  "end": "Bm7 E7 | A",
+  "level": {
+   "Melody": 0.9
+  }
  },
  {
   "id": "down-the-stairs",
@@ -573,6 +576,11 @@
   },
   "end": "Dm7 G | C",
   "chords": "F | C | G | Am | F | C | Dm7 G | C",
-  "hook": "-:1.5 G4:.5 A4:.5 D5:1.5 | C5:1 E5:.5 C5:.5 G4:1.5 -:.5 | -:1.5 G4:.5 A4:.5 E5:1.5 | D5:1 C5:.5 B4:.5 A4:1.5 -:.5 | C5:1 A4:.5 G4:.5 A4:.5 F5:1.5 | E5:1 D5:.5 C5:.5 G4:1.5 -:.5 | A4:.5 C5:1 D5:.5 G5:1 E5:.5 D5:.5 | C5:2.5 -:1.5"
+  "hook": "-:1.5 G4:.5 A4:.5 D5:1.5 | C5:1 E5:.5 C5:.5 G4:1.5 -:.5 | -:1.5 G4:.5 A4:.5 E5:1.5 | D5:1 C5:.5 B4:.5 A4:1.5 -:.5 | C5:1 A4:.5 G4:.5 A4:.5 F5:1.5 | E5:1 D5:.5 C5:.5 G4:1.5 -:.5 | A4:.5 C5:1 D5:.5 G5:1 E5:.5 D5:.5 | C5:2.5 -:1.5",
+  "level": {
+   "Bass": 0.66,
+   "Melody": 1.3,
+   "Piano": 0.82
+  }
  }
 ]
