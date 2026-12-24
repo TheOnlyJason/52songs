@@ -40,7 +40,7 @@ export class Ear {
   }
   found({ t, k }, r) {
     const { app, takes } = this, made = t.came[k + 1], here = t.shown === k, now = here ? app.model.project : t.lines[k + 1].project; if (takes.open !== t || app.readOnly || !M.same(now, made)) return;
-    const all = parted(t.came[0], made, r), free = !t.pressed && performance.now() - t.born < SOON, l = free ? all.small : []; (t.ears ||= t.versions.map(() => null))[k] = { steps: l.map(x => x.project), done: l.map(x => x.title), why: l.map(x => x.why), off: new Set() };
+    const all = parted(t.came[0], made, r), free = !t.pressed && !app.engaged && performance.now() - t.born < SOON, l = free ? all.small : []; (t.ears ||= t.versions.map(() => null))[k] = { steps: l.map(x => x.project), done: l.map(x => x.title), why: l.map(x => x.why), off: new Set() };
     const base = l.at(-1)?.project || made, late = !free && Boolean(all.late), o = late ? all.late : all.offer; if (r) t.ears[k].heard = { done: r.done.filter((_, j) => late || l.some(x => x.nth === j)).map(({ title, for: why }) => ({ title, for: why })), offer: o && !late ? { text: o.text } : null, left: r.left.map(({ text }) => ({ text })), where: r.where, silent: r.silent, late, own: l.length };
     if (o && !M.same(o.project, o.from)) { this.offer = { t, k, ...o }; t.ears[k].offer = { text: o.text, label: o.title, taken: false }; } if (l.length) { this.put(t, k, now, base); app.announce(`Put right: ${l.map(x => x.title).join('. ')}`); } else { takes.save(); takes.tell(); } if (this.offer) app.announce(this.offer.text);
   }
@@ -50,8 +50,10 @@ export class Ear {
   both() { const o = this.asks, { compare } = this.takes; if (!o) return; if (compare.on && compare.on.t === o.pair) return compare.toggle(o.pair); if (compare.on) compare.stop(); const now = this.app.model.project; if (this.takes.open.shown < 0) this.takes.show(o.k); const songs = [this.app.model.project, redone(this.app.model.project, o.from, o.project).project], h = hunks(...songs).find(x => x.from !== undefined); o.pair = { songs, spans: stretch(o.t.came[0], songs[0]).slice(1).flatMap(x => [x, x]), names: ['as it is', 'with it'], versions: [{}], title: h?.text || '' }; compare.start(o.pair); }
   accept() {
     const o = this.asks, { app, takes } = this; if (!o) return; if (takes.open.shown < 0) takes.show(o.k); takes.compare.stop(); this.offer = null; const { t, k } = o, was = app.model.project, next = redone(was, o.from, o.project).project, c = t.ears[k]; if (next === was) return takes.tell();
-    takes.note(was, t, k); c.steps.push(o.project); c.done.push(o.title); c.why.push(o.why); if (c.offer) c.offer.taken = true; this.put(t, k, was, next); const j = c.steps.length - 1; app.say('Done', { label: 'Undo', now: true, run: takes.directions.stay(() => { if (takes.open === t && !c.off.has(j)) this.turn(j); }) }, 6000);
+    takes.note(was, t, k); c.steps.push(o.project); c.done.push(o.title); c.why.push(o.why); if (c.offer) c.offer.taken = true; this.put(t, k, was, next); const j = c.steps.length - 1; this.said = { t, k, j, now: next }; app.say('Done', { label: 'Undo', now: true, run: takes.directions.stay(() => { if (takes.open === t && !c.off.has(j)) this.turn(j); }) }, 6000);
   }
+  /** Undo and Redo right behind Yes mean the Yes, not the whole change it belongs to: what it was called, or null */
+  taken(back) { const s = this.said, { app, takes } = this; if (!s || takes.open !== s.t || s.t.shown !== s.k || app.model.project !== s.now || s.t.ears[s.k].off.has(s.j) === back) return null; this.turn(s.j); s.now = app.model.project; return s.t.ears[s.k].done[s.j]; }
   dismiss() { if (!this.offer) return; if (this.takes.compare.on && this.takes.compare.on.t === this.offer.pair) this.takes.compare.stop(); this.offer = null; this.takes.tell(); }
   put(t, k, was, next) {
     const { app, takes } = this, m = app.model; takes.note(next, t, k); if (t.shown !== k) { t.lines[k + 1] = { ...t.lines[k + 1], project: next }; takes.save(); return takes.tell(); }

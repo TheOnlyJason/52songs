@@ -23,8 +23,8 @@ export const blobs = {
   /** a sound that is only heard so far: in memory, stored nowhere, sent nowhere */
   async lend(bytes) { const id = await nameOf(bytes); if (!await this.here(`own:${id}`)) mem.set(id, { bytes, about: { lent: 1 } }); return `own:${id}`; },
   back(src) { const id = key(src); if (mem.get(id)?.about.lent) mem.delete(id); },
-  /** a guest makes a copy of their own: what they have heard goes with it */
-  async hold(src) { const id = key(src), x = mem.get(id); if (x?.about.lent) { const { lent, ...about } = x.about; await this.lay(id, x.bytes, { ...about, name: 'Recording', at: Date.now() }); } },
+  /** a guest makes a copy of their own: its sounds go with it, also those still on their way. False: the page did not answer */
+  async hold(src) { const id = key(src), there = await this.get(src), x = mem.get(id); if (x?.about.lent) { const { lent, ...about } = x.about; await this.lay(id, x.bytes, { ...about, name: 'Recording', at: Date.now() }); } return there !== undefined; },
   async row(src) { const id = key(src); if (mem.has(id)) return mem.get(id).bytes; return await run('readonly', s => s.get(id)).catch(() => null) || null; },
   async here(src) { const id = key(src); return mem.has(id) || Boolean(await run('readonly', s => s.getKey(id)).catch(() => null)); },
   /** kept only as long as the page is open */
