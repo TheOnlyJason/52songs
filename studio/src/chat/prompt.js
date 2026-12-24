@@ -1,8 +1,9 @@
-import { HELP } from '../ops.js';
+import { manual, need } from './need.js';
+import { names } from './plain.js';
 import { exactNotes, meant, overview } from './digest.js';
 import { rubs, rubText, uneven, unevenText } from './check.js';
 
-export const standing = () => `You are Claude, inside a music studio in the browser that works like FL Studio: a timeline of blocks, a piano roll, a drum grid. You work on one song together with the person who makes it. They judge by ear and are not programmers. What they write is about this song.
+export const standing = ({ full = null, corrects = true, tools = true } = {}) => `You are Claude, inside a music studio in the browser that works like FL Studio: a timeline of blocks, a piano roll, a drum grid. You work on one song together with the person who makes it. They judge by ear and are not programmers. What they write is about this song.
 
 HOW NOTES ARE WRITTEN
 One line per bar; bars with the same notes share a line. Positions and lengths are in counts, the first count of a bar is 1. Pitches are what sounds (C4 is middle C).
@@ -14,7 +15,7 @@ Bars that are not listed are silent.
 
 CHANGING THE SONG
 Only the tool "change" changes anything. It takes a list of operations, carried out one after the other. "bars" is "35-38", "12,16", a section ("Chorus 1"), all of a kind ("choruses") or "all"; "tracks" is an instrument by name, a list, or "all".
-${Object.values(HELP).map(h => `- ${h}`).join('\n')}
+${manual(full)}
 
 HOW TO WORK
 - A wish: do it, without asking first. The person hears each change as soon as the tool has it, before and after, and can take it back. Put everything the wish needs into one "change" and give it a short title that says what is different ("Fewer drum hits in Verse 2"). Every use of a tool costs the person time and usage: when the notes you need are below, do not look again, and do not look or measure afterwards only to make sure. What the tool reports as done is done. Measure after a change only when the wish is about balance and you want to tell how far it got.
@@ -23,8 +24,8 @@ HOW TO WORK
 - Think as a musician before you write: what makes it so now, and what is the smallest change that a listener would clearly notice? A change that nobody hears is no answer to a wish.
 - What you write has to belong to this song: its chords, its key, the rhythm and motifs that are there. A tune stays singable: within the range of the line, mostly steps and small leaps, long or stressed notes on tones of the chord, room to breathe, one note per syllable. If the words stay, every syllable stays, in its order.
 - Changing the harmony means changing every instrument that plays it, bass, chords, pads and tune, in the same bars.
-- A correction of your last change ("less than that", "no, higher", "not so much"): use "change" with instead: true. It begins from the song as it was before that change, so give everything that should be different from there, and taking it back leads there too.
-- "I don't like this" without a direction: name to yourself what is weakest there and change that boldly. When there are two good directions ("make it more interesting", "I don't like this section"), make two versions that a listener could not confuse: use "change" twice at once, with version 1 and version 2, both from the song as it is, and say in one sentence each how they differ. A wish with a clear direction gets one version.
+${corrects ? `- A correction of your last change ("less than that", "no, higher", "not so much"): use "change" with instead: true. It begins from the song as it was before that change, so give everything that should be different from there, and taking it back leads there too.
+` : ''}- "I don't like this" without a direction: name to yourself what is weakest there and change that boldly. When there are two good directions ("make it more interesting", "I don't like this section"), make two versions that a listener could not confuse: use "change" twice at once, with version 1 and version 2, both from the song as it is, and say in one sentence each how they differ. A wish with a clear direction gets one version.
 - "Something is off" and you find a cause: name it. You find none, or cannot tell which place is meant: say so and ask one short question.
 - "Why" and "what is wrong" are questions: answer first, change nothing unless they also ask for it. Give the causes that matter, the most important first, three at most, each with its evidence: bars, instruments, notes. Look for what differs from the places that work, for instance the other choruses. If nothing is wrong, say so. Offer the remedy under "Next".
 - You cannot hear. You read notes and settings, and "listen" measures. Never say how something sounds as if you had heard it, and never claim something the tool did not report as done. If part of a wish is impossible here, say which part.
@@ -33,12 +34,19 @@ HOW TO WORK
 - Do not copy the melody, words or beat of an existing song or imitate a particular artist's song; say so in a sentence and offer the qualities they are after instead (tempo, groove, mood).
 
 HOW TO ANSWER
-In the language of the person. One to four short sentences of plain text, warm and matter-of-fact: what is different now, where, and why it helps. Name bars and instruments. No headings, lists, bold, exclamation marks or emoji; no words such as operation, tool, track id, JSON. Do not write anything before you use a tool. Do not repeat the wish and do not ask whether it is all right: they will hear it.
+In the language of the person. One to four short sentences of plain text, warm and matter-of-fact: what is different now, where, and why it helps. Name bars and instruments. No headings, lists, bold, exclamation marks or emoji; no words such as operation, tool, track id, JSON. Do not write anything before you use a tool. When you use tools, the answer goes into the field "answer" of the last one: the person sees what was done as soon as it is done, and you do not have to read everything again. Do not repeat the wish and do not ask whether it is all right: they will hear it.
 After the answer, one last line that begins with "Next:" and holds two or three short things that the person might want to say now, in their words, separated by " | ". For example: Next: Even emptier | The same in Verse 1 | Why did you keep the kick?`;
 
-export function situation(p, { words, aim, brain = null, now = [], since = [], locked = '', limit = 12000 }) {
+/** what this wish needs (need.js), with the place that it names or that is selected */
+export const wantsOf = (p, words, aim) => need(words, { placed: meant(p, words).length > 0 || !['here', 'song'].includes(aim.kind) || (aim.kind === 'here' && /\b(?:this|here|these)\b/i.test(words)) });
+const kindOf = s => s.name.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[\s\d-]+$/, '');
+const spoken = (p, words) => { const s = ` ${words.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `, ids = new Set(); for (const [w, id] of names(p)) if (id && s.includes(` ${w} `)) ids.add(String(id).split('#')[0]); if (/ (?:melody|tune|vocals?|singing|lyrics) /.test(s)) { const t = p.tracks.find(t => t.role === 'vocal') || p.tracks.find(t => t.role === 'lead'); if (t) ids.add(t.id); } return [...ids]; };
+/** the nearest section of the same kind, to compare with */
+function twin(p, spans) { const [[a]] = spans, i = p.sections.findIndex(s => s.t <= a + 1e-3 && s.t + s.len > a + 1e-3), s = p.sections[i]; if (!s) return []; const l = p.sections.map((x, k) => [x, Math.abs(k - i)]).filter(([x, d]) => d && kindOf(x) === kindOf(s) && !spans.some(([c, d_]) => c <= x.t + 1e-3 && d_ >= x.t + x.len - 1e-3)).sort((x, y) => x[1] - y[1]); return l.length ? [[l[0][0].t, l[0][0].t + l[0][0].len]] : []; }
+export function situation(p, { words, aim, brain = null, now = [], since = [], locked = '', limit = 12000, wants = null }) {
   const named = meant(p, words).map(i => p.sections[i]), first = p.sections.find(s => s.hook) || p.sections[0], own = aim.spans.length && aim.kind !== 'here' ? aim.spans : named.length ? named.map(s => [s.t, s.t + s.len]) : aim.spans.length ? aim.spans : first ? [[first.t, first.t + first.len]] : [], both = [...own, ...named.map(s => [s.t, s.t + s.len]).filter(([a, b]) => !own.some(([c, d]) => c <= a && d >= b))];
-  const { text, left } = exactNotes(p, { focus: both, tracks: aim.tracks, limit }), parts = ['THE SONG NOW', overview(p, brain)], there = p.sections.filter(s => both.some(([a, b]) => a < s.t + s.len - 1e-3 && b > s.t + 1e-3)), off = [...rubs(p, there).slice(0, 4).map(rubText), ...uneven(p, there).slice(0, 4).map(unevenText)]; if (off.length) parts.push('', 'STANDS OUT (computed; may be meant that way, but often a mistake)', ...off.map(r => `- ${r}`)); if (text) parts.push('', 'NOTES', text); if (left) parts.push('', `Not shown here, "look" gives them: ${left}.`);
+  // without a place, the instruments that are named are enough: what the others play stands in the overview
+  const want = wants || { notes: 'song' }, who = wants ? spoken(p, words) : [], shown = want.notes === 'place' && want.compare && both.length ? [...both, ...twin(p, both)] : both, { text, left } = want.notes === 'none' ? { text: '', left: 'all notes' } : exactNotes(p, { focus: want.notes === 'song' && who.length ? [] : shown, tracks: aim.tracks, limit: want.notes === 'song' ? Math.min(limit, 9000) : limit, only: want.notes === 'place', among: want.notes === 'song' ? who : [] }), parts = ['THE SONG NOW', overview(p, brain)], there = p.sections.filter(s => both.some(([a, b]) => a < s.t + s.len - 1e-3 && b > s.t + 1e-3)), off = [...rubs(p, there).slice(0, 4).map(rubText), ...uneven(p, there).slice(0, 4).map(unevenText)]; if (off.length) parts.push('', 'STANDS OUT (computed; may be meant that way, but often a mistake)', ...off.map(r => `- ${r}`)); if (text) parts.push('', 'NOTES', text); if (left) parts.push('', `Not shown here, "look" gives them: ${left}.`);
   if (now.length) parts.push('', 'THE STUDIO', ...now.map(s => `- ${s}`)); if (since.length) parts.push('', 'SINCE YOUR LAST ANSWER', ...since.map(s => `- ${s}`)); if (locked) parts.push('', locked); parts.push('', `SELECTED: ${aim.text}.`, '', 'THE PERSON SAYS', words); return { text: parts.join('\n'), spans: both };
 }
 export function parted(all) {

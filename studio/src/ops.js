@@ -310,6 +310,8 @@ export const HELP = {
   insert_bars: 'insert_bars {at, count, name?}: empty bars in all instruments; at: the number of the first new bar; name: makes them a section.', remove_bars: 'remove_bars {bars}: cut out of all instruments, the song gets shorter.',
 };
 /** a tool adds an operation: fn(project, input, tools) -> {p, text, spans, moved?}, or say(words that tell what to write instead). help: its line in the manual, 'name {inputs}: what it does' */
+// The mixer has a "move" of its own, for knobs: notes go earlier or later under a name that nobody else takes.
+OPS.shift = OPS.move; HELP.shift = 'shift {tracks, bars, by}: notes earlier (minus) or later, in counts.';
 export function register(name, fn, help) { OPS[name] = (p, o) => fn(p, o, KIT); HELP[name] = help; }
 const all = p => [{ from: 0, to: M.lengthOf(p), all: true }], KIT = { say, number, places, tracksNamed, where, who, put, rowNamed, bars, all, clamp, signed, n, revise };
 

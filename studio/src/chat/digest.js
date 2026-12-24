@@ -45,13 +45,13 @@ export function blockLevels(p, id, spans = [[0, Infinity]]) {
 }
 
 const WEIGHT = { vocal: 0, bass: 1, chords: 2, keys: 2, drums: 3, lead: 3, backing: 4, pad: 4, perc: 5, fx: 6 };
-export function exactNotes(p, { focus = [], tracks = [], limit = 12000 } = {}) {
-  const whole = [[0, lengthOf(p) + p.bar]], spans = focus.length ? focus : [], own = p.tracks.filter(t => t.kind !== 'audio'), rank = t => (tracks.includes(t.id) ? -10 : 0) + (WEIGHT[t.role] ?? 3), order = own.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(e => e[0]);
+export function exactNotes(p, { focus = [], tracks = [], limit = 12000, only = false, among = [] } = {}) {
+  const whole = [[0, lengthOf(p) + p.bar]], spans = focus.length ? focus : [], own = p.tracks.filter(t => t.kind !== 'audio' && (!among.length || among.includes(t.id))), rest = p.tracks.filter(t => t.kind !== 'audio' && !own.includes(t)), rank = t => (tracks.includes(t.id) ? -10 : 0) + (WEIGHT[t.role] ?? 3), order = own.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(e => e[0]);
   const say = (t, s) => { const l = toText(p, t.id, s); return l.length ? [blockLevels(p, t.id, s), ...l].filter(Boolean).join('\n') : ''; }, got = new Map(), full = new Set(), none = []; let size = 0;
   if (spans.length) for (const t of order) { const s = say(t, spans); if (s && size + s.length > limit) { none.push(t); continue; } got.set(t, s); size += s.length + 30; }
-  for (const t of order) { if (none.includes(t)) continue; const s = say(t, whole), more = s.length - (got.get(t)?.length || 0); if (size + more + 30 > limit) continue; got.set(t, s); full.add(t); size += more; }
+  if (!only || !spans.length) for (const t of order) { if (none.includes(t)) continue; const s = say(t, whole), more = s.length - (got.get(t)?.length || 0); if (size + more + 30 > limit) continue; got.set(t, s); full.add(t); size += more; }
   const at = barList([...new Set(spans.flatMap(([a, b]) => { const l = []; for (let k = Math.floor(a / p.bar + EPS); k * p.bar < b - EPS; k++) l.push(k + 1); return l; }))].sort((a, b) => a - b)), text = own.filter(t => got.get(t)).map(t => `${t.name}${full.has(t) ? '' : ` (here only bars ${at})`}\n${got.get(t)}`).join('\n\n');
-  const partly = own.filter(t => got.has(t) && !full.has(t)), away = own.filter(t => !got.has(t)), names = l => l.map(t => t.name).join(', '); return { text, left: [partly.length && `${names(partly)}: other bars than ${at}`, away.length && `${names(away)}: everything`].filter(Boolean).join('; ') };
+  const partly = own.filter(t => got.has(t) && !full.has(t)), away = [...own.filter(t => !got.has(t)), ...rest], names = l => l.map(t => t.name).join(', '); return { text, left: [partly.length && `${names(partly)}: other bars than ${at}`, away.length && `${names(away)}: everything`].filter(Boolean).join('; ') };
 }
 
 export function meant(p, words) {
