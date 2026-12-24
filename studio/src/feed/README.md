@@ -10,7 +10,7 @@ One card fills the screen and plays the tune of the open song in one style after
 | `stage.js` | the cards, the fingers, the player |
 | `index.js` | the tool in the rail and the entry in the menu; `app.feed.start()` for other tools ("Hum first") |
 
-- A section (`app.feed.section(i)`, in its menu): the same cards in the song itself. Keeping proposes a change in Take Diff with this part and the whole song as its two versions. `app.feed.meant(words, {sel})` does the same for typed words (chat/atonce.js), `app.feed.reads(words)` only names it (Find anything).
+- A section (`app.feed.section(i)`, in its menu): the same cards in the song itself. Keeping proposes a change in Take Diff with this part and the whole song as its two versions. `app.feed.meant(words, a)` does the same for typed words (chat/atonce.js), `app.feed.reads(words)` only names it (Find anything).
 - Nothing in the song changes until a version is kept. It is only given to the player (`player.update`), which hands over while it plays. `player.ahead` is 0.15 s meanwhile instead of 0.35: notes that were already sent to the engine cannot be taken back, so that is how long the old style goes on.
 - Two styles ahead and the one before are loaded while the open one plays. Without that the first swipe to a style can take seconds; the old one plays on until then.
 - A loop of one's own becomes the kept version, in one step of undo. Any other song stays as it is, and the version becomes a new song.

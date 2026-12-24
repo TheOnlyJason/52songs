@@ -17,9 +17,9 @@ export function install(app) {
     return app.takes.propose({ tool: 'feed', title: `${name} as ${look.name}`, about: 'The melody and the chords stay as they are', versions: [{ title: whole ? 'The whole song' : 'This part', project }, ...(every ? [{ title: 'The whole song', project: every }] : [])] });
   };
   const here = () => { const l = app.project.sections, t = app.spot ?? 0; return Math.max(l.findLastIndex(s => s.t <= t + 1e-3), 0); };
-  /** a typed wish: what the page did, or null when it is none for a style. about: what `meantBy` of the chat makes of "this" */
-  const meant = (words, about) => {
-    const [, { LOOKS }, { worth }, { styleIn, sectionFor }] = ready || []; const w = styleIn?.(words); if (!w) return null; if (app.readOnly) return 'This is the original. Switch to My version to change it.'; const p = app.project, named = about?.sel?.kind === 'section' ? p.sections.findIndex(s => s.name === about.sel.section) : -1, i = w.where === 'this' ? named >= 0 ? named : here() : w.where === 'song' ? null : sectionFor(p, w.where, here()); if (w.where !== 'this' && w.where !== 'song' && i === null) return null;
+  /** a typed wish: what the page did, or null when it is none for a style. a: what the chat takes "this" for: {kind, spans}. With an instrument, blocks or notes selected, those are meant and not the style of a section */
+  const meant = (words, a) => {
+    const [, { LOOKS }, { worth }, { styleIn, sectionFor }] = ready || []; const w = styleIn?.(words); if (!w || w.where === 'this' && ['track', 'blocks', 'notes'].includes(a?.kind)) return null; if (app.readOnly) return 'This is the original. Switch to My version to change it.'; const p = app.project, at = ['section', 'marked', 'here'].includes(a?.kind) ? a.spans?.[0]?.[0] : undefined, i = w.where === 'this' ? at === undefined ? here() : Math.max(p.sections.findLastIndex(s => s.t <= at + 1e-3), 0) : w.where === 'song' ? null : sectionFor(p, w.where, here()); if (w.where !== 'this' && w.where !== 'song' && i === null) return null;
     if (i !== null && !worth(p, i)) return `${p.sections[i].name} has no melody or chords that another band could play to`; if (!w.look) { start(i ?? here()); return 'Listen through the styles and keep the one you like'; }
     const look = LOOKS.find(l => l.id === w.look), which = i === null ? all() : [i], take = change(which, look); return take ? `${i === null ? 'The song' : p.sections[i].name} as ${look.name}. Compare it, keep it or take it back in the bar above the song` : 'Nothing in it could be played in another style';
   };
