@@ -91,3 +91,11 @@ Every tool ends in the bar, so its words were tried on readers who had never see
 `notes.js` pairs what is gone in the open block with what is new or different there (`apart`): the same note at another pitch, level or time is one pair, the rest is gone or new. `before` puts any of them back into the loop. A gone note is brought back with a click on its dashed outline, a changed one from its menu. These are edits of the person like any other, so Undo takes them back, and they change the loop everywhere it plays.
 
 A press on a line of the list closes it and leads to the place, because the list lies over the notes; the small line of the bar then says which part it is. C and Shift C go on from there. The switch in front of the line is a button of its own.
+
+## Mixing the ideas
+
+A change with several ideas has a table in the bar: instruments down, Before and the ideas across. A press makes `Your mix`, a version of its own beside the ideas (`versions[k].mix`), so the ideas stay as the tool made them. `takes.songs(t)` gives Before and the ideas without the mix.
+
+`blend.js` puts a song together: `blend(now, to, songs, {only, but, span})`. Named instruments get exactly the notes and the sound of `to`. Levels and other settings come along only where the ideas differ in them, so a fader that the person moved stays. One drum (`id#row`) works only where both versions have the same blocks; otherwise the answer is null, never a guess.
+
+`recall.js` reads sentences such as "the first one was better, but keep the bass", "the drums from before", "idea 2 only in the second half" or "without the strings again", and looks through the whole list of changes, open, kept or taken back. `takes.recall(text)` gives `{title, lines, from, project}`, ready to be proposed, or null when it is about something else or leaves a doubt.

@@ -2,6 +2,8 @@ import * as M from '../model.js';
 import { graft, grafted, redone, heard, hunks, mixed, spotFor } from './diff.js';
 import { freeze, opened, shelf, thaw } from './keep.js';
 import { bar } from './bar.js';
+import { blend } from './blend.js';
+import { recall } from './recall.js';
 import { marks } from './marks.js';
 import { notes, toDifference } from './notes.js';
 import { Compare } from './compare.js';
@@ -44,7 +46,7 @@ export class Takes {
   onto(t, k) { const l = t.lines[k + 1], b = t.lines[0], rest = l.past.slice(l.past.findIndex(s => s.take === t.id) + 1); return { ...l, past: [...b.past, { project: b.project, label: t.title, take: t.id }, ...rest], depth: b.depth + 1 + rest.length }; }
   // when another song is opened, the line on the screen is gone before anyone is told
   mind() { const t = this.open, m = this.app.model; this.was = t && m.line; if (t?.shown >= 0 && !this.known().has(m.project)) this.note(m.project, t, t.shown); }
-  label(k, t = this.open) { return t.names ? t.names[k < 0 ? 0 : 1] : k < 0 ? 'Before' : t.versions.length > 1 ? `Idea ${k + 1}` : 'After'; }
+  label(k, t = this.open) { return t.names ? t.names[k < 0 ? 0 : 1] : k < 0 ? 'Before' : t.versions[k]?.mix ? 'Your mix' : t.versions.length > 1 ? `Idea ${k + 1}` : 'After'; }
   listen(near, { on, play, again }) {
     const { app } = this, S = app.state, v = app.player, p = app.project; if (!on && !play) return;
     if (S.mode === 'loop') { const a = app.index.pats.get(S.pattern), b = M.index(this.other).pats.get(S.pattern); if (a && b && a !== b) { if (!on || again) v.play(0).catch(() => {}); return; } app.set({ mode: 'song' }); near = -1; }
@@ -71,8 +73,8 @@ export class Takes {
     const pair = t.pairs[k][id], plain = memo.plain && !pair, next = memo.all.get(mark(off)) || (plain ? mixed(from.before, from.after, off) : this.flipped(was, t, k, h, on, off)); if (next === was) { app.say('This part cannot be told from your own changes any more. Undo leads back.'); return this.tell(); }
     this.note(was, t, k); if (!plain) { t.pairs[k] = { ...t.pairs[k], [id]: on ? [next, was] : [was, next] }; if (!on && this.lost(from, t.off[k], off, was, next)) app.say('What you changed in this part goes with it. It comes back when you switch the part on.', null, 6000); }
     t.off[k] = off; memo.now = next; this.memo = memo; this.note(next, t, k);
-    const v = app.player, pos = v.playing && app.state.mode === 'song' ? v.position : null; this.hold = true; try { m.swap({ ...m.line, project: next, future: [] }); } finally { this.hold = false; } this.mind(); this.save(); this.tell(); app.announce(`${h.text}: ${on ? 'on' : 'off'}`);
-    if (pos !== null) { const to = M.follow(was, next, [pos, pos + 0.01])?.[0]; if (to === undefined || Math.abs(to - v.position) > 0.02 || !v.playing) v.play(to ?? this.placeOf(h) ?? 0).catch(() => {}); }
+    this.hold = true; try { m.swap({ ...m.line, project: next, future: [] }); } finally { this.hold = false; } this.mind(); this.save(); this.tell(); app.announce(`${h.text}: ${on ? 'on' : 'off'}`);
+    this.along(was, next, this.placeOf(h) ?? 0);
   }
   // the pair holds what the person had changed in the piece: the way between those two songs brings that back, the way of the tool would not
   flipped(was, t, k, h, on, off) {
@@ -92,6 +94,19 @@ export class Takes {
     const own = h.track && (this.app.index.lanes.get(h.track) || []).filter(c => !c.mute && this.app.index.pats.get(c.p).notes.length), in_ = s => own.reduce((n, c) => n + Math.max(Math.min(c.t + c.len, s.t + s.len) - Math.max(c.t, s.t), 0), 0) > s.len / 4; if (!own || !own.length) return p.sections.find(s => s.hook)?.t ?? 0;
     return (p.sections.find(s => s.hook && in_(s)) || p.sections.find(in_))?.t ?? Math.floor(Math.min(...own.map(c => c.t)) / p.bar + 1e-3) * p.bar;
   }
+  // the player takes a changed song over by itself; only where the bars moved it has to jump. Asked after the change: until then the song has gone on
+  along(was, next, other) { const v = this.app.player; if (!v.playing || this.app.state.mode !== 'song') return; const pos = v.position, to = M.follow(was, next, [pos, pos + 0.01])?.[0]; if (to === undefined || Math.abs(to - pos) > 0.02) v.play(to ?? other).catch(() => {}); }
+  /** Before and the ideas of a change, without the mix that the person made of them */
+  songs(t = this.open) { const n = t.versions.filter(v => !v.mix).length + 1, had = (this.plain ||= new WeakMap()).get(t); if (had?.length === n && had.every((p, i) => p === t.came[i])) return had; const l = t.came.slice(0, n); this.plain.set(t, l); return l; }
+  /** this instrument as it is in version k: the result is a version of its own, the ideas stay as they are */
+  field(id, k) {
+    const t = this.open, { app } = this, m = app.model; if (!t) return; if (app.readOnly) app.set({ side: 'mine' }); if (t.shown < 0) this.show(t.last); this.compare.stop(); const songs = this.songs(t), was = m.project, at = t.shown, next = blend(was, songs[k], songs, { only: [id] }), tool = blend(this.clean(t, at), songs[k], songs, { only: [id] });
+    if (!next || !tool) return app.say('These ideas are put together too differently to be mixed. Whole sections can be taken over with "Try another direction".', null, 6000); if (next === was) return this.tell(); let i = t.versions.findIndex(v => v.mix);
+    if (i < 0) { i = t.versions.length; t.versions.push({ title: 'Your mix', note: '', mix: true }); t.off.push(new Set()); t.pairs.push({}); t.came.push(tool); t.lines.push(null); } else { t.came[i + 1] = tool; t.off[i] = new Set(); t.pairs[i] = {}; }
+    if (at !== i) t.lines[at + 1] = { ...m.line, view: this.view() }; const b = t.lines[0], step = { project: b.project, label: t.title, take: t.id }, past = [...b.past, step, ...(M.same(next, tool) ? [] : [{ project: tool, label: 'Your changes' }])]; t.lines[i + 1] = { project: next, past, future: [], depth: b.depth + past.length - b.past.length }; t.shown = t.last = i;
+    this.note(next, t, i); this.hold = true; try { m.swap(t.lines[i + 1]); } finally { this.hold = false; } this.mind(); this.save(); this.tell(); app.announce(`${app.index.tracks.get(id)?.name || 'The instrument'}: ${k ? `idea ${k}` : 'as before'}`);
+    this.along(was, next, 0);
+  }
   hear(id) {
     const at = this.go(id), { app } = this, S = app.state; if (at === null) return;
     const go = () => app.player.play(at).catch(() => {}); if (S.looping && S.loop && (at < S.loop[0] - 1e-3 || at >= S.loop[1] - 1e-3)) { app.do.song.to(at, true); if (!app.player.playing) go(); } else go();
@@ -103,6 +118,7 @@ export class Takes {
   }
   step(d) { const l = this.pieces(); if (!l.length) return; const k = l.findIndex(h => h.id === this.at); this.go(l[k < 0 ? d > 0 ? 0 : l.length - 1 : (k + d + l.length) % l.length].id); }
 
+  recall(text) { return recall(this.app, this, text); }
   keep() { const t = this.open; this.settle(t && t.off[t.last].size && M.same(t.shown === t.last ? this.app.model.project : t.lines[t.last + 1].project, t.lines[0].project) ? 'back' : 'kept'); }   // every piece off: nothing is kept
   takeBack() { this.settle('back'); }
   clean(t, k) { return t.off[k].size ? mixed(t.came[0], t.came[k + 1], t.off[k]) : t.came[k + 1]; }
