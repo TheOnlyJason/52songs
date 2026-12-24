@@ -1,0 +1,29 @@
+# The studio as a program
+
+"Install as a program" (the menu with the dots, Help) where the Claude desktop app allows it, a menu bar in that window on a Mac, and "What works here" in Help for everybody.
+
+| file | what |
+|---|---|
+| `index.js` | asks for the service `desktop`; the entry for installing or opening, the icon, the menu bar |
+| `menu.js` | the page's own menus as a template for the menu bar, and the way back to an entry. Pure |
+| `icon.js` | the icon, drawn |
+| `checks.js` | the things that are tried, one function each |
+| `works.js` | the window that shows them, and the text to copy |
+
+## What the service gives (`describe_capabilities`, capability `desktop`)
+
+- The page has to declare `desktop: {}`. No permission is asked for, so there is no manifest tag. Without the declaration, in browsers and on phones the entry does not appear.
+- Files and folders exist there only inside "full access", which is also programs and a terminal, asks again after every published version and is usually refused outside the organisation. So: no export into a folder, no folder that is remembered. Files are never opened by a double click; the service has nothing for it.
+- The menu bar exists on a Mac only. Its entries are those of the page (`app.menus.export()`, `app.menus.more()`), so a new entry there appears by itself. A pick is looked up again by its labels, because the menus may have changed since they were sent.
+- No keys are shown in it: the page has them already, and a key that both take could undo twice.
+- A file window opens only after a press inside the page; a pick from the menu bar may not count as one. Then a small window with "Choose a file" comes first (`FILES`).
+- `window.setOptions` is not used: options that differ load the page again, for ever if they change each time.
+- The screen may go dark there: wake locks are refused.
+
+## What works here
+
+Everything that asks the person nothing is tried when the window opens: two bars are computed, a second of video is written, a megabyte is put into the browser's store and taken out again. Microphone, MIDI and a folder wait for a press unless they are allowed already. The share window is only looked for. Recording delay is what the panel Record knows. After claude.ai has asked about the microphone and loaded the page again, the window comes back.
+
+The text to copy names the browser, the system, the size of the window, microphone and MIDI keyboard. It goes nowhere but to the clipboard.
+
+Not tried by anybody yet: a real Claude desktop app. `test/tools/program.cjs` uses a stand-in that follows the type file.
