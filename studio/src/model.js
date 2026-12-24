@@ -389,7 +389,7 @@ function slot(p, id, unit) {
 /** new note {t, n, l?, v?, p?} or drum hit {t, row, v?, p?, up?: semitones above its own pitch}; returns [project, note number] */
 export function addNote(p, id, note) {
   const [next, like] = sound(p, id, note), q = index(next).pats.get(id), i = nextId(q);
-  const m = { ...like, t: round(Math.max(note.t, 0)), n: note.row !== undefined ? like.n : round(note.n), l: round(note.l ?? like.l), i }; if (note.v !== undefined && note.v !== 1) m.v = round(note.v); if (note.p) m.p = round(note.p); if (note.up) m.n = round(m.n + note.up);
+  const m = { ...like, t: round(Math.max(note.t, 0)), n: note.row !== undefined ? like.n : round(note.n), l: round(note.l ?? like.l), i }; if (note.v !== undefined && note.v !== 1) m.v = round(note.v); if (note.p) m.p = round(note.p); if (note.up) m.n = round(m.n + note.up); if (note.h) m.h = note.h;
   return [setNotes(next, id, [...q.notes, m]), i];
 }
 /** copies of notes, shifted; returns [project, numbers of the copies] */

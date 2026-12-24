@@ -67,3 +67,7 @@ test('a drum loop with a row volume of its own goes with the tempo', () => {
   const [p, id] = kit(), layer = { ...p.tracks.find(t => t.id === id).voices[1].layers[0], a: { rate: 0.75 } }, own = M.setTrack(p, id, { voices: p.tracks.find(t => t.id === id).voices.map((v, i) => i === 1 ? { ...v, layers: [layer], loop: 1 } : v) }), row = own.tracks.find(t => t.id === id).voices[1].row ?? 1;
   const q = R.setRow(M.setSong(R.setRow(own, id, row, { vol: 0.5 }), { bpm: p.bpm * 2 }), id, row, { vol: 0.8 }), v = q.tracks.find(t => t.id === id).voices[1]; assert.equal(v.layers[0].a.rate, 1.5); assert.equal(R.setRow(q, id, row, { vol: 1 }).tracks.find(t => t.id === id).voices[1].layers[0].a.rate, 1.5);
 });
+test('a copied row keeps what was set for its steps: side, pitch and how hard it is played', () => {
+  const [p, id] = kit(), a = R.fillRow(p, id, 0, bar, 4), { q } = R.blockAt(a, id, 0), own = { p: -0.5, n: 63, h: 1.3 }, b = M.setNotes(a, q.id, q.notes.map(n => ({ ...n, ...own }))), r = R.pasteRow(b, id, 1, bar, R.copyRow(b, id, 0, bar)), l = R.cells(r, id, 1, 0, 0.25, 16).flat().map(h => h.m);
+  assert.equal(l.length, 4); for (const n of l) assert.deepEqual({ p: n.p, n: n.n, h: n.h }, own);
+});
