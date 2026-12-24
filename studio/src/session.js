@@ -27,7 +27,7 @@ export function stripArgs(t = {}) {
 }
 
 const PARTS = { vol: ['line_slide', 'line', 1], pan: ['pan_slide', 'pan_line', 0], tone: ['tone_slide', 'tone', 0] };
-export const SHARED = '~room', roomed = p => p.tracks.some(t => t.send > 0);
+export const SHARED = '~room', roomed = p => p.tracks.some(t => t.send > 0 || t.lines?.send?.length || t.moves?.send);
 
 export class Alloc {
   constructor() { this.nextNode = 1000; this.nextBus = 16; this.free = []; }

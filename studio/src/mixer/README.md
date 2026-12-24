@@ -41,7 +41,9 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - A movement is `{by, every, form?}` (in beats, `FORMS`) or `{by, of, row?, ms}` (at every hit of another instrument). It goes on top of the curve or of where the knob stands.
 - `bends` makes both into messages, one for each quarter of a per cent and at most every 10 ms. The synths smooth between them; 50 ms were heard as steps. In the session `asNow` is the channel with its knobs as they stand at this moment, and everything that computes settings starts from it.
 - `setChannel` and `setStrip` take the curves along when an effect goes (`still`): numbers of effects are given out again.
-- `ride` notes what a hand does while the song plays, `path` makes at most twelve points of it, never more than 3 % beside the hand, and "Keep it" puts them in as one step. While the hand holds the knob, `Player.hold` lets it win over the curve.
+- `grab`, `ride` and `rest` follow a hand while the song plays; one gesture can hold several knobs. `path` makes at most twelve points of each pass, never more than 3 % beside the hand. "Keep it" replaces the hand's own steps by one; if anything else was done in between, it comes on top instead, so that nothing gets lost.
+- While the hand holds a knob, `Player.hold` lets it win over the curve. The fader and the balance are heard by themselves, so only their curve is put out of the way: both together would count twice.
+- What follows another instrument needs the hits of the whole song (`hitsOf` in `compile.js`), and is told anew when that instrument is split, changed or deleted (`refollow` in `model.js`).
 - On the screen a knob shows what is heard (`knobAt`), not what was sent: that lies up to 0.35 s ahead.
 
 ## Groups (`groups.js`)

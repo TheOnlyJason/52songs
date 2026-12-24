@@ -16,13 +16,21 @@ export function knobOf(o, key) {
   if (part === 'own') { const has = o.fx?.some(u => u.fx === k && !u.on); return has ? { name: `Part of the sound: ${k.replace(/_/g, ' ')}`, n: PC, get: c => Math.max(...c.fx.filter(u => u.fx === k).map(F.mixOf)), set: (c, v) => ({ ...c, fx: F.turnedBuilt(c.fx, k, v) }) } : null; }
   if (part === 'eq' && (k === 'hp' || k === 'lp')) return { name: k === 'hp' ? 'Low cut' : 'High cut', n: HZ, get: c => c.strip?.[k] || (k === 'hp' ? 20 : 20000), set: (c, v) => strip(c, k, (k === 'hp' ? v <= 22 : v >= 18500) ? undefined : v) };
   if (part === 'eq' && BANDS[k]) { const at = { hz: 0, db: 1, q: 2 }[x], bell = k === 'a' || k === 'b', usual = [BANDS[k][1], 0, ...bell ? [1] : []]; if (at === undefined || (at === 2 && !bell)) return null; return { name: `${BANDS[k][0]}: ${['frequency', 'louder or quieter', 'how narrow'][at]}`, n: [HZ, DB, Q][at], get: c => (c.strip?.[k] || usual)[at], set: (c, v) => strip(c, k, (c.strip?.[k] || usual).map((w, i) => i === at ? v : w)) }; }
-  if (part === 'comp' && k === undefined) return { name: 'Compressor: amount', n: PC, get: c => F.squeezed(c.strip?.comp), set: (c, v) => strip(c, 'comp', F.squeeze(Math.max(v, 0.005))) };
+  if (part === 'comp' && k === undefined) return { name: 'Compressor: amount', n: PC, get: c => F.squeezed(c.strip?.comp), set: (c, v) => strip(c, 'comp', gently(v)) };
   if (part === 'comp' && COMP[k]) return o.strip?.comp ? { name: `Compressor: ${COMP[k][0].toLowerCase()}`, n: COMP[k][1], get: c => c.strip.comp[k], set: (c, v) => strip(c, 'comp', c.strip.comp.map((w, i) => i === +k ? v : w)) } : null;
   if (part === 'drive') return { name: 'Warmth', n: PC, get: c => c.strip?.drive || 0, set: (c, v) => strip(c, 'drive', v) };
   if (part === 'duck' && DUCK[k]) return o.duck ? { name: `Make room: ${DUCK[k][0].toLowerCase()}`, n: DUCK[k][1], get: c => c.duck[k], set: (c, v) => ({ ...c, duck: { ...c.duck, [k]: v } }) } : null;
-  if (part === 'send') return { name: 'Shared reverb', n: PC, get: c => c.send || 0, set: (c, v) => ({ ...c, send: v }) };
-  if (part === 'room') { const n = F.effectNamed('reverb').knobs.find(q => q.k === k && k !== 'mix'); return n ? { name: `Shared reverb: ${n.name.toLowerCase()}`, n, get: c => c.room?.[k] ?? F.ROOM[k], set: (c, v) => ({ ...c, room: { ...c.room, [k]: v } }) } : null; }
+  if (part === 'send') return !o.voices ? null : { name: 'Shared reverb', n: PC, get: c => c.send || 0, set: (c, v) => ({ ...c, send: v }) };
+  if (part === 'room') { if (o.id) return null; const n = F.effectNamed('reverb').knobs.find(q => q.k === k && k !== 'mix'); return n ? { name: `Shared reverb: ${n.name.toLowerCase()}`, n, get: c => c.room?.[k] ?? F.ROOM[k], set: (c, v) => ({ ...c, room: { ...c.room, [k]: v } }) } : null; }
   return null;
+}
+// below 4 per cent the compressor goes out step by step: switched off at 0, a curve would be heard to jump there
+const gently = v => { const [th, ratio, ...rest] = F.squeeze(Math.max(v, 0.005)); return v < 0.04 ? [-6 - 18 * v, 1 + (ratio - 1) * v / 0.04, ...rest.slice(0, 2), 8 * v] : [th, ratio, ...rest]; };
+/** what to set in this channel so that the knob stands as it did in another state of it */
+export function restored(now, was, key) {
+  const [part, k] = key.split('.'), back = (o, from, name) => { const { [name]: _, ...rest } = o || {}; return from?.[name] === undefined ? rest : { ...rest, [name]: from[name] }; }, fx = /^fx(\d+)$/.exec(part);
+  if (fx) return { rack: now.rack.map(u => u.i === +fx[1] ? { ...u, a: back(u.a, was.rack.find(w => w.i === u.i).a, k) } : u) }; if (part === 'own') return { fx: was.fx.length === now.fx.length ? was.fx : now.fx };
+  if (part === 'duck') return { duck: back(now.duck, was.duck, k) }; if (part === 'send') return { send: was.send }; if (part === 'room') return { room: back(now.room, was.room, k) }; return { strip: back(now.strip, was.strip, part === 'eq' ? k : part) };
 }
 export const placeOf = (o, key) => { const q = knobOf(o, key); return q ? F.share(q.n, q.get(o)) : 1; };
 export const turned = (o, key, x) => { const q = knobOf(o, key); return q ? q.set(o, exact(q.n, x)) : o; };

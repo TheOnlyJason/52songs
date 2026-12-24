@@ -10,16 +10,27 @@ function fewer(l, eps) {
 }
 export function path(l) { for (let eps = NEAR * 0.6; ; eps *= 1.3) { const s = fewer(l, eps); if (s.length <= MOST) return s; } }
 
+const USUAL = new Set(['vol', 'pan']), reads = (o, key) => key === 'vol' ? o?.vol ?? 1 : key === 'pan' ? o?.pan || 0 : K.placeOf(o, key);
+/** a song in which this knob stands where it stood, with a curve for what the hand did */
+function kept(p, { id, key, was, passes }) {
+  const now = F.channelOf(p, id); if (!now || (!USUAL.has(key) && !(K.knobOf(now, key) && K.knobOf(was, key)))) return p; const rest = reads(was, key), all = passes.flat().map(q => q[1]), top = key === 'pan' ? 2 : 1; let q, told = x => x, old = v => v;
+  if (key === 'vol') { const most = Math.max(...all), base = rest > 0.01 && most <= rest * L.MOST ? rest : Math.max(most, 0.01); q = F.setChannel(p, id, { vol: base === 1 ? undefined : base }); told = x => x / base; old = v => v * rest / base; }   // a curve only reaches from silence to one and a half times the fader
+  else if (key === 'pan') { const base = all.every(x => Math.abs(x - rest) <= 1) ? rest : 0; q = F.setChannel(p, id, { pan: base || undefined }); told = x => 1 + x - base; old = v => v + rest - base; } else q = F.setChannel(p, id, K.restored(now, was, key));
+  const had = L.lineOf(p, id, key), home = USUAL.has(key) ? old(1) : rest; let l = had.length ? had.map(([b, v]) => [b, old(v)]) : [[0, home]];
+  for (const pass of passes) { const s = path(pass.map(([b, x]) => [b, told(x) / top])).map(([b, x]) => [b, x * top]), a = s[0][0], b = s.at(-1)[0]; l = [...l.filter(k => k[0] < a - 1e-4), ...(a > 0.01 ? [[a, L.lineAt(l, a, -1)]] : []), ...s, ...(b < p.length - 1e-4 ? [[b, L.lineAt(l, b)]] : []), ...l.filter(k => k[0] > b + 1e-4)]; } return L.setLine(q, id, l, key);
+}
+
 /** What every knob of the mixer can do beside being turned: be drawn over the song, move by itself, follow a drum, stand elsewhere in the hook, and keep what the hand did while the song played */
 export class Moving {
   constructor(m) {
-    this.m = m; this.app = m.app; this.rows = new Map(); this.trace = null; this.always = false;
+    this.m = m; this.app = m.app; this.rows = new Map(); this.gesture = null; this.always = false;
     this.app.player.on(what => { if (what === 'stop' || what === 'jump') this.done(); });
   }
   /** row: a slider of the page; key(): what it turns now, id(): of which channel */
   add(row, key, id = () => this.m.id) {
     const input = row.querySelector('input'), name = row.querySelector('span'); this.rows.set(row, { key, id, input }); name.classList.add('knob'); name.title = 'Move it over the song, let it swing or follow the kick'; const show = e => { if (!K.knobOf(F.channelOf(this.m.p, id()), key())) return; e.preventDefault(); e.stopPropagation(); this.menu(row, name, e.type === 'contextmenu' && e.button !== 2); };
-    row.addEventListener('contextmenu', show); name.addEventListener('click', show); input.addEventListener('pointerdown', () => { this.hand = row; }); input.addEventListener('input', () => { if (this.hand === row) this.ride(id(), key(), input.value / 1000); }); for (const ev of ['pointerup', 'pointercancel', 'change']) input.addEventListener(ev, () => { this.hand = null; this.rest(); }); return row;
+    row.addEventListener('contextmenu', show); name.addEventListener('click', show); const keys = /^(Arrow|Home|End|Page)/, grab = () => this.grab(id(), key()), ride = () => this.ride(id(), key()), rest = () => { this.hand = null; this.rest(id(), key()); };
+    row.addEventListener('pointerdown', e => { if (e.target === input && !e.button) { this.hand = row; grab(); } }, true); row.addEventListener('keydown', e => { if (keys.test(e.key)) grab(); }, true); input.addEventListener('input', ride); input.addEventListener('keydown', e => { if (keys.test(e.key)) { ride(); rest(); } }); for (const ev of ['pointerup', 'pointercancel', 'change']) input.addEventListener(ev, rest); return row;
   }
   menu(row, at, byKey) { const { key, id } = this.rows.get(row); under(at, this.items(id(), key()), byKey); }
   put(id, key, m) { this.app.edit(m ? `move ${this.name(id, key)}` : `${this.name(id, key)} stands still`, p => { const { [key]: _, ...rest } = F.channelOf(p, id).moves || {}, moves = m ? { ...rest, [key]: m } : rest; return F.setChannel(p, id, { moves: Object.keys(moves).length ? moves : undefined }); }); }
@@ -36,21 +47,26 @@ export class Moving {
   words(id, key, x) { if (key === 'vol') return `${Math.round(x * 100)} % of the volume`; if (key === 'pan') return Math.abs(x - 1) < 0.01 ? 'Middle' : `${Math.round(Math.abs(x - 1) * 100)} % ${x < 1 ? 'left' : 'right'}`; const { n } = K.knobOf(F.channelOf(this.m.p, id), key); return n.unit ? F.reading(n, F.valueAt(n, x), this.m.p) : `${Math.round(x * 100)} %`; }
   hook(id, key, x) { this.app.edit(`${this.name(id, key)} in the hook`, p => { const usual = key === 'vol' || key === 'pan', rest = L.lineOf(p, id, key).length ? L.lineOf(p, id, key) : [[0, usual ? 1 : K.placeOf(F.channelOf(p, id), key)]]; let l = rest; for (const s of p.sections) if (s.hook) { const a = s.t, b = s.t + s.len; l = [...l.filter(q => q[0] < a - 1e-4), [a, L.lineAt(l, a, -1)], [a, x], [b, x], ...(b < p.length - 1e-4 ? [[b, L.lineAt(l, b)]] : []), ...l.filter(q => q[0] > b + 1e-4)]; } return L.setLine(p, id, l, key); }); }
 
-  // ---- the hand while the song plays
-  /** x: the place of the knob, for a fader and the balance what it reads */
-  ride(id, key, x) {
-    const pl = this.app.player; if (!pl.playing || this.app.readOnly || !K.knobOf(F.channelOf(this.m.p, id), key) && key !== 'vol' && key !== 'pan') return; clearTimeout(this.timer); const b = pl.position; let t = this.trace;
-    if (!t || t.id !== id || t.key !== key || b < t.l.at(-1)[0] - 0.05 || this.m.p.sections !== t.sections) { this.done(); const o = F.channelOf(this.app.model.past.at(-1)?.project || this.m.p, id) || F.channelOf(this.m.p, id); t = this.trace = { id, key, sections: this.m.p.sections, week: this.app.state.week, rest: key === 'vol' ? o.vol ?? 1 : key === 'pan' ? o.pan || 0 : K.placeOf(o, key), l: [], steps: Math.max(this.app.model.past.length - 1, 0) }; hush(); }
-    if (t.l.length && b - t.l.at(-1)[0] < 1e-3) t.l.pop(); else if (t.l.length && b - t.l.at(-1)[0] > 0.12) t.l.push([b - 0.02, t.l.at(-1)[1]]); t.l.push([b, x]); pl.hold(id, key, this.told(t, x));
+  // ---- the hand while the song plays. One gesture can turn several knobs: a point of the equalizer, faders of several channels, two fingers
+  /** before a knob is turned. From here on "Keep it" knows which steps are the hand's own */
+  grab(id, key) {
+    const { app } = this; if (!app.player.playing || app.readOnly) return; clearTimeout(this.timer); const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
   }
-  told(t, x) { return t.key === 'vol' ? clamp(x / Math.max(t.rest, 0.01), 0, L.MOST) : t.key === 'pan' ? clamp(1 + x - t.rest, 0, 2) : x; }
-  rest() { clearTimeout(this.timer); if (this.trace) this.timer = setTimeout(() => this.done(), 500); }
+  /** after it was turned */
+  ride(id, key) {
+    const { app } = this, pl = app.player, g = this.gesture, t = g?.knobs.get(`${id}|${key}`); if (!t || !pl.playing) return; if (app.project.sections !== g.sections) return this.done(); g.mine.add(app.project); const x = reads(F.channelOf(app.project, id), key), b = pl.position; let l = t.passes.at(-1); delete t.end; if (!g.moved) { g.moved = true; hush(); }
+    if (l.length && b < l.at(-1)[0] - 0.05) t.passes.push(l = []); if (l.length && b - l.at(-1)[0] < 1e-3) l.pop(); else if (l.length && b - l.at(-1)[0] > 0.12) l.push([b - 0.02, l.at(-1)[1]]); l.push([b, x]); pl.hold(id, key, USUAL.has(key) ? 1 : x);   // fader and balance are heard by themselves: only their curve has to be out of the way
+  }
+  /** the hand lets go: what follows within half a second is the same movement */
+  rest(id, key) { const g = this.gesture; if (!g) return; const k = `${id}|${key}`, t = g.knobs.get(k); g.down.delete(k); if (t) t.end = this.app.player.position; if (g.down.size) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.done(), 500); }
+  around(id, key, turn) { this.grab(id, key); turn(); this.ride(id, key); this.rest(id, key); }
   done() {
-    clearTimeout(this.timer); const t = this.trace; this.trace = null; if (!t) return; const { app } = this, pl = app.player, end = pl.playing ? pl.position : t.l.at(-1)[0]; pl.release(t.id, t.key); if (app.state.week !== t.week || this.m.p.sections !== t.sections) return; const l = t.l.map(([b, x]) => [b, this.told(t, x)]), top = t.key === 'vol' ? L.MOST : t.key === 'pan' ? 2 : 1, wide = Math.max(...l.map(q => q[1])) - Math.min(...l.map(q => q[1]));
-    if (l.at(-1)[0] - l[0][0] < 0.3 || wide < NEAR * top) return; const s = path(l.map(([b, x]) => [b, x / top])).map(([b, x]) => [b, x * top]), a = s[0][0], b = s.at(-1)[0], bar = q => Math.floor(q / this.m.p.bar + 1e-6) + 1, where = bar(a) === bar(b) ? `bar ${bar(a)}` : `bars ${bar(a)} to ${bar(b)}`;
-    // turning the knob was a step of its own: kept, both are one
-    const { project } = app, keep = () => { if (app.project === project) for (let i = 0; i < 40 && app.model.past.length > t.steps; i++) app.model.undo(); return write(); }, write = () => app.edit(`keep the movement of ${this.name(t.id, t.key)}`, p => { const o = F.channelOf(p, t.id); if (!o) return p; const back = t.key === 'vol' ? F.setChannel(p, t.id, { vol: t.rest === 1 ? undefined : t.rest }) : t.key === 'pan' ? F.setChannel(p, t.id, { pan: t.rest || undefined }) : F.setChannel(p, t.id, K.turned(o, t.key, t.rest)), old = L.lineOf(back, t.id, t.key), home = t.key === 'vol' || t.key === 'pan' ? 1 : t.rest, at = (q, side) => old.length ? L.lineAt(old, q, side) : home; return L.setLine(back, t.id, [...(old.length ? old.filter(q => q[0] < a - 1e-4) : a > 0.01 ? [[0, home]] : []), [a, at(a, -1)], ...s, [b, at(b)], ...old.filter(q => q[0] > b + 1e-4)], t.key); });
-    if (this.always) { keep(); app.say(`Kept: ${where}`, { label: 'Undo', now: true, run: () => app.undo() }); } else app.say(`${this.name(t.id, t.key).replace(/^./, c => c.toUpperCase())} was moved`, { label: `Keep it, ${where}`, now: true, run: keep }, 15000);
+    clearTimeout(this.timer); const g = this.gesture, { app } = this; this.gesture = null; if (!g) return; for (const { id, key } of g.knobs.values()) app.player.release(id, key); if (app.state.week !== g.week || app.project.sections !== g.sections) return;
+    const l = [...g.knobs.values()].flatMap(t => { const last = t.passes.at(-1), end = t.end ?? (app.player.playing ? app.player.position : 0); if (last.length && end > last.at(-1)[0]) last.push([end, last.at(-1)[1]]); const all = t.passes.flat().map(q => q[1]).concat(reads(t.was, t.key)), passes = t.passes.filter(q => q.length && q.at(-1)[0] - q[0][0] >= 0.3); return passes.length && Math.max(...all) - Math.min(...all) >= NEAR * (t.key === 'pan' ? 2 : 1) ? [{ ...t, passes }] : []; }); if (!l.length) return;
+    const bar = q => Math.floor(q / app.project.bar + 1e-6) + 1, spots = l.flatMap(t => t.passes.flatMap(q => [q[0][0], q.at(-1)[0] - 1e-3])), a = bar(Math.min(...spots)), b = bar(Math.max(...spots)), where = a === b ? `bar ${a}` : `bars ${a} to ${b}`, what = l.length === 1 ? this.name(l[0].id, l[0].key) : `${l.length} knobs`;
+    // turning was a step of its own, or several: kept, all is one. Unless something else was done in between, which must not get lost
+    const { model } = app, keep = () => { const own = model.past[g.steps]?.project === g.start && g.mine.has(app.project) && model.past.slice(g.steps + 1).every(e => g.mine.has(e.project)); if (own) while (model.past.length > g.steps) model.undo(); app.edit(`keep the movement of ${what}`, p => l.reduce(kept, p)); };
+    if (this.always) { keep(); app.say(`Kept: ${where}`, { label: 'Undo', now: true, run: () => app.undo() }); } else app.say(`${what.replace(/^./, c => c.toUpperCase())} ${l.length === 1 ? 'was' : 'were'} moved`, { label: `Keep it, ${where}`, now: true, run: keep }, 15000);
   }
   /** the knobs turn by themselves on the screen, too */
   show() {
