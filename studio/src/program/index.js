@@ -7,15 +7,22 @@ const FILES = /^(Open a project file|Add a sound file)$/;
 export class Program {
   constructor(app) { Object.assign(this, { app, api: null, state: 'unavailable', own: false, last: '' }); this.ready = this.look(); }
   async look() {
-    const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return;
+    const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint();
     bring('program/icon.js', { quiet: true }).then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
   }
   async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; }
   get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
   get where() { return { program: 'the installed program', app: 'the Claude app', browser: 'this browser' }[this.kind]; }
-  /** the entry for menus, or nothing where it cannot be installed. Straight from the click: Claude refuses it otherwise */
+  /** the entry for menus. Straight from the click: Claude refuses it otherwise. In a browser on a computer it says where the way is */
   get item() {
-    const i = this.api?.install; if (this.state === 'available') return { label: 'Install as a program', run: () => this.after(i.request()) }; return this.state === 'installed' && !this.own && i.open ? { label: 'Open the installed program', run: () => this.after(i.open(), true) } : null;
+    const i = this.api?.install; if (this.state === 'available') return { label: 'Install as a program', run: () => this.after(i.request()) }; if (this.state === 'installed') return !this.own && i.open ? { label: 'Open the installed program', run: () => this.after(i.open(), true) } : null;
+    return i && !this.own && !matchMedia('(pointer: coarse)').matches ? { label: 'Install as a program', run: () => this.way() } : null;
+  }
+  way() { dialog('The studio as a program', '<p>The studio can be a program on your computer, with its own window and its own icon. A browser cannot install it, the Claude app can.</p><ol><li>Open the Claude app on this computer.</li><li>In it, open 52songs studio. It is among your artifacts.</li><li>In the studio, choose <b>Install as a program</b> in the menu with the dots.</li></ol><p>Songs that are saved with the page are there, too.</p>', [{ label: 'Close', main: true }], { light: true }); }
+  /** once, on a computer, in a quiet moment, to somebody who has made something here */
+  async hint() {
+    const KEY = '52songs-studio/program-told', { app } = this; try { if (localStorage.getItem(KEY) || !localStorage.getItem('52songs-studio/seen')) return; } catch { return; } for (let calm = 0; calm < 8;) { await new Promise(r => setTimeout(r, 1000)); calm = app.booted && !document.hidden && !app.player.playing && !document.querySelector('dialog[open]') && !document.querySelector('#say.on') && app.record?.rec.phase === 'idle' ? calm + 1 : 0; }
+    const { item } = this; if (!item || this.state === 'installed') return; try { localStorage.setItem(KEY, '1'); } catch { /* fine */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: this.state === 'available' ? 'Install it' : 'Show me how', run: item.run }, 14000);
   }
   async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. Then it is among your programs, in a window of its own.', null, 9000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
   works() { return bring('program/works.js').then(m => m.works(this.app, this.where)).catch(e => console.warn(e)); }
