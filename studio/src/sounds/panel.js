@@ -45,6 +45,7 @@ export function panel(app) {
     }, 12000));
   }
   function use(sound, r) {
+    if (sound.own && sound.kind === 'loop' && !goal(sound) && app.loops) { end(); usedOwn(sound.id); return app.loops.use(aboutOwn(sound.id)); }
     const o = goal(sound), name = o && nameOf(o), made = !o || o.row === 'new', notes = on?.id === sound.id && on.notes, heard = notes && on.region[0]; let id = null; if (made) end();
     const done = app.edit(o ? o.row === 'new' ? `new drum: ${sound.name}` : `${name}: ${sound.name}` : `new instrument ${sound.name}`, p => { const [q, t] = placed(p, sound, o); id = t; return q; }, { quiet: true }); if (!done) return; usedOwn(sound.id); if (sound.piece) usedIn(Object.values(sound.piece.samples).map(x => x.src)); settle(sound, id, o && t0(id).kind === 'drums' ? o.row === 'new' ? t0(id).rows.length - 1 : o.row : undefined);
     const t = app.index.tracks.get(id); if (made && notes) { const part = wholePart(app.project, sound, heard, app.state.looping && app.state.loop), x = o && t.kind === 'drums' ? t.voices.length - 1 : 0; app.say(o ? `${t.name} has a new row, ${t.rows.at(-1)}` : `${t.name} is in the song, still without notes`, { label: `Add the notes you heard, for ${part.name}`, now: true, run: () => { app.edit(`notes for ${t.name}`, p => { const [a, pat] = M.addPattern(p, id, part.to - part.from, sound.name); return M.addClip(M.setNotes(a, pat, part.notes.map((n, i) => ({ ...n, i, ...(x ? { x } : {}) }))), pat, part.from, sound.piece?.bus ? { bus: sound.piece.bus } : {})[0]; }); } }); }
