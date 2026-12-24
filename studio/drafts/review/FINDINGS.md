@@ -143,24 +143,6 @@ The rules for comments came from the repository's CLAUDE.md; the memory note fee
 
 ## Claude in the page, and the search for sounds (`claude/`)
 
-### claude-1: Claude's tool find_sounds gives sounds of another kind as soon as the wish holds a comma, "and" or "for", and usually puts one of them first.
-
-wrong result; `studio/src/chat/turn.js:83`
-
-**The person.** Somebody asks for "a darker, grittier 808" or "a tight, dry snare". Claude searches for "dark, gritty 808" and gets a kick first, with pads and a choir between the 808s. For "deep, long 808" the Deep 808 is no longer offered at all. The person gets a poorer or wrong sound, or Claude has to search again.
-
-**Shown by.** claude/findkind.mjs. Run: node claude/findkind.mjs (single wishes: node .../findsounds.mjs now "warm, soft pad")
-
-**Seen.** before today: 192 wishes; the first sound is of another kind in 0; 0 of the 1138 sounds offered are of another kind; Claude is told so in 0
-now         : 192 wishes; the first sound is of another kind in 162; 724 of the 1512 sounds offered are of another kind; Claude is told so in 6
-the sound that came first before is no longer offered at all in 26 of 192
-"dark, gritty 808" now   : Deep house kick (kick), Hollow 808 (808), Dark pad (pad), Growling 808 (808), Low drone (texture), Fuzzy 808 (808), Oo choir (choir), Dirty 808 (808)
-"tight, dry snare" now   : Muted pluck (pluck), Drill snare (snare), Short 808 (808), ...
-
-**Cause.** find() cuts the text at , ; / : "or" "and" "for" and searches every piece by itself. With two or more pieces the result for the whole wish is thrown away, even when it was perfect. A piece without a kind ("dark", "warm", "chorus") then searches all 29 kinds with the same weight as the piece that names one. "for the chorus" also loses the fit to that place.
-
-**Repair.** Take the whole result when it has no hint and fewer than two pieces name a kind of their own; split only real lists ("strings, horn or flute"). Tried on a copy: 162 falls to 6, chat and sounds tests stay green. Patch: claude/tried-cures.patch
-
 ### claude-2: When Claude slips by a semitone, the page still finds the wrong note, but in many cases nobody is told any more.
 
 wrong result; `studio/src/chat/turn.js:55`
@@ -181,22 +163,6 @@ chords, now       : 23 songs; Claude is told in 6, the person in 6, nobody in 17
 
 **Repair.** Count such a note as heavy when it lasts a beat or longer in bass, chords or pad. Or, if the answer is to go out at once (chat.test.mjs asks for that), let the card say it to the person. Not tried.
 
-### claude-3: While the song plays, a longer wish typed into the Sound Finder can stop the page for one to two seconds, and the song loses its notes.
-
-wrong or no sound; `studio/src/sounds/find.js:152`
-
-**The person.** Somebody with a sample folder of 2,000 files lets the song play and types "something that sounds like 3am in a taxi", the example of today's feature. The music breaks up while they type. Seen with the processor slowed two and four times, the README's stand-in for weaker devices. Unslowed on this machine nothing was lost, only the longest pause grew from 331 to 557 ms.
-
-**Shown by.** claude/missednotes.cjs [files] [times slowed]. Run: /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node .../missednotes.cjs 2000 4 (WHICH=was in front: before today). Computing time alone: node .../speed.mjs 2000
-
-**Seen.** (before) 2000 files, processor slowed 4 times: ... 10 notes left out (longest pause 694 ms)
-(tree) 2000 files, processor slowed 4 times: ... 296 notes left out (longest pause 2297 ms)
-second run: (before) 5, (tree) 169; slowed 2 times: (before) 6, (tree) 101 (longest pause 1134 ms)
-
-**Cause.** For every sound and every hint word (up to a dozen for each word of the wish) has() builds the sound's word list anew with clean() and several splits. All of it runs on the page after every pause in typing, and the player sends notes only 0.35 s ahead (AHEAD in player.js). The README still promises 1 to 19 ms for a search.
-
-**Repair.** Keep one word list per sound (a WeakMap around wordsOf). Tried on a copy: the computing time for that sentence falls from 392 to 136 ms, tests green. In tried-cures.patch.
-
 ### claude-4: The new warning "hits that belong together stumble" fires when nothing stumbles, holds Claude's answer back and advises undoing what the person wanted.
 
 wrong result; `studio/src/chat/check.js:78`
@@ -214,40 +180,6 @@ drummer.cjs, trap, loosen 10: rounds with Claude: 2 (before today: 1)
 **Cause.** near() remembers pairs by their position in the song, so a whole kit moved by 15 ms, or the song's own beat copied elsewhere, counts as all new pairs. Looseness moves each hit by up to its value in both directions, so two hits part by up to twice that. The manual itself recommends 5-12 ms, and at 10 ms the alarm is already false in 13 of 100 songs.
 
 **Repair.** Only count a pair when one of its hits is new (no hit of that row stood within about 0.13 beats) and the song had no such pair before (same two rows, same distance). Tried on a copy: 0 false alarms in the 100 songs after push, copy and loosen, and the project's stumble test still passes. In tried-cures.patch.
-
-### claude-5: In the search for sounds, "not sad" brings the sad ones first: refused words from the new word list are read as wished for.
-
-wrong result; `studio/src/sounds/find.js:56`
-
-**The person.** Somebody types "strings, not sad", "drums, not epic" or "a guitar, not angry" into the Sound Finder and gets the solo violin, the concert bass drum and the distorted guitar at the top: exactly what they ruled out. Claude's own search goes the same way.
-
-**Shown by.** claude/negated.mjs and notpanel.cjs (the panel itself). Run: node .../negated.mjs ; /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node .../notpanel.cjs
-
-**Seen.** "drums, not epic"
-   before: Tight kick, House kick, Boom kick, Soft kick
-   now   : Concert bass drum [real orchestra deep big cinematic], Orchestra cymbals [real big cinematic], Floor tom, Taiko [cinematic huge drum war]
-"a KIND, not WORD", 225 pairs ...: the first sound is one of what was refused in 37 before, in 180 now (143 newly so)
-
-**Cause.** read() takes the hints from every word of the sentence (every.map), also from those behind "not", "no", "without", "less". `minus` only shuts out sounds that carry the refused word itself; the hint lifts all that mean the same.
-
-**Repair.** Leave out of the hints what stands in `minus` or behind one of those four words. Tried on a copy: 180 falls to 42, tests green. In tried-cures.patch.
-
-### claude-6: Ordinary words are read as a description of the sound: "a little longer" brings short sounds, "section" orchestras, "bars" and "club" jazz.
-
-wrong result; `studio/src/sounds/says.js:23`
-
-**The person.** With the kick selected somebody types "a little longer" and no longer finds the long Club kick among the first four, but Techno, Tight and Trap kick, all tagged short. "A drum for the next section" gives orchestra cymbals, "club bass" gives an upright bass.
-
-**Shown by.** claude/misread.mjs. Run: node claude/misread.mjs
-
-**Seen.** "a little longer" (the kick is selected)
-   before: Punchy kick 0.20 s | Club kick [techno heavy long] 0.35 s | Dusty kick 0.19 s | Fat kick 0.23 s
-   now   : Afro kick 0.23 s | Techno kick [dance hard short] 0.22 s | Tight kick [pop rock short acoustic punchy] 0.26 s | Trap kick [short hard click tight drill] 0.16 s
-"a little" in front changes the first sound in 0 of 128 wishes before, in 50 of 128 now
-
-**Cause.** "little" stands for "cute small round toy short tiny" (line 23), "bar" and "club" for "smoky jazz" (line 30), "section" for "ensemble orchestra" (line 32). The hints look at every word, also at "a little" and at what follows "for".
-
-**Repair.** Take "bar", "club" and "section" out of the list and pass over "little" behind "a". Tried on a copy: 50 falls to 0 and the 40 wishes of the test still pass. In tried-cures.patch.
 
 ### claude-7: A real warning on Claude's card disappears because the answer happens to contain a word such as "tension" or "meant".
 
@@ -323,7 +255,7 @@ really gone, counted in the song before the change: 3-6,97-104
 
 **Comments to look at.** studio/src/chat/check.js:77: "Below 25 ms it is the looseness that groove gives on purpose". Contradicts the code: `groove` takes loosen up to 60 ms in both directions, so 25 to 45 ms is given on purpose, too, and sets this alarm off | studio/src/chat/turn.js:80: "There is always an answer: what has the most of the words." Contradicts the code: line 84 returns "Nothing found. Try a kind: ..." (seen for "zzyzx qwert") | studio/src/chat/check.js:94: "a note outside the key is worth a word, not another round". Contradicts what happens: with the answer in the same call the word reaches neither Claude nor the person | studio/src/ops.js:208: "which drums lost hits, so that nobody loses one unseen: \" (Hat 30, Kick 5)\"". Mostly says what the function returns, and the form it shows is not the one it writes: " (fewer: Hat 30, Kick 5)" | studio/src/chat/check.js:72: "the tune rests and nobody answers: the bars and counts that feel empty". Only says what gaps() finds and returns
 
-**What held, what was not reached.** Scripts are in claude. page.cjs opens the page with a stand-in for Claude; WHICH=was runs the version before today. tried-cures.patch holds the cures I tried for claude-1, -3, -4, -5 and -6. It applies cleanly to the tree. I tried it on a private copy, since deleted, with chat.test.mjs, sounds.test.mjs, sounds-folder.test.mjs and sounds-own.test.mjs green.
+**What held, what was not reached.** Scripts are in claude. page.cjs opens the page with a stand-in for Claude; WHICH=was runs the version before today. tried-cures.patch holds the cure I tried for claude-4; claude-1, -3, -5 and -6 are settled. It applies cleanly to the tree. I tried it on a private copy, since deleted, with chat.test.mjs, sounds.test.mjs, sounds-folder.test.mjs and sounds-own.test.mjs green.
 
 TRIED AND HELD
 - check.js on 26 finished songs (16 styles built as songs, eight weeks of The Year, weeks 01 and 12): semitone complaints fell from 14 before today to 3. An instrument a semitone off for a whole section is still noticed in all but 8 of about 2,240 cases; those 8 are mostly sparse intros. Tempo changes, transposing the song and levels raise no alarm.

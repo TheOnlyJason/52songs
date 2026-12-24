@@ -1,5 +1,7 @@
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+/** the order and length of the sections a finish was made for */
+export const formOf = p => p.sections.map(s => `${s.name} ${s.len}`).join(', ');
 export const markOf = p => p.brain?.finish || null;
 export const finished = p => Boolean(markOf(p)) && same(markOf(p).made, p.mix || {});
 /** is any of it still in the whole mix, whatever the person has changed there since? */
@@ -10,7 +12,9 @@ export function unfinished(p) {
   (before.rack || []).forEach((b, k) => { if (!made.rack?.some(m => same(m, b))) rack.splice(k, 0, b); });
   for (const k in strip) if (same(strip[k], made.strip?.[k])) { if (before.strip?.[k] === undefined) delete strip[k]; else strip[k] = before.strip[k]; }
   if (same(mix.vol, made.vol)) { if (before.vol === undefined) delete mix.vol; else mix.vol = before.vol; }
-  if (same(mix.lines, made.lines)) { if (before.lines === undefined) delete mix.lines; else mix.lines = before.lines; }
+  // a finish made before the step was a curve of the limiter has it as the volume curve of the whole mix
+  if (same(mix.lines?.vol, made.lines?.vol) && !same(made.lines?.vol, before.lines?.vol)) { mix.lines = { ...mix.lines }; if (before.lines?.vol) mix.lines.vol = before.lines.vol; else delete mix.lines.vol; }
+  if (mix.lines) { mix.lines = Object.fromEntries(Object.entries(mix.lines).filter(([k]) => { const m = /^fx(\d+)\./.exec(k); return !m || rack.some(u => u.i === +m[1]); })); if (!Object.keys(mix.lines).length) delete mix.lines; }
   delete mix.rack; delete mix.strip; if (rack.length) mix.rack = rack; if (Object.keys(strip).length) mix.strip = strip;
   const { finish: _, ...brain } = p.brain, { mix: __, brain: ___, ...rest } = p; return { ...rest, ...(Object.keys(mix).length ? { mix } : {}), ...(Object.keys(brain).length ? { brain } : {}) };
 }

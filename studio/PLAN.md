@@ -131,6 +131,7 @@ samples[name].of  {src, dur, notes ...} | {src, dur, at, up, loop: {...}}     ma
 project.mix   {vol?, strip?, rack?, lines?, moves?, room?: {size, dark, pre}} the whole mix, before the song's own level; room: the shared reverb. A rack slot `studio_end` (Final limiter) is the very last thing, behind Sonic Pi's own output
 project.times, clip.e   [{id, t, len, k, ...}]                                 time effects (tape stop, stutter ...) of the song and of one block (src/times.js)
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)
+project.feel  {by: 0..3, style, own?}   track.exact 1                            how human the band plays (src/players): added when played, never in the notes
 project.brain {notes: [{i, text, by, kind, at}], chords?: {bar: name}, ...}   what the Brain keeps with the song
 ```
 
@@ -387,6 +388,10 @@ After the brief in part 4, in this order; each is handed over like the first rou
 Five testers tried the page of 2026-12-24 from five chairs (`studio/drafts/third/FINDINGS.md`, numbers such as `maker-2`; what is settled is taken out there), two judges put their findings in order (`JUDGES.md` beside it), and a critic measured the jobs of part 8 (12 of 13 kept).
 
 **What the person's own ear decided** (24 December): the hooks as the page makes them and with all of the mixing engineer's changes "all sound like a real record": work on the sound ends with what is certain. "I dont like any of the voices": no computer voice sings in the studio; the only voice is the person's own or a friend's. (What was built until then is kept as `studio/drafts/computer-voices.patch.gz`, on top of cce3ef0; it is part of nothing.)
+
+Of two sounds for the same four songs, without knowing which was which (24 December, evening): "I like B more". B is the new one: recorded kits, one shared room and a desk, players who are never exactly on the beat. New songs and beats get it; a song that is there already keeps its sound until somebody asks for the new one.
+
+**What it has to be** (24 December, evening, to Mix Doctor's session): "I dont need to work on browsers I just need it to work as an application", on a Mac. So the installed program in the Claude desktop app is what counts, and its engine is Chromium's: no more work for Firefox and Safari, except that a friend's link has to open on a phone.
 
 On the page (24 December, 06:00): the hook as a finished video (Clip); the words of the song (Words); five hooks to choose from; every knob over the song; FL Studio's keys; sounds, kits and settings from other songs; the hands of a beat maker; the whole screen for singing, heard 0.2 s after Stop; my tune in sixteen styles; Tab for the next edit; how it sounds on a phone; a link for a friend; a switch for each drum.
 
