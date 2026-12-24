@@ -1,4 +1,4 @@
-import { lengthOf } from '../model.js';
+import { isOwn, lengthOf } from '../model.js';
 import { icon } from '../ui.js';
 import { AskError, ask, claude } from '../ask.js';
 import { STOPS } from '../engine.js';
@@ -8,7 +8,7 @@ import { able, fonts, make } from './make.js';
 import { FilmError, placeOf, readFilm } from './film.js';
 import { soundOf } from './sound.js';
 import { painter, sprites } from './paint.js';
-import { LONGEST, answer, nameOf, openers, post, question } from './say.js';
+import { LONGEST, answer, nameFor, nameOf, openers, post, question } from './say.js';
 import { LOOKS, SIZE, recordedIn, sceneOf, voiceOf } from './scene.js';
 import { KINDS, LIMITS, choose, secondsOf } from './stretch.js';
 
@@ -96,10 +96,13 @@ export class Clip {
   scrub(x) { const b = Math.min(x * this.clip.len, this.clip.len - 1e-3); if (this.live.clip) this.live.seek(b); else this.at = b; this.draw(); }
 
   // ---- the file
+  /** what the files are called: a song that has no name yet lends them its first line */
+  get base() { const p = this.project; if (nameOf(p)) return this.app.fileName('').slice(0, -1); return nameFor(p, this.clips.get('sing').scene).normalize('NFD').replace(/[^\w ()'-]+/g, '').trim() || 'My hook'; }
+  call(title) { title = title.replace(/\s+/g, ' ').trim().slice(0, 60); if (title && title !== this.project.title) this.app.edit('rename the song', p => ({ ...p, title })); }
   id(kind) { let n = this.songs.get(this.project); if (!n) this.songs.set(this.project, n = `s${this.count = (this.count || 0) + 1}`); const x = this.clips.get(kind); return x && [n, kind, this.span.from, this.span.to, this.first, x.scene.look, this.said, ...(this.film ? [this.film.number, this.film.x, this.film.y, this.film.high, this.spot()?.at] : [])].join('|'); }
   file(kind = this.kind) { return this.files.get(this.id(kind)); }
   begin(kinds) {
-    for (const kind of kinds) { const id = this.id(kind); if (!id || this.file(kind) || this.jobs.some(j => j.id === id)) continue; const x = this.clips.get(kind); this.jobs.push({ id, kind, clip: x.clip, scene: x.scene, film: this.film && { file: this.film.file, from: this.film.from, secs: this.film.secs, at: this.spot()?.at || 0 }, week: this.week, title: this.project.title, name: `${this.app.fileName('').slice(0, -1)}, ${KINDS.find(k => k.id === kind).name.toLowerCase()}.mp4`, at: 0 }); } this.trouble = ''; this.dress(); this.work();
+    for (const kind of kinds) { const id = this.id(kind); if (!id || this.file(kind) || this.jobs.some(j => j.id === id)) continue; const x = this.clips.get(kind); this.jobs.push({ id, kind, clip: x.clip, scene: x.scene, film: this.film && { file: this.film.file, from: this.film.from, secs: this.film.secs, at: this.spot()?.at || 0 }, week: this.week, title: nameFor(this.project, x.scene), name: `${this.base}, ${KINDS.find(k => k.id === kind).name.toLowerCase()}.mp4`, at: 0 }); } this.trouble = ''; this.dress(); this.work();
   }
   async work() {
     if (this.busy) return; this.busy = true; let made = 0; while (this.jobs.length) {
@@ -120,7 +123,7 @@ export class Clip {
     const k = square ? 3000 / SIZE[0] : 1, scene = { ...x.scene, names: x.scene.names.filter(n => b >= n.from - 1e-6 && b < n.to), lines: x.scene.lines.filter(m => b >= m.on - 1e-6 && b < m.off), ...(square ? { say: '', title: '' } : {}) }, c = new OffscreenCanvas(SIZE[0] * k, square ? SIZE[0] * k : SIZE[1]), g = c.getContext('2d'), whole = square ? { setTransform: (a, q, r, d, e, f) => g.setTransform(a, q, r, d, e, f - 340 * k) } : null;
     if (x.scene.lines.length && !scene.lines.length) scene.lines = x.scene.lines.slice(0, 1).map(m => ({ ...m, on: 1e9, off: 1e9 }));
     // the square is cut out of the tall picture, at full sharpness: everything is drawn 340 px higher
-    const canvas = whole ? new Proxy(g, { get: (o, key) => key === 'setTransform' ? whole.setTransform : typeof o[key] === 'function' ? o[key].bind(o) : o[key], set: (o, key, v) => { o[key] = v; return true; } }) : g; painter(scene, sprites(scene, k), k)(canvas, b, { still: true, shot: this.shot(b) }); const blob = await c.convertToBlob({ type: 'image/png' }); return this.app.give(`${this.app.fileName('').slice(0, -1)}, cover${square ? ' square' : ''}.png`, new Uint8Array(await blob.arrayBuffer()));
+    const canvas = whole ? new Proxy(g, { get: (o, key) => key === 'setTransform' ? whole.setTransform : typeof o[key] === 'function' ? o[key].bind(o) : o[key], set: (o, key, v) => { o[key] = v; return true; } }) : g; painter(scene, sprites(scene, k), k)(canvas, b, { still: true, shot: this.shot(b) }); const blob = await c.convertToBlob({ type: 'image/png' }); return this.app.give(`${this.base}, cover${square ? ' square' : ''}.png`, new Uint8Array(await blob.arrayBuffer()));
   }
 
   // ---- the words around it
@@ -137,7 +140,8 @@ export class Clip {
     this.kinds = KINDS.map((k, i) => { const b = button('', () => this.choose(k.id), 'clip-kind', `${k.about} (${i + 1})`); b.role = 'radio'; b.append(this.small[i], el('span', '', k.name)); return b; }); const kinds = el('div', 'clip-kinds', ...this.kinds); kinds.setAttribute('role', 'radiogroup'); kinds.setAttribute('aria-label', 'Which clip');
     this.play = button('', () => this.toggle(), 'clip-play'); this.slider = el('input'); Object.assign(this.slider, { type: 'range', min: 0, max: 1000, step: 1, value: 0 }); this.slider.setAttribute('aria-label', 'Place in the clip'); this.slider.oninput = () => this.scrub(+this.slider.value / 1000); this.clock = el('small', 'dim'); this.big.onclick = () => { if (!this.dragged) this.toggle(); };
     this.about = el('p', 'dim clip-about'); this.go = button('', () => this.press(), 'main'); this.all = button('', () => this.pressAll()); this.stop = button('Stop', () => this.cancel()); this.bar = el('progress'); this.bar.max = 1; this.bar.setAttribute('aria-label', 'Making the video'); this.state = el('p', 'dim clip-state'); this.state.setAttribute('aria-live', 'polite');
-    this.foot = el('div', 'clip-foot', this.bar, this.state, el('div', 'clip-go', this.go, this.stop, this.all));
+    this.called = el('input'); Object.assign(this.called, { type: 'text', maxLength: 60, autocomplete: 'off', id: 'clip-name' }); this.called.onchange = () => this.call(this.called.value); this.called.onkeydown = e => { if (e.key === 'Enter') this.called.blur(); }; const callIt = el('label', '', 'Name of the song'); callIt.htmlFor = 'clip-name'; this.naming = el('div', 'clip-name', callIt, this.called);
+    this.foot = el('div', 'clip-foot', this.naming, this.bar, this.state, el('div', 'clip-go', this.go, this.stop, this.all));
     this.field = el('input'); Object.assign(this.field, { type: 'text', maxLength: LONGEST, id: 'clip-say', autocomplete: 'off', placeholder: 'Nothing on top' }); this.field.oninput = () => this.write(this.field.value); this.field.onkeydown = e => { if (e.key === 'Enter') this.field.blur(); }; const label = el('label', '', 'First line on the picture'); label.htmlFor = 'clip-say'; this.lines = el('div', 'clip-chips'); this.wise = button('', () => this.think()); this.wise.hidden = true; claude().then(c => { this.wise.hidden = !c; });
     this.looks = LOOKS.map(l => { const b = button(l.name, () => this.dressIn(l.id)); b.role = 'radio'; b.dataset.look = l.id; return b; }); const looks = el('div', 'clip-chips', ...this.looks); looks.setAttribute('role', 'radiogroup'); looks.setAttribute('aria-label', 'Look');
     const stepper = (which, name) => { const o = el('output'), b = (d, i, t) => { const e = button('', () => this.step(which, d), 'ic'); e.innerHTML = icon(i); e.setAttribute('aria-label', t); return e; }; return [el('div', 'clip-line', el('span', '', name), el('div', 'step', b(-1, 'minus', `${name}: one bar less`), o, b(1, 'plus', `${name}: one bar more`))), o]; }; const [a, start] = stepper('start', 'Begins at bar'), [b, size] = stepper('len', 'Length'); this.start = start; this.size = size;
@@ -156,7 +160,7 @@ export class Clip {
     const none = !this.clip; this.body.hidden = this.foot.hidden = none; this.empty.hidden = !none; this.empty.textContent = EMPTY; if (none) return; const { clip } = this, { scene } = this.clips.get(this.kind), p = this.project;
     this.kinds.forEach((b, i) => { const has = this.clips.has(KINDS[i].id); pressed(b, KINDS[i].id === this.kind); b.disabled = !has; b.classList.toggle('made', Boolean(has && this.file(KINDS[i].id))); }); this.looks.forEach(b => { pressed(b, b.dataset.look === scene.look); b.disabled = Boolean(this.film); }); this.away.hidden = this.filmTools.hidden = !this.film; this.choose_.textContent = this.film ? 'Another film' : 'Choose a film'; this.high.setAttribute('aria-pressed', String(Boolean(this.film?.high))); this.low.setAttribute('aria-pressed', String(!this.film?.high)); this.big.classList.toggle('film', Boolean(this.film)); this.big.setAttribute('aria-label', `Preview: ${KINDS.find(k => k.id === this.kind).name}`);
     this.about.textContent = `${KINDS.find(k => k.id === this.kind).about}. ${secondsOf(p, clip.len).toFixed(1)} s, and it loops without a gap.${clip.twice ? ' These bars play twice, because they are short.' : ''}`; if (!typing || document.activeElement !== this.field) this.field.value = this.said; const lines = this.ideas?.lines || this.lines_(scene); this.lines.replaceChildren(...lines.filter(s => s !== this.said).map(s => button(s, () => this.write(s)))); this.wise.textContent = this.thinking ? 'Claude is reading the words. Stop' : 'Ask Claude for three better ones'; if (this.mute) this.wise.hidden = true;
-    this.length(); const sing = this.clips.get('sing').clip, lead = voiceOf(p, this.span.from, this.span.to); this.guide.hidden = !scene.lines.length || Boolean(recordedIn(p, this.span.from, this.span.to)) || !this.app.shell.tools.has('record'); this.titled.hidden = !lead; this.title.checked = this.first; this.titled.lastChild.textContent = sing.turned ? 'Begin with the title line; what comes before it goes to the end' : 'Begin where the voice begins'; this.back.hidden = this.auto; this.post.textContent = post(p, scene, this.ideas); this.progress();
+    this.naming.hidden = !isOwn(this.week) || Boolean(nameOf(p)) || this.app.readOnly; if (document.activeElement !== this.called) this.called.value = ''; this.called.placeholder = nameFor(p, scene); this.length(); const sing = this.clips.get('sing').clip, lead = voiceOf(p, this.span.from, this.span.to); this.guide.hidden = !scene.lines.length || Boolean(recordedIn(p, this.span.from, this.span.to)) || !this.app.shell.tools.has('record'); this.titled.hidden = !lead; this.title.checked = this.first; this.titled.lastChild.textContent = sing.turned ? 'Begin with the title line; what comes before it goes to the end' : 'Begin where the voice begins'; this.back.hidden = this.auto; this.post.textContent = post(p, scene, this.ideas); this.progress();
   }
   progress() {
     if (!this.clip) return; const f = this.file(), id = this.id(this.kind), job = this.jobs.find(j => j.id === id), any = this.now, kinds = [...this.clips.keys()], gone = this.app.record?.absent?.(this.project) || [], ready = kinds.filter(k => this.file(k)), waiting = kinds.map(k => this.file(k)).filter(x => x && !x.saved);

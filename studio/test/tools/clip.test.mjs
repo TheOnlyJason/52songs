@@ -7,7 +7,7 @@ import { build } from '../../src/arrange/build.js';
 import { sounding } from '../../src/score.js';
 import { KINDS, choose, lay, placeIn, secondsOf } from '../../src/clip/stretch.js';
 import { linesOf, rowsOf, sceneOf, textOf, voiceOf } from '../../src/clip/scene.js';
-import { LONGEST, answer, openers, post } from '../../src/clip/say.js';
+import { LONGEST, answer, nameFor, nameOf, openers, post } from '../../src/clip/say.js';
 import { closed, levelled } from '../../src/clip/sound.js';
 
 const week = w => prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), W1 = week('01'), W12 = week('12'), kind = id => KINDS.find(k => k.id === id).make;
@@ -55,7 +55,11 @@ test('a recorded voice is the voice: the words of the muted guide stay on it, an
   const q = addAudio(W1, { src: 'own:x', dur: 24, name: 'Me', t: 432 }), p0 = Array.isArray(q) ? q[0] : q, p = { ...p0, tracks: p0.tracks.map(t => t.id === 'vocal' ? { ...t, mute: true } : t) }, me = p.tracks.find(t => t.kind === 'audio').id, w = { from: 432, to: 500 }, s = sceneOf(kind('sing')(p, w)); assert.ok(textOf(s.lines[0]).startsWith("It's day one")); assert.ok(s.sung);
   const c = kind('turn')(p, w), plays = (a, b) => c.p.clips.some(x => c.p.patterns.find(y => y.id === x.p).track === me && x.t < b - 0.01 && x.t + x.len > a + 0.01); assert.ok(plays(0, c.turnAt)); assert.ok(!plays(c.turnAt, c.len)); assert.ok(sounding(c.p, 'answer', c.turnAt, c.len).length, 'the band goes on'); assert.ok(!kind('built')(p, w).names.some(n => n.track === me));
 });
+test('a hook that somebody has sung goes first, with the words of the blocks that were made silent for it', () => {
+  const r = addAudio(W1, { src: 'own:x', dur: 24, name: 'Me', t: 135 }), p0 = Array.isArray(r) ? r[0] : r, voice = new Set(W1.patterns.filter(q => q.track === 'vocal').map(q => q.id)), p = { ...p0, clips: p0.clips.map(c => voice.has(c.p) && c.t >= 134 && c.t < 204 ? { ...c, mute: true } : c) }, w = choose(p, facts(p)); assert.equal(w.from, 136); const s = sceneOf(kind('sing')(p, w)); assert.ok(textOf(s.lines[0]).startsWith("It's day one"), textOf(s.lines[0])); assert.ok(s.sung); assert.equal(sounding(kind('sing')(p, w).p, 'vocal', 0, 68).length, 0, 'the guide stays silent');
+});
+test('a date is no name', () => { for (const title of ['Tune, Thu, Dec 24 05:54 AM', 'New song 3', 'My Trap song', 'Take 2']) { const p = { ...W1, title }, s = sceneOf(kind('sing')(p, choose(p, facts(p)))); assert.equal(nameOf(p), '', title); assert.match(nameFor(p, s), /^It's day one/); assert.ok(!openers(p, s, 432).some(x => x.includes(title))); assert.ok(!post(p, s).includes(title)); } assert.equal(nameOf(W1), 'Day One (Again)'); });
 test('solo: only what is heard is shown', () => { const p = { ...W1, tracks: W1.tracks.map(t => t.id === 'bass' ? { ...t, solo: true } : t) }, w = choose(W1, facts(W1)); assert.equal(sceneOf(kind('sing')(p, w)).lines.length, 0); const v = { ...W1, tracks: W1.tracks.map(t => t.id === 'vocal' ? { ...t, solo: true } : t) }; assert.equal(kind('turn')(v, w), null); });
-test('no kind ends in the middle of a sentence', () => { const t = kind('turn')(W12, choose(W12, facts(W12))), l = sceneOf(t).lines; assert.equal(textOf(l.filter(x => !x.blank).at(-1)), 'Just you in my arms right now'); assert.equal(textOf(phrasesOf(W1).find(x => /fift/i.test(textOf(x)))).match(/fifty-\w+/i)?.[0].toLowerCase(), 'fifty-two'); });
+test('no kind ends in the middle of a sentence', () => { const t = kind('turn')(W12, choose(W12, facts(W12))), l = sceneOf(t).lines; assert.equal(textOf(l.filter(x => !x.blank).at(-1)), 'Just you in my arms right now'); assert.equal(textOf(phrasesOf(W1).find(x => /two/i.test(textOf(x)))).match(/fifty-\w+/i)?.[0].toLowerCase(), 'fifty-two'); });
 const phrasesOf = p => linesOf(p, 432, 500, 'vocal');
 test('nothing in the song: no clip, no crash', () => { const p = { ...W1, clips: [] }; assert.doesNotThrow(() => choose(p, facts(p))); assert.equal(kind('built')(p, { from: 0, to: 16 }), null); assert.equal(kind('turn')(p, { from: 0, to: 16 }), null); assert.equal(linesOf(p, 0, 16, 'vocal').length, 0); });

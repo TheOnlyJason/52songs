@@ -3,7 +3,7 @@ import { runOf } from '../compile.js';
 import { sounding } from '../score.js';
 import { newId, taken } from '../times.js';
 import { woven } from '../mixer/lines.js';
-import { heard, phrases, singers, textOf, voiceOf } from './scene.js';
+import { heard, phrases, share, singers, textOf, tuneOn, voiceOf } from './scene.js';
 
 const EPS = 1e-6, LEAST = 15, MOST = 30, EARLY = 0.12;
 export const LIMITS = { least: LEAST, most: MOST };
@@ -16,7 +16,7 @@ export function lay(p, parts, len) {
   for (const s of parts) {
     const end = s.from + s.len, plays = s.only || (() => true);
     for (const c of p.clips) {
-      const q = pats.get(c.p); if (c.mute || c.t >= end - EPS || c.t + c.len <= s.from + EPS || !plays(q.track)) continue;
+      const q = pats.get(c.p); if (c.t >= end - EPS || c.t + c.len <= s.from + EPS || !plays(q.track)) continue;
       const t = Math.max(c.t, s.from), late = t - c.t, over = c.t + c.len - Math.min(c.t + c.len, end), run = runOf(tracks.get(q.track), c), o = { ...c, id: `k${n++}`, t: round(s.at + t - s.from), len: round(c.len - late - over) };
       if (late > EPS) o.off = round(((c.off || 0) + late) % q.len); if (run !== undefined) o.w = round(run + late);
       if (c.fi && late > EPS) o.fa = round((c.fa || 0) + late); if (c.fo && over > EPS) o.fz = round((c.fz || 0) + over); if (c.e && (late > EPS || over > EPS)) o.e = taken(c.e, late, o.len).map(e => ({ ...e, t: round(e.t - late) }));
@@ -37,20 +37,20 @@ const holds = (p, s) => { const name = flat(p.title.replace(/\(.*?\)/g, '')); re
 /** the line with the title in this stretch, or the first one that is sung: {t, title: bool} */
 function opening(p, from, to) {
   const lead = voiceOf(p, from, to), l = lead ? phrases(p, from, to, lead.id) : []; if (!lead) return null; const title = l.find(s => holds(p, s)); if (title) return { t: title.syl[0].t, title: true };
-  const t = l[0]?.syl[0].t ?? sounding(p, lead.id, from, to - EPS)[0]?.t; return t === undefined ? null : { t, title: false };
+  const t = l[0]?.syl[0].t ?? tuneOn(p, lead.id, from, to - EPS)[0]?.t; return t === undefined ? null : { t, title: false };
 }
-/** the stretch of the song that makes the best clip: the fullest hook, whole bars, 15 to 30 s if it has them, with the title line in it */
+/** the stretch of the song that makes the best clip: a hook that somebody has sung, else the fullest one, whole bars, 15 to 30 s if it has them, with the title line in it */
 export function choose(p, facts, among) {
   const hooks = p.sections.filter(s => s.hook), list = among ? [among] : hooks.length ? hooks : p.sections, bar = p.bar, bars = s => Math.max(Math.round(s.len / bar), 1), secs = n => secondsOf(p, n * bar);
-  const energy = s => facts?.sections?.find(f => Math.abs(f.from - s.t) < EPS)?.energy ?? 0, good = s => energy(s) + (secs(bars(s)) >= LEAST && secs(bars(s)) <= MOST ? 0.3 : 0) - (secs(bars(s)) < LEAST / 2 ? 0.5 : 0) + (opening(p, s.t, s.t + s.len)?.title ? 0.2 : 0), s = [...list].sort((a, b) => good(b) - good(a) || a.t - b.t)[0];
+  const energy = s => facts?.sections?.find(f => Math.abs(f.from - s.t) < EPS)?.energy ?? 0, good = s => energy(s) + (secs(bars(s)) >= LEAST && secs(bars(s)) <= MOST ? 0.3 : 0) - (secs(bars(s)) < LEAST / 2 ? 0.5 : 0) + (opening(p, s.t, s.t + s.len)?.title ? 0.2 : 0) + (share(p, s.t, s.t + s.len) > 0.3 ? 3 : 0), s = [...list].sort((a, b) => good(b) - good(a) || a.t - b.t)[0];
   let from = s.t, n = bars(s); if (secs(n) > MOST) { const most = Math.max(Math.floor(MOST / secs(1)), 1), keep = most >= 8 ? most - most % 4 : most >= 4 ? most - most % 2 : most, at = opening(p, s.t, s.t + s.len); if (at?.title) from = s.t + Math.min(Math.floor((at.t - s.t) / bar + 0.02), n - keep) * bar; n = keep; }
   return { from, to: from + n * bar, name: s.name };
 }
 
 /** a line of the voice that only begins at the very end of the stretch belongs to what comes next */
-const silentFrom = (p, lead, to) => { const h = lead ? sounding(p, lead.id, to - p.bar, to - EPS).filter(x => x.c.t >= to - p.bar && x.c.t + x.c.len > to + 0.5) : []; return h.length ? Math.min(...h.map(x => x.t)) : to; };
+const silentFrom = (p, lead, to) => { const h = lead ? tuneOn(p, lead.id, to - p.bar, to - EPS).filter(x => x.c.t >= to - p.bar && x.c.t + x.c.len > to + 0.5) : []; return h.length ? Math.min(...h.map(x => x.t)) : to; };
 /** beats the voice comes in before the stretch */
-const pickup = (p, lead, from) => { const h = lead ? sounding(p, lead.id, Math.max(from - p.bar, 0), from - EPS).filter(x => x.c.t + x.c.len > from + 0.1 && x.c.t >= from - p.bar - EPS) : []; return h.length ? from - Math.min(...h.map(x => x.t)) : 0; };
+const pickup = (p, lead, from) => { const h = lead ? tuneOn(p, lead.id, Math.max(from - p.bar, 0), from - EPS).filter(x => x.c.t + x.c.len > from + 0.1 && x.c.t >= from - p.bar - EPS) : []; return h.length ? from - Math.min(...h.map(x => x.t)) : 0; };
 /** a stretch with its voice: the upbeat before it comes along, the one at its end stays out. mute: without the voice */
 function stretch(p, lead, from, to, at, { mute, clear = 0 } = {}) {
   if (!lead) return [{ from, len: to - from, at }]; const voices = singers(p, lead), up = Math.min(pickup(p, lead, from), at - clear), end = silentFrom(p, lead, to), band = { from, len: to - from, at, only: id => !voices.has(id) };
