@@ -42,7 +42,7 @@ export function chooser(name, list, set) {
 
 export class Mixer extends Board {
   constructor(host, app) {
-    super(host, app); host.classList.add('mixer'); this.moving = new Moving(this); this.id = MIX; this.tab = 'fx'; this.open = null; this.many = new Set(); this.picking = false; this.strips = new Map(); this.levels = new Map();
+    super(host, app); host.classList.add('mixer'); this.moving = new Moving(this); this.id = MIX; this.tab = 'fx'; this.open = null; this.many = new Set(); this.picking = false; this.strips = new Map(); this.levels = new Map(); this.less = { own: 0, over: 0, n: 0 };
     this.row = el('div', 'chs'); this.det = el('div', 'det'); host.append(this.row, this.det); this.scroll = this.row; this.linked = this.near(); this.held = null; this.detail();
     this.det.addEventListener('pointerdown', e => { this.held ??= e.pointerId; }, true); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerId === this.held) this.held = null; }, true);   // a finger on a slider: the channel it belongs to stays
     this.det.addEventListener('keydown', e => { if (e.key === 'Escape') { this.strips.get(this.id)?.name.focus(); e.stopPropagation(); e.preventDefault(); } });
