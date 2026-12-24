@@ -1,14 +1,3 @@
---- a/studio/src/chat/turn.js
-+++ b/studio/src/chat/turn.js
-@@ -80,7 +80,7 @@
-   /** Claude describes a sound in its own words, and lists several to choose from. There is always an answer: what has the most of the words. */
-   find(o) {
-     const text = String(o.text || ''); this.on('sounds', { text }); const got = new Map(), take = (l, worth) => { for (const [i, { sound, why }] of l.entries()) { const e = got.get(sound.id) || { sound, why, n: 0 }; e.n += worth - i * 0.01; got.set(sound.id, e); } }, search = (t, limit = 8) => { const l = this.sounds(t, { limit, project: this.now }); return l.none ? [] : l; };
--    const parts = text.split(/[,;/:]|\bor\b|\band\b|\bfor (?:an? |the )?(?=[a-z])/i).map(s => s.trim()).filter(s => /[a-z0-9]/i.test(s)), whole = search(text); if (whole.length && parts.length < 2) take(whole, 10); else for (const part of parts.length ? parts : [text]) { const l = search(part, 4); if (l.length) take(l, 6); else { const words = [...new Set(part.toLowerCase().match(/[a-z0-9-]{3,}/g) || [])], kind = words.findLast(w => search(w, 3).some(x => x.sound.kind === w.replace(/s$/, '') || x.sound.kind === w)); for (const w of words) take(search(kind && w !== kind ? `${w} ${kind}` : w, 40).filter((x, _, l) => x.score > l[0].score - 10 && (!kind || x.sound.kind === kind || x.sound.kind === kind.replace(/s$/, ''))), 1); } }
-+    const parts = text.split(/[,;/:]|\bor\b|\band\b|\bfor (?:an? |the )?(?=[a-z])/i).map(s => s.trim()).filter(s => /[a-z0-9]/i.test(s)), whole = search(text); if (whole.length && (parts.length < 2 || !whole.hint && parts.filter(t => this.sounds(t, { limit: 1, project: this.now }).kind).length < 2)) take(whole, 10); else for (const part of parts.length ? parts : [text]) { const l = search(part, 4); if (l.length) take(l, 6); else { const words = [...new Set(part.toLowerCase().match(/[a-z0-9-]{3,}/g) || [])], kind = words.findLast(w => search(w, 3).some(x => x.sound.kind === w.replace(/s$/, '') || x.sound.kind === w)); for (const w of words) take(search(kind && w !== kind ? `${w} ${kind}` : w, 40).filter((x, _, l) => x.score > l[0].score - 10 && (!kind || x.sound.kind === kind || x.sound.kind === kind.replace(/s$/, ''))), 1); } }
-     const l = [...got.values()].sort((a, b) => b.n - a.n).slice(0, 8); return l.length ? `${whole.length && !whole.hint ? '' : 'Not all of the words fit one sound. The nearest:\n'}${l.map(({ sound, why }) => `${sound.id}: ${sound.name} (${sound.kind}${why ? `; ${why}` : ''})`).join('\n')}` : 'Nothing found. Try a kind: 808, bass, kick, snare, clap, hat, keys, piano, pad, strings, brass, wind, choir, organ, guitar, pluck, bell, lead.';
-   }
-   /** the versions on top of the song as it is by now. from: how many operations of each version are in it already */
 --- a/studio/src/chat/check.js
 +++ b/studio/src/chat/check.js
 @@ -76,8 +76,9 @@
@@ -23,37 +12,3 @@
  }
  export function worries(a, b, { moved = false, most = 8 } = {}) {
    const had = new Set(), light = new Set(); if (!moved) for (const t of a.tracks) if (t.kind === 'notes') for (const h of sounding(a, t.id)) for (let k = Math.floor(h.t / a.bar + EPS); k * a.bar < h.t + h.m.l; k++) had.add(`${k} ${pc(h.n)}`);
---- a/studio/src/sounds/find.js
-+++ b/studio/src/sounds/find.js
-@@ -44,7 +44,7 @@
- const FILLER = new Set('a an the some something sound sounds find me give want need i for my this that these those which it its and or with but please in of to one ones more less than like as is be bit little much very really kind same song track part beat drum drums instrument instruments show search look get use any new good nice yours mine now at all other another similar better best fits fit goes go works work under over against matching match room are am was were been being too so not no without very just into on from sits sit mix mixed kit kits loud louder quiet quieter volume level leaves leave playing plays play notes note melody chords chord line'.split(' '));
- const bareWord = w => w.replace(/(?<=\w{3})s$/, ''), JOIN = [[/\blo fi\b/g, 'lofi'], [/\brnb\b|\br n b\b|\br and b\b/g, 'r&b'], [/\bwood ?blocks?\b/g, 'wood block'], [/\bbreak ?beats?\b/g, 'break'], [/\bboom bap\b/g, 'boombap'], [/\bhip hop\b/g, 'hiphop'], [/\bsynth bass\b/g, 'bass']], clean = t => String(t).toLowerCase().replace(/hi-hat/g, 'hi hat').replace(/[^a-z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim();
- 
--const same = (a, b) => { a = bareWord(a); b = bareWord(b); return a === b || (a.length > 3 && b.length > 3 && (b.startsWith(a) || a.startsWith(b)) && Math.abs(a.length - b.length) < 3); }, wordsOf = s => [...s.tags.flatMap(x => x.split('-')), ...clean(s.name).split(' '), ...s.kind.split(' ')];
-+const same = (a, b) => { a = bareWord(a); b = bareWord(b); return a === b || (a.length > 3 && b.length > 3 && (b.startsWith(a) || a.startsWith(b)) && Math.abs(a.length - b.length) < 3); }, worded = new WeakMap(), wordsOf = s => worded.get(s) || worded.set(s, [...s.tags.flatMap(x => x.split('-')), ...clean(s.name).split(' '), ...s.kind.split(' ')]).get(s);
- const called = s => clean(s.name).split(' ').filter((w, i) => !s.own || !i || /\D/.test(w));
- /** "a lead for a counter melody: strings or flute": what is listed is wanted, not what is before it */
- const listed = text => { const l = /^([^:]*\bfor\b[^:]*):(.+)$/i.exec(text); return l && KINDS.some(([, re]) => re.test(clean(l[2]))) ? `${l[2]} for ${l[1].replace(/^.*\bfor\b/i, '')}` : text; };
-@@ -53,7 +53,7 @@
-   const like = /\b(similar|(?:more |something |sounds? |one )?like (this|that|it|mine|these)|same kind)\b/.test(t); t = t.replace(/\bmore like (this|that|it|these)\b|\blike (this|that|it|mine|these)\b/g, ' '); const kinds = []; let rest = ` ${t} `; for (const [k, re] of KINDS) if (re.test(rest)) { kinds.push(k); rest = rest.replace(new RegExp(re.source, 'g'), ' '); } const eight = kinds.length > 1 && kinds.includes('808') && kinds.find(k => DRUMS.has(k)); if (eight) kinds.splice(kinds.indexOf('808'), 1);   // an 808 snare is a snare
-  
-   const words = t.split(' ').filter(Boolean), wishes = [], minus = []; let left = rest.split(' ').filter(Boolean); left.forEach((w, i) => { const x = WISH[w]; if (!x) return; const less = ['less', 'not', 'no', 'without'].includes(left[i - 1]) || (['so', 'as', 'too'].includes(left[i - 1]) && ['less', 'not', 'too'].includes(left[i - 2] || left[i - 1])); wishes.push({ m: x[0], d: x[1] * (less ? -1 : 1), rel: REL.test(w) || /^(more|less|not|too|no|without)$/.test(left[i - 1] || ''), word: w }); });
--  left = left.filter((w, i) => { const no = ['no', 'without', 'less', 'not'].includes(left[i - 1]) && !WISH[w] && !FILLER.has(w); if (no) minus.push(w); return !no; }); const tags = left.filter(w => !FILLER.has(w) && !WISH[w]); if (eight) tags.push('808'); const named = words.filter(w => !minus.includes(w) && (SPECIFIC.has(w) || SPECIFIC.has(bareWord(w)))); return { kinds, wishes, minus, aimed, hints: every.map(w => [w, hintsFor(w)]).filter(e => e[1]), loud: words.some(w => /^(loud|quiet)(er)?$/.test(w)), tags: [...new Set([...tags, ...named])], named, words, fits, like, some: words.some(w => !FILLER.has(w) || /^(loud|quiet)|^(drums?|kits?|chords?|melody|beat)$/.test(w)) || Boolean(fits) || like };
-+  left = left.filter((w, i) => { const no = ['no', 'without', 'less', 'not'].includes(left[i - 1]) && !WISH[w] && !FILLER.has(w); if (no) minus.push(w); return !no; }); const tags = left.filter(w => !FILLER.has(w) && !WISH[w]); if (eight) tags.push('808'); const named = words.filter(w => !minus.includes(w) && (SPECIFIC.has(w) || SPECIFIC.has(bareWord(w)))); return { kinds, wishes, minus, aimed, hints: every.filter((w, i) => !minus.includes(w) && !['no', 'without', 'less', 'not'].includes(every[i - 1]) && !(w === 'little' && every[i - 1] === 'a')).map(w => [w, hintsFor(w)]).filter(e => e[1]), loud: words.some(w => /^(loud|quiet)(er)?$/.test(w)), tags: [...new Set([...tags, ...named])], named, words, fits, like, some: words.some(w => !FILLER.has(w) || /^(loud|quiet)|^(drums?|kits?|chords?|melody|beat)$/.test(w)) || Boolean(fits) || like };
- }
- 
- function apart(a, b, most) {
---- a/studio/src/sounds/says.js
-+++ b/studio/src/sounds/says.js
-@@ -27,9 +27,9 @@
-   'afro african hand': 'african africa afrobeat afrobeats',
-   'metal industrial ringing clang': 'metallic steely clanky',
-   'stadium people crowd': 'stadium arena crowd audience',
--  'smoky jazz': 'smoky lounge bar club',
-+  'smoky jazz': 'smoky lounge',
-   'real live acoustic': 'real live natural realistic authentic organic human player played',
--  'ensemble orchestra': 'section ensemble orchestral symphonic',
-+  'ensemble orchestra': 'ensemble orchestral symphonic',
-   'sub held long deep': 'rolling booming boomy rumbling',
-   'sharp bright crisp': 'crispy crisp crystal piercing',
-   'indian drone': 'bollywood indian oriental',

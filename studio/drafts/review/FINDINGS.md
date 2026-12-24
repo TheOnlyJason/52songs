@@ -143,24 +143,6 @@ The rules for comments came from the repository's CLAUDE.md; the memory note fee
 
 ## Claude in the page, and the search for sounds (`claude/`)
 
-### claude-1: Claude's tool find_sounds gives sounds of another kind as soon as the wish holds a comma, "and" or "for", and usually puts one of them first.
-
-wrong result; `studio/src/chat/turn.js:83`
-
-**The person.** Somebody asks for "a darker, grittier 808" or "a tight, dry snare". Claude searches for "dark, gritty 808" and gets a kick first, with pads and a choir between the 808s. For "deep, long 808" the Deep 808 is no longer offered at all. The person gets a poorer or wrong sound, or Claude has to search again.
-
-**Shown by.** claude/findkind.mjs. Run: node claude/findkind.mjs (single wishes: node .../findsounds.mjs now "warm, soft pad")
-
-**Seen.** before today: 192 wishes; the first sound is of another kind in 0; 0 of the 1138 sounds offered are of another kind; Claude is told so in 0
-now         : 192 wishes; the first sound is of another kind in 162; 724 of the 1512 sounds offered are of another kind; Claude is told so in 6
-the sound that came first before is no longer offered at all in 26 of 192
-"dark, gritty 808" now   : Deep house kick (kick), Hollow 808 (808), Dark pad (pad), Growling 808 (808), Low drone (texture), Fuzzy 808 (808), Oo choir (choir), Dirty 808 (808)
-"tight, dry snare" now   : Muted pluck (pluck), Drill snare (snare), Short 808 (808), ...
-
-**Cause.** find() cuts the text at , ; / : "or" "and" "for" and searches every piece by itself. With two or more pieces the result for the whole wish is thrown away, even when it was perfect. A piece without a kind ("dark", "warm", "chorus") then searches all 29 kinds with the same weight as the piece that names one. "for the chorus" also loses the fit to that place.
-
-**Repair.** Take the whole result when it has no hint and fewer than two pieces name a kind of their own; split only real lists ("strings, horn or flute"). Tried on a copy: 162 falls to 6, chat and sounds tests stay green. Patch: claude/tried-cures.patch
-
 ### claude-2: When Claude slips by a semitone, the page still finds the wrong note, but in many cases nobody is told any more.
 
 wrong result; `studio/src/chat/turn.js:55`
@@ -181,22 +163,6 @@ chords, now       : 23 songs; Claude is told in 6, the person in 6, nobody in 17
 
 **Repair.** Count such a note as heavy when it lasts a beat or longer in bass, chords or pad. Or, if the answer is to go out at once (chat.test.mjs asks for that), let the card say it to the person. Not tried.
 
-### claude-3: While the song plays, a longer wish typed into the Sound Finder can stop the page for one to two seconds, and the song loses its notes.
-
-wrong or no sound; `studio/src/sounds/find.js:152`
-
-**The person.** Somebody with a sample folder of 2,000 files lets the song play and types "something that sounds like 3am in a taxi", the example of today's feature. The music breaks up while they type. Seen with the processor slowed two and four times, the README's stand-in for weaker devices. Unslowed on this machine nothing was lost, only the longest pause grew from 331 to 557 ms.
-
-**Shown by.** claude/missednotes.cjs [files] [times slowed]. Run: /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node .../missednotes.cjs 2000 4 (WHICH=was in front: before today). Computing time alone: node .../speed.mjs 2000
-
-**Seen.** (before) 2000 files, processor slowed 4 times: ... 10 notes left out (longest pause 694 ms)
-(tree) 2000 files, processor slowed 4 times: ... 296 notes left out (longest pause 2297 ms)
-second run: (before) 5, (tree) 169; slowed 2 times: (before) 6, (tree) 101 (longest pause 1134 ms)
-
-**Cause.** For every sound and every hint word (up to a dozen for each word of the wish) has() builds the sound's word list anew with clean() and several splits. All of it runs on the page after every pause in typing, and the player sends notes only 0.35 s ahead (AHEAD in player.js). The README still promises 1 to 19 ms for a search.
-
-**Repair.** Keep one word list per sound (a WeakMap around wordsOf). Tried on a copy: the computing time for that sentence falls from 392 to 136 ms, tests green. In tried-cures.patch.
-
 ### claude-4: The new warning "hits that belong together stumble" fires when nothing stumbles, holds Claude's answer back and advises undoing what the person wanted.
 
 wrong result; `studio/src/chat/check.js:78`
@@ -214,40 +180,6 @@ drummer.cjs, trap, loosen 10: rounds with Claude: 2 (before today: 1)
 **Cause.** near() remembers pairs by their position in the song, so a whole kit moved by 15 ms, or the song's own beat copied elsewhere, counts as all new pairs. Looseness moves each hit by up to its value in both directions, so two hits part by up to twice that. The manual itself recommends 5-12 ms, and at 10 ms the alarm is already false in 13 of 100 songs.
 
 **Repair.** Only count a pair when one of its hits is new (no hit of that row stood within about 0.13 beats) and the song had no such pair before (same two rows, same distance). Tried on a copy: 0 false alarms in the 100 songs after push, copy and loosen, and the project's stumble test still passes. In tried-cures.patch.
-
-### claude-5: In the search for sounds, "not sad" brings the sad ones first: refused words from the new word list are read as wished for.
-
-wrong result; `studio/src/sounds/find.js:56`
-
-**The person.** Somebody types "strings, not sad", "drums, not epic" or "a guitar, not angry" into the Sound Finder and gets the solo violin, the concert bass drum and the distorted guitar at the top: exactly what they ruled out. Claude's own search goes the same way.
-
-**Shown by.** claude/negated.mjs and notpanel.cjs (the panel itself). Run: node .../negated.mjs ; /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node .../notpanel.cjs
-
-**Seen.** "drums, not epic"
-   before: Tight kick, House kick, Boom kick, Soft kick
-   now   : Concert bass drum [real orchestra deep big cinematic], Orchestra cymbals [real big cinematic], Floor tom, Taiko [cinematic huge drum war]
-"a KIND, not WORD", 225 pairs ...: the first sound is one of what was refused in 37 before, in 180 now (143 newly so)
-
-**Cause.** read() takes the hints from every word of the sentence (every.map), also from those behind "not", "no", "without", "less". `minus` only shuts out sounds that carry the refused word itself; the hint lifts all that mean the same.
-
-**Repair.** Leave out of the hints what stands in `minus` or behind one of those four words. Tried on a copy: 180 falls to 42, tests green. In tried-cures.patch.
-
-### claude-6: Ordinary words are read as a description of the sound: "a little longer" brings short sounds, "section" orchestras, "bars" and "club" jazz.
-
-wrong result; `studio/src/sounds/says.js:23`
-
-**The person.** With the kick selected somebody types "a little longer" and no longer finds the long Club kick among the first four, but Techno, Tight and Trap kick, all tagged short. "A drum for the next section" gives orchestra cymbals, "club bass" gives an upright bass.
-
-**Shown by.** claude/misread.mjs. Run: node claude/misread.mjs
-
-**Seen.** "a little longer" (the kick is selected)
-   before: Punchy kick 0.20 s | Club kick [techno heavy long] 0.35 s | Dusty kick 0.19 s | Fat kick 0.23 s
-   now   : Afro kick 0.23 s | Techno kick [dance hard short] 0.22 s | Tight kick [pop rock short acoustic punchy] 0.26 s | Trap kick [short hard click tight drill] 0.16 s
-"a little" in front changes the first sound in 0 of 128 wishes before, in 50 of 128 now
-
-**Cause.** "little" stands for "cute small round toy short tiny" (line 23), "bar" and "club" for "smoky jazz" (line 30), "section" for "ensemble orchestra" (line 32). The hints look at every word, also at "a little" and at what follows "for".
-
-**Repair.** Take "bar", "club" and "section" out of the list and pass over "little" behind "a". Tried on a copy: 50 falls to 0 and the 40 wishes of the test still pass. In tried-cures.patch.
 
 ### claude-7: A real warning on Claude's card disappears because the answer happens to contain a word such as "tension" or "meant".
 
@@ -323,7 +255,7 @@ really gone, counted in the song before the change: 3-6,97-104
 
 **Comments to look at.** studio/src/chat/check.js:77: "Below 25 ms it is the looseness that groove gives on purpose". Contradicts the code: `groove` takes loosen up to 60 ms in both directions, so 25 to 45 ms is given on purpose, too, and sets this alarm off | studio/src/chat/turn.js:80: "There is always an answer: what has the most of the words." Contradicts the code: line 84 returns "Nothing found. Try a kind: ..." (seen for "zzyzx qwert") | studio/src/chat/check.js:94: "a note outside the key is worth a word, not another round". Contradicts what happens: with the answer in the same call the word reaches neither Claude nor the person | studio/src/ops.js:208: "which drums lost hits, so that nobody loses one unseen: \" (Hat 30, Kick 5)\"". Mostly says what the function returns, and the form it shows is not the one it writes: " (fewer: Hat 30, Kick 5)" | studio/src/chat/check.js:72: "the tune rests and nobody answers: the bars and counts that feel empty". Only says what gaps() finds and returns
 
-**What held, what was not reached.** Scripts are in claude. page.cjs opens the page with a stand-in for Claude; WHICH=was runs the version before today. tried-cures.patch holds the cures I tried for claude-1, -3, -4, -5 and -6. It applies cleanly to the tree. I tried it on a private copy, since deleted, with chat.test.mjs, sounds.test.mjs, sounds-folder.test.mjs and sounds-own.test.mjs green.
+**What held, what was not reached.** Scripts are in claude. page.cjs opens the page with a stand-in for Claude; WHICH=was runs the version before today. tried-cures.patch holds the cure I tried for claude-4; claude-1, -3, -5 and -6 are settled. It applies cleanly to the tree. I tried it on a private copy, since deleted, with chat.test.mjs, sounds.test.mjs, sounds-folder.test.mjs and sounds-own.test.mjs green.
 
 TRIED AND HELD
 - check.js on 26 finished songs (16 styles built as songs, eight weeks of The Year, weeks 01 and 12): semitone complaints fell from 14 before today to 3. An instrument a semitone off for a whole section is still noticed in all but 8 of about 2,240 cases; those 8 are mostly sparse intros. Tempo changes, transposing the song and levels raise no alarm.
@@ -351,4 +283,127 @@ NOTES
 - src/brain and src/naming.js have no change in the range.
 - All times come from a shared, busy machine; the lost notes were measured with the processor slowed by the browser.
 - From the user's memory I used one note, the rules for comments, which say the same as CLAUDE.md. There is nothing new to remember.
+
+## The list of changes, words, clip, the rest (`takes/`)
+
+### takes-1: An older change of Claude that is brought back with "Put back" is a stranger to the chat: its card loses "Take back" and the choice between its two ideas, and Claude's next correction lands on top of it instead of in its place.
+
+wrong result; `studio/src/takes/fold.js:23`
+
+**The person.** Somebody lets Claude try three things, takes all three back, then presses "Put back" on the first card and "Keep it". That card then has only "Hear it". If the other two attempts came from another tool, the card says "Changed further since. Undo goes back step by step.", though nobody changed anything, and "softer than that" (meant as -7 dB) ends at -11 dB.
+
+**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/put-back-claude.cjs tree   (then with "before" in place of "tree"; "tree cured" runs it with the proposed repair). Second script, for the correction: /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/put-back.cjs tree   (and before)
+
+**Seen.** tree folded: [ true, false, false ] ... buttons: [ 'Hear it' ]  |  before: buttons: [ '1: Bass softer', '2: Bass much softer', 'Hear it', 'Take back' ]. put-back.cjs, tree: "Hear it Changed further since. Undo goes back step by step." ... [ 'another object', 'the same song' ] ... the bass is at -11.0 dB  |  before: "Hear it Take back" ... [ 'the same object', 'the same song' ] ... the bass is at -7.0 dB
+
+**Cause.** 1.2 s after two newer changes the older one is folded to text. reopen() unfolds it, so its songs are new objects. The chat compares by identity (chat/index.js:114 `now === c.after`, `c.all.some(v => v.project === now)`, and `p === last.after`, which decides whether the tool "change" offers `instead`), so the song on the screen is no longer "its" song. The stand-in for Claude sent `instead: true` anyway; the page ignores it here and lays the correction on top.
+
+**Repair.** In fold() also keep a WeakRef to each song of `came` and `lines`; in read() hand out those that are still alive in place of the ones read from the text. The chat holds them, so identity stays, and memory is freed as before. Tried at run time ("tree cured"): all four buttons are back.
+
+### words-1: The name that the page itself gave a song ("My Trap song", "Tune, Thu, Dec 24 02:05 PM") is now missed in the hook as if it were the title, passed on to Claude as a fault, and in one song even sung in the second hook.
+
+wrong result; `studio/src/words/whole.js:46`
+
+**The person.** Anybody who begins with a style on the start panel or by humming, never renames the song, and lets "Write the words of the whole song" run. A good hook gets the mark 'The title "My Trap song" is not in the hook', and "Read it once more and mend it" tells Claude to repair that. In a ballad with the hip-hop form, Hook 2 sings "Tune, Thu, Dec 24 02:05 PM".
+
+**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/page-title.cjs tree   (and before); node takes/title-sung.mjs   (sung title); node takes/names.mjs   (all 16 styles)
+
+**Seen.** tree: hook: "wrong keys door bread chair"  marks: ["The title \"My Trap song\" is not in the hook"]  asks Claude: ["[HOOK] 1: the title \"My Trap song\" is not in the hook", ...]  |  before: marks: []. title-sung.mjs: ballad-hiphop-0.json, called "Tune, Thu, Dec 24 02:05 PM" (8 syllables): it is sung in Hook 2 (8 notes). names.mjs: My Trap song: the page's rule (naming.js): no name, Words takes it for the title
+
+**Cause.** `given` in write() has a rule of its own that only knows "new song|untitled|my song" and bare style names. The page calls songs "My <Style> song" (start.js) and "Tune, <date>" (sketch.js). That Claude was told this title is older; new today are the check in faults() (song.js:149) and onward() (song.js:38), which sings the title when a longer hook has room for it.
+
+**Repair.** Take the page's one rule for this: `const given = nameOf(p)` from ../naming.js. It already gives '' for all of these names.
+
+### words-2: Names and words such as Canada, Dana, Lana, nada or hana get a hyphen nobody typed, and it cannot be removed.
+
+wrong result; `studio/src/score.js:201`
+
+**The person.** Somebody types "Dana drove to Canada" or "No digas nada" on the page Words. The copied lyrics, the field when the line is opened again and the screen "Sing it" all say "Da-na drove to Cana-da", "No digas na-da". Typing it again without hyphens brings them back.
+
+**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/dana.cjs tree   (and before); node takes/hyphens.mjs   (which words)
+
+**Seen.** tree: typed "Dana drove to Canada" and "No digas nada", copied: ["Da-na drove to Cana-da","No digas na-da"] ... typed once more without hyphens, copied: "Da-na drove to Cana-da" ... on the screen "Sing it": ["Da-na drove to Cana-da","No digas na-da"]  |  before: ["Dana drove to Canada","No digas nada"]
+
+**Cause.** `written()` was moved from the clip (scene.js) to score.js and now makes the text of every sung line. It puts a hyphen between any two neighbouring syllables that match SOUND ("da", "na", "la", "ha"), also inside an ordinary word. Before today only the pictures of the clip had this.
+
+**Repair.** Hyphen only where the two sounds are the same ("na-na", "oh-oh", "mm-mm"): compare w and next in small letters without punctuation. The tens ("fifty-two") stay as they are.
+
+### takes-2: A change made only of new words counts as silent even when the page had to split notes for them: "Play before, then after" is missing, and the announcement says that no instrument sounds different.
+
+wrong result; `studio/src/takes/index.js:34`
+
+**The person.** Somebody asks Claude for another line of words that is a little longer ("seventeen a.m." for "six a.m."). The melody has 12 changed notes and sounds different. The green bar offers no comparison, and a screen reader hears "no instrument sounds different".
+
+**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/new-words.cjs tree   (and before)
+
+**Seen.** tree: "2 syllables more than notes: some are split"  notes: [413,415]  different: [[40,48]]  silent: true  button: false  live: ["Claude: Other words. The words stand on the page Words; no instrument sounds different."]  parts: ["Lead vocal, bars 11–12: 10 notes changed, 2 new, new words"]  |  before: button: true
+
+**Cause.** `silent` only looks at the name of the operation (every op is 'words'). That operation splits notes when there are too many syllables; its own help says so ("Too many syllables split notes, too few hold them"). bar.js:36 hides the button because of `silent`.
+
+**Repair.** Set `silent` only when nothing is heard differently as well: for every version `!heard(version, before).spans.length` (heard is imported already).
+
+### takes-3: After an older change of Claude was put back and its ideas were mixed, a sentence such as "before the strings" does nothing at all: the page stumbles without a word.
+
+dead end; `studio/src/takes/fold.js:26`
+
+**The person.** Claude gives two ideas, both with strings. The person takes them back, tries two other things and takes those back too, presses "Put back", chooses "Bass: Idea 2" in the table, and keeps the mix. Then they write "before the strings" to Claude and press Enter: the words stay in the field, no answer, no message, Claude is not asked.
+
+**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/mix-again.cjs tree   (and before)
+
+**Seen.** tree: the person writes "before the strings": {"field":"before the strings","last":"Two ways to do it.","askedClaude":false,"strings":true} errors: [ "error: Cannot read properties of undefined (reading 'tracks')" ]  |  before: {"field":"","last":"Bass: 1 octave down; Strings taken out.", ... "strings":false,"open":"Before Strings"} errors: []
+
+**Cause.** unfold() gives the songs back but leaves the hidden notes `cast`, `touched` and `marks` from the time of folding. "Your mix" adds a version that `cast` does not have, so recall.js:41 reads `cast(t)[t.last + 1].tracks` of undefined. A second folding takes the old `cast` over again.
+
+**Repair.** In unfold() also `delete t.cast; delete t.touched; delete t.marks;`
+
+### takes-4: A version that Claude was given as "Idea 2" turns into the song on the screen when the person keeps that idea and goes on working while Claude thinks.
+
+small; `studio/src/takes/index.js:133`
+
+**The person.** A change with two ideas is open and the person asks Claude about the other idea. During the wait they switch to idea 2, keep it and clear the drums by hand. Claude then reads version 1 of its list and is told that the drums of idea 2 are silent.
+
+**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/late-look.cjs tree   (and before)
+
+**Seen.** the list Claude was given: ["1. \"Idea 2, level: Two ideas\", offered, not in the song", ...]  tree: what it reads as version 1: "Drums\nsilent there"  |  before: "Drums\n37-38: Kick x--- x--- x--- x--- / Snare --x- --x- --x- --x- / Open hat x--- ..."
+
+**Cause.** reach() now gives `project` as a getter. For the change that was open when the list was made (`mine`), it decides only when it is read: `k === t.shown ? model.project : ...`. By then the change is closed, but `t.shown` still points at the kept idea, so it gives the current song.
+
+**Repair.** Fix the songs of the open change when the list is made, they are in memory anyway: `const is = mine ? project() : null` and `get project() { return is ?? t.came[k + 1]; }`. Only the changes in the list are read later.
+
+### words-3: When Claude's answer breaks off right behind the number of a line, or leaves a numbered line without words, the bare number is laid on the tune as a lyric ("3." on eight notes).
+
+small; `studio/src/words/song.js:124`
+
+**The person.** Somebody has the words of a whole song written and the answer is cut off, or Claude writes "2." and nothing behind it. A verse or the last chorus then has the line "3.", held over the whole phrase, marked only as "7 syllables too few".
+
+**Shown by.** node takes/cut-off.mjs
+
+**Seen.** cut off behind "3.": SUNG: Chorus 3: "3." on 8 notes (cut; faults told on it: ["7 syllables too few"])  /  Claude leaves "2." of verse 1 without words: SUNG: Verse 1: "2." on 7 notes  /  of 254 places where an answer can break off in its last lines, 15 leave a bare number as a line
+
+**Cause.** Since today the question asks for a number in front of every line. clean() and the search for the number both need a blank behind "3.", so the trimmed row "3." stays, contains a digit and counts as words. Numbers in bold ("**1.** sign here") stay in the line for the same reason.
+
+**Repair.** In readSong(), take the ** away first and skip a row that is nothing but its number (/^\W*\d+[.)]?\W*$/). Its place then stays empty, as for a line that was left out.
+
+**Comments to look at.** studio/src/words/song.js:35: "/** the last words of a line that go onto n syllables, one word at least */" (only says what echo() does) | studio/src/words/song.js:37: "/** what a hook sings when it comes back longer, for its extra tune number k of n syllables: a chorus sung twice begins again from the top, a tail that has room for the title takes it, a short one echoes the last words */" (tells the branches of onward() one by one) | studio/src/words/song.js:131: "/** a long note on a word nobody would dwell on, or on the ending of a word whose own weight is short; '' when all is well */" (only says what heavyOn() finds and gives back) | studio/src/takes/fold.js:10: "To the rest of the page such a take looks like any other." (contradicts the code: the songs that are read again are other objects, and the chat compares by identity, see takes-1)
+
+**What held, what was not reached.** All scripts are in takes. Neither tree was changed.
+
+TRIED AND HELD
+- Folding (fold-exact.mjs): 1,720 random changes, with recordings, groups, curves, tempo, key, moved sections, and instruments added and removed. Every song was compared field by field after reading and unfolding: 0 wrong.
+- Same random person in both versions (monkeys.sh, 29 seeds, about 2,100 actions): propose, keep, take back, undo, redo, switch parts, mix ideas, put back, reload, another song and back, two directions, fold at any time. Songs, list and messages were the same.
+- Recall (recall-folded.mjs): 600 sentences before and after folding, the same answers.
+- Panel "Changes" on old changes (old-ones.cjs): parts, compare, take back, bring back, also after another song and after a reload. Same in both versions.
+- Cost of folding: one fold takes 2 to 26 ms (below 90 ms at 6x slower), and the page does not start later. After a reload with 60 changes the page is busy for 2 s in all, never longer than 180 ms at a time. With the parts of six old changes open, each redraw takes 139 ms instead of 1; not counted as a fault.
+- Words: 224 songs of the page, and no longer second hook is left without words. 24 songs with a person editing meanwhile showed only the intended differences. The new checks mark one line more in week 1 and none more in week 12.
+- Clip (clip-shapes.mjs): 19 song shapes (no words, small letters, hook first or last, re-kinded, renamed). Same or better than before.
+- "What works here": engine and video give the same result as before, and the words check answers the same when nothing was tried yet.
+- Existing tests of my share pass. "While it plays" (takes-mix) and "with the real ear" (takes-ear) fail in both versions alike on this busy machine. "Only louder is measured" failed once under load and passed when run again.
+
+SEEN, BUT NOT COUNTED
+- film-lost.cjs tree 4: when the connection returns after about 5 s, film.js mixes two copies of its library (TypeError "audioTrack must be an InputAudioTrack") and says that the film could not be read. Before today a single dropped request gave the same message, so it is no worse. Keeping the first library that arrived would cure it.
+- who-sings.mjs: a shouted "Hey!" on a lead instrument right before the hook now hides the voice's good line from the clip's first lines. Only in a song I built for it.
+
+NOT REACHED
+- Safari and Firefox, a real phone (the rule that the ear stays off there was only read), real answers of Claude, two devices over the real database, the built page (dist).
+- src/doctor and src/tune have no changes in this range. In src/split and src/year only one line each changed, and I only read them.
 

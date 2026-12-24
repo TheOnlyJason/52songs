@@ -1,0 +1,109 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Slower, lower and darker: a late-night ride",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "1,21,29,57,65: 1 C4+D4+F4+A4 2.25, 3.5 C4+D4+F4+A4 1.5 60%\n2,22,30,58,66: 1 B3+D4+E4+G4 2.25, 3.5 B3+D4+E4+G4 1.5 60%\n3,4,23,24,31,32,59,60,67,68: 1 A3+C4+E4+G4 2.25, 3.5 A3+C4+E4+G4 1.5 60%\n5,25,33,61,69: 1 A3+C4+D4+F4 2.25, 3.5 A3+C4+D4+F4 1.5 60%\n6,26,34,62,70: 1 G3+B3+D4+E4 2.25, 3.5 G3+B3+D4+E4 1.5 60%\n7,27,35,63,71: 1 A3+C4+E4+F4 2.25, 3.5 A3+C4+E4+F4 1.5 60%\n8,28,36,64,72: 1 G#3+B3+D4+E4 2.25, 3.5 G#3+B3+D4+E4 1.5 60%"
+      },
+      {
+       "op": "tempo",
+       "bpm": 106
+      },
+      {
+       "op": "key",
+       "by": -2
+      },
+      {
+       "op": "mute",
+       "tracks": [
+        "Drums: Open hat",
+        "Drums: Rim"
+       ],
+       "bars": "all"
+      },
+      {
+       "op": "level",
+       "tracks": "Drums: Shaker",
+       "bars": "all",
+       "db": -8
+      },
+      {
+       "op": "level",
+       "tracks": "Drums: Clap",
+       "bars": "all",
+       "db": -4
+      },
+      {
+       "op": "level",
+       "tracks": "Transitions",
+       "bars": "all",
+       "db": -6
+      },
+      {
+       "op": "mute",
+       "tracks": "Organ",
+       "bars": "1-36"
+      },
+      {
+       "op": "mute",
+       "tracks": "Organ",
+       "bars": "45-76"
+      },
+      {
+       "op": "shape",
+       "track": "Melody",
+       "brighter": -0.5,
+       "longer": 0.3
+      },
+      {
+       "op": "shape",
+       "track": "Piano",
+       "brighter": -0.4,
+       "longer": 0.3
+      },
+      {
+       "op": "eq",
+       "tracks": "Drums",
+       "kind": "high cut",
+       "hz": 6000
+      },
+      {
+       "op": "eq",
+       "tracks": [
+        "Second tune",
+        "Bell"
+       ],
+       "kind": "high cut",
+       "hz": 3500
+      },
+      {
+       "op": "effect",
+       "tracks": [
+        "Melody",
+        "Piano"
+       ],
+       "fx": "reverb",
+       "amount": 35
+      },
+      {
+       "op": "groove",
+       "tracks": [
+        "Drums"
+       ],
+       "bars": "all",
+       "loosen": 7
+      }
+     ],
+     "answer": "It is slower now and sits a little lower in G minor, with softer, duller sounds and more room around the melody and piano. The piano holds long chords in the intro and both drops instead of the short ones, the open hat, rim and organ stabs are gone (the organ still answers in the breakdown), and the shaker, clap and risers are turned down. Because it is slower, the song now runs about 3:15.\nNext: Even emptier | Keep the old key | Make the drums lazier"
+    }
+   }
+  ]
+ }
+]

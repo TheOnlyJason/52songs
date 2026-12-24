@@ -61,7 +61,7 @@ export function traits([l, r], rate = 44100) {
 }
 export function busiest(p, id) {
   const lot = new Set(membersOf(p, id).map(t => t.id));
-  const count = new Map(); for (const n of compile(p).notes) if (id === MIX || n.track === id || lot.has(n.track)) { const b = Math.floor(n.t / p.bar); count.set(b, (count.get(b) || 0) + 1); } let best = 0, at = 0; for (const b of count.keys()) { const c = [0, 1, 2, 3].reduce((s, i) => s + (count.get(b + i) || 0), 0); if (c > best) { best = c; at = b; } } return best ? [at * p.bar, Math.min((at + 4) * p.bar, Math.ceil(p.length / p.bar) * p.bar)] : null;
+  const count = new Map(); for (const n of compile(p).notes) if (id === MIX || n.track === id || lot.has(n.track)) { const b = Math.floor((n.on ?? n.t) / p.bar + 1e-6); count.set(b, (count.get(b) || 0) + 1); } let best = 0, at = 0; for (const b of count.keys()) { const c = [0, 1, 2, 3].reduce((s, i) => s + (count.get(b + i) || 0), 0); if (c > best) { best = c; at = b; } } return best ? [at * p.bar, Math.min((at + 4) * p.bar, Math.ceil(p.length / p.bar) * p.bar)] : null;
 }
 // heard with the fader up and without fades, since the compressor comes before both
 export async function fitted(p, id, n, render, signal) {

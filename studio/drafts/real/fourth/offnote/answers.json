@@ -1,0 +1,21 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Fixed a clashing tune note in all three choruses",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "18,34: 1 C5 .5, 1.5 E5 1.5\n50: 1 Db5 .5, 1.5 F5 1.5"
+      }
+     ],
+     "answer": "I found it in the second bar of each chorus: the tune held a note that rubbed against the piano chord right next to it (bars 18, 34 and 50). I moved that long note one small step down so it sits inside the chord, with the same rhythm and everything else left as it was.\nNext: Make that note jump higher instead | Something still sounds off | Add the oohs to more of Chorus 1"
+    }
+   }
+  ]
+ }
+]

@@ -40,4 +40,8 @@
 ["string section for a romantic ending", ["Slow string orchestra", "String orchestra", "Slow strings"], ["Slow string orchestra", "String orchestra", "Slow strings", "Synth strings"]],
 ["vintage vinyl noise", ["Vinyl crackle"], ["Vinyl crackle", "Tape hiss"]],
 ["african percussion groove", ["Hand percussion loop", "High conga", "Low conga", "Mid conga", "Log drum", "Real kalimba", "Open conga"], ["Hand percussion loop", "High conga", "Low conga", "Mid conga", "Log drum", "Real kalimba", "Open conga", "Afro kick", "Kalimba", "Shaker"]]
-]}
+],
+"refused": {"words": ["epic", "spooky", "angry", "dreamy", "heavenly", "magical", "summer", "night", "sad", "romantic", "vintage", "retro", "cute", "dusty", "african", "metallic", "real", "big", "massive", "booming", "crispy", "smoky"], "kinds": ["kick", "snare", "bass", "808", "pad", "lead", "bell", "strings", "piano", "guitar", "brass", "choir", "hat", "clap", "pluck", "keys"], "ways": ["a KIND, not WORD", "a KIND without anything WORD", "KIND, but not too WORD", "a KIND, nothing WORD or cheesy"]},
+"commas": {"pairs": [["dark", "gritty"], ["warm", "soft"], ["bright", "wide"], ["short", "punchy"], ["deep", "long"], ["clean", "warm"], ["tight", "dry"], ["big", "wide"]], "kinds": {"808": "808", "kick": "kick", "snare": "snare", "clap": "clap", "bass": "bass", "pad": "pad", "lead": "lead", "pluck": "pluck", "bell": "bell", "strings": "strings", "electric piano": "keys", "choir": "choir"}, "ways": ["A, B KIND", "A and B KIND", "KIND, A, B", "A KIND for the chorus"]},
+"asides": [["a little longer kick", "a longer kick"], ["a little darker 808", "a darker 808"], ["a drum for the next section"], ["a cymbal for this section"], ["a bass for bars 9 to 16"], ["I would love a warm pad", "a warm pad"]]
+}
