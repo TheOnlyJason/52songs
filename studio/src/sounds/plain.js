@@ -35,6 +35,8 @@ function near(p, t, v, la) {
 }
 const SLIDES = ['note_slide', 'amp_slide', 'pan_slide', 'cutoff_slide', 'attack', 'decay', 'sustain', 'release'], PLAYER = ['amp_slide', 'pan_slide'];
 export const strange = p => p.tracks.some(t => t.voices.some(v => v.layers.some(la => MAKE[la.y] || taken(p, la, t))));
+/** the instruments that plain() gives another sound */
+export const replaced = p => p.tracks.filter(t => t.voices.some(v => v.layers.some(la => MAKE[la.y] || taken(p, la, t))));
 export function plain(p) {
   if (!strange(p)) return p; const scale = { ...p.scale }, samples = { ...p.samples }, own = (la, t, v) => { const real = taken(p, la, t); if (!MAKE[la.y] && !real) return [la]; const g = real ? 1 : LOUD[la.y] ?? 1; return (real ? near(p, t, v, la) : MAKE[la.y](la, 60 / p.bpm)).map(x => { const player = x.p; if (x.y[0] === '*') { const k = x.y.slice(1); samples[k] ||= { dur: 1, players: [player] }; scale[player] ||= PLAYER; return { ...x, amp: r4(x.amp * g) }; } scale[x.y] ||= SLIDES; return { ...x, amp: r4(x.amp * g) }; }); };
   const tracks = p.tracks.map(t => t.voices.some(v => v.layers.some(la => MAKE[la.y] || taken(p, la, t))) ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.flatMap(la => own(la, t, v)) })) } : t); for (const k in scale) if (MAKE[k] || /^studio_sampler/.test(k)) delete scale[k]; const left = new Set(tracks.flatMap(t => t.voices.flatMap(v => v.layers.map(la => la.y)))); for (const k in samples) if (samples[k].src && !left.has(`*${k}`)) delete samples[k]; return { ...p, scale, samples, tracks };
