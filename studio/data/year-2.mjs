@@ -33,7 +33,7 @@ export const SECOND = [
 { w: 32, s: 'lofi', bpm: 70, swing: 0, say: 'At sixteen he threw a penny into the fountain of the mall and wished to get out of this town. The wish came true, and the weekend before they tear it down he goes back for the coin.',
   v: 'F#m9 | F#m9 | B13 | B13 | F#m9 | F#m9 | B13 | B13', h: 'Dmaj7 | C#m7 | F#m9 | B13 | Dmaj7 | C#m7 | F#m9 | B13', p: 'Bm7 | C#m7 | Dmaj7 | E', b: 'Amaj7 | G#m7 | F#m7 | F#m7 | Amaj7 | G#m7 | F#m7 | B7', e: 'B13 | Emaj9',
   kit: [['Kick', 'kick-house', 'X---------x-----|X-----x---x-----'], ['Snare', 'snare-gated', '----X-------X---'], ['Hat', 'hat-low', 'x-x-x-x-x-x-x-x-', 0.8], ['Coin', 'perc-triangle-short', '----------------|----------------|----------------|------x---x-x-xx', 0.5], ['Tom', 'tom-synth', '----------------|------------x-x-', 0.6]],
-  band: { lead: 'wind-sax', echo: 'keys-dx', bass: 'bass-fm', keys: 'keys-dx', chords: 'keys-dx', pad: 'pad-prophet', fx: 'bell-fm' },
+  band: { lead: 'wind-sax', echo: 'keys-dx', bass: 'bass-fm', keys: 'pluck-glass', chords: 'keys-dx', pad: 'pad-prophet', fx: 'bell-fm' },
   t: "b6:1 b6':.5 5:1.5 -:1 | 5:.5 3:.5 5:2 -:1 | 5:1 5':.5 7:1.5 -:1 | 6:.5 4:.5 5:2 -:1 | 8:1 8':.5 b6:1.5 -:1 | 7:.5 5:.5 9:2 -:1 | 9:1 8':.5 0!:1.5 -:1 | 8:.5 7:.5 6:2 -:1", sign: ['Mall music through a big hall', 'a glassy eighties piano and a synth saxophone', 'A coin that bounces on tiles', 'quick triangles'] },
 { w: 33, s: 'folk', bpm: 128, swing: 0, say: 'A parent runs behind a small bicycle with one hand on the seat, and has already let go. Twelve years later it is a packed car.',
   v: 'G | Gsus2 | Em7 | Em7 | C | C | D | D', h: 'C | G | D | Em | C | G | D | D', p: 'Am7 | Em7 | C | D', b: 'Em | C | G | D | Em | C | Am7 | D', e: 'C D | G',
