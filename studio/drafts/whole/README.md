@@ -35,3 +35,33 @@ What readers still name: one rhythm in every bar of a verse, bridges that rest m
 | boombap | bars 45-56 | bars 57-68 | the last hook goes on climbing; then one hit, silence, the tune alone, home |
 
 `folk` as a spare: before, bars 21-44, the bridge comes straight after the hook; after, bars 21-44, there is a second verse.
+
+# People, or a program?
+
+The same readers' method with one more question, "would you say people played and arranged this, or a program?", 1 to 10. Eight built songs in every set, weeks 1 and 12 among them. Built songs / weeks 1 and 12:
+
+| songs | version | readers | people | mark |
+|---|---|---|---|---|
+| set 4 | before | 2 | 4.3 / 8.3 | 6.0 / 7.3 |
+| set 4 | first | 2 | 4.4 / 8.3 | 6.3 / 7.5 |
+| set 5 | first | 1 | 3.8 / 9.0 | 6.2 / 7.8 |
+| set 4 | second | 2 | 3.9 / 7.8 | 6.0 / 7.8 |
+| set 6 | second | 2 | 4.9 / 7.5 | 6.5 / 7.4 |
+| set 5 | third | 2 | 4.6 / 8.0 | 6.1 / 7.4 |
+| set 6 | third | 2 | 4.9 / 7.3 | 6.1 / 6.7 |
+
+A small step, no breakthrough: the distance on "people" went from 4.0 to 2.9, half of it because weeks 1 and 12 got less from the later readers. Sets differ as much as versions do (set 4 did not move at all), so only the direction is safe.
+
+What the readers taught: a set of surprises that comes in every song is heard as the next template (first version: one bar without drums, off-beat hats and extra kicks in every last hook). What has a cause in the tune is heard as people. Named as people's work in built songs: the seven-bar second verse, the bar in which the band plays the rhythm of the tune, a first verse that begins with the pulse alone, the tune alone at the beginning of the last hook, a bar of held breath. Still named as a program's: bridges made of one two-bar figure, accompaniments that never rest, the same kind of ending, three hooks with one drum pattern.
+
+Changed after the third version and not read again: a hook that comes back keeps its notes up to the last two bars (two readers heard the hooks "wobble").
+
+Range: 0 notes above G5 in the tunes of 48 songs of the styles, all weeks of The Year and 16 hummed ones; before, up to C6.
+
+Three pairs, `band-NAME-before.json` and `band-NAME-after.json`. The page's own tunes now go into a key that somebody can sing, so pop and folk are lower than before:
+
+| | before | after | what to hear |
+|---|---|---|---|
+| band-pop | bars 25-40 | bars 25-39 | verse 2 has seven bars, the hook comes too early; in bar 34 the band plays the rhythm of the tune |
+| band-hummed | bars 5-16 | bars 5-16 | first only the kick, then everybody |
+| band-folk | bars 41-48 | bars 41-49 | bar 45: everybody holds their breath before the last hook |

@@ -120,7 +120,8 @@ function summit(p, S, F) {
 }
 // a song can bring loops along that no block plays yet (pattern.part): written for it, they are better than anything made up here
 const marked = (p, part) => p.patterns.filter(q => String(q.part || '').split(/\s+/).includes(part) && q.notes.length);
-const waiting = (p, part) => marked(p, part).filter(q => !index(p).uses.get(q.id)?.length);
+// what the Arranger had before it when it built the song has had its turn, whatever became of it (`used`, arrange/build.js)
+const waiting = (p, part) => marked(p, part).filter(q => !index(p).uses.get(q.id)?.length && !/\bused\b/.test(q.part));
 // The Arranger builds with such a loop, too, but plays copies of it, cut or in another key: then it waits no longer
 const heardIn = (p, q, sections) => sections.some(s => [0, Math.max(q.len - s.len, 0)].some(from => { const l = q.notes.filter(n => n.t >= from - EPS && n.t < from + s.len - EPS), now = inside(p, q.track, s), moved = [0, 1, 2].map(by => l.filter(n => now.some(m => Math.abs(m.t - n.t + from) < 0.06 && m.n === n.n + by)).length); return l.length > 0 && Math.max(...moved) > l.length * 0.7; }));
 function placed(p, S, part, sections, more) {
