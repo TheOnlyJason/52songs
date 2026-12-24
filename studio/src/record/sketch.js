@@ -100,7 +100,7 @@ export class Sketch {
   }
   /** a song of its own, and only when it is really stored, what was recorded goes from the disk */
   async born(job, p) {
-    const { app } = this; await app.songs.start(p); if (job.sound) app.record.keep.fresh(job.sound.src); if (app.state.week !== p.week) { this.fail(job, 'The sketch could not be opened. It is in the menu of songs.'); return false; } app.shell.go('notes'); const { saved } = job; job.drop = null;
+    const { app } = this; await app.songs.start(p); if (job.sound) app.record.keep.fresh(job.sound.src); if (app.state.week !== p.week) { this.fail(job, 'The sketch could not be opened. It is in the menu of songs.'); return false; } app.whole({ quiet: true }); if (!app.upright()) app.shell.go('notes'); const { saved } = job; job.drop = null;
     for (let i = 0; i < 20 && /^(Saving|)$/.test(app.state.save || ''); i++) await wait(100); if (app.store.kept) saved?.(); this.unsaved = !app.store.kept; return true;
   }
   async into(job, heard) {

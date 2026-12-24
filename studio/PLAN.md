@@ -70,6 +70,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 - `desk({id, name, order, help, open(host) -> view})`: a panel in the place of the piano roll, with a tab ("Notes | Channel Rack | Mixer"). `view` is a
   `View` (canvas) or extends `Board` in `shell.js`: it needs `fit() ask() lettering() key(event) zoom() stop() home() host scroll zx drag`: `fit` after it was shown or resized, `ask` when the playhead moved or sound started or stopped, `key` returns true when it took the key. `go(id)`;
   `app.state.desk` = the panel below, `app.state.panel` = which one has the keyboard: 'song' or the desk's id. Orders: notes 10, rack 20, mixer 30.
+- `app.whole({first, quiet})`: call it when your tool has begun, opened or replaced a song: nobody should stand before a grid or an empty page then. `app.upright()`: an upright phone. A tool with a text field: after a press in it single letters are no commands of the page; give your own keys to its elements, not to `app.keys`.
 - `stage({name, open(host) -> {closed?()}})`: the whole window, for a while; returns a function that closes it.
 
 **Hooks** (`app`):

@@ -1,3 +1,4 @@
+import { far } from '../far.js';
 import * as M from '../model.js';
 import * as R from './steps.js';
 import { gridOf, loopView } from './groove.js';
@@ -40,7 +41,7 @@ export class Pads {
   }
   tap(row, level, stamp) {
     const { kit, app } = this, t = this.track; if (!t || row >= t.rows.length) return; const when = Math.abs(performance.now() - stamp) < 1000 ? stamp : performance.now(), at = R.blockAt(this.p, t.id, app.spot ?? 0), n = (at?.q || this.p.patterns.find(q => q.track === t.id))?.notes.find(m => M.rowOf(t, m) === row)?.n ?? 60;
-    if (kit.silent) kit.resume(); kit.hit(row, R.normalOf(this.p, t.id, row) * level, n); this.flash(row, level); const { cur } = this.rack; if (cur?.track !== t.id || cur.row !== row) this.rack.seek = true; this.rack.choose({ track: t.id, row });
+    far(kit.latency, app.say); if (kit.silent) kit.resume(); kit.hit(row, R.normalOf(this.p, t.id, row) * level, n); this.flash(row, level); const { cur } = this.rack; if (cur?.track !== t.id || cur.row !== row) this.rack.seek = true; this.rack.choose({ track: t.id, row });
     if (!this.on) return; const { bpm } = this.p, g = gridOf(this.p), raw = this.beatAt(when); if (raw === null) return; let beat = raw + (kit.latency - this.lag.seconds) * bpm / 60; const [a, b] = this.region;
     if (beat < a - g.step / 2) return; if (beat < a) beat = this.first ? a : b - (a - beat); if (beat >= b) beat = a + (beat - b); if (this.pupil) return this.listen({ beat, drum: t.rows[row], level }, when);
     const { last } = app.model, key = `pads ${this.serial} ${this.pass()}`; if (last?.merge === key) last.at = Date.now(); let off = 0; this.first = this.first && raw < a + 1;

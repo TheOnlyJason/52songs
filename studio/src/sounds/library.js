@@ -16,7 +16,11 @@ let files = [], byFile = new Map();
 /** the person's sample folder: thousands, and only on this device */
 export const keepFiles = l => { files = l; byFile = new Map(l.map(s => [s.id, s])); };
 export const fromFolder = () => files;
-export const get = id => mine.get(id) || byId.get(id) || bySong.get(id) || byFile.get(id) || null;
+let whole = new Map();
+/** drum kits that are heard and used as one. Apart from the library, too: "usual" is measured by single sounds */
+export const keepKits = l => { whole = new Map(l.map(s => [s.id, s])); };
+export const kits = () => [...whole.values()];
+export const get = id => mine.get(id) || byId.get(id) || whole.get(id) || bySong.get(id) || byFile.get(id) || null;
 export const raw = () => lib;
 export const DRUMS = new Set(['kick', 'snare', 'clap', 'hat', 'open hat', 'rim', 'tom', 'perc', 'cymbal', 'shaker', 'cowbell']);
 export const EVENTS = new Set([...DRUMS, 'fx', 'loop']);

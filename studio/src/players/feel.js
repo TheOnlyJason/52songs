@@ -4,7 +4,6 @@ import { kindOf, straight } from '../rack/swing.js';
 import { DRUMMERS, HANDS, STOPS, STYLES } from './drummers.js';
 
 const GRID = 24, GROUP = 45, OFF_LINE = 2, clamp = (x, a, b) => Math.min(Math.max(x, a), b), mod = (a, n) => ((a % n) + n) % n;
-/** three whole numbers -> 32 bits. export/sonicpi.js has the same in Ruby */
 export const hash = (a, b, c) => { let x = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177) | 0; x = Math.imul(x ^ (x >>> 15), 2246822519); x = Math.imul(x ^ (x >>> 13), 3266489917); return (x ^ (x >>> 16)) >>> 0; };
 /** four bytes added up: close to a bell curve, spread 1, never beyond 3.5 */
 export const bell = (a, b, c) => { const x = hash(a, b, c); return ((x & 255) + (x >>> 8 & 255) + (x >>> 16 & 255) + (x >>> 24)) / 147.8 - 3.45; };
@@ -53,8 +52,8 @@ export function player(p) {
   const seats = (t, row) => { const k = t.hand ? `${t.hand.of} ${t.hand.row}` : `${t.id} ${row}`; if (!who.has(k)) { const kind = handOf(t, row), h = HANDS[kind] || HANDS.perc; who.set(k, kind && !t.exact && { kind, h, at: table[h.as], seat: /^(kick|crash|bass)$/.test(kind) ? LOW : seat(k), own: seat(k), quiet: still && stop.loose <= 1 && /^(kick|crash|bass)$/.test(kind) }); } return who.get(k); };
   const step = beat => mod(Math.round(mod(beat, p.bar) * (six ? 6 : 4)), Math.round(p.bar * (six ? 6 : 4)));
   const accent = (w, beat) => own ? own.db[step(beat) % own.db.length] || 0 : w.at ? w.at[1][placeOf(beat, six)] : 0;
-  /** accents must not make a part louder or softer as a whole */
-  const middle = (w, q, t, row) => { let by = evened.get(q); if (!by) evened.set(q, by = new Map()); if (!by.has(row)) { const l = q.notes.filter(n => usual(n, q) && (t.kind !== 'drums' || (t.voices[n.x || 0]?.row ?? 0) === row)); by.set(row, l.length ? 10 * Math.log10(l.reduce((s, n) => s + 10 ** (accent(w, straight(p, n.t)) / 10), 0) / l.length) : 0); } return by.get(row); };
+  /** accents must not make a part louder or softer as a whole; a loop shorter than a bar meets the accents of the whole bar */
+  const middle = (w, q, t, row) => { let by = evened.get(q); if (!by) evened.set(q, by = new Map()); if (!by.has(row)) { const l = q.notes.filter(n => usual(n, q) && (t.kind !== 'drums' || (t.voices[n.x || 0]?.row ?? 0) === row)); const rounds = Math.max(Math.round(p.bar / q.len), 1); let s = 0; for (const n of l) for (let k = 0; k < rounds; k++) s += 10 ** (accent(w, straight(p, n.t) + k * q.len) / 10); by.set(row, l.length ? 10 * Math.log10(s / l.length / rounds) : 0); } return by.get(row); };
   return (t, q, note, beat) => {
     const row = t.kind === 'drums' ? t.voices[note.x || 0]?.row ?? 0 : 0, w = seats(t, row); if (!w) return null; const g = heads(q, t, ms).get(note) || { t: note.t, even: true, of: { size: 1 } }, line = straight(p, g.t), b = beat - note.t + line, k = Math.round(b * GRID), off = Math.abs(line * GRID - Math.round(line * GRID)) / GRID / ms > OFF_LINE, { h } = w;
     const shared = w.quiet ? 0 : 0.86 * together(k / GRID) + (off ? 0 : 0.6 * bell(w.seat, k, TIME)), late = off ? 0 : (h.late || 0) + (own ? (h.as ? own.at[h.as] ?? 0 : 0) + (own.ms[step(b) % own.ms.length] || 0) : w.quiet ? 0 : w.at ? w.at[0][placeOf(b, six)] : 0);

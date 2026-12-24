@@ -71,11 +71,16 @@ export function pathOf(p, id, key, hits = () => []) {
 const bend = l => l.length ? { at: (b, side = 1) => lineAt(l, b, side) - 1, marks: [...new Set(l.map(q => q[0]))] } : null;
 const M5 = x => Math.round(x * 1e5) / 1e5, known = new WeakMap();
 /** What a knob is told over the whole song: as often as its place has changed by a quarter of a per cent, at most every 10 ms. The synths smooth the way between, and coarser steps would be heard. Kept, because every edit asks for it again */
-function told(p, id, kind, w, hits) {
-  const o = channelOf(p, id), m = o.moves?.[kind], by = m || w.l, end = Math.max(p.length, ...p.clips.map(c => c.t + c.len)) + p.bar, sig = JSON.stringify([id, kind, p.bpm, end, w.l.length ? 0 : w.at(0), placeOf(o, kind), m?.of ? hits(m) : 0]), had = known.get(by); if (had?.sig === sig && had.line === o.lines?.[kind]) return had.out;
+function told(p, id, kind, w, hits, over) {
+  const o = channelOf(p, id), m = o.moves?.[kind], by = m || w.l, end = Math.max(p.length, ...p.clips.map(c => c.t + c.len)) + p.bar, sig = JSON.stringify([id, kind, p.bpm, end, w.l.length ? 0 : w.at(0), placeOf(o, kind), m?.of ? hits(m) : 0, over]), had = known.get(by); if (had?.sig === sig && had.line === o.lines?.[kind]) return had.out;
   const out = [], track = `${id}|${kind}`, FINE = 0.01 * p.bpm / 60; let was = null; const stretches = w.moves ? [[0, end]] : w.l.slice(0, -1).map(([a, x], i) => [a, Math.min(w.l[i + 1][0], end), x !== w.l[i + 1][1]]).filter(([a, b, goes]) => goes && b >= a);
   for (const [a, b] of stretches) for (let t = a; t < b + FINE; t += FINE) { const last = t >= b, at = last ? b : t, v = M5(w.at(at)); if (was === null || Math.abs(v - was) >= 0.0025 || (last && v !== was)) { out.push({ t: at, track, v, d: 0 }); was = v; } }
   known.set(by, { sig, line: o.lines?.[kind], out }); return out;
+}
+/** The shared room hears an instrument before its group. So its share follows the volume curve of the group, else a group that has faded out would go on in the room */
+function shareOf(p, t, hits) {
+  const w = pathOf(p, t.id, 'send', hits), over = t.group ? lineOf(p, t.group) : []; if (!w || !over.length || !w.moves && !w.l.length && !t.send) return [w]; const at = (b, side = 1) => Math.min(w.at(b, side) * lineAt(over, b, side), 1);
+  const marks = [...new Set([...w.l, ...over].map(q => q[0]))].sort((a, b) => a - b); return [{ moves: w.moves, l: marks.flatMap(b => [[b, at(b, -1)], [b, at(b)]]), at }, over];
 }
 /** many short glides instead of one long one: a fader moved, a version changed or playback begun in the middle of a fade then needs nothing special. The first comes before `from`, so that the first note meets the right level */
 export function bends(p, from, to, hits) {
@@ -87,8 +92,9 @@ export function bends(p, from, to, hits) {
       const n = Math.max(Math.ceil((e - a) * spb / STEP), 1); for (let k = 0; k < n; k++) out.push({ t: a + (e - a) * k / n, track, v: M4(k === n - 1 ? y : c.at(a + (e - a) * (k + 1) / n)), d: (e - a) * spb / n });
     });
   }
-  for (const id of channels(p)) for (const kind of new Set(ways(channelOf(p, id)).filter(k => !KINDS.includes(k)))) {
-    const w = pathOf(p, id, kind, hits); if (!w) continue; const l = told(p, id, kind, w, hits); let i = 0, j = l.length; while (i < j) { const k = (i + j) >> 1; if (l[k].t <= from) i = k + 1; else j = k; }
+  const inBand = new Map(p.tracks.filter(t => t.send > 0 && t.group && lineOf(p, t.group).length).map(t => [t.id, 'send']));
+  for (const id of channels(p)) for (const kind of new Set([...ways(channelOf(p, id)), inBand.get(id)].filter(k => k && !KINDS.includes(k)))) {
+    const [w, over] = kind === 'send' && id !== MIX ? shareOf(p, channelOf(p, id), hits) : [pathOf(p, id, kind, hits)]; if (!w) continue; const l = told(p, id, kind, w, hits, over); let i = 0, j = l.length; while (i < j) { const k = (i + j) >> 1; if (l[k].t <= from) i = k + 1; else j = k; }
     out.push({ t: from - 0.012 / spb, track: `${id}|${kind}`, v: M5(w.at(from)), d: 0, first: true }); for (; i < l.length && l[i].t <= to; i++) out.push(l[i]);
   } return out.sort((a, b) => a.t - b.t);
 }

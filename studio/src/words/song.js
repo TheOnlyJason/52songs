@@ -32,9 +32,8 @@ export function planOf(p, track) {
   const hook = slots.find(s => s.role === 'hook'), less = hook?.also.filter(i => of[i].length && of[i].length < of[hook.section].length).sort((a, b) => of[a].length - of[b].length)[0]; if (less !== undefined) hook.brief = { name: bare(p.sections[less].name), n: of[less].length };
   return slots.sort((a, b) => (a.role === 'hook' ? -1 : b.role === 'hook' ? 1 : a.section - b.section));
 }
-/** the last words of a line that go onto n syllables, one word at least */
 export function echo(text, n) { const words = clean(text).replace(/[,.;:!?]+$/, '').split(/\s+/).filter(Boolean); let k = words.length - 1; while (k > 0 && many(words.slice(k - 1).join(' ')) <= n) k--; return words.slice(Math.max(k, 0)).join(' '); }
-/** what a hook sings when it comes back longer, for its extra tune number k of n syllables: a chorus sung twice begins again from the top, a tail that has room for the title takes it, a short one echoes the last words */
+/** the words for the extra lines of a hook that comes back longer, k-th of them, n notes. Nothing is asked for them: it hardly ever happens, and the question would be longer for every song */
 export function onward(lines, k, n, title = '') {
   const all = lines.filter(Boolean), near = t => t && Math.abs(many(t) - n) <= 1, round = lines[k % lines.length], named = all[titleRow(all, title)]; return near(round) ? round : near(named) ? named : near(title) ? title : echo(all.at(-1), n);
 }
@@ -120,15 +119,15 @@ const clean = s => s.replace(/^\s*(?:\d+[.)]\s+|[-*•]\s+)/, '').replace(/^["�
 /** what has come so far: {title, story, texts: Map id -> lines, done: Set of ids}. A part is done when something follows it. The numbers count: a line that was left out leaves its place empty instead of moving the others onto the wrong tune */
 export function readSong(text, slots, finished = false) {
   const out = { title: '', story: '', texts: new Map(), done: new Set() }, ids = new Map(slots.map(s => [s.id, s])); let now = null; const rows = String(text).split('\n'); rows.forEach((raw, i) => {
-    const whole = i < rows.length - 1 || finished, s = raw.trim(), head = /^[#*\s]*\[?\s*(END|HOOK|LAST HOOK|TAG(?: \d+)?|VERSE \d+|PRE(?: \d+)?|BRIDGE(?: \d+)?|PART \d+)\s*\]?[:*\s]*$/i.exec(s), t = /^\W*TITLE\W*:\W*(.+)$/i.exec(s), st = /^\W*STORY\W*:\s*(.+)$/i.exec(s);
-    if (head) { if (now) out.done.add(now.id); now = ids.get(head[1].toUpperCase()) || null; if (now && !out.texts.has(now.id)) out.texts.set(now.id, []); return; } if (t && whole) { out.title = clean(t[1]).replace(/[."”]+$/, ''); return; } if (st && whole) { out.story = clean(st[1]); return; } if (!now || !whole) return; const l = clean(s), t_ = out.texts.get(now.id), at = +(/^\W*(\d+)[.)]\s/.exec(s)?.[1] || 0) - 1; if (!/[\p{L}\p{N}]/u.test(l)) return; while (at > t_.length && at < now.lines.length) t_.push(''); if (t_.length < now.lines.length) t_.push(l);
+    const whole = i < rows.length - 1 || finished, s = raw.replace(/\*\*|__/g, '').trim(), head = /^[#*\s]*\[?\s*(END|HOOK|LAST HOOK|TAG(?: \d+)?|VERSE \d+|PRE(?: \d+)?|BRIDGE(?: \d+)?|PART \d+)\s*\]?[:*\s]*$/i.exec(s), t = /^\W*TITLE\W*:\W*(.+)$/i.exec(s), st = /^\W*STORY\W*:\s*(.+)$/i.exec(s);
+    if (head) { if (now) out.done.add(now.id); now = ids.get(head[1].toUpperCase()) || null; if (now && !out.texts.has(now.id)) out.texts.set(now.id, []); return; } if (t && whole) { out.title = clean(t[1]).replace(/[."”]+$/, ''); return; } if (st && whole) { out.story = clean(st[1]); return; } if (!now || !whole || /^\W*\d+\s*[.)]?\W*$/.test(s)) return; const l = clean(s), t_ = out.texts.get(now.id), at = +(/^\W*(\d+)[.)]\s/.exec(s)?.[1] || 0) - 1; if (!/[\p{L}\p{N}]/u.test(l)) return; while (at > t_.length && at < now.lines.length) t_.push(''); if (t_.length < now.lines.length) t_.push(l);
   }); if (finished && now) out.done.add(now.id); return out;
 }
 export function readLines(text, slot) { const r = readSong(/\[/.test(text) ? text : `[${slot.id}]\n${text}`, [slot], true); return r.texts.get(slot.id) || []; }
 export function readMended(text, slots) { const out = []; for (const row of String(text).split('\n')) { const m = /^[\s*-]*\[?\s*([A-Z]+(?: [A-Z]+)?(?: \d+)?)\s*\]\s*(?:line\s*)?(\d+)\s*[:.)]\s*(.+)$/i.exec(row), s = m && slots.find(x => x.id === m[1].toUpperCase()), l = s?.lines[+m[2] - 1]; if (l && !l.fixed) out.push({ id: s.id, row: +m[2] - 1, text: clean(m[3]) }); } return out; }
 
 const LITTLE = /^(?:the|an?|of|to|and|at|in|on|with|for|from|by|as|is|are|was|were|be|been|my|your|his|its|our|their|than|or|but|if|so)$/i, OWN = /^(?:mail|box|room|door|light|phone|line|side|time|book|case|work|town|house|way|road|top|shop|yard|m)$/i;   // half a word that has weight of its own: voicemail, shoebox, a.m.
-/** a long note on a word nobody would dwell on, or on the ending of a word whose own weight is short; '' when all is well */
+/** three blind critics stumbled over just these lines */
 function heavyOn(p, notes, text) {
   const spb = 60 / p.bpm, heads = []; for (const n of notes) if (n.w && n.w !== '~') heads.push({ l: n.l * spb }); else if (n.w === '~' && heads.length) heads.at(-1).l += n.l * spb; const syl = spoken(text).filter(x => x.w !== '~'); if (syl.length !== heads.length) return '';
   const word = k => { let a = k, b = k; while (a && syl[a - 1].join) a--; while (syl[b]?.join) b++; return [a, b]; }, say = s => s.w.replace(/[^\p{L}\p{N}']+/gu, ''); let best = null;

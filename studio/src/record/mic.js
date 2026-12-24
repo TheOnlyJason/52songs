@@ -1,3 +1,4 @@
+import { phoneCall } from './headset.js';
 export const settings = { get() { try { return JSON.parse(localStorage.getItem('52songs-studio/record')) || {}; } catch { return {}; } }, set(patch) { try { localStorage.setItem('52songs-studio/record', JSON.stringify({ ...this.get(), ...patch })); } catch { /* only for this visit, then */ } } };
 const ASKED = '52songs-studio/mic-asked', later = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 
@@ -35,12 +36,13 @@ export class Mic {
     t.addEventListener('ended', () => { if (t !== this.track) return; this.shut(); this.state = 'failed'; this.words = 'The microphone is gone: it was unplugged or switched off.'; this.tell(); });
     const src = this.src = this.ctx.createMediaStreamSource(s), split = this.ctx.createChannelSplitter(2); src.connect(split); this.ears = [0, 1].map(i => { const a = this.ctx.createAnalyser(); a.fftSize = 2048; split.connect(a, i); return a; }); this.room = new Float32Array(2048);
     this.self = this.ctx.createGain(); this.self.gain.value = this.hearing ? 1 : 0; this.mono = this.ctx.createGain(); this.mono.channelCount = 1; this.mono.channelCountMode = 'explicit'; src.connect(this.mono).connect(this.self).connect(this.ctx.destination);
-    this.state = 'on'; await this.look(); this.tell(); return true;
+    this.state = 'on'; await this.look(true); this.tell(); return true;
   }
   hear(on) { this.hearing = on; if (this.self) this.self.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.01); }
-  async look() { try { const l = await navigator.mediaDevices.enumerateDevices(); this.devices = l.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'communications').map(d => ({ id: d.deviceId, name: d.label || 'Microphone' })); } catch { this.devices = []; } this.tell(); }
+  /** quiet: the caller tells. When headphones come or go, the way the microphone sounds can have changed */
+  async look(quiet) { try { const l = await navigator.mediaDevices.enumerateDevices(); this.devices = l.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'communications').map(d => ({ id: d.deviceId, name: d.label || 'Microphone', group: d.groupId })); } catch { this.devices = []; } if (this.track) this.call = phoneCall({ label: this.label, settings: this.track.getSettings?.(), device: this.device, devices: this.devices }); if (!quiet) this.tell(); }
   level() { if (this.state !== 'on') return [0, 0]; return this.ears.map(a => { a.getFloatTimeDomainData(this.room); let m = 0; for (const v of this.room) m = Math.max(m, Math.abs(v)); return m; }); }
   get stereo() { return (this.settings?.channelCount || 1) > 1; }
-  shut() { this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close?.().catch(() => {}); this.stream = this.track = this.ctx = this.src = this.self = this.ears = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* fine */ } }
+  shut() { this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close?.().catch(() => {}); this.call = this.stream = this.track = this.ctx = this.src = this.self = this.ears = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* fine */ } }
   close() { this.turn = (this.turn || 0) + 1; this.shut(); if (this.state !== 'off') { this.state = 'off'; this.words = ''; this.tell(); } }
 }

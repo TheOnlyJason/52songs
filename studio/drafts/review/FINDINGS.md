@@ -332,28 +332,6 @@ NOTES
 
 ## The list of changes, words, clip, the rest (`takes/`)
 
-### takes-1: An older change of Claude that is brought back with "Put back" is a stranger to the chat: its card loses "Take back" and the choice between its two ideas, and Claude's next correction lands on top of it instead of in its place.
-
-wrong result; `studio/src/takes/fold.js:23`
-
-**The person.** Somebody lets Claude try three things, takes all three back, then presses "Put back" on the first card and "Keep it". That card then has only "Hear it". If the other two attempts came from another tool, the card says "Changed further since. Undo goes back step by step.", though nobody changed anything, and "softer than that" (meant as -7 dB) ends at -11 dB.
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/put-back-claude.cjs tree   (then with "before" in place of "tree"; "tree cured" runs it with the proposed repair). Second script, for the correction: /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/put-back.cjs tree   (and before)
-
-**Seen.** tree folded: [ true, false, false ] ... buttons: [ 'Hear it' ]  |  before: buttons: [ '1: Bass softer', '2: Bass much softer', 'Hear it', 'Take back' ]. put-back.cjs, tree: "Hear it Changed further since. Undo goes back step by step." ... [ 'another object', 'the same song' ] ... the bass is at -11.0 dB  |  before: "Hear it Take back" ... [ 'the same object', 'the same song' ] ... the bass is at -7.0 dB
-
-**Cause.** 1.2 s after two newer changes the older one is folded to text. reopen() unfolds it, so its songs are new objects. The chat compares by identity (chat/index.js:114 `now === c.after`, `c.all.some(v => v.project === now)`, and `p === last.after`, which decides whether the tool "change" offers `instead`), so the song on the screen is no longer "its" song. The stand-in for Claude sent `instead: true` anyway; the page ignores it here and lays the correction on top.
-
-**Repair.** In fold() also keep a WeakRef to each song of `came` and `lines`; in read() hand out those that are still alive in place of the ones read from the text. The chat holds them, so identity stays, and memory is freed as before. Tried at run time ("tree cured"): all four buttons are back.
-
-**The doubter.** Real, today. Both scripts repeat what was claimed. My own run (/tmp/claude-0/s/704629355729/scratchpad/review/takes/doubt/t1.cjs) goes only through the panel: three questions to Claude, each answer taken back with Ctrl Z, "Put back" on the first card, "Keep it". Under review the card has only ["Hear it"], still so 8 s later. Before, it has both ideas, "Hear it" and "Take back". The cause is as described: chat/index.js:112-114 compares by identity, and unfold() makes new objects.
-
-One part of the claim is only half new. When all three attempts are Claude's, the version BEFORE ends at -11 dB as well. index.js:142 offers "instead" only for the last card of the conversation, while index.js:140 tells Claude to use "instead: true" as soon as any card has a change. One edit by hand after a single change of Claude does the same in both versions (doubt/older.cjs: told true, tool has it false, -11.0 dB). So the dead card is new. The wrong level is new only when the later attempts came from another tool. How likely: Now and then. It happens every time somebody goes back to an idea of Claude after two later attempts (of any tool). Little is lost: Undo and the list "Changes" still take the idea out again. Only the card is dead. Better: The WeakRef repair works (t1.cjs tree cure: all four buttons are back). It does not cure the wrong level when the later attempts were Claude's.
-
-For that, work out `whole` once, before `turns`, as the card whose song is on the screen: `const whole = !locked && this.log.findLast(x => x.change && !x.change.lost && x.change.after === p)?.change || null`. Then pass `corrects: Boolean(whole)`, so that Claude hears of "instead" only when the tool has it. With both repairs the bass is at -7.0 dB.
-
-All repairs I name in these verdicts are together in a private copy (doubt/cured, made by doubt/patch.py). Ten unit test files pass there (122 tests), and so do the browser tests takes, takes-memory, chat, words whole and words sheet. takes-mix fails one timing check there, and fails the same check on the unchanged version.
-
 ### words-1: The name that the page itself gave a song ("My Trap song", "Tune, Thu, Dec 24 02:05 PM") is now missed in the hook as if it were the title, passed on to Claude as a fault, and in one song even sung in the second hook.
 
 wrong result; `studio/src/words/whole.js:46`
@@ -399,58 +377,6 @@ wrong result; `studio/src/score.js:201`
 The rule itself is older, but only the pictures of the clip used it. Since score.js uses it, every sung line has it. How likely: In English now and then (Canada, Dana, Lana, nana). In Spanish or Portuguese often, because "nada" is an everyday word in songs. Better: The proposed rule (only equal neighbours) cures the names but breaks what people really type with hyphens. In the page "Ooh-la-la, uh-oh" becomes "Oohla-la, uhoh" and "mm-hmm" becomes "mmhmm". Of 26 such shouts, 10 come back wrong, against 1 now.
 
 Better: write hyphens only when EVERY syllable of the word is a sound, and when all of them are la, na, da, ha or doo (which ordinary words are made of), only if two neighbours are alike. Tried (t6.cjs tree cure, hyphen-rules.mjs): Dana, Canada, nada, Lana and Hana are right, 25 of 26 shouts stay as typed, the tens stay, and the lyrics of 12 weeks read the same as now. "nana", "Dada" and "Haha" keep a hyphen under every rule, because the notes cannot tell them from "na-na".
-
-### takes-2: A change made only of new words counts as silent even when the page had to split notes for them: "Play before, then after" is missing, and the announcement says that no instrument sounds different.
-
-wrong result; `studio/src/takes/index.js:34`
-
-**The person.** Somebody asks Claude for another line of words that is a little longer ("seventeen a.m." for "six a.m."). The melody has 12 changed notes and sounds different. The green bar offers no comparison, and a screen reader hears "no instrument sounds different".
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/new-words.cjs tree   (and before)
-
-**Seen.** tree: "2 syllables more than notes: some are split"  notes: [413,415]  different: [[40,48]]  silent: true  button: false  live: ["Claude: Other words. The words stand on the page Words; no instrument sounds different."]  parts: ["Lead vocal, bars 11–12: 10 notes changed, 2 new, new words"]  |  before: button: true
-
-**Cause.** `silent` only looks at the name of the operation (every op is 'words'). That operation splits notes when there are too many syllables; its own help says so ("Too many syllables split notes, too few hold them"). bar.js:36 hides the button because of `silent`.
-
-**Repair.** Set `silent` only when nothing is heard differently as well: for every version `!heard(version, before).spans.length` (heard is imported already).
-
-**The doubter.** Real, today. My own run through the chat (doubt/t2.cjs), where Claude's tool "change" gives one line of week 1 other words. With as many syllables as before, 0 notes sound different and silent is right. With one syllable more, 2 notes sound different; with two more, 4. In both cases silent is true, "Play before, then after" is missing, and the page announces "no instrument sounds different". Before: the button is there and it says "You hear it after the change". How likely: Fairly often for those who let Claude change words in the chat: one syllable more than notes is enough. Little harm: Before / After and the key B still work. Only the button is missing, and a screen reader hears something untrue. Better: The proposed repair does not work. heard() counts other words as a difference (the key in takes/diff.js:29 contains n.note.w). Of 78 changes of words that sound exactly the same, 78 have spans, so `silent` would never be set again and today's improvement would be gone. I saw that in the page (t2.cjs tree claimed: with as many syllables, silent false and the button back).
-
-Compare the sound without the words instead. In diff.js give each entry of sounds() also `tone: `${n.track}|${unit}|${text}``, and add `export const soundsAlike = (x, y) => alike(...[x, y].map(p => sounds(p).map(n => [spot(n.t), spot(n.end), n.tone])))`. In propose() add `&& soundsAlike(m.project, v.project)` for every version. Tried (t2.cjs tree cure): all three cases are right.
-
-### takes-3: After an older change of Claude was put back and its ideas were mixed, a sentence such as "before the strings" does nothing at all: the page stumbles without a word.
-
-dead end; `studio/src/takes/fold.js:26`
-
-**The person.** Claude gives two ideas, both with strings. The person takes them back, tries two other things and takes those back too, presses "Put back", chooses "Bass: Idea 2" in the table, and keeps the mix. Then they write "before the strings" to Claude and press Enter: the words stay in the field, no answer, no message, Claude is not asked.
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/mix-again.cjs tree   (and before)
-
-**Seen.** tree: the person writes "before the strings": {"field":"before the strings","last":"Two ways to do it.","askedClaude":false,"strings":true} errors: [ "error: Cannot read properties of undefined (reading 'tracks')" ]  |  before: {"field":"","last":"Bass: 1 octave down; Strings taken out.", ... "strings":false,"open":"Before Strings"} errors: []
-
-**Cause.** unfold() gives the songs back but leaves the hidden notes `cast`, `touched` and `marks` from the time of folding. "Your mix" adds a version that `cast` does not have, so recall.js:41 reads `cast(t)[t.last + 1].tracks` of undefined. A second folding takes the old `cast` over again.
-
-**Repair.** In unfold() also `delete t.cast; delete t.touched; delete t.marks;`
-
-**The doubter.** Real, today. My own run goes only through the page (doubt/t3.cjs, three questions to Claude, everything pressed or typed). After the mix, "before the strings" and "go back to before the strings" stay in the field, no answer comes, Claude is not asked, and the page has the error "Cannot read properties of undefined (reading 'tracks')". Before: "Bass: 1 octave down; Strings taken out."
-
-The mix is necessary: the same way without it works under review, too (t3.cjs tree nomix). The cause is as described: recall.js:41 reads cast(t)[t.last + 1], and unfold() leaves the old `cast`. How likely: Hardly anybody. It takes two ideas with a new instrument, two later attempts, "Put back", a mix, Keep, and then exactly a sentence like "before the strings". Other words help ("without the strings" works). Better: The proposed repair is right and small. With `delete t.cast; delete t.touched; delete t.marks` in unfold() both sentences work again (t3.cjs tree cure).
-
-### takes-4: A version that Claude was given as "Idea 2" turns into the song on the screen when the person keeps that idea and goes on working while Claude thinks.
-
-small; `studio/src/takes/index.js:133`
-
-**The person.** A change with two ideas is open and the person asks Claude about the other idea. During the wait they switch to idea 2, keep it and clear the drums by hand. Claude then reads version 1 of its list and is told that the drums of idea 2 are silent.
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/late-look.cjs tree   (and before)
-
-**Seen.** the list Claude was given: ["1. \"Idea 2, level: Two ideas\", offered, not in the song", ...]  tree: what it reads as version 1: "Drums\nsilent there"  |  before: "Drums\n37-38: Kick x--- x--- x--- x--- / Snare --x- --x- --x- --x- / Open hat x--- ..."
-
-**Cause.** reach() now gives `project` as a getter. For the change that was open when the list was made (`mine`), it decides only when it is read: `k === t.shown ? model.project : ...`. By then the change is closed, but `t.shown` still points at the kept idea, so it gives the current song.
-
-**Repair.** Fix the songs of the open change when the list is made, they are in memory anyway: `const is = mine ? project() : null` and `get project() { return is ?? t.came[k + 1]; }`. Only the changes in the list are read later.
-
-**The doubter.** Real, today. Repeated, and with my own script (doubt/t4.cjs: Claude's own two ideas, "Idea 2" and "Keep idea 2" pressed in the green bar, the blocks of the drums deleted with the Delete key). Claude reads version 1 as "Drums silent there". Before, it reads the drums that idea 2 has. Keeping is not even needed: with the change still open it is the same, silent under review and right before. How likely: Hardly anybody. Within the seconds that Claude thinks, the person has to change that very idea by hand, and Claude has to read it from its list afterwards. Better: Fix the songs of the open change when the list is made. In reach(): `const now = mine && (k === t.shown ? model.project : t.lines[k + 1].project)`, the mark from `now`, and `get project() { return now || t.came[k + 1]; }`. This is the proposal, only without the function. Tried, kept and still open: right in both.
 
 ### words-3: When Claude's answer breaks off right behind the number of a line, or leaves a numbered line without words, the bare number is laid on the tune as a lyric ("3." on eight notes).
 

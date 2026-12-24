@@ -34,7 +34,7 @@ export class Shelf {
   starred(id) { return Boolean(this.stars.get(id)?.on); }
   /** true: at the top from now on; null: it is too large to be kept */
   star(id, on, { piece, name } = {}) {
-    const was = this.stars.get(id), at = Math.max(Date.now(), (was?.at || 0) + 1); piece ||= on && (get(id)?.piece || was?.piece); if (piece && JSON.stringify(piece).length > LARGE) return null;
+    const was = this.stars.get(id), at = Math.max(Date.now(), (was?.at || 0) + 1); const s = get(id); piece ||= on && !s?.whole && (s?.piece || was?.piece); if (piece && JSON.stringify(piece).length > LARGE) return null;
     this.stars.set(id, { at, on: on ? 1 : 0, ...(name || was?.name ? { name: name || was.name } : {}), ...(piece || was?.piece ? { piece: piece || was.piece, own: 1 } : was?.own ? { own: 1 } : {}) }); this.store(); this.put(); this.sync(); return on;
   }
   /** an instrument of the open song, as it is now, under a name */

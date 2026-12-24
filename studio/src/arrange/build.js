@@ -1,17 +1,19 @@
-import { addTrack, faded, index, round, splitClips } from '../model.js';
-import { named } from '../brain/corrections.js';
+import { addTrack, faded, index, prepare, round, splitClips } from '../model.js';
+import { named, transposed } from '../brain/corrections.js';
 import { said } from '../brain/harmony.js';
 import { facts, kindOf } from '../brain/facts.js';
 import { tidy } from '../bend.js';
 import { isSampler, zoned } from '../zones.js';
 import { followed } from './onward.js';
 import { newId, taken as within } from '../times.js';
-import { linesOf } from '../score.js';
+import { linesOf, sounding } from '../score.js';
+import { parseKey } from '../theory.js';
 import { minding, slept } from './asleep.js';
 import { EPS, cropped, mod, read } from './cast.js';
 import { readWith } from './spare.js';
-import { fill, hush, landing, leadIn, played, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
-
+import { gapsIn, maybeTune } from './band.js';
+import { untouched } from '../rack/print.js';
+import { SUNG, beneath, fill, heldEnd, hush, landing, leadIn, movedTo, newChord, played, says, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
 const LEVEL = { quiet: 0.72, soft: 0.85 }, FILTER = { muffled: [58, 112], dull: [76, 76] }, OWN = 'transitions';
 export const isOwn = t => t.id === OWN;
 // A tune and a held chord that never met in the loop can rub: the chord gives way, for it has other notes
@@ -29,7 +31,9 @@ export const takeOf = (plan, s) => s.take || plan.take;
 export const sourceOf = (p, plan, s) => s.loops || s.ending ? readWith(p, takeOf(plan, s), s.kind, s.loops, s.ending, s.bars) : read(p, takeOf(plan, s));
 
 // counted from the end, so that a section whose length is changed by hand still leads into the next one. A beat goes on through its own bars
-const takeBar = (S, M, b, T) => S.order?.length && !T?.kit ? S.order[mod(b - S.bars, S.order.length)] % M.bars : mod((S.at || 0) + b, M.bars);
+// a bar in which everybody holds their breath comes on top of the bars of the music, and a section that is cut short stops before its last one
+const played_ = S => S.bars - (S.breath || 0) + (S.early || 0), asWritten = S => { const { breath, early, ...rest } = S; return breath || early ? { ...rest, bars: played_(S) } : S; };
+const takeBar = (S, M, b, T) => S.order?.length && !T?.kit ? S.order[mod(b - played_(S), S.order.length)] % M.bars : mod((S.at || 0) + b, M.bars);
 function lay(S, T, M) {
   const { bar } = M, out = []; let l = []; const bars = Array.from({ length: M.bars }, () => []), lead = T.notes.filter(m => m.t < -EPS); for (const m of T.notes) if (m.t >= -EPS) bars[Math.min(Math.floor(m.t / bar + EPS), M.bars - 1)].push(m);
   for (let b = 0; b < S.bars; b++) {
@@ -59,16 +63,49 @@ function lined(p, M, T) {
 function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
 }
+/** how high the tunes go that somebody may want to sing */
+const topOf = q => Math.max(0, ...q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)));
+/**
+ * The song of a plan. A tune of a style that would climb beyond G5 is for nobody's voice: while no word is written and nobody has sung, the whole song goes a few steps lower, and what is still too high turns round below.
+ * What somebody wrote or sang stays in its key.
+ */
 export function build(p, plan) {
+  const q = make(p, plan), over = topOf(q) - SUNG, x = index(p), tunes = p.tracks.filter(t => ['lead', 'vocal'].includes(t.role)); if (over <= 0 || plan.sections.some(s => s.same || s.home) || !tunes.length || p.tracks.some(t => t.kind === 'audio' && !['drums', 'perc', 'fx'].includes(t.role)) || p.patterns.some(k => k.notes.some(m => m.w || m.s)) || !tunes.every(t => (x.lanes.get(t.id) || []).every(c => untouched(x.pats.get(c.p))))) return q;
+  // exactly as low as it has to be would put all songs of a style into one key
+  const more = mod(p.patterns.filter(k => k.track === tunes[0].id).reduce((n, k) => n + k.notes.reduce((a, m, i) => a + Math.round(m.n) * (i % 7 + 1), 0), Math.round(p.bpm)), 3); return make(lower(p, Math.min(over + more, 6)), plan, SUNG);
+}
+// the bass goes along down to where small speakers still have it, else it goes up instead
+function lower(p, by) {
+  const key = parseKey(p.key), name = `${NAMES[mod(key.tonic - by, 12)]} ${p.key.split(' ').slice(1).join(' ') || 'major'}`, low = new Map(p.tracks.filter(t => t.kind === 'notes' && t.role !== 'fx').map(t => { const l = p.patterns.filter(q => q.track === t.id).flatMap(q => q.notes.map(m => m.n + (t.tr || 0))); return [t.id, t.role === 'bass' && Math.min(...l) - by < 24 ? 12 - by : -by]; }));
+  return prepare(transposed({ ...p, key: name, patterns: p.patterns.map(q => low.has(q.track) ? { ...q, notes: q.notes.map(m => ({ ...m, n: m.n + low.get(q.track) })) } : q) }, -by));
+}
+const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+function make(p, plan, roof = null) {
   const { bar } = p, secs = [], extra = [], written = p.patterns.some(q => q.part); let at = 0;
   plan.sections.forEach((S, i) => { const M = sourceOf(p, plan, S), end = new Set([S.end || []].flat()); secs.push({ S: { ...S, n: plan.sections.slice(0, i).filter(k => k.kind === S.kind).length }, M, end, t: at, len: S.bars * bar }); at = round(at + S.bars * bar); });
   const crossing = new Map(); for (const { M } of secs) for (const T of M.tracks.values()) if (T.notes.length && !crossing.has(T)) crossing.set(T, lined(p, M, T));
+  // the last round of a section may go another way home: one other chord that the tune can live with
+  const roads = new Map(secs.filter(({ S }) => ['other', 'quick'].includes(S.turn)).flatMap(({ S, M }) => { const W = asWritten(S), T = M.of('melody')[0], b = W.bars - 2, c = T && b > 3 ? newChord(context(W, T, M), b) : null; return c ? [[S, { b, c, half: S.turn === 'quick' }]] : []; }));
+  const roadOf = S => [...roads].find(([k]) => k === S || k.name === S.name && k.turn === S.turn)?.[1], otherwise = x => { const r = roadOf(x.S); if (!r) return x; const { chord } = x, from = (r.b + (r.half ? 0.5 : 0)) * bar, there = { root: r.c[0], pcs: new Set(r.c) }; return { ...x, chord: t => t >= from - EPS && t < (r.b + 1) * bar - EPS ? there : chord(t) }; };
   const parts = new Map(); for (const t of p.tracks) parts.set(t.id, secs.map(({ S, M }) => {
-    const T = M.tracks.get(t.id); if (!S.play.includes(t.id) || !T.notes.length) return null; const raw = lay(S, T, M); const ways = S.with?.[t.id] || []; if ((S.same && !ways.length) || t.kind === 'audio') return raw; const x = context(S, T, M), l = played(raw, ways.filter(w => !LEVEL[w]), x); return S.same || S.loops?.[t.id] || S.ending?.[t.id] ? l : S.hook && S.n && !written && x.M.own.some(k => k.part === 'bass' && k.track.kind !== 'audio') ? together(stir(turn(l, x), x), x) : stir(turn(l, x), x);
+    const T = M.tracks.get(t.id); if (!S.play.includes(t.id) || !T.notes.length) return null; const W = asWritten(S), raw = lay(W, T, M); const ways = S.with?.[t.id] || []; if ((S.same && !ways.length) || t.kind === 'audio') return raw; const x = otherwise(context(W, T, M)), l = played(raw, ways.filter(w => !LEVEL[w]), x); return S.same || S.loops?.[t.id] || S.ending?.[t.id] ? l : S.hook && S.n && !written && x.M.own.some(k => k.part === 'bass' && k.track.kind !== 'audio') ? together(stir(turn(l, x), x), x) : stir(turn(l, x), x);
   }));
   secs.forEach(({ S, M }, k) => {
     const T = M.of('melody')[0], ways = S.with?.[T?.id] || []; if (S.same || !T || !ways.some(w => ['line', 'crown'].includes(w)) || !parts.get(T.id)[k]) return; const was = lay(S, T, M), now = parts.get(T.id)[k];
     for (const V of [...M.of('backing'), ...M.of('counter')]) { const row = parts.get(V.id); if (row[k] && V.track.kind === 'notes') row[k] = followed(row[k], context(S, V, M), was, now, T.track.tr || 0); }
+  });
+  if (roof !== null) secs.forEach(({ S, M }, k) => { const W = asWritten(S); for (const T of M.of('melody')) { const l = parts.get(T.id)[k]; if (l) parts.get(T.id)[k] = beneath(l, otherwise(context(W, T, M)), roof - (S.lift || 0)); } });
+  secs.forEach(({ S, M, end }, k) => {
+    if (S.same) return; const W = asWritten(S), road = roadOf(S), long = W.bars * bar, got = T => parts.get(T.id)[k], live = M.own.filter(T => T.track.kind !== 'audio' && got(T)?.length), tunes = live.filter(T => T.part === 'melody'), others = live.filter(T => ['backing', 'counter'].includes(T.part));
+    for (const T of live) if (!T.kit && T.part !== 'melody' && T.part !== 'fx' && !maybeTune(T)) { const x = context(W, T, M), row = parts.get(T.id); if (road) row[k] = movedTo(row[k], x, road.b, road.c, road.half); if (S.turn === 'held' && ['chords', 'pad', 'bass'].includes(T.part)) row[k] = heldEnd(row[k], x); }
+    // two instruments on the same notes are one instrument: the one that sings along keeps them
+    const line = l => l.filter((m, i) => !l.some((q, k) => k !== i && Math.abs(q.t - m.t) < 0.04)), voice = others[0]; if (voice && !S.with?.[voice.id]?.includes('under')) { const sung = got(voice).map(m => [m.t, mod(Math.round(m.n + (voice.track.tr || 0)), 12)]); for (const T of live) if (T !== voice && !T.kit && !['melody', 'bass', 'pad', 'fx'].includes(T.part) && !maybeTune(T)) { const l = got(T), single = new Set(line(l)); parts.get(T.id)[k] = l.filter(m => !single.has(m) || !sung.some(([t, n]) => Math.abs(t - m.t) < 0.06 && n === mod(Math.round(m.n + (T.track.tr || 0)), 12))); } }
+    const hands = Object.entries(S.with || {}).filter(([, w]) => w.includes('listens')).map(([id]) => M.tracks.get(id)).filter(T => live.includes(T)), closing = [...end].some(e => /fill|stop|riser|stabs|ring/.test(e));
+    if (hands.length && tunes.length) gapsIn(tunes.flatMap(got), W.bars, bar).forEach((g, i) => {
+      if (closing && g.to > long - bar || others.some(T => got(T).some(m => m.t < g.to - 0.2 && m.t + m.l > g.from + 0.4))) return; const T = hands[(k + i) % hands.length], l = got(T); if (!l.some(m => m.t >= g.from - bar && m.t < g.to)) return; parts.get(T.id)[k] = says(l, context(W, T, M), g, tunes.flatMap(t => got(t).map(m => ({ ...m, n: m.n + (t.track.tr || 0) }))).filter(m => m.t >= -EPS).sort((a, b) => a.t - b.t));
+    });
+    if (S.early) for (const T of live) parts.get(T.id)[k] = got(T).filter(m => m.t < S.bars * bar - EPS).map(m => m.t + m.l > S.bars * bar && !T.kit ? { ...m, l: round(S.bars * bar - m.t) } : m);
+    if (S.breath) for (const T of live) if (['chords', 'pad', 'bass'].includes(T.part) && !T.kit) { const l = got(T), at = l.filter(m => m.t >= -EPS).at(-1)?.t; if (at === undefined) continue; const last = l.filter(m => Math.abs(m.t - at) < 0.05); parts.get(T.id)[k] = [...l, ...last.map(({ w: _, s: __, ...m }) => ({ ...m, t: round(long), l: round(bar / 2) }))]; }
   });
   secs.forEach(({ S, M, end, t, len }, k) => {
     if (S.same && !end.size) return; const next = secs[k + 1], beat = M.compound || bar <= 3 ? 1 : bar >= 4 ? 1 : 0.5;
@@ -77,6 +114,8 @@ export function build(p, plan) {
       if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4 && !S.with?.[track.id]?.includes('gap')) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
       if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('stop') && !(rises && !drums) && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
       if (k && !S.hook && drums && [...secs[k - 1].end].some(w => w.includes('fill'))) l = landing(l, x);
+      // the chord that opens the new key has the last word before it
+      if (S.lift && k && !secs[k - 1].S.lift && !drums && T.part !== 'melody') l = l.filter(m => !m.led || m.t >= 0);
       if (rises) l = turnUp(l, x, next.S.lift); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
     }
     if (!S.same) settle(p, S, M, k, parts);
@@ -92,8 +131,8 @@ export function build(p, plan) {
   let q = p; const patterns = [], clips = [], used = new Set(), taken = new Set(p.patterns.map(k => k.id)), ids = new Set(), names = new Map(), units = new Map(), id = (base, set) => { let s = base, n = 1; while (set.has(s)) s = `${base}~${n++}`; set.add(s); return s; };
   for (const track of p.tracks) {
     const row = parts.get(track.id), made = new Map(), list = []; let serial = 0;
-    secs.forEach(({ S, M, t }, k) => { const first = Math.round(t / bar), l = row[k], ways = S.with?.[track.id] || [], T = M.tracks.get(track.id); for (let b = 0; b < S.bars; b++) { const half = Math.round(whole({ bars: S.bars, bar, len: S.bars * bar }, 0.5) / bar), live = l && (track.kind !== 'audio' || ((!ways.includes('late') || b >= half) && (!ways.includes('early') || b < half))); list[first + b] = { k, on: Boolean(live), notes: [], src: live ? takeBar(S, M, b, T) : null, M, T, g: (S.g?.[track.id] ?? S.level ?? 1) * ways.reduce((f, w) => f * (LEVEL[w] || 1), 1), dim: ways.find(w => FILTER[w]) || '' }; } });
-    row.forEach((l, k) => { if (!l) return; const { t } = secs[k]; const lead = l.filter(m => m.t < -EPS); if (lead.length && t > 0) {
+    secs.forEach(({ S, M, t }, k) => { const first = Math.round(t / bar), l = row[k], ways = S.with?.[track.id] || [], T = M.tracks.get(track.id); for (let b = 0; b < S.bars; b++) { const half = Math.round(whole({ bars: S.bars, bar, len: S.bars * bar }, 0.5) / bar), live = l && (track.kind !== 'audio' || (b < played_(S) && (!ways.includes('late') || b >= half) && (!ways.includes('early') || b < half))); list[first + b] = { k, on: Boolean(live), notes: [], src: live ? takeBar(S, M, b, T) : null, M, T, g: (S.g?.[track.id] ?? S.level ?? 1) * ways.reduce((f, w) => f * (LEVEL[w] || 1), 1), dim: ways.find(w => FILTER[w]) || '' }; } });
+    row.forEach((l, k) => { if (!l) return; const { t } = secs[k]; const lead = l.filter(m => m.t < -EPS), ahead = Math.round(t / bar) - 1; if (lead.length && t > 0 && !(track.kind === 'notes' && lead.every(m => m.led) && list[ahead].T.part === 'melody' && list[ahead].notes.some(m => m.t + Math.min(m.l, 0.4) > bar + lead[0].t + EPS))) {
       const a = lead[0].t, prev = Math.round(t / bar) - 1, own = list[prev]; own.notes = own.notes.filter(m => m.t < bar + a - EPS).map(m => m.t + m.l > bar + a && !own.T.kit ? { ...m, l: round(bar + a - m.t) } : m); const here = list[prev + 1]; if (!own.notes.length) list[prev] = { ...here, k, on: true, notes: [], src: secs[k].S.at ? null : -1 }; else own.src = null; for (const m of lead) list[prev].notes.push({ ...m, t: round(m.t + bar) }); }
       for (const m of l) if (m.t >= -EPS) { const b = Math.min(Math.floor(m.t / bar + EPS), secs[k].S.bars - 1); list[Math.round(t / bar) + b].notes.push({ ...m, t: Math.max(round(m.t - b * bar), 0) }); } });
     for (const e of list) if (e.on && e.src !== null && track.kind !== 'audio') { const was = e.T.notes.filter(m => e.src < 0 ? m.t < -EPS : m.t >= e.src * bar - EPS && m.t < (e.src + 1) * bar - EPS).map(m => text({ ...m, n: m.n + liftOf(track, e.k), t: Math.max(round(m.t - e.src * bar), 0) })).sort().join(); if (was !== e.notes.map(text).sort().join()) e.src = null; }
@@ -126,7 +165,7 @@ export function build(p, plan) {
   // the timed effects of the old song have lost their places: every block knows by itself where in them it is
   q = { ...q, tracks: q.tracks.map((t, i) => p.tracks[i].fx.some(u => u.on?.length) ? { ...t, fx: t.fx.map((u, j) => u.on?.length && j < p.tracks[i].fx.length ? { ...u, on: [] } : u) } : t) };
   const sections = secs.map(({ S, t, len }) => ({ name: S.name, t, len, ...(S.hook ? { hook: true } : {}), ...(S.of ? { ...(S.of.k ? { k: S.of.k } : {}), i: S.of.i } : {}) })), numbers = new Set(p.sections.map(s => s.i)); let i = 0; for (const s of sections) if (s.i === undefined) { while (numbers.has(i)) i++; numbers.add(i); s.i = i; }
-  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); q = slept(p, q);
+  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part).map(k => !k.part || used.has(k.id) || /\bused\b/.test(k.part) ? k : { ...k, part: `${k.part} used` }), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); q = slept(p, q);
   return extra.length ? transitions(q, extra) : q;
 }
 const KEEPS = 4;
