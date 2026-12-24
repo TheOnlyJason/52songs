@@ -7,6 +7,7 @@ import { apply } from '../ops.js';
 import { setSong } from '../model.js';
 import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
+import { bring } from '../arrive.js';
 
 const ORDER = { look: 0, next: 1, is: 2 };
 export class Brain {
@@ -41,7 +42,7 @@ export class Brain {
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
   /** The song before and the change, heard and compared before the person hears it: src/audition/README.md. */
-  async audition(before, after, more = {}) { const { audition } = await import('../audition/index.js'); return audition(before, after, { notes: this.notes, ...more }); }
+  async audition(before, after, more = {}) { const { audition } = await bring('audition/index.js'); return audition(before, after, { notes: this.notes, ...more }); }
   /** Worked out only when it is asked for: a second or less, but too long for every redraw. */
   mend(item, p = this.app.project) { return mend(p, item); }
   canMend(item) { return canMend(item); }
@@ -49,7 +50,7 @@ export class Brain {
   setGuide(guide) { if (guide && !guideOf({ brain: { guide } })) return false; return this.write(guide ? `guide song ${guide.name}` : 'no guide song', p => fix.keep(p, { guide: guide || null })); }
   /** Whoever looks at the original meanwhile gets the result in their own version all the same: the measuring was asked for there. */
   async learnFrom(file, { on, signal } = {}) {
-    const { app } = this, { measureFile } = await import('./learn-from.js'), { week, bpm } = app.model.project, guide = await measureFile(file, { like: bpm, on, signal }); if (signal?.aborted || app.model.project.week !== week) return null; if (!guideOf({ brain: { guide } })) throw new Error('not measured');
+    const { app } = this, { measureFile } = await bring('brain/learn-from.js'), { week, bpm } = app.model.project, guide = await measureFile(file, { like: bpm, on, signal }); if (signal?.aborted || app.model.project.week !== week) return null; if (!guideOf({ brain: { guide } })) throw new Error('not measured');
     app.model.edit(`guide song ${guide.name}`, p => fix.keep(p, { guide }), { quiet: true }); return guideOf(app.model.project);
   }
 

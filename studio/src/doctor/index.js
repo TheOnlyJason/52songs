@@ -5,6 +5,7 @@ import { overlap } from './chart.js';
 import { Away } from './away.js';
 import { Final } from './final.js';
 import { against, byHand, inFull, spoken } from './say.js';
+import { bring } from '../arrive.js';
 
 const el = (tag, cls, ...inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(x => x !== null && x !== undefined)); return e; };
 const button = (label, run, cls = '') => { const b = el('button', cls, label); b.type = 'button'; b.onclick = run; return b; };
@@ -32,7 +33,7 @@ export class Doctor {
     const { app } = this; this.together(); this.stop(); this.away.forget(); this.result?.close?.(); this.last = this.shown = null; this.hand = byHand(this.app.model); const halt = this.halt = new AbortController(), p = app.project; Object.assign(this, { state: 'busy', result: null, trouble: null, surveyed: false, glance: null, text: 'Getting ready', at: 0 }); this.open.clear(); this.draw(true);
     const mine = () => this.halt === halt;
     try {
-      const { check } = await import('./checkup.js'); if (!mine()) return; const r = await check(p, { notes: app.brain?.notes || [], signal: halt.signal, on: (what, d) => {
+      const { check } = await bring('doctor/checkup.js'); if (!mine()) return; const r = await check(p, { notes: app.brain?.notes || [], signal: halt.signal, on: (what, d) => {
         if (!mine()) return; if (what === 'listen') this.busy(`Listening to ${d.name.replace(/\s*\([^)]*\)/g, '')}, every instrument by itself`, d.at * 0.9); if (what === 'glance' && this.state === 'busy') { this.glance = d; this.draw(); if (d.found.length) this.announce(`Already heard: ${d.found.map(x => x.title).join('. ')}`); } if (what === 'found') { this.glance = null; this.result = d; this.last = this.shown = { steps: [] }; this.known = new WeakMap([[d.project, this.last]]); this.tell(d); if (d.found.length) this.open.add(d.found[0].id); this.state = 'fixing'; this.rest = ''; this.draw(); } if (what === 'fix') this.draw(); if (what === 'sections') this.more(d.at); if (what === 'more') { this.surveyed = true; this.draw(); }
       } }); if (!mine()) return r.close(); this.result = r; this.state = 'done'; this.halt = null; this.tell(r); this.draw(); app.say(`The mix is checked. ${r.found.length ? count(r.found.length) : this.high ? HIGH : 'No faults found'}.`); if (!this.away.run) this.away.look();
     } catch (e) { if (!mine()) return; this.halt = null; this.result = null; this.state = 'new'; if (e.name !== 'AbortError') this.trouble = this.excuse(e, 'The check-up broke off. Try it again; if that does not help, load the page again.'); this.draw(true); }

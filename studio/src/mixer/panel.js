@@ -10,6 +10,7 @@ import { Moving } from './moving.js';
 import { colours, listed, several } from './several.js';
 import { groupOf, groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
 import { rowOut } from './apart.js';
+import { bring } from '../arrive.js';
 
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const { MIX, TOP } = F, LEVEL = 0.3, FLOOR = -60, FALL = 30, clamp = (x, a, b) => Math.min(Math.max(x, a), b), round = x => Math.round(x * 1000) / 1000;
@@ -195,7 +196,7 @@ export class Mixer extends Board {
     const put = () => { this.open = null; if (app.edit(`${n.name.toLowerCase()}: ${title}`, q => puts.reduce((r, fn) => fn(r), q))) app.say(`${title}: ${n.name.toLowerCase()}`, { label: 'Undo', now: true, run: () => app.undo() }); }, there = id => id === MIX || Boolean(F.channelOf(app.project, id));
     for (const [k, id] of ids.entries()) {
       const usual = q => named(q, id, n); if (!STOPS) { puts.push(usual); continue; } app.say(`Listening to ${id === MIX ? 'the song' : this.name(id)}${ids.length > 1 ? `, ${k + 1} of ${ids.length}` : ''}`, null, 0);
-      try { const fit = await fitted(p, id, n, (await import('../render.js')).renderParts, stop.signal); if (stop.signal.aborted) return; if (app.state.week !== week || app.readOnly) return hush(); if (there(id)) puts.push(fit ? fit.put : usual); } catch (e) { if (e.name === 'AbortError') return; console.error(e); puts.push(usual); }
+      try { const fit = await fitted(p, id, n, (await bring('render.js')).renderParts, stop.signal); if (stop.signal.aborted) return; if (app.state.week !== week || app.readOnly) return hush(); if (there(id)) puts.push(fit ? fit.put : usual); } catch (e) { if (e.name === 'AbortError') return; console.error(e); puts.push(usual); }
     }
     if (puts.length) put(); else hush();
   }

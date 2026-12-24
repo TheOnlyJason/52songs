@@ -1,3 +1,4 @@
+import { bring } from '../arrive.js';
 import { imagesOf, sprites } from './paint.js';
 import { soundOf } from './sound.js';
 import { tape, tapeKind } from './live-tape.js';
@@ -19,7 +20,7 @@ const rateFor = secs => Math.round(Math.min(9e6, ROOM * 8 / secs - AUDIO));
 /** clip, scene -> {data, secs, frames, size, lufs, peak}. Nothing leaves the page */
 export async function make(clip, scene, { title = '', film, ctx, signal, onProgress = () => {}, onSlow } = {}) {
   const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }, secs = clip.len * scene.spb, can = await able(secs); if (!can) throw new DOMException('no encoder', 'NotSupportedError'); await fonts(); stop(); if (can.tape) { if (film) throw new DOMException('no film here', 'FilmHereError'); return tape(clip, scene, { ctx, bitrate: Math.min(rateFor(secs), 6e6), signal, onProgress, onSlow }); }
-  const [{ Output, Mp4OutputFormat, BufferTarget, AudioBufferSource, EncodedVideoPacketSource, EncodedPacket }, { registerAacEncoder }] = await Promise.all([import('../vendor/clip/mediabunny.js'), import('../vendor/clip/aac.js')]); stop(); if (!make.ready) { make.ready = true; registerAacEncoder(); }
+  const [{ Output, Mp4OutputFormat, BufferTarget, AudioBufferSource, EncodedVideoPacketSource, EncodedPacket }, { registerAacEncoder }] = await Promise.all([bring('vendor/clip/mediabunny.js', { same: true }), bring('vendor/clip/aac.js', { same: true })]); stop(); if (!make.ready) { make.ready = true; registerAacEncoder(); }
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() }), video = new EncodedVideoPacketSource(can.codec.startsWith('avc') ? 'avc' : can.codec.startsWith('vp09') ? 'vp9' : 'vp8'), audio = new AudioBufferSource({ codec: 'aac', bitrate: AUDIO }); output.addVideoTrack(video, { frameRate: FPS }); output.addAudioTrack(audio); if (title) output.setMetadataTags({ title }); await output.start();
   const frames = Math.round(secs * FPS), art = sprites(scene, can.size / 1080), w = new Worker(home('./pictures-worker.js'), { type: 'module' }), part = [0, 0], tell = (i, x) => { part[i] = x; onProgress(part[0] * 0.8 + part[1] * 0.2); }; const inner = new AbortController(); let halt = () => {}; const halted = new Promise((_, no) => { halt = () => { inner.abort(); no(new DOMException('cancelled', 'AbortError')); }; }); halted.catch(() => {}); signal?.addEventListener('abort', halt, { once: true });
   try {
