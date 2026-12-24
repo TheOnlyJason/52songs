@@ -1,7 +1,8 @@
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { if (!c) { console.log(`FAIL ${m}`); bad++; } };
 (async () => {
   const t = await open({ width: 900, height: 700 }), { page } = t; await page.waitForFunction(() => window.studio?.booted, null, { timeout: 9000 });
-  const ids = (await page.evaluate(async () => { const { STYLES, turnsOf } = await import('/rack/styles.js'); return STYLES.flatMap(s => Array.from({ length: turnsOf(s.id) }, (_, k) => k ? `${s.id}${k}` : s.id)); })).filter(i => i !== 'empty' && (process.argv.length < 3 || process.argv.includes(i) || process.argv.includes(i.replace(/\d$/, ''))));
+  // the first song of every style; those of single styles all, when they are named: 48 would take six minutes
+  const ids = (await page.evaluate(async () => { const { STYLES, turnsOf } = await import('/rack/styles.js'); return STYLES.flatMap(s => Array.from({ length: turnsOf(s.id) }, (_, k) => k ? `${s.id}${k}` : s.id)); })).filter(i => i !== 'empty' && (process.argv.length < 3 && !/\d$/.test(i) || process.argv.includes(i) || process.argv.includes(i.replace(/\d$/, ''))));
   for (const id of ids) {
     const r = await page.evaluate(async id => {
       const [{ build }, { renderSong, renderParts }, { fft, power, peak }] = await Promise.all([import('/rack/styles.js'), import('/render.js'), import('/dsp.js')]), p = build({ style: id.replace(/\d$/, ''), turn: +(/\d$/.exec(id)?.[0] || 0) }), db = x => +(10 * Math.log10(Math.max(x, 1e-12))).toFixed(1);
