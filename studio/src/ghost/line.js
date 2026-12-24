@@ -1,6 +1,7 @@
 import { looping } from '../loop/follow.js';
 import { STOPS } from '../engine.js';
 import { arranged } from '../arrange/again.js';
+import { courses, shapeOf } from '../arrange/shape.js';
 import { index, lengthOf, round } from '../model.js';
 import { nameOf } from '../naming.js';
 import { at as startOf, len as lasts, pitch, unpack } from '../tune/plan.js';
@@ -24,11 +25,13 @@ export class Next {
     addEventListener('pointerdown', e => { const at = e.target.closest ? e.target : null; if (!at?.closest('#menu, #say')) this.near = Boolean(at?.closest('.ghost, #next') || at?.closest('main') && (!at.closest(CONTROL) || at.closest('#song, #notes'))); this.held = true; }, true);
     for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { this.held = false; if (this.due) this.later(60); }, true); this.later();
   }
+  /** the courses of the songs before this one. Project Brain knows more songs than this browser has seen */
+  before(p) { return this.app.brain?.courses?.(p.week) || courses.before(p.week); }
   // the line takes height from the panels: in a finished song, where it is rarely there, it must not push them about under somebody's hands
   later(ms = this.follow?.live ? 60 : this.box.hidden && !/^o/.test(this.app.project?.week || '') ? PAUSE : 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
   get idle() { const { app } = this; return Boolean(app.project) && !app.readOnly && this.on && !this.away.has(app.project.week) && !Object.values(app.views).some(v => v.drag); }
   get offers() {
-    const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [], was: /^o/.test(p.week) ? null : app.model.original, sung: this.sung(p), keyed: this.keyed, words: Boolean(app.words?.begin), tunes: !this.heardTunes.has(p.week) }).map(s => s.id === 'words' ? { ...s, run: () => app.words.begin() } : s.id === 'key' ? { ...s, run: () => { this.keyed = true; app.shell.show('brain'); } } : s.id === 'tunes' ? { ...s, run: () => app.tunes.open() } : s); if (!arranged(p) && ['finish', 'melody'].some(k => this.refused?.has(k))) l.unshift({ id: 'tunes', text: 'Not that tune? Hear five others over your loop', button: 'Show', run: () => app.tunes.open() });
+    const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [], was: /^o/.test(p.week) ? null : app.model.original, sung: this.sung(p), keyed: this.keyed, words: Boolean(app.words?.begin), tunes: !this.heardTunes.has(p.week), recent: this.before(p) }).map(s => s.id === 'words' ? { ...s, run: () => app.words.begin() } : s.id === 'key' ? { ...s, run: () => { this.keyed = true; app.shell.show('brain'); } } : s.id === 'tunes' ? { ...s, run: () => app.tunes.open() } : s); if (!arranged(p) && ['finish', 'melody'].some(k => this.refused?.has(k))) l.unshift({ id: 'tunes', text: 'Not that tune? Hear five others over your loop', button: 'Show', run: () => app.tunes.open() });
     const own = arranged(p) && app.record?.own?.(p); if (own) l.unshift({ id: 'mine', text: `Hear your own humming in ${own.name.replace(/\s*\(.*\)$/, '')}?`, button: 'Hear it', run: () => app.record.mine() });
     return [...l.filter(s => !tired(s)), ...this.mix(p), ...l.filter(tired)].filter(s => !this.skipped.has(s.id) && !(kindOf(s.id) === 'song' && app.state.tool === 'arrange'));   // the Arranger is open: that is the same, begun
   }
@@ -54,7 +57,7 @@ export class Next {
   watch() { clearInterval(this.watching); this.watching = setInterval(() => { this.now(); if (!['busy', 'fixing', 'mending'].includes(this.app.doctor.state)) clearInterval(this.watching); }, 400); }
   now() {
     // showing or hiding the line moves the panels: under a pressed button that would turn a click into a drag
-    clearTimeout(this.soon); this.due = this.held; if (this.held) return; if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const after = this.idle ? this.follow.steps : [], l = after.length ? after : this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; this.of = this.app.project; if (this.heard && was?.id !== step?.id) this.unhear(true);
+    clearTimeout(this.soon); this.due = this.held; if (this.held) return; if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const after = this.idle ? this.follow.steps : [], l = after.length ? after : this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; this.of = this.app.project; if (this.of && this.of !== this.noted && /^o/.test(this.of.week) && !this.app.readOnly && !this.app.takes?.open && arranged(this.of)) { this.noted = this.of; courses.add(this.of.week, shapeOf(this.of)); } if (this.heard && was?.id !== step?.id) this.unhear(true);
     this.dress();
   }
   // one offer at a time: where ghost notes stand, Tab means them
@@ -83,7 +86,7 @@ export class Next {
   async whole() {
     const { app } = this, { week } = app.project; if (this.busy || app.readOnly) return false; this.busy = true; this.until = Infinity; this.words.textContent = 'Building your song'; announce('Building your song'); if (this.heard) this.unhear(true);
     try {
-      for (;;) { const p = app.project, s = p.week === week ? wholeSong(p) : null; if (!s) return false; for (let way = 0; way < s.ways && app.project === p; way++) { await new Promise(go => setTimeout(go, 0)); if (app.project === p) this.made(way, s); } await new Promise(go => setTimeout(go, 0)); if (app.project !== p) continue; const first = this.made(0, s); return Boolean(first) && this.put(s, first, app.player.playing && 'playing', app.takes?.open); }
+      for (;;) { const p = app.project, s = p.week === week ? wholeSong(p, this.before(p)) : null; if (!s) return false; for (let way = 0; way < s.ways && app.project === p; way++) { await new Promise(go => setTimeout(go, 0)); if (app.project === p) this.made(way, s); } await new Promise(go => setTimeout(go, 0)); if (app.project !== p) continue; const first = this.made(0, s); return Boolean(first) && this.put(s, first, app.player.playing && 'playing', app.takes?.open); }
     } finally { this.busy = false; this.rest(0); this.now(); }
   }
   // after a whole song was built, its hook is what the person wants to see and hear first

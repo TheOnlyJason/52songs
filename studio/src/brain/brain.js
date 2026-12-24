@@ -7,7 +7,7 @@ import { apply } from '../ops.js';
 import { setSong } from '../model.js';
 import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
-import { chosen, continued, familyOf, knownOf, recordOf } from './songs.js';
+import { chosen, continued, coursesOf, familyOf, knownOf, recordOf } from './songs.js';
 import { bring } from '../arrive.js';
 
 const ORDER = { look: 0, next: 1, is: 2 };
@@ -69,6 +69,8 @@ export class Brain {
   familyOf(track) { return familyOf(track); }
   /** The one place that knows what was in their songs and what they keep: whoever chooses for them hands over options and gets them back, the best first. README, "Their last songs". */
   choose(options, { open = false } = {}) { return chosen(this.diary.d, options, { but: open ? this.app.model.project?.week : null }); }
+  /** For the Arranger; null while none is known, so that it goes by what this browser remembers. */
+  courses(week) { const l = coursesOf(this.diary.d, week); return l.length ? l : null; }
   /** for Claude, five lines at most; '' while there is nothing to tell */
   get known() { return knownOf(this.diary.d, this.app.model.project?.week); }
   remember(p, byPage) { const { d } = this.diary, was = d.songs?.[p.week], now = continued(was, recordOf(p, Math.max(Date.now(), (was?.at || 0) + 1)), { byPage }), { at: _, n: __, ...a } = now, { at: ___, n: ____, ...b } = was || {}; if (JSON.stringify(a) !== JSON.stringify(b)) this.diary.change({ ...d, songs: { ...d.songs, [p.week]: now } }); }
