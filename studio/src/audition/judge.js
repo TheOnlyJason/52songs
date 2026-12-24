@@ -139,14 +139,14 @@ export async function judge({ before, after, a: ha, b: hb1, verse, verseWas, sco
     if (now.list.length) { let best = null; for (const r of lessRoom(ctx, p, name)) { const t = tried(r); if (t.worth > 0.1 && (!best || t.worth > best.worth)) best = t; } if (best) settle({ ...best, for: now.list[0].text }); }
     // Low end, tune and what is new pull at each other: they are weighed together before single points are looked at
     if (now.list.some(q => /^(low|tune|along|mix:(masked|clash|mud|boomy))/.test(q.id))) { let best = null; for (const r of balances(ctx, p, name)) { const t = tried(r); if (t.worth > 0.1 && (!best || t.worth > best.worth)) best = t; } if (best) settle({ ...best, for: now.list.filter(q => !best.next.list.some(k => k.id === q.id)).map(q => q.text).join('; ') || now.list[0].text }); }
-    const given = new Set(); for (let k = 0; k < STEPS * 2; k++) {
-      const s = now.list.find(q => !given.has(q.id) && !q.cannot && !q.id.startsWith('setting:')); if (!s) break; let best = null; const take = r => { if (!r) return; const t = tried({ size: 4, ...r }), left = t.next.list.find(q => q.id === s.id); if ((!left || left.score < s.score * 0.85) && t.worth > 0.08 && (!best || t.worth > best.worth)) best = { ...t, for: s.text }; };
+    const skipped = new Set(); for (let k = 0; k < STEPS * 2; k++) {
+      const s = now.list.find(q => !skipped.has(q.id) && !q.cannot && !q.id.startsWith('setting:')); if (!s) break; let best = null; const take = r => { if (!r) return; const t = tried({ size: 4, ...r }), left = t.next.list.find(q => q.id === s.id); if ((!left || left.score < s.score * 0.85) && t.worth > 0.08 && (!best || t.worth > best.worth)) best = { ...t, for: s.text }; };
       if (s.trouble) for (const long of tries(p, [h, ...(v ? [v] : [])], s.trouble)) {
         const cure = plain(long); if (cure.some(o => o.op === 'duck' && o.db > DEEPEST)) continue; const r = apply(p, cure); if (r.failed.length || r.project === p) continue; const own = s.trouble.tracks[0], set = own && !ctx.settled.has(own) && cure.some(o => o.op !== 'level' && o.tracks?.includes(own)); if (set) ctx.settled.add(own); const title = words(p, long), size = price(long) * 5 + 1;
         take({ project: r.project, title, ops: cure, size }); if (s.trouble.kind === 'clash') for (const d of [1.5, 3]) { const up = apply(r.project, [levelOp(own, d)]); if (!up.failed.length) take({ project: up.project, title: `${title}, ${lower(name(own))} ${d} dB louder`, ops: [...cure, levelOp(own, d)], size: size + d }); } if (set) ctx.settled.delete(own);
       }
       for (const r of ways(ctx, p, s, name)) take(r);
-      if (best) { settle(best); if (s.trouble) ctx.settled.add(s.trouble.tracks[0]); } else given.add(s.id);
+      if (best) { settle(best); if (s.trouble) ctx.settled.add(s.trouble.tracks[0]); } else skipped.add(s.id);
     }
   }
   if (!done.length) p = after;
