@@ -1,8 +1,9 @@
 import * as M from '../model.js';
-import { hunks, redone } from './pieces.js';
+import { stretch } from './compare.js';
+import { hunks, redone, tracksOf } from './pieces.js';
 
 // what one does oneself, or what has just been measured, is not checked behind one's back
-const OWN = new Set(['two', 'doctor', 'mixer', 'tune', 'record', 'sing']), REST = 700, PATIENCE = 15000;
+const OWN = new Set(['two', 'doctor', 'mixer', 'tune', 'record', 'sing']), REST = 700, PATIENCE = 15000, SOON = 6000, SMALL = 3.05;   // ms, ms, ms, dB
 // listening takes nearly 1 GB for a moment, twice what playing does; a phone closes a page over that, with the work in it
 const small = () => matchMedia('(pointer: coarse) and (hover: none)').matches;
 
@@ -11,22 +12,46 @@ export const under = (t, k, j) => j ? t.ears[k].steps[j - 1] : t.came[k + 1];
 /** a song made of version k, with the repairs that are on */
 export function repaired(t, k, p) { const c = t.ears?.[k]; if (c) c.steps.forEach((s, j) => { if (!c.off.has(j)) p = p === under(t, k, j) ? s : redone(p, under(t, k, j), s).project; }); return p; }
 
-/** The page's ear (src/audition) behind every change: it plays at once, and what the ear puts right comes after, as switches of their own */
+const softer = (a, b) => Math.abs(20 * Math.log10((b.vol ?? 1) / (a.vol ?? 1)));
+/** Whoever compares two versions must find them again as they were. So by itself the page puts right only small things, in the instruments the change has touched; the rest is one question. */
+export function parted(before, made, r) {
+  if (!r) return { small: [], offer: null }; const asked = o => o && { text: o.text, title: o.label || o.text.replace(/\?$/, ''), why: '', project: M.prepare(o.project) };
+  if ('offer' in r) return { small: r.steps.map((q, j) => ({ project: M.prepare(q), title: r.done[j].title, why: r.done[j].for || '' })), offer: asked(r.offer), late: asked(r.late) };
+  // an ear of the older kind: everything in one row
+  const touched = new Set(hunks(before, made).flatMap(tracksOf)), small = [], rest = []; let p = made, prev = made;
+  r.steps.forEach((q, j) => {
+    const l = hunks(prev, q), x = M.index(prev).tracks, y = M.index(q).tracks, fine = l.length > 0 && l.every(h => tracksOf(h).length && tracksOf(h).every(id => touched.has(id)) && (h.kind === 'notes' || h.kind === 'times' || (h.kind === 'vol' && softer(x.get(h.track), y.get(h.track)) <= SMALL))), title = r.done[j]?.title || 'A small correction', why = r.done[j]?.for || '';
+    if (fine) { p = redone(p, prev, q).project; small.push({ project: p, title, why }); } else rest.push(title); prev = q;
+  });
+  const all = r.steps.length && { text: 'Shall the other instruments make room for this?', title: 'The others make room', why: rest.join('. '), project: M.prepare(r.steps.at(-1)) }; return { small, offer: rest.length ? all : null, late: all || null };
+}
+/** The page's ear (src/audition) behind every change. The change plays at once, as the tool made it */
 export class Ear {
-  constructor(app, takes) { this.app = app; this.takes = takes; this.job = null; }
+  constructor(app, takes) { this.app = app; this.takes = takes; this.job = this.offer = null; }
   get busy() { return Boolean(this.job); }
+  /** an edit, Keep, Undo: nothing comes any more, and what was offered goes */
+  end() { this.stop(); this.dismiss(); }
   stop() { const j = this.job; if (!j) return; this.job = null; clearTimeout(j.wait); clearTimeout(j.late); j.quit.abort(); this.takes.tell(); }
   /** version k of the open change, unless it was heard already */
   listen(k) {
-    const { app, takes } = this, t = takes.open; if (k < 0) return; this.stop(); if (!t || small() || t.deaf || (t.tool === 'chat' && !t.wish) || t.of || OWN.has(t.tool) || t.versions[k].mix || t.ears?.[k] || !app.brain?.audition || t.lines[k + 1].project !== t.came[k + 1] && !M.same(t.lines[k + 1].project, t.came[k + 1])) return;
+    const { app, takes } = this, t = takes.open; if (k < 0) return; if (this.job?.t === t && this.job.k === k) return; this.stop(); if (!t || small() || t.deaf || (t.tool === 'chat' && !t.wish) || t.of || OWN.has(t.tool) || t.versions[k].mix || t.ears?.[k] || !app.brain?.audition || t.lines[k + 1].project !== t.came[k + 1] && !M.same(t.lines[k + 1].project, t.came[k + 1])) return;
     const j = this.job = { t, k, quit: new AbortController() }, end = () => { clearTimeout(j.late); if (this.job === j) { this.job = null; takes.tell(); } };
     takes.tell(); j.wait = setTimeout(() => { j.late = setTimeout(() => j.quit.abort(), PATIENCE); app.brain.audition(t.came[0], t.came[k + 1], { ...(t.wish ? { wish: t.wish } : {}), ...(this.ops?.[k] ? { ops: this.ops[k] } : {}), signal: j.quit.signal }).then(r => { if (this.job === j) this.found(j, r); }, () => { /* too slow, cancelled, or a browser that cannot: then the change stays as the tool made it */ }).finally(end); }, REST);
   }
   found({ t, k }, r) {
-    const { app, takes } = this, m = app.model, here = t.shown === k, now = here ? m.project : t.lines[k + 1].project; if (takes.open !== t || app.readOnly || !M.same(now, t.came[k + 1])) return;
-    (t.ears ||= t.versions.map(() => null))[k] = { steps: (r?.steps || []).map(p => M.prepare(p)), done: (r?.done || []).map(d => d.title), why: (r?.done || []).map(d => d.for || ''), off: new Set(), left: (r?.left || []).map(x => x.text) }; const c = t.ears[k]; if (!c.steps.length) return takes.save();
-    this.put(t, k, now, c.steps.at(-1)); app.announce(`Checked. ${c.done.join('. ')}`);
+    const { app, takes } = this, made = t.came[k + 1], here = t.shown === k, now = here ? app.model.project : t.lines[k + 1].project; if (takes.open !== t || app.readOnly || !M.same(now, made)) return;
+    const all = parted(t.came[0], made, r), free = !t.pressed && performance.now() - t.born < SOON, l = free ? all.small : []; (t.ears ||= t.versions.map(() => null))[k] = { steps: l.map(x => x.project), done: l.map(x => x.title), why: l.map(x => x.why), off: new Set(), left: [] };
+    const base = l.at(-1)?.project || made, o = free ? all.offer : all.late || all.offer; if (o && !M.same(o.project, base)) { this.offer = { t, k, base, ...o }; t.ears[k].offer = { text: o.text, label: o.title, taken: false }; } if (l.length) { this.put(t, k, now, base); app.announce(`Put right: ${l.map(x => x.title).join('. ')}`); } else { takes.save(); takes.tell(); } if (this.offer) app.announce(this.offer.text);
   }
+  /** the question that stands in the bar: only while its change is open and that idea is on the screen */
+  get asks() { const o = this.offer, t = this.takes.open; return o && t === o.t && (t.shown === o.k || t.shown < 0 && t.last === o.k) && !this.app.readOnly ? o : null; }
+  /** as it is and with the offer in turn, while the song on the screen stays */
+  both() { const o = this.asks, { compare } = this.takes; if (!o) return; if (compare.on && compare.on.t === o.pair) return compare.toggle(o.pair); if (compare.on) compare.stop(); const now = this.app.model.project; if (this.takes.open.shown < 0) this.takes.show(o.k); const songs = [this.app.model.project, redone(this.app.model.project, o.base, o.project).project], h = hunks(...songs).find(x => x.from !== undefined); o.pair = { songs, spans: stretch(o.t.came[0], songs[0]).slice(1).flatMap(x => [x, x]), names: ['as it is', 'with it'], versions: [{}], title: h?.text || '' }; compare.start(o.pair); }
+  accept() {
+    const o = this.asks, { app, takes } = this; if (!o) return; if (takes.open.shown < 0) takes.show(o.k); takes.compare.stop(); this.offer = null; const { t, k } = o, was = app.model.project, next = redone(was, o.base, o.project).project, c = t.ears[k]; if (next === was) return takes.tell();
+    takes.note(was, t, k); c.steps.push(o.project); c.done.push(o.title); c.why.push(o.why); if (c.offer) c.offer.taken = true; this.put(t, k, was, next); const j = c.steps.length - 1; app.say('Done', { label: 'Undo', now: true, run: takes.directions.stay(() => { if (takes.open === t && !c.off.has(j)) this.turn(j); }) }, 6000);
+  }
+  dismiss() { if (!this.offer) return; if (this.takes.compare.on && this.takes.compare.on.t === this.offer.pair) this.takes.compare.stop(); this.offer = null; this.takes.tell(); }
   put(t, k, was, next) {
     const { app, takes } = this, m = app.model; takes.note(next, t, k); if (t.shown !== k) { t.lines[k + 1] = { ...t.lines[k + 1], project: next }; takes.save(); return takes.tell(); }
     takes.hold = true; try { m.swap({ ...m.line, project: next, future: [] }); } finally { takes.hold = false; } takes.mind(); takes.save(); takes.tell(); takes.along(was, next, 0);
