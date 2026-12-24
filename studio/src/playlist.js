@@ -1,7 +1,7 @@
 // The timeline: instruments as rows, loops as blocks. Above them the whole song in miniature, its sections, and the bars.
 import { FONT, View, box, coarse, low, mix, short, tag } from './view.js';
 import * as M from './model.js';
-import { autoBeats, barBeat, gridBeats, snapDown, snapTo } from './theory.js';
+import { autoBeats, barBeat, gridBeats, snapBar, snapDown, snapTo } from './theory.js';
 import { dialog, esc, icon } from './ui.js';
 import { STEPS, onWave, waveOf } from './record/waves.js';
 
@@ -181,11 +181,11 @@ export class Playlist extends View {
   moving(h, p, ids, c0) {
     const { app } = this, pr = app.project, own = [...ids].map(i => app.index.clips.get(i)), first = Math.min(...own.map(c => c.t)), lanes = new Set([...ids].map(i => M.trackOf(pr, i).id)), from = app.index.tracks.get(h.track), free = lanes.size === 1 && from.kind !== 'drums';
     const d = { kind: 'move', ids, lead: h.id, dt: 0, to: null, copy: p.copy, move: q => {
-      d.dt = Math.max(this.snap(q.beat - p.beat, q.free), -first); d.copy = q.copy; const t = pr.tracks[Math.min(Math.max(Math.floor(q.row), 0), pr.tracks.length - 1)]; d.to = free && t !== from && t.kind === from.kind ? t.id : null;
+      const line = q.free || app.state.snap !== 'auto' || c0.len < pr.bar - 0.01 ? null : snapBar(c0.t + q.beat - p.beat, pr.bar, this.zx); d.dt = M.round(Math.max(line === null ? this.snap(q.beat - p.beat, q.free) : line - c0.t, -first)); d.copy = q.copy; const t = pr.tracks[Math.min(Math.max(Math.floor(q.row), 0), pr.tracks.length - 1)]; d.to = free && t !== from && t.kind === from.kind ? t.id : null;
       const n = d.dt / pr.bar; d.text = [d.copy ? 'Copy to' : 'Bar', `${d.copy ? 'bar ' : ''}${barBeat(c0.t + d.dt, pr)}`, d.dt && !d.copy && !(d.to && this.W < 560) ? `(${this.words(Math.abs(d.dt))} ${n < 0 ? 'earlier' : 'later'})` : '', d.to ? from.kind === 'audio' ? `, on ${t.name}` : `, played by ${t.name}` : t !== from && !free ? lanes.size > 1 ? '' : ', drums stay on their row' : ''].filter(Boolean).join(' ').replace(' ,', ','); if (d.was !== d.copy) { d.was = d.copy; this.redraw(); }
     }, end: () => {
       if (!d.dt && !d.to) return; let made = [...ids]; const many = ids.size > 1 ? 'blocks' : 'block', under = d.copy ? [] : M.beneath(pr, ids).map(c => c.id);
-      app.edit(d.copy ? `copy ${many}` : `move ${many}`, q => { let r = q; if (d.copy) { const [u, m] = M.duplicateClips(q, ids, d.dt); r = u; made = m; } else r = M.moveClips(q, ids, d.dt); return !d.to ? r : from.kind === 'audio' ? M.rowClips(r, made, d.to)[0] : M.retrackClips(r, made, d.to); }); app.select(made, d.copy ? made[0] : h.id); if (d.to) app.hear?.();
+      app.edit(d.copy ? `copy ${many}` : `move ${many}`, q => { let r = q; if (d.copy) { const [u, m] = M.duplicateClips(q, ids, d.dt); r = u; made = m; } else r = app.do.blocks.tight(M.moveClips(q, ids, d.dt), ids); return !d.to ? r : from.kind === 'audio' ? M.rowClips(r, made, d.to)[0] : M.retrackClips(r, made, d.to); }); app.select(made, d.copy ? made[0] : h.id); if (d.to) app.hear?.();
       if (!app.do.blocks.landed(made, under) && d.to && from.kind !== 'audio') app.say(`Now played by ${app.index.tracks.get(d.to).name}`, { label: 'Undo', now: true, run: () => app.undo() });
     } }; return d;
   }
@@ -198,7 +198,7 @@ export class Playlist extends View {
   }
   /** files dragged from the computer: they land where they are dropped */
   dropping() {
-    const el = this.host, files = e => [...(e.dataTransfer?.types || [])].includes('Files'), at = e => { const p = this.local(e), { app } = this, over = app.project && p.x >= this.gutter; return { t: over ? Math.min(Math.max(snapTo(p.beat, this.grid), 0), app.length) : null, track: over && p.y >= this.top ? app.project.tracks[Math.floor(p.row)] : null }; };
+    const el = this.host, files = e => [...(e.dataTransfer?.types || [])].includes('Files'), at = e => { const p = this.local(e), { app } = this, over = app.project && p.x >= this.gutter; return { t: over ? Math.min(Math.max((app.state.snap === 'auto' && !e.altKey ? snapBar(p.beat, app.project.bar, this.zx) : null) ?? snapTo(p.beat, this.grid), 0), app.length) : null, track: over && p.y >= this.top ? app.project.tracks[Math.floor(p.row)] : null }; };
     el.addEventListener('dragover', e => { if (!files(e) || !this.app.project || !this.app.takeFiles) return; e.preventDefault(); e.dataTransfer.dropEffect = this.app.readOnly ? 'none' : 'copy'; this.last = this.local(e); this.landing = at(e); this.ask(); });
     el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) { this.landing = null; this.ask(); } });
     el.addEventListener('drop', e => { if (!files(e) || !this.app.takeFiles) return; e.preventDefault(); const { t, track } = at(e); this.landing = null; this.ask(); this.app.takeFiles([...e.dataTransfer.files], { t: t ?? undefined, track: track?.kind === 'audio' ? track.id : undefined }); });
@@ -234,7 +234,11 @@ export class Playlist extends View {
   }
   sectionMenu(i) {
     const { app } = this, act = app.do.sections, pr = app.project, s = pr.sections[i], S = app.state, on = S.looping && S.loop && S.loop[0] === s.t && S.loop[1] === s.t + s.len, off = app.readOnly;
-    return [{ label: on ? 'Stop repeating it' : 'Hear only this section, over and over', run: () => act.loop(i) }, { label: 'Play from here', run: () => app.do.song.to(s.t, true) }, app.sing?.item(i), '-', { label: 'Add a copy right after it', off, run: () => act.repeat(i) }, { label: 'Move it earlier', off: off || i === 0, run: () => act.move(i, -1) }, { label: 'Move it later', off: off || i === pr.sections.length - 1, run: () => act.move(i, 1) }, { label: 'Remove it from the song', off: off || pr.sections.length < 2, run: () => act.remove(i) }, ...app.extra('section', i)];
+    return [{ label: on ? 'Stop repeating it' : 'Hear only this section, over and over', run: () => act.loop(i) }, { label: 'Play from here', run: () => app.do.song.to(s.t, true) }, app.sing?.item(i), '-', { label: 'Add a copy right after it', off, run: () => act.repeat(i) }, { label: 'Move it earlier', off: off || i === 0, run: () => act.move(i, -1) }, { label: 'Move it later', off: off || i === pr.sections.length - 1, run: () => act.move(i, 1) }, { label: 'Length', hint: this.words(s.len), off, sub: () => this.lengths(i) }, { label: 'Remove it from the song', off: off || pr.sections.length < 2, run: () => act.remove(i) }, ...app.extra('section', i)];
+  }
+  lengths(i) {
+    const { app } = this, now = +(app.project.sections[i].len / app.project.bar).toFixed(2), to = n => () => app.do.sections.length(i, n), say = n => `${n} bar${n === 1 ? '' : 's'}`;
+    return [{ title: `Length of ${app.project.sections[i].name}` }, { label: 'One bar longer', off: now >= 32, run: to(Math.floor(now) + 1) }, { label: 'One bar shorter', off: now <= 1, run: to(Math.ceil(now) - 1) }, '-', ...[1, 2, 3, 4, 6, 8, 12, 16, 24, 32].map(n => ({ label: say(n), on: n === now, run: to(n) }))];
   }
   /** what can be put on an empty place of this instrument's row at beat t */
   laneMenu(track, t) {
