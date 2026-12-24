@@ -1,6 +1,6 @@
 import { changes, checked, isOwn, pack, prepare, same } from './model.js';
 
-const PATH = w => `songs/w${w}`, WAIT = 1200, LIMIT = 250000, SHELF = 5, FORMAT = 2, bytes = x => new TextEncoder().encode(JSON.stringify(x)).length;
+const PATH = w => `songs/w${w}`, WAIT = 1200, LIMIT = 250000, SHELF = 5, FORMAT = 3, bytes = x => new TextEncoder().encode(JSON.stringify(x)).length;
 const local = {
   get(w, what = '') { try { return JSON.parse(localStorage.getItem(`52songs-studio/w${w}${what}`)); } catch { return null; } },
   own() { try { return Object.keys(localStorage).map(k => /^52songs-studio\/w(o[a-z0-9]{6,12})$/.exec(k)?.[1]).filter(Boolean); } catch { return []; } },

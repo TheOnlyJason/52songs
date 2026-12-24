@@ -3,12 +3,13 @@
 import { index, lengthOf, round } from '../model.js';
 import { parseKey, spell, spellIn } from './keys.js';
 import { asleep, chordNotes } from '../loop/follow.js';
+import { belongs } from '../theory.js';
 
 const mod = (a, n) => ((a % n) + n) % n, EPS = 1e-4;
 const KINDS = [['', [0, 4, 7], 0], ['m', [0, 3, 7], 0], ['5', [0, 7], 0.05], ['7', [0, 4, 7, 10], 0.04], ['maj7', [0, 4, 7, 11], 0.04], ['m7', [0, 3, 7, 10], 0.03], ['sus2', [0, 2, 7], 0.09], ['sus4', [0, 5, 7], 0.08], ['7sus4', [0, 5, 7, 10], 0.08],
   ['6', [0, 4, 7, 9], 0.1], ['m6', [0, 3, 7, 9], 0.1], ['add9', [0, 2, 4, 7], 0.08], ['madd9', [0, 2, 3, 7], 0.09], ['maj9', [0, 2, 4, 7, 11], 0.22], ['m9', [0, 2, 3, 7, 10], 0.22], ['9', [0, 2, 4, 7, 10], 0.22],
   ['dim', [0, 3, 6], 0.07], ['m7b5', [0, 3, 6, 10], 0.07], ['dim7', [0, 3, 6, 9], 0.12], ['aug', [0, 4, 8], 0.1], ['mmaj7', [0, 3, 7, 11], 0.12]];
-const ALL = Array.from({ length: 12 }, (_, root) => KINDS.map(([kind, steps, cost]) => ({ root, kind, cost, size: steps.length, pcs: steps.map(s => mod(root + s, 12)), fifth: mod(root + 7, 12), mask: steps.reduce((m, s) => m | 1 << mod(root + s, 12), 0), plain: !/^(dim|aug|s)/.test(kind) }))).flat(), SCORE = new Float64Array(ALL.length), SUM = new Float64Array(12), A = new Float64Array(12), B = new Float64Array(12), C = new Float64Array(12), NONE = new Float64Array(12), POP = Uint8Array.from({ length: 4096 }, (_, x) => { let n = 0; for (; x; x &= x - 1) n++; return n; });
+const ALL = Array.from({ length: 12 }, (_, root) => KINDS.map(([kind, steps, cost]) => ({ root, kind, cost, size: steps.length, pcs: steps.map(s => mod(root + s, 12)), fifth: mod(root + 7, 12), mask: steps.reduce((m, s) => m | 1 << mod(root + s, 12), 0), plain: !/^(dim|aug|s)/.test(kind), major: steps.includes(4) }))).flat(), SCORE = new Float64Array(ALL.length), SUM = new Float64Array(12), A = new Float64Array(12), B = new Float64Array(12), C = new Float64Array(12), NONE = new Float64Array(12), POP = Uint8Array.from({ length: 4096 }, (_, x) => { let n = 0; for (; x; x &= x - 1) n++; return n; });
 const LIKELY = [0.12, 0, 0, 0, 0, 0.06, 0, 0.07, 0, 0, 0, 0];
 const WEIGHT = { bass: 0.6, pad: 1, chords: 1, keys: 1, arp: 1, backing: 0.6, lead: 0.5 };
 const ROLES = new Set([...Object.keys(WEIGHT), 'vocal', 'drums', 'perc', 'fx']), known = new WeakMap(), bars = new Map();
@@ -60,15 +61,17 @@ function lineOf(notes) {
   l.sort((a, b) => a[0] - b[0]); for (let i = 1; i < l.length; i++) { const d = Math.abs(l[i][1] - l[i - 1][1]); if (d > 0.5) moves++; if (d > 0.5 && d < 2.5) steps++; } return moves > 2 && steps > moves * 0.55 ? 'lead' : 'keys';
 }
 
-function hear(tones, tune, low, key, { rich = true, near = -1 } = {}) {
+// what sounds as a minor third is never read over as a major one. all: the whole bar, for a stretch in which no third sounds
+function minorOn(root, all) { const m = mod(root + 3, 12), M = mod(root + 4, 12), has = SUM[m] + SUM[M] > 1e-6; return has ? SUM[m] > SUM[M] : Boolean(all) && all[m] > all[M]; }
+function hear(tones, tune, low, key, { rich = true, near = -1, all: around = null } = {}) {
   let a = 0, m = 0, l = 0, bass = -1; for (let i = 0; i < 12; i++) { a += tones[i]; m += tune[i]; l += low[i]; if (low[i] > (bass < 0 ? 0 : low[bass] + 1e-6)) bass = i; }
-  const thin = a < 0.2 && m > a, u = thin ? 1 : Math.min(0.12 * a / Math.max(m, 1e-6), 0.12), sum = thin ? m : a + m * u, least = (thin ? m : a) * 0.06; let many = 0, there = 0, home = 0; for (let i = 0; i < 12; i++) { SUM[i] = (thin ? 0 : tones[i]) + tune[i] * u; if ((thin ? tune[i] : tones[i]) > least) { there |= 1 << i; many++; } if (key.pcs.has(i)) home |= 1 << i; }
+  const thin = a < 0.2 && m > a, u = thin ? 1 : Math.min(0.12 * a / Math.max(m, 1e-6), 0.12), sum = thin ? m : a + m * u, least = (thin ? m : a) * 0.06; let many = 0, there = 0, home = 0, wide = 0; for (let i = 0; i < 12; i++) { SUM[i] = (thin ? 0 : tones[i]) + tune[i] * u; if ((thin ? tune[i] : tones[i]) > least) { there |= 1 << i; many++; } if (key.pcs.has(i)) home |= 1 << i; if (belongs(i, key)) wide |= 1 << i; }
   if (!rich && !thin && bass >= 0) there |= 1 << bass; const few = many > 2 && rich && !thin ? 2 : 1; let best = -1, over = false; for (let i = 0; i < ALL.length; i++) {
     const c = ALL[i], held = POP[c.mask & there]; SCORE[i] = -9; if (held < few) continue; const own = bass < 0 || c.mask >> bass & 1, all = (c.mask & there) === c.mask, diatonic = (c.mask & home) === c.mask;
-    if (thin ? c.kind !== '' && c.kind !== 'm' : !rich && (c.size > 3 || c.kind[0] === 's' || c.root !== bass)) continue; if (c.kind === '5' && !all) continue;
+    if (thin ? c.kind !== '' && c.kind !== 'm' : !rich && (c.size > 3 || c.kind[0] === 's' || c.root !== bass)) continue; if ((c.kind === '5' || c.kind === 'aug') && !all) continue; if (c.major && minorOn(c.root, around)) continue;
     let s = 0; for (const pc of c.pcs) s += SUM[pc]; s /= sum;
     const slash = !own && many > 2 && c.size === 3 && all && c.plain; if (slash) s *= sum / Math.max(sum - (thin ? 0 : Math.min(low[bass] / l, 1) * tones[bass]), 1e-6);
-    s = s * 1.6 - 0.6 * (1 - held / c.size) - c.cost + (bass === c.root ? 0.3 : own ? bass === c.fifth ? 0.07 : 0.1 : slash ? home >> bass & 1 ? 0.17 : 0.05 : -0.2) + (diatonic ? 0.06 : thin ? -0.25 : 0) - (many === 1 && c.root !== bass && !thin ? 0.3 : 0);
+    s = s * 1.6 - 0.6 * (1 - held / c.size) - c.cost + (bass === c.root ? 0.3 : own ? bass === c.fifth ? 0.07 : 0.1 : slash ? home >> bass & 1 ? 0.17 : 0.05 : -0.2) + (diatonic ? 0.06 : (c.mask & wide) === c.mask ? 0.05 : thin ? -0.25 : 0) - (many === 1 && c.root !== bass && !thin ? 0.3 : 0);
     if (thin) s += i === near ? 0.4 : LIKELY[(c.root - key.tonic + 12) % 12]; SCORE[i] = s; if (best < 0 || s > SCORE[best]) { best = i; over = slash; }
   }
   const b = ALL[best]; let next = -9; for (let i = 0; i < ALL.length; i++) if (SCORE[i] > next && !(ALL[i].root === b.root && ((ALL[i].mask & b.mask) === b.mask || (ALL[i].mask & b.mask) === ALL[i].mask))) next = SCORE[i];   // the same chord with another note on top is no rival
@@ -77,14 +80,14 @@ function hear(tones, tune, low, key, { rich = true, near = -1 } = {}) {
 
 function barOf({ tones, tune, low, rich, per }, at, key, near) {
   const add = (from, k, n, o) => { o.fill(0); for (let s = k; s < k + n; s++) for (let i = 0; i < 12; i++) o[i] += from[(at + s) * 12 + i]; return o; }, any = (from, k) => { let x = 0; for (let i = 0; i < 12; i++) x += from[(at + k) * 12 + i]; return x; };
-  const loud = Array.from({ length: per }, (_, k) => any(tones, k) > 0.05), out = [], half = per % 2 ? -1 : per / 2;
+  const loud = Array.from({ length: per }, (_, k) => any(tones, k) > 0.05), out = [], half = per % 2 ? -1 : per / 2, whole = add(tones, 0, per, new Float64Array(12)).map((x, i) => { for (let s = 0; s < per; s++) x += tune[(at + s) * 12 + i] * 0.12; return x; });
   if (!loud.includes(true)) {
     const t = add(tune, 0, per, A), sum = t.reduce((a, x) => a + x, 0), kinds = t.filter(x => x > sum * 0.06).length; if (sum < 0.9 || kinds < 2) return [{ k: 0, n: per, i: -1, bass: null, sure: 0, tune: sum > 0.05 }];
     const h = hear(NONE, t, NONE, key, { near }); return [{ k: 0, n: per, i: h.i, bass: ALL[h.i].root, sure: round(Math.min(0.15 + Math.max(h.score - h.next, 0) * 0.3, 0.35)) }];
   }
   const shape = k => { let m = 0; for (let i = 0; i < 12; i++) m |= (tones[(at + k) * 12 + i] > 0.03 ? 1 : 0) << i | (low[(at + k) * 12 + i] > 0.03 ? 4096 : 0) << i; return m; }, even = loud.every((x, k) => x && shape(k) === shape(0));
   const step = even ? per : per > 8 ? 2 : 1, best = [{ s: 0, from: null }]; for (let z = step; z <= per; z = z < per ? Math.min(z + step, per) : per + 1) { best[z] = null; for (let a = 0; a < z; a += step) { if (!best[a]) continue; const l = add(low, a, z - a, C); if (loud[a]) for (let i = 0; i < 12; i++) if (low[(at + a) * 12 + i] > 0) l[i] += 0.5;   // the bass on the first beat of a stretch says most
-      const t = add(tones, a, z - a, A), quiet = !loud.slice(a, z).includes(true), h = quiet ? null : hear(t, add(tune, a, z - a, B), l, key, { rich: rich.subarray(at + a, at + z).includes(1) }), len = (z - a) / per, v = best[a].s + (quiet ? 0.5 * len : h.score * len) - (a === 0 ? 0 : (a === half ? 0.09 : 0.2) + (h && h.many < 2 ? 0.12 : 0)); if (!best[z] || v > best[z].s + 1e-9) best[z] = { s: v, from: a, h }; } }
+      const t = add(tones, a, z - a, A), quiet = !loud.slice(a, z).includes(true), h = quiet ? null : hear(t, add(tune, a, z - a, B), l, key, { rich: rich.subarray(at + a, at + z).includes(1), all: whole }), len = (z - a) / per, v = best[a].s + (quiet ? 0.5 * len : h.score * len) - (a === 0 ? 0 : (a === half ? 0.09 : 0.2) + (h && h.many < 2 ? 0.12 : 0)); if (!best[z] || v > best[z].s + 1e-9) best[z] = { s: v, from: a, h }; } }
   for (let z = per; z > 0; z = best[z].from) { const { from, h } = best[z]; out.unshift(h ? { k: from, n: z - from, i: h.i, bass: h.bass, sure: round(Math.min(Math.max(Math.min(h.score / 1.7, 1) * 0.55 + Math.min(Math.max(h.score - h.next, 0) / 0.35, 1) * 0.45, 0.05), 1) * (h.many < 2 || (h.bass !== ALL[h.i].root && !(ALL[h.i].mask >> h.bass & 1) && !key.pcs.has(h.bass)) ? 0.6 : 1)) } : { k: from, n: z - from, i: -1, bass: null, sure: 0 }); }
   return out;
 }

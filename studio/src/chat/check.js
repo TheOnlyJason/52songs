@@ -1,5 +1,5 @@
 import { index, lengthOf } from '../model.js';
-import { clock, inKey, noteName, parseKey } from '../theory.js';
+import { belongs as inScale, clock, noteName, parseKey } from '../theory.js';
 import { chordAt } from '../brain/harmony.js';
 import { barList, counts, short, sounding, unit } from '../score.js';
 
@@ -10,7 +10,7 @@ const strong = (p, t) => { const c = (t % p.bar) / unit(p), half = counts(p) % 3
 const pc = n => (Math.round(n) % 12 + 12) % 12;
 /** The key of a place, not the one at the head of the song: a last chorus a semitone higher is in a key of its own. beat -> the pitch classes that belong there */
 function scales(p) {
-  const key = parseKey(p.key), head = new Set([...Array(12).keys()].filter(n => inKey(n + 60, key)).map(n => pc(n + 60))); if (/minor/i.test(p.key)) head.add(pc(key.tonic + 11)); const own = p.sections.map(s => {
+  const key = parseKey(p.key), head = new Set([...Array(12).keys()].filter(n => inScale(n, key))); const own = p.sections.map(s => {
     const len = Array(12).fill(0); for (const t of p.tracks) if (t.kind === 'notes' && !t.mute) for (const h of sounding(p, t.id, s.t, s.t + s.len)) len[pc(h.n)] += Math.min(h.m.l, p.bar); const all = len.reduce((a, b) => a + b, 0); if (!all) return head;
     const share = k => len.reduce((n, l, i) => n + (head.has(pc(i - k)) ? l : 0), 0) / all, best = [...Array(12).keys()].sort((a, b) => share(b) - share(a) || a - b)[0]; return best && share(0) < 0.85 && share(best) >= 0.88 && share(best) > share(0) + 0.1 ? new Set([...head].map(n => pc(n + best))) : head;
   }); return beat => { const i = p.sections.findLastIndex(s => s.t <= beat + EPS); return i < 0 ? head : own[i]; };
