@@ -3,12 +3,13 @@ import { graft, grafted, redone, heard, hunks, mixed, spotFor } from './diff.js'
 import { freeze, opened, shelf, thaw } from './keep.js';
 import { bar } from './bar.js';
 import { marks } from './marks.js';
+import { notes, toDifference } from './notes.js';
 import { Compare } from './compare.js';
 import { panel } from './list.js';
 import { Directions } from './directions.js';
 
 const LONGEST = 60;
-const meets = (a, b) => a.kind === 'notes' ? b.kind === 'notes' && a.track === b.track && a.places.some(([x, y]) => b.places.some(([u, v]) => x < v && u < y)) : a.id === b.id;
+const meets = (a, b) => a.kind === 'notes' ? b.kind === 'notes' && a.track === b.track && (a.row === undefined || b.row === undefined || a.row === b.row) && a.places.some(([x, y]) => b.places.some(([u, v]) => x < v && u < y)) : a.id === b.id;
 const lineOf = (project, past = []) => ({ project, past, future: [], depth: past.length });
 
 export class Takes {
@@ -92,9 +93,15 @@ export class Takes {
     return (p.sections.find(s => s.hook && in_(s)) || p.sections.find(in_))?.t ?? Math.floor(Math.min(...own.map(c => c.t)) / p.bar + 1e-3) * p.bar;
   }
   hear(id) {
-    this.compare.stop(); const t = this.open, { app } = this, h = t && this.pieces().find(x => x.id === id); if (!h) return; if (app.readOnly) app.set({ side: 'mine' }); if (app.state.mode !== 'song') app.set({ mode: 'song' }); const p = app.project, at = this.placeOf(h) ?? this.spotOf(h, p), S = app.state; app.views.song?.reveal(at, Math.min(at + p.bar * 4, p.length)); const c = h.track && (app.index.lanes.get(h.track) || []).find(c => c.t + c.len > at + 1e-3); if (c && S.clip !== c.id) app.set({ clip: c.id, pattern: c.p, notes: new Set() });
+    const at = this.go(id), { app } = this, S = app.state; if (at === null) return;
     const go = () => app.player.play(at).catch(() => {}); if (S.looping && S.loop && (at < S.loop[0] - 1e-3 || at >= S.loop[1] - 1e-3)) { app.do.song.to(at, true); if (!app.player.playing) go(); } else go();
   }
+  /** the part on the screen, its instrument in the editor: where it begins, or null */
+  go(id) {
+    this.compare.stop(); const t = this.open, { app } = this, h = t && this.pieces().find(x => x.id === id); if (!h) return null; if (app.readOnly) app.set({ side: 'mine' }); if (app.state.mode !== 'song') app.set({ mode: 'song' }); const p = app.project, at = this.placeOf(h) ?? this.spotOf(h, p), S = app.state; this.at = id; app.views.song?.reveal(at, Math.min(at + p.bar * 4, p.length)); const c = h.track && (app.index.lanes.get(h.track) || []).find(c => c.t + c.len > at + 1e-3); if (c && S.clip !== c.id) app.set({ clip: c.id, pattern: c.p, notes: new Set() });
+    if (!app.player.playing) app.player.seek(at); app.announce(h.text); this.tell(); requestAnimationFrame(() => toDifference(app, this)); return at;
+  }
+  step(d) { const l = this.pieces(); if (!l.length) return; const k = l.findIndex(h => h.id === this.at); this.go(l[k < 0 ? d > 0 ? 0 : l.length - 1 : (k + d + l.length) % l.length].id); }
 
   keep() { const t = this.open; this.settle(t && t.off[t.last].size && M.same(t.shown === t.last ? this.app.model.project : t.lines[t.last + 1].project, t.lines[0].project) ? 'back' : 'kept'); }   // every piece off: nothing is kept
   takeBack() { this.settle('back'); }
@@ -173,7 +180,7 @@ export class Takes {
   revive(row) { const { projects, ...t } = thaw(row), step = { project: projects[0], label: t.title, take: t.id }; return { ...t, off: t.versions.map((_, i) => new Set(Array.isArray(t.off?.[i]) ? t.off[i] : [])), lines: projects.map((p, i) => lineOf(p, i ? [step] : [])) }; }
 }
 export function install(app) {
-  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); panel(app, t); app.shell?.helps.set('Take Diff', touch => `What a tool changes is shown in a bar above the song. Before and After switch while it plays${touch ? '' : ', or press B'}. Compare plays both in turn. The change is in the song already and stays if you just go on. What changed shows its parts and lets you keep only some of them. Changes, at the right, lists everything from before. There you can also try another direction: a second version of the whole song, and take any section from one into the other.`);
+  const t = app.takes = new Takes(app); bar(app, t); marks(app, t); notes(app, t); panel(app, t); app.shell?.helps.set('Take Diff', touch => `What a tool changes is shown in a bar above the song. Before and After switch while it plays${touch ? '' : ', or press B'}. "Play before, then after" plays both in turn. The change is in the song already and stays if you just go on. What changed shows its parts and lets you keep only some of them: a press on a line leads there${touch ? '' : ', C leads to the next one'}. In the notes, what is gone has a dashed outline: ${touch ? 'tap' : 'click'} it and it is back. What has changed can go back to how it was in the menu of the note. Changes, at the right, lists everything from before. There you can also try another direction: a second version of the whole song, and take any section from one into the other.`);
   app.adds.more.push(() => t.directions.two ? [] : [{ label: 'Try another direction', run: () => { t.directions.start(); } }]);
-  app.keys.push(e => { if (e.altKey) return false; const mod = e.ctrlKey || e.metaKey; if (!t.open) { if (!t.directions.two || mod || e.shiftKey || e.key.toLowerCase() !== 'b') return false; if (!e.repeat) t.directions.toggle(); return true; } if (!mod && e.key.toLowerCase() === 'b') { if (!e.repeat) { if (e.shiftKey) t.compare.toggle(); else t.toggle(); } return true; } if (mod && e.key === 'Enter') { t.keep(); return true; } if (mod && e.key === 'Backspace') { t.takeBack(); return true; } return false; });
+  app.keys.push(e => { if (e.altKey) return false; const mod = e.ctrlKey || e.metaKey; if (!t.open) { if (!t.directions.two || mod || e.shiftKey || e.key.toLowerCase() !== 'b') return false; if (!e.repeat) t.directions.toggle(); return true; } if (!mod && e.key.toLowerCase() === 'b') { if (!e.repeat) { if (e.shiftKey) t.compare.toggle(); else t.toggle(); } return true; } if (!mod && e.key.toLowerCase() === 'c') { if (t.open.shown >= 0) t.step(e.shiftKey ? -1 : 1); return true; } if (mod && e.key === 'Enter') { t.keep(); return true; } if (mod && e.key === 'Backspace') { t.takeBack(); return true; } return false; });
 }
