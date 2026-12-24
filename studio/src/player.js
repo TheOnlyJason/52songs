@@ -227,13 +227,13 @@ export class Player {
   }
   let(h) { const e = this.engine; for (const a of h?.ends || []) this.fingers.delete(a.i.key); if (!h || h.s !== this.session || !e) return; const now = e.now(); let last = now; for (const { id, t, rel } of h.on) { const at = Math.max(now, t + SOON); e.send([['/n_set', id, 'amp_slide', rel, 'amp', 0]], at); e.send([['/n_free', id]], at + rel + 0.05); last = Math.max(last, at + rel); } for (const a of h.ends) for (const [dt, m] of perform(a, h.s)) if (m.length) e.send(m, last + 1.5 + dt); if (!this.playing) this.idle(); }
 
-  /** play one note as this block would: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */
+  /** play one note as this block would, or several together: {n, l, x, b, v} in the loop's own pitch; short, for feedback while editing */
   async audition(clip, note, track) {
-    const p = this.project, max = (note.s ? 3 : 1.1) * p.bpm / 60, asleep = this.status !== 'ready' || this.ctx.state !== 'running'; const t = Date.now();
+    const l = [note].flat(), p = this.project, max = (l[0].s ? 3 : 1.1) * p.bpm / 60, asleep = this.status !== 'ready' || this.ctx.state !== 'running'; const t = Date.now();
     try { await this.wake(); await this.resuming; if (!this.engine.ready(p)) await this.engine.prepare(p); if (this.live !== p && this.project === p) this.take(); } catch { return; } if (asleep && Date.now() - t > 1500) return;
-    if (!this.session) return; const e = this.engine, when = e.now() + 0.02, { comp, at } = this.single(clip, { ...note, l: Math.min(note.l || 0.5, max) }, track), s = this.session;
+    if (!this.session) return; const e = this.engine, when = e.now() + 0.02, s = this.session;
     for (const [id, t] of this.heard) e.send([['/n_set', id, 'amp_slide', 0.03, 'amp', 0]], Math.max(when, t + SOON)); this.heard = [];   // the taste before this one ends here: a note pulled over many rows would pile up to a cluster
-    for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { const t = when + (a.t - at) * comp.spb + dt; for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push([x[2], t]); e.send(m, t); }
+    for (const own of l) { const { comp, at } = this.single(clip, { ...own, l: Math.min(own.l || 0.5, max) }, track); for (const a of acts(comp)) for (const [dt, m] of perform(a, s)) if (m.length) { const t = when + (a.t - at) * comp.spb + dt; for (const x of m) if (x[0] === '/s_new' && !/-fx_/.test(x[1])) this.heard.push([x[2], t]); e.send(m, t); } }
     if (!this.playing) this.idle();
   }
 
