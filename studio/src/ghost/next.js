@@ -8,7 +8,7 @@ import { arranged } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
 import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
-import { sounding } from '../score.js';
+import { linesOf, sounding } from '../score.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
 import { HARMONIC, TUNE, addAnswer, addPart, harmonize, keyFor, openings, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
 import { filled, kit, level } from './drums.js';
@@ -165,8 +165,10 @@ function noticed(p, outstanding) {
     let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
 }
 // Runs after every edit: nothing is worked out before make() is called.
-export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false } = {}) {
+export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false, words = false } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims, sung, keyed }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
   const H = own && hookOf(p), bareHook = H && !H.why && !(H.track && sounding(p, H.track, H.from, H.from + H.bars * p.bar).length) ? { id: 'tunes', text: `${bare(H.spans[0])} has no tune yet. Hear five`, button: 'Show' } : null;
-  return [bareHook, ...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
+  // words go over a tune that is there; a recording has its own
+  const wordless = words && own && !bareHook && H?.track && !p.tracks.some(t => t.kind === 'audio') && !linesOf(p).length ? { id: 'words', text: 'Your song has no words yet: write some', button: 'Write' } : null;
+  return [bareHook, wordless, ...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }
