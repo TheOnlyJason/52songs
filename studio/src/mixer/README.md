@@ -29,6 +29,8 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - "Part of the sound" are the effects a loop was composed with (`track.fx`, `project.master`). One slider for each kind sets their `mix` (`setBuilt`), so they stay in the Sonic Pi export, too.
 - "Own channel for one sound" makes a drum an instrument of its own (`apart.js`). Kit and drum together sound as before; a distortion shared by the whole kit is the exception, since each now has its own.
 
+- Several channels: `many` holds the chosen ones, `chosen(id)` says what an action on this channel is meant for. Pulling, the wheel and the arrow keys keep the distances between their faders (`from`: the levels when the pull began); a typed level is the same for all. While several are chosen, `several.js` shows only what acts on all. Nothing of this is in the song.
+
 ## Volume curves and fades
 
 `lines.js` is pure: curves, fades of blocks and what both come to. `curves.js` draws and edits them on the timeline (a layer of `view.js`). `op.js` has the operation `fade`.
