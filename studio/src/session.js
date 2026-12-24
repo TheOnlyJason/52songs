@@ -98,7 +98,7 @@ export class Session {
   open(levels = {}) {
     const m = [], root = this.root = this.node(), mix = this.node(), songBus = this.songBus = this.bus(), shared = this.alloc.out !== undefined, outBus = this.outBus = shared ? this.alloc.out : this.bus();
     m.push(['/g_new', root, HEAD, 0], ['/g_new', mix, 3, root]);
-    m.push(['/s_new', 'sonic-pi-basic_mixer', this.mixer = this.node(), HEAD, mix, 'in_bus', songBus, 'out_bus', outBus, 'amp', LEVEL * (this.project.mix?.vol ?? 1)]);
+    m.push(['/s_new', 'sonic-pi-basic_mixer', this.mixer = this.node(), HEAD, mix, 'in_bus', songBus, 'out_bus', outBus, 'amp', LEVEL * (this.loud ?? 1) * (this.project.mix?.vol ?? 1)]);
     if (!shared) m.push(['/s_new', 'sonic-pi-mixer', this.node(), TAIL, mix, 'in_bus', outBus]);
     this.mix = mix; this.now = 0; let into = songBus; const own = this.project.mix || {}, slots = this.mixSlots, n = this.project.master.length, c = this.mixChain = { units: [], strip: null, nodes: [], buses: [] };   // settings for the whole mix: effects, then a channel, before the song's level
     if (this.shaped(own, 'mix')) { const b = this.bus(c.buses); m.push(['/s_new', 'studio_strip', c.strip = this.node(), HEAD, mix, 'in_bus', b, 'out_bus', into, 'amp', 1, ...flat({ ...(c.dressed = stripArgs(this.mixNow)), ...this.line('mix') })]); into = b; } else if (slots.length > n) { const b = this.bus(c.buses); m.push(['/s_new', 'sonic-pi-basic_mixer', c.end = this.node(), HEAD, mix, 'in_bus', b, 'out_bus', into, 'amp', 1, 'amp_slide', 0.03]); into = b; }

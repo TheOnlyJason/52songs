@@ -1,0 +1,8 @@
+// a pop beat becomes a song by thumb: tile, Build, Keep. The song is kept for the next scripts
+const { phone } = require('./lib.cjs'), fs = require('fs');
+(async () => {
+  const t = await phone({}), { page } = t; await t.wait(700); await t.tap('#desk-start [data-style=pop]'); const a = await t.until(() => watch.sounds() && /^o/.test(studio.state.week)); console.log('sound after', Math.round(a), 'ms'); await t.wait(4000);
+  await t.ev(() => { window.was = studio.project; }); await t.tap(page.locator('.next button:visible', { hasText: 'Build' }).first()); console.log('built after', Math.round(await t.until(() => studio.project !== was && studio.project.sections.length > 3, 20000)), 'ms'); await t.wait(1500); await t.shot('15-1-built'); console.log(JSON.stringify(await t.ev(() => ({ playing: studio.player.playing, pos: studio.player.position / 4 + 1, panel: studio.state.panel, say: document.querySelector('#say.on')?.textContent, sections: studio.project.sections.map(s => `${s.name}@${s.t / 4 + 1}`), sec: studio.project.length * 60 / studio.project.bpm }))));
+  await t.tap(page.locator('.takes-bar button:visible', { hasText: /^Keep/ }).first()); await t.wait(800); await t.shot('15-2-kept'); await t.tap('#tabs [data-v=song]'); await t.wait(700); await t.shot('15-3-song'); console.log('taps', await t.taps(), JSON.stringify(await t.ev(() => watch.ys)));
+  fs.writeFileSync(__dirname + '/pop.json', await t.ev(async () => { const M = await import('./model.js'); return JSON.stringify(M.pack(studio.project)); })); console.log('errors', t.errors); await t.close();
+})().catch(e => { console.log('FAIL', e.stack); process.exit(1); });

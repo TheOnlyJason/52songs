@@ -1,0 +1,6 @@
+// which letter plays which note: Play, and Live Jam
+const { run, at, withClaude } = require('./kit.cjs');
+run({ init: withClaude }, async (t, page) => {
+  await t.newSong('trap'); await page.keyboard.press('Space'); await page.waitForTimeout(300); await page.evaluate(() => { const c = studio.index.lanes.get('lead')[0]; studio.select([c.id], c.id); }); await page.locator('#rail [data-v=play]').click(); await page.waitForFunction(() => studio.player.status === 'ready' && studio.player.hint === 'interactive', null, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(800);
+  const r = await page.evaluate(async () => { const v = studio.player, out = {}; let got = null; const was = v.press; v.press = (c, n, tr) => { got = n.n ?? n; return was.call(v, c, n, tr); }; for (const code of ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyQ', 'KeyW', 'KeyA', 'KeyK']) { got = null; const e = { code, key: code.slice(3).toLowerCase(), bubbles: true, cancelable: true }; document.body.dispatchEvent(new KeyboardEvent('keydown', e)); await new Promise(ok => setTimeout(ok, 120)); document.body.dispatchEvent(new KeyboardEvent('keyup', e)); out[code.slice(3)] = got; } return out; }); console.log('Play:', JSON.stringify(r));
+});
