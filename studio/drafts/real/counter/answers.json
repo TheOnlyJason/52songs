@@ -1,0 +1,65 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "find_sounds",
+    "input": {
+     "text": "warm lead for a counter melody: strings, french horn, saxophone or flute"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "find_sounds",
+    "input": {
+     "text": "strings"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A violin answers the tune in the last chorus",
+     "ops": [
+      {
+       "op": "add_track",
+       "name": "Violin",
+       "sound": "real-violin"
+      },
+      {
+       "op": "write",
+       "track": "Violin",
+       "notes": "62,70: 3 Ab4 .5, 3.5 Db5 .5, 4 F5 1\n64,72: 3.5 F5 .5, 4 Db5 .5, 4.5 Bb4 .5\n66,74: 3.5 F5 .5, 4 Eb5 .5, 4.5 Db5 .5\n68: 3.5 Db5 .5, 4 F5 .5, 4.5 Ab5 .5\n76: 2 Db5 .5, 2.5 Bb4 .5, 3 Db5 2"
+      },
+      {
+       "op": "write",
+       "track": "Second tune",
+       "notes": "62,70: 1.5 Db5 1.5 70%\n64: 1.5 Db5 1 70%, 2.5 Bb4 1 70%\n66,74: 1.5 F5 2 70%\n68: 1 Db5 1 70%\n72: 1.5 F5 1.5 70%"
+      },
+      {
+       "op": "effect",
+       "tracks": [
+        "Violin"
+       ],
+       "fx": "reverb",
+       "amount": 22
+      }
+     ],
+     "answer": "In Chorus 3 a violin now answers the tune in every second bar, from bar 62 to 76, stepping into the space where the tune holds or rests. I took out the second tune's little echo notes in bars 62 to 74 so the two do not talk over each other; its longer notes are still there.\nNext: Make the violin louder | Let the violin play under the busy bars too | The same in Chorus 2"
+    }
+   }
+  ]
+ },
+ {
+  "text": "In Chorus 3 a violin now answers the tune in every second bar, from bar 62 to 76, stepping into the space where the tune holds or rests. I took out the second tune's little echo notes in bars 62 to 74 so the two do not talk over each other; its longer notes are still there.\nNext: Make the violin louder | Let the violin play under the busy bars too | The same in Chorus 2",
+  "calls": []
+ }
+]

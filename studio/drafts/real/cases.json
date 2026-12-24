@@ -1,0 +1,65 @@
+{
+ "festival": {
+  "song": "built:trap",
+  "wish": "make the hook hit like a festival"
+ },
+ "dislike": {
+  "song": "built:pop",
+  "before": "const at = studio.project.sections.findIndex(s => s.name === \"Verse 2\"); studio.views.song.sectionMenu(at).find(i => i?.label === 'Ask Claude about this').run();",
+  "wish": "I don't like this section, make it different"
+ },
+ "empty": {
+  "song": "built:rnb",
+  "wish": "can you see why the second verse isn't working? it feels empty"
+ },
+ "offnote": {
+  "song": "built:pop",
+  "before": "const x = studio.index, s = studio.project.sections.find(s => s.hook), t = studio.project.tracks.find(t => t.role === 'lead' || /melody/i.test(t.name)), c = x.lanes.get(t.id).find(c => c.t >= s.t - 1e-6 && !c.mute), q = x.pats.get(c.p), n = [...q.notes].sort((a, b) => b.l - a.l)[1]; window.planted = [t.name, s.name, n.t, n.n]; studio.edit('a note', p => M.setNotes(p, q.id, q.notes.map(k => k === n ? { ...k, n: k.n + 1 } : k)));",
+  "wish": "something sounds off in the chorus, can you find it and fix it?"
+ },
+ "buried": {
+  "song": "built:rnb",
+  "before": "const lead = studio.project.tracks.find(t => t.role === 'lead' || /melody/i.test(t.name)), pads = studio.project.tracks.filter(t => /pad|keys|chords|piano|guitar/i.test(`${t.role} ${t.name}`) && t !== lead); studio.edit('levels', p => M.setTrack(p, lead.id, { vol: (lead.vol ?? 1) * 0.35 })); for (const k of pads.slice(0, 2)) studio.edit('levels', p => M.setTrack(p, k.id, { vol: (k.vol ?? 1) * 1.8 }));",
+  "wish": "I can't really hear the melody in the hook, can you see why?"
+ },
+ "sadder": {
+  "song": "built:folk",
+  "wish": "make the second verse sadder"
+ },
+ "counter": {
+  "song": "built:pop",
+  "wish": "add a counter melody in the last chorus that answers the tune"
+ },
+ "taxi": {
+  "song": "built:house",
+  "wish": "make it darker and slower, like 3am in a taxi"
+ },
+ "bridge": {
+  "song": "built:pop",
+  "wish": "change the chords in the bridge so it goes somewhere unexpected"
+ },
+ "drummer": {
+  "song": "built:boombap",
+  "wish": "make the drums feel like a real drummer, not a machine"
+ },
+ "brother": {
+  "song": "built:folk",
+  "wish": "write words for the first verse about my little brother moving out"
+ },
+ "short": {
+  "song": "built:pop",
+  "wish": "make it two minutes long and end on the chorus"
+ },
+ "bass": {
+  "song": "style:rnb",
+  "wish": "write a bass line that grooves more"
+ },
+ "lullaby": {
+  "song": "12",
+  "wish": "it's pretty, but it gets boring by the second verse. do something about it"
+ },
+ "bigger": {
+  "song": "01",
+  "wish": "what would make this a bigger hit? do the most important thing"
+ }
+}

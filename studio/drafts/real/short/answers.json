@@ -1,0 +1,28 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Two minutes, ending on the last chorus",
+     "ops": [
+      {
+       "op": "remove_section",
+       "section": "Outro"
+      },
+      {
+       "op": "remove_section",
+       "section": "Bridge"
+      },
+      {
+       "op": "remove_bars",
+       "bars": "5-12"
+      }
+     ],
+     "answer": "The song is now 60 bars, about 2:02, and finishes on the held last chord of Chorus 3. I took out the Outro, the Bridge and the first half of Verse 1, so the first hook also arrives about 16 seconds sooner while all three choruses stay whole.\nNext: Give the ending a final crash | Bring the Bridge back and cut Verse 2 instead | Make it exactly two minutes"
+    }
+   }
+  ]
+ }
+]

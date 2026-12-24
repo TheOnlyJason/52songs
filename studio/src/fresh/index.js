@@ -33,9 +33,9 @@ const DRY = /^(?!.*(Kick|Stomp|[Ss]nare|Clap|Snap|stick)).*$/, cut = (own, now) 
 const ramp = (rows, roll, pat) => Object.fromEntries(Object.entries(rows).map(([row, t]) => { const own = pat?.[row] && DRY.test(row) && /[xo]/.test(pat[row]) ? pat[row].replace(/[rt]/g, 'x').split('|') : null; return [row, t.split('|').map((b, i) => !/[xXo]/.test(b) ? b : own && !/XX|xx$/.test(b) ? cut(own[i % own.length], b) : pick(roll, RAMPS[b] || [b])).join('|')]; }));
 
 const barText = (notes, i, bar = 4) => { const l = notes.filter(m => m.t >= i * bar - 1e-6 && m.t < (i + 1) * bar - 1e-6), out = []; let t = 0; for (const m of l) { const from = r2(m.t - i * bar); if (from > t + 1e-6) out.push(`-:${r2(from - t)}`); const len = r2(Math.min(m.l, bar - from)); out.push(`${named(m.n)}${(m.v ?? 1) < 0.85 ? '\'' : (m.v ?? 1) > 1.1 ? '!' : ''}:${len}`); t = r2(from + len); } if (t < bar - 1e-6) out.push(`-:${r2(bar - t)}`); return out.join(' '); };
-const textOf = (notes, bars) => Array.from({ length: bars }, (_, i) => barText(notes, i)).join(' | ');
+export const textOf = (notes, bars) => Array.from({ length: bars }, (_, i) => barText(notes, i)).join(' | ');
 const spans = text => timeline(text).map(c => ({ at: c.at, len: c.len, root: c.chord.root, pcs: c.chord.pcs, steps: c.chord.steps }));
-const loud = notes => { const top = Math.max(...notes.map(m => m.n)); return notes.map((m, i) => ({ ...m, v: m.n === top || m.top ? 1.15 : m.t % 1 && m.l <= 0.5 && i ? 0.7 : 1 })); };
+export const loud = notes => { const top = Math.max(...notes.map(m => m.n)); return notes.map((m, i) => ({ ...m, v: m.n === top || m.top ? 1.15 : m.t % 1 && m.l <= 0.5 && i ? 0.7 : 1 })); };
 
 function tunes(style, by, seed, rows, bpm, write) {
   const key = parseKey(style.key), low = 60, mid = 72 + (by > 1 ? -1 : by < -1 ? 1 : 0), H = spans(rows.chords), E = spans(`${rows.chords.split(' | ').slice(0, 6).join(' | ')} | ${rows.end}`), V = spans(rows.verse), P = spans(rows.pre), B = spans(rows.bridge), give = o => { let best = null; for (let i = 0; i < (o.part === 'hook' ? 12 : 7); i++) { const notes = write({ key, bar: 4, bars: 8, bpm, style: style.id, ...o, figure: seed, seed: seedFor(o.seed, `${i}`) }); if (!notes) continue; const c = against(o.part, notes) + (reminds(notes) ? 9 : 0); if (!best || c < best.c) best = { notes, c }; } return best?.notes; };

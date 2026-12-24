@@ -1,0 +1,22 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse words about your brother moving out",
+     "ops": [
+      {
+       "op": "words",
+       "track": "Melody",
+       "bars": "9-16",
+       "text": "Box-es in the hall-way and your blue bike / I still hear you ask-ing for a ride / Mum keeps fold-ing tow-els that you won't need / Dad pre-tends he's bus-y out-side"
+      }
+     ],
+     "answer": "The verse in bars 9 to 16 now has words on your melody: \"Boxes in the hallway and your blue bike / I still hear you asking for a ride / Mum keeps folding towels that you won't need / Dad pretends he's busy outside\". I kept it to small things at home so the feeling comes through without saying it outright, and the tune itself is unchanged. The bike and the other details are made up, so tell me what was really his.\nNext: Put his name in it | Make it warmer and less sad | Now write the chorus words"
+    }
+   }
+  ]
+ }
+]
