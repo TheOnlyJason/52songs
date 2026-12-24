@@ -2,10 +2,10 @@ import { facts } from '../brain/facts.js';
 import { addPart } from '../ghost/compose.js';
 import { index, isOwn, removeClips, removeTrack, round, splitClips } from '../model.js';
 import { sounding } from '../score.js';
-import { EVEN, agreeing, yielding } from './dress.js';
+import { EVEN, agreeing, played, yielding } from './dress.js';
 
 // dB: the finished weeks are mixed louder than what is made here (measured on the choruses of weeks 1 and 12)
-const FINISHED = 2.8;
+const FINISHED = 3.8;
 const EPS = 1e-3, BAND = new Set(['drums', 'perc', 'bass', 'chords', 'keys', 'pad', 'arp']), PARTS = ['drums', 'chords', 'bass', 'pad'], AS = { perc: 'drums', keys: 'chords', arp: 'chords' };
 const bandOf = p => { const F = facts(p); return p.tracks.filter(t => t.kind !== 'audio' && BAND.has(F.tracks.find(f => f.id === t.id)?.part)).map(t => ({ id: t.id, part: F.tracks.find(f => f.id === t.id).part })); };
 const plays = (p, id, a, z) => sounding(p, id, a, z).some(m => m.t >= a - EPS);
@@ -39,7 +39,7 @@ export function restyle(p, which, look) {
     for (const [part, id] of added) { const to = home.get(part); if (!to) { home.set(part, id); continue; } r = { ...r, patterns: r.patterns.map(x => x.track === id ? { ...x, track: to } : x) }; r = removeTrack(r, id); } q = r;
   }
   if (q === p) return null; if (which.length > 1) { const starts = new Map(q.clips.map(c => [c.p, c.t - (c.off || 0)])), tunes = F.tracks.filter(t => ['lead', 'vocal'].includes(t.part) && t.kind === 'notes' && !t.mute).flatMap(t => sounding(p, t.id)).map(m => ({ t: m.t, n: m.n, l: m.m.l })); q = agreeing(q, { notes: tunes }, new Set([...home].filter(([part]) => part !== 'drums').map(([, id]) => id)), id => starts.get(id) ?? 0); }
-  if (which.length === p.sections.length) { q = { ...q, genre: look.genre }; for (const id of ids) if (!index(q).lanes.get(id).length) q = removeTrack(q, id); } return { ...q, tracks: q.tracks.map(t => { const { mute, ...rest } = t; return mute ? t : rest; }) };
+  if (which.length === p.sections.length) { q = { ...q, genre: look.genre }; if (q.feel) q = played(q, look); for (const id of ids) if (!index(q).lanes.get(id).length) q = removeTrack(q, id); } return { ...q, tracks: q.tracks.map(t => { const { mute, ...rest } = t; return mute ? t : rest; }) };
 }
 /** yielding() and agreeing() read loops that begin where the section does */
 function settled(p, tune, band, a, z) {
