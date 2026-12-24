@@ -19,6 +19,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `shelf.js` | the instruments of the person's other songs, and the favourites |
 | `folder/` | the person's sample folder: `source.js` ways to a folder, `words.js` what paths say, `pcm.js` WAV as numbers, `worker.js` measures, `memory.js` what is known on the next visit, `loops.js` a loop as the song would have it, `folder.js` the whole |
 | `measure-worker.js` | measures the song's own instruments beside the page |
+| `says.js` | words people use that the library does not ("3am", "heavenly", "massive") and what they mean there |
 | `panel.js` | the panel |
 
 | test in `studio/test/tools/` | |
@@ -67,6 +68,14 @@ A file is read by the browser, cut at its silence, measured like the library and
 The export of all files has it under `sounds/`. Added again, such a file keeps its bytes and so its name when the open song is made with it (`addFiles`, `lacking`).
 Its player counts in seconds: `compile.js` holds it for as long as the note is. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
 A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
+
+## Long wishes
+
+A wish of many words seldom fits one sound altogether. Sounds that miss something come behind those that do not (`near` in `find()`), unless a wish compares ("darker than this") or rules something out ("no reverb").
+Words of `says.js` help a sound and rule none out. What is listed after a colon is what is wanted: "a lead for a counter melody: strings or flute".
+`test/tools/sounds-wishes.json` has 40 wishes with what should come first, written down before they were tried: 20 the search was improved with (`tuned`), 20 it was only checked with (`held`).
+First sound right: 16 of 20 before, 19 after (`tuned`); 15 before, 19 after (`held`). Among the first three: 34 and 36 of 60 before, 49 and 49 after. What is right is one judgement by names and descriptions; nobody listened.
+Whoever changes the search with the `held` ones in view should write new ones.
 
 ## The sample folder
 
