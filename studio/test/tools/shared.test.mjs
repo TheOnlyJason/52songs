@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import * as M from '../../src/model.js'; import { compile } from '../../src/compile.js'; import { STYLES, build } from '../../src/rack/styles.js'; import { bare, opened, pathOf, played, sealed } from '../../src/shared.js';
+import * as M from '../../src/model.js'; import { compile } from '../../src/compile.js'; import { STYLES, build } from '../../src/rack/styles.js'; import { addressOf, bare, keyIn, newKey, opened, pathOf, played, sealed } from '../../src/shared.js';
 
 const songs = [...['01', '12'].map(w => [w, M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))))]), ...STYLES.map(s => [s.id, M.prepare(build({ style: s.id }))])], heard = p => JSON.stringify(compile(p).notes.map(n => [n.t, n.end, n.layers]));
 const sung = (p, src, dur, name, t, more) => { const r = M.addAudio(p, { src, dur, channels: 1, name, t }), q = Array.isArray(r) ? r[0] : r, at = q.clips.findIndex(c => !p.clips.some(o => o.id === c.id)); return M.prepare({ ...q, clips: q.clips.map((c, i) => i === at ? { ...c, ...more } : c) }); };
@@ -11,6 +11,7 @@ test('what is not the song stays at home', () => {
   const s = played(q); assert.deepEqual([...s.keys()], ['own:aaaa']); const { spans, cut } = s.get('own:aaaa'); assert.ok(cut); assert.equal(spans.length, 1); assert.ok(Math.abs(spans[0][0] - 6.95) < 0.02 && Math.abs(spans[0][1] - 10.05) < 0.02, String(spans));
   const all = sung(W1, 'own:cccc', 5, 'x', 4, {}); assert.ok(!played(bare(all)).get('own:cccc').cut, 'a recording that plays from end to end goes as it is');
 });
-test('only the id of the song opens the box, and the name of the box tells nothing', async () => {
-  const box = await sealed('omy1tn3shud', { title: 'Rain' }), path = await pathOf('omy1tn3shud'); assert.match(path, /^shared\/[0-9a-f]{32}$/); assert.notEqual(path, await pathOf('omy1tn3shue')); assert.deepEqual(await opened('omy1tn3shud', box), { title: 'Rain' }); await assert.rejects(opened('omy1tn3shue', box)); assert.ok(!JSON.stringify(box).includes('Rain'));
+test('only the key in the link opens the box, and the name of the box tells nothing', async () => {
+  const key = newKey(), other = newKey(), box = await sealed(key, { title: 'Rain' }), path = await pathOf(key); assert.match(key, /^[0-9a-f]{32}$/); assert.notEqual(key, other); assert.equal(keyIn(addressOf(key)), key); assert.equal(keyIn(addressOf(key).toUpperCase().replace('#LINK', '#link')), key); assert.equal(keyIn('#song-omy1tn3shud'), null);
+  assert.match(path, /^shared\/[0-9a-f]{32}$/); assert.ok(!path.includes(key)); assert.notEqual(path, await pathOf(other)); assert.deepEqual(await opened(key, box), { title: 'Rain' }); await assert.rejects(opened(other, box)); assert.ok(!JSON.stringify(box).includes('Rain'));
 });

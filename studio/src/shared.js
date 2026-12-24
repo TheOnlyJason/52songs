@@ -3,20 +3,22 @@ import { compile } from './compile.js';
 
 /*
  * What a link gives away: studio/README.md, "A link gives one song".
- * Whoever may read shared/ may also list it, so names and content there are worked out from the song's id, which only the link holds. The many rounds make trying ids out expensive
+ * Whoever may read shared/ may also list it, so the name and the content of a copy come from bytes that stand in the link alone. Not from the song's id: that is a time, and can be tried out
  */
-const SALT = '52songs shared', ROUNDS = 200000, enc = new TextEncoder(), keys = new Map();
-const lock = week => { if (!keys.has(week)) keys.set(week, (async () => {
-  const from = await crypto.subtle.importKey('raw', enc.encode(week), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(SALT), iterations: ROUNDS }, from, 512));
-  return { path: `shared/${[...bits.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('')}`, key: await crypto.subtle.importKey('raw', bits.slice(32), 'AES-GCM', false, ['encrypt', 'decrypt']) };
-})()); return keys.get(week); };
+const enc = new TextEncoder(), keys = new Map(), hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+/** letters and digits only: no messenger cuts them off or makes something else of them */
+export const newKey = () => hex(crypto.getRandomValues(new Uint8Array(16))), addressOf = key => `#link-${key}`, keyIn = hash => /^#link-([0-9a-f]{32})$/i.exec(hash)?.[1].toLowerCase() || null;
+const lock = secret => { if (!keys.has(secret)) keys.set(secret, (async () => {
+  const from = await crypto.subtle.importKey('raw', enc.encode(secret), 'HKDF', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('52songs shared') }, from, 384));
+  return { path: `shared/${hex(bits.slice(0, 16))}`, key: await crypto.subtle.importKey('raw', bits.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
+})()); return keys.get(secret); };
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 const text = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); }, raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-export const pathOf = async week => (await lock(week)).path;
-export async function sealed(week, what) {
-  const { key } = await lock(week), iv = crypto.getRandomValues(new Uint8Array(12)), small = await through(enc.encode(JSON.stringify(what)), new CompressionStream('gzip')), box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, small)); return { v: 1, iv: text(iv), box: text(box) };
+export const pathOf = async secret => (await lock(secret)).path;
+export async function sealed(secret, what) {
+  const { key } = await lock(secret), iv = crypto.getRandomValues(new Uint8Array(12)), small = await through(enc.encode(JSON.stringify(what)), new CompressionStream('gzip')), box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, small)); return { v: 1, iv: text(iv), box: text(box) };
 }
-export async function opened(week, d) { const { key } = await lock(week); return JSON.parse(new TextDecoder().decode(await through(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(d.iv) }, key, raw(d.box))), new DecompressionStream('gzip')))); }
+export async function opened(secret, d) { const { key } = await lock(secret); return JSON.parse(new TextDecoder().decode(await through(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(d.iv) }, key, raw(d.box))), new DecompressionStream('gzip')))); }
 
 const without = (o, ...names) => { const c = { ...o }; for (const k of names) delete c[k]; return c; };
 const own = s => s?.src?.startsWith('own:'), SONG = ['format', 'week', 'title', 'genre', 'bpm', 'key', 'meter', 'bar', 'length', 'src', 'master', 'samples', 'scale', 'sections', 'tracks', 'patterns', 'clips', 'groups', 'mix', 'swing', 'times'], SAID = ['kinds', 'parts', 'chords', 'key'], pick = (o, names) => Object.fromEntries(names.filter(k => o?.[k] !== undefined).map(k => [k, o[k]]));
