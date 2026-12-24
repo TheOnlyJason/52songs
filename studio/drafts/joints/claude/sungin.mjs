@@ -1,0 +1,2 @@
+import { M, S } from './base.mjs'; import * as X from './songs.mjs'; const { sungIn } = await import(S + 'chat/fit.js');
+for (const [vt, lt] of [[16, 0], [0, 16], [16, 16]]) { let [p] = X.withVoice(X.style('pop'), { t: vt, dur: 8 }); [p] = X.withLoop(p, { t: lt, beats: 16 }); const r = sungIn(p, { of: 'voice' }), x = M.index(p); console.log(`voice at beat ${vt}, loop at beat ${lt} ->`, r.clips.map(c => x.tracks.get(x.pats.get(c.p).track).name)); }

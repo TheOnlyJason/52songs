@@ -6,6 +6,7 @@ import { index, lengthOf, prepare, round, setNotes, splitClips, removeClips } fr
 import { sounding } from '../score.js';
 import { EPS, mod, pc, triad } from './context.js';
 import { HARMONIC, TUNE, lay, moved } from './compose.js';
+import { carried as setBy } from './words.js';
 
 const near = (a, b) => Math.abs(a - b) < 0.011, MOST = 4;
 
@@ -22,7 +23,9 @@ export function touched(was, now) {
 // Notes are paired by what they still have in common, so a twin keeps its own loudness and words.
 function difference(was, now) {
   const old = [...was], fresh = [], pairs = [], take = (m, same) => { const i = old.findIndex(o => same(o, m)); return i < 0 ? null : old.splice(i, 1)[0]; }, tests = [(o, m) => near(o.t, m.t) && o.n === m.n && o.x === m.x && near(o.l, m.l), (o, m) => near(o.t, m.t) && o.n === m.n && o.x === m.x, (o, m) => near(o.t, m.t) && o.x === m.x, (o, m) => o.n === m.n && o.x === m.x];
-  let left = now; for (const same of tests) left = left.filter(m => { const o = take(m, same); if (o) pairs.push([o, m]); return !o; }); fresh.push(...left); return { gone: old, pairs: pairs.filter(([o, m]) => !tests[0](o, m)), fresh };
+  let left = now; for (const same of tests) left = left.filter(m => { const o = take(m, same); if (o) pairs.push([o, m]); return !o; }); // dragged in time and pitch at once it has neither in common with itself, and is still the same note
+  if (left.length === old.length) { left.forEach((m, i) => pairs.push([old[i], m])); old.length = 0; left = []; }
+  fresh.push(...left); return { gone: old, pairs: pairs.filter(([o, m]) => !tests[0](o, m)), fresh };
 }
 const steps = (n, key) => { const scale = [...key.pcs].map(q => mod(q - key.tonic, 12)).sort((a, b) => a - b), k = scale.indexOf(mod(n - key.tonic, 12)); return k < 0 ? null : Math.floor((n - key.tonic) / 12) * scale.length + k; };
 const pitchAt = (s, key) => { const scale = [...key.pcs].map(q => mod(q - key.tonic, 12)).sort((a, b) => a - b); return key.tonic + 12 * Math.floor(s / scale.length) + scale[mod(s, scale.length)]; };
@@ -66,7 +69,7 @@ function twins(p, id, old, new_, kinds) {
   const list = [...gone].sort((x, y) => x - y), pairs = list.filter(b => gone.has(b + 1) && !gone.has(b - 1) && !gone.has(b + 2)), across = pairs.filter(b => new_[b].l.length + new_[b + 1].l.length === old[b].l.length + old[b + 1].l.length && new_[b].l.length !== old[b].l.length), both = new Set(across.flatMap(b => [b, b + 1]));
   for (const b of across.filter((b, i, l) => l.findIndex(o => old[o].key === old[b].key && old[o + 1].key === old[b + 1].key) === i)) {
     const change = [0, 1].map(k => difference(old[b + k].l, new_[b + k].l)), groups = new Map(); new_.forEach((f, x) => { if (gone.has(x) || gone.has(x + 1) || !new_[x + 1] || !old[b].l.length || f.key !== old[b].key || new_[x + 1].key !== old[b + 1].key) return; const s = spot(p, id, x), k = s ? s.k : `bar ${x}`; groups.set(k, [...(groups.get(k) || []), x]); });
-    for (const [k, bars] of [...groups].sort(([, x], [, y]) => mod(x[0] - b, 1e4) - mod(y[0] - b, 1e4))) out.push({ id: `twin:${id}:${k}+`, kind: 'twin', tracks: [id], bars: bars.flatMap(x => [x, x + 1]), from: bars[0] * bar, to: (bars[0] + 2) * bar, text: `Same in ${said(bars)}`, make: q => [0, 1].reduce((r, n) => rewrite(r, id, bars.map(x => x + n), given => applied(given, change[n], m => m)), q) });
+    for (const [k, bars] of [...groups].sort(([, x], [, y]) => mod(x[0] - b, 1e4) - mod(y[0] - b, 1e4))) out.push({ id: `twin:${id}:${k}+`, kind: 'twin', tracks: [id], bars: bars.flatMap(x => [x, x + 1]), from: bars[0] * bar, to: (bars[0] + 2) * bar, text: `Same in ${said(bars)}`, make: q => [0, 1].reduce((r, n) => rewrite(r, id, bars.map(x => x + n), (given, at) => applied(given, change[n], m => m, crossing(q, id, at + (n ? -1 : 1), change[1 - n].gone))), q) });
   }
   // a bar that is exact for one of the changes must not be taken for a mere likeness to another
   for (const exact of [true, false]) for (const all of kinds) {
@@ -78,9 +81,11 @@ function twins(p, id, old, new_, kinds) {
   }
   return out;
 }
-function applied(given, { gone, pairs, fresh }, carry) {
+// what the person set on the note that leaves the other bar for this one
+function crossing(p, id, bar, gone) { const l = sounding(p, id, bar * p.bar, (bar + 1) * p.bar); return gone.map(o => setBy(l.find(h => near(h.t - bar * p.bar, o.t) && h.n === o.n)?.m || {})); }
+function applied(given, { gone, pairs, fresh }, carry, brought = []) {
   const l = given.map(m => ({ ...m })), find = o => l.find(m => near(m.t, o.t) && m.n === carry(o.n) && (m.x || 0) === o.x && near(m.l, o.l)) || l.find(m => near(m.t, o.t) && (m.x || 0) === o.x); const out = new Set(gone.map(find).filter(Boolean)); for (const [o, m] of pairs) { const k = find(o); if (k) Object.assign(k, { t: m.t, l: m.l, x: m.x, n: carry(m.n) }); }
-  return [...l.filter(m => !out.has(m)), ...fresh.map(m => { const { i, ...own } = m.s.m; return { ...own, t: m.t, n: carry(m.n), l: m.l, x: m.x }; })];
+  return [...l.filter(m => !out.has(m)), ...fresh.map((m, k) => { const { i, w, br, sp, ...own } = m.s.m; return { ...own, ...brought[k], t: m.t, n: carry(m.n), l: m.l, x: m.x }; })];
 }
 
 const share = (l, a, z, root) => { let all = 0, on = 0; for (const m of l) { const d = Math.min(m.t + m.l, z) - Math.max(m.t, a); if (d <= 0) continue; all += d; if (pc(m.n) === root) on += d; } return all ? on / all : 0; };
