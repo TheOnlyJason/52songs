@@ -7,13 +7,15 @@ import { compile } from '../../src/compile.js';
 import { inKey, parseKey } from '../../src/theory.js';
 import { best, read } from '../../src/arrange/cast.js';
 import { FORMS, plan, recast } from '../../src/arrange/forms.js';
-import { build, energy, isOwn } from '../../src/arrange/build.js';
+import { build, energy, isOwn, left } from '../../src/arrange/build.js';
 import { RESHAPES, arranged, asPlan, reshape } from '../../src/arrange/again.js';
 import { install, readPlan } from '../../src/arrange/op.js';
 import { waysOf } from '../../src/arrange/moves.js';
 import { guideForm, threeReshapes, threeShapes, threeTakes } from '../../src/arrange/three.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { chordsOf } from '../../src/brain/harmony.js';
+import { EVENTS, possible } from '../../src/arrange/events.js';
+import { sounding } from '../../src/score.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
@@ -22,6 +24,7 @@ const songs = { ...LOOPS, w01: one, w12: twelve }, takes = { w01: [35, 43], w12:
 const heard = p => { const pats = new Map(p.patterns.map(q => [q.id, q])), l = []; const byId = new Map(p.tracks.map(t => [t.id, t])); for (const c of p.clips) { const q = pats.get(c.p), t = byId.get(q.track); for (let at = c.t - (c.off || 0); at < c.t + c.len - 1e-6; at += q.len) for (const m of q.notes) { const b = at + m.t; if (b >= c.t - 1e-6 && b < c.t + c.len - 1e-6) l.push({ track: t.id, own: isOwn(t), drum: Boolean(t.rows?.length), t: b, end: Math.min(b + m.l, c.cut ? c.t + c.len : Infinity), n: m.n + (c.tr || 0), v: m.v }); } } return l; };
 const clashes = (p, from = 0, to = p.length) => { const l = heard(p).filter(m => !m.drum && !m.own && m.n > 20); let bad = 0, all = 0; for (let b = from; b < to; b++) { const on = l.filter(m => m.t < b + 0.05 && m.end > b + 0.1); if (!on.length) continue; all++; if (on.some(x => on.some(y => x.track !== y.track && [1, 11, 13].includes(Math.abs(Math.round(x.n) - Math.round(y.n)))))) bad++; } return all ? bad / all : 0; };
 
+const level = (q, pl, l, fits) => l.map(m => { const i = q.sections.findLastIndex(s => s.t <= m.t + 1e-6), up = pl.sections[i]?.lift || 0, next = pl.sections[i + 1]?.lift || 0; return up ? { ...m, n: m.n - up } : next && !fits(m.n) && m.t > q.sections[i].t + q.sections[i].len - q.bar ? { ...m, n: m.n - next } : m; });
 for (const name in songs) test(`${name}: a song in every shape`, () => {
   const p = songs[name], b = best(p), take = takes[name]?.map(x => x * p.bar) || [b.from, b.to], own = heard(p).filter(m => m.t >= take[0] - 1e-6 && m.t < take[1]), key = parseKey(p.key), pcs = new Set(own.filter(m => !m.drum).map(m => Math.round(m.n) % 12)), before = clashes(p, take[0], take[1]), shapes = new Set(), first = JSON.stringify(p.clips.slice(0, 9));
   for (const f of FORMS) {
@@ -29,8 +32,8 @@ for (const name in songs) test(`${name}: a song in every shape`, () => {
     assert.ok(Math.abs(Math.log(secs(q) / pl.seconds)) < 0.25, `${what}: ${secs(q).toFixed(0)} s instead of ${pl.seconds}`);
     const top = Math.max(...e.map(x => x.energy)), hook = Math.max(...e.filter((_, i) => pl.sections[i].kind === 'hook').map(x => x.energy)); assert.ok(hook >= top - 0.001, `${what}: the hook is the fullest, ${pl.sections.map((s, i) => `${s.name} ${e[i].energy}`).join(', ')}`);
     for (const [i, s] of pl.sections.entries()) if (s.kind === 'verse') assert.ok(e[i].energy < hook - 0.04, `${what}: ${s.name} ${e[i].energy} against ${hook}`);
-    const bars = Math.round(q.length / q.bar); for (let k = 0; k < bars - 1; k++) assert.ok(l.some(m => m.t < (k + 1) * q.bar - 1e-6 && m.end > k * q.bar + 1e-6), `${what}: bar ${k + 1} is silent`);
-    const wrong = l.filter(m => !m.drum && !m.own && !pcs.has(Math.round(m.n) % 12) && !inKey(m.n, key)); assert.equal(wrong.length, 0, `${what}: out of key ${JSON.stringify(wrong[0])}`);
+    const bars = Math.round(q.length / q.bar); for (let k = 0; k < bars - 1; k++) assert.ok(q.sections.some(s => s.name === 'False ending' && k === Math.round((s.t + s.len) / q.bar) - 1) || l.some(m => m.t < (k + 1) * q.bar - 1e-6 && m.end > k * q.bar + 1e-6), `${what}: bar ${k + 1} is silent`);
+    const wrong = level(q, pl, l, n => pcs.has(Math.round(n) % 12) || inKey(n, key)).filter(m => !m.drum && !m.own && !pcs.has(Math.round(m.n) % 12) && !inKey(m.n, key)); assert.equal(wrong.length, 0, `${what}: out of key ${JSON.stringify(wrong[0])}`);
     const c = clashes(q); assert.ok(c <= before + 0.06, `${what}: clashes on ${(c * 100).toFixed(0)} % of the beats, ${(before * 100).toFixed(0)} % in the loop`);
     const late = l.filter(m => !m.own && m.t > q.length - q.bar + 0.01 && m.drum); assert.ok(late.length <= 1, `${what}: ${late.length} drum hits in the last bar`);
     assert.ok(q.clips.length < 1500 && compile(q).notes.length > 10, what);
@@ -53,17 +56,22 @@ test('sections changed by hand: silent instruments stay silent, every way of pla
 test('the operation: a shape, own sections, a song in another shape, mistakes in plain words', () => {
   const p = LOOPS.trap, go = (q, o) => apply(q, [{ op: 'arrange', ...o }]); let r = go(p, { form: 'festival', seconds: 150 }); assert.deepEqual(r.failed, []); assert.ok(Math.abs(secs(r.project) - 150) < 20); assert.equal(p.sections.length, LOOPS.trap.sections.length); assert.ok(OPS.has?.('arrange') ?? OPS.arrange);
   r = go(p, { sections: [{ name: 'Intro', bars: 4, play: ['Pad'] }, { name: 'Hook', bars: 8, play: 'all', end: ['stop'] }, { name: 'Outro', bars: 4, play: ['Pad', 'Bells'], how: { Bells: ['sparse'] }, end: ['ring'] }] }); assert.deepEqual(r.failed, []); assert.deepEqual(r.project.sections.map(s => s.name), ['Intro', 'Hook', 'Outro']);
-  r = go(one, { shape: 'short' }); assert.deepEqual(r.failed, []); for (const bad of [{ form: 'opera' }, { sections: [{ name: 'Intro', bars: 4, play: ['Tuba'] }] }, { shape: 'round' }, { sections: [{ name: 'Intro', bars: 4, play: ['Pad'], how: { Pad: ['backwards'] } }] }]) assert.equal(go(p, bad).failed.length, 1, JSON.stringify(bad));
+  r = go(one, { shape: 'short' }); assert.deepEqual(r.failed, []); r = go(p, { form: 'pop', event: 'gap' }); assert.deepEqual(r.failed, []); for (const bad of [{ form: 'opera' }, { event: 'fireworks' }, { sections: [{ name: 'Intro', bars: 4, play: ['Tuba'] }] }, { shape: 'round' }, { sections: [{ name: 'Intro', bars: 4, play: ['Pad'], how: { Pad: ['backwards'] } }] }]) assert.equal(go(p, bad).failed.length, 1, JSON.stringify(bad));
   assert.ok(readPlan(p, { sections: [{ name: 'Hook', bars: 8, play: ['Pad'], how: { Pad: ['backwards'] }, end: ['boom'] }] }).sections.length === 1, 'a plan by Claude with an unknown way is used without it');
 });
 
 test('what a listener would stumble over', () => {
   const last = (q, id) => { const l = heard(q).filter(m => m.track === id), t = Math.max(...l.map(m => m.t)); return l.filter(m => m.t === t).map(m => Math.round(m.n) % 12); };
-  let q = build(LOOPS.melody, plan(LOOPS.melody, { form: 'pop' })); assert.deepEqual(last(q, q.tracks[0].id), [7], 'a melody alone comes home');
-  q = build(twelve, plan(twelve, { take: takes.w12.map(x => x * twelve.bar), form: 'pop' })); assert.ok(last(q, 'pad').includes(10), 'the last chord is a plain one'); for (const [name, id] of [['trap', 1], ['waltz', 1], ['six', 1]]) { const p = LOOPS[name], q = build(p, plan(p, { form: 'pop' })), pc = parseKey(p.key).tonic; assert.deepEqual(last(q, p.tracks[id].id), [pc], `${name}: the bass ends on the root`); }
+  let q = build(LOOPS.melody, plan(LOOPS.melody, { form: 'pop', event: 'none' })); assert.deepEqual(last(q, q.tracks[0].id), [7], 'a melody alone comes home');
+  q = build(twelve, plan(twelve, { take: takes.w12.map(x => x * twelve.bar), form: 'pop', event: 'none' })); assert.ok(last(q, 'pad').includes(10), 'the last chord is a plain one'); for (const [name, id] of [['trap', 1], ['waltz', 1], ['six', 1]]) { const p = LOOPS[name], q = build(p, plan(p, { form: 'pop' })), pc = parseKey(p.key).tonic; assert.deepEqual(last(q, p.tracks[id].id), [pc], `${name}: the bass ends on the root`); }
   const words = q => { const pats = new Map(q.patterns.map(k => [k.id, k])); return q.clips.filter(c => pats.get(c.p).track === 'vocal').flatMap(c => pats.get(c.p).notes.filter(m => m.t >= (c.off || 0) - 1e-6 && m.t < (c.off || 0) + c.len - 1e-6).map(m => m.w)).filter(Boolean).join(' '); }; const clip = words(build(twelve, reshape(twelve, 'clip'))); assert.match(clip, /^All my life/); assert.match(clip, /then$/, 'the last line is sung to its end');
   const p = M.setTrack(LOOPS.trap, LOOPS.trap.tracks[2].id, { mute: true }), pl = plan(p, { form: 'hiphop' }); assert.ok(pl.sections.every(s => !s.play.includes(p.tracks[2].id)), 'an instrument that is switched off is not counted on');
   const [r, id] = M.addAudio(LOOPS.trap, { src: 'x'.repeat(8), dur: 32 * 60 / 142, name: 'Voice', t: 0 }), a = M.setTrack(M.checked(r), id, { role: 'vocal' }), ap = plan(a, { form: 'pop' }), b = M.checked(build(a, ap)), pats = new Map(b.patterns.map(k => [k.id, k])), voice = b.clips.filter(c => pats.get(c.p).track === id); assert.ok(voice.length); for (const c of voice) { const i = b.sections.findIndex(s => c.t >= s.t - 1e-6 && c.t < s.t + s.len); assert.ok(['hook', 'bridge', 'break'].includes(ap.sections[i].kind), b.sections[i].name); if (ap.sections[i].end.includes('stop')) assert.ok(c.t + c.len <= b.sections[i].t + b.sections[i].len - 1 + 1e-6); }
+});
+
+test('a voice sung through the count-in is in the song that is built, where one without a count-in would be', () => {
+  for (const { id, bpm, key } of STYLES.filter(s => s.id !== 'empty')) { const p0 = starter({ style: id, bpm, key, title: id, week: 'oaaaaaa1' }), len = 2 * p0.bar, built = off => { const [p, track] = M.addAudio(p0, { src: 'sungsungsung', dur: (len + off + 1.5) * 60 / p0.bpm, name: 'Recording 1', more: { off, len } }), q = M.checked(p), b = best(q); assert.equal(sounding(q, track).length, 1, id); return threeShapes(q, { take: [b.from, b.to] }).map(v => { const own = new Set(v.project.patterns.filter(k => k.track === track).map(k => k.id)); return v.project.clips.filter(c => own.has(c.p)).map(c => `${c.t} ${c.len} ${M.round((c.off || 0) - off)}`).join(); }); };
+    const plain = built(0); assert.ok(plain.every(Boolean), id); assert.deepEqual(built(4.2), plain, id); }
 });
 
 test('three at once: different shapes, different takes on a section, the curve of a guide song', () => {
@@ -83,7 +91,7 @@ test('the songs that people start from: the hook rises, begins at its beginning,
     const b = best(p), pl = plan(p, { take: [b.from, b.to] }), q = M.checked(build(p, pl)), M0 = read(p, pl.take), tune = M0.of('melody')[0], l = heard(q), what = `${p.genre || p.title}`;
     const mean = kind => { const v = l.filter(m => m.track === tune.id && q.sections.some((s, i) => pl.sections[i].kind === kind && m.t >= s.t && m.t < s.t + s.len)); return v.reduce((s, m) => s + m.n, 0) / v.length; }; if (tune) assert.ok(mean('hook') > mean('verse') + 1, `${what}: ${mean('verse')} to ${mean('hook')}`);
     for (const s of pl.sections) if (s.kind === 'hook') { assert.ok(!s.at, `${what}: ${s.name} begins at bar ${s.at}`); for (const T of M0.of('counter')) assert.ok(s.play.includes(T.id), `${what}: ${T.name} is missing in ${s.name}`); }
-    if (pl.sections.some(s => s.order)) ordered++; const wrong = { ...p, key: /minor/.test(p.key) ? 'C# major' : 'D major' }, w = build(wrong, plan(wrong, { take: [b.from, b.to] })), own = new Set(heard(p).filter(m => !m.drum).map(m => Math.round(m.n) % 12)), k = parseKey(p.key), out = heard(w).filter(m => !m.drum && !m.own && !own.has(Math.round(m.n) % 12) && !inKey(m.n, k)); assert.equal(out.length, 0, `${what}: a wrong key name makes no wrong notes`);
+    if (pl.sections.some(s => s.order)) ordered++; const wrong = { ...p, key: /minor/.test(p.key) ? 'C# major' : 'D major' }, wp = plan(wrong, { take: [b.from, b.to] }), w = build(wrong, wp), own = new Set(p.patterns.filter(o => p.tracks.find(t => t.id === o.track).kind === 'notes').flatMap(o => o.notes.map(m => Math.round(m.n) % 12))), k = parseKey(p.key), out = level(w, wp, heard(w), n => own.has(Math.round(n) % 12) || inKey(n, k)).filter(m => !m.drum && !m.own && !own.has(Math.round(m.n) % 12) && !inKey(m.n, k)); assert.equal(out.length, 0, `${what}: a wrong key name makes no wrong notes`);
   }
   assert.ok(ordered > list.length / 2, `${ordered} of ${list.length} songs have a section with chords in another order`);
   const q = build(one, plan(one, { take: takes.w01.map(x => x * one.bar), form: 'pop' })), chords = chordsOf(q), at = b => chords.findLast(c => c.at <= b + 0.05)?.name[0], names = name => { const s = q.sections.find(k => k.name === name); return Array.from({ length: 8 }, (_, b) => at(s.t + b * q.bar)).join(''); }; assert.notEqual(names('Verse 1'), names('Chorus 1')); assert.notEqual(names('Pre-Chorus 1'), names('Chorus 1')); const round = name => names(name).replace(/(.)\1+/g, '$1'); assert.notEqual(round('Verse 1').slice(0, 4), round('Chorus 1').slice(0, 4), 'the verse goes another way than the hook, not only slower');
@@ -91,7 +99,7 @@ test('the songs that people start from: the hook rises, begins at its beginning,
 });
 
 test('a last hook in which something happens, few fills, an ending that everybody plays', () => {
-  const p = one, q = build(p, plan(p, { take: takes.w01.map(x => x * p.bar), form: 'pop' })), l = heard(q), at = name => q.sections.find(s => s.name === name), plays = (id, a, z) => l.filter(m => m.track === id && m.t >= a - 1e-6 && m.t < z - 1e-6), last = at('Chorus 3'), out = at('Outro');
+  const p = one, q = build(p, plan(p, { take: takes.w01.map(x => x * p.bar), form: 'pop', event: 'enter' })), l = heard(q), at = name => q.sections.find(s => s.name === name), plays = (id, a, z) => l.filter(m => m.track === id && m.t >= a - 1e-6 && m.t < z - 1e-6), last = at('Chorus 3'), out = at('Outro');
   for (const id of ['bass', 'drums']) { assert.equal(plays(id, last.t, last.t + 2 * q.bar).length, 0, `${id} waits`); assert.ok(plays(id, last.t + 2 * q.bar, last.t + 3 * q.bar).length, `${id} comes in`); assert.equal(plays(id, at('Chorus 2').t, at('Chorus 2').t + q.bar).length > 0, true); }
   assert.ok(plays('vocal', last.t, last.t + 2 * q.bar).length, 'the voice does not wait'); const low = name => Math.min(...plays('bass', at(name).t, at(name).t + at(name).len).map(m => m.n)); assert.equal(low('Chorus 3'), low('Chorus 2'), 'the bass keeps its low notes');
   const end = q.length - q.bar; for (const id of ['vocal', 'gang', 'guitar', 'pad', 'bass', 'drums']) assert.ok(plays(id, end, q.length).length, `${id} plays the last chord`);
@@ -110,4 +118,29 @@ test('tunes made for a section are in time, and no two bars of a build stall on 
   for (const name of ['trap', 'waltz', 'melody', 'w01', 'w12']) { const p = songs[name], b = best(p), pl = plan(p, { take: takes[name]?.map(x => x * p.bar) || [b.from, b.to], form: 'pop' }), q = build(p, pl), M0 = read(p, pl.take), id = M0.of('melody')[0].id, l = heard(q).filter(m => m.track === id);
     pl.sections.forEach((s, i) => { if (!['verse', 'pre', 'bridge'].includes(s.kind)) return; const S = q.sections[i], own = l.filter(m => m.t >= S.t - 1e-6 && m.t < S.t + S.len - q.bar); for (const m of own) { assert.ok(Math.abs(m.t * 12 - Math.round(m.t * 12)) < 0.02, `${name} ${s.name}: ${m.t}`); }
       if (s.kind !== 'pre' || s.bars < 8) return; const bars = Array.from({ length: s.bars - 1 }, (_, k) => own.filter(m => m.t >= S.t + k * q.bar - 1e-6 && m.t < S.t + (k + 1) * q.bar - 1e-6).map(m => `${(m.t - S.t - k * q.bar).toFixed(2)} ${m.n}`).join()); assert.ok(bars.every((x, k) => !k || x !== bars[k - 1]), `${name} ${s.name}: ${bars}`); }); }
+});
+
+test('one thing happens once: every event, where it is possible, and different ones for different songs', () => {
+  const seen = new Set(); for (const s of STYLES) { const p = starter({ style: s.id }); if (!p.patterns.some(q => q.notes.length)) continue; const b = best(p), take = [b.from, b.to], M0 = read(p, take); for (const f of FORMS) seen.add(plan(p, { take, form: f.id }).event);
+    for (const f of ['pop', 'club', 'ballad']) { const none = plan(p, { take, form: f, event: 'none' }); for (const e of EVENTS) { if (!possible(M0, none.sections, e.id)) continue; const pl = plan(p, { take, form: f, event: e.id }), q = M.checked(build(p, pl)); assert.notDeepEqual(pl.sections, none.sections, `${s.id} ${e.id}`);
+      if (e.id === 'lift') { const i = pl.sections.findIndex(x => x.lift), S = q.sections[i], flat = build(p, none), notes = song => heard(song).filter(m => !m.drum && !m.own && m.t >= S.t && m.t < S.t + S.len).map(m => `${m.track} ${m.t.toFixed(2)}`).length; assert.ok(i > 0 && pl.sections[i].kind === 'hook'); assert.equal(notes(q), notes(flat)); }
+      if (e.id === 'again') assert.equal(q.length, build(p, none).length + 2 * q.bar); } } }
+  assert.ok(seen.size >= 6, [...seen].join());
+});
+test('loops of the style that lie nowhere are used where they say, and stay for the next time', () => {
+  const p0 = LOOPS.trap, [kit, bass, lead, pad] = p0.tracks.map(t => t.id), spare = (id, track, part, notes, len = 16) => ({ id, track, name: id, len, part, notes: notes.map(([t, n, l], i) => ({ t, n, l, i })) });
+  const p = M.checked({ ...p0, patterns: [...p0.patterns, spare('v-pad', pad, 'verse', [[0, 57, 8], [0, 61, 8], [0, 64, 8], [8, 56, 8], [8, 59, 8], [8, 63, 8]]), spare('v-bass', bass, 'verse', [[0, 33, 8], [8, 32, 8]]), spare('v-lead', lead, 'verse2', [[1, 64, 2], [9, 63, 2]]), spare('h-lead', lead, 'last', [[0, 73, 4], [4, 76, 4], [8, 75, 8]])] });
+  const pl = plan(p, { form: 'pop', event: 'none' }), q = M.checked(build(p, pl)), on = (name, track) => { const s = q.sections.find(k => k.name === name); return q.clips.filter(c => c.t >= s.t - 1e-6 && c.t < s.t + s.len - 1e-6 && q.patterns.find(k => k.id === c.p).track === track).map(c => c.p); };
+  assert.ok(on('Verse 1', bass).some(id => id === 'v-bass') || on('Verse 1', bass).length); const l = heard(q), v = q.sections.find(s => s.name === 'Verse 1'); assert.deepEqual([...new Set(l.filter(m => m.track === bass && m.t >= v.t && m.t < v.t + v.len - 4).map(m => m.n % 12))].sort((a, b) => a - b), [8, 9]); assert.ok(on('Chorus 3', lead).includes('h-lead')); assert.ok(!on('Chorus 1', lead).includes('h-lead')); assert.ok(!on('Verse 1', lead).includes('v-lead'));
+  const [more, second] = M.addTrack(p, { name: 'Answer', role: 'backing', kind: 'notes', voices: p.tracks.find(t => t.id === lead).voices, scale: p.scale, samples: p.samples }), r = M.checked({ ...more, patterns: [...more.patterns, spare('ans', second, 'answer hook2', [[6, 76, 1], [14, 75, 1]])] }), rp = plan(r, { form: 'pop', event: 'none' }), hooks = rp.sections.filter(s => s.kind === 'hook').map(s => s.play.includes(second)); assert.deepEqual(hooks, [false, true, true], 'the answer comes with the second hook'); M.checked(build(r, rp));
+  for (const id of ['v-pad', 'v-bass', 'v-lead', 'h-lead']) assert.ok(q.patterns.some(k => k.id === id && k.part), id);
+});
+
+test('what somebody sang stays where it was sung, whole, or the page says that it is missing', () => {
+  const trap = LOOPS.trap, bar = trap.bar, sing = (p, name, t, bars, more = {}) => M.addAudio(p, { src: name.toLowerCase().replace(/\W/g, '').repeat(3), dur: bars * bar * 60 / p.bpm, name, t, role: 'vocal', more }); 
+  const [one_, voice] = sing(trap, 'Voice', 0, 8), p = M.checked(one_);
+  for (const form of ['pop', 'hiphop', 'club', 'ballad', 'loop']) { const pl = plan(p, { take: [0, 32], form }), q = M.checked(build(p, pl)), own = q.clips.filter(c => q.patterns.find(k => k.id === c.p).track === voice), hooks = q.sections.filter((_, i) => pl.sections[i].kind === 'hook'); assert.deepEqual(left(p, q), []); assert.ok(hooks.every(h => own.some(c => Math.abs(c.t - h.t) < 0.01)) , `${form}: in every hook`);
+    for (const c of own) { const i = q.sections.findIndex(s => c.t >= s.t - 0.01 && c.t < s.t + s.len), k = pl.sections[i]; assert.ok(['hook', 'break'].includes(k.kind), `${form}: ${k.name}`); if (k.kind === 'hook' && !k.end.includes('ring') && !k.end.includes('stop')) assert.ok(c.len > 31.9, `${form} ${k.name}: ${c.len} of 32 beats`); assert.ok(!k.order, `${form} ${k.name}: other chords under the voice`); } }
+  let two = { ...trap, length: 64, sections: [{ name: 'Verse', t: 0, len: 32, i: 0 }, { name: 'Hook', t: 32, len: 32, i: 1, hook: 1 }], clips: trap.clips.flatMap(c => [c, { ...c, id: `${c.id}-b`.slice(0, 60), t: c.t + 32 }]) }; let v; [two, v] = sing(two, 'Verse take', 0, 8); two = M.checked(two); const pl = plan(two, { take: [32, 64], form: 'pop' }), q = M.checked(build(two, pl)), at = q.sections[pl.sections.findIndex(s => s.kind === 'verse')], c = q.clips.filter(k => q.patterns.find(o => o.id === k.p).track === v); assert.equal(c.length, 1, 'once, not in every verse'); assert.ok(Math.abs(c[0].t - at.t) < 0.01 && c[0].len > 31.9, 'the verse that was sung is the first verse');
+  const far = M.checked(sing({ ...two, length: 96, sections: [...two.sections, { name: 'Song', t: 64, len: 32, i: 2 }] }, 'Idea', 64, 8)[0]); assert.ok(left(far, build(far, plan(far, { take: [32, 64], form: 'pop' }))).some(n => /Idea/.test(n)), 'what is not used is named');
 });

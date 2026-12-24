@@ -1,5 +1,5 @@
 // All pitches of a line are found together: chosen one by one they make a row of guesses without direction or end.
-import { EPS, clamp, dice, mod, pc, round, weight } from './context.js';
+import { EPS, near, clamp, dice, mod, pc, round, weight } from './context.js';
 
 const TOP = { vocal: [57, 79], backing: [52, 79], bass: [26, 52] };
 export function range(c, more = 0) {
@@ -43,6 +43,15 @@ export function pitches(c, slots, chord, clash, { from = null, lo, hi, pull = 0.
 }
 function jump(d, wish) { const a = Math.abs(d); let s = a <= 2 ? 0 : a <= 4 ? 0.15 : a <= 7 ? 0.45 : a <= 9 ? 1.2 : a === 12 ? 1 : 3; if (wish !== null) { if (Math.sign(d) !== Math.sign(wish)) s += d ? 0.55 : 0.95; s = Math.max(s - (Math.abs(a - Math.abs(wish)) <= 1 ? 0.8 : 0), 0) + Math.abs(a - Math.abs(wish)) * 0.06; } else if (!d) s += 0.35; return s; }
 
+// A figure of two bars is heard again, then higher, and only then, in the seventh bar, comes the one highest note: a tune that peaks everywhere has no peak.
+export function sentence(c, a, b, chord, clash, { roll, home = [c.key.tonic] }) {
+  const { key, bar } = c, given = [...a, ...b].map(m => m.n), top = Math.max(...given), lo = Math.min(...given) - 4, climb = (n, k) => { let m = n; for (let i = 0; i < Math.abs(k); i++) do m += Math.sign(k); while (!key.pcs.has(pc(m))); return m; }, rise = top <= 74 ? 2 : 1, slots = [], put = (i, l, want, more = () => ({})) => l.forEach((m, k) => slots.push({ t: round(i * bar + m.t), l: m.l, v: m.v, want: want(m, k), ...more(m, k) }));
+  const close = b.length > 2 ? held(b) : b, rush = a.length > 2 ? a : b.length > 2 ? b : a, at = rush.reduce((x, m, k) => k && m.l >= rush[x].l - 0.05 ? k : x, rush.length > 1 ? 1 : 0), start = climb(b.at(-1).n, rise), ceiling = climb(top, rise);
+  put(2, a, m => m.n, () => ({ same: true })); put(3, close, (m, k) => k ? climb(m.n, m.n > (lo + top) / 2 ? -1 : 1) : m.n); put(4, a, m => climb(m.n, rise)); put(5, b, m => climb(m.n, rise)); put(6, rush, (m, k) => k <= at ? start + (ceiling - start) * (k / Math.max(at, 1)) : ceiling - 3 * (k - at), (m, k) => ({ peak: k === at })); const last = land(c, b.length > 1 ? close : [{ t: 0, l: bar / 4, v: 1, n: b[0].n }, { t: bar / 2, l: bar / 4, v: 1, n: b[0].n }], true); put(7, last, (m, k) => climb(b[0].n, last.length - 1 - k), (m, k) => ({ end: k === last.length - 1 }));
+  const n = pitches(c, slots, chord, clash, { from: b.at(-1).n, lo, hi: ceiling, pull: 0.5, home, roll }), others = Math.max(top, ...n.filter((_, i) => !slots[i].peak)), i = slots.findIndex(s => s.peak), under = chord(slots[i].t), peak = [1, 2, 3, 4, 5].map(d => others + d).find(x => key.pcs.has(pc(x)) && (!under || under.pcs.has(pc(x)))) ?? climb(others, 1); n[i] = peak; if (!home.includes(pc(n.at(-1)))) n[n.length - 1] = near(n.at(-1), home[0]); if (n.length > 1 && n.at(-1) - n.at(-2) > 4) n[n.length - 1] -= 12;
+  for (let k = i - 1, after = peak; k >= 0 && slots[k].t >= 6 * bar - EPS; after = n[k], k--) if (after - n[k] > 7) n[k] = climb(after, -3); if (slots[i + 1] && !slots[i + 1].end && peak - n[i + 1] > 9) n[i + 1] = climb(peak, -4);
+  return slots.map((x, k) => ({ t: x.t, l: x.l, v: x.v, n: n[k] })).map((m, k, l) => l[k + 1] && m.t + m.l > l[k + 1].t ? { ...m, l: round(l[k + 1].t - m.t) } : m);
+}
 const START = [[0, 1, 1.5, 2, 3], [0, 0.5, 1.5, 2, 2.5], [0, 1.5, 2]], START6 = [[0, 2 / 3, 1, 4 / 3], [0, 1 / 3, 2 / 3, 1], [0, 1]];
 export function melody(c, h, clash, { n, idea, close, taste, end }) {
   const way = idea % 3, roll = dice(idea * 77 + c.next * 13 + c.notes.length), { key } = c, tune = c.notes, [lo, hi] = range(c, way ? 2 : 0), more = Math.floor(idea / 3), chord = h.chord, empty = !tune.length, base = empty ? (c.compound ? START6 : START)[way].map((t, i, l) => ({ t: t * (c.compound ? c.bar / 2 : c.bar / 4), l: ((l[i + 1] ?? (c.compound ? 2 : 4)) - t) * 0.92 * (c.compound ? c.bar / 2 : c.bar / 4), v: 1, n: null })) : null;

@@ -34,3 +34,10 @@ test('some parts of a finish switched off in Take Diff: the mark goes with what 
 test('a silent hook decides nothing', () => {
   const loud = song(), n = loud[0].length, x = loud.map(c => { const o = new Float32Array(n * 2); o.set(c); return o; }), places = [{ from: 0, to: n, weight: 8, hook: false }, { from: n, to: 2 * n, weight: 8, hook: true }], a = verdict(x, places), b = verdict(loud, [places[0]]); near(distance(a.bands, b.bands), 0, 0.1, 'bands'); assert.equal(a.range, 0);
 });
+test('a limiter of the person comes back when the finish is taken off', () => {
+  const p = prepare(build({ style: 'house', week: 'oabcdefg' })), own = { i: 0, fx: 'studio_limit', a: { push: 4, top: 9.5, mix: 1 } }, made = { rack: [{ i: 0, fx: 'studio_wide', a: { mix: 0.3 } }, { i: 1, fx: 'studio_limit', a: { push: 6, top: 8, mix: 1 } }] }, later = { i: 2, fx: 'studio_wide', a: { mix: -0.1 } }, q = { ...p, mix: made, brain: { finish: { made, before: { rack: [own] }, was: {}, now: {} } } };
+  assert.deepEqual(unfinished(q).mix, { rack: [own] }); assert.deepEqual(unfinished({ ...q, mix: { rack: [...made.rack, later] } }).mix, { rack: [own, later] });
+});
+test('a song is not made softer than it was, not even one its owner had pressed hard', () => {
+  const raw = song().map(c => c.map(v => v * 1.3)), own = { push: 9, top: 8 }, out = x => leaving(x.map(c => c.map(v => v * 0.3))), floor = loudnessOf(out(limited(raw, own.push, own.top).sound), RATE), d = design(out(raw), raw, { own, floor }); assert.ok(d.loud > floor - 0.4 && d.peak < -1, JSON.stringify([floor, d.loud, d.peak, d.less]));
+});
