@@ -1,0 +1,11 @@
+import { S, M, built, typed, hooks, clipOf, words, sects, linesOf, sing, F, nameOf, song, stretch } from './lib-try.mjs';
+// Sing it kept: what is done to the song (record/recorder.js hushed + addAudio), then who still knows the words?
+const hushed = (p, track, a, b) => { const on = q => q.clips.filter(c => M.trackOf(q, c.id).id === track).map(c => c.id); let q = p; for (const at of [a, b]) q = M.splitClips(q, on(q), at)[0]; const s = new Set(on(q)); return { ...q, clips: q.clips.map(c => s.has(c.id) && c.t > a - 1e-3 && c.t < b - 1e-3 ? { ...c, mute: true } : c) }; };
+let p = built('pop'); const H = hooks.hookOf(p), s = H.spans[0], i = p.sections.findIndex(x => x.t === s.t); p = typed(p, H.track, p.sections[i]);
+console.log('before: Words', words(p, s.t, s.t + s.len)); console.log('        Clip ', clipOf(p, p.sections[i]).words);
+let q = p; [q] = M.addAudio(q, { src: 'own:abc', dur: s.len * 60 / p.bpm, channels: 1, name: 'Voice', t: s.t }); q = M.prepare(hushed(q, H.track, s.t, s.t + s.len));
+console.log('after Sing it: tracks', q.tracks.map(t => `${t.name}/${t.kind}/${t.role}`).join(', '));
+console.log('  Words      ', JSON.stringify(words(q, s.t, s.t + s.len))); console.log('  Sing it    ', sing.partOf(q, i).lines.map(l => l.text).join(' / ')); const k = clipOf(q, q.sections[i]); console.log('  Clip       ', JSON.stringify(k.words), 'look', k.sc.look, '| post:', k.post.split('\n')[0]);
+for (const K of stretch.KINDS) { const c = K.make(q, { from: s.t, to: s.t + s.len }); if (!c) { console.log('  kind', K.id, 'none'); continue; } const { sceneOf, textOf } = await import(`${S}/src/clip/scene.js`), sc = sceneOf(c, {}); console.log('  kind', K.id, sc.lines.map(textOf).join(' / ') || 'NO WORDS'); }
+// the finished song week 1, too
+{ let p = song('w01'); const i = p.sections.findIndex(s => /Chorus 1/.test(s.name)), s = p.sections[i]; const v = p.tracks.find(t => t.role === 'vocal'); let q = p; [q] = M.addAudio(q, { src: 'own:abc', dur: s.len * 60 / p.bpm, channels: 1, name: 'My voice', t: s.t }); q = M.prepare(hushed(q, v.id, s.t, s.t + s.len)); console.log('week 1, Chorus 1 sung: Words', JSON.stringify(words(q, s.t, s.t + s.len)), '\n   Sing it', sing.partOf(q, i).lines.length, 'lines\n   Clip', JSON.stringify(clipOf(q, q.sections[i]).words)); }

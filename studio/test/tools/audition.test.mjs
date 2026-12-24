@@ -6,6 +6,7 @@ import { sounding } from '../../src/score.js';
 import { heardFrom } from '../../src/doctor/stretch.js';
 import { judge } from '../../src/audition/judge.js';
 import { lean, renewed } from '../../src/audition/pieces.js';
+import { gather } from '../../src/audition/gather.js';
 import { doubles, given, scope, stand } from '../../src/audition/scope.js';
 import { granted, wishOf } from '../../src/audition/wish.js';
 import { told } from '../../src/audition/index.js';
@@ -63,3 +64,8 @@ test('what belongs to no single instrument makes the page listen to all of them'
 test('a section that is new is held against one of its kind, and never against nothing', () => { const p = base(), long = M.checked({ ...p, length: 96, sections: [...p.sections, { ...p.sections[1], i: 9, k: 0, name: 'Chorus 2', t: 64, len: 32 }], clips: [...p.clips, ...p.clips.filter(c => c.t >= 32).map(c => ({ ...c, id: `${c.id}b`, t: c.t + 32 }))] }), w = scope(p, long); assert.ok(w.isNew && w.same.name === 'Chorus 1' && w.same.to <= p.length && w.same.to > w.same.from, JSON.stringify([w.main, w.same])); assert.equal(lean(p, long, w), null); });
 test('the second listening keeps its bars', () => { const p = base(), q = apply(p, [{ op: 'level', tracks: ['Pad'], bars: '1-8', db: 3 }]).project, w = scope(p, q), r = apply(q, [{ op: 'eq', tracks: ['Bass'], kind: 'low shelf', hz: 100, db: -3 }]).project; assert.deepEqual(scope(p, r, w).main, w.main); assert.deepEqual(scope(p, r, w).tracks.map(t => t.id).sort(), [p.tracks[1].id, p.tracks[2].id].sort()); });
 test('drop is a word for less, too', () => { assert.deepEqual(wishOf('drop the hi-hats in the verse'), []); assert.deepEqual(wishOf('make the drop softer'), ['soft']); assert.deepEqual(wishOf('a bigger drop'), ['big']); });
+test('the repairs by instrument: each switch is its own, and all of them together are the same song', () => {
+  const p = base(), [tune, bass, pad] = p.tracks.map(t => t.id), one = apply(p, [{ op: 'level', tracks: ['Bass'], db: 1.5 }]).project, ops2 = [{ op: 'level', tracks: [bass], db: 1.5 }, { op: 'level', tracks: [tune], db: 1.5 }], two = apply(one, ops2).project, ops3 = [{ op: 'level', tracks: ['all'], bars: '9-16', db: 1 }], three = apply(two, ops3).project;
+  const raw = { done: [{ for: 'x', title: 'Bass up', ops: [{ op: 'level', tracks: [bass], db: 1.5 }] }, { for: 'y', title: 'Both up', ops: ops2 }, { for: 'z', title: 'Chorus 1 dB louder as a whole', ops: ops3 }], steps: [one, two, three], project: three }, g = gather(p, raw);
+  assert.deepEqual(g.done.map(d => [d.title, d.for, d.tracks]), [['Tune: 1.5 dB louder', 'y', [tune]], ['Bass: 3 dB louder', 'x; y', [bass]], ['Chorus 1 dB louder as a whole', 'z', []]]); assert.equal(g.steps.length, 3); assert.deepEqual(g.steps.at(-1), three); assert.equal(M.index(g.steps[0]).tracks.get(bass), M.index(p).tracks.get(bass)); assert.equal(M.index(g.steps[1]).tracks.get(pad), M.index(p).tracks.get(pad));
+});

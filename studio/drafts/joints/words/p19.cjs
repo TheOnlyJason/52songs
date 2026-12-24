@@ -1,0 +1,12 @@
+const { start } = require('./kit.cjs');
+// the instrument that sings gets another name, its first note of a line goes, its block goes to another instrument, it is removed
+(async () => {
+  const P = await start(), { page } = P; await P.style('pop'); await P.wordsPage(); await P.write('Part 1', ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song']);
+  const see = async w => { await P.wordsPage(); console.log(`-- ${w}:`, await P.ev(() => document.querySelector('.words .sung').textContent), JSON.stringify((await P.read())[0].lines)); };
+  await see('written'); await P.ev(() => { const id = studio.project.tracks.find(t => t.name === 'Melody').id; studio.menu(studio.views.song.trackMenu ? studio.views.song.trackMenu(id) : [], 300, 200); }); await P.wait(200); console.log('menu of the instrument:', await P.ev(() => [...document.querySelectorAll('#menu button')].map(b => b.innerText.replace(/\s+/g, ' ')).join(' | ').slice(0, 500))); await page.keyboard.press('Escape');
+  await P.ev(async () => { const M = await import('/model.js'); const id = studio.project.tracks.find(t => t.name === 'Melody').id; studio.edit('rename', p => M.setTrack(p, id, { name: 'Nina' })); }); await P.wait(200); await see('renamed Nina');
+  await P.ev(() => { const l = studio.words.sheet.all[1]; studio.select([l.c.id], l.c.id); studio.shell.go('notes'); studio.set({ notes: new Set([l.notes[0].all[0].m.i]) }); studio.views.notes.scroll.focus(); }); await P.wait(300); await page.keyboard.press('Delete'); await P.wait(300); await see('the note of "in" deleted in the piano roll'); await P.shot('p19-merged'); await page.click('#undo'); await P.wait(300);
+  await P.ev(() => { const l = studio.words.sheet.all[1]; studio.select([l.c.id], l.c.id); studio.do.blocks.instrument('keys2'); }); await P.wait(400); console.log('the page says:', await P.say()); await see('block given to the Glockenspiel'); await page.click('#undo'); await P.wait(300);
+  await P.ev(async () => { const M = await import('/model.js'); const id = studio.project.tracks.find(t => t.name === 'Nina').id; studio.edit('remove instrument', p => M.removeTrack(p, id)); }); await P.wait(300); await see('Nina removed'); await page.click('#undo'); await P.wait(300); await see('and back');
+  if (P.t.errors.length) console.log('errors', P.t.errors.slice(0, 3)); await P.t.close();
+})().catch(e => { console.error('FAIL', e.stack); process.exit(1); });

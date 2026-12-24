@@ -310,6 +310,8 @@ export const HELP = {
   insert_bars: 'insert_bars {at, count, name?}: empty bars in all instruments; at: the number of the first new bar; name: makes them a section.', remove_bars: 'remove_bars {bars}: cut out of all instruments, the song gets shorter.',
 };
 /** a tool adds an operation: fn(project, input, tools) -> {p, text, spans, moved?}, or say(words that tell what to write instead). help: its line in the manual, 'name {inputs}: what it does' */
+// The mixer has a "move" of its own, for knobs: notes go earlier or later under a name that nobody else takes.
+OPS.shift = OPS.move; HELP.shift = 'shift {tracks, bars, by}: notes earlier (minus) or later, in counts.';
 export function register(name, fn, help) { OPS[name] = (p, o) => fn(p, o, KIT); HELP[name] = help; }
 const all = p => [{ from: 0, to: M.lengthOf(p), all: true }], KIT = { say, number, places, tracksNamed, where, who, put, rowNamed, bars, all, clamp, signed, n, revise };
 
@@ -344,8 +346,8 @@ const known = new Map();
 /** what an operation takes, read from its own help, so that both cannot differ: the names in the first braces of each "name {...}" */
 function fields(name) {
   if (known.has(name)) return known.get(name); const text = HELP[name] || '', out = new Set(['op']), all_ = Object.values(HELP).join('\n'); for (const m of all_.matchAll(new RegExp(`(?:^|[^\\w])${name} ?\\{`, 'gm'))) {   // another operation's help can show a form of this one: effect {group: ...}
-    let deep = 1, part = ''; const parts = []; for (let i = m.index + m[0].length; i < all_.length && deep; i++) { const c = all_[i]; if ('{[('.includes(c)) deep++; if ('}])'.includes(c)) deep--; if (deep === 1 && c === ',') { parts.push(part); part = ''; } else if (deep) part += c; } parts.push(part);
-    for (const x of parts) for (const w of x.split(':')[0].split('|')) { const f = /^\s*([a-z_]+)/.exec(w.replace(/\([^)]*\)/g, '')); if (f) out.add(f[1]); }
+    let deep = 1, part = ''; const parts = []; for (let i = m.index + m[0].length; i < all_.length && deep; i++) { const c = all_[i]; if (c === '"') { const end = all_.indexOf('"', i + 1); if (end > 0) { i = end; continue; } } if ('{[('.includes(c)) deep++; if ('}])'.includes(c)) deep--; if (deep === 1 && (c === ',' || c === ';')) { parts.push(part); part = ''; } else if (deep) part += c; } parts.push(part);
+    for (const x of parts) for (const w of x.split(':')[0].split('|')) { const f = /^\s*(?:or )?([a-z_]+)/.exec(w.replace(/\([^)]*\)/g, '')); if (f) out.add(f[1]); }
   }
   for (const m of text.matchAll(/(?:^|[ .])([a-z_]+)\?: /g)) out.add(m[1]); if (out.has('track') || out.has('tracks')) { out.add('track'); out.add('tracks'); } if (out.has('bars') || out.has('section')) { out.add('bars'); out.add('section'); } known.set(name, out); return out;
 }

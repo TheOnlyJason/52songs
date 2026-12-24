@@ -1,0 +1,10 @@
+import { S, M, STYLES, built, starter, typed, hooks, words, sects, linesOf, sounding, F, nameOf, song, nextSteps, apply } from './lib.mjs';
+const { ripples } = await import(`${S}/src/ghost/ripple.js`);
+const sung = (p, id) => sounding(p, id).filter(h => h.m.w && h.m.w !== '~').map(h => `${h.t.toFixed(2)} ${h.m.w}`);
+const EDITS = { 'a note one step higher': (q, n) => q.notes.map(m => m.i === n.i ? { ...m, n: m.n + 2 } : m), 'a note taken out': (q, n) => q.notes.filter(m => m.i !== n.i), 'a note half a beat later': (q, n) => q.notes.map(m => m.i === n.i ? { ...m, t: m.t + 0.25 } : m), 'a note added': (q, n) => [...q.notes, { t: n.t + n.l / 2, n: n.n + 3, l: n.l / 2, i: 999 }] };
+const styles = process.argv.slice(2).length ? process.argv.slice(2) : ['pop', 'trap', 'lofi', 'rnb', 'house', 'folk'];
+for (const style of styles) { let p = built(style); const H = hooks.hookOf(p), id = H.track; p = typed(p, id); const tot = {};
+  for (const [name, fn] of Object.entries(EDITS)) { let n = 0, bad = 0, ex = null; for (const q of p.patterns.filter(q => q.track === id && !(q.part && !M.index(p).uses.get(q.id)?.length))) for (const m of q.notes) { const now = M.prepare(M.setNotes(p, q.id, fn(q, m))); let l; try { l = ripples(p, now, { track: id }); } catch (e) { console.log('ERR', e.message); continue; }
+      for (const r of l) { if (r.kind === 'figure') continue; n++; const made = r.make(now), a = sung(now, id), b = sung(made, id), gone = a.filter(x => !b.includes(x)), fresh = b.filter(x => !a.includes(x)); const at = r.bars.map(b => b * p.bar), inside = t => r.bars.some(b => t >= b * p.bar - 0.05 && t < (b + 1) * p.bar - 0.05); const moved = name === 'a note half a beat later'; const wrong = moved ? Math.abs(a.length - b.length) > 0 : name === 'a note taken out' ? gone.length > r.bars.length || fresh.length : gone.length || fresh.length; if (wrong) { bad++; ex ||= `${r.text}: gone ${JSON.stringify(gone.slice(0, 10))} new ${JSON.stringify(fresh.slice(0, 10))}`; } } }
+    tot[name] = `${bad}/${n}`; if (ex) console.log('   ', style, name, ex); }
+  console.log(style, JSON.stringify(tot)); }

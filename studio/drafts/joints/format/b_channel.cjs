@@ -1,0 +1,14 @@
+// a new trap song: Clap gets a channel of its own (Mixer, menu of Drums); what does the Channel Rack say it plays, and what does the Sound Finder offer for it?
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs');
+(async () => {
+  const t = await open({ width: 1366, height: 1000, claude: true }), { page } = t; page.setDefaultTimeout(20000); const item = n => page.locator('[role^=menuitem]').filter({ has: page.getByText(n, { exact: true }) });
+  try {
+    await page.waitForFunction(() => window.studio?.booted && studio.songs && studio.sounds, null, { timeout: 60000 }); await page.evaluate(async () => { await studio.sounds.ready; await studio.songs.make({ style: 'trap', bpm: 142, key: 'C minor', meter: '4/4', title: 'Mine' }); studio.shell.go('rack'); }); await page.waitForTimeout(600);
+    const rows = () => page.evaluate(() => studio.rack.rows.map(r => `${r.name}: ${r.sound?.textContent || ''}`).join(' | ')); console.log('before:', await rows());
+    await page.evaluate(() => studio.shell.go('mixer')); await page.waitForTimeout(400); const labels = await page.evaluate(() => { const p = studio.mixer?.panel || studio.mixer; return Object.keys(p || {}).slice(0, 40).join(); }); const kit = await page.evaluate(() => studio.project.tracks.find(t => t.kind === 'drums').name);
+    await page.click(`[aria-label="${kit}: show its effects and tone"]`); await page.waitForTimeout(200); await page.locator('button').filter({ hasText: 'Own channel for one sound' }).first().click(); await page.waitForTimeout(300); console.log('menu:', await page.evaluate(() => [...document.querySelectorAll('[role^=menuitem]')].map(b => b.textContent.trim()).join(' | ')));
+    await page.waitForTimeout(200); await item('Clap').click(); await page.waitForTimeout(500); console.log('message:', await page.evaluate(() => document.querySelector('#say').textContent)); await page.evaluate(() => studio.shell.go('rack')); await page.waitForTimeout(500); console.log('after: ', await rows());
+    await page.evaluate(() => { const id = studio.project.tracks.find(t => t.kind === 'drums' && t.rows.join() === 'Clap').id; studio.sounds.open({ track: id, row: 0 }); }); await page.waitForTimeout(800); console.log('Sound Finder:', await page.evaluate(() => ({ line: document.querySelector('.tool.sounds .now')?.textContent, first: [...document.querySelectorAll('.tool.sounds li b')].slice(0, 6).map(b => b.textContent), used: [...document.querySelectorAll('.tool.sounds li')].filter(l => /In use/.test(l.textContent)).map(l => l.querySelector('b').textContent) }))); await page.screenshot({ path: 'b_channel_2.png' });
+  } catch (e) { console.log('STOPPED', e.message.slice(0, 500)); await page.screenshot({ path: 'b_err.png' }); }
+  console.log('errors', t.errors.slice(0, 3)); await t.close();
+})();
