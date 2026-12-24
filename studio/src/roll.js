@@ -194,7 +194,7 @@ export class Roll extends View {
     if (app.edit(o.drums ? 'add hit' : 'add note', r => { const [u, i] = M.addNote(len ? M.setPatternLength(r, o.q.id, len, app.do.notes.before) : r, o.q.id, o.drums ? { t, row: h.row } : { t, n: HIGH - this.fitting(h.row, p.row) - o.shift, l: Math.min(this.lastLen, (len || o.q.len) - t) }); made = i; return u; })) { this.fresh = { i: made, at: Date.now() }; app.set({ notes: new Set([made]) }); this.hear(this.open.q.notes.find(n => n.i === made)); if (len) app.say(`The loop is ${many(len / bar, 'bar')} long now`, { label: 'Undo', now: true, run: () => app.undo() }); }
   }
   dbl(h, p) {
-    const { app } = this; if (!h) return; if (h.kind === 'note') { if (p.touch || (this.fresh?.i === h.i && Date.now() - this.fresh.at < 700)) return this.click(h, p); app.set({ notes: new Set([h.i]) }); app.do.notes.remove(); }   // a finger needs Delete; a quick second click on a new note is no wish to remove it
+    const { app } = this; if (!h) return; if (h.kind === 'note' && !app.readOnly && this.open.c && this.open.q.notes.find(n => n.i === h.i)?.w && app.words?.word(this.open.c.id, h.i)) return; if (h.kind === 'note') { if (p.touch || (this.fresh?.i === h.i && Date.now() - this.fresh.at < 700)) return this.click(h, p); app.set({ notes: new Set([h.i]) }); app.do.notes.remove(); }   // a finger needs Delete; a quick second click on a new note is no wish to remove it
     else if (h.kind === 'out' || (h.kind === 'empty' && !this.open.drums)) this.add(h, p); else if (h.kind === 'empty') this.click(h, p); else if (h.kind === 'ruler') app.player.play(app.player.rest).catch(() => {});
   }
   menu(h, p) {
