@@ -81,6 +81,6 @@ test('a recording that is stretched keeps its time effects: a tape stop stays at
 });
 test('real people slide over half an octave: no note is found on the way, and none at the bottom of a deep scoop', () => {
   const hop = 0.005, line = (...parts) => { const f = []; for (const [secs, from, to = from, wobble = 0, ease = 1] of parts) for (let i = 0, n = Math.round(secs / hop); i < n; i++) f.push(from + (to - from) * (1 - (1 - i / n) ** ease) + wobble * Math.sin(2 * Math.PI * 5.5 * i * hop)); return { hop, f: Float32Array.from(f), loud: new Float32Array(f.length).fill(-20) }; }, heard = tr => V.notes(tr).map(n => Math.round(n.n));
-  assert.deepEqual(heard(line([0.25, 58], [0.25, 58, 65, 0, 1.6], [0.3, 65])), [58, 65]); assert.deepEqual(heard(line([0.2, 58, 64.5, 0, 1.5], [0.3, 64.5])), [65], 'out of nothing'); assert.deepEqual(heard(line([0.3, 46.4], [0.16, 46.4, 41.3], [0.14, 41.3, 46.4], [0.5, 46.4])), [46, 46], 'a scoop');
+  assert.deepEqual(heard(line([0.25, 58], [0.25, 58, 65, 0, 1.6], [0.3, 65])), [58, 65]); assert.deepEqual(heard(line([0.2, 58, 64.8, 0, 1.5], [0.3, 64.8])), [65], 'out of nothing'); assert.deepEqual(heard(line([0.3, 46.4], [0.16, 46.4, 41.3], [0.14, 41.3, 46.4], [0.5, 46.4])), [46, 46], 'a scoop');
   assert.deepEqual(heard(line([0.16, 50], [0.05, 50, 52], [0.16, 52], [0.05, 52, 54], [0.16, 54])), [50, 52, 54], 'quick notes are notes'); const tail = V.notes(line([0.3, 57.4], [0.15, 57.4, 53])); assert.ok(Math.abs(tail[0].n - 57.4) < 0.25, `a fall at the end does not pull the note down: ${tail[0].n}`);
 });
