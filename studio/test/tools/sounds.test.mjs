@@ -11,6 +11,8 @@ import { read, seat } from '../../src/sounds/find.js';
 import { kindAt } from '../../src/sounds/now.js';
 import { levelFor, phrase, placed, stretch, trial } from '../../src/sounds/try.js';
 import { setRow } from '../../src/rack/steps.js';
+import { STYLES, build } from '../../src/rack/styles.js';
+import { wearKit } from '../../src/sounds/bag.js';
 import { plain, strange } from '../../src/sounds/plain.js';
 import { sonicPi } from '../../src/export/sonicpi.js';
 import { midiFile } from '../../src/export/midi.js';
@@ -70,6 +72,7 @@ test('long wishes in a person\'s words', () => {
 });
 test('whole kits: found by what a person says, made only when heard, each fits under any beat', () => {
   const first = w => S.find(w, { project: one, limit: 1 })[0]?.sound.name; for (const [w, re] of [['real drums', /, live$/], ['a drummer in a room', /, live$/], ['live rock drums', /^Rock kit/], ['lofi drums', /^(Dusty|Tape) kit/], ['808 kit', /^808 kit/], ['techno drums', /^909 kit/], ['drum and bass drums', /^Drum and bass kit/], ['disco drum kit', /^Disco kit/], ['a kick for this kit', /[Kk]ick/], ['string section', /orchestra/], ['kick', /[Kk]ick/]]) assert.match(first(w), re, w);
+  for (const { id: style } of STYLES) { const p = M.prepare(build({ style, week: 'okittest1' })), id = p.tracks.find(t => t.kind === 'drums').id, hits = q => q.patterns.filter(k => k.track === id).reduce((n, k) => n + k.notes.length, 0); for (const s of S.kits()) assert.equal(hits(wearKit(p, id, s.piece)), hits(p), `${s.name} under ${style}`); }
   for (const s of S.kits()) { const t = s.piece.track; assert.deepEqual(s.about.toLowerCase().split(', '), t.rows.map(r => r.toLowerCase()), s.name); const [a, id] = placed(one, s, null), [b] = placed(one, s, { track: 'drums' }); M.checked(a); M.checked(b); assert.deepEqual(track(a, id).rows, t.rows); const hits = p => p.patterns.filter(q => q.track === 'drums').reduce((n, q) => n + q.notes.length, 0); assert.ok(hits(b) === hits(M.checked(one)), s.name); assert.ok(!/okits/.test(JSON.stringify(a)), s.name); }
 });
 test('what is refused stays behind, and words that only stand by change nothing', () => {
