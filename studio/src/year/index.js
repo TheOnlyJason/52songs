@@ -16,7 +16,7 @@ class Year {
   }
   /** all songs of one's own, the open one as it is now; a friend's song is nobody's week */
   all() { const { songs, state, model, store } = this.app, p = model.project, here = songs.here && p && !store.foreign(state.week) ? [{ week: state.week, title: p.title, at: Infinity, ...yearly(p) }] : []; return [...here, ...songs.live.filter(s => !here.some(h => h.week === s.week) && !store.foreign(s.week))]; }
-  get began() { const { songs, store } = this.app; let said = null; try { said = JSON.parse(told.get() || 'null'); } catch { /* nothing said */ } return beganAt([...this.all(), ...songs.gone.filter(s => !store.foreign(s.week))], said); }
+  get began() { const { songs, store } = this.app; let word = null; try { word = JSON.parse(told.get() || 'null'); } catch { /* nothing said */ } return beganAt([...this.all(), ...songs.gone.filter(s => !store.foreign(s.week))], word); }
   /** which week of their own year it is; the first one also when nothing is there yet */
   now() { return weekOf(this.began) || 1; }
   weeks() { return sorted(this.all(), this.began); }
