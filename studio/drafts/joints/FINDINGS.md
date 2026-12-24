@@ -24,10 +24,7 @@ tried-repairs.diff in the same folder holds the small changes I tried in a copy 
 ### words: not reached
 
 Smaller faults, each seen in a run, that did not fit into the 14:
-- "Kind of section: Chorus" is known to Five tunes and Words, but not to the clip. The clip took "Part 1" instead of the section that was just called the chorus (p12.cjs, r1.mjs; clip/stretch.js:44).
-- The clip's best first line, the line sung just before the hook, never comes in songs of one's own, because only the role vocal counts (q1.mjs, clip/say.js:7).
 - After "Again" in Sing it, the second Undo leaves a chorus with neither voice nor tune; the third brings the first take back (p10.cjs twice).
-- Words and Sing it show "Fiftythree!" and "fiftytwo"; the clip writes "fifty-two".
 
 Not tried: a finished video file (only the running clip and its data), a phone, Firefox and Safari, a real voice (an artificial singer was used), a film in the clip, a melody out of Stem separation, words in a song kept from Live Jam, other languages than English, and two devices with the same song. Claude was always the stand-in. The claim that Words stays empty in a built song with a hummed tune was checked in Node only, as were the counts over all styles.
 
@@ -207,50 +204,6 @@ Firefox, Safari and a real phone; a real microphone or headphones; a band that i
 
 ## world
 
-### world-7: A friend who is not signed in to Claude opens the link and reads 'This song is not here. It was deleted, or the link is not complete'; for a finished week they silently hear the original, not the sender's version.
-
-a dead end or a wrong promise; src (main.js, listen.js), export
-
-**The person.** I press 'Send a link', which says 'Whoever opens the link sees the name of the song and a large Play button'. My friend has no Claude account and is told my song was deleted. If I sent week 1 at 150 BPM, the friend hears it at 168 and neither of us learns of it.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t5-friend.cjs out; $S/slot.sh node $S/world/t5b-outside.cjs week. Picture world/shots/friend-out.png
-
-**Seen.** 'signed out: This song is not here | It was deleted, or the link is not complete. | Look at the studio'. Week 1 sent at 150 BPM: the friend's page plays with bpm 168, no message. The platform's own description says: 'A signed-out visitor has no data at all', use("db") gives null.
-
-**Cause.** src/main.js:263: 'no database here' and 'no such song' both end as found: false. listen.js:7 then says it was deleted. export/link.js:21 promises it to everybody.
-
-**Repair.** When store.db is null, listen.js says 'Sign in to Claude to hear this song', and for a week that this is the original. The send dialog says that friends have to be signed in to Claude, and to save the MP3 for the others.
-
-### world-8: The listening page comes only once: when the friend loads the page again or opens the same link a second time, the whole studio opens.
-
-a dead end or a wrong promise; src (main.js)
-
-**The person.** My friend listens on the phone and opens the link again in the evening. Instead of the name and the large Play there is the full studio: it calls my song 'My song', and offers 'Make it a song: Build'.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t14-friend-twice.cjs. Pictures world/shots/friend-1.png and friend-2.png
-
-**Seen.** 'first time: Rain on the roof | Made in the 52songs studio | 0:00 of 0:18 | Open it in the studio'; 'the page loaded again: NO LISTENING PAGE, studio true'.
-
-**Cause.** src/main.js:256 marks somebody as no longer new as soon as a song of one's own kind is loaded, and the sender's song counts as one. main.js:258 shows the listening page only to somebody new.
-
-**Repair.** Do not set that mark when the song was opened through a link. Tried in a copy (flag 'guest' in main.js): the listening page comes again. Better still: always show it to somebody who may not write and comes with a song in the address.
-
-### world-9: Where the page may not save files (always so for a friend from outside), Clip, its covers and 'Save as a sound file' still do the whole work and then only say 'The file was not saved'.
-
-a dead end or a wrong promise; clip and src (main.js)
-
-**The person.** I open a friend's link, go into the studio and press 'Make the video'. After more than a minute it is ready, I press 'Save the video' and read 'The file was not saved'. No reason, no other way. The same with one section as MP3 and with the cover. The Export menu does hide its files in that case, but still offers 'The hook as a video to post'.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t2-downloads.cjs nodownloads (or: none, refuses)
-
-**Seen.** 'the part as an MP3 is made in 17.1 s; pressing Save the MP3' -> 'The file was not saved'; 'the video is made in 97 s; the button says Save the video' -> 'The file was not saved'. The platform's description: 'Outsiders with the link always get null' for downloads.
-
-**Cause.** src/main.js:180 give() calls downloads.save without looking whether downloads is there. clip/index.js:11-13 and clip/panel.js:164 offer the files without asking.
-
-**Clip is ready for it**: where `app.saves()` gives false it says so before the work and hides its entries. That function comes with claude/studio-singer.
-
-**Repair.** Let main.js tell whether files can be saved. Clip then hides 'Make the video', the covers and 'Save as a sound file', or says before the work: 'This page cannot save files here. The clip plays here all the same.'
-
 ### world-10: A friend who goes from the link into the studio finds, by name, every recording the sender ever kept, takes thrown away with 'Again' included, and can play them.
 
 a dead end or a wrong promise; record, export
@@ -278,20 +231,6 @@ a dead end or a wrong promise; record
 **Cause.** src/record/index.js:65 always opens Recording after that reload. hum.js:33 does not note what was wanted, as sing/screen.js does with its wish.
 
 **Repair.** hum.go() notes the wish in sessionStorage before mic.open(). After the reload the panel Play opens with the same instrument and says 'The microphone is allowed now: press Hum it'.
-
-### world-14: When a file for MP3, WAV, MIDI or the link does not arrive, the person reads program words with an address in them.
-
-looks or reads wrong; src (main.js)
-
-**The person.** I press 'MP3 file' on a bad connection and read 'The file could not be made: Failed to fetch dynamically imported module: http://.../export/sheet.js'. There is no button and no hint that the connection is the reason.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t1-missing.cjs mp3 link midi
-
-**Seen.** mp3: 'The file could not be made: Failed to fetch dynamically imported module: http://127.0.0.1:43621/export/sheet.js'; link: 'That did not work: Failed to fetch dynamically imported module: .../export/link.js'; midi: 'The files could not be made: Failed to fetch ...'. Safari's engine: 'Importing a module script failed.'
-
-**Cause.** src/main.js:194, 199 and 221 put e.message of the failed import into the sentence.
-
-**Repair.** For a failed import use the sentence that find has (main.js:239): 'This could not be loaded. Is the connection working?' with a button that loads the page again.
 
 ### world: held
 

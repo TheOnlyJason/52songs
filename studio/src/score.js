@@ -192,6 +192,13 @@ function starts(p, l, len) {
   }
   return out;
 }
+const TENS = /^(twen|thir|for|fif|six|seven|eigh|nine)ty$/i, ONES = /^(one|two|three|four|five|six|seven|eight|nine)\b/i;
+/** what is hummed or shouted, no words */
+export const SOUND = /^(m+|h?mm+|oh+|ooh*|a+h+|whoa|la+|na+|da+|doo+|ha+|hey|yeah|uh|brr+)[,.!?]*$/i;
+/** 'fifty' of 'fifty-two' */
+export const isTens = (w, next) => TENS.test(w) && ONES.test(next || '');
+/** the syllables of one word, with the hyphens that people write: a word that is split for singing and a real hyphen look the same in the notes */
+export const written = parts => parts.map((w, i) => { const next = parts[i + 1]; return next && (SOUND.test(w) && SOUND.test(next) || isTens(parts.slice(0, i + 1).join(''), next)) ? `${w}-` : w; });
 // where only a piece of a loop plays, its lines are those of the whole loop: judged by itself, its last notes would pass for a line of their own
 function breaths(p, q, row) {
   const whole = []; for (const m of [...q.notes].sort((a, b) => a.t - b.t)) { const e = whole.at(-1); if (e && m.t - e.t < NEAR) { e.l = Math.max(e.l, m.l); if (m.w && !e.w) e.w = m.w; e.br = Math.max(e.br || 0, m.br || 0); } else whole.push({ t: m.t, l: m.l, w: m.w || '', br: m.br }); }
@@ -229,7 +236,7 @@ function all(song, only, tune) {
           const near = prev && e.t <= prev.z + 0.3, held = prev?.w && (e.w === '~' || (!e.w && near)); if (held) { prev.l = round(e.t + e.l - prev.t); prev.z = e.t + e.l; prev.all.push(...e.all); prev.held.push(e.t); continue; } if (!sung(e) && !tune) { prev = null; continue; }
           const high = e.all.reduce((x, h) => h.n > x.n ? h : x); prev = { t: e.t, l: e.l, z: e.t + e.l, n: high.n, w: bare(e.w === '~' ? '' : e.w), join: /[^-]-$/.test(e.w), i: high.m.i, m: high.m, all: [...e.all], held: [] }; syl.push(prev);
         }
-        const words = []; syl.forEach((s, i) => { const w = words.at(-1); if (!s.w) return; if (w && syl[i - 1]?.join) { w.text += s.w; w.to = s.t + s.l; w.syl.push(i); } else words.push({ text: s.w, from: s.t, to: s.t + s.l, syl: [i] }); }); if (syl.length) out.push({ track: T.id, ...(woken.has(c.id) ? { guide: true } : {}), c, q, k, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), text: words.map(w => w.text).join(' '), ...(notes[0].br === 2 ? { title: true } : {}), words, syl, notes });
+        const words = []; syl.forEach((s, i) => { const w = words.at(-1); if (!s.w) return; if (w && syl[i - 1]?.join) { w.to = s.t + s.l; w.syl.push(i); } else words.push({ text: s.w, from: s.t, to: s.t + s.l, syl: [i] }); }); for (const w of words) w.text = written(w.syl.map(i => syl[i].w)).join(''); if (syl.length) out.push({ track: T.id, ...(woken.has(c.id) ? { guide: true } : {}), c, q, k, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), text: words.map(w => w.text).join(' '), ...(notes[0].br === 2 ? { title: true } : {}), words, syl, notes });
       });
     }
   }
