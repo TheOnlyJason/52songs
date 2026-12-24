@@ -11,6 +11,9 @@ One card fills the screen and plays the tune of the open song in one style after
 - Nothing in the song changes until a version is kept. It is only given to the player (`player.update`), which hands over while it plays. `player.ahead` is 0.15 s meanwhile instead of 0.35: notes that were already sent to the engine cannot be taken back, so that is how long the old style goes on.
 - Two styles ahead and the one before are loaded while the open one plays. Without that the first swipe to a style can take seconds; the old one plays on until then.
 - A loop of one's own becomes the kept version, in one step of undo. Any other song stays as it is, and the version becomes a new song.
+- A recording is the tune, too (loops of one's own that are not arranged yet): `app.ghost.next.sung` finds its notes, they stand beside it only while a version is made, and the voice itself plays on through every swipe. Up to 16 bars. A loop that has more in it than the tune (`tune.cut`) is not replaced: the version becomes a new song.
+- Tunes with notes from outside the key: `yielding` lets the band give way to the tune, `agreeing` settles what `checks()` finds between two parts of the band. 864 versions of 18 tunes (4/4, 3/4, 6/8) had nothing left that rubs.
+- Buttons react to the finger going up: right after a swipe Chromium sometimes sends no click.
 - `EVEN` in `dress.js` holds the measured loudness of each style. Measure again when a style, a kit or `GAIN` changes: render every `dress()` with `renderSong` and compare `measure().lufs`; they should lie within 2 dB.
 
 Tests: `test/tools/feed.test.mjs` (the tune stays, chords, kicks, what rubs) and `test/tools/feed.cjs` (16 swipes with a finger on a phone: time to the next style, silence, keeping, undo).
