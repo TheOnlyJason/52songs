@@ -46,3 +46,9 @@ export function anyRiff(seed) {
   for (let b = 0; b < len; b++) for (const q of Object.keys(chance).map(Number).sort((a, c) => a - c)) if ((b === 0 && q === 0) || r() < chance[q]) { k = b === 0 && q === 0 ? 0 : Math.min(Math.max(k + pick([-1, -1, 1, 1, 0, 2, -2]), 0), 6); notes.push([b + q, 48 + tonic + scale[k], 0.4, q ? 0.62 + 0.1 * r() : b % 2 ? 0.75 : 0.88]); }
   notes.forEach((n, i) => { n[2] = Math.min((notes[i + 1]?.[0] ?? len) - n[0], 1.5); }); return { key: `${['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][tonic]} ${minor ? 'minor' : 'major'}`, len, bar: 4, notes, feel, bpm: Math.round((feel === 'sixteenths' ? 66 : 76) + r() * (feel === 'sixteenths' ? 40 : 70)) };
 }
+
+const four = [[0, [45, 57, 60, 64]], [4, [41, 57, 60, 65]], [8, [48, 55, 60, 64]], [12, [43, 55, 59, 62]]], pop = { key: 'A minor', bar: 4, len: 16, start: 0, notes: four.flatMap(([b, c]) => [0, 1, 2, 3].map(k => [b + k, c, 0.9, k ? 0.65 : 0.85])) }, every = n => ({ ...pop, notes: pop.notes.filter(x => x[0] % n === 0).map(x => [x[0], x[1], n * 0.9, x[3]]) });
+/** what somebody plays who learned four chords: [name, riff, tempo] */
+export const FIRST = [['a chord on every beat', pop, 100], ['every two beats', every(2), 96], ['one chord a bar', every(4), 92], ['eighths', { ...pop, notes: pop.notes.flatMap(x => [x, [x[0] + 0.5, x[1].slice(1), 0.4, 0.55]]) }, 100], ['a tune', RIFFS.minorWalk, 92], ['a riff', RIFFS.funk, 104]];
+/** two places to stumble at, the second when the band is full: at(bar of the riff) */
+export const PLACES = (R, seed) => { const r = dice(seed * 31), on = [...new Set(R.notes.map(n => n[0]).filter(b => b % 1 === 0))], a = Math.ceil(28 / R.len) * R.len; return [a, a + Math.ceil(32 / R.len) * R.len].map(b => b + on[Math.floor(r() * on.length)]); };

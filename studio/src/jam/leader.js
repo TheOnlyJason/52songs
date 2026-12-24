@@ -3,7 +3,7 @@ import { luck } from './band.js';
 const mod = (a, n) => ((a % n) + n) % n;
 export const ORDERS = {
   down: { name: 'Break it down', words: /break (it |this )?down|bring (it )?down|breakdown|strip it/ }, build: { name: 'Build', words: /\bbuild\b|build (it )?up|bring it up|bigger/ }, drop: { name: 'Drop it', words: /\bdrop\b/ }, drums: { name: 'Just drums', words: /(just|only) (the )?drums?|drums only|drum break/ },
-  all: { name: 'Everybody', words: /every ?(body|one)|all (in|together)|come (on )?in|full band/ }, solo: { name: 'Take a solo', words: /\bsolo\b|take it|your turn/ }, stop: { name: 'Stop', words: /\bstop\b|\bend it\b|that's it|the end/ },
+  all: { name: 'Everybody', words: /every ?(body|one)|all (in|together)|come (on )?in|full band/ }, solo: { name: 'Lead takes a solo', words: /\bsolo\b|take it|your turn/ }, stop: { name: 'Stop', words: /\bstop\b|\bend it\b|that's it|the end/ },
 };
 export const understood = text => { const t = String(text).toLowerCase(); let best = null, at = -1; for (const k in ORDERS) for (const m of t.matchAll(new RegExp(ORDERS[k].words, 'g'))) if (m.index >= at) { at = m.index; best = k; } const nice = /\b(nice|great|that's good|that was good|love (it|that|this)|stay (here|there)|keep (it|that|going))\b/.exec(t); if (nice && (!best || /^( |that|the|this|a)*$/.test(t.slice(nice.index + nice[0].length, at)))) return 'nod'; return best || (/\b(yeah|yes)\b/.test(t) ? 'nod' : null); };   // "nice solo" is praise, "nice, now drop it" is a wish
 const TOLD = { down: 'Only the bass', build: 'Here it goes up', drop: 'Everything stops, then drops', drums: 'Just drums', all: 'Everybody in', solo: 'My solo', stop: 'Last note', trade: 'I answer you', break: 'Short stop', chord: 'New chord' };
