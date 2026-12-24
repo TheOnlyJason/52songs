@@ -26,4 +26,4 @@
 .takes-mix { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 2px 6px; } .takes-mix > span { flex: 1 1 90px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } #take .takes-mix .seg { flex: none; order: 0; } #take .takes-mix .seg button { min-height: 36px; padding: 0 12px; } .takes-mix .seg button.alike { box-shadow: inset 0 -2px 0 #8ff0c4; }
 @media (max-width: 699px) { .takes-mix { gap: 6px; padding: 2px; } #take .takes-mix .seg button { min-height: 42px; padding: 0 8px; } }
 .takes-which { display: block; margin: 8px 6px 2px; font-size: 13px; opacity: .8; } .takes-which[hidden] { display: none; }
-@media (max-height: 500px) { .sided #take:not(.two) > .takes-parts, .sided #take:not(.two) > .takes-act button { padding-inline: 3px; } .sided #take:not(.two) > .takes-act { gap: 3px; } .sided #take:not(.two) { gap: 3px; } }
+@media (max-height: 500px) { .sided #take.takes-bar:not(.two) > .takes-parts, .sided #take.takes-bar:not(.two) > .takes-act button { padding-inline: 3px; } .sided #take.takes-bar:not(.two) > .takes-act { gap: 3px; } .sided #take.takes-bar:not(.two) { gap: 3px; } }
