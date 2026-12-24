@@ -37,5 +37,5 @@ export function lanes(host, app, { sampleOf, rec }) {
         if (pull?.moved && pull.k === k) { const [a, b] = [snap(Math.min(pull.a, pull.b), pull.free), snap(Math.max(pull.a, pull.b), pull.free)]; c.fillStyle = '#f59d4c73'; c.fillRect(X(a), 0, X(b) - X(a), H); } if (at !== null && at >= g.from && at <= g.to) { c.fillStyle = '#ffb066'; c.fillRect(X(at) - 1, 0, 2, H); }
       } if (app.player.playing) paint(); });
   }
-  app.on(w => { if (['project', 'clip', 'week', 'side', 'tool'].some(k => w.has(k))) fill(); }); app.player.on(w => { if (w === 'play' || w === 'stop' || w === 'seek') paint(); }); addEventListener('resize', paint); onWave(paint); return { fill };
+  app.on(w => { if (['project', 'clip', 'week', 'side', 'tool'].some(k => w.has(k))) fill(); }); app.player.on(w => { if (w === 'play' || w === 'stop' || w === 'seek') paint(); }); addEventListener('resize', paint); onWave(paint); return { fill, show() { fill(); if (!box.hidden) box.scrollIntoView({ block: 'start' }); } };
 }
