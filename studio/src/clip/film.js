@@ -1,5 +1,5 @@
 import { bring } from '../arrive.js';
-import { LINE_RATE, lineUp, thin } from './line-up.js';
+import { LINE_RATE, elsewhere, lineUp, thin } from './line-up.js';
 import { cover } from './paint.js';
 
 // Making a video needs this file at its plain address, where Safari never gets it again once it was lost; reading a film can do with a copy of its own
@@ -21,6 +21,8 @@ export async function readFilm(file) {
     const track = await input.getPrimaryVideoTrack(); if (!track) throw new FilmError('There are no pictures in this file.'); if (!await track.canDecode().catch(() => false)) throw new FilmError(NO_PICTURE); const from = await track.getFirstTimestamp(), secs = await track.computeDuration() - from, w = await track.getDisplayWidth(), h = await track.getDisplayHeight(); return { file, w, h, secs, from, sound: await soundIn(input, file, from) };
   } finally { input.dispose?.(); }
 }
+/** whether the film has another part of the song in it. sound: the clip's, song: () => a promise of the whole song's, from thin() */
+export const partIn = (film, sound, song) => film.sound && elsewhere(thin(sound.sound, sound.rate), song, film.sound);
 /** where in the film the clip begins. sound: the clip's own, {sound: [l, r], rate}. {at, sure, whole, why?} */
 export function placeOf(film, sound) { if (!film.sound || film.sound.every(v => Math.abs(v) < 1e-4)) return { at: 0, sure: 0, whole: film.secs >= sound.sound[0].length / sound.rate, why: NO_SOUND }; return lineUp(thin(sound.sound, sound.rate), film.sound); }
 /** a few small pictures of this stretch, cut as the clip shows them: for freePlace() */

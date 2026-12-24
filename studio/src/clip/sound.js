@@ -2,6 +2,7 @@ import { index } from '../model.js';
 import { STOPS } from '../engine.js';
 import { renderParts, renderSong } from '../render.js';
 import { loudnessOf, truePeak } from '../doctor/loud.js';
+import { thin } from './line-up.js';
 
 const RATE = 44100, LATE = 882, TAIL = 1.6;   // LATE: the engine's last limiter looks 20 ms ahead, so the whole mix comes that much later than its beats
 export const AIM = { lufs: -14, peak: -1.2 };
@@ -29,4 +30,6 @@ export async function soundOf(p, len, { loud = true, close = true, tracks, onPro
   else { const r = await renderSong(p, { onProgress, onSlow, signal }), full = Math.max(r.left.length - LATE, n); raw = [r.left, r.right].map(x => { const y = new Float32Array(full); y.set(x.subarray(LATE)); return y; }); }
   const sound = close ? closed(raw.map(x => x.subarray(0, Math.max(x.length, n))), n) : raw.map(x => x.slice(0, n)); if (!close) for (const x of sound) for (let i = 0; i < 441; i++) x[n - 1 - i] *= i / 441; return { rate: RATE, ...(loud ? mastered(sound) : { sound, lufs: loudnessOf(sound, RATE), peak: truePeak(sound) }) };
 }
+/** the whole song, as good as it takes to recognize it: one channel at 16 kHz */
+export async function roughly(p, len) { const { mix } = await renderParts(p, { from: 0, to: len, tracks: [], tail: 0 }); return thin(mix, RATE); }
 export const empty = p => !p.clips.some(c => !c.mute && index(p).pats.get(c.p).notes.length);

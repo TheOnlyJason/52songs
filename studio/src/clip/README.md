@@ -15,7 +15,8 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 | `make.js`, `pictures-worker.js` | the file |
 | `say.js` | first lines (`strong`: the line of the hook with the title, else its last one, never the one sung first, which stands in the picture anyway), the text to post, the question to Claude; pure |
 | `part.js` | "Save as a sound file": one section, the marked part or blocks as WAV or MP3 |
-| `film.js`, `line-up.js` | a film of the person's own: its sound and pictures, and where in it the clip begins (pure) |
+| `film.js`, `line-up.js` | a film of the person's own: its sound and pictures, where in it the clip begins (`lineUp`), and whether it has another part of the song in it (`elsewhere`; both pure) |
+| `cover.js` | `coverOf(project, {w, square})`: the cover of a song as a small canvas, from the song alone, the same every time; for the wall of the year |
 | `place.js` | where the words stand on a film (`freePlace`): clear of face, neck and hair; pure |
 
 - **"Built up"** begins with a taste of the whole hook (`taste`, up to 4.8 s) and is what a song without words and without a recorded voice begins with.
@@ -30,6 +31,9 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 - **20 ms**: the mix of `renderParts` comes 882 samples after its beats; `sound.js` cuts them off.
 - **While the clip plays**, `player.seek` and `player.play(beat)` give the song back first: whoever sends the player somewhere means a place in the song.
 - **A film** is lined up by when things begin in seven bands, so a small loudspeaker, a room and a voice on top do not matter. `sure` below 1 means that another place fits nearly as well: the panel says so and offers to move it by hand. It is not kept: after a reload it has to be chosen again.
+- **Another part of the song** in the film: all parts have the same drums, so their beginnings cannot tell them apart; `elsewhere` compares 44 pitches. When the film clearly has the clip in it, the whole song is not needed; else it is rendered once for each state of the song, which takes 10 to 20 s. Choruses that sound the same count as the same. "Found" is only said when both agree.
+- **Pressing a section** on the timeline while the panel is open puts the clip there; the menu of the section stays under the right button and a long press. Enter in a field of the panel ends at the panel: before, it reached the line chosen in Words.
+- **`app.heardOnce()`**, if there, is asked before the first video is made; false means that they want to hear the song first.
 - **Words on a film**: nothing else lies on it, no shapes and no bars. A look is only how the words are written there (`FILMED`): on strips in the clip's colour, or white with a dark edge; what is still to come is darker, not paler, or nobody could read it on a white shirt. `freePlace` looks at ten small pictures: rows with much skin are a face and its neck, above them is hair, the words go where neither is, on the chest if they can. Skin is told by its two colour channels, which are alike for every shade. Tried on drawn people, not on real films. Somebody who pulls the words has chosen: the place is kept for the next film (`...words` in the browser's storage).
 - **"Sing it yourself"** opens Sing it with `part`, the clip's own stretch, and gets the person back when it closes.
 - **Other parts that play** (Hear without, the pads, Five tunes, the 16 styles, hearing a style) call `app.clip?.panel?.live.end()` before they note where the playhead is; a repeat they set themselves is left alone. The clip in turn pauses what plays before it begins, so that a comparison or a recording ends itself first.
