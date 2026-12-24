@@ -19,13 +19,13 @@ export const TABLE = [
   ['Select all', 'Ctrl A', 'Ctrl A'], ['Select nothing', 'Esc', 'Ctrl D'], ['Copy, cut, paste', 'Ctrl C, X, V', 'Ctrl C, X, V'], ['Duplicate right behind', 'Ctrl D', 'Ctrl B'], ['Delete', 'Del', 'Del'],
   ['A semitone up, down', 'Up, Down', 'Shift Up, Down'], ['An octave up, down', 'Shift Up, Down', 'Ctrl Up, Down'], ['Earlier, later by one step', 'Left, Right', 'Shift Left, Right'], ['Longer, shorter', 'Alt Right, Left', ''], ['Louder, softer notes', 'Alt Up, Down', ''],
   ['Straighten the timing', 'Q', 'Ctrl Q, Alt Q'], ['Each note until the next one', '', 'Ctrl L'], ['Strum a chord', '', 'Alt S'], ['Notes of a chord one by one', '', 'Alt A'], ['Cut notes in two', '', 'Alt U'], ['Cut notes into steps', '', 'Ctrl U'],
-  ['Pencil', 'P', 'P, B'], ['Pencil off, to select', 'P, Esc', 'E'], ['Mute a block', 'M', 'T'], ['Cut a block at the playhead', 'S', 'C'], ['Tap the tempo (not in Notes)', 'T', ''], ['Slides', 'G', ''], ['Before and after a change', 'B', ''],
+  ['Letters as a piano (in Play)', 'A is C', 'Z is C, Q the C above'], ['Pencil', 'P', 'P, B'], ['Pencil off, to select', 'P, Esc', 'E'], ['Mute a block', 'M', 'T'], ['Cut a block at the playhead', 'S', 'C'], ['Tap the tempo (not in Notes)', 'T', ''], ['Slides', 'G', ''], ['Before and after a change', 'B', ''],
 ];
 const SIGNS = new Set(['F6', 'F7', 'F8', 'F9', 'Ctrl B', 'Ctrl Q', 'Ctrl L', 'Ctrl U', 'Alt S', 'Alt A', 'Alt U', 'Alt Q', 'Alt Y', 'Alt K', 'Alt R']);   // nobody presses these by chance
 
 export class Keys {
   constructor(app, { pencil }) { Object.assign(this, { app, pencil }); this.fl = get() === 'fl'; this.done = Boolean(get()); this.ts = 0; app.keys.push(e => this.key(e)); }
-  set(on) { this.fl = on; this.done = true; put(on ? 'fl' : 'own'); say(on ? 'Your FL keys work now. All of them are listed under Help, and there you can switch them off.' : 'The keys are those of this studio again', null, 7000); }
+  set(on) { this.fl = on; this.done = true; put(on ? 'fl' : 'own'); this.app.tell(new Set(['mode'])); say(on ? 'Your FL keys work now. All of them are listed under Help, and there you can switch them off.' : 'The keys are those of this studio again', null, 7000); }
   offer() { if (this.done) return; this.done = true; put('asked'); say('These keys look like FL Studio. Shall they do here what they do there?', { label: 'Yes, like there', run: () => this.set(true) }, 15000); }
   /** what runs on the notes that are selected, or on all of the open loop */
   notes(label, fn, none) {
