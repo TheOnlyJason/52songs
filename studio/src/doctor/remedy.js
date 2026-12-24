@@ -4,6 +4,7 @@ import { facts } from '../brain/facts.js';
 import { MIDDLES } from './ear.js';
 import { foretell } from './change.js';
 import { nice, plainly, weigh } from './examine.js';
+import { kin, names } from './kin.js';
 import { inZone, measure } from './measure.js';
 
 export function called(p, list) {
@@ -13,13 +14,13 @@ const db = f => 20 * Math.log10(f), TOP = 1.6, half = x => Math.round(x * 2) / 2
 const kit = p => {
   const t = id => index(p).tracks.get(id), name = id => id;
   return {
-    t, name, level(id, d, bars) { const v = t(id).vol ?? 1; if (!bars && d > 0) d = Math.min(d, half(db(TOP / Math.max(v, 0.01)) - 0.25)); d = Math.max(Math.min(half(d), 20), -40); return Math.abs(d) < 0.5 ? null : { op: 'level', tracks: [name(id)], db: d, ...(bars ? { bars } : {}) }; },
+    t, name, level(id, d, bars) { const v = t(id).vol ?? 1; if (!bars && d > 0) d = Math.min(d, half(db(TOP / Math.max(v, 0.01)) - 0.25)); d = Math.max(Math.min(half(d), 20), -40); return Math.abs(d) < 0.5 ? null : { op: 'level', tracks: kin(p, id), db: d, ...(bars ? { bars } : {}) }; },
     bell(id, hz, d, q = 1) { const s = t(id).strip || {}, near = ['a', 'b'].find(k => s[k] && Math.abs(Math.log2(s[k][0] / hz)) < 0.34); if (!near && s.a && s.b) return null; const sum = Math.max(-18, Math.min(12, d + (near ? s[near][1] : 0))); return { op: 'eq', tracks: [name(id)], kind: 'bell', hz: near ? s[near][0] : nice(hz), db: half(sum), q: near ? s[near][2] ?? 1 : q, step: d }; },
     shelf(id, kind, hz, d) { const s = t(id).strip?.[kind]; if (s && Math.abs(Math.log2(s[0] / hz)) > 1.2) return null; return { op: 'eq', tracks: [name(id)], kind: `${kind} shelf`, hz: s ? s[0] : nice(hz), db: half(Math.max(-18, Math.min(12, d + (s?.[1] || 0)))), step: d }; },
     cut(id, kind, hz) { const s = t(id).strip || {}; if (kind === 'low cut' && s.hp >= hz) return null; return { op: 'eq', tracks: [name(id)], kind, hz: nice(hz) }; },
     pan: (id, to) => ({ op: 'pan', tracks: [name(id)], to: Math.round(to * 100) }),
     back(id, hz, way) { const s = t(id).strip || {}, out = [], close = x => Math.abs(Math.log2(x / hz)) < 1.5; for (const k of 'ab') if (s[k] && s[k][1] * way > 2 && close(s[k][0])) for (const part of [1, 0.5]) out.push({ op: 'eq', tracks: [name(id)], kind: 'bell', hz: s[k][0], db: half(s[k][1] * (1 - part)), q: s[k][2] ?? 1, back: 1 }); for (const [k, kind, over] of [['low', 'low shelf', s.low && hz < s.low[0] * 2], ['high', 'high shelf', s.high && hz > s.high[0] / 2]]) if (s[k] && s[k][1] * way > 2 && over) for (const part of [1, 0.5]) out.push({ op: 'eq', tracks: [name(id)], kind, hz: s[k][0], db: half(s[k][1] * (1 - part)), back: 1 }); if (way < 0 && s.lp && hz > s.lp / 1.5) out.push({ op: 'eq', tracks: [name(id)], kind: 'high cut', hz: 0, back: 1 }); if (way < 0 && s.hp && hz < s.hp * 1.5) out.push({ op: 'eq', tracks: [name(id)], kind: 'low cut', hz: 0, back: 1 }); return out; },
-    fader(id, way) { const v = db(Math.max(t(id).vol ?? 1, 0.001)); return v * way > 1 ? [{ op: 'level', tracks: [name(id)], db: Math.max(-40, Math.min(20, half(-v))), back: 1 }] : []; },
+    fader(id, way) { const v = db(Math.max(t(id).vol ?? 1, 0.001)); return v * way > 1 ? [{ op: 'level', tracks: kin(p, id), db: Math.max(-40, Math.min(20, half(-v))), back: 1 }] : []; },
   };
 };
 const some = l => l.filter(x => x && x.every(Boolean));
@@ -35,6 +36,7 @@ export function tries(p, heards, x) {
       const hz = MIDDLES[m.lead.at], rivals = m.lead.against.slice(0, 2), r = rivals[0], up = [2, 3, 4, 6, 8, 10, 12].map(d => [k.level(a, d)]), aside = r ? [[k.bell(r, hz, -4)], [k.bell(r, hz, -6)], [k.level(r, -3)], [k.level(r, -5)], [k.level(r, -8)], [k.level(a, 3), k.bell(r, hz, -5)], [k.level(a, 4), k.level(r, -4)], ...(rivals[1] ? [[k.level(a, 4), k.level(r, -4), k.level(rivals[1], -4)], [k.level(a, 4), k.level(r, -7), k.level(rivals[1], -5)]] : [])] : [];
       return some([...k.back(a, 2500, -1).map(o => [o]), ...k.back(a, hz, -1).map(o => [o]), ...k.fader(a, -1).map(o => [o]), ...rivals.flatMap(id => [...k.back(id, hz, 1), ...k.fader(id, 1)]).map(o => [o]), ...up, [k.bell(a, 2500, 4)], [k.bell(a, 2500, 6), k.level(a, 3)], ...aside]);
     }
+    case 'forward': return some([...k.fader(a, 1).map(o => [o]), ...[2, 3, 4, 5, 6, 8, 10, 12].map(d => [k.level(a, -d)])]);
     case 'lift': {
       const hooks = sections('hook'), verses = sections('verse'), all = ['all'], need = x.aim + 0.8 - x.value, by = (d, bars) => ({ op: 'level', tracks: all, db: half(d), ...bars }), n = Math.max(half(need + 0.25), 1); if (!hooks || !verses) return [];
       return some([[by(n, hooks)], [by(-n, verses)], [by(n / 2, hooks), by(-n / 2, verses)], [by(n / 3, hooks), by(-n * 2 / 3, verses)], [by(n * 0.6, hooks), by(-n * 0.7, verses)]]);
@@ -70,14 +72,14 @@ export function better(id, before, after, among = false) {
   for (const [k, v] of now) if (v > (was.get(k) ?? 0) + (among ? 1 : 0.08)) return null; let d = 0; for (const [k, v] of was) d += v - (now.get(k) ?? 0); for (const [k, v] of now) if (!was.has(k)) d -= v; return among && d <= 0 ? null : d;
 }
 export function words(p, ops) {
-  const f = facts(p), all = l => l[0] === 'all', id = x => f.tracks.find(t => t.id === x || t.name === x), name = l => all(l) ? 'everything' : l.map(x => id(x)?.name ?? x).join(', ').replace(/, ([^,]*)$/, ' and $1'), had = o => index(p).tracks.get(id(o.tracks[0])?.id)?.strip || {}, size = d => `${Math.round(Math.abs(d) * 10) / 10} dB`, at = hz => hz >= 1000 ? `${Math.round(hz / 100) / 10} kHz` : `${hz} Hz`;
+  const f = facts(p), all = l => l[0] === 'all', id = x => f.tracks.find(t => t.id === x || t.name === x), name = l => all(l) ? 'everything' : names(p, l.map(x => id(x)?.id ?? x)).map(n => n === 'Your voice' ? 'your voice' : n).join(', ').replace(/, ([^,]*)$/, ' and $1'), had = o => index(p).tracks.get(id(o.tracks[0])?.id)?.strip || {}, size = d => `${Math.round(Math.abs(d) * 10) / 10} dB`, at = hz => hz >= 1000 ? `${Math.round(hz / 100) / 10} kHz` : `${hz} Hz`;
   const say = (o, n = name(o.tracks)) => {
     if (o.op === 'level') return `Turn ${n} ${o.db > 0 ? 'up' : 'down'} ${size(o.db)}${o.bars ? ` in ${(o.said || o.bars).replace(/, ([^,]*)$/, ' and $1')}` : ''}`; if (o.op === 'pan') return o.to ? `Move ${n} to ${Math.abs(o.to)} % ${o.to < 0 ? 'left' : 'right'}` : `Put ${n} in the middle`; if (o.op === 'duck') return `${n}: ${size(o.db)} quieter for a moment at every ${o.by.split(':').pop().trim().toLowerCase()}`;
     const s = had(o); if (o.kind === 'high cut') return o.hz ? `Cut ${n} above ${at(o.hz)}` : `Switch off the high cut of ${n}`; if (o.kind === 'low cut') return o.hz ? `Cut ${n} below ${at(o.hz)}` : `Switch off the low cut of ${n}`;
     const old = o.kind === 'bell' ? ['a', 'b'].map(k => s[k]).find(b => b && Math.abs(Math.log2(b[0] / o.hz)) < 0.34)?.[1] || 0 : s[o.kind.split(' ')[0]]?.[1] || 0, d = o.db - old, place = o.kind === 'bell' ? `around ${at(o.hz)}` : o.kind === 'low shelf' ? `below ${at(o.hz)}` : `above ${at(o.hz)}`; return d < 0 ? `Take ${size(d)} out of ${n} ${place}` : `Give ${n} ${size(d)} more ${place}`;
   };
   const groups = []; for (const o of ops) { const { tracks, ...rest } = o, g = groups.find(x => x.key === JSON.stringify(rest)); if (g && !all(tracks)) g.o.tracks.push(...tracks); else groups.push({ key: JSON.stringify(rest), o: { ...rest, tracks: [...tracks] } }); }
-  const list = groups.map(({ o }) => say(o, o.tracks.length > 3 ? `${o.tracks.length} instruments` : undefined)); return list.map((t, i) => i ? t.replace(/^(Turn|Take|Give|Cut|Put|Move|Switch)/, c => c.toLowerCase()) : t).join(', and ');
+  const list = groups.map(({ o }) => say(o, names(p, o.tracks.map(x => id(x)?.id ?? x)).length > 3 ? `${o.tracks.length} instruments` : undefined)); return list.map((t, i) => i ? t.replace(/^(Turn|Take|Give|Cut|Put|Move|Switch)/, c => c.toLowerCase()) : t).join(', and ');
 }
 export async function remedy(p, heards, x, notes, { wait = async () => {}, own = true, among = false } = {}) {
   const before = weigh(p, heards, notes); let best = null; for (const ops of tries(p, heards, x)) {

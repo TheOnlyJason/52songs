@@ -35,6 +35,10 @@ export class Final {
     d.propose('The new sound', q, `Every instrument has a place between left and right, they share one room, and the bass can be heard on small loudspeakers${q.feel && !p.feel ? ', and the band plays less like a machine' : ''}. The notes stay as they are.${markOf(p) ? ' Finish the sound again afterwards: it was measured for the old one.' : ''}`); d.draw();
   }
   off() { const { app, doctor: d } = this, m = this.mark; if (!m) return; bring('doctor/mark.js').then(({ unfinished }) => { if (app.project.brain?.finish !== m) return; d.propose('Finished sound taken off', unfinished(app.project), 'The whole mix is as it was before.'); d.draw(); }); }
+  /** its numbers, and the press for equal loudness, for where the rest is said already */
+  measured({ el, button }) {
+    const { mark: m } = this; if (!m) return null; const out = [this.table(m, el)]; if (this.comparing) { const b = button('Same loudness for both', () => { this.equal = !this.equal; this.level(); this.doctor.draw(); }); b.dataset.k = 'equal'; b.setAttribute('aria-pressed', String(this.equal)); out.unshift(el('p', 'row', b)); } return out;
+  }
   card({ el, button }) {
     const { app, doctor: d, guide, mark: m } = this, c = el('section', 'whole-mix', el('h4', '', m && (this.comparing || finished(app.project)) ? m.like ? `Balanced like ${m.like}` : 'Finished sound' : m ? 'Finished sound, changed since' : 'Finish the sound')); if (!STOPS) return null; const still = d.state !== 'new' && d.state !== 'done' || app.readOnly, go = (label, run, k, cls) => { const b = button(label, run, cls); b.dataset.k = k; b.disabled = still; return b; };
     if (!m) c.append(el('p', 'why', 'One press makes the whole mix louder where there is room, clearer and more even, measured against the average of many records. One press takes it back.')); else {
