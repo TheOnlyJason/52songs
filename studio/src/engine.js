@@ -34,7 +34,7 @@ export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
 // SuperSonic asks for the whole channel once for every single sample value, millions of times: a plain function answers that three times faster than the browser does
 function handy(ctx) { const decode = ctx.decodeAudioData.bind(ctx); ctx.decodeAudioData = async bytes => { const b = await decode(bytes), l = Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k)); b.getChannelData = k => l[k]; return b; }; return ctx; }
 const FULL = /allocation failed/;
-const PROBES = 12, SLIP = 0.005, AGREE = 0.003;
+const PROBES = 12, SLIP = 0.005, AGREE = 0.003, APART = 350, BEGUN = 1000;
 const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_channel', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', 'studio_time'];
 
 // for echoes and rooms, in KB. A phone closes a page that asks for too much
@@ -119,7 +119,7 @@ export class Engine {
   }
   answered(n) { const t = this.asking?.due.get(n); if (t !== undefined) this.asking.l.push(this.now() - t); }
   async keepTime() {
-    const a = await this.ask(), b = a === null ? null : await this.ask(), { ctx } = this; this.settled = b !== null && Math.abs(a - b) < AGREE; if (!this.settled) return;   // while the device catches up, answers come early for another reason
+    const a = await this.ask(); if (a !== null) await new Promise(r => setTimeout(r, APART)); const b = a === null ? null : await this.ask(), { ctx } = this; this.settled = b !== null && Math.abs(a - b) < Math.max(AGREE, b * 0.06); if (!this.settled) return;   // for half a second after its start, and while the device catches up, the engine is early and finds its time by itself: only what stays is made up for
     // a sound is computed up to one buffer before it is due: where the browser counts what it drops, it is known that this is right. Elsewhere the first answer has to do
     const now = (a + b) / 2; this.right ??= ctx.playbackStats && ctx.baseLatency ? 0.8 * ctx.baseLatency : now; const early = now - this.right; if (Math.abs(early - this.early) > SLIP) { this.early = Math.abs(early) > SLIP ? early : 0; this.settled = false; }
   }
@@ -128,7 +128,7 @@ export class Engine {
     let n = 0, anchors = -1, busy = false, timer = 0; const { ctx } = this, look = () => {
       timer = 0; if (this.gone || ctx.state !== 'running') return; const a = this.sc.getMetrics()?.clockAnchors; if (!busy && (a !== anchors || !this.settled || ++n >= 12)) { anchors = a; n = 0; busy = true; this.keepTime().finally(() => { busy = false; }); } later();
     }, later = () => { timer ||= setTimeout(look, this.settled && performance.now() - this.told > 3000 ? 1000 : 250); };   // seldom when nothing is played, and never while the sound rests
-    ctx.addEventListener('statechange', () => { if (ctx.state === 'running' && !this.gone) { this.settled = false; later(); } }); later(); return this.timely = (async () => { for (let i = 0; i < 6 && !this.settled && !this.gone; i++) { await this.keepTime(); await new Promise(r => setTimeout(r, 20)); } })();
+    ctx.addEventListener('statechange', () => { if (ctx.state === 'running' && !this.gone) { this.settled = false; clearTimeout(timer); timer = setTimeout(look, BEGUN); } }); timer = setTimeout(look, BEGUN);
   }
   send(msgs, at) {
     this.told = performance.now();
