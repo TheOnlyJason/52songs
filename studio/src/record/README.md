@@ -63,9 +63,11 @@ Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop|odd]`.
 
 ## Which take plays (`judge.js`)
 
-The last whole take plays, unless another whole one is clearly more in tune (by 8 cents or more): `judge()` finds the sung notes of every take, each in a worker of its own, and measures how far they lie beside the notes of the key, against the band's tuning. Nobody waits longer than four seconds for that; speech, chords and drums are no tune, and then the last whole take plays as before. A wrong note that belongs to the key is not noticed. The cents are kept with the sound in this browser (`tunes`), and takes that are clearly worse are marked "off". A last round of more than a bar, stopped early, is a take, too, but never the one that plays by itself.
+The last whole take plays, unless another whole one is clearly more in tune (by 8 cents or more): `judge()` finds the sung notes of every take, each in a worker of its own, and measures how far they lie beside the notes of the key, against the band's tuning. Nobody waits longer than four seconds for that; speech, chords and drums are no tune, and then the last whole take plays as before. A wrong note that belongs to the key is in tune by itself; with three whole takes or more `strays()` compares them with each other, and one that sings something else than the rest, in the time in which both sing, does not play by itself (three different ones are three ideas, two could each be right). The cents are kept with the sound in this browser (`tunes`, `odd`), and takes that are clearly worse are marked "off". A last round of more than a bar, stopped early, is a take, too, but never the one that plays by itself.
 
 Tests: `record-judge.test.mjs`, `record-best.cjs`.
+
+Where a recording already stands, the panel offers "Replace" (that row is then the goal, and quiet meanwhile); after a recording it offers to put it into every section of the same kind (`app.arranger.inEvery`).
 
 ## Taken to another device (`carry.js`)
 
@@ -76,6 +78,8 @@ The project file names sounds, it does not hold them. When an instrument or a bl
 Test: `record-seams.cjs`.
 
 ## Hum it (`hum.js`)
+
+`hum.tune()` is the way there from anywhere (start page, Find, a new empty song, beside "Beatbox it"): it takes the open instrument, else a lead, keys or pad of the song, else adds a piano. When what was hummed makes a song longer that goes round as a whole, the repeat grows with it (`Hands.restore`). Test: `record-find.cjs`.
 
 "Hum it" (for drums "Beatbox it") in the panel "Play" listens to one round of the open loop, or of a new one at the playhead, and puts what it heard into it. `app.record.hum.go()` starts and stops it. `cancel()` ends it at once in every phase, also while a question about the microphone is open; `main.js` calls it before another song opens, so that the repeat and a new, still empty loop are put right in the song they belong to.
 

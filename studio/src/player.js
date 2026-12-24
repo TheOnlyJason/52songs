@@ -3,6 +3,7 @@ import { compile, held, LATE } from './compile.js';
 import { banded } from './mixer/groups.js';
 import { Session, acts, perform, laneLevels, waysOf, SOON } from './session.js';
 import { lengthOf } from './model.js';
+import { Speaker } from './speakers.js';
 
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
 const near = (a, b) => Math.abs(a - b) < 1e-3, MOVES = /^(amp|note|cutoff|res|pan|detune|divisor|depth|pulse_width|sub_amp|mod_range)$/, STIFF = /-(piano|pluck)$/;
@@ -39,7 +40,7 @@ export class Player {
     const project = this.project, job = this.waking = (async () => {
       try {
         await this.resuming; if (!this.engine) { const { ctx } = this, made = await Engine.create(ctx); if (this.ctx === ctx) this.engine ||= made; if (this.engine !== made) made.shutdown(); if (this.ctx !== ctx) return this.waking || this.wake(); }
-        if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); }
+        if (!this.meter) { this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.engine.sc.node.connect(this.meter); this.wave = new Float32Array(1024); this.speaker = new Speaker(this.ctx, this.engine.sc.node); this.speaker.set(this.place); }
         await this.engine.prepare(project, (n, of) => { if (this.waking === job) { this.progress = n / of; this.tell('progress'); } }, { late: true, quick: this.trying });
         if (this.waking !== job) return this.waking || this.wake(); if (!this.engine.ready(this.project)) { if (this.waking === job) this.waking = null; return this.wake(); }   // another song, or a version with other sounds, was opened meanwhile
         this.fresh(); this.status = 'ready'; this.tell('status'); this.idle();
@@ -48,7 +49,7 @@ export class Player {
     return job;
   }
   /** a sound that follows the finger at once, for playing live: that takes another sound context, and the engine again. It stays until the page is loaded again */
-  async quick() { if (this.hint === 'interactive') return this.wake(); this.hint = 'interactive'; const { ctx, engine } = this; if (ctx) { if (this.playing) this.pause(); this.turn++; this.status = 'off'; this.ctx = this.engine = this.session = this.waking = this.meter = this.live = this.coming = null; clearTimeout(this.sure); this.gone = []; setTimeout(() => { try { engine?.shutdown(); } catch { /* gone already */ } ctx.close().catch(() => {}); }, 400); } return this.wake(); }
+  async quick() { if (this.hint === 'interactive') return this.wake(); this.hint = 'interactive'; const { ctx, engine } = this; if (ctx) { if (this.playing) this.pause(); this.turn++; this.status = 'off'; this.ctx = this.engine = this.session = this.waking = this.meter = this.speaker = this.live = this.coming = null; clearTimeout(this.sure); this.gone = []; setTimeout(() => { try { engine?.shutdown(); } catch { /* gone already */ } ctx.close().catch(() => {}); }, 400); } return this.wake(); }
   fail(e) { this.error = e; this.status = 'failed'; this.tell('status'); }
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
@@ -85,7 +86,7 @@ export class Player {
     return { from, to, t0, past, spb: c.spb, pass: this.passes = (this.passes || 0) + 1, list: acts(c), i: 0, end: to < Infinity ? to : Math.max(c.end, Math.min(this.end, c.end + 8)) };
   }
   tick() {
-    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : AHEAD) + e.lead(); if (!this.playing || !this.runs.length) return;
+    const e = this.engine, until = e.now() + (document.hidden ? AHEAD_HIDDEN : this.ahead ?? AHEAD) + e.lead(); if (!this.playing || !this.runs.length) return;
     { const m = this.session.sweep(e.now()); if (m.length) e.send(m); } if (this.dirty && this.sent) this.splice();
     for (let guard = 0; guard < 500; guard++) {
       const r = this.runs[this.runs.length - 1], time = b => r.t0 + (b - r.from) * r.spb;
@@ -217,6 +218,8 @@ export class Player {
   setVolume(v) {
     this.volume = v; this.tell('volume'); if (!this.session) return; const e = this.engine, ahead = this.turned > e.now(); if (ahead) e.send(this.session.volume(v * (this.evenedBefore ?? this.evened))); e.send(this.session.volume(this.output), ahead ? this.turned + SOON : undefined);
   }
+  /** id: one of PLACES in speakers.js, or null. No file ever changes by it */
+  setPlace(id) { this.place = id || null; this.speaker?.set(this.place); this.tell('place'); }
   setEvened(g) { if (g === this.evened) return; this.evened = g; if (this.session) this.engine.send(this.session.volume(this.output), Math.max(this.engine.now(), (this.turned || 0) + SOON)); }
   get output() { return this.volume * this.evened; }
 

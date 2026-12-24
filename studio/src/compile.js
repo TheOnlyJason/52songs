@@ -8,7 +8,7 @@ import { isSampler, zoned } from './zones.js';
 import * as B from './bend.js';
 import { timed as timing } from './times.js';
 import { SOON } from './session.js';   // each of the two needs the other; neither before a function is called
-import { joined } from './model.js';
+import { aside, joined } from './model.js';
 
 const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoise']);
 const EPS = 1e-4, M4 = x => Math.round(x * 1e4) / 1e4;
@@ -75,7 +75,7 @@ function heldSample(a, secs) { const attack = a.attack || 0, release = a.release
 export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   const spb = 60 / project.bpm, voice = track.voices[note.x || 0], pitch = note.n + shift, out = [];
   let end = 0;
-  for (const la of voice.layers) {
+  for (const la of aside(voice.layers, note.p)) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
     const a = engineArgs(sample && la.m === 's' && !project.scale[key]?.includes('sustain') ? heldSample(la.a, note.l * spb) : layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;

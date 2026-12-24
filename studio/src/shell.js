@@ -26,6 +26,8 @@ export class Shell {
     const el = document.createElement('section'); el.id = `desk-${panel.id}`; el.className = 'low'; el.hidden = true; el.setAttribute('aria-label', panel.name); $('main').append(el); if (panel.help) this.helps.set(panel.name, panel.help);
     this.desks.set(panel.id, { order: 50, ...panel, el }); for (const ev of ['pointerdown', 'focusin']) el.addEventListener(ev, () => this.app.set({ panel: panel.id })); this.tabs(); return el;
   }
+  /** what comes up by itself takes no press for a moment: the finger was on its way to what is behind it */
+  settle(el) { let was = el.hidden, calm = 0; new MutationObserver(() => { if (was && !el.hidden) { el.classList.add('fresh'); clearTimeout(calm); calm = setTimeout(() => el.classList.remove('fresh'), 500); } was = el.hidden; }).observe(el, { attributes: true, attributeFilter: ['hidden'] }); }
   /** a panel that is no longer needed goes, with its tab */
   drop(id) { const d = this.desks.get(id); if (!d?.el || id === 'notes') return; this.desks.delete(id); if (this.app.state.desk === id) this.app.set({ desk: 'notes', ...(this.app.state.panel === id ? { panel: 'notes' } : {}) }); delete this.app.views[id]; d.el.remove(); this.tabs(); }
   show(id) { const t = this.tools.get(id); if (!t) return null; this.app.set({ tool: id }); return t.live; }
