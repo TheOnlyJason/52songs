@@ -11,7 +11,7 @@ test('a broken module is told, too', () => { const told = []; globalThis.dispatc
 test('a module comes once; a broken one says so at once', async () => { assert.equal(await bring('theory.js'), await bring('theory.js')); await assert.rejects(bring('no-such.js', quick), e => !(e instanceof Lost)); });
 test('nobody imports after the start without it', () => {
   const src = new URL('../../src/', import.meta.url), found = []; for (const f of fs.readdirSync(src, { recursive: true })) if (f.endsWith('.js') && !/^(arrive|program\/checks|clip\/film)\.js$/.test(f) && /(?<![\w.])import\(/.test(fs.readFileSync(new URL(f, src), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, ''))) found.push(f);
-  assert.deepEqual(found.filter(f => !/^(feed|jam)\//.test(f)), []);
+  assert.deepEqual(found, []);
 });
 test('whoever uses it has it, and asks for files that are there', () => {
   const src = new URL('../../src/', import.meta.url), wrong = []; for (const f of fs.readdirSync(src, { recursive: true })) { if (!f.endsWith('.js') || f === 'arrive.js') continue; const text = fs.readFileSync(new URL(f, src), 'utf8'), asked = [...text.matchAll(/(?<![\w.])bring\('([\w/-]+\.js)'/g)].map(m => m[1]); if (asked.length && !/^import \{[^}]*\bbring\b[^}]*\} from '[./]+arrive\.js';/m.test(text)) wrong.push(`${f}: no import`); for (const a of asked) if (!a.startsWith('vendor/') && !fs.existsSync(new URL(a, src))) wrong.push(`${f}: ${a}`); }
