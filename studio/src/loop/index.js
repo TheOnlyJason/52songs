@@ -12,7 +12,7 @@ import { DRUM, drumsFor, readMidi, soundFor } from './midi.js';
 import { arrived, longer, plays } from '../tune/plan.js';
 import { counted, lasts, nearest, ownTempo, target, unsure, words } from './follow.js';
 
-const tidy = v => Math.round(v * 1e4) / 1e4, LONGEST = 62, SHORTEST = 0.9;
+const tidy = v => Math.round(v * 1e4) / 1e4, LONGEST = 62, SHORTEST = 1.5;
 const whole = (loop, dur) => loop.from < 1e-3 && Math.abs(loop.seconds - dur) < 1e-3;
 const untouched = of => whole(of.loop, of.dur) && !of.up && Math.abs(of.at - ownTempo(of.loop)) < 1e-4;
 /** A song that has nothing but this ends where it ends: it would go round with silent bars otherwise. */
@@ -52,8 +52,9 @@ class Loops {
     const put = q => { if (song) q = M.setSong(q, song); const role = loop.drums ? 'perc' : roleOf(sound.name) === 'fx' ? 'chords' : roleOf(sound.name); let clip; [q, , clip] = M.addAudio(q, { src: fitted.src, dur, channels: fitted.channels || sound.channels, name: sound.name, t, track, role, amp: levelled(sound.wave.loud) * (fitted.gain || 1) }); const name = sampleIn(q, fitted.src); q = { ...q, samples: { ...q.samples, [name]: { ...q.samples[name], dur, of: { ...of, ...(fitted.gain > 1.0001 ? { g: Math.round(fitted.gain * 1e4) / 1e4 } : {}) } } } }; return [song ? snug(q) : q, clip]; };
     return { p, heard, song, of, fitted, put, bent: Boolean(state.up || Math.abs(own - state.at) > 0.05) };
   }
-  async drop(sound, { t, track } = {}) {
-    if (sound.dur < SHORTEST || sound.dur > LONGEST) return null; const { app } = this, { week } = app.state; app.say(`Listening to "${sound.name}"`, null, 0); const r = await this.prepared(sound, { t, track }); if (!r) return null; if (app.state.week !== week) return []; let clip = null; const { heard, song, of, bent } = r;
+  /** sure: somebody has said that it is a loop. Without that, one hit that rings on is none: it has no tempo */
+  async drop(sound, { t, track, sure = false } = {}) {
+    if ((sound.dur < SHORTEST && !sure) || sound.dur > LONGEST) return null; const { app } = this, { week } = app.state; app.say(`Listening to "${sound.name}"`, null, 0); const r = await this.prepared(sound, { t, track }); if (!r || (!sure && r.heard.hits.length < 2 && !/\bloop|\d\s*bpm/i.test(sound.name))) return null; if (app.state.week !== week) return []; let clip = null; const { heard, song, of, bent } = r;
     if (!app.edit(`add "${sound.name}"`, q => { const [n, id] = r.put(q); clip = id; return n; })) return []; app.record.keep.fresh(r.fitted.src); app.select([clip]); app.views.song?.show?.([clip]);
     const undo = { label: 'Undo', now: true, run: () => app.undo() }, back = { label: 'As it was', now: true, run: () => this.change(clip, 'the loop as it was', (q, name) => restated(q, name, { lift: 0 }, false)) }, ask = unsure(of) && !song && { label: 'Hear the likely keys', now: true, run: () => this.keys(clip) };
     const meets = lasts(of.loop, of.at) * of.at / 60 % r.p.bar, apart = !song && meets > 0.01 && r.p.bar - meets > 0.01 ? `. Its bars are not those of the song, which is in ${r.p.meter.split(' ')[0]}` : '';
@@ -74,7 +75,7 @@ class Loops {
     d.addEventListener('close', async () => { const key = on; if (started) player.stop(true); if (player.project !== app.project) player.update(app.project); player.setLoop(app.state.looping ? app.state.loop : null); if (!taken || app.project !== p) return; const q = key === loop.key ? p : await song(key).catch(() => null); if (q && app.project === p) app.edit('the key of a loop', () => { const name = Object.keys(q.samples).find(n => q.samples[n].of?.loop && q.samples[n].of.src === l.of.src && q.samples[n].of.loop.key === key) || l.name; return { ...q, samples: { ...q.samples, [name]: { ...q.samples[name], of: { ...q.samples[name].of, loop: { ...q.samples[name].of.loop, sure: 1 } } } } }; }); }, { once: true });
   }
   async use(about) {
-    const { app } = this, at = Math.max(Math.floor((app.spot ?? 0) / app.project.bar + 1e-6) * app.project.bar, 0); try { const { channels, rate } = await this.read(about.src); return await this.drop({ src: about.src, dur: about.seconds, channels: channels.length, name: about.title || about.name.replace(/\.\w{2,4}$/, ''), wave: waveform(channels, rate) }, { t: at }) || app.record.place([{ src: about.src, dur: about.seconds, channels: channels.length, name: about.title || about.name, wave: waveform(channels, rate) }], { t: at }); } catch (e) { if (e.message !== 'missing') console.error(e); app.say('This sound is not on this device'); return null; }
+    const { app } = this, at = Math.max(Math.floor((app.spot ?? 0) / app.project.bar + 1e-6) * app.project.bar, 0); try { const { channels, rate } = await this.read(about.src); return await this.drop({ src: about.src, dur: about.seconds, channels: channels.length, name: about.title || about.name.replace(/\.\w{2,4}$/, ''), wave: waveform(channels, rate) }, { t: at, sure: true }) || app.record.place([{ src: about.src, dur: about.seconds, channels: channels.length, name: about.title || about.name, wave: waveform(channels, rate) }], { t: at }); } catch (e) { if (e.message !== 'missing') console.error(e); app.say('This sound is not on this device'); return null; }
   }
   // The files are asked for first: after the song has been made, browsers would no longer take it for the person's click
   begin() {

@@ -1,4 +1,5 @@
 // The timeline: instruments as rows, loops as blocks. Above them the whole song in miniature, its sections, and the bars.
+import { CARRIED, carried, carries } from './sounds/hand.js';
 import { FONT, View, box, coarse, low, mix, short, tag } from './view.js';
 import * as M from './model.js';
 import { autoBeats, barBeat, gridBeats, snapBar, snapDown, snapTo } from './theory.js';
@@ -138,7 +139,7 @@ export class Playlist extends View {
       g.restore();
     }
     if (d?.kind === 'box') { const l = this.x(Math.min(d.a, d.b)), r = this.x(Math.max(d.a, d.b)), t = this.y(Math.min(d.r, d.s)), b = this.y(Math.max(d.r, d.s)); g.fillStyle = '#ffffff1f'; g.fillRect(l, Math.max(t, T), r - l, b - Math.max(t, T)); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(l + 0.5, Math.max(t, T) + 0.5, r - l, b - Math.max(t, T)); }
-    if (this.landing?.t != null && !d) { const { t, track } = this.landing, x = Math.round(this.x(t)), r = track?.kind === 'audio' ? p.tracks.indexOf(track) : -1, y = r < 0 ? T : Math.round(this.y(r)); g.fillStyle = '#ffffff2e'; g.fillRect(x, y, W - x, r < 0 ? H - T : this.rowH); g.fillStyle = '#fff'; g.fillRect(x - 1, T, 2, H - T); tag(g, `${r < 0 ? 'New track' : track.name}, bar ${barBeat(t, p)}`, this.last.x, this.last.y, W, H, G); }
+    if (this.landing?.t != null && !d) { const { t, track } = this.landing, x = Math.round(this.x(t)), r = track && (track.kind === 'audio' || /^New (sound|drum)/.test(this.landing.text)) ? p.tracks.indexOf(track) : -1, y = r < 0 ? T : Math.round(this.y(r)); g.fillStyle = '#ffffff2e'; g.fillRect(x, y, W - x, r < 0 ? H - T : this.rowH); g.fillStyle = '#fff'; g.fillRect(x - 1, T, 2, H - T); tag(g, this.landing.text || `${r < 0 ? 'New track' : track.name}, bar ${barBeat(t, p)}`, this.last.x, this.last.y, W, H, G); }
     if (d?.kind === 'region') { const l = this.x(d.a), r = this.x(d.b); g.fillStyle = '#f59d4c66'; g.fillRect(l, this.mini + this.parts, r - l, this.bars); g.fillStyle = '#f59d4c1c'; g.fillRect(l, T, r - l, H - T); }
     // playhead: in loop mode it runs inside the block whose loop is open
     const pos = app.spot ?? -1; if (S.mode !== 'loop' && v.sounding && S.follow) this.follow(pos);
@@ -198,10 +199,10 @@ export class Playlist extends View {
   }
   /** files dragged from the computer: they land where they are dropped */
   dropping() {
-    const el = this.host, files = e => [...(e.dataTransfer?.types || [])].includes('Files'), at = e => { const p = this.local(e), { app } = this, over = app.project && p.x >= this.gutter; return { t: over ? Math.min(Math.max((app.state.snap === 'auto' && !e.altKey ? snapBar(p.beat, app.project.bar, this.zx) : null) ?? snapTo(p.beat, this.grid), 0), app.length) : null, track: over && p.y >= this.top ? app.project.tracks[Math.floor(p.row)] : null }; };
-    el.addEventListener('dragover', e => { if (!files(e) || !this.app.project || !this.app.takeFiles) return; e.preventDefault(); e.dataTransfer.dropEffect = this.app.readOnly ? 'none' : 'copy'; this.last = this.local(e); this.landing = at(e); this.ask(); });
+    const el = this.host, at = e => { const p = this.local(e), { app } = this, over = app.project && p.x >= this.gutter; return { t: over ? Math.min(Math.max((app.state.snap === 'auto' && !e.altKey ? snapBar(p.beat, app.project.bar, this.zx) : null) ?? snapTo(p.beat, this.grid), 0), app.length) : null, track: over && p.y >= this.top ? app.project.tracks[Math.floor(p.row)] : null }; };
+    el.addEventListener('dragover', e => { if (!carries(e) || !this.app.project || !this.app.takeFiles) return; e.preventDefault(); e.dataTransfer.dropEffect = this.app.readOnly ? 'none' : 'copy'; this.last = this.local(e); this.landing = at(e); const s = carried(); if (s && !s.own && !s.file) this.landing.text = this.app.sounds.overWords(this.app.project, s, this.landing.track); this.ask(); });
     el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) { this.landing = null; this.ask(); } });
-    el.addEventListener('drop', e => { if (!files(e) || !this.app.takeFiles) return; e.preventDefault(); const { t, track } = at(e); this.landing = null; this.ask(); this.app.takeFiles([...e.dataTransfer.files], { t: t ?? undefined, track: track?.kind === 'audio' ? track.id : undefined }); });
+    el.addEventListener('drop', e => { if (!carries(e) || !this.app.takeFiles) return; e.preventDefault(); const { t, track } = at(e); this.landing = null; this.ask(); if (e.dataTransfer.types.includes(CARRIED)) { if (carried()) this.app.sounds.dropOver(this.app, carried(), { t, track }); return; } this.app.takeFiles([...e.dataTransfer.files], { t: t ?? undefined, track: track?.kind === 'audio' ? track.id : undefined }); });
   }
   sizing(h, p, ids, c0, q0) {
     const { app } = this, r = h.edge === 'r', at = r ? c0.t + c0.len : c0.t, start = c0.t - (c0.off || 0);
