@@ -29,14 +29,14 @@ export function stylesFor(p, part) {
 
 // A new song says C minor before anybody has played a note, so the notes decide when they do not fit.
 export function keyFor(p) {
-  const F = facts(p), h = Array(12).fill(0), said = parseKey(p.key); let all = 0, first = null, last = null, low = Infinity; for (const t of F.tracks) if (!t.mute && (TUNE.has(t.part) || HARMONIC.has(t.part))) for (const s of sounding(p, t.id)) { const w = Math.min(s.m.l, 2) + 0.2; h[pc(s.n)] += w; all += w; if (!first || s.t < first.t || s.t === first.t && s.n < first.n) first = s; if (!last || s.t > last.t || s.t === last.t && s.n < last.n) last = s; low = Math.min(low, s.n); }
+  const F = facts(p), h = Array(12).fill(0), said = parseKey(p.key); let all = 0, first = null, last = null, low = Infinity; for (const t of F.tracks) if (!t.mute && t.kind === 'notes' && (TUNE.has(t.part) || HARMONIC.has(t.part))) for (const s of sounding(p, t.id)) { const w = Math.min(s.m.l, 2) + 0.2; h[pc(s.n)] += w; all += w; if (!first || s.t < first.t || s.t === first.t && s.n < first.n) first = s; if (!last || s.t > last.t || s.t === last.t && s.n < last.n) last = s; low = Math.min(low, s.n); }
   const out = k => h.reduce((a, w, q) => a + (k.pcs.has(q) ? 0 : w), 0) / all; if (!all || out(said) <= 0.1) return null; let top = null; for (const mode of ['major', 'minor']) for (const n of mode === 'major' ? ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] : ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']) { const k = parseKey(`${n} ${mode}`), fifth = mod(k.tonic + 7, 12), s = -out(k) * 4 + h[k.tonic] / all * 1.2 + h[fifth] / all * 0.5 + (pc(last.n) === k.tonic ? 0.5 : 0) + (pc(first.n) === k.tonic ? 0.35 : pc(first.n) === fifth ? 0.1 : 0) + (h[mod(k.tonic + (mode === 'major' ? 4 : 3), 12)] ? 0.1 : 0); if (!top || s > top.s) top = { s, name: `${n} ${mode}`, k }; }
   return out(top.k) < out(said) * 0.6 ? top.name : null;
 }
 const START = { major: [1, 6, 4], minor: [1, 6, 4] }, ROWS = { major: [[1, 5, 6, 4], [6, 4, 1, 5], [1, 6, 4, 5]], minor: [[1, 6, 3, 7], [1, 4, 6, 7], [6, 7, 1, 1]] };
 const MOVE = { major: { 1: [4, 5, 6, 2, 3], 2: [5, 4, 1], 3: [6, 4], 4: [5, 1, 2, 6], 5: [1, 6, 4], 6: [4, 2, 5, 3, 1], 7: [1] }, minor: { 1: [6, 4, 7, 3, 5], 2: [5], 3: [7, 6, 4], 4: [7, 1, 5, 6], 5: [1, 6], 6: [7, 3, 4, 1], 7: [1, 3, 6] } };
 function told(p, from, to) {
-  const own = p.tracks.filter(t => HARMONIC.has(facts(p).tracks.find(f => f.id === t.id)?.part) && !t.mute), ids = new Set(own.map(t => t.id)); if (!own.length) return null; const clips = p.clips.filter(c => ids.has(index(p).pats.get(c.p).track)), pats = new Set(clips.map(c => c.p));
+  const own = p.tracks.filter(t => t.kind === 'notes' && HARMONIC.has(facts(p).tracks.find(f => f.id === t.id)?.part) && !t.mute), ids = new Set(own.map(t => t.id)); if (!own.length) return null; const clips = p.clips.filter(c => ids.has(index(p).pats.get(c.p).track)), pats = new Set(clips.map(c => c.p));
   const l = chordsOf({ ...p, tracks: own, clips, patterns: p.patterns.filter(q => pats.has(q.id)) }).filter(c => c.at + c.len > from + EPS && c.at < to - EPS && c.name && c.sure >= 0.4); return l.length ? l : null;
 }
 export function harmonize(p, from, to, way = 0, end = 'open') {
@@ -102,7 +102,7 @@ export function addAnswer(p, { sections, tuneId, way = 0 }) {
 const held = (p, skip, from) => { const l = p.tracks.filter(t => t.kind === 'notes' && t.id !== skip && !t.mute && t.role !== 'fx').flatMap(t => sounding(p, t.id).map(s => ({ a: s.t - from, z: s.t - from + s.m.l, n: s.n }))); return (a, z) => l.filter(s => s.a < z - 0.12 && s.z > a + 0.12); };
 // a voice that holds a semitone against the tune would spoil it, so it is left out
 function apart(notes, p, from, len, part) {
-  const F = facts(p), l = p.tracks.filter(t => TUNE.has(F.tracks.find(f => f.id === t.id)?.part) && !t.mute).flatMap(t => sounding(p, t.id, from, from + len)).map(s => ({ a: s.t - from, z: s.t - from + s.m.l, n: s.n })); if (!l.length || part === 'bass') return notes;
+  const F = facts(p), l = p.tracks.filter(t => t.kind === 'notes' && TUNE.has(F.tracks.find(f => f.id === t.id)?.part) && !t.mute).flatMap(t => sounding(p, t.id, from, from + len)).map(s => ({ a: s.t - from, z: s.t - from + s.m.l, n: s.n })); if (!l.length || part === 'bass') return notes;
   return notes.filter(m => !l.some(s => Math.abs(mod(s.n - m.n + 6, 12) - 6) === 1 && Math.abs(s.n - m.n) < 14 && Math.min(s.z, m.t + m.l) - Math.max(s.a, m.t) > 0.45));
 }
 // a kit that is there keeps its own sounds; only drums it lacks are added

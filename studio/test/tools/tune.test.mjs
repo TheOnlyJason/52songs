@@ -128,6 +128,12 @@ test('time effects of a block: moved, cut, joined and resized with it', () => {
   const [all] = E.putOn(w01, c.id, { t: 0, len: c.len, k: 'gate' }), [cut] = M.splitClips(all, [c.id], c.t + 3), parts = cut.clips.filter(k => k.e); assert.deepEqual(parts.map(k => k.e.map(e => [e.t, e.len])[0]).sort((x, y) => x[1] - y[1]), [[0, 3], [0, c.len - 3]]); near(E.all(cut).reduce((s, o) => s + o.len, 0), c.len);
   const other = E.change(p, key, e => ({ ...e, len: 1 })); assert.deepEqual(of(other), [['stop', c.len - 2, 1]]); assert.equal(E.change(p, key, () => null).clips.find(k => k.id === c.id).e, undefined); assert.ok(M.changes(w01, p)[0].includes('tape stop'));
 });
+test('time effects of a block stay in their place in it when something other than a hand moves its edges', () => {
+  let [p, tr, id] = M.addAudio(w01, { src: 'own:voice', dur: 20, name: 'My voice', t: 40 }); const of = q => (q.clips.find(k => k.id === id).e || []).map(e => [e.k, e.t, e.len]), at = q => q.clips.find(k => k.id === id), len = at(p).len; [p] = E.putOn(p, id, { t: M.round(len - 4), len: 4, k: 'stop' });
+  for (const bpm of [120, 150, 190]) { const q = M.setSong(p, { bpm }), [[k, t, l]] = of(q); assert.equal(k, 'stop'); near(t + l, at(q).len, 0.01); } near(of(M.setSong(M.setSong(p, { bpm: 120 }), { bpm: p.bpm }))[0][1], len - 4, 0.01);
+  const c = w01.clips.find(k => M.trackOf(w01, k.id).id === 'guitar' && k.t === 24), [g] = E.putOn(w01, c.id, { t: 0, len: 1, k: 'stutter' }), r = O.apply(g, [{ op: 'write', track: 'Guitars', notes: `6: 4 E3 1\n${T.toText(w01, 'guitar', [[24, 28]]).join('\n')}` }]);
+  assert.equal(r.failed.length, 0); assert.equal(r.project.clips.find(k => k.id === c.id).t, 23, 'an upbeat widens the block'); assert.deepEqual(E.all(r.project).map(e => e.t), [24]);
+});
 test('time effects: the later one wins, and what is told to the engine is whole', () => {
   let [p] = E.put(w01, { t: 40, len: 8, k: 'gate' }); [p] = E.put(p, { t: 42, len: 2, k: 'stop' }); assert.deepEqual(timesOf(p), [['gate', 40, 2], ['stop', 42, 2], ['gate', 44, 4]]); const l = E.timed(p, 0, 400); assert.equal(l.filter(x => x.last).length, 1); assert.ok(l.every((x, i) => !i || x.t >= l[i - 1].t)); near(l.at(-1).at, 48);
   assert.deepEqual(E.timed(w01), []); const mid = E.timed(p, 43, 400); assert.ok(mid[0].first && mid[0].t === 43 && mid[0].at === 42); near(mid[0].set.d0, 0);   // begun in the middle: what was before is not known

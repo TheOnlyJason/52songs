@@ -106,3 +106,16 @@ again: there will be more, seldom in ordinary use. That is why every answer says
 
 What goes to Claude although it is simple: reasons and pictures of speech ("the guitars are drowning me out"), one drum in one section only, "vocals" when several voices sing, "more drums".
 Understanding takes under 25 ms, carrying out under 10 ms (in Node).
+
+## Chords for a voice
+
+`chordsUnder()` on the sung lines of both songs: how much of the sung time belongs to the chord under it. Shifted: bass and chords moved three steps up in the key.
+
+| | the song's own chords | shifted | after "make the chords fit my voice" |
+|---|---|---|---|
+| week 01, Verse 1 | 82 %, left alone | 36 % | 79 % |
+| week 01, Chorus 1 | 89 %, one bar of 15 changed | 23 % | 80 % |
+| week 12, Verse 1 | 97 %, left alone | 34 % | 92 % |
+| week 12, Chorus 1 | 91 %, left alone | 59 % | 76 % |
+
+From notes; in the page once with a rendered lead vocal as the recording, not with a person's voice. A lead instrument that is no chord instrument keeps its notes.

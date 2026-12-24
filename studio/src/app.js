@@ -1,5 +1,5 @@
 // The state every part of the page shares: which song, what is selected, how the grid is set; and the way to change it.
-import { Model, follow, index, lengthOf } from './model.js';
+import { MOST, Model, follow, index, lengthOf, told } from './model.js';
 import { Player } from './player.js';
 import { parseKey } from './theory.js';
 
@@ -45,7 +45,7 @@ export class App {
   }
   /** fn(changed: Set of state names; 'project' when the song changed) */
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
-  tell(what) { for (const fn of [...this.subs]) fn(what); }
+  tell(what) { told(this.subs, what); }
   set(patch) {
     const keys = Object.keys(patch).filter(k => patch[k] !== this.state[k]); if (!keys.length) return; const what = new Set(keys);
     Object.assign(this.state, patch); if (what.has('side')) { const { mode } = this.state; this.player.update(this.project); this.tidy(); what.add('project'); if (this.state.mode !== mode) what.add('mode'); }
@@ -59,7 +59,7 @@ export class App {
     const go = t => follow(a, b, [t, t + 0.01])?.[0] ?? Math.min(t, lengthOf(b)); if (!this.state.mode || this.state.mode === 'song') { v.home = go(v.home); if (!v.playing) { v.rest = go(v.rest); v.tell('seek'); } }
   }
   /** one undoable edit; label is what Undo will name */
-  edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, fn, opts); }
+  edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { const q = typeof fn === 'function' ? fn(p) : fn; if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return q; this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
   undo() { const l = this.back('undo'); this.say(l ? `Undone: ${l}` : 'Nothing to undo'); }
   redo() { const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
   /** undo or redo; blocks and notes that had been deleted come back selected */
