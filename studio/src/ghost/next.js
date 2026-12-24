@@ -148,6 +148,7 @@ function everywhere(p, S, F, was) {
     const word = bare(from).replace(/\s*\d+$/, '').toLowerCase(), text = `${t.name} in ${none.length > 1 ? `the other ${word}s` : `the other ${word}`}, too`; return [{ id: `all:${t.id}`, ways: 1, text, make: () => { let q = p; for (const s of none) for (const c of of(from)) { const at = c.t - from.t, { id, p: pat, t: _, len, ...rest } = c; if (at < s.len - EPS) [q] = addClip(q, pat, s.t + at, { ...rest, len: round(Math.min(len, s.len - at)) }); } return { project: q, title: text, note: '', from: none[0].t, to: none[0].t + Math.min(none[0].len, 8 * p.bar) }; } }];
   });
 }
+export function elsewhere(p, was) { const F = facts(p); return everywhere(p, p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) })), F, was); }
 const clashing = p => checks(p).reduce((a, c) => a + c.weight * c.bars.length, 0);
 function rubs(p, was) {
   const key = c => `${c.kind} ${c.tracks} ${c.notes}`, old = new Set(was ? checks(was).map(key) : []); return checks(p).filter(c => c.weight >= 0.6 && !old.has(key(c))).slice(0, 2).map(c => ({ id: `rub:${key(c)}`, ways: 1, text: c.text, make: () => {

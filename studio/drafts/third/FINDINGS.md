@@ -755,24 +755,6 @@ It is an ordinary file choice, so it needs no camera permission, and everything 
 
 **Where.** studio/src/clip/film.js (new), record/timing.js (it already finds the song in a microphone recording), the reading half of mediabunny
 
-### clip-5: On a phone the bass is gone
-
-Weight 8 of 10, one session.
-
-**Today.** I post what sounds big on my headphones. Most people hear it on the loudspeaker of a phone, and there the 808 is missing and the beat is thin. Nothing here tells me.
-
-**Seen.** I rendered four bars of the hook with every instrument apart, before and after a steep low cut at 250 Hz, weighted like loudness (phone.cjs). Against the mix the bass falls by 15.5 dB in week 1, 12.9 in week 12, 13.7 in trap, 20.3 in R&B, 17.6 in house, 7.5 in drill and 7.0 in Afrobeats. The hook as a whole loses 1.7 to 2.4 LU. Read in the code: neither Mix Doctor nor the Mixer looks at this. 'phone' in Find anything gives Recording. The cut is a model of a small loudspeaker, not a measured phone.
-
-**Idea.** A small phone beside the volume. Press it and the song plays as from a phone, press again and it is back, while it plays and never in a file.
-
-Mix Doctor says it in words: 'On a phone your 808 is 14 dB behind the rest'. Its fix is heard before and after on exactly that loudspeaker: overtones above the bass, from which the ear adds the low note itself, while the low end for headphones stays as it is.
-
-A clip gets this by itself ('Loud on a phone: on'). Elsewhere I would send the file to my phone, listen, go back and guess.
-
-**There when.** With the button on, measured at the output: everything below 150 Hz at least 20 dB down, both sides equal, no gap or click when switching, files unchanged. The finding appears for week 1, trap, R&B and house, and stays quiet for a bass that loses less than 6 dB. After the fix the loss is at most 6 dB in all of them, the level below 120 Hz has moved by at most 1 dB, the whole mix by at most 0.5 LU, and Mix Doctor finds no new fault.
-
-**Where.** studio/src/player.js (behind everything, live only), main.js (button), doctor/examine.js and remedy.js, studio/data/defs/ (an effect for overtones)
-
 ### clip-6: Only this part as a sound file, and it closes
 
 Weight 7 of 10, small.

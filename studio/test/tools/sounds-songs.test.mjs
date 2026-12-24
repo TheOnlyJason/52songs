@@ -58,3 +58,9 @@ test('a recording pasted twice stays on one row', () => { const [a] = M.addAudio
 test('songs are found by any name', () => {
   for (const song of ['My song', 'Other one', 'No return', 'More like this', 'Été', 'Песня', 'Waiting for you', 'Night Ride', '24/7']) { const id = 'song-x-lead'; keepSongs([asSound(id, { ...B.pieceOf(made, lead), song })]); for (const w of [song, song.toLowerCase(), `Melody ${song}`]) assert.equal(find(w, { project: house })[0]?.sound.id, id, w); } assert.notEqual(find('my', { project: house })[0]?.sound.id, 'song-x-lead'); keepSongs([]);
 });
+test('pitch and length of a drum, and the side of a note, come along', () => {
+  let p = setRow(trap, kit, 0, { up: 3, long: 0.4, vol: 0.7 }); const from = track(p, kit), lane = M.index(p).lanes.get(kit)[0]; p = { ...p, patterns: p.patterns.map(q => q.id === lane.p ? { ...q, notes: q.notes.map(n => ({ ...n, p: 0.5 })) } : q) }; const piece = B.pieceOf(p, kit), at = house.tracks.find(t => t.kind === 'drums').id;
+  const [a, id] = B.bring(house, piece); ok(a); assert.deepEqual(rowSettings(track(a, id), 0), rowSettings(from, 0)); const b = ok(B.wearKit(house, at, piece)); assert.deepEqual(rowSettings(track(b, at), 0), rowSettings(from, 0)); assert.ok(piece.loops.some(l => l.notes.every(n => n.p === 0.5))); const [c, ids] = B.unpackIn(house, B.parcel(p, [lane]), 0); ok(c); assert.ok(M.index(c).pats.get(M.index(c).clips.get(ids[0]).p).notes.every(n => n.p === 0.5));
+  const lasts = (q, k) => { const v = track(q, k).voices.find(v => (v.row ?? 0) === 0); return v.layers.map(la => (la.a.release ?? 0) / q.bpm); }; lasts(a, id).forEach((x, i) => assert.ok(!x || la0(p, i) === undefined || Math.abs(x - lasts(p, kit)[i]) < 1e-3 || !timed(p, i)));
+});
+const la0 = (p, i) => track(p, kit).voices.find(v => (v.row ?? 0) === 0).layers[i], timed = (p, i) => { const la = la0(p, i); return (p.scale[la.y[0] === '*' ? la.p : la.y] || []).includes('release'); };

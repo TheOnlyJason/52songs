@@ -1,4 +1,4 @@
-const FIRST = ['brain', 'takes', 'sounds'], REST = ['chat', 'ghost', 'arrange', 'doctor', 'rack', 'mixer', 'record', 'split', 'tune', 'jam'], ALL = [...FIRST, ...REST];
+const FIRST = ['brain', 'takes', 'sounds'], REST = ['chat', 'ghost', 'arrange', 'doctor', 'rack', 'mixer', 'record', 'split', 'tune', 'sing', 'jam', 'feed'], ALL = [...FIRST, ...REST];
 const breath = () => new Promise(r => setTimeout(r));
 export const styled = Promise.all(ALL.map(name => new Promise(done => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`./${name}/style.css`, import.meta.url).href, onload: done, onerror: done }); document.head.append(l); })));
 
