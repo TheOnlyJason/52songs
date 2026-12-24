@@ -98,6 +98,8 @@ Tried and dropped: tunes with the timing of one written tune and the line of ano
 
 How the set of five came about, always old against new for the same song, three blind readers each: new ideas alone won 12 of 12 decisions in one round, 7 of 9 in the next and 0 of 12 in the third, after their answers had been made to change their rhythm more often. Chant, leap and three new ideas: 6 of 12. Chant, leap, off the beat and two new ideas that keep one rhythm and lie higher: 12 of 12, in four songs that had not been used to choose them. One round says little.
 
+While the tunes are open the song can change by itself (an answer of Claude's, a loop that was fitted, another device). `renewed()` then puts the chosen tune over the song as it is now and gives it back to the player; where the chords under the hook are others, five new tunes are made for them; where the hook is gone, the page closes and says so.
+
 ## What the person set on a note
 
 `words.js` (pure): `carried(note)` is everything on a note besides its place, pitch, length and level: word, line start, slide, side, way through the effects. `lay()` and `inside()` hand it on, so whoever copies notes keeps it. Whoever writes a **new** tune over a sung one (five tunes, other chords in the bridge) reads the lines first (`linesIn`) and lays them onto it (`resung`, with `verse` of `../words/fit.js`); each hook keeps its own lines, so hooks with different words get loops of their own. `test/tools/carry.test.mjs` sends songs with words, slides and sides through every function here that writes notes: a new one belongs in there.
