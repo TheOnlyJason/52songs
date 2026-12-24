@@ -4,6 +4,9 @@ import { isSound, levelled, roleOf, take } from '../record/files.js';
 
 const isFlp = f => /\.(flp|fsc)$/i.test(f.name || ''), isZip = f => /\.zip$/i.test(f.name || '') || /zip/.test(f.type || ''), LARGE = 300e6, KEY = '52songs-studio/flp';
 const GROUPS = [['same', 'Came over'], ['other', 'Became something else'], ['missing', 'Is missing']], el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
+const WAY_OUT = 'In FL Studio choose File, Export, MIDI file, and drop that file here: its notes come over for certain';
+/** real files of versions 9, 11 and 20.8 were tried */
+export const untried = version => { const [a, b = 0] = String(version || '').split('.').map(Number); return a > 0 && !(a === 9 || a === 11 || a === 20 && b >= 8) ? `FL Studio ${a === 20 ? `20.${b}` : a}` : ''; };
 const plain = text => Object.assign(new Error(text), { plain: true }), base = path => path.replace(/\\/g, '/').split('/').pop().toLowerCase();
 
 class Projects {
@@ -20,8 +23,8 @@ class Projects {
     try {
       if (file.size > LARGE) throw plain(`"${file.name}" is larger than 300 MB`); const buffer = await file.arrayBuffer(), [{ readFlp }, { songOf, scoreOf }] = await Promise.all([import('./read.js'), import('./song.js')]); let bytes = buffer, name = file.name, beside = [];
       if (isZip(file)) { const { unzip } = await import('./unzip.js'), all = unzip(buffer), project = all.filter(f => /\.flp$/i.test(f.name)).sort((a, b) => /backup|autosave|overwritten/i.test(a.name) - /backup|autosave|overwritten/i.test(b.name) || b.size - a.size)[0]; beside = all.filter(f => isSound({ name: f.name, type: '' })); if (!project) return beside.length && this.files ? await this.loose(beside, where) : app.say(`There is no FL Studio project in "${file.name}"`, null, 9000); bytes = await project.bytes(); name = project.name.split('/').pop(); }
-      const flp = readFlp(bytes); await app.sounds.ready; if (flp.score || /\.fsc$/i.test(name)) return this.score(scoreOf(flp), name); return await this.song(flp, name.replace(/\.\w+$/, ''), beside, songOf);
-    } catch (e) { const known = e.plain || e.constructor.name === 'NoProject' || /^This (ZIP|FL)/.test(e.message); if (!known) console.error(e); app.say(known ? e.message : `"${file.name}" could not be read`, null, 9000); return null; } finally { this.busy = false; }
+      const flp = readFlp(bytes); if (flp.cut && !flp.patterns.some(q => q.notes.length)) throw plain(`"${name}" is damaged: it breaks off before its first notes. ${WAY_OUT}`); await app.sounds.ready; if (flp.score || /\.fsc$/i.test(name)) return this.score(scoreOf(flp), name); return await this.song(flp, name.replace(/\.\w+$/, ''), beside, songOf);
+    } catch (e) { const known = e.plain || e.constructor.name === 'NoProject' || /^This (ZIP|FL)/.test(e.message); if (!known) console.error(e); app.say(known ? e.message : `"${file.name}" could not be opened. Not every version of FL Studio has been tried here. ${WAY_OUT}`, null, 15000); return null; } finally { this.busy = false; }
   }
   async loose(list, where) { const files = []; for (const f of list.slice(0, 40)) files.push(new File([await f.bytes()], f.name.split('/').pop())); return this.files(files, where); }
 
@@ -35,7 +38,7 @@ class Projects {
     for (const [i, c] of wanted.entries()) { app.say(`Reading its samples, ${i + 1} of ${wanted.length}`, null, 0); try { if (!made_.has(c.sample)) made_.set(c.sample, await this.mine(c.sample, this.source(c.sample, beside))); own.set(c.id, made_.get(c.sample)); } catch (e) { closed ||= Boolean(e.closed); console.warn(c.sample, e); } }
     const week = await this.fresh(), made = songOf(flp, { find: (text, how) => app.sounds.find(text, { ...how, limit: 1 }), put: app.sounds.put, own, week, title: app.songs.free((flp.title || title).slice(0, 60)) }); let p = made.project; const rows = [...made.rows], places = a => a.at.length === 1 ? 'one place' : `${a.at.length} places`;
     for (const a of made.audio) { const from = this.source(a.path, beside), miss = text => rows.push({ state: 'missing', name: a.name, text, audio: a }); if (!from) { miss(`${a.file || 'A recording'}, ${places(a)} in the playlist`); continue; } app.say(`Reading "${a.name}"`, null, 0); try { p = placed(p, await take(await from.file()), a); rows.push({ state: 'same', name: a.name, text: `${a.file}, ${places(a)}` }); } catch (e) { miss(e.plain ? e.message : `${a.file} could not be read`); } }
-    M.checked(M.pack(p)); await app.songs.start(p); const report = { title: p.title, version: flp.version, rows }; this.keep(report); app.say(closed ? 'The browser has to be shown your sample folder again: the table has a button for it' : `"${p.title}" is open`, null, closed ? 9000 : 4000); this.table(report); return p;
+    M.checked(M.pack(p)); await app.songs.start(p); const report = { title: p.title, version: flp.version, rows, ...(list.length ? { zip: true } : {}) }; this.keep(report); app.say(closed ? 'The browser has to be shown your sample folder again: the table has a button for it' : `"${p.title}" is open`, null, closed ? 9000 : 4000); this.table(report); return p;
   }
   /** samples that were not there when the project was opened, looked for in the person's folder */
   async search() {
@@ -53,7 +56,7 @@ class Projects {
   }
 
   table(report) {
-    const { app } = this, box = el('div', 'flp-table'); box.append(el('p', '', `From FL Studio${report.version ? ` ${report.version.split('.').slice(0, 2).join('.')}` : ''}. Plugins cannot play here: each channel has the nearest sound there is. Every line with a button can be changed with one press.`));
+    const { app } = this, box = el('div', 'flp-table'); box.append(el('p', '', `From FL Studio${report.version ? ` ${report.version.split('.').slice(0, 2).join('.')}` : ''}. Plugins cannot play here: each channel has the nearest sound there is. Every line with a button can be changed with one press.`)); const strange = untried(report.version), few = !report.rows.some(r => r.channel !== undefined || r.audio) || report.rows.some(r => r.name === 'Not understood'); if (strange || few) box.append(el('p', 'flp-untried', `${strange ? `No project of ${strange} has been tried here yet, so something may be missing.` : 'Little was found in this project.'} ${WAY_OUT}.`)); if (report.zip) box.append(el('p', 'flp-untried', 'Projects out of a ZIP file have only been tried with made-up ones. If a sample is missing, unpack the ZIP and choose the folder.'));
     if (app.sounds.folders && report.rows.some(r => r.sample || r.audio?.path)) { const b = el('button', 'flp-find', 'Look for its samples in my sample folder'); b.onclick = () => { d.close(); this.search().catch(e => { console.error(e); app.say('The folder could not be read', null, 9000); }); }; box.append(b); }
     for (const [state, title] of GROUPS) { const l = report.rows.filter(r => r.state === state); if (!l.length) continue; box.append(el('h3', state, title)); const list = el('ul'); for (const r of l) { const li = el('li'), text = el('div'), act = this.act(r); text.append(el('b', '', r.name), el('span', '', r.text)); li.append(text); if (act) { const b = el('button', '', act.label); b.onclick = () => { d.close(); act.run(); }; li.append(b); } list.append(li); } box.append(list); }
     const d = dialog('What came over', box, [{ label: 'Go to the song', main: true }]); return d;
