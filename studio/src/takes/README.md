@@ -89,3 +89,5 @@ Every tool ends in the bar, so its words were tried on readers who had never see
 ## Single notes
 
 `notes.js` pairs what is gone in the open block with what is new or different there (`apart`): the same note at another pitch, level or time is one pair, the rest is gone or new. `before` puts any of them back into the loop. A gone note is brought back with a click on its dashed outline, a changed one from its menu. These are edits of the person like any other, so Undo takes them back, and they change the loop everywhere it plays.
+
+A press on a line of the list closes it and leads to the place, because the list lies over the notes; the small line of the bar then says which part it is. C and Shift C go on from there. The switch in front of the line is a button of its own.

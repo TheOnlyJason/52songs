@@ -71,3 +71,7 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - The page may not save a bare `.wav`: it goes into a zip, made of blobs, because every instrument of a three-minute song in 24 bit is 500 MB.
 - Instruments are computed a few at a time (`together`): the browser keeps the whole length of all of them in memory. Every run gives the same samples. Levels and fades of the whole mix are in them, its effects are not. The song's own final stage delays it by 882 samples and turns the phase of the lows, so the sum is as loud as the song, not sample for sample the same.
 - MIDI: volume curves and fades are controller 11, balance is controller 10.
+- No file is cut off at 0 dB: `fit` turns a sound that goes over down as a whole and leaves one that fits bit for bit.
+- "Make the song louder" runs `finish` of the Mix Doctor, puts what it did to the whole mix into the song as one step, renders again and comes back to the same window.
+- "Send a link" (`export/link.js`) saves the song and its recordings online, puts the song into the address and opens Claude's own Share window; who may open the page is decided there. The share sheet of a phone (`navigator.share`) does not work in the frame of claude.ai.
+- Somebody who opens such a link and has never worked here gets `src/listen.js`: the name of the song, Play, the place in the song, and a quiet way into the studio.

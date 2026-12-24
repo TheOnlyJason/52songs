@@ -122,6 +122,7 @@ track.sound, track.sounds {row: id}                                           wh
 track.long    -1..1                                                           how much longer or shorter its sounds were made (Sound Finder); the times in the voices are changed already
 voice.loop    1                                                               a loop in step with the song: `setSong` changes its speed with the tempo
 samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.wav'); zones: instruments recorded note by note
+note.p        -1..1                                                           where a single note or hit stands, on top of the side of its sound (Channel Rack). Its exact place in time is `t`
 project.mix   {vol?, strip?, rack?, lines?, room?: {size, dark, pre}}         the whole mix, before the song's own level; room: the shared reverb
 project.times, clip.e   [{id, t, len, k, ...}]                                 time effects (tape stop, stutter ...) of the song and of one block (src/times.js)
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)

@@ -21,6 +21,10 @@ export function before(p, o, { lone = [], pairs = [], fresh = [] }) {
   return M.setNotes(p, o.q.id, [...o.q.notes.filter(n => !out.has(n.i)).map(n => was.get(n.i) || n), ...lone.map(g => asWas(o, g, ++i))]);
 }
 
+/** the bar lies over the lowest rows of the notes: the first one that differs goes to the top */
+export function first(app, takes) {
+  const v = app.views.notes, o = v.open, d = takes.open && apart(takes, o); if (!d) return; const rows = [...d.lone.map(g => o.drums ? g.row : 108 - Math.round(g.n + o.shift)), ...[...d.pairs.map(x => x[1]), ...d.fresh].map(n => v.rowOf(o, n))], h = takes.pieces().find(x => x.id === takes.at), row = h?.row !== undefined && o.drums ? h.row : Math.min(...rows); if (Number.isFinite(row)) v.scroll.scrollTop = Math.max((row - 0.5) * v.rowH, 0);
+}
 export function notes(app, takes) {
   const v = app.views.notes, put = (some, text) => { const o = v.open; if (app.edit('note as before', p => before(p, o, some), { quiet: true })) app.say(text, { label: 'Undo', now: true, run: takes.directions.stay(() => app.undo()) }, 4000); };
   const word = (o, n) => o.drums ? n > 1 ? 'hits' : 'hit' : n > 1 ? 'notes' : 'note', back = h => put({ lone: [h.gone] }, `The ${word(v.open, 1)} is back`);
