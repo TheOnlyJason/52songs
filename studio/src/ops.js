@@ -99,7 +99,7 @@ function rework(p, id, patches, more = new Map(), wider = new Map(), anew = new 
     const line = lineOf(p, cid); let at, round_; [out, at, round_] = alone(out, cid); const get = () => { const c = index(out).clips.get(cid); return [c, index(out).pats.get(c.p)]; }; let [c, q] = get();
     if (wider.has(cid)) {
       const [a, b] = wider.get(cid), d = round(Math.max(c.t - a, 0)), e = round(Math.max(b - c.t - c.len, 0)); round_ = 0;
-      out = M.setClips(M.setPattern(out, q.id, { len: round(q.len + d + e), notes: q.notes.map(m => d ? { ...m, t: round(m.t + d) } : m) }), cid, k => ({ ...k, t: round(k.t - d), len: round(k.len + d + e), ...(k.w === undefined ? {} : { w: Math.max(round(k.w - d), 0) }) })); [c, q] = get();
+      out = M.setClips(M.setPattern(out, q.id, { len: round(q.len + d + e), notes: q.notes.map(m => d ? { ...m, t: round(m.t + d) } : m) }), cid, k => ({ ...k, t: round(k.t - d), len: round(k.len + d + e), ...(k.w === undefined ? {} : { w: Math.max(round(k.w - d), 0) }), ...(k.e ? { e: k.e.map(o => ({ ...o, t: round(o.t + d) })) } : {}) })); [c, q] = get();
     }
     const up = (c.tr || 0) + (track.tr || 0), words = new Map(), lines = new Map();
     for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w) words.set(i, e.w); if (e.s) lines.set(i, e.s); }
