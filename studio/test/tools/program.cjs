@@ -1,4 +1,4 @@
-// node studio/test/tools/program.cjs [browser|recording|told|untouched|install|own]   the studio as a program, and "What works here". SHOTS=dir: pictures; ALL=1: every check
+// node studio/test/tools/program.cjs [browser|recording|told|untouched|install|own]   (recording: program-recording.cjs)   the studio as a program, and "What works here". SHOTS=dir: pictures; ALL=1: every check
 const { open, SLACK = 1 } = require('../page.cjs'), path = require('path'), shots = process.env.SHOTS; let bad = 0; const ok = (is, text) => { if (!is) bad++; if (!is || process.env.ALL) console.log(`${is ? 'ok  ' : 'FAIL'} ${text}`); };
 /** the service as its type file describes it: nothing but `install` outside the program's own window, `request` only from a press */
 const desktop = ({ own, state, platform = 'darwin' }) => {
@@ -52,4 +52,4 @@ async function own() {
   await new Promise(r => setTimeout(r, 7000)); ok(await page.evaluate(() => free === false && picks === 0 && document.querySelector('#dialog').open), 'opening a file waits for a press inside the page'); await page.click('#dialog .row .main'); ok(await ev(() => picks === 1), 'and then the file window opens'); ok(await ev(() => desk.other.length === 0), `no permission and no window option is asked for: ${await ev(() => desk.other)}`); await end(t);
   const w = await start({}, { own: true, state: 'installed', platform: 'win32' }); await w.page.waitForFunction(() => desk.icons.length); await w.page.waitForTimeout(500); ok(await w.ev(() => !desk.menus.length), 'Windows: no menu is sent, there is none'); await end(w);
 }
-(async () => { const want = process.argv[2]; for (const [n, f] of Object.entries({ browser: inBrowser, recording, told, untouched, install: installing, own })) if (!want || want === n) await f(); process.exitCode = bad ? 1 : 0; })().catch(e => { console.error('FAIL', e); process.exit(1); });
+(async () => { const want = process.argv[2]; for (const [n, f] of Object.entries({ browser: inBrowser, recording, told, untouched, install: installing, own })) if (want ? want === n : n !== 'recording') await f(); process.exitCode = bad ? 1 : 0; })().catch(e => { console.error('FAIL', e); process.exit(1); });
