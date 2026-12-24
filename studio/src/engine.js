@@ -35,7 +35,7 @@ export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
 function handy(ctx) { const decode = ctx.decodeAudioData.bind(ctx); ctx.decodeAudioData = async bytes => { const b = await decode(bytes), l = Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k)); b.getChannelData = k => l[k]; return b; }; return ctx; }
 const FULL = /allocation failed/;
 // after the engine has set its clock its figure shoots up to 45 ms too high and comes down again: until two in a row agree, only a large error counts. An error below HEARD is left alone, and the figure is no exacter than SLIP
-const CALM = 700, LARGE = 0.06, EVEN = 0.004, HEARD = 0.01, SLIP = 0.005, STALE = 400;
+const CALM = 700, LARGE = 0.06, EVEN = 0.004, STILL = 350, HEARD = 0.01, SLIP = 0.005, STALE = 400;
 const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_channel', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', 'studio_time'];
 
 // for echoes and rooms, in KB. A phone closes a page that asks for too much
@@ -113,18 +113,23 @@ export class Engine {
    */
   keepTime() {
     const m = this.sc.getMetrics(), t = performance.now(); if (!m) return;
-    if (m.clockAnchors !== this.anchors) { this.anchors = m.clockAnchors; this.anchored = t; this.early = 0; } else if (t - this.woke < STALE) return;   // until it has set its clock after a rest, it says what was so before
+    if (m.clockAnchors !== this.anchors) { this.anchors = m.clockAnchors; this.anchored = this.still = t; this.early = 0; } else if (t - this.woke < STALE) return;   // until it has set its clock after a rest, it says what was so before
     // sound is computed in bursts of one buffer, so that the engine is a fifth of it ahead when all is well
     const off = m.clockDriftUs / 1e6 - 0.2 * (this.ctx.baseLatency || 0), d = Math.abs(off); if (off !== this.figure) { this.even = Math.abs(off - this.figure) < EVEN; this.figure = off; }
+    if (!(Math.abs(off - this.stood) < EVEN)) { this.stood = off; this.still = t; }
     if (d < (this.early ? HEARD / 2 : this.even && t - this.anchored > CALM ? HEARD : LARGE)) this.early = 0; else if (Math.abs(off - this.early) > SLIP) this.early = off;
+  }
+  /** Where a microphone is turned on, some devices stop the sound for a moment, and the engine's error then moves for a second or two. What must lie exactly beside what comes later (the marks of a recording) waits until it stands still, which it does already nearly always; `most`: ms after which it goes on all the same */
+  async steady(most = 3000) {
+    for (const end = performance.now() + most; performance.now() < end && this.ctx.state === 'running'; await new Promise(r => setTimeout(r, 40))) { this.keepTime(); const t = performance.now(); if (t - this.woke > STALE && t - this.still > STILL && Math.abs(this.stood - this.early) < HEARD) return; }
   }
   /** A rest of the sound ends every error, for the engine sets its clock when it wakes */
   watchTime() {
-    let timer; const { ctx } = this, begin = () => { this.early = 0; this.woke = performance.now(); this.look(); }; this.look = () => { clearTimeout(timer); if (this.gone || ctx.state !== 'running') return; this.keepTime(); timer = setTimeout(this.look, performance.now() - this.told > 3000 ? 1000 : 100); }; ctx.addEventListener('statechange', begin); begin();   // seldom when nothing is played: a page that rests costs a phone no power
+    let timer; const { ctx } = this, begin = () => { this.early = 0; this.woke = performance.now(); this.look(); }; this.look = () => { clearTimeout(timer); if (this.gone || ctx.state !== 'running') return; this.keepTime(); timer = setTimeout(this.look, performance.now() - this.told > 3000 ? 1000 : 100); }; ctx.addEventListener('statechange', begin); this.unwatch = () => { clearTimeout(timer); ctx.removeEventListener('statechange', begin); }; begin();   // seldom when nothing is played: a page that rests costs a phone no power
   }
   send(msgs, at) {
     const t = performance.now(), idle = t - this.told > 300; this.told = t; if (idle) this.look?.();
     for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at === undefined ? this.now() : at + this.early, msgs.slice(i, i + 40)));
   }
-  shutdown() { this.gone = true; return this.sc.shutdown(); }
+  shutdown() { this.gone = true; this.unwatch?.(); return this.sc.shutdown(); }
 }
