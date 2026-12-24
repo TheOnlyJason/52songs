@@ -42,3 +42,4 @@
 .sounds .adding { margin: 6px 12px; font-size: 14px; } .sounds .adding[hidden] { display: none; }
 .sounds.drop, .sounds .drop { outline: 2px dashed var(--go); outline-offset: -4px; }
 .sounds .missing { margin: 4px 12px 8px; padding: 0; mask-image: none; flex-wrap: wrap; }
+.sounds .now { margin: 2px 12px 6px; font-size: 14px; color: var(--ink); } .sounds .now[hidden] { display: none; }

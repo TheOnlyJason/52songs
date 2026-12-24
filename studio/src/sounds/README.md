@@ -74,6 +74,7 @@ A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 - `firstSound()`: an instrument gets back the sound it had in the original; offered in the menu "What the sound is for".
 - "Use it" changes the song at once, like any edit of the person's own; only what Claude does goes through Before and After.
 - Without words the panel offers what the song lacks: a bass, chords, drums.
+- "for" and the name of an instrument aims the search at it (`aimAt()` in `find.js`); if the sound could not take that part ("an 808 for the kick"), it is to go with it. The line above the list and the buttons say what they do: Use it changes an instrument, Add makes a new one.
 - The list shares the player: it leaves it alone while a recording or Play in turn is going on, or when somebody else's version is in it (`free()`, `end()` in `panel.js`).
 - While a sound is heard, the up and down arrow keys play the one before or after it.
 - Operations: `sound`, `add_track`, `shape {track, brighter, longer, dirtier, wider}`.
