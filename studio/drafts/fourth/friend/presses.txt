@@ -1,0 +1,131 @@
+33.1	picture 001.png
+37.1	press "Play" at 195,349
+41.2	picture 002.png
+61.2	picture 003.png
+61.4	press "Open it in the studio" at 195,567
+66.5	picture 004.png
+74.8	press "Kitchen Light" at 74,27
+76.0	picture 005.png
+79.7	press "New song" at 74,81
+83.3	picture 006.png
+87.4	press "Lo-fi Sleepy swing, electric keys, a little crackle 78 BPM" at 223,277
+91.5	press "R&B Slow and warm, finger snaps, soft chords 70 BPM" at 222,376
+95.7	press "Another tune" at 97,129
+100.8	picture 007.png
+101.7	picture 008.png
+102.6	picture 009.png
+108.6	press "Synthwave Neon eighties, running bass, wide chords 102 BPM" at 84,192
+112.8	press "Another tune" at 97,129
+116.8	press "My song" at 115,617
+116.9	picture 010.png
+117.0	press "Make the song" at 289,745
+121.7	picture 011.png
+126.6	press "Build" at 290,646
+131.4	picture 012.png
+136.5	picture 013.png
+139.5	press "Song" at 44,697
+141.1	picture 014.png
+141.1	press "Idea 2" at 182,645
+145.2	picture 015.png
+145.2	press "Mix" at 24,645
+146.9	picture 016.png
+151.9	press "Keep idea 2" at 268,645
+154.0	picture 017.png
+154.1	press "Next" at 288,749
+156.2	picture 018.png
+164.5	press "Next" at 288,749
+166.1	picture 019.png
+166.2	press "Show" at 288,646
+172.4	picture 020.png
+180.3	press "2 The big leap Few long notes, and one great jump 19 notes, " at 195,265
+185.8	press "3 The answer goes up Two answers fall, the third one rises 2" at 195,435
+191.9	picture 021.png
+192.0	press "Keep this tune" at 195,632
+194.6	picture 022.png
+204.3	picture 023.png
+204.4	press "Next" at 288,749
+205.9	picture 024.png
+206.0	press "Words" at 195,696
+207.6	picture 025.png
+212.0	press "Verse 2 bars 21–28" at 195,215
+212.5	picture 026.png
+212.6	press "Write the words of the whole song" at 152,335
+215.7	picture 027.png
+260.8	picture 028.png
+266.5	picture 029.png
+272.6	picture 030.png
+276.2	press "Pause" at 158,748
+276.9	press "Undo" at 33,748
+278.5	picture 031.png
+278.6	press "Write with Claude" at 199,87
+280.1	picture 032.png
+282.4	press "The words of the whole song" at 237,140
+283.9	picture 033.png
+286.8	press "Write the words of the whole song" at 152,335
+289.9	picture 034.png
+339.9	picture 035.png
+344.0	press "Export and changes" at 307,27
+345.6	picture 036.png
+345.6	key Escape
+346.1	press "More: tempo, version, help" at 359,27
+347.6	picture 037.png
+347.6	key Escape
+387.7	picture 038.png
+465.0	picture 039.png
+467.8	press "Tools" at 352,748
+469.4	picture 040.png
+469.4	key Escape
+470.2	picture 041.png
+470.2	press "Tools" at 352,748
+471.7	Claude answers: {"text":"TITLE: Bus Window\nSTORY: Someone rides home from the shop in the coat 
+510.2	picture 042.png
+514.5	key Escape
+515.2	picture 043.png
+516.1	picture 044.png
+517.1	picture 045.png
+518.0	picture 046.png
+525.1	press "big" at 200,340
+526.2	key Control
+527.6	picture 047.png
+527.6	key Enter
+529.2	picture 048.png
+529.3	press "Next" at 288,749
+530.5	picture 049.png
+534.5	press "Sung by Lead" at 69,87
+535.8	picture 050.png
+535.8	key Escape
+536.4	press "Next" at 288,749
+537.6	picture 051.png
+537.7	press "Add" at 293,646
+540.5	picture 052.png
+546.5	press "Keep it" at 282,645
+549.1	picture 053.png
+549.1	press "Export and changes" at 307,27
+550.1	press "Send a link Others hear it at once" at 174,312
+554.2	picture 054.png
+559.2	picture 055.png
+566.8	press "Save the MP3" at 293,576
+569.9	picture 056.png
+594.9	picture 057.png
+598.2	press "Save the MP3" at 293,502
+600.8	picture 058.png
+600.8	press "Close" at 177,365
+601.7	key Escape
+602.3	press "Bus Window" at 74,27
+603.5	picture 059.png
+603.5	key Escape
+606.8	press "Export and changes" at 307,27
+607.8	press "The hook as a video to post" at 227,477
+610.9	picture 060.png
+613.6	press "Make the video" at 131,583
+618.7	picture 061.png
+678.7	picture 062.png
+685.0	press "Save the video" at 131,583
+687.5	picture 063.png
+687.6	press "Close" at 355,88
+688.4	press "Export and changes" at 307,27
+689.4	press "Send a link Others hear it at once" at 174,312
+690.9	press "Choose who may open it" at 136,576
+693.5	picture 064.png
+693.5	key Escape
+699.2	picture 065.png

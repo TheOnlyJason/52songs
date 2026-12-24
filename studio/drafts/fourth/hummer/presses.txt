@@ -1,0 +1,152 @@
+47.6	picture 001.png
+51.0	press "Hum it A tune in your head? It becomes a song" at 140,97
+52.6	picture 002.png
+65.7	picture 003.png
+65.8	press "Done" at 195,439
+68.4	picture 004.png
+77.1	press "Hear it in 16 styles" at 195,330
+79.9	picture 005.png
+86.2	press "Next style" at 195,688
+89.3	picture 006.png
+90.3	press "Next style" at 195,688
+93.4	picture 007.png
+94.5	press "Next style" at 195,688
+97.5	picture 008.png
+98.6	press "Next style" at 195,688
+101.6	picture 009.png
+102.7	press "Next style" at 195,688
+105.8	picture 010.png
+106.8	press "Next style" at 195,688
+109.9	picture 011.png
+113.9	press "Style before" at 72,688
+115.5	press "Style before" at 72,688
+117.1	press "Style before" at 72,688
+118.6	picture 012.png
+118.7	press "Keep this one" at 195,632
+121.8	picture 013.png
+127.2	press "Build" at 290,646
+130.5	picture 014.png
+134.0	press "Mix" at 27,645
+135.6	picture 015.png
+140.2	press "Idea 2" at 183,645
+142.8	picture 016.png
+142.9	press "Idea 3" at 190,645
+145.5	picture 017.png
+149.6	press "Idea 1" at 91,645
+151.7	press "Keep idea 1" at 269,645
+154.3	picture 018.png
+154.4	press "Song" at 38,696
+156.0	picture 019.png
+161.3	press "CANVAS" at 102,126
+163.8	picture 020.png
+169.1	press "CANVAS" at 105,186
+171.7	picture 021.png
+191.7	picture 022.png
+191.8	press "Next" at 288,749
+194.4	picture 023.png
+199.4	press "Export and changes" at 307,27
+201.0	picture 024.png
+204.8	press "Send a link Others hear it at once" at 174,312
+207.9	picture 025.png
+211.6	press "Use this name" at 290,467
+214.7	picture 026.png
+220.2	press "Save the MP3" at 293,536
+223.3	picture 027.png
+238.3	picture 028.png
+248.3	picture 029.png
+251.4	press "Make the song louder" at 163,487
+254.4	picture 030.png
+266.5	picture 031.png
+288.2	picture 032.png
+292.1	press "Save the MP3" at 293,502
+295.1	picture 033.png
+300.0	press "As I sang it M" at 49,538
+302.0	picture 034.png
+305.3	press "Mute" at 70,387
+306.8	picture 035.png
+306.9	press "Close" at 337,220
+307.9	press "CANVAS" at 105,126
+309.4	picture 036.png
+312.3	press "CANVAS" at 215,126
+313.5	picture 037.png
+313.5	press "CANVAS" at 270,126
+314.7	picture 038.png
+314.7	press "CANVAS" at 300,126
+316.0	picture 039.png
+316.0	press "CANVAS" at 350,126
+317.2	picture 040.png
+320.9	press "Voice" at 164,696
+323.0	picture 041.png
+325.2	press "Tools" at 353,760
+327.2	picture 042.png
+329.2	press "Record" at 240,548
+331.7	picture 043.png
+334.2	press "Put it in" at 255,552
+336.8	picture 044.png
+342.9	press "Close" at 337,649
+345.1	picture 045.png
+348.6	press "Play" at 158,748
+353.6	press "Pause" at 158,748
+353.6	press "Undo" at 33,748
+355.2	picture 046.png
+355.2	press "Tools" at 353,760
+356.1	press "Record" at 240,548
+357.3	press "Switch the microphone on" at 195,227
+359.9	picture 047.png
+363.6	press "Close" at 355,88
+364.4	press "CANVAS" at 168,126
+365.9	picture 048.png
+370.9	press "CANVAS" at 230,156
+372.5	picture 049.png
+374.9	press "Sing it" at 154,127
+377.4	picture 050.png
+380.3	press "Sing" at 195,726
+389.4	picture 051.png
+406.5	picture 052.png
+416.0	picture 053.png
+418.8	press "Make it a record" at 195,653
+421.8	picture 054.png
+433.9	picture 055.png
+438.0	press "Play" at 158,748
+444.0	press "Pause" at 158,748
+444.0	press "Duplicate" at 238,87
+446.6	picture 056.png
+450.4	press "Undo" at 33,748
+452.0	press "CANVAS" at 300,126
+453.5	picture 057.png
+457.6	press "CANVAS" at 300,156
+459.1	press "Sing it" at 148,127
+461.6	picture 058.png
+461.7	press "Sing" at 195,726
+516.1	picture 059.png
+519.8	press "Make it a record" at 195,653
+520.7	picture 060.png
+523.2	picture 061.png
+523.3	press "Accordion" at 47,461
+524.9	picture 062.png
+528.9	press "Another sound" at 102,397
+533.0	picture 063.png
+536.4	press "What are you looking for?" at 150,147
+539.0	picture 064.png
+541.2	press "Dark grand Real, acoustic, soft, mellow. Wide, long" at 34,503
+545.8	press "Use it" at 342,521
+548.4	picture 065.png
+552.8	press "Keep it" at 282,645
+554.8	picture 066.png
+554.9	press "Close" at 355,599
+555.9	picture 067.png
+565.1	picture 068.png
+565.1	press "CANVAS" at 168,126
+566.6	picture 069.png
+571.9	press "Export and changes" at 307,27
+573.2	press "MP3 file" at 165,81
+611.6	picture 070.png
+614.0	press "Save the MP3" at 293,502
+616.5	press "Export and changes" at 307,27
+617.5	press "The hook as a video to post" at 227,477
+621.6	picture 071.png
+625.0	press "Make the video" at 143,583
+630.3	picture 072.png
+643.6	picture 073.png
+647.2	press "Save the video" at 143,583
+649.8	picture 074.png
