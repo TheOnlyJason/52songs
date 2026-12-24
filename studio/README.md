@@ -24,6 +24,7 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/others-arrive.cjs webkit       # files that were lost once, in the engine that remembers it
+node studio/test/tools/cost.cjs                 # what the sound thread takes of one core: the styles, weeks 1 and 12, 40 instruments, full racks, recording, the Jam (Linux; about five minutes)
 node studio/test/tools/others-memory.cjs webkit # ten stretches of sound computed in one page in Safari's engine: the memory comes back each time (memory.cjs asks Chromium)
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors

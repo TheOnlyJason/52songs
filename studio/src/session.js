@@ -93,16 +93,17 @@ export class Session {
   /** once made it stays: an empty room costs little, and one taken away would cut its echo off */
   openRoom() {
     const a = this.roomArgs(); if (this.room) { const m = moved(this.room.id, this.room.a, a); this.room.a = a; return m; } if (!roomed(this.project)) return [];
-    this.room = { id: this.node(), bus: this.bus(), a }; this.last ??= this.room.id; return [['/s_new', 'studio_reverb', this.room.id, 3, this.tracks, ...flat(a, { in_bus: this.room.bus, out_bus: this.masterBus })]];
+    this.room = { id: this.node(), bus: this.bus(), a }; this.last ??= this.room.id; const m = [['/s_new', 'studio_reverb', this.room.id, 3, this.tracks, ...flat(a, { in_bus: this.room.bus, out_bus: this.masterBus })]]; if (this.spare?.has(SHARED)) { this.room.rests = true; m.push(['/n_run', this.room.id, 0]); } return m;
   }
   bus(to) { const b = this.alloc.bus(); this.own.add(b); to?.push(b); return b; }
   give(buses) { for (const b of buses.splice(0)) if (this.own.delete(b)) this.alloc.release(b); }
   args(u) { const a = engineArgs(u.a, `fx_${u.fx}`, this.project, 60 / this.project.bpm); if (u.fx === 'studio_tune' && !a.keys) a.keys = [...parseKey(this.project.key).pcs].reduce((m, pc) => m + 2 ** pc, 0); if (u.fx === 'studio_delay') a.max_delay = roomFor(a.time ?? 0.375); return a; }   // auto-tune without notes of its own goes by the key of the song
   /** one effect of a channel, or a plain wire in its place while it rests (mixer/relief.js) */
   unit(id, u, node, how, where) { const buses = { in_bus: u.from, out_bus: u.to }; return this.spare?.has(`${id}/${u.i}`) ? ['/s_new', 'sonic-pi-basic_mixer', node, how, where, ...flat({ ...buses, amp: 1 })] : ['/s_new', defOf(`fx_${u.fx}`), node, how, where, ...flat(u.a, buses)]; }
-  /** these effects rest from now on, all others are there. spare: a set of 'channel/number' */
+  /** these effects rest from now on, all others are there. spare: a set of 'channel/number', and SHARED for the room, which is made anew afterwards: what was in it when it stopped would come out then */
   relieve(spare) {
-    const was = this.spare, m = []; this.spare = spare; for (const [id, c] of [['mix', this.mixChain], ...[...this.lanes].map(([id, lane]) => [id, lane.chain])]) for (const u of c.units) { const k = `${id}/${u.i}`; if (Boolean(was?.has(k)) === spare.has(k)) continue; const old = u.id; u.id = this.node(); m.push(this.unit(id, u, u.id, 4, old)); c.nodes = c.nodes.map(n => n === old ? u.id : n); } return m;
+    const was = this.spare, m = []; this.spare = spare; const { room } = this, still = spare.has(SHARED); if (room && Boolean(room.rests) !== still) { room.rests = still; if (still) m.push(['/n_run', room.id, 0]); else { const old = room.id; room.id = this.node(); if (this.last === old) this.last = room.id; m.push(['/s_new', 'studio_reverb', room.id, 4, old, ...flat(room.a, { in_bus: room.bus, out_bus: this.masterBus })]); } }
+    for (const [id, c] of [['mix', this.mixChain], ...[...this.lanes].map(([id, lane]) => [id, lane.chain])]) for (const u of c.units) { const k = `${id}/${u.i}`; if (Boolean(was?.has(k)) === spare.has(k)) continue; const old = u.id; u.id = this.node(); m.push(this.unit(id, u, u.id, 4, old)); c.nodes = c.nodes.map(n => n === old ? u.id : n); } return m;
   }
   slots(o, id) { return (this.asNow(o, id).rack || []).filter(u => !u.off && u.fx !== END).map(u => ({ i: u.i, fx: u.fx, a: this.args(u) })); }
   /** effects of the whole mix, in the order of the sound: those the song was composed with (innermost first), then those of the mixer */

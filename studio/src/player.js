@@ -68,8 +68,11 @@ export class Player {
     })();
     return job;
   }
-  /** a sound that follows the finger at once, for playing live: that takes another sound context, and the engine again. It stays until the page is loaded again */
-  async quick() { if (this.hint === 'interactive') return this.wake(); this.hint = 'interactive'; const { ctx, engine } = this; if (ctx) { if (this.playing) this.pause(); this.endFirst(); this.turn++; this.status = 'off'; this.ctx = this.engine = this.session = this.waking = this.meter = this.speaker = this.live = this.coming = null; clearTimeout(this.sure); this.gone = []; setTimeout(() => { try { engine?.shutdown(); } catch { /* gone already */ } ctx.close().catch(() => {}); }, 400); } return this.wake(); }
+  /** a sound that follows the finger at once, for playing live: that takes another sound context, and the engine again. It stays until relax() */
+  async quick() { if (this.hint !== 'interactive') this.renewed('interactive'); return this.wake(); }
+  /** back to longer blocks when nobody plays by hand any more: with short ones a device drops sound at half the work. Only while nothing plays */
+  async relax() { if (this.hint !== 'interactive' || this.sounding) return; this.renewed('playback'); return this.wake(); }
+  renewed(hint) { this.hint = hint; const { ctx, engine } = this; if (!ctx) return; if (this.playing) this.pause(); this.turn++; this.status = 'off'; this.ctx = this.engine = this.session = this.waking = this.meter = this.speaker = this.live = this.coming = null; clearTimeout(this.sure); this.gone = []; setTimeout(() => { try { engine?.shutdown(); } catch { /* gone already */ } ctx.close().catch(() => {}); }, 400); }
   fail(e) { this.error = e; this.status = 'failed'; this.tell('status'); }
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
@@ -149,6 +152,7 @@ export class Player {
         if (a.line && !a.line.first && r.to < Infinity && a.t > r.to - 0.013 / r.spb) { r.i++; continue; }   // it would come after the first level of the next round, which is sent 12 ms early
         if (a.k === 3 && r.to < Infinity && a.t > r.to) { r.i++; continue; }
         if (a.line && this.held?.has(a.line.track)) { r.i++; continue; }
+        if (this.sparing && a.k === 1 && a.n && this.levels[a.n.track] === 0) { this.lights.push({ t, track: a.n.track, v: Math.min(a.n.note.v ?? 1, 1.2) }); r.i++; continue; }
         const was = a.line && this.session.curve.get(a.line.track); for (const [dt, m] of perform(a, this.session, t)) if (m.length) e.send(m, t + dt);
         if (a.line) { this.glides.push({ t, line: a.line, was }); if (this.glides.length > 6000) this.glides.splice(0, 3000); }
         if (a.k === 1 && a.n) this.keep(a.n, r, t); else if (a.dip) { this.dips.push({ t, track: a.dip }); if (this.dips.length > 200) this.dips.splice(0, 100); }
@@ -236,7 +240,9 @@ export class Player {
     if (!this.playing) { this.waking = null; this.coming = null; this.retire(); return; }
     if (!this.coming) this.bring();
   }
-  levelled(now) { const at = Math.max(this.engine.now(), (this.turned || 0) + SOON); for (const [id, lane] of this.session.lanes) if (now[id] !== undefined && now[id] !== lane.level) this.engine.send(this.session.level(id, now[id]), at); }
+  /** the notes of instruments that are muted, or not solo, are not computed (mixer/relief.js): nobody hears them. The price: one that is switched on again comes in a third of a second later */
+  spares(on) { if (Boolean(this.sparing) === on) return; this.sparing = on; if (!on && this.playing) this.dirty = true; }
+  levelled(now) { if (this.sparing && this.playing && [...this.session.lanes].some(([id, l]) => l.level === 0 && now[id] > 0)) this.dirty = true; const at = Math.max(this.engine.now(), (this.turned || 0) + SOON); for (const [id, lane] of this.session.lanes) if (now[id] !== undefined && now[id] !== lane.level) this.engine.send(this.session.level(id, now[id]), at); }
   /** The glides of volume curves are sent ahead. When `change` makes new channels at time `at`, those still to come were sent to the channels before: they are sent again */
   anew(at, change) {
     const s = this.session, later = this.glides.filter(g => g.t > at), first = new Map(); for (const g of later) if (!first.has(g.line.track)) first.set(g.line.track, g.was); for (const [track, v] of first) s.hold(track, v);
@@ -294,7 +300,7 @@ export class Player {
   }
   /** a key goes down: the note sounds at once and until let() gets what this returns. null: nothing to play it with yet */
   press(clip, note, track) {
-    const s = this.session, e = this.engine; if (!s || this.status !== 'ready') return null; if (this.ctx.state !== 'running') this.wake(); clearTimeout(this.sleep); const { comp, at } = this.single(clip, { ...note, l: 32 }, track), now = e.now(), on = [];
+    this.touched = performance.now(); const s = this.session, e = this.engine; if (!s || this.status !== 'ready') return null; if (this.ctx.state !== 'running') this.wake(); clearTimeout(this.sleep); const { comp, at } = this.single(clip, { ...note, l: 32 }, track), now = e.now(), on = [];
     for (const a of acts(comp)) { if (a.k > 2) continue; for (const [dt, m] of perform(a, s)) if (m.length) { const t = now + (a.t - at) * comp.spb + dt; e.send(m, dt > 0 || a.t > at ? t : undefined); } if (a.k === 1 && a.n) { a.n.layers.forEach((la, k) => { if (a.n.ids[k] && held(la)) on.push({ id: a.n.ids[k], t: now + (la.dt || 0), rel: Math.min(Math.max(la.a.release || 0, 0.05), 2) }); }); } }
     this.lights.push({ t: now, track, v: note.v ?? 1 }); for (const i of comp.insts) this.fingers.add(i.key); return { on, ends: acts(comp).filter(a => a.k > 2), s, at, spb: comp.spb, now };
   }
