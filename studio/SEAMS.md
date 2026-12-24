@@ -6,17 +6,6 @@ settled is taken out of this file by the session that settled it, and the file g
 
 Not listed, because settled since: the sung voice that was missing in built songs, for the Arranger, the Brain and the chat; the pick-up that came late when the intro was cut out.
 
-## chat
-
-### keys-8: After a wish typed to Claude, B, Space and Ctrl Enter go into the chat: "Keep" sends a new question
-
-**confusing**. Claude's change is there, and the bar above the song says B switches between before and after and Ctrl Enter keeps it. You press B and Space: a "b" appears in the text field and nothing plays. You press Ctrl Enter to keep the change, and the "b" goes to Claude as a new question, which counts towards your usage.
-
-- Steps: Claude panel, type a wish, Enter, wait until the change is there, then B, Space, Ctrl Enter.
-- Seen: bkey.cjs, with a stand-in for Claude: after the answer the focus is in the text field. After B and Space the field holds "b ", After is still heard and nothing plays. After Ctrl Enter the change is still undecided and the questions asked are ["why is the second verse so crowded?", "b"]. Script in (reviewer's scratch) keys.
-- Cause: The cursor stays in the field when the change arrives (chat/index.js:134), and main.js:152 is silent while somebody types. chat/index.js:54 sends on Enter whether or not Ctrl is held.
-- Repair: chat/index.js:134, after propose: `if (take && this.field && !this.field.value && document.activeElement === this.field) this.field.blur();`. In the copy B then plays Before, Ctrl Enter keeps the change, and nothing more is asked.
-
 ## mixer
 
 ### files-10: The zip does not name everything its MIDI and Sonic Pi files leave out: recordings, replaced sounds, volumes of drum rows
