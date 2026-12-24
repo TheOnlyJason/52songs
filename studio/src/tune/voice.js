@@ -37,7 +37,7 @@ export function track(x, rate, { onProgress = () => {}, low = LOW, high = HIGH }
   for (let j = 0; j < frames; j++) loud[j] = 10 * Math.log10(Math.max(loud[j], 1e-12)); onProgress(1); return { hop: HOP, f, loud };
 }
 
-const median = a => { const s = Float64Array.from(a).sort(); return s.length ? s[s.length >> 1] : 0; };
+export const median = a => { const s = Float64Array.from(a).sort(); return s.length ? s[s.length >> 1] : 0; };
 export function notes({ hop, f, loud }) {
   const out = [], N = f.length, COST = 8;
   for (let a = 0; a < N;) {
