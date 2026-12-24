@@ -6,7 +6,7 @@ import { setKey, setPart } from '../brain/corrections.js';
 import { best, read } from '../arrange/cast.js';
 import { arranged } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
-import { FORMS, plan, secondsOf, suits } from '../arrange/forms.js';
+import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { sounding } from '../score.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
@@ -54,9 +54,11 @@ function loopSteps(p, { aims = [], sung = null, keyed = false }) {
 const playing = p => new Set(p.clips.filter(c => !c.mute).map(c => index(p).pats.get(c.p).track)), homeless = (p, q) => { const now = playing(q); return p.tracks.filter(t => !t.mute && playing(p).has(t.id) && !now.has(t.id)).map(t => t.name); };
 function song(p, L, to) {
   const q = prepare(even(p, L, to)), b = best(q), take = [b.from, b.to], first = suits(q, read(q, take)), forms = [first, ...['pop', 'hiphop', 'ballad', 'club'].filter(f => f !== first)].slice(0, 3);
+  // who sang over the loop may have meant the verse as well as the hook, so the second version takes it the other way round
+  const as = sungAs(q, take), other = as === 'hook' ? 'verse' : 'hook', role = way => as && { voice: way === 1 ? other : as }, shape = way => as ? way >> 1 : way;
   const lost = p.tracks.some(t => t.kind === 'audio') ? homeless(q, build(q, plan(q, { take, form: first }))) : []; return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another shape: ${FORMS.find(f => f.id === forms[turn]).name}` : lost.length ? `Make it a song. ${lost.join(' and ')} would not be in it` : 'Make it a song', make: way => {
-    const form = FORMS.find(f => f.id === forms[(way + turn) % forms.length]), x = plan(q, { take, form: form.id }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
-    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || form.about, from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
+    const form = FORMS.find(f => f.id === forms[(shape(way) + turn) % forms.length]), x = plan(q, { take, form: form.id, ...role(way) }), s = Math.round(secondsOf(q, x)), project = build(q, x), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
+    return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : form.about), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
 export const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0 }));
