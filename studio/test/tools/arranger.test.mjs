@@ -258,3 +258,14 @@ test('a voice somebody sang stays when the song gets shorter, and what does go i
     for (const shape of ['short', 'first', 'long']) { const q = M.prepare(build(p, reshape(p, shape))); assert.ok(M.index(q).lanes.get(id)?.length, `${name}, ${shape}`); assert.ok(!left(p, q).includes('My voice')); }
     const r = apply(p, [{ op: 'arrange', from: '1-4', form: 'pop' }]); assert.equal(r.failed.length, 0); if (!M.index(r.project).lanes.get(id)?.length) assert.match(JSON.stringify(r.done ?? r), /No longer in it: [^"]*My voice/); }
 });
+test('the notes beneath a flipped recording sleep under every place it plays in, and wake up there alone', async () => {
+  const { styleOf, build: starter } = await import('../../src/rack/styles.js'), { flipped, unflipped, sumOf } = await import('../../src/loop/flip.js'), { minded } = await import('../../src/loop/follow.js'), { reshape } = await import('../../src/arrange/again.js');
+  const p = M.prepare(starter({ style: styleOf('pop').id, week: 'oaaaaaaa' })), ids = M.index(p).lanes.get('lead').map(c => c.id), sound = { src: `own:${'a'.repeat(20)}`, dur: p.length * 60 / p.bpm + 1.5, channels: 2, gain: 1 }, flipIn = q => Object.entries(q.samples).filter(([, s]) => s.of?.flip);
+  for (const way of ['plain', 'back']) {
+    const f = M.checked(M.prepare(flipped(p, { clips: ids, from: 0, to: p.length, name: 'Melody, flipped', role: 'lead', way }, sound)[0])), rec = f.tracks.at(-1).id, b = best(f), q = M.checked(M.prepare(minded(f, build(f, plan(f, { take: [b.from, b.to], form: 'pop' }))))), x = M.index(q), places = x.lanes.get(rec); assert.ok(places.length > 1, `${way}: ${places.length} places`);
+    const mine = flipIn(q); assert.ok(mine.length >= 2, `${way}: ${mine.length} of ${places.length} places know their notes`); assert.equal(new Set(mine.flatMap(([, s]) => s.of.flip.clips)).size, mine.flatMap(([, s]) => s.of.flip.clips).length);
+    for (const [name, s] of mine) { assert.equal(s.of.flip.sum, sumOf(q, s.of.flip), 'nothing is made anew'); assert.ok(s.of.flip.clips.every(id => x.clips.get(id)?.mute)); const c = places.find(k => M.patternOf(q, k.id).notes.some(m => M.trackOf(q, k.id).voices[m.x || 0].layers[0].y === `*${name}`)); assert.ok(c);
+      const woken = M.checked(M.prepare(minded(q, unflipped(q, c.id)))), y = M.index(woken), awake = [...y.clips.values()].filter(k => x.clips.get(k.id)?.mute && !k.mute); assert.deepEqual(awake.map(k => k.id).sort(), [...s.of.flip.clips].sort()); assert.ok(awake.every(k => k.t > c.t - 0.02 && k.t + k.len < c.t + c.len + 2)); assert.ok(!y.clips.get(c.id)); assert.equal(flipIn(woken).length, mine.length - 1); }
+  }
+  const whole = M.prepare(flipped(one, { clips: [one.clips.find(c => M.trackOf(one, c.id).kind === 'notes').id], from: 0, to: 0, name: 'Flipped', role: 'fx' }, sound)[0]); for (const shape of ['long', 'first']) M.checked(M.prepare(build(whole, reshape(whole, shape))));
+});

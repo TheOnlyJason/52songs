@@ -5,6 +5,7 @@ import { facts, kindOf } from '../brain/facts.js';
 import { tidy } from '../bend.js';
 import { newId, taken as within } from '../times.js';
 import { linesOf } from '../score.js';
+import { minding, slept } from './asleep.js';
 import { EPS, cropped, mod, read } from './cast.js';
 import { readWith } from './spare.js';
 import { fill, hush, landing, leadIn, played, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
@@ -39,9 +40,9 @@ const context = (S, T, M, bars = S.bars) => ({ S, T, M, bars, bar: M.bar, len: b
 
 // Where somebody has sung, the tune is silent, but its words are the ones that are sung: they go wherever the recording goes
 function guided(p, clips, used, ids, id) {
-  const x = index(p), trackOf = c => x.tracks.get(x.pats.get(c.p)?.track), guides = p.clips.filter(c => trackOf(c).kind === 'notes' && x.pats.get(c.p).notes.some(m => m.w)); if (!guides.length) return; const live = clips.filter(c => !c.mute).map(c => [trackOf(c)?.id, c]);
+  const x = index(p), trackOf = c => x.tracks.get(x.pats.get(c.p)?.track), guides = p.clips.filter(c => trackOf(c).kind === 'notes' && x.pats.get(c.p).notes.some(m => m.w)); if (!guides.length) return; const flips = minding(p), live = clips.filter(c => !c.mute).map(c => [trackOf(c)?.id, c]);
   for (const n of [...clips]) {
-    if (trackOf(n)?.kind !== 'audio') continue; const o = p.clips.find(c => c.p === n.p && !c.mute && (n.off || 0) >= (c.off || 0) - EPS && (n.off || 0) < (c.off || 0) + c.len); if (!o) continue; const by = round(n.t - o.t - (n.off || 0) + (o.off || 0)), from = Math.floor(n.t / p.bar + EPS) * p.bar, to = Math.ceil((n.t + n.len) / p.bar - EPS) * p.bar;
+    if (trackOf(n)?.kind !== 'audio' || flips.has(trackOf(n).voices[x.pats.get(n.p).notes[0]?.x || 0]?.layers[0].y.slice(1))) continue; const o = p.clips.find(c => c.p === n.p && !c.mute && (n.off || 0) >= (c.off || 0) - EPS && (n.off || 0) < (c.off || 0) + c.len); if (!o) continue; const by = round(n.t - o.t - (n.off || 0) + (o.off || 0)), from = Math.floor(n.t / p.bar + EPS) * p.bar, to = Math.ceil((n.t + n.len) / p.bar - EPS) * p.bar;
     for (const g of guides) {
       if (g.t >= o.t + o.len - EPS || g.t + g.len <= o.t + EPS) continue; const a = Math.max(g.t + by, from), z = Math.min(g.t + by + g.len, to), track = trackOf(g).id, over = c => c.t < z - EPS && c.t + c.len > a + EPS; if (z - a < EPS || live.some(([t, c]) => t === track && over(c)) || clips.some(c => c.p === g.p && over(c))) continue;
       const late = round(a - g.t - by), { off: _, fi: __, fo: ___, bus, e: ____, ...rest } = g, off = round(mod((g.off || 0) + late, x.pats.get(g.p).len)); used.add(g.p); clips.push({ ...rest, ...(bus ? { bus } : {}), id: id(g.id.replace(/~.*$/, '').slice(0, 45), ids), t: round(a), len: round(z - a), ...(off > EPS ? { off } : {}), mute: true });
@@ -118,7 +119,7 @@ export function build(p, plan) {
   // the timed effects of the old song have lost their places: every block knows by itself where in them it is
   q = { ...q, tracks: q.tracks.map((t, i) => p.tracks[i].fx.some(u => u.on?.length) ? { ...t, fx: t.fx.map((u, j) => u.on?.length && j < p.tracks[i].fx.length ? { ...u, on: [] } : u) } : t) };
   const sections = secs.map(({ S, t, len }) => ({ name: S.name, t, len, ...(S.hook ? { hook: true } : {}), ...(S.of ? { ...(S.of.k ? { k: S.of.k } : {}), i: S.of.i } : {}) })), numbers = new Set(p.sections.map(s => s.i)); let i = 0; for (const s of sections) if (s.i === undefined) { while (numbers.has(i)) i++; numbers.add(i); s.i = i; }
-  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan);
+  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); q = slept(p, q);
   return extra.length ? transitions(q, extra) : q;
 }
 // a slide leads to the pitch that was meant: a note moved by other than octaves, or cut to half, would slide to a wrong one
