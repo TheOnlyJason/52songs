@@ -5,7 +5,7 @@ import { barOf } from '../theory.js';
 import { CMD, dialog, icon, say, under } from '../ui.js';
 import { feelOf, guideFeel, withFeel } from './feel.js';
 import { STYLES, build } from './styles.js';
-import { Lane } from './lane.js';
+import { Lane, hands } from './lane.js';
 import { Pads } from './pads.js';
 import { roll } from './detail.js';
 import { pick } from './picker.js';
@@ -265,6 +265,7 @@ export class Rack extends Board {
 }
 
 export function install(app) {
+  app.hands = (loop, who) => hands(app, loop, who);
   app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, help: 'Every instrument of a section as a row. Click steps to build drums while it plays; the notes of the others open in the piano roll. Add gives you more sounds. New song, beside the name of the song or in its menu, starts one of your own from a style. Ideas, or R, gives the chosen drum a random pattern; A, B, C beside the drums are patterns to try against each other; tap T in time to set the tempo. A right click removes a step or makes it loud, as you choose; a finger that rests on it makes it loud, then soft. Press a step and pull upwards for a roll: to the right it gets more hits. Level, Pitch, Side and Late, under the drums, draw over all steps of the chosen row; Hands plays it looser, with flams or thinner.', open: host => app.rack = new Rack(host, app) });
   // set once the hand rests, so that nothing jumps while one taps
   const beat = tapper(); let rest = 0, told = null;

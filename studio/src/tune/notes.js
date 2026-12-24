@@ -1,5 +1,4 @@
 import * as M from '../model.js';
-import { hands } from '../rack/lane.js';
 import { gridBeats, stepInKey } from '../theory.js';
 
 const LEAST = 0.04, SPREAD = 0.03, near = (a, b) => Math.abs(a - b) < 0.02, fresh = q => { let i = q.notes.reduce((m, n) => Math.max(m, n.i), -1); return () => ++i; };
@@ -24,6 +23,6 @@ export function arpeggio(p, id, which, step) {
 export function more(app) {
   const o = app.views.notes.open; if (!o || app.readOnly) return []; const { q, drums, shift } = o, sel = app.state.notes, off = !sel.size, step = gridBeats(app.project, app.state.rsnap) || gridBeats(app.project, '16');
   const run = (label, fn, none) => () => { let made; if (app.edit(label, p => { const r = fn(p); [p, made] = Array.isArray(r) ? r : [r]; return p; })) { if (made) app.set({ notes: new Set(made) }); app.hear?.(); } else app.say(none); }, together = 'Select notes that begin together first';
-  return [{ label: 'Straighten half way', run: () => app.do.notes.straighten(0.5) }, { label: 'Hands: looser, strummed, joined, thinner', run: () => q.notes.length ? hands(app, q.id, [...(sel.size ? [['The selected notes', sel]] : []), ['The whole loop', undefined]]) : app.say('There are no notes yet') }, { label: 'Show the selected notes large', off, run: () => app.views.notes.seek(true) }, { label: 'Cut into equal parts', off, sub: () => [2, 3, 4, 6, 8].map(k => ({ label: `${k} parts`, run: run(`cut into ${k}`, p => chop(p, q.id, sel, k, drums ? step : 0), 'These notes are too short for that') })) },
+  return [{ label: 'Straighten half way', run: () => app.do.notes.straighten(0.5) }, { label: 'Hands: looser, strummed, joined, thinner', run: () => q.notes.length ? app.hands(q.id, [...(sel.size ? [['The selected notes', sel]] : []), ['The whole loop', undefined]]) : app.say('There are no notes yet') }, { label: 'Show the selected notes large', off, run: () => app.views.notes.seek(true) }, { label: 'Cut into equal parts', off, sub: () => [2, 3, 4, 6, 8].map(k => ({ label: `${k} parts`, run: run(`cut into ${k}`, p => chop(p, q.id, sel, k, drums ? step : 0), 'These notes are too short for that') })) },
     ...(drums ? [] : [{ label: 'Make a chord of it', off, sub: () => [[3, 'Three notes'], [4, 'Four notes']].map(([k, label]) => ({ label, run: run('make a chord', p => chord(p, q.id, sel, k, app.key, shift), 'The chord is there already') })) }, { label: 'Play the chord as', off, sub: () => [{ label: 'Strummed upwards', run: run('strum', p => strum(p, q.id, sel), together) }, { label: 'Strummed downwards', run: run('strum down', p => strum(p, q.id, sel, true), together) }, { label: 'One note after the other', run: run('one note after the other', p => arpeggio(p, q.id, sel, step), together) }] }])];
 }
