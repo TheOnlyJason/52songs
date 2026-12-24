@@ -34,7 +34,7 @@ class Five {
     const { cards, first, second, H, from } = this, a = cards[first], b = cards[second]; if (a === b) return a.project; const k = `${a.id} ${b.id}`; if (!this.made.has(k)) this.made.set(k, withTune(from, H, joined(a.notes, b.notes, H.bars * from.bar / 2), 'Hook')); return this.made.get(k);
   }
   async begin() {
-    const v = this.app.player, { H, from } = this; v.pause(); this.was = { rest: v.rest }; v.setPattern(null, null); v.ahead = SOON; v.update(this.project); v.setLoop([H.from, H.from + H.bars * from.bar]); this.tell('Loading the sounds'); this.list.children[0]?.querySelector('button')?.focus({ preventScroll: true });
+    const v = this.app.player, { H, from } = this; this.app.clip?.panel?.live.end(); v.pause(); this.was = { rest: v.rest }; v.setPattern(null, null); v.ahead = SOON; v.update(this.project); v.setLoop([H.from, H.from + H.bars * from.bar]); this.tell('Loading the sounds'); this.list.children[0]?.querySelector('button')?.focus({ preventScroll: true });
     try { await v.play(H.from); } catch (e) { console.error(e); if (!this.over) this.tell('The sounds did not load. Is the connection working?'); return; } if (this.over) return; this.now(); const paint = () => { if (this.over) return; this.paint(); this.frame = requestAnimationFrame(paint); }; paint();
   }
   tell(text) { this.say.textContent = text; }
