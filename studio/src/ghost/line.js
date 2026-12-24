@@ -4,19 +4,20 @@ import { lengthOf } from '../model.js';
 import { $, announce, icon } from '../ui.js';
 import { nextSteps } from './next.js';
 
-const KEEP = '52songs-studio/next', TIRED = 3, PAUSE = 8000, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const KEEP = '52songs-studio/next', TIRED = 3, CONTROL = 'button, input, select, textarea, [role=slider]', PAUSE = 8000, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const saved = () => { try { const o = JSON.parse(localStorage.getItem(`${KEEP}/learned`) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
 const gone = () => { try { const l = JSON.parse(localStorage.getItem(`${KEEP}/away`) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
 const kindOf = id => id.split(':')[0];
 
 export class Next {
   constructor(app, ghost) {
-    Object.assign(this, { app, ghost, step: null, skipped: new Set(), heard: null, near: false, until: 0, away: new Set(gone()), learned: saved(), on: true }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
+    Object.assign(this, { app, ghost, step: null, skipped: new Set(), heard: null, near: false, until: 0, held: false, due: false, away: new Set(gone()), learned: saved(), on: true }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
     this.build(); app.keys.push(e => this.key(e));
     app.on(what => { if (what.has('week')) this.skipped = new Set(); if (this.heard && (app.project !== this.heard.base || ['mode', 'loop', 'looping', 'side'].some(k => what.has(k)))) this.unhear(true); if (['project', 'week', 'side', 'desk', 'panel'].some(k => what.has(k))) this.later(); });
     app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); });
     // Tab is taken only from somebody who works in the panels: with the keyboard anywhere else it has to go on to the next button
-    addEventListener('pointerdown', e => { this.near = Boolean(e.target.closest?.('main') && !e.target.closest('button, input, select')); }, true); this.later();
+    addEventListener('pointerdown', e => { const at = e.target.closest ? e.target : null; if (!at?.closest('#menu, #say')) this.near = Boolean(at?.closest('.ghost, #next') || at?.closest('main') && (!at.closest(CONTROL) || at.closest('#song, #notes'))); this.held = true; }, true);
+    for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { this.held = false; if (this.due) this.later(60); }, true); this.later();
   }
   // the line takes height from the panels: in a finished song, where it is rarely there, it must not push them about under somebody's hands
   later(ms = this.box.hidden && !/^o/.test(this.app.project?.week || '') ? PAUSE : 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
@@ -38,7 +39,8 @@ export class Next {
   }
   watch() { clearInterval(this.watching); this.watching = setInterval(() => { this.now(); if (!['busy', 'fixing', 'mending'].includes(this.app.doctor.state)) clearInterval(this.watching); }, 400); }
   now() {
-    clearTimeout(this.soon); if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const l = this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; this.of = this.app.project; if (this.heard && was?.id !== step?.id) this.unhear(true);
+    // showing or hiding the line moves the panels: under a pressed button that would turn a click into a drag
+    clearTimeout(this.soon); this.due = this.held; if (this.held) return; if (Object.values(this.app.views).some(v => v.drag)) return this.later(); const l = this.idle && !this.ghosts ? this.offers : [], was = this.step, step = l[0] || null; this.many = l.length; this.step = step; this.of = this.app.project; if (this.heard && was?.id !== step?.id) this.unhear(true);
     this.dress();
   }
   // one offer at a time: where ghost notes stand, Tab means them
@@ -48,7 +50,7 @@ export class Next {
   // a press can come right after an edit, before the offer was renewed: made from the song before it, the step would throw that edit away
   current() { const asked = this.step; if (!asked || this.of === this.app.project) return asked; this.now(); return this.step?.id === asked.id ? this.step : null; }
   take() {
-    const s = this.current(), { app } = this; if (!s || s.wait) return; const { player } = app, went = this.heard ? 'heard' : player.playing && 'playing'; this.rest(); if (this.heard) this.unhear(true); if (s.run) { this.tell(s, true); this.skipped.add(s.id); s.run(); return this.later(60); } const kept = app.takes?.open, first = this.made(); if (!first) { this.skipped.add(s.id); return this.now(); }
+    const s = this.current(), { app } = this; if (!s || s.wait) return; const { player } = app, went = this.heard ? 'heard' : player.playing && 'playing'; this.rest(); if (this.heard) this.unhear(true); if (s.run) { this.tell(s, true); this.skipped.add(s.id); s.run(); return this.later(60); } const kept = app.takes?.open, first = this.made(); if (!first) { this.skipped.add(s.id); if (kindOf(s.id) === 'rub') app.say('No single note solves this one. It may be meant like that.'); return this.now(); }
     const before = new Set(app.project.patterns.map(q => q.id)), all = [first, ...Array.from({ length: (s.ways || 1) - 1 }, (_, i) => this.made(i + 1)).filter(Boolean)]; this.tell(s, true); if (kindOf(s.id) === 'rub') this.skipped.add(s.id); const take = s.take ? s.take() : app.takes?.propose({ tool: 'ghost', title: first.title, about: all.length > 1 ? '' : first.note, versions: all.map(r => ({ title: r.name || '', note: r.note || '', project: r.project })) }); if (!take) { this.skipped.add(s.id); return this.now(); }
     for (const q of app.project.patterns) if (!before.has(q.id)) this.ghost.look(q).away = true; if (kindOf(s.id) === 'song') this.land(); this.now();
     if (kindOf(s.id) === 'song' ? went : went === 'heard') player.play(kindOf(s.id) === 'song' ? 0 : first.from).catch(() => {});
@@ -66,9 +68,10 @@ export class Next {
   // presses that come faster than the next step can be read are meant for the step before
   get calm() { return performance.now() < this.until; }
   rest(ms = 600) { this.until = performance.now() + ms; }
+  // measured, not asked: the style of small screens hides the line while a change waits for an answer
   key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^(Tab|Escape|h|H)$/.test(e.key) || this.ghosts) return false; if (this.calm && e.key === 'Tab') return true; if (!this.step || this.box.hidden) return false; const el = document.activeElement, { app } = this, S = app.state, inside = el && Object.values(app.views).some(v => v.scroll?.contains?.(el) || v.host === el); if (!inside && !((!el || el === document.body) && this.near)) return false;
-    if (Object.values(app.views).some(v => v.drag)) return false; if (e.key === 'Escape' && (S.panel === 'song' ? S.sel.size > 0 : S.notes.size > 0 || S.draw)) return false; if (e.repeat || this.step.wait) return e.key === 'Tab'; if (e.key === 'Tab') this.take(); else if (e.key === 'Escape') this.other(); else this.hear(); document.body.classList.remove('bykey'); return true;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^(Tab|Escape|h|H)$/.test(e.key) || this.ghosts) return false; const el = document.activeElement, { app } = this, S = app.state, inside = el && Object.values(app.views).some(v => v.scroll?.contains?.(el) || v.host === el); if (inside && el.closest(CONTROL) || !inside && !((!el || el === document.body) && this.near)) return false; if (this.calm && e.key === 'Tab') return true; if (!this.step || !this.box.offsetHeight) return false;
+    if (Object.values(app.views).some(v => v.drag)) return false; if (e.key === 'Escape' && (S.panel === 'song' ? S.sel.size > 0 || S.times?.length > 0 : S.notes.size > 0 || S.draw || S.slide || app.tune?.voice?.sel?.size > 0)) return false; if (e.repeat || this.step.wait) return e.key === 'Tab'; if (e.key === 'Tab') this.take(); else if (e.key === 'Escape') this.other(); else this.hear(); document.body.classList.remove('bykey'); return true;
   }
 
   hear() {
@@ -86,7 +89,7 @@ export class Next {
     this.words = make('span', 'next-text'); this.play = button('ic', '', 'Hear it first (H)', () => this.hear()); this.go = button('main', 'Add', '', () => this.calm || this.take()); this.tab = make('kbd', '', 'Tab'); this.not = button('', 'Other', 'Another step (Esc)', () => this.calm || this.other()); this.shut = button('ic next-shut', '', 'Not in this song', () => this.hide()); this.shut.innerHTML = icon('close'); this.shut.setAttribute('aria-label', 'Not in this song'); const name = button('next-name', 'Next', '', () => el.classList.toggle('open')); name.tabIndex = -1; el.append(name, this.words, this.play, this.go, this.tab, this.not, this.shut); $('#room').after(el);
   }
   dress() {
-    const s = this.step, el = this.box; if (el.hidden !== !s) { el.hidden = !s; document.body.classList.toggle('nexted', Boolean(s)); requestAnimationFrame(() => { for (const v of Object.values(this.app.views)) v.fit?.(); }); } if (!s) return; const wait = Boolean(s.wait), on = Boolean(this.heard), text = on ? `Hearing it, not in your song yet: ${s.text}` : s.text; if (this.words.textContent !== text) { this.words.textContent = text; this.words.title = text; } this.play.hidden = !s.make; this.go.hidden = this.not.hidden = this.tab.hidden = wait; this.go.textContent = s.button || (/^(fix|rub)$/.test(kindOf(s.id)) ? 'Fix' : kindOf(s.id) === 'look' ? 'Do it' : kindOf(s.id) === 'song' ? 'Build' : 'Add'); this.not.disabled = this.many < 2;
+    const s = this.step, el = this.box, waits = !s && this.idle && this.ghosts && /^o/.test(this.app.project.week); el.classList.toggle('waits', waits); const gone = !s && !waits; if (el.hidden !== gone) { el.hidden = gone; document.body.classList.toggle('nexted', !gone); requestAnimationFrame(() => { for (const v of Object.values(this.app.views)) v.fit?.(); }); } if (!s) return; const wait = Boolean(s.wait), on = Boolean(this.heard), text = on ? `Hearing it, not in your song yet: ${s.text}` : s.text; if (this.words.textContent !== text) { this.words.textContent = text; this.words.title = text; } this.play.hidden = !s.make; this.go.hidden = this.not.hidden = this.tab.hidden = wait; this.go.textContent = s.button || (/^(fix|rub)$/.test(kindOf(s.id)) ? 'Fix' : kindOf(s.id) === 'look' ? 'Do it' : kindOf(s.id) === 'song' ? 'Build' : 'Add'); this.not.disabled = this.many < 2;
     if (this.play.dataset.on !== String(on)) { this.play.dataset.on = String(on); this.play.innerHTML = icon(on ? 'stop' : 'play'); this.play.setAttribute('aria-label', on ? 'Stop' : 'Hear it first'); this.play.setAttribute('aria-pressed', String(on)); }
   }
 }

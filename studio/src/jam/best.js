@@ -22,12 +22,12 @@ export class Best {
     const r = el('div', 'jam-moment'), words = el('div', 'jam-why'), at = (m.from - c.came) * 60 / c.bpm; words.append(el('b', '', why), el('small', '', `at ${clock(Math.max(at, 0))}, ${Math.round((m.to - m.from) / c.bar)} bars, ${Math.round(m.seconds)} seconds`)); const hear = el('button', first && !this.make ? 'main' : '', 'Hear it'), song = el('button', first ? 'main' : '', 'Make it a song'), save = el('button', '', 'Save for FL Studio'), acts = el('div', 'jam-acts'); acts.append(hear, song, save); r.append(words, acts);
     hear.dataset.hear = ''; hear.onclick = () => { if (this.on === hear) this.quiet(); else this.play(c, m, hear); }; song.hidden = !this.make; song.onclick = async () => { this.quiet(); song.disabled = true; try { await this.make(songOf(c, { ...m, title })); } catch (e) { console.error(e); this.tell('That did not become a song. It is still here, try again'); song.disabled = false; } }; save.onclick = () => this.save(c, m, title, save); return r;
   }
-  play(c, m, button) {
-    this.quiet(); const l = again(c, m.from, m.to), t0 = this.stand.now() + 0.15; let i = 0; this.on = button; button.textContent = 'Stop'; button.setAttribute('aria-pressed', 'true');
+  async play(c, m, button) {
+    this.quiet(); this.on = button; button.textContent = 'Stop'; button.setAttribute('aria-pressed', 'true'); const turn = this.turn = {}; await this.stand.hushing; if (this.turn !== turn) return; const l = again(c, m.from, m.to), t0 = this.stand.now() + 0.15; let i = 0;
     const go = () => { const now = this.stand.now() - t0; while (i < l.length && l[i].t < now + (document.hidden ? 1.7 : 0.4)) { const e = l[i++]; this.stand.replay({ ...e, t: t0 + e.t + this.stand.lead, p: 60 / c.bpm }); } if (now > m.seconds + 0.6) this.quiet(); }; go(); this.timer = setInterval(go, 60);
   }
   first() { this.host.querySelector('.jam-moment [data-hear]')?.click(); }
-  quiet() { if (!this.on) return; clearInterval(this.timer); this.on.textContent = 'Hear it'; this.on.removeAttribute('aria-pressed'); this.on = null; this.stand.hush(0.1); }
+  quiet() { this.turn = null; if (!this.on) return; clearInterval(this.timer); this.on.textContent = 'Hear it'; this.on.removeAttribute('aria-pressed'); this.on = null; this.stand.hush(0.1); }
   async save(c, m, title, button) {
     if (this.making) { this.making.abort(); return; } this.quiet(); const stop = this.making = new AbortController(), was = 'Save for FL Studio', say = x => { button.textContent = `Stop, ${Math.round(x * 100)} %`; }; say(0);
     try {

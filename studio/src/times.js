@@ -1,6 +1,8 @@
+import { isCompound } from './theory.js';
 const EPS = 1e-4, r5 = x => Math.round(x * 1e5) / 1e5 || 0;
 const steps = (n, fn) => Array.from({ length: Math.max(Math.round(n), 1) }, (_, i) => fn(i));
 const gate = (d, row, a) => ({ cy: r5(d * row.length), v: [...row].flatMap((c, i) => { const g = c === 'x' ? 1 : r5(1 - a); return [[r5(i * d), g], [r5((i + 1) * d), g]]; }) });
+const ROW = 'x.xx.xx.x.xx.xx.', pattern = n => n > 16 && n % 2 === 0 ? pattern(n / 2).repeat(2) : ROW.repeat(Math.ceil(n / 16)).slice(0, n);
 export const KINDS = {
   stutter: { name: 'Stutter', does: 'The first moment again and again', d: [0.25, 1, 0.5, 1 / 3, 1 / 6, 0.125, 0.0625], fit: 1, make: ({ d }, len) => ({ cy: r5(Math.max(len, d)), p: steps(Math.ceil(len / d - EPS), i => [[r5(i * d), 0], [r5((i + 1) * d), r5(d)]]).flat() }) },
   roll: { name: 'Faster and faster', does: 'A stutter whose steps get shorter towards the end', d: [0.5, 1, 0.25], fit: 1, make: ({ d }, len) => {
@@ -13,13 +15,18 @@ export const KINDS = {
   scratch: { name: 'Scratch', does: 'The record pushed and pulled by hand', d: [1, 0.5, 2], make: ({ d }) => ({ cy: d, p: [[0, -d], [d * 0.25, -d * 0.55, 0.6], [d * 0.5, -d, 0.6], [d * 0.625, -d * 0.7, 0.6], [d * 0.75, -d, 0.6], [d, -d * 0.55, 0.6]].map(q => q.map(r5)) }) },
   cuts: { name: 'Scratch with cuts', does: 'Quick scratches, cut into pieces by the fader', d: [1, 0.5, 2], make: ({ d }) => ({ cy: d, p: [[0, -d], [d * 0.5, -d * 0.4, 0.5], [d, -d, 0.5]].map(q => q.map(r5)), v: [0, 1, 2, 3].flatMap(i => [[i / 4, 1], [(i + 0.6) / 4, 1], [(i + 0.6) / 4, 0], [(i + 1) / 4, 0]]).map(([x, g]) => [r5(x * d), g]) }) },
   gate: { name: 'Gate', does: 'Chopped into even pieces', d: [0.25, 0.5, 1 / 3, 1 / 6, 0.125], a: 1, make: ({ d, a }) => gate(d / 2, 'x.', a) },
-  trance: { name: 'Gate in a pattern', does: 'Chopped in a rhythm that comes round every bar', d: [0.25, 0.5, 0.125], a: 1, make: ({ d, a }) => gate(d, 'x.xx.xx.x.xx.xx.', a) },
+  trance: { name: 'Gate in a pattern', does: 'Chopped in a rhythm that comes round every bar', d: [0.25, 0.5, 0.125], a: 1, make: ({ d, a, cy }) => gate(d, pattern(cy ? Math.max(Math.round(cy / d), 1) : 16), a) },
   pump: { name: 'Pump', does: 'Ducks on every beat and swells back', d: [1, 0.5, 2], a: 0.85, make: ({ d, a }) => ({ cy: d, v: [[0, r5(1 - a)], [r5(d * 0.7), 1, 0.4], [d, 1]] }) },
   hole: { name: 'Silence', does: 'Everything stops for a moment', fit: 1, make: (_, len) => ({ cy: r5(len), v: [[0, 0], [r5(len), 0]] }) },
   own: { name: 'Drawn by hand', does: 'Your own curve', d: [1, 0.5, 2, 4], hidden: 1, make: ({ d }) => ({ cy: d }) },
 };
 const kind = e => KINDS[e.k] || KINDS.own;
-export const settings = e => ({ d: e.d ?? kind(e).d?.[0] ?? 1, a: e.a ?? kind(e).a ?? 1 });
+export const settings = e => ({ d: e.d ?? kind(e).d?.[0] ?? 1, a: e.a ?? kind(e).a ?? 1, cy: e.cy });
+const THIRDS = [[0.5, 1 / 3], [0.25, 1 / 6], [0.125, 1 / 12], [0.0625, 1 / 24]];
+/** the steps of a kind that lie on the beat of this song, the first is the usual one: where a beat has three eighths, halves and quarters of it lie beside them */
+export const stepsOf = (k, p) => { const d = (KINDS[k].d || []).map(x => isCompound(p) ? r5(THIRDS.find(t => t[0] === x)?.[1] ?? x) : x), l = k === 'half' && p.bar !== 4 ? [p.bar, ...d] : d; return l.filter((x, i) => l.findIndex(y => Math.abs(y - x) < 1e-3) === i); };
+/** what a new effect of this kind needs beside place and length to go with the meter: nothing in 4/4 */
+export const fitting = (k, p) => { const d = stepsOf(k, p)[0]; return { ...(d !== undefined && d !== KINDS[k].d[0] ? { d } : {}), ...(k === 'trance' && p.bar !== 16 * (d ?? 1) ? { cy: p.bar } : {}) }; };
 const made = new WeakMap();   // effects are never changed in place
 export const curves = e => { let c = made.get(e); if (!c) made.set(e, c = e.p || e.v ? { cy: e.cy || whole(e), p: e.p, v: e.v } : kind(e).make(settings(e), whole(e))); return c; };
 /** A piece cut out of an effect knows which one: `full`, how long that is, and `off`, where in it the piece begins. So cutting changes nothing that is heard */

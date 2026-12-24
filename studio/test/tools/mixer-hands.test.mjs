@@ -27,3 +27,10 @@ test('hear without: only what the mixer added goes', () => {
   let q = F.setStrip(M.setTrack(one, 'bass', { vol: 0.7, duck: { by: 'drums', db: 6, ms: 200 } }), 'bass', { hp: 90 }); [q] = F.addEffect(q, 'mix', F.effectNamed('limiter')); [q] = F.addEffect(q, 'vocal', F.effectNamed('reverb')); const a = F.plain(q, 'bass'), b = F.plain(q, 'mix');
   assert.ok(!a.tracks.find(t => t.id === 'bass').strip && a.tracks.find(t => t.id === 'vocal').rack && a.mix.rack); assert.equal(a.tracks.find(t => t.id === 'bass').vol, 0.7); assert.ok(!b.mix && b.tracks.every(t => !t.rack && !t.strip && !t.duck));
 });
+
+test('a "make room" for nobody is never written, and a song that has one opens without it', () => {
+  assert.ok(!F.setChannel(one, 'guitar', { duck: { db: 12 } }).tracks.find(t => t.id === 'guitar').duck); const hurt = { ...M.setTrack(one, 'guitar', { duck: { db: 12 }, vol: 0.5 }) }, p = M.checked(JSON.parse(JSON.stringify(M.pack(hurt)))), g = p.tracks.find(t => t.id === 'guitar'); assert.ok(!g.duck); assert.equal(g.vol, 0.5);
+});
+test('who makes room for every hit of a kit still does when one drum has its own channel', () => {
+  const p = M.setTrack(one, 'bass', { duck: { by: 'drums', db: 6, ms: 200 } }), [q] = rowOut(p, 'drums', 1); M.checked(M.pack(q)); assert.equal(compile(q).dips.length, compile(p).dips.length);
+});

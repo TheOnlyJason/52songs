@@ -21,7 +21,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 |---|---|
 | `sounds.test.mjs`, `sounds-own.test.mjs`, `sounds-real.test.mjs`, `sounds-shape.test.mjs` | without a page (`node --test`): library and search, own samples, recorded instruments, knobs and new instruments |
 | `sounds.cjs [sound\|panel]` | in the browser: pitch, level, clicks, endings; the panel with mouse, keyboard and finger |
-| `sounds-own.cjs [real\|own\|knobs\|arrives]` | in the browser: recorded instruments and own files, what the knobs change, how loud a new instrument is and how soon it is heard |
+| `sounds-own.cjs [real\|own\|knobs\|arrives\|guests]` | in the browser: recorded instruments and own files, what the knobs change, how loud a new instrument is and how soon it is heard |
 | `sounds-page.js` | plays and measures sounds with the page's own engine; `tools/studio_measure.cjs` uses it, too |
 
 ## The library
@@ -58,7 +58,8 @@ Budget: 40 MB and 150 files for all sounds; now 35 MB, 140 files. After a change
 
 A file is read by the browser, cut at its silence, measured like the library and kept with `app.blobs`; its kind is the one of the most similar library sounds. It is in the song as
 `own:<id>`; once it plays there, `record/keep.js` keeps it with the page like a recording, so that the song plays on another device, too (the list "My own sounds" stays on this one).
-The export of all files has it under `sounds/`. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
+The export of all files has it under `sounds/`. Added again, such a file keeps its bytes and so its name when the open song is made with it (`addFiles`, `lacking`).
+Its player counts in seconds: `compile.js` holds it for as long as the note is. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
 A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 
 ## For other tools (`app.sounds`)
@@ -73,6 +74,7 @@ A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 - `firstSound()`: an instrument gets back the sound it had in the original; offered in the menu "What the sound is for".
 - "Use it" changes the song at once, like any edit of the person's own; only what Claude does goes through Before and After.
 - Without words the panel offers what the song lacks: a bass, chords, drums.
+- The list shares the player: it leaves it alone while a recording or Play in turn is going on, or when somebody else's version is in it (`free()`, `end()` in `panel.js`).
 - While a sound is heard, the up and down arrow keys play the one before or after it.
 - Operations: `sound`, `add_track`, `shape {track, brighter, longer, dirtier, wider}`.
 

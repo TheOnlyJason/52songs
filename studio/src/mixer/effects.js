@@ -50,6 +50,7 @@ export function reading(n, v, p) {
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id);
 const bare = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) out[k] = o[k]; return out; }, empty = o => !o || !Object.keys(o).length;
 export function setChannel(p, id, patch) {
+  if (patch.duck && !patch.duck.by) { const { duck, ...rest } = patch; patch = rest; }   // a song with a "make room" for nobody cannot be opened again
   const next = c => bare({ ...c, ...patch, ...('strip' in patch ? { strip: empty(bare(patch.strip || {})) ? undefined : bare(patch.strip) } : {}), ...('rack' in patch ? { rack: patch.rack?.length ? patch.rack : undefined } : {}) });
   if (id !== MIX) return { ...p, tracks: p.tracks.map(t => t.id === id ? next(t) : t) }; const mix = next(p.mix || {}), { mix: _, ...rest } = p; return empty(mix) ? rest : { ...rest, mix };
 }
@@ -63,11 +64,14 @@ export function addEffect(p, id, e, a = {}) {
 }
 // Sonic Pi's own effects mix fully unless told otherwise, its reverbs at 0.4
 const fully = u => /^g?verb|reverb$/.test(u.fx) ? 0.4 : 1, mixOf = u => u.a.mix ?? fully(u), builtList = (p, id) => (id === MIX ? p.master : channelOf(p, id)?.fx) || [];
-/** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song} */
-export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
+/** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song, parts: some of it is} */
+export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true, parts: false }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); o.parts ||= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
 export function setBuilt(p, id, fx, v) { const now = builtIn(p, id).find(o => o.fx === fx)?.v || 0, l = builtList(p, id).map(u => u.fx === fx ? { ...u, a: { ...u.a, mix: M3(clamp(now > 0.001 ? mixOf(u) * v / now : v, 0, 1)) } } : u); return id === MIX ? { ...p, master: l } : setChannel(p, id, { fx: l }); }
 /** without equalizer, compressor, effects and "make room"; the whole mix: all channels */
-export const plain = (p, id) => { const none = { strip: undefined, rack: undefined }, off = (q, k) => setChannel(q, k, { ...none, duck: undefined }); return id === MIX ? p.tracks.reduce((q, t) => off(q, t.id), setChannel(p, MIX, none)) : off(p, id); };
+export const plain = (p, id) => { const none = { strip: undefined, rack: undefined }, off = (q, k) => setChannel(q, k, { ...none, duck: undefined, send: undefined }); return id === MIX ? p.tracks.reduce((q, t) => off(q, t.id), setChannel(p, MIX, none)) : off(p, id); };
+/** how much of a channel goes into the room that all share, 0..1 */
+export const setSend = (p, id, v) => { const q = setChannel(p, id, { send: v > 0.004 ? M3(Math.min(v, 1)) : undefined }); return v > 0.004 ? { ...q, scale: { fx_studio_reverb: [], ...q.scale } } : q; };
+export const setRoom = (p, patch) => setChannel(p, MIX, { room: { ...p.mix?.room, ...patch } });
 export const settingsOf = (p, id) => { const { strip, rack } = channelOf(p, id) || {}; return { strip, rack }; };
 export const setEffect = (p, id, i, a) => setRack(p, id, l => l.map(u => u.i === i ? { ...u, a: { ...u.a, ...a } } : u));
 export const switchEffect = (p, id, i, on) => setRack(p, id, l => l.map(u => { if (u.i !== i) return u; const { off, ...rest } = u; return on ? rest : { ...rest, off: 1 }; }));

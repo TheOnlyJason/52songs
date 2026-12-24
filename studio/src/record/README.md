@@ -61,6 +61,12 @@ The panel "Play": two octaves (or the pads of a drum kit) to touch, the letters 
 
 Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop|odd]`.
 
+## Which take plays (`judge.js`)
+
+The last whole take plays, unless another whole one is clearly more in tune (by 8 cents or more): `judge()` finds the sung notes of every take, each in a worker of its own, and measures how far they lie beside the notes of the key, against the band's tuning. Nobody waits longer than four seconds for that; speech, chords and drums are no tune, and then the last whole take plays as before. A wrong note that belongs to the key is not noticed. The cents are kept with the sound in this browser (`tunes`), and takes that are clearly worse are marked "off". A last round of more than a bar, stopped early, is a take, too, but never the one that plays by itself.
+
+Tests: `record-judge.test.mjs`, `record-best.cjs`.
+
 ## Hum it (`hum.js`)
 
 "Hum it" (for drums "Beatbox it") in the panel "Play" listens to one round of the open loop, or of a new one at the playhead, and puts what it heard into it. `app.record.hum.go()` starts and stops it. `cancel()` ends it at once in every phase, also while a question about the microphone is open; `main.js` calls it before another song opens, so that the repeat and a new, still empty loop are put right in the song they belong to.
