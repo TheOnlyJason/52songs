@@ -17,6 +17,10 @@ export class Words {
   at(beat) { const l = this.lines(), i = l.findLastIndex(x => x.from <= beat + 1e-3), line = l[i]; if (!line) return null; const syl = beat < line.to ? line.syl.findLastIndex(s => s.t <= beat + 1e-3) : -1; return { line, syl, word: syl < 0 ? -1 : line.words.findIndex(w => w.syl.includes(syl)), next: l[i + 1] || null }; }
   /** the page Words, at a section or a line; write: the cursor stands in it */
   show({ section, line, write = false } = {}) { const { app } = this; app.shell.go('words'); this.sheet?.reveal({ section, line, write }); }
+  /** the first words of a song: from one sentence, or without Claude the first line of the hook by hand */
+  async begin() { const { app } = this; app.shell.go('words'); if (!this.sheet) return; if (!this.sheet.drawn || this.sheet.stale) this.sheet.draw(); if (await Promise.race([this.sheet.asked_, new Promise(r => setTimeout(r, 1500, false))]) && this.sheet.singer) return this.sheet.whole.begin(); const i = app.project.sections.findIndex(s => s.hook); this.show({ section: Math.max(i, 0), write: true }); }
+  /** the line that holds the title, or null */
+  get title() { return this.lines().find(l => l.title) || null; }
   /** the word under a note of the open loop is changed in place, the note stays */
   word(block, note, spot) { return change(this.app, block, note, spot); }
 }

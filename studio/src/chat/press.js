@@ -3,6 +3,8 @@ import { lengthOf } from '../model.js';
 import { entries } from '../find.js';
 import { dialog, hush } from '../ui.js';
 import { rank } from '../names.js';
+import { chordLine } from './digest.js';
+import { facts as read } from '../brain/facts.js';
 import { whereIs } from '../where.js';
 import { gridOf, grids } from '../theory.js';
 import { NAMES, THEIRS } from './named.js';
@@ -96,11 +98,14 @@ function fact(app, what) {
 }
 /** what a named command does without Claude: {said, changed?, later?}, or null when Claude is the better one to ask */
 export function pressed(app, it, words, span) {
+  if (it?.none) return { said: `There ${/s$/.test(it.none) ? 'are' : 'is'} no ${it.none} in this song. It has ${listed(it.there)}.` };
+  if (it?.sounds) { if (app.readOnly) return { said: LOCKED }; if (!app.sounds?.open) return null; app.sounds.open(it.sounds); const t = app.index.tracks.get(it.sounds.track); if (!t) return { said: `The Sound Finder is open, with “${it.sounds.words}” in the search. Press a sound to hear it.` }; return { said: `Sounds for ${it.sounds.row === undefined ? t.name : t.rows[it.sounds.row]}, with “${it.sounds.words}” in the search. Press one to hear it in the song.` }; }
+  if (it?.fact === 'chords') { const p = app.project, w = at(app, it.bars, span), a = Math.round(w.from / p.bar) + 1, b = Math.max(Math.round(w.to / p.bar), a), line = chordLine(app.brain?.facts || read(p), [a, b]), s = p.sections.find(x => Math.abs(x.t - w.from) < 1e-3); return { said: line ? `${s ? short(s.name) : a === b ? `Bar ${a}` : `Bars ${a} to ${b}`}, bar by bar: ${line.replace(/^chords:? ?/i, '')}.` : 'No chords play there.' }; }
   if (it?.bars === 'selection' && span) it = { ...it, span };
   const w = (!it || (it.name === 'open' && it.how)) && whereIs(app.project, words); if (!it && !w) return null;
   if (w) return { said: `${w.title}: ${w.places.length ? listed(w.places.slice(0, 12).map(({ bars: [a, b] }) => a === b ? `bar ${a}` : `bars ${a} to ${b}`)) + (w.places.length > 12 ? `, and ${w.places.length - 12} more places` : '') : 'in no bar'}.` };
   if (it.fact) return { said: fact(app, it.fact) }; if (it.undo) return press(app, { name: 'undo', to: it.undo });
-  if (it.op) { if (app.readOnly) return { said: LOCKED }; const r = apply(app.project, [it.op]); if (r.failed.length) return { said: `${r.failed[0].why}.` }; return app.edit(r.done[0].text, () => r.project, { quiet: true }) ? { said: `${r.done[0].text}.`, changed: app.model.project } : { said: 'It has that name already.' }; }
+  if (it.op || it.ops) { if (app.readOnly) return { said: LOCKED }; const r = apply(app.project, it.ops || [it.op]); if (r.failed.length) return { said: `${r.failed[0].why}.` }; if (it.ops?.[0].op === 'arrange') return app.takes?.propose({ tool: 'arrange', title: r.done[0].text.slice(0, 80), versions: [{ title: r.done[0].text.slice(0, 80), project: r.project }] }) ? { said: `${r.done[0].text}. Compare it with the song before in the bar above, and keep it or undo it.` } : { said: 'The song is like that already.' }; return app.edit(r.done[0].text, () => r.project, { quiet: true }) ? { said: `${r.done[0].text}.`, changed: app.model.project } : { said: 'It has that name already.' }; }
   if (it.how && (isTheirs(it) || changesSong(it)) && !['record', 'undo', 'redo'].includes(it.name)) { const no = hindered(app, it); return no ? null : { said: `Press this${it.name === 'export' ? ', or Export at the top' : ''}:`, buttons: [{ name: it.name, to: it.to, bars: it.bars }] }; }
   if (it.name === 'record' && !it.how && !it.bars && /section|marked/.test(app.chat?.aim()?.kind || '')) it = { ...it, bars: 'selection' }; const r = press(app, it); if (r.failed && (it.name === 'open' || it.name === 'fix voice' || it.name === 'other takes')) return null; return r;
 }
