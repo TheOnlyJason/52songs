@@ -19,7 +19,7 @@ export class Feed {
   get look() { return this.looks[this.at]; }
   version(at = this.at) { const look = this.looks[at], way = this.ways.get(look.id) || 0, k = `${look.id} ${way}`; if (!this.made.has(k)) this.made.set(k, this.part === null ? dress(this.base, look, way, this.tune) : restyle(this.from, [this.part], look) || this.from); return this.made.get(k); }
   async begin() {
-    const v = this.app.player; v.pause(); this.was = { rest: v.rest }; v.setPattern(null, null); v.ahead = SOON; v.update(this.version()); v.setLoop([this.start, this.start + this.tune.len]); this.tell('Loading the sounds');
+    const v = this.app.player; this.app.clip?.panel?.live.end(); v.pause(); this.was = { rest: v.rest }; v.setPattern(null, null); v.ahead = SOON; v.update(this.version()); v.setLoop([this.start, this.start + this.tune.len]); this.tell('Loading the sounds');
     try { await v.play(this.start); } catch (e) { console.error(e); if (!this.over) this.tell('The sounds did not load. Is the connection working?'); return; } if (this.over) return; this.now(); if (matchMedia('(pointer: coarse)').matches) this.tell('Swipe up for the next style, tap twice to keep it'); else this.tell('Arrow down for the next style, Enter to keep it'); this.ahead(); const paint = () => { if (this.over) return; this.paint(); this.frame = requestAnimationFrame(paint); }; paint(); this.box.focus({ preventScroll: true });
   }
   tell(text) { this.live.textContent = text; }

@@ -559,20 +559,6 @@ silence or a wrong sound; feed (the line is in studio/src/model.js); loop for St
 
 **Repair.** In follow(): a stretch that ended with its section ends with it afterwards, too. Tried in a copy: Repeat becomes [0,16] and all bars sound. In drop() for an empty song: make the song as long as the loop (not tried).
 
-### sound-7: With the Clip panel open, playing or paused, other parts that play go wrong: "Play before, then after" never comes to After, Five tunes runs out of the hook, 16 styles falls silent on a phone, "Hear without" plays the intro.
-
-silence or a wrong sound; clip (one line each in mixer and rack)
-
-**The person.** Has the clip on the screen and tries something in the panels below. Before and after: only Before, on and on through the song. Five tunes: the tune once, then the rest of the song. On a phone, 16 styles: the tune once, then silence. Hear without in the Mixer: the intro sounds while the playhead shows bar 111. Play it in on the pads: the song plays, but taps are not written. The other way round, opening the Clip while before/after or a recording runs plays the song from bar 1 under a picture that stands still.
-
-**Shown by.** Each through slot.sh node: sound/c02.cjs compare (and: compare without) | c01.cjs clip | u01.cjs | c04.cjs without | c04.cjs pads | h01.cjs compareclip | ee01.cjs
-
-**Seen.** compare: loop null, "You hear Before" from beat 139 to 220 in 28 s; without the clip "You hear Idea 1" after 10.5 s. Five tunes: loop null, beats 140 to 184 without going back (without the clip it returns at 168). Phone: "33.94, 0 silent, 0 silent", button still "Pause". Hear without: at 111.3, sounding section "Intro". Pads: after a tap {"depth":0}. compareclip: Clip opened, plays the song at bar 1.3, panel "0.0 of 24.3 s".
-
-**Cause.** clip/live.js:22-23: whoever calls play(beat) ends the clip through forget(), which replaces the repeat the caller has just set with the song's own (none). clip/live.js:15 sets clip and repeat before play(), where the comparison or the recorder end themselves and put the song back. mixer/panel.js:175 and rack/pads.js:56 do not end the clip at all.
-
-**Repair.** forget() leaves pattern and repeat alone when the player no longer has the clip, and Live.play() first pauses what plays. Hear without, the pads and Five tunes call app.clip?.panel?.live.end() first, as rack/preview.js:17 does; that also keeps the playhead, which otherwise ends at bar 3. Tried in a copy: before/after, Five tunes, the phone, the pads and opening the Clip all work; Hear without ends the clip and stays silent instead of playing the intro.
-
 ### sound-8: A loop of one's own that is tried in the Sound Finder sounds in another key and at another speed than what "Add" puts into the song.
 
 silence or a wrong sound; sounds
@@ -805,6 +791,8 @@ a dead end or a wrong promise; clip and src (main.js)
 **Seen.** 'the part as an MP3 is made in 17.1 s; pressing Save the MP3' -> 'The file was not saved'; 'the video is made in 97 s; the button says Save the video' -> 'The file was not saved'. The platform's description: 'Outsiders with the link always get null' for downloads.
 
 **Cause.** src/main.js:180 give() calls downloads.save without looking whether downloads is there. clip/index.js:11-13 and clip/panel.js:164 offer the files without asking.
+
+**Clip is ready for it**: where `app.saves()` gives false it says so before the work and hides its entries. Open: that function in main.js.
 
 **Repair.** Let main.js tell whether files can be saved. Clip then hides 'Make the video', the covers and 'Save as a sound file', or says before the work: 'This page cannot save files here. The clip plays here all the same.'
 
