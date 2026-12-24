@@ -19,7 +19,7 @@ test('every song gives three clips of 15 to 30 s in whole bars, and is not chang
 });
 test('the title line comes first, at the very beginning', () => {
   for (const [p, first] of [[W1, "It's day one"], [W12, 'No results found']]) { const c = kind('sing')(p, choose(p, facts(p))), l = sceneOf(c).lines; assert.ok(textOf(l[0]).startsWith(first), textOf(l[0])); assert.ok(l[0].from < 1, `${l[0].from}`); assert.equal(l[0].on, 0); assert.ok(c.turned); }
-  const w = choose(W12, facts(W12)), c = kind('sing')(W12, { ...w, first: false }); assert.ok(textOf(sceneOf(c).lines[0]).startsWith('Mm'), 'or the stretch as it stands');
+  const w = choose(W12, facts(W12)), c = kind('sing')(W12, { ...w, first: false }); assert.ok(!c.turned && sceneOf(c).lines[0].from > 3, 'or the stretch as it stands'); assert.ok(sceneOf(c).lines.every(l => !/^Mm/.test(textOf(l))), 'humming is not written out');
 });
 test('a clip plays the notes of its stretch, each one once', () => {
   for (const [id, p] of all) { const w = choose(p, facts(p)), c = kind('sing')(p, w); if (c.twice) continue; for (const t of p.tracks) { if (t.mute || t.id === voiceOf(p, w.from, w.to)?.id) continue; const key = h => `${h.n} ${(Math.round(h.m.l * 1e3) / 1e3)}`, x = sounding(p, t.id, w.from, w.to - 1e-3).map(key).sort(), y = sounding(c.p, t.id, 0, c.len - 1e-3).map(key).sort(); if (c.where(0) >= w.from) assert.deepEqual(y, x, `${id} ${t.id}`); } }

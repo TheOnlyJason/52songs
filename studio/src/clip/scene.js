@@ -1,6 +1,7 @@
 import { index } from '../model.js';
 import { kindOf } from '../rack/groove.js';
 import { isCompound } from '../theory.js';
+import { colorOf } from './colors.js';
 import { linesOf as linesIn, sounding } from '../score.js';
 
 const EPS = 1e-6, W = 1080, H = 1920, CARD = 9, clean = w => String(w || '').replace(/[-~]+$/, '').replace(/\s+/g, ' ').trim();
@@ -42,8 +43,9 @@ export function linesOf(p, from, to, id) {
   // where the lead is silent, what the others shout is the news
   const others = p.tracks.filter(t => t.kind === 'notes' && t.id !== id && on(t) && SINGS.includes(t.role)).flatMap(t => phrases(p, from, to, t.id).map(l => ({ ...l, color: t.color }))).sort((a, b) => a.syl[0].t - b.syl[0].t).filter(l => { const a = l.syl[0].t, b = end(l); if (said.some(([x, y]) => a < y - 0.2 && b > x + 0.2)) return false; said.push([a, b]); return true; });
   const list = [...own, ...others].sort((a, b) => a.syl[0].t - b.syl[0].t).flatMap(cards).map(({ syl, color }) => ({ syl, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), ...(color ? { color } : {}) }));
-  // a line is on the screen from the end of the one before, so that it can be read before it is sung
-  list.forEach((l, i) => { const prev = list[i - 1]; l.on = i ? Math.min(Math.max(Math.min(prev.to, l.from - 0.05), prev.syl.at(-1).t + 0.5), l.from) : from; }); list.forEach((l, i) => { l.off = list[i + 1]?.on ?? to; }); return list;
+  // a line comes when it is about to be sung and goes when it is over: in between, the picture has the stage to itself
+  const s = x => x * p.bpm / 60, said_ = list.some(l => !l.syl.every(x => SOUND.test(x.w.replace(/-$/, '')))) ? list.filter(l => !l.syl.every(x => SOUND.test(x.w.replace(/-$/, '')))) : list;
+  said_.forEach((l, i) => { const prev = said_[i - 1]; l.on = i ? Math.min(Math.max(l.from - s(0.3), prev.syl.at(-1).t + s(0.15)), l.from) : l.from - from < s(2) ? from : l.from - s(0.3); }); said_.forEach((l, i) => { l.off = Math.min(l.to + s(0.6), said_[i + 1]?.on ?? to, to); }); return said_;
 }
 const SMALL = /^(a|an|the|of|to|in|on|at|and|or|but|with|for|from|by|my|your|its|it|is|was|were|be|as|so|if|that|this|i)$/i, plain = w => w.map(s => s.w).join('').replace(/[^\p{L}']/gu, '');
 /**
@@ -81,13 +83,13 @@ export function wallOf(p, len, lead) {
 export function tuneOf(p, len, id) {
   const step = p.bar * phraseBars(p), hits = id ? tuneOn(p, id, 0, len - EPS) : [], out = []; for (let b = 0; b < len - EPS; b += step) { const notes = hits.filter(h => h.t >= b - EPS && h.t < b + step - EPS).map(h => ({ t: h.t, l: Math.min(h.m.l, len - h.t), n: h.n })); if (notes.length) out.push({ from: b, to: Math.min(b + step, len), notes }); } return out;
 }
-export const LOOKS = [{ id: 'lights', name: 'Lights' }, { id: 'dots', name: 'Dots' }, { id: 'falls', name: 'Falling notes' }, { id: 'poster', name: 'Poster' }];
-const CALM = /lullab|ballad|ambient|lo-?fi|folk|acoustic|bossa|waltz/i;
-export const lookFor = (p, worded) => !worded ? 'falls' : CALM.test(p.genre || '') ? 'dots' : 'lights';
+export const LOOKS = [{ id: 'line', name: 'One line' }, { id: 'lights', name: 'Lights' }, { id: 'dots', name: 'Dots' }, { id: 'falls', name: 'Falling notes' }, { id: 'poster', name: 'Poster' }];
+export const lookFor = () => 'line';
 
 /** all that is seen in a clip, as plain data: times in beats from its start. clip: what a kind in stretch.js gives */
 export function sceneOf(clip, { say = '', look, title = '', film = null } = {}) {
   const { p, len, names, turnAt } = clip, lead = voiceOf(p, 0, len), lines = lead ? linesOf(p, 0, len, lead.id) : [], worded = lines.length > 0, tune = tuneOf(p, len, lead?.id), bars = Math.round(len / p.bar);
-  if (turnAt) { const early = lines.filter(l => l.from < turnAt - EPS); lines.length = 0; lines.push(...early); if (lines.length) { const last = lines.at(-1); last.off = Math.max(turnAt - (clip.up || 0), last.syl.at(-1).t + 0.4); const again = early.map(l => ({ ...l, blank: true, syl: l.syl.map(s => ({ ...s, t: s.t + turnAt })), from: l.from + turnAt, to: l.to + turnAt, on: l.on + turnAt, off: Math.min(l.off + turnAt, len) })); again[0].on = Math.min(last.off, turnAt); lines.push(...again); } }
-  const style = film ? 'film' : LOOKS.some(l => l.id === look) ? look : lookFor(p, worded); return { len, bar: p.bar, spb: 60 / p.bpm, look: style, say: say.trim(), title, sung: Boolean(recordedIn(p, 0, len)), ink: lead?.color || '#f2b134', lines, tune: worded && style !== 'falls' ? [] : turnAt ? tune.concat(tune.filter(f => f.from < turnAt - EPS).map(f => ({ ...f, blank: true, from: f.from + turnAt, to: f.to + turnAt, notes: f.notes.map(n => ({ ...n, t: n.t + turnAt })) }))) : tune, names, wall: wallOf(p, len, lead?.id), colors: [...new Set(p.tracks.filter(t => !t.mute).map(t => t.color))], flip: clip.hookAt ?? turnAt ?? (bars > 3 ? Math.round(bars / 2) * p.bar : 0), turnAt, film, facts: turnAt ? `${worded ? 'sing it yourself' : 'put your words on it'}: ${p.key}, ${Math.round(p.bpm)} BPM` : '' };
+  if (turnAt) { const early = lines.filter(l => l.from < turnAt - EPS); lines.length = 0; lines.push(...early); early.forEach(l => { l.off = Math.min(l.off, turnAt); }); if (lines.length) { const last = lines.at(-1); last.off = Math.max(turnAt - (clip.up || 0), last.syl.at(-1).t + 0.4); const again = early.map(l => ({ ...l, blank: true, syl: l.syl.map(s => ({ ...s, t: s.t + turnAt })), from: l.from + turnAt, to: l.to + turnAt, on: l.on + turnAt, off: Math.min(l.off + turnAt, len) })); again[0].on = Math.min(last.off, turnAt); lines.push(...again); } }
+  let flip = clip.hookAt ?? turnAt ?? (bars > 3 ? Math.round(bars / 2) * p.bar : 0); const over = !turnAt && lines.find(l => l.on < flip - EPS && l.off > flip + EPS); if (over && over.on > EPS) flip = over.on;   // a line has one colour from its first word to its last
+  const style = film ? 'film' : LOOKS.some(l => l.id === look) ? look : lookFor(); return { main: colorOf(p.key, p.bpm), len, bar: p.bar, spb: 60 / p.bpm, look: style, say: say.trim(), title, sung: Boolean(recordedIn(p, 0, len)), ink: lead?.color || '#f2b134', lines, tune: worded && !['falls', 'line'].includes(style) ? [] : turnAt ? tune.concat(tune.filter(f => f.from < turnAt - EPS).map(f => ({ ...f, blank: true, from: f.from + turnAt, to: f.to + turnAt, notes: f.notes.map(n => ({ ...n, t: n.t + turnAt })) }))) : tune, names, wall: wallOf(p, len, lead?.id), colors: [...new Set(p.tracks.filter(t => !t.mute).map(t => t.color))], flip, turnAt, film, facts: turnAt ? `${worded ? 'sing it yourself' : 'put your words on it'}: ${p.key}, ${Math.round(p.bpm)} BPM` : '' };
 }
