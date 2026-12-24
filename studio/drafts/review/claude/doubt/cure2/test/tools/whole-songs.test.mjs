@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../../src/model.js';
+import { best } from '../../src/arrange/cast.js';
+import { build } from '../../src/arrange/build.js';
+import { plan } from '../../src/arrange/forms.js';
+import { SEEDS } from '../../src/rack/seeds.js';
+import { STYLES, build as starter } from '../../src/rack/styles.js';
+import { untouched } from '../../src/rack/print.js';
+import { parseKey } from '../../src/theory.js';
+import { sectionOf } from '../../src/words/fit.js';
+import { linesOf, sounding } from '../../src/score.js';
+
+import { crumbs, songs } from './blocks.mjs';
+
+const EPS = 1e-3;
+const song = p => { const b = best(p), pl = plan(p, { take: [b.from, b.to] }); return { q: M.prepare(M.checked(build(p, pl))), pl }; };
+const barsOf = (q, id, s) => Array.from({ length: Math.round(s.len / q.bar) }, (_, b) => { const from = s.t + b * q.bar; return sounding(q, id, from, from + q.bar).filter(m => m.t >= from - EPS && m.t < from + q.bar - EPS).map(m => `${(m.t - from).toFixed(2)} ${m.n}`).sort().join(); });
+const ALL = STYLES.filter(s => SEEDS[s.id]).flatMap(s => [0, 1, 2].map(turn => [`${s.id} ${turn}`, starter({ style: s.id, turn })]));
+const tuneOf = p => p.tracks.find(t => ['lead', 'vocal'].includes(t.role));
+
+test('every style: the second verse goes on, no hook is a copy, no bridge is played twice, two bars to end in', () => {
+  for (const [name, p] of ALL) {
+    const { q, pl } = song(p), id = tuneOf(p).id, of = kind => q.sections.filter((_, i) => pl.sections[i].kind === kind).map(s => barsOf(q, id, s)), [one, two] = of('verse'), hooks = of('hook');
+    if (two) assert.ok(two.filter(b => !one.includes(b)).length >= two.length / 2, `${name}: verse 2 has ${two.filter(b => !one.includes(b)).length} new bars of ${two.length}`);
+    hooks.slice(1).forEach((h, i) => { if (h.length >= 8) assert.notDeepEqual(h, hooks[i].slice(0, h.length), `${name}: hook ${i + 2} is hook ${i + 1}`); });
+    for (const kind of ['bridge', 'break']) for (const b of of(kind)) if (b.length >= 8) assert.notDeepEqual(b.slice(0, b.length / 2), b.slice(b.length / 2), `${name}: ${kind}`);
+    const out = q.sections.at(-1); if (pl.sections.at(-1).kind === 'outro' && out.len >= 4 * q.bar) for (const t of q.tracks.filter(k => k.kind === 'drums')) assert.equal(sounding(q, t.id, q.length - 2 * q.bar + 0.01, q.length).filter(m => m.t > q.length - 2 * q.bar + 0.01).length, 0, `${name}: the beat stops for the last chord`);
+    const low = q.tracks.find(t => t.role === 'bass'), bass = low && sounding(q, low.id, q.length - 2 * q.bar, q.length); if (bass?.length && pl.sections.at(-1).kind === 'outro') assert.equal(((Math.round(bass.at(-1).n) - parseKey(q.key).tonic - (pl.sections.at(-1).lift || 0)) % 12 + 12) % 12, 0, `${name}: the song ends at home`);
+    const longest = Math.max(...pl.sections.filter(s => s.kind === 'hook').map(s => s.bars)); if (pl.event === 'again') assert.ok(pl.sections.find((s, i) => pl.sections[i + 1]?.name === 'False ending').bars >= longest, `${name}: the last hook is no shorter than the others`);
+  }
+});
+test('the hook that comes back can be sung with the words of the first one', () => {
+  for (const [name, p] of ALL) {
+    const { q } = song(p), id = tuneOf(p).id, lines = linesOf(q, 0, Infinity, { track: id, tune: true }), of = i => lines.filter(l => sectionOf(q, l) === i).map(l => l.notes.length), hooks = q.sections.map((_, i) => i).filter(i => q.sections[i].hook && !/line|more/i.test(q.sections[i].name)), first = of(hooks[0]);
+    for (const h of hooks.slice(1, -1)) assert.ok(of(h).every((n, j) => Math.abs(n - first[j % first.length]) <= 3) && first.length % of(h).length * (of(h).length % first.length) === 0, `${name}, ${q.sections[h].name}: ${of(h)} notes a line, ${first} in the first hook`);
+  }
+});
+test('a tune that somebody changed is played as it is in every hook', () => {
+  for (const [name, p] of ALL.filter((_, i) => i % 3 === 0)) {
+    const id = tuneOf(p).id, loop = M.index(p).pats.get(M.index(p).lanes.get(id)[0].p); assert.ok(untouched(loop), name); assert.ok(untouched({ ...loop, notes: loop.notes.map(m => ({ ...m, n: m.n + 3 })) }), `${name}: in another key`);
+    const own = M.prepare(M.setNotes(p, loop.id, loop.notes.map((m, i) => i === 2 ? { ...m, n: m.n + 1 } : m))); assert.ok(!untouched(M.index(own).pats.get(loop.id)), name);
+    const pl = (b => plan(own, { take: [b.from, b.to], event: 'none' }))(best(own)); for (const s of pl.sections.filter(k => k.hook)) assert.ok(!(s.with?.[id] || []).some(w => ['line', 'crown'].includes(w)), `${name}, ${s.name}: ${s.with?.[id]}`);
+  }
+});
+test('a stretch that is not what its loop is in several places is one loop with a name', () => {
+  for (const [name, q] of songs()) {
+    const c = crumbs(q); assert.ok(c.n <= 2, `${name}: ${c.n} blocks shorter than two bars, ${c.who}`);
+    for (const l of q.patterns.filter(k => k.id.startsWith('arr-') && M.index(q).uses.get(k.id).length && M.index(q).tracks.get(k.track).name !== 'Transitions')) assert.match(l.name, /^[^,]+, (last |verse|build|pre|chorus|hook|drop|groove|bridge|break|intro|outro|part|once|false)/, `${name}: ${l.name}`);
+  }
+});
+test('how hard a note is played beside its level: kept when a song is saved, heard only by instruments with recordings for it', () => {
+  const [, q] = songs().find(([n]) => n === 'pop 1'), hard = q.patterns.flatMap(l => l.notes).filter(m => m.h); assert.ok(hard.length); assert.deepEqual(M.unpack(M.pack(q)).patterns, q.patterns.map(l => ({ ...l }))); M.checked(M.unpack(M.pack(q)));
+  const l = q.patterns.find(k => k.notes.some(m => m.h)), plain = M.prepare(M.setNotes(q, l.id, l.notes.map(({ h, ...m }) => m))); assert.ok(!M.same(q, plain));
+});

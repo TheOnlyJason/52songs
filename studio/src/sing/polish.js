@@ -3,7 +3,7 @@ import { store } from '../record/files.js';
 import { el } from '../record/dom.js';
 import { gridBeats } from '../theory.js';
 import * as P from '../tune/plan.js';
-import { IDS, along, beside, bareOf, echoTime, ends, front, hooks, placed, put, second, voices } from './made.js';
+import { IDS, along, beside, bareOf, echoTime, ends, front, hooks, placed, press, put, second, voices } from './made.js';
 import { bring } from '../arrive.js';
 
 const WANT = 4, LATE = [0.019, 0.027], PARTS = { tune: 'In tune', time: 'In time', clean: 'Quiet between the words', front: 'Loud and close', double: 'Doubled in the hook', high: 'Harmonies in the last hook', echo: 'Echo behind the lines' };
@@ -23,11 +23,11 @@ export class Made {
 
   /** everything is sung before anything is shown. do_: which of tune, time and clean the voice itself gets */
   async make(p, all, do_, w, rest = true) {
-    const { app, voice } = this, x = 0.5, spb = 60 / p.bpm, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * spb > 0.11) || 1, H = hooks(p), last = H.findLast(h => all.some(v => v.c.t < h[1] && v.c.t + v.c.len > h[0])), roots = [...new Set(all.map(v => v.root))], did = { lead: 0, take: 0, made: 0, high: 0, echo: 0 }; let q = w.also(rest ? bareOf(p) : p), done = 0; const steps = roots.length * (rest ? 3 : 1) + (rest ? Math.min(all.length, 5) : 0), step = text => this.tell(text, done++ / steps);
+    const { app, voice } = this, x = 0.5, spb = 60 / p.bpm, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * spb > 0.11) || 1, H = hooks(p), last = H.findLast(h => all.some(v => v.c.t < h[1] && v.c.t + v.c.len > h[0])), roots = [...new Set(all.map(v => v.root))], did = { lead: 0, take: 0, made: 0, high: 0, echo: 0 }; const pressed = new Map(); let q = w.also(rest ? bareOf(p) : p), done = 0; const steps = roots.length * (rest ? 3 : 1) + (rest ? Math.min(all.length, 5) : 0), step = text => this.tell(text, done++ / steps);
     for (const root of roots) {
       const mine = all.filter(v => v.root === root), v = mine[0], s = await voice.prepare(root), sing = async (notes, clean) => { const { channels } = await voice.ask(s, 'sing', { notes, k: v.k, clean }), r = await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true, week: app.state.week }); app.record.keep.slow.add(r.src); return { ...r, of: { src: root, dur: v.dur, notes: P.pack(notes), ...(v.k !== 1 ? { k: v.k } : {}), ...(clean ? { clean: 1 } : {}), ...(r.gain > 1.0001 ? { g: r4(r.gain) } : {}) } }; };
       try {
-        const had = v.of ? P.unpack(v.of.notes) : s.notes, base = v.c.t - (v.c.off || 0), beat = t => base + t / spb, sec = b => (b - base) * spb, long = v.dur * v.k; if (!had.length) continue; step(roots.length > 1 ? `Your voice, part ${roots.indexOf(root) + 1} of ${roots.length}` : 'Your voice');
+        const had = v.of ? P.unpack(v.of.notes) : s.notes, base = v.c.t - (v.c.off || 0), beat = t => base + t / spb, sec = b => (b - base) * spb, long = v.dur * v.k; if (!had.length) continue; for (const { track } of mine) if (!pressed.has(track)) pressed.set(track, press(s.tr)); step(roots.length > 1 ? `Your voice, part ${roots.indexOf(root) + 1} of ${roots.length}` : 'Your voice');
         const pitched = do_.tune ? P.fix(had, w.pcs, x, null, w.up) : had.map(n => { const { to: _, flat: __, vib: ___, ...o } = n; return w.up ? { ...o, to: n.n + w.up } : o; }), lead = do_.time ? P.inTime(pitched, beat, sec, g, long) : pitched.map(({ at: _, len: __, ...n }) => v.k === 1 ? n : { ...n, at: n.a * v.k, len: (n.b - n.a) * v.k }), one = await sing(lead, do_.clean); did.lead += lead.length;
         q = P.planned(q, v.name, { ...one.of, ...(do_.tune ? { x } : {}), ...(w.up ? { up: w.up } : {}) }, { src: one.src, dur: one.dur }); if (!rest) continue; const blocks = mine.map(m => M.index(q).clips.get(m.c.id)), over = (b, l) => l.filter(h => b.t < h[1] && b.t + b.len > h[0]), key = { pcs: w.pcs };
         if (blocks.some(b => over(b, H).length)) {
@@ -37,16 +37,16 @@ export class Made {
         const far = echoTime(p), tails = ends(lead, far * spb * 1.6); for (const b of blocks) { const spans = tails.map(e => [b.t - (b.off || 0) + e.a / spb, b.t - (b.off || 0) + e.b / spb]).filter(e => e[0] >= b.t - 0.01 && e[1] <= b.t + b.len + 0.05); did.echo += spans.length; q = put(q, IDS.echo, 'Voice echo', one, one.of, spans, b); }
       } finally { voice.quit(s); }
     }
-    if (!did.lead) { app.say('No sung notes were found here. This works with a voice that sings.', null, 7000); return null; } if (!rest) return { project: q };
-    for (const id of new Set(all.map(v => v.track))) q = placed(front(q, id), id); q = await this.level(q, all, H, step);
+    this.pressed = pressed; if (!did.lead) { app.say('No sung notes were found here. This works with a voice that sings.', null, 7000); return null; } if (!rest) return { project: q };
+    for (const id of new Set(all.map(v => v.track))) q = placed(front(q, id, pressed.get(id)), id); q = await this.level(q, all, H, step);
     const about = [`${did.lead} notes in tune and in time`, 'quiet between the words', 'loud and close', did.take || did.made ? `doubled in the hook${did.take ? ' from your other takes' : ''}` : '', did.high ? 'harmonies in the last hook' : '', did.echo ? `an echo behind ${did.echo} ${did.echo === 1 ? 'line' : 'lines'}` : ''].filter(Boolean); return { project: q, about: `${about.join(', ')}.`.replace(/^./, m => m.toUpperCase()), did };
   }
-  /** in front of the band by the same distance wherever it was sung: the row by its first hook, the other parts by their own level, within reason. What sings along goes with its part */
+  /** in front of the band by the same distance wherever it was sung: each row by its first hook, the other parts by their own level, within reason. What sings along goes with its part */
   async level(q, all, H, step) {
-    const ours = Object.values(IDS), inHook = v => H.some(h => v.c.t < h[1] && v.c.t + v.c.len > h[0]), l = [...all].sort((a, b) => inHook(b) - inHook(a) || a.c.t - b.c.t).slice(0, 5), { seat } = await bring('tune/seat.js'); let ref = null;
+    const ours = Object.values(IDS), inHook = v => H.some(h => v.c.t < h[1] && v.c.t + v.c.len > h[0]), l = [...all].sort((a, b) => inHook(b) - inHook(a) || a.c.t - b.c.t).slice(0, 5), { seat } = await bring('tune/seat.js'); const rows = new Set();
     for (const [i, v] of l.entries()) {
       step(l.length > 1 ? `Its level in front of the band, part ${i + 1} of ${l.length}` : 'Its level in front of the band'); const alone = { ...q, tracks: q.tracks.map(t => ours.includes(t.id) ? { ...t, mute: true } : t) }, r = await seat(alone, v.c.id, WANT, 0.3).catch(e => { console.error(e); return null; }), c = M.index(q).clips.get(v.c.id); if (!r) continue; const k = r.g / (c.g ?? 1);
-      if (ref === null) { ref = v.track; q = placed(M.setTrack(q, v.track, { vol: r4(Math.min(Math.max((M.index(q).tracks.get(v.track).vol ?? 1) * k, 0.05), 6)) }), v.track); continue; } const by = Math.min(Math.max(k, 0.6), 1.7), x = M.index(q), go = q.clips.filter(o => o.id === c.id || ours.includes(x.pats.get(o.p).track) && o.t >= c.t - 0.01 && o.t < c.t + c.len).map(o => o.id); if (Math.abs(by - 1) > 0.03) q = M.setClips(q, go, o => ({ ...o, g: r4((o.g ?? 1) * by) }));
+      if (!rows.has(v.track)) { rows.add(v.track); q = placed(M.setTrack(q, v.track, { vol: r4(Math.min(Math.max((M.index(q).tracks.get(v.track).vol ?? 1) * k, 0.05), 6)) }), v.track); continue; } const by = Math.min(Math.max(k, 0.6), 1.7), x = M.index(q), go = q.clips.filter(o => o.id === c.id || ours.includes(x.pats.get(o.p).track) && o.t >= c.t - 0.01 && o.t < c.t + c.len).map(o => o.id); if (Math.abs(by - 1) > 0.03) q = M.setClips(q, go, o => ({ ...o, g: r4((o.g ?? 1) * by) }));
     } return q;
   }
   /** other takes of the same words: further rounds in the same recording, or what was sung here before with "Again". Tuned to the first voice, at most two */
@@ -62,7 +62,7 @@ export class Made {
   async turn(part) {
     const { app } = this, now = this.state; if (!now || this.busy || app.readOnly) return; const to = !now[part], name = `${PARTS[part].toLowerCase()} ${to ? 'on' : 'off'}`, mute = ids => app.edit(name, p => ({ ...p, tracks: p.tracks.map(t => ids.includes(t.id) ? { ...t, mute: !to } : t) }));
     if (part === 'double') return mute([IDS.left, IDS.right]); if (part === 'high') return mute([IDS.high, IDS.low]); if (part === 'echo') return mute([IDS.echo]); const lead = voices(app.project)[0].track;
-    if (part === 'front') return app.edit(name, p => { if (to) return front(p, lead); const { strip, send, ...t } = M.index(p).tracks.get(lead), old = this.was?.id === lead ? this.was : {}; return { ...p, tracks: p.tracks.map(k => k.id === lead ? { ...t, ...(old.strip ? { strip: old.strip } : {}), ...(old.send ? { send: old.send } : {}) } : k) }; });
+    if (part === 'front') return app.edit(name, p => { if (to) return front(p, lead, this.pressed?.get(lead)); const { strip, send, ...t } = M.index(p).tracks.get(lead), old = this.was?.id === lead ? this.was : {}; return { ...p, tracks: p.tracks.map(k => k.id === lead ? { ...t, ...(old.strip ? { strip: old.strip } : {}), ...(old.send ? { send: old.send } : {}) } : k) }; });
     const p = app.project, all = voices(p), w = { up: all[0].of?.up || 0, pcs: app.key.pcs, also: q => q }; this.tell('Singing it anew', 0); try { const r = await this.make(p, all, { ...now, [part]: to }, w, false); if (r && app.project === p) app.edit(name, () => r.project); } finally { this.busy = null; app.say(to ? `${PARTS[part]}` : `${PARTS[part]}: off`, null, 1600); this.voice.tell(); }
   }
   /** for the panel: the button, and the switches when there is something to switch */

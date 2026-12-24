@@ -1,0 +1,3 @@
+import { tree, secs } from './lib.mjs';
+const [which, style, turn] = process.argv.slice(2), T = await tree(which), { M } = T, q = T.whole(M.prepare(T.styles.build({ style, turn: +turn, week: 'owhole001' }))), t = T.facts.facts(q).tracks.find(k => ['vocal', 'lead'].includes(k.part) && !k.mute && k.kind === 'notes');
+for (const h of q.sections.filter(k => k.hook)) { console.log(h.name, h.t / q.bar + 1); for (const l of T.score.linesOf(q, 0, Infinity, { track: t.id, tune: true }).filter(l => { const mid = (l.from + l.to) / 2; return mid >= h.t && mid < h.t + h.len; })) console.log('  bar', +(l.from / q.bar + 1).toFixed(3), l.notes.map(e => `${+(e.t - l.from).toFixed(2)}:${Math.max(...e.all.map(x => x.n))}/${+e.l.toFixed(2)}`).join(' '), '| loop', l.q.name); }

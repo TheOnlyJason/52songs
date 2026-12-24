@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from '../../src/model.js';
-import { best } from '../../src/arrange/cast.js';
+import { best, read } from '../../src/arrange/cast.js';
+import { possible } from '../../src/arrange/events.js';
 import { build } from '../../src/arrange/build.js';
-import { plan } from '../../src/arrange/forms.js';
+import { FORMS, nextLength, plan, secondsOf } from '../../src/arrange/forms.js';
 import { SEEDS } from '../../src/rack/seeds.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { untouched } from '../../src/rack/print.js';
@@ -73,4 +74,25 @@ test('somebody could sing it: no tune goes beyond G5, in every style, week and w
   const year = JSON.parse(readFileSync(new URL('../../src/year/songs.json', import.meta.url))), weeks = Object.keys(year).filter(w => year[w].style !== 'empty').map(w => [`week ${w}`, M.prepare(songOf(year[w], { title: 'x', week: 'owhole001' }))]);
   for (const [name, p] of [...ALL, ...weeks]) { const { q } = song(p), id = tuneOf(q)?.id; if (!id) continue; const l = sounding(q, id).map(m => m.n); assert.ok(Math.max(...l) <= 79, `${name}: ${Math.max(...l)}`); assert.ok(Math.min(...l) >= 52, `${name}: ${Math.min(...l)}`); assert.ok(parseKey(q.key).pcs.size, name); }
   for (const style of STYLES.filter(s => SEEDS[s.id]).map(s => s.id)) { const p = hummed(style), { q } = song(p); assert.equal(q.key, p.key, style); const top = Math.max(...sounding(q, 'hum').map(m => m.n)); assert.ok(top <= 79, `hummed ${style}: ${top}`); }
+});
+
+const YEAR = JSON.parse(readFileSync(new URL('../../src/year/songs.json', import.meta.url))), every = (l => () => l ||= [...ALL, ...Object.keys(YEAR).filter(w => YEAR[w].style !== 'empty').map(w => [`week ${w}`, M.prepare(songOf(YEAR[w], { title: 'x', week: 'owhole001' }))]), ...STYLES.filter(s => SEEDS[s.id]).map(s => [`hummed ${s.id}`, hummed(s.id)])])();
+const planned = (p, more = {}) => { const b = best(p); return plan(p, { take: [b.from, b.to], ...more }); }, plays = (q, from, to) => q.tracks.filter(t => t.role !== 'fx' && !t.mute).flatMap(t => sounding(q, t.id).filter(m => m.t < to - 0.01 && m.t + (t.kind === 'drums' ? 0.5 : m.m.l) > from + 0.01).map(m => ({ ...m, track: t })));
+test('an ending of any length has no two silent bars, and its one hit no wrong note', () => {
+  for (const [name, p] of every()) for (const bars of [4, 8]) {
+    const pl = planned(p), at = pl.sections.length - 1; if (pl.sections[at].kind !== 'outro') continue; const q = M.prepare(build(p, { ...pl, sections: pl.sections.map((s, i) => i === at ? { ...s, bars } : s) })), s = q.sections.at(-1), silent = Array.from({ length: bars - 1 }, (_, b) => !plays(q, s.t + b * q.bar, s.t + (b + 1) * q.bar).length); assert.ok(!silent.some((x, b) => x && silent[b + 1]), `${name}, ${bars} bars: ${silent.map(Number)}`);
+    if (!Object.values(pl.sections[at].with || {}).some(w => w.includes('once'))) continue; const hit = plays(q, s.t + (bars - 4) * q.bar, s.t + (bars - 4) * q.bar + 0.1).filter(m => m.track.kind === 'notes' && Math.abs(m.t - s.t - (bars - 4) * q.bar) < 0.05), low = hit.filter(m => m.track.role === 'bass'), rub = hit.find(a => hit.some(b => a.track !== b.track && Math.abs(Math.round(a.n) - Math.round(b.n)) % 12 === 1 && Math.abs(a.n - b.n) < 14)); assert.ok(!rub || low.length > 1 || heardTogether(p, rub, hit), `${name}: ${hit.map(m => `${m.track.name} ${m.n}`)}`);
+  }
+});
+// what a style itself strikes together on a first beat is its chord, a major seventh, say
+function heardTogether(p, a, hit) { const b = hit.find(m => m.track !== a.track && Math.abs(Math.round(a.n) - Math.round(m.n)) % 12 === 1), pcs = (id, n) => p.patterns.filter(q => q.track === id && q.notes.some(m => Math.abs(m.t % 4) < 0.05 && (Math.round(m.n) - Math.round(n)) % 12 === 0)); return pcs(a.track.id, a.n).length > 0 && pcs(b.track.id, b.n).length > 0; }
+test('a press on the length makes the song longer or shorter, whatever it was, and choosing nothing special leaves its length', () => {
+  for (const [name, p] of every()) { const one = planned(p), secs = secondsOf(p, one), of = s => secondsOf(p, planned(p, { form: FORMS.find(f => f.id === one.form), seconds: s })); for (const d of [1, -1]) { const wish = nextLength(secs, d, of); assert.ok(wish && d * (of(wish) - secs) > 1, `${name}: ${d > 0 ? 'more' : 'less'} from ${secs}: ${wish}`); } const plain = planned(p, { form: FORMS.find(f => f.id === one.form), event: 'none' }), last = plain.sections.findLast(s => s.kind === 'hook'), other = one.sections.filter(s => s.kind === 'hook').map(s => s.bars); assert.ok(last.bars >= Math.max(...plain.sections.filter(s => s.kind === 'hook').map(s => s.bars)) || last.bars >= Math.min(...other), name); }
+});
+test('no hook ends inside its tune, also with loops of three bars', () => {
+  for (const [name, p] of every().slice(0, 48)) { const three = M.prepare({ ...p, length: 3 * p.bar, sections: [{ name: 'Part 1', t: 0, len: 3 * p.bar }], clips: p.clips.filter(c => c.t < 3 * p.bar - 0.01).map(c => ({ ...c, len: Math.min(c.len, 3 * p.bar - c.t) })), patterns: p.patterns.filter(q => !q.part || p.clips.some(c => c.p === q.id)) }); for (const f of FORMS) for (const s of plan(three, { take: [0, 3 * p.bar], form: f.id, event: 'none' }).sections.filter(k => k.kind === 'hook')) assert.equal(s.bars % 3, 0, `${name} ${f.id}: ${s.name} has ${s.bars} bars`); }
+});
+test('new chords under the same tune are under the same tune, and nobody stays behind on the old ones', () => {
+  for (const [name, p] of ALL) { const b = best(p), M0 = read(p, [b.from, b.to]), flat = planned(p, { event: 'none' }); if (!possible(M0, flat.sections, 'turned')) continue; const pl = planned(p, { event: 'turned' }), s = pl.sections.findLast(k => k.kind === 'hook'); assert.ok(!(s.with?.[tuneOf(p).id] || []).includes('crown'), name); }
+  for (const [name, p] of ALL.filter((_, i) => i % 3 === 0)) { const id = tuneOf(p).id, loop = M.index(p).pats.get(M.index(p).lanes.get(id)[0].p), own = M.prepare(M.setNotes(p, loop.id, loop.notes.map((m, i) => i === 2 ? { ...m, n: m.n + 1 } : m))), pl = planned(own, { event: 'none' }); for (const s of pl.sections) { const l = Object.entries(s.with || {}).filter(([, w]) => w.includes('anew')).map(([k]) => k); if (l.length) for (const t of own.tracks.filter(t => ['backing', 'bass', 'pad', 'chords', 'keys'].includes(t.role) && s.play.includes(t.id))) assert.ok(l.includes(t.id), `${name}, ${s.name}: ${t.name} stays on the old chords`); } }
 });

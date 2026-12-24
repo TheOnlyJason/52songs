@@ -9,6 +9,7 @@ import { channelsOf, decode } from '../record/waves.js';
 import { bring } from '../arrive.js';
 
 const KEPT = 12, LONGER = 4, FOUND = 4;
+const HEARD = 0.15;   // semitones: only what one could hear counts as a note that had to be tuned; every real voice is a little beside every note
 export class Voicing {
   constructor(app) {
     Object.assign(this, { app, root: null, state: 'none', progress: 0, tr: null, found: [], busy: false, subs: new Set(), sel: new Set(), version: 0, turn: 0, failed: new WeakSet(), knows: new Map(), settled: new Set() });
@@ -76,7 +77,7 @@ export class Voicing {
   }
   async tune(x, show) {
     const { app } = this, w = await this.place(); if (!w) return false; const was = this.notes; if (!this.edit('tune a recording to the key', l => P.fix(l, w.pcs, x, null, w.up), { x, up: w.up, also: w.also })) { app.say(`It is in tune with ${app.project.key} already`, show, 7000); return false; }
-    const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length, far = P.bent(was, this.notes); app.say(`In tune with ${app.project.key}: ${n} of ${was.length} notes moved${far ? '. Many had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
+    const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, this.notes); app.say(`In tune with ${app.project.key}: ${n} of ${was.length} notes moved${far ? '. Many had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
   }
 
   /** one click after singing: in tune, in time and at a level in front of the band, as one step. Resolves with true when anything was changed */
@@ -84,7 +85,7 @@ export class Voicing {
     const { app } = this, before = app.project, sitting = app.readOnly ? null : bring('tune/seat.js').then(async m => [m.levelled, await m.seat(before, clip)]).catch(e => { console.error(e); return []; }), show = await this.open(clip); if (!show) return false; const w = await this.place(); if (!w) return false; const { turn } = this; tell('Listening to it with the band', null, 0); const [levelled, sits] = await sitting; if (this.turn !== turn || !this.now) return false;
     const n = this.now, p = n.p, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * n.spb > 0.11) || 1, beat = t => n.base + t / n.spb, sec = b => (b - n.base) * n.spb, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
     const next = P.inTime(P.fix(was, w.pcs, x, null, w.up), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { tell('It sits in the song already', show, 7000); return false; }
-    const tuned = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length, far = P.bent(was, next), moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
+    const tuned = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, next), moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
     tell(`${tuned ? `${tuned} of ${was.length} notes tuned to ${app.project.key}` : `In tune with ${app.project.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${sits ? db ? `, ${Math.abs(db)} dB ${db > 0 ? 'louder' : 'softer'}` : ', level kept' : ', level not measured'}${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
   }
 

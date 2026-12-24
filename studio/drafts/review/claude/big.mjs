@@ -1,0 +1,8 @@
+// node big.mjs : how long one check of a change takes, in ordinary and in long songs
+import { songs, mod } from './lib.mjs';
+const cpu = f => { const a = process.cpuUsage(); f(); const b = process.cpuUsage(a); return Math.round((b.user + b.system) / 1000); }, l = new Map(await songs('now'));
+const grow = (M, p, times) => { let q = p; const len = M.lengthOf(p); const clips = [], sections = []; for (let k = 0; k < times; k++) { for (const c of p.clips) clips.push({ ...c, id: k ? `${c.id}~${k}` : c.id, t: M.round(c.t + k * len) }); for (const s of p.sections) sections.push({ ...s, name: k ? `${s.name} ${k + 1}` : s.name, t: M.round(s.t + k * len), i: sections.length }); } return M.prepare({ ...q, length: len * times, clips, sections }); };
+for (const [name, key, times] of [['week 01', null, 1], ['style house', null, 1], ['week 01', 'C major', 1], ['week 01', 'C major', 2], ['week 01', 'C major', 4]]) {
+  const row = []; for (const which of ['was', 'now']) { const M = await mod(which, 'src/model.js'), O = await mod(which, 'src/ops.js'), C = await mod(which, 'src/chat/check.js'), R = await mod(which, 'src/score.js'); let p = M.prepare(l.get(name)); if (key) p = M.prepare({ ...p, key }); if (times > 1) p = grow(M, p, times); const n = p.tracks.filter(t => t.kind === 'notes').reduce((s, t) => s + R.sounding(p, t.id).length, 0), bass = p.tracks.find(t => t.role === 'bass').name, q = O.apply(p, [{ op: 'write', track: bass, notes: '37: 1 E2 1, 2 E2 1' }]).project; if (which === 'was') row.push(`${name}${key ? `, key given as ${key}` : ''}, ${Math.round(M.lengthOf(p) / p.bar)} bars, ${n} notes`); row.push(`${which === 'was' ? 'before' : 'now'} ${cpu(() => C.worries(p, q))} ms`); }
+  console.log(row.join(' | '));
+}

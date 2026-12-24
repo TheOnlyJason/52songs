@@ -105,12 +105,12 @@ export function sungAs(p, take) { if (!read(p, take).own.some(isVoice)) return n
 export function plan(p, { take, form, seconds, extras = true, event, voice } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : ordered(formOf(form || suits(p, M)), M), long = p.bar * 60 / p.bpm, climb = f.parts.some(k => k.kind === 'pre') || ['clip', 'short'].includes(f.id) ? null : spares(p, 'pre', 1), climbs = climb ? readWith(p, [M.from, M.to], 'pre', climb).bars : 0, builds = climbs ? f.parts.filter((k, i) => k.kind === 'hook' && f.parts[i - 1]?.kind === 'verse').length : 0, list = withBuilds(fit(f, Math.max((seconds || f.seconds) - builds * climbs * long, 20), M, p), climbs);
   const guess = sungAs(p, [M.from, M.to]);
-  // a length that was asked for and the shape of a guide song stay as they are
+  // the rules below make a song better and its length another one: not where a length was asked for or a guide song gives the shape
   const free = !seconds && f.id !== 'guide';
   // eight bars of a rap over and over are heard as waiting for the hook
   for (const s of list) if (s.kind === 'verse' && !s.home && !s.carries && free && spares(p, 'verse', 1) && s.bars > 16 && M.bars === 8) s.bars = 16;
   // four bars of a tune are heard twice in eight; twice as often before anything else happens is where readers stopped
-  const hooks = list.filter(s => s.kind === 'hook'); if (free && hooks.length > 1 && roundOf(M) <= 4) for (const s of hooks.slice(0, -1)) if (s.bars > 8 && (list.reduce((n, k) => n + k.bars, 0) + 8 - s.bars) * long >= f.seconds * 0.88) s.bars = 8;
+  const hooks = list.filter(s => s.kind === 'hook'); if (free && hooks.length > 1 && roundOf(M) <= 4 && 8 % roundOf(M) === 0 && (8 % M.bars === 0 || M.bars % 8 === 0)) for (const s of hooks.slice(0, -1)) if (s.bars > 8 && (list.reduce((n, k) => n + k.bars, 0) + 8 - s.bars) * long >= f.seconds * 0.88) s.bars = 8;
   // two bars are a stop, no goodbye
   const out = list.at(-1); if (free && out.kind === 'outro' && out.bars < 4 && 4 * long <= 14 && M.bars >= 4 && list.length > 4) out.bars = 4;
   // one round is over before one knows that it is the last
@@ -145,7 +145,6 @@ const nthOf = (s, list) => list.filter(k => k.kind === s.kind).indexOf(s), loops
 // a verse of two rounds goes on in its second one instead of coming round again
 const goesOn = (p, s, list, base) => { if (s.kind !== 'verse' || nthOf(s, list) || s.same || s.home || s.carries) return null; const one = spares(p, 'verse', 1), two = spares(p, 'verse', 2); return one && two && Object.keys(two).some(t => two[t] !== one[t]) && s.bars >= 2 * readWith(p, [base.from, base.to], 'verse', two).bars ? two : null; };
 const endingOf = (p, s, list) => { const hooks = list.filter(k => k.kind === 'hook'); return !s.same && hooks.length > 1 && hooks.at(-1) === s ? endings(p) : null; };
-// after how many bars the tune begins again
 const roundOf = M => { const l = M.of('melody').flatMap(T => T.notes).filter(m => m.t >= 0), of = b => l.filter(m => Math.floor(m.t / M.bar + 0.005) === b).map(m => `${Math.round((m.t - b * M.bar) * 8)} ${m.n}`).join(), bars = Array.from({ length: M.bars }, (_, b) => of(b)); return l.length && [2, 4].find(n => n < M.bars && bars.every((b, i) => b === bars[i % n])) || M.bars; };
 // a build that was written stops where it stops, and what was sung over a verse stays with that verse
 function settled(p, base, s, list, i) {
@@ -168,7 +167,7 @@ function toldOn(p, M, base, s, list, { play, ways, loops, peak }) {
   const played = [...tune.pieces.map(c => c.p), loops?.[tune.id]].filter(id => x.pats.has(id));
   if (isVoice(tune) || tune.notes.some(m => m.w) || !played.length || !played.every(id => untouched(x.pats.get(id)))) {
     // the band can still say something new under a tune that is not ours to change
-    if (s.kind === 'hook' && again && !M.own.some(isVoice) && M.bar >= 3 && s.bars >= 8) { if (peak) { if (s.bars >= 2 * M.bars) more(tune.id, 'octave'); } else for (const T of [...M.of('chords'), ...M.of('pad'), ...M.of('bass')]) more(T.id, 'anew'); }
+    if (s.kind === 'hook' && again && !M.own.some(isVoice) && M.bar >= 3 && s.bars >= 8) { if (peak) { if (s.bars >= 2 * M.bars) more(tune.id, 'octave'); } else if (!M.own.some(T => T.track.kind === 'audio' && !['drums', 'perc', 'fx'].includes(T.part))) for (const T of ['chords', 'pad', 'bass', 'counter', 'backing'].flatMap(part => M.of(part))) more(T.id, 'anew'); }
     return { play, ways: Object.keys(out).length ? out : undefined };
   }
   if (['bridge', 'break'].includes(s.kind) && s.bars >= 8) {
@@ -201,3 +200,7 @@ function section(p, given, f, s, list, i) {
 }
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s, ...(plan_.voice ? { voice: plan_.voice, ...(plan_.voice === 'verse' && s.kind === 'verse' ? { carries: true } : {}) } : {}) })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;
+/** The seconds to ask for so that a song of `secs` really gets longer (d 1) or shorter (d -1), or null. Sections go by whole rounds, so the next wish may change nothing; `length(wish)` says what would come out. */
+export function nextLength(secs, d, length) {
+  const by = secs < 75 ? 5 : 15; for (let k = 1, wish = Math.round(secs / by) * by; k < 15; k++) { wish += d * by; if (wish < 10 || wish > 420) break; if (d * (length(wish) - secs) > 1) return wish; } return null;
+}
