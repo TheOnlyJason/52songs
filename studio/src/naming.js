@@ -2,7 +2,7 @@ import { phrases, textOf } from './clip/scene.js';
 import { STYLES } from './rack/styles.js';
 
 export const LONGEST = 60, tidy = s => s.replace(/\s+/g, ' ').trim().slice(0, LONGEST);
-const DATED = /^(tune|beat|sound|recording|idea)\b.*\d{1,2}[:.]\d\d/i, PLAIN = new RegExp(`^(new song|my song|song|untitled|my (${STYLES.map(s => s.name.replace(/[^\w ]/g, '\\$&')).join('|')}) song)( \\d+)?$`, 'i'), base = title => (title || '').trim().replace(/( \(copy\)( \d+)?)+$/, '').replace(/^(like )+/i, '');
+const DATED = /^(tune|beat|sound|recording|idea)\b.*\d{1,2}[:.]\d\d/i, PLAIN = new RegExp(`^(new song|my song|my week \\d+|song|untitled|my (${STYLES.map(s => s.name.replace(/[^\w ]/g, '\\$&')).join('|')}) song)( \\d+)?$`, 'i'), base = title => (title || '').trim().replace(/( \(copy\)( \d+)?)+$/, '').replace(/^(like )+/i, '');
 /** a title that the page gave */
 export const given = p => { const t = base(p.title); return !t || DATED.test(t) || PLAIN.test(t); };
 /** what says nothing to others, whoever wrote it */
