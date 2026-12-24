@@ -35,7 +35,6 @@ const sideOf = p => p.tracks.reduce((sum, t) => sum + (ASIDE.includes(kindAt(t))
 /** only for a new instrument: one that is there already may have settings of the person's own */
 const PART = { pad: 'pad', strings: 'pad', choir: 'pad', organ: 'pad', keys: 'keys', piano: 'keys', guitar: 'keys', brass: 'keys', pluck: 'backing', bell: 'backing', lead: 'backing', wind: 'backing', fx: 'fx' };
 export function roomy(p, id, sound) {
-  // in a song with a desk the new one takes its place there, on the side that is free
   const desk = PART[sound.kind] && p.tracks.some(t => t.id !== id && t.send); if (desk) p = seat(p, id, spotOf(PART[sound.kind], { taken: standing({ tracks: p.tracks.filter(t => t.id !== id) }) }));
   if (!desk && ASIDE.includes(sound.kind) && p.tracks.length > 1) p = M.setTrack(p, id, { pan: sideOf(p) > 0 ? -0.25 : 0.25 });
   if (LOWS.includes(sound.kind)) { for (const t of p.tracks) if (t.kind === 'drums') { const row = t.rows.findIndex((_, i) => kindAt(t, i) === 'kick' && played(p, t, i).length); if (row >= 0) return M.setTrack(p, id, { duck: { by: t.id, row, db: 4, ms: 120 } }); } return p; }
@@ -52,7 +51,6 @@ export function wholePart(p, sound, at, loop) {
   const end = M.lengthOf(p), s = p.sections.find(s => at >= s.t - 1e-3 && at < s.t + s.len - 1e-3), [from, to] = loop || (s ? [s.t, Math.min(s.t + s.len, end)] : [0, end]);
   return { from, to, name: loop ? 'the loop' : s && s.len < end - 1e-3 ? s.name : 'the whole song', notes: phrase(p, sound, from, to - from) };
 }
-/** the sound the song came with; null when it still has it, or when the original has no such instrument */
 export function firstSound(p, original, id) {
   const t = M.index(p).tracks.get(id), was = original?.tracks.find(x => x.id === id); if (!t || !was || t.kind === 'audio' || t.voices.length !== was.voices.length || JSON.stringify(t.voices) === JSON.stringify(was.voices)) return null;
   const { scale, samples } = needsOf(original, was); return M.setTrack({ ...p, scale: { ...p.scale, ...scale }, samples: { ...p.samples, ...samples } }, id, { voices: was.voices, sound: was.sound, sounds: was.sounds, long: was.long, ...(t.rack ? { rack: t.rack.filter(x => x.fx !== 'studio_shape') } : {}) });

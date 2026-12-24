@@ -9,7 +9,6 @@ const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, 
 /** more colour than on the studio's calm timeline: a phone in daylight, between other videos */
 const vivid = c => { const m = c.reduce((a, b) => a + b) / 3, v = c.map(x => clamp(m + (x - m) * 1.45, 0, 255)), top = Math.max(...v, 1); return v.map(x => x * 250 / top); };
 const tones = new Map(), tone = c => tones.get(c) || tones.set(c, vivid(hex(c))).get(c), hue = c => { const [r, g, b] = tone(c), m = Math.max(r, g, b), d = m - Math.min(r, g, b) || 1; return (m === r ? (g - b) / d + 6 : m === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 % 360; };
-/** the colours of the first and the second half: the second takes the instrument that is furthest from the tune's */
 function palettes({ ink, colors, look }) {
   const far = c => { const d = Math.abs(hue(c) - hue(ink)); return Math.min(d, 360 - d); }, other = [...colors].sort((a, b) => far(b) - far(a))[0] || ink, calm = look === 'dots', film = look === 'film', A = tone(ink), B = tone(other), back = calm ? [13, 11, 30] : [9, 11, 16];
   const first = { ink: A, back, base: calm ? [24, 21, 50] : [20, 24, 32], word: '#0f1219', text: 'rgba(255,255,255,.95)' }; return [first, film ? first : { ink: A, back: mix(back, B, 0.2), base: mix(back, B, 0.42), word: '#f7f5ef', text: DARK }];
@@ -44,16 +43,15 @@ export function sprites(scene, k = 1) {
   if (turnAt) { const n = Math.min(Math.round(bar), 4); for (let i = 0; i < n; i++) tops.push(...small(`your turn in ${n - i}`, turnAt - bar + i * bar / n, turnAt - bar + (i + 1) * bar / n, 84)); tops.push(...small('your turn', turnAt, turnAt + s(2.6), 130), ...small(scene.facts, turnAt + s(2.6), len, 56)); }
   return { laid, drawn, pads, tops, cards };
 }
-/** a long line on top becomes two */
 function headline(say, measure) { const words = say.split(/\s+/); let best = null; for (let k = 1; k < words.length; k++) { const two = [words.slice(0, k).join(' '), words.slice(k).join(' ')], wide = Math.max(...two.map(measure)); if (!best || wide < best.wide) best = { two, wide }; } return best?.two || [say]; }
 const FALL = { left: 60, right: 940 }, lineIn = scene => scene.lines.length ? 1600 : 1190;   // words take the place of the pads
 function padsOf({ wall }) {
   const all = [...wall.bands.keys()], less = all.length > 8 ? all.filter(b => !/^(perc|crash|tom|ride|ghost)$/.test(wall.bands[b].key)) : all, l = less.slice(0, 8), rows = l.length > 4 ? 2 : 1, per = Math.ceil(l.length / rows), w = (FALL.right - FALL.left - (per - 1) * 16) / per, h = rows > 1 ? 144 : 240; return l.map((b, i) => ({ band: b, text: wall.bands[b].name || wall.bands[b].key, color: wall.bands[b].color, x: FALL.left + i % per * (w + 16), y: 1258 + Math.floor(i / per) * (h + 16), w, h }));
 }
-/** the pictures in what sprites() gives, to hand them to a worker without a copy */
+/** to hand them to a worker without a copy */
 export const imagesOf = art => [...new Set([...[...art.laid, ...art.cards].flatMap(l => l.out), ...art.drawn.flatMap(l => l.notes), ...art.pads].flatMap(q => [q.dark.img, q.lit.img]).concat(art.tops.map(t => t.img)))];
 
-/** -> frame(g, beat): one picture of the clip on any 2D canvas. Only the scene decides what is seen, so the picture beside the timeline and the file are the same */
+/** Only the scene decides what is seen, so the picture beside the timeline and the file are the same */
 export function painter(scene, art, k = 1) {
   const { wall, spb, bar, look, flip, turnAt, len } = scene, pals = palettes(scene), hits = (...kinds) => wall.lights.filter(l => kinds.includes(l.kind)).map(l => l.t), kicks = hits('kick'), snares = hits('snare', 'clap'), crashes = hits('crash');
   const since = (list, beat) => { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (list[m] <= beat + EPS) a = m + 1; else b = m; } return a ? (beat - list[a - 1]) * spb : Infinity; }, seat = { z: 1, x: 0, y: 0 }, at = (g, z, x, y) => g.setTransform(z * seat.z * k, 0, 0, z * seat.z * k, (x * seat.z + seat.x) * k, (y * seat.z + seat.y) * k), about = (g, z, x, y) => at(g, z, x * (1 - z), y * (1 - z)), image = (g, s, x, y, z = 1) => g.drawImage(s.img, x, y, s.w * z, s.h * z);
@@ -77,7 +75,6 @@ export function painter(scene, art, k = 1) {
   }
 }
 
-/** bands of lights, one for each instrument */
 function wallPainter({ scene, pals, at, about }) {
   const { wall, spb, look } = scene, calm = look === 'dots', { cols, rows, per } = wall, cell = W / cols, span = cols / per, off = (H - rows * cell) / 2, own = wall.bands.map((b, i) => wall.lights.filter(l => l.band === i)), from = own.map(() => 0); let last = 0;
   return (g, { beat, kick, pal, ring, snare, crash }, reading) => {
@@ -95,7 +92,6 @@ function wallPainter({ scene, pals, at, about }) {
     const m = cell * 0.045, rad = calm ? cell / 2 : cell * 0.15, s = cell - 2 * m, halo = [], draws = []; about(g, 1 + 0.02 * kick, W / 2, H * 0.62);
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const l = cells[r * cols + c], x = c * cell, y = H - off - (r + 1) * cell, k = l?.k || 0, color = l ? tone(l.color) : ink; let col = l ? mix(pal.base, color, clamp(k)) : pal.base;
-      // the kick runs up the wall as a ring, the snare lights both edges, a crash brightens everything that is lit
       const d = Math.hypot((c + 0.5 - cols / 2) * 1.15, r) * cell, wave = ring < 0.6 ? Math.exp(-(((d - ring * 4600) / 210) ** 2)) * (1 - ring / 0.6) : 0, side = snare * (c === 0 || c === cols - 1 ? 0.75 : c === 1 || c === cols - 2 ? 0.25 : 0), hot = (l?.hot || 0) * 0.5 * k + wave * (k ? 0.42 : 0.12) + side * (k ? 0.5 : 0.18) + crash * (k ? 0.3 : 0.08);
       if (hot > 0.01) col = mix(col, k ? mix(color, [255, 255, 255], 0.42) : ink, clamp(hot)); if (reading) col = mix(col, pal.back, 0.62 * clamp((1 - Math.abs(y + cell / 2 - 700) / 620) * 5)); const glow = k + hot * 0.6; if (glow > 0.42) halo.push([x + cell / 2, y + cell / 2, glow, color]); draws.push([col, x, y, k + hot]);
     }
@@ -104,7 +100,6 @@ function wallPainter({ scene, pals, at, about }) {
   };
 }
 
-/** the notes fall onto a line in the moment they sound; below it a pad for every drum and instrument */
 function fallPainter({ scene, art, at, about, image }) {
   const { wall, tune, spb, bar, len } = scene, { left, right } = FALL, line = lineIn(scene), again = l => [...l, ...l.filter(h => h.t < 3.4 / spb).map(h => ({ ...h, t: h.t + len, end: h.end + len }))], secs = clamp(bar * spb * 1.5, 1.7, 3.4), px = line / secs * spb, lead = again(tune.flatMap(f => f.notes.map(n => ({ ...n, blank: f.blank })))), ns = lead.map(n => n.n), lo = Math.min(...ns), hi = Math.max(...ns), wide = clamp((right - left) / (hi - lo + 1) * 1.5, 78, 150), place = n => left + (hi > lo ? (n - lo) / (hi - lo) : 0.5) * (right - left - wide);
   const back = again(wall.lights.filter(l => !l.drum && l.kind !== 'bass')), pitch = new Map(); for (const l of back) { const p = pitch.get(l.band) || [l.n, l.n]; pitch.set(l.band, [Math.min(p[0], l.n), Math.max(p[1], l.n)]); } const bass = wall.lights.filter(l => l.kind === 'bass'), of = art.pads.map(p => wall.lights.filter(l => l.band === p.band)), main = lead.length ? 0.34 : 0.85;
@@ -126,12 +121,9 @@ function fallPainter({ scene, art, at, about, image }) {
   };
 }
 
-/** where a picture of w by h lies so that it fills the clip: x and y, 0 to 1, say which part of it is seen */
 export function cover(w, h, x = 0.5, y = 0.5) { const z = Math.max(W / w, H / h); return [(W - w * z) * x, (H - h * z) * y, w * z, h * z]; }
-/** a film of the person's own; the lights are its frame */
 function filmPainter({ scene }) { return (g, { shot }) => { g.fillStyle = '#090b10'; g.fillRect(0, 0, W, H); if (shot) shot.draw(g, ...cover(shot.w, shot.h, scene.film.x, scene.film.y)); }; }
 
-/** flat colour that changes with every line, and the band as plain shapes behind the words */
 function posterPainter({ scene, art, since }) {
   const { wall, spb, bar } = scene, sheets = posters(scene), cuts = art.laid.length ? art.laid.map(l => l.on) : Array.from({ length: Math.ceil(scene.len / bar / 2) }, (_, i) => i * bar * 2), held = wall.lights.filter(l => !l.drum && l.kind !== 'bass'), bass = wall.lights.filter(l => l.kind === 'bass'), hats = wall.lights.filter(l => /hat|open|perc/.test(l.kind)), lows = bass.map(l => l.n), lo = Math.min(...lows), hi = Math.max(...lows);
   return (g, { beat, ring, snare, crash }) => {

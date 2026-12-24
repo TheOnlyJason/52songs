@@ -18,9 +18,7 @@ export function trim(l) {
 function lean(l, kind = 'vol') { const usual = KINDS.includes(kind); const s = trim(l), out = s.filter((p, i) => { const a = s[i - 1], c = s[i + 1]; if (!a && !c) return !usual || p[1] !== 1; if (!a) return c[1] !== p[1]; if (!c) return a[1] !== p[1]; return a[0] === p[0] || c[0] === p[0] || Math.abs(a[1] + (c[1] - a[1]) * (p[0] - a[0]) / (c[0] - a[0]) - p[1]) > 1e-3; }); return out.length ? out : s.length && (!usual || s.some(p => p[1] !== 1)) ? [s[0]] : []; }
 
 export const lineOf = (p, id, kind = 'vol') => channelOf(p, id)?.lines?.[kind] || [];
-/** the same, with the place where the knob stands when nothing is drawn */
 export const wholeLine = (p, id, kind) => { const l = lineOf(p, id, kind); return l.length || KINDS.includes(kind) ? l : [[0, placeOf(channelOf(p, id), kind)]]; };
-/** which curves these versions of a channel have */
 export const kindsOf = (id, ...list) => [...new Set([...KINDS, ...list.flatMap(p => Object.keys(channelOf(p, id)?.lines || {}))])];
 const channels = p => [MIX, ...(p.groups || []).map(g => g.id), ...p.tracks.map(t => t.id)];
 const put = (o, l, kind) => { const { lines, ...rest } = o, { [kind]: was, ...other } = lines || {}, now = l.length ? { ...other, [kind]: l } : other; return Object.keys(now).length ? { ...rest, lines: now } : rest; };
@@ -41,7 +39,6 @@ export function linesOver(p, from, at, len, to) {
     q = setLine(q, id, lean([...n.filter(x => x[0] < to - EPS), [to, lineAt(n, to, -1)], ...part, ...(to + len >= p.length - EPS ? [] : [[to + len, lineAt(n, to + len)]]), ...n.filter(x => x[0] > to + len + EPS)], kind), kind); } return q;
 }
 
-/** one curve out of stretches of others: {l, from, len, to}, in the order of the song */
 export const woven = (parts, kind) => lean(parts.flatMap(({ l, from, len, to }) => [[to, lineAt(l, from)], ...l.filter(q => q[0] > from + EPS && q[0] < from + len - EPS).map(([b, v]) => [b - from + to, v]), ...(len < Infinity ? [[to + len, lineAt(l, from + len, -1)]] : [])]), kind);
 export const alikeUpTo = (l, m, end) => l === m || [...new Set([0, end, ...l.map(q => q[0]), ...m.map(q => q[0])])].filter(b => b <= end + EPS).every(b => (b < EPS || Math.abs(lineAt(l, b, -1) - lineAt(m, b, -1)) < 2e-3) && (b > end - EPS || Math.abs(lineAt(l, b) - lineAt(m, b)) < 2e-3));
 
@@ -64,7 +61,6 @@ const THERE = /^(fx\d+|own|room)\./, ways = o => [...Object.keys(o?.lines || {})
 /** knobs of effects have their own synth; everything else is told to the channel, which has to be a studio_strip then */
 export function bentIn(p) { const out = new Set(channels(p).filter(id => ways(channelOf(p, id)).some(k => !THERE.test(k)))); if (p.clips.some(c => c.fi || c.fo)) for (const [id, cs] of clipsOf(p)) if (cs.some(c => c.fi || c.fo)) out.add(id); return out; }
 export const goes = (p, id, key) => { const o = channelOf(p, id); return Boolean(o?.lines?.[key]?.length || o?.moves?.[key]); };
-/** the place of a knob at beat b, 0..1: its curve, or where it stands, and the movement on top */
 export function pathOf(p, id, key, hits = () => []) {
   const o = channelOf(p, id); if (!knobOf(o, key)) return null; const l = lineOf(p, id, key), m = o.moves?.[key], rest = l.length ? null : placeOf(o, key), go = m && movement(m, m.of && hits(m), 60 / p.bpm); return { moves: Boolean(go), l, at: (b, side = 1) => Math.min(Math.max((rest ?? lineAt(l, b, side)) + (go ? go(b) : 0), 0), 1) };
 }
@@ -98,5 +94,4 @@ export function bends(p, from, to, hits) {
     out.push({ t: from - 0.012 / spb, track: `${id}|${kind}`, v: M5(w.at(from)), d: 0, first: true }); for (; i < l.length && l[i].t <= to; i++) out.push(l[i]);
   } return out.sort((a, b) => a.t - b.t);
 }
-/** the channel as it is while these knobs stand elsewhere: key -> place */
 export const seen = (o, places) => { let q = o; if (places) for (const [key, x] of places) q = turned(q, key, x); return q; };

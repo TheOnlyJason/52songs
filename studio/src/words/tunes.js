@@ -15,7 +15,6 @@ export function roomIn(p, track, i) {
   for (let k = 0; k < n; k++) if (!busy(k)) { let e = k + 1; while (e < n && !busy(e)) e++; return { from: R(s.t + k * p.bar), len: R((e - k) * p.bar) }; } return null;
 }
 
-// Three ways to say a line: straight on, waiting for the second beat and running, and leaning on the words that carry it
 const WAYS = [{ title: 'Straight on', gap: 0.62, late: 0, lean: 0.4, shape: [0, 1, 3, 2, 4, 2, 0] }, { title: 'Waits, then runs', gap: 0.5, late: 0.5, lean: 0.2, shape: [4, 3, 4, 2, 1, 2, 0] }, { title: 'Leans on the strong words', gap: 0.7, late: 0, lean: 1.1, shape: [-1, 2, 1, 5, 4, 1, 2] }];
 const heavies = l => l.flatMap((s, j) => s.heavy === 2 ? [j] : []);
 /** the notes of an earlier line as this one would sing them: strong word on strong word, and what lies between them in between. Where this line has more strong words than that one it goes its own way */

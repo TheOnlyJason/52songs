@@ -5,7 +5,7 @@ import { whereIs } from './where.js';
 
 const KEEP = '52songs-studio/found', SHOWN = 60;
 let used = {}; try { used = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { /* storage can be blocked */ }
-const WORDS = {   // more names for what is found by its id
+const WORDS = {
   chat: 'ask ai help change wish', sounds: 'presets samples sampler library 808 synth browser vst plugin instrument one shot kit wavetable oscillator soundfont', jam: 'band play improvise', record: 'microphone audio vocals import wav daw', split: 'split splitter stems acapella vocals remix separate instrumental karaoke isolate', arrange: 'structure intro outro build song build up breakdown', tune: 'autotune slides stutter tape stop scratch', doctor: 'check the mix master clash loudness mastering phone laptop car earphone headphones speaker elsewhere', takes: 'before after changes ab a b compare diff undo history', brain: 'key chords habits facts guide', play: 'piano keyboard keys pads instrument letters record notes by hand',
   words: 'lyrics text syllables sing song write karaoke rhyme verse line captions', notes: 'piano roll editor melody', rack: 'step sequencer grid drums beat pads', mixer: 'eq reverb effects compressor fader',
 };
@@ -27,7 +27,6 @@ export function entries(app) {
   const seen = new Set(); return list.filter(e => { const k = `${e.label}|${e.kind === 'Section' || e.kind === 'Instrument' || e.kind === 'New loop' ? e.id : e.kind === 'Tool' ? 'Tool' : ''}`; return !seen.has(k) && seen.add(k); });
 }
 
-/** what was typed, taken as it stands: a bar, a tempo, a sound to look for, a wish for Claude */
 function free(app, typed, found) {
   const { bar, tempo } = numbers(typed), p = app.project, out = [], words = typed.trim(), last = p && Math.ceil(app.length / p.bar); if (!p || !words) return out;
   const answer_ = whereIs(p, words); if (answer_) return answer_.places.length ? answer_.places.slice(0, 40).map(({ bars: [a, b], at }) => ({ id: '', kind: answer_.title, label: a === b ? `Bar ${a}` : `Bars ${a} to ${b}`, hint: p.sections.findLast(s => s.t <= at + 1e-3)?.name.replace(/ \(.*\)$/, ''), icon: 'section', first: true, run: () => { app.do.song.to(at); app.set({ panel: 'song' }); app.views.song?.reveal?.(at, at + (b - a + 1) * p.bar); } })) : [{ id: '', kind: 'In no bar', label: answer_.title, icon: 'section', first: true, run: () => {} }];

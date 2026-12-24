@@ -18,7 +18,7 @@ function balance(sound, from, to) {
 /** Ripples in a held bass are no hits, and a quiet file has as many hits as a loud one: what counts is measured against the strong ones. */
 const hits = (o, share) => { const tops = [], out = []; for (let i = 1; i < o.length - 1; i++) if (o[i] >= o[i - 1] && o[i] > o[i + 1]) tops.push(i); const least = share * quantile(tops.map(i => o[i]).filter(x => x > 0), 0.95); for (const i of tops) if (o[i] > least) { if (i - (out.at(-1) ?? -99) > 6) out.push(i); else if (o[i] > o[out.at(-1)]) out[out.length - 1] = i; } return out; };
 
-/** What begins below 110 Hz. The click of a hat or a snare reaches down there in any spectrum, but its energy does not. */
+/** The click of a hat or a snare reaches below 110 Hz in any spectrum, but its energy does not. */
 function deepOnsets(x, n, rate) {
   const k = 1 - Math.exp(-2 * Math.PI * 110 / rate), hop = rate / 100, level = new Float64Array(Math.floor(n / hop)); let a = 0, b = 0, c = 0, d = 0; for (let t = 0; t < level.length; t++) { let s = 0; const from = Math.floor(t * hop), to = Math.floor((t + 1) * hop); for (let i = from; i < to; i++) { a += k * (x(i) - a); b += k * (a - b); c += k * (b - c); d += k * (c - d); s += d * d; } level[t] = Math.sqrt(s / (to - from)); }
   const smooth = level.map((v, i) => Math.max(v, level[i - 1] || 0, level[i + 1] || 0)); return smooth.map((v, i) => Math.max(v - Math.min(smooth[i - 3] ?? 0, smooth[i - 4] ?? 0), 0));
@@ -30,7 +30,7 @@ function swingOf(curve, first, beat) {
   const [fine, wide, slow] = [beat / 2, beat, beat * 2].map(late), shuffled = [wide, slow, fine].find(x => x.at > 0.55 && x.strong > 0.3); if (shuffled) return round(clamp(shuffled.at, 0.5, 0.75)); const use = wide.strong > 0.25 ? wide : fine; return use.strong > 0.25 ? round(clamp(use.at, 0.5, 0.75)) : null;
 }
 
-/** How strong the twelve notes are in every stretch, and again for the bass alone. A drum lasts a frame or two: the middle of five frames leaves it out, so that no kick passes for a note. */
+/** A drum lasts a frame or two: the middle of five frames leaves it out, so that no kick passes for a note. */
 function notesOf(mono, n, edges, rate) {
   const step = 4, r = rate / step, N = 4096, hop = N / 4, m = Math.floor(n / step), y = new Float32Array(m); for (let i = 0; i < m; i++) { let s = 0; for (let k = 0; k < step; k++) s += mono(i * step + k); y[i] = s / step; }
   const fft = new FFT(N), w = hann(N), re = new Float64Array(N), im = new Float64Array(N), frames = Math.max(Math.floor((m - N) / hop) + 1, 1), all = Array.from({ length: frames }, () => new Float32Array(24));

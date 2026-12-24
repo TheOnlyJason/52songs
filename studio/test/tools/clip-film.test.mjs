@@ -1,7 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { LINE_RATE as R, elsewhere, lineUp } from '../../src/clip/line-up.js';
 const dice = s => () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-/** a beat with a bass and a tune that never repeats exactly, `secs` long */
 export function music(secs, r, bpm = 120) {
   const x = new Float32Array(secs * R), step = 60 / bpm / 2; for (let k = 0; k * step < secs; k++) { const at = Math.round(k * step * R), hit = (len, f) => { for (let i = 0; i < len * R && at + i < x.length; i++) x[at + i] += f(i / R); }; if (k % 4 === 0) hit(0.15, t => Math.sin(2 * Math.PI * (50 + 80 * Math.exp(-t * 40)) * t) * Math.exp(-t * 20)); if (k % 4 === 2) hit(0.1, t => (r() * 2 - 1) * Math.exp(-t * 35) * 0.6); if (r() < 0.75) { const f = 220 * 2 ** ([0, 3, 5, 7, 10, 12][Math.floor(r() * 6)] / 12); hit(step * 0.9, t => (((t * f) % 1) - 0.5) * 0.4 * Math.exp(-t * 4)); } } return x;
 }

@@ -83,7 +83,7 @@ export function mapOf(notes, dur, k = 1) {
 }
 export const stretched = (notes, by) => notes.map(n => put(n, at(n) * by, len(n) * by));
 
-/** Another length by the factor `by` for the blocks of these patterns. Pieces of one recording that lie end to end, or that were cut from it and are still in their places, stay together */
+/** Pieces of one recording that lie end to end, or that were cut from it and are still in their places, stay together */
 export function longer(p, ids, by) {
   const far = x => M.round(x * by), T = new Map(p.patterns.map(q => [q.id, q.track])), to = new Map(); let first = null, last = null, lane = null;
   for (const c of p.clips.filter(c => ids.has(c.p)).sort((a, b) => (T.get(a.p) < T.get(b.p) ? -1 : T.get(a.p) > T.get(b.p) ? 1 : a.t - b.t))) { const start = o => o.t - (o.off || 0), on = first && lane === T.get(c.p) && (Math.abs(last.t + last.len - c.t) < 2e-3 || (c.p === last.p && Math.abs(start(c) - start(last)) < 2e-3)); if (!on) first = c; to.set(c.id, M.round(first.t + (c.t - first.t) * by)); last = c; lane = T.get(c.p); }

@@ -47,9 +47,7 @@ const SUNG = 'sung-notes';
 // what the page found in a recording stands beside it as notes while a part is made, so key, chords and rubs go by the voice itself
 export function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
 export const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
-/** the whole song from a loop as one step, whatever else the loop could still get; null: there is nothing to build from */
 export function wholeSong(p) { const L = look(p); if (!L.live.length || arranged(p)) return null; const from = L.from + Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)) * p.bar; return song(p, L, from)[0]; }
-/** the parts that still have a tune without words in a song whose words were begun, in their order: [{section, name, line}] */
 export function unworded(p) {
   const by = new Map(); for (const l of linesOf(p)) by.set(l.track, (by.get(l.track) || 0) + 1); const [track] = [...by].sort((a, b) => b[1] - a[1])[0] || []; if (!track) return []; const all = linesOf(p, 0, Infinity, { track, tune: true }).filter(l => l.text || l.syl.length > 1);
   return p.sections.flatMap((s, i) => { const l = all.filter(k => sectionOf(p, k) === i), open = l.filter(k => !k.text); return open.length && !voicesIn(p, s.t, s.t + s.len).length ? [{ section: i, name: s.name, line: open[0] }] : []; });
@@ -187,7 +185,7 @@ function noticed(p, outstanding) {
   return outstanding.filter(o => o.kind === 'look' && o.do && (!o.do.key || keyFor(p)) && !/^(lift|check|silent|idle|mute)/.test(o.id)).map(o => ({ id: `look:${o.id}`, ways: 1, text: o.do.key ? `${o.text}. Go by the notes` : o.do.unsolo ? 'Let all instruments be heard: solo off' : o.text, make: () => {
     let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
 }
-// Runs after every edit: nothing is worked out before make() is called.
+// Runs after every edit: what takes long has to wait for make().
 export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false, words = false, tunes = false } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims, sung, keyed }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
   const H = own && hookOf(p), bareHook = H && !H.why && !H.voice && !(H.track && sounding(p, H.track, H.from, H.from + H.bars * p.bar).length) ? { id: 'tunes', text: `${bare(H.spans[0])} has no tune yet. Hear five`, button: 'Show' } : null;

@@ -70,7 +70,6 @@ function lined(p, M, T) {
 function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
 }
-/** how high the tunes go that somebody may want to sing */
 const LOW = 57, sungIn = q => q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)), topOf = q => Math.max(0, ...sungIn(q)), lowOf = q => Math.min(...sungIn(q));
 /**
  * The song of a plan. A tune of a style that would climb beyond G5 is for nobody's voice: while no word is written and nobody has sung, the whole song goes a few steps lower, and what is still too high turns round below.

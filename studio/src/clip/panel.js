@@ -26,12 +26,10 @@ export class Clip {
   }
   get project() { return this.app.project; }
   get long() { const s = this.span; return s ? `${secondsOf(this.project, s.to - s.from).toFixed(1)} s` : ''; }
-  /** the length of the clip that is chosen; while the bracket is dragged, that of the bracket */
   get told() { return this.pulled || !this.clip ? this.long : `${secondsOf(this.project, this.clip.len).toFixed(1)} s`; }
   get fewest() { return Math.max(Math.ceil(5 / secondsOf(this.project, this.project.bar)), 1); }
   get clip() { return this.clips.get(this.kind)?.clip || null; }
 
-  // ---- what the clip is of
   show(play) { this.shown = true; if (this.week !== this.app.state.week || this.of !== this.project) this.open(); this.dress(); this.draw(true); this.app.views.song?.redraw(); if (play && this.clip) { this.reveal(); this.live.play(this.clip, 0); } }
   hide() { this.shown = false; this.film?.video.pause(); this.live.end(); this.app.views.song?.redraw(); }
   reveal() { const v = this.app.views.song; if (v?.W && (v.x(this.span.from) < v.gutter || v.x(this.span.to) > v.W)) { v.touched = Date.now(); v.zoomTo(Math.max(this.span.from - this.project.bar * 2, 0), this.span.to + this.project.bar * 2); } }
@@ -44,7 +42,6 @@ export class Clip {
     const p = this.project, was = this.of; this.of = p; if (this.span && !this.auto && was && was !== p && was.week === p.week) { const r = follow(was, p, [this.span.from, this.span.to]); if (r) { this.span = { from: r[0], to: r[1] }; this.store(); } else this.auto = true; } if (!this.span || this.auto || this.span.to > lengthOf(p) + 1e-6) { const w = choose(p, this.app.brain?.facts); this.span = { from: w.from, to: w.to }; this.auto = true; this.first = true; this.named = w.name; } else this.named = this.nameOf(this.span); this.cut();
   }
   nameOf({ from, to }) { const p = this.project, on = p.sections.filter(s => s.t < to - 1e-3 && s.t + s.len > from + 1e-3), whole = on.length === 1 && on[0].t === from && on[0].t + on[0].len === to; const a = Math.floor(from / p.bar + 0.01) + 1, z = Math.ceil(to / p.bar - 0.01); return whole ? on[0].name : a === z ? `Bar ${a}` : `Bars ${a} to ${z}`; }
-  /** the three clips of this stretch */
   cut() {
     const p = this.project; this.pics.clear(); this.clips.clear(); if (!p.patterns.some(q => q.notes.length) || !p.clips.length) return; const span = { ...this.span, first: this.first };
     for (const k of KINDS) { const clip = k.make(p, span); if (clip) this.clips.set(k.id, { clip }); } this.worded = Boolean(this.clips.size && sceneOf(this.clips.get('sing').clip).lines.length); const heard_ = recordedIn(p, span.from, span.to); if (!this.picked) this.kind = this.worded || heard_ ? 'sing' : 'built'; if (!this.clips.has(this.kind)) this.kind = 'sing'; this.scenes();
@@ -66,7 +63,6 @@ export class Clip {
   dressIn(look) { this.look = look; this.store(); this.scenes(); this.dress(); this.draw(true); }
   write(text) { this.say = text.slice(0, LONGEST); this.store(); this.scenes(); this.dress(true); this.draw(true); }
 
-  // ---- the sign of the song
   sign_(use, own) { this.app.edit('the sign in the clip', p => { const now = p.brain?.sign || {}, next = { use, ...(own || now.own ? { own: own || now.own } : {}) }; return JSON.stringify(now) === JSON.stringify(next) ? p : { ...p, brain: { ...p.brain, sign: next } }; }, { quiet: true }); }
   get said_() { return [...new Set(this.clips.get('sing').scene.lines.map(textOf))]; }
   async draw_() {
@@ -78,12 +74,10 @@ export class Clip {
     this.signPart.hidden = scene.look !== 'line'; this.signRow.replaceChildren(...list.map(([id, name]) => { const b = button(name, () => this.sign_(id)); b.role = 'radio'; pressed(b, id === on); b.disabled = this.app.readOnly; return b; })); this.others.value = ''; this.others.disabled = this.asksSign.disabled = this.app.readOnly; this.asksSign.hidden = this.wise.hidden || Boolean(this.mute); this.asksSign.textContent = this.drawing ? 'Claude is drawing. Stop' : 'Ask Claude to draw one for this song';
   }
 
-  /** Sing it, for exactly this stretch; afterwards the clip plays with the voice */
   voice() {
     const { app } = this, { from, to } = this.span; this.live.end(); const i = Math.max(app.project.sections.findLastIndex(s => s.t <= from + 1e-3), 0);
     app.sing.open(i, { from, to, name: 'The clip', shut: made => { app.shell.show('clip'); if (this.week !== app.state.week) return; this.span = { from, to }; this.auto = false; this.store(); this.cut(); this.dress(); this.draw(true); if (!made) return; app.say('Your voice is in the clip'); this.live.play(this.clip, 0); } });
   }
-  // ---- a film of the person's own
   async bring(file) {
     if (!file) return; this.leave(); const turn = this.filming = {}; this.tell('Reading the film.'); try {
       const read = await readFilm(file); if (this.filming !== turn) return; const video = Object.assign(document.createElement('video'), { src: URL.createObjectURL(file), muted: true, playsInline: true, preload: 'auto' }); video.addEventListener('seeked', () => this.draw()); video.addEventListener('loadeddata', () => this.draw(true)); this.film = { ...read, video, x: 0.5, y: 0.5, place: { ...CHEST }, byHand: false, places: new Map(), number: this.films = (this.films || 0) + 1 }; { const own = this.kept_(); if (own) Object.assign(this.film, { place: own, byHand: true }); } this.scenes(); this.dress(); this.draw(true); await this.seek(); await this.free();
@@ -93,7 +87,6 @@ export class Clip {
   tell(text, label, run) { this.filmed.replaceChildren(text, ...label ? [' ', button(label, run)] : []); }
   spot() { return this.film?.places.get(this.placeKey) || null; }
   get placeKey() { return [this.kind, this.span.from, this.span.to, this.first, this.project.bpm].join('|'); }
-  /** where in the film this clip begins: by its sound */
   async seek() {
     const f = this.film, key = this.placeKey, { clip } = this; if (!f || f.places.has(key)) return this.found(); this.tell('Listening for the clip in the film.'); let r; try { const sound = await soundOf(clip.p, clip.len, { loud: false }); r = placeOf(f, sound); if (!r.why && STOPS) { const part = await partIn(f, sound, () => { if (this.film === f) this.tell('Comparing it with the whole song. That takes a moment.'); return this.whole(); }); if (this.film !== f) return; if (part?.other) r = { ...r, sure: 0, other: this.partAt(part.begins, f.secs) }; else if (part && !part.here) r = { ...r, sure: 0 }; } } catch (e) { console.warn(`clip: ${e.stack || e}`); r = { at: 0, sure: 0, whole: false }; } if (this.film !== f) return; if (!f.places.has(key)) f.places.set(key, r.sure >= 1 || r.why ? r : { ...r, at: Math.max(r.at, 0) }); this.found(); this.dress(true); this.draw(true);
   }
@@ -106,22 +99,20 @@ export class Clip {
   takePart(span) { this.drag(span); this.settle(); }
   found() { const r = this.spot(), f = this.film; if (!r) return; if (r.other && !r.by) { const { other } = r; return this.tell(`This film has another part of the song in it: ${this.nameOf(other)}.`, 'Take that part', () => this.takePart(other)); } const len = secondsOf(this.project, this.clip.len), late = Math.max(-r.at, 0), short = Math.max(r.at + len - f.secs, 0); this.tell(r.by ? `Moved by hand: the clip begins at ${r.at.toFixed(2)} s of the film.` : r.why || (r.sure >= 1 ? `Found: the clip begins ${r.at.toFixed(1)} s into the film. The clean sound lies under it.` : 'The clip is not clearly to be heard in this film. Move it until lips and words fit, or film again while the clip plays here, louder.') + (late + short > 0.3 ? ` The film does not cover all of it: for ${(late + short).toFixed(1)} s its picture stands still.` : '')); }
   nudge(secs) { const r = this.spot(); if (!r) return; this.film.places.set(this.placeKey, { ...r, at: r.at + secs, by: true }); this.found(); this.dress(true); this.draw(true); }
-  /** where somebody pulled the words the last time: whoever films the same way again finds them there */
+  /** whoever films the same way again finds the words where they were pulled the last time */
   kept_() { try { const o = JSON.parse(localStorage.getItem(`${KEEP}words`)); return Number.isFinite(o?.x) && Number.isFinite(o?.y) ? within(o) : null; } catch { return null; } }
   wordsTo(place) { this.frameIt({ place: within(place), byHand: true }); try { localStorage.setItem(`${KEEP}words`, JSON.stringify(this.film.place)); } catch { /* for this film, then */ } }
-  /** to where neither a face is nor much goes on; not when somebody has chosen a place */
   async free(again = false) {
-    const f = this.film; if (!f || (f.byHand && !again)) return; if (again) { f.byHand = false; try { localStorage.removeItem(`${KEEP}words`); } catch { /* fine */ } }
+    const f = this.film; if (!f || (f.byHand && !again)) return; if (again) { f.byHand = false; try { localStorage.removeItem(`${KEEP}words`); } catch { /* storage can be blocked */ } }
     let place; try { place = freePlace(await glances(f, this.spot()?.at || 0, secondsOf(this.project, this.clip.len), f)); } catch (e) { console.warn(`clip: ${e.stack || e}`); place = { ...CHEST }; } if (this.film === f && !f.byHand) this.frameIt({ place });
   }
   frameIt(o) { if (!this.film) return; Object.assign(this.film, o); this.scenes(); this.dress(true); this.draw(true); }
-  /** the film's picture for this beat. The film runs by itself and is only put right when it is off by more than an eye notices */
+  /** the film runs by itself and is only put right when it is off by more than an eye notices */
   shot(b) {
     const f = this.film; if (!f) return undefined; const v = f.video, on = this.live.playing, t = Math.min(Math.max((this.spot()?.at || 0) + b * 60 / this.project.bpm, 0), Math.max(f.secs - 0.05, 0)), off = Math.abs(v.currentTime - t); if (off > (on ? 0.12 : 0.02) && !v.seeking) v.currentTime = t + (on ? 0.05 : 0); if (on && v.paused) v.play().catch(() => {}); else if (!on && !v.paused) v.pause(); if (v.readyState < 2) { const c = f.still; return c && { w: c.width, h: c.height, draw: (g, x, y, w, h) => g.drawImage(c, x, y, w, h) }; }   // it jumps back to its start at every round: the last picture instead of a black one
     if (!(performance.now() - f.kept < 250) && v.videoWidth) { f.kept = performance.now(); const c = f.still ||= new OffscreenCanvas(360, Math.round(360 * v.videoHeight / v.videoWidth)); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); } return { w: v.videoWidth, h: v.videoHeight, draw: (g, x, y, w, h) => g.drawImage(v, x, y, w, h) };
   }
 
-  // ---- the pictures
   painted(id, wide) { const x = this.clips.get(id), key = `${id} ${wide}`; if (!x) return null; let f = this.pics.get(key); if (!f) { const k = wide / SIZE[0]; this.pics.set(key, f = painter(x.scene, sprites(x.scene, k), k)); } return f; }
   get beat() { return this.live.clip ? this.live.beat : this.at; }
   draw(all) { if (!this.shown || !this.clip) return; cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => this.frame(all)); }
@@ -134,9 +125,7 @@ export class Clip {
   toggle() { if (!this.clip) return; if (this.live.playing) this.live.pause(); else this.live.play(this.clip, this.live.clip ? this.live.beat : this.at); }
   scrub(x) { const b = Math.min(x * this.clip.len, this.clip.len - 1e-3); if (this.live.clip) this.live.seek(b); else this.at = b; this.draw(); }
 
-  // ---- the file
   called_(kind) { return kindFor(kind, this.worded); }
-  /** what the files are called: a song that has no name yet lends them its first line */
   get base() { const p = this.project; if (nameOf(p)) return this.app.fileName('').slice(0, -1); return nameFor(p, this.clips.get('sing').scene).normalize('NFD').replace(/[^\w ()'-]+/g, '').trim() || 'My hook'; }
   call(title) { title = tidy(title); if (title && title !== this.project.title) this.app.edit('rename the song', p => ({ ...p, title })); }
   id(kind) { let n = this.songs.get(this.project); if (!n) this.songs.set(this.project, n = `s${this.count = (this.count || 0) + 1}`); const x = this.clips.get(kind); return x && [n, kind, this.span.from, this.span.to, this.first, x.scene.look, x.scene.say, this.me, ...(this.film ? [this.film.number, this.film.x, this.film.y, this.film.place.x, this.film.place.y, this.spot()?.at] : [])].join('|'); }
@@ -157,7 +146,7 @@ export class Clip {
   }
   cancel() { this.jobs = this.jobs.filter(j => j === this.now); this.halt?.abort(); }
   async save(f) { if (await this.app.give(f.name, f.data)) { f.saved = true; this.app.brain?.learn?.('clip', { kind: f.kind }); this.dress(); } }
-  /** the picture people see before they press play: the moment the first line is sung to its end, or the one the slider stands on */
+  /** what people see before they press play, so the first line is sung to its end in it */
   async cover(square) {
     const { clip } = this, x = this.clips.get(this.kind), l = x.scene.lines[0], b = this.beat > 0.01 && !this.live.playing ? this.beat : l ? Math.min(l.syl.at(-1).t + l.syl.at(-1).l * 0.85, l.off - 0.02) : Math.min(this.project.bar, clip.len / 2); await fonts();
     const k = square ? 3000 / SIZE[0] : 1, scene = { ...x.scene, names: x.scene.names.filter(n => b >= n.from - 1e-6 && b < n.to), lines: x.scene.lines.filter(m => b >= m.on - 1e-6 && b < m.off), ...(square ? { say: '', title: '' } : {}) }, c = new OffscreenCanvas(SIZE[0] * k, square ? SIZE[0] * k : SIZE[1]), g = c.getContext('2d'), whole = square ? { setTransform: (a, q, r, d, e, f) => g.setTransform(a, q, r, d, e, f - 340 * k) } : null;
@@ -166,14 +155,12 @@ export class Clip {
     const canvas = whole ? new Proxy(g, { get: (o, key) => key === 'setTransform' ? whole.setTransform : typeof o[key] === 'function' ? o[key].bind(o) : o[key], set: (o, key, v) => { o[key] = v; return true; } }) : g; painter(scene, sprites(scene, k), k)(canvas, b, { still: true, shot: this.shot(b) }); const blob = await c.convertToBlob({ type: 'image/png' }); return this.app.give(`${this.base}, cover${square ? ' square' : ''}.png`, new Uint8Array(await blob.arrayBuffer()));
   }
 
-  // ---- the words around it
   async think() {
     if (this.thinking) return void this.thinking.abort(); const stop = this.thinking = new AbortController(), p = this.project; this.dress(true);
     try { const r = answer(await ask(question(p, this.clips.get(this.kind).scene), { json: true, signal: stop.signal })); if (this.week !== this.app.state.week) return; if (r) { this.ideas = r; this.write(r.lines[0]); } else this.app.say('Claude had no usable answer. Try it again.'); } catch (e) { if (!(e instanceof AskError) || !e.stopped) this.app.say(e.message); if (e.gone) this.mute = true; } finally { this.thinking = null; this.dress(true); }
   }
   async copy() { try { await navigator.clipboard.writeText(this.post.textContent); this.app.say('Copied. Paste it under the video.'); } catch { getSelection().selectAllChildren(this.post); this.app.say('The browser did not let the page copy. The text is marked: copy it by hand.'); } }
 
-  // ---- the panel
   build() {
     const h = this.host, d = Math.min(devicePixelRatio || 1, 2), canvas = (w, cls) => { const c = el('canvas', cls); c.width = Math.round(w * d); c.height = Math.round(w * d / 9 * 16); return c; }; h.replaceChildren(); this.lead = el('p', '', 'The hook as a vertical video to post.'); this.empty = el('p', 'dim'); this.empty.hidden = true;
     this.big = canvas(232, 'clip-big'); this.big.setAttribute('role', 'img'); this.g = this.big.getContext('2d', { alpha: false }); this.small = KINDS.map(() => canvas(62, '')); this.smallG = this.small.map(c => c.getContext('2d', { alpha: false }));

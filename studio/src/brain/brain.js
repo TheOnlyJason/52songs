@@ -42,11 +42,10 @@ export class Brain {
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
-  /** Hears the song as it is, so that a change to it is judged sooner. A phone and a browser that cannot listen are left alone. */
+  /** Hears the song ahead of a change, so that the change is judged sooner */
   prime(about, signal) { const p = this.app.project; if (!p || matchMedia('(pointer: coarse) and (hover: none)').matches) return Promise.resolve(false); return bring('audition/index.js').then(m => m.prime(p, { about, signal })).then(() => true, () => false); }
   /** What Claude should know about its own change before it speaks: README of src/audition, "For Claude". Empty where nobody can listen. */
   async weighed(before, after, { wish, signal } = {}) { try { const { audition, forAnswer } = await bring('audition/index.js'); return forAnswer(await audition(before, after, { notes: this.notes, wish, repair: false, signal })); } catch { return []; } }
-  /** The song before and the change, heard and compared before the person hears it: src/audition/README.md. */
   async audition(before, after, more = {}) { const { audition } = await bring('audition/index.js'); return audition(before, after, { notes: this.notes, ...more }); }
   /** Worked out only when it is asked for: a second or less, but too long for every redraw. */
   mend(item, p = this.app.project) { return mend(p, item); }

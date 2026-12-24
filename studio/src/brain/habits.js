@@ -10,7 +10,7 @@ export function mended(d) {
   return { v: 1, log: trim(log), off, own, songs: mendedSongs(d.songs), ...(plain(d.cut) ? { cut: Object.fromEntries(Object.entries(d.cut).filter(([, t]) => num(t))) } : {}) };
 }
 const trim = log => { const n = new Map(), out = []; for (let i = log.length - 1; i >= 0 && out.length < ALL; i--) { const k = (n.get(log[i].e) || 0) + 1; n.set(log[i].e, k); if (k <= EACH) out.push(log[i]); } return out.reverse(); };
-/** `only`: an event with the same value of this field takes the place of the one before: a song counts once, however often it is opened */
+/** `only`: a song counts once, however often it is opened */
 /** later than everything that is there, also when the clock of another device is ahead */
 const after = (d, at) => Math.max(at, (d.log.at(-1)?.at || 0) + 1, ...Object.values(d.songs || {}).map(r => r.at + 1), ...Object.values(d.cut || {}).map(t => t + 1));
 export function noted(d, event, data, { at = Date.now(), only } = {}) { at = after(d, at); const x = { ...small(data), e: String(event).slice(0, 24), at, id: `${at.toString(36)}${(serial++).toString(36)}${Math.random().toString(36).slice(2, 6)}` }; return { ...d, log: trim([...d.log.filter(o => !(only && o.e === x.e && o[only] === x[only])), x]) }; }

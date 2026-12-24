@@ -19,7 +19,6 @@ const place = v => Math.sqrt(clamp(v, 0, TOP) / TOP), value = x => round(TOP * c
 const TABS = [['fx', 'Effects'], ['tone', 'Equalizer'], ['comp', 'Compressor'], ['duck', 'Make room']];
 
 let typing = null;
-/** a small field in the place of a value: Enter or a click elsewhere takes what was typed, Escape leaves it */
 export function typeOver(out, put, start = out.textContent) {
   typing?.(); const box = out.parentElement, was = start; const i = el('input', 'typ'), back = document.activeElement; i.type = 'text'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Type a value'); i.value = start; i.style.cssText = `left:${out.offsetLeft - 4}px;top:${out.offsetTop + out.offsetHeight / 2 - 15}px;width:${out.offsetWidth + 8}px`; let done = false;
   const end = (take, by) => { if (done) return; done = true; typing = null; removeEventListener('pointerdown', away, true); const now = i.value; i.remove(); if (by) back?.focus?.({ preventScroll: true }); if (take && now !== was) put(now); }, away = e => { if (e.target !== i) end(true); };
@@ -61,10 +60,9 @@ export class Mixer extends Board {
     app.edit(label, fn, merge ? { merge: `mixer ${merge}` } : undefined);
   }
   name(id) { return id === MIX ? 'Whole mix' : (this.app.index.tracks.get(id) || groupOf(this.p, id))?.name ?? ''; }
-  lot(id) { return id !== MIX && !this.app.index.tracks.has(id); }   // a group
+  lot(id) { return id !== MIX && !this.app.index.tracks.has(id); }
   choose(id, seek) { if (this.held !== null) return; if (this.id !== id) { typing?.(); this.whole(); this.id = id; this.open = null; this.body.scrollTop = 0; if (this.was) this.app.player.look(id); if (this.shown) this.draw(); } if (seek && this.shown) this.strips.get(id)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 
-  /** the channels that are meant by what is done to this one: itself, or all chosen ones if it is among them */
   chosen(id = this.id) { return this.many.size > 1 && this.many.has(id) ? this.p.tracks.map(t => t.id).filter(k => this.many.has(k)) : [id]; }
   called(ids) { return listed(ids.map(id => this.name(id))); }
   only() { this.picking = false; this.many.clear(); if (this.shown) this.draw(); }
@@ -73,7 +71,6 @@ export class Mixer extends Board {
     if (range && from !== MIX) { const [a, b] = [l.indexOf(from), l.indexOf(id)].sort((x, y) => x - y); for (const k of l.slice(a, b + 1)) this.many.add(k); } else if (this.many.has(id) && this.many.size > 1) this.many.delete(id); else this.many.add(id);
     const to = this.many.has(id) ? id : [...this.many].at(-1); if (range ? from === MIX : to !== from) this.choose(to); this.draw(); this.app.announce?.(this.many.size > 1 ? `${this.many.size} channels chosen: ${this.called(this.chosen())}` : this.name(this.id));
   }
-  /** a press on a channel. True: it only chose */
   press(id, e) {
     const name = e.target.closest('.nm'), bare = !e.target.closest('.ms, .pan, .fd, .db, .typ'); if (bare && (e.shiftKey || e.ctrlKey || e.metaKey || (this.picking && name))) { this.pick(id, e.shiftKey); return true; }
     if (this.many.size && (name || !this.many.has(id))) this.only(); this.choose(id); return false;
@@ -100,7 +97,7 @@ export class Mixer extends Board {
     const quiet = id !== MIX && (c.mute || (!c.solo && this.p.tracks.some(t => t.solo))); s.el.classList.toggle('quiet', Boolean(quiet));
   }
   flip(id, k) { this.choose(id); const t = F.channelOf(this.p, id), lot = this.lot(id) && membersOf(this.p, id), on = lot ? !lot.every(m => m[k]) : !t[k], ids = lot ? lot.map(m => m.id) : this.chosen(id); this.edit(`${on ? '' : 'end '}${k} ${this.called(ids)}`, p => ids.reduce((q, i) => F.setChannel(q, i, { [k]: on || undefined }), p)); }
-  /** same: every chosen channel gets this level. Otherwise they keep their distance; `from`: their levels when the pull began, so that they come back up from silence as they were */
+  /** from: the levels when the pull began, so that several channels come back up from silence as they were */
   volume(id, v, merge = `vol ${id}`, { same = false, from = null } = {}) {
     this.choose(id); v = round(clamp(v, 0, TOP)); const ids = this.chosen(id), was = k => from?.get(k) ?? F.channelOf(this.p, k).vol ?? 1, by = Math.min(was(id) > 0 ? v / was(id) : 1, TOP / Math.max(...ids.map(was), 1e-6)), to = new Map(ids.map(k => [k, same || ids.length < 2 || !was(id) && k === id ? v : round(clamp(was(k) * by, 0, TOP))]));
     if (ids.length > 1) this.together = { key: ids.join(), from: new Map(ids.map(k => [k, was(k)])), at: same || !v ? -60 : 0, to }; if (ids.length > 1 && (same ? v : v && was(id))) this.together = null;
@@ -113,7 +110,7 @@ export class Mixer extends Board {
     else if (/^[ms]$/i.test(k)) { if (id !== MIX && !e.repeat) this.flip(id, k.toLowerCase() === 'm' ? 'mute' : 'solo'); } else return /^(Delete|Backspace|Enter|[nqp])$/i.test(k); return true;
   }
   typedVolume(id, t) { const v = /∞|inf/i.test(t) ? 0 : F.typed({ lo: -60, hi: 20 * Math.log10(TOP) }, t); if (v !== null) this.volume(id, v === 0 && /∞|inf/i.test(t) ? 0 : 10 ** (v / 20), null, { same: true }); }
-  /** up or down by some dB. Several channels keep their distances, also at the top and up again from silence: `together` remembers the levels they are counted from */
+  /** several channels keep their distances, also at the top and up again from silence: `together` remembers the levels they are counted from */
   nudge(id, by) {
     const ids = this.chosen(id), vol = k => F.channelOf(this.p, k).vol ?? 1; if (ids.length < 2) return this.nudgeOne(id, by); this.choose(id); let t = this.together; if (!t || t.key !== ids.join() || ids.some(k => vol(k) !== t.to.get(k))) t = { key: ids.join(), from: new Map(ids.map(k => [k, vol(k) || (by > 0 ? 0.01 : 0)])), at: 0 };
     const at = clamp(t.at + by, -60, 20 * Math.log10(TOP / Math.max(...t.from.values(), 1e-6))), to = new Map(ids.map(k => [k, at <= -60 ? 0 : round(t.from.get(k) * 10 ** (at / 20))])); this.together = { ...t, at, to }; this.edit('volume', p => ids.reduce((q, k) => F.setChannel(q, k, { vol: to.get(k) === 1 ? undefined : to.get(k) }), p), `vol ${id}`);
@@ -147,7 +144,6 @@ export class Mixer extends Board {
     }
   }
 
-  /** the levels in words, on the first page */
   tell() {
     const line = this.nowLine; if (!line?.isConnected) return; const l = this.levels.get(this.id), pl = this.app.player, on = pl.playing, show = d => d <= FLOOR + 0.05 ? 'silent' : F.signedDb(d, false), top = l?.top ? F.signedDb(dbOf(l.top), false) : null;
     const words = [top || on ? `${on ? `Now ${show(Math.max(l?.l ?? FLOOR, l?.r ?? FLOOR))}, highest so far ${top || 'nothing yet'}` : `Highest ${top}`}.` : 'Press Play to see how loud it is.']; if (this.id === MIX && (top || on)) words.push(limiter(this.takes || 0, this.taken || 0, on, finished(this.p))); const text = words.join(' '); if (line.textContent !== text) line.textContent = text;
@@ -216,7 +212,6 @@ export class Mixer extends Board {
     return { el: box, show: now => { box.classList.toggle('off', Boolean(now.off)); led.setAttribute('aria-pressed', String(!now.off)); led.setAttribute('aria-label', `${name.textContent} on`); for (const [n, r] of rows) { const v = now.a[n.k] ?? e.a[n.k]; r.show(n.beats || n.choices ? v : F.share(n, v), F.reading(n, v, this.p)); } } };
   }
 }
-/** what the limiters of the whole mix take away, for somebody who does not know the word */
 export const limiter = (now, most, on = true, finished = false) => finished && most >= 0.1 ? `The finish holds back the loudest moments${on ? `, now by ${now.toFixed(1)} dB` : ''}, at most by ${most.toFixed(1)} dB. That is how the song gets its loudness.` : most < 0.1 ? 'Everything fits: the limiter at the end has nothing to do.' : `The limiter holds back the loudest moments, ${on ? `now by ${now.toFixed(1)} dB, ` : ''}at most by ${most.toFixed(1)} dB. ${most < 3 ? 'That little is usual.' : most < 6 ? 'That is a lot, the hits lose their punch.' : 'That is too much: turn the whole mix or its limiter down.'}`;
 const together = (l, now) => { const on = l.filter(m => m && now - m.t < 160); return on.length ? { l: Math.hypot(...on.map(m => m.l)), r: Math.hypot(...on.map(m => m.r)), t: Math.max(...on.map(m => m.t)) } : null; };   // about as loud: such a group has no sound of its own to measure
 const mixRoom = (p, id) => id === MIX && roomed(p), slots = c => c?.rack || [], WORDS = { lpf: 'low-pass filter', hpf: 'high-pass filter', rlpf: 'low-pass filter', rhpf: 'high-pass filter', gverb: 'reverb', bpf: 'band filter', eq: 'equalizer', band_eq: 'equalizer', level: 'level', normaliser: 'levelling', krush: 'crusher', ping_pong: 'side-to-side delay', ixi_techno: 'filter sweep', tanh: 'saturation', panslicer: 'side-to-side gate', slicer: 'gate', pan: 'balance' };

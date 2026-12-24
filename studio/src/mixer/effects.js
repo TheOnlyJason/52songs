@@ -26,7 +26,7 @@ export const EFFECTS = [
   { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
   { id: 'final', name: 'Final limiter', fx: 'studio_end', whole: true, about: 'Always the very last of the whole mix, wherever it stands here', a: { push: 4, top: -1.5 }, knobs: [{ k: 'push', name: 'Push', lo: -12, hi: 20, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -12, hi: -0.5, unit: 'dB' }] },
 ];
-/** a number as people type it ("-4.5", "1.2k", "180 Hz", "30 % darker"), within the range of the knob; null: not a number */
+/** people type "-4.5", "1.2k", "180 Hz" or "30 % darker" */
 export function typed(n, text) {
   const s = String(text).replace(/[−–]/g, '-').replace(',', '.'), m = /-?\d*\.?\d+/.exec(s); if (!m) return null; let v = +m[0]; const lo = Math.min(n.lo, n.hi), hi = Math.max(n.lo, n.hi);
   if (n.unit === '%') return valueAt(n, v / 100); if (n.unit === '±') v = v / 100 * (/dark|narrow/.test(s) ? -1 : 1); else if (n.unit === 'out') v += 10.46; else if (n.unit === 's') v /= 1000; else if (n.unit === 'Hz' && /\dk|\d k/i.test(s)) v *= 1000; return clamp(v, lo, hi);
@@ -70,20 +70,16 @@ export function addEffect(p, id, e, a = {}) {
   const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
   const q = { ...p, scale: { ...p.scale, [`fx_${e.fx}`]: e.scale || [] } }; return [setRack(q, id, l => [...l, { i, fx: e.fx, a: now }]), i];
 }
-/** the room all instruments can share: they send into it behind their channel, it plays into the whole mix */
 export const ROOM = { size: 0.55, dark: 0.4, pre: 0.02 };
 // Sonic Pi's own effects mix fully unless told otherwise, its reverbs at 0.4
 const fully = u => /^g?verb|reverb$/.test(u.fx) ? 0.4 : 1, builtList = (p, id) => (id === MIX ? p.master : channelOf(p, id)?.fx) || [];
-/** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song, parts: some of it is} */
+/** timed: heard only at some places of the song; parts: some of it is */
 export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true, parts: false }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); o.parts ||= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
 export const mixOf = u => u.a.mix ?? fully(u);
 export function turnedBuilt(list, fx, v) { const now = Math.max(0, ...list.filter(u => u.fx === fx).map(mixOf)); return list.map(u => u.fx === fx ? { ...u, a: { ...u.a, mix: M3(clamp(now > 0.001 ? mixOf(u) * v / now : v, 0, 1)) } } : u); }
 export function setBuilt(p, id, fx, v) { const l = turnedBuilt(builtList(p, id), fx, v); return id === MIX ? { ...p, master: l } : setChannel(p, id, { fx: l }); }
-/** without equalizer, compressor, effects and "make room"; the whole mix: all channels */
 export const plain = (p, id) => { const off = (q, k) => still(setChannel(bareChannel(q, k), k, { duck: undefined, send: undefined }), k, x => x === 'send'); return id === MIX ? [...p.tracks, ...p.groups || []].reduce((q, t) => off(q, t.id), bareChannel(p, MIX)) : off(p, id); };
-/** equalizer, compressor and effects away, with all that moved them */
 export const bareChannel = (p, id) => still(setChannel(p, id, { strip: undefined, rack: undefined }), id, k => /^(eq|comp|drive|fx\d+)(\.|$)/.test(k));
-/** how much of a channel goes into the room that all share, 0..1 */
 export const setSend = (p, id, v) => { const q = setChannel(p, id, { send: v > 0.004 ? M3(Math.min(v, 1)) : undefined }); return v > 0.004 ? withRoom(q) : q; };
 export const setRoom = (p, patch) => setChannel(p, MIX, { room: { ...p.mix?.room, ...patch } });
 export const settingsOf = (p, id) => { const { strip, rack } = channelOf(p, id) || {}; return { strip, rack }; };

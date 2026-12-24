@@ -1,4 +1,4 @@
-// Small answers to what somebody does: what has just landed or changed lights up once, and the names of the instruments move with what they play.
+// Small answers to what somebody does: what has just landed or changed lights up once.
 const LAST = 320, MANY = 40, still = matchMedia('(prefers-reduced-motion: reduce)');
 const ring = (g, x, y, w, h, k, color) => { const out = 1 - (1 - k) ** 3, d = 5 * out; g.globalAlpha = (1 - k) * 0.9; g.strokeStyle = color; g.lineWidth = 2.5 * (1 - k) + 0.5; g.beginPath(); g.roundRect(x - d, y - d, w + 2 * d, h + 2 * d, 4 + d); g.stroke(); g.globalAlpha = (1 - out) * 0.45; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, y, w, h, 4); g.fill(); g.globalAlpha = 1; };
 

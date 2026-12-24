@@ -21,7 +21,6 @@ test('playback that comes in on a held note knows how the note began', () => {
   const c = compile(one, { from: 141, chase: true }), late = c.notes.filter(n => n.was); assert.ok(late.length > 0); for (const n of late) { assert.ok(n.was.t < 141 && n.t === 141); assert.ok(compile(one).notes.some(o => o.track === n.track && Math.abs(o.t - n.was.t) < 1e-6 && JSON.stringify(o.layers) === JSON.stringify(n.was.layers))); }
 });
 
-// ---------------------------------------------------------------- effects and the operation
 const F = await import('../../src/mixer/effects.js'), { effect } = await import('../../src/mixer/op.js'), ops = await import('../../src/ops.js'); ops.register('effect', effect, ''); const twelve = load('12');
 test('every effect: usual settings and both ends of every knob make a project that is accepted, and find their way back', () => {
   for (const p of [one, twelve]) for (const e of F.EFFECTS) for (const id of e.whole ? [F.MIX] : [p.tracks[0].id, F.MIX]) { let [q, i] = F.addEffect(p, id, e); M.checked(q); assert.equal(F.effectOf(F.slotsOf(q, id)[0]), e, e.id);

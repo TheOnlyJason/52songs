@@ -48,7 +48,7 @@ export function fit(form, seconds, M, p) {
 // what sounds while the tune rests is its answer and belongs to it from the first hook on
 const answers = (M, t) => { const tune = M.of('melody').flatMap(k => k.notes), alone = t.notes.filter(m => !tune.some(k => k.t < m.t + 0.05 && k.t + k.l > m.t + 0.05)).length; return alone > t.notes.length / 2; };
 const sparseKit = (M, drums) => { const n = kind => drums.reduce((s, t) => s + (t.kit ? t.notes.filter(m => t.kit.part[t.track.voices[m.x]?.row ?? 0] === kind).length : 0), 0) / M.bars; return n('kick') <= 1.6 && n('snare') <= 1.1; };
-// how a song leaves: with the beginning of the tune, with its last line, without it, or with the second voice
+// 0: the beginning of the tune, 1: its last line, 2: a farewell, 3: a farewell with the second voice
 const outroOf = M => { const way = Math.floor(seedOf(M) / 7) % 4; return way < 2 && M.p.patterns.some(q => /\blast\b/.test(q.part || '')) ? way + 2 : way; };
 function cast(M, form, s, list, i) {
   const kind = s.kind, play = new Map(), put = (l, ...ways) => { for (const t of [l].flat()) if (t) play.set(t.id, ways.filter(Boolean)); }, same = list.filter(k => k.kind === kind), nth = same.indexOf(s), last = nth === same.length - 1, next = list[i + 1], club = form.id === 'club' || form.id === 'festival', calm = form.id === 'ballad' || form.id === 'loop';
@@ -203,7 +203,7 @@ function section(p, given, f, s, list, i) {
 }
 export function recast(p, plan_, i) { const M = read(p, plan_.sections[i].take || plan_.take), f = formOf(plan_.form), list = plan_.sections.map(s => ({ ...s, ...(plan_.voice ? { voice: plan_.voice, ...(plan_.voice === 'verse' && s.kind === 'verse' ? { carries: true } : {}) } : {}) })); return section(p, M, f, list[i], list, i); }
 export const secondsOf = (p, plan_) => plan_.sections.reduce((s, k) => s + k.bars, 0) * p.bar * 60 / p.bpm;
-/** The seconds to ask for so that a song of `secs` really gets longer (d 1) or shorter (d -1), or null. Sections go by whole rounds, so the next wish may change nothing; `length(wish)` says what would come out. */
+/** Sections go by whole rounds, so the next wish (d 1 longer, -1 shorter) may change nothing: `length(wish)` says what would come out */
 export function nextLength(secs, d, length) {
   const by = secs < 75 ? 5 : 15; for (let k = 1, wish = Math.round(secs / by) * by; k < 15; k++) { wish += d * by; if (wish < 10 || wish > 420) break; if (d * (length(wish) - secs) > 1) return wish; } return null;
 }

@@ -30,12 +30,10 @@ export function parts(p, { drums = false, only = null } = {}) {
   for (const t of list) if (t.of === 'apart' && list.some(o => o.track !== t.track && o.name === t.name)) t.file = `${t.kit} ${t.name}`; if (only) list = list.filter(t => t.track === only.track && (t.row === undefined || t.row === only.row));
   if (!only && heardOf(p).some(t => t.send > 0 && t.vol !== 0)) list.push({ id: SHARED, name: 'Shared reverb', of: 'song' }); return { list, apart, exact };
 }
-/** only these instruments, and those whose hits move them */
 function bare(p, ids) {
   const own = new Set(ids), keep = new Set(ids), pats = index(p).pats; for (const t of [...p.tracks.filter(t => own.has(t.id)), ...(p.groups || []).filter(g => p.tracks.some(t => own.has(t.id) && t.group === g.id))]) for (const m of [t.duck && { of: t.duck.by, also: t.duck.also }, ...Object.values(t.moves || {})]) if (m) for (const id of [m.of, ...m.also || []]) if (id) keep.add(id);
   return { ...p, clips: p.clips.filter(c => keep.has(pats.get(c.p).track)) };
 }
-/** what a zip with `count` files will take, in bytes */
 export const sizeOf = (p, count, bits) => (lengthOf(p) * 60 / p.bpm + 2) * 44100 * bits / 4 * count;
 const plainName = (n, or) => n.replace(/[^\p{L}\p{N} ()'#-]+/gu, ' ').trim() || or;
 export const tagOf = (p, title) => `${title} - ${Math.round(p.bpm * 100) / 100} BPM - ${plainName(p.key, 'C major')}`;

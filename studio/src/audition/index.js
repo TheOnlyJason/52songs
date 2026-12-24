@@ -15,13 +15,12 @@ function ask(what, more, give = []) {
 }
 const buffers = parts => [...(parts.mix ? parts.mix : []), ...Object.values(parts.tracks).flat()].map(x => x.buffer);
 
-/** Several stretches of a song with these instruments apart, in one go where that is possible. */
 async function play(render, p, list, { tracks, aside = [], signal }) {
   const one = list.length > 1 && joined(p, list), opts = { tracks, aside, tail: 0, signal }; if (!one) return Promise.all(list.map(s => render(p, { ...opts, from: s.from, to: s.to })));
   const h = await render(one.project, { ...opts, from: 0, to: one.places.at(-1).to }), at = b => Math.round(b * 60 / p.bpm * h.rate); return one.places.map(({ from, to }) => { const cut = x => x.slice(at(from), at(to)); return { rate: h.rate, mix: h.mix.map(cut), tracks: Object.fromEntries(Object.entries(h.tracks).map(([id, c]) => [id, c.map(cut)])) }; });
 }
 const nameOf = (p, s) => `${markOf(p)} ${s.from} ${s.to}`;
-/** These stretches of a song, heard and remembered. What is known is not played again. keep: with their sound, because others will be compared with them. */
+/** keep: with their sound, because others will be compared with them. */
 async function known(render, p, list, signal, keep = false) {
   const names = list.map(s => nameOf(p, s)), settled = names.filter(n => ready.get(n)?.done); if (settled.length) for (const n of await ask('missing', { ids: settled, keep })) ready.delete(n);
   const need = list.filter((s, k) => !ready.has(names[k]) || keep && !ready.get(names[k]).keep);
@@ -37,10 +36,7 @@ const engine = async render => { if (!STOPS && !render) throw new DOMException('
 /** While the person writes or Claude thinks: hears the song as it is, so that only what is new has to be heard afterwards. about: {from, to} in beats, the bars the wish is about. */
 export async function prime(project, { about, signal, render } = {}) { const l = stand(project, about); if (l.length) await known(await engine(render), project, l, signal, true); }
 
-/**
- * Hears a change before the person does. README.md has the answer in full; null when nothing that sounds is different.
- * wish: what was asked for, in the person's words. answered: Claude made the change and has heard it.
- */
+/** Hears a change before the person does. README.md has the answer in full. */
 export async function audition(before, after, { wish = '', notes = [], repair = true, answered = false, signal, render } = {}) {
   const t0 = performance.now(), what = scope(before, after); if (!what) return null; render = await engine(render); let quit; const gone = signal && new Promise((_, no) => { quit = () => no(new DOMException('cancelled', 'AbortError')); if (signal.aborted) quit(); signal.addEventListener('abort', quit, { once: true }); }); gone?.catch(() => {});
   const listen = async () => {
@@ -59,14 +55,12 @@ export function question({ done, steps, where }, from) {
   return { id: 'repairs', text: `${say}. ${known}?`, label: done.map(d => d.title).join('; '), project: steps.at(-1), from, done, bars: where.bars };
 }
 
-/** What Claude has to know of all this. off: repairs that were switched off; taken: whether the offer was pressed; late: the repairs were only offered. */
 export function report(r, { off = new Set(), taken = false, late = false } = {}) {
   if (r.silent) return `Nothing plays in ${r.where.name} now.`; const on = r.done.filter((_, j) => !off.has(j)), out = r.done.filter((_, j) => off.has(j)), list = l => l.map(d => `${d.title} (${d.for})`).join('; '), said = [`After this change the page listened to ${r.where.name}, bars ${r.where.bars.join('-')}.`];
   const did = on.length && (!late || taken); said.push(did ? `${late ? 'The person let it put right' : 'By itself it put right'}: ${list(on)}.` : 'It changed nothing by itself.'); if (late && on.length && !taken) said.push(`It only offered, and the person has not taken it: ${list(on)}.`); if (out.length) said.push(`Switched off again by the person: ${out.map(d => d.title).join('; ')}.`);
   if (r.offer && !late) said.push(`${taken ? 'It offered, and the person took it' : 'It only offered, and the song does not have it'}: ${r.offer.text}`); if (r.left.length) said.push(`Measured, not changed: ${r.left.slice(0, 4).map(x => x.text).join('; ')}.`); said.push('It never touches instruments that the change did not touch.'); return said.join(' ');
 }
 
-/** said: one line for the person. closing: something measured to end an answer with. forClaude: what the page did, what it only offered, what it measured. */
 export function told(r) {
   const n = r.done.length, name = r.where.name, forClaude = report(r); if (r.silent) return { said: `Nothing plays in ${name} now.`, closing: `Nothing plays in ${name} now.`, forClaude };
   const { lift } = r.numbers, d = r.numbers.now.loud - r.numbers.before.loud, said = `Checked in ${name}: ${n ? `${n} thing${n > 1 ? 's' : ''} put right (${r.done.map(x => x.title).join('; ')})` : r.left.length ? 'nothing changed by itself' : r.where.isNew ? 'nothing is wrong' : 'nothing got worse'}.`;

@@ -10,13 +10,9 @@ import { bring } from '../arrive.js';
 const EPS = 1e-3, GOOD = 0.6, pc = n => ((Math.round(n) % 12) + 12) % 12, VOICE = { len: 1, layers: [{ y: 'beep', m: 's', amp: 1, a: { sustain: 1 } }] };
 
 const sungOver = (line, from, to) => line.map(m => ({ n: m.n, l: Math.min(m.t + m.l, to) - Math.max(m.t, from) })).filter(m => m.l > 0.05);
-/** 0..1: how much of what is sung in a bar belongs to a chord; null: nothing is sung there */
 function fitting(line, chord, from, to) { const l = sungOver(line, from, to), all = l.reduce((a, m) => a + m.l, 0); return !all ? null : !chord ? 0 : l.reduce((a, m) => a + ((chord.full || chord.pcs).has(pc(m.n)) ? m.l : 0), 0) / all; }
 
-/**
- * New chords under a sung line [{t, l, n}] (beats of the song): {project, text, from}, or {project: null, said}.
- * Bars whose chord fits stay as they are: somebody chose them.
- */
+/** line: [{t, l, n}] in beats of the song. Bars whose chord fits stay as they are: somebody chose them */
 export function chordsUnder(p, line) {
   if (line.length < 3) return { project: null, said: 'There is too little to hear for finding chords' }; const { bar } = p, from = Math.floor(Math.min(...line.map(m => m.t)) / bar + EPS) * bar, to = Math.ceil(Math.max(...line.map(m => m.t + m.l)) / bar - 0.1) * bar, count = Math.max(Math.round((to - from) / bar), 1), S = { t: from, len: count * bar };
   const [empty, id] = addTrack({ ...p, tracks: [], patterns: [], clips: [] }, { name: 'Sung', role: 'vocal', kind: 'notes', voices: [VOICE] }), under = q => prepare(lay(q, id, line.map(m => ({ ...m, t: m.t - from })), from, S.len, 'Sung')[0]); let alone = under(empty); const other = keyFor(alone); if (other) alone = { ...alone, key: other };
@@ -36,7 +32,6 @@ export function sungIn(p, { ids = [], of }) {
   if (chosen.length) return { clips: chosen.slice(0, 1) }; if (of === 'melody' && tune) return { tune }; if (voices.length) { const own = voices.filter(c => /vocal|backing/.test(track(c).role)), last = track((own.length ? own : voices).at(-1)); return { clips: voices.filter(c => track(c).id === last.id) }; } return tune ? { tune } : null;
 }
 
-/** listens to what was sung and proposes chords for it; resolves with what to tell the person */
 export async function fitChords(app, { ids, of }) {
   const p = app.project, week = app.state.week, sung = sungIn(p, { ids, of }); if (!sung) return 'There is nothing sung in this song yet. Record your voice, then say it again.'; let line = [];
   if (sung.tune) line = sounding(p, sung.tune.id).map(h => ({ t: h.t, l: h.m.l, n: h.n })); else {

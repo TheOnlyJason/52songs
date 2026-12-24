@@ -13,7 +13,6 @@ const OWN = 'My words, ';
 export const KINDS = { verse: 'Verse', pre: 'Pre-Chorus', hook: 'Chorus', bridge: 'Bridge', other: 'Part' };
 const HEADS = [['pre', /^pre ?(?:chorus|hook)$|^pre$|^build$/], ['hook', /^(?:chorus|hook|refrain|drop)$/], ['verse', /^(?:verse|vers|strophe|part|rap)$/], ['bridge', /^(?:bridge|middle ?(?:8|eight)|c part)$/], ['other', /^(?:intro|outro|ending|end|tag|coda|interlude|break)$/]];
 const NTH = 'one|two|three|four|five|six|i{1,3}|iv|vi?', FIRST = '\\d(?:st|nd|rd|th)|first|second|third|last|final';
-/** a line that only says which part begins: {kind, name}, or null */
 function headOf(row) {
   const marked = /^\s*[[(#*]/.test(row) || /:\s*$/.test(row), own = plain(marked ? row.replace(/:.*/, '') : row), bare = own.replace(/\s*\(?(?:x ?\d+|\d+ ?x|\d+ times|twice)\)?$/, '').replace(new RegExp(`\\s*(?:\\d+|(?<=\\s)(?:${NTH}))$`), '').replace(new RegExp(`^(?:${FIRST}) `), ''), m = HEADS.find(([, re]) => re.test(bare)); if (m) return { kind: m[0], name: m[0] === 'other' ? bare[0].toUpperCase() + bare.slice(1) : '' }; return marked && /^\s*[[(].*[\])]\s*$/.test(row) && aside(row) ? { skip: true } : null;
 }
@@ -38,13 +37,12 @@ export function read(text) {
   }
   const rest = l.filter(p => !p.kind), last = rest.length > 2 && l.at(-1) !== rest.at(-1) ? rest.at(-1) : null; for (const p of rest) p.kind = p === last ? 'bridge' : 'verse'; return { title, skipped, parts: named(l.map(({ kind, name, lines }) => ({ kind, name: name || '', lines }))) };
 }
-/** the parts with their names: Verse 1, Verse 2, Chorus */
 export function named(parts) { const many = k => parts.filter(p => p.kind === k).length, n = {}; return parts.map(p => { n[p.kind] = (n[p.kind] || 0) + 1; return { ...p, name: p.kind === 'other' && p.name ? p.name : `${KINDS[p.kind]}${many(p.kind) > 1 ? ` ${n[p.kind]}` : ''}` }; }); }
-/** the order in which it is sung: a chorus that was written down once comes after every verse */
+/** a chorus that was written down once comes after every verse */
 export function order(parts) { const hooks = parts.filter(p => p.kind === 'hook'), verses = parts.filter(p => p.kind === 'verse'); if (hooks.length !== 1 || verses.length < 2) return named(parts); const h = parts.indexOf(hooks[0]), out = []; parts.forEach((p, i) => { out.push(p); if (i > h && (p.kind === 'verse' || p.kind === 'bridge') && !(parts[i + 1]?.kind === 'pre')) out.push({ ...hooks[0] }); else if (i > h && p.kind === 'pre') out.push({ ...hooks[0] }); }); return named(out); }
 
 const RANGE = { verse: [57, 72, 64], other: [57, 72, 65], pre: [60, 74, 66], bridge: [60, 76, 68], hook: [62, 76, 69] }, WAY = { verse: 0, other: 0, pre: 2, bridge: 1, hook: 2 };   // A3 to E5; the title may reach G5
-/** the bars that one line of a part takes: enough to sing the longest one without haste, and to breathe */
+/** enough to sing the longest line without haste, and to breathe */
 export function room(p, lines) { const spb = 60 / p.bpm, most = Math.max(...lines.map(l => spoken(l).length)), need = most * 0.27 + 1.05; let bars = p.bar * spb >= 4.6 ? 0.5 : 1; while (bars * p.bar * spb < need) bars *= 2; return bars; }
 /** one try at a tune for the lines of a part, a note for each syllable: the second pair of lines is sung like the first, a line that begins with the same words begins with the same figure, questions stay open and answers come home, and the title has the one highest note */
 function attempt(q, id, part, S, seed, up = 0) {
@@ -88,9 +86,9 @@ function tuneOf(q, id, part, S, seed, nth = 0) {
 }
 
 const barsOf = (p, part) => Math.max(Math.ceil(part.lines.length * room(p, part.lines) / 4 - 1e-6) * 4, 4), edge = p => p.bar * 60 / p.bpm > 3.2 ? 2 : 4;
-/** how long that song will be, in seconds, without building it */
+/** in seconds, without building the song */
 export function lasts(parts, style) { const p = styled({ style, title: 'x', week: 'x', ...(styleOf(style).bpm ? { bpm: styleOf(style).bpm } : {}) }); return parts.length ? (parts.reduce((n, x) => n + barsOf(p, x), 0) + 2 * edge(p)) * p.bar * 60 / p.bpm : 0; }
-/** a song around these words: the band of a style in as many bars as the words need, and a tune cut to them. parts: as `order` gives them */
+/** parts: as `order` gives them */
 export function songFrom(parts, { style = 'pop', title = 'My song', week, seed = 1, nth = 0, own = null } = {}) {
   const look = styleOf(style), base = prepare(styled({ style, title, week, ...(own ? { own } : {}), ...(look.bpm ? { bpm: look.bpm } : {}) })), form = { id: 'pop', parts: [{ kind: 'intro', name: 'Intro', secs: 7, opt: 0 }, ...parts.map(p => ({ kind: p.kind === 'other' ? 'verse' : p.kind, name: p.name, secs: 20, opt: 0 })), { kind: 'outro', name: 'Outro', secs: 7, opt: 0 }] }, P = plan(base, { form, seconds: Math.max(parts.length * 20 + 14, 30), event: null });
   const names = form.parts.map(p => p.name), sections = names.map(name => P.sections.find(s => s.name === name)).filter(Boolean), lead = base.tracks.find(t => t.role === 'lead') || base.tracks.find(t => t.role === 'vocal'), aside = new Set(base.tracks.filter(t => /^(?:backing|counter)$/.test(t.role)).map(t => t.id)); sections.forEach(s => { const part = parts.find(p => p.name === s.name); s.bars = part ? barsOf(base, part) : edge(base); s.play = s.play.filter(id => id !== lead.id && !aside.has(id)); });
@@ -98,7 +96,7 @@ export function songFrom(parts, { style = 'pop', title = 'My song', week, seed =
     const S = q.sections.find(s => s.name === part.name), key = part.kind === 'hook' ? part.lines.map(plain).join('/') : `${k}`; let id = loops.get(key); if (!id) { const notes = tuneOf(q, lead.id, part, S, seed * 31 + k * 101, nth); [q, id] = addPattern(q, lead.id, R(S.len), `${OWN}${part.name}`); q = setNotes(q, id, notes.map((m, i) => ({ ...m, i }))); loops.set(key, id); } [q] = addClip(q, id, S.t);
   }); return prepare(q);
 }
-/** the song as it is now with the tunes of another try; make: songFrom for these parts. The words may have been changed since, and the band as well: both stay */
+/** The words may have been changed since, and the band as well: both stay. make: songFrom for these parts */
 export function retuned(p, parts, make) {
   const all = linesOf(p), now = parts.map(part => { const s = p.sections.find(x => x.name === part.name), l = s ? all.filter(x => x.text && (x.from + x.to) / 2 >= s.t && (x.from + x.to) / 2 < s.t + s.len).map(x => x.text) : []; return l.length ? { ...part, lines: l } : part; }), other = new Map(make(now).patterns.map(q => [q.name, q])); return { ...p, patterns: p.patterns.map(q => { const o = q.name?.startsWith(OWN) && other.get(q.name); return o && o.len === q.len ? { ...q, notes: o.notes } : q; }) };
 }

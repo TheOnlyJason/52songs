@@ -20,7 +20,6 @@ export class Diary {
     const load = p.engine?.load; g.secs++; g.block = ctx.baseLatency; if (load !== undefined) { g.sum += load; g.of++; g.top = Math.max(g.top, load); } if (gaps !== undefined) g.gaps += gaps - had.gaps;
   }
   get weights() { const pc = x => `${Math.round(x * 100)} %`; return [...this.loads.values()].map(g => `"${g.name}" for ${g.secs} s${g.keys ? ', as for keys' : ''}: ${g.of ? `${pc(g.sum / g.of)} of the sound thread, at most ${pc(g.top)}` : 'no gauge'}, blocks of ${(g.block * 1000).toFixed(1)} ms, ${g.gaps === undefined ? 'gaps not counted' : `${g.gaps} gaps`}`); }
-  /** how long the sound's clock stood still when a loudspeaker came or went */
   async plugged() {
     if (this.busy) return; this.busy = true; const { ctx } = this.app.player, was = this.out; let still = 0, most = 0, t = ctx?.currentTime, at = performance.now();
     for (let i = 0; i < 80; i++) { await wait(50); const now = performance.now(); if (ctx?.state === 'running') { if (ctx.currentTime === t) most = Math.max(most, still += now - at); else still = 0; t = ctx.currentTime; } at = now; } this.note(`sound devices changed: ${was}; after: ${this.out}; its clock stood still for ${Math.round(most)} ms`); this.busy = false;

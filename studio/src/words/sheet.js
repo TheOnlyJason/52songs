@@ -40,7 +40,6 @@ export class Sheet extends Board {
   get p() { return this.app.project; }
   get touch() { return touch(); }
 
-  /** the instrument whose tune the words go onto: one that sings, or the one that plays the tune */
   get singer() {
     const p = this.p, can = p.tracks.filter(t => t.kind === 'notes' && index(p).lanes.get(t.id)?.length), chosen = can.find(t => t.id === this.voice); if (chosen) return chosen; const sings = new Map(); for (const l of linesOf(p)) sings.set(l.track, (sings.get(l.track) || 0) + 1); const most = [...sings].sort((a, b) => b[1] - a[1])[0]?.[0];
     return can.find(t => t.id === most) || can.find(t => t.role === 'vocal') || can.find(t => t.role === 'lead') || can.find(t => /melod|tune|voice|vocal/i.test(t.name)) || (id => can.find(t => t.id === id))(facts(p).tracks.find(f => f.part === 'lead')?.id) || null;
@@ -61,9 +60,7 @@ export class Sheet extends Board {
     p.sections.forEach((s, i) => { const l = secs[i], box = el('section', 'sec'); box.dataset.i = i; if (s.hook) box.classList.add('hook'); const a = Math.floor(s.t / p.bar + 1e-6) + 1, z = Math.max(Math.ceil((s.t + s.len) / p.bar - 1e-6), a), head = el('header'), name = el('h3', '', s.name), more = button('', e => under(e.currentTarget, this.secMenu(i, l)), 'ic more'); more.innerHTML = icon('more'); more.setAttribute('aria-label', `More for ${s.name}`); head.append(name, el('small', '', a === z ? `bar ${a}` : `bars ${a}–${z}`), el('span', 'gap'), ...(app.readOnly ? [] : this.whole.tools(i)), more); box.append(head); this.colour(l); for (const x of l) box.append(this.row(x)); { const w = waitingIn(p, i); if (w.length) box.append(this.waits(i, w)); } if (!app.readOnly && (this.cur === `new ${i}` || !l.length || roomIn(p, singer?.id, i))) box.append(this.newRow(i, !l.length)); out.push(box); });
     this.page.replaceChildren(...out); this.page.scrollTop = top; this.quiet = false; if (this.editing && this.field) { if (typed) { this.field.value = typed.text; } this.grow(); this.preview(); if (had || typed) { this.field.focus({ preventScroll: true }); if (typed) this.field.setSelectionRange(typed.a, typed.b); } } else if (had && this.field && !this.touch) this.field.focus({ preventScroll: true }); if (mine && this.whole.field && this.host.contains(this.whole.field)) { this.whole.field.focus({ preventScroll: true }); this.whole.field.setSelectionRange(...mine); } this.shine(true); this.ask();
   }
-  /** lines of a section that rhyme get the same colour */
   colour(lines) { const by = new Map(); for (const l of lines) { l.hue = null; const k = l.text && rhymeOf(l.text); if (k) by.set(k, [...(by.get(k) || []), l]); } let i = 0; for (const l of by.values()) if (new Set(l.map(x => end(x.text).toLowerCase())).size > 1) { for (const x of l) x.hue = HUES[i % HUES.length]; i++; } }
-  /** da da DUM: long and strong notes are said with weight */
   beat(line) { const l = line.notes.map(e => ({ e, t: e.t, l: e.l, n: Math.max(...e.all.map(h => h.n)) })), b = beats(this.p, l); return l.map(({ e }, i) => ({ e, ...b[i] })); }
 
   row(line) {
@@ -84,7 +81,6 @@ export class Sheet extends Board {
     const b = button(empty ? 'Nothing is sung here. Add a line' : 'Add a line', () => { this.leave(); this.cur = key; this.editing = true; this.draw(); this.field?.focus(); this.see(); }, 'plus'); row.append(b); return row;
   }
 
-  // ---------------------------------------------------------------- the line one is at
   click(line, e) { const key = keyOf(line); if (this.app.readOnly) return this.play(line); if (e.detail > 1) return; if (this.cur === key && this.touch) return this.write(line, e.target.closest('.w')?.dataset.w); this.leave(); if (!line.text) return this.write(line); this.cur = key; this.chose = performance.now(); this.editing = false; this.told = this.told?.key === key ? this.told : null; this.draw(); if (!this.touch) this.field?.focus({ preventScroll: true }); this.play(line); }
   play(line) { this.follows = true; this.moved = performance.now(); this.app.do.song.to(line.from, true); }
   write(line, word) {
@@ -93,7 +89,6 @@ export class Sheet extends Board {
   see() { const r = this.rows.get(this.cur)?.row; if (!r) return; const a = r.getBoundingClientRect(), b = this.page.getBoundingClientRect(), under = a.bottom - b.bottom + 8, over = a.top - b.top - 6; if (under > 0) this.page.scrollTop += Math.min(under, over); else if (over < 0) this.page.scrollTop += over; }
   /** not scrollIntoView: that moves the panel under its own bar, too */
   bring(r, at) { const a = r.getBoundingClientRect(), b = this.page.getBoundingClientRect(); this.page.scrollTop += a.top - b.top - (at ? (b.height - Math.min(a.height, b.height)) * at : 0); }
-  /** what was typed is sung, and nothing is being written any more */
   leave() { if (this.editing) this.sing(); this.cur = null; this.editing = false; }
   reveal({ section, line, write } = {}) {
     this.elsewhere = false; if (!this.drawn || this.stale) this.draw(); if (!this.all) return; let to = null; if (line) to = this.all.find(l => l.track === line.track && l.from <= line.from + 1e-3 && l.to > line.from) || null; else if (section !== undefined) to = this.all.find(l => sectionOf(this.p, l) === section) || null; if (line && !to) { this.voice = line.track; this.draw(); to = this.all.find(l => l.track === line.track && l.from <= line.from + 1e-3 && l.to > line.from) || null; }
@@ -127,7 +122,6 @@ export class Sheet extends Board {
   }
   grow() { const f = this.field; if (!f) return; f.style.height = 'auto'; f.style.height = `${f.scrollHeight}px`; }
   until(line) { const n = this.all.find(l => l.track === line.track && l.from > line.to - 0.3 && l.from > line.from + 1e-3); return n ? n.from : Infinity; }
-  /** how the line will lie on the tune, while it is typed */
   preview() {
     const { line, field, p } = this; if (!field || !this.editing) return; const text = field.value.trim(); if (text !== this.asked) { this.offers = null; this.ended = false; this.asked = text; } if (!line) { this.marks.replaceChildren(); this.said.textContent = text ? 'Enter gives it a tune, three to choose from' : ''; return this.buttons(line); }
     const f = this.now = fit(p, line, text, { way: this.way, until: this.until(line) }), base = this.beat(line), strong = new Map(base.map(b => [b.e.all, b.strong])), open = f.kind === 'fewer' && !this.way, cells = (open ? this.going(f, base) : f.notes).map((n, i, all) => { const next = all[i + 1], c = el('span', `m${n.w === '~' ? ' held' : n.w ? ' on' : ''}${n.sp ? ' split' : ''}${strong.get(n.e.all) && !n.sp ? ' dum' : ''}`); c.style.flexGrow = Math.max(Math.min((next?.t ?? n.t + n.l) - n.t, 2), 0.25); c.append(el('i'), el('b', '', n.w === '~' ? '' : n.w || (strong.get(n.e.all) ? 'DUM' : 'da'))); return c; }); this.marks.replaceChildren(...cells);
@@ -145,14 +139,11 @@ export class Sheet extends Board {
       if (line) act('Hear it over and over', () => this.app.do.song.over(line.from, Math.max(line.to, line.from + 1), 'This line'));
     } box.replaceChildren(...add);
   }
-  /** the word that this line could rhyme with: the end of the line before the last one, or of the last one */
   rhymeWith() { const { line } = this, here = this.section ?? (line ? sectionOf(this.p, line) : 0), l = this.all.filter(x => sectionOf(this.p, x) === here && x.text && (!line || x.from < line.from - 1e-3)), ends = l.map(x => ({ word: end(x.text), key: rhymeOf(x.text) })).filter(e => e.word); if (!ends.length) return null; const a = ends.at(-1), b = ends.at(-2), c = ends.at(-3); return b && c && b.key === c.key ? a : b && a.key !== b.key && ends.length % 2 === 0 ? b : ends.length % 2 && b && a.key === b.key ? null : a; }
   rhymes(word) { return rhyming(word, 24); }
   put(word) { const f = this.field; if (!f) return; const t = f.value; f.value = `${t}${!t || /\s$/.test(t) ? '' : ' '}${word}`; f.focus(); f.setSelectionRange(f.value.length, f.value.length); this.grow(); this.preview(); }
   other() { const l = this.now?.ways; if (!l || l.length < 2) return; this.way = l[(l.indexOf(this.now.way) + 1) % l.length]; this.preview(); }
 
-  // ---------------------------------------------------------------- singing it
-  /** on to the next line of the song, whatever part it is in; behind the last one a new one begins where there is room */
   enter() {
     if (!this.line) return this.compose(); const line = this.line, went = this.sing(); this.editing = false; const l = this.lines().filter(x => x.track === line.track), next = l[l.findIndex(x => keyOf(x) === keyOf(line)) + 1], i = sectionOf(this.p, line), more = !next && !line.text && went; this.way = 0; this.cur = keyOf(next || line); this.editing = Boolean(next && !next.text);
     if (more) { if (roomIn(this.p, line.track, i)) { this.cur = `new ${i}`; this.editing = true; } else this.app.say('That was the last line of the song'); } this.draw(); this.field?.focus({ preventScroll: true }); this.see(); return went; }
@@ -163,25 +154,21 @@ export class Sheet extends Board {
     const { app } = this, r = lay(base, line, text, { way, where }); this.quiet = true; this.editing = false; let went; try { went = app.edit(line.text ? `the line “${short(line.text)}”` : `the words “${short(text)}”`, () => r.project, { merge: this.told && again ? this.told.merge : (this.turns = (this.turns || 0) + 1, `words ${this.turns}`), long: true, quiet: true }); } finally { this.quiet = false; }
     const names = l => [...new Set(l.filter(x => keyOf(x) !== keyOf(line)).map(x => base.sections[sectionOf(base, x)].name))]; this.told = { key: keyOf(line), base, line, text, way: r.fit.way, ways: r.fit.ways, what: told(r.fit), full: r.fit.full, off: r.fit.kind === 'more' || r.fit.kind === 'fewer', where, also: names(r.at), could: names(r.twins.all.filter(l => !r.at.includes(l))), merge: `words ${this.turns}` }; if (went && line.text && !again && another(line.text, text)) app.say(text ? `“${short(line.text)}” is another line now` : `“${short(line.text)}” is taken away`, { label: 'Undo', now: true, run: () => app.undo() }); return went;
   }
-  /** what happened to the line that was sung last, and what can be done about it */
   message() {
     const t = this.told, box = el('div', `told${t.off ? ' off' : ''}`), again = (way, where) => { if (this.app.model.last?.merge !== t.merge) { this.told = null; this.app.say('The song has changed since. Type the line again.'); return this.draw(); } this.done(t.base, t.line, t.text, way, where, true); this.draw(); }; const what = [t.what, t.also.length ? `Also sung in ${list(t.also)}` : t.where === 'here' && t.could.length ? 'Only here' : ''].filter(Boolean).join('. '); if (!what && !t.could.length) return box; box.append(el('span', '', what || 'Sung')); box.setAttribute('role', 'status');
     if (t.ways.length > 1 && t.text) box.append(button('Another way', () => again(t.ways[(t.ways.indexOf(t.way) + 1) % t.ways.length], t.where))); if (t.also.length) box.append(button('Only here', () => again(t.way, 'here'))); else if (t.could.length) box.append(button(`In ${t.could.length > 2 ? `${t.could.length} more places` : list(t.could)}, too`, () => again(t.way, 'all'))); return box;
   }
-  /** several lines at once go onto the lines of the tune, one after the other; a heading jumps to its section */
   pasted(text) {
     const { app, p } = this, rows = text.split(/\n+/).map(s => s.trim()).filter(Boolean); if (rows.length < 2) { this.field.value = rows[0] || ''; if (/\n\s*$/.test(text) && this.touch) return this.enter(); this.grow(); return this.preview(); }
     if (!this.line) { this.field.value = rows.join(' '); this.grow(); return this.preview(); } const { track } = this.line, i = sectionOf(p, this.line), s = p.sections[i], { parts } = read(text), many = parts.length > 1 || parts[0]?.said, twins = kindAt(p, i) === 'hook' ? p.sections.flatMap((x, k) => k !== i && kindAt(p, k) === 'hook' ? [{ from: x.t + Math.max(this.line.from - s.t - 0.01, 0), to: x.t + x.len }] : []) : [];
     let r; if (many) r = onto(p, track, parts, parts[0].kind === kindAt(p, i) ? i : 0); else { r = settle(p, track, [{ from: this.line.from - 0.01, to: s.t + s.len }, ...twins], parts[0]?.lines || rows, { all: Boolean(this.line.text) }); const left = r.rows.filter(o => o.lost).map(o => ({ id: sectionId(p, i), text: o.text })); r.project = setWaiting(r.project, [...waiting(p), ...left]); }
     this.editing = false; this.cur = null; this.told = null; this.quiet = true; app.edit('words of several lines', () => r.project, { quiet: true }); this.quiet = false; this.draw(); this.page.focus({ preventScroll: true }); app.say(saidOf(r.rows, many ? '' : s.name).replace('the new tune', 'the tune').replace(/(waits?) in Words(?:, under [^.]+)?/, '$1 below'), { label: 'Undo', now: true, run: () => app.undo() });
   }
-  /** a line that has no tune yet gets three */
   compose(line = null, text = this.field?.value.trim()) {
     const { app, p } = this; if (!text) { this.cur = null; this.editing = false; return this.draw(); } const r = tunesFor(p, text, { track: line?.track ?? this.singer?.id, section: this.section, line }); if (!r) return app.say(line ? 'This line has no room for another tune' : `There is no free bar left in ${p.sections[this.section].name}. Add a copy of the section, or write over a line that is there.`); this.quiet = true; this.editing = false; this.cur = null; this.quiet = false;
     const take = app.takes?.propose({ tool: 'words', title: `Three tunes for “${text.slice(0, 40)}”`, versions: r.versions }); if (take) app.do.song.to(r.from, true); this.draw(); { const l = this.all?.find(x => x.track === r.track && x.from >= r.from - 1e-3); if (l) this.bring(this.rows.get(keyOf(l)).row, 0.5); }
   }
 
-  // ---------------------------------------------------------------- menus
   lineMenu(line) {
     const { app } = this, off = app.readOnly, p = this.p, own = this.all.filter(l => l.track === line.track), next = own[own.findIndex(l => l === line) + 1], joins = next && next.q === line.q && next.k === line.k && next.c === line.c; return [{ label: 'Play from here', run: () => this.play(line) }, { label: 'Hear it over and over', run: () => app.do.song.over(line.from, Math.max(line.to, line.from + 1), 'This line') }, '-', { label: 'Change it', off, run: () => this.write(line) }, line.text && { label: 'Three tunes for this line', off, run: () => this.compose(line, textOf(line)) }, line.words.length > 1 && { label: 'Make two lines of it', off, sub: () => [{ title: 'The second one begins with' }, ...line.words.slice(1).map((w, k) => ({ label: w.text, run: () => this.cut(line, k + 1) }))] }, joins && { label: 'Join it with the next line', off, run: () => app.edit('join two lines', q => mark(q, next, false), { quiet: true }) }, line.text && { label: 'This is the title line', on: Boolean(line.title), off, run: () => app.edit(line.title ? 'no title line' : 'the title line', q => entitle(q, line.title ? null : line), { quiet: true }) }, '-', { label: 'Show its notes', run: () => { app.select([line.c.id], line.c.id); app.set({ notes: new Set(line.syl.map(s => s.i)) }); app.shell.go('notes'); app.views.notes.seek?.(true); } }, line.text && { label: 'Take the words away', off, run: () => { this.leave(); this.done(p, line, '', 0, 'usual'); this.draw(); } }].filter(Boolean);
   }
@@ -194,7 +181,6 @@ export class Sheet extends Board {
   text(i) { const p = this.p, out = []; p.sections.forEach((s, k) => { if (i !== undefined && k !== i) return; const l = this.all.filter(x => x.text && sectionOf(p, x) === k); if (l.length) out.push(`${s.name}\n${l.map(x => x.text).join('\n')}`); }); return out.join('\n\n'); }
   async copied(i) { this.away(); this.draw(); const t = this.text(i); if (!t) return this.app.say('There are no words yet'); try { await navigator.clipboard.writeText(t); this.app.say('The text is copied'); } catch { this.app.say('This browser does not let the page copy'); } }
 
-  // ---------------------------------------------------------------- Claude
   async endings() {
     const { line, app } = this, text = this.field.value.trim(); if (this.wait || !text) return; if (!this.claude) { const b = [...this.acts.children].find(x => x.getAttribute('aria-haspopup')); b?.click(); return; } const stop = this.wait = new AbortController(); this.said.textContent = 'Claude looks for three ways to go on…'; this.buttons(line);
     try { const l = await Ask.endings(this.p, { line, text, section: this.section ?? sectionOf(this.p, line), rhyme: this.rhymeWith(), lines: this.all }, stop.signal); this.wait = null; if (this.field?.value.trim() !== text || !this.editing) return; this.preview(); this.ended = true; if (l.length) { this.offers = l; this.buttons(line); } else this.said.textContent = 'Nothing that fits came back. Try it with another beginning.'; } catch (e) { this.wait = null; if (this.editing) this.preview(); if (e.gone) { this.claude = false; this.verse.hidden = true; } if (!e.stopped) app.say(e.message); }
@@ -205,7 +191,6 @@ export class Sheet extends Board {
     try { const text = await Ask.verse(p, { section: i, lines, all: this.all }, stop.signal); if (app.state.week !== week) return; const now = app.model.project, at = whereNow(p, now, i); if (!at) return app.say(`${name} is no longer in the song. Its words were left out: ${text.join(' / ')}`); let q = now; lines.forEach((l, k) => { if (!text[k]) return; const line = linesOf(q, 0, Infinity, { track: l.track, tune: true }).find(x => Math.abs(x.from - l.from - at.by) < 0.02); if (line && line.text === l.text) q = lay(q, line, text[k], { where: kindAt(now, at.i) === 'hook' ? 'usual' : 'here' }).project; }); if (q === now) return app.say(`The tune of ${name} is another one now, so the words were left out: ${text.join(' / ')}`); if (app.takes.propose({ tool: 'words', title: `Words for ${name}`, versions: [{ project: q }] })) { app.say(`${name} has words from Claude. They are yours to change.`); app.do.song.later(Math.max(lines[0].from + at.by, 0), true); } } catch (e) { if (e.gone) { this.claude = false; this.verse.hidden = true; } app.say(e.stopped ? 'Stopped' : e.message); } finally { this.wait = null; }
   }
 
-  // ---------------------------------------------------------------- running along
   ask() { cancelAnimationFrame(this.tick); if (this.host.hidden || !this.p || !this.all) return; this.shine(); if (this.app.player.playing) this.tick = requestAnimationFrame(() => this.ask()); }
   shine(fresh = false) {
     const { app } = this, on = app.player.playing && app.spot !== null, at = on ? app.spot : -1, now = []; if (on) for (const l of this.all) { if (l.from > at + 1e-3) break; if (l.to <= at) continue; const k = l.syl.findLastIndex(s => s.t <= at + 1e-3); if (k >= 0 && at < l.syl[k].t + l.syl[k].l + 0.05) now.push([l, k]); }

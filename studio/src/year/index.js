@@ -14,7 +14,7 @@ class Year {
   constructor(app) {
     Object.assign(this, { app, cards: null, busy: false }); const menu = app.songs.menu.bind(app.songs); app.songs.menu = () => { const [first, ...rest] = menu(); return [first, { label: 'My 52 songs', hint: 'one for every week', run: () => this.wall() }, ...rest]; };
   }
-  /** all songs of one's own, the open one as it is now; a friend's song is nobody's week */
+  /** the open one as it is now; a friend's song is nobody's week */
   all() { const { songs, state, model, store } = this.app, p = model.project, here = songs.here && p && !store.foreign(state.week) ? [{ week: state.week, title: p.title, at: Infinity, ...yearly(p) }] : []; return [...here, ...songs.live.filter(s => !here.some(h => h.week === s.week) && !store.foreign(s.week))]; }
   get began() { const { songs, store } = this.app; let word = null; try { word = JSON.parse(told.get() || 'null'); } catch { /* nothing said */ } return beganAt([...this.all(), ...songs.gone.filter(s => !store.foreign(s.week))], word); }
   /** which week of their own year it is; the first one also when nothing is there yet */
@@ -23,7 +23,6 @@ class Year {
   weekOfSong(id) { const s = this.all().find(x => x.week === id); return s ? placed(s, this.began) : 0; }
   begunFrom(card) { return this.all().filter(s => s.idea === card.week); }
 
-  /** a song that need not be open. change: project -> project; false when it could not be done */
   async put({ week }, label, change) {
     const { app } = this, { songs } = app; if (week === app.state.week) return Boolean(app.edit(label, change)); const p = await app.store.load(week); if (!p) { say('This song could not be loaded. Is the connection working?'); return false; }
     const q = change(p), s = songs.all.find(k => k.week === week); app.store.mark(week, M.pack(q), 0); if (s) Object.assign(s, yearly(q), { at: Date.now() }); return true;
@@ -123,7 +122,6 @@ class Year {
       say(`“${c.title}” is begun: ${sized(app.project)}. The rest is yours`, app.words ? { label: 'Write its words', run: () => app.words.begin() } : null, 15000);
     } catch (e) { console.error(e); say('This song could not be started. Is the connection working?'); } finally { this.busy = false; button?.removeAttribute('aria-busy'); }
   }
-  /** the new beginning goes to the deleted songs, and the one before is open again */
   async back(week, before) { const { app } = this, { songs } = app; if (app.state.week !== week) return; const p = app.project, s = songs.all.find(k => k.week === week); app.player.pause(); app.store.mark(week, M.pack(p), Date.now()); if (s) Object.assign(s, { gone: Date.now(), title: p.title }); await songs.open(before.week); say(`“${before.title}” is open again`); }
 
   /** Once in every week of the person's own year, on opening: where they stand and what comes next. Only for who has made something, and never in the first week */

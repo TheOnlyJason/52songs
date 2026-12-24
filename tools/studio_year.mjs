@@ -35,7 +35,6 @@ function hookOf(w, key) {
 const sayable = (notes, chords) => notes.map(m => { let { n } = m; while (n > HIGHEST) { n--; while (!under(chords, m.t).pcs.includes(mod(n, 12))) n--; } return { ...m, n }; });
 const spans = text => timeline(text).map(c => ({ at: c.at, len: c.len, root: c.chord.root, pcs: c.chord.pcs, steps: c.chord.steps }));
 const kindOf = id => get(id)?.kind || (id === 'crackle' ? 'texture' : 'perc'), CALM = new Set(['ballad', 'folk', 'lofi', 'rnb', 'boombap']);
-/** what the drums do in verse, build and at the end of the loop, from the beat of the hook */
 function around(kit, style) {
   const verse = {}, build = {}, fill = {}, calm = CALM.has(style), eight = (a, b) => [0, 1, 2, 3].map(i => a[i % a.length]).concat([0, 1, 2, 3].map(i => b[i % b.length])).join('|'), back = kit.findIndex(r => ['snare', 'clap'].includes(kindOf(r[1])) && /X/.test(r[2]));
   kit.forEach(([name, sound, text], i) => {

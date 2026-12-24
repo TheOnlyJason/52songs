@@ -99,7 +99,7 @@ export class Stage {
     if ((what === 'stop' || what === 'hush') && this.jam) { const played = this.playing; this.letGo(); this.stand.hush(0.25); const kept = this.fresh(); if (played) this.tell(kept ? `The band has stopped. ${this.kept}` : 'The band has stopped. Play, and they come in again.'); if (kept) this.best.show(); }
   }
 
-  /** true while the sound stands still (flow.js): the jam waits, and goes on where it was. After a longer rest the band has gone home */
+  /** after a short rest (flow.js) the jam goes on where it was, after a longer one the band has gone home */
   stuck() {
     const f = this.flow.look(this.stand.ctx, this.stand.now()); if (!f) return false; if (f.held) { if (!this.waits) { this.waits = true; this.letGo(); this.stand.hush(0.03); } return true; } this.waits = false; this.letGo();   // what is on its way already would all sound at once
     if (f.back < 10) { this.zero += f.back; return true; }

@@ -33,7 +33,6 @@ let cleared = Promise.resolve(), lit = null;
 // The thread that all offline worklets share ends with the last of their contexts. A render that comes while it does makes Chrome's page wait for the end, up to half a second, so one empty context stays
 // All offline worklets share one thread, and making another one holds Chrome's page up until that thread has time: up to half a second while a song is computed. So a new one comes in while those that run stand still
 const running = new Set(), still = new Map(); let door = [], busy = false;
-/** begin makes the worklet: it is called when nobody computes */
 const comeIn = begin => new Promise((ok, no) => { door.push(() => Promise.resolve().then(begin).then(ok, no)); letIn(); });
 async function letIn() {
   if (busy) return; busy = true; try { while (door.length && [...running].every(me => still.has(me))) await Promise.all(door.splice(0).map(f => f())); } finally { busy = false; }
@@ -115,7 +114,6 @@ function trim(l, r, from) {
   return { left, right, rate: RATE };
 }
 
-/** {left, right, rate} -> Uint8Array of an MP3 file with a title tag; runs in a worker. onProgress(0..1) */
 export function encodeMp3(audio, { kbps = 192, title = '', signal, onProgress = () => {} } = {}) {
   return new Promise((ok, bad) => {
     const w = new Worker(new URL('./mp3-worker.js', import.meta.url)), end = (fn, x) => { w.terminate(); fn(x); };

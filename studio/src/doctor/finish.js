@@ -60,7 +60,6 @@ export const breadth = sound => { const h = hear(sound); let side = 0, all = 0; 
 const spans = (n, places) => places.map(s => [Math.ceil(s.from / RATE * 10) + 2, Math.min(Math.floor(s.to / RATE * 10) - 4, n - 1), s.weight]);
 const weightsOf = (n, places) => { if (!places) return undefined; const w = new Float64Array(n); for (const [a, b, g] of spans(n, places)) w.fill(g / Math.max(b - a + 1, 1), a, b + 1); return w; };
 const levels = (power, places) => spans(power.length, places).map(([a, b]) => integrated(power.subarray(a, b + 1)));
-/** by how much the loudest part stands out from the usual one */
 const SILENT = 20;
 const range = all => { const l = all.filter(x => x > Math.max(...all) - SILENT); if (l.length < 2) return 0; const [top, ...rest] = [...l].sort((a, b) => b - a); return top - rest[rest.length >> 1]; };
 const heardOf = (sound, places) => { const power = blocks(sound, RATE); return { loud: integrated(power, weightsOf(power.length, places)), each: places ? levels(power, places) : [] }; };
@@ -74,7 +73,7 @@ function few(places, each, sound, most = 5) {
   if (!places || places.length <= most) return places; const l = places.map((s, i) => [each[i], s]).sort((a, b) => b[0] - a[0]).map(x => x[1]), quiet = l.findLast((s, i) => each[places.indexOf(s)] > each[places.indexOf(l[0])] - 14); const high = places.map(s => [Math.max(...sound.map(c => { let m = 0; for (let i = s.from; i < s.to; i++) m = Math.max(m, Math.abs(c[i])); return m; })), s]).sort((a, b) => b[0] - a[0])[0][1]; return [...new Set([high, l[0], l[1], l[l.length >> 1], quiet])];
 }
 const joined = (sound, places) => { let n = 0; const at = places.map(s => ({ ...s, from: n, to: n += s.to - s.from })); return { places: at, sound: sound.map(c => { const o = new Float32Array(n); places.forEach((s, i) => o.set(c.subarray(s.from, s.to), at[i].from)); return o; }) }; };
-/** by how many dB every section but the hooks has to step back, so that the limiter, which takes most from the hook, does not flatten the step into it. A section that steps back is pressed less, so it takes a few rounds */
+/** the limiter takes most from the hook and would flatten the step into it. A section that steps back is pressed less, so it takes a few rounds */
 function stepsBack(x, places, push, top) {
   if (!places.some(s => s.hook) || places.every(s => s.hook)) return null; const before = heardOf(x, places).each, back = places.map(() => 0);
   for (let turn = 0; turn < 3; turn++) {

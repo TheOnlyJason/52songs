@@ -21,7 +21,7 @@ const LONGEST = 60;
 const meets = (a, b) => a.kind === 'notes' ? b.kind === 'notes' && a.track === b.track && (a.row === undefined || b.row === undefined || a.row === b.row) && a.places.some(([x, y]) => b.places.some(([u, v]) => x < v && u < y)) : a.id === b.id;
 const lineOf = (project, past = []) => ({ project, past, future: [], depth: past.length });
 
-/** the lines that a change has brought: taking it back takes them, too */
+/** taking a change back takes the lines it has brought, too */
 const brought = (now, was) => { const old = new Set(linesOf(was).map(l => l.text)); return [...new Set(linesOf(now).map(l => l.text))].filter(x => x && !old.has(x)); };
 export class Takes {
   constructor(app) {
@@ -121,9 +121,8 @@ export class Takes {
   }
   // the player takes a changed song over by itself; only where the bars moved it has to jump. Asked after the change: until then the song has gone on
   along(was, next, other) { const v = this.app.player; if (!v.playing || this.app.state.mode !== 'song') return; const pos = v.position, to = M.follow(was, next, [pos, pos + 0.01])?.[0]; if (to === undefined || Math.abs(to - pos) > 0.02) v.play(to ?? other).catch(() => {}); }
-  /** Before and the ideas of a change, without the mix that the person made of them */
   songs(t = this.open) { const n = t.versions.filter(v => !v.mix).length + 1, had = (this.plain ||= new WeakMap()).get(t); if (had?.length === n && had.every((p, i) => p === t.came[i])) return had; const l = t.came.slice(0, n); if (!t.folded) this.plain.set(t, l); return l; }
-  /** this instrument as it is in version k: the result is a version of its own, the ideas stay as they are */
+  /** the result is a version of its own, the ideas stay as they are */
   field(id, k) {
     const t = this.open, { app } = this, m = app.model; if (!t) return; if (app.readOnly) app.set({ side: 'mine' }); if (t.shown < 0) this.show(t.last); this.compare.stop(); this.ear.end(); t.pressed = true; const songs = this.songs(t), was = m.project, at = t.shown, next = blend(was, songs[k], songs, { only: [id] }), tool = blend(this.clean(t, at), songs[k], songs, { only: [id] });
     if (!next || !tool) return app.say('These ideas are put together too differently to be mixed. Whole sections can be taken over with "Try another direction".', null, 6000); if (next === was) return this.tell(); let i = t.versions.findIndex(v => v.mix);
@@ -136,14 +135,12 @@ export class Takes {
     const at = this.go(id), { app } = this, S = app.state; if (at === null) return;
     const go = () => app.player.play(at).catch(() => {}); if (S.looping && S.loop && (at < S.loop[0] - 1e-3 || at >= S.loop[1] - 1e-3)) { app.do.song.to(at, true); if (!app.player.playing) go(); } else go();
   }
-  /** the part on the screen, its instrument in the editor: where it begins, or null */
   go(id) {
     this.compare.stop(); const t = this.open, { app } = this, h = t && this.partOf(id); if (!h) return null; if (app.readOnly) app.set({ side: 'mine' }); if (app.state.mode !== 'song') app.set({ mode: 'song' }); const p = app.project, at = this.placeOf(h) ?? this.spotOf(h, p), S = app.state; this.at = id; app.views.song?.reveal(at, Math.min(at + p.bar * 4, p.length)); const c = h.track && (app.index.lanes.get(h.track) || []).find(c => c.t + c.len > at + 1e-3); if (c && S.clip !== c.id) app.set({ clip: c.id, pattern: c.p, notes: new Set() });
     if (!app.player.playing) app.player.seek(at); app.announce(h.text); this.tell(); requestAnimationFrame(() => toDifference(app, this)); return at;
   }
   step(d) { const l = this.told(); if (!l.length) return; const k = l.findIndex(h => h.id === this.at); this.go(l[k < 0 ? d > 0 ? 0 : l.length - 1 : (k + d + l.length) % l.length].id); }
 
-  /** what is different between two songs, in words for a person */
   words(a, b) { return gathered(a, b).map(h => h.text); }
   recall(text) { return recall(this.app, this, text); }
   /** the whole song as it was when a change was decided on, or null when it is like that now */

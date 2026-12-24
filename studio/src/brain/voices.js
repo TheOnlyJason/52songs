@@ -8,11 +8,10 @@ const LEAST_NOTES = 8, LEAST_SECONDS = 4, OUTSIDE = 12, mod = n => ((n % 12) + 1
 function pitches(notes) {
   let x = 0, y = 0; for (const { a, b, n } of notes) { x += (b - a) * Math.cos(2 * Math.PI * n); y += (b - a) * Math.sin(2 * Math.PI * n); } const off = Math.atan2(y, x) / (2 * Math.PI), out = new Float64Array(12); for (const { a, b, n } of notes) out[mod(Math.round(n - off))] += b - a; return out;
 }
-/** {key, by: semitones the voice lies above the song} when it is clearly in another key, else null. The judgement is that of Pitch and time, so that both say the same. notes: [{a, b: seconds, n: pitch}] */
+/** The judgement is that of Pitch and time, so that both say the same */
 export function sungApart(notes, name) {
   const seconds = notes.reduce((s, m) => s + m.b - m.a, 0); if (notes.length < LEAST_NOTES || seconds < LEAST_SECONDS) return null; const other = foreign(notes, parseKey(name)); return other ? { by: other.by, key: other.name } : null;
 }
-/** The key of a tune that is sung with nothing around it, or null when it could be several that differ in their notes. */
 export function keyOfTune(notes) {
   const seconds = notes.reduce((s, m) => s + m.b - m.a, 0); if (notes.length < LEAST_NOTES || seconds < LEAST_SECONDS) return null; const had = pitches(notes), top = Math.max(...had), at = n => had.indexOf(Math.max(...[0, 1, -1].map(d => had[mod(Math.round(n) + d)]))), last = at(notes.at(-1).n), heard = hearKey(Array.from(had, x => x < top * 0.03 ? 0 : x), null, last, at(notes[0].n)); if (!heard) return null;
   const fits = k => { const { pcs } = parseKey(k.name); return had.reduce((a, x, i) => a + (pcs.has(i) ? x : 0), 0) / seconds; }; const [best] = heard.all.map(k => ({ name: k.name, fits: fits(k), score: k.score + OUTSIDE * fits(k) })).sort((x, y) => y.score - x.score); return best.fits > 0.9 ? simpleKey(best.name) : null;
@@ -47,7 +46,7 @@ export class Voices {
     // Pitch and time asks the same question by itself when its button was what made the notes known
     setTimeout(() => { if (document.querySelector('dialog[open]') || app.model.project !== p) return; app.say(`You sang this ${n} semitone${n > 1 ? 's' : ''} ${other.by > 0 ? 'higher' : 'lower'} than the song`, { label: other.by > 0 ? 'Bring it down' : 'Bring it up', run: async () => { if (await app.tune.move(r.clip, -other.by)) app.say(`The voice is in ${p.key} now`, { label: 'Make it sit in the song', run: () => app.tune.finish(r.clip) }, 9000); } }, 12000); }, 150);
   }
-  /** what stands out about the recordings of this version, in the form of insight.js */
+  /** in the form of insight.js: the Brain lists both together */
   apart(p) {
     return recordings(p).flatMap(r => { const found = r.tuned ? unpack(r.tuned).map(n => ({ a: n.a, b: n.b, n: n.to ?? n.n })) : this.found.get(r.root), other = found?.length ? sungApart(found, p.key) : null; if (!other) return []; const bar = Math.floor(r.at / p.bar + 1e-3) + 1; return [{ id: `voice:${r.root}`, kind: 'look', weight: 0.92, text: `${r.name} is sung in ${other.key}, the song is in ${p.key}`, bars: [bar, bar], at: r.at, voice: other }]; });
   }

@@ -1,7 +1,7 @@
 const { open, SLACK } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 const start = async o => { const t = await open({ claude: true, ...o }), { page } = t; await page.route(/fonts\.(googleapis|gstatic)/, r => r.abort()); await page.waitForFunction(() => window.studio?.booted && studio.clip, null, { timeout: 9000 * SLACK }); return { t, page, ev: (f, a) => page.evaluate(f, a) }; }, clean = t => ok(!t.errors.length, `no errors ${t.errors.slice(0, 2)}`);
 const heard = page => page.waitForFunction(() => studio.clip.panel?.live.playing && studio.player.peak > 0.001, null, { timeout: 12000 * SLACK }), made = page => page.waitForFunction(() => studio.clip.panel.trouble || studio.clip.panel.file(), null, { timeout: 110000 * SLACK });
-/** what is in the picture, roughly: to see whether it changes */
+/** roughly: only to see whether the picture changes */
 const print = page => page.evaluate(() => { const c = studio.clip.panel.big, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4004) s = (s * 31 + d[i] + d[i + 1] * 3) % 1e9; return s; });
 
 const whole = async () => {
@@ -50,7 +50,6 @@ const film = async () => {
     ok(await ev(() => studio.clip.panel.clips.get('sing').scene.tune.length === 0), 'no shapes over the film'); await page.waitForTimeout(400); }
   await page.click('.clip >> text=1 beat earlier'); ok(await ev(w => studio.clip.panel.spot().at > w, at.at), 'moved by hand'); await page.click('.clip >> text=Without the film'); await page.waitForTimeout(200); ok(!await green(), 'and gone again'); await ev(() => studio.clip.panel.bring(new File(['no film'], 'x.mp4'))); await page.waitForFunction(() => /not a film/.test(document.querySelector('.clip-filmed').textContent)); ok(true, 'a file that is no film is named as such'); t.errors.splice(0, t.errors.length, ...t.errors.filter(e => !/clip:/.test(e))); clean(t); await t.close();
 };
-// "Sing it yourself": exactly the stretch of the clip, and back
 const voice = async () => {
   const { t, page, ev } = await start({ width: 1366, height: 800 }); await page.addInitScript(require('./sing.cjs').init); await page.reload(); await page.waitForFunction(() => window.studio?.booted && studio.clip && studio.sing && studio.tune?.finish); await page.click('#rail [data-v=clip]'); await heard(page); await ev(() => { const c = studio.clip.panel; c.drag({ from: 440, to: 472 }); c.settle(); }); await page.waitForTimeout(300); await page.click('.clip-guide button'); await page.waitForFunction(() => studio.sing.step === 'ready');
   ok(await ev(() => studio.sing.from === 440 && studio.sing.to === 472 && studio.sing.text.lines.length > 0 && !studio.player.playing), 'Sing it opens on the stretch of the clip, with its words'); await page.click('.sg-main'); await page.waitForFunction(() => studio.sing.step === 'count', null, { timeout: 20000 * SLACK }); await ev(() => { const { ctx } = studio.player, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 330; g.gain.value = 0.2; o.connect(g).connect(lips); o.start(); }); await page.waitForFunction(() => /review|cut/.test(studio.sing.step), null, { timeout: 40000 * SLACK }); await page.waitForFunction(() => !studio.sing.busy, null, { timeout: 40000 * SLACK });

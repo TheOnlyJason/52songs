@@ -12,7 +12,6 @@ export const LIMIT = { low: 0.05, buried: 1.5, front: 1, setting: 1, along: [-10
 const GOAL_ALONG = -6, signed = x => { const v = Math.round(x * 10) / 10; return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)} dB`; }, verb = (who, one, more) => many(who) ? more : one;
 const whole = l => l.reduce((a, b) => a + b, 0), bare = s => s.replace(/\s*\([^)]*\)/g, '').trim() || s;
 
-/** How far an instrument stands out where one listens for a tune, in dB against everything else while it plays. */
 function stands(h, id) {
   const t = h.tracks[id]; if (!t || t.peak < 1e-4) return null; const n = h.mix.frames, own = new Float64Array(n), z = ZONES.lead; let top = 0; for (let f = 0; f < n; f++) { let s = 0; for (let k = 0, o = f * BANDS; k < BANDS; k++, o++) s += z[k] * (t.ll[o] + t.rr[o]); own[f] = s; top = Math.max(top, s); }
   let mine = 0, rest = 0; for (let f = 0; f < n; f++) if (own[f] > top * 0.03) { mine += own[f]; for (const id2 in h.tracks) if (id2 !== id) { const x = h.tracks[id2]; for (let k = 0, o = f * BANDS; k < BANDS; k++, o++) rest += z[k] * (x.ll[o] + x.rr[o]); } } return db(mine / Math.max(rest, 1e-12));
@@ -31,7 +30,6 @@ const blends = (p, h, id, ctx) => Boolean(ctx.a.tune && ctx.touched.some(t => t.
 /** What the words ask for is not a fault of its own: louder drums may drown others, a brighter guitar may be sharp. */
 const LOUD = ['boomy', 'harsh', 'mud', 'rumble', 'limiter', 'hollow', 'lopsided'], TONE = { bright: ['harsh'], dark: ['dull'], deep: ['boomy', 'rumble', 'mud'], lean: ['lift'], wide: ['hollow'], big: ['limiter', 'harsh'], loud: ['limiter'] };
 function asked(ctx, t) { const way = ctx.wanted[t.tracks[0]]; return way > 0 && LOUD.includes(t.kind) || way < 0 && t.kind === 'masked' || ctx.wishes.some(w => TONE[w]?.includes(t.kind)) && (!ctx.about.length || !t.tracks.length || t.tracks.some(id => ctx.about.includes(id))); }
-/** One version against the song before: everything that got worse, the heaviest first, and what it would cost to leave it. */
 export function faults(ctx, p, h, v, extra = []) {
   const { before, hb, a, notes, touched, wishes, less, isNew } = ctx, b = portrait(p, h), out = [], x = index(p), name = id => x.tracks.get(id)?.name ?? index(before).tracks.get(id)?.name, add = (id, score, text, more = {}) => { if (score > 0) out.push({ id, score: Math.min(score, 6), text, ...more }); };
   const verse = v ? [v] : [], was = ctx.was ||= new Map(weigh(before, [hb, ...(ctx.verseWas ? [ctx.verseWas] : [])], notes).map(t => [t.id, t.score])); if (!less) for (const t of examine(p, [h, ...verse], notes)) { if (t.kind === 'lift' && ctx.down || asked(ctx, t)) continue; const had = was.get(t.id) || 0; if (t.score - had > (was.has(t.id) ? LIMIT.trouble : 0)) add(`mix:${t.id}`, (t.score - had + 0.2) * (t.kind === 'lost' && blends(p, h, t.tracks[0], ctx) ? 0.6 : 1), t.title, { trouble: t, tracks: t.tracks, bars: t.bars }); }
@@ -52,18 +50,14 @@ const PART = { drums: /\bdrums?\b|\bbeat\b/i, bass: /\b(bass|808|sub)\b/i, lead:
 const WHOLE = /\b(hook|chorus|drop|verse|bridge|intro|outro|song|track|mix|everything|whole|all|it)\b/i;
 /** "Softer keys" is about the keys: then their own level is the answer, and nothing else about the whole is asked. */
 const aboutOne = (p, wish, touched) => { const f = facts(p), l = f.tracks.filter(t => new RegExp(`\\b${t.name.replace(/[^\p{L}\p{N} ]/gu, '.')}\\b`, 'iu').test(wish)); const named = (l.length ? l : f.tracks.filter(t => PART[t.part]?.test(wish))).map(t => t.id); const mine = named.filter(id => touched.some(t => t.id === id)); return mine.length ? mine : !WHOLE.test(wish) && touched.length < 3 && !touched.some(t => t.fresh) ? touched.map(t => t.id) : []; };
-/** What was asked for stays: what was turned down on purpose is never turned up again by a repair, nor the other way round. {moved: dB by fader or block, way: {id: 1 | -1}, whole: 1 | -1 | 0} */
+/** What was asked for stays: what was turned down on purpose is never turned up again by a repair, nor the other way round. */
 function chosen({ before, after, a, about, touched }, wish, s, was) {
   const moved = Object.fromEntries(touched.filter(t => !t.fresh).map(t => [t.id, dB(before, after, t.id, s, was)]).filter(([, d]) => Math.abs(d) > 0.5)), all = Object.values(moved), whole = all.length > 1 && all.length >= Object.values(a.tracks).filter(v => v !== null).length && all.every(d => Math.sign(d) === Math.sign(all[0])) ? Math.sign(all[0]) : 0, way = whole ? {} : Object.fromEntries(Object.entries(moved).map(([id, d]) => [id, Math.sign(d)]));
   const named = /\b(less|softer|quieter|down|reduce|lower|thinner|leaner|smaller)\b/i.test(wish) ? -1 : /\b(more|louder|up front|up|forward|deeper|fatter|bigger|heavier|thicker)\b/i.test(wish) ? 1 : 0; if (named) for (const id of about) way[id] ??= named; return { moved, way, whole };
 }
 
 const LOW = /\b(bass|808s?|sub|low end|bottom|kicks?|drums?|beat)\b/i;
-/**
- * Listens to the version with ears that know the song before it. By itself it puts right only small things, only in the instruments of the change and only in its bars (repair.js);
- * the one other thing that matters most becomes an offer.
- * answered: Claude has made the change and heard it itself, so nothing is put right behind its back, and only what nobody can hear any more is worth a question.
- */
+/** By itself it puts right only small things, only in the instruments of the change and only in its bars (repair.js); the one other thing that matters most becomes an offer. */
 export async function judge({ before, after, a: ha, b: hb, verse, verseWas, scope, wish = '', notes = [], repair = true, answered = false }) {
   const t0 = performance.now(), wishes = wishOf(wish), a = portrait(before, ha), name = id => index(after).tracks.get(id)?.name ?? id, where = { name: bare(scope.main.name), bars: scope.main.bars, isNew: scope.isNew };
   const heardNow = portrait(after, hb); if (Object.values(heardNow.tracks).every(l => l === null)) return { ok: true, silent: true, found: [], left: [], done: [], steps: [], offer: null, project: after, numbers: { before: slimmed(a), after: slimmed(heardNow), now: slimmed(heardNow), lift: null }, where, thought: 0 };

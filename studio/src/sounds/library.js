@@ -35,13 +35,13 @@ export function needs(sound) {
 }
 const with_ = (p, sound) => { const n = needs(sound), samples = { ...p.samples }; for (const k in n.samples) samples[k] = p.samples[k] ? { ...p.samples[k], players: [...new Set([...(p.samples[k].players || []), ...(n.samples[k].players || [])])] } : n.samples[k]; return { ...p, scale: { ...n.scale, ...p.scale }, samples }; };
 
-/** a sound's voice for a song at this tempo: it is written at 120 beats a minute and keeps its seconds */
+/** a sound is written at 120 beats a minute and keeps its seconds at any tempo */
 export function voiceAt(sound, bpm) {
   const k = bpm / (sound.bpm || lib.bpm), { scale, samples } = needs(sound); if (sound.beats) return looped(sound, bpm, samples); if (Math.abs(k - 1) < 1e-9) return sound.voice;
   return { ...sound.voice, len: r5(sound.voice.len * k), layers: sound.voice.layers.map(la => { const s = new Set(scale[keyOf(la)]), a = {}; for (const q in la.a) a[q] = s.has(q) ? r5(la.a[q] * k) : la.a[q]; return { ...la, a, ...(la.dt ? { dt: r5(la.dt * k) } : {}) }; }) };
 }
 
-/** a loop that is so many beats long plays a little faster or slower, and so higher or lower, to go along with the song; at half or double time where that is nearer */
+/** the pitch goes along with the tempo; at half or double time where that is nearer */
 function looped(sound, bpm, samples) { const la = sound.voice.layers[0], { dur } = samples[la.y.slice(1)]; let n = sound.beats; const rate = () => dur * bpm / 60 / n; while (rate() > 1.42) n *= 2; while (rate() < 0.71) n /= 2; return { ...sound.voice, len: r5(n), loop: 1, layers: [{ ...la, a: { ...la.a, rate: r5(rate()) } }] }; }
 
 const weight = la => la.amp * (la.dn > 24 ? 0.3 : 1), lead = v => v.layers.reduce((a, la) => isPitched(la) === isPitched(a) ? weight(la) > weight(a) ? la : a : isPitched(la) ? la : a);

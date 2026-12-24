@@ -32,7 +32,6 @@ export class Next {
     const own = arranged(p) && app.record?.own?.(p); if (own) l.unshift({ id: 'mine', text: `Hear your own humming in ${own.name.replace(/\s*\(.*\)$/, '')}?`, button: 'Hear it', run: () => app.record.mine() });
     return [...l.filter(s => !tired(s)), ...this.mix(p), ...l.filter(tired)].filter(s => !this.skipped.has(s.id) && !(kindOf(s.id) === 'song' && app.state.tool === 'arrange'));   // the Arranger is open: that is the same, begun
   }
-  // the notes of the first recording that plays: null when there is none or nothing was found, 'busy' while they are looked for
   sung(p) {
     if (!/^o/.test(p.week) || arranged(p)) return null; const { tracks, pats } = index(p), c = p.clips.find(k => !k.mute && (t => t?.kind === 'audio' && !t.mute && !looping(p, t) && !['drums', 'perc', 'fx'].includes(t.role))(tracks.get(pats.get(k.p).track))); if (!c) return null; const q = pats.get(c.p), n = q.notes[0], s = n && p.samples[tracks.get(q.track).voices[n.x || 0]?.layers[0].y.slice(1)], root = s && (s.of?.src || s.src), { voice } = this.app.tune || {}; if (!root || !voice?.prepare) return null;
     if (!s.of && !this.voices.has(root)) { this.voices.set(root, 'busy'); voice.prepare(root).then(r => { this.voices.set(root, r.notes); voice.quit(r); }, () => this.voices.set(root, [])).then(() => this.later(60)); }
@@ -80,7 +79,7 @@ export class Next {
     const { app } = this, p = app.project; if (this.busy) return; let anew = null; this.busy = true; this.until = Infinity; this.words.textContent = 'Building your song'; announce('Building your song');
     try { for (let way = 0; way < (s.ways || 1); way++) { await new Promise(go => requestAnimationFrame(() => setTimeout(go, 0))); if (app.project !== p) { this.now(); if (app.project.week === p.week && this.step?.id === s.id) anew = this.step; return; } if (this.step?.id !== s.id) return this.now(); this.made(way); } await new Promise(go => setTimeout(go, 0)); if (app.project === p && this.step?.id === s.id) this.take(); } finally { this.busy = false; if (this.until === Infinity) this.rest(0); if (anew) this.building(anew); }   // who goes on playing notes has still pressed Build
   }
-  /** builds the whole song from the loop that is open, at once and in pieces, as the button Build does, also where the line would offer something else first or is switched off. True when the song is there */
+  /** as the button Build does, but also where the line would offer something else first or is switched off */
   async whole() {
     const { app } = this, { week } = app.project; if (this.busy || app.readOnly) return false; this.busy = true; this.until = Infinity; this.words.textContent = 'Building your song'; announce('Building your song'); if (this.heard) this.unhear(true);
     try {

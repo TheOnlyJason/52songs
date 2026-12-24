@@ -2,7 +2,7 @@ const BLOCK = 4096, RATES = { 8000: 4, 16000: 5, 22050: 6, 24000: 7, 32000: 8, 4
 const T8 = new Uint8Array(256), T16 = new Uint16Array(256); for (let i = 0; i < 256; i++) { let a = i, b = i << 8; for (let k = 0; k < 8; k++) { a = a & 128 ? (a << 1) ^ 7 : a << 1; b = b & 0x8000 ? (b << 1) ^ 0x8005 : b << 1; } T8[i] = a; T16[i] = b; }
 
 class Bits {
-  constructor(size) { this.b = new Uint8Array(size); this.n = 0; this.acc = 0; this.k = 0; }   // acc: the bits (fewer than 8) that do not fill a byte yet
+  constructor(size) { this.b = new Uint8Array(size); this.n = 0; this.acc = 0; this.k = 0; }
   room(bytes) { if (this.n + bytes < this.b.length) return; const c = new Uint8Array(Math.max(this.b.length * 2, this.n + bytes + 1024)); c.set(this.b); this.b = c; }
   put(v, bits) { while (bits > 16) { bits -= 16; this.put(Math.floor(v / 2 ** bits) & 0xffff, 16); } this.acc = (this.acc << bits) | (v & (2 ** bits - 1)); this.k += bits; while (this.k >= 8) { this.k -= 8; this.b[this.n++] = this.acc >>> this.k; } this.acc &= (1 << this.k) - 1; }
   zeros(count) { while (count > 16) { this.put(0, 16); count -= 16; } if (count) this.put(0, count); }

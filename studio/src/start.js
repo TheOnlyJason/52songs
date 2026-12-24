@@ -9,11 +9,10 @@ import { sized } from './sized.js';
 
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const COLORS = ['#d95d5d', '#f2b134', '#5aa9e6', '#3fb68b'];
-/** the first bar of a style's drums as a picture: what one sees is what one gets to click afterwards */
+/** what one sees here is what one gets to click afterwards */
 const picture = style => {
   const g = el('span', 'beat'); g.setAttribute('aria-hidden', 'true'); for (const [r, row] of style.kit.slice(0, 4).entries()) for (const [k, c] of [...row[2].split('|')[0]].entries()) if (/[a-z]/i.test(c)) { const i = el('i'); i.style.cssText = `grid-area:${r + 1}/${k + 1};background:${COLORS[r]}`; if (c === 'o') i.style.opacity = '.55'; g.append(i); } return g;
 };
-/** other ways in, for those whose tool is there */
 const WAYS = [
   { icon: 'play', name: 'Hear a finished song', about: 'Then change what you like', can: () => true, run: app => { app.set({ panel: 'song', desk: 'notes' }); app.do.song.play(); } },
   { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'pencil', name: 'I have words', about: 'They get a tune and a band', can: app => Boolean(app.words), run: app => app.words.have() }, { icon: 'loop', name: 'Start from a loop', about: 'Its tempo and key become the song’s', can: app => Boolean(app.loops), run: app => app.loops.begin() }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },

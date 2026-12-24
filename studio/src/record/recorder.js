@@ -37,7 +37,7 @@ export class Recorder {
   }
   unwire() { const l = this.wire; this.wire = null; if (l) { l.src.disconnect(); l.sink.disconnect(); } }
   play(buf, at, amp) { this.metro.play(buf, at, amp); }
-  /** both ends into the worklet. A browser that cannot bring a microphone of another rate into the engine's clock (Firefox) gets two worklets and compares their clocks */
+  /** A browser that cannot bring a microphone of another rate into the engine's clock (Firefox) gets two worklets and compares their clocks */
   async listen() {
     const pl = this.app.player, { ctx } = pl, song = pl.engine.sc.node;
     const one = await hearing(ctx), got = { mic: [], song: [], micRate: ctx.sampleRate, rate: ctx.sampleRate, two: false }, off = []; song.connect(one, 0, 1); off.push(() => { try { song.disconnect(one, 0, 1); } catch { /* the engine is another one now */ } });
@@ -139,7 +139,7 @@ export class Recorder {
     return this.start({ track, hum: { beats, count: 1, click: this.opts.click, none() {}, done: async d => { d.sound.secs = Math.min(d.sound.secs, beats * this.spb); await this.place(d); } } });
   }
 
-  /** plays eight clicks and listens. {kind, ms, spread, n} (timing.js); clicks are taken over, claps are offered */
+  /** {kind, ms, spread, n} (timing.js): clicks are taken over, claps are only offered */
   async measure() {
     const { app } = this, pl = app.player; if (this.phase !== 'idle' || this.mic.state !== 'on') return null; this.be('test');
     try {

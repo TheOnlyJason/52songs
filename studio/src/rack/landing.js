@@ -13,7 +13,6 @@ const isSong = f => /\.(midi?|flp|fsc|zip|json)$/i.test(f.name), EDGE = 0.24;
 export function landing(rack) {
   const { app, list, host, tip } = rack, line = document.createElement('div'); line.className = 'landing'; line.hidden = true; host.append(line); let lit = null;
   const mainKit = p => p.tracks.find(t => t.kind === 'drums' && t.role === 'drums') || p.tracks.find(t => t.kind === 'drums' && t.role !== 'fx');
-  /** {r} onto a row; {track, at} a new row there; {} below all rows */
   const spot = e => {
     const el = e.target.closest?.('.rr'), r = el && rack.rows[+el.dataset.r]; if (!r) return {}; if (r.kind === 'kit') return { track: r.track, at: 0, el, below: true }; if (r.kind === 'drum') { const b = el.getBoundingClientRect(), y = (e.clientY - b.top) / b.height; if (y < EDGE || y > 1 - EDGE) return { track: r.track, at: r.row + (y > 0.5 ? 1 : 0), el, below: y > 0.5 }; } return { r, el };
   };

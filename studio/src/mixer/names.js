@@ -10,7 +10,7 @@ const VOICE = ['vocal', 'backing'], DRUMS = ['drums', 'perc'], LOW = ['bass'], M
 /** what an ordinary instrument of the kind is like: used where nothing could be measured. Bands in dB against the whole sound */
 const USUAL = { lowest: 80, tallest: 100, body: -4, middle: -6, clear: -14, air: -24, level: -20 };
 
-// how far a band has to go to be `want` dB against the whole sound: never the whole way, since it is a starting point
+// never the whole way: it is a starting point
 const toward = (h, band, want, lo, hi) => r1(clamp((want - h[band]) * 0.6, lo, hi));
 const press = (h, depth, ratio, attack = 10, release = 120) => [r1(clamp(h.level + 4 - depth, -48, -1)), ratio, attack, release, 0];
 const clean = (h, most) => Math.round(clamp(h.lowest * 0.5, 25, most));
@@ -46,7 +46,7 @@ export function offered(p, id) { const lot = membersOf(p, id), roles = [...new S
 // By content, not by object: an instrument that a list of operations brings along is made anew every time the list is applied.
 const heard = new Map(), soundOf = (p, id) => { const g = id !== MIX && groupOf(p, id), voices = g ? membersOf(p, id).map(t => t.voices) : channelOf(p, id)?.voices; return id === MIX ? p.clips.map(c => `${c.id} ${c.p} ${c.t} ${c.len} ${c.g ?? 1} ${c.mute ? 1 : 0}`).join() : voices ? JSON.stringify([id, voices]) : null; };
 const keep = (key, id, f) => { heard.set(key, (heard.get(key) || new Map()).set(id, f)); if (heard.size > 80) heard.delete(heard.keys().next().value); };
-/** listens to every channel that a list of operations gives a ready setting to, so that apply(), which cannot wait, knows how it sounds */
+/** apply() cannot wait, so what it needs to know is heard before it */
 export async function hearFirst(p, wanted, render, signal) { for (const { id, n } of wanted) { const key = soundOf(p, id); if (!key || heard.get(key)?.has(n.id)) continue; try { const f = await fitted(p, id, n, render, signal); if (f) keep(key, n.id, f); } catch (e) { if (e.name === 'AbortError') return; } } }
 /** a compressor set for a sound of the usual level makes most instruments 6 to 13 dB softer: without a measurement there is none */
 export function named(p, id, n, h, more) {

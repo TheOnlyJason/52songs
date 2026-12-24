@@ -24,7 +24,6 @@ export function apart(takes, o) {
 }
 const voiceOf = (t, g) => { const k = t.voices.findIndex(v => J(v) === J(g.voice)); return k >= 0 ? k : Math.max(t.voices.findIndex(v => v.row === g.row), 0); };
 const asWas = (o, g, i) => { const { x, ...n } = g.note, k = voiceOf(o.t, g); return { ...n, i, t: g.t, n: g.n, ...(k ? { x: k } : {}) }; };
-/** the open loop with these notes as they were: gone ones come back, changed ones change back, new ones go */
 export function before(p, o, { lone = [], pairs = [], fresh = [] }) {
   const out = new Set(fresh.map(n => n.i)), was = new Map(pairs.map(([g, n]) => [n.i, asWas(o, g, n.i)])); let i = o.q.notes.reduce((m, n) => Math.max(m, n.i), -1);
   return M.setNotes(p, o.q.id, [...o.q.notes.filter(n => !out.has(n.i)).map(n => was.get(n.i) || n), ...lone.map(g => asWas(o, g, ++i))]);

@@ -47,5 +47,4 @@ export function below(tune, text, answer) {
     const m = /^([A-G][#b]?)(\d)(.*)$/.exec(what); if (!m || len < 1) return `-:${len}`; const n = NOTE_NAMES[m[1]] + 12 * (+m[2] + 1), c = chords[under(chords, b * 4 + at)].chord, low = [3, 4, 5, 6, 7, 8, 9].map(d => n - d).find(x => c.pcs.includes(mod(x, 12)) && !c.pcs.some(p => mod(x - p, 12) === 1)); if (!low || events(free[b]).some(e => e.what !== '-' && e.at < at + len - 0.01 && e.at + e.len > at + 0.01)) return `-:${len}`; return `${named(low)}':${len}`;
   }).join(' ')).join(' | ');
 }
-// a rhythm for the first four bars of a loop and one for the second four
 export const bars = (...l) => l.join(' | '), four = (...l) => Array.from({ length: 4 }, (_, i) => l[i % l.length]), eight = (first, second = first) => [...four(...first), ...four(...second)], text = (first, second = first) => eight(first, second).join('|'), REST = ['-:4'], NONE = '-'.repeat(16);

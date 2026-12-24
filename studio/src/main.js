@@ -29,11 +29,9 @@ app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'
 const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); there(app); let shown; app.opened = new Promise(r => { shown = r; }); app.tools = app.opened.then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide()); glow(app); const remember = steps(app);
 { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap'; l.onload = () => Promise.all([500, 600].map(w => document.fonts.load(`${w} 13px "Barlow Semi Condensed"`))).then(() => Object.values(app.views).forEach(v => v.lettering()), () => {}); document.head.append(l); }   // from outside: nothing waits for it
 
-// ---------------------------------------------------------------- fixed icons
 for (const [id, name] of Object.entries({ stop: 'stop', play: 'play', repeat: 'loop', undo: 'undo', redo: 'redo', help: 'help', 'block-down': 'minus', 'block-up': 'plus', 'block-copy': 'copy', 'block-cut': 'cut', 'block-mute': 'mute', 'block-del': 'trash', 'block-more': 'more', 'song-out': 'out', 'song-in': 'in', 'note-down': 'minus', 'note-up': 'plus', more: 'more', lock: 'key', ghosts: 'ghost', 'note-del': 'trash', 'note-more': 'more', 'notes-out': 'out', 'notes-in': 'in', 'volume-icon': 'sound', away: 'phone', follow: 'follow', draw: 'pencil', 'tool-close': 'close' })) $(`#${id}`).innerHTML = icon(name);
 $('#export').innerHTML = `${icon('file')}<span>Export</span>`; $('#find').innerHTML = `${icon('find')}<span>Find anything</span><kbd>F</kbd>`; $('#new-song').innerHTML = `${icon('plus')}<span>New song</span>`; $('#new-loop').innerHTML = `${icon('plus')}<span>New loop</span>`; $('#pick').insertAdjacentHTML('beforeend', icon('down'));
 
-// ---------------------------------------------------------------- opening a song
 let opening = 0;
 /** nothing to play or show: the message stays until it is tried again; Play and the song's name try again too */
 const missing = (text, again) => { app.retry = again; say(text, { label: 'Try again', run: again }, 0); };
@@ -41,10 +39,10 @@ async function open(week, was = {}) {
   const turn = ++opening, own = isOwn(week), handed = () => was.taken && store.newer(week, was.taken) ? null : was.project; store.save(); let p; if (own) { try { const h = handed(); p = h && checked(h); } catch { /* not usable */ } p ||= await store.load(week); if (!p) return turn === opening && missing('This song could not be loaded. Is the connection working?', () => open(week, was)); } else try { const r = await fetch(`./songs/w${week}.json`); if (!r.ok) throw new Error(r.status); p = await r.json(); } catch { return turn === opening && missing('This song could not be loaded. Is the connection working?', () => open(week, was)); }
   if (turn !== opening) return; app.retry = null; app.record?.hum.cancel(); app.player.pause(); store.save();   // what was changed while this song was on its way
   let now = own ? null : (await store.sentTo(week))?.project || null; if (turn !== opening) return; if (!own && !now) try { const h = handed(); if (h?.src === p.src) now = checked(h); } catch { /* not usable */ } now ||= !own && store.mine(week, p.src);
-  S().week = week; app.model.load(p, now); try { localStorage.setItem('52songs-studio/last', week); } catch { /* fine */ } const lent = store.guest && store.keyOf(week), hash = lent ? addressOf(lent) : own ? `#song-${week}` : `#week-${week}`; if (location.hash !== hash && (location.hash || week !== songs[0]?.week)) history.replaceState(null, '', hash); document.body.classList.toggle('own', own);
+  S().week = week; app.model.load(p, now); try { localStorage.setItem('52songs-studio/last', week); } catch {} const lent = store.guest && store.keyOf(week), hash = lent ? addressOf(lent) : own ? `#song-${week}` : `#week-${week}`; if (location.hash !== hash && (location.hash || week !== songs[0]?.week)) history.replaceState(null, '', hash); document.body.classList.toggle('own', own);
   const q = app.project, hook = q.sections.find(s => s.hook) || q.sections[0], x = app.index, inHook = c => c.t >= hook.t - 2 && c.t < hook.t + hook.len, voice = q.tracks.find(t => t.role === 'vocal');
   const first = x.clips.get(was.clip) || (voice && x.lanes.get(voice.id).find(inHook)) || q.clips.find(inHook) || q.clips[0];
-  if (first) app.select([], first.id); const at = was.at === undefined ? hook : q.sections.find(s => was.at >= s.t && was.at < s.t + s.len) || hook; for (const v of Object.values(app.views)) { v.fit(); v.home?.(at); } pl.rest = pl.home = was.at ?? hook.t; pl.tell('seek'); if (own && q.sections.length === 1) app.set({ loop: [0, q.length, q.sections[0].name], looping: true });   // a beat of one part goes round
+  if (first) app.select([], first.id); const at = was.at === undefined ? hook : q.sections.find(s => was.at >= s.t && was.at < s.t + s.len) || hook; for (const v of Object.values(app.views)) { v.fit(); v.home?.(at); } pl.rest = pl.home = was.at ?? hook.t; pl.tell('seek'); if (own && q.sections.length === 1) app.set({ loop: [0, q.length, q.sections[0].name], looping: true });
   store.open(week); if (was.fresh) store.later(0);
 }
 const day = at => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }), text = (...lines) => { const d = document.createElement('div'); d.append(...lines.map(l => { const p = document.createElement('p'); p.textContent = l; return p; })); return d; };
@@ -56,7 +54,6 @@ app.older = async (project, at, skip) => { const week = S().week; await calm(); 
 /** changed on two devices: the person decides; resolves true for the other version */
 const few = l => Array.isArray(l) && l.length ? `${l.slice(0, 3).join('; ')}${l.length > 3 ? ' and more' : ''}` : '';
 app.choose = async d => { const week = S().week; await calm(); return S().week === week && new Promise(done => { let other = false; asked(d.gone ? dialog('Deleted somewhere else', text(`This song was deleted on ${day(d.gone)} in another window or on another device, but you have changed it here since.`, 'Do you want to keep it?'), [{ label: 'Delete it', run: () => { other = true; } }, { label: 'Keep it', main: true }]) : dialog('Changed in two places', text(`Another version of this song was saved on ${day(d.at)}${few(d.changes) && `: ${few(d.changes)}`}.`, 'Which one do you want to go on with? The other one is kept: Export, Earlier versions.'), [{ label: 'The other version', run: () => { other = true; } }, { label: 'The one on this screen', main: true }])).addEventListener('close', () => { done(other); if (other && d.gone) setTimeout(() => mine.leave(week)); }, { once: true }); }); };
-/** what was replaced: by the original, by a file, by a version from elsewhere */
 async function earlier() {
   const box = document.createElement('div'), week = S().week, p = document.createElement('p'); p.textContent = 'Looking'; box.append(p); const d = dialog('Earlier versions', box, [], { light: true }), all = await store.versions(); if (!d.open || !box.isConnected || S().week !== week) return;
   p.textContent = all.length ? 'Each one was kept when something else took its place. What is on the screen now is kept too when you open one.' : 'None yet. Before something replaces your version as a whole, such as the original or a file, a copy of it is kept here.';
@@ -70,13 +67,12 @@ on('#pick', 'click', e => !songs.length ? app.retry?.() : (mine.look(), under(e.
 addEventListener('hashchange', () => { const w = wanted(), key = keyIn(location.hash); if (key ? key !== store.link : w && w !== S().week && store.guest) return location.reload(); if (w && w !== S().week && (isOwn(w) || songs.some(s => s.week === w))) open(w); });
 const wanted = () => /^#(?:week-(\d+)|song-(o[a-z0-9]{6,12}))$/.exec(location.hash)?.slice(1).find(Boolean), mine = app.songs = new Songs(app, { open, fall: () => open(songs[0].week), finished: () => songs }); addEventListener('focus', () => mine.look()); on('#new-song', 'click', () => songs.length && mine.begin());
 
-// ---------------------------------------------------------------- playback bar
 on('#play', 'click', act.song.play); on('#stop', 'click', act.song.stop); on('#repeat', 'click', act.song.repeat); on('#undo', 'click', () => app.undo()); on('#redo', 'click', () => app.redo());
 const tempoFrom = f => { const v = parseFloat(f.value); if (Number.isFinite(v)) act.song.tempo(v); else if (f.validity.badInput) say('The tempo has to be a number, 40 to 260 beats per minute'); f.value = app.project.bpm; };   // Firefox lets letters be typed into a number field
 let elsewhere = 'phone'; on('#away', 'click', () => { pl.setPlace(pl.place ? null : elsewhere); app.say(pl.place ? `You hear it as from ${placeOf(pl.place).as}. Files stay as they are` : 'You hear it as it is'); if (!$('#away').offsetWidth) $('#play').focus({ preventScroll: true }); }); pl.on(what => { if (what !== 'place') return; const b = $('#away'); if (pl.place) elsewhere = pl.place; b.setAttribute('aria-pressed', String(Boolean(pl.place))); b.title = `Hear it as from ${placeOf(elsewhere).as}`; b.setAttribute('aria-label', b.title); }); on('#volume', 'input', e => { pl.setVolume(+e.target.value); e.target.setAttribute('aria-valuetext', `${Math.round(e.target.value * 100)} %`); }); on('#tempo', 'change', e => tempoFrom(e.target)); on('#tempo', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });   // the same key press must not go on to the song
 const radio = (sel, get, set) => { for (const b of $(sel).children) b.onclick = () => set(b.dataset.v); $(sel).addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; const b = [...$(sel).children], n = b[(b.findIndex(k => k.dataset.v === get()) + d + b.length) % b.length]; n.focus(); set(n.dataset.v); e.preventDefault(); e.stopPropagation(); }); };
 const mark = (sel, v, attr = 'aria-checked') => { for (const b of $(sel).children) { b.setAttribute(attr, String(b.dataset.v === v)); b.tabIndex = b.dataset.v === v ? 0 : -1; } };
-/** my version or the original. A block that only one of them has is open again on the way back, unless another one was opened meanwhile */
+/** a block that only one of the two versions has is open again on the way back, unless another one was opened meanwhile */
 let away = null; const version = v => { if (v === S().side) return; const was = S().clip, back = away; hush(); app.set({ side: v }); away = was && S().clip !== was ? { clip: was, then: S().clip } : null; if (back && back.then === was && app.index.clips.has(back.clip)) app.select([back.clip]); };
 radio('#side', () => S().side, version);
 radio('#tabs', () => S().panel, v => { hush(); app.set({ panel: v }); });
@@ -86,7 +82,7 @@ function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b =
 // sounds that neither come nor fail: a connection that hangs, a computer without a sound card
 addEventListener('studio:lost', () => setTimeout(() => say(SORRY, RELOAD, 0)));   // after what the tool itself says
 app.patience = 20000; let doubt = 0, doubted = false; const hope = () => { clearTimeout(doubt); if (doubted) hush(); if (pl.status === 'loading') doubt = setTimeout(() => { doubted = true; say('Still no sound. Is the connection working, and does this device have a loudspeaker?', { label: 'Load the page again', run: () => location.reload(), gone: () => { doubted = false; } }, 0); }, app.patience); };
-let sorry = false, silent = 0;   // it says that the sounds could not be loaded: until they are, or it is tried again
+let sorry = false, silent = 0;
 pl.on(what => {
   if (what === 'progress' || what === 'status') hope();
   if (what === 'progress') { $('#play').style.setProperty('--done', `${Math.round(pl.progress * 100)}%`); return; }
@@ -95,11 +91,10 @@ pl.on(what => {
   if (what === 'status' && pl.status === 'failed') { if (pl.unfit) say('This browser cannot play the studio. A current version of Chrome, Edge, Firefox or Safari can.', null, 9000); else { say('The sounds could not be loaded. Is the connection working?', { ...(++silent > 1 ? RELOAD : { label: 'Try again', run: act.song.play }), gone: () => { sorry = false; } }, 0); sorry = true; } }
   clockwork(); for (const v of Object.values(app.views)) v.ask();
 });
-app.hear = () => {   // a short taste of what an edit did, unless the song is playing anyway
+app.hear = () => {
   if (pl.playing || pl.status === 'off') return; const c = app.index.clips.get(S().clip), q = c && app.index.pats.get(c.p), n = q && (q.notes.find(m => S().notes.has(m.i)) || q.notes[0]); if (n) pl.audition(c, n, q.track);
 };
 
-// ---------------------------------------------------------------- the tools above each panel
 on('#block-up', 'click', () => act.blocks.pitch(1)); on('#block-down', 'click', () => act.blocks.pitch(-1)); on('#block-copy', 'click', () => act.blocks.duplicate()); on('#block-cut', 'click', () => act.blocks.split()); on('#block-mute', 'click', act.blocks.mute); on('#block-del', 'click', act.blocks.remove);
 on('#block-level', 'input', e => act.blocks.level(+e.target.value)); on('#block-level', 'dblclick', () => act.blocks.level(1)); on('#new-loop', 'click', e => under(e.currentTarget, app.views.song.newMenu())); on('#follow', 'click', () => app.set({ follow: !S().follow })); on('#draw', 'click', () => pencil()); on('#save', 'click', () => say(S().news || S().save || 'Nothing changed yet', null, 9000)); on('#state', 'click', () => S().side === 'original' ? version('mine') : app.set({ mode: 'song' }));
 const pencil = (v = !S().draw) => { app.views.notes.auto = null; app.set({ draw: v }); };
@@ -112,7 +107,7 @@ const gridItems = key => [key === 'snap' && { label: 'Grid: Auto', hint: 'by zoo
 /** what small screens hide from the toolbars is in the menus there */
 const hiddenHere = sel => !$(sel).offsetParent, gridItem = (sel, key) => hiddenHere(sel) && { label: 'Grid', hint: gridName(key), sub: () => gridItems(key) }; on('#snap', 'click', gridMenu('snap')); on('#rsnap', 'click', gridMenu('rsnap'));
 /** fingers have no Shift key: every tap adds or takes away, as long as the message stands */
-let picking = null;   // the panel in which several are being chosen: the message stands as long as that goes on
+let picking = null;
 const several = what => ({ label: `Select several ${what}`, run: () => { say(`Tap the ${what} you want`, { label: 'Done', run: () => {}, gone: () => { picking = null; app.set({ many: false }); } }, 0); picking = S().panel; app.set({ many: true }); } });
 app.blockMenu = touch => { const c = app.index.clips.get(S().clip), q = c && app.index.pats.get(c.p), t = q && app.index.tracks.get(q.track), n = S().sel.size; if (!c || !n) return []; if (app.readOnly) return [{ label: 'Look at the notes', key: 'Enter', run: () => act.blocks.open(c.id) }, { label: 'Hear this loop alone', run: () => { app.set({ mode: 'loop' }); pl.play(0).catch(() => {}); } }];
   const sound = t.kind === 'audio';
@@ -147,10 +142,8 @@ function draw(what) {
 app.on(draw); app.on(what => { if (picking && (S().panel !== picking || !S().many || (what.has('tool') && S().tool))) hush(); });
 // a button that has the keyboard and then goes away or cannot be used any more hands it to the panel
 let held = null; addEventListener('focusin', e => { held = e.target.matches?.(':focus-visible') ? e.target : null; }); app.on(() => { if (held && (held.disabled || !held.offsetParent) && !$('#dialog').open && $('#menu').hidden) { held = null; app.views[S().panel].scroll.focus({ preventScroll: true }); } });
-// the panel that was touched or tabbed into last has the keyboard
 for (const [k, v] of Object.entries({ song: '#song', notes: '#notes' })) for (const ev of ['pointerdown', 'focusin']) on(v, ev, () => { if (ev === 'pointerdown') getSelection()?.removeAllRanges(); app.set({ panel: k }); });   // text that is still marked elsewhere would be what Ctrl C copies
 
-// ---------------------------------------------------------------- keys
 // after a click with the mouse the keyboard belongs to the song again (Space plays, arrows move), not to the button
 for (const ev of ['click', 'change']) addEventListener(ev, e => { const b = e.target.closest?.('button, input[type=range], input[type=checkbox], input[type=radio], summary'); if (b && !b.closest('dialog, #menu') && !b.matches(':focus-visible')) b.blur(); });
 const MOD = e => e.ctrlKey || e.metaKey;
@@ -171,7 +164,7 @@ addEventListener('keydown', e => {
   const arrow = { ArrowUp: 1, ArrowDown: -1, ArrowRight: 1, ArrowLeft: -1 }[k]; if (el?.closest?.('#head, #bar') && (arrow || /^(Delete|Backspace)$/.test(k))) return;   // a button up there has the keyboard, not the song
   if (MOD(e) && low === 'c' && String(getSelection()).trim()) return;
   if (app.keys.some(fn => fn(e))) return e.preventDefault(); const v = app.views[S().panel], in_ = S().panel === 'notes', d = in_ ? act.notes : act.blocks, done = fn => { e.preventDefault(); fn(); };
-  const busy = Object.values(app.views).find(w => w.drag); if (busy) { if (k === 'Escape' || (MOD(e) && low === 'z')) busy.stop(); if (!/^(Shift|Control|Alt|Meta)$/.test(k)) e.preventDefault(); return; }   // in the middle of a drag
+  const busy = Object.values(app.views).find(w => w.drag); if (busy) { if (k === 'Escape' || (MOD(e) && low === 'z')) busy.stop(); if (!/^(Shift|Control|Alt|Meta)$/.test(k)) e.preventDefault(); return; }
   if (v.key?.(e)) return e.preventDefault(); if (e.repeat && !(arrow || /^(Page|[-+=])/.test(k) || (MOD(e) && /^[zy]$/.test(low)))) { if (MOD(e) || k === ' ') e.preventDefault(); return; }   // a key held down: only steps go on
   if (/^[a-z]$/.test(low) && (e.altKey || (e.shiftKey && !(MOD(e) && low === 'z')))) return;   // what the window "All keys" does not list changes nothing
   if (MOD(e)) { const m = { z: () => e.shiftKey ? app.redo() : app.undo(), y: () => app.redo(), c: () => d.copy(), x: () => d.cut(), v: () => d.paste(), d: () => d.duplicate(), a: () => d.all(), ...(MAC ? { f: find } : {}) }[low]; if (m) done(m); return; }
@@ -181,16 +174,14 @@ addEventListener('keydown', e => {
   if (map[low]) done(map[low]);
 });
 
-// ---------------------------------------------------------------- the bar between the panels
-{ const bar = $('#split'), main = $('main'); let share = 0, own = 0; try { own = +localStorage.getItem('52songs-studio/share') || 0; } catch { /* fine */ }
+{ const bar = $('#split'), main = $('main'); let share = 0, own = 0; try { own = +localStorage.getItem('52songs-studio/share') || 0; } catch {}
   const set = s => { share = Math.min(Math.max(s, 0.2), 0.8); main.style.setProperty('--share', `${share}fr`); main.style.setProperty('--rest', `${1 - share}fr`); bar.setAttribute('aria-valuenow', Math.round(share * 100)); };
   /** until the bar is pulled: high enough to see every instrument, as far as that leaves an octave of notes below */
   const usual = () => { if (own) return; if (S().desk === 'start') return; if (S().desk === 'words') return set(0.4); const css = getComputedStyle(main), all = Math.max(main.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - bar.offsetHeight - $('#desks').offsetHeight - (parseFloat(getComputedStyle($('#desks')).marginTop) || 0), 1), tools = $('#song .tools').offsetHeight + 2, { song, notes } = app.views; set(Math.min(Math.max(Math.min(tools + song.top + 32 * (app.project?.tracks.length || 9), all - tools - notes.top - 186) / all, 0.5), 0.7)); }, mine = s => { set(s); own = share; };
   own ? set(own) : usual(); app.on(what => { if (what.has('week') || what.has('desk')) usual(); }); new ResizeObserver(usual).observe($('#desks')); addEventListener('resize', usual);
-  bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); const r = main.getBoundingClientRect(); bar.onpointermove = m => mine((m.clientY - r.top) / r.height); bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; keep(); }; }); const keep = () => { try { if (own) localStorage.setItem('52songs-studio/share', own); else localStorage.removeItem('52songs-studio/share'); } catch { /* fine */ } }; bar.addEventListener('dblclick', () => { own = 0; usual(); keep(); });
+  bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); const r = main.getBoundingClientRect(); bar.onpointermove = m => mine((m.clientY - r.top) / r.height); bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; keep(); }; }); const keep = () => { try { if (own) localStorage.setItem('52songs-studio/share', own); else localStorage.removeItem('52songs-studio/share'); } catch {} }; bar.addEventListener('dblclick', () => { own = 0; usual(); keep(); });
   bar.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { mine(share + (e.key === 'ArrowUp' ? -0.04 : 0.04)); keep(); e.preventDefault(); e.stopPropagation(); } }); }
 
-// ---------------------------------------------------------------- files
 let downloads; const savable = d => { downloads = d || null; app.tell(new Set(['saves'])); }, answer = Promise.resolve(window.claude?.use?.('downloads')).then(savable, () => savable(null)), NEVER = /^(unavailable|host_unavailable|not_granted|capability_disabled|capability_removed)$/;
 /** can files be saved here? null: not known yet. app.on(what => what.has('saves')) tells when it changes */
 app.saves = () => downloads === undefined ? null : Boolean(downloads);
@@ -198,7 +189,7 @@ const fileName = ext => `${isOwn(S().week) ? '' : `week-${S().week} `}${app.proj
 async function give(name, data) { if (downloads === undefined) await answer; if (!downloads) { say('Files cannot be saved where the studio is open now. They can when you open it in Claude, signed in.', null, 9000); return false; } try { await downloads.save({ filename: name, data }); const done = app.year?.offer(name); say(`Done: ${name} is saved. Look in your downloads.`, done, done ? 14000 : 8000); return true; } catch (e) { if (NEVER.test(e?.code)) { savable(null); say('Files cannot be saved where the studio is open now.', null, 9000); } else if (e?.code !== 'declined' && e?.name !== 'AbortError') say('The file was not saved'); return false; } }
 const named = (title, go) => !isOwn(S().week) || app.readOnly ? go() : bring('export/link.js', { quiet: true }).then(m => m.named(app, title, go), go);
 const whole = (title, go) => named(title, () => entire(title, go));
-/** muted instruments would be missing in a file: ask first. go(project, question asked); if it returns false the dialog stays */
+/** what is muted or not on this device would be missing in the file: ask first. When go() returns false the dialog stays */
 function entire(title, go) {
   const gone = app.record?.absent(app.project) || []; if (gone.length) return dialog(title, text(`${gone.map(x => `"${x.name}"`).join(', ')} ${gone.length > 1 ? 'are' : 'is'} not on this device, so the file would be without ${gone.length > 1 ? 'them' : 'it'}.`, `The panel Recording can look for ${gone.length > 1 ? 'them' : 'it'}.`), [{ label: 'Make the file without', run: () => { setTimeout(() => sounding(title, go)); } }, { label: 'Not now', main: true }], { light: true }); return sounding(title, go);
 }
@@ -275,9 +266,9 @@ const here = () => ({ week: S().week, clip: S().clip, at: app.spot ?? app.index.
 pl.on(what => { if (what === 'play' && S().desk === 'start' && app.shell.desks.has('start')) app.set({ desk: 'notes', panel: 'song' }); });
 const isNew = () => { try { return !localStorage.getItem(SEEN); } catch { return false; } }, kept = () => { try { return JSON.parse(localStorage.getItem(PLACE)); } catch { return null; } };
 const back = place => { document.body.classList.remove('coming'); if (!place || !app.shell.desks.has(place.desk) || place.desk === 'start' || S().desk !== 'notes') return; const panel = place.panel === 'song' || place.panel === place.desk ? place.panel : 'song'; app.set({ desk: place.desk, ...(S().panel === 'song' ? { panel } : {}) }); };
-const leave = () => { try { if (S().week && S().desk !== 'start') localStorage.setItem(PLACE, JSON.stringify(here())); } catch { /* fine */ } }; addEventListener('pagehide', leave); document.addEventListener('visibilitychange', () => document.hidden && leave());
+const leave = () => { try { if (S().week && S().desk !== 'start') localStorage.setItem(PLACE, JSON.stringify(here())); } catch {} }; addEventListener('pagehide', leave); document.addEventListener('visibilitychange', () => document.hidden && leave());
 /** somebody who may look but not write, as whoever is sent a link: noted, because the answer comes later than the page is drawn */
-const GUEST = '52songs-studio/guest', guest = () => { try { return localStorage.getItem(GUEST) === '1'; } catch { return false; } }; store.ready.then(() => { const { refused } = store; try { if (refused) localStorage.setItem(GUEST, '1'); else if (store.db) localStorage.removeItem(GUEST); } catch { /* fine */ } }); let sent = false;
+const GUEST = '52songs-studio/guest', guest = () => { try { return localStorage.getItem(GUEST) === '1'; } catch { return false; } }; store.ready.then(() => { const { refused } = store; try { if (refused) localStorage.setItem(GUEST, '1'); else if (store.db) localStorage.removeItem(GUEST); } catch {} }); let sent = false;
 /** the start panel has done its work with the first thing somebody makes or changes; who only looked around finds it again */
 app.model.on(change => { if (change.kind === 'edit' || (change.kind === 'load' && isOwn(S().week) && !sent)) { try { localStorage.setItem(SEEN, '1'); } catch { /* fine */ } if (change.kind === 'load') app.shell.drop('start'); } });
 /** whoever sent the link opens it here without asking the page which song it is; whether they still are the sender is known only later, by store.came */
@@ -288,7 +279,7 @@ async function start(was = {}) {
   if (!getComputedStyle(document.documentElement).getPropertyValue('--desk')) return lost(true); hush();   // index.html
   draw(new Set(Object.keys(S()))); try { songs = await (await fetch('./songs/index.json')).json(); } catch { shown(); return missing('The songs could not be loaded. Is the connection working?', () => start(was)); }
   const place = was?.week ? was : kept(), fresh = isNew() && !was?.week && !comes, key = keyIn(location.hash), own = key && !guest() && sender(key), to = key ? own || await store.follow(key) : wanted(), linked = comes ? to || '?' : null; store.linked = linked || (guest() || key ? to : null); if (own) store.came = key; if (fresh) await bring('start.js', { quiet: true, waits: [0, 300], stuck: 4000, limit: 9000 }).then(m => { m.start(app); app.set({ desk: 'start', panel: 'start' }); }, e => console.error(e)); else if (place?.desk && place.desk !== S().desk) { document.body.classList.add('coming'); setTimeout(() => document.body.classList.remove('coming'), 5000); }   // the panel that was open comes with the tools: until then nothing stands in its place
-  let last = null; try { last = localStorage.getItem('52songs-studio/last'); } catch { /* fine */ } const known = w => isOwn(w) || songs.some(s => s.week === w); let want = [was?.week, to, last, songs[0].week].find(known); if (isOwn(want) && !was?.project && !await store.load(want)) { if (want === to && !linked) say('This song could not be found', null, 7000); want = songs[0].week; } await open(want, want === place?.week ? place : {}); shown(); if (key && !to && !linked) say(store.silent ? 'The song of this link did not arrive. Is the connection working?' : 'This link does not open a song any more.', null, 9000); if (linked) await bring('listen.js', { quiet: true, waits: [0, 300], stuck: 4000, limit: 9000 }).then(m => m.listen(app, { found: want === linked, own: Boolean(key) || isOwn(linked) }), e => console.error(e)); mine.look(); await app.tools; back(place); app.booted = true; ready();
+  let last = null; try { last = localStorage.getItem('52songs-studio/last'); } catch {} const known = w => isOwn(w) || songs.some(s => s.week === w); let want = [was?.week, to, last, songs[0].week].find(known); if (isOwn(want) && !was?.project && !await store.load(want)) { if (want === to && !linked) say('This song could not be found', null, 7000); want = songs[0].week; } await open(want, want === place?.week ? place : {}); shown(); if (key && !to && !linked) say(store.silent ? 'The song of this link did not arrive. Is the connection working?' : 'This link does not open a song any more.', null, 9000); if (linked) await bring('listen.js', { quiet: true, waits: [0, 300], stuck: 4000, limit: 9000 }).then(m => m.listen(app, { found: want === linked, own: Boolean(key) || isOwn(linked) }), e => console.error(e)); mine.look(); await app.tools; back(place); app.booted = true; ready();
 }
 window.claude?.hot?.snapshot?.(() => ({ ...here(), listening: document.body.classList.contains('listening'), taken: Date.now(), project: app.model.changed || isOwn(S().week) ? pack(app.model.project) : null }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});

@@ -10,7 +10,6 @@ const DROPS = 3, WINDOW = 5000, CALM = 2500, SETTLED = 1000, BACK = 20000, SOON 
  */
 export const edgeOf = base => !(base > 0) || base > 0.015 ? 0.75 : base > 0.008 ? 0.45 : 0.35;
 const silent = p => { const solo = p.tracks.some(t => t.solo); return p.tracks.filter(t => t.mute || (solo && !t.solo)); };
-/** the effects that can rest, the dearest first: [{key: 'bass/2', id, name}] */
 export function able(p) { return [MIX, ...(p.groups || []).map(g => g.id), ...p.tracks.filter(t => !t.mute).map(t => t.id)].flatMap(id => slotsOf(p, id).filter(u => !u.off).map(u => ({ key: `${id}/${u.i}`, id, e: effectOf(u) })).filter(x => x.e && GIVES[x.e.id]).map(x => ({ key: x.key, id: x.id, name: x.e.name, cost: GIVES[x.e.id] }))).sort((a, b) => b.cost - a.cost); }
 /** effects of instruments that are not heard: they can rest without a word */
 const unheard = p => silent(p).flatMap(t => slotsOf(p, t.id).filter(u => !u.off).map(u => `${t.id}/${u.i}`));

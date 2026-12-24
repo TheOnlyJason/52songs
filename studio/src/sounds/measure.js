@@ -4,7 +4,7 @@ export const BANDS = Array.from({ length: 28 }, (_, i) => 1000 * 2 ** ((i - 15) 
 const LOG2 = Math.log2, dB = x => 10 * Math.log10(Math.max(x, 1e-14)), R = (x, d = 1) => Math.round(x / d) * d, tidy = x => Number(x.toPrecision(3));
 export function ear(f) { const hp = f * f / (f * f + 38 * 38 * 1.9), sh = 1 + 1.52 / (1 + (1500 / Math.max(f, 1)) ** 4); return hp * hp * sh * 0.86; }
 
-/** and how bright it takes it to be: the A curve, in which low tones count for little at the level people listen at */
+/** brightness by the A curve, in which low tones count for little at the level people listen at */
 export function shine(f) { const q = f * f; return (12194 ** 2 * q * q / ((q + 20.6 ** 2) * Math.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2)) * 1.2589) ** 2; }
 
 export function bins(x, at, n, size) {
@@ -15,7 +15,7 @@ const top = (s, k) => { const a = Math.log(s[k - 1] + 1e-20), b = Math.log(s[k] 
 export function envelope(l, r, rate, ms = 6) { const n = Math.max(Math.round(rate * ms / 1000), 8), h = n >> 1, out = []; for (let i = 0; i + n <= l.length; i += h) { let a = 0; for (let k = i; k < i + n; k++) a += l[k] * l[k] + r[k] * r[k]; out.push(a / n / 2); } return { v: out, step: h / rate }; }
 
 export function pitchOf(x, rate, at, n, lo = 26, hi = 2200) {
-  const m = Math.min(Math.ceil(rate / lo), n >> 1), w = n - m, d = new Float64Array(m + 1); if (w < 64) return null; let size = 1; while (size < n + w) size *= 2;   // by fast correlation
+  const m = Math.min(Math.ceil(rate / lo), n >> 1), w = n - m, d = new Float64Array(m + 1); if (w < 64) return null; let size = 1; while (size < n + w) size *= 2;
   const ar = new Float64Array(size), ai = new Float64Array(size), br = new Float64Array(size), bi = new Float64Array(size); let e0 = 0; for (let i = 0; i < w; i++) { const v = x[at + i] || 0; ar[i] = v; e0 += v * v; } for (let i = 0; i < n; i++) br[i] = x[at + i] || 0; if (e0 < 1e-9) return null;
   fft(ar, ai); fft(br, bi); for (let k = 0; k < size; k++) { const re = ar[k] * br[k] + ai[k] * bi[k], im = ar[k] * bi[k] - ai[k] * br[k]; ar[k] = re; ai[k] = -im; } fft(ar, ai);   // the inverse, by the conjugate
   let e = e0, sum = 0; d[0] = 1; const raw = new Float64Array(m + 1); for (let t = 1; t <= m; t++) { e += (br_(x, at + w + t - 1)) ** 2 - (br_(x, at + t - 1)) ** 2; raw[t] = Math.max(e0 + e - 2 * ar[t] / size, 0); sum += raw[t]; d[t] = sum ? raw[t] * t / sum : 1; }

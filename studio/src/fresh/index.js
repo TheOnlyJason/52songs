@@ -61,7 +61,6 @@ function seated(style, roll, by, made) {
 
 export const beatFor = (style, seed) => beatOf(style, SEEDS[style.id], dice(seedFor(seed, 'beat')));
 
-/** the written tunes with the key and tempo they were made for */
 export const WRITTEN = STYLES.filter(s => SEEDS[s.id]).flatMap(s => SEEDS[s.id].turns.map((_, turn) => ({ style: s.id, turn, key: s.key, bpm: s.bpm })));
 // a tune can go into another style when it stays in its mood and keeps about its pace
 export const modeOf = key => key.split(' ')[1];

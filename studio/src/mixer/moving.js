@@ -4,7 +4,6 @@ import * as K from './knobs.js';
 import * as L from './lines.js';
 
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), MOST = 12, NEAR = 0.03, QUICK = 2;
-/** the fewest points that stay within `eps` of what the hand did */
 function fewer(l, eps) {
   if (l.length < 3) return l; const [a, x] = l[0], [b, y] = l.at(-1); let far = 0, at = 0; for (let i = 1; i < l.length - 1; i++) { const d = Math.abs(l[i][1] - (x + (y - x) * (l[i][0] - a) / Math.max(b - a, 1e-6))); if (d > far) { far = d; at = i; } } return far <= eps ? [l[0], l.at(-1)] : [...fewer(l.slice(0, at + 1), eps).slice(0, -1), ...fewer(l.slice(at), eps)];
 }
@@ -33,7 +32,6 @@ export class Moving {
     for (const ev of ['input', 'pointermove', 'keydown']) window.addEventListener(ev, e => { if (this.gesture) this.at = this.place - Math.min(Math.max(performance.now() - e.timeStamp, 0), 300) / 1000 * this.app.project.bpm / 60; }, true);
     this.app.player.on(what => { if (what === 'stop' || what === 'jump') this.done(); });
   }
-  /** row: a slider of the page; key(): what it turns now, id(): of which channel */
   add(row, key, id = () => this.m.id) {
     const input = row.querySelector('input'), name = row.querySelector('span'); this.rows.set(row, { key, id, input }); name.classList.add('knob'); name.title = 'Move it over the song, let it swing or follow the kick'; const show = e => { if (!K.knobOf(F.channelOf(this.m.p, id()), key())) return; e.preventDefault(); e.stopPropagation(); this.menu(row, name, e.type === 'contextmenu' && e.button !== 2); };
     row.addEventListener('contextmenu', show); name.addEventListener('click', show); const keys = /^(Arrow|Home|End|Page)/, grab = () => this.grab(id(), key()), ride = () => this.ride(id(), key()), rest = () => { this.hand = null; this.rest(id(), key()); };
@@ -55,14 +53,13 @@ export class Moving {
   words(id, key, x) { if (key === 'vol') return `${Math.round(x * 100)} % of the volume`; if (key === 'pan') return Math.abs(x - 1) < 0.01 ? 'Middle' : `${Math.round(Math.abs(x - 1) * 100)} % ${x < 1 ? 'left' : 'right'}`; const { n } = K.knobOf(F.channelOf(this.m.p, id), key); return n.unit ? F.reading(n, F.valueAt(n, x), this.m.p) : `${Math.round(x * 100)} %`; }
   hook(id, key, x) { this.app.edit(`${this.name(id, key)} in the hook`, p => { const usual = key === 'vol' || key === 'pan', rest = L.lineOf(p, id, key).length ? L.lineOf(p, id, key) : [[0, usual ? 1 : K.placeOf(F.channelOf(p, id), key)]]; let l = rest; for (const s of p.sections) if (s.hook) { const a = s.t, b = s.t + s.len; l = [...l.filter(q => q[0] < a - 1e-4), [a, L.lineAt(l, a, -1)], [a, x], [b, x], ...(b < p.length - 1e-4 ? [[b, L.lineAt(l, b)]] : []), ...l.filter(q => q[0] > b + 1e-4)]; } return L.setLine(p, id, l, key); }); }
 
-  // ---- the hand while the song plays. One gesture can turn several knobs: a point of the equalizer, faders of several channels, two fingers
+  // One gesture can turn several knobs: a point of the equalizer, faders of several channels, two fingers
   /** the beat of the song that is heard now: while a clip or a loop alone plays, the player counts the beats of that. Where the open block does not play, it is the last beat that was */
   get place() { const { app } = this, b = app.spot; if (b !== null) this.last = b; return this.last ?? app.player.position; }
   /** before a knob is turned. From here on "Keep it" knows which steps are the hand's own */
   grab(id, key) {
     const { app } = this; if (!app.player.playing || app.readOnly) return; clearTimeout(this.timer); this.at = null; const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
   }
-  /** after it was turned */
   ride(id, key) {
     const { app } = this, pl = app.player, g = this.gesture, t = g?.knobs.get(`${id}|${key}`); if (!t || !pl.playing) return; if (app.project.sections !== g.sections) return this.done(); g.mine.add(app.project); const x = reads(F.channelOf(app.project, id), key), b = this.at ?? this.place; let l = t.passes.at(-1); delete t.end; if (!g.moved) { g.moved = true; hush(); }
     if (l.length && b < l.at(-1)[0] - 0.05) t.passes.push(l = []); if (l.length && b - l.at(-1)[0] < 1e-3) l.pop(); else if (l.length && b - l.at(-1)[0] > 0.12) l.push([b - 0.02, l.at(-1)[1]]); l.push([b, x]); pl.hold(id, key, USUAL.has(key) ? 1 : x);   // fader and balance are heard by themselves: only their curve has to be out of the way
@@ -78,7 +75,6 @@ export class Moving {
     const { model } = app, keep = () => { const own = model.past[g.steps]?.project === g.start && g.mine.has(app.project) && model.past.slice(g.steps + 1).every(e => g.mine.has(e.project)); if (own) while (model.past.length > g.steps) model.undo(); app.edit(`keep the movement of ${what}`, p => l.reduce(kept, p)); };
     if (this.always) { keep(); app.say(`Kept: ${where}`, { label: 'Undo', now: true, run: () => app.undo() }); } else if (l.length > 1 || !putOnce(l[0], app.project.bpm / 60)) app.say(l.length === 1 ? `The ${thing} stays where it is. Also keep the movement?` : `The ${thing}s stay where they are. Also keep the movement?`, { label: `Keep it, ${where}`, now: true, run: keep }, 15000);
   }
-  /** the knobs turn by themselves on the screen, too */
   show() {
     const pl = this.app.player; for (const [row, { key, id, input }] of this.rows) { if (!row.isConnected) { this.rows.delete(row); continue; } if (!row.offsetWidth) continue; const k = key(), o = F.channelOf(this.m.p, id()), goes = Boolean(o?.lines?.[k]?.length || o?.moves?.[k]); if (row.classList.contains('goes') !== goes) row.classList.toggle('goes', goes); const x = goes && this.hand !== row && pl.playing ? pl.knobAt(id(), k) : undefined; if (x !== undefined) { input.style.setProperty('--x', x); input.value = Math.round(x * 1000); row.dataset.turned = '1'; } else if (row.dataset.turned && this.hand !== row) { delete row.dataset.turned; this.m.detailed(); } }
   }

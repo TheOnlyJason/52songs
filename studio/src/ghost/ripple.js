@@ -29,18 +29,16 @@ function difference(was, now) {
 }
 const steps = (n, key) => { const scale = [...key.pcs].map(q => mod(q - key.tonic, 12)).sort((a, b) => a - b), k = scale.indexOf(mod(n - key.tonic, 12)); return k < 0 ? null : Math.floor((n - key.tonic) / 12) * scale.length + k; };
 const pitchAt = (s, key) => { const scale = [...key.pcs].map(q => mod(q - key.tonic, 12)).sort((a, b) => a - b); return key.tonic + 12 * Math.floor(s / scale.length) + scale[mod(s, scale.length)]; };
-// the same figure from another step of the key: how one pitch is carried over there, or null
 function carried(a, b, key) {
   if (a.length < 3 || a.length !== b.length || new Set(a.map(m => m.n)).size < 2 || a.some((m, i) => !near(m.t, b[i].t) || !near(m.l, b[i].l) || m.x !== b[i].x)) return null; const by = new Set(a.map((m, i) => b[i].n - m.n)); if (by.size === 1) { const [d] = by; return n => n + d; }
   const deg = new Set(a.map((m, i) => { const x = steps(m.n, key), y = steps(b[i].n, key); return x === null || y === null ? NaN : y - x; })), [d] = deg; if (deg.size > 1 || Number.isNaN(d)) return null; return n => { const x = steps(n, key); return x === null ? n + b[0].n - a[0].n : pitchAt(x + d, key); };
 }
 
-// where one bar of the song lies in the loop that plays there, and which part of the bar its block covers
 function spot(p, id, bar) {
   const x = index(p), at = bar * p.bar, on = x.lanes.get(id).filter(c => !c.mute && c.t < at + p.bar - EPS && c.t + c.len > at + EPS); if (on.length !== 1) return null; const [c] = on, q = x.pats.get(c.p), lo = round(Math.max(c.t - at, 0)), hi = round(Math.min(c.t + c.len - at, p.bar)), start = at - c.t + (c.off || 0), from = round(start < 0 ? start : mod(start, q.len));
   return from + hi > q.len + EPS ? null : { c, q, from, lo, hi, k: `${q.id}@${from.toFixed(2)}/${lo.toFixed(2)}/${hi.toFixed(2)}`, tr: (c.tr || 0) + (x.tracks.get(id).tr || 0) };
 }
-// `change(notes of the bar as they sound, bar)` in all these bars: in the loop itself where it sounds nowhere else, otherwise in a block of its own. A loop is changed as it sounds in the first of its bars; where it sounds higher or lower, the change goes along
+// A loop is changed as it sounds in the first of its bars; where it sounds higher or lower, the change goes along
 function rewrite(p, id, bars, change) {
   let q = p; const groups = new Map(), all = Math.ceil(lengthOf(p) / p.bar - 0.004), drums = index(p).tracks.get(id).kind === 'drums'; for (const b of bars) { const s = spot(p, id, b), k = s ? s.k : `alone ${b}`; groups.set(k, [...(groups.get(k) || []), { b, s }]); }
   // a loop may be changed itself only where every place that plays these beats is meant
@@ -58,7 +56,7 @@ function rewrite(p, id, bars, change) {
 }
 const said = l => { const a = [...l].sort((x, y) => x - y).map(b => b + 1); return a.length === 1 ? `bar ${a[0]}` : a.length < 4 ? `bars ${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : `bar ${a[0]} and ${a.length - 1} more places`; };
 
-/** what else would change after an edit: `was` is the song before it, `now` the one after it. Only what is certain: a bar that was exactly the same, or an instrument that still plays the chord which another one has left */
+/** Certain are a bar that was exactly the same and an instrument that still plays the chord which another one has left; the same figure from another step of the key is a guess */
 export function ripples(was, now, { track = null, refused = new Set() } = {}) {
   const l = touched(was, now), ids = track ? l.filter(id => id === track) : l; if (ids.length !== 1 || !track && l.length > 1) return []; const [id] = ids, most = Math.ceil(Math.max(lengthOf(was), lengthOf(now)) / now.bar - 0.004), old = figures(was, id, most), new_ = figures(now, id, most), changed = new_.map((_, b) => b).filter(b => (old[b]?.key ?? '') !== new_[b].key); if (!changed.length) return [];
   const kinds = new Map(); for (const b of changed) { const k = `${old[b]?.key ?? ''} > ${new_[b].key}`; kinds.set(k, [...(kinds.get(k) || []), b]); } if (kinds.size > MOST) return []; const out = [...chords(was, now, id, changed, l), ...twins(now, id, old, new_, [...kinds.values()])]; return out.filter(r => !refused.has(r.id));
@@ -81,7 +79,6 @@ function twins(p, id, old, new_, kinds) {
   }
   return out;
 }
-// what the person set on the note that leaves the other bar for this one
 function crossing(p, id, bar, gone) { const l = sounding(p, id, bar * p.bar, (bar + 1) * p.bar); return gone.map(o => setBy(l.find(h => near(h.t - bar * p.bar, o.t) && h.n === o.n)?.m || {})); }
 function applied(given, { gone, pairs, fresh }, carry, brought = []) {
   const l = given.map(m => ({ ...m })), find = o => l.find(m => near(m.t, o.t) && m.n === carry(o.n) && (m.x || 0) === o.x && near(m.l, o.l)) || l.find(m => near(m.t, o.t) && (m.x || 0) === o.x); const out = new Set(gone.map(find).filter(Boolean)); for (const [o, m] of pairs) { const k = find(o); if (k) Object.assign(k, { t: m.t, l: m.l, x: m.x, n: carry(m.n) }); }
@@ -113,7 +110,6 @@ const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const triadName = c => { const [r, t, f] = [...c.pcs], third = mod(t - r, 12), fifth = mod(f - r, 12); return `${NAMES[r]}${third === 3 ? fifth === 6 ? 'dim' : 'm' : ''}`; };
 const spanOf = (p, bars) => bars.map(b => [b * p.bar, (b + 1) * p.bar]);
 const worse = (was, q, bars) => checks(q, spanOf(q, bars)).length - checks(was, spanOf(was, bars)).length;
-// a long note of the tune that belonged to the old chord and rubs against the new one goes to its nearest note
 function tuned(p, bars, spans, next, F) {
   let q = p; for (const t of F.tracks.filter(k => (TUNE.has(k.part) || k.part === 'backing') && k.kind === 'notes' && !k.mute)) { const f = figures(q, t.id, bars.at(-1) + 1), hit = b => f[b].l.some(m => off(m)); const off = m => { const i = Math.max(spans.findLastIndex(s => s.a <= m.t + 0.02), 0), to = next[i]; return to && m.l >= 0.45 && !to.pcs.has(pc(m.n)) && [...to.pcs].some(k => [1, 11].includes(mod(m.n - k, 12))) ? to : null; };
     const l = bars.filter(hit); if (l.length) q = rewrite(q, t.id, l, given => given.map(m => { const to = off(m); return to ? { ...m, n: [1, -1, 2, -2].map(d => m.n + d).find(n => to.pcs.has(pc(n))) ?? m.n } : m; })); }

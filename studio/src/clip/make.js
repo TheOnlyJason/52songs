@@ -6,7 +6,7 @@ import { tape, tapeKind } from './live-tape.js';
 const FPS = 30, ROOM = 31e6, AIMED = 28.5e6, AUDIO = 192000, SHAPES = [[1080, 'avc1.640028'], [1080, 'avc1.4d0028'], [1080, 'avc1.42e028'], [720, 'avc1.64001f'], [720, 'avc1.42e01f'], [1080, 'vp09.00.40.08'], [1080, 'vp8'], [720, 'vp8']], home = f => new URL(f, import.meta.url).href;
 export const FONTS = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&display=swap';
 let letters; const late = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms))]);
-/** resolves true when the clip's own letters are there; without them a font of the device takes their place */
+/** without the clip's own letters a font of the device takes their place */
 export const fonts = () => letters ||= (async () => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONTS }), there = new Promise(ok => { l.onload = l.onerror = ok; }); document.head.append(l); await late(there, 6000); await late(document.fonts.load('800 100px "Barlow Condensed"', 'It’s day one').catch(() => {}), 6000); return [...document.fonts].some(f => /Barlow Condensed/.test(f.family) && f.status === 'loaded'); })();
 
 const setup = (size, codec, bitrate) => ({ codec, width: size, height: size / 9 * 16, bitrate, framerate: FPS, ...(codec.startsWith('avc') ? { avc: { format: 'avc' } } : {}) });
@@ -17,7 +17,7 @@ export async function able(secs = 24) {
 // a file of 32 MB is what the page can keep and what every app takes; the sound comes on top of ROOM, and encoders miss what they aim at by a few percent
 const rateFor = secs => Math.round(Math.min(9e6, AIMED * 8 / secs - AUDIO));
 
-/** clip, scene -> {data, secs, frames, size, lufs, peak}. Nothing leaves the page */
+/** Nothing leaves the page */
 export async function make(clip, scene, { title = '', film, ctx, signal, room = ROOM, onProgress = () => {}, onSlow } = {}) {
   const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }, secs = clip.len * scene.spb, can = await able(secs); if (!can) throw new DOMException('no encoder', 'NotSupportedError'); await fonts(); stop(); if (can.tape) { if (film) throw new DOMException('no film here', 'FilmHereError'); return tape(clip, scene, { ctx, bitrate: Math.min(rateFor(secs), 6e6), signal, onProgress, onSlow }); }
   const lib = await Promise.all([bring('vendor/clip/mediabunny.js', { same: true }), bring('vendor/clip/aac.js', { same: true })]).then(([m, a]) => { if (!make.ready) { make.ready = true; a.registerAacEncoder(); } return m; }); stop();

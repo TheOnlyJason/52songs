@@ -20,11 +20,9 @@ for f in sorted(os.listdir(S)):
     sp = np.abs(np.fft.rfft(x * np.hanning(len(x)), N)) ** 2; fr = np.fft.rfftfreq(N, 1 / 44100)
     tot = sp.sum() or 1
     band = lambda lo, hi: sp[(fr >= lo) & (fr < hi)].sum() / tot * 100
-    # pitch: strongest spectral peak above 40 Hz and how much of the energy sits within a semitone of it and its octaves
     s2 = sp.copy(); s2[fr < 40] = 0
     i = int(np.argmax(s2)); f0 = fr[i]
     near = sp[(fr > f0 * 0.944) & (fr < f0 * 1.059)].sum() / tot
-    # second strongest partial
     s3 = s2.copy(); s3[(fr > f0 * 0.9) & (fr < f0 * 1.1)] = 0
     j = int(np.argmax(s3)); f1 = fr[j]; rel = 10 * math.log10(max(s3[j], 1e-30) / max(s2[i], 1e-30))
     tonal = near > 0.25

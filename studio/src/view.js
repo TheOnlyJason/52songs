@@ -52,7 +52,7 @@ export class View {
   minZoom() { return Math.max(0.2, (this.W - this.gutter - 8) / Math.max(this.beats, 1)); }
   get maxZoom() { return 240; }
 
-  // ---- coordinates: px from the top left of the visible area
+  // px from the top left of the visible area
   x(beat) { return this.gutter + beat * this.zx - this.scroll.scrollLeft; }
   beatAt(x) { return (x - this.gutter + this.scroll.scrollLeft) / this.zx; }
   y(row) { return this.top + row * this.rowH - this.scroll.scrollTop; }
@@ -61,7 +61,6 @@ export class View {
   get to() { return this.beatAt(this.W); }
   local(e) { const r = this.stick.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, beat: this.beatAt(x), row: this.rowAt(y), touch: e.pointerType === 'touch', shift: e.shiftKey, ctrl: MAC ? e.metaKey : e.ctrlKey || e.metaKey, copy: e.shiftKey || e.altKey && !this.app.flKeys?.fl, free: e.ctrlKey || e.metaKey || e.altKey && Boolean(this.app.flKeys?.fl), button: e.button, ev: e }; }   // while dragging: Shift or Alt makes a copy, Ctrl leaves the grid; with FL's keys on Alt leaves it, as there
 
-  // ---- size, zoom, scrolling
   fit() {
     const W = this.scroll.clientWidth, H = this.scroll.clientHeight, d = Math.min(window.devicePixelRatio || 1, 3); if (!W || !H) return; const other = W !== this.W || H !== this.H || d !== this.dpr;
     if (other) { this.W = W; this.H = H; this.dpr = d; for (const c of [this.back, this.over]) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = `${W}px`; c.style.height = `${H}px`; } }
@@ -76,25 +75,20 @@ export class View {
     const s = this.scroll, fits = this.gutter + this.whole * this.zx <= this.W + 1; if (s.classList.contains('fits') !== fits) { s.classList.toggle('fits', fits); s.style.overflow = 'hidden'; void s.offsetWidth; s.style.overflow = ''; }   // the sideways bar is needed or not; without the detour Safari never brings it back
     this.size.style.width = `${Math.ceil(this.gutter + this.beats * this.zx)}px`; this.size.style.height = `${Math.ceil(this.top + this.rows * this.rowH + this.bottom)}px`; this.redraw();
   }
-  /** `b`, a beat, comes to lie at `anchor`, a place on the screen */
   zoom(zx, anchor = this.gutter + (this.W - this.gutter) / 2, b = this.beatAt(anchor)) {
     this.waiting = null; this.zx = Math.min(Math.max(zx, this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = this.gutter + b * this.zx - anchor; this.redraw();
   }
-  /** show this stretch of beats, filling the width */
   zoomTo(a, b) { this.zx = Math.min(Math.max((this.W - this.gutter - 16) / (b - a), this.minZoom()), this.maxZoom); this.measure(); this.scroll.scrollLeft = a * this.zx - 8; this.redraw(); }
-  /** scroll only as far as needed to see beats a..b */
   reveal(a, b = a) { const m = 24, l = this.x(a), r = this.x(b); if (l < this.gutter + m || r - l > this.W - this.gutter) this.scroll.scrollLeft += l - this.gutter - m; else if (r > this.W - m) this.scroll.scrollLeft += r - this.W + m; }
   revealRow(row) { const y = this.y(row); if (y < this.top) this.scroll.scrollTop += y - this.top; else if (y + this.rowH > this.H - this.bottom) this.scroll.scrollTop += y + this.rowH - this.H + this.bottom; }
-  /** turn the page when the playhead leaves the view. Whoever scrolls somewhere else is left there until the playhead comes by again */
+  /** whoever scrolls somewhere else is left there until the playhead comes by again */
   follow(beat) {
     const s = this.scroll, x = this.x(beat), last = Math.max(this.gutter + this.whole * this.zx + 16 - this.W, 0), out = x < this.gutter || (x > this.W - 40 && s.scrollLeft < last - 1);
     if (!out) this.away = false; else if (this.drag || (this.place !== null && Math.abs(this.place - s.scrollLeft) > 1)) this.away = true;
     if (out && !this.away && Date.now() - this.touched > 1500) s.scrollLeft = Math.min(s.scrollLeft + x - this.gutter - 40, last); this.place = s.scrollLeft;
   }
-  /** a point of the canvas in window coordinates, for menus opened by key */
   spot(x, y) { const r = this.stick.getBoundingClientRect(); return { clientX: r.left + Math.min(Math.max(x, this.gutter + 8), this.W - 24), clientY: r.top + Math.min(Math.max(y, this.top + 4), this.H - this.bottom - 24) }; }
 
-  // ---- drawing
   redraw() { this.dirty = true; this.ask(); }
   /** a font has arrived. Safari does not say so by itself: main.js calls this, too */
   lettering() { this.texts = null; this.redraw(); }
@@ -107,14 +101,12 @@ export class View {
     } catch (e) { wrong = e; this.dirty = true; for (const c of [this.back, this.over]) c.width = c.width; }   // a mistake while drawing must not leave its clipping behind: the panel would stay blank from then on
     if (this.app.player.sounding || this.drag) { this.push(); this.ask(); } const once = wrong && !this.failed; this.failed = Boolean(wrong); if (once) this.ask(); if (wrong) throw wrong;
   }
-  /** text cut to a width, with an ellipsis */
   clipText(g, text, w) {
     if (w < 12) return ''; w -= w % 2; const k = `${g.font}|${text}|${w}`, c = this.texts ||= new Map(); if (c.size > 4000) c.clear();
     if (!c.has(k)) { let t = text; if (g.measureText(t).width > w) { while (t.length > 1 && g.measureText(`${t}…`).width > w) t = t.slice(0, -1); t = t.length > 1 ? `${t.trimEnd()}…` : ''; } c.set(k, t); }
     return c.get(k);
   }
 
-  // ---- pointers
   listen() {
     const el = this.over, tap = { t: 0 }; let down = null, long = 0;
     const slop = p => p.touch ? 7 : 3, near = p => Math.hypot(p.x - tap.x, p.y - tap.y) < (p.touch ? 14 : 5);
@@ -158,7 +150,6 @@ export class View {
     el.addEventListener('touchmove', e => { if (this.pinch && e.touches.length === 2) { e.preventDefault(); const q = this.pinch, m = mid(e.touches); this.zoom(q.zx * dist(e.touches) / q.d, m.x, q.beat); this.scroll.scrollTop = q.top + q.y - m.y; } else if (down?.lifted) e.preventDefault(); }, { passive: false });
     for (const k of ['touchend', 'touchcancel']) el.addEventListener(k, e => { if (e.touches.length < 2) this.pinch = null; });
   }
-  /** give up the drag in progress (Escape, a second finger) */
   stop() { if (!this.drag) return false; const g = this.drag; this.drag = null; g.cancel?.(); this.redraw(); return true; }
   /** scroll along while dragging near an edge, if that is where the drag is going. Notes, blocks or the end of a loop in hand have to go a little way and stay there a moment: who takes the highest note one row up, or the last block one bar on, does not want to travel */
   push() {
@@ -179,12 +170,9 @@ export const low = () => matchMedia('(max-height: 780px) and (pointer: fine)').m
 /** a phone held sideways: one panel at a time (style.css) */
 export const short = () => matchMedia('(max-height: 500px)').matches;
 export const FONT = '"Barlow Semi Condensed", "Barlow", "Arial Narrow", system-ui, sans-serif';
-/** a small label beside the pointer that says what a drag is doing; `left`: where the names or keys at the left end */
 export function tag(g, text, x, y, W, H, left = 0) {
   g.font = `600 14px ${FONT}`; const w = g.measureText(text).width + 16, l = Math.max(left + 4, Math.min(x + 14, W - w - 4)), t = Math.max(4, Math.min(y - 34, H - 28));
   box(g, l, t, w, 24, 4); g.fillStyle = '#f3f7f9'; g.fill(); g.fillStyle = '#161d22'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(text, l + 8, t + 12.5);
 }
-/** rounded rectangle path */
 export function box(g, x, y, w, h, r = 4) { g.beginPath(); g.roundRect(x, y, Math.max(w, 0.5), h, Math.min(r, Math.max(w, 0.5) / 2, h / 2)); }
-/** mix two #rrggbb colours */
 export function mix(a, b, k) { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), x = p(a), y = p(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; }

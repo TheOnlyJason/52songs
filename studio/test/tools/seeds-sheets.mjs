@@ -6,7 +6,6 @@ import { dice } from '../../src/rack/groove.js';
 import { sheet } from './next-sheets.mjs';
 
 const has = (q, word) => (q.part || '').split(' ').includes(word);
-/** what lies ready in a style as the middle of a song: verse, hook, verse, hook with everybody */
 export function excerpt(p) {
   const len = p.length, home = p.clips, clips = [], put = (q, t, l = len) => clips.push({ id: `${q.id}@${t}`, p: q.id, t, len: l }), last = p.patterns.find(q => q.name === 'Last bar'), pre = p.patterns.filter(q => has(q, 'pre')), climb = Math.max(0, ...pre.map(q => q.len));
   const verse = (t, word) => { for (const q of p.patterns) if (has(q, word)) put(q, t); const again = word === 'verse2' ? p.patterns.filter(q => has(q, 'pre2')) : []; for (const q of pre) if (!again.some(o => o.track === q.track)) put(q, t + len, climb); for (const q of again) put(q, t + len, climb); }, hook = t => { for (const c of home) clips.push({ ...c, id: `${c.id}+${t}`, t: c.t + t }); }, two = len + climb, at = [0, len, two, two + len, two + 2 * len, 2 * two + len];

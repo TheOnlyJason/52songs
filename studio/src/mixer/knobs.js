@@ -26,7 +26,6 @@ export function knobOf(o, key) {
 }
 // below 4 per cent the compressor goes out step by step: switched off at 0, a curve would be heard to jump there
 const gently = v => { const [th, ratio, ...rest] = F.squeeze(Math.max(v, 0.005)); return v < 0.04 ? [-6 - 18 * v, 1 + (ratio - 1) * v / 0.04, ...rest.slice(0, 2), 8 * v] : [th, ratio, ...rest]; };
-/** what to set in this channel so that the knob stands as it did in another state of it */
 export function restored(now, was, key) {
   const [part, k] = key.split('.'), back = (o, from, name) => { const { [name]: _, ...rest } = o || {}; return from?.[name] === undefined ? rest : { ...rest, [name]: from[name] }; }, fx = /^fx(\d+)$/.exec(part);
   if (fx) return { rack: now.rack.map(u => u.i === +fx[1] ? { ...u, a: back(u.a, was.rack.find(w => w.i === u.i).a, k) } : u) }; if (part === 'own') return { fx: was.fx.length === now.fx.length ? was.fx : now.fx };

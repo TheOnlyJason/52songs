@@ -2,10 +2,9 @@ import { wav } from './dsp.js';
 
 const CLICK = 0.05, RATE = 44100, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 export const isSampler = la => /^studio_sampler/.test(la.p || '');
-/** name of the buffer of a zone: zones that share a stretch share it */
+/** zones that share a stretch share its buffer */
 const bufOf = (name, z) => `${name}@${z.start}`;
 const taken = new WeakMap();
-/** are there several recordings of one and the same hit? */
 export const hasTakes = s => { if (!s?.zones) return false; if (!taken.has(s)) taken.set(s, new Set(s.zones.map(z => `${z.key} ${z.lo} ${z.hi} ${z.v}`)).size < s.zones.length); return taken.get(s); };
 /** turn: how many hits of it came before. Neighbours never share a take, and every round has another order */
 export function zoneOf(s, n, v = 1, key, turn = 0) {

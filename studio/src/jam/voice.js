@@ -15,5 +15,5 @@ export class Voice {
     try { r.start(); } catch { this.end('lost'); }
   }
   end(why) { this.wanted = false; clearTimeout(this.again); this.onChange('off', why); }
-  stop() { if (!this.wanted) return; this.wanted = false; clearTimeout(this.again); try { this.r?.abort(); } catch { /* fine */ } this.onChange('off'); }
+  stop() { if (!this.wanted) return; this.wanted = false; clearTimeout(this.again); try { this.r?.abort(); } catch {} this.onChange('off'); }
 }

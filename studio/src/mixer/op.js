@@ -54,7 +54,6 @@ export function group(p, o, { say, number, tracksNamed, who, all }) {
 }
 
 const bare = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ''), PLAIN = ['send', 'comp', 'drive', 'eq.hp', 'eq.lp', ...['low', 'a', 'b', 'high'].flatMap(b => [`eq.${b}.db`, `eq.${b}.hz`]), 'comp.0', 'comp.1', 'comp.4', 'duck.db', 'room.size', 'room.dark'];
-/** the keys of the knobs a channel has, those of its effects first */
 export const keysOf = o => [...(o?.rack || []).flatMap(u => (effectOf(u)?.knobs || []).map(n => `fx${u.i}.${n.k}`)), ...PLAIN].filter(k => knobOf(o, k));
 function knobNamed(o, want, say) {
   const w = bare(want), l = keysOf(o).map(k => [k, knobOf(o, k).name]), hit = l.find(([, n]) => bare(n) === w) || l.find(([k, n]) => k.startsWith('fx') && bare(n.split(':')[0]) === w) || (some => some.length === 1 && w.length > 2 && some[0])(l.filter(([, n]) => bare(n).includes(w))); return hit || say(`There is no knob "${want}". There are ${l.map(x => x[1]).join(', ')}`);

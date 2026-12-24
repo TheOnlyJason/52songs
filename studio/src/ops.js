@@ -14,11 +14,9 @@ const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new E
 const n = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`, clamp = (x, a, b) => Math.min(Math.max(x, a), b), signed = x => `${x > 0 ? '+' : ''}${short(x)}`;
 const TOP = 1.6;   // the loudest that the faders of the page can show
 
-// ---------------------------------------------------------------- places and instruments, as people name them
 const low = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), bare = s => low(String(s).replace(/\([^)]*\)/g, ' '));
 export const barsOf = p => Math.round(M.lengthOf(p) / p.bar);
 const listed = l => l.join(', ');
-/** the sections that are meant: by name ("Chorus 1"), without what stands in brackets ("Intro"), or all of a kind ("choruses") */
 function sectionsNamed(p, name) {
   const w = low(name).replace(/^(the|all|every|each) (the )?/, ''), all = p.sections.map((s, i) => ({ i, full: low(s.name), base: bare(s.name) })), kind = w.replace(/^chorus$|^(.*chorus)es$|^(.*[^s])s$/, (m, a, b) => a || b || m);
   for (const fits of [s => s.full === w, s => s.base === w, s => s.base === kind || (s.base.startsWith(`${kind} `) && /^\d+( \d+)?$/.test(s.base.slice(kind.length + 1)))]) { const l = w && all.filter(fits); if (l && l.length) return l.map(s => s.i); }
@@ -34,7 +32,6 @@ export function places(p, text) {
     const a = +m[1], b = m[2] ? +m[2] : a; if (a < 1 || b < a || a > last) say(`There are no bars ${part}: the song has ${last} bars`); return [{ from: (a - 1) * p.bar, to: Math.min(b, Math.max(last, a)) * p.bar }];
   });
 }
-/** the instruments that are meant: by name or id, by a part of the name that only one has, or 'all' */
 export function tracksNamed(p, names, one = false) {
   if (names === undefined || names === null || names === '' || (Array.isArray(names) && !names.length)) say(one ? 'Which instrument? Give "track"' : 'Which instruments? Give "tracks", or "all"');
   const list = (Array.isArray(names) ? names : p.tracks.some(t => low(t.name) === low(names)) ? [names] : String(names).split(/\s*,\s*/)).map(String), out = new Set();
@@ -48,7 +45,6 @@ export function tracksNamed(p, names, one = false) {
   }
   if (one && out.size > 1) say('Only one instrument at a time here'); return [...out];
 }
-/** the same places in words */
 export function where(p, spans) {
   if (spans.some(s => s.all)) return 'the whole song'; const bars = spans.filter(s => !s.name).map(s => { const a = Math.floor(s.from / p.bar + EPS) + 1, b = Math.max(Math.ceil(s.to / p.bar - EPS), a); return a === b ? `${a}` : `${a}–${b}`; });
   return [...spans.filter(s => s.name).map(s => s.name), ...(bars.length ? [`bar${bars.length > 1 || bars[0].includes('–') ? 's' : ''} ${listed(bars)}`] : [])].join(' and ');
@@ -56,7 +52,6 @@ export function where(p, spans) {
 const who = tracks => tracks.length > 3 ? n(tracks.length, 'instrument') : listed(tracks.map(t => t.name));
 const heardIn = (p, l, spans) => { if (l.length < 2 || spans.some(s => s.all)) return l; const on = l.filter(t => (index(p).lanes.get(t.id) || []).some(c => spans.some(s => c.t < s.to - EPS && c.t + c.len > s.from + EPS))); return on.length ? on : l; };
 
-/** the blocks of these instruments in a place, cut where they stick out: [project, their ids]. Muted blocks are not touched, unless they are asked for */
 function inside(p, tracks, span, muted = false) {
   const own = new Set(tracks.map(t => t.id)), mine = q => q.clips.filter(c => own.has(index(q).pats.get(c.p).track) && (muted || !c.mute));
   if (span.all) return [p, mine(p).map(c => c.id)];
@@ -64,7 +59,6 @@ function inside(p, tracks, span, muted = false) {
   let q = p; for (const at of [span.from, span.to]) [q] = M.splitClips(q, mine(q).map(c => c.id), at); return [q, mine(q).filter(c => c.t >= span.from - EPS && c.t + c.len <= span.to + EPS).map(c => c.id)];
 }
 
-// ---------------------------------------------------------------- changing notes
 const inOrder = l => [...l].sort((a, b) => a.t - b.t || a.n - b.n), nextId = q => q.notes.reduce((m, x) => Math.max(m, x.i), -1) + 1;
 /** a block gets a loop of its own that holds just what the block plays, once: [project, 'round number' of a note -> its number now, length of its rounds or 0] */
 function alone(p, id) {
@@ -117,11 +111,10 @@ export function rework(p, id, patches, more = new Map(), wider = new Map(), anew
   }
   out = share(out, id, p); for (const [cid, line] of over) out = renamed(out, cid, line); return out;
 }
-/** the sung line that names the loop of this block, or null when the loop is called something else */
 export function lineOf(p, cid) { const q = M.patternOf(p, cid), l = wordsOf(q.notes); return l && low(q.name).replace(/ /g, '') === low(l).replace(/ /g, '') ? l : null; }
 /** a loop that was called after its words is called after its new words */
 export function renamed(p, cid, line) { const q = line !== null && M.patternOf(p, cid), l = q && wordsOf(q.notes); return !l || l === line || low(q.name.replace(/ \(\d+\)$/, '')).replace(/ /g, '') !== low(line).replace(/ /g, '') ? p : M.setPattern(p, q.id, { name: l.slice(0, 80) }); }
-/** change the notes of an instrument in these places, one by one: fn(note as sounding() gives it) -> patch, null (away) or undefined (as it is) */
+/** fn(note as sounding() gives it) -> patch, null (away) or undefined (as it is) */
 function revise(p, id, spans, fn) {
   const patches = new Map(); let k = 0; for (const s of spans) for (const h of sounding(p, id, s.from, s.to)) { const d = fn(h, s); if (d === undefined) continue; if (!patches.has(h.c.id)) patches.set(h.c.id, new Map()); patches.get(h.c.id).set(`${h.k} ${h.m.i}`, d); k++; }
   return [patches.size ? rework(p, id, patches) : p, k];
@@ -165,14 +158,12 @@ export function put(p, id, bars, { add = false } = {}) {
   }
   const given = c => { for (let b = Math.floor(c.t / p.bar + EPS) + 1; (b - 1) * p.bar < c.t + c.len - EPS; b++) if (!bars.has(b)) return false; return true; };
   let out = rework(p, id, patches, more, wider, new Set(lane.filter(given).map(c => c.id)));
-  for (const f of fresh) {   // a block where there was none
+  for (const f of fresh) {
     const s = p.sections.filter(k => k.t <= f.from + EPS).at(-1), line = wordsOf(f.notes); let pid, cid; [out, pid] = M.addPattern(out, id, round(f.to - f.from), M.freeName(out, id, line ? line.slice(0, 80) : s ? s.name.replace(/ \(.*\)$/, '') : 'New loop').replace(/ \(2\)$/, '')); [out, cid] = M.addClip(out, pid, f.from); out = rework(out, id, new Map(), new Map([[cid, f.notes]]), new Map(), new Set([cid]));
   }
   return [fresh.length ? share(out, id, p) : out, told];
 }
 
-// ---------------------------------------------------------------- the operations
-/** the bars of a text, and the same ones in other places ("also"): sections of the same kind, counted from their beginning */
 function repeated(p, bars, also) {
   if (!also || (Array.isArray(also) && !also.length)) return [bars, []]; const first = Math.min(...bars.keys()), home = p.sections.filter(s => s.t <= (first - 1) * p.bar + EPS).at(-1) || p.sections[0], out = new Map(bars), spots = (Array.isArray(also) ? also : [also]).flatMap(t => places(p, t)).filter(s => !s.name || Math.abs(s.from - home.t) > EPS);
   for (const s of spots) {
@@ -185,7 +176,6 @@ const runsOf = (p, numbers) => { const out = []; for (const b of [...numbers].so
 const number = (o, key, lo, hi, what) => { const v = typeof o[key] === 'string' ? parseFloat(o[key]) : o[key]; return typeof v === 'number' && v >= lo && v <= hi ? v : say(`"${key}" has to be ${what}, ${lo} to ${hi}`); };
 /** "Drums: Kick" still means the kick once it has a channel of its own */
 function ownDrum(p, name) { const m = /^(.+?)\s*:\s*(.+)$/.exec(name), kit = m && p.tracks.find(t => t.kind === 'drums' && low(t.name) === low(m[1])); const row = kit ? rowNamed(kit, m[2]) : -1; return kit && (row < 0 || !p.patterns.some(q => q.track === kit.id && q.notes.some(n => kit.voices[n.x || 0]?.row === row))) ? p.tracks.find(t => t.kind === 'drums' && low(t.name) === low(m[2])) : undefined; }
-/** an instrument without anything that keeps it silent: its switch, its blocks, its single drums */
 export function awake(p, id) {
   let q = p; const t = index(p).tracks.get(id); if (t.mute) q = M.setTrack(q, id, { mute: false }); const muted = (index(q).lanes.get(id) || []).filter(c => c.mute).map(c => c.id); if (muted.length) q = M.setClips(q, muted, { mute: false });
   if (t.kind === 'drums') t.rows.forEach((_, row) => { if (rowSettings(index(q).tracks.get(id), row).mute) q = setRow(q, id, row, { mute: false }); }); return q;
@@ -207,13 +197,11 @@ function elsewhere(p, q, t, list) {
   const l = []; for (let b = 1; b <= barsOf(p); b++) if (!changed.has(b) && was.has(text(p, b))) l.push(b); return l.length && l.length <= 12 ? `What stood there before still stands in ${l.length > 1 ? 'bars' : 'bar'} ${l.join(', ')}: change that too if it was a mistake` : '';
 }
 function lostRows(p, q, t, list) { const count = r => { const n = new Map(); for (const b of list) for (const h of sounding(r, t.id, (b - 1) * r.bar, b * r.bar)) { const row = t.rows[h.row]; n.set(row, (n.get(row) || 0) + 1); } return n; }, a = count(p), b = count(q), l = [...a].filter(([r, k]) => k > (b.get(r) || 0)).map(([r, k]) => `${r} ${k - (b.get(r) || 0)}`); return l.length ? ` (fewer: ${l.join(', ')})` : ''; }
-/** a change to the hits of single drums in some bars */
 function hitsOf(p, l, spans, fn) { let q = p, k = 0; for (const { t, row } of l) { let n_; [q, n_] = revise(q, t.id, spans, h => h.row === row ? fn(h) : undefined); k += n_; } if (!k) say(`${drums(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return q; }
 const melodic = (p, names) => { const l = tracksNamed(p, names), k = l.filter(t => t.kind === 'notes'), sung = l.filter(t => t.kind === 'audio'); if (!k.length && sung.length) say(`${who(sung)} ${sung.length > 1 ? 'are recordings' : 'is a recording'}: no operation changes its pitch. "press" does: "move voice" for higher or lower, "fix voice" for in tune`); return k.length ? k : say(`${who(l)} ${l.length > 1 ? 'have' : 'has'} hits, not notes: change the hits with "write"`); };
 const one = (p, name) => { const l = sectionsNamed(p, name ?? say('Which section? Give "section"')); return l.length === 1 ? l[0] : say(l.length ? `More than one section could be "${name}": ${listed(l.map(i => p.sections[i].name))}` : `There is no section "${name}". The sections are ${listed(p.sections.map(s => s.name))}`); };
 export const bars = o => o.bars ?? o.section;
 const times = (d, p) => `${short(Math.abs(d) / unit(p))} ${Math.abs(d) / unit(p) === 1 ? 'count' : 'counts'}`;
-/** decibels for people: what a change of level feels like */
 const louder = db => `${short(Math.abs(db))} dB ${db > 0 ? 'louder' : 'quieter'}`;
 const noise = k => { const x = Math.sin(k * 12.9898 + 4.1414) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };   // the same every time
 const KEYS = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] };
@@ -316,7 +304,6 @@ export const OPS = {
   },
 };
 
-/** words for Claude about operations that tools bring along: name -> line of the manual */
 export const HELP = {
   write: 'write {track, notes, also?, add?, bars?}: these bars of one instrument get exactly these notes, in the notation above, each line beginning with its bars (that is enough, "bars" may be left out); everything else in the song stays. Name every bar you mean and write it completely: what you leave out of a named bar is gone, "36: -" makes it silent. A note without a level keeps the level it had at that spot, a new one gets the usual level there; 100% sets it back. also: places that get the same ("Chorus 2", or first bars). add true: on top of what is there.',
   words: 'words {bars, text, track?, also?}: new words on the sung notes there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it one note more. A new line or " / " between sung lines. Too many syllables split notes, too few hold them; the answer says where.',
@@ -332,7 +319,7 @@ export const HELP = {
   repeat_section: 'repeat_section {section}: once more right after it.', remove_section: 'remove_section {section}: out of the song.', move_section: 'move_section {section, before | after}', rename_section: 'rename_section {section, name}',
   insert_bars: 'insert_bars {at, count, name?}: empty bars in all instruments; at: the number of the first new bar; name: makes them a section.', remove_bars: 'remove_bars {bars}: cut out of all instruments, the song gets shorter.',
 };
-/** a tool adds an operation: fn(project, input, tools) -> {p, text, spans, moved?}, or say(words that tell what to write instead). help: its line in the manual, 'name {inputs}: what it does' */
+/** register(): fn(project, input, tools) -> {p, text, spans, moved?}, or say(words that tell what to write instead). help: its line in the manual, 'name {inputs}: what it does' */
 // The mixer has a "move" of its own, for knobs: notes go earlier or later under a name that nobody else takes.
 OPS.shift = OPS.move; HELP.shift = 'shift {tracks, bars, by}: notes earlier (minus) or later, in counts.';
 export function register(name, fn, help) { OPS[name] = (p, o) => fn(p, o, KIT); HELP[name] = help; }
@@ -356,13 +343,11 @@ register('duck', (p, o) => {
 register('compress', (p, o) => { const a = number(o, 'amount', 0, 100, 'per cent') / 100; return channel(p, o, t => ({ strip: plain({ ...t.strip, comp: a ? [Math.round(-6 - 18 * a), round(1.5 + 4.5 * a), 10, 120, Math.round(8 * a)] : undefined }) }), () => a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'); }, 'compress {tracks, amount: 0..100}: evens out loud and soft; 0 switches it off.');
 register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(heardAgain(p, M.index(p).lanes.get(t.id).map(c => c.id)), t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
 
-/** ids of the blocks of `b` that are not in `a` as they are, or play other notes */
 export function changedClips(a, b) { const A = index(a), B = index(b); return b.clips.filter(c => { const o = A.clips.get(c.id); return o !== c || A.pats.get(c.p) !== B.pats.get(c.p); }).map(c => c.id); }
-/** stretches that touch or overlap are one */
 export function joined(spans) { const out = []; for (const s of [...spans].sort((a, b) => a.from - b.from)) { const r = out.at(-1); if (r && s.from <= r.to + EPS) r.to = Math.max(r.to, s.to); else out.push({ from: s.from, to: s.to }); } return out; }
 
 /**
- * Carry out a list of operations one after the other; bar numbers mean the song as the one before has left it. What does not work is left out and told.
+ * apply(): bar numbers mean the song as the operation before has left it. What does not work is left out and told.
  * Returns {project, done: [{n, op, text}], failed: [{n, op, why}], spans: [{from, to}] in beats, clips: ids of the changed blocks, moved: bars have other numbers now}
  */
 const known = new Map();

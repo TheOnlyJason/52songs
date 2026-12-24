@@ -10,7 +10,7 @@ export const AIM = { lufs: -14, peak: -1.2 };
 /** what rings on after the last beat is laid under the first, so that nothing is missing when the clip starts again */
 export function closed(channels, n) { return channels.map(x => { const y = x.slice(0, n); for (let i = n; i < x.length; i++) y[(i - n) % n] += x[i]; return y; }); }
 
-/** gain and a limiter that looks ahead, both going round: the end of the clip is followed by its beginning. Changes nothing it is given */
+/** goes round: the end of the clip is followed by its beginning */
 export function levelled(sound, db, top) {
   const n = sound[0].length, up = 10 ** (db / 20), most = 10 ** (top / 20), A = 220, need = new Float32Array(n), least = new Float32Array(n); let any = false;
   for (let i = 0; i < n; i++) { let m = 0; for (const x of sound) m = Math.max(m, Math.abs(x[i])); m *= up; need[i] = m > most ? most / m : 1; any ||= m > most; } if (!any) return sound.map(x => x.map(v => v * up));
@@ -23,7 +23,6 @@ export function mastered(sound, { lufs = AIM.lufs, peak = AIM.peak } = {}) {
   let db = lufs - loudnessOf(sound, RATE), top = peak, out = sound; if (!Number.isFinite(db) || db > 40) return { sound, lufs: -Infinity, peak: -Infinity };
   for (let k = 0; k < 6; k++) { out = levelled(sound, db, top); const off = lufs - loudnessOf(out, RATE), over = truePeak(out) - peak; if (Math.abs(off) < 0.15 && over < 0.05) break; db += off; if (over > 0) top -= over; } return { sound: out, lufs: loudnessOf(out, RATE), peak: truePeak(out) };
 }
-/** the clip's own sound, exactly as long as its beats: {rate, sound: [left, right], lufs, peak} */
 export async function soundOf(p, len, { loud = true, close = true, tracks, onProgress, onSlow, signal } = {}) {
   const n = Math.round(len * 60 / p.bpm * RATE); let raw;
   if (STOPS) { const r = await renderParts(p, { from: 0, to: len, tracks: [], tail: TAIL, onProgress, signal }); raw = r.mix.map(x => x.subarray(LATE)); }

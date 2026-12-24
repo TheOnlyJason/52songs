@@ -211,7 +211,6 @@ export class Rack extends Board {
     const f = el('input', 'wide-field'); f.type = 'text'; f.maxLength = 40; f.value = t.name === 'Drums' ? `${this.p.title} drums`.slice(0, 40) : t.name; f.setAttribute('aria-label', 'Name of the kit');
     const go = () => { const name = f.value.trim() || t.name, done = this.app.sounds.shelf.hold(t.id, name); say(done ? `${name} is kept. In every song: Add, One of my kits` : 'This kit is too large to keep'); }, d = dialog('Keep this kit', f, [{ label: 'Keep it', main: true, run: go }], { light: true }); f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); d.close(); } }; f.focus(); f.select();
   }
-  /** kits that were kept and those of the other songs: as a new instrument, or under the beat that `track` plays */
   async kits(track) {
     const { shelf } = this.app.sounds, { week } = this.app.state, key = `kit${Date.now()}`, box = el('div', 'rack-kits'), d = dialog(track ? 'Play it with one of my kits' : 'One of my kits', box, [], { light: true }); box.append(el('p', '', 'Looking through your songs'));
     await shelf.look().catch(() => {}); if (!box.isConnected || this.app.state.week !== week) return; const l = shelf.list('kit'), one = (k, ready) => { const b = el('button'); b.append(el('b', '', k.name), ...(ready ? [] : [el('small', '', k.starred ? 'Kept' : `From ${k.song}`)])); b.onclick = () => {

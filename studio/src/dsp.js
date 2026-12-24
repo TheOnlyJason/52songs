@@ -11,10 +11,9 @@ export function spectrum(x, { n = 4096, from = 0, to = x.length } = {}) {
   const scale = (n * n * 0.375) / 1; for (let k = 0; k <= n / 2; k++) out[k] = out[k] / Math.max(count, 1) / scale * (k && k < n / 2 ? 2 : 1); return out;
 }
 export const db = power => 10 * Math.log10(Math.max(power, 1e-14));
-/** mean power of a stretch */
 export function power(x, from = 0, to = x.length) { let s = 0; for (let i = from; i < to; i++) s += x[i] * x[i]; return s / Math.max(to - from, 1); }
 export function peak(x, from = 0, to = x.length) { let m = 0; for (let i = from; i < to; i++) { const v = Math.abs(x[i]); if (v > m) m = v; } return m; }
-/** channels: [Float32Array, ...]; bits 16 or 24. Returns the bytes of a WAV file */
+/** bits: 16 or 24 */
 export function wav(channels, rate, bits = 24) {
   const c = channels.length, n = channels[0].length, b = bits / 8, size = n * c * b, out = new Uint8Array(44 + size), v = new DataView(out.buffer), word = (o, s) => { for (let i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i); };
   word(0, 'RIFF'); v.setUint32(4, 36 + size, true); word(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, c, true); v.setUint32(24, rate, true); v.setUint32(28, rate * c * b, true); v.setUint16(32, c * b, true); v.setUint16(34, bits, true); word(36, 'data'); v.setUint32(40, size, true);

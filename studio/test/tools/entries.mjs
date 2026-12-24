@@ -1,4 +1,4 @@
-// node test/tools/entries.mjs FOLDER: how the band of every built song in a folder of whole-songs.mjs behaves: who comes in on the first beat of a section, how many sections have a bar more or less, how often somebody answers the tune, how many different rounds of chords there are
+// node test/tools/entries.mjs FOLDER: how the band of every built song in a folder of whole-songs.mjs behaves: who comes in on the first beat of a section, how many sections have a bar more or less, how many different rounds of chords there are
 import { readFileSync } from 'node:fs';
 import * as M from '../../src/model.js';
 import { chordsOf } from '../../src/brain/harmony.js';

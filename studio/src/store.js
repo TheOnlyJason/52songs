@@ -53,28 +53,23 @@ export class Store {
       } catch { this.sent_.delete(key); return undefined; } finally { clearTimeout(slow); }
     })(); this.sent_.set(key, job); blobs.after(job); } return this.sent_.get(key);
   }
-  /** the page was opened through a link: which song it is for */
   async follow(key) { this.link = key; const g = await this.given(key); if (g === undefined) this.silent = true; return g?.week || null; }
-  /** the key of the link through which a guest has this song */
   keyOf(week) { return week === this.linked && (this.link || this.came) || local.get(week)?.lent || null; }
-  /** a song that was begun in this browser */
   begun(week) { const c = local.get(week); return Boolean(c?.project && !c.lent && !c.seen); }
-  /** a song that somebody else made and sent */
   foreign(week) { return this.guest && Boolean(this.keyOf(week)); }
-  /** this browser's copy is somebody else's song, not one that was begun here */
   lent(week) { const c = local.get(week); return Boolean(c && (c.lent || (this.guest && c.seen))); }
-  /** the song a guest came for, or tried something in: as it was sent, whatever this browser still has of it */
+  /** as it was sent, whatever this browser still has of it */
   async sentTo(week) { const key = this.keyOf(week); if (!key) return null; await this.ready; return this.guest || !isOwn(week) && !this.editor && key === this.link && await this.only(week) ? this.given(key) : null; }
   /** the page could not say who this is, and only the copy is there for them */
   async only(week) { let slow; try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); if (s.exists || s.metadata?.fromCache || !await this.given(this.link)) return false; this.guest = this.refused = blobs.guest = true; return true; } catch { return false; } finally { clearTimeout(slow); } }
-  /** titles of the other songs that hold this text, or null when the page's own list did not answer */
+  /** null when the page's own list did not answer */
   async holding(text) {
     const found = new Map(), look = (w, d) => { if (w !== this.week && d) { if (!d.gone && JSON.stringify(d).includes(text)) found.set(w, d.title || d.project?.title || (isOwn(w) ? 'another song' : `Week ${+w}`)); else found.delete(w); } }; let slow, sure = true;
     if (this.shelf) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); sure = !s.metadata?.fromCache; for (const x of s.docs) look(x.id.slice(1), x.data()); } catch { sure = false; } finally { clearTimeout(slow); }
     try { for (const k of Object.keys(localStorage)) { const w = /^52songs-studio\/w(\d+|o[a-z0-9]{6,12})$/.exec(k)?.[1]; if (w) look(w, local.get(w)); } } catch { /* no local copies here */ } return sure ? [...found.values()] : null;
   }
   status(text, trouble = false, news = '') { if (this.week !== this.app.state.week) return; this.app.set({ save: text, trouble, news }); if (news && !this.told.has(news)) { this.told.add(news); this.app.say(news, null, 9000); } }
-  /** whether this browser's copy was written after a moment, by another window for example */
+  /** another window may have written since */
   newer(week, moment) { return (local.get(week)?.at || 0) > moment; }
   mine(week, src) { const c = local.get(week); try { return c?.project && c.src === src && (this.guest || !c.lent) ? checked(c.project) : null; } catch { return null; } }
 
@@ -93,7 +88,6 @@ export class Store {
     const g = await this.sentTo(week); if (this.week !== week) return; this.lending = g ? this.keyOf(week) : null; let tried = null; try { tried = copy?.project && checked(copy.project); } catch { /* not readable */ }
     if (g && tried && !same(prepare(g.project), prepare(tried))) this.aside({ v: 1, f: FORMAT, week, title: g.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }), this.tried = tried; else this.tried = null; if (this.app.booted) this.greet(); this.status(g || !tried ? '' : 'Saved in this browser');
   }
-  /** the first thing a guest reads in the studio about somebody else's song */
   greet() {
     const { tried, app } = this, m = app.model; if (!this.foreign(this.week)) return; this.tried = null; if (!tried) return app.say('This is a copy. Nothing you do changes your friend’s song.', null, 9000);
     app.say('This is the song as it was sent to you. What you tried is kept.', { label: 'Go on with it', run: () => m.edit('what I tried', () => prepare(tried), { whole: true }) }, 15000);
@@ -143,7 +137,6 @@ export class Store {
   older(p, at) { const week = this.week; this.status(''); if (local.get(week, '/skip') !== at) this.app.older(p, at, () => local.set(week, at, '/skip')); }
 
   body(project, at) { const o = this.app.model.original; if (isOwn(this.week)) return whole(this.week, project, at); const changed = !same(o, project); return { v: 1, f: FORMAT, week: this.week, title: o.title, src: o.src, at, changes: (changed ? changes(o, project) : []).slice(0, 200).map(s => s.slice(0, 300)), project: changed ? JSON.stringify(pack(project)) : '' }; }
-  /** puts a version under Earlier versions. False when there was no place for it */
   shelve() { return this.aside(this.body(this.app.model.project, Date.now())); }
   aside(d) {
     if (!d?.project || this.online.has(d.project) || shelf(this.week).some(o => o.project === d.project)) return true; const list = [d, ...shelf(this.week)].slice(0, SHELF); while (list.length && !local.set(this.week, list, '/before')) list.pop();
@@ -164,7 +157,7 @@ export class Store {
     } catch { } finally { clearTimeout(slow); }
     return [...found.values()].sort((a, b) => b.at - a.at);
   }
-  /** all songs of the person, with what is in them: {songs: [{week, at, project}], far}. far: what the page's database said, asked for once a visit */
+  /** far: what the page's database said, to be handed in again: it is asked once a visit */
   async everything(far) {
     const found = new Map(), add = (week, d, project) => { if (d?.project && !((found.get(week)?.at ?? -1) >= (d.at || 0))) found.set(week, { week, at: d.at || 0, gone: d.gone, project }); };
     try { for (const k of Object.keys(localStorage)) { const w = /^52songs-studio\/w(\d+|o[a-z0-9]{6,12})$/.exec(k)?.[1], c = w && local.get(w); if (c) add(w, c, c.project); } } catch { /* no local copies here */ }

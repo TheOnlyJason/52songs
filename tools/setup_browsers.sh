@@ -12,7 +12,6 @@ to=studio/.cache/firefox
 if [ ! -x "$to/bin/geckodriver" ] || [ ! -x "$to/bin/FirefoxApp/firefox" ]; then
   mkdir -p "$to"
   python3 -I - "$to" <<'EOF'
-# the newest packages of the channel, with the check sums of its own index
 import bz2, hashlib, json, pathlib, subprocess, sys, urllib.request, zipfile
 base, to = 'https://conda.anaconda.org/conda-forge/linux-64/', pathlib.Path(sys.argv[1])
 index = json.loads(bz2.decompress(urllib.request.urlopen(base + 'current_repodata.json.bz2', timeout=120).read()))['packages.conda']
