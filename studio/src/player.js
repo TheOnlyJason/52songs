@@ -209,7 +209,7 @@ export class Player {
   setVolume(v) {
     this.volume = v; this.tell('volume'); if (!this.session) return; const e = this.engine, ahead = this.turned > e.now(); if (ahead) e.send(this.session.volume(v * (this.evenedBefore ?? this.evened))); e.send(this.session.volume(this.output), ahead ? this.turned + SOON : undefined);
   }
-  /** hear it as from a phone, a laptop, ... (speakers.js), or null: as it is. Only what one hears: no file changes */
+  /** id: one of PLACES in speakers.js, or null. No file ever changes by it */
   setPlace(id) { this.place = id || null; this.speaker?.set(this.place); this.tell('place'); }
   setEvened(g) { if (g === this.evened) return; this.evened = g; if (this.session) this.engine.send(this.session.volume(this.output), Math.max(this.engine.now(), (this.turned || 0) + SOON)); }
   get output() { return this.volume * this.evened; }

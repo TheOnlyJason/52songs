@@ -23,6 +23,7 @@ export class Doctor {
   get steps() { return (this.now || this.last)?.steps || []; }
   follow() {
     this.together();   // closing a take says 'project' without a change of the song: then the player still has the reduced one
+    this.away.follow();
     if (this.state !== 'final' && this.final.trouble) { this.final.trouble = null; if (this.state !== 'busy') this.draw(); } this.final.level(); const n = this.now, seen = `${Boolean(n)} ${this.app.readOnly} ${JSON.stringify(this.final.mark)} ${JSON.stringify(this.app.project.mix)}`; if (!this.result) { if (seen !== this.seen && this.state === 'new') { this.seen = seen; this.draw(); } return; } if (n === this.shown && seen === this.seen) return; if (n) this.last = n; this.shown = n; this.seen = seen; if (this.state !== 'busy' && this.state !== 'final') this.draw();
   }
   busy(text, at) { this.text = text; this.at = at; const p = this.host?.querySelector('progress'), t = this.host?.querySelector('.now'); if (!p || !t) return; if (t.textContent !== text) t.textContent = text; if (at === undefined) p.removeAttribute('value'); else p.value = at; }
@@ -33,7 +34,7 @@ export class Doctor {
     try {
       const { check } = await import('./checkup.js'); if (!mine()) return; const r = await check(p, { notes: app.brain?.notes || [], signal: halt.signal, on: (what, d) => {
         if (!mine()) return; if (what === 'listen') this.busy(`Listening to ${d.name.replace(/\s*\([^)]*\)/g, '')}, every instrument by itself`, d.at * 0.9); if (what === 'glance' && this.state === 'busy') { this.glance = d; this.draw(); if (d.found.length) this.announce(`Already heard: ${d.found.map(x => x.title).join('. ')}`); } if (what === 'found') { this.glance = null; this.result = d; this.last = this.shown = { steps: [] }; this.known = new WeakMap([[d.project, this.last]]); this.tell(d); if (d.found.length) this.open.add(d.found[0].id); this.state = 'fixing'; this.rest = ''; this.draw(); } if (what === 'fix') this.draw(); if (what === 'sections') this.more(d.at); if (what === 'more') { this.surveyed = true; this.draw(); }
-      } }); if (!mine()) return r.close(); this.result = r; this.state = 'done'; this.halt = null; this.tell(r); this.draw(); app.say(`The mix is checked. ${r.found.length ? count(r.found.length) : this.high ? HIGH : 'No faults found'}.`); this.away.look('phone');
+      } }); if (!mine()) return r.close(); this.result = r; this.state = 'done'; this.halt = null; this.tell(r); this.draw(); app.say(`The mix is checked. ${r.found.length ? count(r.found.length) : this.high ? HIGH : 'No faults found'}.`); if (!this.away.run) this.away.look();
     } catch (e) { if (!mine()) return; this.halt = null; this.result = null; this.state = 'new'; if (e.name !== 'AbortError') this.trouble = this.excuse(e, 'The check-up broke off. Try it again; if that does not help, load the page again.'); this.draw(true); }
   }
   excuse(e, other) { if (SAY[e.message]) return SAY[e.message]; if (e.name === 'NotSupportedError') return NOT_HERE; console.warn(`doctor: ${e.stack || e}`); return other; }
@@ -50,7 +51,7 @@ export class Doctor {
   }
   build(steps) { let p = this.result.project; for (const s of steps) { const r = apply(p, s.ops); if (r.failed.length) return null; p = r.project; } return p; }
   // the change opens a bar elsewhere, which draws the page anew and would take the focus along
-  hold(mine, id) { const { host } = this; if (mine && !host.contains(document.activeElement)) ([...host.querySelectorAll('.card')].find(c => c.dataset.card === id) || host).focus({ preventScroll: true }); }
+  hold(mine, id) { const { host } = this; if (mine && !host.contains(document.activeElement)) ([...host.querySelectorAll('.card, .away')].find(c => c.dataset.card === id) || host).focus({ preventScroll: true }); }
   use(x) { const mine = this.host?.contains(document.activeElement); if (!this.now) return this.app.say('The song has changed since this check. Check it again first.'); if (this.put(inFull(x.fix.title), [...this.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }], x.title)) this.hear(x); this.hold(mine, x.id); }
   back(k) {
     const { app, steps } = this, s = steps[k], rest = steps.filter(q => q !== s), mine = this.host.contains(document.activeElement); if (!this.now) return app.say('The song has changed since then. Undo takes back the last steps.');
@@ -81,10 +82,10 @@ export class Doctor {
   // Screen readers only announce changes in an element that stays, and the rest of the panel is drawn anew.
   announce(text) { if (this.live) this.live.textContent = text; }
   draw(top) {
-    const { host } = this; if (!host) return; const { state } = this, y = host.scrollTop, on = document.activeElement?.closest?.('[data-k]'), key = on && host.contains(on) ? on.dataset.k : null, card = on?.closest?.('.card')?.dataset.card, place = c => [...host.querySelectorAll('.card')].find(e => e.dataset.card === c), was = card && place(card)?.getBoundingClientRect().top, out = []; if (state === 'new') out.push(...this.hello()); else if (state === 'busy') out.push(this.wait('Stop'), ...this.early());
+    const { host } = this; if (!host) return; const { state } = this, y = host.scrollTop, on = document.activeElement?.closest?.('[data-k], .card, .away'), mine = on && on !== host && host.contains(on), key = mine ? on.dataset.k : null, card = mine && on?.closest?.('.card, .away')?.dataset.card, place = c => [...host.querySelectorAll('.card, .away')].find(e => e.dataset.card === c), was = card && place(card)?.getBoundingClientRect().top, out = []; if (state === 'new') out.push(...this.hello()); else if (state === 'busy') out.push(this.wait('Stop'), ...this.early());
     else if (state === 'final' && !this.result) out.push(this.wait('Stop'));
     else { if (state === 'mending' || state === 'final') out.push(this.wait('Stop')); out.push(...this.report()); } if (this.live.parentNode !== host) host.replaceChildren(this.live); for (const e of [...host.children]) if (e !== this.live) e.remove(); host.append(...out); host.scrollTop = top ? 0 : y; const now = card && place(card); if (now && !top) host.scrollTop += now.getBoundingClientRect().top - was;
-    if (key) { const again = host.querySelector(`[data-k="${CSS.escape(key)}"]`); (again && !again.disabled ? again : now || host.querySelector('[data-k=go]') || host).focus({ preventScroll: true }); } this.marks();
+    if (mine) { const again = key && host.querySelector(`[data-k="${CSS.escape(key)}"]`); (again && !again.disabled ? again : now || host.querySelector('[data-k=go]') || host).focus({ preventScroll: true }); } this.marks();
   }
   hello() {
     const f = this.final.card({ el, button }), out = [...(f && this.final.comparing ? [f] : []), el('p', '', 'Listens to the hook and a verse, every instrument by itself, then to all sections, and says what gets in the way and how to fix it.')]; if (this.trouble) out.push(el('p', 'warn', this.trouble)); if (!STOPS) { if (!this.trouble) out.push(el('p', 'warn', NOT_HERE)); out.push(this.away.card({ el, button })); return out; }

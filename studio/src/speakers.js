@@ -2,10 +2,10 @@
 // Steep filters are two in a row (Butterworth); `gain` leaves room for what a place lifts.
 const steep = hz => [['highpass', hz, 0.5412], ['highpass', hz, 1.3066]];
 export const PLACES = [
-  { id: 'phone', name: 'Phone', on: 'On a phone', mono: true, gain: 1, bands: [...steep(320), ['peaking', 2600, 0.8, 3], ['lowpass', 13000, 0.7071]] },
-  { id: 'laptop', name: 'Laptop', on: 'On a laptop', gain: 1, bands: [...steep(190), ['peaking', 1200, 0.9, 1.5], ['lowpass', 15000, 0.7071]] },
-  { id: 'car', name: 'Car', on: 'In a car', gain: 0.56, bands: [['lowshelf', 90, 0, 7], ['highshelf', 6000, 0, -4]] },
-  { id: 'earphone', name: 'One earphone', on: 'On one earphone', side: true, gain: 1, bands: [] },
+  { id: 'phone', name: 'Phone', on: 'On a phone', as: 'a phone', mono: true, gain: 1, bands: [...steep(320), ['peaking', 2600, 0.8, 3], ['lowpass', 13000, 0.7071]] },
+  { id: 'laptop', name: 'Laptop', on: 'On a laptop', as: 'a laptop', gain: 1, bands: [...steep(190), ['peaking', 1200, 0.9, 1.5], ['lowpass', 15000, 0.7071]] },
+  { id: 'car', name: 'Car', on: 'In a car', as: 'a car', gain: 0.7, bands: [['lowshelf', 90, 0, 7], ['highshelf', 6000, 0, -4]] },
+  { id: 'earphone', name: 'One earphone', on: 'On one earphone', as: 'one earphone', side: true, gain: 1, bands: [] },
 ];
 export const placeOf = id => PLACES.find(p => p.id === id) || null;
 

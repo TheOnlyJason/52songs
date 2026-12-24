@@ -2,7 +2,6 @@ import { placeOf } from '../speakers.js';
 import { bell, pass, shelf } from './change.js';
 import { blocks, filtered, integrated } from './loud.js';
 
-// the filters of speakers.js as numbers
 const filtersOf = place => place.bands.map(([type, hz, q, db]) => type === 'highpass' ? pass(hz, 1 / q, true) : type === 'lowpass' ? pass(hz, 1 / q, false) : type === 'peaking' ? bell(hz, db, q) : shelf(hz, db, type === 'highshelf'));
 const RATE = 44100, AIM = 5, MOST = 0.47;   // dB that the bass may still fall back, LU that the whole mix may gain: a little inside of what elsewhere.js accepts
 export const LOST = 6;
@@ -17,10 +16,9 @@ let before = null;
 export function lossesAt({ place: id, parts, bass = [], was, id: only }) {
   const place = placeOf(id), copies = new Set(bass.map(b => b.copy)), own = Object.fromEntries(Object.entries(parts.tracks).filter(([k]) => !copies.has(k))), all = whole(own), M = mono(all), m = small(all, place), L = loud(M), l = loud(m);
   const fall = (x, y) => (x - L) - (y - l);
-  if (was) { const b = own[only]; return { loss: fall(loud(mono(b)), loud(small(b, place))), low: deep(M) - before.deep, loud: loud(mono(parts.mix)) - before.mix }; }
-  before = { deep: deep(M), mix: loud(mono(parts.mix)) }; const lost = [];
-  for (const [k, t] of Object.entries(own)) { const x = loud(mono(t)); if (x < L - 20) continue; const y = loud(small(t, place)), loss = fall(x, y); if (loss < LOST) continue; const c = bass.find(b => b.id === k), o = { id: k, loss, behind: l - y }; if (c) o.mix = amount(t, parts.tracks[c.copy]); lost.push(o); }
-  return { lost: lost.sort((a, b) => b.loss - a.loss) };
+  const lost = []; for (const [k, t] of Object.entries(own)) { if (was && k === only) continue; const x = loud(mono(t)); if (x < L - 20) continue; const y = loud(small(t, place)), loss = fall(x, y); if (loss < LOST) continue; const c = bass.find(b => b.id === k), o = { id: k, loss, behind: l - y }; if (c) o.mix = amount(t, parts.tracks[c.copy]); lost.push(o); }
+  lost.sort((a, b) => b.loss - a.loss); if (was) { const b = own[only]; return { lost, loss: fall(loud(mono(b)), loud(small(b, place))), low: deep(M) - before.deep, loud: loud(mono(parts.mix)) - before.mix }; }
+  before = { deep: deep(M), mix: loud(mono(parts.mix)) }; return { lost, falls: L - l };
   function amount(t, over) {
     const T = mono(t), O = mono(over), st = small(t, place), so = small(over, place); let lo = 0, hi = 1; const fits = g => loud(plus(M, O, g)) - L <= MOST, enough = g => loud(plus(T, O, g)) - loud(plus(M, O, g)) - loud(plus(st, so, g)) + loud(plus(m, so, g)) <= AIM;
     for (let k = 0; k < 8; k++) { const g = (lo + hi) / 2; if (!fits(g) || enough(g)) hi = g; else lo = g; } return Math.round(hi * 1000) / 1000;
