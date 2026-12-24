@@ -1,3 +1,4 @@
+import { KEYS } from '../letters.js';
 import { icon, esc } from '../ui.js';
 import { Jam } from './jam.js';
 import { keyName } from './ear.js';
@@ -13,8 +14,7 @@ import { Best } from './best.js';
 import { chapterOf } from './keep.js';
 
 const TICK = 25, AHEAD = 0.16, AHEAD_HIDDEN = 1.7, PAST = 7, SOON = 0.35;
-const LOW = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash'], HIGH = ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI', 'Digit9', 'KeyO', 'Digit0', 'KeyP'];
-export const KEYS = new Map([...LOW.map((c, i) => [c, i]), ...HIGH.map((c, i) => [c, i + 12])]);
+export { KEYS };
 const letterOf = c => ({ Comma: ',', Period: '.', Semicolon: ';', Slash: '/' })[c] || c.replace(/^(Key|Digit)/, ''), BLACK = new Set([1, 3, 6, 8, 10]), black = n => BLACK.has(n % 12), color = Object.fromEntries(PLAYERS.map(([id, , c]) => [id, c]));
 const STEER = [['down', 'ArrowDown', '\u2193'], ['build', 'ArrowUp', '\u2191'], ['drop', 'Enter', 'Enter'], ['drums', 'ArrowLeft', '\u2190'], ['all', 'ArrowRight', '\u2192'], ['solo', 'Backspace', '\u232b'], ['nod', 'Space', 'Space']], ASK = new Map(STEER.map(([w, c]) => [c, w]));
 const GROOVE = ['Quiet hi-hat', 'Soft beat', 'Easy groove', 'Full groove', 'Opening up', 'Wide open', 'All out'];

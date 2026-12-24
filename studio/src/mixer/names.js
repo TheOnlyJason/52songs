@@ -3,7 +3,7 @@ import { groupOf, membersOf } from './groups.js';
 import { compile } from '../compile.js';
 import { spectrum } from '../dsp.js';
 import { measure } from '../export/loudness.js';
-import { MIX, addEffect, channelOf, effectNamed, setChannel } from './effects.js';
+import { bareChannel, MIX, addEffect, channelOf, effectNamed, setChannel } from './effects.js';
 
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b), r1 = x => Math.round(x * 10) / 10, dB = p => 10 * Math.log10(Math.max(p, 1e-14));
 const VOICE = ['vocal', 'backing'], DRUMS = ['drums', 'perc'], LOW = ['bass'], MUSIC = ['keys', 'pad', 'chords', 'lead', 'guitar', 'strings', 'fx'];
@@ -45,7 +45,7 @@ export function offered(p, id) { const lot = membersOf(p, id), roles = [...new S
 
 export function named(p, id, n, h = USUAL, more = n.level || 0) {
   const { strip, rack } = n.make(h), comp = strip.comp || (Math.abs(more) > 0.05 ? [0, 1, 10, 100, 0] : null); if (comp) strip.comp = [...comp.slice(0, 4), r1(clamp(comp[4] + more, -24, 24))];
-  let q = setChannel(p, id, { strip, rack: undefined }); for (const [fx, a] of rack) [q] = addEffect(q, id, effectNamed(fx), a); return q;
+  let q = setChannel(bareChannel(p, id), id, { strip }); for (const [fx, a] of rack) [q] = addEffect(q, id, effectNamed(fx), a); return q;
 }
 
 export function traits([l, r], rate = 44100) {

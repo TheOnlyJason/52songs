@@ -97,7 +97,7 @@ const names = t => new Set(t.rows); const unusedName = (used, name) => { let n =
 const mapRows = (p, id, to) => {
   const t = index(p).tracks.get(id), stay = t.voices.map(v => to(v.row ?? 0) >= 0), at = []; let k = 0; stay.forEach((s, i) => { at[i] = s ? k++ : -1; }); const rows = []; t.rows.forEach((n, r) => { if (to(r) >= 0) rows[to(r)] = n; });
   const sounds = t.sounds && Object.fromEntries(Object.entries(t.sounds).filter(([r]) => to(+r) >= 0).map(([r, s]) => [to(+r), s]));
-  const q = { ...p, tracks: p.tracks.map(u => { let v = u; if (u.id === id) v = { ...u, rows, voices: u.voices.filter((_, i) => stay[i]).map(w => ({ ...w, row: to(w.row ?? 0) })), ...(sounds ? { sounds } : {}) }; if (v.duck?.by === id && v.duck.row !== undefined) { const { duck, ...rest } = v; v = to(duck.row) >= 0 ? { ...rest, duck: { ...duck, row: to(duck.row) } } : rest; } return v; }) };
+  const q = { ...M.refollow(p, m => m.of !== id || m.row === undefined ? m : to(m.row) >= 0 ? { ...m, row: to(m.row) } : null) }; q.tracks = q.tracks.map(u => { let v = u; if (u.id === id) v = { ...u, rows, voices: u.voices.filter((_, i) => stay[i]).map(w => ({ ...w, row: to(w.row ?? 0) })), ...(sounds ? { sounds } : {}) }; if (v.duck?.by === id && v.duck.row !== undefined) { const { duck, ...rest } = v; v = to(duck.row) >= 0 ? { ...rest, duck: { ...duck, row: to(duck.row) } } : rest; } return v; });
   return { ...q, patterns: q.patterns.map(l => l.track !== id ? l : { ...l, notes: l.notes.filter(n => stay[n.x || 0]).map(n => { const x = at[n.x || 0]; if (x === (n.x || 0)) return n; const { x: _, ...rest } = n; return x ? { ...rest, x } : rest; }) }) };
 };
 export function addRow(p, id, { name, voice, id: sound, scale = {}, samples = {} }) {

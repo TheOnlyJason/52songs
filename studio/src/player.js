@@ -96,8 +96,9 @@ export class Player {
         if ((a.t >= r.to - 1e-6 && a.k !== 3) || (a.k === 1 && t < e.now() - 0.05)) { r.i++; continue; }   // past the repeated part, or missed while the computer stood still: not all of it at once now
         if (a.line && !a.line.first && r.to < Infinity && a.t > r.to - 0.013 / r.spb) { r.i++; continue; }   // it would come after the first level of the next round, which is sent 12 ms early
         if (a.k === 3 && r.to < Infinity && a.t > r.to) { r.i++; continue; }
+        if (a.line && this.held?.has(a.line.track)) { r.i++; continue; }
         const was = a.line && this.session.curve.get(a.line.track); for (const [dt, m] of perform(a, this.session, t)) if (m.length) e.send(m, t + dt);
-        if (a.line) { this.glides.push({ t, line: a.line, was }); if (this.glides.length > 2000) this.glides.splice(0, 1000); }
+        if (a.line) { this.glides.push({ t, line: a.line, was }); if (this.glides.length > 6000) this.glides.splice(0, 3000); }
         if (a.k === 1 && a.n) this.keep(a.n, r, t); else if (a.dip) { this.dips.push({ t, track: a.dip }); if (this.dips.length > 200) this.dips.splice(0, 100); }
         if (a.k === 1 && a.n) this.lights.push({ t, track: a.n.track, v: Math.min(a.n.note.v ?? 1, 1.2) });
         r.i++;
@@ -112,6 +113,13 @@ export class Player {
   wind(run, t, on) { const has = new Map(run.list.filter(a => a.tape?.first && a.t < run.from + 1e-3).map(a => [a.tape.lane, a.tape.text])); if (on) for (const [lane, s] of this.session.tapes) if (has.get(lane) === s.text) has.set(lane, null); const m = this.session.rewind(t, new Set(has.keys()), on && new Set([...has].filter(([, x]) => x === null).map(([l]) => l))); if (m.length) this.engine.send(m, t); }
   /** remember a note that is on its way, with the synths it became, until it has ended */
   keep(n, r, t) { const end = t + (n.end - n.t) * r.spb, at = n.was?.t ?? n.t, layers = n.was?.layers || n.layers, ids = layers.map((_, k) => n.ids[n.was ? n.layers.findIndex(la => la.k === k) : k]); this.session.busy(n.lane, end); this.voices.push({ n, ids, t, t0: t - (n.t - at) * r.spb, end, pass: r.pass, at, layers, lane: n.lane }); if (this.voices.length > 600 || this.voices[0].end < t - 2) { const now = this.engine.now() - 0.1; this.voices = this.voices.filter(v => v.end > now); } }
+  /** a hand on a knob while the song plays: it is heard at once, also where a curve or a movement tells the knob something else, until release() */
+  hold(id, key, v) {
+    const k = key === 'vol' ? id : `${id}|${key}`; if (!this.session) return; (this.held ||= new Map()).set(k, v); const now = this.engine.now(); for (const g of this.glides) if (g.line.track === k && g.t > now) this.engine.send(this.session.bend(k, v, 0.03), g.t + 0.0004); const m = this.session.bend(k, v, 0.03); if (m.length) this.engine.send(m);
+  }
+  /** where a knob that moves is at this moment: what was sent for it lies up to a third of a second ahead */
+  knobAt(id, key) { const k = `${id}|${key}`, now = this.engine?.now() ?? 0; for (let i = this.glides.length - 1; i >= 0; i--) { const g = this.glides[i]; if (g.line.track === k && g.t <= now) return g.line.v ?? undefined; } return undefined; }
+  release(id, key) { const k = key === 'vol' ? id : `${id}|${key}`; if (!this.held?.delete(k)) return; if (this.playing) this.dirty = true; else this.session?.hold(k, null); }
   /** the project changed while playing: keep what is already on its way, continue with the new version after it. Notes that are being held go on when the new version holds them too, follow it when only their level or pitch is another, and make way for its own otherwise */
   splice() {
     const e = this.engine, r = this.runs[this.runs.length - 1], T = Math.max(this.sent, this.turned || 0, r.t0, e.now() + 0.02 + e.lead()), at = Math.max(r.from + (T - r.t0) / r.spb, r.from); this.dirty = false;
@@ -171,7 +179,7 @@ export class Player {
   levelled(now) { const at = Math.max(this.engine.now(), (this.turned || 0) + SOON); for (const [id, lane] of this.session.lanes) if (now[id] !== undefined && now[id] !== lane.level) this.engine.send(this.session.level(id, now[id]), at); }
   /** The glides of volume curves are sent ahead. When `change` makes new channels at time `at`, those still to come were sent to the channels before: they are sent again */
   anew(at, change) {
-    const s = this.session, later = this.glides.filter(g => g.t > at), first = new Map(); for (const g of later) if (!first.has(g.line.track)) first.set(g.line.track, g.was); for (const [track, v] of first) if (v === undefined || v === null) s.curve.delete(track); else s.curve.set(track, v);
+    const s = this.session, later = this.glides.filter(g => g.t > at), first = new Map(); for (const g of later) if (!first.has(g.line.track)) first.set(g.line.track, g.was); for (const [track, v] of first) s.hold(track, v);
     change(); for (const { t, line } of later) { const m = s.bend(line.track, line.v, line.d); if (m.length) this.engine.send(m, Math.max(t, at + SOON)); }
   }
   /** the mixer panel is open: `loud` (channel -> {l, r, t}: highest levels of the last 24th of a second, before the song's own level) and `gain` ({comp, dip}: factors) of the channel it looks at */
@@ -194,7 +202,8 @@ export class Player {
     const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); this.anew(t, () => { for (const [dt, m] of s.turn(p, this.lv(p), t)) if (m.length) e.send(m, t + dt); }); this.levelled(this.levels = this.lv(p)); if (s.meters) this.looks(t + SOON);
     if (this.playing) { const T = t + 2 * SOON, r = this.runs.findLast(x => x.t0 <= T) || this.runs[0], m = r ? s.sync(r.from + (T - r.t0) / r.spb) : []; if (m.length) e.send(m, T); }
     for (const d of this.dips) if (d.t > t + SOON && s.lanes.has(d.track) && strips.get(d.track) !== s.lanes.get(d.track).chain.strip) e.send(s.dip(d.track).slice(0, 1), d.t);   // ducking that was on its way to the channel before
-    const only = old.clips === p.clips && old.mix?.lines === p.mix?.lines && old.times === p.times && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && o.group === t.group && o.lines === t.lines && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
+    const goes = q => [q.mix, ...q.groups || [], ...q.tracks].map(o => o?.moves ? o : o?.lines), was = goes(old);   // a movement goes on from where its knob stands: it hears of everything in its channel
+    const only = old.clips === p.clips && was.length === goes(p).length && goes(p).every((o, i) => o === was[i]) && old.times === p.times && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && o.group === t.group && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
     if (this.playing && !only) this.dirty = true; else if (!this.playing) { const m = this.session.sweep(e.now()); if (m.length) e.send(m); }
   }
   // messages for time t are sent ahead of it, so what is told before then must not touch the round that still sounds
