@@ -4,18 +4,18 @@
 // `paint(g)` draws the still picture (grid, blocks), `front(g)` what moves every frame (playhead, things being dragged).
 // The strip `gutter` px wide on the left and `top` px high at the top do not scroll with the content.
 
-import { CMD } from './ui.js';
+import { MAC, keyed } from './ui.js';
 
 export class View {
   constructor(host, app, { gutter = 0, top = 0, bottom = 0, label = '' } = {}) {
     Object.assign(this, { host, app, gutter, top, bottom, zx: 24, rowH: 40, slow: 1, drag: null, dirty: true, touched: 0, away: false, place: null, layers: [] });
     host.classList.add('view');
     host.innerHTML = '<div class="scroll" tabindex="0" role="application"><div class="size"><div class="stick"><canvas></canvas><canvas></canvas></div></div></div>';
-    this.scroll = host.firstChild; this.scroll.setAttribute('aria-label', label); this.size = this.scroll.firstChild; this.stick = this.size.firstChild; [this.back, this.over] = this.stick.children;
+    this.scroll = host.firstChild; this.scroll.setAttribute('aria-label', keyed(label)); this.size = this.scroll.firstChild; this.stick = this.size.firstChild; [this.back, this.over] = this.stick.children;
     this.g = this.back.getContext('2d'); this.f = this.over.getContext('2d');
     this.watch = new ResizeObserver(() => this.fit()); this.watch.observe(this.scroll);
     this.scroll.addEventListener('scroll', () => { this.dirty = true; this.ask(); }, { passive: true });
-    this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); this.waiting = null; if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * 0.0035), this.local(e).x); } }, { passive: false });
+    this.scroll.addEventListener('wheel', e => { this.touched = Date.now(); this.waiting = null; if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.zoom(this.zx * Math.exp(-e.deltaY * (Math.abs(e.deltaY) < 50 ? 0.01 : 0.0035)), this.local(e).x); } }, { passive: false });   // a pinch sends a hundred times the logarithm of its scale, in small steps; a wheel 100 or more for a click
     let grip = 0;   // two fingers on the trackpad of a Mac: Chrome and Firefox send that as a wheel with Ctrl, Safari as a gesture (an iPhone sends one too, but there touchmove has seen to it)
     this.scroll.addEventListener('gesturestart', e => { e.preventDefault(); grip = this.pinch ? 0 : this.zx; }); this.scroll.addEventListener('gesturechange', e => { e.preventDefault(); if (!grip || this.pinch) return; this.touched = Date.now(); this.waiting = null; this.zoom(grip * e.scale, this.local(e).x); });
     app.on(what => { if (what.has('project')) this.stop(); });   // undo, or a version from elsewhere, in the middle of a drag: what is dragged may be gone
@@ -59,7 +59,7 @@ export class View {
   rowAt(y) { return (y - this.top + this.scroll.scrollTop) / this.rowH; }
   get from() { return this.beatAt(this.gutter); }
   get to() { return this.beatAt(this.W); }
-  local(e) { const r = this.stick.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, beat: this.beatAt(x), row: this.rowAt(y), touch: e.pointerType === 'touch', shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, copy: e.shiftKey || e.altKey && !this.app.flKeys?.fl, free: e.ctrlKey || e.metaKey || e.altKey && Boolean(this.app.flKeys?.fl), button: e.button, ev: e }; }   // while dragging: Shift or Alt makes a copy, Ctrl leaves the grid; with FL's keys on Alt leaves it, as there
+  local(e) { const r = this.stick.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, beat: this.beatAt(x), row: this.rowAt(y), touch: e.pointerType === 'touch', shift: e.shiftKey, ctrl: MAC ? e.metaKey : e.ctrlKey || e.metaKey, copy: e.shiftKey || e.altKey && !this.app.flKeys?.fl, free: e.ctrlKey || e.metaKey || e.altKey && Boolean(this.app.flKeys?.fl), button: e.button, ev: e }; }   // while dragging: Shift or Alt makes a copy, Ctrl leaves the grid; with FL's keys on Alt leaves it, as there
 
   // ---- size, zoom, scrolling
   fit() {
@@ -121,7 +121,7 @@ export class View {
     addEventListener('keydown', () => { tap.t = 0; }, true); addEventListener('pointerdown', e => { if (e.target !== el) tap.t = 0; }, true);   // two clicks with something else in between are no double click
     el.addEventListener('pointerdown', e => {
       if (this.pinch) return; const p = this.local(e), hit = this.at(p); this.touched = Date.now(); this.waiting = null; this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
-      if (e.button === 2) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
+      if (e.button === 2 || MAC && e.ctrlKey) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
       down = { p, hit, box: el.getBoundingClientRect(), at: e.timeStamp, moved: false, make: !p.touch || (hit?.layer ? Boolean(hit.layer.press) && hit.layer.grabs?.(hit, p) !== false : this.grabs(hit, p)), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.pass('down', hit, p);
       if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down.lifted = true; this.pass('menu', hit, p); } }, 480);   // a long touch opens the menu; moving on from there drags
     });
@@ -146,7 +146,7 @@ export class View {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { clearTimeout(long); down = null; this.stop(); });
     el.addEventListener('pointerleave', () => { if (!down) this.over_?.(null, null); });
-    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; clearTimeout(long); down = null; this.stop(); const p = this.local(e); if (CMD === 'Cmd') p.ctrl = e.metaKey;   // on a Mac Ctrl and click is the right button itself
+    el.addEventListener('contextmenu', e => { e.preventDefault(); if (e.pointerType === 'touch') return; clearTimeout(long); down = null; this.stop(); const p = this.local(e);
       this.pass('menu', this.at(p), p); });
     this.scroll.addEventListener('contextmenu', e => { if (e.target === this.scroll) { e.preventDefault(); this.menuKey(); } });
     // one finger scrolls unless it is on something that can be grabbed, or has lifted it by a long touch; two fingers zoom and scroll

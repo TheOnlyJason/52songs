@@ -1,5 +1,6 @@
 import { bring } from '../arrive.js';
 import { LINE_RATE, lineUp, thin } from './line-up.js';
+import { cover } from './paint.js';
 
 // Making a video needs this file at its plain address, where Safari never gets it again once it was lost; reading a film can do with a copy of its own
 const MOST = 180, library = () => bring('vendor/clip/mediabunny.js', { same: true, quiet: true }).catch(() => bring('vendor/clip/mediabunny.js?film', { quiet: true }));
@@ -22,6 +23,10 @@ export async function readFilm(file) {
 }
 /** where in the film the clip begins. sound: the clip's own, {sound: [l, r], rate}. {at, sure, whole, why?} */
 export function placeOf(film, sound) { if (!film.sound || film.sound.every(v => Math.abs(v) < 1e-4)) return { at: 0, sure: 0, whole: film.secs >= sound.sound[0].length / sound.rate, why: NO_SOUND }; return lineUp(thin(sound.sound, sound.rate), film.sound); }
+/** a few small pictures of this stretch, cut as the clip shows them: for freePlace() */
+export async function glances(film, from, secs, { x, y, n = 10 }) {
+  const w = 54, h = 96, c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }), out = []; for await (const s of pictures(film, Array.from({ length: n }, (_, i) => from + (i + 0.5) / n * secs))) if (s) { s.draw(g, ...cover(s.w, s.h, x, y).map(v => v / 20)); out.push({ w, h, data: g.getImageData(0, 0, w, h).data }); } return out;
+}
 /** the pictures of a film at these times (seconds from its first one), one after the other; before its beginning and behind its end it stands still. Also in a worker */
 export async function* pictures({ file, from, secs }, times) {
   const input = await opened(file); try { const { VideoSampleSink } = await library(), sink = new VideoSampleSink(await input.getPrimaryVideoTrack()); let last = null; for await (const s of sink.samplesAtTimestamps(times.map(t => from + Math.min(Math.max(t, 0), Math.max(secs - 0.04, 0))))) { if (s) { if (last !== s) last?.close(); last = s; } yield last && { w: last.displayWidth, h: last.displayHeight, draw: (g, x, y, w, h) => last.draw(g, x, y, w, h) }; } last?.close(); } finally { input.dispose?.(); }

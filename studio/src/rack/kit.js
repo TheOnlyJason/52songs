@@ -2,7 +2,8 @@ import { Stand } from '../jam/stand.js';
 import * as M from '../model.js';
 import { SCALE } from './voices.js';
 
-const click = high => ({ len: 0.1, row: high ? 0 : 1, layers: [{ y: 'beep', m: 'x', amp: high ? 0.5 : 0.32, a: { attack: 0.001, release: 0.05, note: 0 }, dn: high ? 31 : 24 }] });
+// the clicks stand on their own: they have to be heard over a song
+const click = high => ({ len: 0.1, row: high ? 0 : 1, layers: [{ y: 'beep', m: 'x', amp: high ? 1.2 : 0.77, a: { attack: 0.001, release: 0.05, note: 0 }, dn: high ? 31 : 24 }] });
 // A sound context of its own: the page's player looks a third of a second ahead, too late under a finger.
 export class Kit extends Stand {
   // a tap is as loud as the same hit in the loop afterwards
