@@ -72,9 +72,13 @@ A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 ## Long wishes
 
 A wish of many words seldom fits one sound altogether. Sounds that miss something come behind those that do not (`near` in `find()`), unless a wish compares ("darker than this") or rules something out ("no reverb").
-Words of `says.js` help a sound and rule none out. What is listed after a colon is what is wanted: "a lead for a counter melody: strings or flute".
+Words of `says.js` help a sound and rule none out; refused ("not sad", "without anything epic", "nothing spooky") they push it back. A word that is also said in passing does not belong there: "section", "bar", "club", "a little". What is listed after a colon is what is wanted: "a lead for a counter melody: strings or flute".
 `test/tools/sounds-wishes.json` has 40 wishes with what should come first, written down before they were tried: 20 the search was improved with (`tuned`), 20 it was only checked with (`held`).
 First sound right: 16 of 20 before, 19 after (`tuned`); 15 before, 19 after (`held`). Among the first three: 34 and 36 of 60 before, 49 and 49 after. What is right is one judgement by names and descriptions; nobody listened.
+`refused`, `commas` and `asides` come from a review by somebody who had not written the search, which went wrong in all three on its first day: "strings, not sad" gave the sad ones, "dark, gritty 808" gave Claude a kick, "a little longer" gave short sounds.
+
+A search runs on the page itself while the song plays. What a sound is called and where it stands among its kind is kept (`kept`, `places`), and a wish's words are compared with each word of the library once (`holder`).
+
 Whoever changes the search with the `held` ones in view should write new ones.
 
 ## The sample folder
