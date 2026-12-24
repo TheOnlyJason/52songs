@@ -57,7 +57,8 @@ test('texts as they are pasted: chords above the lines, headings in words, line 
   assert.deepEqual(of('[Verse 1: Me]\u2028I walked alone\u2028The street was wet\u2028[Chorus x2]\u2028Hold on to me\u2028[Verse 2]\u2028Morning came'), want); assert.deepEqual(of('1. A day in May\n2. Add me to the list\n3. A'), ['Verse: A day in May / Add me to the list / A']);
 });
 test('eighty lines do not hold the page up', () => {
-  const o = N.order(N.read(Array.from({ length: 80 }, (_, i) => `Line number ${i + 1} goes along the road${i % 8 === 7 ? '\n' : ''}`).join('\n')).parts), t = performance.now(); N.songFrom(o, { style: 'pop', week: 'o1234567' }); assert.ok(performance.now() - t < 4000, `${Math.round(performance.now() - t)} ms`);
+  const cost = lines => { const o = N.order(N.read(Array.from({ length: lines }, (_, i) => `Line number ${i + 1} goes along the road${i % 8 === 7 ? '\n' : ''}`).join('\n')).parts), t = performance.now(); N.songFrom(o, { style: 'pop', week: 'o1234567' }); return performance.now() - t; };
+  cost(8); const few = Math.min(cost(8), cost(8)), many = Math.min(cost(80), cost(80)); assert.ok(many < 35 * few, `${Math.round(many)} ms, eight lines ${Math.round(few)}`);   // against the same machine's own time: eight times the notes and longer sections, not every chord looked up anew
 });
 test('other tunes for words that were changed meanwhile: the words and the beat stay as they are', () => {
   const parts = N.order(N.read(NOTEBOOK).parts), make = nth => l => N.songFrom(l, { style: 'pop', week: 'o1234567', nth }), first = make(0)(parts), l = linesOf(first)[0], p = M.setTrack(F.lay(first, l, 'I still keep two cups on the table', { where: 'here' }).project, first.tracks.find(t => t.kind === 'drums').id, { vol: 0.3 }), r = N.retuned(p, parts, make(1)); M.checked(r);
