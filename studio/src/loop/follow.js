@@ -21,9 +21,10 @@ export function following(p) {
 
 const NAMES = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] };
 export const moved = (key, up) => { const mode = /major|mixolydian|lydian/.test(key) ? 'major' : 'minor'; return `${NAMES[mode][mod(parseKey(key).tonic + up, 12)]} ${key.replace(/^\S+\s*/, '')}`; };
+export const unsure = ({ loop }) => Boolean(loop.follow && loop.key && !loop.drums && loop.others?.length && (loop.sure ?? 1) < 0.4);
 const bpmText = x => String(Math.round(x * 10) / 10);
 export function words({ loop, at, up = 0 }) {
-  const times = loop.heard ? loop.beats / loop.heard : 1, own = ownTempo(loop) / times, to = at / times, tempo = `${Math.abs(own - to) < 0.05 ? bpmText(to) : `${bpmText(own)} to ${bpmText(to)}`} BPM${times === 1 ? '' : times > 1 ? ', half time' : ', double time'}`; return loop.key && !loop.drums ? `${tempo}, ${up ? `${loop.key} to ${moved(loop.key, up)}` : loop.key}` : tempo;
+  const times = loop.heard ? loop.beats / loop.heard : 1, own = ownTempo(loop) / times, to = at / times, tempo = `${Math.abs(own - to) < 0.05 ? bpmText(to) : `${bpmText(own)} to ${bpmText(to)}`} BPM${times === 1 ? '' : times > 1 ? ', half time' : ', double time'}`; const doubt = unsure({ loop }) ? ' (key not sure)' : ''; return loop.key && !loop.drums ? `${tempo}, ${up ? `${loop.key} to ${moved(loop.key, up)}` : loop.key}${doubt}` : tempo;
 }
 export const counted = (loop, beats) => beats === loop.beats ? loop : { ...loop, beats, ...(loop.chords ? { chords: loop.chords.map(([b, ...c]) => [b * beats / loop.beats, ...c]) } : {}) };
 export function nearest(loop, bpm) { let { beats } = loop; const off = b => Math.abs(Math.log2(bpm / (b * 60 / loop.seconds))); for (const b of [beats / 2, beats * 2]) if (off(b) < off(beats) - 0.05 && Number.isInteger(b)) beats = b; return counted(loop, beats); }

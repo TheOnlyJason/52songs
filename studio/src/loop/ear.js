@@ -4,7 +4,7 @@ import { parseKey } from '../theory.js';
 import { apart } from './stretch.js';
 
 // A fifth sounds along in every single note, so a part of each note's strength belongs to the note below it
-const MANY = 3, SUNG = /\b(vocals?|vox|voice|sing\w*|rap|acapella|take)\b/i, FIFTH = 0.15, BASS = 0.25, CHANGE = 0.06, DEEP = 0.08, LAGS = [0, 0.01, 0.02, 0.03, -0.01], SHORT = 0.9, LONG = 62, COUNTS = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128];
+const MAJORS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'].map(k => `${k} major`), MINORS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'], CLOSE = 0.004, MANY = 3, SUNG = /\b(vocals?|vox|voice|sing\w*|rap|acapella|take)\b/i, FIFTH = 0.15, BASS = 0.25, CHANGE = 0.06, DEEP = 0.08, LAGS = [0, 0.01, 0.02, 0.03, -0.01], SHORT = 0.9, LONG = 62, COUNTS = [4, 8, 12, 16, 24, 32, 48, 64, 96, 128];
 const NOTES = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, NAMES = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] };
 
 export function said(name) {
@@ -27,7 +27,7 @@ function counted(seconds, curve, words) {
     for (const lag of LAGS) { let h = 0; for (const i of strong) { const q = (i / 100 - lag) / (beat / 4); if (Math.abs(q - Math.round(q)) * beat / 4 < 0.018) h += o[i]; } hit = Math.max(hit, h * (1 - Math.abs(lag) * 4)); }
     const round = Math.abs(bpm - Math.round(bpm)), tight = Math.max(1 - round / Math.max(0.0008 * bpm, 0.03), 0), spoken = words.bpm && Math.abs(bpm / words.bpm - 1) < 0.012 ? 1 : 0, grid = all ? hit / all : 0;
     const beats = (avg(on) - mean) / (avg(on) + mean + 1e-9), sub = Math.max(avg(half), avg(quarter)) / (avg(on) + 1e-9);
-    list.push({ beats: n, bpm, strikes: strong.length, grid, tight, spoken, mark: 1.2 * grid + 0.9 * beats + 0.8 * tight + (words.sure ? 2.5 : 1.2) * spoken - Math.abs(Math.log2(bpm / 112)) * 0.45 - (n % 4 ? 0.9 : n % 12 === 0 && n % 16 ? 0.9 : 0) - Math.max(sub - 1, 0) * 0.2 });
+    list.push({ beats: n, bpm, strikes: strong.length, grid, tight, spoken, mark: 1.2 * grid + 0.9 * beats + 0.8 * tight + (words.sure ? 2.5 : 1.2) * spoken - Math.abs(Math.log2(bpm / 112)) * 0.45 - (n % 3 === 0 ? 1.6 : 0) - Math.max(sub - 1, 0) * 0.2 });
   } return list.sort((a, b) => b.mark - a.mark);
 }
 
@@ -39,7 +39,12 @@ function counting(left, right, rate, name = '', told = false) {
 }
 
 const own = tones => tones.map((v, i) => Math.max(v - FIFTH * tones[(i + 5) % 12], 0));
-export function keyIn(tones) { const top = Math.max(...tones) || 1; return keyOf(own(tones).map(v => v / top)); }
+export function keyIn(tones) {
+  const top = Math.max(...tones) || 1, c = own(tones).map(v => v / top), first = keyOf(c); if (!first) return null; const all = c.reduce((a, b) => a + b, 0), fits = k => [...parseKey(k).pcs].reduce((a, p) => a + c[p], 0) / all, same = (a, b) => [...parseKey(a).pcs].every(p => parseKey(b).pcs.has(p));
+  // Keys a fifth apart differ in one note. Where another set of notes holds nearly as much of the sound, about half of the answers were wrong; elsewhere one in ten
+  const sets = MAJORS.map(k => ({ k, fits: fits(k) })).filter(x => !same(x.k, first.key)).sort((a, b) => b.fits - a.fits), minor = / minor$/.test(first.key), near = sets.slice(0, 2).map(x => minor ? `${MINORS[(parseKey(x.k).tonic + 9) % 12]} minor` : x.k), margin = fits(first.key) - sets[0].fits;
+  return { key: first.key, sure: margin < CLOSE ? 0.2 : Math.min(0.5 + margin * 12, 1), twin: first.others.find(k => same(k, first.key)), others: near };
+}
 
 export function chordsIn(tones, lows, step, key) {
   const pcs = key ? parseKey(key).pcs : null, all = Array.from({ length: 24 }, (_, i) => ({ root: i % 12, kind: i < 12 ? '' : 'm', third: i < 12 ? 4 : 3 })), size = v => Math.hypot(...v) || 1;
@@ -49,7 +54,7 @@ export function chordsIn(tones, lows, step, key) {
 }
 
 // C major and A minor have the same notes; the chord that a loop begins with is home more often than not
-function home({ key, others }, chords) { const [, root, kind] = chords[0] || [], twin = others.find(k => { const a = parseKey(k), b = parseKey(key); return a.tonic !== b.tonic && [...a.pcs].every(p => b.pcs.has(p)); }); return twin && parseKey(twin).tonic === root && /minor/.test(twin) === (kind === 'm') ? twin : key; }
+function home({ key, twin }, chords) { const [, root, kind] = chords[0] || []; return twin && parseKey(twin).tonic === root && /minor/.test(twin) === (kind === 'm') ? twin : key; }
 
 const lowpass = (x, n, rate, hz) => { const y = new Float32Array(n), k = 1 - Math.exp(-2 * Math.PI * hz / rate); let a = 0, b = 0; for (let i = 0; i < n; i++) { a += k * (x(i) - a); b += k * (a - b); y[i] = b; } return y; };
 
@@ -58,6 +63,6 @@ export function hearLoop(left, right, rate, name = '', told = false) {
   const some = Math.min(n, 6 * rate), { sharp } = apart([x.subarray(0, some)], some), high = l => { let s = 0, q = 0; for (let i = 0; i < some; i++) { q += 0.03 * (l[i] - q); s += (l[i] - q) ** 2; } return s; }, struck = high(sharp[0]) / (high(x) || 1), step = beats >= 8 ? 2 : 1, spans = l => Array.from({ length: Math.round(beats / l) }, (_, i) => [i * l * seconds / beats, (i + 1) * l * seconds / beats]);
   const tones = chroma(at, n, spans(step), rate), clear = tones.reduce((s, t) => { const all = t.reduce((p, q) => p + q, 0) || 1; return s + [...t].sort((p, q) => q - p).slice(0, 4).reduce((p, q) => p + q, 0) / all; }, 0) / tones.length, drums = /\b(drums?|beat|perc|percussion|hats?|break|tops?)\b/i.test(name.replace(/_/g, ' ')) || struck > 0.15 && clear < 0.47;
   const hits = strikes(at, n, rate).map(i => Math.round(i / rate * 1e4) / 1e4), base = { from, seconds, beats, hits, ...(drums ? { drums: 1 } : {}) }; if (drums) return base;
-  const low = lowpass(at, n, rate, 180), all = chroma(at, n, [[0, seconds]], rate)[0], share = low.reduce((s, v) => s + v * v, 0) / x.reduce((s, v) => s + v * v, 1e-9), heard = share > 0.6 ? keyOf(all) : keyIn(all), chords = heard || words.key ? chordsIn(tones, share > DEEP ? chroma(i => low[i], n, spans(step), rate) : null, step, words.key || heard.key) : [], key = words.key || (heard ? home(heard, chords) : null), sure = words.key ? 1 : heard?.sure ?? 0;
-  return { ...base, ...(key ? { key, sure: Math.round(sure * 100) / 100, others: words.key ? [] : [heard.key, ...heard.others].filter(k => k !== key).slice(0, 2), chords } : {}) };
+  const low = lowpass(at, n, rate, 180), all = chroma(at, n, [[0, seconds]], rate)[0], share = low.reduce((s, v) => s + v * v, 0) / x.reduce((s, v) => s + v * v, 1e-9), heard = keyIn(all), chords = heard || words.key ? chordsIn(tones, share > DEEP ? chroma(i => low[i], n, spans(step), rate) : null, step, words.key || heard.key) : [], key = words.key || (heard ? home(heard, chords) : null), sure = words.key ? 1 : heard?.sure ?? 0;
+  return { ...base, ...(key ? { key, sure: Math.round(sure * 100) / 100, others: words.key ? [] : heard.others, chords } : {}) };
 }
