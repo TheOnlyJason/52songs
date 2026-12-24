@@ -2,6 +2,7 @@ import { index } from '../model.js';
 import { aim } from './digest.js';
 import { carried } from './deed.js';
 import { understood } from './plain.js';
+import { fitChords } from './fit.js';
 
 /** what is meant with "this", as the recogniser and the one who carries out need it */
 export function meantBy(app, about = null) {
@@ -24,6 +25,7 @@ export function atOnce(app, words, { sel, start }) {
     const at = it.where === 'song' ? 0 : it.where === 'selection' ? start : it.where.bars ? (parseInt(it.where.bars, 10) - 1) * app.project.bar : app.project.sections.find(s => s.name === it.where).t; app.do.song.to(at, true); return { said: `Playing from bar ${Math.floor(at / app.project.bar + 1e-3) + 1}` };
   }
   if (app.readOnly) return { said: 'This is the original. Switch to My version to change it.' };
+  if (it.act === 'chords') return { said: 'Listening to what you sang…', later: fitChords(app, { ids: sel.ids, of: it.of }).catch(e => { console.warn('chords:', e); return 'That did not work. Try again, or load the page again.'; }) };
   let done; try { done = carried(app.project, it, sel); } catch (e) { console.warn('at once:', e); return null; } if (!done) return null; if (!done.project) return { said: done.said };
   if (!app.edit(it.act === 'remove' && /blocks|notes/.test(sel.kind) && it.what === 'selection' ? `delete (${done.text})` : done.text, () => done.project, { quiet: true })) return null; if (it.act === 'pitch' || it.act === 'sound') app.hear?.(); return { said: done.text, changed: app.model.project };
 }
@@ -31,7 +33,7 @@ export function atOnce(app, words, { sel, start }) {
 /** short ways to say the usual things about what is selected: also for those who cannot or do not want to type */
 export function usual(app, { a, sel }) {
   const x = index(app.project), drums = sel.tracks?.length && sel.tracks.every(id => x.tracks.get(id).kind !== 'notes');
-  if (sel.kind === 'notes') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up', 'Octave down']), 'Remove']; if (sel.kind === 'blocks') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up']), 'Mute', 'Repeat', 'Remove'];
+  if (sel.kind === 'notes') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up', 'Octave down']), 'Remove']; if (sel.kind === 'blocks' && sel.tracks.every(id => x.tracks.get(id).kind === 'audio' && x.tracks.get(id).role !== 'drums')) return ['Louder', 'Quieter', 'Mute', 'Make the chords fit my voice', 'Remove']; if (sel.kind === 'blocks') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up']), 'Mute', 'Repeat', 'Remove'];
   if (sel.kind === 'track') return ['Louder', 'Quieter', 'More reverb', 'Less reverb', 'Solo this', 'Mute']; if (sel.kind === 'section') return ['Play this', 'Louder', 'Quieter', 'Repeat', 'Remove']; if (sel.kind) return ['Play this', 'Louder', 'Quieter'];
   return ['A bit faster', 'A bit slower', 'Everything up a semitone', 'Undo'];
 }

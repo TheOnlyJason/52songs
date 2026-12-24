@@ -41,6 +41,11 @@ export class Roll extends View {
     const was = this.span, now = this.span = this.reached(); if (this.drag || !was || !now || (was[0] === now[0] && was[1] === now[1])) return; if (!this.scroll.clientWidth) return void this.settle(); const h = this.H - this.top - this.bottom;
     if ((now[1] - now[0] + 1) * this.rowH > h) this.scroll.scrollTop = ((now[0] + now[1] + 1) / 2) * this.rowH - h / 2; else { this.revealRow(now[1]); this.revealRow(now[0]); }
   }
+  /** what is selected comes into view, no closer than now: a chosen part fills it when `near` */
+  seek(near) {
+    const o = this.open, l = o && this.picked(o); if (!l?.length) return; const a = Math.min(...l.map(n => n.t)), z = Math.max(...l.map(n => n.t + n.l)), rows = l.map(n => this.rowOf(o, n)), hi = Math.min(...rows), lo = Math.max(...rows), room = this.H - this.top - this.bottom; this.waiting = null;
+    if (near) { const pad = Math.max((z - a) * 0.08, 0.25); this.zoomTo(Math.max(a - pad, 0), z + pad); } else this.reveal(a, z); if (near || (lo - hi + 1) * this.rowH > room) this.scroll.scrollTop = (hi + lo + 1) / 2 * this.rowH - room / 2; else { this.revealRow(lo); this.revealRow(hi); } this.redraw();
+  }
   show() { this.home(); if (this.app.state.panel === 'notes') this.scroll.focus({ preventScroll: true }); }
 
   paint(g) {
@@ -76,8 +81,9 @@ export class Roll extends View {
   }
   text(g, s, x, y, w) { g.font = `600 13px ${FONT}`; const c = this.clipText(g, s, w); if (c) { g.fillStyle = INK; g.fillText(c, x, y); } }
   others(g, o, l, r) {
-    const p = this.app.project, x = this.app.index, from = o.base + this.beatAt(l), to = o.base + this.beatAt(r); g.fillStyle = '#9fb3bf42';
-    for (const t of p.tracks) { if (t.kind === 'drums' || t.id === o.t.id || t.mute) continue; for (const c of x.lanes.get(t.id)) { if (c.mute || c.t > to || c.t + c.len < from) continue; const q = x.pats.get(c.p), sh = (c.tr || 0) + (t.tr || 0); for (let k = 0; k * q.len - (c.off || 0) < c.len - 1e-4; k++) for (const n of q.notes) { const s = k * q.len - (c.off || 0) + n.t; if (s < -1e-4 || s > c.len - 1e-4 || n.t > q.len - 1e-4) continue; const X = this.x(c.t + s - o.base), w = Math.min(n.l, c.len - s) * this.zx - 1; if (X > r || X + w < l) continue; const y = this.y(HIGH - Math.round(n.n + sh)); g.fillRect(Math.max(X, l), y + 2, Math.min(X + w, r) - Math.max(X, l), this.rowH - 4); } } }
+    const p = this.app.project, x = this.app.index, from = o.base + this.beatAt(l), to = o.base + this.beatAt(r); const names = [];
+    for (const t of p.tracks) { if (t.kind === 'drums' || t.kind === 'audio' || t.id === o.t.id || t.mute) continue; g.fillStyle = g.strokeStyle = t.color; g.lineWidth = 1; let first = null; for (const c of x.lanes.get(t.id)) { if (c.mute || c.t > to || c.t + c.len < from) continue; const q = x.pats.get(c.p), sh = (c.tr || 0) + (t.tr || 0); for (let k = 0; k * q.len - (c.off || 0) < c.len - 1e-4; k++) for (const n of q.notes) { const s = k * q.len - (c.off || 0) + n.t; if (s < -1e-4 || s > c.len - 1e-4 || n.t > q.len - 1e-4) continue; const X = this.x(c.t + s - o.base), w = Math.min(n.l, c.len - s) * this.zx - 1; if (X > r || X + w < l) continue; const y = this.y(HIGH - Math.round(n.n + sh)); const a = Math.max(X, l), z = Math.min(X + w, r) - a; g.globalAlpha = 0.16; g.fillRect(a, y + 2, z, this.rowH - 4); g.globalAlpha = 0.6; g.strokeRect(a + 0.5, y + 2.5, Math.max(z - 1, 1), this.rowH - 5); if (z > 40 && y > this.top && y < this.H - this.bottom - this.rowH && (!first || a < first[0])) first = [a, y, z]; } } g.globalAlpha = 1; if (first) names.push([t.name, t.color, ...first]); }
+    g.font = `500 13px ${FONT}`; g.textAlign = 'left'; const at = []; for (const [name, color, a, y, z] of names) { if (at.some(([u, v]) => Math.abs(u - a) < 90 && Math.abs(v - y) < 12)) continue; at.push([a, y]); const s = this.clipText(g, name, z - 6); if (s) { g.fillStyle = color; g.fillText(s, a + 4, y + this.rowH / 2 + 0.5); } }
   }
   levels(g, o, X) {
     const { W, H, gutter: G } = this, y0 = H - this.bottom, h = this.bottom - 9, S = this.app.state, d = this.drag?.v, Y = v => H - 5 - Math.min(v, FULL) / FULL * h; g.fillStyle = '#222b31'; g.fillRect(G, y0, W - G, this.bottom); g.fillStyle = '#161c20'; g.fillRect(0, y0, W, 1); if (!this.folded) { g.fillStyle = '#3a4750'; g.fillRect(G, Math.round(Y(1)), W - G, 1); }

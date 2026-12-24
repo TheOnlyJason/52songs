@@ -8,6 +8,7 @@ import { setSong } from '../model.js';
 import { guideOf } from './guide.js';
 import { AIMS, aimOf, soundMark, standsOut } from './insight.js';
 
+const ORDER = { look: 0, next: 1, is: 2 };
 export class Brain {
   constructor(app) { this.app = app; this.subs = new Set(); this.heard = new Map(); this.pause = 4000; this.diary = new Diary(() => this.tell()); app.on?.(what => { if (what.has('project')) this.tell(); }); }
   get facts() { return this.app.project ? facts(this.app.project) : null; }
@@ -25,7 +26,7 @@ export class Brain {
     if (!this.heard.size || !p?.sections[section]) return null; const mark = soundMark(p, section), own = this.heard.get(mark), mix = this.heard.get('mix'), s = mix?.project && Array.isArray(mix.sections) ? mix.sections.find(x => mix.project.sections[x.i] && soundMark(mix.project, x.i) === mark) : null;
     return s && !(own?.at > mix.at) ? { ...own, db: s.loud, tone: s.tone, lead: s.lead, tracks: s.tracks, at: mix.at } : own || null;
   }
-  get outstanding() { const p = this.app.project; if (!p) return []; const l = this.heard.size ? p.sections.map((_, i) => this.measured(i, p)?.db ?? null) : null; return standsOut(p, l?.some(x => x !== null) ? l : null); }
+  get outstanding() { const p = this.app.project; if (!p) return []; const l = this.heard.size ? p.sections.map((_, i) => this.measured(i, p)?.db ?? null) : null; const all = standsOut(p, l?.some(x => x !== null) ? l : null), sung = this.voices?.apart(p) || []; return sung.length ? [...all, ...sung].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || b.weight - a.weight) : all; }
 
   /** The way Claude does it too, so that drums stay and what was corrected goes along. The key keeps the name that was asked for: C# and Db are one step. */
   transposed(by, name) { return this.app.edit(`whole song ${by > 0 ? 'up' : 'down'}`, p => { const r = apply(p, [{ op: 'key', by }]); return r.failed.length ? p : name ? setSong(r.project, { key: name }) : r.project; }); }

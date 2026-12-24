@@ -13,21 +13,29 @@ export const pack = l => l.map(n => { const o = FIELDS.map(k => n[k] ?? null); w
 export const unpack = l => l.map(o => Object.fromEntries(FIELDS.map((k, i) => [k, o[i]]).filter(q => q[1] !== null && q[1] !== undefined)));
 
 /** Which semitones belong to the key, seen from the singer: someone who sings alone may be a little flat all the way through, and is then measured by their own tuning */
+const off = (notes, pcs, o) => { let s = 0, w = 0; for (const n of notes) { const l = n.b - n.a; w += l; s += l * Math.min(Math.abs(nearest(n.n - o, pcs) - n.n + o), 1) ** 2; } return s / w; };
 export function drift(notes, pcs) {
-  let best = 0, least = Infinity, w = 0; for (const n of notes) w += n.b - n.a; if (notes.length < 6) return 0;
-  for (let o = -0.45; o <= 0.451; o += 0.05) { let s = 0; for (const n of notes) s += (n.b - n.a) * Math.min(Math.abs(nearest(n.n - o, pcs) - n.n + o), 1) ** 2; s = s / w + 0.12 * o * o; if (s < least - 1e-9) { least = s; best = o; } }
+  let best = 0, least = Infinity; if (notes.length < 6) return 0;
+  for (let o = -0.45; o <= 0.451; o += 0.05) { const s = off(notes, pcs, o) + 0.12 * o * o; if (s < least - 1e-9) { least = s; best = o; } }
   return Math.abs(best) < 0.12 ? 0 : best;
+}
+/** Sung in another key than the song's? How many semitones above it, or 0. Only when it is plain: a few notes beside the key are the singer's business. Where several keys have all the notes, the one whose first note the tune rests and ends on */
+export function foreign(notes, { pcs, tonic }) {
+  const pc = v => ((v % 12) + 12) % 12; if (notes.length < 6 || new Set(notes.map(n => pc(Math.round(n.n)))).size < 4) return 0; const all = notes.reduce((s, n) => s + n.b - n.a, 0);
+  const look = k => { const p = new Set([...pcs].map(v => pc(v + k))), o = drift(notes, p), step = n => pc(Math.round(n.n - o) - tonic - k), rests = notes.reduce((s, n) => s + (step(n) === 0 ? 1 : step(n) === 7 ? 0.4 : 0) * (n.b - n.a), 0) / all; return { k, cost: off(notes, p, o), home: rests + (step(notes.at(-1)) === 0 ? 0.3 : 0) }; };
+  const here = look(0), l = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map(look), least = Math.min(...l.map(q => q.cost)); return here.cost - least > 0.1 && least < here.cost * 0.6 ? l.filter(q => q.cost < least + 0.03).reduce((x, y) => y.home > x.home ? y : x).k : 0;
 }
 export function nearest(n, pcs) { let best = Math.round(n), d = 99; for (let k = Math.round(n) - 3; k <= Math.round(n) + 3; k++) if (pcs.has(((k % 12) + 12) % 12) && Math.abs(k - n) < d) { d = Math.abs(k - n); best = k; } return best; }
 export const manner = x => { const hard = clamp(x * 2 - 1, 0, 1); return { pull: clamp(x * 2, 0, 1), flat: r4(hard), vib: r4(1 - hard), glide: r4(0.06 - 0.05 * hard) }; };
 const shape = n => Object.fromEntries(['vib', 'flat', 'glide'].filter(k => n[k] !== undefined).map(k => [k, n[k]]));
-/** m of a note: what was set by hand and is therefore left alone. 1 its pitch, 2 its vibrato or how straight it is */
-export function fix(notes, pcs, x, only) {
-  const o = drift(notes, pcs), { pull, flat, vib, glide } = manner(x); return notes.map((n, i) => { if (only?.size && !only.has(i)) return n; const { to, vib: _, flat: __, glide: ___, ...q } = n, goal = n.m & 1 ? only?.size ? nearest(pitch(n), pcs) : pitch(n) : n.n + (nearest(n.n - o, pcs) - n.n) * pull; return { ...q, ...(Math.abs(goal - n.n) > 1e-4 ? { to: r4(goal) } : {}), ...(n.m & 2 && !(only?.size && flat) ? shape(n) : flat ? { flat, vib, glide } : {}) }; });
+/** m of a note: what was set by hand and is therefore left alone. 1 its pitch, 2 its vibrato or how straight it is. up: the whole voice was moved by so many semitones, and is tuned from there */
+export function fix(notes, pcs, x, only, up = 0) {
+  const o = drift(up ? notes.map(n => ({ ...n, n: n.n + up })) : notes, pcs), { pull, flat, vib, glide } = manner(x); return notes.map((n, i) => { if (only?.size && !only.has(i)) return n; const { to, vib: _, flat: __, glide: ___, ...q } = n, goal = n.m & 1 ? only?.size ? nearest(pitch(n), pcs) : pitch(n) : n.n + up + (nearest(n.n + up - o, pcs) - n.n - up) * pull; return { ...q, ...(Math.abs(goal - n.n) > 1e-4 ? { to: r4(goal) } : {}), ...(n.m & 2 && !(only?.size && flat) ? shape(n) : flat ? { flat, vib, glide } : {}) }; });
 }
 export const lift = (notes, which, steps, whole) => notes.map((n, i) => { if (!which.has(i)) return n; const to = pitch(n) + steps; return { ...n, to: r4(whole ? Math.round(to) : to), m: n.m | 1 }; });
-export const back = (notes, which, k = 1) => notes.map((n, i) => {
-  if (!which.has(i)) return n; const free = m => !m || which.has(notes.indexOf(m)), p = notes[i - 1], q = notes[i + 1], left = free(p) || (tied(p, n) ? Math.abs(end(p) - p.b * k) < 1e-3 : end(p) < n.a * k), right = free(q) || (tied(n, q) ? Math.abs(at(q) - q.a * k) < 1e-3 : at(q) > n.b * k); return left && right ? put(sung(n), n.a * k, (n.b - n.a) * k) : put(sung(n), at(n), len(n));
+export const whole = (notes, d) => notes.map(n => ({ ...n, to: r4(pitch(n) + d) }));
+export const back = (notes, which, k = 1, up = 0) => notes.map((n, i) => {
+  if (!which.has(i)) return n; const own = up ? { ...sung(n), to: r4(n.n + up) } : sung(n), free = m => !m || which.has(notes.indexOf(m)), p = notes[i - 1], q = notes[i + 1], left = free(p) || (tied(p, n) ? Math.abs(end(p) - p.b * k) < 1e-3 : end(p) < n.a * k), right = free(q) || (tied(n, q) ? Math.abs(at(q) - q.a * k) < 1e-3 : at(q) > n.b * k); return left && right ? put(own, n.a * k, (n.b - n.a) * k) : put(own, at(n), len(n));
 });
 
 export function room(notes, which) {
@@ -75,13 +83,18 @@ function longer(p, ids, by) {
   return { ...p, patterns: p.patterns.map(o => ids.has(o.id) ? { ...o, len: far(o.len), notes: o.notes.map(n => ({ ...n, l: far(n.l) })) } : o), clips: p.clips.map(c => { if (!ids.has(c.p)) return c; const n = { ...c, t: to.get(c.id), len: far(c.len) }; for (const f of ['off', 'fi', 'fo', 'fa', 'fz']) if (c[f]) n[f] = far(c[f]); if (c.tk) n.tk = { ...c.tk, at: c.tk.at.map(far) }; return n; }) };
 }
 const plays = (p, name) => { const T = new Map(p.tracks.map(t => [t.id, t])), y = `*${name}`; return new Set(p.patterns.filter(o => T.get(o.track)?.kind === 'audio' && o.notes.some(n => T.get(o.track).voices[n.x || 0]?.layers[0].y === y)).map(o => o.id)); };
+const shared = (p, name) => p.tracks.some(t => t.kind !== 'audio' && t.voices.some(v => v.layers.some(l => l.y === `*${name}`)));
+/** an own sound can be an instrument, too: the recording then gets an entry of its own, so that nothing done to it reaches the instrument */
+function apart(p, name) {
+  if (!shared(p, name)) return [p, name]; let now = name; for (let i = 2; p.samples[now]; i++) now = `${name}_${i}`; return [{ ...p, samples: { ...p.samples, [now]: p.samples[name] }, tracks: p.tracks.map(t => t.kind !== 'audio' ? t : { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(l => l.y === `*${name}` ? { ...l, y: `*${now}` } : l) })) }) }, now];
+}
 function under(p, name, sound, of, loud) {
   const old = p.samples[name], { of: _, ...rest } = old, entry = { ...rest, src: sound.src, dur: sound.dur, ...(of ? { of } : {}) }; if (sound.src === old.src) return { ...p, samples: { ...p.samples, [name]: entry } };
-  const key = sound.src.replace(/\W/g, '_'), taken = k => p.samples[k] && k !== name && (p.samples[k].src !== sound.src || JSON.stringify(p.samples[k].of) !== JSON.stringify(of || undefined)); let now = key; for (let i = 2; taken(now); i++) now = `${key}_${i}`; const { [name]: __, ...samples } = p.samples, y = `*${name}`;
+  const key = sound.src.replace(/\W/g, '_'), taken = k => p.samples[k] && k !== name && (p.samples[k].src !== sound.src || JSON.stringify(p.samples[k].of) !== JSON.stringify(of || undefined)); let now = key; for (let i = 2; taken(now); i++) now = `${key}_${i}`; const { [name]: __, ...others } = p.samples, samples = shared(p, name) ? p.samples : others, y = `*${name}`;
   return { ...p, samples: { ...samples, [now]: entry }, tracks: p.tracks.map(t => t.kind === 'audio' && t.voices.some(v => v.layers[0].y === y) ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(l => l.y === y ? { ...l, y: `*${now}`, amp: r4(l.amp * loud) } : l) })) } : t) };
 }
 /** What is to be done to the recording `name`: of {src, dur, notes, k?, x?, g?, due?}, null for nothing. sound {src, dur}: it is there already; without it the one before plays on until arrived() */
-export function planned(p, name, of, sound) {
-  const old = p.samples[name]; if (!old) return p; const by = (of?.k || 1) / (old.of?.k || 1), ids = plays(p, name), q = sound ? under(p, name, sound, of, 1 / (old.of?.g || 1)) : { ...p, samples: { ...p.samples, [name]: { ...old, dur: of.dur * (of.k || 1), of } } }; return Math.abs(by - 1) < 1e-6 ? q : longer(q, ids, by);
+export function planned(p0, name0, of, sound) {
+  if (!p0.samples[name0]) return p0; const [p, name] = apart(p0, name0), old = p.samples[name], by = (of?.k || 1) / (old.of?.k || 1), ids = plays(p, name), q = sound ? under(p, name, sound, of, 1 / (old.of?.g || 1)) : { ...p, samples: { ...p.samples, [name]: { ...old, dur: of.dur * (of.k || 1), of } } }; return Math.abs(by - 1) < 1e-6 ? q : longer(q, ids, by);
 }
 export const arrived = (p, name, sound, of) => p.samples[name] ? under(p, name, sound, of, (of.g || 1) / (p.samples[name].of?.g || 1)) : p;

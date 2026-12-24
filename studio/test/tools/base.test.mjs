@@ -50,6 +50,19 @@ test('a recording is a block that can be moved, cut and entered anywhere', () =>
   const two = own(compile(M.moveClips(q, [second.id], 4))); assert.equal(two.length, 2); assert.ok(Math.abs(two[0].secs - 8 * spb) < 0.002 && Math.abs(two[1].start - 8 * spb) < 0.002 && two[1].t === 20); const slow = own(compile(M.setSong(p, { bpm: 84 }))); assert.ok(slow[0].secs <= 10 && slow[0].secs > 9.9);
   const [r, same, other] = M.addAudio(p, { src: 'own:def456', dur: 2, name: 'Take 2', t: 60, track }); M.checked(r); assert.equal(same, track); assert.notEqual(other, clip); assert.equal(r.tracks.find(t => t.id === track).voices.length, 2); assert.equal(own(compile(r)).length, 2);
 });
+test('the song reaches as far as its blocks, and its last section with it', () => {
+  const m = new M.Model(), p = M.prepare(M.emptySong({ week: 'oaaaaaa1', bpm: 120, bars: 4 })); let [q, id] = sounds.put(p, null, '808-deep'), pat, clip; [q, pat] = M.addPattern(q, id, 8); [q, clip] = M.addClip(q, pat, 8); m.load(q); const at = () => [m.project.length, ...m.project.sections.map(s => s.len)];
+  m.edit('move', r => M.moveClips(r, [clip], 4)); assert.deepEqual(at(), [20, 20]); m.undo(); assert.deepEqual(at(), [16, 16]);
+  for (const by of [4, 4, 0.1]) m.edit('move', r => M.moveClips(r, [clip], by), { merge: 'mv' }); assert.deepEqual(at(), [24, 24], 'a tenth of a beat is no new bar'); m.edit('move', r => M.moveClips(r, [clip], -8.1), { merge: 'mv' }); assert.deepEqual(at(), [16, 16], 'pulled back in the same go: as before'); assert.equal(m.depth, 1);
+  m.edit('sing', r => M.addAudio(r, { src: 'own:abc', dur: 6, t: 8 })[0]); assert.deepEqual(at(), [20, 20], 'a recording, too'); M.checked(JSON.parse(JSON.stringify(M.pack(m.project))));
+});
+test('a named break inside a section leaves sections side by side, and one can always be taken out', () => {
+  const at = one.sections[2].t / one.bar + 3, q = run(one, { op: 'insert_bars', at, count: 2, name: 'Break' }), s = q.sections; assert.deepEqual(s.slice(1).map((x, i) => M.round(x.t - s[i].t - s[i].len)), s.slice(1).map(() => 0)); assert.equal(s.length, one.sections.length + 2); assert.equal(s.at(-1).t + s.at(-1).len, q.length); assert.equal(new Set(s.map(x => x.i)).size, s.length);
+  for (let i = 0; i < s.length; i++) assert.equal(M.removeSection(q, i).sections.length, s.length - 1); const p = M.emptySong({ bars: 4 }); assert.equal(M.removeSection(p, 0), p, 'the last one stays');
+});
+test('a block that is cut again and again keeps a name that can be saved', () => {
+  let p = one; const c = p.clips.find(k => k.len >= 16); for (let k = 1; k < 16; k++) p = M.cutAt(p, c.t + k); M.checked(JSON.parse(JSON.stringify(M.pack(p)))); let q = one; for (let k = 0; k < 9; k++) q = M.removeTime(M.insertTime(q, c.t + 3.123 + k * 0.731, 4), c.t + 3.123 + k * 0.731, 4); M.checked(JSON.parse(JSON.stringify(M.pack(q))));
+});
 test('the exports do not stumble over new things', async () => {
   const [{ midiFile }, { sonicPi }] = await Promise.all([import('../../src/export/midi.js'), import('../../src/export/sonicpi.js')]), [p] = M.addAudio(run(one, { op: 'eq', tracks: 'Bass', hz: 100, db: -3 }, { op: 'pan', tracks: 'pad', to: 20 }, { op: 'duck', tracks: 'Bass', by: 'Drums: Kick' }, { op: 'sound', track: 'Bass', sound: '808-deep' }, { op: 'add_track', name: 'Strings', sound: 'strings-synth' }, { op: 'write', track: 'Strings', notes: '35: 1 E4+G#4+B4 4' }), { src: 'own:abc123', dur: 10, name: 'Take 1', t: 8 });
   assert.ok(midiFile(p).length > 5000); assert.match(sonicPi(p), /use_bpm 168/);
