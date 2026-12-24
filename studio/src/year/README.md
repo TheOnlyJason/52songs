@@ -8,7 +8,7 @@
 | `make.js` | `songOf(plan)`: a week of `songs.json` as a song |
 | `cards.json`, `songs.json` | written by `node tools/studio_year.mjs`, never by hand; loaded when the wall opens and at the first start |
 
-A song says itself which week it is: `project.year`. `project.idea` is the week whose idea it was begun from. Nothing else is stored.
+A song says itself which week it is: `project.year`. `project.idea` is the week whose idea it was begun from. Beside it only the place on the wall is kept, in this browser. `await app.year.glance()` gives a start page `{next, begun, finished, of}`; `app.year.wall()` opens the wall.
 
 ## The plan
 
