@@ -9,6 +9,8 @@ A loop that is dropped in, chosen or used from one's own sounds is there in the 
 | `follow.js` | what a loop has to be in this song (`target`), its words, its chords for the Brain. Pure; `model.js` uses it in `setSong` |
 | `worker.js` | both beside the page |
 | `midi.js` | MIDI files. Pure |
+| `flip.js` | notes as a recording: what sounds, the ways to go on, there and back. Pure |
+| `flips.js` | `app.flips`: `flip(clips, title)`, `turn(clip, way)`, `pads(clip)`, `back(clip)`, `ways(clip)` (the dialog) |
 | `index.js` | `app.loops`: `drop(sound, {t, track})`, `use(own sound)`, `midi(file, beat)`, `of(clip)`, `entries(clip)`, the tag on the block |
 
 ## In the song
@@ -32,4 +34,17 @@ Where nothing has to change, `src` is the file itself. The block of a fitted loo
 - Named as a voice, or with fewer than three clear hits and no `bpm` in its name, a file stays a recording; "Fit it as a loop" in the menu of its block fits it all the same.
 - Not measured: real loops out of a collection (there were only those that come with Sonic Pi), nobody has listened.
 
-Tests: `node --test studio/test/tools/loop.test.mjs`, `node studio/test/tools/loop.cjs`.
+# Flip it: what was made here as a sample
+
+In the menus of blocks, instruments and sections, and for the whole mix. The chosen blocks are recorded through their channel (with what they step back for, `duck`) and muted; the recording lies on a row of its own: `samples[name].of = {at, flip: {clips, from, to, way, beats, sum}}`.
+
+- `sum` stands for everything that the blocks sound like. Another sum, by a note, a knob or the tempo, and the recording is made anew, without a step of its own. Undo finds the one before.
+- `way`: `plain`, `back` (the first note ends on the beat after the stretch), `half`, `down`, `grains`. On pads: its hits where there are 4 to 16, else sixteen even pieces moved to the nearest hit. Pads keep the sound they were cut from.
+- "Back to the notes" gives the song from before, byte for byte.
+- The Brain goes on hearing the notes beneath, except at half speed.
+- Not in Firefox: it cannot compute instruments apart (`renderParts`).
+
+Measured, 8 bars at 142 BPM: a melody against its recording 39 dB apart, level within 0.02 dB, begins on the same sample; made in 2.2 s for 13.5 s of music, anew 2.5 s after a note was changed; a reversed part ends 4 ms before the bar line; pads within 0.1 ms of their place. Drums and sounds made of noise are different every time they play, so there the difference says nothing.
+A long song takes longer: about a sixth of its length on 4 cores at 2.1 GHz.
+
+Tests: `node studio/test/tools/flip.cjs`, `node --test studio/test/tools/loop.test.mjs`, `node studio/test/tools/loop.cjs`.
