@@ -263,4 +263,14 @@ It knows how far off it is, though: `clockDriftUs`, worked out where sound is co
 
 Two ways that failed: asking the engine and taking the time of its answers (they come later on a busy page, and it took seconds), and keeping a correction over a rest (Sing it came up to 0.1 s late after Stop).
 
-Test `clock` drops blocks on purpose.
+The figure holds in every engine (24 December; how early recorded sound really came, less the figure, at the start, after 200 and 90 ms of dropped sound and after a rest). What stays is no error but the distance between the page's reading of the sound clock and the sound itself, about 0.6 of a buffer:
+
+| | stays, in ms | after dropped sound | after a rest |
+|---|---|---|---|
+| Chromium (buffer 23 ms) | 13 to 16 | 120 to 140 ms early | right at once |
+| WebKit on Linux (tells 2.9 ms) | 2 to 4 | 110 to 140 ms early; for about 0.7 s up to 0.3 s more | half the times it drops a tenth of a second by itself, 0.8 s later, and is up to 0.15 s early from then on |
+| Firefox (tells no buffer) | 13 to 14 | right after 200 ms and more, 58 ms late after 90 ms | right at once |
+
+A WebKit that has just begun was found up to 0.9 s early; turning on the microphone stops its sound for a second. A recording is placed by marks played before its first beat, so they must not be played while the error still moves (takes came to lie 15 to 70 ms late): the recorder waits for `Engine.steady()`, at most three seconds. No real Safari has been measured, neither on a Mac nor on a phone.
+
+Test `clock` drops blocks on purpose; `clock`, `first-sound` and `sing-stop` take `webkit` or `firefox` as well (`first-sound` there without the first bars of a week's song in Firefox, which has none).
