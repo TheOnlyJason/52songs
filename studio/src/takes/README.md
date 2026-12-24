@@ -108,6 +108,9 @@ Behind every proposed change the page listens (`ear.js`, `src/audition`). Whoeve
 - By itself the page puts right only small things in the instruments the change has touched, and only as long as nobody has pressed anything (Before, After, an idea, Compare, a switch) and at most 6 s after the change. `take.ears[k] = {steps, done, why, off, offer}`; each has a switch under "What changed", they are no step for Undo, and `clean(t, k)` is the version with those that are on.
 - Everything else is one question in the bar, with "Hear both", "Yes" and "Not now". `ear.offer` lives only as long as its change is open; Keep, Undo and an edit take it away, and after "Not now" it does not come back.
 - After that nothing moves without a press.
+- When it is too late for the small things, they are the question instead (`late`), and the other one is left out.
+- `ear.report(take)` tells Claude what was put right, what was only asked, and what the person did with both. A second lock (`modest`) drops every step on an instrument the change has not touched, over 3 dB, or on room and tone, whatever the ear hands over.
+- Without `app.brain.prime()` beforehand the answer comes after about 7 s, so it is mostly a question; the chat calls it when a wish is sent.
 
 Several ideas: each is heard when it is chosen, and a chosen one is never touched, only asked about. Not heard: Mix Doctor and Mixer, pitch and time, what was sung or recorded, the person's own mix, what is taken back from the list, and the chat without a `wish`. Not on phones and tablets: for a moment it takes about 950 MB (playing: about 500), measured in Chromium with one change in week 1.
 
