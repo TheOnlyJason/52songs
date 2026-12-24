@@ -28,6 +28,9 @@ All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chan
 - `context.js` works in pitches as heard and beats of the loop; bars are the song's bars, so a loop that begins inside one has a first bar that is not whole, and `at` can lie before 0 in an empty one.
 
 ## Next
+
+- `app.ghost.next.whole()` builds the whole song from the open loop at once, in pieces, as Build does, whatever the line offers and also when it is off. It resolves to true when the song is there. Live Jam uses it.
+- Once a line of words is written, `unworded(p)` (next.js) names the parts that have a tune and no words. The line asks about them before it says that the song is ready.
 One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Other shows another; in the song Esc does so, too, from the notes it leads back to the song; the cross hides it until there is something new. On an upright phone the word Next does the step, or shows the line when it is folded up; it never hides it.
 
 - Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, chords of its own for the verse where they repeat the hook's, chords in the bridge that the hook does not have, a second voice in the hooks, a new highest note and two almost empty bars for the last hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
