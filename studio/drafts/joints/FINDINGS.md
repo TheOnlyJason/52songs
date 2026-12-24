@@ -33,20 +33,6 @@ Not tried: a finished video file (only the running clip and its data), a phone, 
 
 ## format
 
-### format-1: A volume curve on a group stays at its old bars when the song is put together anew: after "Longer" drums and bass are silent through the whole last chorus.
-
-silence or a wrong sound; arrange (also clip, takes, sounds)
-
-**The person.** Puts Drums and Bass into a group, lets the group fade out over the outro, then takes "Longer" from "Three versions to compare" in the Arranger. From beat 524 to the end (656) there are no drums and no bass, last chorus included. Same fault in "Make it a song" (a loop whose group fades out at its end: silent for the rest of the song), in a clip (it starts with the fade-in of the song's beginning).
-
-**Shown by.** cd format && slot.sh node format/b_group.cjs (page, sound measured). Without a page: node on s_arrange.mjs, s_clip.mjs, s_adoptgroup.mjs, s_takegroup.mjs in the same folder.
-
-**Seen.** before: "last chorus {drums and bass: -4.2, guitars: -9.1}". "version 3, 656 beats, group curve [[500,1],[524,0]] last chorus at beat 564: {drums and bass: -120, guitars: -9.1} | start of Outro: {drums and bass: -120, guitars: -11.4}". Make it a song: "level of the group at beats 0, 32, 100, 200 = [1, 0, 0, 0]". Clip: "group Rhythm 0.00 0.20 0.40 0.75 | in the song at that place: 1.00 1.00 1.00 1.00". Take Diff: "fade of the pad [[500,1],[524,0]] | fade of the group [[436,1],[460,0]]".
-
-**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
-
-**Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. (takes/sections.js and takes/pieces.js are settled.)
-
 ### format: held
 
 All scripts are in format. fixed/ is a copy of the code with the proposed changes and tried/ the same scripts run against it; no original was changed.
@@ -81,20 +67,6 @@ Not tried:
 The finding about clips, the ones about split, Make it a song, kits and instruments from other songs were shown with the parts' own functions, not by pressing in the page.
 
 ## claude
-
-### claude-8: In songs begun with a style an instrument is called "Answer", so sentences about Claude's answer delete, mute or solo it.
-
-loses or changes work; chat (or rack, by another name for the instrument)
-
-**The person.** Reads an answer from Claude and types "delete your answer", or gets none and types "no answer". The page does it at once: the instrument is taken out of the song, or switched off.
-
-**Shown by.** slot.sh node claude/answer.cjs
-
-**Seen.** "delete your answer" -> "Answer taken out of the song" (56 notes); "get rid of the answer" -> the same; "no answer" -> "Answer, the whole song: muted"; "just answer" -> "Only Answer can be heard now". In all of about 900 sentences this was the only group that deleted something nobody had named.
-
-**Cause.** src/chat/plain.js:45 names() takes every instrument name as a word of the wish, and :9 FILLER drops "your". The styles name an instrument "Answer" (rack/seeds.js, seeds-more.js, seeds-last.js).
-
-**Repair.** In read() of plain.js, give sentences with "your / no / just / the answer" to Claude, or call the instrument something that means nothing in a conversation ("Second tune").
 
 ### claude: held
 
@@ -186,22 +158,6 @@ loses or changes work; doctor, chat
 
 **Repair.** One question in app.js: engaged = a dialog[open] or #singing is there, or the phase of record.rec or record.hands is not idle. The four places neither play nor set the repeat while it is true. Tried in a copy: the takes ran on and the jam stayed silent.
 
-### sound-4: When something arrives in the song by itself (Claude's answer, a loop that has been fitted), Five tunes and My tune in 16 styles lose the player. Keep then fails, or throws away what arrived.
-
-**Settled for Five tunes; open for My tune in 16 styles (feed).**
-
-loses or changes work; ghost and feed
-
-**The person.** Asks Claude for something and opens Five tunes. The answer comes: the old tune is heard while the screen still says "You hear The big leap", and Enter closes the page without keeping it. In 16 styles the intro of the song plays under "Drum and bass". A style that is kept takes the tune from before Claude's change, while the bar still says that the change is in the song. The same happens in Five tunes when a loop has been fitted after a tempo change.
-
-**Shown by.** slot.sh node sound/e01.cjs tunes (or: feed, feedtune); f01.cjs tunes for the fitted loop
-
-**Seen.** tunes: lead 66 71 76 76 71 64 73..., after the answer 64 68 71 73 76..., "is it the song itself: true", screen "You hear The big leap"; Enter: "The song has changed meanwhile. Open the tunes again". feed: screen "Drum and bass", heard "Lead vocal, Harmony, Gang shouts, Synth answer, Guitars...". feedtune: tune 67 72 76 74, after Claude 71 76 80 78, style kept 67 72 76 74, bar "Claude: The tune a third higher / In your song now. It stays unless you undo it".
-
-**Cause.** app.js:25 gives every new version of the song to the player. rack/preview.js:10 puts its own version back, ghost/five.js and feed/stage.js do not. five.js:42 refuses because app.project is another object; feed/stage.js:37 builds from the song as it was when the page opened.
-
-**Repair.** Both listen to app.model as rack/preview.js:10 does: put their own version back into the player and work from app.project from then on. Tried in a copy for Five tunes: the tune plays on, and Keep leaves both changes in the song.
-
 ### sound-5: When Claude's change moves the sections while somebody records or sings, the recording lands in another section.
 
 loses or changes work; record
@@ -215,22 +171,6 @@ loses or changes work; record
 **Cause.** record/recorder.js:17 ends a recording for another tempo or repeat, but not when sections move. recorder.js:112 places the take at this.from, the beat from before the change; sing/screen.js:60 does the same.
 
 **Repair.** End the recording as for a new tempo when project.sections changes, and place it at follow(song at the start, song now, [from, from + 0.01]). Tried in a copy for the panel Recording: "bar 56, in Verse 2".
-
-### sound-6: After a style is kept in My tune in 16 styles, a song whose tune is shorter than the song goes round with four bars of silence.
-
-silence or a wrong sound; feed (the line is in studio/src/model.js); loop for Start from a loop
-
-**The person.** New song (8 bars, goes round), a hummed tune of 4 bars, then 16 styles, where it goes round without a gap. After "Keep this one" the song is 4 bars long, but Repeat still covers 8: four bars of music, then nothing, every round. "Start from a loop" with a loop of 4 bars gives the same silence.
-
-**Shown by.** slot.sh node sound/bb01.cjs empty (or: pop); bb02.cjs for Start from a loop
-
-**Seen.** "the tune is 4 bars long, repeats [0,16]"; kept: "4 bars", loop [0,32], looping true. Loudest moment in bars 1 to 7: 0.65 0.71 0.78 0.84 0.11 0.0001 0. Start from a loop, bars 1 to 7: 0.48 0.47 0.48 0.34 0 0 0.
-
-**Cause.** model.js:477, follow(): the new section has the number of the old one, so a repeat up to the end of the old section stays at beat 32 although the section now ends at 16 (called after feed/stage.js:37). For Start from a loop: loop/index.js:48 takes over tempo and key, but the empty song stays 8 bars long.
-
-**Settled so far.** follow() keeps a stretch that ended with its section ending with it. Open: Start from a loop with a loop shorter than the empty song.
-
-**Repair.** In follow(): a stretch that ended with its section ends with it afterwards, too. Tried in a copy: Repeat becomes [0,16] and all bars sound. In drop() for an empty song: make the song as long as the loop (not tried).
 
 ### sound-9: The keys of the panel Play are silent after another song has been opened, until the song is played once.
 
@@ -259,38 +199,6 @@ silence or a wrong sound; rack
 **Cause.** rack/kit.js:7 inherits the outlet of Live Jam: jam/stand.js:22 mixes with amp 2.4 (7.6 dB), made for the band on its own stage.
 
 **Repair.** Give the pads an outlet of their own with amp 1 instead of 2.4. Tried in a copy: 0 to 2.3 dB apart.
-
-### sound-13: After a sound was tried or used, or while an idea of Next is heard, a click on another bar only starts the same few bars again.
-
-a dead end or a wrong promise; sounds (the line is in studio/src/actions.js)
-
-**The person.** Tries a sound in the Sound Finder and clicks on bar 52 to hear it there. The song jumps back to bar 11 and goes round bars 11 to 14, although Repeat is off. "Play from here" in the menu of a section does the same. Only stopping frees it.
-
-**Shown by.** slot.sh node sound/d01.cjs use use (or: use try); m01.cjs ripple for an idea
-
-**Seen.** used: loop [40,56], looping false. A click on bar 52: at 11.2. Play from here, in the menu of Verse 2 (bar 52): at 11.3. Idea heard in bars 51 to 58, a click on bar 41: at 51.2.
-
-**Cause.** sounds/panel.js (while a sound is tried) and ghost/line.js:91 put a repeat of their own into the player. actions.js:154, to(), knows only the repeat of the page, and player.js:70 pulls every start back into the player's repeat.
-
-**Settled so far.** to() puts the page's own repeat back. Open: the Sound Finder leaves its repeat behind after Use it.
-
-**Repair.** In actions.js to(): when player.loop is not the repeat that the page shows, put that one back before going there. Tried in a copy: the click goes to bar 52, and to bar 41 with the idea still heard.
-
-### sound-14: In Five tunes and My tune in 16 styles, Space after a click presses the clicked button again instead of Pause.
-
-**Settled for Five tunes; open for My tune in 16 styles (feed).**
-
-a dead end or a wrong promise; ghost and feed
-
-**The person.** Clicks "Five others", hears a good one and presses Space to pause. Five other tunes come, the good ones are gone, and the music plays on. In 16 styles Space goes to the next style. After "Other chords", Enter changes the chords again instead of keeping the style.
-
-**Shown by.** slot.sh node sound/q01.cjs
-
-**Seen.** Five others clicked: "chant-4 leap-2 answer-1 tumble-1 off-1". Space: plays true, "chant-5 leap-3 answer-2 tumble-2 off-2", button "Pause". 16 styles: Next style clicked "Drum and bass", Space: "Lo-fi", plays true. Other chords, then Enter: "still open".
-
-**Cause.** ghost/five.js:46 and feed/stage.js:59 leave Space and Enter to a focused button, and the clicked button keeps the focus. The page's own rule (main.js: a clicked button leaves its keys to the song) leaves out dialogs.
-
-**Repair.** After a click with the mouse or a finger (e.detail > 0), put the focus on the list or the card. Tried in a copy: Space pauses and goes on, Enter keeps.
 
 ### sound: held
 
@@ -344,22 +252,6 @@ a dead end or a wrong promise; src (tools.js), jam, feed
 **Cause.** src/tools.js:7-9 writes a failure only to the console, and install() has no time limit. jam/index.js:10 and feed/index.js:3 load their stage once at the start, keep the failed promise, and start() then fails unseen.
 
 **Repair.** In tools.js collect the names that failed or took too long (install included) and say 'Recording and Channel Rack did not arrive. Is the connection working?' with 'Load the page again'. In jam and feed import inside start(), with a catch that says so.
-
-### world-6: While 'My tune in 16 styles' or 'Five tunes for this hook' is open, a loop's new sound that gets ready in the background puts the song itself into the player: the card says one thing, another plays, and the tune I choose cannot be kept.
-
-**Settled for Five tunes; open for My tune in 16 styles (feed).**
-
-silence or a wrong sound; feed, ghost
-
-**The person.** I change the tempo of a song with a loop and open the styles right away. 'Disco funk' plays, seconds later my own song plays under the same card, until I swipe. In 'Five tunes' it says 'You hear One note, one twist' while the song plays; I pick another tune and press Keep, and it says 'The song has changed meanwhile. Open the tunes again', although I changed nothing. A change from my other device does the same to the styles.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t26-styles-one.cjs; $S/slot.sh node $S/world/t27-five.cjs; $S/slot.sh node $S/world/t25-styles-two.cjs
-
-**Seen.** Styles: at 3.5 s 'what plays is the card': true; at 6.0 s card 'Disco funk', 'what plays is the song itself': true. Five tunes: at 13.5 s says 'You hear One note, one twist' and 'the song itself': true; Keep -> 'The song has changed meanwhile. Open the tunes again', no new step. Two devices: laptop sets 118 BPM, the phone keeps a style, the song is back at 104.
-
-**Cause.** src/app.js:25 gives the player the song at every change, also those the page makes itself (loop/index.js:89). feed/stage.js and ghost/five.js do not listen while they are open and never put their version back. five.js:42 refuses because app.project is no longer this.from.
-
-**Repair.** Both stages listen to app.model.on while open and give the player their version again (tried for the styles in a copy: the card plays on). Five tunes builds its cards anew over the changed song instead of refusing.
 
 ### world-7: A friend who is not signed in to Claude opens the link and reads 'This song is not here. It was deleted, or the link is not complete'; for a finished week they silently hear the original, not the sender's version.
 
