@@ -65,7 +65,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - A short call after the last full chorus ("Once more") is a part of its own, `[TAG]`: the last hook is the last full one.
 - `brain.words` in the project: `{about, title, story, how}`. `how`: how the last try went, seconds and counts, no word of the song: `{at, first, hook, whole, parts: [came, asked], short: parts with lines missing, end?: why it ended early, read?: {took, lines}}`. `first` includes the question whether the page may ask Claude. Also in the browser (`52songs-studio/words-tried`), because a try that failed changes no song. "What works here" (`src/program`) shows it through `tried()`.
 
-To judge a change of the question: write the question of a few songs to files, let fresh agents answer them, give the words without title and story to three others with weeks 1 and 12 among them, and ask for the story, the line they remember, the weakest line, and three marks.
+To judge a change of the question: `test/outside.cjs` with `press` (cases in `drafts/real/words`), fresh agents answer, three others read the words with the notes, by letter, weeks 1 and 12 among them. `drafts/real/words/FINDINGS.md`: what three rounds have shown. Longer rules made the words worse.
 
 ## Checking it
 
