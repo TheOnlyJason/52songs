@@ -6,18 +6,19 @@ import { dialog } from '../ui.js';
 import { wav } from '../dsp.js';
 import { store } from '../record/files.js';
 import { arrived } from '../tune/plan.js';
+import { lives, playing } from './follow.js';
 import { resampled } from './stretch.js';
-import { RATE, TAIL, WAYS, awake, extent, flipOf, flipped, relative, replaced, starts, sumOf, turned, unflipped } from './flip.js';
+import { RATE, TAIL, WAYS, awake, extent, flipOf, flipped, replaced, starts, sumOf, turned, unflipped } from './flip.js';
 
 // Measured with noise: the engine plays a recording 58 samples before its beat and a millionth too slowly. Both are taken out, so that a flipped part lies where its notes lay
 const EARLY = 58, SLOW = 1.55e-6;
 const sampleAt = (p, clip) => { const q = M.patternOf(p, clip), t = q && M.index(p).tracks.get(q.track); return t?.kind === 'audio' && q.notes.length ? t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1) : null; };
 
 // The pads get an entry of their own: they keep the sound they were cut from, while the recording goes on following the song
-export function padSound(p, layer, { name, s }) { let own = `${name}_pads`; for (let i = 2; p.samples[own]; i++) own = `${name}_pads${i}`; const { of: _, ...plain } = s; return { voice: { layers: [{ ...layer, y: `*${own}` }] }, samples: { [own]: plain } }; }
+export function padSound(p, layer, { name, s }) { let own = `${name}_pads`; for (let i = 2; p.samples[own]; i++) own = `${name}_pads${i}`; const { of: _, ...plain } = s; return { voice: { layers: [{ ...layer, y: `*${own}` }] }, samples: { [own]: { ...plain, ...(s.of?.flip ? { beneath: s.of.flip.clips } : {}) } } }; }
 
 export class Flips {
-  constructor(app) { Object.assign(this, { app, busy: false, failed: new Set() }); app.on(what => { if (what.has('project') || what.has('week')) { clearTimeout(this.timer); this.timer = setTimeout(() => this.work(), 350); } }); app.model.on(ch => { if (ch.kind !== 'edit') return; const before = Object.values(ch.prev.samples).filter(s => s.of?.flip), p = app.model.project, now = new Map(p.clips.map(c => [c.id, c])), was = new Map(ch.prev.clips.map(c => [c.id, c])); if (before.length && !/back to the notes/.test(ch.label || '') && before.some(s => s.of.flip.clips.some(id => was.get(id)?.mute && now.get(id) && !now.get(id).mute)) && !Object.values(p.samples).some(s => s.of?.flip && before.some(b => b.of.flip.clips[0] === s.of.flip.clips[0]))) setTimeout(() => app.say('The recording is gone, so its notes play again', { label: 'Undo', now: true, run: () => app.undo() }, 9000), 60); }); }
+  constructor(app) { Object.assign(this, { app, busy: false, failed: new Set() }); app.on(what => { if (what.has('project') || what.has('week')) { clearTimeout(this.timer); this.timer = setTimeout(() => this.work(), 350); } }); app.model.on(ch => { if (ch.kind !== 'edit') return; const p = app.model.project, sounds = playing(ch.prev), still = playing(p), before = Object.entries(ch.prev.samples).filter(([n, s]) => s.of?.flip && sounds.has(n) && !still.has(n)).map(([, s]) => s), now = new Map(p.clips.map(c => [c.id, c])), was = new Map(ch.prev.clips.map(c => [c.id, c])); if (before.length && !/back to the notes/.test(ch.label || '') && before.some(s => s.of.flip.clips.some(id => was.get(id)?.mute && now.get(id) && !now.get(id).mute))) setTimeout(() => app.say('The recording is gone, so its notes play again', { label: 'Undo', now: true, run: () => app.undo() }, 9000), 60); }); }
   of(clip) { const p = this.app.project, name = sampleAt(p, clip), of = name && p.samples[name]?.of; return of?.flip ? { name, s: p.samples[name], of } : null; }
 
   async made(p, flip) {
@@ -39,8 +40,8 @@ export class Flips {
     app.edit(`flipped: ${WAYS.find(w => w.id === way).name.toLowerCase()}`, q => this.put(q, l.name, flip, sound, clip)); app.record.keep.fresh(sound.src); app.say(WAYS.find(w => w.id === way).name, { label: 'Undo', now: true, run: () => app.undo() });
   }
   put(p, name, flip, sound, clip) {
-    const beats = Math.round(sound.dur * p.bpm / 60 * 1e5) / 1e5, at = extent(p, flip), was = p.samples[name].of, of = { at: p.bpm, flip: { ...flip, ...at, beats, sum: sumOf(p, flip), rel: relative(p, flip.clips, at.from) }, g: sound.gain > 1.0001 ? Math.round(sound.gain * 1e4) / 1e4 : 1 }, id = M.patternOf(p, clip).id, q = arrived(p, name, sound, of);
-    return replaced({ ...q, patterns: q.patterns.map(x => x.id === id ? { ...x, len: beats, notes: x.notes.map(n => ({ ...n, l: beats })) } : x) }, id, { ...was.flip, way: flip.way }, beats, at.from);
+    const beats = Math.round(sound.dur * p.bpm / 60 * 1e5) / 1e5, { put: _, rel: __, ...kept } = flip, was = p.samples[name].of, of = { at: p.bpm, flip: { ...kept, ...extent(p, flip), beats, sum: sumOf(p, flip) }, g: sound.gain > 1.0001 ? Math.round(sound.gain * 1e4) / 1e4 : 1 }, id = M.patternOf(p, clip).id, q = arrived(p, name, sound, of);
+    return replaced({ ...q, patterns: q.patterns.map(x => x.id === id ? { ...x, len: beats, notes: x.notes.map(n => ({ ...n, l: beats })) } : x) }, id, { ...was.flip, way: flip.way }, beats);
   }
   async work() {
     if (this.busy) return; const { model, record } = this.app, stale = () => { const p = model.project; for (const c of p?.clips || []) { const name = sampleAt(p, c.id), of = name && p.samples[name].of; if (!of?.flip) continue; const sum = sumOf(p, of.flip); if (sum && (sum !== of.flip.sum || of.due) && !this.failed.has(sum)) return { p, name, of, sum, clip: c.id }; } return null; }; this.busy = true;
@@ -57,12 +58,12 @@ export class Flips {
 
   /** pointing at a way lets it be heard, a click takes it */
   async ways(clip) {
-    const { app } = this, l = this.of(clip); if (!l) return; const box = document.createElement('div'), urls = new Map(), audio = new Audio(); box.className = 'loop-ways'; let plain = null, on = null; const p = app.project, whole = () => plain ||= this.made(p, { ...l.of.flip, way: 'plain' }), inside = Math.round((l.of.flip.to - l.of.flip.from) * 60 / p.bpm * RATE);
+    const { app } = this, l = this.of(clip); if (!l || !lives(app.project, l.of.flip)) return; const box = document.createElement('div'), urls = new Map(), audio = new Audio(); box.className = 'loop-ways'; let plain = null, on = null; const p = app.project, whole = () => plain ||= this.made(p, { ...l.of.flip, way: 'plain' }), inside = Math.round((l.of.flip.to - l.of.flip.from) * 60 / p.bpm * RATE);
     const hear = async (way, b) => { on = way; if (!urls.has(way)) urls.set(way, whole().then(x => URL.createObjectURL(new Blob([wav(turned(x, way, inside, 60 / p.bpm * RATE), RATE, 16)], { type: 'audio/wav' })))); const url = await urls.get(way).catch(() => null); if (on !== way || !url || !box.isConnected) return; audio.src = url; audio.currentTime = 0; audio.play().catch(() => {}); for (const x of box.children) x.classList.toggle('on', x === b); }, hush = () => { on = null; audio.pause(); };
     let d = null; const add = (name, about, way, run) => { const b = document.createElement('button'), small = document.createElement('small'); b.type = 'button'; b.append(name); small.textContent = about; b.append(small); b.setAttribute('aria-pressed', String(way && (l.of.flip.way || 'plain') === way)); if (way) { b.onpointerenter = e => { if (e.pointerType !== 'touch') hear(way, b); }; b.onfocus = () => { if (b.matches(':focus-visible')) hear(way, b); }; } b.onclick = () => { hush(); d.close(); run(); }; box.append(b); };
     for (const w of WAYS) add(w.name, w.about, w.id, () => this.turn(clip, w.id)); add('On pads', 'Its hits on the letters of your keyboard', null, () => this.pads(clip)); add('Back to the notes', 'The recording goes, the notes play again', null, () => this.back(clip)); d = dialog('Flip it', box, [], { light: true }); d.addEventListener('close', () => { hush(); for (const u of urls.values()) u.then(URL.revokeObjectURL).catch(() => {}); }, { once: true });
   }
-  words(of) { return `${of.flip.way && of.flip.way !== 'plain' ? `${WAYS.find(w => w.id === of.flip.way).name}, ` : ''}notes asleep beneath`; }
-  entries(clip) { return this.of(clip) ? [{ label: 'Ways to go on', run: () => this.ways(clip) }, { label: 'Put it on pads', run: () => this.pads(clip) }, { label: 'Back to the notes', run: () => this.back(clip) }] : []; }
+  words(of) { if (!lives(this.app.project, of.flip)) return 'Recording of notes that are gone'; return `${of.flip.way && of.flip.way !== 'plain' ? `${WAYS.find(w => w.id === of.flip.way).name}, ` : ''}notes asleep beneath`; }
+  entries(clip) { const l = this.of(clip); return l && !lives(this.app.project, l.of.flip) ? [{ label: 'Put it on pads', run: () => this.pads(clip) }] : l ? [{ label: 'Ways to go on', run: () => this.ways(clip) }, { label: 'Put it on pads', run: () => this.pads(clip) }, { label: 'Back to the notes', run: () => this.back(clip) }] : []; }
 }
 export { flipOf };
