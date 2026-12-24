@@ -64,7 +64,7 @@ export class Voicing {
     if (this.state !== 'ready') { app.say({ empty: 'No sung notes were found here. This works with one voice, or one instrument that plays one note at a time.', missing: 'This recording is not on this device' }[this.state] || 'This recording could not be read', null, 7000); return null; }
     return { label: 'Show the notes', run: () => app.shell.go('voice') };
   }
-  async fix(clip, x = 0.5) {
+  async fix(clip, x = P.USUAL) {
     const { app } = this, show = await this.open(clip); if (!show) return false;
     return this.tune(x, show);
   }
@@ -81,12 +81,14 @@ export class Voicing {
   }
 
   /** one click after singing: in tune, in time and at a level in front of the band, as one step. Resolves with true when anything was changed */
-  async finish(clip, x = 0.5, tell = (...a) => this.app.say(...a)) {
-    const { app } = this, before = app.project, sitting = app.readOnly ? null : bring('tune/seat.js').then(async m => [m.levelled, await m.seat(before, clip)]).catch(e => { console.error(e); return []; }), show = await this.open(clip); if (!show) return false; const w = await this.place(); if (!w) return false; const { turn } = this; tell('Listening to it with the band', null, 0); const [levelled, sits] = await sitting; if (this.turn !== turn || !this.now) return false;
+  async finish(clip, x = P.USUAL, tell = (...a) => this.app.say(...a), { tuned = true, seated = true } = {}) {
+    const { app } = this, before = app.project, sitting = app.readOnly || !seated ? [] : bring('tune/seat.js').then(async m => [m.levelled, await m.seat(before, clip)]).catch(e => { console.error(e); return []; }), show = await this.open(clip); if (!show) return false; const w = tuned ? await this.place() : { up: 0, also: q => q }; if (!w) return false; const { turn } = this; if (seated) tell('Listening to it with the band', null, 0); const [levelled, sits] = await sitting; if (this.turn !== turn || !this.now) return false;
     const n = this.now, p = n.p, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * n.spb > 0.11) || 1, beat = t => n.base + t / n.spb, sec = b => (b - n.base) * n.spb, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
+    const loud = level ? `${Math.abs(Math.round(20 * Math.log10(sits.g / clipG)))} dB ${sits.g > clipG ? 'louder' : 'softer'}` : '';
+    if (!tuned) { this.edit('as I sang it', () => this.found, { k: 1, x: undefined, up: 0, clean: 0, also: q => level ? levelled(q, n.q.id, sits.g) : q }); tell(`This is how you sang it${loud ? '. Only the level is fitted to the band' : ''}`, null, 7000); return true; }
     const next = P.inTime(P.fix(was, w.pcs, x, null, w.up), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { tell('It sits in the song already', show, 7000); return false; }
-    const tuned = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, next), moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
-    tell(`${tuned ? `${tuned} of ${was.length} notes tuned to ${app.project.key}` : `In tune with ${app.project.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${sits ? db ? `, ${Math.abs(db)} dB ${db > 0 ? 'louder' : 'softer'}` : ', level kept' : ', level not measured'}${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
+    const count = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, next), moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000);
+    tell(`${count ? `${count} of ${was.length} notes tuned to ${app.project.key}` : `In tune with ${app.project.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${!seated ? '' : sits ? loud ? `, ${loud}` : ', level kept' : ', level not measured'}${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
   }
 
   /** the whole recording higher or lower, at the same speed */

@@ -11,6 +11,10 @@ export const sung = ({ a, b, n }) => ({ a, b, n });
 
 const FIELDS = ['a', 'b', 'n', 'to', 'at', 'len', 'vib', 'flat', 'glide', 'm'];
 export const pack = l => l.map(n => { const o = FIELDS.map(k => n[k] ?? null); while (o.at(-1) === null) o.pop(); return o; });
+/** The strength of the tuning when nobody has said one. On two real voices no note is more than a quarter of a semitone beside the key from here on; above 0.5 vibrato and the way into a note begin to go, and with them the person */
+export const USUAL = 0.4;
+/** what became of the pitch of a recording, for its block. s: its entry in the song's samples */
+export const answer = s => !s?.src?.startsWith('own:') || s.of && !s.of.notes ? '' : s.of?.x !== undefined ? 'in tune' : s.of?.notes.some(n => (n[FIELDS.indexOf('to')] ?? null) !== null) ? 'by hand' : 'as sung';
 export const unpack = l => l.map(o => Object.fromEntries(FIELDS.map((k, i) => [k, o[i]]).filter(q => q[1] !== null && q[1] !== undefined)));
 
 /** Which semitones belong to the key, seen from the singer: someone who sings alone may be a little flat all the way through, and is then measured by their own tuning */
