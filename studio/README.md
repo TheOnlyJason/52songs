@@ -198,7 +198,7 @@ the JSON text of `pack(project)`. To apply them ("use my week 1 changes"):
 4. `python3 tools/studio_build.py`, publish the page again, commit the week.
 
 A document whose `project` is empty means "back to the original". Whatever is about to be replaced as a whole (by a version from another
-device, by the original, by a file, or because `song.rb` was revised) is kept first: as `songs/w01/versions/v<time>` in the database, and
+device, by the original, by a file, or because `song.rb` was revised) is kept first: as `songs/w01/versions/v<time>-<fingerprint>` in the database, and
 the last five in the browser. "Export, Earlier versions" lists and opens them. In the browser: `52songs-studio/w01` is the copy of the
 song, `52songs-studio/w01/before` the earlier versions, `52songs-studio/w01/skip` the version made with an older `song.rb` that the
 person does not want to be asked about again. While the question "Changed in two places" is open, nothing changes behind it; it goes when

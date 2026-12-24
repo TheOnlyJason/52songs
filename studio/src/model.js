@@ -50,7 +50,7 @@ export class Model {
   edit(label, fn, { merge, long, whole, quiet, take, outside } = {}) {
     const prev = this.project, made = typeof fn === 'function' ? fn(prev) : fn;
     if (!made || made === prev) return false;
-    const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000), next = reaching(made, join && made.length === prev.length ? this.past.at(-1).project.length : made.length);
+    const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000), next = reaching(made, join && !whole && made.length === prev.length ? this.past.at(-1).project.length : made.length);
     if (!join) { this.past.push({ project: prev, label, ...(take ? { take } : {}), ...(outside ? { outside } : {}) }); this.depth++; if (this.past.length > 300) this.past.shift(); }
     this.future = []; this.project = next; this.last = { merge, at: now };
     this.tell({ kind: 'edit', label, prev, whole, quiet, take }); return true;
