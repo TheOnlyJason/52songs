@@ -17,16 +17,16 @@ function even(hits) { const d = hits.slice(1).map((h, i) => h.t - hits[i].t).sor
 
 /**
  * What listen() heard, without song or tempo -> a sketch in its own tempo: {bpm, key, notes: [{t, n, l, v}] or hits: [{t, drum, v}], bars, lead: seconds of the sound before bar 1}. The key only names the tune, no note is moved.
- * faster: 2 or 0.5 when the tempo was heard as half or double; shift: beats by which the beat was heard beside its place
+ * faster: 2 or 0.5 when the tempo was heard as half or double; shift: beats by which the beat was heard beside its place; step: the finest place of a note, a third of a beat in 6/8
  */
-export function sketch({ kind, notes, hits }, { faster = 1, shift = 0, bar = 4 } = {}) {
+export function sketch({ kind, notes, hits }, { faster = 1, shift = 0, bar = 4, step = STEP } = {}) {
   const drums = kind === 'drums', line = drums ? hits.map(h => ({ ...h, len: 0.1 })) : whole(notes.map(o => ({ ...o, n: Math.round(o.n) }))); if (line.length < 3) return null;
   const { p: heard, at } = pulse(together(line.map(o => ({ t: o.at, ns: [drums ? LOW[o.drum] : o.n], v: 0.5 + 0.4 * (o.v ?? 0.5), l: o.len })))), p = heard / faster, bpm = Math.round(60 / p), from = at + shift * p, raw = o => (o.at - from) / p, start = Math.floor(raw(line[0]) + STEP);
-  let was = -STEP; const place = o => { const t = Math.max(Math.round((raw(o) - start) / STEP) * STEP, was + STEP, 0); was = t; return t; }, out = { bpm, bar, kind, lead: from + start * p };
-  if (drums) { const seen = new Set(); out.hits = line.map(o => ({ t: Math.max(Math.round((raw(o) - start) / STEP) * STEP, 0), drum: o.drum, v: 0.55 + 0.45 * o.v })).filter(o => !seen.has(`${o.t} ${o.drum}`) && seen.add(`${o.t} ${o.drum}`)); }
+  let was = -step; const place = o => { const t = Math.max(Math.round((raw(o) - start) / step) * step, was + step, 0); was = t; return t; }, out = { bpm, bar, kind, lead: from + start * p };
+  if (drums) { const seen = new Set(); out.hits = line.map(o => ({ t: Math.max(Math.round((raw(o) - start) / step) * step, 0), drum: o.drum, v: 0.55 + 0.45 * o.v })).filter(o => !seen.has(`${o.t} ${o.drum}`) && seen.add(`${o.t} ${o.drum}`)); }
   else {
     const ts = line.map(place), up = octaves(line, MIDDLE), tones = Array(12).fill(0); for (const o of line) tones[mod(o.n, 12)] += o.len; const key = hearKey(tones, null, mod(line.at(-1).n, 12), mod(line[0].n, 12));
-    out.notes = line.map((o, i) => { const l = Math.max(Math.round(o.len / p / STEP) * STEP, STEP), room = (ts[i + 1] ?? Infinity) - ts[i]; return { t: ts[i], n: o.n + up, l: l > room - 0.6 * STEP - 0.25 ? Math.min(room, l + 0.5) : l, v: 0.6 + 0.4 * (o.v ?? 0.5) }; }); if (key) Object.assign(out, { key: simpleKey(key.name), sure: key.sure });
+    out.notes = line.map((o, i) => { const l = Math.max(Math.round(o.len / p / step) * step, step), room = (ts[i + 1] ?? Infinity) - ts[i]; return { t: ts[i], n: o.n + up, l: l > room - 0.6 * step - 0.25 ? Math.min(room, l + 0.5) : l, v: 0.6 + 0.4 * (o.v ?? 0.5) }; }); if (key) Object.assign(out, { key: simpleKey(key.name), sure: key.sure });
   }
   const last = (out.notes || out.hits).at(-1).t, bars = Math.ceil((last + 0.5) / bar); return { ...out, bars: bars < 3 ? 2 : Math.ceil(bars / 4) * 4, slower: bpm / 2 >= SLOW, quicker: bpm * 2 <= FAST };
 }

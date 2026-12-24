@@ -1,34 +1,40 @@
 import * as M from '../model.js';
-import { inKey, parseKey } from '../theory.js';
+import { inKey, isCompound, parseKey } from '../theory.js';
 import { HARMONIC, lay } from '../ghost/compose.js';
 import { emptied, heardAt, inside } from '../ghost/next.js';
 import { octaves, rowsFor } from './hum.js';
+import { kit } from './seed.js';
 import { sketch } from './free.js';
 
-const TUNES = ['vocal', 'lead'], CLOSER = 0.1, mod = (a, n) => ((a % n) + n) % n;   // how much of the tune has to fit better before it is moved another semitone away
+const TUNES = ['vocal', 'lead'], SUNG = [...TUNES, 'backing'], CLOSER = 0.1, mod = (a, n) => ((a % n) + n) % n;   // how much of the tune has to fit better before it is moved another semitone away
 const middle = l => l.map(o => o.n).sort((a, b) => a - b)[l.length >> 1];
 
 /** by how many semitones a tune is moved as a whole so that it fits the key and the chords of its place: -6 to 5, the smallest of those that fit alike */
 export function step(p, from, notes) {
   const key = parseKey(p.key), chord = heardAt(p, from), all = notes.reduce((s, o) => s + o.l, 0); let best = null; for (let k = -6; k < 6; k++) { let fits = 0; for (const o of notes) { const c = chord(o.t), pc = mod(o.n + k, 12); fits += o.l * ((inKey(o.n + k, key) ? 1 : 0) + (c?.pcs?.has?.(pc) ? 0.5 : 0) * (Math.abs(o.t - Math.round(o.t)) < 0.01 ? 1 : 0.5)); } const v = fits / all - Math.abs(k) * CLOSER / 6; if (!best || v > best.v) best = { k, v }; } return best.k;
 }
-/** the tempo of the song counts, not the one that was heard; but a tune hummed as fast as the song may have been heard as half or double of it */
-export function read(heard, p) { const one = sketch(heard, { bar: p.bar }); if (!one) return null; const way = [1, 0.5, 2].map(f => ({ f, off: Math.abs(Math.log2(one.bpm * f / p.bpm)) })).sort((a, b) => a.off - b.off)[0].f; return way === 1 ? one : sketch(heard, { bar: p.bar, faster: way }); }
+/** the tempo of the song counts, not the one that was heard; but a tune hummed as fast as the song may have been heard as half or double of it, and in 6/8 as its eighths */
+export function read(heard, p) {
+  const three = isCompound(p), how = { bar: p.bar, step: three ? 1 / 3 : 0.25 }, one = sketch(heard, how); if (!one) return null; const way = [1, 0.5, 2, ...three ? [1 / 3, 2 / 3, 1.5, 3] : []].map(f => ({ f, off: Math.abs(Math.log2(one.bpm * f / p.bpm)) })).sort((a, b) => a.off - b.off)[0].f; return way === 1 ? one : sketch(heard, { ...how, faster: way });
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`, notes = (...l) => l.filter(Boolean).join('. '), named = l => l.map(t => t.name).join(' and ');
 
 /** what was hummed or beaten, for the bars {t, len} of a song: [{title, note, project}] to compare. Nothing outside of them changes */
 export function versions(p, heard, place, put) {
-  const r = read(heard, p); if (!r) return null; const long = Math.min(r.bars * r.bar, place.len), rounds = Math.max(Math.floor(place.len / long + 1e-6), 1), round = l => Array.from({ length: rounds }, (_, i) => l.filter(o => o.t < long).map(o => ({ ...o, t: o.t + i * long }))).flat(), much = t => inside(p, t.id, place).length;
-  const onto = (q, id, notes, name) => lay(q, id, notes, place.t, rounds * long, name)[0];
+  const r = read(heard, p); if (!r) return null; const end = Math.max(...(r.hits || r.notes).map(o => o.t + (o.l ?? 0.25))), all = Math.max(Math.ceil(end / r.bar - 0.05), 1) * r.bar, long = Math.min(all, place.len), cut = all > place.len + 0.01 ? `Only the first ${plural(Math.round(place.len / p.bar * 10) / 10, 'bar')} of it fit here` : '', much = t => inside(p, t.id, place).length, most = l => l.sort((a, b) => much(b) - much(a))[0];
+  const round = l => Array.from({ length: Math.ceil(place.len / long - 1e-6) }, (_, i) => l.filter(o => o.t < long - 1e-3).map(o => ({ ...o, t: o.t + i * long }))).flat().filter(o => o.t < place.len - 1e-3).map(o => ({ ...o, l: Math.min(o.l ?? 0.25, place.len - o.t) })), onto = (q, id, l, name) => lay(q, id, l, place.t, place.len, name)[0];
   if (r.hits) {
-    const t = p.tracks.filter(t => t.kind === 'drums').sort((a, b) => much(b) - much(a))[0]; if (!t) return null; const rows = rowsFor(t.rows), hits = round(r.hits).map(h => ({ t: h.t, n: 60, l: 0.25, v: M.round(h.v), x: Math.max(t.voices.findIndex(v => (v.row ?? 0) === rows[h.drum]), 0) })), [q, own] = twin(p, t, 'Second beat');
-    return [{ title: 'My beat', note: `In place of ${t.name}`, project: onto(emptied(p, t.id, place), t.id, hits, 'My beat') }, { title: 'Both', note: 'Mine on top', project: onto(q, own, hits, 'My beat') }];
+    const kits = p.tracks.filter(t => t.kind === 'drums' && !t.mute), real = kits.filter(t => t.role === 'drums'); let base = p, t = most(real.length ? real : kits.filter(t => t.role !== 'fx')); const old = Boolean(t); if (!t) { let id; [base, id] = kit(p, put); t = M.index(base).tracks.get(id); }
+    const rows = rowsFor(t.rows), hits = round(r.hits).map(h => ({ t: h.t, n: 60, l: 0.25, v: M.round(h.v), x: Math.max(t.voices.findIndex(v => (v.row ?? 0) === rows[h.drum]), 0) })), out = [{ title: 'My beat', note: notes(old ? `In place of ${t.name}` : 'On new drums', cut), project: onto(emptied(base, t.id, place), t.id, hits, 'My beat') }];
+    if (old && much(t)) { const [q, own] = twin(p, t, 'Second beat'); out.push({ title: 'Both', note: notes('Mine on top', cut), project: onto(q, own, hits, 'My beat') }); } return out;
   }
-  const tunes = p.tracks.filter(t => t.kind === 'notes' && TUNES.includes(t.role)).sort((a, b) => much(b) - much(a)); let base = p, t = tunes[0]; if (!t) { let id; [base, id] = put(p, null, 'real-grand', { name: 'My tune' }); base = M.setTrack(base, id, { role: 'lead' }); t = M.index(base).tracks.get(id); }
-  const was = inside(p, t.id, place).map(o => ({ n: o.n })), mid = was.length ? middle(was) : 67, line = round(r.notes), k = step(p, place.t, line), at = (notes, tr) => notes.map(o => ({ ...o, n: o.n - tr, v: M.round(o.v) })), moved = (d, tr) => { const l = line.map(o => ({ ...o, n: o.n + d })), up = octaves(l, mid); return at(l.map(o => ({ ...o, n: o.n + up })), tr); }, gone = emptied(base, t.id, place);
-  const out = [{ title: 'Mine, in the key of the song', note: k ? `Moved by ${Math.abs(k)} semitone${Math.abs(k) > 1 ? 's' : ''} ${k > 0 ? 'up' : 'down'}, as a whole` : 'As you hummed it, it fits', project: onto(gone, t.id, moved(k, t.tr || 0), 'My tune') }];
-  if (k) { const q = shifted(gone, place, -k); if (q !== gone) out.push({ title: 'Mine as hummed', note: 'The chords and the bass go along here', project: onto(q, t.id, moved(0, t.tr || 0), 'My tune') }); }
-  if (was.length) { const [q, own] = twin(base, t, 'Second voice'); out.push({ title: 'Both', note: 'Mine as a second voice', project: onto(q, own, moved(k, 0), 'My tune') }); }
-  if (out.length < 3 && !k) out.push({ title: 'Mine, an octave higher', note: '', project: onto(gone, t.id, moved(0, t.tr || 0).map(o => ({ ...o, n: o.n + 12 })), 'My tune') });
+  const open = p.tracks.filter(t => t.kind === 'notes' && !t.mute), others = open.filter(t => SUNG.includes(t.role) && much(t)); let base = p, t = most(open.filter(t => TUNES.includes(t.role))); if (!t) { let id; [base, id] = put(p, null, 'real-grand', { name: 'My tune' }); base = M.setTrack(base, id, { role: 'lead' }); t = M.index(base).tracks.get(id); }
+  const gone = others.reduce((q, o) => emptied(q, o.id, place), base), silent = others.filter(o => o.id !== t.id), hush = silent.length ? `${named(silent)} ${silent.length > 1 ? 'are' : 'is'} silent here` : '', was = others.flatMap(o => inside(p, o.id, place)), mid = was.length ? middle(was) : 67, line = round(r.notes), k = step(p, place.t, line);
+  const moved = (d, tr) => { const l = line.map(o => ({ ...o, n: o.n + d })), up = octaves(l, mid); return l.map(o => ({ ...o, n: o.n + up - tr, v: M.round(o.v) })); }, tr = t.tr || 0;
+  const out = [{ title: 'Mine, in the key of the song', note: notes(k ? `Moved ${k > 0 ? 'up' : 'down'} by ${plural(Math.abs(k), 'semitone')}, as a whole` : 'As you hummed it, it fits', hush, cut), project: onto(gone, t.id, moved(k, tr), 'My tune') }];
+  if (k) { const q = shifted(gone, place, -k); if (q !== gone) out.push({ title: 'Mine as hummed', note: notes('The chords and the bass go along here', hush, cut), project: onto(q, t.id, moved(0, tr), 'My tune') }); }
+  if (was.length) { const [q, own] = twin(base, t, 'Second voice'); out.push({ title: 'Both', note: notes('Mine as a second voice', cut), project: onto(q, own, moved(k, 0), 'My tune') }); }
+  if (out.length < 3) out.push({ title: 'Mine, an octave higher', note: notes(hush, cut), project: onto(gone, t.id, moved(k, tr).map(o => ({ ...o, n: o.n + 12 })), 'My tune') });
   return out;
 }
 const twin = (p, t, name) => M.addTrack(p, { name, role: t.role, kind: t.kind, voices: t.voices, fx: [], gain: t.gain, ...(t.rows ? { rows: t.rows } : {}), ...(t.sound ? { sound: t.sound } : {}), ...(t.sounds ? { sounds: t.sounds } : {}) });
