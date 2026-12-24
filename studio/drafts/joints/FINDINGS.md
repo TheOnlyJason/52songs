@@ -20,20 +20,6 @@ loses or changes work; arrange
 
 **Repair.** In build(), wherever a recording is laid, lay the blocks with words that lay under it in the take beside it, muted. Tried in a copy (words/tried-repairs.diff, build.js): the words are in every hook of all 16 songs again, and the 35 Arranger tests pass.
 
-### words-2: Keeping one of the "Five tunes for this hook" deletes the words of every hook, and the message does not say so.
-
-loses or changes work; ghost
-
-**The person.** Has four lines on the chorus, opens Five tunes, hears number 2 and presses "Keep this tune". All choruses are back to "DUM DUM da da da". The cards promise "room for 19 syllables".
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p2.cjs pop. In Node, all five tunes: a4.mjs pop.
-
-**Seen.** Before: Chorus 1 ["I left the light on","in case you came back home","and every single night","I hear the same old song"]. The page says: "The big leap is in all 3 hooks Undo". After: Chorus 1 ["DUM DUM da da da","DUM DUM da da da","DUM DUM da da da","da DUM da DUM"], the same in Chorus 2 and 3. a4: with each of the five tunes no hook line keeps its words. One Undo brings them back.
-
-**Cause.** ghost/hooks.js:85-95 (withTune) empties the hooks and writes only time, length, pitch and level of the new notes. Nobody reads the old words.
-
-**Repair.** At the end of withTune, put the old lines of each hook onto the new tune with linesOf, textOf and verse() from words/fit.js. Tried in a copy: all 20 lines are there with every one of the five tunes, and the hooks tests pass.
-
 ### words-3: "My tune in 16 styles" keeps the tune but throws its words away.
 
 loses or changes work; feed
@@ -61,20 +47,6 @@ loses or changes work; words
 **Cause.** words/sheet.js:170: `if (this.p !== p) return app.say(...)`. Any edit at all makes a new project. The Claude panel puts its answer on top of the song as it is by then.
 
 **Repair.** Lay the answer onto the song as it is when it arrives: take the lines of that section again (found by section number and copy) and put line after line onto them. Say "changed meanwhile" only when the section is gone.
-
-### words-5: Tab ("Same in bar 10") wipes the words of the bar it repeats the edit in; "Other chords in the bridge" wipes those of the bridge.
-
-loses or changes work; ghost
-
-**The person.** Week 12: moves one note of a sung line one step up and presses Tab for "Same in bar 10". The note moves there too, but four syllables of the next two lines are gone.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p7.cjs. Counts in Node: b2.mjs (weeks 1 and 12), z1.mjs (bass edits in own songs), e2.mjs (steps of Next).
-
-**Seen.** Words: "Forums swear it's an icecream van;" -> "Forums swear it's an"; "the man in the record shop says it's not." -> "DUM da DUM da" and "man in the record shop says it's not." b2: 84 of 188 offers on week 12's hummed vocal drop words, none in week 1. e2: "bridge 94 of 94 lose words". z1: 41 of 4399.
-
-**Cause.** ghost/compose.js:77: kept() writes a note without its word, line mark, slide and side. ripple.js uses it (through lay) whenever the bar gets a block of its own, for example where two blocks share a bar. ghost/next.js:66 (inside) leaves the word out as well.
-
-**Repair.** Let kept() pass w, br, sp, s and p on. Tried in a copy: 84 of 188 becomes 0, and the ripple and next tests pass. For the bridge, lay the old lines onto the new tune as in Five tunes.
 
 ### words-6: The clip cuts the lines in other places than Words, so it can begin in the middle of the title line and leave the words before it out.
 
@@ -242,34 +214,6 @@ silence or a wrong sound; arrange (also clip, takes, sounds)
 **Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30, takes/sections.js:72, takes/pieces.js:142 and 261, and sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
 
 **Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. pieces.js: go over the group ids, too (not tried).
-
-### format-2: Tab for the next edit throws away words of the bars it writes; Next does the same with "A new highest note" and "Other chords in the bridge".
-
-loses or changes work; ghost
-
-**The person.** Week 12: pulls one sung note up and presses Tab as offered ("Same in bar 27", "Same figure in bar 6" ...). After five times Tab six sung lines have lost words. Nothing says so.
-
-**Shown by.** cd format && slot.sh node format/b_tab.cjs. Counted: node format/s_ripple2.mjs and s_steps.mjs there.
-
-**Seen.** gone: "Half past two. My phone's all ears.", "I rock and hum the bit I've got.", "Forums swear it's an icecream van;" ... now: "Half past two. My", "rock and hum the bit I've got.", "Forums swear it's an". Counted: "week 12 Hummed vocal: 53 edits, 83 offers, 39 lose something: words 168". Next, own copy of week 1: "A new highest note in Chorus 3 | FEWER: Lead vocal w 413->382", "Other chords in the bridge | FEWER: Lead vocal w 413->347".
-
-**Cause.** ghost/compose.js:77: kept() copies only t, n, l, v and x of a note; lay() (line 78) uses it, and ghost/ripple.js:51 writes every bar that needs a block of its own with it. ghost/next.js:66 inside() drops the same fields. Slides (s), sides (p) and the way through effects (b) are dropped by the same line.
-
-**Repair.** kept() and inside() also hand on w, br, sp, s, p and b where they are there. Tried on a copy: 0 of 83 offers lose anything, and so does the highest note. The bridge writes a new tune: put the old lines on it with words/fit.js verse().
-
-### format-3: "Five tunes for this hook" removes the words of every hook without saying so, even in the half of the own tune that is kept.
-
-loses or changes work; ghost
-
-**The person.** In the menu of Chorus 1 opens "Five tunes for this hook", keeps the first half of "The tune you have" with another second half. The message says it is in all 3 hooks. All words of all three choruses are gone, also in the half that was kept.
-
-**Shown by.** cd format && slot.sh node format/b_hooks.cjs; counted: node format/s_hooks.mjs
-
-**Seen.** "The first half of The tune you have, the second half of The big leap"; "kept, message: The tune you have, then The big leap is in all 3 hooks Undo"; "words now: [Chorus 1: NO WORDS, Chorus 2: NO WORDS, Chorus 3: NO WORDS]". Syllables in the song: week 1 413 to 320, week 12 188 to 104, a pop loop with words 33 to 0.
-
-**Cause.** ghost/five.js:17: "The tune you have" is copied as {t, l, n} only. ghost/hooks.js:85 withTune() empties each hook and lays the new notes without looking at its words. Neither the message nor ghost/README.md mentions it.
-
-**Repair.** In withTune() put the old lines of each hook on the new tune with verse(project, track, [{from, to}], lines) from words/fit.js. Tried with three tunes on week 1 and on week 12: every line fits each time (format/tried/s_verse.mjs).
 
 ### format-4: "My tune in 16 styles": when a style is kept, the words, slides and left/right places of the tune are gone.
 

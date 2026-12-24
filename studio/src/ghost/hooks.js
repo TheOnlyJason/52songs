@@ -9,6 +9,7 @@ import { EPS, clamp, mod, pc } from './context.js';
 import { TUNE, addPart, lay } from './compose.js';
 import { candidates, strikes } from './idea.js';
 import { emptied } from './next.js';
+import { linesIn, resung } from './words.js';
 
 const LONG = 8, third = (n, key) => { let m = n, k = 0; while (k < 2) { m--; if (key.pcs.has(pc(m))) k++; } return m; };
 const isHook = s => s.hook || kindOf(s.name) === 'hook';
@@ -96,7 +97,7 @@ export function withTune(p, H, notes, title = 'Hook') {
   const names = (t, len) => chordsOf(p).filter(c => c.at >= t - EPS && c.at < t + len - EPS).map(c => `${round(c.at - t)} ${c.root} ${c.name}`).join(), same = names(H.from, long);
   for (const s of H.spans) {
     const old = before(s), shift = mod(keyAt(s) - H.key.tonic + 6, 12) - 6, two = old.filter((m, i) => old.some((o, k) => k !== i && Math.abs(o.t - m.t) < 0.03)).length > old.length * 0.5; if (H.track) q = emptied(q, id, s);
-    for (let at = 0; at < s.len - EPS; at += long) { const len = Math.min(long, s.len - at), other = !shift && names(s.t + at, len) !== same.split(',').slice(0, names(s.t + at, len).split(',').length).join(), k = `${two}${other ? ` ${s.t + at}` : ''}`, tune = other ? bent(p, notes, s.t + at, len, H.key) : notes; if (loops.has(k)) { [q] = addClip(q, loops.get(k), s.t + at, { len, ...(shift ? { tr: shift } : {}) }); continue; } const all = two ? [...tune, ...tune.map(m => ({ ...m, n: third(m.n, H.key), v: round(m.v * 0.75) }))].sort((a, b) => a.t - b.t || a.n - b.n) : tune, [r, loop, clip] = lay(q, id, all.map(m => ({ ...m, n: m.n - tr })), s.t + at, long, title); loops.set(k, loop); q = { ...r, clips: r.clips.map(c => c.id === clip ? { ...c, len, ...(shift ? { tr: shift } : {}) } : c) }; }
+    for (let at = 0; at < s.len - EPS; at += long) { const len = Math.min(long, s.len - at), other = !shift && names(s.t + at, len) !== same.split(',').slice(0, names(s.t + at, len).split(',').length).join(), lines = H.track ? linesIn(p, id, s.t + at, s.t + at + len) : [], k = `${two}${other ? ` ${s.t + at}` : ''} ${JSON.stringify(lines)}`, tune = other ? bent(p, notes, s.t + at, len, H.key) : notes; if (loops.has(k)) { [q] = addClip(q, loops.get(k), s.t + at, { len, ...(shift ? { tr: shift } : {}) }); continue; } const all = two ? [...tune, ...tune.map(m => ({ ...m, n: third(m.n, H.key), v: round(m.v * 0.75) }))].sort((a, b) => a.t - b.t || a.n - b.n) : tune, [r, loop, clip] = lay(q, id, all.map(m => ({ ...m, n: m.n - tr })), s.t + at, long, title); q = { ...r, clips: r.clips.map(c => c.id === clip ? { ...c, len, ...(shift ? { tr: shift } : {}) } : c) }; if (lines.length) q = resung(prepare(q), id, s.t + at, s.t + at + len, lines); loops.set(k, q.clips.find(c => c.id === clip)?.p ?? loop); }
   }
   return prepare(beside(prepare(q), p, H, id));
 }
@@ -108,7 +109,7 @@ function bent(p, notes, from, len, key) {
 // a second voice was written into the pauses of the old tune: where it now talks over the new one, it is silent
 function beside(q, p, H, id) {
   const F = facts(p), backs = F.tracks.filter(t => t.part === 'backing' && t.kind === 'notes' && !t.mute), spans = H.spans.map(s => [s.t, s.t + s.len]), bad = x => checks(x, spans).length; let r = q; for (const t of backs) for (const s of H.spans) {
-    const own = sounding(r, t.id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS); if (!own.length) continue; const tune = sounding(r, id, s.t, s.t + s.len), over = own.filter(m => tune.some(n => Math.min(n.t + n.m.l, m.t + m.m.l) - Math.max(n.t, m.t) > 0.12 && [1, 2, 10, 11].includes(Math.abs(n.n - m.n) % 12) || Math.abs(n.t - m.t) < 0.05 && n.n === m.n)); if (!over.length) continue; const tr = index(r).tracks.get(t.id).tr || 0, left = own.filter(m => !over.includes(m)); r = emptied(r, t.id, s); if (left.length) [r] = lay(r, t.id, left.map(m => ({ ...m.m, t: round(m.t - s.t), n: m.n - tr })), s.t, s.len, t.name); r = prepare(r);
+    const own = sounding(r, t.id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS); if (!own.length || own.some(m => m.m.w)) continue; const tune = sounding(r, id, s.t, s.t + s.len), over = own.filter(m => tune.some(n => Math.min(n.t + n.m.l, m.t + m.m.l) - Math.max(n.t, m.t) > 0.12 && [1, 2, 10, 11].includes(Math.abs(n.n - m.n) % 12) || Math.abs(n.t - m.t) < 0.05 && n.n === m.n)); if (!over.length) continue; const tr = index(r).tracks.get(t.id).tr || 0, left = own.filter(m => !over.includes(m)); r = emptied(r, t.id, s); if (left.length) [r] = lay(r, t.id, left.map(m => ({ ...m.m, t: round(m.t - s.t), n: m.n - tr })), s.t, s.len, t.name); r = prepare(r);
   } return bad(r) <= bad(q) ? r : q;
 }
 
