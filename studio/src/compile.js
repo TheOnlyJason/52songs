@@ -64,12 +64,14 @@ export function lateness(project, voice, la, pitch) {
 }
 
 /** The engine synths behind one note: [{def, buf?, a, ctl: [{dt, a}], dt}], times in seconds, `end` = seconds until silent. */
+/** Sonic Pi's sample players count in seconds, notes in beats: a held sample lasts as long as its note at every tempo */
+function heldSample(a, secs) { const attack = a.attack || 0, release = a.release || 0; return { ...a, sustain: M4(Math.max(secs - attack - Math.min(release, 0.05), 0)), ...(secs < attack + 0.05 ? { release: M4(Math.max(Math.min(release, secs - attack), 0.01)) } : {}) }; }
 export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   const spb = 60 / project.bpm, voice = track.voices[note.x || 0], pitch = note.n + shift, out = [];
   let end = 0;
   for (const la of voice.layers) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
-    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
+    const a = engineArgs(sample && la.m === 's' && !project.scale[key]?.includes('sustain') ? heldSample(la.a, note.l * spb) : layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;
     if (zone) { delete a.key; delete a.hit; Object.assign(a, zone.a, { note: pitch + (la.dn || 0) }); a.amp *= zone.gain; } else if (sample) {
       const rate = (la.a.rate ?? 1) * 2 ** ((pitch - 60) / 12);

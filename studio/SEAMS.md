@@ -263,44 +263,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Cause: studio/src/style.css:69 has one height for mouse and finger, and in line 85 the divider's touch zone (#split::after, inset -13px, z-index 2) lies over the names.
 - Repair: @media (pointer: coarse) { #desks button { height: 40px } } and let the divider's zone reach upwards only (inset: -13px 0 0). Not tried.
 
-## sounds
-
-### files-5: Notes of an own sample used as an instrument have the wrong length at every tempo except 60 BPM
-
-**wrong sound**. A person drops in a bass, 808 or piano note of their own and plays it. Short notes are only a click, longer ones hang over into the next, live and in every file.
-
-- Steps: 1. Song at 120 BPM. 2. Sound Finder, add an own file that becomes a pitched sound ("my bass.wav"), use it as an instrument. 3. Write notes of 1/2, 1 and 2 beats. 4. Listen or make an MP3.
-- Seen: b3.cjs renders in the real engine and measures. At 120 BPM: 1/2 beat sounds 0.03 s instead of 0.25 s, 2 beats 1.50 s instead of 1.00 s. At 168 BPM: 1 beat 0.10 s instead of 0.36 s, 2 beats 1.10 s instead of 0.71 s. At 90 BPM: 0.25 s instead of 0.33 s, 1.75 s instead of 1.33 s. At 60 BPM all are right. t3.mjs gives the same numbers from `compile()`.
-- Cause: sounds/mine.js:25 gives the layer sustain 0.44 and release 0.05 in seconds, because the sample players take seconds. compile.js:47-49 `layerEnvelope` adds the difference of the note lengths in beats to it. Recorded instruments of the library are not affected; their player has these arguments in beats.
-- Repair: In compile.js `noteLayers`, for a sample layer with m 's' whose player does not have `sustain` in `project.scale`, set sustain to note.l * spb - attack - release (at least 0, then a shorter release). The same in sounds/plain.js `near()` for the script. Add a test at 120 BPM.
-
-### recordings-6: The files in the exported zip do not bring a song's sounds back
-
-**broken**. On another device the song says 'Zork kick is not on this device. Add the file again and it is back.' I add sounds/zork kick.wav from my own zip; the page says 'is in your sounds', but the song stays without its kick.
-
-- Steps: 1. Use an own sound louder than half scale in a song. 2. Export 'MIDI, Sonic Pi and project files (zip)'. 3. On a device without the sound, open the project file and add the file from the zip through 'Find it'.
-- Seen: b1.cjs: the exported file is the kept one, byte for byte (30914 bytes). Added again it becomes own:22c6... instead of own:191e..., and the state stays 'missing'; the very first file brings it back. Also in the zip: the first recording behind a tuned one is not in it (b2.cjs), and stems are called .flac but begin with RIFF, so they are WAV (b7.cjs).
-- Cause: sounds/own.js:20 names a sound by the bytes of a newly written WAV. dsp.js:21 writes with 32767, the browser reads negative values as 1/32768 (measured: -20000 comes back as 19999), so loud sounds get another name each time. record/index.js:61 (files) goes through used() and ownFiles() only and always writes '.flac'.
-- Repair: In addFiles (and take() in record/files.js) first look at the file's own bytes: if their name is one the song lacks, keep them as they are. In files() add the roots, and take the ending from look(bytes).kind.
-
-### files-7: An own sound from the zip is not recognised on another computer, so the instrument stays silent
-
-**broken**. The page says "My bass is not on this device. Add the file again and it is back." The person adds the very file the studio exported, reads "My bass is in your sounds", and the instrument is still silent.
-
-- Steps: 1. Song with an own sample as an instrument, export the big zip. 2. On another computer open the project file from it. 3. Find it, choose sounds/my bass.wav from the zip.
-- Seen: b4.cjs: after adding the file the page says "My bass is in your sounds, as a bass", and `own:bba8b64e...` is still missing. b3.cjs: the same sound added from its own exported bytes gets another name (own-43a0... instead of own-72d6...). The test sound peaks at 0.9 of full scale; samples below half of full scale should not change. A recording from the zip does come back, because there a file of the same length is accepted.
-- Cause: The name is the hash of the bytes. sounds/own.js:20 decodes and writes the file anew. dsp.js:21 multiplies by 32767, decoding divides by 32768, so every sample above half of full scale changes by one step and the hash is another one.
-- Repair: In `addFiles`, first hash the file as it is. If the open song misses exactly that name, keep these bytes unchanged. Otherwise go on as now. That keeps all names already in use.
-
-### layout-3: Sound Finder shows no sounds when a change is open or its knobs are open
-
-**broken**. The search field and the wishes are there, but not one sound below them, however far one scrolls.
-
-- Steps: 360x640 or 390x664, touch: own song, open Sounds while a change is waiting (Keep or Take back). Or on a laptop at 125 % zoom: Sounds, a change open, unfold Shape.
-- Seen: s21b.cjs, whole results in sight before and after scrolling: 360x640 with a change 0, 0, 0 (panel 186 px or 136 px, fixed head 213 px); 390x664 with a change 0, 0, 0; 360x640 with only Next 0, 1, 1. With a change and the knobs open: 1024x576 and 1093x614 0, 0, 0 (panel 334 and 372 px, head 383 px); 1100x700 0, 1, 1; 1280x720 1, 1, 1; 1366x768 1, 2, 2.
-- Cause: studio/src/sounds/style.css:3: the head (.sounds .top) is sticky. The exceptions in lines 38 and 39 ask for the height of the window, but the change bar, Next and the phone's strips take the height from the panel.
-- Repair: Ask the panel instead of the window: container-type: size on #tool-body and @container (max-height: 420px) { .sounds .top { position: static } }, a higher limit when the knobs are open; or keep only the search field fixed. Tried in fix.cjs with a change open: 3 sounds in sight after scrolling at both phone sizes.
-
 ## stems
 
 ### recordings-4: Stems put under a block that begins after the seventh minute of a long recording make the song impossible to open
