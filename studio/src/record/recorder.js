@@ -18,7 +18,7 @@ export class Recorder {
     mic.on(s => { if (s !== 'on') { this.unwire(); if (/count|on/.test(this.phase)) app.player.pause(); } });
     addEventListener('beforeunload', e => { if (/count|on|saving/.test(this.phase)) e.preventDefault(); }); }
   stage() { const { week, side, mode, loop, looping } = this.app.state; return JSON.stringify([week, side, mode, loop, looping]); }
-  on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(this.phase); } be(phase) { this.phase = phase; this.tell(); }
+  on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(this.phase); } be(phase) { this.phase = phase; if (phase === 'idle') this.drop = false; this.tell(); }
   set(patch) { Object.assign(this.opts, patch); settings.set(patch); this.tell(); }
 
   get key() { return `${this.mic.device || 'default'}${this.mic.echo ? ' echo' : ''}`; }
@@ -59,7 +59,7 @@ export class Recorder {
       pl.endless = true; const first = await pl.play(from, { wait: LEAD + count * spb }); if (!first) throw new Error('another start'); if (this.mic.state !== 'on') { pl.pause(); throw new Error('no microphone'); } this.t0 = first.t0; this.wall0 = Date.now() + (first.t0 - pl.engine.now()) * 1000; this.zero = first.t0 - count * spb - LEAD; MARKS.forEach(m => this.play(pl.engine.ticks.mark, this.zero + m, 2e-4));
       this.metro.count(count, this.t0, spb); const { got } = this.ear; this.draft.about = { ...(hum?.tune ? { sketch: true } : {}), ...this.spot(), micRate: got.micRate, rate: got.rate, two: got.two, way: this.delay.s };
       this.timer = setInterval(() => this.beat(), 40); this.be(count ? 'count' : 'on'); this.beat();
-    } catch (e) { pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); await this.ear?.stop(); this.ear = null; this.draft?.drop(); this.drop = false; this.be('idle'); console.error(e); app.say(this.mic.state === 'failed' ? this.mic.words : 'Recording could not start. Try it once more.'); }
+    } catch (e) { pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); await this.ear?.stop(); this.ear = null; this.draft?.drop(); this.be('idle'); console.error(e); app.say(this.mic.state === 'failed' ? this.mic.words : 'Recording could not start. Try it once more.'); }
   }
   spot() { const { week, from, region, bpm, spb, track, count, t0, zero, wall0 } = this; return { week, from, region, bpm, spb, track, count, t0, zero, wall0 }; }
   /** what lies on a row where something else is recorded is not heard meanwhile */
