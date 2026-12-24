@@ -29,3 +29,4 @@
 .mixer .slot.rests .led i { background: #d9a441; box-shadow: none; } .mixer .slot.rests .sh::after { content: "rests"; color: #d9a441; font-size: 13px; }
 /* with a tool open there is little room: the name gets a line of its own before it loses letters */
 .mixer:not(.flat, .narrow) .dh { flex-wrap: wrap; } .mixer:not(.flat, .narrow) .dh h3 { flex: 1 0 auto; max-width: 100%; }
+.mixer:not(.flat, .narrow) .dh .ride { order: 1; } .mixer:not(.flat, .narrow) .dh .seg { order: 2; }
