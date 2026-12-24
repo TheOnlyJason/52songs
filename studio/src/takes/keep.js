@@ -16,8 +16,8 @@ export function unsqueeze(a, d) {
   const q = prepare(checked(p)); for (const k of LISTS) { if (!d.lists[k]) q[k] = a[k]; else { const mine = new Map(a[k].map(o => [o.id, o])); q[k] = q[k].map(o => same[k].has(o.id) ? mine.get(o.id) : o); } } return q;
 }
 export function freeze(take) { const { projects, came, pairs = [], ears, ...about } = take, [a] = came; return { ...about, v: 1, ...(ears ? { ears: ears.map(c => c && { ...c, steps: c.steps.map(p => squeeze(a, p)) }) } : {}), pairs: pairs.map(o => Object.fromEntries(Object.entries(o).map(([id, l]) => [id, l.map(p => squeeze(a, p))]))), before: pack(a), came: came.slice(1).map(p => squeeze(a, p)), now: projects.map((p, i) => p === came[i] ? 0 : squeeze(a, p)) }; }
-export function thaw(row) {
-  if (row?.v !== 1) throw new Error('not a take'); const { before, came, now, v, pairs = [], ears, ...about } = row, a = prepare(checked(before)), all = [a, ...came.map(d => unsqueeze(a, d))]; return { ...about, came: all, ...(ears ? { ears: ears.map(c => c && { ...c, steps: c.steps.map(d => unsqueeze(a, d)) }) } : {}), pairs: came.map((_, i) => Object.fromEntries(Object.entries(pairs[i] || {}).map(([id, l]) => [id, l.map(d => unsqueeze(a, d))]))), projects: now.map((d, i) => d ? unsqueeze(a, d) : all[i]) };
+export function thaw(row, whole) {
+  if (row?.v !== 1) throw new Error('not a take'); const { before, came, now, v, pairs = [], ears, ...about } = row, a = whole || prepare(checked(before)), all = [a, ...came.map(d => unsqueeze(a, d))]; return { ...about, came: all, ...(ears ? { ears: ears.map(c => c && { ...c, steps: c.steps.map(d => unsqueeze(a, d)) }) } : {}), pairs: came.map((_, i) => Object.fromEntries(Object.entries(pairs[i] || {}).map(([id, l]) => [id, l.map(d => unsqueeze(a, d))]))), projects: now.map((d, i) => d ? unsqueeze(a, d) : all[i]) };
 }
 
 const KEY = w => `52songs-studio/w${w}/take/`, SONG = w => `52songs-studio/w${w}`, json = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };

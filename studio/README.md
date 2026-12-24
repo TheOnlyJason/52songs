@@ -24,6 +24,7 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/others-arrive.cjs webkit       # files that were lost once, in the engine that remembers it
+node studio/test/tools/others-memory.cjs webkit # ten stretches of sound computed in one page in Safari's engine: the memory comes back each time (memory.cjs asks Chromium)
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it, PART=2/3 the second third of it (logs in test/out/all)
@@ -253,3 +254,11 @@ Loading the engine and the sounds takes one to several seconds. Until then a rec
 - Play in a song that is open: the bars from the playhead on are computed in the background while nobody does anything (`ahead`).
 - `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
+
+## The engine's clock
+
+Everybody plans by `Engine.now()`, the computer's clock, and tells the engine through `Engine.send(messages, time)`. The engine turns that into the time of the sound card, and does so wrongly after the device has dropped sound for a tenth of a second or more: 110 to 140 ms early, until the page was loaded again. Now and then it was 20 to 40 ms early from the start.
+
+`Engine.watchTime` asks it at every start, whenever it has set its clock anew (`clockAnchors`) and every four seconds: twelve questions that are due a little ahead, and how early the answers come is how early it is (`ask`). Two answers a third of a second apart have to agree: in the first second after its start the engine is 25 to 50 ms early and finds its time by itself, and making up for that did harm. `send` adds what is missing (`early`), so Jam, Recording, Sing it, the pads and the first sound need to know nothing about it. After a hiccup that takes one to four seconds. What sends to the engine past `Engine.send` would not have it.
+
+Where the browser does not count dropped sound (Safari, Firefox), the first measurement counts as right: what is wrong from the start stays, what goes wrong later is found. Test `clock` drops blocks on purpose.
