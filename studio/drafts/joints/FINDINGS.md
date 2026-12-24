@@ -491,21 +491,9 @@ loses or changes work; mixer
 
 **Repair.** Use app.spot ?? app.player.position in these four places. Tried in a copy: "bars 108 to 125" and "bars 35 to 37".
 
-### sound-3: Opening Five tunes puts a change into the song that the person had turned back to Before.
-
-loses or changes work; ghost
-
-**The person.** Hears a change, presses Before because the old one was better, and opens "Five tunes for this hook". The change is in the song again and counts as kept, also when Five tunes is closed with Esc.
-
-**Shown by.** slot.sh node sound/m01.cjs before
-
-**Seen.** Before pressed: {"shown":"Before","asItWas":true}. Five tunes opened: {"shown":"no open change","asItWas":false}. Closed with Esc: asItWas false, message "Kept Undo", steps ["Chorus 1, played differently"].
-
-**Cause.** ghost/five.js:64 calls app.takes.keep() whatever is on the screen. The rule of Take Diff is: a version is kept, Before means taken back. The hook is also worked out before that call, from the other version.
-
-**Repair.** At the top of open(), before hookOf: takes.settle(open.shown < 0 ? 'back' : 'kept', { quiet: true }). Tried in a copy: the song stays as it was.
-
 ### sound-4: When something arrives in the song by itself (Claude's answer, a loop that has been fitted), Five tunes and My tune in 16 styles lose the player. Keep then fails, or throws away what arrived.
+
+**Settled for Five tunes; open for My tune in 16 styles (feed).**
 
 loses or changes work; ghost and feed
 
@@ -637,6 +625,8 @@ a dead end or a wrong promise; sounds (the line is in studio/src/actions.js)
 
 ### sound-14: In Five tunes and My tune in 16 styles, Space after a click presses the clicked button again instead of Pause.
 
+**Settled for Five tunes; open for My tune in 16 styles (feed).**
+
 a dead end or a wrong promise; ghost and feed
 
 **The person.** Clicks "Five others", hears a good one and presses Space to pause. Five other tunes come, the good ones are gone, and the music plays on. In 16 styles Space goes to the next style. After "Other chords", Enter changes the chords again instead of keeping the style.
@@ -703,6 +693,8 @@ a dead end or a wrong promise; src (tools.js), jam, feed
 **Repair.** In tools.js collect the names that failed or took too long (install included) and say 'Recording and Channel Rack did not arrive. Is the connection working?' with 'Load the page again'. In jam and feed import inside start(), with a catch that says so.
 
 ### world-6: While 'My tune in 16 styles' or 'Five tunes for this hook' is open, a loop's new sound that gets ready in the background puts the song itself into the player: the card says one thing, another plays, and the tune I choose cannot be kept.
+
+**Settled for Five tunes; open for My tune in 16 styles (feed).**
 
 silence or a wrong sound; feed, ghost
 
