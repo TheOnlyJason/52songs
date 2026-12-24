@@ -1,9 +1,0 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import * as M from '../../src/model.js'; import { asName, nameOf, proposed } from '../../src/naming.js';
-const song = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))));
-test('a title that the page gave is no name, one of the person is', () => { for (const title of ['Tune, Thu, Dec 24 04:26 AM 3', 'Beat, 24. Dez. 16:05', 'Sound, Fri 5 Jun 7:02', 'My song', 'My song 2', 'My Trap song', 'My Lo-fi song', 'My song (copy)', 'Like My song', 'Take 5', '']) assert.equal(nameOf({ title }), '', title); for (const title of ['Day One (Again)', 'Take me home', '99 Nights', 'My Love Song', 'My Last Song', 'Song for Room 12.30', '9:15 to Memphis', 'Take Me Home 2 Night']) assert.equal(nameOf({ title }), title); });
-test('the first words of the hook are proposed, nothing without words', () => { for (const w of ['01', '12']) { const name = proposed(song(w)); assert.ok(name.length > 3 && name.length <= 41 && /^[A-Z].*[^,.;]$/.test(name), name); } assert.equal(proposed(M.emptySong({ week: 'oabcdefg', title: 'x', bpm: 100, key: 'C major', bars: 4 })), ''); assert.equal(asName('and all the lights along the river are going out tonight,'), 'And all the lights along the river are'); });
-test('a song of one\'s own has its words on the melody: they are proposed as well', async () => {
-  const { build } = await import('../../src/rack/styles.js'), { apply } = await import('../../src/ops.js'), p = build({ style: 'pop', week: 'olab00001', title: 'My Pop song' }), lead = p.tracks.find(t => t.role === 'lead'); assert.equal(proposed(p), '');
-  assert.equal(proposed(apply(p, [{ op: 'words', bars: '1-2', text: 'you left the light on in the hall', track: lead.name }]).project), 'You left the light on in the hall');
-});

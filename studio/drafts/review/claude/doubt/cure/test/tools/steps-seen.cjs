@@ -1,7 +1,0 @@
-const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
-(async () => {
-  const t = await open({ width: 1366, height: 768, claude: true, fresh: true }), { page } = t; await page.waitForFunction(() => window.studio?.booted); await page.click('#desk-start [data-style=empty]'); await page.waitForSelector('.st'); await page.waitForTimeout(400); await page.evaluate(() => studio.do.song.stop());
-  const look = i => page.evaluate(k => { const s = getComputedStyle(document.querySelectorAll('.rr.drum .st')[k]); return s.backgroundImage + s.backgroundColor; }, i), at = await page.evaluate(() => { const l = [...document.querySelectorAll('.rr.drum .st')]; return [l.findIndex(b => !b.classList.contains('alt')), l.findIndex(b => b.classList.contains('alt'))]; });
-  for (const [what, i] of [['first', at[0]], ['second', at[1]]]) { const b = page.locator('.rr.drum .st').nth(i); await b.hover(); const off = await look(i); await b.click(); await page.waitForTimeout(150); const over = await look(i); await page.mouse.move(5, 5); await page.waitForTimeout(150); ok(over !== off && over === await look(i), `a step that was switched on looks on under the mouse, too (${what} beat)`); }
-  ok(!t.errors.length, `no errors ${t.errors}`); await t.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
