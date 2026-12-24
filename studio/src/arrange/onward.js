@@ -36,9 +36,7 @@ const topOf = l => Math.max(...l.map(m => m.n));
 /** a hook that comes back has a new last line, in every round after the first time it was heard. Only its pitches are new: it is sung with the words of the first hook, syllable by syllable */
 export function newLine(l, x) {
   if (!able(l, x)) return l; const high = topOf(l); let out = l; for (const [b, n] of rounds(x)) {
-    if (!(x.S.n > 0) && !b) continue; const from = b + n - Math.max(Math.round(n * 3 / 8), 1), was = out.filter(m => barAt(m, x) === b + n - 1).at(-1); 
-    // the end of the first half turns up instead of down, so that the news does not wait for the last bars
-    if (n >= 8) out = retold(out, x, (b + n / 2 - 1) * x.bar, (b + n / 2) * x.bar, { high, wish: (m, i, all) => 2 + 3 * (i + 1) / all });
+    if (!(x.S.n > 0) && !b) continue; const from = b + n - Math.max(Math.round(n / 4), 1), was = out.filter(m => barAt(m, x) === b + n - 1).at(-1); 
     const c = was && x.chord(was.t), other = c ? [...c.pcs].map(p => mod(p - x.tr, 12)).filter(p => p !== mod(was.n, 12) && x.key.pcs.has(mod(p + x.tr, 12))) : null; out = retold(out, x, from * x.bar, (b + n) * x.bar, { high, peak: from, home: other?.length ? other : null, wish: (m, i, all) => barAt(m, x) === from ? 3 : i < all - 2 ? -3 + 5 * (i / all) : -2 });
   } return out;
 }
@@ -50,9 +48,9 @@ export function goesFurther(l, x) {
 }
 /** the second round of the last hook climbs where the first one stayed; the very end is left alone, it has its own */
 export function crowned(l, x) {
-  const all = rounds(x); if (!able(l, x) || !all.length) return l; const [b, n] = all.at(-1), [b0, n0] = all[0], quarter = Math.max(Math.round(n / 4), 1), high = topOf(l), half = Math.round(n0 / 2);
-  // what is known gets four bars; the first round then turns another way, but keeps its highest note for the second
-  const first = n0 < 8 ? l : retold(rephrased(l, x, b0 + n0 - 1), x, (b0 + half) * x.bar, (b0 + n0) * x.bar, { high: high - 2, peak: b0 + half + 1, wish: (m, i, k) => 4 * Math.sin(Math.PI * (i + 1) / k) - 1 }); return all.length < 2 ? first : retold(broken(first, x, b + n - 2 * quarter + 1), x, (b + quarter) * x.bar, (b + n - quarter) * x.bar, { high, peak: b + n - 2 * quarter + 1, wish: (m, i, k) => 3 + 3 * (i / Math.max(k - 1, 1)) });
+  const all = rounds(x); if (!able(l, x) || !all.length) return l; const [b, n] = all.at(-1), [b0, n0] = all[0], quarter = Math.max(Math.round(n / 4), 1), high = topOf(l), known = n0 - Math.max(Math.round(n0 / 4), 1);
+  // the first round stays what everybody knows up to its last line: a hook whose notes change here and there is no hook any more
+  const first = n0 < 8 ? l : retold(rephrased(l, x, b0 + n0 - 1), x, (b0 + known) * x.bar, (b0 + n0) * x.bar, { high: high - 2, peak: b0 + known, wish: (m, i, k) => 4 * Math.sin(Math.PI * (i + 1) / k) - 1 }); return all.length < 2 ? first : retold(broken(first, x, b + n - 2 * quarter + 1), x, (b + quarter) * x.bar, (b + n - quarter) * x.bar, { high, peak: b + n - 2 * quarter + 1, wish: (m, i, k) => 3 + 3 * (i / Math.max(k - 1, 1)) });
 }
 /** everybody stops, the tune alone calls once more, and all come in on its last note */
 export function lastCall(l, x) {

@@ -59,7 +59,7 @@ export function happen(M, sections, id) {
   switch (id) {
     case 'lift': return sections.map((o, j) => j >= i ? { ...o, lift: highest(M) + 2 <= 79 ? 2 : 1 } : o);
     // the tune under the new chords is the one everybody knows, or they are not under the same tune
-    case 'turned': { const plain = Object.fromEntries(Object.entries(s.with || {}).map(([k, w]) => [k, ids('melody').includes(k) ? w.filter(y => y !== 'crown') : w]).filter(([, w]) => w.length)); return at(i, add(add({ ...s, with: plain }, chords, 'turned'), ids('bass'), 'turned')); }
+    case 'turned': { const plain = Object.fromEntries(Object.entries(s.with || {}).map(([k, w]) => [k, ids('melody').includes(k) ? w.filter(y => y !== 'crown') : w]).filter(([, w]) => w.length)); return at(i, add({ ...s, with: plain }, [...chords, ...ids('bass', 'counter', 'backing')], 'turned')); }
     case 'under': return at(i, add(s, [secondVoice(M).id], 'under'));
     case 'duo': { const with_ = harmonyOf(M).sort((a, b) => b.hits - a.hits)[0].id; return at(i, add(s, rest.filter(k => k !== with_), 'after')); }
     case 'chant': return at(i, add(s, chords, 'after'));
