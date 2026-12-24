@@ -79,9 +79,27 @@ export function again(p, slot, slots, texts, { sentence, story, title, tried = [
   const order = [...slots].sort((a, b) => a.section - b.section), rest = order.filter(s => s !== slot).map(s => { const l = texts.get(s.id) || s.lines.map(x => x.fixed).filter(Boolean); return l.length ? `[${s.id}]\n${l.join('\n')}` : ''; }).filter(Boolean).join('\n\n');
   return `You write the words of a song. One part of it is to be written another way.\n\nWhat the song is about, in the words of the person who makes it: ${sentence || story || 'see the rest of the words'}${story ? `\nThe story: ${story}` : ''}${title ? `\nThe title: ${title}` : ''}\nThe music: ${songOf(p)}.\n\nThe rest of the words, which stays:\n${rest || '(nothing yet)'}\n\nThe part to write is [${slot.id}] ${slot.name}: ${slot.task}\n${tried.length ? `\nWhat was there and is not wanted again, neither its pictures nor its way in:\n${tried.map(l => l.join('\n')).join('\n--\n')}\n` : ''}\n${WAY}\nWrite in the language of the other words.\n\n${RHYTHM}\n\nThe tune of this part:\n${shape(slot)}\n\nAnswer with nothing but the lines of this part, each on a line of its own, in normal spelling:\n[${slot.id}]\n${slot.lines.map(() => '...').join('\n')}\n[END]`;
 }
-/** lines that do not sit well are mended, all of them with one question */
+/** a second reading: what `faults` found, and what a listener would stumble over that no rule finds. One question for all of it */
 export function mending(p, slots, texts, bad, { sentence, story, title }) {
-  return `These are the words of a song${title ? `, "${title}"` : ''}. ${sentence ? `It is about: ${sentence} ` : ''}${story || ''}\n\n${[...slots].sort((a, b) => a.section - b.section).map(s => `[${s.id}]\n${(texts.get(s.id) || []).join('\n')}`).join('\n\n')}\n\nSome lines do not sing well yet. Give each of them other words that say the same thing at that place of the story:\n${bad.map((b, i) => { const s = slots.find(x => x.id === b.id), l = s.lines[b.row]; return `${i + 1}. [${b.id}] "${b.text}": ${b.why.join(', ')}. ${l.n} syllables: ${l.beat.join(' ')}${b.rhyme ? `, rhymes with "${b.rhyme}"` : ''}`; }).join('\n')}\n\n${WAY}\n\n${RHYTHM}\n\nAnswer with nothing but the new lines, numbered as above, in normal spelling:\n${bad.map((_, i) => `${i + 1}. ...`).join('\n')}`;
+  const order = [...slots].sort((a, b) => a.section - b.section).filter(s => texts.get(s.id)), hook = slots.find(s => s.role === 'hook'), sung = [...order.map(s => [s.section, s]), ...order.flatMap(s => s.also.map(i => [i, s]))].sort((a, b) => a[0] - b[0]);
+  return `You are the editor of somebody's song${title ? `, "${title}"` : ''}. ${sentence ? `It is about: ${sentence} ` : ''}${story ? `\nWhat should happen in it: ${story}` : ''}\n\nTHE WORDS, as they are sung from the first section to the last. The number before a line is its number in its part.\n${sung.map(([i, s], k) => `[${s.id}]${sung.findIndex(x => x[1] === s) < k ? ' the same words again' : ''}\n${texts.get(s.id).map((l, r) => `${r + 1}. ${l}`).join('\n')}`).join('\n\n')}\n${bad.length ? `\nWhat does not sing well yet:\n${bad.map(b => `[${b.id}] ${b.row + 1}: ${b.why.join(', ')}${b.rhyme ? ` (rhymes with "${b.rhyme}")` : ''}`).join('\n')}\n` : ''}
+Read it from top to bottom as somebody who hears it once and knows nothing about it. Look for, in this order:
+1. lines that are not true at that point of the story, above all in parts that come back with the same words after something has changed; who or what is meant must be plain at the first hearing, in the first hook too;
+2. the line on which the story turns: does it say enough?
+3. words that are only there for the count or the rhyme ("at all", "too", "back then", a number, a time, a thing that never comes back), and sentences nobody would say like that;
+4. the list above, where there is one.
+Give new words to the lines that need them and to no others: as few as possible, ten at most. What is good stays. A new line keeps the count, the rhythm and the rhyme of its place and says the same step of the story more plainly.${hook && title ? ` The title "${title}" stays where it is.` : ''}
+
+${WAY}
+
+${RHYTHM}
+
+THE TUNES
+${order.map(s => `[${s.id}]\n${shape(s, true)}`).join('\n\n')}
+
+Answer with nothing but the new lines, each on a line of its own, with its part and number in front:
+[PART] number: the new line
+[END]`;
 }
 
 const clean = s => s.replace(/^\s*(?:\d+[.)]\s+|[-*•]\s+)/, '').replace(/^["“](.*)["”]$/, '$1').replace(/\*\*|__/g, '').replace(/\s+([,.!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
@@ -93,7 +111,7 @@ export function readSong(text, slots, finished = false) {
   }); if (finished && now) out.done.add(now.id); return out;
 }
 export function readLines(text, slot) { const r = readSong(/\[/.test(text) ? text : `[${slot.id}]\n${text}`, [slot], true); return r.texts.get(slot.id) || []; }
-export function readMended(text, bad) { const out = new Map(); for (const row of String(text).split('\n')) { const m = /^\s*(\d+)[.)]\s*(.+)$/.exec(row); if (m && bad[+m[1] - 1]) out.set(+m[1] - 1, clean(m[2])); } return out; }
+export function readMended(text, slots) { const out = []; for (const row of String(text).split('\n')) { const m = /^[\s*-]*\[?\s*([A-Z]+(?: [A-Z]+)?(?: \d+)?)\s*\]\s*(?:line\s*)?(\d+)\s*[:.)]\s*(.+)$/i.exec(row), s = m && slots.find(x => x.id === m[1].toUpperCase()), l = s?.lines[+m[2] - 1]; if (l && !l.fixed) out.push({ id: s.id, row: +m[2] - 1, text: clean(m[3]) }); } return out; }
 
 /** what a singer or a listener would stumble over: [{id, row, text, why: [words], rhyme?}] */
 export function faults(p, slots, texts, { sentence = '' } = {}) {
