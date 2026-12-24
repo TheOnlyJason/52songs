@@ -3,9 +3,9 @@ import { lengthOf, same } from '../model.js';
 import { ask, claude } from '../ask.js';
 import { toText } from '../score.js';
 import { best, read } from './cast.js';
-import { plan, recast, secondsOf } from './forms.js';
+import { isVoice, plan, recast, secondsOf, sungAs } from './forms.js';
 import { RESHAPES, arranged, asPlan, reshape } from './again.js';
-import { build, energy, isOwn, left, sourceOf } from './build.js';
+import { build, energy, isOwn, left, sourceOf, voiceIn } from './build.js';
 import { WAYS, waysOf } from './moves.js';
 import { ENDS, HOW, readPlan } from './op.js';
 import { EVENTS, possible } from './events.js';
@@ -34,12 +34,12 @@ export class Panel {
     this.start(p);
   }
   start(p) {
-    this.base = p; this.made = null; this.versions = null; this.event = undefined; this.edited = false; this.on = -1; this.wrong = ''; this.note = ''; this.mode = arranged(p) ? 'song' : 'loop'; this.shape = null; const b = p.tracks.length && p.clips.length ? best(p) : null; this.take = b && [b.from, b.to]; this.form = undefined; this.seconds = undefined; this.again(true);
+    this.base = p; this.made = null; this.versions = null; this.event = undefined; this.voice = undefined; this.edited = false; this.on = -1; this.wrong = ''; this.note = ''; this.mode = arranged(p) ? 'song' : 'loop'; this.shape = null; const b = p.tracks.length && p.clips.length ? best(p) : null; this.take = b && [b.from, b.to]; this.form = undefined; this.seconds = undefined; this.again(true);
   }
   from(take) { if (!take) return; if (this.app.project !== this.base) this.start(this.app.project); this.mode = 'loop'; this.take = [take[0], Math.min(take[1], take[0] + MOST * this.base.bar)]; this.again(); }
   again() {
     this.wrong = ''; this.note = ''; this.on = -1; this.plan = null; const p = this.base;
-    try { if (this.mode === 'song') this.plan = this.shape ? reshape(p, this.shape, this.shape === 'clip' ? this.seconds : undefined) : asPlan(p); else if (this.take) { this.plan = plan(p, { take: this.take, form: this.forms.find(f => f.id === this.form), seconds: this.seconds, extras: this.extras !== false, event: this.event }); this.form = this.plan.form; this.seconds = this.plan.seconds; } else this.wrong = 'There is nothing to build from yet. Make a loop first.'; } catch (e) { this.wrong = e.message; }
+    try { if (this.mode === 'song') this.plan = this.shape ? reshape(p, this.shape, this.shape === 'clip' ? this.seconds : undefined) : asPlan(p); else if (this.take) { this.plan = plan(p, { take: this.take, form: this.forms.find(f => f.id === this.form), seconds: this.seconds, extras: this.extras !== false, event: this.event, voice: this.voice }); this.form = this.plan.form; this.seconds = this.plan.seconds; } else this.wrong = 'There is nothing to build from yet. Make a loop first.'; } catch (e) { this.wrong = e.message; }
     this.draw();
   }
   get result() { if (this.for !== this.plan) { this.for = this.plan; this.out = this.plan && build(this.base, this.plan); this.power = this.out && energy(this.out); } return this.out; }
@@ -57,7 +57,11 @@ export class Panel {
   step(name, value, down, up, key, off = [false, false]) { return el('div.step', { role: 'group', 'aria-label': name }, el('button', { innerHTML: icon('minus'), 'aria-label': `${name}: less`, disabled: off[0], onclick: down, data: { k: `${key}-` } }), el('output', { text: value }), el('button', { innerHTML: icon('plus'), 'aria-label': `${name}: more`, disabled: off[1], onclick: up, data: { k: `${key}+` } })); }
   source() {
     const p = this.base, a = Math.round(this.take[0] / p.bar), n = Math.round((this.take[1] - this.take[0]) / p.bar), total = Math.round(lengthOf(p) / p.bar), go = (x, k) => { this.take = [x * p.bar, (x + k) * p.bar]; this.again(); }, sizes = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32], M = read(p, this.take), who = M.own.filter(t => !isOwn(t.track)).map(t => t.name); this.chips = el('div.chips');
-    return el('section.part', {}, el('h3', { text: 'Build from' }), el('div.line', {}, el('span', { text: 'From bar' }), this.step('First bar', String(a + 1), () => go(a - 1, n), () => go(a + 1, n), 'from', [a < 1, a + n >= total])), el('div.line', {}, el('span', { text: 'Length' }), this.step('Length', plural(n, 'bar'), () => go(a, sizes.filter(s => s < n).at(-1)), () => go(a, sizes.find(s => s > n)), 'len', [n <= 1, !sizes.some(s => s > n && a + s <= total)])), this.chips, el('p.dim', { text: who.length ? `Plays there: ${who.join(', ')}` : 'Nothing plays there' }));
+    return el('section.part', {}, el('h3', { text: 'Build from' }), el('div.line', {}, el('span', { text: 'From bar' }), this.step('First bar', String(a + 1), () => go(a - 1, n), () => go(a + 1, n), 'from', [a < 1, a + n >= total])), el('div.line', {}, el('span', { text: 'Length' }), this.step('Length', plural(n, 'bar'), () => go(a, sizes.filter(s => s < n).at(-1)), () => go(a, sizes.find(s => s > n)), 'len', [n <= 1, !sizes.some(s => s > n && a + s <= total)])), this.chips, el('p.dim', { text: who.length ? `Plays there: ${who.join(', ')}` : 'Nothing plays there' }), this.sung(M));
+  }
+  sung(M) {
+    if (!M.own.some(isVoice)) return null; const now = this.plan?.voice || this.voice || sungAs(this.base, this.take);
+    return el('div.sung', {}, el('div.line', {}, el('span', { text: 'What is sung there is' }), this.pick('What is sung there', [['verse', 'The verse'], ['hook', 'The hook']], now, v => { this.voice = v; this.again(); })), el('p.dim', { text: now === 'verse' ? 'It goes into the verses. The hook has no voice yet: sing one over it when the song is made.' : 'It goes into the hooks. The verses are free for you to sing.' }));
   }
   sources() {
     if (!this.chips?.isConnected) return; const { app } = this, p = this.base, near = t => t && this.take && Math.abs(t[0] - this.take[0]) < 0.01 && Math.abs(t[1] - this.take[1]) < 0.01, fresh = app.project === p, l = [], put = (name, t) => { if (t && t[1] - t[0] >= p.bar - 0.01) { const r = [Math.round(t[0] / p.bar) * p.bar, Math.min(Math.round(t[1] / p.bar), Math.round(t[0] / p.bar) + MOST) * p.bar]; if (!near(r)) l.push([name, r]); } };
@@ -101,7 +105,7 @@ export class Panel {
   state() { if (!this.go?.isConnected) return; const off = this.app.readOnly, plain = this.mode === 'song' && !this.made && this.untouched; this.go.textContent = this.current ? 'Made' : this.made && this.app.project !== this.base ? 'Update the song' : 'Make the song'; this.go.disabled = off || this.current || plain; this.trio.disabled = off; this.hint.textContent = off ? 'This is the original. Switch to My version first.' : this.edited && !this.current ? 'You changed the song since it was made. A new one takes the place of these changes; Undo brings them back.' : plain ? 'Choose a shape or change a section.' : this.made ? '' : 'You can take it back afterwards.'; }
   get untouched() { const a = this.plan, b = asPlan(this.base); return JSON.stringify(a.sections) === JSON.stringify(b.sections); }
   hand(title, versions) {
-    const base = this.base; let take; this.handing = true; try { take = this.app.takes.propose({ tool: 'arrange', title, about: versions[0].project.sections.map(s => s.name).join(', '), versions: versions.map(({ title, note, project }) => { const gone = left(base, project); return { title, note: gone.length ? `${note ? `${note}. ` : ''}Without ${gone.slice(0, 4).join(', ')}` : note, project }; }) }); } finally { this.handing = false; } if (!take) return false;
+    const base = this.base; let take; this.handing = true; try { take = this.app.takes.propose({ tool: 'arrange', title, about: voiceIn(versions[0].project).join('. ') || versions[0].project.sections.map(s => s.name).join(', '), versions: versions.map(({ title, note, project }) => { const gone = left(base, project); return { title, note: gone.length ? `${note ? `${note}. ` : ''}Without ${gone.slice(0, 4).join(', ')}` : note, project }; }) }); } finally { this.handing = false; } if (!take) return false;
     this.base = base; this.versions = versions.length > 1 ? versions : null; this.made = this.app.project; this.plan = this.done = versions[0].plan; this.form = this.plan.form; this.edited = false; return true;
   }
   make() {
@@ -110,7 +114,7 @@ export class Panel {
     app.brain?.learn?.('arrange', { form: this.plan.form, seconds: Math.round(secs) }); this.state(); return true;
   }
   three() {
-    const { app, base } = this, song = this.mode === 'song', versions = song ? threeReshapes(base) : threeShapes(base, { take: this.take, form: this.forms.find(f => f.id === this.form), extras: this.extras !== false, guide: guideForm(app.brain?.guide) });
+    const { app, base } = this, song = this.mode === 'song', versions = song ? threeReshapes(base) : threeShapes(base, { take: this.take, form: this.forms.find(f => f.id === this.form), extras: this.extras !== false, guide: guideForm(app.brain?.guide), voice: this.voice });
     if (!this.hand(`Arranger: three ${song ? 'versions' : 'shapes'} to compare`, versions)) return; if (song) this.shape = 'short'; this.draw(); if (!app.player.playing) app.do.song.to(0, true);
   }
   takesOn(i) {
