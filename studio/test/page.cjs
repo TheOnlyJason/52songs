@@ -21,6 +21,7 @@ async function open({ width = 1200, height = 800, path: p = 'index.html', touch 
   if (!stops) await ctx.addInitScript(() => { delete OfflineAudioContext.prototype.suspend; });
   const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(5000 * SLACK);
   page.on('pageerror', e => errors.push(`error: ${e.message}`)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_(TUNNEL|NAME|INTERNET|CONNECTION)/.test(m.text() + (m.location().url || ''))) errors.push(`console: ${m.text().slice(0, 300)} ${m.location().url || ''}`); });
+  if (touch && width < 700 && height > 500) for (const press of ['tap', 'click']) { const real = page[press].bind(page); page[press] = async (sel, ...more) => { if (/^#rail /.test(sel) && !await page.isVisible('#rail')) { await real('#tools'); await page.waitForTimeout(180); } const r = await real(sel, ...more); return r; }; }   // on an upright phone the tools are a sheet: whoever wants one opens it first
   await page.goto(url + p);
   return { page, errors, url, browser, close: async () => { await browser.close(); srv.close(); } };
 }
