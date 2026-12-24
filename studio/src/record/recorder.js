@@ -4,7 +4,7 @@
 import * as M from '../model.js';
 import { choose, judge } from './judge.js';
 import { leak, marksAt, roundTrip, sides } from './timing.js';
-import { settings } from './mic.js';
+import { ear, settings } from './mic.js';
 import { Metro } from './metro.js';
 import { Draft } from './draft.js';
 
