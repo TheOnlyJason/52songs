@@ -109,6 +109,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | file | what it does |
 |---|---|
 | `theory.js` | keys, note names, bar:beat, grids |
+| `maker.js` | who wrote a tune: `by` of a loop is `me`, `studio like123` or `claude like123` (the number: its notes as they were written, so a change shows). `credited(before, after, who)` signs every new or changed tune in `app.edit` (option `by`, else the person) and `takes.propose` (by its tool); a tune that is still half the old one keeps its writer. `makerOf(loop)`, `makersOf(p, track)`, `voicesIn(p, from, to)`: who sings there |
 | `model.js` | undo history and every edit as a pure function `(project, ...) -> project`; packing; the list of changes in words |
 | `bend.js` | the pitch line of a note; pure |
 | `times.js` | time effects: stutter, tape stop, scratch, gate ...; pure |

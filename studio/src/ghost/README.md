@@ -28,7 +28,7 @@ All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chan
 - `context.js` works in pitches as heard and beats of the loop; bars are the song's bars, so a loop that begins inside one has a first bar that is not whole, and `at` can lie before 0 in an empty one.
 
 ## Next
-One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Other shows another; in the song Esc does so, too, from the notes it leads back to the song; the cross hides it until there is something new.
+One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Other shows another; in the song Esc does so, too, from the notes it leads back to the song; the cross hides it until there is something new. On an upright phone the word Next does the step, or shows the line when it is folded up; it never hides it.
 
 - Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, chords of its own for the verse where they repeat the hook's, chords in the bridge that the hook does not have, a second voice in the hooks, a new highest note and two almost empty bars for the last hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
 - A step is `{id, text, ways, make(way) -> {project, title, name, note, from, to} | null}`; `from` to `to` is what the preview repeats. Steps that act on the page have `run()`.
@@ -103,6 +103,8 @@ How the set of five came about, always old against new for the same song, three 
 A tune by Claude got 7.1 and 7.3 where the tunes of the page got 5.8 and 5.6: worth asking for. Its button stands before "More like this".
 
 While the tunes are open the song can change by itself (an answer of Claude's, a loop that was fitted, another device). `renewed()` then puts the chosen tune over the song as it is now and gives it back to the player; where the chords under the hook are others, five new tunes are made for them; where the hook is gone, the page closes and says so.
+
+A sung or recorded voice is the tune of its section: with one in any hook, Next offers no five tunes (`hookOf().voice`).
 
 ## What the person set on a note
 

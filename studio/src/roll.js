@@ -4,7 +4,7 @@ import { chordAt } from './brain/harmony.js';
 import { pulled, roll } from './rack/detail.js';
 import { kindOf } from './rack/groove.js';
 import { sounding } from './score.js';
-import { barBeat, gridBeats, inKey, isBlack, noteName, snapDown, snapTo, stepInKey } from './theory.js';
+import { barBeat, belongs, gridBeats, inKey, isBlack, noteName, snapDown, snapTo, stepInKey } from './theory.js';
 
 const HIGH = 108, LOW = 21, RULER = 24, FULL = 1.6, INK = '#161d22', GO = '#f59d4c', signed = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`, many = (k, one) => `${+k.toFixed(2)} ${one}${+k.toFixed(2) === 1 ? '' : 's'}`;
 
@@ -77,7 +77,7 @@ export class Roll extends View {
     if (drums) { const by = n.n - this.composed(o, n); if (Math.abs(by) > 0.4 && w > 20 && M.tunable(track, n)) this.text(g, signed(Math.round(by)), X + 4, y + h / 2 + 1, w - 5); return; }
     if (h >= 10 && !n.s) this.text(g, n.w ? n.w.replace(/-$/, '') : noteName(n.n + shift, this.app.key), X + 4, y + h / 2 + 0.5, w - 6);
     if (w > 16) { g.fillStyle = '#141b2055'; g.fillRect(X + w - 4, y + 4, 1.5, h - 6); }
-    if (!inKey(n.n + shift, this.app.key)) { g.save(); g.beginPath(); g.rect(X + 1, y + 1, w - 2, h - 1); g.clip(); g.strokeStyle = '#141b2070'; g.lineWidth = 2; g.beginPath(); for (let k = X + Math.max(w - 26, 0); k < X + w + h; k += 6) { g.moveTo(k, y + h + 1); g.lineTo(k + h, y); } g.stroke(); g.restore(); }
+    if (!belongs(n.n + shift, this.app.key)) { g.save(); g.beginPath(); g.rect(X + 1, y + 1, w - 2, h - 1); g.clip(); g.strokeStyle = '#141b2070'; g.lineWidth = 2; g.beginPath(); for (let k = X + Math.max(w - 26, 0); k < X + w + h; k += 6) { g.moveTo(k, y + h + 1); g.lineTo(k + h, y); } g.stroke(); g.restore(); }
   }
   /** the pitch a drum hit had in the song as composed; in a loop of its own, that of the loop its block played there. A new hit: its own, where the song has this sound at this pitch somewhere, or 60, the sound as it is */
   composed(o, n) {
@@ -163,7 +163,7 @@ export class Roll extends View {
     const d = { kind: 'move', which, dt: 0, dr: 0, copy: p.copy, up: { n: n => n.n }, at: n => ({ row: o.drums ? this.rowOf(o, n) + d.dr : this.rowOf(o, { n: d.up.n(n) }), t: n.t + d.dt, l: n.l }), move: m => {
       d.dt = M.round(Math.max(Math.min(snap(m.beat - p.beat, m.free), right), left)); const dr = Math.min(Math.max(Math.floor(m.row) - Math.floor(p.row), -top), this.rows - 1 - low), was = d.up.n(n0), copy = m.copy; if (copy !== d.copy) { d.copy = copy; this.redraw(); }
       if (dr !== d.dr) { d.dr = dr; d.up = climb(dr); if (o.drums) { const like = q.notes.find(n => this.rowOf(o, n) === row0 + dr) || { x: o.t.voices.findIndex(v => (v.row ?? 0) === row0 + dr), l: 0.5, n: 60 }; this.hear({ ...like, t: n0.t }); } else if (d.up.n(n0) !== was) this.hear({ ...n0, n: d.up.n(n0) }); this.lit = row0 + dr; this.redraw(); }
-      const n = d.up.n(n0), by = M.round(n - n0.n); d.text = `${o.drums ? o.t.rows[row0 + dr] : noteName(n + o.shift, key)}${!o.drums && by ? ` (${signed(by)})` : ''}${o.drums || inKey(n + o.shift, key) ? '' : `, not in ${app.project.key}`}, ${barBeat(base + n0.t + d.dt, app.project)}${d.copy ? ', copy' : ''}`;
+      const n = d.up.n(n0), by = M.round(n - n0.n); d.text = `${o.drums ? o.t.rows[row0 + dr] : noteName(n + o.shift, key)}${!o.drums && by ? ` (${signed(by)})` : ''}${o.drums || belongs(n + o.shift, key) ? '' : `, not in ${app.project.key}`}, ${barBeat(base + n0.t + d.dt, app.project)}${d.copy ? ', copy' : ''}`;
     }, end: () => {
       if (!d.dt && !d.dr) return; let made = which; const { dt, dr, up, copy } = d;
       app.edit(copy ? 'copy notes' : own.length > 1 ? 'move notes' : 'move note', r => { let u = r, w = which; if (copy) { const [v, m] = M.duplicateNotes(r, q.id, which, dt); u = v; w = made = new Set(m); } else u = M.moveNotes(r, q.id, which, dt, 0); return !dr ? u : o.drums ? M.rowNotes(u, q.id, w, dr) : M.pitchNotes(u, q.id, w, v => up.n({ n: v })); }); if (copy) app.set({ notes: new Set(made) });

@@ -1,5 +1,6 @@
 // The state every part of the page shares: which song, what is selected, how the grid is set; and the way to change it.
 import { MOST, Model, follow, index, lengthOf, told } from './model.js';
+import { credited } from './maker.js';
 import { Player } from './player.js';
 import { parseKey } from './theory.js';
 
@@ -64,7 +65,7 @@ export class App {
     const go = t => follow(a, b, [t, t + 0.01])?.[0] ?? Math.min(t, lengthOf(b)); if (!this.state.mode || this.state.mode === 'song') { v.home = go(v.home); if (!v.playing) { v.rest = go(v.rest); v.tell('seek'); } }
   }
   /** one undoable edit; label is what Undo will name */
-  edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return q; this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
+  edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return !q || q === p || opts?.take || opts?.whole ? q : credited(p, q, opts?.by || 'me'); this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
   undo() { const left = this.model.project, l = this.back('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }
   redo() { const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
   /** undo or redo; blocks and notes that had been deleted come back selected */

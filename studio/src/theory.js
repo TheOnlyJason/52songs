@@ -17,6 +17,8 @@ export function parseKey(text) {
 }
 export const noteName = (n, key) => { const r = Math.round(n); return (key && key.flats ? FLAT : SHARP)[mod(r, 12)] + (Math.floor(r / 12) - 1); };
 export const inKey = (n, key) => key.pcs.has(mod(Math.round(n), 12));
+/** inKey, and in minor the note a half step under the key note, too: it leads home, and the major chord on the fifth step needs it */
+export const belongs = (n, key) => inKey(n, key) || /\bminor$/i.test(key.name || '') && mod(Math.round(n) - key.tonic, 12) === 11;
 export const isBlack = n => [1, 3, 6, 8, 10].includes(mod(Math.round(n), 12));
 
 /** `steps` scale steps up or down: always ends in the key, also from a note outside it (its first step goes to the next note of the key) */
