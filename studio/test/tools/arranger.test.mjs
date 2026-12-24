@@ -240,3 +240,21 @@ test('the curve of a group goes with its bars, and stays out of a song made from
   const { makeGroup } = await import('../../src/mixer/groups.js'), { setLine } = await import('../../src/mixer/lines.js'), { threeReshapes } = await import('../../src/arrange/three.js'), { p } = await sungOver('pop', true); const end = p.sections.at(-1); let [q, g] = makeGroup(p, ['drums', 'bass'], 'Rhythm'); q = M.prepare(setLine(q, g, [[end.t, 1], [end.t + end.len, 0]]));
   const long = threeReshapes(q)[2].project, last = long.sections.at(-1), vol = long.groups[0].lines.vol, at = b => vol.findLast(e => e[0] <= b + 1e-3)?.[1] ?? vol[0][1]; assert.ok(at(last.t - 1) > 0.99, 'silent before the outro'); assert.ok(vol.at(-1)[1] < 0.02);
 });
+test('a song made from a loop with words sings whole lines or none', async () => {
+  const { styleOf, build: starter } = await import('../../src/rack/styles.js'), { hookOf } = await import('../../src/ghost/hooks.js'), { nextSteps } = await import('../../src/ghost/next.js'), { lay } = await import('../../src/words/fit.js'), { linesOf } = await import('../../src/score.js'), texts = ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song'];
+  for (const [style, turn] of [['trap', 0], ['pop', 1], ['rnb', 0], ['afro', 0], ['house', 1]]) {
+    let p = M.prepare(starter({ style: styleOf(style).id, turn, week: 'oaaaaaaa' })), n = 0; const { track } = hookOf(p), all = () => linesOf(p, 0, Infinity, { track, tune: true }); for (const l of all()) { const now = all().find(x => Math.abs(x.from - l.from) < 1e-3); if (now && !now.text) p = M.prepare(lay(p, now, texts[n++ % 4]).project); }
+    const own = new Set(linesOf(p).map(l => l.text)); for (const way of [0, 1, 2]) { const q = M.prepare(nextSteps(p, {}).find(x => x.id === 'song').make(way).project), sung = linesOf(q); assert.ok(sung.length > 3); assert.deepEqual(sung.filter(l => !own.has(l.text)).map(l => l.text), [], `${style} ${turn}, way ${way}`); }
+  }
+});
+test('hits keep their side in a song made from a loop, and a curve that goes is named', async () => {
+  const { styleOf, build: starter } = await import('../../src/rack/styles.js'), { sounding } = await import('../../src/score.js'), { setLine } = await import('../../src/mixer/lines.js'), { left } = await import('../../src/arrange/build.js');
+  let p = M.prepare(starter({ style: styleOf('trap').id, week: 'oaaaaaaa' })); for (const q of p.patterns.filter(q => q.track === 'drums')) p = M.sideNotes(p, q.id, q.notes.filter(m => (m.x || 0) === 2).map(m => m.i), 0.6); p = M.prepare(setLine(p, 'bass', [[24, 1], [32, 0]]));
+  const b = best(p), q = M.prepare(build(p, plan(p, { take: [b.from, b.to], form: 'pop' }))), hats = sounding(q, 'drums').filter(h => (h.m.x || 0) === 2); assert.ok(hats.length > 100 && hats.every(h => h.m.p)); assert.ok(left(p, q).some(x => /^the volume curve of /.test(x)), left(p, q).join());
+});
+test('a voice somebody sang stays when the song gets shorter, and what does go is named to Claude', async () => {
+  const { left } = await import('../../src/arrange/build.js'), { reshape } = await import('../../src/arrange/again.js');
+  for (const name of ['Verse 2', 'Bridge', 'Intro']) { const s = one.sections.find(k => k.name.startsWith(name)); if (!s) continue; let p; [p] = M.addAudio(one, { src: 'own:abc', dur: 10, channels: 1, name: 'My voice', t: s.t + 1 }); p = M.prepare(p); const id = p.tracks.at(-1).id, role = p.tracks.at(-1).role; assert.ok(['vocal', 'backing', 'lead'].includes(role), role);
+    for (const shape of ['short', 'first', 'long']) { const q = M.prepare(build(p, reshape(p, shape))); assert.ok(M.index(q).lanes.get(id)?.length, `${name}, ${shape}`); assert.ok(!left(p, q).includes('My voice')); }
+    const r = apply(p, [{ op: 'arrange', from: '1-4', form: 'pop' }]); assert.equal(r.failed.length, 0); if (!M.index(r.project).lanes.get(id)?.length) assert.match(JSON.stringify(r.done ?? r), /No longer in it: [^"]*My voice/); }
+});

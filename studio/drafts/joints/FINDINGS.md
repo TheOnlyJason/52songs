@@ -48,20 +48,6 @@ silence or a wrong sound; clip
 
 **Repair.** In phrases(), begin a new line at br when the loop has any, or take the lines from linesOf in score.js. Tried in a copy: 19, 13 and 46 all become 0, and the 14 clip tests pass.
 
-### words-7: The tune under a sung take is silenced once and for good: it plays on where the take is copied to, and stays silent when the take is deleted.
-
-silence or a wrong sound; arrange
-
-**The person.** Sings Chorus 1 and presses "Put it in every Chorus": in Chorus 2 and 3 the synth plays the same tune loudly under the voice. Or deletes the take with the Delete key: Chorus 1 has neither a voice nor a tune.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p17.cjs (picture p17-deleted.png)
-
-**Seen.** Rendered and measured: "Chorus 1: voice -12 dB, synth -120 dB | Chorus 2: voice -12 dB, synth -16 dB | Chorus 3: voice -12 dB, synth -15 dB". After Delete the page says "1 block deleted Undo", and "Chorus 1 now: Melody: silent block, Recording 1: nothing".
-
-**Cause.** sing/screen.js:65 with record/recorder.js:66 (hushed) mutes the blocks of the tune in the bars that were sung, once. arrange/build.js:131 (everywhere) copies only the recording, and actions.js:53 (remove) only takes the recorded block away.
-
-**Settled for "Put it in every ..."** (`everywhere` in arrange/build.js, a test in arranger.test.mjs). Open: in actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
-
 ### words-8: A clip of a hook that the person has sung has no words.
 
 a dead end or a wrong promise; clip
@@ -131,20 +117,6 @@ a dead end or a wrong promise; clip
 **Cause.** clip/panel.js:40-42 (fresh) keeps the stretch in beats and only checks that a section with that name still exists. The repeated part and the playhead go along with follow() in model.js; the clip does not use it.
 
 **Repair.** In fresh(), move the stretch with follow(the project before, the project now, [from, to]); when that gives null, choose again. Checked in Node (ad1.mjs): follow() gives bars 41-48 and 21-28, which is where Chorus 1 is.
-
-### words-14: A song built from a loop with words sings torn lines.
-
-looks or reads wrong; arrange
-
-**The person.** Writes four lines on the loop and builds the song. In Chorus 1 the last line stands as two, "I hear the same" and "old song", in Words. In R&B the outro sings "I left the light" and stops.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p13.cjs dnb, and the same with rnb. Counts in Node: i2.mjs.
-
-**Seen.** dnb, Chorus 1: [...,"and every single night","I hear the same","old song"]. rnb, Outro: ["I left the light","DUM"]. i2: "45 of 144 built songs sing torn lines".
-
-**Cause.** The Arranger gives the changed last bar of a doubled hook a block of its own, in the middle of the sung line (arrange/build.js), and score.js:204 never lets a line go over the edge of a block. The outro plays the first bar of the loop with its words (arrange/forms.js:81).
-
-**Repair.** Not tried: when a changed bar lies inside a sung line, let the new loop begin where that line begins (br); in intro and outro leave the words out unless whole lines fit.
 
 ### words: held
 
@@ -228,20 +200,6 @@ silence or a wrong sound; split
 **Cause.** split/place.js:7: ROW = ['vol','tr','pan','strip','rack','duck','lines'] lacks 'send', 'group' and 'moves'.
 
 **Repair.** Add 'send', 'group' and 'moves' to ROW. Tried on a copy: all parts have them.
-
-### format-11: "Make it a song" drops the volume and knob curves of instruments without saying so, and puts hits back to the middle where it rebuilds bars.
-
-loses or changes work; arrange
-
-**The person.** In the loop the bass fades, a filter on the pad opens over eight bars, and the hats stand to the right. In the song made from it both curves are gone, and the hats are in the middle in intro, bridge and outro but to the right in the verses. Nothing is named, although arrange/README.md says that what is left out is named in the panel.
-
-**Shown by.** node format/s_arrange.mjs
-
-**Seen.** "the same curve on one instrument: undefined | named in what is left out: []"; "knob curve on the pad after Make it a song: undefined left out, in words: []"; "hats of the loop that stand to the right: 94 of 94 ... Intro: 0 of 44 ... Verse 1: 126 of 126 ... Bridge: 0 of 31 ... Outro: 0 of 24".
-
-**Cause.** arrange/build.js:111-113 throws `lines` away unless every section is carried over; left() (136-139) names only instruments, recordings and time effects. arrange/cast.js:66 and arrange/build.js:86 copy notes without p.
-
-**Repair.** left() also names the curves that went ("the volume curve of Bass"). Add ...(m.p ? { p: m.p } : {}) in cast.js:66 and build.js:86. The second was tried on a copy: 44 of 44, 31 of 31, 24 of 24.
 
 ### format: held
 
@@ -361,20 +319,6 @@ loses or changes work; ops.js in studio/src (belongs to chat)
 **Cause.** src/ops.js:198 melodic() calls everything that is not a note instrument "hits", recordings too. ops.js:208 write() takes a recording without a word.
 
 **Repair.** melodic() names recordings as recordings and points to Pitch and time; write() refuses tracks of kind audio. Tried on a copy: the recording stays whole and Claude reads why.
-
-### claude-7: When Claude rearranges or shortens a song, a recorded voice can drop out of it completely, and nobody is told.
-
-loses or changes work; arrange
-
-**The person.** Has sung over Verse 2 and says "make it shorter" or "make a song from the first four bars". The new song has no trace of the voice; answer, card and bar do not mention it.
-
-**Shown by.** node claude/left2.mjs ; in the page: slot.sh node claude/voice.cjs (second part)
-
-**Seen.** "week 1, sung over Verse 2, \"short\": blocks of My voice 0; the Arranger would name: [\"My voice\"]; the answer names it: false". In the page: "blocks of My voice in the song: 0", card "Arranged: Intro, Verse 1, ... Outro (2:26)".
-
-**Cause.** src/arrange/op.js:34 does not ask left() (arrange/build.js:136), with which the Arranger's panel and its takes name what a new song leaves out, as its README promises.
-
-**Repair.** Add left(p, q) to the text of the operation ("No longer in it: My voice"). Tried on a copy: Claude and the card both have it.
 
 ### claude-8: In songs begun with a style an instrument is called "Answer", so sentences about Claude's answer delete, mute or solo it.
 
