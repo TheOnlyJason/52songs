@@ -7,7 +7,7 @@ const SHORT = {
   group: 'group {name, tracks?, db?}: instruments under one fader. Its name stands for them everywhere.', fade: 'fade {tracks (or "mix"), from: bar, to: bar, start: 0..150, end: 0..150, stay?: true}: the volume glides, in per cent of the usual one. A fade out: end 0, stay true.',
   slide: 'slide {track, bars, kind: next | join | scoop | fall | bend | vibrato | straight, by?: semitones}: pitch slides within notes; join is how an 808 glides.',
   time_effect: 'time_effect {kind: stutter | roll | half_speed | tape_stop | backwards | scratch | gate | pump | silence | none, bars, tracks?, last?: counts}: changes the sound that is played there, no notes.',
-  arrange: 'arrange {shape: short (verses and bridge cut down, one chorus less) | long | first (hook in place of the intro) | clip, seconds?}: another shape for the whole song; to end it on a certain section, cut by hand instead. Give it first and alone.', duck: 'duck {tracks, by: "Drums: Kick", db, ms}: they step back at every hit. db 0 ends it.',
+  arrange: 'arrange {shape: short (verses and bridge cut down, one chorus less) | long | first (hook in place of the intro) | clip, seconds?}: another shape for the whole song; to end it on a certain section, cut by hand instead. Give it first and alone.', duck: 'duck {tracks, by: "Drums: Kick", db, ms}: they step back at every hit of that one drum: for a pump name the kick, never all drums. db 0 ends it.',
   own_channel: 'own_channel {drum}: makes one drum ("Drums: Kick") an instrument of its own.', colour: 'colour {tracks, to}: on the page only.', words: 'words {bars, text, track?}: new words on the notes that are sung there, in syl-la-bles.',
 };
 const TOPICS = {

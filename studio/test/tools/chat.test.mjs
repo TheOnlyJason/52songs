@@ -33,7 +33,7 @@ test('"this" is the selected notes, else the blocks, the marked part, the sectio
   const a = aim(one, { ...all, notes: [q.notes[0].i, q.notes[1].i] }); assert.equal(a.kind, 'notes'); assert.match(a.label, /^2 notes of Lead vocal, bar/); assert.deepEqual(a.tracks, ['vocal']); assert.equal(aim(one, all).kind, 'blocks'); assert.equal(aim(one, { ...all, sel: [] }).kind, 'marked'); assert.match(aim(one, { spot: 300 }).label, /Chorus 1|Chorus 2|Pre-Chorus 2/); assert.equal(aim(one, { spot: 0 }).kind, 'song');
   assert.match(aim(one, { ...all, about: { section: 4 } }).label, /^Verse 2, bars 52–67$/); assert.equal(aim(one, { ...all, about: { track: 'bass' } }).kind, 'track'); assert.equal(aim(one, { ...all, about: { song: true } }).kind, 'song');
 });
-test('the instructions explain every operation there is', () => { const s = standing(); for (const k of Object.keys(OPS)) assert.ok(HELP[k] && s.includes(`- ${k} {`), k); assert.ok(s.length < 10700); assert.ok(standing({ full: new Set(), corrects: false }).length < 9900); });
+test('the instructions explain every operation there is', () => { const s = standing(); for (const k of Object.keys(OPS)) assert.ok(HELP[k] && s.includes(`- ${k} {`), k); assert.ok(s.length < 11300); assert.ok(standing({ full: new Set(), corrects: false }).length < 10500); });
 test('the last turn holds the place that was named, and what cannot be done now', () => {
   const { text, spans } = situation(one, { words: 'less drums in verse 2', aim: aim(one, {}), locked: 'The person looks at the original.' }); assert.ok(text.trim().endsWith('less drums in verse 2')); assert.deepEqual(spans, [[one.sections[4].t, one.sections[4].t + one.sections[4].len]]); assert.match(text, /looks at the original/); assert.match(text, /52,60: Kick/);
 });
@@ -129,4 +129,11 @@ test('a drum row without a sound of its own is refused, not played by its neighb
   const { build } = await import('../../src/rack/styles.js'), F = await import('../../src/arrange/forms.js'), B = await import('../../src/arrange/build.js'), loop = M.prepare(build({ style: 'trap', week: 'oabcdef12' })), song = JSON.parse(JSON.stringify(B.build(loop, F.plan(loop, { take: [0, loop.length] })))), t = song.tracks.find(t => t.name === 'Transitions');
   assert.equal(t.voices.at(-1).row, t.rows.indexOf('Riser')); const mute = t.voices.length - 1; t.voices.pop(); for (const p of song.patterns) if (p.track === t.id) p.notes = p.notes.filter(n => (n.x || 0) !== mute);
   const r = apply(M.prepare(song), [{ op: 'write', track: 'Transitions', notes: '27: Riser at 1' }]); assert.equal(r.done.length, 0); assert.match(r.failed[0].why, /Riser in Transitions has no sound yet\. There are Reverse cymbal, Crash, Falling noise/);
+});
+
+test('a place that is not there means the only one of its kind; lines that are sung less often are named', async () => {
+  const { meant } = await import('../../src/chat/digest.js'), { build } = await import('../../src/rack/styles.js'), F = await import('../../src/arrange/forms.js'), B = await import('../../src/arrange/build.js'), loop = M.prepare(build({ style: 'folk', week: 'oabcdef12' })), folk = B.build(loop, F.plan(loop, { take: [0, loop.length] })), verses = folk.sections.filter(s => /^Verse/.test(s.name));
+  if (verses.length === 1) assert.deepEqual(meant(folk, 'make the second verse sadder').map(i => folk.sections[i].name), [verses[0].name]);
+  const hooks = one.sections.filter(s => /^Chorus/.test(s.name)); assert.ok(hooks.length > 1); assert.deepEqual(meant(one, 'the third verse'), []);
+  const t = new Turn(one, {}), r = await t.tools().find(x => x.name === 'change').execute({ title: 'x', ops: [{ op: 'remove_section', section: hooks[1].name }] }, {}); assert.match(r, /Sung less often than before: "/);
 });
