@@ -113,44 +113,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Cause: export/leftout.js `mixerOnly` knows only mixer settings, and main.js:188 adds only time effects. sounds/plain.js replaces own, recorded and studio sounds without telling. export/midi.js:70 measures each row against its own level after the row volume, which cancels it.
 - Repair: In leftout.js add a line for each track of recordings ("a file of its own in the folder recordings") and, for the script, for each instrument that `plain()` changes ("plays with a similar sound of Sonic Pi"). In midi.js divide the usual level by `t.voices[x].vol ?? 1`, so that the row volume reaches the notes.
 
-## rack
-
-### files-9: A drum loop on a kit row falls out of time after a tempo change, as soon as its row volume is touched
-
-**wrong sound**. The loop runs with the beat, also after the tempo was changed. Then the person turns the row up or down in the Channel Rack, and from that moment the loop drifts away from the drums.
-
-- Steps: 1. Song at 90 BPM, put a loop from the Sound Finder on a new row of the drum kit. 2. Row volume 50 %. 3. Tempo 120. 4. Row volume 80 %, or back to 100 %.
-- Seen: t4.mjs, length of the loop: 10.667 s at 90 BPM (right), 8.000 s after the change to 120 (right), 10.667 s again after step 4, where 8.000 s is right.
-- Cause: model.js:71 `retimed` corrects the speed in `v.layers`, but not in `v.raw`, the copy without the row's settings that rack/steps.js `dressed()` starts from. The next turn of the knob brings the old speed back.
-- Repair: In `retimed` treat `raw` like `layers` when the voice has one, as sounds/shape.js `lasting()` already does. One line, and a test with volume, tempo, volume.
-
-### keys-3: With the pads open in the Channel Rack, Live Jam and Play do not hear the computer's keys
-
-**broken**. You tried the pads, then start a jam. You play on the letters shown on the keys and hear drums. The band goes on saying "Play something that goes round. The band listens." The first Esc closes the pads behind the stage, not the jam. In the panel Play the keys also show letters, and those hit the drums too.
-
-- Steps: New song, "Pads" in the Channel Rack, Jam, "Start a jam", play Q W E N B X D J, then Esc. Or: pads open, open Play, choose the bass, press A S D F G, then R ("Record notes").
-- Seen: jampads.cjs: 8 letters, 0 notes heard by the band, 6 drum hits. The digit 5 and P, which the pads do not use, were heard. Esc closed the pads and the jam stayed. After that the letters arrived. padsplay.cjs: 5 letters gave 0 bass notes and 5 drum hits, R gave a sixth hit and no recording, while "Computer keys" was switched on. Scripts in (reviewer's scratch) keys.
-- Cause: rack/pads.js:69 only checks `#dialog`, not the stage of Live Jam. Its listener (line 22) was put on window before that of jam/stage.js:29 and ends with stopImmediatePropagation. That the pads win over other shortcuts is intended (rack/README.md), but nothing closes them when Play or a jam opens.
-- Repair: rack/pads.js:69: `document.querySelector('dialog[open]')` instead of `document.querySelector('#dialog').open`. In the copy the band heard 8 of 8 and Esc left the jam. For Play: close the pads when `app.state.tool` becomes 'play' (not tried).
-
-### layout-7: With the pads open, the row a tap goes into is out of sight
-
-**confusing**. One taps a beat and does not see it appear in the grid. At 125 % zoom not a single row of steps is visible while the pads are open.
-
-- Steps: Own song (Trap), Rack, Pads, then tap A, S, D, F, G on the keyboard or the pads one after the other.
-- Seen: s25.cjs, how much of the tapped drum's row can be seen: 1366x768: Open hat 6 %, Rim 0 %. 1280x720: Hat, Open hat and Rim 0 %. 1100x700: the same, Clap 24 %. 1093x614 and 1024x576: 0 % for all five. With a change open it is less still.
-- Cause: studio/src/rack/pads.js:43 chooses the row, but the list only scrolls when rack.seek is set (studio/src/rack/index.js:244). In low windows the tool row in two lines and the pads leave 12 to 16 px for the list.
-- Repair: Set this.rack.seek = true before choose() when the row changes. Tried in fix7.cjs: all rows in sight at 1366x768, 1280x720 and 1100x700, except Kick with a change open (66 % and 37 % at the two smaller sizes). For lower windows, hide the second line of tools while the pads are open, or give the lower panel more height as for the Start panel (usual() in main.js:168). That second part was not tried.
-
-### layout-10: Channel Rack: the arrow to the next bars runs away when the section changes
-
-**small**. Clicking through a song with the arrow, suddenly 32 steps stand there instead of 16, because the arrow has moved and the click hit another button.
-
-- Steps: Week 1, 1366x768, Rack at the Intro: click "The next bars" again and again at the same place.
-- Seen: s14b.cjs: ten presses arrive, the eleventh hits "32" and switches the view. From Pre-Chorus 1 the ninth hits "Turn the pages while it plays". s14.cjs: the arrow stands at x 323 in the Intro and at 226 in Verse 1; at 1366 px the tool row also shrinks from 68 to 35 px, so the steps jump up.
-- Cause: studio/src/rack/style.css:1: the button with the section's name (.part) is as wide as the name, and the arrows stand behind it.
-- Repair: Give .rack .part a fixed width (about 170 px, on a phone about 100 px). Not tried.
-
 ## recording
 
 ### recordings-3: The panel Recording lists a sound that this very song plays under 'Not in this song', with Delete
