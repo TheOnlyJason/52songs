@@ -18,7 +18,7 @@ export async function renderSong(project, { onProgress = () => {}, onSlow = () =
   const { buf, from } = await offline(project, c, secs, { signal, onProgress, stop }); return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round(from * RATE));
 }
 async function offline(project, c, secs, { outs = 2, make = Session, signal, onProgress, stop }) {
-  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), engine = await engineIn(ctx, { outs }); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
+  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), engine = await engineIn(ctx, { outs }), end = new AudioWorkletNode(ctx, 'studio-end'); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
   const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
   /** resolves when the engine has read everything sent so far: Safari would otherwise go on with the time first and read it half a second of the song later */
   const heard = () => engine.sc.callExport('heard').catch(() => {});
@@ -27,7 +27,7 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
     if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
     from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from, make); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
   });
-  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); stop(); if (failed) throw failed; return { buf, from };
+  loading(0); const buf = await ctx.startRendering(); end.port.postMessage(1); engine.shutdown().catch(() => {}); stop(); if (failed) throw failed; return { buf, from };
 }
 
 class Apart extends Session {

@@ -1,0 +1,17 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "listen",
+    "input": {
+     "bars": "Chorus 1",
+     "against": "Verse 1"
+    }
+   }
+  ]
+ },
+ {
+  "text": "Yes: the main reason is that the Melody's fader is turned down by 9.1 dB, and in Chorus 1 it measures 12.9 dB under everything else in the range where a tune has to come through, when it should be level with it or a little above. On top of that the Electric piano and Clean guitar are both turned up by 5.1 dB, which makes the piano the loudest instrument in the hook. They also play in much the same register as the tune (the guitar's Db5 and C5 in bars 15, 17 and 19 sit right among the melody's notes), so they cover it; I would bring the Melody up and those two down, and I have not changed anything yet.\nNext: Bring the melody forward | Only fix it in the choruses | Turn down just the piano and guitar"
+ }
+]

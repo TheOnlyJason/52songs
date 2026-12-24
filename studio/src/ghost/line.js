@@ -69,7 +69,8 @@ export class Next {
   }
   // after a whole song was built, its hook is what the person wants to see and hear first
   land() {
-    const { app } = this, p = app.project, hook = p.sections.find(s => s.hook) || p.sections[0], x = app.index; this.ghost.show(null); const clip = ['vocal', 'lead'].flatMap(r => p.tracks.filter(t => t.role === r)).concat(p.tracks).flatMap(t => x.lanes.get(t.id)).find(c => c.t >= hook.t - 0.01 && c.t < hook.t + hook.len); if (clip) app.select([clip.id]); if (!app.player.playing) app.player.seek(hook.t); app.views.song?.zoomTo?.(0, lengthOf(p));
+    const { app } = this, p = app.project, hook = p.sections.find(s => s.hook) || p.sections[0], x = app.index; this.ghost.show(null); const clip = ['vocal', 'lead'].flatMap(r => p.tracks.filter(t => t.role === r)).concat(p.tracks).flatMap(t => x.lanes.get(t.id)).find(c => c.t >= hook.t - 0.01 && c.t < hook.t + hook.len); if (clip) app.select([], clip.id);   // its notes are open, but nobody has selected it: Claude takes what is selected for what is meant
+    if (!app.player.playing) app.player.seek(hook.t); app.views.song?.zoomTo?.(0, lengthOf(p));
   }
   onward() { this.rest(200); this.now(); this.follow.show(this.step); for (const v of [this.app.views.song, this.app.views.notes]) v.redraw?.(); announce(this.step?.ripple ? `Next: ${this.step.text}` : 'Nothing else follows from this edit'); }
   all() { if (this.heard) this.unhear(true); const n = this.follow.all(); this.onward(); if (n) this.app.say(`Done in ${n} place${n > 1 ? 's' : ''}`, { label: 'Undo', run: () => this.app.undo() }); }

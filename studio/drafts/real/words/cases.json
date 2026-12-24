@@ -1,0 +1,62 @@
+{
+ "receipts": {
+  "song": "year:2",
+  "build": true,
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ },
+ "signed": {
+  "song": "year:7",
+  "build": true,
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ },
+ "deposit": {
+  "song": "year:23",
+  "build": true,
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ },
+ "coat": {
+  "song": "year:41",
+  "build": true,
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ },
+ "brother": {
+  "song": "built:folk",
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.value = \"my little brother is moving out\"; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ },
+ "wifi": {
+  "song": "built:rnb",
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.value = \"we only talk when the wifi is down\"; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ },
+ "voicemail": {
+  "song": "built:ballad",
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.value = \"I kept his voicemail\"; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ },
+ "lastbus": {
+  "song": "built:house",
+  "press": [
+   "studio.words.begin(); await new Promise(r => setTimeout(r, 1500)); const w = studio.words.sheet.whole, f = w.field; f.value = \"last bus home\"; f.dispatchEvent(new Event('input')); [...document.querySelectorAll('.words .whole button')].find(b => /^Write the words/.test(b.textContent)).click();",
+   "studio.shell.go('words'); studio.words.sheet.draw(); [...document.querySelectorAll('.words .whole button')].find(b => /^Read it once more/.test(b.textContent)).click();"
+  ]
+ }
+}

@@ -1,0 +1,53 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "find_sounds",
+    "input": {
+     "text": "warm strings or violin for a counter melody"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A violin answers the tune in Chorus 3",
+     "ops": [
+      {
+       "op": "add_track",
+       "name": "Violin answer",
+       "sound": "real-violin"
+      },
+      {
+       "op": "write",
+       "track": "Violin answer",
+       "notes": "62: 3 F4 .5, 3.5 Ab4 .5, 4 Db5 .5, 4.5 Ab4 .5\n64: 3.5 F4 .5, 4 Bb4 .5, 4.5 Db5 .5\n66: 3.5 F4 .5, 4 Ab4 .5, 4.5 Db5 .5\n68: 3.5 Ab4 .5, 4 Db5 .5, 4.5 F5 .5\n70: 3 Ab4 .5, 3.5 Bb4 .5, 4 Ab4 .5, 4.5 F4 .5\n72: 3.5 Db5 .5, 4 F5 .5, 4.5 Db5 .5\n74: 3.5 Ab4 .5, 4 Db5 .5, 4.5 Eb5 .5\n76: 2 Bb4 .5, 2.5 Db5 .5, 3 Bb4 2"
+      },
+      {
+       "op": "write",
+       "track": "Second tune",
+       "notes": "62,70: 1.5 Db5 1.5 70%\n64: 1.5 Db5 1 70%, 2.5 Bb4 1 70%\n66,74: 1.5 F5 2 70%\n68: 1 Db5 1 70%\n72: 1.5 F5 1.5 70%"
+      },
+      {
+       "op": "pan",
+       "tracks": "Violin answer",
+       "to": -30
+      },
+      {
+       "op": "effect",
+       "tracks": "Violin answer",
+       "fx": "reverb",
+       "amount": 25
+      }
+     ],
+     "answer": "In the last chorus a violin now answers the tune: wherever the melody holds or lets go, mainly at the end of every second bar from 62 to 76, it replies with a short rising or turning phrase. I took the second tune's little runs out of those spots (bars 62 to 74) so the two don't talk over each other, and set the violin a little to the left.\nNext: Make the violin louder | Try a different sound for the answers | Let the violin answer in Chorus 2 too"
+    }
+   }
+  ]
+ }
+]

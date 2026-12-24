@@ -1,0 +1,22 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Words for the verse: your brother moving out",
+     "ops": [
+      {
+       "op": "words",
+       "track": "Melody",
+       "bars": "9-16",
+       "text": "Box-es by the front door,\nmarked in black pen,\ntape marks where your bands hung,\nfour pale squares.\nOnce you'd knock at mid-night\nand I'd make room,\nnow you're tall-er than me,\ngo on."
+      }
+     ],
+     "answer": "The verse (bars 9-16) now has words on the tune, one syllable to each note: \"Boxes by the front door, marked in black pen, tape marks where your bands hung, four pale squares. Once you'd knock at midnight and I'd make room, now you're taller than me, go on.\" It starts with what you can see in his emptying room and ends on the letting go; if you tell me his name or something only the two of you know, I can work it in.\nNext: Put his name in | Make it less sad | Now words for the chorus"
+    }
+   }
+  ]
+ }
+]
