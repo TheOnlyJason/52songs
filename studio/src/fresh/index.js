@@ -8,7 +8,7 @@ import { faults } from './check.js';
 import { dice, pick, seedFor } from './dice.js';
 import { LEVELS } from './levels.js';
 import { reminds } from './known.js';
-import { PLAYERS, REACH } from './players.js';
+import { BREAKS, BUILDUPS, PLAYERS, REACH } from './players.js';
 import { writeTune } from './tunes.js';
 import { against } from './worth.js';
 
@@ -69,7 +69,8 @@ export const guests = (style, bpm = style.bpm) => WRITTEN.filter(w => w.style !=
 export function fresh(style, seed, { turn = null, tune = null, asWritten = false, write = writeTune, beatSeed = seed } = {}) {
   const base = SEEDS[style.id]; if (!base) return null; if (asWritten) return { style: style.id, seed, turn, home: style.key, key: style.key, bpm: style.bpm, kit: style.kit, fill: style.fill, gain: gainOf(style.id, turn), seeds: { ...base, turns: [base.turns[turn]] } }; const B = BEATS[style.id], dress = dice(seedFor(seed, 'dress')), by = pick(dress, B.keys), bpm = B.bpm[0] + Math.floor(dress() * (B.bpm[1] - B.bpm[0] + 1)), beat = beatFor(style, beatSeed), own = turn === null ? null : base.turns[turn % base.turns.length], from = tune && WRITTEN.find(w => w.style === tune.style && w.turn === tune.turn), home = from ? from.key : style.key, common = { style: style.id, seed, turn, home, key: keyAt(home, by), bpm, kit: beat.kit, fill: beat.fill };
   if (own) return { ...common, gain: gainOf(style.id, turn), seeds: { ...base, kit: beat.spare, turns: [own] } };
-  const dressed = made => { const parts = base.parts.map(seated(style, dice(seedFor(seed, 'sounds')), by, made)), mixed = gainOf(style.id, 0); return { gain: [(mixed?.[0] ?? 1) * QUIETER, ...parts.map((p, i) => (LEVELS[style.id][p.name]?.[p.voice] ?? mixed?.[i + 1] ?? 1) * QUIETER * even(p, base.parts[i], made.hook))], seeds: { ...base, kit: beat.spare, parts, turns: [made] } }; };
+  const way = dice(seedFor(seed, 'between')), build = pick(way, [null, ...BUILDUPS]), rest = pick(way, [null, ...BREAKS]), between = { ...(build ? { pre: { ...base.pre, ...build } } : {}), ...(rest ? { bridge: rest } : {}) };
+  const dressed = made => { const parts = base.parts.map(seated(style, dice(seedFor(seed, 'sounds')), by, made)), mixed = gainOf(style.id, 0); return { gain: [(mixed?.[0] ?? 1) * QUIETER, ...parts.map((p, i) => (LEVELS[style.id][p.name]?.[p.voice] ?? mixed?.[i + 1] ?? 1) * QUIETER * even(p, base.parts[i], made.hook))], seeds: { ...base, kit: beat.spare, ...between, parts, turns: [made] } }; };
   if (from) { const { lead, echo, keys, ...made } = SEEDS[from.style].turns[from.turn]; return { ...common, from: `${from.style} ${from.turn}`, ...dressed(made) }; }
   let best = null; for (let go = 0; go < 60; go++) {
     const n = seedFor(seed, `go${go}`), rows = rowsOf(dice(seedFor(n, 'chords')), style.key, { rich: RICH[style.id], minorFive: style.id === 'amapiano' }), t = tunes(style, by, seedFor(n, 'tune'), rows, bpm, write); if (!t) continue; const wrong = faults(t, rows, parseKey(style.key)); if (!best || wrong.length < best.wrong.length) best = { t, rows, wrong, go }; if (!wrong.length) break;

@@ -46,3 +46,4 @@ Rules that keep it music:
 - Risers, falling noise and cymbals are one instrument, "Transitions", replaced when the song is arranged again.
 
 Tests, `bash studio/test/all.sh arranger`: `test/tools/arranger.test.mjs` (every shape from the loops in `arranger-loops.mjs` and both songs: length, key, clashes, silent bars, energy, ending) and `test/tools/arranger.cjs` (the panel in five window sizes, Claude's plans, loudness of the sections in the engine).
+- The sections of a form come in several orders (`ORDERS` in `forms.js`); the song's own notes decide which. Only songs that bring a part for every section get one, and never a form somebody picked from the list.

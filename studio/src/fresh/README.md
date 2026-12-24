@@ -16,7 +16,8 @@ Blind readers (two per round, 12 songs each, written and generated mixed) gave t
 - `chords.js`: rows by degree; how rich the chords are belongs to the style. Only for generated tunes.
 - `players.js`: who may lead, answer, ornament and accompany, and in which figures. The first figure is always the style's own.
 - `levels.js` is measured (`node test/tools/fresh-levels.cjs all`): after a change to `players.js` or to a sound run it again. Every part keeps the loudness its style was mixed with; `even` balances figures that hold their notes longer.
-- The plan of the song comes from its notes (`arrange/forms.js`, `events.js`).
+- `BUILDUPS` and `BREAKS` in `players.js`: what bass, keys and pads do under a build and in the bridge.
+- The plan of the song, its order of sections and its climax, comes from its notes (`ORDERS` in `arrange/forms.js`, `events.js`).
 
 ## Likeness
 
