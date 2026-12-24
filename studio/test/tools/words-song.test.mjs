@@ -25,3 +25,4 @@ test('a long note on a little word or on an ending is named, and a line that sto
   assert.doesNotMatch(said('I kept your voicemail', [0.5, 1, 0.5, 0.5, 1.5]), /held/); assert.match(said('We are never getting the', [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), /breaks off/);
 });
 test('a line that was left out leaves its place empty', () => { const r = S.readSong('[HOOK]\n1. sign here\n2. roses from him\n4. from him', [{ id: 'HOOK', lines: [1, 2, 3, 4, 5] }], true); assert.deepEqual(r.texts.get('HOOK'), ['sign here', 'roses from him', '', 'from him']); });
+test('a second round of the hook with a longer tune sings the last words once more', async () => { const { echo } = await import('../../src/words/song.js'); assert.deepEqual([['I kept the wrong keys home', 2], ['and nobody told me', 3], ['forever', 1], ['who was locked out, then?', 2]].map(([t, n]) => echo(t, n)), ['keys home', 'told me', 'forever', 'out, then']); });
