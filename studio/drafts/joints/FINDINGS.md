@@ -34,34 +34,6 @@ loses or changes work; words
 
 **Repair.** Lay the answer onto the song as it is when it arrives: take the lines of that section again (found by section number and copy) and put line after line onto them. Say "changed meanwhile" only when the section is gone.
 
-### words-6: The clip cuts the lines in other places than Words, so it can begin in the middle of the title line and leave the words before it out.
-
-silence or a wrong sound; clip
-
-**The person.** Calls the song "Roof" and writes "Monday morning on the roof / nobody knows my name / ...". The video begins with "roof nobody knows", then "my name you said you". "Monday morning on the" is neither shown nor sung. The text to post begins "roof nobody knows".
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p4.cjs rnb (pictures p4-rnb-1.png, p4-rnb-2.png). Counts in Node: h3.mjs, h1.mjs.
-
-**Seen.** Words: ["Monday morning on the roof","nobody knows my name","you said you would be here by eight","and I believed it again"]. Clip: ["roof nobody knows","my name you said you","would be here by eight","and I believed it again"]. h3, title in the first line: "36 hooks of eight bars: 19 clips begin in the middle of a line, 13 leave words out", for example "28 syllables written, 22 shown, 22 heard". h1: 46 of 96 clips put two lines into one picture.
-
-**Cause.** clip/scene.js:23-31 (phrases) finds lines by its own rule (rests, two bars) and ignores the line marks (br) that Words writes. clip/stretch.js:38 (opening) then starts the clip at such a half line.
-
-**Repair.** In phrases(), begin a new line at br when the loop has any, or take the lines from linesOf in score.js. Tried in a copy: 19, 13 and 46 all become 0, and the 14 clip tests pass.
-
-### words-8: A clip of a hook that the person has sung has no words.
-
-a dead end or a wrong promise; clip
-
-**The person.** The clip panel itself says "With your own voice on it, people stop for it". They sing Chorus 1, keep it and press "Make a clip": falling notes instead of words, "what would you sing over this?" on top, and "A new hook of mine" with #beatmaker to post.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p3.cjs pop (picture p3-3-clip.png). In Node: d1.mjs (all three kinds of clip), d2.mjs (tune muted with M).
-
-**Seen.** "Clip of { section: 'Chorus 1', lines: [], look: 'falls', first: 'what would you sing over this?', post: 'A new hook of mine. F major, 118 BPM. #newmusic #beatmaker #pop #producer' }". Sing it, opened again, still shows all four lines. The clip README promises that a recorded voice keeps the words of the guide.
-
-**Cause.** Sing it mutes the blocks of the tune, not the instrument. clip/stretch.js:19 leaves muted blocks out, and clip/scene.js:18 counts words only in blocks that play. scene.js also takes only instruments of the role vocal for a muted guide, but in songs of one's own the tune has the role lead.
-
-**Repair.** Keep muted blocks that have words in lay(), and read words through awake() from sing/lines.js in voiceOf and phrases. Tried in a copy: all three kinds show the four lines, and the clip tests pass.
-
 ### words-9: Words shows a section that was sung as empty, and "Copy the text" leaves it out.
 
 a dead end or a wrong promise; words
@@ -104,20 +76,6 @@ a dead end or a wrong promise; words
 
 **Repair.** As a last step in singer, ask voiceOf of sing/lines.js over the whole song (it finds the piano), and never switch the button off while an instrument has notes.
 
-### words-13: A chosen clip stays at its old bars when sections are copied, moved or removed, and still carries the name of the chorus.
-
-a dead end or a wrong promise; clip
-
-**The person.** Has made a clip of Chorus 1, then adds a copy of Verse 1 before it. The clip now shows the words of the second verse and is still called Chorus 1. Without Pre-Chorus 1 it begins in the middle of the chorus and runs into Verse 2.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p8.cjs (pictures p8-1.png, p8-2.png)
-
-**Seen.** After the copy: {"panel":"Chorus 1","bars":"25-32","reallyThere":"Verse 1 (2)","words":"the neighbour plays his / radio and I / am not alone / ..."}. After removing Pre-Chorus 1: "reallyThere":"Chorus 1 + Verse 2","words":"and every single night / I hear the same old song".
-
-**Cause.** clip/panel.js:40-42 (fresh) keeps the stretch in beats and only checks that a section with that name still exists. The repeated part and the playhead go along with follow() in model.js; the clip does not use it.
-
-**Repair.** In fresh(), move the stretch with follow(the project before, the project now, [from, to]); when that gives null, choose again. Checked in Node (ad1.mjs): follow() gives bars 41-48 and 21-28, which is where Chorus 1 is.
-
 ### words: held
 
 These held, in all 16 styles unless said otherwise (scripts in words):
@@ -155,7 +113,7 @@ silence or a wrong sound; arrange (also clip, takes, sounds)
 
 **Seen.** before: "last chorus {drums and bass: -4.2, guitars: -9.1}". "version 3, 656 beats, group curve [[500,1],[524,0]] last chorus at beat 564: {drums and bass: -120, guitars: -9.1} | start of Outro: {drums and bass: -120, guitars: -11.4}". Make it a song: "level of the group at beats 0, 32, 100, 200 = [1, 0, 0, 0]". Clip: "group Rhythm 0.00 0.20 0.40 0.75 | in the song at that place: 1.00 1.00 1.00 1.00". Take Diff: "fade of the pad [[500,1],[524,0]] | fade of the group [[436,1],[460,0]]".
 
-**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30 and sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
+**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
 
 **Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. (takes/sections.js and takes/pieces.js are settled.)
 
@@ -172,20 +130,6 @@ loses or changes work; feed
 **Cause.** feed/dress.js:30: tuneOf() copies only t, n, l, v and x of the tune's notes.
 
 **Repair.** tuneOf() hands on w, br, sp, s and p as well. It needs the change of kept() from the Tab finding, because bare() writes the tune with the same lay(). Tried on a copy: all 27 syllables, 2 slides and 4 sides stay.
-
-### format-9: A clip leaves out stutters, gates and tape stops that lie on the whole song.
-
-silence or a wrong sound; clip
-
-**The person.** Puts a stutter and a tape stop on the whole song in the last chorus and makes a clip of it. In all three kinds of clip both are missing; only an effect on a single instrument is there. clip/README.md says that time effects are taken along.
-
-**Shown by.** node format/s_cliptimes.mjs
-
-**Seen.** week 1: "time effects in the song: stutter at 444 on the whole song, gate at 452 on vocal, stop at 498 on the whole song"; "Sing it: gate at 17 on vocal"; "Built up: gate at 48 on vocal"; "Your turn: gate at 17 on vocal". Week 12 the same.
-
-**Cause.** clip/stretch.js:25: an effect without a track is taken only by a part without `only` (`e.track ? plays(e.track) : !s.only`), but stretch() (line 57) gives every part an `only` as soon as somebody sings.
-
-**Repair.** `: !s.aside` instead of `: !s.only`. Tried on a copy: both are there, once each, at the right beats.
 
 ### format: held
 

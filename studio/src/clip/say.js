@@ -8,7 +8,7 @@ export function before(p, from) { const l = p.tracks.filter(t => t.role === 'voc
 /** first lines for the top of the picture, the best one first: what is sung just before, what it is, a question. They stand there at once, without Claude */
 export function openers(p, scene, from) {
   const own = unnamed(p), sung = scene.lines.length > 0, name = cut(p.title || '', 40);
-  return [from === undefined ? '' : before(p, from), ...(sung ? [] : ['What would you sing over this?']), own ? '' : name, sung ? 'Which line stays in your head?' : 'Needs a voice. Yours?', own ? `${p.key}, ${Math.round(p.bpm)} BPM` : '', scene.turnAt ? 'The second half is yours' : 'Wait for the last line'].filter(Boolean).slice(0, 3).map(s => cut(s, LONGEST));
+  return [from === undefined ? '' : before(p, from), ...(sung ? [] : scene.turnAt ? ['What would you sing over this?'] : scene.names.length ? ['One sound at a time', 'Made this tonight', 'Which sound makes it?'] : ['What does this sound like to you?', 'Made this tonight']), own ? '' : name, sung ? 'Which line stays in your head?' : scene.turnAt ? 'Needs a voice. Yours?' : 'Wait for the last bar', own ? `${p.key}, ${Math.round(p.bpm)} BPM` : '', scene.turnAt ? 'The second half is yours' : 'Wait for the last line'].filter(Boolean).slice(0, 3).map(s => cut(s, LONGEST));
 }
 /** 'boom bap hip-hop' -> #boombap #hiphop: words with a hyphen are names of their own */
 const genres = g => { const out = ['']; for (const w of String(g || 'music').replace(/R&B/i, 'rnb').split(/[,/]/)[0].trim().split(/\s+/)) if (w.includes('-')) out.push(w, ''); else out[out.length - 1] += w; return out.filter(Boolean).slice(0, 2).map(tag); };
