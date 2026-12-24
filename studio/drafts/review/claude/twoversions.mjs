@@ -1,0 +1,4 @@
+import { songs, mod } from './lib.mjs';
+for (const which of ['was', 'now']) { const p = new Map(await songs('now')).get('week 01'), { Turn } = await mod(which, 'src/chat/turn.js'); let shown = null; const turn = new Turn(p, { on: (w, d) => { if (w === 'finished') { shown = d.text; return true; } } }), change = turn.tools().find(t => t.name === 'change');
+  const r = await Promise.race([Promise.all([change.execute({ title: 'Higher', version: 1, ops: [{ op: 'transpose', tracks: 'Lead vocal', bars: 'Chorus 1', by: 7 }] }, {}), change.execute({ title: 'Emptier', version: 2, ops: [{ op: 'clear', tracks: 'Drums', bars: 'Verse 2' }], answer: 'Two ways: one lifts the hook, the other empties the verse.' }, {})]), new Promise(ok => setTimeout(() => ok(null), 1500))]);
+  console.log(`\n${which}: answer shown: ${shown}`); if (r) r.forEach((x, i) => console.log(`--- result of version ${i + 1}\n${x}`)); }

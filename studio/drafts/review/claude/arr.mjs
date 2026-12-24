@@ -1,0 +1,5 @@
+// what "arrange: short" and "first" do, against what the instructions now say of them
+import { songs, mod } from './lib.mjs';
+const l = await songs('now'), O = await mod('now', 'src/ops.js'), A = await mod('now', 'src/arrange/op.js'), M = await mod('now', 'src/model.js'); try { (A.install || A.default)?.({}); } catch (e) { console.log(e.message); } console.log('arrange' in O.OPS, Object.keys(A));
+const kinds = p => { const c = {}; for (const s of p.sections) { const k = s.name.toLowerCase().replace(/\(.*\)/, '').replace(/[\d\s]+$/, '').trim(), k2 = s.hook ? 'hook' : k; (c[k2] ||= []).push(Math.round(s.len / p.bar)); } return c; };
+for (const [n, p0] of l) { const p = M.prepare(p0); for (const shape of ['short', 'first']) { const r = O.apply(p, [{ op: 'arrange', shape }]); if (r.failed.length) { console.log(n, shape, 'FAILED', r.failed[0].why.slice(0, 100)); continue; } console.log(`${n} ${shape}: ${p.sections.map(s => `${s.name.slice(0, 14)} ${Math.round(s.len / p.bar)}`).join(', ')}  ->  ${r.project.sections.map(s => `${s.name.slice(0, 14)} ${Math.round(s.len / r.project.bar)}`).join(', ')}`); } }

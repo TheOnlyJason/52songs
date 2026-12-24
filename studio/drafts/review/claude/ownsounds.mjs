@@ -1,0 +1,14 @@
+import { mod, json } from './lib.mjs';
+for (const w of ['was', 'now']) {
+  const S = await mod(w, 'src/sounds/index.js'), L = await mod(w, 'src/sounds/library.js'), W = await mod(w, 'src/sounds/folder/words.js'), { soundOf } = await mod(w, 'src/sounds/mine.js'), { find } = await mod(w, 'src/sounds/find.js'), M = await mod(w, 'src/model.js'); S.load(json(w, 'src/sounds/library.json')); const one = M.prepare(json(w, 'songs/w01.json'));
+  const like = S.get('kick-808'), padLike = S.get('pad-warm'), leadLike = S.get('lead-saw');
+  const own = (name, from, src) => soundOf({ name, src: `own:${src}`, seconds: 1, channels: 1, f: from.f, starts: [0], beats: null, kind: from.kind, level: 1 });
+  const mine = [own('Night kick.wav', like, 'aaaaaaaaaa'), own('Sad pad.wav', padLike, 'bbbbbbbbbb'), own('Real vintage lead.wav', leadLike, 'cccccccccc'), own('Big one.wav', like, 'dddddddddd')]; for (const s of mine) L.keep(s);
+  const files = ['Vintage/Kicks/Dusty 04.wav', 'Afro/Congas/Real 01.wav', 'Night Pack/Pads/Haze.wav', 'Misc/Crowd stadium.wav'].map(path => ({ ...like, id: W.idOf('Pack', path), own: undefined, name: path.split('/').at(-1).slice(0, -4), kind: W.namedKind(path), tags: W.wordsIn('Pack', path), f: like.f, file: { folder: 'Pack', path } })); L.keepFiles(files);
+  const songs = [{ ...padLike, id: 'piece-1', name: 'Night pad', song: 'Lonely summer', kind: 'pad', piece: { loops: [], samples: {} }, tags: ['night', 'pad', 'lonely', 'summer'], guess: true }]; L.keepSongs(songs);
+  console.log(`\n===== ${w === 'was' ? 'BEFORE' : 'NOW'}`);
+  for (const t of ['night kick', 'sad pad', 'real vintage lead', 'vintage lead', 'big one', 'dusty kick', 'dusty', 'real conga', 'night pad', 'night', 'lonely summer', 'summer', 'crowd stadium', 'stadium', 'haze']) { const r = find(t, { project: one, local: true, limit: 1000 }); console.log(`"${t}" (${r.length}): ${r.slice(0, 4).map(x => `${x.sound.name}${x.sound.own ? ' (OWN)' : x.sound.file ? ' (FILE)' : x.sound.piece ? ' (SONG)' : ''}`).join(', ')}${r.hint ? ` | ${r.hint}` : ''}`); }
+  for (const t of ['vintage', 'kick', 'night', 'stadium crowd', 'zz', 'warm vintage kick']) { const r = find(t, { project: one, local: true, folder: true, limit: 50 }); console.log(`folder only "${t}" (${r.length}): ${r.slice(0, 4).map(x => x.sound.name).join(', ')}${r.hint ? ` | ${r.hint}` : ''}`); }
+  for (const t of ['night', 'sad', 'pad']) { const r = find(t, { project: one, local: true, own: true, limit: 50 }); console.log(`own only "${t}" (${r.length}): ${r.slice(0, 5).map(x => x.sound.name).join(', ')}`); }
+  for (const t of ['lonely', 'night', 'trumpet']) { const r = find(t, { project: one, local: true, songs: true, limit: 50 }); console.log(`songs only "${t}" (${r.length}): ${r.slice(0, 5).map(x => x.sound.name).join(', ')}`); }
+}
