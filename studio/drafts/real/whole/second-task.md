@@ -9,6 +9,8 @@ What makes a whole song: one thing of its own that can be said in a sentence (`s
 
 What blind judges named as weak in the songs before: bars 5 to 7 of the hook drop the gesture for small busy notes or run through the chord; bar 8 only stops and is no last word; the verse circles one spot or starts three times the same; the build is filler; the hook begins low under a build that ended high.
 
+The band belongs to the song. `styles.txt` lists the bands of each style. Take another band for each of your songs, one that the tune could not do without, and write for its players: `play` gives figures to those who carry the song, by name, for example `"play": {"Jazz organ": {"hook": ["-:1 c:3"], "verse": ["c':2 -:2"]}}` (bars that repeat; `c` the whole chord, `1` `2` `3` `4` its notes from below, `-` a rest, `'` soft). Who is not named plays the usual figure. When you name a band, leave `lead` and `echo` out, or choose from the lists.
+
 Form: `example.json` is a song in this form. Write `songs.json`, a list of four such objects with `id` (short, with hyphens), `title`, `style` (as in ground.txt), `key`, `bpm`, `swing` (0 to 0.6), `sign`, `lead`, `echo`, `beat`, `bass`, `chords`, `verse` (chords of the verse), `pre`, `bridge`, `hook`, `answer`, `tune` (tune of the verse), `again`, `last`, `end`.
 - tunes: `pitch:beats`, `-:beats` is a rest, bars separated by " | ", every bar exactly 4 beats. `'` after a pitch is soft, `!` loud. Sung parts A3 to about G5.
 - `chords`, `verse`, `bridge` have 8 bars, `pre` 4, `end` 2 (the chords of the last two bars, which come home). `again` and `last` give only the bars that are different, by number. Chords like Am7, Fmaj7, C/E, G7sus4, Dm9; one, two or four in a bar.
