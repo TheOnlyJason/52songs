@@ -41,6 +41,8 @@ The changer asked for another sound for the tune, compared, pressed "Keep idea 2
 **Smallest cure:** the page repairs only the instruments the change has touched. Everything else it finds becomes an offer with a button. Nothing moves once somebody has pressed Before or After. Claude is told what the page put right.
 
 ### 2. After "Keep this one" and after "Build" a beginner stands before an empty page or a grid
+**Settled (24 December, shell):** after a style, Hum it, Keep this one, Build, a week of The Year, an FL Studio project and a song taken apart the song is in sight from its start, and one sentence says what is there (`src/whole.js`, `src/sized.js`, test `moments`). With an empty kit, and on a computer after a style or a week, the drum rack stays open below the song.
+
 **Place:** phone and computer, right after the 16 styles and after the song is built. **Words:** "No loop open / select a block above / Select a block above to see its notes"; "Level", "D4", "Keep idea 1".
 Hummer: "I thought my tune was gone." Friend: "my drums seemed gone". Singer, too, saw a list of parts instead of a song. **Shown** (`keep`, `later`): after Keep the tab Notes is open and empty; after Build it is Notes or the drum rack, never the song. Pictures `hummer/013.png`, `hummer/014.png`, `friend/012.png`.
 **Smallest cure:** after both, open the tab Song, and say in one sentence what is there now: "Your song: 3:08, three choruses". That sentence exists already, behind the small arrow.
@@ -61,6 +63,8 @@ Four of five went there. All four took the MP3 instead or as well; three said th
 **Smallest cure:** whoever is not the owner gets only "Save the MP3" and "Save the video". For the owner the hint "Others hear it at once" goes, and the MP3 stands first. The privacy sentence is right and has to stay.
 
 ### 6. Type beside Claude's field, and every letter is a command
+**Settled (24 December, shell):** a press in Claude's panel that meets no control puts the cursor into its field; after a press in a tool with a text field, or in Words, single letters are no commands (test `moments`). Space still plays, B and C still compare an open change.
+
 **Place:** the panel Claude. **Words:** none, that is the trouble.
 The changer's click fell just under the field. The sentence opened a recording, asked for the microphone and wrote into the song; six times Undo. **Shown** (`typed`): 14 px under the field, one sentence: the song is changed, Record is open, the microphone was asked for three times. Picture `changer/047.png`.
 **Smallest cure:** a press anywhere in the lower part of the panel puts the cursor into the field. And while a tool with a text field was pressed last, single letters do nothing outside it.
@@ -121,6 +125,8 @@ Hummer and friend pressed it to go on; it closed the line with the offer. After 
 **Smallest cure:** whoever opens the rack with nothing selected gets the bar of the playhead.
 
 ### 18. A part called Intro still says "Part 1"
+**Settled (24 December, shell):** in songs of one's own the kind gives name, colour and hook as long as nobody has named the part, copies count in the order in which they stand, Drop is in the list (test `kinds`). Finished weeks keep the names of their score.
+
 **Place:** the bar of sections. **Words:** "Part 1 is: Intro, Verse, ...", "Part 1 (5)", "Part 1 (4)", "Part 1 (3)".
 Asked for in the round before (`third/JUDGES.md`, order 12) and still there. No "Drop" in the list, and copies count in the wrong order. Pictures `beat/058.png`, `beat/084.png`.
 **Smallest cure:** the kind gives the name and the colour, as long as nobody has named the part. "Drop" joins the list.

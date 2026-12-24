@@ -5,6 +5,7 @@ import { warm } from './engine.js';
 import { firstBars, firstOf, gather } from './firsts.js';
 import { another } from './fresh/next.js';
 import { prepare } from './model.js';
+import { sized } from './sized.js';
 
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const COLORS = ['#d95d5d', '#f2b134', '#5aa9e6', '#3fb68b'];
@@ -45,7 +46,7 @@ class Start extends Board {
   songFor(s) { if (!this.songs.has(s.id)) this.songs.set(s.id, another(s, [], Math.floor(Math.random() * 4294967296))); return this.songs.get(s.id); }
   async make(s, b) {
     if (this.made) return; this.made = true; const { app } = this, { player } = app; b.classList.add('going'); const first = this.firstFor(s), begun = first && player.begin(firstBars(first.id), first); const began = player.first; if (!began) player.allow(); Promise.resolve(begun).finally(() => { if (!player.engine) player.rouse(); });   // browsers allow sound only inside the click; making the song takes longer
-    try { if (begun) await Promise.race([begun, new Promise(r => setTimeout(r, 400))]); await app.tools; await app.songs.make({ style: s.id, own: this.songFor(s), bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); if (began && !player.first) return; if (player.first) player.first.kept = false; await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `This one is yours. ${press} steps to change the beat.`, s.id === 'empty' ? { label: 'Hum a tune', run: () => app.record.hum.tune() } : null, s.id === 'empty' ? 12000 : 6000); } finally { if (player.first) player.first.kept = false; this.made = false; b.classList.remove('going'); }
+    try { if (begun) await Promise.race([begun, new Promise(r => setTimeout(r, 400))]); await app.tools; await app.songs.make({ style: s.id, own: this.songFor(s), bpm: s.bpm, key: s.key, title: s.id === 'empty' ? 'My song' : `My ${s.name} song` }); if (began && !player.first) return; if (player.first) player.first.kept = false; await player.play().catch(() => {}); if (!player.playing) return; const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; say(s.id === 'empty' ? `It goes round. ${press} a step and you hear it.` : `Your ${s.name} beat: ${sized(app.project)}. ${app.state.panel === 'song' ? `${press} a block to change it` : `${press} steps to change it`}.`, s.id === 'empty' ? { label: 'Hum a tune', run: () => app.record.hum.tune() } : null, s.id === 'empty' ? 12000 : 6000); } finally { if (player.first) player.first.kept = false; this.made = false; b.classList.remove('going'); }
   }
 }
 export function start(app) { app.shell.desk({ id: 'start', name: 'Start', order: 5, open: host => new Start(host, app) }); }

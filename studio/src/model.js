@@ -465,6 +465,14 @@ function pasteRange(p, at, r, k = 0) {
   return linesOver(fromStart({ ...p, ...(r.times.length ? { times: X.grown([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: round(c.t + d) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
     tracks: p.tracks.map((t, i) => r.on[i].some(o => o.length) ? { ...t, fx: t.fx.map((u, j) => r.on[i][j].length ? { ...u, on: [...u.on, ...r.on[i][j].map(([a, b]) => [sh(a), sh(b)])].sort((x, y) => x[0] - y[0]) } : u) } : t) }), r.from, r.at, r.len, at);
 }
+/** a name the page has given: nobody has named the part */
+const GIVEN = /^(Part|Intro|Verse|Pre-Chorus|Chorus|Hook|Drop|Bridge|Breakdown|Outro)(?: \d+)?(?: \(\d+\))?$/;
+export const isGiven = name => GIVEN.test(name);
+/** parts that go by the same word count in the order in which they stand: Verse 1, Verse 2. Only for the person's own hands: a list of operations goes on calling them by the names it knows */
+export function counted(p, name) {
+  const word = GIVEN.exec(name)?.[1], base = name.replace(/ \(\d+\)$/, ''), mine = s => word ? GIVEN.exec(s.name)?.[1] === word : s.name.replace(/ \(\d+\)$/, '') === base, all = p.sections.filter(mine).length; let n = 0;
+  const sections = p.sections.map(s => { if (!mine(s)) return s; n++; const to = word ? all > 1 || word === 'Part' ? `${word} ${n}` : s.name.replace(/ \(\d+\)$/, '') : n > 1 ? `${base} (${n})` : base; return to === s.name ? s : { ...s, name: to }; }); return sections.every((s, i) => s === p.sections[i]) ? p : { ...p, sections };
+}
 /** once more, right after it. The copy knows its section (`i`) and its number (`k`), and so do its blocks: their names end in ~k */
 export function repeatSection(p, i) {
   const s = p.sections[i], r = copyRange(p, s.t, s.len), base = s.name.replace(/ \(\d+\)$/, ''); let k = 1; while (p.sections.some(o => o.i === s.i && o.k === k) || r.clips.some(c => index(p).clips.has(copyId(c.id, k)))) k++;

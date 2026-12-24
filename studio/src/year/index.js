@@ -1,6 +1,7 @@
 import * as M from '../model.js';
 import { dialog, icon, say, under } from '../ui.js';
 import { bring } from '../arrive.js';
+import { sized } from '../sized.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const PLACE = '52songs-studio/year-place', kept = { get: () => { try { return Number(localStorage.getItem(PLACE)) || 0; } catch { return 0; } }, set: w => { try { localStorage.setItem(PLACE, w); } catch { } } };
@@ -53,8 +54,8 @@ class Year {
     if (this.busy) return; this.busy = true; const { app } = this, { player } = app; player.allow(); button?.setAttribute('aria-busy', 'true');   // browsers allow sound only inside the click
     try {
       const [{ songOf }, { newId }] = await Promise.all([bring('year/make.js'), bring('rack/songs.js'), app.sounds.ready]); this.plans ||= await json('./songs.json'); const p = songOf(this.plans[c.week], { title: app.songs.free(c.title), genre: c.genre, week: newId() }), at = Date.now();
-      await app.songs.start(M.prepare({ ...p, year: c.week, idea: c.week, brain: { notes: [{ i: 0, text: `What it tells: ${c.say}`, by: 'studio', kind: 'wish', at }, { i: 1, text: `The first line of the hook in the idea: “${c.line}”. The picture behind it: ${c.image}`.slice(0, 300), by: 'studio', kind: 'wish', at }], words: { about: c.say } } })); this.d.close(); app.shell.go('rack'); app.rack?.home(); await player.play(0).catch(() => {});
-      say(`“${c.title}” is begun: its band, its chords and a first tune. The rest is yours`, app.words ? { label: 'Write its words', run: () => app.words.begin() } : null, 15000);
+      await app.songs.start(M.prepare({ ...p, year: c.week, idea: c.week, brain: { notes: [{ i: 0, text: `What it tells: ${c.say}`, by: 'studio', kind: 'wish', at }, { i: 1, text: `The first line of the hook in the idea: “${c.line}”. The picture behind it: ${c.image}`.slice(0, 300), by: 'studio', kind: 'wish', at }], words: { about: c.say } } })); this.d.close(); app.whole({ quiet: true }); if (!app.upright()) { app.shell.go('rack'); app.rack?.home(); } await player.play(0).catch(() => {});
+      say(`“${c.title}” is begun: ${sized(app.project)}. The rest is yours`, app.words ? { label: 'Write its words', run: () => app.words.begin() } : null, 15000);
     } catch (e) { console.error(e); say('This song could not be started. Is the connection working?'); } finally { this.busy = false; button?.removeAttribute('aria-busy'); }
   }
 }

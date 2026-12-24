@@ -15,6 +15,6 @@ export function styleIn(words) {
 }
 /** the number of the section that is meant, or null when no single one is */
 export function sectionFor(p, said, here = 0) {
-  const m = /^(?:(first|second|third|last|final) )?(intro|verse|pre-?\s?chorus|chorus|hook|drop|bridge|breakdown|outro)(?: (\d))?$/.exec(said); if (!m) return null; const kind = m[2].replace(/[\s-]/g, ''), l = p.sections.map((s, i) => ({ i, n: s.name.toLowerCase().replace(/[\s-]/g, '') })).filter(s => (kind === 'chorus' || kind === 'hook' ? /chorus|hook/ : new RegExp(kind)).test(s.n) && (/^pre/.test(kind) || !/^pre/.test(s.n))); if (!l.length) return null;
+  const m = /^(?:(first|second|third|last|final) )?(intro|verse|pre-?\s?chorus|chorus|hook|drop|bridge|breakdown|outro)(?: (\d))?$/.exec(said); if (!m) return null; const kind = m[2].replace(/[\s-]/g, ''), l = p.sections.map((s, i) => ({ i, n: s.name.toLowerCase().replace(/[\s-]/g, '') })).filter(s => (kind === 'chorus' || kind === 'hook' ? /chorus|hook|drop/ : new RegExp(kind)).test(s.n) && (/^pre/.test(kind) || !/^pre/.test(s.n))); if (!l.length) return null;
   const k = m[3] ? +m[3] - 1 : m[1] ? { first: 0, second: 1, third: 2, last: l.length - 1, final: l.length - 1 }[m[1]] : Math.max(l.findIndex(s => s.i === here), 0); return l[k]?.i ?? null;
 }
