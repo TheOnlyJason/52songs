@@ -47,7 +47,7 @@ function drumsOf(p, bars, solid) {
 }
 
 const POWER = { drums: 1, bass: 0.9, vocal: 0.75, chords: 0.6, keys: 0.45, lead: 0.4, backing: 0.3, pad: 0.25, arp: 0.3, perc: 0.15, fx: 0.12 };
-const strength = v => v.layers.reduce((a, l) => a + l.amp * l.amp, 0), effectsOf = t => [...(t.fx || []).filter((u, i, l) => l.findIndex(o => o.fx === u.fx) === i).map(u => ({ fx: u.fx, where: 'song' })), ...(t.rack || []).map(u => ({ fx: u.fx, where: 'slot', i: u.i, ...(u.off ? { off: true } : {}) }))];
+const strength = v => v.layers.reduce((a, l) => a + l.amp * l.amp, 0), effectsOf = t => [...(t.fx || []).filter(u => u.a?.mix !== 0).filter((u, i, l) => l.findIndex(o => o.fx === u.fx) === i).map(u => ({ fx: u.fx, where: 'song' })), ...(t.rack || []).map(u => ({ fx: u.fx, where: 'slot', i: u.i, ...(u.off ? { off: true } : {}) }))];
 
 export function facts(p) {
   let f = known.get(p); if (f) return f; index(p); const bars = Math.max(Math.round(lengthOf(p) / p.bar), 1), end = lengthOf(p), solo = p.tracks.some(t => t.solo), load = new Float64Array(bars), use = new Map(), kept = p.brain || {}, key = parseKey(p.key), tones = Array.from({ length: bars }, () => new Float64Array(12));
