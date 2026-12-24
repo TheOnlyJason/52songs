@@ -2,6 +2,7 @@ import { dialog, icon } from '../ui.js';
 import { levelled, store, take } from './files.js';
 import { channelsOf, decode } from './waves.js';
 import { Draft } from './draft.js';
+import { straighten, taped } from './tape.js';
 import { hearing } from './mic.js';
 import { toNotes } from '../split/to-notes.js';
 import { listen } from '../split/listen.js';
@@ -63,8 +64,8 @@ export class Sketch {
     if (this.leans) return this.lean(job);
     try {
       const rate = mic.ctx.sampleRate, n = await hearing(mic.ctx), parts = []; if (job.over) return n.disconnect(); const draft = new Draft({ sketch: true, rate }); job.drop = () => draft.drop(); job.saved = () => draft.end(); let end, long = 0; const ended = new Promise(r => { end = r; });
-      n.port.onmessage = ({ data }) => { if (data.end) return end(); const d = { frame: data.frame, mic: data.mic }; parts.push(d); draft.add(d); long += d.mic[0].length; if (long > LONGEST * rate && this.job === job && this.phase === 'on') this.done(); };
-      mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
+      const give = d => { parts.push(d); draft.add(d); }, tape = taped(mic.track, rate, give); n.port.onmessage = ({ data }) => { if (data.end) return end(); const d = { frame: data.frame, wall: data.wall, mic: data.mic }; if (tape) tape.part(d); else give(d); long += d.mic[0].length; if (long > LONGEST * rate && this.job === job && this.phase === 'on') this.done(); };
+      mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); if (tape) tape.stop(); else straighten(parts, rate); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
     } catch (e) { console.error(e); if (!job.over) { this.quiet(job); this.be('failed', 'The microphone is open, but nothing could be recorded.'); } }
   }
   /** with the chords of the place in the headphones: the recorder plays them, counts in and knows where each moment lies in the song */
@@ -127,5 +128,5 @@ export class Sketch {
   /** closed while it listens or writes: what was hummed still counts, and opens when it is written down */
   shut(box) { if (box !== this.box) return; cancelAnimationFrame(this.raf); const { job, phase } = this; if (phase === 'busy' || !job) return; if (phase === 'on' && !(job.leans && this.rec.phase === 'count') && (job.ears || job.leans || job.hits?.length)) return this.done(); this.begin(''); this.job = null; this.phase = 'off'; }
 }
-const joined = parts => { if (!parts.length) return []; const n = Math.max(...parts.map(p => p.mic.length)), size = parts.reduce((s, p) => s + p.mic[0].length, 0), all = Array.from({ length: n }, () => new Float32Array(size)); let at = 0; for (const p of parts) { all.forEach((x, i) => x.set(p.mic[i] || p.mic[0], at)); at += p.mic[0].length; } return all; };
+const joined = parts => { if (!parts.length) return []; const n = Math.max(...parts.map(p => p.mic.length)), from = parts[0].frame, last = parts.at(-1), size = last.frame + last.mic[0].length - from, all = Array.from({ length: n }, () => new Float32Array(size)); for (const p of parts) all.forEach((x, i) => x.set(p.mic[i] || p.mic[0], p.frame - from)); return all; };
 const louder = sound => sound && { ...sound, amp: levelled(sound.wave.loud) * (sound.gain || 1) };

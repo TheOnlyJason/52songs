@@ -173,6 +173,7 @@ function make(p, plan, roof = null) {
   q = { ...q, tracks: q.tracks.map((t, i) => p.tracks[i].fx.some(u => u.on?.length) ? { ...t, fx: t.fx.map((u, j) => u.on?.length && j < p.tracks[i].fx.length ? { ...u, on: [] } : u) } : t) };
   const sections = secs.map(({ S, t, len }) => ({ name: S.name, t, len, ...(S.hook ? { hook: true } : {}), ...(S.of ? { ...(S.of.k ? { k: S.of.k } : {}), i: S.of.i } : {}) })), numbers = new Set(p.sections.map(s => s.i)); let i = 0; for (const s of sections) if (s.i === undefined) { while (numbers.has(i)) i++; numbers.add(i); s.i = i; }
   q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part).map(k => !k.part || used.has(k.id) || /\bused\b/.test(k.part) ? k : { ...k, part: `${k.part} used` }), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); q = slept(p, q);
+  q = { ...q, tracks: q.tracks.filter(t => !t.aside || q.patterns.some(k => k.track === t.id)) };   // the humming beside a tune: record/mine.js can bring it back, and an empty row would look like it
   return extra.length ? transitions(q, extra) : q;
 }
 const KEEPS = 4;
