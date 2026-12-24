@@ -73,7 +73,7 @@ export function told(r) {
   const closing = lift !== null && lift >= 1 ? `${name} is now ${Math.round(lift * 10) / 10} dB above the verse.` : r.where.isNew ? `${name} is new in the song.` : Math.abs(d) >= 0.7 ? `${name} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'softer'} than before.` : `${name} is as loud as before.`; return { said, closing, forClaude };
 }
 
-/** For Claude, before it speaks: what is worse than before and is not among what the chat measures itself (levels, the tune, the low end, rubs). [{key, text, plain, heavy}], as weigh() in src/chat has them */
+/** For Claude, before it speaks: what is worse than before and is not among what the chat measures itself (levels, the tune, the low end, rubs). [{key, in, text, plain, heavy}], as weigh() in src/chat has them */
 export function forAnswer(r) {
-  if (!r || r.silent) return []; const own = /^(low|tune|setting:|notes:|time:|mix:(masked|boomy|limiter))/; return r.found.filter(x => !own.test(x.id)).slice(0, 4).map(x => { const heavy = /^(gone|mix:lost)/.test(x.id); return { key: x.id, text: `${x.text}, in ${r.where.name} (bars ${r.where.bars.join('-')})`, plain: heavy ? x.text : '', heavy }; });
+  if (!r || r.silent) return []; const own = /^(low|tune|setting:|notes:|time:|mix:(masked|boomy|limiter))/; const { name } = r.where; return r.found.filter(x => !own.test(x.id)).slice(0, 4).map(x => { const lost = /^(gone|mix:lost)/.test(x.id), clash = x.id === 'mix:clash'; return { key: x.id, in: name, text: `${x.text}, in ${name} (bars ${r.where.bars.join('-')})`, plain: lost ? x.text.replace(/^Nobody can hear (.*)$/, 'nobody can hear $1') : clash ? x.text.replace(/ clash at .*$/, ' in each other’s way') : '', heavy: lost || clash }; });
 }

@@ -100,6 +100,25 @@ A sentence needs enough cases to be more than chance (at least 90 % sure), so th
 their own: `habitList` -> `[{id, text, evidence, sure, by?: 'you'}]`, `forget(id)`, `forget(id, true)`, `state('I like dry vocals')`. What they wrote themselves comes first and weighs most.
 Kept in the browser (`52songs-studio/habits`) and at `data/users/<id>/habits` in the page's database, which only that person can read; two devices are put together, and what was forgotten on one is forgotten on both.
 
+## Their last songs
+
+For every song of their own the page keeps a record (`songs.js`), about 500 bytes, with the habits and as private as they are: key, mode, tempo, meter, instruments, kit, chords of the hook and the verse by degree, form, and whether the tune is theirs. No title, no word. It also keeps what the page had put in (`given`), what they took out by hand (`out`) and what they added (`mine`); a change that was turned down counts for what it would have brought.
+
+**Whoever chooses for them asks here**, with a few options instead of one: least like the last eight songs, most like what they keep.
+
+```js
+const [best] = app.brain.choose([
+  { id: 'dusty', band: ['tune:strings', 'chords:piano', 'pad:organ'], mode: 'minor', bpm: 66, hook: '0m 8 3 10' },   // a cast: only what it knows
+  { project, traits: app.brain.traits(project) },                                                                      // a whole song
+], { open: false });          // open: true leaves out the song that is on the screen, for a choice inside it
+best.option                   // [{option, score, like: 0..1 how much of it the last songs had, for: ['guitar'], against: ['strings']}], the best first; without any songs in the order they came
+app.brain.known               // for Claude: five lines at most, '' while there is nothing
+```
+
+`band` is `part:family`. Parts: `tune backing chords keys arp pad bass`. Families: `strings voices harp bells organ` `electric piano` `piano guitar brass wind 808 bass plucks pads synth keys` (`familyOf(track)`). Chords are degrees counted from the key in semitones, `m` for minor.
+Only what an option and a record both tell is compared. Players and chords weigh most, then the mode, then form, key and tempo. Major or minor counts as a liking only where the key was theirs (their own tune, or changed by hand): that a style came in major says nothing about them.
+It chooses among what it is given. With one cast for a style every choice is the same.
+
 ## A guide song
 
 A song the person loves, measured once: `app.brain.guide`, or null. It is kept with the project (`project.brain.guide`), so it is there on every device and Undo knows it. The recording itself is never kept,
