@@ -1,5 +1,5 @@
 import { index } from './model.js';
-import { $, icon, say } from './ui.js';
+import { $, icon, restand, say } from './ui.js';
 
 /** an upright phone: held in one hand, used with one thumb. The same words stand in style.css */
 export const HAND = '(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)';
@@ -18,9 +18,9 @@ class Sheet {
     app.on(what => { if (what.has('tool')) this.slip(false); }); app.model.on(change => { if (change.kind === 'load') this.slip(false); if (change.kind === 'edit' && upright.matches) { const { prev } = change, now = app.project; queueMicrotask(() => this.made(prev, now)); } });
     $('#tabs').addEventListener('click', e => { if (upright.matches && app.state.tool && e.target.closest('button')) this.slip(true); });
   }
-  show(on) { document.body.classList.toggle('tooling', on); $('#tools').setAttribute('aria-expanded', String(on)); if (on) this.app.shell.edges(); }
+  show(on) { document.body.classList.toggle('tooling', on); $('#tools').setAttribute('aria-expanded', String(on)); if (on) this.app.shell.edges(); restand(); }
   raise() { this.pressed = -Infinity; this.known = this.app.takes?.open; this.slip(false); }
-  slip(down) { this.down = down; document.body.classList.toggle('slipped', down); $('#tool-name').title = down ? 'Tap to open it again' : ''; requestAnimationFrame(() => this.app.views[this.app.state.panel]?.fit?.()); }
+  slip(down) { this.down = down; document.body.classList.toggle('slipped', down); $('#tool-name').title = down ? 'Tap to open it again' : ''; requestAnimationFrame(() => { this.app.views[this.app.state.panel]?.fit?.(); restand(); }); }
   /** what a tool has just put into the song or changed there: its blocks, those near the playhead first */
   made(was, now) {
     const { app } = this, { state: S } = app; if (!S.tool || this.down || !was || document.activeElement?.matches('#tool textarea') && document.activeElement.value || /count|on/.test(app.record?.rec?.phase || '')) return; const old = new Map(was.clips.map(c => [c.id, c])), x = index(now), fresh = now.clips.filter(c => !old.has(c.id) && x.pats.get(c.p).notes.length), asked = performance.now() - this.pressed < 2500, offered = app.takes?.open && app.takes.open !== this.known;   // a tool that was opened again stays open for the change one already knows
