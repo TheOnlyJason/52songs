@@ -121,48 +121,6 @@ Not reached: the real Claude service (only the stand-in and its documentation), 
 ## hands
 
 
-### hands-5: With FL Studio's keys on, C cuts a block inside an open change, S in the Mixer does not solo, and L says the opposite of what it does.
-
-loses or changes work; src (keys.js)
-
-**The person.** A change is open and Help says "C leads to the next one". With FL keys on, C cuts the chosen block instead (Shift C still steps back). In the Mixer S only says "To cut a block at the playhead, press C". L switches to the open loop and says "The whole song plays".
-
-**Shown by.** slot.sh node hands/flc.cjs ; also flrack.cjs and fll.cjs in the same folder
-
-**Seen.** flc: FL off, C: "1 of 7: Bars 1-5 taken out", blocks 150 -> 150. FL on, C: blocks 150 -> 151, step "split block". flrack: FL on, S in the mixer: solo false -> false, says "To cut a block at the playhead, press C"; FL off: solo true. fll: switch stands on "Loop", message "The whole song plays"; switch on "Song", message "Only the open loop plays", at every press (picture hands/pics/fll.png).
-
-**Cause.** studio/src/keys.js:50: FL's table goes before the keys of Take Diff (takes/index.js:185) and of the panels; only B has an exception. keys.js:39: S is the live state, so S.mode is read after app.set has already changed it.
-
-**Repair.** In keys.js:50 leave C to an open change as B is, and S to the Mixer while it has the keyboard. In L choose the text before app.set.
-
-### hands-8: On a phone the tabs Song, Notes, Words, Rack and Mixer light up but show nothing while a tool is open; what Find anything and New song open stays behind it, too.
-
-a dead end or a wrong promise; src (shell.js)
-
-**The person.** Sound Finder is open. I tap Words: the tab lights up, Sound Finder stays. The same with every tab, with "Mixer" chosen in Find anything, and after New song: my new beat plays, its Channel Rack is lit but not to be seen. Only the cross of the tool helps.
-
-**Shown by.** slot.sh node hands/tabs.cjs ; also phonego.cjs in the same folder (390x780, real taps)
-
-**Seen.** tabs: Words tapped: lit "Words", tool "sounds", in the middle of the page "16 sounds ...". phonego: Find anything, Mixer: lit "Mixer", in front: the tool "Sound Finder"; New song made: lit "Channel Rack", in front: the tool "Sound Finder". Pictures tabs-phone-song.png and phonego-newsong.png in hands/pics.
-
-**Cause.** studio/src/shell.js:36 go() and the tab Song (shell.js:64) only set the panel; below 700 px an open tool fills the whole place (style.css:190). Only tune/index.js:34 and 94 hide the tool themselves.
-
-**Repair.** Where the tool fills the place, go() and the tab Song hide it.
-
-### hands-9: The bar of an open change lies on buttons and a row that no scrolling brings out from under it.
-
-a dead end or a wrong promise; src (style.css)
-
-**The person.** A change is open and I want to hear one instrument alone: all M and S in the Mixer are under the bar (1366x768, 1200x660, 844x390), and so are Level, Pitch, Side, Late and Hands in the Channel Rack. Sideways the last instrument of the timeline stays hidden however far I scroll. On the upright phone the whole strip of tools is gone, also Changes, where the bar says my old song is kept.
-
-**Shown by.** slot.sh node hands/lastrow2.cjs ; the full list: the same with cover.cjs big,low take and cover.cjs phone,side take
-
-**Seen.** lastrow2, 844x390, scrolled to the end: bar 333 to 385, "Effects: 339 to 385, behind the bar"; M of Harmony pressed where it is: mute false -> false. cover, 1366x768: "Bass: solo" covered by button "Idea 2", "Level" covered by the bar; phone: button "Changes" covered by button "Idea 2", also when scrolled there. Pictures cover-take-big-desk-mixer.png, lastrow2-side-week1.png and cover-take-phone-desk-notes.png in hands/pics.
-
-**Cause.** studio/src/style.css:153-164: the bar is fixed over the lower edge, and no panel gets room for it while a change is open. The README says that it lies over the page, not that something becomes unreachable.
-
-**Repair.** While a change is open add room of the bar's height at the end of what scrolls (moves nothing), put M and S of the Mixer above the fader, and on the phone set the bar above the strip instead of on it.
-
 ### hands-10: After a click on a line of Words, and in every text field, FL's F5 to F9 and Ctrl S, Ctrl R, Ctrl Y are left to the browser.
 
 a dead end or a wrong promise; src (main.js, keys.js)
@@ -177,19 +135,7 @@ a dead end or a wrong promise; src (main.js, keys.js)
 
 **Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field.
 
-### hands-12: The window All keys promises two things that are not so: R records, and what is not listed never changes the song.
-
-a dead end or a wrong promise; src (keys.js), and record
-
-**The person.** FL keys on, a new trap song, its Channel Rack is open. I press R to record: the kick gets another pattern. In the panel Play R plays a note, while the button "Record notes" still says R (and Z, X for the octave buttons, "The letters A to L play notes"). Shift S cuts a block, Shift M mutes it, N adds a note, ] fades it: none of them is listed.
-
-**Shown by.** slot.sh node hands/rrack.cjs ; also flplay.cjs and unlisted.cjs in the same folder
-
-**Seen.** rrack: "Record | R | R"; Kick X-----x---x----- -> x---x-x---x-----, "A new idea for Kick, in all 2 bars of the loop", recording idle. flplay, FL keys on: R: note [53], idle -> idle; tooltips "An octave lower -> Z; Record notes -> R". unlisted, FL keys on and off: Shift S "split block", Shift M "mute block", Ctrl Shift D "duplicate 1 block", Ctrl Shift X "delete 1 block", ] "fade out", N "add note": all "not listed".
-
-**Cause.** studio/src/keys.js:17 lists R without the exceptions in rack/index.js:149 and record/piano.js:25; record/piano.js:39 and 46 write Z, X and R whatever keys are on. keys.js:58 makes the promise, but main.js:156-164 ignores Shift, and Shift or Alt beside Ctrl.
-
-**Repair.** Say "not in the Channel Rack" at Record, as is done for T; take the tooltips from the keys that are on; list N, [ and ]; ignore letters with a modifier that is not listed, or drop the sentence.
+**Settled (24 December, shell).** In every other text field the page takes F5 to F9 and Ctrl R while the keys of FL Studio are on, and Ctrl S always (main.js, test/tools/keys-fl.cjs). Still open: `typed()` in words/sheet.js stops these keys on Words.
 
 ### hands: held
 

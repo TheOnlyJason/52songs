@@ -156,6 +156,9 @@ What a tool puts into the song is in sight at once: `Sheet.made()` lowers the to
 to come does not count. It comes up again on `click`, never on `pointerup`: the click that follows would press what has come up under the finger. Messages look for a place where they lie on no button
 (`stand()` in `ui.js`). `test/tools/thumb.cjs` measures all of it. `test/page.cjs` opens the sheet, or raises the tool, for `page.tap`, `click` and `fill`, not for locators.
 
+**The bar of a change** lies over the lower edge and moves nothing (`test/tools/stays.cjs`). What scrolls gets room at its end while it is there (`--lap` in `style.css`): a new panel whose lower end cannot
+be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`keys.js`) does not list changes nothing; F5 to F9, Ctrl S and Ctrl R also work while a field is written in.
+
 **One look.** Order, named groups and short names of the tools at the edge are in `RAIL` (`shell.js`); where one column is not high enough for all of them there are two (`edges()`, `test/tools/places-fit.cjs`). `style.css` has what all panels share: headings `h3`, the first
 sentence, `.dim`, the one main button `.main`, `--btn`. A tool's own sheet names the tool in every selector; `test/tools/reach.cjs` finds rules that do not, or that hit
 something outside the tool. Motion is short (under 0.35 s), answers something the person did, and is off with `prefers-reduced-motion`.
