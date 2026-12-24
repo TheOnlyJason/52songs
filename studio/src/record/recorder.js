@@ -66,11 +66,11 @@ export class Recorder {
   spot() { const { week, from, region, bpm, spb, track, count, t0, zero, wall0 } = this; return { week, from, region, bpm, spb, track, count, t0, zero, wall0 }; }
   /** The sound broke off, or goes to other headphones now, which are earlier or later: what is sung from here on would lie beside the beat. What was sung before stays */
   broken(why, late = this.app.player.flow.lost) { this.why = why; this.until = this.time - late; this.app.player.pause(); }
-  /** what is recorded lies as far behind as the loudspeaker was when it began */
+  /** What is recorded lies as far behind as the loudspeaker was when it began. A gap in the count-in counts as well: the first beat was planned before it, and the whole take would come too early */
   moves() {
-    const { player } = this.app, l = player.latency, t = performance.now(), { far } = player.flow; if (this.time < 0.3 || !Number.isFinite(far)) { this.fars = null; return; } this.near ??= l; this.fars = [...(this.fars || []).filter(f => t - f[0] < 4000), [t, far]]; const jump = far - this.fars[0][1];
+    const { player } = this.app, l = player.latency, t = performance.now(), { far } = player.flow; if (!Number.isFinite(far)) { this.fars = null; return; } this.fars = [...(this.fars || []).filter(f => t - f[0] < 4000), [t, far]]; const jump = far - this.fars[0][1];
     if (jump > 0.08) return this.broken('The sound stopped for a moment', (t - this.fars.find(f => f[1] - this.fars[0][1] > jump / 2)[0]) / 1000 + 1 + jump);
-    if (Math.abs(l - this.near) < 0.04) { this.since = 0; return; } this.since ||= performance.now(); if (performance.now() - this.since > 400) this.broken('The sound goes to other headphones or speakers now', 0.4);
+    if (this.time < 0.3) return; this.near ??= l; if (Math.abs(l - this.near) < 0.04) { this.since = 0; return; } this.since ||= performance.now(); if (performance.now() - this.since > 400) this.broken('The sound goes to other headphones or speakers now', 0.4);
   }
   /** what lies on a row where something else is recorded is not heard meanwhile */
   hushed(p, track, a, b) { const on = q => q.clips.filter(c => M.trackOf(q, c.id).id === track).map(c => c.id); let q = p; for (const at of [a, b]) if (at < Infinity) q = M.splitClips(q, on(q), at)[0]; const s = new Set(on(q)); return { ...q, clips: q.clips.map(c => s.has(c.id) && c.t > a - 1e-3 && c.t < b - 1e-3 ? { ...c, mute: true } : c) }; }
@@ -88,7 +88,7 @@ export class Recorder {
   async finish() {
     const { app } = this, pl = app.player, sung = this.phase === 'on' ? Math.max(this.until ?? this.time, 0) : 0, { why } = this, drop = this.drop, { draft, ear } = this; this.drop = false; clearInterval(this.timer); pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); this.be('saving'); const way = this.delay; this.ear = null;
     try {
-      await wait(Math.min(way.s, 0.8) * 1000 + 120); await ear.stop(); if (sung < 0.25) { draft.drop(); if (!drop) app.say('Nothing was recorded'); return null; } draft.write();
+      await wait(Math.min(way.s, 0.8) * 1000 + 120); await ear.stop(); if (sung < 0.25) { draft.drop(); if (!drop) app.say(why ? `${why} before you began, so nothing was recorded. Try it once more.` : 'Nothing was recorded', null, why ? 9000 : undefined); return null; } draft.write();
       const done = await this.develop(ear.got, sung, way); if (!done) { draft.drop(); return null; } this.held = done;
       if (drop && this.hum) { draft.drop(); return null; } if (drop) { draft.drop(); app.say('Thrown away', { label: 'Keep it after all', run: () => this.keep() }, 12000); return null; } if (this.hum) { await this.hum.done(done); draft.drop(); return null; } const made = await this.place(done); this.held = null; draft.end(); if (why) app.say(`${why}, so the recording ends there. What you sang before is in the song.`, null, 9000); return made;
     } catch (e) { console.error(e); draft.about.sung = sung; draft.write(); app.say('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.held ? this.keep(draft) : this.recover(draft.id, draft.about) }, 0); return null; } finally { this.be('idle'); this.hum?.none(); }
