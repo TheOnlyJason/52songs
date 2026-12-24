@@ -9,6 +9,7 @@ import { Store } from './store.js';
 import { warm } from './engine.js';
 import { Shell } from './shell.js';
 import { install } from './tools.js';
+import { there } from './there.js';
 import { glow } from './glow.js';
 import { steps } from './steps.js';
 import { Keys } from './keys.js';
@@ -22,7 +23,7 @@ for (const b of document.querySelectorAll('[title*=Ctrl]')) b.title = b.title.re
 const app = new App(), S = () => app.state, on = (sel, ev, fn) => $(sel).addEventListener(ev, fn), pl = app.player;
 Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); app.on(what => { if (what.has('tool') || what.has('desk')) aside(); }); const act = app.do = actions(app); window.studio = app;
 app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'), app) };
-const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); let shown; app.tools = new Promise(r => { shown = r; }).then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide()); glow(app); const remember = steps(app);
+const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); there(app); let shown; app.tools = new Promise(r => { shown = r; }).then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide()); glow(app); const remember = steps(app);
 { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap'; l.onload = () => Promise.all([500, 600].map(w => document.fonts.load(`${w} 13px "Barlow Semi Condensed"`))).then(() => Object.values(app.views).forEach(v => v.lettering()), () => {}); document.head.append(l); }   // from outside: nothing waits for it
 
 // ---------------------------------------------------------------- fixed icons

@@ -109,7 +109,10 @@ export class Rack extends Board {
   shift(d) { const r = this.need(); if (r && !this.change(`${r.row === null ? r.t.name : r.t.rows[r.row]} ${d < 0 ? 'earlier' : 'later'}`, (p, v) => R.shiftRow(p, r.t.id, r.row, v, d)) && !this.app.readOnly && !R.mutedAt(this.p, r.t.id, this.view.from)) say('Nothing plays there yet'); }
   clear() { const r = this.need(); if (r?.t.kind === 'drums') this.change(`delete hits of ${r.t.rows[r.row]}`, (p, v) => R.clearHits(p, R.cells(p, r.t.id, r.row, v.from, v.step, v.count).flat())); }
   copy() { const r = this.need(); if (r?.t.kind !== 'drums') return say('Choose a drum first'); this.copied = R.copyRow(this.p, r.t.id, r.row, this.view); const v = this.view, bar = barOf(v.from, this.p), last = barOf(v.from + v.step * v.count - 0.01, this.p); say(this.copied.hits.length ? `${r.t.rows[r.row]} copied, ${last > bar ? `bars ${bar} to ${last}` : `bar ${bar}`}` : `${r.t.rows[r.row]} is empty here: pasting it clears a row`); }
-  paste() { const r = this.need(); if (!this.copied) return say('Copy a row first'); if (r?.t.kind === 'drums') this.change(`paste into ${r.t.rows[r.row]}`, (p, v) => R.pasteRow(p, r.t.id, r.row, v, this.copied)); }
+  paste() { const r = this.need(); if (!this.copied) return say('Copy a row first'); if (r?.t.kind !== 'drums') return;
+    const v = this.view, s = this.p.sections[this.section], one = v.step * v.count, span = Math.min(Math.max(one, this.copied.span), s.t + s.len - v.from), lost = this.copied.hits.filter(h => h.t >= span - 1e-3).length;   // two bars pasted where one is in view: both arrive
+    if (!this.change(`paste into ${r.t.rows[r.row]}`, p => R.pasteRow(p, r.t.id, r.row, { ...v, count: Math.round(span / v.step) }, this.copied))) return; if (lost) say(`${lost} ${lost > 1 ? 'hits' : 'hit'} did not fit: this section ends before`); else if (span > one + 1e-3) say(`${r.t.rows[r.row]} pasted, bars ${barOf(v.from, this.p)} to ${barOf(v.from + span - 0.01, this.p)}`);
+  }
   taste(track, row, beat) { const { app } = this; if (app.player.playing) return; const h = R.cells(this.p, track, row, beat, this.view.step, 1)[0].at(-1); if (h) app.player.audition(h.c, h.m, track); }
 
   hands() {

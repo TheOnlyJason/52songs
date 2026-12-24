@@ -189,10 +189,10 @@ export function duplicateClips(p, which, dt) {
   const s = ids(which), copies = p.clips.filter(c => s.has(c.id)).map(c => ({ ...without(keepRun(p, c), 'cut'), id: uid('c'), t: round(Math.max(c.t + dt, 0)) }));
   return [{ ...p, clips: inOrder([...p.clips, ...copies]) }, copies.map(c => c.id)];
 }
-/** the distance in whole bars at which copies of a selection follow it: no overlap, same place in the bar */
+/** The distance at which copies of a selection follow it: whole bars, so that they have the same place in the bar. Less than a bar comes right behind itself, a recording of any length at the next beat */
 export function spanOf(p, which) {
   const s = ids(which), cs = p.clips.filter(c => s.has(c.id)), a = Math.min(...cs.map(c => c.t)), b = Math.max(...cs.map(c => c.t + c.len));
-  return Math.max(Math.ceil((b - a) / p.bar - EPS) * p.bar, p.bar);
+  if (b - a < p.bar - EPS) return Math.abs((b - a) * 4 - Math.round((b - a) * 4)) < EPS ? round(b - a) : Math.max(Math.ceil(b - a - EPS), 1); return Math.ceil((b - a) / p.bar - EPS) * p.bar;
 }
 export function splitClips(p, which, beat, name = () => uid('c')) {
   const s = ids(which), made = [], clips = [];
@@ -397,6 +397,19 @@ export function duplicateNotes(p, id, which, dt, dn = 0) {
   const s = ids(which), q = index(p).pats.get(id); let i = nextId(q);
   const copies = q.notes.filter(n => s.has(n.i)).map(n => ({ ...without(n, 'w'), i: i++, t: round(n.t + dt), n: round(n.n + dn) })).filter(n => n.t > -EPS && n.t < q.len - EPS);
   return [setNotes(p, id, [...q.notes, ...copies]), copies.map(n => n.i)];
+}
+/** the loop, long enough for a note that begins at `beat`: by whole bars, a loop shorter than a bar by its own length */
+export function roomFor(p, id, beat, before = p) {
+  const { len } = index(p).pats.get(id), unit = Math.min(len, p.bar); return beat < len - EPS ? p : setPatternLength(p, id, round((Math.floor(beat / unit + 1e-6) + 1) * unit), before);
+}
+/** Notes once more behind themselves. A bar or more, or the whole loop, comes back at the next bar line; less than a bar right behind itself, on the grid. The loop grows for them. Returns [project, numbers of the copies] */
+export function doubleNotes(p, id, which, { grid = 0.25, before } = {}) {
+  const s = ids(which), q = index(p).pats.get(id), own = q.notes.filter(n => s.has(n.i)); if (!own.length) return [p, []];
+  const { bar } = p, first = Math.min(...own.map(n => n.t)), last = Math.max(...own.map(n => n.t)), end = f => Math.max(...own.map(n => Math.min(n.t + f(n), q.len))), all = own.length === q.notes.length; let dt;
+  if (all || end(n => n.l) - first > bar - EPS) { dt = (Math.max(Math.ceil((end(n => n.l) - 0.5) / bar - EPS), Math.floor(last / bar + 1e-6) + 1) - Math.floor((first + 0.1) / bar)) * bar; if (all) dt = Math.min(dt, q.len); }   // a last note that rings a little over the bar line does not cost a bar
+  else dt = Math.max(Math.ceil((end(n => Math.min(n.l, grid * 4)) - first) / grid - EPS) * grid, grid);
+  const [r, made] = duplicateNotes(roomFor(p, id, last + dt, before), id, s, dt), was = new Map(q.notes.map(n => [`${round(n.t)} ${n.n} ${n.x || 0}`, n.i])), twice = new Set(), now = new Map(index(r).pats.get(id).notes.map(n => [n.i, n]));
+  const at = made.map(i => { const n = now.get(i), there = was.get(`${n.t} ${n.n} ${n.x || 0}`); if (there === undefined) return i; twice.add(i); return there; }); return [twice.size ? removeNotes(r, id, twice) : r, at];
 }
 /** the effect units that slots 0, 1, ... of a loop's notes stand for */
 export const slotsOf = (p, id) => index(p).uses.get(id)?.[0]?.bus || [-1];
