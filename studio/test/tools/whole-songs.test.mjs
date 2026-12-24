@@ -11,6 +11,8 @@ import { parseKey } from '../../src/theory.js';
 import { sectionOf } from '../../src/words/fit.js';
 import { linesOf, sounding } from '../../src/score.js';
 
+import { crumbs, songs } from './blocks.mjs';
+
 const EPS = 1e-3;
 const song = p => { const b = best(p), pl = plan(p, { take: [b.from, b.to] }); return { q: M.prepare(M.checked(build(p, pl))), pl }; };
 const barsOf = (q, id, s) => Array.from({ length: Math.round(s.len / q.bar) }, (_, b) => { const from = s.t + b * q.bar; return sounding(q, id, from, from + q.bar).filter(m => m.t >= from - EPS && m.t < from + q.bar - EPS).map(m => `${(m.t - from).toFixed(2)} ${m.n}`).sort().join(); });
@@ -40,4 +42,14 @@ test('a tune that somebody changed is played as it is in every hook', () => {
     const own = M.prepare(M.setNotes(p, loop.id, loop.notes.map((m, i) => i === 2 ? { ...m, n: m.n + 1 } : m))); assert.ok(!untouched(M.index(own).pats.get(loop.id)), name);
     const pl = (b => plan(own, { take: [b.from, b.to], event: 'none' }))(best(own)); for (const s of pl.sections.filter(k => k.hook)) assert.ok(!(s.with?.[id] || []).some(w => ['line', 'crown'].includes(w)), `${name}, ${s.name}: ${s.with?.[id]}`);
   }
+});
+test('a stretch that is not what its loop is in several places is one loop with a name', () => {
+  for (const [name, q] of songs()) {
+    const c = crumbs(q); assert.ok(c.n <= 2, `${name}: ${c.n} blocks shorter than two bars, ${c.who}`);
+    for (const l of q.patterns.filter(k => k.id.startsWith('arr-') && M.index(q).uses.get(k.id).length && M.index(q).tracks.get(k.track).name !== 'Transitions')) assert.match(l.name, /^[^,]+, (last |verse|build|pre|chorus|hook|drop|groove|bridge|break|intro|outro|part|once|false)/, `${name}: ${l.name}`);
+  }
+});
+test('how hard a note is played beside its level: kept when a song is saved, heard only by instruments with recordings for it', () => {
+  const [, q] = songs().find(([n]) => n === 'pop 1'), hard = q.patterns.flatMap(l => l.notes).filter(m => m.h); assert.ok(hard.length); assert.deepEqual(M.unpack(M.pack(q)).patterns, q.patterns.map(l => ({ ...l }))); M.checked(M.unpack(M.pack(q)));
+  const l = q.patterns.find(k => k.notes.some(m => m.h)), plain = M.prepare(M.setNotes(q, l.id, l.notes.map(({ h, ...m }) => m))); assert.ok(!M.same(q, plain));
 });
