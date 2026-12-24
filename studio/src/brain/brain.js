@@ -74,7 +74,7 @@ export class Brain {
   get known() { return knownOf(this.diary.d, this.app.model.project?.week); }
   remember(p, byPage) { const { d } = this.diary, was = d.songs?.[p.week], now = continued(was, recordOf(p, Math.max(Date.now(), (was?.at || 0) + 1)), { byPage }), { at: _, n: __, ...a } = now, { at: ___, n: ____, ...b } = was || {}; if (JSON.stringify(a) !== JSON.stringify(b)) this.diary.change({ ...d, songs: { ...d.songs, [p.week]: now } }); }
   watch(app) {
-    let byPage = true, open = null, last = app.model.project; const whose = p => /^o/.test(p.week) && !app.store?.foreign?.(p.week) && p.patterns.reduce((n, q) => n + q.notes.length, 0) >= 16;
+    let byPage = true, open = null, last = app.model.project; const whose = p => /^o/.test(p.week) && p.year !== 0 && !app.store?.foreign?.(p.week) && p.patterns.reduce((n, q) => n + q.notes.length, 0) >= 16;
     Promise.resolve(app.tools).then(() => app.takes?.on?.(() => {
       const t = app.takes.open; if (t || !open) return void (open = t); const was = open, made = was.came?.[was.last + 1]; open = null; if (was.state === 'kept') byPage = true;
       else if (was.state === 'back' && made) { const had = new Set(was.came[0].tracks.map(x => familyOf(x))), given = this.diary.d.songs?.[made.week]?.given || []; for (const f of new Set(made.tracks.map(x => familyOf(x)))) if (f && !had.has(f) && !given.includes(f)) this.learn('refuse', { what: f, tool: was.tool }); } clearTimeout(timer); timer = setTimeout(rest, this.pause);

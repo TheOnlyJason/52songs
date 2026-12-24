@@ -104,7 +104,9 @@ Kept in the browser (`52songs-studio/habits`) and at `data/users/<id>/habits` in
 
 For every song of their own the page keeps a record (`songs.js`), about 500 bytes, with the habits and as private as they are: key, mode, tempo, meter, instruments, kit, chords of the hook and the verse by degree, form, and whether the tune is theirs. No title, no word. It also keeps what the page had put in (`given`), what they took out by hand (`out`) and what they added (`mine`); a change that was turned down counts for what it would have brought.
 
-**Whoever chooses for them asks here**, with a few options instead of one: least like the last eight songs, most like what they keep.
+Songs that somebody else made do not count: those from a link, and recordings that were taken apart (`project.year` 0).
+
+**Whoever chooses for them asks here**, with a few options instead of one: least like the last eight songs they worked on, most like what they keep. A style that was only pressed and listened to counts for less than half, and Claude does not hear of it.
 
 ```js
 const [best] = app.brain.choose([

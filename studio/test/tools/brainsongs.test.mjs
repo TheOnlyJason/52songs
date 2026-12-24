@@ -12,7 +12,7 @@ const rec = (k, more) => ({ w: `osong${String(k).padStart(4, '0')}`, at: k, styl
 test('what is written down of a song: what it is made of, no word of theirs', () => {
   const p = song('rnb'), r = recordOf({ ...p, title: 'Secret', brain: { ...p.brain, notes: [{ text: 'my diary' }] } }); assert.equal(r.mode, 'major'); assert.equal(r.bpm, p.bpm); assert.ok(r.band.includes('chords:electric piano') && r.band.includes('keys:harp') && r.kit.includes('live-deep-kick') && !r.kit.includes('riser')); assert.match(r.hook, /^\d+m?( \d+m?)+$/); assert.match(r.form, /C\d/); assert.equal(r.began, 'style'); assert.ok(!/Secret|diary/.test(JSON.stringify(r))); assert.ok(JSON.stringify(continued(null, r)).length < 1000);
   for (const s of STYLES.filter(s => s.id !== 'empty')) { const q = continued(null, recordOf(song(s.id)), { byPage: true }); assert.deepEqual(mendedSongs({ [q.w]: q }), { [q.w]: q }, s.id); assert.ok(q.band.length >= 4, s.id); }
-  assert.equal(familyOf({ kind: 'notes', role: 'pad', name: 'Soft voices', sound: 'real-strings', voices: [] }), 'strings', 'the sound counts, not what the row is still called');
+  assert.equal(familyOf({ kind: 'notes', role: 'pad', name: 'Soft voices', sound: 'real-strings', voices: [] }), 'strings', 'the sound counts, not what the row is still called'); for (const [sound, f] of [['real-english-horn', 'wind'], ['real-french-horn', 'brass'], ['real-alto-sax', 'wind'], ['wind-sax', 'wind'], ['wind-flute', 'wind']]) assert.equal(familyOf({ kind: 'notes', role: 'lead', name: 'Melody', sound, voices: [] }), f, sound);
 });
 test('what the page put in and the person took out, and what they put in themselves', () => {
   const a = { ...rec(1), given: undefined, n: undefined }, one = continued(null, a, { byPage: true }), cut = continued(one, { ...a, band: ['tune:synth', 'chords:piano', 'keys:guitar'] }); assert.deepEqual([cut.out, cut.mine], [['voices'], ['guitar']]);
@@ -22,6 +22,10 @@ test('what the page put in and the person took out, and what they put in themsel
 test('the next one is not like the last ones', () => {
   const d = diary(rec(1), rec(2), rec(3)); assert.equal(chosen(d, CASTS).at(-1).option.id, 'voices'); const keys = chosen(d, [{ id: 'same', mode: 'major', hook: '5 4 9m 7' }, { id: 'other', mode: 'minor', hook: '0m 8 3 10' }]); assert.equal(keys[0].option.id, 'other'); assert.ok(keys[0].like < 0.1 && keys[1].like > 0.9);
   assert.deepEqual(chosen(empty(), CASTS).map(x => x.option.id), CASTS.map(c => c.id), 'nobody known: as they came'); assert.equal(likeness(rec(1), rec(2)), 1); assert.equal(likeness({ mode: 'major' }, rec(1)), 1, 'an option says as much as it knows'); const wrapped = chosen(d, [{ project: 1, traits: CASTS[1] }, { project: 2, traits: CASTS[2] }]); assert.equal(wrapped[0].option.project, 2);
+});
+test('ten tries of an evening are not ten songs, but the next try is still another one', () => {
+  const tries = Array.from({ length: 10 }, (_, k) => rec(20 + k, { n: 0, band: ['tune:synth', 'chords:piano', 'pad:organ'], given: ['synth', 'piano', 'organ'] })), d = diary(rec(1), rec(2), ...tries), of = l => Object.fromEntries(l.map(x => [x.option.id, x.like])), both = of(chosen(d, CASTS)); assert.ok(both.voices > both.guitar && both.organ > both.guitar, JSON.stringify(both));
+  assert.ok(of(chosen(diary(rec(1), rec(2)), CASTS)).voices - both.voices < 0.35, 'the songs before them still count'); assert.ok(!/organ/.test(knownOf(d)) && /voices/.test(knownOf(d)), knownOf(d)); assert.equal(knownOf(diary(...tries)), '', 'only tries: nothing to tell');
 });
 test('ten songs one after the other take turns', () => {
   let d = empty(); const had = []; for (let k = 1; k <= 12; k++) { const best = chosen(d, CASTS.flatMap(c => ['major', 'minor'].map(mode => ({ ...c, mode })))) [0].option; had.push(`${best.id} ${best.mode}`); d = { ...d, songs: { ...d.songs, [rec(k).w]: rec(k, { band: best.band, mode: best.mode, given: [], hook: '' }) } }; }
