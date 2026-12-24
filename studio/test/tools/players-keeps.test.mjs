@@ -20,3 +20,7 @@ test('Take Diff sees no feel in the notes, and loses it with none of its pieces'
 test('Claude writes a loop anew: the feel stays, the others play as before', () => {
   const p = song('pop'), r = apply(p, [{ op: 'write', track: 'Bass', notes: '1: 1 F2 1, 2 F2 1, 3 C3 1, 4 C3 1' }]); assert.deepEqual(r.failed, []); assert.deepEqual(r.project.feel, p.feel); const others = x => heard(x).filter(n => n[0] !== 'bass'); assert.equal(J(others(r.project)), J(others(p))); const own = heard(r.project).filter(n => n[0] === 'bass' && n[1] < 4); assert.equal(own.length, 4); assert.ok(own.some(n => Math.abs(n[2]) > 1e-4));
 });
+test('a drum on a channel of its own is played by the same hand, also when it is taken out twice', async () => {
+  const { rowOut } = await import('../../src/mixer/apart.js'), drums = (p, ids) => compile(p).notes.filter(n => ids.includes(n.track)).map(n => J([n.on, n.t, n.layers.map(l => [l.def, l.buf, l.a])])).sort();
+  for (const s of STYLES) { const p = song(s), rows = p.tracks.find(t => t.id === 'drums').rows; let q = p; const ids = ['drums']; for (const r of rows.keys()) { let id; [q, id] = rowOut(q, 'drums', r); ids.push(id); } M.checked(M.prepare(q)); assert.deepEqual(drums(q, ids), drums(p, ['drums']), s); let id; [q, id] = rowOut(q, ids[1], 0); assert.deepEqual(drums(q, [...ids, id]), drums(p, ['drums']), s); }
+});

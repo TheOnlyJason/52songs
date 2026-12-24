@@ -39,7 +39,7 @@ function heads(q, t, ms) {
 
 const SIX = [0, 1, 2, 1, 2, 3], plain = new WeakMap();
 // The Arranger writes the level of a quiet section into its notes: the usual strength is the one most notes of the loop have, not 1.
-const strength = q => { if (!plain.has(q)) { const n = new Map(); for (const m of q.notes) { const v = Math.round((m.v ?? 1) * 1000); n.set(v, (n.get(v) || 0) + 1); } plain.set(q, [...n].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] / 1000 || 1); } return plain.get(q); }, usual = (n, q) => Math.abs((n.v ?? 1) / strength(q) - 1) < 2e-3;
+export const strength = q => { if (q.usual) return q.usual; if (!plain.has(q)) { const n = new Map(); for (const m of q.notes) { const v = Math.round((m.v ?? 1) * 1000); n.set(v, (n.get(v) || 0) + 1); } plain.set(q, [...n].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] / 1000 || 1); } return plain.get(q); }, usual = (n, q) => Math.abs((n.v ?? 1) / strength(q) - 1) < 2e-3;
 /** the four places of a beat that the tables know */
 const placeOf = (beat, six) => six ? SIX[Math.round(mod(beat, 1) * 6) % 6] : Math.round(mod(beat, 1) * 4) % 4;
 
@@ -50,7 +50,7 @@ const placeOf = (beat, six) => six ? SIX[Math.round(mod(beat, 1) * 6) % 6] : Mat
  */
 export function player(p) {
   const stop = stopOf(p); if (!stop.loose) return null; const { own, style } = p.feel, [drummer, , still] = STYLES[style] || STYLES.pop, table = DRUMMERS[drummer], six = isCompound(p), ms = p.bpm / 60000, most = Math.min((six ? 1 / 6 : 1 / 4) * 0.45, 45 * ms), who = new Map(), evened = new WeakMap();
-  const seats = (t, row) => { const k = `${t.id} ${row}`; if (!who.has(k)) { const kind = handOf(t, row), h = HANDS[kind] || HANDS.perc; who.set(k, kind && !t.exact && { kind, h, at: table[h.as], seat: /^(kick|crash|bass)$/.test(kind) ? LOW : seat(k), own: seat(k), quiet: still && stop.loose <= 1 && /^(kick|crash|bass)$/.test(kind) }); } return who.get(k); };
+  const seats = (t, row) => { const k = t.hand ? `${t.hand.of} ${t.hand.row}` : `${t.id} ${row}`; if (!who.has(k)) { const kind = handOf(t, row), h = HANDS[kind] || HANDS.perc; who.set(k, kind && !t.exact && { kind, h, at: table[h.as], seat: /^(kick|crash|bass)$/.test(kind) ? LOW : seat(k), own: seat(k), quiet: still && stop.loose <= 1 && /^(kick|crash|bass)$/.test(kind) }); } return who.get(k); };
   const step = beat => mod(Math.round(mod(beat, p.bar) * (six ? 6 : 4)), Math.round(p.bar * (six ? 6 : 4)));
   const accent = (w, beat) => own ? own.db[step(beat) % own.db.length] || 0 : w.at ? w.at[1][placeOf(beat, six)] : 0;
   /** accents must not make a part louder or softer as a whole */

@@ -9,7 +9,7 @@ How a band plays what is written: the dial "Feel" (Machine, Tight, Live, Loose),
 | `like.js` | a feel from taps; pure |
 | `index.js` | the button in the header, the dialog, the entries in menus and "Find anything", the operation `feel` for Claude |
 
-`project.feel` = `{by: 0..3, style, own?: {ms, db, at, loose}}`; missing: Machine, every event exactly as before. `track.exact: 1`: this one stays on the line.
+`project.feel` = `{by: 0..3, style, own?: {ms, db, at, loose}}`; missing: Machine, every event exactly as before. `track.exact: 1`: this one stays on the line. `track.hand: {of, row}`: a drum that got a channel of its own (`src/mixer/apart.js`) is still played as this row of that kit, and `pattern.usual` is the usual strength of the loop it was taken from.
 `own` is what somebody tapped: `ms` and `db` for each 16th of the bar, `at` per drum in ms behind the kick, `loose` against the usual spread.
 
 ## What to know before changing something
