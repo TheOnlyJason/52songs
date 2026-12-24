@@ -5,6 +5,7 @@ import { barOf } from '../theory.js';
 import { CMD, dialog, icon, say, under } from '../ui.js';
 import { feelOf, guideFeel, withFeel } from './feel.js';
 import { STYLES, build } from './styles.js';
+import { chordBox } from './chordbox.js';
 import { Lane, hands } from './lane.js';
 import { Pads } from './pads.js';
 import { roll } from './detail.js';
@@ -151,7 +152,7 @@ export class Rack extends Board {
   nameOf(track, row) { const t = this.app.index.tracks.get(track); return row === null ? t.name : t.rows[row]; }
   // however slowly a hand pulls, it is one step to undo
   held(key) { const k = `${key} ${this.grip || 0}`, l = this.app.model.last; if (this.down && l?.merge === k) l.at = Date.now(); return k; }
-  setting(track, row, what, value) { const name = this.nameOf(track, row), v = M.round(value); this.app.edit(`${name} ${what === 'pan' ? 'balance' : 'volume'}`, p => row === null ? M.setTrack(p, track, { [what]: v }) : R.setRow(p, track, row, { [what]: v }), { merge: this.held(`rack ${what} ${track} ${row}`) }); }
+  setting(track, row, what, value) { const name = this.nameOf(track, row), v = M.round(value); this.app.edit(`${name} ${{ pan: 'balance', vol: 'volume', up: 'pitch', long: 'length' }[what]}`, p => row === null ? M.setTrack(p, track, { [what]: v }) : R.setRow(p, track, row, { [what]: v }), { merge: this.held(`rack ${what} ${track} ${row}`) }); }
   mute(track, row) { const s = this.settings(track, row), name = this.nameOf(track, row); this.app.edit(`${s.mute ? 'unmute' : 'mute'} ${name}`, p => row === null ? M.setTrack(p, track, { mute: !s.mute }) : R.setRow(p, track, row, { mute: !s.mute })); }
   notes(track) {
     const { app } = this, v = this.view, end = v.from + v.step * v.count; let c = null; for (let b = v.from; b < end && !c; b += Math.min(1, v.step * 4)) c = R.blockAt(this.p, track, b)?.c; c ||= R.mutedAt(this.p, track, v.from); if (!c && app.readOnly) return app.edit();
@@ -164,7 +165,7 @@ export class Rack extends Board {
   rowMenu(r) {
     const { app } = this, off = app.readOnly, t = app.index.tracks.get(r.track), drum = r.kind === 'drum', solo = Boolean(t.solo), at = this.p.tracks.indexOf(t), kit = r.kind === 'kit', lines = drum ? t.rows.length : this.p.tracks.length, i = drum ? r.row : at;
     const go = d => app.edit(`move ${r.name}`, p => drum ? R.moveRow(p, t.id, r.row, r.row + d) : R.moveTrack(p, t.id, d)) && drum && this.choose({ track: t.id, row: r.row + d });
-    return [{ title: r.name }, r.kind === 'notes' && { label: 'Open its notes', run: () => this.notes(t.id) }, r.kind === 'notes' && { label: 'Other loops, variations, length', sub: () => this.loopMenu(t.id) }, !kit && { label: 'Another sound', off, run: () => this.swap(r) }, { label: 'Volume and balance', off, run: () => this.panel(r) }, kit && { label: 'Add a drum', off, run: () => this.addDrum(t.id) }, { label: 'Rename', off, run: () => this.rename(r) }, !drum && { label: 'Colour', off, sub: () => COLOURS.map((c, n) => ({ label: ['Yellow', 'Orange', 'Pink', 'Violet', 'Blue', 'Green', 'Red', 'Lilac', 'Grey', 'Indigo'][n], on: t.color === c, run: () => app.edit(`colour of ${t.name}`, p => M.setTrack(p, t.id, { color: c })) })) },
+    return [{ title: r.name }, r.kind === 'notes' && { label: 'Open its notes', run: () => this.notes(t.id) }, r.kind === 'notes' && { label: 'Other loops, variations, length', sub: () => this.loopMenu(t.id) }, !kit && { label: 'Another sound', off, run: () => this.swap(r) }, { label: r.kind === 'drum' ? 'Volume, balance, pitch, length' : 'Volume and balance', off, run: () => this.panel(r) }, kit && { label: 'Add a drum', off, run: () => this.addDrum(t.id) }, { label: 'Rename', off, run: () => this.rename(r) }, !drum && { label: 'Colour', off, sub: () => COLOURS.map((c, n) => ({ label: ['Yellow', 'Orange', 'Pink', 'Violet', 'Blue', 'Green', 'Red', 'Lilac', 'Grey', 'Indigo'][n], on: t.color === c, run: () => app.edit(`colour of ${t.name}`, p => M.setTrack(p, t.id, { color: c })) })) },
       '-', drum && !matchMedia('(pointer: coarse)').matches && { label: 'Right click on a step', sub: () => [['remove', 'Removes it'], ['loud', 'Makes it louder or softer']].map(([v, label]) => ({ label, on: this.second === v, run: () => this.rightIs(v) })) }, drum && { label: 'Fill', off, sub: () => { this.choose({ track: t.id, row: r.row }); return this.fillMenu(); } }, drum && { label: 'Copy its steps', key: 'Ctrl C', run: () => { this.choose({ track: t.id, row: r.row }); this.copy(); } }, drum && { label: 'Paste steps here', key: 'Ctrl V', off: off || !this.copied, run: () => { this.choose({ track: t.id, row: r.row }); this.paste(); } }, !kit && { label: 'One step earlier', key: 'Alt Left', off, run: () => { this.choose({ track: t.id, row: r.row }); this.shift(-1); } }, !kit && { label: 'One step later', key: 'Alt Right', off, run: () => { this.choose({ track: t.id, row: r.row }); this.shift(1); } }, !kit && '-',
       { label: r.set.mute ? 'Unmute' : 'Mute', off, run: () => this.mute(t.id, r.row) }, !drum && { label: solo ? 'Hear all again' : 'Hear only this', off, run: () => app.do.tracks.solo(t.id) }, { label: 'Move up', off: off || i === 0, run: () => go(-1) }, { label: 'Move down', off: off || i === lines - 1, run: () => go(1) }, { label: kit ? 'Remove the whole kit' : 'Remove', off, run: () => this.remove(r) }];
   }
@@ -182,8 +183,9 @@ export class Rack extends Board {
   }
   panel(r) {
     const box = el('div', 'panel'), line = (name, lo, hi, get, set, words, usual) => { const l = el('label', 'wide'), s = el('span', '', name), i = el('input'), o = el('output'); Object.assign(i, { type: 'range', min: lo, max: hi, step: 0.01, value: get() }); const show = () => { o.textContent = words(get()); i.setAttribute('aria-valuetext', o.textContent); }; i.oninput = () => { set(+i.value); show(); }; i.ondblclick = () => { set(usual); i.value = usual; show(); }; show(); l.append(s, i, o); return l; }, s = () => this.settings(r.track, r.row);
-    box.append(line('Volume', 0, 1.6, () => s().vol, v => this.setting(r.track, r.row, 'vol', v), per, 1), line('Balance', -1, 1, () => s().pan, v => this.setting(r.track, r.row, 'pan', Math.abs(v) < 0.04 ? 0 : v), side, 0)); dialog(r.name, box, [], { light: true });
+    box.append(line('Volume', 0, 1.6, () => s().vol, v => this.setting(r.track, r.row, 'vol', v), per, 1), line('Balance', -1, 1, () => s().pan, v => this.setting(r.track, r.row, 'pan', Math.abs(v) < 0.04 ? 0 : v), side, 0), ...(r.kind === 'drum' ? [line('Pitch', -12, 12, () => s().up || 0, v => this.shaping(r, 'up', Math.round(v)), v => v ? `${v > 0 ? '+' : '−'}${Math.abs(v)} semitone${Math.abs(v) === 1 ? '' : 's'}` : 'as it is', 0), line('Length', -1, 1, () => s().long || 0, v => this.shaping(r, 'long', Math.abs(v) < 0.04 ? 0 : v), v => v ? `${Math.round(3 ** v * 100)} %` : 'as it is', 0)] : [])); dialog(r.name, box, [], { light: true });
   }
+  shaping(r, what, v) { if ((this.settings(r.track, r.row)[what] || 0) === M.round(v)) return; this.setting(r.track, r.row, what, v); clearTimeout(this.soon); this.soon = setTimeout(() => this.hearRow(r.track, r.row), 120); }
   swap(r) {
     const t = this.app.index.tracks.get(r.track), { sounds } = this.app, now = () => { const k = this.app.index.tracks.get(r.track); return r.kind === 'drum' ? k?.sounds?.[r.row] : k?.sound; }, key = `swap${Date.now()}`, last = this.app.model;
     pick(this.app, { title: `Another sound for ${r.name}`, drums: t.kind === 'drums', now, like: r.name, use: s => { if (last.last?.merge === key) last.last.at = Date.now(); const ok = this.app.edit(`${r.name}: ${s.name}`, p => { const set = r.kind === 'drum' && R.rowSettings(p.tracks.find(k => k.id === r.track), r.row), [q] = sounds.put(p, r.track, s.id, set ? { row: r.row } : {}); return set ? R.setRow(q, r.track, r.row, set) : q; }, { merge: key }); if (ok) this.hearRow(r.track, r.row); } });
@@ -265,7 +267,7 @@ export class Rack extends Board {
 }
 
 export function install(app) {
-  app.hands = (loop, who) => hands(app, loop, who);
+  app.hands = (loop, who) => hands(app, loop, who); app.chordBox = o => chordBox(app, o);
   app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, help: 'Every instrument of a section as a row. Click steps to build drums while it plays; the notes of the others open in the piano roll. Add gives you more sounds. New song, beside the name of the song or in its menu, starts one of your own from a style. Ideas, or R, gives the chosen drum a random pattern; A, B, C beside the drums are patterns to try against each other; tap T in time to set the tempo. A right click removes a step or makes it loud, as you choose; a finger that rests on it makes it loud, then soft. Press a step and pull upwards for a roll: to the right it gets more hits. Level, Pitch, Side and Late, under the drums, draw over all steps of the chosen row; Hands plays it looser, with flams or thinner.', open: host => app.rack = new Rack(host, app) });
   // set once the hand rests, so that nothing jumps while one taps
   const beat = tapper(); let rest = 0, told = null;

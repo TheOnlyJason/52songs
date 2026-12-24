@@ -120,6 +120,7 @@ track.lines   {vol | pan | tone: [[beat, value], ...]}                        cu
 pattern.part  'verse' | 'pre' | 'hook2' | 'last' ... (src/arrange/spare.js)    a loop that lies nowhere on the timeline: the Arranger puts it where it belongs
 track.sound, track.sounds {row: id}                                           which library sound it is
 track.long    -1..1                                                           how much longer or shorter its sounds were made (Sound Finder); the times in the voices are changed already
+voice.up, voice.long                                                          pitch in semitones and length (-1..1) of one drum, worked into its layers like voice.vol and pan (src/rack/steps.js)
 voice.loop    1                                                               a loop in step with the song: `setSong` changes its speed with the tempo
 samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.wav'); zones: instruments recorded note by note
 note.p        -1..1                                                           where a single note or hit stands, on top of the side of its sound (Channel Rack). Its exact place in time is `t`

@@ -1,6 +1,8 @@
 import { FONT, View, box, coarse, low, mix, tag, short } from './view.js';
 import * as M from './model.js';
 import { chordAt } from './brain/harmony.js';
+import { kindOf } from './rack/groove.js';
+import { sounding } from './score.js';
 import { barBeat, gridBeats, inKey, isBlack, noteName, snapDown, snapTo, stepInKey } from './theory.js';
 
 const HIGH = 108, LOW = 21, RULER = 24, FULL = 1.6, INK = '#161d22', GO = '#f59d4c', signed = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`, many = (k, one) => `${+k.toFixed(2)} ${one}${+k.toFixed(2) === 1 ? '' : 's'}`;
@@ -57,6 +59,7 @@ export class Roll extends View {
     for (let i = r0; i < r1; i++) { const y = Math.round(this.y(i)), h = Math.round(this.y(i + 1)) - y, n = HIGH - i; g.fillStyle = drums ? i % 2 ? '#313c44' : '#36424a' : (n - key.tonic) % 12 === 0 ? '#46555f' : inKey(n, key) ? '#394650' : '#262f35'; g.fillRect(l, y, r - l, h); g.fillStyle = !drums && n % 12 === 0 ? '#1f272d' : '#29333a'; g.fillRect(l, y + h - 1, r - l, 1); }
     // grid lines lie on the song's bars and beats, wherever in the bar the loop begins; in the drum grid every second beat is lighter, as on a step sequencer
     const step = this.grid || 1, line = (b, col, w = 1) => { const x = X(b - base); if (x >= l && x <= r) { g.fillStyle = col; g.fillRect(x, T, w, foot - T); } }, a = base + Math.max(this.from, 0), z = base + Math.min(this.to, q.len);
+    if (t.role === 'bass') for (const at of this.kicks(o)) { const x = X(at); if (x >= l && x <= r) { g.fillStyle = '#e8755f55'; g.fillRect(x - 1, T, 3, foot - T); } }
     if (drums && zx >= 5) { g.fillStyle = '#ffffff0d'; for (let b = Math.floor(a); b < z; b++) if (Math.round(b % p.bar) % 2) { const x = Math.max(X(b - base), l); g.fillRect(x, T, Math.min(X(b + 1 - base), r) - x, foot - T); } }
     if (step * zx >= 7 && step < 1) for (let k = Math.ceil(a / step - 1e-6); k * step <= z; k++) if (Math.abs(k * step - Math.round(k * step)) > 1e-3) line(k * step, drums ? '#28323a' : '#2e383f');
     if (zx >= 5) for (let b = Math.ceil(a - 1e-6); b <= z; b++) if (Math.abs(b / p.bar - Math.round(b / p.bar)) > 1e-4) line(b, '#242d33'); for (let n = Math.ceil(a / p.bar - 1e-6); n * p.bar <= z; n++) line(n * p.bar, '#161c20', 2);
@@ -86,6 +89,11 @@ export class Roll extends View {
     const p = this.app.project, x = this.app.index, from = o.base + this.beatAt(l), to = o.base + this.beatAt(r); const names = [];
     for (const t of p.tracks) { if (t.kind === 'drums' || t.kind === 'audio' || t.id === o.t.id || t.mute) continue; g.fillStyle = g.strokeStyle = t.color; g.lineWidth = 1; let first = null; for (const c of x.lanes.get(t.id)) { if (c.mute || c.t > to || c.t + c.len < from) continue; const q = x.pats.get(c.p), sh = (c.tr || 0) + (t.tr || 0); for (let k = 0; k * q.len - (c.off || 0) < c.len - 1e-4; k++) for (const n of q.notes) { const s = k * q.len - (c.off || 0) + n.t; if (s < -1e-4 || s > c.len - 1e-4 || n.t > q.len - 1e-4) continue; const X = this.x(c.t + s - o.base), w = Math.min(n.l, c.len - s) * this.zx - 1; if (X > r || X + w < l) continue; const y = this.y(HIGH - Math.round(n.n + sh)); const a = Math.max(X, l), z = Math.min(X + w, r) - a; g.globalAlpha = 0.16; g.fillRect(a, y + 2, z, this.rowH - 4); g.globalAlpha = 0.6; g.strokeRect(a + 0.5, y + 2.5, Math.max(z - 1, 1), this.rowH - 5); if (z > 40 && y > this.top && y < this.H - this.bottom - this.rowH && (!first || a < first[0])) first = [a, y, z]; } } g.globalAlpha = 1; if (first) names.push([t.name, t.color, ...first]); }
     g.font = `500 13px ${FONT}`; g.textAlign = 'left'; const at = []; for (const [name, color, a, y, z] of names) { if (at.some(([u, v]) => Math.abs(u - a) < 90 && Math.abs(v - y) < 12)) continue; at.push([a, y]); const s = this.clipText(g, name, z - 6); if (s) { g.fillStyle = color; g.fillText(s, a + 4, y + this.rowH / 2 + 0.5); } }
+  }
+  /** where the kick plays under a bass, in beats of its loop */
+  kicks(o) {
+    const { project: p } = this.app, key = `${o.q.id} ${o.base}`; if (this.kicked?.p === p && this.kicked.key === key) return this.kicked.at; const at = new Set();
+    for (const t of p.tracks) if (t.kind === 'drums' && !t.mute) for (const h of sounding(p, t.id, Math.max(o.base, 0), o.base + o.q.len)) if (kindOf(t.rows[h.row]) === 'kick') at.add(M.round(h.t - o.base)); this.kicked = { p, key, at: [...at] }; return this.kicked.at;
   }
   levels(g, o, X) {
     const { W, H, gutter: G } = this, y0 = H - this.bottom, h = this.bottom - 9, S = this.app.state, d = this.drag?.v, Y = v => H - 5 - Math.min(v, FULL) / FULL * h; g.fillStyle = '#222b31'; g.fillRect(G, y0, W - G, this.bottom); g.fillStyle = '#161c20'; g.fillRect(0, y0, W, 1); if (!this.folded) { g.fillStyle = '#3a4750'; g.fillRect(G, Math.round(Y(1)), W - G, 1); }
