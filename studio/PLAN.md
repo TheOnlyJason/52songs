@@ -113,14 +113,17 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 track.kind    'notes' | 'drums' | 'audio'
 track.pan     -1..1
 track.strip   {hp?: Hz, lp?: Hz, low?: [Hz, dB], a?: [Hz, dB, Q], b?: [Hz, dB, Q], high?: [Hz, dB], comp?: [threshold dB, ratio, attack ms, release ms, make-up dB], drive?: 0..1}
-track.duck    {by: track id, row?: number of the drum row, db, ms}            steps back at every hit of the other instrument
+track.duck    {by: track id, row?: number of the drum row, also?: [track ids], db, ms}   steps back at every hit of the other instrument; `also`: a drum that was made an instrument of its own
+track.send    0..1                                                            how much of it goes into the room that all share (mix.room)
 track.rack    [{i, fx, a: {arguments}, off?: 1}]                              effect slots, in their order; i: a number that stays with the slot
-track.lines   {vol | pan | ...: [[beat, value], ...]}                         curves over the song (volume fades); values as the setting itself
+track.lines   {vol | pan | tone: [[beat, value], ...]}                        curves over the song; vol as the setting itself, pan (balance) and tone (filter) 0..2 with 1 in the middle
+pattern.part  'verse' | 'pre' | 'hook2' | 'last' ... (src/arrange/spare.js)    a loop that lies nowhere on the timeline: the Arranger puts it where it belongs
 track.sound, track.sounds {row: id}                                           which library sound it is
 track.long    -1..1                                                           how much longer or shorter its sounds were made (Sound Finder); the times in the voices are changed already
 voice.loop    1                                                               a loop in step with the song: `setSong` changes its speed with the tempo
 samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.wav'); zones: instruments recorded note by note
-project.mix   {vol?, strip?, rack?, lines?}                                   the whole mix, before the song's own level
+project.mix   {vol?, strip?, rack?, lines?, room?: {size, dark, pre}}         the whole mix, before the song's own level; room: the shared reverb
+project.times, clip.e   [{id, t, len, k, ...}]                                 time effects (tape stop, stutter ...) of the song and of one block (src/times.js)
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)
 project.brain {notes: [{i, text, by, kind, at}], chords?: {bar: name}, ...}   what the Brain keeps with the song
 ```

@@ -55,7 +55,7 @@ export function read(text) {
 
 function apart(a, b, most) {
   if (Math.abs(a.length - b.length) > most) return 9; let old = [], row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) { const now = [i]; for (let k = 1; k <= b.length; k++) { now[k] = Math.min(row[k] + 1, now[k - 1] + 1, row[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)); if (i > 1 && k > 1 && a[i - 1] === b[k - 2] && a[i - 2] === b[k - 1]) now[k] = Math.min(now[k], old[k - 2] + 1); } old = row; row = now; } return row[b.length];
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let k = 1; k <= b.length; k++) { next[k] = Math.min(row[k] + 1, next[k - 1] + 1, row[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)); if (i > 1 && k > 1 && a[i - 1] === b[k - 2] && a[i - 2] === b[k - 1]) next[k] = Math.min(next[k], old[k - 2] + 1); } old = row; row = next; } return row[b.length];
 }
 const KINDWORDS = 'kick snare clap hat hats rim tom cowbell cymbal shaker percussion conga piano keys organ pad strings violin cello pluck harp bell kalimba marimba lead whistle brass trumpet horn trombone choir voice guitar flute saxophone clarinet effect riser impact texture vinyl loop bass'.split(' ');
 function spelled(text, p) {

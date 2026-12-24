@@ -121,3 +121,12 @@ test('tempo is a part of its own: without it recordings and loops are as they we
   const take = p => p.clips.filter(c => M.trackOf(p, c.id).kind === 'audio').map(c => [c.t, c.len, c.off || 0].map(x => +x.toFixed(2))), a = mixed(sung, q, ['tempo']); assert.equal(a.bpm, 168); assert.deepEqual(take(a), take(sung)); assert.ok(M.same(a, run(sung, { op: 'level', tracks: 'Drums', db: -3 })));
   const later = M.addAudio(run(one, { op: 'tempo', bpm: 120 }), { src: 'own:rec9', dur: 21, channels: 1, name: 'My voice', t: bar(11) })[0], back = graft(later, { before: one, after: run(one, { op: 'tempo', bpm: 120 }) }, hunks(one, run(one, { op: 'tempo', bpm: 120 }))[0], { back: true }); assert.equal(back.bpm, 168); assert.ok(Math.abs(take(back)[0][1] * 60 / 168 - 21) < 0.05, 'a recording made afterwards is whole');
 });
+test('bars switched off, or an older change of bars taken back: curves and time effects drawn since stay over their bars', () => {
+  for (const one of [M.prepare(file('../../songs/w01.json')), twelve]) {
+    const id = one.tracks.find(t => /bass/i.test(t.id + t.name)).id, last = p => p.sections.filter(x => x.hook).at(-1), dress = p => { const s = last(p); return { ...Lines.setLine(p, id, Lines.ramp(Lines.lineOf(p, id), s.t + 4, s.t + s.len - 4, 1, 0.3)), times: Times.grown([...(p.times || []), { id: 'e1', t: s.t + 4, len: 4, k: 'stutter', d: 0.5, a: 1 }]) }; };
+    const spot = p => { const s = last(p), l = Lines.lineOf(p, id); return [...p.times.map(e => e.t - s.t), Lines.lineAt(l, s.t + 4), Lines.lineAt(l, s.t + s.len - 4, -1)].map(x => +x.toFixed(2)); };
+    for (const op of [{ op: 'repeat_section', section: one.sections[1].name }, { op: 'remove_section', section: one.sections[1].name }, { op: 'move_section', section: one.sections.at(-1).name, before: one.sections[0].name }, { op: 'insert_bars', at: 3, count: 4 }]) {
+      const after = run(one, op), now = dress(after); assert.deepEqual(spot(now), [4, 1, 0.3]); assert.deepEqual(spot(hunks(one, after).reduce((q, h) => graft(q, { before: one, after }, h, { back: true }), now)), [4, 1, 0.3], op.op); assert.deepEqual(spot(mixed(one, now, hunks(one, now).filter(h => /^(new|gone|moved)/.test(h.id)).map(h => h.id))), [4, 1, 0.3], op.op);
+    }
+  }
+});

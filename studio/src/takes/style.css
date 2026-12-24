@@ -30,4 +30,4 @@
 @media (max-width: 480px) and (max-height: 500px) { .takes-bar .seg { flex: 1 1 auto; } .takes-bar .takes-act button, .takes-bar .takes-compare, .takes-bar .takes-parts { padding: 0 6px; } }
 @media (max-width: 480px) { .sided .takes-bar .takes-what small { display: none; } .sided .takes-act .takes-long, .sided .takes-compare .takes-long, .sided .takes-parts .takes-long { display: none !important; } .sided .takes-act .takes-short, .sided .takes-compare .takes-short, .sided .takes-parts .takes-short { display: inline !important; } .sided .takes-bar .seg, .sided .takes-bar .takes-act { flex: 1 1 auto; } }
 @media (max-width: 480px) { .sided .takes-bar .takes-what { flex: 1 1 110px; } .sided .takes-bar .takes-compare, .sided .takes-bar .takes-parts { flex: none; order: 1; } .sided .takes-bar .seg { order: 2; } .sided .takes-bar .takes-act { order: 3; } }
-@media (max-width: 699px) and (max-height: 700px) { .taking #next { display: none; } }
+@media (max-width: 699px) and (max-height: 700px) { .taking.sided #next { display: none; } }
