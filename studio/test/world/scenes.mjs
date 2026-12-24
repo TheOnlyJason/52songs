@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { World, Device, Window } from './world.mjs';
 
-const visit = async (device, name, { tools = 30 } = {}) => { const v = new Window(device); v.name = name; v.toolsTake = tools; await v.open(); await device.w.run(2500 + tools); return v; };
+const visit = async (device, name, { tools = 30, ...more } = {}) => { const v = new Window(device, more); v.name = name; v.toolsTake = tools; await v.open(); await device.w.run(2500 + tools); return v; };
 const world = (...names) => { const w = new World(7); return [w, ...names.map(n => new Device(w, n))]; };
 const volume = (v, x) => v.app.edit(`volume ${x}`, p => v.M.setTrack(p, p.tracks[0].id, { vol: x })), level = v => v.app.model.project.tracks[0].vol;
 const steps = v => v.app.model.past.map(s => s.label), go = async (v, week) => { v.ctx.location.hash = `#week-${week}`; v.fire('hashchange'); await v.w.run(2500); };
@@ -66,6 +66,26 @@ const scenes = {
   },
   async 'the listener of the database reports an error: the next change still goes online'() {
     const [w, d] = world('laptop'), a = await visit(d, 'A'); for (const s of [...w.server.subs]) s.fail(); await w.run(500); volume(a, 0.37); await w.run(12000); assert.equal(JSON.parse(online(w).project).tracks[0].vol, 0.37); assert.equal(a.app.state.save, 'Saved');
+  },
+  async 'every window makes the same recording anew: nobody is asked which version'() {
+    const [w, laptop, phone] = world('laptop', 'phone'), a = await visit(laptop, 'laptop'), b = await visit(phone, 'phone'), anew = v => { const m = v.app.model; m.swap({ ...m.line, project: { ...m.project, samples: { ...m.project.samples } } }); };
+    for (const bpm of [150, 160, 171]) { a.app.do.song.tempo(bpm); await w.run(2400); anew(b); anew(a); await w.run(9000); } assert.deepEqual([a.asked.length, b.asked.length], [0, 0]); assert.deepEqual([a.app.project.bpm, b.app.project.bpm], [171, 171]); assert.equal(b.app.state.save, 'Saved');
+    volume(b, 0.31); await w.run(9000); assert.equal(level(a), 0.31);
+  },
+  async 'a song that a newer page has saved is not written over'() {
+    const [w, d] = world('laptop'), text = JSON.stringify({ v: 1, f: 99, week: '01', title: 'x', src: '01', at: 1.8e12 + 5, changes: [], project: '{"another":"kind"}' }); w.server.put('songs/w01', text); const a = await visit(d, 'A'); assert.match(a.said.at(-1), /newer version of the studio/);
+    volume(a, 0.3); await w.run(9000); a.close(); await w.run(2000); assert.equal(w.server.docs.get('songs/w01'), text); assert.equal(a.app.state.save, 'Load the page again');
+  },
+  async 'the database has no more room, or is closed: the page says so and does not try for ever'() {
+    for (const [line, words] of [['full', /no more room online/], ['shut', /may not save online any more/]]) { const [w, d] = world('laptop'), a = await visit(d, 'A'); d.setLine(line); volume(a, 0.3); await w.run(60000); assert.ok(a.said.some(s => words.test(s)), `${a.said}`); assert.ok(d.tried <= 2, `${d.tried} tries`); assert.equal(a.app.state.save, 'Saved in this browser'); d.setLine('ok'); volume(a, 0.4); await w.run(9000); assert.equal(a.app.state.save, 'Saved'); }
+  },
+  async 'somebody from outside tries things out: nothing is said about saving online'() {
+    const [w, d] = world('laptop'), a = await visit(d, 'A', { outside: true }); volume(a, 0.3); await w.run(9000); assert.equal(w.server.writes, 0); assert.match(a.said.at(-1), /You can try things out here/);
+  },
+  async 'a browser full of songs that are safe online takes tonight\'s song, and opens it tomorrow'() {
+    const [w, d] = world('laptop'), a = await visit(d, 'A'), make = async title => { a.app.songs.make({ style: 'house', bpm: 100, key: 'C minor', meter: '4/4', title }); await w.run(4000); }; for (let i = 0; i < 4; i++) await make(`Song ${i}`);
+    d.room = [...d.store].reduce((n, [k, v]) => n + k.length + v.length, 0) + 400; await make('Tonight'); a.app.do.song.tempo(111); await w.run(6000); assert.ok(!a.said.some(s => /not being kept/.test(s)), a.said.at(-1)); assert.equal(a.app.state.save, 'Saved'); const { week } = a.app.state; a.close(); await w.run(500);
+    const b = await visit(d, 'B'); assert.equal(b.app.state.week, week); assert.equal(b.app.project.bpm, 111); const l = (await Promise.all([b.main.versions(), w.run(1000)])); assert.ok(l); assert.equal([...w.server.docs.keys()].filter(k => /^songs\/wo[a-z0-9]+$/.test(k)).length, 5);
   },
   async 'after a hundred cuts the song still opens'() {
     const [w, d] = world('laptop'), a = await visit(d, 'A'); a.app.edit('one long block', p => { const c = p.clips[0]; return { ...p, clips: [{ ...c, id: `${c.id}${'~c1'.repeat(30)}` }, ...p.clips.slice(1)] }; }); await w.run(3000); a.close(); await w.run(500); const b = await visit(d, 'B'); assert.ok(b.app.model.changed); assert.ok(b.app.project.clips.every(c => c.id.length <= 60));
