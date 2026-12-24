@@ -18,7 +18,7 @@ export function guess(name, f, seconds, starts, beats) {
   if (f.low > 0.7 && f.len < 0.45 && f.punch > -4) return 'kick';
   const near = library().filter(s => !s.own && !['loop', 'sub'].includes(s.kind) && (s.kind !== 'texture' || seconds > 2)).map(s => ({ k: s.kind, d: d(s) })).sort((a, b) => a.d - b.d).slice(0, 7), votes = {}; for (const n of near) votes[n.k] = (votes[n.k] || 0) + Math.exp(-n.d * 1.5); return Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0] || 'perc';
 }
-const tidy = name => { const s = name.replace(/\.\w{2,4}$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'My sound', l = [...s].slice(0, 40); return l[0].toUpperCase() + l.slice(1).join(''); };
+export const tidy = name => { const s = name.replace(/\.\w{2,4}$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim() || 'My sound', l = [...s].slice(0, 40); return l[0].toUpperCase() + l.slice(1).join(''); };
 export const asPitched = kind => !DRUMS.has(kind) && !['fx', 'loop', 'texture'].includes(kind);
 export function soundOf(about) {
   const { src, name, kind, seconds, channels, f, beats } = about, key = src.replace(/\W/g, '_'), two = channels > 1, pitched = asPitched(kind), player = pitched ? two ? 'stereo_player' : 'mono_player' : two ? 'basic_stereo_player' : 'basic_mono_player', root = about.root || (f.hz > 25 && f.clear > 0.5 ? r5(69 + 12 * Math.log2(f.hz / 440)) : 60), level = r5(Math.min(about.level || 1, 6));

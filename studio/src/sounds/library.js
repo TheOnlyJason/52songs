@@ -12,7 +12,11 @@ let songs = [], bySong = new Map();
 /** instruments out of the person's songs: apart from the library, whose sounds are what "usual" is measured by */
 export const keepSongs = l => { songs = l; bySong = new Map(l.map(s => [s.id, s])); };
 export const fromSongs = () => songs;
-export const get = id => mine.get(id) || byId.get(id) || bySong.get(id) || null;
+let files = [], byFile = new Map();
+/** the person's sample folder: thousands, and only on this device */
+export const keepFiles = l => { files = l; byFile = new Map(l.map(s => [s.id, s])); };
+export const fromFolder = () => files;
+export const get = id => mine.get(id) || byId.get(id) || bySong.get(id) || byFile.get(id) || null;
 export const raw = () => lib;
 export const DRUMS = new Set(['kick', 'snare', 'clap', 'hat', 'open hat', 'rim', 'tom', 'perc', 'cymbal', 'shaker', 'cowbell']);
 export const EVENTS = new Set([...DRUMS, 'fx', 'loop']);

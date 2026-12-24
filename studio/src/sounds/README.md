@@ -17,6 +17,8 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `instruments/` | recorded instruments and kits, one MP3 each; written by `tools/studio_instruments.py`, licence in `CREDITS.txt` |
 | `bag.js` | an instrument by itself, to be used in another song: `pieceOf`, `bring` (a new one), `wear` and `wearKit` (under the notes that are there), `settings`, `parcel` and `unpackIn` (copied blocks), `likeSong` (pure) |
 | `shelf.js` | the instruments of the person's other songs, and the favourites |
+| `folder/` | the person's sample folder: `source.js` ways to a folder, `words.js` what paths say, `pcm.js` WAV as numbers, `worker.js` measures, `memory.js` what is known on the next visit, `loops.js` a loop as the song would have it, `folder.js` the whole |
+| `measure-worker.js` | measures the song's own instruments beside the page |
 | `panel.js` | the panel |
 
 | test in `studio/test/tools/` | |
@@ -25,6 +27,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `sounds.cjs [sound\|panel]` | in the browser: pitch, level, clicks, endings; the panel with mouse, keyboard and finger |
 | `sounds-own.cjs [real\|own\|knobs\|arrives\|guests]` | in the browser: recorded instruments and own files, what the knobs change, how loud a new instrument is and how soon it is heard |
 | `sounds-songs.test.mjs`, `sounds-songs.cjs` | from song to song: every instrument into every other song; search, favourites, copy and paste, a song like another one, a second device |
+| `sounds-folder.test.mjs`, `sounds-folder.cjs [files] [slower]` | the sample folder; `2000 4`: two thousand files on a processor slowed four times |
 | `sounds-page.js` | plays and measures sounds with the page's own engine; `tools/studio_measure.cjs` uses it, too |
 
 ## The library
@@ -64,6 +67,19 @@ A file is read by the browser, cut at its silence, measured like the library and
 The export of all files has it under `sounds/`. Added again, such a file keeps its bytes and so its name when the open song is made with it (`addFiles`, `lacking`).
 Its player counts in seconds: `compile.js` holds it for as long as the note is. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
 A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
+
+## The sample folder
+
+`app.sounds.folders`. A source is `{name, list(), handle?}`; `list()` is an async generator of `{path, size, time, open()}`, `open()` resolves with a File or Blob. `folders.way({choose})` adds another way to a folder
+(`choose()`: a source, `null` when the person changed their mind, `undefined` when it is not possible here), `folders.take(source)` reads one.
+- Names first: a search works while the list still comes. The kind is told by the name, else by the nearest folder that says one. Then up to three workers read and measure, one while the song plays; what is in sight goes first.
+- WAV is read by the worker itself; other files are decoded by the page.
+- Remembered in the browser (`52songs-samples`, IndexedDB): path, size, date and measurements, never a file. A page inside another one is not allowed to open a folder again by itself, so the person chooses it once a visit; only what is new or changed is read.
+- A file is lent to the engine for hearing (`blobs.lend`: in memory, 24 at a time). `own()` makes it one of the person's own sounds when it is used, and only then it goes with the song and to the page.
+- Its id is made from its path by a hash: favourites are written down in the account by their id, and paths are nobody's business there. Operations and Claude do not see these sounds (`local` in `find()`).
+- A loop is heard fitted to the tempo and key of the song (`src/loop`); "Add" hands it to `app.loops.use`.
+- Measured with 2,000 made-up short WAV files (4 cores): names after 1.6 s when chosen, 3 s when dropped; everything after 22 to 24 s; a search takes 1 to 19 ms. When a folder of that size is chosen, the browser itself holds the page up for about 0.3 s before it hands the list over; dropped, it does not.
+- Left out: files over a minute or 60 MB, silent ones, those the browser cannot read.
 
 ## From song to song
 
