@@ -57,3 +57,8 @@ test('another shape of the song keeps the fades of its blocks', async () => {
   const { build } = await import('../../src/arrange/build.js'), { asPlan } = await import('../../src/arrange/again.js'), ids = one.clips.filter(k => M.trackOf(one, k.id).id === 'bass' && k.len >= 8).map(k => k.id), p = M.fadeClips(one, ids, 'fi', 2), r = build(p, asPlan(p)), q = r.project || r;
   const n = q.clips.filter(k => k.fi); assert.ok(n.length >= ids.length * 0.8, `${n.length} of ${ids.length}`); assert.ok(n.every(k => M.fadeIn(k) <= 2.001));
 });
+test('the share in the common room follows the volume curve of the group', async () => {
+  const F = await import('../../src/mixer/effects.js'), G = await import('../../src/mixer/groups.js'), [p, g] = G.makeGroup(F.setSend(F.setSend(one, 'drums', 0.4), 'bass', 0.2), ['drums', 'bass', 'guitar']), sent = (q, id, b) => compile(q).lines.filter(l => l.track === `${id}|send` && l.t <= b + 1e-6).at(-1)?.v;
+  const q = L.setLine(p, g, [[16, 1], [32, 0], [40, 0], [40, 1]]); near(sent(q, 'drums', 10), 0.4); near(sent(q, 'drums', 24), 0.2, 3e-3); near(sent(q, 'bass', 24), 0.1, 3e-3); near(sent(q, 'drums', 36), 0); near(sent(q, 'drums', 41), 0.4); assert.equal(sent(q, 'guitar', 24), undefined); assert.equal(compile(p).lines, undefined);
+  const both = L.setLine(q, 'drums', [[0, 0], [24, 1]], 'send'); near(sent(both, 'drums', 24), 0.5, 5e-3); near(sent(both, 'drums', 36), 0); near(sent(L.setLine(q, g, [[16, 1], [32, 0.5]]), 'drums', 36), 0.2);
+});

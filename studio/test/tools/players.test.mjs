@@ -49,6 +49,11 @@ test('play it like me: late snare, swung hats, loud first beats, and no word abo
 });
 
 const { hasTakes, zoneOf } = await import('../../src/zones.js'), { KITS } = await import('../../src/rack/kits.js');
+test('a tapped feel makes a loop of one beat no softer than one of a bar', () => {
+  const s = build({ style: 'pop' }), x = s.tracks.find(t => t.id === 'drums').voices.findIndex(v => v.row === 4), own = { ms: Array(16).fill(0), db: Array.from({ length: 16 }, (_, k) => k < 4 ? 4 : -4), at: {}, loose: 0.4 };
+  const loud = len => { const p = { ...s, feel: { ...s.feel, own }, length: 16, patterns: [{ id: 'h', track: 'drums', name: 'h', len, notes: Array.from({ length: len * 4 }, (_, i) => ({ t: i / 4, n: 60, l: 0.1, x, i })) }], clips: [{ id: 'c', p: 'h', t: 0, len: 16 }] }; return 10 * Math.log10(compile(p).notes.reduce((a, n) => a + (n.note.v ?? 1) ** 2, 0)); };
+  assert.ok(Math.abs(loud(1) - loud(4)) < 0.1, `${loud(1)} ${loud(4)}`);
+});
 test('recorded drums: strengths, takes, and never the same take twice in a row', () => {
   const synthetic = /^(Snap|Crackle|Wood)$/, live = Object.keys(KITS).filter(k => k.startsWith('live-')); assert.ok(live.length > 20);
   for (const id of PLAYED) for (const [name, sound] of STYLES.find(s => s.id === id).kit) if (!synthetic.test(name)) { const [s] = Object.values(KITS[sound].samples), many = s.zones.length, layers = new Set(s.zones.map(z => `${z.v}`)).size; assert.ok(hasTakes(s) && many >= 6, `${id} ${name}: ${layers} strengths, ${many} hits`); if (!/Clap|Crash/.test(name)) assert.ok(layers >= 3, `${id} ${name}: ${layers} strengths`); }
@@ -59,7 +64,7 @@ test('recorded drums: strengths, takes, and never the same take twice in a row',
 
 const { Player } = await import('../../src/player.js'), { Alloc } = await import('../../src/session.js'), wait = ms => new Promise(r => setTimeout(r, ms));
 function setup(project) {
-  const p = new Player(), log = [], e = { bufs: new Proxy({}, { get: () => 1, has: () => true }), alloc: new Alloc(), lead: () => 0, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } }, send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, tidy() {}, ready: () => true, async prepare() {} };
+  const p = new Player(), log = [], e = { bufs: new Proxy({}, { get: () => 1, has: () => true }), alloc: new Alloc(), lead: () => 0, hold() {}, free() {}, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } }, send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, tidy() {}, ready: () => true, async prepare() {} };
   e.alloc.out = e.alloc.bus(); Object.assign(p, { engine: e, meter: {}, ctx: { state: 'running' }, project }); return { p, e, log };
 }
 test('the dial turned while it plays: every hit once', async () => {
