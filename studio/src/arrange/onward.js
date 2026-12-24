@@ -38,9 +38,13 @@ const topOf = l => Math.max(...l.map(m => m.n));
 export function newLine(l, x) {
   if (!able(l, x)) return l; const high = topOf(l); let out = l; for (const [b, n] of rounds(x)) {
     if (!(x.S.n > 0) && !b) continue; const from = b + n - Math.max(Math.round(n * 3 / 8), 1), was = out.filter(m => barAt(m, x) === b + n - 1).at(-1); out = rephrased(broken(out, x, from), x, b + n - 1);
+    // the end of the first half turns up instead of down, so that the news does not wait for the last bars
+    if (n >= 8) out = retold(out, x, (b + n / 2 - 1) * x.bar, (b + n / 2) * x.bar, { high, wish: (m, i, all) => 2 + 3 * (i + 1) / all });
     const c = was && x.chord(was.t), other = c ? [...c.pcs].map(p => mod(p - x.tr, 12)).filter(p => p !== mod(was.n, 12) && x.key.pcs.has(mod(p + x.tr, 12))) : null; out = retold(out, x, from * x.bar, (b + n) * x.bar, { high, peak: from, home: other?.length ? other : null, wish: (m, i, all) => barAt(m, x) === from ? 3 : i < all - 2 ? -3 + 5 * (i / all) : -2 });
   } return out;
 }
+/** a second verse says hello in one bar and is somewhere else in the next */
+export function opensNew(l, x) { const n = Math.min(x.M.bars, 8); return !able(l, x) || n < 8 ? l : retold(l, x, x.bar, n / 2 * x.bar, { high: topOf(l), wish: (m, i, all) => 5 - 4 * (i / Math.max(all - 1, 1)) }); }
 /** a verse that goes on: it opens as the listener knows it and then takes another way, higher in its middle */
 export function goesFurther(l, x) {
   if (!able(l, x)) return l; let out = l; for (const [b, n] of rounds(x)) { const from = b + Math.max(Math.round(n / 4), 1), mean = l.reduce((s, m) => s + m.n, 0) / l.length; out = rephrased(out, x, b + n / 2 - 1); out = retold(out, x, from * x.bar, (b + n) * x.bar, { high: topOf(l) + 2, peak: b + Math.round(n * 5 / 8), wish: (m, i, all) => (mean - m.n) * 1.4 + 4 * Math.sin(Math.PI * i / Math.max(all - 1, 1)) }); } return out;
@@ -49,9 +53,13 @@ export function goesFurther(l, x) {
 export function crowned(l, x) {
   const all = rounds(x); if (!able(l, x) || !all.length) return l; const [b, n] = all.at(-1), [b0, n0] = all[0], quarter = Math.max(Math.round(n / 4), 1), high = topOf(l), half = Math.round(n0 / 2);
   // what is known gets four bars; the first round then turns another way, but keeps its highest note for the second
-  const first = n0 < 8 ? l : retold(rephrased(l, x, b0 + n0 - 1), x, (b0 + half) * x.bar, (b0 + n0) * x.bar, { high: high - 2, peak: b0 + half + 1, wish: (m, i, k) => 4 * Math.sin(Math.PI * (i + 1) / k) - 1 }); return all.length < 2 ? first : retold(broken(first, x, b + n - 2 * quarter + 1), x, (b + quarter) * x.bar, (b + n - quarter) * x.bar, { high, peak: b + n - 2 * quarter + 1, wish: (m, i, k) => 1 + 5 * (i / Math.max(k - 1, 1)) });
+  const first = n0 < 8 ? l : retold(rephrased(l, x, b0 + n0 - 1), x, (b0 + half) * x.bar, (b0 + n0) * x.bar, { high: high - 2, peak: b0 + half + 1, wish: (m, i, k) => 4 * Math.sin(Math.PI * (i + 1) / k) - 1 }); return all.length < 2 ? first : retold(broken(first, x, b + n - 2 * quarter + 1), x, b * x.bar, (b + n - quarter) * x.bar, { high, peak: b + n - 2 * quarter + 1, wish: (m, i, k) => 3 + 3 * (i / Math.max(k - 1, 1)) });
 }
 /** the way home: the beginning of the hook once more, half as fast, and it comes to rest where the song is at home */
+/** everybody stops, the tune alone calls once more, and all come in on its last note */
+export function lastCall(l, x) {
+  if (x.T.track.kind !== 'notes' || x.bars < 4 || !l.length) return l; const at = (x.bars - 2) * x.bar, first = l.find(m => m.t >= -EPS), from = barAt(first, x), one = l.filter(m => barAt(m, x) === from), { w: _, br: __, ln: ___, ...tone } = first; return [...one.map(m => ({ ...m, t: round(m.t - from * x.bar + at - x.bar) })), { ...tone, t: at, l: round(1.9 * x.bar), n: nearestHome(one.at(-1).n, x) }];
+}
 /** the hook begins once more, breaks off sooner the second time, and only its home note is left */
 export function breaksOff(l, x) {
   if (x.T.track.kind !== 'notes' || x.bars < 4 || !l.length) return l; const bars = x.bars - 2, own = b => l.filter(m => barAt(m, x) === b), one = own(0).length ? own(0) : own(1), out = []; if (!one.length) return l; const from = barAt(one[0], x) * x.bar;

@@ -84,6 +84,7 @@ function cast(M, form, s, list, i) {
   } else if (kind === 'outro') {
     if (form.id === 'club') { put(drums, 'shed'); put(perc, 'early'); put(bass, 'simple', 'early'); put(bed, s.bars <= 8 ? '' : 'early', 'soft'); put(melody, ...(H.length && s.bars >= 4 && s.bars <= 8 ? ['homecoming'] : ['tease', 'early', 'soft'])); if (!drums.length) put(bed); } else { put(bed, still ? '' : 'held', 'soft'); put(melody, 'tease', 'soft'); put(bass, 'held'); if (form.id !== 'ballad') put(drums, 'light', calm && s.bars > 2 ? 'early' : ''); if (form.id === 'clip') { put(M.own); put(drums, 'light'); } }
     if (form.id !== 'club' && form.id !== 'clip' && H.length && melody.length) { const way = outroOf(M); if (way === 2 || way === 3) { put(melody, s.bars < 4 ? 'farewell' : Math.floor(seedOf(M) / 17) % 3 === 1 ? 'breaksoff' : 'homecoming'); if (busy !== bed) put(busy, 'held', 'soft'); if (way === 3 && (counter[0] || backing[0])) put(counter[0] || backing[0], 'tease', 'soft'); } else if (way === 1) put(melody, 'soft'); }
+    if (form.id !== 'club' && form.id !== 'clip' && H.length && melody.length && s.bars >= 4 && outroOf(M) >= 2 && Math.floor(seedOf(M) / 17) % 3 === 2) { s.bars = 4; for (const t of M.own) if (t.part !== 'fx') put(t, 'once'); put(melody, 'lastcall'); }
     end = ['ring']; if (!calm && form.id !== 'club' && s.bars > 2) for (const t of M.own) if (t.part !== 'fx' && !play.has(t.id)) put(t, 'finale');
   }
   // a recording cannot be thinned out or sung over other chords, so it stays with the part it is, and in full. The beat's own tune would sing against it
@@ -104,8 +105,6 @@ export function plan(p, { take, form, seconds, extras = true, event, voice } = {
   const guess = sungAs(p, [M.from, M.to]);
   // eight bars of a rap over and over are heard as waiting for the hook
   for (const s of list) if (s.kind === 'verse' && !s.home && !s.carries && !seconds && spares(p, 'verse', 1) && s.bars > 16 && M.bars === 8) s.bars = 16;
-  // some songs just stop on the last chord of the hook
-  if (!seconds && ['pop', 'hiphop'].includes(f.id) && spares(p, 'pre', 1) && !guess && list.at(-1).kind === 'outro' && Math.floor(seedOf(M) / 17) % 3 === 2) list.pop();
   // two bars are a stop, no goodbye
   const out = list.at(-1); if (!seconds && out.kind === 'outro' && out.bars < 4 && 4 * long <= 14 && M.bars >= 4 && list.length > 4) out.bars = 4;
   // one round is over before one knows that it is the last
@@ -156,24 +155,28 @@ function sungAt(p, kind, [from, to]) {
 }
 // the tune of a style may be told on; what somebody sang, wrote or put words to stays as it is
 function toldOn(p, M, base, s, list, { play, ways, loops, peak }) {
-  const tune = M.of('melody')[0], x = index(p), again = nthOf(s, list) > 0, out = { ...ways }, more = (id, way) => { if (play.includes(id)) out[id] = [...(out[id] || []), way]; }; if (!tune) return ways;
+  const tune = M.of('melody')[0], x = index(p), again = nthOf(s, list) > 0, out = { ...ways }, more = (id, way) => { if (play.includes(id)) out[id] = [...(out[id] || []), way]; }; if (!tune) return { play, ways };
   const played = [...tune.pieces.map(c => c.p), loops?.[tune.id]].filter(id => x.pats.has(id));
   if (isVoice(tune) || tune.notes.some(m => m.w) || !played.length || !played.every(id => untouched(x.pats.get(id)))) {
     // the band can still say something new under a tune that is not ours to change
     if (s.kind === 'hook' && again && !M.own.some(isVoice) && M.bar >= 3 && s.bars >= 8) { if (peak) { if (s.bars >= 2 * M.bars) more(tune.id, 'octave'); } else for (const T of [...M.of('chords'), ...M.of('pad'), ...M.of('bass')]) more(T.id, 'anew'); }
-    return Object.keys(out).length ? out : undefined;
+    return { play, ways: Object.keys(out).length ? out : undefined };
   }
-  if (['bridge', 'break'].includes(s.kind) && s.bars >= 8) { for (const T of M.own) if (T.part !== 'fx') more(T.id, T.kit && T.part === 'drums' && seedOf(base) % 2 ? 'wakes' : 'rising'); }
+  if (['bridge', 'break'].includes(s.kind) && s.bars >= 8) {
+    // three ways through the middle: the beat goes on underneath, it falls silent and wakes up, or there is none and the chords wait for the second half
+    const way = seedOf(base) % 3, chords = M.of('chords').filter(T => play.includes(T.id)), beat = M.own.filter(T => T.kit); if (way === 2 && chords.length && (M.of('pad').length || M.of('bass').length)) { play = play.filter(id => !beat.some(T => T.id === id)); for (const T of chords) more(T.id, 'late'); }
+    for (const T of M.own) if (T.part !== 'fx') more(T.id, T.kit && T.part === 'drums' && way === 1 ? 'wakes' : 'rising');
+  }
   if (s.kind === 'hook' && list.filter(k => k.kind === 'hook').length > 1) more(tune.id, peak ? 'crown' : 'line');
   if (['verse', 'break'].includes(s.kind) && !again && !loops?.[tune.id] && s.bars >= 2 * M.bars) more(tune.id, 'line');
   if (s.kind === 'verse' && again) {
-    if (list.find(k => k.kind === 'verse').bars > s.bars) more(tune.id, 'further');
+    if (list.find(k => k.kind === 'verse').bars > s.bars) more(tune.id, 'further'); else more(tune.id, 'opens');
     const chords = M.of('chords').find(T => !isVoice(T)), bass = M.of('bass'), way = chords ? seedOf(base) % 3 : 0;
     if (way === 0) for (const T of [...M.of('drums'), ...bass]) more(T.id, 'enter');
     if (way === 1) { more(chords.id, 'broken'); for (const T of M.of('pad')) more(T.id, 'late'); }
     if (way === 2) { more(chords.id, 'drive'); for (const T of bass) more(T.id, 'held'); }
   }
-  return Object.keys(out).length ? out : undefined;
+  return { play, ways: Object.keys(out).length ? out : undefined };
 }
 function section(p, given, f, s, list, i) {
   const base = s.home ? read(p, s.home) : given;
@@ -183,7 +186,7 @@ function section(p, given, f, s, list, i) {
   // a style that brings its own verses and answers was written to be played as it stands
   if (written && s.kind === 'hook') { const drums = M.of('drums').map(T => T.id).filter(id => ways?.[id]); ways = drums.length ? Object.fromEntries(drums.map(id => [id, [ways[id].includes('blaze') ? 'blaze' : 'crash']])) : undefined; play = M.own.filter(T => usual.play.includes(T.id) || !(s.voice && (isVoice(T) || ['lead', 'vocal'].includes(T.track.role)))).map(T => T.id); }
   const peak = s.kind === 'hook' && !list.slice(i + 1).some(k => k.kind === 'hook');
-  if (!s.home && f.id !== 'clip') ways = toldOn(p, M, base, s, list, { play, ways, loops, peak });
+  if (!s.home && f.id !== 'clip') ({ play, ways } = toldOn(p, M, base, s, list, { play, ways, loops, peak }));
   const rest = M.bars ? s.bars % M.bars : 0, at = s.kind === 'bridge' && !loops && s.bars % M.bars === 0 && M.bars >= 4 && M.bars % 2 === 0 ? M.bars / 2 : rest && !['outro', 'hook', 'intro', 'verse'].includes(s.kind) ? M.bars - rest : 0, echo = s.kind === 'outro' && f.id !== 'club' && f.id !== 'clip' && outroOf(M) === 1 && s.bars < M.bars ? M.bars - s.bars : 0, order = loops || s.home ? null : harmony(M, s);   // a short section ends where the take ends, so that its chords lead on
   return { name: s.name, kind: s.kind, bars: s.bars, ...(s.kind === 'hook' ? { hook: true } : {}), play, ...(ways ? { with: ways } : {}), ...(loops ? { loops } : {}), ...(ending ? { ending } : {}), ...(s.home ? { take: s.home, sung: true } : {}), end, ...(order ? { order } : at || echo ? { at: at || echo } : {}), level: s.kind === 'hook' && f.id !== 'clip' && list.filter(k => k.kind === 'hook').length > 1 ? (peak ? 1.16 : nthOf(s, list) ? 1 : 0.96) : s.home ? 1 : loops ? (s.kind === 'pre' && !f.parts.some(k => k.kind === 'pre') ? 1.06 : WRITTEN[s.kind] ?? 1) : s.kind === 'intro' && M.own.length < 3 ? 1 : LEVELS[s.kind] ?? 1 };
 }
