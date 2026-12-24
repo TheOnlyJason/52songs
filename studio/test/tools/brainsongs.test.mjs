@@ -4,7 +4,8 @@ import * as M from '../../src/model.js';
 import { STYLES, build } from '../../src/rack/styles.js';
 import { nextSteps } from '../../src/ghost/next.js';
 import { cleared, empty, found, forgotten, mended, merged, noted } from '../../src/brain/habits.js';
-import { chosen, continued, familyOf, knownOf, leaning, likeness, likings, mendedSongs, recordOf } from '../../src/brain/songs.js';
+import { shapeOf } from '../../src/arrange/shape.js';
+import { chosen, continued, coursesOf, familyOf, knownOf, leaning, likeness, likings, mendedSongs, recordOf } from '../../src/brain/songs.js';
 
 const song = (style, k = 1) => M.prepare(nextSteps(M.prepare(build({ style, week: `osong${String(k).padStart(4, '0')}` })), {}).find(x => x.id === 'song').make(0).project), CASTS = ['strings', 'voices', 'organ', 'guitar'].map(f => ({ id: f, band: ['tune:synth', 'chords:piano', `pad:${f}`], bpm: 70 }));
 const rec = (k, more) => ({ w: `osong${String(k).padStart(4, '0')}`, at: k, style: 'R&B', key: 'F', mode: 'major', bpm: 70, meter: '4/4', band: ['tune:synth', 'chords:piano', 'pad:voices'], kit: [], hook: '5 4 9m 7', verse: '', form: 'V8 C8', began: 'style', given: ['piano', 'synth', 'voices'], n: 4, ...more }), diary = (...l) => ({ ...empty(), songs: Object.fromEntries(l.map(r => [r.w, r])) });
@@ -18,6 +19,10 @@ test('what the page put in and the person took out, and what they put in themsel
   const a = { ...rec(1), given: undefined, n: undefined }, one = continued(null, a, { byPage: true }), cut = continued(one, { ...a, band: ['tune:synth', 'chords:piano', 'keys:guitar'] }); assert.deepEqual([cut.out, cut.mine], [['voices'], ['guitar']]);
   const back = continued(cut, { ...a, band: a.band }); assert.equal(back.out, undefined); const tool = continued(one, { ...a, band: [...a.band, 'backing:strings'] }, { byPage: true }); assert.ok(tool.given.includes('strings') && !tool.mine); assert.deepEqual(continued(tool, a).out, ['strings'], 'brought by a tool and taken out by hand');
   assert.equal(continued(tool, a, { byPage: true }).out, undefined, 'a tool that leaves something out is not the person');
+});
+test('the courses of the other songs, the latest last, in the words of the Arranger', () => {
+  const p = song('pop'), r = recordOf(p); assert.equal(r.course, shapeOf(p)); assert.match(r.course, /^(intro|verse|hook) \d+ /); assert.equal(recordOf(M.prepare(build({ style: 'pop', week: 'osong0009' }))).course, undefined, 'a beat of one part has none');
+  const d = diary(...Array.from({ length: 14 }, (_, k) => rec(k + 1, { course: `intro ${k + 1} full long outro 3 165` })), rec(20)); const l = coursesOf(d, rec(14).w); assert.equal(l.length, 12); assert.match(l.at(-1), /^intro 13 /); assert.deepEqual(mendedSongs({ [r.w]: { ...continued(null, r), course: 7 } }), {}); assert.deepEqual(coursesOf(empty()), []);
 });
 test('the next one is not like the last ones', () => {
   const d = diary(rec(1), rec(2), rec(3)); assert.equal(chosen(d, CASTS).at(-1).option.id, 'voices'); const keys = chosen(d, [{ id: 'same', mode: 'major', hook: '5 4 9m 7' }, { id: 'other', mode: 'minor', hook: '0m 8 3 10' }]); assert.equal(keys[0].option.id, 'other'); assert.ok(keys[0].like < 0.1 && keys[1].like > 0.9);

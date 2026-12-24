@@ -114,6 +114,7 @@ const [best] = app.brain.choose([
   { project, traits: app.brain.traits(project) },                                                                      // a whole song
 ], { open: false });          // open: true leaves out the song that is on the screen, for a choice inside it
 best.option                   // [{option, score, like: 0..1 how much of it the last songs had, for: ['guitar'], against: ['strings']}], the best first; without any songs in the order they came
+app.brain.courses(week)       // the courses of the other songs, lines of shapeOf() in arrange/shape.js, at most twelve, the latest last; null while none is known
 app.brain.known               // for Claude: five lines at most, '' while there is nothing
 ```
 

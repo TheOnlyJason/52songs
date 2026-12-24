@@ -1,5 +1,6 @@
 import { parseKey } from '../theory.js';
 import { makerOf } from '../maker.js';
+import { shapeOf } from '../arrange/shape.js';
 import { facts } from './facts.js';
 
 const LAST = 8, MOST = 200, mod = (a, n) => ((a % n) + n) % n, plain = o => o !== null && typeof o === 'object' && !Array.isArray(o), num = x => typeof x === 'number' && Number.isFinite(x), some = l => l.length ? l.reduce((a, x) => a + x, 0) / l.length : 0;
@@ -17,7 +18,7 @@ const chordsIn = (f, s, tonic) => { const out = []; for (const c of f.chords) if
 export function recordOf(p, at = Date.now()) {
   const f = facts(p), key = parseKey(p.key), minor = !key.pcs.has((key.tonic + 4) % 12), hook = f.sections.find(s => s.hook) || f.sections[0], verse = f.sections.find(s => s.kind === 'verse'), plays = new Set(f.tracks.filter(t => t.plays.length && !t.mute).map(t => t.id)), part = new Map(f.tracks.map(t => [t.id, t.part])), band = [...new Set(p.tracks.filter(t => plays.has(t.id)).map(t => { const fam = familyOf(t, part.get(t.id)); return fam && `${['vocal', 'lead'].includes(part.get(t.id)) ? 'tune' : part.get(t.id)}:${fam}`; }).filter(Boolean))].sort();
   const kit = p.tracks.filter(t => t.kind === 'drums' && t.role !== 'fx' && plays.has(t.id)).flatMap(t => t.sounds && Object.keys(t.sounds).length ? Object.values(t.sounds) : (t.rows || []).map(r => r.toLowerCase())).slice(0, 12), tunes = p.patterns.filter(q => ['vocal', 'lead'].includes(part.get(q.track)) && q.notes.length), sung = p.tracks.some(t => t.kind === 'audio' && t.role === 'vocal' && plays.has(t.id));
-  return { w: p.week, at, style: (p.genre || '').slice(0, 40), key: p.key.split(' ')[0].slice(0, 3), mode: minor ? 'minor' : 'major', bpm: Math.round(p.bpm), meter: (p.meter || '4/4').split(' ')[0].slice(0, 8), band, kit, hook: chordsIn(f, hook, key.tonic), verse: chordsIn(f, verse, key.tonic), form: f.sections.map(s => `${s.hook ? 'C' : { intro: 'I', verse: 'V', pre: 'P', bridge: 'B', break: 'K', outro: 'O' }[s.kind] || 'X'}${s.bars[1] - s.bars[0] + 1}`).join(' ').slice(0, 120), began: tunes.some(q => makerOf(q)?.who === 'me') ? 'tune' : p.tracks.some(t => t.kind === 'audio' && !sung) ? 'sound' : 'style', ...(sung ? { sung: 1 } : {}) };
+  return { w: p.week, at, style: (p.genre || '').slice(0, 40), key: p.key.split(' ')[0].slice(0, 3), mode: minor ? 'minor' : 'major', bpm: Math.round(p.bpm), meter: (p.meter || '4/4').split(' ')[0].slice(0, 8), band, kit, hook: chordsIn(f, hook, key.tonic), verse: chordsIn(f, verse, key.tonic), form: f.sections.map(s => `${s.hook ? 'C' : { intro: 'I', verse: 'V', pre: 'P', bridge: 'B', break: 'K', outro: 'O' }[s.kind] || 'X'}${s.bars[1] - s.bars[0] + 1}`).join(' ').slice(0, 120), ...(p.sections.length > 3 ? { course: shapeOf(p).slice(0, 80) } : {}), began: tunes.some(q => makerOf(q)?.who === 'me') ? 'tune' : p.tracks.some(t => t.kind === 'audio' && !sung) ? 'sound' : 'style', ...(sung ? { sung: 1 } : {}) };
 }
 const families = band => new Set((band || []).map(b => b.split(':')[1]));
 /** A record goes on with what the one before knew: what the page had put in (`given`), and so what the person took out and what they added */
@@ -26,7 +27,7 @@ export function continued(was, now, { byPage = false } = {}) {
   for (const f of have) gone.delete(f); if (was) for (const f of families(was.band)) if (!have.has(f) && given.has(f) && !byPage) gone.add(f); const mine = [...have].filter(f => !given.has(f)), key = was?.mine_key || Boolean(was && !byPage && (was.mode !== now.mode || was.key !== now.key));
   return { ...now, given: [...given].sort(), ...(gone.size ? { out: [...gone].sort() } : {}), ...(mine.length ? { mine: mine.sort() } : {}), ...(key ? { mine_key: true } : {}), n: Math.min((was?.n || 0) + (byPage ? 0 : 1), 999) };
 }
-const TEXTS = ['style', 'key', 'mode', 'meter', 'hook', 'verse', 'form', 'began'], LISTS = ['band', 'kit', 'given', 'out', 'mine'];
+const TEXTS = ['style', 'key', 'mode', 'meter', 'hook', 'verse', 'form', 'course', 'began'], LISTS = ['band', 'kit', 'given', 'out', 'mine'];
 /** from the browser or the database: only what is as it should be */
 export function mendedSongs(o) {
   const out = {}; for (const [w, r] of Object.entries(plain(o) ? o : {}).sort((a, b) => (b[1]?.at || 0) - (a[1]?.at || 0)).slice(0, MOST)) if (/^o[a-z0-9]{6,12}$/.test(w) && plain(r) && num(r.at) && num(r.bpm) && r.bpm > 0 && TEXTS.every(k => r[k] === undefined || typeof r[k] === 'string' && r[k].length <= 200) && LISTS.every(k => r[k] === undefined || Array.isArray(r[k]) && r[k].length <= 40 && r[k].every(x => typeof x === 'string' && x.length <= 60)) && Array.isArray(r.band)) out[w] = { ...r, w }; return out;
@@ -34,6 +35,8 @@ export function mendedSongs(o) {
 export const mergedSongs = (a, b) => mendedSongs(Object.fromEntries([...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].map(w => { const x = a?.[w], y = b?.[w]; return [w, !x || y && y.at > x.at ? y : x]; })));
 export const lastSongs = (d, but = null) => Object.values(d.songs || {}).filter(r => r.w !== but && r.at > (d.cut?.['*'] || 0)).sort((a, b) => b.at - a.at);
 
+/** the courses of the other songs, as the Arranger writes them (arrange/shape.js), the latest last */
+export const coursesOf = (d, but = null) => lastSongs(d, but).map(r => r.course).filter(Boolean).slice(0, 12).reverse();
 /** worked on, or only a style that was pressed and listened to */
 export const isWork = r => r.n > 0 || r.began !== 'style' || Boolean(r.sung);
 /** The last eight they worked on, and what they tried in between: that was heard, too, but ten tries of an evening are not ten songs. [{r, weight}] */
