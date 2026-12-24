@@ -1,9 +1,10 @@
 import * as M from '../model.js';
 import { chordsOf } from '../brain/harmony.js';
 import { parseKey } from '../theory.js';
-import { DRUMS, library, played, put, voiceAt } from './library.js';
+import { DRUMS, get, library, played, put, voiceAt } from './library.js';
 import { bring, ownPart, wear, wearKit } from './bag.js';
 import { kindAt, now } from './now.js';
+import { calledAfter, calledAsFirst } from './names.js';
 import { seat, spotOf, standing } from '../mixer/places.js';
 
 const HITS = { kick: [0, 2], snare: [1, 3], clap: [1, 3], hat: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], 'open hat': [0.5, 1.5, 2.5, 3.5], rim: [0.75, 1.5, 3], tom: [2.5, 3, 3.5], perc: [0.5, 1.75, 2.5, 3.25], cymbal: [0], shaker: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], cowbell: [0, 1, 2, 3] };
@@ -41,7 +42,7 @@ export function roomy(p, id, sound) {
   return DRUMS.has(sound.kind) || ['loop', 'fx', 'texture'].includes(sound.kind) || !p.tracks.some(t => t.id !== id && ['bass', 'drums'].includes(t.role)) ? p : M.setTrack(p, id, { strip: { hp: 90, ...(SUSTAINED.includes(sound.kind) && p.tracks.some(t => t.role === 'vocal') ? { b: [2500, -3, 0.8] } : {}) } });
 }
 export function placed(p, sound, place, name) {
-  if (sound.piece) { const t = place && M.index(p).tracks.get(place.track), { piece } = sound; if (!t) return bring(p, piece, name || sound.name); if (sound.kind === 'kit' && t.kind === 'drums') return [wearKit(p, t.id, piece), t.id]; if (piece.track.kind === 'notes' && t.kind === 'notes') return [wear(p, t.id, piece), t.id]; }
+  if (sound.piece) { const t = place && M.index(p).tracks.get(place.track), { piece } = sound; if (!t) return bring(p, piece, name || sound.name); if (sound.kind === 'kit' && t.kind === 'drums') return [wearKit(p, t.id, piece), t.id]; if (piece.track.kind === 'notes' && t.kind === 'notes') return [calledAfter(wear(p, t.id, piece), t.id, get(t.sound), { ...sound, name: piece.track.name }), t.id]; }
   const [q, id] = put(p, place?.track ?? null, sound, { name, row: place?.row, level: place && place.row !== 'new' ? levelFor(p, sound, place.track, place.row) : fitLevel(p, sound, place?.track) }); return [place ? q : roomy(q, id, sound), id]; }
 export function stretch(p, place, near) {
   const end = M.lengthOf(p), bars = Math.max(2 ** Math.ceil(Math.log2(3.6 / (p.bar * 60 / p.bpm))), 1), len = Math.min(bars * p.bar, end), down = t => Math.floor(t / p.bar + 1e-3) * p.bar; let at = down(Math.min(near, end - p.bar)); if (place && place.row !== 'new') { const t = M.index(p).tracks.get(place.track), l = played(p, t, t.kind === 'drums' ? place.row : undefined).map(m => m.t).sort((a, b) => a - b); if (l.length) at = down(l.find(x => x >= at - 1e-3) ?? l[0]); } at = Math.max(Math.min(at, end - len), 0); return [at, at + len];
@@ -53,7 +54,7 @@ export function wholePart(p, sound, at, loop) {
 }
 export function firstSound(p, original, id) {
   const t = M.index(p).tracks.get(id), was = original?.tracks.find(x => x.id === id); if (!t || !was || t.kind === 'audio' || t.voices.length !== was.voices.length || JSON.stringify(t.voices) === JSON.stringify(was.voices)) return null;
-  const { scale, samples } = needsOf(original, was); return M.setTrack({ ...p, scale: { ...p.scale, ...scale }, samples: { ...p.samples, ...samples } }, id, { voices: was.voices, sound: was.sound, sounds: was.sounds, long: was.long, ...(t.rack ? { rack: t.rack.filter(x => x.fx !== 'studio_shape') } : {}) });
+  const { scale, samples } = needsOf(original, was); return M.setTrack({ ...calledAsFirst(p, original, id), scale: { ...p.scale, ...scale }, samples: { ...p.samples, ...samples } }, id, { voices: was.voices, sound: was.sound, sounds: was.sounds, long: was.long, ...(t.rack ? { rack: t.rack.filter(x => x.fx !== 'studio_shape') } : {}) });
 }
 function needsOf(p, t) { const scale = {}, samples = {}; for (const v of t.voices) for (const la of v.layers) { for (const k of [la.y, la.p]) if (k && p.scale[k]) scale[k] = p.scale[k]; const s = la.y[0] === '*' && la.y.slice(1); if (s && p.samples[s]) samples[s] = p.samples[s]; } return { scale, samples }; }
 export function trial(p, sound, place, near, alone = false) {

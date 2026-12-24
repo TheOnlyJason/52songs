@@ -32,6 +32,9 @@ export function places(p, text) {
     const a = +m[1], b = m[2] ? +m[2] : a; if (a < 1 || b < a || a > last) say(`There are no bars ${part}: the song has ${last} bars`); return [{ from: (a - 1) * p.bar, to: Math.min(b, Math.max(last, a)) * p.bar }];
   });
 }
+// an instrument may take another name in the middle of a list of operations, and the rest of the list still calls it by the old one
+let before = null;
+const onceCalled = (p, w) => { const t = before?.tracks.find(k => low(k.name) === w); return t && p.tracks.find(k => k.id === t.id); };
 export function tracksNamed(p, names, one = false) {
   if (names === undefined || names === null || names === '' || (Array.isArray(names) && !names.length)) say(one ? 'Which instrument? Give "track"' : 'Which instruments? Give "tracks", or "all"');
   const list = (Array.isArray(names) ? names : p.tracks.some(t => low(t.name) === low(names)) ? [names] : String(names).split(/\s*,\s*/)).map(String), out = new Set();
@@ -40,7 +43,7 @@ export function tracksNamed(p, names, one = false) {
     const w = low(name).replace(/^the /, ''); if (/^(all|everything|all (tracks|instruments))$/.test(w)) { p.tracks.forEach(t => out.add(t)); continue; }
     const lot = p.groups?.find(g => (low(g.name) === w && !p.tracks.some(t => low(t.name) === w)) || `group ${low(g.name)}` === w || `${low(g.name)} group` === w || `#${g.id}` === name); if (lot) { p.tracks.filter(t => t.group === lot.id).forEach(t => out.add(t)); continue; }
     const exact = p.tracks.find(t => t.id === name || low(t.name) === w || low(t.id) === w), part = p.tracks.filter(t => w && (` ${low(t.name)} `.includes(` ${w} `) || low(t.name).includes(w.replace(/s$/, ''))));
-    const t = exact || ownDrum(p, name) || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t && drumsNamed(p, [name])) say(`${name} is a single drum. level, mute and clear take it as it is, sound with "row"; for anything else give it a channel of its own first: {"op": "own_channel", "drum": "${name}"}, and use its new name`); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);
+    const t = exact || onceCalled(p, w) || ownDrum(p, name) || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t && drumsNamed(p, [name])) say(`${name} is a single drum. level, mute and clear take it as it is, sound with "row"; for anything else give it a channel of its own first: {"op": "own_channel", "drum": "${name}"}, and use its new name`); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);
     out.add(t);
   }
   if (one && out.size > 1) say('Only one instrument at a time here'); return [...out];
@@ -375,13 +378,13 @@ function fieldsFit(name, o) {
   say(`"${name}" takes no ${listed(odd.map(k => `"${k}"`))}${place ? ': it always counts for the whole song. For some bars only, use level, mute, clear, fade or time_effect, or put those bars on an instrument of their own' : ''}. It takes ${listed([...own].filter(k => k !== 'op'))}`);
 }
 export function apply(project, list, { most = 60 } = {}) {
-  let p = project; const done = [], failed = [], spans = []; let moved = false;
+  let p = project; const done = [], failed = [], spans = []; let moved = false; const outer = before; before ||= project;
   const all = Array.isArray(list) ? list : [list]; all.slice(0, most).forEach((o, k) => {
     const name = o && typeof o === 'object' ? String(o.op ?? '') : '';
     try {
       if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const q = meantAs(o); fieldsFit(name, q); const r = OPS[name](p, q); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: r.text, ...(r.more ? { more: r.more } : {}), ...(r.plain ? { plain: r.plain } : {}) }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
     } catch (e) { failed.push({ n: k + 1, op: name, why: e.message }); }
-  }); if (all.length > most) failed.push({ n: most + 1, op: 'the rest', why: `${all.length - most} operations more than fit into one list of ${most}: send them, from number ${most + 1} on, in another change` });
+  }); before = outer; if (all.length > most) failed.push({ n: most + 1, op: 'the rest', why: `${all.length - most} operations more than fit into one list of ${most}: send them, from number ${most + 1} on, in another change` });
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
 }
 

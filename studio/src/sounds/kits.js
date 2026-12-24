@@ -1,5 +1,6 @@
 import * as M from '../model.js';
-import { build } from '../rack/styles.js';
+import { STYLES, build } from '../rack/styles.js';
+import { keepGiven } from './names.js';
 import { pieceOf } from './bag.js';
 import { get, keepKits } from './library.js';
 
@@ -28,3 +29,4 @@ function whole([style, name, tags, about]) {
   return Object.defineProperties({ id: `kit-${style}`, name, kind: 'kit', tags: tags.split(' '), about, whole: true, song: name }, { piece: { enumerable: true, get: piece }, bpm: one('bpm'), scale: one('scale'), samples: one('samples'), voice: { enumerable: true, get: () => piece().track.voices[piece().main] }, f: { enumerable: true, get: () => get('live-pop-kick').f } });
 }
 keepKits(KITS.map(whole));
+keepGiven(STYLES.flatMap(s => (s.parts || []).map(x => x.name)));
