@@ -92,7 +92,7 @@ export function openings(p, tuneId, s) {
 }
 export function addAnswer(p, { sections, tuneId, way = 0 }) {
   const list = stylesFor(p, 'melody'), names = new Set(p.tracks.map(t => t.name)), able = list.filter(s => { const t = piece(p, s.id).tracks.find(t => t.role === 'lead'); return t && !names.has(t.name); }), style = able[Math.min(way, able.length - 1)]; if (!style) return null; const S = piece(p, style.id); let [q, id] = borrow(p, S, S.tracks.find(t => t.role === 'lead')), any = false;
-  q = { ...q, tracks: q.tracks.map(t => t.id === id ? { ...t, name: names.has('Answer') ? t.name : 'Answer', role: 'backing', vol: round((t.vol ?? 1) * 0.7) } : t) };
+  q = { ...q, tracks: q.tracks.map(t => t.id === id ? { ...t, name: names.has('Second tune') ? t.name : 'Second tune', role: 'backing', vol: round((t.vol ?? 1) * 0.7) } : t) };
   const F = facts(p); for (const s of sections) {
     const key = parseKey(F.sections.find(k => Math.abs(k.from - s.t) < EPS)?.key || p.key), l = sounding(p, tuneId, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: m.t - s.t, l: m.m.l, n: m.n })), mean = l.reduce((a, m) => a + m.n, 0) / Math.max(l.length, 1), at = chordsFor(p, s.t, s.t + s.len), slots = [], centre = mean + (mean < 71 ? 7 : -7), c = { key, bar: p.bar, phase: 0, compound: isCompound(p), kind: 'melody', notes: [], track: { role: 'lead' } }; let turn = 0;
     // every second opening only: filled all the way it would talk over the tune instead of answering it
