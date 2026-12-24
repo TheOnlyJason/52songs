@@ -82,9 +82,11 @@ export const setTrack = (p, id, patch) => ({ ...p, tracks: p.tracks.map(t => t.i
 /** colours by the part an instrument plays */
 export const COLORS = { vocal: '#f2b134', backing: '#ef8354', lead: '#e86a92', chords: '#8f7ee7', keys: '#5aa9e6', bass: '#3fb68b', drums: '#d95d5d', perc: '#c98bdb', fx: '#7f8fa6', pad: '#6c8ae4' };
 /** a new instrument {name, role, kind: 'notes' | 'drums' | 'audio', voices, rows?, fx?, color?, sound?, scale, samples}: scale and samples are what its voices need (sounds/index.js gives all of it). Returns [project, its id] */
+// a sound that the song has already keeps its own length: with the rounded one of a kit its notes would end elsewhere
+const withOwn = (own, more) => Object.fromEntries(Object.entries(more).map(([k, x]) => { const o = own[k]; if (!o || o.src !== x.src) return [k, x]; const add = (x.players || []).filter(n => !(o.players || []).includes(n)); return [k, add.length ? { ...o, players: [...o.players || [], ...add] } : o]; }));
 export function addTrack(p, { scale = {}, samples = {}, id, ...t }) {
   const names = new Set(p.tracks.map(k => k.name)), taken = new Set([...p.tracks, ...p.groups || []].map(k => k.id)), base = String(id || t.name || 'track').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'track'; let own = base, name = t.name || 'New instrument', k = 2; while (taken.has(own)) own = `${base}-${k++}`; for (k = 2; names.has(name); k++) name = `${t.name} ${k}`;
-  return [{ ...p, scale: { ...p.scale, ...scale }, samples: { ...p.samples, ...samples }, tracks: [...p.tracks, { role: 'keys', kind: 'notes', fx: [], ...t, id: own, name, color: t.color || COLORS[t.role] || COLORS.keys }] }, own];
+  return [{ ...p, scale: { ...p.scale, ...scale }, samples: { ...p.samples, ...withOwn(p.samples, samples) }, tracks: [...p.tracks, { role: 'keys', kind: 'notes', fx: [], ...t, id: own, name, color: t.color || COLORS[t.role] || COLORS.keys }] }, own];
 }
 /** the song is `length` beats long, or longer when a block lies behind that: up to the end of its last bar, and the last section goes along */
 export function reaching(p, length = p.length) {
