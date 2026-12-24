@@ -40,9 +40,11 @@ export function onward(lines, k, n, title = '') {
 }
 /** the rhythm as it is told to a writer: da DUM, and * where a vowel has to stay open: a long note or the highest one */
 function signs(p, line) {
-  const spb = 60 / p.bpm, top = Math.max(...line.syl.map(s => s.n)), open = line.syl.map((s, i) => ({ i, v: s.l * spb + (s.n === top ? 0.25 : 0) })).filter(o => o.v > 0.95).sort((x, y) => y.v - x.v).slice(0, line.syl.length > 7 ? 2 : 1).map(o => o.i);
-  return beats(p, line.syl).map((b, i) => `${b.strong ? 'DUM' : 'da'}${open.includes(i) ? '*' : ''}`);
+  const spb = 60 / p.bpm, top = Math.max(...line.syl.map(s => s.n)), long = line.syl.map(s => s.l * spb), open = line.syl.map((s, i) => ({ i, v: long[i] + (s.n === top ? 0.25 : 0) })).filter(o => o.v > 0.95 || dwells(long, o.i, 0.9)).sort((x, y) => y.v - x.v).slice(0, 3).map(o => o.i);
+  return beats(p, line.syl).map((b, i) => `${b.strong || dwells(long, i) ? 'DUM' : 'da'}${open.includes(i) ? '*' : ''}`);
 }
+/** a note on which a listener has time to hear the word: long, or clearly longer than its neighbours. The writer's signs and `faults` have to agree on it, or a little word lands there in good faith */
+function dwells(long, i, least = 0.6) { const l = long[i]; return l >= Math.max(least, 0.6) && (l >= 0.9 || l > Math.max(long[i - 1] || 0, long[i + 1] || 0) * 1.4); }
 /** the place of a hook that is heard most: high and long. {row, syl} */
 export function summit(p, slot) { let best = null; const spb = 60 / p.bpm, top = Math.max(...slot.lines.flatMap(l => l.line.syl.map(s => s.n))); slot.lines.forEach((l, row) => { if (row && row < slot.lines.length - 1) return; const s = l.line.syl.reduce((a, x) => x.n > a.n || (x.n === a.n && x.l > a.l) ? x : a), v = (s.n - top) * 0.5 + Math.min(s.l * spb, 1.2) + (row ? 0 : 0.3); if (!best || v > best.v + EPS) best = { v, row, syl: l.line.syl.indexOf(s) }; }); return best; }
 
@@ -130,7 +132,7 @@ const LITTLE = /^(?:the|an?|of|to|and|at|in|on|with|for|from|by|as|is|are|was|we
 function heavyOn(p, notes, text) {
   const spb = 60 / p.bpm, heads = []; for (const n of notes) if (n.w && n.w !== '~') heads.push({ l: n.l * spb }); else if (n.w === '~' && heads.length) heads.at(-1).l += n.l * spb; const syl = spoken(text).filter(x => x.w !== '~'); if (syl.length !== heads.length) return '';
   const word = k => { let a = k, b = k; while (a && syl[a - 1].join) a--; while (syl[b]?.join) b++; return [a, b]; }, say = s => s.w.replace(/[^\p{L}\p{N}']+/gu, ''); let best = null;
-  syl.forEach((s, k) => { const [a, b] = word(k), { l } = heads[k], beside = Math.max(heads[k - 1]?.l || 0, heads[k + 1]?.l || 0); if (l < 0.6 || k === syl.length - 1 && a === b) return; const little = a === b && LITTLE.test(say(s)) && (l >= 0.9 || l > beside * 1.4), main = a < b && syl.slice(a, b + 1).findIndex(x => x.heavy === 2) + a, ending = a < b && main >= a && main !== k && s.heavy !== 1 && !OWN.test(say(s)) && l > heads[main].l * 1.9; if ((little || ending) && (!best || l > best.l)) best = { l, text: little ? `"${say(s)}" is held, a word that says nothing` : `"${syl.slice(a, b + 1).map((x, i) => a + i === k ? say(x).toUpperCase() : say(x)).join('-')}" is held on the wrong syllable` }; });
+  syl.forEach((s, k) => { const [a, b] = word(k), { l } = heads[k]; if (l < 0.6 || k === syl.length - 1 && a === b) return; const little = a === b && LITTLE.test(say(s)) && dwells(heads.map(h => h.l), k), main = a < b && syl.slice(a, b + 1).findIndex(x => x.heavy === 2) + a, ending = a < b && main >= a && main !== k && s.heavy !== 1 && !OWN.test(say(s)) && l > heads[main].l * 1.9; if ((little || ending) && (!best || l > best.l)) best = { l, text: little ? `"${say(s)}" is held, a word that says nothing` : `"${syl.slice(a, b + 1).map((x, i) => a + i === k ? say(x).toUpperCase() : say(x)).join('-')}" is held on the wrong syllable` }; });
   return best?.text || '';
 }
 /** what a singer or a listener would stumble over: [{id, row, text, why: [words], rhyme?}] */
