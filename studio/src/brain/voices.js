@@ -20,7 +20,7 @@ export function keyOfTune(notes) {
 /** Nothing but drums and voices, and nobody has said which key it is: then the key is only what the empty song came with. */
 export const keyIsOpen = p => !p.brain?.key && /^o/.test(p.week) && !p.patterns.some(q => q.notes.length && index(p).tracks.get(q.track)?.kind === 'notes');
 
-export const recordings = p => { const x = index(p), out = new Map(); for (const c of p.clips) { const q = x.pats.get(c.p), t = q && x.tracks.get(q.track); if (t?.kind !== 'audio' || c.mute || t.mute) continue; const s = p.samples[t.voices[q.notes[0]?.x || 0]?.layers[0]?.y.slice(1)]; if (s?.src && !s.of?.loop && !out.has(q.id)) out.set(q.id, { root: s.of?.src || s.src, tuned: s.of?.notes, name: q.name, track: t.id, clip: c.id, at: c.t }); } return [...out.values()]; };
+export const recordings = p => { const x = index(p), out = new Map(); for (const c of p.clips) { const q = x.pats.get(c.p), t = q && x.tracks.get(q.track); if (t?.kind !== 'audio' || c.mute || t.mute) continue; const s = p.samples[t.voices[q.notes[0]?.x || 0]?.layers[0]?.y.slice(1)]; if (s?.src && !s.of?.loop && !s.of?.flip && !out.has(q.id)) out.set(q.id, { root: s.of?.src || s.src, tuned: s.of?.notes, name: q.name, track: t.id, clip: c.id, at: c.t }); } return [...out.values()]; };
 
 const SOON = 700;
 /** Finding the sung notes takes seconds. A recording that was just made is read at once, because what follows builds on its key; older ones only while the panel is open. One at a time, and once. */

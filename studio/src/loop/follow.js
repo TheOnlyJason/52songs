@@ -10,11 +10,11 @@ export function shift(from, to) {
 }
 export const target = (loop, { bpm, key }) => ({ at: bpm, up: (loop.drums || !loop.key ? 0 : shift(loop.key, key)) + (loop.lift || 0) });
 export const lasts = (loop, at) => loop.beats * 60 / at;
-export const follows = sample => Boolean(sample?.of?.loop?.follow);
+export const follows = sample => Boolean(sample?.of?.loop?.follow || sample?.of?.flip);
 
 export function following(p) {
   let samples = null; for (const [name, s] of Object.entries(p.samples)) {
-    if (!follows(s)) continue; const { at, up } = target(s.of.loop, p); if (Math.abs(at - s.of.at) < 1e-6 && up === (s.of.up || 0)) continue;
+    if (!follows(s)) continue; if (s.of.flip) { if (Math.abs(p.bpm - s.of.at) > 1e-6) { samples ||= { ...p.samples }; samples[name] = { ...s, dur: s.of.flip.beats * 60 / p.bpm, of: { ...s.of, at: p.bpm, due: 1 } }; } continue; } const { at, up } = target(s.of.loop, p); if (Math.abs(at - s.of.at) < 1e-6 && up === (s.of.up || 0)) continue;
     samples ||= { ...p.samples }; samples[name] = { ...s, dur: lasts(s.of.loop, at), of: { ...s.of, at, up, due: 1 } };
   } return samples ? { ...p, samples } : p;
 }
@@ -38,6 +38,8 @@ export function chordNotes(p, t, lane, x, end) {
   } return out;
 }
 export const fitted = (p, track, pattern) => follows(p.samples[track.voices[pattern.notes[0]?.x || 0]?.layers[0]?.y.slice(1)]);
-const loopsOf = (p, t) => t.kind !== 'audio' ? [] : t.voices.map(v => p.samples[v.layers[0]?.y.slice(1)]?.of?.loop).filter(Boolean);
-export const harmonic = (p, t) => loopsOf(p, t).some(l => l.chords?.length);
+const loopsOf = (p, t) => t.kind !== 'audio' ? [] : t.voices.map(v => p.samples[v.layers[0]?.y.slice(1)]?.of).map(of => of?.loop || of?.flip).filter(Boolean);
+export const harmonic = (p, t) => loopsOf(p, t).some(l => l.chords?.length || l.clips && ['chords', 'pad', 'keys', 'arp', 'bass'].includes(t.role));
+// The notes beneath a flipped recording are muted, but they are what one hears, so the Brain goes on by them. Half as fast they lie elsewhere
+export const asleep = p => { const out = new Set(); for (const s of Object.values(p.samples)) if (s.of?.flip && s.of.flip.way !== 'half') for (const id of s.of.flip.clips) out.add(id); return out; };
 export const looping = (p, t) => loopsOf(p, t).length > 0;
