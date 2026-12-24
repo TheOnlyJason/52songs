@@ -41,7 +41,7 @@ export class Program {
   }
 }
 export function install(app) {
-  const program = app.program = new Program(app); const entry = () => program.item ? [program.item] : []; app.adds.more.push(entry); app.adds.export.push(() => matchMedia('(min-width: 700px)').matches && program.item ? ['-', program.item] : []);   // the menu with the dots is there on narrow windows only
+  const program = app.program = new Program(app); const ours = () => program.item ? [program.item] : []; app.adds.more.push(ours); app.adds.export.push(() => matchMedia('(min-width: 700px)').matches && program.item ? ['-', program.item] : []);   // the menu with the dots is there on narrow windows only
   Promise.all([program.ready, app.tools]).then(() => setTimeout(() => program.offer(), 2500)); app.adds.find.push(() => [{ id: 'works', label: 'What works here', words: 'test check microphone midi latency delay storage video system browser support problem', run: () => program.works() }]);
   if (asked()) app.tools.then(() => program.works());
 }
