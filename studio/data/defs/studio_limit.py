@@ -6,5 +6,5 @@ def build(U, SynthDefBuilder, ParameterRate):
         u = k("push").db_to_amplitude(); top = k("top").db_to_amplitude(); s = [x[i] * u for i in (0, 1)]; loud = U.Amplitude.ar(source=abs(s[0]).max(abs(s[1])), attack_time=0.0005, release_time=0.12)
         g = (top / loud.max(0.0001)).min(1); y = [(U.DelayN.ar(source=s[i], maximum_delay_time=0.01, delay_time=0.0015) * g).clip2(top) * mix + x[i] * (1 - mix) for i in (0, 1)]
         U.Out.ar(bus=P["out_bus"], source=y); t = U.Impulse.kr(frequency=24)
-        U.SendReply.kr(command_name="/studio/limit", reply_id=0, source=[U.A2K.kr(source=U.Peak.ar(source=1 - g, trigger=U.Delay1.kr(source=t)))], trigger=t * P["tell"])   # for the mixer panel: the most it took away since the last word
+        U.SendReply.kr(command_name="/studio/limit", reply_id=0, source=[U.A2K.kr(source=U.Peak.ar(source=1 - g, trigger=U.Delay1.kr(source=t))), U.Lag.kr(source=U.A2K.kr(source=g).amplitude_to_db() * -1, lag_time=0.1)], trigger=t * P["tell"])   # for the mixer panel: the most it took away since the last word, and the average in dB
     return b.build(name="studio_limit")

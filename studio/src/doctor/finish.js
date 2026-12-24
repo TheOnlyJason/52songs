@@ -14,12 +14,16 @@ const smooth = bands => { const w = Float64Array.from(bands, (d, k) => 10 ** (d 
 
 const PLACES = { low: [70, 100, 150], high: [4500, 7000, 10000], a: [220, 300, 420, 600, 850], b: [1200, 1800, 2700, 4000] };
 const setting = (key, hz, d) => key === 'low' || key === 'high' ? [hz, d] : [hz, d, 0.7], curve = strip => Float64Array.from(MIDDLES, hz => db(through(strip, hz)));
+// Shares of the energy from which on a range is not lifted, however far below the average of all records it is. A little below what the check of the mix complains about (LIMIT in examine.js), which hears the tune and the others apart. Measured in 16 mixes: 2.5 dB more at 220 Hz helped where 220 to 520 Hz had 19 % and did harm from 22 % on
+const ENOUGH = { mud: [220, 520, 0.22], bite: [2500, 6000, 0.065], air: [6000, 16200, 0.045], low: [0, 250, 0.7] };
+export function enough(bands) { const w = bands.map(d => 10 ** (d / 10)), sum = (a, b) => MIDDLES.reduce((n, hz, k) => n + (hz >= a && hz < b ? w[k] : 0), 0), all = sum(0, 3e4); return Object.keys(ENOUGH).filter(k => { const [a, b, most] = ENOUGH[k]; return sum(a, b) / all > most; }); }
+const LIFTS = { mud: (key, hz) => key === 'a' && hz < 600 || key === 'low' && hz > 100, bite: (key, hz) => key === 'b' && hz > 1500 || key === 'high' && hz < 8000, air: key => key === 'high', low: key => key === 'low' };
 /** taken: what the person has set on the whole mix already stays theirs */
-export function balance(bands, aim, { taken = {}, most = AIM.eq, slack = AIM.slack, part = 1 } = {}) {
+export function balance(bands, aim, { taken = {}, most = AIM.eq, slack = AIM.slack, part = 1, against = [] } = {}) {
   const a = smooth(bands), b = smooth(aim), heard = MIDDLES.map(hz => hz > 40 && hz < 12000 ? 1 : 0.15), off = Float64Array.from(a, (v, k) => v - b[k]); let mean = 0, n = 0; off.forEach((v, k) => { mean += v * heard[k]; n += heard[k]; }); mean /= n;
   const wish = off.map(v => { const d = v - mean; return -Math.sign(d) * Math.max(Math.abs(d) - slack, 0) * part; }), keys = Object.keys(PLACES).filter(k => !taken[k]), strip = {};
   const cost = s => { const c = curve(s); let m = 0; c.forEach((v, k) => { m += (v - wish[k]) * heard[k]; }); m /= n; let e = 0; c.forEach((v, k) => { e += (v - m - wish[k]) ** 2 * heard[k]; }); return e + Object.values(s).reduce((x, v) => x + v[1] ** 2 * 0.12, 0); }; let best = cost(strip);
-  for (let turn = 0; turn < 3; turn++) for (const key of keys) for (const hz of PLACES[key]) for (let d = -most; d <= most; d += 0.5) { const s = { ...strip }; if (d) s[key] = setting(key, hz, d); else delete s[key]; const c = cost(s); if (c < best - 1e-6) { best = c; delete strip[key]; Object.assign(strip, s); } }
+  for (let turn = 0; turn < 3; turn++) for (const key of keys) for (const hz of PLACES[key]) for (let d = -most; d <= most && !(d > 0 && against.some(w => LIFTS[w](key, hz))); d += 0.5) { const s = { ...strip }; if (d) s[key] = setting(key, hz, d); else delete s[key]; const c = cost(s); if (c < best - 1e-6) { best = c; delete strip[key]; Object.assign(strip, s); } }
   for (const key of keys) if (strip[key] && Math.abs(strip[key][1]) < 1) delete strip[key]; return strip;
 }
 export const distance = (bands, aim) => { const a = smooth(bands), b = smooth(aim), l = []; MIDDLES.forEach((hz, k) => { if (hz > 40 && hz < 12000) l.push(a[k] - b[k]); }); const m = l.reduce((x, y) => x + y, 0) / l.length; return Math.sqrt(l.reduce((x, y) => x + (y - m) ** 2, 0) / l.length); };
@@ -63,10 +67,12 @@ const levels = (power, places) => spans(power.length, places).map(([a, b]) => in
 const SILENT = 20;
 const range = all => { const l = all.filter(x => x > Math.max(...all) - SILENT); if (l.length < 2) return 0; const [top, ...rest] = [...l].sort((a, b) => b - a); return top - rest[rest.length >> 1]; };
 const heardOf = (sound, places) => { const power = blocks(sound, RATE); return { loud: integrated(power, weightsOf(power.length, places)), each: places ? levels(power, places) : [] }; };
+const strongest = (places, loud, each) => { const sounds = places?.filter((s, i) => each[i] > loud - SILENT), hook = sounds?.filter(s => s.hook); return hook?.length ? hook : sounds?.length ? sounds : places; };
+const bandsOf = (sound, strong) => { const bands = new Float64Array(BANDS); for (const s of strong || [{ from: 0, to: sound[0].length }]) spread(hear(sound.map(c => c.subarray(s.from, s.to)))).forEach((v, k) => { bands[k] += v; }); return Array.from(share(bands), v => round(v)); };
 export function verdict(sound, places, scale = 1) {
   if (scale !== 1) sound = times(sound, scale);
-  const { loud, each } = heardOf(sound, places), sounds = places?.filter((s, i) => each[i] > loud - SILENT), hook = sounds?.filter(s => s.hook), strong = hook?.length ? hook : sounds?.length ? sounds : places, bands = new Float64Array(BANDS); for (const s of strong || [{ from: 0, to: sound[0].length }]) spread(hear(sound.map(c => c.subarray(s.from, s.to)))).forEach((v, k) => { bands[k] += v; });
-  const piece = strong ? sound.map(c => c.subarray(strong[0].from, strong[0].to)) : sound; return { loud, each, range: range(each), peak: truePeak(sound), bands: Array.from(share(bands), v => round(v)), wide: breadth(piece) };
+  const { loud, each } = heardOf(sound, places), strong = strongest(places, loud, each);
+  const piece = strong ? sound.map(c => c.subarray(strong[0].from, strong[0].to)) : sound; return { loud, each, range: range(each), peak: truePeak(sound), bands: bandsOf(sound, strong), wide: breadth(piece) };
 }
 // Loudest, quietest, one between and the one with the highest peak: what decides peak, loudness and range. All pieces are heard again in the proof.
 function few(places, each, sound, most = 5) {
@@ -86,18 +92,25 @@ function stepsBack(x, places, push, top) {
  * level: from there to the page's output. sound: the mix as one hears it now; whole: the same before its level and the output stage (render.js).
  */
 export function design(sound, whole, { level = 0.3, places, taken = {}, own = null, floor, guide = null } = {}) {
-  const was = verdict(sound, places), aim = guide?.bands || RECORD, before = floor ?? was.loud, goal = Number.isFinite(guide?.loud) ? clamp(guide.loud, -16, -8) : clamp(before, AIM.loud, -8), strip = balance(was.bands, aim, { taken, ...(guide ? { most: AIM.guided, slack: 0.7 } : { part: 0.75 }) }), all = { whole, places };
+  const was = verdict(sound, places), aim = guide?.bands || RECORD, before = floor ?? was.loud, goal = Number.isFinite(guide?.loud) ? clamp(guide.loud, -16, -8) : clamp(before, AIM.loud, -8), against = guide ? [] : enough(was.bands), toned = by => balance(was.bands.map((v, k) => v + (by?.[k] || 0)), aim, { taken, against, ...(guide ? { most: AIM.guided, slack: 0.7 } : { part: 0.75 }) }), all = { whole, places }; let strip = toned();
   if (places) { const some = few(places, was.each, equalized(whole, strip)); sound = joined(sound, some).sound; ({ sound: whole, places } = joined(whole, some)); } const off = heardOf(sound, places).loud - was.loud;
   const [thin, wide] = Number.isFinite(guide?.wide) ? [Math.max(guide.wide - 0.03, 0), guide.wide + 0.06] : AIM.wide; let width = 0; const piece = whole.map(c => c.subarray(0, RATE * 6));
   if (was.wide < thin) { const had = breadth(piece); for (width = 0.1; width < 0.5; width += 0.1) if (breadth(widened(piece, width)) - had >= thin - was.wide) break; } else if (Number.isFinite(guide?.wide) && was.wide > wide) width = -clamp((was.wide - wide) / was.wide * 0.6, 0.1, 0.4);
-  width = round(width); const coming = x => arriving(times(equalized(width ? widened(x, width) : x, strip), level)), clean = coming(whole), free = heardOf(clean, places);
-  const run = (push, top) => { const { sound: y, less } = ended(clean, push, top); return { less, loud: heardOf(y, places).loud - off, peak: truePeak(y) }; };
-  const need = Math.min(goal, before + 0.2), squeeze = Math.max(AIM.squeeze, own ? (own.last ? ended : limited)(own.last ? clean : whole, own.push, own.top).less : 0), most = Math.max(AIM.most, squeeze);
-  let top = AIM.peak, push = clamp(goal - free.loud + off, -12, 20), best = null;
-  for (let k = 0; k < 7; k++) {
-    const r = run(push, top); best = { push: round(push), top: round(top, 100), ...r }; const over = r.peak - (AIM.peak - 0.05), low = goal - r.loud, room = Math.max(squeeze - r.less, Math.min(need - r.loud, most - r.less)), step = room < 0 ? room : Math.min(low, room);
-    if (Math.abs(step) < 0.15 && over < 0.1 && over > -0.3) break; top = clamp(top - over, -8, AIM.peak); push = clamp(push + step, -12, 20);
-  }
-  let back = null; if (all.places?.length > 1) back = stepsBack(coming(all.whole), all.places, best.push, best.top);
-  return { was, strip, width, back, ...best, goal };
+  width = round(width); const coming = (x, s) => arriving(times(equalized(width ? widened(x, width) : x, s), level)), at = heardOf(sound, places), strong = strongest(places, at.loud, at.each), had = bandsOf(sound, strong), far0 = distance(had, aim);
+  const run = (clean, push, top) => { const { sound: y, less } = ended(clean, push, top); return { y, less, loud: heardOf(y, places).loud - off, peak: truePeak(y) }; };
+  const need = Math.min(goal, before + 0.2), squeeze = Math.max(AIM.squeeze, own ? (own.last ? ended : limited)(own.last ? coming(whole, strip) : whole, own.push, own.top).less : 0), most = Math.max(AIM.most, squeeze);
+  const tried = (strip, goal) => {
+    const clean = coming(whole, strip); let top = AIM.peak, push = clamp(goal - heardOf(clean, places).loud + off, -12, 20), best = null;
+    for (let k = 0; k < 7; k++) {
+      const r = run(clean, push, top); best = { strip, push: round(push), top: round(top, 100), ...r }; const over = r.peak - (AIM.peak - 0.05), low = goal - r.loud, room = Math.max(squeeze - r.less, Math.min(need - r.loud, most - r.less)), step = room < 0 ? room : Math.min(low, room);
+      if (Math.abs(step) < 0.15 && over < 0.1 && over > -0.3) break; top = clamp(top - over, -8, AIM.peak); push = clamp(push + step, -12, 20);
+    }
+    const { y, ...rest } = best, bands = bandsOf(y, strong); return { ...rest, bands, far: distance(bands, aim) };
+  };
+  // The limiter presses the beats of the bass and leaves the middle, so a song that gets much louder comes out with another balance than it went in: what it did is counted in, the best of the tries is taken, and what is still worse than before gets less loud instead
+  let best = tried(strip, goal); const better = r => { if (r.far < best.far - 0.05) best = r; };
+  if (best.far > Math.max(far0 - 0.3, 1.5)) { const c = curve(strip), next = toned(best.bands.map((v, k) => v - had[k] - c[k])); if (JSON.stringify(next) !== JSON.stringify(strip)) better(tried(next, goal)); if (best.far > far0) better(tried({}, goal)); }
+  for (let g = best.loud - 1.5; best.far > far0 + 0.05 && g > before; g -= 1.5) { const r = tried(best.strip, g); if (r.far >= best.far - 0.02) break; best = r; }
+  let back = null; if (all.places?.length > 1) back = stepsBack(coming(all.whole, best.strip), all.places, best.push, best.top);
+  const { far, ...set } = best; return { was, width, back, ...set, goal };
 }

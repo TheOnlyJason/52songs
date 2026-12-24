@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MIDDLES } from '../../src/doctor/ear.js';
-import { AIM, RECORD, balance, design, distance, leaving, limited, verdict, widened } from '../../src/doctor/finish.js';
+import { AIM, RECORD, balance, design, distance, ended, enough, leaving, limited, verdict, widened } from '../../src/doctor/finish.js';
 import { loudnessOf, truePeak } from '../../src/doctor/loud.js';
 import { finished, remains, unfinished } from '../../src/doctor/mark.js';
 import { hunks, mixed } from '../../src/takes/diff.js';
@@ -40,4 +40,12 @@ test('a limiter of the person comes back when the finish is taken off', () => {
 });
 test('a song is not made softer than it was, not even one its owner had pressed hard', () => {
   const raw = song().map(c => c.map(v => v * 1.3)), own = { push: 9, top: 8 }, out = x => leaving(x.map(c => c.map(v => v * 0.3))), floor = loudnessOf(out(limited(raw, own.push, own.top).sound), RATE), d = design(out(raw), raw, { own, floor }); assert.ok(d.loud > floor - 0.4 && d.peak < -1, JSON.stringify([floor, d.loud, d.peak, d.less]));
+});
+test('nothing is lifted where there is enough of it already', () => {
+  const muddy = RECORD.map((d, k) => d + (MIDDLES[k] > 230 && MIDDLES[k] < 500 ? 5 : 0) - (MIDDLES[k] > 80 && MIDDLES[k] < 230 ? 7 : 0)); assert.ok(enough(muddy).includes('mud')); const free = balance(muddy, RECORD), s = balance(muddy, RECORD, { against: enough(muddy) }); assert.ok(!(s.a?.[1] > 0 && s.a[0] < 600) && !(s.low?.[1] > 0 && s.low[0] > 100), JSON.stringify({ s, free }));
+  const sharp = RECORD.map((d, k) => d + (MIDDLES[k] > 2500 && MIDDLES[k] < 6000 ? 8 : 0) - (MIDDLES[k] > 6000 ? 12 : 0)); assert.ok(enough(sharp).includes('bite')); const t = balance(sharp, RECORD, { against: enough(sharp) }); assert.ok(!(t.high?.[1] > 0 && t.high[0] < 8000) && !(t.b?.[1] > 0 && t.b[0] > 1500), JSON.stringify(t)); assert.deepEqual(enough(RECORD), []);
+});
+test('the finish never leaves the balance worse than it was, by its own number', () => {
+  const quiet = song().map(c => c.map((v, i) => v * 0.05 + (i % 44100 < 9000 ? 0.5 * Math.sin(2 * Math.PI * 48 * i / RATE) * Math.exp(-(i % 44100) / 4000) : 0))), x = leaving(quiet.map(c => c.map(v => v * 0.3))), d = design(x, quiet, { places: [{ from: 0, to: x[0].length, weight: 12, hook: true }] }), y = verdict(ended(x.map(c => c), d.push, d.top).sound), far = b => distance(b, RECORD);
+  assert.ok(far(d.bands ?? y.bands) <= far(d.was.bands) + 0.3, `${far(d.was.bands)} > ${far(d.bands ?? y.bands)}, ${JSON.stringify(d.strip)}`);
 });

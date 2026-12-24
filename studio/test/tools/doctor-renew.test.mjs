@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 globalThis.document = { hidden: false, addEventListener() {} }; globalThis.window = globalThis;
-const M = await import('../../src/model.js'), { newSound, renewed } = await import('../../src/doctor/renew.js'), { build } = await import('../../src/rack/styles.js'), { without } = await import('../../src/players/feel.js'), { sounding } = await import('../../src/score.js');
+const M = await import('../../src/model.js'), { dated, newSound, renewed } = await import('../../src/doctor/renew.js'), { build } = await import('../../src/rack/styles.js'), { without } = await import('../../src/players/feel.js'), { sounding } = await import('../../src/score.js');
 const { ROOM, setSend } = await import('../../src/mixer/effects.js'), { setLine } = await import('../../src/mixer/lines.js');
 const load = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), written = p => JSON.stringify(p.tracks.map(t => sounding(p, t.id).map(s => [s.t, s.n, s.m.l, s.m.v ?? 1])));
 /** a new song as it was saved before there was a desk */
@@ -18,3 +18,6 @@ test('a balance that moves and a room that is in use stay', () => {
   assert.deepEqual(newSound(setSend(p, id, 0.3)).mix.room, ROOM); assert.notDeepEqual(newSound(p).mix.room, ROOM);
 });
 test('a new song has it already', () => { for (const s of ['trap', 'pop', 'folk']) assert.equal(newSound(build({ style: s })), null); });
+test('it is offered only for what this page made before the new sound', () => {
+  const made = (at, more = {}) => ({ ...old('pop'), week: `o${Date.parse(at).toString(36)}ab`, ...more }); assert.ok(dated(made('2026-12-20'))); assert.ok(dated(load('01'))); assert.ok(!dated(made('2027-01-03')), 'made later'); assert.ok(!dated(made('2026-12-20', { genre: '' })), 'brought in from elsewhere'); assert.ok(!dated(build({ style: 'pop' })));
+});

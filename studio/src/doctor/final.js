@@ -1,7 +1,7 @@
 import { STOPS } from '../engine.js';
 import { finished, formOf, markOf, remains } from './mark.js';
 import { bring } from '../arrive.js';
-import { newSound, renewed } from './renew.js';
+import { dated, newSound } from './renew.js';
 
 const one = x => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}`, plus = x => `${x > 0.049 ? '+' : ''}${one(x)}`, place = hz => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`, apart = ({ was, now }) => Math.round((now.loud - was.loud) * 10) / 10;
 const louder = m => { const d = apart(m); return Math.abs(d) < 0.3 ? 'as loud as before' : `${one(Math.abs(d))} dB ${d > 0 ? 'louder' : 'softer'}`; };
@@ -42,7 +42,7 @@ export class Final {
     }
     if (this.trouble) c.append(el('p', 'warn', this.trouble)); const row = el('p', 'row', go(m ? 'Finish it again' : 'Finish the sound', () => this.run(false), 'final', m || d.state === 'new' ? '' : 'main')); if (guide) row.append(go(`Balance like ${guide.name}`, () => this.run(true), 'like')); if (m && !this.comparing) row.append(go('Take it off', () => this.off(), 'off')); c.append(row);
     if (!guide && app.shell.tools.has('brain') && app.brain?.learnFrom) { const b = button('Add a song you love', () => app.shell.show('brain'), 'plain'); b.dataset.k = 'guide'; c.append(el('p', 'dim', 'It can also go by the balance of a song you love.'), b); }
-    if (!renewed(app.project) && app.project.tracks.length) c.append(el('p', 'dim', 'This song was made before new songs got a wider, fuller sound. You can hear it with that before you keep it.'), el('p', 'row', go('Give this song the new sound', () => this.renew(), 'renew'))); return c;
+    if (dated(app.project)) c.append(el('p', 'dim', 'This song was made before new songs got a wider, fuller sound. You can hear it with that before you keep it.'), el('p', 'row', go('Give this song the new sound', () => this.renew(), 'renew'))); return c;
   }
   table({ was, now, like, sections }, el) {
     const t = el('table', 'numbers'), head = el('tr', '', ...['Whole mix', 'Before', 'After', 'Usual'].map(x => el('th', '', x))), rows = [['Loudness, LUFS', one(was.loud), one(now.loud), '−14 to −8'], ['Highest peak, dB', plus(was.peak), plus(now.peak), 'below −1'], [like ? 'Off its balance by' : 'Off the average by', `${one(was.far)} dB`, `${one(now.far)} dB`, 'little'], ['Width', `${Math.round(was.wide * 100)} %`, `${Math.round(now.wide * 100)} %`, '3 % or more'], ...(was.range ? [['Loudest section above the usual one', `${one(was.range)} dB`, `${one(now.range)} dB`, 'as before']] : [])];

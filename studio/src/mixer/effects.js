@@ -4,6 +4,8 @@ import { groupOf } from './groups.js';
 export const MIX = 'mix', TOP = 1.6, FULL = 10;   // model.js refuses a song with more effects than FULL in one channel (RACK)
 const M3 = x => Math.round(x * 1000) / 1000, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const pc = { unit: '%' }, hz = { unit: 'Hz', curve: 'log' };
+/** dB taken away at the end on average, while something sounds. A limiter that somebody has put there, by hand or with the finish: up to `usual` as in any loud record, beyond `much` too much; the finish stays below it (AIM in doctor/finish.js), because the hook is pressed more than the rest. Without one, `over`: the mix is louder than fits, which nobody wanted. The Mixer and the Mix Doctor's check both go by it */
+export const PRESSED = { usual: 3, much: 6, over: 0.15 };
 /** knobs: k: the argument, name, lo, hi; curve: 'log' for frequencies and times; unit '%': shown as a share of the way from lo to hi; beats: a note value, at the most `most` seconds; unit 'out': a level as it is after the song's own level (0.3); choices: [[name, value], ...]. The first one is what "amount" turns */
 export const EFFECTS = [
   { id: 'reverb', name: 'Reverb', fx: 'studio_reverb', about: 'Puts the sound into a room', a: { mix: 0.3, size: 0.45, dark: 0.4, pre: 0.015 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'size', name: 'Room size', lo: 0, hi: 1, ...pc }, { k: 'dark', name: 'Darkness', lo: 0, hi: 1, ...pc }, { k: 'pre', name: 'Pause before it', lo: 0.001, hi: 0.12, unit: 's' }] },
