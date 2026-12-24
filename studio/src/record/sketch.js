@@ -7,6 +7,7 @@ import { toNotes } from '../split/to-notes.js';
 import { listen } from '../split/listen.js';
 import { sketch } from './free.js';
 import { compose, filled } from './seed.js';
+import { versions } from './into.js';
 import { warm } from '../engine.js';
 import { el } from './dom.js';
 
@@ -19,17 +20,17 @@ export class Sketch {
   constructor(app, mic, rec) { Object.assign(this, { app, mic, rec, phase: 'off', turn: 0 }); mic.on(s => { if (this.phase === 'on' && this.ears && s !== 'on') this.done(); }); }
   static wished() { try { const w = localStorage.getItem(WISH) === '1'; localStorage.removeItem(WISH); return w; } catch { return false; } }
 
-  /** listen: at once, from the click that opened it */
-  open({ listen = false, words = '' } = {}) {
-    const { app } = this; if (this.box?.isConnected && this.sheet.open) return; if (this.rec.phase !== 'idle' || app.record.hum.on) return app.say('The microphone is in use: stop that first'); if (app.player.playing) app.player.pause(); app.sounds?.ready.then(() => warm(compose({ kind: 'tune', bpm: 100, bar: 4, bars: 2, lead: 0, notes: [{ t: 0, n: 60, l: 1, v: 1 }] }, app.sounds, { title: 'x' }))).catch(() => {});
+  /** listen: at once, from the click that opened it; here: {t, len, name}, bars of the open song that get another tune */
+  open({ listen = false, words = '', here = null } = {}) {
+    const { app } = this; if (this.box?.isConnected && this.sheet.open) return; if (this.rec.phase !== 'idle' || app.record.hum.on) return app.say('The microphone is in use: stop that first'); if (here && app.readOnly) return app.edit(); this.here = here && { ...here, week: app.state.week }; if (app.player.playing) app.player.pause(); app.sounds?.ready.then(() => warm(compose({ kind: 'tune', bpm: 100, bar: 4, bars: 2, lead: 0, notes: [{ t: 0, n: 60, l: 1, v: 1 }] }, app.sounds, { title: 'x' }))).catch(() => {});
     const b = (k, text, run, more = {}) => el('button', { textContent: text, data: { k }, onclick: run, ...more }), pad = (drum, text) => { const n = el('button', { className: 'pad', textContent: text, onpointerdown: e => { e.preventDefault(); this.tap(drum, e.timeStamp, n); }, onclick: e => { if (!e.detail) this.tap(drum, e.timeStamp, n); } }); return n; };
     this.big = el('button', { className: 'round', data: { k: 'big' }, onclick: () => this.press() }); this.words = el('p', { className: 'say', role: 'status' }); this.time = el('output', { className: 'clock' }); this.pads = el('div', { className: 'pads' }, pad('kick', 'Low'), pad('snare', 'High'));
     this.beat = b('beat', 'With a beat', () => this.set({ beat: this.how.beat === undefined ? 0 : this.how.beat + 1 }, 'a beat')); this.play = b('play', 'Play', () => app.player.playing ? app.player.pause() : this.hear());
     this.next = el('div', { className: 'onward' }, this.beat, b('song', 'Make it a song', () => this.song()), b('again', 'Again', () => this.start()));
     this.fine = el('div', { className: 'fine' }, this.play, this.slower = b('slower', 'Half the tempo', () => this.set({ faster: this.how.faster / 2 }, 'half the tempo')), this.quicker = b('quicker', 'Twice the tempo', () => this.set({ faster: this.how.faster * 2 }, 'twice the tempo')), b('shift', 'Move the beat', () => this.set({ shift: (this.how.shift + 0.5) % 1 }, 'move the beat'), { title: 'By half a beat, when the beat lies between your notes' }));
     this.other = el('div', { className: 'other' }, b('memo', 'Take a voice memo', () => this.choose()), b('tap', 'Tap a beat with two thumbs', () => this.tapping()));
-    this.box = el('div', { className: 'record sketch' }, this.words, this.time, this.pads, this.big, this.next, this.fine, this.other); const { box } = this; this.sheet = dialog('Hum it', box); this.sheet.classList.add('hum'); this.sheet.addEventListener('close', () => this.shut(box), { once: true });
-    this.off ||= app.player.on(() => this.label()) || true; this.be('off', words || 'Tap, then hum, sing or beatbox. No tempo, no count-in: it finds them by itself.'); if (listen) this.start(); else this.big.focus({ preventScroll: true });
+    this.box = el('div', { className: 'record sketch' }, this.words, this.time, this.pads, this.big, this.next, this.fine, this.other); const { box } = this; this.sheet = dialog(here ? `A new tune for ${here.name}` : 'Hum it', box); this.sheet.classList.add('hum'); this.sheet.addEventListener('close', () => this.shut(box), { once: true });
+    this.off ||= app.player.on(() => this.label()) || true; this.be('off', words || (here ? 'Tap, then hum it or beatbox a beat. You hear it in the song, and can compare it with what is there.' : 'Tap, then hum, sing or beatbox. No tempo, no count-in: it finds them by itself.')); if (listen) this.start(); else this.big.focus({ preventScroll: true });
   }
   be(phase, words) {
     this.phase = phase; if (!this.box) return; const { big, box } = this, tapping = Boolean(this.hits) && phase === 'on', text = { off: 'Hum it', asking: 'One moment', on: 'Done', busy: 'Writing it down', failed: 'Try again' }[phase]; box.dataset.phase = phase; if (words !== undefined) this.words.textContent = words;
@@ -63,15 +64,19 @@ export class Sketch {
   /** what was recorded or taken from a file; kept: the file is stored already */
   async read(channels, rate, turn, kept = null) {
     const power = channels.map(x => x.reduce((s, v) => s + v * v, 0)); let x = channels[power.indexOf(Math.max(...power))], top = 0; for (const v of x || []) top = Math.max(top, Math.abs(v)); if (top < QUIET) return this.fail('Nothing came in. Is the right microphone chosen, and is it switched on?');
-    if (!kept) x = x.map(v => v * Math.min(0.89 / top, 200)); try { const [heard, sound] = await Promise.all([this.notes(x.slice(0, LONGEST * rate), rate), kept || store([x], rate, { name: named('tune'), bits: 16 }).catch(e => { console.error(e); return null; })]); await this.write(heard, sound, turn); } catch (e) { console.error(e); this.fail('That could not be read. Try it once more.'); }
+    if (!kept) x = x.map(v => v * Math.min(0.89 / top, 200)); try { const [heard, sound] = await Promise.all([this.notes(x.slice(0, LONGEST * rate), rate), kept || this.here ? kept : store([x], rate, { name: named('tune'), bits: 16 }).catch(e => { console.error(e); return null; })]); await this.write(heard, sound, turn); } catch (e) { console.error(e); this.fail('That could not be read. Try it once more.'); }
   }
   /** here when the worker cannot be loaded: a tune must not be lost because the connection is */
   notes(x, rate) { return toNotes({ left: x, right: null, rate }, { kind: 'auto' }).catch(() => listen(x, null, rate, 'auto')); }
   fail(words) { this.draft?.drop(); this.draft = null; this.be('failed', words); }
   async write(heard, sound, turn) {
     const { app } = this; if (turn !== this.turn) return; this.how = { faster: 1, shift: 0, beat: undefined }; if (!sketch(heard, this.how)) return this.fail(heard.kind === 'drums' ? 'That were too few hits for a beat.' : 'No tune was heard. Come closer to the microphone, or be a little louder.');
-    this.heard = heard; this.sound = sound && { ...sound, amp: levelled(sound.wave.loud) * (sound.gain || 1) }; await app.tools; await app.sounds.ready; if (turn !== this.turn) return; const p = this.make({ title: app.songs.free(named(heard.kind)) }); await app.songs.start(p); if (sound) app.record.keep.fresh(sound.src); if (app.state.week !== p.week) return this.fail('The sketch could not be opened. It is in the menu of songs.'); this.draft?.end(); this.draft = null; app.shell.go('notes');
+    if (this.here) return this.into(heard, turn); this.heard = heard; this.sound = sound && { ...sound, amp: levelled(sound.wave.loud) * (sound.gain || 1) }; await app.tools; await app.sounds.ready; if (turn !== this.turn) return; const p = this.make({ title: app.songs.free(named(heard.kind)) }); await app.songs.start(p); if (sound) app.record.keep.fresh(sound.src); if (app.state.week !== p.week) return this.fail('The sketch could not be opened. It is in the menu of songs.'); this.draft?.end(); this.draft = null; app.shell.go('notes');
     this.be('done', this.about()); this.beat.hidden = heard.kind === 'drums'; this.fit(); this.hear();
+  }
+  async into(heard, turn) {
+    const { app, here } = this; await app.tools; await app.sounds.ready; if (turn !== this.turn) return; if (app.state.week !== here.week || app.readOnly) return this.fail('Another song is open now. Nothing was changed.'); const l = versions(app.project, heard, here, app.sounds.put), drums = heard.kind === 'drums'; if (!l) return this.fail(drums ? 'This song has no drums that could play it.' : 'No tune was heard. Come closer to the microphone, or be a little louder.');
+    this.draft?.end(); this.draft = null; this.be('off'); this.sheet.close(); if (app.takes.propose({ tool: 'record', title: `${drums ? 'My beat' : 'My tune'} in ${here.name}`, versions: l })) app.do.song.to(here.t, true); else app.say('That is what plays there already');
   }
   make(more) { this.now = sketch(this.heard, this.how); return compose(this.now, this.app.sounds, { sound: this.sound, beat: this.how.beat, ...more }); }
   about() { const { now } = this, n = (now.notes || now.hits).length; return `${now.bpm} BPM${now.key ? `, ${now.key}` : ''}, ${n} ${now.hits ? 'hits' : 'notes'}. It is kept as "${this.app.project.title}".`; }
@@ -84,7 +89,7 @@ export class Sketch {
   async memo(file) {
     this.leave(); const { turn } = this; this.hits = null; this.allow(); this.be('busy', `Reading "${file.name}"`); let sound, kept; try { kept = await take(file); sound = await decode(await file.arrayBuffer(), 44100); } catch (e) { if (!e.plain) console.error(e); return turn === this.turn && this.fail(e.plain ? e.message : `"${file.name}" could not be read.`); } if (turn !== this.turn) return; await this.read(channelsOf(sound), sound.sampleRate, turn, kept);
   }
-  async recover(id, about) { const parts = await Draft.parts(id); this.open(); this.turn++; this.be('busy', 'Finding the notes, the tempo and the key.'); this.allow(); await this.read(this.whole(parts), about.rate, this.turn); await Draft.erase(id); }
+  async recover(id, about) { const parts = await Draft.parts(id); this.open(); this.here = null; this.turn++; this.be('busy', 'Finding the notes, the tempo and the key.'); this.allow(); await this.read(this.whole(parts), about.rate, this.turn); await Draft.erase(id); }
 
   /** closed while it listens: what was hummed so far still counts, and opens when it is written down */
   shut(box) { if (box !== this.box) return; cancelAnimationFrame(this.raf); if (this.phase === 'on' && (this.ears || this.hits?.length)) this.done(); else if (this.phase !== 'busy') { this.turn++; Sketch.wished(); if (this.phase === 'asking') this.mic.close(); this.phase = 'off'; } }
