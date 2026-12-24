@@ -58,6 +58,11 @@ test('"a darker 808 that fits this kick", and other wishes, on both songs', () =
 test('to pick a bass is not to ask for a picked one', () => {
   assert.deepEqual(S.find('picks a bass that fits those notes', { project: one, track: 'bass' }).map(x => x.sound.id), S.find('a bass that fits those notes', { project: one, track: 'bass' }).map(x => x.sound.id)); assert.match(S.find('picked bass', { project: one })[0].sound.id, /pick/); assert.match(S.find('pick bass', { project: one })[0].sound.id, /pick/);
 });
+test('an instrument named after "for" gets the sound; one the sound cannot stand in for is what it goes with', () => {
+  const p = { ...one, tracks: one.tracks.map(t => t.id === 'guitar' ? { ...t, name: 'Piano chops' } : t) }, seat = (w, track = 'vocal') => S.find(w, { project: p, track }).seat;
+  assert.equal(seat('dusty rhodes, warm and a bit wobbly, for the piano chops').track, 'guitar'); assert.equal(seat('something darker for the piano chops').track, 'guitar'); assert.equal(seat('warm strings for piano chops').track, 'guitar'); assert.notEqual(seat('a bass for the piano chops')?.track, 'guitar'); assert.notEqual(seat('a lead for the piano chops')?.track, 'guitar');
+  const k = S.find('a darker 808 for this kick', { project: one, track: 'bass' }); assert.equal(k.seat.track, 'bass'); assert.equal(k.fits.what, 'kick'); const s = one.tracks.find(t => t.id === 'drums').rows.findIndex(r => /snare/i.test(r)); assert.deepEqual([seat('a tighter one for the snare').track, seat('a tighter one for the snare').row], ['drums', s]);
+});
 test('what the Brain knows of the person counts, and only a little', () => {
   const q = 'warm 808', opt = { project: one, track: 'bass', limit: 400 }, base = S.find(q, opt), mine = base[3].sound.id, liked = S.find(q, { ...opt, taste: w => w === 'sound.808' ? mine : undefined }), at = l => l.findIndex(x => x.sound.id === mine); assert.ok(at(liked) <= at(base)); assert.match(liked[at(liked)].why, /one you go back to/i); assert.equal(liked.length, base.length);
   const lead = S.find('lead', { limit: 400 }), dark = S.find('lead', { limit: 400, taste: w => w === 'sound.wish' ? 'darker' : undefined }), mid = l => l.slice(0, 5).reduce((a, x) => a + Math.log2(x.sound.f.bright), 0); assert.ok(mid(dark) < mid(lead)); assert.equal(S.find('Deep 808', { ...opt, taste: () => 'pad-warm' })[0].sound.id, '808-deep');
