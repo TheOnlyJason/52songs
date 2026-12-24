@@ -53,3 +53,14 @@ What a filter or a ducking does is only foretold roughly. When a repair used one
 
 A section that is new has nothing to be compared with: only Mix Doctor, wrong notes and doublings are looked at. When something was only taken out, only the wish is judged. Nobody turns an instrument that was there before by more than 9 dB in all.
 A new instrument that doubles the tune gets the role `backing`, so that nobody takes it for the tune; this is in `project` and `steps` without a line of its own in `done`.
+
+## Measured, and what is not there
+
+Twenty wishes on own songs in each of five styles (trap, lofi, house, poppunk, ballad), the result rendered anew and judged from outside, Chromium only, nothing else running:
+
+- Mix Doctor finds no more after than before in 91 of 100. Of the other nine the page names seven itself in `left`. Hardest: a big wish in lofi (bass and kick), bright settings on the lead guitar of poppunk.
+- The share below 250 Hz never fell by more than 5 points unless less was asked for.
+- 17 of 18 sounds that double the tune end 3 to 10 dB below it (`pluck-soft`: 2.5).
+- 3.2 s in the middle, 94 of 100 within 10 s, 13.7 s at most. The slow ones used a filter or ducking and were heard twice, or the song had not been heard before: call `prime` early.
+
+Not there: Firefox. A cancelled audition stops at once for the caller, but the worker finishes the comparison it is in. Nobody has listened to the results.
