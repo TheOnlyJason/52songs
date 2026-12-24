@@ -1,0 +1,145 @@
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/arrange/build.js try/studio/src/arrange/build.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/arrange/build.js	2026-12-24 06:02:15.591090787 +0000
++++ try/studio/src/arrange/build.js	2026-12-24 06:51:17.074222616 +0000
+@@ -89,6 +89,8 @@
+       }
+     }
+   }
++  // the tune that a recording took the place of goes along with it, silent: its words are the ones that are sung
++  { const x = index(p), sung = c => x.pats.get(c.p).notes.some(m => m.w), guides = p.clips.filter(c => x.tracks.get(x.pats.get(c.p).track).kind === 'notes' && sung(c)); for (const n of [...clips]) { const o = p.clips.find(c => c.p === n.p); if (!o || x.tracks.get(x.pats.get(n.p).track).kind !== 'audio') continue; const d = n.t - o.t - (n.off || 0) + (o.off || 0); for (const g of guides) if (g.t < o.t + o.len - EPS && g.t + g.len > o.t + EPS && !clips.some(c => c.p === g.p && Math.abs(c.t - g.t - d) < EPS)) { used.add(g.p); clips.push({ ...g, id: id(g.id.replace(/~.*$/, '').slice(0, 45), ids), t: round(g.t + d), mute: true }); } } }
+   if (units.size) q = { ...q, scale: { ...q.scale, fx_lpf: q.scale.fx_lpf || ['amp_slide', 'cutoff_slide'] } };
+   // the timed effects of the old song have lost their places: every block knows by itself where in them it is
+   q = { ...q, tracks: q.tracks.map((t, i) => p.tracks[i].fx.some(u => u.on?.length) ? { ...t, fx: t.fx.map((u, j) => u.on?.length && j < p.tracks[i].fx.length ? { ...u, on: [] } : u) } : t) };
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/clip/scene.js try/studio/src/clip/scene.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/clip/scene.js	2026-12-24 06:02:15.604164206 +0000
++++ try/studio/src/clip/scene.js	2026-12-24 06:50:48.950179594 +0000
+@@ -2,6 +2,7 @@
+ import { kindOf } from '../rack/groove.js';
+ import { isCompound } from '../theory.js';
+ import { sounding } from '../score.js';
++import { awake } from '../sing/lines.js';
+ 
+ const EPS = 1e-6, W = 1080, H = 1920, LONG = 13, CARD = 9, clean = w => String(w || '').replace(/[-~]+$/, '').replace(/\s+/g, ' ').trim();
+ export const SIZE = [W, H];
+@@ -15,18 +16,20 @@
+ export const singers = (p, lead) => { const l = p.tracks.filter(t => SINGS.includes(t.role)).map(t => t.id); return new Set(l.includes(lead?.id) || !lead || recordedIn(p, 0, Infinity) ? l : [lead.id]); };
+ /** the notes that have the tune in this stretch: those with most words, else a lead. Whoever has sung over the guide has muted it, but its words are still theirs */
+ export function voiceOf(p, from, to) {
++  p = awake(p, from, to);
+   const { lanes, pats } = index(p), words = t => { let n = 0; for (const c of lanes.get(t.id) || []) if (!c.mute && c.t < to - EPS && c.t + c.len > from + EPS) n += pats.get(c.p).notes.filter(m => m.w && m.w !== '~').length; return n; }, on = heard(p), own = p.tracks.filter(t => t.kind === 'notes' && on(t)), guides = recordedIn(p, from, to) ? p.tracks.filter(t => t.kind === 'notes' && t.role === 'vocal') : [];
+   const sung = [...new Set([...guides, ...own])].map(t => [words(t) * (guides.includes(t) ? 9 : t.role === 'vocal' ? 3 : 1), t]).filter(x => x[0]).sort((a, b) => b[0] - a[0])[0]; return sung?.[1] || ['vocal', 'lead', 'keys', 'chords'].map(r => own.find(t => t.role === r && sounding(p, t.id, from, to - EPS).length)).find(Boolean) || null;
+ }
+ const phraseBars = p => p.bar * 60 / p.bpm > 2.6 ? 1 : 2;
+ /** what is sung, in lines: [{syl: [{t, l, n, w, join}], of}]; join: the word goes on in the next syllable */
+ export function phrases(p, from, to, id) {
++  p = awake(p, from, to);
+   const two = p.bar * phraseBars(p), lines = []; let now = null;
+   for (const h of sounding(p, id, from, to - EPS)) {
+     const w = h.m.w, last = now?.syl.at(-1), n = now?.syl.length || 0;
+     // one loop can hold several lines: a new one begins after a rest, or every two bars
+-    const beat = t => Math.floor((t - h.c.t) / two + 0.05), rest = last && !last.join && ((n > 3 && h.t - last.t - last.l > 0.6) || (n > 4 && h.q.len > two * 2.2 && beat(h.t) > beat(now.syl[0].t)) || n > LONG);
+-    if (!now || h.c !== now.c || h.k !== now.k || (rest && w && w !== '~')) lines.push(now = { c: h.c, k: h.k, syl: [], of: h.q.notes.filter(m => m.w && m.w !== '~').length });
++    const beat = t => Math.floor((t - h.c.t) / two + 0.05), marked = h.q.notes.some(m => m.br), rest = marked ? n > 0 && h.m.br : last && !last.join && ((n > 3 && h.t - last.t - last.l > 0.6) || (n > 4 && h.q.len > two * 2.2 && beat(h.t) > beat(now.syl[0].t)) || n > LONG);
++    if (!now || h.c !== now.c || h.k !== now.k || (rest && (marked || w && w !== '~'))) lines.push(now = { c: h.c, k: h.k, syl: [], of: h.q.notes.filter(m => m.w && m.w !== '~').length });
+     if (!w || w === '~') { const s = now.syl.at(-1); if (s) s.l = h.t + h.m.l - s.t; continue; } now.syl.push({ t: h.t, l: h.m.l, n: h.n, w: clean(w), join: /-$/.test(w) });
+   }
+   for (const l of lines) hyphens(l.syl); return lines.filter(l => l.syl.length);
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/clip/stretch.js try/studio/src/clip/stretch.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/clip/stretch.js	2026-12-24 06:02:15.604164206 +0000
++++ try/studio/src/clip/stretch.js	2026-12-24 06:50:48.934947210 +0000
+@@ -16,7 +16,7 @@
+   for (const s of parts) {
+     const end = s.from + s.len, plays = s.only || (() => true);
+     for (const c of p.clips) {
+-      const q = pats.get(c.p); if (c.mute || c.t >= end - EPS || c.t + c.len <= s.from + EPS || !plays(q.track)) continue;
++      const q = pats.get(c.p); if ((c.mute && !q.notes.some(m => m.w)) || c.t >= end - EPS || c.t + c.len <= s.from + EPS || !plays(q.track)) continue;
+       const t = Math.max(c.t, s.from), late = t - c.t, over = c.t + c.len - Math.min(c.t + c.len, end), run = runOf(tracks.get(q.track), c), o = { ...c, id: `k${n++}`, t: round(s.at + t - s.from), len: round(c.len - late - over) };
+       if (late > EPS) o.off = round(((c.off || 0) + late) % q.len); if (run !== undefined) o.w = round(run + late);
+       if (c.fi && late > EPS) o.fa = round((c.fa || 0) + late); if (c.fo && over > EPS) o.fz = round((c.fz || 0) + over); if (c.e && (late > EPS || over > EPS)) o.e = taken(c.e, late, o.len).map(e => ({ ...e, t: round(e.t - late) }));
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/feed/dress.js try/studio/src/feed/dress.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/feed/dress.js	2026-12-24 06:02:15.613246816 +0000
++++ try/studio/src/feed/dress.js	2026-12-24 07:02:19.790890730 +0000
+@@ -27,7 +27,7 @@
+   if (p.bar !== 4 && p.bar !== 3 && p.bar !== 2) return null; const voice = sung?.length > 3 && voiceOf(p, sung); if (voice) return voice; const F = facts(p), l = F.tracks.filter(t => TUNE.includes(t.part) && t.kind === 'notes' && !t.mute).sort((a, b) => TUNE.indexOf(a.part) - TUNE.indexOf(b.part));
+   for (const [from, to] of places(p)) for (const t of l) {
+     const bars = Math.min(Math.round((to - from) / p.bar), 8), notes = sounding(p, t.id, from, from + bars * p.bar).filter(m => m.t >= from - EPS); if (notes.length < 4) continue;
+-    const used = Math.ceil((notes.at(-1).t - from + 0.05) / p.bar), len = grown(used, 8) * p.bar; return { track: t.id, from, len, cut: sounding(p, t.id).some(m => m.t < from - EPS || m.t >= from + len - EPS) || l.length > 1, notes: notes.map(m => ({ t: round(m.t - from), n: m.n, l: round(Math.min(m.m.l, from + len - m.t)), v: m.m.v ?? 1, ...(m.m.x ? { x: m.m.x } : {}) })) };
++    const used = Math.ceil((notes.at(-1).t - from + 0.05) / p.bar), len = grown(used, 8) * p.bar; return { track: t.id, from, len, cut: sounding(p, t.id).some(m => m.t < from - EPS || m.t >= from + len - EPS) || l.length > 1, notes: notes.map(m => ({ t: round(m.t - from), n: m.n, l: round(Math.min(m.m.l, from + len - m.t)), v: m.m.v ?? 1, ...(m.m.x ? { x: m.m.x } : {}), ...(m.m.w ? { w: m.m.w } : {}), ...(m.m.br ? { br: 1 } : {}), ...(m.m.sp ? { sp: m.m.sp } : {}) })) };
+   }
+   return null;
+ }
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/ghost/compose.js try/studio/src/ghost/compose.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/ghost/compose.js	2026-12-24 06:02:15.613246816 +0000
++++ try/studio/src/ghost/compose.js	2026-12-24 06:48:53.350625692 +0000
+@@ -74,7 +74,7 @@
+   const l = notes.map(m => m.n), lo = Math.min(...l), hi = Math.max(...l); if (part === 'bass') return rooted(notes, now, notes.map(m => { const a = was(m.t), b = now(m.t); let n = carry(m.n, a, b, key, Math.max(lo - 3, 26), Math.max(hi, 40)); if (a && b && m.l >= 0.95 && !b.pcs.has(pc(n))) n = near(n, b.root); while (n < 26) n += 12; return { ...m, n }; }).map((m, i, all) => ({ ...m, low: Math.min(...all.filter(o => Math.floor(o.t / bar + 0.004) === Math.floor(m.t / bar + 0.004)).map(o => o.n)) })).map(({ low, ...m }) => low > 45 ? { ...m, n: m.n - 12 } : m));
+   const g = strokes(notes); if (g.filter(x => x.length < 2).length > g.length * 0.6) return figure(notes, was, now, lo, hi, bar); return g.flatMap(g => { const a = was(g[0].t), b = now(g[0].t); if (!b) return g; if (g.length < 2) return g.map(m => ({ ...m, n: carry(m.n, a, b, key, lo - 2, hi + 2) })); const v = [...new Set(g.map(m => m.n))].sort((x, y) => x - y), to = lead(v, a, b, lo - 2, hi + 2), seen = new Set(); return g.map(m => ({ ...m, n: to[v.indexOf(m.n)] ?? m.n })).filter(m => !seen.has(m.n) && seen.add(m.n)); });
+ }
+-const kept = m => ({ t: round(m.t), n: m.n, l: round(m.l), ...(Math.abs((m.v ?? 1) - 1) > 1e-3 ? { v: round(m.v) } : {}), ...(m.x ? { x: m.x } : {}) });
++const kept = m => ({ t: round(m.t), n: m.n, l: round(m.l), ...(Math.abs((m.v ?? 1) - 1) > 1e-3 ? { v: round(m.v) } : {}), ...(m.x ? { x: m.x } : {}), ...(m.w ? { w: m.w } : {}), ...(m.br ? { br: 1 } : {}), ...(m.sp ? { sp: m.sp } : {}), ...(m.s ? { s: m.s } : {}), ...(m.p ? { p: m.p } : {}) });
+ export function lay(p, track, notes, from, len, name) { let id; [p, id] = addPattern(p, track, round(len), name); p = setNotes(p, id, notes.map((m, i) => ({ ...kept(m), i }))); const [q, clip] = addClip(p, id, from); return [q, id, clip]; }
+ 
+ export function addPart(p, part, { from, to, way = 0, look = null }) {
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/ghost/hooks.js try/studio/src/ghost/hooks.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/ghost/hooks.js	2026-12-24 06:02:15.613246816 +0000
++++ try/studio/src/ghost/hooks.js	2026-12-24 06:51:03.470140910 +0000
+@@ -3,7 +3,8 @@
+ import { parseKey } from '../brain/keys.js';
+ import { chordsOf } from '../brain/harmony.js';
+ import { addClip, index, lengthOf, prepare, removeClips, removeTrack, round } from '../model.js';
+-import { pitch, sounding } from '../score.js';
++import { linesOf, pitch, sounding } from '../score.js';
++import { textOf, verse } from '../words/fit.js';
+ import { isCompound, noteName } from '../theory.js';
+ import { EPS, clamp, mod, pc } from './context.js';
+ import { TUNE, addPart, lay } from './compose.js';
+@@ -90,7 +91,8 @@
+     const old = before(s), shift = mod(keyAt(s) - H.key.tonic + 6, 12) - 6, two = old.filter((m, i) => old.some((o, k) => k !== i && Math.abs(o.t - m.t) < 0.03)).length > old.length * 0.5; if (H.track) q = emptied(q, id, s);
+     for (let at = 0; at < s.len - EPS; at += long) { const len = Math.min(long, s.len - at), other = !shift && names(s.t + at, len) !== same.split(',').slice(0, names(s.t + at, len).split(',').length).join(), k = `${two}${other ? ` ${s.t + at}` : ''}`, tune = other ? bent(p, notes, s.t + at, len, H.key) : notes; if (loops.has(k)) { [q] = addClip(q, loops.get(k), s.t + at, { len, ...(shift ? { tr: shift } : {}) }); continue; } const all = two ? [...tune, ...tune.map(m => ({ ...m, n: third(m.n, H.key), v: round(m.v * 0.75) }))].sort((a, b) => a.t - b.t || a.n - b.n) : tune, [r, loop, clip] = lay(q, id, all.map(m => ({ ...m, n: m.n - tr })), s.t + at, long, title); loops.set(k, loop); q = { ...r, clips: r.clips.map(c => c.id === clip ? { ...c, len, ...(shift ? { tr: shift } : {}) } : c) }; }
+   }
+-  return prepare(beside(prepare(q), p, H, id));
++  q = prepare(q); if (H.track) for (const s of H.spans) { const text = linesOf(p, s.t, s.t + s.len, { track: id }).filter(l => l.from >= s.t - p.bar / 2).map(textOf).join('\n'); if (text) q = prepare(verse(q, id, [{ from: s.t, to: s.t + s.len }], text).project); }
++  return prepare(beside(q, p, H, id));
+ }
+ // a last hook can change its chords faster than the others: only the long notes that would be wrong there move, by as little as possible
+ function bent(p, notes, from, len, key) {
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/score.js try/studio/src/score.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/score.js	2026-12-24 06:02:15.634256938 +0000
++++ try/studio/src/score.js	2026-12-24 06:56:07.714957217 +0000
+@@ -198,7 +198,13 @@
+ export function linesOf(p, from = 0, to = Infinity, { track, tune = false } = {}) {
+   const key = `${track || ''} ${tune}`, mine = lined.get(p) || lined.set(p, new Map()).get(p); if (!mine.has(key)) mine.set(key, all(p, track, tune)); return mine.get(key).filter(l => l.from < to - EPS && l.to > from + EPS).map((l, i) => ({ ...l, i }));
+ }
++/** where a voice was recorded, the instrument that sang the tune before is silent; its words are still the ones that are sung */
++function awake(p) {
++  const x = index(p), rec = p.clips.filter(c => !c.mute && x.tracks.get(x.pats.get(c.p).track).kind === 'audio'); if (!rec.length) return p; const over = (c, l) => l.some(o => o.t < c.t + c.len - 1e-3 && o.t + o.len > c.t + 1e-3);
++  return { ...p, clips: p.clips.map(c => { const { track: id } = x.pats.get(c.p); return c.mute && x.tracks.get(id).kind === 'notes' && over(c, rec) && !over(c, (x.lanes.get(id) || []).filter(o => !o.mute)) ? { ...c, mute: false } : c; }) };
++}
+ function all(p, only, tune) {
++  p = awake(p);
+   const out = [], x = index(p); for (const T of p.tracks) {
+     if (T.kind !== 'notes' || (only ? T.id !== only : T.mute) || !(x.lanes.get(T.id) || []).length || !(tune || p.patterns.some(q => q.track === T.id && q.notes.some(sung)))) continue; const rounds = new Map();
+     for (const h of sounding(p, T.id)) { const id = `${h.c.id} ${h.k}`; if (!rounds.has(id)) rounds.set(id, []); const r = rounds.get(id), e = r.at(-1); if (e && h.t - e.t < NEAR) { e.all.push(h); e.l = Math.max(e.l, h.m.l); if (h.m.w && !e.w) e.w = h.m.w; e.br ||= h.m.br; } else r.push({ t: h.t, l: h.m.l, w: h.m.w || '', br: h.m.br, all: [h] }); }
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/sing/lines.js try/studio/src/sing/lines.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/sing/lines.js	2026-12-24 06:02:15.638496858 +0000
++++ try/studio/src/sing/lines.js	2026-12-24 06:50:48.934364834 +0000
+@@ -38,6 +38,7 @@
+ const kind = s => s.name.replace(/[\s\d]+$/, '').trim().toLowerCase();
+ /** What section i gives to a singer. Where nobody plays a tune, that of another section of the same kind is shown at this place, with `of`: its name. Nothing is heard of it here */
+ export function partOf(p, i) {
++  p = { ...p, tracks: p.tracks.map(t => t.mute && t.kind === 'notes' && p.patterns.some(q => q.track === t.id && q.notes.some(n => n.w)) ? { ...t, mute: false } : t) };
+   const s = p.sections[i], look = k => { const [a, b] = [k.t, k.t + k.len], q = awake(p, a, b); return linesFrom(worded(q, a, b), q, a, b); }, own = look(s); if (own.notes.length) return own;
+   const from = p.sections.filter(k => k !== s && kind(k) === kind(s)).map(k => [k, look(k)]).filter(([, t]) => t.notes.length).sort((a, b) => b[1].notes.length - a[1].notes.length)[0]; if (!from) return own; const [k, t] = from, d = s.t - k.t, end = s.t + s.len, at = o => ({ ...o, t: o.t + d, end: Math.min(o.end + d, end) }), here = l => l.filter(o => o.t + d < end - 1e-3).map(at);
+   return { track: null, of: k.name, notes: here(t.notes), lines: here(t.lines).map(l => ({ ...l, words: here(l.words) })) };
+diff -ru /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/words/fit.js try/studio/src/words/fit.js
+--- /tmp/claude-0/s/704629355729/scratchpad/online/studio/src/words/fit.js	2026-12-24 06:02:15.651394640 +0000
++++ try/studio/src/words/fit.js	2026-12-24 06:48:53.350953133 +0000
+@@ -107,7 +107,7 @@
+   if (first) { const h = f.notes[0].e.all[0]; if (!h.m.br && by.get(h.m.i) !== null) patch(h, { br: 1 }); } return [by, more];
+ }
+ 
+-const kindOf = s => s.hook ? 'hook' : /^pre\b|^pre-|build/i.test(s.name) ? 'pre' : /chorus|hook|refrain|drop/i.test(s.name) ? 'hook' : 'own', isSame = (a, b) => a.q === b.q && a.notes.length === b.notes.length && a.notes.every((e, i) => e.all[0].m === b.notes[i].all[0].m);
++const kindOf = s => s.hook ? 'hook' : /^pre\b|^pre-|build/i.test(s.name) ? 'pre' : /chorus|hook|refrain|drop/i.test(s.name) ? 'hook' : 'own', isSame = (a, b) => a.notes.length === b.notes.length && a.notes.every((e, i) => e.all[0].m === b.notes[i].all[0].m || Math.abs(e.t - a.from - b.notes[i].t + b.from) < 0.02 && Math.abs(e.l - b.notes[i].l) < 0.3 && e.all[0].n - b.notes[i].all[0].n === a.notes[0].all[0].n - b.notes[0].all[0].n);
+ /** the section a line belongs to: the one in which most of it is sung */
+ export function sectionOf(p, l) { let best = 0, most = -1; p.sections.forEach((s, i) => { const x = Math.min(l.to, s.t + s.len) - Math.max(l.from, s.t); if (x > most + EPS) { most = x; best = i; } }); return best; }
+ /** where else a line is sung with it. {all: every place with the same notes and the same words, usual: those that change with it unless somebody says otherwise} */

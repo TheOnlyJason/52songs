@@ -135,3 +135,22 @@ Each set was used for mending afterwards, so none can be measured again as unsee
 the same answers have no refusal left. The aim of 95 has not been shown on an unseen set. A command that the page does itself takes under 60 ms.
 
 A voice 25 to 45 cents flat, uneven and 15 dB under the others: after "my vocals sound off, can you fix it" 10 of 10 notes on the key and 4 dB above the others, the same when Claude presses it.
+
+## What a question carries
+
+The question depends on the wish (`need.js`): the notes of the place that is meant and no others, operations in full only when the wish is about them, and an answer that comes with the last tool ends the question there.
+Characters sent, instructions, song and tools together:
+
+| | before | after |
+|---|---|---|
+| an evening of 40 wishes, first rounds (`test/evening-cost.cjs`, by the critic) | 28 questions of 31,200: 0.87 million | 19 questions of about 23,000: 0.44 million |
+| ten wishes about the music, played to the end by a stand-in | 21 rounds, 770,000 | 14 rounds, 326,000 |
+
+Are the answers worse for it? Two stand-ins, one with the old text and one with the new, did the same ten wishes; a third, who did not know which was which, judged notes and answers. Better: the new one 7 times, the old one twice,
+once equal. Points out of 100 (old, new): the wish fulfilled 78, 89; musical quality 74, 77; nothing else touched 88, 81; told truly 79, 85. One attempt each: it shows no harm, not that shorter is better.
+
+Fourth unseen set of 100 sentences about the program, judged by somebody else, against the shortest text that the page can send, with one more try after the tools had answered: 27 done by the page, all right. In all 74 right at the first
+try, 91 in the end, 7 half, 2 wrong. The aim of 95 is not reached. The causes were mended afterwards.
+
+Only the real Claude can show: how many rounds it takes, whether it uses "answer", whether a question that the page ends early really costs no further round, the seconds, and how the small model (`tier: 'quick'`, for wishes about
+settings alone) does.
