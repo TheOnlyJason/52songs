@@ -19,6 +19,18 @@ One evening each before and after, on source files of 76ec2cba, not the built pa
 | 9 | the next day, 2 s after opening | 322 | 337 | 59 | 91 | `takes/fold.js tidy()` folds old changes; nothing waits for it, it could go in pieces | Take Diff |
 | 10 | the clip, first pictures | 267 | 316 | 80 | 71 | `clip/paint.js sprites()` draws all letters at once | Clip |
 
+**Rows 1 and 2 afterwards (Ghostwriter, 24 December, on fa0d21a; 390x780, touch, processor slowed four times, a pop song, two or three runs each; built source, not the evening):**
+
+| | before | after |
+|---|---|---|
+| Five tunes: longest task | 1333, 1875 | 492, 513 |
+| Five tunes: the screen is there / the first tune is on it | 1254 to 1539, both at once | 224 to 316 / 731 to 833 |
+| Five tunes: it sounds | 4843 to 5312 | 5159 to 5832 |
+| Make it a song: longest task | 1470, 1661 | 900, 924 |
+| Make it a song: the change is open | 1454, 1645 | 1534, 1567 |
+
+`writeFive()` in `ghost/hooks.js` writes piece by piece; the first tunes play while the others are being written. The sound does not come sooner: what takes the time there is the loading of the instruments. The three shapes of a song are built one per picture (276, 88 and 72 ms). What is left is `takes.propose` in one go, 700 ms: `look()` 218, `tell()` 193, `app.edit` 133.
+
 Next in line: `rack/styles.js` computes the parts of every style while the page loads (215 ms on the phone); each style could do so when it is asked for.
 
 ## Mended here
