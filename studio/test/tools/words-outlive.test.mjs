@@ -89,3 +89,9 @@ test('a last note that is longer than its block takes no syllable behind the end
   for (const text of ['la', 'la la', 'la la la la']) { p = F.lay(p, last(p), text).project; assert.equal(last(p).text, text); }
 });
 test('a name that the page gave is never told to Claude as the title', () => { for (const [title, told] of [['My Pop song', false], ['My song 2', false], ['Roof', true]]) assert.equal(about({ ...bare, title }, []).includes(title), told, title); });
+test('tunes for own words: a weak ending never rises and is never longer than its word, and the title has the highest note', () => {
+  const text = 'Verse\nThe night bus smells of oranges\nLast ferry leaves at eleven\nShe is asleep on his shoulder\nTake it by the river\n\nChorus\nTake the slow road home\nTake it by the river\nHold up the lantern, look for the light\nTake the slow road tonight', parts = N.order(N.read(text).parts); for (const style of ['folk', 'ballad', 'rnb', 'pop', 'lofi']) {
+    const p = N.songFrom(parts, { style, week: 'o1234567' }), l = linesOf(p); for (const x of l) { const syl = spoken(x.text).filter(s => s.w !== '~'), k = syl.findLastIndex(s => s.heavy === 2), z = x.syl.at(-1); if (syl.length !== x.syl.length || k < 0 || k === syl.length - 1 || syl.length - k > 3) continue; assert.ok(z.n <= x.syl[k].n, `${style}: ${x.text}`); assert.ok(z.l <= x.syl[k].l + 0.05, `${style}: ${x.text}`); }
+    const hook = l.filter(x => F.sectionOf(p, x) === p.sections.findIndex(s => s.hook)), top = Math.max(...hook.flatMap(x => x.syl.map(s => s.n))); assert.equal(Math.max(...hook[0].syl.map(s => s.n)), top, style);
+  }
+});
