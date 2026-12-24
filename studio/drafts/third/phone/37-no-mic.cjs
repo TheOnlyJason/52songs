@@ -1,0 +1,8 @@
+// opened inside the Claude app on the phone, where a page gets no microphone (studio/PLAN.md, part 7): what Hum it, Record and the jam say, and what one can do next
+const { withSong } = require('./lib.cjs');
+(async () => {
+  const t = await withSong('pop.json', { slow: 1, init: () => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Permission denied', 'NotAllowedError'); }; window.mockMore = { ...window.mockMore, permissions: { state: async () => ({ state: 'unavailable' }) } }; } }), { page } = t; await t.wait(700);
+  await t.tap('#rail [data-v=record]'); await t.wait(400); const at = Date.now(); await t.tap(page.getByRole('button', { name: 'Switch the microphone on' })); await page.waitForFunction(() => studio.record.mic.state === 'failed', null, { timeout: 9000 }); console.log('Recording, after', ((Date.now() - at) / 1000).toFixed(1), 's'); await t.wait(400); await t.shot('37-1-record'); console.log(await t.ev(() => document.querySelector('#tool-body').innerText.replace(/\n+/g, ' | ').slice(0, 420)));
+  await t.tap('#rail [data-v=play]'); await page.waitForFunction(() => studio.player.status === 'ready' && studio.player.hint === 'interactive', null, { timeout: 40000 }); await t.wait(1800); await page.locator('.tool select:visible').first().selectOption({ label: 'Melody' }); await t.wait(300); await t.tap('.tool [data-k=hum]'); await t.wait(3200); await t.shot('37-2-hum'); console.log('Hum it:', await t.say(), '| buttons in the message:', await t.ev(() => [...document.querySelectorAll('#say.on button')].map(b => b.textContent).join()));
+  console.log('errors', t.errors); await t.close();
+})().catch(e => { console.log('FAIL', e.stack); process.exit(1); });
