@@ -89,4 +89,6 @@ Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.c
 
 `GAIN` levels the parts by their loud moments, not by their average, or somebody who seldom plays shouts: chords 3.7 LU under the tune, keys, answer and ornament 4.6, pad 7.5, and no peak more than 3 dB above the tune's. All 48 written beats: sides 7 to 16 % of the sound, at most 0.9 LU lost on one loudspeaker, below 120 Hz the sides at least 20 dB under the middle, the bass on a phone at most 14 LU under the rest.
 
+A new song whose tune goes to a nearly pure instrument (kalimba, vibraphone, marimba, electric piano, pan flute) gets it brighter and a little louder (`eased` in `styles.js`); in disco and boom bap the bass of new songs steps back for the kick.
+
 What is added later (Next, Sound Finder) takes the free side of the same desk.
