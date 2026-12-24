@@ -1,6 +1,6 @@
 import { index } from '../model.js';
 import { read } from './cast.js';
-import { FORMS, formOf, plan, suits } from './forms.js';
+import { FORMS, formOf, plan, suits, sungAs } from './forms.js';
 import { RESHAPES, reshape } from './again.js';
 import { build, isOwn, sourceOf } from './build.js';
 import { waysOf } from './moves.js';
@@ -8,9 +8,10 @@ import { waysOf } from './moves.js';
 const CONTRAST = { pop: ['club', 'ballad'], hiphop: ['festival', 'loop'], club: ['pop', 'ballad'], festival: ['hiphop', 'ballad'], ballad: ['pop', 'club'], loop: ['pop', 'festival'], clip: ['festival', 'hiphop'], guide: ['pop', 'club'] };
 
 /** [{title, note, plan, project}]; each version keeps the plan it was built from, so that the panel can go on from the one that is heard */
-export function threeShapes(p, { take, form, extras, guide }) {
+// nobody has said whether it is the verse or the hook that was sung: one of the three takes it the other way, to be heard
+export function threeShapes(p, { take, form, extras, guide, voice }) {
   const first = form || suits(p, read(p, take)), id = first.id || first, short = id === 'clip', forms = [first, ...CONTRAST[id]], shapes = guide && id !== 'guide' ? [first, guide, forms[1]] : forms;
-  return shapes.map(f => { const form = f.id ? f : formOf(f), pl = plan(p, { take, form, seconds: short ? 30 : undefined, extras }); return { title: form.name, note: form.about, plan: pl, project: build(p, pl) }; });
+  const as = sungAs(p, take), other = as === 'hook' ? 'verse' : 'hook'; return shapes.map((f, i) => { const form = f.id ? f : formOf(f), pl = plan(p, { take, form, seconds: short ? 30 : undefined, extras, ...(as ? { voice: voice || (i === 1 ? other : as) } : {}) }); return { title: form.name, note: as ? `Your voice is the ${pl.voice}` : form.about, plan: pl, project: build(p, pl) }; });
 }
 export const threeReshapes = p => ['short', 'first', 'long'].map(id => { const r = RESHAPES.find(k => k.id === id), pl = reshape(p, id); return { title: r.name, note: r.about, plan: pl, project: build(p, pl) }; });
 
