@@ -99,7 +99,8 @@ const BASS = {
   simple(l, x) { const hits = hitsOf(l); if (hits.length / x.bars <= 3) return l; const main = pulses(x.M), kept = hits.filter(h => main.some(b => near(b, inBar(h.t, x.bar))) || (!x.M.compound && x.bar === 4 && near(inBar(h.t, x.bar), 3.5))); return kept.filter(h => main.some(b => near(b, inBar(h.t, x.bar)))).length >= x.bars * main.length * 0.6 ? kept.map((h, i) => { const m = h.notes[0], gap = (kept[i + 1]?.t ?? x.len) - m.t; return { ...m, l: holds(x.T, m) ? round(Math.max(m.l, Math.min(gap * 0.55, 1.2))) : m.l }; }) : l; },
   octaves(l, x) { const last = x.bar - (x.M.compound ? 1 : Math.min(1, x.bar / 3)); return hitsOf(l).length / x.bars < 2.5 ? l : l.map((m, i) => inBar(m.t, x.bar) >= last - EPS && m.n + 12 <= 57 && l[i - 1]?.n === m.n ? { ...m, n: m.n + 12, v: round(m.v * 0.9) } : m); },
 };
-const bare = l => l.map(({ w, ...m }) => m);
+// without its word a note belongs to no line: with the mark of one left on it, a second voice would make every line look torn (wholeLines)
+const bare = l => l.map(({ w, br, sp, ln, lk, lz, ...m }) => m);
 export function phrases(l, x) { const out = []; for (const m of byTime(l)) { const p = out.at(-1), last = p?.at(-1); if (p && m.t - (last.t + Math.min(last.l, 2)) < (x.M.compound ? 0.6 : 0.95) && m.t - p[0].t < 4 * x.bar) p.push(m); else out.push([m]); } return out; }
 const cellLength = x => x.bar >= 3 ? x.bar : 2 * x.bar;
 // Four bars are one line: it starts off the beat, has one high point in its third bar and one long landing. Several shapes, so that not every song gets the same one: which one comes from the song itself, so that building twice gives the same
@@ -176,8 +177,8 @@ const MELODY = {
   // the last line leads somewhere new: same words, same rhythm, but it climbs, and its last note is the highest of the song
   summit(l, x) {
     if (x.bars < 8 || x.T.track.kind === 'audio' || hitsOf(l).length < l.length * 0.8) return l; const from = x.len - 4 * x.bar, line = byTime(l).filter(m => m.t >= from - EPS), peak = Math.max(...l.map(m => m.n)), end = [...line].reverse().find(m => m.l >= 0.75) || line.at(-1); if (line.length < 4 || peak + x.tr > 81) return l;
-    // a tune that is above every voice already is an instrument's
-    const roof = x.T.track.role !== 'vocal' && peak + x.tr > roofIn(x) ? 86 : roofIn(x), up = [1, 2, 3, 4, 5, 6, 7].map(d => peak + d).find(n => chordTone(x, end.t, n) === n && n + x.tr <= roof) ?? peak; return l.map(m => { if (m.t < from - EPS) return m; if (m === end) return { ...m, n: up, l: round(Math.max(m.l, Math.min(x.len - m.t, x.bar / 2))) }; if (m.t > end.t) return { ...m, n: chordTone(x, m.t, up - 3) }; const f = (m.t - from) / Math.max(end.t - from, 1), to = Math.min(m.n + f * f * 6, up - 1); return f < 0.35 ? m : { ...m, n: onBeat(m.t) || m.l >= 1 ? chordTone(x, m.t, to) : keyTone(x, to) }; });
+    // a tune without words that is above G5 already is an instrument's, and may climb on
+    const roof = x.T.track.role === 'vocal' || l.some(m => m.w) || peak + x.tr <= SUNG ? roofIn(x) : 86, up = [1, 2, 3, 4, 5, 6, 7].map(d => peak + d).find(n => chordTone(x, end.t, n) === n && n + x.tr <= roof) ?? peak; return l.map(m => { if (m.t < from - EPS) return m; if (m === end) return { ...m, n: up, l: round(Math.max(m.l, Math.min(x.len - m.t, x.bar / 2))) }; if (m.t > end.t) return { ...m, n: chordTone(x, m.t, up - 3) }; const f = (m.t - from) / Math.max(end.t - from, 1), to = Math.min(m.n + f * f * 6, up - 1); if (f < 0.35) return m; const n = onBeat(m.t) || m.l >= 1 ? chordTone(x, m.t, to) : keyTone(x, to); return n <= up ? { ...m, n } : m; });
   },
   // an octave up only as far as somebody could sing it; an octave below, the tune would no longer be the top line, and the page would look for another one
   octave: (l, x) => { const at = x.len - Math.min(x.M.bars, x.bars) * x.bar; return !l.length || Math.max(...l.map(m => m.n)) + x.tr + 12 > roofIn(x) ? l : byTime([...l, ...bare(l).filter(m => m.t >= at - EPS).map(m => ({ ...m, n: m.n + 12, v: round(m.v * 0.4) }))]); },
