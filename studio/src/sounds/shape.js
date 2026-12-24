@@ -9,7 +9,7 @@ export const knobsOf = t => { const u = t?.rack?.find(x => x.fx === FX && !x.off
 const RING = { x: ['decay', 'sustain', 'release'], s: ['decay', 'release'], r: ['decay', 'release'] };
 /** the times are changed in the voices themselves and not remembered as they were: other tools edit voices, too, and a copy kept beside them would undo their work */
 export function lasting(voices, by) { return voices.map(v => ({ ...v, ...(v.raw ? { raw: rung(v.raw, by) } : {}), layers: rung(v.layers, by) })); }
-const rung = (layers, by) => layers.map(la => { const a = { ...la.a }; for (const k of RING[la.m] || RING.s) if (a[k] > 0) a[k] = r8(a[k] * by); return { ...la, a }; });
+export const rung = (layers, by) => layers.map(la => { const a = { ...la.a }; for (const k of RING[la.m] || RING.s) if (a[k] > 0) a[k] = r8(a[k] * by); return { ...la, a }; });
 export const canLast = t => t.kind !== 'audio' && t.voices.some(v => v.layers.some(la => (RING[la.m] || RING.s).some(k => la.a[k] > 0)));
 
 export function setKnob(p, id, k, value) {

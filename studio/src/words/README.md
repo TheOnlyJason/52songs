@@ -1,0 +1,52 @@
+# Words
+
+The song as text: a page beside Notes, Channel Rack and Mixer, section by section, one line for each sung line. Words and tune are one thing: the words are the field `w` of the notes, and what is typed goes onto the notes at once.
+
+| file | what |
+|---|---|
+| `../score.js` | `linesOf`: which lines are sung, and when. For everybody |
+| `sound.js` | syllables, stress, rhymes; pure. `learn(table)` makes it better, the rules alone find 97 % of the counts |
+| `odd.js` `table.txt` | words that mislead the rules; 11,000 common words by rhyme. Written by `tools/studio_words.mjs`, sources in `CREDITS.txt` |
+| `fit.js` | words onto a tune: `fit` one line, `lay` it in all places that sing it, `verse` for a stretch, `mark` where a line begins; pure |
+| `tunes.js` | three tunes for words that have none; pure |
+| `claude.js` | the two questions to Claude and what is made of the answers |
+| `sheet.js` `change.js` | the page; the small field over a note |
+
+## What others can rely on
+
+- `linesOf(project, from, to, {track, tune})` in `score.js`: `[{i, track, c, q, k, from, to, text, words, syl, notes}]` in time.
+  - `syl`: `[{t, l, n, w, join, i, m, all, held}]`, beats of the song. `w` has no hyphen; `join`: the word goes on in the next one; `l` lasts to the end of the last note that holds the syllable; `all`: its notes (`sounding()`), `held`: where the notes begin that go on with it.
+  - `words`: `[{text, from, to, syl: [numbers]}]`. `text`: the line in normal spelling, with its commas.
+  - All instruments that sing are in it. `track` limits it to one; with `tune: true` lines without words are there, too, and so are notes without a word (`w: ''`).
+  - It is kept for each version of a project, so asking in every frame is cheap.
+- `app.words.lines(from, to)`: the same for the open song. `app.words.at(beat)` -> `{line, syl, word, next}` or null: what is sung there, for a screen to sing from. `next` is the line to show beneath.
+- `app.words.show({section | line: {track, from}, write})` opens the page there.
+- `lay(project, line, text, {way, where})` -> `{project, fit, at, twins}`, `told(fit)` says what happened. `line` comes from `linesOf(..., {tune: true})`.
+- `spoken(text)` -> `[{w, join, heavy}]`, one for each note; `split(word)`; `rhymeOf(text)`.
+- MIDI and Sonic Pi exports read `w` as before.
+
+## Fields on a note
+
+- `w`: `'day'`, `'Mon-'` (the word goes on), `'~'` (goes on singing the syllable before). A note without a word right behind a syllable counts as held, too.
+- `br: 1`: a sung line begins here. Written for all lines of a loop as soon as one of them gets words here. Loops without it are cut at long notes and rests about every two bars; a loop of about two bars is one line.
+- `sp`: the note is there only because a syllable needed it. 1: split off the note before; 2: added behind it. The next text begins from the tune without them, so writing short, long, short again never wears a tune down.
+
+## Rules
+
+- Nothing is refused. The same number of syllables as before: every syllable keeps its notes. More than half of the words stayed: they keep theirs, and only what lies between is divided anew. Otherwise the whole line is.
+- Too many: notes are split where they are long, not the highest one, strong syllables on strong beats. Too few: syllables are held, best at the end, not across a rest. "Another way" goes through the others: sung on behind the last note; only the last one held; notes left out (never the first or the highest).
+- Below 0.11 s for a syllable the line is called too full. It is sung all the same.
+- Hyphens that were typed win. Strokes and dashes that stand alone are no syllables. Numbers are counted as they are said.
+- Where it goes: words of a hook or pre-chorus go to all sections of that kind that sing the same there, words of other sections stay where they were typed. "Only here" and "In Verse 2, too" turn that round, in the same step for Undo.
+- Loops: when all places get the new words, the loop itself changes. Otherwise the others keep the old one.
+- Stress: when the beat falls on a word or syllable that nobody leans on ("cor-NER"), the line says so. Quiet on both finished songs.
+- Edits are `quiet`: the page tells itself where else the words went. The general message "Changed in all places" would offer to undo more than the last line.
+- Letters typed on this page never reach the shortcuts of the song: they go into the first line in sight without words.
+- A click selects a line and plays it. The field is there already, unseen: typing replaces the line, Space is still Play. On touch the second tap writes.
+- Claude is asked only from a click or Tab, once: eight ways to end a line, of which the three that fit count, stress and rhyme best are shown, or the words of a whole section. Whatever comes back is laid onto the tune, so a wrong count costs no second question. Without Claude: rhymes from the table, everything else by hand.
+- A tune for new words: rhythm first (strong syllables on strong beats, the last one held), then pitches with Ghostwriter's `pitches` over the chords that are there.
+
+## Checking it
+
+`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | phone]`: the page. The lit syllable is compared with the playhead in every frame.
+Nobody can listen here. That a tune fits its words is measured (strong syllables on beats, no semitone against the others, range), not heard. Stress and rhyme are English; other languages get syllables by their vowels, and hyphens.

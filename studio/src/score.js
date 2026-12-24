@@ -173,8 +173,44 @@ export function fromText(p, id, text) {
 
 // ---------------------------------------------------------------- words
 /** the sung words of these notes as people write them: 'It's day one, a-gain!' -> syllables joined, hyphens between the parts of a word gone */
-export function wordsOf(notes) { let out = ''; for (const h of notes) { const w = (h.m || h).w; if (w) out += w.endsWith('-') && w.length > 1 ? w.slice(0, -1) : `${w} `; } return out.trim(); }
-/** 'It's day one, a-gain! lo~ve' -> syllables, one for each note: "It's", 'day', 'one,', 'a-', 'gain!', 'lo', '' (the last goes on singing the one before) */
+export function wordsOf(notes) { let out = ''; for (const h of notes) { const w = (h.m || h).w; if (w && w !== '~') out += w.endsWith('-') && w.length > 1 ? w.slice(0, -1) : `${w} `; } return out.trim(); }
+/** 'It's day one, a-gain! lo~ve' -> syllables, one for each note: "It's", 'day', 'one,', 'a-', 'gain!', 'lo', '' (the last goes on singing the one before). Strokes and dashes that stand alone are breaks between lines */
 export function syllables(text) {
-  return String(text).trim().split(/\s+/).filter(Boolean).flatMap(word => word.replace(/-(?=[^\s-])/g, '-\u0001').split('\u0001')).flatMap(s => { const held = (s.match(/~/g) || []).length; return [s.replace(/~/g, ''), ...Array(held).fill('')]; });
+  return String(text).trim().split(/\s+/).filter(w => /[\p{L}\p{N}~]/u.test(w)).flatMap(word => word.replace(/-(?=[^\s-])/g, '-\u0001').split('\u0001')).flatMap(s => { const held = (s.match(/~/g) || []).length; return [s.replace(/~/g, ''), ...Array(held).fill('')]; });
+}
+
+const sung = m => m.w && m.w !== '~', bare = w => String(w || '').replace(/-+$/, '').trim();
+/** where lines begin in a row of notes [{t, l, w, br, k}] (beats of a loop): where somebody made them begin (br), or else at rests and about every two bars, as people breathe */
+function starts(p, l, len) {
+  const two = p.bar * (p.bar * 60 / p.bpm > 2.6 && l.length * p.bar / len > 5.5 ? 1 : 2), out = [0], given = l.some(e => e.br); if (given) { l.forEach((e, k) => { if (k && e.br) out.push(k); }); return out; } if (len <= two * 1.3 || (len <= two * 2.2 && l.length < 15 && l.some(e => e.w))) return out;
+  const gap = k => l[k].t - l[k - 1].t - l[k - 1].l, free = k => !/-$/.test(l[k - 1].w || '') && l[k].w !== '~'; for (let at = two; at < len - 0.5; at += two) {
+    let best = null; for (let k = out.at(-1) + 1; k < l.length; k++) { const off = l[k].t - at; if (Math.abs(off) > two / 4 + 0.01 || !free(k)) continue; const s = Math.min(l[k].t - l[k - 1].t, 4) + Math.min(Math.max(gap(k), 0), 2) - Math.abs(off) * (off > 0 ? 0.6 : 0.9) + (/[A-Z]/.test(l[k].w?.[0] || '') ? 1 : 0); if (!best || s > best.s) best = { k, s }; } if (best) out.push(best.k);
+  }
+  return out;
+}
+const lined = new WeakMap();
+/**
+ * The sung lines from beat `from` to beat `to`, in time: [{i, track, c: block, q: loop, k: round of the loop, from, to, text, words: [{text, from, to, syl: [indexes]}], syl: [{t, l, n, w, join, i, m, all, held}], notes}].
+ * w has no hyphen; join: the word goes on in the next one; l lasts until the last note that holds the syllable ends; all: its notes as sounding() gives them, a chord counts once.
+ * notes: every place of the line where something begins, [{t, l, w, br, all}].
+ * track: only this instrument. tune: this instrument's lines without words are there, too, and so are notes without a word (w: '').
+ */
+export function linesOf(p, from = 0, to = Infinity, { track, tune = false } = {}) {
+  const key = `${track || ''} ${tune}`, mine = lined.get(p) || lined.set(p, new Map()).get(p); if (!mine.has(key)) mine.set(key, all(p, track, tune)); return mine.get(key).filter(l => l.from < to - EPS && l.to > from + EPS).map((l, i) => ({ ...l, i }));
+}
+function all(p, only, tune) {
+  const out = [], x = index(p); for (const T of p.tracks) {
+    if (T.kind !== 'notes' || (only ? T.id !== only : T.mute) || !(x.lanes.get(T.id) || []).length || !(tune || p.patterns.some(q => q.track === T.id && q.notes.some(sung)))) continue; const rounds = new Map();
+    for (const h of sounding(p, T.id)) { const id = `${h.c.id} ${h.k}`; if (!rounds.has(id)) rounds.set(id, []); const r = rounds.get(id), e = r.at(-1); if (e && h.t - e.t < NEAR) { e.all.push(h); e.l = Math.max(e.l, h.m.l); if (h.m.w && !e.w) e.w = h.m.w; e.br ||= h.m.br; } else r.push({ t: h.t, l: h.m.l, w: h.m.w || '', br: h.m.br, all: [h] }); }
+    for (const row of rounds.values()) {
+      const { c, q, k } = row[0].all[0], base = c.t - (c.off || 0) + k * q.len, cuts = starts(p, row.map(e => ({ ...e, t: e.t - base })), q.len); cuts.forEach((a, j) => {
+        const notes = row.slice(a, cuts[j + 1]), any = notes.some(e => sung(e)); if (!any && !tune) return; const syl = []; let prev = null; for (const e of notes) {
+          const near = prev && e.t <= prev.z + 0.3, held = prev?.w && (e.w === '~' || (!e.w && near)); if (held) { prev.l = round(e.t + e.l - prev.t); prev.z = e.t + e.l; prev.all.push(...e.all); prev.held.push(e.t); continue; } if (!sung(e) && !tune) { prev = null; continue; }
+          const high = e.all.reduce((x, h) => h.n > x.n ? h : x); prev = { t: e.t, l: e.l, z: e.t + e.l, n: high.n, w: bare(e.w === '~' ? '' : e.w), join: /[^-]-$/.test(e.w), i: high.m.i, m: high.m, all: [...e.all], held: [] }; syl.push(prev);
+        }
+        const words = []; syl.forEach((s, i) => { const w = words.at(-1); if (!s.w) return; if (w && syl[i - 1]?.join) { w.text += s.w; w.to = s.t + s.l; w.syl.push(i); } else words.push({ text: s.w, from: s.t, to: s.t + s.l, syl: [i] }); }); if (syl.length) out.push({ track: T.id, c, q, k, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), text: words.map(w => w.text).join(' '), words, syl, notes });
+      });
+    }
+  }
+  return out.sort((a, b) => a.from - b.from);
 }

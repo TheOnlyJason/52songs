@@ -7,6 +7,7 @@ import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
 import { renameRow, renameTrack, rowSettings, setRow } from './rack/steps.js';
 import { rowOut } from './mixer/apart.js';
+import { verse } from './words/fit.js';
 
 const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new Error(text); };
 const n = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`, clamp = (x, a, b) => Math.min(Math.max(x, a), b), signed = x => `${x > 0 ? '+' : ''}${short(x)}`;
@@ -75,7 +76,7 @@ function alone(p, id) {
   }
   return [M.setClips(M.setPattern(out, q.id, { len: round(c.len), notes: inOrder(notes) }), id, k => ({ ...k, off: 0 })), at, old.len];
 }
-const sameNote = (m, t = m.t) => [Math.round(t * 1000), m.n, round(m.l), m.v ?? 1, m.x || 0, m.b || 0, m.w || '', m.s ? JSON.stringify(m.s) : '', m.p || 0].join();
+const sameNote = (m, t = m.t) => [Math.round(t * 1000), m.n, round(m.l), m.v ?? 1, m.x || 0, m.b || 0, m.w || '', m.s ? JSON.stringify(m.s) : '', m.p || 0, m.br || '', m.sp || ''].join();
 /** a block whose rounds are all alike again plays a short loop several times, as before */
 function reroll(p, id, len) {
   const c = index(p).clips.get(id), q = index(p).pats.get(c.p);
@@ -92,11 +93,11 @@ function share(p, id, before) {
   const clips = to.size ? p.clips.map(c => to.has(c.p) ? { ...c, p: to.get(c.p) } : c) : p.clips, used = new Set(clips.map(c => c.p)); return { ...p, clips, patterns: p.patterns.filter(q => q.track !== id || was.has(q.id) || used.has(q.id)) };
 }
 /**
- * Change what blocks of one instrument play. `patches`: block id -> 'round number' of a note -> {dt?, n?, l?, v?, w?, s?} (n: semitones to add; s: the pitch line of bend.js, null: none) or null (away);
+ * Change what blocks of one instrument play. `patches`: block id -> 'round number' of a note -> {dt?, n?, l?, v?, w?, s?, br?, sp?} (n: semitones to add; s: the pitch line of bend.js, null: none) or null (away);
  * `more`: block id -> new notes {t: beat of the song, n: as it sounds | row, l?, v?, w?, s?}; `wider`: block id -> [from, to] that it has to reach.
  * The same loop elsewhere stays as it is; places that end up the same share a loop. anew: blocks in which every bar was written: bars that are alike become a short loop.
  */
-function rework(p, id, patches, more = new Map(), wider = new Map(), anew = new Set()) {
+export function rework(p, id, patches, more = new Map(), wider = new Map(), anew = new Set()) {
   let out = p; const track = index(p).tracks.get(id), over = [];
   for (const cid of new Set([...patches.keys(), ...more.keys(), ...wider.keys()])) {
     const line = lineOf(p, cid); let at, round_; [out, at, round_] = alone(out, cid); const get = () => { const c = index(out).clips.get(cid); return [c, index(out).pats.get(c.p)]; }; let [c, q] = get();
@@ -105,20 +106,20 @@ function rework(p, id, patches, more = new Map(), wider = new Map(), anew = new 
       out = M.setClips(M.setPattern(out, q.id, { len: round(q.len + d + e), notes: q.notes.map(m => d ? { ...m, t: round(m.t + d) } : m) }), cid, k => ({ ...k, t: round(k.t - d), len: round(k.len + d + e), ...(k.w === undefined ? {} : { w: Math.max(round(k.w - d), 0) }), ...(k.e ? { e: k.e.map(o => ({ ...o, t: round(o.t + d) })) } : {}) })); [c, q] = get();
     }
     const up = (c.tr || 0) + (track.tr || 0), words = new Map(), lines = new Map();
-    for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w) words.set(i, e.w); if (e.s) lines.set(i, e.s); }
+    for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w || e.sp || e.br) words.set(i, { ...(e.w ? { w: e.w } : {}), ...(e.sp ? { sp: e.sp } : {}), ...(e.br ? { br: 1 } : {}) }); if (e.s) lines.set(i, e.s); }
     [c, q] = get(); const by = new Map([...(patches.get(cid) || [])].map(([k, d]) => [at.get(k), d]));
     out = M.setNotes(out, q.id, q.notes.flatMap(m => {
-      const d = by.get(m.i), w = words.get(m.i); if (d === null) return []; if (!d) return [w || lines.has(m.i) ? bentBy({ ...m, ...(w ? { w } : {}) }, lines.get(m.i) ?? m.s) : m]; const r = { ...m };
-      if (d.dt) r.t = clamp(round(m.t + d.dt), 0, round(q.len - 0.01)); if (d.n) r.n = round(m.n + d.n); if (d.l !== undefined) r.l = round(Math.max(d.l, 0.05)); if (d.v !== undefined) { r.v = round(clamp(d.v, 0.02, Math.max(2, m.v ?? 1))); if (r.v === 1) delete r.v; } if (d.w !== undefined) { if (d.w) r.w = d.w; else delete r.w; } return [d.s !== undefined ? bentBy(r, d.s) : d.l !== undefined ? bentBy(r, refit(r.s, m.l, r.l)) : r];
+      const d = by.get(m.i), w = words.get(m.i); if (d === null) return []; if (!d) return [w || lines.has(m.i) ? bentBy({ ...m, ...w }, lines.get(m.i) ?? m.s) : m]; const r = { ...m };
+      if (d.dt) r.t = clamp(round(m.t + d.dt), 0, round(q.len - 0.01)); if (d.n) r.n = round(m.n + d.n); if (d.l !== undefined) r.l = round(Math.max(d.l, 0.05)); if (d.v !== undefined) { r.v = round(clamp(d.v, 0.02, Math.max(2, m.v ?? 1))); if (r.v === 1) delete r.v; } if (d.w !== undefined) { if (d.w) r.w = d.w; else delete r.w; } for (const k of ['br', 'sp']) if (d[k] !== undefined) { if (d[k]) r[k] = d[k]; else delete r[k]; } return [d.s !== undefined ? bentBy(r, d.s) : d.l !== undefined ? bentBy(r, refit(r.s, m.l, r.l)) : r];
     }));
     if (round_) out = reroll(out, cid, round_); if (anew.has(cid) && index(out).clips.get(cid).len > p.bar + EPS && M.patternOf(out, cid).len > p.bar + EPS) out = reroll(out, cid, p.bar); over.push([cid, line]);
   }
   out = share(out, id, p); for (const [cid, line] of over) out = renamed(out, cid, line); return out;
 }
 /** the sung line that names the loop of this block, or null when the loop is called something else */
-function lineOf(p, cid) { const q = M.patternOf(p, cid), l = wordsOf(q.notes); return l && low(q.name).replace(/ /g, '') === low(l).replace(/ /g, '') ? l : null; }
+export function lineOf(p, cid) { const q = M.patternOf(p, cid), l = wordsOf(q.notes); return l && low(q.name).replace(/ /g, '') === low(l).replace(/ /g, '') ? l : null; }
 /** a loop that was called after its words is called after its new words */
-function renamed(p, cid, line) { const q = line !== null && M.patternOf(p, cid), l = q && wordsOf(q.notes); return !l || l === line || low(q.name.replace(/ \(\d+\)$/, '')).replace(/ /g, '') !== low(line).replace(/ /g, '') ? p : M.setPattern(p, q.id, { name: l.slice(0, 80) }); }
+export function renamed(p, cid, line) { const q = line !== null && M.patternOf(p, cid), l = q && wordsOf(q.notes); return !l || l === line || low(q.name.replace(/ \(\d+\)$/, '')).replace(/ /g, '') !== low(line).replace(/ /g, '') ? p : M.setPattern(p, q.id, { name: l.slice(0, 80) }); }
 /** change the notes of an instrument in these places, one by one: fn(note as sounding() gives it) -> patch, null (away) or undefined (as it is) */
 function revise(p, id, spans, fn) {
   const patches = new Map(); let k = 0; for (const s of spans) for (const h of sounding(p, id, s.from, s.to)) { const d = fn(h, s); if (d === undefined) continue; if (!patches.has(h.c.id)) patches.set(h.c.id, new Map()); patches.get(h.c.id).set(`${h.k} ${h.m.i}`, d); k++; }
@@ -211,7 +212,7 @@ export const OPS = {
   },
   words(p, o) {
     const [t] = tracksNamed(p, o.track ?? o.tracks ?? p.tracks.find(k => k.role === 'vocal')?.name, true), spans = places(p, bars(o) ?? say('Which bars? Give "bars"')), syl = syllables(o.text ?? say('Give the new words as "text"')); if (t.kind === 'drums') say(`${t.name} has hits, not sung notes`);
-    const own = spans.flatMap(s => sounding(p, t.id, s.from, s.to)), line = own.filter((h, i) => !i || h.t - own[i - 1].t > NEAR); if (line.length !== syl.length) say(`${where(p, spans)} has ${n(line.length, 'note')}, the text has ${n(syl.length, 'syllable')}. Write the words in syllables ("a-gain"), one for each note, "~" behind a syllable that is held over one more note. Now it reads: ${line.map(h => h.m.w || '~').join(' ')}`);
+    const own = spans.flatMap(s => sounding(p, t.id, s.from, s.to)), line = own.filter((h, i) => !i || h.t - own[i - 1].t > NEAR); if (!line.length) say(`${t.name} has no notes in ${where(p, spans)}. Write some first, or name the instrument that sings with "track"`); if (line.length !== syl.length) { const r = verse(p, t.id, spans, String(o.text)), more = (Array.isArray(o.also) ? o.also : o.also ? [o.also] : []).flatMap(x => places(p, x)); let q = r.project; for (const s of more) q = verse(q, t.id, [s], String(o.text)).project; return { p: q, text: `${t.name}, ${where(p, spans)}: ${r.text}${more.length ? ` (also ${where(p, more)})` : ''}`, spans: joined([...spans, ...more].map(s => ({ from: s.from, to: s.to }))) }; }
     const map = new Map(), barsAt = b => map.get(b) || map.set(b, []).get(b); for (const s of spans) for (let b = Math.floor(s.from / p.bar + EPS) + 1; (b - 1) * p.bar < s.to - EPS; b++) barsAt(b); line.forEach((h, i) => barsAt(Math.floor(h.t / p.bar + EPS) + 1).push({ t: h.t, n: h.n, w: syl[i] }));
     for (const [b, l] of map) for (const h of sounding(p, t.id, (b - 1) * p.bar, b * p.bar)) if (!l.some(e => Math.abs(e.t - h.t) < EPS && e.n === h.n)) l.push({ t: h.t, n: h.n, ...(line.includes(h) || !h.m.w ? {} : { w: h.m.w }) });   // what is sung around it stays
     const [all, spots] = repeated(p, map, o.also), [q] = put(p, t.id, all); return { p: q, text: `${t.name}, ${where(p, spans)}: new words "${wordsOf(syl.map(w => ({ w })))}"${spots.length ? ` (also ${where(p, spots)})` : ''}`, spans: runsOf(p, all.keys()) };
@@ -295,7 +296,7 @@ export const OPS = {
 /** words for Claude about operations that tools bring along: name -> line of the manual */
 export const HELP = {
   write: 'write {track, notes, also?, add?}: these bars of one instrument get exactly these notes, in the notation above; everything else in the song stays. Name every bar you mean and write it completely: what you leave out of a named bar is gone, "36: -" makes it silent. A note without a level keeps the level it had at that spot, a new one gets the usual level there; 100% sets it back. also: places that get the same ("Chorus 2", or first bars). add true: on top of what is there.',
-  words: 'words {bars, text, track?, also?}: new words on the sung notes that are there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it over one more note.',
+  words: 'words {bars, text, track?, also?}: new words on the sung notes that are there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it over one more note. A new line or " / " between sung lines. Too many syllables split notes, too few hold them, line by line; the answer says where.',
   clear: 'clear {tracks, bars}: silent there.',
   copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there.',
   move: 'move {tracks, bars, by}: earlier (minus) or later, in counts.',

@@ -1,0 +1,15 @@
+// loops cut from the 16 styles (tempo and key known): what do the page's own functions hear, and what if one also uses that a loop is a whole number of bars long?
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs'), fs = require('fs');
+(async () => {
+  const t = await open({ width: 900, height: 700, claude: true }), { page } = t; await page.waitForFunction(() => window.studio?.booted, null, { timeout: 60000 }); await page.evaluate(() => studio.tools);
+  const styles = await page.evaluate(async () => (await import('./rack/styles.js')).STYLES.map(s => s.id).filter(s => s !== 'empty')), rows = [];
+  for (const s of styles) {
+    const r = await page.evaluate(async s => {
+      const { build } = await import('./rack/styles.js'), { renderParts } = await import('./render.js'), F = await import('./split/find.js'), B = await import('./sounds/mine.js'), { parseKey } = await import('./brain/keys.js'), p = build({ style: s, title: s, week: 'oloops001' }), x = await renderParts(p, { from: 0, to: 8 * p.bar, tail: 0 }), R = x.rate, spb = 60 / p.bpm, out = [], LATE = 882;
+      const sum = ids => { const l = new Float32Array(x.mix[0].length); for (const id of ids) for (const c of x.tracks[id]) for (let i = 0; i < l.length; i++) l[i] += c[i] / 2; return l; }, all = p.tracks.map(t => t.id), notes = p.tracks.filter(t => t.kind === 'notes'), harm = notes.filter(t => ['chords', 'keys', 'pad'].includes(t.role)).map(t => t.id), lead = notes.filter(t => t.role === 'lead').map(t => t.id);
+      const kinds = { chords: harm.slice(0, 1), melodic: [...harm, ...lead], lead, drums: ['drums'], full: all, bass: notes.filter(t => t.role === 'bass').map(t => t.id) }, truth = parseKey(p.key).pcs;
+      for (const [kind, ids] of Object.entries(kinds)) { if (!ids.length) continue; const l = sum(ids); for (const bars of [2, 4, 8]) { const n = Math.round(bars * p.bar * spb * R), y = l.subarray(0, n); let e = 0; for (const v of y) e += v * v; if (e / n < 1e-7) continue; let top = 0; for (const v of y) top = Math.max(top, Math.abs(v)); const two = new Int16Array(2 * n); for (let i = 0; i < n; i++) two[2 * i] = two[2 * i + 1] = Math.round(y[i] / top * 30000); const t0 = performance.now(), f = F.find({ mix: two }, { rate: R }), ms = performance.now() - t0, h = B.hits(y, y, R), b = B.beatsOf('take.wav', n / R, h), key = f.key && parseKey(f.key.key).pcs, others = (f.key?.others || []).map(k => parseKey(k).pcs), same = k => k && [...truth].every(q => k.has(q)); out.push({ kind, bars, bpm: p.bpm, found: f.tempo?.bpm ?? null, others: f.tempo?.others || [], beats: b, secs: n / R, key: same(key), near: others.some(same), named: f.key?.key, true_: p.key, ms: Math.round(ms) }); } } return out; }, s);
+    rows.push(...r.map(x => ({ style: s, ...x }))); process.stderr.write('.');
+  }
+  fs.writeFileSync('loops.json', JSON.stringify(rows)); console.log(rows.length, 'loops', t.errors.slice(0, 2)); await t.close();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,9 @@
+// the same four bars played by the engine at three tempos: what a perfect stretch would give
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs'), fs = require('fs');
+(async () => {
+  const t = await open({ width: 900, height: 700, claude: true }), { page } = t; await page.waitForFunction(() => window.studio?.booted, null, { timeout: 60000 }); await page.evaluate(() => studio.tools);
+  for (const s of ['pop', 'lofi', 'trap', 'house', 'rnb', 'folk']) for (const by of [1, 1.25, 0.8]) {
+    const r = await page.evaluate(async ([s, by]) => { const { build, styleOf } = await import('./rack/styles.js'), { renderParts } = await import('./render.js'), { wav } = await import('./dsp.js'); const bpm = Math.round(styleOf(s).bpm * by), p = build({ style: s, bpm, title: s, week: 'oloops001' }), x = await renderParts(p, { from: 0, to: 4 * p.bar, tail: 0.1 }), n = Math.round(4 * p.bar * 60 / bpm * x.rate), harm = p.tracks.filter(t => ['chords', 'keys', 'pad', 'lead'].includes(t.role)).map(t => t.id), all = p.tracks.map(t => t.id), out = {}; for (const [k, ids] of [['melodic', harm], ['full', all], ['drums', ['drums']]]) { const l = new Float32Array(n); for (const id of ids) for (const c of x.tracks[id]) for (let i = 0; i < n; i++) l[i] += c[i] / 2; let top = 0; for (const v of l) top = Math.max(top, Math.abs(v)); for (let i = 0; i < n; i++) l[i] *= 0.7 / top; const u = new Uint8Array(wav([l], x.rate, 16).buffer); let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode(...u.subarray(i, i + 32768)); out[k] = btoa(b); } return { bpm, out }; }, [s, by]);
+    for (const [k, b] of Object.entries(r.out)) fs.writeFileSync(`snd/${s}-${k}-${by}.wav`, Buffer.from(b, 'base64')); fs.writeFileSync(`snd/${s}-${by}.bpm`, String(r.bpm)); process.stderr.write('.');
+  } console.log(t.errors.slice(0, 2)); await t.close();
+})().catch(e => { console.error(e); process.exit(1); });

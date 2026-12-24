@@ -30,7 +30,7 @@ const spot = t => Math.round(t * 500 + 0.137), audible = p => { const solo = p.t
 function only(x, y) {
   const there = new Set(sounds(y).map(n => `${spot(n.t)}|${n.key}`)), by = shifts(x, y); return sounds(x).filter(n => !by(n.t).some(d => [0, 1, -1].some(e => there.has(`${spot(n.t + d) + e}|${n.key}`))));
 }
-const SETTINGS = ['vol', 'pan', 'strip', 'rack', 'duck', 'send', 'group'], plain = mix => { const { lines, ...rest } = mix || {}; return rest; };
+const SETTINGS = ['vol', 'pan', 'strip', 'rack', 'duck', 'send', 'group', 'moves'], plain = mix => { const { lines, ...rest } = mix || {}; return rest; };
 export const reset = (x, y) => { const Y = index(y).tracks, on = audible(x), was = audible(y); return x.tracks.filter(t => { const o = Y.get(t.id); return o && o !== t && ((t.vol ?? 1) !== (o.vol ?? 1) || SETTINGS.slice(1).some(k => !alike(t[k] || 0, o[k] || 0)) || on(t) !== was(o) || (t.fx !== o.fx && !alike(t.fx.map(u => [u.fx, u.a, u.auto]), o.fx.map(u => [u.fx, u.a, u.auto])))); }).map(t => t.id); };
 
 export function bars(p, list) {
