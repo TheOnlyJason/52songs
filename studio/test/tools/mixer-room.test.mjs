@@ -11,6 +11,7 @@ import { midiFile } from '../../src/export/midi.js';
 import { missing } from '../../src/export/leftout.js';
 import { Session, timeline } from '../../src/session.js';
 import { setLine } from '../../src/mixer/lines.js';
+import { adopt } from '../../src/takes/sections.js';
 
 ops.register('effect', effect, ''); ops.register('fade', fade, ''); const load = w => M.prepare(JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), one = load('01'), track = (p, id) => p.tracks.find(t => t.id === id), go = (p, ...l) => ops.apply(p, l);
 const played = p => { const s = new Session(p); return timeline(p, compile(p), s).flatMap(x => x[1]); };
@@ -36,4 +37,8 @@ test('MIDI: a drum turned down is played softer; the text names what the files l
 
 test('MIDI: two kits share a channel and do not disturb each other', () => {
   const p = L.setLine(M.setTrack(M.setTrack(one, 'fx', { vol: 0.25, pan: 0.8 }), 'drums', { pan: 0 }), 'fx', [[0, 0.5]]), b = midiFile(p), told = []; for (let i = 0; i < b.length - 2; i++) if (b[i] === 0xb9 && [7, 10, 11].includes(b[i + 1]) && b[i + 2] < 128) told.push(`${b[i + 1]} ${b[i + 2]}`); assert.deepEqual([...new Set(told)], ['7 100']); assert.ok(missing(p).midi.some(s => /Effects: .*balance.*volume curve/.test(s)), missing(p).midi.join());
+});
+
+test('a section taken from another version brings the shared reverb and the effects it needs', () => {
+  const other = F.addEffect(F.setSend(one, 'bass', 0.8), 'bass', F.effectNamed('delay'))[0], into = M.removeTrack(one, 'bass'), i = one.sections.findIndex((_, k) => M.blocksOf(one, k).some(c => M.trackOf(one, c.id).id === 'bass')), { project: p } = adopt(into, i, other, i); M.checked(M.pack(p)); assert.equal(track(p, 'bass').send, 0.8); assert.ok(p.scale.fx_studio_reverb && p.scale.fx_studio_delay);
 });
