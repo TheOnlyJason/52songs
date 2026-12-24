@@ -1,3 +1,4 @@
+import { finished } from '../doctor/mark.js';
 import { NAMED } from './colours.js';
 import { EFFECTS, FULL, channelOf, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
 import { NAMES, nameOf, named } from './names.js';
@@ -8,7 +9,7 @@ import { FORMS, knobOf, placeOf } from './knobs.js';
 const WHOLE = /^\s*(the )?(whole |entire |full )?(mix|master|song|master channel|master bus)\s*$/i;
 export function effect(p, o, { say, tracksNamed, who, number, all }) {
   const names = o.tracks ?? o.track, whole = WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), lot = o.group !== undefined ? groupNamed(p, o.group, say) : null, tracks = whole || lot ? [] : tracksNamed(p, names), ids = lot ? [lot.id] : whole ? [MIX] : tracks.map(t => t.id), name = lot ? `Group ${lot.name}` : whole ? 'Whole mix' : who(tracks);
-  if (o.named !== undefined) { const n = nameOf(o.named) || say(`"named" is one of ${NAMES.map(x => x.id).join(', ')}`); let q = p; for (const id of ids) q = named(q, id, n); return { p: q, text: `${name}: ${n.name.toLowerCase()}`, spans: all(p) }; }
+  if (o.named !== undefined) { const n = nameOf(o.named) || say(`"named" is one of ${NAMES.map(x => x.id).join(', ')}`); if (whole && finished(p)) say('The whole mix has its finish from Mix Doctor, and a ready setting would take its place. Give the setting to instruments or a group, or leave the mix as it is'); let q = p; for (const id of ids) q = named(q, id, n); return { p: q, text: `${name}: ${n.name.toLowerCase()}`, spans: all(p) }; }
   const amount = o.amount === undefined || o.amount === null ? undefined : number(o, 'amount', 0, 100, 'per cent') / 100, off = o.off === true || o.off === 1 || o.off === 'true', gone = o.remove === true || o.remove === 'true';
   if (/^(comp|compress(or|ion)?)$/i.test(String(o.fx).trim())) { const a = off || gone ? 0 : amount ?? 0.4; let q = p; for (const id of ids) q = setStrip(q, id, { comp: squeeze(a) }); return { p: q, text: `${name}: ${a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'}`, spans: all(p) }; }
   if (/^(shared|common)[ -]?(reverb|room)$|^send$/i.test(String(o.fx).trim())) { if (whole || lot) say('The shared reverb is for instruments: name some'); const a = off || gone ? 0 : amount ?? 0.3; let q = p; for (const id of ids) q = setSend(q, id, a); return { p: q, text: `${name}: ${a ? `${Math.round(a * 100)} % into the shared reverb` : 'out of the shared reverb'}`, spans: all(p) }; }
@@ -66,4 +67,8 @@ export function move(p, o, { say, tracksNamed, who, number, all }) {
     const before = l.length ? [...l.filter(k => k[0] < a), [a, lineAt(l, a, -1)]] : a ? [[0, rest], [a, rest]] : [], after = stay || to === bars ? [] : l.length ? [[b, lineAt(l, b)], ...l.filter(k => k[0] > b)] : [[b, rest]]; q = setLine(q, id, [...before, [a, x], [b, y], ...after], key); text = `from ${o.start} to ${o.end} % of its way, bars ${from} to ${to}`; spans = [{ name: `bars ${from} to ${to}`, from: a, to: Math.min(b, p.length) }];
   }
   return { p: q, text: `${name}: ${called} ${text}`, spans };
+}
+/** which channels get which ready setting: for hearFirst(). What cannot be read here is refused by effect() with its reason */
+export function settingsIn(p, list, tracksNamed) {
+  const out = []; for (const o of list) { const n = o?.op === 'effect' && o.named !== undefined && nameOf(o.named); if (!n) continue; try { const names = o.tracks ?? o.track, whole = o.group === undefined && WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')); for (const id of o.group !== undefined ? [groupNamed(p, o.group, () => { throw new Error('no such group'); }).id] : whole ? [MIX] : tracksNamed(p, names).map(t => t.id)) out.push({ id, n }); } catch { /* the operation says it */ } } return out;
 }

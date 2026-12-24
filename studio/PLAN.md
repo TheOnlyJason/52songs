@@ -404,6 +404,7 @@ Joined, in the full test: a dropped loop fits, MIDI files become instruments; Cl
 | Somebody hears Claude's change before I do | Project Brain |
 | The same evening for a third of the tokens | Claude |
 | My sample folder | Sound Finder |
+| FL Studio projects open as songs (the person has none, and wanted it tried on public examples) | Channel Rack |
 | The Year: all 52 weeks with their ideas, begun with one press | Channel Rack |
 | My own bars as a sample | Stem separation |
 | The first sound within 0.4 s, a light channel, a phone's processor | Mixer |
@@ -413,7 +414,5 @@ Joined, in the full test: a dropped loop fits, MIDI files become instruments; Cl
 | One thumb, and a strip at the side that fits | First minute and look |
 | The studio as a program of its own, "What works here" | Desktop (was: Singer) |
 | The whole evening after every joining (`studio/test/evening.cjs`), round 5 | Critic |
-
-Not wanted: opening FL Studio projects (the person: "no i dont have any projects from FL studio").
 
 Not now: an own synth with a panel, the picture of a stage, basses, guitars and pianos recorded anew, several tempos in a song.

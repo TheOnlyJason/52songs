@@ -25,7 +25,7 @@ export class Moving {
   constructor(m) {
     this.m = m; this.app = m.app; this.rows = new Map(); this.gesture = null; this.always = false;
     // the moment of the hand counts, not the one when the change has been worked out: on a slow phone that is a tenth of a second later
-    for (const ev of ['input', 'pointermove', 'keydown']) window.addEventListener(ev, e => { if (this.gesture) this.at = this.app.player.position - Math.min(Math.max(performance.now() - e.timeStamp, 0), 300) / 1000 * this.app.project.bpm / 60; }, true);
+    for (const ev of ['input', 'pointermove', 'keydown']) window.addEventListener(ev, e => { if (this.gesture) this.at = this.place - Math.min(Math.max(performance.now() - e.timeStamp, 0), 300) / 1000 * this.app.project.bpm / 60; }, true);
     this.app.player.on(what => { if (what === 'stop' || what === 'jump') this.done(); });
   }
   /** row: a slider of the page; key(): what it turns now, id(): of which channel */
@@ -51,21 +51,23 @@ export class Moving {
   hook(id, key, x) { this.app.edit(`${this.name(id, key)} in the hook`, p => { const usual = key === 'vol' || key === 'pan', rest = L.lineOf(p, id, key).length ? L.lineOf(p, id, key) : [[0, usual ? 1 : K.placeOf(F.channelOf(p, id), key)]]; let l = rest; for (const s of p.sections) if (s.hook) { const a = s.t, b = s.t + s.len; l = [...l.filter(q => q[0] < a - 1e-4), [a, L.lineAt(l, a, -1)], [a, x], [b, x], ...(b < p.length - 1e-4 ? [[b, L.lineAt(l, b)]] : []), ...l.filter(q => q[0] > b + 1e-4)]; } return L.setLine(p, id, l, key); }); }
 
   // ---- the hand while the song plays. One gesture can turn several knobs: a point of the equalizer, faders of several channels, two fingers
+  /** the beat of the song that is heard now: while a clip plays, the player counts the beats of the clip */
+  get place() { const { app } = this, b = app.player.position; return app.elsewhere?.(b) ?? b; }
   /** before a knob is turned. From here on "Keep it" knows which steps are the hand's own */
   grab(id, key) {
     const { app } = this; if (!app.player.playing || app.readOnly) return; clearTimeout(this.timer); this.at = null; const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
   }
   /** after it was turned */
   ride(id, key) {
-    const { app } = this, pl = app.player, g = this.gesture, t = g?.knobs.get(`${id}|${key}`); if (!t || !pl.playing) return; if (app.project.sections !== g.sections) return this.done(); g.mine.add(app.project); const x = reads(F.channelOf(app.project, id), key), b = this.at ?? pl.position; let l = t.passes.at(-1); delete t.end; if (!g.moved) { g.moved = true; hush(); }
+    const { app } = this, pl = app.player, g = this.gesture, t = g?.knobs.get(`${id}|${key}`); if (!t || !pl.playing) return; if (app.project.sections !== g.sections) return this.done(); g.mine.add(app.project); const x = reads(F.channelOf(app.project, id), key), b = this.at ?? this.place; let l = t.passes.at(-1); delete t.end; if (!g.moved) { g.moved = true; hush(); }
     if (l.length && b < l.at(-1)[0] - 0.05) t.passes.push(l = []); if (l.length && b - l.at(-1)[0] < 1e-3) l.pop(); else if (l.length && b - l.at(-1)[0] > 0.12) l.push([b - 0.02, l.at(-1)[1]]); l.push([b, x]); pl.hold(id, key, USUAL.has(key) ? 1 : x);   // fader and balance are heard by themselves: only their curve has to be out of the way
   }
   /** the hand lets go: what follows within half a second is the same movement */
-  rest(id, key) { const g = this.gesture; if (!g) return; const k = `${id}|${key}`, t = g.knobs.get(k); g.down.delete(k); if (t) t.end = this.app.player.position; if (g.down.size) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.done(), 500); }
+  rest(id, key) { const g = this.gesture; if (!g) return; const k = `${id}|${key}`, t = g.knobs.get(k); g.down.delete(k); if (t) t.end = this.place; if (g.down.size) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.done(), 500); }
   around(id, key, turn) { this.grab(id, key); turn(); this.ride(id, key); this.rest(id, key); }
   done() {
     clearTimeout(this.timer); const g = this.gesture, { app } = this; this.gesture = null; if (!g) return; for (const { id, key } of g.knobs.values()) app.player.release(id, key); if (app.state.week !== g.week || app.project.sections !== g.sections) return;
-    const l = [...g.knobs.values()].flatMap(t => { const last = t.passes.at(-1), end = t.end ?? (app.player.playing ? app.player.position : 0); if (last.length && end > last.at(-1)[0]) last.push([end, last.at(-1)[1]]); const all = t.passes.flat().map(q => q[1]).concat(reads(t.was, t.key)), passes = t.passes.filter(q => q.length && q.at(-1)[0] - q[0][0] >= 0.3); return passes.length && Math.max(...all) - Math.min(...all) >= NEAR * (t.key === 'pan' ? 2 : 1) ? [{ ...t, passes }] : []; }); if (!l.length) return;
+    const l = [...g.knobs.values()].flatMap(t => { const last = t.passes.at(-1), end = t.end ?? (app.player.playing ? this.place : 0); if (last.length && end > last.at(-1)[0]) last.push([end, last.at(-1)[1]]); const all = t.passes.flat().map(q => q[1]).concat(reads(t.was, t.key)), passes = t.passes.filter(q => q.length && q.at(-1)[0] - q[0][0] >= 0.3); return passes.length && Math.max(...all) - Math.min(...all) >= NEAR * (t.key === 'pan' ? 2 : 1) ? [{ ...t, passes }] : []; }); if (!l.length) return;
     const bar = q => Math.floor(q / app.project.bar + 1e-6) + 1, spots = l.flatMap(t => t.passes.flatMap(q => [q[0][0], q.at(-1)[0] - 1e-3])), a = bar(Math.min(...spots)), b = bar(Math.max(...spots)), where = a === b ? `bar ${a}` : `bars ${a} to ${b}`, what = l.length === 1 ? this.name(l[0].id, l[0].key) : `${l.length} knobs`;
     // turning was a step of its own, or several: kept, all is one. Unless something else was done in between, which must not get lost
     const { model } = app, keep = () => { const own = model.past[g.steps]?.project === g.start && g.mine.has(app.project) && model.past.slice(g.steps + 1).every(e => g.mine.has(e.project)); if (own) while (model.past.length > g.steps) model.undo(); app.edit(`keep the movement of ${what}`, p => l.reduce(kept, p)); };
