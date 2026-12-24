@@ -33,6 +33,19 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 - Levels in words (`tell`, `limiter`): for the whole mix also what the limiters hold back. Sonic Pi's last limiter tells nothing, so what it takes is worked out from the level in front of it (everything above 0 dB); a Limiter among the effects tells it itself (`tell`, `/studio/limit`). For half a second after an edit nothing counts for the highest value, because the sound before is still heard.
 
+## Knobs that move (`knobs.js`, `moving.js`)
+
+`knobOf(channel, key)` describes every knob in one way: its range, how to read it and how to set it. The key is also its name in `lines` (a curve) and `moves` (a movement of its own) of a track, a group or `project.mix`: `fx3.mix`, `own.reverb`, `eq.a.db`, `eq.hp`, `comp`, `comp.0`, `drive`, `duck.db`, `send`, `room.size`. New knobs need nothing but an entry there or in `EFFECTS`.
+
+- Values are places of the knob, 0..1, not Hz or dB: a straight line in a filter is then heard as a steady movement. `vol`, `pan` and `tone` keep their own meaning (`KINDS`).
+- A movement is `{by, every, form?}` (in beats, `FORMS`) or `{by, of, row?, ms}` (at every hit of another instrument). It goes on top of the curve or of where the knob stands.
+- `bends` makes both into messages, one for each quarter of a per cent and at most every 10 ms. The synths smooth between them; 50 ms were heard as steps. In the session `asNow` is the channel with its knobs as they stand at this moment, and everything that computes settings starts from it.
+- `setChannel` and `setStrip` take the curves along when an effect goes (`still`): numbers of effects are given out again.
+- `grab`, `ride` and `rest` follow a hand while the song plays; one gesture can hold several knobs. `path` makes at most twelve points of each pass, never more than 3 % beside the hand. "Keep it" replaces the hand's own steps by one; if anything else was done in between, it comes on top instead, so that nothing gets lost.
+- While the hand holds a knob, `Player.hold` lets it win over the curve. The fader and the balance are heard by themselves, so only their curve is put out of the way: both together would count twice.
+- What follows another instrument needs the hits of the whole song (`hitsOf` in `compile.js`), and is told anew when that instrument is split, changed or deleted (`refollow` in `model.js`).
+- On the screen a knob shows what is heard (`knobAt`), not what was sent: that lies up to 0.35 s ahead.
+
 ## Groups (`groups.js`)
 
 `track.group` names one of `project.groups` (`{id, name, vol?, strip?, rack?}`). `tied` keeps the two in step: no empty groups, no instrument in a group that is gone. M and S of a group act on its instruments; they are not kept in the group, so everything else that asks for `mute` or `solo` stays right.
@@ -71,3 +84,7 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - The page may not save a bare `.wav`: it goes into a zip, made of blobs, because every instrument of a three-minute song in 24 bit is 500 MB.
 - Instruments are computed a few at a time (`together`): the browser keeps the whole length of all of them in memory. Every run gives the same samples. Levels and fades of the whole mix are in them, its effects are not. The song's own final stage delays it by 882 samples and turns the phase of the lows, so the sum is as loud as the song, not sample for sample the same.
 - MIDI: volume curves and fades are controller 11, balance is controller 10.
+- No file is cut off at 0 dB: `fit` turns a sound that goes over down as a whole and leaves one that fits bit for bit.
+- "Make the song louder" runs `finish` of the Mix Doctor, puts what it did to the whole mix into the song as one step, renders again and comes back to the same window.
+- "Send a link" (`export/link.js`) saves the song and its recordings online, puts the song into the address and opens Claude's own Share window; who may open the page is decided there. The share sheet of a phone (`navigator.share`) does not work in the frame of claude.ai.
+- Somebody who opens such a link and has never worked here gets `src/listen.js`: the name of the song, Play, the place in the song, and a quiet way into the studio.

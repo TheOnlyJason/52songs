@@ -1,0 +1,17 @@
+/* Sing it */
+#singing { position: fixed; inset: 0; z-index: 20; display: grid; grid-template: auto auto minmax(0, auto) minmax(90px, 1fr) auto / minmax(0, 1fr); gap: 10px; padding: calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); background: var(--desk); }
+#singing header { display: flex; align-items: center; gap: 12px; } #singing h2 { font: 600 18px/1.2 var(--tight); flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #singing header span { color: var(--dim); flex: 1 1 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sg-bar { height: 6px; border-radius: 3px; background: var(--field); overflow: hidden; } .sg-bar i { display: block; height: 100%; background: var(--hook); transform-origin: 0 50%; transform: scaleX(0); }
+#singing header { grid-row: 1; } .sg-bar { grid-row: 2; } .sg-words { grid-row: 3; min-height: 168px; } .sg-tune, .sg-count { grid-row: 4; grid-column: 1; } #singing footer { grid-row: 5; } #singing[data-step=count] .sg-tune { opacity: .25; } #singing:focus { outline: none; }
+.sg-words { display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; text-align: center; }
+.sg-now { font: 600 clamp(26px, calc(170vw / var(--n, 24)), 46px)/1.2 var(--tight); color: #b9c6cd; text-wrap: balance; overflow-wrap: anywhere; } .sg-now .sung { color: #ffffff; } .sg-next { font: 500 18px/1.3 var(--font); color: var(--dim); text-wrap: balance; }
+.sg-count { display: grid; place-items: center; font: 700 132px/1 var(--tight); color: var(--hook); font-variant-numeric: tabular-nums; } .sg-count.hit { animation: sg-hit .28s ease-out; } @keyframes sg-hit { from { transform: scale(1.18); } } @media (prefers-reduced-motion: reduce) { .sg-count.hit { animation: none; } }
+.sg-tune { width: 100%; height: 100%; min-height: 0; display: block; }
+#singing footer { display: flex; flex-direction: column; gap: 10px; } .sg-say { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; } .sg-note { text-align: center; color: var(--dim); font-size: 15px; line-height: 1.35; }
+.sg-row { display: flex; gap: 8px; } .sg-row button { flex: 1 1 0; height: 50px; padding: 0 6px; } #singing .sg-main { width: 100%; height: 76px; font: 600 22px/1 var(--tight); border-radius: 10px; background: var(--go); color: var(--go-ink); } #singing[data-step=on] .sg-main, #singing[data-step=count] .sg-main { background: #e8eef1; color: #1c242a; }
+@media (min-width: 900px) and (min-height: 501px) { #singing { padding-inline: max(16px, calc(50vw - 420px)); } .sg-next { font-size: 21px; } }
+/* sideways: words and tune on the left, the buttons at the right thumb */
+@media (max-height: 500px) and (orientation: landscape) {
+  #singing { grid-template: auto auto minmax(0, auto) minmax(50px, 1fr) / minmax(0, 1fr) 212px; gap: 6px 18px; } #singing header, .sg-bar { grid-column: 1 / -1; } .sg-words { grid-column: 1; } #singing footer { grid-column: 2; grid-row: 3 / 5; justify-content: flex-end; min-height: 0; } .sg-words { min-height: 104px; } .sg-count { font-size: 100px; } .sg-now { font-size: clamp(24px, calc(120vw / var(--n, 24)), 36px); } .sg-words { gap: 6px; }
+  .sg-row { flex-wrap: wrap; } .sg-row button { flex: 1 1 45%; height: 44px; } .sg-say { flex-direction: column; } .sg-note { font-size: 14px; }
+}

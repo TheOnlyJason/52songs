@@ -8,7 +8,7 @@ import { isSampler, zoned } from './zones.js';
 import * as B from './bend.js';
 import { timed as timing } from './times.js';
 import { SOON } from './session.js';   // each of the two needs the other; neither before a function is called
-import { joined } from './model.js';
+import { aside, joined } from './model.js';
 
 const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoise']);
 const EPS = 1e-4, M4 = x => Math.round(x * 1e4) / 1e4;
@@ -31,6 +31,12 @@ function slides(s, len, spb, base, from = 0) {
 }
 const still = ({ dn, ...a }) => Object.fromEntries(Object.entries(a).filter(([k]) => !k.startsWith('note_slide'))), inTime = (a, b) => a.dt - b.dt;
 
+const followed = new WeakMap();
+/** the beats at which another instrument plays, for the knobs that follow it (track.moves): over the whole song, because a knob is still on its way back from a hit before the place where playback begins. A muted one moves nothing */
+function hitsOf(p, m) {
+  let all = followed.get(p); if (!all) { const ids = new Set([...p.tracks, ...p.groups || [], p.mix || {}].flatMap(o => Object.values(o.moves || {}).flatMap(x => x.of ? [x.of, ...x.also || []] : []))), tracks = p.tracks.filter(t => ids.has(t.id) && !t.mute), pats = new Set(p.patterns.filter(q => tracks.some(t => t.id === q.track)).map(q => q.id)); followed.set(p, all = compile({ ...p, tracks, clips: p.clips.filter(c => pats.has(c.p)) }, { level: false, plain: true }).notes); }
+  const from = new Map(p.tracks.filter(t => t.id === m.of || m.also?.includes(t.id)).map(t => [t.id, t])); return [...new Set(all.filter(n => from.has(n.track) && (m.row === undefined || from.get(n.track).voices[n.note.x || 0]?.row === m.row)).map(n => n.t))].sort((a, b) => a - b);
+}
 /** when an instrument makes room for another one (track.duck): the times of the other one's hits. A muted one makes nobody duck */
 function dips(project, notes, from) {
   const out = []; for (const t of project.tracks) { if (!t.duck) continue; const names = new Set([t.duck.by, ...t.duck.also || []]), by = new Map(project.tracks.filter(k => names.has(k.id) && !k.mute).map(k => [k.id, k])); if (!by.size) continue; let last = -1; for (const n of notes) if (by.has(n.track) && n.t >= from - EPS && (t.duck.row === undefined || by.get(n.track).voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id }); last = n.t; } } return out;
@@ -69,7 +75,7 @@ function heldSample(a, secs) { const attack = a.attack || 0, release = a.release
 export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   const spb = 60 / project.bpm, voice = track.voices[note.x || 0], pitch = note.n + shift, out = [];
   let end = 0;
-  for (const la of voice.layers) {
+  for (const la of aside(voice.layers, note.p)) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
     const a = engineArgs(sample && la.m === 's' && !project.scale[key]?.includes('sustain') ? heldSample(la.a, note.l * spb) : layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;
@@ -180,7 +186,7 @@ export function compile(project, opts = {}) {
   for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
   const moving = [...project.tracks.flatMap(t => t.rack || []), ...(project.mix?.rack || []), ...(project.groups || []).flatMap(g => g.rack || [])].some(u => !u.off && /^studio_(pulse|sweep)$/.test(u.fx)), until = Math.min(to, notes.reduce((m, n) => Math.max(m, n.end), from)), sync = [];   // effects that move with the song hear of every bar
   if (moving) for (let b = from; b <= until; b = (Math.floor(b / project.bar + EPS) + 1) * project.bar) sync.push({ t: b - base, beat: b });
-  const lines = opts.pattern || opts.level === false ? [] : bends(project, from, to);
+  const lines = opts.pattern || opts.level === false ? [] : bends(project, from, to, m => hitsOf(project, m));
   if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; if (n.was) n.was.t -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
   return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}), ...(lines.length ? { lines } : {}) };
 }

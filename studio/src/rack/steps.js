@@ -25,10 +25,13 @@ export function blockAt(p, track, beat) {
   const x = index(p); let c = null; for (const k of x.lanes.get(track) || []) if (!k.mute && k.t <= beat + EPS && k.t + k.len > beat + EPS && (!c || k.t >= c.t)) c = k; if (!c) return null;
   const q = x.pats.get(c.p); return { c, q, local: mod(beat - c.t + (c.off || 0), q.len) };
 }
-// A hit well before a step is the end of a roll and belongs to the step it began in; only a little before it, it is that step, played early.
+// A hit well before a step is the end of a roll and belongs to the step it began in; only a little before it, it is that step, played early, unless quick hits lead up to it.
 export function cells(p, track, row, from, step, count) {
-  const out = Array.from({ length: count }, () => []);
-  for (const h of sounding(p, track, from - step / 2 + EPS, from + count * step - EPS)) { if (row !== null && h.row !== row) continue; const s = straight(p, h.t), x = (s - from) / step, near = Math.round(x - 1e-6), k = near - x > 0.3 ? near - 1 : near; if (k >= 0 && k < count) out[k].push({ ...h, off: round(s - from - k * step) }); }
+  const out = Array.from({ length: count }, () => []), last = new Map();
+  for (const h of sounding(p, track, from - step + EPS, from + count * step - EPS)) {
+    if (row !== null && h.row !== row) continue; const s = straight(p, h.t), x = (s - from) / step, near = Math.round(x - 1e-6), was = last.get(h.row), quick = near - x > 0.02 && was && x - was.x < 0.3 && was.k < near, k = near - x > 0.3 || quick ? near - 1 : near; last.set(h.row, { x, k });
+    if (k >= 0 && k < count) out[k].push({ ...h, off: round(s - from - k * step) });
+  }
   return out;
 }
 export const playing = (p, track, from, to) => sounding(p, track, from - 64, to).filter(h => h.t + h.m.l > from + EPS);
@@ -99,7 +102,7 @@ const names = t => new Set(t.rows); const unusedName = (used, name) => { let n =
 const mapRows = (p, id, to) => {
   const t = index(p).tracks.get(id), stay = t.voices.map(v => to(v.row ?? 0) >= 0), at = []; let k = 0; stay.forEach((s, i) => { at[i] = s ? k++ : -1; }); const rows = []; t.rows.forEach((n, r) => { if (to(r) >= 0) rows[to(r)] = n; });
   const sounds = t.sounds && Object.fromEntries(Object.entries(t.sounds).filter(([r]) => to(+r) >= 0).map(([r, s]) => [to(+r), s]));
-  const q = { ...p, tracks: p.tracks.map(u => { let v = u; if (u.id === id) v = { ...u, rows, voices: u.voices.filter((_, i) => stay[i]).map(w => ({ ...w, row: to(w.row ?? 0) })), ...(sounds ? { sounds } : {}) }; if (v.duck?.by === id && v.duck.row !== undefined) { const { duck, ...rest } = v; v = to(duck.row) >= 0 ? { ...rest, duck: { ...duck, row: to(duck.row) } } : rest; } return v; }) };
+  const q = { ...M.refollow(p, m => m.of !== id || m.row === undefined ? m : to(m.row) >= 0 ? { ...m, row: to(m.row) } : null) }; q.tracks = q.tracks.map(u => { let v = u; if (u.id === id) v = { ...u, rows, voices: u.voices.filter((_, i) => stay[i]).map(w => ({ ...w, row: to(w.row ?? 0) })), ...(sounds ? { sounds } : {}) }; if (v.duck?.by === id && v.duck.row !== undefined) { const { duck, ...rest } = v; v = to(duck.row) >= 0 ? { ...rest, duck: { ...duck, row: to(duck.row) } } : rest; } return v; });
   return { ...q, patterns: q.patterns.map(l => l.track !== id ? l : { ...l, notes: l.notes.filter(n => stay[n.x || 0]).map(n => { const x = at[n.x || 0]; if (x === (n.x || 0)) return n; const { x: _, ...rest } = n; return x ? { ...rest, x } : rest; }) }) };
 };
 export function addRow(p, id, { name, voice, id: sound, scale = {}, samples = {} }) {

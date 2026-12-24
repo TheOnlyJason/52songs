@@ -4,7 +4,7 @@ What the studio is to become, who builds what, and what everybody can rely on. R
 Each part is built in a session of its own, all at the same time; nobody waits for anybody. The **lead session** wrote the base, brings the
 parts together, updates the page and talks to the person about the whole.
 
-Contents: 1 what the person wants · 2 the base (what is there) · 3 the song format · 4 the parts (who builds what) · 5 rules · 6 handing over · 7 facts worth knowing · 8 the bar: ten times better
+Contents: 1 what the person wants · 2 the base (what is there) · 3 the song format · 4 the parts (who builds what) · 5 rules · 6 handing over · 7 facts worth knowing · 8 the bar: ten times better · 9 the third round
 
 ## 1. What the person wants, in their words
 
@@ -122,6 +122,7 @@ track.sound, track.sounds {row: id}                                           wh
 track.long    -1..1                                                           how much longer or shorter its sounds were made (Sound Finder); the times in the voices are changed already
 voice.loop    1                                                               a loop in step with the song: `setSong` changes its speed with the tempo
 samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.wav'); zones: instruments recorded note by note
+note.p        -1..1                                                           where a single note or hit stands, on top of the side of its sound (Channel Rack). Its exact place in time is `t`
 project.mix   {vol?, strip?, rack?, lines?, room?: {size, dark, pre}}         the whole mix, before the song's own level; room: the shared reverb
 project.times, clip.e   [{id, t, len, k, ...}]                                 time effects (tape stop, stutter ...) of the song and of one block (src/times.js)
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)
@@ -375,3 +376,26 @@ After the brief in part 4, in this order; each is handed over like the first rou
 - **Mixer: by name.** Channel settings under names people use ("warm vocal", "tight kick", "far away"), each a starting point that fits what is measured.
 - **Live Jam**: goes through its five steps; its best moments open as a song that all other tools understand.
 - **Lead**: the chain from the first idea to the finished song, tried from beginning to end; the numbers above, measured again with every update.
+
+## 9. The third round
+
+Five testers tried the page of 2026-12-24 from five chairs (`studio/drafts/third/FINDINGS.md`, numbers such as `maker-2`), a critic measured the jobs of part 8 (12 of 13 kept) and named ten points between this and the two programs. What the testers count as done stands in each finding.
+
+| what the person can do then | finding | session |
+|---|---|---|
+| The hook is a finished vertical video, words in time, three kinds of it | clip-1, 3, 8, 6, 4 | Clip (new) |
+| Words and tune are one thing: read, change, write, sing | coder-6, phone-3, clip-2 | Words (new) |
+| Hum first, one tap; the tune keeps its own tempo and key | phone-1, 5 | Recording |
+| The whole screen for singing, and the take plays at once | phone-4 | Pitch and time |
+| My own tune in sixteen styles, by swiping | phone-2 | Live Jam |
+| A loop that is dropped in fits, and every tool hears its chords; my own bars as a sample | maker-1, 7 | Stem separation |
+| Every knob can move over the song, by hand while it plays | maker-2, phone-8 | Mixer |
+| My sounds, kits and settings come along to the next song | maker-3, 5 | Sound Finder |
+| The hands of a beat maker: level, side, pitch and place of each hit, rolls, strum | maker-4 | Channel Rack |
+| Tab guesses the next edit, not only the next notes | coder-4 | Ghostwriter |
+| Claude can press what the person can press, and works while I go on | coder-1, 3, 5, 7 | Claude |
+| Somebody hears a change before I do | coder-2 | Project Brain |
+| How it sounds on a phone, and the bass that is still there | clip-5 | Mix Doctor |
+| Every drum and note of a change by itself; the next change with one key | critic, 2 | Take Diff |
+| Nothing moves under the hand; one thumb is enough | critic, 8; phone-6 | First minute and look |
+| A link that opens the song for a friend | phone-7, clip-7 | Mixer |

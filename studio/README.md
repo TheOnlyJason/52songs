@@ -29,6 +29,7 @@ bash studio/test/all.sh                         # everything but the last three,
 node studio/test/tools/visits.cjs [40]          # the code that saves: several windows, devices and slow lines in virtual time, scenes and random visits (test/world)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
 python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json
+node tools/studio_words.mjs FOLDER             # writes the table of syllables and rhymes, src/words/table.txt
 python3 tools/studio_defs.py                    # compiles the studio's own synths, data/defs/*.py
 ```
 
@@ -82,8 +83,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing. In a note that is too short for its
   sound the release gives way first, then an attack longer than 0.1 beat, so that the note still ends where it is drawn. A reversed
   sample (`rate` below 0) that is the first layer leads to a beat: at a slower tempo it starts later and ends on the same beat.
-- **note** `{t, n, l, v?, x?, b?, w?, s?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
-  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
+- **note** `{t, n, l, v?, x?, b?, w?, s?, p?, br?, sp?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
+  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`), side (-1 left to 1 right, on top of the side of its sound; `sided()` in `model.js` writes such notes as sounds of their own, for what knows no sides of notes), `br` a sung line begins here, `sp` a note that only a syllable needed (`src/words/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
 - **clip**: `off` = where in the loop it starts; longer than its loop = the loop repeats; `g` level, `tr` semitones;
   `bus: [effect unit for each slot, -1 = dry]`. Written by the page only: `w` = beats that had passed since its timed effect began, so that a
@@ -116,6 +117,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
 | `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
+| `trade.js` | what people of the trade say (sidechain, automation, comping, LUFS) and the page of the tool that does it here; a new function gets its words here |
+| `where.js` | pure: "where does the bass play Eb", "bars with F minor", "where is the kick silent", "where do we sing again": the bars; null when a word is not understood |
 | `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
 | `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
@@ -124,7 +127,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
 | `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
-| `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ jam/` | one folder per tool (`studio/PLAN.md`) |
+| `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ sing/ jam/ feed/ words/ clip/` | one folder per tool (`studio/PLAN.md`) |
 | `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`) |
 
 **Speed.** What is to be seen first comes first: `index.html` with `style.css`, then `main.js`, its modules and the song; when the song is on the screen the
@@ -140,6 +143,9 @@ the tool at the side is kept by `shell.js`. Tests open the page as somebody who 
 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
+
+**Nothing moves under the hand.** What comes up by itself lies over the page and takes no place in it: the bar of a change (`#take`) stands at the lower edge above the line of the next step, grows upwards, keeps its
+buttons where they are, and takes no press for its first half second (`shell.settle`). Where it stands is in `style.css`, how it looks inside in `takes/style.css`; `test/tools/stays.cjs` compares the places of everything before, while and after.
 
 **Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
 
@@ -209,4 +215,4 @@ another song opens and comes back with its own.
 
 The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0), recorded instruments cut out of
 the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
-lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
+a table of syllables and rhymes made from the CMU Pronouncing Dictionary (BSD) and SCOWL (`src/words/CREDITS.txt`), lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT), for Clip mediabunny and its AAC encoder (MPL-2.0, FFmpeg's encoder inside LGPL-2.1); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
