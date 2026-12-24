@@ -27,7 +27,7 @@ export class Compare {
   toggle(t = this.takes.open) { const same = this.on?.t === t; if (this.on) { this.stop(); this.app.player.stop(); } if (!same) this.start(t); }
   /** a small repair arrives while Before is still sounding: nobody has heard After yet, so it simply takes its place there */
   keeps() { const { on } = this; if (!on?.itself || !this.takes.hold || on.side || on.songs.length > 2 || this.takes.open !== on.t) return false; on.songs[1] = this.app.model.project; return true; }
-  /** itself: the page begins it, with two bars of each, and the song goes on behind it */
+  /** itself: the page begins it, with two bars of each, and then it is quiet */
   start(t = this.takes.open, { itself = false } = {}) {
     const { app, takes } = this, v = app.player; if (!t || this.on) return; if (takes.open && !itself) takes.open.pressed = true; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
     const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, ideas = t.songs || t.versions[t.last].mix ? [] : [...t.versions.keys()].filter(k => !t.versions[k].mix), many = ideas.length > 1, k = t.songs ? 0 : t.last, ks = many ? [-1, ...ideas] : [-1, k], songs = t.songs || ks.map(song), pair = t.spans || stretch(songs[0], many ? song(k) : songs[1], near), all = many ? [pair[0], ...ideas.map(i => i === k ? pair[1] : stretch(songs[0], song(i), pair[0][0])[1])] : pair, spans = itself ? all.map(([a, b]) => [a, Math.min(b, a + SHOWN * app.project.bar)]) : all, on = this.on = { t, itself, songs, spans, ks, side: 0, gain: songs.map(() => 1), louder: 0, k, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
@@ -37,14 +37,14 @@ export class Compare {
   async load(on, k) { if (on.loading) return; on.loading = true; try { await this.app.player.engine.prepare(on.songs[k]); } catch { this.failed(on); } finally { on.loading = false; } }
   failed(on) { if (this.on === on) { this.stop(); this.app.say('The sounds of this change could not be loaded. Try again.'); } }
   round(at) {
-    const { on } = this, v = this.app.player, k = on ? (on.side + 1) % on.songs.length : 0; if (!on) return; if (on.itself && !k) return this.goOn(on, at); if (!v.engine.ready(on.songs[k])) return void this.load(on, k);   // the player drops recordings that the version it starts with does not have
+    const { on } = this, v = this.app.player, k = on ? (on.side + 1) % on.songs.length : 0; if (!on) return; if (on.itself && !k) return this.rest(on, at); if (!v.engine.ready(on.songs[k])) return void this.load(on, k);   // the player drops recordings that the version it starts with does not have
     on.heard = on.side; on.side = k; v.join(on.songs[k], on.spans[k], on.gain[k], at);
     setTimeout(() => { if (this.on === on && on.side === k) { on.heard = undefined; if (k && on.t === this.takes.open) on.t.listened = true; this.takes.tell(); } }, Math.max((at - v.engine.now() + v.latency) * 1000, 0) + 15);
   }
-  /** both were heard: the song goes on behind the place, as it is now */
-  goOn(on, at) {
-    const { app } = this, v = app.player, p = app.model.project, k = Math.max(on.ks.indexOf(on.t.shown), 1), [, from] = on.spans[k], end = M.lengthOf(p); on.itself = false; on.heard = on.side; on.side = k; v.join(p, from < end - 1 ? [from, end] : on.spans[k], 1, at);
-    setTimeout(() => { if (this.on !== on) return; on.heard = undefined; this.stop(); if (from >= end - 1) { this.takes.itself?.taken(); v.pause(); } }, Math.max((at - v.engine.now() + v.latency) * 1000, 0) + 15);
+  /** all were heard: silence, for deciding. A song without blocks takes over, so that what still rings may ring out */
+  rest(on, at) {
+    const { app, takes } = this, v = app.player, p = app.model.project, k = Math.max(on.ks.indexOf(on.t.shown), 1), [from, to] = on.spans[k]; on.itself = false; on.heard = on.side; v.join(M.prepare({ ...p, clips: [] }), [from, to], 1, at);
+    setTimeout(() => { if (this.on !== on) return; on.side = k; on.heard = undefined; takes.itself.taken(); this.stop(); v.pause(); v.seek(from); takes.tell(); }, Math.max((at - v.engine.now() + v.latency) * 1000, 0) + 350);
   }
   get heard() { const { on } = this; return on && on.ks[on.heard ?? on.side]; }
   async level(on) {

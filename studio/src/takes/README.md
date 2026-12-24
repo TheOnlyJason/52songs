@@ -134,7 +134,9 @@ A note about a song names its take by number (`known()`), never the take itself:
 
 ## A change plays by itself
 
-Whoever says yes to everything has never heard the difference. So after a change that can be heard the page plays it (`itself.js`): two bars before, two bars after, at the place of the change, every idea in turn when there are several, and the song goes on behind it. Not when something plays already, while somebody types, records, sings or reads a window, for words only, for what is taken back from the list, or for what somebody has just done by ear. Space or any press on the bar ends it; Go on and Undo also end the sound, because the page began it. Stopped three times within the first 15 s, it never comes again, until "Changes play by themselves" in the menu is switched on.
+Whoever says yes to everything has never heard the difference. So the page can play a change that can be heard (`itself.js`): two bars before, two bars after, at the place of the change, every idea in turn when there are several, and then it is quiet, for deciding. It asks once, beside the first change ("Shall every change play by itself, before and after?"); passed over three times is a no. Two readers who did not know what was hoped for both wanted it that way: a first sound nobody has asked for is a fright at night, and a song that runs on makes one hunt for the stop button. Both also found "Keep it" clearer than "Go on with this", which in a music program sounds like playing.
+
+Not when something plays already, while somebody types, records, sings or reads a window, for words only, for what is taken back from the list, or for what somebody has just done by ear. Space ends it, and the message then offers "Switch that off"; Keep and Undo also end the sound, because the page began it. The menu has the same switch.
 
 While the ideas play, the green button means the one that is heard. A small repair of the ear that arrives while Before still sounds takes its place in After (`compare.keeps`); once After was heard (`take.listened`), it is only asked about.
 
