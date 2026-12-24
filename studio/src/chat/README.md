@@ -13,6 +13,7 @@ Simple wishes ("bass louder in the chorus") are done by the page itself, at once
 | `plain.js` | pure: `understood(project, words, {sel, sounds})`: a simple wish as `{act, tracks, where, ...}`, or null when it is not one of the known sentences (`SHAPES`) with known words. A new way of saying something is a new shape; then run `plain-measure.mjs` and the attacks |
 | `deed.js` | pure: `carried(project, wish, sel)`: the song with it done and a sentence about it, or why nothing changed |
 | `atonce.js` | both for the page: what is selected, undo, play, stop, one undo step; the wishes offered as buttons |
+| `mention.js` | "@" in both fields offers sections, instruments and bars; what is chosen stands there as plain words |
 | `fit.js` | "make the chords fit my voice", without Claude: hears the recording (`split/to-notes.js`), finds chords (`ghost/compose.js`), changes only bars that do not fit, as a take. `chordsUnder` is pure |
 | `spot.js` | the field at the selection (Ctrl or Cmd K, the speech bubble above the panels, the menus) |
 | `index.js`, `style.css` | the panel, the conversation (browser, `52songs-studio/chat/w01`), menu entries |
@@ -24,6 +25,9 @@ The song before and after the last change is kept in the browser (`.../back`), s
 
 Two versions: `change` with `version: 2` builds a second draft from the same song; the card shows a button for each. The first goes in, the other replaces
 it by one undo and one edit, only as long as nothing else was changed since.
+
+Words sent while Claude works wait in a visible line and go on after an answer that worked, never after a failure or Stop: then they are back in the field. A section whose name was
+clicked is "this" until something else is clicked or selected.
 
 A correction ("less than that") is `change` with `instead`: the last change is taken back and the new one begins from the song before it, so taking back never leads to what was refused.
 
