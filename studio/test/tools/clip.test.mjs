@@ -9,9 +9,10 @@ import { plan } from '../../src/arrange/forms.js';
 import { build } from '../../src/arrange/build.js';
 import { sounding } from '../../src/score.js';
 import { KINDS, choose, lay, placeIn, secondsOf } from '../../src/clip/stretch.js';
-import { linesOf, rowsOf, sceneOf, textOf, voiceOf } from '../../src/clip/scene.js';
-import { LONGEST, answer, nameFor, nameOf, openers, post } from '../../src/clip/say.js';
-import { SIGNS, called, checked, drawings } from '../../src/clip/signs.js';
+import { linesOf, rowsOf, sceneOf, signOf, textOf, voiceOf } from '../../src/clip/scene.js';
+import { BLOCK, CHEST, freePlace, within } from '../../src/clip/place.js';
+import { LONGEST, answer, nameFor, nameOf, openers, post, question } from '../../src/clip/say.js';
+import { SIGNS, ask, called, checked, drawings } from '../../src/clip/signs.js';
 import { closed, levelled } from '../../src/clip/sound.js';
 
 const week = w => prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), W1 = week('01'), W12 = week('12'), kind = id => KINDS.find(k => k.id === id).make;
@@ -83,12 +84,21 @@ test('the section somebody called the chorus is the hook, one they called a vers
   const loop = prepare(style({ style: 'pop' })), three = prepare(repeatSection(prepare(repeatSection(loop, 0)), 1)), said = prepare(setKind(three, 1, 'hook')); assert.equal(choose(three, facts(three)).from, three.sections[0].t); assert.equal(choose(said, facts(said)).from, three.sections[1].t);
   const [, p] = styles.find(s => s[0] === 'pop'), at = q => q.sections.findIndex(s => s.t === choose(q, facts(q)).from), i = at(p), q = prepare(setKind(p, i, 'verse')); assert.ok(p.sections[i].hook); assert.notEqual(at(q), i); assert.ok(facts(q).sections[at(q)].hook);
 });
-test('the line sung just before the hook is the first one offered, also where a lead sings it', () => {
-  const [, p] = styles.find(s => s[0] === 'pop'), { track, from } = hookOf(p), before = p.sections[p.sections.findIndex(s => s.t === from) - 1]; assert.notEqual(p.tracks.find(t => t.id === track).role, 'vocal');
-  const first = (above, hook) => { const q = [[before, above], [p.sections.find(s => s.t === from), hook]].reduce((q, [s, text]) => prepare(verse(q, track, [{ from: s.t, to: s.t + s.len }], text).project), p); return openers(q, sceneOf(kind('sing')(q, { from, to: from + 32 })), from)[0]; };
-  assert.equal(first('hold the door a little longer\nsay my name before you go', 'I left the light on\nin case you came back home'), 'say my name before you go'); assert.equal(first('Hold the door a little longer\nSay my name before you go', 'I left the light on'), 'Say my name before you go');
-  assert.notEqual(first('Hold the door a little longer\nand say my name before you go', 'I left the light on'), 'and say my name before you go', 'the middle of a sentence');
+test('the first line comes from the hook, not from what is sung before it, and is not the line that stands in the picture anyway', () => {
+  const [, p] = styles.find(s => s[0] === 'pop'), { track, from } = hookOf(p), above = p.sections[p.sections.findIndex(s => s.t === from) - 1]; assert.notEqual(p.tracks.find(t => t.id === track).role, 'vocal');
+  const q = [[above, 'He looks down the hall\nsay my name before you go'], [p.sections.find(s => s.t === from), 'I left the light on\nin case you came back home\nyou came back home too late']].reduce((q, [s, text]) => prepare(verse(q, track, [{ from: s.t, to: s.t + s.len }], text).project), p), l = openers(q, sceneOf(kind('sing')(q, { from, to: from + 32 })));
+  assert.equal(l[0], 'you came back home too late'); assert.ok(!l.some(x => /hall|before you go/.test(x))); assert.ok(/Title: none yet/.test(question({ ...q, title: 'My Pop song' }, sceneOf(kind('sing')(q, { from, to: from + 32 })))[0].content), 'a name that the page gave is no title');
 });
+const LOOKED = (paint, n = 4) => Array.from({ length: n }, () => { const w = 54, h = 96, data = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = paint(x / w, y / h); data.set([...c, 255], (y * w + x) * 4); } return { w, h, data }; }), WALL = [120, 130, 140], HAIR = [40, 30, 28], oval = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
+test('words on a film stand clear of the face, its neck and its hair, for every colour of skin', () => {
+  for (const skin of [[241, 205, 180], [198, 145, 112], [120, 78, 55], [84, 54, 40]]) for (const [cy, name] of [[0.4, 'usual'], [0.3, 'high'], [0.72, 'low']]) {
+    const { x, y } = freePlace(LOOKED((u, v) => oval(u, v, 0.5, cy, 0.2, 0.14) || (Math.abs(u - 0.5) < 0.08 && v > cy && v < cy + 0.18) ? skin : oval(u, v, 0.5, cy - 0.06, 0.24, 0.16) ? HAIR : v > cy + 0.18 ? [235, 235, 238] : WALL)), top = (y - BLOCK.h / 2) / 1920, end = (y + BLOCK.h / 2) / 1920;
+    assert.ok(end <= cy - 0.14 || top >= cy + 0.13, `${name} ${skin}: words at ${top.toFixed(2)} to ${end.toFixed(2)}, face around ${cy}`); assert.ok(x > 400 && x < 680); if (cy < 0.5) assert.ok(top > cy, `${name}: on the chest`);
+  }
+  assert.ok(freePlace(LOOKED(() => WALL)).y > 1300, 'nobody in the picture: low'); assert.deepEqual(freePlace([]), CHEST); assert.deepEqual(within({ x: -9, y: 5000 }), { x: 400, y: 1620 });
+});
+test('a film has words on it and nothing else, in two ways', () => { const c = kind('sing')(W1, choose(W1, facts(W1))), f = { x: 0.5, y: 0.5, place: CHEST }; assert.equal(sceneOf(c, { film: f }).film.words, 'strip'); assert.equal(sceneOf(c, { film: f, look: 'lights' }).film.words, 'edge'); assert.deepEqual(sceneOf(c, { film: f, look: 'falls' }).tune, []); });
+test('a name that the page gave calls up no sign and does not go to Claude', () => { const [, p] = styles.find(s => s[0] === 'house'), at = title => signOf({ ...p, title }); assert.equal(at('My House song'), null); assert.ok(at('Paper House')); assert.ok(!ask({ ...p, title: 'My House song' }, [])[0].content.includes('My House song')); assert.ok(ask({ ...p, title: 'Paper House' }, [])[0].content.includes('Title: Paper House')); });
 test('signs: a drawing from outside is made safe or dropped', () => {
   const good = { name: 'Crib', shapes: [{ k: 'rect', x: 0.1, y: 0.4, w: 0.8, h: 0.4, c: 'paper', on: 'kick' }, { k: 'line', p: [[0, 0], [1, 1]], w: 9 }] }, c = checked(good); assert.equal(c.shapes[1].w, 0.2); assert.equal(c.shapes[0].do, 'grow'); assert.equal(c.act, 'float'); assert.equal(checked({ ...good, act: 'run' }).act, 'run'); const but = f => { const o = JSON.parse(JSON.stringify(good)); f(o); return checked(o); };
   assert.equal(but(o => { o.shapes[0].x = '0.1'; }), null); assert.equal(but(o => { o.shapes[0].k = 'constructor'; }), null); assert.equal(but(o => { o.shapes[0].c = 'red'; }), null); assert.equal(but(o => { delete o.shapes[0].on; }), null, 'nothing moves'); assert.equal(but(o => { o.shapes = Array(25).fill(o.shapes[0]); }), null); assert.equal(but(o => { o.shapes[1].p = [[0, null], [1, 1]]; }), null); assert.equal(but(o => { o.shapes = [{ k: 'circle', x: 0.5, y: 0.5, r: 0.05, on: 'kick' }, { k: 'circle', x: 0.5, y: 0.5, r: 0.04 }]; }), null, 'too small to see'); assert.equal(but(o => { o.act = 'eval'; }).act, 'float'); assert.equal(but(o => { o.name = '<img>\n'; }).name, 'img');
