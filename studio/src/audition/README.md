@@ -14,8 +14,8 @@ null: nothing that sounds is different. Rejects with `NotSupportedError` where t
 r = {
   ok: true,                    // nothing is left that is worse than before
   project,                     // the change with the page's repairs: offer this one instead of `after`
-  steps: [project, ...],       // the song after each repair, in the order of `done`
-  done:  [{for: 'Drums got 6.6 dB softer only through its new settings', title: 'Drums as loud as before', ops?}],
+  steps: [project, ...],       // the song after each repair, in the order of `done`; the last one is `project`
+  done:  [{for: 'Drums got 6.6 dB softer only through their new settings', title: 'Drums: as loud as before', tracks: ['drums']}],   // one for each instrument (`gather.js`), so no two change the same setting
   found: [{id, text, tracks, bars, score}],     // everything that was wrong with `after`, the heaviest first
   left:  [{id, text, tracks, bars, score}],     // what the page could not put right
   wishes: [{wish: 'big', ok: true, text: 'It is louder and wider than before'}],
