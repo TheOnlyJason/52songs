@@ -10,6 +10,7 @@ Turns a loop into a whole song and a song into another shape of itself. Everythi
 | `build.js` | `build(p, plan)` makes the song; `energy(p)` how full each section is |
 | `again.js` | songs that have sections: `asPlan(p)` the song as a plan (building it gives the same song), `reshape(p, 'short' / 'long' / 'first' / 'clip')` |
 | `three.js` | `threeShapes`, `threeReshapes`, `threeTakes(p, plan, i)`: versions for one take, each with the plan it was built from; `guideForm(app.brain.guide)`: a guide song as a shape |
+| `onward.js` | what a tune does when it comes back: `newLine`, `goesFurther`, `crowned`, `homecoming`, `breaksOff`; `followed` keeps second voices off the new notes |
 | `op.js` | operation `arrange` and `readPlan(p, answer)` for a plan by Claude |
 | `panel.js`, `index.js` | the panel, menu entries, `app.arranger.open([from, to])` and `app.arranger.otherTakes(section)` for other tools |
 | `events.js` | the one thing that happens once in a song: `EVENTS`, `possible(M, sections, id)`, `chosen` (from the loop itself, so that songs differ), `happen(M, sections, id)` |
@@ -50,3 +51,11 @@ Tests, `bash studio/test/all.sh arranger`: `test/tools/arranger.test.mjs` (every
 - Words: a line is sung whole or not at all. `lined` gives every sung note its line; a bar that is changed takes along the bars its line reaches into, and where only a piece of a line would be left its words go (`wholeLines`). Where a recording took the place of a tune, the tune goes along with it, silent, for its words (`guided`).
 - Shorter and Hook first keep one whole place of every recorded voice (`voicesOf` in `again.js`), even if the song then stays longer than wished. What a new song leaves out is named by `left`: in the panel, in the takes and in Claude's answer.
 - `asleep.js`: the notes beneath a flipped recording (`src/loop`) go along with it, asleep.
+- A song holds up from the first bar to the last (`toldOn` in `forms.js`; measured with `whole-songs.mjs`, below):
+  - The first verse goes round once where that is long enough, so that the second one has the style's `verse2` for itself; where it had to use both, the second goes another way (`further`). At its beginning beat and bass wait, or chords break up, or the bass holds.
+  - A hook that comes back has a new last line (`line`), and where one rhythm fills it, one bar gives way to a long high note. The last hook has two rounds, turns off after four known bars and has its highest note in the second round (`crown`).
+  - A bridge is played whole and once, grows towards the hook (`rising`, `wakes`), and no build follows it that was heard before.
+  - Songs end in three ways, chosen by the song: the hook half as fast and home (`homecoming`), the hook that breaks off (`breaksoff`), or on the last chord of the hook without an outro. The last chord of an outro has two bars.
+- Only the tune of a style is told on. `src/rack/print.js` signs its loops in `part` (`like` and a number made from the steps between the notes); a loop whose notes no longer fit, one with words and a recording are the person's and stay note for note. Under such a tune the band has other chords the second time (`anew`), and the last round adds an octave.
+
+How good whole songs are is measured by readers who do not know who wrote them: `node test/tools/whole-songs.mjs FOLDER ROUND` builds eight songs of different kinds and hides weeks 1 and 12 among them, `node test/tools/whole-levels.cjs FOLDER` renders them and writes one sheet each. Fresh readers mark every sheet from 1 to 10; only the distance to weeks 1 and 12 counts, for readers differ in how strict they are.
