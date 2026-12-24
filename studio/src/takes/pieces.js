@@ -1,7 +1,7 @@
 import * as M from '../model.js';
 import * as T from '../times.js';
 import { endings } from '../compile.js';
-import { MIX, alikeUpTo, lineOf, setLine, woven } from '../mixer/lines.js';
+import { KINDS, MIX, alikeUpTo, lineOf, setLine, woven } from '../mixer/lines.js';
 import { get as soundOf } from '../sounds/index.js';
 import { wordsOf } from '../score.js';
 import { parseKey } from '../theory.js';
@@ -111,34 +111,37 @@ function settings(o, t, B, d, ways, bent) {
   const out = [], add = (kind, text) => out.push({ kind, text }), other = k => !alike(o[k], t[k]), now = (a, b, name) => !b ? `${name} off` : a ? `${name} changed` : `${name} on`;
   if (o.name !== t.name) add('name', `now called ${t.name}`); if ((o.vol ?? 1) !== (t.vol ?? 1)) add('vol', vol(o.vol, t.vol)); if ((o.pan || 0) !== (t.pan || 0)) add('pan', side(t.pan)); if (Boolean(o.mute) !== Boolean(t.mute)) add('mute', t.mute ? 'muted' : 'no longer muted'); if (Boolean(o.solo) !== Boolean(t.solo)) add('solo', t.solo ? 'plays alone' : 'no longer alone');
   const tr = (t.tr || 0) - (o.tr || 0) - d; if (tr) add('tr', M.step(tr)); if (!alike(pick(o.strip, TONE), pick(t.strip, TONE))) add('tone', 'tone changed'); if (!alike(o.strip?.comp, t.strip?.comp)) add('comp', now(o.strip?.comp, t.strip?.comp, 'compressor')); if ((o.strip?.drive || 0) !== (t.strip?.drive || 0)) add('drive', now(o.strip?.drive, t.strip?.drive, 'warmth'));
-  if (other('duck')) add('duck', t.duck ? `makes room for ${B.tracks.get(t.duck.by)?.name || 'another instrument'}` : 'makes room for nothing any more'); if (other('rack')) add('rack', now(o.rack?.length, t.rack?.length, 'effects')); if (bent.has(t.id)) add('lines', now(o.lines, t.lines, 'volume curve'));
+  if (other('duck')) add('duck', t.duck ? `makes room for ${B.tracks.get(t.duck.by)?.name || 'another instrument'}` : 'makes room for nothing any more'); if (other('rack')) add('rack', now(o.rack?.length, t.rack?.length, 'effects')); if (bent.has(t.id)) add('lines', now(o.lines, t.lines, drawn(o.lines, t.lines))); if (other('send')) add('send', `${Math.round((t.send || 0) * 100)} % into the shared reverb`);
   const n = Math.min(o.voices.length, t.voices.length), rows = [...new Set(o.voices.slice(0, n).flatMap((v, k) => alike(v, t.voices[k]) ? [] : [v.row, t.voices[k].row]))], name = id => id && soundOf(id)?.name;
   if (rows.length && t.kind === 'drums' && alike(o.rows, t.rows) && rows.every(r => r !== undefined) && o.voices.slice(0, n).every((v, k) => v.row === t.voices[k].row)) for (const r of rows) add(`sound ${r}`, placing(o.voices.slice(0, n), t.voices, r) ? `${t.rows[r]} ${placing(o.voices.slice(0, n), t.voices, r)}` : `another sound for ${t.rows[r]}${name(t.sounds?.[r]) ? `: ${name(t.sounds[r])}` : ''}`); else if (rows.length || other('sound') || other('sounds') || other('rows')) add('sound', `another sound${name(t.sound) ? `: ${name(t.sound)}` : ''}`);
   const m = Math.min(o.fx.length, t.fx.length); if (!alike(o.fx.slice(0, m).map(bare), t.fx.slice(0, m).map(bare)) || !ways) add('fx', 'the effects of its loops changed'); const rest = [...new Set([...Object.keys(o), ...Object.keys(t)])].filter(k => (!KNOWN.has(k) || KIND[k] === 'look') && other(k)); if (rest.length) add('look', rest.every(k => k === 'color') ? 'another colour' : 'details changed'); return out;
 }
-const KNOWN = new Set(['id', 'kind', 'name', 'vol', 'pan', 'mute', 'solo', 'tr', 'strip', 'duck', 'rack', 'lines', 'fx', ...Object.keys(KIND)]);
+const drawn = (a, b) => KINDS.slice(1).some(k => a?.[k] || b?.[k]) ? 'curves' : 'volume curve';
+const KNOWN = new Set(['id', 'kind', 'name', 'vol', 'pan', 'mute', 'solo', 'tr', 'strip', 'duck', 'rack', 'lines', 'send', 'fx', ...Object.keys(KIND)]);
 // brain.finish says what Mix Doctor did to the whole mix (src/doctor/mark.js). It is no part of its own, but goes wherever that mix goes.
 const noted = p => { const { finish, ...brain } = p.brain || {}; return brain; };
 const SONG = new Set(['bpm', 'key', 'bar', 'length', 'sections', 'tracks', 'patterns', 'clips', 'samples', 'scale', 'mix', 'master', 'brain', 'week', 'swing', 'times', 'format', 'src', 'packed']);
 
 // a curve goes with its bars: it has changed only if it is another one over the same bars
 export function curved(A, B, f = frame(A, B)) {
-  const ids = [MIX, ...B.tracks.map(t => t.id)].filter(id => lineOf(A, id).length || lineOf(B, id).length); if (!ids.length || f === 'other') return new Set(ids.filter(id => !alike(lineOf(A, id), lineOf(B, id))));
-  return new Set(ids.filter(id => { const a = lineOf(A, id), b = lineOf(B, id); return !alikeUpTo(b, f ? woven(f.now.map(e => ({ l: e.kind === 'new' ? b : a, from: (e.kind === 'new' ? e.b : e.a) * B.bar, len: e.len * B.bar, to: e.b * B.bar }))) : a, B.length); }));
+  const ids = [MIX, ...B.tracks.map(t => t.id)].filter(id => KINDS.some(k => lineOf(A, id, k).length || lineOf(B, id, k).length)); if (!ids.length || f === 'other') return new Set(ids.filter(id => KINDS.some(k => !alike(lineOf(A, id, k), lineOf(B, id, k)))));
+  return new Set(ids.filter(id => KINDS.some(k => { const a = lineOf(A, id, k), b = lineOf(B, id, k); if (!a.length && !b.length) return false; return !alikeUpTo(b, f ? woven(f.now.map(e => ({ l: e.kind === 'new' ? b : a, from: (e.kind === 'new' ? e.b : e.a) * B.bar, len: e.len * B.bar, to: e.b * B.bar }))) : a, B.length); })));
 }
 const plans = new WeakMap();
 function plan(A, B, edges = []) {
   if (edges.length) return make(A, B, edges); let m = plans.get(A); if (!m) plans.set(A, m = new WeakMap()); if (!m.has(B)) m.set(B, make(A, B, edges)); return m.get(B);
 }
-function make(A, B, edges) {
-  const list = [], X = index(A), Y = index(B), f = M.same(A, B) && alike(A.sections, B.sections) ? null : frame(A, B); if (f === 'other') return whole(A, B, 'The song is put together differently');
+// recordings last longer in beats at a faster tempo and loops run at another speed: compared at one tempo, only real differences are left
+function make(before, B, edges) {
+  const A = before.bpm === B.bpm ? before : M.setSong(before, { bpm: B.bpm });
+  const list = [], X = index(A), Y = index(B), f = M.same(A, B) && alike(A.sections, B.sections) ? null : frame(A, B); if (f === 'other') return whole(before, B, 'The song is put together differently');
   const bent = curved(A, B, f), bar = B.bar, row = f && withGone(f), at = f && placed(row, bar), la = lay(A, f, 'a', at), lb = lay(B, f, 'b', at), add = h => { let id = h.id, k = 2; while (list.some(o => o.id === id)) id = `${h.id}.${k++}`; h.id = id; list.push(h); return h; };
   const now = ([x, y]) => { if (!f) return [x, y]; const e = row.findLast(k => at.get(k) <= x + EPS) || row[0], next = row.slice(row.indexOf(e)).find(k => k.b !== undefined), t = e.b !== undefined ? e.b * bar + x - at.get(e) : next.b * bar; return [round(t), round(t + y - x)]; };
   const names = sectionsOf(B), place = l => { const s = l.length < 4 && l.map(([x, y]) => names.find(k => Math.abs(k.s.t - x) < EPS && Math.abs(k.s.t + k.s.len - y) < EPS)?.s.name); if (s && s.every(Boolean)) return listed(s); if (l.length > 5) return `${l.length} places from bar ${Math.floor(l[0][0] / bar + EPS) + 1}`; const w = l.map(([x, y]) => { const m = Math.floor(x / bar + EPS) + 1, n = Math.max(Math.round(y / bar), m); return m === n ? `${m}` : `${m}–${n}`; }); return `${w.length > 1 || w[0].includes('–') ? 'bars' : 'bar'} ${listed(w)}`; };
 
-  const song = (kind, text) => add({ id: kind, kind, text }); if (A.bpm !== B.bpm) song('tempo', `Tempo ${A.bpm} to ${B.bpm} BPM`);
+  const song = (kind, text) => add({ id: kind, kind, text }); if (before.bpm !== B.bpm) song('tempo', `Tempo ${before.bpm} to ${B.bpm} BPM`);
   let d = 0; const shared = B.tracks.filter(t => t.kind === 'notes' && X.tracks.get(t.id)?.kind === 'notes'), diff = t => (t.tr || 0) - (X.tracks.get(t.id).tr || 0); if (A.key !== B.key) { const n = (parseKey(B.key).tonic - parseKey(A.key).tonic + 12) % 12, by = new Map(); for (const t of shared) { const k = diff(t); if (k && ((k % 12) + 12) % 12 === n) by.set(k, (by.get(k) || 0) + 1); } d = [...by].sort((x, y) => y[1] - x[1])[0]?.[0] || 0; song('key', d ? `Key ${A.key} to ${B.key}, ${M.step(d)}` : `Key ${A.key} to ${B.key}`); }
-  const mix = [...new Set([...Object.keys(A.mix || {}), ...Object.keys(B.mix || {})])].filter(k => k === 'lines' ? bent.has(MIX) : !alike(A.mix?.[k], B.mix?.[k])); for (const k of mix) add({ id: `mix:${k}`, kind: 'mix', key: k, text: `The whole mix: ${k === 'vol' ? vol(A.mix?.vol, B.mix?.vol) : k === 'strip' ? 'tone changed' : k === 'rack' ? 'effects changed' : k === 'lines' ? 'volume curve changed' : 'changed'}` });
+  const mix = [...new Set([...Object.keys(A.mix || {}), ...Object.keys(B.mix || {})])].filter(k => k === 'lines' ? bent.has(MIX) : !alike(A.mix?.[k], B.mix?.[k])); for (const k of mix) add({ id: `mix:${k}`, kind: 'mix', key: k, text: `The whole mix: ${k === 'vol' ? vol(A.mix?.vol, B.mix?.vol) : k === 'strip' ? 'tone changed' : k === 'rack' ? 'effects changed' : k === 'lines' ? `${drawn(A.mix?.lines, B.mix?.lines)} changed` : k === 'room' ? 'another shared reverb' : 'changed'}` });
   if (!alike(A.master, B.master)) song('master', 'The effects over the whole song'); if (!alike(noted(A), noted(B))) song('brain', 'What is noted about the song'); const more = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter(k => !SONG.has(k) && !alike(A[k], B[k])); if (more.length) song('song', more.length === 1 && more[0] === 'title' ? `The song is called ${B.title}` : 'Details of the song');
   const both = Object.keys(B.samples).filter(k => A.samples[k] && !alike(A.samples[k], B.samples[k])); if (both.length) song('samples', 'Recordings are cut differently');
 
@@ -183,7 +186,7 @@ function make(A, B, edges) {
   }
   if ((A.swing || 0) !== (B.swing || 0) && !list.some(h => h.kind === 'notes')) song('swing', `Swing ${Math.round((A.swing || 0) * 100)} to ${Math.round((B.swing || 0) * 100)} %`);
   const kept = B.tracks.filter(t => X.tracks.has(t.id)).map(t => t.id), first = A.tracks.filter(t => Y.tracks.has(t.id)).map(t => t.id); if (!alike(kept, first)) song('order', 'The instruments stand in another order');
-  if (!list.length && !M.same(A, B)) return whole(A, B, 'Small details'); return { list, build: off => build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb, oldS, newS, home, swept, d }) };
+  if (!list.length && !M.same(A, B)) return whole(before, B, 'Small details'); return { list, build: off => { const p = build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb, oldS, newS, home, swept, d }); return off.has('tempo') ? M.setSong(p, { bpm: before.bpm }) : p; } };
 }
 function withGone(f) { const out = f.now.filter(e => e !== f.tail); for (const e of f.was) if (e.kind === 'gone') { const k = f.was.indexOf(e), before = f.was[k - 1]; out.splice(before ? out.indexOf(before) + 1 : 0, 0, e); } return [...out, f.tail]; }
 const whole = (A, B, text) => ({ list: [{ id: 'all', kind: 'all', text }], build: off => off.has('all') ? A : B });
@@ -194,7 +197,7 @@ function build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb,
   for (const { o, n, h, a, b, same, parts, tied, set, d } of tracks.values()) {
     if (h) { const s = on(h) ? n && 'b' : o && 'a'; if (s) { S.push({ t: s === 'b' ? n : o, from: s, n: s === 'b' ? n : null, o: s === 'a' ? o : null }); for (const x of s === 'b' ? b : a) use(x, s); } continue; }
     for (const x of same) use(x, 'b'); for (const x of tied || []) use(x, x.from); for (const p of parts) { const s = on(p.h) ? 'b' : 'a'; for (const x of p[s]) use(x, s); }
-    const src = k => set.has(k) && !on(set.get(k)) ? o : n, t = { ...n }, put = (k, v) => { if (v === undefined) delete t[k]; else t[k] = v; }; for (const k of ['name', 'vol', 'pan', 'mute', 'solo', 'duck', 'rack', 'lines']) put(k, src(k)[k]);
+    const src = k => set.has(k) && !on(set.get(k)) ? o : n, t = { ...n }, put = (k, v) => { if (v === undefined) delete t[k]; else t[k] = v; }; for (const k of ['name', 'vol', 'pan', 'mute', 'solo', 'duck', 'rack', 'lines', 'send']) put(k, src(k)[k]);
     for (const k of new Set([...Object.keys(o), ...Object.keys(n)])) if (!KNOWN.has(k) || KIND[k] === 'look') put(k, src('look')[k]);
     const step = (o.tr || 0) + (d && has('key') ? d : 0) + (on(set.get('tr')) ? (n.tr || 0) - (o.tr || 0) - d : 0); if (step !== (n.tr || 0)) put('tr', step ? M.shift(0, step) : o.tr === undefined ? undefined : 0);
     const strip = { ...pick(src('tone').strip, TONE), ...pick(src('comp').strip, ['comp']), ...pick(src('drive').strip, ['drive']) }; if (o.strip || n.strip) put('strip', Object.keys(strip).length ? alike(strip, n.strip) ? n.strip : strip : undefined);
@@ -222,7 +225,7 @@ function build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb,
     all.sort((x, y) => x.t - y.t || x.only - y.only); const end = to.get(f.tail); sections = all.flatMap((k, i) => { const next = all[i + 1]?.t ?? end, like = [newNext, oldNext].map(m => m.get(k.key)).filter(x => x && x.next === all[i + 1]?.key), own = like.find(x => Math.abs(x.gap - next + k.t) < EPS), len = round(own ? own.len : next - k.t);   // up to the next one, unless the songs themselves have it otherwise
       return len > EPS ? [{ ...k.s, len }] : []; }); if (!sections.length) sections = [{ ...(sa[0].s), t: 0, len: Math.max(end, bar) }];
   }
-  const p = { ...B, tracks: seq.map(id => own.get(id)), patterns, clips: inOrder(out), sections, scale: { ...A.scale, ...B.scale } }, song = from; p.bpm = song('tempo', A.bpm, B.bpm); p.key = song('key', A.key, B.key); p.master = song('master', A.master, B.master);
+  const p = { ...B, tracks: seq.map(id => own.get(id)), patterns, clips: inOrder(out), sections, scale: { ...A.scale, ...B.scale } }, song = from; p.key = song('key', A.key, B.key); p.master = song('master', A.master, B.master);
   const field = (k, v) => { if (v === undefined) delete p[k]; else p[k] = v; }; field('brain', song('brain', A.brain, B.brain));
   // the notes themselves were moved, this number only says by how much: it goes with them
   const swings = list.some(h => h.id === 'swing') ? has('swing') : list.some(h => h.kind === 'notes' && on(h)); field('swing', (swings ? B : A).swing); if (!has('song')) for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (!SONG.has(k)) field(k, A[k]);
@@ -234,9 +237,9 @@ function build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb,
     const own = S.find(k => k.t.id === lane), tr = tracks.get(lane); if (lane && !own) continue; const s = tr?.h ? own.from : on(l.h) ? 'b' : 'a', list = tr?.h ? l[s] : [...l[s].filter(o => !o.tied), ...l.a.filter(o => o.tied), ...l.b.filter(o => o.tied)];
     for (const { x, e } of list) { if (e && !to.has(e)) continue; let id = x.id, k = 2; while (used.has(id)) id = longId(`${x.id}~m${k++}`); used.add(id); times.push({ ...x, id, t: e ? Math.max(round(x.t - at.get(e) + to.get(e)), 0) : x.t }); }
   } field('times', times.length ? T.grown(times) : undefined);
-  if (off.size && f) { let q = p; for (const id of [MIX, ...p.tracks.map(t => t.id)]) {
-    const a = lineOf(A, id), b = lineOf(B, id), h = tracks.get(id)?.h, new_ = id === MIX ? has('mix:lines') : h ? on(h) : on(tracks.get(id)?.set?.get('lines')); if (!a.length && !b.length) continue;
-    const l = woven(els.map(e => { const after = e.a === undefined || (e.b !== undefined && new_); return { l: after ? b : a, from: (after ? e.b : e.a) * bar, len: e.len * bar, to: to.get(e) }; })); q = setLine(q, id, [a, b].find(o => alikeUpTo(l, o, q.length)) || l);
+  if (off.size && f) { let q = p; for (const id of [MIX, ...p.tracks.map(t => t.id)]) for (const kind of KINDS) {
+    const a = lineOf(A, id, kind), b = lineOf(B, id, kind), h = tracks.get(id)?.h, new_ = id === MIX ? has('mix:lines') : h ? on(h) : on(tracks.get(id)?.set?.get('lines')); if (!a.length && !b.length) continue;
+    const l = woven(els.map(e => { const after = e.a === undefined || (e.b !== undefined && new_); return { l: after ? b : a, from: (after ? e.b : e.a) * bar, len: e.len * bar, to: to.get(e) }; })); q = setLine(q, id, [a, b].find(o => alikeUpTo(l, o, q.length)) || l, kind);
   } return M.heal(q); }
   return M.heal(p);
 }
@@ -246,7 +249,12 @@ export function mixed(before, after, off) {
   const { list, build: make_ } = plan(before, after), o = new Set([...off].filter(id => list.some(h => h.id === id))); return !o.size ? after : o.size === list.length ? before : make_(o);
 }
 export const assembled = (before, after, off) => plan(before, after).build(new Set(off));
-function carry(into, is, like) {
+// a loop that the change left alone, but the person has edited since: what comes back plays it as it is now
+function current(into, is, like) {
+  const X = index(is).pats, Y = index(like).pats, now = new Map(into.patterns.filter(p => { const a = X.get(p.id), b = Y.get(p.id); return a && b && a !== p && a.track === p.track && a.len === p.len && alike(a, b) && !alike(a, p); }).map(p => [p.id, p])); return now.size ? [is, like].map(q => ({ ...q, patterns: q.patterns.map(p => now.get(p.id) || p) })) : [is, like];
+}
+function carry(into, was_, will) {
+  const [is, like] = current(into, was_, will);
   const own = plan(is, like).list.map(h => ({ h, spots: h.places || [], found: false })), p = plan(into, like, own.flatMap(o => o.spots.flat()));
   const fits = (k, { h, spots }) => k.kind === h.kind && (h.kind === 'notes' ? (h.tracks || [h.track]).some(t => (k.tracks || [k.track]).includes(t)) && k.places.some(([a, b]) => spots.some(([c, d]) => a < d - EPS && c < b - EPS)) : h.sort ? k.sort === h.sort && k.about === h.about : k.id === h.id);
   const off = p.list.filter(k => { let any = false; for (const o of own) if (fits(k, o)) any = o.found = true; return !any; }); return { project: off.length === p.list.length ? into : p.build(new Set(off.map(k => k.id))), of: own.length, missed: own.filter(o => !o.found).length };

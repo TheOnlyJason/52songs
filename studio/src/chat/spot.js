@@ -35,13 +35,13 @@ export class Spot {
   }
   run(words) {
     words = words.trim(); if (!words) return; const { app } = this, chat = this.chat(), about = this.about; this.last = null; const done = atOnce(app, words, this.meant); if (!done) return this.ask(words); hush(); this.last = { changed: done.changed, words }; chat?.record(words, done);
-    this.field.value = ''; const say = el('span', '', done.said); this.said.replaceChildren(say); this.said.hidden = false; const { changed } = done, twice = e => e.detail > 1, back = () => { this.last = null; if (changed) { app.back('undo'); this.about = about; this.label(); } };   // a double click on a wish must not press what comes up under it
+    this.field.value = ''; const say = el('span', '', done.said); this.said.replaceChildren(say); done.later?.then(text => { if (this.box && say.isConnected) { say.textContent = text; this.place(); if (app.takes?.open && !this.field.value) this.field.blur(); } if (text) announce(text); }); this.said.hidden = false; const { changed } = done, twice = e => e.detail > 1, back = () => { this.last = null; if (changed) { app.back('undo'); this.about = about; this.label(); } };   // a double click on a wish must not press what comes up under it
     if (changed) this.said.append(button('Undo', e => { if (twice(e)) return; back(); this.told('Undone'); }));
     if (chat && !chat.dead) this.said.append(button('Ask Claude instead', e => { if (twice(e)) return; if (chat.busy) { app.say('Claude is still working on your last wish.'); return; } back(); this.ask(words); })); announce(done.said); this.place(); this.field.focus({ preventScroll: true });
   }
   told(text) { this.said.replaceChildren(el('span', '', text)); announce(text); this.field.focus({ preventScroll: true }); }
   ask(words) {
-    const chat = this.chat(); if (!chat || chat.dead) { this.said.hidden = false; this.told('That is not one of the simple wishes, and Claude cannot be asked here. Try one of these:'); this.place(); return; }
+    const chat = this.chat(); if (!chat || chat.dead) { this.said.hidden = false; this.told('That is not one of the simple wishes, and Claude cannot be asked here. Try one of these, or "make the chords fit my voice":'); this.place(); return; }
     if (chat.busy) { this.said.hidden = false; this.told('Claude is still working on your last wish.'); return; } const about = this.place_(); this.close(false); chat.point(about); chat.send(words, false, true);
   }
   close(focus = true) { if (!this.box) return; removeEventListener('pointerdown', this.outside, true); this.box.remove(); this.box = null; if (focus && this.back?.isConnected) this.back.focus({ preventScroll: true }); }

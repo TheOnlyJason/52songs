@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { plain } from '../../src/sounds/plain.js';
 import * as M from '../../src/model.js';
 import { compile } from '../../src/compile.js';
 import * as S from '../../src/sounds/index.js';
@@ -24,4 +25,12 @@ test('a hit, an instrument in tune, a loop at the tempo of the song; found and p
 });
 test('a loop cut into its hits plays them where they were, at the tempo of the song', () => {
   const a = about('zz.wav', groove(100)), s = soundOf(a), [p, id] = cut(one, s, a.starts, a.seconds, a.beats, 16); M.checked(p); const t = M.index(p).tracks.get(id); assert.equal(t.rows.length, a.starts.length); const at = compile(p).notes.filter(n => n.track === id).map(n => n.t - 16); a.starts.forEach((x, i) => assert.ok(Math.abs(at[i] - x * 100 / 60) < 0.01, `${at[i]} ${x}`)); assert.ok(t.voices.every(v => v.layers[0].a.finish > v.layers[0].a.start && !v.layers[0].a.rate));
+});
+
+test('a held note of an own sound lasts as long as it is written, at every tempo, also after a change of tempo and in the script', () => {
+  const b = soundOf({ ...about('growl bass.wav', bass), level: 1 }); keep(b);
+  for (const from of [52, 120, 168]) for (const to of [60, 90, 168]) { let p = M.emptySong({ bpm: from }), id, pat; [p, id] = S.put(p, null, b.id); [p, pat] = M.addPattern(p, id, 8, 'a'); p = M.addClip(M.setNotes(p, pat, [[0, 0.5], [1, 1], [3, 2]].map(([at, l], i) => ({ t: at, n: 45, l, i }))), pat, 0)[0]; p = M.setSong(p, { bpm: to });
+    for (const n of compile(p).notes) { const { attack, sustain, release } = n.layers[0].a, secs = n.note.l * 60 / to; assert.ok(Math.abs(attack + sustain + release - secs) < 0.002, `${from} to ${to}: ${n.note.l} beats last ${attack + sustain + release}, not ${secs}`); }
+    if (from === to) for (const n of compile(plain(p)).notes) { const { attack = 0, sustain, release } = n.layers[0].a, secs = n.note.l * 60 / to; assert.ok(Math.abs(attack + sustain + release - secs) < 0.02, `script: ${attack + sustain + release}, not ${secs}`); } }
+  keep(b.id);
 });

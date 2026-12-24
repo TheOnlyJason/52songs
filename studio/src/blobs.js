@@ -12,6 +12,7 @@ let base; const pages = () => base ||= Promise.resolve(window.claude?.use?.('db'
 const nameOf = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).slice(0, 10)].map(x => x.toString(16).padStart(2, '0')).join('');
 
 export const blobs = {
+  named: async bytes => `own:${await nameOf(bytes)}`,
   /** bytes: ArrayBuffer of a file every browser reads (WAV or FLAC). about: {name, seconds, rate, channels, ...}. Resolves with its name, 'own:<id>'; the same bytes get the same name */
   async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
     await this.lay(id, bytes, { ...all, ...(spare ? { draft, week } : {}), at: was?.at || Date.now() }); return `own:${id}`; },

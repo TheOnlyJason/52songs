@@ -53,3 +53,19 @@ test('a change after the computer stood still for a moment: held notes go on', a
 test('effects of the whole mix that are exchanged fade before they go', () => {
   const s = new Session(one), faded = new Set(); s.open(trackLevels(one)); for (let k = 0; k < 8; k++) { const v = { ...one, mix: { rack: [{ i: 1, fx: 'gverb', a: { room: 10 + k } }] } }, ends = new Set(s.old.flatMap(o => o.strips.map(c => c.strip))); s.turn(v, trackLevels(v), 1 + k * 0.3); for (const x of s.sweep(1.15 + k * 0.3)) if (x[0] === '/n_set' && x.at(-2) === 'amp' && !x.at(-1)) faded.add(x[1]); else if (x[0] === '/n_free' && ends.has(x[1])) assert.ok(faded.has(x[1]), 'cut'); } assert.ok(faded.size > 2);
 });
+
+test('a change during the count-in: the song still begins when the clicks are through', async () => {
+  const { p, e, log, end } = setup(tone([], beep(1, 0.1, 'x'), { t: 0, n: 60, l: 1, i: 0 })); await p.play(0, { wait: 0.9 }); const { t0 } = p.runs[0], notes = () => log.filter(l => l.x[0] === '/s_new' && /beep/.test(l.x[1])).map(l => l.at); await wait(80);
+  p.update(M.setNotes(p.project, 'a', [{ t: 0, n: 62, l: 1, i: 0 }])); await wait(200); assert.ok(Math.abs(p.runs.at(-1).t0 - t0) < 1e-6, 'the same first beat'); assert.ok(e.now() < t0); assert.equal(p.position, 0); await wait(900); assert.ok(notes().length && notes().every(t => t > t0 - 1e-3), 'nothing sounds before it'); await end();
+});
+test('a pause while the song is still loading: it does not begin later on', async () => {
+  const { p, e, end } = setup(one); e.missing.add('fx_krush'); p.project = krush(one); const on = p.play(0).catch(() => {}); await wait(40); p.pause(); await on; await wait(400); assert.ok(!p.playing); await end();
+});
+test('the volume slider tells pads and clicks', () => { const p = new Player(), heard = []; p.on(w => heard.push([w, p.volume])); p.setVolume(0.2); assert.deepEqual(heard, [['volume', 0.2]]); });
+test('a loop that plays alone, entered in the middle of a note: the note is where it belongs', async () => {
+  const { compile } = await import('../../src/compile.js'), c = one.clips.find(k => k.t >= 32 && M.trackOf(one, k.id).kind === 'notes' && M.patternOf(one, k.id).notes.some(n => n.l >= 2)), n = M.patternOf(one, c.id).notes.find(k => k.l >= 2), r = compile(one, { pattern: c.p, clip: c, from: n.t + 0.5, chase: true }), l = r.notes.filter(k => k.was); assert.ok(l.length); for (const k of l) assert.ok(k.was.t <= k.t + 1e-6 && k.was.t > k.t - 40, `${k.was.t} ${k.t}`);
+});
+test('the end of a time effect takes the place of a piece that is due in the same moment', () => {
+  const s = Object.create(Session.prototype); s.tapes = new Map([['x', { id: 7, memory: 1, slot: 'b', origin: 0, until: -1e9, text: null, at: -1, when: -1e9 }]]); const piece = (at, first) => ({ lane: 'x', text: 'half', t: at, at, first, set: { rate: 0.5 } }), of = m => m.map(o => /^([ab])_when$/.exec(o.find(k => /^[ab]_when$/.test(k)))[1]);
+  of(s.tape(piece(0, true), 1, 1)); const [second] = of(s.tape(piece(2), 1, 3)), [over] = of(s.tape({ lane: 'x', text: 'half', t: 0, at: 1e9, last: true, set: {} }, 0, s.tapes.get('x').origin + s.tapes.get('x').when)); assert.equal(over, second);
+});

@@ -51,7 +51,7 @@ class Chat {
     this.go = button('Send', null, 'main'); this.go.type = 'submit'; this.halt = button('Stop', () => this.stop()); this.halt.hidden = true; const row = el('div', 'row'); this.clearer = button('New conversation', () => { this.log = []; this.keep(); store.back(this.week, null); this.draw(); this.field.focus(); }, 'plain'); this.mic = button('', () => this.speak(), 'ic'); this.mic.innerHTML = MIC; this.mic.title = 'Speak instead of typing'; this.mic.setAttribute('aria-label', this.mic.title); this.mic.setAttribute('aria-pressed', 'false'); this.mic.hidden = !this.ear; this.heard = el('p', 'heard dim'); this.heard.hidden = true;
     row.append(this.clearer, el('span', 'gap'), this.mic, this.halt, this.go);
     form.append(this.what, this.field, this.heard, row); form.onsubmit = e => { e.preventDefault(); this.send(this.field.value, true); }; const coarse = matchMedia('(pointer: coarse)');
-    this.field.onfocus = hush; this.field.oninput = () => this.grow(); this.field.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !coarse.matches) { e.preventDefault(); form.requestSubmit(); } };
+    this.field.onfocus = hush; this.field.oninput = () => this.grow(); this.field.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && this.app.takes?.open) { e.preventDefault(); e.stopPropagation(); this.app.takes.keep(); return; } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !coarse.matches) { e.preventDefault(); form.requestSubmit(); } };
     host.append(this.list, form); this.draw(); return { shown: () => { this.chip(); this.tick = setInterval(() => { if (this.app.player.playing) this.chip(); }, 500); this.follow(this.log.at(-1), true); }, hidden: () => { clearInterval(this.tick); this.deafen(); } };
   }
   listenWith(d) {
@@ -132,10 +132,12 @@ class Chat {
     if (!l) { m.left = true; m.text = ''; m.next = []; m.trouble = `The song was changed while Claude was working, so “${[...turn.versions.values()][0].title}” no longer fitted and was left out. Send your words again if you still want it.`; return; } if (!l.length) return;
     const [v] = l, before = app.model.project, { brain } = before, versions = l.map(x => ({ title: x.title, project: brain === x.project.brain ? x.project : { ...x.project, brain } })), grids = [...new Set([before, ...versions.map(x => x.project)].map(grid))];
     const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The song is like that already, so nothing was changed.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
-    m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
+    m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); this.free(); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
   }
   /** a correction takes the place of the change it corrects */
   back(before) { const { app } = this, open = app.takes?.open; if (open && this.log.some(x => x.change?.take === open.id)) app.takes.settle('back', { quiet: true }); else if (app.model.past.at(-1)?.project === before) app.back('undo'); if (app.model.project !== before) app.edit('without the last change', () => before, { quiet: true }); }
+  // While the cursor is in the field, B, Space and Ctrl Enter would be typed or sent instead of comparing, playing and keeping the change that has just arrived.
+  free() { if (this.field && !this.field.value && document.activeElement === this.field) this.field.blur(); }
   hold(m) { const { before, after } = m.change; store.back(this.week, { at: m.at, before, after }); }
   /** a simple wish: the page does it itself, and nothing is asked */
   atOnce(words, typed) {
@@ -143,7 +145,7 @@ class Chat {
   }
   /** what the page did itself is part of the conversation, also when it was said in the field at the selection */
   record(words, done) {
-    const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}) };
+    const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}) }; done.later?.then(text => { if (!text || !this.log.includes(m)) return; m.text = text; this.keep(); this.draw(); if (this.host) this.follow(m, true); });
     this.log.push({ who: 'you', text: words, at: Date.now() - 1 }, m); this.keep(); this.draw(); if (this.host) this.follow(m, true);
   }
   working(on) { if (!this.host) return; if (!on && !this.ear?.active()) this.heard.hidden = true; this.halt.hidden = !on; this.go.hidden = on; this.host.classList.toggle('busy', on); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }

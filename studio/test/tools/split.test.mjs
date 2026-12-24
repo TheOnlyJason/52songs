@@ -1,5 +1,5 @@
 import { line, sing } from './singer.js'; import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { FFT } from '../../src/split/core.js'; import { find } from '../../src/split/find.js'; import { RANGES, follow, notes } from '../../src/split/notes.js'; import { hits } from '../../src/split/beats.js'; import { listen } from '../../src/split/listen.js'; import { onGrid as straight } from '../../src/split/to-notes.js'; import { sectionsOf } from '../../src/split/sections.js'; import { parseKey } from '../../src/theory.js'; import { noted, onGrid, placed, recorded, remix } from '../../src/split/place.js'; import { addAudio, checked, index, setClips } from '../../src/model.js';
+import { FFT } from '../../src/split/core.js'; import { find } from '../../src/split/find.js'; import { RANGES, follow, notes } from '../../src/split/notes.js'; import { hits } from '../../src/split/beats.js'; import { listen } from '../../src/split/listen.js'; import { onGrid as straight } from '../../src/split/to-notes.js'; import { sectionsOf } from '../../src/split/sections.js'; import { parseKey } from '../../src/theory.js'; import { noted, onGrid, placed, recorded, remix, skipFor } from '../../src/split/place.js'; import { addAudio, checked, index, setClips, setTrack } from '../../src/model.js';
 const RATE = 44100, project = () => JSON.parse(fs.readFileSync(new URL('../../songs/w01.json', import.meta.url), 'utf8'));
 
 function made({ bpm, bars, per = 4, lead = 0, chords }) {
@@ -60,4 +60,15 @@ test('groups of three are 6/8; the remix takes the meter over', () => {
 });
 test('a voice that sings unevenly: every note once, high and low', () => {
   for (const low of [45, 57, 69, 74]) { const want = line(low, 12, 5), { x } = sing(want, { seed: 5 }), r = listen(x, null, RATE); assert.equal(r.kind, 'tune'); const right = want.filter(w => r.notes.some(o => Math.abs(o.at - w.t) < 0.1 && o.n === Math.round(w.n + w.off / 100))).length; assert.ok(right >= 11 && r.notes.length <= 13, `${low}: ${right} right of ${r.notes.length}`); }
+});
+test('a block late in a long recording: its own stretch is split, and the song can always be opened', () => {
+  const src = `own:${'e'.repeat(32)}`, parts = [{ part: 'backing', src: `own:${'f'.repeat(32)}` }], k = project().bpm / 60; let [p, , id] = addAudio(project(), { src, dur: 900, name: 'Rehearsal', t: 0 }); p = setClips(p, id, { off: 480 * k, len: 60 * k }); const block = index(p).clips.get(id);
+  const skip = skipFor(p, block, 420); assert.ok(Math.abs(skip - 480) < 1e-3); const [q, [made]] = placed(p, { parts, dur: 420, title: 'x', under: id, skip }), c = index(q).clips.get(made); assert.ok(Math.abs(c.off || 0) < 0.01); assert.ok(Math.abs(c.len - block.len) < 0.01); assert.ok(checked(q));
+  const [same, none] = placed(p, { parts, dur: 420, title: 'x', under: id }); assert.equal(same, p); assert.deepEqual(none, []); assert.equal(placed(setClips(p, id, { off: 470 * k }), { parts, dur: 420, title: 'x', under: id, skip })[1].length, 0);
+  const long = setClips(p, id, { off: 0, len: 600 * k }); assert.equal(skipFor(long, index(long).clips.get(id), 420), 0); const [r, [part]] = placed(long, { parts, dur: 420, title: 'x', under: id }), rest = checked(r).clips.filter(x => x.p === index(r).clips.get(id).p); assert.ok(Math.abs(index(r).clips.get(part).len - 420 * k) < 0.01); assert.deepEqual(rest.map(x => [Boolean(x.mute), Math.round(x.len / k)]), [[true, 420], [false, 180]]);
+});
+test('parts sound as loud as the recording they replace, with its fades and channel', () => {
+  const src = `own:${'e'.repeat(32)}`, parts = ['drums', 'bass'].map((part, i) => ({ part, src: `own:${'ab'[i].repeat(32)}` }));
+  for (const amp of [0.4, 1, 5]) { let [p, track, id] = addAudio(project(), { src, dur: 20, name: 'Take', t: 8, amp }); p = setClips(setTrack(p, track, { vol: 0.5, pan: -0.3, strip: { hp: 90 } }), id, { g: 0.8, fi: 2, fo: 1 }); const [q, ids, rows] = placed(p, { parts, dur: 20, title: 'Take', scale: 0.7, under: id }), i = index(q); assert.ok(checked(q));
+    for (const x of ids) { const c = i.clips.get(x), layer = i.tracks.get(i.pats.get(c.p).track).voices[0].layers[0]; assert.ok(Math.abs(layer.amp * c.g * 0.7 / (1.4142 * amp * 0.8) - 1) < 1e-3); assert.deepEqual([c.fi, c.fo], [2, 1]); assert.ok(!c.mute); } for (const x of rows) { const { vol, pan, strip } = i.tracks.get(x); assert.deepEqual({ vol, pan, strip }, { vol: 0.5, pan: -0.3, strip: { hp: 90 } }); } }
 });

@@ -33,7 +33,7 @@ const still = ({ dn, ...a }) => Object.fromEntries(Object.entries(a).filter(([k]
 
 /** when an instrument makes room for another one (track.duck): the times of the other one's hits. A muted one makes nobody duck */
 function dips(project, notes, from) {
-  const out = []; for (const t of project.tracks) { if (!t.duck) continue; const by = project.tracks.find(k => k.id === t.duck.by); if (!by || by.mute) continue; let last = -1; for (const n of notes) if (n.track === by.id && n.t >= from - EPS && (t.duck.row === undefined || by.voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id }); last = n.t; } } return out;
+  const out = []; for (const t of project.tracks) { if (!t.duck) continue; const names = new Set([t.duck.by, ...t.duck.also || []]), by = new Map(project.tracks.filter(k => names.has(k.id) && !k.mute).map(k => [k.id, k])); if (!by.size) continue; let last = -1; for (const n of notes) if (by.has(n.track) && n.t >= from - EPS && (t.duck.row === undefined || by.get(n.track).voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id }); last = n.t; } } return out;
 }
 
 /** Arguments of one synth, sample or effect in engine units: tempo-scaled ones from beats to seconds. */
@@ -64,12 +64,14 @@ export function lateness(project, voice, la, pitch) {
 }
 
 /** The engine synths behind one note: [{def, buf?, a, ctl: [{dt, a}], dt}], times in seconds, `end` = seconds until silent. */
+/** Sonic Pi's sample players count in seconds, notes in beats: a held sample lasts as long as its note at every tempo */
+function heldSample(a, secs) { const attack = a.attack || 0, release = a.release || 0; return { ...a, sustain: M4(Math.max(secs - attack - Math.min(release, 0.05), 0)), ...(secs < attack + 0.05 ? { release: M4(Math.max(Math.min(release, secs - attack), 0.01)) } : {}) }; }
 export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   const spb = 60 / project.bpm, voice = track.voices[note.x || 0], pitch = note.n + shift, out = [];
   let end = 0;
   for (const la of voice.layers) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
-    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
+    const a = engineArgs(sample && la.m === 's' && !project.scale[key]?.includes('sustain') ? heldSample(la.a, note.l * spb) : layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;
     if (zone) { delete a.key; delete a.hit; Object.assign(a, zone.a, { note: pitch + (la.dn || 0) }); a.amp *= zone.gain; } else if (sample) {
       const rate = (la.a.rate ?? 1) * 2 ** ((pitch - 60) / 12);
@@ -179,7 +181,7 @@ export function compile(project, opts = {}) {
   const moving = [...project.tracks.flatMap(t => t.rack || []), ...(project.mix?.rack || [])].some(u => !u.off && /^studio_(pulse|sweep)$/.test(u.fx)), until = Math.min(to, notes.reduce((m, n) => Math.max(m, n.end), from)), sync = [];   // effects that move with the song hear of every bar
   if (moving) for (let b = from; b <= until; b = (Math.floor(b / project.bar + EPS) + 1) * project.bar) sync.push({ t: b - base, beat: b });
   const lines = opts.pattern || opts.level === false ? [] : bends(project, from, to);
-  if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
+  if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; if (n.was) n.was.t -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
   return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}), ...(lines.length ? { lines } : {}) };
 }
 

@@ -1,15 +1,20 @@
 import * as M from '../model.js';
 import { barBeat } from '../theory.js';
 import { el } from './dom.js';
+import { blobs } from '../blobs.js';
+import { behind } from './judge.js';
 import { STEPS, onWave, waveOf } from './waves.js';
 
-export function lanes(host, app, { sampleOf }) {
-  const list = el('div', { className: 'lanes', role: 'group', ariaLabel: 'Takes' }), title = el('h3', { textContent: 'Takes' }), note = el('p', { className: 'quiet', textContent: 'Click a take to hear it in the song. Pull over a stretch of a take, and only that stretch comes from it. While the part repeats, you hear the change at once.' }), box = el('section', { hidden: true }, title, note, list); let g = null, id = null, views = [], raf = 0, pull = null; host.append(box);
+export function lanes(host, app, { sampleOf, rec }) {
+  const list = el('div', { className: 'lanes', role: 'group', ariaLabel: 'Takes' }), title = el('h3', { textContent: 'Takes' }), note = el('p', { className: 'quiet', textContent: 'Click a take to hear it in the song. Pull over a stretch of a take, and only that stretch comes from it. While the part repeats, you hear the change at once. "off" marks a take that is less in tune than the others.' }), box = el('section', { hidden: true }, title, note, list); let g = null, id = null, views = [], raf = 0, pull = null; host.append(box);
   const clip = () => { const c = app.index?.clips.get(app.state.clip); return c?.tk?.at.length > 1 ? c : null; }, name = k => `Take ${k + 1}`;
   const use = (a, b, k) => { const whole = a <= g.from && b >= g.to; if (app.edit(whole ? `use ${name(k).toLowerCase()}` : `${name(k).toLowerCase()} from bar ${barBeat(a, app.project)}`, q => M.takeFor(q, id, a, b, k))) { const t = M.takesOf(app.project, id) || M.takesOf(app.project, app.state.clip); app.announce(`${name(k)} plays ${whole ? 'everywhere' : `from bar ${barBeat(a, app.project)} to ${barBeat(b, app.project)}`}`); if (t && !app.index.clips.has(app.state.clip)) app.select([t.ids[0]], t.ids[0]); } };
+  /** a take that nobody hears cannot be compared; while the song plays or something is recorded, it goes on as it is */
+  const hear = t => { if (!app.player.playing && rec.phase === 'idle' && app.index.clips.has(id)) app.do.song.to(t, true); };
+  const warn = async src => { const l = (await blobs.about(src))?.tunes; if (!g || g.src !== src || l?.length !== views.length) return; for (const k of behind(l)) { const { b } = views[k]; if (b.childElementCount) continue; b.append(el('small', { textContent: 'off' })); b.title = b.ariaLabel = `${name(k)} everywhere. It is less in tune than others`; } };
   function fill() {
     if (host.hidden) return; const c = clip(); box.hidden = !c; if (!c) { g = null; views = []; list.replaceChildren(); return; } const next = M.takesOf(app.project, c.id), fresh = !g || next.at.length !== g.at.length || sampleOf(c.id).src !== g.src; id = c.id; g = { ...next, src: sampleOf(c.id).src }; title.textContent = `${g.at.length} takes of "${M.patternOf(app.project, id).name}"`;
-    if (fresh) { views = g.at.map((_, k) => { const cv = el('canvas', { tabIndex: 0, role: 'img' }), b = el('button', { textContent: k + 1, ariaLabel: `${name(k)} everywhere`, title: `${name(k)} everywhere`, onclick: () => use(g.from, g.to, k) }); hand(cv, k); return { cv, b, k }; }); list.replaceChildren(...views.map(v => el('div', {}, v.b, v.cv))); }
+    if (fresh) { views = g.at.map((_, k) => { const cv = el('canvas', { tabIndex: 0, role: 'img' }), b = el('button', { textContent: k + 1, ariaLabel: `${name(k)} everywhere`, title: `${name(k)} everywhere`, onclick: () => { use(g.from, g.to, k); hear(g.from); } }); hand(cv, k); return { cv, b, k }; }); list.replaceChildren(...views.map(v => el('div', {}, v.b, v.cv))); warn(g.src).catch(() => {}); }
     for (const v of views) { const on = g.ids.filter((_, i) => g.k[i] === v.k).map(i => app.index.clips.get(i)); v.b.setAttribute('aria-pressed', String(on.length === g.ids.length)); v.cv.setAttribute('aria-label', `${name(v.k)}. ${on.length === g.ids.length ? 'Plays everywhere' : on.length ? `Plays ${on.map(o => `from bar ${barBeat(o.t, app.project)} to ${barBeat(o.t + o.len, app.project)}`).join(', ')}` : 'Does not play'}. Enter: use it here; arrow keys go to the other pieces.`); }
     paint();
   }
@@ -18,9 +23,9 @@ export function lanes(host, app, { sampleOf }) {
   function hand(cv, k) {
     cv.onpointerdown = e => { if (e.button) return; pull = { k, a: beat(cv, e.clientX), x: e.clientX }; pull.b = pull.a; cv.setPointerCapture(e.pointerId); };
     cv.onpointermove = e => { if (!pull || pull.k !== k) return; pull.moved ||= Math.abs(e.clientX - pull.x) > 7; pull.b = beat(cv, e.clientX); pull.free = e.ctrlKey || e.metaKey; paint(); };
-    cv.onpointerup = () => { const p = pull; pull = null; if (!p || p.k !== k) return; if (!p.moved) { const c = piece(p.a); use(c.t, c.t + c.len, k); } else { const [a, b] = [snap(Math.min(p.a, p.b), p.free), snap(Math.max(p.a, p.b), p.free)]; if (b - a > 0.05) use(a, b, k); } paint(); };
+    cv.onpointerup = () => { const p = pull; pull = null; if (!p || p.k !== k) return; if (!p.moved) { const c = piece(p.a); use(c.t, c.t + c.len, k); hear(c.t); } else { const [a, b] = [snap(Math.min(p.a, p.b), p.free), snap(Math.max(p.a, p.b), p.free)]; if (b - a > 0.05) use(a, b, k); } paint(); };
     cv.onpointercancel = () => { pull = null; paint(); };
-    cv.onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], up = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!step && !up && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); if (up) return views[k + up]?.cv.focus(); const c = app.index.clips.get(id); if (!step) return use(c.t, c.t + c.len, k); const n = g.ids[g.ids.indexOf(id) + step]; if (n) app.select([n], n); };
+    cv.onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], up = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!step && !up && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); if (up) return views[k + up]?.cv.focus(); const c = app.index.clips.get(id); if (!step) { use(c.t, c.t + c.len, k); return hear(c.t); } const n = g.ids[g.ids.indexOf(id) + step]; if (n) app.select([n], n); };
   }
   function paint() {
     if (raf || !g) return; raf = requestAnimationFrame(() => { raf = 0; if (!g || box.hidden || host.hidden) return; const w = waveOf(g.src), spb = 60 / app.project.bpm, dpr = Math.min(devicePixelRatio || 1, 3), at = app.player.playing ? app.player.position : null, now = app.index.clips.get(id);

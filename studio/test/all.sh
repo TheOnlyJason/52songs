@@ -10,5 +10,5 @@ one() {
   n=$1; if [[ " $UI " == *" $n "* ]]; then c="node test/ui.cjs $n"; elif [ -f test/tools/$n.cjs ] && [ -f test/tools/$n.test.mjs ]; then c="bash -c 'node --test test/tools/$n.test.mjs && node test/tools/$n.cjs'"; elif [ -f test/tools/$n.cjs ]; then c="node test/tools/$n.cjs"; elif [ -f test/tools/$n.test.mjs ]; then c="node --test test/tools/$n.test.mjs"; else c="node --test test/$n.test.mjs"; fi
   s=$SECONDS; eval "timeout ${TIMEOUT:-300} $c" > $L/$n.log 2>&1; e=$?; if [ $e = 0 ]; then echo "ok   $n ($((SECONDS - s)) s)"; else echo "FAIL $n (code $e, $((SECONDS - s)) s): $(grep -m3 -E '^ *(FAIL|not ok)' $L/$n.log | tr '\n' ' ' | cut -c1-400)"; fi
 }
-export -f one; export UI L; LIST=$(printf '%s\n' $ALL | awk '!a[$0]++'); LAST=$(grep -xF -f <(printf '%s\n' $QUIET) <<< "$LIST")
+export -f one; export UI L; LIST=$(printf '%s\n' $ALL | awk '!a[$0]++' | awk -v part="${PART:-1/1}" 'BEGIN { split(part, p, "/") } NR % p[2] == p[1] % p[2]'); LAST=$(grep -xF -f <(printf '%s\n' $QUIET) <<< "$LIST")
 { grep -vxF -f <(printf '%s\n' $QUIET) <<< "$LIST" | SLACK=$([ "${JOBS:-3}" -gt 1 ] && echo 3 || echo 1) xargs -r -P "${JOBS:-3}" -I{} bash -c 'one {}'; xargs -r -I{} bash -c 'one {}' <<< "$LAST"; } | tee $L/summary.txt & wait $!; ! grep -q ^FAIL $L/summary.txt

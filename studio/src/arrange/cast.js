@@ -2,6 +2,7 @@ import { cutAt, index, lengthOf, round, rowOf, splitClips } from '../model.js';
 import { runOf } from '../compile.js';
 import { kindOf } from '../brain/facts.js';
 import { chordsOf } from '../brain/harmony.js';
+import { halves } from '../times.js';
 import { parseKey } from '../theory.js';
 import { hearKey, inside } from '../brain/keys.js';
 import { counts, unit } from '../score.js';
@@ -18,6 +19,7 @@ function kit(p, track, notes, bars) {
   return { part: own, rows: rowsOf, has: part => own.includes(part), voice };
 }
 
+export const cropped = (e, from, len) => { if (!e?.length) return []; const right = from > EPS ? halves(e, from)[1] : e; return halves(right, len)[0]; };
 const cache = new WeakMap();
 export function read(p, [from, to]) {
   const known = cache.get(p) || cache.set(p, new Map()).get(p), key = `${from} ${to}`; if (!known.has(key)) known.set(key, reading(p, from, to)); return known.get(key);
@@ -61,7 +63,7 @@ function material(p, t, from, end) {
     const pat = pats.get(c.p), off = c.off || 0, stop = c.t + c.len, inside = Math.abs((off + c.len) / pat.len - Math.round((off + c.len) / pat.len)) * pat.len > 1e-3, goes = inside && pieces.some(k => k.p === c.p && Math.abs(k.t - stop) < EPS && Math.abs(mod((k.off || 0) - off - c.len + 1e-3, pat.len) - 1e-3) < 2e-3);
     for (let k = Math.floor(off / pat.len + EPS); k * pat.len - off < c.len - EPS; k++) for (const m of pat.notes) {
       const rel = k * pat.len - off + m.t, begun = t.kind === 'audio' && rel < 0 && rel + m.l > EPS; if (m.t > pat.len - EPS || (rel < -EPS && !begun) || rel > c.len - EPS) continue; const at = round(c.t + (begun ? 0 : rel)), u = c.bus ? c.bus[m.b || 0] ?? -1 : -1;
-      notes.push({ t: at, n: m.n + (c.tr || 0), l: inside && !goes ? Math.min(m.l, Math.max(round(stop - at), 0.05)) : m.l, v: round((m.v ?? 1) * (c.g ?? 1)), x: m.x || 0, u, w: m.w, ...(c.w === undefined ? {} : { run: round(c.w + rel) }) });
+      notes.push({ t: at, n: m.n + (c.tr || 0), l: inside && !goes ? Math.min(m.l, Math.max(round(stop - at), 0.05)) : m.l, v: round((m.v ?? 1) * (c.g ?? 1)), x: m.x || 0, u, w: m.w, ...(m.s ? { s: m.s, sl: m.l, sn: m.n + (c.tr || 0) } : {}), ...(c.w === undefined ? {} : { run: round(c.w + rel) }) });
     }
   }
   return { pieces, notes: notes.sort((a, b) => a.t - b.t || a.n - b.n), part: null, rate: 0, kit: null };
