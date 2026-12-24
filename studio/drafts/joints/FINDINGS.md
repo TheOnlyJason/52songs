@@ -454,20 +454,6 @@ silence or a wrong sound; record
 
 **Repair.** In piano.js: call awake() also when there is no player.session, and once when another song opens while the panel is shown. Tried in a copy: the keys sound at once.
 
-### sound-11: In My tune in 16 styles the tune is silent when a volume curve is drawn for its instrument at the start of the song.
-
-silence or a wrong sound; feed
-
-**The person.** The lead comes in slowly: its volume is drawn from zero at the start to full in the hook. In 16 styles only the bands are heard, never the tune, and a kept style is without it, too.
-
-**Shown by.** slot.sh node sound/s01.cjs
-
-**Seen.** No curve: {"theTuneAlone":0.7018,"everything":0.5168}. With the curve [[0,0],[40,0],[136,1]]: {"theTuneAlone":0,"everything":0.5168}. The tune is taken from Chorus 1, where the curve is at 1.
-
-**Cause.** feed/dress.js:35, bare() moves the tune from the hook to beat 0 and drops the settings of the whole mix, but leaves the curves (lines) of its instrument at the beats of the song.
-
-**Repair.** Take lines and moves off the instrument in bare(). Tried in a copy: 0.7018 again.
-
 ### sound-12: A tap on the pads is 7 to 9 dB louder than the same hit in the loop afterwards.
 
 silence or a wrong sound; rack
