@@ -34,10 +34,17 @@ export function limited([l, r], push, top) {
 const LAST = [OUTPUT[0], pass(20500, Math.SQRT2, false), ...OUTPUT.slice(1), pass(20500, Math.SQRT2, false)];
 /** everything behind the equaliser but the limiter, and then studio_end.py: it listens between two samples, too */
 export const arriving = sound => sound.map(c => LAST.reduce(filtered, c));
+const HALF = [0.613706, -0.153044, 0.046133, -0.006795], W = 8;
+function betweenSamples(sound, top) {
+  const n = sound[0].length, high = new Float32Array(n), fit = new Float32Array(n).fill(1), out = [new Float32Array(n), new Float32Array(n)]; let sum = W;
+  for (const x of sound) for (let i = 7; i < n; i++) { let m = 0; for (let k = 0; k < 4; k++) m += HALF[k] * (x[i - 3 + k] + x[i - 4 - k]); high[i] = Math.max(high[i], Math.abs(m), Math.abs(x[i - 4])); }
+  for (let i = 0; i < n; i++) { let m = 0; for (let k = Math.max(i - W + 1, 0); k <= i; k++) if (high[k] > m) m = high[k]; fit[i] = m > top ? top / m : 1; sum += fit[i] - (i >= W ? fit[i - W] : 1); if (i >= W + 3) for (const c of [0, 1]) out[c][i] = sound[c][i - W - 3] * sum / W; }
+  return out;
+}
 export function ended(sound, push, top) {
   const u = 10 ** (push / 20), t = 10 ** (top / 20), n = sound[0].length, out = [new Float32Array(n), new Float32Array(n)]; let env = 0, less = 0, busy = 0;
   for (let i = 0; i < n; i++) { let v = 0; for (const x of sound) { const a = x[i - 1] || 0, b = x[i - 2] || 0, m = (a + b) * 0.5625 - (x[i] + (x[i - 3] || 0)) * 0.0625; v = Math.max(v, Math.abs(a), Math.abs(m)); } v *= u; env = v + (v > env ? UP : DOWN) * (env - v); const g = env > t ? t / env : 1; if (env > t * 0.05) { less -= 20 * Math.log10(g); busy++; } if (i > LATE) for (const c of [0, 1]) out[c][i] = clamp(sound[c][i - LATE - 1] * u * g, -t, t); }
-  return { sound: out, less: busy ? less / busy : 0 };
+  return { sound: betweenSamples(out, t), less: busy ? less / busy : 0 };
 }
 export function widened([l, r], mix) {
   const n = l.length, m = new Float32Array(n), up = Math.max(mix, 0); for (let i = 0; i < n; i++) m[i] = (l[i] + r[i]) / 2; let a = filtered(m, pass(350, 1.2, true));
@@ -77,9 +84,9 @@ function stepsBack(x, places, push, top) {
 }
 /**
  * own: {push, top, last} of a limiter of the person's that this one replaces; `sound` and `whole` are without it, floor: how loud the song was with it.
- * level: from there to the page's output. sound: the mix as one hears it now; whole: the same before its level and the output stage (render.js). rides: no volume curve of the person's is in the way.
+ * level: from there to the page's output. sound: the mix as one hears it now; whole: the same before its level and the output stage (render.js).
  */
-export function design(sound, whole, { level = 0.3, places, taken = {}, own = null, floor, guide = null, rides = false } = {}) {
+export function design(sound, whole, { level = 0.3, places, taken = {}, own = null, floor, guide = null } = {}) {
   const was = verdict(sound, places), aim = guide?.bands || RECORD, before = floor ?? was.loud, goal = Number.isFinite(guide?.loud) ? clamp(guide.loud, -16, -8) : clamp(before, AIM.loud, -8), strip = balance(was.bands, aim, { taken, ...(guide ? { most: AIM.guided, slack: 0.7 } : { part: 0.75 }) }), all = { whole, places };
   if (places) { const some = few(places, was.each, equalized(whole, strip)); sound = joined(sound, some).sound; ({ sound: whole, places } = joined(whole, some)); } const off = heardOf(sound, places).loud - was.loud;
   const [thin, wide] = Number.isFinite(guide?.wide) ? [Math.max(guide.wide - 0.03, 0), guide.wide + 0.06] : AIM.wide; let width = 0; const piece = whole.map(c => c.subarray(0, RATE * 6));
@@ -92,6 +99,6 @@ export function design(sound, whole, { level = 0.3, places, taken = {}, own = nu
     const r = run(push, top); best = { push: round(push), top: round(top, 100), ...r }; const over = r.peak - (AIM.peak - 0.05), low = goal - r.loud, room = Math.max(squeeze - r.less, Math.min(need - r.loud, most - r.less)), step = room < 0 ? room : Math.min(low, room);
     if (Math.abs(step) < 0.15 && over < 0.1 && over > -0.3) break; top = clamp(top - over, -8, AIM.peak); push = clamp(push + step, -12, 20);
   }
-  let back = null; if (rides && all.places?.length > 1) back = stepsBack(coming(all.whole), all.places, best.push, best.top);
+  let back = null; if (all.places?.length > 1) back = stepsBack(coming(all.whole), all.places, best.push, best.top);
   return { was, strip, width, back, ...best, goal };
 }

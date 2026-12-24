@@ -135,6 +135,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
 | `arrive.js` | `bring(path)` instead of `import()` for whatever is loaded after the start, `fetched(url, read)` for data: several tries, a second one beside a request that hangs, another address where Safari remembers a failure; what fails for good is told once, with "Load the page again". Files that a lost module imports itself cannot be asked for again in Safari: there only loading the page again helps |
 | `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
+| `players/` | the feel of the band: `feel.js` is asked by `compile.js` for every note |
 | `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ sing/ jam/ feed/ words/ clip/` | one folder per tool (`studio/PLAN.md`) |
 | `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`), `link.js` (the link to a song; `named()` asks for the name of a song before its first file or link; what counts as a name is in `src/naming.js`, for Clip too) |
 
@@ -248,6 +249,7 @@ another song opens and comes back with its own.
 
 The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0), recorded instruments cut out of
 the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
+how drummers play measured in the Groove MIDI Dataset (Magenta, CC BY 4.0: numbers only, no notes of it),
 a table of syllables and rhymes made from the CMU Pronouncing Dictionary (BSD) and SCOWL (`src/words/CREDITS.txt`), lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT), for Clip mediabunny and its AAC encoder (MPL-2.0, FFmpeg's encoder inside LGPL-2.1); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
 
 ## The first sound

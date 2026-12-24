@@ -59,7 +59,7 @@ the page how much silence its MP3 decoder adds. The file is fetched at the first
 A zone: `lo hi root start end` (seconds in the file) and, where needed, `loop [from, to]`, `gain`, `v [from, to]` (which accents), `tone` (Hz), `fade` (dB a second), `low` (dB at which that ends),
 `wait` (seconds before it), `key` (a drum: its number).
 The font has one recording per pitch: soft notes are the same recording, duller (`soft`). A real second recording for strong notes would need another source.
-Budget: 40 MB and 150 files for all sounds; now 35 MB, 140 files. After a change listen for it with the tests: pitch and level of the whole range, clicks in the loops, silence after the end.
+Budget: 60 MB and 200 files for all sounds; now 39 MB, 164 files. Drums with several strengths and takes come from `tools/studio_drums.py` (`src/players/README.md`). After a change listen for it with the tests: pitch and level of the whole range, clicks in the loops, silence after the end.
 
 ## The person's own sounds
 
