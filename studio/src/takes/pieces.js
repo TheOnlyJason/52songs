@@ -246,7 +246,12 @@ export function mixed(before, after, off) {
   const { list, build: make_ } = plan(before, after), o = new Set([...off].filter(id => list.some(h => h.id === id))); return !o.size ? after : o.size === list.length ? before : make_(o);
 }
 export const assembled = (before, after, off) => plan(before, after).build(new Set(off));
-function carry(into, is, like) {
+// a loop that the change left alone, but the person has edited since: what comes back plays it as it is now
+function current(into, is, like) {
+  const X = index(is).pats, Y = index(like).pats, now = new Map(into.patterns.filter(p => { const a = X.get(p.id), b = Y.get(p.id); return a && b && a !== p && a.track === p.track && a.len === p.len && alike(a, b) && !alike(a, p); }).map(p => [p.id, p])); return now.size ? [is, like].map(q => ({ ...q, patterns: q.patterns.map(p => now.get(p.id) || p) })) : [is, like];
+}
+function carry(into, was_, will) {
+  const [is, like] = current(into, was_, will);
   const own = plan(is, like).list.map(h => ({ h, spots: h.places || [], found: false })), p = plan(into, like, own.flatMap(o => o.spots.flat()));
   const fits = (k, { h, spots }) => k.kind === h.kind && (h.kind === 'notes' ? (h.tracks || [h.track]).some(t => (k.tracks || [k.track]).includes(t)) && k.places.some(([a, b]) => spots.some(([c, d]) => a < d - EPS && c < b - EPS)) : h.sort ? k.sort === h.sort && k.about === h.about : k.id === h.id);
   const off = p.list.filter(k => { let any = false; for (const o of own) if (fits(k, o)) any = o.found = true; return !any; }); return { project: off.length === p.list.length ? into : p.build(new Set(off.map(k => k.id))), of: own.length, missed: own.filter(o => !o.found).length };
