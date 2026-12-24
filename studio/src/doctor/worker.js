@@ -8,6 +8,7 @@ import { better, remedy } from './remedy.js';
 import { heardFrom } from './stretch.js';
 import { design, verdict } from './finish.js';
 import { truePeak } from './loud.js';
+import { lossesAt } from './small.js';
 import { jumps, louds } from './survey.js';
 
 let heards = [], project = null, notes = [], found = [], high = -Infinity;
@@ -27,6 +28,7 @@ const does = {
     return { ok: better(id, before, after) !== null, before: scores(before), after: scores(after), was: x.value, now: vitals(r.project, next) };
   },
   finish({ sound, whole, ...how }) { return design(sound, whole, how); },
+  elsewhere(d) { return lossesAt(d); },
   verdict({ sound, places, scale }) { return verdict(sound, places, scale); },
   survey({ first, p, places, mix, rate }) { if (first) high = Math.max(high, truePeak(mix)); return jumps(p, places, louds(mix, places, p, rate)); },
   async all({ first = [], skip = [] }) {
