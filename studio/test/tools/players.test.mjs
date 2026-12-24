@@ -29,7 +29,7 @@ test('the bass holds on to the kick, the band moves together, chords roll', () =
   const hats = of('drums', 4).filter(n => kick.has(n.on.toFixed(3))), a = hats.map(ms), b = hats.map(n => kick.get(n.on.toFixed(3))), r = mean(a.map((x, i) => (x - mean(a)) * (b[i] - mean(b)))) / sd(a) / sd(b); assert.ok(r > 0.35 && r < 0.95, `hat with kick ${r}`);
   const by = new Map(); for (const n of of('chords')) { const k = n.on.toFixed(3); by.set(k, [...by.get(k) || [], ms(n)]); } const wide = [...by.values()].filter(x => x.length > 2).map(x => Math.max(...x) - Math.min(...x)); assert.ok(mean(wide) > 2 && Math.max(...wide) < 12, `roll ${mean(wide)}`);
 });
-test('softer is darker', () => { const l = compile(long(build({ style: 'boombap' }))).notes.flatMap(n => n.layers.filter(la => la.a.lpf !== undefined).map(la => [la.a.lpf, la.a.amp])); assert.ok(l.length > 100); assert.ok(l.every(([x]) => x >= 90 && x <= 130)); assert.ok(sd(l.map(([x]) => x)) > 1); });
+test('softer is darker', () => { const l = real.flatMap(s => compile(build({ style: s.id })).notes).flatMap(n => n.layers.filter(la => la.a.lpf !== undefined).map(la => [la.a.lpf, la.a.amp])); assert.ok(l.length > 100); assert.ok(l.every(([x]) => x >= 90 && x <= 130)); assert.ok(sd(l.map(([x]) => x)) > 1); });
 test('what a hand has put beside the line stays where it is against the others', () => {
   const p = build({ style: 'pop' }), q = p.patterns.find(x => x.track === 'drums'), own = M.setNotes(p, q.id, [{ t: 1, n: 60, l: 0.1, x: 1 }, { t: 2.04, n: 60, l: 0.1, x: 1 }, { t: 3 - 0.04, n: 60, l: 0.1, x: 1, v: 0.4 }, { t: 3, n: 60, l: 0.1, x: 1 }]), l = compile({ ...own, clips: own.clips.filter(c => c.p === q.id).map(c => ({ ...c, len: q.len })) }).notes; const [, , flam, hit] = l;
   assert.ok(Math.abs((hit.t - flam.t) - 0.04) < 1e-6, 'a flam keeps its distance');
@@ -46,6 +46,15 @@ test('play it like me: late snare, swung hats, loud first beats, and no word abo
   const p = F.setFeel(build({ style: 'pop' }), 2), ms = p.bpm / 60000, taps = []; for (let bar = 0; bar < 2; bar++) { for (const b of [0, 2]) taps.push({ beat: bar * 4 + b + 30 * ms, drum: 'Kick', level: b ? 1 : 1.3 }); for (const b of [1, 3]) taps.push({ beat: bar * 4 + b + 48 * ms, drum: 'Snare', level: 1 }); for (let k = 0; k < 8; k++) taps.push({ beat: bar * 4 + k / 2 + (30 + (k % 2 ? 14 : 0)) * ms, drum: 'Closed hat', level: k % 2 ? 0.55 : 1 }); }
   const own = likeTaps(p, taps); assert.ok(own.at.snare > 12 && own.at.snare < 20, J(own)); assert.ok(own.ms[2] - own.ms[4] > 4, J(own)); assert.ok(own.db[2] < own.db[0] - 1); const q = { ...p, feel: { ...p.feel, own } }; M.checked(JSON.parse(J(M.pack(q)))); assert.ok(measure(long(q)).get('drums: Snare').late > 9); assert.equal(likeTaps(p, taps.slice(0, 5)), null);
   assert.equal(likeTaps(p, taps.map((t, i) => ({ ...t, beat: t.beat + (i * 0.618 % 1) * 0.25 }))), null, 'not in time');
+});
+
+const { hasTakes, zoneOf } = await import('../../src/zones.js'), { KITS } = await import('../../src/rack/kits.js');
+test('recorded drums: strengths, takes, and never the same take twice in a row', () => {
+  const synthetic = /^(Snap|Crackle|Wood)$/, live = Object.keys(KITS).filter(k => k.startsWith('live-')); assert.ok(live.length > 20);
+  for (const id of PLAYED) for (const [name, sound] of STYLES.find(s => s.id === id).kit) if (!synthetic.test(name)) { const [s] = Object.values(KITS[sound].samples), many = s.zones.length, layers = new Set(s.zones.map(z => `${z.v}`)).size; assert.ok(hasTakes(s) && many >= 6, `${id} ${name}: ${layers} strengths, ${many} hits`); if (!/Clap|Crash/.test(name)) assert.ok(layers >= 3, `${id} ${name}: ${layers} strengths`); }
+  const s = { zones: [0, 1, 2, 3].flatMap(k => [{ lo: 0, hi: 127, key: 1, start: k, v: [0, 1] }, { lo: 0, hi: 127, key: 1, start: k + 10, v: [1, 9] }]) }, row = Array.from({ length: 64 }, (_, t) => zoneOf(s, 60, 0.5, 1, t).start); for (let i = 1; i < 64; i++) assert.notEqual(row[i], row[i - 1]); assert.notEqual(`${row.slice(0, 4)}`, `${row.slice(4, 8)}`); assert.equal(zoneOf(s, 60, 1.5, 1, 0).start, 10);
+  const p = long(build({ style: 'disco' })), l = compile(p).notes.filter(n => n.track === 'drums' && n.note.x === 3); let same = 0; for (let i = 1; i < l.length; i++) if (l[i].layers[0].buf === l[i - 1].layers[0].buf) same++; assert.equal(same, 0, `${same} of ${l.length} hats`); const part = compile(p, { from: 32, to: 64 }).notes.filter(n => n.track === 'drums' && n.note.x === 3); assert.deepEqual(part.map(n => n.layers[0].buf), l.filter(n => n.on >= 32 - 1e-6 && n.on < 64 - 1e-6).map(n => n.layers[0].buf));
+  assert.equal(new Set(compile(F.without(p)).notes.filter(n => n.track === 'drums' && n.note.x === 3).map(n => n.layers[0].buf)).size, 1, 'at Machine always the same one');
 });
 
 const { Player } = await import('../../src/player.js'), { Alloc } = await import('../../src/session.js'), wait = ms => new Promise(r => setTimeout(r, ms));

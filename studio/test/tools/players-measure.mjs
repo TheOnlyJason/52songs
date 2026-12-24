@@ -14,8 +14,8 @@ export function measure(p) {
   if (plain.length !== played.length) throw new Error(`${plain.length} notes became ${played.length}`);
   for (const n of [...played].sort((a, b) => a.on - b.on)) {
     const t = T.get(n.track), row = t.kind === 'drums' ? t.voices[n.note.x || 0].row : 0, k = t.kind === 'drums' ? `drums: ${t.rows[row]}` : t.name, o = was.get(key(n)); if (!o) throw new Error('a note got lost');
-    const e = out.get(k) || out.set(k, { hand: handOf(t, row), ms: [], dB: [], at: new Map(), copies: 0, last: null, power: [0, 0] }).get(k), ms = (n.t - n.on) * spb * 1000, dB = 20 * Math.log10(n.layers[0].a.amp / o.layers[0].a.amp), text = JSON.stringify(n.layers), place = `${(n.on % p.bar).toFixed(3)} ${n.n}`;
-    e.ms.push(ms); e.dB.push(dB); e.power[0] += o.layers[0].a.amp ** 2; e.power[1] += n.layers[0].a.amp ** 2; if (text === e.last) e.copies++; e.last = text; if (!e.at.has(place)) e.at.set(place, []); e.at.get(place).push(ms);
+    const e = out.get(k) || out.set(k, { hand: handOf(t, row), ms: [], dB: [], at: new Map(), copies: 0, last: null, power: [0, 0] }).get(k), ms = (n.t - n.on) * spb * 1000, v = n.note.v ?? 1, w = o.note.v ?? 1, dB = 20 * Math.log10(v / w), text = JSON.stringify(n.layers), place = `${(n.on % p.bar).toFixed(3)} ${n.n}`;
+    e.ms.push(ms); e.dB.push(dB); e.power[0] += w * w; e.power[1] += v * v; if (text === e.last) e.copies++; e.last = text; if (!e.at.has(place)) e.at.set(place, []); e.at.get(place).push(ms);
   }
   return new Map([...out].map(([k, e]) => { const l = [...e.at.values()].filter(l => l.length > 3); return [k, { hand: e.hand, n: e.ms.length, late: mean(e.ms), spread: l.length ? Math.sqrt(mean(l.map(x => sd(x) ** 2))) : sd(e.ms), dB: sd(e.dB), copies: e.copies / e.ms.length, louder: 10 * Math.log10(e.power[1] / e.power[0]), far: Math.max(...e.ms.map(Math.abs)) }]; }));
 }

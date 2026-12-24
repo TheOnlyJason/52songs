@@ -16,7 +16,8 @@ RATE, CLICK, LEAD, GAP = 44100, 0.05, 0.15, 0.03
 KITS = {'pop': 'sfzinstruments/virtuosity_drums', 'rock': 'sfzinstruments/karoryfer.big-rusty-drums', 'dusty': 'sfzinstruments/karoryfer.unruly-drums', 'hand': 'sgossner/VCSL'}
 # where one strength ends and the next begins, as levels of a hit: ghost notes, soft, usual, accents
 # a softer hit is darker than its microphones say once it is as loud as the others: low-pass in Hz from the softest strength up, 0: none
-TONE = {'body': {2: (9000, 0), 3: (5500, 11000, 0), 4: (3800, 7000, 13000, 0)}, 'metal': {2: (9000, 0), 3: (9500, 14000, 0), 4: (8000, 11000, 15000, 0)}}
+TONE = {'body': {2: (9000, 0), 3: (5500, 11000, 0), 4: (3800, 7000, 13000, 0)}, 'metal': {2: (12000, 0), 3: (12000, 16000, 0), 4: (11000, 14000, 17000, 0)}}
+MIDDLE = {1: (1,), 2: (0.6, 1.2), 3: (0.5, 0.9, 1.3), 4: (0.3, 0.6, 1, 1.3)}
 EDGES = {2: [0.8], 3: [0.62, 1.12], 4: [0.4, 0.75, 1.14]}
 
 
@@ -76,6 +77,22 @@ PIECES |= {
 }
 
 
+# what an engineer does to each: shelves (Hz, dB), and how hard the peak is rounded off, so that it can be loud without standing out
+SHAPE = {
+    'pop-kick': dict(high=(3000, 5), clip=1.6), 'rock-kick': dict(low=(110, 5), high=(3500, 2), clip=3), 'dusty-kick': dict(low=(110, 5), clip=3),
+    'pop-snare': dict(high=(4500, 7), clip=1.8), 'rock-snare': dict(high=(5000, 4), clip=1.8), 'dusty-snare': dict(high=(5000, 4), clip=2.2), 'pop-stick': dict(high=(4000, 5)), 'dusty-stick': dict(high=(4000, 3)), 'hand-claps': dict(high=(5000, 4), clip=2.5),
+    'pop-hat': dict(low=(1800, -10), high=(7500, 9), clip=2.2), 'pop-open': dict(low=(1800, -10), high=(7500, 9), clip=2.2), 'pop-foot': dict(low=(1500, -8), high=(7500, 7), clip=2.2), 'pop-ride': dict(low=(1000, -6), high=(7000, 6), clip=2.2), 'rock-hat': dict(low=(1500, -8), high=(7500, 7), clip=2.2),
+    'rock-open': dict(low=(1500, -8), high=(7500, 7), clip=2.2), 'rock-crash': dict(low=(900, -6), high=(7500, 6), clip=2.2), 'dusty-hat': dict(low=(1500, -7), high=(7000, 5), clip=2.2), 'dusty-open': dict(low=(1500, -7), high=(7000, 5), clip=2.2), 'hand-tambourine': dict(high=(8000, 3), clip=2.2),
+}
+
+
+def shelf(x, hz, gain, top):
+    k = 10 ** (gain / 20)
+    f = np.fft.rfftfreq(len(x), 1 / RATE) / hz
+    share = f ** 4 / (1 + f ** 4) if top else 1 / (1 + f ** 4)
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * (1 + (k - 1) * share)[:, None], len(x), axis=0)
+
+
 def cloned(folder, kit):
     path = os.path.join(folder, KITS[kit].split('/')[1])
     if not os.path.isdir(path):
@@ -105,7 +122,7 @@ def pressed(x, threshold, ratio=4, attack=0.004, release=0.09):
     return x * 10 ** (-np.maximum(20 * np.log10(env + 1e-9) - threshold, 0) * (1 - 1 / ratio) / 20)[:, None]
 
 
-def hit(path, rows, seconds, room):
+def hit(path, rows, seconds, room, shape):
     n, y, start = int(seconds * RATE), None, None
     for file, gain, low, side in rows:
         x = read(os.path.join(path, file))
@@ -121,6 +138,12 @@ def hit(path, rows, seconds, room):
     if room:
         y += pressed(y, -24, 8) * 10 ** (6 / 20) * room
         y /= np.abs(y).max()
+    for k in ('low', 'high'):
+        if k in shape:
+            y = shelf(y, *shape[k], k == 'high')
+    y /= np.abs(y).max()
+    if 'clip' in shape:
+        y = np.tanh(y * shape['clip']) / np.tanh(shape['clip'])
     fade = int(0.35 * n)
     y[-fade:] *= (np.linspace(1, 0, fade) ** 2)[:, None]
     y[:20] *= np.linspace(0, 1, 20)[:, None]
@@ -137,6 +160,12 @@ def loud(x):
     return 10 * np.log10(e.max() + 1e-12)
 
 
+def dulled(x, tone, level):
+    """as studio_sampler plays it at this level: the low-pass of the zone, lower for soft notes"""
+    f = np.fft.rfftfreq(len(x), 1 / RATE) / ((tone or 20000) * 2 ** (-2.2 * min(max((1 - level) * 0.9, 0), 1)))
+    return np.fft.irfft(np.fft.rfft(x, axis=0) / np.sqrt(1 + f ** 4)[:, None], len(x), axis=0)
+
+
 def brightness(x):
     p = (np.abs(np.fft.rfft(x[:int(0.2 * RATE)].sum(axis=1))) ** 2)
     return float((p * np.fft.rfftfreq(min(len(x), int(0.2 * RATE)), 1 / RATE)).sum() / p.sum())
@@ -149,7 +178,7 @@ def piece(folder, name):
     cuts = [0, *EDGES.get(len(layers), []), 9]
     at, parts, zones, report = LEAD, [], [], []
     for k, takes in enumerate(layers):
-        sounds = [hit(path, mics(v, r), seconds, room) for v, r in takes]
+        sounds = [hit(path, mics(v, r), seconds, room, SHAPE.get(name, {})) for v, r in takes]
         report.append(f'{np.mean([brightness(x) for x in sounds]):.0f}')
         for x in sounds:
             x = x * 0.8
@@ -159,7 +188,7 @@ def piece(folder, name):
             tone = TONE['metal' if key in (42, 44, 46, 49, 51, 54, 70) else 'body'].get(len(layers), (0,))[k]
             if tone:
                 z['tone'] = tone
-            z['_'] = loud(x)
+            z['_'] = loud(dulled(x, tone, MIDDLE[len(layers)][k]))
             zones.append(z)
             parts.append((at, x))
             at += len(x) / RATE + GAP
