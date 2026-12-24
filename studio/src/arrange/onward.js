@@ -53,7 +53,7 @@ export function goesFurther(l, x) {
 export function crowned(l, x) {
   const all = rounds(x); if (!able(l, x) || !all.length) return l; const [b, n] = all.at(-1), [b0, n0] = all[0], quarter = Math.max(Math.round(n / 4), 1), high = topOf(l), half = Math.round(n0 / 2);
   // what is known gets four bars; the first round then turns another way, but keeps its highest note for the second
-  const first = n0 < 8 ? l : retold(rephrased(l, x, b0 + n0 - 1), x, (b0 + half) * x.bar, (b0 + n0) * x.bar, { high: high - 2, peak: b0 + half + 1, wish: (m, i, k) => 4 * Math.sin(Math.PI * (i + 1) / k) - 1 }); return all.length < 2 ? first : retold(broken(first, x, b + n - 2 * quarter + 1), x, b * x.bar, (b + n - quarter) * x.bar, { high, peak: b + n - 2 * quarter + 1, wish: (m, i, k) => 3 + 3 * (i / Math.max(k - 1, 1)) });
+  const first = n0 < 8 ? l : retold(rephrased(l, x, b0 + n0 - 1), x, (b0 + half) * x.bar, (b0 + n0) * x.bar, { high: high - 2, peak: b0 + half + 1, wish: (m, i, k) => 4 * Math.sin(Math.PI * (i + 1) / k) - 1 }); return all.length < 2 ? first : retold(broken(first, x, b + n - 2 * quarter + 1), x, (b + quarter) * x.bar, (b + n - quarter) * x.bar, { high, peak: b + n - 2 * quarter + 1, wish: (m, i, k) => 3 + 3 * (i / Math.max(k - 1, 1)) });
 }
 /** the way home: the beginning of the hook once more, half as fast, and it comes to rest where the song is at home */
 /** everybody stops, the tune alone calls once more, and all come in on its last note */
