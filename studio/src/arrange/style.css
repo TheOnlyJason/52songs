@@ -21,3 +21,4 @@
 .arr .make .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-ink); font-weight: 600; } .arr .make .main:disabled { background: #46535c; color: var(--ink); opacity: .75; } .arr .make p:empty { display: none; }
 @media (pointer: coarse) { .arr .seg button { height: 44px; } .arr select, .arr textarea { font-size: 16px; } .arr .pair button { height: 46px; } .arr .curve { height: 72px; } }
 @media (max-height: 520px) { .arr .make { position: static; margin-top: 0; } }
+.arr .sung { display: flex; flex-direction: column; gap: 6px; } .arr .sung .line { flex-wrap: wrap; } .arr .sung .seg { flex: 1 1 200px; }
