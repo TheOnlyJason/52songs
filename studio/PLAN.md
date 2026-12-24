@@ -126,6 +126,7 @@ note.p        -1..1                                                           wh
 project.mix   {vol?, strip?, rack?, lines?, room?: {size, dark, pre}}         the whole mix, before the song's own level; room: the shared reverb
 project.times, clip.e   [{id, t, len, k, ...}]                                 time effects (tape stop, stutter ...) of the song and of one block (src/times.js)
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)
+project.feel  {by: 0..3, style, own?}   track.exact 1                            how human the band plays (src/players): added when played, never in the notes
 project.brain {notes: [{i, text, by, kind, at}], chords?: {bar: name}, ...}   what the Brain keeps with the song
 ```
 

@@ -1,6 +1,7 @@
 import { MIX, effectOf, slotsOf } from '../mixer/effects.js';
 import { curve } from '../mixer/lines.js';
 import { groupsOf } from '../mixer/groups.js';
+import { stopOf } from '../players/feel.js';
 import { replaced } from '../sounds/plain.js';
 
 const and = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0], named = u => (effectOf(u)?.name || u.fx.replace(/_/g, ' ')).toLowerCase();
@@ -18,5 +19,5 @@ export function mixerOnly(p, { notes = false } = {}) {
 export function missing(p, absent = []) {
   const RECORDED = t => `${t.name}: a recording${absent.length ? '' : ', which is a file of its own in this zip'}`, bent = t => { const own = p.patterns.filter(q => q.track === t.id); return own.some(q => q.notes.some(n => n.s && t.voices[n.x || 0]?.layers.some(la => la.y === 'pluck'))); };
   const heard = p.tracks.filter(t => p.clips.some(c => !c.mute && p.patterns.find(q => q.id === c.p)?.track === t.id)), sung = heard.filter(t => t.kind === 'audio').map(RECORDED), timed = p.times?.length || p.clips.some(c => c.e) ? ['Time effects (stutters, tape stops, gates)'] : [], other = new Set(replaced(p));
-  return { midi: [...sung, ...mixerOnly(p, { notes: true }), ...timed], script: [...sung, ...heard.filter(t => t.kind !== 'audio' && other.has(t)).map(t => `${t.name}: plays with a similar sound of Sonic Pi`), ...heard.filter(bent).map(t => `${t.name}: slides, because its plucked strings cannot slide there`), ...mixerOnly(p), ...timed] };
+  return { midi: [...sung, ...mixerOnly(p, { notes: true }), ...timed], script: [...sung, ...heard.filter(t => t.kind !== 'audio' && other.has(t)).map(t => `${t.name}: plays with a similar sound of Sonic Pi`), ...heard.filter(bent).map(t => `${t.name}: slides, because its plucked strings cannot slide there`), ...mixerOnly(p), ...timed, ...stopOf(p).loose ? [`The feel of the band (${stopOf(p).name}): every note exactly on the line`] : []] };
 }

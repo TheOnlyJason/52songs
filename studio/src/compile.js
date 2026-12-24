@@ -9,6 +9,7 @@ import * as B from './bend.js';
 import { timed as timing } from './times.js';
 import { SOON } from './session.js';   // each of the two needs the other; neither before a function is called
 import { aside, joined } from './model.js';
+import { coloured, player } from './players/feel.js';
 
 const NOISE = new Set(['noise', 'pnoise', 'bnoise', 'cnoise', 'gnoise', 'chipnoise']);
 const EPS = 1e-4, M4 = x => Math.round(x * 1e4) / 1e4;
@@ -136,8 +137,9 @@ export function endings(clips, pats) {
  *   opts.chase    also start notes that began before `from` and still sound there (playback from the middle of a chord)
  *   opts.past     what sounded from this beat on is still known to the time effects (`from`, unless something else was playing before)
  *   opts.plain    without the time effects
+ *   opts.on       the song has been playing up to `from`: where the feel (players/feel.js) moves notes, what counts is when they sound. Those just before `from` come too, marked `edge`: only the player knows whether they were heard
  * Returns {spb, from, to, end, notes, insts, dips, times}: `end` is the beat at which the last note has died away
- *   notes: {t, end, track, unit, layers, clip, note, n, was?}   unit = effect target: a unit number (always on) or an instance key; was: {t, layers} of a note that began before `from`, as it began
+ *   notes: {t, end, track, unit, layers, clip, note, n, on, was?}   on: the beat where it is written; unit = effect target: a unit number (always on) or an instance key; was: {t, layers} of a note that began before `from`, as it began
  *   lines: {t, track, v, d}   volume curves (mixer/lines.js), only when there are any; not for a loop that plays alone, nor with opts.level false
  *   insts: {key, track, unit, up, t0, t1, a, ctl}         effects that must start at a given moment (sweeps, tempo-synced ones)
  * Muted tracks are included (the player mutes them live); muted clips are not.
@@ -151,7 +153,7 @@ export function compile(project, opts = {}) {
     const p = pats.get(opts.pattern), like = clips.find(c => c.id === opts.clip && c.p === p.id) || clips.find(c => c.p === p.id) || { t: 0 }, w = runOf(tracks.get(p.track), like), sound = tracks.get(p.track).kind === 'audio' && like.len; base = sound ? like.t : like.t - (like.off || 0);   // a recording: as its block has it, trimmed and faded
     hold += base; clips = [{ ...like, id: 'solo', p: p.id, ...(sound ? { t: like.t } : { t: base, len: p.len, off: 0 }), mute: false, ...(w === undefined ? {} : { w: w - (like.off || 0), solo: true }) }]; from += base; to = Math.min(to, sound ? like.len : p.len) + base;
   }
-  const notes = [], insts = new Map(), timed = new Map();
+  const notes = [], insts = new Map(), timed = new Map(), hands = player(project), REACH = hands || opts.on ? 0.05 / spb : 0;
   for (const t of tracks.values()) timed.set(t.id, timedUnits(t));
   const ends = endings(clips, pats), led = new Map(), last = c => { for (let n; (n = ends.on(c));) c = n; return c; }, head = c => { for (let n; (n = led.get(c));) c = n; return c; }; for (const c of clips) if (!c.mute && tracks.get(pats.get(c.p)?.track)?.kind === 'audio' && ends.on(c)) led.set(ends.on(c), c);   // pieces of a recording that go on where the one before ends: that one plays through
   for (const c of clips) {
@@ -159,29 +161,30 @@ export function compile(project, opts = {}) {
     const p = pats.get(c.p); if (!p) continue;
     const track = tracks.get(p.track), shift = (c.tr || 0) + (track.tr || 0), off = c.off || 0, stop = ends(c), run = c.w === undefined ? undefined : Math.round((c.t - c.w) * 1e4) / 1e4;
     for (let k = 0; k * p.len - off < c.len - EPS; k++) {
-      for (let note of p.notes) {
-        const rel = k * p.len - off + note.t, t = c.t + rel;
+      for (const source of p.notes) {
+        let note = source; const rel = k * p.len - off + note.t, t = c.t + rel;
         if (track.kind === 'audio') { if (led.has(c) && (c.t > from + EPS || !opts.chase)) continue; const at = Math.max(t, c.t, from), z = last(c), a = head(c), stop = Math.min(t + note.l, z.t + z.len), l = Math.min(stop, hold) - at, fades = { fi: (a.fi || 0) * spb, fa: (a.fa || 0) * spb, fo: (z.fo || 0) * spb, fz: (z.fz || 0) * spb, on: (at - a.t) * spb, left: (z.t + z.len - at) * spb }; if (l > EPS && at < Math.min(to, c.t + c.len) - EPS && (at === t || opts.chase || c.t >= from - EPS)) { const set = { gain: c.g ?? 1, shift, ...fades }, x = recording(project, track, { ...note, l, s: undefined }, { ...set, gone: (at - t) * spb }), t0 = Math.max(t, a.t), whole = x && at > t0 + EPS && recording(project, track, { ...note, l: at + l - t0, s: undefined }, { ...set, gone: (t0 - t) * spb, on: (t0 - a.t) * spb, left: (z.t + z.len - t0) * spb }); if (x) notes.push({ t: at, end: at + x.end / spb, track: track.id, unit: c.bus ? c.bus[note.b || 0] ?? -1 : -1, layers: x.layers, clip: c.id, note, n: note.n + shift, run, ...(whole ? { was: { t: t0, layers: whole.layers } } : {}) }); } continue; }
         if (note.t > p.len - EPS || rel < -EPS || rel > c.len - EPS || t > to - EPS) continue;
         const unit = c.bus ? c.bus[note.b || 0] ?? -1 : -1; if (t + note.l > stop + EPS) note = { ...note, l: Math.max(stop - t, 0.05) };
-        if (t < from - EPS) {
-          const whole = opts.chase && t + note.l > from + LATE && noteLayers(project, track, note, { gain: c.g ?? 1, shift }), late = whole && chased(whole, (from - t) * spb, spb);
-          if (late) notes.push({ t: from, end: from + late.end / spb, track: track.id, unit, layers: late.layers, clip: c.id, note, n: note.n + shift, run, was: { t, layers: whole.layers } });
+        const hand = hands?.(track, p, source, t), at = hand ? Math.min(Math.max(t + hand.d, 0), Math.max(to - 2e-3, t)) : t, gone = opts.on ? at < from - EPS : t < from - EPS; if (hand) note = { ...note, v: M4((note.v ?? 1) * hand.v) };
+        const sound = () => { const x = noteLayers(project, track, hand?.n ? { ...note, n: note.n + hand.n } : note, { gain: c.g ?? 1, shift }); if (hand) coloured(x.layers, hand, source.v ?? 1); return x; }, about = { track: track.id, unit, clip: c.id, note, n: note.n + shift, run, on: t };
+        if (gone) {
+          const whole = opts.chase && at + note.l > from + LATE && sound(), late = whole && chased(whole, Math.max(from - at, 0) * spb, spb);
+          if (late) notes.push({ t: from, end: from + late.end / spb, layers: late.layers, ...about, was: { t: at, layers: whole.layers } }); else if (opts.on && at > from - REACH) { const { layers, end } = sound(); notes.push({ t: from, end: from + end / spb, layers, ...about, edge: true }); }
           continue;
         }
-        const { layers, end } = noteLayers(project, track, note, { gain: c.g ?? 1, shift });
-        notes.push({ t, end: t + end / spb, track: track.id, unit, layers, clip: c.id, note, n: note.n + shift, run });
+        const { layers, end } = sound(), start = Math.max(at, from); notes.push({ t: start, end: start + end / spb, layers, ...about });
       }
     }
   }
   notes.sort((a, b) => a.t - b.t);
-  for (const n of notes) if (n.unit >= 0 && timed.get(n.track)[n.unit]) n.unit = instance(n, tracks.get(n.track), timed.get(n.track), insts, project);
+  for (const n of notes) if (n.unit >= 0 && timed.get(n.track)[n.unit]) { if (n.t < n.on) n.t = Math.max(n.on, from); n.unit = instance(n, tracks.get(n.track), timed.get(n.track), insts, project); }
   const list = [...insts.values()].sort((a, b) => a.t0 - b.t0 || a.depth - b.depth);
   for (const i of list) startAt(i, Math.max(i.t0, from), tracks.get(i.track).fx[i.unit], project, spb);
   const moving = [...project.tracks.flatMap(t => t.rack || []), ...(project.mix?.rack || []), ...(project.groups || []).flatMap(g => g.rack || [])].some(u => !u.off && /^studio_(pulse|sweep)$/.test(u.fx)), until = Math.min(to, notes.reduce((m, n) => Math.max(m, n.end), from)), sync = [];   // effects that move with the song hear of every bar
   if (moving) for (let b = from; b <= until; b = (Math.floor(b / project.bar + EPS) + 1) * project.bar) sync.push({ t: b - base, beat: b });
   const lines = opts.pattern || opts.level === false ? [] : bends(project, from, to);
-  if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; if (n.was) n.was.t -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
+  if (base) { from -= base; to -= base; for (const n of notes) { n.t -= base; n.end -= base; if (n.on !== undefined) n.on -= base; if (n.was) n.was.t -= base; } for (const i of list) { i.t0 -= base; i.t1 -= base; for (const c of i.ctl) c.t -= base; } }
   return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}), ...(lines.length ? { lines } : {}) };
 }
 

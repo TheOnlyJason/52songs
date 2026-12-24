@@ -42,13 +42,15 @@ export class Pads {
     const { kit, app } = this, t = this.track; if (!t || row >= t.rows.length) return; const when = Math.abs(performance.now() - stamp) < 1000 ? stamp : performance.now(), at = R.blockAt(this.p, t.id, app.spot ?? 0), n = (at?.q || this.p.patterns.find(q => q.track === t.id))?.notes.find(m => M.rowOf(t, m) === row)?.n ?? 60;
     if (kit.silent) kit.resume(); kit.hit(row, R.normalOf(this.p, t.id, row) * level, n); this.flash(row, level); const { cur } = this.rack; if (cur?.track !== t.id || cur.row !== row) this.rack.seek = true; this.rack.choose({ track: t.id, row });
     if (!this.on) return; const { bpm } = this.p, g = gridOf(this.p), raw = this.beatAt(when); if (raw === null) return; let beat = raw + (kit.latency - this.lag.seconds) * bpm / 60; const [a, b] = this.region;
-    if (beat < a - g.step / 2) return; if (beat < a) beat = this.first ? a : b - (a - beat); if (beat >= b) beat = a + (beat - b);
+    if (beat < a - g.step / 2) return; if (beat < a) beat = this.first ? a : b - (a - beat); if (beat >= b) beat = a + (beat - b); if (this.pupil) { const { taps, fn } = this.pupil, turn = raw + (this.pass() * (b - a)), from = taps[0]?.turn ?? turn; taps.push({ beat, drum: t.rows[row], level, turn }); if (turn - from < 2 * this.p.bar - g.step * 1.5) return void this.tell(`${Math.floor((turn - from) / this.p.bar) + 1}. bar, ${taps.length} hits`); this.pupil = null; this.end(); return void fn(taps); }
     const { last } = app.model, key = `pads ${this.serial} ${this.pass()}`; if (last?.merge === key) last.at = Date.now(); let off = 0; this.first = this.first && raw < a + 1;
     if (app.edit(`play in ${t.rows[row]}`, p => { const [q, o] = tapInto(p, t.id, row, beat, level, { feel: this.feel, size: this.size(), len: b - a, region: this.region }); off = o; return q; }, { merge: key })) { this.count++; this.tell(); if (this.lag.add(off * 60 / bpm)) say('Your taps all come a little beside the beat. With Bluetooth or slow speakers that is the sound, not you', { label: 'Set the timing', now: true, run: () => this.measure() }, 9000); }
   }
   size() { const s = this.rack.grid; return /^(3|6)$/.test(s.id) ? s.beats : undefined; }
   pass() { const { runs } = this.app.player; return runs.length ? runs[runs.length - 1].pass : 0; }
 
+  /** the next two bars of taps are only listened to; `fn` gets them */
+  teach(fn) { if (!this.open) this.toggle(); if (!this.open) return; this.end(); this.pupil = { fn, taps: [] }; this.begin().then(() => this.on ? this.tell('Tap along for two bars: kick, snare, hat') : this.pupil = null); }
   async begin() {
     const { app, rack } = this, { player } = app; if (app.readOnly || this.on || this.starting || rack.asleep(this.track.id, rack.view.from)) return; const wish = ++this.wish; const t = this.track, S = app.state; this.starting = true; this.serial = (this.serial || 0) + 1; this.count = 0; this.first = true; this.tell('Getting ready');
     try {
@@ -61,7 +63,7 @@ export class Pads {
   }
   home() { const { app, back } = this; this.back = null; if (back) app.set({ loop: back.loop, looping: back.looping, mode: back.mode }); }
   end(stopped) {
-    if (!this.on && !this.starting) return; const { app, count } = this; this.wish++; this.on = this.starting = this.ours = false; this.home(); if (!stopped && this.started) { if (app.player.playing) app.player.pause(); else app.player.turn++; } if (this.counted > performance.now()) this.kit.hush(0.02).catch(() => {}); this.counted = 0; this.started = false; this.draw(); this.tell('');
+    if (!this.on && !this.starting) return; const { app, count } = this; this.wish++; this.pupil = null; this.on = this.starting = this.ours = false; this.home(); if (!stopped && this.started) { if (app.player.playing) app.player.pause(); else app.player.turn++; } if (this.counted > performance.now()) this.kit.hush(0.02).catch(() => {}); this.counted = 0; this.started = false; this.draw(); this.tell('');
     const after = app.project, { last } = app.model, mine = last?.merge?.startsWith(`pads ${this.serial} `); if (count) say(`${count} hit${count === 1 ? '' : 's'} played in`, mine && { label: 'Undo the last round', now: true, run: () => app.project === after ? app.undo() : say('Something else was changed since then. Undo at the top goes back step by step') });
   }
 

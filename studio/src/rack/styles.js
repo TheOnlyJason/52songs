@@ -3,6 +3,7 @@ import { parseKey } from '../theory.js';
 import { pitch } from '../score.js';
 import { swung } from './steps.js';
 import { KITS } from './kits.js';
+import { STYLES as BANDS } from '../players/drummers.js';
 import { SEEDS, kitOf, partsOf } from './seeds.js';
 import { DRUMS, SAMPLES, SCALE, VOICES } from './voices.js';
 
@@ -125,5 +126,5 @@ export function build({ style = 'empty', bpm, key, meter = '4/4', title = 'New s
     for (const [kind, name] of [['last', `${part.name}, last time`], ['pre', `${part.name}, build`], ['pre2', `${part.name}, second build`], ['bridge', `${part.name}, bridge`], ['verse', `${part.name}, verse`], ['verse2', `${part.name}, second verse`], ['harmony', `${part.name}, and under the melody`], ['ornament', part.name]]) if (part[kind]) { const [len, notes] = tune(part[kind], part.strum, kind === 'last' && seed.turns[turn % turnsOf(s.id)].end ? 'last' : /^verse/.test(kind) ? 'verse' : kind === 'bridge' ? 'bridge' : /^pre/.test(kind) ? 'pre' : 'line'), more = kind === 'harmony' ? part.line : kind === 'last' && part.under, both = more ? sorted([...notes, ...tune(more, part.strum, kind === 'last' ? 'last' : 'line')[1]]) : notes; spare(id, name, len, both, WHERE[kind]); }
   }
   const scale = { ...Object.fromEntries([...keys].sort().map(x => [x, SCALE[x]])), ...timed };
-  return M.prepare({ ...M.emptySong({ ...(week ? { week } : {}), title, genre: s.genre || '', bpm: tempo, key: k, bar: m.bar, meter: m.meter, bars: total / m.bar }), sections: [{ name: 'Part 1', t: 0, len: total }], ...(swing ? { swing } : {}), scale, samples, tracks, patterns, clips });
+  return M.prepare({ ...M.emptySong({ ...(week ? { week } : {}), title, genre: s.genre || '', bpm: tempo, key: k, bar: m.bar, meter: m.meter, bars: total / m.bar }), sections: [{ name: 'Part 1', t: 0, len: total }], ...(swing ? { swing } : {}), feel: { by: BANDS[style_.id]?.[1] ?? 2, style: style_.id }, scale, samples, tracks, patterns, clips });
 }

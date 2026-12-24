@@ -4,6 +4,7 @@ import * as T from '../times.js';
 import { groupOf, joinGroup } from '../mixer/groups.js';
 import { KINDS, MIX, lineOf, setLine, woven } from '../mixer/lines.js';
 import { longId } from './pieces.js';
+import { without } from '../players/feel.js';
 
 const { round } = M, COPY = /~b\d*$/, J = JSON.stringify, bare = s => s.name.replace(/ \(\d+\)$/, '').toLowerCase();
 
@@ -17,7 +18,7 @@ export function rows(a, b) {
 
 const parts = new WeakMap();
 function sounding(song) {
-  if (parts.has(song)) return parts.get(song); const p = { ...song, bpm: 120 }, recorded = c => M.trackOf(p, c.id).kind === 'audio'; const at = new Map(), all = p.sections.map(() => new Map()); p.sections.forEach((s, i) => { for (const c of M.blocksOf(p, i)) at.set(c.id, i); });
+  if (parts.has(song)) return parts.get(song); const p = { ...without(song), bpm: 120 }, recorded = c => M.trackOf(p, c.id).kind === 'audio'; const at = new Map(), all = p.sections.map(() => new Map()); p.sections.forEach((s, i) => { for (const c of M.blocksOf(p, i)) at.set(c.id, i); });
   p.sections.forEach((s, i) => { for (const c of M.blocksOf(p, i)) if (recorded(c) && !c.mute) { const id = M.trackOf(p, c.id).id.replace(COPY, ''), m = all[i]; if (!m.has(id)) m.set(id, []); m.get(id).push(`${(c.t - s.t).toFixed(2)} ${M.index(p).pats.get(c.p).name} ${((c.off || 0) * 60 / song.bpm).toFixed(2)} ${c.g ?? 1}`); } });
   for (const n of compile(p).notes) { const i = at.get(n.clip); if (i === undefined || recorded(M.index(p).clips.get(n.clip))) continue; const m = all[i], id = n.track.replace(COPY, ''); if (!m.has(id)) m.set(id, []); m.get(id).push(`${(n.t - p.sections[i].t).toFixed(2)} ${n.n} ${J(n.layers)}`); }
   p.sections.forEach((s, i) => { for (const e of [...T.taken(p.times || [], s.t, s.len), ...M.blocksOf(p, i).flatMap(c => (c.e || []).map(x => ({ ...x, t: x.t + c.t, track: M.trackOf(p, c.id).id })))]) { const { id, t, track = '', ...x } = e, k = track.replace(COPY, ''); if (!all[i].has(k)) all[i].set(k, []); all[i].get(k).push(`${(t - s.t).toFixed(2)} ${J(x)}`); } });
