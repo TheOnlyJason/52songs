@@ -1,0 +1,7 @@
+// storage refuses: does a loop still follow the tempo, and does Undo work? The same in an ordinary window beside it, for comparison
+const { world, wait, loopWav, W } = require('./kit.cjs');
+const shut = () => { const no = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); }; for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { configurable: true, get: no }); Object.defineProperty(IDBFactory.prototype, 'open', { configurable: true, value: no }); };
+(async () => {
+  for (const closed of [true, false]) { const w = await world({ claude: false, seen: !closed, shared: false, init: closed ? shut : undefined }); await w.ctx.addInitScript({ path: `${W}/mem-mock.js` }); const a = await w.win(), { page } = a;
+    await a.ev(async b => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await studio.takeFiles([new File([u], 'chords 100bpm.wav', { type: 'audio/wav' })], { t: 0 }); }, loopWav().toString('base64')); await wait(500); await page.click('#tempo'); await page.fill('#tempo', '111'); await page.keyboard.press('Enter'); const t0 = Date.now(); const ok = await a.until(() => !Object.values(studio.project.samples).some(s => s.of?.due), null, 60000); console.log(closed ? 'storage closed' : 'ordinary', 'the loop follows:', ok, Date.now() - t0, 'ms', await a.ev(() => Object.values(studio.project.samples).filter(s => s.of?.loop).map(s => [s.of.at, s.of.due, s.src])), a.errors.slice(0, 3), await a.said()); await w.close(); }
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

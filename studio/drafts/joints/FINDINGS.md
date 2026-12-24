@@ -528,3 +528,445 @@ My matrix runs (matrix.cjs, readm.cjs) list every key that changes the song on s
 - Not tried: the menu key and Shift F10 on each surface, the tab Voice with recordings, Live Jam with FL keys, the dialogs for own kits and sounds in small sizes, the kit menu on the two phone sizes (my script could not open it there), two windows at once.
 - The claim that my own link on another computer saves over my song rests on the stand-in database, where the visitor may write.
 - Claude was only a stand-in with fixed answers. Nothing about sound was judged, only places, volumes and which song the player holds.
+
+## sound
+
+### sound-1: Work that ends later (Claude's words, Claude's own Play, Mix Doctor) starts the song by itself. That cuts off a recording that is running, or plays over a jam.
+
+loses or changes work; words (also doctor, chat)
+
+**The person.** Asks Claude for the words of Verse 2 ("That can take a minute") and sings Verse 1 meanwhile. When the words come, the singing is cut off. In Live Jam the song starts on top of the band. Space does not stop it, and it plays on after Esc. The same happens when "Finish the sound" was pressed before recording, or when Claude answers a question by pressing Play.
+
+**Shown by.** Each through slot.sh node: sound/i01.cjs sing | i01.cjs jam | e02.cjs | g01.cjs record 0.6 (the last one takes 2 to 4 minutes)
+
+**Seen.** i01 sing: singing {"step":"on","beat":14.2}, after the words have come {"step":"saving","beat":16.4,"whole":64}, screen "You were cut off in bar 14. What you sang before is kept." i01 jam: peak 0, then 0.613 from the song at bar 54; Space: still on; jam closed: still on at bar 56. e02: recording at 4 s, answer, "saving" at 4.2 s, the song plays at bar 78. g01: "98800 edit Finished sound, 99282 loop [432,464] true, 99402 [null saving new]".
+
+**Cause.** words/sheet.js:170 (song.to(lines[0].from, true)), doctor/final.js:28 and doctor/index.js:65 (loop() at line 69 sets the repeat and plays), chat/press.js:55. record/recorder.js:16-17 takes every jump and every new repeat for the person's wish and ends the recording. Nobody asks whether something is being recorded or a full-screen page is open.
+
+**Repair.** One question in app.js: engaged = a dialog[open] or #singing is there, or the phase of record.rec or record.hands is not idle. The four places neither play nor set the repeat while it is true. Tried in a copy: the takes ran on and the jam stayed silent.
+
+### sound-2: "Keep it" writes the movement of a fader or knob into the wrong bars while the clip plays, or while only the open loop plays.
+
+loses or changes work; mixer
+
+**The person.** Listens to the clip, or to the open loop alone (Loop), rides a fader in the Mixer and presses "Keep it". The ride lands in the first bars of the song. The lead vocal there gets quieter, and the hook that was heard gets nothing.
+
+**Shown by.** slot.sh node sound/c03.cjs clip lead (or: loop lead)
+
+**Seen.** Clip: playhead at bar 110.2, message "Volume was moved Keep it, bars 1 to 12", curve "bar 1.7: 100 % ... bar 6.4: 19 % ... bar 12.9: 100 %". Loop: the open block stands at bar 35.75, message "Keep it, bars 1 to 2". With the song playing normally it is right ("bars 35 to 40").
+
+**Cause.** mixer/moving.js:28, 60, 64 and 68 use player.position. That counts from the start of the clip or of the loop. The place in the song is app.spot.
+
+**Repair.** Use app.spot ?? app.player.position in these four places. Tried in a copy: "bars 108 to 125" and "bars 35 to 37".
+
+### sound-3: Opening Five tunes puts a change into the song that the person had turned back to Before.
+
+loses or changes work; ghost
+
+**The person.** Hears a change, presses Before because the old one was better, and opens "Five tunes for this hook". The change is in the song again and counts as kept, also when Five tunes is closed with Esc.
+
+**Shown by.** slot.sh node sound/m01.cjs before
+
+**Seen.** Before pressed: {"shown":"Before","asItWas":true}. Five tunes opened: {"shown":"no open change","asItWas":false}. Closed with Esc: asItWas false, message "Kept Undo", steps ["Chorus 1, played differently"].
+
+**Cause.** ghost/five.js:64 calls app.takes.keep() whatever is on the screen. The rule of Take Diff is: a version is kept, Before means taken back. The hook is also worked out before that call, from the other version.
+
+**Repair.** At the top of open(), before hookOf: takes.settle(open.shown < 0 ? 'back' : 'kept', { quiet: true }). Tried in a copy: the song stays as it was.
+
+### sound-4: When something arrives in the song by itself (Claude's answer, a loop that has been fitted), Five tunes and My tune in 16 styles lose the player. Keep then fails, or throws away what arrived.
+
+loses or changes work; ghost and feed
+
+**The person.** Asks Claude for something and opens Five tunes. The answer comes: the old tune is heard while the screen still says "You hear The big leap", and Enter closes the page without keeping it. In 16 styles the intro of the song plays under "Drum and bass". A style that is kept takes the tune from before Claude's change, while the bar still says that the change is in the song. The same happens in Five tunes when a loop has been fitted after a tempo change.
+
+**Shown by.** slot.sh node sound/e01.cjs tunes (or: feed, feedtune); f01.cjs tunes for the fitted loop
+
+**Seen.** tunes: lead 66 71 76 76 71 64 73..., after the answer 64 68 71 73 76..., "is it the song itself: true", screen "You hear The big leap"; Enter: "The song has changed meanwhile. Open the tunes again". feed: screen "Drum and bass", heard "Lead vocal, Harmony, Gang shouts, Synth answer, Guitars...". feedtune: tune 67 72 76 74, after Claude 71 76 80 78, style kept 67 72 76 74, bar "Claude: The tune a third higher / In your song now. It stays unless you undo it".
+
+**Cause.** app.js:25 gives every new version of the song to the player. rack/preview.js:10 puts its own version back, ghost/five.js and feed/stage.js do not. five.js:42 refuses because app.project is another object; feed/stage.js:37 builds from the song as it was when the page opened.
+
+**Repair.** Both listen to app.model as rack/preview.js:10 does: put their own version back into the player and work from app.project from then on. Tried in a copy for Five tunes: the tune plays on, and Keep leaves both changes in the song.
+
+### sound-5: When Claude's change moves the sections while somebody records or sings, the recording lands in another section.
+
+loses or changes work; record
+
+**The person.** Asks Claude for four more bars before the intro and sings Verse 2 while it thinks. The change arrives in the middle. Afterwards the voice lies four bars early, over the end of Chorus 1, and the page says only "Recorded".
+
+**Shown by.** slot.sh node sound/y01.cjs record (or: sing)
+
+**Seen.** While recording: {"verse2":"bar 52"}. Claude did: "4 empty bars at bar 1". Afterwards: {"verse2":"bar 56","recording":"bar 52, in Chorus 1"}. The same in the panel Recording and in Sing it.
+
+**Cause.** record/recorder.js:17 ends a recording for another tempo or repeat, but not when sections move. recorder.js:112 places the take at this.from, the beat from before the change; sing/screen.js:60 does the same.
+
+**Repair.** End the recording as for a new tempo when project.sections changes, and place it at follow(song at the start, song now, [from, from + 0.01]). Tried in a copy for the panel Recording: "bar 56, in Verse 2".
+
+### sound-6: After a style is kept in My tune in 16 styles, a song whose tune is shorter than the song goes round with four bars of silence.
+
+silence or a wrong sound; feed (the line is in studio/src/model.js); loop for Start from a loop
+
+**The person.** New song (8 bars, goes round), a hummed tune of 4 bars, then 16 styles, where it goes round without a gap. After "Keep this one" the song is 4 bars long, but Repeat still covers 8: four bars of music, then nothing, every round. "Start from a loop" with a loop of 4 bars gives the same silence.
+
+**Shown by.** slot.sh node sound/bb01.cjs empty (or: pop); bb02.cjs for Start from a loop
+
+**Seen.** "the tune is 4 bars long, repeats [0,16]"; kept: "4 bars", loop [0,32], looping true. Loudest moment in bars 1 to 7: 0.65 0.71 0.78 0.84 0.11 0.0001 0. Start from a loop, bars 1 to 7: 0.48 0.47 0.48 0.34 0 0 0.
+
+**Cause.** model.js:477, follow(): the new section has the number of the old one, so a repeat up to the end of the old section stays at beat 32 although the section now ends at 16 (called after feed/stage.js:37). For Start from a loop: loop/index.js:48 takes over tempo and key, but the empty song stays 8 bars long.
+
+**Repair.** In follow(): a stretch that ended with its section ends with it afterwards, too. Tried in a copy: Repeat becomes [0,16] and all bars sound. In drop() for an empty song: make the song as long as the loop (not tried).
+
+### sound-7: With the Clip panel open, playing or paused, other parts that play go wrong: "Play before, then after" never comes to After, Five tunes runs out of the hook, 16 styles falls silent on a phone, "Hear without" plays the intro.
+
+silence or a wrong sound; clip (one line each in mixer and rack)
+
+**The person.** Has the clip on the screen and tries something in the panels below. Before and after: only Before, on and on through the song. Five tunes: the tune once, then the rest of the song. On a phone, 16 styles: the tune once, then silence. Hear without in the Mixer: the intro sounds while the playhead shows bar 111. Play it in on the pads: the song plays, but taps are not written. The other way round, opening the Clip while before/after or a recording runs plays the song from bar 1 under a picture that stands still.
+
+**Shown by.** Each through slot.sh node: sound/c02.cjs compare (and: compare without) | c01.cjs clip | u01.cjs | c04.cjs without | c04.cjs pads | h01.cjs compareclip | ee01.cjs
+
+**Seen.** compare: loop null, "You hear Before" from beat 139 to 220 in 28 s; without the clip "You hear Idea 1" after 10.5 s. Five tunes: loop null, beats 140 to 184 without going back (without the clip it returns at 168). Phone: "33.94, 0 silent, 0 silent", button still "Pause". Hear without: at 111.3, sounding section "Intro". Pads: after a tap {"depth":0}. compareclip: Clip opened, plays the song at bar 1.3, panel "0.0 of 24.3 s".
+
+**Cause.** clip/live.js:22-23: whoever calls play(beat) ends the clip through forget(), which replaces the repeat the caller has just set with the song's own (none). clip/live.js:15 sets clip and repeat before play(), where the comparison or the recorder end themselves and put the song back. mixer/panel.js:175 and rack/pads.js:56 do not end the clip at all.
+
+**Repair.** forget() leaves pattern and repeat alone when the player no longer has the clip, and Live.play() first pauses what plays. Hear without, the pads and Five tunes call app.clip?.panel?.live.end() first, as rack/preview.js:17 does; that also keeps the playhead, which otherwise ends at bar 3. Tried in a copy: before/after, Five tunes, the phone, the pads and opening the Clip all work; Hear without ends the clip and stays silent instead of playing the intro.
+
+### sound-8: A loop of one's own that is tried in the Sound Finder sounds in another key and at another speed than what "Add" puts into the song.
+
+silence or a wrong sound; sounds
+
+**The person.** Has a chord loop (100 BPM, A minor) and a song in F minor at 142 BPM. Tried in the list, it sounds in E flat minor and at half the speed, out of tune with the song. After Add it is in F minor at 142 BPM. By ear one would throw it away.
+
+**Shown by.** slot.sh node sound/n01.cjs
+
+**Seen.** The file, first chord: A3 C5 E4. Tried: Bb3 Eb4 F#3, rate 0.71. After Add: "fits: 100 to 142 BPM, A minor to F minor", first chord Ab3 Ab4 C4.
+
+**Cause.** sounds/panel.js:34 tries it with trial(), which plays the file faster or slower (sounds/library.js:37, looped()), so the pitch moves with it. Add (panel.js:48) goes through app.loops.use, which stretches it and moves it into the key.
+
+**Repair.** For an own loop without a place of its own, let app.loops make the fitted sound first and try that one. Until it is there, say "Fitting it to the song". Not tried.
+
+### sound-9: The keys of the panel Play are silent after another song has been opened, until the song is played once.
+
+silence or a wrong sound; record
+
+**The person.** Has the panel Play open, chooses another song and presses keys, on the computer or on the screen: nothing is heard and nothing is said. After Play was pressed once they sound.
+
+**Shown by.** slot.sh node sound/o01.cjs
+
+**Seen.** Play opened: 0.2357, 0.2219, 0.2152. Week 12 chosen: "three keys: 0, 0, 0 {status: ready, session: false}", a key pressed with the mouse: 0. After the song was played once: 0.1357, 0.1346, 0.1384.
+
+**Cause.** player.js:25, load() takes the instruments away but leaves the status at ready. record/piano.js:19 wakes the player only when the status is not ready, so player.press() finds no session and returns null.
+
+**Repair.** In piano.js: call awake() also when there is no player.session, and once when another song opens while the panel is shown. Tried in a copy: the keys sound at once.
+
+### sound-10: With the finished sound on the whole mix, one's voice right after Stop in Sing it is much too soft and jumps up when the engine takes over.
+
+silence or a wrong sound; sing
+
+**The person.** Has pressed "Finish the sound", sings a hook and presses Stop. For one to three seconds the voice is far behind the band, then it is suddenly 7.5 dB louder.
+
+**Shown by.** slot.sh node sound/j01.cjs finish 3 (hook), j01.cjs finish (verse), j01.cjs plain
+
+**Seen.** Engine against page: plain -1.3 dB, finished sound in a verse 4.4 dB, in a hook 7.5 dB (0.131 before, 0.310 after). The finish had a Final limiter with push 8.3 dB and a volume curve of the whole mix.
+
+**Cause.** sing/echo.js:19 counts only the volume of the mix and the song's own level. The push of a limiter (mix.rack) and the curve of the whole mix (mix.lines.vol) are missing.
+
+**Repair.** Multiply the level by the push of studio_end and studio_limit in mix.rack and by lineAt(mix.lines.vol, beat). Tried in a copy: -0.6 dB.
+
+### sound-11: In My tune in 16 styles the tune is silent when a volume curve is drawn for its instrument at the start of the song.
+
+silence or a wrong sound; feed
+
+**The person.** The lead comes in slowly: its volume is drawn from zero at the start to full in the hook. In 16 styles only the bands are heard, never the tune, and a kept style is without it, too.
+
+**Shown by.** slot.sh node sound/s01.cjs
+
+**Seen.** No curve: {"theTuneAlone":0.7018,"everything":0.5168}. With the curve [[0,0],[40,0],[136,1]]: {"theTuneAlone":0,"everything":0.5168}. The tune is taken from Chorus 1, where the curve is at 1.
+
+**Cause.** feed/dress.js:35, bare() moves the tune from the hook to beat 0 and drops the settings of the whole mix, but leaves the curves (lines) of its instrument at the beats of the song.
+
+**Repair.** Take lines and moves off the instrument in bare(). Tried in a copy: 0.7018 again.
+
+### sound-12: A tap on the pads is 7 to 9 dB louder than the same hit in the loop afterwards.
+
+silence or a wrong sound; rack
+
+**The person.** Taps a beat on the pads and hears it strong. When the loop comes round, the same hits are much weaker than they were under the finger.
+
+**Shown by.** slot.sh node sound/cc01.cjs trap
+
+**Seen.** Both at the usual level, measured where they leave the page. Kick: tapped 0.4222, in the loop 0.1410 (9.5 dB). Clap 7.9 dB, Hat 7.3 dB, Open hat 7.5 dB.
+
+**Cause.** rack/kit.js:7 inherits the outlet of Live Jam: jam/stand.js:22 mixes with amp 2.4 (7.6 dB), made for the band on its own stage.
+
+**Repair.** Give the pads an outlet of their own with amp 1 instead of 2.4. Tried in a copy: 0 to 2.3 dB apart.
+
+### sound-13: After a sound was tried or used, or while an idea of Next is heard, a click on another bar only starts the same few bars again.
+
+a dead end or a wrong promise; sounds (the line is in studio/src/actions.js)
+
+**The person.** Tries a sound in the Sound Finder, presses "Use it" and clicks on bar 52 to hear it there. The song jumps back to bar 11 and goes round bars 11 to 14, although Repeat is off. "Play from here" in the menu of a section does the same. Only stopping frees it.
+
+**Shown by.** slot.sh node sound/d01.cjs use use (or: use try); m01.cjs ripple for an idea
+
+**Seen.** used: loop [40,56], looping false. A click on bar 52: at 11.2. Play from here, in the menu of Verse 2 (bar 52): at 11.3. Idea heard in bars 51 to 58, a click on bar 41: at 51.2.
+
+**Cause.** sounds/panel.js:36 and ghost/line.js:91 put a repeat of their own into the player. After Use it, panel.js:54 leaves it there. actions.js:154, to(), knows only the repeat of the page, and player.js:70 pulls every start back into the player's repeat.
+
+**Repair.** In actions.js to(): when player.loop is not the repeat that the page shows, put that one back before going there. Tried in a copy: the click goes to bar 52, and to bar 41 with the idea still heard.
+
+### sound-14: In Five tunes and My tune in 16 styles, Space after a click presses the clicked button again instead of Pause.
+
+a dead end or a wrong promise; ghost and feed
+
+**The person.** Clicks "Five others", hears a good one and presses Space to pause. Five other tunes come, the good ones are gone, and the music plays on. In 16 styles Space goes to the next style. After "Other chords", Enter changes the chords again instead of keeping the style.
+
+**Shown by.** slot.sh node sound/q01.cjs
+
+**Seen.** Five others clicked: "chant-4 leap-2 answer-1 tumble-1 off-1". Space: plays true, "chant-5 leap-3 answer-2 tumble-2 off-2", button "Pause". 16 styles: Next style clicked "Drum and bass", Space: "Lo-fi", plays true. Other chords, then Enter: "still open".
+
+**Cause.** ghost/five.js:46 and feed/stage.js:59 leave Space and Enter to a focused button, and the clicked button keeps the focus. The page's own rule (main.js: a clicked button leaves its keys to the song) leaves out dialogs.
+
+**Repair.** After a click with the mouse or a finger (e.detail > 0), put the focus on the list or the card. Tried in a copy: Space pauses and goes on, Enter keeps.
+
+### sound: held
+
+All runs were in Chromium, with every loudspeaker output of the page measured. Scripts are in sound; the changed copy for the fixes is its folder fixed/ (put FIXED=1 before the command).
+
+What held:
+- Song, loop alone, before/after, a tried sound, Hear without, clip, pads, each crossed with: another song, Space, Esc, an edit, Original, a click on the bar numbers, New song opened and closed, jam opened and closed (r01.cjs). Apart from the findings, the player is the song's again, silent when it should be, with playhead, repeat, volume and tempo as before.
+- 511 chance presses in 4 runs, with a Final limiter and an effect on. After Esc and Stop nothing hung and nothing sounded, 87 times out of 87 (monkey.cjs).
+- Count-in of Record notes, Record and the pads, broken off in 7 ways: the clicks stop (dd01.cjs).
+- A running recording and New song, another song, jam, Five tunes, 16 styles, Original, Loop, Repeat, tempo: the take is kept, in its place or under "Not in this song" (ff01.cjs).
+- A held key of Play while another panel opens; a fitted loop with tempo, key, three times Undo and Redo while it plays; a voice sung while a change is open, then "Undo this change"; a note clicked while the clip is paused; opening another song while the finished sound is open.
+
+Smaller faults, shown but left out for room:
+- With an instrument on solo, all five tunes are silent while the screen says "You hear ..." (aa01.cjs).
+- With a finished sound not yet kept, the styles in New song play 5 dB softer; the new song then jumps up (h01.cjs evened new).
+- "Hear without" stays lit while the effect is heard again, after a sound was tried or New song was closed (k01.cjs without).
+- With Loop on, opening and closing the Clip leaves Song mode at bar 1. After 16 styles, switching back to Song puts the playhead at bar 3 instead of 76 (h01.cjs loopclip, v01.cjs songat).
+- "Original" pressed while the clip plays: the original plays from bar 3 (r01.cjs original).
+- A sound that is being tried, and before/after in turn, end by themselves when a fitted loop arrives (f01.cjs sound, compare).
+
+### sound: not reached
+
+Firefox, Safari and a real phone; a real microphone or headphones; a band that is really playing in Live Jam against the other parts (only an idle jam was crossed); the stems' own playback in Stem separation; Hum it and Beatbox it when something arrives in the middle; lock-screen buttons; two windows. The machine was busy with other agents (load 3 to 28), so waiting times are not those of a laptop: fitting a loop of 38 s took 29 to 44 s here. "Finish the sound" cutting off a recording was shown in the panel Recording only; in Sing it the recording was over before the finish came. Untried fixes: the own loop in the Sound Finder, the length of the song in Start from a loop, 16 styles when something arrives, the place of a take in Sing it.
+
+## world
+
+### world-1: With a fitted loop in the song, a second window or device that nobody touches asks 'Changed in two places', and closing that question puts its old state over the newer work.
+
+loses or changes work; src (store.js)
+
+**The person.** I have the song open in two windows, or on laptop and phone. I change the tempo in one and work on there. The other one asks which version I want, although I did nothing in it. Later I press Esc there (or the highlighted button), and in the window I worked in everything since the tempo change is gone from the screen, without a word. Undo and 'Earlier versions' still have it.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t3b-two-lost.cjs (the loss); $S/slot.sh node $S/world/t3-two.cjs 8 (how often); $S/slot.sh node $S/world/t13-devices-loop.cjs (two devices)
+
+**Seen.** 'window B asks after 1 change(s) of the tempo in window A: Changed in two places | Another version of this song was saved on ...'. A before: title 'Two windows, much better', 18 blocks. After Esc in B, A shows title 'Two windows', 9 blocks, last step 'saved version', message ''. How often in two windows: asked 2 of 3, 2 of 5, 3 of 8 tempo changes. Also seen in the one run with two devices.
+
+**Cause.** src/loop/index.js:87-89: every open window makes the loop's new sound itself and swaps it in. src/store.js:30 takes that swap for unsaved work, and arrived() (store.js:61-68) asks without looking whether both versions are the same song. src/tune/voicing.js:97-102 works the same way for a tuned voice; one run with a voice gave no question.
+
+**Repair.** In arrived(), before ask(): if the version that came is the same song as the one on the screen (same(), as take() already does), take over its time and ask nothing. Tried in a copy (world/fix/studio/src/store.js, 'twin'): 0 questions in 8 changes.
+
+### world-2: A tab that still runs the older page (0de00a3) cannot read a song with a fitted loop, and one change made there throws the loop and all later work out of the song.
+
+loses or changes work; loop and src (model.js, store.js)
+
+**The person.** An older tab is still open. I drop a loop in the new page; the old tab says the song could not be read. I change the tempo in the old tab, and in the new one the loop and the new title are gone, without a message. Undo and 'Earlier versions' still have them. If I open the song in the old page, it says 'This song could not be found'.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t4b-old-edit.cjs; $S/slot.sh node $S/world/t4-old.cjs reopen; node $S/world/t33-field.mjs
+
+**Seen.** Old tab: 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.' New tab before: tracks '...,Bell,chords 100bpm', loops 1. After one tempo change in the old tab: tracks '...,Bell', loops 0, last step 'saved version', message ''.
+
+**Cause.** src/model.js:494-495: the loop's facts stand in samples[x].of, where the older check demands 'notes', so it refuses the whole song. Then store.js:84 unread() lets that tab go on and save over the version it could not read. The new code has the same unread(), so the next new field will do this to today's tabs.
+
+**Repair.** Put the loop's facts under a field of their own (checked: the older page reads the song with samples[x].fit). In unread(): do not save over that version, offer 'Load the page again' instead.
+
+### world-4: In Safari's engine (every iPhone) a file that was lost once is never asked for again: Play stays silent for the whole visit, and 'Try again' or 'Close it and open it again' cannot help.
+
+silence or a wrong sound; src (engine.js, main.js), clip
+
+**The person.** On the iPhone the connection drops one file while the page loads. Later the connection is fine. I press Play: 'The sounds could not be loaded. Is the connection working? Try again'. I press Try again as often as I like, nothing plays. The Clip panel says 'Close it and open it again', and that never works either; the same with 'MP3 file'.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t17-play-retry.cjs webkit; $S/slot.sh node $S/world/t11-retry-others.cjs webkit (with 'firefox' the second try works, in Chromium too)
+
+**Seen.** WebKit: 'press 1: playing false, status failed, ... file asked for: 0', the same for press 2 and 3. Clip: 'line back, closed and opened again (2): This panel did not arrive. Is the connection working? Close it and open it again. file asked for: 0'. MP3 again (2): file asked for: 0.
+
+**Cause.** WebKit remembers a failed import() as long as the page is open. src/engine.js:9 library() repeats the same import, and so do clip/index.js:7 and 10 and main.js:194, 197, 221.
+
+**Repair.** When an import fails, offer 'Load the page again' (location.reload(); the song is saved), as find in main.js:239 does. For the engine's one file also try again under another address (supersonic.js?2).
+
+### world-5: When the connection breaks for a second while the page loads, tools are missing for the whole visit and the page says nothing.
+
+a dead end or a wrong promise; src (tools.js), jam, feed
+
+**The person.** My phone changes from Wi-Fi to the mobile net while the studio opens. The song is there and plays, but the strip at the side is empty, and Words, Channel Rack and Mixer are gone. No message. Even one lost file takes a tool away: no Record, or 'Start a jam' does nothing. A new person reads 'Click steps to change the beat' and has no steps.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/speed/outage.cjs song 1 (built page, connection gone for 1 s; picture world/shots/outage-song.png); $S/slot.sh node $S/world/speed/once.cjs (one request lost once); $S/slot.sh node $S/world/t23-hang.cjs; $S/slot.sh node $S/world/t23b-hang-start.cjs
+
+**Seen.** Gone for 1 s: missing at the edge: all 12 tools; missing tabs: Words, Channel Rack, Mixer; 'the page says': ''. One lost request: record/mic.js -> Record, Play missing; rack/index.js -> Channel Rack; sounds/library.json -> Sounds; jam/stage.js -> 'Start a jam' pressed: stage false, says ''. library.json that hangs: only Changes and Brain after 55 s, and a style on the start panel still waits after 40 s.
+
+**Cause.** src/tools.js:7-9 writes a failure only to the console, and install() has no time limit. jam/index.js:10 and feed/index.js:3 load their stage once at the start, keep the failed promise, and start() then fails unseen.
+
+**Repair.** In tools.js collect the names that failed or took too long (install included) and say 'Recording and Channel Rack did not arrive. Is the connection working?' with 'Load the page again'. In jam and feed import inside start(), with a catch that says so.
+
+### world-6: While 'My tune in 16 styles' or 'Five tunes for this hook' is open, a loop's new sound that gets ready in the background puts the song itself into the player: the card says one thing, another plays, and the tune I choose cannot be kept.
+
+silence or a wrong sound; feed, ghost
+
+**The person.** I change the tempo of a song with a loop and open the styles right away. 'Disco funk' plays, seconds later my own song plays under the same card, until I swipe. In 'Five tunes' it says 'You hear One note, one twist' while the song plays; I pick another tune and press Keep, and it says 'The song has changed meanwhile. Open the tunes again', although I changed nothing. A change from my other device does the same to the styles.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t26-styles-one.cjs; $S/slot.sh node $S/world/t27-five.cjs; $S/slot.sh node $S/world/t25-styles-two.cjs
+
+**Seen.** Styles: at 3.5 s 'what plays is the card': true; at 6.0 s card 'Disco funk', 'what plays is the song itself': true. Five tunes: at 13.5 s says 'You hear One note, one twist' and 'the song itself': true; Keep -> 'The song has changed meanwhile. Open the tunes again', no new step. Two devices: laptop sets 118 BPM, the phone keeps a style, the song is back at 104.
+
+**Cause.** src/app.js:25 gives the player the song at every change, also those the page makes itself (loop/index.js:89). feed/stage.js and ghost/five.js do not listen while they are open and never put their version back. five.js:42 refuses because app.project is no longer this.from.
+
+**Repair.** Both stages listen to app.model.on while open and give the player their version again (tried for the styles in a copy: the card plays on). Five tunes builds its cards anew over the changed song instead of refusing.
+
+### world-7: A friend who is not signed in to Claude opens the link and reads 'This song is not here. It was deleted, or the link is not complete'; for a finished week they silently hear the original, not the sender's version.
+
+a dead end or a wrong promise; src (main.js, listen.js), export
+
+**The person.** I press 'Send a link', which says 'Whoever opens the link sees the name of the song and a large Play button'. My friend has no Claude account and is told my song was deleted. If I sent week 1 at 150 BPM, the friend hears it at 168 and neither of us learns of it.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t5-friend.cjs out; $S/slot.sh node $S/world/t5b-outside.cjs week. Picture world/shots/friend-out.png
+
+**Seen.** 'signed out: This song is not here | It was deleted, or the link is not complete. | Look at the studio'. Week 1 sent at 150 BPM: the friend's page plays with bpm 168, no message. The platform's own description says: 'A signed-out visitor has no data at all', use("db") gives null.
+
+**Cause.** src/main.js:263: 'no database here' and 'no such song' both end as found: false. listen.js:7 then says it was deleted. export/link.js:21 promises it to everybody.
+
+**Repair.** When store.db is null, listen.js says 'Sign in to Claude to hear this song', and for a week that this is the original. The send dialog says that friends have to be signed in to Claude, and to save the MP3 for the others.
+
+### world-8: The listening page comes only once: when the friend loads the page again or opens the same link a second time, the whole studio opens.
+
+a dead end or a wrong promise; src (main.js)
+
+**The person.** My friend listens on the phone and opens the link again in the evening. Instead of the name and the large Play there is the full studio: it calls my song 'My song', and offers 'Make it a song: Build'.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t14-friend-twice.cjs. Pictures world/shots/friend-1.png and friend-2.png
+
+**Seen.** 'first time: Rain on the roof | Made in the 52songs studio | 0:00 of 0:18 | Open it in the studio'; 'the page loaded again: NO LISTENING PAGE, studio true'.
+
+**Cause.** src/main.js:256 marks somebody as no longer new as soon as a song of one's own kind is loaded, and the sender's song counts as one. main.js:258 shows the listening page only to somebody new.
+
+**Repair.** Do not set that mark when the song was opened through a link. Tried in a copy (flag 'guest' in main.js): the listening page comes again. Better still: always show it to somebody who may not write and comes with a song in the address.
+
+### world-9: Where the page may not save files (always so for a friend from outside), Clip, its covers and 'Save as a sound file' still do the whole work and then only say 'The file was not saved'.
+
+a dead end or a wrong promise; clip and src (main.js)
+
+**The person.** I open a friend's link, go into the studio and press 'Make the video'. After more than a minute it is ready, I press 'Save the video' and read 'The file was not saved'. No reason, no other way. The same with one section as MP3 and with the cover. The Export menu does hide its files in that case, but still offers 'The hook as a video to post'.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t2-downloads.cjs nodownloads (or: none, refuses)
+
+**Seen.** 'the part as an MP3 is made in 17.1 s; pressing Save the MP3' -> 'The file was not saved'; 'the video is made in 97 s; the button says Save the video' -> 'The file was not saved'. The platform's description: 'Outsiders with the link always get null' for downloads.
+
+**Cause.** src/main.js:180 give() calls downloads.save without looking whether downloads is there. clip/index.js:11-13 and clip/panel.js:164 offer the files without asking.
+
+**Repair.** Let main.js tell whether files can be saved. Clip then hides 'Make the video', the covers and 'Save as a sound file', or says before the work: 'This page cannot save files here. The clip plays here all the same.'
+
+### world-10: A friend who goes from the link into the studio finds, by name, every recording the sender ever kept, takes thrown away with 'Again' included, and can play them.
+
+a dead end or a wrong promise; record, export
+
+**The person.** I send a friend one song. They open the panel Recording and see 'Not in this song (2): Recording 2, Recording 1', or 'voice memo for mum', each with 'Put it in' and 'Delete'. The send dialog only told me that they can find my other songs.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t31b-guest-takes.cjs; $S/slot.sh node $S/world/t31-guest-recordings.cjs
+
+**Seen.** 'the friend sees: ... Not in this song (2) | Recording 2 | 4.7 s | Put it in | Delete | Recording 1 | 4.7 s | Put it in | Delete'; 'put in and played alone, loudest: 0.38'. Delete asks '... is deleted here and on your other devices, for good', but nothing of the sender's is deleted: 1 recording still with the page.
+
+**Cause.** src/record/panel.js:25 look() lists blobs.shelf() (blobs.js:32), every document under recordings/, whoever looks.
+
+**Repair.** For somebody who may not write, list only the recordings of the open song and no Delete. Until then the send dialog should say that recordings can be found and heard as well.
+
+### world-11: When the page's database refuses for another reason than the connection (full, access withdrawn, a guest from outside), the page says the wrong thing.
+
+a dead end or a wrong promise; src (store.js)
+
+**The person.** The database is full: I read 'There is no connection. Your changes are saved online as soon as it is back.' and wait for something that never comes. A friend from outside who tries something reads 'Saving online did not work. Your changes are kept in this browser, and the next change tries again', although they can never save here.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t6-quota.cjs; $S/slot.sh node $S/world/t5b-outside.cjs outside
+
+**Seen.** quota_exceeded, revoked and resource_exhausted all end as 'No connection: kept in this browser' and 'There is no connection. ...', with 4 to 5 writes tried in 24 s. Guest: 'Saving online did not work. ... the next change tries again.' The sender's song stays unchanged (104 BPM).
+
+**Cause.** src/store.js:157-162 knows only invalid_argument and too_large; every other code counts as no connection and is tried for ever. store.js:28 trusts user.can('data.write') === false, but the platform answers null for people from outside.
+
+**Repair.** quota_exceeded: 'The page has no more room online. Your song is kept in this browser; save it as a file', and no more tries. revoked and not_granted: 'can no longer be saved online'. When can() is null, ask canEdit(): false means a guest, who gets the sentence 'You can try things out here. Your changes stay in this browser.'
+
+### world-12: The first 'Hum a tune' ends in the wrong panel: after claude.ai has asked for the microphone, the page comes back with Recording open, not Play.
+
+a dead end or a wrong promise; record
+
+**The person.** I am new, choose 'Hum a tune' on the start panel and press 'Hum it'. Claude asks for the microphone, I allow it, the page loads again. Now the panel Recording is open, and its Record makes a sound recording, not notes. The hint 'switch it on in the panel Recording' is covered by 'Ready to play'.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t20-mic-first.cjs hum. Picture world/shots/mic-hum.png
+
+**Seen.** Before: tool 'play', panel '... Record notes | Hum it ...'. 'allowed, the page was loaded again': tool 'record', panel 'Record | Sing, or plug in a guitar or a keyboard ... Switch the microphone on', message 'Ready to play'. 'Sing it' does come back by itself.
+
+**Cause.** src/record/index.js:65 always opens Recording after that reload. hum.js:33 does not note what was wanted, as sing/screen.js does with its wish.
+
+**Repair.** hum.go() notes the wish in sessionStorage before mic.open(). After the reload the panel Play opens with the same instrument and says 'The microphone is allowed now: press Hum it'.
+
+### world-13: When the browser's small store is full of my own songs, the page says that my work is not being kept although it is saved online, and the next visit opens Week 1 instead of tonight's song.
+
+a dead end or a wrong promise; src (store.js)
+
+**The person.** After many evenings I start a new song and read 'Your changes are not being kept: this browser has no room left for the page. Save them to a file before you close it', while the header says 'Saved'. The next day the page opens Week 1; tonight's song is only in the menu.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t21-full.cjs
+
+**Seen.** 'own songs that fit into this browser: 64' (each as large as week 1; a whole song from the Arranger is about half as large). New song: save 'Saved', message 'Your changes are not being kept: ...'. 'opened again, address without a song: week 01', menu: 'My songs | Tonight | 127 BPM'.
+
+**Cause.** src/store.js:10-15 makes room only from older versions and the chat's way back, never from copies of other songs that are safely online. here() (store.js:140) speaks before the database has answered. main.js:38 cannot write which song was last.
+
+**Repair.** In local.keep() let copies of other songs go, too, whose 'seen' equals 'at' (they are online), oldest first, down to some free room. Say 'not being kept' only when the online save is impossible or has failed.
+
+### world-14: When a file for MP3, WAV, MIDI or the link does not arrive, the person reads program words with an address in them.
+
+looks or reads wrong; src (main.js)
+
+**The person.** I press 'MP3 file' on a bad connection and read 'The file could not be made: Failed to fetch dynamically imported module: http://.../export/sheet.js'. There is no button and no hint that the connection is the reason.
+
+**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t1-missing.cjs mp3 link midi
+
+**Seen.** mp3: 'The file could not be made: Failed to fetch dynamically imported module: http://127.0.0.1:43621/export/sheet.js'; link: 'That did not work: Failed to fetch dynamically imported module: .../export/link.js'; midi: 'The files could not be made: Failed to fetch ...'. Safari's engine: 'Importing a module script failed.'
+
+**Cause.** src/main.js:194, 199 and 221 put e.message of the failed import into the sentence.
+
+**Repair.** For a failed import use the sentence that find has (main.js:239): 'This could not be loaded. Is the connection working?' with a button that loads the page again.
+
+### world: held
+
+All scripts and pictures are in world. Nothing outside that folder was changed; the repairs I tried are in world/fix/studio/src.
+
+SPEED (built page, Play pressed as soon as the song shows; the machine was busy, so read these as rough):
+- 80 Mbit/s: seen 0.2 s, first press works 0.55 s, song 0.7 s, tools 1.6 s, sound 1.7 s after Play.
+- Phone (9 Mbit/s, processor four times slower): 0.5 / 1.2 to 1.3 / 1.7 to 1.9 / 3.2 to 4.8 s, sound 3.7 to 5.3 s after Play.
+- 1.6 Mbit/s: 0.4 / 2.7 / 2.8 / 6.4 to 7.1 s, sound 15.2 to 15.8 s after Play.
+- A press on Play before main.js is there (at 0.9 s on the slow line) is lost without a sign.
+- The older page (0de00a3) is equally fast. Now 280 files and 3.4 MB, then 249 files and 3.2 MB.
+- Loaded at every start although nobody uses them: 159 tool files (617 kB packed), the sound list (73 kB), and the stages of Jam (12 files, about 50 kB) and Styles (2 files, 7 kB). The words table and Clip's libraries wait until they are wanted.
+
+HELD:
+- Page closed 0, 0.15, 0.5 or 1.2 s after Stop in 'Sing it': the take is offered again after about 20 s, and 'Get it back' puts it at its beat. Closed after 2.5 s: it is in the song. It then sounds together with the synth lead, which is no longer silent there.
+- Page closed while a loop is being fitted: the file is under 'Not in this song'. Closed after a tempo change: the sound is made at the next visit, Undo intact.
+- Singing on one device while the other changes words or the tempo or takes the section out: the recording is kept.
+- Typing a line of words while another device changes the song: text and cursor stay. A line only half typed is lost when the page is loaded again.
+- A change that is still open (Before/After), decided in a second window: both windows agree.
+- Loop dropped on the laptop: heard on the phone, equally loud.
+- Window without any storage: loops, tempo, Clip, Sounds, Styles and Undo ran without an error, and the page says that nothing is kept.
+- No microphone (three kinds): plain words. 'Hum it' within a second of opening its panel: the reason is covered by 'Ready to play' after 0.2 s.
+- Older songs in the new page: w01, w12 and the styles I looked at give exactly the same events in both versions.
+- Safari's engine and Firefox: loop fitted, follows the tempo and sounds; MIDI file, one section as WAV, cover, reload; the friend's listening page plays after one press. 315 of 333 entries of 'Find anything' pressed once in Chromium, WebKit and Firefox: no error.
+- Lost helper files (MP3 writer, clip pictures, Mix Doctor): the page says so, and a second try works in Chromium.
+
+### world: not reached
+
+- The real claude.ai page: what I say about services that are missing or refuse rests on the platform's own description and the stand-in. Real answer times of the database decide how often the needless question of the first finding comes.
+- A real iPhone or Safari on a Mac (only WebKit on Linux, which has no video encoder, so the video itself was not made there).
+- Closing the page while a video is being made: not run.
+- Making a video or a file in a hidden tab, or on a phone short of memory.
+- Safari clearing a page's storage after some days.
+- A new version being published while somebody sings or a video is made.
+- Two windows with knobs that move over the song, kits and sounds from other songs, or Live Jam's vote.
+- How much sooner the first sound would come on a slow line if the tools gave way to it: my attempt measured the limit on simultaneous requests, not that.
+- How much data coming back to the window costs with many songs: the page reads all songs each time (8.3 MB in the stand-in with 60 songs), but the stand-in is too slow to time it.
