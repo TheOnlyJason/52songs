@@ -23,11 +23,14 @@ const COMPARED = /\b(?:why|compar\w+|differ\w+|like (?:the|in|verse|chorus|hook)
 // What the studio itself does, beside notes and mixer: then its tool is explained in full.
 const PROGRAM = /\b(?:how|where|show|open|find|record\w*|mic\w*|voice|vocals?|singing|sang|sung|take|takes|tun(?:e|ed|ing)|autotune|save|export|download|file|mp3|wav|stems?|midi|link|send|share|undo|undid|redo|back|version|original|changed|history|metronome|click|count-?in|grid|snap|loop|repeat|play|stop|zoom|mix|master\w*|loud as|spotify|clip\w*|video|tiktok|project|song called|help|button|other takes)\b/;
 
+// Other versions of the song: what was before, what was offered and not taken.
+const EARLIER = /\b(?:versions?|ideas?|(?:first|second|third|other|last|old|previous) one|before|earlier|previous\w*|old|older|original\w*|used to|back|again|keep the|had|liked|instead|yesterday|both|together|combin\w*|either|neither)\b/;
+
 /** {full: operations explained in full, notes: 'none' | 'place' | 'song', compare, program: the studio itself is meant, light: only settings are meant, no music has to be written} */
 export function need(words, { placed = false } = {}) {
   const s = ` ${String(words).toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ')} `, full = new Set(Object.keys(TOPICS).filter(k => TOPICS[k].test(s))), light = SETTINGS.test(s) && !PLAYED.test(s);
-  return { full, notes: light ? 'none' : placed ? 'place' : 'song', compare: COMPARED.test(s), light, program: PROGRAM.test(s) };
+  return { full, notes: light ? 'none' : placed ? 'place' : 'song', compare: COMPARED.test(s), light, program: PROGRAM.test(s), earlier: EARLIER.test(s) };
 }
-export const manual = (full = null) => Object.entries(HELP).map(([k, h]) => `- ${full && SHORT[k] && !full.has(k) && SHORT[k].length < h.length ? SHORT[k] : h}`).join('\n');
+export const manual = (full = null, without = []) => Object.entries(HELP).filter(([k]) => !without.includes(k)).map(([k, h]) => `- ${full && SHORT[k] && !full.has(k) && SHORT[k].length < h.length ? SHORT[k] : h}`).join('\n');
 /** operations that were sent in short: a mistake with one of them brings its full explanation */
 export const cut = (name, full) => Boolean(full && SHORT[name] && !full.has(name) && HELP[name]);

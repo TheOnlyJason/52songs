@@ -1,0 +1,6 @@
+// would the older page read a song with a fitted loop if the facts about the loop stood under a name of their own?
+import fs from 'node:fs';
+const O = '/tmp/claude-0/s/704629355729/scratchpad/online/studio', MO = await import('/tmp/claude-0/s/704629355729/scratchpad/joints/world/old/studio/src/model.js'), MN = await import(`${O}/src/model.js`);
+const p = MN.prepare(JSON.parse(fs.readFileSync(`${O}/songs/w01.json`, 'utf8'))); let [q] = MN.addAudio(p, { src: 'own:abc', dur: 7.7, channels: 2, name: 'loop', t: 0 }); const name = Object.keys(q.samples).at(-1), of = { src: 'own:abd', dur: 9.6, at: 124, up: 0, loop: { from: 0, seconds: 9.6, beats: 16, heard: 16, hits: [0, 0.3], follow: 1, key: 'A minor' } };
+const tries = { 'as it is: samples[x].of': { ...q, samples: { ...q.samples, [name]: { ...q.samples[name], of } } }, 'under a name of its own: samples[x].fit': { ...q, samples: { ...q.samples, [name]: { ...q.samples[name], fit: of } } } };
+for (const [k, v] of Object.entries(tries)) { let r; try { const out = MO.checked(JSON.parse(JSON.stringify(MN.pack(v)))); r = `the older page reads it, the field stays: ${Boolean(out.samples[name].fit || out.samples[name].of)}`; } catch (e) { r = `the older page refuses it: ${e.message}`; } console.log(k, '->', r); }

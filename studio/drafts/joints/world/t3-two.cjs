@@ -1,0 +1,15 @@
+// two windows of one browser with the same song: a loop is dropped in one, then the tempo changes there
+const { world, wait, loopWav, W } = require('./kit.cjs'); const runs = +process.argv[2] || 1, how = process.argv[3] || 'tempo';
+const state = w => w.ev(() => ({ week: studio.state.week, bpm: studio.project.bpm, clips: studio.project.clips.length, due: Object.values(studio.project.samples).filter(s => s.of?.due).length, at: Object.values(studio.project.samples).filter(s => s.of?.loop).map(s => [s.of.at, s.src.slice(0, 10)]), past: studio.model.past.map(s => s.label), future: studio.model.future.length, save: studio.state.save, dialog: document.querySelector('#dialog').open ? document.querySelector('#dialog').innerText.replace(/\n+/g, ' | ').slice(0, 260) : '', say: document.querySelector('#say.on')?.textContent || '' }));
+(async () => {
+  const w = await world({}), a = await w.win(); let asked = 0;
+  await a.ev(async () => { await studio.songs.make({ style: 'house', bpm: 124, key: 'A minor', title: 'Two windows' }); }); await a.until(() => studio.state.save === 'Saved'); const week = await a.ev(() => studio.state.week);
+  await a.ev(async b => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await studio.takeFiles([new File([u], 'chords 100bpm.wav', { type: 'audio/wav' })], { t: 0 }); }, loopWav().toString('base64')); await a.until(() => studio.state.save === 'Saved'); console.log('A after the drop', JSON.stringify(await state(a)));
+  const b = await w.win(`index.html#song-${week}`); await b.until(() => studio.state.save === 'Saved'); await wait(1000); console.log('B opened      ', JSON.stringify(await state(b)));
+  for (let i = 0; i < runs; i++) {
+    const to = 110 + (i % 5) * 7; await a.page.bringToFront(); await a.page.click('#tempo'); await a.page.fill('#tempo', String(to)); await a.page.keyboard.press('Enter'); const t0 = Date.now(); let seen = [];
+    for (let k = 0; k < 70; k++) { const [x, y] = await Promise.all([state(a), state(b)]); const s = JSON.stringify([x.bpm, x.due, x.past.length, x.save, x.dialog, y.bpm, y.due, y.past.length, y.save, y.dialog]); if (s !== seen.at(-1)) { seen.push(s); console.log(`  ${((Date.now() - t0) / 1000).toFixed(1)}s A:`, x.bpm, 'due', x.due, 'steps', x.past.length, x.save, x.dialog && `DIALOG ${x.dialog}`, '| B:', y.bpm, 'due', y.due, 'steps', y.past.length, y.save, y.dialog && `DIALOG ${y.dialog}`); } await wait(100); }
+    const [x, y] = [await state(a), await state(b)]; if (x.dialog || y.dialog) { asked++; await a.page.screenshot({ path: `${W}/shots/two-${how}-a.png` }); await b.page.screenshot({ path: `${W}/shots/two-${how}-b.png` }); for (const [n, s] of [[a, x], [b, y]]) if (s.dialog) { await n.page.bringToFront(); await n.page.click('#dialog .row .main'); await wait(2500); } }
+  }
+  console.log('asked', asked, 'of', runs); console.log('A', JSON.stringify(await state(a))); console.log('B', JSON.stringify(await state(b))); console.log(a.errors.slice(0, 3), b.errors.slice(0, 3)); await w.close();
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

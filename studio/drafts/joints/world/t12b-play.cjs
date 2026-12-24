@@ -1,0 +1,9 @@
+// does a fitted loop sound in Safari's engine and in Firefox, alone, before and after the tempo changed while it plays?
+const { run, check, wait } = require('./drive.cjs'), { loopWav } = require('./kit.cjs');
+run(async (b, booted) => {
+  const { js } = b, soon = (f, ms, ...a) => b.until(f, ms, ...a), loud = async ms => { let top = 0; for (const end = Date.now() + ms; Date.now() < end; await wait(50)) top = Math.max(top, await js(() => studio.player.peak)); return top; };
+  console.log('opened', await booted()); await js(() => { studio.songs.make({ style: 'house', bpm: 124, key: 'A minor', title: 'Others' }); }); await soon(() => /^o/.test(studio.state.week) && studio.project.title === 'Others', 20000); await wait(800);
+  await js(x => { window.done = null; const u = Uint8Array.from(atob(x), c => c.charCodeAt(0)); studio.takeFiles([new File([u], 'chords 100bpm.wav', { type: 'audio/wav' })], { t: 0 }).then(r => { window.done = r || 'nothing'; }, e => { window.done = String(e); }); }, loopWav().toString('base64')); await soon(() => window.done, 60000);
+  await js(() => { studio.edit('alone', p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, mute: t.kind !== 'audio' })) })); }); await b.press('#play'); check('it plays', await soon(() => studio.player.playing, 25000)); await wait(700); const a = await loud(2500); check('the loop alone sounds', a > 0.01, a);
+  await js(() => { studio.edit('tempo', p => p, {}); const f = document.querySelector('#tempo'); f.value = 111; f.dispatchEvent(new Event('change', { bubbles: true })); }); await soon(() => !Object.values(studio.project.samples).some(s => s.of?.due), 60000); await wait(1200); const c = await loud(3000), playing = await js(() => studio.player.playing); check('after the tempo changed while it played: it still sounds', playing && c > 0.01, [playing, c]); console.log('peaks', a, c);
+});

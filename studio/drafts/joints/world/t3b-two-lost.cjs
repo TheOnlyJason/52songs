@@ -1,0 +1,15 @@
+// two windows, one song with a fitted loop. Only window A is used: tempo, then more work. Then window B is looked at: its question is closed with Escape
+const { world, wait, loopWav, W } = require('./kit.cjs');
+const state = w => w.ev(() => ({ bpm: studio.project.bpm, title: studio.project.title, tracks: studio.project.tracks.length, clips: studio.project.clips.length, notes: studio.project.patterns.reduce((n, q) => n + q.notes.length, 0), past: studio.model.past.map(s => s.label).join(', '), save: studio.state.save, dialog: document.querySelector('#dialog').open ? document.querySelector('#dialog').innerText.replace(/\n+/g, ' | ').slice(0, 260) : '', say: document.querySelector('#say.on')?.textContent || '' }));
+(async () => {
+  const w = await world({}), a = await w.win(); await a.ev(async () => { await studio.songs.make({ style: 'house', bpm: 124, key: 'A minor', title: 'Two windows' }); }); await a.until(() => studio.state.save === 'Saved'); const week = await a.ev(() => studio.state.week);
+  await a.ev(async b => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await studio.takeFiles([new File([u], 'chords 100bpm.wav', { type: 'audio/wav' })], { t: 0 }); }, loopWav().toString('base64')); await a.until(() => studio.state.save === 'Saved');
+  const b = await w.win(`index.html#song-${week}`); await b.until(() => studio.state.save === 'Saved'); await wait(800); await a.page.bringToFront(); let i = 0, got = false;
+  for (; i < 6 && !got; i++) { await a.page.click('#tempo'); await a.page.fill('#tempo', String(110 + i * 3)); await a.page.keyboard.press('Enter'); got = await b.until(() => document.querySelector('#dialog').open, null, 7500); }
+  console.log(`window B asks after ${i} change(s) of the tempo in window A:`, (await state(b)).dialog); await wait(1500);
+  // the person goes on in A: another instrument from the Sound Finder's own call for adding, a copy of blocks, a new title
+  await a.page.click('#song .scroll', { position: { x: 600, y: 120 } }).catch(() => {}); await a.ev(() => { studio.do.blocks.all(); studio.do.blocks.duplicate(); }); await wait(1600); await a.ev(() => studio.edit('rename the song', p => ({ ...p, title: 'Two windows, much better' }))); await a.until(() => studio.state.save === 'Saved'); await wait(800);
+  console.log('A, after more work:', JSON.stringify(await state(a))); console.log('B meanwhile:       ', JSON.stringify(await state(b)));
+  await b.page.bringToFront(); await b.page.screenshot({ path: `${W}/shots/two-lost-b.png` }); await b.page.keyboard.press('Escape'); await wait(3500); console.log('B, question closed: ', JSON.stringify(await state(b))); console.log('A now:              ', JSON.stringify(await state(a))); await a.page.bringToFront(); await a.page.screenshot({ path: `${W}/shots/two-lost-a.png` });
+  await a.page.click('#export'); await a.page.click('#menu >> text=Earlier versions'); await wait(900); console.log('Earlier versions in A:', (await a.page.innerText('#dialog')).replace(/\n+/g, ' | ')); await w.close();
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

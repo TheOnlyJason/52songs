@@ -76,14 +76,14 @@ radio('#side', () => S().side, version);
 radio('#tabs', () => S().panel, v => { hush(); app.set({ panel: v }); });
 radio('#mode', () => S().mode, v => { if (v === 'loop' && !S().pattern) return say('Open a loop first: select a block'); app.set({ mode: v }); });
 let ticking = 0;   // one clock, however often something asks for it
-function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b = app.elsewhere?.(pl.position) ?? pl.position; if (!p) return; $('#pos').textContent = barBeat(b, p); $('#time').textContent = clock(b, p); $('#meter').style.transform = `scaleX(${Math.sqrt(pl.peak).toFixed(3)})`; $('#lcd').style.setProperty('--beat', pl.playing ? ((1 - b % 1) ** 2 * (b % p.bar < 1 ? 1 : 0.45)).toFixed(2) : '0'); if (pl.playing) ticking = requestAnimationFrame(clockwork); }
+function clockwork() { cancelAnimationFrame(ticking); const p = app.project, b = app.elsewhere?.(pl.position) ?? pl.position; if (!p) return; $('#pos').textContent = barBeat(b, p); $('#time').textContent = clock(b, p); $('#meter').style.transform = `scaleX(${Math.sqrt(pl.peak).toFixed(3)})`; $('#lcd').style.setProperty('--beat', pl.sounding ? ((1 - b % 1) ** 2 * (b % p.bar < 1 ? 1 : 0.45)).toFixed(2) : '0'); if (pl.sounding) ticking = requestAnimationFrame(clockwork); }
 // sounds that neither come nor fail: a connection that hangs, a computer without a sound card
 app.patience = 20000; let doubt = 0, doubted = false; const hope = () => { clearTimeout(doubt); if (doubted) hush(); if (pl.status === 'loading') doubt = setTimeout(() => { doubted = true; say('Still no sound. Is the connection working, and does this device have a loudspeaker?', { label: 'Load the page again', run: () => location.reload(), gone: () => { doubted = false; } }, 0); }, app.patience); };
 let sorry = false;   // it says that the sounds could not be loaded: until they are, or it is tried again
 pl.on(what => {
   if (what === 'progress' || what === 'status') hope();
   if (what === 'progress') { $('#play').style.setProperty('--done', `${Math.round(pl.progress * 100)}%`); return; }
-  const b = $('#play'), busy = pl.status === 'loading'; b.classList.toggle('busy', busy); if (busy) b.textContent = 'Loading'; else b.innerHTML = icon(pl.playing ? 'pause' : 'play'); b.setAttribute('aria-label', pl.playing ? 'Pause' : 'Play');
+  const b = $('#play'), busy = pl.status === 'loading'; b.classList.toggle('busy', busy && !pl.sounding); if (busy && !pl.sounding) b.textContent = 'Loading'; else b.innerHTML = icon(pl.sounding ? 'pause' : 'play'); b.setAttribute('aria-label', pl.sounding ? 'Pause' : 'Play');
   if (what === 'status' && sorry) hush();
   if (what === 'status' && pl.status === 'failed') { if (pl.unfit) say('This browser cannot play the studio. A current version of Chrome, Edge, Firefox or Safari can.', null, 9000); else { say('The sounds could not be loaded. Is the connection working?', { label: 'Try again', run: act.song.play, gone: () => { sorry = false; } }, 0); sorry = true; } }
   clockwork(); for (const v of Object.values(app.views)) v.ask();
@@ -237,7 +237,7 @@ function help() {
 <h3>This device</h3><p><button type="button" id="works">What works here</button> <button type="button" id="install" hidden></button></p>
 <details><summary>Who made the engine and the sounds</summary><p><small>The sound engine is <a href="https://github.com/samaaron/supersonic">SuperSonic</a> by Sam Aaron (AGPL 3). The synths and samples are those of <a href="https://sonic-pi.net">Sonic Pi</a> (MIT, CC0). MP3 files are written by lamejs (LGPL 3). Recorded instruments: MuseScore General by S. Christian Collins, from Fluid R3 by Frank Wen and Michael Cowgill (MIT), with parts of the Versilian collections and others (CC0).</small></p></details>`, [], { light: true });
   $('#all-keys')?.addEventListener('click', () => hands.list());
-  $('#works').onclick = () => app.program?.works(); const own = app.program?.item; if (own) { $('#install').hidden = false; $('#install').textContent = own.label; $('#install').onclick = () => { own.run(); $('#dialog').close(); }; }
+  $('#works').onclick = () => app.program?.works(); const own = app.program?.item; if (own) { $('#install').hidden = false; $('#install').textContent = own.label; $('#install').onclick = () => { $('#dialog').close(); own.run(); }; }
 }
 const keyPanel = () => { app.shell.show('brain'); requestAnimationFrame(() => { const b = $('.tool.brain .big'); b?.scrollIntoView({ block: 'nearest' }); b?.focus({ preventScroll: true }); }); }; on('#keyname', 'click', keyPanel); const hands = new Keys(app, { pencil: v => pencil(v) }); app.flKeys = hands; on('#help', 'click', help); Object.assign(app.menus, { grid: () => gridItems(S().panel === 'notes' ? 'rsnap' : 'snap') }); Object.assign(app, { help, version, pencil, tempoPanel });
 let looking = false; const find = () => { looking = true; return import('./find.js').then(m => m.find(app), () => say('This could not be loaded. Is the connection working?', { label: 'Try again', run: () => location.reload() })).finally(() => { looking = false; }); }; on('#find', 'click', find);
@@ -249,6 +249,7 @@ function tempoPanel() {
 }
 
 // ---------------------------------------------------------------- start
+if (!navigator.connection?.saveData) app.tools.then(() => import('./firsts.js')).then(m => m.ahead(app)).catch(() => {});
 const ready = () => { if (!app.project) return; remember(S().week); if (!navigator.connection?.saveData) warm(app.project); }; app.model.on(change => { if (change.kind === 'load' && app.booted) ready(); });
 addEventListener('claude:export', e => { const p = app.project, x = app.index; if (p) e.detail.setRows('#playlist', p.clips.map(c => { const q = x.pats.get(c.p); return { Instrument: x.tracks.get(q.track).name, Loop: q.name, 'Starts at bar': String(barOf(c.t, p)), Bars: String(+(c.len / p.bar).toFixed(2)), Pitch: c.tr ? step(c.tr) : '', Muted: c.mute ? 'yes' : '' }; })); });
 const here = () => ({ week: S().week, clip: S().clip, at: app.spot ?? app.index.clips.get(S().clip)?.t ?? pl.rest, desk: S().desk, panel: S().panel }), PLACE = '52songs-studio/place', SEEN = '52songs-studio/seen';
