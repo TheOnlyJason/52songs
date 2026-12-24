@@ -4,7 +4,6 @@ import { kindOf, straight } from '../rack/swing.js';
 import { DRUMMERS, HANDS, STOPS, STYLES } from './drummers.js';
 
 const GRID = 24, GROUP = 45, OFF_LINE = 2, clamp = (x, a, b) => Math.min(Math.max(x, a), b), mod = (a, n) => ((a % n) + n) % n;
-/** three whole numbers -> 32 bits. export/sonicpi.js has the same in Ruby */
 export const hash = (a, b, c) => { let x = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177) | 0; x = Math.imul(x ^ (x >>> 15), 2246822519); x = Math.imul(x ^ (x >>> 13), 3266489917); return (x ^ (x >>> 16)) >>> 0; };
 /** four bytes added up: close to a bell curve, spread 1, never beyond 3.5 */
 export const bell = (a, b, c) => { const x = hash(a, b, c); return ((x & 255) + (x >>> 8 & 255) + (x >>> 16 & 255) + (x >>> 24)) / 147.8 - 3.45; };
@@ -25,9 +24,22 @@ export function setFeel(p, by) { const { feel, ...rest } = p, f = { style: style
 export const setExact = (p, track, on) => ({ ...p, tracks: p.tracks.map(t => { if (t.id !== track || Boolean(t.exact) === Boolean(on)) return t; const { exact, ...rest } = t; return on ? { ...t, exact: 1 } : rest; }) });
 export const without = p => { if (!p.feel) return p; const { feel, ...rest } = p; return rest; };
 
+/** Who plays a row is a number, that of the row in the kit as it was made: rows that move later keep theirs in `track.hands`, or a deleted drum would change how those beneath it are played */
+export const seatOf = (t, row) => t.hands?.[row]?.seat ?? (Object.values(t.hands || {}).some(h => h.seat === row) ? 99 - row : row);
+/** `hands` for a kit whose rows go to(row), -1: gone */
+export function movedHands(t, to) {
+  const out = {}; t.rows.forEach((_, r) => { const k = to(r); if (k < 0) return; const { seat: _s, ...rest } = t.hands?.[r] || {}, seat = seatOf(t, r), h = { ...(seat === k ? {} : { seat }), ...rest }; if (Object.keys(h).length) out[k] = h; }); return out;
+}
+const PERCUSSION = /perc|conga|bongo|clave|cowbell|rim|block|triangle|guiro|agogo|timbal|bell/i;
+/** `hands` for a kit whose row gets another name: a kick that is called Boom stays a kick, and with the bass. A name that says what it is counts */
+export function renamedHands(t, row, name) {
+  const { as: _a, name: _n, ...rest } = t.hands?.[row] || {}, was = handOf(t, row), now = handOf({ ...t, rows: t.rows.map((n, r) => r === row ? name : n), hands: undefined }, row), h = { ...rest, ...(now === 'perc' && was && was !== 'perc' && !PERCUSSION.test(name) ? { as: was, name } : {}) }, { [row]: _r, ...others } = t.hands || {};
+  return Object.keys(h).length ? { ...others, [row]: h } : others;
+}
+
 /** which of the HANDS plays a row of a kit, or an instrument; null: nobody (effects, recordings) */
 export function handOf(t, row = 0) {
-  if (t.kind === 'audio' || t.role === 'fx' || t.id === 'transitions') return null; if (t.kind === 'drums') { const name = t.rows[row]; if (/vinyl|crackle|noise|revers|riser|loop/i.test(name)) return null; const k = kindOf(name); return k === 'snare' && /clap|snap/i.test(name) ? 'clap' : k; }
+  if (t.kind === 'audio' || t.role === 'fx' || t.id === 'transitions') return null; if (t.kind === 'drums') { const name = t.rows[row]; if (/vinyl|crackle|noise|revers|riser|loop/i.test(name)) return null; const k = kindOf(name); return k === 'snare' && /clap|snap/i.test(name) ? 'clap' : k === 'perc' && t.hands?.[row]?.name === name ? t.hands[row].as : k; }
   return t.role === 'bass' ? 'bass' : /^(lead|vocal|backing)$/.test(t.role) ? 'lead' : 'chords';
 }
 
@@ -50,11 +62,11 @@ const placeOf = (beat, six) => six ? SIX[Math.round(mod(beat, 1) * 6) % 6] : Mat
  */
 export function player(p) {
   const stop = stopOf(p); if (!stop.loose) return null; const { own, style } = p.feel, [drummer, , still] = STYLES[style] || STYLES.pop, table = DRUMMERS[drummer], six = isCompound(p), ms = p.bpm / 60000, most = Math.min((six ? 1 / 6 : 1 / 4) * 0.45, 45 * ms), who = new Map(), evened = new WeakMap();
-  const seats = (t, row) => { const k = t.hand ? `${t.hand.of} ${t.hand.row}` : `${t.id} ${row}`; if (!who.has(k)) { const kind = handOf(t, row), h = HANDS[kind] || HANDS.perc; who.set(k, kind && !t.exact && { kind, h, at: table[h.as], seat: /^(kick|crash|bass)$/.test(kind) ? LOW : seat(k), own: seat(k), quiet: still && stop.loose <= 1 && /^(kick|crash|bass)$/.test(kind) }); } return who.get(k); };
+  const seats = (t, row) => { const k = t.hand ? `${t.hand.of} ${t.hand.row}` : `${t.id} ${t.hands ? seatOf(t, row) : row}`; if (!who.has(k)) { const kind = handOf(t, row), h = HANDS[kind] || HANDS.perc; who.set(k, kind && !t.exact && { kind, h, at: table[h.as], seat: /^(kick|crash|bass)$/.test(kind) ? LOW : seat(k), own: seat(k), quiet: still && stop.loose <= 1 && /^(kick|crash|bass)$/.test(kind) }); } return who.get(k); };
   const step = beat => mod(Math.round(mod(beat, p.bar) * (six ? 6 : 4)), Math.round(p.bar * (six ? 6 : 4)));
   const accent = (w, beat) => own ? own.db[step(beat) % own.db.length] || 0 : w.at ? w.at[1][placeOf(beat, six)] : 0;
-  /** accents must not make a part louder or softer as a whole */
-  const middle = (w, q, t, row) => { let by = evened.get(q); if (!by) evened.set(q, by = new Map()); if (!by.has(row)) { const l = q.notes.filter(n => usual(n, q) && (t.kind !== 'drums' || (t.voices[n.x || 0]?.row ?? 0) === row)); by.set(row, l.length ? 10 * Math.log10(l.reduce((s, n) => s + 10 ** (accent(w, straight(p, n.t)) / 10), 0) / l.length) : 0); } return by.get(row); };
+  /** accents must not make a part louder or softer as a whole; a loop shorter than a bar meets the accents of the whole bar */
+  const middle = (w, q, t, row) => { let by = evened.get(q); if (!by) evened.set(q, by = new Map()); if (!by.has(row)) { const l = q.notes.filter(n => usual(n, q) && (t.kind !== 'drums' || (t.voices[n.x || 0]?.row ?? 0) === row)); const rounds = Math.max(Math.round(p.bar / q.len), 1); let s = 0; for (const n of l) for (let k = 0; k < rounds; k++) s += 10 ** (accent(w, straight(p, n.t) + k * q.len) / 10); by.set(row, l.length ? 10 * Math.log10(s / l.length / rounds) : 0); } return by.get(row); };
   return (t, q, note, beat) => {
     const row = t.kind === 'drums' ? t.voices[note.x || 0]?.row ?? 0 : 0, w = seats(t, row); if (!w) return null; const g = heads(q, t, ms).get(note) || { t: note.t, even: true, of: { size: 1 } }, line = straight(p, g.t), b = beat - note.t + line, k = Math.round(b * GRID), off = Math.abs(line * GRID - Math.round(line * GRID)) / GRID / ms > OFF_LINE, { h } = w;
     const shared = w.quiet ? 0 : 0.86 * together(k / GRID) + (off ? 0 : 0.6 * bell(w.seat, k, TIME)), late = off ? 0 : (h.late || 0) + (own ? (h.as ? own.at[h.as] ?? 0 : 0) + (own.ms[step(b) % own.ms.length] || 0) : w.quiet ? 0 : w.at ? w.at[0][placeOf(b, six)] : 0);

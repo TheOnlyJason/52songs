@@ -1,0 +1,27 @@
+# Diary
+1. Opened. Expected something about a video. "Clip" bottom right is the only hint. Nothing on the start page says video or TikTok. (001.png)
+2. Pop. Plays at once, "This one is yours". Wow, lots of buttons; but "Next: Make it a song - Build" tells me what to do. (002.png)
+3-5. Three clicks in the beat (extra kick, two claps). 6. Build: whole 2:18 song with Chorus etc. in 3 s. Wow. "Ghostwriter" = ? but Keep idea 1 is clear. (004.png)
+7. Keep idea 1. 8. Show -> five tunes with pictures, playing over my band. This is fun, like choosing filters. (006.png) I take 2 "The big leap": short short LONG, easy to write words on.
+9-10. The big leap, Keep this tune -> "is in all 3 hooks". Great. Next: "Your song has no words yet: write some". The page leads me. (008.png)
+11. Write -> "What is your song about? One sentence is enough." Perfect question. (009.png) I type: He left me on read for three days, then he liked my story
+12. Write the words of the whole song. While it works: form gone and NOTHING says "writing", only da da DUM (010.png). <80 s later all there. It scrolled me to the very end (011.png).
+    Story: sister's wedding, pizza, Mum on the phone... Not what I said. "Just say no to me, then" - nobody talks like this, and "left on read" is not in the hook. "8 lines do not sing well yet" (honest). I write my own hook: Left on read for three days / Now a heart on my face / Left on read for three days / You're too late, you're replaced
+13. Click the line, just type: "6 syllables, 6 notes: it fits", green bars, Enter; "Also sung in Chorus 2 and Chorus 3". Very good. (023, 024.png) Funny: "The title "My Pop song" is not in the hook" - I never chose that title.
+14-16. The other lines, no trouble. (029.png)
+17. Clip -> BAM: "The hook as a vertical video to post", acid green, thick black letters, words light up. Brat-ish, I would post that look. It chose Chorus 2, 16.3 s, "loops without a gap". Where is my FACE? Scrolling. (030.png)
+18. Panel below the picture: Look, sign, "Put yourself in it", first line, stretch, "To write under it", Cover. Everything I need, but the face part is 2 screens down with no hint above. (031-033.png) First line it chose: "He looks down the hall" - the last line of the verse; stops nobody. Caption "F major, 118 BPM" - nobody on my For You page cares. "Stretch"? "A sign for this song"? "A synth plays the tune of the words" - so nobody sings. Good that it says so.
+19. film(30) while the clip looped. "Put yourself in it" text tells exactly how; "The film stays on this device" - good, asked myself that. (037.png)
+20. Choose a film.
+21. "Listening for the clip in the film." then "Found: the clip begins 12.8 s into the film. The clean sound lies under it." WOW, did my syncing. Says found, not how sure. All the looks went grey. "1 picture earlier"?? = a frame. The preview is scrolled away while I have these buttons. (038, 039.png)
+22. Preview with me: fills 9:16, face in the middle. But the words go right over my mouth and chin ("Words below"!). Grey-white coming words on skin hardly readable. Coloured little bars at the edges: what are these? Look cheap/like a TV fault. First moment of the loop my face is BLACK (041.png) - check in the file. First line tiny. The green look I loved is gone. (040-045.png)
+23. Words above: goes over forehead and hair, last line nearly into the eyes. Better than the mouth. Nothing lower on my shirt, no dragging.
+24. Ask Claude for three better ones: ~12 s, "he read it, then liked my story instead" - THAT is a first line. But tiny. Black face again at the start of the loop. (047-054.png)
+25. Three lines all good; "send this to whoever left you on read" = share bait, I love it. Caption changed too: "Three days on read, then a heart. This is my answer. F major, 118 BPM. #leftonread" (057.png). I would cut F major. Thought: mouth moving and a synth plays - "singing along" and then "lays the clean sound under it": so my voice in the film is thrown away?
+26. I clicked INTO the caption to cut "F major, 118 BPM" and typed one letter: nothing happened there. Cover: Tall -> file at once, nice. First line "send this to whoever...", name "Left on Read", Make the video. ~25 s: "Ready: 9.2 MB, 16.3 s, 1080 by 1920, -14 LUFS." (LUFS??)
+27. SHOCK: my last hook line now reads "x" (062.png). The letter I typed on the caption went into the LYRICS on the other side of the screen and replaced "You're too late, you're replaced". No message. And the video made has it. I only saw it by luck. Angry.
+28. Undo twice: my name for the song goes first, then the line is back (065.png).
+29. "Record my voice" -> a different page "Recording", playhead stands at bar 24, my clip is at bar 33. Do I sing from there? No "back to the clip". I don't sing on a Thursday evening; I move my lips. Back to Clip.
+30. Film still there. Name again, Make the video, 43 s (machine), orange button vanishes meanwhile. "Ready", Save the video -> "Done: Left on Read, sing it.mp4 is saved. Look in your downloads." (069.png) Could not open the downloaded file from my chair; I look at the preview frame by frame.
+31. Preview paused at 0.0: face, first line, "Left" lit: good first second. First line gone after ~2.5 s, then small "Left on Read" stays. Words above cover hair and forehead. (071, 078-085.png)
+Would post? The face version not as it is: words on my face, coloured bars, synth instead of a voice. CapCut: move words, bigger first line, remove bars, zoom cuts. The green one: yes.

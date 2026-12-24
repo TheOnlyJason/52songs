@@ -116,7 +116,7 @@ function told(track, was, is, still = []) {
 }
 const short = s => s.length > 40 ? `${s.slice(0, 38)}…` : s;
 
-const TONE = ['hp', 'lp', 'low', 'a', 'b', 'high'], KIND = { voices: 'sound', sound: 'sound', sounds: 'sound', rows: 'sound', color: 'look', role: 'look' }, pick = (o, keys) => { const out = {}; for (const k of keys) if (o?.[k] !== undefined) out[k] = o[k]; return out; };
+const TONE = ['hp', 'lp', 'low', 'a', 'b', 'high'], KIND = { voices: 'sound', sound: 'sound', sounds: 'sound', rows: 'sound', hands: 'sound', color: 'look', role: 'look' }, pick = (o, keys) => { const out = {}; for (const k of keys) if (o?.[k] !== undefined) out[k] = o[k]; return out; };
 const bare = u => { const { on, ...r } = u; return r; }, vol = (o, n) => { const x = o ?? 1, y = n ?? 1; return !y ? 'silent' : !x ? 'no longer silent' : dB(20 * Math.log10(y / x)); };
 const side = v => v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'left' : 'right'}` : 'in the middle';
 const placing = (was, is, row) => {
@@ -231,7 +231,7 @@ function build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb,
     for (const k of new Set([...Object.keys(o), ...Object.keys(n)])) if (!KNOWN.has(k) || KIND[k] === 'look') put(k, src('look')[k]);
     const step = (o.tr || 0) + (d && has('key') ? d : 0) + (on(set.get('tr')) ? (n.tr || 0) - (o.tr || 0) - d : 0); if (step !== (n.tr || 0)) put('tr', step ? M.shift(0, step) : o.tr === undefined ? undefined : 0);
     const strip = { ...pick(src('tone').strip, TONE), ...pick(src('comp').strip, ['comp']), ...pick(src('drive').strip, ['drive']) }; if (o.strip || n.strip) put('strip', Object.keys(strip).length ? alike(strip, n.strip) ? n.strip : strip : undefined);
-    const long = o.voices.length > n.voices.length ? o : n, s = src('sound'); put('sound', s.sound); t.voices = long.voices.map((v, k) => { const r = [...set.keys()].some(q => q.startsWith('sound ')) ? src(`sound ${v.row}`) : s; return r.voices[k] || v; }); if (t.kind === 'drums') { t.rows = s.rows.length < Math.max(...t.voices.map(v => (v.row ?? 0) + 1)) ? (o.rows.length > n.rows.length ? o : n).rows : s.rows; const sounds = {}; for (const r of new Set([...Object.keys(o.sounds || {}), ...Object.keys(n.sounds || {})])) { const v = (set.has(`sound ${r}`) ? src(`sound ${r}`) : s).sounds?.[r]; if (v !== undefined) sounds[r] = v; } put('sounds', Object.keys(sounds).length ? sounds : s.sounds); } else put('sounds', s.sounds);
+    const long = o.voices.length > n.voices.length ? o : n, s = src('sound'); put('sound', s.sound); t.voices = long.voices.map((v, k) => { const r = [...set.keys()].some(q => q.startsWith('sound ')) ? src(`sound ${v.row}`) : s; return r.voices[k] || v; }); if (t.kind === 'drums') { t.rows = s.rows.length < Math.max(...t.voices.map(v => (v.row ?? 0) + 1)) ? (o.rows.length > n.rows.length ? o : n).rows : s.rows; put('hands', (t.rows === o.rows ? o : n).hands); const sounds = {}; for (const r of new Set([...Object.keys(o.sounds || {}), ...Object.keys(n.sounds || {})])) { const v = (set.has(`sound ${r}`) ? src(`sound ${r}`) : s).sounds?.[r]; if (v !== undefined) sounds[r] = v; } put('sounds', Object.keys(sounds).length ? sounds : s.sounds); } else put('sounds', s.sounds);
     S.push({ t, o, n, from: src('fx') === n && !(f && !els.some(e => e.kind !== 'gone' && e.h) && row.every(e => e.kind !== 'gone' || els.includes(e))) ? 'b' : 'a', least: s.voices.length });
   }
   const both = new Map(), names = new Set(), out = []; let blocks = clips.filter(fits);

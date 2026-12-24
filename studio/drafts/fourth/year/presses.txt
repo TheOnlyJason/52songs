@@ -1,0 +1,217 @@
+19.2	picture 001.png
+22.8	press "My 52 songs One idea a week. Next: week 2, “Kept the Receipt" at 870,202
+24.6	picture 002.png
+29.8	picture 003.png
+29.8	press "More for week 2" at 714,367
+31.0	picture 004.png
+33.8	press "What stands in for what" at 787,444
+35.2	picture 005.png
+40.1	press "Back to my 52 songs" at 964,571
+41.1	press "Start this song" at 588,367
+44.5	picture 006.png
+49.6	press "Write its words" at 1030,868
+51.7	picture 007.png
+55.4	press "Close" at 303,668
+56.4	picture 008.png
+56.4	press "da DUM da da DUM da DUM da da DUM 10 notes" at 215,632
+57.5	picture 009.png
+63.9	picture 010.png
+63.9	key Enter
+65.6	picture 011.png
+69.5	key Enter
+71.8	key Enter
+73.8	key Enter
+75.2	picture 012.png
+75.4	press "Build" at 1345,928
+79.0	picture 013.png
+83.8	press "Keep idea 1" at 1239,880
+86.1	picture 014.png
+90.9	press "Hear it over and over" at 180,540
+92.5	key Enter
+94.5	key Enter
+96.4	key Enter
+98.5	key Enter
+99.9	picture 015.png
+100.0	press "Kept the Receipts" at 220,24
+101.4	picture 016.png
+109.7	key Escape
+110.2	press "Undo" at 1268,73
+111.0	press "Undo" at 1268,73
+111.7	press "Undo" at 1268,73
+112.4	press "Undo" at 1268,73
+113.4	picture 017.png
+115.0	picture 018.png
+116.6	picture 019.png
+118.2	picture 020.png
+119.8	picture 021.png
+123.6	picture 022.png
+126.5	press "Stop" at 28,73
+127.1	press "Repeat a part" at 152,73
+127.6	press "da" at 180,498
+128.6	picture 023.png
+133.6	key Enter
+135.5	key Enter
+137.4	key Enter
+139.2	key Enter
+140.5	key Escape
+141.2	picture 024.png
+141.2	press "Kept the Receipts" at 220,24
+142.1	press "My 52 songs one for every week" at 214,141
+143.9	picture 025.png
+143.9	press "More for week 2" at 714,367
+144.9	picture 026.png
+147.5	picture 027.png
+152.1	key Escape
+152.4	press "Close" at 1310,47
+153.3	picture 028.png
+153.4	press "Find anything F" at 842,24
+155.3	picture 029.png
+158.6	key Meta
+159.7	picture 030.png
+159.7	press "Close" at 1027,119
+160.2	press "Kept the Receipts" at 220,24
+160.8	press "Rename this song" at 232,213
+161.8	picture 031.png
+165.3	key Enter
+166.6	press "Export" at 1423,24
+168.0	picture 032.png
+172.1	key Escape
+172.5	press "Add" at 1348,928
+175.3	picture 033.png
+178.0	press "Keep idea 1" at 1239,880
+179.0	press "Check" at 1341,928
+183.5	picture 034.png
+194.1	picture 035.png
+211.4	picture 036.png
+214.1	press "Fix" at 1351,928
+217.9	picture 037.png
+221.2	press "Keep it" at 1252,880
+222.1	press "Play" at 1347,928
+227.5	picture 038.png
+229.5	press "Yellow Chalk" at 220,24
+230.4	press "My 52 songs one for every week" at 214,141
+232.3	picture 039.png
+238.0	press "Close" at 1310,47
+238.9	press "Get MP3" at 1335,928
+259.3	picture 040.png
+276.8	picture 041.png
+281.3	press "Save the MP3" at 987,571
+284.6	picture 042.png
+289.2	press "Yellow Chalk" at 200,24
+289.9	press "My 52 songs one for every week" at 214,141
+291.4	picture 043.png
+292.5	7 days later
+295.8	picture 044.png
+300.6	press "New song" at 349,24
+302.6	picture 045.png
+306.3	press "Close" at 1030,186
+307.0	press "Yellow Chalk" at 200,24
+307.8	press "My 52 songs one for every week" at 214,141
+309.4	picture 046.png
+309.4	press "Start this song" at 874,367
+313.9	picture 047.png
+319.7	press "Coins, step 5" at 589,789
+320.2	press "Coins, step 13" at 1151,789
+320.8	press "Words" at 110,510
+322.3	picture 048.png
+325.9	press "DUM da da DUM da DUM da DUM da" at 215,554
+328.5	key Enter
+331.3	picture 049.png
+334.2	7 days later
+337.4	picture 050.png
+342.8	press "Spin Cycle Sunday" at 220,24
+343.6	picture 051.png
+343.7	press "My 52 songs one for every week" at 214,141
+345.4	picture 052.png
+346.4	picture 053.png
+347.5	picture 054.png
+348.4	picture 055.png
+349.4	picture 056.png
+358.6	press "Find a week" at 400,103
+359.6	picture 057.png
+359.6	key Backspace
+359.6	key Backspace
+359.6	key Backspace
+359.6	key Backspace
+359.6	key Backspace
+359.6	key Backspace
+359.7	key Backspace
+360.9	picture 058.png
+360.9	key Backspace
+360.9	key Backspace
+360.9	key Backspace
+360.9	key Backspace
+360.9	key Backspace
+360.9	key Backspace
+362.2	picture 059.png
+362.2	key Backspace
+362.2	key Backspace
+362.2	key Backspace
+362.2	key Backspace
+362.2	key Backspace
+363.5	picture 060.png
+363.5	key Backspace
+363.5	key Backspace
+363.5	key Backspace
+363.5	key Backspace
+363.5	key Backspace
+363.5	key Backspace
+363.5	key Backspace
+363.5	key Backspace
+364.7	picture 061.png
+364.7	key Backspace
+364.7	key Backspace
+364.8	key Backspace
+365.1	press "More for week 4" at 1286,367
+366.0	picture 062.png
+370.0	picture 063.png
+370.0	key Escape
+370.5	picture 064.png
+370.5	press "Find a week" at 400,103
+371.6	picture 065.png
+377.9	key Backspace
+377.9	key Backspace
+377.9	key Backspace
+378.6	press "Go on" at 588,367
+381.9	picture 066.png
+386.1	press "that" at 200,677
+387.3	picture 067.png
+387.5	press "Change it" at 109,718
+388.4	picture 068.png
+393.4	press "Words of this line, now “and the thing that someone said”. T" at 300,678
+393.4	press "Words of this line, now “and the thing that someone said”. T" at 300,678
+393.4	press "Words of this line, now “and the thing that someone said”. T" at 300,678
+394.3	key Enter
+396.3	picture 069.png
+396.4	press "Export" at 1423,24
+397.2	press "Send a link" at 1306,292
+400.6	picture 070.png
+404.9	press "Save the MP3" at 836,633
+435.2	picture 071.png
+441.5	press "Save the MP3" at 987,571
+445.0	picture 072.png
+446.0	picture 073.png
+447.0	picture 074.png
+452.2	press "New song" at 349,24
+453.6	press "Lo-fi Sleepy swing, electric keys, a little crackle 78 BPM" at 494,378
+455.2	press "My song" at 548,709
+456.6	picture 075.png
+456.9	press "Make the song" at 983,765
+460.7	press "Rain on the playground" at 220,24
+461.7	press "My 52 songs one for every week" at 214,141
+463.7	picture 076.png
+463.8	press "More for week 4" at 1286,367
+464.9	picture 077.png
+472.0	press "“Rain on the playground” is my week 4" at 1368,481
+474.0	picture 078.png
+474.0	press "More for week 1" at 428,367
+475.2	picture 079.png
+480.4	key Escape
+480.9	press "More for week 3" at 1000,367
+482.0	picture 080.png
+486.3	press "Start once more from the idea" at 1040,445
+490.2	picture 081.png
+490.2	press "Spin Cycle Sunday 2" at 220,24
+491.2	picture 082.png
+491.4	press "My 52 songs one for every week" at 214,141
+492.9	picture 083.png

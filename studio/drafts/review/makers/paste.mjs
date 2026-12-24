@@ -1,0 +1,2 @@
+import {M,K,song,tune,first,step,who,hummed} from './lib.mjs';const B=await import('/home/user/52songs/studio/src/sounds/bag.js');
+for(const [n,p,w] of [['studio tune',song('pop'),0],['my hummed',hummed()[0],0]]){const t=tune(p),q=first(p,t.id),c=M.index(p).uses.get(q.id);for(const to of ['house','lofi']){const s=song(to);const r=step(s,x=>B.unpackIn(x,JSON.parse(JSON.stringify(B.parcel(p,c))),0)[0]);const had=new Set(s.patterns.map(k=>k.id));console.log(n,'pasted into',to,'->',r.patterns.filter(k=>!had.has(k.id)).map(k=>who(r,k.id)).join());M.checked(M.pack(r))}}
