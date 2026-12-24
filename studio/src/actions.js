@@ -145,7 +145,7 @@ export function actions(app) {
   const sections = {
     /** hear this section over and over; again: off */
     loop(i) { const c = p().sections[i], r = s().loop; if (s().looping && r && r[0] === c.t && r[1] === c.t + c.len) { song.once(); return app.say('Repeat is off'); } song.over(c.t, c.t + c.len, c.name); },
-    repeat(i) { const c = p().sections[i]; if (app.edit(`repeat ${c.name}`, q => M.repeatSection(q, i))) app.say(`${c.name} has a copy right after it now`, undo); },
+    repeat(i) { const c = p().sections[i]; if (app.edit(`repeat ${c.name}`, q => { const r = M.repeatSection(q, i); return M.isOwn(s().week) && !app.chat?.busy ? M.counted(r, c.name) : r; })) app.say(`${c.name} has a copy right after it now`, undo); },
     remove(i) { const c = p().sections[i]; if (p().sections.length < 2) return app.say('A song needs at least one section'); if (app.edit(`remove ${c.name}`, q => M.removeSection(q, i))) app.say(`${c.name} removed`, undo); },
     move(i, dir) { const c = p().sections[i]; if (app.edit(`move ${c.name}`, q => M.moveSection(q, i, dir))) app.say(`${c.name} starts at bar ${barOf(p().sections[i + dir].t, p())} now`, undo); },
   };

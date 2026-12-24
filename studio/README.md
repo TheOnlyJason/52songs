@@ -130,6 +130,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `hand.js` | an upright phone, held in one hand: the tools as a sheet, a tool that slips down after its work, one tap and a spoken wish, the left hand |
 | `large.js` | on a large window (from about 1680 x 900) the whole page grows with it, up to 1.6 times; a switch under Help and in Find anything (`52songs-studio/small`) |
 | `keys.js`, `letters.js` | the keys of FL Studio for hands that know them (offered once, `52songs-studio/hands`), the list of all keys (`TABLE`); which letters play which note |
+| `whole.js`, `sized.js` | after a great moment (a song begun, kept, built, opened): the song in sight from its start and one sentence, `app.whole({first, quiet})`; "3:08, three choruses" |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |
@@ -277,6 +278,17 @@ How long a first visitor waits for the engine depends on what else is on the lin
 - The files that a written tune needs stand alone instead of in a pack (`tools/studio_used.mjs` tells the build which): one of them used to bring half a megabyte of others along.
 - A recorded instrument counts as ready with the notes the song plays (`needed` in `engine.js`). Its other notes follow while the song sounds already; an edit that needs one of them asks for it at once.
 - A change made in that time cannot be in the recording. One line says that it will be heard in a few seconds. Test: `first-edit`.
+
+## Sound on a laptop
+
+Outputs come and go, the lid is closed, headphones have microphones. Tried with simulated sound cards (`test/tools/mac.cjs`, `test/desk.cjs`), not on a Mac.
+
+- **Other sample rates** cost nothing: the page's contexts stay at 44.1 and 48 kHz, Chromium converts. At 44.1, 48, 96 and 192 kHz the two clocks agree within 3 ms, and the delay is the same as with a context at the rate of the card.
+- **The sound stands still** (headphones that connect, sleep): `flow.js` sees the sound clock stay behind the computer's. From 0.35 s on nothing is sent, or all of it would sound at once afterwards. When it runs again the song and the Jam go on where they were heard last. After ten seconds they do not begin by themselves: who opens a laptop in company does not want music. The same when the system suspends the context (`Player.state`).
+- **A Mac that slept**: `performance.now()` stands still meanwhile, `Date.now()`, which the engine goes by, does not. `Engine.now()` makes up for it; plan everything by that.
+- **A recording ends** where the sound broke off or went to headphones with another delay (`Recorder.broken`): what is sung from there on would lie beside the beat. What was sung before is kept. One thing is left: a loudspeaker that stopped for a fifth of a second left the microphone 0.18 s later from then on (PulseAudio), without any clock showing it; the take is off by that and nobody is told.
+- **Wireless headphones with their microphone on** play like a telephone. `record/headset.js` knows them by name, group or rate; Recording and Sing it say so and offer the computer's own microphone, the Jam takes it by itself.
+- **A long way to the ear** (over 0.1 s) is said once per visit to somebody who plays keys, pads or the Jam (`far.js`).
 
 ## The engine's clock
 

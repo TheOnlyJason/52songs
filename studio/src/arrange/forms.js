@@ -2,6 +2,7 @@ import { index } from '../model.js';
 import { kindOf } from '../brain/facts.js';
 import { best, mod, read } from './cast.js';
 import { isOwn } from './build.js';
+import { mannered } from './band.js';
 import { breathe, chosen, happen, seedOf } from './events.js';
 import { endings, readWith, spares } from './spare.js';
 import { untouched } from '../rack/print.js';
@@ -14,6 +15,7 @@ export const FORMS = [
   { id: 'festival', name: 'Festival', about: 'Quiet, a long build-up, silence, then the drop', seconds: 165, parts: [F('intro', 'Intro', 14), F('break', 'Breakdown 1', 20), F('pre', 'Build 1', 20), F('hook', 'Drop 1', 28), F('break', 'Breakdown 2', 22, 3), F('pre', 'Build 2', 20, 3), F('hook', 'Drop 2', 30, 3), F('outro', 'Outro', 10)] },
   { id: 'ballad', name: 'Slow burn', about: 'Begins with almost nothing and grows until the last chorus', seconds: 180, parts: [F('intro', 'Intro', 8), F('verse', 'Verse 1', 22), F('hook', 'Chorus 1', 24), F('verse', 'Verse 2', 22, 3), F('pre', 'Pre-Chorus', 8, 3), F('hook', 'Chorus 2', 24, 3), F('bridge', 'Bridge', 18, 2), F('hook', 'Chorus 3', 28), F('outro', 'Outro', 14)] },
   { id: 'loop', name: 'Laid-back', about: 'Flows along; parts come and go, nothing jumps out', seconds: 130, parts: [F('intro', 'Intro', 12), F('verse', 'Part A', 26), F('hook', 'Hook 1', 22), F('verse', 'Part B', 24, 3), F('break', 'Break', 12, 2), F('hook', 'Hook 2', 26), F('outro', 'Outro', 12)] },
+  { id: 'short', name: 'Short song', about: 'A beginning, a verse, a chorus and an end: about a minute, to post or to send', seconds: 60, parts: [F('intro', 'Intro', 7), F('verse', 'Verse', 20), F('hook', 'Chorus', 24), F('outro', 'Outro', 9)] },
   { id: 'clip', name: 'Short clip', about: 'Hook at once, for a video of 15 to 60 seconds', seconds: 30, parts: [F('intro', 'Intro', 4, 1), F('hook', 'Hook 1', 14), F('break', 'Break', 5, 2), F('hook', 'Hook 2', 12, 3), F('outro', 'Outro', 3)] },
 ];
 // other orders of the same sections, by their place in `parts`: a form is a manner, and ten songs in one order would be heard as one plan
@@ -96,12 +98,12 @@ function cast(M, form, s, list, i) {
   const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
-const WRITTEN = { verse: 0.86, pre: 0.92 }, LEVELS = { intro: 1.2, verse: 0.86, pre: 0.88, break: 0.86, outro: 0.86 };
+const WRITTEN = { verse: 0.86, pre: 0.84 }, LEVELS = { intro: 1.2, verse: 0.86, pre: 0.8, break: 0.86, outro: 0.86 };
 
 export const isVoice = t => t.track.kind === 'audio' && ['vocal', 'backing', 'lead'].includes(t.track.role);
 export function sungAs(p, take) { if (!read(p, take).own.some(isVoice)) return null; const s = p.sections.findLast(k => k.t <= take[0] + 0.01); return s && kindOf(s.name) === 'verse' ? 'verse' : 'hook'; }
 export function plan(p, { take, form, seconds, extras = true, event, voice } = {}) {
-  const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : ordered(formOf(form || suits(p, M)), M), long = p.bar * 60 / p.bpm, climb = f.parts.some(k => k.kind === 'pre') || f.id === 'clip' ? null : spares(p, 'pre', 1), climbs = climb ? readWith(p, [M.from, M.to], 'pre', climb).bars : 0, builds = climbs ? f.parts.filter((k, i) => k.kind === 'hook' && f.parts[i - 1]?.kind === 'verse').length : 0, list = withBuilds(fit(f, Math.max((seconds || f.seconds) - builds * climbs * long, 20), M, p), climbs);
+  const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : ordered(formOf(form || suits(p, M)), M), long = p.bar * 60 / p.bpm, climb = f.parts.some(k => k.kind === 'pre') || ['clip', 'short'].includes(f.id) ? null : spares(p, 'pre', 1), climbs = climb ? readWith(p, [M.from, M.to], 'pre', climb).bars : 0, builds = climbs ? f.parts.filter((k, i) => k.kind === 'hook' && f.parts[i - 1]?.kind === 'verse').length : 0, list = withBuilds(fit(f, Math.max((seconds || f.seconds) - builds * climbs * long, 20), M, p), climbs);
   const guess = sungAs(p, [M.from, M.to]);
   // the rules below make a song better and its length another one: not where a length was asked for or a guide song gives the shape
   const free = !seconds && f.id !== 'guide';
@@ -113,7 +115,7 @@ export function plan(p, { take, form, seconds, extras = true, event, voice } = {
   const out = list.at(-1); if (free && out.kind === 'outro' && out.bars < 4 && 4 * long <= 14 && M.bars >= 4 && list.length > 4) out.bars = 4;
   // one round is over before one knows that it is the last
   const crown = list.findLast(s => s.kind === 'hook'); if (free && f.id !== 'clip' && list.filter(s => s.kind === 'hook').length > 1 && M.bars >= 8 && crown.bars === M.bars && (list.reduce((n, s) => n + s.bars, 0) + M.bars) * long <= 215) crown.bars *= 2;
-  const home = ['verse', 'break'].find(k => list.some(s => s.kind === k)), as = guess && ((voice || guess) === 'verse' && home ? 'verse' : 'hook'); list.forEach((s, i) => { if (as) s.voice = as; if (as === 'verse' && s.kind === home) s.carries = true; settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); straight(list); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, ...(as ? { voice: as } : {}), sections: happen(M, breathe(M, sections), what) };
+  const home = ['verse', 'break'].find(k => list.some(s => s.kind === k)), as = guess && ((voice || guess) === 'verse' && home ? 'verse' : 'hook'); list.forEach((s, i) => { if (as) s.voice = as; if (as === 'verse' && s.kind === home) s.carries = true; settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); straight(list); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, ...(as ? { voice: as } : {}), sections: mannered(M, happen(M, breathe(M, sections), what), f.id, { free: free && list.reduce((n, s) => n + s.bars, 0) * long < 220, sung: M.own.some(isVoice), own: ownTune(p, M) }) };
 }
 // The guide's energy is measured, ours is reckoned from notes: only where it is clearly low or high says something about who plays. A verse at half the hook's level is a usual verse.
 const CALM = 0.45, BARE = 0.3, HIGH = 0.8;
@@ -158,6 +160,7 @@ function straight(list) {
 function sungAt(p, kind, [from, to]) {
   const x = index(p), voices = p.tracks.filter(t => t.kind === 'audio' && !t.mute && ['vocal', 'backing', 'lead'].includes(t.role)); return voices.length ? p.sections.filter(s => kindOf(s.name) === kind && (s.t >= to - 0.01 || s.t + s.len <= from + 0.01) && Math.abs(s.t / p.bar - Math.round(s.t / p.bar)) < 0.01 && voices.some(t => x.lanes.get(t.id).some(c => !c.mute && c.t < s.t + s.len - 1 && c.t + c.len > s.t + 1))).map(s => [s.t, s.t + Math.min(Math.max(Math.round(s.len / p.bar), 1), 32) * p.bar]) : [];
 }
+const ownTune = (p, M) => { const tune = M.of('melody')[0], x = index(p); return Boolean(tune) && !isVoice(tune) && !tune.notes.some(m => m.w) && tune.pieces.every(c => !x.pats.has(c.p) || untouched(x.pats.get(c.p))); };
 // the tune of a style may be told on; what somebody sang, wrote or put words to stays as it is
 function toldOn(p, M, base, s, list, { play, ways, loops, peak }) {
   const tune = M.of('melody')[0], x = index(p), again = nthOf(s, list) > 0, out = { ...ways }, more = (id, way) => { if (play.includes(id)) out[id] = [...(out[id] || []), way]; }; if (!tune) return { play, ways };

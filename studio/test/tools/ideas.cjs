@@ -1,5 +1,5 @@
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
-const booted = p => p.waitForFunction(() => window.studio?.booted, null, { timeout: 9000 }), item = (p, n) => p.locator('[role^=menuitem]').filter({ hasText: n }), make = (p, style) => p.evaluate(s => studio.songs.make({ style: s, bpm: 100, key: 'C minor', meter: '4/4', title: 'Try' }).then(() => new Promise(r => setTimeout(r, 300))), style);
+const booted = p => p.waitForFunction(() => window.studio?.booted, null, { timeout: 9000 }), item = (p, n) => p.locator('[role^=menuitem]').filter({ hasText: n }), make = (p, style) => p.evaluate(s => studio.songs.make({ style: s, bpm: 100, key: 'C minor', meter: '4/4', title: 'Try' }).then(() => studio.shell.go('rack')).then(() => new Promise(r => setTimeout(r, 300))), style);
 const rows = p => p.evaluate(() => Object.fromEntries(studio.rack.rows.filter(r => r.kind === 'drum').map(r => [r.name, r.now.join('')]))), one = p => p.evaluate(() => ({ loop: studio.rack.rows[0].loop.textContent, chips: [...studio.rack.rows[0].chips.children].map(b => b.textContent + (b.getAttribute('aria-checked') === 'true' ? '*' : '')).join(' '), depth: studio.model.depth, bpm: studio.project.bpm }));
 (async () => {
   const wide = async () => {
