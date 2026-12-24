@@ -137,16 +137,6 @@ t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0
 - Cause: studio/src/times.js:5-16 and 22: the default step is the first one in the list whatever the meter is, and the pattern always has 16 steps. studio/src/tune/time.js:45 (use) and studio/src/tune/ops.js:31 set no step.
 - Repair: Choose the step where the effect is made, in use() and in time_effect: in 6/8, 9/8 and 12/8 take 1/6 instead of 0.25 and 1/3 instead of 0.5. Let the pattern be as long as the bar (bar / step signs of the row), and use a bar-long cycle for Half speed in 3/4. Effects already in a song keep their step. Not tried.
 
-### recordings-10: Every version of a tuned recording stays with the page for ever and fills the list on other devices
-
-**confusing**. After an evening of tuning one take, another device shows 'Not in this song (15)': fifteen entries, all called 'Recording, 4.9 s'. The page's room fills up, and at some point new recordings stay in one browser only.
-
-- Steps: Pull notes in Voice, listen for more than 20 seconds after each change, and do that a dozen times. Open the panel Recording on another device.
-- Seen: b2.cjs, with the 20 seconds shortened to 0.4: 16 changes leave 17 sounds with the page, of which the song needs 2; the second device lists 15 entries called 'Recording' (picture b2-list.png). b7.cjs: on the same device 6 of them show after 18 changes, with 19 files kept. The room of the real page was not tested.
-- Cause: record/keep.js:17 sends every version that is still in use after 20 s. tune/voicing.js:94-97 (sweep) takes old ones away only in the browser; blobs.erase is called only by the Delete button. blobs.js:43-45 does not write `draft`, so elsewhere a version looks like a recording.
-- Repair: Let sweep() erase versions no longer in use from the page as well, since they can be sung again from the first recording. Write `draft` into the page's document, so that the list leaves them out.
-
-
 ## mixdoctor
 
 ### sound-2: "Hear only these two", then Keep: the song stays reduced to two instruments
