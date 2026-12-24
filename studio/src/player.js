@@ -57,7 +57,7 @@ export class Player {
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
   /** a new set of mixers and effects to play into, in place of the one before. While the sounds of the newest version are on their way, it is the one before */
-  fresh() { this.retire(); const e = this.engine, p = e.ready(this.project) ? this.project : this.coming && this.live; if (!p) { this.waking = null; return; } if (p === this.project) this.coming = null; this.live = p; e.tidy(p); this.voices = []; this.session = new Session(p, { bufs: e.bufs, alloc: e.alloc }); this.session.loud = this.output; e.send(this.session.open(this.lv(p))); this.used = false; this.heard = []; if (this.metering) { this.hear(); e.send(this.session.watch()); this.looks(e.now() + 0.02); } this.tell('fresh'); }
+  fresh() { this.retire(); const e = this.engine, p = e.ready(this.project) ? this.project : this.coming && this.live; if (!p) { this.waking = null; return; } if (p === this.project) this.coming = null; this.live = p; e.tidy(p); this.voices = []; this.session = new Session(p, { bufs: e.bufs, alloc: e.alloc }); this.session.loud = this.output; this.session.spare = this.spare; e.send(this.session.open(this.lv(p))); this.used = false; this.heard = []; if (this.metering) { this.hear(); e.send(this.session.watch()); this.looks(e.now() + 0.02); } this.tell('fresh'); }
   retire() { const s = this.session; if (!s) return; this.session = null; const e = this.engine; this.surely(s.fade(FADE)); setTimeout(() => { if (this.engine === e) this.surely(s.close()); }, FADE * 2000 + 40); }   // another engine has other sounds under the same numbers
   /** drop everything that is on its way to the engine. That can hit the messages that end an old set, too, and the set would run on for good: they are sent again after every purge, until there has been none for a second */
   async purge() { const e = this.engine; await e.sc.purge(); if (this.engine === e) this.surely(); }
@@ -147,6 +147,8 @@ export class Player {
   }
   /** where a knob that moves is at this moment: what was sent for it lies up to a third of a second ahead */
   knobAt(id, key) { const k = `${id}|${key}`, now = this.engine?.now() ?? 0; for (let i = this.glides.length - 1; i >= 0; i--) { const g = this.glides[i]; if (g.line.track === k && g.t <= now) return g.line.v ?? undefined; } return undefined; }
+  /** these effects rest while one listens, on a device that cannot keep up: ['bass/2', ...]. [] brings all of them back */
+  relieve(keys) { const now = new Set(keys), was = this.spare || new Set(); if (now.size === was.size && keys.every(k => was.has(k))) return; this.spare = now; if (this.session) { const m = this.session.relieve(now); if (m.length) this.engine.send(m); } this.tell('spare'); }
   release(id, key) { const k = key === 'vol' ? id : `${id}|${key}`; if (!this.held?.delete(k)) return; if (this.playing) this.dirty = true; else this.session?.hold(k, null); }
   /** the project changed while playing: keep what is already on its way, continue with the new version after it. Notes that are being held go on when the new version holds them too, follow it when only their level or pitch is another, and make way for its own otherwise */
   splice() {
