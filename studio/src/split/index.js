@@ -3,7 +3,7 @@ import { blobs } from '../blobs.js';
 import { index, setSong } from '../model.js';
 import { coarse } from '../view.js';
 import { newId } from '../rack/songs.js';
-import { PARTS, onGrid, placed, recorded, remix } from './place.js';
+import { PARTS, onGrid, placed, recorded, remix, skipFor } from './place.js';
 import { hearing } from './hear.js';
 
 const FOUR = ['vocals', 'drums', 'bass', 'other'], el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -39,14 +39,14 @@ class Panel {
   async take(bytes, name, under = null) {
     if (this.job) return this.app.say('One song at a time. Press Stop to choose another one.'); const title = name.slice(0, 60) || 'Song'; this.clear(); const mine = ++this.asked; this.draw(el('p', { role: 'status', tabIndex: -1 }, 'Reading the file…')); this.focus(this.host.firstChild);
     try {
-      const { decode } = await import('./run.js'), song = await decode(bytes); if (mine !== this.asked) return; if (song.seconds < 1) return this.start('This is shorter than a second: too short to split.'); if (!song.left.some(v => Math.abs(v) > 1e-4) && !song.right.some(v => Math.abs(v) > 1e-4)) return this.start('There is no sound in this file.');
+      const { MOST, decode } = await import('./run.js'), block = under?.week === this.app.state.week && this.app.index.clips.get(under.id), song = await decode(bytes, block ? skipFor(this.app.project, block, MOST) : 0); if (mine !== this.asked) return; if (song.seconds < 1) return this.start('This is shorter than a second: too short to split.'); if (!song.left.some(v => Math.abs(v) > 1e-4) && !song.right.some(v => Math.abs(v) > 1e-4)) return this.start('There is no sound in this file.');
       this.song = { ...song, title, under }; this.ready();
     } catch (e) { if (mine !== this.asked) return; console.warn(`split: ${e.stack || e}`); this.start(e.name === 'EncodingError' ? 'This browser cannot read this file as sound. Try MP3 or WAV.' : 'That did not work. Try again, or load the page again.'); }
   }
   async ready() {
     const { guess, MEGABYTES } = await import('./run.js'), { title, seconds, cut } = this.song, known = guess(seconds), go = button('Split it', () => this.work(), { className: 'main', id: 'split-go' });
     const pick = (value, text, note) => { const i = el('input', { type: 'radio', name: 'split-want', value, checked: this.want === value, onchange: () => { this.want = value; } }); return el('label', {}, i, el('span', {}, text, el('small', {}, note))); };
-    this.draw(el('h3', {}, title), el('p', { className: 'fine' }, `${clock(seconds)} long.${cut ? ' Only the first 7 minutes are split.' : ''}`),
+    this.draw(el('h3', {}, title), el('p', { className: 'fine' }, `${clock(seconds)} long.${cut ? this.song.skip ? ' Seven minutes are split at most, from where the block begins.' : ' Only the first 7 minutes are split.' : ''}`),
       el('fieldset', {}, el('legend', {}, 'What do you want?'), pick('four', 'Four parts', 'Vocals, drums, bass and the rest'), pick('two', 'Without vocals', 'The music alone. You also get the vocals, not ticked')),
       el('p', { className: 'fine' }, known ? `Takes ${about(known)} on this device.` : `The first time, ${MEGABYTES} MB are loaded. How long it takes shows after the first seconds.`), el('p', { className: 'row' }, go, button('Another song', () => this.start())), this.rights()); this.focus(go);
   }
@@ -94,7 +94,7 @@ class Panel {
   spot(under) { const { app, how } = this, bpm = !under && how?.set ? how.bpm : app.project.bpm, bar = under ? 1 : Math.min(Math.max(Math.round(+this.where.value) || 1, 1), 999); return { bpm, at: under ? under.t : onGrid({ bar, bpm, per: app.project.bar, first: how?.first || 0, start: this.result.found?.start || 0 }) }; }
   notes(part) {
     const under = this.source(); if (this.song.under && !under && !this.where) return this.done(); const { at, bpm } = this.spot(under), set = !under && this.how?.set;
-    return this.hear(this.result.files[part], { bass: 'bass', vocals: 'tune', drums: 'drums' }[part], this.song.title, () => under ? { at: under.t - (under.off || 0), from: under.t, to: under.t + under.len } : { at, ...(set ? { bpm } : {}) });
+    return this.hear(this.result.files[part], { bass: 'bass', vocals: 'tune', drums: 'drums' }[part], this.song.title, () => under ? { at: under.t - (under.off || 0) + this.song.skip * bpm / 60, from: under.t, to: under.t + under.len } : { at, ...(set ? { bpm } : {}) });
   }
   async kept(names) { const r = this.result, { title } = this.song, list = []; for (const k of names) list.push({ part: k, src: await blobs.put(r.files[k], { name: `${PARTS[k].name}: ${title}`, seconds: r.seconds, rate: 44100, channels: 2, from: 'split', ...(r.found?.tempo ? { bpm: r.found.tempo.bpm, first: r.found.bar } : {}), ...(r.found?.key ? { key: r.found.key.key } : {}) }) }); return list; }
   async remix() {
@@ -112,7 +112,7 @@ class Panel {
       const parts = await this.kept(chosen);
       if (app.state.week !== week) return app.say('Another song is open now. Press the button again to put the parts there.', null, 9000);
       const how = under ? null : this.how, { at, bpm } = this.spot(under); let clips = [];
-      app.edit(`split ${title}`, p => { const [q, c] = placed(how?.set ? setSong(p, { bpm }) : p, { parts, dur: r.seconds, title, scale: r.scale, at, under: under?.id }); clips = c; return q; }); if (!clips.length) return;
+      app.edit(`split ${title}`, p => { const [q, c] = placed(how?.set ? setSong(p, { bpm }) : p, { parts, dur: r.seconds, title, scale: r.scale, at, under: under?.id, skip: this.song.skip }); clips = c; return c.length ? q : p; }); if (!clips.length) return under && app.say('The block now plays a stretch of the recording that was not split. Choose Split in its menu again.', null, 9000);
       app.select(clips); requestAnimationFrame(() => { const v = app.views.song; v?.show?.(clips); for (const c of [...clips].reverse()) v?.revealRow?.(v.rowOfClip(c)); });
       const first = Math.floor(Math.max(under ? at : at + (how?.first || 0) * bpm / 60, 0) / app.project.bar + 1e-3) + 1; app.say(`${parts.length === 1 ? 'The part is' : `${parts.length} parts are`} in the song from bar ${first}`, { label: 'Undo', now: true, run: () => app.undo() });
     } finally { b.disabled = false; }
