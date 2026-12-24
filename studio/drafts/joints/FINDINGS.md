@@ -239,7 +239,7 @@ silence or a wrong sound; arrange (also clip, takes, sounds)
 
 **Seen.** before: "last chorus {drums and bass: -4.2, guitars: -9.1}". "version 3, 656 beats, group curve [[500,1],[524,0]] last chorus at beat 564: {drums and bass: -120, guitars: -9.1} | start of Outro: {drums and bass: -120, guitars: -11.4}". Make it a song: "level of the group at beats 0, 32, 100, 200 = [1, 0, 0, 0]". Clip: "group Rhythm 0.00 0.20 0.40 0.75 | in the song at that place: 1.00 1.00 1.00 1.00". Take Diff: "fade of the pad [[500,1],[524,0]] | fade of the group [[436,1],[460,0]]".
 
-**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30, takes/sections.js:72, takes/pieces.js:142 and 261, and sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
+**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30, takes/sections.js:72 and takes/pieces.js:142 and 261.
 
 **Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. pieces.js: go over the group ids, too (not tried).
 
@@ -299,20 +299,6 @@ a dead end or a wrong promise; takes
 
 **Repair.** Add l.p (samples) or l.y (synths) of all layers and raw layers of the voices in `list` to `need`. Tried on a copy: 226 of 226 can be taken over, in all three songs.
 
-### format-8: A fitted loop pasted into another song keeps the tempo and key of the first song: a wrong key, no whole bars, and later its end is cut off.
-
-silence or a wrong sound; sounds
-
-**The person.** Drops a four-bar chord loop into song A (140 BPM, F minor), copies the block and pastes it into song B (90 BPM, A minor). The message says "now in A minor", but it sounds in F minor and is 2.57 bars long. When B's tempo changes, the loop is fitted, but its block stays too short, so the last third is missing. The Brain reads the wrong chords from it.
-
-**Shown by.** cd format && slot.sh node format/b_loop.cjs; without a page: node s_loop.mjs there
-
-**Seen.** dropped straight into B: "16 beats = 4.00 bars, 90 BPM, 0 semitones, Am F C G". Pasted into B: "10.28571 beats = 2.57 bars, fitted to 140 BPM, -4 semitones, Fm@0 C#@2 ...", message "1 block pasted, now in A minor. zork chords came along". Then B at 100 BPM: "10.28571 beats ... the sound lasts 16.00 beats".
-
-**Cause.** sounds/bag.js:91-95: unpackIn() treats it like any recording (length times p.bpm / parcel.bpm) and never calls following() of loop/follow.js.
-
-**Repair.** For samples with of.loop.follow keep the beats (factor 1) and return following(q). Tried on a copy: 16 beats, made for 90 BPM, up 0, chords Am F C G, and it follows a later tempo.
-
 ### format-9: A clip leaves out stutters, gates and tape stops that lie on the whole song.
 
 silence or a wrong sound; clip
@@ -354,34 +340,6 @@ loses or changes work; arrange
 **Cause.** arrange/build.js:111-113 throws `lines` away unless every section is carried over; left() (136-139) names only instruments, recordings and time effects. arrange/cast.js:66 and arrange/build.js:86 copy notes without p.
 
 **Repair.** left() also names the curves that went ("the volume curve of Bass"). Add ...(m.p ? { p: m.p } : {}) in cast.js:66 and build.js:86. The second was tried on a copy: 44 of 44, 31 of 31, 24 of 24.
-
-### format-12: "Play it with one of my kits" throws away the pitch and length that were set for a drum, unless its volume, balance or mute was changed as well.
-
-loses or changes work; sounds
-
-**The person.** Has tuned the kick 5 up and made the hat shorter, then tries a kit of another song under the beat. Kick and hat are back at normal pitch and length. If the volume was changed by only 5 %, all of it stays. A single drum sound from the library keeps them always.
-
-**Shown by.** node format/s_kit.mjs
-
-**Seen.** "before: Kick: volume 1, balance 0, pitch 5, length 0 | Hat: volume 1, balance 0, pitch 0, length -0.6"; "after: Kick: volume 1, balance 0, pitch 0, length 0 | Hat: volume 1, balance 0, pitch 0, length 0". With volume 0.95 the pitch 5 and the length -0.6 stay.
-
-**Cause.** sounds/bag.js:61, wearKit(): `if (now.vol === 1 && !now.pan && !now.mute) continue;` was not extended when `up` and `long` came. rack/README.md:36 asks everybody who gives a drum another voice to carry all five over.
-
-**Repair.** `if (now.vol === 1 && !now.pan && !now.mute && !now.up && !now.long) continue;`. Tried on a copy: both stay.
-
-### format-13: An instrument taken from another song is moved by the old effect's curve, and its own self-moving knob follows the wrong drum.
-
-silence or a wrong sound; sounds
-
-**The person.** (1) The own pad has a delay that comes in slowly. "Use it" with a lead from another song, or "Only its settings": the delay is replaced by the other song's bit crusher, which now comes in slowly from nothing instead of being fully there. (2) An instrument whose knob moves with the Clap comes into week 12: there it moves with the "Tick", in week 1 with the Snare.
-
-**Shown by.** node format/s_wear.mjs
-
-**Seen.** "my instrument at first: effects Delay; curves on Delay: Amount"; "it plays the one of the other song: effects Bit crusher; curves on Bit crusher: Mix"; "amount of the new effect at beat 0, 16, 31: 0.00 0.50 0.97 | as it was made: 1.00"; "in the other song it moves with Drums: Clap; in week 12: with Soft drums: Tick"; "in week 1: with Drums: Snare".
-
-**Cause.** sounds/bag.js:46 settings() and :51 wear() set the rack with M.setTrack(); F.setChannel(), which clears the curves of effects that go, is passed by. bag.js:34 pieceOf() keeps `moves` with the id and row of the other song's drum, while duck is written down by role and kind and found again.
-
-**Repair.** Set rack and strip through F.setChannel(). Write `moves` that follow a drum by role and kind like duck, find the drum as duckIn() does, and drop the movement when there is none. Not tried.
 
 ### format-14: "Own channel for one sound" gives the new instrument the sound list of the whole kit, so a clap is shown and treated as "Trap kick".
 
