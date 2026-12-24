@@ -34,9 +34,9 @@ class Feel {
 
 register('feel', (p, o, { say, tracksNamed }) => {
   const k = o.to === undefined ? -1 : STOPS.findIndex(s => s.id === String(o.to).toLowerCase()); if (o.to !== undefined && k < 0) say(`"to" is one of ${STOPS.map(s => s.id).join(', ')}`); if (k < 0 && !o.exact && !o.free) say('Give "to", "exact" or "free"');
-  let q = k < 0 ? p : setFeel(p, k); const words = k < 0 ? [] : [`${STOPS[k].name}: ${STOPS[k].about}`]; for (const [key, on] of [['exact', 1], ['free', 0]]) if (o[key]) { const l = tracksNamed(p, o[key]); for (const t of l) q = setExact(q, t.id, on); words.push(`${l.map(t => t.name).join(', ')} ${on ? 'exactly as written' : 'with the feel'}`); }
+  let q = k < 0 ? p : setFeel(p, k); const words = k < 0 ? [] : [`${STOPS[k].name}: ${STOPS[k].about}${q === p ? ' (it was so before, nothing has changed)' : ''}`]; for (const [key, on] of [['exact', 1], ['free', 0]]) if (o[key]) { const l = tracksNamed(p, o[key]); for (const t of l) q = setExact(q, t.id, on); words.push(`${l.map(t => t.name).join(', ')} ${on ? p.feel?.by ? 'lose the feel they had and play exactly as written' : 'exactly as written' : 'with the feel'}`); }
   return { p: q, text: `Feel, ${words.join('; ')}`, spans: [{ from: 0, to: p.length }] };
-}, 'feel {to?: machine | tight | live | loose, exact?: tracks, free?: tracks}: how human the whole band plays (timing, strength and tone of every hit, no hit twice the same), without changing a note. The first thing for "more human", "less stiff", "tighter". exact: these stay on the line; free: they get the feel back.');
+}, 'feel {to?: machine | tight | live | loose, exact?: tracks, free?: tracks}: how human the whole band plays (timing, strength and tone of every hit, no hit twice the same), without changing a note. The first thing for "more human", "less stiff", "tighter". The song data says which feel it has. exact: these lose it and play as written; free: they get it back.');
 
 export function install(app) {
   const feel = app.feel = new Feel(app), icons = 'rack';

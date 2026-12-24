@@ -1,0 +1,65 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Bridge takes a surprise turn in its chords",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "40-41: 1 A#1 4\n42: 1 F#1 4\n43: 1 F#1 3, 4 F#1 1\n44: 1 G#1 2.5, 3.5 D#1 .5, 4 F#1 .5, 4.5 G1 .5\n45: 1 G#1 4\n46: 1 A#1 2, 3 A#1 2\n47: 1 A#1 2 120%, 3 A#1 1.75 62%"
+      },
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "40-41: 1 F3+A3+D4 4 62%\n42-43: 1 F3+A#3+C#4 4 62%\n44: 1 F#3+B3+D#4 4 63%\n45: 1 F#3+B3+D#4 4 70%\n46: 1 F3+A#3+D#4 4 77%\n47: 1 F3+G#3+D#4 2 120%, 3 F3+G#3+D4 1.75 62%"
+      },
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "44: 1 F#3+B3+D#4 4 63%\n45: 1 F#3+B3+D#4 4 70%\n46: 1 F3+A#3+D#4 4 77%\n47: 1 F3+G#3+D#4 2 120%, 3 F3+G#3+D4 1.75 63%"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "41: 3 A3 .5 62%, 3.5 D4 .5 62%, 4 A4 1 62%\n43: 3 A#4 .5 62%, 3.5 F4 .5 62%, 4 F#3 1 62%\n45: 3 B3 .5 74%, 3.5 D#4 .5 74%, 4 G#4 1 75%\n46: 1 A#3 1 77%, 2 D#4 1 79%, 3 F4 1 81%, 4 D#4 1 82%"
+      },
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "40: 1 A#4 1, 2 A4 .5 62%, 2.5 A#4 1.5\n41: 2 F4 .5, 2.5 A4 .5 62%, 3 A#4 1, 4 A4 1\n42: 1 A#4 1, 2 F4 .5 62%, 2.5 A#4 1.5\n43: 2 F4 .5, 2.5 F#4 .5 62%, 3 A#4 1, 4 C#5 1\n44: 1 D#5 1, 2 B4 .5 65%, 2.5 D#5 1.5\n45: 2 B4 .5, 2.5 D#5 .5 73%, 3 F#5 1, 4 D#5 1\n46: 1 F5 1, 2 D#5 1, 3 A#4 1, 4 D#5 1 118%\n47: 1 D#5 2 120%, 4 C4 .5 70%, 4.5 D4 .5 78%"
+      }
+     ],
+     "answer": "The bridge (bars 40-47) now leaves home: it opens on a warm B-flat chord, sinks to G-flat in bar 42, turns wistful on A-flat minor in bar 44, and holds on B-flat before the last chorus, so that chorus opens up brightly. I moved the bass, soft pad, piano, guitar and tune along with the new chords, keeping their rhythm; the drums are as they were.\nNext: Make the bridge emptier | Keep the first half as it was before | Hold the last bridge chord longer"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Bridge takes a surprise turn in its chords",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "40-41: 1 F3+A#3+D4 4 62%"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "41: 3 A#3 .5 62%, 3.5 D4 .5 62%, 4 A4 1 62%"
+      }
+     ],
+     "answer": "The bridge (bars 40-47) now leaves home: it opens on a warm B-flat chord, sinks to G-flat in bar 42, turns wistful on A-flat minor in bar 44, and holds on B-flat before the last chorus, so that chorus opens up brightly. I moved the bass, soft pad, piano, guitar and tune along with the new chords, keeping their rhythm; the drums are as they were.\nNext: Make the bridge emptier | Keep the first half as it was before | Hold the last bridge chord longer"
+    }
+   }
+  ]
+ }
+]

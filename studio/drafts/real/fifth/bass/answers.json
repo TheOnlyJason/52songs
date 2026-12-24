@@ -1,0 +1,21 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A bouncier bass line, bars 1-8",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "1,5: 1 Db2 .5 100%, 1.76 Db2 .4 100%, 2.26 Db3 .2 60%, 2.76 Ab2 .4 100%, 3.5 Db2 .4 100%, 4.26 Ab2 .2 70%, 4.5 Db3 .25 100%, 4.76 Db2 .2 70%\n2,6: 1 C2 .6 100%, 1.76 C3 .2 60%, 2.5 C2 .4 100%, 3 E2 .25 70%, 3.5 Ab2 .4 100%, 4.26 C3 .2 100%, 4.5 Ab2 .25 70%, 4.76 E2 .2 70%\n3: 1 F2 .5 100%, 1.76 F2 .4 100%, 2.26 Eb3 .2 60%, 2.76 C3 .4 100%, 3.5 F2 .4 100%, 4.26 Ab2 .2 70%, 4.5 C3 .25 100%, 4.76 E2 .2 70%\n4: 1 Eb2 .6 100%, 1.76 Eb3 .2 60%, 2.5 Eb2 .4 100%, 3 G2 .25 70%, 3.5 Bb2 .4 100%, 4.26 Db3 .2 100%, 4.5 Bb2 .25 70%, 4.76 D2 .2 70%\n7: 1 F2 .5 100%, 1.76 F2 .4 100%, 2.26 Eb3 .2 60%, 2.76 C3 .4 100%, 3.5 F2 .4 100%, 4.26 Eb3 .2 100%, 4.5 C3 .25 70%, 4.76 B1 .2 70%\n8: 1 Bb1 .6 100%, 1.76 Bb2 .2 60%, 2.5 Bb1 .4 100%, 3 D2 .25 70%, 3.5 F2 .4 100%, 4 Ab2 .25 70%, 4.5 Bb2 .25 100%, 4.76 C2 .2 70%"
+      }
+     ],
+     "answer": "I rewrote the sub bass in all 8 bars: shorter notes with gaps, hitting with the kick, leaving room where the snap and snare land, and jumping up an octave here and there. Quiet little notes at the ends of the bars lead into the next chord, so it keeps pushing forward; the drums and everything else are as they were.\nNext: Even bouncier | Fewer of the quiet notes | Make the bass slide"
+    }
+   }
+  ]
+ }
+]

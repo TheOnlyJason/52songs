@@ -1,0 +1,35 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "39-48"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Two minutes, ending on the last chorus",
+     "ops": [
+      {
+       "op": "remove_bars",
+       "bars": "64-67"
+      },
+      {
+       "op": "remove_bars",
+       "bars": "40-43"
+      }
+     ],
+     "answer": "The song is now 59 bars, two minutes long, and it stops at the end of the big last chorus. I took out the outro and the first four bars of the bridge (the old bars 40 to 43), so the bridge is now just the four bars that build into that chorus, and the verses and choruses are as they were.\nNext: Give the ending one last crash | Keep the whole bridge and shorten something else | Fade out the last bar"
+    }
+   }
+  ]
+ }
+]

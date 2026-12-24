@@ -142,8 +142,9 @@ export function put(p, id, bars, { add = false } = {}) {
     const same = (h, e) => drums ? sign(h.m.v ?? 1, normal(e.row)) === sign(e.v ?? 1, 1) : (e.l === undefined || written(p, h.m.l, over) === written(p, e.l, over)) && loudness(h.m) === loudness({ v: e.v });   // of two notes at one spot the one that is wholly the same
     for (const close of [same, () => true]) for (const e of want) if (!pairs.has(e)) for (const h of left) if (Math.abs(h.t - e.t) < NEAR && what(h) === what(e) && close(h, e)) { pairs.set(e, h); left.delete(h); break; }
     if (!drums) for (const e of want) if (!pairs.has(e)) { const h = [...left].filter(k => Math.abs(k.t - e.t) < NEAR).sort((x, y) => Math.abs(x.n - e.n) - Math.abs(y.n - e.n))[0]; if (h && !add) { pairs.set(e, h); left.delete(h); } }
-    const levels = had.map(h => h.m.v ?? 1), here = drums || !levels.length ? undefined : middle(levels), news = [];
+    const levels = (add ? p.patterns.filter(q => q.track === id).flatMap(q => q.notes.map(n => ({ m: n }))) : had).map(h => h.m.v ?? 1), here = drums || !levels.length ? undefined : middle(levels), news = [];
     for (const e of want) {
+      if (add && drums && pairs.has(e) && (pairs.get(e).m.v ?? 1) >= (e.v ?? 1) * normal(e.row)) { told.same++; continue; }   // what is added does not take an accent away
       const h = pairs.get(e), v = drums ? round((e.v ?? 1) * normal(e.row)) : e.v; if (!h) { news.push({ ...e, v: v ?? here }); told.more++; continue; } const d = {};
       if (!drums && what(h) !== e.n) d.n = e.n - h.n; if (!drums && e.l !== undefined && written(p, h.m.l, over) !== written(p, e.l, over)) d.l = e.l;
       if (drums ? sign(h.m.v ?? 1, normal(e.row)) !== sign(e.v ?? 1, 1) : v !== undefined && loudness(h.m) !== loudness({ v })) d.v = v; if (worded && (e.w || '') !== (h.m.w || '') && sung(want, e.t, x => x.w) !== sung(had, h.t, x => x.m.w)) d.w = e.w || ''; if (e.s !== undefined && told_(e.s) !== told_(h.m.s)) d.s = e.s;   // a chord has one syllable, whichever note bears it
@@ -323,7 +324,7 @@ export const HELP = {
   copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there; sung words go along.',
   move: 'move {tracks, bars, by}: earlier (minus) or later, in counts.',
   transpose: 'transpose {tracks, bars, by, in_key?}: semitones, or steps of the key with in_key true.',
-  level: 'level {tracks, bars, db}: louder or quieter. level {tracks, to: db}: puts the fader there for the whole song, 0 is where it was at first.',
+  level: 'level {tracks, bars, db}: louder or quieter. level {tracks, to: db}: puts the fader there for the whole song, -40 to 4, 0 is where it was at first.',
   fade: 'fade {tracks, bars, db, to_db}: grows or dies down, from db to to_db (0 = as it is).',
   mute: 'mute {tracks, bars, on?}: on false brings muted parts back.',
   groove: 'groove {tracks, bars, swing?: 0..100, grid?: 8 | 16, tighten?: 0..100, push?: ms (minus: ahead of the beat), loosen?: ms (5-12 is human)}: timing only.',
