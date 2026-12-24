@@ -148,7 +148,7 @@ export class Store {
   }
   save() { if (this.failed && this.dirty && Date.now() - this.failed > 3000) this.refused = this.failed = this.why = false; if (this.keep() && !this.queue.has(PATH(this.week))) this.here(); this.send(); }
   here() {
-    const { week } = this; if (!this.kept && this.db && !this.live && !this.refused) { this.status('Saving'); clearTimeout(this.doubt); this.doubt = setTimeout(() => { if (this.week === week && !this.live && !this.kept) this.stands(); }, Store.patience); return; }   // the page's database has not answered yet: it may still take the song
+    const { week } = this; if (!this.kept && this.db && !this.live && !this.refused) { this.status('Saving'); clearTimeout(this.doubt); this.doubt = setTimeout(() => { if (this.week === week && !this.live && !this.kept) this.stands(); }, Store.patience / 3); return; }   // the page's database has not answered yet: it may still take the song
     this.stands();
   }
   stands() {
