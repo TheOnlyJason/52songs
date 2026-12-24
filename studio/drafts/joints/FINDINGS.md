@@ -174,20 +174,6 @@ a dead end or a wrong promise; clip
 
 **Repair.** In fresh(), move the stretch with follow(the project before, the project now, [from, to]); when that gives null, choose again. Checked in Node (ad1.mjs): follow() gives bars 41-48 and 21-28, which is where Chorus 1 is.
 
-### words-14: A song built from a loop with words sings torn lines.
-
-looks or reads wrong; arrange
-
-**The person.** Writes four lines on the loop and builds the song. In Chorus 1 the last line stands as two, "I hear the same" and "old song", in Words. In R&B the outro sings "I left the light" and stops.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p13.cjs dnb, and the same with rnb. Counts in Node: i2.mjs.
-
-**Seen.** dnb, Chorus 1: [...,"and every single night","I hear the same","old song"]. rnb, Outro: ["I left the light","DUM"]. i2: "45 of 144 built songs sing torn lines".
-
-**Cause.** The Arranger gives the changed last bar of a doubled hook a block of its own, in the middle of the sung line (arrange/build.js), and score.js:204 never lets a line go over the edge of a block. The outro plays the first bar of the loop with its words (arrange/forms.js:81).
-
-**Repair.** Not tried: when a changed bar lies inside a sung line, let the new loop begin where that line begins (br); in intro and outro leave the words out unless whole lines fit.
-
 ### words: held
 
 These held, in all 16 styles unless said otherwise (scripts in words):
@@ -326,20 +312,6 @@ silence or a wrong sound; split
 **Cause.** split/place.js:7: ROW = ['vol','tr','pan','strip','rack','duck','lines'] lacks 'send', 'group' and 'moves'.
 
 **Repair.** Add 'send', 'group' and 'moves' to ROW. Tried on a copy: all parts have them.
-
-### format-11: "Make it a song" drops the volume and knob curves of instruments without saying so, and puts hits back to the middle where it rebuilds bars.
-
-loses or changes work; arrange
-
-**The person.** In the loop the bass fades, a filter on the pad opens over eight bars, and the hats stand to the right. In the song made from it both curves are gone, and the hats are in the middle in intro, bridge and outro but to the right in the verses. Nothing is named, although arrange/README.md says that what is left out is named in the panel.
-
-**Shown by.** node format/s_arrange.mjs
-
-**Seen.** "the same curve on one instrument: undefined | named in what is left out: []"; "knob curve on the pad after Make it a song: undefined left out, in words: []"; "hats of the loop that stand to the right: 94 of 94 ... Intro: 0 of 44 ... Verse 1: 126 of 126 ... Bridge: 0 of 31 ... Outro: 0 of 24".
-
-**Cause.** arrange/build.js:111-113 throws `lines` away unless every section is carried over; left() (136-139) names only instruments, recordings and time effects. arrange/cast.js:66 and arrange/build.js:86 copy notes without p.
-
-**Repair.** left() also names the curves that went ("the volume curve of Bass"). Add ...(m.p ? { p: m.p } : {}) in cast.js:66 and build.js:86. The second was tried on a copy: 44 of 44, 31 of 31, 24 of 24.
 
 ### format-12: "Play it with one of my kits" throws away the pitch and length that were set for a drum, unless its volume, balance or mute was changed as well.
 
