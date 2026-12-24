@@ -582,34 +582,6 @@ loses or changes work; src (keys.js)
 
 **Repair.** In keys.js:50 leave C to an open change as B is, and S to the Mixer while it has the keyboard. In L choose the text before app.set.
 
-### hands-6: In a finished song the offer after an edit ("Same in bars ...") lies on Send and Make the video, and behind the bar of an open change, where Tab still carries it out unseen.
-
-loses or changes work; ghost
-
-**The person.** I move a bass note with Claude's panel open, type a question and click Send: the click lands on "Other" of the offer and nothing is asked. With Clip open, "Make the video" and "Make all three" are covered. With a change open the offer is hidden behind its bar; I press Tab and two other bars of the bass are changed without a word.
-
-**Shown by.** slot.sh node hands/ripplesend.cjs ; also rippletool.cjs, rippletab.cjs and rippletake.cjs in the same folder
-
-**Seen.** ripplesend (1366x768 and 1200x660): middle of Send is BUTTON "Other"; a click there: asked 0 -> 0, offer "Same in bars 15 and 56" -> "Same in bars 23 and 64". rippletool: button "Make the video" covered by #next. rippletab: where the offer is written lies BUTTON "Keep it"; Tab: steps 2 -> 3, "Same in bars 6 and 14"; Esc refuses the hidden offer instead of letting go of the note. Pictures ripplesend-big.png, rippletool-big-clip.png and rippletake-big.png in hands/pics.
-
-**Cause.** studio/src/ghost/style.css:17: this kind of line is fixed at right 12px, bottom 12px, z-index 6, whatever is there: the foot of a side panel, or the bar of a change (z-index 8, style.css:153), which only moves up for body.nexted, and line.js:105 does not set that here. line.js:86 asks only whether the line has a height, not whether it can be seen.
-
-**Repair.** Put it above the bar while a change is open and left of an open side panel; take Tab, H and Esc only when the line really lies on top.
-
-### hands-7: On a phone held sideways the line Next stays open over Keep, Undo it and What changed of the change it has just made.
-
-a dead end or a wrong promise; ghost
-
-**The person.** In my own song I tap Next, then Build. The song is built, but I can neither keep nor undo it: the next offer lies on these buttons. A tap where "Undo it" is means "Other". The cross clears the way, and switches Next off for this song.
-
-**Shown by.** slot.sh node hands/sidenext.cjs (844x390, real taps)
-
-**Seen.** After Build: What changed and Play in turn lie under "Hook 3: two bars almost alone ...", Keep under the play button of Next, Undo it under "Other". Tap where "Undo it" is: change still open, blocks 79 -> 79, offer -> "Check the mix ...". Cross tapped: this song is stored under next/away, and only then can all four be pressed. Picture hands/pics/sidenext-built.png.
-
-**Cause.** studio/src/style.css:164 puts the opened line (z-index 9) above the bar of a change, and ghost/line.js:63 take() leaves it open; only a tap on its name closes it (line.js:102).
-
-**Repair.** take() removes the class open.
-
 ### hands-8: On a phone the tabs Song, Notes, Words, Rack and Mixer light up but show nothing while a tool is open; what Find anything and New song open stays behind it, too.
 
 a dead end or a wrong promise; src (shell.js)
@@ -651,20 +623,6 @@ a dead end or a wrong promise; words, and src (main.js, keys.js)
 **Cause.** studio/src/words/sheet.js:87: typed() stops every key, also those that are no text, although the line only looks chosen (its unseen field has the keyboard). main.js:155 returns for every field before the page's keys are asked.
 
 **Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field, and let typed() pass on what it does not use.
-
-### hands-11: In a song of one's own Esc does not lead back from the notes to the song, as Help says; it throws away the offers of Next, "Make it a song" first.
-
-a dead end or a wrong promise; ghost
-
-**The person.** Help: "Enter, Esc: from a block to its notes, and back". In my own song I open a block with Enter and press Esc: I stay in the notes, and "Make it a song" is replaced by another offer. After three times Esc no offer is left; only the fourth leads back.
-
-**Shown by.** slot.sh node hands/escback.cjs
-
-**Seen.** Week 1: Esc 1: keyboard on the song. Own song: Esc 1: still notes, next "Another shape: Hip-hop", learned {"song":[0,1]}; Esc 2: "Another shape: Slow burn", [0,2]; Esc 3: next null, [0,3]; Esc 4: keyboard on the song.
-
-**Cause.** studio/src/ghost/line.js:87: Esc means "Other" whenever something is offered and nothing is selected, also in the notes, and counts as a refusal. The help text is in main.js:234.
-
-**Repair.** While the notes have the keyboard, leave Esc to the way back; "Other" has its button.
 
 ### hands-12: The window All keys promises two things that are not so: R records, and what is not listed never changes the song.
 
