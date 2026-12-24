@@ -4,6 +4,7 @@ import { parseKey } from '../theory.js';
 import { DRUMS, library, played, put, voiceAt } from './library.js';
 import { bring, ownPart, wear, wearKit } from './bag.js';
 import { kindAt, now } from './now.js';
+import { seat, spotOf, standing } from '../mixer/places.js';
 
 const HITS = { kick: [0, 2], snare: [1, 3], clap: [1, 3], hat: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], 'open hat': [0.5, 1.5, 2.5, 3.5], rim: [0.75, 1.5, 3], tom: [2.5, 3, 3.5], perc: [0.5, 1.75, 2.5, 3.25], cymbal: [0], shaker: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], cowbell: [0, 1, 2, 3] };
 const LOW = { 808: 28, sub: 28, bass: 28, piano: 55, keys: 55, organ: 53, pad: 53, strings: 55, choir: 53, guitar: 48, pluck: 60, bell: 72, lead: 67, brass: 55, wind: 67 };
@@ -32,8 +33,11 @@ export function fitLevel(p, sound, track) {
 }
 const sideOf = p => p.tracks.reduce((sum, t) => sum + (ASIDE.includes(kindAt(t)) && t.kind === 'notes' ? (t.pan || 0) + middle(t.voices.map(v => v.layers[0]?.a.pan || 0)) : 0), 0);
 /** only for a new instrument: one that is there already may have settings of the person's own */
+const PART = { pad: 'pad', strings: 'pad', choir: 'pad', organ: 'pad', keys: 'keys', piano: 'keys', guitar: 'keys', brass: 'keys', pluck: 'backing', bell: 'backing', lead: 'backing', wind: 'backing', fx: 'fx' };
 export function roomy(p, id, sound) {
-  if (ASIDE.includes(sound.kind) && p.tracks.length > 1) p = M.setTrack(p, id, { pan: sideOf(p) > 0 ? -0.25 : 0.25 });
+  // in a song with a desk the new one takes its place there, on the side that is free
+  const desk = PART[sound.kind] && p.tracks.some(t => t.id !== id && t.send); if (desk) p = seat(p, id, spotOf(PART[sound.kind], { taken: standing({ tracks: p.tracks.filter(t => t.id !== id) }) }));
+  if (!desk && ASIDE.includes(sound.kind) && p.tracks.length > 1) p = M.setTrack(p, id, { pan: sideOf(p) > 0 ? -0.25 : 0.25 });
   if (LOWS.includes(sound.kind)) { for (const t of p.tracks) if (t.kind === 'drums') { const row = t.rows.findIndex((_, i) => kindAt(t, i) === 'kick' && played(p, t, i).length); if (row >= 0) return M.setTrack(p, id, { duck: { by: t.id, row, db: 4, ms: 120 } }); } return p; }
   return DRUMS.has(sound.kind) || ['loop', 'fx', 'texture'].includes(sound.kind) || !p.tracks.some(t => t.id !== id && ['bass', 'drums'].includes(t.role)) ? p : M.setTrack(p, id, { strip: { hp: 90, ...(SUSTAINED.includes(sound.kind) && p.tracks.some(t => t.role === 'vocal') ? { b: [2500, -3, 0.8] } : {}) } });
 }

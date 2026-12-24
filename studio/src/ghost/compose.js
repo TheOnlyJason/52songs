@@ -2,6 +2,7 @@ import { parseKey } from '../brain/keys.js';
 import { chordsOf } from '../brain/harmony.js';
 import { facts } from '../brain/facts.js';
 import { addClip, addPattern, addTrack, index, removeClips, round, setNotes } from '../model.js';
+import { standing, spotOf } from '../mixer/places.js';
 import { STYLES, build } from '../rack/styles.js';
 import { kindOf } from '../rack/groove.js';
 import { addRow } from '../rack/steps.js';
@@ -57,8 +58,9 @@ export function chordsFor(p, from, to, way = 0) {
 }
 
 const ROLE = { bass: ['bass'], chords: ['chords', 'keys', 'pad'], pad: ['pad'], melody: ['lead'], drums: ['drums'] };
-const used = (S, t) => { const y = new Set([...t.voices.flatMap(v => v.layers.map(la => la.y)), ...t.fx.map(u => `fx_${u.fx}`)]), samples = {}; for (const k of [...y]) if (k[0] === '*') { const s = S.samples[k.slice(1)]; samples[k.slice(1)] = s; for (const x of s.players) y.add(x); } return { samples, scale: Object.fromEntries([...y].filter(k => S.scale[k]).map(k => [k, S.scale[k]])) }; };
-function borrow(p, S, t) { const { id, name, role, kind, color, voices, fx, rows } = t; return addTrack(p, { id, name, role, kind, color, voices, fx, ...(rows ? { rows } : {}), ...used(S, t) }); }
+const used = (S, t) => { const y = new Set([...t.voices.flatMap(v => v.layers.map(la => la.y)), ...[...t.fx, ...(t.rack || [])].map(u => `fx_${u.fx}`), 'fx_studio_reverb']), samples = {}; for (const k of [...y]) if (k[0] === '*') { const s = S.samples[k.slice(1)]; samples[k.slice(1)] = s; for (const x of s.players) y.add(x); } return { samples, scale: Object.fromEntries([...y].filter(k => S.scale[k]).map(k => [k, S.scale[k]])) }; };
+// It comes with its place in the style's desk, but on the side that is free in this song.
+function borrow(p, S, t) { const { id, name, role, kind, color, voices, fx, rows, send, rack, strip } = t, { pan } = spotOf(role, { taken: standing(p) }); return addTrack(p, { id, name, role, kind, color, voices, fx, ...(rows ? { rows } : {}), ...(send ? { send } : {}), ...(rack ? { rack } : {}), ...(strip ? { strip } : {}), ...(pan ? { pan } : {}), ...used(S, t) }); }
 const strokes = l => { const out = []; for (const m of l) { const g = out.at(-1); if (g && m.t - g[0].t < 0.09) g.push(m); else out.push([m]); } return out; };
 
 // a picked chord is one chord: moved note by note it would come out with the wrong ones

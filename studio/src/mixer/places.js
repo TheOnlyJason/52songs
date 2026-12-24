@@ -1,3 +1,4 @@
+import { facts } from '../brain/facts.js';
 import { MIX, addEffect, effectNamed, setChannel, slotsOf } from './effects.js';
 
 // side: how far from the middle; width: share of the Width effect; send: into the shared room; under: LU below the tune while it plays. Tune and bass stay in front in the middle, because a phone and a club have only one loudspeaker for them.
@@ -16,7 +17,7 @@ export const roomOf = style => (ROOMS[style] || ROOMS.usual)[0];
  * Where a part belongs: {pan, width, send, under}. taken: the balances (-1..1) of the instruments that are there already; it goes to the side that is emptier.
  * For every tool that adds an instrument, and for whoever draws the stage.
  */
-export function placeOf(part, { style, taken = [] } = {}) {
+export function spotOf(part, { style, taken = [] } = {}) {
   const s = SEATS[part] || SEATS.keys, wet = (ROOMS[style] || ROOMS.usual)[1], load = taken.reduce((a, x) => a + x, 0), near = p => taken.some(x => Math.abs(x - p) < 0.12); let pan = s.side ? (load > 0.05 ? -1 : 1) * s.side : 0; for (let k = 0; pan && near(pan) && k < 3; k++) pan += Math.sign(pan) * 0.16;
   return { pan: r2(Math.max(-0.8, Math.min(pan, 0.8))), width: s.width, send: r2(s.send * wet), under: s.under };
 }
@@ -24,5 +25,11 @@ export function placeOf(part, { style, taken = [] } = {}) {
 export function seat(p, id, place) {
   const t = p.tracks.find(x => x.id === id), wide = effectNamed('width'); let q = setChannel(p, id, { ...(place.pan && !t.pan ? { pan: place.pan } : {}), ...(place.send && t.send === undefined ? { send: place.send } : {}) });
   if (place.width && !slotsOf(q, id).some(u => u.fx === wide.fx)) [q] = addEffect(q, id, wide, { mix: place.width }); return place.send && !q.scale.fx_studio_reverb ? { ...q, scale: { ...q.scale, fx_studio_reverb: [] } } : q;
+}
+/** where the instruments of a song stand already */
+export const standing = p => p.tracks.map(t => t.pan || 0).filter(Boolean);
+/** the song with overtones for its basses, so that a phone plays something of them; null when there is none that lacks them. Without listening: a usual amount. What a bass really needs, elsewhere.js in the Mix Doctor finds out. */
+export function loudOnPhone(p, amount = 0.5) {
+  const e = effectNamed('overtones'); let q = p; for (const t of facts(p).tracks) if (t.part === 'bass' && t.kind === 'notes' && !slotsOf(q, t.id).some(u => u.fx === e.fx && !u.off)) [q] = addEffect(q, t.id, e, { mix: amount }); return q === p ? null : q;
 }
 export const roomed = (p, style) => p.mix?.room ? p : setChannel(p, MIX, { room: roomOf(style) });

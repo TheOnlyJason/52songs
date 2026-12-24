@@ -1,5 +1,5 @@
 import { addEffect, effectNamed } from '../mixer/effects.js';
-import { placeOf, roomed, seat } from '../mixer/places.js';
+import { roomed, seat, spotOf } from '../mixer/places.js';
 import { kindOf } from './groove.js';
 
 // Kick, snare and clap in the middle; the rest of the kit as one sees it from the front.
@@ -15,7 +15,7 @@ function spread(t) {
 export function furnished(p, { style, over = 0, calm = 1 }) {
   let q = { ...p, tracks: p.tracks.map(t => t.kind === 'drums' ? spread(t) : t) }; const taken = [];
   for (const t of p.tracks) {
-    const part = t.role === 'keys' && /arp/i.test(t.name) ? 'arp' : t.role, place = placeOf(part, { style, taken }), wish = fx => t.fx.find(u => u.fx === fx)?.a, low = wish('hpf'), echo = wish('echo'), { hp } = t.strip || {};
+    const part = t.role === 'keys' && /arp/i.test(t.name) ? 'arp' : t.role, place = spotOf(part, { style, taken }), wish = fx => t.fx.find(u => u.fx === fx)?.a, low = wish('hpf'), echo = wish('echo'), { hp } = t.strip || {};
     q = { ...q, tracks: q.tracks.map(k => k.id === t.id ? { ...k, fx: [], ...(low && !hp ? { strip: { ...k.strip, hp: midi(low.cutoff) } } : {}) } : k) };
     if (part === 'bass' && over) [q] = addEffect(q, t.id, effectNamed('overtones'), { mix: over }); if (echo) [q] = addEffect(q, t.id, effectNamed('delay'), { mix: r2(echo.mix * 0.8), time: echo.phase, feedback: 0.3, tone: 3800, wide: 1 });
     // two players on two sides, as the loud guitars are, are wide already
