@@ -1,0 +1,37 @@
+Levels in dB RMS, section by section, every instrument alone.
+
+BEFORE
+Chorus 1 (1-8): whole -18.7 dB; energy % <120 37, 120-300 12, 300-800 35, 800-2.5k 14, 2.5-5k 2, >5k 1
+    Drums -12.7; Bass -14.4; Melody -15.9 (against all others 300 Hz-5 kHz while it plays: -1.3); Guitar -15.8; Banjo -18.9; Accordion -20.9; Second tune -20.6 (against all others 300 Hz-5 kHz while it plays: 1.2)
+Verse 1 (9-16): whole -21.5 dB; energy % <120 47, 120-300 12, 300-800 25, 800-2.5k 14, 2.5-5k 1, >5k 1
+    Drums -14.2; Bass -17.3; Melody -17.3 (against all others 300 Hz-5 kHz while it plays: 2.0); Guitar -19.7; Banjo -26.5; Accordion -24.4; Transitions -32.0
+Pre-Chorus (17-20): whole -19.4 dB; energy % <120 51, 120-300 12, 300-800 22, 800-2.5k 12, 2.5-5k 2, >5k 1
+    Drums -11.6; Bass -14.7; Melody -17.1 (against all others 300 Hz-5 kHz while it plays: -0.5); Guitar -16.5; Banjo -25.1; Accordion -21.3
+Chorus 2 (21-28): whole -17.7 dB; energy % <120 32, 120-300 10, 300-800 42, 800-2.5k 13, 2.5-5k 2, >5k 1
+    Drums -12.3; Bass -14.1; Melody -15.5 (against all others 300 Hz-5 kHz while it plays: -3.6); Guitar -15.5; Banjo -18.5; Accordion -20.6; Second tune -14.6 (against all others 300 Hz-5 kHz while it plays: -1.5); Glockenspiel -27.4; Transitions -35.7
+Verse 2 (29-36): whole -21.4 dB; energy % <120 40, 120-300 11, 300-800 29, 800-2.5k 17, 2.5-5k 2, >5k 1
+    Drums -14.8; Bass -17.3; Melody -17.1 (against all others 300 Hz-5 kHz while it plays: 0.7); Guitar -19.7; Banjo -23.1; Accordion -21.5; Transitions -32.0
+Bridge (37-44): whole -22.3 dB; energy % <120 23, 120-300 9, 300-800 41, 800-2.5k 24, 2.5-5k 2, >5k 1
+    Drums -24.5; Bass -16.9; Melody -15.7 (against all others 300 Hz-5 kHz while it plays: 2.7); Guitar -21.9; Banjo -25.5; Accordion -20.1; Transitions -24.4
+Chorus 3 (45-60): whole -16.4 dB; energy % <120 33, 120-300 10, 300-800 41, 800-2.5k 14, 2.5-5k 2, >5k 1
+    Drums -10.8; Bass -12.9; Melody -14.1 (against all others 300 Hz-5 kHz while it plays: -3.1); Guitar -14.4; Banjo -17.5; Accordion -19.2; Second tune -13.8 (against all others 300 Hz-5 kHz while it plays: -1.5); Glockenspiel -26.7; Transitions -38.7
+Outro (61-64): whole -23.3 dB; energy % <120 11, 120-300 12, 300-800 54, 800-2.5k 21, 2.5-5k 1, >5k 1
+    Drums -25.6; Bass -21.3; Melody -16.8 (against all others 300 Hz-5 kHz while it plays: 0.4); Guitar -22.6; Banjo -35.3; Accordion -23.2; Second tune -19.5 (against all others 300 Hz-5 kHz while it plays: -1.0)
+
+AFTER
+Chorus 1 (1-8): whole -18.7 dB; energy % <120 37, 120-300 12, 300-800 35, 800-2.5k 14, 2.5-5k 2, >5k 1
+    Drums -12.7; Bass -14.4; Melody -15.9 (against all others 300 Hz-5 kHz while it plays: -1.3); Guitar -15.8; Banjo -18.9; Accordion -20.9; Second tune -20.6 (against all others 300 Hz-5 kHz while it plays: 1.2)
+Verse 1 (9-16): whole -21.5 dB; energy % <120 47, 120-300 12, 300-800 25, 800-2.5k 14, 2.5-5k 1, >5k 1
+    Drums -14.2; Bass -17.3; Melody -17.3 (against all others 300 Hz-5 kHz while it plays: 2.0); Guitar -19.7; Banjo -26.5; Accordion -24.4; Transitions -32.0
+Pre-Chorus (17-20): whole -19.4 dB; energy % <120 51, 120-300 12, 300-800 22, 800-2.5k 12, 2.5-5k 2, >5k 1
+    Drums -11.6; Bass -14.7; Melody -17.1 (against all others 300 Hz-5 kHz while it plays: -0.5); Guitar -16.5; Banjo -25.1; Accordion -21.3
+Chorus 2 (21-28): whole -17.7 dB; energy % <120 32, 120-300 10, 300-800 42, 800-2.5k 13, 2.5-5k 2, >5k 1
+    Drums -12.3; Bass -14.1; Melody -15.5 (against all others 300 Hz-5 kHz while it plays: -3.6); Guitar -15.5; Banjo -18.5; Accordion -20.6; Second tune -14.6 (against all others 300 Hz-5 kHz while it plays: -1.5); Glockenspiel -27.4; Transitions -35.7
+Verse 2 (29-36): whole -21.4 dB; energy % <120 40, 120-300 11, 300-800 29, 800-2.5k 17, 2.5-5k 2, >5k 1
+    Drums -14.8; Bass -17.3; Melody -17.1 (against all others 300 Hz-5 kHz while it plays: 0.7); Guitar -19.7; Banjo -23.1; Accordion -21.5; Transitions -32.0
+Bridge (37-44): whole -22.3 dB; energy % <120 23, 120-300 9, 300-800 41, 800-2.5k 24, 2.5-5k 2, >5k 1
+    Drums -24.5; Bass -16.9; Melody -15.7 (against all others 300 Hz-5 kHz while it plays: 2.7); Guitar -21.9; Banjo -25.5; Accordion -20.1; Transitions -24.4
+Chorus 3 (45-60): whole -16.4 dB; energy % <120 33, 120-300 10, 300-800 41, 800-2.5k 14, 2.5-5k 2, >5k 1
+    Drums -10.8; Bass -12.9; Melody -14.1 (against all others 300 Hz-5 kHz while it plays: -3.1); Guitar -14.4; Banjo -17.5; Accordion -19.2; Second tune -13.8 (against all others 300 Hz-5 kHz while it plays: -1.5); Glockenspiel -26.7; Transitions -38.7
+Outro (61-64): whole -23.3 dB; energy % <120 11, 120-300 12, 300-800 54, 800-2.5k 21, 2.5-5k 1, >5k 1
+    Drums -25.6; Bass -21.3; Melody -16.8 (against all others 300 Hz-5 kHz while it plays: 0.4); Guitar -22.6; Banjo -35.3; Accordion -23.2; Second tune -19.5 (against all others 300 Hz-5 kHz while it plays: -1.0)
