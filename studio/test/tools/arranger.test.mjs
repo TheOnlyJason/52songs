@@ -211,3 +211,13 @@ test('a recording cut into pieces goes into every section whole', () => {
   const h = one.sections.filter(s => /^chorus/i.test(s.name)), [p, v] = M.addAudio(one, { src: 'cutvoice', dur: 8 * 60 / one.bpm, name: 'Cut', t: h[0].t, role: 'vocal' }), own = q => q.clips.filter(c => q.patterns.find(k => k.id === c.p).track === v), [q] = M.splitClips(p, own(p).map(c => c.id), h[0].t + 2), r = everywhere(q, ...own(q).map(c => c.id));
   assert.equal(own(q).length, 2); assert.ok(h.length > 1); for (const s of h) assert.deepEqual(own(r).filter(c => c.t >= s.t && c.t < s.t + 8).map(c => [c.t - s.t, c.off || 0]), own(q).map(c => [c.t - h[0].t, c.off || 0]));
 });
+
+test('a tune somebody hums on a piano leads every hook, from its first bar to its last', async () => {
+  const { STYLES } = await import('../../src/rack/styles.js'), { KITS } = await import('../../src/rack/kits.js'), { bare, dress, tuneOf } = await import('../../src/feed/dress.js'), { nextSteps } = await import('../../src/ghost/next.js'), { sounding } = await import('../../src/score.js'), kit = KITS['real-grand'];
+  const n = [60, 62, 64, 67, 64, 62, 60, 57, 60, 62, 64, 69, 67, 64, 62, 60], t = [0, 0.5, 1, 2, 3, 3.5, 4, 6, 8, 8.5, 9, 10, 11, 12, 13, 14];
+  for (const s of STYLES.filter(x => x.id !== 'empty')) {
+    const e = M.emptySong({ title: 'x', bpm: s.bpm, key: 'C major', bar: 4, meter: '4/4 (bar = 4 beats)', bars: 4, week: 'oaaaaaaa' }), p = M.prepare({ ...e, scale: { ...e.scale, ...kit.scale }, samples: { ...e.samples, ...kit.samples }, tracks: [{ id: 'hum', name: 'Piano', role: 'chords', kind: 'notes', color: '#888888', voices: [kit.voice], fx: [] }], patterns: [{ id: 'hum-1', track: 'hum', name: 'Hum', len: 16, notes: n.map((x, i) => ({ t: t[i], n: x, l: 0.5 })) }], clips: [{ id: 'hum-1@0', p: 'hum-1', t: 0, len: 16 }] });
+    const q = M.prepare(dress(bare(p, tuneOf(p)), s, 0)), w = M.prepare(nextSteps(q, {}).find(x => x.id === 'song').make(0).project);
+    for (const h of w.sections.filter(k => k.hook)) for (let at = h.t; at < h.t + h.len - 0.01; at += 4) assert.ok(sounding(w, 'hum', at, at + 4).some(m => m.t >= at - 0.01), `${s.id}: ${h.name} without the tune at beat ${at}`);
+  }
+});
