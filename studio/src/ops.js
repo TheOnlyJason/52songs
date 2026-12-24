@@ -313,7 +313,7 @@ export const HELP = {
   write: 'write {track, notes, also?, add?, bars?}: these bars of one instrument get exactly these notes, in the notation above, each line beginning with its bars (that is enough, "bars" may be left out); everything else in the song stays. Name every bar you mean and write it completely: what you leave out of a named bar is gone, "36: -" makes it silent. A note without a level keeps the level it had at that spot, a new one gets the usual level there; 100% sets it back. also: places that get the same ("Chorus 2", or first bars). add true: on top of what is there.',
   words: 'words {bars, text, track?, also?}: new words on the sung notes there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it one note more. A new line or " / " between sung lines. Too many syllables split notes, too few hold them; the answer says where.',
   clear: 'clear {tracks, bars}: silent there.',
-  copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there.',
+  copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there; sung words go along.',
   move: 'move {tracks, bars, by}: earlier (minus) or later, in counts.',
   transpose: 'transpose {tracks, bars, by, in_key?}: semitones, or steps of the key with in_key true.',
   level: 'level {tracks, bars, db}: louder or quieter.',

@@ -1,0 +1,16 @@
+add a counter melody in the last chorus that answers the tune
+
+In the last chorus a violin now answers the tune: wherever the melody holds or lets go, mainly at the end of every second bar from 62 to 76, it replies with a short rising or turning phrase. I took the second tune's little runs out of those spots (bars 62 to 74) so the two don't talk over each other, and set the violin a little to the left.
+
+A violin answers the tune in Chorus 3
+New instrument: Violin answer
+Violin answer, bars 62, 64, 66, 68, 70, 72, 74, 76: 26 new
+Second tune, bars 62, 64, 66, 68, 70, 72, 74: 17 gone
+Violin answer: 30 % left
+Violin answer: reverb 25 %
+
+Compare it, keep it or take it back in the bar above.
+
+Make the violin louder
+Try a different sound for the answers
+Let the violin answer in Chorus 2 too

@@ -1,0 +1,28 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Drums played more like a drummer",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "1,5,13,17,21,29,33,37,41,49,53,57,61: Kick at 1X 2.79 3.5 / Snare ---- x--- ---- X--- / Ghost snare at 3.29o 4.79 / Hat X-o- x-o- X-o- x-o-\n3,7,15,19,23,31,35,39,43,51,55,59,63: Kick at 1X 2.79o 3.5 / Snare ---- x--- ---- X--- / Ghost snare at 1.79o 3.29 4.79o / Hat X-o- x-oo X-o- x-o-\n2,6,14,18,22,30,34,38,42,50,54,58,62: Kick at 1X 1.5o 2.79 3.5 / Snare ---- x--- ---- X--- / Ghost snare at 2.79o 4.79 / Hat X-o- x-o- X-o- x-oo / Open hat ---- ---- ---- --x-\n4,20: Kick at 1X 1.5 2.79o 3.5 4.79o / Snare ---- x--- ---- X--- / Ghost snare at 2.79 3.79o / Hat X-o- x-o- X-o- x-o- / Open hat ---- ---- ---- --x-\n8,56: Kick at 1X 2.79 / Snare at 2 4X 4.5o 4.79 / Ghost snare at 3.29o 3.79o / Hat X-o- x-o- X-o- x---\n16,40,52: Kick at 1X 1.5o 2.79 3.5 / Snare ---- x--- ---- x-oX / Ghost snare at 2.79o 3.79o / Hat X-o- x-o- X-o- ----\n24,44,60: Kick at 1X 1.5 2.79 4.5o / Snare ---- x--- --o- xoxX / Ghost snare at 2.79o / Hat X-o- x-o- X-o- ----\n32: Kick at 1X 2.79 3.5 / Snare ---- x--- ---- xxoX / Ghost snare at 3.29o 3.79o / Hat X-o- x-oo X-o- ----\n36,64: Kick at 1X 2.79 / Snare ---- x--- --o- ooxX / Hat X-o- x-o- ---- ----\n9,11: Kick X--- ---- --x- ---- / Hat X--- o--- x--- o---\n10: Kick X--- ---- --x- ---- / Hat X--- o--- x--- o-o- / Open hat ---- ---- ---- --x-\n12: Kick X--- ---- --x- ---o / Ghost snare ---- ---- ---- --oo / Hat X--- o--- x--- o--- / Open hat ---- ---- ---- --x-\n25-27: Kick X--- ---- ---- ---- / Ghost snare ---- x--- ---- x--o / Hat X-o- x-o- X-o- x-o-\n28: Kick X--- ---- ---- ---- / Ghost snare ---- ---- o-x- ---- / Hat o-o- x-X- ---- ----\n45,47: Hat x-o- o-o- x-o- o-o-\n46: Hat x-o- o-o- x-o- o-oo\n48: Snare ---- ---- o-o- ooxX / Hat o-o- x-x- ---- ----\n65,67: Kick x--- ---- --x- ---- / Snare ---- ---- x--- ---- / Hat X-o- o-o- x-o- o-o-\n66: Kick x--- ---- --x- --o- / Snare ---- ---- x--- ---- / Ghost snare ---- --o- ---- ---- / Hat X-o- o-o- x-o- o-o-\n68: Kick x--- ---- ---- ---- / Open hat o--- ---- ---- ----"
+      },
+      {
+       "op": "groove",
+       "tracks": "Drums",
+       "bars": "all",
+       "swing": 18,
+       "loosen": 8
+      }
+     ],
+     "answer": "The drums now play with a looser, lightly swung timing, the hi-hat leans on the beat and falls back in between, and the ghost snare and kick change from bar to bar. I added short snare fills where a drummer would turn the corner, such as bars 16, 24, 32, 40, 44, 52 and 60, with the hat dropping out under most of them as their hands move to the snare.\nNext: Even looser | Fewer fills | Try an acoustic drum kit"
+    }
+   }
+  ]
+ }
+]

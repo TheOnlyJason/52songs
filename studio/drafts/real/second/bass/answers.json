@@ -1,0 +1,21 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A bouncier bass line",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "1: 1 Db2 .5, 1.76 Db2 .25 70%, 2.26 Db3 .25, 2.76 Ab2 .5, 3.5 Db2 .5, 4.26 F2 .25 70%, 4.5 Ab2 .25, 4.76 Db2 .25 70%\n2: 1 C2 .75, 2.26 C3 .25, 2.5 C2 .5, 3.5 E2 .5, 4.26 Ab2 .5, 4.76 E2 .25 70%\n3: 1 F2 .5, 1.76 F2 .25 70%, 2.26 Eb3 .25, 2.76 C3 .5, 3.5 F2 .5, 4.26 Ab2 .25 70%, 4.5 C3 .25, 4.76 E2 .25 70%\n4: 1 Eb2 .75, 2.26 Eb3 .25, 2.5 Eb2 .5, 3.5 G2 .25, 4 Bb2 .25, 4.26 Db3 .5, 4.76 C2 .25 70%\n5: 1 Db2 .5, 1.76 Db2 .25 70%, 2.26 Db3 .25, 2.76 Ab2 .5, 3.5 Db2 .5, 4 F2 .25, 4.26 Ab2 .25 70%, 4.5 Db3 .5\n6: 1 C2 .75, 2.26 C3 .25, 2.5 C2 .5, 3.5 E2 .25, 3.76 Ab2 .25 70%, 4.26 C3 .5, 4.76 E2 .25 70%\n7: 1 F2 .5, 1.76 F2 .25 70%, 2.26 Eb3 .25, 2.76 C3 .5, 3.5 F2 .5, 4 Ab2 .25, 4.5 C2 .25, 4.76 A1 .25 70%\n8: 1 Bb1 .75, 2.26 Bb2 .25, 2.5 Bb1 .5, 3.5 D2 .25, 3.76 F2 .25 70%, 4 Ab2 .25, 4.26 Bb2 .25, 4.5 C2 .5"
+      }
+     ],
+     "answer": "The sub bass in all 8 bars now bounces instead of sitting on long notes: it plays short notes with gaps, jumps up an octave just after beat 2, and lands with the kick on the downbeat and on the and of beat 3. At the end of each bar a small pickup leads into the next chord, and the chords, tune and drums are as before.\nNext: Keep it simpler | Make the bass slide between notes | Try a finger bass sound"
+    }
+   }
+  ]
+ }
+]
