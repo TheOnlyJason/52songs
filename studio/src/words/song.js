@@ -1,7 +1,7 @@
 import { linesOf } from '../score.js';
 import { kindAt } from '../brain/facts.js';
 import { beats, fit, sectionOf } from './fit.js';
-import { rhymeOf, spoken, vowelOf } from './sound.js';
+import { many, rhymeOf, spoken, vowelOf } from './sound.js';
 
 const EPS = 1e-3, plain = s => s.toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim(), bare = s => s.replace(/\s*\(.*?\)/g, '').trim();
 /** what a section is for the words: hook, pre, verse, bridge, other; none: it stays without */
@@ -31,6 +31,8 @@ export function planOf(p, track) {
   if (pres.length) { const same = pres.slice(1).filter(i => sameTune(of[i], of[pres[0]])); add(pres[0], 'PRE', 'pre', 'pre', same); pres.slice(1).filter(i => !same.includes(i)).forEach((i, k) => add(i, `PRE ${k + 2}`, 'pre', 'pre')); } if (hooks.length > 1) add(hooks.at(-1), 'LAST HOOK', 'last', 'last'); tags.forEach((i, k) => add(i, k ? `TAG ${k + 1}` : 'TAG', 'tag', 'tag'));
   return slots.sort((a, b) => (a.role === 'hook' ? -1 : b.role === 'hook' ? 1 : a.section - b.section));
 }
+/** the last words of a line that go onto n syllables, one word at least: what a second round of the hook sings when its tune goes on a little longer */
+export function echo(text, n) { const words = clean(text).replace(/[,.;:!?]+$/, '').split(/\s+/).filter(Boolean); let k = words.length - 1; while (k > 0 && many(words.slice(k - 1).join(' ')) <= n) k--; return words.slice(Math.max(k, 0)).join(' '); }
 /** the rhythm as it is told to a writer: da DUM, and * where a vowel has to stay open: a long note or the highest one */
 function signs(p, line) {
   const spb = 60 / p.bpm, top = Math.max(...line.syl.map(s => s.n)), open = line.syl.map((s, i) => ({ i, v: s.l * spb + (s.n === top ? 0.25 : 0) })).filter(o => o.v > 0.95).sort((x, y) => y.v - x.v).slice(0, line.syl.length > 7 ? 2 : 1).map(o => o.i);
