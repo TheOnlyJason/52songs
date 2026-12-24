@@ -14,6 +14,8 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 | `kit.js` | the kit under the pads, in Live Jam's sound context for playing live |
 | `tap.js` | where a tap goes in the loop (`placed`), how it stands there (`tapInto`), and a constant delay of the device (`Lag`); pure |
 | `feel.js` | "Groove like": `feelOf` a stretch of any song, `withFeel` on a loop; pure |
+| `seeds.js` | the material of the styles that have more than one loop: per style three turns, each with chords, hook, answer, verse and build of its own; `partsOf()` makes the parts of a style of one |
+| `voicing.js` | chord names to notes: `comp` (chords in a rhythm, led smoothly), `walk` (a bass), `below` (a voice under the tune); pure |
 | `styles.js` | the 16 styles to start from, as text one can read, and `build()`, which makes a project of one in any key, tempo and meter |
 | `kits.js` | drums of the sound library as the styles use them, frozen so that a starter stays as it was measured; written by `node tools/studio_kits.mjs`, together with `needs.json` |
 | `voices.js` | the other sounds of the styles; `needs.json` lists what the page has to load for them |
@@ -42,6 +44,10 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - Lines are `pitch,pitch:beats`; `-` is a rest, `'` soft, `!` loud, `^` and `_` the second and third voice of the sound (an 808 that slides up or down); `over('c:1 -:1', chord, chord)` plays one rhythm over several chords.
 - Sounds in `voices.js` are functions of `b` (seconds -> beats), because lengths in a project are in beats and a drum must be as long at every tempo.
 - One bar is 16 steps or 4 beats, whatever the meter: 3/4 leaves out the last beat, 6/8 makes two short bars of it.
+- `build({style, turn})`: `turn` 0, 1, 2 choose the tune and the chords; "Another tune" in the dialog goes on to the next.
+- What a loop does not play lies ready in the project as loops without a block, marked with `part` (words: what it is, then where it belongs): `verse`, `verse2`, `pre`, `last`, `answer hook2`, `ornament hook2`, `build pre`. All pitched parts of a verse or a build are in the same chords. The Arranger builds with them, Ghostwriter's Next offers them. In the rack such an instrument says "Waits for the song".
+- Rules the tunes follow, learned from blind readers and kept by `seeds.test.mjs`: the hook's first rhythm comes back but changes in its second half, one highest note, held long; the verse stays below it and has more, shorter notes and other rhythms; the answer plays in the gaps and never above the tune; the build stops a beat and a half before the hook; the second verse has everybody and turns another way twice; the last hook goes higher once.
+- Reading the notes: `node test/tools/seeds-look.mjs [style]` (faults), `node test/tools/seeds-sheets.mjs FOLDER TURN SEED [styles]` (sheets for blind readers, with excerpts of weeks 1 and 12 among them).
 - `GAIN` holds what the measurement asked for: one factor for the kit, then one for each part. After a change of notes or sounds run `test/tools/starters.cjs` (level, limiter, tonal balance as in the main `CLAUDE.md`).
 - A new sound in `voices.js` needs `needs.json` (the test says so when it is behind) and `python3 tools/studio_build.py`.
 - All of it is original. Read a new line for likeness to songs that exist before it goes in.

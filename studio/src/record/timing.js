@@ -22,12 +22,13 @@ export function onsets(x, rate, apart = 0.12) {
   return out;
 }
 const median = l => { const s = [...l].sort((a, b) => a - b), n = s.length; return n ? n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2 : NaN; };
+const SAME = 3.2;   // ms. The engine starts sounds in whole blocks, so that its clicks come up to 2.9 ms apart; nobody claps that evenly
 /** The test: clicks were played at `beats` (indexes), x is what the microphone heard. {kind: 'clicks' (heard straight from the loudspeaker) | 'claps' | 'unclear' | 'nothing', ms, spread, n} */
 export function roundTrip(x, beats, rate, { longest = 0.6 } = {}) {
   const gap = beats.length > 1 ? (beats.at(-1) - beats[0]) / (beats.length - 1) : rate, all = onsets(x, rate), top = Math.max(0, ...all.map(o => o.level)); if (!all.length || top < 3e-4) return { kind: 'nothing', n: 0 };
   // clicks of the page itself: always the same time after each beat. Tried first, because claps and clicks may both be heard
   const lags = beats.flatMap(b => all.filter(o => o.at >= b && o.at < b + Math.min(longest * rate, gap)).map(o => ({ b, lag: (o.at - b) / rate * 1000, level: o.level }))); let best = { n: 0 };
-  for (const { lag } of lags) { const near = lags.filter(l => Math.abs(l.lag - lag) < 1.6), n = new Set(near.map(l => l.b)).size; if (n > best.n || (n === best.n && lag < best.lag)) best = { n, lag, near }; }
+  for (const { lag } of lags) { const near = lags.filter(l => Math.abs(l.lag - lag) < SAME), n = new Set(near.map(l => l.b)).size; if (n > best.n || (n === best.n && lag < best.lag)) best = { n, lag, near }; }
   if (best.n >= Math.max(5, beats.length * 0.7)) { const ms = median(best.near.map(l => l.lag)); return { kind: 'clicks', ms, spread: Math.max(...best.near.map(l => Math.abs(l.lag - ms))), n: best.n }; }
   // claps: the loudest sound around each beat, also a little before it
   const claps = beats.map(b => all.filter(o => o.at > b - 0.15 * rate && o.at < b + Math.min(longest * rate, gap - 0.15 * rate)).sort((a, c) => c.level - a.level)[0]).map((o, i) => o && (o.at - beats[i]) / rate * 1000).filter(v => v !== undefined); if (claps.length < Math.max(4, beats.length / 2)) return { kind: 'unclear', n: claps.length };
