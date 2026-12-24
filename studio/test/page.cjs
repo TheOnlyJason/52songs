@@ -15,6 +15,7 @@ function serve(missing = [], mock = false, fresh = false) {
 }
 async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, weigh = false, stops = true, init, missing, fresh = false, engine } = {}) {   // engine: 'webkit' or 'firefox', as far as driver.cjs can stand in for Playwright; claude: with the stand-in for database and downloads; stops: false = like Firefox, where a file is made by playing the song through
   if (engine) { const t = await require('./driver.cjs').open({ kind: engine, width, height, path: p, init, fresh }), { close } = t; t.close = async () => { await t.collect(); await close(); }; return t; }
+  if (process.env.MAC && !touch) return require('./mac.cjs').open({ width, height, path: p, claude, init, missing, fresh, stops, weigh });   // as an installed program on a Mac
   const { chromium } = require('playwright'), { srv, url } = await serve(missing);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });

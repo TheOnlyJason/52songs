@@ -8,6 +8,7 @@ export class Program {
   constructor(app) { Object.assign(this, { app, api: null, state: 'unavailable', own: false, last: '' }); this.ready = this.look(); }
   async look() {
     const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint();
+    if (!document.hasFocus()) window.focus();   // the page lies in a frame, and no key reaches a frame that nobody has pressed yet: the first Space would do nothing. Not beside a chat, where that would take the cursor out of the text
     bring('program/icon.js', { quiet: true }).then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
   }
   async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; }
