@@ -2,6 +2,7 @@ import * as M from '../model.js';
 import { credited, writerOf } from '../maker.js';
 import { graft, grafted, redone, heard, hunks, mixed, sameNotes, spotFor } from './diff.js';
 import { freeze, opened, shelf, thaw } from './keep.js';
+import { linesOf } from '../score.js';
 import { bar } from './bar.js';
 import { blend } from './blend.js';
 import { recall } from './recall.js';
@@ -17,6 +18,8 @@ const LONGEST = 60;
 const meets = (a, b) => a.kind === 'notes' ? b.kind === 'notes' && a.track === b.track && (a.row === undefined || b.row === undefined || a.row === b.row) && a.places.some(([x, y]) => b.places.some(([u, v]) => x < v && u < y)) : a.id === b.id;
 const lineOf = (project, past = []) => ({ project, past, future: [], depth: past.length });
 
+/** the lines that a change has brought: taking it back takes them, too */
+const brought = (now, was) => { const old = new Set(linesOf(was).map(l => l.text)); return [...new Set(linesOf(now).map(l => l.text))].filter(x => x && !old.has(x)); };
 export class Takes {
   constructor(app) {
     this.ear = new Ear(app, this); this.folds = new Folds(this);
@@ -26,10 +29,10 @@ export class Takes {
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   tell() { this.what = null; for (const fn of [...this.subs]) fn(); for (const v of Object.values(this.app.views)) v.redraw?.(); }
 
-  /** wish: the person's words, versions[k].ops: what was done, both for the ear. ear false: it was checked already */
-  propose({ tool, title, about = '', versions, of, wish = '', ear = true }) {
+  /** wish: the person's words, versions[k].ops: what was done, both for the ear. ear false: it was checked already. back: to a version that was there before, words and all; gone: lines that go on purpose */
+  propose({ tool, title, about = '', versions, of, wish = '', ear = true, back = false, gone = [] }) {
     const { app } = this, m = app.model; if (app.readOnly) { app.say('This is the original. Switch to My version to change it.'); return null; }
-    const name = this.maker({ tool }); if (title.startsWith(`${name}: `)) title = title.slice(name.length + 2); const kept = v => { if (!v?.project || tool === 'words' || v.ops?.some(o => o.op === 'words')) return v; const r = app.words?.outlive(m.project, M.prepare(v.project), true); return r?.said ? { ...v, project: r.project, words: r.said } : v; }, good = versions.map(kept).filter(v => v?.project && !M.same(m.project, v.project)).map(v => ({ ...v, project: credited(m.project, v.project, writerOf(tool)) })); if (!good.length) return null; for (const v of good) M.checked(v.project);
+    const name = this.maker({ tool }); if (title.startsWith(`${name}: `)) title = title.slice(name.length + 2); const kept = v => { if (!v?.project || back || tool === 'words' || v.ops?.some(o => o.op === 'words')) return v; const r = app.words?.outlive(m.project, M.prepare(v.project), { stripped: true, meant: gone }); return r?.said ? { ...v, project: r.project, words: r.said } : v; }, good = versions.map(kept).filter(v => v?.project && !M.same(m.project, v.project)).map(v => ({ ...v, project: credited(m.project, v.project, writerOf(tool)) })); if (!good.length) return null; for (const v of good) M.checked(v.project);
     const old = this.open; if (old) { this.settle(old.shown < 0 ? 'back' : 'kept', { quiet: true }); if (old.state === 'back') app.say(`Taken back for the new change: ${this.called(old)}`); }   // what was on the screen is what the new change was made from
     const at = Math.max(Date.now(), this.serial + 1), id = this.serial = at, upon = old?.state === 'kept' && old.tool === tool ? old.id : undefined, before = m.line, projects = [m.project, ...good.map(v => M.prepare(v.project))], step = { project: m.project, label: title, take: id };
     const take = { id, ...(of ? { of } : {}), ...(upon ? { upon } : {}), week: app.state.week, tool, title, about, ...(wish ? { wish } : {}), ...(ear ? {} : { deaf: true }), ...(good.every(v => v.ops?.length && v.ops.every(o => o.op === 'words') && sameNotes(m.project, v.project)) ? { silent: true } : {}), at, versions: good.map(v => ({ title: v.title || '', note: v.note || '', ...(v.words ? { words: v.words } : {}) })), state: 'open', shown: 0, last: 0, off: good.map(() => new Set()), pairs: good.map(() => ({})), came: projects, lines: [before, ...projects.slice(1).map((p, i) => ({ ...lineOf(p, [...before.past, { ...step, label: this.called({ tool, title, versions: good }, i) }]), depth: before.depth + 1 }))] };
@@ -184,7 +187,7 @@ export class Takes {
   again(id) {
     const t = this.list.find(x => x.id === id), { app } = this; if (!t || t === this.open) return null; if (app.readOnly) app.set({ side: 'mine' }); const back = t.state === 'kept', k = t.last + 1, from = back ? { before: t.came[0], after: repaired(t, k - 1, t.came[k]) } : { before: t.lines[0].project, after: t.lines[k].project }, off = back ? [...t.off[t.last]] : [];
     if (this.open) this.settle(this.open.shown < 0 ? 'back' : 'kept', { quiet: true }); const all = hunks(from.before, from.after), ids = all.map(h => h.id).filter(i => !off.includes(i)), { project, missed, of } = t.tool === 'two' && !back ? { project: t.lines[k].project, missed: 0, of: 0 } : grafted(app.model.project, from, ids, { back, off: back ? off : undefined });
-    const name = this.called(t).replace(/^(Without|Again): /, ''), without = back !== t.title.startsWith('Without: '), take = project === app.model.project ? null : this.propose({ tool: t.tool, title: `${without ? 'Without' : 'Again'}: ${name}`, about: missed ? `${missed} of ${of} parts are different now and stay as they are` : without ? 'The song without this change' : 'The song with this change again', versions: [{ project }], of: { id, to: back ? 'back' : 'kept' } });
+    const name = this.called(t).replace(/^(Without|Again): /, ''), without = back !== t.title.startsWith('Without: '), take = project === app.model.project ? null : this.propose({ tool: t.tool, title: `${without ? 'Without' : 'Again'}: ${name}`, about: missed ? `${missed} of ${of} parts are different now and stay as they are` : without ? 'The song without this change' : 'The song with this change again', versions: [{ project }], of: { id, to: back ? 'back' : 'kept' }, gone: back ? brought(from.after, from.before) : brought(from.before, from.after) });
     if (!take) app.say(back ? 'Nothing of this change is left in the song' : 'The song has this change already'); return take;
   }
   after() {
