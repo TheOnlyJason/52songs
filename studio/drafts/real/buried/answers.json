@@ -1,0 +1,17 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "listen",
+    "input": {
+     "bars": "15-21"
+    }
+   }
+  ]
+ },
+ {
+  "text": "Yes: in Chorus 1 the Melody measures 12.8 dB below everything else in the range where a tune has to come through, and the main reason is that its fader is down 9.1 dB while Electric piano and Clean guitar are each up 5.1 dB. The Electric piano is now the loudest part and fills much the same middle range as the Melody, and the Clean guitar sits on its upper brightness. Even the Second tune comes out a little louder than the Melody, so bringing the Melody up and those two down would fix it in all the hooks.\nNext: Fix the melody level | Turn the piano and guitar down too | Only make the hooks louder",
+  "calls": []
+ }
+]

@@ -1,0 +1,23 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "The hook comes first",
+     "ops": [
+      {
+       "op": "arrange",
+       "shape": "first"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "The song now opens on the hook (bars 1 to 13) before Verse 1, so a listener meets \"day one again\" right away instead of after most of a minute, which I think matters most for a hit. To make room, the false-start intro is gone, including its sung \"It's day one, a\", and the song is now 3:11. If that false start is the joke you care about, take this back and we can find another way.\nNext: Add harmonies to every chorus | Make it shorter | Bring back the false start",
+  "calls": []
+ }
+]
