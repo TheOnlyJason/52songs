@@ -484,20 +484,6 @@ Already better here:
 - **What I did is still there** 14-next-day.cjs: the page opens again with the same song at its hook. 25-lock.cjs: a take that a dark screen cuts off is kept as far as it was sung (3.09 bars).
 - **The whole studio on a phone, upright and sideways** 19-sizes.cjs, 20-pads.cjs: song, notes, rack, mixer and all 11 tools at 390x780, 360x640 and 844x390. The pads are 113x114 px upright and 145x212 px sideways, with loud and soft by where the thumb lands.
 
-### phone-1: Hum first: the tune in my head has no door, and comes back as another tune
-
-Weight 10 of 10, two sessions.
-
-**Today.** I open the page on the bus with a tune in my head. The start page offers beats. "Sing or play into it" and "Play on keys" put my voice into the chorus of a finished song I did not write. In an empty song I cannot hum, only beatbox. Where humming works I need 11 taps, must follow a tempo somebody else chose, and single notes are pulled into that song's key: my happy tune comes back sad. In the Claude app on the phone a page gets no microphone, and Hum it offers no next step.
-
-**Seen.** 03-sing-into.cjs and 48-keys-door.cjs (newcomer): the take lies in "Day One (Again)" at bar 35; the hummed notes lie inside its lead vocal. 07-empty.cjs: Play knows only Drums, and the button reads "Beatbox it". 13-journey-tune.cjs: 9 taps plus 2 for the instrument list, about 27 s; G B D B C A G F# became G Bb D Bb C Bb G G and landed at bar 8. 09-key-bend.mjs (pure): over all styles and 12 keys only 1 tune in 5 survives and 25 % of the notes change (cause: src/record/hum.js:20). 41-first-permission.cjs: after the first microphone question the page comes back in Recording and the wish to hum is lost. 37-no-mic.cjs: without a microphone Hum it shows a message with no button. 24-memo.cjs: a voice memo gives the right pitches, but the song stays at 120 BPM in C minor.
-
-**Idea.** One big round button "Hum it", first on the start page and always at the thumb. One tap: it listens at once, without song, count-in, tempo or sound engine. Second tap: kept as a sketch, named by day and time, with its sound and its notes. Seconds later it plays back in its own tempo and key. The key is only named; it never moves a note. A switch corrects half or double tempo. Below it: "With a beat", "Make it a song", "Again". The same door takes a voice memo from the phone, beatboxing (told apart by itself) and two thumbs tapping on the glass, which works without a microphone. After the permission reload the sheet stands open again. Sketches come first in the song menu. Proof that the parts are there: 32-proto-sketch.cjs turned a free hum into 92 BPM, G major, 18 of 18 notes in place in 2.2 s; 5 taps on Next made a 2:47 song of it.
-
-**There when.** 390x780, processor slowed 4 times, first visit: 1 tap from the start page to recording, 1 tap to keep, at most 4 to the tune with a beat; week 01 stays untouched. Made-up singer, the 48 tunes of the styles in random keys (23-free-hum.mjs): at least 95 % of the notes keep their distances to each other, tempo right or half/double in at least 46, beat in at least 40. The page loaded again by the permission: the sheet is open, one tap goes on. The file "Voice memo 12.mp3" gives the same song as the live hum. Free taps (43-free-taps.mjs): 56 of 56 right or half/double. Network off after loading: the sketch is still kept.
-
-**Where.** src/start.js, src/record/hum.js, src/split/listen.js, weigh() in src/jam/pulse.js, hearKey() in src/brain/keys.js, src/rack/songs.js, src/record/index.js (after the permission), src/blobs.js
-
 ### phone-2: My own tune in sixteen styles, by swiping
 
 Weight 9 of 10, one session.
@@ -525,20 +511,6 @@ Weight 9 of 10, one session.
 **There when.** 390x780 and 844x390 with the made-up singer: the current line at least 24 px and changed within 100 ms of its first beat; Stop at least 64 px high and within 75 mm of the lower corner. After Stop, without a tap: position inside the first beat of the take and peak above 0.01 within 1.5 s. wakeLock stand-in: asked once at the start, given back at the end. Sound context stopped after 6 s: the message names the bar, and "Go on from there" gives one take without a gap over 30 ms.
 
 **Where.** src/record/recorder.js, src/record/deck.js, new src/record/sing.js, app.tune.finish in src/tune, sectionMenu in src/playlist.js, src/player.js (screen on, lock screen buttons)
-
-### phone-5: A new tune for the second verse lands on top of the old one
-
-Weight 8 of 10, one session.
-
-**Today.** The next day I have a better idea for the second verse. I tap its melody, hum, and now two tunes play at once. Nothing lets me compare before and after. If Drums are chosen, my tune becomes drum hits.
-
-**Seen.** 30-new-verse.cjs: "Melody, second verse" had 36 notes, after humming 60, and 50 of them sound together with another one; no change to keep or take back is open; the panel says "What is in it stays". 06-hum-where.cjs: over a style the hummed tune lies over the style's melody in the same bars. 12-journey.cjs: I had just added a piano, Play still showed Drums, and my hum became "4 hits from what you beat".
-
-**Idea.** "Hum a new tune here" in the menu of sections and blocks. What I hum is a change like every other: Before; Mine, moved as a whole into the song's key; Mine as hummed, with the chords going along; Both, mine as a second voice. It plays at once from the start of the place. Whether it was a tune or a beat the page hears by itself and takes the right instrument. With headphones the chords of the place play softly while I hum, so I am in key from the first note. Every other place stays as it is.
-
-**There when.** Made-up singer hums 8 bars over Verse 2: a change opens with at least 3 versions. In the first, none of the old melody notes sound in those bars and at least 95 % of the distances between hummed notes are kept. Verse 1 and the choruses are unchanged note for note. With Drums chosen, a hummed tune goes to Melody; a beatboxed bar goes to Drums (14 of 14 told apart by listen(..., 'auto'), 31-one-button.mjs). One undo step.
-
-**Where.** src/record/hum.js, src/record/hands.js, src/record/piano.js, src/chat/fit.js, app.takes.propose, sectionMenu in src/playlist.js. Same files as the first gap: one builder, or one after the other
 
 ### phone-6: One thumb is not enough: Play is out of reach, and results lie behind the tool
 
