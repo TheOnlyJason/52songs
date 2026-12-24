@@ -42,6 +42,8 @@ export const gridBeats = (p, id) => gridOf(p, id).beats;
 /** the timeline's own choice: the finest grid whose steps are wide enough to aim at (`least` px), whole bars at the most, 16ths at the least */
 export const autoBeats = (p, zx, least = 10) => ['16', '8', 'beat', 'bar'].map(id => gridBeats(p, id)).find(b => b * zx >= least) || p.bar;
 export const snapTo = (beat, grid) => grid > 0 ? Math.round(beat / grid) * grid : beat;
+/** where something of a bar or more lies when it is let go: close to a bar line it means the bar line, unless a grid was chosen. zx: pixels for a beat */
+export const snapBar = (beat, bar, zx) => { const line = Math.round(beat / bar) * bar; return Math.abs(beat - line) <= Math.min(Math.max(0.6, 12 / zx), bar / 4) ? line : null; };
 export const snapDown = (beat, grid) => grid > 0 ? Math.floor(beat / grid + 1e-6) * grid : beat;
 
 /** song position as people count it: bar 37, beat 3 -> '37.3' */
