@@ -74,7 +74,7 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 - **Many versions**: every change makes a new sound. Only the one still in use after 20 seconds goes to the page (`Keep.slow`); once the song has another one, it leaves the page again (`Keep.retire`; only versions of the open song, marked `draft` and `week`); in the browser stay those in use and the newest twelve. One that is missing is sung again from the original (`Voicing.remake`), on another device, too.
 - `m` of a note: set by hand and left alone by "Fix it to the key" for the whole recording. 1 its pitch, 2 its vibrato or how straight it is.
 
-`app.tune.fix(clip, x = 0.5)` tunes a block of a recording in one go, says what it did, and resolves with true when notes were moved: for the message after a recording.
+`app.tune.fix(clip, x = 0.4)` tunes a block of a recording in one go, says what it did, and resolves with true when notes were moved: for the message after a recording.
 
 Sung in another key than the song's (`foreign` in `plan.js`): the page asks whether the voice, the song or nothing shall move; in a song without notes the song simply takes the key. Measured on made-up lines of 20 notes that miss by up to half a semitone: asked without reason in 0 to 1 % (blue notes over a major key: 14 %), another key noticed in 50 to 100 %, and then named rightly in 85 to 99 %. Short or very loose lines are missed more often. `bent` is the second net: when many notes had to move far in different ways, the message says so and offers Undo. `up` in `of` is how far the whole voice was moved (`app.tune.move(clip, semitones)`, the minus and plus of the block and of the panel Voice); "Fix it to the key" starts from there.
 
