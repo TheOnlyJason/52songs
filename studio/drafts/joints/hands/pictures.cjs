@@ -1,0 +1,34 @@
+// all the new surfaces in four sizes: a picture of each, controls that cannot be pressed, texts that are cut, menus outside the window
+const { start, limit } = require('./lib.cjs'), fs = require('fs'), path = require('path'); limit(400);
+const LIB = fs.readFileSync(path.join(__dirname, 'cover.js'), 'utf8');
+const SAMPLE = () => { const sample = async () => ({ text: 'x', stop: 'end' }); sample.limits = async () => ({ maxPromptBytes: 262144, tools: { maxCount: 16 } }); sample.json = async () => ({}); window.mockMore = { sample }; };
+const close = () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); studio.unmenu(); document.querySelector('#singing header button')?.click(); studio.player.pause(); studio.shell.hide(); document.querySelector('.words-now')?.blur(); studio.set({ notes: new Set(), panel: 'song' }); document.activeElement?.blur(); };
+const S = {
+  five: async s => { await s.ev(() => studio.tunes.open()); await s.wait(2500); }, feed: async s => { await s.ev(() => studio.feed.start()); await s.wait(2500); }, sing: async s => { await s.ev(() => studio.sing.open(studio.project.sections.findIndex(x => x.hook))); await s.wait(900); },
+  chord: async s => { await s.ev(() => { const c = studio.index.lanes.get('pad')[1]; studio.do.blocks.open(c.id); const q = studio.index.pats.get(c.p); studio.set({ notes: new Set([q.notes[0].i]) }); studio.shell.go('notes'); studio.noteMenu(false).find(e => e?.label === 'Make a chord of it').sub().find(e => e?.label === 'Choose a chord').run(); }); await s.wait(700); },
+  keystable: async s => { await s.ev(() => studio.flKeys.list()); await s.wait(400); }, help: async s => { await s.ev(() => studio.help()); await s.wait(400); }, newsong: async s => { await s.ev(() => studio.songs.begin()); await s.wait(900); },
+  notemenu: async s => { await s.ev(() => { const c = studio.index.lanes.get('pad')[1]; studio.do.blocks.open(c.id); studio.set({ notes: new Set([studio.index.pats.get(c.p).notes[0].i]) }); studio.shell.go('notes'); }); await s.wait(300); await s.page.locator('#note-more').click(); await s.wait(250); }, blockmenu: async s => { await s.ev(() => { const c = studio.index.lanes.get('bass')[1]; studio.select([c.id], c.id); studio.set({ panel: 'song' }); }); await s.wait(300); await s.page.locator('#block-more').click(); await s.wait(250); },
+  sectionmenu: async s => { await s.ev(() => studio.set({ panel: 'song' })); await s.wait(250); const b = await s.ev(() => { const v = studio.views.song, r = v.stick.getBoundingClientRect(), k = studio.project.sections.findIndex(x => x.hook), q = studio.project.sections[k]; return { x: r.left + Math.max(v.x(q.t), v.gutter) + 24, y: r.top + v.mini + v.parts / 2 }; }); if (s.touch) await s.page.touchscreen.tap(b.x, b.y); else await s.page.mouse.click(b.x, b.y, { button: 'right' }); await s.wait(400); },
+  exportmenu: async s => { await s.page.locator('#export').click(); await s.wait(250); }, moremenu: async s => { const b = s.page.locator('#more'); if (await b.isVisible()) await b.click(); await s.wait(250); },
+  knob: async s => { await s.ev(() => { studio.shell.go('mixer'); studio.views.mixer.choose('bass'); }); await s.wait(500); const k = s.page.locator('.mixer .det .knob').first(); await k.scrollIntoViewIfNeeded(); await k.click(); await s.wait(300); },
+  wordmenu: async s => { await s.ev(() => studio.shell.go('words')); await s.wait(400); await s.page.locator('.words .sec header .more').nth(1).click(); await s.wait(250); },
+  wordtyping: async s => { await s.ev(() => studio.shell.go('words')); await s.wait(400); await s.ev(() => { const sh = studio.words.sheet, l = sh.all.find(x => /Brand new/.test(x.text)); sh.write(l); }); await s.wait(300); await s.page.keyboard.press('Control+a'); await s.page.keyboard.type('Brand new shoes and a brand new plan for the whole week'); await s.wait(400); },
+  wordnow: async s => { await s.ev(() => { studio.shell.go('notes'); const c = studio.project.clips.find(c => studio.index.pats.get(c.p).track === 'vocal' && c.t > 130); studio.select([c.id], c.id); const n = studio.index.pats.get(c.p).notes.find(n => n.w); studio.words.word(c.id, n.i); }); await s.wait(300); },
+  drumsmenu: async s => { await s.ev(() => studio.shell.go('rack')); await s.wait(500); await s.page.locator('.rack .rr .more, .rack .rr button[aria-label^="More"]').first().click(); await s.wait(250); }, rackideas: async s => { await s.ev(() => studio.shell.go('rack')); await s.wait(400); const b = s.page.locator('.rack .tools button', { hasText: /^Ideas/ }).first(); if (await b.isVisible()) await b.click(); await s.wait(250); }, rackadd: async s => { await s.ev(() => studio.shell.go('rack')); await s.wait(400); const b = s.page.locator('.rack .tools button', { hasText: /Add/ }).first(); if (await b.isVisible()) await b.click(); else await s.page.locator('.rack .tools button[aria-label*="Add"]').first().click(); await s.wait(300); },
+  find: async s => { await s.ev(() => document.querySelector('#find').click()); await s.wait(500); await s.page.keyboard.type('clip'); await s.wait(400); }, pads: async s => { await s.ev(() => { studio.shell.go('rack'); studio.rack.pads.toggle(); }); await s.wait(700); },
+};
+(async () => {
+  const sizes = (process.argv[2] || 'big,low,phone,side').split(','), which = (process.argv[3] || Object.keys(S).join()).split(',');
+  for (const size of sizes) {
+    const s = await start(size, { init: SAMPLE }); s.touch = /phone|side/.test(size); await s.page.evaluate(LIB);
+    for (const n of which) {
+      try { await S[n](s); } catch (e) { console.log(`${size} ${n}: not opened: ${e.message.split('\n')[0]}`); await s.shot(`p-${size}-${n}-no`); await s.ev(close); await s.wait(200); continue; }
+      await s.shot(`p-${size}-${n}`); const m = await s.ev(() => { const e = document.querySelector('#menu'); if (e.hidden) return null; const r = e.getBoundingClientRect(); return { out: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight, r: [r.left, r.top, r.right, r.bottom].map(Math.round).join(), scroll: e.scrollHeight > e.clientHeight + 2 }; });
+      const c = m || n === 'sing' ? [] : await s.ev(() => cover().filter(x => !/loop-name|note-|#draw|#slide|ghostwriter|loop-own|rsnap|notes-/.test(x[1]))), t = await s.ev(() => cutText(document.querySelector('dialog[open]') || document).filter(x => x[0] === 'cut'));
+      if (m?.out || c.length || t.length) console.log(`${size} ${n}${m ? ` menu ${JSON.stringify(m)}` : ''}\n   ${c.map(x => x.join(' | ')).concat(t.map(x => x.join(' | '))).slice(0, 14).join('\n   ')}`);
+      await s.ev(close); if (n === 'pads') await s.ev(() => studio.rack.pads.close()); await s.wait(250); await s.ev(() => { while (studio.model.canUndo) studio.model.undo(); });
+    }
+    console.log(size, 'errors', s.errors.slice(0, 4)); await s.close();
+  }
+  process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

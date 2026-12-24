@@ -80,7 +80,7 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 ## The shared reverb
 
-`track.send` (0..1) is how much of a channel goes, behind its fader, into one room for all; `project.mix.room` (`size`, `dark`, `pre`) is the room, `ROOM` in `session.js` its usual values. `Session.openRoom` makes it when the first instrument sends: a `studio_reverb` without the dry sound, behind the instruments and in front of the effects of the whole mix. In `renderParts` it is the track `~room`, and "every instrument as a file" has it as "Shared reverb". A send of 30 % sounds like a reverb of its own at 30 %.
+`track.send` (0..1) is how much of a channel goes, behind its fader, into one room for all; `project.mix.room` (`size`, `dark`, `pre`) is the room, `ROOM` in `session. Claude's change listens first, too (`hearFirst`), because its operations cannot wait; where nothing was measured the compressor stays out, which would make most instruments 6 to 13 dB softer. `Session.openRoom` makes it when the first instrument sends: a `studio_reverb` without the dry sound, behind the instruments and in front of the effects of the whole mix. In `renderParts` it is the track `~room`, and "every instrument as a file" has it as "Shared reverb". A send of 30 % sounds like a reverb of its own at 30 %.
 
 ## Files (`export/`)
 

@@ -1,0 +1,10 @@
+// Claude's panel open, a note moved by hand, then a question typed: where does a click on Send land?
+const { start, limit } = require('./lib.cjs'); limit(100);
+const SAMPLE = () => { window.asked = 0; const sample = async () => { window.asked++; return { text: 'The bass is fine there.', stop: 'end' }; }; sample.limits = async () => ({ maxPromptBytes: 262144, tools: { maxCount: 16 } }); sample.json = async () => ({}); window.mockMore = { sample }; };
+(async () => {
+  for (const size of ['big', 'low']) { const s = await start(size, { init: SAMPLE }); const { page, ev, shot, wait } = s; await page.click('#rail [data-v=chat]'); await wait(800);
+    await ev(() => { studio.set({ panel: 'song' }); const c = studio.index.lanes.get('bass')[4]; studio.do.blocks.open(c.id); }); await wait(400); const n = await ev(() => { const v = studio.views.notes, o = v.open, q = o.q.notes[3], r = v.stick.getBoundingClientRect(); return { x: r.left + v.x(q.t) + 6, y: r.top + v.y(v.rowOf(o, q)) + v.rowH / 2 }; }); await page.mouse.click(n.x, n.y); await wait(200); await page.keyboard.press('ArrowUp'); await wait(1800);
+    await page.click('.tool.chat textarea'); await page.keyboard.type('is the bass too high there?'); await wait(300); const b = await page.locator('.tool.chat button', { hasText: /^Send$/ }).boundingBox(); const at = await ev(([x, y]) => under_(x, y), [b.x + b.width / 2, b.y + b.height / 2]); console.log(size, 'Send', JSON.stringify(b), 'its middle is', at); await shot(`ripplesend-${size}`);
+    const st = () => ev(() => ({ asked, steps: studio.model.past.length, next: document.querySelector('#next').hidden ? null : document.querySelector('.next-text').textContent })); const a = await st(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await wait(900); console.log('  a click there:', JSON.stringify(a), '->', JSON.stringify(await st())); console.log('  ', s.errors.slice(0, 2)); await s.close(); }
+  process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

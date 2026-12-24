@@ -1,0 +1,8 @@
+// the same ready setting put in by Claude's operation and by the button in the Mixer: how loud the instrument is afterwards
+const { start } = require('./lib.cjs');
+(async () => {
+  const t = await start(), { page } = t; const run = async (song, tr, n) => console.log(`${song.padEnd(8)} ${tr.padEnd(12)} ${n.padEnd(14)} ${await page.evaluate(async ([tr, name]) => { const N = await import('/mixer/names.js'), { renderParts } = await import('/render.js'), { measure } = await import('/export/loudness.js'), { apply } = await import('/ops.js'), p = studio.project, id = p.tracks.find(t => t.name === tr).id, [from, to] = N.busiest(p, id), hear = async q => measure((await renderParts(q, { from, to, tracks: [id], tail: 0.3 })).tracks[id], 44100).lufs; const a = await hear(p), r = apply(p, [{ op: 'effect', tracks: tr, named: name }]), b = await hear(r.project), f = await N.fitted(p, id, N.nameOf(name), renderParts), c = await hear(f.put(p)); return `before ${a.toFixed(1)} LUFS, by Claude ${(b - a).toFixed(1)} dB, by the button in the Mixer ${(c - a).toFixed(1)} dB`; }, [tr, n])}`);
+  for (const x of [['Lead vocal', 'warm vocal'], ['Lead vocal', 'up front'], ['Bass', 'round bass'], ['Drums', 'punchy drums']]) await run('week 1', ...x);
+  await page.evaluate(() => studio.songs.make({ style: 'pop', title: 'My pop' })); await page.waitForFunction(() => studio.project.title === 'My pop'); for (const x of [['Melody', 'up front'], ['Melody', 'warm vocal'], ['Bass', 'round bass'], ['Drums', 'punchy drums']]) await run('own song', ...x);
+  console.log('errors', t.errors); await t.close();
+})().catch(e => { console.error(String(e).slice(0, 400)); process.exit(1); });
