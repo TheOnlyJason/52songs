@@ -1,0 +1,22 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 1 has words about your brother moving out",
+     "ops": [
+      {
+       "op": "words",
+       "track": "Melody",
+       "bars": "9-16",
+       "text": "Box-es in the hall-way marked with your name / Mum is fold-ing T-shirts just the same / Lit-tle broth-er, big van wait-ing out-side / who will steal my jump-ers to-night?"
+      }
+     ],
+     "answer": "Verse 1, bars 9 to 16, now has words on the tune as it was: \"Boxes in the hallway marked with your name / Mum is folding T-shirts just the same / Little brother, big van waiting outside / who will steal my jumpers tonight?\" I made up the boxes, Mum, the van and the jumpers, so tell me what really happened and I can put that in.\nNext: Make the last line sadder | Write the second verse too | Change Mum to Dad"
+    }
+   }
+  ]
+ }
+]

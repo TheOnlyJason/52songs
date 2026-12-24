@@ -2,7 +2,7 @@ import { Alloc, outlet } from './session.js';
 import { compile, defOf } from './compile.js';
 import { ownFiles } from './model.js';
 import { blobs } from './blobs.js';
-import { cutUp } from './zones.js';
+import { besides, cutUp } from './zones.js';
 import { bring } from './arrive.js';
 import { PACKED } from './packs.js';
 
@@ -37,7 +37,7 @@ const FULL = /allocation failed/;
 const needs = new WeakMap();
 /** the stretches of recorded instruments that a song plays, also in loops that stand nowhere; null for a bare list of sounds, which means all */
 function needed(p) {
-  if (!p.clips?.length) return null; if (!needs.has(p)) { const placed = new Set(p.clips.map(c => c.p)), loose = p.patterns.filter(q => !placed.has(q.id)).map(q => ({ id: `${q.id}@loose`, p: q.id, t: 0, len: q.len })), l = new Set(); for (const n of compile({ ...p, clips: [...p.clips, ...loose] }, { level: false, plain: true }).notes) for (const la of n.layers) if (typeof la.buf === 'string' && la.buf.includes('@')) l.add(la.buf); needs.set(p, l); } return needs.get(p);
+  if (!p.clips?.length) return null; if (!needs.has(p)) { const placed = new Set(p.clips.map(c => c.p)), loose = p.patterns.filter(q => !placed.has(q.id)).map(q => ({ id: `${q.id}@loose`, p: q.id, t: 0, len: q.len })), l = new Set(); for (const n of compile({ ...p, clips: [...p.clips, ...loose] }, { level: false, plain: true }).notes) for (const la of n.layers) if (typeof la.buf === 'string' && la.buf.includes('@') && !l.has(la.buf)) { const name = la.buf.slice(0, la.buf.lastIndexOf('@')); for (const b of besides(name, p.samples[name], la.buf)) l.add(b); } needs.set(p, l); } return needs.get(p);
 }
 // after the engine has set its clock its figure shoots up to 45 ms too high and comes down again: until two in a row agree, only a large error counts. An error below HEARD is left alone, and the figure is no exacter than SLIP
 const CALM = 700, LARGE = 0.06, EVEN = 0.004, STILL = 350, HEARD = 0.01, SLIP = 0.005, STALE = 400;

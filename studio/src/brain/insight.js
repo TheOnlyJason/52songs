@@ -1,3 +1,4 @@
+import { voicesIn } from '../maker.js';
 import { step } from '../model.js';
 import { barList, sounding } from '../score.js';
 import { checks } from './checks.js';
@@ -44,7 +45,7 @@ export function standsOut(p, levels = null) {
     const v = verses.filter(x => x.i < h.i).at(-1) || verses[0]; if (!v) continue; const a = db(h), b = db(v), said = shortName(h), other = shortName(v); if (a !== null && b !== null) { if (a - b < 1) add(look, `lift:${h.id}`, 0.75, `${said} is ${a - b < -0.5 ? `${(b - a).toFixed(1)} dB quieter than` : 'no louder than'} ${other} (measured)`, { bars: h.bars }); } else if (h.energy < v.energy * 1.06) add(look, `lift:${h.id}`, 0.7, `${said} is not fuller than ${other}`, { bars: h.bars });
   }
   if (bass.length) { const no = S.filter(s => ['hook', 'verse'].includes(s.kind) && s.bars[1] - s.bars[0] > 2 && !has(s, bass)); if (no.length && no.length < S.length) add(look, 'nobass', 0.72, `No bass in ${list(no.map(shortName))}`, { bars: no[0].bars }); }
-  if (beat.length) { const no = hooks.filter(s => !has(s, beat)); if (no.length) add(look, 'nodrums', 0.8, `No drums in ${list(no.map(shortName))}`, { bars: no[0].bars }); } if (tune.length) { const no = hooks.filter(s => !has(s, tune)); if (no.length) add(look, 'notune', 0.78, `Nobody has the melody in ${list(no.map(shortName))}`, { bars: no[0].bars }); }
+  if (beat.length) { const no = hooks.filter(s => !has(s, beat)); if (no.length) add(look, 'nodrums', 0.8, `No drums in ${list(no.map(shortName))}`, { bars: no[0].bars }); } if (tune.length) { const no = hooks.filter(s => !has(s, tune) && !voicesIn(p, s.from, s.to).length); if (no.length) add(look, 'notune', 0.78, `Nobody has the melody in ${list(no.map(shortName))}`, { bars: no[0].bars }); }
   const on = new Uint8Array(f.bars + 2); for (const t of f.tracks) if (!t.mute) for (const [a, z] of t.plays) on.fill(1, a, z + 1); let from = 0; for (let b = 1; b <= f.bars + 1; b++) { if (b <= f.bars && !on[b]) { from ||= b; continue; } if (from && (b - from >= 2 || (b <= f.bars && b - from >= 1 && f.bar * 60 / f.bpm > 3)) && f.bars > 2) add(look, `silent:${from}`, b > f.bars ? 0.35 : 0.95, b > f.bars ? `The last ${b - from} bars are empty` : `Nothing plays in ${bars(Array.from({ length: b - from }, (_, i) => from + i))}`, { bars: [from, b - 1] }); from = 0; }
   for (const t of f.tracks) if (!t.plays.length && p.patterns.some(q => q.track === t.id && q.notes.length) && !p.clips.some(c => p.patterns.find(q => q.id === c.p)?.track === t.id)) add(look, `idle:${t.id}`, 0.2, `${t.name} is not on the timeline`);
   checks(p).slice(0, 4).forEach((c, k) => add(look, `check:${c.kind}:${c.tracks.join()}:${c.notes.join()}`, 0.75 * c.weight + 0.1 - k * 0.01, c.text, { bars: [c.bar, c.bar], at: c.at }));

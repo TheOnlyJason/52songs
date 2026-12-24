@@ -2,7 +2,7 @@ import { RELOAD, bring } from './arrive.js';
 import { hand } from './hand.js';
 import { say } from './ui.js';
 
-const FIRST = ['brain', 'takes', 'sounds'], REST = ['chat', 'ghost', 'arrange', 'doctor', 'rack', 'mixer', 'record', 'split', 'tune', 'sing', 'jam', 'words', 'feed', 'clip', 'program', 'flp', 'year'], ALL = [...FIRST, ...REST];
+const FIRST = ['brain', 'takes', 'sounds'], REST = ['chat', 'ghost', 'arrange', 'doctor', 'rack', 'mixer', 'record', 'split', 'tune', 'sing', 'jam', 'words', 'feed', 'clip', 'program', 'flp', 'year', 'players'], ALL = [...FIRST, ...REST];
 const breath = () => new Promise(r => setTimeout(r));
 // the style.css of every tool, joined by the build in the order in which the tools stand here
 const sheet = () => new Promise((done, no) => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./tools.css', import.meta.url).href, onload: done, onerror: no })));

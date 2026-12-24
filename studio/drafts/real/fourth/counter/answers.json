@@ -1,0 +1,36 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A voice that answers the tune in the last chorus",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Second tune",
+       "notes": "50: 1.5 Db5 1.5 70%, 3 Ab4 .5 120%, 3.5 Bb4 .5 120%, 4 Db5 .5 125%, 4.5 Ab4 .5 115%\n52: 1.5 Db5 1 70%, 2.5 Bb4 1 70%, 3.5 F4 .5 120%, 4 Bb4 .5 120%, 4.5 Db5 .5 125%\n54: 1.5 F5 2 70%, 3.5 Db5 .5 125%, 4 Ab4 .5 120%, 4.5 F4 .5 115%\n56: 1 Db5 1 70%, 3.5 Ab4 .5 120%, 4 Bb4 .5 120%, 4.5 Db5 .5 125%\n58: 1.5 Db5 1.5 70%, 3 Db5 .5 125%, 3.5 Eb5 .5 125%, 4 Db5 .5 120%, 4.5 Ab4 .5 115%\n60: 1.5 Db5 1.5 70%, 3.5 Bb4 .5 120%, 4 Db5 .5 125%, 4.5 F5 .5 125%\n62: 1.5 F5 2 70%, 3.5 Ab4 .5 120%, 4 Db5 .5 125%, 4.5 Eb5 .5 125%\n64: 2 Db5 .5 120%, 2.5 Bb4 .5 120%, 3 Db5 2 115%"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Guitar",
+        "Glockenspiel"
+       ],
+       "bars": "50,52,54,56,58,60,62",
+       "db": -7
+      },
+      {
+       "op": "level",
+       "tracks": "Second tune",
+       "bars": "50,52,54,56,58,60,62,64",
+       "db": 2
+      }
+     ],
+     "answer": "In the last chorus the oohs now answer the tune: in bars 50, 52, 54 and so on up to 62 they sing a short reply where the tune pauses, and in bar 64 they move under its long last note. I turned the guitar and glockenspiel down in bars 50 to 62, every other bar, so the reply has room; the tune itself is as it was.\nNext: Make the answer louder | Give the answer its own instrument | The same in Chorus 2"
+    }
+   }
+  ]
+ }
+]

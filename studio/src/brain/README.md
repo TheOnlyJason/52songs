@@ -30,6 +30,7 @@ chordAt(p, 140)    {at, len, name: 'E5', root: 4, kind: '5', pcs: Set{4, 11}, ba
 
 - At least one entry per bar, more where the harmony changes inside it. `name: null`: no harmony sounds. `sure` below 0.4: a guess, from a melody alone or a bass alone; say "probably" or do not mention it.
 - `pcs`: the notes that belong to it; `bass` may lie outside them (`Cb/Db`). `full`: the same with the third that the key gives a chord without one: use this to choose notes for a melody.
+- What sounds as a minor third is never read over as a major one (`minorOn`), also when it sounds elsewhere in the bar only; `aug` needs all three notes. In minor the note a half step under the key note belongs (`belongs()` in `../theory.js`: chord reading, checks, piano roll, Claude's check); the scale itself (`key.pcs`), to which notes are moved, stays the natural one.
 - Kinds: `'' m 5 7 maj7 m7 sus2 sus4 7sus4 6 m6 add9 madd9 maj9 m9 9 dim m7b5 dim7 aug mmaj7`.
 - `keys.js`: `spell(11, parseKey('Gb major'))` -> `'Cb'`, `scaleOf(key)`, `readKey('f#m')` -> `'F# minor'`, `hearKey(tones, roots)`.
 

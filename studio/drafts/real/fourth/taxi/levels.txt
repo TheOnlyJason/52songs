@@ -1,0 +1,49 @@
+Levels in dB RMS, section by section, every instrument alone.
+
+BEFORE
+Intro (1-8): whole -21.0 dB; energy % <120 59, 120-300 14, 300-800 21, 800-2.5k 4, 2.5-5k 1, >5k 2
+    Drums -10.5; Piano -16.5
+Groove 1 (9-16): whole -21.4 dB; energy % <120 56, 120-300 9, 300-800 21, 800-2.5k 11, 2.5-5k 2, >5k 0
+    Drums -13.4; Bass -15.2; Melody -17.6 (against all others 300 Hz-5 kHz while it plays: 4.8); Piano -31.2; Organ -21.2; Pad -30.0
+Build 1 (17-20): whole -19.9 dB; energy % <120 42, 120-300 9, 300-800 26, 800-2.5k 18, 2.5-5k 4, >5k 2
+    Drums -10.8; Melody -16.5 (against all others 300 Hz-5 kHz while it plays: -0.7); Piano -22.6; Organ -18.1; Pad -25.2
+Drop 1 (21-36): whole -18.5 dB; energy % <120 38, 120-300 12, 300-800 31, 800-2.5k 13, 2.5-5k 3, >5k 2
+    Drums -12.3; Bass -13.6; Melody -15.8 (against all others 300 Hz-5 kHz while it plays: -0.9); Piano -17.4; Organ -20.8; Pad -22.9; Second tune -17.9 (against all others 300 Hz-5 kHz while it plays: 1.2); Transitions -37.6
+Breakdown (37-44): whole -19.5 dB; energy % <120 57, 120-300 7, 300-800 21, 800-2.5k 12, 2.5-5k 2, >5k 0
+    Bass -10.0; Melody -15.3 (against all others 300 Hz-5 kHz while it plays: 4.7); Piano -26.4; Organ -19.4; Pad -26.1; Transitions -30.2
+Groove 2 (45-52): whole -21.6 dB; energy % <120 51, 120-300 8, 300-800 24, 800-2.5k 14, 2.5-5k 3, >5k 1
+    Drums -14.6; Bass -16.0; Melody -16.9 (against all others 300 Hz-5 kHz while it plays: 3.9); Piano -31.2; Organ -21.8; Pad -26.9
+Build 2 (53-56): whole -19.2 dB; energy % <120 39, 120-300 8, 300-800 26, 800-2.5k 21, 2.5-5k 4, >5k 2
+    Drums -11.7; Bass -17.2; Melody -16.2 (against all others 300 Hz-5 kHz while it plays: -2.0); Piano -21.0; Organ -15.9; Pad -24.5
+Drop 2 (57-72): whole -16.3 dB; energy % <120 34, 120-300 11, 300-800 34, 800-2.5k 16, 2.5-5k 4, >5k 2
+    Drums -10.7; Bass -12.0; Melody -14.1 (against all others 300 Hz-5 kHz while it plays: -3.1); Piano -15.7; Organ -19.1; Pad -21.2; Second tune -12.9 (against all others 300 Hz-5 kHz while it plays: -0.3); Bell -26.2; Transitions -37.6
+False ending (73-74): whole -17.1 dB; energy % <120 3, 120-300 0, 300-800 51, 800-2.5k 42, 2.5-5k 3, >5k 0
+    Drums -20.2; Second tune -6.8 (against all others 300 Hz-5 kHz while it plays: 28.2); Bell -35.0
+Once more (75-78): whole -17.1 dB; energy % <120 51, 120-300 8, 300-800 17, 800-2.5k 17, 2.5-5k 5, >5k 2
+    Drums -12.1; Bass -9.8; Melody -14.3 (against all others 300 Hz-5 kHz while it plays: -0.3); Piano -18.5; Organ -22.0; Pad -24.6; Second tune -17.0 (against all others 300 Hz-5 kHz while it plays: -0.3); Bell -36.9
+Outro (79-86): whole -21.3 dB; energy % <120 59, 120-300 9, 300-800 18, 800-2.5k 11, 2.5-5k 2, >5k 2
+    Drums -14.3; Bass -13.8; Melody -16.8 (against all others 300 Hz-5 kHz while it plays: 7.8); Pad -25.1
+
+AFTER
+Intro (1-8): whole -21.9 dB; energy % <120 72, 120-300 13, 300-800 13, 800-2.5k 1, 2.5-5k 0, >5k 0
+    Drums -10.7; Piano -19.7
+Groove 1 (9-16): whole -20.8 dB; energy % <120 53, 120-300 7, 300-800 32, 800-2.5k 7, 2.5-5k 1, >5k 0
+    Drums -13.6; Bass -14.9; Melody -14.7 (against all others 300 Hz-5 kHz while it plays: 12.6); Piano -30.9; Pad -30.0
+Build 1 (17-20): whole -19.7 dB; energy % <120 43, 120-300 9, 300-800 37, 800-2.5k 10, 2.5-5k 1, >5k 0
+    Drums -10.7; Melody -13.3 (against all others 300 Hz-5 kHz while it plays: 6.9); Piano -21.6; Pad -25.2
+Drop 1 (21-36): whole -18.3 dB; energy % <120 39, 120-300 9, 300-800 39, 800-2.5k 11, 2.5-5k 1, >5k 0
+    Drums -12.7; Bass -13.4; Melody -13.0 (against all others 300 Hz-5 kHz while it plays: 4.0); Piano -20.3; Pad -22.9; Second tune -17.2 (against all others 300 Hz-5 kHz while it plays: 2.5); Transitions -44.3
+Breakdown (37-44): whole -18.6 dB; energy % <120 46, 120-300 6, 300-800 37, 800-2.5k 10, 2.5-5k 1, >5k 0
+    Bass -9.8; Melody -12.4 (against all others 300 Hz-5 kHz while it plays: 7.3); Piano -25.1; Organ -19.5; Pad -26.1; Transitions -35.6
+Groove 2 (45-52): whole -21.0 dB; energy % <120 46, 120-300 7, 300-800 36, 800-2.5k 10, 2.5-5k 1, >5k 0
+    Drums -14.8; Bass -15.5; Melody -14.1 (against all others 300 Hz-5 kHz while it plays: 12.4); Piano -30.9; Pad -27.0
+Build 2 (53-56): whole -19.4 dB; energy % <120 43, 120-300 10, 300-800 37, 800-2.5k 9, 2.5-5k 1, >5k 0
+    Drums -11.7; Bass -16.4; Melody -13.1 (against all others 300 Hz-5 kHz while it plays: 6.1); Piano -19.8; Pad -24.5
+Drop 2 (57-72): whole -15.9 dB; energy % <120 33, 120-300 8, 300-800 44, 800-2.5k 13, 2.5-5k 2, >5k 0
+    Drums -11.0; Bass -11.7; Melody -11.2 (against all others 300 Hz-5 kHz while it plays: 0.3); Piano -18.6; Pad -21.3; Second tune -11.8 (against all others 300 Hz-5 kHz while it plays: 0.1); Bell -26.3; Transitions -44.3
+False ending (73-74): whole -19.3 dB; energy % <120 5, 120-300 27, 300-800 41, 800-2.5k 23, 2.5-5k 3, >5k 0
+    Drums -20.2; Second tune -9.0 (against all others 300 Hz-5 kHz while it plays: 25.2); Bell -35.6
+Once more (75-78): whole -16.4 dB; energy % <120 44, 120-300 7, 300-800 36, 800-2.5k 11, 2.5-5k 1, >5k 0
+    Drums -12.4; Bass -9.6; Melody -11.6 (against all others 300 Hz-5 kHz while it plays: 1.2); Piano -17.3; Pad -24.6; Second tune -14.7 (against all others 300 Hz-5 kHz while it plays: 0.8); Bell -37.9
+Outro (79-86): whole -20.8 dB; energy % <120 52, 120-300 7, 300-800 31, 800-2.5k 8, 2.5-5k 1, >5k 0
+    Drums -14.4; Bass -13.7; Melody -14.7 (against all others 300 Hz-5 kHz while it plays: 11.6); Pad -25.2

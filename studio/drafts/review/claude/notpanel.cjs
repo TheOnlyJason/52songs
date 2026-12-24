@@ -1,4 +1,0 @@
-// slot.sh node notpanel.cjs : what the Sound Finder shows for words that a person refuses
-(async () => { const t = await require('./page.cjs')(), { page, ev } = t; await ev(() => studio.shell.show('sounds')); await page.waitForSelector('#sounds-words');
-  for (const w of ['strings, not sad', 'a guitar, not angry', 'drums, not epic', 'a bell, not spooky', 'a snare, but not big', 'a bass for bars 9 to 16', 'club bass']) { await page.fill('#sounds-words', w); await page.waitForTimeout(500); const r = await ev(() => ({ count: document.querySelector('.sounds .count').textContent, first: [...document.querySelectorAll('.sounds li')].slice(0, 3).map(l => `${l.querySelector('b').textContent} (${l.querySelector('small').textContent.slice(0, 60)})`) })); console.log(`(${t.which}) "${w}": ${r.count}\n      ${r.first.join('\n      ')}`); }
-  console.log('errors', t.errors.slice(0, 3)); await t.close(); })().catch(e => { console.error(e); process.exit(1); });

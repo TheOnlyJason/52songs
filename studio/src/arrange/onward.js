@@ -3,7 +3,6 @@ import { dice } from '../fresh/dice.js';
 import { sing } from '../fresh/tunes.js';
 import { EPS, mod } from './cast.js';
 
-/** the chords of a section as the writer of tunes wants them, root first */
 function chordsOf(x) {
   const out = [], step = x.bar / 4; for (let t = 0; t < x.len - EPS; t += step) { const c = x.chord(t), pcs = c ? [...c.pcs].sort((a, b) => mod(a - c.root, 12) - mod(b - c.root, 12)) : null, last = out.at(-1), name = pcs ? `${c.root} ${pcs}` : ''; if (last?.name === name) last.len += step; else out.push({ at: t, len: step, name, root: c?.root, pcs }); }
   const home = [0, [...x.key.pcs].some(p => mod(p - x.key.tonic, 12) === 3) ? 3 : 4, 7].map(d => mod(x.key.tonic + d, 12)); return out.map(c => c.pcs ? c : { ...c, root: x.key.tonic, pcs: home });
@@ -13,7 +12,7 @@ const barAt = (m, x) => Math.floor(m.t / x.bar + 0.005);
 
 /**
  * New notes for some bars of a tune. What comes before stays and is recognised; `wish(m, i)` says how far a note should lie from where it was, `high` is as far up as it may go.
- * peak: the bar in which the longest note becomes the highest. rest: this many notes of the last bar become one that is held.
+ * peak: the bar in which the longest note becomes the highest.
  */
 function retold(l, x, from, to, { wish, high, peak = null, home = null }) {
   const own = l.filter(m => m.t >= from - EPS && m.t < to - EPS).sort((a, b) => a.t - b.t || b.n - a.n), tops = own.filter((m, i) => !i || m.t - own[i - 1].t > 0.04); if (tops.length < 4) return l; const chords = chordsOf(x).map(c => ({ ...c, pcs: c.pcs.map(p => mod(p - x.tr, 12)), root: mod(c.root - x.tr, 12) })), key = { tonic: mod(x.key.tonic - x.tr, 12), pcs: new Set([...x.key.pcs].map(p => mod(p - x.tr, 12))) };
@@ -55,10 +54,9 @@ export function crowned(l, x) {
   // what is known gets four bars; the first round then turns another way, but keeps its highest note for the second
   const first = n0 < 8 ? l : retold(rephrased(l, x, b0 + n0 - 1), x, (b0 + half) * x.bar, (b0 + n0) * x.bar, { high: high - 2, peak: b0 + half + 1, wish: (m, i, k) => 4 * Math.sin(Math.PI * (i + 1) / k) - 1 }); return all.length < 2 ? first : retold(broken(first, x, b + n - 2 * quarter + 1), x, (b + quarter) * x.bar, (b + n - quarter) * x.bar, { high, peak: b + n - 2 * quarter + 1, wish: (m, i, k) => 3 + 3 * (i / Math.max(k - 1, 1)) });
 }
-/** the way home: the beginning of the hook once more, half as fast, and it comes to rest where the song is at home */
 /** everybody stops, the tune alone calls once more, and all come in on its last note */
 export function lastCall(l, x) {
-  if (x.T.track.kind !== 'notes' || x.bars < 4 || !l.length) return l; const at = (x.bars - 2) * x.bar, first = l.find(m => m.t >= -EPS), from = barAt(first, x), one = l.filter(m => barAt(m, x) === from), { w: _, br: __, ln: ___, ...tone } = first; return [...one.map(m => ({ ...m, t: round(m.t - from * x.bar + at - x.bar) })), { ...tone, t: at, l: round(1.9 * x.bar), n: nearestHome(one.at(-1).n, x) }];
+  if (x.T.track.kind !== 'notes' || x.bars < 4 || !l.length) return l; const at = (x.bars - 2) * x.bar, first = l.find(m => m.t >= -EPS), from = barAt(first, x), one = l.filter(m => barAt(m, x) === from), { w: _, br: __, ln: ___, ...tone } = first; const stop = at - 2 * x.bar; return [...l.filter(m => m.t >= -EPS && m.t < stop - EPS).map(m => m.t + m.l > stop ? { ...m, l: round(stop - m.t) } : m), ...one.map(m => ({ ...m, t: round(m.t - from * x.bar + at - x.bar) })), { ...tone, t: at, l: round(1.9 * x.bar), n: nearestHome(one.at(-1).n, x) }];
 }
 /** the hook begins once more, breaks off sooner the second time, and only its home note is left */
 export function breaksOff(l, x) {
@@ -66,6 +64,7 @@ export function breaksOff(l, x) {
   for (let b = 0; b < bars; b += bars > 3 ? 2 : 1) { const many = Math.max(one.length - 2 * out.filter(o => o.first).length, 2); one.slice(0, many).forEach((m, i) => out.push({ ...m, t: round(m.t - from + b * x.bar), v: round((m.v ?? 1) * (1 - 0.08 * b)), ...(i ? {} : { first: true }) })); }
   const { w: _, ...tone } = one[0]; return [...out.map(({ first, ...m }) => m), { ...tone, t: bars * x.bar, l: round(1.9 * x.bar), n: nearestHome(one.at(-1).n, x) }];
 }
+/** the way home: the beginning of the hook once more, half as fast, and it comes to rest where the song is at home */
 export function homecoming(l, x) {
   if (x.T.track.kind !== 'notes' || x.bars < 4 || !l.length) return l; const long = x.bars >= 6 ? 2 : 1, till = (x.bars - 2) * x.bar, head = l.filter(m => m.t >= -EPS && m.t < till / 2 - EPS && !(m.t % 1 > 0.3 && m.l < 0.3)).filter((m, i, own) => !i || m.t - own[i - 1].t > 0.04).slice(0, 5 + 2 * long); if (head.length < 2) return l; const like = head.reduce((a, m) => m.v > a.v ? m : a), { w: _, br: __, ln: ___, lk, lz, s, sl, sn, run, ...tone } = like;
   const slow = head.map((m, i) => ({ ...tone, t: round(m.t * 2), n: m.n, l: round(Math.min((head[i + 1]?.t ?? till / 2) - m.t, m.l + 0.5) * 1.9), v: round(like.v * (0.95 - 0.02 * i)) })), end = { ...tone, t: till, n: nearestHome(slow.at(-1).n, x), l: round(1.9 * x.bar), v: like.v }; const all = [...slow, end], chords = chordsOf(x).map(c => ({ ...c, pcs: c.pcs.map(p => mod(p - x.tr, 12)) })), key = { tonic: mod(x.key.tonic - x.tr, 12), pcs: new Set([...x.key.pcs].map(p => mod(p - x.tr, 12))) };

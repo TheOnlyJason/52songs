@@ -81,6 +81,7 @@ The friend's sentence landed in a lyric line, and the field was gone twice. Bett
 **Smallest cure:** the tab follows the song only when somebody has pressed Play there, and never while "Write with Claude" is open.
 
 ### 10. After Build and after singing, the page forgets whose tune it is
+**Settled (24 December).** `src/maker.js`: a loop knows who wrote its tune; names, Next, brain and Claude's digest use it. Loops from before that stay without a writer, except the tunes of the styles.
 **Place:** Next, block names. **Words:** "Chorus 1 has no tune yet. Hear five"; "My tune, verse 1"; "Lead".
 The hummer had just sung that chorus: "It hurt." The singer learned only by asking Claude that the verse tune was not theirs, and Claude could only guess ("the song does not keep a note of who wrote a tune"). Picture `hummer/068.png`.
 **Smallest cure:** a sung voice counts as the tune of a section. What the page has added is called so: "Verse tune, by the studio". Claude gets the same word.
@@ -106,6 +107,7 @@ The singer had one verse and one chorus and needed 12 presses to remove six part
 **Smallest cure:** the copy begins at the next full bar, and the loop grows. With one note selected by drawing, the whole loop is meant.
 
 ### 15. "Next" beside Play takes the next step away
+**Settled (24 December).** The word does the step or shows the line; a message keeps off its sentence, also when the line opens later.
 **Place:** phone, bottom right. **Words:** "Next".
 Hummer and friend pressed it to go on; it closed the line with the offer. After "Make the song" the line says "Make it a song", and the note "Kept / Undo" lies over it at the moment one should read it. Picture `friend/012.png`.
 **Smallest cure:** the orange word does the step, or shows it when it is hidden, and never hides it.
@@ -126,6 +128,7 @@ Asked for in the round before (`third/JUDGES.md`, order 12) and still there. No 
 **Smallest cure:** the kind gives the name and the colour, as long as nobody has named the part. "Drop" joins the list.
 
 ### 19. The key is read wrong, and the ideas follow it
+**Settled (24 December).** `chords.md`: every name that changed.
 **Place:** the ruler above the notes, the dashed ideas. **Words:** "Caug", "Answers it, bars 3-4".
 C, Eb, G, Ab with a B natural in C minor, over an 808 on C, is called "Caug", and the idea begins on E against the Eb. "That costs trust in every suggestion." Picture `beat/043.png`.
 **Smallest cure:** in a minor key a B natural is part of the scale: a chord with an Eb in its bar is never major or augmented.
