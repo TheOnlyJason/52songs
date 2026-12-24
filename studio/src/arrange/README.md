@@ -47,3 +47,5 @@ Rules that keep it music:
 
 Tests, `bash studio/test/all.sh arranger`: `test/tools/arranger.test.mjs` (every shape from the loops in `arranger-loops.mjs` and both songs: length, key, clashes, silent bars, energy, ending) and `test/tools/arranger.cjs` (the panel in five window sizes, Claude's plans, loudness of the sections in the engine).
 - The sections of a form come in several orders (`ORDERS` in `forms.js`); the song's own notes decide which. Only songs that bring a part for every section get one, and never a form somebody picked from the list.
+- Words: a line is sung whole or not at all. `lined` gives every sung note its line; a bar that is changed takes along the bars its line reaches into, and where only a piece of a line would be left its words go (`wholeLines`). Where a recording took the place of a tune, the tune goes along with it, silent, for its words (`guided`).
+- Shorter and Hook first keep one whole place of every recorded voice (`voicesOf` in `again.js`), even if the song then stays longer than wished. What a new song leaves out is named by `left`: in the panel, in the takes and in Claude's answer.

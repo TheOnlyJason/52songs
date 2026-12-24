@@ -48,20 +48,6 @@ silence or a wrong sound; clip
 
 **Repair.** In phrases(), begin a new line at br when the loop has any, or take the lines from linesOf in score.js. Tried in a copy: 19, 13 and 46 all become 0, and the 14 clip tests pass.
 
-### words-7: The tune under a sung take is silenced once and for good: it plays on where the take is copied to, and stays silent when the take is deleted.
-
-silence or a wrong sound; arrange
-
-**The person.** Sings Chorus 1 and presses "Put it in every Chorus": in Chorus 2 and 3 the synth plays the same tune loudly under the voice. Or deletes the take with the Delete key: Chorus 1 has neither a voice nor a tune.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p17.cjs (picture p17-deleted.png)
-
-**Seen.** Rendered and measured: "Chorus 1: voice -12 dB, synth -120 dB | Chorus 2: voice -12 dB, synth -16 dB | Chorus 3: voice -12 dB, synth -15 dB". After Delete the page says "1 block deleted Undo", and "Chorus 1 now: Melody: silent block, Recording 1: nothing".
-
-**Cause.** sing/screen.js:65 with record/recorder.js:66 (hushed) mutes the blocks of the tune in the bars that were sung, once. arrange/build.js:131 (everywhere) copies only the recording, and actions.js:53 (remove) only takes the recorded block away.
-
-**Settled for "Put it in every ..."** (`everywhere` in arrange/build.js, a test in arranger.test.mjs). Open: in actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
-
 ### words-8: A clip of a hook that the person has sung has no words.
 
 a dead end or a wrong promise; clip
@@ -131,20 +117,6 @@ a dead end or a wrong promise; clip
 **Cause.** clip/panel.js:40-42 (fresh) keeps the stretch in beats and only checks that a section with that name still exists. The repeated part and the playhead go along with follow() in model.js; the clip does not use it.
 
 **Repair.** In fresh(), move the stretch with follow(the project before, the project now, [from, to]); when that gives null, choose again. Checked in Node (ad1.mjs): follow() gives bars 41-48 and 21-28, which is where Chorus 1 is.
-
-### words-14: A song built from a loop with words sings torn lines.
-
-looks or reads wrong; arrange
-
-**The person.** Writes four lines on the loop and builds the song. In Chorus 1 the last line stands as two, "I hear the same" and "old song", in Words. In R&B the outro sings "I left the light" and stops.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p13.cjs dnb, and the same with rnb. Counts in Node: i2.mjs.
-
-**Seen.** dnb, Chorus 1: [...,"and every single night","I hear the same","old song"]. rnb, Outro: ["I left the light","DUM"]. i2: "45 of 144 built songs sing torn lines".
-
-**Cause.** The Arranger gives the changed last bar of a doubled hook a block of its own, in the middle of the sung line (arrange/build.js), and score.js:204 never lets a line go over the edge of a block. The outro plays the first bar of the loop with its words (arrange/forms.js:81).
-
-**Repair.** Not tried: when a changed bar lies inside a sung line, let the new loop begin where that line begins (br); in intro and outro leave the words out unless whole lines fit.
 
 ### words: held
 
@@ -229,34 +201,6 @@ silence or a wrong sound; split
 
 **Repair.** Add 'send', 'group' and 'moves' to ROW. Tried on a copy: all parts have them.
 
-### format-11: "Make it a song" drops the volume and knob curves of instruments without saying so, and puts hits back to the middle where it rebuilds bars.
-
-loses or changes work; arrange
-
-**The person.** In the loop the bass fades, a filter on the pad opens over eight bars, and the hats stand to the right. In the song made from it both curves are gone, and the hats are in the middle in intro, bridge and outro but to the right in the verses. Nothing is named, although arrange/README.md says that what is left out is named in the panel.
-
-**Shown by.** node format/s_arrange.mjs
-
-**Seen.** "the same curve on one instrument: undefined | named in what is left out: []"; "knob curve on the pad after Make it a song: undefined left out, in words: []"; "hats of the loop that stand to the right: 94 of 94 ... Intro: 0 of 44 ... Verse 1: 126 of 126 ... Bridge: 0 of 31 ... Outro: 0 of 24".
-
-**Cause.** arrange/build.js:111-113 throws `lines` away unless every section is carried over; left() (136-139) names only instruments, recordings and time effects. arrange/cast.js:66 and arrange/build.js:86 copy notes without p.
-
-**Repair.** left() also names the curves that went ("the volume curve of Bass"). Add ...(m.p ? { p: m.p } : {}) in cast.js:66 and build.js:86. The second was tried on a copy: 44 of 44, 31 of 31, 24 of 24.
-
-### format-14: "Own channel for one sound" gives the new instrument the sound list of the whole kit, so a clap is shown and treated as "Trap kick".
-
-looks or reads wrong; mixer
-
-**The person.** New trap song, Mixer, Drums, "Own channel for one sound", Clap. It still sounds like a clap, but the Channel Rack writes "Trap kick" under it, and the Sound Finder says "Use it changes Clap, now Trap kick" and offers kicks first.
-
-**Shown by.** cd format && slot.sh node format/b_channel.cjs
-
-**Seen.** before: "Clap: 808 clap"; after: "Clap: Trap kick"; Sound Finder: "Use it" changes Clap, now Trap kick; first results "Punchy kick, Tiny kick, Dusty kick, 909 kick, Fat kick, Afro kick".
-
-**Cause.** mixer/apart.js:7: rowOut() copies kit.sounds whole ({0: 'kick-trap', 1: 'clap-808', ...}) while the new instrument has only row 0.
-
-**Repair.** In the addTrack() call: sounds: kit.sounds?.[row] ? { 0: kit.sounds[row] } : undefined.
-
 ### format: held
 
 All scripts are in format. fixed/ is a copy of the code with the proposed changes and tried/ the same scripts run against it; no original was changed.
@@ -319,20 +263,6 @@ loses or changes work; feed
 **Cause.** src/feed/stage.js:35 keep() builds the new song from this.from, the song as it was when the stage opened, without looking whether it has changed. Five tunes checks this (ghost/five.js, keep()).
 
 **Repair.** The same check as in Five tunes: when app.project !== this.from, say so and open again, or build from the song as it is now. The check was tried on a copy: Claude's change stays.
-
-### claude-7: When Claude rearranges or shortens a song, a recorded voice can drop out of it completely, and nobody is told.
-
-loses or changes work; arrange
-
-**The person.** Has sung over Verse 2 and says "make it shorter" or "make a song from the first four bars". The new song has no trace of the voice; answer, card and bar do not mention it.
-
-**Shown by.** node claude/left2.mjs ; in the page: slot.sh node claude/voice.cjs (second part)
-
-**Seen.** "week 1, sung over Verse 2, \"short\": blocks of My voice 0; the Arranger would name: [\"My voice\"]; the answer names it: false". In the page: "blocks of My voice in the song: 0", card "Arranged: Intro, Verse 1, ... Outro (2:26)".
-
-**Cause.** src/arrange/op.js:34 does not ask left() (arrange/build.js:136), with which the Arranger's panel and its takes name what a new song leaves out, as its README promises.
-
-**Repair.** Add left(p, q) to the text of the operation ("No longer in it: My voice"). Tried on a copy: Claude and the card both have it.
 
 ### claude-8: In songs begun with a style an instrument is called "Answer", so sentences about Claude's answer delete, mute or solo it.
 
@@ -428,34 +358,6 @@ loses or changes work; src (keys.js)
 
 **Repair.** In keys.js:50 leave C to an open change as B is, and S to the Mixer while it has the keyboard. In L choose the text before app.set.
 
-### hands-6: In a finished song the offer after an edit ("Same in bars ...") lies on Send and Make the video, and behind the bar of an open change, where Tab still carries it out unseen.
-
-loses or changes work; ghost
-
-**The person.** I move a bass note with Claude's panel open, type a question and click Send: the click lands on "Other" of the offer and nothing is asked. With Clip open, "Make the video" and "Make all three" are covered. With a change open the offer is hidden behind its bar; I press Tab and two other bars of the bass are changed without a word.
-
-**Shown by.** slot.sh node hands/ripplesend.cjs ; also rippletool.cjs, rippletab.cjs and rippletake.cjs in the same folder
-
-**Seen.** ripplesend (1366x768 and 1200x660): middle of Send is BUTTON "Other"; a click there: asked 0 -> 0, offer "Same in bars 15 and 56" -> "Same in bars 23 and 64". rippletool: button "Make the video" covered by #next. rippletab: where the offer is written lies BUTTON "Keep it"; Tab: steps 2 -> 3, "Same in bars 6 and 14"; Esc refuses the hidden offer instead of letting go of the note. Pictures ripplesend-big.png, rippletool-big-clip.png and rippletake-big.png in hands/pics.
-
-**Cause.** studio/src/ghost/style.css:17: this kind of line is fixed at right 12px, bottom 12px, z-index 6, whatever is there: the foot of a side panel, or the bar of a change (z-index 8, style.css:153), which only moves up for body.nexted, and line.js:105 does not set that here. line.js:86 asks only whether the line has a height, not whether it can be seen.
-
-**Repair.** Put it above the bar while a change is open and left of an open side panel; take Tab, H and Esc only when the line really lies on top.
-
-### hands-7: On a phone held sideways the line Next stays open over Keep, Undo it and What changed of the change it has just made.
-
-a dead end or a wrong promise; ghost
-
-**The person.** In my own song I tap Next, then Build. The song is built, but I can neither keep nor undo it: the next offer lies on these buttons. A tap where "Undo it" is means "Other". The cross clears the way, and switches Next off for this song.
-
-**Shown by.** slot.sh node hands/sidenext.cjs (844x390, real taps)
-
-**Seen.** After Build: What changed and Play in turn lie under "Hook 3: two bars almost alone ...", Keep under the play button of Next, Undo it under "Other". Tap where "Undo it" is: change still open, blocks 79 -> 79, offer -> "Check the mix ...". Cross tapped: this song is stored under next/away, and only then can all four be pressed. Picture hands/pics/sidenext-built.png.
-
-**Cause.** studio/src/style.css:164 puts the opened line (z-index 9) above the bar of a change, and ghost/line.js:63 take() leaves it open; only a tap on its name closes it (line.js:102).
-
-**Repair.** take() removes the class open.
-
 ### hands-8: On a phone the tabs Song, Notes, Words, Rack and Mixer light up but show nothing while a tool is open; what Find anything and New song open stays behind it, too.
 
 a dead end or a wrong promise; src (shell.js)
@@ -497,20 +399,6 @@ a dead end or a wrong promise; words, and src (main.js, keys.js)
 **Cause.** studio/src/words/sheet.js:87: typed() stops every key, also those that are no text, although the line only looks chosen (its unseen field has the keyboard). main.js:155 returns for every field before the page's keys are asked.
 
 **Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field, and let typed() pass on what it does not use.
-
-### hands-11: In a song of one's own Esc does not lead back from the notes to the song, as Help says; it throws away the offers of Next, "Make it a song" first.
-
-a dead end or a wrong promise; ghost
-
-**The person.** Help: "Enter, Esc: from a block to its notes, and back". In my own song I open a block with Enter and press Esc: I stay in the notes, and "Make it a song" is replaced by another offer. After three times Esc no offer is left; only the fourth leads back.
-
-**Shown by.** slot.sh node hands/escback.cjs
-
-**Seen.** Week 1: Esc 1: keyboard on the song. Own song: Esc 1: still notes, next "Another shape: Hip-hop", learned {"song":[0,1]}; Esc 2: "Another shape: Slow burn", [0,2]; Esc 3: next null, [0,3]; Esc 4: keyboard on the song.
-
-**Cause.** studio/src/ghost/line.js:87: Esc means "Other" whenever something is offered and nothing is selected, also in the notes, and counts as a refusal. The help text is in main.js:234.
-
-**Repair.** While the notes have the keyboard, leave Esc to the way back; "Other" has its button.
 
 ### hands-12: The window All keys promises two things that are not so: R records, and what is not listed never changes the song.
 

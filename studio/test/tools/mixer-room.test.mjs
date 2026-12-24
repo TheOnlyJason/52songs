@@ -18,7 +18,7 @@ const played = p => { const s = new Session(p); return timeline(p, compile(p), s
 
 test('a song without the shared reverb has none, one with it has one, in front of the effects of the whole mix', () => {
   assert.ok(!played(one).some(m => m[1] === 'studio_reverb')); const p = F.setSend(F.setSend(one, 'bass', 0.3), 'pad', 0.2); M.checked(M.pack(p)); const m = played(p), rooms = m.filter(x => x[1] === 'studio_reverb'); assert.equal(rooms.length, 1); const at = (x, k) => x[x.indexOf(k) + 1], bus = at(rooms[0], 'in_bus');
-  assert.deepEqual(m.filter(x => x[1] === 'studio_strip').map(x => [at(x, 'send'), at(x, 'send_bus')]).sort(), [[0.2, bus], [0.3, bus]]); assert.equal(track(F.setSend(p, 'bass', 0), 'bass').send, undefined);
+  assert.deepEqual(m.filter(x => x[1] === 'studio_channel').map(x => [at(x, 'send'), at(x, 'send_bus')]).sort(), [[0.2, bus], [0.3, bus]]); assert.equal(track(F.setSend(p, 'bass', 0), 'bass').send, undefined);
 });
 test('balance and filter curves go along with the bars and stay apart from the volume', () => {
   let p = setLine(setLine(setLine(one, 'bass', [[16, 0.2], [32, 1]], 'tone'), 'bass', [[16, 0], [32, 2]], 'pan'), 'bass', [[0, 9]]); M.checked(M.pack(p)); assert.deepEqual(L.lineOf(p, 'bass'), [[0, 1.5]]); const q = M.insertTime(p, 0, 16); assert.deepEqual(L.lineOf(q, 'bass', 'tone').at(-1), [48, 1]); assert.deepEqual(L.lineOf(q, 'bass', 'pan').at(-1), [48, 2]);

@@ -18,7 +18,7 @@ const HEAD = 0, TAIL = 1;
 export const SOON = 0.007;
 
 const M4 = x => Math.round(x * 1e4) / 1e4;
-/** has this instrument (or the whole mix) settings in the mixer? Then its channel is the synth studio_strip (data/defs/studio_strip.py); without any it is Sonic Pi's plain mixer, so that a finished song sounds exactly as it was made */
+/** has this instrument (or the whole mix) settings in the mixer? Then its channel is the synth studio_strip, or the light studio_channel where equalizer, compressor, warmth and filter are not used (both in data/defs); without any it is Sonic Pi's plain mixer, so that a finished song sounds exactly as it was made */
 export const shaped = t => Boolean(t && (t.pan || t.duck || t.send || (t.strip && Object.keys(t.strip).length)));
 /** the arguments of studio_strip for a track or for project.mix; always all of them, so that they can be sent at any time */
 export function stripArgs(t = {}) {
@@ -63,6 +63,9 @@ export class Session {
   node() { return this.alloc.node(); }
   /** a channel with a volume curve needs studio_strip, too: there the curve and the fader are apart, so that neither undoes what the other was told */
   shaped(t, id) { return this.bent.has(id) || shaped(t); }
+  /** does this channel need the filters, drive and compressor of studio_strip? */
+  heavy(t) { return Boolean(t.strip && Object.keys(t.strip).length) || [...Object.keys(t.lines || {}).filter(k => t.lines[k].length), ...Object.keys(t.moves || {})].some(k => /^(tone|eq|comp|drive)(\.|$)/.test(k)); }
+  synth(t) { return this.heavy(t) ? 'studio_strip' : 'studio_channel'; }
   hold(key, v) {
     if (v === null || v === undefined) this.curve.delete(key); else this.curve.set(key, v); const at = key.indexOf('|'), id = key.slice(0, at), k = key.slice(at + 1); if (at < 0 || PARTS[k]) return;
     const m = new Map(this.turns.get(id)); if (this.curve.has(key)) m.set(k, v); else m.delete(k); if (m.size) this.turns.set(id, m); else this.turns.delete(id);
@@ -139,13 +142,13 @@ export class Session {
     return m;
   }
   chain(lane, t, level, from, strip = this.node()) {
-    const m = [], c = lane.chain = { units: [], strip, plain: !this.shaped(t, t.id), nodes: [], buses: [], born: this.now };
+    const m = [], c = lane.chain = { units: [], strip, plain: !this.shaped(t, t.id), full: this.heavy(t), nodes: [], buses: [], born: this.now };
     for (const u of this.slots(t)) { const b = this.bus(c.buses), id = this.node(); m.push(['/s_new', defOf(`fx_${u.fx}`), id, TAIL, lane.g, ...flat(u.a, { in_bus: from, out_bus: b })]); c.units.push({ ...u, id }); from = b; }
     c.from = from; c.nodes = c.units.map(u => u.id); m.push(this.strip(t, strip, TAIL, lane.g, { in_bus: from, out_bus: lane.out ?? this.goal(t), amp: level })); this.lead(lane, t); lane.sent = this.share(t); return m;
   }
   /** settings for something that runs. What was made a moment ago cannot hear them yet: it gets them SOON */
   tell(it, msgs, m) { (this.now - it.born < 2 * SOON && it.born > 0 ? this.later : m).push(...msgs); }
-  strip(t, id, how, where, a) { return this.shaped(t, t.id) ? ['/s_new', 'studio_strip', id, how, where, ...flat({ ...a, ...this.dress(t), ...this.line(t.id) })] : ['/s_new', 'sonic-pi-basic_mixer', id, how, where, ...flat({ ...a, amp_slide: 0.03 })]; }
+  strip(t, id, how, where, a) { return this.shaped(t, t.id) ? ['/s_new', this.synth(t), id, how, where, ...flat({ ...a, ...this.dress(t), ...this.line(t.id) })] : ['/s_new', 'sonic-pi-basic_mixer', id, how, where, ...flat({ ...a, amp_slide: 0.03 })]; }
 
   // ---- another version of the song, while it plays
   /** what the loops' own effects of an instrument are, apart from what can be sent to them as they run (and from when they start) */
@@ -199,10 +202,15 @@ export class Session {
   busy(lane, until) { if (!lane || lane.until > until) return; lane.until = until; this.busy(lane.into, until); }   // into: the group's lane it plays through, which has to last as long
   lead(lane, t = lane.t) { lane.goal = this.goal(t); lane.into = t.group && this.lanes.get(t.group); if (lane.until) this.busy(lane.into, lane.until); }
   channels(track) { const lane = this.lanes.get(track); return [...(lane ? [lane.chain] : []), ...this.old.flatMap(o => o.track === track ? o.strips : [])]; }
-  /** the mixer settings of a track changed: its channel takes them at once. The first setting puts studio_strip in the place of the plain mixer, still without effect; the settings follow (this.later), so that nothing jumps */
+  /** the mixer settings of a track changed: its channel takes them at once. The first setting puts a channel with settings in the place of the plain mixer, still without effect; the settings follow (this.later), so that nothing jumps */
   reshape(t, level) {
-    const c = this.lanes.get(t.id)?.chain; if (!c) return []; if (!c.plain) { const m = []; this.tell(c, [['/n_set', c.strip, ...flat(this.dress(t))]], m); return m; } if (!this.shaped(t, t.id)) return [];
-    const id = c.strip; c.strip = this.node(); c.plain = false; c.born = this.now; this.later.push(['/n_set', c.strip, ...flat(this.dress(t))]); return [['/s_new', 'studio_strip', c.strip, 4, id, ...flat({ in_bus: c.from, out_bus: this.lanes.get(t.id).out ?? this.goal(t), amp: level, ...stripArgs(), ...this.line(t.id) })]];
+    const c = this.lanes.get(t.id)?.chain; if (!c) return []; if (!c.plain) { if (this.heavy(t) && !c.full) return this.change(t, c, level); const m = []; this.tell(c, [['/n_set', c.strip, ...flat(this.dress(t))]], m); return m; } if (!this.shaped(t, t.id)) return [];
+    const id = c.strip; c.full = this.heavy(t); c.strip = this.node(); c.plain = false; c.born = this.now; this.later.push(['/n_set', c.strip, ...flat(this.dress(t))]); return [['/s_new', this.synth(t), c.strip, 4, id, ...flat({ in_bus: c.from, out_bus: this.lanes.get(t.id).out ?? this.goal(t), amp: level, ...stripArgs(), ...this.line(t.id) })]];
+  }
+  /** from the light channel to the full one while it sounds. Both hear the same for a moment, and one goes up exactly as the other goes down: a swap would jump whenever the light one is ducking just then */
+  change(t, c, level) {
+    const id = c.strip, lane = this.lanes.get(t.id); c.strip = this.node(); c.full = true; c.born = this.now; this.old.push({ nodes: [id], buses: [], strips: [], track: null, of: null, fading: true, until: this.now + 0.2 }); this.later.push(['/n_set', c.strip, 'amp', level * (c.by ?? 1)], ['/n_set', id, 'amp', 0]);
+    return [['/s_new', 'studio_strip', c.strip, 3, id, ...flat({ in_bus: c.from, out_bus: lane.out ?? this.goal(t), amp: 0, ...this.dress(t), ...this.line(t.id) })]];
   }
   get chains() { return [this.mixChain, ...[...this.lanes.values()].map(l => l.chain)]; }
   sync(beat) {
