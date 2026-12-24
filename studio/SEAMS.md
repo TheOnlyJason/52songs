@@ -57,42 +57,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## lead
 
-### files-1: A project file from somebody else can carry a program that runs when its Sonic Pi script is played
-
-**security**. Somebody sends a song file. It opens and sounds normal. The person exports the zip and presses Run in Sonic Pi: code hidden in the song runs on their computer with all their rights (read, delete, send files).
-
-- Steps: 1. In a project file, give one sound an argument with a name such as `x: (File.write("...", "hello"); 0), y`. 2. Export, Open a project file. 3. Export, MIDI, Sonic Pi and project files. 4. Run the .rb in Sonic Pi.
-- Seen: mk.mjs, b15.cjs, inject.mjs in (reviewer's scratch) files. The page said "Project file opened as one of your songs". The script in the zip contained `synth :beep, note: n, x: (File.write(".../ran-2.txt", "hello"); 0), y: 0, ...`. Played in the real Sonic Pi (tools/check.rb), it created ran-2.txt with "hello" and played the song without an error.
-- Cause: studio/src/model.js:459: `ARGS = every(ANY)` checks only the values of arguments, never their names. export/sonicpi.js:257, 265 and 419 write the names into the script as they are. Titles, sections and words are escaped, argument names are not.
-- Repair: In model.js let ARGS also demand `Object.keys(x).every(k => /^\w{1,40}$/.test(k))`. All 154 argument names in the songs, the library and the effects pass that (keys.mjs). As a second lock, let sonicpi.js drop names that are not plain words.
-
-### files-2: After Claude puts a named break into a section, removing that section stops all saving, and the page still says "Saved"
-
-**loses work**. The section names vanish and the Channel Rack stands still. Everything done from then on is gone when the page is opened again, although it said "Saved" the whole time.
-
-- Steps: 1. New song (one section, "Part 1"). 2. Ask Claude for two bars at bar 5 called Break, and keep it. 3. In the menu of "Part 1": Remove it from the song. 4. Go on working. 5. Load the page again.
-- Seen: rs.mjs, b10.cjs, b14.cjs, pictures overlap.png and nosections.png. Claude's answer was stood in for by its operation `insert_bars`. Sections after step 2: "Part 1 0+32 | Break 16+8", one inside the other. After step 3: none. Ten notes and a new tempo gave 11 errors "Cannot read properties of undefined (reading 't')" while the page said "Saved". After loading: 120 notes instead of 130, 78 BPM instead of 99. In week 1 a break at bar 40 also overlaps: Chorus 1 stays bars 35-51, Break is 40-41, and bars 52-53 belong to no section.
-- Cause: ops.js:254-256: `insert_bars` with a name adds a section without splitting the one around it. model.js:416 `removeTime` then drops both, and actions.js:129 only counts sections beforehand. rack/index.js:37 throws without a section. Because model.js:41 and app.js:48 call all listeners in one unprotected loop, the store behind them never hears of the change. Any error in any panel stops saving in the same way.
-- Repair: Wrap each listener in model.js:41 and app.js:48 in try/catch with console.error, so the store always hears. In `insert_bars`, end the surrounding section at the new one and give the rest a section of its own. In actions.js, refuse a removal that would leave no section.
-
-### files-3: The page saves songs that it later refuses to open: with more than 64 instruments the whole song is gone
-
-**loses work**. Somebody drags a handful of sample files onto the timeline. All is well and "Saved". Next time: "This song could not be found", and from the menu "This song could not be loaded. Is the connection working?".
-
-- Steps: 1. New song. 2. Drop 66 sound files on the timeline (each becomes an instrument). 3. Wait for "Saved". 4. Load the page again. A rarer way: long loops pulled over a song of 14 sections, then copy one section after the other.
-- Seen: b12.cjs: 70 instruments, "66 files are in the song now", "Saved". After loading, week 1 opens with "This song could not be found"; choosing it in the menu fails, too. ids2.mjs: every cut makes the name of a block longer (`chords-4@0~c16~c16...`). After 13 copied sections it has 62 letters and `checked()` refuses the song. A wish to Claude is then refused with "not a project: something is missing or no number".
-- Cause: model.js:468 allows 64 tracks, but nothing that adds instruments keeps to it. model.js:459 allows names of 60 letters, and model.js:398 `cutAt` appends `~c<beat>` at every cut without limit. store.js:95 `keep()` writes whatever is there over the last good copy, in the browser and in the database, without asking `checked()`.
-- Repair: In `Store.keep()` run `checked(pack(project))` first (15-25 ms for a full song). If it refuses, leave the last good copy and say "Not saved". In `cutAt` use `uid('c')` once the name passes about 50 letters. In `takeFiles` and `addTrack`, stop at the limit with a sentence, or raise it.
-
-### files-6: The person's own backup is refused with "This is not a project file of this studio"
-
-**broken**. Somebody saves a project file early on, with drums and bass, and adds instruments later. Going back to the backup fails with a wrong reason, and the file looks broken.
-
-- Steps: 1. New song, Export, Project file only. 2. Add instruments until fewer than half of them are in the file. 3. Load the page again. 4. Export, Open a project file, choose the backup.
-- Seen: b1.cjs: the backup has drums, bass, chords and lead; the song now has four others; opening says "This is not a project file of this studio" and nothing changes. kin.mjs: a backup with 2 instruments is refused by a song with 5 that still has both. A version of week 1 with 4 of its 9 instruments cannot be opened again from its own file.
-- Cause: main.js:194 calls `kindred(p, app.model.original)` (model.js:485), which wants at least half of the instruments of the song as it was loaded. For own songs the original is just the last saved state, so the test means nothing there.
-- Repair: For own songs skip `kindred`: the week number identifies the song. For finished songs ask only for the same week and one common instrument. The version on the screen is kept beforehand by `store.shelve()` in any case.
-
 ### layout-8: Beside an open tool the timeline no longer says which block is selected, and the zoom buttons are cut off
 
 **small**. With Claude open on a 1280 px wide laptop, the name of the selected block is missing above the timeline. At 1200 px "Zoom in" is gone, at 1100 px it is cut.

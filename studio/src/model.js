@@ -30,6 +30,10 @@ export const trackOf = (p, clipId) => { const q = patternOf(p, clipId); return q
 /** length of the song in beats: grows when a block is dragged past the end */
 export const lengthOf = p => Math.max(p.length, Math.ceil(p.clips.reduce((m, c) => Math.max(m, c.t + c.len), 0) / p.bar - EPS) * p.bar);
 
+/** Everybody hears of a change, also when one of them stumbles over it: the store that saves the song is among them. In Node, where the tests run, it stops at the first */
+export function told(subs, what) { for (const fn of [...subs]) if (globalThis.reportError) try { fn(what); } catch (e) { reportError(e); } else fn(what); }
+/** the engine has room for the channels of so many instruments */
+export const MOST = 64;
 export class Model {
   constructor() { this.subs = new Set(); this.past = []; this.future = []; this.depth = 0; }   // depth: how many undoable steps lead to this project
   /** start with a song; `current` is an edited version of it (from a save) */
@@ -38,7 +42,7 @@ export class Model {
     this.tell({ kind: 'load' });
   }
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
-  tell(change) { for (const fn of [...this.subs]) fn(change); }
+  tell(change) { told(this.subs, change); }
   /**
    * One undoable step. `fn(project)` returns the next project (or the same one for "nothing changed").
    * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys); long: however far apart (a recording). whole: another version takes the place of this one. quiet: a tool did it and says so itself. take: the number of the take (takes/) that this step is.
@@ -400,7 +404,7 @@ function cutInside(p, c, at) {
 }
 export function cutAt(p, at, only) {
   const mine = c => !only || only.has(index(p).pats.get(c.p).track), edge = atEdge(p, at), by = new Map(); for (const c of p.clips) { const t = !mine(c) ? null : edge ? side(c, at, p.bar) === 0 ? at : null : cutInside(p, c, at); if (t !== null) by.set(t, [...(by.get(t) || []), c.id]); } if (!by.size) return p;
-  const x = index(p).clips, cut = new Set(), name = (c, d) => { const id = `${c.id}~c${round(d)}`; return x.has(id) ? uid('c') : id; }; let q = p; for (const [t, own] of by) { const [r, made] = splitClips(q, own, t, name); q = r; for (const id of made) cut.add(id); }
+  const x = index(p).clips, cut = new Set(), name = (c, d) => { const id = `${c.id}~c${round(d)}`; return x.has(id) || id.length > 56 ? uid('c') : id; }; let q = p; for (const [t, own] of by) { const [r, made] = splitClips(q, own, t, name); q = r; for (const id of made) cut.add(id); }
   return { ...q, clips: q.clips.map(c => cut.has(c.id) ? { ...c, cut: 1 } : c) };
 }
 export const sideOf = (p, c, at) => atEdge(p, at) ? side(c, at, p.bar) : c.t > at - EPS ? 1 : c.t + c.len < at + EPS ? -1 : trackOf(p, c.id).kind === 'audio' ? 0 : startsAfter(p, c, at) ? 1 : -1;
@@ -440,7 +444,7 @@ export function repeatSection(p, i) {
   const s = p.sections[i], r = copyRange(p, s.t, s.len), base = s.name.replace(/ \(\d+\)$/, ''); let k = 1; while (p.sections.some(o => o.i === s.i && o.k === k) || r.clips.some(c => index(p).clips.has(copyId(c.id, k)))) k++;
   let n = 2; while (p.sections.some(o => o.name === `${base} (${n})`)) n++; r.sections = r.sections.map(o => ({ ...o, name: `${base} (${n})` })); return pasteRange(insertTime(p, s.t + s.len, s.len), s.t + s.len, r, k);
 }
-export const removeSection = (p, i) => heal(removeTime(p, p.sections[i].t, p.sections[i].len));
+export const removeSection = (p, i) => { const q = heal(removeTime(p, p.sections[i].t, p.sections[i].len)); return q.sections.length ? q : p; };
 /** swap a section with the one before (-1) or after (+1) it */
 export function moveSection(p, i, dir) {
   const s = p.sections[i], n = p.sections[i + dir]; if (!n) return p;
@@ -472,7 +476,7 @@ const SAMPLE = shape({ dur: num(0, 3600) }, { of: SUNG, name: TEXT, players: lis
 const PROJECT = shape({
   week: str(/^(\d\d|o[a-z0-9]{6,12})$/), title: TEXT, bpm: num(20, 400), key: TEXT, meter: TEXT, bar: num(0.5, 16), length: LONG, src: TEXT, master: list(UNIT, 16), samples: every(SAMPLE), scale: every(list(SOUND, 99), /^\w{1,60}$/),
   sections: list(shape({ name: TEXT, t: BEAT, len: LONG }, { i: int(0, 499), k: int(0, 1e6), m: int(0, 1) }), 500, 1),
-  tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99), vol: num(0, 8), pan: num(-1, 1), raw: list(LAYER, 32, 1), loop: int(1, 1) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99) }), lines: LINES, sound: NAME, sounds: every(NAME), long: num(-1, 1) }), 64),
+  tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99), vol: num(0, 8), pan: num(-1, 1), raw: list(LAYER, 32, 1), loop: int(1, 1) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99) }), lines: LINES, sound: NAME, sounds: every(NAME), long: num(-1, 1) }), MOST),
   patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9), s: B.valid }), 20000) }, { part: str(/^[a-z0-9]{2,20}( [a-z0-9]{2,20}){0,7}$/) }), 5000),
   clips: list(shape({ id: ID, p: ID, t: BEAT, len: BEAT }, { fa: BEAT, fz: BEAT, off: BEAT, w: BEAT, fi: BEAT, fo: BEAT, tk: shape({ k: int(0, 99), at: list(BEAT, 100, 1) }), cut: int(0, 1), g: num(0, 20), tr: num(-99, 99), bus: list(int(-1, 63), 64), e: list(X.valid, 200), h: shape({ p: ID }, { bus: list(int(-1, 63), 64), w: BEAT }) }), 20000),
 }, { mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES }), brain: plain, swing: num(0, 1), times: list(e => X.valid(e) && ID(e.id) && (e.track === undefined || ID(e.track)), 2000) });
