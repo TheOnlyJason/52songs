@@ -39,7 +39,6 @@ export const SECOND = [
   v: 'G | Gsus2 | Em7 | Em7 | C | C | D | D', h: 'C | G | D | Em | C | G | D | D', p: 'Am7 | Em7 | C | D', b: 'Em | C | G | D | Em | C | Am7 | D', e: 'C D | G',
   kit: [['Stomp', 'kick-thud', 'X-------X-------'], ['Claps', 'clap-crowd', '----X-------X---'], ['Tom', 'tom-taiko', 'X-------X-----x-', 0.8], ['Tambourine', 'shaker-tamb', 'x-x-x-x-x-x-x-x-', 0.7], ['Bicycle bell', 'cowbell-agogo', '----------------|----------x-x---', 0.4]],
   band: { lead: 'real-violin', echo: 'real-choir', bass: 'real-contrabass', chords: 'real-steel', keys: 'real-banjo', pad: 'real-accordion' },
-  fig: { chords: ["c!:.5 c':.5 c:.5 c':.5 c!:.5 c':.5 c:.5 c':.5"] },
   t: "6:.5 6':.5 6:.5 8:1.5 6:1 | 5:1 3:2 -:1 | 4:.5 4':.5 5:.5 6:1.5 5:1 | 5:.5 3:.5 6:2 -:1 | 8:1 8:2 -:1 | 9:1 8:2 -:1 | 9:.5 9':.5 8:.5 9:1 0!:1.5 | 9:3 -:1", sign: ['A bicycle bell', 'an agogo bell', 'Stomps and claps', 'stomps and claps'] },
 { w: 34, s: 'reggaeton', bpm: 96, say: 'He pays the man at the Ferris wheel to stop it at the very top, with a ring in a churro bag. She is afraid of heights.',
   v: 'C#m | B | A | G#7 | C#m | B | A | G#7', h: 'E | B | C#m | G#7 | E | B | C#m | G#7', p: 'A | B | C#m | G#7', b: 'A | E | B | C#m | A | E | F#m | G#7', e: 'A G#7 | C#m',
