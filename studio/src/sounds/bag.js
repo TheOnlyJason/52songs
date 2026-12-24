@@ -1,7 +1,9 @@
 import * as M from '../model.js';
+import { isPitched } from '../compile.js';
 import { rekey } from '../rack/styles.js';
 import { played } from './library.js';
 import { kindAt } from './now.js';
+import { dressed, rowSettings } from '../rack/steps.js';
 
 const r5 = x => Math.round(x * 1e5) / 1e5, LOOPS = 8, most = l => { const c = new Map(); let best; for (const v of l) { c.set(v, (c.get(v) || 0) + 1); if (best === undefined || c.get(v) > c.get(best)) best = v; } return best; };
 const without = (o, ...ks) => { const out = { ...o }; for (const k of ks) delete out[k]; return out; };
@@ -28,8 +30,8 @@ const through = (p, id, bus) => { const own = new Set(p.patterns.filter(q => q.t
 /** an instrument by itself: with everything another song needs to play it as this one does */
 export function pieceOf(p, id) {
   const x = M.index(p), t = x.tracks.get(id); if (!t || t.kind === 'audio') return null; const g = p.groups?.find(g => g.id === t.group), by = t.duck && x.tracks.get(t.duck.by), seen = new Set(), loops = [], notes = [], out = wayOut(t, (x.lanes.get(id) || []).filter(c => !c.mute));
-  for (const c of p.clips) { const q = x.pats.get(c.p); if (q?.track !== id || c.mute || seen.has(q.id) || !q.notes.length) continue; seen.add(q.id); notes.push(...q.notes); if (loops.length < LOOPS && q.notes.length < 1500) loops.push({ name: q.name, len: q.len, notes: q.notes.map(n => without(n, 'w', ...(JSON.stringify(c.bus || [-1]) === out.key ? [] : ['b']))) }); }
-  const track = without(t, 'mute', 'solo', 'group', 'lines', 'duck'); track.fx = out.fx; if (g?.vol !== undefined && g.vol !== 1) track.vol = r5((t.vol ?? 1) * g.vol);
+  for (const c of p.clips) { const q = x.pats.get(c.p); if (q?.track !== id || c.mute || seen.has(q.id) || !q.notes.length) continue; seen.add(q.id); notes.push(...q.notes); if (loops.length < LOOPS && q.notes.length < 1500) loops.push({ name: q.name, len: q.len, notes: q.notes.map(n => ({ ...n, ...(c.tr ? { n: n.n + c.tr } : {}) })).map(n => without(n, 'w', ...(JSON.stringify(c.bus || [-1]) === out.key ? [] : ['b']))) }); }
+  const track = without(t, 'mute', 'solo', 'group', 'lines', 'duck'); track.fx = out.fx; if (t.kind === 'drums') track.voices = t.voices.map(v => { const set = rowSettings(t, v.row ?? 0); return set.mute ? dressed(v, { mute: false }) : v; }); if (g?.vol !== undefined && g.vol !== 1) track.vol = r5((t.vol ?? 1) * g.vol);
   return { v: 1, week: p.week, song: p.title, bpm: p.bpm, key: p.key, bar: p.bar, track, main: mainOf(t, notes), loops, ...(out.bus ? { bus: out.bus } : {}), ...(by ? { duck: { ...without(t.duck, 'by', 'also'), role: by.role, ...(t.duck.row !== undefined ? { kind: kindAt(by, t.duck.row) } : {}) } } : {}), ...needsOf(p, t) };
 }
 export const kindOf = piece => piece.track.kind === 'drums' ? piece.track.rows.length > 1 ? 'kit' : kindAt(piece.track, 0) : kindAt(piece.track);
@@ -48,7 +50,7 @@ export function bring(p, piece, name) { const [q, id] = M.addTrack(carried(p, pi
 /** the notes that are there stay and get this sound, its effects and its settings */
 export function wear(p, id, piece) {
   const t = M.index(p).tracks.get(id), voices = voicesIn(p, piece), strength = v => Math.sqrt(v.layers.reduce((n, la) => n + la.amp ** 2, 0)) || 1, usual = strength(t.voices[mainOf(t, played(p, t))]), one = voices[piece.main];
-  const q = through(settings(p, id, piece), id, piece.bus); return M.setTrack(carried(q, piece), id, { voices: t.voices.map(v => { const g = Math.min(Math.max(strength(v) / usual, 0.05), 4); return Math.abs(g - 1) < 0.01 ? one : { ...one, layers: one.layers.map(la => ({ ...la, amp: r5(la.amp * g) })) }; }), sound: piece.track.sound, long: piece.track.long, fx: piece.track.fx });
+  const q = through(settings(p, id, piece), id, piece.bus); return M.setTrack(carried(q, piece), id, { voices: t.voices.map(v => { const g = Math.min(Math.max(strength(v) / usual, 0.05), 4), from = v.layers.find(la => la.c?.some(c => c.a.dn !== undefined)), steps = from?.c.filter(c => c.a.dn !== undefined).map(c => ({ dt: c.dt, a: Object.fromEntries(Object.entries(c.a).filter(([k]) => k === 'dn' || k === 'note_slide')) })), slides = la => steps && isPitched(la) ? { c: steps, a: { ...la.a, ...(from.a.note_slide ? { note_slide: from.a.note_slide } : {}) } } : {}; return Math.abs(g - 1) < 0.01 && !steps ? one : { ...one, layers: one.layers.map(la => ({ ...la, ...slides(la), amp: r5(la.amp * g) })) }; }), sound: piece.track.sound, long: piece.track.long, fx: piece.track.fx });
 }
 /** another kit under the beat that is there: each hit goes to the drum of the same kind; a drum the new kit does not have stays as it was */
 export function wearKit(p, id, piece) {
@@ -56,12 +58,14 @@ export function wearKit(p, id, piece) {
   const names = r => r.toLowerCase().trim(), kinds = from.rows.map((_, i) => kindAt(from, i)); t.rows.forEach((r, i) => { let k = from.rows.findIndex((n, j) => !taken.has(j) && names(n) === names(r) && kinds[j] === kindAt(t, i)); if (k < 0) k = kinds.findIndex((n, j) => !taken.has(j) && n === kindAt(t, i)); if (k >= 0) { taken.add(k); to.set(i, k); } });
   t.rows.forEach((r, i) => { if (to.has(i) || !used.has(i)) return; let name = r; for (let k = 2; rows.includes(name); k++) name = `${r} ${k}`; to.set(i, rows.length); if (t.sounds?.[i]) sounds[rows.length] = t.sounds[i]; rows.push(name); });
   const voiceOf = new Map(), mainRow = i => Math.max(from.voices.findIndex(v => (v.row ?? 0) === i), 0), usual = t.rows.map((_, i) => strength(t.voices[mainOf(t, played(p, t, i), i)])); t.voices.forEach((v, i) => { const k = to.get(v.row ?? 0); if (k === undefined) return; if (k >= from.rows.length) { voiceOf.set(i, [voices.push({ ...v, row: k }) - 1, 1]); return; } voiceOf.set(i, [mainRow(k), Math.min(Math.max(strength(v) / usual[v.row ?? 0], 0.05), 4)]); });
+  for (const [i, k] of to) { if (k >= from.rows.length) continue; const now = rowSettings(t, i), own = rowSettings({ ...from, voices }, k); if (now.vol === 1 && !now.pan && !now.mute) continue; const set = { ...own, ...now, vol: r5(own.vol * now.vol), pan: now.pan || own.pan }; voices.forEach((v, y) => { if ((v.row ?? 0) === k) voices[y] = dressed(v, set); }); }
   const q = through(settings(p, id, piece), id, piece.bus), out = M.setTrack(carried(q, piece), id, { rows, sounds, voices, long: from.long, fx: from.fx });
   return { ...out, patterns: out.patterns.map(k => k.track !== id ? k : { ...k, notes: k.notes.filter(n => voiceOf.has(n.x || 0)).map(n => { const [y, g] = voiceOf.get(n.x || 0), v = (n.v ?? 1) * g, m = without(n, 'x', 'v'); return { ...m, ...(y ? { x: y } : {}), ...(Math.abs(v - 1) > 0.004 ? { v: r5(v) } : {}) }; }) }) };
 }
 
 const LOW = new Set(['808', 'sub', 'bass']);
-export const inKey = (piece, key, notes = piece.loops[0]?.notes || []) => { if (piece.track.kind === 'drums' || !key || key === piece.key) return notes; const to = rekey(piece.key, key), low = piece.track.role === 'bass' || LOW.has(kindOf(piece)); return notes.map(n => ({ ...n, n: to(n.n, low) })); };
+/** tr: by how much the instrument that will play them is moved itself; what counts is what was heard */
+export const inKey = (piece, key, notes = piece.loops[0]?.notes || [], tr = piece.track.tr || 0) => { const own = piece.track.tr || 0; if (piece.track.kind === 'drums' || ((!key || key === piece.key) && own === tr)) return notes; const to = key && key !== piece.key ? rekey(piece.key, key) : n => n, low = piece.track.role === 'bass' || LOW.has(kindOf(piece)); return notes.map(n => ({ ...n, n: to(n.n + own, low) - tr })); };
 /** its own part, round and round, in the key of this song */
 export function ownPart(p, piece, len) { const l = piece.loops[0]; if (!l) return null; const out = [], notes = inKey(piece, p.key, l.notes); for (let t = 0; t < len - 1e-3; t += l.len) for (const n of notes) if (t + n.t < len - 1e-3) out.push({ ...without(n, 'i'), t: M.round(t + n.t), l: M.round(Math.min(n.l, len - t - n.t)) }); return out.map((n, i) => ({ ...n, i })); }
 
@@ -82,10 +86,10 @@ function hitsOn(p, id, piece, notes) {
   } return [q, notes.map(n => { const x = at.get(n.x || 0), m = without(n, 'x'); return x ? { ...m, x } : m; })];
 }
 /** notes from another song's instrument, for this one */
-export function notesFor(p, id, piece, notes) { const t = M.index(p).tracks.get(id); if (t.kind === 'drums') return hitsOn(p, id, piece, notes); const x = mainOf(t, played(p, t)); return [p, inKey(piece, p.key, notes).map(n => { const m = without(n, 'x'); return x ? { ...m, x } : m; })]; }
+export function notesFor(p, id, piece, notes) { const t = M.index(p).tracks.get(id); if (t.kind === 'drums') return hitsOn(p, id, piece, notes); const x = mainOf(t, played(p, t)); return [p, inKey(piece, p.key, notes, t.tr || 0).map(n => { const m = without(n, 'x'); return x ? { ...m, x } : m; })]; }
 /** Returns [project, ids of the blocks, names of the instruments that came along] */
 export function unpackIn(p, parcel, at) {
-  let q = p; const home = new Map(), made = new Map(), ids = [], came = []; for (const k in parcel.tracks) { const piece = parcel.tracks[k], there = counterpart(q, piece); if (there && there.kind !== 'audio') { home.set(k, [there.id, false]); continue; } let id; if (piece.track.kind === 'audio') [q, id] = M.addTrack(carried(q, piece), without(piece.track, 'id')); else [q, id] = bring(q, piece); home.set(k, [id, true]); came.push(M.index(q).tracks.get(id).name); }
+  let q = p; const home = new Map(), made = new Map(), ids = [], came = []; for (const k in parcel.tracks) { const piece = parcel.tracks[k], there = counterpart(q, piece); const same = piece.track.kind === 'audio' && q.tracks.find(t => t.kind === 'audio' && JSON.stringify(t.voices) === JSON.stringify(piece.track.voices)); if (same) { home.set(k, [same.id, false]); continue; } if (there && there.kind !== 'audio') { home.set(k, [there.id, false]); continue; } let id; if (piece.track.kind === 'audio') [q, id] = M.addTrack(carried(q, piece), without(piece.track, 'id')); else [q, id] = bring(q, piece); home.set(k, [id, true]); came.push(M.index(q).tracks.get(id).name); }
   const k = p.bpm / parcel.bpm; for (const [pid, l] of Object.entries(parcel.loops)) { const [id, own] = home.get(l.track), piece = parcel.tracks[l.track], audio = piece.track.kind === 'audio'; let notes = l.notes, len = l.len; if (audio) { len = r5(len * k); notes = notes.map(n => ({ ...n, l: r5(n.l * k), t: r5(n.t * k) })); } else if (own) notes = inKey(piece, p.key, notes); else [q, notes] = notesFor(q, id, piece, notes); let pat; [q, pat] = M.addPattern(q, id, len, l.name); q = M.setNotes(q, pat, notes.map((n, i) => ({ ...n, i }))); made.set(pid, [pat, audio]); }
   for (const c of parcel.clips) { const [pat, audio] = made.get(c.p), { p: _, t, ...more } = c; if (audio) for (const f of ['len', 'off', 'fi', 'fo', 'fa', 'fz', 'w']) if (more[f]) more[f] = r5(more[f] * k); let id; const piece = parcel.tracks[parcel.loops[c.p].track]; [q, id] = M.addClip(q, pat, at + t, { ...more, ...(home.get(parcel.loops[c.p].track)[1] && piece.bus ? { bus: piece.bus } : {}) }); ids.push(id); } return [M.reaching(q), ids, came];
 }

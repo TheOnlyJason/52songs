@@ -58,7 +58,7 @@ export class Songs {
   }
   async like({ week, title }) {
     const from = week === this.app.state.week ? this.app.project : await this.store.load(week); if (!from) return say('This song could not be loaded. Is the connection working?'); const made = beat => likeSong(from, { week: id, title: name, beat }), id = newId(), name = this.free(`Like ${title}`.slice(0, 56)), drums = made(true).clips.length > 0; await this.start(made(false));
-    say(`${name}: the same instruments, still without notes`, drums && { label: 'Put its beat in', run: () => this.app.state.week === id && this.app.edit(`beat of ${title}`, p => { const b = made(true); return p.patterns.length ? p : { ...p, patterns: b.patterns, clips: b.clips }; }) }, 12000);
+    say(`${name}: the same instruments, still without notes`, drums && { label: 'Put its beat in', run: () => this.app.state.week === id && this.app.edit(`beat of ${title}`, p => { const b = made(true); return p.patterns.length || b.patterns.some(q => !p.tracks.some(t => t.id === q.track)) ? p : { ...p, patterns: b.patterns, clips: b.clips }; }) }, 12000);
   }
   async copy() { const p = this.app.project, title = this.free(`${p.title.replace(/ \(copy\)( \d+)?$/, '').slice(0, 48).trim()} (copy)`), week = newId(); await this.start({ ...M.pack(p), week, src: week, title }); say(`This is ${title}. The song before is in the menu.`); }
   async remove() {

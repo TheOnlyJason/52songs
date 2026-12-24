@@ -7,6 +7,10 @@ import { build } from '../../src/rack/styles.js';
 import { addEffect, effectNamed, setSend, setStrip } from '../../src/mixer/effects.js';
 import * as S from '../../src/sounds/index.js';
 import * as B from '../../src/sounds/bag.js';
+import { find } from '../../src/sounds/find.js';
+import { keepSongs } from '../../src/sounds/library.js';
+import { asSound } from '../../src/sounds/shelf.js';
+import { rowSettings, setRow } from '../../src/rack/steps.js';
 import { setKnob } from '../../src/sounds/shape.js';
 
 const file = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url))); S.load(file('../../src/sounds/library.json'));
@@ -38,3 +42,19 @@ test('a song like another one: its instruments, mixer, tempo and key, empty or w
   for (const p of [...weeks, made]) for (const beat of [false, true]) { const q = ok(B.likeSong(p, { week: 'olike001', title: 'Like it', beat })); assert.equal(q.bpm, p.bpm); assert.equal(q.key, p.key); assert.deepEqual(q.tracks.map(t => [t.name, t.voices.length, t.strip, t.rack, t.send]), p.tracks.filter(t => t.kind !== 'audio').map(t => [t.name, t.voices.length, t.strip, t.rack, t.send])); assert.equal(q.clips.length > 0, beat); }
 });
 test('the original song is not touched', () => { const before = JSON.stringify(made); B.pieceOf(made, lead); B.parcel(made, made.clips); B.likeSong(made, { week: 'olike001', title: 'x', beat: true }); assert.equal(JSON.stringify(made), before); });
+
+const sounding = (p, id) => compile(p).notes.filter(n => n.track === id).map(n => n.layers[0].a.note ?? n.n);
+test('what counts is what was heard: instruments and blocks that were moved', () => {
+  const up = M.setTrack(made, lead, { tr: 5 }), base = { ...house, key: made.key }, first = (p, id) => M.index(p).lanes.get(id)[0], paste = (a, b) => { const [q, ids] = B.unpackIn({ ...b, clips: [] }, B.parcel(a, [first(a, lead)]), 0), c = M.index(q).clips.get(ids[0]); return sounding(q, M.index(q).pats.get(c.p).track); }, heard = (p, id) => sounding({ ...p, clips: [{ ...first(p, id), t: 0 }] }, id);
+  assert.deepEqual(paste(up, base), heard(up, lead)); const there = base.tracks.find(t => t.role === 'lead').id; assert.deepEqual(paste(made, M.setTrack(base, there, { tr: -7 })), heard(made, lead));
+  const high = { ...made, clips: made.clips.map(c => ({ ...c, tr: 12 })) }, a = B.pieceOf(high, lead).loops[0].notes, b = B.pieceOf(made, lead).loops[0].notes; assert.deepEqual(a.map(n => n.n - 12), b.map(n => n.n));
+});
+test('slides stay when an instrument of another song takes over', () => { const low = trap.tracks.find(t => t.role === 'bass').id, glides = p => track(p, low).voices.filter(v => v.layers.some(la => la.c?.some(c => c.a.dn !== undefined))).length; assert.ok(glides(trap)); assert.equal(glides(B.wear(trap, low, B.pieceOf(house, house.tracks.find(t => t.role === 'bass').id))), glides(trap)); });
+test('a drum that is muted or turned down stays so under another kit; a kit does not arrive with muted drums', () => {
+  const at = house.tracks.find(t => t.kind === 'drums'), k = r => at.rows.findIndex(n => r.test(n)), hat = k(/open/i), clap = k(/clap/i); let p = setRow(house, at.id, hat, { mute: true }); p = setRow(p, at.id, clap, { vol: 0.3 }); const q = B.wearKit(p, at.id, B.pieceOf(trap, kit)), t = track(ok(q), at.id), row = re => t.rows.findIndex(n => re.test(n)); assert.ok(rowSettings(t, row(/open/i)).mute); assert.equal(rowSettings(t, row(/clap/i)).vol, 0.3);
+  const quiet = B.pieceOf(setRow(trap, kit, 0, { mute: true }), kit); assert.ok(!quiet.track.voices.some(v => v.mute));
+});
+test('a recording pasted twice stays on one row', () => { const [a] = M.addAudio(M.emptySong({ bpm: 100 }), { src: 'own:abc123', dur: 2, name: 'My voice' }), box = B.parcel(a, a.clips); let [q] = B.unpackIn(house, box, 0); [q] = B.unpackIn(q, box, 8); ok(q); assert.equal(q.tracks.filter(t => t.kind === 'audio').length, 1); });
+test('songs are found by any name', () => {
+  for (const song of ['My song', 'Other one', 'No return', 'More like this', 'Été', 'Песня', 'Waiting for you', 'Night Ride', '24/7']) { const id = 'song-x-lead'; keepSongs([asSound(id, { ...B.pieceOf(made, lead), song })]); for (const w of [song, song.toLowerCase(), `Melody ${song}`]) assert.equal(find(w, { project: house })[0]?.sound.id, id, w); } assert.notEqual(find('my', { project: house })[0]?.sound.id, 'song-x-lead'); keepSongs([]);
+});
