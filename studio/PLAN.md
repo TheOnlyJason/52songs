@@ -401,7 +401,9 @@ On the page since 12:18: The Year ("My 52 songs"); hum, then sixteen styles; the
 
 On the page since 16:52: whole songs that go on (a second verse with a line of its own, bridges in three ways, a last hook that climbs, an ending with a gesture), one named loop per stretch; the page grows with a large screen; a search for sounds that takes whole sentences; better tunes, and one by Claude beside them; time that is right again half a second after dropped sound; memory given back, in Safari's engine, too.
 
-Next: a song that breathes (pickups, a held breath before the hook, a band that answers); no note too high for a singer; a shorter wait for the engine on a first visit; real voices through Hum it, tuning and Make it a record; the fifteen wishes once more; five fresh people in five chairs (`studio/drafts/fourth`).
+On the page since 19:55: the new sound (B); a link that gives one song and nothing else, with rules of the database that keep visitors out of everything but `shared/` (tried on the real page with test notes); no more knobs of the whole band turned by the page itself; who made a tune stays with it; every drum as a file of its own; Ctrl+B and pasting as in FL; the 25 faults that fresh readers found in the day's code (most of them); real voices through tuning and "Make it a record".
+
+Next: the program on a Mac, from the click on "Install" to the first sound of one's own; a song that breathes; a take that stays on the beat when the computer stutters; "As I sang it" and "In tune" as equal buttons; words that no tune deletes, and a door for people who come with words; the song in sight after Build; a shorter wait for the engine.
 
 
 | being built | session |
