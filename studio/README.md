@@ -82,8 +82,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   `m` says what a longer or shorter note changes: `s` the sustain, `r` the release, `x` nothing. In a note that is too short for its
   sound the release gives way first, then an attack longer than 0.1 beat, so that the note still ends where it is drawn. A reversed
   sample (`rate` below 0) that is the first layer leads to a beat: at a slower tempo it starts later and ends on the same beat.
-- **note** `{t, n, l, v?, x?, b?, w?, s?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
-  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
+- **note** `{t, n, l, v?, x?, b?, w?, s?, p?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
+  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`), side (-1 left to 1 right, on top of the side of its sound; `sided()` in `model.js` writes such notes as sounds of their own, for what knows no sides of notes); `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
 - **clip**: `off` = where in the loop it starts; longer than its loop = the loop repeats; `g` level, `tr` semitones;
   `bus: [effect unit for each slot, -1 = dry]`. Written by the page only: `w` = beats that had passed since its timed effect began, so that a
@@ -126,7 +126,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
 | `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
-| `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ jam/` | one folder per tool (`studio/PLAN.md`) |
+| `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ jam/ clip/` | one folder per tool (`studio/PLAN.md`) |
 | `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`) |
 
 **Speed.** What is to be seen first comes first: `index.html` with `style.css`, then `main.js`, its modules and the song; when the song is on the screen the
@@ -214,4 +214,4 @@ another song opens and comes back with its own.
 
 The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0), recorded instruments cut out of
 the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
-lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
+lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT), for Clip mediabunny and its AAC encoder (MPL-2.0, FFmpeg's encoder inside LGPL-2.1); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.

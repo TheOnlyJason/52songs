@@ -2,6 +2,7 @@ import { index } from '../model.js';
 import { STOPS } from '../engine.js';
 import { apply } from '../ops.js';
 import { overlap } from './chart.js';
+import { Away } from './away.js';
 import { Final } from './final.js';
 import { against, byHand, inFull, spoken } from './say.js';
 
@@ -11,10 +12,10 @@ const count = n => n === 1 ? 'One thing to look at' : `${n} things to look at`;
 
 export class Doctor {
   constructor(app) {
-    this.app = app; this.state = 'new'; this.result = null; this.known = new WeakMap(); this.alone = null; this.open = new Set(); this.final = new Final(this); this.hand = new Map(); this.fine = new Map();
+    this.app = app; this.state = 'new'; this.result = null; this.known = new WeakMap(); this.alone = null; this.open = new Set(); this.final = new Final(this); this.away = new Away(this); this.hand = new Map(); this.fine = new Map();
     app.model.on(c => { if (c.kind === 'load') this.forget(); }); app.on(what => { if (what.has('project')) this.follow(); }); app.player.on(what => { if (what === 'stop') this.together(); }); let was = null; app.takes?.on(() => { const t = app.takes.open; if (was?.tool === 'doctor' && !t) this.restore(); was = t; });
   }
-  forget() { this.stop(); this.glance = null; this.final.trouble = this.trouble = null; this.result?.close?.(); this.result = null; this.known = new WeakMap(); this.open.clear(); this.fine.clear(); this.state = 'new'; this.alone = null; this.draw(); }
+  forget() { this.stop(); this.away.forget(); this.glance = null; this.final.trouble = this.trouble = null; this.result?.close?.(); this.result = null; this.known = new WeakMap(); this.open.clear(); this.fine.clear(); this.state = 'new'; this.alone = null; this.draw(); }
   stop() { this.halt?.abort(); this.halt = null; }
   // Keyed by the project itself: Undo and Redo bring back the same object, so the cards follow them.
   get now() { return this.known.get(this.app.project) || null; }
@@ -22,17 +23,18 @@ export class Doctor {
   get steps() { return (this.now || this.last)?.steps || []; }
   follow() {
     this.together();   // closing a take says 'project' without a change of the song: then the player still has the reduced one
+    this.away.follow();
     if (this.state !== 'final' && this.final.trouble) { this.final.trouble = null; if (this.state !== 'busy') this.draw(); } this.final.level(); const n = this.now, seen = `${Boolean(n)} ${this.app.readOnly} ${JSON.stringify(this.final.mark)} ${JSON.stringify(this.app.project.mix)}`; if (!this.result) { if (seen !== this.seen && this.state === 'new') { this.seen = seen; this.draw(); } return; } if (n === this.shown && seen === this.seen) return; if (n) this.last = n; this.shown = n; this.seen = seen; if (this.state !== 'busy' && this.state !== 'final') this.draw();
   }
   busy(text, at) { this.text = text; this.at = at; const p = this.host?.querySelector('progress'), t = this.host?.querySelector('.now'); if (!p || !t) return; if (t.textContent !== text) t.textContent = text; if (at === undefined) p.removeAttribute('value'); else p.value = at; }
 
   async listen() {
-    const { app } = this; this.together(); this.stop(); this.result?.close?.(); this.last = this.shown = null; this.hand = byHand(this.app.model); const halt = this.halt = new AbortController(), p = app.project; Object.assign(this, { state: 'busy', result: null, trouble: null, surveyed: false, glance: null, text: 'Getting ready', at: 0 }); this.open.clear(); this.draw(true);
+    const { app } = this; this.together(); this.stop(); this.away.forget(); this.result?.close?.(); this.last = this.shown = null; this.hand = byHand(this.app.model); const halt = this.halt = new AbortController(), p = app.project; Object.assign(this, { state: 'busy', result: null, trouble: null, surveyed: false, glance: null, text: 'Getting ready', at: 0 }); this.open.clear(); this.draw(true);
     const mine = () => this.halt === halt;
     try {
       const { check } = await import('./checkup.js'); if (!mine()) return; const r = await check(p, { notes: app.brain?.notes || [], signal: halt.signal, on: (what, d) => {
         if (!mine()) return; if (what === 'listen') this.busy(`Listening to ${d.name.replace(/\s*\([^)]*\)/g, '')}, every instrument by itself`, d.at * 0.9); if (what === 'glance' && this.state === 'busy') { this.glance = d; this.draw(); if (d.found.length) this.announce(`Already heard: ${d.found.map(x => x.title).join('. ')}`); } if (what === 'found') { this.glance = null; this.result = d; this.last = this.shown = { steps: [] }; this.known = new WeakMap([[d.project, this.last]]); this.tell(d); if (d.found.length) this.open.add(d.found[0].id); this.state = 'fixing'; this.rest = ''; this.draw(); } if (what === 'fix') this.draw(); if (what === 'sections') this.more(d.at); if (what === 'more') { this.surveyed = true; this.draw(); }
-      } }); if (!mine()) return r.close(); this.result = r; this.state = 'done'; this.halt = null; this.tell(r); this.draw(); app.say(`The mix is checked. ${r.found.length ? count(r.found.length) : this.high ? HIGH : 'No faults found'}.`);
+      } }); if (!mine()) return r.close(); this.result = r; this.state = 'done'; this.halt = null; this.tell(r); this.draw(); app.say(`The mix is checked. ${r.found.length ? count(r.found.length) : this.high ? HIGH : 'No faults found'}.`); if (!this.away.run) this.away.look();
     } catch (e) { if (!mine()) return; this.halt = null; this.result = null; this.state = 'new'; if (e.name !== 'AbortError') this.trouble = this.excuse(e, 'The check-up broke off. Try it again; if that does not help, load the page again.'); this.draw(true); }
   }
   excuse(e, other) { if (SAY[e.message]) return SAY[e.message]; if (e.name === 'NotSupportedError') return NOT_HERE; console.warn(`doctor: ${e.stack || e}`); return other; }
@@ -49,7 +51,7 @@ export class Doctor {
   }
   build(steps) { let p = this.result.project; for (const s of steps) { const r = apply(p, s.ops); if (r.failed.length) return null; p = r.project; } return p; }
   // the change opens a bar elsewhere, which draws the page anew and would take the focus along
-  hold(mine, id) { const { host } = this; if (mine && !host.contains(document.activeElement)) ([...host.querySelectorAll('.card')].find(c => c.dataset.card === id) || host).focus({ preventScroll: true }); }
+  hold(mine, id) { const { host } = this; if (mine && !host.contains(document.activeElement)) ([...host.querySelectorAll('.card, .away')].find(c => c.dataset.card === id) || host).focus({ preventScroll: true }); }
   use(x) { const mine = this.host?.contains(document.activeElement); if (!this.now) return this.app.say('The song has changed since this check. Check it again first.'); if (this.put(inFull(x.fix.title), [...this.steps, { id: x.id, title: x.fix.title, ops: x.fix.ops }], x.title)) this.hear(x); this.hold(mine, x.id); }
   back(k) {
     const { app, steps } = this, s = steps[k], rest = steps.filter(q => q !== s), mine = this.host.contains(document.activeElement); if (!this.now) return app.say('The song has changed since then. Undo takes back the last steps.');
@@ -80,14 +82,14 @@ export class Doctor {
   // Screen readers only announce changes in an element that stays, and the rest of the panel is drawn anew.
   announce(text) { if (this.live) this.live.textContent = text; }
   draw(top) {
-    const { host } = this; if (!host) return; const { state } = this, y = host.scrollTop, on = document.activeElement?.closest?.('[data-k]'), key = on && host.contains(on) ? on.dataset.k : null, card = on?.closest?.('.card')?.dataset.card, place = c => [...host.querySelectorAll('.card')].find(e => e.dataset.card === c), was = card && place(card)?.getBoundingClientRect().top, out = []; if (state === 'new') out.push(...this.hello()); else if (state === 'busy') out.push(this.wait('Stop'), ...this.early());
+    const { host } = this; if (!host) return; const { state } = this, y = host.scrollTop, on = document.activeElement?.closest?.('[data-k], .card, .away'), mine = on && on !== host && host.contains(on), key = mine ? on.dataset.k : null, card = mine && on?.closest?.('.card, .away')?.dataset.card, place = c => [...host.querySelectorAll('.card, .away')].find(e => e.dataset.card === c), was = card && place(card)?.getBoundingClientRect().top, out = []; if (state === 'new') out.push(...this.hello()); else if (state === 'busy') out.push(this.wait('Stop'), ...this.early());
     else if (state === 'final' && !this.result) out.push(this.wait('Stop'));
     else { if (state === 'mending' || state === 'final') out.push(this.wait('Stop')); out.push(...this.report()); } if (this.live.parentNode !== host) host.replaceChildren(this.live); for (const e of [...host.children]) if (e !== this.live) e.remove(); host.append(...out); host.scrollTop = top ? 0 : y; const now = card && place(card); if (now && !top) host.scrollTop += now.getBoundingClientRect().top - was;
-    if (key) { const again = host.querySelector(`[data-k="${CSS.escape(key)}"]`); (again && !again.disabled ? again : now || host.querySelector('[data-k=go]') || host).focus({ preventScroll: true }); } this.marks();
+    if (mine) { const again = key && host.querySelector(`[data-k="${CSS.escape(key)}"]`); (again && !again.disabled ? again : now || host.querySelector('[data-k=go]') || host).focus({ preventScroll: true }); } this.marks();
   }
   hello() {
-    const f = this.final.card({ el, button }), out = [...(f && this.final.comparing ? [f] : []), el('p', '', 'Listens to the hook and a verse, every instrument by itself, then to all sections, and says what gets in the way and how to fix it.')]; if (this.trouble) out.push(el('p', 'warn', this.trouble)); if (!STOPS) { if (!this.trouble) out.push(el('p', 'warn', NOT_HERE)); return out; }
-    const b = button('Check the mix', () => this.listen(), 'main'); b.dataset.k = 'go'; out.push(el('p', 'row', b), el('p', 'dim', 'The first results come after about three seconds, the fixes some ten seconds later. Nothing in the song changes until you say so.')); if (f && !this.final.comparing) out.push(f); return out;
+    const f = this.final.card({ el, button }), out = [...(f && this.final.comparing ? [f] : []), el('p', '', 'Listens to the hook and a verse, every instrument by itself, then to all sections, and says what gets in the way and how to fix it.')]; if (this.trouble) out.push(el('p', 'warn', this.trouble)); if (!STOPS) { if (!this.trouble) out.push(el('p', 'warn', NOT_HERE)); out.push(this.away.card({ el, button })); return out; }
+    const b = button('Check the mix', () => this.listen(), 'main'); b.dataset.k = 'go'; out.push(el('p', 'row', b), el('p', 'dim', 'The first results come after about three seconds, the fixes some ten seconds later. Nothing in the song changes until you say so.')); if (f && !this.final.comparing) out.push(f); out.push(this.away.card({ el, button })); return out;
   }
   early() {
     const g = this.glance; if (!g) return []; const measured = `Measured in the first ${g.bars[1] - g.bars[0] + 1} bars of ${g.name.replace(/\s*\([^)]*\)/g, '')}. More to come.`;
@@ -103,7 +105,7 @@ export class Doctor {
     const row = el('p', 'row'), fixable = open.filter(x => this.fix(x) && !this.asks(x)).length; if (fixing) out.push(el('p', 'dim now', this.rest || 'Trying out fixes and measuring them')); if (fixable > 1 && !this.steps.length && this.now && !busy && !this.app.readOnly) { const b = button('Fix everything', () => this.everything(), 'main'); b.dataset.k = 'all'; row.append(b); } if (!busy) { const b = button('Check again', () => this.listen()); b.dataset.k = 'go'; row.append(b); } if (row.childNodes.length) out.push(row);
     const stale = el('p', 'warn stale', 'The song has changed since this check.'); stale.hidden = Boolean(this.now); out.push(stale);
     if (this.steps.length && this.now) out.push(el('div', 'applied', el('p', 'dim', after ? 'In the song now, measured together:' : 'In the song now. Check again to measure them together:'), el('ul', '', ...this.steps.map((s, k) => { const b = button('Take back', () => this.back(k)); b.dataset.k = `back ${s.id} ${k}`; b.setAttribute('aria-label', `Take back: ${s.title}`); b.disabled = this.state === 'mending' || this.app.readOnly; return el('li', '', this.told(s.title), b); }))));
-    const cards = found.filter(x => !this.agreed(x)).map(x => this.card(x)), rest = f && !first ? [f] : []; out.push(...(open.length ? [...cards, ...rest] : [...rest, ...cards])); out.push(this.numbers()); return out;
+    const cards = found.filter(x => !this.agreed(x)).map(x => this.card(x)), rest = f && !first ? [f] : []; out.push(...(open.length ? [...cards, ...rest] : [...rest, ...cards])); out.push(this.away.card({ el, button }), this.numbers()); return out;
   }
   told(title) { const { text, size } = spoken(title); return el('span', '', text, size ? el('small', 'dim', ` ${size}`) : null); }
   card(x) {

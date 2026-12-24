@@ -4,7 +4,7 @@ import { blobs } from '../blobs.js';
 import { cut } from '../sounds/mine.js';
 import { FONT, box } from '../view.js';
 import { menu } from '../ui.js';
-import { levelled, look, roleOf, store } from '../record/files.js';
+import { SOUNDS, levelled, look, roleOf, store } from '../record/files.js';
 import { channelsOf, decode, waveform } from '../record/waves.js';
 import { isCompound } from '../theory.js';
 import { DRUM, drumsFor, readMidi, soundFor } from './midi.js';
@@ -52,6 +52,10 @@ class Loops {
 
   async use(about) {
     const { app } = this, at = Math.max(Math.floor((app.spot ?? 0) / app.project.bar + 1e-6) * app.project.bar, 0); try { const { channels, rate } = await this.read(about.src); return await this.drop({ src: about.src, dur: about.seconds, channels: channels.length, name: about.title || about.name.replace(/\.\w{2,4}$/, ''), wave: waveform(channels, rate) }, { t: at }) || app.record.place([{ src: about.src, dur: about.seconds, channels: channels.length, name: about.title || about.name, wave: waveform(channels, rate) }], { t: at }); } catch (e) { if (e.message !== 'missing') console.error(e); app.say('This sound is not on this device'); return null; }
+  }
+  // The files are asked for first: after the song has been made, browsers would no longer take it for the person's click
+  begin() {
+    const { app } = this, f = Object.assign(document.createElement('input'), { type: 'file', accept: SOUNDS, hidden: true }); document.body.append(f); f.oncancel = () => f.remove(); f.onchange = async () => { const files = [...f.files]; f.remove(); if (!files.length) return; await app.songs.make({ style: 'empty', bpm: 100, key: 'C major', title: files[0].name.replace(/\.\w{2,5}$/, '').slice(0, 60) || 'My song' }); app.takeFiles(files, { t: 0 }); }; f.click();
   }
   async midi(file, at) {
     const { app } = this, title = file.name.replace(/\.midi?$/i, ''); let song; try { song = readMidi(await file.arrayBuffer()); } catch { return app.say(`"${file.name}" could not be read as a MIDI file`, null, 9000); } if (!song.parts.length) return app.say(`There are no notes in "${file.name}"`, null, 9000); await app.sounds.ready;

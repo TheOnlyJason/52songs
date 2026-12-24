@@ -16,3 +16,6 @@ export function measure(channels, rate) {
   const blocks = []; for (let k = 0; k + 4 <= n; k++) blocks.push((tenth[k] + tenth[k + 1] + tenth[k + 2] + tenth[k + 3]) / 4);
   const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0, loud = blocks.filter(p => dB(p) - 0.691 > -70), gate = mean(loud) / 10, rest = loud.filter(p => p > gate); return { lufs: rest.length ? dB(mean(rest)) - 0.691 : -Infinity, peak: 20 * Math.log10(Math.max(peak, 1e-7)) };
 }
+
+/** A file holds nothing above 0 dB and would cut it off: a sound that goes over is turned down as a whole. One that fits is left as it is, bit for bit */
+export function fit(channels) { let top = 0; for (const x of channels) for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > top) top = v; } if (top > 1) for (const x of channels) for (let i = 0; i < x.length; i++) x[i] *= 0.98 / top; return top; }

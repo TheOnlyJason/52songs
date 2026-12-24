@@ -233,7 +233,7 @@ export class Playlist extends View {
   }
   sectionMenu(i) {
     const { app } = this, act = app.do.sections, pr = app.project, s = pr.sections[i], S = app.state, on = S.looping && S.loop && S.loop[0] === s.t && S.loop[1] === s.t + s.len, off = app.readOnly;
-    return [{ label: on ? 'Stop repeating it' : 'Hear only this section, over and over', run: () => act.loop(i) }, { label: 'Play from here', run: () => app.do.song.to(s.t, true) }, '-', { label: 'Add a copy right after it', off, run: () => act.repeat(i) }, { label: 'Move it earlier', off: off || i === 0, run: () => act.move(i, -1) }, { label: 'Move it later', off: off || i === pr.sections.length - 1, run: () => act.move(i, 1) }, { label: 'Remove it from the song', off: off || pr.sections.length < 2, run: () => act.remove(i) }, ...app.extra('section', i)];
+    return [{ label: on ? 'Stop repeating it' : 'Hear only this section, over and over', run: () => act.loop(i) }, { label: 'Play from here', run: () => app.do.song.to(s.t, true) }, app.sing?.item(i), '-', { label: 'Add a copy right after it', off, run: () => act.repeat(i) }, { label: 'Move it earlier', off: off || i === 0, run: () => act.move(i, -1) }, { label: 'Move it later', off: off || i === pr.sections.length - 1, run: () => act.move(i, 1) }, { label: 'Remove it from the song', off: off || pr.sections.length < 2, run: () => act.remove(i) }, ...app.extra('section', i)];
   }
   /** what can be put on an empty place of this instrument's row at beat t */
   laneMenu(track, t) {
