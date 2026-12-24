@@ -1,6 +1,9 @@
 import { STOPS } from '../engine.js';
+import { many } from '../doctor/examine.js';
+import { index } from '../model.js';
 import { gather } from './gather.js';
 import { joined, lean, withKick } from './pieces.js';
+import { low, the } from './repair.js';
 import { scope, stand } from './scope.js';
 import { bring } from '../arrive.js';
 
@@ -51,8 +54,9 @@ export async function audition(before, after, { wish = '', notes = [], repair = 
 }
 
 /** The repairs as a question, for when nothing may move by itself any more. */
-function question({ done, steps, where }, from) {
-  if (!done.length) return null; const all = done.map(d => d.title), one = done.length === 1; return { id: 'repairs', text: one ? `${done[0].for.split('; ')[0].replace(/[.\s]+$/, '')}. ${all[0]}?` : `The page would put ${done.length} small things right: ${all.join('; ')}. Do that?`, label: one ? all[0] : 'Put them right', project: steps.at(-1), from, done, bars: where.bars };
+export function question({ done, steps, where }, from) {
+  if (!done.length) return null; const one = done.length === 1, say = (done[0].say || done[0].for.split('; ')[0]).replace(/[.\s]+$/, ''), name = index(from).tracks.get(done[0].tracks?.[0])?.name, asks = done.map(d => d.ask), known = one && name && say.startsWith(name) && !from.tracks.some(t => t.name !== name && say.toLowerCase().includes(t.name.toLowerCase())) ? asks[0].replace(the(name), many(name) ? 'them' : 'it') : asks.map((t, i) => i ? low(t) : t).join(done.length > 2 ? ', ' : ' and ');
+  return { id: 'repairs', text: `${say}. ${known}?`, label: done.map(d => d.title).join('; '), project: steps.at(-1), from, done, bars: where.bars };
 }
 
 /** What Claude has to know of all this. off: repairs that were switched off; taken: whether the offer was pressed; late: the repairs were only offered. */

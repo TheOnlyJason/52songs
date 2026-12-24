@@ -3,13 +3,17 @@ import { sectionOf } from './fit.js';
 import { learn } from './sound.js';
 import { Sheet } from './sheet.js';
 import { change } from './change.js';
+import { outlive, waitingIn } from './settle.js';
+import { Notebook } from './begin.js';
 
 let table = null;
 /** the sounds of common words; without them the rules in sound.js do */
 export const ready = () => table ||= fetch(new URL('./table.txt', import.meta.url)).then(r => r.ok ? r.text() : Promise.reject(new Error('no table'))).then(t => { learn(t); return true; }).catch(() => { table = null; return false; });
 
 export class Words {
-  constructor(app) { this.app = app; this.sheet = null; }
+  constructor(app) { this.app = app; this.sheet = null; this.notebook = new Notebook(app); }
+  /** the window for words that somebody brings along. here: for the open song, else a new one is made around them */
+  have(o) { ready(); this.notebook.open(o); }
   ready() { return ready(); }
   /** the sung lines of a stretch (score.js, linesOf) */
   lines(from = 0, to = Infinity) { return this.app.project ? linesOf(this.app.project, from, to) : []; }
@@ -21,6 +25,10 @@ export class Words {
   async begin() { const { app } = this; app.shell.go('words'); if (!this.sheet) return; if (!this.sheet.drawn || this.sheet.stale) this.sheet.draw(); if (await Promise.race([this.sheet.asked_, new Promise(r => setTimeout(r, 1500, false))]) && this.sheet.singer) return this.sheet.whole.begin(); const i = app.project.sections.findIndex(s => s.hook); this.show({ section: Math.max(i, 0), write: true }); }
   /** the line that holds the title, or null */
   get title() { return this.lines().find(l => l.title) || null; }
+  /** what a change would do to the words that are sung (settle.js). A mistake here must not cost anybody the change itself */
+  outlive(before, after, o) { try { return outlive(before, after, o); } catch (e) { console.error(e); return null; } }
+  /** the lines of section i that have no tune at the moment */
+  waiting(i) { return waitingIn(this.app.project, i); }
   /** the word under a note of the open loop is changed in place, the note stays */
   word(block, note, spot) { return change(this.app, block, note, spot); }
 }

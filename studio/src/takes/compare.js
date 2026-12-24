@@ -23,7 +23,7 @@ export class Compare {
   }
   toggle(t = this.takes.open) { const same = this.on?.t === t; if (this.on) { this.stop(); this.app.player.stop(); } if (!same) this.start(t); }
   start(t = this.takes.open) {
-    const { app, takes } = this, v = app.player; if (!t || this.on) return; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
+    const { app, takes } = this, v = app.player; if (!t || this.on) return; if (takes.open) takes.open.pressed = true; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
     const song = k => t === takes.open && k === t.shown ? app.model.project : t.lines[k + 1].project, songs = t.songs || [song(-1), song(t.last)], spans = t.spans || stretch(...songs, near), on = this.on = { t, songs, spans, side: 0, gain: [1, 1], louder: 0, k: t.songs ? 0 : t.last, stop: new AbortController() }; app.views.song?.reveal(...spans[1]);
     v.round = at => this.round(at); v.loop = spans[0]; v.setEvened(1); v.update(songs[0]); v.play(spans[0][0]).catch(() => this.stop()); v.leave = () => this.stop(true); this.level(on); takes.tell(); app.announce(t.songs ? 'Both in turn, the one on the screen first' : 'Before and after in turn, Before first');
     v.wake().then(() => this.load(on, 1)).catch(() => this.failed(on));

@@ -117,9 +117,12 @@ export function sectionOf(p, l) { let best = 0, most = -1; p.sections.forEach((s
 export function twins(p, line, lines = linesOf(p, 0, Infinity, { track: line.track, tune: true })) {
   const own_ = tuneOf(line), same = lines.filter(l => l.track === line.track && tuneOf(l) === own_), here = sectionOf(p, line), kind = kindOf(p, here), mine = l => l.from === line.from, sects = new Map(); for (const l of same) { const s = sectionOf(p, l); if (!sects.has(s)) sects.set(s, []); sects.get(s).push(l); }
   const words = l => l.text === line.text, usual = same.filter(mine);
-  if (kind !== 'own') {   // by its place, not by its pitches: a hook that comes back changes some of its notes, and two of its lines often have the same tune
-    const of = i => lines.filter(l => l.track === line.track && sectionOf(p, l) === i), at = of(here), tunes = at.map(tuneOf), round = [...at.keys()].slice(2).find(r => at.length % r === 0 && tunes.every((t, j) => t === tunes[j % r])) || at.length, k = at.findIndex(mine) % round;
-    p.sections.forEach((_, i) => { if (kindOf(p, i) !== kind) return; of(i).forEach((l, j) => { if (j % round === k && !mine(l) && words(l) && Math.abs(l.notes.length - line.notes.length) <= 3) usual.push(l); }); });
+  if (kind !== 'own') {   // by its place in the round, not by its pitches: a hook that comes back has other notes here and there, two of its lines often have the same tune, and a held note can join two lines or split one
+    const of = i => lines.filter(l => l.track === line.track && sectionOf(p, l) === i), at = of(here), tunes = at.map(tuneOf), round = [...at.keys()].slice(2).find(r => at.length % r === 0 && tunes.every((t, j) => t === tunes[j % r])) || at.length, k = at.findIndex(mine) % round, S = p.sections[here], long = S.len / (at.length / round), begins = at.slice(0, round).map(l => l.from - S.t), away = (a, b) => { const d = Math.abs(a - b) % long; return Math.min(d, long - d); };
+    p.sections.forEach((s, i) => {
+      if (kindOf(p, i) !== kind) return; const l = of(i), late = s.len < long - EPS && /last line|once more/i.test(s.name) ? long - s.len : 0, rounds = new Map(); for (const x of l) { const r = Math.floor((x.from - s.t + late + 1) / long); rounds.set(r, [...(rounds.get(r) || []), x]); }   // "Last line" and "Once more" sing the end of the round, a shorter chorus its beginning
+      for (const own of rounds.values()) { const timed = own.map(x => ({ x, d: begins.map(b => away(x.from - s.t + late, b)) })).filter(o => o.d.every(d => o.d[k] <= d) && o.d[k] < 1.6).sort((a, b) => a.d[k] - b.d[k])[0]?.x, to = own.length === round ? own[k] : timed; if (to && !mine(to) && words(to)) usual.push(to); }
+    });
   } return { all: same.filter(l => mine(l) || (words(l) && sectionOf(p, l) !== here)), usual };
 }
 /** where the next line of this voice begins, so that a longer line does not run into it */
