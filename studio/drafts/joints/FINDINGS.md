@@ -34,20 +34,6 @@ loses or changes work; ghost
 
 **Repair.** At the end of withTune, put the old lines of each hook onto the new tune with linesOf, textOf and verse() from words/fit.js. Tried in a copy: all 20 lines are there with every one of the five tunes, and the hooks tests pass.
 
-### words-3: "My tune in 16 styles" keeps the tune but throws its words away.
-
-loses or changes work; feed
-
-**The person.** Has words on an eight-bar tune, swipes through the styles and presses "Keep this one". The loop is replaced by the new style and the lines are gone. From a finished song the new song starts without words.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p5.cjs pop loop. In Node, all styles: node ac1.mjs ./lib.mjs in that folder.
-
-**Seen.** Before: Part 1 ["I left the light on","in case you came back home",...]. The page says: "Your tune is Disco funk now Undo". After: My tune ["da da da DUM da DUM DUM","da da da DUM da DUM DUM",...]. ac1: "0 of 16 kept styles have the words".
-
-**Cause.** feed/dress.js:30 (tuneOf) copies time, pitch, length, level and voice of a note, but not its word (w), line mark (br) or sp. ghost/compose.js:77 (kept, used by lay in dress.js:37) drops them a second time.
-
-**Repair.** Pass w, br and sp through in both places. Tried in a copy: 16 of 16 kept styles have the words, and the feed tests pass.
-
 ### words-4: A verse by Claude is thrown away when anything in the song changed while it was being written.
 
 loses or changes work; words
@@ -270,20 +256,6 @@ loses or changes work; ghost
 **Cause.** ghost/five.js:17: "The tune you have" is copied as {t, l, n} only. ghost/hooks.js:85 withTune() empties each hook and lays the new notes without looking at its words. Neither the message nor ghost/README.md mentions it.
 
 **Repair.** In withTune() put the old lines of each hook on the new tune with verse(project, track, [{from, to}], lines) from words/fit.js. Tried with three tunes on week 1 and on week 12: every line fits each time (format/tried/s_verse.mjs).
-
-### format-4: "My tune in 16 styles": when a style is kept, the words, slides and left/right places of the tune are gone.
-
-loses or changes work; feed
-
-**The person.** Makes a pop loop, types two lines of words on the melody, opens Styles, swipes and keeps one. The loop becomes that version, and the words are gone. The message only says "Your tune is Boom bap now".
-
-**Shown by.** cd format && slot.sh node format/b_feed.cjs; counted: node format/s_feed.mjs
-
-**Seen.** typed: ["every window in the city keeps a","light on for the late ones"]; kept: "Mine, boom bap hip-hop"; "words now: []". Counted: "before: 34 notes, 27 with a syllable, 2 slides, 4 to the side"; "kept: 34 notes, 0 with a syllable, 0 slides, 0 to the side".
-
-**Cause.** feed/dress.js:30: tuneOf() copies only t, n, l, v and x of the tune's notes.
-
-**Repair.** tuneOf() hands on w, br, sp, s and p as well. It needs the change of kept() from the Tab finding, because bare() writes the tune with the same lay(). Tried on a copy: all 27 syllables, 2 slides and 4 sides stay.
 
 ### format-7: Two directions: a section cannot be taken from the other version when an instrument in it has another sound or is new there.
 
