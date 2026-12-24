@@ -1,8 +1,7 @@
-// On a large screen the whole page grows with the window (CSS zoom on <html>). index.html sets it before the first picture; here it follows the window, and the page goes on counting in its own pixels.
-const root = document.documentElement, KEEP = '52songs-studio/small', grown = window.grown || (() => 1); let z = 1, small = false, on = false;
+const root = document.documentElement, KEEP = '52songs-studio/small', grown = window.grown || (() => 1); let z = 1, small = false, on = false; const LEAST = [1240, 700];   // the wide layout needs so many pixels of its own
 try { small = localStorage.getItem(KEEP) === '1'; } catch { /* the usual size */ }
 const own = (o, k) => { for (; o; o = Object.getPrototypeOf(o)) { const d = Object.getOwnPropertyDescriptor(o, k); if (d) return d; } return null; }, raw = k => { const d = own(window, k); return () => d.get ? d.get.call(window) : d.value; }, wide = raw('innerWidth'), high = raw('innerHeight'), dots = raw('devicePixelRatio');
-let first = dots(), screenful = `${screen.width}x${screen.height}`;
+let first = Math.max(dots(), 1), seen = [dots(), wide() * dots()];   // no screen has less than one pixel to a point: less is the browser, made smaller by the person before the page was loaded
 
 /** with zoom the browser tells places and the pointer in pixels of the window, sizes and styles in those of the page. Everything here counts in those of the page */
 function patch() {
@@ -15,9 +14,10 @@ function patch() {
 /** an engine that counts in another way keeps the usual size */
 const able = (() => { root.style.zoom = ''; const e = document.createElement('div'); e.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:1px;zoom:2'; root.append(e); const ok = Math.abs(e.getBoundingClientRect().width - 200) < 1 && e.offsetWidth === 100; e.remove(); return ok; })();
 function size() {
-  const now = `${screen.width}x${screen.height}`; if (now !== screenful) { screenful = now; first = dots(); }
+  // another screen has other pixels in all, the browser's own Ctrl and + only other ones to a point
+  const now = [dots(), wide() * dots()]; if (now[0] !== seen[0] && Math.abs(now[1] / seen[1] - 1) > 0.03) first *= now[0] / seen[0]; seen = now;
   const by = dots() / first;   // the person made the page larger or smaller with the browser: that counts on top, and is not made up for here
-  const to = able && !small ? grown(wide() * by, high() * by) : 1; if (to !== 1) patch(); z = to; root.style.zoom = z === 1 ? '' : z; for (const u of ['vh', 'vw', 'dvh']) if (z === 1) root.style.removeProperty(`--${u}`); else root.style.setProperty(`--${u}`, `${1 / z}${u}`);
+  const to = able && !small ? Math.max(Math.min(grown(wide() * by, high() * by), wide() / LEAST[0], high() / LEAST[1]), 1) : 1; if (to !== 1) patch(); z = to; root.style.zoom = z === 1 ? '' : z; for (const u of ['vh', 'vw', 'dvh']) if (z === 1) root.style.removeProperty(`--${u}`); else root.style.setProperty(`--${u}`, `${1 / z}${u}`);
 }
 addEventListener('resize', size); size();
 
