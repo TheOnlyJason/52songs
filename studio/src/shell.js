@@ -18,6 +18,7 @@ export class Shell {
   constructor(app) {
     this.app = app; this.tools = new Map(); this.desks = new Map([['notes', { id: 'notes', name: 'Notes', order: 10, el: $('#notes') }]]); this.on = null; this.helps = new Map(); this.last = null; try { this.last = localStorage.getItem('52songs-studio/tool'); } catch { /* storage can be blocked */ }
     $('#rail').addEventListener('keydown', e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; const b = [...$('#rail').children]; b[(b.indexOf(document.activeElement) + d + b.length) % b.length]?.focus(); e.preventDefault(); e.stopPropagation(); }); $('#rail').addEventListener('scroll', () => this.edges(), { passive: true }); new ResizeObserver(() => this.edges()).observe($('#rail'));
+    $('#desks').addEventListener('keydown', e => { const l = [...$('#desks').children].map(b => b.dataset.v), at = l.indexOf(this.app.state.desk), to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: l.length - 1 }[e.key]; if (to === undefined) return; const id = l[(to + l.length) % l.length]; this.go(id); $(`#desks [data-v="${id}"]`)?.focus(); e.preventDefault(); e.stopPropagation(); });
     app.on(what => { if (what.has('tool')) this.turn(); if (what.has('desk') || what.has('panel')) this.lay(); });
   }
   side(tool) { if (tool.help) this.helps.set(tool.name, tool.help); this.tools.set(tool.id, { order: 50, ...tool }); this.rail(); if (this.last === tool.id && !this.app.state.tool && innerWidth >= 1100) this.show(tool.id); }

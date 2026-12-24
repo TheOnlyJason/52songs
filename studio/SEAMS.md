@@ -218,33 +218,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## shell
 
-### keys-1: After a click in a panel, Space presses a button instead of playing: it stops Mix Doctor, Claude and the stem separation
-
-**loses work**. You click "Check the mix", a question suggested by Claude, or "Split it" (the panel says you can go on working meanwhile), then press Space to hear your song. Nothing plays and the work is thrown away. In the Arranger, Space does not pause: it builds new shapes over the ones you hear. When a separation is ready, Space puts four recordings into the song.
-
-- Steps: 1. Mix Doctor, click "Check the mix", Space. 2. Claude, click a suggestion, Space. 3. Stem separation, choose a file, click "Split it", Space. 4. Arranger in a song of one's own, click "Three shapes to compare", Space. 5. While a song is being split, click steps in the Channel Rack, wait until it is ready, Space.
-- Seen: Scripts in (reviewer's scratch) keys. doctor.cjs: state busy -> new, player off. claude.cjs: the question is stopped ("Stopped. Nothing was changed."), player off. split.cjs with the real separation: "Stop" gone, "Split it" back. arrange.cjs: takes 1 -> 2 -> 3, song 92 -> 84 -> 92 bars, the music never pauses. splitdone.cjs (separation replaced by a 3 s stand-in): the keyboard was still on "Stop" after a click on a step, then on "Put in the song"; Space took the song from 5 to 9 instruments. small.cjs: the same for an effect's name in the Mixer (card closes or opens), "Darker" in Sound Finder (word removed), "Show the chords" in the Brain, and "Take back" in Changes (the change comes back).
-- Cause: main.js:146 wants the keyboard to belong to the song after a click, but blurs only the clicked copy (e.target). These panels draw themselves anew and put the focus on the new copy or on "Stop": doctor/index.js:85, chat/index.js:149, split/index.js:25, 56 and 71, arrange/panel.js:52, mixer/panel.js:116, brain/panel.js:25, sounds/panel.js:66, takes/list.js:15. main.js:151-152 then leaves Space and Enter to any focused button.
-- Repair: main.js:151: `button = el && el.tagName === 'BUTTON' && el === held`. `held` (line 140) is already the control that got focus from the keyboard. Asking `:focus-visible` at key down does not work, Chromium says true by then. The Arranger also needs the blanket stopPropagation in arrange/panel.js:22 removed. In the copy all cases then play or pause; ui.cjs keys, mixer-panel, arranger and next pass. takes.cjs "Space turns the switch" sets the focus by script after a mouse click and fails; it would have to press Tab first.
-
-### keys-6: Behind Live Jam the page still takes keys: Tab adds ghost notes to the loop, arrows in "Your sound" transpose it
-
-**wrong sound**. In a jam you hit Tab beside Q, or change "Your sound" with the arrow keys. The sound does not change. When you leave the jam, the loop you had open has bars you did not write and stands three semitones lower.
-
-- Steps: A song of one's own with ghost notes visible in Notes. Start a jam, click "Keys an octave higher", press Tab. Then focus "Your sound" and press the down arrow three times. Leave the jam.
-- Seen: jamtab.cjs: Tab took the loop from 8 to 14 notes and 2 to 4 bars. Three down arrows left the sound at "electric", and the first notes went 67 72 70 68 -> 64 69 67 65. Both were still there after leaving. Script in (reviewer's scratch) keys.
-- Cause: main.js:151 is silent only for #dialog and Find anything, not for `dialog.stage`. jam/stage.js:63 lets Tab through and returns before stopPropagation when the list has the focus. ghost/index.js:69 accepts focus on the body.
-- Repair: main.js:151: `$('dialog[open]')` instead of `$('#dialog').open || $('#find-box')?.open`. In the copy the loop stays at 8 notes, Tab goes on to the next button, and the arrows change the sound to "piano".
-
-### keys-4: Lists, tick boxes, folds and the tabs below the timeline do not get their keys: arrows move or transpose the notes instead
-
-**broken**. You choose "Time effects" in a block's menu, the panel opens with the keyboard on "Where", and you press the down arrow. The list does not move, but your block sinks by a semitone each time, unnoticed. When Notes has the keyboard, the whole loop is transposed. Space on a tick box starts the song. Enter on a fold such as "What to expect" can jump to the notes. The Channel Rack and Mixer tabs cannot be reached with Tab and arrows, and an arrow there moves the selected block.
-
-- Steps: Right-click a block, "Time effects", down arrow twice. Or: focus "Instrument" in Play while Notes was used last, down arrow. Or: focus the tab "Notes" below the timeline, right arrow.
-- Seen: where.cjs: "Where" stays, block pitch 0 -> -2. select.cjs: "Instrument" stays on bass, notes 40 40 40 40 -> 39 39 39 39; tab "Notes" and right arrow: block from beat 4 to 5, the other tabs have tabIndex -1. matrix.cjs: of 24 control and key pairs only 2 did what they should (the Arranger's list and the tabs inside Pitch and time). Affected: Play, Recording, Project Brain, Pitch and time, Stem separation, Sound Finder, and the conversation with Claude, which arrows cannot scroll. Scripts in (reviewer's scratch) keys.
-- Cause: main.js:151-152 knows only text fields, buttons and sliders. Anything else that has the focus is treated as if the song had it (lines 158 to 161, with preventDefault). shell.js:60 gives the unselected tabs tabIndex -1, and nothing handles arrow keys on #desks.
-- Repair: main.js:152: `if (el?.matches?.('select, summary, input[type=checkbox], input[type=radio], [role=log]') && /^( |Enter|Arrow|Home|End|Page)/.test(k)) return;`. In the copy the lists, folds and ticks then work and none of them changed the song. The tabs in #desks need the arrow keys that `radio('#tabs')` has (not tried).
-
 ### layout-5: Find anything reaches beyond the lower edge of windows under about 640 px
 
 **broken**. Going down the list with the arrow keys, the chosen entry disappears. The last entries cannot be seen at all.

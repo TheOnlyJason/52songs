@@ -143,13 +143,15 @@ for (const [k, v] of Object.entries({ song: '#song', notes: '#notes' })) for (co
 
 // ---------------------------------------------------------------- keys
 // after a click with the mouse the keyboard belongs to the song again (Space plays, arrows move), not to the button
-for (const ev of ['click', 'change']) addEventListener(ev, e => { const b = e.target.closest?.('button, input[type=range]'); if (b && !b.closest('dialog, #menu') && !b.matches(':focus-visible')) b.blur(); });
+for (const ev of ['click', 'change']) addEventListener(ev, e => { const b = e.target.closest?.('button, input[type=range], input[type=checkbox], input[type=radio], summary'); if (b && !b.closest('dialog, #menu') && !b.matches(':focus-visible')) b.blur(); });
 const MOD = e => e.ctrlKey || e.metaKey;
 // the frame around the panel with the keyboard shows once the keyboard is used to get about (style.css)
 addEventListener('keydown', e => { if (/^(Tab|Arrow.*|[.,])$/.test(e.key)) document.body.classList.add('bykey'); }, true); addEventListener('pointerdown', () => document.body.classList.remove('bykey'), true);
 addEventListener('keydown', e => {
-  if (e.defaultPrevented || $('#dialog').open || $('#find-box')?.open || (looking && (e.preventDefault(), true)) || !$('#menu').hidden) return; const el = document.activeElement, typing = el && (/^(text|number|search|textarea)$/.test(el.type) || el.isContentEditable), button = el && el.tagName === 'BUTTON', k = e.key, low = k.length === 1 ? k.toLowerCase() : k;
+  if (e.defaultPrevented || $('dialog[open]') || (looking && (e.preventDefault(), true)) || !$('#menu').hidden) return; let el = document.activeElement; if (el?.tagName === 'BUTTON' && el !== held && /^( |Enter)$/.test(e.key)) { el.blur(); el = null; }   // pressed with the mouse, or put in the place of the one that was: the keys belong to the song
+  const typing = el && (/^(text|number|search|textarea)$/.test(el.type) || el.isContentEditable), button = el && el.tagName === 'BUTTON', k = e.key, low = k.length === 1 ? k.toLowerCase() : k;
   if (typing) { if (k === 'Escape') { if (el.id === 'tempo') el.value = app.project.bpm; if (el.id === 'loop-name') el.value = app.index.pats.get(S().pattern)?.name ?? ''; el.blur(); } return; } if (button && (k === 'Enter' || (k === ' ' && el.id !== 'play'))) return; if (el && el.type === 'range' && /^(Arrow|Home|End|Page)/.test(k)) return;
+  if (el?.matches?.('select, summary, input[type=checkbox], input[type=radio], [role=log]') && (/^( |Enter|Arrow|Home|End|Page)/.test(k) || (el === held && el.tagName === 'SELECT' && k.length === 1 && !MOD(e)))) return;
   const arrow = { ArrowUp: 1, ArrowDown: -1, ArrowRight: 1, ArrowLeft: -1 }[k]; if (el?.closest?.('#head, #bar') && (arrow || /^(Delete|Backspace)$/.test(k))) return;   // a button up there has the keyboard, not the song
   if (app.keys.some(fn => fn(e))) return e.preventDefault(); const v = app.views[S().panel], in_ = S().panel === 'notes', d = in_ ? act.notes : act.blocks, done = fn => { e.preventDefault(); fn(); };
   const busy = Object.values(app.views).find(w => w.drag); if (busy) { if (k === 'Escape' || (MOD(e) && low === 'z')) busy.stop(); if (!/^(Shift|Control|Alt|Meta)$/.test(k)) e.preventDefault(); return; }   // in the middle of a drag
