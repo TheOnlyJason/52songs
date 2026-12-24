@@ -1,0 +1,8 @@
+// how large does a song get in one evening, against the 250 kB that can be saved online?
+const { world, wait, loopWav, W, O } = require('./kit.cjs');
+(async () => {
+  const w = await world({ shared: false }), a = await w.win(); const size = () => a.ev(async () => { const M = await import('/model.js'), p = studio.model.project, body = { v: 1, week: p.week, title: p.title, src: p.week, at: Date.now(), changes: [], project: JSON.stringify(M.pack(p)) }; const by = {}; const q = M.pack(p); for (const k in q) by[k] = Math.round(JSON.stringify(q[k]).length / 1000); return [Math.round(new TextEncoder().encode(JSON.stringify(body)).length / 1000), `tracks ${p.tracks.length}, sections ${p.sections.length}, blocks ${p.clips.length}, notes ${p.patterns.reduce((n, q) => n + q.notes.length, 0)}`, Object.entries(by).filter(x => x[1] > 1).map(x => x.join(' ')).join(', ')]; });
+  console.log('week 1 as saved:', JSON.stringify(await size()));
+  for (const style of ['trap', 'pop', 'house', 'folk']) { await a.ev(async s => { const { STYLES } = await import('/rack/styles.js'), x = STYLES.find(y => y.id === s) || STYLES[5]; await studio.songs.make({ style: x.id, bpm: x.bpm, key: x.key, title: `S ${s}` }); }, style); await wait(400); console.log(style, 'the loop:', JSON.stringify(await size())); await a.page.click('#rail [data-v=arrange]'); await wait(500); await a.page.click('.tool.arrange .main'); await a.until(() => Boolean(studio.takes.open)); await a.ev(() => studio.takes.keep()); await wait(300); console.log('   a whole song:', JSON.stringify(await size())); }
+  await w.close();
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

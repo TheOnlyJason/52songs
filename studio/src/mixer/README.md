@@ -75,7 +75,7 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 "Settings by name" in the panel and `effect` with `named` in the chat set a channel up in one step: equalizer, compressor and effects together. They replace what the channel had; fader, balance and "make room" stay.
 
 - `NAMES`: each has `make(h)`, which gets what the sound measures (`traits`: lowest and strongest note, how much lies in four bands, how loud the loud moments are) and gives the strip and the effects. A band goes 60 % of the way to its aim and never past the limits given: a starting point, not a correction.
-- `fitted` renders the four bars in which the instrument plays most, twice: without its settings, to measure it, and with them, so that the compressor's level can be set to give the loudness from before (or `level` dB from it, as for "Far away"). Two or three seconds. The chat cannot listen first and takes `USUAL`.
+- `fitted` renders the four bars in which the instrument plays most, twice: without its settings, to measure it, and with them, so that the compressor's level can be set to give the loudness from before (or `level` dB from it, as for "Far away"). Two or three seconds. The operations of the chat cannot wait, so `hearFirst` listens before they run. Where nothing was measured the values are `USUAL` and the compressor stays out: it would make most instruments 6 to 13 dB softer.
 - Peaks of a voice rise by 6 to 10 dB, since the equalizer and the start of a note come through the compressor. The song has room for that (`mixer-names.cjs` measures four names at once).
 
 ## The shared reverb

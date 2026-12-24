@@ -2,7 +2,7 @@ import * as M from '../model.js';
 import { el } from '../record/dom.js';
 import { icon } from '../ui.js';
 import { settings } from '../record/mic.js';
-import { Echo } from './echo.js';
+import { Echo, louder } from './echo.js';
 import { awake, firstSound, joined, lineAt, partOf, rowFor } from './lines.js';
 
 const DARK = 'Your screen may go dark while you sing. Set it to stay on longer.', GUIDE = { full: ['Guide tune: on', 1], soft: ['Guide tune: soft', 0.35], off: ['Guide tune: off', 0] }, TAIL = 1, AHEAD = 4.2, NOW = 0.28, LEVEL = 1.2, bars = (p, a, b) => { const x = Math.floor(a / p.bar + 1e-6) + 1, y = Math.max(Math.ceil(b / p.bar - 1e-6), x); return x === y ? `bar ${x}` : `bars ${x} to ${y}`; };
@@ -47,7 +47,7 @@ export class Singing {
     const { app, rec, echo } = this, { player: pl } = app, beats = rec.time / rec.spb; if (this.why === null && beats >= this.to - this.began + this.tail - 0.2) this.why = 'end'; if (!/stop|end/.test(this.why || '') || this.began !== this.from || !echo?.len || beats < 0.5) return;
     const p = app.project, { bar } = p, late = rec.delay.s, zero = rec.t0 + late, sound = echo.cut(zero, zero + beats * rec.spb), { spb, track } = rec; if (!sound.k) return; this.first = Math.floor((this.from + firstSound({ ch: [sound.x], rate: echo.rate, pre: 0 }) / spb) / bar + 1e-6) * bar; const skip = (this.first - this.from) * spb, last = Math.min(this.from + beats, this.to), g = this.levels.get(this.week) ?? LEVEL;
     const own = app.index.tracks.get(track)?.kind === 'audio', alone = q => this.quiet(own ? rec.hushed(q, track, this.from, last) : q, this.text.track, this.from, last); this.placing = this.busy = true; this.be('review'); pl.update(alone(p));
-    this.ahead = pl.play(this.first).then(run => { if (!run || !this.box) return false; const rest = echo.cut(zero + skip, zero + beats * spb); return echo.play(pl, { ...rest, k: sound.k }, run.t0, g); }).catch(() => false);
+    this.ahead = pl.play(this.first).then(run => { if (!run || !this.box) return false; const rest = echo.cut(zero + skip, zero + beats * spb); return echo.play(pl, { ...rest, k: sound.k }, run.t0, g * louder(p, track, this.first)); }).catch(() => false);
   }
   /** the engine has the recording and has planned from when on it plays it: from there on it is heard from the engine */
   async handOver() {

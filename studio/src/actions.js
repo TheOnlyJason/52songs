@@ -153,11 +153,14 @@ export function actions(app) {
     once() { app.set({ looping: false, loop: s().loop?.[2] ? null : s().loop }); },
     /** the playhead to this place in the song, or play from there. Who points at a place outside the repeated part, or while only the open loop plays, wants to hear that place */
     to(beat, play) {
-      const r = s().loop; if (s().mode === 'loop') app.set({ mode: 'song' }); if (s().looping && r && (beat < r[0] - 1e-3 || beat >= r[1] - 1e-3)) { song.once(); app.say('Repeat is off'); }
+      const r = s().loop, own = s().looping ? r : null; if (app.player.loop !== own) app.player.setLoop(own);   // a sound or an idea that is being tried goes round by itself
+      if (s().mode === 'loop') app.set({ mode: 'song' }); if (s().looping && r && (beat < r[0] - 1e-3 || beat >= r[1] - 1e-3)) { song.once(); app.say('Repeat is off'); }
       if (play) app.player.play(beat).catch(() => {}); else app.player.seek(beat);
     },
+    /** the same for work that ends later than it was begun: not while somebody records or is on a stage of its own */
+    later(beat, play) { if (!app.engaged) song.to(beat, play); },
     /** the playhead to the next bar or back to the one before */
-    bar(dir) { const v = app.player, g = p().bar, b = v.position, t = Math.max(dir > 0 ? snapDown(b + g, g) : snapDown(b - 0.01, g), 0); if (s().mode === 'loop') v.seek(Math.min(t, x().pats.get(s().pattern)?.len ?? t)); else { song.to(Math.min(t, app.length)); app.views.song?.reveal?.(v.rest); } app.announce(`bar ${barBeat(v.rest, p())}`); },
+    bar(dir) { const v = app.player, g = p().bar, b = app.elsewhere?.(v.position) ?? v.position, t = Math.max(dir > 0 ? snapDown(b + g, g) : snapDown(b - 0.01, g), 0); if (s().mode === 'loop') v.seek(Math.min(t, x().pats.get(s().pattern)?.len ?? t)); else { song.to(Math.min(t, app.length)); app.views.song?.reveal?.(v.rest); } app.announce(`bar ${barBeat(v.rest, p())}`); },
     stop() { const v = app.player; if (v.first && !v.playing) v.quit(); else v.stop(); },
     toStart() { app.player.seek(app.state.mode === 'loop' ? 0 : app.state.looping && app.state.loop ? app.state.loop[0] : 0); },
     /** the marked part over and over, or not. Nothing marked: the section where the playhead is; while only the open loop plays, that of the open block */

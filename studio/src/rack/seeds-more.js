@@ -10,7 +10,7 @@ export const MORE = {
       { name: 'Piano chops', voice: 'real-grand', role: 'chords', hook: ['c!:.75 -:1 c\':.25 c:1 -:1', 'c!:.75 -:1 c\':.25 c:.5 -:1.5'], verse: eight(['c:1 -:3'], ['c:.75 -:1.75 c\':.5 -:1']), low: 55, high: 73, voices: 3 },
       { name: 'Jazz guitar', voice: 'real-jazz-guitar', role: 'keys', hook: ['-:2.5 2\':.5 3\':.5 4\':.5', '-:3 3\':.5 2\':.5'], verse: eight(REST, ['-:2 1\':.5 2\':.5 3\':1']), low: 53, high: 71, voices: 4 },
       { name: 'Strings', voice: 'real-strings-slow', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 57, high: 74, voices: 2 },
-      { name: 'Answer', voice: 'real-clarinet', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-clarinet', role: 'backing', answer: true },
       { name: 'Harp', voice: 'real-harp', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 1\':.25 2\':.25 3\':.25 4:.25', '-:4', '-:4', '-:4', '-:2 4\':.5 3\':.5 2\':.5 1\':.5'], low: 67, high: 84, voices: 3 }],
     turns: [
       { chords: 'Cm7 | Abmaj7 | Fm7 | G7 | Cm7 | Abmaj7 | Fm7 | G7', verse: 'Cm7 | Cm7 | Fm7 | Fm7 | Cm7 | Cm7 | Dm7b5 | G7',
@@ -41,7 +41,7 @@ export const MORE = {
       { name: 'Soft keys', voice: 'real-tine', role: 'chords', hook: ['-:.5 c:.75 -:.75 c\':1 -:1', '-:.5 c:.75 -:.75 c\':.5 c:.5 -:1'], verse: eight(['c\':4'], ['-:.5 c:1 -:.5 c\':1.5 -:.5']), low: 55, high: 73, voices: 3 },
       { name: 'Nylon guitar', voice: 'real-nylon', role: 'keys', hook: ['1:.5 2\':.25 3:.5 2\':.25 4\':.5 3\':.5 2\':.5 -:1'], verse: eight(REST, ['1:.75 3\':.75 2\':.5 -:2']), low: 57, high: 74, voices: 3 },
       { name: 'Strings', voice: 'real-strings-slow', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 57, high: 74, voices: 2 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Kalimba', voice: 'real-kalimba', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:2.5 1\':.25 2\':.25 3:.5 4\':.5', '-:4', '-:4', '-:4', '-:2 4\':.5 3\':.5 2\':.5 3\':.5'], low: 73, high: 90, voices: 3 }],
     turns: [
       { chords: 'F#m7 | Dmaj7 | A | E | F#m7 | Dmaj7 | A | E', verse: 'Bm7 | Bm7 | F#m7 | F#m7 | Bm7 | Bm7 | C#m7 | C#m7',
@@ -72,7 +72,7 @@ export const MORE = {
       { name: 'Nylon guitar', voice: 'real-nylon', role: 'chords', strum: 0.02, hook: ['-:.5 c:.5 -:.5 c\':.5 -:.5 c:.5 -:.5 c\':.5'], verse: eight(['c:1.5 c\':2.5'], ['c:.75 -:.75 c\':.5 -:.75 c\':.75 -:.5']), low: 55, high: 72, voices: 3 },
       { name: 'Marimba', voice: 'real-marimba', role: 'keys', hook: eight(['-:4'], ['1\':.5 2\':.25 3\':.75 2\':.5 1\':.5 2\':.25 3\':.75 2\':.5']), verse: eight(REST, ['-:.75 2\':.75 3\':.5 -:2']), low: 60, high: 76, voices: 3 },
       { name: 'Strings', voice: 'real-strings-slow', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 57, high: 74, voices: 2 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-glockenspiel', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 3\':.5 2\':.5', '-:4', '-:4', '-:4', '-:2.5 1\':.5 2\':.5 3\':.5'], low: 82, high: 98, voices: 3 }],
     turns: [
       { chords: 'Gm | Cm7 | F | Bb | Gm | Cm7 | F | F', verse: 'Cm7 | Cm7 | Gm | Gm | Cm7 | Cm7 | D7 | D7',
@@ -103,7 +103,7 @@ export const MORE = {
       { name: 'Loud guitars', voice: 'real-distortion', role: 'chords', hook: ['p!:.75 p:.75 p:.5 p!:.5 p:.5 p:1'], verse: eight(REST, ['p:.5 p\':.5 p\':.5 p\':.5 p:.5 p\':.5 p\':.5 p\':.5']), low: 43, high: 62, voices: 3 },
       { name: 'Clean guitar', voice: 'real-clean-guitar', role: 'keys', hook: ['1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5'], verse: eight(['1:1 2\':1 3:1 2\':1'], ['1:.5 2\':.5 3:.5 2\':.5 1:.5 2\':.5 3:.5 2\':.5']), low: 57, high: 74, voices: 3 },
       { name: 'Organ', voice: 'real-rock-organ', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 57, high: 74, voices: 2 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-glockenspiel', role: 'keys', ornament: ['1\':1 -:3', '-:4', '2\':1 -:3', '-:4', '1\':1 -:3', '-:4', '3\':1 -:3', '-:2 1\':.5 2\':.5 3\':1'], low: 82, high: 98, voices: 3 }],
     turns: [
       { chords: 'D | A | G | G | Bm | A | G | A', verse: 'Bm | Bm | G | G | D | D | A | A',

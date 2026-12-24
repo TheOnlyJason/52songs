@@ -1,0 +1,3 @@
+const R = '/tmp/claude-0/s/704629355729/scratchpad/online/studio/src/'; const { build } = await import(R + 'rack/styles.js'), fs = await import('fs');
+for (const s of ['trap', 'pop', 'house', 'empty']) { const p = build({ style: s }); console.log(s, 'master', JSON.stringify(p.master), 'mix', JSON.stringify(p.mix), 'drums vol', p.tracks.find(t => t.kind === 'drums')?.vol, 'fx', JSON.stringify(p.tracks.find(t => t.kind === 'drums')?.fx)?.slice(0, 200)); }
+for (const w of ['01', '12']) { const p = JSON.parse(fs.readFileSync(`/tmp/claude-0/s/704629355729/scratchpad/online/studio/songs/w${w}.json`)); console.log(w, 'master', JSON.stringify(p.master)); }

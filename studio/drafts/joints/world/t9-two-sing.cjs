@@ -1,0 +1,7 @@
+// two windows with the same song; one take is sung in A ("Sing it"), nobody touches B
+const { world, wait, W } = require('./kit.cjs'), { init, sing } = require('./voice.cjs');
+const st = w => w.ev(() => ({ n: studio.project.clips.length, due: Object.values(studio.project.samples).filter(s => s.of?.due).length, past: studio.model.past.map(s => s.label).join(', '), save: studio.state.save, dialog: document.querySelector('#dialog').open ? document.querySelector('#dialog').innerText.replace(/\n+/g, ' | ').slice(0, 160) : '', say: document.querySelector('.sg-note')?.textContent || document.querySelector('#say.on')?.textContent || '' }));
+(async () => {
+  const w = await world({ shared: true, init }), a = await w.win(), b = await w.win(); await wait(500); await a.page.bringToFront(); await sing(a, 1, 6); await a.page.click('.sg-main'); const t0 = Date.now(); let last = ''; while (Date.now() - t0 < 30000) { const [x, y] = await Promise.all([st(a), st(b)]), s = JSON.stringify([x.n, x.due, x.save, x.dialog, x.past, y.n, y.due, y.save, y.dialog, y.past]); if (s !== last) console.log(((Date.now() - t0) / 1000).toFixed(1), 'A', JSON.stringify(x), '\n     B', JSON.stringify(y)); last = s; await wait(150); }
+  await b.page.bringToFront(); await b.page.screenshot({ path: `${W}/shots/two-sing-b.png` }); console.log(a.errors.slice(0, 3), b.errors.slice(0, 3)); await w.close();
+})().catch(e => { console.error('FAIL', e); process.exit(1); });
