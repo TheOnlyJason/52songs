@@ -7,6 +7,8 @@ import { DRUMS, stage } from './kit.js';
 const soft = () => { const n = 4097, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); } return c; };
 export class Stand {
   loudness(v) { this.level = v; if (this.out) this.out.gain.value = v; }
+  /** what the outlet adds: a band that plays alone has no song beside it to be as loud as */
+  get loud() { return 2.4; }
   constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.early = new Map(); this.hushing = null; this.sound = 'electric'; this.level = 1; this.wakes = 0; }
   /** call it from a click or a key: browsers allow sound only there */
   wake(onProgress = () => {}) {
@@ -19,7 +21,7 @@ export class Stand {
           const { ctx } = this, half = ctx.createGain(), bend = ctx.createWaveShaper(); half.gain.value = 0.5; bend.curve = soft(); this.out = ctx.createGain(); this.out.gain.value = this.level; this.meter = ctx.createAnalyser(); this.meter.fftSize = 1024; e.sc.node.connect(half).connect(bend).connect(this.out).connect(ctx.destination); this.out.connect(this.meter);
           e.alloc.out = e.alloc.bus();   // the studio's own outlet has a limiter that looks ahead; here nothing may be late
         }
-        await e.prepare(this.project, (n, of) => onProgress(n / of)); if (!this.outlet) { this.outlet = true; e.send([['/s_new', 'sonic-pi-basic_mixer', e.alloc.node(), 1, 0, 'in_bus', e.alloc.out, 'out_bus', 0, 'amp', 2.4]]); }
+        await e.prepare(this.project, (n, of) => onProgress(n / of)); if (!this.outlet) { this.outlet = true; e.send([['/s_new', 'sonic-pi-basic_mixer', e.alloc.node(), 1, 0, 'in_bus', e.alloc.out, 'out_bus', 0, 'amp', this.loud]]); }
         this.open(); this.status = 'ready';
       } catch (e) { this.waking = null; if (!this.engine) { this.ctx?.close().catch(() => {}); this.ctx = null; } throw e; }
     })();

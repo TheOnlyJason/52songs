@@ -1,5 +1,5 @@
 import { Board } from '../shell.js';
-import { hush, icon, under } from '../ui.js';
+import { dialog, hush, icon, under } from '../ui.js';
 import * as F from './effects.js';
 import { STOPS } from '../engine.js';
 import { fitted, named, offered } from './names.js';
@@ -7,6 +7,7 @@ import { Tone } from './tone.js';
 import { Work } from './work.js';
 import { ROOM, roomed } from '../session.js';
 import { Moving } from './moving.js';
+import { finished } from '../doctor/mark.js';
 import { colours, listed, several } from './several.js';
 import { groupOf, groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
 import { rowOut } from './apart.js';
@@ -46,7 +47,7 @@ export class Mixer extends Board {
     this.det.addEventListener('pointerdown', e => { this.held ??= e.pointerId; }, true); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerId === this.held) this.held = null; }, true);   // a finger on a slider: the channel it belongs to stays
     this.det.addEventListener('keydown', e => { if (e.key === 'Escape') { this.strips.get(this.id)?.name.focus(); e.stopPropagation(); e.preventDefault(); } });
     app.on(what => { if (what.has('week')) { this.many.clear(); this.picking = false; this.id = MIX; this.open = null; this.levels.clear(); if (this.was) app.player.look(MIX); } if (what.has('project') || what.has('side')) { for (const l of this.levels.values()) l.top = 0; this.taken = 0; this.settled = performance.now() + 500; this.bare = null; } if (what.has('clip')) { const t = this.near(); if (t && t !== this.linked) { this.linked = t; if (!what.has('week')) this.choose(t, true); } } if (this.shown && ['project', 'side', 'week'].some(k => what.has(k))) { this.draw(); this.moving.show(); } if (what.has('desk') || what.has('panel')) requestAnimationFrame(() => this.fit()); });
-    app.player.on(what => { if (what === 'play') { this.taken = 0; this.settled = Math.max(this.settled || 0, performance.now() + 250); for (const l of this.levels.values()) l.top = 0; this.run(); } });
+    app.player.on(what => { if (what === 'spare' || what === 'fresh') this.resting(); if (what === 'play') { this.taken = 0; this.settled = Math.max(this.settled || 0, performance.now() + 250); for (const l of this.levels.values()) l.top = 0; this.run(); } });
     new ResizeObserver(() => { if (this.shown) this.size(); }).observe(host); addEventListener('visibilitychange', () => this.fit()); this.fit();
   }
   get p() { return this.app.project; }
@@ -191,7 +192,12 @@ export class Mixer extends Board {
     return t.rows.map((r, k) => ({ label: r, off: !used.has(k) || used.size < 2, run: () => { let own; this.edit(`own channel: ${r}`, p => { let q; [q, own] = rowOut(p, id, k); return q; }); if (own && app.index.tracks.has(own)) { this.choose(own, true); app.say(`${this.name(own)} has its own channel now`, { label: 'Undo', now: true, run: () => app.undo() }); } } }));
   }
   named() { const entry = n => ({ label: n.name, hint: n.about, run: () => this.settle(n) }), [own, any] = offered(this.p, this.id); return [...own.map(entry), '-', ...any.map(entry)]; }
-  async settle(n) {
+  /** a ready setting for the whole mix takes the place of what Mix Doctor finished: only when that is what somebody wants */
+  settle(n) {
+    if (!this.chosen().includes(MIX) || !finished(this.p) || this.app.readOnly) return this.put(n);
+    dialog('This mix is finished', el('p', '', `Mix Doctor has finished it. "${n.name}" would take the place of that.`), [{ label: 'Keep the finish', main: true }, { label: `Use "${n.name}"`, run: () => { this.put(n); } }]);
+  }
+  async put(n) {
     const { app } = this, p = this.p, ids = this.chosen(), week = app.state.week, name = ids[0] === MIX ? 'the song' : this.called(ids), title = ids[0] === MIX ? 'Whole mix' : name; if (app.readOnly) return this.edit(); this.hearing?.abort(); const stop = this.hearing = new AbortController(), puts = [];
     const put = () => { this.open = null; if (app.edit(`${n.name.toLowerCase()}: ${title}`, q => puts.reduce((r, fn) => fn(r), q))) app.say(`${title}: ${n.name.toLowerCase()}`, { label: 'Undo', now: true, run: () => app.undo() }); }, there = id => id === MIX || Boolean(F.channelOf(app.project, id));
     for (const [k, id] of ids.entries()) {
@@ -200,9 +206,10 @@ export class Mixer extends Board {
     }
     if (puts.length) put(); else hush();
   }
+  resting() { for (const b of this.host.querySelectorAll('.slot[data-key]')) { const on = Boolean(this.app.player.spare?.has(b.dataset.key)); if (on === b.classList.contains('rests')) continue; b.classList.toggle('rests', on); b.title = on ? 'It rests while this device cannot keep up. Files have it' : ''; } }
   choices() { return F.EFFECTS.filter(e => !e.whole || this.chosen().every(id => id === MIX) && !F.slotsOf(this.p, MIX).some(u => u.fx === e.fx)).map(e => ({ label: e.name, hint: e.about, run: () => { const ids = this.chosen(); let i; this.edit(`add ${e.name.toLowerCase()}`, p => ids.reduce((q, id) => { const [r, k] = F.addEffect(q, id, e); i = k ?? i; return r; }, p)); if (i !== undefined && ids.length < 2) { this.open = i; this.detailed(); this.pages.fx.querySelector(`[data-f="n${i}"]`)?.scrollIntoView({ block: 'nearest' }); } } })); }
   card(u) {
-    const e = F.effectOf(u), i = u.i, id = this.id, box = el('div', 'slot'), head = el('div', 'sh'), led = el('button', 'led'), name = el('button', 'fn', e?.name || u.fx.replace(/_/g, ' ')), more = el('button', 'ic'), knobs = e ? (this.open === i ? e.knobs : e.knobs.slice(0, 1)) : [], word = e?.name.toLowerCase() || 'effect'; led.append(el('i')); more.innerHTML = icon('more'); more.setAttribute('aria-label', `${name.textContent}: more`); name.dataset.f = `n${i}`; led.dataset.f = `l${i}`; more.dataset.f = `m${i}`; name.setAttribute('aria-expanded', String(this.open === i)); if (e) name.title = e.about;
+    const e = F.effectOf(u), i = u.i, id = this.id, box = el('div', 'slot'), head = el('div', 'sh'), led = el('button', 'led'), name = el('button', 'fn', e?.name || u.fx.replace(/_/g, ' ')), more = el('button', 'ic'), knobs = e ? (this.open === i ? e.knobs : e.knobs.slice(0, 1)) : [], word = e?.name.toLowerCase() || 'effect'; led.append(el('i')); more.innerHTML = icon('more'); more.setAttribute('aria-label', `${name.textContent}: more`); name.dataset.f = `n${i}`; box.dataset.key = `${id}/${i}`; led.dataset.f = `l${i}`; more.dataset.f = `m${i}`; name.setAttribute('aria-expanded', String(this.open === i)); if (e) name.title = e.about;
     name.onclick = () => { this.open = this.open === i ? null : i; this.effects(); }; led.onclick = () => { const on = Boolean(F.slotsOf(this.p, id).find(k => k.i === i)?.off); this.edit(`${word} ${on ? 'on' : 'off'}`, p => F.switchEffect(p, id, i, on)); };
     more.onclick = ev => { const l = F.slotsOf(this.p, id), at = l.findIndex(k => k.i === i); under(more, [{ label: 'Earlier in the chain', off: at < 1, run: () => this.edit(`move ${word}`, p => F.moveEffect(p, id, i, -1)) }, { label: 'Later in the chain', off: at >= l.length - 1, run: () => this.edit(`move ${word}`, p => F.moveEffect(p, id, i, 1)) }, { label: 'Usual settings', off: !e, run: () => this.edit(`usual ${word}`, p => F.setEffect(p, id, i, e.a)) }, '-', { label: 'Remove', run: () => this.edit(`remove ${word}`, p => F.removeEffect(p, id, i)) }], !ev.detail); };
     head.append(led, name, more); box.append(head); const rows = knobs.map(n => { const put = v => this.edit(word, p => F.setEffect(p, id, i, { [n.k]: v }), `fx ${id} ${i} ${n.k}`), r = n.beats || n.choices ? chooser(n.name, () => F.steps(n, this.p), put) : this.moving.add(slider(n.name, x => put(F.valueAt(n, x)), { usual: () => put(e.a[n.k]), type: t => { const v = F.typed(n, t); if (v !== null) put(v); } }), () => `fx${i}.${n.k}`); box.append(r); return [n, r]; });
