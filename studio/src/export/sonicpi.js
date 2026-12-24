@@ -6,7 +6,7 @@
 import { plain } from '../sounds/plain.js';
 import { SLOW, compile, glides, isPitched, layerEnvelope } from '../compile.js';
 import { ramps } from '../bend.js';
-import { lengthOf, notesOnly } from '../model.js';
+import { lengthOf, notesOnly, sided } from '../model.js';
 import { trackLevels } from '../session.js';
 import { mixerOnly } from './leftout.js';
 import { barOf, clock, parseKey } from '../theory.js';
@@ -659,6 +659,7 @@ function script(project, comfort) {
 
 /** The script of a project as text. Muted blocks and tracks are left out, and all others while a track is on solo. */
 export function sonicPi(whole) {
+  whole = sided(whole);
   const project = notesOnly(whole), more = [...project === whole ? [] : ['# The recordings of this version are not in this script: they are files of their own.'], ...mixerOnly(project).map(s => `# Only in the studio and in its sound files, not in this script: ${remark(s)}`)];
   const text = songOf(project); return more.length ? `${text.trimEnd()}\n\n${more.join('\n')}\n` : text;
 }
