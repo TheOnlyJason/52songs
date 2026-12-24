@@ -82,13 +82,17 @@ export class Pulse {
     const known = this.other && [0.5, 1, 2].some(k => Math.abs(this.other.p / next.p / k - 1) < 0.03); this.other = { ...next }; this.wrong = known ? this.wrong + 1 : 1; const [k, since] = [this.wrong, this.doubt ||= t]; if (!known) this.doubt = t;
     if (k >= 4 && t - since > (safe(mine, next, t) ? 3.2 : 1.6)) { this.take(next, t); this.doubt = 0; return 'moved'; }
   }
+  /** the person stood still for `gap` seconds and goes on at t, `part` of a beat after one: as if there had been no pause */
+  back(t, part, gap) { const b = this.beat; this.hits = this.hits.map(h => h.t < t - 0.05 ? { ...h, t: h.t + gap } : h).filter(h => h.t < t - 0.1 || h.t >= t - 0.05 && h.t > t - 0.06 + Math.min(gap, 0)); b.at = t - part * b.p; b.P = [4e-4, 0, b.P[2]]; this.wrong = this.slips = this.doubt = this.lean = 0; this.other = null; this.offs = []; }
   goes(c, t) { const H = this.hits.filter(h => h.t > t - 5), places = c.swung ? SWUNG : STRAIGHT; let ok = 0; for (const h of H) if (places.some(q => Math.abs(wrap((h.t - c.at) / c.p - q)) * c.p < 0.055)) ok++; return ok >= H.length * 0.72; }
   take(c, t) { const k = Math.round((t - c.at) / c.p); this.beat = { p: c.p, at: c.at + k * c.p, n: 0, swung: c.swung, habit: c.habit, P: [2e-4, 0, 6e-5] }; this.sure = c.share; this.wrong = 0; this.lean = 0; this.other = null; this.swing = c.swung ? 0.66 : 0.5; }
   follow(t, v) {
     const b = this.beat, steps = Math.floor((t - b.at) / b.p + 0.35); if (steps > 0) { const [a, c, d] = b.P; b.at += steps * b.p; b.P = [a + 2 * steps * c + steps * steps * d + 9e-6 * steps, c + steps * d, Math.min(d + steps * (0.0045 * b.p) ** 2, (0.02 * b.p) ** 2)]; b.n += steps; }
     const x = (t - b.at) / b.p, places = b.swung ? [[0, 1], [this.swing, 0.8], [1 / 3, 0.4]] : [[0, 1], [this.swing, 0.8], [0.25, 0.5], [0.75, 0.5]]; let e = 9, trust = 0, place = 0; for (const [q, m] of places) { const d = wrap(x - q); if (Math.abs(d) < Math.abs(e)) { e = d; trust = m; place = q; } }
     if (place === this.swing) { if (Math.abs(e) < 0.12) this.swing = Math.min(Math.max(this.swing + 0.05 * e, b.swung ? 0.58 : 0.47), b.swung ? 0.7 : 0.6); }
-    const off = e * b.p, q = Math.round(x - e - place) + place, [a, c, d] = b.P, S = a + 2 * q * c + q * q * d, r = (0.02 ** 2) / trust + Math.max(0, off * off - 0.0012) * 1.5; if (Math.abs(off) > 0.1) return;   // far from everything: a slip, not a tempo
+    const off = e * b.p, q = Math.round(x - e - place) + place, [a, c, d] = b.P, S = a + 2 * q * c + q * q * d, r = (0.02 ** 2) / trust + Math.max(0, off * off - 0.0012) * 1.5; const l = this.offs = [...(this.offs || []).slice(-2), off];
+    // once far from everything is a slip. Three times by the same amount: they are there now, and so should the band be
+    if (l.length > 2 && l.every(o => Math.abs(o) > 0.05 && Math.abs(o - l[1]) < 0.045)) { b.at += (l[0] + l[1] + l[2]) / 3; b.P[0] = 3e-4; this.offs = []; return; } if (Math.abs(off) > 0.1) return;
     this.lean += 0.3 * (Math.sign(off) * Math.min(Math.abs(off) / 0.02, 2) - this.lean); if (Math.abs(this.lean) > 0.75) { b.P[2] += (0.004 * b.p) ** 2; b.P[0] += 6e-5; }   // always on the same side: the tempo is changing
     const k0 = (a + q * c) / (S + r), k1 = (c + q * d) / (S + r); b.at += k0 * off; b.p = Math.min(Math.max(b.p + k1 * off, FASTEST * 0.95), SLOWEST * 1.05); b.P = [a - k0 * (a + q * c), c - k0 * (c + q * d), d - k1 * (c + q * d)];
   }

@@ -2,11 +2,12 @@ import { Pulse, alike, repeats } from './pulse.js';
 import { Heat, barFor, chordName, harmony, keyName, keysOf, palette, riffOf, struck, threes } from './ear.js';
 import * as play from './band.js';
 import { Leader } from './leader.js';
+import { lostBy } from './back.js';
 const mod = (a, n) => ((a % n) + n) % n, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 
 export class Jam {
   constructor({ seed = 1 } = {}) {
-    Object.assign(this, { seed, pulse: new Pulse(), heat: new Heat(), notes: [], held: new Map(), phase: 'listen', clock: null, bar: 4, one: 0, loop: 0, per: 4, riff: null, key: null, keySure: 0, tones: null, liked: new Set(), degree: 0, on: { drums: false, bass: false, keys: false, lead: false }, looks: [], log: [], last: -1, voicing: null, events: [], solid: false, marks: [], bars: [], shifts: [] }); this.boss = new Leader(this);
+    Object.assign(this, { seed, pulse: new Pulse(), heat: new Heat(), notes: [], held: new Map(), phase: 'listen', clock: null, bar: 4, one: 0, loop: 0, per: 4, riff: null, key: null, keySure: 0, tones: null, liked: new Set(), degree: 0, on: { drums: false, bass: false, keys: false, lead: false }, looks: [], log: [], last: -1, voicing: null, events: [], solid: false, marks: [], bars: [], shifts: [], slips: [] }); this.boss = new Leader(this);
   }
   say(kind, more = {}) { this.events.push({ kind, t: this.now, ...more }); }
 
@@ -32,6 +33,22 @@ export class Jam {
   lay() {
     const c = this.clock, p = this.pulse.beat, [b, t] = c.laid.at(-1), k = Math.round((t - p.at) / p.p * 2) / 2, aim = p.at + (k + 0.5) * p.p; const step = p.p / 2, off = aim - (t + step); c.off = off; c.p = p.p; c.laid.push([b + 0.5, t + step + clamp(off * 0.6, -0.07 * step, 0.07 * step)]); if (c.laid.length > 20000) c.laid.shift();
   }
+
+  /**
+   * The person is at beat `at` of the band when strike x sounds, `s` beats later than the band thought. The next half beat waits (or hurries) until it lands on theirs.
+   * What is laid never moves, so the count goes on: the place of the one changes, and what was played before is moved along with it, so that the riff stays whole. b0: where it really was
+   */
+  back({ s, x, at }, now) {
+    const c = this.clock, { p } = this.pulse.beat, [b, t] = c.laid.at(-1), next = b + 0.5; let h = Math.ceil((at + (Math.max(t + 0.15 * p, now + 0.05) - x.t) / p) * 2) / 2; if ((next - h) % 1) h += 0.5; const up = next - h; c.laid.push([next, x.t + (h - at) * p]); c.p = p;
+    for (const m of this.notes) if (m.b !== null) { m.b0 ??= m.b; m.b = m.t < x.t - 0.02 ? m.b + up : at + up + (m.t - x.t) / p; } this.one += up; this.slips.push({ t: x.t, b: next, up }); for (const k of ['proved', 'missed', 'turn']) if (this[k] > -90) this[k] += up; for (const q of this.shifts) q[0] += up; if (this.coming) for (const who in this.coming) { const to = this.coming[who] + mod(this.one - this.coming[who], this.bar); for (const l of this.looks) if (l.who === who && l.what === 'in' && l.at === this.coming[who]) l.at = to; this.coming[who] = to; }
+    this.pulse.back(x.t, at - Math.floor(at), s * p); this.say('caught', { by: s });
+  }
+  /** where the one was when the band was at beat b */
+  oneAt(b) { return this.slips.reduce((one, q) => b < q.b ? one - q.up : one, this.one); }
+  /** a little faster or slower, or beside the beat: the same music goes on, nobody begins anew */
+  nearly(now) { const { at } = this.pulse.beat, b = this.beatOf(at), to = Math.round(b); if (Math.abs(b - to) > 0.08) this.back({ s: b - to, x: { t: at }, at: to }, now); }
+  /** the first beat of a bar is now: the person says so with a key */
+  here(t) { if (!this.clock || !this.on.drums) return false; const b = this.beatOf(t), s0 = mod(b - this.one, this.bar), s = s0 > this.bar / 2 ? s0 - this.bar : s0; if (Math.abs(s) < 0.08) { this.say('caught', { by: 0 }); return true; } this.back({ s, x: { t }, at: b - s }, Math.max(this.now, t)); return true; }
 
   listen(now) {
     const b = this.beatOf(now), p = this.pulse.beat; let recent = this.notes.filter(m => m.b !== null && m.b > Math.max(b - 48, this.turn ?? -99)); if (!recent.length) return;
@@ -95,7 +112,8 @@ export class Jam {
   }
   plan(until, now = until) {
     this.now = now; const out = [];
-    if (this.due && now >= this.due) { this.due = 0; const r = this.pulse.think(now); if (r === 'found') { this.start(now); this.listen(now); this.on.drums = true; this.say('found', { bpm: 60 / this.pulse.beat.p }); } else if (r === 'moved' && this.clock) this.moved(now); }
+    if (this.due && now >= this.due) { this.due = 0; const lost = this.clock && this.on.drums && !this.lost && this.boss.mode.kind !== 'end' && this.slips.filter(q => now - q.t < 16 * this.clock.p).length < 2 && lostBy(this);   // again and again: that is another tempo, and the drummer's business
+      if (lost) this.back(lost, now); const was = this.pulse.beat?.p, r = lost ? null : this.pulse.think(now); if (r === 'found') { this.start(now); this.listen(now); this.on.drums = true; this.say('found', { bpm: 60 / this.pulse.beat.p }); } else if (r === 'moved' && this.clock) { if (Math.abs(this.pulse.beat.p / was - 1) < 0.13) this.nearly(now); else this.moved(now); } }
     if (!this.clock) return out;
     for (let guard = 0; guard < 40; guard++) {
       const [b, t] = this.clock.laid.at(-1); if (t >= until) break; if (Number.isInteger(b)) { this.listen(now); this.lead(b); this.boss.beat(b); } this.lay();
@@ -107,7 +125,7 @@ export class Jam {
     const boss = this.boss, S = { ...this.situation(b), ...boss.shape(b) }, out = []; for (const who of ['bass', 'keys']) if (this.coming?.[who] === b && boss.closed) delete this.coming[who]; else if (this.coming?.[who] === b) { this.on[who] = true; this[`${who}At`] = b; delete this.coming[who]; this.say('in', { who }); }
     if (this.lost) out.push(...play.drums(boss.plays('drums', b) ? S : { ...S, hats: true })); else if (boss.plays('drums', b)) out.push(...play.drums(S)); if (!this.on.drums) return []; if (this.lost) { this.bassAt = b + 0.5; return out; } if (this.on.bass && this.bassAt === b && (!this.chordOf(b))) this.bassAt = b + 0.5; if (boss.plays('bass', b) && this.chords) out.push(...play.bass({ ...S, enter: this.bassAt })); if (boss.plays('keys', b) && this.chords) out.push(...play.keys(S)); if (boss.plays('lead', b)) for (const m of boss.melody(b)) out.push({ who: 'lead', b: b - b % 0.5 + play.swung(S, m.b - this.one - Math.floor(m.b - this.one)) - (b % 1 ? 0.5 : 0), n: m.n, v: m.v, l: m.l }); return out;
   }
-  moved(now) { const t = this.clock.laid.at(-1), p = this.pulse.beat, at = now, asked = this.boss.done.at(-1), all = asked?.kind === 'all' && asked.by === 'you' && this.beatOf(now) - asked.b < 8 * this.bar; this.onChapter?.(); this.log = this.log.filter(m => m.t < now); this.since = now; this.say('moved', { bpm: 60 / p.p }); this.looks = []; this.start(at); while (this.timeOf(this.came) < t[1]) this.came++; this.clock.laid = this.clock.laid.filter(x => x[0] <= this.came); this.solid = false; this.degree = 0; this.loop = 0; this.proved = -99; this.bars = []; this.guess = null; this.lost = false; this.turn = undefined; this.shifts = []; this.chordal = false; const { moves, last, queue, mode } = this.boss, wishes = queue.filter(q => q.by === 'you').map(q => q.kind); if (mode.kind === 'end') wishes.push('stop'); if (all && !wishes.length) wishes.push('all'); this.boss = Object.assign(new Leader(this), { moves, last }); this.hasty = false; this.riff = null; this.on = { drums: true, bass: false, keys: false, lead: false }; this.coming = {}; this.listen(now); for (const w of wishes) this.boss.ask(w, this.beatOf(now)); }
+  moved(now) { const t = this.clock.laid.at(-1), p = this.pulse.beat, at = now, asked = this.boss.done.at(-1), all = asked?.kind === 'all' && asked.by === 'you' && this.beatOf(now) - asked.b < 8 * this.bar; this.onChapter?.(); this.log = this.log.filter(m => m.t < now); this.since = now; this.say('moved', { bpm: 60 / p.p }); this.looks = []; this.start(at); while (this.timeOf(this.came) < t[1]) this.came++; this.clock.laid = this.clock.laid.filter(x => x[0] <= this.came); this.solid = false; this.degree = 0; this.loop = 0; this.proved = -99; this.bars = []; this.guess = null; this.lost = false; this.turn = undefined; this.shifts = []; this.chordal = false; const { moves, last, queue, mode } = this.boss, wishes = queue.filter(q => q.by === 'you').map(q => q.kind); if (mode.kind === 'end') wishes.push('stop'); if (all && !wishes.length) wishes.push('all'); this.slips = []; this.boss = Object.assign(new Leader(this), { moves, last }); this.hasty = false; this.riff = null; this.on = { drums: true, bass: false, keys: false, lead: false }; this.coming = {}; this.listen(now); for (const w of wishes) this.boss.ask(w, this.beatOf(now)); }
 
   get state() { return { bpm: this.clock ? 60 / this.clock.p : null, key: this.key && this.keySure > 0.6 ? keyName(this.key) : null, chord: this.on.bass && !this.lost && (this.chordOf(this.beatOf(this.now)) || null) ? chordName(this.chordOf(this.beatOf(this.now)), this.key) : null, degree: this.degree, on: this.on, heat: this.heat.value, bar: this.bar, loop: this.loop }; }
   
