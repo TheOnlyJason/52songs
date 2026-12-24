@@ -23,7 +23,9 @@ const P = {
 };
 export const icon = name => `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${P[name]}</svg>`;
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const CMD = /Mac|iP(hone|ad)/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
+export const MAC = /Mac|iP(hone|ad)/.test(navigator.platform), CMD = MAC ? 'Cmd' : 'Ctrl';
+/** keys by what is printed on them here. Ctrl Q stays Control Q: Cmd Q would close the program */
+export const keyed = s => MAC ? s.replace(/\bCtrl Q\b/g, 'Control Q').replace(/\bCtrl\b/g, 'Cmd').replace(/\bAlt\b/g, 'Option').replace(/\bDel\b/g, 'Delete') : s;
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 /** for screen readers only; the pause makes them read the same words twice */
@@ -81,7 +83,7 @@ export function menu(items, x, y, opener, byKey, top = y) {
   if (over) over.append(el);   // nothing outside an open dialog can be seen above it or pressed
   el.classList.toggle('marks', list.some(i => i.on !== undefined)); el.replaceChildren(...list.map(i => {
     if (i === '-') return document.createElement('hr'); if (i.title) { const t = document.createElement('p'); t.className = 'title'; t.textContent = i.title; return t; } const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.tabIndex = -1; b.setAttribute('role', i.on === undefined ? 'menuitem' : 'menuitemcheckbox'); if (i.on !== undefined) b.setAttribute('aria-checked', String(Boolean(i.on))); if (i.sub) b.setAttribute('aria-haspopup', 'menu'); b.disabled = Boolean(i.off); s.textContent = i.label; b.append(s);
-    if (i.hint || i.key) { const k = document.createElement(i.key ? 'kbd' : 'small'); k.textContent = i.hint || i.key.replace('Ctrl', CMD); b.append(k); } b.onclick = e => { if (wait && e.detail) return; close(); if (i.sub) menu(i.sub(), x, y, opener, keyboard, top); else i.run(); }; return b;
+    if (i.hint || i.key) { const k = document.createElement(i.key ? 'kbd' : 'small'); k.textContent = i.hint || keyed(i.key); b.append(k); } b.onclick = e => { if (wait && e.detail) return; close(); if (i.sub) menu(i.sub(), x, y, opener, keyboard, top); else i.run(); }; return b;
   }));
   let wait = held; if (wait) { const now = { capture: true, once: true }; addEventListener('pointerdown', () => { wait = false; }, now); addEventListener('pointerup', () => setTimeout(() => { wait = false; }, 500), now); }
   const close = menu.close = () => { if (el.hidden || menu.close !== close) return; el.hidden = true; if (over) home.append(el); removeEventListener('pointerdown', away, true); removeEventListener('touchstart', finger, { capture: true }); removeEventListener('keydown', keys, true); removeEventListener('blur', close); removeEventListener('resize', turned); if (keyboard) back?.focus?.({ preventScroll: true }); else if (el.contains(document.activeElement)) document.activeElement.blur(); };

@@ -9,7 +9,23 @@ export class Program {
   async look() {
     const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint();
     if (!document.hasFocus()) window.focus();   // the page lies in a frame, and no key reaches a frame that nobody has pressed yet: the first Space would do nothing. Not beside a chat, where that would take the cursor out of the text
-    bring('program/icon.js', { quiet: true }).then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
+    bring('program/icon.js', { quiet: true }).then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.mac(); this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
+  }
+  /** what a window on a Mac does with keys and trackpad that a tab does not */
+  mac() {
+    addEventListener('keydown', e => { if (e.isTrusted && e.metaKey) this.real = { key: e.key.toLowerCase(), at: performance.now() }; }, true);
+    for (const ev of ['focusin', 'focusout']) addEventListener(ev, () => setTimeout(() => { if (this.typing !== this.typed) this.bar(); }));
+    addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });   // a pinch beside timeline and notes would enlarge the whole window
+  }
+  get typing() { const e = document.activeElement; return Boolean(e && (/^(text|number|search|textarea|email|url)$/.test(e.type) || e.isContentEditable)); }
+  /** a pick in the menu Edit does what its key does, wherever the keyboard is. When the key itself has just been here, the menu heard the same press */
+  press(key, shiftKey = false) {
+    if (this.real?.key === key && performance.now() - this.real.at < 200) return; const e = new KeyboardEvent('keydown', { key: shiftKey ? key.toUpperCase() : key, code: `Key${key.toUpperCase()}`, metaKey: true, shiftKey, bubbles: true, cancelable: true }); (document.activeElement || document.body).dispatchEvent(e); if (!e.defaultPrevented && key === 'c') document.execCommand('copy');
+  }
+  /** text has the menu of the system, or Cmd C and V would not work in a field; the song has one that works on blocks and notes */
+  get edits() {
+    const { model } = this.app, item = (label, key, more = {}, shift) => ({ label, accelerator: `${shift ? 'Shift+' : ''}Cmd+${key.toUpperCase()}`, run: () => this.press(key, shift), ...more });
+    return [item('Undo', 'z', { off: !model.canUndo }), item('Redo', 'z', { off: !model.canRedo }, true), '-', item('Cut', 'x'), item('Copy', 'c'), item('Paste', 'v'), item('Duplicate', 'd'), item('Select all', 'a')];
   }
   async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; }
   get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
@@ -22,8 +38,8 @@ export class Program {
   way() { dialog('The studio as a program', '<p>The studio can be a program on your computer, with its own window and its own icon. A browser cannot install it, the Claude app can.</p><ol><li>Open the Claude app on this computer.</li><li>In it, open 52songs studio. It is among your artifacts.</li><li>In the studio, choose <b>Install as a program</b> in the menu with the dots.</li></ol><p>Songs that are saved with the page are there, too.</p>', [{ label: 'Close', main: true }], { light: true }); }
   /** once, on a computer, in a quiet moment, to somebody who has made something here */
   async hint() {
-    const KEY = '52songs-studio/program-told', { app } = this; try { if (localStorage.getItem(KEY) || !localStorage.getItem('52songs-studio/seen')) return; } catch { return; } for (let calm = 0; calm < 8;) { await new Promise(r => setTimeout(r, 1000)); calm = app.booted && !document.hidden && !app.player.playing && !document.querySelector('dialog[open]') && !document.querySelector('#say.on') && app.record?.rec.phase === 'idle' ? calm + 1 : 0; }
-    const { item } = this; if (!item || this.state === 'installed') return; try { localStorage.setItem(KEY, '1'); } catch { /* fine */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: this.state === 'available' ? 'Install it' : 'Show me how', run: item.run }, 14000);
+    const KEY = '52songs-studio/program-told', { app } = this; if (this.state === 'available') return; try { if (localStorage.getItem(KEY) || !localStorage.getItem('52songs-studio/seen')) return; } catch { return; } for (let calm = 0; calm < 8;) { await new Promise(r => setTimeout(r, 1000)); calm = app.booted && !document.hidden && !app.player.playing && !document.querySelector('dialog[open]') && !document.querySelector('#say.on') && app.record?.rec.phase === 'idle' ? calm + 1 : 0; }
+    const { item } = this; if (!item || this.state !== 'unavailable') return; try { localStorage.setItem(KEY, '1'); } catch { /* fine */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: 'Show me how', run: item.run }, 14000);
   }
   async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. Then it is among your programs, in a window of its own.', null, 9000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
   /** once, to somebody who has been here before: that this can stand among one's programs is found by nobody who does not look for it */
@@ -35,8 +51,9 @@ export class Program {
 
   menus() {
     const { app } = this, act = app.do.song; if (!app.project) return []; return [
-      ['File', [{ label: 'New song', run: () => app.songs.begin() }, { label: 'Choose a song', run: () => document.querySelector('#pick').click() }, '-', ...app.menus.export()]],
-      ['Song', [{ label: 'Undo', off: !app.model.canUndo, run: () => app.undo() }, { label: 'Redo', off: !app.model.canRedo, run: () => app.redo() }, '-', ...app.menus.more().filter(i => i?.label !== 'New song' && i?.label !== 'Redo' && i?.label !== 'Help')]],
+      ['File', [{ label: 'New song', accelerator: 'Cmd+N', run: () => app.songs.begin() }, { label: 'Choose a song', run: () => document.querySelector('#pick').click() }, '-', ...app.menus.export().map(i => i?.label === 'Open a project file' ? { ...i, accelerator: 'Cmd+O' } : i)]],
+      ...(this.typing ? [] : [['Edit', this.edits]]),
+      ['Song', [...app.menus.more().filter(i => i?.label !== 'New song' && i?.label !== 'Redo' && i?.label !== 'Help')]],
       ['Play', [{ label: 'Play or pause', run: () => act.play() }, { label: 'Back to the start', run: () => act.toStart() }, { label: 'Repeat the marked part', on: Boolean(app.state.looping), run: () => act.repeat() }]],
       ['Help', [{ label: 'How the studio works', run: () => app.help() }, { label: 'What works here', run: () => this.works() }]]];
   }
@@ -46,7 +63,7 @@ export class Program {
     const items = this.menus().find(m => m[0] === name)?.[1], i = items && entry(items, way); if (!i) return; const f = navigator.userActivation; if (FILES.test(i.label) && f && !f.isActive) return void dialog(i.label, '<p>Choose it here.</p>', [{ label: 'Choose a file', main: true, run: i.run }], { light: true }); i.run();   // the page may open a file window only after a press inside the page
   }
   bar() {
-    let t; try { t = this.menus().map(([label, items]) => ({ label, submenu: template(items, way => this.pick(way), [label]) })); } catch (e) { return console.error(`menu: ${e.stack || e}`); } if (!t.length) return; t.splice(1, 0, { role: 'editMenu' }); const now = shape(t); if (now === this.last) return; this.last = now; this.api.Menu.setApplicationMenu(t).catch(e => { this.last = ''; console.warn(`menu: ${e.message}`); });
+    let t; try { t = this.menus().map(([label, items]) => ({ label, submenu: template(items, way => this.pick(way), [label]) })); } catch (e) { return console.error(`menu: ${e.stack || e}`); } if (!t.length) return; this.typed = this.typing; if (this.typed) t.splice(1, 0, { role: 'editMenu' }); const now = shape(t); if (now === this.last) return; this.last = now; this.api.Menu.setApplicationMenu(t).catch(e => { this.last = ''; console.warn(`menu: ${e.message}`); });
   }
 }
 export function install(app) {
