@@ -296,7 +296,7 @@ export const OPS = {
 /** words for Claude about operations that tools bring along: name -> line of the manual */
 export const HELP = {
   write: 'write {track, notes, also?, add?}: these bars of one instrument get exactly these notes, in the notation above; everything else in the song stays. Name every bar you mean and write it completely: what you leave out of a named bar is gone, "36: -" makes it silent. A note without a level keeps the level it had at that spot, a new one gets the usual level there; 100% sets it back. also: places that get the same ("Chorus 2", or first bars). add true: on top of what is there.',
-  words: 'words {bars, text, track?, also?}: new words on the sung notes that are there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it over one more note. A new line or " / " between sung lines. Too many syllables split notes, too few hold them, line by line; the answer says where.',
+  words: 'words {bars, text, track?, also?}: new words on the sung notes there, one syllable for each note: "Mon-day, I am run-ning"; "~" behind a syllable holds it one note more. A new line or " / " between sung lines. Too many syllables split notes, too few hold them; the answer says where.',
   clear: 'clear {tracks, bars}: silent there.',
   copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there.',
   move: 'move {tracks, bars, by}: earlier (minus) or later, in counts.',
