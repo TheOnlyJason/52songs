@@ -1,14 +1,15 @@
-import { EFFECTS, FULL, NAMED, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
+import { EFFECTS, FULL, NAMED, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
 import { NAMES, nameOf, named } from './names.js';
+import { groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
 import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
 
 const WHOLE = /^\s*(the )?(whole |entire |full )?(mix|master|song|master channel|master bus)\s*$/i;
 export function effect(p, o, { say, tracksNamed, who, number, all }) {
-  const names = o.tracks ?? o.track, whole = WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), tracks = whole ? [] : tracksNamed(p, names), ids = whole ? [MIX] : tracks.map(t => t.id), name = whole ? 'Whole mix' : who(tracks);
+  const names = o.tracks ?? o.track, whole = WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), lot = o.group !== undefined ? groupNamed(p, o.group, say) : null, tracks = whole || lot ? [] : tracksNamed(p, names), ids = lot ? [lot.id] : whole ? [MIX] : tracks.map(t => t.id), name = lot ? `Group ${lot.name}` : whole ? 'Whole mix' : who(tracks);
   if (o.named !== undefined) { const n = nameOf(o.named) || say(`"named" is one of ${NAMES.map(x => x.id).join(', ')}`); let q = p; for (const id of ids) q = named(q, id, n); return { p: q, text: `${name}: ${n.name.toLowerCase()}`, spans: all(p) }; }
   const amount = o.amount === undefined || o.amount === null ? undefined : number(o, 'amount', 0, 100, 'per cent') / 100, off = o.off === true || o.off === 1 || o.off === 'true', gone = o.remove === true || o.remove === 'true';
   if (/^(comp|compress(or|ion)?)$/i.test(String(o.fx).trim())) { const a = off || gone ? 0 : amount ?? 0.4; let q = p; for (const id of ids) q = setStrip(q, id, { comp: squeeze(a) }); return { p: q, text: `${name}: ${a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'}`, spans: all(p) }; }
-  if (/^(shared|common)[ -]?(reverb|room)$|^send$/i.test(String(o.fx).trim())) { if (whole) say('The shared reverb is for instruments: name some'); const a = off || gone ? 0 : amount ?? 0.3; let q = p; for (const id of ids) q = setSend(q, id, a); return { p: q, text: `${name}: ${a ? `${Math.round(a * 100)} % into the shared reverb` : 'out of the shared reverb'}`, spans: all(p) }; }
+  if (/^(shared|common)[ -]?(reverb|room)$|^send$/i.test(String(o.fx).trim())) { if (whole || lot) say('The shared reverb is for instruments: name some'); const a = off || gone ? 0 : amount ?? 0.3; let q = p; for (const id of ids) q = setSend(q, id, a); return { p: q, text: `${name}: ${a ? `${Math.round(a * 100)} % into the shared reverb` : 'out of the shared reverb'}`, spans: all(p) }; }
   const e = effectNamed(o.fx ?? '') || say(`"fx" is one of ${EFFECTS.map(x => x.id).join(', ')}, compressor`), a = {}, told = []; if (amount !== undefined) { const n = e.knobs[0]; a[n.k] = valueAt(n, amount); told.push(`${Math.round(amount * 100)} %`); }
   for (const [key, v] of Object.entries(o.set && typeof o.set === 'object' ? o.set : {})) {
     const plain = s => String(s).toLowerCase().replace(/[^a-z0-9/]+/g, ''), n = e.knobs.find(k => plain(k.name) === plain(key) || plain(k.k) === plain(key)) || say(`${e.name} has no "${key}". It has ${e.knobs.map(k => k.name).join(', ')}`), l = steps(n, p);
@@ -35,4 +36,12 @@ export function solo(p, o, { tracksNamed, who, all }) {
 }
 export function colour(p, o, { say, tracksNamed, who, all }) {
   const c = NAMED[String(o.to ?? '').trim().toLowerCase()] || say(`"to" is one of ${Object.keys(NAMED).join(', ')}`), tracks = tracksNamed(p, o.tracks ?? o.track), ids = new Set(tracks.map(t => t.id)); return { p: { ...p, tracks: p.tracks.map(t => ids.has(t.id) ? { ...t, color: c } : t) }, text: `${who(tracks)}: ${String(o.to).toLowerCase()}`, spans: all(p) };
+}
+
+const low = s => String(s ?? '').trim().toLowerCase(), groupNamed = (p, name, say) => groupsOf(p).find(g => low(g.name) === low(name).replace(/^group | group$/g, '')) || say(groupsOf(p).length ? `There is no group "${name}". There are ${groupsOf(p).map(g => g.name).join(', ')}` : 'There are no groups yet. Make one with group {name, tracks}');
+export function group(p, o, { say, number, tracksNamed, who, all }) {
+  const name = String(o.name ?? '').trim() || say('Give the "name" of the group'), old = groupsOf(p).find(g => low(g.name) === low(name)), told = []; let q = p, id = old?.id;
+  if (o.apart === true || o.apart === 'true') { const g = groupNamed(p, name, say); return { p: joinGroup(p, membersOf(p, g.id).map(t => t.id), null), text: `Group ${g.name} taken apart`, spans: all(p) }; }
+  if (o.tracks !== undefined || o.track !== undefined) { const l = tracksNamed(p, o.tracks ?? o.track), ids = l.map(t => t.id); if (old) q = joinGroup(joinGroup(q, membersOf(q, id).filter(t => !ids.includes(t.id)).map(t => t.id), null), ids, id); else [q, id] = makeGroup(q, ids, name); told.push(who(l)); if (!groupsOf(q).some(g => g.id === id)) say('A group needs instruments'); } else if (!old) groupNamed(p, name, say);
+  if (o.db !== undefined && o.db !== null) { const db = number(o, 'db', -60, 4, 'decibels, 0 as they are'); q = setChannel(q, id, { vol: db ? Math.round(10 ** (db / 20) * 1000) / 1000 : undefined }); told.push(`${db > 0 ? '+' : ''}${db} dB`); } return { p: q, text: `Group ${old?.name || name}: ${told.join(', ') || 'as it was'}`, spans: all(p) };
 }

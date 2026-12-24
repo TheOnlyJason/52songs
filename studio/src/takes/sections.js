@@ -1,6 +1,7 @@
 import { compile } from '../compile.js';
 import * as M from '../model.js';
 import * as T from '../times.js';
+import { groupOf, joinGroup } from '../mixer/groups.js';
 import { KINDS, MIX, lineOf, setLine, woven } from '../mixer/lines.js';
 import { longId } from './pieces.js';
 
@@ -47,6 +48,8 @@ function paced(other, r, s, bpm) {
  * An instrument that sounds different there comes along as one of its own: {project, own: [their names]}
  */
 export function adopt(into, i, other, j, at = i === null ? into.length : into.sections[i].t) {
+  // a group is the same one only with the same name; out of any other the instruments come as loud as they were
+  other = joinGroup(other, other.tracks.filter(t => t.group && groupOf(into, t.group)?.name !== groupOf(other, t.group)?.name).map(t => t.id), null);
   if (into.bar !== other.bar) throw new Error('another bar length'); const s = other.sections[j], old = i === null ? null : into.sections[i], r = M.copyRange(other, s.t, s.len), from = paced(other, r, s, into.bpm), X = M.index(from), length = into.length - (old?.len || 0) + s.len;
   let q = old ? into.sections.length === 1 ? { ...into, sections: [], clips: [] } : M.removeTime(into, old.t, old.len) : into; if (q.sections.length) q = M.insertTime(q, at, s.len);
   const tracks = new Map(q.tracks.map(t => [t.id, t])), patterns = new Map(q.patterns.map(p => [p.id, p])), samples = { ...q.samples }, to = new Map(), own = [], came = new Map(); for (const c of r.clips) { const id = X.pats.get(c.p).track; if (!came.has(id)) came.set(id, []); came.get(id).push(c); }

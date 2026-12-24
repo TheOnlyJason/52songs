@@ -1,0 +1,11 @@
+// node stills.cjs WEEK FROMBAR BARS OUT sec,sec,...  [kind]   single pictures of a clip, without sound or encoder: to judge the look quickly
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs'), serve = require('./serve.cjs'), { execFileSync } = require('child_process');
+(async () => {
+  const [week, bar, bars, out, at, kind] = process.argv.slice(2); const t = await open({ width: 1000, height: 700, claude: true, path: `index.html#week-${/^style/.test(week) ? '01' : week}` }), { page } = t; await serve(page); page.setDefaultTimeout(120000);
+  await page.waitForFunction(() => window.studio?.booted && studio.shell.tools.size > 9 && studio.takes, null, { timeout: 30000 });
+  const secs = at.split(',').map(Number), r = await page.evaluate(async ([week, bar, bars, secs, kind, say]) => {
+    const { fonts, sceneOf, drawer } = await import('/clip/make.mjs'); await fonts(); const { songOf, clipOf } = await import('/clip/song.mjs'), { p, from, to, names, name } = await clipOf(week, bar, bars, kind); const scene = sceneOf(p, { from, to, say: say ?? p.title, names }), frame = drawer(scene), c = new OffscreenCanvas(1080, 1920), g = c.getContext('2d', { alpha: false }), ms = []; let k = 0;
+    for (const s of secs) { const a = performance.now(); frame(g, from + s / scene.spb, 0.9); const b = await c.convertToBlob({ type: 'image/png' }); ms.push(Math.round(performance.now() - a)); await fetch(`/clip/save/still-${k++}.png`, { method: 'POST', body: b }); } return { ms, name, bars: [from / p.bar + 1, to / p.bar], secs: (to - from) * scene.spb, lines: scene.lines.map(l => [((l.on - from) * scene.spb).toFixed(2), ((l.from - from) * scene.spb).toFixed(2), l.syl.map(s => s.w).join(' ')]) };
+  }, [week, +bar, +bars, secs, kind, process.argv[8]]); console.log(JSON.stringify(r), t.errors); await t.close();
+  const D = '/tmp/claude-0/s/704629355729/scratchpad/third/clip/out/'; execFileSync('ffmpeg', ['-v', 'error', '-y', ...secs.flatMap((_, i) => ['-i', `${D}still-${i}.png`]), '-filter_complex', `${secs.map((_, i) => `[${i}]scale=432:-1[a${i}]`).join(';')};${secs.map((_, i) => `[a${i}]`).join('')}hstack=inputs=${secs.length}`, D + out]);
+})().catch(e => { console.error(e); process.exit(1); });

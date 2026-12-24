@@ -1,7 +1,7 @@
 import { addTrack, faded, index, round } from '../model.js';
 import { named } from '../brain/corrections.js';
 import { said } from '../brain/harmony.js';
-import { facts } from '../brain/facts.js';
+import { facts, kindOf } from '../brain/facts.js';
 import { tidy } from '../bend.js';
 import { newId, taken as within } from '../times.js';
 import { EPS, cropped, mod, read } from './cast.js';
@@ -49,7 +49,7 @@ export function build(p, plan) {
       if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4 && !S.with?.[track.id]?.includes('gap')) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
       if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('stop') && !(rises && !drums) && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
       if (k && !S.hook && drums && [...secs[k - 1].end].some(w => w.includes('fill'))) l = landing(l, x);
-      if (rises) l = turnUp(l, x, next.S.lift); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
+      if (rises) l = turnUp(l, x, next.S.lift, next.M.chord(takeBar(next.S, next.M, 0) * bar)?.root); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
     }
     if (!S.same) settle(p, S, M, k, parts);
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
@@ -124,6 +124,14 @@ function transitions(p, extra) {
   return { ...q, patterns, clips: clips.sort((a, b) => a.t - b.t) };
 }
 
+export function voiceIn(q) {
+  const x = index(q), names = []; for (const t of q.tracks) if (t.kind === 'audio' && ['vocal', 'backing', 'lead'].includes(t.role)) { const where = q.sections.filter(s => x.lanes.get(t.id).some(c => !c.mute && c.t < s.t + s.len - 0.5 && c.t + c.len > s.t + 0.5)).map(s => s.name); if (where.length) names.push(`${t.name}: ${where.join(', ')}`); } return names;
+}
+export function everywhere(p, id) {
+  const c = p.clips.find(k => k.id === id), s = c && p.sections.find(k => c.t + c.len / 2 >= k.t && c.t + c.len / 2 < k.t + k.len); if (!s) return null; const kind = kindOf(s.name), x = index(p), lane = x.lanes.get(x.pats.get(c.p).track), ids = new Set(p.clips.map(k => k.id)), more = [];
+  for (const o of p.sections) { const t = round(c.t - s.t + o.t); if (o === s || kindOf(o.name) !== kind || t < 0 || c.t - s.t + c.len > o.len + p.bar || lane.some(k => !k.mute && k.t < t + c.len - 0.01 && k.t + k.len > t + 0.01)) continue; let n = 1, name; do name = `${id.replace(/~.*/, '').slice(0, 45)}~all${n++}`; while (ids.has(name)); ids.add(name); more.push({ ...c, id: name, t }); }
+  return more.length ? { ...p, clips: [...p.clips, ...more].sort((a, b) => a.t - b.t) } : null;
+}
 export function left(p, q) {
   const x = index(p), y = index(q), played = new Set(q.clips.filter(c => !c.mute).map(c => c.p)), names = [];
   for (const t of p.tracks) { const cs = x.lanes.get(t.id).filter(c => !c.mute && x.pats.get(c.p).notes.length); if (!cs.length || t.mute || isOwn(t)) continue; if (!y.lanes.get(t.id)?.some(c => !c.mute)) names.push(t.name); else if (t.kind === 'audio') for (const id of new Set(cs.map(c => c.p))) if (!played.has(id)) names.push(`${t.name} (${x.pats.get(id).name})`); }

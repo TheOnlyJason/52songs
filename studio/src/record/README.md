@@ -67,6 +67,14 @@ The last whole take plays, unless another whole one is clearly more in tune (by 
 
 Tests: `record-judge.test.mjs`, `record-best.cjs`.
 
+## Taken to another device (`carry.js`)
+
+The project file names sounds, it does not hold them. When an instrument or a block of a song uses recordings or sounds of the person's own, played yet or not, "Project file only" therefore saves a zip: the project file, `recordings/` (with the first recording behind each tuned one) and `sounds/`. "Open a project file" takes that zip, the large export zip, one that another program packed again, or the unpacked files chosen together (Safari unpacks downloads by itself). A sound is recognised by its bytes, never by its file name; what the song does not name is left aside. `keep.lacking()` says which sounds a song plays that are not here, recordings and sounds of instruments alike: for the message when it is opened, the question before an MP3, and the list in the panel.
+
+"Not in this song" leaves out every sound that the song or the person's version of it uses, and the sounds that the Sound Finder looks after (`sound` and `f` in what is kept about them; sounds that were sent to the page before that note existed are still listed on other devices).
+
+Test: `record-seams.cjs`.
+
 ## Hum it (`hum.js`)
 
 "Hum it" (for drums "Beatbox it") in the panel "Play" listens to one round of the open loop, or of a new one at the playhead, and puts what it heard into it. `app.record.hum.go()` starts and stops it. `cancel()` ends it at once in every phase, also while a question about the microphone is open; `main.js` calls it before another song opens, so that the repeat and a new, still empty loop are put right in the song they belong to.

@@ -1,0 +1,9 @@
+// trial in my own copy: a single step with a side of its own; and a roll that climbs, wanders and swells, as one drawn gesture would write it
+const { open } = require('./proto/studio/test/page.cjs');
+(async () => { const t = await open({ width: 1200, height: 800, claude: true }), { page } = t; try {
+  await page.waitForFunction(() => window.studio?.booted && studio.shell.tools.size > 9, null, { timeout: 40000 }); await page.evaluate(() => studio.tools);
+  await page.click('#new-song'); await page.waitForSelector('.styles'); await page.click('.styles [data-v=empty]'); await page.getByRole('button', { name: 'Make the song' }).click(); await page.waitForFunction(() => /^o/.test(studio.state.week)); await page.waitForTimeout(500);
+  const r = await page.evaluate(async () => {
+    const { renderParts } = await import('./render.js'); const p0 = studio.project, x = p0.tracks[0].voices.findIndex(v => v.row === 3); const roll = [0, 1, 2, 3].map(k => ({ t: 1 + k * 0.5, n: 60 + 2 * k, l: 0.1, x, v: 0.5 + 0.25 * k, p: -0.6 + 0.4 * k, i: k })); const p = { ...p0, patterns: p0.patterns.map(q => ({ ...q, notes: roll })) };
+    const { tracks } = await renderParts(p, { from: 0, to: 4, tracks: ['drums'], tail: 0 }), [l, rr] = tracks.drums, spb = 60 / p.bpm, out = []; for (const n of roll) { const a = Math.round((n.t * spb - 0.002) * 44100), z = a + Math.round(0.12 * 44100); let L = 0, R = 0, zc = 0; for (let i = a; i < z; i++) { L += l[i] ** 2; R += rr[i] ** 2; if ((l[i] + rr[i]) * (l[i + 1] + rr[i + 1]) < 0) zc++; } const want = 20 * Math.log10(Math.tan((n.p + 1) * Math.PI / 4)); out.push({ side: n.p, 'right over left dB': +(10 * Math.log10(R / L)).toFixed(2), 'equal power wants': +want.toFixed(2), level: +(10 * Math.log10(L + R)).toFixed(1), crossings: zc }); } return out; }); console.log(r); console.log('errors', t.errors);
+} catch (e) { console.log('BROKE', e.message.slice(0, 500)); } await t.close(); })();

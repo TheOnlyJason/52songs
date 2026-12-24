@@ -1,6 +1,8 @@
 import { barBeat, clock, noteName, parseKey } from '../theory.js';
 import { all as effectsOf, words } from '../times.js';
 import { index, lengthOf } from '../model.js';
+import { effectOf } from '../mixer/effects.js';
+import { groupsOf, membersOf } from '../mixer/groups.js';
 import { facts as read } from '../brain/facts.js';
 import { barList, counts, noteBar, sounding, tail, toText, wordsOf } from '../score.js';
 
@@ -28,6 +30,7 @@ export function overview(p, brain = null) {
   }
   out.push('', 'Instruments: role, range, bars in which they play, settings'); if (!f.tracks.length) out.push('- none yet: the song is empty');
   for (const t of f.tracks) { const track = x.tracks.get(t.id), more = [...(track.sound ? [`sound ${track.sound}`] : []), ...channel(f, t, track)], many = t.plays.length > 9; out.push(`- ${t.name}: ${t.role}${t.kind === 'audio' ? ', a recording (its notes cannot be read)' : ''}${t.low === null ? '' : `, ${noteName(t.low, key)} to ${noteName(t.high, key)}`}${track.rows?.length ? `, rows ${track.rows.join(', ')}` : ''}; ${t.plays.length ? `${many ? `${t.plays[0][0]}-${t.plays.at(-1)[1]} with pauses` : t.plays.map(dash).join(',')}` : 'does not play'}${more.length ? `; ${more.join('; ')}` : ''}`); }
+  const groups = groupsOf(p); if (groups.length) out.push('', 'Groups: one fader and one row of effects for several instruments (group and effect {group} change them):', ...groups.map(g => { const s = g.strip || {}, more = [...(Math.abs((g.vol ?? 1) - 1) > 0.02 ? [`fader ${db(g.vol)}`] : []), ...(Object.keys(s).some(k => k !== 'comp' && k !== 'drive') ? ['equalizer'] : []), ...(s.comp ? ['compressed'] : []), ...(s.drive ? ['driven'] : []), ...(g.rack || []).filter(u => !u.off).map(u => effectOf(u)?.id || u.fx)]; return `- ${g.name}: ${membersOf(p, g.id).map(t => t.name).join(', ')}${more.length ? `; ${more.join(', ')}` : ''}`; }));
   const fx = effectsOf(p); if (fx.length) out.push('', 'Time effects (time_effect changes them):', ...fx.slice(0, 40).map(o => `- ${o.clip ? name(x.pats.get(o.clip.p).track) : o.e.track ? name(o.e.track) : 'whole song'}, from ${barBeat(o.t, p)} to ${barBeat(o.t + o.len, p)}: ${words(o.e)}`));
   const notes = brain?.notes || [], habits = (brain?.habits?.() || []).slice(0, 5).map(h => typeof h === 'string' ? h : h?.text).filter(Boolean);
   if (notes.length) out.push('', 'Written down for this song (keep to it):', ...notes.slice(-12).map(n => `- ${n.text}`)); if (habits.length) out.push('', 'How this person works:', ...habits.map(h => `- ${h}`));

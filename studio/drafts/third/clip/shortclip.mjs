@@ -1,0 +1,4 @@
+// the Arranger's "Short clip" from a style's loop: how long, and when does the hook come
+const R = '/tmp/claude-0/s/704629355729/scratchpad/online/studio/src/'; const { STYLES, build: style } = await import(R + 'rack/styles.js'), { plan, formOf } = await import(R + 'arrange/forms.js'), { build } = await import(R + 'arrange/build.js'), { prepare } = await import(R + 'model.js');
+const out = []; for (const s of Object.values(STYLES)) { if (s.id === 'empty') continue; let p = prepare((x => x.project || x)(style({ style: s.id, turn: 0 }))); const q = prepare((x => x.project || x)(build(p, plan(p, { form: formOf('clip'), seconds: 30 })))), h = q.sections.find(x => x.hook), k = 60 / q.bpm; out.push([s.id, (q.length * k).toFixed(1), (h.t * k).toFixed(1), q.sections.map(x => `${x.name} ${(x.len * k).toFixed(1)}`).join(', ')]); }
+for (const r of out) console.log(r.join(' | ')); console.log('hook begins after', out.map(r => +r[2]).sort((a, b) => a - b).join(' '));
