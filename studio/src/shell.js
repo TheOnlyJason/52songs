@@ -34,7 +34,7 @@ export class Shell {
   show(id) { const t = this.tools.get(id); if (!t) return null; this.app.set({ tool: id }); return t.live; }
   hide() { this.app.set({ tool: null }); }
   toggle(id) { this.app.state.tool === id ? this.hide() : this.show(id); }
-  go(id) { if (this.desks.has(id)) this.app.set({ desk: id, panel: id }); }
+  go(id) { if (!this.desks.has(id)) return; this.app.set({ desk: id, panel: id }); this.app.sheet?.clear(); }
   turn() {
     const id = this.app.state.tool, t = this.tools.get(id), box = $('#tool'), was = this.tools.get(this.on); if (was && was !== t) { was.el.hidden = true; was.live?.hidden?.(); }
     this.on = t ? id : null; box.hidden = !t; document.body.classList.toggle('sided', Boolean(t)); if (t) {

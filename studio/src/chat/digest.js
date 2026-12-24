@@ -4,6 +4,7 @@ import { all as effectsOf, words } from '../times.js';
 import { index, lengthOf } from '../model.js';
 import { effectOf } from '../mixer/effects.js';
 import { groupsOf, membersOf } from '../mixer/groups.js';
+import { rowSettings } from '../rack/steps.js';
 import { facts as read } from '../brain/facts.js';
 import { barList, counts, noteBar, sounding, tail, toText, wordsOf } from '../score.js';
 
@@ -17,10 +18,18 @@ export function chordLine(f, [a, b]) {
   }
   return out.join(' | ');
 }
+const range = (l, of) => { const v = l.map(([, y]) => of(y)), a = Math.min(...v), b = Math.max(...v); return a === b ? `${a}` : `${a} to ${b}`; }, side = y => Math.round((y - 1) * 100);
+const curves = lines => [lines?.vol?.length && `volume curve, ${range(lines.vol, y => Math.round(y * 100))} %`, lines?.tone?.length && `filter curve, ${range(lines.tone, side)} (-100 closed, 0 open, 100 thin)`, lines?.pan?.length && `balance curve, ${range(lines.pan, side)} (-100 left, 100 right)`].filter(Boolean);
+/** what lies on the whole song and makes every instrument sound different */
+function wholeMix(p) {
+  const m = p.mix || {}, s = m.strip || {}, out = [...(Math.abs((m.vol ?? 1) - 1) > 0.02 ? [`fader ${db(m.vol)}`] : []), ...curves(m.lines), ...(Object.keys(s).some(k => k !== 'comp' && k !== 'drive') ? ['equalizer'] : []), ...(s.comp ? ['compressed'] : []), ...(s.drive ? ['driven'] : []), ...(m.rack || []).filter(u => !u.off).map(u => effectOf(u)?.name?.toLowerCase() || u.fx)]; return out.length ? out.join(', ') : '';
+}
+const rowsOf = track => track.rows.map((r, k) => { const s = rowSettings(track, k), v = 20 * Math.log10(Math.max(s.vol, 1e-3)); return `${r}${s.mute ? ' (OFF)' : Math.abs(v) >= 1.5 ? ` (${v > 0 ? '+' : ''}${Math.round(v)} dB)` : ''}`; }).join(', ');
+function loopOf(p, track) { for (const v of track.voices || []) { const of = p.samples[v.layers?.[0]?.y?.slice(1)]?.of; if (of?.loop) return `a loop that was dropped in${of.loop.key ? `, ${of.loop.key} in itself` : ''}, fitted to this tempo and key`; } return ''; }
 function channel(f, t, track) {
   const s = track.strip || {}, out = []; if (t.mute) out.push('MUTED'); if (t.solo) out.push('SOLO: only it is heard'); if (Math.abs(t.vol - 1) > 0.02) out.push(`fader ${db(t.vol)}`); if (t.pan) out.push(`${Math.round(Math.abs(t.pan) * 100)} % ${t.pan < 0 ? 'left' : 'right'}`);
   if (s.hp) out.push(`low cut ${s.hp} Hz`); if (s.lp) out.push(`high cut ${s.lp} Hz`); for (const [k, w] of [['low', 'below'], ['a', 'at'], ['b', 'at'], ['high', 'above']]) if (s[k]) out.push(`${s[k][1] > 0 ? '+' : ''}${s[k][1]} dB ${w} ${s[k][0]} Hz`); if (s.comp) out.push('compressed'); if (s.drive) out.push('driven');
-  if (t.duck) { const by = f.tracks.find(x => x.id === t.duck.by); out.push(`steps back ${t.duck.db} dB for ${by?.name || 'another one'}`); } if (track.lines?.vol?.length) out.push('has a volume curve'); { const l = [...new Set([...Object.keys(track.lines || {}), ...Object.keys(track.moves || {})])].map(k => knobOf(track, k)?.name).filter(Boolean); if (l.length) out.push(`knobs that move over the song: ${l.join(', ')}`); } if (t.effects.length) out.push(`effects: ${t.effects.join(', ')}`); return out;
+  if (t.duck) { const by = f.tracks.find(x => x.id === t.duck.by); out.push(`steps back ${t.duck.db} dB for ${by?.name || 'another one'}`); } out.push(...curves(track.lines)); if (track.send) out.push(`shared reverb ${Math.round(track.send * 100)} %`); { const l = [...new Set([...Object.keys(track.lines || {}).filter(k => !/^(?:vol|tone|pan)$/.test(k)), ...Object.keys(track.moves || {})])].map(k => knobOf(track, k)?.name).filter(Boolean); if (l.length) out.push(`knobs that move over the song: ${l.join(', ')}`); } if (t.effects.length) out.push(`effects: ${t.effects.join(', ')}`); return out;
 }
 export function overview(p, brain = null) {
   const f = brain?.facts || read(p), key = parseKey(p.key), out = [], x = index(p), name = id => x.tracks.get(id)?.name || id, off = f.tracks.filter(t => t.mute || (f.tracks.some(k => k.solo) && !t.solo)).map(t => t.id);
@@ -30,7 +39,8 @@ export function overview(p, brain = null) {
     for (const s of f.sections) { const heard = s.plays.filter(id => !off.includes(id)), rest = all.filter(id => !s.plays.includes(id)), chords = chordLine(f, s.bars); out.push(`- ${s.name}${s.hook && !/hook/i.test(s.name) ? ' (the hook)' : ''}: ${dash(s.bars)}, ${Math.round(s.energy * 10)}, ${!heard.length ? 'nobody' : rest.length && rest.length < heard.length ? `all but ${rest.map(name).join(', ')}` : rest.length ? heard.map(name).join(', ') : 'all'}${chords ? `; ${chords}` : ''}`); }
   }
   out.push('', 'Instruments: role, range, bars in which they play, settings'); if (!f.tracks.length) out.push('- none yet: the song is empty');
-  for (const t of f.tracks) { const track = x.tracks.get(t.id), more = [...(track.sound ? [`sound ${track.sound}`] : []), ...channel(f, t, track)], many = t.plays.length > 9; out.push(`- ${t.name}: ${t.role}${t.kind === 'audio' ? ', a recording (its notes cannot be read)' : ''}${t.low === null ? '' : `, ${noteName(t.low, key)} to ${noteName(t.high, key)}`}${track.rows?.length ? `, rows ${track.rows.join(', ')}` : ''}; ${t.plays.length ? `${many ? `${t.plays[0][0]}-${t.plays.at(-1)[1]} with pauses` : t.plays.map(dash).join(',')}` : 'does not play'}${more.length ? `; ${more.join('; ')}` : ''}`); }
+  for (const t of f.tracks) { const track = x.tracks.get(t.id), more = [...(track.sound ? [`sound ${track.sound}`] : []), ...channel(f, t, track)], many = t.plays.length > 9; out.push(`- ${t.name}: ${t.role}${t.kind === 'audio' ? `, ${loopOf(p, track) || 'a recording (its notes cannot be read)'}` : ''}${t.low === null ? '' : `, ${noteName(t.low, key)} to ${noteName(t.high, key)}`}${track.rows?.length ? `, rows ${rowsOf(track)}` : ''}; ${t.plays.length ? `${many ? `${t.plays[0][0]}-${t.plays.at(-1)[1]} with pauses` : t.plays.map(dash).join(',')}` : 'does not play'}${more.length ? `; ${more.join('; ')}` : ''}`); }
+  const all_ = wholeMix(p); if (all_) out.push('', `The whole mix, on top of all instruments: ${all_}.`);
   const groups = groupsOf(p); if (groups.length) out.push('', 'Groups: one fader and one row of effects for several instruments (group and effect {group} change them):', ...groups.map(g => { const s = g.strip || {}, more = [...(Math.abs((g.vol ?? 1) - 1) > 0.02 ? [`fader ${db(g.vol)}`] : []), ...(Object.keys(s).some(k => k !== 'comp' && k !== 'drive') ? ['equalizer'] : []), ...(s.comp ? ['compressed'] : []), ...(s.drive ? ['driven'] : []), ...(g.rack || []).filter(u => !u.off).map(u => effectOf(u)?.id || u.fx)]; return `- ${g.name}: ${membersOf(p, g.id).map(t => t.name).join(', ')}${more.length ? `; ${more.join(', ')}` : ''}`; }));
   const fx = effectsOf(p); if (fx.length) out.push('', 'Time effects (time_effect changes them):', ...fx.slice(0, 40).map(o => `- ${o.clip ? name(x.pats.get(o.clip.p).track) : o.e.track ? name(o.e.track) : 'whole song'}, from ${barBeat(o.t, p)} to ${barBeat(o.t + o.len, p)}: ${words(o.e)}`));
   const notes = brain?.notes || [], habits = (brain?.habits?.() || []).slice(0, 5).map(h => typeof h === 'string' ? h : h?.text).filter(Boolean);
