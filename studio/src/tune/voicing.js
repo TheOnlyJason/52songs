@@ -18,7 +18,7 @@ export class Voicing {
   tell() { for (const fn of this.subs) fn(); }
   get now() {
     const { app } = this, p = app.project, q = p && (app.index.pats.get(app.state.pattern) || M.patternOf(p, app.state.clip ?? [...app.state.sel][0])), t = q && app.index.tracks.get(q.track); if (t?.kind !== 'audio' || !q.notes.length) return null;
-    const name = t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1), s = p.samples[name]; if (!s?.src) return null; const c = app.index.clips.get(app.state.clip), clip = c?.p === q.id ? c : null; return { p, q, t, c: clip, name, src: s.src, dur: s.dur, of: s.of, root: s.of?.src || s.src, long: s.of?.dur || s.dur, base: clip ? clip.t - (clip.off || 0) : 0, spb: 60 / p.bpm };
+    const name = t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1), s = p.samples[name]; if (!s?.src || s.of?.loop) return null; const c = app.index.clips.get(app.state.clip), clip = c?.p === q.id ? c : null; return { p, q, t, c: clip, name, src: s.src, dur: s.dur, of: s.of, root: s.of?.src || s.src, long: s.of?.dur || s.dur, base: clip ? clip.t - (clip.off || 0) : 0, spb: 60 / p.bpm };
   }
   get k() { return this.now?.of?.k ?? 1; }
   get x() { return this.now?.of?.x; }
@@ -56,7 +56,7 @@ export class Voicing {
 
   /** the notes of this block are there; null when there are none, and the person knows why */
   async open(clip) {
-    const { app } = this; if (app.readOnly) return void app.edit(); app.select([clip], clip); if (!this.now) return null; this.load(); if (this.state === 'busy') app.say('Finding the sung notes', null, 0); const { turn } = this;
+    const { app } = this; if (app.readOnly) return void app.edit(); app.select([clip], clip); if (!this.now) { if (app.loops?.of(clip)) app.say('This is a loop that is fitted to the song. Its tempo and key are in the menu of its block, under Loop.', null, 9000); return null; } this.load(); if (this.state === 'busy') app.say('Finding the sung notes', null, 0); const { turn } = this;
     while (this.state === 'busy' && this.turn === turn) await new Promise(ok => setTimeout(ok, 30)); if (this.turn !== turn) return null;
     if (this.state !== 'ready') { app.say({ empty: 'No sung notes were found here. This works with one voice, or one instrument that plays one note at a time.', missing: 'This recording is not on this device' }[this.state] || 'This recording could not be read', null, 7000); return null; }
     return { label: 'Show the notes', run: () => app.shell.go('voice') };
@@ -88,12 +88,12 @@ export class Voicing {
 
   /** the whole recording higher or lower, at the same speed */
   async move(clip, d) {
-    const { app } = this, show = await this.open(clip); if (!show) return false; const up = this.up + d; if (Math.abs(up) > 24) return app.say('Two octaves are the most');
+    const { app } = this; if (app.loops?.of(clip)) return app.loops.lift(clip, d); const show = await this.open(clip); if (!show) return false; const up = this.up + d; if (Math.abs(up) > 24) return app.say('Two octaves are the most');
     if (!this.edit(`voice ${d > 0 ? 'up' : 'down'}`, l => P.whole(l, d), { up, merge: 'whole' })) return false; app.announce(up ? `The whole voice ${M.step(up)}` : 'The voice as high as it was sung'); return true;
   }
-  upOf(clip) { const { app } = this, q = M.patternOf(app.project, clip), t = q && app.index.tracks.get(q.track); return t?.kind === 'audio' && q.notes.length ? app.project.samples[t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1)]?.of?.up || 0 : 0; }
+  upOf(clip) { const { app } = this, q = M.patternOf(app.project, clip), t = q && app.index.tracks.get(q.track); if (t?.kind !== 'audio' || !q.notes.length) return 0; const of = app.project.samples[t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1)]?.of; return (of?.loop ? of.loop.lift : of?.up) || 0; }
 
-  waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && !this.failed.has(of)) return { name, of }; } return null; }
+  waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && !of.loop && !this.failed.has(of)) return { name, of }; } return null; }
   async work() {
     if (this.busy) return; this.busy = true; const { model, record } = this.app;
     try {
@@ -108,7 +108,7 @@ export class Voicing {
     try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1 }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true, week }); } finally { if (!mine) this.quit(s); }
   }
   async remake(src) {
-    const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
+    const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of || of.loop) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
     try { const s = await this.sung(of), now = model.project; if (s.src !== src && now.samples[name]?.of === of) model.swap({ ...model.line, project: P.arrived(now, name, s, of) }); record.keep.fresh(s.src); return true; }
     catch (e) { if (e.message === 'left') return this.remake(src); this.failed.add(of); if (e.message !== 'missing') console.error(e); return false; }
   }

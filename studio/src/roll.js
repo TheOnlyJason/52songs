@@ -51,7 +51,7 @@ export class Roll extends View {
 
   paint(g) {
     const { app, W, H, gutter: G, top: T, rowH, zx } = this, o = this.open, p = app.project, S = app.state, foot = H - this.bottom; g.textBaseline = 'middle';
-    g.fillStyle = '#273138'; g.fillRect(0, 0, W, H); if (!o) { if (p) { g.fillStyle = '#9fb0b9'; g.font = `500 16px ${FONT}`; g.textAlign = 'center'; g.fillText(app.index.tracks.get(app.index.pats.get(S.pattern)?.track)?.kind === 'audio' ? 'What is sung in a recording is in the panel Voice' : 'Select a block above to see its notes', W / 2, H / 2 - 10); g.textAlign = 'left'; } return; }
+    g.fillStyle = '#273138'; g.fillRect(0, 0, W, H); if (!o) { if (p) { g.fillStyle = '#9fb0b9'; g.font = `500 16px ${FONT}`; g.textAlign = 'center'; g.fillText(app.index.tracks.get(app.index.pats.get(S.pattern)?.track)?.kind === 'audio' ? app.loops?.of(S.clip) ? 'A loop is changed in its block: tempo, key, and cutting it into pads' : 'What is sung in a recording is in the panel Voice' : 'Select a block above to see its notes', W / 2, H / 2 - 10); g.textAlign = 'left'; } return; }
     const { q, t, c, drums, base } = o, key = app.key, X = b => Math.round(this.x(b)), l = Math.max(X(0), G), r = Math.min(X(q.len), W), r0 = Math.max(Math.floor(this.rowAt(T)), 0), r1 = Math.min(Math.ceil(this.rowAt(foot)), this.rows);
     g.save(); g.beginPath(); g.rect(G, T, W - G, foot - T); g.clip();
     for (let i = r0; i < r1; i++) { const y = Math.round(this.y(i)), h = Math.round(this.y(i + 1)) - y, n = HIGH - i; g.fillStyle = drums ? i % 2 ? '#313c44' : '#36424a' : (n - key.tonic) % 12 === 0 ? '#46555f' : inKey(n, key) ? '#394650' : '#262f35'; g.fillRect(l, y, r - l, h); g.fillStyle = !drums && n % 12 === 0 ? '#1f272d' : '#29333a'; g.fillRect(l, y + h - 1, r - l, 1); }

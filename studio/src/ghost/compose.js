@@ -7,6 +7,7 @@ import { kindOf } from '../rack/groove.js';
 import { addRow } from '../rack/steps.js';
 import { sounding } from '../score.js';
 import { isCompound } from '../theory.js';
+import { harmonic } from '../loop/follow.js';
 import { EPS, clamp, dice, isMinor, mod, near, pc, triad, weight } from './context.js';
 import { alike, land, pitches, sentence } from './melody.js';
 import { carry, lead } from './parts.js';
@@ -36,7 +37,7 @@ export function keyFor(p) {
 const START = { major: [1, 6, 4], minor: [1, 6, 4] }, ROWS = { major: [[1, 5, 6, 4], [6, 4, 1, 5], [1, 6, 4, 5]], minor: [[1, 6, 3, 7], [1, 4, 6, 7], [6, 7, 1, 1]] };
 const MOVE = { major: { 1: [4, 5, 6, 2, 3], 2: [5, 4, 1], 3: [6, 4], 4: [5, 1, 2, 6], 5: [1, 6, 4], 6: [4, 2, 5, 3, 1], 7: [1] }, minor: { 1: [6, 4, 7, 3, 5], 2: [5], 3: [7, 6, 4], 4: [7, 1, 5, 6], 5: [1, 6], 6: [7, 3, 4, 1], 7: [1, 3, 6] } };
 function told(p, from, to) {
-  const own = p.tracks.filter(t => t.kind === 'notes' && HARMONIC.has(facts(p).tracks.find(f => f.id === t.id)?.part) && !t.mute), ids = new Set(own.map(t => t.id)); if (!own.length) return null; const clips = p.clips.filter(c => ids.has(index(p).pats.get(c.p).track)), pats = new Set(clips.map(c => c.p));
+  const own = p.tracks.filter(t => (harmonic(p, t) || t.kind === 'notes' && HARMONIC.has(facts(p).tracks.find(f => f.id === t.id)?.part)) && !t.mute), ids = new Set(own.map(t => t.id)); if (!own.length) return null; const clips = p.clips.filter(c => ids.has(index(p).pats.get(c.p).track)), pats = new Set(clips.map(c => c.p));
   const l = chordsOf({ ...p, tracks: own, clips, patterns: p.patterns.filter(q => pats.has(q.id)) }).filter(c => c.at + c.len > from + EPS && c.at < to - EPS && c.name && c.sure >= 0.4); return l.length ? l : null;
 }
 export function harmonize(p, from, to, way = 0, end = 'open') {

@@ -1,0 +1,34 @@
+# Loops
+
+A loop that is dropped in, chosen or used from one's own sounds is there in the tempo and key of the song, as long as its bars, and follows when the song changes. An empty song takes tempo and key from the loop instead. A MIDI file becomes instruments.
+
+| file | what |
+|---|---|
+| `ear.js` | `hearLoop(left, right, rate, name)`: null when it is no loop, else `{from, seconds, beats, hits, drums}` or with notes `{..., key, sure, others, chords: [[beat, root, 'm' or '']]}`. Pure |
+| `stretch.js` | `refit(channels, rate, {from, seconds, to, up, hits, drums})`: another length and height. Pure |
+| `follow.js` | what a loop has to be in this song (`target`), its words, its chords for the Brain. Pure; `model.js` uses it in `setSong` |
+| `worker.js` | both beside the page |
+| `midi.js` | MIDI files. Pure |
+| `index.js` | `app.loops`: `drop(sound, {t, track})`, `use(own sound)`, `midi(file, beat)`, `of(clip)`, `entries(clip)`, the tag on the block |
+
+## In the song
+
+A loop is a recording with `samples[name].of = {src, dur, at, up, loop: {from, seconds, beats, heard, hits, key?, sure?, others?, chords?, drums?, follow, lift?}, due?, g?}`: made from `src`, fitted to `at` BPM and moved by `up` semitones. `beats` is how it is counted in this song, `heard` how it was counted alone.
+With `follow`, `setSong` keeps its length in beats and sets `due`; the new sound comes as soon as it is made and takes no step of its own, like a tuned voice. `follow: 0` is the loop as it was: an ordinary recording that lasts as many seconds as it does.
+Where nothing has to change, `src` is the file itself. The block of a fitted loop can be pulled longer and goes round. `harmony.js` hears `chords` like written notes, so Ghostwriter, Arranger and checks fit it.
+
+## How
+
+- **Length**: files of a collection are cut to whole bars, so a round number of beats at a round tempo counts most, then whether the onsets lie on its sixteenths, then the name of the file (`140bpm`, `F#min`). Twice or half as many beats is the usual doubt and does no harm: the count that needs the least stretching is taken.
+- **Stretching**: hits and held sound are told apart (a hit is a line across all pitches, a note a line along the time). Hits are played as they are at their new places and are not moved in pitch; the rest goes through a phase vocoder with locked peaks and is resampled for the pitch. Pure drum loops are only cut at their hits.
+- The end runs into what would have come before the start, so a loop has no seam.
+
+## Measured
+
+- Made-up chord loop, 100 BPM in A minor, dropped into 142 BPM in F minor (in the page): strongest partials within 0.1 cents, everything else 25 dB under them, drums within 5 ms, there after 2 s; from 142 to 120 BPM in 1.4 s, the same limits (4 cores at 2.1 GHz).
+- 450 loops of 2, 4 and 8 bars cut out of 13 songs (whole, rest, drums, bass): 393 are taken for loops, 351 of these with the right number of beats or half or double. The other 57 go into the song as ordinary recordings.
+- Key by its set of notes, of those with 4 or 8 bars: right in 61 of 69 (whole), 50 of 65 (without drums, bass and voice), 30 of 60 (a bass alone, which often plays too few notes to tell). A wrong one is nearly always a fifth off. The menu "Key" has the next guesses. How the notes are weighed was chosen on 8 of these 13 songs.
+- Chords, root of each bar: 75 % where there is a bass, 37 % without one.
+- Not measured: real loops out of a collection (there were only those that come with Sonic Pi), nobody has listened.
+
+Tests: `node --test studio/test/tools/loop.test.mjs`, `node studio/test/tools/loop.cjs`.
