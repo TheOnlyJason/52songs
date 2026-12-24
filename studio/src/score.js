@@ -38,7 +38,6 @@ export const len = (p, l, over = 0) => { const c = (l - over) / unit(p), q = Mat
 
 /** every note that the timeline plays on a track from beat `from` to beat `to`: [{t, n, row, m: the note, c: its block, q: its loop, k: which round of the loop}] */
 export function sounding(p, id, from = 0, to = Infinity) {
-  // A recording is one long note, and its block nearly always begins inside it: after the count-in, where it was trimmed, or where it was cut in two.
   const x = index(p), track = x.tracks.get(id), drums = track.kind === 'drums', out = [];
   for (const c of x.lanes.get(id) || []) {
     if (c.mute || c.t >= to - EPS || c.t + c.len <= from + EPS) continue; const q = x.pats.get(c.p), off = c.off || 0, up = (c.tr || 0) + (track.tr || 0);

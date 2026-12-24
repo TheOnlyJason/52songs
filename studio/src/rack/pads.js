@@ -19,14 +19,14 @@ export class Pads {
     this.note = el('p', 'pads-note'); this.note.setAttribute('role', 'status'); this.grid = el('div', 'pads-grid'); this.blank = el('button', '', 'Empty pattern'); this.blank.title = 'Leave the beat that plays here and begin with an empty one'; this.blank.onclick = () => this.rack.another(this.track.id, true); this.timing = el('button', '', 'Timing'); this.timing.title = 'For Bluetooth and slow speakers: tap along with a few clicks'; this.timing.onclick = () => this.measure(); bar.append(this.go, this.blank, seg, this.timing, this.note); this.host.append(bar, this.grid);
     this.grid.addEventListener('pointerdown', e => { const b = e.target.closest('.pad'); if (!b || e.button) return; e.preventDefault(); b.setPointerCapture?.(e.pointerId); const r = b.getBoundingClientRect(), y = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1); this.tap(+b.dataset.row, y < 0.28 ? LEVELS[0] : y > 0.76 ? LEVELS[2] : 1, e.timeStamp); });
     this.grid.addEventListener('click', e => { const b = e.target.closest('.pad'); if (b && !e.detail) this.tap(+b.dataset.row, 1, e.timeStamp); });
-    addEventListener('keydown', e => this.key(e), true); app.player.on(what => { if (what === 'stop' && (this.on || this.starting) && !this.ours) this.end(true); }); app.on(what => { if (!this.open) return; if (what.has('week') || app.readOnly) return this.close(); if (what.has('desk') || what.has('panel')) { if (this.rack.host.hidden) this.end(); } if (what.has('project')) this.sounds(); });
+    addEventListener('keydown', e => this.key(e), true); app.player.on(what => { if (what === 'stop' && (this.on || this.starting) && !this.ours) this.end(true); if (what === 'volume') this.kit?.loudness(app.player.volume); }); app.on(what => { if (!this.open) return; if (what.has('week') || app.readOnly || (what.has('tool') && app.state.tool === 'play')) return this.close(); if (what.has('desk') || what.has('panel')) { if (this.rack.host.hidden) this.end(); } if (what.has('project')) this.sounds(); });
     navigator.keyboard?.getLayoutMap?.().then(m => { this.letters = m; this.draw(); }, () => {});
   }
   get p() { return this.app.project; }
   get track() { const c = this.rack.cur && this.app.index.tracks.get(this.rack.cur.track); return c?.kind === 'drums' ? c : this.p.tracks.find(t => t.kind === 'drums' && t.role !== 'fx') || this.p.tracks.find(t => t.kind === 'drums'); }
   get ready() { return this.kit?.status === 'ready' && this.sound === 'ready'; }
 
-  toggle() { if (this.open) return this.close(); if (this.app.readOnly) return void this.app.edit(); if (!this.track) return void say('Add a drum first'); this.open = true; this.host.hidden = false; this.kit ||= new Kit(); this.made = null; this.sounds(); this.draw(); this.rack.draw(); }
+  toggle() { if (this.open) return this.close(); if (this.app.readOnly) return void this.app.edit(); if (!this.track) return void say('Add a drum first'); this.open = true; this.host.hidden = false; this.kit ||= new Kit(); this.kit.loudness(this.app.player.volume); this.made = null; this.sounds(); this.draw(); this.rack.draw(); }
   close() { if (!this.open) return; this.end(); this.open = false; this.host.hidden = true; this.kit.rest(); this.rack.draw(); }
   sounds() {
     const t = this.track; if (!t) return this.close(); const made = [t.voices, t.vol, t.strip, t.rack, t.fx, this.p.week, this.p.bpm]; if (this.made?.every((x, i) => x === made[i])) return this.draw(); this.made = made; if (this.sound !== 'ready') this.sound = 'loading'; this.draw();
@@ -40,7 +40,7 @@ export class Pads {
   }
   tap(row, level, stamp) {
     const { kit, app } = this, t = this.track; if (!t || row >= t.rows.length) return; const when = Math.abs(performance.now() - stamp) < 1000 ? stamp : performance.now(), at = R.blockAt(this.p, t.id, app.spot ?? 0), n = (at?.q || this.p.patterns.find(q => q.track === t.id))?.notes.find(m => M.rowOf(t, m) === row)?.n ?? 60;
-    if (kit.silent) kit.resume(); kit.hit(row, R.normalOf(this.p, t.id, row) * level, n); this.flash(row, level); this.rack.choose({ track: t.id, row });
+    if (kit.silent) kit.resume(); kit.hit(row, R.normalOf(this.p, t.id, row) * level, n); this.flash(row, level); const { cur } = this.rack; if (cur?.track !== t.id || cur.row !== row) this.rack.seek = true; this.rack.choose({ track: t.id, row });
     if (!this.on) return; const { bpm } = this.p, g = gridOf(this.p), raw = this.beatAt(when); if (raw === null) return; let beat = raw + (kit.latency - this.lag.seconds) * bpm / 60; const [a, b] = this.region;
     if (beat < a - g.step / 2) return; if (beat < a) beat = this.first ? a : b - (a - beat); if (beat >= b) beat = a + (beat - b);
     const { last } = app.model, key = `pads ${this.serial} ${this.pass()}`; if (last?.merge === key) last.at = Date.now(); let off = 0; this.first = this.first && raw < a + 1;
@@ -66,7 +66,7 @@ export class Pads {
   }
 
   key(e) {
-    if (!this.open || this.rack.host.hidden || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#dialog').open || !document.querySelector('#menu').hidden) return; const a = document.activeElement; if (a && (/^(text|number|search|textarea)$/.test(a.type) || a.isContentEditable)) return;
+    if (!this.open || this.rack.host.hidden || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || !document.querySelector('#menu').hidden) return; const a = document.activeElement; if (a && (/^(text|number|search|textarea)$/.test(a.type) || a.isContentEditable)) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return this.on ? this.end() : this.close(); }
     const hit = CODES.get(e.code); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && hit[0] < this.track.rows.length) this.tap(hit[0], hit[1], e.timeStamp);
   }

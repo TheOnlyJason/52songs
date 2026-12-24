@@ -72,9 +72,9 @@ export class Model {
 export const setSong = (p, patch) => ({ ...(patch.bpm && patch.bpm !== p.bpm ? retimed(p, patch.bpm) : p), ...patch });
 /** another tempo: a recording still lasts as many seconds, so its blocks cover more or fewer beats. Each begins at its beat; pieces that follow each other without a gap stay together */
 function retimed(p, bpm) {
-  const x = index(p), k = bpm / p.bpm, own = new Set(p.tracks.filter(t => t.kind === 'audio').map(t => t.id)); if (p.tracks.some(t => t.voices.some(v => v.loop))) p = { ...p, tracks: p.tracks.map(t => t.voices.some(v => v.loop) ? { ...t, voices: t.voices.map(v => v.loop ? { ...v, layers: v.layers.map(la => ({ ...la, a: { ...la.a, rate: round((la.a.rate ?? 1) * k) } })) } : v) } : t) }; if (!own.size) return p; const far = v => round(v * k), t = new Map();
+  const x = index(p), k = bpm / p.bpm, own = new Set(p.tracks.filter(t => t.kind === 'audio').map(t => t.id)), sped = l => l.map(la => ({ ...la, a: { ...la.a, rate: round((la.a.rate ?? 1) * k) } })); if (p.tracks.some(t => t.voices.some(v => v.loop))) p = { ...p, tracks: p.tracks.map(t => t.voices.some(v => v.loop) ? { ...t, voices: t.voices.map(v => v.loop ? { ...v, layers: sped(v.layers), ...(v.raw ? { raw: sped(v.raw) } : {}) } : v) } : t) }; if (!own.size) return p; const far = v => round(v * k), t = new Map();
   for (const id of own) { let was = null; for (const c of inOrder(x.lanes.get(id))) { t.set(c.id, was && was.p === c.p && Math.abs(was.t + was.len - c.t) < 1e-3 ? round(t.get(was.id) + far(was.len)) : c.t); was = c; } }
-  return { ...p, patterns: p.patterns.map(q => own.has(q.track) ? { ...q, len: far(q.len), notes: q.notes.map(n => ({ ...n, t: far(n.t), l: far(n.l) })) } : q), clips: inOrder(p.clips.map(c => { if (!t.has(c.id)) return c; const n = { ...c, t: t.get(c.id), len: far(c.len) }; for (const f of ['off', 'fi', 'fo', 'fa', 'fz']) if (c[f]) n[f] = far(c[f]); if (c.tk) n.tk = { ...c.tk, at: c.tk.at.map(far) }; return n; })) };
+  return { ...p, patterns: p.patterns.map(q => own.has(q.track) ? { ...q, len: far(q.len), notes: q.notes.map(n => ({ ...n, t: far(n.t), l: far(n.l) })) } : q), clips: inOrder(p.clips.map(c => { if (!t.has(c.id)) return c; const n = { ...c, t: t.get(c.id), len: far(c.len) }; for (const f of ['off', 'fi', 'fo', 'fa', 'fz']) if (c[f]) n[f] = far(c[f]); if (c.tk) n.tk = { ...c.tk, at: c.tk.at.map(far) }; return X.resized(n, { ...c, t: n.t }); })) };
 }
 export const setTrack = (p, id, patch) => ({ ...p, tracks: p.tracks.map(t => t.id === id ? { ...t, ...patch } : t) });
 /** colours by the part an instrument plays */
@@ -155,7 +155,7 @@ export function takesOf(p, id) {
 export function takeFor(p, id, a, b, k) {
   const g = takesOf(p, id); if (!g || g.at[k] === undefined) return p; b = Math.min(b, round(g.from + patternOf(p, id).len - g.at[k])); if (b - a < 0.05) return p; let q = p; for (const at of [a, b]) q = splitClips(q, takesOf(q, id).ids, at)[0];
   const x = index(q).clips; q = chooseTake(q, takesOf(q, id).ids.filter(i => { const c = x.get(i); return c.t > a - EPS && c.t + c.len < b + EPS; }), k); let last = null; const gone = new Set(), now = new Map(), feel = c => JSON.stringify([c.tk.k, c.g ?? 1, c.tr || 0, Boolean(c.mute), c.bus || 0]);
-  for (const i of takesOf(q, id).ids) { const c = index(q).clips.get(i); if (last && Math.abs(last.t + last.len - c.t) < 2e-3 && Math.abs((last.off || 0) + last.len - (c.off || 0)) < 2e-3 && feel(last) === feel(c) && joined(last, c)) { last = tidy({ ...last, len: round(c.t + c.len - last.t), fo: c.fo || 0, fz: c.fz || 0 }); now.set(last.id, last); gone.add(i); } else last = c; }
+  for (const i of takesOf(q, id).ids) { const c = index(q).clips.get(i); if (last && Math.abs(last.t + last.len - c.t) < 2e-3 && Math.abs((last.off || 0) + last.len - (c.off || 0)) < 2e-3 && feel(last) === feel(c) && joined(last, c)) { last = X.dress(tidy({ ...last, len: round(c.t + c.len - last.t), fo: c.fo || 0, fz: c.fz || 0 }), X.joined(last.e, c.e, last.len)); now.set(last.id, last); gone.add(i); } else last = c; }
   return { ...q, clips: q.clips.filter(c => !gone.has(c.id)).map(c => now.get(c.id) || c) };
 }
 /** a recording's blocks on another row for recordings, or on a new one (track null, name). Returns [project, track id] */
@@ -435,7 +435,7 @@ export function copyRange(p, at, len) {
 }
 const copyId = (id, k) => k ? `${id.replace(/~\d+$/, '')}~${k}` : id;
 function pasteRange(p, at, r, k = 0) {
-  const d = at - r.at, sh = t => Math.max(round(t + d), 0), taken = new Set(p.clips.map(c => c.id)), name = c => { let id = copyId(c.id, k); if (taken.has(id)) id = uid('c'); taken.add(id); return id; };
+  const d = at - r.at, sh = t => Math.max(round(t + d), 0), taken = new Set(p.clips.map(c => c.id)), name = c => { let id = copyId(c.id, k); if (taken.has(id) || id.length > 56) id = uid('c'); taken.add(id); return id; };
   return linesOver(fromStart({ ...p, ...(r.times.length ? { times: X.grown([...p.times || [], ...r.times.map(e => ({ ...e, id: (p.times || []).some(o => o.id === e.id) ? X.newId() : e.id, t: sh(e.t) }))]) } : {}), clips: inOrder([...p.clips, ...r.clips.map(c => ({ ...c, id: name(c), t: round(c.t + d) }))]), sections: inOrder([...p.sections, ...r.sections.map(s => ({ ...s, ...(k ? { k } : {}), t: sh(s.t) }))]),
     tracks: p.tracks.map((t, i) => r.on[i].some(o => o.length) ? { ...t, fx: t.fx.map((u, j) => r.on[i][j].length ? { ...u, on: [...u.on, ...r.on[i][j].map(([a, b]) => [sh(a), sh(b)])].sort((x, y) => x[0] - y[0]) } : u) } : t) }), r.from, r.at, r.len, at);
 }
@@ -480,9 +480,11 @@ const PROJECT = shape({
   patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9), s: B.valid }), 20000) }, { part: str(/^[a-z0-9]{2,20}( [a-z0-9]{2,20}){0,7}$/) }), 5000),
   clips: list(shape({ id: ID, p: ID, t: BEAT, len: BEAT }, { fa: BEAT, fz: BEAT, off: BEAT, w: BEAT, fi: BEAT, fo: BEAT, tk: shape({ k: int(0, 99), at: list(BEAT, 100, 1) }), cut: int(0, 1), g: num(0, 20), tr: num(-99, 99), bus: list(int(-1, 63), 64), e: list(X.valid, 200), h: shape({ p: ID }, { bus: list(int(-1, 63), 64), w: BEAT }) }), 20000),
 }, { mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES }), brain: plain, swing: num(0, 1), times: list(e => X.valid(e) && ID(e.id) && (e.track === undefined || ID(e.track)), 2000) });
+// songs that were cut again and again before the names were kept short
+const renamed = p => Array.isArray(p?.clips) && p.clips.some(c => c?.id?.length > 60) ? { ...p, clips: p.clips.map(c => c?.id?.length > 60 ? { ...c, id: uid('c') } : c) } : p;
 /** the unpacked project, or an error if anything in it would break the page */
 export function checked(raw) {
-  const p = X.mended(unpack(raw)), stop = what => { throw new Error(`not a project: ${what}`); }, same = (list, what) => new Set(list.map(x => x.id)).size === list.length || stop(`${what} twice`); if (!PROJECT(p)) stop('something is missing or no number');
+  const p = renamed(X.mended(unpack(raw))), stop = what => { throw new Error(`not a project: ${what}`); }, same = (list, what) => new Set(list.map(x => x.id)).size === list.length || stop(`${what} twice`); if (!PROJECT(p)) stop('something is missing or no number');
   same(p.tracks, 'track'); same(p.patterns, 'loop'); same(p.clips, 'block'); const T = new Map(p.tracks.map(t => [t.id, t])), P = new Map(p.patterns.map(q => [q.id, q])); let work = 0;
   const has = (o, k) => Object.hasOwn(o, k), known = l => l.y[0] === '*' ? has(p.samples, l.y.slice(1)) && has(p.scale, l.p) : has(p.scale, l.y);
   if (![...p.master, ...p.tracks.flatMap(t => [...t.fx, ...(t.rack || [])]), ...(p.mix?.rack || [])].every(u => has(p.scale, `fx_${u.fx}`)) || !p.tracks.every(t => t.voices.every(v => v.layers.every(known)))) stop('unknown sound');

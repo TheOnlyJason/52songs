@@ -6,6 +6,7 @@ import { DRUMS, stage } from './kit.js';
 /** keeps the loudest moments from breaking up without looking ahead (a limiter that does costs 20 ms): straight up to 0.7, rounded above */
 const soft = () => { const n = 4097, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); } return c; };
 export class Stand {
+  loudness(v) { this.level = v; if (this.out) this.out.gain.value = v; }
   constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.sound = 'electric'; this.level = 1; this.wakes = 0; }
   /** call it from a click or a key: browsers allow sound only there */
   wake(onProgress = () => {}) {

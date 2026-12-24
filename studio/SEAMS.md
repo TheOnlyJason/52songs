@@ -19,6 +19,20 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## ghostwriter
 
+### time-6: Next takes a recording for the note C and changes the key of the song, and moving the song to another key leaves recordings behind without a word
+
+**wrong sound**. My song is in A major. I drop in a sung file and press Next, "Chords under the melody": the song is suddenly in C major, "as your notes sound", and the chords clash with my voice. When I press "Whole song: Higher" in the Brain ("For a voice that needs it lower or higher"), the band moves and my voice does not.
+
+- Steps: 1. New empty song, A major.
+2. Drop a sound file at bar 1.
+3. Next: "Chords under the melody", Add.
+4. Project Brain, click the key, "Higher".
+- Seen: Real page, b4.cjs: the key goes from A major to C major with the note "in C major, as your notes sound". After "Higher" the page says "The whole song is 1 semitone up, in Db major", with the recording moved by 0 and the chords by 1. The panel only says "Drums stay as they are."
+t18.mjs: the same from E major and F# minor.
+t19.mjs: even in C major the new chords lose their B's (4, 2 and 2 become 0, 0 and 2), because a B rubs against the supposed C.
+- Cause: studio/src/ghost/compose.js:32 (keyFor) and 104 (apart) also read tracks of kind 'audio', whose placeholder note is 60. Key: studio/src/ops.js:243-246 moves only 'notes' tracks and says "(drums and effects stay)"; brain/panel.js:36-40 mentions only drums.
+- Repair: compose.js:32 and 104: only tracks with kind === 'notes' (tried: the key stays, next and ghost tests pass). ops.js:246 and brain/panel.js:36: when the song has recordings, add "Recordings stay as they were sung" and offer the panel Voice. Fix this together with finding 2, or recordings with an offset will count as a C too.
+
 ### layout-1: The line Next goes away under a pressed mouse button: notes change their pitch, blocks their instrument
 
 **wrong sound**. In a song of one's own, a note that is only pressed for a moment jumps two semitones up. A block pulled a little to the side ends up on another instrument. Every change between timeline and notes makes both panels jump by 23 px.
@@ -76,44 +90,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Seen: t2.mjs: both lists of missing things are empty; the script plays "Real piano" with `synth :piano` and "My own bass" with `synth :tri`. b2.cjs and b4.cjs: with a recording the zip has no text about missing things at all; only a remark at the end of the .rb mentions recordings. t5.mjs: the MIDI strength of the kick is 103/90 at 100 % and at 20 %, although it sounds at a fifth of the level.
 - Cause: export/leftout.js `mixerOnly` knows only mixer settings, and main.js:188 adds only time effects. sounds/plain.js replaces own, recorded and studio sounds without telling. export/midi.js:70 measures each row against its own level after the row volume, which cancels it.
 - Repair: In leftout.js add a line for each track of recordings ("a file of its own in the folder recordings") and, for the script, for each instrument that `plain()` changes ("plays with a similar sound of Sonic Pi"). In midi.js divide the usual level by `t.voices[x].vol ?? 1`, so that the row volume reaches the notes.
-
-## rack
-
-### files-9: A drum loop on a kit row falls out of time after a tempo change, as soon as its row volume is touched
-
-**wrong sound**. The loop runs with the beat, also after the tempo was changed. Then the person turns the row up or down in the Channel Rack, and from that moment the loop drifts away from the drums.
-
-- Steps: 1. Song at 90 BPM, put a loop from the Sound Finder on a new row of the drum kit. 2. Row volume 50 %. 3. Tempo 120. 4. Row volume 80 %, or back to 100 %.
-- Seen: t4.mjs, length of the loop: 10.667 s at 90 BPM (right), 8.000 s after the change to 120 (right), 10.667 s again after step 4, where 8.000 s is right.
-- Cause: model.js:71 `retimed` corrects the speed in `v.layers`, but not in `v.raw`, the copy without the row's settings that rack/steps.js `dressed()` starts from. The next turn of the knob brings the old speed back.
-- Repair: In `retimed` treat `raw` like `layers` when the voice has one, as sounds/shape.js `lasting()` already does. One line, and a test with volume, tempo, volume.
-
-### keys-3: With the pads open in the Channel Rack, Live Jam and Play do not hear the computer's keys
-
-**broken**. You tried the pads, then start a jam. You play on the letters shown on the keys and hear drums. The band goes on saying "Play something that goes round. The band listens." The first Esc closes the pads behind the stage, not the jam. In the panel Play the keys also show letters, and those hit the drums too.
-
-- Steps: New song, "Pads" in the Channel Rack, Jam, "Start a jam", play Q W E N B X D J, then Esc. Or: pads open, open Play, choose the bass, press A S D F G, then R ("Record notes").
-- Seen: jampads.cjs: 8 letters, 0 notes heard by the band, 6 drum hits. The digit 5 and P, which the pads do not use, were heard. Esc closed the pads and the jam stayed. After that the letters arrived. padsplay.cjs: 5 letters gave 0 bass notes and 5 drum hits, R gave a sixth hit and no recording, while "Computer keys" was switched on. Scripts in (reviewer's scratch) keys.
-- Cause: rack/pads.js:69 only checks `#dialog`, not the stage of Live Jam. Its listener (line 22) was put on window before that of jam/stage.js:29 and ends with stopImmediatePropagation. That the pads win over other shortcuts is intended (rack/README.md), but nothing closes them when Play or a jam opens.
-- Repair: rack/pads.js:69: `document.querySelector('dialog[open]')` instead of `document.querySelector('#dialog').open`. In the copy the band heard 8 of 8 and Esc left the jam. For Play: close the pads when `app.state.tool` becomes 'play' (not tried).
-
-### layout-7: With the pads open, the row a tap goes into is out of sight
-
-**confusing**. One taps a beat and does not see it appear in the grid. At 125 % zoom not a single row of steps is visible while the pads are open.
-
-- Steps: Own song (Trap), Rack, Pads, then tap A, S, D, F, G on the keyboard or the pads one after the other.
-- Seen: s25.cjs, how much of the tapped drum's row can be seen: 1366x768: Open hat 6 %, Rim 0 %. 1280x720: Hat, Open hat and Rim 0 %. 1100x700: the same, Clap 24 %. 1093x614 and 1024x576: 0 % for all five. With a change open it is less still.
-- Cause: studio/src/rack/pads.js:43 chooses the row, but the list only scrolls when rack.seek is set (studio/src/rack/index.js:244). In low windows the tool row in two lines and the pads leave 12 to 16 px for the list.
-- Repair: Set this.rack.seek = true before choose() when the row changes. Tried in fix7.cjs: all rows in sight at 1366x768, 1280x720 and 1100x700, except Kick with a change open (66 % and 37 % at the two smaller sizes). For lower windows, hide the second line of tools while the pads are open, or give the lower panel more height as for the Start panel (usual() in main.js:168). That second part was not tried.
-
-### layout-10: Channel Rack: the arrow to the next bars runs away when the section changes
-
-**small**. Clicking through a song with the arrow, suddenly 32 steps stand there instead of 16, because the arrow has moved and the click hit another button.
-
-- Steps: Week 1, 1366x768, Rack at the Intro: click "The next bars" again and again at the same place.
-- Seen: s14b.cjs: ten presses arrive, the eleventh hits "32" and switches the view. From Pre-Chorus 1 the ninth hits "Turn the pages while it plays". s14.cjs: the arrow stands at x 323 in the Intro and at 226 in Verse 1; at 1366 px the tool row also shrinks from 68 to 35 px, so the steps jump up.
-- Cause: studio/src/rack/style.css:1: the button with the section's name (.part) is as wide as the name, and the arrows stand behind it.
-- Repair: Give .rack .part a fixed width (about 170 px, on a phone about 100 px). Not tried.
 
 ## recording
 
@@ -229,6 +205,24 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## sounds
 
+### sound-6: "Hear it first" plays the song without the new part when a sound of the Sound Finder was playing
+
+**wrong sound**. The line says "Hearing it, not in your song yet: A bass under the melody", but there is no bass: the song plays as it is. One judges an idea that was never heard.
+
+- Steps: Own song with a melody, Sound Finder open. Click a sound so that it plays, then press the play button in the Next line for a step that brings an instrument whose sounds are not loaded yet.
+- Seen: (reviewer's scratch) sound/web/next.cjs. From silence it plays "My tune, Guitar", bars 1 to 8 repeating. After a sound of the list the line claims to be hearing the bass, but the player has only "My tune", exactly the song on the screen, and no repeat.
+- Cause: studio/src/sounds/panel.js:48. 30 ms after a stop the list tidies up with end() if nothing plays. Next has put its version into the player by then and is still loading, so end() replaces it with app.project and removes its loop.
+- Repair: In that timer, call end() only while app.player.project === on.project. Otherwise just set on = null and mark().
+
+### sound-5: The mouse passing over the sound list takes the sound away from Compare or a recording, and can start the music again after Space
+
+**broken**. Compare says "You hear After" and shows Stop, but never changes sides again. While singing, the song jumps back four bars. After Space the music sometimes begins again by itself.
+
+- Steps: Sound Finder open. (a) Press Compare, move the pointer over a sound and away again. (b) Choose "A new instrument", record with R, rest the pointer on a sound. (c) Press Space while the pointer moves over the list.
+- Seen: In the page, scripts in (reviewer's scratch) sound/web. hover.cjs: after half a second on the list the loop is gone and there are 0 turns in 9 s, where one round lasts 2.9 s. rechover2.cjs: the recorder is at beat 156.7 and the song at 140.7, and it stays 16 beats behind for the rest of the take. hover2.cjs: music again after Space in 3 of 5.
+- Cause: studio/src/sounds/panel.js:83. Pointing starts hear() after 160 ms whenever something plays, without asking who is playing. hear() (line 26) puts its own song and loop into the player and starts playback when nothing plays any more. end() (line 34) then sets the loop of the page, not that of Compare.
+- Repair: Hear on pointing only if, when the 160 ms are over, the player still plays, the version is the list's own or app.project, takes.compare.on is null, and record.rec and record.hands are idle.
+
 ### files-5: Notes of an own sample used as an instrument have the wrong length at every tempo except 60 BPM
 
 **wrong sound**. A person drops in a bass, 808 or piano note of their own and plays it. Short notes are only a click, longer ones hang over into the next, live and in every file.
@@ -287,6 +281,19 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## takediff
 
+### time-4: Take Diff: with "Tempo" switched off or taken back, recordings are cut short and start late, and loops run at the wrong speed
+
+**wrong sound**. Claude makes the song slower and the drums softer. I keep my tempo and only the drums: my voice now starts half a second late and breaks off 18 seconds early, and I cannot pull the end out again.
+
+- Steps: 1. Week 1 with a sung recording of 62 s.
+2. A change with tempo 168 to 120 and drums 3 dB quieter.
+3. Parts: switch "Tempo" off, keep.
+Also: tempo change kept, voice sung afterwards, older tempo change taken back in the list.
+- Seen: t24.mjs: the pieces are "Tempo 168 to 120 BPM", "Drums: 3 dB quieter" and "My voice, bar 11: 1 recording changed". With "Tempo" off, the voice is heard up to second 44.3 instead of 62.0. The downbeat of the verse is at second 1.43 of the sound instead of 2.00, so the voice is 0.57 s late. Pulled as far as it goes, the block still ends at 44.3 s. Taking back the older change cuts a voice of 21 s at 15.0 s.
+t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0.667 instead of 0.934.
+- Cause: studio/src/takes/pieces.js:211 sets p.bpm directly. The lengths and offsets of recordings (in beats) and the speed of loops, which M.setSong changes with the tempo (model.js:70), are compared as if they were changes of their own (pieces.js:56).
+- Repair: In make(): when the tempos differ, first A = M.setSong(A, {bpm: B.bpm}), so that both songs are compared at one tempo. In build(): when "tempo" is off, return M.setSong(result, {bpm: old tempo}). Tried: only "Tempo" and "Drums" remain as pieces, 62.0 s are heard, takes tests pass.
+
 ### layout-2: Small phone: with a change open and the line Next, nothing is left of the panels
 
 **broken**. Somebody taps Build on a small phone and cannot see the song that was just made: no instrument is in sight. Claude can be written to but not sent to, because the Send button is out of reach.
@@ -307,6 +314,17 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## tune
 
+### time-10: Stutter, gate and other time effects run against the beat in 6/8 and 3/4
+
+**wrong sound**. In week 12 (6/8) Stutter and Gate sound out of time as soon as I click them. "Gate in a pattern", which "comes round every bar", drifts in a waltz.
+
+- Steps: 1. Open week 12.
+2. Time effects, Stutter or Gate before a chorus, or a stutter from Claude for the piano in bar 16.
+3. Listen, or read the steps.
+- Seen: t23.mjs: in 6/8 (2 beats a bar) Stutter and Gate use steps of 0.25 beat. The repeats begin at 0, 0.25, 0.5, 0.75 ... (8 in a bar), while the eighths of the song are at 0, 0.333, 0.667 ... (6 in a bar). "Faster and faster" starts with 0.5. "Gate in a pattern" and "Half speed" come round every 4 beats: 2 bars in 6/8 and 1.33 bars in 3/4. A step that fits (1/6 or 1/3 beat) can be chosen by hand for some of them, but none is the default.
+- Cause: studio/src/times.js:5-16 and 22: the default step is the first one in the list whatever the meter is, and the pattern always has 16 steps. studio/src/tune/time.js:45 (use) and studio/src/tune/ops.js:31 set no step.
+- Repair: Choose the step where the effect is made, in use() and in time_effect: in 6/8, 9/8 and 12/8 take 1/6 instead of 0.25 and 1/3 instead of 0.5. Let the pattern be as long as the bar (bar / step signs of the row), and use a bar-long cycle for Half speed in 3/4. Effects already in a song keep their step. Not tried.
+
 ### recordings-10: Every version of a tuned recording stays with the page for ever and fills the list on other devices
 
 **confusing**. After an evening of tuning one take, another device shows 'Not in this song (15)': fifteen entries, all called 'Recording, 4.9 s'. The page's room fills up, and at some point new recordings stay in one browser only.
@@ -315,3 +333,40 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Seen: b2.cjs, with the 20 seconds shortened to 0.4: 16 changes leave 17 sounds with the page, of which the song needs 2; the second device lists 15 entries called 'Recording' (picture b2-list.png). b7.cjs: on the same device 6 of them show after 18 changes, with 19 files kept. The room of the real page was not tested.
 - Cause: record/keep.js:17 sends every version that is still in use after 20 s. tune/voicing.js:94-97 (sweep) takes old ones away only in the browser; blobs.erase is called only by the Delete button. blobs.js:43-45 does not write `draft`, so elsewhere a version looks like a recording.
 - Repair: Let sweep() erase versions no longer in use from the page as well, since they can be sung again from the first recording. Write `draft` into the page's document, so that the list leaves them out.
+
+## arranger
+
+### time-5: The Arranger leaves time effects at their old bars and drops those that sit on blocks
+
+**wrong sound**. I have a tape stop just before the first chorus. After "Shorter" the whole song grinds to a halt in the fifth bar of the chorus. Effects I put on single blocks are gone. In choruses that are played differently, the slides of my tune are gone too.
+
+- Steps: 1. Week 1: Time effects, Tape stop, "Just before Chorus 1".
+2. Arranger, Rearrange, Shorter (or Hook first, Clip), make the song.
+Loop: an 8-bar beat with a stutter in bar 8, "Make the song".
+- Seen: t2.mjs: the tape stop stays at bar 34 in every shape. In Shorter, Chorus 1 is bars 30-46, so it hits its 5th bar. In Hook first it falls in the middle of the Pre-Chorus. The Clip has only 21 bars. The loop's stutter lands in the last bar of the Intro. A tape stop on a guitar block is gone even with the unchanged plan.
+t4.mjs: the list of takes of a recording (tk) is dropped as well.
+t3.mjs: a lead with 26 sliding notes has 26 of 26 in Chorus 1 and 2 and 0 of 47 in Chorus 3.
+- Cause: studio/src/arrange/build.js:90 spreads the old song, so project.times keeps its old beats. build.js:68 (put) copies only some fields of a block; `e` and `tk` are missing. arrange/cast.js:64 and build.js:20 read notes without their pitch line `s`.
+- Repair: put(): take `e` along, cut to the piece with X.clear, and `tk`. After build.js:90: for sections that are taken over (S.same), move X.taken(p.times, from, len) to the new place, and leave time effects out for sections made anew, as curves() does. Tried: the tape stop lies in the bar before Chorus 1 in all four shapes, arranger tests pass. For slides: carry `s` in material(), text() and the new loops (not tried).
+
+## mixdoctor
+
+### sound-2: "Hear only these two", then Keep: the song stays reduced to two instruments
+
+**wrong sound**. After Keep, only bass and kick are heard. The button is no longer pressed, no solo light is on, and Stop, Play and other panels do not help. Only the next edit or another song brings the rest back.
+
+- Steps: Mix Doctor: "Try this fix" on one card, "Hear only these two" on another, then Keep in the bar above the song. Stop, and Play from bar 1.
+- Seen: (reviewer's scratch) sound/web/only.cjs uses the real panel and buttons with a made-up check result. Before: 9 instruments heard. After Keep, after Stop and Play from bar 1, and after opening another panel: "bass drums", the player does not have the song on the screen, and 0 buttons are pressed.
+- Cause: studio/src/doctor/index.js:23. follow() clears `alone` on every 'project' message, assuming the player has just been given the whole song. takes/index.js:105 close() sends that message without any change of the song, so the player keeps the reduced version and together() no longer does anything.
+- Repair: In follow(), call this.together(); instead of clearing `alone` by hand. It gives the player the song and does nothing when the player has it already.
+
+## jam
+
+### sound-9: Going straight from one best moment of a jam to another loses its first beat, and the first key after listening is silent
+
+**small**. "Hear it" on a second moment while the first plays: the kick, bass and chord on the one are missing. Playing a key to go back to the band makes no sound the first time.
+
+- Steps: Live Jam, Best moments: "Hear it" on one, then on another while it still plays. Or press a key while a moment plays.
+- Seen: (reviewer's scratch) sound/web/best.cjs, in the page. From silence the moment's first hit comes 0.18 s after the press; while another one plays, the first hit comes after 1.16 s, so the downbeat is missing. best.mjs (simulated engine): 16 instead of 25 synths, and a key pressed in that moment makes no sound.
+- Cause: studio/src/jam/stand.js:42. hush() takes the session away and opens a new one only after the purge. jam/best.js:26-27 play() and stage.js play() go on in the same moment, and replay() and press() return without a session.
+- Repair: Keep the promise of hush() (this.hushing). In Best.play wait for it before t0 is set and the first go(), and in press() play the note when it is done.
