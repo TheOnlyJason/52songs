@@ -1,5 +1,5 @@
 import { facts } from '../brain/facts.js';
-import { index } from '../model.js';
+import { index, removeClips, setClips } from '../model.js';
 import { linesOf as worded, sounding } from '../score.js';
 
 const LONG = 9, WIDE = 46, REST = 1.4;
@@ -36,9 +36,17 @@ export function linesFrom(all, p, from, to) {
   return { track, notes: sounding(p, track, from, to).sort((a, b) => a.t - b.t).map(h => ({ t: h.t, end: Math.min(h.t + h.m.l, to), n: h.n })), lines: all.filter(l => l.track === track).flatMap(l => short(l.words.map(w => ({ t: w.from, end: w.to, text: w.text })))).map(line) };
 }
 const kind = s => s.name.replace(/[\s\d]+$/, '').trim().toLowerCase();
+/** Whoever wants to sing the voice mutes it first: its words and tune are still the ones to sing. What is heard stays as it is */
+const shown = p => { const x = index(p), sings = t => t.kind === 'notes' && t.mute && (t.role === 'vocal' || (x.lanes.get(t.id) || []).some(c => x.pats.get(c.p).notes.some(n => n.w))); return p.tracks.some(sings) ? { ...p, tracks: p.tracks.map(t => sings(t) ? { ...t, mute: false } : t) } : p; };
+/** The song without these blocks. Where a sung recording goes and no other one lies, the tune that it had silenced plays again */
+export function freed(p, which) {
+  const gone = new Set(which), x = index(p), voice = c => { const t = x.tracks.get(x.pats.get(c.p).track); return t.kind === 'audio' && t.role === 'vocal' && !c.mute; }, q = removeClips(p, which), left = q.clips.filter(voice), wake = new Set();
+  for (const c of p.clips) if (gone.has(c.id) && voice(c)) { const [a, b] = [c.t, c.t + c.len], all = shown(p), woken = awake(all, a, b), track = voiceOf(woken, a, b); for (const o of q.clips) if (o.mute && x.pats.get(o.p).track === track && Math.min(o.t + o.len, b) - Math.max(o.t, a) > o.len / 2 && !left.some(l => l.t < o.t + o.len - 1e-3 && l.t + l.len > o.t + 1e-3)) wake.add(o.id); }
+  return wake.size ? setClips(q, [...wake], ({ mute: _, ...o }) => o) : q;
+}
 /** What section i gives to a singer. Where nobody plays a tune, that of another section of the same kind is shown at this place, with `of`: its name. Nothing is heard of it here */
 export function partOf(p, i) {
-  const s = p.sections[i], look = k => { const [a, b] = [k.t, k.t + k.len], q = awake(p, a, b); return linesFrom(worded(q, a, b), q, a, b); }, own = look(s); if (own.notes.length) return own;
+  p = shown(p); const s = p.sections[i], look = k => { const [a, b] = [k.t, k.t + k.len], q = awake(p, a, b); return linesFrom(worded(q, a, b), q, a, b); }, own = look(s); if (own.notes.length) return own;
   const from = p.sections.filter(k => k !== s && kind(k) === kind(s)).map(k => [k, look(k)]).filter(([, t]) => t.notes.length).sort((a, b) => b[1].notes.length - a[1].notes.length)[0]; if (!from) return own; const [k, t] = from, d = s.t - k.t, end = s.t + s.len, at = o => ({ ...o, t: o.t + d, end: Math.min(o.end + d, end) }), here = l => l.filter(o => o.t + d < end - 1e-3).map(at);
   return { track: null, of: k.name, notes: here(t.notes), lines: here(t.lines).map(l => ({ ...l, words: here(l.words) })) };
 }

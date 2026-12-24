@@ -104,6 +104,8 @@ silence or a wrong sound; arrange
 
 **Repair.** In inEvery (arrange/index.js:16), silence the tune under each new copy with app.record.rec.hushed. In actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
 
+**Half settled.** Deleting the take wakes the tune again (freed in sing/lines.js, blocks.remove in actions.js). Open: copying the take into every chorus.
+
 ### words-8: A clip of a hook that the person has sung has no words.
 
 a dead end or a wrong promise; clip
@@ -145,20 +147,6 @@ a dead end or a wrong promise; words
 **Cause.** words/fit.js:110: isSame wants the same loop. The last hook has a loop of its own (the style's part for the last time). Where a block of the hook is cut, the first typed line also splits the loops apart, so the next lines no longer find each other.
 
 **Repair.** Compare lines by their notes (time from the start of the line, pitch, length), not by loop. Tried in a copy: 38 becomes 0, last hooks without any word 26 becomes 8, clips without words 19 becomes 1, and the words tests pass. For last lines with other notes, lay the line of the same place in the round with fit().
-
-### words-11: Muting the voice in order to sing it oneself takes its words off the screen for singing.
-
-a dead end or a wrong promise; sing
-
-**The person.** Week 1: presses M on the lead vocal and then Sing it on Chorus 1. The screen shows one word of another instrument, "Fiftythree!", and says that nobody plays a tune here. Words now says "Sung by Gang shouts" with "da da DUM".
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p9.cjs (picture p9.png). In Node, own song: d2.mjs.
-
-**Seen.** Before: {"now":"It's day one again!","next":"New shoes, same street, six a.m.","lines":5}. With M: {"now":"Fiftythree!","next":"","note":"Nobody plays a tune here. This is the one of Chorus 3.","lines":1}. d2: in an own song with the tune muted, Sing it has no line at all.
-
-**Cause.** sing/lines.js:24 (voiceOf) and score.js:203 skip muted instruments. awake() (sing/lines.js:13) wakes only muted blocks, not a muted instrument.
-
-**Repair.** In partOf (sing/lines.js:40), count a muted instrument that has words as awake; what is heard stays as it is. Tried in a copy: own song and week 1 show their lines again, and the sing tests pass. Words should choose its singer the same way.
 
 ### words-12: Words does not find a tune that was hummed into an empty song: "No tune yet".
 

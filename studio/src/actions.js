@@ -50,7 +50,7 @@ export function actions(app) {
     setPitch(v) { const ids = some(); if (ids) app.edit('pitch', q => M.setClips(q, ids, { tr: M.shift(0, v) })); },
     level(g) { const ids = some(); if (ids) app.edit('block level', q => M.setClips(q, ids, c => { const { g: _, ...rest } = c; return Math.abs(g - 1) < 0.005 ? rest : { ...rest, g }; }), { merge: `g${ids}` }); },
     mute() { const ids = some(); if (!ids) return; const on = ids.some(i => !x().clips.get(i).mute); if (app.edit(on ? 'mute block' : 'unmute block', q => M.setClips(q, ids, { mute: on }))) tellBlocks(); },
-    remove() { const ids = some(); if (ids && app.edit(`delete ${n(ids.length, 'block')}`, q => M.removeClips(q, ids))) app.say(`${n(ids.length, 'block')} deleted`, undo); },
+    remove() { const ids = some(); if (ids && app.edit(`delete ${n(ids.length, 'block')}`, q => app.sing?.freed ? app.sing.freed(q, ids) : M.removeClips(q, ids))) app.say(`${n(ids.length, 'block')} deleted`, undo); },
     /** copies right behind the selection, or `dt` beats away */
     duplicate(dt) { const ids = some(); if (!ids) return; let made; if (app.edit(`duplicate ${n(ids.length, 'block')}`, q => { const [r, m] = M.duplicateClips(q, ids, dt ?? M.spanOf(q, ids)); made = m; return r; })) { app.select(made); app.views.song?.show?.(made); blocks.landed(made); tellBlocks(); } },
     split(at) { const ids = some(); if (!ids) return; const b = at ?? app.spot ?? -1; let made = []; app.edit('split block', q => { const [r, m] = M.splitClips(q, ids, b); made = m; return r; }); if (made.length) app.select([...ids, ...made], made[0]); else app.say('Put the playhead inside the block to split it there'); },
