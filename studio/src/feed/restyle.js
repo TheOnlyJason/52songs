@@ -2,10 +2,10 @@ import { facts } from '../brain/facts.js';
 import { addPart } from '../ghost/compose.js';
 import { index, isOwn, removeClips, removeTrack, round, splitClips } from '../model.js';
 import { sounding } from '../score.js';
-import { EVEN, agreeing, played, yielding } from './dress.js';
+import { agreeing, played, yielding } from './dress.js';
 
 // dB: the finished weeks are mixed louder than what is made here (measured on the choruses of weeks 1 and 12)
-const FINISHED = 3.8;
+const FINISHED = 2.8;
 const EPS = 1e-3, BAND = new Set(['drums', 'perc', 'bass', 'chords', 'keys', 'pad', 'arp']), PARTS = ['drums', 'chords', 'bass', 'pad'], AS = { perc: 'drums', keys: 'chords', arp: 'chords' };
 const bandOf = p => { const F = facts(p); return p.tracks.filter(t => t.kind !== 'audio' && BAND.has(F.tracks.find(f => f.id === t.id)?.part)).map(t => ({ id: t.id, part: F.tracks.find(f => f.id === t.id).part })); };
 const plays = (p, id, a, z) => sounding(p, id, a, z).some(m => m.t >= a - EPS);
@@ -29,7 +29,7 @@ export function melodyIn(p, i) {
 }
 /** the sections `which` in another style: tune, voices and recordings stay as they are, the band around them is the other style's, on the chords that were there. `was`: the song it came from, so that a second section joins the instruments of the first */
 export function restyle(p, which, look) {
-  const F = facts(p), old = bandOf(p), ids = old.map(b => b.id), by = 10 ** (((EVEN[look.id] || 0) + (isOwn(p.week) ? 0 : FINISHED)) / 20), home = new Map(); let q = p;
+  const F = facts(p), old = bandOf(p), ids = old.map(b => b.id), by = 10 ** ((isOwn(p.week) ? 0 : FINISHED) / 20), home = new Map(); let q = p;
   for (const i of which) {
     if (!worth(p, i)) continue; const s = p.sections[i], a = s.t, z = round(s.t + s.len), key = F.sections[i]?.key || p.key, has = new Set(q.tracks.map(t => t.id)), added = []; let r = { ...q, key };
     // made while the old band is still there: its chords are the ones the new band has to play

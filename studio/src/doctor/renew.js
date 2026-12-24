@@ -1,5 +1,6 @@
 import { facts } from '../brain/facts.js';
 import { loudOnPhone, roomed, seat, spotOf } from '../mixer/places.js';
+import { ROOM, setRoom } from '../mixer/effects.js';
 import { setFeel } from '../players/feel.js';
 import { STYLES as BANDS } from '../players/drummers.js';
 import { spread } from '../rack/desk.js';
@@ -17,7 +18,8 @@ export function newSound(p) {
   if (renewed(p) || !p.tracks.length) return null; const style = styleOf(p), parts = new Map(facts(p).tracks.map(t => [t.id, t.part])), taken = p.tracks.map(t => t.pan || 0).filter(Boolean); let q = { ...p, tracks: p.tracks.map(t => t.kind === 'drums' ? spread(t) : t) };
   for (const t of p.tracks) {
     if (t.kind === 'audio' && !['lead', 'vocal', 'backing'].includes(parts.get(t.id))) continue; const place = spotOf(t.kind === 'drums' ? 'drums' : parts.get(t.id), { style, taken }), own = t.voices.flatMap(v => v.layers.map(la => la.a.pan || 0)); if (own.length && Math.max(...own) - Math.min(...own) >= 0.5) place.width = r2(place.width * 0.4);
-    q = seat(q, t.id, place); if (place.pan && !t.pan) taken.push(place.pan); const g = place.width || place.send ? QUIETER.find(([w]) => place.width >= w)[1] : 1; if (g < 1) q = { ...q, tracks: q.tracks.map(k => k.id === t.id ? { ...k, vol: r2((k.vol ?? 1) * g) } : k) };
+    q = seat(q, t.id, place); if (!t.pan && q.tracks.find(k => k.id === t.id).pan) taken.push(place.pan); const g = place.width || place.send ? QUIETER.find(([w]) => place.width >= w)[1] : 1; if (g < 1) q = { ...q, tracks: q.tracks.map(k => k.id === t.id ? { ...k, vol: r2((k.vol ?? 1) * g) } : k) };
   }
-  q = roomed(loudOnPhone(q, 0.35) || q, style); return q.feel || !style ? q : setFeel({ ...q, feel: { by: BANDS[style]?.[1] ?? 2, style } }, BANDS[style]?.[1] ?? 2);
+  // whoever sends into the room already has chosen their amounts in the usual one
+  q = loudOnPhone(q, 0.35) || q; q = p.tracks.some(t => t.send || t.lines?.send?.length || t.moves?.send) ? setRoom(q, { ...ROOM }) : roomed(q, style); return q.feel || !style ? q : setFeel({ ...q, feel: { by: BANDS[style]?.[1] ?? 2, style } }, BANDS[style]?.[1] ?? 2);
 }

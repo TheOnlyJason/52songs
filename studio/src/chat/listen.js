@@ -22,7 +22,7 @@ const spread = s => s.map((x, i) => [x, NAMES[i]]).filter(([x]) => x >= 12).map(
 export function told(p, list, what) {
   const x = index(p), out = []; list.forEach((m, k) => {
     out.push(`${what[k]}: ${r(m.all)} dB on average, peaks ${r(m.peak)} dB; energy ${m.share.map((s, i) => `${s} % ${NAMES[i]}`).join(', ')}`);
-    if (!k) for (const t of [...m.tracks].sort((a, b) => b.rel - a.rel)) out.push(`- ${x.tracks.get(t.id).name}: ${r(t.rel)} dB against all instruments together${t.over === undefined ? '' : `, ${t.over > 0 ? '+' : ''}${r(t.over)} dB against all others between 300 Hz and 5 kHz while it plays (a tune is clear at 0 to +6)`}; ${spread(t.share)}`);
+    if (!k) for (const t of [...m.tracks].sort((a, b) => b.rel - a.rel)) out.push(`- ${x.tracks.get(t.id).name}: ${r(t.rel)} dB against all instruments together${t.over === undefined ? '' : `, ${t.over > 0 ? '+' : ''}${r(t.over)} dB against all others between 300 Hz and 5 kHz while it plays (a tune is clear at -3 to +6)`}; ${spread(t.share)}`);
     else { const [a] = list, d = p.tracks.flatMap(t => { const u = a.tracks.find(q => q.id === t.id), v = m.tracks.find(q => q.id === t.id); return !u && !v ? [] : !u ? [`${t.name} only here`] : !v ? [`${t.name} silent here`] : Math.abs(v.level - u.level) >= 1.5 ? [`${t.name} ${v.level > u.level ? '+' : ''}${r(v.level - u.level)} dB`] : []; }); out.push(`  against ${what[0]}: ${r(m.all - a.all)} dB as a whole${d.length ? `; ${d.join(', ')}` : ''}`); for (const t of m.tracks) if (t.over !== undefined) out.push(`  ${x.tracks.get(t.id).name}: ${t.over > 0 ? '+' : ''}${r(t.over)} dB against all others between 300 Hz and 5 kHz`); }
   });
   return out.join('\n');

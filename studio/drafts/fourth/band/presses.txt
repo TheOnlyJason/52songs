@@ -1,0 +1,120 @@
+50.0	picture 001.png
+53.3	press "Jam with a band Play, and they join in" at 229,679
+55.5	picture 002.png
+57.9	press "Start a jam" at 1187,301
+60.2	picture 003.png
+69.7	picture 004.png
+73.2	picture 005.png
+76.7	picture 006.png
+80.2	picture 007.png
+82.8	picture 008.png
+89.1	picture 009.png
+97.4	picture 010.png
+109.1	picture 011.png
+111.9	picture 012.png
+137.9	picture 013.png
+147.3	picture 014.png
+153.5	picture 015.png
+163.6	picture 016.png
+171.7	picture 017.png
+211.1	picture 018.png
+211.1	key ArrowDown
+211.8	picture 019.png
+215.0	picture 020.png
+215.2	key ArrowUp
+216.0	picture 021.png
+220.7	picture 022.png
+223.5	key Enter
+224.3	picture 023.png
+227.0	picture 024.png
+232.3	picture 025.png
+238.5	picture 026.png
+243.6	picture 027.png
+247.3	press "Hear it" at 991,228
+248.7	picture 028.png
+258.0	picture 029.png
+270.9	press "Back to the band" at 1257,102
+277.2	picture 030.png
+282.4	picture 031.png
+294.5	picture 032.png
+294.5	key ArrowLeft
+298.9	picture 033.png
+300.4	key ArrowRight
+305.0	picture 034.png
+306.2	key Backspace
+307.3	picture 035.png
+311.6	picture 036.png
+314.2	picture 037.png
+323.9	picture 038.png
+328.7	picture 039.png
+329.7	picture 040.png
+336.0	press "Stop the band" at 1286,662
+339.0	picture 041.png
+345.3	press "Back to the band" at 1257,102
+369.1	key ArrowDown
+373.2	picture 042.png
+373.2	key ArrowUp
+380.8	key Enter
+383.6	picture 043.png
+393.0	picture 044.png
+403.1	press "Stop the band" at 1286,662
+408.4	picture 045.png
+417.7	press "Back to the band" at 1257,102
+435.4	picture 046.png
+437.9	picture 047.png
+439.9	picture 048.png
+441.5	key ArrowDown
+445.5	picture 049.png
+445.5	key ArrowUp
+453.2	key Enter
+455.9	picture 050.png
+465.4	picture 051.png
+474.1	press "Stop the band" at 1286,662
+479.3	picture 052.png
+487.2	press "Make it a song" at 1097,228
+490.1	picture 053.png
+496.3	picture 054.png
+505.5	press "Play" at 90,73
+509.0	press "Stop" at 29,73
+509.4	press "Build" at 1273,846
+513.0	picture 055.png
+519.8	press "Keep idea 1" at 767,799
+520.6	press "Stop" at 29,73
+520.8	press "Play" at 90,73
+527.0	picture 056.png
+527.0	press "Stop" at 29,73
+527.1	press "Export" at 1351,24
+528.4	picture 057.png
+531.5	press "MP3 file" at 1136,69
+536.7	picture 058.png
+586.9	picture 059.png
+590.1	press "Save the MP3" at 951,530
+593.3	picture 060.png
+593.3	key Escape
+593.9	press "Jam 8, moment 1" at 218,24
+594.9	picture 061.png
+599.5	press "Rename this song" at 232,213
+600.4	picture 062.png
+600.4	key Meta
+600.4	key Control
+600.5	key Enter
+601.2	press "Best moments of your 8 jams" at 1174,373
+602.9	picture 063.png
+603.1	press "Hear it" at 991,228
+608.4	picture 064.png
+612.7	press "Make it a song" at 1097,433
+616.0	picture 065.png
+616.0	press "Play" at 90,73
+620.5	press "Stop" at 29,73
+620.5	press "Jam 8" at 218,24
+621.5	picture 066.png
+626.9	press "Rename this song" at 232,213
+628.0	picture 067.png
+628.1	key Enter
+628.6	picture 068.png
+631.1	press "Kitchen Band" at 190,24
+632.1	picture 069.png
+637.2	key Escape
+643.7	picture 070.png
+643.8	press "Jam" at 1407,361
+645.6	picture 071.png

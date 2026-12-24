@@ -7,9 +7,10 @@ import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
 import { FORMS, knobOf, placeOf } from './knobs.js';
 
 const WHOLE = /^\s*(the )?(whole |entire |full )?(mix|master|song|master channel|master bus)\s*$/i;
+const heldIn = (p, id) => { const s = channelOf(p, id)?.strip || {}, l = [...(Object.keys(s).some(k => k !== 'comp' && k !== 'drive') ? ['an equalizer'] : []), ...(s.comp ? ['a compressor'] : []), ...(s.drive ? ['some drive'] : []), ...slotsOf(p, id).map(u => effectOf(u)?.name.toLowerCase() || u.fx)]; return l.join(', ') || 'no effect'; };
 export function effect(p, o, { say, tracksNamed, who, number, all }) {
   const names = o.tracks ?? o.track, whole = WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), lot = o.group !== undefined ? groupNamed(p, o.group, say) : null, tracks = whole || lot ? [] : tracksNamed(p, names), ids = lot ? [lot.id] : whole ? [MIX] : tracks.map(t => t.id), name = lot ? `Group ${lot.name}` : whole ? 'Whole mix' : who(tracks);
-  if (o.named !== undefined) { const n = nameOf(o.named) || say(`"named" is one of ${NAMES.map(x => x.id).join(', ')}`); if (whole && finished(p)) say('The whole mix has its finish from Mix Doctor, and a ready setting would take its place. Give the setting to instruments or a group, or leave the mix as it is'); let q = p; for (const id of ids) q = named(q, id, n); return { p: q, text: `${name}: ${n.name.toLowerCase()}`, spans: all(p) }; }
+  if (o.named !== undefined) { const n = nameOf(o.named) || say(`"named" is one of ${NAMES.map(x => x.id).join(', ')}`); if (whole && finished(p)) say('The whole mix has its finish from Mix Doctor, and a ready setting would take its place. Give the setting to instruments or a group, or leave the mix as it is'); let q = p; for (const id of ids) q = named(q, id, n); return { p: q, text: `${name}: ${n.name.toLowerCase()}`, more: `${n.about}. It holds ${heldIn(q, ids[0])}; no notes are changed`, spans: all(p) }; }
   const amount = o.amount === undefined || o.amount === null ? undefined : number(o, 'amount', 0, 100, 'per cent') / 100, off = o.off === true || o.off === 1 || o.off === 'true', gone = o.remove === true || o.remove === 'true';
   if (/^(comp|compress(or|ion)?)$/i.test(String(o.fx).trim())) { const a = off || gone ? 0 : amount ?? 0.4; let q = p; for (const id of ids) q = setStrip(q, id, { comp: squeeze(a) }); return { p: q, text: `${name}: ${a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'}`, spans: all(p) }; }
   if (/^(shared|common)[ -]?(reverb|room)$|^send$/i.test(String(o.fx).trim())) { if (whole || lot) say('The shared reverb is for instruments: name some'); const a = off || gone ? 0 : amount ?? 0.3; let q = p; for (const id of ids) q = setSend(q, id, a); return { p: q, text: `${name}: ${a ? `${Math.round(a * 100)} % into the shared reverb` : 'out of the shared reverb'}`, spans: all(p) }; }
@@ -18,11 +19,14 @@ export function effect(p, o, { say, tracksNamed, who, number, all }) {
     const plain = s => String(s).toLowerCase().replace(/[^a-z0-9/]+/g, ''), n = e.knobs.find(k => plain(k.name) === plain(key) || plain(k.k) === plain(key)) || say(`${e.name} has no "${key}". It has ${e.knobs.map(k => k.name).join(', ')}`), l = steps(n, p);
     if (l) { const c = l.find(([w]) => plain(w) === plain(v)) || say(`"${key}" is one of ${l.map(([w]) => w).join(', ')}`); a[n.k] = c[1]; } else { const x = typeof v === 'string' ? parseFloat(v) : v; if (!(x >= 0 && x <= 100)) say(`"${key}" has to be 0 to 100 per cent`); a[n.k] = valueAt(n, x / 100); } told.push(`${n.name.toLowerCase()} ${reading(n, a[n.k], p)}`);
   }
-  let q = p, k = 0; for (const id of ids) {
-    const own = slotsOf(q, id).find(u => effectOf(u)?.id === e.id); if (gone || off) { if (!own) continue; k++; q = gone ? removeEffect(q, id, own.i) : switchEffect(q, id, own.i, false); continue; }
+  let q = p, k = 0; const its = u => effectOf(u)?.id === e.id || u.fx === e.fx || u.fx === e.id, inLoops = [];
+  for (const id of ids) {
+    // a finished song brings effects inside its loops; without their mix nothing of them is heard, and their place in the chain stays
+    if ((gone || off) && !whole && !lot) { const t = q.tracks.find(t => t.id === id); if (t.fx?.some(u => its(u) && u.a?.mix !== 0)) { q = { ...q, tracks: q.tracks.map(x => x === t ? { ...t, fx: t.fx.map(u => its(u) ? { ...u, a: { ...u.a, mix: 0 } } : u) } : x) }; k++; inLoops.push(id); } }
+    const own = slotsOf(q, id).find(u => effectOf(u)?.id === e.id); if (gone || off) { if (!own) continue; if (!inLoops.includes(id)) k++; q = gone ? removeEffect(q, id, own.i) : switchEffect(q, id, own.i, false); continue; }
     k++; if (own) q = switchEffect(setEffect(q, id, own.i, a), id, own.i, true); else { if (slotsOf(q, id).length >= FULL) say(`${id === MIX ? 'The whole mix' : who(tracks.filter(t => t.id === id))} has ${FULL} effects already, which is the most: remove one first`); [q] = addEffect(q, id, e, a); }
   }
-  if (!k) say(`${name} ${tracks.length > 1 ? 'have' : 'has'} no ${e.name.toLowerCase()}`); return { p: q, text: `${name}: ${e.name.toLowerCase()} ${gone ? 'taken away' : off ? 'off' : told.length ? told.join(', ') : 'on'}`, spans: all(p) };
+  if (!k) return { p, text: `${name}: no ${e.name.toLowerCase()} there, nothing to take away`, spans: [] }; return { p: q, text: `${name}: ${e.name.toLowerCase()} ${gone ? 'taken away' : off ? 'off' : told.length ? told.join(', ') : 'on'}`, spans: all(p) };
 }
 
 export function fade(p, o, { say, tracksNamed, who, number, all }) {
