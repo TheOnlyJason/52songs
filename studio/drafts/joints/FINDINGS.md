@@ -170,22 +170,6 @@ My matrix runs (matrix.cjs, readm.cjs) list every key that changes the song on s
 
 ## sound
 
-### sound-1: Work that ends later (Claude's words, Claude's own Play, Mix Doctor) starts the song by itself. That cuts off a recording that is running, or plays over a jam.
-
-loses or changes work; doctor, chat
-
-**The person.** Asks Claude for the words of Verse 2 ("That can take a minute") and sings Verse 1 meanwhile. When the words come, the singing is cut off. In Live Jam the song starts on top of the band. Space does not stop it, and it plays on after Esc. The same happens when "Finish the sound" was pressed before recording, or when Claude answers a question by pressing Play.
-
-**Shown by.** Each through slot.sh node: sound/i01.cjs sing | i01.cjs jam | e02.cjs | g01.cjs record 0.6 (the last one takes 2 to 4 minutes)
-
-**Seen.** i01 sing: singing {"step":"on","beat":14.2}, after the words have come {"step":"saving","beat":16.4,"whole":64}, screen "You were cut off in bar 14. What you sang before is kept." i01 jam: peak 0, then 0.613 from the song at bar 54; Space: still on; jam closed: still on at bar 56. e02: recording at 4 s, answer, "saving" at 4.2 s, the song plays at bar 78. g01: "98800 edit Finished sound, 99282 loop [432,464] true, 99402 [null saving new]".
-
-**Cause.** words/sheet.js:170 (song.to(lines[0].from, true)), doctor/final.js:28 and doctor/index.js:65 (loop() at line 69 sets the repeat and plays), chat/press.js:55. record/recorder.js:16-17 takes every jump and every new repeat for the person's wish and ends the recording. Nobody asks whether something is being recorded or a full-screen page is open.
-
-**Settled so far.** Take Diff and Mix Doctor ask `app.recording` / `app.engaged` now (app.js); `app.do.song.later(beat, play)` is `to()` for work that ends later than it was begun. Words does, too. Open: doctor/final.js where it does not go through loop(), chat/press.js.
-
-**Repair.** One question in app.js: engaged = a dialog[open] or #singing is there, or the phase of record.rec or record.hands is not idle. The four places neither play nor set the repeat while it is true. Tried in a copy: the takes ran on and the jam stayed silent.
-
 ### sound-4: When something arrives in the song by itself (Claude's answer, a loop that has been fitted), Five tunes and My tune in 16 styles lose the player. Keep then fails, or throws away what arrived.
 
 **Settled for Five tunes; open for My tune in 16 styles (feed).**
@@ -202,20 +186,6 @@ loses or changes work; ghost and feed
 
 **Repair.** Both listen to app.model as rack/preview.js:10 does: put their own version back into the player and work from app.project from then on. Tried in a copy for Five tunes: the tune plays on, and Keep leaves both changes in the song.
 
-### sound-5: When Claude's change moves the sections while somebody records or sings, the recording lands in another section.
-
-loses or changes work; record
-
-**The person.** Asks Claude for four more bars before the intro and sings Verse 2 while it thinks. The change arrives in the middle. Afterwards the voice lies four bars early, over the end of Chorus 1, and the page says only "Recorded".
-
-**Shown by.** slot.sh node sound/y01.cjs record (or: sing)
-
-**Seen.** While recording: {"verse2":"bar 52"}. Claude did: "4 empty bars at bar 1". Afterwards: {"verse2":"bar 56","recording":"bar 52, in Chorus 1"}. The same in the panel Recording and in Sing it.
-
-**Cause.** record/recorder.js:17 ends a recording for another tempo or repeat, but not when sections move. recorder.js:112 places the take at this.from, the beat from before the change; sing/screen.js:60 does the same.
-
-**Repair.** End the recording as for a new tempo when project.sections changes, and place it at follow(song at the start, song now, [from, from + 0.01]). Tried in a copy for the panel Recording: "bar 56, in Verse 2".
-
 ### sound-6: After a style is kept in My tune in 16 styles, a song whose tune is shorter than the song goes round with four bars of silence.
 
 silence or a wrong sound; feed (the line is in studio/src/model.js); loop for Start from a loop
@@ -231,34 +201,6 @@ silence or a wrong sound; feed (the line is in studio/src/model.js); loop for St
 **Settled so far.** follow() keeps a stretch that ended with its section ending with it. Open: Start from a loop with a loop shorter than the empty song.
 
 **Repair.** In follow(): a stretch that ended with its section ends with it afterwards, too. Tried in a copy: Repeat becomes [0,16] and all bars sound. In drop() for an empty song: make the song as long as the loop (not tried).
-
-### sound-9: The keys of the panel Play are silent after another song has been opened, until the song is played once.
-
-silence or a wrong sound; record
-
-**The person.** Has the panel Play open, chooses another song and presses keys, on the computer or on the screen: nothing is heard and nothing is said. After Play was pressed once they sound.
-
-**Shown by.** slot.sh node sound/o01.cjs
-
-**Seen.** Play opened: 0.2357, 0.2219, 0.2152. Week 12 chosen: "three keys: 0, 0, 0 {status: ready, session: false}", a key pressed with the mouse: 0. After the song was played once: 0.1357, 0.1346, 0.1384.
-
-**Cause.** player.js:25, load() takes the instruments away but leaves the status at ready. record/piano.js:19 wakes the player only when the status is not ready, so player.press() finds no session and returns null.
-
-**Repair.** In piano.js: call awake() also when there is no player.session, and once when another song opens while the panel is shown. Tried in a copy: the keys sound at once.
-
-### sound-12: A tap on the pads is 7 to 9 dB louder than the same hit in the loop afterwards.
-
-silence or a wrong sound; rack
-
-**The person.** Taps a beat on the pads and hears it strong. When the loop comes round, the same hits are much weaker than they were under the finger.
-
-**Shown by.** slot.sh node sound/cc01.cjs trap
-
-**Seen.** Both at the usual level, measured where they leave the page. Kick: tapped 0.4222, in the loop 0.1410 (9.5 dB). Clap 7.9 dB, Hat 7.3 dB, Open hat 7.5 dB.
-
-**Cause.** rack/kit.js:7 inherits the outlet of Live Jam: jam/stand.js:22 mixes with amp 2.4 (7.6 dB), made for the band on its own stage.
-
-**Repair.** Give the pads an outlet of their own with amp 1 instead of 2.4. Tried in a copy: 0 to 2.3 dB apart.
 
 ### sound-13: After a sound was tried or used, or while an idea of Next is heard, a click on another bar only starts the same few bars again.
 
@@ -404,34 +346,6 @@ a dead end or a wrong promise; clip and src (main.js)
 **Clip is ready for it**: where `app.saves()` gives false it says so before the work and hides its entries. That function comes with claude/studio-singer.
 
 **Repair.** Let main.js tell whether files can be saved. Clip then hides 'Make the video', the covers and 'Save as a sound file', or says before the work: 'This page cannot save files here. The clip plays here all the same.'
-
-### world-10: A friend who goes from the link into the studio finds, by name, every recording the sender ever kept, takes thrown away with 'Again' included, and can play them.
-
-a dead end or a wrong promise; record, export
-
-**The person.** I send a friend one song. They open the panel Recording and see 'Not in this song (2): Recording 2, Recording 1', or 'voice memo for mum', each with 'Put it in' and 'Delete'. The send dialog only told me that they can find my other songs.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t31b-guest-takes.cjs; $S/slot.sh node $S/world/t31-guest-recordings.cjs
-
-**Seen.** 'the friend sees: ... Not in this song (2) | Recording 2 | 4.7 s | Put it in | Delete | Recording 1 | 4.7 s | Put it in | Delete'; 'put in and played alone, loudest: 0.38'. Delete asks '... is deleted here and on your other devices, for good', but nothing of the sender's is deleted: 1 recording still with the page.
-
-**Cause.** src/record/panel.js:25 look() lists blobs.shelf() (blobs.js:32), every document under recordings/, whoever looks.
-
-**Repair.** For somebody who may not write, list only the recordings of the open song and no Delete. Until then the send dialog should say that recordings can be found and heard as well.
-
-### world-12: The first 'Hum a tune' ends in the wrong panel: after claude.ai has asked for the microphone, the page comes back with Recording open, not Play.
-
-a dead end or a wrong promise; record
-
-**The person.** I am new, choose 'Hum a tune' on the start panel and press 'Hum it'. Claude asks for the microphone, I allow it, the page loads again. Now the panel Recording is open, and its Record makes a sound recording, not notes. The hint 'switch it on in the panel Recording' is covered by 'Ready to play'.
-
-**Shown by.** S=/tmp/claude-0/s/704629355729/scratchpad/joints; $S/slot.sh node $S/world/t20-mic-first.cjs hum. Picture world/shots/mic-hum.png
-
-**Seen.** Before: tool 'play', panel '... Record notes | Hum it ...'. 'allowed, the page was loaded again': tool 'record', panel 'Record | Sing, or plug in a guitar or a keyboard ... Switch the microphone on', message 'Ready to play'. 'Sing it' does come back by itself.
-
-**Cause.** src/record/index.js:65 always opens Recording after that reload. hum.js:33 does not note what was wanted, as sing/screen.js does with its wish.
-
-**Repair.** hum.go() notes the wish in sessionStorage before mic.open(). After the reload the panel Play opens with the same instrument and says 'The microphone is allowed now: press Hum it'.
 
 ### world-14: When a file for MP3, WAV, MIDI or the link does not arrive, the person reads program words with an address in them.
 
