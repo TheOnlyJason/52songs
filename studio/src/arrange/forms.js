@@ -2,7 +2,7 @@ import { index } from '../model.js';
 import { kindOf } from '../brain/facts.js';
 import { best, mod, read } from './cast.js';
 import { isOwn } from './build.js';
-import { chosen, happen } from './events.js';
+import { breathe, chosen, happen } from './events.js';
 import { endings, readWith, spares } from './spare.js';
 
 const F = (kind, name, secs, opt = 0, more = {}) => ({ kind, name, secs, opt, ...more });
@@ -64,7 +64,7 @@ function cast(M, form, s, list, i) {
     else { put(drums, 'lift'); put(bass, 'held'); put(H, 'held'); put(melody, 'climb'); if (nth > 0) put(others[0], 'answer', 'quiet'); put(perc, 'late'); end = rich > 2 && nth ? (last ? ['riser', 'stabs'] : ['riser', 'fill', 'stop']) : ['swell', 'stop']; }
   } else if (kind === 'hook') {
     const first = nth === 0 && same.length > 1; put(M.own); put(drums, form.id === 'ballad' && first ? '' : last && same.length > 1 ? 'blaze' : 'open'); if (first && rich >= 5) { const wait = backing.filter(t => !answers(M, t)); for (const t of wait) play.delete(t.id); if (!wait.length && middle.length) play.delete(middle[0].id); }
-    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { const recipe = !others.length ? 0 : mod(M.own.reduce((n, t) => n + t.notes.length, 0), 3); if (recipe !== 1) put(melody, 'top'); if (recipe) for (const t of others) put(t, 'octave'); if (busy && recipe !== 2) put(busy, ...(play.get(busy.id) || []), 'wide'); if (!calm && !recipe) put(bass, 'octaves'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
+    if (!drums.length && !melody.length && busy && busy.hits <= 2.5) put(busy, 'drive'); if (last && same.length > 1) { const recipe = !others.length ? 0 : mod(M.own.reduce((n, t) => n + t.notes.length, 0), 3); if (recipe !== 1) put(melody, 'summit', 'top'); else put(melody, 'summit'); if (recipe) for (const t of others) put(t, 'octave'); if (busy && recipe !== 2) put(busy, ...(play.get(busy.id) || []), 'wide'); if (!calm && !recipe) put(bass, 'octaves'); } else if (nth > 0 && busy) put(busy, ...(play.get(busy.id) || []), 'wide');
     end = ['fill'];
   } else if (kind === 'bridge') {
     put(drums, 'half'); put(bass, 'held'); put(bed, still ? '' : 'held'); put(busy, 'broken', still ? 'late' : ''); if (busy === bed) put(busy, 'broken'); if (rich === 1) put(busy, 'broken', 'high', 'soft'); put(melody, 'other'); if (drums.length && H.length && sparseKit(M, drums)) for (const t of drums) play.delete(t.id); if (counter[0]) put(counter[0], 'answer'); put(fx); if (rich === drums.length) put(drums, 'half'); end = !drums.length ? ['swell'] : club || calm || !H.length || !melody.length ? ['riser', 'bigfill'] : ['riser', 'stop'];
@@ -86,7 +86,7 @@ const WRITTEN = { verse: 0.9, pre: 0.92 }, LEVELS = { intro: 1.35, verse: 0.86, 
 
 export function plan(p, { take, form, seconds, extras = true, event } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : formOf(form || suits(p, M)), long = p.bar * 60 / p.bpm, climb = f.parts.some(k => k.kind === 'pre') || f.id === 'clip' ? null : spares(p, 'pre', 1), climbs = climb ? readWith(p, [M.from, M.to], 'pre', climb).bars : 0, builds = climbs ? f.parts.filter((k, i) => k.kind === 'hook' && f.parts[i - 1]?.kind === 'verse').length : 0, list = withBuilds(fit(f, Math.max((seconds || f.seconds) - builds * climbs * long, 20), M, p), climbs);
-  list.forEach((s, i) => { settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, sections: happen(M, sections, what) };
+  list.forEach((s, i) => { settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, sections: happen(M, breathe(M, sections), what) };
 }
 // The guide's energy is measured, ours is reckoned from notes: only where it is clearly low or high says something about who plays. A verse at half the hook's level is a usual verse.
 const CALM = 0.45, BARE = 0.3, HIGH = 0.8;
