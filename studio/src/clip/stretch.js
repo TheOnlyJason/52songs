@@ -3,7 +3,7 @@ import { runOf } from '../compile.js';
 import { sounding } from '../score.js';
 import { newId, taken } from '../times.js';
 import { woven } from '../mixer/lines.js';
-import { phrases, textOf, voiceOf } from './scene.js';
+import { heard, phrases, singers, textOf, voiceOf } from './scene.js';
 
 const EPS = 1e-6, LEAST = 15, MOST = 30, EARLY = 0.12;
 export const LIMITS = { least: LEAST, most: MOST };
@@ -53,8 +53,8 @@ const silentFrom = (p, lead, to) => { const h = lead ? sounding(p, lead.id, to -
 const pickup = (p, lead, from) => { const h = lead ? sounding(p, lead.id, Math.max(from - p.bar, 0), from - EPS).filter(x => x.c.t + x.c.len > from + 0.1 && x.c.t >= from - p.bar - EPS) : []; return h.length ? from - Math.min(...h.map(x => x.t)) : 0; };
 /** a stretch with its voice: the upbeat before it comes along, the one at its end stays out. mute: without the voice */
 function stretch(p, lead, from, to, at, { mute, clear = 0 } = {}) {
-  if (!lead) return [{ from, len: to - from, at }]; const up = Math.min(pickup(p, lead, from), at - clear), end = silentFrom(p, lead, to), band = { from, len: to - from, at, only: id => id !== lead.id };
-  return mute ? [band] : [band, { from: from - Math.max(up, 0), len: end - from + Math.max(up, 0), at: at - Math.max(up, 0), only: id => id === lead.id, aside: true }];
+  if (!lead) return [{ from, len: to - from, at }]; const voices = singers(p, lead), up = Math.min(pickup(p, lead, from), at - clear), end = silentFrom(p, lead, to), band = { from, len: to - from, at, only: id => !voices.has(id) };
+  return mute ? [band] : [band, { from: from - Math.max(up, 0), len: end - from + Math.max(up, 0), at: at - Math.max(up, 0), only: id => voices.has(id), aside: true }];
 }
 const done = (p, parts, len, more = {}) => ({ p: lay(p, parts, len), len, where: placeIn(parts), names: [], ...more });
 
@@ -65,22 +65,26 @@ export function sing(p, { from, to, first = true }) {
   return done(p, twice ? [...round_(0), ...round_(len)] : round_(0), twice ? len * 2 : len, { turned: turned && o.title, twice });
 }
 
-const ORDER = ['drums', 'perc', 'bass', 'chords', 'keys', 'pad', 'lead', 'backing', 'vocal'], playing = (p, from, to) => new Set(p.tracks.filter(t => !t.mute && sounding(p, t.id, from, to - EPS).length).map(t => t.id));
+const ORDER = ['drums', 'perc', 'bass', 'chords', 'keys', 'pad', 'lead', 'backing', 'vocal'], playing = (p, from, to) => { const on = heard(p); return new Set(p.tracks.filter(t => on(t) && sounding(p, t.id, from, to - EPS).length).map(t => t.id)); };
 /** the first bar with the whole band: a bar of clicks before the hook is no beginning for these two */
 const bandIn = (p, from, to) => { for (let b = from; b < to - p.bar; b += p.bar) if (playing(p, b, b + p.bar).size > 2) return b; return from; };
-const lengths = (p, a, to, most) => { const bar = secondsOf(p, p.bar), n = Math.round((to - a) / p.bar); for (const k of [16, 12, 8, 6, 4, 2, 1]) if (k <= n && k * bar <= most) return k; return 1; };
+/** as many bars as fit into `most` seconds and do not end inside a line that is sung */
+function lengths(p, lead, a, to, most) {
+  const n = Math.max(Math.min(Math.floor((to - a) / p.bar + 0.02), Math.floor(most / secondsOf(p, p.bar))), 1), lines = lead ? phrases(p, a, to, lead.id).filter(l => l.syl[0].w).map(l => [l.syl[0].t, l.syl.at(-1).t]) : [];
+  const good = k => { const end = a + k * p.bar, cut = lines.some(([x, y]) => x < end - EPS && y > end - EPS && end - x > p.bar * 0.5), said = !lines.length || lines.some(([, y]) => y < end); return k - (cut ? 100 : 0) - (said ? 0 : 200) - (k % 2 ? 1.5 : 0) - (k % 4 ? 1 : 0); }; let best = n; for (let k = n; k > 0; k--) if (good(k) > good(best)) best = k; return best;
+}
 const barsOf = n => n === 1 ? '1 bar' : `${n} bars`;
 /** instrument by instrument, each with its name, then the whole hook */
 export function built(p, { from, to }) {
-  const lead = voiceOf(p, from, to), a = bandIn(p, from, to), { bar } = p, one = secondsOf(p, bar), step = one > 1.9 ? 1 : 2, here = playing(p, a, a + step * bar), solo = p.tracks.some(t => t.solo);
-  let band = p.tracks.filter(t => t.id !== lead?.id && here.has(t.id) && ORDER.includes(t.role) && (!solo || t.solo)).sort((x, y) => ORDER.indexOf(x.role) - ORDER.indexOf(y.role)); const hook = lengths(p, a, to, Math.min(MOST - step * one * Math.min(band.length, 3), 17)); band = band.slice(0, Math.max(Math.min(5, Math.floor((MOST - hook * one) / (step * one))), 1)); if (band.length < 2) return null;
+  const lead = voiceOf(p, from, to), { bar } = p, o = opening(p, from, to), a = o?.title ? Math.min(Math.max(from + Math.ceil((o.t - from) / bar - 0.5) * bar, from), to - bar) : bandIn(p, from, to), one = secondsOf(p, bar), step = one > 1.9 ? 1 : 2, here = playing(p, a, a + step * bar), voices = singers(p, lead);
+  let band = p.tracks.filter(t => !voices.has(t.id) && here.has(t.id) && ORDER.includes(t.role)).sort((x, y) => ORDER.indexOf(x.role) - ORDER.indexOf(y.role)); const hook = lengths(p, lead, a, to, Math.min(MOST - step * one * Math.min(band.length, 3), 17)); band = band.slice(0, Math.max(Math.min(5, Math.floor((MOST - hook * one) / (step * one))), 1)); if (band.length < 2) return null;
   const on = new Set(), parts = [], names = []; let at = 0; band.forEach((t, i) => { on.add(t.id); const now = new Set(on); parts.push({ from: a, len: step * bar, at, only: id => now.has(id) }); names.push({ from: at, to: at + step * bar, text: `${i ? '+ ' : ''}${t.name.toLowerCase()}`, color: t.color, track: t.id }); at += step * bar; });
   const end = a + hook * bar, up = Math.min(pickup(p, lead, a), bar / 2); parts.push(...stretch(p, lead, a, end, at, { clear: at - bar / 2 })); names.at(-1).to -= up; return done(p, parts, at + end - a, { names, steps: `${barsOf(step)} each`, hookAt: at });
 }
 /** the hook, then the same bars without the voice, for somebody who answers with a video of their own */
 export function turn(p, { from, to }) {
-  const lead = voiceOf(p, from, to); if (!lead) return null; const a = bandIn(p, from, to), n = lengths(p, a, to, MOST / 2 + 0.6), len = n * p.bar, up = pickup(p, lead, a);
-  return done(p, [...stretch(p, lead, a, a + len, 0), ...stretch(p, lead, a, a + len, len, { mute: true })], len * 2, { turnAt: len, lead: lead.id, up });
+  const lead = voiceOf(p, from, to); if (!lead) return null; const o = opening(p, from, to), a = o?.title ? down(p, o.t) : bandIn(p, from, to), voices = singers(p, lead), n = lengths(p, lead, a, to, MOST / 2 + 0.6), len = n * p.bar, up = pickup(p, lead, a); if (![...playing(p, a, a + len)].some(id => !voices.has(id))) return null;
+  return done(p, [...stretch(p, lead, a, a + len, 0), ...stretch(p, lead, a, a + len, len, { mute: true })], len * 2, { turnAt: len, lead: lead.id, voices, up });
 }
 export const KINDS = [
   { id: 'sing', name: 'Sing it', about: 'The words on the tune', make: sing },

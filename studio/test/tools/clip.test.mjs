@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { prepare } from '../../src/model.js';
+import { addAudio, prepare } from '../../src/model.js';
 import { facts } from '../../src/brain/facts.js';
 import { STYLES, build as style } from '../../src/rack/styles.js';
 import { plan } from '../../src/arrange/forms.js';
@@ -30,7 +30,7 @@ test('built up brings one instrument more with every step, then the whole hook',
 test('your turn: the same bars again without the voice, and its lines as empty blocks', () => {
   for (const [id, p] of all) {
     const c = kind('turn')(p, choose(p, facts(p))), at = c.turnAt; assert.equal(at * 2, c.len); assert.equal(sounding(c.p, c.lead, at + 1e-3, c.len).length, 0, `${id}: the voice is gone`);
-    for (const t of p.tracks) { if (t.id === c.lead) continue; const l = (a, b, d) => sounding(c.p, t.id, a, b - 1e-3).map(h => `${(h.t - d).toFixed(3)} ${h.n}`); assert.deepEqual(l(0, at, 0), l(at, c.len, at), `${id} ${t.id}`); }
+    for (const t of p.tracks) { if (c.voices.has(t.id)) { assert.equal(sounding(c.p, t.id, at + 1e-3, c.len).length, 0, `${id}: ${t.id} is gone`); continue; } const l = (a, b, d) => sounding(c.p, t.id, a, b - 1e-3).map(h => `${(h.t - d).toFixed(3)} ${h.n}`); assert.deepEqual(l(0, at, 0), l(at, c.len, at), `${id} ${t.id}`); }
     const s = sceneOf(c); if (s.lines.length) { const n = s.lines.filter(l => !l.blank).length; assert.equal(s.lines.length, n * 2); s.lines.slice(n).forEach((l, i) => assert.ok(near(l.from - at, s.lines[i].from))); } assert.match(s.facts, /BPM$/);
   }
 });
@@ -51,4 +51,11 @@ test('first lines and the text to post', () => {
 test('the sound goes round: its tail lies under its beginning, and the limiter does not jump at the seam', () => {
   assert.deepEqual([...closed([Float32Array.from([1, 0, 0, 0.5, 0.25])], 3)[0]], [1.5, 0.25, 0]); const n = 44100, x = Float32Array.from({ length: n }, (_, i) => Math.sin(i * 2 * Math.PI * 100 / n) * (i < 3000 || i > n - 3000 ? 1 : 0.2)), [y] = levelled([x, x], 6, -1); let top = 0; for (const v of y) top = Math.max(top, Math.abs(v)); assert.ok(top <= 10 ** (-1 / 20) + 1e-4, `${top}`); assert.ok(Math.abs(y[0] - y[n - 1]) < 0.03); assert.ok(top > 0.85);
 });
+test('a recorded voice is the voice: the words of the muted guide stay on it, and it goes where the voice goes', () => {
+  const q = addAudio(W1, { src: 'own:x', dur: 24, name: 'Me', t: 432 }), p0 = Array.isArray(q) ? q[0] : q, p = { ...p0, tracks: p0.tracks.map(t => t.id === 'vocal' ? { ...t, mute: true } : t) }, me = p.tracks.find(t => t.kind === 'audio').id, w = { from: 432, to: 500 }, s = sceneOf(kind('sing')(p, w)); assert.ok(textOf(s.lines[0]).startsWith("It's day one")); assert.ok(s.sung);
+  const c = kind('turn')(p, w), plays = (a, b) => c.p.clips.some(x => c.p.patterns.find(y => y.id === x.p).track === me && x.t < b - 0.01 && x.t + x.len > a + 0.01); assert.ok(plays(0, c.turnAt)); assert.ok(!plays(c.turnAt, c.len)); assert.ok(sounding(c.p, 'answer', c.turnAt, c.len).length, 'the band goes on'); assert.ok(!kind('built')(p, w).names.some(n => n.track === me));
+});
+test('solo: only what is heard is shown', () => { const p = { ...W1, tracks: W1.tracks.map(t => t.id === 'bass' ? { ...t, solo: true } : t) }, w = choose(W1, facts(W1)); assert.equal(sceneOf(kind('sing')(p, w)).lines.length, 0); const v = { ...W1, tracks: W1.tracks.map(t => t.id === 'vocal' ? { ...t, solo: true } : t) }; assert.equal(kind('turn')(v, w), null); });
+test('no kind ends in the middle of a sentence', () => { const t = kind('turn')(W12, choose(W12, facts(W12))), l = sceneOf(t).lines; assert.equal(textOf(l.filter(x => !x.blank).at(-1)), 'Just you in my arms right now'); assert.equal(textOf(phrasesOf(W1).find(x => /fift/i.test(textOf(x)))).match(/fifty-\w+/i)?.[0].toLowerCase(), 'fifty-two'); });
+const phrasesOf = p => linesOf(p, 432, 500, 'vocal');
 test('nothing in the song: no clip, no crash', () => { const p = { ...W1, clips: [] }; assert.doesNotThrow(() => choose(p, facts(p))); assert.equal(kind('built')(p, { from: 0, to: 16 }), null); assert.equal(kind('turn')(p, { from: 0, to: 16 }), null); assert.equal(linesOf(p, 0, 16, 'vocal').length, 0); });

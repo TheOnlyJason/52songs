@@ -15,63 +15,63 @@ const posters = ({ ink, colors }) => { const l = [ink, ...colors.filter(c => c !
 
 /** everything with letters, laid out and drawn once on the page, where the fonts are; the frames can then be drawn anywhere, in a worker too. k: size of the picture, 1 = 1080 wide */
 export function sprites(scene, k = 1) {
-  const { look, lines, tune, names, say, spb } = scene, calm = look === 'dots', poster = look === 'poster', pals = palettes(scene), make = (w, h) => new OffscreenCanvas(Math.max(Math.ceil(w * k), 1), Math.max(Math.ceil(h * k), 1)), probe = make(8, 8).getContext('2d'); probe.font = `800 100px ${FONT}`; const known = new Map(), measure = w => known.get(w) ?? known.set(w, probe.measureText(w).width / 100).get(w);
+  const { look, lines, tune, names, say, spb, title, flip, turnAt, bar } = scene, calm = look === 'dots', poster = look === 'poster', pals = palettes(scene), make = (w, h) => new OffscreenCanvas(Math.max(Math.ceil(w * k), 1), Math.max(Math.ceil(h * k), 1)), probe = make(8, 8).getContext('2d'); probe.font = `800 100px ${FONT}`; const known = new Map(), measure = w => known.get(w) ?? known.set(w, probe.measureText(w).width / 100).get(w);
   const block = (w, h, r, fill, text, size, color, tx = PAD, shadow = true) => {
     const c = make(w + MARGIN * 2, h + MARGIN * 2), g = c.getContext('2d'); g.scale(k, k); if (shadow) { g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 38 * k; g.shadowOffsetY = 10 * k; } g.fillStyle = fill; g.beginPath(); g.roundRect(MARGIN, MARGIN, w, h, r); g.fill(); g.shadowColor = 'transparent';
     if (text) { g.font = `800 ${size}px ${FONT}`; g.fillStyle = color; g.fillText(text, MARGIN + tx, MARGIN + h / 2 + size * 0.29); } return { img: c.transferToImageBitmap(), w: w + MARGIN * 2, h: h + MARGIN * 2 };
   };
   const chip = (text, most, fill, color, r = 0.16) => { const size = Math.min(most, 780 / (measure(text) + 0.01)), w = measure(text) * size + size * 0.8, h = size * 1.36; return { ...block(w, h, size * r, fill, text, size, color, size * 0.4), bw: w, bh: h }; }, half = t => scene.flip && t >= scene.flip - EPS ? 1 : 0;
   const laid = lines.map((line, at) => {
-    const pal = pals[half(line.from)], rows = rowsOf(line, measure, { width: WIDE, gap: PAD, high: 380, tall: 880 }), ns = line.syl.map(s => s.n), mean = (Math.min(...ns) + Math.max(...ns)) / 2, reach = Math.max(Math.max(...ns) - Math.min(...ns), 5), all = rows.reduce((a, r) => a + r.size * 1.32, 0), out = []; let y = MID - all / 2;
+    const base = pals[half(line.from)], pal = line.color ? { ...base, ink: tone(line.color) } : base, rows = rowsOf(line, measure, { width: WIDE, gap: PAD, high: 380, tall: 880 }), ns = line.syl.map(s => s.n), mean = (Math.min(...ns) + Math.max(...ns)) / 2, reach = Math.max(Math.max(...ns) - Math.min(...ns), 5), all = rows.reduce((a, r) => a + r.size * 1.32, 0), out = []; let y = MID - all / 2;
     for (const r of rows) {
       const parts = r.words.map(w => w.map(s => ({ s, w: measure(s.w) * r.size }))), side = (w, i) => [i ? PAD * 0.12 : PAD, i < w.length - 1 ? PAD * 0.12 : PAD], wide = parts.reduce((a, w) => a + w.reduce((b, q, i) => b + q.w + side(w, i)[0] + side(w, i)[1], 0), 0) + (parts.length - 1) * GAP; let x = (W - wide) / 2 + SIDE;
       for (const w of parts) {
         w.forEach((q, i) => {
-          const [pl, pr] = side(w, i), bw = q.w + pl + pr, bh = r.size * 1.06, edge = calm ? bh * 0.42 : r.size * 0.13, last = i === w.length - 1, round = [i ? 0 : edge, last ? edge : 0, last ? edge : 0, i ? 0 : edge], text = line.blank ? '' : q.s.w, cy = y + r.size * 0.66 - (q.s.n - mean) / reach * r.size * 0.24;
-          const [dark, lit] = poster ? [block(bw, bh, round, 'rgba(0,0,0,0)', text, r.size, 'rgba(12,15,21,.42)', pl, false), block(bw, bh, round, DARK, text, r.size, '#fff', pl, false)] : [block(bw, bh, round, line.blank ? css(mix(hex('#0f1219'), pal.ink, 0.3)) : pal.word, text, r.size, pal.text, pl), block(bw, bh, round, css(pal.ink), text, r.size, DARK, pl)]; if (poster && line.blank) dark.img = block(bw, bh, round, 'rgba(12,15,21,.22)', '', 0, '', 0, false).img;
+          const [pl, pr] = side(w, i), bw = q.w + pl + pr, bh = r.size * 1.06, edge = calm ? bh * 0.42 : r.size * 0.13, last = i === w.length - 1, round = [i ? 0 : edge, last ? edge : 0, last ? edge : 0, i ? 0 : edge], text = q.s.w, cy = y + r.size * 0.66 - (q.s.n - mean) / reach * r.size * 0.24;
+          const [dark, lit] = poster ? [block(bw, bh, round, 'rgba(0,0,0,0)', text, r.size, 'rgba(12,15,21,.42)', pl, false), block(bw, bh, round, DARK, text, r.size, '#fff', pl, false)] : [block(bw, bh, round, line.blank ? css(mix(hex('#0f1219'), pal.ink, 0.22)) : pal.word, text, r.size, line.blank ? css(mix(pal.ink, [255, 255, 255], 0.35)) : pal.text, pl), block(bw, bh, round, css(pal.ink), text, r.size, DARK, pl)];
           out.push({ t: q.s.t, l: q.s.l, x, y: cy, bw, bh, dark, lit }); x += bw;
         }); x += GAP;
       } y += r.size * 1.32;
     }
-    const after = lines[at + 1], soon = after && !line.blank && !after.blank && after.from - line.from < 8 / spb && after.syl.map(s => s.w + (s.join ? '' : ' ')).join('').trim(); return { from: line.from, to: line.to, on: line.on, off: line.off, i: at, out, next: soon ? { ...chip(soon, 64, 'rgba(0,0,0,0)', poster ? 'rgba(12,15,21,.6)' : 'rgba(255,255,255,.72)'), y: Math.min(Math.max(...out.map(q => q.y + q.bh / 2)) + 92, 1490) } : null };
+    const after = lines[at + 1], soon = after && line.blank === after.blank && after.from - line.from < 8 / spb && after.syl.map(s => s.w + (s.join ? '' : ' ')).join('').trim(); return { from: line.from, to: line.to, on: line.on, off: line.off, i: at, out, next: soon ? { ...chip(soon, 64, 'rgba(0,0,0,0)', poster ? 'rgba(12,15,21,.6)' : 'rgba(255,255,255,.72)'), y: Math.min(Math.max(...out.map(q => q.y + q.bh / 2)) + 92, 1490) } : null };
   });
   const drawn = look === 'falls' ? [] : tune.map((f, i) => {
-    const pal = pals[half(f.from)], lo = Math.min(...f.notes.map(n => n.n)), hi = Math.max(...f.notes.map(n => n.n)), step = Math.min(620 / Math.max(hi - lo, 4), 90), h = clamp(step * 1.5, 56, 104), mid = (lo + hi) / 2;
-    return { from: f.from, to: f.to, on: f.from, off: f.to, i, out: f.notes.map(n => { const bw = Math.max(n.l / (f.to - f.from) * WIDE - 8, h * 0.55), r = h * (calm ? 0.5 : 0.26); return { t: n.t, l: n.l, x: (W - WIDE) / 2 + SIDE + (n.t - f.from) / (f.to - f.from) * WIDE, y: MID - (n.n - mid) * step, bw, bh: h, dark: block(bw, h, r, poster ? 'rgba(12,15,21,.22)' : pal.word, '', 0, '', 0, !poster), lit: block(bw, h, r, poster ? DARK : css(pal.ink), '', 0, '', 0, !poster) }; }) };
+    const pal = pals[half(f.from)], lo = Math.min(...f.notes.map(n => n.n)), hi = Math.max(...f.notes.map(n => n.n)), step = Math.min(760 / Math.max(hi - lo, 4), 130), h = clamp(step * 1.5, 92, 170), mid = (lo + hi) / 2;
+    return { from: f.from, to: f.to, on: f.from, off: f.to, i, out: f.notes.map(n => { const bw = Math.max(n.l / (f.to - f.from) * WIDE - 8, h * 0.4), r = Math.min(h, bw) * (calm ? 0.5 : 0.26); return { t: n.t, l: n.l, x: (W - WIDE) / 2 + SIDE + (n.t - f.from) / (f.to - f.from) * WIDE, y: MID - (n.n - mid) * step, bw, bh: h, dark: block(bw, h, r, poster ? 'rgba(12,15,21,.22)' : pal.word, '', 0, '', 0, !poster), lit: block(bw, h, r, poster ? DARK : css(pal.ink), '', 0, '', 0, !poster) }; }) };
   });
-  const pads = look !== 'falls' || lines.length ? [] : padsOf(scene).map(p => { const size = Math.min(46, (p.w - 24) / (measure(p.text) + 0.01)), at = (p.w - measure(p.text) * size) / 2; return { ...p, dark: block(p.w, p.h, 20, css(mix([20, 24, 32], tone(p.color), 0.16)), p.text, size, 'rgba(255,255,255,.62)', at, false), lit: block(p.w, p.h, 20, css(tone(p.color)), p.text, size, DARK, at, false) }; });
-  const tags = names.map(n => ({ from: n.from, to: n.to, ...chip(n.text, 300, poster ? DARK : css(tone(n.color)), poster ? '#fff' : DARK) })), head = say ? headline(say, measure).map(t => chip(t, 72, '#fff', DARK, 0.24)) : [];
-  const { bar, turnAt } = scene, count = turnAt ? Array.from({ length: Math.min(Math.round(bar), 4) }, (_, i, l) => i).map(i => chip(`your turn in ${Math.min(Math.round(bar), 4) - i}`, 84, css(pals[0].ink), DARK, 0.24)) : [], turn = turnAt ? [chip('your turn', 150, css(pals[0].ink), DARK), chip(scene.facts, 60, '#fff', DARK, 0.24)] : []; return { laid, drawn, tags, pads, head, count, turn };
+  const pads = look !== 'falls' || lines.length ? [] : padsOf(scene).map(p => { const size = Math.min(46, (p.w - 24) / (measure(p.text) + 0.01)), at = (p.w - measure(p.text) * size) / 2; return { ...p, dark: block(p.w, p.h, 20, css(mix([20, 24, 32], tone(p.color), 0.16)), p.text, size, 'rgba(255,255,255,.72)', at, false), lit: block(p.w, p.h, 20, css(mix(tone(p.color), hex(DARK), 0.14)), p.text, size, '#fff', at, false) }; });
+  const tags = names.map(n => ({ from: n.from, to: n.to, ...chip(n.text, 300, poster ? DARK : css(tone(n.color)), poster ? '#fff' : DARK) })), sign = (s, most, fill, color) => s ? headline(s, measure).map(t => chip(t, most, fill, color, 0.24)) : [], head = sign(say, 72, '#fff', DARK), credit = flip && !turnAt && !say.toLowerCase().includes(title.toLowerCase()) ? sign(title, 72, css(pals[0].ink), DARK) : [];
+  const count = turnAt ? Array.from({ length: Math.min(Math.round(bar), 4) }, (_, i, l) => i).map(i => chip(`your turn in ${Math.min(Math.round(bar), 4) - i}`, 84, css(pals[0].ink), DARK, 0.24)) : [], turn = turnAt ? [chip('your turn', 130, css(pals[0].ink), DARK), chip(scene.facts, 60, '#fff', DARK, 0.24)] : []; return { laid, drawn, tags, pads, head, credit, count, turn };
 }
 /** a long line on top becomes two */
 function headline(say, measure) {
   if (780 / measure(say) >= 54) return [say]; const words = say.split(/\s+/); let best = null; for (let k = 1; k < words.length; k++) { const two = [words.slice(0, k).join(' '), words.slice(k).join(' ')], wide = Math.max(...two.map(measure)); if (!best || wide < best.wide) best = { two, wide }; } return best?.two || [say];
 }
-const FALL = { left: 60, right: 940 }, lineIn = scene => scene.lines.length ? 1600 : 1130;   // words take the place of the pads
+const FALL = { left: 60, right: 940 }, lineIn = scene => scene.lines.length ? 1600 : 1190;   // words take the place of the pads
 function padsOf({ wall }) {
-  const l = [...wall.bands.keys()].slice(0, 8), rows = l.length > 4 ? 2 : 1, per = Math.ceil(l.length / rows), w = (FALL.right - FALL.left - (per - 1) * 16) / per, h = rows > 1 ? 156 : 240; return l.map((b, i) => ({ band: b, text: wall.bands[b].name || wall.bands[b].key, color: wall.bands[b].color, x: FALL.left + i % per * (w + 16), y: 1204 + Math.floor(i / per) * (h + 16), w, h }));
+  const all = [...wall.bands.keys()], less = all.length > 8 ? all.filter(b => !/^(perc|crash|tom|ride|ghost)$/.test(wall.bands[b].key)) : all, l = less.slice(0, 8), rows = l.length > 4 ? 2 : 1, per = Math.ceil(l.length / rows), w = (FALL.right - FALL.left - (per - 1) * 16) / per, h = rows > 1 ? 144 : 240; return l.map((b, i) => ({ band: b, text: wall.bands[b].name || wall.bands[b].key, color: wall.bands[b].color, x: FALL.left + i % per * (w + 16), y: 1258 + Math.floor(i / per) * (h + 16), w, h }));
 }
 /** the pictures in what sprites() gives, to hand them to a worker without a copy */
-export const imagesOf = art => { const out = []; for (const l of [...art.laid, ...art.drawn]) { for (const q of l.out) out.push(q.dark.img, q.lit.img); if (l.next) out.push(l.next.img); } for (const p of art.pads) out.push(p.dark.img, p.lit.img); for (const c of [...art.tags, ...art.head, ...art.count, ...art.turn]) out.push(c.img); return [...new Set(out)]; };
+export const imagesOf = art => { const out = []; for (const l of [...art.laid, ...art.drawn]) { for (const q of l.out) out.push(q.dark.img, q.lit.img); if (l.next) out.push(l.next.img); } for (const p of art.pads) out.push(p.dark.img, p.lit.img); for (const c of [...art.tags, ...art.head, ...art.credit, ...art.count, ...art.turn]) out.push(c.img); return [...new Set(out)]; };
 
 /** -> frame(g, beat): one picture of the clip on any 2D canvas. Only the scene decides what is seen, so the picture beside the timeline and the file are the same */
 export function painter(scene, art, k = 1) {
   const { wall, spb, bar, look, flip, turnAt, len } = scene, pals = palettes(scene), hits = (...kinds) => wall.lights.filter(l => kinds.includes(l.kind)).map(l => l.t), kicks = hits('kick'), snares = hits('snare', 'clap'), crashes = hits('crash');
   const since = (list, beat) => { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (list[m] <= beat + EPS) a = m + 1; else b = m; } return a ? (beat - list[a - 1]) * spb : Infinity; }, at = (g, z, x, y) => g.setTransform(z * k, 0, 0, z * k, x * k, y * k), about = (g, z, x, y) => at(g, z, x * (1 - z), y * (1 - z)), image = (g, s, x, y, z = 1) => g.drawImage(s.img, x, y, s.w * z, s.h * z);
   const stage = { lights: wallPainter, dots: wallPainter, falls: fallPainter, poster: posterPainter }[look]({ scene, art, pals, since, at, about, image });
-  return function frame(g, beat) {
-    const b = clamp(beat, 0, len - EPS), kick = fade(since(kicks, b), 0.1), second = flip && b >= flip - EPS ? 1 : 0, now = { beat: b, kick, second, pal: pals[second], ring: since(kicks, b), snare: fade(since(snares, b), 0.09), crash: fade(since(crashes, b), 0.3), turned: second ? fade((b - flip) * spb, 0.16) : 0 };
+  return function frame(g, beat, { still } = {}) {
+    const b = clamp(beat, 0, len - EPS), kick = fade(since(kicks, b), 0.1), second = flip && b >= flip - EPS ? 1 : 0, now = { beat: b, kick, second, pal: pals[second], ring: since(kicks, b), snare: fade(since(snares, b), 0.09), crash: fade(since(crashes, b), 0.3), turned: second ? fade((b - flip) * spb, 0.16) : 0 }; if (still) Object.assign(now, { snare: 0, crash: 0, turned: 0 });
     const name = art.tags.findIndex(n => b >= n.from - EPS && b < n.to), line = name < 0 && (art.laid.find(l => b >= l.on - EPS && b < l.off) || art.drawn.find(f => b >= f.on - EPS && b < f.off)); at(g, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; stage(g, now, line || name >= 0 ? 1 : 0);
     if (now.turned > 0.02) { at(g, 1, 0, 0); g.fillStyle = `rgba(255,255,255,${now.turned * 0.7})`; g.fillRect(0, 0, W, H); }
-    if (line) words(g, line, b, kick); if (name >= 0) stack(g, name, b, kick); top(g, b, kick);
+    if (line) words(g, line, b, kick); if (name >= 0) stack(g, name, b, kick); top(g, b, kick, second);
   };
-  function top(g, b, kick) {
+  function top(g, b, kick, second) {
     const show = (l, y, z = 1) => { for (const c of l) { about(g, z, W / 2 + SIDE, y + c.bh / 2); image(g, c, W / 2 + SIDE - c.bw / 2 - MARGIN, y - MARGIN); y += c.bh + 8; } };
-    if (turnAt && b >= turnAt - EPS) return show(art.turn, 160, 1 + 0.03 * kick + 0.3 * fade((b - turnAt) * spb, 0.1)); const n = art.count.length, left = turnAt ? (turnAt - b) / (bar / n) : 99; if (left <= n + EPS) { const i = clamp(Math.floor(n - left + EPS), 0, n - 1); return show([art.count[i]], 200, 1 + 0.14 * fade((n - left - i) * bar / n * spb, 0.09)); }
-    if (art.head.length) show(art.head, art.head.length > 1 ? 180 : 215);
+    if (turnAt && b >= turnAt - EPS) return show(art.turn, 130, 1 + 0.03 * kick + 0.3 * fade((b - turnAt) * spb, 0.1)); const n = art.count.length, left = turnAt ? (turnAt - b) / (bar / n) : 99; if (left <= n + EPS) { const i = clamp(Math.floor(n - left + EPS), 0, n - 1); return show([art.count[i]], 200, 1 + 0.14 * fade((n - left - i) * bar / n * spb, 0.09)); }
+    const l = second && art.credit.length ? art.credit : art.head; if (l.length) show(l, l.length > 1 ? 180 : 215, second && art.credit.length ? 1 + 0.2 * fade((b - flip) * spb, 0.1) : 1);
   }
   function stack(g, i, b, kick) {
-    const n = art.tags[i], x = W / 2 + SIDE, age = (b - n.from) * spb; let y = MID - n.bh / 2 - 26; for (let j = i - 1; j >= 0; j--) { const c = art.tags[j], z = Math.min(96 / c.bh, 1), h = c.bh * z; y -= h; at(g, 1, 0, 0); g.globalAlpha = 0.92; image(g, c, x - c.bw * z / 2 - MARGIN * z, y - MARGIN * z, z); y -= 12; } g.globalAlpha = 1;
+    const n = art.tags[i], x = W / 2 + SIDE, age = (b - n.from) * spb; let y = MID - n.bh / 2 - 26; for (let j = i - 1; j >= Math.max(i - 3, 0); j--) { const c = art.tags[j], z = Math.min(92 / c.bh, 1), h = c.bh * z; y -= h; at(g, 1, 0, 0); g.globalAlpha = 0.92; image(g, c, x - c.bw * z / 2 - MARGIN * z, y - MARGIN * z, z); y -= 12; } g.globalAlpha = 1;
     about(g, 1 + 0.25 * fade(age, 0.08) + 0.03 * kick, x, MID); image(g, n, x - n.bw / 2 - MARGIN, MID - n.bh / 2 - MARGIN);
   }
   function words(g, line, beat, kick) {
@@ -130,7 +130,7 @@ function fallPainter({ scene, art, at, about, image }) {
     g.restore(); const color = low ? tone(low.color) : ink; g.fillStyle = css(mix(mix(pal.back, color, 0.35), color, deep)); g.fillRect(0, line, W, 10 + 22 * deep);
     for (const n of lead) { const age = (beat - n.t) * spb; if (age < -1e-3) break; if (age > 0.5) continue; const x = place(n.n) + wide / 2, r = 40 + 420 * age; g.strokeStyle = css(mix(ink, [255, 255, 255], 0.5), (1 - age / 0.5) * 0.8); g.lineWidth = 12 * (1 - age / 0.5) + 1; g.beginPath(); g.ellipse(x, line + 5, r, r * 0.3, 0, 0, Math.PI * 2); g.stroke(); for (let i = 0; i < 7; i++) { const a = Math.PI * (0.15 + 0.7 * ((i * 0.618 + n.n * 0.37) % 1)), d = age * (520 + 90 * i), s = 16 * (1 - age / 0.5); g.fillStyle = css(ink, 1 - age / 0.5); g.fillRect(x + Math.cos(a) * d - s / 2, line - Math.sin(a) * d + 900 * age * age - s / 2, s, s); } }
     art.pads.forEach((p, i) => { const h = of[i].findLast(l => l.t <= beat + EPS), age = h ? (beat - h.t) * spb : 9, lit = !h ? 0 : h.drum ? fade(age, 0.13) : beat < h.end ? 0.75 + 0.25 * fade(age, 0.12) : fade((beat - h.end) * spb, 0.1), z = 1 + 0.07 * (h?.drum ? lit : fade(age, 0.1)); about(g, z, p.x + p.w / 2, p.y + p.h / 2); image(g, p.dark, p.x - MARGIN, p.y - MARGIN); if (lit > 0.02) { g.globalAlpha = lit; image(g, p.lit, p.x - MARGIN, p.y - MARGIN); g.globalAlpha = 1; } });
-    at(g, 1, 0, 0); if (kick > 0.03) { g.fillStyle = css(tone(wall.bands[0].color), kick * 0.5); g.fillRect(0, H - 220 * kick, W, 220 * kick); }
+    at(g, 1, 0, 0); if (kick > 0.03) for (let i = 0; i < 9; i++) { g.fillStyle = css(tone(wall.bands[0].color), kick * 0.42 * (i / 8) ** 2); g.fillRect(0, H - 360 + i * 40, W, 40); }
   };
 }
 

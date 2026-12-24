@@ -6,10 +6,17 @@ import { sounding } from '../score.js';
 const EPS = 1e-6, W = 1080, H = 1920, LONG = 13, CARD = 9, clean = w => String(w || '').replace(/[-~]+$/, '').replace(/\s+/g, ' ').trim();
 export const SIZE = [W, H];
 export const textOf = s => s.syl.map(x => x.w + (x.join ? '' : ' ')).join('').trim();
-/** the instrument that has the tune in this stretch: the one that sings most words, else a lead */
+/** what is heard: muted instruments are not, nor are the others while one plays solo */
+export const heard = p => { const solo = p.tracks.some(t => t.solo); return t => !t.mute && (!solo || Boolean(t.solo)); };
+const SINGS = ['vocal', 'backing'];
+/** the recorded voice that is heard in this stretch */
+export const recordedIn = (p, from, to) => { const on = heard(p), { lanes } = index(p); return p.tracks.find(t => t.kind === 'audio' && t.role === 'vocal' && on(t) && (lanes.get(t.id) || []).some(c => !c.mute && c.t < to - EPS && c.t + c.len > from + EPS)) || null; };
+/** everybody who sings, recorded or not; without them, the tune is the voice */
+export const singers = (p, lead) => { const l = p.tracks.filter(t => SINGS.includes(t.role)).map(t => t.id); return new Set(l.includes(lead?.id) || !lead || recordedIn(p, 0, Infinity) ? l : [lead.id]); };
+/** the notes that have the tune in this stretch: those with most words, else a lead. Whoever has sung over the guide has muted it, but its words are still theirs */
 export function voiceOf(p, from, to) {
-  const { lanes, pats } = index(p), words = t => { let n = 0; for (const c of lanes.get(t.id) || []) if (!c.mute && c.t < to - EPS && c.t + c.len > from + EPS) n += pats.get(c.p).notes.filter(m => m.w && m.w !== '~').length; return n; }, own = p.tracks.filter(t => t.kind === 'notes' && !t.mute);
-  const sung = own.map(t => [words(t) * (t.role === 'vocal' ? 2 : 1), t]).filter(x => x[0]).sort((a, b) => b[0] - a[0])[0]; return sung?.[1] || ['vocal', 'lead', 'keys', 'chords'].map(r => own.find(t => t.role === r && sounding(p, t.id, from, to - EPS).length)).find(Boolean) || null;
+  const { lanes, pats } = index(p), words = t => { let n = 0; for (const c of lanes.get(t.id) || []) if (!c.mute && c.t < to - EPS && c.t + c.len > from + EPS) n += pats.get(c.p).notes.filter(m => m.w && m.w !== '~').length; return n; }, on = heard(p), own = p.tracks.filter(t => t.kind === 'notes' && on(t)), guides = recordedIn(p, from, to) ? p.tracks.filter(t => t.kind === 'notes' && t.role === 'vocal') : [];
+  const sung = [...new Set([...guides, ...own])].map(t => [words(t) * (guides.includes(t) ? 9 : t.role === 'vocal' ? 3 : 1), t]).filter(x => x[0]).sort((a, b) => b[0] - a[0])[0]; return sung?.[1] || ['vocal', 'lead', 'keys', 'chords'].map(r => own.find(t => t.role === r && sounding(p, t.id, from, to - EPS).length)).find(Boolean) || null;
 }
 const phraseBars = p => p.bar * 60 / p.bpm > 2.6 ? 1 : 2;
 /** what is sung, in lines: [{syl: [{t, l, n, w, join}], of}]; join: the word goes on in the next syllable */
@@ -22,8 +29,11 @@ export function phrases(p, from, to, id) {
     if (!now || h.c !== now.c || h.k !== now.k || (rest && w && w !== '~')) lines.push(now = { c: h.c, k: h.k, syl: [], of: h.q.notes.filter(m => m.w && m.w !== '~').length });
     if (!w || w === '~') { const s = now.syl.at(-1); if (s) s.l = h.t + h.m.l - s.t; continue; } now.syl.push({ t: h.t, l: h.m.l, n: h.n, w: clean(w), join: /-$/.test(w) });
   }
-  return lines.filter(l => l.syl.length);
+  for (const l of lines) hyphens(l.syl); return lines.filter(l => l.syl.length);
 }
+// a word that is split for singing and a real hyphen look the same in the notes: these are the ones that people write with it
+const TENS = /^(twen|thir|for|fif|six|seven|eigh|nine)ty$/i, ONES = /^(one|two|three|four|five|six|seven|eight|nine)\b/i, SOUND = /^(m+|h?mm+|oh+|ooh*|a+h+|whoa|la+|na+|da+|doo+|ha+|hey|yeah|uh|brr+)[,.!?]*$/i;
+function hyphens(syl) { let from = 0; syl.forEach((s, i) => { if (!s.join) { from = i + 1; return; } const next = syl[i + 1]; if (next && (SOUND.test(s.w) && SOUND.test(next.w) || ONES.test(next.w) && TENS.test(syl.slice(from, i + 1).map(x => x.w).join('')))) s.w += '-'; }); }
 /** a line with more than eight syllables is two pictures: cut where the singer breathes, holds a note or makes a comma, near the middle */
 function cards(l) {
   const n = l.syl.length; if (n < CARD) return [l]; let best = null;
@@ -31,7 +41,10 @@ function cards(l) {
   return best ? [...cards({ ...l, syl: l.syl.slice(0, best.k) }), ...cards({ ...l, syl: l.syl.slice(best.k) })] : [l];
 }
 export function linesOf(p, from, to, id) {
-  const list = phrases(p, from, to, id).filter(l => !(l.syl[0].t > to - p.bar && l.c.t + l.c.len > to + EPS && l.syl.length < l.of / 2)).flatMap(cards).map(({ syl }) => ({ syl, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)) }));
+  const end = l => Math.max(...l.syl.map(s => s.t + s.l)), own = phrases(p, from, to, id), on = heard(p), said = own.map(l => [l.syl[0].t, end(l)]);
+  // where the lead is silent, what the others shout is the news
+  const others = p.tracks.filter(t => t.kind === 'notes' && t.id !== id && on(t) && SINGS.includes(t.role)).flatMap(t => phrases(p, from, to, t.id).map(l => ({ ...l, color: t.color }))).sort((a, b) => a.syl[0].t - b.syl[0].t).filter(l => { const a = l.syl[0].t, b = end(l); if (said.some(([x, y]) => a < y - 0.2 && b > x + 0.2)) return false; said.push([a, b]); return true; });
+  const list = [...own, ...others].sort((a, b) => a.syl[0].t - b.syl[0].t).flatMap(cards).map(({ syl, color }) => ({ syl, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), ...(color ? { color } : {}) }));
   // a line is on the screen from the end of the one before, so that it can be read before it is sung
   list.forEach((l, i) => { const prev = list[i - 1]; l.on = i ? Math.min(Math.max(Math.min(prev.to, l.from - 0.05), prev.syl.at(-1).t + 0.5), l.from) : from; }); list.forEach((l, i) => { l.off = list[i + 1]?.on ?? to; }); return list;
 }
@@ -55,7 +68,7 @@ export function rowsOf(line, measure, { width, gap, most = 3, high = 400, tall =
 const DRUMS = ['kick', 'snare', 'clap', 'hat', 'open', 'perc', 'tom', 'crash'], PLACE = { bass: 0, chords: 1, pad: 2, keys: 3, lead: 4, backing: 5, vocal: 6 }, THICK = { bass: 2, chords: 3 };
 /** every sounding note as a light on a wall with a column for every eighth of the bar, and a band of rows for every instrument: {cols, rows, per: columns per beat, bands, lights: [{t, l, end, v, band, row, rows, col, color, kind, alone}]} */
 export function wallOf(p, len, lead) {
-  const per = isCompound(p) ? 3 : 2, cols = Math.max(Math.round(p.bar * per), 4), high = Math.round(H / (W / cols)), solo = p.tracks.some(t => t.solo), on = p.tracks.filter(t => !t.mute && (!solo || t.solo)), hits = new Map(on.map(t => [t.id, sounding(p, t.id, 0, len - EPS)])), drums = on.filter(t => t.kind === 'drums'), tuned = on.filter(t => t.kind !== 'drums' && t.id !== lead && hits.get(t.id).length).sort((a, b) => (PLACE[a.role] ?? 3) - (PLACE[b.role] ?? 3)), bands = [], lights = [];
+  const per = isCompound(p) ? 3 : 2, cols = Math.max(Math.round(p.bar * per), 4), high = Math.round(H / (W / cols)), on = p.tracks.filter(heard(p)), hits = new Map(on.map(t => [t.id, sounding(p, t.id, 0, len - EPS)])), drums = on.filter(t => t.kind === 'drums'), tuned = on.filter(t => t.kind !== 'drums' && t.id !== lead && hits.get(t.id).length).sort((a, b) => (PLACE[a.role] ?? 3) - (PLACE[b.role] ?? 3)), bands = [], lights = [];
   const put = (t, h, band, more) => lights.push({ t: h.t, v: h.m.v ?? 1, band, color: t.color, ...more });
   for (const t of drums) { const kinds = new Set(hits.get(t.id).map(h => kindOf(t.rows[h.row]))); for (const kind of [...DRUMS, ...kinds]) if (kinds.has(kind) && !bands.some(b => b.key === kind)) bands.push({ key: kind, color: t.color, n: 1 }); }
   for (const t of tuned) bands.push({ key: t.id, name: t.name.toLowerCase(), color: t.color, n: THICK[t.role] || 2 });
@@ -76,8 +89,8 @@ const CALM = /lullab|ballad|ambient|lo-?fi|folk|acoustic|bossa|waltz/i;
 export const lookFor = (p, worded) => !worded ? 'falls' : CALM.test(p.genre || '') ? 'dots' : 'lights';
 
 /** all that is seen in a clip, as plain data: times in beats from its start. clip: what a kind in stretch.js gives */
-export function sceneOf(clip, { say = '', look } = {}) {
+export function sceneOf(clip, { say = '', look, title = '' } = {}) {
   const { p, len, names, turnAt } = clip, lead = voiceOf(p, 0, len), lines = lead ? linesOf(p, 0, len, lead.id) : [], worded = lines.length > 0, tune = tuneOf(p, len, lead?.id), bars = Math.round(len / p.bar);
   if (turnAt) { const early = lines.filter(l => l.from < turnAt - EPS); lines.length = 0; lines.push(...early); if (lines.length) { const last = lines.at(-1); last.off = Math.max(turnAt - (clip.up || 0), last.syl.at(-1).t + 0.4); const again = early.map(l => ({ ...l, blank: true, syl: l.syl.map(s => ({ ...s, t: s.t + turnAt })), from: l.from + turnAt, to: l.to + turnAt, on: l.on + turnAt, off: Math.min(l.off + turnAt, len) })); again[0].on = Math.min(last.off, turnAt); lines.push(...again); } }
-  const style = LOOKS.some(l => l.id === look) ? look : lookFor(p, worded); return { len, bar: p.bar, spb: 60 / p.bpm, look: style, say: say.trim(), ink: lead?.color || '#f2b134', lines, tune: worded && style !== 'falls' ? [] : turnAt ? tune.concat(tune.filter(f => f.from < turnAt - EPS).map(f => ({ ...f, blank: true, from: f.from + turnAt, to: f.to + turnAt, notes: f.notes.map(n => ({ ...n, t: n.t + turnAt })) }))) : tune, names, wall: wallOf(p, len, lead?.id), colors: [...new Set(p.tracks.filter(t => !t.mute).map(t => t.color))], flip: clip.hookAt ?? turnAt ?? (bars > 3 ? Math.round(bars / 2) * p.bar : 0), turnAt, facts: turnAt ? `${p.key}, ${Math.round(p.bpm)} BPM` : '' };
+  const style = LOOKS.some(l => l.id === look) ? look : lookFor(p, worded); return { len, bar: p.bar, spb: 60 / p.bpm, look: style, say: say.trim(), title, sung: Boolean(recordedIn(p, 0, len)), ink: lead?.color || '#f2b134', lines, tune: worded && style !== 'falls' ? [] : turnAt ? tune.concat(tune.filter(f => f.from < turnAt - EPS).map(f => ({ ...f, blank: true, from: f.from + turnAt, to: f.to + turnAt, notes: f.notes.map(n => ({ ...n, t: n.t + turnAt })) }))) : tune, names, wall: wallOf(p, len, lead?.id), colors: [...new Set(p.tracks.filter(t => !t.mute).map(t => t.color))], flip: clip.hookAt ?? turnAt ?? (bars > 3 ? Math.round(bars / 2) * p.bar : 0), turnAt, facts: turnAt ? `${worded ? 'sing it yourself' : 'put your words on it'}: ${p.key}, ${Math.round(p.bpm)} BPM` : '' };
 }

@@ -13,12 +13,15 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 | `bracket.js` | the stretch on the timeline |
 | `sound.js` | the clip's sound: closed, and at -14 LUFS |
 | `make.js`, `pictures-worker.js` | the file |
-| `say.js` | first lines, the text to post, the question to Claude; pure |
+| `say.js` | first lines (the best is what the song itself sings just before the hook), the text to post, the question to Claude; pure |
+| `part.js` | "Save as a sound file": one section, the marked part or blocks as WAV or MP3 |
+| `film.js`, `line-up.js` | not in the panel yet: a film of the person's own, and where in it the clip begins (pure) |
 
 - **A kind** gives `{p, len, where, names, ...}`: `p` a song that only holds the clip, `where(beat)` the place in the real song (the playhead of the timeline goes there, `app.elsewhere`), `names` what stands on the picture while the band comes in. A new one is a function in `stretch.js` and a row in `KINDS`.
 - **A look** is a painter in `paint.js` for what lies behind the words, and a row in `LOOKS`. A song without words gets the falling notes. At `flip` (the half, the hook, your turn) the colours change, so that the second half has something new.
 - **Moved blocks**: `lay` takes volume curves and time effects along; effect windows (`fx.on`) belong to places in the song, so every block gets `w` instead.
 - **It closes**: what rings on after the last beat lies under the first (`closed`), and the limiter goes round.
+- **Who sings**: all instruments with the role vocal or backing (`singers`); a recorded voice counts, and keeps the words of the guide even when that is muted. Where the lead is silent, the words of the others are shown.
 - **Upbeats**: the voice before the stretch comes along; a line that only begins in its last bar stays out.
 - **20 ms**: the mix of `renderParts` comes 882 samples after its beats; `sound.js` cuts them off.
 - **While the clip plays**, `player.seek` and `player.play(beat)` give the song back first: whoever sends the player somewhere means a place in the song.

@@ -1,15 +1,19 @@
-import { textOf } from './scene.js';
+import { phrases, textOf } from './scene.js';
 
-const unnamed = p => !p.title?.trim() || /^(new song|my song|song|untitled)( \d+)?$/i.test(p.title.trim()), tag = s => `#${String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')}`, MOST = 150;
-export const LONGEST = 60;
+const unnamed = p => !p.title?.trim() || /^(new song|my( [\w&' -]{2,24})? song|song|untitled)( \d+)?$/i.test(p.title.trim()), tag = s => `#${String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')}`, MOST = 150;
+export const LONGEST = 60, nameOf = p => unnamed(p) ? '' : p.title.trim();
 const cut = (s, n) => s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`;
-/** three first lines for the top of the picture: what it is, a question, a dare. They stand there at once, without Claude */
-export function openers(p, scene) {
+/** the last thing that is sung before this beat: it leads into the hook, and it is the song's own */
+export function before(p, from) { const l = p.tracks.filter(t => t.role === 'vocal' && t.kind === 'notes').flatMap(t => phrases(p, Math.max(from - p.bar * 6, 0), from - p.bar * 0.4, t.id)).filter(l => l.syl[0].w).sort((a, b) => a.syl[0].t - b.syl[0].t).at(-1), s = l && textOf(l).replace(/^["'“]|["'”,:;–—-]+$/g, '').trim(); return s && s.length > 8 && s.length <= LONGEST ? s[0].toLowerCase() + s.slice(1) : ''; }
+/** first lines for the top of the picture, the best one first: what is sung just before, what it is, a question. They stand there at once, without Claude */
+export function openers(p, scene, from) {
   const own = unnamed(p), sung = scene.lines.length > 0, name = cut(p.title || '', 40);
-  return [own ? `${p.key}, ${Math.round(p.bpm)} BPM` : `new song: ${name}`, sung ? 'which line stays in your head?' : 'what would you sing over this?', scene.turnAt ? 'the second half is yours' : sung ? 'try not to sing the last line' : 'try not to nod your head'].map(s => cut(s, LONGEST));
+  return [from === undefined ? '' : before(p, from), ...(sung ? [] : ['what would you sing over this?']), own ? `${p.key}, ${Math.round(p.bpm)} BPM` : `new song: ${name}`, sung ? 'which line stays in your head?' : 'needs a voice. yours?', scene.turnAt ? 'the second half is yours' : 'wait for the last line'].filter(Boolean).slice(0, 3).map(s => cut(s, LONGEST));
 }
+/** 'boom bap hip-hop' -> #boombap #hiphop: words with a hyphen are names of their own */
+const genres = g => { const out = ['']; for (const w of String(g || 'music').replace(/R&B/i, 'rnb').split(/[,/]/)[0].trim().split(/\s+/)) if (w.includes('-')) out.push(w, ''); else out[out.length - 1] += w; return out.filter(Boolean).slice(0, 2).map(tag); };
 export const factsOf = p => `${p.key}, ${Math.round(p.bpm)} BPM`;
-export const tagsFor = (p, scene) => [...new Set([scene.turnAt ? '#openverse' : '#newmusic', scene.lines.length ? '#originalsong' : '#beatmaker', tag(String(p.genre || 'music').split(/[,/]/)[0]), scene.lines.length ? '#songwriter' : '#producer'])].filter(t => t.length > 1);
+export const tagsFor = (p, scene) => [...new Set([scene.turnAt ? '#openverse' : '#newmusic', scene.lines.length ? '#originalsong' : '#beatmaker', ...genres(p.genre), scene.lines.length ? '#songwriter' : '#producer'])].filter(t => t.length > 1).slice(0, 5);
 /** a sentence, key and tempo, tags */
 export function post(p, scene, own) {
   const end = `${scene.turnAt ? ' The second half is yours.' : ''} ${factsOf(p)}.`, line = scene.lines[0] && textOf(scene.lines[0]), name = unnamed(p) ? '' : cut(p.title, 50); let text = own?.text; if (!text) text = line ? `"${cut(line.replace(/[,:;]$/, ''), 60)}"${name ? ` From my song ${name}.` : ''}` : name ? `The hook of ${name}.` : 'A new hook of mine.';
