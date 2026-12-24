@@ -4,7 +4,7 @@ import { beatFor, fresh, guests } from './index.js';
 import { parseKey } from '../theory.js';
 import { chordOf } from '../rack/voicing.js';
 
-const BEATS_TRIED = 60, SONGS_TRIED = 6, KEPT = 24, mod = (a, n) => ((a % n) + n) % n;
+const BEATS_TRIED = 60, SONGS_TRIED = 8, KEPT = 24, mod = (a, n) => ((a % n) + n) % n;
 function barsOf(kit, rows) { const l = kit.map(([row]) => (rows[row] || '-'.repeat(16)).split('|')), n = Math.max(...l.map(b => b.length)); return Array.from({ length: n }, (_, i) => l.map(b => b[i % b.length].replace(/[Xo]/g, 'x')).join('/')); }
 const short = text => { let h = 5381; for (const c of text) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
 const four = l => Array.from({ length: 4 }, (_, i) => l[i % l.length]);
@@ -26,7 +26,7 @@ export function another(style, had, seed, write) {
   const base = SEEDS[style.id]; if (!base) return null; const before = had.filter(h => h.style === style.id).slice(-KEPT), roll = dice(seedFor(seed, 'next')), used = new Set(before.map(h => h.turn)), left = base.turns.map((_, i) => i).filter(i => !used.has(i) && !had.some(h => h.tune === short(base.turns[i].hook))); if (!before.length && left.length) return fresh(style, seed, { turn: pick(roll, left), asWritten: true });
   const known = new Set(had.map(h => h.tune)), visit = guests(style).filter(w => !known.has(short(SEEDS[w.style].turns[w.turn].hook))), luck = roll(), turn = left.length && luck < 0.4 ? pick(roll, left) : null, tune = turn === null && visit.length && luck < 0.88 ? pick(roll, visit) : null, least = (n, enough, make, cost) => { let best = null; for (let i = 0; i < n; i++) { const x = make(i), c = Math.max(0, ...before.map((h, k) => cost(x, h, k >= before.length - 2))); if (!best || c < best.c - 0.001) best = { x, c }; if (c <= enough) break; } return best.x; };
   const { beatSeed } = least(BEATS_TRIED, 0, i => { const beatSeed = seedFor(seed, `beat${i}`); return { beatSeed, ...beatMark(beatFor(style, beatSeed)) }; }, sameBeat);
-  return least(SONGS_TRIED, 0.75, i => { const own = fresh(style, seedFor(seed, `try${i}`), { turn, tune, beatSeed, ...(write ? { write } : {}) }); return { own, ...mark(own) }; }, alike).own;
+  return least(turn === null && !tune ? 3 : SONGS_TRIED, 0.75, i => { const own = fresh(style, seedFor(seed, `try${i}`), { turn, tune, beatSeed, ...(write ? { write } : {}) }); return { own, ...mark(own) }; }, alike).own;
 }
 const PLACE = '52songs-studio/had', MANY = 160;
 // without storage (a private window) the songs of this visit still count
