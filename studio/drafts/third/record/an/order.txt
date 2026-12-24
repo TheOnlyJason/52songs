@@ -1,0 +1,24 @@
+afro: as it is (limiter, equaliser, output): -13.8 LUFS, peak -1.1 dB, takes 10 % of the time, 0.20 dB, damage -15.4 dB;  peak behind the limiter -3.2 dB
+   limiter last: -11.3 LUFS, peak -1.1 dB, push 6.1, damage -15.4 dB  ->  +2.5 dB louder for nothing
+amapiano: as it is (limiter, equaliser, output): -12.4 LUFS, peak -1.2 dB, takes 42 % of the time, 0.95 dB, damage -12.5 dB;  peak behind the limiter -4.9 dB
+   limiter last: -8.1 LUFS, peak -1.2 dB, push 10.8, damage -12.6 dB  ->  +4.4 dB louder for nothing
+ballad: as it is (limiter, equaliser, output): -10.6 LUFS, peak -1.6 dB, takes 81 % of the time, 2.95 dB, damage -7.6 dB;  peak behind the limiter -3.3 dB
+   limiter last: -8.5 LUFS, peak -1.6 dB, push 11.5, damage -7.6 dB  ->  +2.1 dB louder for nothing
+boombap: as it is (limiter, equaliser, output): -12.4 LUFS, peak -1.3 dB, takes 23 % of the time, 0.41 dB, damage -14.9 dB;  peak behind the limiter -4.3 dB
+   limiter last: -9.9 LUFS, peak -1.3 dB, push 6.7, damage -14.9 dB  ->  +2.5 dB louder for nothing
+disco: as it is (limiter, equaliser, output): -12.0 LUFS, peak -1.9 dB, takes 25 % of the time, 0.29 dB, damage -19.1 dB;  peak behind the limiter -5.5 dB
+   limiter last: -9.6 LUFS, peak -1.9 dB, push 5.5, damage -19.1 dB  ->  +2.4 dB louder for nothing
+dnb: as it is (limiter, equaliser, output): -11.2 LUFS, peak -0.9 dB, takes 65 % of the time, 1.76 dB, damage -12.7 dB;  peak behind the limiter -5.3 dB
+   limiter last: -7.8 LUFS, peak -0.9 dB, push 6.7, damage -12.7 dB  ->  +3.4 dB louder for nothing
+drill: as it is (limiter, equaliser, output): -13.9 LUFS, peak -1.7 dB, takes 19 % of the time, 0.39 dB, damage -14.2 dB;  peak behind the limiter -1.5 dB
+   limiter last: -12.4 LUFS, peak -1.7 dB, push 8.0, damage -14.2 dB  ->  +1.6 dB louder for nothing
+folk: as it is (limiter, equaliser, output): -12.5 LUFS, peak -1.9 dB, takes 27 % of the time, 0.47 dB, damage -14.9 dB;  peak behind the limiter -6.2 dB
+   limiter last: -9.6 LUFS, peak -1.9 dB, push 6.0, damage -14.9 dB  ->  +2.9 dB louder for nothing
+lofi: as it is (limiter, equaliser, output): -11.4 LUFS, peak -1.6 dB, takes 54 % of the time, 1.52 dB, damage -10.7 dB;  peak behind the limiter -4.9 dB
+   limiter last: -8.9 LUFS, peak -1.6 dB, push 9.3, damage -10.7 dB  ->  +2.6 dB louder for nothing
+poppunk: as it is (limiter, equaliser, output): -12.0 LUFS, peak -1.6 dB, takes 15 % of the time, 0.17 dB, damage -19.8 dB;  peak behind the limiter -4.1 dB
+   limiter last: -8.8 LUFS, peak -1.6 dB, push 6.4, damage -19.8 dB  ->  +3.1 dB louder for nothing
+reggaeton: as it is (limiter, equaliser, output): -12.7 LUFS, peak -1.9 dB, takes 28 % of the time, 0.45 dB, damage -15.8 dB;  peak behind the limiter -6.0 dB
+   limiter last: -9.4 LUFS, peak -1.9 dB, push 6.2, damage -15.8 dB  ->  +3.3 dB louder for nothing
+synthwave: as it is (limiter, equaliser, output): -11.7 LUFS, peak -1.6 dB, takes 16 % of the time, 0.28 dB, damage -14.8 dB;  peak behind the limiter -4.1 dB
+   limiter last: -9.9 LUFS, peak -1.6 dB, push 5.2, damage -14.8 dB  ->  +1.8 dB louder for nothing
