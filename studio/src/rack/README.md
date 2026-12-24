@@ -6,6 +6,8 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 |---|---|
 | `steps.js` | the thinking part, without the page: a stretch of the song seen as steps, every edit a pure function `(project, ...) -> project`. Also swing, the settings of one drum row, rows of a kit, several loops for one place |
 | `index.js` | the panel (desk `rack`): tools, rows, mouse, fingers, keys |
+| `detail.js` | single hits: what the lane shows and writes (`hitsIn`, `put`), a `roll`, and `byHand` (looser, flam, thinner, strum, joined); pure |
+| `lane.js` | the lane under the rows (Level, Pitch, Side, Late) and the sliders "Hands", which the notes use, too |
 | `picker.js` | the dialog in which a sound is chosen (from `app.sounds`) |
 | `songs.js` | songs of one's own: the dialog in which one begins, and their part of the song menu (`app.songs`) |
 | `groove.js` | ideas, all from a seed: `surprise` (one row), `newBeat` (a kit), `vary` (a loop that varies itself), `tapper` (tempo from taps) |
@@ -25,6 +27,9 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 
 - **A place is a beat of the song.** `blockAt(p, track, beat)` finds the block that plays there and the place in its loop. A click changes the loop, so it is heard in every round of it. Where nothing plays, the first hit makes a loop for the whole free stretch of the section.
 - **Steps are a view, not a format.** `cells()` puts every hit in the step it is nearest to; one that lies beside its step has a small dot and keeps its place until it is deleted. Triplets, 32nds and 6/8 are other step sizes over the same notes.
+- **Detail**: level, pitch and side of a hit are fields of its note (`v`, `n`, `p`), its place in time is `t` itself. A hit may come up to 0.28 of a step early and half a step late and still belongs to its step; quick hits that lead up to the next step belong to the step they began in (`cells`). Only hats, shakers, toms and the like wander from side to side in a roll: a kick or snare stays in the middle.
+- **Hands** counts from the loop as it was when the sliders were opened, so pulling back takes back. How a note falls comes from its loop and its number: the same after a reload.
+- The engine starts every sound with a block of 128 samples, 0 to 2.9 ms before its time. Anything finer than that is not heard.
 - **Swing** is in the times of the notes, so everything that plays or exports a song needs to know nothing of it. How much there is stands in `project.swing` (0 to 1), because it has to be taken out again and because new hits need it. A full swing puts the second 16th a hair before the triplet, so that both can be told apart.
 - **Volume, balance and mute of one drum row** are worked into the layers of its voice (`dressed`); `voice.raw` keeps the layers as they were, `voice.vol`, `pan`, `mute` say what was done. Whoever gives a drum row another voice has to carry them over with `dressed(voice, settings)`.
 - **Loud, usual, soft** are 1.3, 1 and 0.55 of what is usual in the row: 1 in a song of one's own, in the finished songs what most hits of the row have.
@@ -74,4 +79,4 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - Loud and soft: upper and lower part of a pad, the row of keys above and below.
 - "Groove like" takes swing, timing and accents, never which steps are played. Swing belongs to the whole song. A guide song (`app.brain.guide.drums`) gives only its swing (`guideFeel`).
 
-Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.cjs` (playing in, with the timing of the real sound), `hear.cjs` (styles before they are chosen), `test/tools/rack.test.mjs` (steps.js), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
+Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.cjs` (playing in, with the timing of the real sound), `hear.cjs` (styles before they are chosen), `test/tools/rack.test.mjs` (steps.js), `detail.test.mjs` and `detail.cjs` (single hits, also in the rendered sound), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
