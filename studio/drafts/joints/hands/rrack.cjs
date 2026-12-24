@@ -1,7 +1,0 @@
-// FL keys on, a new trap song: its Channel Rack is open. R, "Record" in the table of all keys
-const { start, limit } = require('./lib.cjs'); limit(100);
-(async () => {
-  const s = await start('big'); const { page, ev, shot, wait } = s; await page.click('#help'); await page.click('#all-keys'); await wait(200); console.log('All keys:', (await page.locator('.keys-table tr', { hasText: 'Record' }).first().locator('td').allTextContents()).join(' | ')); await page.click('#dialog .body button'); await page.keyboard.press('Escape'); await wait(200);
-  await page.click('#new-song'); await wait(700); await page.locator('#dialog button', { hasText: /^Trap/ }).first().click(); await wait(300); await page.locator('#dialog button.main').last().click(); await wait(3000); await page.keyboard.press(' '); await wait(400);
-  const st = () => ev(() => { const r = studio.views.rack; return { rows: r.rows.filter(x => x.kind === 'drum').slice(0, 3).map(x => `${x.name} ${(x.now || []).slice(0, 16).join('')}`), chosen: r.cur && studio.project.tracks.find(t => t.id === r.cur.track).rows[r.cur.row], recording: studio.record.rec.phase, tool: studio.state.tool, says: say_() }; }); console.log('before', JSON.stringify(await st())); await page.keyboard.press('r'); await wait(500); console.log('R     ', JSON.stringify(await st())); await shot('rrack'); console.log(s.errors); await s.close(); process.exit(0);
-})().catch(e => { console.error(e); process.exit(1); });

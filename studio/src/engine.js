@@ -3,6 +3,7 @@ import { defOf } from './compile.js';
 import { ownFiles } from './model.js';
 import { blobs } from './blobs.js';
 import { cutUp } from './zones.js';
+import { PACKED } from './packs.js';
 
 const HOME = new URL('./', import.meta.url).href, VENDOR = `${HOME}vendor/`;
 let lib, defs;
@@ -10,7 +11,9 @@ const library = () => lib ||= import('./vendor/engine/client/supersonic.js').the
 const synthdefs = () => defs ||= fetch(`${VENDOR}synthdefs.json`).then(r => { if (!r.ok) throw new Error('sound data missing'); return r.json(); }).catch(e => { defs = null; throw e; });
 const binary = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
 /** a file of the page as bytes. Engine and samples come as base64 in .txt: other kinds of files do not reach everybody the page is shared with */
-const fetched = async url => { const r = await fetch(url); if (!r.ok) throw new Error('a sound is missing'); return url.endsWith('.txt') ? binary(await r.text()) : r.arrayBuffer(); };
+const whole = async url => { const r = await fetch(url); if (!r.ok) throw new Error('a sound is missing'); return url.endsWith('.txt') ? r.text() : r.arrayBuffer(); };
+const packs = new Map(), pack = url => { if (!packs.has(url)) { packs.set(url, whole(url)); packs.get(url).then(() => setTimeout(() => packs.delete(url), 6e4), () => packs.delete(url)); } return packs.get(url); };
+const fetched = async url => { const at = PACKED[url.slice(HOME.length)], b = at ? (await pack(HOME + at[0])).slice(at[1], at[2]) : await whole(url); return typeof b === 'string' ? binary(b) : b; };
 export const bytesOf = fetched;
 const unpacked = async url => new Response(new Blob([await fetched(url)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
 let core; const wasm = () => core ||= unpacked(`${VENDOR}engine/core/wasm/clockwork-scsynth.txt`).catch(e => { core = null; throw e; });

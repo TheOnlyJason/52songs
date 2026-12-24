@@ -19,6 +19,7 @@ const WAYS = [
   { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'loop', name: 'Start from a loop', about: 'Its tempo and key become the song’s', can: app => Boolean(app.loops), run: app => app.loops.begin() }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
   { icon: 'export', name: 'Open an FL Studio project', about: 'Notes, patterns and playlist', can: app => Boolean(app.flp), run: app => app.flp.choose() },
   { icon: 'split', name: 'Take a song apart', about: 'Vocals, drums, bass, the rest', tool: 'split' }, { icon: 'chat', name: 'Ask Claude', about: 'Say what you want to hear', tool: 'chat' },
+  { icon: 'desk', name: 'Install as a program', about: 'In a window of its own, on this computer', can: app => app.program?.state === 'available', run: app => app.program.item?.run() },
 ];
 
 class Start extends Board {
@@ -29,7 +30,7 @@ class Start extends Board {
       const b = el('button', s.id === 'empty' ? 'tile bare' : 'tile', s.id === 'empty' ? el('span', 'beat') : picture(s), el('b', '', s.id === 'empty' ? 'Empty' : s.name), el('small', '', s.id === 'empty' ? 'Click your own' : `${s.bpm} BPM`)); b.type = 'button'; b.title = `${s.about}, ${s.bpm} BPM`; b.dataset.style = s.id; b.onclick = () => this.make(s, b); b.onpointerenter = () => { if (app.booted && !this.made) warm(build({ style: s.id, own: this.songFor(s) })); }; tiles.append(b);
     }
     const more = el('button', 'tile bare more', el('b', '', 'More styles'), el('small', '', `${tiles.children.length} in all`)); more.type = 'button'; more.onclick = () => { tiles.classList.add('all'); this.gather(STYLES); tiles.children[7].focus({ preventScroll: true }); }; tiles.append(more);
-    this.fill(ways); app.tools.then(() => { this.fill(ways); const seen = new Set([...tiles.querySelectorAll('[data-style]')].filter(b => b.offsetWidth).map(b => b.dataset.style)); this.gather(STYLES.filter(x => seen.has(x.id))); });
+    this.fill(ways); app.tools.then(() => { this.fill(ways); app.program?.ready.then(() => this.fill(ways)); const seen = new Set([...tiles.querySelectorAll('[data-style]')].filter(b => b.offsetWidth).map(b => b.dataset.style)); this.gather(STYLES.filter(x => seen.has(x.id))); });
   }
   fill(ways) { const { app } = this, now = WAYS.filter(w => w.tool ? app.shell.tools.has(w.tool) : w.can(app)); ways.replaceChildren(...now.map(w => { const b = el('button', 'way'), t = el('span', '', el('b', '', w.name), el('small', '', w.about)); b.type = 'button'; b.innerHTML = icon(w.icon); b.append(t); b.onclick = () => w.tool ? app.shell.show(w.tool) : w.run(app); return b; })); }
   // only somebody who has no song yet sees this page: they get one of the written ones, and the beat is the one in the picture

@@ -82,48 +82,6 @@ The finding about clips, the ones about split, Make it a song, kits and instrume
 
 ## claude
 
-### claude-2: Opening "Find anything" makes the last section of the song "this" for Claude and for the field at the selection, so "delete this" deletes the Outro.
-
-loses or changes work; chat
-
-**The person.** Presses F (even with Esc right after), or asks "where is ..." / "how do I ...". Later, with nothing selected, says "this is too loud" or "delete this" and means what is playing. The Outro gets quieter, or is gone.
-
-**Shown by.** slot.sh node claude/this-is-outro.cjs (only real keys and clicks)
-
-**Seen.** Before: "The whole song". After F, "mixer", Enter: "About: Outro, bars 126–131". "this is too loud" -> "7 instruments, Outro: 3 dB quieter"; "delete this" -> "Outro taken out". After F, Esc, Ctrl K: "Outro, bars 126–131". For "make this less busy" Claude reads "SELECTED: the section Outro (bars 126–131)".
-
-**Cause.** src/find.js:21 lists the menu of every section. src/chat/index.js:215 (chat.mean(i)) and src/chat/spot.js:62 (spot.clicked(i)) remember the section inside the functions that only list menu entries, so the last one wins.
-
-**Repair.** Remember the section where its menu is really opened (playlist.js:229), not while entries are listed. Tried on a copy: "The whole song" stays, and both sentences go to Claude.
-
-### claude-4: What Claude presses or changes happens the moment its answer arrives, whatever the person has done since or is doing: undo takes back the wrong step, a recording breaks off or lands in another section, five tunes lose their sound.
-
-loses or changes work; chat
-
-**The person.** (1) "That thing with the bass was better before", then "drums louder" while waiting: the answer undoes the drums, and the bass stays muted. (2) Sings while an older question is still open: the answer plays something and the recording ends. (3) Listens to Five tunes: the song plays instead, and the chosen tune is refused.
-
-**Shown by.** slot.sh node claude/undo.cjs ; the same with rec2.cjs
-
-**Seen.** undo: Claude was told "1. Bass, Part 1: muted"; answer "The bass is back.", "Undone, 1 step: Drums, Part 1: 3 dB louder.", "bass muted". rec2: press "play", Verse 1: "the recording HAS ENDED" (1.8 s kept); a tempo change does the same; "Verse 1 taken out": sung in Pre-Chorus 2, "lies in bar 68 (Chorus 2)". Tunes: screen "You hear The big leap", the player has the song at 96 BPM; Enter: "The song has changed meanwhile. Open the tunes again".
-
-**Cause.** src/chat/index.js:148 arrive() and :173 afterwards() do not look at the song the question was about, at app.record.rec.phase, or at an open stage. src/app.js:25 gives every changed song to the player, although the tunes (and the 16 styles) hold it.
-
-**Repair.** While a recording runs or a stage is open, hold the answer's changes and presses until it is over. When the song has changed since the question, make "undo" and "redo" a button instead of pressing them.
-
-### claude-6: Asked for another pitch of a recorded voice, the operation tells Claude to use "write", and "write" cuts the recording down to one short note.
-
-loses or changes work; ops.js in studio/src (belongs to chat)
-
-**The person.** Says "put my voice up a whole tone". The card says "Voice a tone higher"; most of what was sung can no longer be heard.
-
-**Shown by.** slot.sh node claude/voice.cjs (first part; a dropped loop: loops.cjs)
-
-**Seen.** transpose: 'My voice has hits, not notes: change the hits with "write"'. write: "My voice, bar 5: 1 note changed". Measured in the sound, beats of bars 5 to 8 in which the voice sounds: xxxxxxxxxxx----- -> xxxx------------. A fitted loop of 16 beats became a note of 4.
-
-**Cause.** src/ops.js:198 melodic() calls everything that is not a note instrument "hits", recordings too. ops.js:208 write() takes a recording without a word.
-
-**Repair.** melodic() names recordings as recordings and points to Pitch and time; write() refuses tracks of kind audio. Tried on a copy: the recording stays whole and Claude reads why.
-
 ### claude-8: In songs begun with a style an instrument is called "Answer", so sentences about Claude's answer delete, mute or solo it.
 
 loses or changes work; chat (or rack, by another name for the instrument)
@@ -137,76 +95,6 @@ loses or changes work; chat (or rack, by another name for the instrument)
 **Cause.** src/chat/plain.js:45 names() takes every instrument name as a word of the wish, and :9 FILLER drops "your". The styles name an instrument "Answer" (rack/seeds.js, seeds-more.js, seeds-last.js).
 
 **Repair.** In read() of plain.js, give sentences with "your / no / just / the answer" to Claude, or call the instrument something that means nothing in a conversation ("Second tune").
-
-### claude-9: In a new song the loop that repeats by itself counts as a selection, so the simplest wishes do something else or cost a question.
-
-silence or a wrong sound; chat
-
-**The person.** Makes a new song, clicks nothing, opens Claude: "About: Part 1, bars 1–8". "faster" goes to Claude. "delete the bass" only mutes it. "transpose up 2 semitones" moves the notes but not the key, and a loop dropped after that is fitted a whole tone off.
-
-**Shown by.** slot.sh node claude/newsong.cjs (New song, Pop, as a person clicks it)
-
-**Seen.** "faster" -> "CLAUDE IS ASKED"; "delete the bass" -> "Bass, Part 1: muted"; "transpose up 2 semitones" -> "6 instruments, Part 1: 2 semitones up", "the song says it is in F major", the Brain hears "G major", then the dropped loop: "A minor to D minor" (for G major it would be E minor).
-
-**Cause.** src/chat/digest.js:82 aim() takes state.loop as marked by the person. It comes from chat/index.js:51 and chat/atonce.js:11, which pass it on although its third entry means "nobody marked it" (app.js:17).
-
-**Repair.** Pass s.loop?.[2] ? null : s.loop in both places. Tried on a copy: "faster" -> "Tempo: 118 to 125 BPM", "delete the bass" -> "Bass taken out of the song", the transposition goes to Claude.
-
-### claude-11: In a song with a dropped loop, the Undo under an answer disappears after a change of tempo or key, and "less than that" no longer starts from the song before.
-
-a dead end or a wrong promise; chat
-
-**The person.** Says "a bit faster": Undo and "Ask Claude instead" stand under the answer and are gone within seconds. After Claude's change of tempo the card says it was "changed further", though nobody did anything.
-
-**Shown by.** slot.sh node claude/loopundo.cjs
-
-**Seen.** Without a loop: buttons "Undo, Ask Claude instead" stay; card "Hear it, Take back"; "less than that": "Tempo 118 to 124", taken back: 118. With a loop: buttons gone 3.5 s later; card "Hear it | Changed further since. Undo goes back step by step."; "less than that": "Tempo 130 to 124", taken back: 130.
-
-**Cause.** src/loop/index.js:89 puts the remade loop in with model.swap, which makes a new project object without a step. src/chat/index.js:93, :102 and :124 compare song objects with === to know whether their change is still the last one.
-
-**Repair.** On a "swap" that leaves the steps as they are, let the chat (and the field at the selection) replace the old song object in its before / after / changed by the new one.
-
-### claude-12: "Make the chords fit my voice" listens to a dropped loop instead of the voice.
-
-a dead end or a wrong promise; chat
-
-**The person.** Sings over the beat, drops a chord loop from a collection, and asks for chords that fit the voice. The page says they fit already. Without the loop it finds new chords for every bar.
-
-**Shown by.** slot.sh node claude/chordsvoice.cjs
-
-**Seen.** Only the voice: "New chords under what you sang: 4 of 4 bars, bars 1-4". The same after dropping "dusty keys" at bar 1: "The chords fit what you sang already.", notes changed: none.
-
-**Cause.** src/chat/fit.js:31 sungIn() takes every recording that is not drums, bass or percussion as sung, and of those the last one on the timeline. A fitted loop (samples[..].of.loop) is one of them.
-
-**Repair.** Leave fitted loops out in sungIn() and prefer the roles vocal and backing, as recordings/sung in press.js do.
-
-### claude-13: Claude is told nothing about the whole mix, about a drum that is switched off or turned down, or about filter and balance curves; a dropped loop is called a tuned recording.
-
-a dead end or a wrong promise; chat
-
-**The person.** Has switched the hats off, put "old radio" on the whole mix or let it fade out, and later asks "why can't I hear the hats" or "why does it sound so thin". Claude reads a song in which all of that is normal.
-
-**Shown by.** node claude/told.mjs ; in the page: loops.cjs and voice.cjs (last part) in the same folder, with slot.sh
-
-**Seen.** "the whole mix like an old radio: Claude reads not one word of it"; the same for a final limiter, a fade of the whole mix to nothing, the kick 20 dB softer, a closed filter, all left, 80 % shared reverb. With the hats off the notes still read "Hat x-x- x-x- x-x- x-xo". A dropped loop: "Tuned recordings: dusty keys". Only the names of the last six steps can give a hint.
-
-**Cause.** src/chat/digest.js:20-45 channel() and overview() never read p.mix, lines.tone, lines.pan, track.send, voice.mute/vol, facts.part (the person's correction in the Brain) or samples[..].of.loop. src/chat/press.js:84 standsNow() takes every sample with "of" for a tuned voice.
-
-**Repair.** One line "Whole mix: ..." from facts.mix and mix.lines; "off" or dB behind the names of the rows; the other curves and the shared reverb in channel(); for a fitted loop its key and tempo instead of "tuned".
-
-### claude-14: Some operations report as done what did not happen: "no longer muted" for a part that stays silent, "6 dB louder" where the instrument does not play.
-
-a dead end or a wrong promise; ops.js in studio/src (belongs to chat)
-
-**The person.** Muted the bass in Verse 1 earlier, asks Claude for something that brings it back, reads "Bass, the whole song: no longer muted", and hears no bass there.
-
-**Shown by.** node claude/unmute.mjs ; node claude/absent.mjs
-
-**Seen.** "mute Bass, on: false => Bass, the whole song: no longer muted | notes heard now: 0" (113 before it was muted). "DONE nothing changed {level, Glockenspiel, Verse 1, db 6}: Glockenspiel, Verse 1: 6 dB louder"; the same for transpose and groove, while mute, clear and copy say "does not play in Verse 1".
-
-**Cause.** src/ops.js:258 mute() for the whole song only sets the switch of the instrument, not its muted blocks or drum rows (the page's own answer does: deed.js heardAgain). level, transpose and groove do not check whether any block was touched.
-
-**Repair.** With on: false for the whole song, do what heardAgain does; in level, transpose and groove say "does not play in ..." when nothing was touched, as mute does.
 
 ### claude: held
 
@@ -233,48 +121,6 @@ Not reached: the real Claude service (only the stand-in and its documentation), 
 ## hands
 
 
-### hands-5: With FL Studio's keys on, C cuts a block inside an open change, S in the Mixer does not solo, and L says the opposite of what it does.
-
-loses or changes work; src (keys.js)
-
-**The person.** A change is open and Help says "C leads to the next one". With FL keys on, C cuts the chosen block instead (Shift C still steps back). In the Mixer S only says "To cut a block at the playhead, press C". L switches to the open loop and says "The whole song plays".
-
-**Shown by.** slot.sh node hands/flc.cjs ; also flrack.cjs and fll.cjs in the same folder
-
-**Seen.** flc: FL off, C: "1 of 7: Bars 1-5 taken out", blocks 150 -> 150. FL on, C: blocks 150 -> 151, step "split block". flrack: FL on, S in the mixer: solo false -> false, says "To cut a block at the playhead, press C"; FL off: solo true. fll: switch stands on "Loop", message "The whole song plays"; switch on "Song", message "Only the open loop plays", at every press (picture hands/pics/fll.png).
-
-**Cause.** studio/src/keys.js:50: FL's table goes before the keys of Take Diff (takes/index.js:185) and of the panels; only B has an exception. keys.js:39: S is the live state, so S.mode is read after app.set has already changed it.
-
-**Repair.** In keys.js:50 leave C to an open change as B is, and S to the Mixer while it has the keyboard. In L choose the text before app.set.
-
-### hands-8: On a phone the tabs Song, Notes, Words, Rack and Mixer light up but show nothing while a tool is open; what Find anything and New song open stays behind it, too.
-
-a dead end or a wrong promise; src (shell.js)
-
-**The person.** Sound Finder is open. I tap Words: the tab lights up, Sound Finder stays. The same with every tab, with "Mixer" chosen in Find anything, and after New song: my new beat plays, its Channel Rack is lit but not to be seen. Only the cross of the tool helps.
-
-**Shown by.** slot.sh node hands/tabs.cjs ; also phonego.cjs in the same folder (390x780, real taps)
-
-**Seen.** tabs: Words tapped: lit "Words", tool "sounds", in the middle of the page "16 sounds ...". phonego: Find anything, Mixer: lit "Mixer", in front: the tool "Sound Finder"; New song made: lit "Channel Rack", in front: the tool "Sound Finder". Pictures tabs-phone-song.png and phonego-newsong.png in hands/pics.
-
-**Cause.** studio/src/shell.js:36 go() and the tab Song (shell.js:64) only set the panel; below 700 px an open tool fills the whole place (style.css:190). Only tune/index.js:34 and 94 hide the tool themselves.
-
-**Repair.** Where the tool fills the place, go() and the tab Song hide it.
-
-### hands-9: The bar of an open change lies on buttons and a row that no scrolling brings out from under it.
-
-a dead end or a wrong promise; src (style.css)
-
-**The person.** A change is open and I want to hear one instrument alone: all M and S in the Mixer are under the bar (1366x768, 1200x660, 844x390), and so are Level, Pitch, Side, Late and Hands in the Channel Rack. Sideways the last instrument of the timeline stays hidden however far I scroll. On the upright phone the whole strip of tools is gone, also Changes, where the bar says my old song is kept.
-
-**Shown by.** slot.sh node hands/lastrow2.cjs ; the full list: the same with cover.cjs big,low take and cover.cjs phone,side take
-
-**Seen.** lastrow2, 844x390, scrolled to the end: bar 333 to 385, "Effects: 339 to 385, behind the bar"; M of Harmony pressed where it is: mute false -> false. cover, 1366x768: "Bass: solo" covered by button "Idea 2", "Level" covered by the bar; phone: button "Changes" covered by button "Idea 2", also when scrolled there. Pictures cover-take-big-desk-mixer.png, lastrow2-side-week1.png and cover-take-phone-desk-notes.png in hands/pics.
-
-**Cause.** studio/src/style.css:153-164: the bar is fixed over the lower edge, and no panel gets room for it while a change is open. The README says that it lies over the page, not that something becomes unreachable.
-
-**Repair.** While a change is open add room of the bar's height at the end of what scrolls (moves nothing), put M and S of the Mixer above the fader, and on the phone set the bar above the strip instead of on it.
-
 ### hands-10: After a click on a line of Words, and in every text field, FL's F5 to F9 and Ctrl S, Ctrl R, Ctrl Y are left to the browser.
 
 a dead end or a wrong promise; src (main.js, keys.js)
@@ -289,19 +135,7 @@ a dead end or a wrong promise; src (main.js, keys.js)
 
 **Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field.
 
-### hands-12: The window All keys promises two things that are not so: R records, and what is not listed never changes the song.
-
-a dead end or a wrong promise; src (keys.js), and record
-
-**The person.** FL keys on, a new trap song, its Channel Rack is open. I press R to record: the kick gets another pattern. In the panel Play R plays a note, while the button "Record notes" still says R (and Z, X for the octave buttons, "The letters A to L play notes"). Shift S cuts a block, Shift M mutes it, N adds a note, ] fades it: none of them is listed.
-
-**Shown by.** slot.sh node hands/rrack.cjs ; also flplay.cjs and unlisted.cjs in the same folder
-
-**Seen.** rrack: "Record | R | R"; Kick X-----x---x----- -> x---x-x---x-----, "A new idea for Kick, in all 2 bars of the loop", recording idle. flplay, FL keys on: R: note [53], idle -> idle; tooltips "An octave lower -> Z; Record notes -> R". unlisted, FL keys on and off: Shift S "split block", Shift M "mute block", Ctrl Shift D "duplicate 1 block", Ctrl Shift X "delete 1 block", ] "fade out", N "add note": all "not listed".
-
-**Cause.** studio/src/keys.js:17 lists R without the exceptions in rack/index.js:149 and record/piano.js:25; record/piano.js:39 and 46 write Z, X and R whatever keys are on. keys.js:58 makes the promise, but main.js:156-164 ignores Shift, and Shift or Alt beside Ctrl.
-
-**Repair.** Say "not in the Channel Rack" at Record, as is done for T; take the tooltips from the keys that are on; list N, [ and ]; ignore letters with a modifier that is not listed, or drop the sentence.
+**Settled (24 December, shell).** In every other text field the page takes F5 to F9 and Ctrl R while the keys of FL Studio are on, and Ctrl S always (main.js, test/tools/keys-fl.cjs). Still open: `typed()` in words/sheet.js stops these keys on Words.
 
 ### hands: held
 
@@ -338,7 +172,7 @@ My matrix runs (matrix.cjs, readm.cjs) list every key that changes the song on s
 
 ### sound-1: Work that ends later (Claude's words, Claude's own Play, Mix Doctor) starts the song by itself. That cuts off a recording that is running, or plays over a jam.
 
-loses or changes work; words (also doctor, chat)
+loses or changes work; doctor, chat
 
 **The person.** Asks Claude for the words of Verse 2 ("That can take a minute") and sings Verse 1 meanwhile. When the words come, the singing is cut off. In Live Jam the song starts on top of the band. Space does not stop it, and it plays on after Esc. The same happens when "Finish the sound" was pressed before recording, or when Claude answers a question by pressing Play.
 
@@ -348,7 +182,7 @@ loses or changes work; words (also doctor, chat)
 
 **Cause.** words/sheet.js:170 (song.to(lines[0].from, true)), doctor/final.js:28 and doctor/index.js:65 (loop() at line 69 sets the repeat and plays), chat/press.js:55. record/recorder.js:16-17 takes every jump and every new repeat for the person's wish and ends the recording. Nobody asks whether something is being recorded or a full-screen page is open.
 
-**Settled so far.** Take Diff and Mix Doctor ask `app.recording` / `app.engaged` now (app.js); `app.do.song.later(beat, play)` is `to()` for work that ends later than it was begun. Open: words/sheet.js, doctor/final.js where it does not go through loop(), chat/press.js.
+**Settled so far.** Take Diff and Mix Doctor ask `app.recording` / `app.engaged` now (app.js); `app.do.song.later(beat, play)` is `to()` for work that ends later than it was begun. Words does, too. Open: doctor/final.js where it does not go through loop(), chat/press.js.
 
 **Repair.** One question in app.js: engaged = a dialog[open] or #singing is there, or the phase of record.rec or record.hands is not idle. The four places neither play nor set the repeat while it is true. Tried in a copy: the takes ran on and the jam stayed silent.
 
@@ -411,20 +245,6 @@ silence or a wrong sound; feed (the line is in studio/src/model.js); loop for St
 **Settled so far.** follow() keeps a stretch that ended with its section ending with it. Open: Start from a loop with a loop shorter than the empty song.
 
 **Repair.** In follow(): a stretch that ended with its section ends with it afterwards, too. Tried in a copy: Repeat becomes [0,16] and all bars sound. In drop() for an empty song: make the song as long as the loop (not tried).
-
-### sound-7: With the Clip panel open, playing or paused, other parts that play go wrong: "Play before, then after" never comes to After, Five tunes runs out of the hook, 16 styles falls silent on a phone, "Hear without" plays the intro.
-
-silence or a wrong sound; clip (one line each in mixer and rack)
-
-**The person.** Has the clip on the screen and tries something in the panels below. Before and after: only Before, on and on through the song. Five tunes: the tune once, then the rest of the song. On a phone, 16 styles: the tune once, then silence. Hear without in the Mixer: the intro sounds while the playhead shows bar 111. Play it in on the pads: the song plays, but taps are not written. The other way round, opening the Clip while before/after or a recording runs plays the song from bar 1 under a picture that stands still.
-
-**Shown by.** Each through slot.sh node: sound/c02.cjs compare (and: compare without) | c01.cjs clip | u01.cjs | c04.cjs without | c04.cjs pads | h01.cjs compareclip | ee01.cjs
-
-**Seen.** compare: loop null, "You hear Before" from beat 139 to 220 in 28 s; without the clip "You hear Idea 1" after 10.5 s. Five tunes: loop null, beats 140 to 184 without going back (without the clip it returns at 168). Phone: "33.94, 0 silent, 0 silent", button still "Pause". Hear without: at 111.3, sounding section "Intro". Pads: after a tap {"depth":0}. compareclip: Clip opened, plays the song at bar 1.3, panel "0.0 of 24.3 s".
-
-**Cause.** clip/live.js:22-23: whoever calls play(beat) ends the clip through forget(), which replaces the repeat the caller has just set with the song's own (none). clip/live.js:15 sets clip and repeat before play(), where the comparison or the recorder end themselves and put the song back. mixer/panel.js:175 and rack/pads.js:56 do not end the clip at all.
-
-**Repair.** forget() leaves pattern and repeat alone when the player no longer has the clip, and Live.play() first pauses what plays. Hear without, the pads and Five tunes call app.clip?.panel?.live.end() first, as rack/preview.js:17 does; that also keeps the playhead, which otherwise ends at bar 3. Tried in a copy: before/after, Five tunes, the phone, the pads and opening the Clip all work; Hear without ends the clip and stays silent instead of playing the intro.
 
 ### sound-9: The keys of the panel Play are silent after another song has been opened, until the song is played once.
 
@@ -608,6 +428,8 @@ a dead end or a wrong promise; clip and src (main.js)
 **Seen.** 'the part as an MP3 is made in 17.1 s; pressing Save the MP3' -> 'The file was not saved'; 'the video is made in 97 s; the button says Save the video' -> 'The file was not saved'. The platform's description: 'Outsiders with the link always get null' for downloads.
 
 **Cause.** src/main.js:180 give() calls downloads.save without looking whether downloads is there. clip/index.js:11-13 and clip/panel.js:164 offer the files without asking.
+
+**Clip is ready for it**: where `app.saves()` gives false it says so before the work and hides its entries. That function comes with claude/studio-singer.
 
 **Repair.** Let main.js tell whether files can be saved. Clip then hides 'Make the video', the covers and 'Save as a sound file', or says before the work: 'This page cannot save files here. The clip plays here all the same.'
 

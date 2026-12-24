@@ -50,7 +50,7 @@ export class Whole {
     catch (e) { this.wait = null; end(e.code || 'error'); if (this.now !== now) return; if (e.gone) sheet.claude = false; if (!e.stopped) app.say(now.parts.size ? `${e.message} The parts that had come are in the song.` : e.message); if (!now.parts.size) this.now = null; else this.check(); sheet.draw(); }
   }
   styled(title) { return this.app.songs?.styled?.(title) || /^(trap|pop|lo-?fi|house|r&b|boom ?bap|drill|afro|reggaeton|pop punk|ballad|synthwave|drum (?:and|&) bass|disco|amapiano|folk)( \d+)?$/i.test(title); }
-  done() { this.check(); this.open = true; this.sheet.draw(); const { now, app } = this, n = now.parts.size; app.announce(`The words of ${n} ${n === 1 ? 'part' : 'parts'} are in the song`); const h = now.slots.find(s => s.role === 'hook') || now.slots[0]; if (!app.player.playing) app.player.seek(h.lines[0].line.from); }
+  done() { this.check(); this.open = true; this.sheet.draw(); const { now, app } = this, n = now.parts.size; app.announce(`The words of ${n} ${n === 1 ? 'part' : 'parts'} are in the song`); const h = now.slots.find(s => s.role === 'hook') || now.slots[0]; if (!app.player.playing) app.do.song.later(h.lines[0].line.from + (now.moved.get(h.section)?.by || 0)); }
   texts(all = false) { const m = new Map(); for (const [id, x] of this.now.parts) if (all || x.on) m.set(id, x.ways[x.at]); return m; }
   check() { const { now } = this; now.bad = S.faults(now.base, now.slots, this.texts(), { sentence: now.about }); }
 
