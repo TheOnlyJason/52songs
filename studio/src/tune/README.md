@@ -95,3 +95,14 @@ Rows keep their height as long as the same loop is open, and the view scrolls on
 `../tune/notes.js` adds to the menu of the notes: cut into equal parts, a chord of the key, strummed or one after the other, half straightened, the selected notes large.
 
 On a pitch line: pull a note and the line leaves it where it was taken; pull a round point to move it, a diamond to bend the way; twice on a line makes a point, twice on a point removes it. On the curve of a time effect: draw across it, or pull points; keys: left and right from point to point, up and down move it, Enter adds one, Delete removes one.
+
+## With real voices
+
+Two short recordings of untrained singing, 9 and 12 s: vocadito_10 and vocadito_14 of the data set vocadito (Bittner and others, 2021), CC BY 4.0 according to its authors, taken from the tests of github.com/spotify/basic-pitch. They were used for measuring only and are not in this repository. Two voices, no trained one, no high one: everything here rests on little.
+
+- The line of the pitch agrees with a second method (strength of eight overtones) in 97 and 96 % of all places within half a semitone; an octave apart in 0.1 and 0.5 %. While somebody sings ("Sing it"): 99 and 98 % against the careful analysis.
+- People slide much further than the artificial singer, over 5 to 10 semitones in 0.15 to 0.2 s. These slides were cut into notes of their own and bent by the tuning. Now a piece that is on its way even in its calmest quarter belongs to its neighbours (`notes`), and the pitch of a note is where the voice rests (`centre`).
+- Tuned at the usual strength, the voice lands within 1 to 2 hundredths of a semitone of what was asked (middle; 95 %: 17). Breaths and consonants are the same samples as before in 94 % of the time, no clicks, the vowels stay; above 1.8 kHz it is about 1 dB duller, at the very top 1.5.
+- The key cannot be told from the singing alone: both miss every key by 30 hundredths on average, and two or three keys fit equally well. The page asks "You sang this in ..." for one of the two over eight of the twelve major keys, for the other over one, and never over F sharp or B, which fit best.
+- "Make it a record" pressed an even voice flat and lifted the consonants by up to 8 dB. Now the compressor goes by how uneven the voice is, and consonants beside a note are held back: even voice 7.9 to 5.9 dB between loud and soft, consonants 1 dB up; uneven voice 14 to 10, consonants still 7.6 up.
+

@@ -40,26 +40,31 @@ export async function prime(project, { about, signal, render } = {}) { const l =
  */
 export async function audition(before, after, { wish = '', notes = [], repair = true, signal, render } = {}) {
   const t0 = performance.now(), what = scope(before, after); if (!what) return null; render = await engine(render); let quit; const gone = signal && new Promise((_, no) => { quit = () => no(new DOMException('cancelled', 'AbortError')); if (signal.aborted) quit(); signal.addEventListener('abort', quit, { once: true }); }); gone?.catch(() => {});
-  // What a filter or a ducking will do is only foretold: when a repair used one, the instruments it changed are played once more, and what is left is put right by that.
-  const proved = async r => {
-    const next = scope(before, r.project, what), part = next && (!next.verse || next.verseWas) ? lean(before, r.project, next) : null; if (!part) return r; const list = [next.main, ...(next.verse ? [next.verse] : [])], was = await known(render, before, [next.same, ...(next.verseWas ? [next.verseWas] : [])], signal, true), fresh = await play(render, part.project, list, { tracks: part.tracks, aside: part.aside, signal });
-    const more = await ask('judge', { before, after: r.project, scope: next, wish, notes, repair, a: was[0], verse: was[1], fresh, last: true }, fresh.flatMap(buffers)); return { ...more, found: r.found, done: [...r.done, ...more.done], steps: [...r.steps, ...more.steps], numbers: { ...more.numbers, after: r.numbers.after } };
-  };
   const listen = async () => {
     const { main, same, verse, verseWas } = what, some = !verse || verseWas ? lean(before, after, what) : null, old = [same, ...(verseWas ? [verseWas] : [])], fresh = [main, ...(verse ? [verse] : [])];
     const [was, now] = await Promise.all([known(render, before, old, signal, Boolean(some)), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, notes, repair, a: was[0], verse: was[1] };
-    const first = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []), r = repair && first.unsure ? await proved(first).catch(e => { if (signal?.aborted || e.name === 'AbortError') throw e; return first; }) : first, full = { ...r, project: r.done.length ? r.project : after, ...gather(after, r) }; return { ...full, ...told(full), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
+    const r = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []), full = { ...r, project: r.done.length ? r.project : after, ...gather(after, r) }; full.late = question(full, after); return { ...full, ...told(full), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
   };
   // the worker keeps only so much: what it has let go in between is played once more
   const again = () => listen().catch(e => { if (e.message !== 'forgotten') throw e; ready.clear(); return listen(); });
   try { return await (gone ? Promise.race([again(), gone]) : again()); } finally { if (quit) signal.removeEventListener('abort', quit); }
 }
 
-/** said: one line for the person. closing: something measured to end an answer with. forClaude: only what the page could not solve. */
+/** The repairs as a question, for when nothing may move by itself any more. */
+function question({ done, steps, where }, from) {
+  if (!done.length) return null; const all = done.map(d => d.title), one = done.length === 1; return { id: 'repairs', text: one ? `${done[0].for.split('; ')[0].replace(/[.\s]+$/, '')}. ${all[0]}?` : `The page would put ${done.length} small things right: ${all.join('; ')}. Do that?`, label: one ? all[0] : 'Put them right', project: steps.at(-1), from, done, bars: where.bars };
+}
+
+/** What Claude has to know of all this. off: repairs that were switched off; taken: whether the offer was pressed; late: the repairs were only offered. */
+export function report(r, { off = new Set(), taken = false, late = false } = {}) {
+  if (r.silent) return `Nothing plays in ${r.where.name} now.`; const on = r.done.filter((_, j) => !off.has(j)), out = r.done.filter((_, j) => off.has(j)), list = l => l.map(d => `${d.title} (${d.for})`).join('; '), said = [`After this change the page listened to ${r.where.name}, bars ${r.where.bars.join('-')}.`];
+  const did = on.length && (!late || taken); said.push(did ? `${late ? 'The person let it put right' : 'By itself it put right'}: ${list(on)}.` : 'It changed nothing by itself.'); if (late && on.length && !taken) said.push(`It only offered, and the person has not taken it: ${list(on)}.`); if (out.length) said.push(`Switched off again by the person: ${out.map(d => d.title).join('; ')}.`);
+  if (r.offer && !late) said.push(`${taken ? 'It offered, and the person took it' : 'It only offered, and the song does not have it'}: ${r.offer.text}`); if (r.left.length) said.push(`Measured, not changed: ${r.left.slice(0, 4).map(x => x.text).join('; ')}.`); said.push('It never touches instruments that the change did not touch.'); return said.join(' ');
+}
+
+/** said: one line for the person. closing: something measured to end an answer with. forClaude: what the page did, what it only offered, what it measured. */
 export function told(r) {
-  const n = r.done.length, name = r.where.name; if (r.silent) return { said: `Nothing plays in ${name} now.`, closing: `Nothing plays in ${name} now.`, forClaude: '' };
-  const { lift } = r.numbers, d = r.numbers.now.loud - r.numbers.before.loud, put = n ? `${n} thing${n > 1 ? 's' : ''} put right (${r.done.map(x => x.title).join('; ')})` : '', left = r.left.length ? `${n ? 'Still open' : 'Open'}: ${r.left.map(x => x.text).join('; ')}` : '';
-  const said = put || left ? `Checked in ${name}: ${[put, left && (put ? left : left[0].toLowerCase() + left.slice(1))].filter(Boolean).join('. ')}.` : `Checked in ${name}: ${r.where.isNew ? 'nothing is wrong' : 'nothing got worse'}.`;
-  const closing = lift !== null && lift >= 1 ? `${name} is now ${Math.round(lift * 10) / 10} dB above the verse.` : r.where.isNew ? `${name} is new in the song.` : Math.abs(d) >= 0.7 ? `${name} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'softer'} than before.` : `${name} is as loud as before.`;
-  const forClaude = r.left.length ? `Measured in ${name}, bars ${r.where.bars.join('-')}, after the page's own repairs${n ? ` (${r.done.map(x => x.title).join('; ')})` : ''}:\n${r.left.map(x => `- ${x.text}`).join('\n')}` : ''; return { said, closing, forClaude };
+  const n = r.done.length, name = r.where.name, forClaude = report(r); if (r.silent) return { said: `Nothing plays in ${name} now.`, closing: `Nothing plays in ${name} now.`, forClaude };
+  const { lift } = r.numbers, d = r.numbers.now.loud - r.numbers.before.loud, said = `Checked in ${name}: ${n ? `${n} thing${n > 1 ? 's' : ''} put right (${r.done.map(x => x.title).join('; ')})` : r.left.length ? 'nothing changed by itself' : r.where.isNew ? 'nothing is wrong' : 'nothing got worse'}.`;
+  const closing = lift !== null && lift >= 1 ? `${name} is now ${Math.round(lift * 10) / 10} dB above the verse.` : r.where.isNew ? `${name} is new in the song.` : Math.abs(d) >= 0.7 ? `${name} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'softer'} than before.` : `${name} is as loud as before.`; return { said, closing, forClaude };
 }

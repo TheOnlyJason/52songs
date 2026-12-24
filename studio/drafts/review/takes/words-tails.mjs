@@ -1,0 +1,9 @@
+// node words-tails.mjs: for every style and form of the page, where does a hook come back with more lines than its first time, and what is sung there now?
+import { FORMS, STYLES, bare, claude, desk, lead, many, plan, song, sung, linesOf, M, W } from './words-node.mjs';
+const one = 'stone lamp door bread chair floor road glass coat train bridge snow'.split(' '), word = i => one[i % one.length]; let songs = 0, extra = 0, empty = 0; const shown = [];
+for (const st of STYLES.filter(s => s.id !== 'empty')) for (const f of FORMS) for (const turn of [0, 1]) {
+  let p; try { p = song(st.id, f.id, turn); } catch (e) { continue; } songs++; const slots = plan(p), d = desk(p), text = `TITLE: ${word(1)} ${word(2)}\nSTORY: x\n${slots.map((s, k) => `[${s.id}]\n${s.lines.map((l, i) => `${i + 1}. ${Array.from({ length: l.n }, (_, j) => word(k * 5 + i * 3 + j)).join(' ')}`).join('\n')}`).join('\n')}\n[END]`; claude(async () => ({ text }));
+  await d.whole.write('I moved out'); const after = sung(d.app.project), hook = slots.find(s => s.role === 'hook'); for (const i of hook?.also || []) { const own = after[i].lines, more = own.slice(hook.lines.length); if (!more.length) continue; extra += more.length; empty += more.filter(l => !l.text).length; shown.push(`${st.id}/${f.id}/${turn} ${after[i].name}: ${own.length} lines for ${hook.lines.length}; the rest: ${more.map(l => `${l.notes}n "${l.text}"${l.free ? ` ${l.free} free` : ''}`).join(' | ')}`); }
+  const holes = after.flatMap((s, i) => slots.some(x => x.section === i || x.also.includes(i)) ? s.lines.filter(l => !l.text).map(l => `${s.name} ${l.notes}n`) : []); if (holes.length) shown.push(`   HOLES ${st.id}/${f.id}/${turn}: ${holes.join(', ')}`);
+}
+console.log(`${songs} songs, ${extra} lines of a hook that comes back longer, ${empty} of them without words`); console.log(shown.slice(0, 60).join('\n'));
