@@ -1,6 +1,7 @@
 import * as M from '../model.js';
 import { LOUD, sounding, usual } from '../score.js';
 import { isCompound } from '../theory.js';
+import { movedHands, renamedHands } from '../players/feel.js';
 import { late, second, sixteenth, straight, swung } from './swing.js';
 import { rung } from '../sounds/shape.js';
 import { isSampler } from '../zones.js';
@@ -99,10 +100,11 @@ export const rowSettings = (track, row) => { const v = track.voices.find(k => (k
 export const setRow = (p, id, row, set) => { const t = index(p).tracks.get(id); return M.setTrack(p, id, { voices: t.voices.map(v => (v.row ?? 0) === row ? dressed(v, set) : v) }); };
 
 const names = t => new Set(t.rows); const unusedName = (used, name) => { let n = name, k = 2; while (used.has(n)) n = `${name} ${k++}`; return n; };
+const handed = (t, hands) => Object.keys(hands).length ? { hands } : t.hands ? { hands: undefined } : {};
 const mapRows = (p, id, to) => {
   const t = index(p).tracks.get(id), stay = t.voices.map(v => to(v.row ?? 0) >= 0), at = []; let k = 0; stay.forEach((s, i) => { at[i] = s ? k++ : -1; }); const rows = []; t.rows.forEach((n, r) => { if (to(r) >= 0) rows[to(r)] = n; });
   const sounds = t.sounds && Object.fromEntries(Object.entries(t.sounds).filter(([r]) => to(+r) >= 0).map(([r, s]) => [to(+r), s]));
-  const q = { ...M.refollow(p, m => m.of !== id || m.row === undefined ? m : to(m.row) >= 0 ? { ...m, row: to(m.row) } : null) }; q.tracks = q.tracks.map(u => { let v = u; if (u.id === id) v = { ...u, rows, voices: u.voices.filter((_, i) => stay[i]).map(w => ({ ...w, row: to(w.row ?? 0) })), ...(sounds ? { sounds } : {}) }; if (v.duck?.by === id && v.duck.row !== undefined) { const { duck, ...rest } = v; v = to(duck.row) >= 0 ? { ...rest, duck: { ...duck, row: to(duck.row) } } : rest; } return v; });
+  const q = { ...M.refollow(p, m => m.of !== id || m.row === undefined ? m : to(m.row) >= 0 ? { ...m, row: to(m.row) } : null) }; q.tracks = q.tracks.map(u => { let v = u; if (u.id === id) v = { ...u, rows, voices: u.voices.filter((_, i) => stay[i]).map(w => ({ ...w, row: to(w.row ?? 0) })), ...(sounds ? { sounds } : {}), ...handed(t, movedHands(t, to)) }; if (v.duck?.by === id && v.duck.row !== undefined) { const { duck, ...rest } = v; v = to(duck.row) >= 0 ? { ...rest, duck: { ...duck, row: to(duck.row) } } : rest; } return v; });
   return { ...q, patterns: q.patterns.map(l => l.track !== id ? l : { ...l, notes: l.notes.filter(n => stay[n.x || 0]).map(n => { const x = at[n.x || 0]; if (x === (n.x || 0)) return n; const { x: _, ...rest } = n; return x ? { ...rest, x } : rest; }) }) };
 };
 export function addRow(p, id, { name, voice, id: sound, scale = {}, samples = {} }) {
@@ -111,7 +113,7 @@ export function addRow(p, id, { name, voice, id: sound, scale = {}, samples = {}
 }
 export const removeRow = (p, id, row) => index(p).tracks.get(id).rows.length < 2 ? M.removeTrack(p, id) : mapRows(p, id, r => r === row ? -1 : r > row ? r - 1 : r);
 export const moveRow = (p, id, row, to) => { const n = index(p).tracks.get(id).rows.length; return to < 0 || to >= n || to === row ? p : mapRows(p, id, r => r === row ? to : r > row && r <= to ? r - 1 : r < row && r >= to ? r + 1 : r); };
-export const renameRow = (p, id, row, name) => { const t = index(p).tracks.get(id), v = name.trim().slice(0, 40); return !v || v === t.rows[row] ? p : M.setTrack(p, id, { rows: t.rows.map((r, i) => i === row ? unusedName(new Set(t.rows.filter((_, j) => j !== row)), v) : r) }); };
+export const renameRow = (p, id, row, name) => { const t = index(p).tracks.get(id), v = name.trim().slice(0, 40); if (!v || v === t.rows[row]) return p; const now = unusedName(new Set(t.rows.filter((_, j) => j !== row)), v); return M.setTrack(p, id, { rows: t.rows.map((r, i) => i === row ? now : r), ...handed(t, renamedHands(t, row, now)) }); };
 export const moveTrack = (p, id, dir) => { const i = p.tracks.findIndex(t => t.id === id), j = i + dir; if (j < 0 || j >= p.tracks.length) return p; const tracks = [...p.tracks]; [tracks[i], tracks[j]] = [tracks[j], tracks[i]]; return { ...p, tracks }; };
 export const renameTrack = (p, id, name) => { const v = name.trim().slice(0, 40), t = index(p).tracks.get(id); return !v || v === t.name ? p : M.setTrack(p, id, { name: unusedName(new Set(p.tracks.filter(u => u.id !== id).map(u => u.name)), v) }); };
 

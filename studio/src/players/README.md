@@ -9,7 +9,7 @@ How a band plays what is written: the dial "Feel" (Machine, Tight, Live, Loose),
 | `like.js` | a feel from taps; pure |
 | `index.js` | the button in the header, the dialog, the entries in menus and "Find anything", the operation `feel` for Claude |
 
-`project.feel` = `{by: 0..3, style, own?: {ms, db, at, loose}}`; missing: Machine, every event exactly as before. `track.exact: 1`: this one stays on the line. `track.hand: {of, row}`: a drum that got a channel of its own (`src/mixer/apart.js`) is still played as this row of that kit, and `pattern.usual` is the usual strength of the loop it was taken from.
+`project.feel` = `{by: 0..3, style, own?: {ms, db, at, loose}}`; missing: Machine, every event exactly as before. `track.exact: 1`: this one stays on the line. `track.hand: {of, row}`: a drum that got a channel of its own (`src/mixer/apart.js`) is still played as this row of that kit, and `pattern.usual` is the usual strength of the loop it was taken from. `track.hands: {row: {seat?, as?, name?}}`: written when a row is deleted, moved or renamed (`src/rack/steps.js`), so that it is played as before: `seat` is the number it had, `as` what a drum is whose new name no longer says it (a kick called Boom stays with the bass; it counts only while the row is called `name`). Names of percussion are taken at their word. Songs without it play as they always did.
 `own` is what somebody tapped: `ms` and `db` for each 16th of the bar, `at` per drum in ms behind the kick, `loose` against the usual spread.
 
 ## What to know before changing something

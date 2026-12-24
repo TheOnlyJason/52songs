@@ -205,7 +205,6 @@ function elsewhere(p, q, t, list) {
   const text = (r, b) => sounding(r, t.id, (b - 1) * r.bar, b * r.bar).map(h => `${(h.t % r.bar).toFixed(2)} ${h.row ?? h.n} ${h.m.l}`).join(), changed = new Set(list), was = new Map(); for (const b of list) { const x = text(p, b); if (x && x !== text(q, b)) was.set(x, b); } if (!was.size || was.size > 2) return '';
   const l = []; for (let b = 1; b <= barsOf(p); b++) if (!changed.has(b) && was.has(text(p, b))) l.push(b); return l.length && l.length <= 12 ? `What stood there before still stands in ${l.length > 1 ? 'bars' : 'bar'} ${l.join(', ')}: change that too if it was a mistake` : '';
 }
-/** which drums lost hits, so that nobody loses one unseen: " (Hat 30, Kick 5)" */
 function lostRows(p, q, t, list) { const count = r => { const n = new Map(); for (const b of list) for (const h of sounding(r, t.id, (b - 1) * r.bar, b * r.bar)) { const row = t.rows[h.row]; n.set(row, (n.get(row) || 0) + 1); } return n; }, a = count(p), b = count(q), l = [...a].filter(([r, k]) => k > (b.get(r) || 0)).map(([r, k]) => `${r} ${k - (b.get(r) || 0)}`); return l.length ? ` (fewer: ${l.join(', ')})` : ''; }
 /** a change to the hits of single drums in some bars */
 function hitsOf(p, l, spans, fn) { let q = p, k = 0; for (const { t, row } of l) { let n_; [q, n_] = revise(q, t.id, spans, h => h.row === row ? fn(h) : undefined); k += n_; } if (!k) say(`${drums(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return q; }
@@ -258,6 +257,7 @@ export const OPS = {
     return { p: q, text: `${who(heardIn(p, l, spans))}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
   },
   level(p, o) {
+    if (o.to !== undefined && !drumsNamed(p, o.tracks ?? o.track)) { const db = number(o, 'to', -40, 4, 'decibels: where the fader stands, 0 is as the song was made'), l = tracksNamed(p, o.tracks ?? o.track); let q = p; for (const t of l) q = M.setTrack(q, t.id, { vol: round(10 ** (db / 20)) }); return { p: q, text: `${who(l)}: fader at ${short(db)} dB`, spans: all(p) }; }
     const single = drumsNamed(p, o.tracks ?? o.track); if (single) {
       const db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)), got = []; const set = (v, top) => { const y = round(clamp(v * f, 0, Math.max(top, v))); if (v > 0) got.push(20 * Math.log10(Math.max(y, 1e-4) / v)); return y; }, told = q => { const least = Math.min(...got), short_ = db > 0 && least < db - 0.15; return { p: q, text: `${drums(single)}, ${where(p, spans)}: ${louder(db)}${short_ ? ` (only ${Math.round(least * 10) / 10} dB where there is no more room)` : ''}`, spans, top: short_ }; };
       for (const { t, row } of single) if (!p.patterns.some(q => q.track === t.id && q.notes.some(h => t.voices[h.x || 0]?.row === row))) say(`${t.rows[row]} (${t.name}) plays nowhere in the song`);
@@ -311,7 +311,7 @@ export const OPS = {
     const spans = places(p, bars(o) ?? say('Which bars? Give "bars"')).sort((a, b) => b.from - a.from); let q = p; if (spans.reduce((s, x) => s + x.to - x.from, 0) > M.lengthOf(p) - p.bar) say('Nothing would be left');
     for (const { from, to } of spans) { const len = round(to - from), left = q.sections.flatMap(s => { const e = s.t + s.len, l = round(s.len - Math.max(Math.min(e, to) - Math.max(s.t, from), 0)); return l > EPS ? [{ ...s, len: l, t: s.t >= to - EPS ? round(s.t - len) : Math.min(s.t, from) }] : []; }); q = { ...M.heal(M.removeTime(q, from, len)), sections: left.length ? left : q.sections.slice(0, 1) }; }
     const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); const gone = b => spans.some(s => (b - 0.5) * p.bar > s.from && (b - 0.5) * p.bar < s.to), to = b => gone(b) ? null : b - Array.from({ length: b }, (_, k) => gone(k + 1)).filter(Boolean).length;
-    return { p: carried(p, q, to), text: `${where(p, [...spans].reverse())} taken out (counted as before)`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
+    return { p: carried(p, q, to), text: `${where(p, [...spans].reverse())} taken out (counted before this cut)`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
   },
 };
 
@@ -323,7 +323,7 @@ export const HELP = {
   copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there; sung words go along.',
   move: 'move {tracks, bars, by}: earlier (minus) or later, in counts.',
   transpose: 'transpose {tracks, bars, by, in_key?}: semitones, or steps of the key with in_key true.',
-  level: 'level {tracks, bars, db}: louder or quieter.',
+  level: 'level {tracks, bars, db}: louder or quieter. level {tracks, to: db}: puts the fader there for the whole song, 0 is where it was at first.',
   fade: 'fade {tracks, bars, db, to_db}: grows or dies down, from db to to_db (0 = as it is).',
   mute: 'mute {tracks, bars, on?}: on false brings muted parts back.',
   groove: 'groove {tracks, bars, swing?: 0..100, grid?: 8 | 16, tighten?: 0..100, push?: ms (minus: ahead of the beat), loosen?: ms (5-12 is human)}: timing only.',

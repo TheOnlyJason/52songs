@@ -96,6 +96,9 @@ function cast(M, form, s, list, i) {
   if (!play.size) { const t = M.own.filter(k => k.part !== 'fx').sort((a, b) => b.rate - a.rate)[0] || M.own[0]; if (t) put(t); }
   // one instrument alone has nobody to fill the gaps it leaves
   const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
+  // a tune that plays half of its line needs somebody who plays in the other half
+  const line = Math.min(M.bars, 4), rest = Array.from({ length: line - Math.ceil(line / 2) }, (_, b) => (Math.ceil(line / 2) + b) * M.bar), filled = [...play].filter(([id, w]) => M.tracks.get(id).part !== 'fx' && !w.includes('tease')).flatMap(([id]) => M.tracks.get(id).notes);
+  if (kind === 'intro' && !rest.every(t => filled.some(m => m.t < t + M.bar - 0.1 && m.t + Math.max(m.l, 0.2) > t + 0.1))) for (const [id, w] of play) if (w.includes('tease')) play.set(id, w.map(k => k === 'tease' ? 'sparse' : k));
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
 const WRITTEN = { verse: 0.86, pre: 0.84 }, LEVELS = { intro: 1.2, verse: 0.86, pre: 0.8, break: 0.86, outro: 0.86 };

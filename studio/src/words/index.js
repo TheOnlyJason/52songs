@@ -26,7 +26,7 @@ export class Words {
   /** the line that holds the title, or null */
   get title() { return this.lines().find(l => l.title) || null; }
   /** what a change would do to the words that are sung (settle.js). A mistake here must not cost anybody the change itself */
-  outlive(before, after, stripped = false) { try { return outlive(before, after, { stripped }); } catch (e) { console.error(e); return null; } }
+  outlive(before, after, o) { try { return outlive(before, after, o); } catch (e) { console.error(e); return null; } }
   /** the lines of section i that have no tune at the moment */
   waiting(i) { return waitingIn(this.app.project, i); }
   /** the word under a note of the open loop is changed in place, the note stays */
