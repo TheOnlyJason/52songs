@@ -186,20 +186,6 @@ loses or changes work; doctor, chat
 
 **Repair.** One question in app.js: engaged = a dialog[open] or #singing is there, or the phase of record.rec or record.hands is not idle. The four places neither play nor set the repeat while it is true. Tried in a copy: the takes ran on and the jam stayed silent.
 
-### sound-2: "Keep it" writes the movement of a fader or knob into the wrong bars while the clip plays, or while only the open loop plays.
-
-loses or changes work; mixer
-
-**The person.** Listens to the clip, or to the open loop alone (Loop), rides a fader in the Mixer and presses "Keep it". The ride lands in the first bars of the song. The lead vocal there gets quieter, and the hook that was heard gets nothing.
-
-**Shown by.** slot.sh node sound/c03.cjs clip lead (or: loop lead)
-
-**Seen.** Clip: playhead at bar 110.2, message "Volume was moved Keep it, bars 1 to 12", curve "bar 1.7: 100 % ... bar 6.4: 19 % ... bar 12.9: 100 %". Loop: the open block stands at bar 35.75, message "Keep it, bars 1 to 2". With the song playing normally it is right ("bars 35 to 40").
-
-**Cause.** mixer/moving.js:28, 60, 64 and 68 use player.position. That counts from the start of the clip or of the loop. The place in the song is app.spot.
-
-**Repair.** Use app.spot ?? app.player.position in these four places. Tried in a copy: "bars 108 to 125" and "bars 35 to 37".
-
 ### sound-4: When something arrives in the song by itself (Claude's answer, a loop that has been fitted), Five tunes and My tune in 16 styles lose the player. Keep then fails, or throws away what arrived.
 
 **Settled for Five tunes; open for My tune in 16 styles (feed).**

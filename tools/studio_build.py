@@ -101,7 +101,6 @@ def together(played):
     order = []; sources = {k: v["src"] for k, v in library["samples"].items() if v.get("src")}
     for s in library["sounds"]: order += [sources[l["y"][1:]] for l in s["voice"]["layers"] if l["y"][1:] in sources and sources[l["y"][1:]] not in order]
     packs("sounds/instruments/small-%d.mp3", [f for f in order if size(f) < 150e3])
-    for f in sorted(glob.glob(here("firsts/*-1.txt"))): style = os.path.relpath(f, DIST)[:-6]; pack(f"{style}-more.txt", [f"{style}-{n}.txt" for n in (1, 2) if os.path.exists(here(f"{style}-{n}.txt"))])
     if max(end for _, _, end in at.values()) > 2e6: sys.exit("a pack is too large to wait for")
     s = open(here("packs.js")).read(); open(here("packs.js"), "w").write(s.replace("PACKED = {}", "PACKED = {\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(at.items())) + "\n}"))
     names = [*re.findall(r"'(\w+)'", re.search(r"^const FIRST = .*$", open(here("tools.js")).read(), re.M)[0]), "loop"]; sheets = [here(f"{n}/style.css") for n in names if os.path.exists(here(f"{n}/style.css"))]
@@ -122,9 +121,9 @@ def imports(path, seen):
 
 def ahead():
     """browsers find modules one behind the other: index.html names them all, the tools' own for later (tools.js)"""
-    page = os.path.join(DIST, "index.html"); link = lambda f: f'<link rel="modulepreload" href="./{os.path.relpath(f, DIST)}">'; now = imports(os.path.join(DIST, "main.js"), {}); later = {}
+    page = os.path.join(DIST, "index.html"); link = lambda f, low='': f'<link rel="modulepreload"{low} href="./{os.path.relpath(f, DIST)}">'; now = imports(os.path.join(DIST, "main.js"), {}); later = {}
     for f in [*sorted(glob.glob(os.path.join(DIST, "*/index.js"))), os.path.join(DIST, "sounds/panel.js"), os.path.join(DIST, "find.js")]: imports(f, later)
-    s = open(page).read(); head = "\n".join([*map(link, now), '<link rel="preload" as="fetch" crossorigin href="./songs/index.json">', f'<template id="later">{"".join(link(f) for f in later if f not in now)}<link rel="preload" as="fetch" crossorigin href="./sounds/library.json"></template>'])
+    s = open(page).read(); head = "\n".join([*map(link, now), '<link rel="preload" as="fetch" crossorigin href="./songs/index.json">', f'<template id="later">{"".join(link(f, ' fetchpriority="low"') for f in later if f not in now)}<link rel="preload" as="fetch" crossorigin href="./sounds/library.json"></template>'])
     sheet = '<link rel="stylesheet" href="./style.css">'
     if "</head>" not in s or sheet not in s: sys.exit("index.html has no </head>, or does not name style.css")
     s = s.replace(sheet, "<style>\n" + open(os.path.join(DIST, "style.css")).read() + "</style>", 1)   # the first thing to be seen waits for nothing
