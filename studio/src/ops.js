@@ -311,7 +311,7 @@ export const OPS = {
     const spans = places(p, bars(o) ?? say('Which bars? Give "bars"')).sort((a, b) => b.from - a.from); let q = p; if (spans.reduce((s, x) => s + x.to - x.from, 0) > M.lengthOf(p) - p.bar) say('Nothing would be left');
     for (const { from, to } of spans) { const len = round(to - from), left = q.sections.flatMap(s => { const e = s.t + s.len, l = round(s.len - Math.max(Math.min(e, to) - Math.max(s.t, from), 0)); return l > EPS ? [{ ...s, len: l, t: s.t >= to - EPS ? round(s.t - len) : Math.min(s.t, from) }] : []; }); q = { ...M.heal(M.removeTime(q, from, len)), sections: left.length ? left : q.sections.slice(0, 1) }; }
     const at = Math.max(spans.at(-1).from - 2 * p.bar, 0); const gone = b => spans.some(s => (b - 0.5) * p.bar > s.from && (b - 0.5) * p.bar < s.to), to = b => gone(b) ? null : b - Array.from({ length: b }, (_, k) => gone(k + 1)).filter(Boolean).length;
-    return { p: carried(p, q, to), text: `${where(p, [...spans].reverse())} taken out (counted as before)`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
+    return { p: carried(p, q, to), text: `${where(p, [...spans].reverse())} taken out (counted before this cut)`.replace(/^b/, 'B'), spans: [{ from: at, to: at + 4 * p.bar }], moved: true };
   },
 };
 
@@ -393,7 +393,7 @@ export function apply(project, list, { most = 60 } = {}) {
   const all = Array.isArray(list) ? list : [list]; all.slice(0, most).forEach((o, k) => {
     const name = o && typeof o === 'object' ? String(o.op ?? '') : '';
     try {
-      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const q = meantAs(o); fieldsFit(name, q); const r = OPS[name](p, q); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: moved ? r.text.replace('(counted as before)', '(counted after the cut before)') : r.text, ...(r.more ? { more: r.more } : {}), ...(r.plain ? { plain: r.plain } : {}) }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
+      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const q = meantAs(o); fieldsFit(name, q); const r = OPS[name](p, q); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: r.text, ...(r.more ? { more: r.more } : {}), ...(r.plain ? { plain: r.plain } : {}) }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
     } catch (e) { failed.push({ n: k + 1, op: name, why: e.message }); }
   }); if (all.length > most) failed.push({ n: most + 1, op: 'the rest', why: `${all.length - most} operations more than fit into one list of ${most}: send them, from number ${most + 1} on, in another change` });
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
