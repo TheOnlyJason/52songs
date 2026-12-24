@@ -107,7 +107,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 
 ## 3. The song format: what is new
 
-`studio/README.md` has the format. All of this is optional, so old songs stay as they are; `checked()` in `model.js` knows it (a field that is missing there is refused when a song is loaded).
+`studio/README.md` has the format. All of this is optional, so old songs stay as they are; `checked()` in `model.js` knows it and refuses a song in which a field it knows has a wrong value; one it does not know is kept, through saving, too. A new field of a single NOTE also has to go into `pack()` and `unpack()`, or saving loses it without a word.
 
 ```
 track.kind    'notes' | 'drums' | 'audio'
