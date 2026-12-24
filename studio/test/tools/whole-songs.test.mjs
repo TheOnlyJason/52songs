@@ -7,6 +7,7 @@ import { plan } from '../../src/arrange/forms.js';
 import { SEEDS } from '../../src/rack/seeds.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { untouched } from '../../src/rack/print.js';
+import { parseKey } from '../../src/theory.js';
 import { sounding } from '../../src/score.js';
 
 const EPS = 1e-3;
@@ -22,6 +23,8 @@ test('every style: the second verse goes on, no hook is a copy, no bridge is pla
     hooks.slice(1).forEach((h, i) => { if (h.length >= 8) assert.notDeepEqual(h, hooks[i].slice(0, h.length), `${name}: hook ${i + 2} is hook ${i + 1}`); });
     for (const kind of ['bridge', 'break']) for (const b of of(kind)) if (b.length >= 8) assert.notDeepEqual(b.slice(0, b.length / 2), b.slice(b.length / 2), `${name}: ${kind}`);
     const out = q.sections.at(-1); if (pl.sections.at(-1).kind === 'outro' && out.len >= 4 * q.bar) for (const t of q.tracks.filter(k => k.kind === 'drums')) assert.equal(sounding(q, t.id, q.length - 2 * q.bar + 0.01, q.length).filter(m => m.t > q.length - 2 * q.bar + 0.01).length, 0, `${name}: the beat stops for the last chord`);
+    const low = q.tracks.find(t => t.role === 'bass'), bass = low && sounding(q, low.id, q.length - 2 * q.bar, q.length); if (bass?.length && pl.sections.at(-1).kind === 'outro') assert.equal(((Math.round(bass.at(-1).n) - parseKey(q.key).tonic - (pl.sections.at(-1).lift || 0)) % 12 + 12) % 12, 0, `${name}: the song ends at home`);
+    const longest = Math.max(...pl.sections.filter(s => s.kind === 'hook').map(s => s.bars)); if (pl.event === 'again') assert.ok(pl.sections.find((s, i) => pl.sections[i + 1]?.name === 'False ending').bars >= longest, `${name}: the last hook is no shorter than the others`);
   }
 });
 test('a tune that somebody changed is played as it is in every hook', () => {

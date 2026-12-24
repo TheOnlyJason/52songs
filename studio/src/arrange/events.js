@@ -68,10 +68,10 @@ export function happen(M, sections, id) {
     case 'half': return at(i, add(s, ids('drums'), 'halfway', true));
     default:
   }
-  const { ending: _, ...before } = s, short = { bars: half, ...(half < M.bars ? { at: M.bars - half } : {}) };
+  const longest = Math.max(M.bars, ...sections.slice(0, i).filter(k => k.kind === 'hook').map(k => k.bars)), { ending: _, ...before } = s, short = { bars: half, ...(half < M.bars ? { at: M.bars - half } : {}) };
   if (id === 'tag') return [...sections.slice(0, i), { ...before, end: [] }, { ...s, ...short, name: 'Last line', end: s.end }, ...sections.slice(i + 1)];
   const stop = { name: 'False ending', kind: 'outro', bars: 2, play: s.play, end: ['ring'], rings: 'first', level: 1, ...(s.loops ? { loops: s.loops } : {}) };
-  return [...sections.slice(0, i), { ...before, end: [], ...(s.bars >= 2 * M.bars ? { bars: s.bars - M.bars } : {}) }, stop, { ...add(s, rest, 'enter'), ...short, name: 'Once more' }, ...sections.slice(i + 1)];
+  return [...sections.slice(0, i), { ...before, end: [], ...(s.bars - M.bars >= longest ? { bars: s.bars - M.bars } : {}) }, stop, { ...add(s, rest, 'enter'), ...short, name: 'Once more' }, ...sections.slice(i + 1)];
 }
 // five rounds of the same tune are too many, and a round without it is a hole: the middle hook goes round once, and the first one, too, if that is not enough
 export function breathe(M, sections) {

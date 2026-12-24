@@ -103,12 +103,16 @@ export function sungAs(p, take) { if (!read(p, take).own.some(isVoice)) return n
 export function plan(p, { take, form, seconds, extras = true, event, voice } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : ordered(formOf(form || suits(p, M)), M), long = p.bar * 60 / p.bpm, climb = f.parts.some(k => k.kind === 'pre') || f.id === 'clip' ? null : spares(p, 'pre', 1), climbs = climb ? readWith(p, [M.from, M.to], 'pre', climb).bars : 0, builds = climbs ? f.parts.filter((k, i) => k.kind === 'hook' && f.parts[i - 1]?.kind === 'verse').length : 0, list = withBuilds(fit(f, Math.max((seconds || f.seconds) - builds * climbs * long, 20), M, p), climbs);
   const guess = sungAs(p, [M.from, M.to]);
+  // a length that was asked for and the shape of a guide song stay as they are
+  const free = !seconds && f.id !== 'guide';
   // eight bars of a rap over and over are heard as waiting for the hook
-  for (const s of list) if (s.kind === 'verse' && !s.home && !s.carries && !seconds && spares(p, 'verse', 1) && s.bars > 16 && M.bars === 8) s.bars = 16;
+  for (const s of list) if (s.kind === 'verse' && !s.home && !s.carries && free && spares(p, 'verse', 1) && s.bars > 16 && M.bars === 8) s.bars = 16;
+  // four bars of a tune are heard twice in eight; twice as often before anything else happens is where readers stopped
+  const hooks = list.filter(s => s.kind === 'hook'); if (free && hooks.length > 1 && roundOf(M) <= 4) for (const s of hooks.slice(0, -1)) if (s.bars > 8 && (list.reduce((n, k) => n + k.bars, 0) + 8 - s.bars) * long >= f.seconds * 0.88) s.bars = 8;
   // two bars are a stop, no goodbye
-  const out = list.at(-1); if (!seconds && out.kind === 'outro' && out.bars < 4 && 4 * long <= 14 && M.bars >= 4 && list.length > 4) out.bars = 4;
+  const out = list.at(-1); if (free && out.kind === 'outro' && out.bars < 4 && 4 * long <= 14 && M.bars >= 4 && list.length > 4) out.bars = 4;
   // one round is over before one knows that it is the last
-  const crown = list.findLast(s => s.kind === 'hook'); if (!seconds && f.id !== 'clip' && list.filter(s => s.kind === 'hook').length > 1 && M.bars >= 8 && crown.bars === M.bars && (list.reduce((n, s) => n + s.bars, 0) + M.bars) * long <= 215) crown.bars *= 2;
+  const crown = list.findLast(s => s.kind === 'hook'); if (free && f.id !== 'clip' && list.filter(s => s.kind === 'hook').length > 1 && M.bars >= 8 && crown.bars === M.bars && (list.reduce((n, s) => n + s.bars, 0) + M.bars) * long <= 215) crown.bars *= 2;
   const home = ['verse', 'break'].find(k => list.some(s => s.kind === k)), as = guess && ((voice || guess) === 'verse' && home ? 'verse' : 'hook'); list.forEach((s, i) => { if (as) s.voice = as; if (as === 'verse' && s.kind === home) s.carries = true; settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); straight(list); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, ...(as ? { voice: as } : {}), sections: happen(M, breathe(M, sections), what) };
 }
 // The guide's energy is measured, ours is reckoned from notes: only where it is clearly low or high says something about who plays. A verse at half the hook's level is a usual verse.
@@ -139,6 +143,8 @@ const nthOf = (s, list) => list.filter(k => k.kind === s.kind).indexOf(s), loops
 // a verse of two rounds goes on in its second one instead of coming round again
 const goesOn = (p, s, list, base) => { if (s.kind !== 'verse' || nthOf(s, list) || s.same || s.home || s.carries) return null; const one = spares(p, 'verse', 1), two = spares(p, 'verse', 2); return one && two && Object.keys(two).some(t => two[t] !== one[t]) && s.bars >= 2 * readWith(p, [base.from, base.to], 'verse', two).bars ? two : null; };
 const endingOf = (p, s, list) => { const hooks = list.filter(k => k.kind === 'hook'); return !s.same && hooks.length > 1 && hooks.at(-1) === s ? endings(p) : null; };
+// after how many bars the tune begins again
+const roundOf = M => { const l = M.of('melody').flatMap(T => T.notes).filter(m => m.t >= 0), of = b => l.filter(m => Math.floor(m.t / M.bar + 0.005) === b).map(m => `${Math.round((m.t - b * M.bar) * 8)} ${m.n}`).join(), bars = Array.from({ length: M.bars }, (_, b) => of(b)); return l.length && [2, 4].find(n => n < M.bars && bars.every((b, i) => b === bars[i % n])) || M.bars; };
 // a build that was written stops where it stops, and what was sung over a verse stays with that verse
 function settled(p, base, s, list, i) {
   if (s.kind !== 'hook') { const sung = sungAt(p, s.kind, [base.from, base.to])[list.slice(0, i).filter(k => k.kind === s.kind).length]; if (sung) { s.home = sung; s.bars = Math.round((sung[1] - sung[0]) / p.bar); return; } }
