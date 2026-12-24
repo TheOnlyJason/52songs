@@ -83,7 +83,7 @@ export class App {
   tidy() {
     const x = this.index, s = this.state; s.sel = new Set([...s.sel].filter(id => x.clips.has(id)));
     if (s.clip && !x.clips.has(s.clip)) s.clip = (x.uses.get(s.pattern) || [])[0]?.id ?? null; const c = x.clips.get(s.clip); if (c) s.pattern = c.p; else if (!x.pats.has(s.pattern)) s.pattern = null;
-    const q = x.pats.get(s.pattern), own = new Set(q ? q.notes.map(n => n.i) : []); s.notes = new Set([...s.notes].filter(i => own.has(i)));
+    const q = x.pats.get(s.pattern), own = new Set(q ? q.notes.map(n => n.i) : []); if ([...s.notes].some(i => !own.has(i))) s.notes = new Set([...s.notes].filter(i => own.has(i)));   // the same set as long as it can be: the notes know by it whether somebody chose them
     if (s.mode === 'loop' && !s.pattern) { s.mode = 'song'; this.player.setPattern(null, s.clip); } else { this.player.pattern = s.mode === 'loop' ? s.pattern : null; this.player.clip = s.clip; }   // the loop that was playing alone is not in this version: back to the song
   }
   extra(menu, ...about) { const l = this.adds[menu].flatMap(fn => fn(...about) || []).filter(Boolean); return l.length ? ['-', ...l] : []; }

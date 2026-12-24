@@ -118,6 +118,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `player.js` | live playback: sends what comes next a little ahead, edits are heard from the next moment on |
 | `render.js`, `mp3-worker.js`, `clock-worklet.js`, `tape-worklet.js` | the song as a file, see below |
 | `app.js` | shared state: song, selection, grid, mode; tells everyone what changed |
+| `there.js` | the rack, the notes and the words open at the playhead when nothing is selected and it has moved since |
 | `actions.js` | every command, one function each; buttons, menus, keys and canvases go through these |
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
@@ -184,7 +185,7 @@ to come does not count. It comes up again on `click`, never on `pointerup`: the 
 (`stand()` in `ui.js`). `test/tools/thumb.cjs` measures all of it. `test/page.cjs` opens the sheet, or raises the tool, for `page.tap`, `click` and `fill`, not for locators.
 
 **The bar of a change** lies over the lower edge and moves nothing (`test/tools/stays.cjs`). What scrolls gets room at its end while it is there (`--lap` in `style.css`): a new panel whose lower end cannot
-be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`keys.js`) does not list changes nothing; F5 to F9, Ctrl S and Ctrl R also work while a field is written in.
+be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`keys.js`) does not list changes nothing; F5 to F9, Ctrl S and Ctrl R also work while a field is written in. With FL's keys on (`app.flKeys.fl`) Alt pulls off the grid and the right button deletes in the song and the notes; Ctrl and right click opens the menu. `OTHER` in `keys.js` says what still differs. **Doubling and pasting** never lose a note: the loop grows (`doubleNotes`, `roomFor` in `model.js`). What was only drawn counts as not chosen (`drawn` in `roll.js`): then the whole loop is meant. Tests: `double.test.mjs`, `fl-hands.cjs`.
 
 **A large screen.** The page is enlarged with CSS `zoom` on `<html>` (`grown()` in `index.html`, before the first picture; `large.js` follows the window). Then the browser tells the pointer, `getBoundingClientRect` and
 `innerWidth` in pixels of the window, styles and `offsetWidth` in those of the page: `large.js` turns the first kind into the second for everybody, so code goes on counting as before. Three rules: styles write

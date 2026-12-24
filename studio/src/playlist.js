@@ -225,6 +225,7 @@ export class Playlist extends View {
   dbl(h, p) { if (!h) return; if (h.kind === 'clip') this.app.do.blocks.open(this.was && Date.now() - this.was.at < 600 ? this.was.id : h.id); else if (h.kind === 'lane') this.menu(h, p); else if (h.kind === 'ruler') this.app.do.song.to(this.aim(p), true); }
   menu(h, p) {
     const { app } = this, act = app.do, x = app.index, pr = app.project, at = [p.ev.clientX, p.ev.clientY]; if (!h) return;
+    if (h.kind === 'clip' && app.flKeys?.fl && !p.ctrl && !p.touch && !app.readOnly) { app.select([h.id], h.id); return act.blocks.remove(); }
     if (h.kind === 'clip') { if (!app.state.sel.has(h.id)) app.select([h.id], h.id); else if (app.state.clip !== h.id) app.select(app.state.sel, h.id); return app.menu(app.blockMenu(p.touch), ...at); }
     if (h.kind === 'section') app.pointed?.(h.i); if (h.kind === 'section') return app.menu(this.sectionMenu(h.i), ...at);
     const t = Math.min(Math.max(snapDown(p.beat, pr.bar), 0), app.length);
