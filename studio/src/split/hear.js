@@ -2,6 +2,7 @@ import { blobs } from '../blobs.js';
 import { index, setSong } from '../model.js';
 import { noted, skipFor } from './place.js';
 import { fit, onGrid, toNotes } from './to-notes.js';
+import { bring } from '../arrive.js';
 
 const KINDS = {
   tune: { name: 'Melody notes', none: 'No clear melody was heard in this recording', sounds: ['lead-voice'] },
@@ -23,7 +24,7 @@ export function hearing(app) {
   async function hear(bytes, kind, title, where, block = null) {
     if (app.readOnly) return app.edit('', p => p); if (busy) return app.say('Still listening to the last one'); busy = true; const week = app.state.week; app.say('Listening for notes…', null, 60000);
     try {
-      const { MOST, decode } = await import('./run.js'), { left, right, cut, skip } = await decode(bytes.slice(0), block ? skipFor(app.project, block, MOST) : 0); await app.sounds.ready; const r = await toNotes({ left, right }, { kind });
+      const { MOST, decode } = await bring('split/run.js'), { left, right, cut, skip } = await decode(bytes.slice(0), block ? skipFor(app.project, block, MOST) : 0); await app.sounds.ready; const r = await toNotes({ left, right }, { kind });
       if (app.state.week !== week) return app.say('Another song is open now, so no notes were added', null, 9000); const spot = where(app.project), words = KINDS[r.kind]; if (!spot) return app.say('The recording is not in the song any more, so no notes were added', null, 9000);
       const bpm = spot.bpm || app.project.bpm, placed = inTime(r, { at: spot.at + skip * bpm / 60, bpm }); let clip = null, n = 0;
       if (r.notes.length || r.hits.length) app.edit(`notes from ${title}`, p => { const [q, c, k] = noted(spot.bpm ? setSong(p, { bpm }) : p, { ...placed, name: `${words.name}: ${title.replace(/^(Bass|Vocals|Drums): /, '')}`.slice(0, 80), from: spot.from, to: spot.to, sound: instrument(r.kind) }); clip = c; n = k; return k ? q : p; });

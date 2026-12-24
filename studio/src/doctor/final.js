@@ -1,5 +1,6 @@
 import { STOPS } from '../engine.js';
 import { finished, markOf, remains } from './mark.js';
+import { bring } from '../arrive.js';
 
 const one = x => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}`, plus = x => `${x > 0.049 ? '+' : ''}${one(x)}`, place = hz => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`, apart = ({ was, now }) => Math.round((now.loud - was.loud) * 10) / 10;
 const louder = m => { const d = apart(m); return Math.abs(d) < 0.3 ? 'as loud as before' : `${one(Math.abs(d))} dB ${d > 0 ? 'louder' : 'softer'}`; };
@@ -24,11 +25,11 @@ export class Final {
   async run(like) {
     const { app, doctor: d } = this, p = app.project; if (app.readOnly) return app.say('This is the original. Switch to My version to change it.'); d.together(); const old = d.state, halt = d.halt = new AbortController(), mine = () => d.halt === halt; d.state = 'final'; d.text = 'Listening to all sections'; d.at = 0; d.resume = old; this.trouble = null; d.draw(true);
     try {
-      const [{ finish }, { stretches }] = await Promise.all([import('./finishing.js'), import('./stretch.js')]); if (!mine()) return; const r = await finish(p, { guide: like ? this.guide : null, signal: halt.signal, on: at => { if (mine()) d.busy(at < 0.5 ? 'Listening to all sections' : 'Listening once more, with the finished sound', at); } }); if (!mine()) return;
+      const [{ finish }, { stretches }] = await Promise.all([bring('doctor/finishing.js'), bring('doctor/stretch.js')]); if (!mine()) return; const r = await finish(p, { guide: like ? this.guide : null, signal: halt.signal, on: at => { if (mine()) d.busy(at < 0.5 ? 'Listening to all sections' : 'Listening once more, with the finished sound', at); } }); if (!mine()) return;
       d.halt = null; d.state = old; if (app.project !== p) { d.draw(); return app.say('The song has changed meanwhile. Press it again.'); } const text = deeds(r.mark), take = d.propose(like ? `Balanced like ${this.guide.name}` : 'Finished sound', r.project, text); if (!take) { d.draw(true); return app.say('The song already sounds like this.'); } this.equal = true; this.level(); d.draw(true); d.loop(stretches(app.project)[0]); d.announce(`The finished sound is in the song. ${text}`);
     } catch (e) { if (!mine()) return; d.halt = null; d.state = old; if (e.name !== 'AbortError') { this.trouble = d.excuse(e, 'That did not work. Try it again; if that does not help, load the page again.'); } d.draw(true); }
   }
-  off() { const { app, doctor: d } = this, m = this.mark; if (!m) return; import('./mark.js').then(({ unfinished }) => { if (app.project.brain?.finish !== m) return; d.propose('Finished sound taken off', unfinished(app.project), 'The whole mix is as it was before.'); d.draw(); }); }
+  off() { const { app, doctor: d } = this, m = this.mark; if (!m) return; bring('doctor/mark.js').then(({ unfinished }) => { if (app.project.brain?.finish !== m) return; d.propose('Finished sound taken off', unfinished(app.project), 'The whole mix is as it was before.'); d.draw(); }); }
   card({ el, button }) {
     const { app, doctor: d, guide, mark: m } = this, c = el('section', 'whole-mix', el('h4', '', m && (this.comparing || finished(app.project)) ? m.like ? `Balanced like ${m.like}` : 'Finished sound' : m ? 'Finished sound, changed since' : 'Finish the sound')); if (!STOPS) return null; const still = d.state !== 'new' && d.state !== 'done' || app.readOnly, go = (label, run, k, cls) => { const b = button(label, run, cls); b.dataset.k = k; b.disabled = still; return b; };
     if (!m) c.append(el('p', 'why', 'One press makes the whole mix louder where there is room, clearer and more even, measured against the average of many records. One press takes it back.')); else {

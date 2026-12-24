@@ -2,6 +2,7 @@ import { STOPS } from '../engine.js';
 import { gather } from './gather.js';
 import { joined, lean, withKick } from './pieces.js';
 import { scope, stand } from './scope.js';
+import { bring } from '../arrive.js';
 
 const marks = new WeakMap(), ready = new Map(); let count = 0, worker = null, asked = 0; const open = new Map(), markOf = p => { if (!marks.has(p)) marks.set(p, ++count); return marks.get(p); };
 /** One ear for all: it remembers the song before, which the next idea is compared with, too. */
@@ -28,7 +29,7 @@ async function known(render, p, list, signal, keep = false) {
   }
   return names;
 }
-const engine = async render => { if (!STOPS && !render) throw new DOMException('this browser cannot listen in the background', 'NotSupportedError'); return render || (await import('../render.js')).renderParts; };
+const engine = async render => { if (!STOPS && !render) throw new DOMException('this browser cannot listen in the background', 'NotSupportedError'); return render || (await bring('render.js', { quiet: true })).renderParts; };
 
 /** While the person writes or Claude thinks: hears the song as it is, so that only what is new has to be heard afterwards. about: {from, to} in beats, the bars the wish is about. */
 export async function prime(project, { about, signal, render } = {}) { const l = stand(project, about); if (l.length) await known(await engine(render), project, l, signal, true); }
