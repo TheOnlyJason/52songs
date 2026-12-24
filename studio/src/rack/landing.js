@@ -6,7 +6,8 @@ import { placed } from '../sounds/try.js';
 import { CARRIED, carried, carries } from '../sounds/hand.js';
 import { dropped } from '../sounds/folder/source.js';
 
-const isMidi = f => /\.midi?$/i.test(f.name), EDGE = 0.24;
+// what is a whole song or a tune is no sound for a row, wherever it is let go
+const isSong = f => /\.(midi?|flp|fsc|zip|json)$/i.test(f.name), EDGE = 0.24;
 
 /** files of the computer and sounds of the Sound Finder, let go over the rows */
 export function landing(rack) {
@@ -34,8 +35,8 @@ export function landing(rack) {
 
   async function bySound(sound, o) { const { week } = app.state, own = await app.sounds.ownOf(sound); if (own && app.state.week === week) put([own], o); }
   async function byFiles(files, o) {
-    const { week } = app.state, to = o.r && app.index.tracks.get(o.r.track); if (to?.kind === 'audio') return app.takeFiles(files, { track: to.id }); const away = files.filter(isMidi), sounds = [], wrong = [];
-    for (const f of files.filter(f => !isMidi(f))) { say(`Reading "${f.name.normalize('NFC')}"`, null, 0); const { added, failed } = await app.sounds.add([f]); if (added[0] && !(added[0].kind === 'loop' && !o.r && !o.track)) sounds.push(added[0]); else if (!o.r && !o.track && (added[0] || /longer/.test(failed[0]?.why))) away.push(f); else if (failed[0]) wrong.push(`${f.name.normalize('NFC')} was not added: ${failed[0].why}${/longer/.test(failed[0].why) ? '. Drop it on the timeline' : ''}`); }
+    const { week } = app.state, to = o.r && app.index.tracks.get(o.r.track); if (to?.kind === 'audio') return app.takeFiles(files, { track: to.id }); const away = files.filter(isSong), sounds = [], wrong = [];
+    for (const f of files.filter(f => !isSong(f))) { say(`Reading "${f.name.normalize('NFC')}"`, null, 0); const { added, failed } = await app.sounds.add([f]); if (added[0] && !(added[0].kind === 'loop' && !o.r && !o.track)) sounds.push(added[0]); else if (!o.r && !o.track && (added[0] || /longer/.test(failed[0]?.why))) away.push(f); else if (failed[0]) wrong.push(`${f.name.normalize('NFC')} was not added: ${failed[0].why}${/longer/.test(failed[0].why) ? '. Drop it on the timeline' : ''}`); }
     app.sounds.fresh?.(); if (app.state.week !== week) return say('Another song is open now: the files were not added'); if (sounds.length) put(sounds, o, wrong); else if (wrong.length) say(wrong[0], null, 9000); if (away.length) await app.takeFiles(away);
   }
   /** the first one is for the row it was dropped on, the others come under it */
