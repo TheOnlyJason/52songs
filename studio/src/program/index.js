@@ -1,0 +1,41 @@
+import { dialog } from '../ui.js';
+import { entry, shape, template } from './menu.js';
+import { asked } from './checks.js';
+
+const FILES = /^(Open a project file|Add a sound file)$/;
+export class Program {
+  constructor(app) { Object.assign(this, { app, api: null, state: 'unavailable', own: false, last: '' }); this.ready = this.look(); }
+  async look() {
+    const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return;
+    import('./icon.js').then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
+  }
+  async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; }
+  get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
+  get where() { return { program: 'the installed program', app: 'the Claude app', browser: 'this browser' }[this.kind]; }
+  /** the entry for menus, or nothing where it cannot be installed. Straight from the click: Claude refuses it otherwise */
+  get item() {
+    const i = this.api?.install; if (this.state === 'available') return { label: 'Install as a program', run: () => this.after(i.request()) }; return this.state === 'installed' && !this.own && i.open ? { label: 'Open the installed program', run: () => this.after(i.open(), true) } : null;
+  }
+  async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. Then it is among your programs, in a window of its own.', null, 9000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
+  works() { return import('./works.js').then(m => m.works(this.app, this.where), () => this.app.say('This could not be loaded. Is the connection working?')); }
+
+  menus() {
+    const { app } = this, act = app.do.song; if (!app.project) return []; return [
+      ['File', [{ label: 'New song', run: () => app.songs.begin() }, { label: 'Choose a song', run: () => document.querySelector('#pick').click() }, '-', ...app.menus.export()]],
+      ['Song', [{ label: 'Undo', off: !app.model.canUndo, run: () => app.undo() }, { label: 'Redo', off: !app.model.canRedo, run: () => app.redo() }, '-', ...app.menus.more().filter(i => i?.label !== 'New song' && i?.label !== 'Redo' && i?.label !== 'Help')]],
+      ['Play', [{ label: 'Play or pause', run: () => act.play() }, { label: 'Back to the start', run: () => act.toStart() }, { label: 'Repeat the marked part', on: Boolean(app.state.looping), run: () => act.repeat() }]],
+      ['Help', [{ label: 'How the studio works', run: () => app.help() }, { label: 'What works here', run: () => this.works() }]]];
+  }
+  /** a pick may come when the menus have changed since: it is looked up in those of this moment */
+  pick([name, ...way]) {
+    if (document.querySelector('dialog[open]')) return;   // as with the keys: what lies behind an open window does not change unseen
+    const items = this.menus().find(m => m[0] === name)?.[1], i = items && entry(items, way); if (!i) return; const f = navigator.userActivation; if (FILES.test(i.label) && f && !f.isActive) return void dialog(i.label, '<p>Choose it here.</p>', [{ label: 'Choose a file', main: true, run: i.run }], { light: true }); i.run();   // the page may open a file window only after a press inside the page
+  }
+  bar() {
+    let t; try { t = this.menus().map(([label, items]) => ({ label, submenu: template(items, way => this.pick(way), [label]) })); } catch (e) { return console.error(`menu: ${e.stack || e}`); } if (!t.length) return; t.splice(1, 0, { role: 'editMenu' }); const now = shape(t); if (now === this.last) return; this.last = now; this.api.Menu.setApplicationMenu(t).catch(e => { this.last = ''; console.warn(`menu: ${e.message}`); });
+  }
+}
+export function install(app) {
+  const program = app.program = new Program(app); app.adds.more.push(() => program.item ? [program.item] : []); app.adds.find.push(() => [{ id: 'works', label: 'What works here', words: 'test check microphone midi latency delay storage video system browser support problem', run: () => program.works() }]);
+  if (asked()) app.tools.then(() => program.works());
+}

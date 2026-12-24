@@ -14,6 +14,11 @@ export function awake(p, from, to, track) {
   const x = index(p), on = (id, c) => (x.lanes.get(id) || []).some(o => !o.mute && o.t < c.t + c.len - 1e-3 && o.t + o.len > c.t + 1e-3), inside = c => c.t < to - 1e-3 && c.t + c.len > from + 1e-3; if (!p.clips.some(c => inside(c) && !c.mute && x.tracks.get(x.pats.get(c.p).track).kind === 'audio')) return p;
   return { ...p, clips: p.clips.map(c => { const { track: id } = x.pats.get(c.p); return c.mute && inside(c) && x.tracks.get(id).kind === 'notes' && (!track || track === id) && !on(id, c) ? { ...c, mute: false } : c; }) };
 }
+/** These recordings are about to go: where a voice had silenced the tune beneath it, the tune is heard again, unless another voice sings there. `which`: ids of blocks */
+export function heardAgain(p, which) {
+  const x = index(p), gone = new Set(which), voice = c => { const q = x.pats.get(c.p), t = x.tracks.get(q.track); return t.kind === 'audio' && t.role === 'vocal' && !c.mute && !t.voices.some(v => v.layers.some(l => p.samples[l.y?.slice(1)]?.of?.loop)); }, over = (c, o) => o.t < c.t + c.len - 1e-3 && o.t + o.len > c.t + 1e-3;
+  return p.clips.filter(c => gone.has(c.id) && voice(c) && !p.clips.some(o => !gone.has(o.id) && voice(o) && over(c, o))).reduce((q, c) => { const who = voiceOf(awake(p, c.t, c.t + c.len), c.t, c.t + c.len); return who ? awake(q, c.t, c.t + c.len, who) : q; }, p);
+}
 /** a tune, whoever plays it: one note at a time, higher than the rest */
 function tuneIn(p, list) {
   const parts = new Map(facts(p).tracks.map(t => [t.id, t.part])), named = ['vocal', 'lead'].map(k => list.find(t => parts.get(t.id) === k)).find(Boolean); if (named) return named;

@@ -118,6 +118,10 @@ export function pitch(s) { const m = PITCH.exec(s.trim()); if (!m) return null; 
 const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const OTHER = { hh: 'closedhat', hihat: 'closedhat', hat: 'closedhat', ch: 'closedhat', oh: 'openhat', openhihat: 'openhat', closedhihat: 'closedhat', bd: 'kick', bassdrum: 'kick', kickdrum: 'kick', sd: 'snare', snaredrum: 'snare' };
 /** the drum row that is meant: its name, however it is written, or what it is usually called */
+/** a row by its name, another usual name for it, or a whole word of it: "all" is not in "Falling noise". For names that may just as well mean something else */
+export function rowSaid(track, name) {
+  const w = plain(name), all = track.rows.map(plain); if (all.includes(w) || all.includes(OTHER[w])) return rowNamed(track, name); const one = s => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(x => x.replace(/(?<=..)s$/, '')), asked = one(name), l = track.rows.flatMap((r, k) => { const have = one(r); return asked.length && asked.every(x => have.includes(x)) ? [k] : []; }); return l.length === 1 ? l[0] : -1;
+}
 export function rowNamed(track, name) {
   const all = track.rows.map(plain), w = plain(name), i = all.indexOf(w); if (i >= 0) return i; const o = all.indexOf(OTHER[w]); if (o >= 0) return o;
   const part = all.flatMap((r, k) => w && (r.includes(w) || (r.length > 2 && w.includes(r))) ? [k] : []); return part.length === 1 ? part[0] : -1;
@@ -192,6 +196,7 @@ const lined = new WeakMap();
 /**
  * The sung lines from beat `from` to beat `to`, in time: [{i, track, c: block, q: loop, k: round of the loop, from, to, text, words: [{text, from, to, syl: [indexes]}], syl: [{t, l, n, w, join, i, m, all, held}], notes}].
  * w has no hyphen; join: the word goes on in the next one; l lasts until the last note that holds the syllable ends; all: its notes as sounding() gives them, a chord counts once.
+ * title: the line that holds the title of the song (note field br 2), only where there is one.
  * notes: every place of the line where something begins, [{t, l, w, br, all}].
  * track: only this instrument. tune: this instrument's lines without words are there, too, and so are notes without a word (w: '').
  */
@@ -201,14 +206,14 @@ export function linesOf(p, from = 0, to = Infinity, { track, tune = false } = {}
 function all(p, only, tune) {
   const out = [], x = index(p); for (const T of p.tracks) {
     if (T.kind !== 'notes' || (only ? T.id !== only : T.mute) || !(x.lanes.get(T.id) || []).length || !(tune || p.patterns.some(q => q.track === T.id && q.notes.some(sung)))) continue; const rounds = new Map();
-    for (const h of sounding(p, T.id)) { const id = `${h.c.id} ${h.k}`; if (!rounds.has(id)) rounds.set(id, []); const r = rounds.get(id), e = r.at(-1); if (e && h.t - e.t < NEAR) { e.all.push(h); e.l = Math.max(e.l, h.m.l); if (h.m.w && !e.w) e.w = h.m.w; e.br ||= h.m.br; } else r.push({ t: h.t, l: h.m.l, w: h.m.w || '', br: h.m.br, all: [h] }); }
+    for (const h of sounding(p, T.id)) { const id = `${h.c.id} ${h.k}`; if (!rounds.has(id)) rounds.set(id, []); const r = rounds.get(id), e = r.at(-1); if (e && h.t - e.t < NEAR) { e.all.push(h); e.l = Math.max(e.l, h.m.l); if (h.m.w && !e.w) e.w = h.m.w; e.br = Math.max(e.br || 0, h.m.br || 0); } else r.push({ t: h.t, l: h.m.l, w: h.m.w || '', br: h.m.br, all: [h] }); }
     for (const row of rounds.values()) {
       const { c, q, k } = row[0].all[0], base = c.t - (c.off || 0) + k * q.len, cuts = starts(p, row.map(e => ({ ...e, t: e.t - base })), q.len); cuts.forEach((a, j) => {
         const notes = row.slice(a, cuts[j + 1]), any = notes.some(e => sung(e)); if (!any && !tune) return; const syl = []; let prev = null; for (const e of notes) {
           const near = prev && e.t <= prev.z + 0.3, held = prev?.w && (e.w === '~' || (!e.w && near)); if (held) { prev.l = round(e.t + e.l - prev.t); prev.z = e.t + e.l; prev.all.push(...e.all); prev.held.push(e.t); continue; } if (!sung(e) && !tune) { prev = null; continue; }
           const high = e.all.reduce((x, h) => h.n > x.n ? h : x); prev = { t: e.t, l: e.l, z: e.t + e.l, n: high.n, w: bare(e.w === '~' ? '' : e.w), join: /[^-]-$/.test(e.w), i: high.m.i, m: high.m, all: [...e.all], held: [] }; syl.push(prev);
         }
-        const words = []; syl.forEach((s, i) => { const w = words.at(-1); if (!s.w) return; if (w && syl[i - 1]?.join) { w.text += s.w; w.to = s.t + s.l; w.syl.push(i); } else words.push({ text: s.w, from: s.t, to: s.t + s.l, syl: [i] }); }); if (syl.length) out.push({ track: T.id, c, q, k, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), text: words.map(w => w.text).join(' '), words, syl, notes });
+        const words = []; syl.forEach((s, i) => { const w = words.at(-1); if (!s.w) return; if (w && syl[i - 1]?.join) { w.text += s.w; w.to = s.t + s.l; w.syl.push(i); } else words.push({ text: s.w, from: s.t, to: s.t + s.l, syl: [i] }); }); if (syl.length) out.push({ track: T.id, c, q, k, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), text: words.map(w => w.text).join(' '), ...(notes[0].br === 2 ? { title: true } : {}), words, syl, notes });
       });
     }
   }

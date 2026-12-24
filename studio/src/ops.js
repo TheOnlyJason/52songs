@@ -1,10 +1,11 @@
 // What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
 import * as M from './model.js';
-import { LOUD, counts, fromText, likeIn, lineText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { LOUD, counts, fromText, likeIn, lineText, rowNamed, rowSaid, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
 import { bent as bentBy, refit } from './bend.js';
 import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
+import { heardAgain } from './sing/lines.js';
 import { verse } from './words/fit.js';
 import { renameRow, renameTrack, rowSettings, setRow } from './rack/steps.js';
 import { rowOut } from './mixer/apart.js';
@@ -106,7 +107,7 @@ export function rework(p, id, patches, more = new Map(), wider = new Map(), anew
       out = M.setClips(M.setPattern(out, q.id, { len: round(q.len + d + e), notes: q.notes.map(m => d ? { ...m, t: round(m.t + d) } : m) }), cid, k => ({ ...k, t: round(k.t - d), len: round(k.len + d + e), ...(k.w === undefined ? {} : { w: Math.max(round(k.w - d), 0) }), ...(k.e ? { e: k.e.map(o => ({ ...o, t: round(o.t + d) })) } : {}) })); [c, q] = get();
     }
     const up = (c.tr || 0) + (track.tr || 0), words = new Map(), lines = new Map();
-    for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w || e.sp || e.br) words.set(i, { ...(e.w ? { w: e.w } : {}), ...(e.sp ? { sp: e.sp } : {}), ...(e.br ? { br: 1 } : {}) }); if (e.s) lines.set(i, e.s); }
+    for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w || e.sp || e.br) words.set(i, { ...(e.w ? { w: e.w } : {}), ...(e.sp ? { sp: e.sp } : {}), ...(e.br ? { br: e.br } : {}) }); if (e.s) lines.set(i, e.s); }
     [c, q] = get(); const by = new Map([...(patches.get(cid) || [])].map(([k, d]) => [at.get(k), d]));
     out = M.setNotes(out, q.id, q.notes.flatMap(m => {
       const d = by.get(m.i), w = words.get(m.i); if (d === null) return []; if (!d) return [w || lines.has(m.i) ? bentBy({ ...m, ...w }, lines.get(m.i) ?? m.s) : m]; const r = { ...m };
@@ -188,7 +189,7 @@ export function drumsNamed(p, names) {
   const list = (Array.isArray(names) ? names : String(names ?? '').split(/\s*,\s*(?![^()]*\))/)).map(String).filter(Boolean), kits = p.tracks.filter(t => t.kind === 'drums'), found = list.map(name => {
     const exact = /^#([^#]+)#(.+)$/.exec(name); if (exact) { const t = kits.find(k => k.id === exact[1]), row = t ? t.rows.indexOf(exact[2]) : -1; return row < 0 ? null : { t, row }; }
     const m = /^(.+?)\s*[:/>]\s*(.+)$/.exec(name); if (m) { if (ownDrum(p, name)) return null; let t; try { [t] = tracksNamed(p, m[1], true); } catch { return null; } if (t.kind !== 'drums') return null; const row = rowNamed(t, m[2]); return row < 0 ? say(`${t.name} has no "${m[2]}". It has ${listed(t.rows)}`) : { t, row }; }
-    if (p.tracks.some(t => t.id === name || low(t.name) === low(name) || (t.kind !== 'drums' && ` ${low(t.name)} `.includes(` ${low(name)} `)))) return null; const own = kits.map(t => ({ t, row: rowNamed(t, name) })).filter(r => r.row >= 0), main = own.filter(r => r.t.role !== 'fx'); if ((main.length ? main : own).length === 1) return (main.length ? main : own)[0]; const kit = kits.find(t => t.role !== 'fx'), many = kit && /s$/.test(low(name)) ? kit.rows.map((r, row) => ({ t: kit, row })).filter(({ row }) => ` ${low(kit.rows[row])} `.includes(` ${low(name).replace(/s$/, '')} `)) : []; return many.length ? many : null;   // "hats": the closed and the open one
+    if (/^(?:the )?(?:all|everything|everybody|all (?:tracks|instruments)|whole song|mix)$/.test(low(name)) || p.groups?.some(g => low(g.name) === low(name))) return null; if (p.tracks.some(t => t.id === name || t.role === low(name).replace(/s$/, '') || low(t.name) === low(name) || (t.kind !== 'drums' && ` ${low(t.name)} `.includes(` ${low(name)} `)))) return null; const own = kits.map(t => ({ t, row: rowSaid(t, name) })).filter(r => r.row >= 0), main = own.filter(r => r.t.role !== 'fx'); if ((main.length ? main : own).length === 1) return (main.length ? main : own)[0]; const kit = kits.find(t => t.role !== 'fx'), many = kit && /s$/.test(low(name)) ? kit.rows.map((r, row) => ({ t: kit, row })).filter(({ row }) => ` ${low(kit.rows[row])} `.includes(` ${low(name).replace(/s$/, '')} `)) : []; return many.length ? many : null;   // "hats": the closed and the open one
   });
   if (!found.some(Boolean)) return null; return found.every(Boolean) ? found.flat() : say('Single drums and whole instruments in one operation: use one for each');
 }
@@ -310,6 +311,8 @@ export const HELP = {
   insert_bars: 'insert_bars {at, count, name?}: empty bars in all instruments; at: the number of the first new bar; name: makes them a section.', remove_bars: 'remove_bars {bars}: cut out of all instruments, the song gets shorter.',
 };
 /** a tool adds an operation: fn(project, input, tools) -> {p, text, spans, moved?}, or say(words that tell what to write instead). help: its line in the manual, 'name {inputs}: what it does' */
+// The mixer has a "move" of its own, for knobs: notes go earlier or later under a name that nobody else takes.
+OPS.shift = OPS.move; HELP.shift = 'shift {tracks, bars, by}: notes earlier (minus) or later, in counts.';
 export function register(name, fn, help) { OPS[name] = (p, o) => fn(p, o, KIT); HELP[name] = help; }
 const all = p => [{ from: 0, to: M.lengthOf(p), all: true }], KIT = { say, number, places, tracksNamed, where, who, put, rowNamed, bars, all, clamp, signed, n, revise };
 
@@ -329,7 +332,7 @@ register('duck', (p, o) => {
   return channel(p, o, () => ({ duck: plain({ by: by.id, row, db, ms }) }), () => `gets ${db} dB quieter for ${ms} ms at every ${row === undefined ? `note of ${by.name}` : by.rows[row].toLowerCase()}`);
 }, 'duck {tracks, by: "Drums: Kick", db: 1..30, ms: 20..1500}: instruments step back for a moment at every hit of another one. db 0 ends it.');
 register('compress', (p, o) => { const a = number(o, 'amount', 0, 100, 'per cent') / 100; return channel(p, o, t => ({ strip: plain({ ...t.strip, comp: a ? [Math.round(-6 - 18 * a), round(1.5 + 4.5 * a), 10, 120, Math.round(8 * a)] : undefined }) }), () => a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'); }, 'compress {tracks, amount: 0..100}: evens out loud and soft; 0 switches it off.');
-register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(p, t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
+register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(heardAgain(p, M.index(p).lanes.get(t.id).map(c => c.id)), t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
 
 /** ids of the blocks of `b` that are not in `a` as they are, or play other notes */
 export function changedClips(a, b) { const A = index(a), B = index(b); return b.clips.filter(c => { const o = A.clips.get(c.id); return o !== c || A.pats.get(c.p) !== B.pats.get(c.p); }).map(c => c.id); }
@@ -344,8 +347,8 @@ const known = new Map();
 /** what an operation takes, read from its own help, so that both cannot differ: the names in the first braces of each "name {...}" */
 function fields(name) {
   if (known.has(name)) return known.get(name); const text = HELP[name] || '', out = new Set(['op']), all_ = Object.values(HELP).join('\n'); for (const m of all_.matchAll(new RegExp(`(?:^|[^\\w])${name} ?\\{`, 'gm'))) {   // another operation's help can show a form of this one: effect {group: ...}
-    let deep = 1, part = ''; const parts = []; for (let i = m.index + m[0].length; i < all_.length && deep; i++) { const c = all_[i]; if ('{[('.includes(c)) deep++; if ('}])'.includes(c)) deep--; if (deep === 1 && c === ',') { parts.push(part); part = ''; } else if (deep) part += c; } parts.push(part);
-    for (const x of parts) for (const w of x.split(':')[0].split('|')) { const f = /^\s*([a-z_]+)/.exec(w.replace(/\([^)]*\)/g, '')); if (f) out.add(f[1]); }
+    let deep = 1, part = ''; const parts = []; for (let i = m.index + m[0].length; i < all_.length && deep; i++) { const c = all_[i]; if (c === '"') { const end = all_.indexOf('"', i + 1); if (end > 0) { i = end; continue; } } if ('{[('.includes(c)) deep++; if ('}])'.includes(c)) deep--; if (deep === 1 && (c === ',' || c === ';')) { parts.push(part); part = ''; } else if (deep) part += c; } parts.push(part);
+    for (const x of parts) for (const w of x.split(':')[0].split('|')) { const f = /^\s*(?:or )?([a-z_]+)/.exec(w.replace(/\([^)]*\)/g, '')); if (f) out.add(f[1]); }
   }
   for (const m of text.matchAll(/(?:^|[ .])([a-z_]+)\?: /g)) out.add(m[1]); if (out.has('track') || out.has('tracks')) { out.add('track'); out.add('tracks'); } if (out.has('bars') || out.has('section')) { out.add('bars'); out.add('section'); } known.set(name, out); return out;
 }

@@ -28,9 +28,10 @@ function look(p) {
   const tunes = of(x => TUNE.has(x) || x === 'backing'), first = tunes.length ? null : lone(p), from = clips.length ? Math.floor(Math.min(...clips.map(c => c.t)) / p.bar + 0.004) * p.bar : 0, end = clips.length ? Math.max(...clips.map(c => c.t + c.len)) : 0;
   return { F, live, tune: first ? [first] : tunes, chords: of(x => HARMONIC.has(x) && x !== 'bass').filter(id => id !== first), bass: of(x => x === 'bass'), drums: of(x => x === 'drums'), from, end, bars: Math.ceil((end - from) / p.bar - 0.004) };
 }
-// Only accompaniments are repeated: a line that somebody sings or plays stays as long as it is.
+// Accompaniments are repeated, and a tune in notes that fits a whole number of times: a hook half without its tune would be half empty. What was recorded stays as long as it is.
 function even(p, L, to) {
-  let q = p; for (const id of [...L.chords, ...L.bass, ...L.drums]) { const lane = index(q).lanes.get(id).filter(c => !c.mute), c = lane.at(-1); if (!c || c.t + c.len > to - EPS || c.t + c.len < to - EPS && lane.some(o => o.t >= to)) continue; const len = index(q).pats.get(c.p).len; q = Math.abs(len / q.bar - Math.round(len / q.bar)) < 0.01 ? resizeClip(q, c.id, 'r', to) : q; } return q;
+  let q = p; const tunes = L.tune.filter(id => { const t = index(p).tracks.get(id), l = index(p).lanes.get(id).filter(c => !c.mute); return t.kind === 'notes' && l.length === 1 && (to / index(p).pats.get(l[0].p).len) % 1 < 1e-3; });
+  for (const id of [...L.chords, ...L.bass, ...L.drums, ...tunes]) { const lane = index(q).lanes.get(id).filter(c => !c.mute), c = lane.at(-1); if (!c || c.t + c.len > to - EPS || c.t + c.len < to - EPS && lane.some(o => o.t >= to)) continue; const len = index(q).pats.get(c.p).len; q = Math.abs(len / q.bar - Math.round(len / q.bar)) < 0.01 ? resizeClip(q, c.id, 'r', to) : q; } return q;
 }
 function inKey(p0) { const t = lone(p0), p = t ? prepare(setPart(p0, t, 'lead')) : p0, key = keyFor(p); return key ? [prepare(setKey(p, key)), `in ${key}, as your notes sound`] : [p, '']; }
 
