@@ -307,15 +307,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## tune
 
-### recordings-1: An own sound added from the Recording panel and then tuned makes the whole song unreadable
-
-**loses work**. After loading the page again, all changes to the song are gone: 'The saved version of this song could not be read. You see the original'. Export, Earlier versions, Open says 'This version could not be read'. A song of one's own could not be opened at all.
-
-- Steps: 1. Sound Finder: add a sung sound file and press 'Use it' for an instrument. 2. Panel Recording, 'Not in this song': press Add beside that sound. 3. Menu of the new block: 'Fix it to the key'. 4. Load the page again.
-- Seen: b4.cjs, by the buttons in the real page. After step 3 checked(pack(project)) says 'not a project: unknown sound', while the status goes on to 'Saved'. After loading: 0 of the 4 changes left, and the backup under Earlier versions cannot be opened either. a10.mjs shows the same in Node.
-- Cause: tune/plan.js:80-81: under() takes the old entry out of `samples` and renames it only in tracks of kind audio. addAudio (model.js:85) had given the recording the same entry as the instrument, because `src` is the same. store.js:98 then writes a project that checked() refuses over the last good one.
-- Repair: plan.js:80: keep the entry when a track of another kind still plays it (tried: the song loads, the instrument keeps its sound). In store.keep(), never replace the last readable copy with one that checked() refuses, and say so. That would also have saved the song in finding 4.
-
 ### recordings-10: Every version of a tuned recording stays with the page for ever and fills the list on other devices
 
 **confusing**. After an evening of tuning one take, another device shows 'Not in this song (15)': fifteen entries, all called 'Recording, 4.9 s'. The page's room fills up, and at some point new recordings stay in one browser only.
