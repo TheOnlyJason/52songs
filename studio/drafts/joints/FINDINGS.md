@@ -177,15 +177,15 @@ Not tried: a finished video file (only the running clip and its data), a phone, 
 
 silence or a wrong sound; arrange (also clip, takes, sounds)
 
-**The person.** Puts Drums and Bass into a group, lets the group fade out over the outro, then takes "Longer" from "Three versions to compare" in the Arranger. From beat 524 to the end (656) there are no drums and no bass, last chorus included. Same fault in "Make it a song" (a loop whose group fades out at its end: silent for the rest of the song), in a clip (it starts with the fade-in of the song's beginning), when a section is taken from the other direction, and in Take Diff when a removed section is switched back (the fade then sits 64 beats too early).
+**The person.** Puts Drums and Bass into a group, lets the group fade out over the outro, then takes "Longer" from "Three versions to compare" in the Arranger. From beat 524 to the end (656) there are no drums and no bass, last chorus included. Same fault in "Make it a song" (a loop whose group fades out at its end: silent for the rest of the song), in a clip (it starts with the fade-in of the song's beginning).
 
 **Shown by.** cd format && slot.sh node format/b_group.cjs (page, sound measured). Without a page: node on s_arrange.mjs, s_clip.mjs, s_adoptgroup.mjs, s_takegroup.mjs in the same folder.
 
 **Seen.** before: "last chorus {drums and bass: -4.2, guitars: -9.1}". "version 3, 656 beats, group curve [[500,1],[524,0]] last chorus at beat 564: {drums and bass: -120, guitars: -9.1} | start of Outro: {drums and bass: -120, guitars: -11.4}". Make it a song: "level of the group at beats 0, 32, 100, 200 = [1, 0, 0, 0]". Clip: "group Rhythm 0.00 0.20 0.40 0.75 | in the song at that place: 1.00 1.00 1.00 1.00". Take Diff: "fade of the pad [[500,1],[524,0]] | fade of the group [[436,1],[460,0]]".
 
-**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30, takes/sections.js:72 and takes/pieces.js:142 and 261.
+**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30 and sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
 
-**Settled in the Arranger** (`curves` in arrange/build.js, a test in arranger.test.mjs). Open in the other places: run the same step over groups in clip/stretch.js, takes/sections.js, takes/pieces.js and sounds/bag.js. Tried on a copy for clip and sections.js: the curve goes with its bars. pieces.js: go over the group ids, too (not tried).
+**Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. (takes/sections.js and takes/pieces.js are settled.)
 
 ### format-4: "My tune in 16 styles": when a style is kept, the words, slides and left/right places of the tune are gone.
 
@@ -200,20 +200,6 @@ loses or changes work; feed
 **Cause.** feed/dress.js:30: tuneOf() copies only t, n, l, v and x of the tune's notes.
 
 **Repair.** tuneOf() hands on w, br, sp, s and p as well. It needs the change of kept() from the Tab finding, because bare() writes the tune with the same lay(). Tried on a copy: all 27 syllables, 2 slides and 4 sides stay.
-
-### format-7: Two directions: a section cannot be taken from the other version when an instrument in it has another sound or is new there.
-
-a dead end or a wrong promise; takes
-
-**The person.** "Try another direction", gives Synth chords another sound there, goes back to direction 1 and presses "Take the other one" at a section: "This section does not fit into this song". That is the most usual reason for a second direction. takes/README.md promises that such an instrument comes along as one of its own.
-
-**Shown by.** cd format && slot.sh node format/b_directions.cjs; all sounds: node format/s_adopt.mjs
-
-**Seen.** "Synth chords now plays Warm pad"; "Pre-Chorus 1 Different: Synth chords"; "pressed Take the other one: This section does not fit into this song | changed: false". All sounds for that instrument in week 1: "7 sections can be taken over, 219 cannot ... not a project: unknown sound"; week 12: 10 can, 216 cannot; a trap loop: 86 can, 140 cannot.
-
-**Cause.** takes/sections.js:70: `need` holds only the names fx_...; the entries of `scale` for the synths and sample players of the other version are not taken along, so M.checked() refuses the song. takes/directions.js:45 turns that into the message.
-
-**Repair.** Add l.p (samples) or l.y (synths) of all layers and raw layers of the voices in `list` to `need`. Tried on a copy: 226 of 226 can be taken over, in all three songs.
 
 ### format-9: A clip leaves out stutters, gates and tape stops that lie on the whole song.
 
