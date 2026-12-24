@@ -34,6 +34,11 @@ export function mendedSongs(o) {
 export const mergedSongs = (a, b) => mendedSongs(Object.fromEntries([...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].map(w => { const x = a?.[w], y = b?.[w]; return [w, !x || y && y.at > x.at ? y : x]; })));
 export const lastSongs = (d, but = null) => Object.values(d.songs || {}).filter(r => r.w !== but && r.at > (d.cut?.['*'] || 0)).sort((a, b) => b.at - a.at);
 
+/** worked on, or only a style that was pressed and listened to */
+export const isWork = r => r.n > 0 || r.began !== 'style' || Boolean(r.sung);
+/** The last eight they worked on, and what they tried in between: that was heard, too, but ten tries of an evening are not ten songs. [{r, weight}] */
+function recent(d, but) { const out = []; let age = 0, work = 0, tries = 0; for (const r of lastSongs(d, but)) { const own = isWork(r); if (own ? work++ >= LAST : tries++ >= LAST) continue; out.push({ r, weight: 0.8 ** age * (own ? 1 : 0.4) }); age += own ? 1 : 0.3; } return out; }
+
 const share = (a, b) => { const x = new Set(a), y = new Set(b), all = new Set([...x, ...y]).size; return all ? [...x].filter(v => y.has(v)).length / all : 0; }, same = (a, b) => a === b ? 1 : 0, words = s => String(s || '').split(' ').filter(Boolean);
 // how much each of these makes two songs sound like one: who plays and which chords, before key and tempo
 const LIKE = { band: [3, share], kit: [1, share], hook: [2, (a, b) => a === b ? 1 : 0.5 * share(words(a), words(b))], verse: [1, (a, b) => a === b ? 1 : 0.5 * share(words(a), words(b))], mode: [1.2, same], form: [0.8, (a, b) => a === b ? 1 : 0.6 * share(words(a), words(b))], key: [0.5, same], bpm: [0.5, (a, b) => Math.max(0, 1 - Math.abs(Math.log(a / b)) / 0.12)], style: [0.6, same] };
@@ -54,9 +59,9 @@ export function leaning(d) { const l = lastSongs(d).filter(r => r.began === 'tun
  * [{option, score, like: how much the last songs have of it 0..1, for: liked, against: refused}]
  */
 export function chosen(d, options, { but = null } = {}) {
-  const last = lastSongs(d, but).slice(0, LAST), feel = likings(d), lean = leaning(d), weight = last.map((_, i) => 0.8 ** i), all = weight.reduce((a, x) => a + x, 0);
+  const last = recent(d, but), feel = likings(d), lean = leaning(d), all = last.reduce((a, x) => a + x.weight, 0);
   return options.map((option, i) => {
-    const t = option.traits || option, each = last.map(r => likeness(t, r)), like = last.length ? 0.6 * each.reduce((a, x, k) => a + x * weight[k], 0) / all + 0.4 * Math.max(...each) : 0, fams = [...families(t.band)], bad = fams.filter(f => feel[f]?.like < -0.15), good = fams.filter(f => feel[f]?.like > 0.15);
+    const t = option.traits || option, each = last.map(({ r }) => likeness(t, r)), like = last.length ? 0.6 * each.reduce((a, x, k) => a + x * last[k].weight, 0) / all + 0.4 * Math.max(...each.map((x, k) => isWork(last[k].r) ? x : 0.8 * x)) : 0, fams = [...families(t.band)], bad = fams.filter(f => feel[f]?.like < -0.15), good = fams.filter(f => feel[f]?.like > 0.15);
     const taste = bad.reduce((a, f) => a + 1.6 * feel[f].like, 0) + Math.min(good.reduce((a, f) => a + 0.4 * feel[f].like, 0), 0.6) + (t.mode ? 0.35 * lean * (t.mode === 'minor' ? 1 : -1) : 0); return { option, score: Math.round((taste - 2 * like) * 1000) / 1000, like: Math.round(like * 100) / 100, for: good, against: bad, i };
   }).sort((a, b) => b.score - a.score || a.i - b.i).map(({ i, ...x }) => x);
 }
@@ -64,7 +69,7 @@ export function chosen(d, options, { but = null } = {}) {
 const and = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0] || '', BEGAN = { tune: 'their own tune', sound: 'a recording or a loop', style: 'a style' };
 /** Five lines at most, for Claude: '' while there is nothing to tell */
 export function knownOf(d, but = null) {
-  const last = lastSongs(d, but), out = []; if (!last.length) return ''; const near = last.slice(0, 5), feel = Object.entries(likings(d)), often = near.length >= 3 ? [...new Set(near.flatMap(r => [...families(r.band)]))].filter(f => !['808', 'bass'].includes(f) && near.filter(r => families(r.band).has(f)).length >= Math.ceil(near.length * 0.6)) : [];
+  const last = lastSongs(d, but).filter(isWork), out = []; if (!last.length) return ''; const near = last.slice(0, 5), feel = Object.entries(likings(d)), often = near.length >= 3 ? [...new Set(near.flatMap(r => [...families(r.band)]))].filter(f => !['808', 'bass'].includes(f) && near.filter(r => families(r.band).has(f)).length >= Math.ceil(near.length * 0.6)) : [];
   out.push(`Their last songs: ${last.slice(0, 3).map(r => `${r.style || 'a song'}, ${r.mode}, ${r.bpm} BPM, with ${and([...families(r.band)].filter(f => f !== 'bass').slice(0, 5).map(called)) || 'drums alone'}`).join('; ')}.`);
   if (near.length >= 3) { const modes = new Set(near.map(r => r.mode)), stale = [...(often.length ? [and(often.slice(0, 5).map(called))] : []), ...(modes.size === 1 ? [`a ${near[0].mode} key`] : []), ...(new Set(near.map(r => r.hook).filter(Boolean)).size === 1 && near[0].hook ? ['the same chords in the chorus'] : [])]; if (stale.length) out.push(`Most of these had ${and(stale)}: a new song should sound different, unless they ask for the same.`); }
   const no = feel.filter(([, l]) => l.like <= -0.35).sort((a, b) => a[1].like - b[1].like), yes = feel.filter(([, l]) => l.yes >= 2 && l.like > 0.3).sort((a, b) => b[1].like - a[1].like); if (no.length) out.push(`They take out ${and(no.slice(0, 3).map(([f]) => called(f)))}: use them only when they ask.`); if (yes.length) out.push(`They like to add ${and(yes.slice(0, 3).map(([f]) => called(f)))}.`);
