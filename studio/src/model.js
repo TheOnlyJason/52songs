@@ -1,6 +1,6 @@
 // The project being edited: undo history, and every edit as a pure function (project, ...) -> project.
 // Projects are never changed in place; unchanged parts are shared between versions, so undo is cheap and `===` finds changes.
-import { fitted, following } from './loop/follow.js';
+import { fitted, following, minded } from './loop/follow.js';
 import { linesIn, linesOut, linesOver } from './mixer/lines.js';
 import { tied } from './mixer/groups.js';
 import { isPitched, runOf } from './compile.js';
@@ -52,7 +52,7 @@ export class Model {
   edit(label, fn, { merge, long, whole, quiet, take, outside } = {}) {
     const prev = this.project, made = typeof fn === 'function' ? fn(prev) : fn;
     if (!made || made === prev) return false;
-    const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000), next = reaching(made, join && !whole && made.length === prev.length ? this.past.at(-1).project.length : made.length);
+    const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000), next = reaching(minded(prev, made), join && !whole && made.length === prev.length ? this.past.at(-1).project.length : made.length);
     if (!join) { this.past.push({ project: prev, label, ...(take ? { take } : {}), ...(outside ? { outside } : {}) }); this.depth++; if (this.past.length > 300) this.past.shift(); }
     this.future = []; this.project = next; this.last = { merge, at: now };
     this.tell({ kind: 'edit', label, prev, whole, quiet, take }); return true;
@@ -498,7 +498,7 @@ const LAYER = shape({ y: SOUND, amp: ANY, a: ARGS }, { m: str(/^\w{0,9}$/), p: S
 const HZ = num(10, 22000), DB = num(-60, 30), BELL = list(ANY, 3, 3), SHELF = list(ANY, 2, 2);   // the channel of an instrument in the mixer: studio/PLAN.md, "The song format"
 const STRIP = shape({}, { hp: HZ, lp: HZ, low: SHELF, a: BELL, b: BELL, high: SHELF, comp: list(ANY, 5, 5), drive: num(0, 1) }), RACK = list(shape({ i: int(0, 1e6), fx: SOUND, a: ARGS }, { off: int(0, 1) }), 10), LINES = every(list(list(ANY, 2, 2), 2000)), NAME = str(/^[\w.:-]{1,80}$/), MOVES = every(shape({ by: num(-1, 1) }, { also: list(ID, 100), every: num(0.02, 512), form: str(/^(wave|rise|fall|steps|chance)$/), of: ID, row: int(0, 99), ms: num(20, 5000) }));
 const SUNG = shape({ src: str(/^own:[\w-]{1,80}$/), dur: num(0, 3600), notes: list(list(x => x === null || ANY(x), 12, 3), 20000) }, { k: num(0.1, 10), x: num(0, 1), up: num(-24, 24), clean: num(0, 1), g: num(1, 100), due: num(0, 1) }), LOOPED = shape({ src: str(/^own:[\w-]{1,80}$/), dur: num(0, 3600), at: num(20, 400), loop: shape({ from: num(0, 3600), seconds: num(0.1, 3600), beats: num(0.5, 1024) }, { key: TEXT, sure: num(0, 1), others: list(TEXT, 4), chords: list(x => Array.isArray(x) && x.length === 3 && ANY(x[0]) && ANY(x[1]) && TEXT(x[2]), 600), hits: list(ANY, 2000), drums: num(0, 1), follow: num(0, 1), heard: num(0.5, 1024), lift: num(-24, 24) }) }, { up: num(-48, 48), g: num(1, 100), due: num(0, 1) });   // a recording in tune: made from which one, and how (src/tune/plan.js)
-const FLIPPED = shape({ at: num(20, 400), flip: shape({ clips: list(ID, 5000, 1), from: BEAT, to: BEAT, beats: num(0.01, 1e5), sum: TEXT }, { way: str(/^\w{1,20}$/), fresh: num(0, 1) }) }, { g: num(1, 100), due: num(0, 1) });
+const FLIPPED = shape({ at: num(20, 400), flip: shape({ clips: list(ID, 5000, 1), from: BEAT, to: BEAT, beats: num(0.01, 1e5), sum: TEXT }, { way: str(/^\w{1,20}$/), fresh: num(0, 1), rel: every(ANY, /^[\w.~:@+-]{1,60}$/) }) }, { g: num(1, 100), due: num(0, 1) });
 const SAMPLE = shape({ dur: num(0, 3600) }, { of: x => SUNG(x) || LOOPED(x) || FLIPPED(x), name: TEXT, players: list(SOUND, 9), src: str(/^(own:[\w-]{1,80}|[\w-][\w./-]{0,120})$/), zones: list(shape({ lo: num(0, 127), hi: num(0, 127), root: num(0, 140), start: num(0, 3600), end: num(0, 3600) }, { loop: list(num(0, 3600), 2, 2), tune: ANY, gain: ANY, v: list(num(0, 99), 2, 2), key: num(0, 127), tone: num(20, 20000), fade: num(0, 1000), low: num(0, 200), wait: num(0, 600) }), 200) });
 const PROJECT = shape({
   week: str(/^(\d\d|o[a-z0-9]{6,12})$/), title: TEXT, bpm: num(20, 400), key: TEXT, meter: TEXT, bar: num(0.5, 16), length: LONG, src: TEXT, master: list(UNIT, 16), samples: every(SAMPLE), scale: every(list(SOUND, 99), /^\w{1,60}$/),

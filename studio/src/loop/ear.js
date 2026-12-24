@@ -11,7 +11,7 @@ export function said(name) {
   const text = name.replace(/\.\w{2,4}$/, ''), b = /(?:^|[^\d])(\d{2,3})\s*[-_]?\s*bpm/i.exec(text) || /bpm\s*[-_]?\s*(\d{2,3})/i.exec(text), bare = b ? null : /(?:^|[ _-])(\d{2,3})(?=$|[ _-])/.exec(text), bpm = +(b || bare)?.[1] || null;
   const k = /(?:^|[ _\-([])([A-Ga-g])\s?([#♯b♭]|sharp|flat)?\s?(maj(?:or)?|min(?:or)?|m)(?=$|[ _\-)\]\d])/.exec(text) || /(?:^|[ _\-([])([A-G])([#♯b♭])?()(?=$|[ _\-)\]])/.exec(text); let key = null;
   if (k && (k[3] || bpm)) { const pc = (NOTES[k[1].toLowerCase()] + (/[#♯]|sharp/.test(k[2] || '') ? 1 : k[2] ? 11 : 0)) % 12, mode = /^m(in|$)/i.test(k[3]) && k[3] !== 'M' ? 'minor' : 'major'; key = k[3] ? `${NAMES[mode][pc]} ${mode}` : null; }
-  return { bpm: bpm >= 50 && bpm <= 220 ? bpm : null, sure: Boolean(b), key };
+  return { bpm: bpm >= 40 && bpm <= 240 ? bpm : null, sure: Boolean(b), key };
 }
 
 function edges(x, n, rate) {
@@ -31,11 +31,27 @@ function counted(seconds, curve, words) {
   } return list.sort((a, b) => b.mark - a.mark);
 }
 
+// How well the onsets lie on the sixteenths of a beat, by how loud they are; one that is 18 ms beside counts for nothing
+function fitOf(strong, beat) { let best = 0, all = 0; for (const [, v] of strong) all += v; for (const lag of LAGS) { let h = 0; for (const [t, v] of strong) { const q = (t - lag) / (beat / 4), d = Math.abs(q - Math.round(q)) * beat / 4; if (d < 0.018) h += v * (1 - (d / 0.018) ** 2 * 0.5); } best = Math.max(best, h); } return all ? best / all : 0; }
+const strongIn = (o, from) => { const mean = o.reduce((s, v) => s + v, 0) / o.length, out = []; for (let i = 0; i < o.length - 1; i++) if (o[i] > 2.5 * mean && o[i] >= (o[i - 1] || 0) && o[i] > o[i + 1]) out.push([i / 100 - from, o[i]]); return out.filter(([t]) => t > -0.02); };
+
+function named(words, length, first, last) {
+  const { bpm } = words, room = (length - first) * bpm / 60, full = length * bpm / 60, near = Math.round(full); if (near >= 1 && !(near % 4 && first > 0.02) && Math.abs(full - near) < 0.04 * Math.sqrt(near / 4 + 1)) return { beats: near, from: 0, seconds: Math.abs(full - near) < 0.01 * near ? length : near * 60 / bpm };
+  const least = Math.max(Math.ceil((last - first) * bpm / 60 - 0.12), 1), bars = Math.ceil(least / 4) * 4, beats = bars <= room + 0.15 ? bars : least; return { beats, from: first, seconds: beats * 60 / bpm };
+}
+// Silence around a loop, or what an MP3 encoder puts in front: its length has to be found from the sound alone
+function padded(curve, length, first, last) {
+  const strong = strongIn(curve, first), span = last - first; if (strong.length < 6) return null; let best = null; for (let bpm = 60; bpm <= 190; bpm++) for (const beats of COUNTS) { const seconds = beats * 60 / bpm; if (seconds < span - 0.03 || seconds > Math.min(length - first + 0.06, span + 1.2 * 60 / bpm)) continue; const fit = fitOf(strong, 60 / bpm), mark = fit - Math.abs(Math.log2(bpm / 112)) * 0.05 - (beats % 3 ? 0 : 0.2); if (fit > 0.85 && (!best || mark > best.mark)) best = { beats, from: first, seconds, mark }; } return best;
+}
+function odd(curve, length, best) {
+  const strong = strongIn(curve, 0), was = best ? fitOf(strong, best.seconds / best.beats) : 0; let top = null; if (strong.length < 8) return null; for (let beats = 12; beats <= 124; beats += 4) { if (COUNTS.includes(beats) && beats % 3) continue; const bpm = beats * 60 / length; if (bpm < 60 || bpm > 190 || Math.abs(bpm - Math.round(bpm)) > 0.02) continue; const fit = fitOf(strong, 60 / bpm); if (fit > 0.9 && fit > was + 0.2 && (!top || fit > top.fit + 0.02)) top = { beats, from: 0, seconds: length, fit }; } return top;
+}
+
 function counting(left, right, rate, name = '', told = false) {
-  const n = left.length, x = right && right !== left ? i => (left[i] + right[i]) / 2 : i => left[i], seconds = n / rate, words = said(name), e = seconds >= SHORT && seconds <= LONG && edges(x, n, rate); if (!e) return null;
-  const curve = onsets(x, n, rate).all, first = e.first > 0.25 ? 0 : e.first, tries = [[0, seconds]]; if (first > 0.012 || seconds - e.last > 0.05) tries.push([first, e.last]);
-  let best = null; for (const [a, z] of tries) for (const c of counted(z - a, a ? curve.subarray(Math.round(a * 100)) : curve, words)) if (!best || c.mark > best.mark + (a ? 0.25 : 0)) best = { ...c, from: a, seconds: z - a };
-  if (!best) return null; const loop = told || best.spoken && words.sure || best.strikes >= MANY && !SUNG.test(name.replace(/_/g, ' ')) && ( best.tight > 0.8 && best.grid > 0.5 || best.grid > 0.75 && (best.tight > 0.5 || best.beats >= 8 && best.grid > 0.9)); return { ...best, loop, words, top: e.top, first: e.first };
+  const n = left.length, x = right && right !== left ? i => (left[i] + right[i]) / 2 : i => left[i], seconds = n / rate, words = said(name), e = seconds >= SHORT && seconds <= LONG && edges(x, n, rate); if (!e) return null; const quiet = !told && SUNG.test(name.replace(/_/g, ' ')), first = e.first > 0.012 ? e.first : 0;
+  if (words.sure && words.bpm) { const by = named(words, seconds, first, e.last); if (by.seconds >= SHORT) return { ...by, loop: true, words }; }
+  const curve = onsets(x, n, rate).all, best = counted(seconds, curve, words)[0] || null, whole = best && { ...best, from: 0, seconds }, sure = best && best.strikes >= MANY && best.tight > 0.8 && best.grid > 0.5, cut = !quiet && (first > 0.02 || seconds - e.last > 0.03) && padded(curve, seconds, first, e.last), other = !quiet && odd(curve, seconds, whole) || cut && (!sure || first > 0.02 && fitOf(strongIn(curve, first), cut.seconds / cut.beats) > fitOf(strongIn(curve, 0), seconds / best.beats) + 0.1) && cut; if (other) return { ...other, loop: true, words };
+  if (!whole) return null; const loop = told || !quiet && best.strikes >= MANY && (sure || best.grid > 0.75 && (best.tight > 0.5 || best.beats >= 8 && best.grid > 0.9)); return { ...whole, loop, words };
 }
 
 const own = tones => tones.map((v, i) => Math.max(v - FIFTH * tones[(i + 5) % 12], 0));
