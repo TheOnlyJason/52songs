@@ -55,3 +55,11 @@ Held: a flip of a flip taken away from the outside in; a section removed and bro
 - Smaller: a flipped recording pasted into another song keeps its own tempo; the message does not say so. page-5.cjs "pasted".
 
 Held: a recording cut four times and a bar put in; two flips over the same blocks (the second is refused); a section moved, copied and taken out, with a change of tempo between; notes beneath moved or copied.
+
+# Fourth look, at 40d867e
+
+A to F are settled. All scripts run again, and eight new cases (page-7.cjs): the same bass flipped at three places, then another tempo and another note, then all of it undone; two of the same, one backwards, the other deleted; bars taken out at the front, in the middle and at the end one after the other (the right notes at the right place, measured by their pitch); a sleeping block longer than its loop, cut at the loop's end; two of the same after saving and reading; a loop flipped while its copy moves in pitch. The builder's own tests loop and flip, and model and takes, are ok.
+
+Left, and known: the pick-up with the tempo in the name counts as beats of the loop; "A semitone higher" moves every block of a loop; a recording pasted into another song keeps its own tempo; the Arranger does not take sleeping notes along, so there is no way back after it, and none is offered.
+
+Beside the matter: `removeTime` in model.js drops a section when bars go at its very beginning, and a song with one section cannot be saved then. The page itself takes bars out through `remove_bars`, which keeps the section.
