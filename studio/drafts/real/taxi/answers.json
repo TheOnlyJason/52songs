@@ -1,0 +1,85 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Slower, lower and dimmer, a late night ride",
+     "ops": [
+      {
+       "op": "tempo",
+       "bpm": 108
+      },
+      {
+       "op": "key",
+       "by": -2
+      },
+      {
+       "op": "shape",
+       "track": "Melody",
+       "brighter": -0.45
+      },
+      {
+       "op": "shape",
+       "track": "Piano",
+       "brighter": -0.4
+      },
+      {
+       "op": "shape",
+       "track": "Organ",
+       "brighter": -0.4
+      },
+      {
+       "op": "shape",
+       "track": "Drums",
+       "brighter": -0.3
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Drums: Shaker"
+       ],
+       "bars": "all",
+       "db": -6
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Drums: Open hat"
+       ],
+       "bars": "all",
+       "db": -5
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Drums: Clap"
+       ],
+       "bars": "all",
+       "db": -2
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Pad"
+       ],
+       "bars": "all",
+       "db": 2
+      },
+      {
+       "op": "effect",
+       "tracks": [
+        "Piano",
+        "Pad"
+       ],
+       "fx": "reverb",
+       "amount": 35
+      }
+     ],
+     "answer": "The whole song now runs at 108 instead of 124 and sits two semitones lower, in G minor, so it lasts a bit over three minutes. I turned down the brightness of the melody, piano, organ and drums, pulled back the shaker, open hat and clap, and gave the pad and the space around the piano a little more room, for an emptier, night-time feel.\nNext: Even slower | Take the shaker out completely | Bring some brightness back in the drops"
+    }
+   }
+  ]
+ }
+]

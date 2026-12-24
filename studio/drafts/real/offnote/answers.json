@@ -1,0 +1,47 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Fixed a rubbing tune note in the choruses",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "bars": "26,42",
+       "notes": "26,42: 1 C5 .5, 1.5 E5 1.5"
+      },
+      {
+       "op": "write",
+       "track": "Melody",
+       "bars": "62",
+       "notes": "62: 1 Db5 .5, 1.5 F5 1.5"
+      }
+     ],
+     "answer": "The likeliest cause is in the second bar of each chorus, where the tune held an F over a C chord and rubbed against the E in the piano and pad. It now lands on E in bars 26 and 42, and on F in bar 62, which is the same move in the higher key.\nNext: It still sounds off | Put the old note back | Make the chorus hit harder"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Fixed a rubbing tune note in the choruses",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "26,42: 1 C5 .5, 1.5 E5 1.5\n62: 1 Db5 .5, 1.5 F5 1.5"
+      }
+     ],
+     "answer": "The likeliest cause is in the second bar of each chorus, where the tune held an F over a C chord and rubbed against the E in the piano and pad. It now lands on E in bars 26 and 42, and on F in bar 62, which is the same move in the higher key.\nNext: It still sounds off | Put the old note back | Make the chorus hit harder"
+    }
+   }
+  ]
+ }
+]

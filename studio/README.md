@@ -27,6 +27,7 @@ node studio/test/speed.cjs                      # how long until the built page 
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it, PART=2/3 the second third of it (logs in test/out/all)
 BUILT=1 bash studio/test/all.sh                 # the same on studio/dist, the page as it goes online; without BUILT the tests see the source and need no build. Before every update
+node studio/test/outside.cjs serve DIR          # Claude in the page with real answers: `begin NAME` prints what the page sends for a wish in DIR/cases.json, `answer NAME FILE` puts the answer of a real model in, tool by tool; DIR/NAME then holds the song before and after and what the person saw. After every change to the instructions
 node studio/test/tools/visits.cjs [40]          # the code that saves: several windows, devices and slow lines in virtual time, scenes and random visits (test/world)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
 python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json

@@ -1,0 +1,41 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "all",
+     "tracks": [
+      "Drums"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Drums play with more feel and small fills",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "1,5,13,17,21,29,33,37,41,49,53,57,61: Kick at 1X 2.79o 3.5 / Snare ---- x--- ---- X--- / Ghost snare at 3.29o 4.79 / Hat x-o- x-o- x-o- x-o-\n3,7,15,19,23,31,35,39,43,51,55,59,63: Kick at 1X 2.79 3.5o / Snare ---- x--- ---- X--- / Ghost snare at 1.75o 3.29 4.79o / Hat x-o- x-oo x-o- x-o-\n2,6,14,18,22,30,34,38,42,50,54,58,62: Kick at 1X 1.5o 2.79 3.5 / Snare ---- X--- ---- x--- / Ghost snare at 2.79o 4.79o / Hat x-o- x-o- x-o- x--- / Open hat ---- ---- ---- --x-\n4,20,32,40,52,60: Kick at 1X 1.5o 2.79 3.5 / Snare ---- x--- ---- X--- / Ghost snare at 2.29o 2.79 4.79o / Hat x-o- x-o- x-oo x--- / Open hat ---- ---- ---- --x-\n8,56: Kick at 1X 2.79 / Snare at 2 4X 4.25o 4.5 4.75X / Ghost snare at 3.29o / Hat x-o- x-o- x-o- x---\n16: Kick at 1X 1.5o 2.79 / Snare ---- x--- ---- X-ox / Ghost snare at 3.29o / Hat x-o- x-o- x-o- x---\n24: Kick at 1X 2.79 / Snare ---- x--- --o- xoxX / Ghost snare at 3.29o / Hat x-o- x-o- x--- ----\n44: Kick at 1X 2.79 3.5o / Snare ---- x--- -o-o x-xX / Hat x-o- x-o- x--- ----\n36,64: Kick at 1X 2.79 / Snare ---- x--- --o- ooxX / Hat x-o- x-o- ---- ----\n9,11: Kick X--- ---- --x- ---- / Hat x--- o--- x--- o---\n10,12: Kick X--- ---- --x- ---- / Hat x--- o--- x--- o--- / Open hat ---- ---- ---- --x-\n25-26: Kick X--- ---- ---- ---- / Ghost snare ---- x--- ---- x--- / Hat x-o- x-o- x-o- x-o-\n27: Kick X--- ---- ---- ---- / Ghost snare ---- x--- --o- x--o / Hat x-o- x-o- x-o- x-oo\n28: Kick X--- ---- ---- ---- / Ghost snare ---- ---- o-x- ---- / Hat x-o- x-o- ---- ----\n45-46: Hat o-o- o-o- o-o- o-o-\n47: Hat o-o- o-o- o-o- o-oo\n48: Snare ---- ---- o-o- ooxX / Hat o-o- o-o- ---- ----\n65,67: Kick x--- ---- --x- ---- / Snare ---- ---- x--- ---- / Hat x-o- x-o- x-o- x-o-\n66: Kick x--- ---- --x- ---- / Snare ---- ---- x--- ---- / Ghost snare at 4.79o / Hat x-o- x-o- x-o- x-o-"
+      },
+      {
+       "op": "groove",
+       "tracks": "Drums",
+       "bars": "all",
+       "loosen": 9
+      }
+     ],
+     "answer": "The Drums now breathe more like a player through the whole song: the hats lean on the beat and ease off in between, the ghost snares and kicks change from bar to bar, and the hits sit very slightly loose instead of exactly on the grid. There are short snare fills where parts turn over, such as bars 16, 24, 44 and 64. The groove itself is the same boom bap pattern.\nNext: Even looser | More fills | Make the snare sit a bit behind the beat"
+    }
+   }
+  ]
+ }
+]

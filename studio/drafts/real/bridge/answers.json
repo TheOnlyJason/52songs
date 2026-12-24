@@ -1,0 +1,45 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "New chords in the Bridge: Db, Ab, Gb",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "49-50: 1 Db2 4\n51: 1 Ab1 4\n52: 1 Ab1 3, 4 Ab1 1\n53-54: 1 Gb1 4"
+      },
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "49-50: 1 C4+F4+Ab4 4\n51-52: 1 C4+Eb4+G4 4\n53-54: 1 Bb3+Db4+F4 4"
+      },
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "49-50: 1 Ab3+C4+F4 4\n51-52: 1 G3+C4+Eb4 4\n53-54: 1 Bb3+Db4+F4 4"
+      },
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "49: 1 F5 1, 2 Eb5 .5, 2.5 F5 1.5\n50: 2 Ab4 .5, 2.5 C5 .5, 3 Db5 1, 4 C5 1\n51: 1 C5 1, 2 Ab4 .5, 2.5 C5 1.5\n52: 2 G4 .5, 2.5 Ab4 .5, 3 C5 1, 4 Eb5 1\n53: 1 F5 1, 2 Db5 .5, 2.5 F5 1.5\n54: 2 Db5 .5, 2.5 F5 .5, 3 Gb5 1, 4 F5 1"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "50: 3 Db4 .5, 3.5 F4 .5, 4 C5 1\n52: 3 C5 .5, 3.5 G4 .5, 4 Ab3 1\n54: 3 Db4 .5, 3.5 F4 .5, 4 Bb4 1"
+      }
+     ],
+     "answer": "The Bridge (bars 49 to 56) now leaves the home key: D flat, then A flat, then G flat, two bars each, where it used to stay on familiar chords. Bass, Piano, Soft pad, Guitar and Melody all follow, and the G flat hints early at the key of the last chorus. Bars 55 and 56 keep their C chords, so it still finds its way back into Pre-Chorus 2.\nNext: Even stranger chords | Make the Bridge quieter | Let the last bridge bar hang longer"
+    }
+   }
+  ]
+ },
+ {
+  "text": "The Bridge (bars 49 to 56) now leaves the home key: D flat, then A flat, then G flat, two bars each, with Bass, Piano, Soft pad, Guitar and Melody all following. The G flat hints early at the key of the last chorus, and bars 55 and 56 keep their C chords so it still finds its way back into Pre-Chorus 2. The close notes against the bass and piano are the dreamy colour of these chords, meant that way.\nNext: Make the chords plainer | Make the Bridge quieter | Put it back how it was",
+  "calls": []
+ }
+]
