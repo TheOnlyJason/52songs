@@ -106,7 +106,7 @@ export function rework(p, id, patches, more = new Map(), wider = new Map(), anew
       out = M.setClips(M.setPattern(out, q.id, { len: round(q.len + d + e), notes: q.notes.map(m => d ? { ...m, t: round(m.t + d) } : m) }), cid, k => ({ ...k, t: round(k.t - d), len: round(k.len + d + e), ...(k.w === undefined ? {} : { w: Math.max(round(k.w - d), 0) }), ...(k.e ? { e: k.e.map(o => ({ ...o, t: round(o.t + d) })) } : {}) })); [c, q] = get();
     }
     const up = (c.tr || 0) + (track.tr || 0), words = new Map(), lines = new Map();
-    for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w || e.sp || e.br) words.set(i, { ...(e.w ? { w: e.w } : {}), ...(e.sp ? { sp: e.sp } : {}), ...(e.br ? { br: 1 } : {}) }); if (e.s) lines.set(i, e.s); }
+    for (const e of more.get(cid) || []) { let i; [out, i] = M.addNote(out, q.id, { t: clamp(round(e.t - c.t), 0, q.len - 0.01), ...(e.row === undefined ? { n: e.n - up } : { row: e.row }), ...(e.l === undefined ? {} : { l: e.l }), ...(e.v === undefined ? {} : { v: e.v }) }); if (e.w || e.sp || e.br) words.set(i, { ...(e.w ? { w: e.w } : {}), ...(e.sp ? { sp: e.sp } : {}), ...(e.br ? { br: e.br } : {}) }); if (e.s) lines.set(i, e.s); }
     [c, q] = get(); const by = new Map([...(patches.get(cid) || [])].map(([k, d]) => [at.get(k), d]));
     out = M.setNotes(out, q.id, q.notes.flatMap(m => {
       const d = by.get(m.i), w = words.get(m.i); if (d === null) return []; if (!d) return [w || lines.has(m.i) ? bentBy({ ...m, ...w }, lines.get(m.i) ?? m.s) : m]; const r = { ...m };

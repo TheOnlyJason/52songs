@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 globalThis.matchMedia ||= () => ({ matches: false }); globalThis.localStorage ||= { getItem: () => null, setItem() {} };
-const { placed, whole, rowsFor, octaves, oneMouth } = await import('../../src/record/hum.js'), { parseKey } = await import('../../src/theory.js'), M = await import('../../src/model.js');
+const { keyFor, placed, whole, rowsFor, octaves, oneMouth } = await import('../../src/record/hum.js'), { parseKey } = await import('../../src/theory.js'), M = await import('../../src/model.js');
 const near = (a, b, m = '') => assert.ok(Math.abs(a - b) < 1e-3, `${m} ${a} for ${b}`), song = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))));
 const opts = { bpm: 120, pre: 2, part: [0, 8], step: 0.25, key: parseKey('C major'), middle: 40 };
 
@@ -15,4 +15,10 @@ test('a block that begins beside the grid: on the beat of the song stays on the 
 test('the last note of a tune does not become its first', async () => { const { Hands } = await import('../../src/record/hands.js'), p = song('01'), h = Object.assign(Object.create(Hands.prototype), { opts: { grid: 1, pull: 1 } }), q = p.patterns[0], n = { raw: 7.6, part: [0, 8] }; near(h.fit(p, { ...q, len: 8 }, n), 0); near(h.fit(p, { ...q, len: 8 }, { ...n, once: true }), 7.6); });
 test('the crumb of a note belongs to it; quick repeats stay', () => {
   const n = (at, len, n = 60) => ({ at, len, n, v: 0.5 }), short = l => whole(l).map(o => [o.at, Math.round(o.len * 100) / 100]); assert.deepEqual(short([n(0, 0.5), n(0.51, 0.06)]), [[0, 0.57]]); assert.deepEqual(short([n(0, 0.06), n(0.07, 1.5)]), [[0, 1.57]], 'the long one is not lost'); assert.equal(whole([0, 1, 2, 3].map(k => n(k * 0.15, 0.1))).length, 4); assert.equal(whole([n(0, 0.5), n(0.5, 0.06, 62)]).length, 2);
+});
+test('an empty song takes its key from the tune, a song with notes keeps its own', () => {
+  const tune = [67, 71, 74, 76, 74, 71, 69, 67, 67, 71, 74, 67, 66, 74, 71, 69].map((n, i) => ({ at: 2 + i * 0.5, len: 0.45, n, p: n + 0.1, v: 0.5 })), empty = { ...M.emptySong({ week: 'o1', title: 'x', bpm: 120, key: 'C major', bars: 8 }) }, c = parseKey('C major'), r = keyFor(empty, tune, c); assert.equal(r.said, 'G major'); assert.deepEqual(placed({ notes: tune, hits: [] }, { ...opts, part: [0, 16], middle: 69, key: r.key }).map(o => o.n), tune.map(o => o.n)); assert.equal(keyFor(song('01'), tune, c).key, c); assert.deepEqual(keyFor(empty, tune.slice(0, 3), c), { key: null });
+});
+test('a whole tune beside the beat finds it, one that is meant beside the beat stays there', () => {
+  const at = by => placed({ notes: Array.from({ length: 8 }, (_, k) => ({ at: 2 + (k + by) * 0.5, len: 0.4, n: 60, p: 60, v: 0.5 })), hits: [] }, opts).map(o => M.round(o.raw)); assert.deepEqual(at(-0.14), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(at(0.15), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(at(0.3), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(at(0.5), [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]);
 });
