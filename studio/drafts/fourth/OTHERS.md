@@ -41,11 +41,6 @@ What they would tell a friend:
 
 A judgement: how early it comes, how many it meets, and whether something of theirs is destroyed.
 
-### 1. A lyric line is overwritten without a word
-**Place:** Words, and any other panel while a line is chosen there. **Words:** none.
-A line that is chosen takes whatever is typed, wherever the person thinks they are typing. **Shown** twice. (`over`) Four lines typed from the last line of a hook on: Enter closes the field instead of going on, and every further line replaces the one before; one of four is left. (`caption`) A press on "To write under it" in Clip and one letter: the line in the song is "x". It happened to two of five: the teacher lost a line of the hook and three of the four just typed, the TikToker had the "x" in the finished video. Pictures `year/015.png`, `video/062.png`.
-**Smallest cure:** a chosen line with words in it is only replaced after Enter or "Change it", never by just typing. After the last line of a hook Enter goes on to the next line of the song. A press in another panel lets go of the line.
-
 ### 2. A sample dropped on a drum row becomes a track of its own, and can turn the whole song
 **Place:** Channel Rack. **Words:** "The song takes tempo and key from "kick deep": 140 BPM, Gb major (key not sure)".
 In FL a file dropped on a channel is its new sound. Here the kick lands as a recording at bar 1, three times in a row. **Shown** (`kick`): in an empty song one kick sets tempo and key of the whole song. Picture `samples/005.png`.
@@ -130,11 +125,6 @@ Week 3 vanished, "Spin Cycle Sunday 2" stood there. The old one is in the song m
 **Place:** Mixer, while a curve plays. **Words:** "1.5 kHz", "33 %".
 The slider runs, the number does not. Together with 6 one no longer knows which of the two is true.
 **Smallest cure:** the number runs along.
-
-### 19. What Claude gets for words and clip
-**Place:** "Write the words of the whole song", the first line of the clip. **Words:** "He looks down the hall".
-The song's makeshift name "My Pop song" goes along as if it were the title. The first line of the clip was the end of a verse. For 20 s nothing said that work was going on. See `claude-others.md`, 2 and 3.
-**Smallest cure:** no title is sent while the page itself gave it. The first line comes from the hook.
 
 ### 20. An old project from FL: small things on a very good way in
 **Place:** "What came over", Mix Doctor, Mixer. **Words:** "This song was made before new songs got a wider, fuller sound".
