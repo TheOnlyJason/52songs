@@ -8,8 +8,8 @@ const vivid = c => { const m = c.reduce((a, b) => a + b) / 3, v = c.map(x => cla
 const tones = new Map(), tone = c => tones.get(c) || tones.set(c, vivid(hex(c))).get(c), hue = c => { const [r, g, b] = tone(c), m = Math.max(r, g, b), d = m - Math.min(r, g, b) || 1; return (m === r ? (g - b) / d + 6 : m === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 % 360; };
 /** the colours of the first and the second half: the second takes the instrument that is furthest from the tune's */
 function palettes({ ink, colors, look }) {
-  const far = c => { const d = Math.abs(hue(c) - hue(ink)); return Math.min(d, 360 - d); }, other = [...colors].sort((a, b) => far(b) - far(a))[0] || ink, calm = look === 'dots', A = tone(ink), B = tone(other), back = calm ? [13, 11, 30] : [9, 11, 16];
-  return [{ ink: A, back, base: calm ? [24, 21, 50] : [20, 24, 32], word: '#0f1219', text: 'rgba(255,255,255,.95)' }, { ink: A, back: mix(back, B, 0.2), base: mix(back, B, 0.42), word: '#f7f5ef', text: DARK }];
+  const far = c => { const d = Math.abs(hue(c) - hue(ink)); return Math.min(d, 360 - d); }, other = [...colors].sort((a, b) => far(b) - far(a))[0] || ink, calm = look === 'dots', film = look === 'film', A = tone(ink), B = tone(other), back = calm ? [13, 11, 30] : [9, 11, 16];
+  const first = { ink: A, back, base: calm ? [24, 21, 50] : [20, 24, 32], word: '#0f1219', text: 'rgba(255,255,255,.95)' }; return [first, film ? first : { ink: A, back: mix(back, B, 0.2), base: mix(back, B, 0.42), word: '#f7f5ef', text: DARK }];
 }
 const posters = ({ ink, colors }) => { const l = [ink, ...colors.filter(c => c !== ink)].slice(0, 6); return l.map(c => mix(tone(c), [255, 255, 255], 0.12)); };
 
@@ -33,7 +33,7 @@ export function sprites(scene, k = 1) {
         }); x += GAP;
       } y += r.size * 1.32;
     }
-    const after = lines[at + 1], soon = after && line.blank === after.blank && after.from - line.from < 8 / spb && after.syl.map(s => s.w + (s.join ? '' : ' ')).join('').trim(); return { from: line.from, to: line.to, on: line.on, off: line.off, i: at, out, next: soon ? { ...chip(soon, 64, 'rgba(0,0,0,0)', poster ? 'rgba(12,15,21,.6)' : 'rgba(255,255,255,.72)'), y: Math.min(Math.max(...out.map(q => q.y + q.bh / 2)) + 92, 1490) } : null };
+    const after = lines[at + 1], soon = after && look !== 'film' && line.blank === after.blank && after.from - line.from < 8 / spb && after.syl.map(s => s.w + (s.join ? '' : ' ')).join('').trim(); return { from: line.from, to: line.to, on: line.on, off: line.off, i: at, out, next: soon ? { ...chip(soon, 64, 'rgba(0,0,0,0)', poster ? 'rgba(12,15,21,.6)' : 'rgba(255,255,255,.72)'), y: Math.min(Math.max(...out.map(q => q.y + q.bh / 2)) + 92, 1490) } : null };
   });
   const drawn = look === 'falls' ? [] : tune.map((f, i) => {
     const pal = pals[half(f.from)], lo = Math.min(...f.notes.map(n => n.n)), hi = Math.max(...f.notes.map(n => n.n)), step = Math.min(760 / Math.max(hi - lo, 4), 130), h = clamp(step * 1.5, 92, 170), mid = (lo + hi) / 2;
@@ -57,13 +57,14 @@ export const imagesOf = art => { const out = []; for (const l of [...art.laid, .
 /** -> frame(g, beat): one picture of the clip on any 2D canvas. Only the scene decides what is seen, so the picture beside the timeline and the file are the same */
 export function painter(scene, art, k = 1) {
   const { wall, spb, bar, look, flip, turnAt, len } = scene, pals = palettes(scene), hits = (...kinds) => wall.lights.filter(l => kinds.includes(l.kind)).map(l => l.t), kicks = hits('kick'), snares = hits('snare', 'clap'), crashes = hits('crash');
-  const since = (list, beat) => { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (list[m] <= beat + EPS) a = m + 1; else b = m; } return a ? (beat - list[a - 1]) * spb : Infinity; }, at = (g, z, x, y) => g.setTransform(z * k, 0, 0, z * k, x * k, y * k), about = (g, z, x, y) => at(g, z, x * (1 - z), y * (1 - z)), image = (g, s, x, y, z = 1) => g.drawImage(s.img, x, y, s.w * z, s.h * z);
-  const stage = { lights: wallPainter, dots: wallPainter, falls: fallPainter, poster: posterPainter }[look]({ scene, art, pals, since, at, about, image });
-  return function frame(g, beat, { still } = {}) {
-    const b = clamp(beat, 0, len - EPS), kick = fade(since(kicks, b), 0.1), second = flip && b >= flip - EPS ? 1 : 0, now = { beat: b, kick, second, pal: pals[second], ring: since(kicks, b), snare: fade(since(snares, b), 0.09), crash: fade(since(crashes, b), 0.3), turned: second ? fade((b - flip) * spb, 0.16) : 0 }; if (still) Object.assign(now, { snare: 0, crash: 0, turned: 0 });
+  const since = (list, beat) => { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (list[m] <= beat + EPS) a = m + 1; else b = m; } return a ? (beat - list[a - 1]) * spb : Infinity; }, seat = { z: 1, x: 0, y: 0 }, at = (g, z, x, y) => g.setTransform(z * seat.z * k, 0, 0, z * seat.z * k, (x * seat.z + seat.x) * k, (y * seat.z + seat.y) * k), about = (g, z, x, y) => at(g, z, x * (1 - z), y * (1 - z)), image = (g, s, x, y, z = 1) => g.drawImage(s.img, x, y, s.w * z, s.h * z);
+  const stage = { lights: wallPainter, dots: wallPainter, falls: fallPainter, poster: posterPainter, film: filmPainter }[look]({ scene, art, pals, since, at, about, image });
+  return function frame(g, beat, { still, shot } = {}) {
+    const b = clamp(beat, 0, len - EPS), kick = fade(since(kicks, b), 0.1), second = flip && b >= flip - EPS ? 1 : 0, now = { beat: b, kick, second, pal: pals[second], ring: since(kicks, b), snare: fade(since(snares, b), 0.09), crash: fade(since(crashes, b), 0.3), turned: second ? fade((b - flip) * spb, 0.16) : 0 }; if (still) Object.assign(now, { snare: 0, crash: 0, turned: 0 }); now.shot = shot; Object.assign(seat, { z: 1, x: 0, y: 0 });
     const name = art.tags.findIndex(n => b >= n.from - EPS && b < n.to), line = name < 0 && (art.laid.find(l => b >= l.on - EPS && b < l.off) || art.drawn.find(f => b >= f.on - EPS && b < f.off)); at(g, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; stage(g, now, line || name >= 0 ? 1 : 0);
-    if (now.turned > 0.02) { at(g, 1, 0, 0); g.fillStyle = `rgba(255,255,255,${now.turned * 0.7})`; g.fillRect(0, 0, W, H); }
-    if (line) words(g, line, b, kick); if (name >= 0) stack(g, name, b, kick); top(g, b, kick, second);
+    if (now.turned > 0.02 && !scene.film) { at(g, 1, 0, 0); g.fillStyle = `rgba(255,255,255,${now.turned * 0.7})`; g.fillRect(0, 0, W, H); }
+    if (scene.film) { const z = 0.62, y = scene.film.high ? 600 : 1275; Object.assign(seat, { z, x: (W / 2 + SIDE) * (1 - z), y: y - MID * z }); }   // a face stands in the middle
+    if (line) words(g, line, b, kick); if (name >= 0) stack(g, name, b, kick); Object.assign(seat, { z: 1, x: 0, y: 0 }); top(g, b, kick, second);
   };
   function top(g, b, kick, second) {
     const show = (l, y, z = 1) => { for (const c of l) { about(g, z, W / 2 + SIDE, y + c.bh / 2); image(g, c, W / 2 + SIDE - c.bw / 2 - MARGIN, y - MARGIN); y += c.bh + 8; } };
@@ -131,6 +132,17 @@ function fallPainter({ scene, art, at, about, image }) {
     for (const n of lead) { const age = (beat - n.t) * spb; if (age < -1e-3) break; if (age > 0.5) continue; const x = place(n.n) + wide / 2, r = 40 + 420 * age; g.strokeStyle = css(mix(ink, [255, 255, 255], 0.5), (1 - age / 0.5) * 0.8); g.lineWidth = 12 * (1 - age / 0.5) + 1; g.beginPath(); g.ellipse(x, line + 5, r, r * 0.3, 0, 0, Math.PI * 2); g.stroke(); for (let i = 0; i < 7; i++) { const a = Math.PI * (0.15 + 0.7 * ((i * 0.618 + n.n * 0.37) % 1)), d = age * (520 + 90 * i), s = 16 * (1 - age / 0.5); g.fillStyle = css(ink, 1 - age / 0.5); g.fillRect(x + Math.cos(a) * d - s / 2, line - Math.sin(a) * d + 900 * age * age - s / 2, s, s); } }
     art.pads.forEach((p, i) => { const h = of[i].findLast(l => l.t <= beat + EPS), age = h ? (beat - h.t) * spb : 9, lit = !h ? 0 : h.drum ? fade(age, 0.13) : beat < h.end ? 0.75 + 0.25 * fade(age, 0.12) : fade((beat - h.end) * spb, 0.1), z = 1 + 0.07 * (h?.drum ? lit : fade(age, 0.1)); about(g, z, p.x + p.w / 2, p.y + p.h / 2); image(g, p.dark, p.x - MARGIN, p.y - MARGIN); if (lit > 0.02) { g.globalAlpha = lit; image(g, p.lit, p.x - MARGIN, p.y - MARGIN); g.globalAlpha = 1; } });
     at(g, 1, 0, 0); if (kick > 0.03) for (let i = 0; i < 9; i++) { g.fillStyle = css(tone(wall.bands[0].color), kick * 0.42 * (i / 8) ** 2); g.fillRect(0, H - 360 + i * 40, W, 40); }
+  };
+}
+
+/** where a picture of w by h lies so that it fills the clip: x and y, 0 to 1, say which part of it is seen */
+export function cover(w, h, x = 0.5, y = 0.5) { const z = Math.max(W / w, H / h); return [(W - w * z) * x, (H - h * z) * y, w * z, h * z]; }
+/** a film of the person's own; the lights are its frame */
+function filmPainter({ scene }) {
+  const { wall, spb } = scene, own = wall.bands.map((b, i) => wall.lights.filter(l => l.band === i)), high = H / Math.max(own.length, 1);
+  return (g, { beat, kick, shot }) => {
+    g.fillStyle = '#090b10'; g.fillRect(0, 0, W, H); if (shot) shot.draw(g, ...cover(shot.w, shot.h, scene.film.x, scene.film.y));
+    own.forEach((list, i) => { const h = list.findLast(l => l.t <= beat + EPS); if (!h) return; const k = h.drum ? fade((beat - h.t) * spb, 0.16) : beat < h.end ? 0.8 : 0.8 * fade((beat - h.end) * spb, 0.12); if (k < 0.03) return; const w = 14 + 16 * k + (h.kind === 'kick' ? 14 * kick : 0), y = H - (i + 1) * high; g.fillStyle = css(tone(h.color), k); for (const x of [0, W - w]) g.fillRect(x, y + 3, w, high - 6); });
   };
 }
 

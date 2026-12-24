@@ -15,7 +15,7 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 | `make.js`, `pictures-worker.js` | the file |
 | `say.js` | first lines (the best is what the song itself sings just before the hook), the text to post, the question to Claude; pure |
 | `part.js` | "Save as a sound file": one section, the marked part or blocks as WAV or MP3 |
-| `film.js`, `line-up.js` | not in the panel yet: a film of the person's own, and where in it the clip begins (pure) |
+| `film.js`, `line-up.js` | a film of the person's own: its sound and pictures, and where in it the clip begins (pure) |
 
 - **A kind** gives `{p, len, where, names, ...}`: `p` a song that only holds the clip, `where(beat)` the place in the real song (the playhead of the timeline goes there, `app.elsewhere`), `names` what stands on the picture while the band comes in. A new one is a function in `stretch.js` and a row in `KINDS`.
 - **A look** is a painter in `paint.js` for what lies behind the words, and a row in `LOOKS`. A song without words gets the falling notes. At `flip` (the half, the hook, your turn) the colours change, so that the second half has something new.
@@ -25,6 +25,7 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 - **Upbeats**: the voice before the stretch comes along; a line that only begins in its last bar stays out.
 - **20 ms**: the mix of `renderParts` comes 882 samples after its beats; `sound.js` cuts them off.
 - **While the clip plays**, `player.seek` and `player.play(beat)` give the song back first: whoever sends the player somewhere means a place in the song.
+- **A film** is lined up by when things begin in seven bands, so a small loudspeaker, a room and a voice on top do not matter. `sure` below 1 means that another place fits nearly as well: the panel says so and offers to move it by hand. It is not kept: after a reload it has to be chosen again.
 - **Libraries** (only when a file is made): mediabunny and its AAC encoder, `vendor/clip`, pinned in `tools/studio_build.py`. AAC always comes from there: Firefox and Chrome on Linux have none, and Safari's has reported faults.
 - **Firefox** has no `renderParts`: there the clip is played through once, unheard. Firefox for Android cannot encode at all, and the panel says so.
 

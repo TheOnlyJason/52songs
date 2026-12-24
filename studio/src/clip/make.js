@@ -15,7 +15,7 @@ export async function able(secs = 24) {
 const rateFor = secs => Math.round(Math.min(9e6, ROOM * 8 / secs - AUDIO));
 
 /** clip, scene -> {data, secs, frames, size, lufs, peak}. Nothing leaves the page */
-export async function make(clip, scene, { title = '', signal, onProgress = () => {}, onSlow } = {}) {
+export async function make(clip, scene, { title = '', film, signal, onProgress = () => {}, onSlow } = {}) {
   const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }, secs = clip.len * scene.spb, can = await able(secs); if (!can) throw new DOMException('no encoder', 'NotSupportedError'); await fonts(); stop();
   const [{ Output, Mp4OutputFormat, BufferTarget, AudioBufferSource, EncodedVideoPacketSource, EncodedPacket }, { registerAacEncoder }] = await Promise.all([import('../vendor/clip/mediabunny.js'), import('../vendor/clip/aac.js')]); stop(); if (!make.ready) { make.ready = true; registerAacEncoder(); }
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() }), video = new EncodedVideoPacketSource('avc'), audio = new AudioBufferSource({ codec: 'aac', bitrate: AUDIO }); output.addVideoTrack(video, { frameRate: FPS }); output.addAudioTrack(audio); if (title) output.setMetadataTags({ title }); await output.start();
@@ -24,7 +24,7 @@ export async function make(clip, scene, { title = '', signal, onProgress = () =>
     const pictures = new Promise((ok, no) => {
       let chain = Promise.resolve(); w.onerror = e => no(new Error(e.message || 'the pictures could not be drawn'));
       w.onmessage = ({ data: m }) => { if (m.error) return no(new Error(m.error)); if (m.at !== undefined) return tell(0, m.at); if (m.done !== undefined) return void chain.then(() => { video.close(); tell(0, 1); ok(m.done); }, no); const packet = new EncodedPacket(m.data, m.type, m.t / 1e6, (m.d || 1e6 / FPS) / 1e6); chain = chain.then(() => video.add(packet, m.config ? { decoderConfig: m.config } : undefined)); };
-    }); pictures.catch(() => {}); w.postMessage({ scene, art, fps: FPS, frames, bitrate: rateFor(secs), ...can }, imagesOf(art));
+    }); pictures.catch(() => {}); w.postMessage({ film, scene, art, fps: FPS, frames, bitrate: rateFor(secs), ...can }, imagesOf(art));
     const heard = soundOf(clip.p, clip.len, { signal: inner.signal, onSlow, onProgress: x => tell(1, x) }).then(async s => { const b = new AudioBuffer({ length: s.sound[0].length, numberOfChannels: 2, sampleRate: s.rate }); s.sound.forEach((x, k) => b.copyToChannel(x, k)); await audio.add(b); audio.close(); return s; }); heard.catch(() => {});
     const [{ lufs, peak }] = await Promise.race([Promise.all([heard, pictures]), halted]); stop(); await output.finalize(); return { data: new Uint8Array(output.target.buffer), secs, frames, size: can.size, lufs, peak };
   } catch (e) { inner.abort(); output.cancel?.().catch?.(() => {}); throw e; } finally { w.terminate(); signal?.removeEventListener('abort', halt); }
