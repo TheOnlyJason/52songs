@@ -130,13 +130,15 @@ const plans = new WeakMap();
 function plan(A, B, edges = []) {
   if (edges.length) return make(A, B, edges); let m = plans.get(A); if (!m) plans.set(A, m = new WeakMap()); if (!m.has(B)) m.set(B, make(A, B, edges)); return m.get(B);
 }
-function make(A, B, edges) {
-  const list = [], X = index(A), Y = index(B), f = M.same(A, B) && alike(A.sections, B.sections) ? null : frame(A, B); if (f === 'other') return whole(A, B, 'The song is put together differently');
+// recordings last longer in beats at a faster tempo and loops run at another speed: compared at one tempo, only real differences are left
+function make(before, B, edges) {
+  const A = before.bpm === B.bpm ? before : M.setSong(before, { bpm: B.bpm });
+  const list = [], X = index(A), Y = index(B), f = M.same(A, B) && alike(A.sections, B.sections) ? null : frame(A, B); if (f === 'other') return whole(before, B, 'The song is put together differently');
   const bent = curved(A, B, f), bar = B.bar, row = f && withGone(f), at = f && placed(row, bar), la = lay(A, f, 'a', at), lb = lay(B, f, 'b', at), add = h => { let id = h.id, k = 2; while (list.some(o => o.id === id)) id = `${h.id}.${k++}`; h.id = id; list.push(h); return h; };
   const now = ([x, y]) => { if (!f) return [x, y]; const e = row.findLast(k => at.get(k) <= x + EPS) || row[0], next = row.slice(row.indexOf(e)).find(k => k.b !== undefined), t = e.b !== undefined ? e.b * bar + x - at.get(e) : next.b * bar; return [round(t), round(t + y - x)]; };
   const names = sectionsOf(B), place = l => { const s = l.length < 4 && l.map(([x, y]) => names.find(k => Math.abs(k.s.t - x) < EPS && Math.abs(k.s.t + k.s.len - y) < EPS)?.s.name); if (s && s.every(Boolean)) return listed(s); if (l.length > 5) return `${l.length} places from bar ${Math.floor(l[0][0] / bar + EPS) + 1}`; const w = l.map(([x, y]) => { const m = Math.floor(x / bar + EPS) + 1, n = Math.max(Math.round(y / bar), m); return m === n ? `${m}` : `${m}–${n}`; }); return `${w.length > 1 || w[0].includes('–') ? 'bars' : 'bar'} ${listed(w)}`; };
 
-  const song = (kind, text) => add({ id: kind, kind, text }); if (A.bpm !== B.bpm) song('tempo', `Tempo ${A.bpm} to ${B.bpm} BPM`);
+  const song = (kind, text) => add({ id: kind, kind, text }); if (before.bpm !== B.bpm) song('tempo', `Tempo ${before.bpm} to ${B.bpm} BPM`);
   let d = 0; const shared = B.tracks.filter(t => t.kind === 'notes' && X.tracks.get(t.id)?.kind === 'notes'), diff = t => (t.tr || 0) - (X.tracks.get(t.id).tr || 0); if (A.key !== B.key) { const n = (parseKey(B.key).tonic - parseKey(A.key).tonic + 12) % 12, by = new Map(); for (const t of shared) { const k = diff(t); if (k && ((k % 12) + 12) % 12 === n) by.set(k, (by.get(k) || 0) + 1); } d = [...by].sort((x, y) => y[1] - x[1])[0]?.[0] || 0; song('key', d ? `Key ${A.key} to ${B.key}, ${M.step(d)}` : `Key ${A.key} to ${B.key}`); }
   const mix = [...new Set([...Object.keys(A.mix || {}), ...Object.keys(B.mix || {})])].filter(k => k === 'lines' ? bent.has(MIX) : !alike(A.mix?.[k], B.mix?.[k])); for (const k of mix) add({ id: `mix:${k}`, kind: 'mix', key: k, text: `The whole mix: ${k === 'vol' ? vol(A.mix?.vol, B.mix?.vol) : k === 'strip' ? 'tone changed' : k === 'rack' ? 'effects changed' : k === 'lines' ? 'volume curve changed' : 'changed'}` });
   if (!alike(A.master, B.master)) song('master', 'The effects over the whole song'); if (!alike(noted(A), noted(B))) song('brain', 'What is noted about the song'); const more = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter(k => !SONG.has(k) && !alike(A[k], B[k])); if (more.length) song('song', more.length === 1 && more[0] === 'title' ? `The song is called ${B.title}` : 'Details of the song');
@@ -183,7 +185,7 @@ function make(A, B, edges) {
   }
   if ((A.swing || 0) !== (B.swing || 0) && !list.some(h => h.kind === 'notes')) song('swing', `Swing ${Math.round((A.swing || 0) * 100)} to ${Math.round((B.swing || 0) * 100)} %`);
   const kept = B.tracks.filter(t => X.tracks.has(t.id)).map(t => t.id), first = A.tracks.filter(t => Y.tracks.has(t.id)).map(t => t.id); if (!alike(kept, first)) song('order', 'The instruments stand in another order');
-  if (!list.length && !M.same(A, B)) return whole(A, B, 'Small details'); return { list, build: off => build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb, oldS, newS, home, swept, d }) };
+  if (!list.length && !M.same(A, B)) return whole(before, B, 'Small details'); return { list, build: off => { const p = build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb, oldS, newS, home, swept, d }); return off.has('tempo') ? M.setSong(p, { bpm: before.bpm }) : p; } };
 }
 function withGone(f) { const out = f.now.filter(e => e !== f.tail); for (const e of f.was) if (e.kind === 'gone') { const k = f.was.indexOf(e), before = f.was[k - 1]; out.splice(before ? out.indexOf(before) + 1 : 0, 0, e); } return [...out, f.tail]; }
 const whole = (A, B, text) => ({ list: [{ id: 'all', kind: 'all', text }], build: off => off.has('all') ? A : B });
@@ -222,7 +224,7 @@ function build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb,
     all.sort((x, y) => x.t - y.t || x.only - y.only); const end = to.get(f.tail); sections = all.flatMap((k, i) => { const next = all[i + 1]?.t ?? end, like = [newNext, oldNext].map(m => m.get(k.key)).filter(x => x && x.next === all[i + 1]?.key), own = like.find(x => Math.abs(x.gap - next + k.t) < EPS), len = round(own ? own.len : next - k.t);   // up to the next one, unless the songs themselves have it otherwise
       return len > EPS ? [{ ...k.s, len }] : []; }); if (!sections.length) sections = [{ ...(sa[0].s), t: 0, len: Math.max(end, bar) }];
   }
-  const p = { ...B, tracks: seq.map(id => own.get(id)), patterns, clips: inOrder(out), sections, scale: { ...A.scale, ...B.scale } }, song = from; p.bpm = song('tempo', A.bpm, B.bpm); p.key = song('key', A.key, B.key); p.master = song('master', A.master, B.master);
+  const p = { ...B, tracks: seq.map(id => own.get(id)), patterns, clips: inOrder(out), sections, scale: { ...A.scale, ...B.scale } }, song = from; p.key = song('key', A.key, B.key); p.master = song('master', A.master, B.master);
   const field = (k, v) => { if (v === undefined) delete p[k]; else p[k] = v; }; field('brain', song('brain', A.brain, B.brain));
   // the notes themselves were moved, this number only says by how much: it goes with them
   const swings = list.some(h => h.id === 'swing') ? has('swing') : list.some(h => h.kind === 'notes' && on(h)); field('swing', (swings ? B : A).swing); if (!has('song')) for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (!SONG.has(k)) field(k, A[k]);
