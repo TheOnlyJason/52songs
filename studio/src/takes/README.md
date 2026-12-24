@@ -104,8 +104,16 @@ A change with several ideas has a table in the bar: instruments down, Before and
 
 Behind every proposed change the page listens (`ear.js`, `src/audition`). The change plays at once, as the tool made it. 0.7 s later the listening begins, and what it puts right goes into the version on the screen: not into the idea of the tool (`came`), but as steps on it (`take.ears[k] = {steps, done, why, off, left}`), each with a switch under "Checked by measuring, and put right". They are no step for Undo; they go with the change, and `clean(t, k)` is the version with the parts and repairs that are on.
 
+Not on phones and tablets: for a moment it takes about 950 MB (playing: about 500), measured in Chromium with one change in week 1. It is free again within half a minute.
+
 It gives up when the person edits, keeps, undoes or switches a part meanwhile, and after 15 s. It is silent when it finds nothing. Several ideas: each is heard when it is chosen. Not heard: Mix Doctor and Mixer (they are the person's own hand or measured already), pitch and time, what was sung or recorded, the person's own mix, and what is taken back from the list.
 
 A tool passes `propose({wish, versions: [{project, ops}]})`: `wish` only when the person said something, in their words, because it decides what counts as meant. `ear: false` for what the tool has had checked itself. The chat is heard only with a `wish`.
 
 A repair makes the song on the screen another object than the one a tool proposed. A tool that asks "is this still mine?" compares with `app.takes.origin()`, which gives the proposed project as long as nobody but the ear has changed it.
+
+## Memory
+
+The page stays open for days, so changes that are done are not kept as whole songs (`fold.js`). The two newest stay as they are; the others become a text each, with their differences to the song as it was opened, some 25 kB for a change of two versions in week 1. `came`, `lines`, `pairs` and `ears` of a folded take read that text when somebody asks, and the last two that were read stay near. So any code may use a take from the list as before; it only should not go through all of them for something small: `takes.folds.cast(t)` (the instruments), `touched(t)` and `markOf(t, i)` answer without reading a song.
+
+A note about a song names its take by number (`known()`), never the take itself: a song that held its take, and that the song before, would hold a whole evening. 60 changes: 27 MB of objects, before about 90. `takes-memory.cjs` keeps it under 45.

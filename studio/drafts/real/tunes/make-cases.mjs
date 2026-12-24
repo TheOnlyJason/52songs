@@ -1,0 +1,8 @@
+import { writeFileSync } from 'node:fs';
+const ask = "document.querySelector('.ghost-tunes-ask').click();", first = `studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); ${ask}`, press = [first], round = process.argv[2] || '1', STYLES = { 1: ['rnb', 'disco', 'poppunk', 'ballad'], 2: ['house', 'boombap', 'amapiano', 'trap'] }, WEEKS = { 1: [13, 40], 2: [9, 33, 49] }, out = {};
+for (const s of STYLES[round]) out[s] = { song: `built:${s}`, press };
+for (const n of WEEKS[round]) out[`year${n}`] = { song: `year:${n}`, build: true, press };
+const hum = [[0, 55, 1], [1, 59, 0.5], [1.5, 62, 0.5], [2, 59, 1.5], [3.5, 60, 0.5], [4, 57, 1], [5, 55, 0.5], [5.5, 54, 0.5], [6, 55, 2], [8, 55, 1], [9, 59, 0.5], [9.5, 62, 0.5], [10, 64, 1.5], [11.5, 62, 0.5], [12, 59, 1], [13, 57, 1], [14, 55, 1.9]].map(([t, n, l]) => ({ t, n: n + 12, l, v: 1 }));
+if (round === '1') out.hum = { song: 'style:pop', before: `const { addPart, lay } = await import('/ghost/compose.js'), { LOOKS, dress, tuneOf } = await import('/feed/dress.js'); let base = M.emptySong({ week: 'ohummed01', title: 'Hummed', bpm: 92, key: 'G major', bar: 4, bars: 4 }); const r = addPart(base, 'melody', { from: 0, to: 16, way: 0 }); base = M.removeClips(r.project, M.index(r.project).lanes.get(r.track).map(c => c.id)); base = M.prepare(lay(base, r.track, ${JSON.stringify(hum)}, 0, 16, 'My tune')[0]); await studio.songs.start(M.prepare(dress(base, LOOKS.find(l => l.id === 'lofi'), 0, tuneOf(base)))); await new Promise(ok => setTimeout(ok, 1500));`, press };
+out.week12 = { song: '12', press };
+writeFileSync(new URL(`./cases-${round}.json`, import.meta.url), JSON.stringify(out, null, 1));

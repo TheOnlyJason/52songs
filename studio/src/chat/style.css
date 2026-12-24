@@ -26,3 +26,6 @@
 .chat .say, .spot-row { position: relative; } .chat-mentions { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: calc(100% + 2px); max-height: 232px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid #12171a; border-radius: 7px; background: #46535d; box-shadow: 0 8px 24px #000a; } .spot .chat-mentions { bottom: auto; top: calc(100% + 4px); left: 0; right: 0; } .chat-mentions[hidden] { display: none; }
 .chat-mentions li { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 9px; border-radius: 4px; cursor: pointer; font-size: 15px; } .chat-mentions li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chat-mentions small { color: var(--dim); font-size: 13px; } .chat-mentions [aria-selected=true] { background: #5d6d78; }
 @media (pointer: coarse) { .chat-mentions li { min-height: 44px; } .chat .queue .ic { --btn: 40px; } }
+.chat .change .lists > p { margin: 6px 0 0; }
+.chat .change summary { cursor: pointer; min-height: 24px; }
+@media (pointer: coarse) { .chat .change summary { min-height: 44px; display: flex; align-items: center; } }

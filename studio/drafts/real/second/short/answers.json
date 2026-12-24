@@ -1,0 +1,35 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Two minutes, ending on the chorus",
+     "ops": [
+      {
+       "op": "copy",
+       "tracks": "Transitions",
+       "bars": "56",
+       "to": "60",
+       "add": true
+      },
+      {
+       "op": "remove_section",
+       "section": "Outro"
+      },
+      {
+       "op": "remove_section",
+       "section": "Bridge"
+      },
+      {
+       "op": "remove_section",
+       "section": "Chorus 2"
+      }
+     ],
+     "answer": "The song now runs 60 bars, about 2:02, and finishes on the last chorus: I took out Chorus 2, the Bridge and the Outro, so Verse 2 leads through Pre-Chorus 2 straight into the big final chorus in its higher key. I moved the reverse cymbal from the end of the Bridge to the end of Pre-Chorus 2, so that last chorus still gets a lift into it.\nNext: Keep the Bridge and cut Verse 2 instead | Give the ending a bigger final hit | Make the last chorus shorter"
+    }
+   }
+  ]
+ }
+]

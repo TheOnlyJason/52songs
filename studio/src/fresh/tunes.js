@@ -8,7 +8,7 @@ const at = (chords, t) => chords.findLast(c => c.at <= t + EPS) || chords[0];
 const moved = (n, k, key) => { let m = n; for (let i = 0; i < Math.abs(k); i++) do m += Math.sign(k); while (!key.pcs.has(mod(m, 12))); return m; };
 
 // All notes are found together. A step that was written as a leap up stays one, whatever the chord underneath; what is held or falls on a heavy beat belongs to the chord.
-function sing(slots, { key, chords, low, high, roll, before = null }) {
+export function sing(slots, { key, chords, low, high, roll, before = null }) {
   const spots = slots.map(s => {
     const c = at(chords, s.t), own = c.pcs.filter(p => !key.pcs.has(p)), next = chords.find(x => x.at > s.t + EPS && x.at < s.t + s.l - 0.4), strong = mod(s.t, 2) < 0.01 || s.l >= 1, out = []; for (let n = low; n <= (s.top ? high : high - 1); n++) {
       const pc = mod(n, 12), inside = c.pcs.includes(pc); if (!inside && (!key.pcs.has(pc) || own.some(p => [1, 11].includes(mod(p - pc, 12))))) continue; let cost = Math.abs(n - s.want) * 0.32 + roll() * 0.12; if (!inside) cost += s.l >= 1.5 ? 6 : strong ? 2.8 : 0.2; else if (s.l >= 1.5 && !c.pcs.slice(0, 3).includes(pc)) cost += 1.4; if (!inside && s.l > 0.5 && c.pcs.some(p => mod(pc - p, 12) === 1)) cost += 5;
