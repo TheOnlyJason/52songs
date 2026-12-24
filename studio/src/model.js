@@ -7,6 +7,7 @@ import { isPitched, runOf } from './compile.js';
 import * as B from './bend.js';
 import { barBeat, barOf, noteName, parseKey } from './theory.js';
 import * as X from './times.js';
+import { feelText } from './players/feel.js';
 
 const EPS = 1e-4;
 export const round = x => { const r = Math.round(x * 1e5) / 1e5; return r === 0 ? 0 : r; };
@@ -189,10 +190,10 @@ export function duplicateClips(p, which, dt) {
   const s = ids(which), copies = p.clips.filter(c => s.has(c.id)).map(c => ({ ...without(keepRun(p, c), 'cut'), id: uid('c'), t: round(Math.max(c.t + dt, 0)) }));
   return [{ ...p, clips: inOrder([...p.clips, ...copies]) }, copies.map(c => c.id)];
 }
-/** the distance in whole bars at which copies of a selection follow it: no overlap, same place in the bar */
+/** The distance at which copies of a selection follow it: whole bars, so that they have the same place in the bar. Less than a bar comes right behind itself, a recording of any length at the next beat */
 export function spanOf(p, which) {
   const s = ids(which), cs = p.clips.filter(c => s.has(c.id)), a = Math.min(...cs.map(c => c.t)), b = Math.max(...cs.map(c => c.t + c.len));
-  return Math.max(Math.ceil((b - a) / p.bar - EPS) * p.bar, p.bar);
+  if (b - a < p.bar - EPS) return Math.abs((b - a) * 4 - Math.round((b - a) * 4)) < EPS ? round(b - a) : Math.max(Math.ceil(b - a - EPS), 1); return Math.ceil((b - a) / p.bar - EPS) * p.bar;
 }
 export function splitClips(p, which, beat, name = () => uid('c')) {
   const s = ids(which), made = [], clips = [];
@@ -398,6 +399,19 @@ export function duplicateNotes(p, id, which, dt, dn = 0) {
   const copies = q.notes.filter(n => s.has(n.i)).map(n => ({ ...without(n, 'w'), i: i++, t: round(n.t + dt), n: round(n.n + dn) })).filter(n => n.t > -EPS && n.t < q.len - EPS);
   return [setNotes(p, id, [...q.notes, ...copies]), copies.map(n => n.i)];
 }
+/** the loop, long enough for a note that begins at `beat`: by whole bars, a loop shorter than a bar by its own length */
+export function roomFor(p, id, beat, before = p) {
+  const { len } = index(p).pats.get(id), unit = Math.min(len, p.bar); return beat < len - EPS ? p : setPatternLength(p, id, round((Math.floor(beat / unit + 1e-6) + 1) * unit), before);
+}
+/** Notes once more behind themselves. A bar or more, or the whole loop, comes back at the next bar line; less than a bar right behind itself, on the grid. The loop grows for them. Returns [project, numbers of the copies] */
+export function doubleNotes(p, id, which, { grid = 0.25, before } = {}) {
+  const s = ids(which), q = index(p).pats.get(id), own = q.notes.filter(n => s.has(n.i)); if (!own.length) return [p, []];
+  const { bar } = p, first = Math.min(...own.map(n => n.t)), last = Math.max(...own.map(n => n.t)), end = f => Math.max(...own.map(n => Math.min(n.t + f(n), q.len))), all = own.length === q.notes.length; let dt;
+  if (all || end(n => n.l) - first > bar - EPS) { dt = (Math.max(Math.ceil((end(n => n.l) - 0.5) / bar - EPS), Math.floor(last / bar + 1e-6) + 1) - Math.floor((first + 0.1) / bar)) * bar; if (all) dt = Math.min(dt, q.len); }   // a last note that rings a little over the bar line does not cost a bar
+  else dt = Math.max(Math.ceil((end(n => Math.min(n.l, grid * 4)) - first) / grid - EPS) * grid, grid);
+  const [r, made] = duplicateNotes(roomFor(p, id, last + dt, before), id, s, dt), was = new Map(q.notes.map(n => [`${round(n.t)} ${n.n} ${n.x || 0}`, n.i])), twice = new Set(), now = new Map(index(r).pats.get(id).notes.map(n => [n.i, n]));
+  const at = made.map(i => { const n = now.get(i), there = was.get(`${n.t} ${n.n} ${n.x || 0}`); if (there === undefined) return i; twice.add(i); return there; }); return [twice.size ? removeNotes(r, id, twice) : r, at];
+}
 /** the effect units that slots 0, 1, ... of a loop's notes stand for */
 export const slotsOf = (p, id) => index(p).uses.get(id)?.[0]?.bus || [-1];
 /** paste copied notes at beat t. `slots`: what slotsOf() gave for the loop they come from; without it they come from another instrument and take the sound of the notes near them */
@@ -511,10 +525,10 @@ const SAMPLE = shape({ dur: num(0, 3600) }, { beneath: list(ID, 5000), of: x => 
 const PROJECT = shape({
   week: str(/^(\d\d|o[a-z0-9]{6,12})$/), title: TEXT, bpm: num(20, 400), key: TEXT, meter: TEXT, bar: num(0.5, 16), length: LONG, src: TEXT, master: list(UNIT, 16), samples: every(SAMPLE), scale: every(list(SOUND, 99), /^\w{1,60}$/),
   sections: list(shape({ name: TEXT, t: BEAT, len: LONG }, { i: int(0, 499), k: int(0, 1e6), m: int(0, 1) }), 500, 1),
-  tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99), vol: num(0, 8), pan: num(-1, 1), up: num(-36, 36), long: num(-1, 1), raw: list(LAYER, 32, 1), loop: int(1, 1) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), send: num(0, 1), group: ID, strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99), also: list(ID, 100) }), lines: LINES, moves: MOVES, sound: NAME, sounds: every(NAME), long: num(-1, 1) }), MOST),
-  patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9), s: B.valid, p: num(-1, 1), br: int(1, 2), sp: int(1, 2), h: num(0.01, 100) }), 20000) }, { part: str(/^[a-z0-9]{2,20}( [a-z0-9]{2,20}){0,7}$/) }), 5000),
+  tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99), vol: num(0, 8), pan: num(-1, 1), up: num(-36, 36), long: num(-1, 1), raw: list(LAYER, 32, 1), loop: int(1, 1) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), send: num(0, 1), group: ID, strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99), also: list(ID, 100) }), lines: LINES, moves: MOVES, sound: NAME, sounds: every(NAME), long: num(-1, 1), exact: int(1, 1), hand: shape({ of: ID, row: int(0, 99) }) }), MOST),
+  patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9), s: B.valid, p: num(-1, 1), br: int(1, 2), sp: int(1, 2), h: num(0.01, 100) }), 20000) }, { part: str(/^[a-z0-9]{2,20}( [a-z0-9]{2,20}){0,7}$/), usual: num(0.001, 20), by: str(/^(me|studio|claude)( like\d{1,7})?$/) }), 5000),
   clips: list(shape({ id: ID, p: ID, t: BEAT, len: BEAT }, { fa: BEAT, fz: BEAT, off: BEAT, w: BEAT, fi: BEAT, fo: BEAT, tk: shape({ k: int(0, 99), at: list(BEAT, 100, 1) }), cut: int(0, 1), g: num(0, 20), tr: num(-99, 99), bus: list(int(-1, 63), 64), e: list(X.valid, 200), h: shape({ p: ID }, { bus: list(int(-1, 63), 64), w: BEAT }) }), 20000),
-}, { groups: list(shape({ id: ID, name: TEXT }, { vol: num(0, 8), color: str(/^#[0-9a-f]{6}$/i), strip: STRIP, rack: RACK, lines: LINES, moves: MOVES }), 100), mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES, moves: MOVES, room: shape({}, { size: num(0, 1), dark: num(0, 1), pre: num(0.001, 0.2) }) }), brain: plain, swing: num(0, 1), times: list(e => X.valid(e) && ID(e.id) && (e.track === undefined || ID(e.track)), 2000) });
+}, { groups: list(shape({ id: ID, name: TEXT }, { vol: num(0, 8), color: str(/^#[0-9a-f]{6}$/i), strip: STRIP, rack: RACK, lines: LINES, moves: MOVES }), 100), mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES, moves: MOVES, room: shape({}, { size: num(0, 1), dark: num(0, 1), pre: num(0.001, 0.2) }) }), brain: plain, swing: num(0, 1), feel: shape({ by: int(0, 3), style: str(/^[a-z]{1,20}$/) }, { own: shape({ ms: list(num(-60, 60), 96, 4), db: list(num(-24, 24), 96, 4), at: every(num(-60, 60), /^[a-z]{1,10}$/), loose: num(0, 3) }) }), times: list(e => X.valid(e) && ID(e.id) && (e.track === undefined || ID(e.track)), 2000) });
 // the mixer once wrote a "make room" for nobody: such a song is opened without it
 const mended = p => { if (!Array.isArray(p?.tracks)) return p; const lost = t => t?.duck && !t.duck.by, send = p.tracks.some(t => t?.send) && p.scale && !p.scale.fx_studio_reverb; return !send && !p.tracks.some(lost) ? p : { ...p, ...(send ? { scale: { ...p.scale, fx_studio_reverb: [] } } : {}), tracks: p.tracks.map(t => lost(t) ? without(t, 'duck') : t) }; };
 /// songs that were cut again and again before the names were kept short
@@ -540,8 +554,8 @@ const SHAPING = ['pan', 'strip', 'rack', 'duck', 'lines', 'send', 'group', 'move
 const mark = (o, what) => { if (!tones.has(o)) tones.set(o, hash(JSON.stringify(what))); return tones.get(o); }, tone = t => mark(t.voices, t.voices), wet = t => mark(t.fx, t.fx.map(u => [u.fx, u.a, u.up ?? -1]));   // effects: without the times at which they move, those go along when bars are inserted
 const prints = new WeakMap(), byId = (a, b) => a[0] < b[0] ? -1 : 1;
 function print(p) {
-  if (!prints.has(p)) prints.set(p, JSON.stringify([p.title || '', p.bpm, p.key, p.length, p.mix || 0, ...(p.groups ? [p.groups] : []), p.sections.map(s => [s.name, s.t, s.len]), p.brain || 0, p.swing || 0, p.times || 0, ...(p.year ? [p.year] : []), p.tracks.map(t => [t.id, t.vol ?? 1, t.tr || 0, Boolean(t.mute), Boolean(t.solo), t.name, t.color, t.rows || 0, ...SHAPING.map(k => t[k] || 0), tone(t), wet(t)]),
-    p.patterns.map(q => [q.id, q.track, q.name, q.len, q.part || 0, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', ...(n.s ? [n.s] : []), ...(n.p ? [n.p] : []), ...(n.br || n.sp ? [`${n.br || 0}${n.sp || 0}`] : []), ...(n.h ? [`h${n.h}`] : [])])]).sort(byId),
+  if (!prints.has(p)) prints.set(p, JSON.stringify([p.title || '', p.bpm, p.key, p.length, p.mix || 0, ...(p.groups ? [p.groups] : []), p.sections.map(s => [s.name, s.t, s.len]), p.brain || 0, p.swing || 0, ...(p.feel ? [p.feel] : []), p.times || 0, ...(p.year ? [p.year] : []), p.tracks.map(t => [t.id, ...(t.exact ? ['exact'] : []), ...(t.hand ? [`${t.hand.of} ${t.hand.row}`] : []), t.vol ?? 1, t.tr || 0, Boolean(t.mute), Boolean(t.solo), t.name, t.color, t.rows || 0, ...SHAPING.map(k => t[k] || 0), tone(t), wet(t)]),
+    p.patterns.map(q => [q.id, q.track, q.name, q.len, q.part || 0, ...(q.usual ? [q.usual] : []), [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', ...(n.s ? [n.s] : []), ...(n.p ? [n.p] : []), ...(n.br || n.sp ? [`${n.br || 0}${n.sp || 0}`] : []), ...(n.h ? [`h${n.h}`] : [])])]).sort(byId),
     p.clips.map(c => [c.id, c.p, c.t, c.len, c.off || 0, c.tr || 0, c.g ?? 1, Boolean(c.mute), c.bus || [-1], ...(c.fi || c.fo || c.tk ? [c.fi || 0, c.fo || 0, c.tk || 0, c.fa || 0, c.fz || 0] : []), ...(c.e ? [c.e] : [])]).sort(byId)]));
   return prints.get(p);
 }
@@ -568,7 +582,7 @@ export function changes(a, b) {
   if (same(a, b)) return []; const { told, like } = JSON.stringify(a.sections) === JSON.stringify(b.sections) ? { told: [], like: a } : arrangement(a, b);
   const out = [], A = index(like), B = index(b), key = parseKey(b.key), cut = s => s.length > 34 ? `${s.slice(0, 32)}…` : s, name = q => `"${cut(q.name || '')}"`, count = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`, beats = v => count(round(Math.abs(v)), 'beat').replace(/^(\d*\.\d\d)\d+/, '$1');
   const at = t => { const bar = barOf(t, b), beat = +(t - (bar - 1) * b.bar + 1).toFixed(2); return `bar ${bar}${beat > 1 ? `, beat ${beat}` : ''}`; }, few = l => `${l.slice(0, 6).join(', ')}${l.length > 6 ? ` and ${l.length - 6} more` : ''}`, track = id => B.tracks.get(id) || A.tracks.get(id);   // (a revised song can have other instruments)
-  if (a.title !== b.title) out.push(`Called "${cut(b.title || '')}" instead of "${cut(a.title || '')}"`); if (a.bpm !== b.bpm) out.push(`Tempo ${a.bpm} to ${b.bpm} BPM`); if (a.key !== b.key) out.push(`Key ${a.key} to ${b.key}`); if (JSON.stringify(a.mix || 0) !== JSON.stringify(b.mix || 0)) out.push('The whole mix: volume, tone or effects changed'); if (JSON.stringify(a.brain || 0) !== JSON.stringify(b.brain || 0)) out.push('What the Brain keeps about the song changed'); if ((a.swing || 0) !== (b.swing || 0)) out.push(`Swing ${Math.round((a.swing || 0) * 100)} to ${Math.round((b.swing || 0) * 100)} %`);
+  if (a.title !== b.title) out.push(`Called "${cut(b.title || '')}" instead of "${cut(a.title || '')}"`); if (a.bpm !== b.bpm) out.push(`Tempo ${a.bpm} to ${b.bpm} BPM`); if (a.key !== b.key) out.push(`Key ${a.key} to ${b.key}`); if (JSON.stringify(a.feel || 0) !== JSON.stringify(b.feel || 0)) out.push(feelText(a, b)); if (JSON.stringify(a.mix || 0) !== JSON.stringify(b.mix || 0)) out.push('The whole mix: volume, tone or effects changed'); if (JSON.stringify(a.brain || 0) !== JSON.stringify(b.brain || 0)) out.push('What the Brain keeps about the song changed'); if ((a.swing || 0) !== (b.swing || 0)) out.push(`Swing ${Math.round((a.swing || 0) * 100)} to ${Math.round((b.swing || 0) * 100)} %`);
   out.push(...told); if (JSON.stringify(a.groups || 0) !== JSON.stringify(b.groups || 0)) out.push('Groups of instruments: members, volume, tone or effects changed');
   for (const t of b.tracks) {
     const o = A.tracks.get(t.id); if (!o) { out.push(`${t.name}: new instrument`); continue; } if (o === t) continue; const vol = x => Math.round((x.vol ?? 1) * 100), other = k => JSON.stringify(o[k] || 0) !== JSON.stringify(t[k] || 0), spot = v => v ? `${Math.round(Math.abs(v) * 100)} % ${v < 0 ? 'left' : 'right'}` : 'middle';
@@ -578,6 +592,7 @@ export function changes(a, b) {
     if (other('pan')) out.push(`${t.name}: from ${spot(o.pan)} to ${spot(t.pan)}`);
     if (other('strip')) out.push(`${t.name}: tone changed (equalizer, compressor)`); if (other('rack')) out.push(`${t.name}: effects changed`); if (other('duck')) out.push(`${t.name}: ${t.duck ? `makes room for ${B.tracks.get(t.duck.by)?.name || 'another instrument'}` : 'makes room for nothing any more'}`); if (other('lines')) out.push(`${t.name}: curves changed`); if (other('moves')) out.push(`${t.name}: knobs that move by themselves changed`); if (other('send')) out.push(`${t.name}: ${Math.round((t.send || 0) * 100)} % into the shared reverb`);
     if (vol(o) !== vol(t)) out.push(`${t.name}: volume ${vol(o)} to ${vol(t)} %`);
+    if (Boolean(o.exact) !== Boolean(t.exact)) out.push(`${t.name}: ${t.exact ? 'plays exactly as written, without the feel' : 'plays with the feel of the band'}`);
     if ((o.tr || 0) !== (t.tr || 0)) out.push(`${t.name}: whole track ${step((t.tr || 0) - (o.tr || 0))}`);
     if (Boolean(o.mute) !== Boolean(t.mute)) out.push(`${t.name}: ${t.mute ? 'muted' : 'unmuted'}`);
     if (Boolean(o.solo) !== Boolean(t.solo)) out.push(`${t.name}: ${t.solo ? 'solo on' : 'solo off'}`);

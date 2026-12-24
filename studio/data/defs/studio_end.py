@@ -7,7 +7,14 @@ def build(U, SynthDefBuilder, ParameterRate):
         between = [abs((late[i] + U.Delay2.ar(source=x[i])) * 0.5625 - (x[i] + U.Delay1.ar(source=U.Delay2.ar(source=x[i]))) * 0.0625) for i in (0, 1)]
         # A limiter that looks ahead and cuts nothing was tried: at the same damage it is 0.6 to 1 dB softer. The shortest peaks may be cut.
         loud = U.Amplitude.ar(source=abs(late[0]).max(abs(late[1])).max(between[0]).max(between[1]), attack_time=0.0005, release_time=0.12); g = (top / loud.max(0.0001)).min(1)
-        y = [U.DelayN.ar(source=(U.DelayN.ar(source=late[i], maximum_delay_time=0.01, delay_time=66 / 44100) * g).clip2(top), maximum_delay_time=0.03, delay_time=815 / 44100) * U.Lag.kr(source=P["amp"], lag_time=P["amp_slide"]) for i in (0, 1)]
+        y = [(U.DelayN.ar(source=late[i], maximum_delay_time=0.01, delay_time=66 / 44100) * g).clip2(top) for i in (0, 1)]
+        # What was cut rises above the ceiling between two samples, by up to 4 dB in noisy hats: a second, very short gain takes that away. At the same damage it is worth 1.4 dB.
+        back = lambda c, n: c if n == 0 else U.Delay1.ar(source=c) if n == 1 else U.Delay2.ar(source=c) if n == 2 else U.DelayN.ar(source=c, maximum_delay_time=0.01, delay_time=n / 44100)
+        row = [[back(c, n) for n in range(8)] for c in y]; high = [abs(sum((r[3 - k] + r[4 + k]) * w for k, w in enumerate([0.613706, -0.153044, 0.046133, -0.006795]))).max(abs(r[4])) for r in row]; high = high[0].max(high[1])
+        for n in (1, 2, 4): high = high.max(back(high, n))
+        fit = (top / high.max(0.0001)).min(1)
+        for n in (1, 2, 4): fit = (fit + back(fit, n)) * 0.5
+        y = [U.DelayN.ar(source=back(y[i], 11) * fit, maximum_delay_time=0.03, delay_time=804 / 44100) * U.Lag.kr(source=P["amp"], lag_time=P["amp_slide"]) for i in (0, 1)]
         U.Out.ar(bus=P["out_bus"], source=y); t = U.Impulse.kr(frequency=24)
         U.SendReply.kr(command_name="/studio/limit", reply_id=0, source=[U.A2K.kr(source=U.Peak.ar(source=1 - g, trigger=U.Delay1.kr(source=t)))], trigger=t * P["tell"])
     return b.build(name="studio_end")

@@ -36,6 +36,6 @@ One press in the menu of a sung block, in the panel Voice and after "Sing it" (`
 - **Harmonies** (`voice-high`, `voice-low`) in the last hook that was sung, on the chords the Brain hears. **Echo** (`voice-echo`): the last word of a line, where a pause follows.
 - All of these are recordings made from the first one (`of`), so they are sung again on another device. The rows are found by their id; pressing again replaces them.
 
-Measured on the artificial singer over week 1 (`test/tools/sing-record.cjs`), three parts of 11 s, 14 s for one press: beside the pitch 21 hundredths before and 0 after; beside the beat 55 and 5 ms; pauses 26 and 36 dB under the voice; loud and soft words 13 and 5 dB apart; in front of the band -2.5 and 2.8 dB in the last chorus; doubles 8 dB softer than the voice, on one loudspeaker nothing is lost; all long harmony notes on the chord. Not measured: a real voice; how it sounds to anybody.
+Measured on the artificial singer over week 1 (`test/tools/sing-record.cjs`), three parts of 11 s, 14 s for one press: beside the pitch 21 hundredths before and 0 after; beside the beat 55 and 5 ms; pauses 26 and 36 dB under the voice; loud and soft words 13 and 5 dB apart; in front of the band -2.5 and 2.8 dB in the last chorus; doubles 8 dB softer than the voice, on one loudspeaker nothing is lost; all long harmony notes on the chord. With two real voices: `../tune/README.md`, "With real voices". Not measured: how it sounds to anybody.
 
 Not there: choosing among several takes.

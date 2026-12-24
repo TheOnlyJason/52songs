@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import * as M from '../../src/model.js'; import { linesOf, sounding, syllables, wordsOf } from '../../src/score.js'; import { apply } from '../../src/ops.js'; import { STYLES, build } from '../../src/rack/styles.js';
+import * as M from '../../src/model.js'; import { linesOf, sounding, syllables, wordsOf, written } from '../../src/score.js'; import { apply, rework } from '../../src/ops.js'; import { STYLES, build } from '../../src/rack/styles.js';
 import { keepWords, wordsKept, wordsLost } from '../../src/words/keep.js'; import { setKind } from '../../src/brain/corrections.js'; import { install } from '../../src/arrange/op.js';
 import { roomIn, tunesFor } from '../../src/words/tunes.js'; import { checks } from '../../src/brain/checks.js';
 import * as F from '../../src/words/fit.js'; import * as S from '../../src/words/sound.js';
@@ -79,3 +79,10 @@ test('keepWords: a tool that changed the tune puts the words back onto it', () =
   const torn = M.setNotes(p, pid, M.index(p).pats.get(pid).notes.map(m => m.t >= 4 && m.t < 8 ? (({ w, ...x }) => x)(m) : m)); assert.ok(!wordsKept(p, torn)); assert.deepEqual(texts(keepWords(p, torn).project), was, 'half a line is made whole'); assert.equal(keepWords(p, p).project, p); const mine = F.lay(bare, all(bare)[0], 'something else entirely now').project, k = keepWords(p, mine); assert.equal(texts(k.project)[0], 'something else entirely now', 'new words are not written over'); assert.equal(k.lost.length, 1);
   const less = M.setNotes(p, pid, notes.filter(m => m.t < 14).map(({ w, br, ...m }) => m)), l = keepWords(p, less); assert.equal(l.laid.length + l.lost.length, 4); assert.ok(l.lost.length >= 1);
 });
+test('a chorus that comes back with other notes gets its words line by line, in every round of it', async () => {
+  const { songs } = await import('./blocks.mjs'), SAID = ['one light is on the water now', 'I hear the city call my name', 'and all the rest can wait', 'we are going home tonight', 'hold the line for me', 'nobody knows this place']; let hooks = 0; for (const [name, p] of songs()) {
+    const id = p.tracks.find(t => ['vocal', 'lead'].includes(t.role) && !t.mute)?.id, of = (q, s) => linesOf(q, 0, Infinity, { track: id, tune: true }).filter(l => (l.from + l.to) / 2 >= s.t && (l.from + l.to) / 2 < s.t + s.len), H = p.sections.filter(s => s.hook); if (!id || H.length < 2 || of(p, H[0]).length < 2) continue;
+    let q = p; of(p, H[0]).forEach((_, i) => { q = F.lay(q, of(q, H[0])[i], SAID[i % 6]).project; }); const own = of(q, H[0]).map(l => l.text); for (const h of H.slice(1)) { hooks++; assert.deepEqual(of(q, h).map(l => l.text), of(q, h).map((_, i) => own[i % own.length]), `${name}, ${h.name}`); }
+  } assert.ok(hooks > 20);
+});
+test('no hyphen that nobody wrote', () => { const back = w => written(S.split(w)).join(''); for (const w of ['Canada', 'nada', 'bandana', 'Granada', 'Havana', 'banana']) assert.equal(back(w), w); assert.equal(back('hahaha'), 'ha-ha-ha'); assert.equal(back('la-la'), 'la-la'); });

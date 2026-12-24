@@ -109,6 +109,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | file | what it does |
 |---|---|
 | `theory.js` | keys, note names, bar:beat, grids |
+| `maker.js` | who wrote a tune: `by` of a loop is `me`, `studio like123` or `claude like123` (the number: its notes as they were written, so a change shows). `credited(before, after, who)` signs every new or changed tune in `app.edit` (option `by`, else the person) and `takes.propose` (by its tool); a tune that is still half the old one keeps its writer. `makerOf(loop)`, `makersOf(p, track)`, `voicesIn(p, from, to)`: who sings there |
 | `model.js` | undo history and every edit as a pure function `(project, ...) -> project`; packing; the list of changes in words |
 | `bend.js` | the pitch line of a note; pure |
 | `times.js` | time effects: stutter, tape stop, scratch, gate ...; pure |
@@ -117,6 +118,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `player.js` | live playback: sends what comes next a little ahead, edits are heard from the next moment on |
 | `render.js`, `mp3-worker.js`, `clock-worklet.js`, `tape-worklet.js` | the song as a file, see below |
 | `app.js` | shared state: song, selection, grid, mode; tells everyone what changed |
+| `there.js` | the rack, the notes and the words open at the playhead when nothing is selected and it has moved since |
 | `actions.js` | every command, one function each; buttons, menus, keys and canvases go through these |
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
@@ -136,6 +138,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
 | `arrive.js` | `bring(path)` instead of `import()` for whatever is loaded after the start, `fetched(url, read)` for data: several tries, a second one beside a request that hangs, another address where Safari remembers a failure; what fails for good is told once, with "Load the page again". Files that a lost module imports itself cannot be asked for again in Safari: there only loading the page again helps |
 | `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
+| `players/` | the feel of the band: `feel.js` is asked by `compile.js` for every note |
 | `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ sing/ jam/ feed/ words/ clip/` | one folder per tool (`studio/PLAN.md`) |
 | `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`), `link.js` (the link to a song; `named()` asks for the name of a song before its first file or link; what counts as a name is in `src/naming.js`, for Clip too) |
 
@@ -156,6 +159,17 @@ the tool at the side is kept by `shell.js`. Tests open the page as somebody who 
 **Whoever is sent a link.** An address with a song in it opens `listen.js`, the name and Play, for somebody new and for somebody who may look but not write (`52songs-studio/guest`, noted from `user.can('data.write')`); whoever works here gets the studio. The sender's song does not count as one's own, so the page comes again the
 second time. Without the database nobody is signed in: it says so, and for a finished week that this is the original. `test/tools/program-friend.cjs`.
 
+**Instruments as files.** `parts()` in `export/audio.js` says which files there will be, `stems()` makes them. A drum of its own is a channel of its own (`rowOut` of the Mixer, in the copy that is exported only), so it keeps the settings of its row and the effects of the kit.
+What treats a sum differently from its parts (compressor, distortion, limiter on the kit) makes the drums add up to something else: `exact` is false then and the window says so. Drums are computed without the rest of the song. Checked: recorded drums added up are the kit to 100 dB; drums with noise in them
+are new each time they are computed, so there only the level is the same. All files begin at the first beat; a hit lies 0 to 3 ms after its beat, the same in every file (steps of the engine). The 20 ms by which the engine's last limiter comes late are taken out of the whole song and of the WAV, not of the MP3.
+Week 1 (3:06), 24 bit, 4 cores at 2.1 GHz: 10 files in 64 s, 495 MB; with every drum 18 files in 110 s, 892 MB. Tests: `test/tools/mixer-files.cjs`.
+
+**A link gives one song.** "Send a link" (`export/link.js`, `export/share.js`) writes a copy of the song as it is now to `shared/<name>`; whoever may not edit (`store.guest`) reads nothing else, not even where the rules would let them. The owner and editors open the song itself. The rules the page needs:
+`[{path:"", read:"admin", write:"admin"}, {path:"shared", read:"view", write:"admin"}, {path:"data/users/{self}", read:"view", write:"interact"}]`. Whoever may read a path may also list it, and the platform has no other way, so the link holds a key of 16 random bytes, `#link-<key>`, and `src/shared.js` takes the name and the encryption
+of the copy from it: a list of `shared/` shows names without meaning, sizes and times. The key does not come from the song's id, which is a time and can be tried out. Sent again, a song keeps its link; taken back, its key is thrown away. Whoever may edit and opens such a link gets the song itself: the copy says which one it is. `#song-<id>` and `#week-NN` are addresses for whoever works here; a guest gets nothing of the owner's through them.
+`bare()` is the list of what may go along; a new field of a song stays at home until it is on it. A recording goes along with the file it is in, unless the song leaves out more than 0.3 s of it: other takes lie in the same file, and what was said before the singing. Then `silenced()` makes a file with silence in those places. `songs/w<week>/sent/now` is the
+owner's note of what was sent, with the key: with it "changed since" is known, a cut is not made twice, and "Take the link back" deletes the copy and the files made for it. The files of recordings that went along whole stay, the song needs them: who has kept such an address can still load that sound. Recordings stay in a guest's memory only. `test/tools/link.cjs`, `shared.test.mjs`.
+
 **Saving files.** `app.saves()`: true, false, or null while the service has not answered; `app.on(what => what.has('saves'))` tells when it changes. Ask before a long piece of work, not after it. `app.give` says itself when it cannot save.
 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
@@ -172,7 +186,7 @@ to come does not count. It comes up again on `click`, never on `pointerup`: the 
 (`stand()` in `ui.js`). `test/tools/thumb.cjs` measures all of it. `test/page.cjs` opens the sheet, or raises the tool, for `page.tap`, `click` and `fill`, not for locators.
 
 **The bar of a change** lies over the lower edge and moves nothing (`test/tools/stays.cjs`). What scrolls gets room at its end while it is there (`--lap` in `style.css`): a new panel whose lower end cannot
-be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`keys.js`) does not list changes nothing; F5 to F9, Ctrl S and Ctrl R also work while a field is written in.
+be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`keys.js`) does not list changes nothing; F5 to F9, Ctrl S and Ctrl R also work while a field is written in. With FL's keys on (`app.flKeys.fl`) Alt pulls off the grid and the right button deletes in the song and the notes; Ctrl and right click opens the menu. `OTHER` in `keys.js` says what still differs. **Doubling and pasting** never lose a note: the loop grows (`doubleNotes`, `roomFor` in `model.js`). What was only drawn counts as not chosen (`drawn` in `roll.js`): then the whole loop is meant. Tests: `double.test.mjs`, `fl-hands.cjs`.
 
 **A large screen.** The page is enlarged with CSS `zoom` on `<html>` (`grown()` in `index.html`, before the first picture; `large.js` follows the window). Then the browser tells the pointer, `getBoundingClientRect` and
 `innerWidth` in pixels of the window, styles and `offsetWidth` in those of the page: `large.js` turns the first kind into the second for everybody, so code goes on counting as before. Three rules: styles write
@@ -244,6 +258,7 @@ another song opens and comes back with its own.
 
 The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0), recorded instruments cut out of
 the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
+how drummers play measured in the Groove MIDI Dataset (Magenta, CC BY 4.0: numbers only, no notes of it),
 a table of syllables and rhymes made from the CMU Pronouncing Dictionary (BSD) and SCOWL (`src/words/CREDITS.txt`), lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT), for Clip mediabunny and its AAC encoder (MPL-2.0, FFmpeg's encoder inside LGPL-2.1); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
 
 ## The first sound

@@ -1,0 +1,14 @@
+add a counter melody in the last chorus that answers the tune
+
+In the last chorus the oohs now answer the tune: in bars 50, 52, 54 and so on up to 62 they sing a short reply where the tune pauses, and in bar 64 they move under its long last note. I turned the guitar and glockenspiel down in bars 50 to 62, every other bar, so the reply has room; the tune itself is as it was.
+
+A voice that answers the tune in the last chorus
+Second tune, bars 50, 52, 54, 56, 58, 60, 62, 64: 22 notes changed, 9 new, 1 gone
+Guitar, Glockenspiel, bars 50, 52, 54, 56, 58, 60, 62: 7 dB quieter
+Second tune, bars 50, 52, 54, 56, 58, 60, 62, 64: 2 dB louder
+
+Compare it, keep it or take it back in the green bar.
+
+Make the answer louder
+Give the answer its own instrument
+The same in Chorus 2

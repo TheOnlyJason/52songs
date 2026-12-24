@@ -1,0 +1,27 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Drums played more like a person",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "1,5,13,21,25,31,33,45,49,53,57: Kick at 1X 2.79 3.5 / Snare ---- x--- ---- X--- / Ghost snare at 3.29o 4.79 / Hat X-o- x-o- X-o- x-o-\n2,6,14,22,26,32,34,46,50,54,58: Kick at 1X 1.5o 2.79 3.5 / Snare ---- x--- ---- X--- / Ghost snare at 2.79o 4.79o / Hat X-o- x-o- X-o- x--- / Open hat ---- ---- ---- --x-\n3,7,15,23,27,35,47,51,55,59: Kick at 1X 2.79 3.5o / Snare ---- x--- ---- X--- / Ghost snare at 1.79o 3.29 4.79o / Hat at 1X 1.5o 2 2.5o 3X 3.5o 4 4.5o 4.79o\n4,24,48,56: Kick at 1X 1.5o 2.79 3.5 / Snare ---- x--- ---- X--o / Ghost snare at 2.79o 4.5o / Hat X-o- x-o- X-o- x--- / Open hat ---- ---- ---- --x-\n8,52: Kick at 1X 2.79 / Snare at 2 4 4.5o 4.79 / Ghost snare at 3.29o 4.29o / Hat X-o- x-o- X-o- x-x-\n16,36: Kick at 1X 1.5o 2.79 / Snare at 2 4X 4.5o 4.79 / Ghost snare at 2.79o 3.79o 4.29o / Hat X-o- x-o- X-o- ----\n9,11: Kick X--- ---- --x- ---- / Hat X--- o--- x--- o---\n10,12: Kick X--- ---- --x- ---- / Hat X--- o--- x--- ---- / Open hat ---- ---- ---- --o-\n17,19: Kick X--- ---- ---- ---- / Ghost snare ---- x--- ---- x--- / Hat X-o- x-o- X-o- x-o-\n18: Kick X--- ---- ---- ---- / Ghost snare ---- x--- ---- x--o / Hat X-o- x-o- X-o- x-x-\n20: Kick X--- ---- ---- ---- / Ghost snare ---- ---- o-x- ---- / Hat X-o- x-o- ---- ----\n28: Kick at 1X 2.79 / Snare ---- x--- --o- ooxX / Hat X-o- x-o- ---- ----\n37,39,41: Hat x-o- o-o- o-o- o-o-\n38,40: Hat x-o- o-o- x-o- o-o-\n42: Hat x-o- o-o- x-o- x-o-\n43: Hat X-o- x-o- X-o- x-o-\n44: Snare ---- ---- o-o- ooxX / Hat X-o- x-o- ---- ----\n60: Kick at 1X 2.79 / Snare ---- x--- --o- ooxX / Hat X-o- x-o- ---- ----"
+      },
+      {
+       "op": "groove",
+       "tracks": "Drums",
+       "bars": "all",
+       "loosen": 8
+      }
+     ],
+     "answer": "I rewrote the drums so they play in four-bar phrases: the hi-hat now leans on some hits and brushes others, the quiet snare taps move from bar to bar, and there are small fills into Build and Breakdown at bars 16 and 36, with the other fills now growing louder. The timing is also very slightly loose, and where the open hat rings the closed hat now stays out of its way, as one pair of hands would.\nNext: Even looser | Lay the snare back a bit | Fewer drum hits in the verses"
+    }
+   }
+  ]
+ }
+]
