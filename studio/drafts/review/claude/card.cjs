@@ -1,4 +1,0 @@
-(async () => { const t = await require('./page.cjs')(), { play, ask, idle, card, ev } = t;
-  await play(async T => { await T.change({ title: 'Shorter', ops: [{ op: 'remove_section', section: 'Bridge' }] }); await new Promise(r => setTimeout(r, 900)); await T.change({ title: 'Shorter', ops: [{ op: 'remove_section', section: 'Verse 2' }] }); return 'The bridge and the second verse are out.'; });
-  await ask('this drags on for too long, get to the point'); await idle(); await t.page.waitForTimeout(400);
-  console.log(`(${t.which}) what the card says after two cuts in one answer:\n${await card()}\nthe song has ${await ev(() => Math.round(studio.length / studio.project.bar))} bars`); console.log('errors', t.errors.slice(0, 3)); await t.close(); })().catch(e => { console.error(e); process.exit(1); });

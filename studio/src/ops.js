@@ -205,7 +205,6 @@ function elsewhere(p, q, t, list) {
   const text = (r, b) => sounding(r, t.id, (b - 1) * r.bar, b * r.bar).map(h => `${(h.t % r.bar).toFixed(2)} ${h.row ?? h.n} ${h.m.l}`).join(), changed = new Set(list), was = new Map(); for (const b of list) { const x = text(p, b); if (x && x !== text(q, b)) was.set(x, b); } if (!was.size || was.size > 2) return '';
   const l = []; for (let b = 1; b <= barsOf(p); b++) if (!changed.has(b) && was.has(text(p, b))) l.push(b); return l.length && l.length <= 12 ? `What stood there before still stands in ${l.length > 1 ? 'bars' : 'bar'} ${l.join(', ')}: change that too if it was a mistake` : '';
 }
-/** which drums lost hits, so that nobody loses one unseen: " (Hat 30, Kick 5)" */
 function lostRows(p, q, t, list) { const count = r => { const n = new Map(); for (const b of list) for (const h of sounding(r, t.id, (b - 1) * r.bar, b * r.bar)) { const row = t.rows[h.row]; n.set(row, (n.get(row) || 0) + 1); } return n; }, a = count(p), b = count(q), l = [...a].filter(([r, k]) => k > (b.get(r) || 0)).map(([r, k]) => `${r} ${k - (b.get(r) || 0)}`); return l.length ? ` (fewer: ${l.join(', ')})` : ''; }
 /** a change to the hits of single drums in some bars */
 function hitsOf(p, l, spans, fn) { let q = p, k = 0; for (const { t, row } of l) { let n_; [q, n_] = revise(q, t.id, spans, h => h.row === row ? fn(h) : undefined); k += n_; } if (!k) say(`${drums(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`); return q; }
@@ -394,7 +393,7 @@ export function apply(project, list, { most = 60 } = {}) {
   const all = Array.isArray(list) ? list : [list]; all.slice(0, most).forEach((o, k) => {
     const name = o && typeof o === 'object' ? String(o.op ?? '') : '';
     try {
-      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const q = meantAs(o); fieldsFit(name, q); const r = OPS[name](p, q); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: r.text, ...(r.more ? { more: r.more } : {}), ...(r.plain ? { plain: r.plain } : {}) }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
+      if (!Object.hasOwn(OPS, name)) say(`There is no operation "${name.slice(0, 40)}". There are ${listed(Object.keys(OPS))}`); const q = meantAs(o); fieldsFit(name, q); const r = OPS[name](p, q); M.checked(r.p); p = r.p === project ? p : likeIn(r.p, project); done.push({ n: k + 1, op: name, text: moved ? r.text.replace('(counted as before)', '(counted after the cut before)') : r.text, ...(r.more ? { more: r.more } : {}), ...(r.plain ? { plain: r.plain } : {}) }); if (r.moved) { moved = true; spans.length = 0; } spans.push(...r.spans);
     } catch (e) { failed.push({ n: k + 1, op: name, why: e.message }); }
   }); if (all.length > most) failed.push({ n: most + 1, op: 'the rest', why: `${all.length - most} operations more than fit into one list of ${most}: send them, from number ${most + 1} on, in another change` });
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
