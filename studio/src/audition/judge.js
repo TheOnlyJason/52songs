@@ -55,6 +55,12 @@ const PART = { drums: /\bdrums?\b|\bbeat\b/i, bass: /\b(bass|808|sub)\b/i, lead:
 /** "Softer keys" is about the keys: then their own level is the answer, and nothing else about the whole is asked. */
 const WHOLE = /\b(hook|chorus|drop|verse|bridge|intro|outro|song|track|mix|everything|whole|all|it)\b/i;
 const aboutOne = (p, wish, touched) => { const f = facts(p), l = f.tracks.filter(t => new RegExp(`\\b${t.name.replace(/[^\p{L}\p{N} ]/gu, '.')}\\b`, 'iu').test(wish)); const named = (l.length ? l : f.tracks.filter(t => PART[t.part]?.test(wish))).map(t => t.id); const mine = named.filter(id => touched.some(t => t.id === id)); return mine.length ? mine : !WHOLE.test(wish) && touched.length < 3 && !touched.some(t => t.fresh) ? touched.map(t => t.id) : []; };
+const dB = (p, q, id, s, was = s) => 20 * Math.log10(Math.max(given(q, id, s), 1e-4) / Math.max(given(p, id, was), 1e-4));
+/** What was asked for stays: an instrument that was turned down on purpose is never turned up again by a repair, nor the other way round. {id: 1 | -1} */
+function chosen({ before, after, a, about, touched }, wish, s, was) {
+  const out = {}, all = touched.filter(t => !t.fresh).map(t => [t.id, dB(before, after, t.id, s, was)]).filter(([, d]) => Math.abs(d) > 0.5), whole = all.length > 2 && all.length >= Object.keys(a.tracks).length - 1 && all.every(([, d]) => Math.abs(d - all[0][1]) < 0.1); if (!whole) for (const [id, d] of all) out[id] = Math.sign(d);
+  const way = /\b(less|softer|quieter|further|down|reduce|lower)\b/i.test(wish) ? -1 : /\b(more|louder|up front|up|forward)\b/i.test(wish) ? 1 : 0; if (way) for (const id of about) out[id] ??= way; return out;
+}
 function answers(ctx, b) {
   const { a } = ctx; if (!ctx.about.length || ctx.wishes.includes('big')) return granted(ctx.wishes, a, b); const way = ctx.wishes.includes('loud') ? 1 : ctx.wishes.includes('soft') ? -1 : 0; if (!way) return [];
   const d = Math.max(...ctx.about.map(id => ((b.tracks[id] ?? -60) - (a.tracks[id] ?? -60)) * way)), who = index(ctx.after).tracks.get(ctx.about[0]).name; return [{ wish: way > 0 ? 'loud' : 'soft', ok: d >= 0.7, text: `${who} ${d >= 0.7 ? 'is' : 'is not'} ${way > 0 ? 'louder' : 'softer'} than before` }];
@@ -94,9 +100,10 @@ function* ways(ctx, p, x, name) {
 /**
  * Listens to the version with ears that know the song before it, and puts right what it can by itself, the heaviest first. A repair stays only when it makes the whole better, not just its own point.
  */
-export async function judge({ before, after, a: ha, b: hb1, verse, verseWas, scope, wish = '', notes = [], repair = true }) {
+export async function judge({ before, after, a: ha, b: hb1, verse, verseWas, scope, wish = '', notes = [], repair = true, last = false }) {
   const wishes = wishOf(wish), a = portrait(before, ha);
   const ctx = { settled: new Set(), about: aboutOne(after, wish, scope.tracks), before, after, hb: ha, h: hb1, a, notes, wishes, touched: scope.tracks, verseWas, hook: scope.main.key === 'hook', verseLoud: verseWas ? measure(verseWas, before, facts(before)).loud : null }, name = id => index(after).tracks.get(id)?.name ?? id;
+  ctx.chosen = chosen(ctx, wish, scope.main, scope.same || scope.main); const against = q => Object.entries(ctx.chosen).some(([id, way]) => index(q).tracks.has(id) && dB(after, q, id, scope.main) * way < -0.01);
   const t0 = performance.now(); let p = after, h = hb1, v = verse; const done = [], first = faults(ctx, p, h, v, newNotes(before, p, scope.spans)), found = first.list; let now = first;
   if (repair) {
     for (let k = 0; k < STEPS; k++) {
@@ -106,9 +113,9 @@ export async function judge({ before, after, a: ha, b: hb1, verse, verseWas, sco
     // what plays the tune along is not a second tune: Mix Doctor and the Arranger would take the louder of them for the one to follow
     for (const t of scope.tracks) if (t.fresh && a.tune && index(p).tracks.has(a.tune) && ['lead', 'vocal'].includes(facts(p).tracks.find(k => k.id === t.id)?.part) && doubles(p, t.id, a.tune, h)) p = setTrack(p, t.id, { role: 'backing' });
     now = faults(ctx, p, h, v, newNotes(before, p, scope.spans));
-    for (const t of now.list.filter(q => q.id.startsWith('setting:'))) { const [id] = t.tracks; p = makeup(p, id, t.by); h = turned(h, id, t.by); v = v && turned(v, id, t.by); done.push({ for: t.text, title: `${name(id)} as loud as before`, project: p }); } if (done.some(d => / as loud as before$/.test(d.title))) now = faults(ctx, p, h, v, newNotes(before, p, scope.spans));
+    for (const t of now.list.filter(q => q.id.startsWith('setting:') && !(q.by * ctx.chosen[q.tracks[0]] < 0))) { const [id] = t.tracks; p = makeup(p, id, t.by); h = turned(h, id, t.by); v = v && turned(v, id, t.by); done.push({ for: t.text, title: `${name(id)} as loud as before`, project: p }); } if (done.some(d => / as loud as before$/.test(d.title))) now = faults(ctx, p, h, v, newNotes(before, p, scope.spans));
     const settle = best => { p = best.project; h = best.h; v = best.v; now = best.next; done.push({ for: best.for, title: best.title, ops: best.ops, project: p }); };
-    const tried = r => { const nh = foretell(h, p, r.project), nv = v && foretell(v, p, r.project); const next = faults(ctx, r.project, nh, nv, newNotes(before, r.project, scope.spans)); return { ...r, h: nh, v: nv, next, worth: cost(now.list) - cost(next.list) - 0.04 * r.size }; };
+    const tried = r => { if (against(r.project)) return { ...r, next: now, worth: -Infinity }; const nh = foretell(h, p, r.project), nv = v && foretell(v, p, r.project); const next = faults(ctx, r.project, nh, nv, newNotes(before, r.project, scope.spans)); return { ...r, h: nh, v: nv, next, worth: cost(now.list) - cost(next.list) - 0.04 * r.size }; };
     if (now.list.length) { let best = null; for (const r of lessRoom(ctx, p, name)) { const t = tried(r); if (t.worth > 0.1 && (!best || t.worth > best.worth)) best = t; } if (best) settle({ ...best, for: now.list[0].text }); }
     // Low end, tune and what is new pull at each other: they are weighed together before single points are looked at
     if (now.list.some(q => /^(low|tune|along|mix:(masked|clash|mud|boomy))/.test(q.id))) { let best = null; for (const r of balances(ctx, p, name)) { const t = tried(r); if (t.worth > 0.1 && (!best || t.worth > best.worth)) best = t; } if (best) settle({ ...best, for: now.list.filter(q => !best.next.list.some(k => k.id === q.id)).map(q => q.text).join('; ') || now.list[0].text }); }
@@ -122,7 +129,9 @@ export async function judge({ before, after, a: ha, b: hb1, verse, verseWas, sco
       if (best) { settle(best); if (s.trouble) ctx.settled.add(s.trouble.tracks[0]); } else given.add(s.id);
     }
   }
+  if (!done.length) p = after;
   const gone = now.b, answer = answers(ctx, gone), hook = ctx.hook && verse ? gone.loud - measure(v, p, facts(p)).loud : null, slim = x => ({ id: x.id, text: x.text, tracks: x.tracks || [], bars: x.bars || scope.main.bars, score: Math.round(x.score * 100) / 100 });
-  return { ok: !now.list.length, found: found.map(slim), left: now.list.map(slim), done: done.map(({ project, ...d }) => d), steps: done.map(d => d.project), project: p, wishes: answer, numbers: { before: slimmed(a), after: slimmed(first.b), now: slimmed(gone), lift: hook === null ? null : Math.round(hook * 10) / 10 }, where: { name: bare(scope.main.name), bars: scope.main.bars }, thought: Math.round(performance.now() - t0) };
+  const A2 = index(after), unsure = !last && done.length > 0 && p.tracks.some(t => { const o = A2.tracks.get(t.id), eq = x => { const { comp, ...rest } = x?.strip || {}; return JSON.stringify([rest, x?.duck || 0]); }; return o && eq(o) !== eq(t); });
+  return { ok: !now.list.length, unsure, found: found.map(slim), left: now.list.map(slim), done: done.map(({ project, ...d }) => d), steps: done.map(d => d.project), project: p, wishes: answer, numbers: { before: slimmed(a), after: slimmed(first.b), now: slimmed(gone), lift: hook === null ? null : Math.round(hook * 10) / 10 }, where: { name: bare(scope.main.name), bars: scope.main.bars }, thought: Math.round(performance.now() - t0) };
 }
 const slimmed = x => ({ loud: Math.round(x.loud * 10) / 10, low: Math.round(x.low * 100) / 100, wide: Math.round(x.wide * 10) / 10, dense: Math.round(x.dense * 100) / 100, bright: Math.round(x.bright * 10) / 10 });

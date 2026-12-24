@@ -29,8 +29,10 @@ r = {
 
 ## How it listens
 
-`scope.js` takes the strongest section that was touched and at most 8 bars (15 s) of it, the same bars of the song before, and four bars of a verse when it is a hook. The three are rendered at the same time with every instrument apart; the song before is kept for the next idea.
-`worker.js` measures them with Mix Doctor's ear and `judge.js` compares:
+`scope.js` takes the strongest section that was touched and at most 8 bars (15 s) of it, the same bars of the song before, and four bars of a verse when it is a hook.
+`pieces.js` puts these stretches one after the other into one render, because starting the engine costs more than a second whatever it plays, and renders only the instruments that changed (with those that duck them). The rest comes from the song before.
+`worker.js` keeps up to six heard stretches as measurements and the waves of the last two. The waves matter: an instrument that doubles the tune adds up with it, which a sum of measured strengths does not show.
+`judge.js` compares:
 
 | id | what |
 |---|---|
@@ -43,5 +45,7 @@ r = {
 | `lift` | the hook rises less over the verse than before |
 | `wish:...` | what was asked for cannot be measured (`wish.js`: big, loud, soft, bright, dark, wide, sparse, dense, deep, lean) |
 
-Repairs, in this order: notes (`brain/mend.js`), timing, levels of settings, then the heaviest point first with Mix Doctor's remedies and level steps of what is new, the bass and the tune. Each is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum
-of all points gets smaller. The fader of an instrument that was there before is moved only when nothing gentler helps.
+Repairs, in this order: notes (`brain/mend.js`), timing, levels of settings, then the heaviest point first with Mix Doctor's remedies and level steps of what is new, the bass and the tune. Low end, tune and newcomers pull at each other, so their levels are weighed together before single points are looked at.
+Each repair is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum of all points gets smaller. No repair ducks by more than 9 dB. A newcomer is turned down before an instrument that was there already.
+What was asked for stays: an instrument that the change or the wish turned down is never turned up again by a repair, nor the other way round (`chosen`).
+What a filter or a ducking does is only foretold roughly. When a repair used one, the instruments it changed are rendered once more, compared again and put right by that; this happens once and costs 1 to 5 s.

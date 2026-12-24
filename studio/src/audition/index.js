@@ -33,10 +33,15 @@ export async function prime(project, { about, signal, render } = {}) { const l =
  */
 export async function audition(before, after, { wish = '', notes = [], repair = true, signal, render } = {}) {
   const t0 = performance.now(), what = scope(before, after); if (!what) return null; render = await engine(render); let quit; const gone = signal && new Promise((_, no) => { quit = () => no(new DOMException('cancelled', 'AbortError')); if (signal.aborted) quit(); signal.addEventListener('abort', quit, { once: true }); }); gone?.catch(() => {});
+  // What a filter or a ducking will do is only foretold: when a repair used one, the instruments it changed are played once more, and what is left is put right by that.
+  const proved = async r => {
+    const next = scope(before, r.project), part = next && (!next.verse || next.verseWas) && next.same ? lean(before, r.project, next) : null; if (!part) return r; const list = [next.main, ...(next.verse ? [next.verse] : [])], was = await known(render, before, [next.same, ...(next.verseWas ? [next.verseWas] : [])], signal), fresh = await play(render, part.project, list, { tracks: part.tracks, aside: part.aside, signal });
+    const more = await ask('judge', { before, after: r.project, scope: next, wish, notes, repair, a: was[0], verse: was[1], fresh, last: true }, fresh.flatMap(buffers)); return { ...more, found: r.found, done: [...r.done, ...more.done], steps: [...r.steps, ...more.steps], numbers: { ...more.numbers, after: r.numbers.after } };
+  };
   const listen = async () => {
     const { main, same, verse, verseWas } = what, some = same && (!verse || verseWas) ? lean(before, after, what) : null, old = [same || { ...main, to: Math.min(main.to, before.length) }, ...(verseWas ? [verseWas] : [])], fresh = [main, ...(verse ? [verse] : [])];
     const [was, now] = await Promise.all([known(render, before, old, signal), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, notes, repair, a: was[0], verse: was[1] };
-    const r = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []); return { ...r, ...told(r), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
+    const first = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []), r = repair && first.unsure ? await proved(first) : first; return { ...r, ...told(r), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
   };
   try { return await (gone ? Promise.race([listen(), gone]) : listen()); } finally { if (quit) signal.removeEventListener('abort', quit); }
 }
