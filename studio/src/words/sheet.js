@@ -1,5 +1,6 @@
 import { Board } from '../shell.js';
 import { index } from '../model.js';
+import { facts } from '../brain/facts.js';
 import { linesOf } from '../score.js';
 import { icon, under } from '../ui.js';
 import { beats, fit, lay, mark, sectionOf, textOf, told } from './fit.js';
@@ -26,7 +27,7 @@ export class Sheet extends Board {
   /** the instrument whose tune the words go onto: one that sings, or the one that plays the tune */
   get singer() {
     const p = this.p, can = p.tracks.filter(t => t.kind === 'notes' && index(p).lanes.get(t.id)?.length), chosen = can.find(t => t.id === this.voice); if (chosen) return chosen; const sings = new Map(); for (const l of linesOf(p)) sings.set(l.track, (sings.get(l.track) || 0) + 1); const most = [...sings].sort((a, b) => b[1] - a[1])[0]?.[0];
-    return can.find(t => t.id === most) || can.find(t => t.role === 'vocal') || can.find(t => t.role === 'lead') || can.find(t => /melod|tune|voice|vocal/i.test(t.name)) || null;
+    return can.find(t => t.id === most) || can.find(t => t.role === 'vocal') || can.find(t => t.role === 'lead') || can.find(t => /melod|tune|voice|vocal/i.test(t.name)) || (id => can.find(t => t.id === id))(facts(p).tracks.find(f => f.part === 'lead')?.id) || null;
   }
   voices() { const p = this.p, now = this.singer?.id; return [{ title: 'The words are sung by' }, ...p.tracks.filter(t => t.kind === 'notes' && t.role !== 'bass' && index(p).lanes.get(t.id)?.length).map(t => ({ label: t.name, on: t.id === now, run: () => { this.leave(); this.voice = t.id; this.draw(); } }))]; }
   lines() {

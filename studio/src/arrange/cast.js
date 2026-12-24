@@ -1,6 +1,6 @@
 import { cutAt, index, lengthOf, round, rowOf, splitClips } from '../model.js';
 import { runOf } from '../compile.js';
-import { kindOf } from '../brain/facts.js';
+import { facts, kindOf } from '../brain/facts.js';
 import { chordsOf } from '../brain/harmony.js';
 import { halves } from '../times.js';
 import { parseKey } from '../theory.js';
@@ -40,6 +40,8 @@ function reading(p, from, to) {
     if (poly < 1.3 && mean < 48) return 'bass'; if (role === 'pad') return 'pad'; if (poly > 1.7) return 'chords'; return /arp|chord|piano|pluck/i.test(said) || role === 'chords' ? 'chords' : 'line';
   };
   for (const t of own) { t.place = p.tracks.indexOf(t.track) / p.tracks.length; t.part = part(t); t.rate = t.notes.length / bars; t.hits = new Set(t.notes.map(m => Math.round(m.t * 24))).size / bars; if (t.track.kind === 'drums') t.kit = kit(p, t.track, t.notes, bars); }
+  // somebody who hums or plays a tune on a piano has made the tune, whatever the instrument is called
+  if (!own.some(t => ['melody', 'line'].includes(t.part) && !silent(t))) { const sung = facts(p).tracks.filter(f => ['lead', 'vocal'].includes(f.part)).map(f => f.id), T = own.find(t => t.part === 'chords' && t.track.kind === 'notes' && !silent(t) && sung.includes(t.id)); if (T) T.part = 'melody'; }
   const lines = own.filter(t => (t.part === 'melody' || t.part === 'line') && !silent(t)).sort((a, b) => rank(b) - rank(a)); lines.forEach((t, i) => { t.part = !i ? 'melody' : t.part === 'line' && t.rate > 5 ? 'chords' : 'counter'; });
   for (const t of own) if (t.part === 'line') t.part = 'counter'; own = own.filter(t => !silent(t));
   if (!lines.length) { const b = own.filter(t => t.part === 'backing'); if (b.length) b[0].part = 'melody'; }
