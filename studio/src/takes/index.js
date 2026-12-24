@@ -3,7 +3,7 @@ import { graft, grafted, redone, heard, hunks, mixed, spotFor } from './diff.js'
 import { freeze, opened, shelf, thaw } from './keep.js';
 import { bar } from './bar.js';
 import { marks } from './marks.js';
-import { first, notes } from './notes.js';
+import { notes, toDifference } from './notes.js';
 import { Compare } from './compare.js';
 import { panel } from './list.js';
 import { Directions } from './directions.js';
@@ -99,7 +99,7 @@ export class Takes {
   /** the part on the screen, its instrument in the editor: where it begins, or null */
   go(id) {
     this.compare.stop(); const t = this.open, { app } = this, h = t && this.pieces().find(x => x.id === id); if (!h) return null; if (app.readOnly) app.set({ side: 'mine' }); if (app.state.mode !== 'song') app.set({ mode: 'song' }); const p = app.project, at = this.placeOf(h) ?? this.spotOf(h, p), S = app.state; this.at = id; app.views.song?.reveal(at, Math.min(at + p.bar * 4, p.length)); const c = h.track && (app.index.lanes.get(h.track) || []).find(c => c.t + c.len > at + 1e-3); if (c && S.clip !== c.id) app.set({ clip: c.id, pattern: c.p, notes: new Set() });
-    if (!app.player.playing) app.player.seek(at); app.announce(h.text); this.tell(); requestAnimationFrame(() => first(app, this)); return at;
+    if (!app.player.playing) app.player.seek(at); app.announce(h.text); this.tell(); requestAnimationFrame(() => toDifference(app, this)); return at;
   }
   step(d) { const l = this.pieces(); if (!l.length) return; const k = l.findIndex(h => h.id === this.at); this.go(l[k < 0 ? d > 0 ? 0 : l.length - 1 : (k + d + l.length) % l.length].id); }
 

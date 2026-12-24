@@ -22,7 +22,7 @@ export function before(p, o, { lone = [], pairs = [], fresh = [] }) {
 }
 
 /** the bar lies over the lowest rows of the notes: the first one that differs goes to the top */
-export function first(app, takes) {
+export function toDifference(app, takes) {
   const v = app.views.notes, o = v.open, d = takes.open && apart(takes, o); if (!d) return; const rows = [...d.lone.map(g => o.drums ? g.row : 108 - Math.round(g.n + o.shift)), ...[...d.pairs.map(x => x[1]), ...d.fresh].map(n => v.rowOf(o, n))], h = takes.pieces().find(x => x.id === takes.at), row = h?.row !== undefined && o.drums ? h.row : Math.min(...rows); if (Number.isFinite(row)) v.scroll.scrollTop = Math.max((row - 0.5) * v.rowH, 0);
 }
 export function notes(app, takes) {
