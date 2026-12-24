@@ -97,8 +97,9 @@ export function addAudio(p, { src, dur, channels = 2, name = 'Recording', t = 0,
   const now = index(q).tracks.get(id), x = old ? old.voices.findIndex(v => v.layers[0].y === voice.layers[0].y) : 0; if (x < 0) q = setTrack(q, id, { voices: [...now.voices, voice] }); const [r, pat] = addPattern(q, id, len, name), at = x < 0 ? now.voices.length : x, z = { ...r, patterns: r.patterns.map(k => k.id === pat ? { ...k, notes: [{ t: 0, n: 60, l: len, ...(at ? { x: at } : {}), i: 0 }] } : k) }; const [out, clip] = addClip(z, pat, t, more); return [reaching(out), id, clip];
 }
 /** an instrument with all its loops and blocks; what another one ducks for goes with it */
+const unfollowed = (o, id) => { if (!o.moves || !Object.values(o.moves).some(m => m.of === id)) return o; const moves = Object.fromEntries(Object.entries(o.moves).filter(([, m]) => m.of !== id)); return Object.keys(moves).length ? { ...o, moves } : without(o, 'moves'); };
 export function removeTrack(p, id) {
-  const gone = new Set(p.patterns.filter(q => q.track === id).map(q => q.id)); return tied({ ...X.drop(p, id), tracks: p.tracks.filter(t => t.id !== id).map(t => t.duck?.by === id ? without(t, 'duck') : t), patterns: p.patterns.filter(q => !gone.has(q.id)), clips: p.clips.filter(c => !gone.has(c.p)) });
+  const gone = new Set(p.patterns.filter(q => q.track === id).map(q => q.id)); return tied({ ...X.drop(p, id), tracks: p.tracks.filter(t => t.id !== id).map(t => unfollowed(t.duck?.by === id ? without(t, 'duck') : t, id)), ...(p.mix?.moves ? { mix: unfollowed(p.mix, id) } : {}), ...(p.groups ? { groups: p.groups.map(g => unfollowed(g, id)) } : {}), patterns: p.patterns.filter(q => !gone.has(q.id)), clips: p.clips.filter(c => !gone.has(c.p)) });
 }
 /** is this the `week` of a song of one's own? */
 export const isOwn = week => /^o[a-z0-9]{6,12}$/.test(week || '');
@@ -503,7 +504,7 @@ export const kindred = (p, o) => p.week === o.week && o.tracks.filter(t => index
 
 // everything a person can change, in a fixed order: two projects with the same print are the same song
 /** what a mixer channel adds to an instrument; and the instrument's own sound, as a short mark */
-const SHAPING = ['pan', 'strip', 'rack', 'duck', 'lines', 'send', 'group'], tones = new WeakMap(), hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`; };
+const SHAPING = ['pan', 'strip', 'rack', 'duck', 'lines', 'send', 'group', 'moves'], tones = new WeakMap(), hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`; };
 const mark = (o, what) => { if (!tones.has(o)) tones.set(o, hash(JSON.stringify(what))); return tones.get(o); }, tone = t => mark(t.voices, t.voices), wet = t => mark(t.fx, t.fx.map(u => [u.fx, u.a, u.up ?? -1]));   // effects: without the times at which they move, those go along when bars are inserted
 const prints = new WeakMap(), byId = (a, b) => a[0] < b[0] ? -1 : 1;
 function print(p) {
@@ -542,7 +543,7 @@ export function changes(a, b) {
     if (o.name !== t.name) out.push(`${t.name}: renamed from ${o.name}`);
     if (o.voices !== t.voices && tone(o) !== tone(t)) out.push(`${t.name}: another sound`); if (o.fx !== t.fx && wet(o) !== wet(t)) out.push(`${t.name}: the effects of its loops changed`);
     if (other('pan')) out.push(`${t.name}: from ${spot(o.pan)} to ${spot(t.pan)}`);
-    if (other('strip')) out.push(`${t.name}: tone changed (equalizer, compressor)`); if (other('rack')) out.push(`${t.name}: effects changed`); if (other('duck')) out.push(`${t.name}: ${t.duck ? `makes room for ${B.tracks.get(t.duck.by)?.name || 'another instrument'}` : 'makes room for nothing any more'}`); if (other('lines')) out.push(`${t.name}: curves changed`); if (other('send')) out.push(`${t.name}: ${Math.round((t.send || 0) * 100)} % into the shared reverb`);
+    if (other('strip')) out.push(`${t.name}: tone changed (equalizer, compressor)`); if (other('rack')) out.push(`${t.name}: effects changed`); if (other('duck')) out.push(`${t.name}: ${t.duck ? `makes room for ${B.tracks.get(t.duck.by)?.name || 'another instrument'}` : 'makes room for nothing any more'}`); if (other('lines')) out.push(`${t.name}: curves changed`); if (other('moves')) out.push(`${t.name}: knobs that move by themselves changed`); if (other('send')) out.push(`${t.name}: ${Math.round((t.send || 0) * 100)} % into the shared reverb`);
     if (vol(o) !== vol(t)) out.push(`${t.name}: volume ${vol(o)} to ${vol(t)} %`);
     if ((o.tr || 0) !== (t.tr || 0)) out.push(`${t.name}: whole track ${step((t.tr || 0) - (o.tr || 0))}`);
     if (Boolean(o.mute) !== Boolean(t.mute)) out.push(`${t.name}: ${t.mute ? 'muted' : 'unmuted'}`);

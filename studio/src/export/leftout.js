@@ -1,4 +1,5 @@
 import { MIX, effectOf, slotsOf } from '../mixer/effects.js';
+import { knobOf } from '../mixer/knobs.js';
 import { curve } from '../mixer/lines.js';
 import { groupsOf } from '../mixer/groups.js';
 import { replaced } from '../sounds/plain.js';
@@ -8,7 +9,7 @@ const and = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` :
 export function mixerOnly(p, { notes = false } = {}) {
   const kits = p.tracks.filter(t => t.kind === 'drums' && !t.mute && t.vol !== 0).length > 1;
   const of = (o, id, name) => {
-    const l = slotsOf(p, id).filter(u => !u.off).map(named), s = o?.strip || {}; if (Object.keys(s).some(k => k !== 'comp')) l.push('equalizer'); if (s.comp) l.push('compressor'); if (o?.duck) l.push('making room'); if (o?.send) l.push('shared reverb'); if (o?.lines?.tone?.length) l.push('filter curve');
+    const l = slotsOf(p, id).filter(u => !u.off).map(named), s = o?.strip || {}; if (Object.keys(s).some(k => k !== 'comp')) l.push('equalizer'); if (s.comp) l.push('compressor'); if (o?.duck) l.push('making room'); if (o?.send) l.push('shared reverb'); if (o?.lines?.tone?.length) l.push('filter curve'); const by = [...new Set([...Object.keys(o?.lines || {}), ...Object.keys(o?.moves || {})])].filter(k => !['vol', 'pan', 'tone'].includes(k) && knobOf(o, k)).map(k => knobOf(o, k).name); if (by.length) l.push(`knobs that move over the song (${by.join('; ')})`);
     if (notes && ((kits && o?.kind === 'drums' && (o.pan || o.lines?.pan?.length)) || (id === MIX && o?.lines?.pan?.length))) l.push('balance'); if (notes && kits && o?.kind === 'drums' && curve(p, id)) l.push('volume curve or fades');
     if (!notes) { if (o?.pan || o?.lines?.pan?.length) l.push('balance'); if (curve(p, id)) l.push(id === MIX ? 'fades of the whole song' : 'volume curve or fades'); if (id === MIX && (p.mix?.vol ?? 1) !== 1) l.push('level'); } return l.length ? [`${name}: ${and([...new Set(l)])}`] : [];
   };
