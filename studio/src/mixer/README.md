@@ -73,4 +73,5 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - MIDI: volume curves and fades are controller 11, balance is controller 10.
 - No file is cut off at 0 dB: `fit` turns a sound that goes over down as a whole and leaves one that fits bit for bit.
 - "Make the song louder" runs `finish` of the Mix Doctor, puts what it did to the whole mix into the song as one step, renders again and comes back to the same window.
-- "Send" is the share sheet of the device (`navigator.share`). It is offered only where `canShare` takes this very file; in a frame the page around it has to allow it, too.
+- "Send a link" (`export/link.js`) saves the song and its recordings online, puts the song into the address and opens Claude's own Share window; who may open the page is decided there. The share sheet of a phone (`navigator.share`) does not work in the frame of claude.ai.
+- Somebody who opens such a link and has never worked here gets `src/listen.js`: the name of the song, Play, the place in the song, and a quiet way into the studio.
