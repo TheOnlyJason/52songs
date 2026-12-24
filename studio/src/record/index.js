@@ -2,6 +2,7 @@ import * as M from '../model.js';
 import { barBeat, snapTo } from '../theory.js';
 import { hush, dialog } from '../ui.js';
 import { blobs } from '../blobs.js';
+import { isMidi } from '../loop/midi.js';
 import { SOUNDS, isSound, levelled, roleOf, store, take } from './files.js';
 import { Keep, used } from './keep.js';
 import { waveOf } from './waves.js';
@@ -28,9 +29,10 @@ export function install(app) {
   let full = 0; addEventListener('studio:full', () => { if (Date.now() - full > 60000) app.say('The recordings in this song are longer than what can be played at once, about half an hour in stereo. Some of them stay silent.', null, 12000); full = Date.now(); });
   let busy = false;
   app.takeFiles = async (list, { t, track } = {}) => {
-    if (app.readOnly) return app.edit(); if (busy) return app.say('One moment: the files before these are still being read'); const all = list.filter(isSound), at = t ?? spot(), week = app.state.week; if (!all.length) return app.say('That is no sound file. WAV, MP3, FLAC and M4A can go into the song.', null, 5000);
+    if (app.readOnly) return app.edit(); if (busy) return app.say('One moment: the files before these are still being read'); const at = t ?? spot(), written = list.find(isMidi); if (written && app.loops) return app.loops.midi(written, at); const all = list.filter(isSound), week = app.state.week; if (!all.length) return app.say('That is no sound file. WAV, MP3, FLAC, M4A and MIDI can go into the song.', null, 5000);
     busy = true; const got = [], wrong = []; try { for (const f of all) { app.say(`Reading "${f.name}"${all.length > 1 ? `, ${got.length + wrong.length + 1} of ${all.length}` : ''}`, null, 0); try { got.push(await take(f)); } catch (e) { if (!e.plain) console.error(e); wrong.push(e.plain ? e.message : `"${f.name}" could not be read.`); } } } finally { busy = false; }
     if (app.state.week !== week) return app.say('Another song is open now: the files were not added'); if (!got.length) return app.say(wrong.join(' '), null, 9000);
+    const loops = []; for (const s of app.loops ? [...got] : []) { const made = await app.loops.drop(s, { t: at, track }).catch(e => { console.error(e); return null; }); if (made) { loops.push(...made); got.splice(got.indexOf(s), 1); } } if (app.state.week !== week) return; if (!got.length) { if (wrong.length) app.say(`${wrong.join(' ')} The others are in the song.`, null, 9000); return loops; }
     const made = place(got, { t: at, track }); if (!made) return; const long = got[0].dur, words = got.length > 1 ? `${got.length} files are` : `"${got[0].name}" is`; if (!track || !app.do.blocks.landed(made)) app.say(`${wrong.length ? `${wrong.join(' ')} ` : ''}${words} in the song now, at bar ${barBeat(at, p())}${got.length > 1 ? '' : `, ${long < 10 ? long.toFixed(1) : Math.round(long)} seconds long`}`, { label: 'Undo', now: true, run: () => app.undo() }); return made;
   };
   // a file dropped beside the timeline must not make the browser leave the page

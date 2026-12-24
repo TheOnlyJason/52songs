@@ -1,5 +1,6 @@
+import { facts } from '../brain/facts.js';
 import { index } from '../model.js';
-import { sounding } from '../score.js';
+import { linesOf as worded, sounding } from '../score.js';
 
 const LONG = 9, WIDE = 46, REST = 1.4;
 const words = list => { const out = []; for (const h of list) { const w = h.m.w; if (!w) { if (out.length) out.at(-1).end = Math.max(out.at(-1).end, h.t + h.m.l); continue; } const last = out.at(-1), part = w.endsWith('-') && w.length > 1 ? w.slice(0, -1) : w; if (last?.open) { last.text += part; last.end = h.t + h.m.l; last.open = part !== w; } else out.push({ t: h.t, end: h.t + h.m.l, text: part, open: part !== w }); } return out.map(({ open, ...w }) => w); };
@@ -8,9 +9,19 @@ const said = l => l.map(w => w.text).join(' '), line = l => ({ t: l[0].t, end: M
 function short(l) {
   if (l.length <= LONG && said(l).length <= WIDE || l.length < 4) return [l]; let best = 0, at = l.length >> 1; for (let i = 2; i <= l.length - 2; i++) { const v = l[i].t - l[i - 1].end + (/[,.;:!?]$/.test(l[i - 1].text) ? 1 : 0) + 1 - Math.abs(i / l.length - 0.5) * 2; if (v > best) { best = v; at = i; } } return [...short(l.slice(0, at)), ...short(l.slice(at))];
 }
+/** Where a voice was recorded, the instrument that sang the tune before is silent. Its words and notes are still the ones to sing: the song with them heard. track: only this one */
+export function awake(p, from, to, track) {
+  const x = index(p), on = (id, c) => (x.lanes.get(id) || []).some(o => !o.mute && o.t < c.t + c.len - 1e-3 && o.t + o.len > c.t + 1e-3), inside = c => c.t < to - 1e-3 && c.t + c.len > from + 1e-3; if (!p.clips.some(c => inside(c) && !c.mute && x.tracks.get(x.pats.get(c.p).track).kind === 'audio')) return p;
+  return { ...p, clips: p.clips.map(c => { const { track: id } = x.pats.get(c.p); return c.mute && inside(c) && x.tracks.get(id).kind === 'notes' && (!track || track === id) && !on(id, c) ? { ...c, mute: false } : c; }) };
+}
+/** a tune, whoever plays it: one note at a time, higher than the rest */
+function tuneIn(p, list) {
+  const parts = new Map(facts(p).tracks.map(t => [t.id, t.part])), named = ['vocal', 'lead'].map(k => list.find(t => parts.get(t.id) === k)).find(Boolean); if (named) return named;
+  const single = l => { const at = new Map(); for (const h of l) { const k = Math.round(h.t * 24); at.set(k, (at.get(k) || 0) + 1); } return [...at.values()].filter(v => v === 1).length / at.size; }, mid = l => l.map(h => h.n).sort((a, b) => a - b)[l.length >> 1]; return list.filter(t => t.role !== 'bass' && single(t.list) > 0.7 && mid(t.list) >= 48).sort((a, b) => mid(b.list) - mid(a.list))[0];
+}
 /** who sings here: the instrument with the most words, else the voice, else the tune */
 export function voiceOf(p, from, to) {
-  const l = p.tracks.filter(t => t.kind === 'notes' && !t.mute).map(t => { const h = sounding(p, t.id, from, to); return { id: t.id, role: t.role, n: h.length, w: h.filter(k => k.m.w).length }; }).filter(t => t.n); return (l.filter(t => t.w).sort((a, b) => b.w - a.w)[0] || l.find(t => t.role === 'vocal') || l.find(t => t.role === 'lead'))?.id ?? null;
+  const l = p.tracks.filter(t => t.kind === 'notes' && !t.mute).map(t => { const list = sounding(p, t.id, from, to); return { id: t.id, role: t.role, n: list.length, w: list.filter(k => k.m.w).length, list }; }).filter(t => t.n); return (l.filter(t => t.w).sort((a, b) => b.w - a.w)[0] || l.find(t => t.role === 'vocal') || l.find(t => t.role === 'lead') || (l.length ? tuneIn(p, l) : null))?.id ?? null;
 }
 /** What is sung from beat `from` to beat `to`: {track, notes: [{t, end, n}], lines: [{t, end, text, words: [{t, end, text}]}]}. Every block with words is a line, long rests and long lines are cut */
 export function linesOf(p, from, to) {
@@ -18,11 +29,18 @@ export function linesOf(p, from, to) {
   for (const h of list) { const k = `${h.c.id} ${h.k}`, last = groups.at(-1), rest = last && h.t - Math.max(...last.map(o => o.t + o.m.l)) > REST && !last.at(-1).m.w?.endsWith('-'); if (k !== key || rest) groups.push([h]); else last.push(h); key = k; }
   return { track, notes: list.map(h => ({ t: h.t, end: Math.min(h.t + h.m.l, to), n: h.n })), lines: groups.map(words).filter(l => l.length).flatMap(short).map(line) };
 }
-/** The same from what `app.words.lines(from, to)` gives (part Words): of all who sing there the one with the most words. Its lines are cut to be read at a glance, the notes come from the song */
+/** The same from what linesOf() of ../score.js gives (part Words): of all who sing there the one with the most words. Its lines are cut to be read at a glance, the notes come from the song */
 export function linesFrom(all, p, from, to) {
   all = all.filter(l => l.text && l.words.length && (l.from + l.to) / 2 >= from && (l.from + l.to) / 2 < to);   // a line that only rings on from the part before is not sung here, a pick-up into this one is
   const many = new Map(); for (const l of all) many.set(l.track, (many.get(l.track) || 0) + l.words.length); const track = [...many].sort((a, b) => b[1] - a[1])[0]?.[0]; if (!track) return linesOf(p, from, to);
   return { track, notes: sounding(p, track, from, to).sort((a, b) => a.t - b.t).map(h => ({ t: h.t, end: Math.min(h.t + h.m.l, to), n: h.n })), lines: all.filter(l => l.track === track).flatMap(l => short(l.words.map(w => ({ t: w.from, end: w.to, text: w.text })))).map(line) };
+}
+const kind = s => s.name.replace(/[\s\d]+$/, '').trim().toLowerCase();
+/** What section i gives to a singer. Where nobody plays a tune, that of another section of the same kind is shown at this place, with `of`: its name. Nothing is heard of it here */
+export function partOf(p, i) {
+  const s = p.sections[i], look = k => { const [a, b] = [k.t, k.t + k.len], q = awake(p, a, b); return linesFrom(worded(q, a, b), q, a, b); }, own = look(s); if (own.notes.length) return own;
+  const from = p.sections.filter(k => k !== s && kind(k) === kind(s)).map(k => [k, look(k)]).filter(([, t]) => t.notes.length).sort((a, b) => b[1].notes.length - a[1].notes.length)[0]; if (!from) return own; const [k, t] = from, d = s.t - k.t, end = s.t + s.len, at = o => ({ ...o, t: o.t + d, end: Math.min(o.end + d, end) }), here = l => l.filter(o => o.t + d < end - 1e-3).map(at);
+  return { track: null, of: k.name, notes: here(t.notes), lines: here(t.lines).map(l => ({ ...l, words: here(l.words) })) };
 }
 /** which line stands there at this beat: the one that has begun, before the first the first */
 export const lineAt = (lines, beat) => Math.max(lines.findLastIndex(l => l.t <= beat + 1e-3), 0);
