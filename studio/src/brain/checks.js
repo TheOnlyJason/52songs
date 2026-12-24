@@ -3,6 +3,7 @@ import { barList, sounding } from '../score.js';
 import { facts } from './facts.js';
 import { chordAt } from './harmony.js';
 import { parseKey, spell } from './keys.js';
+import { belongs } from '../theory.js';
 
 const EPS = 1e-4, mod = (a, n) => ((a % n) + n) % n, known = new WeakMap(), TUNE = new Set(['vocal', 'lead', 'backing']), BACK = new Set(['keys', 'chords', 'pad', 'arp', 'bass']);
 const oct = (n, key) => { const name = spell(n, key), b = name.length > 1 ? name[1] === '#' ? 1 : -1 : 0; return `${name}${Math.floor((Math.round(n) - b) / 12) - 1}`; };
@@ -33,7 +34,7 @@ function look(p) {
       const home = key.pcs.has(pc), blue = !home && key.pcs.has((key.tonic + 4) % 12) && [3, 10].includes(mod(pc - key.tonic, 12)) && l.filter(o => mod(o.n, 12) === pc).length > 2, soft = leads && len <= (home ? 1.05 : heavy ? 0.3 : 0.55); if (blue && len < 2) continue; if (rub && !soft && !(home && leads && comes) && !(home && rub.x === 1 && c.root === mod(pc + 1, 12) && len < 1.4)) {
         const tone = spell(pc, key), against = spell(rub.n, key), w = Math.min((home ? 0.45 : 0.75) + (heavy ? 0.1 : 0) + Math.min(rub.d, 3) * 0.07, 1); add('rub', `${t.id}|${pc}|${c.name}`, [t.id, rub.id], [oct(s.n, key), oct(rub.n, key)], s.t, len, w, where => `${t.name} has ${tone} over ${c.name} in ${where}: it rubs against the ${against} of ${name(rub.id)}`); continue;
       }
-      if (sure && !home && !(leads && comes && !heavy) && !soft) add('key', `${t.id}|${pc}`, [t.id], [oct(s.n, key)], s.t, len, long || heavy ? 0.5 : 0.35, where => `${t.name} has ${spell(pc, key)} in ${where}, which is not in ${p.key}`);
+      if (sure && !belongs(pc, key) && !(leads && comes && !heavy) && !soft) add('key', `${t.id}|${pc}`, [t.id], [oct(s.n, key)], s.t, len, long || heavy ? 0.5 : 0.35, where => `${t.name} has ${spell(pc, key)} in ${where}, which is not in ${p.key}`);
     }
   }
   const deep = f.tracks.find(t => t.part === 'bass' && notes.get(t.id)?.length); if (deep) for (const c of f.chords) { if (!c.name || c.by || c.bass === c.root || c.pcs.has(c.bass) || c.len < 0.9 || ![1, 11].some(d => c.pcs.has((c.bass + d) % 12))) continue; const key = keyAt(c.at), s = notes.get(deep.id).find(o => o.t < c.at + c.len && o.z > c.at && mod(o.n, 12) === c.bass); if (!s || (key.pcs.has(c.bass) && ![1, 11].includes(mod(c.bass - c.root, 12)))) continue;
@@ -46,6 +47,6 @@ function look(p) {
     const b = runs[k], x = Math.abs(a.n - b.n); if (x % 12 !== 1 || x > 25 || a.id === b.id) continue; const d = Math.min(a.z, b.z) - b.t; if (d < 0.7 || (d < 1.6 && a.t < b.t - 0.5)) continue; const c = chordAt(p, b.t + 0.06); if (c && a.t < c.at - 0.06 && a.z - c.at < 2) continue; const pa = mod(a.n, 12), pb = mod(b.n, 12); if (!c?.name || (c.full.has(pa) && c.full.has(pb))) continue; const key = keyAt(b.t);
     add('layers', [[a.id, pa], [b.id, pb]].map(String).sort().join('|'), [a.id, b.id], [oct(a.n, key), oct(b.n, key)], b.t, d, Math.min(0.55 + d * 0.08, 1), where => `${name(a.id)} (${spell(pa, key)}) and ${name(b.id)} (${spell(pb, key)}) rub against each other in ${where}`);
   } }
-  if (sure) { const often = new Float64Array(12); let sum = 0; for (const s of back) { const d = Math.min(s.z - s.t, p.bar); often[mod(s.n, 12)] += d; sum += d; } for (const s of back) { const pc = mod(s.n, 12), key = keyAt(s.t); if (key.pcs.has(pc) || s.z - s.t < 0.7 || often[pc] > sum * 0.012 || often[pc] > p.bar * 2.5) continue; const c = chordAt(p, s.t + 0.06), odd = !c?.name || c.sure < 0.8 || !c.pcs.has(pc); if (odd) add('key', `${s.id}|${pc}`, [s.id], [oct(s.n, key)], s.t, s.z - s.t, 0.45, where => `${name(s.id)} has ${spell(pc, key)} in ${where} and nowhere else; it is not in ${p.key}`); } }
+  if (sure) { const often = new Float64Array(12); let sum = 0; for (const s of back) { const d = Math.min(s.z - s.t, p.bar); often[mod(s.n, 12)] += d; sum += d; } for (const s of back) { const pc = mod(s.n, 12), key = keyAt(s.t); if (belongs(pc, key) || s.z - s.t < 0.7 || often[pc] > sum * 0.012 || often[pc] > p.bar * 2.5) continue; const c = chordAt(p, s.t + 0.06), odd = !c?.name || c.sure < 0.8 || !c.pcs.has(pc); if (odd) add('key', `${s.id}|${pc}`, [s.id], [oct(s.n, key)], s.t, s.z - s.t, 0.45, where => `${name(s.id)} has ${spell(pc, key)} in ${where} and nowhere else; it is not in ${p.key}`); } }
   return [...found.values()].sort((a, b) => b.weight - a.weight || b.hits.length - a.hits.length);
 }

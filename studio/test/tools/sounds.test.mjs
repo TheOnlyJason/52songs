@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { hintsFor } from '../../src/sounds/says.js';
 import * as M from '../../src/model.js';
 import { compile, noteLayers } from '../../src/compile.js';
 import { apply } from '../../src/ops.js';
@@ -64,8 +65,12 @@ test('an instrument named after "for" gets the sound; one the sound cannot stand
   const k = S.find('a darker 808 for this kick', { project: one, track: 'bass' }); assert.equal(k.seat.track, 'bass'); assert.equal(k.fits.what, 'kick'); const s = one.tracks.find(t => t.id === 'drums').rows.findIndex(r => /snare/i.test(r)); assert.deepEqual([seat('a tighter one for the snare').track, seat('a tighter one for the snare').row], ['drums', s]);
 });
 test('long wishes in a person\'s words', () => {
-  const l = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), names = new Set(S.library().map(s => s.name)); for (const [k, list] of Object.entries(l)) { let first = 0, three = 0; for (const [say, best, good] of list) { for (const n of [...best, ...good]) assert.ok(names.has(n), n); const r = S.find(say, { project: one, limit: 5 }).map(x => x.sound.name); assert.ok(r.length >= 3, say); if (best.includes(r[0])) first++; three += r.slice(0, 3).filter(n => good.includes(n)).length; } assert.ok(first >= 18, `${k}: ${first} of ${list.length} first`); assert.ok(three >= 46, `${k}: ${three} among the first three`); }
+  const l = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), names = new Set(S.library().map(s => s.name)); for (const k of ['tuned', 'held']) { const list = l[k]; let first = 0, three = 0; for (const [say, best, good] of list) { for (const n of [...best, ...good]) assert.ok(names.has(n), n); const r = S.find(say, { project: one, limit: 5 }).map(x => x.sound.name); assert.ok(r.length >= 3, say); if (best.includes(r[0])) first++; three += r.slice(0, 3).filter(n => good.includes(n)).length; } assert.ok(first >= 18, `${k}: ${first} of ${list.length} first`); assert.ok(three >= 46, `${k}: ${three} among the first three`); }
   assert.match(S.find('big wide supersaw festival lead', { project: one })[0].sound.name, /Super lead/); assert.equal(S.find('zzyzx qwert', { project: one }).length, 0); assert.ok(!S.find('a pad without tape', { project: one, limit: 99 }).some(x => x.sound.tags.includes('tape')));
+});
+test('what is refused stays behind, and words that only stand by change nothing', () => {
+  const { refused: r, asides } = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), first = w => S.find(w, { project: one, limit: 1 })[0]?.sound; for (const way of r.ways) { let n = 0; const bad = []; for (const w of r.words) for (const k of r.kinds) { const means = hintsFor(w), has = s => s.tags.some(t => means.includes(t)), all = S.library().filter(s => s.kind === k); if (!all.some(has) || all.every(has)) continue; n++; const say = way.replace('KIND', k).replace('WORD', w), s = first(say); if (!s || has(s) || s.kind !== k) bad.push(`${say}: ${s?.name}`); } assert.ok(n > 200); assert.ok(bad.length <= 4, `${bad.length} of ${n}, ${bad.slice(0, 5).join('; ')}`); }
+  for (const [a, b] of asides) { assert.deepEqual(read(a).hints, [], a); if (b) assert.equal(first(a).name, first(b).name, a); }
 });
 test('what the Brain knows of the person counts, and only a little', () => {
   const q = 'warm 808', opt = { project: one, track: 'bass', limit: 400 }, base = S.find(q, opt), mine = base[3].sound.id, liked = S.find(q, { ...opt, taste: w => w === 'sound.808' ? mine : undefined }), at = l => l.findIndex(x => x.sound.id === mine); assert.ok(at(liked) <= at(base)); assert.match(liked[at(liked)].why, /one you go back to/i); assert.equal(liked.length, base.length);

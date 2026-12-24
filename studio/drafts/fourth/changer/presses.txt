@@ -1,0 +1,243 @@
+13.5	picture 001.png
+16.2	press "Hear a finished song Then change what you like" at 246,612
+21.8	picture 002.png
+26.4	press "Week 1 Day One (Again)" at 252,24
+27.5	picture 003.png
+27.5	key Escape
+27.8	press "Claude" at 1407,144
+29.5	picture 004.png
+34.0	press "Stop" at 29,73
+34.8	press "Stop" at 29,73
+35.7	picture 005.png
+35.7	press "Play" at 91,73
+40.8	picture 006.png
+49.9	press "Words" at 171,529
+51.0	picture 007.png
+56.2	press "Pause" at 91,73
+56.8	picture 008.png
+57.4	picture 009.png
+57.9	picture 010.png
+58.5	picture 011.png
+59.1	picture 012.png
+59.1	press "CANVAS" at 925,162
+60.1	picture 013.png
+74.1	press "What do you want to say to Claude about the song?" at 1170,805
+75.0	picture 014.png
+75.0	press "Send" at 1329,862
+78.7	picture 015.png
+85.1	Claude answers: {"tool":"look","input":{"bars":"all","tracks":["Lead vocal"]}}
+90.5	Claude answers: {"text":"It is about someone who makes the same New Year's resolutions over and 
+91.9	picture 016.png
+96.0	press "What do you want to say to Claude about the song?" at 1170,805
+96.6	picture 017.png
+96.7	press "Send" at 1329,862
+100.4	picture 018.png
+112.1	Claude answers: {"tool":"change","input":{"title":"Shorter false start, song begins sooner","ops
+114.4	picture 019.png
+118.4	press "Play before, then after" at 250,869
+122.1	picture 020.png
+134.1	picture 021.png
+146.2	picture 022.png
+146.3	press "What changed (3)" at 386,827
+147.6	picture 023.png
+154.8	press "Stop playing in turn" at 241,827
+155.5	press "Before" at 58,827
+156.8	picture 024.png
+156.9	picture 025.png
+157.9	picture 026.png
+159.0	picture 027.png
+160.1	picture 028.png
+161.1	picture 029.png
+162.2	picture 030.png
+163.3	picture 031.png
+164.3	picture 032.png
+165.4	picture 033.png
+172.0	press "After" at 123,869
+173.0	press "Keep it" at 780,869
+174.4	picture 034.png
+174.4	press "Pause" at 91,73
+174.5	press "What do you want to say to Claude about the song?" at 1170,805
+175.3	picture 035.png
+175.3	press "Send" at 1329,862
+179.0	picture 036.png
+185.3	Claude answers: {"tool":"change","input":{"title":"No chime in the verses","ops":[{"op":"clear",
+187.1	picture 037.png
+192.8	picture 038.png
+192.9	press "Before" at 58,827
+194.0	picture 039.png
+194.0	press "After" at 123,827
+194.7	press "CANVAS" at 500,162
+195.6	picture 040.png
+201.7	press "CANVAS" at 290,162
+202.4	picture 041.png
+202.5	press "Before" at 58,827
+203.4	picture 042.png
+203.5	press "What changed (2)" at 405,827
+204.3	picture 043.png
+204.3	press "After" at 123,827
+207.2	press "Pause" at 91,73
+207.8	press "After" at 123,827
+208.3	press "CANVAS" at 447,372
+209.4	picture 044.png
+214.2	press "Keep it" at 780,827
+215.1	press "Notes" at 105,412
+216.3	picture 045.png
+221.3	press "New conversation Send" at 1170,805
+223.0	picture 046.png
+224.9	picture 047.png
+231.2	key Escape
+232.0	picture 048.png
+232.0	press "Throw away" at 1255,319
+233.1	picture 049.png
+239.1	press "Undo" at 1197,73
+240.1	picture 050.png
+240.1	press "Undo" at 1197,73
+241.0	picture 051.png
+241.0	press "Undo" at 1197,73
+242.0	picture 052.png
+242.0	press "Undo" at 1197,73
+243.0	picture 053.png
+243.0	press "Undo" at 1197,73
+244.0	picture 054.png
+246.7	press "Undo" at 1197,73
+247.7	picture 055.png
+247.7	press "Claude" at 1407,144
+248.6	picture 056.png
+252.2	press "Words" at 171,507
+252.4	press "What do you want to say to Claude about the song?" at 1174,764
+253.2	picture 057.png
+253.2	press "Send" at 1329,818
+256.8	picture 058.png
+284.8	Claude answers: {"tool":"change","input":{"title":"Almost empty Verse 2, bigger Chorus 2","ops":
+286.6	picture 059.png
+292.2	press "Size of the two panels" at 488,395
+292.5	press "CANVAS" at 575,162
+293.5	picture 060.png
+293.6	press "Before" at 58,827
+294.9	picture 061.png
+295.0	press "After" at 123,827
+300.7	press "What do you want to say to Claude about the song?" at 1174,764
+301.6	picture 062.png
+301.7	press "Send" at 1329,818
+305.3	picture 063.png
+312.9	Claude answers: {"tool":"change","input":{"title":"Quiet guitar back in Verse 2","ops":[{"op":"w
+315.2	picture 064.png
+319.1	press "What do you want to say to Claude about the song?" at 1174,764
+320.3	picture 065.png
+320.4	press "Send" at 1329,818
+324.1	picture 066.png
+325.5	Claude answers: {"tool":"find_sounds","input":{"text":"warm trumpet"}}
+325.6	Claude answers: {"tool":"find_sounds","input":{"text":"real human voice, sung lead"}}
+334.5	Claude answers: {"tool":"change","input":{"title":"The tune on a real trumpet","version":1,"ops"
+335.0	Claude answers: {"tool":"change","input":{"title":"The tune on real voices, ooh","version":2,"op
+340.4	Claude answers: {"text":"I made two versions of the tune, with every note where it was. In the f
+342.1	picture 067.png
+348.6	press "Idea 2" at 188,827
+353.3	picture 068.png
+353.4	press "Before" at 58,827
+357.6	press "Idea 2" at 188,827
+358.3	press "Keep idea 2" at 765,827
+359.7	picture 069.png
+359.8	press "Mixer" at 342,560
+361.0	picture 070.png
+370.3	press "What do you want to say to Claude about the song?" at 1174,764
+371.5	picture 071.png
+371.6	press "Send" at 1329,818
+375.2	picture 072.png
+503.7	Claude answers: {"tool":"change","input":{"title":"Guitars and bass back as they were","ops":[{"
+503.8	Claude answers: {"tool":"look","input":{"bars":"64","tracks":["Guitars","Bass","Drums"]}}
+508.8	Claude answers: {"tool":"change","input":{"title":"Guitars and bass back as they were","ops":[{"
+516.5	Claude answers: {"text":"You are right, and I am sorry about that: when I changed the sound of t
+517.9	picture 073.png
+522.0	picture 074.png
+522.1	press "Keep it" at 780,827
+528.2	picture 075.png
+535.8	press "What do you want to say to Claude about the song?" at 1174,764
+536.7	picture 076.png
+536.8	press "Send" at 1329,818
+540.4	picture 077.png
+549.6	Claude answers: {"tool":"change","input":{"title":"Your new line about Kevin Three","ops":[{"op"
+551.8	picture 078.png
+556.2	press "Keep it" at 780,827
+557.1	press "Words" at 171,560
+557.9	press "Play" at 91,73
+560.1	press "Pause" at 91,73
+560.7	picture 079.png
+560.8	press "Mixer" at 342,560
+561.7	picture 080.png
+564.8	press "What do you want to say to Claude about the song?" at 1174,764
+565.4	picture 081.png
+565.5	press "Send" at 1329,818
+568.0	Claude answers: {"tool":"look","input":{"bars":"99-129"}}
+569.2	picture 082.png
+589.4	Claude answers: {"tool":"change","input":{"title":"Last chorus: alone first, then everybody","ve
+589.8	Claude answers: {"tool":"change","input":{"title":"Last chorus lifts higher","version":2,"ops":[
+591.8	picture 083.png
+595.6	press "Idea 2" at 188,827
+600.4	picture 084.png
+600.5	press "Mix the ideas" at 468,827
+602.0	picture 085.png
+606.6	press "What do you want to say to Claude about the song?" at 1174,764
+607.7	picture 086.png
+607.9	press "Send" at 1329,818
+611.6	picture 087.png
+613.9	Claude answers: {"tool":"change","input":{"title":"Last chorus: alone, then everybody, and highe
+618.5	Claude answers: {"tool":"change","input":{"title":"Last chorus: alone, then everybody, and highe
+619.0	Claude answers: {"tool":"look","input":{"bars":"107-113","tracks":["Lead vocal","Harmony","Guita
+626.8	Claude answers: {"text":"Now you have both. The shout \"Fifty-three\" (bar 107) already jumps up
+628.4	picture 088.png
+633.3	press "Keep it" at 780,827
+641.5	picture 089.png
+641.6	press "What do you want to say to Claude about the song?" at 1174,764
+642.6	picture 090.png
+642.8	press "Send" at 1329,818
+646.5	picture 091.png
+658.3	Claude answers: {"tool":"look","input":{"bars":"112-115,124-129"}}
+662.3	Claude answers: {"tool":"change","input":{"title":"The band walks off at the end","ops":[{"op":"
+667.9	Claude answers: {"text":"The song no longer stops with a bang. After the last \"again\" (bar 127
+669.4	picture 092.png
+673.9	press "CANVAS" at 950,162
+674.9	picture 093.png
+678.0	press "Keep it" at 780,827
+683.1	picture 094.png
+683.1	press "CANVAS" at 575,209
+683.6	press "Play" at 91,73
+703.3	picture 095.png
+706.7	press "Original" at 1242,24
+708.3	picture 096.png
+708.4	press "My version" at 1156,24
+709.5	press "Changes" at 1407,774
+711.1	picture 097.png
+717.8	press "Take back" at 1192,642
+719.9	picture 098.png
+720.0	press "Words" at 171,560
+720.9	picture 099.png
+724.2	press "Undo this change" at 891,827
+725.9	picture 100.png
+729.2	picture 101.png
+734.0	press "Week 1 Day One (Again)" at 252,24
+735.0	picture 102.png
+735.0	key Escape
+735.5	press "Export" at 1351,24
+736.8	picture 103.png
+736.8	key Escape
+737.2	press "Claude" at 1407,144
+738.3	picture 104.png
+741.9	press "Export" at 1351,24
+742.6	press "Send a link Others hear it at once" at 1224,260
+743.9	picture 105.png
+746.9	picture 106.png
+755.3	picture 107.png
+759.5	press "Save the MP3" at 951,562
+761.1	picture 108.png
+765.2	picture 109.png
+790.3	picture 110.png
+811.6	picture 111.png
+827.3	picture 112.png
+827.4	key Escape
+827.9	press "Export" at 1351,24
+828.6	press "Send a link Others hear it at once" at 1224,260
+831.2	picture 113.png
+838.9	press "Save the MP3" at 951,562
+898.8	press "Save the MP3" at 951,544
+901.3	picture 114.png

@@ -1,0 +1,205 @@
+47.2	picture 001.png
+51.6	press "Hum it A tune in your head? It becomes a song" at 213,173
+53.7	picture 002.png
+65.6	picture 003.png
+65.6	press "Done" at 683,433
+68.2	picture 004.png
+73.8	press "Hear it in 16 styles" at 683,324
+79.0	picture 005.png
+84.3	press "Next style" at 979,732
+85.9	picture 006.png
+85.9	press "Next style" at 979,732
+87.5	picture 007.png
+87.6	press "Next style" at 979,732
+89.1	picture 008.png
+89.2	press "Next style" at 979,732
+90.8	picture 009.png
+90.8	press "Next style" at 979,732
+92.4	picture 010.png
+92.4	press "Next style" at 979,732
+94.0	picture 011.png
+94.1	press "Next style" at 979,732
+95.6	picture 012.png
+95.7	press "Next style" at 979,732
+97.2	picture 013.png
+100.5	press "Style before" at 387,732
+101.2	press "Style before" at 387,732
+102.0	press "Style before" at 387,732
+102.8	press "Style before" at 387,732
+103.6	press "Style before" at 387,732
+105.8	picture 014.png
+105.9	press "Keep this one" at 683,732
+109.0	picture 015.png
+114.8	press "Build" at 1199,742
+118.1	picture 016.png
+122.5	press "Keep idea 1" at 1093,694
+124.1	picture 017.png
+124.2	press "Words" at 173,405
+126.4	picture 018.png
+130.4	press "Close" at 303,556
+131.9	press "Pause" at 87,58
+132.8	picture 019.png
+133.8	picture 020.png
+137.6	picture 021.png
+140.5	press "DUM" at 160,527
+141.6	picture 022.png
+143.6	picture 023.png
+143.7	key Enter
+145.2	picture 024.png
+151.8	picture 025.png
+151.8	key Enter
+155.3	picture 026.png
+155.3	key Enter
+158.4	picture 027.png
+158.4	key Enter
+160.0	picture 028.png
+163.4	picture 029.png
+169.9	press "da" at 230,461
+172.3	picture 030.png
+174.0	picture 031.png
+178.7	key Enter
+180.3	picture 032.png
+180.3	press "road," at 300,600
+181.2	picture 033.png
+184.7	press "More" at 334,508
+186.0	picture 034.png
+191.2	press "Join it with the next line" at 419,346
+192.8	press "Stop" at 27,58
+193.5	picture 035.png
+196.1	press "Change it" at 109,470
+197.0	picture 036.png
+197.0	key Control
+200.4	picture 037.png
+203.3	key Enter
+204.9	picture 038.png
+206.0	picture 039.png
+213.2	picture 040.png
+215.4	press "More for Pre-Chorus 1" at 770,444
+216.4	picture 041.png
+219.9	key Escape
+219.9	press "CANVAS" at 406,148
+221.2	picture 042.png
+221.2	press "Hear only this section, over and over Play from here Sing it" at 406,148
+222.2	picture 043.png
+226.5	press "Remove it from the song" at 502,282
+228.1	picture 044.png
+231.1	press "CANVAS" at 545,148
+232.0	press "Remove it from the song" at 641,282
+233.4	picture 045.png
+233.4	press "CANVAS" at 545,148
+234.4	press "Remove it from the song" at 641,282
+235.8	picture 046.png
+235.8	press "CANVAS" at 545,148
+236.7	press "Remove it from the song" at 641,282
+238.1	picture 047.png
+238.1	press "CANVAS" at 545,148
+239.1	press "Remove it from the song" at 641,282
+240.4	picture 048.png
+240.5	press "CANVAS" at 545,148
+241.4	press "Remove it from the song" at 641,282
+242.8	picture 049.png
+246.7	press "CANVAS" at 310,148
+247.8	press "Sing it" at 347,127
+250.3	picture 050.png
+254.5	press "Hear it first" at 471,641
+263.6	picture 051.png
+281.6	picture 052.png
+286.3	press "Sing" at 683,714
+288.9	picture 053.png
+296.0	picture 054.png
+316.1	picture 055.png
+329.2	picture 056.png
+340.0	picture 057.png
+343.4	press "As I sang it" at 965,583
+346.0	picture 058.png
+348.3	press "Keep" at 683,583
+351.3	picture 059.png
+356.5	press "CANVAS" at 440,148
+357.6	press "Sing it" at 477,127
+360.1	picture 060.png
+360.1	press "Sing" at 683,715
+385.0	picture 061.png
+397.1	picture 062.png
+401.3	press "As I sang it" at 965,583
+402.8	picture 063.png
+402.9	press "Make it a record" at 683,641
+407.0	picture 064.png
+422.0	picture 065.png
+427.1	press "In tune" at 1018,295
+433.2	picture 066.png
+435.9	press "In tune" at 1018,295
+442.0	picture 067.png
+446.4	press "In tune" at 1018,295
+447.2	picture 068.png
+451.2	picture 069.png
+453.6	picture 070.png
+457.2	press "What changed (11)" at 417,697
+458.8	picture 071.png
+462.1	press "Undo this change" at 835,697
+465.2	picture 072.png
+469.9	press "CANVAS" at 310,307
+471.2	picture 073.png
+471.2	press "Stop" at 27,58
+471.6	press "Close" at 1277,108
+472.3	press "Intro" at 83,421
+473.3	picture 074.png
+477.5	press "Play" at 87,58
+517.6	picture 075.png
+542.6	picture 076.png
+545.8	press "Stop" at 27,58
+545.9	press "Claude" at 1333,118
+548.5	picture 077.png
+553.2	press "Ask about the whole song instead" at 1120,588
+553.7	press "What do you want to say to Claude about the song?" at 1100,635
+557.3	press "Send" at 1255,688
+561.3	picture 078.png
+564.9	Claude answers: {"tool":"change","input":{"title":"Voice warm and close, softer band in Verse 1"
+576.6	Claude answers: {"text":"Yes, it is your own recording, in \"Recording 1\", and your last step s
+641.4	picture 079.png
+645.5	press "Keep it" at 723,697
+646.5	press "What do you want to say to Claude about the song?" at 1100,635
+648.6	press "Send" at 1255,688
+652.9	Claude answers: {"tool":"look","input":{"bars":"all","tracks":["My tune","As I sang it","Recordi
+662.1	Claude answers: {"text":"What carries the tune in Verse 1 (bars 5 to 12) now is only your own re
+708.7	picture 080.png
+712.9	press "Close" at 1277,108
+713.4	press "CANVAS" at 310,148
+714.3	press "Hum a new tune here" at 394,545
+716.9	picture 081.png
+719.3	press "I wear headphones: play the chords" at 683,515
+720.9	picture 082.png
+723.9	press "Hum it" at 683,394
+728.9	picture 083.png
+771.3	picture 084.png
+775.9	press "Try again" at 683,358
+779.5	picture 085.png
+789.0	picture 086.png
+798.1	picture 087.png
+804.3	picture 088.png
+810.4	press "Idea 2" at 818,694
+811.7	picture 089.png
+811.8	press "Idea 1" at 752,694
+813.1	press "Keep idea 1" at 1093,694
+814.6	press "Stop" at 27,58
+816.3	picture 090.png
+822.7	press "Undo" at 1132,58
+824.8	picture 091.png
+827.7	press "Export" at 1281,19
+829.8	picture 092.png
+832.0	key Escape
+832.0	press "Tune, Thu, Dec 24 04:58 PM" at 254,19
+833.3	picture 093.png
+836.3	press "Rename this song" at 232,206
+837.6	picture 094.png
+837.6	key Control
+837.6	key Enter
+839.2	press "Export" at 1281,19
+840.1	press "MP3 file" at 1141,62
+843.1	picture 095.png
+855.2	picture 096.png
+860.3	press "Save the MP3" at 914,478
+862.9	picture 097.png
+862.9	key Escape
+863.5	press "Export" at 1281,19
+864.3	press "Send a link Others hear it at once" at 1150,253
+866.9	picture 098.png

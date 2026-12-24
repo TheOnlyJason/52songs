@@ -1,0 +1,78 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "40-49",
+     "tracks": [
+      "Bass",
+      "Melody",
+      "Piano",
+      "Guitar",
+      "Soft pad"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "New chords in the bridge",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "41-42: 1 Db2 4\n43: 1 A1 4\n44: 1 A1 3, 4 A1 1\n45-46: 1 F1 4\n47: 1 Ab1 2, 3 Ab1 2\n48: 1 Ab1 2, 3 Db2 1.75"
+      },
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "41-42: 1 Ab3+C4+F4 4\n43-44: 1 G#3+C#4+E4 4\n45: 1 A3+C4+E4 4\n46: 1 A3+C4+E4 4\n47: 1 Ab3+Db4+Gb4 4\n48: 1 Ab3+C4+Gb4 2, 3 Ab3+Db4+F4 1.75"
+      },
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "45: 1 A3+C4+E4 4\n46: 1 A3+C4+E4 4\n47: 1 Gb3+Db4+Eb4 4\n48: 1 Gb3+C4+Eb4 2, 3 Ab3+Db4+F4 1.75"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "42: 3 Db4 .5, 3.5 F4 .5, 4 C5 1\n44: 3 C#5 .5, 3.5 G#4 .5, 4 A3 1\n46: 3 C4 .5, 3.5 E4 .5, 4 A4 1\n47: 1 Db4 1, 2 Gb4 1, 3 Ab4 1, 4 Db5 1"
+      },
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "41: 1 C5 1, 2 Bb4 .5, 2.5 C5 1.5\n42: 2 Ab4 .5, 2.5 C5 .5, 3 Db5 1, 4 C5 1\n43: 1 C#5 1, 2 B4 .5, 2.5 C#5 1.5\n44: 2 G#4 .5, 2.5 B4 .5, 3 C#5 1, 4 E5 1\n45: 1 E5 1, 2 D5 .5, 2.5 E5 1.5\n46: 2 C5 .5, 2.5 E5 .5, 3 F5 1, 4 E5 1\n47: 1 Gb5 1, 2 Eb5 1, 3 Db5 1, 4 Eb5 1\n48: 1 Eb5 2"
+      }
+     ],
+     "answer": "The bridge (bars 41 to 48) now starts on a warm D flat chord instead of D minor, slides to a bright A chord at bar 43, then lands on F at bar 45 before two bars that pull you into the last chorus. The bass, soft pad, piano, guitar and tune all move with the new chords, and the tune keeps its rhythm with new notes to fit. The drums still stay out, and Chorus 3 is as it was.\nNext: Make it even stranger | Go back to the old start of the bridge | Bring the piano in from the start of the bridge"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "New chords in the bridge",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "42: 2 Ab4 .5, 2.5 Bb4 .5, 3 C5 1, 4 Ab4 1\n46: 2 C5 .5, 2.5 E5 .5, 3 G5 1, 4 E5 1"
+      }
+     ],
+     "answer": "The bridge (bars 41 to 48) now starts on a warm D flat chord instead of D minor, slides to a bright A chord at bar 43, then lands on F at bar 45 before two bars that pull you into the last chorus. The bass, soft pad, piano, guitar and tune all move with the new chords, and the tune keeps its rhythm with new notes to fit. The drums still stay out, and Chorus 3 is as it was.\nNext: Make it even stranger | Go back to the old start of the bridge | Bring the piano in from the start of the bridge"
+    }
+   }
+  ]
+ }
+]

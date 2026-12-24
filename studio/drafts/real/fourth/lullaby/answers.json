@@ -1,0 +1,61 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "13-16,25-26,35-38",
+     "tracks": [
+      "Soft drums",
+      "Clockwork",
+      "Piano",
+      "Sub bass",
+      "Hummed vocal",
+      "Mum's voice",
+      "Box melody"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2 moves: rocking piano, heartbeat, new chords",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "27: 1 Gb3 3 80%, 2 Db4 2 80%, 3 Gb4 2 80%, 4 Bb4 3 80%, 5 Gb4 2 80%, 6 Db4 1 80%\n28: 1 Ab3 3 80%, 2 Db4 2 80%, 3 F4 2 80%, 4 B4 3 80%, 5 F4 2 80%, 6 Db4 1 80%\n29: 1 Bb3 3 80%, 2 Db4 2 80%, 3 Gb4 2 80%, 4 Bb4 3 80%, 5 Gb4 2 80%, 6 Db4 1 80%\n30,34: 1 B3 3 80%, 2 Db4 2 80%, 3 F4 2 80%, 4 Ab4 3 80%, 5 F4 2 80%, 6 Db4 1 80%\n31: 1 Gb3 3 80%, 2 Eb4 2 80%, 3 Gb4 2 80%, 4 Bb4 3 80%, 5 Gb4 2 80%, 6 Eb4 1 80%\n32: 1 Ab3 3 80%, 2 Db4 2 80%, 3 F4 2 80%, 4 Ab4 3 80%, 5 F4 2 80%, 6 Db4 1 80%\n33: 1 Bb3 3 80%, 2 Eb4 2 80%, 3 Gb4 2 80%, 4 Bb4 3 80%, 5 Gb4 2 80%, 6 Db4 1 80%"
+      },
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "31: 1 Bb3+Eb4+Gb4 8.5\n32: 1 Ab3+Db4+F4 8.5\n33: 1 Bb3+Db4+Gb4 8.5"
+      },
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "31: 1 B2 3, 4 B2 2.5\n32: 1 Bb2 3, 4 Bb2 2.5\n33: 1 Eb2 3, 4 Eb2 2.5"
+      },
+      {
+       "op": "write",
+       "track": "Music box",
+       "notes": "31: 2 B5 4.5, 3 Eb6 4.5, 5 B5 4.5, 6 Gb6 4.5\n32: 2 Bb5 4.5, 3 Db6 4.5, 5 Bb5 4.5, 6 F6 4.5"
+      },
+      {
+       "op": "write",
+       "track": "Soft drums",
+       "notes": "27-30: Tick ------ o-----\n31-34: Kick o----- ------ / Tick ------ o-----"
+      }
+     ],
+     "answer": "I gave Verse 2 (bars 27-34) a life of its own: the piano now rocks through its chords note by note, and a soft tick comes in, joined by a gentle kick from bar 31, like a heartbeat. When Mum starts singing in bar 31 the chords also take a new, more wistful turn, with the pad, bass and music box following, so her memory feels like a fresh moment instead of Verse 1 again. The words and both sung lines are exactly as before.\nNext: Let the drums build more | Change the hummed tune in Verse 2 too | Make the second chorus bigger"
+    }
+   }
+  ]
+ }
+]

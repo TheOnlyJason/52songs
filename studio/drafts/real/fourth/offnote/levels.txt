@@ -1,0 +1,41 @@
+Levels in dB RMS, section by section, every instrument alone.
+
+BEFORE
+Intro (1-4): whole -25.5 dB; energy % <120 0, 120-300 11, 300-800 63, 800-2.5k 11, 2.5-5k 7, >5k 8
+    Drums -26.2; Melody -17.1 (against all others 300 Hz-5 kHz while it plays: 13.3); Soft pad -21.0
+Verse 1 (5-12): whole -21.9 dB; energy % <120 27, 120-300 30, 300-800 24, 800-2.5k 10, 2.5-5k 7, >5k 1
+    Drums -17.5; Bass -14.9; Melody -17.2 (against all others 300 Hz-5 kHz while it plays: 2.9); Piano -29.6; Guitar -21.1; Soft pad -28.9
+Pre-Chorus (13-16): whole -18.9 dB; energy % <120 33, 120-300 26, 300-800 17, 800-2.5k 14, 2.5-5k 8, >5k 3
+    Drums -11.1; Bass -14.1; Melody -20.5 (against all others 300 Hz-5 kHz while it plays: -6.1); Piano -20.4; Guitar -17.0; Soft pad -24.3
+Chorus 1 (17-24): whole -18.8 dB; energy % <120 19, 120-300 30, 300-800 30, 800-2.5k 11, 2.5-5k 6, >5k 3
+    Drums -12.8; Bass -14.5; Melody -15.6 (against all others 300 Hz-5 kHz while it plays: -0.7); Piano -17.0; Guitar -20.1; Soft pad -22.0; Second tune -22.0 (against all others 300 Hz-5 kHz while it plays: -2.0); Transitions -34.8
+Verse 2 (25-32): whole -22.4 dB; energy % <120 25, 120-300 17, 300-800 29, 800-2.5k 16, 2.5-5k 10, >5k 2
+    Drums -16.7; Bass -19.2; Melody -17.7 (against all others 300 Hz-5 kHz while it plays: -0.4); Piano -20.3; Guitar -20.5; Soft pad -25.9; Transitions -31.8
+Chorus 2 (33-40): whole -17.8 dB; energy % <120 17, 120-300 28, 300-800 37, 800-2.5k 10, 2.5-5k 5, >5k 3
+    Drums -12.2; Bass -14.0; Melody -14.7 (against all others 300 Hz-5 kHz while it plays: -1.2); Piano -16.5; Guitar -20.3; Soft pad -21.5; Second tune -16.8 (against all others 300 Hz-5 kHz while it plays: -5.7); Glockenspiel -27.1; Transitions -34.8
+Bridge (41-48): whole -21.3 dB; energy % <120 9, 120-300 34, 300-800 39, 800-2.5k 10, 2.5-5k 7, >5k 1
+    Bass -14.3; Melody -14.5 (against all others 300 Hz-5 kHz while it plays: 5.5); Piano -25.7; Guitar -22.1; Soft pad -24.9; Transitions -23.7
+Chorus 3 (49-64): whole -16.5 dB; energy % <120 17, 120-300 26, 300-800 39, 800-2.5k 10, 2.5-5k 5, >5k 3
+    Drums -10.9; Bass -12.7; Melody -13.0 (against all others 300 Hz-5 kHz while it plays: -0.7); Piano -15.6; Guitar -19.7; Soft pad -20.6; Second tune -16.3 (against all others 300 Hz-5 kHz while it plays: -6.5); Glockenspiel -25.6; Transitions -37.8
+Outro (65-68): whole -21.3 dB; energy % <120 14, 120-300 15, 300-800 56, 800-2.5k 9, 2.5-5k 5, >5k 2
+    Drums -19.6; Bass -19.0; Melody -13.9 (against all others 300 Hz-5 kHz while it plays: 5.5); Piano -24.8; Soft pad -24.0; Second tune -22.6 (against all others 300 Hz-5 kHz while it plays: -7.7)
+
+AFTER
+Intro (1-4): whole -25.5 dB; energy % <120 0, 120-300 11, 300-800 63, 800-2.5k 11, 2.5-5k 7, >5k 8
+    Drums -26.2; Melody -17.1 (against all others 300 Hz-5 kHz while it plays: 13.3); Soft pad -21.0
+Verse 1 (5-12): whole -21.9 dB; energy % <120 27, 120-300 30, 300-800 24, 800-2.5k 10, 2.5-5k 7, >5k 1
+    Drums -17.5; Bass -14.9; Melody -17.2 (against all others 300 Hz-5 kHz while it plays: 2.9); Piano -29.6; Guitar -21.1; Soft pad -28.9
+Pre-Chorus (13-16): whole -18.9 dB; energy % <120 33, 120-300 26, 300-800 17, 800-2.5k 14, 2.5-5k 8, >5k 3
+    Drums -11.1; Bass -14.1; Melody -20.5 (against all others 300 Hz-5 kHz while it plays: -6.1); Piano -20.4; Guitar -17.0; Soft pad -24.3
+Chorus 1 (17-24): whole -18.8 dB; energy % <120 19, 120-300 31, 300-800 29, 800-2.5k 11, 2.5-5k 6, >5k 3
+    Drums -12.8; Bass -14.5; Melody -15.8 (against all others 300 Hz-5 kHz while it plays: -0.9); Piano -17.0; Guitar -20.1; Soft pad -22.0; Second tune -22.0 (against all others 300 Hz-5 kHz while it plays: -2.0); Transitions -34.8
+Verse 2 (25-32): whole -22.4 dB; energy % <120 25, 120-300 17, 300-800 29, 800-2.5k 16, 2.5-5k 10, >5k 2
+    Drums -16.7; Bass -19.2; Melody -17.7 (against all others 300 Hz-5 kHz while it plays: -0.4); Piano -20.3; Guitar -20.5; Soft pad -25.9; Transitions -31.8
+Chorus 2 (33-40): whole -17.8 dB; energy % <120 17, 120-300 28, 300-800 37, 800-2.5k 10, 2.5-5k 5, >5k 3
+    Drums -12.2; Bass -14.0; Melody -14.9 (against all others 300 Hz-5 kHz while it plays: -1.4); Piano -16.5; Guitar -20.3; Soft pad -21.5; Second tune -16.8 (against all others 300 Hz-5 kHz while it plays: -5.6); Glockenspiel -27.1; Transitions -34.8
+Bridge (41-48): whole -21.3 dB; energy % <120 9, 120-300 34, 300-800 39, 800-2.5k 10, 2.5-5k 7, >5k 1
+    Bass -14.3; Melody -14.5 (against all others 300 Hz-5 kHz while it plays: 5.5); Piano -25.7; Guitar -22.1; Soft pad -24.9; Transitions -23.7
+Chorus 3 (49-64): whole -16.5 dB; energy % <120 17, 120-300 26, 300-800 39, 800-2.5k 10, 2.5-5k 5, >5k 3
+    Drums -10.9; Bass -12.7; Melody -12.9 (against all others 300 Hz-5 kHz while it plays: -0.6); Piano -15.6; Guitar -19.7; Soft pad -20.6; Second tune -16.3 (against all others 300 Hz-5 kHz while it plays: -6.5); Glockenspiel -25.6; Transitions -37.8
+Outro (65-68): whole -21.3 dB; energy % <120 14, 120-300 15, 300-800 56, 800-2.5k 9, 2.5-5k 5, >5k 2
+    Drums -19.6; Bass -19.0; Melody -13.9 (against all others 300 Hz-5 kHz while it plays: 5.5); Piano -24.8; Soft pad -24.0; Second tune -22.6 (against all others 300 Hz-5 kHz while it plays: -7.7)

@@ -1,0 +1,37 @@
+Levels in dB RMS, section by section, every instrument alone.
+
+BEFORE
+Hook 1 (1-8): whole -19.2 dB; energy % <120 38, 120-300 14, 300-800 29, 800-2.5k 14, 2.5-5k 2, >5k 4
+    Drums -12.2; 808 -14.3; Melody -15.8 (against all others 300 Hz-5 kHz while it plays: -1.3); Keys -18.9; Dark choir -21.1; Second tune -19.9 (against all others 300 Hz-5 kHz while it plays: -0.8)
+Verse 1 (9-24): whole -21.4 dB; energy % <120 45, 120-300 14, 300-800 26, 800-2.5k 10, 2.5-5k 1, >5k 3
+    Drums -14.4; 808 -15.0; Melody -17.5 (against all others 300 Hz-5 kHz while it plays: 0.5); Keys -20.6; Dark choir -25.9; Transitions -34.5
+Build (25-28): whole -22.4 dB; energy % <120 18, 120-300 11, 300-800 44, 800-2.5k 18, 2.5-5k 2, >5k 7
+    Drums -19.3; 808 -17.7; Melody -15.4 (against all others 300 Hz-5 kHz while it plays: 1.4); Keys -18.6; Dark choir -23.0
+Hook 2 (29-36): whole -18.3 dB; energy % <120 34, 120-300 12, 300-800 29, 800-2.5k 19, 2.5-5k 3, >5k 3
+    Drums -11.7; 808 -14.0; Melody -15.5 (against all others 300 Hz-5 kHz while it plays: -3.3); Keys -18.5; Dark choir -20.6; Second tune -15.6 (against all others 300 Hz-5 kHz while it plays: -2.3); Glass run -26.8; Transitions -34.0
+Verse 2 (37-44): whole -21.5 dB; energy % <120 30, 120-300 14, 300-800 36, 800-2.5k 14, 2.5-5k 1, >5k 4
+    Drums -14.0; 808 -19.5; Melody -17.3 (against all others 300 Hz-5 kHz while it plays: -1.6); Keys -16.7; Dark choir -25.3; Transitions -32.4
+Breakdown (45-52): whole -22.6 dB; energy % <120 41, 120-300 12, 300-800 30, 800-2.5k 12, 2.5-5k 2, >5k 3
+    Drums -23.7; 808 -14.1; Melody -16.5 (against all others 300 Hz-5 kHz while it plays: 6.5); Keys -24.5; Dark choir -23.9; Transitions -33.9
+Hook 3 (53-68): whole -17.3 dB; energy % <120 36, 120-300 10, 300-800 28, 800-2.5k 21, 2.5-5k 3, >5k 3
+    Drums -10.7; 808 -12.6; Melody -14.2 (against all others 300 Hz-5 kHz while it plays: -2.5); Keys -19.3; Dark choir -21.2; Second tune -14.4 (against all others 300 Hz-5 kHz while it plays: -1.7); Glass run -26.3; Transitions -37.0
+Outro (69-72): whole -25.1 dB; energy % <120 19, 120-300 10, 300-800 52, 800-2.5k 12, 2.5-5k 5, >5k 1
+    Drums -21.2; 808 -23.4; Melody -17.0 (against all others 300 Hz-5 kHz while it plays: 9.6); Keys -30.7; Dark choir -24.3; Second tune -30.1 (against all others 300 Hz-5 kHz while it plays: 7.1)
+
+AFTER
+Hook 1 (1-8): whole -13.6 dB; energy % <120 32, 120-300 10, 300-800 33, 800-2.5k 18, 2.5-5k 3, >5k 3
+    Drums -10.3; 808 -14.3; Melody -11.4 (against all others 300 Hz-5 kHz while it plays: 2.4); Keys -22.9; Dark choir -22.3; Second tune -19.9 (against all others 300 Hz-5 kHz while it plays: -3.3); Transitions -34.0; Festival chords -21.3
+Verse 1 (9-24): whole -17.5 dB; energy % <120 46, 120-300 14, 300-800 26, 800-2.5k 10, 2.5-5k 1, >5k 4
+    Drums -14.4; 808 -15.0; Melody -17.5 (against all others 300 Hz-5 kHz while it plays: 0.6); Keys -20.6; Dark choir -27.1; Transitions -34.5
+Build (25-28): whole -16.9 dB; energy % <120 14, 120-300 10, 300-800 36, 800-2.5k 31, 2.5-5k 3, >5k 6
+    Drums -14.3; 808 -17.7; Melody -15.4 (against all others 300 Hz-5 kHz while it plays: -1.1); Keys -18.6; Dark choir -22.6; Transitions -24.8; Festival chords -81.4
+Hook 2 (29-36): whole -13.1 dB; energy % <120 31, 120-300 9, 300-800 32, 800-2.5k 21, 2.5-5k 4, >5k 3
+    Drums -9.8; 808 -14.0; Melody -11.4 (against all others 300 Hz-5 kHz while it plays: 0.2); Keys -22.5; Dark choir -21.8; Second tune -15.6 (against all others 300 Hz-5 kHz while it plays: -5.0); Glass run -26.8; Transitions -31.3; Festival chords -21.3
+Verse 2 (37-44): whole -17.6 dB; energy % <120 31, 120-300 14, 300-800 37, 800-2.5k 14, 2.5-5k 1, >5k 4
+    Drums -14.0; 808 -19.5; Melody -17.3 (against all others 300 Hz-5 kHz while it plays: -1.5); Keys -16.7; Dark choir -26.5; Transitions -32.4
+Breakdown (45-52): whole -18.2 dB; energy % <120 38, 120-300 11, 300-800 27, 800-2.5k 18, 2.5-5k 3, >5k 3
+    Drums -20.2; 808 -14.1; Melody -16.5 (against all others 300 Hz-5 kHz while it plays: 3.2); Keys -24.5; Dark choir -24.2; Transitions -26.7; Festival chords -84.5
+Hook 3 (53-68): whole -12.2 dB; energy % <120 32, 120-300 8, 300-800 30, 800-2.5k 24, 2.5-5k 4, >5k 3
+    Drums -8.8; 808 -12.6; Melody -10.7 (against all others 300 Hz-5 kHz while it plays: 0.3); Keys -23.3; Dark choir -22.8; Second tune -14.4 (against all others 300 Hz-5 kHz while it plays: -4.3); Glass run -26.3; Transitions -32.6; Festival chords -19.5
+Outro (69-72): whole -21.1 dB; energy % <120 19, 120-300 10, 300-800 52, 800-2.5k 12, 2.5-5k 5, >5k 1
+    Drums -21.2; 808 -23.4; Melody -17.0 (against all others 300 Hz-5 kHz while it plays: 9.6); Keys -30.7; Dark choir -24.4; Second tune -30.1 (against all others 300 Hz-5 kHz while it plays: 7.3); Festival chords -88.1

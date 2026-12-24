@@ -12,7 +12,7 @@ function services() {
     await use('change', { title: 'The second verse is emptier', ops: [{ op: 'level', tracks: 'all', bars: (studio.project.sections.findLast(x => /verse|groove|part/i.test(x.name)) || studio.project.sections[1]).name, db: -4 }] }); return { text: 'Verse 2 is quieter now, so that the hook after it feels bigger.' };
   };
   sample.limits = async () => ({ maxPromptBytes: 262144, tools: { maxCount: 16 } }); sample.json = async () => ({});
-  window.mockMore = { sample, downloads: { async save({ filename, data }) { mock.saved.push({ filename, size: data.length ?? data.size ?? data.byteLength }); given.push([filename, new Blob([data])]); return { status: 'saved' }; } }, ui: { share: async ({ change }) => { shared.push(location.href); change({ open: false }); return { set: s => change({ open: s.open }) }; } } };
+  window.mockMore = { sample, downloads: { async save({ filename, data }) { mock.saved.push({ filename, size: data.length ?? data.size ?? data.byteLength }); given.push([filename, new Blob([data])]); return { status: 'saved' }; } }, ui: mock.ui(url => shared.push(url)) };
   let out = null; MediaDevices.prototype.getUserMedia = async () => { const v = studio.player; await v.wake(); out = v.ctx.createMediaStreamDestination(); const calm = v.ctx.createConstantSource(); calm.offset.value = 1e-5; calm.connect(out); calm.start(); return out.stream; };
   // Firefox keeps the time of its sound still until a long piece of work is over: hence the short wait after the voice was made
   /** notes [{b: beats after the first one that is recorded, l, n, off}], sung as late as the page believes a person hears the song; returns the seconds until it is over */

@@ -1,0 +1,26 @@
+Levels in dB RMS, section by section, every instrument alone.
+
+BEFORE
+Intro (1-2): whole -22.0 dB; energy % <120 0, 120-300 27, 300-800 13, 800-2.5k 32, 2.5-5k 25, >5k 3
+    Drums -25.7; Electric piano -17.4; Clean guitar -14.0; Soft voices -20.8
+Verse 1 (3-10): whole -21.1 dB; energy % <120 36, 120-300 31, 300-800 23, 800-2.5k 4, 2.5-5k 3, >5k 2
+    Drums -18.6; Sub bass -13.9; Melody -26.8 (against all others 300 Hz-5 kHz while it plays: -9.7); Electric piano -13.5; Clean guitar -25.0; Soft voices -29.5
+Pre-Chorus 1 (11-14): whole -21.4 dB; energy % <120 35, 120-300 30, 300-800 22, 800-2.5k 6, 2.5-5k 6, >5k 1
+    Drums -25.5; Sub bass -14.0; Melody -27.7 (against all others 300 Hz-5 kHz while it plays: -11.0); Electric piano -14.3; Clean guitar -22.1; Soft voices -24.9
+Chorus 1 (15-22): whole -17.7 dB; energy % <120 28, 120-300 21, 300-800 27, 800-2.5k 11, 2.5-5k 11, >5k 2
+    Drums -13.9; Sub bass -13.3; Melody -25.0 (against all others 300 Hz-5 kHz while it plays: -12.9); Electric piano -11.7; Clean guitar -14.8; Soft voices -21.9; Second tune -21.2 (against all others 300 Hz-5 kHz while it plays: -0.5); Transitions -37.1
+Verse 2 (23-30): whole -21.1 dB; energy % <120 30, 120-300 32, 300-800 24, 800-2.5k 6, 2.5-5k 5, >5k 2
+    Drums -18.2; Sub bass -15.2; Melody -25.3 (against all others 300 Hz-5 kHz while it plays: -9.1); Electric piano -13.5; Clean guitar -22.1; Soft voices -25.8; Transitions -31.8
+Pre-Chorus 2 (31-34): whole -21.4 dB; energy % <120 35, 120-300 29, 300-800 23, 800-2.5k 6, 2.5-5k 6, >5k 1
+    Drums -26.0; Sub bass -14.0; Melody -27.4 (against all others 300 Hz-5 kHz while it plays: -10.7); Electric piano -14.3; Clean guitar -22.1; Soft voices -25.5
+Chorus 2 (35-42): whole -17.3 dB; energy % <120 28, 120-300 21, 300-800 30, 800-2.5k 10, 2.5-5k 9, >5k 2
+    Drums -13.5; Sub bass -13.0; Melody -24.5 (against all others 300 Hz-5 kHz while it plays: -13.0); Electric piano -11.4; Clean guitar -15.1; Soft voices -21.5; Second tune -17.8 (against all others 300 Hz-5 kHz while it plays: -3.6); Harp -28.7; Transitions -37.1
+Bridge (43-50): whole -20.2 dB; energy % <120 42, 120-300 19, 300-800 18, 800-2.5k 9, 2.5-5k 10, >5k 2
+    Drums -17.8; Sub bass -13.1; Melody -24.8 (against all others 300 Hz-5 kHz while it plays: -9.8); Electric piano -14.9; Clean guitar -17.5; Soft voices -25.0; Transitions -23.8
+Chorus 3 (51-66): whole -16.8 dB; energy % <120 30, 120-300 21, 300-800 31, 800-2.5k 9, 2.5-5k 6, >5k 2
+    Drums -12.6; Sub bass -12.1; Melody -22.7 (against all others 300 Hz-5 kHz while it plays: -11.7); Electric piano -10.5; Clean guitar -15.8; Soft voices -21.8; Second tune -17.4 (against all others 300 Hz-5 kHz while it plays: -3.9); Harp -29.0
+Outro (67-70): whole -21.8 dB; energy % <120 47, 120-300 18, 300-800 27, 800-2.5k 7, 2.5-5k 1, >5k 1
+    Drums -19.1; Sub bass -15.1; Melody -25.4 (against all others 300 Hz-5 kHz while it plays: -8.5); Electric piano -17.6; Clean guitar -24.6; Soft voices -24.3; Second tune -20.3 (against all others 300 Hz-5 kHz while it plays: 1.0)
+
+AFTER
+the song is unchanged
