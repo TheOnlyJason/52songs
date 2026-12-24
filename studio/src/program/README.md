@@ -9,6 +9,7 @@
 | `icon.js` | the icon, drawn |
 | `checks.js` | the things that are tried, one function each |
 | `detail.js` | "Recording": the microphone from end to end |
+| `diary.js` | in the program only: what happens to clocks and sound at sleep, headphones and microphone, as numbers in the text to copy |
 | `works.js` | the window that shows them, and the text to copy |
 
 ## What the service gives (`describe_capabilities`, capability `desktop`)
