@@ -3,6 +3,7 @@ import { Preview } from './preview.js';
 import { METERS, STYLES, build, styleOf } from './styles.js';
 import { another, mark, memory } from '../fresh/next.js';
 import { dialog, say } from '../ui.js';
+import { bring } from '../arrive.js';
 import { likeSong } from '../sounds/bag.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
@@ -65,8 +66,10 @@ export class Songs {
   async copy() { const p = this.app.project, title = this.free(`${p.title.replace(/ \(copy\)( \d+)?$/, '').slice(0, 48).trim()} (copy)`), week = newId(); await this.start({ ...M.pack(p), week, src: week, title }); say(`This is ${title}. The song before is in the menu.`); }
   async remove() {
     const { week } = this.app.state, title = this.app.project.title; this.store.mark(week, M.pack(this.app.project), Date.now()); const s = this.all.find(k => k.week === week); if (s) Object.assign(s, { gone: Date.now(), title }); else this.all.push({ week, title, bpm: this.app.project.bpm, gone: Date.now() });
-    const next = this.live[0]; await (next ? this.open(next.week) : this.fall()); say(`${title} deleted. It stays under Deleted songs.`, { label: 'Bring it back', run: () => this.restore({ week, title }) }, 9000);
+    this.unshare(week); const next = this.live[0]; await (next ? this.open(next.week) : this.fall()); say(`${title} deleted. It stays under Deleted songs.`, { label: 'Bring it back', run: () => this.restore({ week, title }) }, 9000);
   }
+  /** a song that is deleted is not to be heard through its link either */
+  unshare(week) { if (this.store.db && !this.store.refused) bring('export/share.js', { quiet: true }).then(m => m.takeBack({ store: this.store, state: { week } })).catch(e => { console.warn(e); if (e?.out) say('The link to the deleted song could not be taken back and may still work. Bring the song back, then: Export, Send a link, Take the link back.', null, 15000); }); }
   async leave(week) { const s = this.all.find(k => k.week === week); if (s) s.gone = Date.now(); const next = this.live.find(k => k.week !== week); await (next ? this.open(next.week) : this.fall()); }
   async restore({ week, title }) { const p = await this.store.load(week, true); if (!p) return say('This song could not be loaded. Is the connection working?'); this.store.mark(week, M.pack(p), 0); const s = this.all.find(k => k.week === week); if (s) delete s.gone; await this.open(week); say(`${this.app.state.week === week ? this.app.project.title : title} is back`); }
 }

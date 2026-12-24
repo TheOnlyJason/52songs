@@ -1,4 +1,5 @@
-import { isOwn, ownFiles } from '../model.js';
+import { isOwn, ownFiles, used } from '../model.js';
+import { changedSince, lastSent, send, takeBack } from './share.js';
 import { calm, dialog, say } from '../ui.js';
 import { LONGEST, given, proposed, tidy, unnamed } from '../naming.js';
 
@@ -7,20 +8,37 @@ const text = (...l) => { const box = document.createElement('div'); box.append(.
 
 /** the song and its recordings with the page, where others can load them: '' or what is in the way */
 async function online(app, on, gone) {
-  const { store, record } = app, until = Date.now() + PATIENCE; if (!store.db) return 'Links work only in the published page on claude.ai.'; if (store.refused) return 'Only the owner of this page can save songs in it. A link from you shows the song without your changes.';
-  store.save(); const saved = () => store.live && !store.dirty && !store.busy && !store.queue.size && !store.asking; while (!saved() && Date.now() < until && !gone()) await wait(150); if (gone()) return ''; if (store.refused || !saved() || /Not saved|Saved in this browser/.test(app.state.save)) return 'The song could not be saved online just now, so a link would not show it. Check the connection and try it again.';
+  const { store, record } = app, until = Date.now() + PATIENCE; 
+  const due = () => [...used(app.model.project).values()].some(n => app.model.project.samples[n].of?.due); while (due() && Date.now() < until && !gone()) await wait(150); store.save(); const saved = () => store.live && !store.dirty && !store.busy && !store.queue.size && !store.asking; while (!saved() && Date.now() < until && !gone()) await wait(150); if (gone()) return ''; if (store.refused || !saved() || /Not saved|Saved in this browser/.test(app.state.save)) return LATER;
   const own = [...new Set(ownFiles(app.project).values())], left = () => own.filter(src => record.keep.state(src) !== 'page'); for (const src of left()) if (/failed|full|alone|loose/.test(record.keep.state(src))) record.keep.retry(src);
   while (left().length && Date.now() < until && !gone()) { on(own.length - left().length, own.length); if (left().every(src => /full|alone|loose|missing/.test(record.keep.state(src)))) break; await wait(250); }
   const n = left().length; return gone() || !n ? '' : `${n === 1 ? 'One recording or sound' : `${n} recordings or sounds`} of this song could not be saved online. Whoever opens the link would hear it without ${n === 1 ? 'it' : 'them'}.`;
 }
 
+const on = at => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'long' }), TITLE = 'Send a link', LATER = 'The song could not be saved online just now, so a link would not show it. Check the connection and try it again.';
 export async function sendLink(app, hash) {
-  const d = dialog('Send a link', text('Saving the song online, so that others can open it.'), [{ label: 'Cancel' }]); let closed = false; d.addEventListener('close', () => { closed = true; }, { once: true }); const line = d.querySelector('.body p'), week = app.state.week;
-  const [trouble, ui] = await Promise.all([online(app, (k, n) => { if (!closed) line.textContent = `Saving the recordings online, ${k + 1} of ${n}.`; }, () => closed || app.state.week !== week), Promise.race([Promise.resolve(window.claude?.use?.('ui')).catch(() => null), wait(8000)])]); if (closed || app.state.week !== week) return;
-  if (!ui?.share) return void dialog('Send a link', text(trouble || 'Claude does not offer its Share window here. Save the MP3 and send that.'), [{ label: 'Close', main: true }]);
-  if (/^(The song could not|Links work)/.test(trouble)) return void dialog('Send a link', text(trouble), [{ label: 'Close', main: true }]);
-  if (location.hash !== hash) history.replaceState(null, '', hash); let now = null, share = null; const box = text('Friends who are signed in to Claude see the name of the song and a large Play button. They can listen, but change nothing of yours.', 'Everybody else is asked to sign in first. For them, save the MP3 and send that.', 'In the next window you decide who may open it, and copy the link there. Whoever can open this page can also find your other songs in it, with the recordings that are in them.', ...trouble ? [trouble] : []);
-  const next = dialog('Send a link', box, [{ label: 'Choose who may open it', main: true, run: () => { if (now) share.set({ open: !now.open }); else say('Claude does not offer its Share window to you here. Save the MP3 and send that.'); return false; } }, ...app.saves?.() ? [{ label: 'Save the MP3', run: () => { app.mp3(); return false; } }] : []]), button = next.querySelector('.row .main'); button.dataset.share = '1';
+  const { store } = app, { week } = app.state; if (!store.db) return stop('Links work only in the published page on claude.ai.');
+  if (store.guest) return store.lending || !isOwn(week) ? offer(app, hash, store.lending ? 'The link goes on to give the song as it was sent to you, without what you tried here.' : 'The link gives the song as it was made, without what you tried here.') : stop('Songs that you begin here stay in this browser, so a link could not play them. Save the MP3 and send that.'); if (store.refused) return stop(LATER);
+  const d = dialog(TITLE, text('Looking whether you sent it before.'), [{ label: 'Cancel' }]), gone = over(app, d, week); let sent; try { sent = await lastSent(app); } catch { return gone() ? undefined : stop(LATER); } if (gone()) return;
+  if (!sent) return give(app, hash); if (!changedSince(app, sent)) return offer(app, hash, '', sent);
+  dialog(TITLE, text(sent.half ? 'The last time you sent this song, the connection broke. Send it once more.' : `You sent this song on ${on(sent.at)} and have changed it since. The link still plays it as it was then.`), [{ label: 'Take the link back', run: () => { back(app); return false; } }, ...sent.half ? [] : [{ label: 'Leave it as it was', run: () => { offer(app, hash, '', { ...sent, old: true }); return false; } }], { label: 'Send it as it is now', main: true, run: () => { give(app, hash); return false; } }]);
+}
+const stop = why => void dialog(TITLE, text(why), [{ label: 'Close', main: true }]), over = (app, d, week) => { let closed = false; d.addEventListener('close', () => { closed = true; }, { once: true }); return () => closed || app.state.week !== week; };
+async function give(app, hash) {
+  const d = dialog(TITLE, text('Saving the song online, so that others can open it.'), [{ label: 'Cancel' }]), line = d.querySelector('.body p'), gone = over(app, d, app.state.week), tell = (k, n) => { if (!gone()) line.textContent = `Saving the recordings online, ${k + 1} of ${n}.`; };
+  const trouble = await online(app, tell, gone); if (gone()) return; if (trouble === LATER) return stop(trouble); let lost; try { lost = await send(app, tell); } catch (e) { console.warn(e); return gone() ? undefined : stop(e.large ? 'This song is too large for a link. Save the MP3 and send that.' : LATER); } if (gone()) return;
+  offer(app, hash, lost && !trouble ? `${lost === 1 ? 'One recording or sound' : `${lost} recordings or sounds`} of this song could not be saved online. Whoever opens the link hears it without ${lost === 1 ? 'it' : 'them'}.` : trouble);
+}
+function back(app) {
+  const d = dialog(TITLE, text('Taking the link back.'), []), gone = over(app, d, app.state.week);
+  takeBack(app).then(() => { if (!gone()) dialog(TITLE, text('The link does not open this song any more. Whoever opens it reads that the song is no longer shared.', 'What somebody saved or recorded before that stays with them.'), [{ label: 'Close', main: true }]); }, e => { console.warn(e); if (!gone()) stop('The link could not be taken back just now, and may still work. Check the connection and try it again.'); });
+}
+/** the link itself: Claude's own window decides who may open the page */
+async function offer(app, hash, trouble = '', sent = null) {
+  const { week } = app.state, ui = await Promise.race([Promise.resolve(window.claude?.use?.('ui')).catch(() => null), wait(8000)]); if (app.state.week !== week) return; if (!ui?.share) return stop(trouble || 'Claude does not offer its Share window here. Save the MP3 and send that.');
+  if (location.hash !== hash) history.replaceState(null, '', hash); const guest = app.store.guest; let now = null, share = null;
+  const box = text(...guest ? [] : [sent ? `You sent this song on ${on(sent.at)}. Friends who are signed in to Claude hear the song as it was ${sent.old ? 'then' : 'sent, and you have not changed it since'}.` : 'Friends who are signed in to Claude hear the song as it is now. What you change later stays with you until you send it again.', 'They get this one song and nothing else of yours. Only somebody whom you allow to edit this page sees more.'], 'Everybody else is asked to sign in first. For them, save the MP3 and send that.', 'In the next window you decide who may open it, and copy the link there.', ...trouble ? [trouble] : []);
+  const next = dialog(TITLE, box, [{ label: 'Choose who may open it', main: true, run: () => { if (now) share.set({ open: !now.open }); else say('Claude does not offer its Share window to you here. Save the MP3 and send that.'); return false; } }, ...app.saves?.() ? [{ label: 'Save the MP3', run: () => { app.mp3(); return false; } }] : [], ...guest ? [] : [{ label: 'Take the link back', run: () => { back(app); return false; } }]]), button = next.querySelector('.row .main'); button.dataset.share = '1';
   try { share = await ui.share({ at: button, change(s) { now = s; } }); } catch { now = null; }
 }
 

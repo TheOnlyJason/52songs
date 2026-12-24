@@ -36,7 +36,7 @@ const missing = (text, again) => { app.retry = again; say(text, { label: 'Try ag
 async function open(week, was = {}) {
   const turn = ++opening, own = isOwn(week), handed = () => was.taken && store.newer(week, was.taken) ? null : was.project; store.save(); let p; if (own) { try { const h = handed(); p = h && checked(h); } catch { /* not usable */ } p ||= await store.load(week); if (!p) return turn === opening && missing('This song could not be loaded. Is the connection working?', () => open(week, was)); } else try { const r = await fetch(`./songs/w${week}.json`); if (!r.ok) throw new Error(r.status); p = await r.json(); } catch { return turn === opening && missing('This song could not be loaded. Is the connection working?', () => open(week, was)); }
   if (turn !== opening) return; app.retry = null; app.record?.hum.cancel(); app.player.pause(); store.save();   // what was changed while this song was on its way
-  let now = null; if (!own) try { const h = handed(); if (h?.src === p.src) now = checked(h); } catch { /* not usable */ } now ||= !own && store.mine(week, p.src);
+  let now = own ? null : (await store.sentTo(week))?.project || null; if (turn !== opening) return; if (!own && !now) try { const h = handed(); if (h?.src === p.src) now = checked(h); } catch { /* not usable */ } now ||= !own && store.mine(week, p.src);
   S().week = week; app.model.load(p, now); try { localStorage.setItem('52songs-studio/last', week); } catch { /* fine */ } const hash = own ? `#song-${week}` : `#week-${week}`; if (location.hash !== hash && (location.hash || week !== songs[0]?.week)) history.replaceState(null, '', hash); document.body.classList.toggle('own', own);
   const q = app.project, hook = q.sections.find(s => s.hook) || q.sections[0], x = app.index, inHook = c => c.t >= hook.t - 2 && c.t < hook.t + hook.len, voice = q.tracks.find(t => t.role === 'vocal');
   const first = x.clips.get(was.clip) || (voice && x.lanes.get(voice.id).find(inHook)) || q.clips.find(inHook) || q.clips[0];
@@ -63,7 +63,7 @@ async function earlier() {
 }
 app.menus = { songs: () => songs.length ? [...mine.menu(), ...songs.map(s => ({ label: `Week ${+s.week}: ${s.title}`, hint: `${s.bpm} BPM`, on: s.week === S().week, run: () => s.week !== S().week && open(s.week) }))] : [] };
 on('#pick', 'click', e => !songs.length ? app.retry?.() : (mine.look(), under(e.currentTarget, app.menus.songs())));
-addEventListener('hashchange', () => { const w = wanted(); if (w && w !== S().week && (isOwn(w) || songs.some(s => s.week === w))) open(w); });
+addEventListener('hashchange', () => { const w = wanted(); if (w && w !== S().week && store.guest) return location.reload(); if (w && w !== S().week && (isOwn(w) || songs.some(s => s.week === w))) open(w); });
 const wanted = () => /^#(?:week-(\d+)|song-(o[a-z0-9]{6,12}))$/.exec(location.hash)?.slice(1).find(Boolean), mine = app.songs = new Songs(app, { open, fall: () => open(songs[0].week), finished: () => songs }); addEventListener('focus', () => mine.look()); on('#new-song', 'click', () => songs.length && mine.begin());
 
 // ---------------------------------------------------------------- playback bar
@@ -271,7 +271,7 @@ const GUEST = '52songs-studio/guest', guest = () => { try { return localStorage.
 /** the start panel has done its work with the first thing somebody makes or changes; who only looked around finds it again */
 app.model.on(change => { if (change.kind === 'edit' || (change.kind === 'load' && isOwn(S().week) && !sent)) { try { localStorage.setItem(SEEN, '1'); } catch { /* fine */ } if (change.kind === 'load') app.shell.drop('start'); } });
 async function start(was = {}) {
-  const linked = location.hash.length > 1 && (was?.week ? was.listening : isNew() || guest()) ? wanted() || '?' : null; sent = Boolean(linked);   // somebody who opens a link comes to listen, unless they work here
+  const linked = location.hash.length > 1 && (was?.week ? was.listening : isNew() || guest()) ? wanted() || '?' : null; sent = Boolean(linked); store.linked = linked || (guest() ? wanted() : null);   // somebody who opens a link comes to listen, unless they work here
   for (let i = 0; i < 80 && !getComputedStyle(document.documentElement).getPropertyValue('--desk'); i++) await new Promise(r => setTimeout(r, 50));   // sizes on the canvases need the styles
   if (!getComputedStyle(document.documentElement).getPropertyValue('--desk')) return lost(true); hush();   // index.html
   draw(new Set(Object.keys(S()))); try { songs = await (await fetch('./songs/index.json')).json(); } catch { shown(); return missing('The songs could not be loaded. Is the connection working?', () => start(was)); }

@@ -29,6 +29,7 @@ export class Keep {
     return [...new Map([...ownFiles(p)].map(([k, src]) => [src, k]))].filter(([src]) => states.test(this.state(src))).map(([src, k]) => heard.has(src) ? { src, name: loopOf(p, k)?.name || 'Recording', sound: false } : { src, name: p.samples[k].name || `the sound of ${where(k)}`, sound: true });
   }
   lack() {
+    if (blobs.guest) return;   // nothing a guest could do about it, and nothing of theirs is lost
     const p = this.app.project, lost = p ? this.lacking() : [], late = !lost.length, gone = late && p ? this.lacking(p, /offline/) : lost, mark = x => `${p.week} ${x.src} ${late}`; if (gone.every(x => this.told.has(mark(x)))) return; for (const x of gone) this.told.add(mark(x));
     const l = [...new Set(gone.filter(x => x.sound).map(x => x.name))], sung = gone.filter(x => !x.sound).length, look = { label: 'What to do', run: () => this.app.shell.show('record') }; if (sung && !l.length && !late) return this.app.say('A recording of this song is not on this device. The rest plays.', look, 12000);
     const all = [...(sung ? [sung > 1 ? `${sung} recordings` : 'a recording'] : []), ...l.slice(0, 3), ...(l.length > 3 ? [`${l.length - 3} more`] : [])], one = all.length === 1, text = one ? all[0] : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`, says = `${text[0].toUpperCase()}${text.slice(1)} ${one ? 'is' : 'are'} not on this device. The rest plays.`;
