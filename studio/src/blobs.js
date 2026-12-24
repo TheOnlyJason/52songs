@@ -14,7 +14,7 @@ const nameOf = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA
 export const blobs = {
   named: async bytes => `own:${await nameOf(bytes)}`,
   /** bytes: ArrayBuffer of a file every browser reads (WAV or FLAC). about: {name, seconds, rate, channels, ...}. Resolves with its name, 'own:<id>'; the same bytes get the same name */
-  async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
+  async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, lent, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
     await this.lay(id, bytes, { ...all, ...(spare ? { draft, week } : {}), at: was?.at || Date.now() }); return `own:${id}`; },
   /** the sound and what is known about it lie apart, so that a list does not have to read every sound */
   async lay(id, bytes, about) { about = { ...about, size: bytes.byteLength }; try { await run('readwrite', s => { s.put(bytes, id); s.put(about, note(id)); }); mem.delete(id); } catch { mem.set(id, { bytes, about }); /* a private window, or no room: kept until the page is closed */ } },
