@@ -1,0 +1,54 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { prepare } from '../../src/model.js';
+import { facts } from '../../src/brain/facts.js';
+import { STYLES, build as style } from '../../src/rack/styles.js';
+import { plan } from '../../src/arrange/forms.js';
+import { build } from '../../src/arrange/build.js';
+import { sounding } from '../../src/score.js';
+import { KINDS, choose, lay, placeIn, secondsOf } from '../../src/clip/stretch.js';
+import { linesOf, rowsOf, sceneOf, textOf, voiceOf } from '../../src/clip/scene.js';
+import { LONGEST, answer, openers, post } from '../../src/clip/say.js';
+import { closed, levelled } from '../../src/clip/sound.js';
+
+const week = w => prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), W1 = week('01'), W12 = week('12'), kind = id => KINDS.find(k => k.id === id).make;
+const styles = STYLES.filter(s => s.id !== 'empty').map(s => { let p = style({ style: s.id }); p = prepare(p.project || p); const b = build(p, plan(p, {})); return [s.id, prepare(b.project || b)]; }), all = [['01', W1], ['12', W12], ...styles];
+const near = (a, b, e = 1e-4) => Math.abs(a - b) < e;
+
+test('every song gives three clips of 15 to 30 s in whole bars, and is not changed by it', () => {
+  for (const [id, p] of all) { const was = JSON.stringify(p), w = choose(p, facts(p)); for (const k of KINDS) { const c = k.make(p, w); assert.ok(c, `${id} ${k.id}`); const s = secondsOf(p, c.len); assert.ok(s >= 13.4 && s <= 31.2, `${id} ${k.id}: ${s}`); assert.ok(near(c.len / p.bar, Math.round(c.len / p.bar)), `${id} ${k.id}: whole bars`); assert.ok(c.p.clips.every(x => x.t >= 0 && x.t + x.len <= c.len + 1e-4), `${id} ${k.id}: inside`); } assert.equal(JSON.stringify(p), was); }
+});
+test('the title line comes first, at the very beginning', () => {
+  for (const [p, first] of [[W1, "It's day one"], [W12, 'No results found']]) { const c = kind('sing')(p, choose(p, facts(p))), l = sceneOf(c).lines; assert.ok(textOf(l[0]).startsWith(first), textOf(l[0])); assert.ok(l[0].from < 1, `${l[0].from}`); assert.equal(l[0].on, 0); assert.ok(c.turned); }
+  const w = choose(W12, facts(W12)), c = kind('sing')(W12, { ...w, first: false }); assert.ok(textOf(sceneOf(c).lines[0]).startsWith('Mm'), 'or the stretch as it stands');
+});
+test('a clip plays the notes of its stretch, each one once', () => {
+  for (const [id, p] of all) { const w = choose(p, facts(p)), c = kind('sing')(p, w); if (c.twice) continue; for (const t of p.tracks) { if (t.mute || t.id === voiceOf(p, w.from, w.to)?.id) continue; const key = h => `${h.n} ${(Math.round(h.m.l * 1e3) / 1e3)}`, x = sounding(p, t.id, w.from, w.to - 1e-3).map(key).sort(), y = sounding(c.p, t.id, 0, c.len - 1e-3).map(key).sort(); if (c.where(0) >= w.from) assert.deepEqual(y, x, `${id} ${t.id}`); } }
+});
+test('built up brings one instrument more with every step, then the whole hook', () => {
+  for (const [id, p] of all) { const c = kind('built')(p, choose(p, facts(p))); assert.ok(c.names.length >= 2 && c.names.length <= 5, id); c.names.forEach((n, i) => { const on = new Set(c.p.tracks.filter(t => sounding(c.p, t.id, n.from, n.to - 1e-3).length).map(t => t.id)), lead = voiceOf(p, 0, p.length)?.id; on.delete(lead); assert.deepEqual([...on].sort(), c.names.slice(0, i + 1).map(m => m.track).filter(x => on.has(x)).sort(), `${id} step ${i + 1}`); assert.ok(on.has(n.track), `${id}: ${n.text} plays`); }); }
+});
+test('your turn: the same bars again without the voice, and its lines as empty blocks', () => {
+  for (const [id, p] of all) {
+    const c = kind('turn')(p, choose(p, facts(p))), at = c.turnAt; assert.equal(at * 2, c.len); assert.equal(sounding(c.p, c.lead, at + 1e-3, c.len).length, 0, `${id}: the voice is gone`);
+    for (const t of p.tracks) { if (t.id === c.lead) continue; const l = (a, b, d) => sounding(c.p, t.id, a, b - 1e-3).map(h => `${(h.t - d).toFixed(3)} ${h.n}`); assert.deepEqual(l(0, at, 0), l(at, c.len, at), `${id} ${t.id}`); }
+    const s = sceneOf(c); if (s.lines.length) { const n = s.lines.filter(l => !l.blank).length; assert.equal(s.lines.length, n * 2); s.lines.slice(n).forEach((l, i) => assert.ok(near(l.from - at, s.lines[i].from))); } assert.match(s.facts, /BPM$/);
+  }
+});
+test('no four seconds in which only the lights change', () => {
+  for (const [id, p] of all) for (const k of KINDS) { const c = k.make(p, choose(p, facts(p))), s = sceneOf(c), marks = [0, ...s.lines.flatMap(l => l.syl.map(x => x.t)), ...s.tune.flatMap(f => f.notes.map(n => n.t)), ...s.names.map(n => n.from), s.flip, s.len].sort((a, b) => a - b); for (let i = 1; i < marks.length; i++) assert.ok((marks[i] - marks[i - 1]) * s.spb < 5.6, `${id} ${k.id}: ${((marks[i] - marks[i - 1]) * s.spb).toFixed(1)} s from beat ${marks[i - 1]}`); }
+});
+test('letters are large and stay clear of what the apps lay over the picture', () => {
+  const measure = w => w.length * 0.44; for (const p of [W1, W12]) for (const l of sceneOf(kind('sing')(p, choose(p, facts(p)))).lines) for (const r of rowsOf(l, measure, { width: 860, gap: 26, high: 380, tall: 880 })) assert.ok(r.size >= 110, `${textOf(l)}: ${r.size}`);
+});
+test('curves, sweeps and time effects come along to where a block now lies', () => {
+  const p = { ...W1, tracks: W1.tracks.map(t => t.id === 'bass' ? { ...t, lines: { vol: [[136, 0.2], [204, 1]] } } : t), times: [{ id: 'e1', t: 150, len: 2, k: 'stutter', cy: 0.5 }] }, q = lay(p, [{ from: 170, len: 34, at: 0 }, { from: 136, len: 34, at: 34 }], 68), l = q.tracks.find(t => t.id === 'bass').lines.vol;
+  assert.ok(near(l[0][1], 0.6, 0.01) && near(l.find(x => near(x[0], 34) && x[1] < 0.5)[1], 0.2, 0.01), JSON.stringify(l)); assert.ok(near(q.times[0].t, 48)); assert.ok(q.tracks.every(t => t.fx.every(u => !u.on?.length))); assert.equal(placeIn([{ from: 170, len: 34, at: 0 }, { from: 136, len: 34, at: 34 }])(40), 142);
+});
+test('first lines and the text to post', () => {
+  for (const [id, p] of all) for (const k of KINDS) { const s = sceneOf(k.make(p, choose(p, facts(p)))), l = openers(p, s), t = post(p, s), [text, tags] = t.split('\n'); assert.equal(new Set(l).size, 3); assert.ok(l.every(x => x && x.length <= LONGEST)); assert.ok(text.length <= 150, `${id}: ${text.length}`); assert.ok(text.includes(`${p.key}, ${Math.round(p.bpm)} BPM`)); assert.ok(tags.split(' ').length >= 3 && tags.split(' ').length <= 5); }
+  assert.equal(answer({ lines: 'x' }), null); assert.equal(answer(null), null); const a = answer({ lines: ['a\nb', 3, 'c'.repeat(99)], text: 5, tags: ['#New Song', '!!'] }); assert.deepEqual([a.lines[0], a.lines.length, a.text, a.tags], ['a b', 2, '', ['#newsong']]); assert.ok(a.lines[1].length <= LONGEST);
+});
+test('the sound goes round: its tail lies under its beginning, and the limiter does not jump at the seam', () => {
+  assert.deepEqual([...closed([Float32Array.from([1, 0, 0, 0.5, 0.25])], 3)[0]], [1.5, 0.25, 0]); const n = 44100, x = Float32Array.from({ length: n }, (_, i) => Math.sin(i * 2 * Math.PI * 100 / n) * (i < 3000 || i > n - 3000 ? 1 : 0.2)), [y] = levelled([x, x], 6, -1); let top = 0; for (const v of y) top = Math.max(top, Math.abs(v)); assert.ok(top <= 10 ** (-1 / 20) + 1e-4, `${top}`); assert.ok(Math.abs(y[0] - y[n - 1]) < 0.03); assert.ok(top > 0.85);
+});
+test('nothing in the song: no clip, no crash', () => { const p = { ...W1, clips: [] }; assert.doesNotThrow(() => choose(p, facts(p))); assert.equal(kind('built')(p, { from: 0, to: 16 }), null); assert.equal(kind('turn')(p, { from: 0, to: 16 }), null); assert.equal(linesOf(p, 0, 16, 'vocal').length, 0); });

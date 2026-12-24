@@ -1,9 +1,0 @@
-// how large the letters are and where the words stand, in every hook that has words
-const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs'), serve = require('./serve.cjs');
-(async () => {
-  const t = await open({ width: 900, height: 700, claude: true }), { page } = t; await serve(page); page.setDefaultTimeout(120000); await page.waitForFunction(() => window.studio?.booted && studio.shell.tools.size > 9, null, { timeout: 30000 });
-  console.log(await page.evaluate(async () => {
-    const { fonts, sceneOf } = await import('/clip/make.mjs'), { sprites } = await import('/clip/paint.mjs'), { songOf } = await import('/clip/song.mjs'), { prepare } = await import('/model.js'); await fonts(); const out = [];
-    for (const w of ['01', '12', 'style:pop:words']) { const p = /^\d/.test(w) ? prepare(await (await fetch(`/songs/w${w}.json`)).json()) : await songOf(w); for (const h of p.sections.filter(s => s.hook)) { const s = sceneOf(p, { from: h.t, to: h.t + h.len, say: '' }), art = sprites(s), all = art.laid.flatMap(l => l.out); out.push([w, h.name, `${art.laid.length} pictures`, `smallest letters ${Math.round(Math.min(...all.map(q => q.bh / 1.06)))} px`, `x ${Math.round(Math.min(...all.map(q => q.x)))} to ${Math.round(Math.max(...all.map(q => q.x + q.bw)))}`, `y ${Math.round(Math.min(...all.map(q => q.y - q.bh / 2)))} to ${Math.round(Math.max(...all.map(q => q.y + q.bh / 2)))}`, `shortest time on screen before the first word ${Math.min(...s.lines.slice(1).map(l => (l.from - l.on) * s.spb)).toFixed(2)} s`, `most syllables ${Math.max(...s.lines.map(l => l.syl.length))}`, `${Math.round(all.reduce((a, q) => a + q.dark.width * q.dark.height * 8, 0) / 1e6)} MB of blocks`].join(' | ')); } } return out.join('\n');
-  })); await t.close();
-})().catch(e => { console.error(e); process.exit(1); });

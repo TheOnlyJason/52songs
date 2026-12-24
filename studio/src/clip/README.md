@@ -1,0 +1,29 @@
+# Clip
+
+The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 pictures a second, H.264 and AAC in an MP4, at most 32 MB. The song is never changed.
+
+| file | what |
+|---|---|
+| `index.js` | the tool, and its entries in the menus of a section, Export and Find anything. Everything else is loaded when the panel opens |
+| `panel.js` | the panel: three kinds, four looks, the first line, the stretch, what to write, covers, the queue of files |
+| `stretch.js` | which stretch (`choose`), and the three kinds as songs of their own that begin at beat 0 (`lay`); pure |
+| `scene.js` | what is seen, as plain data: lines, rows of words, the wall of lights, the tune (`sceneOf`); pure |
+| `paint.js` | `sprites(scene, k)` draws everything with letters once, on the page, where the fonts are; `painter(scene, art, k)` gives `frame(g, beat)`, on the page and in the worker |
+| `live.js` | the player plays the clip in place of the song while the panel shows it |
+| `bracket.js` | the stretch on the timeline |
+| `sound.js` | the clip's sound: closed, and at -14 LUFS |
+| `make.js`, `pictures-worker.js` | the file |
+| `say.js` | first lines, the text to post, the question to Claude; pure |
+
+- **A kind** gives `{p, len, where, names, ...}`: `p` a song that only holds the clip, `where(beat)` the place in the real song (the playhead of the timeline goes there, `app.elsewhere`), `names` what stands on the picture while the band comes in. A new one is a function in `stretch.js` and a row in `KINDS`.
+- **A look** is a painter in `paint.js` for what lies behind the words, and a row in `LOOKS`. A song without words gets the falling notes. At `flip` (the half, the hook, your turn) the colours change, so that the second half has something new.
+- **Moved blocks**: `lay` takes volume curves and time effects along; effect windows (`fx.on`) belong to places in the song, so every block gets `w` instead.
+- **It closes**: what rings on after the last beat lies under the first (`closed`), and the limiter goes round.
+- **Upbeats**: the voice before the stretch comes along; a line that only begins in its last bar stays out.
+- **20 ms**: the mix of `renderParts` comes 882 samples after its beats; `sound.js` cuts them off.
+- **While the clip plays**, `player.seek` and `player.play(beat)` give the song back first: whoever sends the player somewhere means a place in the song.
+- **Libraries** (only when a file is made): mediabunny and its AAC encoder, `vendor/clip`, pinned in `tools/studio_build.py`. AAC always comes from there: Firefox and Chrome on Linux have none, and Safari's has reported faults.
+- **Firefox** has no `renderParts`: there the clip is played through once, unheard. Firefox for Android cannot encode at all, and the panel says so.
+
+Measured in the finished files of both songs: words light within one picture of their note, the sound lies on the beats, -14 LUFS within 0.1.
+Not checked by anybody yet: a real phone, hardware encoders, Safari, what the apps' own compression does to the picture.

@@ -12,7 +12,7 @@ export class Board {
 }
 
 // the way a song is made: ask, find and bring in, put together, finish. A tool that is not named here comes after them, by its own order and short name
-const RAIL = [{ chat: 'Claude' }, { sounds: 'Sounds', jam: 'Jam', record: 'Record', play: 'Play', split: 'Stems' }, { arrange: 'Arrange', tune: 'Pitch' }, { doctor: 'Doctor', takes: 'Changes' }, { brain: 'Brain' }], NAMES = Object.assign({}, ...RAIL), PLACES = Object.keys(NAMES), group = id => RAIL.findIndex(g => id in g);
+const RAIL = [{ chat: 'Claude' }, { sounds: 'Sounds', jam: 'Jam', record: 'Record', play: 'Play', split: 'Stems' }, { arrange: 'Arrange', tune: 'Pitch' }, { doctor: 'Doctor', takes: 'Changes', clip: 'Clip' }, { brain: 'Brain' }], NAMES = Object.assign({}, ...RAIL), PLACES = Object.keys(NAMES), group = id => RAIL.findIndex(g => id in g);
 
 export class Shell {
   constructor(app) {

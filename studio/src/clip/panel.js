@@ -1,0 +1,137 @@
+import { lengthOf } from '../model.js';
+import { icon } from '../ui.js';
+import { AskError, ask, claude } from '../ask.js';
+import { STOPS } from '../engine.js';
+import { Bracket } from './bracket.js';
+import { Live } from './live.js';
+import { able, fonts, make } from './make.js';
+import { painter, sprites } from './paint.js';
+import { LONGEST, answer, openers, post, question } from './say.js';
+import { LOOKS, SIZE, lookFor, sceneOf, voiceOf } from './scene.js';
+import { KINDS, LIMITS, choose, secondsOf } from './stretch.js';
+
+const KEEP = '52songs-studio/clip/', KEPT = 6, el = (tag, cls, ...inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(x => x !== null && x !== undefined)); return e; };
+const button = (text, run, cls = '', title = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; if (title) b.title = title; return b; }, pressed = (b, on) => b.setAttribute('aria-checked', String(on)), mb = n => `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
+const NO_CODER = 'This browser cannot write videos for the apps. Chrome, Edge and Safari can, on a computer also Firefox. The clip plays here all the same.', EMPTY = 'There is nothing in the song yet. Make a beat or a tune first; the clip comes by itself.';
+
+export class Clip {
+  constructor(app, host) {
+    Object.assign(this, { app, host, shown: false, kind: 'sing', look: null, say: null, span: null, first: true, named: '', clips: new Map(), pics: new Map(), files: new Map(), jobs: [], songs: new WeakMap(), ideas: null, at: 0 }); this.live = new Live(app, () => this.turned()); this.build();
+    app.model.on(() => this.changed()); app.on(what => { if (what.has('side') && this.shown) this.changed(); }); const view = app.views.song; this.bracket = new Bracket(this); view.layers.push(this.bracket); able().then(can => { this.can = can; this.dress(); }); fonts().then(ok => { if (ok) { this.pics.clear(); this.draw(true); } });
+  }
+  get project() { return this.app.project; }
+  get long() { const s = this.span; return s ? `${secondsOf(this.project, s.to - s.from).toFixed(1)} s` : ''; }
+  get clip() { return this.clips.get(this.kind)?.clip || null; }
+
+  // ---- what the clip is of
+  show(play) { this.shown = true; if (this.week !== this.app.state.week || this.of !== this.project) this.open(); this.dress(); this.draw(true); this.app.views.song?.redraw(); if (play && this.clip) { this.reveal(); this.live.play(this.clip, 0); } }
+  hide() { this.shown = false; this.live.end(); this.app.views.song?.redraw(); }
+  reveal() { const v = this.app.views.song; if (v?.W && (v.x(this.span.from) < v.gutter || v.x(this.span.to) > v.W)) { v.touched = Date.now(); v.zoomTo(Math.max(this.span.from - this.project.bar * 2, 0), this.span.to + this.project.bar * 2); } }
+  open() {
+    const { week } = this.app.state, p = this.project; if (!p) return; if (this.week !== week) { this.week = week; Object.assign(this, { kind: 'sing', look: null, say: null, span: null, first: true, ideas: null, at: 0 }); let o = null; try { o = JSON.parse(localStorage.getItem(KEEP + week)); } catch { /* storage can be blocked */ } if (o && typeof o === 'object') { if (KINDS.some(k => k.id === o.kind)) this.kind = o.kind; if (LOOKS.some(l => l.id === o.look)) this.look = o.look; if (typeof o.say === 'string') this.say = o.say.slice(0, LONGEST); if (o.span && o.span.to <= lengthOf(p) + 1e-6 && o.span.from >= 0 && o.span.to > o.span.from) { this.span = { from: o.span.from, to: o.span.to }; this.first = o.first !== false; } } }
+    this.fresh();
+  }
+  store() { try { localStorage.setItem(KEEP + this.week, JSON.stringify({ kind: this.kind, look: this.look, say: this.say, ...(this.auto ? {} : { span: this.span, first: this.first }) })); } catch { /* storage can be blocked */ } }
+  fresh() {
+    const p = this.project; this.of = p; const s = this.span && p.sections.find(s => s.name === this.named); if (!this.span || this.auto || this.span.to > lengthOf(p) + 1e-6) { const w = choose(p, this.app.brain?.facts); this.span = { from: w.from, to: w.to }; this.auto = true; this.first = true; this.named = w.name; } else if (!s) this.named = this.nameOf(this.span); this.cut();
+  }
+  nameOf({ from, to }) { const p = this.project, on = p.sections.filter(s => s.t < to - 1e-3 && s.t + s.len > from + 1e-3), whole = on.length === 1 && on[0].t === from && on[0].t + on[0].len === to; return whole ? on[0].name : `Bars ${Math.floor(from / p.bar + 0.01) + 1} to ${Math.ceil(to / p.bar - 0.01)}`; }
+  /** the three clips of this stretch */
+  cut() {
+    const p = this.project; this.pics.clear(); this.clips.clear(); if (!p.patterns.some(q => q.notes.length) || !p.clips.length) return; const span = { ...this.span, first: this.first };
+    for (const k of KINDS) { const clip = k.make(p, span); if (clip) this.clips.set(k.id, { clip }); } if (!this.clips.has(this.kind)) this.kind = 'sing'; this.scenes();
+  }
+  scenes() { this.pics.clear(); const c = this.clips.get('sing'); if (!c) return; if (this.say === null) this.guess = openers(this.project, sceneOf(c.clip))[0]; for (const x of this.clips.values()) x.scene = sceneOf(x.clip, { say: this.said, look: this.look || undefined }); }
+  get said() { return this.say ?? this.guess ?? ''; }
+  changed() { if (this.app.state.week !== this.week || !this.week) { if (this.shown) { this.open(); this.dress(); this.draw(true); } return; } if (!this.shown || this.project === this.of) return; this.fresh(); if (this.live.clip) { if (this.clip) this.live.swap(this.clip); else this.live.end(); } this.dress(); this.draw(true); }
+  take(section) { this.week = this.app.state.week; this.of = this.project; const w = choose(this.project, this.app.brain?.facts, section); this.span = { from: w.from, to: w.to }; this.named = section.name; this.auto = false; this.first = true; this.store(); this.cut(); this.dress(); if (this.shown) { this.draw(true); this.reveal(); this.live.play(this.clip, 0); } }
+  drag(span) { if (span.from === this.span.from && span.to === this.span.to) return; this.span = { from: span.from, to: span.to }; this.auto = this.first = false; this.named = this.nameOf(span); this.length(); this.app.views.song?.redraw(); }
+  settle() { this.store(); this.redo(); }
+  redo() { const on = this.live.playing; this.cut(); this.dress(); this.draw(true); if (on) this.live.play(this.clip, 0); else if (this.live.clip) { this.live.swap(this.clip); this.live.seek(0); } }
+  step(which, d) { const { bar } = this.project, end = Math.floor(lengthOf(this.project) / bar + 0.01) * bar, s = { ...this.span }, len = s.to - s.from; if (which === 'start') { s.from = Math.min(Math.max(s.from + d * bar, 0), end - len); s.to = s.from + len; } else s.to = Math.min(Math.max(s.to + d * bar, s.from + bar), end); if (secondsOf(this.project, s.to - s.from) > 60.5) return; this.drag(s); this.settle(); this.reveal(); }
+
+  choose(kind) { if (kind === this.kind || !this.clips.has(kind)) return; this.kind = kind; this.at = 0; this.store(); this.dress(); if (this.live.clip) { if (this.live.playing) this.live.play(this.clip, 0); else { this.live.swap(this.clip); this.live.seek(0); } } this.draw(true); }
+  dressIn(look) { this.look = look; this.store(); this.scenes(); this.dress(); this.draw(true); }
+  write(text) { this.say = text.slice(0, LONGEST); this.store(); this.scenes(); this.dress(true); this.draw(true); }
+
+  // ---- the pictures
+  painted(id, wide) { const x = this.clips.get(id), key = `${id} ${wide}`; if (!x) return null; let f = this.pics.get(key); if (!f) { const k = wide / SIZE[0]; this.pics.set(key, f = painter(x.scene, sprites(x.scene, k), k)); } return f; }
+  get beat() { return this.live.clip ? this.live.beat : this.at; }
+  draw(all) { if (!this.shown || !this.clip) return; cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => this.frame(all)); }
+  frame(all) {
+    if (!this.shown || !this.clip) return; const on = this.live.playing, b = this.beat, { len } = this.clip; this.painted(this.kind, this.big.width)?.(this.g, b); this.turns = (this.turns || 0) + 1;
+    KINDS.forEach((k, i) => { const x = this.clips.get(k.id); if (x && (all || on && this.turns % 9 === i * 3)) this.painted(k.id, this.small[i].width)(this.smallG[i], (on ? b : k.id === 'sing' ? 0 : x.clip.hookAt ? x.clip.hookAt - 0.1 : (x.clip.turnAt || 0) + 0.5) % x.clip.len); });
+    if (document.activeElement !== this.slider || on) this.slider.value = b / len * 1000; const s = b * 60 / this.project.bpm; this.clock.textContent = `${s.toFixed(1)} of ${(len * 60 / this.project.bpm).toFixed(1)} s`; if (on) this.draw(); else if (!STOPS && all) return;
+  }
+  turned() { this.dressPlay(); this.draw(); if (!this.live.clip) this.at = 0; }
+  toggle() { if (!this.clip) return; if (this.live.playing) this.live.pause(); else this.live.play(this.clip, this.live.clip ? this.live.beat : this.at); }
+  scrub(x) { const b = Math.min(x * this.clip.len, this.clip.len - 1e-3); if (this.live.clip) this.live.seek(b); else this.at = b; this.draw(); }
+
+  // ---- the file
+  id(kind) { let n = this.songs.get(this.project); if (!n) this.songs.set(this.project, n = `s${this.count = (this.count || 0) + 1}`); const x = this.clips.get(kind); return x && [n, kind, this.span.from, this.span.to, this.first, x.scene.look, this.said].join('|'); }
+  file(kind = this.kind) { return this.files.get(this.id(kind)); }
+  begin(kinds) {
+    for (const kind of kinds) { const id = this.id(kind); if (!id || this.file(kind) || this.jobs.some(j => j.id === id)) continue; const x = this.clips.get(kind); this.jobs.push({ id, kind, clip: x.clip, scene: x.scene, title: this.project.title, name: `${this.app.fileName('').slice(0, -1)}, ${KINDS.find(k => k.id === kind).name.toLowerCase()}.mp4`, at: 0 }); } this.trouble = ''; this.dress(); this.work();
+  }
+  async work() {
+    if (this.busy) return; this.busy = true; let made = 0; while (this.jobs.length) {
+      const job = this.now = this.jobs[0], stop = this.halt = new AbortController(); job.began = performance.now();
+      try {
+        const r = await make(job.clip, job.scene, { title: job.title, signal: stop.signal, onProgress: x => { job.at = x; this.progress(); }, onSlow: () => { job.slow = true; this.progress(); } }); this.files.set(job.id, { ...r, name: job.name, kind: job.kind }); while (this.files.size > KEPT) this.files.delete(this.files.keys().next().value); made++; this.last = { ...r, ms: performance.now() - job.began };
+      } catch (e) { if (e.name !== 'AbortError') { console.warn(`clip: ${e.stack || e}`); this.trouble = e.name === 'NotSupportedError' ? NO_CODER : /memory|allocation|quota/i.test(e.message) ? 'The video did not fit into the memory of this device. Close other tabs, or take a shorter stretch.' : 'The video could not be made. Try it again; a shorter stretch needs less.'; this.jobs.length = 0; } }
+      this.jobs = this.jobs.filter(j => j !== job); this.now = null; this.dress();
+    }
+    this.busy = false; if (made && !this.shown) { const ready = [...this.files.values()].slice(-made); this.app.say(made > 1 ? `${made} videos are ready` : 'The video is ready', made > 1 ? { label: 'Show them', run: () => this.app.shell.show('clip') } : { label: 'Save it', run: () => this.save(ready[0]) }, 0); }
+  }
+  cancel() { this.jobs = this.jobs.filter(j => j === this.now); this.halt?.abort(); }
+  async save(f) { if (await this.app.give(f.name, f.data)) { f.saved = true; this.app.brain?.learn?.('clip', { kind: f.kind }); this.dress(); } }
+  /** the picture people see before they press play: the moment the first line is sung to its end, or the one the slider stands on */
+  async cover(square) {
+    const { clip } = this, x = this.clips.get(this.kind), l = x.scene.lines[0], b = this.beat > 0.01 && !this.live.playing ? this.beat : l ? Math.min(l.syl.at(-1).t + l.syl.at(-1).l * 0.85, l.off - 0.02) : Math.min(this.project.bar, clip.len / 2); await fonts();
+    const k = square ? 3000 / SIZE[0] : 1, scene = { ...x.scene, names: x.scene.names.filter(n => b >= n.from - 1e-6 && b < n.to), lines: x.scene.lines.filter(m => b >= m.on - 1e-6 && b < m.off) }, c = new OffscreenCanvas(SIZE[0] * k, square ? SIZE[0] * k : SIZE[1]), g = c.getContext('2d'), whole = square ? { setTransform: (a, q, r, d, e, f) => g.setTransform(a, q, r, d, e, f - 340 * k) } : null;
+    if (x.scene.lines.length && !scene.lines.length) scene.lines = x.scene.lines.slice(0, 1).map(m => ({ ...m, on: 1e9, off: 1e9 }));
+    // the square is cut out of the tall picture, at full sharpness: everything is drawn 340 px higher
+    const canvas = whole ? new Proxy(g, { get: (o, key) => key === 'setTransform' ? whole.setTransform : typeof o[key] === 'function' ? o[key].bind(o) : o[key], set: (o, key, v) => { o[key] = v; return true; } }) : g; painter(scene, sprites(scene, k), k)(canvas, b); const blob = await c.convertToBlob({ type: 'image/png' }); return this.app.give(`${this.app.fileName('').slice(0, -1)}, cover${square ? ' square' : ''}.png`, new Uint8Array(await blob.arrayBuffer()));
+  }
+
+  // ---- the words around it
+  async think() {
+    if (this.thinking) return void this.thinking.abort(); const stop = this.thinking = new AbortController(), p = this.project; this.dress(true);
+    try { const r = answer(await ask(question(p, this.clips.get(this.kind).scene), { json: true, signal: stop.signal })); if (this.week !== this.app.state.week) return; if (r) { this.ideas = r; this.write(r.lines[0]); } else this.app.say('Claude had no usable answer. Try it again.'); } catch (e) { if (!(e instanceof AskError) || !e.stopped) this.app.say(e.message); if (e.gone) this.mute = true; } finally { this.thinking = null; this.dress(true); }
+  }
+  async copy() { try { await navigator.clipboard.writeText(this.post.textContent); this.app.say('Copied. Paste it under the video.'); } catch { getSelection().selectAllChildren(this.post); this.app.say('The browser did not let the page copy. The text is marked: copy it by hand.'); } }
+
+  // ---- the panel
+  build() {
+    const h = this.host, d = Math.min(devicePixelRatio || 1, 2), canvas = (w, cls) => { const c = el('canvas', cls); c.width = Math.round(w * d); c.height = Math.round(w * d / 9 * 16); return c; }; h.replaceChildren(); this.lead = el('p', '', 'The hook as a vertical video to post.'); this.empty = el('p', 'dim'); this.empty.hidden = true;
+    this.big = canvas(232, 'clip-big'); this.big.setAttribute('role', 'img'); this.g = this.big.getContext('2d', { alpha: false }); this.small = KINDS.map(() => canvas(62, '')); this.smallG = this.small.map(c => c.getContext('2d', { alpha: false }));
+    this.kinds = KINDS.map((k, i) => { const b = button('', () => this.choose(k.id), 'clip-kind', `${k.about} (${i + 1})`); b.role = 'radio'; b.append(this.small[i], el('span', '', k.name)); return b; }); const kinds = el('div', 'clip-kinds', ...this.kinds); kinds.setAttribute('role', 'radiogroup'); kinds.setAttribute('aria-label', 'Which clip');
+    this.play = button('', () => this.toggle(), 'clip-play'); this.slider = el('input'); Object.assign(this.slider, { type: 'range', min: 0, max: 1000, step: 1, value: 0 }); this.slider.setAttribute('aria-label', 'Place in the clip'); this.slider.oninput = () => this.scrub(+this.slider.value / 1000); this.clock = el('small', 'dim'); this.big.onclick = () => this.toggle();
+    this.about = el('p', 'dim clip-about'); this.go = button('', () => this.press(), 'main'); this.all = button('', () => this.pressAll()); this.stop = button('Stop', () => this.cancel()); this.bar = el('progress'); this.bar.max = 1; this.bar.setAttribute('aria-label', 'Making the video'); this.state = el('p', 'dim clip-state'); this.state.setAttribute('aria-live', 'polite');
+    this.foot = el('div', 'clip-foot', this.bar, this.state, el('div', 'clip-go', this.go, this.stop, this.all));
+    this.field = el('input'); Object.assign(this.field, { type: 'text', maxLength: LONGEST, id: 'clip-say', autocomplete: 'off', placeholder: 'Nothing on top' }); this.field.oninput = () => this.write(this.field.value); this.field.onkeydown = e => { if (e.key === 'Enter') this.field.blur(); }; const label = el('label', '', 'First line on the picture'); label.htmlFor = 'clip-say'; this.lines = el('div', 'clip-chips'); this.wise = button('', () => this.think()); this.wise.hidden = true; claude().then(c => { this.wise.hidden = !c; });
+    this.looks = LOOKS.map(l => { const b = button(l.name, () => this.dressIn(l.id)); b.role = 'radio'; b.dataset.look = l.id; return b; }); const looks = el('div', 'clip-chips', ...this.looks); looks.setAttribute('role', 'radiogroup'); looks.setAttribute('aria-label', 'Look');
+    const stepper = (which, name) => { const o = el('output'), b = (d, i, t) => { const e = button('', () => this.step(which, d), 'ic'); e.innerHTML = icon(i); e.setAttribute('aria-label', t); return e; }; return [el('div', 'clip-line', el('span', '', name), el('div', 'step', b(-1, 'minus', `${name}: one bar less`), o, b(1, 'plus', `${name}: one bar more`))), o]; }; const [a, start] = stepper('start', 'Begins at bar'), [b, size] = stepper('len', 'Length'); this.start = start; this.size = size;
+    this.title = el('input'); this.title.type = 'checkbox'; this.title.onchange = () => { this.first = this.title.checked; this.store(); this.redo(); }; this.titled = el('label', 'clip-tick', this.title, el('span', '', 'Begin with the first line that is sung')); this.back = button('Let the studio choose', () => { this.auto = true; this.span = null; this.fresh(); this.store(); this.redo(); this.reveal(); });
+    this.post = el('p', 'clip-post'); const part = (title, ...inside) => el('section', 'clip-part', el('h3', '', title), ...inside);
+    this.body = el('div', 'clip-body', this.bigBox = el('div', 'clip-stage', this.big, kinds), el('div', 'clip-bar', this.play, this.slider, this.clock), this.about, part('Look', looks), el('section', 'clip-part', el('h3', '', label), this.field, this.lines, this.wise), part('Stretch', this.where = el('p', 'dim'), a, b, this.titled, this.back), part('To write under it', this.post, button('Copy', () => this.copy())), part('Cover', el('p', 'dim', 'The moment the first line is sung. Stop the clip and move the slider to take another one.'), el('div', 'clip-chips', button('Tall, for the post', () => this.cover(false)), button('Square, for streaming', () => this.cover(true)))));
+    h.append(this.lead, this.empty, this.body, this.foot); this.app.keys.push(e => this.key(e)); this.dressPlay();
+  }
+  key(e) { if (!this.shown || e.ctrlKey || e.metaKey || e.altKey || !/^[123]$/.test(e.key) || !this.host.contains(document.activeElement)) return false; this.choose(KINDS[+e.key - 1].id); return true; }
+  dressPlay() { const on = this.live.playing; this.play.innerHTML = icon(on ? 'pause' : 'play'); this.play.setAttribute('aria-label', on ? 'Pause the clip' : 'Play the clip'); }
+  length() { const p = this.project, { from, to } = this.span; this.start.textContent = String(Math.floor(from / p.bar + 0.01) + 1); this.size.textContent = `${Math.round((to - from) / p.bar)} bars`; const s = secondsOf(p, to - from); this.where.textContent = `${this.named}, ${this.long}${s < LIMITS.least - 0.5 && !this.clips.get('sing')?.clip.twice ? '. That is short: 15 to 30 s is usual' : s > LIMITS.most + 1.5 ? '. That is long: 15 to 30 s is usual' : ''}`; }
+  dress(typing) {
+    const none = !this.clip; this.body.hidden = this.foot.hidden = none; this.empty.hidden = !none; this.empty.textContent = EMPTY; if (none) return; const { clip } = this, { scene } = this.clips.get(this.kind), p = this.project;
+    this.kinds.forEach((b, i) => { const has = this.clips.has(KINDS[i].id); pressed(b, KINDS[i].id === this.kind); b.disabled = !has; b.classList.toggle('made', Boolean(has && this.file(KINDS[i].id))); }); this.looks.forEach(b => pressed(b, b.dataset.look === scene.look)); this.big.setAttribute('aria-label', `Preview: ${KINDS.find(k => k.id === this.kind).name}`);
+    this.about.textContent = `${KINDS.find(k => k.id === this.kind).about}. ${secondsOf(p, clip.len).toFixed(1)} s, and it closes when it repeats.`; if (!typing || document.activeElement !== this.field) this.field.value = this.said; const lines = this.ideas?.lines || openers(p, scene); this.lines.replaceChildren(...lines.filter(s => s !== this.said).map(s => button(s, () => this.write(s)))); this.wise.textContent = this.thinking ? 'Claude is reading the words. Stop' : 'Ask Claude for three better ones'; if (this.mute) this.wise.hidden = true;
+    this.length(); const sing = this.clips.get('sing').clip, lead = voiceOf(p, this.span.from, this.span.to); this.titled.hidden = !lead; this.title.checked = this.first; this.titled.lastChild.textContent = sing.turned ? 'Begin with the title line; what comes before it goes to the end' : 'Begin where the voice begins'; this.back.hidden = this.auto; this.post.textContent = post(p, scene, this.ideas); this.progress();
+  }
+  progress() {
+    if (!this.clip) return; const f = this.file(), id = this.id(this.kind), job = this.jobs.find(j => j.id === id), any = this.now, kinds = [...this.clips.keys()], gone = this.app.record?.absent?.(this.project) || [], ready = kinds.filter(k => this.file(k)), waiting = kinds.map(k => this.file(k)).filter(x => x && !x.saved);
+    this.bar.hidden = this.stop.hidden = !any; if (any) this.bar.value = any.at; const left = any && any.at > 0.08 ? Math.max(Math.round((performance.now() - any.began) / any.at * (1 - any.at) / 1000), 1) : 0;
+    this.go.hidden = Boolean(job); this.go.disabled = this.can === null; this.go.textContent = f ? f.saved ? 'Save it again' : 'Save the video' : 'Make the video'; const some = ready.length && ready.length === kinds.length; this.all.hidden = this.can === null || kinds.length < 2 || any && kinds.every(k => this.file(k) || this.jobs.some(j => j.id === this.id(k))) || some && !waiting.length; this.all.textContent = some ? `Save all ${kinds.length === 3 ? 'three' : 'two'}, ${kinds.length - waiting.length + 1} of ${kinds.length}` : kinds.length === 3 ? 'Make all three' : 'Make both';
+    this.state.textContent = this.can === null ? NO_CODER : this.trouble ? this.trouble : any ? `Making ${KINDS.find(k => k.id === any.kind).name}${this.jobs.length > 1 ? `, ${this.jobs.length - 1} more to come` : ''}${left ? `: about ${left} s` : ''}. ${any.slow ? 'This browser has to play it through once, unheard. ' : ''}Go on working meanwhile.` : f ? `Ready: ${mb(f.data.length)}, ${f.secs.toFixed(1)} s, ${f.size} by ${f.size / 9 * 16}, ${f.lufs.toFixed(0).replace('-', '−')} LUFS.` : gone.length ? `Without ${gone.map(x => `"${x.name}"`).join(', ')}: not on this device.` : '';
+  }
+  press() { const f = this.file(); if (f) this.save(f); else this.begin([this.kind]); }
+  pressAll() { const kinds = [...this.clips.keys()]; if (!kinds.every(k => this.file(k))) return this.begin(kinds); const f = kinds.map(k => this.file(k)).find(x => !x.saved); if (f) this.save(f); }
+}
