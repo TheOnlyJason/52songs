@@ -226,7 +226,7 @@ My matrix runs (matrix.cjs, readm.cjs) list every key that changes the song on s
 
 ### sound-1: Work that ends later (Claude's words, Claude's own Play, Mix Doctor) starts the song by itself. That cuts off a recording that is running, or plays over a jam.
 
-loses or changes work; words (also doctor, chat)
+loses or changes work; doctor, chat
 
 **The person.** Asks Claude for the words of Verse 2 ("That can take a minute") and sings Verse 1 meanwhile. When the words come, the singing is cut off. In Live Jam the song starts on top of the band. Space does not stop it, and it plays on after Esc. The same happens when "Finish the sound" was pressed before recording, or when Claude answers a question by pressing Play.
 
@@ -236,7 +236,7 @@ loses or changes work; words (also doctor, chat)
 
 **Cause.** words/sheet.js:170 (song.to(lines[0].from, true)), doctor/final.js:28 and doctor/index.js:65 (loop() at line 69 sets the repeat and plays), chat/press.js:55. record/recorder.js:16-17 takes every jump and every new repeat for the person's wish and ends the recording. Nobody asks whether something is being recorded or a full-screen page is open.
 
-**Settled so far.** Take Diff and Mix Doctor ask `app.recording` / `app.engaged` now (app.js); `app.do.song.later(beat, play)` is `to()` for work that ends later than it was begun. Open: words/sheet.js, doctor/final.js where it does not go through loop(), chat/press.js.
+**Settled so far.** Take Diff and Mix Doctor ask `app.recording` / `app.engaged` now (app.js); `app.do.song.later(beat, play)` is `to()` for work that ends later than it was begun. Words does, too. Open: doctor/final.js where it does not go through loop(), chat/press.js.
 
 **Repair.** One question in app.js: engaged = a dialog[open] or #singing is there, or the phase of record.rec or record.hands is not idle. The four places neither play nor set the repeat while it is true. Tried in a copy: the takes ran on and the jam stayed silent.
 
