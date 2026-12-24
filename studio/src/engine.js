@@ -120,8 +120,8 @@ export class Engine {
   answered(n) { const t = this.asking?.due.get(n); if (t !== undefined) this.asking.l.push(this.now() - t); }
   async keepTime() {
     const a = await this.ask(); if (a !== null) await new Promise(r => setTimeout(r, APART)); const b = a === null ? null : await this.ask(), { ctx } = this; this.settled = b !== null && Math.abs(a - b) < Math.max(AGREE, b * 0.06); if (!this.settled) return;   // for half a second after its start, and while the device catches up, the engine is early and finds its time by itself: only what stays is made up for
-    // a sound is computed up to one buffer before it is due: where the browser counts what it drops, it is known that this is right. Elsewhere the first answer has to do
-    const now = (a + b) / 2; this.right ??= ctx.playbackStats && ctx.baseLatency ? 0.8 * ctx.baseLatency : now; const early = now - this.right; if (Math.abs(early - this.early) > SLIP) { this.early = Math.abs(early) > SLIP ? early : 0; this.settled = false; }
+    // a sound is computed up to one buffer before it is due: so much is right. Safari's engine begins up to 60 ms earlier than that, another time each time. A browser that does not tell its buffer (Firefox): the first answer has to do
+    const now = (a + b) / 2; this.right ??= ctx.baseLatency ? 0.8 * ctx.baseLatency : now; const early = now - this.right; if (Math.abs(early - this.early) > SLIP) { this.early = Math.abs(early) > SLIP ? early : 0; this.settled = false; }
   }
   /** at the start, whenever the engine has set its clock anew, and every few seconds */
   watchTime() {
