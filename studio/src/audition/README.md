@@ -61,6 +61,7 @@ Twenty wishes on own songs in each of five styles (trap, lofi, house, poppunk, b
 - Mix Doctor finds no more after than before in 91 of 100. Of the other nine the page names seven itself in `left`. Hardest: a big wish in lofi (bass and kick), bright settings on the lead guitar of poppunk.
 - The share below 250 Hz never fell by more than 5 points unless less was asked for.
 - 17 of 18 sounds that double the tune end 3 to 10 dB below it (`pluck-soft`: 2.5).
-- 3.2 s in the middle, 94 of 100 within 10 s, 13.7 s at most. The slow ones used a filter or ducking and were heard twice, or the song had not been heard before: call `prime` early.
+- Measured before ready settings kept their loudness by themselves (`hearFirst` in `mixer/names.js`); the hundred have not been repeated since.
+- 3.2 s in the middle, 94 of 100 within 10 s, 13.7 s at most. The slow ones used a filter or ducking and were heard twice, or the song had not been heard before: call `prime` early. On a slower machine the big ones took 10 to 13 s: `audition.cjs` therefore measures against one plain render of the same bars (3.7 and 3.8 times as long in two runs).
 
 Not there: Firefox. A cancelled audition stops at once for the caller, but the worker finishes the comparison it is in. Nobody has listened to the results.
