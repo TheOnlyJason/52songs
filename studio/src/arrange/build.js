@@ -7,12 +7,11 @@ import { isSampler, zoned } from '../zones.js';
 import { followed } from './onward.js';
 import { newId, taken as within } from '../times.js';
 import { linesOf, sounding } from '../score.js';
-import { parseKey } from '../theory.js';
+import { inKey, parseKey } from '../theory.js';
 import { minding, slept } from './asleep.js';
-import { EPS, cropped, mod, read } from './cast.js';
+import { EPS, cropped, mod, read, written } from './cast.js';
 import { readWith } from './spare.js';
 import { gapsIn, maybeTune } from './band.js';
-import { untouched } from '../rack/print.js';
 import { SUNG, beneath, fill, heldEnd, hush, landing, leadIn, movedTo, newChord, played, says, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
 const LEVEL = { quiet: 0.72, soft: 0.85 }, FILTER = { muffled: [58, 112], dull: [76, 76] }, OWN = 'transitions';
 export const isOwn = t => t.id === OWN;
@@ -24,6 +23,14 @@ function settle(p, S, M, k, parts) {
     const l = parts.get(T.id)[k], own = new Set((S.with?.[T.id] || []).length ? [] : T.notes); if (own.size && loop.size && !S.order) continue; const size = new Map(); for (const m of l) size.set(Math.round(m.t * 24), (size.get(Math.round(m.t * 24)) || 0) + 1);
     const rubs = m => m.l >= 0.4 && size.get(Math.round(m.t * 24)) >= 3 && tunes.some(q => q.t < m.t + m.l - 0.3 && q.z > m.t + 0.3 && [1, 11].includes(mod(q.pc - pc(T, m), 12)));
     parts.get(T.id)[k] = l.filter(m => { if (!rubs(m)) return true; const at = Math.round(m.t * 24); if (size.get(at) < 3) return true; size.set(at, size.get(at) - 1); return false; });
+  }
+}
+// A phrase of the page's tune that is put under other chords, or has other notes there than in its loop, must not lie a semitone beside the band. What the loop itself has is meant like that, and what somebody wrote is theirs
+function agree(p, S, M, k, parts) {
+  const all = p.tracks.map(t => M.tracks.get(t.id)).filter(T => T && !T.kit && T.track.kind !== 'audio' && parts.get(T.id)?.[k]), pitch = (T, m) => Math.round(m.n + (T.track.tr || 0)), band = all.filter(T => ['chords', 'pad', 'bass'].includes(T.part)).flatMap(T => parts.get(T.id)[k].map(m => ({ t: m.t, z: m.t + m.l, n: pitch(T, m) }))), long = M.bars * M.bar;
+  for (const T of all.filter(T => T.part === 'melody' && !T.mine)) {
+    const x = context(asWritten(S), T, M), rubs = (m, n) => band.some(o => Math.min(o.z, m.t + m.l) - Math.max(o.t, m.t) >= 0.4 && [1, 11].includes(mod(n - o.n, 12))), known = m => T.notes.some(o => o.n === m.n && Math.abs(mod(m.t - o.t + long / 2, long) - long / 2) < 0.05);
+    parts.get(T.id)[k] = parts.get(T.id)[k].map(m => { const n = pitch(T, m); if (m.l < 0.45 || !rubs(m, n) || known(m)) return m; const c = x.chord(m.t), by = c && [-1, 1, -2, 2, -3, 3, -4].find(d => c.pcs.has(mod(n + d, 12)) && inKey(n + d, M.key) && n + d + (S.lift || 0) <= SUNG && !rubs(m, n + d)); return by ? { ...m, n: m.n + by } : m; });
   }
 }
 const text = m => `${Math.round(m.t * 1000)}|${m.n}|${Math.round(m.l * 1000)}|${m.v}|${m.x}|${m.u}|${m.p || 0}|${m.h || 0}|${m.w || ''}${m.s ? JSON.stringify(m.s) : ''}`, inOrder = l => [...l].sort((a, b) => a.t - b.t || a.n - b.n);
@@ -64,15 +71,15 @@ function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
 }
 /** how high the tunes go that somebody may want to sing */
-const topOf = q => Math.max(0, ...q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)));
+const LOW = 57, sungIn = q => q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)), topOf = q => Math.max(0, ...sungIn(q)), lowOf = q => Math.min(...sungIn(q));
 /**
  * The song of a plan. A tune of a style that would climb beyond G5 is for nobody's voice: while no word is written and nobody has sung, the whole song goes a few steps lower, and what is still too high turns round below.
  * What somebody wrote or sang stays in its key.
  */
 export function build(p, plan) {
-  const q = make(p, plan), over = topOf(q) - SUNG, x = index(p), tunes = p.tracks.filter(t => ['lead', 'vocal'].includes(t.role)); if (over <= 0 || plan.sections.some(s => s.same || s.home) || !tunes.length || p.tracks.some(t => t.kind === 'audio' && !['drums', 'perc', 'fx'].includes(t.role)) || p.patterns.some(k => k.notes.some(m => m.w || m.s)) || !tunes.every(t => (x.lanes.get(t.id) || []).every(c => untouched(x.pats.get(c.p))))) return q;
-  // exactly as low as it has to be would put all songs of a style into one key
-  const more = mod(p.patterns.filter(k => k.track === tunes[0].id).reduce((n, k) => n + k.notes.reduce((a, m, i) => a + Math.round(m.n) * (i % 7 + 1), 0), Math.round(p.bpm)), 3); return make(lower(p, Math.min(over + more, 6)), plan, SUNG);
+  const q = make(p, plan), over = topOf(q) - SUNG, x = index(p), tunes = p.tracks.filter(t => ['lead', 'vocal'].includes(t.role)); if (over <= 0 || plan.sections.some(s => s.same || s.home) || !tunes.length || p.tracks.some(t => t.kind === 'audio' && !['drums', 'perc', 'fx'].includes(t.role)) || p.patterns.some(k => k.notes.some(m => m.w || m.s)) || tunes.some(t => written(p, t.id))) return q;
+  // exactly as low as it has to be would put all songs of a style into one key; but its verses are to stay above A3
+  const more = mod(p.patterns.filter(k => k.track === tunes[0].id).reduce((n, k) => n + k.notes.reduce((a, m, i) => a + Math.round(m.n) * (i % 7 + 1), 0), Math.round(p.bpm)), 3); const room = Math.max(lowOf(q) - over - LOW, 0); return make(lower(p, Math.min(over + Math.min(more, room), 6)), plan, SUNG);
 }
 // the bass goes along down to where small speakers still have it, else it goes up instead
 function lower(p, by) {
@@ -118,7 +125,7 @@ function make(p, plan, roof = null) {
       if (S.lift && k && !secs[k - 1].S.lift && !drums && T.part !== 'melody') l = l.filter(m => !m.led || m.t >= 0);
       if (rises) l = turnUp(l, x, next.S.lift); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
     }
-    if (!S.same) settle(p, S, M, k, parts);
+    if (!S.same) { settle(p, S, M, k, parts); agree(p, S, M, k, parts); }
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
     if (end.has('riser')) extra.push({ t: Math.max(t + len - Math.min(4 * bar, Math.max(Math.floor(S.bars / 2), 1) * bar), t), to: t + len, row: 0 }); if (end.has('swell') || end.has('riser')) { const long = Math.ceil(sec(1.8)); if (t + len - long >= 0) extra.push({ t: t + len - long, to: t + len, row: 1 }); }
     if (k && !S.hook && !['pre', 'outro'].includes(S.kind) && secs[k - 1].S.hook && !secs[k - 1].end.has('ring') && len >= 2 * bar) extra.push({ t, to: t + bar * (bar < 3 ? 2 : 1), row: 3 });

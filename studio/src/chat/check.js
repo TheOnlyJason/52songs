@@ -26,7 +26,8 @@ function faults(p, placed, fine = () => false) {
     for (const [k, h] of l.entries()) {
       // a note from outside belongs when somebody else plays it as well, or when it slides into the next one
       const next = l.slice(k + 1, k + 6).find(x => x.t > h.t + 0.03), slides = h.m.l <= 1.01 * unit(p) && next && next.t - h.t <= 1.6 * unit(p) && Math.abs(next.n - h.n) > 0 && Math.abs(next.n - h.n) <= 2 && belongs(next.t).has(pc(next.n)), shared = () => on.some(o => o !== t && all.get(o.id).some(x => pc(x.n) === pc(h.n) && x.t < h.t + Math.max(h.m.l, 0.3) && x.t + x.m.l > h.t));
-      if (!belongs(h.t).has(pc(h.n)) && !fine(h) && !slides && !shared()) put('key', t, h, '', `${t.name}, ${spot(p, h.t)}: ${name(h)} is not in ${p.key}`);
+      const odd = !belongs(h.t).has(pc(h.n)) && !fine(h) && !slides && !shared(), against = odd && UNDER.has(t.role) && h.m.l >= unit(p) && under.find(u => u.t !== t && Math.min(h.t + h.m.l, u.h.t + u.h.m.l) - Math.max(h.t, u.h.t) >= 0.45 * unit(p) && [1, 11].includes(pc(h.n - u.h.n)) && !seventh(p, Math.max(h.t, u.h.t), h.n, u.h.n));
+      if (against) put('rub', t, h, against.t.id, `${t.name}, ${spot(p, h.t)}: ${name(h)} rubs against ${name(against.h)} in ${against.t.name}`); else if (odd) put('key', t, h, '', `${t.name}, ${spot(p, h.t)}: ${name(h)} is not in ${p.key}`);
       if (t.role === 'bass') { if (deep && Math.abs(deep.t - h.t) < 0.03 && (h.n - deep.n) % 12) put('bass', t, h, '', `${t.name}, ${spot(p, h.t)}: ${name(deep)} and ${name(h)} at once`); deep = h; }
       if (!TUNE.has(t.role) || h.m.l < 0.45 * unit(p) || !(strong(p, h.t) || h.m.l >= 1)) continue; const end = h.t + Math.min(h.m.l, 1);
       let a = 0, z = under.length; while (a < z) { const m = (a + z) >> 1; if (under[m].h.t < h.t - long) a = m + 1; else z = m; }
@@ -69,15 +70,15 @@ export function repeats(p, sections, least = 0.7) {
   } return out;
 }
 export const repeatText = r => `${r.section} (bars ${r.bars}) plays the same notes as bars ${r.as}: ${r.who}`;
-/** the tune rests and nobody answers: the bars and counts that feel empty */
 export function gaps(p, sections) {
   const tune = p.tracks.find(t => t.role === 'vocal' && t.kind === 'notes' && !t.mute) || p.tracks.find(t => t.role === 'lead' && t.kind === 'notes' && !t.mute); if (!tune) return []; const rest = p.tracks.filter(t => t.kind === 'notes' && !t.mute && t !== tune), out = [];
   for (const s of sections) { const l = sounding(p, tune.id, s.t, s.t + s.len); if (l.length < 4) continue; const holes = []; for (const [i, h] of l.entries()) { const end = h.t + h.m.l, next = l[i + 1]?.t ?? s.t + s.len; if (next - end < 0.9 * unit(p)) continue; if (!rest.some(t => sounding(p, t.id, end - 0.05, next - 0.05).some(x => x.t >= end - 0.05))) holes.push(spot(p, Math.round(end * 4) / 4)); } if (holes.length) out.push(`${s.name}: ${tune.name} pauses and no other instrument begins a note at ${holes.slice(0, 6).join('; ')}`); } return out;
 }
-/** two drums that belong together but strike a hair apart: a straight hit written beside a swung one. Below 25 ms it is the looseness that groove gives on purpose */
+/** two drums that belong together but strike a hair apart: a straight hit written beside a swung one. Only pairs with a new hit, and none like them before: a kit that was loosened, moved or copied has such pairs on purpose */
 function stumbles(a, b) {
-  const near = p => { const out = new Map(), sec = 60 / p.bpm; for (const t of p.tracks) if (t.kind === 'drums' && !t.mute) { const l = sounding(p, t.id); for (let i = 1; i < l.length; i++) { const d = (l[i].t - l[i - 1].t) * sec; if (d > 0.025 && d < 0.045 && l[i].row !== l[i - 1].row) out.set(`${t.id} ${l[i - 1].t.toFixed(2)} ${l[i].t.toFixed(2)}`, `${t.name}, ${spot(p, l[i - 1].t)}: ${t.rows[l[i - 1].row]} strikes just before ${t.rows[l[i].row]} at count ${short((l[i].t % p.bar) / unit(p) + 1)}`); } } return out; };
-  const was = near(a), l = [...near(b)].filter(([k]) => !was.has(k)).map(([, x]) => x); return l.length < 3 ? [] : [`${l[0]}, and so in ${l.length} places: hits that belong together stumble. Put the new ones where the swung ones are`];
+  const pairs = p => { const out = [], sec = 60 / p.bpm; for (const t of p.tracks) if (t.kind === 'drums' && !t.mute) { const l = sounding(p, t.id); for (let i = 1; i < l.length; i++) { const d = (l[i].t - l[i - 1].t) * sec; if (d > 0.025 && d < 0.045 && l[i].row !== l[i - 1].row) out.push([t, l[i - 1], l[i]]); } } return out; }, kind = ([t, x, y]) => `${t.id} ${x.row} ${y.row} ${(y.t - x.t).toFixed(2)}`;
+  const had = new Map(a.tracks.filter(t => t.kind === 'drums').map(t => [t.id, sounding(a, t.id)])), fresh = (t, h) => !had.get(t.id)?.some(x => x.row === h.row && Math.abs(x.t - h.t) < 0.13), known = new Set(pairs(a).map(kind));
+  const l = pairs(b).filter(x => !known.has(kind(x)) && (fresh(x[0], x[1]) || fresh(x[0], x[2]))).map(([t, x, y]) => `${t.name}, ${spot(b, x.t)}: ${t.rows[x.row]} strikes just before ${t.rows[y.row]} at count ${short((y.t % b.bar) / unit(b) + 1)}`); return l.length < 3 ? [] : [`${l[0]}, and so in ${l.length} places: hits that belong together stumble. Put the new ones where the swung ones are`];
 }
 export function worries(a, b, { moved = false, most = 8 } = {}) {
   const had = new Set(), light = new Set(); if (!moved) for (const t of a.tracks) if (t.kind === 'notes') for (const h of sounding(a, t.id)) for (let k = Math.floor(h.t / a.bar + EPS); k * a.bar < h.t + h.m.l; k++) had.add(`${k} ${pc(h.n)}`);
@@ -91,6 +92,6 @@ export function worries(a, b, { moved = false, most = 8 } = {}) {
     if (!moved && q) { const mute = (p, id) => { let last = null; return sounding(p, id).filter(h => { const again = last !== null && Math.abs(h.t - last) < 0.03; last = h.t; return !again; }); }, B = mute(b, t.id), sungBars = new Set(mute(a, t.id).filter(h => h.m.w).map(h => Math.floor(h.t / a.bar + EPS))), bare = new Map(), old = new Set(mute(a, t.id).map(h => h.t.toFixed(2)));
       for (const h of B) { const k = Math.floor(h.t / b.bar + EPS); if (sungBars.has(k)) { const e = bare.get(k) || [0, 0]; e[h.m.w ? 0 : 1]++; if (!h.m.w && !old.has(h.t.toFixed(2))) e[2] = 1; bare.set(k, e); } } const lost = [...bare].filter(([, e]) => e[1] && (e[2] || !e[0])).map(([k]) => k + 1); if (lost.length) out.push(`${t.name}: notes without a syllable in bar${lost.length > 1 ? 's' : ''} ${lost.slice(0, 6).join(', ')} (put the syllable in brackets behind each note)`); }
   }
-  const told = out.slice(0, most); told.heavy = told.filter(x => !light.has(x)); return told;   // a note outside the key is worth a word, not another round
+  const told = out.slice(0, most); told.heavy = told.filter(x => !light.has(x)); return told;   // a note outside the key is worth a word, not another round; where it rubs, it is a slip
 }
 export const length = (a, b) => Math.abs(lengthOf(a) - lengthOf(b)) > EPS ? `The song now has ${Math.round(lengthOf(b) / b.bar)} bars, ${clock(lengthOf(b), b)}` : '';

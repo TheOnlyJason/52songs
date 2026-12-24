@@ -10,7 +10,7 @@ const krush = p => ({ ...set(p, 'bass', { rack: [{ i: 1, fx: 'krush', a: { mix: 
 const all = []; test.after(() => all.forEach(p => { clearInterval(p.timer); clearTimeout(p.sleep); }));   // also when a test failed half-way
 /** a player whose engine lacks what is in `missing` until it was asked for it, `delay` ms long */
 function setup(project) {
-  const p = new Player(), log = [], e = { bufs: {}, alloc: new Alloc(), missing: new Set(), delay: 300, lead: () => 0, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } },
+  const p = new Player(), log = [], e = { bufs: {}, alloc: new Alloc(), missing: new Set(), delay: 300, lead: () => 0, hold() {}, free() {}, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } },
     send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, need: q => [...Object.keys(q.scale), ...Object.keys(q.samples)], tidy() {}, ready: q => !e.need(q).some(k => e.missing.has(k)), async prepare(q) { const l = e.need(q).filter(k => e.missing.has(k)); if (l.length) { await wait(e.delay); l.forEach(k => e.missing.delete(k)); } } };
   for (const s in project.samples) e.bufs[s] = 1; e.alloc.out = e.alloc.bus(); all.push(p); Object.assign(p, { engine: e, meter: {}, ctx: { state: 'running' }, project }); const strip = id => p.session.lanes.get(id).chain.strip;
   return { p, e, log, strip, amps: id => log.filter(l => l.x[0] === '/n_set' && l.x[1] === id && l.x.includes('amp')).map(l => l.x[l.x.indexOf('amp') + 1]), end: async () => { p.stop(); clearInterval(p.timer); clearTimeout(p.sleep); await wait(120); } };
