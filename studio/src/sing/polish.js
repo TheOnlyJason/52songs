@@ -4,6 +4,7 @@ import { el } from '../record/dom.js';
 import { gridBeats } from '../theory.js';
 import * as P from '../tune/plan.js';
 import { IDS, along, beside, bareOf, echoTime, ends, front, hooks, placed, put, second, voices } from './made.js';
+import { bring } from '../arrive.js';
 
 const WANT = 4, LATE = [0.019, 0.027], PARTS = { tune: 'In tune', time: 'In time', clean: 'Quiet between the words', front: 'Loud and close', double: 'Doubled in the hook', high: 'Harmonies in the last hook', echo: 'Echo behind the lines' };
 /** One press: a voice that was sung becomes one that is produced. It is a change like any other (Take Diff): heard before and after, kept or taken back, and each part of it can be switched off */
@@ -42,7 +43,7 @@ export class Made {
   }
   /** in front of the band by the same distance wherever it was sung: the row by its first hook, the other parts by their own level, within reason. What sings along goes with its part */
   async level(q, all, H, step) {
-    const ours = Object.values(IDS), inHook = v => H.some(h => v.c.t < h[1] && v.c.t + v.c.len > h[0]), l = [...all].sort((a, b) => inHook(b) - inHook(a) || a.c.t - b.c.t).slice(0, 5), { seat } = await import('../tune/seat.js'); let ref = null;
+    const ours = Object.values(IDS), inHook = v => H.some(h => v.c.t < h[1] && v.c.t + v.c.len > h[0]), l = [...all].sort((a, b) => inHook(b) - inHook(a) || a.c.t - b.c.t).slice(0, 5), { seat } = await bring('tune/seat.js'); let ref = null;
     for (const [i, v] of l.entries()) {
       step(l.length > 1 ? `Its level in front of the band, part ${i + 1} of ${l.length}` : 'Its level in front of the band'); const alone = { ...q, tracks: q.tracks.map(t => ours.includes(t.id) ? { ...t, mute: true } : t) }, r = await seat(alone, v.c.id, WANT, 0.3).catch(e => { console.error(e); return null; }), c = M.index(q).clips.get(v.c.id); if (!r) continue; const k = r.g / (c.g ?? 1);
       if (ref === null) { ref = v.track; q = placed(M.setTrack(q, v.track, { vol: r4(Math.min(Math.max((M.index(q).tracks.get(v.track).vol ?? 1) * k, 0.05), 6)) }), v.track); continue; } const by = Math.min(Math.max(k, 0.6), 1.7), x = M.index(q), go = q.clips.filter(o => o.id === c.id || ours.includes(x.pats.get(o.p).track) && o.t >= c.t - 0.01 && o.t < c.t + c.len).map(o => o.id); if (Math.abs(by - 1) > 0.03) q = M.setClips(q, go, o => ({ ...o, g: r4((o.g ?? 1) * by) }));

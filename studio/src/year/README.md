@@ -8,7 +8,7 @@
 | `make.js` | `songOf(plan)`: a week of `songs.json` as a song |
 | `cards.json`, `songs.json` | written by `node tools/studio_year.mjs`, never by hand; loaded when the wall opens and at the first start |
 
-A song says itself which week it is: `project.year`. `project.idea` is the week whose idea it was begun from. Nothing else is stored.
+A song says itself which week it is: `project.year`. `project.idea` is the week whose idea it was begun from. Beside it only the place on the wall is kept, in this browser. `await app.year.glance()` gives a start page `{next, begun, finished, of}`; `app.year.wall()` opens the wall.
 
 ## The plan
 
@@ -17,6 +17,7 @@ A song says itself which week it is: `project.year`. `project.idea` is the week 
 - `w` week, `s` style that lends its figures, `say` the story in two or three short sentences.
 - `v h p b e`: chords of verse, hook, build, bridge and the last two bars.
 - `kit`: rows `[name, sound, sixteen steps per bar, level]`. `band`: a sound for each part. `fig` here, or `studio/data/year-figures.mjs`: figures of its own for a part. `bpm`, `swing`, `meter` where they differ.
+- `without`: parts of the style this week does not have. `gap`: a note of the key no tune of it may sing (week 6).
 - `t`: the tune of the hook in steps of the key. `1` to `7`, then `8 9 0` an octave higher; `#` and `b` move one by a semitone; `'` soft, `!` loud; `5:1.5` lasts one and a half beats, `-:1` is a rest, `|` ends a bar.
 - `sign`: what the idea asks for and what stands in for it, in pairs. "nothing yet" is said on the card.
 

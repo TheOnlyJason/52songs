@@ -10,6 +10,7 @@ import { FilmError, placeOf, readFilm } from './film.js';
 import { soundOf } from './sound.js';
 import { painter, sprites } from './paint.js';
 import { LONGEST, answer, nameFor, nameOf, openers, post, question } from './say.js';
+import { tidy } from '../naming.js';
 import { LOOKS, SIZE, recordedIn, sceneOf, signOf, textOf, voiceOf } from './scene.js';
 import { KINDS, LIMITS, choose, kindFor, secondsOf } from './stretch.js';
 
@@ -114,7 +115,7 @@ export class Clip {
   called_(kind) { return kindFor(kind, this.worded); }
   /** what the files are called: a song that has no name yet lends them its first line */
   get base() { const p = this.project; if (nameOf(p)) return this.app.fileName('').slice(0, -1); return nameFor(p, this.clips.get('sing').scene).normalize('NFD').replace(/[^\w ()'-]+/g, '').trim() || 'My hook'; }
-  call(title) { title = title.replace(/\s+/g, ' ').trim().slice(0, 60); if (title && title !== this.project.title) this.app.edit('rename the song', p => ({ ...p, title })); }
+  call(title) { title = tidy(title); if (title && title !== this.project.title) this.app.edit('rename the song', p => ({ ...p, title })); }
   id(kind) { let n = this.songs.get(this.project); if (!n) this.songs.set(this.project, n = `s${this.count = (this.count || 0) + 1}`); const x = this.clips.get(kind); return x && [n, kind, this.span.from, this.span.to, this.first, x.scene.look, x.scene.say, this.me, ...(this.film ? [this.film.number, this.film.x, this.film.y, this.film.high, this.spot()?.at] : [])].join('|'); }
   file(kind = this.kind) { return this.files.get(this.id(kind)); }
   begin(kinds) {
