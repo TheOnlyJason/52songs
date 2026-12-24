@@ -1,4 +1,4 @@
-import { EFFECTS, FULL, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
+import { EFFECTS, FULL, NAMED, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
 import { NAMES, nameOf, named } from './names.js';
 import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
 
@@ -28,4 +28,11 @@ export function fade(p, o, { say, tracksNamed, who, number, all }) {
   const bars = Math.ceil(p.length / p.bar - 1e-6), from = number(o, 'from', 1, bars, 'the bar'), to = number(o, 'to', from, bars, 'the bar'), x = put(number(o, 'start', low, high, 'per cent')), y = put(number(o, 'end', low, high, 'per cent')), a = (from - 1) * p.bar, b = to * p.bar, stay = o.stay === true || o.stay === 'true';
   for (const id of ids) { const l = lineOf(p, id, kind); q = setLine(q, id, stay || to === bars ? trim([...(l.length ? [...l.filter(k => k[0] < a), [a, lineAt(l, a, -1)]] : a ? [[a, 1]] : []), [a, x], [b, y]]) : ramp(l, a, b, x, y), kind); }
   return { p: q, text: `${name}: ${what} from ${o.start} to ${o.end} %, bars ${from} to ${to}`, spans: [{ name: `bars ${from} to ${to}`, from: a, to: Math.min(b, p.length) }] };
+}
+
+export function solo(p, o, { tracksNamed, who, all }) {
+  const tracks = tracksNamed(p, o.tracks ?? o.track), on = !(o.on === false || o.on === 'false'), ids = new Set(tracks.map(t => t.id)); return { p: { ...p, tracks: p.tracks.map(t => { const { solo: _, ...rest } = t; return on ? ids.has(t.id) ? { ...rest, solo: true } : rest : ids.has(t.id) ? rest : t; }) }, text: on ? `Only ${who(tracks)} to be heard` : `${who(tracks)} no longer alone`, spans: all(p) };
+}
+export function colour(p, o, { say, tracksNamed, who, all }) {
+  const c = NAMED[String(o.to ?? '').trim().toLowerCase()] || say(`"to" is one of ${Object.keys(NAMED).join(', ')}`), tracks = tracksNamed(p, o.tracks ?? o.track), ids = new Set(tracks.map(t => t.id)); return { p: { ...p, tracks: p.tracks.map(t => ids.has(t.id) ? { ...t, color: c } : t) }, text: `${who(tracks)}: ${String(o.to).toLowerCase()}`, spans: all(p) };
 }

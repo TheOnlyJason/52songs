@@ -1,3 +1,4 @@
+import { COLORS } from '../model.js';
 import { isCompound } from '../theory.js';
 
 export const MIX = 'mix', TOP = 1.6, FULL = 10;   // model.js refuses a song with more effects than FULL in one channel (RACK)
@@ -47,6 +48,7 @@ export function reading(n, v, p) {
   if (n.unit === '±') return v ? `${Math.round(Math.abs(v) * 100)} % ${n.k === 'bright' ? v < 0 ? 'darker' : 'brighter' : v < 0 ? 'narrower' : 'wider'}` : 'as it is'; if (n.unit === 'Hz') return herz(v); if (n.unit === 'dB') return signedDb(v, false); if (n.unit === 'out') return signedDb(v - 10.46, false); if (n.unit === 's') return `${Math.round(v * 1000)} ms`; return `${Math.round(share(n, v) * 100)} %`;
 }
 
+export const NAMED = { yellow: COLORS.vocal, orange: COLORS.backing, pink: COLORS.lead, purple: COLORS.chords, blue: COLORS.keys, green: COLORS.bass, red: COLORS.drums, lilac: COLORS.perc, grey: COLORS.fx, indigo: COLORS.pad };
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id);
 const bare = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) out[k] = o[k]; return out; }, empty = o => !o || !Object.keys(o).length;
 export function setChannel(p, id, patch) {
