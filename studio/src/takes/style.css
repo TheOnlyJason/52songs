@@ -27,3 +27,4 @@
 @media (max-width: 699px) { .takes-mix { gap: 6px; padding: 2px; } #take .takes-mix .seg button { min-height: 42px; padding: 0 8px; } }
 .takes-which { display: block; margin: 8px 6px 2px; font-size: 13px; opacity: .8; } .takes-which[hidden] { display: none; }
 @media (max-height: 500px) { .sided #take.takes-bar:not(.two) > .takes-parts, .sided #take.takes-bar:not(.two) > .takes-act button { padding-inline: 3px; } .sided #take.takes-bar:not(.two) > .takes-act { gap: 3px; } .sided #take.takes-bar:not(.two) { gap: 3px; } }
+.takes-bar.hearing .takes-what > i { animation: takes-hearing 1.2s ease-in-out infinite alternate; } @keyframes takes-hearing { to { opacity: .35; } }

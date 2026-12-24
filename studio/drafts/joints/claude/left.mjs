@@ -1,0 +1,3 @@
+import { M, ops, turn, S } from './base.mjs'; import * as X from './songs.mjs'; const { left } = await import(S + 'arrange/build.js');
+let [p] = X.withVoice(X.style('pop'), { t: 16, dur: 8 }); const T = new turn.Turn(p, { on() {} }), said = await T.tools().find(t => t.name === 'change').execute({ title: 'A song', ops: [{ op: 'arrange', form: 'pop', from: '1-4' }] }, {});
+console.log('what the panel of the Arranger names as left out:', left(p, T.now)); console.log('what the operation answers names My voice:', /My voice/.test(said)); console.log('blocks of My voice before and after:', M.index(p).lanes.get(p.tracks.find(t => t.name === 'My voice').id).length, (M.index(T.now).lanes.get(p.tracks.find(t => t.name === 'My voice').id) || []).length);

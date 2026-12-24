@@ -252,3 +252,9 @@ test('hits keep their side in a song made from a loop, and a curve that goes is 
   let p = M.prepare(starter({ style: styleOf('trap').id, week: 'oaaaaaaa' })); for (const q of p.patterns.filter(q => q.track === 'drums')) p = M.sideNotes(p, q.id, q.notes.filter(m => (m.x || 0) === 2).map(m => m.i), 0.6); p = M.prepare(setLine(p, 'bass', [[24, 1], [32, 0]]));
   const b = best(p), q = M.prepare(build(p, plan(p, { take: [b.from, b.to], form: 'pop' }))), hats = sounding(q, 'drums').filter(h => (h.m.x || 0) === 2); assert.ok(hats.length > 100 && hats.every(h => h.m.p)); assert.ok(left(p, q).some(x => /^the volume curve of /.test(x)), left(p, q).join());
 });
+test('a voice somebody sang stays when the song gets shorter, and what does go is named to Claude', async () => {
+  const { left } = await import('../../src/arrange/build.js'), { reshape } = await import('../../src/arrange/again.js');
+  for (const name of ['Verse 2', 'Bridge', 'Intro']) { const s = one.sections.find(k => k.name.startsWith(name)); if (!s) continue; let p; [p] = M.addAudio(one, { src: 'own:abc', dur: 10, channels: 1, name: 'My voice', t: s.t + 1 }); p = M.prepare(p); const id = p.tracks.at(-1).id, role = p.tracks.at(-1).role; assert.ok(['vocal', 'backing', 'lead'].includes(role), role);
+    for (const shape of ['short', 'first', 'long']) { const q = M.prepare(build(p, reshape(p, shape))); assert.ok(M.index(q).lanes.get(id)?.length, `${name}, ${shape}`); assert.ok(!left(p, q).includes('My voice')); }
+    const r = apply(p, [{ op: 'arrange', from: '1-4', form: 'pop' }]); assert.equal(r.failed.length, 0); if (!M.index(r.project).lanes.get(id)?.length) assert.match(JSON.stringify(r.done ?? r), /No longer in it: [^"]*My voice/); }
+});
