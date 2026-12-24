@@ -16,7 +16,7 @@ export class Next {
     app.on(what => { if (what.has('week')) this.skipped = new Set(); if (this.heard && (app.project !== this.heard.base || ['mode', 'loop', 'looping', 'side'].some(k => what.has(k)))) this.unhear(true); if (['project', 'week', 'side', 'desk', 'panel'].some(k => what.has(k))) this.later(); });
     app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); });
     // Tab is taken only from somebody who works in the panels: with the keyboard anywhere else it has to go on to the next button
-    addEventListener('pointerdown', e => { const at = e.target.closest ? e.target : null; this.near = Boolean(at?.closest('.ghost, #next') || at?.closest('main') && !at.closest(CONTROL)); this.held = true; }, true);
+    addEventListener('pointerdown', e => { const at = e.target.closest ? e.target : null; if (!at?.closest('#menu, #say')) this.near = Boolean(at?.closest('.ghost, #next') || at?.closest('main') && (!at.closest(CONTROL) || at.closest('#song, #notes'))); this.held = true; }, true);
     for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { this.held = false; if (this.due) this.later(60); }, true); this.later();
   }
   // the line takes height from the panels: in a finished song, where it is rarely there, it must not push them about under somebody's hands
