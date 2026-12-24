@@ -12,7 +12,7 @@ import { carriedOver } from './carry.js';
 const list = x => Array.isArray(x) ? x : typeof x === 'string' && /^\s*\[/.test(x) ? JSON.parse(x) : x === undefined || x === null || x === '' ? [] : [x], LOOK = 9000;
 const ops = x => { let l; try { l = typeof x === 'string' ? JSON.parse(x) : x; } catch { throw new Error('"ops" could not be read. It is a list: [{"op": "level", "tracks": "Bass", "bars": "Chorus 1", "db": 2}]'); } l = Array.isArray(l) ? l : l && typeof l === 'object' ? [l] : []; if (!l.length) throw new Error('"ops" is empty: give the list of operations'); return l; };
 
-const fits = (a, b) => a.bar === b.bar && a.sections.length === b.sections.length && a.sections.every((s, i) => s.t === b.sections[i].t && s.len === b.sections[i].len);
+const fits = (a, b) => a.bar === b.bar && a.sections.length === b.sections.length && a.sections.every((s, i) => s.t === b.sections[i].t && s.len === b.sections[i].len && s.name === b.sections[i].name);
 function gone(a, b) { const lines = p => { const x = index(p); return p.clips.filter(c => !c.mute).map(c => x.pats.get(c.p)).filter(q => q.notes.some(n => n.w)).map(q => wordsOf(q.notes)); }, all = lines(b).join(' '), l = [...new Set(lines(a))].filter(s => s && !all.includes(s)); return l.length > 6 ? `${l.length} lines` : l.map(s => `"${s.slice(0, 80)}"`).join(', '); }
 
 export class Turn {

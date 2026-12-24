@@ -226,7 +226,7 @@ export class Playlist extends View {
   menu(h, p) {
     const { app } = this, act = app.do, x = app.index, pr = app.project, at = [p.ev.clientX, p.ev.clientY]; if (!h) return;
     if (h.kind === 'clip') { if (!app.state.sel.has(h.id)) app.select([h.id], h.id); else if (app.state.clip !== h.id) app.select(app.state.sel, h.id); return app.menu(app.blockMenu(p.touch), ...at); }
-    if (h.kind === 'section') return app.menu(this.sectionMenu(h.i), ...at);
+    if (h.kind === 'section') app.pointed?.(h.i); if (h.kind === 'section') return app.menu(this.sectionMenu(h.i), ...at);
     const t = Math.min(Math.max(snapDown(p.beat, pr.bar), 0), app.length);
     if (h.kind === 'ruler' || h.kind === 'edge') return app.menu([{ label: 'Play from here', run: () => act.song.to(this.aim(p), true) }, { label: 'Repeat the marked part', on: app.state.looping, run: act.song.repeat }, { label: 'Paste blocks here', off: app.readOnly || !act.blocks.canPaste, run: () => act.blocks.paste(p.beat) }], ...at);
     if (h.kind === 'lane') app.menu(this.laneMenu(h.track, t), ...at);
@@ -248,7 +248,7 @@ export class Playlist extends View {
   menuKey() {
     const { app } = this, c = app.state.sel.has(app.state.clip) && app.index.clips.get(app.state.clip); if (!app.project) return;
     if (c) { const r = this.rowOfClip(c.id); this.show([c.id]); this.revealRow(r); const e = this.spot(this.x(c.t) + 14, this.y(r) + this.rowH); return app.menu(app.blockMenu(), e.clientX, e.clientY, null, true); }
-    const b = this.here, i = app.project.sections.findIndex(s => b >= s.t && b < s.t + s.len), e = this.spot(this.x(b), this.top + 6); app.menu([{ label: 'New loop at the playhead', off: app.readOnly, sub: () => this.newMenu() }, { label: 'Paste blocks at the playhead', off: app.readOnly || !app.do.blocks.canPaste, run: () => app.do.blocks.paste() }, ...(i < 0 ? [] : [{ label: `Section ${app.project.sections[i].name}`, sub: () => this.sectionMenu(i) }])], e.clientX, e.clientY, null, true);
+    const b = this.here, i = app.project.sections.findIndex(s => b >= s.t && b < s.t + s.len), e = this.spot(this.x(b), this.top + 6); app.menu([{ label: 'New loop at the playhead', off: app.readOnly, sub: () => this.newMenu() }, { label: 'Paste blocks at the playhead', off: app.readOnly || !app.do.blocks.canPaste, run: () => app.do.blocks.paste() }, ...(i < 0 ? [] : [{ label: `Section ${app.project.sections[i].name}`, sub: () => { app.pointed?.(i); return this.sectionMenu(i); } }])], e.clientX, e.clientY, null, true);
   }
 
   // ---- keys: from block to block
