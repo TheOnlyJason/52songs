@@ -47,7 +47,7 @@ export class Engine {
     const [SuperSonic, core] = await Promise.all([library(), wasm()]);
     const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: handy(ctx), pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: ROOM, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
-    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = e.told = 0; e.anchored = -Infinity;
+    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = e.told = e.slept = 0; e.anchored = -Infinity;
     // what does not fit into the engine's memory is left out without a sound, notes as well as effects
     sc.on('in', m => { if (m[0] === '/fail' && m.some(x => /real time memory/.test(String(x)))) globalThis.dispatchEvent?.(new Event('studio:crowded')); });
     await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; if (live && globalThis.AudioContext && ctx instanceof AudioContext) e.watchTime(); return e;
@@ -105,7 +105,8 @@ export class Engine {
   }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */
   ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || project.samples[k].src?.startsWith('own:')) && [...ownFiles(project)].every(([s, src]) => this.lost.has(src) || (this.bufs[s] !== undefined && this.from.get(s) === src)) && (!project.scale.piano || this.tuned); }
-  now() { return this.osc.ntpNow(); }
+  /** The engine reads the computer's clock with Date.now(), the page with performance.now(), which stands still while a Mac sleeps: from then on everything would come too late, by as long as it slept */
+  now() { const apart = (Date.now() - performance.timeOrigin - performance.now()) / 1000; if (Math.abs(apart - this.slept) > 0.03) this.slept = apart; return this.osc.ntpNow() + this.slept; }
   lead() { return Math.min(Math.max((this.sc.getMetrics()?.clockDriftUs || 0) / 1e6 - this.early, 0), 1); }
   /**
    * The engine counts its samples and compares that with the computer's clock (`clockDriftUs`). It does so where sound is computed, so a busy page does not disturb it. After the device has dropped sound it is up to 0.15 s early or some hundredths late, and comes back by only a thousandth of a second per second; now and then it begins like that.

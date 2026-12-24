@@ -15,7 +15,7 @@ const sectionsOf = p => JSON.stringify(p?.sections.map(s => [s.i, s.k, s.t, s.le
 
 export class Recorder {
   constructor(app, mic) { Object.assign(this, { app, mic, metro: new Metro(app), phase: 'idle', subs: new Set(), opts: { count: 1, click: true, side: 'auto', ...settings.get() } }); this.opts.delays ||= {};
-    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); });
+    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'gap') this.broken('The sound stopped for a moment'); else if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); });
     app.on(what => { if (!/count|on/.test(this.phase)) return; if (this.stage() !== this.staged || (what.has('project') && (app.project?.bpm !== this.bpm || sectionsOf(app.project) !== sectionsOf(this.was)))) app.player.pause(); else if (what.has('project') && this.quiet) app.player.update(this.quiet()); }); app.on(what => { if (what.has('week') && this.opts.row) this.set({ row: '' }); });   // beats would be somewhere else from here on
     mic.on(s => { if (s !== 'on') { this.unwire(); if (/count|on/.test(this.phase)) app.player.pause(); } });
     addEventListener('beforeunload', e => { if (/count|on|saving/.test(this.phase)) e.preventDefault(); }); }
@@ -53,7 +53,7 @@ export class Recorder {
 
   async start({ track, hum = null } = {}) {
     const { app } = this, pl = app.player; if (this.phase !== 'idle') return; if (app.readOnly) return app.edit(); if (this.mic.state !== 'on') { app.say('Switch the microphone on first'); return; }
-    this.drop = false; this.hum = hum; if (app.state.mode === 'loop' && !hum) app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing; if (!was) pl.turn++;   // a start that still waits for its sounds would come in the middle and move the playhead
+    this.drop = false; this.why = this.until = this.near = undefined; this.fars = null; this.since = 0; this.hum = hum; if (app.state.mode === 'loop' && !hum) app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing; if (!was) pl.turn++;   // a start that still waits for its sounds would come in the middle and move the playhead
     this.metro.sent = -Infinity;
     try {
       await this.ready(); if (was) { pl.pause(); await wait(220); } if (this.mic.state !== 'on') return this.be('idle'); this.held = null; this.draft = new Draft({}); this.ear = await this.listen(); this.live = null; await wait(60);
@@ -64,11 +64,19 @@ export class Recorder {
     } catch (e) { pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); await this.ear?.stop(); this.ear = null; this.draft?.drop(); this.be('idle'); console.error(e); app.say(this.mic.state === 'failed' ? this.mic.words : 'Recording could not start. Try it once more.'); }
   }
   spot() { const { week, from, region, bpm, spb, track, count, t0, zero, wall0 } = this; return { week, from, region, bpm, spb, track, count, t0, zero, wall0 }; }
+  /** The sound broke off, or goes to other headphones now, which are earlier or later: what is sung from here on would lie beside the beat. What was sung before stays */
+  broken(why, late = this.app.player.flow.lost) { this.why = why; this.until = this.time - late; this.app.player.pause(); }
+  /** what is recorded lies as far behind as the loudspeaker was when it began */
+  moves() {
+    const { player } = this.app, l = player.latency, t = performance.now(), { far } = player.flow; if (this.time < 0.3 || !Number.isFinite(far)) { this.fars = null; return; } this.near ??= l; this.fars = [...(this.fars || []).filter(f => t - f[0] < 4000), [t, far]]; const jump = far - this.fars[0][1];
+    if (jump > 0.08) return this.broken('The sound stopped for a moment', (t - this.fars.find(f => f[1] - this.fars[0][1] > jump / 2)[0]) / 1000 + 1 + jump);
+    if (Math.abs(l - this.near) < 0.04) { this.since = 0; return; } this.since ||= performance.now(); if (performance.now() - this.since > 400) this.broken('The sound goes to other headphones or speakers now', 0.4);
+  }
   /** what lies on a row where something else is recorded is not heard meanwhile */
   hushed(p, track, a, b) { const on = q => q.clips.filter(c => M.trackOf(q, c.id).id === track).map(c => c.id); let q = p; for (const at of [a, b]) if (at < Infinity) q = M.splitClips(q, on(q), at)[0]; const s = new Set(on(q)); return { ...q, clips: q.clips.map(c => s.has(c.id) && c.t > a - 1e-3 && c.t < b - 1e-3 ? { ...c, mute: true } : c) }; }
   get time() { const pl = this.app.player; return pl.engine ? pl.engine.now() - pl.latency - this.t0 : 0; }
   beat() {
-    const pl = this.app.player, bar = this.app.project?.bar; if (!pl.playing || !bar) return; this.out(); if (this.phase === 'count' && this.time >= 0) this.be('on'); if (this.time > LONG) { this.app.say('Twenty minutes are the most that one recording can hold'); return pl.pause(); }
+    const pl = this.app.player, bar = this.app.project?.bar; if (!pl.playing || !bar) return; this.moves(); if (!pl.playing) return; if (!this.since) this.out(); if (this.phase === 'count' && this.time >= 0) this.be('on'); if (this.time > LONG) { this.app.say('Twenty minutes are the most that one recording can hold'); return pl.pause(); }
     if (this.hum && this.time > this.hum.beats * this.spb + 0.15) return pl.pause(); this.metro.beat(this.hum ? this.hum.click : this.opts.click);
   }
   hears(mic, rate, frame) { this.tap?.(mic, rate); const w = this.wave; if (!w || !/count|on/.test(this.phase)) return; const x = mic[0]; w.first ??= frame; w.rate = rate; let hi = 0; const n = Math.round(rate / 25); w.per = n; w.sum ??= 0; w.at ??= 0; for (const v of x) { if (v > hi || -v > hi) hi = Math.abs(v); w.sum = Math.max(w.sum, hi); if (++w.at === n) { w.hi.push(w.sum); w.sum = w.at = hi = 0; } } }
@@ -78,11 +86,11 @@ export class Recorder {
   cancel() { if (/wait|count|on/.test(this.phase)) this.drop = true; this.stop(); }
 
   async finish() {
-    const { app } = this, pl = app.player, sung = this.phase === 'on' ? this.time : 0, drop = this.drop, { draft, ear } = this; this.drop = false; clearInterval(this.timer); pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); this.be('saving'); const way = this.delay; this.ear = null;
+    const { app } = this, pl = app.player, sung = this.phase === 'on' ? Math.max(this.until ?? this.time, 0) : 0, { why } = this, drop = this.drop, { draft, ear } = this; this.drop = false; clearInterval(this.timer); pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); this.be('saving'); const way = this.delay; this.ear = null;
     try {
       await wait(Math.min(way.s, 0.8) * 1000 + 120); await ear.stop(); if (sung < 0.25) { draft.drop(); if (!drop) app.say('Nothing was recorded'); return null; } draft.write();
       const done = await this.develop(ear.got, sung, way); if (!done) { draft.drop(); return null; } this.held = done;
-      if (drop && this.hum) { draft.drop(); return null; } if (drop) { draft.drop(); app.say('Thrown away', { label: 'Keep it after all', run: () => this.keep() }, 12000); return null; } if (this.hum) { await this.hum.done(done); draft.drop(); return null; } const made = await this.place(done); this.held = null; draft.end(); return made;
+      if (drop && this.hum) { draft.drop(); return null; } if (drop) { draft.drop(); app.say('Thrown away', { label: 'Keep it after all', run: () => this.keep() }, 12000); return null; } if (this.hum) { await this.hum.done(done); draft.drop(); return null; } const made = await this.place(done); this.held = null; draft.end(); if (why) app.say(`${why}, so the recording ends there. What you sang before is in the song.`, null, 9000); return made;
     } catch (e) { console.error(e); draft.about.sung = sung; draft.write(); app.say('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.held ? this.keep(draft) : this.recover(draft.id, draft.about) }, 0); return null; } finally { this.be('idle'); this.hum?.none(); }
   }
   async keep(draft) { const { held } = this; if (!held || this.phase !== 'idle') return; this.be('saving'); try { await this.place(held); this.held = null; draft?.end(); } catch (e) { console.error(e); this.app.say('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.keep(draft) }, 0); } finally { this.be('idle'); } }
