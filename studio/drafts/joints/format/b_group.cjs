@@ -1,0 +1,15 @@
+// Week 1: Drums and Bass become a group, the group fades out over the outro; then the Arranger's "Three versions to compare", the third one ("Longer")
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs');
+(async () => {
+  const t = await open({ width: 1366, height: 900, claude: true, path: 'index.html#week-01' }), { page } = t; page.setDefaultTimeout(20000);
+  const level = (from, to) => page.evaluate(async ([from, to]) => { const { renderParts } = await import('/render.js'), p = studio.project, g = p.groups[0].id, rms = ([l, r]) => { let s = 0; for (let i = 0; i < l.length; i++) s += l[i] ** 2 + r[i] ** 2; return +(10 * Math.log10(s / l.length / 2 + 1e-12)).toFixed(1); }, o = (await renderParts(p, { from, to, tail: 0, tracks: [g, 'guitar'] })).tracks; return { 'drums and bass': rms(o[g]), guitars: rms(o.guitar) }; }, [from, to]);
+  try {
+    await page.waitForFunction(() => window.studio?.booted && studio.state.week === '01' && studio.takes, null, { timeout: 30000 });
+    await page.evaluate(async () => { const G = await import('/mixer/groups.js'), L = await import('/mixer/lines.js'); studio.edit('group', p => { const [q, g] = G.makeGroup(p, ['drums', 'bass'], 'Rhythm'), e = q.sections.at(-1); return L.setLine(q, g, L.lineOut([], e.t, e.t + e.len)); }); });
+    const parts = () => page.evaluate(() => studio.project.sections.map(s => [s.name, s.t, s.len])); const p0 = await parts(), last = p0.at(-1), hook = p0.findLast(s => /Chorus/.test(s[0])); console.log('before: the song has', last[1] + last[2], 'beats; last chorus', JSON.stringify(await level(hook[1] + hook[2] - 16, hook[1] + hook[2])), '| start of the outro', JSON.stringify(await level(last[1], last[1] + 4)));
+    await page.evaluate(() => studio.shell.show('arrange')); await page.waitForSelector('.arr .rows'); await page.click('[data-k=pick-song]').catch(() => {}); console.log('button:', await page.textContent('[data-k=three]')); await page.click('[data-k=three]'); await page.waitForTimeout(400);
+    for (const k of [0, 1, 2]) { await page.click(`#take [data-v="${k}"]`); await page.waitForTimeout(200); const s = await parts(), e = s.at(-1), h = s.findLast(x => /Chorus/.test(x[0])), curve = await page.evaluate(() => studio.project.groups[0].lines?.vol); console.log(`version ${k + 1}, ${e[1] + e[2]} beats, group curve ${JSON.stringify(curve)}\n    last chorus at beat ${h[1]}: ${JSON.stringify(await level(h[1] + h[2] - 16, h[1] + h[2]))} | start of ${e[0]} at beat ${e[1]}: ${JSON.stringify(await level(e[1], e[1] + 4))} | its last beats ${JSON.stringify(await level(e[1] + e[2] - 4, e[1] + e[2]))}`); }
+    await page.screenshot({ path: 'b_group.png' }); console.log('the bar says:', await page.evaluate(() => document.querySelector('#take')?.innerText.replace(/\n+/g, ' | ')));
+  } catch (e) { console.log('STOPPED', e.message.slice(0, 700)); await page.screenshot({ path: 'b_err.png' }); }
+  console.log('errors', t.errors.slice(0, 3)); await t.close();
+})();

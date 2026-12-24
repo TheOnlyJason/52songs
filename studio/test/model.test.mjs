@@ -255,3 +255,15 @@ test('a recording that runs across bars that are cut out is cut at the bar', () 
   const [p] = M.addAudio(load('01'), { src: 'own:rec1', dur: 12, channels: 1, name: 'Take', t: 44 }), track = p.tracks.find(t => t.kind === 'audio').id, own = q => q.clips.filter(c => M.trackOf(q, c.id).id === track).map(c => [c.t, c.len, c.off || 0]), [[, len]] = own(p), q = M.heal(M.removeTime(p, 48, 8));
   assert.deepEqual(own(q).map(x => x.map(M.round)), [[44, 4, 0], [48, M.round(len - 12), 12]]);
 });
+
+test('what a person names counts as a change, and is told', () => {
+  const p = load('01'), other = f => ({ ...p, tracks: p.tracks.map(t => t.id === 'drums' ? { ...t, rows: t.rows.map(f) } : t) }), kit = M.index(p).tracks.get('drums'), red = M.setTrack(p, 'bass', { color: '#d95d5d' });
+  for (const [q, said] of [[{ ...p, title: 'Midnight Run' }, /Called "Midnight Run" instead of/], [red, /Bass: another colour/], [other((r, k) => k ? r : 'Handclap'), new RegExp(`Drums: ${kit.rows[0]} is called Handclap`)]]) { assert.ok(!M.same(p, q)); assert.match(M.changes(p, q).join('\n'), said); assert.equal(M.changes(p, q).length, 1); }
+});
+
+test('words stay with the tune: played by another instrument and back, and when a line loses its first note', () => {
+  const p = load('01'), c = M.index(p).lanes.get('vocal').find(k => M.index(p).pats.get(k.p).notes.filter(n => n.w).length > 7), away = M.retrackClips(p, [c.id], 'harmony'), id = M.index(away).clips.get(c.id).p, words = q => M.index(q).pats.get(M.index(q).clips.get(c.id).p).notes.map(n => n.w || '');
+  const written = M.setNotes(away, id, M.index(away).pats.get(id).notes.map(n => n.w ? { ...n, w: 'la' } : n)); assert.match(M.changes(away, written)[0], /syllables? changed/); assert.deepEqual(words(M.retrackClips(written, [c.id], 'vocal')), words(written)); assert.deepEqual(M.retrackClips(M.retrackClips(p, [c.id], 'harmony'), [c.id], 'vocal').clips.find(k => k.id === c.id).p, c.p);
+  const line = M.setNotes(p, c.p, [...M.index(p).pats.get(c.p).notes].sort((a, b) => a.t - b.t).map((n, k) => k === 0 || k === 3 ? { ...n, br: 1 } : n)), order = [...M.index(line).pats.get(c.p).notes].sort((a, b) => a.t - b.t), begins = q => [...M.index(q).pats.get(c.p).notes].sort((a, b) => a.t - b.t).map(n => n.br ? n.i : null).filter(i => i !== null), heads = order.filter(n => n.br);
+  const after = order[order.indexOf(heads[1]) + 1]; assert.deepEqual(begins(M.removeNotes(line, c.p, [heads[1].i])), [heads[0].i, after.i]); const whole = order.slice(order.indexOf(heads[0]), order.indexOf(heads[1])).map(n => n.i); assert.deepEqual(begins(M.removeNotes(line, c.p, whole)), [heads[1].i]);
+});

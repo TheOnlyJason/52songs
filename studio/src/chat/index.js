@@ -66,7 +66,7 @@ class Chat {
   }
   listenWith(d) {
     this.ear = d; if (this.mic) this.mic.hidden = false; d.onPartial(({ text }) => { if (this.heard) { this.heard.textContent = text; this.heard.hidden = !text; } });
-    d.onFinal(({ text }) => { const f = this.field; if (!f || this.deaf) return; f.value = (f.value + (f.value && !/\s$/.test(f.value) && !/^\s/.test(text) ? ' ' : '') + text).replace(/^\s+/, ''); this.grow(); });
+    d.onFinal(({ text }) => { const f = this.field; if (!f || this.deaf || this.app.wishing) return; f.value = (f.value + (f.value && !/\s$/.test(f.value) && !/^\s/.test(text) ? ' ' : '') + text).replace(/^\s+/, ''); this.grow(); });
     d.onState(({ state, reason }) => { if (!this.mic) return; const on = state !== 'idle'; if (!on) this.deaf = false; this.mic.setAttribute('aria-pressed', String(on)); this.mic.title = on ? 'Stop listening' : 'Speak instead of typing'; this.mic.setAttribute('aria-label', this.mic.title); if (!on) { this.heard.hidden = true; if (reason === 'unavailable' || reason === 'not_granted') this.mic.hidden = true; } });
   }
   // With the panel closed nobody can see that the microphone is open; and the last words must not land in another song.

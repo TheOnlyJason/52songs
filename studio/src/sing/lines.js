@@ -14,6 +14,11 @@ export function awake(p, from, to, track) {
   const x = index(p), on = (id, c) => (x.lanes.get(id) || []).some(o => !o.mute && o.t < c.t + c.len - 1e-3 && o.t + o.len > c.t + 1e-3), inside = c => c.t < to - 1e-3 && c.t + c.len > from + 1e-3; if (!p.clips.some(c => inside(c) && !c.mute && x.tracks.get(x.pats.get(c.p).track).kind === 'audio')) return p;
   return { ...p, clips: p.clips.map(c => { const { track: id } = x.pats.get(c.p); return c.mute && inside(c) && x.tracks.get(id).kind === 'notes' && (!track || track === id) && !on(id, c) ? { ...c, mute: false } : c; }) };
 }
+/** These recordings are about to go: where a voice had silenced the tune beneath it, the tune is heard again, unless another voice sings there. `which`: ids of blocks */
+export function heardAgain(p, which) {
+  const x = index(p), gone = new Set(which), voice = c => { const q = x.pats.get(c.p), t = x.tracks.get(q.track); return t.kind === 'audio' && t.role === 'vocal' && !c.mute && !t.voices.some(v => v.layers.some(l => p.samples[l.y?.slice(1)]?.of?.loop)); }, over = (c, o) => o.t < c.t + c.len - 1e-3 && o.t + o.len > c.t + 1e-3;
+  return p.clips.filter(c => gone.has(c.id) && voice(c) && !p.clips.some(o => !gone.has(o.id) && voice(o) && over(c, o))).reduce((q, c) => { const who = voiceOf(awake(p, c.t, c.t + c.len), c.t, c.t + c.len); return who ? awake(q, c.t, c.t + c.len, who) : q; }, p);
+}
 /** a tune, whoever plays it: one note at a time, higher than the rest */
 function tuneIn(p, list) {
   const parts = new Map(facts(p).tracks.map(t => [t.id, t.part])), named = ['vocal', 'lead'].map(k => list.find(t => parts.get(t.id) === k)).find(Boolean); if (named) return named;
@@ -36,9 +41,11 @@ export function linesFrom(all, p, from, to) {
   return { track, notes: sounding(p, track, from, to).sort((a, b) => a.t - b.t).map(h => ({ t: h.t, end: Math.min(h.t + h.m.l, to), n: h.n })), lines: all.filter(l => l.track === track).flatMap(l => short(l.words.map(w => ({ t: w.from, end: w.to, text: w.text })))).map(line) };
 }
 const kind = s => s.name.replace(/[\s\d]+$/, '').trim().toLowerCase();
+/** Whoever wants to sing the voice mutes it first: its words and tune are still the ones to sing. What is heard stays as it is */
+const shown = p => { const x = index(p), sings = t => t.kind === 'notes' && t.mute && (t.role === 'vocal' || (x.lanes.get(t.id) || []).some(c => x.pats.get(c.p).notes.some(n => n.w))); return p.tracks.some(sings) ? { ...p, tracks: p.tracks.map(t => sings(t) ? { ...t, mute: false } : t) } : p; };
 /** What section i gives to a singer. Where nobody plays a tune, that of another section of the same kind is shown at this place, with `of`: its name. Nothing is heard of it here */
 export function partOf(p, i) {
-  const s = p.sections[i], look = k => { const [a, b] = [k.t, k.t + k.len], q = awake(p, a, b); return linesFrom(worded(q, a, b), q, a, b); }, own = look(s); if (own.notes.length) return own;
+  p = shown(p); const s = p.sections[i], look = k => { const [a, b] = [k.t, k.t + k.len], q = awake(p, a, b); return linesFrom(worded(q, a, b), q, a, b); }, own = look(s); if (own.notes.length) return own;
   const from = p.sections.filter(k => k !== s && kind(k) === kind(s)).map(k => [k, look(k)]).filter(([, t]) => t.notes.length).sort((a, b) => b[1].notes.length - a[1].notes.length)[0]; if (!from) return own; const [k, t] = from, d = s.t - k.t, end = s.t + s.len, at = o => ({ ...o, t: o.t + d, end: Math.min(o.end + d, end) }), here = l => l.filter(o => o.t + d < end - 1e-3).map(at);
   return { track: null, of: k.name, notes: here(t.notes), lines: here(t.lines).map(l => ({ ...l, words: here(l.words) })) };
 }
