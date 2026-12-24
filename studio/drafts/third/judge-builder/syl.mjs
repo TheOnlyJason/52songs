@@ -1,0 +1,1 @@
+const S = await import('/tmp/claude-0/s/704629355729/scratchpad/online/studio/src/score.js'); console.log(JSON.stringify(S.syllables('on the roof / with a stol-en song')), JSON.stringify(S.syllables('lo~ve me')));
