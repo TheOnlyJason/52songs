@@ -129,7 +129,7 @@ export class Store {
   }
   async load(week, gone = false) {
     const read = raw => { try { return raw ? checked(raw) : null; } catch { return null; } }, c = local.get(week), mine = c && (gone || !c.gone) ? read(c.project) : null; if (mine && !gone) return mine; await this.ready; if (!this.db) return mine; let slow;
-    try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), d = s.exists ? s.data() : null; if (d) this.known.set(week, d.at || 0); if (mine && (d?.at || 0) <= c.at) return mine; return (d?.project && (gone || !d.gone) ? read(JSON.parse(d.project)) : null) || mine; } catch { return mine; } finally { clearTimeout(slow); }
+    try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), d = s.exists ? s.data() : null; if (d) this.known.set(week, d.at || 0); if (mine && (d?.at || 0) <= c.at) return mine; return (d?.project && (gone || !d.gone) ? read(JSON.parse(d.project)) : null) || mine; } catch { this.silent = true; return mine; } finally { clearTimeout(slow); }
   }
   mark(week, project, gone) {
     if (week === this.week) { clearTimeout(this.timer); this.dirty = false; } const at = Math.max(Date.now(), (local.get(week)?.at || 0) + 1, (this.known.get(week) || 0) + 1, week === this.week ? this.seen + 1 : 0), copy = { at, seen: Math.max(local.get(week)?.seen || 0, this.known.get(week) || 0, week === this.week ? this.seen : 0), src: week, project, ...(gone ? { gone } : {}) }, path = PATH(week); local.set(week, copy); if (week === this.week) this.loaded = copy;
