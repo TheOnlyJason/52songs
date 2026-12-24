@@ -1,0 +1,211 @@
+48.8	picture 001.png
+51.8	press "Open an FL Studio project Notes, patterns and playlist" at 571,682
+53.4	picture 002.png
+55.3	chose Nachtbus.zip
+58.5	picture 003.png
+63.3	picture 004.png
+65.6	press "Go to the song" at 983,904
+70.7	picture 005.png
+74.6	press "CANVAS" at 360,315
+75.5	picture 006.png
+75.5	press "Mixer" at 282,510
+76.6	picture 007.png
+82.5	press "CANVAS" at 548,208
+82.8	press "808" at 225,551
+88.6	picture 008.png
+93.1	press "Make room" at 1353,545
+93.9	picture 009.png
+93.9	press "Lead Sytrus: volume" at 394,686
+94.8	picture 010.png
+97.8	press "808" at 225,551
+98.3	press "Nothing" at 1284,590
+99.1	picture 011.png
+102.2	press "Drums: Kick" at 1210,671
+103.0	picture 012.png
+103.1	press "Equalizer" at 1188,545
+103.8	picture 013.png
+109.6	press "Equalizer: flat" at 1193,660
+110.4	picture 014.png
+110.5	press "Make room" at 1348,545
+110.5	press "CANVAS" at 548,208
+113.1	picture 015.png
+113.4	picture 016.png
+120.6	press "Keys" at 305,551
+121.2	press "Equalizer" at 1198,545
+126.4	press "Equalizer: flat" at 1020,660
+127.4	picture 017.png
+127.4	press "CANVAS" at 548,208
+130.0	picture 018.png
+130.1	press "Effects" at 1126,545
+130.7	press "Add effect" at 1083,677
+131.6	picture 019.png
+135.8	press "Low-pass filter Darker, further off" at 1075,316
+136.7	picture 020.png
+139.3	press "Amount" at 1245,687
+140.2	picture 021.png
+142.8	press "Draw it over the song" at 1126,753
+143.9	picture 022.png
+149.6	press "CANVAS" at 421,370
+150.0	press "CANVAS" at 540,331
+150.7	picture 023.png
+156.6	press "CANVAS" at 780,331
+156.9	press "CANVAS" at 900,370
+157.2	press "CANVAS" at 1018,331
+157.5	press "CANVAS" at 421,370
+158.3	picture 024.png
+158.3	key Escape
+158.7	picture 025.png
+158.7	press "CANVAS" at 425,208
+159.0	picture 026.png
+163.2	picture 027.png
+168.3	press "CANVAS" at 421,370
+169.2	picture 028.png
+169.2	key Escape
+169.5	press "CANVAS" at 540,331
+170.3	picture 029.png
+170.3	key Escape
+176.8	press "CANVAS" at 400,208
+178.5	picture 030.png
+178.5	press "CANVAS" at 600,208
+179.8	picture 031.png
+179.8	press "CANVAS" at 421,370
+180.4	picture 032.png
+180.9	picture 033.png
+188.3	press "CANVAS" at 540,331
+188.6	press "CANVAS" at 780,331
+189.1	press "CANVAS" at 900,370
+189.4	press "CANVAS" at 1018,331
+189.9	picture 034.png
+190.0	press "Done" at 1403,128
+190.4	press "Lead Sytrus" at 385,551
+190.8	press "Add effect" at 1083,677
+191.3	press "Delay Echoes in time with the song" at 1044,100
+192.1	picture 035.png
+198.0	press "Amount" at 1213,687
+198.5	press "Draw it over the song" at 1126,753
+199.1	press "CANVAS" at 719,425
+199.4	press "CANVAS" at 749,390
+199.7	press "CANVAS" at 779,390
+200.1	press "CANVAS" at 809,425
+200.4	press "CANVAS" at 1198,425
+200.7	press "CANVAS" at 1228,390
+201.0	press "CANVAS" at 1258,390
+201.5	picture 036.png
+201.5	press "CANVAS" at 719,425
+202.2	picture 037.png
+202.2	key Escape
+209.9	press "CANVAS" at 719,425
+210.4	press "0 %" at 765,622
+210.7	press "CANVAS" at 809,425
+211.2	press "0 %" at 855,622
+211.5	press "CANVAS" at 1198,425
+212.0	press "0 %" at 1244,622
+212.4	press "CANVAS" at 749,390
+212.8	press "50 %" at 799,515
+213.2	press "CANVAS" at 779,390
+213.7	press "50 %" at 829,515
+214.0	press "CANVAS" at 1228,390
+214.5	press "50 %" at 1278,515
+214.8	press "CANVAS" at 1258,390
+215.3	press "50 %" at 1308,515
+215.7	picture 038.png
+215.8	press "Done" at 1403,128
+216.1	press "CANVAS" at 720,208
+220.6	picture 039.png
+220.7	press "Shared reverb" at 1154,889
+221.2	press "Keys" at 305,551
+221.7	press "Draw curves over the song" at 1154,797
+222.3	picture 040.png
+222.3	press "Channel Rack" at 198,510
+223.3	picture 041.png
+230.6	press "Done" at 1403,128
+230.9	press "More for Kick" at 1416,619
+231.7	picture 042.png
+231.7	key Escape
+231.8	press "Mixer" at 282,510
+232.4	press "Keys" at 305,551
+232.9	picture 043.png
+238.2	press "Low-pass filter" at 1222,657
+238.7	picture 044.png
+238.8	press "Low-pass filter" at 1222,657
+239.2	press "Shared reverb" at 1155,769
+240.0	picture 045.png
+240.0	press "Lead Sytrus" at 385,551
+240.6	picture 046.png
+240.6	press "Drums" at 147,551
+241.1	press "Copy, paste and remove settings" at 1417,591
+241.7	picture 047.png
+246.8	key Escape
+247.2	press "Own channel for one sound" at 1137,797
+248.0	picture 048.png
+248.1	press "Kick" at 1040,645
+249.2	picture 049.png
+254.9	press "Kick: volume" at 236,684
+255.4	press "808" at 305,551
+255.8	press "Make room" at 1348,545
+255.8	press "CANVAS" at 548,208
+258.6	picture 050.png
+258.6	press "Whole mix" at 60,551
+259.1	press "Add effect" at 1083,695
+259.8	picture 051.png
+259.8	key Escape
+259.9	press "Doctor" at 1479,720
+263.1	picture 052.png
+268.2	press "Check the mix" at 1122,256
+273.4	picture 053.png
+288.6	picture 054.png
+291.5	press "Try this fix" at 1123,597
+296.0	picture 055.png
+301.4	press "Keep it" at 852,881
+302.5	picture 056.png
+302.6	press "Finish the sound" at 1246,355
+312.1	picture 057.png
+315.7	press "Finish the sound" at 1141,460
+319.2	picture 058.png
+328.7	picture 059.png
+343.7	picture 060.png
+351.6	press "What changed (3)" at 416,882
+352.9	picture 061.png
+356.3	press "The whole mix: tone changed" at 559,798
+357.6	picture 062.png
+357.7	press "Keep it" at 852,881
+358.7	press "Export" at 1423,24
+360.1	picture 063.png
+366.3	key Escape
+366.6	press "Push" at 930,741
+369.0	picture 064.png
+372.3	picture 065.png
+376.4	press "CANVAS" at 548,208
+383.1	picture 066.png
+389.0	press "Final limiter Push 13.8 dB" at 930,741
+389.8	picture 067.png
+393.5	press "Push" at 914,723
+394.2	picture 068.png
+398.0	press "Stand still again" at 798,686
+398.7	picture 069.png
+398.7	press "CANVAS" at 548,208
+405.1	picture 070.png
+409.8	press "Export" at 1423,24
+410.3	press "MP3 file" at 1208,69
+412.2	picture 071.png
+427.4	picture 072.png
+431.3	press "Details" at 756,520
+431.9	picture 073.png
+431.9	press "Save the MP3" at 987,594
+434.7	picture 074.png
+439.4	press "Export" at 1423,24
+439.9	press "WAV file (zip)" at 1224,105
+455.2	picture 075.png
+458.4	press "24 bit" at 1011,560
+472.6	picture 076.png
+475.6	press "Save the file" at 990,571
+478.1	dropped test session.flp at 500,300
+482.4	picture 077.png
+488.5	picture 078.png
+488.6	press "Go to the song" at 983,904
+493.3	picture 079.png
+493.4	press "PyFLP Test FLP" at 203,24
+494.3	picture 080.png
+498.8	press "Nachtbus 143 BPM" at 206,434
+501.3	press "808" at 305,551
+502.1	picture 081.png

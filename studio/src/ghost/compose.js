@@ -38,10 +38,13 @@ export function keyFor(p) {
 }
 const START = { major: [1, 6, 4], minor: [1, 6, 4] }, ROWS = { major: [[1, 5, 6, 4], [6, 4, 1, 5], [1, 6, 4, 5]], minor: [[1, 6, 3, 7], [1, 4, 6, 7], [6, 7, 1, 1]] };
 const MOVE = { major: { 1: [4, 5, 6, 2, 3], 2: [5, 4, 1], 3: [6, 4], 4: [5, 1, 2, 6], 5: [1, 6, 4], 6: [4, 2, 5, 3, 1], 7: [1] }, minor: { 1: [6, 4, 7, 3, 5], 2: [5], 3: [7, 6, 4], 4: [7, 1, 5, 6], 5: [1, 6], 6: [7, 3, 4, 1], 7: [1, 3, 6] } };
-function told(p, from, to) {
-  const own = p.tracks.filter(t => (harmonic(p, t) || t.kind === 'notes' && HARMONIC.has(facts(p).tracks.find(f => f.id === t.id)?.part)) && !t.mute), ids = new Set(own.map(t => t.id)); if (!own.length) return null; const clips = p.clips.filter(c => ids.has(index(p).pats.get(c.p).track)), pats = new Set(clips.map(c => c.p));
-  const l = chordsOf({ ...p, tracks: own, clips, patterns: p.patterns.filter(q => pats.has(q.id)) }).filter(c => c.at + c.len > from + EPS && c.at < to - EPS && c.name && c.sure >= 0.4); return l.length ? l : null;
+// a tune for eighty lines asks a thousand times, always about the same song
+const named = new WeakMap(), sure = p => { if (!named.has(p)) named.set(p, sureOf(p)); return named.get(p); };
+function sureOf(p) {
+  const own = p.tracks.filter(t => (harmonic(p, t) || t.kind === 'notes' && HARMONIC.has(facts(p).tracks.find(f => f.id === t.id)?.part)) && !t.mute), ids = new Set(own.map(t => t.id)); if (!own.length) return []; const clips = p.clips.filter(c => ids.has(index(p).pats.get(c.p).track)), pats = new Set(clips.map(c => c.p));
+  return chordsOf({ ...p, tracks: own, clips, patterns: p.patterns.filter(q => pats.has(q.id)) }).filter(c => c.name && c.sure >= 0.4);
 }
+function told(p, from, to) { const l = sure(p).filter(c => c.at + c.len > from + EPS && c.at < to - EPS); return l.length ? l : null; }
 export function harmonize(p, from, to, way = 0, end = 'open') {
   const key = parseKey(p.key), mode = isMinor(key) ? 'minor' : 'major', n = Math.round((to - from) / p.bar), F = facts(p), c = { bar: p.bar, compound: isCompound(p) }, evidence = Array.from({ length: n }, () => []);
   for (const t of p.tracks) { const part = F.tracks.find(f => f.id === t.id)?.part, w = TUNE.has(part) ? 1 : part === 'bass' ? 0.8 : HARMONIC.has(part) ? 1.2 : 0; if (!w || t.mute || t.kind !== 'notes') continue; for (const s of sounding(p, t.id, from, to)) { const b = Math.floor((s.t - from) / p.bar + 0.004); if (b >= 0 && b < n) evidence[b].push({ tune: TUNE.has(part), l: s.m.l, n: pc(s.n), w: w * Math.min(s.m.l, p.bar) * (0.35 + weight(c, s.t - from)), root: part === 'bass' && (s.t - from) % p.bar < 0.05 }); } }

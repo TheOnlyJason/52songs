@@ -64,15 +64,15 @@ function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
 }
 /** how high the tunes go that somebody may want to sing */
-const topOf = q => Math.max(0, ...q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)));
+const LOW = 57, sungIn = q => q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)), topOf = q => Math.max(0, ...sungIn(q)), lowOf = q => Math.min(...sungIn(q));
 /**
  * The song of a plan. A tune of a style that would climb beyond G5 is for nobody's voice: while no word is written and nobody has sung, the whole song goes a few steps lower, and what is still too high turns round below.
  * What somebody wrote or sang stays in its key.
  */
 export function build(p, plan) {
   const q = make(p, plan), over = topOf(q) - SUNG, x = index(p), tunes = p.tracks.filter(t => ['lead', 'vocal'].includes(t.role)); if (over <= 0 || plan.sections.some(s => s.same || s.home) || !tunes.length || p.tracks.some(t => t.kind === 'audio' && !['drums', 'perc', 'fx'].includes(t.role)) || p.patterns.some(k => k.notes.some(m => m.w || m.s)) || !tunes.every(t => (x.lanes.get(t.id) || []).every(c => untouched(x.pats.get(c.p))))) return q;
-  // exactly as low as it has to be would put all songs of a style into one key
-  const more = mod(p.patterns.filter(k => k.track === tunes[0].id).reduce((n, k) => n + k.notes.reduce((a, m, i) => a + Math.round(m.n) * (i % 7 + 1), 0), Math.round(p.bpm)), 3); return make(lower(p, Math.min(over + more, 6)), plan, SUNG);
+  // exactly as low as it has to be would put all songs of a style into one key; but its verses are to stay above A3
+  const more = mod(p.patterns.filter(k => k.track === tunes[0].id).reduce((n, k) => n + k.notes.reduce((a, m, i) => a + Math.round(m.n) * (i % 7 + 1), 0), Math.round(p.bpm)), 3); const room = Math.max(lowOf(q) - over - LOW, 0); return make(lower(p, Math.min(over + Math.min(more, room), 6)), plan, SUNG);
 }
 // the bass goes along down to where small speakers still have it, else it goes up instead
 function lower(p, by) {

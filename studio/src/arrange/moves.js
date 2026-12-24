@@ -14,6 +14,8 @@ const onBeat = (t, by = 0.04) => near(t, Math.round(t), by);
 const holds = (T, m) => { const v = T.track.voices[m.x || 0]; return v.layers.some(la => la.m === 's' || la.m === 'r') && v.layers.every(la => { const e = layerEnvelope(la, v, 4); return la.y[0] === '*' || (e.sustain || 0) + (e.release ?? 1) + (e.attack || 0) > 1; }); };
 /** G5: as far up as a tune goes that somebody may want to sing */
 export const SUNG = 79;
+// the section may still be moved up a key after its notes are made
+const roofIn = x => SUNG - Math.max(x.S.lift || 0, 0);
 const softer = f => l => l.map(m => ({ ...m, v: round(m.v * f) })), up = by => l => l.map(m => ({ ...m, n: m.n + by }));
 function nearest(n, ok) { for (let d = 0; d < 12; d++) { if (ok(Math.round(n) - d)) return Math.round(n) - d; if (ok(Math.round(n) + d)) return Math.round(n) + d; } return Math.round(n); }
 const chordTone = (x, t, n) => { const c = x.chord(t), pcs = c && [...c.pcs].filter(pc => x.key.pcs.has(pc)); return nearest(n, k => pcs && pcs.length > 1 ? pcs.includes(mod(k + x.tr, 12)) : inKey(k + x.tr, x.key)); };
@@ -97,7 +99,8 @@ const BASS = {
   simple(l, x) { const hits = hitsOf(l); if (hits.length / x.bars <= 3) return l; const main = pulses(x.M), kept = hits.filter(h => main.some(b => near(b, inBar(h.t, x.bar))) || (!x.M.compound && x.bar === 4 && near(inBar(h.t, x.bar), 3.5))); return kept.filter(h => main.some(b => near(b, inBar(h.t, x.bar)))).length >= x.bars * main.length * 0.6 ? kept.map((h, i) => { const m = h.notes[0], gap = (kept[i + 1]?.t ?? x.len) - m.t; return { ...m, l: holds(x.T, m) ? round(Math.max(m.l, Math.min(gap * 0.55, 1.2))) : m.l }; }) : l; },
   octaves(l, x) { const last = x.bar - (x.M.compound ? 1 : Math.min(1, x.bar / 3)); return hitsOf(l).length / x.bars < 2.5 ? l : l.map((m, i) => inBar(m.t, x.bar) >= last - EPS && m.n + 12 <= 57 && l[i - 1]?.n === m.n ? { ...m, n: m.n + 12, v: round(m.v * 0.9) } : m); },
 };
-const bare = l => l.map(({ w, ...m }) => m);
+// without its word a note belongs to no line: with the mark of one left on it, a second voice would make every line look torn (wholeLines)
+const bare = l => l.map(({ w, br, sp, ln, lk, lz, ...m }) => m);
 export function phrases(l, x) { const out = []; for (const m of byTime(l)) { const p = out.at(-1), last = p?.at(-1); if (p && m.t - (last.t + Math.min(last.l, 2)) < (x.M.compound ? 0.6 : 0.95) && m.t - p[0].t < 4 * x.bar) p.push(m); else out.push([m]); } return out; }
 const cellLength = x => x.bar >= 3 ? x.bar : 2 * x.bar;
 // Four bars are one line: it starts off the beat, has one high point in its third bar and one long landing. Several shapes, so that not every song gets the same one: which one comes from the song itself, so that building twice gives the same
@@ -170,14 +173,15 @@ const MELODY = {
   sparse(l, x) { const own = bare(l).filter(m => onBeat(m.t) && (m.l >= 0.9 || pulses(x.M).some(b => near(b, inBar(m.t, x.bar))))); const kept = own.length >= x.bars / 2 ? own : bare(l); return kept.map((m, i) => ({ ...m, l: holds(x.T, m) ? round(Math.min(Math.max((kept[i + 1]?.t ?? x.len) - m.t, 0.2) * 0.94, Math.max(m.l, x.bar / 2))) : m.l })); },
   low: l => l.length && l.reduce((s, m) => s + m.n, 0) / l.length >= 60 ? up(-12)(bare(l)) : bare(l),
   high: l => l.length && Math.max(...l.map(m => m.n)) <= 84 ? softer(0.8)(up(12)(bare(l))) : bare(l),
-  top(l, x) { const both = MELODY.double(l, x), at = x.len - Math.min(x.M.bars, Math.floor(x.bars / 2)) * x.bar; return x.bars < 8 || Math.max(...l.map(m => m.n)) + x.tr > 67 ? both : byTime([...both, ...bare(l).filter(m => m.t >= at - EPS && m.l >= 0.4).map(m => ({ ...m, n: m.n + (Math.max(...l.map(q => q.n)) + x.tr + 12 <= SUNG ? 12 : -12), v: round(m.v * 0.35) }))]); },
+  top(l, x) { const both = MELODY.double(l, x), at = x.len - Math.min(x.M.bars, Math.floor(x.bars / 2)) * x.bar; return x.bars < 8 || Math.max(...l.map(m => m.n)) + x.tr > 67 ? both : byTime([...both, ...bare(l).filter(m => m.t >= at - EPS && m.l >= 0.4).map(m => ({ ...m, n: m.n + (Math.max(...l.map(q => q.n)) + x.tr + 12 <= roofIn(x) ? 12 : -12), v: round(m.v * 0.35) }))]); },
+  // a tune without words that is above G5 already is an instrument's, and may climb on
   // the last line leads somewhere new: same words, same rhythm, but it climbs, and its last note is the highest of the song
   summit(l, x) {
     if (x.bars < 8 || x.T.track.kind === 'audio' || hitsOf(l).length < l.length * 0.8) return l; const from = x.len - 4 * x.bar, line = byTime(l).filter(m => m.t >= from - EPS), peak = Math.max(...l.map(m => m.n)), end = [...line].reverse().find(m => m.l >= 0.75) || line.at(-1); if (line.length < 4 || peak + x.tr > 81) return l;
-    const roof = x.T.track.role === 'vocal' ? 79 : 86, up = [1, 2, 3, 4, 5, 6, 7].map(d => peak + d).find(n => chordTone(x, end.t, n) === n && n + x.tr <= roof) ?? peak; return l.map(m => { if (m.t < from - EPS) return m; if (m === end) return { ...m, n: up, l: round(Math.max(m.l, Math.min(x.len - m.t, x.bar / 2))) }; if (m.t > end.t) return { ...m, n: chordTone(x, m.t, up - 3) }; const f = (m.t - from) / Math.max(end.t - from, 1), to = Math.min(m.n + f * f * 6, up - 1); return f < 0.35 ? m : { ...m, n: onBeat(m.t) || m.l >= 1 ? chordTone(x, m.t, to) : keyTone(x, to) }; });
+    const roof = x.T.track.role === 'vocal' || l.some(m => m.w) || peak + x.tr <= roofIn(x) ? roofIn(x) : 86, up = [1, 2, 3, 4, 5, 6, 7].map(d => peak + d).find(n => chordTone(x, end.t, n) === n && n + x.tr <= roof) ?? peak; return l.map(m => { if (m.t < from - EPS) return m; if (m === end) return { ...m, n: up, l: round(Math.max(m.l, Math.min(x.len - m.t, x.bar / 2))) }; if (m.t > end.t) return { ...m, n: chordTone(x, m.t, up - 3) }; const f = (m.t - from) / Math.max(end.t - from, 1), to = Math.min(m.n + f * f * 6, up - 1); if (f < 0.35) return m; const n = onBeat(m.t) || m.l >= 1 ? chordTone(x, m.t, to) : keyTone(x, to); return n <= up ? { ...m, n } : m; });
   },
   // an octave up only as far as somebody could sing it; an octave below, the tune would no longer be the top line, and the page would look for another one
-  octave: (l, x) => { const at = x.len - Math.min(x.M.bars, x.bars) * x.bar; return !l.length || Math.max(...l.map(m => m.n)) + x.tr + 12 > SUNG ? l : byTime([...l, ...bare(l).filter(m => m.t >= at - EPS).map(m => ({ ...m, n: m.n + 12, v: round(m.v * 0.4) }))]); },
+  octave: (l, x) => { const at = x.len - Math.min(x.M.bars, x.bars) * x.bar; return !l.length || Math.max(...l.map(m => m.n)) + x.tr + 12 > roofIn(x) ? l : byTime([...l, ...bare(l).filter(m => m.t >= at - EPS).map(m => ({ ...m, n: m.n + 12, v: round(m.v * 0.4) }))]); },
   double(l, x) {
     if (hitsOf(l).length < l.length * 0.8) return l; return byTime([...l, ...bare(l).filter(m => m.l >= 0.3).map(m => { const n = m.n + x.tr, c = x.chord(m.t), ok = k => inKey(k, x.key), fits = k => c && c.pcs.has(mod(k, 12)), d = c ? [3, 4, 5, 8, 9].find(k => fits(n - k)) : [3, 4].find(k => ok(n - k)); return d && inKey(n, x.key) ? { ...m, n: m.n - d, v: round(m.v * 0.5) } : null; }).filter(Boolean)]);
   },
