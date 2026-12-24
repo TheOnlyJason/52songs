@@ -111,6 +111,7 @@ Tests: `record-hum.test.mjs`, `record-hum.cjs`.
 - `draft.js` writes what comes in to a database of its own every three seconds. After a crash or a closed page the next visit offers it (message and panel). A draft younger than 15 seconds belongs to another window.
 - The recording ends, and what was sung is kept, when the playhead is moved (`player` tells `jump`), another part repeats, the tempo or the song changes, or the microphone goes.
 - The first beat is found with the marks. Without them (a page that stood still at the start) the computer's clock places it, 2 ms beside it in the test, and the message says so.
+- A recording that did not reach the page is sent again by itself once a minute, five times, and with "Try again" in the panel. That includes the first sound of a loop that was fitted or a voice that was tuned: without it another device could not fit or tune it anew.
 - If storing or placing fails, the sound stays in memory and as a draft, and "Try again" is offered. "Throw away" can be taken back until the next recording.
 - `about.spot` of a stored sound says where it belongs (song, beat, tempo, count-in, takes), so that "Add" in "Not in this song" puts it there, also on another device.
 - One connection to the microphone (`line()`) serves the timing test and all takes: every new one is buffered a few ms differently.
