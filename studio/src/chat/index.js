@@ -51,7 +51,7 @@ class Chat {
     for (const m of this.log) { put(m, 'changed'); const c = m.change; if (!c) continue; put(c, 'before'); put(c, 'after'); for (const v of c.all || []) put(v, 'project'); } if (this.busy?.turn) { put(this.busy.turn, 'base'); put(this.busy.turn, 'before'); put(this.busy, 'asked'); } this.refresh();
   }
   /** a recording, or a screen that plays a song of its own: a change or a press would end it */
-  held() { const { app } = this, r = app.record; return r?.rec && r.rec.phase !== 'idle' || r?.hands && r.hands.phase !== 'idle' || r?.hum?.on ? 'the recording' : app.tunes?.stage || app.feed?.stage || document.querySelector('dialog.stage[open]') ? 'this screen' : ''; }
+  held() { const { app } = this; return app.recording ? 'the recording' : app.tunes?.stage || app.feed?.stage || document.querySelector('dialog.stage[open], #singing') ? 'this screen' : ''; }
   keep() { this.log = this.log.slice(-KEEP); if (this.week) store.set(this.week, this.log); }
   mark() { const s = this.app.state; return `${[...s.sel].join()}|${[...s.notes].join()}|${s.pattern}|${s.loop?.join()}`; }
   told(what) {

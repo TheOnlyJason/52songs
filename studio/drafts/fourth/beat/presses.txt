@@ -1,0 +1,282 @@
+47.5	picture 001.png
+51.0	press "Empty Click your own" at 949,485
+52.7	picture 002.png
+59.7	press "Tempo in beats per minute" at 497,73
+59.7	press "Tempo in beats per minute" at 497,73
+59.8	key Control
+59.8	key Enter
+60.3	press "Kick, step 1" at 314,614
+60.3	press "Kick, step 4" at 556,614
+60.3	press "Kick, step 11" at 1120,614
+60.4	press "Kick, step 15" at 1442,614
+60.4	press "Snare, step 9" at 959,648
+60.4	press "Closed hat" at 92,716
+61.4	picture 003.png
+64.2	press "Fill" at 117,616
+65.3	picture 004.png
+68.9	press "Every 2nd step" at 155,760
+69.6	press "Closed hat, step 7, usual" at 798,716
+70.6	picture 005.png
+75.3	press "Remove a step" at 861,769
+76.2	picture 006.png
+76.2	press "Beat, 1 bar" at 319,581
+77.0	picture 007.png
+77.0	key Escape
+77.0	press "16ths" at 487,540
+77.9	picture 008.png
+82.8	key Escape
+82.8	press "Closed hat, step 7" at 798,716
+82.8	press "Beat, 1 bar" at 319,581
+83.6	picture 009.png
+83.7	press "2 bars" at 328,470
+84.5	press "32" at 420,540
+85.5	picture 010.png
+90.1	press "Kick, step 20, usual" at 1060,614
+90.1	press "Kick, step 22" at 1140,614
+90.1	press "Open hat, step 23" at 1181,750
+90.1	press "Clap, step 9" at 616,682
+90.1	press "Clap, step 25" at 1261,682
+90.2	press "16ths" at 487,540
+90.9	press "32nds" at 501,727
+91.8	picture 011.png
+97.0	press "Closed hat, step 26" at 1301,716
+97.8	press "Level" at 49,878
+98.7	picture 012.png
+98.7	press "The next bars" at 303,540
+99.2	press "32nds" at 401,540
+99.8	press "Fast triplets" at 432,691
+100.7	picture 013.png
+107.7	press "Closed hat, step 32" at 1121,716
+108.6	press "Level of every hit: left and right choose one, up and down c" at 771,875
+109.9	press "Level of every hit: left and right choose one, up and down c" at 1094,820
+111.7	picture 014.png
+111.7	key Control
+112.3	picture 015.png
+112.3	key Control
+112.7	press "Add" at 1574,539
+113.8	picture 016.png
+117.1	press "An instrument" at 1525,619
+118.8	picture 017.png
+122.2	press "Buzzing 808 distorted, drill, bright" at 796,477
+123.6	picture 018.png
+123.7	press "Add it" at 1095,799
+125.4	picture 019.png
+128.6	key F7
+130.3	picture 020.png
+133.4	press "Yes, like there" at 1072,859
+135.1	picture 021.png
+135.1	key F7
+136.5	picture 022.png
+140.7	key F6
+141.5	press "Draw notes" at 918,789
+143.2	picture 023.png
+150.9	press "CANVAS" at 75,662
+151.4	press "CANVAS" at 170,662
+151.9	press "CANVAS" at 394,726
+152.3	press "CANVAS" at 521,742
+152.8	press "CANVAS" at 585,662
+153.2	press "CANVAS" at 745,662
+153.7	press "CANVAS" at 904,726
+154.1	press "CANVAS" at 1032,694
+155.2	picture 024.png
+161.7	picture 025.png
+163.3	picture 026.png
+167.5	press "Slide: pull notes to another pitch" at 586,540
+168.6	picture 027.png
+168.6	press "More" at 776,540
+169.8	picture 028.png
+177.1	key Escape
+177.5	press "CANVAS" at 277,662
+178.9	picture 029.png
+179.6	press "CANVAS" at 781,662
+181.0	picture 030.png
+181.8	picture 031.png
+186.5	key Control
+187.4	picture 032.png
+187.5	press "CANVAS" at 781,826
+188.4	picture 033.png
+189.2	picture 034.png
+194.9	press "Slide: pull notes to another pitch" at 586,540
+195.3	key F6
+196.1	press "Add" at 1561,540
+196.7	press "An instrument" at 1525,619
+197.7	press "Bell" at 577,285
+198.6	picture 035.png
+201.7	press "Dark bell eerie, trap, horror" at 977,477
+202.5	press "Add it" at 1095,799
+203.5	press "Draw its notes" at 898,859
+205.0	picture 036.png
+211.6	press "CANVAS" at 75,599
+212.0	press "CANVAS" at 170,663
+212.5	press "CANVAS" at 266,679
+212.9	press "CANVAS" at 330,711
+213.3	press "CANVAS" at 458,775
+213.7	press "CANVAS" at 521,727
+214.1	press "CANVAS" at 585,711
+214.6	press "CANVAS" at 681,679
+215.0	press "CANVAS" at 777,663
+215.5	press "CANVAS" at 840,679
+216.6	picture 037.png
+216.6	key Control
+218.0	picture 038.png
+223.7	key Control
+224.2	key Control
+224.6	key Control
+226.0	picture 039.png
+231.5	key Control
+232.0	press "Zoom out" at 1546,540
+232.8	press "Zoom out" at 1546,540
+233.8	picture 040.png
+238.1	press "CANVAS" at 785,573
+239.4	picture 041.png
+240.6	picture 042.png
+245.8	key Control
+246.2	key Control
+247.5	picture 043.png
+254.3	press "CANVAS" at 728,598
+255.7	picture 044.png
+255.7	press "CANVAS" at 1375,678
+256.7	picture 045.png
+256.7	press "CANVAS" at 1335,727
+257.2	press "CANVAS" at 1380,775
+257.7	press "CANVAS" at 1425,791
+258.7	picture 046.png
+266.1	key Control
+266.4	key Control
+266.8	key Control
+267.1	key Control
+268.0	picture 047.png
+268.0	key Control
+269.0	picture 048.png
+275.6	press "CANVAS" at 1386,678
+276.1	press "CANVAS" at 1335,727
+276.5	press "CANVAS" at 1380,775
+277.0	press "CANVAS" at 1425,791
+277.7	key Control
+277.7	key Alt
+277.8	press "CANVAS" at 1443,791
+278.6	picture 049.png
+278.6	press "CANVAS" at 328,185
+279.6	picture 050.png
+285.9	press "Add a copy right after it" at 420,193
+287.2	picture 051.png
+292.3	press "CANVAS" at 328,185
+292.9	press "Add a copy right after it" at 420,293
+293.9	press "CANVAS" at 328,185
+294.5	press "Add a copy right after it" at 420,293
+295.4	press "CANVAS" at 328,185
+296.1	press "Add a copy right after it" at 420,293
+297.1	press "Zoom out" at 1546,127
+297.5	press "Zoom out" at 1546,127
+297.9	press "Zoom out" at 1546,127
+298.3	press "Zoom out" at 1546,127
+298.7	key Alt
+298.7	press "CANVAS" at 283,711
+300.5	picture 052.png
+307.5	key Control
+308.0	key Control
+308.2	press "CANVAS" at 1465,791
+309.0	picture 053.png
+309.0	key Control
+309.5	key Shift
+309.5	press "CANVAS" at 1465,791
+310.6	picture 054.png
+315.8	key Control
+316.5	picture 055.png
+316.5	press "CANVAS" at 393,259
+317.6	picture 056.png
+322.9	press "Delete Del" at 430,580
+323.6	press "CANVAS" at 393,321
+324.0	key Delete
+324.5	press "CANVAS" at 1279,259
+324.9	key Delete
+325.4	press "CANVAS" at 1279,321
+325.8	key Delete
+326.3	press "CANVAS" at 1508,259
+326.8	key Delete
+327.3	press "CANVAS" at 315,185
+327.3	press "Stop repeating it Play from here Sing it Add a copy right af" at 315,185
+328.3	picture 057.png
+333.4	press "Kind of section Something else" at 379,447
+334.4	picture 058.png
+338.8	press "Intro" at 364,237
+339.5	press "CANVAS" at 918,185
+340.3	press "Add a copy right after it" at 1010,293
+341.2	press "CANVAS" at 1213,185
+342.0	press "Move it later" at 1268,365
+342.9	press "Zoom out" at 1546,127
+343.7	picture 059.png
+347.6	key F9
+349.0	picture 060.png
+352.9	press "Buzzing 808" at 225,546
+353.8	press "Compressor" at 1441,539
+354.7	picture 061.png
+354.8	press "Effects" at 1303,539
+355.4	press "Add effect" at 1250,671
+356.4	picture 062.png
+360.4	key Escape
+360.9	press "Make room" at 1520,539
+361.8	picture 063.png
+364.5	press "Nothing" at 1450,585
+365.5	picture 064.png
+371.9	press "Drums: Kick" at 1376,665
+372.9	picture 065.png
+372.9	press "Dark bell" at 304,546
+373.6	press "Effects" at 1303,539
+374.2	picture 066.png
+374.2	press "Shared reverb" at 1321,711
+374.9	press "Dark bell: volume" at 314,679
+375.4	press "Repeat a part" at 153,73
+375.7	press "CANVAS" at 420,207
+381.8	picture 067.png
+390.7	press "Buzzing 808: volume" at 235,679
+396.6	picture 068.png
+398.3	key Control
+401.4	picture 069.png
+405.5	press "Every instrument as a WAV file (zip)" at 1543,141
+409.6	picture 070.png
+434.7	picture 071.png
+438.5	press "Use this name" at 1068,538
+441.6	picture 072.png
+466.7	picture 073.png
+470.7	press "24 bit" at 1095,590
+473.3	picture 074.png
+508.5	picture 075.png
+513.1	press "Details" at 839,515
+513.8	picture 076.png
+513.8	press "Save the file" at 1074,589
+520.0	picture 077.png
+524.6	press "Help and shortcuts" at 1650,24
+526.0	picture 078.png
+530.4	picture 079.png
+531.2	picture 080.png
+536.2	press "All keys, here and in FL Studio" at 661,326
+537.2	picture 081.png
+538.0	picture 082.png
+542.9	picture 083.png
+542.9	key Escape
+543.3	key Escape
+543.7	key F6
+544.9	picture 084.png
+549.9	press "CANVAS" at 1213,259
+550.6	key F6
+551.6	picture 085.png
+556.0	press "Another pattern for this place: a copy to change" at 488,581
+557.1	picture 086.png
+557.2	press "Closed hat, step 46, usual" at 1497,716
+559.2	picture 087.png
+560.0	picture 088.png
+564.5	key Control
+565.4	press "WAV file (zip)" at 1470,105
+567.0	picture 089.png
+570.2	press "24 bit" at 1095,556
+575.4	press "Make the song louder" at 932,566
+578.1	picture 090.png
+598.3	picture 091.png
+603.6	press "Save the file" at 1074,566
+607.6	press "More for Drums" at 1584,581
+608.6	picture 092.png
+608.6	key Escape
+608.9	press "More for Kick" at 1584,614
+609.8	picture 093.png
+613.8	key Escape

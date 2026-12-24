@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Hearing } from '../../src/jam/hearing.js';
-import { Leak, Mic, echo } from '../../src/jam/mic.js';
+import { Apart, Leak, Mic, echo } from '../../src/jam/mic.js';
 import { Jam } from '../../src/jam/jam.js';
 import { RATE, blank, hum, pluck } from './jam-sounds.mjs';
 import { RIFFS, dice } from './jam-players.mjs';
@@ -37,3 +37,4 @@ test('claps in a room are not chords, and a chord is right while the last one st
 test('the speaker is turned up: the band is recognised again after three of its notes', () => {
   const band = [57, 60, 64, 67, 69].map((n, i) => ({ who: 'keys', n, t: 1 + i, d: 0.5 })), got = [], mic = new Mic({ band: () => band, onDown: (t, n) => got.push(n), onUp() {} }); Object.assign(mic, { leak: new Leak(), passed: new Set(), room: null }); mic.leak.gain = -30; for (const e of band) { mic.leak.out = [[e.t, -15]]; mic.heard(e.t + 0.01, e.n, 0.8, -36, true); } assert.deepEqual(got, [57, 60]); mic.heard(5.5, 61, 0.8, -36, true); assert.deepEqual(got, [57, 60, 61]);
 });
+test('the two clocks after dropped sound: right again within a third of a second', () => { const a = new Apart(), r = dice(3); let last = 0; for (let t = 0; t < 4; t += 0.0107) { const true_ = t < 2 ? 0.5 : 0.528, got = a.add(t, true_ + r() * 0.01 + (r() < 0.1 ? 0.03 : 0)); if (Math.abs(got - true_) > 0.004 && t > 0.3) last = t; } assert.ok(last < 2.32, `${last}`); });
