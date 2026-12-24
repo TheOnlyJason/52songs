@@ -46,11 +46,11 @@ export function yielding(p, tune, ids) {
       const c = chords.findLast(c => c.at <= m.t + 0.02), to = c?.pcs && [...c.pcs].flatMap(k => [mod(k - n, 12), mod(k - n, 12) - 12]).filter(d => d && Math.abs(d) < 8 && !against(n + d, m.t, m.t + m.l)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return to ? [{ ...m, n: m.n + to }] : [];
     }); return hit ? { ...q, notes } : q; }) };
 }
-/** two parts of the band can still disagree about a chord (six-eight changes it within a bar): the pad leaves the note out, the bass goes to one that fits */
-export function agreeing(p, tune, ids) {
+/** two parts of the band can still disagree about a chord (six-eight changes it within a bar): the pad leaves the note out, the bass goes to one that fits. base: the beat of the song where a loop begins */
+export function agreeing(p, tune, ids, base = () => 0) {
   const F = facts(p), part = id => F.tracks.find(t => t.id === id)?.part, first = ['bass', 'pad']; for (const g of checks(p)) {
     if (g.kind !== 'rub' && g.kind !== 'layers') continue; const l = [...ids].filter(id => (g.tracks || []).includes(id)), who = first.map(k => l.find(id => part(id) === k)).find(Boolean) || l.at(-1); if (!who) continue; const others = [...ids].filter(id => id !== who).flatMap(id => sounding(p, id).map(m => ({ t: m.t, l: m.m.l, n: m.n }))).concat(tune.notes), tr = index(p).tracks.get(who).tr || 0;
-    const clash = (n, m) => others.some(o => beside(o.n, n) && Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05); p = { ...p, patterns: p.patterns.map(q => q.track !== who ? q : { ...q, notes: q.notes.flatMap(m => { if (!g.bars.some(b => m.t < b * p.bar && m.t + m.l > (b - 1) * p.bar) || !clash(m.n + tr, m)) return [m]; if (part(who) !== 'bass') return []; const near = others.filter(o => Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05).flatMap(o => [mod(o.n - m.n - tr, 12), mod(o.n - m.n - tr, 12) - 12]).filter(d => Math.abs(d) < 8 && !clash(m.n + tr + d, m)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return near === undefined ? [] : [{ ...m, n: m.n + near }]; }) }) };
+    const clash = (n, m) => others.some(o => beside(o.n, n) && Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05); p = { ...p, patterns: p.patterns.map(q => q.track !== who ? q : { ...q, notes: q.notes.flatMap(own => { const m = { ...own, t: own.t + base(q.id) }; if (!g.bars.some(b => m.t < b * p.bar && m.t + m.l > (b - 1) * p.bar) || !clash(m.n + tr, m)) return [own]; if (part(who) !== 'bass') return []; const near = others.filter(o => Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05).flatMap(o => [mod(o.n - m.n - tr, 12), mod(o.n - m.n - tr, 12) - 12]).filter(d => Math.abs(d) < 8 && !clash(m.n + tr + d, m)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return near === undefined ? [] : [{ ...own, n: own.n + near }]; }) }) };
   } return p;
 }
 // measured, two tunes in every style: without it a swipe could jump by 3.7 dB
