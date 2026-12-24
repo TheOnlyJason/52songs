@@ -152,5 +152,8 @@ once equal. Points out of 100 (old, new): the wish fulfilled 78, 89; musical qua
 Fourth unseen set of 100 sentences about the program, judged by somebody else, against the shortest text that the page can send, with one more try after the tools had answered: 27 done by the page, all right. In all 74 right at the first
 try, 91 in the end, 7 half, 2 wrong. The aim of 95 is not reached. The causes were mended afterwards.
 
-Only the real Claude can show: how many rounds it takes, whether it uses "answer", whether a question that the page ends early really costs no further round, the seconds, and how the small model (`tier: 'quick'`, for wishes about
+Real answers of the everyday model, played from outside (`drafts/real/`): 15 wishes twice, 29 rounds and then 23, refusals 3 and then 0; judged blind the second was better 8 times, the first 5, equal 2, with the music no better than chance
+(`SECOND.md`). After the critics' findings eight weak ones a third time: better 7 of 8, 12 rounds before, 15 now (`THIRD.md`). One try each, by notes and levels, nobody has listened.
+
+Only the real Claude in the page can show: how many rounds it takes, whether it uses "answer", whether a question that the page ends early really costs no further round, the seconds, and how the small model (`tier: 'quick'`, for wishes about
 settings alone) does.

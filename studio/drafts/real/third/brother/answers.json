@@ -1,0 +1,22 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse words about your brother moving out",
+     "ops": [
+      {
+       "op": "words",
+       "bars": "9-16",
+       "track": "Melody",
+       "text": "Box-es by the front door, / taped and la-belled / Tak-ing Grand-ma's old lamp, / my grey coat / Once you hid be-hind me / from big loud dogs / Now you're tall-er than me, / go on"
+      }
+     ],
+     "answer": "The verse in bars 9-16 now has words on the tune as it was: \"Boxes by the front door, taped and labelled, taking Grandma's old lamp, my grey coat. Once you hid behind me from big loud dogs, now you're taller than me, go on.\" The lamp, the coat and the dogs are my guesses, so tell me the real things about him and I will swap them in; the flute still plays the tune, and the singing is yours.\nNext: Use our own memories | Make it rhyme more | Words for the chorus too"
+    }
+   }
+  ]
+ }
+]

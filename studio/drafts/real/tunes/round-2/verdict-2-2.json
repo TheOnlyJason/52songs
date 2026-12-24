@@ -1,0 +1,495 @@
+{
+ "tunes": {
+  "1A": {
+   "head": 6,
+   "sing": 8,
+   "fit": 8,
+   "moment": 6,
+   "mark": 6,
+   "why": "Dotted neighbour-note figure climbs steadily to Db5 in bar 6; pleasant, orderly, slightly expected."
+  },
+  "1B": {
+   "head": 6,
+   "sing": 5,
+   "fit": 6,
+   "moment": 6,
+   "mark": 5,
+   "why": "Same three-note arpeggio eight times off the kick; Gb5 in bar 6 barely surprises."
+  },
+  "1C": {
+   "head": 4,
+   "sing": 6,
+   "fit": 7,
+   "moment": 5,
+   "mark": 4,
+   "why": "Bar 5 jumps to F5 early; bars 6 to 8 wander between Db5 and Bb4."
+  },
+  "1D": {
+   "head": 8,
+   "sing": 7,
+   "fit": 8,
+   "moment": 7,
+   "mark": 7,
+   "why": "Quick Ab-F-Ab tag sticks; its answers rise Db, Eb, F5 in bar 6."
+  },
+  "1E": {
+   "head": 6,
+   "sing": 7,
+   "fit": 7,
+   "moment": 7,
+   "mark": 6,
+   "why": "Bb-C-Bb turn is neat; bar 6 climbs Db-Eb-F, but bar 3 sags."
+  },
+  "1F": {
+   "head": 4,
+   "sing": 6,
+   "fit": 6,
+   "moment": 4,
+   "mark": 3,
+   "why": "Four repeated eighths every bar, then a drop of a sixth to Db4; mechanical."
+  },
+  "1G": {
+   "head": 8,
+   "sing": 8,
+   "fit": 8,
+   "moment": 8,
+   "mark": 8,
+   "why": "Late Db-C-Bb sigh returns; bar 5 turns upward through Db-Eb to F5."
+  },
+  "1H": {
+   "head": 8,
+   "sing": 7,
+   "fit": 8,
+   "moment": 8,
+   "mark": 7,
+   "why": "Ab-Bb-Ab lick falls to F, then Db, then leaps to F5 in bar 6."
+  },
+  "2A": {
+   "head": 5,
+   "sing": 7,
+   "fit": 7,
+   "moment": 6,
+   "mark": 5,
+   "why": "Low, polite dotted figure; the long D5 in bar 6 is its only event."
+  },
+  "2B": {
+   "head": 5,
+   "sing": 4,
+   "fit": 6,
+   "moment": 5,
+   "mark": 4,
+   "why": "Arpeggios without rest from the pattern; G5 then F5, then down to G#4."
+  },
+  "2C": {
+   "head": 5,
+   "sing": 8,
+   "fit": 7,
+   "moment": 5,
+   "mark": 5,
+   "why": "A-F-A rocks nicely, but bars 3 and 4 lose it and nothing peaks."
+  },
+  "2D": {
+   "head": 5,
+   "sing": 7,
+   "fit": 7,
+   "moment": 7,
+   "mark": 6,
+   "why": "Clear turn figure; B-D-E climb in bar 6 lifts, long G#4 closes well."
+  },
+  "2E": {
+   "head": 7,
+   "sing": 8,
+   "fit": 8,
+   "moment": 7,
+   "mark": 7,
+   "why": "Two pickups to C5, answer lands on the one; E5 in bar 7 pays off."
+  },
+  "2F": {
+   "head": 5,
+   "sing": 7,
+   "fit": 6,
+   "moment": 6,
+   "mark": 5,
+   "why": "One-note groove with a good syncopation; only bar 7's climb to F5 is melody."
+  },
+  "2G": {
+   "head": 7,
+   "sing": 5,
+   "fit": 8,
+   "moment": 8,
+   "mark": 7,
+   "why": "Sixth leap F-D becomes an octave to F5; bold, but low-high jumps tire."
+  },
+  "2H": {
+   "head": 9,
+   "sing": 8,
+   "fit": 8,
+   "moment": 8,
+   "mark": 8,
+   "why": "C-B-A call gets a changing answer; bar 7 turns it upward to F5."
+  },
+  "3A": {
+   "head": 8,
+   "sing": 8,
+   "fit": 8,
+   "moment": 8,
+   "mark": 8,
+   "why": "G-G-C-Bb call off the beat; bar 7 lifts it to F5, bar 8 unwinds."
+  },
+  "3B": {
+   "head": 8,
+   "sing": 6,
+   "fit": 8,
+   "moment": 8,
+   "mark": 7,
+   "why": "Sixth leap G-Eb grows to an octave; repeated Eb-Eb-C answer lands with kick."
+  },
+  "3C": {
+   "head": 6,
+   "sing": 7,
+   "fit": 7,
+   "moment": 7,
+   "mark": 6,
+   "why": "Bb-C-Bb-G is singable; Eb-C-F in bar 7 lifts, bars 2 and 4 stay plain."
+  },
+  "3D": {
+   "head": 4,
+   "sing": 6,
+   "fit": 6,
+   "moment": 4,
+   "mark": 4,
+   "why": "Bars 1, 2, 5 and 6 nearly alike; bar 3 breaks off without purpose."
+  },
+  "3E": {
+   "head": 4,
+   "sing": 7,
+   "fit": 6,
+   "moment": 5,
+   "mark": 4,
+   "why": "Chanted single notes under low endings on C4; only bar 7 climbs."
+  },
+  "3F": {
+   "head": 5,
+   "sing": 7,
+   "fit": 7,
+   "moment": 6,
+   "mark": 5,
+   "why": "Dotted Bb-C-G has swing; long Eb5 in bar 6 helps, the ending fades."
+  },
+  "3G": {
+   "head": 7,
+   "sing": 7,
+   "fit": 8,
+   "moment": 6,
+   "mark": 6,
+   "why": "C-C, gap, new answer note; good question game, but bar 7's drop deflates it."
+  },
+  "3H": {
+   "head": 4,
+   "sing": 5,
+   "fit": 6,
+   "moment": 6,
+   "mark": 4,
+   "why": "Low start around C4, then Eb4 to B4 in bar 4 is awkward."
+  },
+  "4A": {
+   "head": 5,
+   "sing": 5,
+   "fit": 6,
+   "moment": 5,
+   "mark": 4,
+   "why": "Four-against-three chatter on one note; G5 in bar 7 falls sharply to A4."
+  },
+  "4B": {
+   "head": 7,
+   "sing": 7,
+   "fit": 7,
+   "moment": 7,
+   "mark": 6,
+   "why": "Plain F-Bb rocking fourth widens to G-E in bar 5; sweet, a little bare."
+  },
+  "4C": {
+   "head": 8,
+   "sing": 8,
+   "fit": 9,
+   "moment": 9,
+   "mark": 8,
+   "why": "D-Bb-C-D lilts like a waltz; bar 5 raises it, F5 in bar 6 crowns."
+  },
+  "4D": {
+   "head": 3,
+   "sing": 6,
+   "fit": 5,
+   "moment": 4,
+   "mark": 3,
+   "why": "Pushed off every downbeat, it limps; octave drop F5-F4 in bar 8 feels arbitrary."
+  },
+  "4E": {
+   "head": 6,
+   "sing": 5,
+   "fit": 7,
+   "moment": 6,
+   "mark": 5,
+   "why": "Wide Bb-C-F openings charm, but G5 arrives in bar 3 and spends the peak."
+  },
+  "4F": {
+   "head": 5,
+   "sing": 5,
+   "fit": 6,
+   "moment": 4,
+   "mark": 4,
+   "why": "Triplet runs crowd the words; starts on F5 and never gets higher."
+  },
+  "5A": {
+   "head": 6,
+   "sing": 7,
+   "fit": 7,
+   "moment": 7,
+   "mark": 6,
+   "why": "Gentle F#-A#-F# question; bar 7's C#-D#-E run arrives late but well."
+  },
+  "5B": {
+   "head": 4,
+   "sing": 6,
+   "fit": 6,
+   "moment": 5,
+   "mark": 4,
+   "why": "Repeated-note dotted bars; the odd jumps to D#5 and B4 lead nowhere."
+  },
+  "5C": {
+   "head": 5,
+   "sing": 7,
+   "fit": 7,
+   "moment": 6,
+   "mark": 5,
+   "why": "Neat dotted neighbour figure, long D#5 in bar 6; correct and soon forgotten."
+  },
+  "5D": {
+   "head": 7,
+   "sing": 7,
+   "fit": 8,
+   "moment": 8,
+   "mark": 7,
+   "why": "Snappy A#-B-A# turn bounces; bars 6 and 7 climb C#-D#-E to a held top."
+  },
+  "5E": {
+   "head": 8,
+   "sing": 6,
+   "fit": 8,
+   "moment": 8,
+   "mark": 7,
+   "why": "D#-D#-B leap on the kick, octave in bar 5; the C#-C#-A# answer sticks."
+  },
+  "5F": {
+   "head": 5,
+   "sing": 7,
+   "fit": 6,
+   "moment": 6,
+   "mark": 5,
+   "why": "Lick sits low, bar 2 breaks it; long B4 and D#5 stand alone."
+  },
+  "5G": {
+   "head": 5,
+   "sing": 7,
+   "fit": 6,
+   "moment": 5,
+   "mark": 4,
+   "why": "Same late three-note cell each bar; D#5 in bar 6 passes too quickly."
+  },
+  "5H": {
+   "head": 8,
+   "sing": 7,
+   "fit": 8,
+   "moment": 7,
+   "mark": 8,
+   "why": "D#-C#-A# sigh with sliding answers onto G; E5 in bar 7, then chromatic descent."
+  },
+  "6A": {
+   "head": 8,
+   "sing": 6,
+   "fit": 8,
+   "moment": 9,
+   "mark": 7,
+   "why": "Fifth, sixth, then octave from the same Gb4; beautiful growth, sparse answers."
+  },
+  "6B": {
+   "head": 5,
+   "sing": 8,
+   "fit": 7,
+   "moment": 6,
+   "mark": 5,
+   "why": "Repeated notes rock kindly; Gb5 in bar 7 is the first real melody."
+  },
+  "6C": {
+   "head": 5,
+   "sing": 5,
+   "fit": 6,
+   "moment": 4,
+   "mark": 4,
+   "why": "Starts at its top Gb5, then sinks; quick Db-Db-Bb-Gb tails are fussy."
+  },
+  "6D": {
+   "head": 4,
+   "sing": 6,
+   "fit": 6,
+   "moment": 5,
+   "mark": 4,
+   "why": "Bars 2, 4 and 6 end alike; Gb5 in bar 8 drops a bare octave."
+  },
+  "6E": {
+   "head": 8,
+   "sing": 9,
+   "fit": 9,
+   "moment": 8,
+   "mark": 8,
+   "why": "Steps rise Gb-Ab-Bb-C, again higher to Eb5, then settle home; a true lullaby."
+  },
+  "6F": {
+   "head": 6,
+   "sing": 6,
+   "fit": 6,
+   "moment": 5,
+   "mark": 5,
+   "why": "Falling Ab-Gb-Eb answer sticks, but Gb5 comes early in bar 3 and bar 7 flattens."
+  },
+  "7A": {
+   "head": 7,
+   "sing": 6,
+   "fit": 6,
+   "moment": 7,
+   "mark": 6,
+   "why": "Quick Ab-F-Ab tag drives up to F5; bar 7's Db5-F4 drop trips."
+  },
+  "7B": {
+   "head": 7,
+   "sing": 7,
+   "fit": 8,
+   "moment": 8,
+   "mark": 7,
+   "why": "Ab-G-Ab lick falls to F, Db, then leaps to F5; tidy descent afterwards."
+  },
+  "7C": {
+   "head": 9,
+   "sing": 7,
+   "fit": 9,
+   "moment": 8,
+   "mark": 8,
+   "why": "F-F-C hits the kick, Db-Db-Ab answers; octave F5 in bar 5 lifts everything."
+  },
+  "7D": {
+   "head": 4,
+   "sing": 6,
+   "fit": 6,
+   "moment": 7,
+   "mark": 5,
+   "why": "Bars 1 to 3 drift around Ab4; only Db-Eb-F in bar 6 has shape."
+  },
+  "7E": {
+   "head": 4,
+   "sing": 7,
+   "fit": 6,
+   "moment": 5,
+   "mark": 4,
+   "why": "Ab4 hammered through most of six bars; the bar 7 climb cannot rescue it."
+  },
+  "7F": {
+   "head": 5,
+   "sing": 7,
+   "fit": 7,
+   "moment": 6,
+   "mark": 5,
+   "why": "Dark low F-Eb-F start, step by step to Db5; solid but colourless."
+  },
+  "7G": {
+   "head": 7,
+   "sing": 8,
+   "fit": 7,
+   "moment": 9,
+   "mark": 7,
+   "why": "One phrase climbs by steps to F5 in bar 6, then falls G-E-C."
+  },
+  "7H": {
+   "head": 6,
+   "sing": 7,
+   "fit": 7,
+   "moment": 6,
+   "mark": 6,
+   "why": "Ab-Ab, silence, changing low note; cool space, though only bar 6 surprises."
+  },
+  "8A": {
+   "head": 7,
+   "sing": 9,
+   "fit": 8,
+   "moment": 7,
+   "mark": 7,
+   "why": "Stamped G-G-G with a kick to C5; crowd-proof, bar 7 climbs to E5."
+  },
+  "8B": {
+   "head": 5,
+   "sing": 5,
+   "fit": 6,
+   "moment": 6,
+   "mark": 4,
+   "why": "Arpeggios dodge every beat, wrong for stomping; G5 in bar 6 is high."
+  },
+  "8C": {
+   "head": 5,
+   "sing": 7,
+   "fit": 6,
+   "moment": 6,
+   "mark": 5,
+   "why": "E-G-E lick changes shape in bar 2; sixth to E5 lifts, ending goes flat."
+  },
+  "8D": {
+   "head": 4,
+   "sing": 6,
+   "fit": 6,
+   "moment": 6,
+   "mark": 4,
+   "why": "Too low for an anthem, C4 and D4; long D5 comes from nowhere."
+  },
+  "8E": {
+   "head": 8,
+   "sing": 6,
+   "fit": 8,
+   "moment": 9,
+   "mark": 8,
+   "why": "G-E sixth, then octave G5 in bar 5; D-D-B answer invites a crowd."
+  },
+  "8F": {
+   "head": 5,
+   "sing": 7,
+   "fit": 5,
+   "moment": 6,
+   "mark": 4,
+   "why": "Turn figure stumbles in bar 3 with E-F#-D; long D5 is ordinary."
+  },
+  "8G": {
+   "head": 8,
+   "sing": 9,
+   "fit": 8,
+   "moment": 6,
+   "mark": 7,
+   "why": "B-A-G, then one held G; childlike and sticky, D5 its single lift."
+  },
+  "8H": {
+   "head": 6,
+   "sing": 8,
+   "fit": 8,
+   "moment": 6,
+   "mark": 6,
+   "why": "Speaks naturally, C-C-D-E blooms in bar 5; the last bars sink to D4."
+  }
+ },
+ "keep": {
+  "1": "1G",
+  "2": "2H",
+  "3": "3A",
+  "4": "4C",
+  "5": "5H",
+  "6": "6E",
+  "7": "7C",
+  "8": "8E"
+ },
+ "general": "The best tunes have a short call of three or four notes and an answer that changes, so the ear has something to hold and something to wait for. They repeat the call long enough to be learned, then alter it once, usually in bar 5, 6 or 7, by a wider leap or an upward turn, and that one note is the moment. They also leave silence, so the singer breathes and the kick is heard. The weak ones fill every bar with the same rhythm, either hammering one note or running an arpeggio, and their top note is only one more step in the pattern. Others spend the highest note too early, or drop a long high note in without preparing it. Several share the same dotted neighbour-note plan with a long note in bars 4 and 6: correct, but interchangeable from song to song."
+}

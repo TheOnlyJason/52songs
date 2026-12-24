@@ -68,7 +68,7 @@ export function meant(p, words) {
   const f = read(p), s = ` ${String(words).toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `, KIND = { 'pre chorus': 'pre', prechorus: 'pre', intro: 'intro', beginning: 'intro', outro: 'outro', ending: 'outro', verse: 'verse', chorus: 'hook', hook: 'hook', refrain: 'hook', drop: 'hook', bridge: 'bridge', breakdown: 'break', break: 'break' }, NTH = { first: 0, '1st': 0, second: 1, '2nd': 1, third: 2, '3rd': 2, last: -1, final: -1 }, out = new Set();
   let left = s; for (const [w, kind] of Object.entries(KIND)) {
     const re = new RegExp(` (?:(first|second|third|last|final|1st|2nd|3rd) )?${w}(?:e?s)?(?: (\\d))?(?= )`, 'g'), all = f.sections.filter(x => x.kind === kind); if (!all.length) continue;
-    left = left.replace(re, (m, nth, k, at) => { const one = nth ? all.at(NTH[nth]) : k ? all[+k - 1] : null, list = one ? [one] : nth || k ? [] : all; for (const x of list) { if (/ (before|into|to|towards|leading to)( the)?$/.test(left.slice(0, at)) && x.i) out.add(x.i - 1); out.add(x.i); } return ' '.repeat(m.length); });
+    left = left.replace(re, (m, nth, k, at) => { const one = nth ? all.at(NTH[nth]) : k ? all[+k - 1] : null, list = one ? [one] : (nth || k) && all.length > 1 ? [] : all; for (const x of list) { if (/ (before|into|to|towards|leading to)( the)?$/.test(left.slice(0, at)) && x.i) out.add(x.i - 1); out.add(x.i); } return ' '.repeat(m.length); });
   }
   for (const m of s.matchAll(/ bars? (\d+)(?: (?:to |until |and )?(\d+))?(?= )/g)) for (const x of f.sections) if (x.bars[0] <= +(m[2] || m[1]) && x.bars[1] >= +m[1]) out.add(x.i);
   return [...out].sort((a, b) => a - b);

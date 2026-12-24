@@ -1,0 +1,79 @@
+before                     n  48  head 5.8  sing 6.3  fit 6.4  moment 5.7  mark 5.0
+page                       n 160  head 5.9  sing 6.6  fit 6.8  moment 6.4  mark 5.6
+claude                     n  32  head 7.3  sing 7.8  fit 8.0  moment 7.6  mark 7.3
+
+page The big leap          n  28  head 7.7  sing 6.5  fit 8.0  moment 8.1  mark 7.3
+page One high note         n  12  head 7.1  sing 7.5  fit 7.3  moment 7.8  mark 6.9
+page The answer goes up    n  12  head 7.8  sing 7.4  fit 7.5  moment 7.3  mark 6.9
+page Low, then high        n  16  head 5.9  sing 6.9  fit 6.8  moment 6.2  mark 5.7
+page Call and answer       n   8  head 6.1  sing 5.6  fit 6.8  moment 5.5  mark 5.5
+page Back to the start     n   4  head 5.3  sing 6.5  fit 6.5  moment 7.3  mark 5.5
+page Down, then up         n  24  head 5.0  sing 7.0  fit 6.5  moment 6.3  mark 5.0
+page One note, one twist   n   8  head 5.6  sing 6.4  fit 6.4  moment 6.0  mark 5.0
+page Step by step          n  32  head 4.5  sing 6.7  fit 6.1  moment 5.6  mark 4.3
+page Quick words, long note n   8  head 5.5  sing 4.9  fit 6.3  moment 3.5  mark 4.1
+page Off the beat          n   8  head 4.1  sing 5.9  fit 5.0  moment 4.9  mark 3.8
+
+reader 1: claude 7.0, page 5.6, before 5.7
+reader 2: claude 7.5, page 5.6, before 4.7
+reader 3: claude 7.3, page 5.5, before 5.0
+reader 4: claude 7.5, page 5.5, before 4.7
+
+house    One high note 7.75, The big leap 7.25, [CLAUDE Call Me Back] 7.00, Down, then up 5.75, Off the beat 5.25, One note, one twist 5.25, Low, then high 4.50, Step by step 3.75
+         kept: The big leap / One high note / One high note / One high note
+week12   The big leap 7.50, [CLAUDE Lantern in the window] 7.50, One note, one twist 5.75, Call and answer 5.50, Quick words, long note 3.75, Off the beat 3.50
+         kept: The big leap / CLAUDE / The big leap / CLAUDE
+year49   [CLAUDE Leave the Light On] 8.00, The big leap 6.00, Call and answer 5.50, Quick words, long note 4.50, One note, one twist 4.25, Off the beat 4.00
+         kept: CLAUDE / CLAUDE / CLAUDE / CLAUDE
+amapiano The answer goes up 7.50, [CLAUDE Late Light Coming Home] 7.50, Low, then high 6.50, Down, then up 5.50, Off the beat 5.25, Step by step 2 4.75, Step by step 4.25, One note, one twist 3.25
+         kept: The answer goes up / CLAUDE / CLAUDE / The answer goes up
+year9    The big leap 7.75, [CLAUDE Lean then let go] 6.75, One high note 6.50, One note, one twist 5.50, Back to the start 5.50, Step by step 5.25, Down, then up 4.75, Off the beat 3.75
+         kept: The big leap / CLAUDE / The big leap / The big leap
+boombap  [CLAUDE Knock Twice Then Climb] 7.50, The big leap 7.25, One high note 6.50, Off the beat 6.50, Down, then up 5.00, Low, then high 5.00, One note, one twist 4.00, Step by step 3.75
+         kept: Off the beat / CLAUDE / The big leap / CLAUDE
+trap     The big leap 8.00, Low, then high 6.75, [CLAUDE Porch Light Left On] 6.75, The answer goes up 6.75, Off the beat 6.25, Down, then up 4.50, One note, one twist 4.25, Step by step 4.00
+         kept: The big leap / The big leap / The big leap / The big leap
+year33   [CLAUDE Come Back Around] 7.50, The big leap 7.25, The answer goes up 6.50, One note, one twist 6.00, Step by step 2 5.00, Off the beat 4.75, Down, then up 4.75, Step by step 3.75
+         kept: CLAUDE / The big leap / CLAUDE / CLAUDE
+
+8.0 year49: Leave the Light On (claude) 8 8 8 8
+8.0 trap: The big leap (page) 8 8 8 8
+7.8 house: One high note (page) 7 8 8 8
+7.8 year9: The big leap (page) 8 7 8 8
+7.5 week12: The big leap (page) 8 7 8 7
+7.5 week12: Lantern in the window (claude) 7 8 7 8
+7.5 amapiano: The answer goes up (page) 8 7 7 8
+7.5 amapiano: Late Light Coming Home (claude) 7 8 8 7
+
+amapiano reader 1: 7 Db-C-Bb slips between kicks; bar 5 runs to F5, but bar 8 closes awkwardly.
+amapiano reader 2: 8 Late Db-C-Bb sigh returns; bar 5 turns upward through Db-Eb to F5.
+amapiano reader 3: 8 Db-C-Bb slips behind the kick; bar 5 pushes through Eb to F5.
+amapiano reader 4: 7 Syncopated Db-C-Bb sigh over steady kick; bar 5 pickup climbs well to F5.
+boombap reader 1: 7 G-G-C question grows to F5 in bar 7, then D-C-B-G falls well.
+boombap reader 2: 8 G-G-C-Bb call off the beat; bar 7 lifts it to F5, bar 8 unwinds.
+boombap reader 3: 7 G-G-C-Bb grows into C-C-F-Eb, then slides home through B natural.
+boombap reader 4: 8 G-G-C-Bb grows to C-C-F5-Eb in bar 7, then falls D-C-B-G.
+house reader 1: 7 Starts after the kick, 4.5 tips into the downbeat; E5 in bar 7 crowns it.
+house reader 2: 7 Two pickups to C5, answer lands on the one; E5 in bar 7 pays off.
+house reader 3: 7 A-A-C call answered by a landing on one; E5 in bar 7 lifts.
+house reader 4: 7 A-A-C with pickup over the barline grooves; E5 in bar 7, then sharp G#4.
+trap reader 1: 7 Same arch one step higher each time to F5 in bar 6; C4 ending low.
+trap reader 2: 7 One phrase climbs by steps to F5 in bar 6, then falls G-E-C.
+trap reader 3: 6 Smooth climb to F5 in bar 6, but the one-bar figure is ordinary.
+trap reader 4: 7 Each phrase starts higher until F5 in bar 6; dark G-E-C fall closes.
+week12 reader 1: 7 Rocking steps to Eb5 in bar 5 and home; C5 then Cb5 needs care.
+week12 reader 2: 8 Steps rise Gb-Ab-Bb-C, again higher to Eb5, then settle home; a true lullaby.
+week12 reader 3: 7 Stepwise rocking, warm C5 on Ab7, gentle crest on Eb5 in bar 5.
+week12 reader 4: 8 Stepwise rocking rise, glowing C5 in bar 2, Eb5 crest, then home to Gb.
+year33 reader 1: 8 C-C-B-G falls, A-B-D answers; bar 5 turns the fall upward to E5.
+year33 reader 2: 6 Speaks naturally, C-C-D-E blooms in bar 5; the last bars sink to D4.
+year33 reader 3: 8 C-C-B-G asks, A-B-D answers; bar 5 turns up to E5, then walks home.
+year33 reader 4: 8 C-C-B-G asks, A-B-D answers; bar 5 turns upward to E5, then walks home.
+year49 reader 1: 8 D-Bb-C-D turn moves by sequence to F5 in bar 6, then walks home.
+year49 reader 2: 8 D-Bb-C-D lilts like a waltz; bar 5 raises it, F5 in bar 6 crowns.
+year49 reader 3: 8 D-Bb, C-D-C lilts; bars 5 and 6 carry it stepwise to F5.
+year49 reader 4: 8 D-Bb-C-D rocks like a folk song; bar 5 lifts it to F5, then home.
+year9 reader 1: 5 Soulful falls from D#5, but C natural, G and F natural are hard to pitch.
+year9 reader 2: 8 D#-C#-A# sigh with sliding answers onto G; E5 in bar 7, then chromatic descent.
+year9 reader 3: 7 Sighing D#-C#-A# returns a step higher on E5; C natural in bar 6 rubs.
+year9 reader 4: 7 Stylish D#-C#-A# fall landing on G natural; bar 8 slides down; altered notes need care.

@@ -10,6 +10,10 @@
 | 4 | The lowest tool (Clip) was cut off as soon as the line "Next" came, also at 1440x900; at 1200x800 the strip jumped from one column to two after the first style | the buttons give way down to 44 px before a second column is needed | `4-strip` |
 | 5 | Words that are wrong or said twice: "in the bar above" for a bar at the lower edge, "My song My Pop song", the name of a change as its own explanation, a way to begin without a sign | repaired | `5-words` |
 
-Beside a digital audio workstation of the usual kind, which opens on an empty pattern and leaves the first sound to the person: here a beat plays after one press and the next step is named. What such a program does better: it uses a large screen. At 1920x1080 our writing stays as small as on a laptop.
+Beside a digital audio workstation of the usual kind, which opens on an empty pattern and leaves the first sound to the person: here a beat plays after one press and the next step is named. What such a program did better, it used a large screen: see below.
 
-Seen, not changed: "Click steps to change the beat" lies on some of the steps it speaks of for six seconds; the finished sound shows "Same loudness for both" in orange while "Keep it" waits in green, above a table with LUFS and dB (Mix Doctor); the panel of Claude is empty in its upper half before the first question.
+Seen, not changed: "Click steps to change the beat" lies on some of the steps it speaks of for six seconds; the finished sound comes with a table with LUFS and dB (Mix Doctor); the panel of Claude is empty in its upper half before the first question.
+
+## Large screens
+
+At 2560x1440 everything was as small as on a laptop, with most of the window empty. Now the page grows with the window: 1.145 at 1920x1080, 1.525 at 2560x1440, 1.6 at the most, 1 up to about 1680x900, without a jump between. `large-before/`, `large-after/`: the song and a question to Claude, a note moved, the rack, the start. What it costs: at 1920x1080 the Channel Rack shows seven rows of drums and the beginning of the next instead of nine rows, the rest is scrolled to. Under Help, "Smaller, as on a laptop".

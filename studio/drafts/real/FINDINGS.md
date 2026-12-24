@@ -46,11 +46,7 @@ Note on evidence: report.txt has no levels for festival, offnote and bridge (the
 - harm: Both new instruments sit off-centre: chords left -11.6 / right -15.6 dB, lead left -15.8 / right -12.3 dB.
 - harm: Bar 63 count 4, the last climax: G4 in the new chords against Ab4 in the new lead and Ab5 in the melody, a semitone for a full count. The choir in that bar leaves the G out (C4+E4).
 - better: Same idea, finished. Build: a real riser over bars 27-28 and 47-48, with the clap roll moved a count earlier so that it peaks right before the stop. Drop: lift the 808 by 2 dB together with the kick. Let the chords and choir step back at the actual kick (duck by "Drums: Kick", 6-8 dB) instead of on every beat. Put the new lead in the centre, 3 dB below the melody. In bar 63 count 3 use C-E without G. Give Hook 3 something the others lack, about 1.5 dB more or the four-on-the-floor kick. Answer: "All three hooks are bigger now: wide synth chords hit together with the kick, and a second synth doubles your melody an octave lower. Before Hook 2 and Hook 3 everything stops for one count, so they hit out of silence. This song has no riser sound yet; shall I add one?"
-- cause: Tool, for the riser: Transitions lists the rows "Riser, Reverse cymbal, Crash, Falling noise", but this song has sounds only for the last three. In model.js, commonVoice falls back silently to sound 0: "Math.max(voices.findIndex(v => v.row === row), 0)", and sound 0 is the falling noise. The tool then reported "Transitions, bars 1, 27, 33, 53, 57: 5 new", so the model could not know.
-
-Tool, for the panning: sounds/try.js gives a new instrument "pan: sideOf(p) > 0 ? -0.25 : 0.25" and tells nobody.
-
-Help, for the pump: time_effect says only "changes the sound that is played there, no notes", not that the pump ducks on every beat whatever the kick does.
+- cause: Help, for the pump: time_effect says only "changes the sound that is played there, no notes", not that the pump ducks on every beat whatever the kick does.
 
 Instructions, for the balance: "do not look or measure afterwards only to make sure. What the tool reports as done is done" kept the model from noticing that the new lead covers the melody and that the 808 fell behind.
 
@@ -63,9 +59,6 @@ The answering Claude:
 - unclear: Transitions are listed only as "9,29,37,47,49" with four row names, and bars outside the hooks are not shown. Without a look I could not tell what already led into Hook 2 or how long a "Riser" lasts.
 - unclear: The change result "Festival chords, bars 1–8, 29–36, 49–64: 369 new" does not say what is counted. It also gave no hint about loudness or clipping after two new layers and +2 dB drums, and the instructions discourage measuring to check.
 - unclear: The last answer command (a-festival-4.json, text only, no calls) returned "Failed: page.screenshot: Timeout 5000ms exceeded." so I never saw the finished screen. I ran that same answer command once more (not begin) and got "Failed: festival waits for no answer". I take the answer as received and the case as ended, but the tool did not confirm it.
-- refused: Nothing found. Try a kind: 808, bass, kick, snare, clap, hat, keys, piano, pad, strings, pluck, bell, lead.
-- refused: Failed: page.screenshot: Timeout 5000ms exceeded.
-- refused: Failed: festival waits for no answer
 
 ## dislike: "I don't like this section, make it different" (built:pop, prepared)
 
@@ -86,11 +79,8 @@ What holds it back: both takes keep the tune and the chords, so Melody bars 33-4
 Wording: "with the tune and chords kept so it no longer just repeats Verse 1 in feel" has the logic backwards, because the tune and chords are what still repeats. The same choice is called "takes" and "Version 1" in the answer but "Idea 1" in the bar below.
 
 The answering Claude:
-- unclear: 'make two versions ... use "change" twice at once' but the tool's 'answer' says 'Give it with the last tool you use: when that works, you are finished'. I put the answer only on the second call, which worked, but nothing says whether 'last' covers two calls in one turn.
 - unclear: The request mixes two cases of the rule: '"I don't like this" without a direction: ... change that boldly' and 'When there are two good directions (... "I don't like this section"), make two versions'. 'make it different' could be read either way.
-- unclear: The closing summary does not say which lines belong to which version: it lists '1: Verse 2 half-time and open' and '2: Verse 2 with a driving dance pulse' and then one block, 'Drums, bars 33–40: 10 new, 91 gone ... Guitar: silent in bars 33–40'. Guitar is silent only in version 1; I wrote new guitar notes in version 2.
 - unclear: 'Bass ... steps back 16 dB for Drums' does not say whether it ducks for every drum hit (hats too) or only the kick. It affects how to write a driving bass line.
-- unclear: The write operation is described as 'write {track, notes, also?, add?}' with no 'bars', so that the bars are named inside 'notes' has to be inferred from 'these bars of one instrument get exactly these notes'.
 
 ## empty: "can you see why the second verse isn't working? it feels empty" (built:rnb)
 
@@ -114,7 +104,6 @@ Plainness: 116 words in three sentences of 49, 32 and 35 words, with 12 numbers 
 
 The answering Claude:
 - unclear: The section table rates "Verse 2: ... 8" and "Verse 1: ... 7" on "how full it is (0-10)", which seems to contradict "it feels empty". It does not say what the number counts. The likely cause (the drop after Chorus 1, rated 9) had to be worked out from the notes.
-- unclear: The page sent notes for Chorus 1, Verse 2 and Chorus 2 but not Verse 1, the natural comparison for a question about Verse 2. One look was needed.
 - unclear: "STANDS OUT" mentions only "Chorus 1: Second tune plays in only 4 of 8 bars" and nothing about Verse 2.
 - unclear: "Give the causes that matter ... three at most, each with its evidence: bars, instruments, notes" is hard to fit into "One to four short sentences" with "No headings, lists". My sentences came out long.
 
@@ -127,7 +116,6 @@ Why not higher: the same wrong note still plays in the intro. Bar 2, count 1.5 h
 - harm: Intro and choruses now disagree: bar 2 still sings C5-F5, the choruses C5-E5.
 - harm: The choruses were moved to a copy called "Melody (2)", while the faulty loop "Melody" stays behind for the intro alone. A later change to the hook will no longer reach the intro. Neither is mentioned.
 - better: Correct the loop itself, so that bars 2, 26, 42 and 62 are all right, and say it more simply: "One long note of the tune was half a step too high, in the second bar of each chorus, and in the intro too, which borrows the same tune. The last chorus had it right the second time around, so I set the others to match." Then "Play before, then after" from bar 26, as it does now.
-- cause: Tool: the repair split the loop silently and reported only "Melody, bars 26, 42, 62: 3 notes changed", with no word that the same loop also plays in bars 1-2 and still has the old note.
 
 What the page showed: only the choruses, followed by "Not shown here, "look" gives them: ... other bars than 25-32,41-48,61-76". Together with the instructions "when the notes you need are below, do not look again" and "Change what the wish is about and nothing else", the model had no reason to check the intro. The overview does show the Melody in bars 1-2 over a C chord.
 
@@ -136,13 +124,10 @@ A wasted round: the first attempt was refused with ""write" takes no "bars": it 
 Wording: the answer calls F the wrong note and then says bar 62 lands "on F", which needs knowledge of the key change to follow.
 
 The answering Claude:
-- unclear: The first refusal was my mistake: I added a "bars" field to "write", which the instructions do not list. The reply is misleading, though. "it always counts for the whole song. For some bars only, use level, mute, clear, fade or time_effect, or put those bars on an instrument of their own" reads as if notes cannot be written into single bars. That contradicts "write {track, notes, also?, add?}: these bars of one instrument get exactly these notes". It should say that the bars go at the start of each line in notes. It also lists "tracks" as accepted, which the write signature does not show.
 - unclear: The general sentence "\"bars\" is \"35-38\", \"12,16\", a section (\"Chorus 1\")..." sits just above the op list, which invites adding "bars" to write.
 - unclear: "something sounds off in the chorus": the notes show no obvious wrong note. The one rub I found (F5 held over a C chord, bars 26 and 42, and Gb5 over Db in 62) is the same in all the choruses, so it could be intended. Bar 70 already has F5 where bar 62 has Gb5. I did not use "listen", and my answer called the cause "likeliest".
 - unclear: The only computed hint, "Chorus 1: Second tune plays in only 4 of 8 bars", did not look like something that would sound off, and I left it alone.
 - unclear: After the refusal, the result did not say whether the text I had put in "answer" was discarded. I sent it again.
-- refused: 1. write: "write" takes no "bars": it always counts for the whole song. For some bars only, use level, mute, clear, fade or time_effect, or put those bars on an instrument of their own. It takes track, notes, also, add, tracks
-- refused: 2. write: "write" takes no "bars": it always counts for the whole song. For some bars only, use level, mute, clear, fade or time_effect, or put those bars on an instrument of their own. It takes track, notes, also, add, tracks
 
 ## buried: "I can't really hear the melody in the hook, can you see why?" (built:rnb, prepared)
 
@@ -163,7 +148,6 @@ Plainness: three dB figures and 'fader' in a first sentence of 45 words, plus 'u
 - cause: The instruction "'Why' and 'what is wrong' are questions: answer first, change nothing unless they also ask for it" leaves the tune buried although the cause is certain and one click could undo a fix. 'A little louder' comes from the tool: "listen" reports "Second tune: -15.6 dB against all instruments together" as an average over all bars, silence included. The dB figures were passed on as they came; the instructions say "They judge by ear and are not programmers" but do not say to leave out dB. The split buttons are the model's judgement: its own answer says all three moves are needed. (report.txt is broken for this case.)
 
 The answering Claude:
-- unclear: listen takes 'up to 24 seconds', but the hook is 8 bars at 'a bar lasts 3.4 s' (about 27 s), so a whole chorus cannot be measured. I measured bars 15–21.
 - unclear: 'The last steps, newest first: 1. levels; 2. levels; 3. levels' does not say which instruments, how far, or whether the person or Claude made them, so I could not say whether the Melody fader at -9.1 dB was deliberate.
 - unclear: The listen result gives two differently based figures for the Melody, '-17.9 dB against all instruments together' and '-12.8 dB against all others between 300 Hz and 5 kHz', with no word on what a good value is for a lead.
 - unclear: The instructions say 'press' tools include 'fix mix' and '"fix voice" for a recorded voice that sounds off or buried'. For a buried line of notes they say 'needs level or eq', which was clear.
@@ -182,10 +166,8 @@ So 'sadder' points at bars 9-16, and a wrong guess could have been taken back wi
 - Clap, shaker and banjo out of bars 13-16.
 
 Answer: "Your song has one verse, so I made that one sadder, bars 9 to 16: minor chords, and the claps and the banjo are gone. The bridge is already mostly minor." Next: Do the same in the bridge | Even sadder | Slower too.
-- cause: Partly the page: its search for the place finds no section for 'second verse' in a song with one verse. The model was therefore sent the notes of the selected block, Chorus 1 ("Drums (here only bars 1-8)"), and not one note of the verse. For 'the verse' the same search finds bars 9-16. Partly the model's judgement: the instruction is "A wish: do it, without asking first", and the only exceptions are "a wish to delete the whole song, or one whose parts contradict each other". A line such as 'if only one such section exists, take it and say so' would settle this.
 
 The answering Claude:
-- unclear: "make the second verse sadder": the song has only one section called "Verse" (bars 9-16), so there is no second verse. I asked which place was meant and changed nothing.
 - unclear: The instructions cover "cannot tell which place is meant" only under "Something is off", and list "One exception from doing it at once" as deleting the song or contradictory parts. A wish that names a place that does not exist is not clearly covered.
 - unclear: "SELECTED: one block: Melody, bars 1–8 in Chorus 1" did not help, since it is neither a verse nor what the wish names.
 
@@ -193,11 +175,7 @@ The answering Claude:
 
 The answering Claude:
 - unclear: The command never said the case was finished. The change (answer 3) was reported under "Done:" and carried my "answer", for which the instructions say "when that works, you are finished". The output showed only "change GAVE BACK" with "Check these, unless you meant them:", so it was not clear whether the question was still open. I sent answer 4 (no calls, the same text), which gave "Failed: page.screenshot: Timeout 5000ms exceeded." Running the same answer once more gave "Failed: counter waits for no answer". I did not run begin again, so what the person finally saw is unverified.
-- unclear: The warnings "Violin, bar 66, count 4: Eb5 is not in F major" (and bar 74) are misleading. Those bars are in Chorus 3, whose chords are "B | Db | Ebm | Bbm | ...", a half step up, so Eb belongs there. The header "F major" does not mention the key change.
-- unclear: find_sounds for "warm lead for a counter melody: strings, french horn, saxophone or flute" returned only synth leads and no strings, horn, sax or flute. Nearly every one was described as "Warm: much of it between 100 and 500 Hz", including "Whistle lead", which is also "Dark". A second search for "strings" was needed to find "real-violin".
 - unclear: "add a counter melody ... that answers the tune": Second tune ("backing") already plays short answers in Chorus 3, and Glockenspiel does too. The page does not say whether to add to them or replace them. I added a Violin and removed Second tune's short echo notes in bars 62 to 74.
-- refused: Failed: page.screenshot: Timeout 5000ms exceeded.
-- refused: Failed: counter waits for no answer
 
 ## taxi: "make it darker and slower, like 3am in a taxi" (built:house)
 
@@ -224,8 +202,6 @@ Then 'emptier' would be true. Or keep the change as it is and say: "Every part s
 - cause: The model's judgement: it used only settings for the whole song (tempo, key, shape, level, effect) and wrote no notes. "What is the smallest change that a listener would clearly notice?" encourages that. The word 'emptier' was written together with the change, before any result ("your whole answer to the person ... Give it with the last tool you use"), and nothing checks such a word. The 35 % reverb follows the help line "Reverb 15-35 is usual", which does not mention a reverb that is already there. The page's sentence "Compare it, keep it or take it back in the bar above" does not fit this screen.
 
 The answering Claude:
-- unclear: The final view lists only five lines and then "and 7 more", so I could not see whether the level changes on the single drums, the Pad level or the reverb were done as I described them. My answer had already been written before any result.
-- unclear: "effect ... amount" does not say whether it replaces or adds to an effect already there (Piano already had "reverb, lpf"). The notes give no current amounts or levels, so "a little more room" is a claim I could not check.
 - unclear: "darker" could be done with key, shape, eq, lowpass or a ready setting such as "far away" or "lo-fi". The page gives no hint which of these a listener hears most, and "shape" says only "0.3 is clearly heard". This was workable, not blocking.
 
 ## bridge: "change the chords in the bridge so it goes somewhere unexpected" (built:pop)
@@ -245,7 +221,6 @@ They are mild, because piano and pad lie about 10 dB below the tune and most res
 - not true: The page's own line under the answer, "Bass and Piano are a semitone apart 84 % of the time they play together (bars 49-54)": not true as written. In those bars they are never closer than 23 semitones. It is the ordinary major seventh of the chord, two octaves wide. The same holds for "Bass and Soft pad".
 - harm: Twelve semitone rubs between tune or guitar and piano or pad in bars 50-54, where there were none before. The answer explains them away instead of mending two or three notes.
 - better: The same chords with four notes changed. Tune: bar 50 count 3 Eb5 instead of Db5 (C5-Eb5-C5), bar 54 count 3 Ab5 instead of Gb5 (F5-Ab5-F5). Guitar: bar 50 count 3 F4 instead of Db4, bar 52 count 4 C4 instead of Ab3. Answer: "The bridge now drifts away from the song's home: three dreamy chords that do not belong to its key, two bars each, D flat, A flat and G flat. The tune bends with them. In bars 55 and 56 the old chords bring it back, so the pre-chorus arrives as before." And no yellow warning.
-- cause: Tool: check.js compares notes without their octave ("return d === 1 || d === 11"), so every major-seventh chord is reported as "a semitone apart".
 
 Order of the warnings: the model got five false alarms first, two about the bass and three like "Db2 is not in F major", then "and 28 more like that", and only at the end the two that mattered: "Melody, bar 50, count 3: Db5 rubs against C4 in Piano" and "Melody, bar 54, count 3: Gb5 rubs against F4 in Piano".
 
@@ -255,9 +230,6 @@ Judgement of the model: it answered the whole list with one sentence ("meant tha
 
 The answering Claude:
 - unclear: The instructions say of "answer": "Give it with the last tool you use: when that works, you are finished." I gave it with the change. Everything was "Done", but the reply had a "Check these, unless you meant them:" list and waited for another answer. It did not say that my answer had been held back or had to be sent again, so I sent the answer a second time as plain text.
-- unclear: The warnings are mostly noise for a wish for unexpected chords: "Bass and Piano are a semitone apart 84 % of the time they play together (bars 49-54)" and the same for Soft pad. As far as I can tell this is only the major seventh of Dbmaj7, Abmaj7 and Gbmaj7 against the bass root, in normal voicings.
-- unclear: "Db2 is not in F major", "Ab1 is not in F major", "and 28 more like that": leaving the key was the point of the wish.
-- unclear: The person was then shown "Listen closely: Bridge: Bass and Piano are a semitone apart 84 % of the time...", which a non-programmer who judges by ear will probably read as a fault, although my answer had just called it intended.
 - unclear: My own slip: my answer called the close notes a "dreamy colour", which describes a sound I cannot hear.
 
 ## drummer: "make the drums feel like a real drummer, not a machine" (built:boombap)
@@ -294,10 +266,8 @@ Answer: "The hats now breathe, the soft snare notes change, and there are new fi
 
 The answering Claude:
 - unclear: The page sent "Drums (here only bars 1-8)" because a Melody block was selected ("SELECTED: one block: Melody, bars 1–8 in Hook 1."), but the wish was about the drums, so a "look" at all bars was needed before anything could be written.
-- unclear: "groove {... swing?: 0..100, ... loosen?: ms}" gives no usual range for loosen. I guessed 9 ms. It also does not say whether swing would act on hits already written off the grid ("Kick at 1X 2.79 3.5"), so I left swing alone.
 - unclear: Varying how hard the hits are had no operation of its own: I had to rewrite every drum bar by hand with X, x and o.
 - unclear: The notation shows only "37: Tick at 1 2.33 3.67o" for hits beside the grid. I used "4X" in such a list by analogy, and it was accepted.
-- unclear: The result "367 hits changed, 59 new, 45 gone" does not say which bars or rows lost hits, so an accidental loss would not be noticed.
 
 ## brother: "write words for the first verse about my little brother moving out" (built:folk)
 
@@ -307,9 +277,7 @@ The answering Claude:
 - cause: Mostly the page and the instructions, not the writing. The Melody is a 'Real flute', so nothing audible changed, and nobody tells the person. The instructions say 'The person hears each change as soon as the tool has it, before and after', which is not true for words. The page still offers 'Play before, then after', which plays the same sound twice. The card runs four lines into one: 'new words "Boxes in the hallway and your blue bike I still hear you asking for a ride Mum keeps folding towels..."'. It also says 'Compare it, keep it or take it back in the bar above', but the green bar is at the lower left edge of the screen.
 
 The answering Claude:
-- unclear: The words operation needs "one syllable for each note", but the page gives no note or syllable count per bar or phrase. I counted 37 notes by hand from the Melody lines for bars 9-16.
 - unclear: Nothing in the page says anything about the brother (name, what he took, where he went), so the details in the lyric are invented. I said so in the answer.
-- unclear: The result view quotes the new words as one run without the " / " line breaks: "Boxes in the hallway and your blue bike I still hear you asking for a ride ...", which is harder to read as lyrics.
 
 ## short: "make it two minutes long and end on the chorus" (built:pop)
 
@@ -323,8 +291,6 @@ The answering Claude:
 
 The answering Claude:
 - unclear: 'make it two minutes long' cannot be hit exactly by cutting whole sections at '118 BPM' and 'a bar lasts 2.0 s' (the real value is about 2.03 s, so 59 bars would be 2:00). The text gives only the rounded figure. I settled on 60 bars, about 2:02.
-- unclear: The 'arrange' operation has 'seconds?' and 'shape: short', and 'shape rearranges a finished song', but it does not say what shape short keeps or cuts, or whether 'from' is needed for it. I did not use it and cut by hand.
-- unclear: The result confirms 'Outro taken out / Bridge taken out / Bars 5–12 taken out' but does not report the new length or bar count, so the '60 bars, about 2:02' in my answer is my own arithmetic. The person also sees the header 'Melody, bars 25–32' for a change to the whole song.
 
 ## bass: "write a bass line that grooves more" (style:rnb)
 
@@ -337,10 +303,7 @@ The answering Claude:
 - cause: The false claim is the model's own slip: it wrote '1.76 Db2 .5' and then said count 2 was open. The second sentence comes from the tool's result ('Sub bass, bar 3, count 4.76: E2 is not in Ab major', the same for bars 4 and 7), which the model passed on to somebody who had not asked. That check skips notes another instrument already plays in the bar, so bars 2, 6 and 8 are missing. The hard words (backbeat, pickups, half step, root, syncopated) are allowed by the instructions: 'no words such as operation, tool, track id, JSON' bans only computer words, for people who 'judge by ear'. The page adds 'the bar above' for a bar at the bottom.
 
 The answering Claude:
-- unclear: Only the Sub bass notes were sent ("Not shown here, \"look\" gives them: Drums, Melody, Electric piano..."). A groove wish depends on the kick and snare, so one extra "look" was needed every time for this wish.
 - unclear: The change was reported "Done" with "Check these, unless you meant them: ... E2 is not in Ab major" (also D2 and A1). The result did not say whether I was finished or whether the "answer" sent with the call had been delivered or held. The instructions only say "when that works, you are finished". I had meant these notes as chromatic pickups and had to send the answer again, without calls, as a third answer.
-- unclear: The key warnings flag deliberate passing notes the same way as mistakes. That is reasonable as a check, but it cost a round here.
-- unclear: Positions such as "1.76" and "2.26" are not explained as swung sixteenths in the notation text. I inferred it from the existing bass and hats and copied it.
 
 ## lullaby: "it's pretty, but it gets boring by the second verse. do something about it" (12)
 
@@ -353,7 +316,6 @@ The answering Claude:
 
 The answering Claude:
 - unclear: The wish "do something about it" falls between "A wish with a clear direction gets one version" and "make two versions". I made two.
-- unclear: The closing view shows "Soft drums, bars 27–34: 64 new" and "Piano, bars 27–34: 8 notes changed, 40 new, 8 gone" under both version titles. It shows nothing for version 2's Soft pad, Sub bass or Music box, so I could not see whether version 2 was applied in full or raised warnings.
 - unclear: 6/8 is given as "6 counts in a bar" at "52 BPM", and "the steps divide the bar evenly". No existing Soft drums pattern was among the bars shown (27-34 has none), so I chose 6 steps per bar without looking at the chorus groove.
 - unclear: Soft pad notes are "8.5" counts long in bars of 6 counts, and Box melody has 6-count notes starting on count 4. The page does not say how rewriting one bar treats notes that ring over from or into the next.
 
@@ -369,7 +331,6 @@ The answering Claude:
 - cause: The model judged an intro it had not read. The question showed notes only from Chorus 1 ('Lead vocal (here only bars 35-51)'), and it did not look. Three things helped the mistake. (1) The help says only 'arrange {shape: short | long | first (hook first) | clip, seconds?}: another shape for the whole song'; that 'first' throws the intro away stands only in the code ('Opens with the hook in place of the intro'). (2) The tool answered 'No longer sung: "It's day one, a".' It lists only words that occur nowhere else, so the lost second take with the whole title line was not reported. (3) A ready-made button for the whole song was easier than finding this song's own weak spot, although the instructions ask 'what makes it so now, and what is the smallest change that a listener would clearly notice?'. The page again says 'the bar above' for a bar at the bottom.
 
 The answering Claude:
-- unclear: "arrange {shape: short | long | first (hook first) | clip, seconds?}" does not say what "first" does: whether it drops the intro, how long the new opening is, which chorus it copies, or whether the song gets longer. I left out the answer in order to see the result.
 - unclear: The result "No longer sung: \"It's day one, a\"." does not say where those words were. I inferred that they were the false start in "Intro (false start, take two)", which is not among the new sections, and told the person so without checking.
 - unclear: The result does not say what is now in "Hook first 1-13", so I could not say more than that the song opens on the hook.
 - unclear: The song went from 3:07 to 3:11. The new bar count is given ("The song now has 134 bars."), but nothing explains what was added and what was cut.

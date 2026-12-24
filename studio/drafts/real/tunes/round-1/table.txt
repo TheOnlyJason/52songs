@@ -1,0 +1,75 @@
+page                       n 152  head 6.3  sing 6.5  fit 7.2  moment 6.3  mark 5.8
+claude                     n  32  head 7.3  sing 7.1  fit 7.8  moment 7.1  mark 7.1
+
+page One high note         n  12  head 7.1  sing 6.7  fit 8.0  moment 8.2  mark 7.3
+page Back to the start     n   8  head 7.4  sing 6.5  fit 7.8  moment 7.8  mark 7.1
+page Call and answer       n   4  head 7.0  sing 7.0  fit 7.3  moment 6.0  mark 6.5
+page The big leap          n  28  head 7.1  sing 5.8  fit 7.8  moment 6.9  mark 6.4
+page The answer goes up    n  28  head 6.7  sing 7.6  fit 7.4  moment 6.5  mark 6.3
+page Quick words, long note n   8  head 6.4  sing 6.0  fit 7.5  moment 4.5  mark 5.9
+page One note, one twist   n  32  head 5.6  sing 6.7  fit 6.8  moment 6.0  mark 5.0
+page Off the beat          n  32  head 5.4  sing 5.8  fit 6.2  moment 5.3  mark 4.7
+
+reader 1: claude 7.1, page 5.9
+reader 2: claude 7.4, page 5.8
+reader 3: claude 7.0, page 5.6
+reader 4: claude 6.8, page 5.9
+
+poppunk  [CLAUDE Hold Then Flick] 7.75, The big leap 7.00, The answer goes up 6.75, Off the beat 5.75, The answer goes up 2 5.50, One note, one twist 4.25
+         kept: The big leap / CLAUDE / CLAUDE / CLAUDE
+hum      [CLAUDE Lean and let go] 7.00, Quick words, long note 7.00, One note, one twist 5.75, Off the beat 4.75
+         kept: CLAUDE / CLAUDE / CLAUDE / Quick words, long note
+week12   The big leap 7.75, One note, one twist 7.00, Call and answer 6.50, [CLAUDE Lamp Left On] 5.00, Quick words, long note 4.75, Off the beat 3.75
+         kept: The big leap / The big leap / The big leap / One note, one twist
+ballad   [CLAUDE Slow fall toward home] 7.75, The big leap 7.25, The answer goes up 6.50, The answer goes up 2 6.25, Off the beat 5.00, One note, one twist 3.25
+         kept: CLAUDE / CLAUDE / The big leap / CLAUDE
+year40   One high note 8.00, The answer goes up 7.00, The big leap 6.50, [CLAUDE Leave The Light] 6.00, Off the beat 4.50, One note, one twist 4.25
+         kept: One high note / One high note / One high note / One high note
+disco    Back to the start 8.00, One high note 7.00, The big leap 6.50, [CLAUDE Climbing Back Home] 6.25, One note, one twist 5.25, Off the beat 4.00
+         kept: Back to the start / Back to the start / Back to the start / Back to the start
+rnb      [CLAUDE Little turn toward home] 8.75, One high note 6.75, Back to the start 6.25, Off the beat 5.50, The big leap 5.25, One note, one twist 5.00
+         kept: CLAUDE / CLAUDE / CLAUDE / CLAUDE
+year13   [CLAUDE Hold Then Lift] 8.00, The answer goes up 6.50, The answer goes up 2 5.75, One note, one twist 5.25, The big leap 4.75, Off the beat 4.25
+         kept: CLAUDE / CLAUDE / CLAUDE / CLAUDE
+
+8.8 rnb: Little turn toward home (claude) 9 9 8 9
+8.0 year40: One high note (page) 8 8 8 8
+8.0 disco: Back to the start (page) 8 8 8 8
+8.0 year13: Hold Then Lift (claude) 8 8 8 8
+7.8 poppunk: Hold Then Flick (claude) 7 8 8 8
+7.8 week12: The big leap (page) 8 8 8 7
+7.8 ballad: Slow fall toward home (claude) 8 8 7 8
+7.3 ballad: The big leap (page) 7 7 8 7
+
+ballad reader 1: 8 Falling C-B-A-G repeats a step higher, bar 3 climbs to held E5; true long line.
+ballad reader 2: 8 Leaning C5 and D5 falls, then F#-A-B-D opens to E5; graceful way home.
+ballad reader 3: 7 Falling sigh from C5, then D5; bars 3-4 climb to E5, bar 7 comes home.
+ballad reader 4: 8 C-B-A-G, one step higher, then F#-A-B-D climbs to a long E5; true arc.
+disco reader 1: 6 Clear rising arpeggios up to E5 in bar 6, but sounds like a bass riff.
+disco reader 2: 7 Climbing D-F-A, E-G-C is instantly clear, slightly exercise-like; E5 tops bar 6.
+disco reader 3: 6 Clean climbing triads to E5 in bar 6, but it sounds like an arpeggio exercise.
+disco reader 4: 6 D-F-A, E-G-C arpeggios are clear but bookish; E5 in bar 6 helps.
+hum reader 1: 7 B-D-G falls, G-B-E echoes lower, bar 3 opens to E5, then settles on G4.
+hum reader 2: 8 One long-short-long shape moves over three chords; E5 in bar 3 crowns it.
+hum reader 3: 7 B-D-G echoed as G-B-E, C-E-C turns it upward; simple and rounded.
+hum reader 4: 6 Three-note shape moves with chords to E5 in bar 3; slightly an arpeggio exercise.
+poppunk reader 1: 7 D5-C#5-B4 descends with the chords; E5 in bar 6 crowns it; ending droops low.
+poppunk reader 2: 8 Held D-C#-B descends like an anthem, then D climbs to bar 6's long E5.
+poppunk reader 3: 8 Long D5-C#5-B4 descent with running pickups turns upward to E5 in bar 6.
+poppunk reader 4: 8 D-C#-B on downbeats with running pickups; bar 6 E5 is worth shouting.
+rnb reader 1: 9 C-Db-C curl lands Ab, low E, then high E5 pushing into F5 in bar 7.
+rnb reader 2: 9 C-Db-C falls to E4 first, but reaches E5 in bar 6, melting into F5.
+rnb reader 3: 8 C-Db-C-Ab turn returns; E4 becomes E5, which resolves to F5 in bar 7.
+rnb reader 4: 9 C-Db-C falls to E4, next time leaps to E5 and lands on F5.
+week12 reader 1: 6 Bar 3 climbs nicely to held Db5, but the 1.25 snaps fight the triplet rocking.
+week12 reader 2: 5 Pretty C natural in bar 2, but the short-long lilt fights the triplets.
+week12 reader 3: 6 Cradle rocking Gb-Bb-Gb, lovely C natural in bar 2; held Db5 is only a rest.
+week12 reader 4: 3 Snap on 1.25 fights the three-part beat; Gb-Bb-Gb figure stumbles instead of rocking.
+year13 reader 1: 8 F#-E-A lifts through G-F#-B to B-A-D5 in bar 5, then walks home to D4.
+year13 reader 2: 8 Dip-and-leap F#-E-A climbs through G-F#-B to B-A-D5, then walks home.
+year13 reader 3: 8 F#-E-A steps up to G-F#-B, then B-A-D5; lands plainly on D4.
+year13 reader 4: 8 F#-E-A steps up to G-F#-B, then B-A-D5; bar 6 brings it down naturally.
+year40 reader 1: 6 Elegant G-Ab-G turn rises to Eb5 in bar 6; wide drops and B3 tax singers.
+year40 reader 2: 6 Creeping G-Ab-G has character, but fifths drop constantly and bar 8 sinks to B3.
+year40 reader 3: 6 Creeping G-Ab-G is truly noir; Eb5 good, but crowded, and C4 rubs in bar 8.
+year40 reader 4: 6 Smoky G-Ab-G turn, real noir; sinks to B3 and final C rubs Fdim.

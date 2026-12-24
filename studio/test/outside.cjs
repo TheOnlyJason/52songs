@@ -7,7 +7,8 @@ const fs = require('fs'), http = require('http'), path = require('path'), [mode,
 
 const stand = () => {
   window.asking = 0;
-  const run = async (turns, o = {}) => {
+  const run = async (said, o = {}) => {
+    const turns = typeof said === 'string' ? [{ role: 'user', content: said }] : said;
     const tools = o.tools || [], gone = new Promise((_, no) => { const stop = () => no({ code: 'cancelled', message: 'stopped' }); o.signal?.aborted ? stop() : o.signal?.addEventListener('abort', stop); }); gone.catch(() => {}); let all = '';
     const talk = async () => {
       let said = await window.outside({ turns, tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })), tier: o.modelTier || 'default' });
