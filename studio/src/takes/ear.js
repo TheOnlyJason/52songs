@@ -36,7 +36,7 @@ export class Ear {
   listen(k) {
     const { app, takes } = this, t = takes.open; if (k < 0) return; if (this.job?.t === t && this.job.k === k) return; this.stop(); if (!t || small() || t.deaf || (t.tool === 'chat' && !t.wish) || t.of || OWN.has(t.tool) || t.versions[k].mix || t.ears?.[k] || !app.brain?.audition || t.lines[k + 1].project !== t.came[k + 1] && !M.same(t.lines[k + 1].project, t.came[k + 1])) return;
     const j = this.job = { t, k, quit: new AbortController() }, end = () => { clearTimeout(j.late); if (this.job === j) { this.job = null; takes.tell(); } };
-    takes.tell(); j.wait = setTimeout(() => { j.late = setTimeout(() => j.quit.abort(), PATIENCE); app.brain.audition(t.came[0], t.came[k + 1], { ...(t.wish ? { wish: t.wish } : {}), ...(this.ops?.[k] ? { ops: this.ops[k] } : {}), signal: j.quit.signal }).then(r => { if (this.job === j) this.found(j, r); }, () => { /* too slow, cancelled, or a browser that cannot: then the change stays as the tool made it */ }).finally(end); }, REST);
+    takes.tell(); j.wait = setTimeout(() => { j.late = setTimeout(() => j.quit.abort(), PATIENCE); app.brain.audition(t.came[0], t.came[k + 1], { ...(t.wish ? { wish: t.wish } : {}), ...(t.tool === 'chat' ? { answered: true } : {}), ...(this.ops?.[k] ? { ops: this.ops[k] } : {}), signal: j.quit.signal }).then(r => { if (this.job === j) this.found(j, r); }, () => { /* too slow, cancelled, or a browser that cannot: then the change stays as the tool made it */ }).finally(end); }, REST);
   }
   found({ t, k }, r) {
     const { app, takes } = this, made = t.came[k + 1], here = t.shown === k, now = here ? app.model.project : t.lines[k + 1].project; if (takes.open !== t || app.readOnly || !M.same(now, made)) return;
