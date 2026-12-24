@@ -34,6 +34,7 @@ The page has to declare `microphone`. The first time, claude.ai asks and loads t
 
 - In the project: a track of kind `audio`, a sample with `src: 'own:<id>'`, a loop with one note as long as the sound, and blocks. A block has `off` and `len` (trimmed), `fi` and `fo` (fades in beats; `fa` and `fz`: how much of them lies before and behind the block, after a cut inside a fade; `fadeAt()` in `model.js` gives the level) and `tk: { k, at }` (several takes in one long sound: `at` are their beginnings in beats, `k` the chosen one; `off` counts from the start of the sound).
 - `<id>` comes from the file's bytes, so the same sound has the same name everywhere.
+- A program has no browser: every message goes through `placed()` of `../ui.js`, which says "on this Mac" there. "Only" here means that the page gave no room for files (`assets`); it is asked again every minute, five times.
 - In this browser: IndexedDB. With the page: files of the page (`assets`), at most 9 MB of sound each, found by the document `recordings/<id>` of its database. The page has to declare `assets`.
 - Lossy files are kept with 16 bit, WAV and FLAC with what they have, up to 24. At most 20 minutes each. All recordings of a song together: about half an hour in stereo, an hour in mono.
 - A recording keeps its length in seconds when the tempo changes; its place counts in bars.

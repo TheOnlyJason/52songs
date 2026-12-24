@@ -1,3 +1,4 @@
+import { placed } from '../ui.js';
 import { beside } from './beside.js';
 
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -5,7 +6,7 @@ const STATE = { open: 'Not decided', kept: 'Kept', back: 'Taken back' };
 export function when(at, now = Date.now()) { const d = new Date(at), day = x => new Date(x).setHours(0, 0, 0, 0), ago = Math.round((day(now) - day(at)) / 864e5), clock = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }); return ago <= 0 ? `today ${clock}` : ago === 1 ? `yesterday ${clock}` : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(ago > 300 ? { year: 'numeric' } : {}) })} ${clock}`; }
 export function panel(app, takes) {
   const open = host => {
-    const none = make('p', 'takes-none', 'Changes from Claude and the other tools are listed here, so that you can hear them again and take them back later.'), list = make('ul', 'takes-all'), foot = make('p', 'takes-none', 'This list is kept in this browser only.'); host.append(none, list, foot); const wide = new Set(), two = beside(app, takes, host);
+    const none = make('p', 'takes-none', 'Changes from Claude and the other tools are listed here, so that you can hear them again and take them back later.'), list = make('ul', 'takes-all'), foot = make('p', 'takes-none', placed('This list is kept in this browser only.')); host.append(none, list, foot); const wide = new Set(), two = beside(app, takes, host);
     const draw = () => {
       if (host.hidden) return; const all = [...takes.list].reverse(), cmp = takes.compare.on, at = document.activeElement?.closest?.('.takes-all button'), focus = at && [at.closest('li').dataset.id, at.dataset.do]; none.hidden = all.length > 0; foot.hidden = !all.length;
       list.replaceChildren(...all.map(t => {

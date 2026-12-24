@@ -25,6 +25,8 @@ export const icon = name => `<svg viewBox="0 0 24 24" width="20" height="20" fil
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const MAC = /Mac|iP(hone|ad)/.test(navigator.platform), CMD = MAC ? 'Cmd' : 'Ctrl';
 /** keys by what is printed on them here. Ctrl Q stays Control Q: Cmd Q would close the program */
+/** the studio as a program of its own has no browser that anybody could see */
+export const placed = s => document.body.classList.contains('own-window') ? s.replace(/\b(i)n this browser\b/gi, (_, i) => `${i === 'I' ? 'O' : 'o'}n this ${MAC ? 'Mac' : 'computer'}`).replace(/\b(t)his browser\b/gi, `$1his ${MAC ? 'Mac' : 'computer'}`) : s;
 export const keyed = s => MAC ? s.replace(/\bCtrl Q\b/g, 'Control Q').replace(/\bCtrl\b/g, 'Cmd').replace(/\bAlt\b/g, 'Option').replace(/\bDel\b/g, 'Delete') : s;
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -36,7 +38,7 @@ let gone = 0, passing = null, last = null, since = 0;
 export const hush = () => { clearTimeout(gone); passing = null; $('#say').classList.remove('on'); const l = last; last = null; l?.gone?.(); };
 export function say(text, action, ms = action ? 9000 : 2600) {
   hush(); const el = $('#say'); let pressed = false; addEventListener('pointerdown', () => { pressed = true; }, { capture: true, once: true }); const meant = e => pressed || !e.detail;   // the click of the tap that brought the message up can land on it
-  el.textContent = text; el.onclick = e => { if (e.target === el && meant(e)) hush(); }; last = action || null;
+  text = placed(text); el.textContent = text; el.onclick = e => { if (e.target === el && meant(e)) hush(); }; last = action || null;
   if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = e => { if (!meant(e)) return; b.remove(); hush(); action.run(); }; el.append(' ', b); }
   since = ms ? performance.now() : Infinity; el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el);
   // what the message is about can open the line of the next step a moment later

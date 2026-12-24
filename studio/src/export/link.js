@@ -1,6 +1,6 @@
 import { isOwn, ownFiles, used } from '../model.js';
 import { changedSince, lastSent, send, takeBack } from './share.js';
-import { calm, dialog, say } from '../ui.js';
+import { calm, dialog, say, placed } from '../ui.js';
 import { addressOf } from '../shared.js';
 import { LONGEST, given, proposed, tidy, unnamed } from '../naming.js';
 
@@ -26,7 +26,7 @@ export async function sendLink(app) {
 }
 /** whoever does not work on this page: a link cannot carry what they have here */
 export function sendFile(app) {
-  const can = app.saves?.(), box = text(app.store.foreign(app.state.week) ? 'Whoever sent you this song can send the link to others, too. What you have changed in it is only in this browser.' : 'This song is only in this browser, so a link cannot carry it.', can ? 'As a file you can send it to anybody.' : 'Files cannot be saved where the studio is open now, either.');
+  const can = app.saves?.(), box = text(placed(app.store.foreign(app.state.week) ? 'Whoever sent you this song can send the link to others, too. What you have changed in it is only in this browser.' : 'This song is only in this browser, so a link cannot carry it.'), can ? 'As a file you can send it to anybody.' : 'Files cannot be saved where the studio is open now, either.');
   dialog('Send this song', box, can ? [{ label: 'Save the MP3', main: true, run: () => { app.mp3(); return false; } }, ...app.clip ? [{ label: 'Save the video', run: () => app.clip.show() }] : []] : [{ label: 'Close', main: true }]);
 }
 const stop = why => void dialog(TITLE, text(why), [{ label: 'Close', main: true }]), over = (app, d, week) => { let closed = false; d.addEventListener('close', () => { closed = true; }, { once: true }); return () => closed || app.state.week !== week; };
