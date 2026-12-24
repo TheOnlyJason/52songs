@@ -30,8 +30,10 @@ All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chan
 ## Next
 One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Esc shows another, the cross hides it until there is something new.
 
-- Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, chords of its own for the verse where they repeat the hook's, chords in the bridge that the hook does not have, a second voice from the second hook on, a new highest note and two almost empty bars for the last hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
+- Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, chords of its own for the verse where they repeat the hook's, chords in the bridge that the hook does not have, a second voice in the hooks, a new highest note and two almost empty bars for the last hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
 - A step is `{id, text, ways, make(way) -> {project, title, name, note, from, to} | null}`; `from` to `to` is what the preview repeats. Steps that act on the page have `run()`.
+- A tune of two bars becomes a sentence (`sentence()` in `melody.js`): heard again, higher, one highest note in the seventh bar, home. The first of the three versions; the others are the ways of `finished()`.
+- When something the person recorded finds no place in the built song, the step and the take name it. A muted instrument is left muted.
 - Chords: what other instruments play counts; else one chord per bar, the whole row chosen together. A part keeps the rhythm and sound of its style, so levels are the ones measured there.
 - The first style is stored as the song's `genre`, so that later parts come from the same one.
 - Where ghost notes stand in the open notes the line is hidden: Tab means one thing at a time. With Next on, ghost notes come by themselves only up to 8 bars in songs of one's own.

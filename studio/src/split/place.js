@@ -27,5 +27,5 @@ export function remix({ parts, dur, title, scale, found, bpm = found?.tempo?.bpm
   const at = onGrid({ bar: 1, bpm, per, first, start: found?.start || 0 }), end = Math.max(Math.ceil((at + dur * bpm / 60) / per - 0.05), 1) * per, bare = emptySong({ week, title: name, bpm, key: found?.key?.key || 'C major', bar: per, bars: end / per, ...(meter ? { meter: `${meter} (bar = ${per} beats)` } : {}) });
   const marks = []; for (const s of found?.sections || []) { const t = Math.max(Math.round((at + s.at * bpm / 60) / per) * per, 0); if (!marks.length || (t - marks.at(-1).t >= 4 * per && end - t >= 4 * per)) marks.push({ t: marks.length ? t : 0, s }); }
   const sections = marks.map(({ t, s }, i) => ({ ...bare.sections[0], name: s.name, t, len: (marks[i + 1]?.t ?? end) - t, i, ...(s.kind === 'hook' ? { hook: true } : {}) }));
-  const [p] = placed({ ...bare, ...(sections.length > 1 ? { sections } : {}) }, { parts, dur, title, scale, at }); return { ...p, length: end, clips: p.clips.map(c => ({ ...c, len: Math.min(c.len, end - c.t) })) };
+  const song = { ...bare, ...(sections.length > 1 ? { sections } : {}) }, [p] = placed(song, { parts, dur, title, scale, at }); return { ...p, length: end, sections: song.sections, clips: p.clips.map(c => ({ ...c, len: Math.min(c.len, end - c.t) })) };
 }

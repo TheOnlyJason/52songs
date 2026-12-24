@@ -191,3 +191,18 @@ for (const [w, T] of Object.entries(TRACKS)) {
     assert.match(report, Buffer.byteLength(text) <= 30000 ? /^ERRORS: none/m : /^ERRORS:\n  - song.rb is \d+ bytes.*\n(?! )/m, problems);
   });
 }
+
+test('nothing that a song from somebody else carries becomes a program in the script', () => {
+  const EVIL = 'x\nsystem("evil") #{evil} " \' ` =begin\r\nevil', name = 'cutoff: system("evil"), x', all = [], put = (p, more) => all.push({ ...p, ...more });
+  for (const w in songs) {
+    const p = M.prepare(songs[w]), layers = f => ({ tracks: p.tracks.map(t => ({ ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(f) })) })) }), effects = f => ({ tracks: p.tracks.map(t => ({ ...t, fx: t.fx.map(f) })) });
+    for (const k of ['title', 'genre', 'key', 'meter', 'src']) put(p, { [k]: EVIL }); for (const k of ['name', 'role', 'id']) put(p, { tracks: p.tracks.map((t, i) => i ? t : { ...t, [k]: EVIL }) });
+    put(p, { sections: p.sections.map(x => ({ ...x, name: EVIL })) }); put(p, { tracks: p.tracks.map(t => t.rows ? { ...t, rows: t.rows.map(() => EVIL) } : t) }); put(p, { patterns: p.patterns.map(q => ({ ...q, name: EVIL })) }); put(p, { patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(m => ({ ...m, w: EVIL })) })) }); put(p, { brain: { finish: EVIL } });
+    put(p, layers(l => ({ ...l, a: { ...l.a, [name]: 1 } }))); put(p, layers(l => ({ ...l, m: EVIL }))); put(p, layers(l => ({ ...l, c: [{ dt: 1, a: { [name]: 1 } }] }))); put(p, effects(u => ({ ...u, a: { ...u.a, [name]: 1 } }))); put(p, effects(u => ({ ...u, auto: [{ dt: 1, a: { [name]: 1 } }] }))); put(p, { master: [{ fx: 'level', a: { [name]: 1 } }] }); put(p, { scale: { ...p.scale, [name]: [] } });
+  }
+  let written = 0; for (const p of all) {
+    let q; try { q = M.checked(JSON.parse(JSON.stringify(p))); } catch { continue; } written++;
+    for (const line of sonicPi(q).split(/\r\n|\r|\n/)) { const code = line.replace(/#(?!\{).*$/, '').replace(/"(?:[^"\\]|\\.)*"/g, x => /(^|[^\\])#\{/.test(x) ? x : '""').replace(/\b\w*_evil\w*/g, ''); assert.ok(!/evil/.test(code), line); }
+  }
+  assert.ok(written > 12, 'names and words are allowed, as text');
+});

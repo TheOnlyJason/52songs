@@ -46,3 +46,4 @@
 .rack.narrow .pads-bar { gap: 7px; margin-bottom: 7px; } .rack.narrow .pads-bar button { padding: 0 9px; } .rack.narrow .pads-bar .seg { order: 1; } .rack.narrow .pads-note { order: 2; } .rack.narrow .pads-grid { flex: 1 1 0; grid-auto-rows: minmax(44px, 1fr); } .rack.narrow .pad { height: auto; min-height: 44px; }
 @media (max-height: 700px) and (min-height: 501px) { .rack.narrow .pads-note { display: none; } }
 @media (max-width: 379px) { .rack.narrow .part { max-width: 92px; } .rack.narrow .where { min-width: 46px; } }
+.newsong .top .right { display: flex; align-items: center; gap: 12px; } @media (max-width: 640px) { .newsong .top { flex-wrap: wrap; } .newsong .top .right { flex: 1 0 auto; justify-content: space-between; } }
