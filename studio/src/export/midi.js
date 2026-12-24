@@ -148,7 +148,7 @@ function songTrack(p, quarters, tick) {
 const FULL = 127 / Math.sqrt(1.5);   // a curve goes up to 1.5 times the usual level; controller 11 has nothing above 127
 /** volume curves and fades as controller 11, which a music program multiplies with the level of the track: [[tick, 0..127], …], nothing when there are none */
 function expression(p, id, tick, end) {
-  const both = [curve(p, id), curve(p, 'mix')].filter(Boolean); if (!both.length) return []; const at = b => Math.round(Math.min(FULL * Math.sqrt(both.reduce((v, c) => v * c.at(b), 1)), 127)), out = [[0, at(0)]], STEP = 1 / 8;
+  const both = [id && curve(p, id), curve(p, 'mix')].filter(Boolean); if (!both.length) return []; const at = b => Math.round(Math.min(FULL * Math.sqrt(both.reduce((v, c) => v * c.at(b), 1)), 127)), out = [[0, at(0)]], STEP = 1 / 8;
   for (let b = STEP; tick(b) <= end; b += STEP) { const v = at(b); if (v !== out.at(-1)[1]) out.push([tick(b), v]); } return out;
 }
 
@@ -161,8 +161,9 @@ export function midiFile(project) {
   const parts = new Map(project.tracks.map(t => [t.id, { velocity: velocities(project, t), ...(t.kind === 'drums' ? { channel: DRUM_CHANNEL, kit: drumNotes(t) } : { program: programOf(t) }) }]));
   shareChannels([...parts.values()].filter(x => !x.kit));
   const solo = project.tracks.some(t => t.solo), audible = new Map(project.tracks.filter(t => t.vol !== 0 && !t.mute && (t.solo || !solo)).map(t => [t.id, t]));
+  const crowd = [...audible.values()].filter(t => t.kind === 'drums').length > 1;   // all kits share one channel: what is told to it would hit the others, so the level goes into the notes
   const all = compile(project).notes.filter(n => audible.has(n.track)).flatMap(n => {
-    const t = audible.get(n.track), { channel, kit, velocity } = parts.get(n.track), { layers } = t.voices[n.note.x || 0], v = velocity(n), bare = !kit && !layers.some(isPitched);
+    const t = audible.get(n.track), { channel, kit, velocity } = parts.get(n.track), { layers } = t.voices[n.note.x || 0], v = kit && crowd ? Math.min(Math.round(velocity(n) * Math.sqrt(t.vol ?? 1)), 127) : velocity(n), bare = !kit && !layers.some(isPitched);
     if (!v) return [];
     if (!kit && n.note.s && layers.some(la => glides(project, la))) {   // its pitch line, a step every 5 ms
       const pitch = Math.min(Math.max(Math.round(n.n), 0), 127), len = Math.max(tick(n.t + n.note.l) - tick(n.t), 1), step = quarters * PPQ * project.bpm / 12000, bend = Array.from({ length: Math.ceil(len / step) }, (_, i) => [Math.round(i * step), n.n - pitch + B.at(n.note.s, i * step / quarters / PPQ, 60 / project.bpm)]);
@@ -180,8 +181,8 @@ export function midiFile(project) {
   const tracks = [...audible.values()].map(t => {
     const { channel, program, kit } = parts.get(t.id), own = notes.filter(n => n.part === t.id), channels = kit ? [] : [channel, ...extra.get(t.id) || []], control = (c, k, v) => [0, FIRST, [0xb0 | c, k, v]];
     const words = new Map(all.filter(n => n.part === t.id && n.w && n.w !== '~').map(n => [`${n.t} ${n.w}`, n]));   // each once, also where blocks of the same words lie on top of each other
-    return own.length && track([[0, FIRST, text(3, t.name)], ...channels.map(c => [0, FIRST, [0xc0 | c, program]]), ...(kit ? [channel] : channels).map(c => control(c, 7, scaled(100, (t.vol ?? 1) * (project.mix?.vol ?? 1)))), ...t.pan && !t.lines?.pan?.length ? (kit ? [channel] : channels).map(c => control(c, 10, Math.round(64 + 63 * t.pan))) : [], ...sides(t, tick, end).flatMap(([at, v]) => (kit ? [channel] : channels).map(c => [at, FIRST, [0xb0 | c, 10, v]])),
-      ...expression(project, t.id, tick, end).flatMap(([at, v]) => (kit ? [channel] : channels).map(c => [at, FIRST, [0xb0 | c, 11, v]])),
+    return own.length && track([[0, FIRST, text(3, t.name)], ...channels.map(c => [0, FIRST, [0xc0 | c, program]]), ...(kit ? [channel] : channels).map(c => control(c, 7, scaled(100, (kit && crowd ? 1 : t.vol ?? 1) * (project.mix?.vol ?? 1)))), ...t.pan && !(kit && crowd) && !t.lines?.pan?.length ? (kit ? [channel] : channels).map(c => control(c, 10, Math.round(64 + 63 * t.pan))) : [], ...(kit && crowd ? [] : sides(t, tick, end)).flatMap(([at, v]) => (kit ? [channel] : channels).map(c => [at, FIRST, [0xb0 | c, 10, v]])),
+      ...expression(project, kit && crowd ? null : t.id, tick, end).flatMap(([at, v]) => (kit ? [channel] : channels).map(c => [at, FIRST, [0xb0 | c, 11, v]])),
       ...channels.filter(c => ranges.has(c)).flatMap(c => [[101, 0], [100, 0], [6, ranges.get(c)], [38, 0], [101, 127], [100, 127]].map(([k, v]) => control(c, k, v))), ...turns(own, ranges),
       ...own.flatMap(n => [[n.t, ON, [0x90 | n.channel, n.pitch, n.v]], [n.end, OFF, [0x80 | n.channel, n.pitch, 64]]]),
       // lyric events as the MIDI standard wants them: a space ends a word, no space means it goes on; a held syllable (~) needs none

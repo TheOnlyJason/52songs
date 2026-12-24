@@ -17,7 +17,7 @@ export class Curves {
     a.block.push(() => this.plain.length ? [this.fadeItem('fi'), this.fadeItem('fo')] : []);
     a.track.push(id => [{ label: 'Draw its volume', off: app.readOnly, run: () => this.open(id) }, { label: 'Draw its balance or filter', off: app.readOnly, run: () => this.open(id, 'tone') }]);
     a.section.push(i => { const s = app.project.sections[i], off = app.readOnly, go = (name, fn) => () => { if (app.edit(name, p => L.setLine(p, MIX, fn(L.lineOf(p, MIX), s.t, s.t + s.len)))) app.say(`${name} over ${s.name}`, { label: 'Undo', now: true, run: () => app.undo() }); };
-      return [{ label: 'Fade the song in here', off, run: go('Fade in', L.lineIn) }, { label: 'Fade the song out here', off, run: go('Fade out', L.lineOut) }, L.lineOf(app.project, MIX).length > 0 && { label: 'Take the song’s fades away', off, run: () => app.edit('no fades', p => L.setLine(p, MIX, [])) }]; });
+      return [{ label: 'Fade the song in here', off, run: go('Fade in', L.lineIn) }, { label: 'Fade the song out here', off, run: go('Fade out', L.lineOut) }, L.KINDS.some(k => L.lineOf(app.project, MIX, k).length) && { label: 'Take the song’s fades and curves away', off, run: () => app.edit('no fades', p => L.KINDS.reduce((q, k) => L.setLine(q, MIX, [], k), p)) }]; });
     app.on(what => { if (!this.id) return; if (what.has('week') || app.readOnly || !app.index.tracks.has(this.id)) this.close(); else if (what.has('project')) { this.at = Math.min(this.at, this.line.length - 1); this.tell(); } });
   }
   // recordings have the same entries from src/record
@@ -82,7 +82,7 @@ export class Curves {
     const p = this.app.project, { gutter: G, top: T, W, H } = v; if (!p) return; const x = this.app.index; g.save(); g.beginPath(); g.rect(G, T, W - G, H - T); g.clip();
     p.tracks.forEach((t, r) => {
       const [y, h] = this.span(r); if (y > H || y + h < T) return; if (t.kind !== 'audio') for (const c of x.lanes.get(t.id)) if ((c.fi || c.fo) && c.t < v.to && c.t + c.len > v.from) this.shade(g, v, r, c);
-      const l = t.lines?.vol || []; if (t.id !== this.id) { if (l.length) this.stroke(g, v, r, l, INK, 1.5, MOST); return; }
+      const l = t.lines?.vol || []; if (t.id !== this.id) { for (const [k, dash] of [['pan', [2, 5]], ['tone', [7, 4]]]) if (t.lines?.[k]?.length) { g.setLineDash(dash); this.stroke(g, v, r, t.lines[k], '#d7e2e8', 1.2, 2); g.setLineDash([]); } if (l.length) this.stroke(g, v, r, l, INK, 1.5, MOST); return; }
       g.fillStyle = '#141b20a8'; g.fillRect(G, v.y(r), W - G, v.rowH - 1); g.fillStyle = '#ffffff30'; g.fillRect(G, Math.round(this.Y(r, 1)), W - G, 1);
     }); g.restore();
     const m = p.mix?.lines?.vol; if (m?.length) {

@@ -50,6 +50,7 @@ export function reading(n, v, p) {
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id);
 const bare = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) out[k] = o[k]; return out; }, empty = o => !o || !Object.keys(o).length;
 export function setChannel(p, id, patch) {
+  if (patch.duck && !patch.duck.by) { const { duck, ...rest } = patch; patch = rest; }   // a song with a "make room" for nobody cannot be opened again
   const next = c => bare({ ...c, ...patch, ...('strip' in patch ? { strip: empty(bare(patch.strip || {})) ? undefined : bare(patch.strip) } : {}), ...('rack' in patch ? { rack: patch.rack?.length ? patch.rack : undefined } : {}) });
   if (id !== MIX) return { ...p, tracks: p.tracks.map(t => t.id === id ? next(t) : t) }; const mix = next(p.mix || {}), { mix: _, ...rest } = p; return empty(mix) ? rest : { ...rest, mix };
 }

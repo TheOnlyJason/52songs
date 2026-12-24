@@ -33,3 +33,7 @@ test('MIDI: a drum turned down is played softer; the text names what the files l
   assert.ok(Math.abs(hits(quiet) / hits(one) - Math.sqrt(0.2)) < 0.05, `${hits(quiet)} ${hits(one)}`); assert.deepEqual(missing(one), { midi: [], script: [] });
   const [p, id] = M.addAudio(F.setSend(one, 'bass', 0.3), { src: 'own:abc', dur: 4, name: 'Singing' }), x = missing(setLine(p, 'bass', [[0, 0.5]], 'tone')), sung = track(p, id).name; for (const l of [x.midi, x.script]) { assert.ok(l.some(s => s.startsWith(`${sung}: a recording`))); assert.ok(l.some(s => /Bass: .*shared reverb.*filter curve/.test(s)), l.join()); }
 });
+
+test('MIDI: two kits share a channel and do not disturb each other', () => {
+  const p = L.setLine(M.setTrack(M.setTrack(one, 'fx', { vol: 0.25, pan: 0.8 }), 'drums', { pan: 0 }), 'fx', [[0, 0.5]]), b = midiFile(p), told = []; for (let i = 0; i < b.length - 2; i++) if (b[i] === 0xb9 && [7, 10, 11].includes(b[i + 1]) && b[i + 2] < 128) told.push(`${b[i + 1]} ${b[i + 2]}`); assert.deepEqual([...new Set(told)], ['7 100']); assert.ok(missing(p).midi.some(s => /Effects: .*balance.*volume curve/.test(s)), missing(p).midi.join());
+});

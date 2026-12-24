@@ -24,7 +24,7 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - **Levels**: only while the panel is in sight. `player.meters(true)` puts a `studio_tap` behind every channel (all in one bundle: not heard), `player.loud` has the levels, `player.look(id)` + `player.scope()` one channel's sound, `player.gain` its compressor and ducking. Levels of instruments are shown times 0.3 and the level of the mix: what they add to the whole.
 - A channel whose settings are all taken back has no settings: the song is then what it was, and sounds from Sonic Pi's plain mixer again.
 
-- Every value can be typed (`typeOver` in `panel.js`, `typed` in `effects.js`): a click on it, or Enter on its slider.
+- Every number can be typed (`typeOver` in `panel.js`, `typed` in `effects.js`): a click on it, or Enter on its slider.
 - "Hear without" plays the song without the settings of a channel, or of all with "Whole mix" chosen (`plain`). The project stays as it is; any edit, another channel or leaving the mixer ends it.
 - "Part of the sound" are the effects a loop was composed with (`track.fx`, `project.master`). One slider for each kind sets their `mix` (`setBuilt`), so they stay in the Sonic Pi export, too.
 - "Own channel for one sound" makes a drum an instrument of its own (`apart.js`). Kit and drum together sound as before; a distortion shared by the whole kit is the exception, since each now has its own.

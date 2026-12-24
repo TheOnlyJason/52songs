@@ -11,6 +11,6 @@ export function rowOut(p, id, row) {
     if (!left.length) gone.add(o.id); return left.length ? [{ ...o, notes: left }, copy] : [copy];
   });
   const clips = p.clips.flatMap(c => twin.has(c.p) ? [...(gone.has(c.p) ? [] : [c]), { ...c, id: fresh(c.id), p: twin.get(c.p) }] : [c]), times = p.times?.flatMap(e => e.track === id ? [e, { ...e, id: newId(), track: own }] : [e]), i = rest.findIndex(t => t.id === id);
-  const tracks = [...rest.slice(0, i + 1), made, ...rest.slice(i + 1)].map(t => t.duck?.by === id && t.duck.row === row ? { ...t, duck: { ...t.duck, by: own, row: undefined } } : t).map(t => { if (t.duck && t.duck.row === undefined) { const { row: _r, ...duck } = t.duck; return { ...t, duck }; } return t; });
+  const tracks = [...rest.slice(0, i + 1), made, ...rest.slice(i + 1)].map(t => t.duck?.by === id && t.duck.row === row ? { ...t, duck: { ...t.duck, by: own, row: undefined } } : t.duck?.by === id && t.duck.row === undefined ? { ...t, duck: { ...t.duck, also: [...t.duck.also || [], own] } } : t).map(t => { if (t.duck && t.duck.row === undefined) { const { row: _r, ...duck } = t.duck; return { ...t, duck }; } return t; });
   return [{ ...q, tracks, patterns, clips, ...(times ? { times } : {}) }, own];
 }
