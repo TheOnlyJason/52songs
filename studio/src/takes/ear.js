@@ -4,9 +4,9 @@ import { stretch } from './compare.js';
 import { hunks, redone, tracksOf } from './pieces.js';
 
 // what one does oneself, or what has just been measured, is not checked behind one's back
-const OWN = new Set(['two', 'doctor', 'mixer', 'tune', 'record', 'sing']), REST = 700, PATIENCE = 15000, SOON = 6000, SMALL = 3.05;   // ms, ms, ms, dB
+const OWN = new Set(['two', 'doctor', 'mixer', 'tune', 'record', 'sing']), REST = 300, PATIENCE = 15000, SOON = 6000, SMALL = 3.05;   // ms, ms, ms, dB
 // listening takes nearly 1 GB for a moment, twice what playing does; a phone closes a page over that, with the work in it
-const small = () => matchMedia('(pointer: coarse) and (hover: none)').matches;
+export const small = () => matchMedia('(pointer: coarse) and (hover: none)').matches;
 
 /** the song that repair j was made on */
 export const under = (t, k, j) => j ? t.ears[k].steps[j - 1] : t.came[k + 1];

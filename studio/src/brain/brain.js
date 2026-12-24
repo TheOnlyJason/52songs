@@ -43,7 +43,7 @@ export class Brain {
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
   /** Hears the song as it is, so that a change to it is judged sooner. A phone and a browser that cannot listen are left alone. */
-  prime(about) { const p = this.app.project; if (!p || matchMedia('(pointer: coarse) and (hover: none)').matches) return Promise.resolve(); return bring('audition/index.js').then(m => m.prime(p, { about })).catch(() => {}); }
+  prime(about, signal) { const p = this.app.project; if (!p || matchMedia('(pointer: coarse) and (hover: none)').matches) return Promise.resolve(false); return bring('audition/index.js').then(m => m.prime(p, { about, signal })).then(() => true, () => false); }
   /** What Claude should know about its own change before it speaks: README of src/audition, "For Claude". Empty where nobody can listen. */
   async weighed(before, after, { wish, signal } = {}) { try { const { audition, forAnswer } = await bring('audition/index.js'); return forAnswer(await audition(before, after, { notes: this.notes, wish, repair: false, signal })); } catch { return []; } }
   /** The song before and the change, heard and compared before the person hears it: src/audition/README.md. */
