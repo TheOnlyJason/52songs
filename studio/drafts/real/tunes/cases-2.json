@@ -1,0 +1,53 @@
+{
+ "house": {
+  "song": "built:house",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "boombap": {
+  "song": "built:boombap",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "amapiano": {
+  "song": "built:amapiano",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "trap": {
+  "song": "built:trap",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "year9": {
+  "song": "year:9",
+  "build": true,
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "year33": {
+  "song": "year:33",
+  "build": true,
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "year49": {
+  "song": "year:49",
+  "build": true,
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "week12": {
+  "song": "12",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ }
+}
