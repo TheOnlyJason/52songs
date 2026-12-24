@@ -26,7 +26,6 @@ const name = d => { const text = d.project || ''; let h = 5381; for (let i = 0; 
 // FORMAT grows with every field that an older page refuses. A page that is still open must not save over what it cannot read: the page that wrote it can
 const whole = (week, project, at, gone) => ({ v: 1, f: FORMAT, week, title: project.title, src: week, at, changes: [], project: JSON.stringify(pack(project)), ...(gone ? { gone } : {}) });
 
-export const FREE = 'You can try things out here. Your changes stay in this browser.';
 export class Store {
   static patience = 15000;
   constructor(app) {
@@ -54,6 +53,10 @@ export class Store {
   async follow(key) { this.link = key; const g = await this.given(key); if (g === undefined) this.silent = true; return g?.week || null; }
   /** the key of the link through which a guest has this song */
   keyOf(week) { return week === this.linked && this.link || local.get(week)?.lent || null; }
+  /** a song that was begun in this browser */
+  begun(week) { const c = local.get(week); return Boolean(c?.project && !c.lent && !c.seen); }
+  /** a song that somebody else made and sent */
+  foreign(week) { return this.guest && Boolean(this.keyOf(week)); }
   /** this browser's copy is somebody else's song, not one that was begun here */
   lent(week) { const c = local.get(week); return Boolean(c && (c.lent || (this.guest && c.seen))); }
   /** the song a guest came for, or tried something in: as it was sent, whatever this browser still has of it */
@@ -183,7 +186,7 @@ export class Store {
   }
   stands() {
     if (!this.kept) this.status('Not saved', true, `Your changes are not being kept: this browser ${local.full ? 'has no room left for the page' : 'stores no data for the page'}. Save them to a file before you close it: Export, Project file only.`);
-    else this.status('Saved in this browser', false, this.why ? this.why : this.failed ? 'Saving online did not work. Your changes are kept in this browser, and the next change tries again.' : this.refused ? FREE : '');
+    else this.status('Saved in this browser', false, this.why ? this.why : this.failed ? 'Saving online did not work. Your changes are kept in this browser, and the next change tries again.' : this.refused ? 'You can try things out here. Your changes stay in this browser.' : '');
   }
   async send() {
     if (this.busy || !this.queue.size) return; this.busy = true; clearTimeout(this.pause); const [path, job] = [...this.queue][0], { body, copy } = job, here = () => copy && job.week === this.week; this.queue.delete(path); this.flying = path; this.flyingAt = body.at; let again = 0, slow;
