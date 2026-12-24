@@ -270,6 +270,17 @@ Loading the engine and the sounds takes one to several seconds. Until then a rec
 - `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
 
+## Sound on a laptop
+
+Outputs come and go, the lid is closed, headphones have microphones. Tried with simulated sound cards (`test/tools/mac.cjs`, `test/desk.cjs`), not on a Mac.
+
+- **Other sample rates** cost nothing: the page's contexts stay at 44.1 and 48 kHz, Chromium converts. At 44.1, 48, 96 and 192 kHz the two clocks agree within 3 ms, and the delay is the same as with a context at the rate of the card.
+- **The sound stands still** (headphones that connect, sleep): `flow.js` sees the sound clock stay behind the computer's. From 0.35 s on nothing is sent, or all of it would sound at once afterwards. When it runs again the song and the Jam go on where they were heard last. After ten seconds they do not begin by themselves: who opens a laptop in company does not want music. The same when the system suspends the context (`Player.state`).
+- **A Mac that slept**: `performance.now()` stands still meanwhile, `Date.now()`, which the engine goes by, does not. `Engine.now()` makes up for it; plan everything by that.
+- **A recording ends** where the sound broke off or went to headphones with another delay (`Recorder.broken`): what is sung from there on would lie beside the beat. What was sung before is kept. A device that stutters for less than 0.1 s can still make the microphone late by up to 0.2 s from then on; only the song heard in the recording would show that, and it is not made up for.
+- **Wireless headphones with their microphone on** play like a telephone. `record/headset.js` knows them by name, group or rate; Recording and Sing it say so and offer the computer's own microphone, the Jam takes it by itself.
+- **A long way to the ear** (over 0.1 s) is said once per visit to somebody who plays keys, pads or the Jam (`far.js`).
+
 ## The engine's clock
 
 Everybody plans by `Engine.now()`, the computer's clock, and tells the engine through `Engine.send(messages, time)`. The engine turns that into the time of the sound card, by counting its samples from the moment at which it set its clock. When the device drops sound it sets it anew, 110 to 140 ms early, or it falls behind by what was dropped; on a busy computer it begins like that. It comes back by about a thousandth of a second per second.

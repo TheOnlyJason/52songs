@@ -1,4 +1,5 @@
 import { Hearing } from './hearing.js';
+import { phoneCall } from '../record/headset.js';
 export const WHY = { NotAllowedError: 'refused', SecurityError: 'refused', NotFoundError: 'none', OverconstrainedError: 'none', NotReadableError: 'busy', AbortError: 'busy' };
 const OVER = [0, 12, 19, 24, 28, 31, 34, 36];
 /**
@@ -33,7 +34,7 @@ export class Mic {
   constructor({ stand, onDown, onUp, onChange, band }) { Object.assign(this, { stand, onDown, onUp, onChange, band }); this.on = false; this.phones = false; this.apart = new Apart(); this.wave = new Float32Array(1024); }
   /** allowing it the first time may load the page again, so this has to come from a click and before anything worth keeping */
   async start() {
-    if (this.on || this.turn) return; const turn = this.turn = {}; let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !this.phones, noiseSuppression: false, autoGainControl: false, channelCount: 1, latency: 0 } }); } catch (e) { if (this.turn !== turn) return; this.turn = null; this.onChange('off', WHY[e?.name] || 'none'); return; }
+    if (this.on || this.turn) return; const turn = this.turn = {}; let s; const want = device => navigator.mediaDevices.getUserMedia({ audio: { ...(device ? { deviceId: { exact: device } } : {}), echoCancellation: !this.phones, noiseSuppression: false, autoGainControl: false, channelCount: 1, latency: 0 } }); this.other = false; try { s = await want(); const own = await this.better(s.getAudioTracks()[0]); if (own) { s.getTracks().forEach(t => t.stop()); s = await want(own); this.other = true; } } catch (e) { if (this.turn !== turn) return; this.turn = null; this.onChange('off', WHY[e?.name] || 'none'); return; }
     if (this.over || this.turn !== turn) { s.getTracks().forEach(t => t.stop()); return; } this.stream = s; if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
     try {
       let ctx = this.stand.ctx, from; try { from = ctx.createMediaStreamSource(s); } catch { ctx = this.own = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); from = ctx.createMediaStreamSource(s); }   // Firefox refuses a microphone whose rate differs from the context's
@@ -43,6 +44,8 @@ export class Mic {
       from.connect(node); this.from = from; track.onended = () => this.stop('lost'); this.on = true; if (!this.phones && !this.band(-1).some(e => e.t > this.stand.now() - 1)) this.tap(); this.onChange('on');
     } catch (e) { if (this.turn !== turn) return; console.error(e); this.stop('none'); }
   }
+  /** wireless headphones sound like a telephone while their microphone is on: then the one of the computer listens */
+  async better(track) { const l = await navigator.mediaDevices.enumerateDevices().catch(() => []), settings = track.getSettings?.() || {}; return phoneCall({ label: track.label, settings, device: settings.deviceId, devices: l.filter(d => d.kind === 'audioinput').map(d => ({ id: d.deviceId, name: d.label, group: d.groupId })) })?.own?.id; }
   tap() { const t = this.stand.now() + this.stand.lead; this.room = { t, levels: [] }; for (const x of TAPS) this.stand.play({ who: 'drums', t: t + x, n: 60, v: 0.8, d: 0.1, x: 'rim' }); }
   listen(h) {
     const { meter } = this.stand; meter.getFloatTimeDomainData(this.wave); const out = 10 * Math.log10(this.wave.reduce((a, y) => a + y * y, 0) / 1024 + 1e-9); this.leak.add(h.t, h.level, out); const r = this.room; if (!r) return; r.levels.push([h.t, h.level]); if (h.t < r.t + TAPS.at(-1) + 0.4) return;

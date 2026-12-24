@@ -1,0 +1,54 @@
+// node studio/test/tools/mac.cjs [gaps|jam|take|pods|far|rates]   what a laptop does to the sound: outputs that come and go, a closed lid, wireless headphones, sound cards of other rates. test/desk.cjs plays the laptop
+const { desk } = require('../desk.cjs'), { serve } = require('../page.cjs'), wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (c, name, more = '') => { if (!c) bad++; if (!c || process.env.ALL) console.log(`${c ? 'ok  ' : 'FAIL'} ${name} ${JSON.stringify(more)}`); };
+const OWN = { from: 'speakers', rate: 48000, label: 'MacBook Pro Microphone (Built-in)' }, PODS = { from: 'speakers', rate: 24000, label: 'AirPods Pro (Bluetooth)' }; let url;
+const room = async (o, fn) => { const d = await desk(o); try { const p = await d.page(url); await p.waitForFunction(() => window.studio?.booted && studio.record); await wait(1500); await fn(d, p, (f, a) => p.evaluate(f, a)); ok(!p.errors.length, 'no errors', p.errors); } finally { await d.close(); } };
+const at = p => p.evaluate(() => [studio.player.position, studio.player.playing]);
+const jobs = {
+  gaps: () => room({ out: { speakers: 48000, other: 48000 } }, async (d, p, ev) => {
+    await ev(() => studio.player.seek(144)); await p.click('#play'); await p.waitForFunction(() => studio.player.playing); await wait(3000); const spb = await ev(() => 60 / studio.project.bpm);
+    const goes = async (name, what, away) => {
+      const t = Date.now(), [a] = await at(p); await what(); await wait(1500); const [b, on] = await at(p), secs = (Date.now() - t) / 1000 - away; ok(on && Math.abs((b - a) * spb - secs) < 0.8, `${name}: it goes on where it was`, { moved: +((b - a) * spb).toFixed(2), sounded: +secs.toFixed(2) });
+      const [c] = await at(p); await wait(2000); const [e] = await at(p), m = await ev(() => { const { engine, peak } = studio.player, m = engine.sc.getMetrics(); return { peak: +peak.toFixed(2), off: Math.round(m.clockDriftUs / 1000 - engine.early * 1000) }; }); ok(Math.abs((e - c) * spb - 2) < 0.15 && m.peak > 0.02 && Math.abs(m.off) < 30, `${name}: and sounds, in time`, { ...m, moved: +((e - c) * spb).toFixed(2) });
+    };
+    await goes('another output', async () => d.pactl('set-default-sink', 'other'), 0); await goes('headphones that take two seconds', () => d.stall(2000), 2); await goes('asleep for five seconds', () => d.sleep(5000), 5);
+    await goes('a Mac that slept: the clock of the page stood still, that of the computer went on', () => ev(() => { const f = performance.now.bind(performance); performance.now = () => f() - 4000; }), 0);
+    await goes('the system takes the sound away for two seconds', async () => { await ev(() => studio.player.ctx.suspend()); await wait(2000); await ev(() => studio.player.ctx.resume()); }, 2);
+    const [a] = await at(p); await d.sleep(12000); await wait(800); const [b, on] = await at(p); ok(!on && Math.abs(b - a) * spb < 1, 'asleep for longer: it waits where it was', [a, b, on]); await p.click('#play'); await wait(1200); const [c, again] = await at(p); ok(again && c > b, 'and Play plays on from there', [b, c, again]);
+  }),
+  jam: () => room({ out: { speakers: 48000 } }, async (d, p, ev) => {
+    const { start, riff } = require('./jam.cjs'); await start(p); await riff(p, { seconds: 16 }); await p.waitForFunction(() => studio.jam.stage.playing); await wait(3000);
+    const beat = () => ev(() => { const g = studio.jam.stage; return [g.jam.beatOf(g.time()), g.playing, 60 / g.jam.clock.p, g.now.textContent, g.stand.engine.sc.getMetrics().clockDriftUs / 1000 - g.stand.engine.early * 1000]; });
+    for (const [name, what, away] of [['headphones that take two seconds', () => d.stall(2000), 2], ['a Mac that slept', () => ev(() => { const f = performance.now.bind(performance); performance.now = () => f() - 4000; }), 0]]) { const t = Date.now(), [a] = await beat(); await what(); await wait(1500); const [b, on, bpm, , off] = await beat(), want = ((Date.now() - t) / 1000 - away) * bpm / 60; ok(on && Math.abs(b - a - want) < 1.6 && Math.abs(off) < 40, `jam, ${name}: the band goes on where it was`, { moved: +(b - a).toFixed(1), want: +want.toFixed(1), off: Math.round(off) }); }
+    await d.sleep(12000); await wait(1200); const said = await ev(() => { const g = studio.jam.stage; return [g.playing, g.now.textContent]; }); ok(!said[0] && /band stopped/.test(said[1]), 'jam, asleep for longer: the band has stopped and says why', said);
+  }),
+  take: () => room({ mics: { own: OWN } }, async (d, p, ev) => {
+    // the microphone hears the loudspeaker: a take is right when it lies exactly on the song
+    await ev(async () => { studio.set({ side: 'mine' }); const { mic, rec } = studio.record; await mic.open(); rec.set({ count: 1, click: false }); studio.player.seek(144); }); const begin = async () => { await ev(() => { window.before = studio.project.tracks.map(t => t.id); studio.player.seek(144); studio.record.rec.start({}); }); await p.waitForFunction(() => studio.record.rec.phase === 'on'); }, done = () => p.waitForFunction(() => studio.record.rec.phase === 'idle', null, { timeout: 20000 });
+    const lies = () => ev(async () => {
+      const { renderParts } = await import('/render.js'), t = studio.project.tracks.find(t => !before.includes(t.id)); if (!t) return null; const c = studio.index.lanes.get(t.id)[0], spb = 60 / studio.project.bpm, only = { ...studio.project, tracks: studio.project.tracks.map(k => ({ ...k, solo: false })) }, { tracks, mix } = await renderParts(only, { from: 144, to: 170, tracks: [t.id], aside: [t.id], tail: 0 }), x = tracks[t.id][0], y = mix[0], R = 44100, out = [];
+      for (const from of [0.6, 1.8, 5.4, 7]) { const a = Math.round(from * R), n = R; let best = -Infinity, at = 0; for (let k = -13000; k <= 13000; k += 3) { let s = 0; for (let j = 0; j < n; j += 7) s += x[a + j] * (y[a + j + k] || 0); if (s > best) { best = s; at = k; } } out.push(Math.round(-at / R * 1000)); } return { late: out, secs: +(c.len * spb).toFixed(2), says: document.querySelector('#say').textContent };
+    });
+    await begin(); await wait(9000); await ev(() => studio.record.rec.stop()); await done(); const calm = await lies(); ok(calm && calm.late.every(v => Math.abs(v) < 40), 'a take lies on the song', calm);
+const kept = (r, name) => ok(r && r.secs > 2.5 && r.secs < 5.2 && r.late.slice(0, 2).every((v, i) => Math.abs(v - calm.late[i]) < 45) && /ends there/.test(r.says), name, r);
+    await ev(() => studio.undo()); await begin(); await wait(4000); await d.stall(420); await done(); kept(await lies(), 'the device stops for a moment: what was sung before is kept, lies right, and it says so');
+    await ev(() => studio.undo()); await begin(); await wait(4000); await ev(() => { Object.defineProperty(studio.player, 'latency', { configurable: true, get: () => 0.25 }); }); await done(); await ev(() => { delete studio.player.latency; }); kept(await lies(), 'other headphones, which are later: the same');
+    await ev(() => studio.undo()); await begin(); await wait(4000); await d.stall(2500); await wait(1500); await done(); kept(await lies(), 'the sound breaks off: the same'); ok(!(await at(p))[1], 'and nothing plays on by itself');
+  }),
+  pods: () => room({ mics: { pods: PODS, own: OWN } }, async (d, p, ev) => {
+    await ev(async () => { const { mic } = studio.record; await mic.open(); await mic.open({ device: mic.devices.find(d => /AirPods/.test(d.name)).id }); }); await p.waitForSelector('#say.on button'); const said = await ev(() => document.querySelector('#say').textContent); ok(/like a phone call/.test(said) && /own microphone instead/.test(said), 'headphones that are a telephone now: it says so', said);
+    await p.click('#say button'); await p.waitForFunction(() => studio.record.mic.state === 'on' && /Built-in/.test(studio.record.mic.label)); await wait(600); ok(await ev(() => !studio.record.mic.call && studio.record.rec.opts.device === studio.record.mic.device && !document.querySelector('#say').classList.contains('on')), 'one press, and the other one listens, the next time, too');
+    await ev(async () => { studio.set({ side: 'mine' }); const { mic, rec } = studio.record; rec.set({ device: mic.devices.find(d => /AirPods/.test(d.name)).id }); mic.close(); studio.sing.open(1); }); await p.waitForFunction(() => studio.sing.step === 'ready'); await p.click('.sg-main'); await p.waitForSelector('.sg-say button'); await wait(300); const sees = await ev(() => [studio.sing.step, document.querySelector('.sg-say').textContent]); await p.screenshot({ path: require('path').join(__dirname, '../out/mac-sing.png') }); ok(sees[0] === 'ready' && /like a phone call.*own/.test(sees[1]), 'Sing it says it before it begins, in sight', sees);
+    await p.click('.sg-main'); await p.waitForFunction(() => /count|on/.test(studio.sing.step)); ok(true, 'and who presses Sing again sings with them');
+  }),
+  far: () => room({ rate: 16000, out: { speakers: 16000 } }, async (d, p, ev) => {
+    await ev(() => { studio.shell.show('play'); }); await p.waitForSelector('.keys button'); const press = async () => { await p.locator('.keys button').nth(3).click(); await wait(900); }; for (let i = 0; i < 8 && !await ev(() => /seconds late/.test(document.querySelector('#say').textContent)); i++) await press(); const said = await ev(() => [document.querySelector('#say').textContent, studio.player.latency]); ok(/You hear what you play 0\.[1-9] seconds late/.test(said[0]), 'a long way to the ear is said to somebody who plays', said);
+    await ev(() => { document.querySelector('#say').textContent = ''; }); await press(); await press(); ok(!/late/.test(await ev(() => document.querySelector('#say').textContent)), 'once');
+  }),
+  rates: async () => {
+    for (const rate of [44100, 48000, 96000, 192000]) await room({ rate, out: { speakers: rate } }, async (d, p, ev) => {
+      const r = await ev(async () => { const P = studio.player, l = [], wait = ms => new Promise(r => setTimeout(r, ms)); await P.wake(); await wait(1500); for (let i = 0; i < 5; i++) { const x = await P.measured(); if (x !== null) l.push(x * 1000); } const { ctx, engine: e } = P; return { spread: +(Math.max(...l) - Math.min(...l)).toFixed(1), n: l.length, base: +(ctx.baseLatency * 1000).toFixed(1), out: Math.round(ctx.outputLatency * 1000), off: Math.round(e.sc.getMetrics().clockDriftUs / 1000), own: new AudioContext().sampleRate, dropped: ctx.playbackStats?.underrunEvents }; });
+      ok(r.own === rate && r.n > 2 && r.spread < 8 && Math.abs(r.off) < 30, `a sound card at ${rate / 1000} kHz: both clocks agree`, r);
+    });
+  },
+};
+(async () => { const s = await serve([], true); ({ url } = s); const only = process.argv[2]; for (const k of only ? [only] : Object.keys(jobs)) await jobs[k](); s.srv.close(); console.log(bad ? `${bad} wrong` : 'all right'); process.exit(bad ? 1 : 0); })().catch(e => { console.log('FAIL', String(e.stack || e).slice(0, 900)); process.exit(1); });
