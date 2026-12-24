@@ -6,6 +6,7 @@ import { parseKey } from '../../src/brain/keys.js';
 import { piece } from '../../src/ghost/compose.js';
 import { dice } from '../../src/ghost/context.js';
 import { nextSteps } from '../../src/ghost/next.js';
+import { build } from '../../src/rack/styles.js';
 import { sounding } from '../../src/score.js';
 import { noteName } from '../../src/theory.js';
 
@@ -21,6 +22,7 @@ export function beginning([notes, { key = 'C minor', bpm = 100, bar = 4, meter, 
   let p = emptySong({ key, bpm, bar, ...(meter ? { meter } : {}), week: 'osheets1' }), track, loop; if (!notes.length) return p; const style = piece(p, 'ballad'), like = style.tracks.find(t => t.role === 'lead');
   [p, track] = addTrack(p, { ...like, id: 'me', name: 'My tune', role, scale: style.scale, samples: style.samples }); [p, loop] = addPattern(p, track, 2 * bar); [p] = addClip(p, loop, 0); for (const [t, n, l] of notes) [p] = addNote(p, loop, { t, n, l }); return prepare(p);
 }
+export const STARTS = [['pop', 0], ['trap', 1], ['lofi', 2], ['rnb', 0], ['house', 1], ['boombap', 0], ['synthwave', 0]];
 export function through(p, way = 0) { for (let k = 0; k < 16; k++) { const [step] = nextSteps(p, { outstanding: standsOut(p) }), made = step?.make(way % step.ways); if (!made) break; p = prepare(made.project); } return p; }
 
 const KIND = { intro: 'Intro', verse: 'Verse', pre: 'Build', hook: 'Hook', bridge: 'Bridge', break: 'Break', outro: 'Outro', other: 'Part' }, PART = { vocal: 'Tune', lead: 'Tune', backing: 'Second voice', drums: 'Drums', bass: 'Bass', pad: 'Pad', chords: 'Chords', keys: 'Keys', arp: 'Figure', perc: 'Percussion' };
@@ -43,7 +45,7 @@ export const ASK = folder => `You are an experienced producer and songwriter rea
 Judge as music. For each song one line: "N: score 1-10 as a finished song; person or machine (with 0-100 % sure); strongest point; what gives it away or weakens it most, with section, bar and instrument". Then one short paragraph each on: the verse tunes, the builds before the hooks, the last hooks (what works, what does not, with places). Then the three weaknesses that hurt most over all songs, worst first, with exact places and a concrete better version. Be blunt. Under 800 words.`;
 
 if (process.argv[1]?.endsWith('next-sheets.mjs')) {
-  const [folder, seed = '1'] = process.argv.slice(2); if (!folder) { console.error('node test/tools/next-sheets.mjs FOLDER [SEED]'); process.exit(1); } const roll = dice(+seed), finished = w => prepare(JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))));
-  const songs = [...Object.entries(BEGINNINGS).map(([n, b]) => [`next ${n}`, through(beginning(b))]), ['week 01', finished('01')], ['week 12', finished('12')]].map(x => [roll(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const [folder, seed = '1', from] = process.argv.slice(2); if (!folder) { console.error('node test/tools/next-sheets.mjs FOLDER [SEED] [styles]'); process.exit(1); } const roll = dice(+seed), finished = w => prepare(JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))));
+  const made = from === 'styles' ? STARTS.map(([style, turn]) => [`next from ${style} ${turn}`, through(build({ style, turn, week: 'osheets2' }))]) : Object.entries(BEGINNINGS).map(([n, b]) => [`next ${n}`, through(beginning(b))]), songs = [...made, ['week 01', finished('01')], ['week 12', finished('12')]].map(x => [roll(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   mkdirSync(folder, { recursive: true }); songs.forEach(([, p], i) => writeFileSync(`${folder}/song${i + 1}.md`, sheet(p, `Song ${i + 1}`))); console.log(`${songs.map(([n], i) => `song${i + 1}: ${n}`).join('\n')}\n\nKeep this list from the reader. The question:\n\n${ASK(folder)}`);
 }
