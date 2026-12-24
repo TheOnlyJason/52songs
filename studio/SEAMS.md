@@ -91,44 +91,6 @@ t19.mjs: even in C major the new chords lose their B's (4, 2 and 2 become 0, 0 a
 - Cause: export/leftout.js `mixerOnly` knows only mixer settings, and main.js:188 adds only time effects. sounds/plain.js replaces own, recorded and studio sounds without telling. export/midi.js:70 measures each row against its own level after the row volume, which cancels it.
 - Repair: In leftout.js add a line for each track of recordings ("a file of its own in the folder recordings") and, for the script, for each instrument that `plain()` changes ("plays with a similar sound of Sonic Pi"). In midi.js divide the usual level by `t.voices[x].vol ?? 1`, so that the row volume reaches the notes.
 
-## rack
-
-### files-9: A drum loop on a kit row falls out of time after a tempo change, as soon as its row volume is touched
-
-**wrong sound**. The loop runs with the beat, also after the tempo was changed. Then the person turns the row up or down in the Channel Rack, and from that moment the loop drifts away from the drums.
-
-- Steps: 1. Song at 90 BPM, put a loop from the Sound Finder on a new row of the drum kit. 2. Row volume 50 %. 3. Tempo 120. 4. Row volume 80 %, or back to 100 %.
-- Seen: t4.mjs, length of the loop: 10.667 s at 90 BPM (right), 8.000 s after the change to 120 (right), 10.667 s again after step 4, where 8.000 s is right.
-- Cause: model.js:71 `retimed` corrects the speed in `v.layers`, but not in `v.raw`, the copy without the row's settings that rack/steps.js `dressed()` starts from. The next turn of the knob brings the old speed back.
-- Repair: In `retimed` treat `raw` like `layers` when the voice has one, as sounds/shape.js `lasting()` already does. One line, and a test with volume, tempo, volume.
-
-### keys-3: With the pads open in the Channel Rack, Live Jam and Play do not hear the computer's keys
-
-**broken**. You tried the pads, then start a jam. You play on the letters shown on the keys and hear drums. The band goes on saying "Play something that goes round. The band listens." The first Esc closes the pads behind the stage, not the jam. In the panel Play the keys also show letters, and those hit the drums too.
-
-- Steps: New song, "Pads" in the Channel Rack, Jam, "Start a jam", play Q W E N B X D J, then Esc. Or: pads open, open Play, choose the bass, press A S D F G, then R ("Record notes").
-- Seen: jampads.cjs: 8 letters, 0 notes heard by the band, 6 drum hits. The digit 5 and P, which the pads do not use, were heard. Esc closed the pads and the jam stayed. After that the letters arrived. padsplay.cjs: 5 letters gave 0 bass notes and 5 drum hits, R gave a sixth hit and no recording, while "Computer keys" was switched on. Scripts in (reviewer's scratch) keys.
-- Cause: rack/pads.js:69 only checks `#dialog`, not the stage of Live Jam. Its listener (line 22) was put on window before that of jam/stage.js:29 and ends with stopImmediatePropagation. That the pads win over other shortcuts is intended (rack/README.md), but nothing closes them when Play or a jam opens.
-- Repair: rack/pads.js:69: `document.querySelector('dialog[open]')` instead of `document.querySelector('#dialog').open`. In the copy the band heard 8 of 8 and Esc left the jam. For Play: close the pads when `app.state.tool` becomes 'play' (not tried).
-
-### layout-7: With the pads open, the row a tap goes into is out of sight
-
-**confusing**. One taps a beat and does not see it appear in the grid. At 125 % zoom not a single row of steps is visible while the pads are open.
-
-- Steps: Own song (Trap), Rack, Pads, then tap A, S, D, F, G on the keyboard or the pads one after the other.
-- Seen: s25.cjs, how much of the tapped drum's row can be seen: 1366x768: Open hat 6 %, Rim 0 %. 1280x720: Hat, Open hat and Rim 0 %. 1100x700: the same, Clap 24 %. 1093x614 and 1024x576: 0 % for all five. With a change open it is less still.
-- Cause: studio/src/rack/pads.js:43 chooses the row, but the list only scrolls when rack.seek is set (studio/src/rack/index.js:244). In low windows the tool row in two lines and the pads leave 12 to 16 px for the list.
-- Repair: Set this.rack.seek = true before choose() when the row changes. Tried in fix7.cjs: all rows in sight at 1366x768, 1280x720 and 1100x700, except Kick with a change open (66 % and 37 % at the two smaller sizes). For lower windows, hide the second line of tools while the pads are open, or give the lower panel more height as for the Start panel (usual() in main.js:168). That second part was not tried.
-
-### layout-10: Channel Rack: the arrow to the next bars runs away when the section changes
-
-**small**. Clicking through a song with the arrow, suddenly 32 steps stand there instead of 16, because the arrow has moved and the click hit another button.
-
-- Steps: Week 1, 1366x768, Rack at the Intro: click "The next bars" again and again at the same place.
-- Seen: s14b.cjs: ten presses arrive, the eleventh hits "32" and switches the view. From Pre-Chorus 1 the ninth hits "Turn the pages while it plays". s14.cjs: the arrow stands at x 323 in the Intro and at 226 in Verse 1; at 1366 px the tool row also shrinks from 68 to 35 px, so the steps jump up.
-- Cause: studio/src/rack/style.css:1: the button with the section's name (.part) is as wide as the name, and the arrows stand behind it.
-- Repair: Give .rack .part a fixed width (about 170 px, on a phone about 100 px). Not tried.
-
 ## recording
 
 ### recordings-3: The panel Recording lists a sound that this very song plays under 'Not in this song', with Delete
@@ -243,6 +205,24 @@ t19.mjs: even in C major the new chords lose their B's (4, 2 and 2 become 0, 0 a
 
 ## sounds
 
+### sound-6: "Hear it first" plays the song without the new part when a sound of the Sound Finder was playing
+
+**wrong sound**. The line says "Hearing it, not in your song yet: A bass under the melody", but there is no bass: the song plays as it is. One judges an idea that was never heard.
+
+- Steps: Own song with a melody, Sound Finder open. Click a sound so that it plays, then press the play button in the Next line for a step that brings an instrument whose sounds are not loaded yet.
+- Seen: (reviewer's scratch) sound/web/next.cjs. From silence it plays "My tune, Guitar", bars 1 to 8 repeating. After a sound of the list the line claims to be hearing the bass, but the player has only "My tune", exactly the song on the screen, and no repeat.
+- Cause: studio/src/sounds/panel.js:48. 30 ms after a stop the list tidies up with end() if nothing plays. Next has put its version into the player by then and is still loading, so end() replaces it with app.project and removes its loop.
+- Repair: In that timer, call end() only while app.player.project === on.project. Otherwise just set on = null and mark().
+
+### sound-5: The mouse passing over the sound list takes the sound away from Compare or a recording, and can start the music again after Space
+
+**broken**. Compare says "You hear After" and shows Stop, but never changes sides again. While singing, the song jumps back four bars. After Space the music sometimes begins again by itself.
+
+- Steps: Sound Finder open. (a) Press Compare, move the pointer over a sound and away again. (b) Choose "A new instrument", record with R, rest the pointer on a sound. (c) Press Space while the pointer moves over the list.
+- Seen: In the page, scripts in (reviewer's scratch) sound/web. hover.cjs: after half a second on the list the loop is gone and there are 0 turns in 9 s, where one round lasts 2.9 s. rechover2.cjs: the recorder is at beat 156.7 and the song at 140.7, and it stays 16 beats behind for the rest of the take. hover2.cjs: music again after Space in 3 of 5.
+- Cause: studio/src/sounds/panel.js:83. Pointing starts hear() after 160 ms whenever something plays, without asking who is playing. hear() (line 26) puts its own song and loop into the player and starts playback when nothing plays any more. end() (line 34) then sets the loop of the page, not that of Compare.
+- Repair: Hear on pointing only if, when the 160 ms are over, the player still plays, the version is the list's own or app.project, takes.compare.on is null, and record.rec and record.hands are idle.
+
 ### files-5: Notes of an own sample used as an instrument have the wrong length at every tempo except 60 BPM
 
 **wrong sound**. A person drops in a bass, 808 or piano note of their own and plays it. Short notes are only a click, longer ones hang over into the next, live and in every file.
@@ -353,3 +333,26 @@ t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0
 - Seen: b2.cjs, with the 20 seconds shortened to 0.4: 16 changes leave 17 sounds with the page, of which the song needs 2; the second device lists 15 entries called 'Recording' (picture b2-list.png). b7.cjs: on the same device 6 of them show after 18 changes, with 19 files kept. The room of the real page was not tested.
 - Cause: record/keep.js:17 sends every version that is still in use after 20 s. tune/voicing.js:94-97 (sweep) takes old ones away only in the browser; blobs.erase is called only by the Delete button. blobs.js:43-45 does not write `draft`, so elsewhere a version looks like a recording.
 - Repair: Let sweep() erase versions no longer in use from the page as well, since they can be sung again from the first recording. Write `draft` into the page's document, so that the list leaves them out.
+
+
+## mixdoctor
+
+### sound-2: "Hear only these two", then Keep: the song stays reduced to two instruments
+
+**wrong sound**. After Keep, only bass and kick are heard. The button is no longer pressed, no solo light is on, and Stop, Play and other panels do not help. Only the next edit or another song brings the rest back.
+
+- Steps: Mix Doctor: "Try this fix" on one card, "Hear only these two" on another, then Keep in the bar above the song. Stop, and Play from bar 1.
+- Seen: (reviewer's scratch) sound/web/only.cjs uses the real panel and buttons with a made-up check result. Before: 9 instruments heard. After Keep, after Stop and Play from bar 1, and after opening another panel: "bass drums", the player does not have the song on the screen, and 0 buttons are pressed.
+- Cause: studio/src/doctor/index.js:23. follow() clears `alone` on every 'project' message, assuming the player has just been given the whole song. takes/index.js:105 close() sends that message without any change of the song, so the player keeps the reduced version and together() no longer does anything.
+- Repair: In follow(), call this.together(); instead of clearing `alone` by hand. It gives the player the song and does nothing when the player has it already.
+
+## jam
+
+### sound-9: Going straight from one best moment of a jam to another loses its first beat, and the first key after listening is silent
+
+**small**. "Hear it" on a second moment while the first plays: the kick, bass and chord on the one are missing. Playing a key to go back to the band makes no sound the first time.
+
+- Steps: Live Jam, Best moments: "Hear it" on one, then on another while it still plays. Or press a key while a moment plays.
+- Seen: (reviewer's scratch) sound/web/best.cjs, in the page. From silence the moment's first hit comes 0.18 s after the press; while another one plays, the first hit comes after 1.16 s, so the downbeat is missing. best.mjs (simulated engine): 16 instead of 25 synths, and a key pressed in that moment makes no sound.
+- Cause: studio/src/jam/stand.js:42. hush() takes the session away and opens a new one only after the purge. jam/best.js:26-27 play() and stage.js play() go on in the same moment, and replay() and press() return without a session.
+- Repair: Keep the promise of hush() (this.hushing). In Best.play wait for it before t0 is set and the first go(), and in press() play the note when it is done.
