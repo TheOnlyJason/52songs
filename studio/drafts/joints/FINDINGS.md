@@ -6,20 +6,6 @@ Six reviewers tried on 24 December (commit 208a210) how the parts that came toge
 
 ## words
 
-### words-1: Once a sung take is kept, building or reshaping the song deletes the words of that tune from the whole song.
-
-loses or changes work; arrange
-
-**The person.** Types four lines on the eight bars, sings them with Sing it, keeps the take and presses "Make it a song". The voice is in all three choruses, but the words are nowhere any more: not in Words, not on the screen for singing, not in the clip, not in the text to copy. The bar of the change does not say so.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p16.cjs (picture p16-words.png). In Node: t1.mjs (all 16 styles) and t2.mjs (other orders) in the same folder.
-
-**Seen.** p16: "the voice sings in: Chorus 1, Chorus 2, Chorus 3", "notes with a word left in the whole song: 0", Words, Chorus 1: "Nothing is sung here. Add a line", Copy the text: "There are no words yet", Sing it: "This part has a tune, but no words yet". t1: "16 of 16 built songs have no words left at all". t2: the same when the tune still plays beside the voice, and with Shorter, Hook first and Longer.
-
-**Cause.** arrange/cast.js:57 takes only blocks that are not muted, and Sing it has muted the tune. arrange/forms.js:87 also takes a tune that still plays out of the hooks that have a voice. arrange/build.js:96 then drops loops without a block from the song.
-
-**Repair.** In build(), wherever a recording is laid, lay the blocks with words that lay under it in the take beside it, muted. Tried in a copy (words/tried-repairs.diff, build.js): the words are in every hook of all 16 songs again, and the 35 Arranger tests pass.
-
 ### words-2: Keeping one of the "Five tunes for this hook" deletes the words of every hook, and the message does not say so.
 
 loses or changes work; ghost
@@ -102,11 +88,7 @@ silence or a wrong sound; arrange
 
 **Cause.** sing/screen.js:65 with record/recorder.js:66 (hushed) mutes the blocks of the tune in the bars that were sung, once. arrange/build.js:131 (everywhere) copies only the recording, and actions.js:53 (remove) only takes the recorded block away.
 
-**Settled so far.** Deleting the take lets the tune be heard again: `heardAgain` in src/sing/lines.js, used by actions.js, the Channel Rack and `remove_track`. Open: the copies in the other choruses.
-
-**Repair.** In inEvery (arrange/index.js:16), silence the tune under each new copy with app.record.rec.hushed. In actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
-
-**Half settled.** Deleting the take wakes the tune again (freed in sing/lines.js, blocks.remove in actions.js). Open: copying the take into every chorus.
+**Settled for "Put it in every ..."** (`everywhere` in arrange/build.js, a test in arranger.test.mjs). Open: in actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
 
 ### words-8: A clip of a hook that the person has sung has no words.
 
@@ -192,20 +174,15 @@ looks or reads wrong; arrange
 
 **Repair.** Not tried: when a changed bar lies inside a sung line, let the new loop begin where that line begins (br); in intro and outro leave the words out unless whole lines fit.
 
-### words: held
+### words: not reached
 
-These held, in all 16 styles unless said otherwise (scripts in words):
-- Copying, removing and moving sections: 0 of 596 edits change what is sung, also none in weeks 1 and 12 (j1.mjs).
-- As long as nothing is recorded or muted, Words, Sing it and the clip have the same words in 312 sections, apart from the line breaks. 2 differ, both sections with two singers (n1.mjs).
-- MIDI lyrics are the words of Words, and the Sonic Pi script has them too (k1.mjs). A saved song and its Undo steps keep words, line marks and split notes after a reload (o1.mjs).
-- Undo: each typed line, a kept tune, a change by Claude, a take and its tuning are one step each.
-- The instrument that sings renamed, its block given to another instrument, the instrument removed and brought back: Words follows (p19.cjs).
-- Claude writing bars again keeps words and lines (158 bars, f2.mjs). Finish the melody keeps the words of the first bars. Pasting a sung block into another song, taking a chorus over from another version and switching a piece off all work.
-- Other shapes and other takes keep the words when no voice was recorded, except that Festival drops the verse in trap. Of 470 other takes on a section, 4 change the words and 15 tear or join lines (s1.mjs).
-- Claude's verse sung while its change is still open, then taken back: the voice stays, the old tune plays again, and the page says what stays and what went.
-- I found no message that says "Hook 1" where the section has another name.
+Smaller faults, each seen in a run, that did not fit into the 14:
+- "Kind of section: Chorus" is known to Five tunes, but not to the clip and Words. The clip took "Part 1" instead of the section that was just called the chorus (p12.cjs, r1.mjs; clip/stretch.js:44, words/fit.js:110).
+- The clip's best first line, the line sung just before the hook, never comes in songs of one's own, because only the role vocal counts (q1.mjs, clip/say.js:7).
+- After "Again" in Sing it, the second Undo leaves a chorus with neither voice nor tune; the third brings the first take back (p10.cjs twice).
+- Words and Sing it show "Fiftythree!" and "fiftytwo"; the clip writes "fifty-two".
 
-tried-repairs.diff in the same folder holds the small changes I tried in a copy to prove the causes. The tests of words, ripple, hooks, arranger, clip, sing, next and feed pass with them. It is not reviewed code. Nothing outside my folder was changed.
+Not tried: a finished video file (only the running clip and its data), a phone, Firefox and Safari, a real voice (an artificial singer was used), a film in the clip, a melody out of Stem separation, words in a song kept from Live Jam, other languages than English, and two devices with the same song. Claude was always the stand-in. The claim that Words stays empty in a built song with a hummed tune was checked in Node only, as were the counts over all styles.
 
 ### words: not reached
 
@@ -231,7 +208,7 @@ silence or a wrong sound; arrange (also clip, takes, sounds)
 
 **Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30, takes/sections.js:72, takes/pieces.js:142 and 261, and sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
 
-**Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. pieces.js: go over the group ids, too (not tried).
+**Settled in the Arranger** (`curves` in arrange/build.js, a test in arranger.test.mjs). Open in the other places: run the same step over groups in clip/stretch.js, takes/sections.js, takes/pieces.js and sounds/bag.js. Tried on a copy for clip and sections.js: the curve goes with its bars. pieces.js: go over the group ids, too (not tried).
 
 ### format-2: Tab for the next edit throws away words of the bars it writes; Next does the same with "A new highest note" and "Other chords in the bridge".
 
@@ -387,26 +364,17 @@ looks or reads wrong; mixer
 
 **Repair.** In the addTrack() call: sounds: kit.sounds?.[row] ? { 0: kit.sounds[row] } : undefined.
 
-### format: held
+### format: not reached
 
-All scripts are in format. fixed/ is a copy of the code with the proposed changes and tried/ the same scripts run against it; no original was changed.
+Not tried:
+- What somebody who opens a link sees and hears of a song with all new fields (I only read the link code).
+- Split in the page with its real networks: I ran only the function that puts the parts into the song.
+- Songs kept from Live Jam, and Pitch and time on recordings, with the new fields.
+- MP3 and WAV of songs that carry everything, compared by sound with the page.
+- Two devices saving at the very same moment, and the list of earlier versions.
+- Firefox and Safari: all page runs were in Chromium.
 
-What held, with random songs that carry all new fields at once (everything.mjs):
-- Saving and loading: 300 songs, same project, same sound (f1).
-- Undo and Redo after the page was closed: 923 steps, all the same (f8).
-- 60 songs each through: a section twice and out again, later and earlier and back, empty bars in and out, key and tempo there and back, a group made and taken apart, blocks cut everywhere. Same sound and curves (f2).
-- Take Diff: 120 songs. All pieces on is after, all off is before, random switches can always be saved (f3). Only group curves are wrong, see above.
-- Blocks to another song: words, slides, sides, breaths, fades, levels and time effects stay (f4). Only fitted loops fail.
-- Claude's way: 933 stretches read as text and written back unchanged lose nothing; sections copied onto others are the same (f9b).
-- Arranger: 160 finished songs in three versions and 60 loops in three shapes: no throw, all can be saved (f6, f7). Waiting loops go along with a new key.
-- MIDI: 80 songs, 144,441 notes at the right time and pitch (f10b). Sonic Pi: 30 songs played in the real Sonic Pi, no error; slides are off by at most 0.02 beat (sp.mjs).
-- Project file with a fitted loop, tuned drum, group curve and final limiter opened on another device: identical, and the loop follows a new tempo there (b_file.cjs).
-- A fitted loop through tempo, key, cutting, shortening, groups, Make it a song and a section from the other direction (s_loopdoors).
-- A recording with an upbeat through every section door (s_upbeat).
-- "Makes room for" and "moves with" when drums are moved, removed or get an own channel (s_refs).
-- Buttons pressed to extremes: everything I found reachable in the page can be loaded again (s_limits).
-
-Small and left out: pulling Swing to 80 % or more and back to 0 leaves hits that were laid back by hand by 30 % at 10 % (s_swing2); in week 12, 6 notes move by up to 61 ms (s_swing).
+The finding about clips, the ones about split, Make it a song, kits and instruments from other songs were shown with the parts' own functions, not by pressing in the page.
 
 ### format: not reached
 
@@ -618,15 +586,18 @@ a dead end or a wrong promise; ops.js in studio/src (belongs to chat)
 
 **Repair.** With on: false for the whole song, do what heardAgain does; in level, transpose and groove say "does not play in ..." when nothing was touched, as mute does.
 
-### claude: held
+### claude: not reached
 
-- Help lines: every example and every value they name, 188 lists on 7 songs (week 1; week 12 in 6/8; a whole pop song; a trap loop; 3/4; 6/8; empty). Only "move" is refused wrongly; everything made can be saved and loaded (examples.mjs).
-- About 5,300 random operations on songs with everything in them (fitted loop, voice, own kit, loop cut into pads, group, moving knobs, final limiter, time effects), on only drums and on an empty song: nothing crashed, everything saved, loaded and compiled (fuzz.mjs).
-- What Claude reads of an instrument, written back unchanged, changes nothing: 304 of 311 instruments, words with split notes and slides included (noop.mjs).
-- "press": about 60 presses each in the finished song, its original, an empty song, a song of one's own, and with a change open; 17 while recording. The original stays protected; deleting, saving, links and other songs wait for the person; "fix voice" and "raw voice" refuse a loop with a true sentence.
-- About 900 sentences with nothing, a section, an instrument, a block, notes or bars selected: not / never / don't, questions, moods, typing errors. None recorded or sent anything; apart from "Answer" and the wrong "this", none deleted anything nobody had asked for.
-- The fixes marked "tried on a copy" were run in claude/fixed.
+Real but smaller, left out because of the limit of 14 (scripts in the same folder):
+- With Channel Rack, Mixer or Words in front, "zoom in" says "Closer now." and nothing moves: press.js:67, their zoom() is empty (zoom.cjs).
+- Basic questions open the wrong place: "how do i stop" -> Tape stop, "how do i go back" -> Time effects, "how do i close this" -> Closed hat, "how do i play" -> Live Jam (talk.cjs with how.json).
+- A section renamed while Claude works: its change is left out as if the place were gone (voice.cjs).
+- Changing the key says "recordings stay as they were sung" although a fitted loop moves along (loops.cjs).
+- "check mix" in an empty song reports "Claude has answered in the Claude panel." as its result (press.cjs empty).
+- "Copy this song" is offered as a button for a finished song and then refuses (press.cjs original).
+- Notes loosened to just before a bar line are shown as count 5 and refused when written back (noop.mjs).
 
+Not reached: the real Claude service (only the stand-in and its documentation), Safari and Firefox, the phone layout, "fix mix", "finish sound" with an instrument on solo, a film in Clip, and two windows of the same song.
 ### claude: not reached
 
 Real but smaller, left out because of the limit of 14 (scripts in the same folder):
