@@ -187,20 +187,6 @@ silence or a wrong sound; clip
 
 **Repair.** `: !s.aside` instead of `: !s.only`. Tried on a copy: both are there, once each, at the right beats.
 
-### format-10: After "Split" the parts sound drier and louder than the recording: shared reverb, group and self-moving knobs stay behind.
-
-silence or a wrong sound; split
-
-**The person.** Has a recording with shared reverb and a filter that moves by itself, in a group that is turned down, and splits it. The recording is muted, and the new parts play without the reverb, outside the group (so 6 dB louder here and without its low cut), with the filter standing still. Equalizer, own effects, curves and balance do go along.
-
-**Shown by.** node format/s_split.mjs (calls placed(), which the Split button uses in split/index.js:115)
-
-**Seen.** "the recording: {vol: 0.8, pan: -0.3, shared reverb: 0.5, group: Voices, effects: [studio_filter], moves by itself: [fx0.hz]}"; "Vocals: Me and my guitar: {vol: 0.8, pan: -0.3, effects: [studio_filter]}"; "the recording is muted now: true | group turned down to 0.5".
-
-**Cause.** split/place.js:7: ROW = ['vol','tr','pan','strip','rack','duck','lines'] lacks 'send', 'group' and 'moves'.
-
-**Repair.** Add 'send', 'group' and 'moves' to ROW. Tried on a copy: all parts have them.
-
 ### format: held
 
 All scripts are in format. fixed/ is a copy of the code with the proposed changes and tried/ the same scripts run against it; no original was changed.

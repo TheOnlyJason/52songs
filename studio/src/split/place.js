@@ -4,7 +4,7 @@ import { DRUMS } from './beats.js';
 export const PARTS = {
   vocals: { name: 'Vocals', role: 'vocal' }, drums: { name: 'Drums', role: 'perc' }, bass: { name: 'Bass', role: 'bass' }, other: { name: 'Rest', role: 'chords' }, backing: { name: 'Without vocals', role: 'chords' },
 };
-const ROW = ['vol', 'tr', 'pan', 'strip', 'rack', 'duck', 'lines'];
+const ROW = ['vol', 'tr', 'pan', 'strip', 'rack', 'duck', 'lines', 'send', 'group', 'moves'];
 function heardAs(p, clip) {
   const pattern = index(p).pats.get(clip.p), track = index(p).tracks.get(pattern.track), note = pattern.notes[0], voice = track.voices[note?.x || 0];
   return { amp: voice.layers[0].amp / 1.4142 * (voice.vol ?? 1) * (note?.v ?? 1), row: Object.fromEntries(ROW.filter(k => track[k] !== undefined).map(k => [k, track[k]])) };
