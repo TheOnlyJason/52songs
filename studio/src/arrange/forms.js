@@ -97,7 +97,7 @@ function cast(M, form, s, list, i) {
   const alone = [...play].filter(([id]) => M.tracks.get(id).part !== 'fx'); if (alone.length === 1) { const [id, w] = alone[0]; play.set(id, w.map(k => k === 'tease' || k === 'answer' ? 'sparse' : k === 'soft' && kind === 'intro' ? 'quiet' : k).filter(k => k !== 'late' && k !== 'early')); }
   if (!next && kind !== 'outro') end = ['ring']; const ways = {}; for (const [id, w] of play) if (w.length) ways[id] = [...new Set(w)]; return { play: M.own.filter(t => play.has(t.id)).map(t => t.id), ...(Object.keys(ways).length ? { with: ways } : {}), end };
 }
-const WRITTEN = { verse: 0.86, pre: 0.92 }, LEVELS = { intro: 1.2, verse: 0.86, pre: 0.88, break: 0.86, outro: 0.86 };
+const WRITTEN = { verse: 0.86, pre: 0.84 }, LEVELS = { intro: 1.2, verse: 0.86, pre: 0.8, break: 0.86, outro: 0.86 };
 
 export const isVoice = t => t.track.kind === 'audio' && ['vocal', 'backing', 'lead'].includes(t.track.role);
 export function sungAs(p, take) { if (!read(p, take).own.some(isVoice)) return null; const s = p.sections.findLast(k => k.t <= take[0] + 0.01); return s && kindOf(s.name) === 'verse' ? 'verse' : 'hook'; }

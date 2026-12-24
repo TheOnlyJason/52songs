@@ -10,6 +10,7 @@ export function mannersOf(M, form) { const all = MANNERS[form] || MANNERS.pop, s
 /** one note at a time on an instrument that passes for the chords: it may well be the tune that somebody played, and nobody else has a say in that */
 export const maybeTune = T => T.part === 'chords' && T.track.role === 'chords' && !T.kit && T.notes.length > 0 && T.notes.filter((m, i) => i && Math.abs(m.t - T.notes[i - 1].t) < 0.04).length < T.notes.length * 0.1;
 
+const sparse = T => T.notes.length > 0 && T.hits < 1.5;
 const PLUCKED = /guitar|piano|keys|harp|banjo|mandolin|ukulele|koto|sitar|kalimba|bell|celesta|glock|vibra|marimba|tine|rhodes|organ|clav/i;
 /**
  * Puts the manners of the band into the sections of a plan, as ways of playing that the panel shows and everybody can take away again.
@@ -27,22 +28,29 @@ export function mannered(M, sections, form, { free = true, sung = false, own = f
     if (does.has('wait') && (s.kind === 'hook' && s !== last || s.kind === 'verse') && s.bars >= 8 && s.play.length > 3) {
       const l = of(s, 'chords', 'pad', 'counter', 'backing', 'perc').filter(id => !has(s, id, 'late', 'after', 'enter', 'waits', 'strokes')), id = l.length > 1 || l.length && of(s, 'chords', 'pad').length > 1 ? l[turn % l.length] : null; if (id) add(s, id, 'waits');
     }
+    // what is there from the first hook on cannot come later: one of several who play the chords stays away until the second
+    if (s === hooks[0] && last && hooks.length > 2) { const l = of(s, 'chords', 'pad'); if (l.length > 2) { const id = l[turn % l.length]; s.play = s.play.filter(k => k !== id); delete s.with[id]; } }
     if (does.has('lead') && main && !before.end?.some(e => ['ring', 'stabs'].includes(e))) {
       const drums = of(s, 'drums').filter(kit), low = of(s, 'bass').filter(id => !has(s, id, 'late', 'enter', 'half')), hands = of(s, 'chords', 'counter').filter(id => PLUCKED.test(`${M.tracks.get(id).track.name} ${M.tracks.get(id).track.sound || ''}`) && !has(s, id, 'late', 'after', 'waits'));
       if (drums.length && quiet(drums[0]) && !has(s, drums[0], 'enter', 'after')) add(s, drums[0], 'leadin'); else { const l = [...low, ...hands]; if (l.length && turn % 4) add(s, l[turn % l.length], 'leadin'); }
       if (own && (s === last || s.kind === 'verse' && out.slice(0, i).some(k => k.kind === 'verse')) && turn % 3) for (const id of of(s, 'melody').slice(0, 1)) add(s, id, 'upbeat');
     }
+    // the band stops with the tune in one song of four, and not always in the last hook, where everybody expects it
+    if (s.kind === 'hook' && s !== last && s === hooks[1] && Math.floor(seed / 7) % 6 === 5) for (const id of of(s, 'drums', 'bass', 'chords', 'pad')) add(s, id, 'hits');
+    // a second build that is the first one again is waited through: it starts without its beat
+    if (s.kind === 'pre' && s.play.length > 3 && out.slice(0, i).some(k => k.kind === 'pre') && form !== 'club' && form !== 'festival') for (const id of of(s, 'drums').filter(kit)) if (!has(s, id, 'late')) add(s, id, 'late');
+    if (s.kind === 'hook' && s.play.length > 3) for (const id of of(s, 'chords', 'counter')) if (sparse(M.tracks.get(id)) || s.loops?.[id] && of(s, 'chords').length > 2) add(s, id, 'skips');
     // answers that come in every gap come by a timetable
     if (s.kind === 'hook') for (const id of of(s, 'backing')) if (!has(s, id, 'after', 'under')) add(s, id, 'job');
     if (s === last && s.bars >= 16) {
-      // one thing that is new, not all of them: together in every song they are the next template
-      const beat = [...of(s, 'drums').filter(kit), ...of(s, 'bass')], news = Math.floor(seed / 7) % 5, stripped = Object.values(s.with).some(w => w.some(k => ['gap', 'enter', 'halfway'].includes(k)));
-      if (news === 0) for (const id of of(s, 'bass')) add(s, id, 'fresh'); if (news === 1) for (const id of of(s, 'chords').slice(0, 1)) add(s, id, 'fresh'); if (news === 2) for (const id of of(s, 'drums').filter(kit)) add(s, id, 'fresh');
-      if (news === 3 && !stripped) for (const id of [...beat, ...of(s, 'perc')]) add(s, id, 'drops'); if (news !== 3) for (const id of [...beat, ...of(s, 'chords', 'pad')]) add(s, id, 'hits');
+      // two things that are new, not all of them: together in every song they are the next template
+      const beat = [...of(s, 'drums').filter(kit), ...of(s, 'bass')], news = Math.floor(seed / 7) % 6, stripped = Object.values(s.with).some(w => w.some(k => ['gap', 'enter', 'halfway'].includes(k)));
+      const fresh = { bass: of(s, 'bass'), chords: of(s, 'chords').slice(0, 1), drums: of(s, 'drums').filter(kit) }; for (const part of [['bass', 'chords'], ['chords', 'drums'], ['bass', 'drums'], ['chords'], ['bass'], ['chords', 'bass']][news]) for (const id of fresh[part]) add(s, id, 'fresh');
+      if (news === 3 && !stripped) for (const id of [...beat, ...of(s, 'perc')]) add(s, id, 'drops'); if (news === 4) for (const id of [...beat, ...of(s, 'chords', 'pad')]) add(s, id, 'hits');
     }
     if (s.kind === 'bridge' || s.kind === 'break') { const l = of(s, 'chords').filter(id => s.loops?.[id] && !has(s, id, 'late')), id = l.at(-1); if (l.length > 1 && turn % 3 === 1) add(s, id, 'echoes'); else if (l.length > 1 && turn % 3 === 2) { s.play = s.play.filter(k => k !== id); delete s.with[id]; } }
     // the busiest accompaniment makes room for the tune, but not in every section: somewhere it may run through
-    if (['verse', 'hook'].includes(s.kind) && turn % 3) { const l = of(s, 'chords').filter(id => M.tracks.get(id).hits >= 3 && !has(s, id, 'fresh', 'held', 'hits')); for (const id of l.slice(0, 1 + turn % 2)) add(s, id, 'yields'); }
+    if (['verse', 'hook'].includes(s.kind) && turn % 3 && s.play.length > 3) { const l = of(s, 'chords').filter(id => M.tracks.get(id).hits >= 3 && !has(s, id, 'fresh', 'held', 'hits')); for (const id of l.slice(0, 1 + turn % 2)) add(s, id, 'yields'); }
     // a build pulls by itself, and an ending is no conversation
     if (does.has('listen') && main && s.bars >= 8) for (const id of [...of(s, 'drums').filter(kit), ...of(s, 'bass'), ...of(s, 'chords').filter(id => PLUCKED.test(`${M.tracks.get(id).track.name} ${M.tracks.get(id).track.sound || ''}`))].slice(0, 3)) add(s, id, 'listens');
     if (does.has('turn') && (s.kind === 'hook' && s !== last || s.kind === 'verse') && s.bars >= 8 && !sung && !Object.values(s.with).some(w => w.includes('turned') || w.includes('anew')) && turn % 5 !== 4) s.turn = ['other', 'quick', 'held'][turn % 3];
