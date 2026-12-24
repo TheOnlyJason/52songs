@@ -69,17 +69,6 @@ t19.mjs: even in C major the new chords lose their B's (4, 2 and 2 become 0, 0 a
 - Cause: ghost/line.js:71 gives way for selected blocks, selected notes and the pencil, but not for what came with Pitch and time: `state.slide` (tune/index.js:102) and `state.times` (tune/bands.js:13). By reading, the same holds for sung notes selected in Voice (tune/sheet.js:91).
 - Repair: ghost/line.js:71: `S.panel === 'song' ? S.sel.size > 0 || S.times?.length : S.notes.size > 0 || S.draw || S.slide`. In the copy the time effect goes with the first Esc, and Slide ends right after the ghost notes, on the fourth press, with nothing learned. Adding S.slide to the condition in ghost/index.js:70 would make it the first (not tried). Voice needs `app.tune.voice.sel.size` as well (not tried).
 
-## lead
-
-### layout-8: Beside an open tool the timeline no longer says which block is selected, and the zoom buttons are cut off
-
-**small**. With Claude open on a 1280 px wide laptop, the name of the selected block is missing above the timeline. At 1200 px "Zoom in" is gone, at 1100 px it is cut.
-
-- Steps: Week 1, 1280x720 (or 1200, 1100): open Claude or any other tool, click a block in the timeline.
-- Seen: s10b.cjs: "Chorus A" gets 0 of the 57 px it needs at 1280, all 57 at 1366. s10.cjs: at 1100, 1200 and 1240 px the name has 0 px and the row is 13, 42 and 13 px too wide. Picture: (reviewer's scratch) layout/shots/c1100-s10-1200.png
-- Cause: studio/src/style.css:156 and 161 shorten this row by the width of the window, not of the row. The container rules in line 159 do nothing for "Level", "New loop", follow and zoom, and Claude's button came into the same row.
-- Repair: Add @container (max-width: 900px) { .slide > span, .slide output, #new-loop span, #follow, #song-out, #song-in { display: none } }; the grid menu offers zoom and follow then. Tried in fix.cjs at 1100, 1200 and 1280: name 57 px, nothing cut.
-
 ## mixer
 
 ### files-10: The zip does not name everything its MIDI and Sonic Pi files leave out: recordings, replaced sounds, volumes of drum rows
@@ -155,53 +144,6 @@ t19.mjs: even in C major the new chords lose their B's (4, 2 and 2 become 0, 0 a
 - Seen: b7.cjs: the export begins at once with "Playing the song through at high speed" and ends with "Mine.mp3, 0.2 MB". `app.record.absent()` returns []. Peak of each instrument in a render of the same song: my-bass 0, pad 0.39. b4.cjs: when a recording is missing as well, the first message names only the recording; the silent instrument is never mentioned.
 - Cause: record/index.js:52 `absent` goes through `used(q)`, which knows only tracks of recordings. The other own sounds are in `ownFiles(q)`. record/keep.js:20 and 23 share one mark for each song (`told`), so the message about a recording suppresses the one about sounds.
 - Repair: Let `absent` also go through `M.ownFiles(q)` and name the instrument or the sample. In keep.js use separate marks for recordings and sounds, or one message that names both.
-
-## shell
-
-### keys-1: After a click in a panel, Space presses a button instead of playing: it stops Mix Doctor, Claude and the stem separation
-
-**loses work**. You click "Check the mix", a question suggested by Claude, or "Split it" (the panel says you can go on working meanwhile), then press Space to hear your song. Nothing plays and the work is thrown away. In the Arranger, Space does not pause: it builds new shapes over the ones you hear. When a separation is ready, Space puts four recordings into the song.
-
-- Steps: 1. Mix Doctor, click "Check the mix", Space. 2. Claude, click a suggestion, Space. 3. Stem separation, choose a file, click "Split it", Space. 4. Arranger in a song of one's own, click "Three shapes to compare", Space. 5. While a song is being split, click steps in the Channel Rack, wait until it is ready, Space.
-- Seen: Scripts in (reviewer's scratch) keys. doctor.cjs: state busy -> new, player off. claude.cjs: the question is stopped ("Stopped. Nothing was changed."), player off. split.cjs with the real separation: "Stop" gone, "Split it" back. arrange.cjs: takes 1 -> 2 -> 3, song 92 -> 84 -> 92 bars, the music never pauses. splitdone.cjs (separation replaced by a 3 s stand-in): the keyboard was still on "Stop" after a click on a step, then on "Put in the song"; Space took the song from 5 to 9 instruments. small.cjs: the same for an effect's name in the Mixer (card closes or opens), "Darker" in Sound Finder (word removed), "Show the chords" in the Brain, and "Take back" in Changes (the change comes back).
-- Cause: main.js:146 wants the keyboard to belong to the song after a click, but blurs only the clicked copy (e.target). These panels draw themselves anew and put the focus on the new copy or on "Stop": doctor/index.js:85, chat/index.js:149, split/index.js:25, 56 and 71, arrange/panel.js:52, mixer/panel.js:116, brain/panel.js:25, sounds/panel.js:66, takes/list.js:15. main.js:151-152 then leaves Space and Enter to any focused button.
-- Repair: main.js:151: `button = el && el.tagName === 'BUTTON' && el === held`. `held` (line 140) is already the control that got focus from the keyboard. Asking `:focus-visible` at key down does not work, Chromium says true by then. The Arranger also needs the blanket stopPropagation in arrange/panel.js:22 removed. In the copy all cases then play or pause; ui.cjs keys, mixer-panel, arranger and next pass. takes.cjs "Space turns the switch" sets the focus by script after a mouse click and fails; it would have to press Tab first.
-
-### keys-6: Behind Live Jam the page still takes keys: Tab adds ghost notes to the loop, arrows in "Your sound" transpose it
-
-**wrong sound**. In a jam you hit Tab beside Q, or change "Your sound" with the arrow keys. The sound does not change. When you leave the jam, the loop you had open has bars you did not write and stands three semitones lower.
-
-- Steps: A song of one's own with ghost notes visible in Notes. Start a jam, click "Keys an octave higher", press Tab. Then focus "Your sound" and press the down arrow three times. Leave the jam.
-- Seen: jamtab.cjs: Tab took the loop from 8 to 14 notes and 2 to 4 bars. Three down arrows left the sound at "electric", and the first notes went 67 72 70 68 -> 64 69 67 65. Both were still there after leaving. Script in (reviewer's scratch) keys.
-- Cause: main.js:151 is silent only for #dialog and Find anything, not for `dialog.stage`. jam/stage.js:63 lets Tab through and returns before stopPropagation when the list has the focus. ghost/index.js:69 accepts focus on the body.
-- Repair: main.js:151: `$('dialog[open]')` instead of `$('#dialog').open || $('#find-box')?.open`. In the copy the loop stays at 8 notes, Tab goes on to the next button, and the arrows change the sound to "piano".
-
-### keys-4: Lists, tick boxes, folds and the tabs below the timeline do not get their keys: arrows move or transpose the notes instead
-
-**broken**. You choose "Time effects" in a block's menu, the panel opens with the keyboard on "Where", and you press the down arrow. The list does not move, but your block sinks by a semitone each time, unnoticed. When Notes has the keyboard, the whole loop is transposed. Space on a tick box starts the song. Enter on a fold such as "What to expect" can jump to the notes. The Channel Rack and Mixer tabs cannot be reached with Tab and arrows, and an arrow there moves the selected block.
-
-- Steps: Right-click a block, "Time effects", down arrow twice. Or: focus "Instrument" in Play while Notes was used last, down arrow. Or: focus the tab "Notes" below the timeline, right arrow.
-- Seen: where.cjs: "Where" stays, block pitch 0 -> -2. select.cjs: "Instrument" stays on bass, notes 40 40 40 40 -> 39 39 39 39; tab "Notes" and right arrow: block from beat 4 to 5, the other tabs have tabIndex -1. matrix.cjs: of 24 control and key pairs only 2 did what they should (the Arranger's list and the tabs inside Pitch and time). Affected: Play, Recording, Project Brain, Pitch and time, Stem separation, Sound Finder, and the conversation with Claude, which arrows cannot scroll. Scripts in (reviewer's scratch) keys.
-- Cause: main.js:151-152 knows only text fields, buttons and sliders. Anything else that has the focus is treated as if the song had it (lines 158 to 161, with preventDefault). shell.js:60 gives the unselected tabs tabIndex -1, and nothing handles arrow keys on #desks.
-- Repair: main.js:152: `if (el?.matches?.('select, summary, input[type=checkbox], input[type=radio], [role=log]') && /^( |Enter|Arrow|Home|End|Page)/.test(k)) return;`. In the copy the lists, folds and ticks then work and none of them changed the song. The tabs in #desks need the arrow keys that `radio('#tabs')` has (not tried).
-
-### layout-5: Find anything reaches beyond the lower edge of windows under about 640 px
-
-**broken**. Going down the list with the arrow keys, the chosen entry disappears. The last entries cannot be seen at all.
-
-- Steps: 1280x720 at 125 % zoom (1024x576), or 1366x768 at 125 % (1093x614): press F, then Arrow up for the last entry, or scroll to the end.
-- Seen: s11.cjs: at 1024x576 the window of the finder is 69-621, the chosen entry 580-620, the last one scrolled fully up still 575-615, all below 576. At 1093x614: finder 74-634, chosen entry 593-633.
-- Cause: studio/src/style.css:140: max-height is min(560px, 100% - 24px), but the finder begins min(12vh, 90px) below the upper edge.
-- Repair: max-height: min(560px, calc(100% - min(12vh, 90px) - 12px)). Tried in fix.cjs: finder 69-564, chosen entry 523-563, all in sight.
-
-### layout-9: Tablet: the names Notes, Channel Rack and Mixer are 26 px high, and their upper part does not react
-
-**small**. Taps on the names of the lower panels often do nothing.
-
-- Steps: 1024x768 or 820x1180, touch: tap Channel Rack in its upper half.
-- Seen: s24.cjs at both sizes: taps 3, 7 and 10 px below the upper edge do nothing, 16 and 22 px open the panel. Both sizes are beyond the ones asked for; the phones have their own row of tabs and are fine.
-- Cause: studio/src/style.css:69 has one height for mouse and finger, and in line 85 the divider's touch zone (#split::after, inset -13px, z-index 2) lies over the names.
-- Repair: @media (pointer: coarse) { #desks button { height: 40px } } and let the divider's zone reach upwards only (inset: -13px 0 0). Not tried.
 
 ## sounds
 
