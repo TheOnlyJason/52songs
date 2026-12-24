@@ -1,6 +1,5 @@
 import * as M from '../model.js';
 import { blobs } from '../blobs.js';
-import { renderParts } from '../render.js';
 import { cut } from '../sounds/mine.js';
 import { strikes } from '../split/beats.js';
 import { dialog } from '../ui.js';
@@ -19,7 +18,7 @@ export class Flips {
   of(clip) { const p = this.app.project, name = sampleAt(p, clip), of = name && p.samples[name]?.of; return of?.flip ? { name, s: p.samples[name], of } : null; }
 
   async made(p, flip) {
-    const { from, to } = extent(p, flip), [song, tracks] = awake(p, flip), { tracks: apart, rate } = await renderParts(song, { from, to, tracks, tail: TAIL }), all = Object.values(apart), n = all[0][0].length, sum = [0, 1].map(c => { const y = new Float32Array(n); for (const t of all) for (let i = 0; i < n; i++) y[i] += t[c][i]; return resampled(y, 1 + SLOW, n, -EARLY); });
+    const { renderParts } = await import('../render.js'), { from, to } = extent(p, flip), [song, tracks] = awake(p, flip), { tracks: apart, rate } = await renderParts(song, { from, to, tracks, tail: TAIL }), all = Object.values(apart), n = all[0][0].length, sum = [0, 1].map(c => { const y = new Float32Array(n); for (const t of all) for (let i = 0; i < n; i++) y[i] += t[c][i]; return resampled(y, 1 + SLOW, n, -EARLY); });
     const inside = Math.round((to - from) * 60 / p.bpm * rate); return turned(sum, flip.way || 'plain', inside, 60 / p.bpm * rate);
   }
   keep(channels, name) { return store(channels, RATE, { name, bits: 24, draft: true, week: this.app.state.week }); }
@@ -55,7 +54,7 @@ export class Flips {
 
   /** pointing at a way lets it be heard, a click takes it */
   async ways(clip) {
-    const { app } = this, l = this.of(clip); if (!l) return; const box = document.createElement('div'), urls = new Map(), audio = new Audio(); box.className = 'flips'; let plain = null, on = null; const p = app.project, whole = () => plain ||= this.made(p, { ...l.of.flip, way: 'plain' }), inside = Math.round((l.of.flip.to - l.of.flip.from) * 60 / p.bpm * RATE);
+    const { app } = this, l = this.of(clip); if (!l) return; const box = document.createElement('div'), urls = new Map(), audio = new Audio(); box.className = 'loop-ways'; let plain = null, on = null; const p = app.project, whole = () => plain ||= this.made(p, { ...l.of.flip, way: 'plain' }), inside = Math.round((l.of.flip.to - l.of.flip.from) * 60 / p.bpm * RATE);
     const hear = async (way, b) => { on = way; if (!urls.has(way)) urls.set(way, whole().then(x => URL.createObjectURL(new Blob([wav(turned(x, way, inside, 60 / p.bpm * RATE), RATE, 16)], { type: 'audio/wav' })))); const url = await urls.get(way).catch(() => null); if (on !== way || !url || !box.isConnected) return; audio.src = url; audio.currentTime = 0; audio.play().catch(() => {}); for (const x of box.children) x.classList.toggle('on', x === b); }, hush = () => { on = null; audio.pause(); };
     let d = null; const add = (name, about, way, run) => { const b = document.createElement('button'), small = document.createElement('small'); b.type = 'button'; b.append(name); small.textContent = about; b.append(small); b.setAttribute('aria-pressed', String(way && (l.of.flip.way || 'plain') === way)); if (way) { b.onpointerenter = e => { if (e.pointerType !== 'touch') hear(way, b); }; b.onfocus = () => { if (b.matches(':focus-visible')) hear(way, b); }; } b.onclick = () => { hush(); d.close(); run(); }; box.append(b); };
     for (const w of WAYS) add(w.name, w.about, w.id, () => this.turn(clip, w.id)); add('On pads', 'Its hits on the letters of your keyboard', null, () => this.pads(clip)); add('Back to the notes', 'The recording goes, the notes play again', null, () => this.back(clip)); d = dialog('Flip it', box, [], { light: true }); d.addEventListener('close', () => { hush(); for (const u of urls.values()) u.then(URL.revokeObjectURL).catch(() => {}); }, { once: true });
