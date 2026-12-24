@@ -1,0 +1,16 @@
+afro0-done.jso  timing SD at the same place of the beat: all 0.15 ms, drums 0.20 ms, 2861 notes
+amapiano0-done  timing SD at the same place of the beat: all 0.23 ms, drums 0.32 ms, 2864 notes
+ballad0-done.j  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 1408 notes
+boombap0-done.  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 1654 notes
+disco0-done.js  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 3371 notes
+dnb0-done.json  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 3057 notes
+drill0-done.js  timing SD at the same place of the beat: all 5.95 ms, drums 9.27 ms, 2057 notes
+folk0-done.jso  timing SD at the same place of the beat: all 4.49 ms, drums 0.00 ms, 2167 notes
+house0-done.js  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 3679 notes
+lofi0-done.jso  timing SD at the same place of the beat: all 12.37 ms, drums 0.00 ms, 1258 notes
+pop0-done.json  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 3057 notes
+poppunk0-done.  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 4896 notes
+reggaeton0-don  timing SD at the same place of the beat: all 5.17 ms, drums 0.00 ms, 2321 notes
+rnb0-done.json  timing SD at the same place of the beat: all 12.04 ms, drums 10.23 ms, 1942 notes
+synthwave0-don  timing SD at the same place of the beat: all 0.00 ms, drums 0.00 ms, 2488 notes
+trap0-done.jso  timing SD at the same place of the beat: all 5.37 ms, drums 8.06 ms, 2497 notes

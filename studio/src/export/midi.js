@@ -153,6 +153,11 @@ function expression(p, id, tick, end) {
   for (let b = STEP; tick(b) <= end; b += STEP) { const v = at(b); if (v !== out.at(-1)[1]) out.push([tick(b), v]); } return out;
 }
 
+/** notes that stand to one side, as controller 10 just before they start. All drums share a channel, where it would move the whole kit: there it is left out */
+function places(t, own) {
+  const out = [], at = new Map(), here = new Map(), base = t.pan || 0; if (!own.some(n => n.side)) return out; for (const n of own) { const k = `${n.channel} ${n.t}`; if (!here.has(k)) here.set(k, { t: n.t, channel: n.channel, l: [] }); here.get(k).l.push(n.side || 0); }
+  for (const { t: tick, channel, l } of here.values()) { const v = Math.round(64 + 63 * Math.min(Math.max(base + l.reduce((a, b) => a + b, 0) / l.length, -1), 1)); if (v !== at.get(channel)) { at.set(channel, v); out.push([tick, FIRST, [0xb0 | channel, 10, v]]); } } return out;
+}
 function sides(t, tick, end) { const l = t.lines?.pan; if (!l?.length) return []; const at = b => Math.round(64 + 63 * Math.min(Math.max((t.pan || 0) + lineAt(l, b) - 1, -1), 1)), out = [[0, at(0)]]; for (let b = 1 / 8; tick(b) <= end; b += 1 / 8) { const v = at(b); if (v !== out.at(-1)[1]) out.push([tick(b), v]); } return out; }
 
 /** The song as it sounds now: what is muted or at level 0 is left out, and all other tracks while one is on solo. Returns the file as a Uint8Array. */
@@ -168,11 +173,11 @@ export function midiFile(project) {
     if (!v) return [];
     if (!kit && n.note.s && layers.some(la => glides(project, la))) {   // its pitch line, a step every 5 ms
       const pitch = Math.min(Math.max(Math.round(n.n), 0), 127), len = Math.max(tick(n.t + n.note.l) - tick(n.t), 1), step = quarters * PPQ * project.bpm / 12000, bend = Array.from({ length: Math.ceil(len / step) }, (_, i) => [Math.round(i * step), n.n - pitch + B.at(n.note.s, i * step / quarters / PPQ, 60 / project.bpm)]);
-      return [{ part: n.track, channel, pitch, t: tick(n.t), end: tick(n.t) + len, v, w: n.note.w, bare, bend }];
+      return [{ part: n.track, channel, pitch, t: tick(n.t), end: tick(n.t) + len, v, w: n.note.w, bare, bend, side: n.note.p }];
     }
     return (kit ? [[0, kit[rowOf(t, n.note)]]] : pitches(n, layers[0])).map(([dt, pitch], i, steps) => {
       const start = tick(n.t + dt), stop = tick(n.t + (steps[i + 1]?.[0] ?? n.note.l));
-      return { part: n.track, channel, pitch: Math.min(Math.max(pitch, 0), 127), t: start, end: Math.max(stop, start + 1), v, w: i ? undefined : n.note.w, bare };
+      return { part: n.track, channel, pitch: Math.min(Math.max(pitch, 0), 127), t: start, end: Math.max(stop, start + 1), v, w: i ? undefined : n.note.w, bare, side: n.note.p };
     });
   }).sort((a, b) => a.t - b.t);
   // a bare sample or noise that starts with a note of its melodic track is the attack of that note; as a note of its own it would be a wrong one
@@ -183,6 +188,7 @@ export function midiFile(project) {
     const { channel, program, kit } = parts.get(t.id), own = notes.filter(n => n.part === t.id), channels = kit ? [] : [channel, ...extra.get(t.id) || []], control = (c, k, v) => [0, FIRST, [0xb0 | c, k, v]];
     const words = new Map(all.filter(n => n.part === t.id && n.w && n.w !== '~').map(n => [`${n.t} ${n.w}`, n]));   // each once, also where blocks of the same words lie on top of each other
     return own.length && track([[0, FIRST, text(3, t.name)], ...channels.map(c => [0, FIRST, [0xc0 | c, program]]), ...(kit ? [channel] : channels).map(c => control(c, 7, scaled(100, (kit && crowd ? 1 : t.vol ?? 1) * (project.mix?.vol ?? 1)))), ...t.pan && !(kit && crowd) && !t.lines?.pan?.length ? (kit ? [channel] : channels).map(c => control(c, 10, Math.round(64 + 63 * t.pan))) : [], ...(kit && crowd ? [] : sides(t, tick, end)).flatMap(([at, v]) => (kit ? [channel] : channels).map(c => [at, FIRST, [0xb0 | c, 10, v]])),
+      ...(kit || t.lines?.pan?.length ? [] : places(t, own)),
       ...expression(project, kit && crowd ? null : t.id, tick, end).flatMap(([at, v]) => (kit ? [channel] : channels).map(c => [at, FIRST, [0xb0 | c, 11, v]])),
       ...channels.filter(c => ranges.has(c)).flatMap(c => [[101, 0], [100, 0], [6, ranges.get(c)], [38, 0], [101, 127], [100, 127]].map(([k, v]) => control(c, k, v))), ...turns(own, ranges),
       ...own.flatMap(n => [[n.t, ON, [0x90 | n.channel, n.pitch, n.v]], [n.end, OFF, [0x80 | n.channel, n.pitch, 64]]]),

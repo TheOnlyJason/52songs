@@ -11,7 +11,7 @@ export function pulled(p, t, grid, strength) { if (!grid || !strength) return M.
 export class Hands {
   constructor(app) {
     Object.assign(this, { app, metro: new Metro(app), phase: 'idle', subs: new Set(), down: new Map(), past: [], opts: { octave: 0, loud: 0.9, grid: 0.25, pull: 0.75, count: 1, click: true, bars: 2, ...settings.get().keys } });
-    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); }); app.on(w => { if (w.has('week') || w.has('side')) { this.release(); this.last = null; if (w.has('week')) { this.past = []; this.waits = []; this.track = null; } this.stop(); } else if (/count|on/.test(this.phase) && this.where !== this.place) app.player.pause(); });
+    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); }); app.on(w => { if (w.has('week') || w.has('side')) { this.release(); this.last = null; if (w.has('week')) { this.past = []; this.waits = []; this.track = null; } this.stop(); } else if (/count|on/.test(this.phase) && this.where !== this.place) app.player.pause(); else if (w.has('project')) this.refit(); });
     app.player.on(w => { if (w === 'fresh') for (const e of this.down.values()) if (e.row === undefined && e.h) { app.player.let(e.h); e.h = e.sound(); } });   // every start of the song takes the instruments of before away, and a held note with them
     app.model.on(({ kind, label }) => { if (kind === 'undo' && /^(play in|hum|keep what was played|new loop)$/.test(label)) this.last = null; });
   }
@@ -38,16 +38,18 @@ export class Hands {
 
   /** the loop that the next notes go into, made if there is none, and its stretch of the song on repeat */
   ground(label) {
-    const { app } = this; this.turn = (this.turn || 0) + 1; let l = this.loop, made = false; if (!l?.c) { if (!this.fresh(Math.max(app.spot ?? 0, 0), 0, null, label)) return null; made = true; l = this.loop; } const alone = app.state.mode === 'loop', part = this.part(l, alone);
-    this.before = alone ? null : { week: app.state.week, loop: app.state.loop, looping: app.state.looping }; this.last = null; this.waits = []; if (!alone) app.set({ loop: [l.c.t, l.c.t + part[1] - part[0]], looping: true }); this.where = this.place; return this.goal = { q: l.q.id, c: l.c.id, alone, part, made, t: l.c.t, week: app.state.week, n: 0 };
+    const { app } = this; this.turn = (this.turn || 0) + 1; const { loop, looping } = app.state, whole = loop?.[0] === 0 && Math.abs(loop[1] - app.length) < 0.01; let l = this.loop, made = false; if (!l?.c) { if (!this.fresh(Math.max(app.spot ?? 0, 0), 0, null, label)) return null; made = true; l = this.loop; } const alone = app.state.mode === 'loop', part = this.part(l, alone);
+    this.before = alone ? null : { week: app.state.week, loop, looping, whole }; this.last = null; this.waits = []; if (!alone) app.set({ loop: [l.c.t, l.c.t + part[1] - part[0]], looping: true }); this.where = this.place; return this.goal = { q: l.q.id, c: l.c.id, alone, part, made, t: l.c.t, week: app.state.week, n: 0 };
   }
   /** an empty loop that was made for notes that never came goes again */
   clear() {
     const { app: { model, state }, goal } = this; if (!goal?.made || goal.week !== state.week || M.index(model.project).pats.get(goal.q)?.notes.length !== 0) return; goal.made = false;
     if (model.last?.merge === `hands${this.turn}`) model.undo(); else model.edit('remove an empty loop', p => ({ ...p, clips: p.clips.filter(c => c.p !== goal.q), patterns: p.patterns.filter(q => q.id !== goal.q) }));
   }
-  /** the song's own repeat again, and no empty loop left. Another song never gets the repeat of this one */
-  restore() { const { app, before } = this; this.before = null; if (before && before.week === app.state.week) app.set({ loop: before.loop, looping: before.looping }); this.clear(); }
+  /** the song's own repeat again, and no empty loop left. Another song never gets the repeat of this one; a song that goes round as a whole does so with what was added at its end */
+  restore() { const { app, before } = this; this.before = null; this.clear(); if (!before || before.week !== app.state.week) return; const grown = before.whole && app.length > before.loop[1]; if (grown) this.grown = { week: before.week, ends: [before.loop[1], app.length] }; app.set({ loop: grown ? [0, app.length, before.loop[2]] : before.loop, looping: before.looping }); }
+  /** Undo and Redo of what made the song longer: a repeat of the whole song stays one */
+  refit() { const { app, grown } = this, { loop, week } = app.state; if (grown?.week === week && loop?.[0] === 0 && loop[1] !== app.length && grown.ends.includes(loop[1]) && grown.ends.includes(app.length)) app.set({ loop: [0, app.length, loop[2]] }); }
   async start() {
     const { app } = this, pl = app.player, t = this.inst; if (this.phase !== 'idle' || !t) return; if (app.record.hum.on || app.record.rec.phase !== 'idle') return app.say('The microphone is in use: stop that first'); if (app.readOnly) return app.edit(); this.phase = 'wait'; this.no = false; this.tell();
     try {
