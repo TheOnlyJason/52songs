@@ -49,3 +49,35 @@ About 300 to 450 tokens of words; with the thinking 7,000 to 11,400 in round 1, 
 - coat: three stories (who wrote, who wore, who waits) in every round. The idea of week 41 is a hard one.
 - In a row the songs resemble each other: one object that changes its meaning, a coat, a parent, "Jo". One person makes one song at a time and will notice it late.
 - A plan without the strongest model gets a smaller one; not tried.
+
+## Rounds 4 and 5: the whole songs of 9ab896a1
+
+The same eight sentences on the new forms (second verses of their own, other bridges, a last hook that climbs), 24 Dec 2026, evening.
+
+| song | round 4 | round 5 |
+|---|---|---|
+| voicemail | 8.4 | 6.9 |
+| wifi | 8.3 | 7.8 |
+| receipts | 7.7 | 6.2 |
+| deposit | 7.7 | 7.1 |
+| brother | 7.7 | 8.0 |
+| lastbus | 7.2 | 7.7 |
+| coat | 6.9 | 6.2 |
+| signed | 6.1 | 5.8 |
+| **the eight** | **7.5** | **7.0** |
+| week 1 | 7.8 | 8.3 |
+| week 12 | 8.0 | 8.3 |
+
+| | story | quote | concrete | verse 2 | sings | as it is |
+|---|---|---|---|---|---|---|
+| round 4 | 7.8 | 7.6 | 8.0 | 8.1 | 6.5 | 7.0 |
+| round 5 | 7.2 | 7.0 | 7.5 | 7.8 | 6.0 | 6.3 |
+
+- The new forms suit the words: brother has a second verse and goes from 5.8 to 7.7; the distance of the eight to weeks 1 and 12 is 0.4 (0.7 in round 3).
+- Line lengths: none of 226 lines is off by more than one syllable.
+- Stress: long notes on a little word or an ending 28 in round 4 (15 in round 3), the beat on the wrong word 19 (13). About half of them stand where the question calls a long note light ("da" for a note of up to 0.9 s).
+- Round 5 corrected these signs and marked up to three long notes in a line. The check found 15 and 12 instead of 28 and 19, but 29 lines without their rhyme instead of 21, and the critics liked the words less: chopped sentences. It is the second time after round 2 that more rhythm in the question made worse words. One round is not proof; taken back all the same. The question is the one of round 4.
+- A second hook that is half as long (5 of 24 songs; 27 were built, three have no sung tune): the question says now that only its first lines are sung there. Before, the title could be missing in it. signed and coat of round 4 were asked with it.
+- A hook that comes back longer: in none of the 24. `onward`: a hook sung twice begins again from the top, a tail with room for the title says it, a short one echoes the last words. A line of its own from Claude would make the question longer for a case that hardly happens.
+- A hook without the title of the song is named under its first line.
+- Range: the last hook climbs to Bb5 in brother and wifi, "Once more" of lastbus to C6 (9 to 13 notes above G5 in these songs). It did so in round 3, too.
