@@ -18,6 +18,8 @@ export function furnished(p, { style, over = 0, calm = 1 }) {
     const part = t.role === 'keys' && /arp/i.test(t.name) ? 'arp' : t.role, place = spotOf(part, { style, taken }), wish = fx => t.fx.find(u => u.fx === fx)?.a, low = wish('hpf'), echo = wish('echo'), { hp } = t.strip || {};
     q = { ...q, tracks: q.tracks.map(k => k.id === t.id ? { ...k, fx: [], ...(low && !hp ? { strip: { ...k.strip, hp: midi(low.cutoff) } } : {}) } : k) };
     if (part === 'bass' && over) [q] = addEffect(q, t.id, effectNamed('overtones'), { mix: over }); if (echo) [q] = addEffect(q, t.id, effectNamed('delay'), { mix: r2(echo.mix * 0.8), time: echo.phase, feedback: 0.3, tone: 3800, wide: 1 });
+    // recorded kits bring a room of their own
+    if (Object.values(t.sounds || {}).some(x => /^live-/.test(x))) place.send = r2(place.send * 0.45);
     // two players on two sides, as the loud guitars are, are wide already
     const pans = t.voices.flatMap(v => v.layers.map(la => la.a.pan || 0)); if (Math.max(...pans) - Math.min(...pans) >= 0.5) place.width = r2(place.width * 0.4); if (calm < 1) { place.width = r2(place.width * calm); place.send = r2(place.send * calm); }
     q = seat(q, t.id, place); if (place.pan) taken.push(place.pan);

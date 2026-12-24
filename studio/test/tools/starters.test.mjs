@@ -1,3 +1,4 @@
+import { BEATS } from '../../src/fresh/beats.js'; import { PLAYERS } from '../../src/fresh/players.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,6 +37,7 @@ test('no two styles share tempo, kick, snare or bass line', () => {
 test('what the page has to load for them is listed, and the scales are the engine\'s', () => {
   const needs = file('../../src/rack/needs.json'), info = file('../../data/synthinfo.json'); const kits = Object.values(KITS), all = (k, own) => [...new Set([...Object.keys(own), ...kits.flatMap(x => Object.keys(x[k]).filter(n => !x[k][n].src))])].sort(); assert.deepEqual(needs, { defs: all('scale', SCALE), samples: all('samples', SAMPLES) }); for (const k in SCALE) assert.deepEqual([...SCALE[k]].sort(), [...info[k].scale].sort(), k);
 });
+const names = x => typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(names) : [];
 test('the library sounds among them are the ones of the library: else run node tools/studio_kits.mjs', () => {
-  const lib = new Map(file('../../src/sounds/library.json').sounds.map(s => [s.id, s])), used = new Set([...STYLES.flatMap(s => [...s.kit.map(r => r[1]), ...s.parts.map(p => p.voice)]), ...Object.values(SEEDS).flatMap(s => s.turns.flatMap(t => [t.lead, t.echo, t.keys]))].filter(id => lib.has(id))); assert.deepEqual(Object.keys(KITS).sort(), [...used].sort()); for (const id in KITS) assert.deepEqual(KITS[id].voice, lib.get(id).voice, id); const p = build({ style: 'trap', bpm: 60 }), t = p.tracks.find(k => k.kind === 'drums'); assert.equal(t.sounds[0], 'kick-trap'); const a = lib.get('kick-trap').voice.layers[0].a.release, b = t.voices[0].layers[0].a.release; assert.ok(b === a || Math.abs(b * 2 - a) < 1e-3);
+  const lib = new Map(file('../../src/sounds/library.json').sounds.map(s => [s.id, s])), used = new Set([...STYLES.flatMap(s => [...s.kit.map(r => r[1]), ...s.parts.map(p => p.voice)]), ...Object.values(SEEDS).flatMap(s => s.turns.flatMap(t => [t.lead, t.echo, t.keys])), ...[BEATS, PLAYERS].flatMap(names)].filter(id => lib.has(id))); assert.deepEqual(Object.keys(KITS).sort(), [...used].sort()); for (const id in KITS) assert.deepEqual(KITS[id].voice, lib.get(id).voice, id); const p = build({ style: 'trap', bpm: 60 }), t = p.tracks.find(k => k.kind === 'drums'); assert.equal(t.sounds[0], 'kick-trap'); const a = lib.get('kick-trap').voice.layers[0].a.release, b = t.voices[0].layers[0].a.release; assert.ok(b === a || Math.abs(b * 2 - a) < 1e-3);
 });
