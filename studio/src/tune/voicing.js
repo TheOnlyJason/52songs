@@ -18,13 +18,14 @@ export class Voicing {
   tell() { for (const fn of this.subs) fn(); }
   get now() {
     const { app } = this, p = app.project, q = p && (app.index.pats.get(app.state.pattern) || M.patternOf(p, app.state.clip ?? [...app.state.sel][0])), t = q && app.index.tracks.get(q.track); if (t?.kind !== 'audio' || !q.notes.length) return null;
-    const name = t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1), s = p.samples[name]; if (!s?.src || s.of?.loop) return null; const c = app.index.clips.get(app.state.clip), clip = c?.p === q.id ? c : null; return { p, q, t, c: clip, name, src: s.src, dur: s.dur, of: s.of, root: s.of?.src || s.src, long: s.of?.dur || s.dur, base: clip ? clip.t - (clip.off || 0) : 0, spb: 60 / p.bpm };
+    const name = t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1), s = p.samples[name]; if (!s?.src || s.of?.loop || s.of?.flip) return null; const c = app.index.clips.get(app.state.clip), clip = c?.p === q.id ? c : null; return { p, q, t, c: clip, name, src: s.src, dur: s.dur, of: s.of, root: s.of?.src || s.src, long: s.of?.dur || s.dur, base: clip ? clip.t - (clip.off || 0) : 0, spb: 60 / p.bpm };
   }
   get k() { return this.now?.of?.k ?? 1; }
   get x() { return this.now?.of?.x; }
   get up() { return this.now?.of?.up ?? 0; }
   /** a part of the notes is chosen, not all or none */
   get some() { return this.sel.size > 0 && this.sel.size < this.notes.length; }
+  get clean() { return this.now?.of?.clean ?? 0; }
   get due() { const of = this.now?.of; return Boolean(of?.due && !this.failed.has(of)); }
   get notes() { const of = this.now?.of; if (!of) return this.found; if (this.read?.of !== of) this.read = { of, notes: P.unpack(of.notes) }; return this.read.notes; }
   get changed() { return this.notes.some(n => !P.plain(n)) || this.k !== 1; }
@@ -48,9 +49,9 @@ export class Voicing {
   }
   /** fn(notes) -> notes; more: {k, x, merge}. The notes in the song change at once, the sound follows as soon as it is sung: so undo, another edit or another song cannot lose anything */
   edit(label, fn, { merge, also = p => p, ...more } = {}) {
-    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x, up = more.up ?? this.up; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k && up === this.up) return also(n.p) === n.p ? false : app.edit(label, also);
+    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x, up = more.up ?? this.up, clean = more.clean ?? this.clean; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k && up === this.up && clean === this.clean) return also(n.p) === n.p ? false : app.edit(label, also);
     if (k > LONGER || k < 1 / LONGER) return void app.say('The recording cannot be stretched any further');
-    const plain = k === 1 && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(up ? { up } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
+    const plain = k === 1 && !clean && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(up ? { up } : {}), ...(clean ? { clean } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
     return app.edit(label, p => also(P.planned(p, n.name, of, plain ? { src: n.root, dur: n.long } : null)), merge ? { merge: `voice ${merge}` } : {});
   }
 
@@ -78,12 +79,12 @@ export class Voicing {
   }
 
   /** one click after singing: in tune, in time and at a level in front of the band, as one step. Resolves with true when anything was changed */
-  async finish(clip, x = 0.5) {
-    const { app } = this, before = app.project, sitting = app.readOnly ? null : import('./seat.js').then(async m => [m.levelled, await m.seat(before, clip)]).catch(e => { console.error(e); return []; }), show = await this.open(clip); if (!show) return false; const w = await this.place(); if (!w) return false; const { turn } = this; app.say('Listening to it with the band', null, 0); const [levelled, sits] = await sitting; if (this.turn !== turn || !this.now) return false;
+  async finish(clip, x = 0.5, tell = (...a) => this.app.say(...a)) {
+    const { app } = this, before = app.project, sitting = app.readOnly ? null : import('./seat.js').then(async m => [m.levelled, await m.seat(before, clip)]).catch(e => { console.error(e); return []; }), show = await this.open(clip); if (!show) return false; const w = await this.place(); if (!w) return false; const { turn } = this; tell('Listening to it with the band', null, 0); const [levelled, sits] = await sitting; if (this.turn !== turn || !this.now) return false;
     const n = this.now, p = n.p, g = [gridBeats(p, '16'), gridBeats(p, '8')].find(b => b * n.spb > 0.11) || 1, beat = t => n.base + t / n.spb, sec = b => (b - n.base) * n.spb, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
-    const next = P.inTime(P.fix(was, w.pcs, x, null, w.up), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { app.say('It sits in the song already', show, 7000); return false; }
+    const next = P.inTime(P.fix(was, w.pcs, x, null, w.up), beat, sec, g, n.long * this.k); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { tell('It sits in the song already', show, 7000); return false; }
     const tuned = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > 0.02).length, far = P.bent(was, next), moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
-    app.say(`${tuned ? `${tuned} of ${was.length} notes tuned to ${app.project.key}` : `In tune with ${app.project.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${sits ? db ? `, ${Math.abs(db)} dB ${db > 0 ? 'louder' : 'softer'}` : ', level kept' : ', level not measured'}${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
+    tell(`${tuned ? `${tuned} of ${was.length} notes tuned to ${app.project.key}` : `In tune with ${app.project.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${sits ? db ? `, ${Math.abs(db)} dB ${db > 0 ? 'louder' : 'softer'}` : ', level kept' : ', level not measured'}${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
   }
 
   /** the whole recording higher or lower, at the same speed */
@@ -93,7 +94,7 @@ export class Voicing {
   }
   upOf(clip) { const { app } = this, q = M.patternOf(app.project, clip), t = q && app.index.tracks.get(q.track); if (t?.kind !== 'audio' || !q.notes.length) return 0; const of = app.project.samples[t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1)]?.of; return (of?.loop ? of.loop.lift : of?.up) || 0; }
 
-  waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && !of.loop && !this.failed.has(of)) return { name, of }; } return null; }
+  waiting() { const p = this.app.model.project; for (const name of p ? new Set(M.used(p).values()) : []) { const { of } = p.samples[name]; if (of?.due && of.notes && !this.failed.has(of)) return { name, of }; } return null; }
   async work() {
     if (this.busy) return; this.busy = true; const { model, record } = this.app;
     try {
@@ -105,10 +106,10 @@ export class Voicing {
   }
   async sung(of) {
     const { week } = this.app.state, mine = this.root === of.src && this.singer, s = mine || await this.prepare(of.src);
-    try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1 }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true, week }); } finally { if (!mine) this.quit(s); }
+    try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1, clean: of.clean }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true, week }); } finally { if (!mine) this.quit(s); }
   }
   async remake(src) {
-    const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of || of.loop) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
+    const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of?.notes) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
     try { const s = await this.sung(of), now = model.project; if (s.src !== src && now.samples[name]?.of === of) model.swap({ ...model.line, project: P.arrived(now, name, s, of) }); record.keep.fresh(s.src); return true; }
     catch (e) { if (e.message === 'left') return this.remake(src); this.failed.add(of); if (e.message !== 'missing') console.error(e); return false; }
   }

@@ -66,7 +66,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 - `side({id, name, short, icon, order, help, open(host) -> {shown?(), hidden?()}})`: a panel at the right edge; `help`: one or two sentences for the help window, or a function `(touch) -> text`, because fingers have no keys (a tool without a panel: `app.shell.helps.set(name, text)`); its button on the rail comes by itself. `open` is
   called once, at the first showing. The host scrolls, is 320 to 400 px wide on a desktop, a sheet over the panels below 1100 px, and fills the place
   below the tabs on a phone. `show(id)`, `hide()`, `toggle(id)`; `app.state.tool` = the open one or null.
-  Order, groups and short names of the tools at the edge: `RAIL` in `shell.js`; a tool that is not named there comes last, by `order`. The icons are in `ui.js`. The first sentence of a panel says what it does; its one main button has the class `main`; `h3`, `.dim` and these two look the same everywhere (`style.css`).
+  Order, groups and short names of the tools at the edge: `RAIL` in `shell.js`; a tool that is not named there comes last, by `order`. The groups are Claude, Make, Bring in, Shape, Finish. On an upright phone a tool goes down by itself when it has changed the song, so that the person sees the blocks: put nothing into the tool that must be read right then; a text that is being written keeps it open. The icons are in `ui.js`. The first sentence of a panel says what it does; its one main button has the class `main`; `h3`, `.dim` and these two look the same everywhere (`style.css`).
 - `desk({id, name, order, help, open(host) -> view})`: a panel in the place of the piano roll, with a tab ("Notes | Channel Rack | Mixer"). `view` is a
   `View` (canvas) or extends `Board` in `shell.js`: it needs `fit() ask() lettering() key(event) zoom() stop() home() host scroll zx drag`: `fit` after it was shown or resized, `ask` when the playhead moved or sound started or stopped, `key` returns true when it took the key. `go(id)`;
   `app.state.desk` = the panel below, `app.state.panel` = which one has the keyboard: 'song' or the desk's id. Orders: notes 10, rack 20, mixer 30.
@@ -76,7 +76,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 - `app.adds.{block, notes, section, track, more, export}`: arrays of functions that return more entries `{label, run, off?, key?}` for a menu: of the selected blocks
   `(touch)`, of notes `(touch)`, of a section `(its number)`, of an instrument `(track id)`, the "more" menu `()`, the export menu `()`.
 - `app.adds.find`: functions `()` that return more entries `[{id, label, words?, key?, hint?, icon?, run}]` for "Find anything" (key F). What is in a menu or is a panel is there already; `words` are what people call it elsewhere.
-- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types. Letters that have a meaning already: P N L M S Q (the page), F and / (find anything), B (Take Diff: before and after), G (slides), H (Ghostwriter plays its idea), Tab and Esc while ghost notes are visible. Tell the lead before you take another one.
+- `app.keys`: functions `(event) -> true` when taken; asked before the page's own keys, never while someone types. Letters that have a meaning already: P N L M S Q (the page), F and / (find anything), B (Take Diff: before and after), G (slides), H (Ghostwriter plays its idea), Tab and Esc while ghost notes are visible. With the keys of FL Studio switched on (`TABLE` in `keys.js`) more are taken. Tell the lead before you take another one.
 - `app.views.song.layers`, `app.views.notes.layers`: `push({paint(g, view), front(g, view), beats(view), hit(p, view), press, click, dbl, down, menu, cursor})`: draw over the timeline or the
   piano roll and take the pointer where `hit` returns an object. `view.x(beat) y(row) beatAt(x) rowAt(y) ask()` give the coordinates (see `view.js`).
 - `app.on(fn(what: Set))`: something in `app.state` or the project changed; `app.model.on(fn(change))`: `{kind: 'edit'|'undo'|'load'|..., label, prev, whole, quiet}`; `app.player.on(fn(what))`.
@@ -107,7 +107,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 
 ## 3. The song format: what is new
 
-`studio/README.md` has the format. All of this is optional, so old songs stay as they are; `checked()` in `model.js` knows it (a field that is missing there is refused when a song is loaded).
+`studio/README.md` has the format. All of this is optional, so old songs stay as they are; `checked()` in `model.js` knows it and refuses a song in which a field it knows has a wrong value; one it does not know is kept, through saving, too. A new field of a single NOTE also has to go into `pack()` and `unpack()`, or saving loses it without a word.
 
 ```
 track.kind    'notes' | 'drums' | 'audio'
@@ -116,7 +116,8 @@ track.strip   {hp?: Hz, lp?: Hz, low?: [Hz, dB], a?: [Hz, dB, Q], b?: [Hz, dB, Q
 track.duck    {by: track id, row?: number of the drum row, also?: [track ids], db, ms}   steps back at every hit of the other instrument; `also`: a drum that was made an instrument of its own
 track.send    0..1                                                            how much of it goes into the room that all share (mix.room)
 track.rack    [{i, fx, a: {arguments}, off?: 1}]                              effect slots, in their order; i: a number that stays with the slot
-track.lines   {vol | pan | tone: [[beat, value], ...]}                        curves over the song; vol as the setting itself, pan (balance) and tone (filter) 0..2 with 1 in the middle
+track.lines   {vol | pan | tone | knob: [[beat, value], ...]}                 curves over the song; vol as the setting itself, pan (balance) and tone (filter) 0..2 with 1 in the middle; every other knob by its key (`fx3.mix`, `eq.a.db`, `comp.0`, `send` ...: `knobOf` in src/mixer/knobs.js) as its place on the page, 0..1. Groups and mix, too
+track.moves   {knob: {by, every, form?} | {knob: {by, of, row?, also?, ms}}}  a knob that swings with the beat or follows another sound; groups and mix, too
 pattern.part  'verse' | 'pre' | 'hook2' | 'last' ... (src/arrange/spare.js)    a loop that lies nowhere on the timeline: the Arranger puts it where it belongs
 track.sound, track.sounds {row: id}                                           which library sound it is
 track.long    -1..1                                                           how much longer or shorter its sounds were made (Sound Finder); the times in the voices are changed already
@@ -124,7 +125,10 @@ voice.up, voice.long                                                          pi
 voice.loop    1                                                               a loop in step with the song: `setSong` changes its speed with the tempo
 samples[name] {dur, players, src?, zones?}    src: 'own:<id>' (blobs.js) or a file of the page ('sounds/kit1.wav'); zones: instruments recorded note by note
 note.p        -1..1                                                           where a single note or hit stands, on top of the side of its sound (Channel Rack). Its exact place in time is `t`
-project.mix   {vol?, strip?, rack?, lines?, room?: {size, dark, pre}}         the whole mix, before the song's own level; room: the shared reverb
+note.br       1                                                               a sung line begins here
+note.sp       1 | 2                                                           the note is there only because a syllable needed it: split off the one before, or added behind it
+samples[name].of  {src, dur, notes ...} | {src, dur, at, up, loop: {...}}     made from another recording: a voice in tune (src/tune), a loop in the song's tempo and key (src/loop). `due`: not made yet
+project.mix   {vol?, strip?, rack?, lines?, moves?, room?: {size, dark, pre}} the whole mix, before the song's own level; room: the shared reverb. A rack slot `studio_end` (Final limiter) is the very last thing, behind Sonic Pi's own output
 project.times, clip.e   [{id, t, len, k, ...}]                                 time effects (tape stop, stutter ...) of the song and of one block (src/times.js)
 project.week  two digits, or 'o' and 6 to 12 letters or digits: a song the person made (`emptySong()` in model.js)
 project.brain {notes: [{i, text, by, kind, at}], chords?: {bar: name}, ...}   what the Brain keeps with the song
@@ -380,23 +384,34 @@ After the brief in part 4, in this order; each is handed over like the first rou
 
 ## 9. The third round
 
-Five testers tried the page of 2026-12-24 from five chairs (`studio/drafts/third/FINDINGS.md`, numbers such as `maker-2`), a critic measured the jobs of part 8 (12 of 13 kept) and named ten points between this and the two programs. What the testers count as done stands in each finding.
+Five testers tried the page of 2026-12-24 from five chairs (`studio/drafts/third/FINDINGS.md`, numbers such as `maker-2`; what is settled is taken out there), two judges put their findings in order (`JUDGES.md` beside it), and a critic measured the jobs of part 8 (12 of 13 kept).
 
-| what the person can do then | finding | session |
-|---|---|---|
-| The hook is a finished vertical video, words in time, three kinds of it | clip-1, 3, 8, 6, 4 | Clip (new) |
-| Words and tune are one thing: read, change, write, sing | coder-6, phone-3, clip-2 | Words (new) |
-| Hum first, one tap; the tune keeps its own tempo and key | phone-1, 5 | Recording |
-| The whole screen for singing, and the take plays at once | phone-4 | Pitch and time |
-| My own tune in sixteen styles, by swiping | phone-2 | Live Jam |
-| A loop that is dropped in fits, and every tool hears its chords; my own bars as a sample | maker-1, 7 | Stem separation |
-| Every knob can move over the song, by hand while it plays | maker-2, phone-8 | Mixer |
-| My sounds, kits and settings come along to the next song | maker-3, 5 | Sound Finder |
-| The hands of a beat maker: level, side, pitch and place of each hit, rolls, strum | maker-4 | Channel Rack |
-| Tab guesses the next edit, not only the next notes | coder-4 | Ghostwriter |
-| Claude can press what the person can press, and works while I go on | coder-1, 3, 5, 7 | Claude |
-| Somebody hears a change before I do | coder-2 | Project Brain |
-| How it sounds on a phone, and the bass that is still there | clip-5 | Mix Doctor |
-| Every drum and note of a change by itself; the next change with one key | critic, 2 | Take Diff |
-| Nothing moves under the hand; one thumb is enough | critic, 8; phone-6 | First minute and look |
-| A link that opens the song for a friend | phone-7, clip-7 | Mixer |
+**What the person's own ear decided** (24 December): the hooks as the page makes them and with all of the mixing engineer's changes "all sound like a real record": work on the sound ends with what is certain. "I dont like any of the voices": no computer voice sings in the studio; the only voice is the person's own or a friend's. (What was built until then is kept as `studio/drafts/computer-voices.patch.gz`, on top of cce3ef0; it is part of nothing.)
+
+On the page (24 December, 06:00): the hook as a finished video (Clip); the words of the song (Words); five hooks to choose from; every knob over the song; FL Studio's keys; sounds, kits and settings from other songs; the hands of a beat maker; the whole screen for singing, heard 0.2 s after Stop; my tune in sixteen styles; Tab for the next edit; how it sounds on a phone; a link for a friend; a switch for each drum.
+
+Joined, in the full test: a dropped loop fits, MIDI files become instruments; Claude presses what the person can press; the limiter last.
+
+| being built | session |
+|---|---|
+| Hum first: one tap, the tune keeps its own tempo and key | Recording |
+| One press makes my voice a record | Pitch and time |
+| The words of a whole song from one sentence | Words |
+| Better tunes, judged in pairs | Ghostwriter |
+| No two songs of a style alike; a hummed tune in the first hook | Arranger |
+| "In another style" for a section or the song | Live Jam |
+| "The first one was better, but keep the bass" | Take Diff |
+| Somebody hears Claude's change before I do | Project Brain |
+| The same evening for a third of the tokens | Claude |
+| My sample folder | Sound Finder |
+| Open my FL Studio project | Channel Rack |
+| My own bars as a sample | Stem separation |
+| The first sound within 0.4 s, a light channel, a phone's processor | Mixer |
+| One shared room, places, a bass that a phone plays | Mix Doctor |
+| The dial Machine to Loose, three recorded kits | Players |
+| The person's voice first in the clip; would somebody post it | Clip |
+| One thumb, and a strip at the side that fits | First minute and look |
+| The studio as a program of its own, "What works here" | Desktop (was: Singer) |
+| The whole evening after every joining (`studio/test/evening.cjs`), round 5 | Critic |
+
+Not now: an own synth with a panel, the picture of a stage, basses, guitars and pianos recorded anew, several tempos in a song.

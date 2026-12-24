@@ -1,0 +1,6 @@
+// two directions of week 1: in one of them the group "Rhythm" fades in over Verse 2 (and in the second case the filter of the whole group closes there). Verse 2 is taken over into the other one
+import { w01, M, J, TS, G, L, F, track, again } from './lib.mjs';
+let [p, g] = G.makeGroup(w01, ['drums', 'bass'], 'Rhythm'); const i = p.sections.findIndex(s => s.name === 'Verse 2'), s = p.sections[i], at = q => [s.t - 1, s.t + 1, s.t + s.len / 2, s.t + s.len - 1, s.t + s.len + 1].map(b => +L.lineAt(q.groups[0].lines?.vol || [], b).toFixed(2));
+const o = L.setLine(L.setLine(p, g, L.lineIn([], s.t, s.t + s.len)), 'guitar', L.lineIn([], s.t, s.t + s.len)); const gt = q => [s.t + 1, s.t + s.len / 2, s.t + s.len - 1].map(b => +L.lineAt(track(q, 'guitar').lines?.vol || [], b).toFixed(2));
+console.log('other direction: group before, in and after Verse 2', at(o), '| guitars in it', gt(o)); { const { project: q } = TS.adopt(p, i, o, i); console.log('Verse 2 taken from it:                             ', at(q), '| guitars', gt(q)); } { const { project: q } = TS.adopt(o, i, p, i); console.log('or the plain Verse 2 taken into that one:          ', at(q), '| guitars', gt(q)); }
+{ const { project: q } = TS.adopt(o, i, o, i); console.log('the same section from itself:                      ', at(q), '| guitars', gt(q)); }

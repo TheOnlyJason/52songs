@@ -1,0 +1,3 @@
+import { S, M, built, typed, hooks, linesOf, nameOf, words } from './lib.mjs';
+const src = (await import('node:child_process')).execSync(`grep -ln "export .*parcel" ${S}/src/*.js ${S}/src/*/*.js`).toString().trim().split('\n'); console.log(src);
+const { parcel, unpackIn } = await import(src[0]); let p = built('pop'); const H = hooks.hookOf(p), s = p.sections.find(x => x.t === H.spans[0].t); p = typed(p, H.track, s); const c = M.index(p).lanes.get(H.track).filter(c => c.t >= s.t - 0.01 && c.t < s.t + s.len), pack = JSON.parse(JSON.stringify(parcel(p, c))); const q = built('trap'); const [r, ids, came] = unpackIn(q, pack, 0); const z = M.prepare(r); console.log('pasted into another song:', words(z, 0, 32), '| came along', came);

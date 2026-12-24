@@ -13,6 +13,7 @@ Simple wishes ("bass louder in the chorus") are done by the page itself, at once
 | `plain.js` | pure: `understood(project, words, {sel, sounds})`: a simple wish as `{act, tracks, where, ...}`, or null when it is not one of the known sentences (`SHAPES`) with known words. A new way of saying something is a new shape; then run `plain-measure.mjs` and the attacks |
 | `deed.js` | pure: `carried(project, wish, sel)`: the song with it done and a sentence about it, or why nothing changed |
 | `atonce.js` | both for the page: what is selected, undo, play, stop, one undo step; the wishes offered as buttons |
+| `need.js` | pure: `need(words)`: which operations are explained in full, which notes go along, whether only settings are meant (then the small model is asked). `SHORT` holds the short forms; a mistake with one brings its full help |
 | `carry.js` | pure: `carriedOver(ops, a, b)`: operations written for song `a` made fit for `b`, the same song with sections copied, moved or removed |
 | `named.js` | pure: `named(project, words, {sel})`: a sentence that names something the page can do ("record over chorus 2", "how do I export stems", "what key is this"). The whole sentence has to fit. `NAMES` is the list, for Claude's tool `press` too; `THEIRS` are those that only the person may do |
 | `press.js` | `press(app, {name, to, bars, track})` does it in front of the person, `hindered` says why not, `standsNow` is what Claude is told besides the song (last steps, metronome, what is tuned). "open" finds its places in the list of Find anything (`find.js`) |
@@ -22,7 +23,7 @@ Simple wishes ("bass louder in the chorus") are done by the page itself, at once
 | `index.js`, `style.css` | the panel, the conversation (browser, `52songs-studio/chat/w01`), menu entries |
 
 A question is one call with tools; every use of a tool is a round that reads everything again and counts towards the person's usage. So the last turn
-carries the notes of the place that is meant (about 12,000 characters in all), and all operations go into one `change`. What the tool has made goes
+carries the notes of the place that is meant and no more, and all operations go into one `change`. Its field `answer` ends the question: when everything worked, the page stops there and no round is spent on a closing sentence (`end` in `turn.js`). What the tool has made goes
 into the song at once, through `app.takes.propose`, on top of what the person did by hand meanwhile (`arrive` in `index.js`). More from the same answer takes its place as one step; when the person has kept, taken back or
 edited it by then, only the rest is added. Stop keeps what has arrived. Were sections copied, moved or removed meanwhile, `carry.js` rewrites the operations for the bars where the place is now; a change is left out only when
 its place is gone, or when it moves sections itself and then names bars.
@@ -46,6 +47,9 @@ While a change is open in Take Diff, its bar has Before, the versions, Keep and 
 
 What Claude presses happens when its answer is there, and the page writes under the answer what came of it. Recording, files and other songs become buttons in the answer. A job that works on the
 whole song (`fix voice`, `finish sound` ...) becomes a button too when the same answer has changed the song. A new command is a line in `NAMES`, one in `LIST` and a case in `press`.
+
+Without a question go also: one operation said plainly (`deeds`), "a darker kick" (the Sound Finder, `wanted`), an instrument that is not in the song and has no relative there (`missing`, `KIN`), and facts (`FACTS`). Every
+twentieth question of a day says so under its answer; the page cannot see what is left of the person's plan.
 
 An operation refuses a field that its `help` line does not name (`fieldsFit` in `ops.js`), so `help` has to name every field in its first braces or as `field: ...`.
 

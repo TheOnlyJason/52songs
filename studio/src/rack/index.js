@@ -10,6 +10,7 @@ import { Lane, hands } from './lane.js';
 import { Pads } from './pads.js';
 import { pulled, roll } from './detail.js';
 import { pick } from './picker.js';
+import { heardAgain } from '../sing/lines.js';
 import { bring, wearKit } from '../sounds/bag.js';
 import { kindOf, loopView, newBeat, surprise, tapper, vary } from './groove.js';
 
@@ -178,7 +179,7 @@ export class Rack extends Board {
   /** hits on a muted loop would make a second loop on top of it */
   asleep(track, beat) { const c = R.mutedAt(this.p, track, beat); if (!c || this.app.readOnly) return false; say('The loop in this place is muted', { label: 'Unmute it', now: true, run: () => this.app.edit('unmute a loop', p => ({ ...p, clips: p.clips.map(k => k.id === c.id ? { ...k, mute: false } : k) })) }); return true; }
   another(track, empty) { if (this.change(empty ? 'an empty loop' : 'a variation', (p, v) => R.anotherLoop(p, track, v.from, { empty })[0])) say(empty ? 'An empty loop plays here now. The one before is still in the list.' : 'You change a copy now. The loop before is still in the list.', { label: 'Undo', now: true, run: () => this.app.undo() }); }
-  remove(r) { const { app } = this; if (app.edit(`delete ${r.name}`, p => r.kind === 'drum' ? R.removeRow(p, r.track, r.row) : M.removeTrack(p, r.track))) { this.cur = null; this.draw(); say(`${r.name} removed`, { label: 'Undo', now: true, run: () => app.undo() }); } }
+  remove(r) { const { app } = this; if (app.edit(`delete ${r.name}`, p => r.kind === 'drum' ? R.removeRow(p, r.track, r.row) : M.removeTrack(heardAgain(p, M.index(p).lanes.get(r.track).map(c => c.id)), r.track))) { this.cur = null; this.draw(); say(`${r.name} removed`, { label: 'Undo', now: true, run: () => app.undo() }); } }
   rename(r) {
     const f = el('input', 'wide-field'); f.type = 'text'; f.maxLength = 40; f.value = r.name; f.setAttribute('aria-label', 'Name'); const go = () => this.app.edit(`rename ${r.name}`, p => r.kind === 'drum' ? R.renameRow(p, r.track, r.row, f.value) : R.renameTrack(p, r.track, f.value)), d = dialog('Rename', f, [{ label: 'Rename', main: true, run: go }], { light: true }); f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); d.close(); } }; f.focus(); f.select();
   }
