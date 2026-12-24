@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { Tape, straighten } from '../../src/record/tape.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Tape, stood, straighten } from '../../src/record/tape.js';
 const voice = (n, rate) => { let r = 7; const x = new Float32Array(n), hiss = () => (r = r * 16807 % 2147483647) / 2147483647 - 0.5; for (let i = 0; i < n; i++) { const t = i / rate, word = Math.max(0, Math.sin(2 * Math.PI * 1.3 * t)); x[i] = word * (0.3 * Math.sin(2 * Math.PI * (200 + 40 * Math.sin(t)) * t) + 0.1 * Math.sin(2 * Math.PI * 1700 * t)) + 0.01 * hiss(); } return x; };
 /** the browser's store: 20 ms late; a stop at `stall` drops 70 ms of it for good. The track has it all, in pieces of 10 ms, each up to 2 ms late */
 const run = ({ rate = 48000, own = 48000, secs = 6, stall = 3, gone = 0.07, hole = 0, late = () => 0 }) => {
@@ -9,6 +9,7 @@ const run = ({ rate = 48000, own = 48000, secs = 6, stall = 3, gone = 0.07, hole
   const off = (a, b) => { let e = 0, s = 0; for (let i = Math.round(a * rate); i < b * rate; i++) { const v = at(i / rate - 0.02); e += (all[i] - v) ** 2; s += v * v; } return e / s; }; return { tape, all, off };
 };
 test('what the browser dropped is put back, and the rest stays on its place', () => { const { off, tape } = run({}); assert.ok(off(0.2, 5.8) < 1e-6, String(off(0.2, 5.8))); assert.equal(tape.lost.length, 0); assert.ok(Math.abs(tape.way - 0.02) < 0.002, String(tape.way)); });
+test('also when it comes before the place is known', () => { const { off } = run({ stall: 0.7 }); assert.ok(off(0.2, 5.8) < 1e-6, String(off(0.2, 5.8))); });
 test('also with a microphone of another rate', () => { const { off } = run({ rate: 44100 }); assert.ok(off(0.2, 5.8) < 0.02, String(off(0.2, 5.8))); });
 test('a recording without a hiccup stays as the worklet gave it', () => { const { tape, off } = run({ gone: 0 }); assert.equal(tape.from, null); assert.ok(off(0.2, 5.8) < 1e-9); });
 test('what the device itself lost is silent, and said', () => { const { tape, off } = run({ hole: 0.2, gone: 0 }); assert.equal(tape.lost.length, 1); assert.ok(Math.abs(tape.lost[0].n / 48000 - 0.2) < 0.003); assert.ok(off(3.3, 5.8) < 1e-6, String(off(3.3, 5.8))); });
@@ -17,3 +18,4 @@ test('no track any more: everything is still handed on', () => { const out = [],
 test('samples that the sound card did not count', () => {
   const parts = Array.from({ length: 60 }, (_, i) => ({ frame: i * 4096, wall: 1000 + (i % 7) * 3 + (i >= 30 ? 90 : 0) + (i === 12 ? 300 : 0), mic: [new Float32Array(4096)] })), lost = straighten(parts, 48000); assert.equal(lost.length, 1); assert.ok(Math.abs(lost[0].n - 4320) < 200, String(lost[0].n)); assert.ok(Math.abs(parts[40].frame - 40 * 4096 - 4320) < 200); assert.equal(parts[12].frame, 12 * 4096);
 });
+test('a sound card that stood still is noticed, large steps are not', () => { const parts = f => Array.from({ length: 40 }, (_, i) => ({ frame: i * 4096, still: f(i) })); assert.deepEqual(stood(parts(i => i === 20 ? 300 : 12)), [20 * 4096]); assert.deepEqual(stood(parts(i => i % 3 ? 95 : 80)), []); assert.deepEqual(stood([]), []); });

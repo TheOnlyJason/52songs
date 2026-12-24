@@ -117,4 +117,15 @@ Tests: `record-hum.test.mjs`, `record-hum.cjs`.
 - `about.spot` of a stored sound says where it belongs (song, beat, tempo, count-in, takes), so that "Add" in "Not in this song" puts it there, also on another device.
 - One connection to the microphone (`line()`) serves the timing test and all takes: every new one is buffered a few ms differently.
 - After the first minute only the microphone is kept, not what the engine plays. Twenty minutes in stereo still need several hundred MB at the end (calculated, not tried).
-- Seen in the tests on a busy machine: 10 ms can be missing in the count-in, while the song starts. From the first beat on nothing was missing.
+
+### A machine that stands still for a moment
+
+The browser keeps a small store between the microphone and the page's sound (`ear-worklet.js`). When the page or the machine stands still for some tenths of a second, the store runs over or runs dry, and from then on everything lies beside its beat: 20 to 110 ms, early or late, in 9 of 9 takes with a stop of 0.2 to 0.8 s. The worklet's count of samples and its clock look right all the while. The offset stays as long as the microphone is on, so the takes after it are off as well.
+
+- **Chrome and Edge** (`tape.js`): the track is read a second time, past that store (`MediaStreamTrackProcessor`), with the time of every piece. Both are compared all along. Where the worklet's sound differs, the track's is taken from there to the end, so that nothing is missing. `way` is the time through the store; when it is another one than at the timing test, `delay` goes along.
+- What the device itself lost has a gap in the track's times. It becomes silence with short fades, and the message names the bar, with "Sing that bar again".
+- **Firefox and Safari** do not give the track. Firefox was measured: 25 to 80 ms beside the beat after a stop, and nothing tells by how much. So nothing is moved. The message says from which bar on it can lie beside the beat, with "Again from bar N" (`stood`). `straighten` puts right what the sound card's own count lost.
+- Sing it plays the take right after Stop from what the page heard itself. After a stop it waits for the recording instead.
+- Keys are not concerned: they go by the computer's clock.
+
+Tests: `record-tape` (made-up sound) and `record-drops` (stops the browser on purpose; `RAW=1` shows it without the track). Not tried: a real sound card, a phone, Safari.
