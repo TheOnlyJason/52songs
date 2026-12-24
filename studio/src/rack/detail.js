@@ -1,6 +1,6 @@
 import * as M from '../model.js';
 import * as R from './steps.js';
-import { dice } from './groove.js';
+import { dice, kindOf } from './groove.js';
 
 const { index, round } = M, clamp = (x, a, b) => Math.min(Math.max(x, a), b), sixteenth = p => R.sizeOf(p, '16').beats;
 /** what can be drawn over the steps of a row. A hit further ahead than 0.28 of a step would count as the end of the step before */
@@ -23,6 +23,12 @@ export function put(p, track, row, view, what, list) {
   })); } return q;
 }
 
+const WANDER = new Set(['hat', 'shaker', 'perc', 'open', 'ride', 'tom']), START = 14;
+/** what a pull from a step makes of it, in pixels to the right and upwards: null while it is no roll yet */
+export function pulled(right, up, name) {
+  if (Math.abs(up) <= START) return null; const far = Math.abs(up) - START, way = Math.sign(up), climb = way * Math.min(Math.floor(far / 16), 6), much = Math.min(far / 32, 1), hits = [2, 3, 4, 6, 8][Math.min(Math.max(Math.round(right / 24), 0), 4)];
+  return { hits, climb, grow: round(way * much * 0.7), wander: WANDER.has(kindOf(name)) ? round(way * much * 0.6) : 0, text: `${hits} hits${climb ? `, each ${Math.abs(climb)} ${climb > 0 ? 'higher' : 'lower'}` : ''}` };
+}
 /** a step becomes a roll: `hits` in the time of one step, each `climb` semitones above the one before; grow 0..1 = how much softer than the usual hit it begins (below 0: ends), wander -1..1 = from which side to which */
 export function roll(p, track, row, beat, step, { hits = 4, climb = 0, grow = 0, wander = 0, len } = {}) {
   let q = R.setHit(R.clearHits(p, R.cells(p, track, row, beat, step, 1)[0]), track, row, beat, { len }); const at = R.blockAt(q, track, beat), start = R.swung(q, at.local), normal = R.normalOf(p, track, row), t = index(q).tracks.get(track);

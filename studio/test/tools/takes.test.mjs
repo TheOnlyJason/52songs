@@ -7,6 +7,7 @@ import * as sounds from '../../src/sounds/index.js';
 import { assembled, graft, heard, hunks, mixed, spotFor } from '../../src/takes/diff.js';
 import { adopt, differing, rows } from '../../src/takes/sections.js';
 import * as Times from '../../src/times.js';
+import { apart as apartNotes, before as beforeNotes } from '../../src/takes/notes.js';
 import * as Lines from '../../src/mixer/lines.js';
 import { threeReshapes } from '../../src/arrange/three.js';
 import { compile } from '../../src/compile.js';
@@ -134,4 +135,21 @@ test('what a part says is true: silent only when nothing plays any more, row by 
   const t = one.tracks.find(k => k.kind === 'drums'), row = n => t.voices[n.x || 0].row, hat = t.rows.indexOf('Closed hat'), less = keep => { let k = 0; return { ...one, patterns: one.patterns.map(p => p.track === t.id ? { ...p, notes: p.notes.filter(n => keep(row(n), k++)) } : p) }; }, says = q => hunks(one, q).map(h => h.text);
   const half = says(less((r, k) => r !== hat || k % 2)), gone = says(less(r => r !== hat)); assert.ok(half.length && half.every(x => /\d+ of \d+ hits of Closed hat gone; .*as before$/.test(x)), half[0]); assert.ok(gone.every(x => /Closed hat gone; /.test(x) && !/silent|Kick gone/.test(x)), gone[0]); assert.ok(says(less(() => false)).every(x => /silent now$/.test(x)));
   const id = one.tracks.find(k => k.kind === 'notes').id, q = Lines.setLine(one, id, Lines.ramp([], bar(33), bar(41), 0.4, 1), 'tone'), [h] = hunks(one, q); assert.match(h.text, /, bars 33–40: filter moves$/); assert.deepEqual([h.from, h.to], [bar(33), bar(41)]); assert.ok(heard(q, one).spans.every(([a, b]) => a >= bar(32) && b <= bar(42)));
+});
+test('drums: a switch for each drum; what is off is as before, what is on as after, note for note', () => {
+  let split = 0; for (const p of [one, twelve]) { const t = p.tracks.find(k => k.kind === 'drums'), row = n => t.voices[n.x || 0].row, own = p.patterns.filter(q => q.track === t.id && q.notes.length > 5), all = q => compile(q).notes.map(n => [Math.round(n.t * 200), n.track, n.track === t.id ? row(n.note) : n.n, JSON.stringify(n.layers)].join()), of = (q, r) => all(q).filter(x => x.split(',')[1] === t.id && x.split(',')[2] === String(r)).sort();
+    for (let k = 0; k < 14; k++) {
+      const loop = any(own).id, rows = [...new Set(own.find(q => q.id === loop).notes.map(row))], hit = rows.filter(() => rnd() < 0.7), kind = new Map(hit.map(r => [r, int(0, 2)])); let j = 0; const q = { ...p, patterns: p.patterns.map(x => x.id !== loop ? x : { ...x, notes: x.notes.flatMap(n => { const w = kind.get(row(n)); return w === undefined ? [n] : w === 0 ? [] : w === 1 ? (j++ % 2 ? [n] : []) : [{ ...n, v: (n.v ?? 1) * 0.6 }]; }) }) };
+      const l = hunks(p, q); if (l.length < 2 || l.some(h => h.row === undefined) || new Set(l.map(h => h.row)).size < l.length) continue; split++; const off = l.filter(() => rnd() < 0.5), m = M.checked(mixed(p, q, off.map(h => h.id))); for (const r of rows) assert.deepEqual(of(m, r), of(off.some(h => h.row === r) ? p : q, r), `${loop} ${t.rows[r]} ${l.map(h => h.text).join(' / ')}`); assert.equal(all(m).filter(x => x.split(',')[1] !== t.id).length, all(p).filter(x => x.split(',')[1] !== t.id).length);
+      const [h] = l, r = graft(q, { before: p, after: q }, h, { back: true }); for (const x of rows) assert.deepEqual(of(r, x), of(x === h.row ? p : q, x), 'one drum taken back later'); assert.ok(M.same(graft(r, { before: p, after: q }, h), q) || rows.every(x => JSON.stringify(of(graft(r, { before: p, after: q }, h), x)) === JSON.stringify(of(q, x))));
+    } } assert.ok(split > 8, `${split}`);
+});
+test('single notes: gone ones come back, changed ones change back, new ones go, and nothing else moves', () => {
+  let tried = 0; for (const p of [one, twelve]) for (let k = 0; k < 40; k++) {
+    const c = any(p.clips), t = M.trackOf(p, c.id), q = M.index(p).pats.get(c.p); if (t.kind === 'audio' || q.notes.length < 5 || c.mute) continue; const other = p.tracks.some(x => x.solo || x.mute); if (other) continue;
+    const next = p.patterns.map(x => x !== q ? x : { ...x, notes: x.notes.flatMap(n => { const r = rnd(); return r < 0.2 ? [] : r < 0.35 ? [{ ...n, v: (n.v ?? 1) * 0.5 }] : r < 0.45 && t.kind !== 'drums' ? [{ ...n, n: n.n + 2 }] : [n]; }) }), now = { ...p, patterns: next.map(x => x.id !== q.id || rnd() < 0.5 ? x : { ...x, notes: [...x.notes, { ...q.notes[0], i: 900, t: M.round(q.len / 2 + 0.13) }].sort((a, b) => a.t - b.t) }) };
+    const o = r => ({ q: M.index(r).pats.get(q.id), t, c, drums: t.kind === 'drums', shift: (c.tr || 0) + (t.tr || 0), base: c.t - (c.off || 0) }), takes = r => ({ marks: heard(r, p), other: p, open: { shown: 0 } }), d = apartNotes(takes(now), o(now)); if (!d.lone.length && !d.pairs.length && !d.fresh.length) continue; tried++;
+    const sound = r => compile(r).notes.filter(n => n.clip === c.id).map(n => `${Math.round(n.t * 200)} ${n.n} ${JSON.stringify(n.layers)}`).sort(); assert.deepEqual(sound(beforeNotes(now, o(now), d)), sound(p), `${t.name} ${q.id}`);
+    if (d.lone.length > 1) { const r = beforeNotes(now, o(now), { lone: [d.lone[0]] }); assert.equal(o(r).q.notes.length, o(now).q.notes.length + 1); assert.equal(apartNotes(takes(r), o(r)).lone.length, d.lone.length - 1); }
+  } assert.ok(tried > 20, `${tried}`); assert.equal(apartNotes({ marks: null }, null), null);
 });

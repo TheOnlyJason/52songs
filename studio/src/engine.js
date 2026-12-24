@@ -38,13 +38,20 @@ export class Engine {
     const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: handy(ctx), pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: 65536, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
     const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
-    await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().finally(() => { e.purged = performance.now(); }); }; return e;
+    await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; return e;
   }
   /** load what a project needs and this engine does not have yet; onProgress(done, total). For sounds outside a song {scale, samples} is enough. `lost`: the person's own sounds that this device does not have; their notes stay silent. late: do not wait for those that have to come from the page first; Player.renew() when they are there */
+  // purge() also drops a synth that is on its way just then, and the library calls it loaded as soon as it is sent. Without it, a set stays silent for good: what must arrive once and for all goes out again behind every purge, before the first note of the new set
+  lasting(go) { (this.sent ||= []).push({ at: performance.now(), go }); return go(); }
+  /** the engine has done everything it was sent. The question itself can get lost in a purge, so it is asked again */
+  async synced() {
+    for (let i = 0; ; i++) { const at = performance.now(), answer = this.sc.sync().then(() => true); answer.catch(() => {}); let got; do { let timer; got = await Promise.race([answer, new Promise(r => { timer = setTimeout(r, 400); })]).finally(() => clearTimeout(timer)); } while (!got && this.purged < at); if (got || i > 20) { if (this.purged < at) this.sent = (this.sent || []).filter(x => x.at > at); return; } }
+  }
+  again() { const now = performance.now(); this.sent = (this.sent || []).filter(s => now - s.at < 3000); return Promise.all(this.sent.map(s => { s.at = now; return Promise.resolve(s.go()).catch(() => {}); })); }
   async prepare(project, onProgress = () => {}, { late = false, quick = false } = {}) {
     const all = await synthdefs(), known = quick && this.alloc.out !== undefined && this.ready(project), jobs = []; let done = 0;
     const job = p => jobs.push(p.then(() => onProgress(++done, jobs.length)));
-    const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.sc.loadSynthDef(binary(all[name])).then(() => { this.have.add(name); }).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
+    const def = name => { if (!all[name]) throw new Error(`unknown sound ${name}`); if (!this.defs.has(name)) this.defs.set(name, this.lasting(() => this.sc.loadSynthDef(binary(all[name]))).then(() => { this.have.add(name); }).catch(e => { this.defs.delete(name); throw e; })); job(this.defs.get(name)); };   // what failed is asked for again next time
     [...ALWAYS, ...Object.keys(project.scale).map(defOf)].forEach(def);
     const own = ownFiles(project), load = async (s, n, x, src) => { this.bufs[s] = await this.fill(n, x, Boolean(src)); if (src) this.from.set(s, src); this.lost.delete(src); }, once = (k, fn) => { if (!this.loads.has(k)) this.loads.set(k, fn().finally(() => this.loads.delete(k))); job(this.loads.get(k)); };   // asked for twice at the same time: loaded once
     for (const s in project.samples) { const { src } = project.samples[s]; if (!src?.startsWith('own:') && this.bufs[s] === undefined) once(s, () => project.samples[s].zones ? this.instrument(s, project.samples[s]) : load(s, this.nextBuf++, sampleURL(s, src))); }
@@ -52,10 +59,10 @@ export class Engine {
       const x = late && !await blobs.here(src) ? null : await blobs.get(src).catch(() => null); if (!x) { this.drop(s); this.lost.add(src); return; }
       try { await load(s, this.nextBuf++, x, src); } catch (e) { this.drop(s); this.lost.add(src); if (FULL.test(e.message)) globalThis.dispatchEvent?.(new Event('studio:full')); else console.warn('a recording could not be read', e); }
     });
-    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.fill(n, PIANO).then(own => { this.sc.send('/supersonic/piano/wavetable', own); this.tuned = true; }).catch(e => { this.piano = null; throw e; }); }
+    if (project.scale.piano && !this.piano) { const n = this.nextBuf++; this.piano = this.fill(n, PIANO).then(own => { this.lasting(() => this.sc.send('/supersonic/piano/wavetable', own)); this.tuned = true; }).catch(e => { this.piano = null; throw e; }); }
     if (project.scale.piano) job(this.piano);
-    await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.sc.send(...m);   // at once, without a time: in a file export the engine's clock is not this computer's
-    if (!known) await this.sc.sync();   // the answer takes a third of a second, in which the song before dies away
+    await Promise.all(jobs); if (this.alloc.out === undefined) for (const m of outlet(this.alloc)) this.lasting(() => this.sc.send(...m));   // at once, without a time: in a file export the engine's clock is not this computer's
+    if (!known) await this.synced();   // the answer takes a third of a second, in which the song before dies away
   }
   /** recordings that this project does not play make room, a little later: what fades out may still need them */
   tidy(project) { const want = ownFiles(project); for (const s of this.from.keys()) if (!want.has(s)) this.drop(s); }

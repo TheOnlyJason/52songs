@@ -1,7 +1,9 @@
-import { EFFECTS, FULL, NAMED, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
+import { NAMED } from './colours.js';
+import { EFFECTS, FULL, channelOf, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
 import { NAMES, nameOf, named } from './names.js';
 import { groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
 import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
+import { FORMS, knobOf, placeOf } from './knobs.js';
 
 const WHOLE = /^\s*(the )?(whole |entire |full )?(mix|master|song|master channel|master bus)\s*$/i;
 export function effect(p, o, { say, tracksNamed, who, number, all }) {
@@ -44,4 +46,24 @@ export function group(p, o, { say, number, tracksNamed, who, all }) {
   if (o.apart === true || o.apart === 'true') { const g = groupNamed(p, name, say); return { p: joinGroup(p, membersOf(p, g.id).map(t => t.id), null), text: `Group ${g.name} taken apart`, spans: all(p) }; }
   if (o.tracks !== undefined || o.track !== undefined) { const l = tracksNamed(p, o.tracks ?? o.track), ids = l.map(t => t.id); if (old) q = joinGroup(joinGroup(q, membersOf(q, id).filter(t => !ids.includes(t.id)).map(t => t.id), null), ids, id); else [q, id] = makeGroup(q, ids, name); told.push(who(l)); if (!groupsOf(q).some(g => g.id === id)) say('A group needs instruments'); } else if (!old) groupNamed(p, name, say);
   if (o.db !== undefined && o.db !== null) { const db = number(o, 'db', -60, 4, 'decibels, 0 as they are'); q = setChannel(q, id, { vol: db ? Math.round(10 ** (db / 20) * 1000) / 1000 : undefined }); told.push(`${db > 0 ? '+' : ''}${db} dB`); } return { p: q, text: `Group ${old?.name || name}: ${told.join(', ') || 'as it was'}`, spans: all(p) };
+}
+
+const bare = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ''), PLAIN = ['send', 'comp', 'drive', 'eq.hp', 'eq.lp', ...['low', 'a', 'b', 'high'].flatMap(b => [`eq.${b}.db`, `eq.${b}.hz`]), 'comp.0', 'comp.1', 'comp.4', 'duck.db', 'room.size', 'room.dark'];
+/** the keys of the knobs a channel has, those of its effects first */
+export const keysOf = o => [...(o?.rack || []).flatMap(u => (effectOf(u)?.knobs || []).map(n => `fx${u.i}.${n.k}`)), ...PLAIN].filter(k => knobOf(o, k));
+function knobNamed(o, want, say) {
+  const w = bare(want), l = keysOf(o).map(k => [k, knobOf(o, k).name]), hit = l.find(([, n]) => bare(n) === w) || l.find(([k, n]) => k.startsWith('fx') && bare(n.split(':')[0]) === w) || (some => some.length === 1 && w.length > 2 && some[0])(l.filter(([, n]) => bare(n).includes(w))); return hit || say(`There is no knob "${want}". There are ${l.map(x => x[1]).join(', ')}`);
+}
+export function move(p, o, { say, tracksNamed, who, number, all }) {
+  const lot = o.group !== undefined ? groupNamed(p, o.group, say) : null, names = o.tracks ?? o.track, whole = !lot && WHOLE.test(Array.isArray(names) && names.length === 1 ? names[0] : String(names ?? '')), tracks = whole || lot ? [] : tracksNamed(p, names), ids = lot ? [lot.id] : whole ? [MIX] : tracks.map(t => t.id), name = lot ? `Group ${lot.name}` : whole ? 'Whole mix' : who(tracks); let q = p, called = '', spans = all(p), text = '';
+  const bars = Math.ceil(p.length / p.bar - 1e-6), into = v => Math.min(Math.max(v, 0), 100) / 100;
+  for (const id of ids) {
+    const c = channelOf(q, id), [key, knob] = knobNamed(c, o.knob ?? say('Give the "knob"'), say), moves = m => { const { [key]: _, ...rest } = c.moves || {}, next = m ? { ...rest, [key]: m } : rest; return setChannel(q, id, { moves: Object.keys(next).length ? next : undefined }); }; called = knob.toLowerCase();
+    if (o.remove === true || o.remove === 'true') { q = setLine(moves(null), id, [], key); text = 'stands still again'; continue; }
+    if (o.every !== undefined) { const n = number(o, 'every', 0.05, 256, 'counts'), form = o.form ?? 'wave'; if (!Object.hasOwn(FORMS, form)) say(`"form" is one of ${Object.keys(FORMS).join(', ')}`); q = moves({ by: number({ by: 25, ...o }, 'by', -100, 100, 'per cent of its way') / 100, every: n, ...(form === 'wave' ? {} : { form }) }); text = `moves by itself, once in ${n} counts`; continue; }
+    if (o.follow !== undefined) { const [who_, row_] = String(o.follow).split(':').map(s => s.trim()), [by] = tracksNamed(p, who_, true), row = row_ ? by.rows?.findIndex(r => bare(r) === bare(row_)) : undefined; if (row === -1) say(`${by.name} has no "${row_}". It has ${by.rows.join(', ')}`); if (by.id === id) say('An instrument cannot follow itself'); q = moves({ by: number({ by: 40, ...o }, 'by', -100, 100, 'per cent of its way') / 100, of: by.id, ...(row === undefined ? {} : { row }), ms: number({ ms: 250, ...o }, 'ms', 20, 5000, 'milliseconds') }); text = `follows ${row_ || by.name}`; continue; }
+    const from = number(o, 'from', 1, bars, 'the bar'), to = number(o, 'to', from, bars, 'the bar'), x = into(number(o, 'start', 0, 100, 'per cent of its way')), y = into(number(o, 'end', 0, 100, 'per cent of its way')), a = (from - 1) * p.bar, b = to * p.bar, l = lineOf(q, id, key), rest = placeOf(c, key), stay = o.stay === true || o.stay === 'true';
+    const before = l.length ? [...l.filter(k => k[0] < a), [a, lineAt(l, a, -1)]] : a ? [[0, rest], [a, rest]] : [], after = stay || to === bars ? [] : l.length ? [[b, lineAt(l, b)], ...l.filter(k => k[0] > b)] : [[b, rest]]; q = setLine(q, id, [...before, [a, x], [b, y], ...after], key); text = `from ${o.start} to ${o.end} % of its way, bars ${from} to ${to}`; spans = [{ name: `bars ${from} to ${to}`, from: a, to: Math.min(b, p.length) }];
+  }
+  return { p: q, text: `${name}: ${called} ${text}`, spans };
 }

@@ -1,6 +1,7 @@
 // Small interface parts: icons, menus, short messages, dialogs.
 
 const P = {
+  star: '<path d="m12 4.6 2.2 4.7 5.1.6-3.8 3.5 1 5.1-4.5-2.5-4.5 2.5 1-5.1-3.8-3.5 5.1-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>', starred: '<path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8z"/>',
   play: '<path d="M7 4.5v15l12-7.5z"/>', pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>', stop: '<path d="M6 6h12v12H6z"/>',
   loop: '<path d="M7 7h9l-2-2 1.4-1.4L19.800 8l-4.400 4.400L14 11l2-2H7a2 2 0 0 0-2 2v2H3v-2a4 4 0 0 1 4-4zm10 10H8l2 2-1.400 1.400L4.200 16l4.400-4.400L10 13l-2 2h9a2 2 0 0 0 2-2v-2h2v2a4 4 0 0 1-4 4z"/>',
   undo: '<path d="M9 6V2L3 8l6 6v-4h5a4 4 0 0 1 0 8H8v2h6a6 6 0 0 0 0-12z"/>', redo: '<path d="M15 6V2l6 6-6 6v-4h-5a4 4 0 0 0 0 8h6v2h-6a6 6 0 0 1 0-12z"/>',
@@ -36,7 +37,7 @@ export function say(text, action, ms = action ? 9000 : 2600) {
   el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
 }
 /** on an upright phone a message stands as low as it can without lying on a button; where that is not possible, on as few as possible */
-const upright = matchMedia('(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)');
+const upright = globalThis.matchMedia?.('(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)') ?? { matches: false };
 function stand(el) {
   if (!upright.matches || $('dialog[open]')) { el.style.removeProperty('top'); el.style.removeProperty('bottom'); return; } const h = el.offsetHeight, w = el.offsetWidth, l = (innerWidth - w) / 2, r = l + w, taken = [...document.querySelectorAll('button, input, select, textarea, a')].filter(b => !el.contains(b) && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').map(b => b.getBoundingClientRect()).filter(q => q.width && q.right > l && q.left < r);
   const own = $('button', el)?.getBoundingClientRect(), base = el.getBoundingClientRect(), under = (q, top) => own && q.left + q.width / 2 > own.left - 2 && q.left + q.width / 2 < own.right + 2 && q.top + q.height / 2 > own.top - base.top + top - 2 && q.top + q.height / 2 < own.bottom - base.top + top + 2;   // its text lets presses through, its own button does not

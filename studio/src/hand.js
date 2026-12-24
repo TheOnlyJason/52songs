@@ -8,21 +8,23 @@ const upright = matchMedia(HAND), LEFT = '52songs-studio/left-hand', SOFT = 0.22
 /** the strip of tools as a sheet over the row at the bottom; a tool that has done its work slips down, so that one sees what it made */
 class Sheet {
   constructor(app) {
-    Object.assign(this, { app, pressed: 0 }); const { body } = document, tools = $('#tools'), tool = $('#tool'), head = $('header', tool);
+    Object.assign(this, { app, pressed: -Infinity }); const { body } = document, tools = $('#tools'), tool = $('#tool'), head = $('header', tool);
     tools.innerHTML = `${icon('rack')}<span>Tools</span>`; tools.onclick = () => this.show(!body.classList.contains('tooling')); $('#rail').addEventListener('click', e => { if (e.target.closest('button')) this.show(false); });
     addEventListener('pointerdown', e => { if (body.classList.contains('tooling') && !e.target.closest('#rail, #tools')) this.show(false); }, true); addEventListener('keydown', e => { if (e.key === 'Escape' && body.classList.contains('tooling')) { this.show(false); e.stopPropagation(); } }, true);
     let from = null; head.addEventListener('pointerdown', e => { if (upright.matches && !e.target.closest('button')) { from = e.clientY; head.setPointerCapture(e.pointerId); } }); head.addEventListener('pointermove', e => { if (from !== null && !this.down) tool.style.transform = `translateY(${Math.max(e.clientY - from, 0)}px)`; });
-    head.addEventListener('pointerup', e => { if (from === null) return; const by = e.clientY - from; from = null; tool.style.transform = ''; if (this.down ? by < 12 : by > 60) this.slip(!this.down); }); head.addEventListener('pointercancel', () => { from = null; tool.style.transform = ''; });
+    head.addEventListener('pointerup', e => { if (from === null) return; const by = e.clientY - from; from = null; tool.style.transform = ''; if (this.down ? by < -12 : by > 60) this.down ? this.raise() : this.slip(true); }); head.addEventListener('pointercancel', () => { from = null; tool.style.transform = ''; });
+    head.addEventListener('click', e => { if (this.down && !e.target.closest('button')) this.raise(); });   // not when the finger lifts: the click that follows would press what has just come up under it
     $('#tool-body').addEventListener('click', e => { if (e.target.closest('.main, .use, [data-k=go]')) this.pressed = performance.now(); }, true);
     app.on(what => { if (what.has('tool')) this.slip(false); }); app.model.on(change => { if (change.kind === 'load') this.slip(false); if (change.kind === 'edit' && upright.matches) { const { prev } = change, now = app.project; queueMicrotask(() => this.made(prev, now)); } });
     $('#tabs').addEventListener('click', e => { if (upright.matches && app.state.tool && e.target.closest('button')) this.slip(true); });
   }
   show(on) { document.body.classList.toggle('tooling', on); $('#tools').setAttribute('aria-expanded', String(on)); if (on) this.app.shell.edges(); }
+  raise() { this.pressed = -Infinity; this.known = this.app.takes?.open; this.slip(false); }
   slip(down) { this.down = down; document.body.classList.toggle('slipped', down); $('#tool-name').title = down ? 'Tap to open it again' : ''; requestAnimationFrame(() => this.app.views[this.app.state.panel]?.fit?.()); }
   /** what a tool has just put into the song or changed there: its blocks, those near the playhead first */
   made(was, now) {
-    const { app } = this, { state: S } = app; if (!S.tool || this.down || !was || /count|on/.test(app.record?.rec?.phase || '')) return; const old = new Map(was.clips.map(c => [c.id, c])), fresh = now.clips.filter(c => !old.has(c.id)), asked = performance.now() - this.pressed < 2500;
-    let blocks = fresh; if (!blocks.length) { if (!asked && !app.takes?.open) return; const t0 = new Map(was.tracks.map(t => [t.id, t])), p0 = new Map(was.patterns.map(q => [q.id, q])), x = index(now), other = c => { const q = x.pats.get(c.p), t = x.tracks.get(q.track); return old.get(c.id) !== c || p0.get(q.id) !== q || t0.get(t.id)?.voices !== t.voices; }; blocks = now.clips.filter(other); if (!blocks.length) return; } else if (!asked && !app.takes?.open && !/record|play|split|jam/.test(S.tool)) return;
+    const { app } = this, { state: S } = app; if (!S.tool || this.down || !was || document.activeElement?.matches('#tool textarea') && document.activeElement.value || /count|on/.test(app.record?.rec?.phase || '')) return; const old = new Map(was.clips.map(c => [c.id, c])), x = index(now), fresh = now.clips.filter(c => !old.has(c.id) && x.pats.get(c.p).notes.length), asked = performance.now() - this.pressed < 2500, offered = app.takes?.open && app.takes.open !== this.known;   // a tool that was opened again stays open for the change one already knows
+    let blocks = fresh; if (!blocks.length) { if (!asked && !offered) return; const t0 = new Map(was.tracks.map(t => [t.id, t])), p0 = new Map(was.patterns.map(q => [q.id, q])), other = c => { const q = x.pats.get(c.p), t = x.tracks.get(q.track); return old.get(c.id) !== c || p0.get(q.id) !== q || t0.get(t.id)?.voices !== t.voices; }; blocks = now.clips.filter(other); if (!blocks.length) return; } else if (!asked && !offered && !/record|play|split|jam/.test(S.tool)) return;
     this.slip(true); if (S.panel !== 'song') app.set({ panel: 'song' }); const at = app.player.position, near = [...blocks].sort((a, b) => Math.abs(a.t - at) - Math.abs(b.t - at))[0]; requestAnimationFrame(() => { const v = app.views.song; v.fit(); v.show([near.id]); });
   }
 }

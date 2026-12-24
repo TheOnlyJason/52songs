@@ -80,3 +80,15 @@ After an edit by hand, or a change by Claude that was kept, the line Next shows 
 - `node test/tools/ripple-measure.mjs [EDITS]` measures how often the first offer is right: single edits in 18 songs, and changes of the bass as in the tester's follow.mjs.
 
 While a whole song is only heard, `preview.js` draws it over the timeline, with the playhead.
+
+## Five tunes for a hook
+
+`app.tunes.open(section)`: in the menu of every hook, in the Ghostwriter menu of the notes, under "Five tunes" in Find anything, and offered by Next when a hook has no tune or the first idea for a tune was refused. A screen of its own, like My tune in 16 styles: only the player gets the tunes, the song changes in one step when one is kept, in every hook at once.
+
+- `hooks.js` (pure) knows five kinds of tune: one note with a twist, a big leap, call and answer, quick words, off the beat. Each has its own rhythms (three of them in 4/4, one in 3/4 and 6/8), its own shape, its own bar for the highest note and its own way home. The song decides which rhythms it gets. `five(p, H, {seed, kind})` gives five that begin together in less than 60 % of their notes, stay between G3 and G5, and add nothing to `checks()`; what does not is tried again from another pitch or rhythm.
+- The tune is written over the first hook. Where a later one has other chords, only the long notes that would be wrong there move (`bent`); a second voice is silent where it would rub against the new tune (`beside`). A hook with a recorded voice is left alone.
+- `joined` puts the first half of one before the second half of another, at the bar line.
+- A tune by Claude (`question`, `answered`) only when the person asks: under 2,600 letters, and it is dropped when it does not fit.
+- `node test/tools/hooks-measure.mjs [FILE] [SONGS]` measures all of it and writes the tunes as notes for blind readers.
+
+`write.js` (pure): `writeTune({part, key, bar, bars, chords, beat, low, high, seed, hook, style})` writes a tune for one part of a song from its chords alone, for the Arranger. Parts: hook, verse, verse2, pre, bridge, last, answer. The same seed gives the same tune; null means: take the next seed, or for `last` that the hook has no room for a higher note.
