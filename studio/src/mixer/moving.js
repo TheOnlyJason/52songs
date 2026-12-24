@@ -28,14 +28,14 @@ export function putOnce({ passes, was, key }, perSecond) {
 /** What every knob of the mixer can do beside being turned: be drawn over the song, move by itself, follow a drum, stand elsewhere in the hook, and keep what the hand did while the song played */
 export class Moving {
   constructor(m) {
-    this.m = m; this.app = m.app; this.rows = new Map(); this.gesture = null; this.always = false;
+    this.m = m; this.app = m.app; this.rows = new Map(); this.gesture = null; this.pulls = new Map(); this.always = false;
     // the moment of the hand counts, not the one when the change has been worked out: on a slow phone that is a tenth of a second later
     for (const ev of ['input', 'pointermove', 'keydown']) window.addEventListener(ev, e => { if (this.gesture) this.at = this.place - Math.min(Math.max(performance.now() - e.timeStamp, 0), 300) / 1000 * this.app.project.bpm / 60; }, true);
-    this.app.player.on(what => { if (what === 'stop' || what === 'jump') this.done(); });
+    this.app.player.on(what => { if (what === 'stop' || what === 'jump') this.done(); if (/^(stop|seek|play)$/.test(what) && this.m.shown) requestAnimationFrame(() => { if (this.m.shown && this.m.p) this.show(); }); });
   }
-  /** row: a slider of the page; key(): what it turns now, id(): of which channel */
-  add(row, key, id = () => this.m.id) {
-    const input = row.querySelector('input'), name = row.querySelector('span'); this.rows.set(row, { key, id, input }); name.classList.add('knob'); name.title = 'Move it over the song, let it swing or follow the kick'; const show = e => { if (!K.knobOf(F.channelOf(this.m.p, id()), key())) return; e.preventDefault(); e.stopPropagation(); this.menu(row, name, e.type === 'contextmenu' && e.button !== 2); };
+  /** row: a slider of the page; key(): what it turns now, say(value): how the page writes it, where that is not the usual way, id(): of which channel */
+  add(row, key, say, id = () => this.m.id) {
+    const input = row.querySelector('input'), name = row.querySelector('span'); this.rows.set(row, { key, id, input, say, out: row.querySelector('output') }); name.classList.add('knob'); name.title = 'Move it over the song, let it swing or follow the kick'; const show = e => { if (!K.knobOf(F.channelOf(this.m.p, id()), key())) return; e.preventDefault(); e.stopPropagation(); this.menu(row, name, e.type === 'contextmenu' && e.button !== 2); };
     row.addEventListener('contextmenu', show); name.addEventListener('click', show); const keys = /^(Arrow|Home|End|Page)/, grab = () => this.grab(id(), key()), ride = () => this.ride(id(), key()), rest = () => { this.hand = null; this.rest(id(), key()); };
     row.addEventListener('pointerdown', e => { if (e.target === input && !e.button) { this.hand = row; grab(); } }, true); row.addEventListener('keydown', e => { if (keys.test(e.key)) grab(); }, true); input.addEventListener('input', ride); input.addEventListener('keydown', e => { if (keys.test(e.key)) { ride(); rest(); } }); for (const ev of ['pointerup', 'pointercancel', 'change']) input.addEventListener(ev, rest); return row;
   }
@@ -58,9 +58,23 @@ export class Moving {
   // ---- the hand while the song plays. One gesture can turn several knobs: a point of the equalizer, faders of several channels, two fingers
   /** the beat of the song that is heard now: while a clip or a loop alone plays, the player counts the beats of that. Where the open block does not play, it is the last beat that was */
   get place() { const { app } = this, b = app.spot; if (b !== null) this.last = b; return this.last ?? app.player.position; }
+  // A knob with a curve stood at a number of its own, which nobody heard, and turning it changed nothing. Now it shows what the curve says at the playhead, and turning it takes the whole curve along. With the red dot on, the hand draws a new one
+  drawn(id, key) { const { app } = this; return !USUAL.has(key) && L.lineOf(app.project, id, key).length > 0 && !(this.always && app.player.playing); }
+  /** the place of a knob that moves, as it is heard now; undefined where only its own place counts */
+  stands(id, key) {
+    const pull = this.pulls.get(`${id}|${key}`), pl = this.app.player, l = L.lineOf(this.app.project, id, key), now = pull ? pull.now ?? pull.x : pl.playing ? pl.knobAt(id, key) : undefined; return now ?? (l.length && !USUAL.has(key) ? L.lineAt(l, this.place) : undefined);
+  }
+  /** the song q, in which a knob of this channel has just been turned, with its curve moved by as much; p: the song before */
+  along(q, p, id) {
+    const was = F.channelOf(p, id), now = F.channelOf(q, id); if (!was?.lines || now?.lines !== was.lines) return q; for (const key of Object.keys(was.lines)) {
+      if (USUAL.has(key) || !K.knobOf(was, key) || !K.knobOf(now, key) || !this.drawn(id, key)) continue; const pull = this.pulls.get(`${id}|${key}`), x = K.placeOf(now, key); if (!pull && Math.abs(x - K.placeOf(was, key)) < 1e-6) continue;
+      const from = pull?.x ?? this.stands(id, key), line = pull?.line || was.lines[key]; if (pull) pull.now = x; q = L.setLine(q, id, Math.abs(x - from) < 0.002 ? line : L.shifted(line, x - from), key);
+    } return q;
+  }
+  tell(name) { clearTimeout(this.telling); this.telling = setTimeout(() => this.app.say(`The whole curve of ${name} moved along`, { label: 'Undo', now: true, run: () => this.app.undo() }), 400); }
   /** before a knob is turned. From here on "Keep it" knows which steps are the hand's own */
   grab(id, key) {
-    const { app } = this; if (!app.player.playing || app.readOnly) return; clearTimeout(this.timer); this.at = null; const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
+    const { app } = this; if (app.readOnly) return; if (this.drawn(id, key)) return void this.pulls.set(`${id}|${key}`, { line: L.lineOf(app.project, id, key), x: this.stands(id, key) }); if (!app.player.playing) return; clearTimeout(this.timer); this.at = null; const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
   }
   /** after it was turned */
   ride(id, key) {
@@ -68,7 +82,7 @@ export class Moving {
     if (l.length && b < l.at(-1)[0] - 0.05) t.passes.push(l = []); if (l.length && b - l.at(-1)[0] < 1e-3) l.pop(); else if (l.length && b - l.at(-1)[0] > 0.12) l.push([b - 0.02, l.at(-1)[1]]); l.push([b, x]); pl.hold(id, key, USUAL.has(key) ? 1 : x);   // fader and balance are heard by themselves: only their curve has to be out of the way
   }
   /** the hand lets go: what follows within half a second is the same movement */
-  rest(id, key) { const g = this.gesture; if (!g) return; const k = `${id}|${key}`, t = g.knobs.get(k); g.down.delete(k); if (t) t.end = this.place; if (g.down.size) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.done(), 500); }
+  rest(id, key) { const g = this.gesture, k = `${id}|${key}`, pull = this.pulls.get(k); if (pull) { this.pulls.delete(k); if (pull.now !== undefined) this.tell(K.knobOf(F.channelOf(this.app.project, id), key)?.name || 'this knob'); return; } if (!g) return; const t = g.knobs.get(k); g.down.delete(k); if (t) t.end = this.place; if (g.down.size) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.done(), 500); }
   around(id, key, turn) { this.grab(id, key); turn(); this.ride(id, key); this.rest(id, key); }
   done() {
     clearTimeout(this.timer); const g = this.gesture, { app } = this; this.gesture = null; if (!g) return; for (const { id, key } of g.knobs.values()) app.player.release(id, key); if (app.state.week !== g.week || app.project.sections !== g.sections) return;
@@ -78,8 +92,12 @@ export class Moving {
     const { model } = app, keep = () => { const own = model.past[g.steps]?.project === g.start && g.mine.has(app.project) && model.past.slice(g.steps + 1).every(e => g.mine.has(e.project)); if (own) while (model.past.length > g.steps) model.undo(); app.edit(`keep the movement of ${what}`, p => l.reduce(kept, p)); };
     if (this.always) { keep(); app.say(`Kept: ${where}`, { label: 'Undo', now: true, run: () => app.undo() }); } else if (l.length > 1 || !putOnce(l[0], app.project.bpm / 60)) app.say(l.length === 1 ? `The ${thing} stays where it is. Also keep the movement?` : `The ${thing}s stay where they are. Also keep the movement?`, { label: `Keep it, ${where}`, now: true, run: keep }, 15000);
   }
-  /** the knobs turn by themselves on the screen, too */
+  /** the knobs and their numbers turn by themselves on the screen, too */
   show() {
-    const pl = this.app.player; for (const [row, { key, id, input }] of this.rows) { if (!row.isConnected) { this.rows.delete(row); continue; } if (!row.offsetWidth) continue; const k = key(), o = F.channelOf(this.m.p, id()), goes = Boolean(o?.lines?.[k]?.length || o?.moves?.[k]); if (row.classList.contains('goes') !== goes) row.classList.toggle('goes', goes); const x = goes && this.hand !== row && pl.playing ? pl.knobAt(id(), k) : undefined; if (x !== undefined) { input.style.setProperty('--x', x); input.value = Math.round(x * 1000); row.dataset.turned = '1'; } else if (row.dataset.turned && this.hand !== row) { delete row.dataset.turned; this.m.detailed(); } }
+    for (const [row, { key, id, input, say, out }] of this.rows) {
+      if (!row.isConnected) { this.rows.delete(row); continue; } if (!row.offsetWidth) continue; const k = key(), o = F.channelOf(this.m.p, id()), goes = Boolean(o?.lines?.[k]?.length || o?.moves?.[k]); if (row.classList.contains('goes') !== goes) row.classList.toggle('goes', goes);
+      const x = goes && (this.hand !== row || this.pulls.has(`${id()}|${k}`)) ? this.stands(id(), k) : undefined; if (x === undefined) { if (row.dataset.turned && this.hand !== row) { delete row.dataset.turned; this.m.detailed(); } continue; }
+      const { n } = K.knobOf(o, k) || {}; if (!n) continue; const v = F.valueAt(n, x), words = say ? say(v) : F.reading(n, v, this.m.p); input.style.setProperty('--x', x); input.value = Math.round(x * 1000); if (out.textContent !== words) { out.textContent = words; input.setAttribute('aria-valuetext', words); } row.dataset.turned = '1';
+    }
   }
 }

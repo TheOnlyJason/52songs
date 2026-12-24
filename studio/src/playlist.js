@@ -16,7 +16,9 @@ export class Playlist extends View {
     app.on(what => { if (what.has('project') || what.has('week')) { this.rowsFit(); this.head(); this.measure(); } else this.redraw(); }); onWave(() => this.redraw()); this.dropping();
   }
   get beats() { return this.app.project ? this.app.length + this.app.project.bar * 2 : 16; }
-  get rows() { return this.app.project ? this.app.project.tracks.length : 1; }
+  get rows() { return this.app.project ? this.app.project.tracks.length + this.extra.length : 1; }
+  /** groups and the whole mix, once a curve is drawn there: rows of their own below the instruments */
+  get extra() { return this.app.curves?.extra || []; }
   minZoom() { return Math.max(0.2, (this.W - this.gutter - 4) / this.beats); }
   resized() { this.rowsFit(); this.head(); if (this.waiting) this.home(this.waiting); }
   rowsFit() {
@@ -34,15 +36,15 @@ export class Playlist extends View {
   head() {
     const p = this.app.project, box = this.heads.firstChild, act = this.app.do; if (!p || !this.H) return;
     Object.assign(this.heads.style, { top: `${this.top}px`, width: `${this.gutter}px`, height: `${this.H - this.top - this.bottom}px` }); this.heads.classList.toggle('small', this.gutter < 140);
-    const ids = `${p.week} ${p.tracks.map(t => `${t.id} ${t.name} ${t.color}`)}`; if (this.headIds !== ids) {
+    const extra = this.extra.map(id => [id, this.app.curves.title(id)]), ids = `${p.week} ${p.tracks.map(t => `${t.id} ${t.name} ${t.color}`)} ${extra}`; if (this.headIds !== ids) {
       this.headIds = ids; box.replaceChildren(...p.tracks.map(t => {
         const el = document.createElement('div'); el.className = 'head'; el.style.setProperty('--c', t.color);
         el.innerHTML = `<i></i><button type="button" class="name" id="track-${esc(t.id)}" title="Volume, pitch and more"><span>${esc(t.name)}</span><b></b></button><input type="range" id="vol-${esc(t.id)}" min="0" max="1.6" step="0.01" aria-label="${esc(t.name)}: volume"><button type="button" class="m" id="mute-${esc(t.id)}" aria-label="Mute ${esc(t.name)}" title="Mute">M</button><button type="button" class="s" id="solo-${esc(t.id)}" aria-label="Solo ${esc(t.name)}" title="Solo: hear only this. With Shift: add it to the others">S</button>`;
         const [, name, vol, m, s] = el.children; name.onclick = () => this.trackPanel(t.id); vol.oninput = () => act.tracks.volume(t.id, +vol.value); vol.ondblclick = () => act.tracks.volume(t.id, 1); m.onclick = () => act.tracks.mute(t.id); s.onclick = e => act.tracks.solo(t.id, e.shiftKey);
         el.oncontextmenu = e => { e.preventDefault(); this.trackPanel(t.id); }; return el;
-      }));
+      }), ...extra.map(([id, name]) => { const el = document.createElement('div'), b = document.createElement('button'); el.className = 'head only'; b.type = 'button'; b.className = 'name'; b.title = 'Its curves over the song'; const s = document.createElement('span'); s.textContent = name; b.append(s); b.onclick = () => this.app.curves.enter(id); el.append(document.createElement('i'), b); return el; }));
     }
-    const solo = p.tracks.some(t => t.solo); this.leds = [];
+    for (const el of [...box.children].slice(p.tracks.length)) el.style.height = `${this.rowH}px`; const solo = p.tracks.some(t => t.solo); this.leds = [];
     p.tracks.forEach((t, i) => {
       const el = box.children[i], [led, name, vol, m, s] = el.children, v = t.vol ?? 1; el.style.height = `${this.rowH}px`; this.leds.push(led); el.classList.toggle('off', Boolean(t.mute || (solo && !t.solo)));
       name.lastChild.textContent = [t.tr ? signed(t.tr) : '', this.gutter < 140 && t.mute ? 'M' : '', this.gutter < 140 && t.solo ? 'S' : ''].filter(Boolean).join(' '); if (document.activeElement !== vol) vol.value = v; vol.title = `Volume ${Math.round(v * 100)} %`; vol.setAttribute('aria-valuetext', `${Math.round(v * 100)} %`); vol.style.setProperty('--v', `${v / 1.6 * 100}%`);
