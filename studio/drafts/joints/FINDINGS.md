@@ -6,20 +6,6 @@ Six reviewers tried on 24 December (commit 208a210) how the parts that came toge
 
 ## words
 
-### words-3: "My tune in 16 styles" keeps the tune but throws its words away.
-
-loses or changes work; feed
-
-**The person.** Has words on an eight-bar tune, swipes through the styles and presses "Keep this one". The loop is replaced by the new style and the lines are gone. From a finished song the new song starts without words.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p5.cjs pop loop. In Node, all styles: node ac1.mjs ./lib.mjs in that folder.
-
-**Seen.** Before: Part 1 ["I left the light on","in case you came back home",...]. The page says: "Your tune is Disco funk now Undo". After: My tune ["da da da DUM da DUM DUM","da da da DUM da DUM DUM",...]. ac1: "0 of 16 kept styles have the words".
-
-**Cause.** feed/dress.js:30 (tuneOf) copies time, pitch, length, level and voice of a note, but not its word (w), line mark (br) or sp. ghost/compose.js:77 (kept, used by lay in dress.js:37) drops them a second time.
-
-**Repair.** Pass w, br and sp through in both places. Tried in a copy: 16 of 16 kept styles have the words, and the feed tests pass.
-
 ### words-4: A verse by Claude is thrown away when anything in the song changed while it was being written.
 
 loses or changes work; words
@@ -117,20 +103,6 @@ silence or a wrong sound; arrange (also clip, takes, sounds)
 
 **Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. (takes/sections.js and takes/pieces.js are settled.)
 
-### format-4: "My tune in 16 styles": when a style is kept, the words, slides and left/right places of the tune are gone.
-
-loses or changes work; feed
-
-**The person.** Makes a pop loop, types two lines of words on the melody, opens Styles, swipes and keeps one. The loop becomes that version, and the words are gone. The message only says "Your tune is Boom bap now".
-
-**Shown by.** cd format && slot.sh node format/b_feed.cjs; counted: node format/s_feed.mjs
-
-**Seen.** typed: ["every window in the city keeps a","light on for the late ones"]; kept: "Mine, boom bap hip-hop"; "words now: []". Counted: "before: 34 notes, 27 with a syllable, 2 slides, 4 to the side"; "kept: 34 notes, 0 with a syllable, 0 slides, 0 to the side".
-
-**Cause.** feed/dress.js:30: tuneOf() copies only t, n, l, v and x of the tune's notes.
-
-**Repair.** tuneOf() hands on w, br, sp, s and p as well. It needs the change of kept() from the Tab finding, because bare() writes the tune with the same lay(). Tried on a copy: all 27 syllables, 2 slides and 4 sides stay.
-
 ### format: held
 
 All scripts are in format. fixed/ is a copy of the code with the proposed changes and tried/ the same scripts run against it; no original was changed.
@@ -193,20 +165,6 @@ loses or changes work; chat
 **Cause.** src/chat/index.js:148 arrive() and :173 afterwards() do not look at the song the question was about, at app.record.rec.phase, or at an open stage. src/app.js:25 gives every changed song to the player, although the tunes (and the 16 styles) hold it.
 
 **Repair.** While a recording runs or a stage is open, hold the answer's changes and presses until it is over. When the song has changed since the question, make "undo" and "redo" a button instead of pressing them.
-
-### claude-5: Keeping a style in "My tune in 16 styles" writes over the change that Claude made while the styles were open.
-
-loses or changes work; feed
-
-**The person.** Asks Claude something, tries styles while waiting, and presses "Keep this one". Claude's change is gone from the song, but its card and the bar still say it is in.
-
-**Shown by.** slot.sh node claude/feed-loses.cjs
-
-**Seen.** Claude's change came: "Bass 50 % ... tempo 110". Kept: "Your tune is Amapiano now", "Log drum 109 % ... tempo 118". The open change and the card still read "Bass softer, 110 BPM: in".
-
-**Cause.** src/feed/stage.js:35 keep() builds the new song from this.from, the song as it was when the stage opened, without looking whether it has changed. Five tunes checks this (ghost/five.js, keep()).
-
-**Repair.** The same check as in Five tunes: when app.project !== this.from, say so and open again, or build from the song as it is now. The check was tried on a copy: Claude's change stays.
 
 ### claude-6: Asked for another pitch of a recorded voice, the operation tells Claude to use "write", and "write" cuts the recording down to one short note.
 
