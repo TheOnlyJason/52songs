@@ -1,49 +1,60 @@
-import { pitches } from '../ghost/melody.js';
 import { dice, pick, seedFor } from './dice.js';
+import { parseKey } from '../theory.js';
+import { SEEDS, partsOf } from '../rack/seeds.js';
+import { STYLES, line } from '../rack/styles.js';
 
-// in eighths of a bar of four: when a note begins and how long it is
-const read = text => text.split('/').map(b => b.trim().split(/\s+/).map(x => x.split(':').map(Number)).map(([t, l]) => ({ t: t / 2, l: l / 2 })));
-const CALLS = {
-  fast: read('0:3 3:1 4:2 6:2/1:1 2:1 3:2 5:2/0:4 4:1 5:1 6:2/0:2 2:1 3:3 6:1/0:1 1:2 3:3/2:1 3:1 4:4/0:3 3:3 6:2/1:2 3:1 4:3/0:2 3:2 6:2/0:5 5:1 6:1 7:1/1:1 2:2 4:1 5:2'),
-  mid: read('0:1 1:1 2:2 4:1 5:1 6:2/0:3 3:1 4:3 7:1/1:1 2:1 3:1 4:2 6:1/0:2 2:1 3:2 5:1 6:2/0:1 1:2 3:1 4:3/2:1 3:1 4:2 6:1 7:1/0:3 3:3 6:1 7:1/1:2 3:2 5:1 6:2/0:2 2:2 4:1 5:2/0:1 1:1 2:1 3:3 6:1'),
-  slow: read('0:3 3:1 4:1 5:1 6:2/1:1 2:1 3:2 5:1 6:1/0:2 2:1 3:1 4:3 7:1/0:1 1:1 2:1 3:2 5:2/2:1 3:1 4:1 5:2 7:1/0:3 3:1 4:2 6:1 7:1/1:2 3:1 4:1 5:1 6:2/0:1 1:2 3:1 4:1 5:2'),
-};
-const REPLIES = read('0:5/0:2 2:4/0:1 1:5/1:1 2:4/0:3 3:3/0:1 1:1 2:4/2:4/0:2 2:1 3:3/1:1 2:1 3:3/0:4 4:2');
-const TALK = {
-  fast: read('0:1 1:1 2:1 3:2 5:1 6:2/2:1 3:1 4:1 5:2/0:3 3:1 4:3/1:1 2:1 3:1 4:3/0:2 2:1 3:1 4:2/3:1 4:1 5:1 6:2/0:1 1:2 3:1 4:3/2:2 4:1 5:2/0:2 3:1 4:1 5:2'),
-  mid: read('0:1 1:1 2:1 3:1 4:2 6:1/1:1 2:1 3:1 4:1 5:2/2:1 3:1 4:1 5:1 6:2/0:1 1:1 2:1 3:2 5:1 6:1/0:2 2:1 3:1 4:1 5:2/1:1 2:2 4:1 5:1 6:1/3:1 4:1 5:1 6:1 7:1/0:1 1:2 3:1 4:1 5:2/0:1 1:1 3:1 4:1 5:2'),
-  slow: read('0:1 1:1 2:1 3:1 4:1 5:2/1:1 2:1 3:1 4:1 5:1 6:2/2:1 3:1 4:1 5:1 6:1 7:1/0:1 1:1 2:1 3:2 5:1 6:2/0:2 2:1 3:1 4:1 5:1 6:1/1:2 3:1 4:1 5:2/0:1 1:2 3:1 4:1 5:1 6:1'),
-};
-const HOLDS = read('0:6/0:4 4:4/2:2 4:4/0:3 3:5/0:2 2:2 4:4/2:6/0:2 2:6/1:1 2:2 4:4');
-const FORMS = ['ABACABDE', 'AABCAADE', 'ABABCCDE', 'ABCBABDE', 'ABACDDCE', 'AABBAADE'], SPOKEN = ['ABACABDE', 'ABCDABEE', 'AABCDDBE', 'ABCBDBCE'];
-const SHAPES = [[0, 2, 4, 2], [4, 2, 0, 2], [0, -2, 0, 3], [0, 0, 3, 1], [3, 4, 1, 0], [-2, 0, 4, 5], [2, 0, 3, -1], [0, 4, 2, 0], [0, 0, -2, 2], [5, 3, 2, 0]], at = (shape, x) => { const k = x * (shape.length - 1), f = Math.min(Math.floor(k), shape.length - 2); return shape[f] + (shape[f + 1] - shape[f]) * (k - f); };
-const mod = (a, n) => ((a % n) + n) % n, speed = bpm => bpm >= 128 ? 'fast' : bpm >= 88 ? 'mid' : 'slow';
+const mod = (a, n) => ((a % n) + n) % n, EPS = 1e-6;
+const at = (chords, t) => chords.findLast(c => c.at <= t + EPS) || chords[0];
+const moved = (n, k, key) => { let m = n; for (let i = 0; i < Math.abs(k); i++) do m += Math.sign(k); while (!key.pcs.has(mod(m, 12))); return m; };
 
-function line({ key, bar, chords, seed, form, cells, low, high, middle, lifts, peak, open, bpm, thin = 0 }) {
-  const roll = dice(seed), motif = {}, slots = []; for (const c of new Set(form)) motif[c] = { cell: cells(c, roll), shape: pick(roll, SHAPES) };
-  [...form].forEach((c, i) => { const { cell, shape } = motif[c], first = form.indexOf(c) === i; cell.forEach((m, k) => { if (thin && k && roll() < thin) return; slots.push({ t: i * bar + m.t, l: m.l, v: 1, want: middle + at(shape, cell.length > 1 ? k / (cell.length - 1) : 0.5) + (lifts[i] || 0), same: !first && !(lifts[i]), bar: i }); }); });
-  if (peak !== undefined) { const l = slots.filter(s => s.bar === peak), top = l.reduce((a, b) => b.l > a.l + 0.01 ? b : a); top.want = high; top.top = true; }
-  const last = slots.at(-1); last.end = true; const ch = chords.findLast(c => c.at <= last.t + 1e-6), c = { key, bar, phase: 0, compound: false, kind: 'melody', notes: [], track: { role: 'lead' } }, chord = t => { const x = chords.findLast(q => q.at <= t + 1e-6); return x && { root: x.root, pcs: new Set(x.pcs), kind: '' }; };
-  const n = pitches(c, slots, chord, () => [], { lo: low, hi: high, pull: 0.42, home: open ? [...ch.pcs] : [key.tonic], roll }); return slots.map((s, i) => ({ t: s.t, l: Math.min(s.l, (slots[i + 1]?.t ?? form.length * bar) - s.t), n: n[i], top: s.top }));
+// All notes are found together. A step that was written as a leap up stays one, whatever the chord underneath; what is held or falls on a heavy beat belongs to the chord.
+function sing(slots, { key, chords, low, high, roll, before = null }) {
+  const spots = slots.map(s => {
+    const c = at(chords, s.t), own = c.pcs.filter(p => !key.pcs.has(p)), next = chords.find(x => x.at > s.t + EPS && x.at < s.t + s.l - 0.4), strong = mod(s.t, 2) < 0.01 || s.l >= 1, out = []; for (let n = low; n <= (s.top ? high : high - 1); n++) {
+      const pc = mod(n, 12), inside = c.pcs.includes(pc); if (!inside && (!key.pcs.has(pc) || own.some(p => [1, 11].includes(mod(p - pc, 12))))) continue; let cost = Math.abs(n - s.want) * 0.32 + roll() * 0.12; if (!inside) cost += s.l >= 1.5 ? 6 : strong ? 2.8 : 0.2; else if (s.l >= 1.5 && !c.pcs.slice(0, 3).includes(pc)) cost += 1.4; if (!inside && s.l > 0.5 && c.pcs.some(p => mod(pc - p, 12) === 1)) cost += 5;
+      if (next && !next.pcs.includes(pc)) cost += next.pcs.some(p => mod(pc - p, 12) === 1) ? 4 : 0.8; if (s.home) cost += s.home.includes(pc) ? s.home.indexOf(pc) * 0.6 : 8; if (s.top) cost += (high - n) * 0.5; out.push({ n, cost, inside });
+    } return out.sort((a, b) => a.cost - b.cost).slice(0, 8);
+  });
+  let row = spots[0].map(x => ({ ...x, sum: x.cost + (before === null ? 0 : Math.abs(x.n - before) * 0.1), from: null })); const near = d => d <= 2 ? 0 : d <= 4 ? 0.2 : d === 6 || d === 11 || d === 10 ? 4 : d <= 7 ? 0.6 : d <= 9 ? 1.4 : d === 12 ? 1.8 : 6;
+  for (let i = 1; i < slots.length; i++) {
+    const s = slots[i], p = slots[i - 1], wish = s.want - p.want, gap = s.t - p.t - p.l >= 0.9; row = spots[i].map(x => { let best = null; for (const y of row) { const d = x.n - y.n; let c = near(Math.abs(d)) * (gap ? 0.6 : 1) + Math.abs(d - wish) * 0.3; if (Math.abs(wish) > 0.9 && !d) c += 2.2; if (Math.abs(wish) < 0.1 && d) c += 2; if (d && Math.abs(wish) > 0.9 && Math.sign(d) !== Math.sign(wish)) c += 2.4; if (!y.inside && Math.abs(d) > 2) c += 2.6; if (!x.inside && Math.abs(d) > 4) c += 1.4; if ((s.home || p.top) && Math.abs(d) > 5) c += 1.6; if (s.home && !d) c += 3; const sum = y.sum + x.cost + c; if (!best || sum < best.sum) best = { sum, y }; } return { ...x, sum: best.sum, from: best.y }; });
+  }
+  let e = row.reduce((a, b) => b.sum < a.sum ? b : a); const out = []; for (; e; e = e.from) out.unshift(e.n); return out;
 }
+const scaled = (base, steps, key) => { const whole = Math.trunc(steps), n = moved(base, whole, key) - base, rest = steps - whole; return n + rest * 1.7; };
+const finish = (slots, pitchesOf, end) => slots.map((s, i) => ({ t: s.t, l: Math.min(s.l, (slots[i + 1]?.t ?? end) - s.t), n: pitchesOf[i], top: s.top }));
+const centre = (low, high, share, key) => { let n = Math.round(low + (high - low) * share); while (!key.pcs.has(mod(n, 12))) n--; return n; };
+const PARTS = { hook: 'line', verse: 'verse', verse2: 'verse2', pre: 'pre', pre2: 'pre2', bridge: 'bridge', last: 'last' };
+// a pitch as a step of its scale, so that an arc can move into another key
+const stepOf = (n, key) => { const scale = [...key.pcs].map(p => mod(p - key.tonic, 12)).sort((a, b) => a - b), d = mod(n - key.tonic, 12), k = scale.findLastIndex(x => x <= d); return Math.floor((n - key.tonic) / 12) * 7 + k + (scale[k] === d ? 0 : 0.5); };
+const pitchOf = (step, key) => { const scale = [...key.pcs].map(p => mod(p - key.tonic, 12)).sort((a, b) => a - b), low = Math.floor(step), n = k => key.tonic + 12 * Math.floor(k / 7) + scale[mod(k, 7)]; return n(low) + (n(low + 1) - n(low)) * (step - low); };
+let written = null; const sources = () => written ||= STYLES.filter(s => SEEDS[s.id]).flatMap(s => SEEDS[s.id].turns.map((_, turn) => { const p = partsOf(SEEDS[s.id], turn, s.key).find(x => x.role === 'lead'), key = parseKey(s.key); return { style: s.id, bpm: s.bpm, parts: Object.fromEntries(Object.entries(PARTS).map(([part, k]) => [part, line(p[k]).notes.sort((a, b) => a.t - b.t).map(m => ({ t: m.t, l: m.l, s: stepOf(m.n, key) }))])) }; }));
+// where an arc is at a moment: on its notes, and between two of them on the way
+function arcAt(arc, t) { const i = Math.max(arc.findLastIndex(m => m.t <= t + EPS), 0), a = arc[i], b = arc[i + 1]; return b && t > a.t + EPS && b.t - a.t <= 2 ? a.s + (b.s - a.s) * 0.8 * (t - a.t) / (b.t - a.t) : a.s; }
 
-/** A tune over given chords, in beats from the beginning; the same seed gives the same tune. */
-export function writeTune({ part, key, bar = 4, bars = 8, chords, low, high, seed, hook, bpm = 100 }) {
-  const roll = dice(seedFor(seed, part)), pace = speed(bpm), n = Math.floor(roll() * 4294967296), given = { key, bar, chords, seed: n, bpm };
-  if (part === 'hook') { const form = pick(roll, FORMS), first = pick(roll, CALLS[pace]); return line({ ...given, form, low, high, middle: low + (high - low) * 0.5, peak: pick(roll, [6, 6, 4, 5]), lifts: { 4: pick(roll, [0, 0, 2]), 6: 2 }, open: true, cells: (c, r) => c === 'A' ? first : 'BE'.includes(c) ? pick(r, REPLIES) : pick(r, CALLS[pace]) }); }
-  if (part === 'verse') { const form = pick(roll, SPOKEN); return line({ ...given, form, low, high, middle: low + (high - low) * 0.45, lifts: { 4: 1, 5: 1, 6: 2 }, open: true, cells: (c, r) => c === 'E' ? pick(r, REPLIES) : pick(r, TALK[pace]) }); }
-  if (part === 'pre') { const form = pick(roll, ['ABAB', 'AABC', 'ABCD', 'AAAB']); return line({ ...given, form, low, high, middle: low + (high - low) * 0.3, lifts: { 1: 1.5, 2: 3, 3: 4.5 }, open: true, cells: (c, r) => c === form.at(-1) && c !== 'A' ? pick(r, REPLIES) : pick(r, [...TALK[pace], ...CALLS[pace]]) }); }
-  if (part === 'bridge') { const form = pick(roll, ['ABABCDCE', 'ABCBADCE', 'AABBCCDE', 'ABACADAE']); return line({ ...given, form, low, high, middle: low + (high - low) * 0.5, lifts: { 4: 1, 5: 2, 6: 3 }, open: true, cells: (c, r) => c === 'A' ? pick(r, CALLS.fast) : pick(r, HOLDS) }); }
-  if (part === 'last') { const start = hook.filter(m => m.t < 6 * bar), top = Math.max(...hook.map(m => m.n)), end = line({ ...given, chords: chords.filter(c => c.at + c.len > 6 * bar).map(c => ({ ...c, at: Math.max(c.at - 6 * bar, 0) })), form: 'AB', low, high, middle: low + (high - low) * 0.6, peak: 0, lifts: {}, open: false, cells: (c, r) => c === 'A' ? pick(r, CALLS[pace]) : pick(r, REPLIES) }); const peak = end.reduce((a, b) => b.n > a.n ? b : a); return [...start, ...end.map(m => ({ ...m, t: m.t + 6 * bar, n: m === peak ? Math.max(m.n, step(top, key, chords.findLast(c => c.at <= 6 * bar + m.t + 1e-6))) : m.n }))]; }
-  if (part === 'answer') return answer(roll, given, hook, low, high, bars);
-  return null;
+// where the words stay on one note is part of the timing; everywhere else the line moves on, the way the arc is going
+function stepped(timing, arc) {
+  const out = []; timing.forEach((m, i) => { const now = arcAt(arc, m.t), was = out[i - 1], p = timing[i - 1]; if (!i) { out.push(Math.round(now)); return; } if (m.s === p.s && m.t - p.t - p.l < 0.9) { out.push(was); return; } const n = Math.round(now); if (n !== was) { out.push(n); return; } const next = timing[i + 1] ? arcAt(arc, timing[i + 1].t) : now, way = Math.sign(next - was) || Math.sign(m.s - p.s) || 1; out.push(was + way); }); return out;
 }
-const step = (n, key, chord) => { let m = n + 1; while (!(chord.pcs.includes(mod(m, 12)) && key.pcs.has(mod(m, 12)))) m++; return m; };
-function answer(roll, { key, bar, chords, seed }, hook, low, high, bars) {
-  const slots = [], shape = pick(roll, SHAPES), size = pick(roll, [3, 3, 4]), way = Math.floor(roll() * 2); let turn = 0;
-  hook.forEach((m, i) => { const from = Math.ceil((m.t + m.l) * 2 - 0.01) / 2, to = hook[i + 1]?.t ?? bars * bar; if (to - from < 1) return; if (turn++ % 3 === 2 - way) return; const many = Math.min(size, Math.floor((to - from) * 2)), start = to - many / 2 >= from + 0.5 && roll() < 0.5 ? from + 0.5 : from; for (let k = 0; k < many; k++) slots.push({ t: start + k / 2, l: k === many - 1 ? Math.min(1, to - start - k / 2) : 0.5, v: 0.7, want: (low + high) / 2 + at(shape, k / Math.max(many - 1, 1)) }); });
-  // a tune that hardly breathes is answered under its long notes
-  if (slots.length < 5) for (const m of hook.filter(x => x.l >= 1.5)) for (let k = 0; k < 2; k++) if (!slots.some(s => Math.abs(s.t - m.t - 0.5 - k / 2) < 0.4)) slots.push({ t: m.t + 0.5 + k / 2, l: 0.5, v: 0.7, want: (low + high) / 2 + at(shape, k) });
-  slots.sort((a, b) => a.t - b.t); if (slots.length < 2) return null; const chord = t => { const x = chords.findLast(q => q.at <= t + 1e-6); return { root: x.root, pcs: new Set(x.pcs), kind: '' }; };
-  const n = pitches({ key, bar, phase: 0, compound: false }, slots, chord, (a, z) => hook.filter(m => m.t < z && m.t + m.l > a).map(m => ({ a: m.t, z: m.t + m.l, n: m.n })), { lo: low, hi: high, pull: 0.3, roll: dice(seed), leap: 0.8 }); return slots.map((s, i) => ({ t: s.t, l: s.l, v: 0.7, n: n[i] }));
+/** the timing of one written tune with the arc of another, sung anew over other chords */
+function sung(part, { key, chords, low, high, hook, bpm, style, figure }, roll) {
+  const from = dice(seedFor(figure, 'timing')), all = sources(), close = all.filter(x => x.bpm / bpm < 1.3 && bpm / x.bpm < 1.3), other = close.filter(x => x.style !== style), timing = pick(from, from() < 0.75 && other.length > 3 ? other : close), arcs = all.filter(x => x !== timing), arc = arcs[Math.floor(dice(seedFor(figure, 'arc'))() * arcs.length + Math.floor(roll() * 7)) % arcs.length];
+  const whole = part === 'last' ? timing.parts.last.filter(m => m.t >= 24 - EPS) : timing.parts[part], turn_ = part === 'last' ? 24 : part.startsWith('pre') ? 8 : 24, tail = whole.filter(m => m.t >= turn_ - EPS), lead = whole.filter(m => m.t < turn_ - EPS), highest = l => l.length ? Math.max(...l.map(m => m.s)) : -99, top = highest(whole), summit = whole.findIndex(m => m.s === top), roof = Math.floor(stepOf(high, key));
+  // how a tune arrives, its highest note and its last two bars, was made for its timing: that stays, up to there the arc is the other tune's
+  const shape = arc.parts[part].filter(m => m.t < turn_ - EPS), arcSteps = lead.length ? stepped(lead, shape) : [], down = highest(lead) - top - (arcSteps.length ? Math.max(...arcSteps) : 0), steps = [...arcSteps.map(x => x + down), ...tail.map(m => m.s - top)], end = whole.length - 1, before = part === 'last' ? hook.filter(m => m.t < 24 - EPS) : [];
+  const slots = whole.map((m, i) => ({ t: m.t, l: m.l, want: pitchOf(roof + (i === summit ? 0 : Math.min(steps[i], -1)), key), top: i === summit })), final = at(chords, slots[end].t); slots[end].home = part === 'last' ? [key.tonic] : final.pcs.slice(0, 3).filter(p => key.pcs.has(p));
+  return [...before, ...finish(slots, sing(slots, { key, chords, low, high, roll, before: before.at(-1)?.n ?? null }), part.startsWith('pre') ? 16 : 32)];
+}
+const near = (pc, n) => { const d = mod(pc - n, 12); return n + (d > 6 ? d - 12 : d); };
+
+/** A tune over given chords, in beats from the beginning; the same seed gives the same tune; `figure` settles where its timing comes from, for all parts of a song together. */
+export function writeTune({ part, seed, ...o }) {
+  const roll = dice(seedFor(seed, part)); if (part === 'answer') return answer(roll, o); return PARTS[part] ? sung(part, o, roll) : null;
+}
+const REPLIES = [[0, 2, 4], [4, 2, 0], [0, 1, 3, 2], [3, 2, 0], [0, 3, 2], [2, 0, 1], [0, 2, 1, 4], [4, 3, 1, 0]];
+// one figure that fills the pauses of the tune and the ends of its long notes
+function answer(roll, { key, chords, hook, low, high }) {
+  const figure = pick(roll, REPLIES), slots = [], base = centre(low, high, 0.4, key), way = Math.floor(roll() * 2); let turn = 0; hook.forEach((m, i) => {
+    const from = Math.ceil((m.t + Math.min(m.l, 1)) * 2 - 0.01) / 2, to = hook[i + 1]?.t ?? 32, room = Math.floor((to - from) * 2); if (room < 2 || turn++ % 3 === 2 - way) return; const f = figure.slice(0, room), start = room > f.length + 1 ? from + 0.5 : from; f.forEach((s, k) => slots.push({ t: start + k / 2, l: k === f.length - 1 ? Math.min(1, to - start - k / 2) : 0.5, want: base + scaled(base, s - 1, key) }));
+  }); if (slots.length < 4) return null; const n = sing(slots, { key, chords, low, high, roll }); return slots.map((s, i) => ({ t: s.t, l: s.l, n: n[i], v: 0.7 }));
 }
