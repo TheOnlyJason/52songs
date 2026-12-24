@@ -9,6 +9,9 @@ import { hunks } from '../../src/takes/diff.js';
 import { midiFile } from '../../src/export/midi.js';
 import { missing } from '../../src/export/leftout.js';
 import { sonicPi } from '../../src/export/sonicpi.js';
+import { chordOn, shapes } from '../../src/rack/chords.js';
+import { chordAt } from '../../src/brain/harmony.js';
+import { parseKey } from '../../src/theory.js';
 
 const p = M.prepare(build({ style: 'house', turn: 0, bpm: 120 })), kit = p.tracks.find(t => t.kind === 'drums'), row = kit.rows.indexOf('Shaker'), view = { from: 0, step: 0.25, count: 16 }, at = (q, k) => D.hitsIn(q, kit.id, row, view).filter(h => h.k === k), id = R.blockAt(p, kit.id, 0).q.id, notes = q => M.index(q).pats.get(id).notes;
 
@@ -45,4 +48,13 @@ test('flam, thinner, strum and joined', () => {
   const thin = D.byHand(p, id, { thinner: 0.5 }); assert.ok(thin.length < notes(p).length * 0.7); assert.deepEqual(thin.filter(n => n.t === 0), notes(p).filter(n => n.t === 0));
   const l = { ...M.index(p).pats.get(p.patterns.find(q => q.notes.filter(n => n.t === 0).length > 2 && q.track !== kit.id).id) }, up = D.byHand(p, l.id, { strum: 0.02 }), down = D.byHand(p, l.id, { strum: -0.02 }), chord = r => r.filter(n => n.t < 0.2).sort((a, b) => a.t - b.t).map(n => n.n); assert.deepEqual(chord(up), [...chord(up)].sort((a, b) => a - b)); assert.deepEqual(chord(down), [...chord(up)].reverse());
   const long = D.byHand(p, l.id, { joined: 1 }), starts = [...new Set(l.notes.map(n => n.t))].sort((a, b) => a - b); for (const n of long) assert.ok(Math.abs(n.t + n.l - (starts.find(t => t > n.t + 0.02) ?? l.len)) < 2e-3);
+});
+test('pitch and length of a whole drum: the sound follows, taking them back gives the sound as it was, another sound keeps them', () => {
+  const r = kit.rows.indexOf('Kick'), of = q => M.index(q).tracks.get(kit.id).voices.filter(v => v.row === r), q = R.setRow(p, kit.id, r, { up: 12, long: 1 }); assert.deepEqual(R.rowSettings(M.index(q).tracks.get(kit.id), r), { vol: 1, pan: 0, mute: false, up: 12, long: 1 }); of(q).forEach((v, i) => v.layers.forEach((la, k) => { const was = of(p)[i].layers[k]; if (la.y[0] === '*' && !la.p.startsWith('studio_sampler')) assert.ok(Math.abs(la.a.rate / (was.a.rate ?? 1) - 2) < 1e-6); if (was.a.release > 0) assert.ok(Math.abs(la.a.release / was.a.release - 3) < 1e-3); }));
+  assert.deepEqual(of(R.setRow(q, kit.id, r, { up: 0, long: 0 })).map(v => v.layers), of(p).map(v => v.raw || v.layers)); assert.ok(M.same(M.checked(JSON.parse(JSON.stringify(M.pack(q)))), q));
+});
+test('a dozen chords for a note: with the note in them, in the key or the harmony, and near the chord before', () => {
+  const key = parseKey(p.key), t = p.tracks.find(t => /piano/i.test(t.name)), c = p.clips.find(c => M.trackOf(p, c.id).id === t.id), l = M.index(p).pats.get(c.p), n = [...l.notes].sort((a, b) => a.t - b.t || b.n - a.n).find(n => n.t >= 4), one = M.setNotes(p, l.id, l.notes.filter(m => m === n || m.t < n.t)), list = shapes(one, l.id, n.i, key, c.tr || 0, c.t + n.t); assert.equal(list.length, 12); assert.equal(new Set(list.map(s => s.name)).size, 12);
+  for (const s of list) { assert.ok(s.notes.includes(Math.round(n.n + (c.tr || 0)))); assert.ok(s.notes.at(-1) - s.notes[0] < 24); const [notes, made] = chordOn(M.index(one).pats.get(l.id).notes, n.i, s.notes, c.tr || 0); assert.deepEqual(notes.filter(m => made.includes(m.i)).map(m => Math.round(m.n + (c.tr || 0))).sort((a, b) => a - b), s.notes); }
+  const here = chordAt(one, c.t + n.t); assert.ok(list.slice(0, 3).some(s => s.name.startsWith(here.name.match(/^[A-G][#b♯♭]?/)[0])), `${here.name}: ${list.map(s => s.name)}`);
 });

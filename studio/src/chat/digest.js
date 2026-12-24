@@ -1,3 +1,4 @@
+import { knobOf } from '../mixer/knobs.js';
 import { barBeat, clock, noteName, parseKey } from '../theory.js';
 import { all as effectsOf, words } from '../times.js';
 import { index, lengthOf } from '../model.js';
@@ -19,7 +20,7 @@ export function chordLine(f, [a, b]) {
 function channel(f, t, track) {
   const s = track.strip || {}, out = []; if (t.mute) out.push('MUTED'); if (t.solo) out.push('SOLO: only it is heard'); if (Math.abs(t.vol - 1) > 0.02) out.push(`fader ${db(t.vol)}`); if (t.pan) out.push(`${Math.round(Math.abs(t.pan) * 100)} % ${t.pan < 0 ? 'left' : 'right'}`);
   if (s.hp) out.push(`low cut ${s.hp} Hz`); if (s.lp) out.push(`high cut ${s.lp} Hz`); for (const [k, w] of [['low', 'below'], ['a', 'at'], ['b', 'at'], ['high', 'above']]) if (s[k]) out.push(`${s[k][1] > 0 ? '+' : ''}${s[k][1]} dB ${w} ${s[k][0]} Hz`); if (s.comp) out.push('compressed'); if (s.drive) out.push('driven');
-  if (t.duck) { const by = f.tracks.find(x => x.id === t.duck.by); out.push(`steps back ${t.duck.db} dB for ${by?.name || 'another one'}`); } if (track.lines?.vol?.length) out.push('has a volume curve'); if (t.effects.length) out.push(`effects: ${t.effects.join(', ')}`); return out;
+  if (t.duck) { const by = f.tracks.find(x => x.id === t.duck.by); out.push(`steps back ${t.duck.db} dB for ${by?.name || 'another one'}`); } if (track.lines?.vol?.length) out.push('has a volume curve'); { const l = [...new Set([...Object.keys(track.lines || {}), ...Object.keys(track.moves || {})])].map(k => knobOf(track, k)?.name).filter(Boolean); if (l.length) out.push(`knobs that move over the song: ${l.join(', ')}`); } if (t.effects.length) out.push(`effects: ${t.effects.join(', ')}`); return out;
 }
 export function overview(p, brain = null) {
   const f = brain?.facts || read(p), key = parseKey(p.key), out = [], x = index(p), name = id => x.tracks.get(id)?.name || id, off = f.tracks.filter(t => t.mute || (f.tracks.some(k => k.solo) && !t.solo)).map(t => t.id);
