@@ -1,28 +1,44 @@
-import { facts } from '../brain/facts.js';
-import { KICK, beside } from '../doctor/stretch.js';
-import { index } from '../model.js';
 import { STOPS } from '../engine.js';
-import { scope } from './scope.js';
+import { joined, lean, withKick } from './pieces.js';
+import { scope, stand } from './scope.js';
 
-const heardBefore = new WeakMap();
-const withKick = p => { const d = facts(p).drums; return d?.kick != null && !index(p).tracks.get(d.track).mute ? [beside(p, p, d.track, KICK, d.kick), [KICK]] : [p, []]; };
-const listen = async (render, p, s, signal) => { const [q, aside] = withKick(p); return render(q, { from: s.from, to: s.to, tail: 0, aside, signal }); };
-/** The song before is often asked for again, with the next idea: its last stretch is kept. Copies go to the worker, for that reason. */
-const kept = (render, p, s, signal) => { const mark = `${s.from}-${s.to}`, was = heardBefore.get(p); if (was?.mark === mark) return was.sound; const sound = listen(render, p, s, signal); heardBefore.set(p, { mark, sound }); sound.catch(() => { if (heardBefore.get(p)?.sound === sound) heardBefore.delete(p); }); return sound; };
+const marks = new WeakMap(), ready = new Map(); let count = 0, worker = null, asked = 0; const open = new Map(), markOf = p => { if (!marks.has(p)) marks.set(p, ++count); return marks.get(p); };
+/** One ear for all: it remembers the song before, which the next idea is compared with, too. */
+function ask(what, more, give = []) {
+  if (!worker) { worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); worker.onerror = e => { const w = worker; worker = null; w.terminate(); ready.clear(); for (const [, no] of open.values()) no(new Error(e.message || 'the listening did not start')); open.clear(); }; worker.onmessage = ({ data }) => { const o = open.get(data.n); if (!o) return; open.delete(data.n); data.bad ? o[1](new Error(data.bad)) : o[0](data.ok); }; }
+  return new Promise((ok, no) => { open.set(++asked, [ok, no]); worker.postMessage({ n: asked, do: what, ...more }, give); });
+}
+const buffers = parts => [...(parts.mix ? parts.mix : []), ...Object.values(parts.tracks).flat()].map(x => x.buffer);
+
+/** Several stretches of a song with these instruments apart, in one go where that is possible. */
+async function play(render, p, list, { tracks, aside = [], signal }) {
+  const one = list.length > 1 && joined(p, list), opts = { tracks, aside, tail: 0, signal }; if (!one) return Promise.all(list.map(s => render(p, { ...opts, from: s.from, to: s.to })));
+  const h = await render(one.project, { ...opts, from: 0, to: one.places.at(-1).to }), at = b => Math.round(b * 60 / p.bpm * h.rate); return one.places.map(({ from, to }) => { const cut = x => x.slice(at(from), at(to)); return { rate: h.rate, mix: h.mix.map(cut), tracks: Object.fromEntries(Object.entries(h.tracks).map(([id, c]) => [id, c.map(cut)])) }; });
+}
+const nameOf = (p, s) => `${markOf(p)} ${s.from} ${s.to}`;
+/** These stretches of a song, heard and remembered. What is known is not played again. */
+async function known(render, p, list, signal) {
+  const names = list.map(s => nameOf(p, s)); if (ready.size && !await ask('has', { ids: names.filter(n => ready.has(n)) })) ready.clear(); const need = list.filter((s, k) => !ready.has(names[k]));
+  if (need.length) { const [q, aside] = withKick(p), work = play(render, q, need, { aside, signal }); need.forEach((s, k) => { const n = nameOf(p, s), job = work.then(l => ask('sound', { id: n, p, s, parts: l[k] }, buffers(l[k]))); job.catch(() => ready.delete(n)); ready.set(n, job); }); }
+  await Promise.all(names.map(n => ready.get(n))); return names;
+}
+const engine = async render => { if (!STOPS && !render) throw new DOMException('this browser cannot listen in the background', 'NotSupportedError'); return render || (await import('../render.js')).renderParts; };
+
+/** While the person writes or Claude thinks: hears the song as it is, so that only what is new has to be heard afterwards. about: {from, to} in beats, the bars the wish is about. */
+export async function prime(project, { about, signal, render } = {}) { const l = stand(project, about); if (l.length) await known(await engine(render), project, l, signal); }
 
 /**
  * Hears a change before the person does. README.md has the answer in full; null when nothing that sounds is different.
  * wish: what was asked for, in the person's words. ops: how it was made, so that a level that was meant is not taken for an accident.
  */
 export async function audition(before, after, { wish = '', ops = [], notes = [], repair = true, signal, render } = {}) {
-  if (!STOPS && !render) throw new DOMException('this browser cannot listen in the background', 'NotSupportedError'); const t0 = performance.now(), what = scope(before, after); if (!what) return null; render ||= (await import('../render.js')).renderParts;
-  const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), open = new Map(); let n = 0; const fail = e => { for (const [, no] of open.values()) no(e); open.clear(); }, stop = () => { fail(new DOMException('cancelled', 'AbortError')); w.terminate(); };
-  w.onerror = e => fail(new Error(e.message || 'the listening did not start')); w.onmessage = ({ data }) => { const o = open.get(data.n); if (!o) return; open.delete(data.n); data.bad ? o[1](new Error(data.bad)) : o[0](data.ok); }; if (signal?.aborted) { stop(); throw new DOMException('cancelled', 'AbortError'); } signal?.addEventListener('abort', stop, { once: true });
-  const ask = (what, more, give = []) => new Promise((ok, no) => { open.set(++n, [ok, no]); w.postMessage({ n, do: what, ...more }, give); }), buffers = parts => [parts.mix, ...Object.values(parts.tracks)].flat().map(x => x.buffer);
-  try {
-    const { main, same, verse } = what, old = same || { ...main, to: Math.min(main.to, before.length) }, jobs = [kept(render, before, old, signal).then(parts => ask('sound', { side: 'a', p: before, s: old, parts })), listen(render, after, main, signal).then(parts => ask('sound', { side: 'b', p: after, s: main, parts }, buffers(parts))), ...(verse ? [listen(render, after, verse, signal).then(parts => ask('sound', { side: 'verse', p: after, s: verse, parts }, buffers(parts)))] : [])];
-    await Promise.all(jobs); const t1 = performance.now(), r = await ask('judge', { before, after, scope: what, wish, ops, notes, repair }); return { ...r, ...told(r), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
-  } finally { signal?.removeEventListener('abort', stop); w.terminate(); }
+  const t0 = performance.now(), what = scope(before, after); if (!what) return null; render = await engine(render); let quit; const gone = signal && new Promise((_, no) => { quit = () => no(new DOMException('cancelled', 'AbortError')); if (signal.aborted) quit(); signal.addEventListener('abort', quit, { once: true }); }); gone?.catch(() => {});
+  const listen = async () => {
+    const { main, same, verse, verseWas } = what, some = same && (!verse || verseWas) ? lean(before, after, what) : null, old = [same || { ...main, to: Math.min(main.to, before.length) }, ...(verseWas ? [verseWas] : [])], fresh = [main, ...(verse ? [verse] : [])];
+    const [was, now] = await Promise.all([known(render, before, old, signal), some ? play(render, some.project, fresh, { tracks: some.tracks, aside: some.aside, signal }) : known(render, after, fresh, signal)]), t1 = performance.now(), how = { before, after, scope: what, wish, ops, notes, repair, a: was[0], verse: was[1] };
+    const r = await ask('judge', some ? { ...how, fresh: now } : { ...how, b: now[0], now: now[1] }, some ? now.flatMap(buffers) : []); return { ...r, ...told(r), listened: Math.round(t1 - t0), took: Math.round(performance.now() - t0) };
+  };
+  try { return await (gone ? Promise.race([listen(), gone]) : listen()); } finally { if (quit) signal.removeEventListener('abort', quit); }
 }
 
 /** said: one line for the person. closing: something measured to end an answer with. forClaude: only what the page could not solve. */

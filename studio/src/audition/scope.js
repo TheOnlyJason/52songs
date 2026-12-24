@@ -7,19 +7,21 @@ const BARS = 8, LEAST = 4, SECONDS = 15, EPS = 1e-3;
 const keyOf = s => s.hook || s.kind === 'hook' ? 'hook' : s.kind === 'verse' ? 'verse' : 'part';
 const cut = (p, s, from, n, key = keyOf(s)) => { const bar = Math.round(from / p.bar) + 1; return { key, i: s.i, name: s.name, from, to: from + n * p.bar, bars: [bar, bar + n - 1], whole: s.bars }; };
 const most = p => Math.max(1, Math.min(BARS, Math.floor(SECONDS * p.bpm / 60 / p.bar)));
-const setting = t => JSON.stringify([t.strip || 0, t.rack || 0, t.fx || 0, t.duck || 0, t.send || 0]);
+const nearVerse = (f, s) => f.sections.filter(x => x.kind === 'verse' && x.plays.length).sort((a, b) => (b.i < s.i) - (a.i < s.i) || Math.abs(a.i - s.i) - Math.abs(b.i - s.i))[0];
+const setting = t => JSON.stringify([t.strip || 0, t.rack || 0, t.fx || 0, t.send || 0]);
 
 /**
  * What to listen to: the bars where most is different, in the strongest section that was touched, and a verse when that section is a hook.
  * null when nothing that sounds is different.
  */
 export function scope(before, after) {
-  const what = heard(after, before); if (!what.spans.length) return null; const f = facts(after), g = facts(before), A = index(before), B = index(after), rate = s => (s.hook ? 1 : 0) + s.energy * 0.5, within = s => what.spans.reduce((sum, [a, z]) => sum + Math.max(0, Math.min(z, s.to) - Math.max(a, s.from)), 0);
-  const touched = f.sections.filter(s => within(s) > EPS); if (!touched.length) return null; const [s] = [...touched].sort((a, b) => rate(b) + Math.min(within(b) / (4 * after.bar), 1) - rate(a) - Math.min(within(a) / (4 * after.bar), 1)), first = what.spans.find(([a, z]) => z > s.from + EPS && a < s.to - EPS), long = Math.round((s.to - s.from) / after.bar), n = Math.min(most(after), long);
+  const what = heard(after, before); if (!what.spans.length) return null; const f = facts(after), g = facts(before), A = index(before), B = index(after), rate = s => (s.hook ? 1 : 0) + s.energy * 0.5, played = [...what.clips.keys()].map(id => B.clips.get(id)).filter(Boolean).map(c => [c.t, c.t + c.len]).concat(what.gone.map(n => [n.t, n.end])), over = (l, s) => l.reduce((sum, [a, z]) => sum + Math.max(0, Math.min(z, s.to) - Math.max(a, s.from)), 0), within = s => what.spans.reduce((sum, [a, z]) => sum + Math.max(0, Math.min(z, s.to) - Math.max(a, s.from)), 0);
+  const touched = f.sections.filter(s => within(s) > EPS); if (!touched.length) return null; const worth = s => rate(s) + Math.min(within(s) / (4 * after.bar), 1) + 1.5 * Math.min(over(played, s) / (4 * after.bar), 1), [s] = [...touched].sort((a, b) => worth(b) - worth(a)), first = [...played].sort((a, b) => a[0] - b[0]).find(([a, z]) => z > s.from + EPS && a < s.to - EPS) || what.spans.find(([a, z]) => z > s.from + EPS && a < s.to - EPS), long = Math.round((s.to - s.from) / after.bar), n = Math.min(most(after), long);
   const start = Math.max(0, Math.min(Math.floor((Math.max(first[0], s.from) - s.from) / after.bar + EPS), long - Math.min(Math.max(n, LEAST), long))), main = cut(after, s, s.from + start * after.bar, Math.min(n, long - start)), twin = g.sections.find(x => x.id === s.id) || g.sections.find(x => x.i === s.i) || null, same = twin && Math.abs(twin.to - twin.from - (s.to - s.from)) < EPS ? cut(before, twin, twin.from + start * before.bar, main.bars[1] - main.bars[0] + 1, main.key) : null;
-  const clips = new Set([...what.clips.keys()].map(id => B.pats.get(B.clips.get(id)?.p)?.track)), tracks = after.tracks.filter(t => clips.has(t.id) || what.tracks.includes(t.id) || !A.tracks.has(t.id)).map(t => { const was = A.tracks.get(t.id); return { id: t.id, fresh: !was, notes: clips.has(t.id), set: Boolean(was) && setting(was) !== setting(t), vol: Boolean(was) && (was.vol ?? 1) !== (t.vol ?? 1) }; });
-  const verse = main.key === 'hook' && f.sections.filter(x => x.kind === 'verse' && x.plays.length).sort((a, b) => (b.i < s.i) - (a.i < s.i) || Math.abs(a.i - s.i) - Math.abs(b.i - s.i))[0], other = verse ? cut(after, verse, verse.from, Math.min(LEAST, most(after), Math.round((verse.to - verse.from) / after.bar))) : null;
-  return { spans: what.spans, whole: what.whole, main, same, verse: other, tracks, gone: before.tracks.filter(t => !B.tracks.has(t.id)).map(t => t.id) };
+  const clips = new Set([...what.clips.keys()].map(id => B.pats.get(B.clips.get(id)?.p)?.track)), tracks = after.tracks.filter(t => clips.has(t.id) || what.tracks.includes(t.id) || !A.tracks.has(t.id)).map(t => { const was = A.tracks.get(t.id); return { id: t.id, fresh: !was, notes: clips.has(t.id), set: Boolean(was) && setting(was) !== setting(t), ducked: Boolean(t.duck) && JSON.stringify(was?.duck || 0) !== JSON.stringify(t.duck), vol: Boolean(was) && (was.vol ?? 1) !== (t.vol ?? 1) }; });
+  const verse = main.key === 'hook' && nearVerse(f, s), other = verse ? cut(after, verse, verse.from, Math.min(LEAST, most(after), Math.round((verse.to - verse.from) / after.bar))) : null;
+  const sister = other && g.sections.find(x => x.id === verse.id && Math.abs(x.from - verse.from) < EPS && x.to >= other.to - EPS);
+  return { spans: what.spans, whole: what.whole, main, same, verse: other, verseWas: sister ? cut(before, sister, other.from, other.bars[1] - other.bars[0] + 1) : null, tracks, gone: before.tracks.filter(t => !B.tracks.has(t.id)).map(t => t.id) };
 }
 
 /** Does this instrument play the tune along? Then it belongs a little below it. */
@@ -27,3 +29,9 @@ export function doubles(p, id, tune, s) {
   const a = sounding(p, id, s.from, s.to - EPS), b = sounding(p, tune, s.from, s.to - EPS); if (a.length < 4 || !b.length) return false; const near = a.filter(x => b.some(y => Math.abs(x.t - y.t) < 0.06 && Math.abs(Math.round(x.n - y.n)) % 12 === 0)).length; return near / a.length > 0.7;
 }
 export const density = (p, s) => { const solo = p.tracks.some(t => t.solo); let n = 0; for (const t of p.tracks) if (!t.mute && (!solo || t.solo)) n += new Set(sounding(p, t.id, s.from, s.to - EPS).map(h => Math.round(h.t * 24))).size; return n / (s.to - s.from); };
+
+/** What a wish will most likely be compared with, before there is a change: the bars it is about, else the hook, and a verse beside a hook. */
+export function stand(p, about) {
+  const f = facts(p), sings = f.sections.filter(s => s.plays.length), at = about && sings.find(s => about.from < s.to - EPS && about.to > s.from + EPS), s = at || sings.filter(x => x.hook).sort((a, b) => b.energy - a.energy)[0] || [...sings].sort((a, b) => b.energy - a.energy)[0]; if (!s) return []; const long = Math.round((s.to - s.from) / p.bar), start = at ? Math.max(0, Math.min(Math.floor((about.from - s.from) / p.bar + EPS), Math.max(long - LEAST, 0))) : 0, main = cut(p, s, s.from + start * p.bar, Math.min(most(p), long - start));
+  const v = main.key === 'hook' && nearVerse(f, s); return [main, ...(v ? [cut(p, v, v.from, Math.min(LEAST, most(p), Math.round((v.to - v.from) / p.bar)))] : [])];
+}
