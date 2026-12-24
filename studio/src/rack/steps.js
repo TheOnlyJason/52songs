@@ -1,6 +1,8 @@
 import * as M from '../model.js';
 import { LOUD, sounding, usual } from '../score.js';
 import { isCompound } from '../theory.js';
+import { rung } from '../sounds/shape.js';
+import { isSampler } from '../zones.js';
 
 const EPS = 1e-4, { index, round } = M, mod = (a, n) => { const r = ((a % n) + n) % n; return n - r < 1e-3 ? 0 : round(r); };
 export { LOUD };
@@ -89,13 +91,16 @@ export function loopLength(p, id, len) {
   const out = M.setPattern(M.setNotes(p, id, notes), id, { len: l }); return { ...out, clips: out.clips.map(c => { if (c.p !== id || !c.off) return c; const { off: was, ...rest } = c, off = mod(was, l); return off ? { ...rest, off } : rest; }) };
 }
 
-const NEUTRAL = v => (v.vol ?? 1) === 1 && !v.pan && !v.mute, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
+/** a drum as its sound is, with nothing set in the rack */
+export const BARE = { vol: 1, pan: 0, mute: false, up: 0, long: 0 };
+const higher = (la, up) => la.y[0] === '*' && !isSampler(la) ? { ...la, a: { ...la.a, rate: (la.a.rate ?? 1) * 2 ** (up / 12) } } : { ...la, dn: round((la.dn || 0) + up) };
+const NEUTRAL = v => (v.vol ?? 1) === 1 && !v.pan && !v.mute && !v.up && !v.long, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 // worked into the layers, so that everything that plays or exports a song knows it
 export function dressed(voice, set) {
-  const { raw, vol, pan, mute, ...v } = voice, s = { vol, pan, mute, ...set }, layers = raw || v.layers; if (NEUTRAL(s)) return { ...v, layers }; const g = s.mute ? 0 : s.vol ?? 1, turn = a => a.pan === undefined && !s.pan ? a : { ...a, pan: clamp(round((a.pan || 0) + (s.pan || 0)), -1, 1) };
-  return { ...v, layers: layers.map(la => ({ ...la, amp: round(la.amp * g), a: turn(la.a), ...(la.c ? { c: la.c.map(c => ({ ...c, a: { ...c.a, ...(c.a.amp === undefined ? {} : { amp: round(c.a.amp * g) }), ...(c.a.pan === undefined ? {} : { pan: clamp(round(c.a.pan + (s.pan || 0)), -1, 1) }) } })) } : {}) })), raw: layers, ...((s.vol ?? 1) !== 1 ? { vol: s.vol } : {}), ...(s.pan ? { pan: s.pan } : {}), ...(s.mute ? { mute: true } : {}) };
+  const { raw, vol, pan, mute, up, long, ...v } = voice, s = { vol, pan, mute, up, long, ...set }, layers = raw || v.layers; if (NEUTRAL(s)) return { ...v, layers }; const tuned = s.up ? layers.map(la => higher(la, s.up)) : layers, shaped = s.long ? rung(tuned, 3 ** s.long) : tuned; const g = s.mute ? 0 : s.vol ?? 1, turn = a => a.pan === undefined && !s.pan ? a : { ...a, pan: clamp(round((a.pan || 0) + (s.pan || 0)), -1, 1) };
+  return { ...v, layers: shaped.map(la => ({ ...la, amp: round(la.amp * g), a: turn(la.a), ...(la.c ? { c: la.c.map(c => ({ ...c, a: { ...c.a, ...(c.a.amp === undefined ? {} : { amp: round(c.a.amp * g) }), ...(c.a.pan === undefined ? {} : { pan: clamp(round(c.a.pan + (s.pan || 0)), -1, 1) }) } })) } : {}) })), raw: layers, ...((s.vol ?? 1) !== 1 ? { vol: s.vol } : {}), ...(s.pan ? { pan: s.pan } : {}), ...(s.mute ? { mute: true } : {}), ...(s.up ? { up: s.up } : {}), ...(s.long ? { long: s.long } : {}) };
 }
-export const rowSettings = (track, row) => { const v = track.voices.find(k => (k.row ?? 0) === row) || {}; return { vol: v.vol ?? 1, pan: v.pan || 0, mute: Boolean(v.mute) }; };
+export const rowSettings = (track, row) => { const v = track.voices.find(k => (k.row ?? 0) === row) || {}; return { vol: v.vol ?? 1, pan: v.pan || 0, mute: Boolean(v.mute), ...(v.up ? { up: v.up } : {}), ...(v.long ? { long: v.long } : {}) }; };
 export const setRow = (p, id, row, set) => { const t = index(p).tracks.get(id); return M.setTrack(p, id, { voices: t.voices.map(v => (v.row ?? 0) === row ? dressed(v, set) : v) }); };
 
 const names = t => new Set(t.rows); const unusedName = (used, name) => { let n = name, k = 2; while (used.has(n)) n = `${name} ${k++}`; return n; };

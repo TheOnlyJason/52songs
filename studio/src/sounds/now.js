@@ -1,6 +1,6 @@
 import * as M from '../model.js';
 import { isPitched } from '../compile.js';
-import { dressed } from '../rack/steps.js';
+import { BARE, dressed } from '../rack/steps.js';
 import { features } from './measure.js';
 import { DRUMS, REF, get, library, played, voiceAt } from './library.js';
 
@@ -17,7 +17,7 @@ const print = o => JSON.stringify([o.voice.layers, o.voice.len, o.n, o.bpm, ...(
 const knob = t => t.rack?.find(x => x.fx === 'studio_shape' && !x.off), plainSound = (t, row) => knob(t) || t.long ? null : get(t.kind === 'drums' ? t.sounds?.[row] : t.sound);
 export function seen(p, track, row) {
   const t = typeof track === 'string' ? M.index(p).tracks.get(track) : track; if (!t || t.kind === 'audio' || (t.kind === 'drums' && row === undefined)) return null; const kind = kindAt(t, row), notes = played(p, t, t.kind === 'drums' ? row : undefined), uses = new Map(); for (const m of notes) uses.set(m.x, (uses.get(m.x) || 0) + 1);
-  let x = -1; t.voices.forEach((v, i) => { if ((t.kind !== 'drums' || v.row === row) && (x < 0 || (uses.get(i) || 0) > (uses.get(x) || 0))) x = i; }); if (x < 0) return null; const voice = t.voices[x].raw ? dressed(t.voices[x], { vol: 1, pan: 0, mute: false }) : t.voices[x], own = notes.filter(m => m.x === x).map(m => m.own).sort((a, b) => a - b), mid = own[own.length >> 1] ?? 60, tuned = voice.layers.some(isPitched);
+  let x = -1; t.voices.forEach((v, i) => { if ((t.kind !== 'drums' || v.row === row) && (x < 0 || (uses.get(i) || 0) > (uses.get(x) || 0))) x = i; }); if (x < 0) return null; const voice = t.voices[x].raw ? dressed(t.voices[x], BARE) : t.voices[x], own = notes.filter(m => m.x === x).map(m => m.own).sort((a, b) => a - b), mid = own[own.length >> 1] ?? 60, tuned = voice.layers.some(isPitched);
   return { t, row, kind, voice, notes, bpm: p.bpm, n: t.kind === 'drums' || !tuned ? mid : REF[kind] || 60 };
 }
 function against(sound, voice, bpm) { const a = voiceAt(sound, bpm).layers[0], b = voice.layers[0]; return a && b && a.y === b.y && a.amp && b.amp ? 20 * Math.log10(b.amp / a.amp) : 0; }
