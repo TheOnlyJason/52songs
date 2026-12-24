@@ -1,3 +1,5 @@
+import { bring } from '../arrive.js';
+
 const wait = ms => new Promise(r => setTimeout(r, ms)), db = v => v > 0 ? 20 * Math.log10(v) : -Infinity, SECS = 10;
 /** what is missing between the blocks a worklet has sent: {blocks, gaps, lost: samples} */
 export function holes(parts) { const l = [...parts].sort((a, b) => a.frame - b.frame); let gaps = 0, lost = 0; for (let i = 1; i < l.length; i++) { const d = l[i].frame - l[i - 1].frame - l[i - 1].mic[0].length; if (d > 0) { gaps++; lost += d; } } return { blocks: l.length, gaps, lost }; }
