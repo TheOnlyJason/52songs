@@ -1,7 +1,7 @@
 import { STOPS } from '../engine.js';
 import { arranged } from '../arrange/again.js';
 import { index, lengthOf, round } from '../model.js';
-import { at, len, pitch, unpack } from '../tune/plan.js';
+import { at as startOf, len as lasts, pitch, unpack } from '../tune/plan.js';
 import { $, announce, icon } from '../ui.js';
 import { nextSteps } from './next.js';
 
@@ -31,7 +31,7 @@ export class Next {
   sung(p) {
     if (!/^o/.test(p.week) || arranged(p)) return null; const { tracks, pats } = index(p), c = p.clips.find(k => !k.mute && (t => t?.kind === 'audio' && !t.mute && !['drums', 'perc', 'fx'].includes(t.role))(tracks.get(pats.get(k.p).track))); if (!c) return null; const q = pats.get(c.p), n = q.notes[0], s = n && p.samples[tracks.get(q.track).voices[n.x || 0]?.layers[0].y.slice(1)], root = s && (s.of?.src || s.src), { voice } = this.app.tune || {}; if (!root || !voice?.prepare) return null;
     if (!s.of && !this.voices.has(root)) { this.voices.set(root, 'busy'); voice.prepare(root).then(r => { this.voices.set(root, r.notes); voice.quit(r); }, () => this.voices.set(root, [])).then(() => this.later(60)); }
-    const l = s.of ? unpack(s.of.notes) : this.voices.get(root), beat = p.bpm / 60, k = s.of?.k ?? 1; if (l === 'busy') return l; return l.map(m => ({ t: round(c.t - (c.off || 0) + at(m) * k * beat), l: round(Math.max(len(m) * k * beat, 0.1)), n: Math.round(pitch(m)) })).filter(m => m.t >= c.t - 0.05 && m.t < c.t + c.len).map(m => ({ ...m, t: Math.max(m.t, 0) }));
+    const l = s.of ? unpack(s.of.notes) : this.voices.get(root), beat = p.bpm / 60, k = s.of?.k ?? 1; if (l === 'busy') return l; return l.map(m => ({ t: round(c.t - (c.off || 0) + startOf(m) * k * beat), l: round(Math.max(lasts(m) * k * beat, 0.1)), n: Math.round(pitch(m)) })).filter(m => m.t >= c.t - 0.05 && m.t < c.t + c.len).map(m => ({ ...m, t: Math.max(m.t, 0) }));
   }
   // The mix is worth a look once the song has its shape: before that every new part changes it again.
   mix(p) {
