@@ -1,30 +1,37 @@
 # Audition
 
-An ear of the page's own: it hears a change before the person does, says in a musician's words what got worse, and puts right what it can. Nothing is asked of Claude and nothing leaves the page.
+An ear of the page's own: it hears a change before the person does and says in a musician's words what got worse. Nothing is asked of Claude and nothing leaves the page.
+
+**By itself the page only touches instruments and bars that the change has touched: a level by at most 3 dB, a wrong note, a hit beside the beat.** Whatever else it finds is at most one question, and nothing moves without the press. `onlyOwn` in `repair.js` holds that promise over the whole song before a repair counts.
 
 ```js
 const r = await app.brain.audition(before, after, { wish: 'make the hook hit like a festival', signal });
 ```
 
 `before`, `after`: projects. `wish`: what was asked for, in the person's words. A level that was changed by fader or block counts as meant. `repair: false` only listens.
-`prime(project, {about: {from, to}})` in `index.js` listens to the song before while the person writes or Claude thinks; then only what is new has to be heard.
+`app.brain.prime({from, to})` listens to the song as it is while the person writes or Claude thinks; then only what is new has to be heard. It never fails: where it cannot listen it does nothing.
 null: nothing that sounds is different. Rejects with `NotSupportedError` where the browser cannot render in the background (Firefox), with `AbortError` after the signal.
 
 ```js
 r = {
   ok: true,                    // nothing is left that is worse than before
-  project,                     // the change with the page's repairs: offer this one instead of `after`
+  project,                     // the change with the small repairs; `after` itself when there are none
   steps: [project, ...],       // the song after each repair, in the order of `done`; the last one is `project`
-  done:  [{for: 'Drums got 6.6 dB softer only through their new settings', title: 'Drums: as loud as before', tracks: ['drums']}],   // one for each instrument (`gather.js`), so no two change the same setting
+  done:  [{title: 'Lead vocal: 3 dB louder', for: 'Lead vocal no longer stands out ...', tracks}],   // one for each instrument (`gather.js`), so no two change the same setting
+  offer: null | {              // the one other thing worth asking about
+    id, text: 'Lead vocal stands out less than before. Turn the guitars down in the choruses?',      // for the person, without dB
+    label: 'Guitars 4 dB softer in the choruses', from, project, done: [{title, for, tracks}], bars  // what is offered is the difference from -> project
+  },
+  late: null | {...},          // the repairs in the shape of an offer (from: `after`), for when nothing may move by itself any more. Instead of `offer`, not beside it
   found: [{id, text, tracks, bars, score}],     // everything that was wrong with `after`, the heaviest first
-  left:  [{id, text, tracks, bars, score}],     // what the page could not put right
+  left:  [{id, text, tracks, bars, score}],     // what is still so in `project`: for Claude, not for the person
   wishes: [{wish: 'big', ok: true, text: 'It is louder and wider than before'}],
   numbers: {before, after, now: {loud, low, wide, dense, bright}, lift},   // dB, share below 250 Hz, dB middle over sides, onsets per beat, dB top over middle; lift: hook over verse
-  said: 'Checked in Hook 2: 3 things put right (...).',     // one line for the person
-  closing: 'Hook 2 is now 4.4 dB above the verse.',         // something measured to end an answer with
-  forClaude: '',               // only what is left, with the numbers: for one more round, else empty
+  said, closing,               // one line for the person; something measured to end an answer with
+  forClaude,                   // what the page did, what it only offered, what it measured
   where: {name, bars}, took    // ms
 }
+report(r, {off, taken, late})  // index.js: forClaude again, once it is known which repairs were switched off and whether the offer was taken
 ```
 
 ## How it listens
@@ -46,22 +53,17 @@ r = {
 | `lift` | the hook rises less over the verse than before |
 | `wish:...` | what was asked for cannot be measured (`wish.js`: big, loud, soft, bright, dark, wide, sparse, dense, deep, lean) |
 
-Repairs, in this order: notes (`brain/mend.js`), timing, levels of settings, then the heaviest point first with Mix Doctor's remedies and level steps of what is new, the bass and the tune. Low end, tune and newcomers pull at each other, so their levels are weighed together before single points are looked at.
-Each repair is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum of all points gets smaller. No repair ducks by more than 9 dB. A newcomer is turned down before an instrument that was there already.
-What was asked for stays: an instrument that the change or the wish turned down is never turned up again by a repair, nor the other way round (`chosen`).
-What a filter or a ducking does is only foretold roughly. When a repair used one, the instruments it changed are rendered once more, compared again and put right by that; this happens once and costs 1 to 5 s.
+Repairs, in this order: wrong notes (`brain/mend.js`), a new instrument beside the beat, levels of settings, then levels of the instruments of the change, in steps of 1 to 3 dB. Each is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum of all points gets smaller. Where only some bars are new, only these are turned.
+The offer goes by the heaviest point for which one step helps: another instrument by at most 4 dB, one remedy of Mix Doctor, or the full way for a newcomer or a setting that is far off. What the change has put everywhere is turned everywhere, other instruments in the sections of that kind.
+What was asked for is never a fault: words about bass or drums, or another bass, and the low end is not lost; louder drums may cover others, a brighter guitar may be sharp (`asked`, `ownLow`). What was turned down on purpose is not turned up again, nor the other way round (`chosen`).
 
-A section that is new has nothing to be compared with: only Mix Doctor, wrong notes and doublings are looked at. When something was only taken out, only the wish is judged. Nobody turns an instrument that was there before by more than 9 dB in all.
+A section that is new has nothing to be compared with: only Mix Doctor, wrong notes and doublings are looked at. When something was only taken out, only the wish is judged.
 A new instrument that doubles the tune gets the role `backing`, so that nobody takes it for the tune; this is in `project` and `steps` without a line of its own in `done`.
 
 ## Measured, and what is not there
 
-Twenty wishes on own songs in each of five styles (trap, lofi, house, poppunk, ballad), the result rendered anew and judged from outside, Chromium only, nothing else running:
+Week 1, another sound for the tune, on the built page: before this rule five instruments moved after 12 s (guitars by 8 dB), now only the tune, by 3 dB, after 7 s; after `prime` it takes 3 s.
+In ten real changes (weeks 1 and 12, trap, lofi) nothing but the instruments of the change was turned; five of them also got an offer.
+The price: a big change is no longer mended to the end by itself. The festival hook in trap keeps 34 % of its low end (43 before the change, 22 without repairs), and its new synth stands as loud as the tune until somebody takes the offer.
 
-- Mix Doctor finds no more after than before in 91 of 100. Of the other nine the page names seven itself in `left`. Hardest: a big wish in lofi (bass and kick), bright settings on the lead guitar of poppunk.
-- The share below 250 Hz never fell by more than 5 points unless less was asked for.
-- 17 of 18 sounds that double the tune end 3 to 10 dB below it (`pluck-soft`: 2.5).
-- Measured before ready settings kept their loudness by themselves (`hearFirst` in `mixer/names.js`); the hundred have not been repeated since.
-- 3.2 s in the middle, 94 of 100 within 10 s, 13.7 s at most. The slow ones used a filter or ducking and were heard twice, or the song had not been heard before: call `prime` early. On a slower machine the big ones took 10 to 13 s: `audition.cjs` therefore measures against one plain render of the same bars (3.7 and 3.8 times as long in two runs).
-
-Not there: Firefox. A cancelled audition stops at once for the caller, but the worker finishes the comparison it is in. Nobody has listened to the results.
+Not there: Firefox. A cancelled audition stops at once for the caller, but the worker finishes the comparison it is in. An offer is foretold, not rendered. Nobody has listened to the results.

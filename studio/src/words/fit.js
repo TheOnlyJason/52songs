@@ -116,9 +116,10 @@ export function sectionOf(p, l) { let best = 0, most = -1; p.sections.forEach((s
 /** where else a line is sung with it. {all: every place with the same notes and the same words, usual: those that change with it unless somebody says otherwise} */
 export function twins(p, line, lines = linesOf(p, 0, Infinity, { track: line.track, tune: true })) {
   const own_ = tuneOf(line), same = lines.filter(l => l.track === line.track && tuneOf(l) === own_), here = sectionOf(p, line), kind = kindOf(p, here), mine = l => l.from === line.from, sects = new Map(); for (const l of same) { const s = sectionOf(p, l); if (!sects.has(s)) sects.set(s, []); sects.get(s).push(l); }
-  const words = l => l.text === line.text, own = sects.get(here), rank = own.findIndex(mine), usual = kind === 'own' ? same.filter(mine) : same.filter(l => mine(l) || (kindOf(p, sectionOf(p, l)) === kind && words(l) && (!line.text || (sectionOf(p, l) !== here && sects.get(sectionOf(p, l)).indexOf(l) % own.length === rank))));
-  if (kind !== 'own') {   // the last hook is played a little differently: its lines are found by their place
-    const near = lines.filter(l => l.track === line.track), at = near.filter(l => sectionOf(p, l) === here), k = at.findIndex(mine); p.sections.forEach((_, i) => { if (i === here || kindOf(p, i) !== kind) return; near.filter(l => sectionOf(p, l) === i).forEach((l, j) => { if (j % at.length === k && words(l) && !same.includes(l) && !usual.includes(l) && Math.abs(l.notes.length - line.notes.length) <= 3) usual.push(l); }); });
+  const words = l => l.text === line.text, usual = same.filter(mine);
+  if (kind !== 'own') {   // by its place, not by its pitches: a hook that comes back changes some of its notes, and two of its lines often have the same tune
+    const of = i => lines.filter(l => l.track === line.track && sectionOf(p, l) === i), at = of(here), tunes = at.map(tuneOf), round = [...at.keys()].slice(2).find(r => at.length % r === 0 && tunes.every((t, j) => t === tunes[j % r])) || at.length, k = at.findIndex(mine) % round;
+    p.sections.forEach((_, i) => { if (kindOf(p, i) !== kind) return; of(i).forEach((l, j) => { if (j % round === k && !mine(l) && words(l) && Math.abs(l.notes.length - line.notes.length) <= 3) usual.push(l); }); });
   } return { all: same.filter(l => mine(l) || (words(l) && sectionOf(p, l) !== here)), usual };
 }
 /** where the next line of this voice begins, so that a longer line does not run into it */

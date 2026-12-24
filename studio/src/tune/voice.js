@@ -38,8 +38,11 @@ export function track(x, rate, { onProgress = () => {}, low = LOW, high = HIGH }
 }
 
 export const median = a => { const s = Float64Array.from(a).sort(); return s.length ? s[s.length >> 1] : 0; };
-export function notes({ hop, f, loud }) {
-  const out = [], N = f.length, COST = 8;
+/** semitones a second, measured over `r` steps to both sides */
+const slopes = (f, a, b, r, hop) => { const o = new Float32Array(b - a); for (let i = a; i < b; i++) { const l = Math.max(i - r, a), h = Math.min(i + r, b - 1); o[i - a] = h > l ? (f[h] - f[l]) / (h - l) / hop : 0; } return o; };
+const SLIDE = 7, PASSING = 14, TURNING = 22;   // people slide over half an octave and more, much further than anybody would play it
+export function notes(tr) {
+  const { hop, f, loud } = tr, out = [], N = f.length, COST = 8, slow = still(tr);
   for (let a = 0; a < N;) {
     if (!f[a]) { a++; continue; } let b = a; while (b < N && f[b]) b++;
     // the cheapest way through steps of half a semitone, where every change costs something: vibrato and slides do not pay for it
@@ -51,13 +54,16 @@ export function notes({ hop, f, loud }) {
     cuts.sort((x, y) => x - y); const ps = []; for (let k = 0; k + 1 < cuts.length; k++) ps.push({ a: cuts[k], b: cuts[k + 1] }); const turn = p => { let k = p.a, d = 0; for (let i = p.a; i < p.b; i++) { const v = Math.abs(f[i] - f[p.a] - (f[p.b - 1] - f[p.a]) * (i - p.a) / Math.max(p.b - 1 - p.a, 1)); if (v > d) { d = v; k = i; } } return [k, d]; }, moves = p => { const v = Array.from(f.subarray(p.a, p.b)).sort((x, y) => x - y), e = Math.floor(v.length * 0.15); return v[v.length - 1 - e] - v[e]; }, mid = p => { const e = Math.min(Math.floor((p.b - p.a) * 0.2), 12); return median(f.subarray(p.a + e, p.b - e)); };
     // the last swing of a wide vibrato: the note beside it has been as high, or as low, before
     const swing = (o, p, way) => { if (!o || o.b - o.a < 48) return false; const w = f.subarray(way > 0 ? Math.max(o.a, o.b - 80) : o.a + 8, way > 0 ? o.b - 8 : Math.min(o.b, o.a + 80)), v = mid(p); let lo = Infinity, hi = -Infinity; for (const x of w) { lo = Math.min(lo, x); hi = Math.max(hi, x); } return v > lo && v < hi && hi - lo < 2.4; };
-    for (;;) { let k = -1; if (ps.length > 1) ps.forEach((p, i) => { if ((p.b - p.a < 14 || (p.b - p.a < 24 && (Math.abs(f[p.b - 1] - f[p.a]) > 0.45 || moves(p) > 0.4 || swing(ps[i - 1], p, 1) || swing(ps[i + 1], p, -1)))) && (k < 0 || p.b - p.a < ps[k].b - ps[k].a)) k = i; }); if (k < 0) break; const p = ps[k], v = mid(p), l = ps[k - 1], r = ps[k + 1], [low, deep] = turn(p); if (l && r && deep > 0.6) { l.b = r.a = low; ps.splice(k, 1); continue; } const left = !r || (l && Math.abs(mid(l) - v) < Math.abs(mid(r) - v)); if (left) l.b = p.b; else r.a = p.a; ps.splice(k, 1); }   // too short for a note: part of the glide into or out of its neighbour, or, where it turns round, of both
+    // A slide is on its way even in the calmest quarter of its piece. Two real voices: there more than 15 semitones a second, notes at most 12; the turn of a deep scoop shows only in the line itself
+    const steep = [slopes(slow, a, b, 5, hop), slopes(f, a, b, 3, hop)], calmest = (s, p) => { const v = Array.from(s.subarray(p.a - a, p.b - a), Math.abs).sort((x, y) => x - y); return v[v.length >> 2]; }, slides = p => (p.b - p.a) * hop < 0.35 && (calmest(steep[0], p) > PASSING || calmest(steep[1], p) > TURNING);
+    for (;;) { let k = -1; if (ps.length > 1) ps.forEach((p, i) => { if ((p.b - p.a < 14 || slides(p) || (p.b - p.a < 24 && (Math.abs(f[p.b - 1] - f[p.a]) > 0.45 || moves(p) > 0.4 || swing(ps[i - 1], p, 1) || swing(ps[i + 1], p, -1)))) && (k < 0 || p.b - p.a < ps[k].b - ps[k].a)) k = i; }); if (k < 0) break; const p = ps[k], v = mid(p), l = ps[k - 1], r = ps[k + 1], [low, deep] = turn(p); if (l && r && deep > 0.6) { l.b = r.a = low; ps.splice(k, 1); continue; } const left = !r || (l && Math.abs(mid(l) - v) < Math.abs(mid(r) - v)); if (left) l.b = p.b; else r.a = p.a; ps.splice(k, 1); }   // too short for a note: part of the glide into or out of its neighbour, or, where it turns round, of both
     for (const p of ps) if (p.b - p.a >= 8) out.push({ a: p.a * hop, b: p.b * hop, n: centre({ hop, f }, p.a * hop, p.b * hop) }); a = b;
   }
   return out.map(n => ({ a: +n.a.toFixed(3), b: +n.b.toFixed(3), n: +n.n.toFixed(3) }));
 }
 export function centre({ hop, f }, a, b) {
-  const i = Math.max(Math.round(a / hop), 0), j = Math.min(Math.round(b / hop), f.length), l = j - i, x = []; for (let k = i; k < j; k++) if (f[k]) x.push([f[k], Math.sin(Math.PI * Math.min((k - i + 0.5) / l / 0.7, (j - k - 0.5) / l / 0.7, 0.5)) ** 2]); if (!x.length) return 0;
+  const i = Math.max(Math.round(a / hop), 0), j = Math.min(Math.round(b / hop), f.length), l = j - i, x = [], steep = slopes(still({ hop, f }), i, Math.max(j, i), 5, hop);   // where the voice rests, not where it passes by
+  for (let k = i; k < j; k++) if (f[k]) x.push([f[k], Math.sin(Math.PI * Math.min((k - i + 0.5) / l / 0.7, (j - k - 0.5) / l / 0.7, 0.5)) ** 2 / (1 + (steep[k - i] / SLIDE) ** 2)]); if (!x.length) return 0;
   const m = median(x.map(v => v[0])); let s = 0, w = 0; for (const [v, g] of x) if (Math.abs(v - m) < 1.2) { s += v * g; w += g; } return w ? s / w : m;
 }
 
@@ -110,7 +116,9 @@ export function sing(channels, rate, tr, { shift, map, dur, spots, onProgress = 
 }
 
 /** Between the sung stretches [a, b] (seconds) only a trace is left: breaths, the room, the band in the headphones. A little before them stays open for consonants, a little behind them for the end of the word */
-export function hush(channels, rate, spans, floor = 0.12) {
+export function hush(channels, rate, spans, floor = 0.12, between = 0.62) {
   const N = channels[0].length, open = [], ms = v => Math.round(v * rate); for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0])) { const l = open.at(-1), from = a - 0.11, to = b + 0.14; if (l && from - l[1] < 0.16) l[1] = Math.max(l[1], to); else open.push([from, to]); } if (!open.length) return channels;
-  const gain = new Float32Array(N).fill(floor), up = ms(0.025), down = ms(0.09); for (const [a, b] of open) { const i = ms(a), j = ms(b); for (let k = Math.max(i - up, 0); k < Math.min(j + down, N); k++) { const g = k < i ? 0.5 - 0.5 * Math.cos(Math.PI * (k - i + up) / up) : k < j ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (k - j) / down); gain[k] = Math.max(gain[k], floor + (1 - floor) * g); } } return channels.map(x => x.map((v, i) => v * gain[i]));
+  const gain = new Float32Array(N).fill(floor), up = ms(0.025), down = ms(0.09); for (const [a, b] of open) { const i = ms(a), j = ms(b); for (let k = Math.max(i - up, 0); k < Math.min(j + down, N); k++) { const g = k < i ? 0.5 - 0.5 * Math.cos(Math.PI * (k - i + up) / up) : k < j ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (k - j) / down); gain[k] = Math.max(gain[k], floor + (between - floor) * g); } }
+  // consonants and breaths beside a note: what comes behind this, a compressor, lifts them by about as much as they are held back here
+  for (const [a, b] of spans) { const i = ms(a), j = ms(b), soft = ms(0.012); for (let k = Math.max(i - soft, 0); k < Math.min(j + soft, N); k++) { const g = k < i ? (k - i + soft) / soft : k < j ? 1 : 1 - (k - j) / soft; gain[k] = Math.max(gain[k], between + (1 - between) * g); } } return channels.map(x => x.map((v, i) => v * gain[i]));
 }

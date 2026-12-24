@@ -1,0 +1,11 @@
+import { songs, mod } from './lib.mjs';
+const l = new Map(await songs('now')), { Turn } = await mod('now', 'src/chat/turn.js'), R = await mod('now', 'src/score.js');
+for (const w of ['week 01', 'week 12']) { const p = l.get(w), voc = p.tracks.find(t => t.role === 'vocal'), secs = p.sections.map(s => s.name), sungIn = secs.filter((s, i) => R.sounding(p, voc.id, p.sections[i].t, p.sections[i].t + p.sections[i].len).some(h => h.m.w));
+  const words = q => { const c = new Map(); for (const x of R.linesOf(q, 0, Infinity)) c.set(x.text, (c.get(x.text) || 0) + 1); return c; };
+  const run = async (title, ops) => { const t = new Turn(p, {}), r = await t.tools().find(x => x.name === 'change').execute({ title, ops }, {}), said = r.split('\n').filter(x => /No longer sung|Sung less often|Not done|^\d+\. .*:.*(neither|not)/.test(x)); const A = words(p), B = words(t.now), lost = [...A].filter(([k, n]) => (B.get(k) || 0) < n).map(([k, n]) => `"${k.slice(0, 40)}" ${n}->${B.get(k) || 0}`); console.log(`${w} | ${title} | said: ${said.join(' ').slice(0, 260) || '-'} | really lost: ${lost.slice(0, 5).join(', ') || '-'}`); };
+  for (const s of sungIn.slice(0, 5)) { await run(`${voc.name} louder in ${s}`, [{ op: 'level', tracks: voc.name, bars: s, db: 2 }]); }
+  await run('bars louder', [{ op: 'level', tracks: voc.name, bars: w === 'week 01' ? '14-15' : '6-7', db: 2 }]); await run('transpose some bars', [{ op: 'transpose', tracks: voc.name, bars: w === 'week 01' ? '14-15' : '6-7', by: 1, in_key: true }]);
+  await run('groove vocal', [{ op: 'groove', tracks: voc.name, push: 10 }]); await run('fade', [{ op: 'fade', tracks: voc.name, bars: sungIn[1], db: 0, to_db: -6 }]);
+  const spot = R.toText(p, voc.id, [[p.sections[secs.indexOf(sungIn[0])].t, p.sections[secs.indexOf(sungIn[0])].t + p.sections[secs.indexOf(sungIn[0])].len]]); await run('write the same bar with another note', [{ op: 'write', track: voc.name, notes: spot[0].replace(/[A-G][#b]?(\d)/, 'B$1') }]);
+  await run('repeat a section', [{ op: 'repeat_section', section: sungIn.at(-1) }]); await run('copy a verse on another', [{ op: 'copy', tracks: voc.name, bars: secs.find(s => /Verse 1/.test(s)), to: secs.find(s => /Verse 2/.test(s)) }]); await run('new words', [{ op: 'words', bars: secs.find(s => /Verse 1/.test(s)), text: 'la la la' }]);
+}
