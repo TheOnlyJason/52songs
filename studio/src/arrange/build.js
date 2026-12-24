@@ -127,9 +127,10 @@ function transitions(p, extra) {
 export function voiceIn(q) {
   const x = index(q), names = []; for (const t of q.tracks) if (t.kind === 'audio' && ['vocal', 'backing', 'lead'].includes(t.role)) { const where = q.sections.filter(s => x.lanes.get(t.id).some(c => !c.mute && c.t < s.t + s.len - 0.5 && c.t + c.len > s.t + 0.5)).map(s => s.name); if (where.length) names.push(`${t.name}: ${where.join(', ')}`); } return names;
 }
-export function everywhere(p, id) {
-  const c = p.clips.find(k => k.id === id), s = c && p.sections.find(k => c.t + c.len / 2 >= k.t && c.t + c.len / 2 < k.t + k.len); if (!s) return null; const kind = kindOf(s.name), x = index(p), lane = x.lanes.get(x.pats.get(c.p).track), ids = new Set(p.clips.map(k => k.id)), more = [];
-  for (const o of p.sections) { const t = round(c.t - s.t + o.t); if (o === s || kindOf(o.name) !== kind || t < 0 || c.t - s.t + c.len > o.len + p.bar || lane.some(k => !k.mute && k.t < t + c.len - 0.01 && k.t + k.len > t + 0.01)) continue; let n = 1, name; do name = `${id.replace(/~.*/, '').slice(0, 45)}~all${n++}`; while (ids.has(name)); ids.add(name); more.push({ ...c, id: name, t }); }
+/** ids: the pieces of one recording go together or not at all */
+export function everywhere(p, ...ids) {
+  const pieces = p.clips.filter(k => ids.includes(k.id)), t0 = Math.min(...pieces.map(k => k.t)), c = pieces.length && { p: pieces[0].p, t: t0, len: Math.max(...pieces.map(k => k.t + k.len)) - t0 }, s = c && p.sections.find(k => c.t + c.len / 2 >= k.t && c.t + c.len / 2 < k.t + k.len); if (!s) return null; const kind = kindOf(s.name), x = index(p), lane = x.lanes.get(x.pats.get(c.p).track), taken = new Set(p.clips.map(k => k.id)), more = [];
+  for (const o of p.sections) { const t = round(c.t - s.t + o.t); if (o === s || kindOf(o.name) !== kind || t < 0 || c.t - s.t + c.len > o.len + p.bar || lane.some(k => !k.mute && k.t < t + c.len - 0.01 && k.t + k.len > t + 0.01)) continue; for (const k of pieces) { let n = 1, name; do name = `${k.id.replace(/~.*/, '').slice(0, 45)}~all${n++}`; while (taken.has(name)); taken.add(name); more.push({ ...k, id: name, t: round(k.t - c.t + t) }); } }
   return more.length ? { ...p, clips: [...p.clips, ...more].sort((a, b) => a.t - b.t) } : null;
 }
 export function left(p, q) {

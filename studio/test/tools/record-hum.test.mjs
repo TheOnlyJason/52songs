@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 globalThis.matchMedia ||= () => ({ matches: false }); globalThis.localStorage ||= { getItem: () => null, setItem() {} };
-const { placed, rowsFor, octaves, oneMouth } = await import('../../src/record/hum.js'), { parseKey } = await import('../../src/theory.js'), M = await import('../../src/model.js');
+const { placed, whole, rowsFor, octaves, oneMouth } = await import('../../src/record/hum.js'), { parseKey } = await import('../../src/theory.js'), M = await import('../../src/model.js');
 const near = (a, b, m = '') => assert.ok(Math.abs(a - b) < 1e-3, `${m} ${a} for ${b}`), song = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))));
 const opts = { bpm: 120, pre: 2, part: [0, 8], step: 0.25, key: parseKey('C major'), middle: 40 };
 
@@ -13,3 +13,6 @@ test('a part in the middle of its loop, and hits of a mouth on their rows', () =
 test('one mouth, one sound: the hiss in a snare is no hat, a quick roll stays', () => { const drums = l => oneMouth(l).map(h => h.drum).join(); assert.equal(drums([{ at: 1.01, v: 1, drum: 'hat' }, { at: 1, v: 0.5, drum: 'snare' }, { at: 1.1, v: 0.5, drum: 'hat' }]), 'snare,hat'); assert.equal(drums([{ at: 0, v: 1, drum: 'hat' }, { at: 0.02, v: 0.3, drum: 'kick' }]), 'kick'); assert.equal(drums([0, 0.08, 0.16].map(at => ({ at, v: 1, drum: 'snare' }))), 'snare,snare,snare'); });
 test('a block that begins beside the grid: on the beat of the song stays on the beat of the song', () => { const l = placed({ notes: [0, 1, 2, 3].map(k => ({ at: 2.375 + k * 0.5, len: 0.4, n: 60, p: 60, v: 0.5 })), hits: [] }, { ...opts, part: [0.25, 8], step: 1 }); l.forEach((o, i) => near(o.raw, 1 + i)); });
 test('the last note of a tune does not become its first', async () => { const { Hands } = await import('../../src/record/hands.js'), p = song('01'), h = Object.assign(Object.create(Hands.prototype), { opts: { grid: 1, pull: 1 } }), q = p.patterns[0], n = { raw: 7.6, part: [0, 8] }; near(h.fit(p, { ...q, len: 8 }, n), 0); near(h.fit(p, { ...q, len: 8 }, { ...n, once: true }), 7.6); });
+test('the crumb of a note belongs to it; quick repeats stay', () => {
+  const n = (at, len, n = 60) => ({ at, len, n, v: 0.5 }), short = l => whole(l).map(o => [o.at, Math.round(o.len * 100) / 100]); assert.deepEqual(short([n(0, 0.5), n(0.51, 0.06)]), [[0, 0.57]]); assert.deepEqual(short([n(0, 0.06), n(0.07, 1.5)]), [[0, 1.57]], 'the long one is not lost'); assert.equal(whole([0, 1, 2, 3].map(k => n(k * 0.15, 0.1))).length, 4); assert.equal(whole([n(0, 0.5), n(0.5, 0.06, 62)]).length, 2);
+});
