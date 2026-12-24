@@ -1,0 +1,5 @@
+import { S, M, STYLES, built, typed, hooks, linesOf, F, say, stretch, scene, song } from './lib.mjs';
+const P = ['hold the door a little longer', 'say my name before you go', 'I am nearly out of reasons', 'one more minute on the phone'], C = ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song'];
+const first = (p, s) => { const c = stretch.sing(p, { from: s.t, to: s.t + s.len }); return say.openers(p, scene.sceneOf(c, {}), s.t); };
+{ const p = song('w01'), s = p.sections.find(x => /Chorus 1/.test(x.name)); console.log('week 1:', JSON.stringify(first(p, s))); }
+for (const id of ['pop', 'rnb', 'ballad', 'trap']) { let p = built(id); const H = hooks.hookOf(p), i = p.sections.findIndex(x => x.t === H.spans[0].t); p = typed(p, H.track, p.sections[i], C); if (i) p = typed(p, H.track, p.sections[i - 1], P); const s = p.sections[i]; console.log(`${id}: sung just before ${s.name}: "${i ? linesOf(p, p.sections[i - 1].t, s.t).at(-1)?.text : ''}" | first lines offered:`, JSON.stringify(first(p, s))); }

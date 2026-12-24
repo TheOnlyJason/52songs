@@ -1,0 +1,11 @@
+import { w01, M, R, F, K, L, G, ST, B, C, J, track, again, diffKeys, heardText } from './lib.mjs';
+const trap = ST.build({ style: 'trap', turn: 0, bpm: 142, key: 'C minor', meter: '4/4', title: 'T', week: 'otrap001' }), house = ST.build({ style: 'house', turn: 0, bpm: 124, key: 'A minor', meter: '4/4', title: 'H', week: 'ohouse01' });
+// S5: a new song with the instruments of this one: curves of a group
+{ let [p, g] = G.makeGroup(trap, ['lead', 'keys'], 'Music'); p = L.setLine(p, g, [[0, 0], [16, 1]]); p = L.setLine(p, 'bass', [[0, 0], [16, 1]]); p = L.setLine(p, L.MIX, [[0, 0], [8, 1]]); const q = B.likeSong(p, { week: 'olike0001', title: 'Like', beat: true }); console.log('S5 likeSong lines: tracks', q.tracks.filter(t => t.lines).length, 'mix', q.mix?.lines, 'groups', J(q.groups)); }
+// moves of a track that follow another instrument, taken to another song
+{ let [p, i] = F.addEffect(trap, 'lead', F.effectNamed('lowpass')); p = F.setChannel(p, 'lead', { moves: { [`fx${i}.hz`]: { by: -0.4, of: 'drums', row: 0, ms: 250 }, send: { by: 0.3, every: 4 } } }); p = L.setLine(p, 'lead', [[0, 0.2], [32, 0.9]], `fx${i}.hz`); const piece = JSON.parse(J(B.pieceOf(p, 'lead'))); console.log('S4 piece moves', J(piece.track.moves), 'lines', piece.track.lines);
+  const [q, id] = B.bring(house, piece); console.log('  in the other song: follows', J(track(q, id).moves), 'its drums are', q.tracks.filter(t => t.kind === 'drums').map(t => t.id + ' ' + t.rows.join('/')));
+  const w = B.wear(house, 'lead', piece); console.log('  wear: moves', J(track(w, 'lead').moves), 'rack', J(track(w, 'lead').rack)); }
+// a curve on an effect of the one that is dressed anew
+{ let [p, i] = F.addEffect(house, 'lead', F.effectNamed('reverb')); p = L.setLine(p, 'lead', [[0, 0], [32, 1]], `fx${i}.mix`); let [src, j] = F.addEffect(trap, 'lead', F.effectNamed('bitcrusher')); const piece = B.pieceOf(src, 'lead'); const q = B.wear(p, 'lead', piece); console.log('S4b wear over a curve: rack', J(track(q, 'lead').rack), 'lines', J(track(q, 'lead').lines), 'moves it', K.knobOf(track(q, 'lead'), 'fx0.mix')?.name);
+  const s = B.settings(p, 'lead', piece); console.log('   only its settings: lines', J(track(s, 'lead').lines)); }

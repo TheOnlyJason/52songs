@@ -121,6 +121,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `where.js` | pure: "where does the bass play Eb", "bars with F minor", "where is the kick silent", "where do we sing again": the bars; null when a word is not understood |
 | `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
 | `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
+| `hand.js` | an upright phone, held in one hand: the tools as a sheet, a tool that slips down after its work, one tap and a spoken wish, the left hand |
+| `keys.js`, `letters.js` | the keys of FL Studio for hands that know them (offered once, `52songs-studio/hands`), the list of all keys (`TABLE`); which letters play which note |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |
@@ -149,7 +151,12 @@ buttons where they are, and takes no press for its first half second (`shell.set
 
 **Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
 
-**One look.** Order, groups and short names of the tools at the edge are in `RAIL` (`shell.js`). `style.css` has what all panels share: headings `h3`, the first
+**A phone in one hand.** Upright and narrow (`HAND` in `hand.js`, the same words in `style.css` and `ui.js`): Undo, speaking, Play, the next step and Tools stand in one row at the bottom, tabs above it.
+What a tool puts into the song is in sight at once: `Sheet.made()` lowers the tool when its main button was pressed, when a change waits for an answer or when a recording has landed; an empty loop made for notes
+to come does not count. It comes up again on `click`, never on `pointerup`: the click that follows would press what has come up under the finger. Messages look for a place where they lie on no button
+(`stand()` in `ui.js`). `test/tools/thumb.cjs` measures all of it. `test/page.cjs` opens the sheet, or raises the tool, for `page.tap`, `click` and `fill`, not for locators.
+
+**One look.** Order, named groups and short names of the tools at the edge are in `RAIL` (`shell.js`); where one column is not high enough for all of them there are two (`edges()`, `test/tools/places-fit.cjs`). `style.css` has what all panels share: headings `h3`, the first
 sentence, `.dim`, the one main button `.main`, `--btn`. A tool's own sheet names the tool in every selector; `test/tools/reach.cjs` finds rules that do not, or that hit
 something outside the tool. Motion is short (under 0.35 s), answers something the person did, and is off with `prefers-reduced-motion`.
 

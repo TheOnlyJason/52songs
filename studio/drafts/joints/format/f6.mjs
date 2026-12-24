@@ -1,0 +1,16 @@
+// the Arranger on songs that carry everything: "the song as it is" built anew has to be the song; sections that are only carried over have to sound the same; no throw; the file can be saved
+import { w01, w12, M, C, J, again, SC, AT, AG, AB, AF, AC, ST, O, F, G, L } from './lib.mjs'; import { dice, dressed } from './everything.mjs'; import { sounds } from './f2.mjs';
+const [from, to] = process.argv.slice(2).map(Number), bad = new Map(), note = (what, seed, more) => { const e = bad.get(what) || bad.set(what, { n: 0, seeds: [], more }).get(what); e.n++; if (e.seeds.length < 10 && !e.seeds.includes(seed)) e.seeds.push(seed); }, where = e => e.stack.split('\n').slice(1, 5).join(' | ').replaceAll('file:///tmp/claude-0/s/704629355729/scratchpad/online/studio/src/', '');
+const RND = v => Math.round(v * 100) / 100; export const part = (p, a, b, { side = true, way = true } = {}) => { const x = M.index(p); return C.compile(p, { level: false }).notes.filter(n => n.t >= a - 0.01 && n.t < b - 0.02).map(n => ({ k: `${(n.t - a).toFixed(1)}|${x.tracks.get(n.track).name}|${RND(n.n)}`, w: n.note.w || '', p: n.note.p || 0, s: n.note.s ? 1 : 0, br: n.note.br || 0, sp: n.note.sp || 0, v: RND(n.v ?? n.note.v ?? 1) })); };
+export const lines = (p, a, b) => SC.linesOf(p, a, b).map(l => `${M.index(p).tracks.get(l.q.track).name}: ${l.text}`);
+if (process.argv[1].endsWith('f6.mjs')) {
+  for (let s = from; s < to; s++) { const r = dice(s), src = r.any([w01, w12]), [p, did] = dressed(r, r.int(4, 14), src); let same = null;
+    try { same = AB.build(p, AG.asPlan(p)); again(M.prepare(same)); } catch (e) { note(`as it is: throws ${e.message}`, s, where(e)); }
+    const compare = (name, q, i, j) => { const A = p.sections[i], Z = q.sections[j], n = Math.min(A.len, Z.len), a = part(p, A.t, A.t + n), b = part(q, Z.t, Z.t + n), at = new Map(b.map(x => [x.k, x])), lost = a.filter(x => !at.has(x.k)), t1 = lost.length / Math.max(a.length, 1); if (t1 > 0.02) note(`${name}: notes missing in a section carried over`, s, `${A.name}: ${lost.length} of ${a.length}, ${lost.slice(0, 3).map(x => x.k)} [${did}]`);
+      for (const [f, say] of [['w', 'words'], ['p', 'sides'], ['s', 'slides'], ['br', 'breaths'], ['sp', 'split notes']]) { const l = a.filter(x => x[f] && at.has(x.k) && !at.get(x.k)[f]); if (l.length) note(`${name}: ${say} gone in a section carried over`, s, `${A.name}: ${l.length} of ${a.filter(x => x[f]).length}, ${l.slice(0, 3).map(x => `${x.k} ${x[f]}`)}`); } };
+    if (same) for (const [i] of p.sections.entries()) if (same.sections[i]) compare('as it is', same, i, i);
+    let three; try { three = AT.threeReshapes(p); } catch (e) { note(`three versions: throws ${e.message}`, s, where(e)); continue; }
+    for (const { title, project: q } of three) { try { again(M.prepare(q)); } catch (e) { note(`${title}: cannot be saved, ${e.message}`, s, did.join()); continue; } for (const [j, Z] of q.sections.entries()) { const i = p.sections.findIndex(A => A.name === Z.name && Math.abs(A.len - Z.len) < 0.01); if (i >= 0) compare(title, q, i, j); } }
+  }
+  for (const [k, e] of [...bad].sort((a, b) => b[1].n - a[1].n)) console.log(`${e.n} x ${k} | seeds ${e.seeds.join(',')} |\n      ${(e.more || '').slice(0, 500)}`); console.log('done', from, to);
+}

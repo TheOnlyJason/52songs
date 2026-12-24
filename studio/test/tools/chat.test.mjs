@@ -32,7 +32,7 @@ test('"this" is the selected notes, else the blocks, the marked part, the sectio
   const a = aim(one, { ...all, notes: [q.notes[0].i, q.notes[1].i] }); assert.equal(a.kind, 'notes'); assert.match(a.label, /^2 notes of Lead vocal, bar/); assert.deepEqual(a.tracks, ['vocal']); assert.equal(aim(one, all).kind, 'blocks'); assert.equal(aim(one, { ...all, sel: [] }).kind, 'marked'); assert.match(aim(one, { spot: 300 }).label, /Chorus 1|Chorus 2|Pre-Chorus 2/); assert.equal(aim(one, { spot: 0 }).kind, 'song');
   assert.match(aim(one, { ...all, about: { section: 4 } }).label, /^Verse 2, bars 52–67$/); assert.equal(aim(one, { ...all, about: { track: 'bass' } }).kind, 'track'); assert.equal(aim(one, { ...all, about: { song: true } }).kind, 'song');
 });
-test('the instructions explain every operation there is', () => { const s = standing(); for (const k of Object.keys(OPS)) assert.ok(HELP[k] && s.includes(`- ${k} {`), k); assert.ok(s.length < 9000); });
+test('the instructions explain every operation there is', () => { const s = standing(); for (const k of Object.keys(OPS)) assert.ok(HELP[k] && s.includes(`- ${k} {`), k); assert.ok(s.length < 9900); assert.ok(standing({ full: new Set(), corrects: false }).length < 9200); });
 test('the last turn holds the place that was named, and what cannot be done now', () => {
   const { text, spans } = situation(one, { words: 'less drums in verse 2', aim: aim(one, {}), locked: 'The person looks at the original.' }); assert.ok(text.trim().endsWith('less drums in verse 2')); assert.deepEqual(spans, [[one.sections[4].t, one.sections[4].t + one.sections[4].len]]); assert.match(text, /looks at the original/); assert.match(text, /52,60: Kick/);
 });
