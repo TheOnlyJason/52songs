@@ -82,7 +82,12 @@ export class Store {
   /** a guest's song: nothing is listened to and nothing written. What they tried in it the last time is kept beside it */
   async visit(week, copy) {
     const g = await this.sentTo(week); if (this.week !== week) return; this.lending = g ? this.keyOf(week) : null; let tried = null; try { tried = copy?.project && checked(copy.project); } catch { /* not readable */ }
-    if (g && tried && !same(prepare(g.project), prepare(tried))) this.aside({ v: 1, f: FORMAT, week, title: g.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }); this.status(g || !tried ? '' : 'Saved in this browser');
+    if (g && tried && !same(prepare(g.project), prepare(tried))) this.aside({ v: 1, f: FORMAT, week, title: g.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }), this.tried = tried; else this.tried = null; if (this.app.booted) this.greet(); this.status(g || !tried ? '' : 'Saved in this browser');
+  }
+  /** the first thing a guest reads in the studio about somebody else's song */
+  greet() {
+    const { tried, app } = this, m = app.model; if (!this.foreign(this.week)) return; this.tried = null; if (!tried) return app.say('This is a copy. Nothing you do changes your friend’s song.', null, 9000);
+    app.say('This is the song as it was sent to you. What you tried is kept.', { label: 'Go on with it', run: () => m.edit('what I tried', () => prepare(tried), { whole: true }) }, 15000);
   }
   // a listener that reports an error says nothing any more: without a new one nothing would go online for the rest of the visit
   listen(week, lost, tries = 0) {
