@@ -5,8 +5,9 @@ import * as M from '../../src/model.js';
 import { HELP, OPS, apply } from '../../src/ops.js';
 import * as sounds from '../../src/sounds/index.js';
 import { sounding, toText } from '../../src/score.js';
+import { oddNotes } from '../../src/chat/check.js';
 import { aim, chordLine, exactNotes, meant, overview } from '../../src/chat/digest.js';
-import { parted, situation, standing, turnsOf } from '../../src/chat/prompt.js';
+import { parted, situation, standing, turnsOf, wantsOf } from '../../src/chat/prompt.js';
 import { rubs, uneven, worries } from '../../src/chat/check.js';
 import { offered } from '../../src/chat/mention.js';
 import { Turn } from '../../src/chat/turn.js';
@@ -45,7 +46,7 @@ test('the conversation as turns: begins with the person, tells what became of a 
 test('a change made worse is told, one that fits is not', () => {
   const go = (...ops) => { const r = apply(one, ops); assert.deepEqual(r.failed, []); return worries(one, r.project, { moved: r.moved }).join('\n'); };
   assert.match(go({ op: 'write', track: 'Bass', notes: '37: 1 F2+G2 4' }), /not in E major[^]*at once/); assert.match(go({ op: 'transpose', tracks: 'Lead vocal', bars: 'Chorus 1', by: 7 }), /hard to sing/); assert.match(go({ op: 'write', track: 'Lead vocal', notes: '36: 1 E4 1, 2 G#4 1, 3 B4 2' }), /without a syllable in bar 36/); assert.match(go({ op: 'write', track: 'Lead vocal', notes: '37: 1 G#4 4 (gain!)' }), /rubs against A/);
-  assert.equal(go({ op: 'key', by: -2 }), ''); assert.equal(go({ op: 'level', tracks: 'Bass', db: 3 }), ''); assert.equal(go({ op: 'remove_section', section: 'Bridge' }), ''); assert.equal(go({ op: 'write', track: 'Drums', notes: '52-67: Kick x--- ---- x--- ----' }), ''); assert.deepEqual(worries(twelve, twelve), []);
+  assert.equal(go({ op: 'key', by: -2 }), ''); assert.equal(go({ op: 'level', tracks: 'Bass', db: 3 }), ''); assert.equal(go({ op: 'remove_section', section: 'Bridge' }), ''); assert.equal(go({ op: 'write', track: 'Drums', notes: '52-67: Kick x--- ---- x--- ----' }), ''); assert.deepEqual([...worries(twelve, twelve)], []);
 });
 test('the tools: a change is made beside the song, mistakes are told, more calls go on from there', async () => {
   const seen = [], turn = new Turn(one, { on: (w, d) => seen.push(w), sounds: sounds.find, note: () => {} }), tool = n => turn.tools().find(t => t.name === n), run = (n, o) => tool(n).execute(o, {}); assert.deepEqual(turn.tools().map(t => t.name), ['look', 'change', 'find_sounds', 'remember']);
@@ -102,4 +103,17 @@ test('the service takes a tool only with a description of at most 1 KB and a sch
 test('Claude reads what is switched off, turned down or lies on the whole mix; and nothing is done where nobody plays', () => {
   const read = (...l) => overview(apply(one, l).project); assert.match(read({ op: 'mute', tracks: 'Drums: Closed hat' }), /Closed hat \(OFF\)/); assert.match(read({ op: 'level', tracks: 'Drums: Kick', db: -20 }), /Kick \(-20 dB\)/); assert.match(overview({ ...one, mix: { vol: 0.2, lines: { vol: [[0, 1], [40, 0]], tone: [[0, 0.1]] } } }), /The whole mix, on top of all instruments: fader -14 dB, volume curve, 0 to 100 %, filter curve/);
   const why = o => apply(one, [o]).failed[0]?.why || ''; for (const o of [{ op: 'level', db: 6 }, { op: 'transpose', by: 2 }, { op: 'groove', swing: 40 }]) assert.match(why({ ...o, tracks: 'Harmony', bars: 'Verse 1' }), /does not play in Verse 1/); const r = apply(one, [{ op: 'mute', tracks: 'Bass', bars: 'Verse 1' }, { op: 'mute', tracks: 'Bass', on: false }]); assert.deepEqual(toText(r.project, 'bass', [[0, 600]]), toText(one, 'bass', [[0, 600]]));
+});
+
+test('worries go by the harmony of the place, and only a heavy one holds an answer back', async () => {
+  const up = apply(one, [{ op: 'transpose', tracks: one.tracks.filter(t => t.kind === 'notes').map(t => t.name), bars: 'Chorus 3', by: 1 }]).project, told = (p, ...ops) => { const r = apply(p, ops); assert.deepEqual(r.failed, []); return worries(p, r.project); };
+  assert.deepEqual([...told(up, { op: 'write', track: 'Synth answer', notes: '110: 1 F5 2, 3 A5 2' })], [], 'the last chorus stands a semitone higher'); assert.equal(told(one, { op: 'write', track: 'Bass', notes: '36: 1 E2 3, 4 E2 .5, 4.5 G#1 .5\n37: 1 A1 4' }).length, 0);
+  const slide = told(one, { op: 'write', track: 'Bass', notes: '36: 1 E2 3, 4 G#1 .5, 4.5 A#1 .5\n37: 1 A1 4' }); assert.equal(slide.length, 0, 'a note between two that slides into the next is meant'); const seven = told(one, ...['Bass', 'Synth chords', 'Guitars'].map((track, i) => ({ op: 'write', track, notes: `37: 1 ${['A1', 'E4+G#4+C#5', 'C#3+E3'][i]} 4` }))); assert.ok(!seven.some(x => /semitone apart/.test(x)), seven.join());
+  assert.ok(told(one, { op: 'write', track: 'Bass', notes: '37: 1 F2+G2 4' }).heavy.length); const run = async (ops, ended = []) => { const t = new Turn(one, { on: (w, d) => { if (w === 'finished') { ended.push(d.text); return false; } } }); return [await t.tools().find(x => x.name === 'change').execute({ title: 'x', ops, answer: 'Done.' }, {}), ended.length]; };
+  const [text, n] = await run([{ op: 'write', track: 'Lead vocal', notes: '37: 1 G#4 4 (gain!)' }]); assert.match(text, /not been shown yet.*answer again as plain text/s); assert.equal(n, 0); const [light, m] = await run([{ op: 'write', track: 'Bass', notes: '37: 1 F2 4' }]); assert.match(light, /not in E major/); assert.equal(m, 1); assert.ok(oddNotes(apply(one, [{ op: 'write', track: 'Bass', notes: '37: 1 F2 4' }]).project, one.sections).some(o => /bar 37/.test(o.text)));
+});
+test('found by real answers: bars beside the notes, words for sounds, lost hits, syllables, a named place before a selected one', () => {
+  const r = apply(one, [{ op: 'write', track: 'Bass', bars: '37', notes: '37: 1 A1 4' }]); assert.equal(r.failed.length, 0); assert.match(apply(one, [{ op: 'write', track: 'Bass', bars: '40', notes: '37: 1 A1 4' }]).failed[0].why, /the notes are for bar 37/); assert.match(apply(one, [{ op: 'write', track: 'Drums', notes: '52: Kick x--- ---- ---- ----' }]).done[0].text, /fewer: .*Closed hat/);
+  const t = new Turn(one, { sounds: sounds.find }); assert.match(t.find({ text: 'big wide supersaw festival lead' }).split('\n')[1], /^lead-super/); const l = t.find({ text: 'warm lead for a counter melody: strings, french horn, saxophone or flute' }); for (const w of ['(strings', '(brass', '(wind']) assert.ok(l.includes(w), w);
+  const ask = (words, a) => { const x = aim(one, a), w = wantsOf(one, words, x); return situation(one, { words, aim: x, wants: w }).text; }; assert.match(ask('new words for the first verse', {}), /Notes to sing on, Lead vocal, bar: how many: 11: 8, 12: 4/); assert.match(ask('make the bass groove more', {}), /\nDrums/); const v = ask('why does the second verse not work', { sel: [one.clips.find(c => c.t >= 140).id], clip: null }); assert.match(v, /11,15|11:/); assert.match(v, /52/);
 });

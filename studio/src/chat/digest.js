@@ -35,7 +35,7 @@ export function overview(p, brain = null) {
   const f = brain?.facts || read(p), key = parseKey(p.key), out = [], x = index(p), name = id => x.tracks.get(id)?.name || id, off = f.tracks.filter(t => t.mute || (f.tracks.some(k => k.solo) && !t.solo)).map(t => t.id);
   out.push(`"${p.title}"${p.genre ? `, ${p.genre}` : ''}. ${f.key}, ${f.bpm} BPM, ${String(f.meter).replace(/\s*\(bar = .*?\)/, '')}: ${counts(p)} counts in a bar. ${f.bars} bars, ${clock(lengthOf(p), p)}; a bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} s.`);
   if (f.sections.length) {
-    out.push('', 'Sections: bars, how full it is (0-10), who plays there, chords bar by bar'); const all = f.tracks.filter(t => t.plays.length).map(t => t.id);
+    out.push('', 'Sections: bars, how much plays there (0-10), who plays there, chords bar by bar'); const all = f.tracks.filter(t => t.plays.length).map(t => t.id);
     for (const s of f.sections) { const heard = s.plays.filter(id => !off.includes(id)), rest = all.filter(id => !s.plays.includes(id)), chords = chordLine(f, s.bars); out.push(`- ${s.name}${s.hook && !/hook/i.test(s.name) ? ' (the hook)' : ''}: ${dash(s.bars)}, ${Math.round(s.energy * 10)}, ${!heard.length ? 'nobody' : rest.length && rest.length < heard.length ? `all but ${rest.map(name).join(', ')}` : rest.length ? heard.map(name).join(', ') : 'all'}${chords ? `; ${chords}` : ''}`); }
   }
   out.push('', 'Instruments: role, range, bars in which they play, settings'); if (!f.tracks.length) out.push('- none yet: the song is empty');
@@ -56,7 +56,7 @@ export function blockLevels(p, id, spans = [[0, Infinity]]) {
 
 const WEIGHT = { vocal: 0, bass: 1, chords: 2, keys: 2, drums: 3, lead: 3, backing: 4, pad: 4, perc: 5, fx: 6 };
 export function exactNotes(p, { focus = [], tracks = [], limit = 12000, only = false, among = [] } = {}) {
-  const whole = [[0, lengthOf(p) + p.bar]], spans = focus.length ? focus : [], own = p.tracks.filter(t => t.kind !== 'audio' && (!among.length || among.includes(t.id))), rest = p.tracks.filter(t => t.kind !== 'audio' && !own.includes(t)), rank = t => (tracks.includes(t.id) ? -10 : 0) + (WEIGHT[t.role] ?? 3), order = own.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(e => e[0]);
+  const whole = [[0, lengthOf(p) + p.bar]], spans = focus.length ? focus : [], every = p.tracks.filter(t => t.kind !== 'audio'), small = among.length > 0 && every.reduce((n, t) => n + toText(p, t.id, [[0, lengthOf(p) + p.bar]]).join('\n').length, 0) <= limit, own = every.filter(t => small || !among.length || among.includes(t.id)), rest = p.tracks.filter(t => t.kind !== 'audio' && !own.includes(t)), rank = t => (tracks.includes(t.id) ? -10 : 0) + (WEIGHT[t.role] ?? 3), order = own.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(e => e[0]);
   const say = (t, s) => { const l = toText(p, t.id, s); return l.length ? [blockLevels(p, t.id, s), ...l].filter(Boolean).join('\n') : ''; }, got = new Map(), full = new Set(), none = []; let size = 0;
   if (spans.length) for (const t of order) { const s = say(t, spans); if (s && size + s.length > limit) { none.push(t); continue; } got.set(t, s); size += s.length + 30; }
   if (!only || !spans.length) for (const t of order) { if (none.includes(t)) continue; const s = say(t, whole), more = s.length - (got.get(t)?.length || 0); if (size + more + 30 > limit) continue; got.set(t, s); full.add(t); size += more; }
