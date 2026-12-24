@@ -1,6 +1,6 @@
 import { emptySong, prepare } from '../model.js';
 import { keyName } from './ear.js';
-import { BAND, DRUMS, SAMPLES, SCALE, yours } from './kit.js';
+import { BAND, DRUMS, MIX, SAMPLES, SCALE, yours } from './kit.js';
 const mod = (a, n) => ((a % n) + n) % n, R = x => Math.round(x * 1e4) / 1e4, COLOR = { drums: '#d95d5d', bass: '#3fb68b', keys: '#5aa9e6', lead: '#e86a92', you: '#f2b134' };
 
 export function chapterOf(jam, sounds = []) {
@@ -34,6 +34,6 @@ export function songOf(c, { from, to, title = 'My jam', week, tidy = 0 } = {}) {
   const near = b => { if (!tidy) return b; const g = c.per === 3 ? 1 / 3 : 0.25; return b + tidy * (Math.round(b / g) * g - b); }, into = m => ({ ...m, b: Math.max(near(m.b - from), 0) }), inside = m => m.b >= from - 0.12 && m.b < to - 0.12;
   const used = [...new Set(c.you.filter(inside).map(m => m.s))]; for (const s of used) { const y = yours(s); lane(`you-${s}`, { ...y, name: used.length > 1 ? `You, ${s}` : 'You', color: COLOR.you }, c.you.filter(m => inside(m) && m.s === s).map(into)); }
   for (const who of ['lead', 'keys', 'bass', 'drums']) lane(who, { ...BAND[who], color: COLOR[who] }, c.band.filter(m => m.who === who && m.b >= from - 0.01 && m.b < to - 0.01).map(m => ({ ...into(m), ...(m.x ? { x: DRUMS.indexOf(m.x) } : {}) })));
-  return prepare({ ...song, length: Math.ceil(len / bar) * bar, sections: sections(c, from, to), samples: SAMPLES, scale: SCALE, tracks, patterns, clips });
+  return prepare({ ...song, length: Math.ceil(len / bar) * bar, sections: sections(c, from, to), mix: MIX, samples: SAMPLES, scale: SCALE, tracks, patterns, clips });
 }
 export function again(c, from, to) { const p = 60 / c.bpm, out = []; for (const m of c.band) if (m.b >= from - 0.01 && m.b < to - 0.01) out.push({ ...m, t: Math.max(m.b - from, 0) * p, d: Math.min(m.l, to - m.b) * p }); for (const m of c.you) if (m.b >= from - 0.12 && m.b < to - 0.12) out.push({ sound: m.s, n: m.n, v: m.v, t: Math.max(m.b - from, 0) * p, d: Math.min(m.l, to - m.b) * p }); return out.sort((a, b) => a.t - b.t); }
