@@ -1,3 +1,4 @@
+import * as M from '../model.js';
 import { barBeat } from '../theory.js';
 import { dialog, icon } from '../ui.js';
 import { el, kept, secs } from './dom.js';
@@ -13,8 +14,8 @@ export function deck(host, app, { mic, rec, go }) {
   const where = () => { const r = app.player.region, p = app.project; if (!p) return ''; if (r && app.state.mode === 'song') { const [a, b] = [barBeat(r[0], p), barBeat(r[1], p)], even = /\.1$/.test(a) && /\.1$/.test(b), m = parseInt(a, 10), n = parseInt(b, 10) - 1; return `${even ? m === n ? `Bar ${m} repeats` : `Bars ${m} to ${n} repeat` : `${a} to ${b} repeats`}: every round is a take, and you choose the best`; } return `Starts at bar ${barBeat(Math.round(app.player.rest * 4) / 4, p)}. For several takes, repeat a part of the song first`; };
   const target = () => app.index.tracks.get(rec.opts.row)?.name;
   /** rows whose recordings would sound together with the next one */
-  const beside = () => { const p = app.project, r = app.state.mode === 'song' && app.player.region, a = r ? r[0] : app.player.rest, b = r ? r[1] : a + p.bar; return p.tracks.filter(t => t.kind === 'audio' && !t.mute && app.index.lanes.get(t.id)?.some(c => !c.mute && c.t < b - 0.01 && c.t + c.len > a + 0.01)); };
-  const last = () => rec.last && app.index.clips.has(rec.last) && !busy() && app.arranger?.inEvery(rec.last);
+  const beside = () => { const p = app.project, r = app.state.mode === 'song' && app.player.region, a = r ? r[0] : app.player.rest, b = r ? r[1] : a + 4 * p.bar, sung = t => ['vocal', 'backing', 'lead'].includes(t.role); return p.tracks.filter(t => t.kind === 'audio' && !t.mute && app.index.lanes.get(t.id)?.some(c => !c.mute && c.t < b - 0.01 && c.t + c.len > a + 0.01)).sort((x, y) => sung(y) - sung(x)); };
+  const last = () => rec.last && app.index.clips.has(rec.last) && !busy() && app.arranger?.inEvery(...(M.takesOf(app.project, rec.last)?.ids || [rec.last]));
   const rows = () => app.project.tracks.filter(t => t.kind === 'audio').map(t => [t.id, `${t.name}, in place of what is there`]);
   const timing = () => { const d = rec.delay, ms = Math.round(d.s * 1000); return { guess: `Sound needs about ${ms} ms to the loudspeaker and back. That is only what the browser says: test it once.`, clicks: `Sound needs ${ms} ms to the loudspeaker and back. Measured, and taken out.`, claps: `You and the sound need ${ms} ms. Measured with claps, and taken out.`, song: `Sound needs ${ms} ms to the loudspeaker and back. Heard in your last recording, and taken out.`, hand: `${ms} ms are taken out, as you set it.` }[d.how]; };
   const test = () => dialog('Test the timing', el('div', {}, el('p', { textContent: 'Eight clicks play in five seconds, and the page listens how late they come back. Afterwards everything you record lands on its beat.' }), el('p', { textContent: 'With loudspeakers: just be quiet. With headphones: hold them to the microphone, or clap along with the clicks.' })), [{ label: 'Start', main: true, run: async () => {

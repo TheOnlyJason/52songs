@@ -7,21 +7,21 @@ export function beside(notes, secs, pcs) {
 }
 /** `now` plays unless another whole take is clearly closer. {k, sure: whether the pitch decided or agreed} */
 export function choose(list, last, odd = []) {
-  let now = last; while (now > 0 && odd.includes(now)) now--; if (odd.includes(now)) now = last;
-  const l = list.map((c, k) => ({ c, k })).filter(o => o.c !== null && o.c !== undefined && o.k <= last && (o.k === now || !odd.includes(o.k))); if (l.length < 2 || list[now] === null || list[now] === undefined) return { k: now, sure: odd.length > 0 };
-  const best = l.reduce((a, b) => b.c < a.c ? b : a); if (best.c > SUNG) return { k: now, sure: odd.length > 0 }; if (list[now] - best.c < CLEAR) return { k: now, sure: odd.length > 0 || l.some(o => o.c - list[now] >= CLEAR) }; return { k: best.k, sure: true };
+  const known = k => list[k] !== null && list[k] !== undefined, l = list.map((c, k) => ({ c, k })).filter(o => known(o.k) && o.k <= last && !odd.includes(o.k)), now = odd.includes(last) && l.length ? l.at(-1).k : last;
+  if (!known(now) || odd.includes(now)) return { k: now, sure: false }; const best = l.reduce((a, b) => b.c < a.c ? b : a); if (best.c > SUNG) return { k: now, sure: odd.length > 0 };
+  return list[now] - best.c >= CLEAR ? { k: best.k, sure: true } : { k: now, sure: odd.length > 0 || l.some(o => o.c - list[now] >= CLEAR) };
 }
 
 /** the takes that are clearly less in tune than the best one */
-export function behind(list) { const l = list.filter(c => c !== null), top = Math.min(...l); return list.map((c, k) => k).filter(k => l.length > 1 && top <= SUNG && list[k] !== null && list[k] - top >= CLEAR); }
+export function behind(list, odd = []) { const l = list.map((c, k) => ({ c, k })).filter(o => o.c !== null && !odd.includes(o.k)), top = Math.min(...l.map(o => o.c)); return l.length > 1 && top <= SUNG ? l.filter(o => o.c - top >= CLEAR).map(o => o.k) : []; }
 
-const STEP = 0.1, SAME = 0.7, ALIKE = 0.6, APART = 0.55;   // seconds; semitones; share of the time two takes have in common to be one tune; of the best share, below which a take is another
+const STEP = 0.1, SAME = 0.7, ALIKE = 0.6, APART = 0.55, TOGETHER = 10;   // seconds; semitones; share of the time both sing in which two takes of one tune agree; of the best share, below which a take is another; steps both must sing, else a take that begins late would count as another tune
 /** The takes that sing something else than the rest: a wrong note that belongs to the key is in tune by itself, only the other takes tell. notes: per take [{a, b, n}] in seconds, or null. Needs three; two could each be the right one */
 export function strays(notes, secs) {
   const n = Math.ceil(secs / STEP), lines = notes.map(l => { if (!l?.length) return null; const o = new Array(n).fill(null); for (const x of l) for (let i = Math.max(Math.round(x.a / STEP), 0); i < Math.min(Math.round(x.b / STEP), n); i++) o[i] = x.n; return o; }), sung = lines.map((l, k) => k).filter(k => lines[k]); if (sung.length < 3) return [];
   const near = (x, l, i) => [i, i - 1, i + 1].some(j => { const y = l[j]; if (y === null || y === undefined) return false; const d = Math.abs(x - y) % 12; return Math.min(d, 12 - d) < SAME; });
-  const share = (p, q) => { let all = 0, same = 0; for (let i = 0; i < n; i++) { if (p[i] === null && q[i] === null) continue; all++; if (p[i] !== null ? near(p[i], q, i) : near(q[i], p, i)) same++; } return all ? same / all : 0; };
-  const best = new Map(sung.map(k => [k, Math.max(...sung.filter(j => j !== k).map(j => share(lines[k], lines[j])))])), top = Math.max(...best.values()); return top < ALIKE ? [] : sung.filter(k => best.get(k) < APART * top);
+  const share = (p, q) => { const both = p.map((v, i) => i).filter(i => p[i] !== null && q[i] !== null), least = Math.min(...[p, q].map(l => l.filter(v => v !== null).length)); return both.length < Math.max(TOGETHER, least / 3) ? null : both.filter(i => near(p[i], q, i)).length / both.length; };
+  const best = new Map(); for (const k of sung) { const l = sung.filter(j => j !== k).map(j => share(lines[k], lines[j])).filter(v => v !== null); if (l.length) best.set(k, Math.max(...l)); } const top = Math.max(0, ...best.values()); return top < ALIKE ? [] : [...best.keys()].filter(k => best.get(k) < APART * top);
 }
 
 const listen = (x, rate) => new Promise(ok => { const w = new Worker(new URL('../tune/voice-worker.js', import.meta.url), { type: 'module' }), end = v => { w.terminate(); ok(v); }; w.onmessage = ({ data: d }) => { if (d.done) end(d.done.notes); else if (d.wrong) end(null); }; w.onerror = () => end(null); listen.open.add(end); w.postMessage({ id: 1, job: 'load', channels: [x], rate }, [x.buffer]); });
