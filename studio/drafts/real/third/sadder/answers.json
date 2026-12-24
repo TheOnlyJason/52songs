@@ -1,0 +1,57 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "9-16"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A sadder verse: minor chords and a falling tune",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "9: 1 E5 1.5, 2.5 D5 .5, 3 C5 1, 4 A4 1\n10: 1 B4 .5, 1.5 C5 .5, 2 A4 2.5\n11: 1 C5 1.5, 2.5 A4 .5, 3 G4 1, 4 F4 1\n12: 1 G4 .5, 1.5 A4 .5, 2 F4 2.5\n13: 1 D5 1.5, 2.5 C5 .5, 3 A4 1, 4 F4 1\n14: 1 G4 .5, 1.5 A4 .5, 2 F4 2.5\n15: 1 B4 1.5, 2.5 A4 .5, 3 G4 1, 4 E4 1\n16: 1 G4 1, 2 E4 2.5"
+      },
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "9-10: 1 A1 4\n11-12: 1 F1 4\n13-14: 1 D2 4\n15-16: 1 E1 4"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "9-10: 1 A3 1, 2 E4 1 70%, 3 C4 1 70%, 4 E4 1 70%\n11-12: 1 F3 1, 2 C4 1 70%, 3 A3 1 70%, 4 C4 1 70%\n13-14: 1 D3 1, 2 A3 1 70%, 3 F4 1 70%, 4 A3 1 70%\n15-16: 1 E3 1, 2 B3 1 70%, 3 G4 1 70%, 4 B3 1 70%"
+      },
+      {
+       "op": "write",
+       "track": "Accordion",
+       "notes": "13-14: 1 D4+F4+A4 4 70%\n15-16: 1 E4+G4+B4 4 70%"
+      },
+      {
+       "op": "write",
+       "track": "Banjo",
+       "notes": "9-16: -"
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "9-12: Stomp x--- ---- ---- ----\n13-16: Stomp x--- ---- o--- ----"
+      }
+     ],
+     "answer": "Your song has one verse, so I made that one (bars 9-16) sadder. It now moves through minor chords, the flute has a new tune with long falling lines, the guitar picks half as fast, the banjo, clap and shaker are gone and only a soft stomp is left, so Chorus 2 feels brighter when it arrives.\nNext: Even sadder | Keep the old tune over the new chords | Bring back a little shaker"
+    }
+   }
+  ]
+ }
+]

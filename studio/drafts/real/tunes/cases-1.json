@@ -1,0 +1,53 @@
+{
+ "rnb": {
+  "song": "built:rnb",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "disco": {
+  "song": "built:disco",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "poppunk": {
+  "song": "built:poppunk",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "ballad": {
+  "song": "built:ballad",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "year13": {
+  "song": "year:13",
+  "build": true,
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "year40": {
+  "song": "year:40",
+  "build": true,
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "hum": {
+  "song": "style:pop",
+  "before": "const { addPart, lay } = await import('/ghost/compose.js'), { LOOKS, dress, tuneOf } = await import('/feed/dress.js'); let base = M.emptySong({ week: 'ohummed01', title: 'Hummed', bpm: 92, key: 'G major', bar: 4, bars: 4 }); const r = addPart(base, 'melody', { from: 0, to: 16, way: 0 }); base = M.removeClips(r.project, M.index(r.project).lanes.get(r.track).map(c => c.id)); base = M.prepare(lay(base, r.track, [{\"t\":0,\"n\":67,\"l\":1,\"v\":1},{\"t\":1,\"n\":71,\"l\":0.5,\"v\":1},{\"t\":1.5,\"n\":74,\"l\":0.5,\"v\":1},{\"t\":2,\"n\":71,\"l\":1.5,\"v\":1},{\"t\":3.5,\"n\":72,\"l\":0.5,\"v\":1},{\"t\":4,\"n\":69,\"l\":1,\"v\":1},{\"t\":5,\"n\":67,\"l\":0.5,\"v\":1},{\"t\":5.5,\"n\":66,\"l\":0.5,\"v\":1},{\"t\":6,\"n\":67,\"l\":2,\"v\":1},{\"t\":8,\"n\":67,\"l\":1,\"v\":1},{\"t\":9,\"n\":71,\"l\":0.5,\"v\":1},{\"t\":9.5,\"n\":74,\"l\":0.5,\"v\":1},{\"t\":10,\"n\":76,\"l\":1.5,\"v\":1},{\"t\":11.5,\"n\":74,\"l\":0.5,\"v\":1},{\"t\":12,\"n\":71,\"l\":1,\"v\":1},{\"t\":13,\"n\":69,\"l\":1,\"v\":1},{\"t\":14,\"n\":67,\"l\":1.9,\"v\":1}], 0, 16, 'My tune')[0]); await studio.songs.start(M.prepare(dress(base, LOOKS.find(l => l.id === 'lofi'), 0, tuneOf(base)))); await new Promise(ok => setTimeout(ok, 1500));",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ },
+ "week12": {
+  "song": "12",
+  "press": [
+   "studio.tunes.open(); await new Promise(r => setTimeout(r, 2500)); document.querySelector('.ghost-tunes-ask').click();"
+  ]
+ }
+}

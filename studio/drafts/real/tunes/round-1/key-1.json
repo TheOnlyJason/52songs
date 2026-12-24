@@ -1,0 +1,1090 @@
+{
+ "1": {
+  "1": {
+   "name": "poppunk",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "B": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Flick"
+    },
+    "C": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "D": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "E": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "F": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    }
+   }
+  },
+  "2": {
+   "name": "hum",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lean and let go"
+    },
+    "D": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    }
+   }
+  },
+  "3": {
+   "name": "week12",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "answer",
+     "title": "Call and answer"
+    },
+    "B": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "C": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "D": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "E": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lamp Left On"
+    },
+    "F": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    }
+   }
+  },
+  "4": {
+   "name": "ballad",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "B": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "E": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "F": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Slow fall toward home"
+    }
+   }
+  },
+  "5": {
+   "name": "year40",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "B": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "E": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "F": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Leave The Light"
+    }
+   }
+  },
+  "6": {
+   "name": "disco",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    },
+    "D": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Climbing Back Home"
+    },
+    "E": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "F": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    }
+   }
+  },
+  "7": {
+   "name": "rnb",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    },
+    "D": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Little turn toward home"
+    },
+    "E": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "F": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    }
+   }
+  },
+  "8": {
+   "name": "year13",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Lift"
+    },
+    "D": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "E": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "F": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    }
+   }
+  }
+ },
+ "2": {
+  "1": {
+   "name": "hum",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    },
+    "B": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lean and let go"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    }
+   }
+  },
+  "2": {
+   "name": "year13",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "B": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "C": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "D": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "E": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "F": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Lift"
+    }
+   }
+  },
+  "3": {
+   "name": "week12",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "D": {
+     "by": "page",
+     "id": "answer",
+     "title": "Call and answer"
+    },
+    "E": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lamp Left On"
+    },
+    "F": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    }
+   }
+  },
+  "4": {
+   "name": "poppunk",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "D": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Flick"
+    },
+    "E": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "F": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    }
+   }
+  },
+  "5": {
+   "name": "rnb",
+   "tunes": {
+    "A": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Little turn toward home"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "D": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "E": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "F": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    }
+   }
+  },
+  "6": {
+   "name": "ballad",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Slow fall toward home"
+    },
+    "D": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "E": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "F": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    }
+   }
+  },
+  "7": {
+   "name": "year40",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "B": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "C": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "D": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Leave The Light"
+    },
+    "E": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "F": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    }
+   }
+  },
+  "8": {
+   "name": "disco",
+   "tunes": {
+    "A": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Climbing Back Home"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "D": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    },
+    "E": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "F": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    }
+   }
+  }
+ },
+ "3": {
+  "1": {
+   "name": "rnb",
+   "tunes": {
+    "A": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Little turn toward home"
+    },
+    "B": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "E": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "F": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    }
+   }
+  },
+  "2": {
+   "name": "ballad",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "B": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "C": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "D": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "E": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "F": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Slow fall toward home"
+    }
+   }
+  },
+  "3": {
+   "name": "poppunk",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "E": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Flick"
+    },
+    "F": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    }
+   }
+  },
+  "4": {
+   "name": "week12",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lamp Left On"
+    },
+    "D": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "E": {
+     "by": "page",
+     "id": "answer",
+     "title": "Call and answer"
+    },
+    "F": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    }
+   }
+  },
+  "5": {
+   "name": "year13",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "C": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "D": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "E": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "F": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Lift"
+    }
+   }
+  },
+  "6": {
+   "name": "disco",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "B": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "C": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "D": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    },
+    "E": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Climbing Back Home"
+    },
+    "F": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    }
+   }
+  },
+  "7": {
+   "name": "hum",
+   "tunes": {
+    "A": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lean and let go"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    }
+   }
+  },
+  "8": {
+   "name": "year40",
+   "tunes": {
+    "A": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Leave The Light"
+    },
+    "B": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "C": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "D": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "E": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "F": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    }
+   }
+  }
+ },
+ "4": {
+  "1": {
+   "name": "hum",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lean and let go"
+    },
+    "D": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    }
+   }
+  },
+  "2": {
+   "name": "rnb",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "B": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "C": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Little turn toward home"
+    },
+    "D": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "E": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "F": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    }
+   }
+  },
+  "3": {
+   "name": "week12",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "page",
+     "id": "answer",
+     "title": "Call and answer"
+    },
+    "C": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Lamp Left On"
+    },
+    "D": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "E": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "F": {
+     "by": "page",
+     "id": "tumble",
+     "title": "Quick words, long note"
+    }
+   }
+  },
+  "4": {
+   "name": "year40",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "E": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Leave The Light"
+    },
+    "F": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    }
+   }
+  },
+  "5": {
+   "name": "disco",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "page",
+     "id": "lift",
+     "title": "One high note"
+    },
+    "D": {
+     "by": "page",
+     "id": "back",
+     "title": "Back to the start"
+    },
+    "E": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "F": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Climbing Back Home"
+    }
+   }
+  },
+  "6": {
+   "name": "year13",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "B": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Lift"
+    },
+    "C": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "D": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "E": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "F": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    }
+   }
+  },
+  "7": {
+   "name": "ballad",
+   "tunes": {
+    "A": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "B": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "C": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    },
+    "D": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "E": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Slow fall toward home"
+    },
+    "F": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    }
+   }
+  },
+  "8": {
+   "name": "poppunk",
+   "tunes": {
+    "A": {
+     "by": "claude",
+     "id": "claude",
+     "title": "Hold Then Flick"
+    },
+    "B": {
+     "by": "page",
+     "id": "off",
+     "title": "Off the beat"
+    },
+    "C": {
+     "by": "page",
+     "id": "leap",
+     "title": "The big leap"
+    },
+    "D": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up 2"
+    },
+    "E": {
+     "by": "page",
+     "id": "chant",
+     "title": "One note, one twist"
+    },
+    "F": {
+     "by": "page",
+     "id": "reply",
+     "title": "The answer goes up"
+    }
+   }
+  }
+ }
+}

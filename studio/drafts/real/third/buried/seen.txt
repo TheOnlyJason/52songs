@@ -1,0 +1,7 @@
+I can't really hear the melody in the hook, can you see why?
+
+Yes, it is mostly the volume settings: the Melody is turned far down, so in Chorus 1 it is much quieter than the other instruments where it should stand clearly above them. The electric piano and clean guitar are also turned up, and the piano is now the loudest instrument there, playing in much the same range as the tune. These are settings for the whole song, so the other choruses are affected too; putting the Melody back up and those two back down is the fix, and I have changed nothing yet.
+
+Fix the volumes so the tune is in front
+Only turn the melody up
+Why is the piano in the way?

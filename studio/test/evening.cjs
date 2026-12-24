@@ -1,6 +1,6 @@
 // node studio/test/evening.cjs [phone] [webkit | firefox] [nosing]   one evening, from the first visit to something that can be posted; nosing = by somebody who does not sing; SHOTS=folder keeps a picture of every step and the files that were saved
 const path = require('path'), fs = require('fs');
-const kind = process.argv.find(a => a === 'webkit' || a === 'firefox'), { open } = require(kind ? './driver.cjs' : './page.cjs'), phone = process.argv.includes('phone'), silent = process.argv.includes('nosing'), SIZE = phone ? { width: 390, height: 780, touch: !kind } : { width: 1366, height: 768 }, shots = process.env.SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
+const kind = process.argv.find(a => a === 'webkit' || a === 'firefox'), { open } = require(kind ? './driver.cjs' : './page.cjs'), phone = process.argv.includes('phone'), silent = process.argv.includes('nosing'), SIZE = phone ? { width: 390, height: 780, touch: !kind } : process.env.SIZE ? { width: +process.env.SIZE.split('x')[0], height: +process.env.SIZE.split('x')[1] }: { width: 1366, height: 768 }, shots = process.env.SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
 const TUNE = [60, 64, 67, 69, 67, 64, 62, 60, 60, 64, 67, 72, 71, 67, 64, 62], BESIDE = [20, -25, 30, -20];
 const SAY = ['you left the light on in the hall last night and I came home late', 'I know that sound the way you hum a tune and do not know', 'so sing it back to me now one more time before we go', 'the light is on the door is wide and I am here to stay'];
 
