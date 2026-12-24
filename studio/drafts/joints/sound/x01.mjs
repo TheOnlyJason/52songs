@@ -1,0 +1,7 @@
+// an own loop with a finished mix; a style of "My tune in 16 styles" is kept: what is left of the whole mix, and what does Mix Doctor believe?
+const R = '/tmp/claude-0/s/704629355729/scratchpad/online/studio/src/';
+const M = await import(R + 'model.js'), { build } = await import(R + 'rack/styles.js'), D = await import(R + 'feed/dress.js'), { remains, finished, markOf } = await import(R + 'doctor/mark.js');
+let p = M.prepare(build({ style: 'pop', bpm: 100, key: 'G major', week: 'oabc1234' }));
+p = { ...p, mix: { vol: 0.9, strip: { high: [8000, 2] }, rack: [{ i: 0, fx: 'studio_end', a: { push: 6, top: -1.5 } }], room: { size: 0.8 } }, swing: 0.4, brain: { notes: [{ i: 1, text: 'keep it dark', by: 'me', kind: 'wish' }], finish: { made: { strip: { high: [8000, 2] }, rack: [], vol: 0.9 }, before: {}, was: {}, now: {} } } };
+const tune = D.tuneOf(p), base = D.bare(p, tune), v = D.dress(base, D.LOOKS.find(l => l.id === 'trap'), 0, tune), q = D.keptIn(p, v);
+console.log('is a loop of its own:', D.isLoop(p, tune)); console.log('whole mix before:', JSON.stringify(p.mix)); console.log('whole mix after :', JSON.stringify(q.mix)); console.log('swing before, after:', p.swing, q.swing); console.log('mark of the finish stays:', Boolean(q.brain?.finish), 'remains():', Boolean(remains(q))); console.log('checked:', (() => { try { M.checked(JSON.parse(JSON.stringify(M.pack(q)))); return 'ok'; } catch (e) { return e.message; } })());

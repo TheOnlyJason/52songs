@@ -2,7 +2,7 @@ import * as M from '../model.js';
 import { el } from '../record/dom.js';
 import { icon } from '../ui.js';
 import { settings } from '../record/mic.js';
-import { Echo } from './echo.js';
+import { Echo, louder } from './echo.js';
 import { awake, firstSound, joined, lineAt, partOf, rowFor } from './lines.js';
 
 const DARK = 'Your screen may go dark while you sing. Set it to stay on longer.', GUIDE = { full: ['Guide tune: on', 1], soft: ['Guide tune: soft', 0.35], off: ['Guide tune: off', 0] }, TAIL = 1, AHEAD = 4.2, NOW = 0.28, LEVEL = 1.2, bars = (p, a, b) => { const x = Math.floor(a / p.bar + 1e-6) + 1, y = Math.max(Math.ceil(b / p.bar - 1e-6), x); return x === y ? `bar ${x}` : `bars ${x} to ${y}`; };
@@ -47,7 +47,7 @@ export class Singing {
     const { app, rec, echo } = this, { player: pl } = app, beats = rec.time / rec.spb; if (this.why === null && beats >= this.to - this.began + this.tail - 0.2) this.why = 'end'; if (!/stop|end/.test(this.why || '') || this.began !== this.from || !echo?.len || beats < 0.5) return;
     const p = app.project, { bar } = p, late = rec.delay.s, zero = rec.t0 + late, sound = echo.cut(zero, zero + beats * rec.spb), { spb, track } = rec; if (!sound.k) return; this.first = Math.floor((this.from + firstSound({ ch: [sound.x], rate: echo.rate, pre: 0 }) / spb) / bar + 1e-6) * bar; const skip = (this.first - this.from) * spb, last = Math.min(this.from + beats, this.to), g = this.levels.get(this.week) ?? LEVEL;
     const own = app.index.tracks.get(track)?.kind === 'audio', alone = q => this.quiet(own ? rec.hushed(q, track, this.from, last) : q, this.text.track, this.from, last); this.placing = this.busy = true; this.be('review'); pl.update(alone(p));
-    this.ahead = pl.play(this.first).then(run => { if (!run || !this.box) return false; const rest = echo.cut(zero + skip, zero + beats * spb); return echo.play(pl, { ...rest, k: sound.k }, run.t0, g); }).catch(() => false);
+    this.ahead = pl.play(this.first).then(run => { if (!run || !this.box) return false; const rest = echo.cut(zero + skip, zero + beats * spb); return echo.play(pl, { ...rest, k: sound.k }, run.t0, g * louder(p, track, this.first)); }).catch(() => false);
   }
   /** the engine has the recording and has planned from when on it plays it: from there on it is heard from the engine */
   async handOver() {
@@ -55,7 +55,7 @@ export class Singing {
   }
   /** the recorder's sound, before it goes into the song: joined with what was there, on its place, about as loud as the last one had to be */
   async done(d, part) {
-    const { app, rec } = this, { spb } = rec, { bar } = app.project, beats = d.sound.secs / spb, end = this.began + beats; if (this.why === null && beats >= this.to - this.began + this.tail - 0.2) this.why = 'end'; if (!this.box) this.why ||= 'stop'; const cut = this.why === null;
+    const { app, rec } = this, by = (rec.moved(this.from) ?? this.from) - this.from; if (by) { this.from += by; this.to += by; this.began += by; if (part !== null) part += by; this.i = app.project.sections.findIndex(s => Math.abs(s.t - this.from) < 1e-3); rec.was = app.project; } const { spb } = rec, { bar } = app.project, beats = d.sound.secs / spb, end = this.began + beats; if (this.why === null && beats >= this.to - this.began + this.tail - 0.2) this.why = 'end'; if (!this.box) this.why ||= 'stop'; const cut = this.why === null;
     if (part !== null && this.take.sound.rate === d.sound.rate) d = { ...d, sound: joined(this.take.sound, d.sound, (part - this.from) * spb, bar * spb) }; else if (part !== null) return void (this.got = Boolean(await rec.place(d)));
     this.take = d; rec.from = this.from; const old = part !== null ? this.made : this.redo; if (old && app.index.clips.has(old)) app.edit('sing it again', p => M.removeClips(p, [old])); const made = await rec.place(d); if (!made) return; this.made = made; this.got = true; this.first = Math.floor((this.from + firstSound(d.sound) / spb) / bar + 1e-6) * bar;
     const g = this.levels.get(this.week) ?? LEVEL, { track } = this.text, last = Math.min(end, this.to); app.model.swap({ ...app.model.line, project: this.quiet(M.setClips(app.project, [made], c => ({ ...c, g })), track, this.from, last) }); if (this.ahead) this.handOver();

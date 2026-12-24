@@ -33,7 +33,10 @@ export function keyFor(p, notes, key) {
   if (!keyIsOpen(p)) return { key }; const name = keyOfTune(notes.map(o => ({ a: o.at, b: o.at + o.len, n: o.p ?? o.n }))); if (!name) return { key: null }; const own = parseKey(name); return { key: own, said: [...own.pcs].every(x => key.pcs.has(x)) ? undefined : name };
 }
 
+const WISH = '52songs-studio/hum-it';
 export class Hum {
+  /** claude.ai loads the page anew when it has asked for the microphone: this is what was wanted then */
+  static wished() { try { const w = JSON.parse(sessionStorage.getItem(WISH)); sessionStorage.removeItem(WISH); return w; } catch { return null; } }
   constructor(app, hands, rec, mic) { Object.assign(this, { app, hands, rec, mic, on: false, phones: false, ...settings.get().hum }); }
   set(patch) { Object.assign(this, patch); settings.set({ hum: { phones: this.phones } }); this.hands.tell(); }
   middle(t) { const l = this.app.project.patterns.filter(q => q.track === t.id).flatMap(q => q.notes.map(n => n.n + (t.tr || 0))).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : /bass|sub/.test(t.role) ? 40 : 66; }
@@ -42,7 +45,7 @@ export class Hum {
   async go() {
     const { app, hands, rec, mic } = this; if (this.on) return this.live ? rec.stop() : this.hearing ? undefined : this.cancel(); if (hands.phase !== 'idle' || !hands.inst) return; if (rec.phase !== 'idle') return app.say('The microphone is in use: stop that first'); if (app.readOnly) return app.edit();
     const turn = this.turn = (this.turn || 0) + 1, over = () => this.turn !== turn; this.on = true; hands.goal = hands.before = null; hands.tell(); try {
-      if (mic.state !== 'on') { const open = await mic.open({ device: rec.opts.device, echo: rec.opts.echo }); if (over()) return; if (!open) return mic.words && app.say(mic.words, null, 9000); } const { player } = app; if (player.playing) player.pause(); const inst = hands.inst, goal = hands.ground('hum'); if (!goal) return;
+      if (mic.state !== 'on') { try { sessionStorage.setItem(WISH, JSON.stringify({ week: app.state.week, track: hands.inst.id })); } catch { /* the page forgets it, then */ } const open = await mic.open({ device: rec.opts.device, echo: rec.opts.echo }); Hum.wished(); if (over()) return; if (!open) return mic.words && app.say(mic.words, null, 9000); } const { player } = app; if (player.playing) player.pause(); const inst = hands.inst, goal = hands.ground('hum'); if (!goal) return;
       const beats = goal.part[1] - goal.part[0], ended = new Promise(done => { this.over = done; }); await rec.start({ hum: { beats, count: hands.opts.count, click: this.phones && hands.opts.click, alone: !this.phones, none: () => { if (!over()) this.over(); }, done: async d => { if (!over()) await this.done(d, goal, inst, over); } } });
       if (over()) return rec.cancel(); if (rec.phase !== 'idle') await ended;
     } finally { if (!over()) this.end(); }
