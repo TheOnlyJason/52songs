@@ -12,7 +12,7 @@ export const SEEDS = {
       { name: 'Melody', voice: 'bell', role: 'lead', tune: true },
       { name: 'Keys', voice: 'real-grand-dark', role: 'keys', hook: ['1\':.5 3\':.5 2\':.5 3\':.5 1\':.5 3\':.5 2\':.5 3\':.5', '1\':.5 3\':.5 2\':.5 3\':1 2\':.5 3\':.5 2\':.5'], verse: eight(['c\':4'], ['c\':1.5 c\':2.5']), low: 55, high: 70, voices: 3 },
       { name: 'Dark choir', voice: 'padChoir', role: 'pad', hook: ['c:4'], verse: eight(REST, ['c\':4']), low: 53, high: 67, voices: 3 },
-      { name: 'Answer', voice: 'real-clarinet', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-clarinet', role: 'backing', answer: true },
       { name: 'Glass run', voice: 'real-celesta', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 1\':.25 2\':.25 3:.25 4:.25', '-:4', '-:4', '-:4', '-:2 4\':.25 3\':.25 2\':.25 1\':.25 2\':.25 3:.25 4:.5'], low: 72, high: 86, voices: 3 }],
     turns: [
       { chords: 'Fm | Db | Ab | Eb | Fm | Db | Ab | C', verse: 'Fm | Fm | Bbm | Bbm | Db | Db | C7 | C7',
@@ -42,7 +42,7 @@ export const SEEDS = {
       { name: 'Piano', voice: 'real-grand', role: 'chords', hook: ['c!:1.5 c:1.5 c:1', 'c!:1.5 c:1 c:.5 c:1'], verse: eight(REST, ['c\':4']), low: 55, high: 72, voices: 3 },
       { name: 'Guitar', voice: 'real-clean-guitar', role: 'keys', hook: eight(REST, ['-:.5 2\':.5 3:.5 2\':.5 -:.5 3\':.5 2:1', '1\':.5 2\':.5 3:1 -:.5 3\':.5 2\':1']), verse: eight(['1\':2 3\':2'], ['1\':1 3\':1 2\':2']), low: 57, high: 72, voices: 3 },
       { name: 'Soft pad', voice: 'padWarm', role: 'pad', hook: ['c:4'], verse: eight(REST, ['c\':4']), low: 53, high: 67, voices: 3 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-celesta', role: 'keys', ornament: ['-:4', '-:3 1\':.5 3\':.5', '-:4', '-:3 2\':.5 4\':.5', '-:4', '-:4', '-:4', '-:2 1\':.5 2\':.5 3:.5 4:.5'], low: 72, high: 86, voices: 3 }],
     turns: [
       { chords: 'Bb | C | Dm | Am | Bb | C | F | C', verse: 'Dm | Dm | Bb | Bb | F | F | C7 | C7',
@@ -72,7 +72,7 @@ export const SEEDS = {
       { name: 'Melody', voice: 'real-vibraphone', role: 'lead', tune: true },
       { name: 'Electric piano', voice: 'real-tine', role: 'chords', strum: 0.03, hook: ['c:1.75 c\':1.25 -:1', 'c:2.5 c\':1.5'], verse: ['c:4', 'c:2.5 c\':1.5'], low: 53, high: 71, voices: 4 },
       { name: 'Nylon guitar', voice: 'real-nylon', role: 'keys', hook: ['-:1 3\':.5 2\':.5 -:1 4\':.5 3\':.5', '-:1.5 2\':.5 3\':1 -:1'], verse: eight(REST, ['1\':.5 2\':.5 3\':.5 4\':1.5 -:1']), low: 55, high: 74, voices: 4 },
-      { name: 'Answer', voice: 'real-clarinet', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-clarinet', role: 'backing', answer: true },
       { name: 'Kalimba', voice: 'real-kalimba', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 4\':.5 3\':.5', '-:4', '-:4', '-:4', '-:2 1\':.5 2\':.5 3:.5 4\':.5'], low: 70, high: 86, voices: 3 }],
     turns: [
       { chords: 'Fm9 | Bb13 | Ebmaj7 | Cm7 | Fm9 | Bb7 | Ebmaj7 | Eb6', verse: 'Abmaj7 | Abmaj7 | Gm7 | Cm7 | Abmaj7 | Abmaj7 | Bb7sus4 | Bb7',
@@ -103,7 +103,7 @@ export const SEEDS = {
       { name: 'Electric piano', voice: 'real-tine', role: 'chords', strum: 0.04, hook: ['c:2.5 c\':1.5', 'c:1.5 c\':2.5'], verse: ['c:4'], low: 53, high: 71, voices: 4 },
       { name: 'Clean guitar', voice: 'real-clean-guitar', role: 'keys', hook: ['-:.5 1\':.25 2\':.25 4\':1 -:.5 3\':.25 2\':.25 1\':1', '-:1.5 4\':.25 3\':.25 2\':1 -:1'], verse: eight(REST, ['-:3 3\':.25 2\':.75', '-:4']), low: 58, high: 75, voices: 4 },
       { name: 'Soft voices', voice: 'padChoir', role: 'pad', hook: ['c:4'], verse: eight(REST, ['c\':4']), low: 53, high: 68, voices: 3 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Harp', voice: 'real-harp', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 1\':.25 2\':.25 3\':.25 4\':.25', '-:4', '-:4', '-:4', '-:2 1\':.25 2\':.25 3\':.25 4\':.25 5\':.25 6:.75'], low: 68, high: 82, voices: 3 }],
     turns: [
       { chords: 'Dbmaj9 | C7#5 | Fm9 | Eb9 | Dbmaj9 | C7#5 | Fm9 | Bb9', verse: 'Fm9 | Fm9 | Bbm9 | Bbm9 | Dbmaj7 | Dbmaj7 | C7sus4 | C7',
@@ -134,7 +134,7 @@ export const SEEDS = {
       { name: 'Piano', voice: 'real-grand', role: 'chords', hook: ['c!:.5 -:.25 c:.5 -:.25 c:.25 -:.75 c:.5 -:.25 c\':.25 -:.5', 'c!:.5 -:.25 c:.5 -:.25 c:.25 -:.25 c:.5 -:.5 c:.5 c\':.5'], verse: eight(['c\':1.5 -:2.5'], REST), low: 55, high: 73, voices: 4 },
       { name: 'Organ', voice: 'organStab', role: 'keys', hook: eight(REST, ['-:.5 c\':.25 -:.75 c\':.25 -:.75 c\':.25 -:.75 c\':.25 -:.25']), verse: eight(['c\':.5 -:3.5'], ['-:.5 c\':.25 -:1.75 c\':.25 -:1.25']), low: 58, high: 74, voices: 3 },
       { name: 'Pad', voice: 'padWarm', role: 'pad', hook: ['c:4'], verse: eight(REST, ['c\':4']), low: 53, high: 67, voices: 3 },
-      { name: 'Answer', voice: 'real-strings-fast', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-strings-fast', role: 'backing', answer: true },
       { name: 'Bell', voice: 'real-vibraphone', role: 'keys', ornament: ['-:4', '-:3.5 3\':.5', '-:4', '-:2.5 1\':.5 2\':.5 3:.5', '-:4', '-:3.5 3\':.5', '-:4', '-:2 1\':.25 2\':.25 3\':.25 1\':.25 2\':.25 3\':.25 4:.5'], low: 71, high: 86, voices: 3 }],
     turns: [
       { chords: 'Dm7 | Em7 | Am7 | Am7 | Dm7 | Em7 | Fmaj7 | E7', verse: 'Am7 | Am7 | Dm7 | Dm7 | Fmaj7 | Fmaj7 | E7 | E7',

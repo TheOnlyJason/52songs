@@ -10,7 +10,7 @@ export const LAST = {
       { name: 'Piano', voice: 'real-grand', role: 'chords', hook: ['1:.5 2\':.5 3:.5 2\':.5 4\':.5 2\':.5 3:.5 2\':.5', '1:.5 2\':.5 3:.5 2\':.5 4\':.5 3\':.5 2\':1'], verse: eight(['c:2 3\':2', 'c:4'], ['1:1 2\':.5 3\':.5 4\':1 2\':1']), low: 52, high: 71, voices: 3 },
       { name: 'Harp', voice: 'real-harp', role: 'keys', hook: eight(['-:4'], ['-:2 1\':.5 2\':.5 3\':1', '-:4']), verse: eight(REST, ['-:4', '-:2.5 1\':.5 2\':1']), low: 67, high: 84, voices: 3 },
       { name: 'Strings', voice: 'real-strings-slow', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 55, high: 74, voices: 3 },
-      { name: 'Answer', voice: 'real-cello', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-cello', role: 'backing', answer: true },
       { name: 'Celesta', voice: 'real-celesta', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 3\':.5 2\':.5', '-:4', '-:4', '-:4', '-:2 1\':.5 2\':.5 3\':1'], low: 74, high: 90, voices: 3 }],
     turns: [
       { chords: 'Cmaj7 | D | Bm7 | Em7 | Cmaj7 | D | G | G', verse: 'G | G | Em7 | Em7 | Am7 | Am7 | Dsus4 | D',
@@ -41,7 +41,7 @@ export const LAST = {
       { name: 'Wide chords', voice: 'padWide', role: 'chords', hook: ['c:4'], verse: ['c\':4'], low: 54, high: 72, voices: 3 },
       { name: 'Arpeggio', voice: 'arp', role: 'keys', hook: ['1:.5 2\':.5 3:.5 2\':.5 1:.5 2\':.5 3:.5 2\':.5', '-:2 1:.25 2\':.25 3:.25 4\':.25 3:.25 4\':.25 3:.25 2\':.25'], verse: eight(REST, ['1:.5 3\':.5 2:.5 4\':.5 1:.5 3\':.5 2:.5 4\':.5']), low: 52, high: 69, voices: 3 },
       { name: 'Choir', voice: 'padChoir', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 55, high: 72, voices: 2 },
-      { name: 'Answer', voice: 'leadSquare', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'leadSquare', role: 'backing', answer: true },
       { name: 'Bells', voice: 'real-celesta', role: 'keys', ornament: ['3\':1 -:3', '-:4', '2\':1 -:3', '-:3 3\':.5 2\':.5', '3\':1 -:3', '-:4', '2\':1 -:3', '-:2 1\':.5 2\':.5 3\':.5 4\':.5'], low: 74, high: 90, voices: 3 }],
     turns: [
       { chords: 'Em | Em | Cmaj7 | Cmaj7 | Am | Am | B7sus4 | B7', verse: 'Am | Am | Em | Em | C | C | D | D',
@@ -72,7 +72,7 @@ export const LAST = {
       { name: 'Guitar', voice: 'real-steel', role: 'chords', strum: 0.02, hook: ['1:.5 3\':.5 c:.5 2\':.5 1:.5 3\':.5 c:.5 2\':.5'], verse: ['1:.5 3\':.5 2:.5 3\':.5 1:.5 3\':.5 2:.5 3\':.5', '1:.5 3\':.5 2:.5 3\':.5 1:.5 2\':.5 3:1'], low: 50, high: 67, voices: 3 },
       { name: 'Banjo', voice: 'real-banjo', role: 'keys', hook: eight(['1\':.5 2\':.25 3\':.25 1\':.5 3\':.5 2\':.5 1\':.5 3\':.5 2\':.5']), verse: eight(REST, ['-:2 1\':.5 2\':.25 3\':.25 2\':1']), low: 60, high: 76, voices: 3 },
       { name: 'Accordion', voice: 'real-accordion', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 61, high: 77, voices: 2 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-glockenspiel', role: 'keys', ornament: ['-:4', '-:3 2\':.5 3\':.5', '-:4', '-:3 3\':.5 2\':.5', '-:4', '-:4', '1\':1 -:1 2\':1 -:1', '-:2 1\':.5 2\':.5 3\':1'], low: 82, high: 98, voices: 3 }],
     turns: [
       { chords: 'F | C | G | Am | F | C | G | C', verse: 'C | C | Am | Am | F | F | G | G',
@@ -103,7 +103,7 @@ export const LAST = {
       { name: 'Choppy guitar', voice: 'real-clean-guitar', role: 'chords', hook: ['-:.5 c!:.25 -:.5 c\':.25 -:1 c!:.25 c\':.25 -:.75 c\':.25'], verse: ['-:.5 c!:.25 c\':.25 -:1 -:.5 c!:.25 c\':.25 -:1'], low: 58, high: 74, voices: 3 },
       { name: 'Electric piano', voice: 'real-tine', role: 'keys', hook: ['c\':1.5 c\':2.5'], verse: eight(REST, ['c\':1.5 c\':1.5 -:1']), low: 57, high: 73, voices: 3 },
       { name: 'Organ', voice: 'real-jazz-organ', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 57, high: 74, voices: 2 },
-      { name: 'Answer', voice: 'real-brass-section', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-brass-section', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-glockenspiel', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 3\':.5 2\':.5', '-:4', '-:4', '-:4', '-:2 4\':.5 3\':.5 2\':.5 1\':.5'], low: 82, high: 98, voices: 3 }],
     turns: [
       { chords: 'Bbmaj7 | C | Am7 | Dm7 | Bbmaj7 | C | Dm7 | Dm7', verse: 'Dm7 | Dm7 | Gm7 | Gm7 | Dm7 | Dm7 | A7sus4 | A7',
@@ -134,7 +134,7 @@ export const LAST = {
       { name: 'Short strings', voice: 'real-strings-fast', role: 'chords', hook: ['c:.5 -:1 c\':.5 -:1 c\':.5 -:.5', '-:1.5 c:.5 -:1 c\':.5 -:.5'], verse: eight(REST, ['c\':.5 -:3.5', '-:1.5 c\':.5 -:2']), low: 53, high: 70, voices: 3 },
       { name: 'Bells', voice: 'real-celesta', role: 'keys', hook: ['-:3.5 2\':.5', '-:4'], verse: ['1\':.75 3\':.75 2\':.5 -:2', '-:4'], low: 69, high: 86, voices: 3 },
       { name: 'Choir', voice: 'real-choir', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 53, high: 70, voices: 2 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-glockenspiel', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:2.5 3\':.75 2\':.75', '-:4', '-:4', '-:4', '-:1.75 1\':.75 2\':.75 3\':.75'], low: 82, high: 98, voices: 3 }],
     turns: [
       { chords: 'Dm | Dm | Bb | A7 | Dm | Dm | Gm | A7', verse: 'Gm | Gm | Dm | Dm | Bb | Bb | A7sus4 | A7',
@@ -165,7 +165,7 @@ export const LAST = {
       { name: 'Electric piano', voice: 'real-tine', role: 'chords', hook: ['c:1.5 c\':1.5 -:1', '-:.5 c\':1 c:1.5 -:1'], verse: ['c\':3 -:1', '-:1.5 c\':2.5'], low: 57, high: 74, voices: 3 },
       { name: 'Marimba', voice: 'real-marimba', role: 'keys', hook: eight(['-:4'], ['1\':.75 2\':.75 3\':.5 -:2']), verse: eight(REST, ['-:2 1\':.75 2\':.75 3\':.5']), low: 62, high: 79, voices: 3 },
       { name: 'Pad', voice: 'padChoir', role: 'pad', hook: ['c\':4'], verse: ['c\':4'], low: 55, high: 72, voices: 2 },
-      { name: 'Answer', voice: 'real-clarinet', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-clarinet', role: 'backing', answer: true },
       { name: 'Celesta', voice: 'real-celesta', role: 'keys', ornament: ['3\':1 -:3', '-:4', '2\':1 -:3', '-:4', '3\':1 -:3', '-:4', '2\':1 -:3', '-:1.75 1\':.75 2\':.75 3\':.75'], low: 74, high: 90, voices: 3 }],
     turns: [
       { chords: 'Gm7 | Gm7 | Ebmaj7 | Ebmaj7 | Bb | Bb | F | F', verse: 'Cm7 | Cm7 | Gm7 | Gm7 | Cm7 | Cm7 | Dm7 | Dm7',
@@ -196,7 +196,7 @@ export const LAST = {
       { name: 'Piano', voice: 'real-grand', role: 'chords', hook: ['c:.75 -:.75 c\':1 -:.5 c\':1', '-:.5 c:1 -:1 c\':1 -:.5'], verse: eight(['c:3 -:1'], ['c:.75 -:.75 c\':1.5 -:1']), low: 56, high: 74, voices: 3 },
       { name: 'Marimba', voice: 'real-marimba', role: 'keys', hook: ['-:3 3\':.25 2\':.25 1\':.5', '-:4'], verse: eight(REST, ['1\':.25 -:.5 2\':.25 -:.5 3\':.5 -:2']), low: 61, high: 77, voices: 3 },
       { name: 'Strings', voice: 'real-strings-slow', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 56, high: 73, voices: 2 },
-      { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
+      { name: 'Second tune', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Kalimba', voice: 'real-kalimba', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:2.25 1\':.25 2\':.5 3\':.25 2\':.75', '-:4', '-:4', '-:4', '-:1.5 4\':.5 3\':.5 2\':.5 3\':1'], low: 73, high: 90, voices: 3 }],
     turns: [
       { chords: 'Bbm7 | Gbmaj7 | Ebm7 | Ab7 | Bbm7 | Gbmaj7 | Ebm7 | Fm7', verse: 'Ebm7 | Ebm7 | Bbm7 | Bbm7 | Ebm7 | Ebm7 | Fm7 | Fm7',
