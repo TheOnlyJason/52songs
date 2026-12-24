@@ -8,7 +8,7 @@ import { panel } from './list.js';
 import { Directions } from './directions.js';
 
 const LONGEST = 60;
-const meets = (a, b) => a.kind === 'notes' ? b.kind === 'notes' && a.track === b.track && a.places.some(([x, y]) => b.places.some(([u, v]) => x < v && u < y)) : a.id === b.id;
+const meets = (a, b) => a.kind === 'notes' ? b.kind === 'notes' && a.track === b.track && (a.row === undefined || b.row === undefined || a.row === b.row) && a.places.some(([x, y]) => b.places.some(([u, v]) => x < v && u < y)) : a.id === b.id;
 const lineOf = (project, past = []) => ({ project, past, future: [], depth: past.length });
 
 export class Takes {

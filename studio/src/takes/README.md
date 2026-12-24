@@ -35,6 +35,8 @@ Every change a tool proposes goes through `app.takes.propose({tool, title, about
 3. Groups that touch and changed alike, or that play the same changed loop, are one piece; an instrument has at most 8 for its notes. Settings are a piece each. A change of key takes the instruments along.
 4. A mix takes every group and setting from one of the songs and puts the bars into order. Sounds and effects that only one song has come along when its notes need them. As no piece reaches into another one, every combination is a valid song.
 
+Drums: where several drums changed in the same bars and the blocks are the same, every drum is a piece of its own (`row`), and the loop is put together from the hits of both versions (`blended`). With more than two such stretches one piece holds all drums of a stretch, or the list would get too long.
+
 Time effects are one piece for each instrument and one for the whole song (`times:...`); those in bars that came, went or moved go with the bars. Volume curves belong to their bars, too (`curved`): one that only moved along is no part of the change, and a section that is taken from the other direction brings its stretch of the curve.
 
 If the two songs cannot be compared bar by bar (another bar length, sections that do not begin with a bar) the whole change is one piece.
