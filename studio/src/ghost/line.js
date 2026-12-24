@@ -68,8 +68,9 @@ export class Next {
   // presses that come faster than the next step can be read are meant for the step before
   get calm() { return performance.now() < this.until; }
   rest(ms = 600) { this.until = performance.now() + ms; }
+  // measured, not asked: the style of small screens hides the line while a change waits for an answer
   key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^(Tab|Escape|h|H)$/.test(e.key) || this.ghosts) return false; const el = document.activeElement, { app } = this, S = app.state, inside = el && Object.values(app.views).some(v => v.scroll?.contains?.(el) || v.host === el); if (inside && el.closest(CONTROL) || !inside && !((!el || el === document.body) && this.near)) return false; if (this.calm && e.key === 'Tab') return true; if (!this.step || this.box.hidden) return false;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^(Tab|Escape|h|H)$/.test(e.key) || this.ghosts) return false; const el = document.activeElement, { app } = this, S = app.state, inside = el && Object.values(app.views).some(v => v.scroll?.contains?.(el) || v.host === el); if (inside && el.closest(CONTROL) || !inside && !((!el || el === document.body) && this.near)) return false; if (this.calm && e.key === 'Tab') return true; if (!this.step || !this.box.offsetHeight) return false;
     if (Object.values(app.views).some(v => v.drag)) return false; if (e.key === 'Escape' && (S.panel === 'song' ? S.sel.size > 0 || S.times?.length > 0 : S.notes.size > 0 || S.draw || S.slide || app.tune?.voice?.sel?.size > 0)) return false; if (e.repeat || this.step.wait) return e.key === 'Tab'; if (e.key === 'Tab') this.take(); else if (e.key === 'Escape') this.other(); else this.hear(); document.body.classList.remove('bykey'); return true;
   }
 
