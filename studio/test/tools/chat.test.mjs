@@ -93,3 +93,8 @@ test('a recording is there although its block begins after the count-in, or was 
 test('"@" offers sections, instruments and bars', () => {
   const names = t => offered(one, t)?.list.map(o => o.name); assert.deepEqual(names('make @ver'), ['Verse 1', 'Verse 2']); assert.ok(names('@bas').includes('Bass')); assert.deepEqual(names('in @12'), ['bar 12']); assert.equal(names('mail me a@b'), undefined); assert.equal(names('Verse 2 is'), undefined); assert.deepEqual(names('@nothing like it'), []);
 });
+
+test('the service takes a tool only with a description of at most 1 KB and a schema of at most 4 KB', () => {
+  const bytes = x => new TextEncoder().encode(typeof x === 'string' ? x : JSON.stringify(x)).length, yes = () => ({}); for (const program of [true, false]) for (const within of [[], [{ id: 'a', title: 'x', state: 'open', project: one }]]) for (const before of [null, one]) for (const locked of [true, false]) for (const t of new Turn(one, { program, within, before, locked, press: yes, render: yes, sounds: yes, note: yes, full: new Set() }).tools()) {
+    assert.ok(bytes(t.description) <= 1000, `${t.name}: ${bytes(t.description)} bytes`); assert.ok(bytes(t.inputSchema) <= 4000, `${t.name}: schema ${bytes(t.inputSchema)}`); }
+});

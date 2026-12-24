@@ -404,7 +404,8 @@ Joined, in the full test: a dropped loop fits, MIDI files become instruments; Cl
 | Somebody hears Claude's change before I do | Project Brain |
 | The same evening for a third of the tokens | Claude |
 | My sample folder | Sound Finder |
-| Open my FL Studio project | Channel Rack |
+| FL Studio projects open as songs (the person has none, and wanted it tried on public examples) | Channel Rack |
+| The Year: all 52 weeks with their ideas, begun with one press | Channel Rack |
 | My own bars as a sample | Stem separation |
 | The first sound within 0.4 s, a light channel, a phone's processor | Mixer |
 | One shared room, places, a bass that a phone plays | Mix Doctor |
