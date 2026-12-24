@@ -43,7 +43,7 @@ export class Brain {
 
   /** The song before and the change, heard and compared before the person hears it: src/audition/README.md. */
   /** Hears the song as it is, so that a change to it is judged sooner. A phone and a browser that cannot listen are left alone. */
-  prime(about) { const p = this.app.project; if (!p || matchMedia('(pointer: coarse) and (hover: none)').matches) return Promise.resolve(); return bring('audition/index.js').then(m => m.prime(p, { about })).catch(() => {}); }
+  prime(about, signal) { const p = this.app.project; if (!p || matchMedia('(pointer: coarse) and (hover: none)').matches) return Promise.resolve(false); return bring('audition/index.js').then(m => m.prime(p, { about, signal })).then(() => true, () => false); }
   async audition(before, after, more = {}) { const { audition } = await bring('audition/index.js'); return audition(before, after, { notes: this.notes, ...more }); }
   /** Worked out only when it is asked for: a second or less, but too long for every redraw. */
   mend(item, p = this.app.project) { return mend(p, item); }
