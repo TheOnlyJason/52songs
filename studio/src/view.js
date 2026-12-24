@@ -67,7 +67,7 @@ export class View {
   }
   /**
    * home() shows what was opened: may it, now? While the panel is out of sight it has to wait, and resized() calls it when the panel appears.
-   * For a moment every new size makes it start again: the frame the page is in may still be sliding open. Whoever scrolls or zooms meanwhile is left alone.
+   * For a moment every new size makes it start again: the frame the page is in may still be sliding open. Whoever scrolls, zooms or moves notes meanwhile is left alone.
    */
   settle(what = true) { this.waiting = what; clearTimeout(this.calm); if (this.scroll.clientWidth < 240) return false; this.calm = setTimeout(() => { this.waiting = null; }, 600); return true; }
   measure() {

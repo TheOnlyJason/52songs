@@ -119,3 +119,19 @@ Understanding takes under 25 ms, carrying out under 10 ms (in Node).
 | week 12, Chorus 1 | 91 %, left alone | 59 % | 76 % |
 
 From notes; in the page once with a rendered lead vocal as the recording, not with a person's voice. A lead instrument that is no chord instrument keeps its notes.
+
+## Asking for what the page has buttons for
+
+Three sets of 100 sentences about what the program can do, each by somebody who had not seen the list of commands, in the real page (week 01 with an out-of-tune voice). What the page did not do
+itself went to a stand-in for Claude that had only the text the page sends and got no results back, so it could not try again after a refusal. Judged against what the writer had noted as right, by the builder.
+
+| set | done by the page | of those wrong | right in the end, first try |
+|---|---|---|---|
+| 1, before most of it was built | 29 | 0 | not measured |
+| 2 | 28 | 0, two half right | about 80 |
+| 3 | 29 | 2 | 89 |
+
+Each set was used for mending afterwards, so none can be measured again as unseen. In set 3, six of the eleven misses were names that Claude had copied from the list with their brackets. Carried out again after the mending,
+the same answers have no refusal left. The aim of 95 has not been shown on an unseen set. A command that the page does itself takes under 60 ms.
+
+A voice 25 to 45 cents flat, uneven and 15 dB under the others: after "my vocals sound off, can you fix it" 10 of 10 notes on the key and 4 dB above the others, the same when Claude presses it.

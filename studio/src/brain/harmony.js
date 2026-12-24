@@ -2,6 +2,7 @@
 // not worked out again, so an edit costs only the bars it touches.
 import { index, lengthOf, round } from '../model.js';
 import { parseKey, spell, spellIn } from './keys.js';
+import { chordNotes } from '../loop/follow.js';
 
 const mod = (a, n) => ((a % n) + n) % n, EPS = 1e-4;
 const KINDS = [['', [0, 4, 7], 0], ['m', [0, 3, 7], 0], ['5', [0, 7], 0.05], ['7', [0, 4, 7, 10], 0.04], ['maj7', [0, 4, 7, 11], 0.04], ['m7', [0, 3, 7, 10], 0.03], ['sus2', [0, 2, 7], 0.09], ['sus4', [0, 5, 7], 0.08], ['7sus4', [0, 5, 7, 10], 0.08],
@@ -28,8 +29,8 @@ export function chordName(c, key) {
 function profile(p) {
   const total = Math.max(Math.round(lengthOf(p) / p.bar), 1), per = Math.max(Math.ceil(p.bar - 0.01), 1), n = total * per, end = total * p.bar, tones = new Float64Array(n * 12), low = new Float64Array(n * 12), tune = new Float64Array(n * 12), deep = new Float64Array(n).fill(999), rich = new Uint8Array(n), x = index(p), last = p.bar - per + 1;
   for (const t of p.tracks) {
-    const own = p.brain?.parts?.[t.id], role = ROLES.has(own) ? own : ROLES.has(t.role) ? t.role : 'keys'; if (t.kind !== 'notes' || t.mute || ['fx', 'drums', 'perc'].includes(role)) continue; const notes = [], lane = x.lanes.get(t.id) || []; let prev = null;
-    for (const c of lane) {
+    const own = p.brain?.parts?.[t.id], role = t.kind === 'audio' ? 'chords' : ROLES.has(own) ? own : ROLES.has(t.role) ? t.role : 'keys'; if (!['notes', 'audio'].includes(t.kind) || t.mute || ['fx', 'drums', 'perc'].includes(role)) continue; const notes = [], lane = x.lanes.get(t.id) || []; let prev = null;
+    if (t.kind === 'audio') notes.push(...chordNotes(p, t, lane, x, end)); else for (const c of lane) {
       if (c.mute) continue; const q = x.pats.get(c.p), off = c.off || 0, up = (c.tr || 0) + (t.tr || 0), g = Math.min(c.g ?? 1, 1.5), goes = prev && prev.p === c.p && (prev.tr || 0) === (c.tr || 0) && Math.abs(prev.t + prev.len - c.t) < EPS && Math.abs(mod((prev.off || 0) + prev.len - off + q.len / 2, q.len) - q.len / 2) < EPS;
       for (let k = Math.floor(off / q.len + EPS) - (goes ? 1 : 0); k * q.len - off < c.len - EPS; k++) for (const m of q.notes) {
         if (m.t > q.len - EPS) continue; const rel = k * q.len - off + m.t; if (rel > c.len - EPS || (rel < -EPS && (!goes || rel + m.l < 0.05))) continue;
