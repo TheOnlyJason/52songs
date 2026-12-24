@@ -41,8 +41,8 @@ function opening(p, from, to) {
 }
 /** the stretch of the song that makes the best clip: a hook that somebody has sung, else the fullest one, whole bars, 15 to 30 s if it has them, with the title line in it */
 export function choose(p, facts, among) {
-  const hooks = p.sections.filter(s => s.hook), list = among ? [among] : hooks.length ? hooks : p.sections, bar = p.bar, bars = s => Math.max(Math.round(s.len / bar), 1), secs = n => secondsOf(p, n * bar);
-  const energy = s => facts?.sections?.find(f => Math.abs(f.from - s.t) < EPS)?.energy ?? 0, good = s => energy(s) + (secs(bars(s)) >= LEAST && secs(bars(s)) <= MOST ? 0.3 : 0) - (secs(bars(s)) < LEAST / 2 ? 0.5 : 0) + (opening(p, s.t, s.t + s.len)?.title ? 0.2 : 0) + (share(p, s.t, s.t + s.len) > 0.3 ? 3 : 0), s = [...list].sort((a, b) => good(b) - good(a) || a.t - b.t)[0];
+  const known = s => facts?.sections?.find(f => Math.abs(f.from - s.t) < EPS), hooks = p.sections.filter(s => known(s)?.hook ?? s.hook), list = among ? [among] : hooks.length ? hooks : p.sections, bar = p.bar, bars = s => Math.max(Math.round(s.len / bar), 1), secs = n => secondsOf(p, n * bar);
+  const energy = s => known(s)?.energy ?? 0, good = s => energy(s) + (secs(bars(s)) >= LEAST && secs(bars(s)) <= MOST ? 0.3 : 0) - (secs(bars(s)) < LEAST / 2 ? 0.5 : 0) + (opening(p, s.t, s.t + s.len)?.title ? 0.2 : 0) + (share(p, s.t, s.t + s.len) > 0.3 ? 3 : 0), s = [...list].sort((a, b) => good(b) - good(a) || a.t - b.t)[0];
   let from = s.t, n = bars(s); if (secs(n) > MOST) { const most = Math.max(Math.floor(MOST / secs(1)), 1), keep = most >= 8 ? most - most % 4 : most >= 4 ? most - most % 2 : most, at = opening(p, s.t, s.t + s.len); if (at?.title) from = s.t + Math.min(Math.floor((at.t - s.t) / bar + 0.02), n - keep) * bar; n = keep; }
   return { from, to: from + n * bar, name: s.name };
 }

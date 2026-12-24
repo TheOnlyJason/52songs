@@ -1,4 +1,5 @@
 import { ODD } from './odd.js';
+import { isTens } from '../score.js';
 
 const V = 'aeiouy', isV = c => c !== undefined && V.includes(c);
 let known = null, rhymes = null;
@@ -83,7 +84,7 @@ export function stress(word, n = split(word).length) {
 /** 'Hey, un-der the wa~ter' -> [{w: 'Hey,', join: false, heavy: 2}, ...], one for each note. heavy: 2 people lean on it, 1 a little, 0 not. '~': the one before is held. Hyphens that were typed win; strokes and dashes between words are breaks, no syllables */
 export function spoken(text) {
   const out = []; for (const word of String(text).replace(/[\u2010\u2011]/g, '-').trim().split(/\s+/)) {
-    if (!/[\p{L}\p{N}~]/u.test(word)) continue; if (/^~+$/.test(word)) { for (const _ of word) out.push({ w: '~', join: false, heavy: 0 }); continue; } const one = word.endsWith('\u0002'), typed = /[^\s-]-(?=[^\s-])/.test(word), pieces = one ? [word.slice(0, -1)] : typed ? word.split(/(?<=[^\s-])-(?=[^\s-])/) : split(word.replace(/~/g, '')), held = typed || !word.includes('~') ? null : holds(word, pieces);
+    if (!/[\p{L}\p{N}~]/u.test(word)) continue; if (/^~+$/.test(word)) { for (const _ of word) out.push({ w: '~', join: false, heavy: 0 }); continue; } const one = word.endsWith('\u0002'), typed = /[^\s-]-(?=[^\s-])/.test(word), pieces = one ? [word.slice(0, -1)] : typed ? word.split(/(?<=[^\s-])-(?=[^\s-])/).flatMap((s, i, l) => isTens(s, l[i + 1]) ? split(s) : [s]) : split(word.replace(/~/g, '')), held = typed || !word.includes('~') ? null : holds(word, pieces);
     const digits = /^\D*(\d{1,6})(?:\D{0,2})$/.exec(word); if (digits && !word.includes('~')) { out.push({ w: word, join: false, heavy: 2 }); for (let k = said(+digits[1]); k > 1; k--) out.push({ w: '~', join: false, heavy: 0 }); continue; } const whole = word.replace(/[-~\u0002]/g, ''), n = pieces.length, { at, weak } = stress(whole, n); pieces.forEach((s, i) => { const own = held ? held[i] : (s.match(/~/g) || []).length, w = s.replace(/~/g, ''); out.push({ w, join: i < n - 1, heavy: i === at ? weak && n < 2 ? 0 : 2 : n > 2 && Math.abs(i - at) === 2 ? 1 : 0 }); for (let k = 0; k < own; k++) out.push({ w: '~', join: i < n - 1, heavy: 0 }); });
   } return out;
 }
