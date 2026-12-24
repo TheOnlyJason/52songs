@@ -33,7 +33,8 @@ export function mannered(M, sections, form, { free = true, sung = false, own = f
     if (does.has('lead') && main && !before.end?.some(e => ['ring', 'stabs'].includes(e))) {
       const drums = of(s, 'drums').filter(kit), low = of(s, 'bass').filter(id => !has(s, id, 'late', 'enter', 'half')), hands = of(s, 'chords', 'counter').filter(id => PLUCKED.test(`${M.tracks.get(id).track.name} ${M.tracks.get(id).track.sound || ''}`) && !has(s, id, 'late', 'after', 'waits'));
       if (drums.length && quiet(drums[0]) && !has(s, drums[0], 'enter', 'after')) add(s, drums[0], 'leadin'); else { const l = [...low, ...hands]; if (l.length && turn % 4) add(s, l[turn % l.length], 'leadin'); }
-      if (own && (s === last || s.kind === 'verse' && out.slice(0, i).some(k => k.kind === 'verse')) && turn % 3) for (const id of of(s, 'melody').slice(0, 1)) add(s, id, 'upbeat');
+      // after a hook the first notes would become the end of its last line, and that line has words
+      if (own && before.kind !== 'hook' && (s === last || s.kind === 'verse' && out.slice(0, i).some(k => k.kind === 'verse')) && turn % 3) for (const id of of(s, 'melody').slice(0, 1)) add(s, id, 'upbeat');
     }
     // the band stops with the tune in one song of four, and not always in the last hook, where everybody expects it
     if (s.kind === 'hook' && s !== last && s === hooks[1] && Math.floor(seed / 7) % 6 === 5) for (const id of of(s, 'drums', 'bass', 'chords', 'pad')) add(s, id, 'hits');
