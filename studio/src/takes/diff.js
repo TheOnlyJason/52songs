@@ -28,6 +28,8 @@ export function reordered(x, y) {
 const sounds = known(p => {
   const x = index(p), tones = new Map(); return compile({ ...p, bpm: 120 }).notes.map(n => { const unit = typeof n.unit === 'number' ? n.unit : +/\/(\d+)@/.exec(n.unit)[1], text = JSON.stringify(n.layers); if (!tones.has(text)) tones.set(text, tones.size); const t = x.tracks.get(n.track); return { t: n.t, end: t.kind === 'drums' ? n.t + 0.1 : Math.min(n.end, n.t + Math.max(n.note.l, 0.25)), track: n.track, clip: n.clip, i: n.note.i, n: n.n, l: n.note.l, row: t.voices[n.note.x || 0]?.row ?? 0, key: `${n.track}|${unit}|${n.note.w || ''}|${text}` }; });
 });
+/** whether the instruments play the same in both, whatever words are sung to it */
+export function sameNotes(a, b) { const l = p => compile(p).notes.map(n => `${Math.round(n.t * 500 + 0.137)}|${n.track}|${n.n}|${JSON.stringify(n.layers)}`).sort().join('\n'); return a.bpm === b.bpm && l(a) === l(b); }
 const spot = t => Math.round(t * 500 + 0.137), audible = p => { const solo = p.tracks.some(t => t.solo); return t => !t.mute && (!solo || Boolean(t.solo)); };
 function only(x, y) {
   const there = new Set(sounds(y).map(n => `${spot(n.t)}|${n.key}`)), by = shifts(x, y); return sounds(x).filter(n => !by(n.t).some(d => [0, 1, -1].some(e => there.has(`${spot(n.t + d) + e}|${n.key}`))));

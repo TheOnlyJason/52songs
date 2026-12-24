@@ -354,20 +354,6 @@ NOTES
 
 ## The list of changes, words, clip, the rest (`takes/`)
 
-### takes-1: An older change of Claude that is brought back with "Put back" is a stranger to the chat: its card loses "Take back" and the choice between its two ideas, and Claude's next correction lands on top of it instead of in its place.
-
-wrong result; `studio/src/takes/fold.js:23`
-
-**The person.** Somebody lets Claude try three things, takes all three back, then presses "Put back" on the first card and "Keep it". That card then has only "Hear it". If the other two attempts came from another tool, the card says "Changed further since. Undo goes back step by step.", though nobody changed anything, and "softer than that" (meant as -7 dB) ends at -11 dB.
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/put-back-claude.cjs tree   (then with "before" in place of "tree"; "tree cured" runs it with the proposed repair). Second script, for the correction: /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/put-back.cjs tree   (and before)
-
-**Seen.** tree folded: [ true, false, false ] ... buttons: [ 'Hear it' ]  |  before: buttons: [ '1: Bass softer', '2: Bass much softer', 'Hear it', 'Take back' ]. put-back.cjs, tree: "Hear it Changed further since. Undo goes back step by step." ... [ 'another object', 'the same song' ] ... the bass is at -11.0 dB  |  before: "Hear it Take back" ... [ 'the same object', 'the same song' ] ... the bass is at -7.0 dB
-
-**Cause.** 1.2 s after two newer changes the older one is folded to text. reopen() unfolds it, so its songs are new objects. The chat compares by identity (chat/index.js:114 `now === c.after`, `c.all.some(v => v.project === now)`, and `p === last.after`, which decides whether the tool "change" offers `instead`), so the song on the screen is no longer "its" song. The stand-in for Claude sent `instead: true` anyway; the page ignores it here and lays the correction on top.
-
-**Repair.** In fold() also keep a WeakRef to each song of `came` and `lines`; in read() hand out those that are still alive in place of the ones read from the text. The chat holds them, so identity stays, and memory is freed as before. Tried at run time ("tree cured"): all four buttons are back.
-
 ### words-1: The name that the page itself gave a song ("My Trap song", "Tune, Thu, Dec 24 02:05 PM") is now missed in the hook as if it were the title, passed on to Claude as a fault, and in one song even sung in the second hook.
 
 wrong result; `studio/src/words/whole.js:46`
@@ -396,48 +382,6 @@ wrong result; `studio/src/score.js:201`
 
 **Repair.** Hyphen only where the two sounds are the same ("na-na", "oh-oh", "mm-mm"): compare w and next in small letters without punctuation. The tens ("fifty-two") stay as they are.
 
-### takes-2: A change made only of new words counts as silent even when the page had to split notes for them: "Play before, then after" is missing, and the announcement says that no instrument sounds different.
-
-wrong result; `studio/src/takes/index.js:34`
-
-**The person.** Somebody asks Claude for another line of words that is a little longer ("seventeen a.m." for "six a.m."). The melody has 12 changed notes and sounds different. The green bar offers no comparison, and a screen reader hears "no instrument sounds different".
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/new-words.cjs tree   (and before)
-
-**Seen.** tree: "2 syllables more than notes: some are split"  notes: [413,415]  different: [[40,48]]  silent: true  button: false  live: ["Claude: Other words. The words stand on the page Words; no instrument sounds different."]  parts: ["Lead vocal, bars 11–12: 10 notes changed, 2 new, new words"]  |  before: button: true
-
-**Cause.** `silent` only looks at the name of the operation (every op is 'words'). That operation splits notes when there are too many syllables; its own help says so ("Too many syllables split notes, too few hold them"). bar.js:36 hides the button because of `silent`.
-
-**Repair.** Set `silent` only when nothing is heard differently as well: for every version `!heard(version, before).spans.length` (heard is imported already).
-
-### takes-3: After an older change of Claude was put back and its ideas were mixed, a sentence such as "before the strings" does nothing at all: the page stumbles without a word.
-
-dead end; `studio/src/takes/fold.js:26`
-
-**The person.** Claude gives two ideas, both with strings. The person takes them back, tries two other things and takes those back too, presses "Put back", chooses "Bass: Idea 2" in the table, and keeps the mix. Then they write "before the strings" to Claude and press Enter: the words stay in the field, no answer, no message, Claude is not asked.
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/mix-again.cjs tree   (and before)
-
-**Seen.** tree: the person writes "before the strings": {"field":"before the strings","last":"Two ways to do it.","askedClaude":false,"strings":true} errors: [ "error: Cannot read properties of undefined (reading 'tracks')" ]  |  before: {"field":"","last":"Bass: 1 octave down; Strings taken out.", ... "strings":false,"open":"Before Strings"} errors: []
-
-**Cause.** unfold() gives the songs back but leaves the hidden notes `cast`, `touched` and `marks` from the time of folding. "Your mix" adds a version that `cast` does not have, so recall.js:41 reads `cast(t)[t.last + 1].tracks` of undefined. A second folding takes the old `cast` over again.
-
-**Repair.** In unfold() also `delete t.cast; delete t.touched; delete t.marks;`
-
-### takes-4: A version that Claude was given as "Idea 2" turns into the song on the screen when the person keeps that idea and goes on working while Claude thinks.
-
-small; `studio/src/takes/index.js:133`
-
-**The person.** A change with two ideas is open and the person asks Claude about the other idea. During the wait they switch to idea 2, keep it and clear the drums by hand. Claude then reads version 1 of its list and is told that the drums of idea 2 are silent.
-
-**Shown by.** /tmp/claude-0/s/704629355729/scratchpad/joints/slot.sh node takes/late-look.cjs tree   (and before)
-
-**Seen.** the list Claude was given: ["1. \"Idea 2, level: Two ideas\", offered, not in the song", ...]  tree: what it reads as version 1: "Drums\nsilent there"  |  before: "Drums\n37-38: Kick x--- x--- x--- x--- / Snare --x- --x- --x- --x- / Open hat x--- ..."
-
-**Cause.** reach() now gives `project` as a getter. For the change that was open when the list was made (`mine`), it decides only when it is read: `k === t.shown ? model.project : ...`. By then the change is closed, but `t.shown` still points at the kept idea, so it gives the current song.
-
-**Repair.** Fix the songs of the open change when the list is made, they are in memory anyway: `const is = mine ? project() : null` and `get project() { return is ?? t.came[k + 1]; }`. Only the changes in the list are read later.
-
 ### words-3: When Claude's answer breaks off right behind the number of a line, or leaves a numbered line without words, the bare number is laid on the tune as a lyric ("3." on eight notes).
 
 small; `studio/src/words/song.js:124`
@@ -452,7 +396,7 @@ small; `studio/src/words/song.js:124`
 
 **Repair.** In readSong(), take the ** away first and skip a row that is nothing but its number (/^\W*\d+[.)]?\W*$/). Its place then stays empty, as for a line that was left out.
 
-**Comments to look at.** studio/src/words/song.js:35: "/** the last words of a line that go onto n syllables, one word at least */" (only says what echo() does) | studio/src/words/song.js:37: "/** what a hook sings when it comes back longer, for its extra tune number k of n syllables: a chorus sung twice begins again from the top, a tail that has room for the title takes it, a short one echoes the last words */" (tells the branches of onward() one by one) | studio/src/words/song.js:131: "/** a long note on a word nobody would dwell on, or on the ending of a word whose own weight is short; '' when all is well */" (only says what heavyOn() finds and gives back) | studio/src/takes/fold.js:10: "To the rest of the page such a take looks like any other." (contradicts the code: the songs that are read again are other objects, and the chat compares by identity, see takes-1)
+**Comments to look at.** studio/src/words/song.js:35: "/** the last words of a line that go onto n syllables, one word at least */" (only says what echo() does) | studio/src/words/song.js:37: "/** what a hook sings when it comes back longer, for its extra tune number k of n syllables: a chorus sung twice begins again from the top, a tail that has room for the title takes it, a short one echoes the last words */" (tells the branches of onward() one by one) | studio/src/words/song.js:131: "/** a long note on a word nobody would dwell on, or on the ending of a word whose own weight is short; '' when all is well */" (only says what heavyOn() finds and gives back)
 
 **What held, what was not reached.** All scripts are in takes. Neither tree was changed.
 
