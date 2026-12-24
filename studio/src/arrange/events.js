@@ -41,11 +41,11 @@ function suits(M, form) {
   const T = M.of('melody')[0] || M.own[0], l = T.notes, bpm = M.p.bpm, names = new Set(l.map(m => mod(Math.round(m.n), 12))).size, rate = T.hits, busy = Math.max(0, ...harmonyOf(M).map(k => k.hits)), last = l.filter(m => m.t >= (M.bars - 2) * M.bar).length / 2, chords = new Set(roots(M)).size, minor = M.key.pcs.has(mod(M.key.tonic + 3, 12)), wide = Math.max(...l.map(m => m.n)) - Math.min(...l.map(m => m.n)), dance = form === 'club' || form === 'festival';
   return {
     lift: (minor ? 0.2 : 0.7) + (highest(M) < 77 ? 0.3 : 0) + (form === 'ballad' ? 0.2 : 0), turned: 0.3 + (chords >= 4 ? 0.4 : 0) + (M.compound || bpm < 100 ? 0.3 : 0), under: rate < 3 ? 1 : rate < 3.8 ? 0.6 : 0.2, duo: (bpm < 95 ? 0.8 : 0.3) + (busy > 6 ? 0.3 : 0), chant: (names <= 5 ? 0.6 : 0.2) + (wide <= 9 ? 0.3 : 0) + (bpm > 105 ? 0.2 : 0),
-    half: dance ? 0.7 : bpm > 125 ? 0.8 : 0.3, tag: last >= 3 ? 0.9 : 0.4, again: bpm > 110 ? 0.7 : 0.4, sparkle: busy < 5 ? 0.8 : 0.3, enter: bpm < 90 ? 0.4 : 0.2, bare: rate >= 4 ? 0.7 : 0.3, gap: dance ? 0.7 : 0.2, solo: dance ? 0.3 : 0.1,
+    half: dance ? -9 : bpm > 125 ? 0.8 : 0.3, tag: last >= 3 ? 0.9 : 0.4, again: bpm > 110 ? 0.7 : 0.4, sparkle: busy < 5 ? 0.8 : 0.3, enter: bpm < 90 ? 0.4 : 0.2, bare: rate >= 4 ? 0.7 : 0.3, gap: dance ? 0.7 : 0.2, solo: dance ? 0.3 : 0.1,
   };
 }
 // measured on the 48 songs of the Channel Rack (test/tools/climaxes.mjs), so that no climax is found much more often than another
-export const EVEN = { lift: 0.05, turned: -0.35, under: -0.17, duo: -0.19, chant: 0.2, half: -0.04, tag: -0.14, again: -0.04, sparkle: -0.07, enter: 0.35, bare: 0.07, gap: 0.33 };
+export const EVEN = { lift: 0.05, turned: -0.28, under: -0.17, duo: -0.26, chant: 0.17, half: -0.04, tag: -0.14, again: -0.04, sparkle: -0.04, enter: 0.39, bare: 0.07, gap: 0.29 };
 export const seedOf = M => (M.of('melody')[0] || M.own[0]).notes.reduce((h, m) => mod(h * 31 + Math.round(m.n) * 7 + Math.round(m.t * 4), 9973), M.key.tonic + 13);
 export function chosen(M, form, sections) {
   if (form === 'clip' || lastHook(sections) < 0) return 'none'; const can = EVENTS.map(e => e.id).filter(id => possible(M, sections, id)); if (!can.length) return 'none';
@@ -54,7 +54,8 @@ export function chosen(M, form, sections) {
 export function happen(M, sections, id) {
   if (id === 'none' || !possible(M, sections, id)) return sections; const i = lastHook(sections), at = (k, s) => sections.map((o, j) => j === k ? s : o), ids = (...parts) => parts.flatMap(part => M.of(part).map(T => T.id));
   if (id === 'solo') { const k = calmPart(sections), s = sections[k], [T] = M.of('chords').filter(played).sort((a, b) => b.rate - a.rate), { with: _, ...own } = s; return at(k, { ...own, play: [T.id], end: ['swell'] }); }
-  const s = sections[i], rest = M.own.filter(T => !['melody', 'fx'].includes(T.part)).map(T => T.id), beat = ids('drums', 'perc', 'bass'), chords = harmonyOf(M).map(T => T.id), half = Math.max(Math.round(M.bars / 2), 4);
+  // a hook that begins with less needs time to become everything again: over eight bars only four full ones would be left
+  const strips = ['duo', 'chant', 'half'].includes(id), old = sections[i], s = strips && old.bars < 12 && M.bars >= 4 ? { ...old, bars: 2 * old.bars } : old, rest = M.own.filter(T => !['melody', 'fx'].includes(T.part)).map(T => T.id), beat = ids('drums', 'perc', 'bass'), chords = harmonyOf(M).map(T => T.id), half = Math.max(Math.round(M.bars / 2), 4);
   switch (id) {
     case 'lift': return sections.map((o, j) => j >= i ? { ...o, lift: highest(M) + 2 <= 79 ? 2 : 1 } : o);
     case 'turned': return at(i, add(add(s, chords, 'turned'), ids('bass'), 'turned'));
@@ -72,8 +73,9 @@ export function happen(M, sections, id) {
   const stop = { name: 'False ending', kind: 'outro', bars: 2, play: s.play, end: ['ring'], rings: 'first', level: 1, ...(s.loops ? { loops: s.loops } : {}) };
   return [...sections.slice(0, i), { ...before, end: [], ...(s.bars >= 2 * M.bars ? { bars: s.bars - M.bars } : {}) }, stop, { ...add(s, rest, 'enter'), ...short, name: 'Once more' }, ...sections.slice(i + 1)];
 }
-// five rounds of the same tune are too many, and a round without it is a hole: the middle hook goes round once
+// five rounds of the same tune are too many, and a round without it is a hole: the middle hook goes round once, and the first one, too, if that is not enough
 export function breathe(M, sections) {
   const hooks = sections.filter(s => s.kind === 'hook'), rounds = hooks.reduce((n, s) => n + s.bars / M.bars, 0); if (rounds < 4.4 || hooks.length < 3) return sections;
-  const middle = hooks.slice(1, -1).filter(s => s.bars >= 2 * M.bars && M.bars >= 4); return sections.map(s => middle.includes(s) ? { ...s, bars: M.bars } : s);
+  let left = rounds, bars = sections.reduce((n, s) => n + s.bars, 0); const once = new Set(), whole = bars, secs = M.bar * 60 / M.p.bpm;
+  for (const s of [...hooks.slice(1, -1), hooks[0]]) { const less = s.bars - M.bars; if (left < 4.4 || less < M.bars || M.bars < 4 || (bars - less) * secs < 120 || bars - less < whole * 0.86) continue; once.add(s); left -= less / M.bars; bars -= less; } return sections.map(s => once.has(s) ? { ...s, bars: M.bars } : s);
 }

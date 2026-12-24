@@ -18,6 +18,7 @@ import { EVENTS, possible } from '../../src/arrange/events.js';
 import { sounding } from '../../src/score.js';
 import * as T from '../../src/times.js';
 import { climaxes } from './climaxes.mjs';
+import { SEEDS } from '../../src/rack/seeds.js';
 import { LOOPS } from './arranger-loops.mjs';
 
 install();
@@ -179,4 +180,11 @@ test('48 songs, no climax more than one time in five, none twice in all three tu
 test('the last line of the last hook ends higher than anything before it, a voice at least at its highest note, with the same words in the same rhythm', () => {
   for (const [p, take] of [[one, takes.w01], [LOOPS.trap, null], [LOOPS.melody, null], [LOOPS.waltz, null]]) { const b = best(p), t = take?.map(x => x * p.bar) || [b.from, b.to], pl = plan(p, { take: t, form: 'pop', event: 'none' }), q = build(p, pl), id = read(p, t).of('melody')[0].id, hook = q.sections[pl.sections.findLastIndex(s => s.kind === 'hook')], first = q.sections[pl.sections.findIndex(s => s.kind === 'hook')], tune = (S, from, to) => heard(q).filter(m => m.track === id && m.t >= S.t + from && m.t < S.t + to), top = l => Math.max(...l.map(m => m.n));
     const end = tune(hook, hook.len - 4 * q.bar, hook.len); assert.ok(top(end.filter(m => m.v > 0.6)) >= top(tune(first, 0, first.len)) + (id === 'vocal' ? 0 : 1), `${id}: ${top(end)} after ${top(tune(first, 0, first.len))}`); }
+});
+
+test('a verse of two rounds goes on, a stripped last hook has time, a song says goodbye without quoting what it has just closed', () => {
+  const p = starter({ style: 'house', turn: 0 }), b = best(p), pl = plan(p, { take: [b.from, b.to] }), q = M.checked(build(p, pl)), parts = i => { const S = q.sections[i]; return q.clips.filter(c => c.t >= S.t - 0.01 && c.t < S.t + S.len - 0.01).map(c => q.patterns.find(k => k.id === c.p)).filter(k => k.track === 'lead').map(k => k.part); }, verses = pl.sections.map((s, i) => s.kind === 'verse' ? i : -1).filter(i => i >= 0);
+  assert.equal(verses.length, 2, 'a club song has its groove back between the drops'); if (pl.sections[verses[0]].bars === 16) assert.deepEqual([...new Set(parts(verses[0]))], ['verse', 'verse2']); assert.deepEqual([...new Set(parts(verses[1]))], ['verse2']);
+  for (const s of STYLES.filter(k => SEEDS[k.id])) for (const turn of [0, 1, 2]) { const p = starter({ style: s.id, turn }), b = best(p), pl = plan(p, { take: [b.from, b.to] }), hook = pl.sections.findLast(k => k.kind === 'hook' && k.bars >= 8); if (['duo', 'chant', 'half'].includes(pl.event)) assert.ok(hook.bars >= 16, `${s.id} ${turn}: ${pl.event} over ${hook.bars} bars`); if (['club', 'festival'].includes(pl.form)) assert.notEqual(pl.event, 'half');
+    const seconds = pl.sections.reduce((n, k) => n + k.bars, 0) * p.bar * 60 / p.bpm; assert.ok(seconds >= 118 && seconds <= 240, `${s.id} ${turn}: ${seconds} s`); }
 });
