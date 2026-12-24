@@ -1,7 +1,7 @@
 import * as M from '../model.js';
 import { el } from '../record/dom.js';
 import { icon } from '../ui.js';
-import { firstSound, joined, lineAt, linesOf, rowFor } from './lines.js';
+import { firstSound, joined, lineAt, linesFrom, linesOf, rowFor } from './lines.js';
 
 const TAIL = 1, AHEAD = 4.2, NOW = 0.28, LEVEL = 1.2, bars = (p, a, b) => { const x = Math.floor(a / p.bar + 1e-6) + 1, y = Math.max(Math.ceil(b / p.bar - 1e-6), x); return x === y ? `bar ${x}` : `bars ${x} to ${y}`; };
 export class Singing {
@@ -11,7 +11,7 @@ export class Singing {
 
   open(i) {
     const { app } = this; if (this.box || !app.record) return; if (app.readOnly) return app.edit(); if (this.rec.phase !== 'idle') return app.say('Something is being recorded: stop that first'); const s = app.project.sections[i]; if (!s) return; const { player: pl } = app;
-    if (pl.playing) pl.pause(); this.i = i; this.from = s.t; this.to = s.t + s.len; this.name = s.name; this.week = app.state.week; this.text = linesOf(app.project, this.from, this.to); this.mine = []; this.take = this.made = null; this.own = false; this.before = { mode: app.state.mode, loop: app.state.loop, looping: app.state.looping, rest: pl.rest };
+    if (pl.playing) pl.pause(); this.i = i; this.from = s.t; this.to = s.t + s.len; this.name = s.name; this.week = app.state.week; this.text = app.words?.lines ? linesFrom(app.words.lines(this.from, this.to), app.project, this.from, this.to) : linesOf(app.project, this.from, this.to); this.mine = []; this.take = this.made = null; this.own = false; this.before = { mode: app.state.mode, loop: app.state.loop, looping: app.state.looping, rest: pl.rest };
     app.set({ mode: 'song', looping: false }); this.back = document.activeElement; this.build(); this.say_ = app.say; app.say = (...a) => this.note(...a);
     this.keys = e => { if (document.querySelector('#dialog').open) return; const t = this.box.contains(e.target) && e.target.tagName === 'BUTTON'; if (e.key === 'Tab') { const l = [...this.box.querySelectorAll('button:not([hidden]):not(:disabled)')].filter(b => b.offsetWidth), at = l.indexOf(document.activeElement); e.preventDefault(); l[(at + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); } else if (e.key === 'Escape') { e.preventDefault(); this.away(); } else if (e.key === ' ' || e.key === 'Enter') { if (!t) { e.preventDefault(); if (!e.repeat) this.main.click(); } } if (!t || !/^( |Enter)$/.test(e.key)) e.stopPropagation(); }; addEventListener('keydown', this.keys, true);
     this.seen = () => { if (!document.hidden && this.box && this.awake) this.light(true); }; document.addEventListener('visibilitychange', this.seen); this.be('ready'); this.box.tabIndex = -1; this.box.focus({ preventScroll: true }); const draw = () => { if (!this.box) return; this.frame(); requestAnimationFrame(draw); }; requestAnimationFrame(draw);
