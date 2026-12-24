@@ -2,6 +2,8 @@
 
 They read `FINDINGS.md`, checked the claims that mattered to them in the page, and put the orders in their own sequence. Their scripts are in `judge-person` and `judge-builder`. What the sessions were given is in part 9 of `studio/PLAN.md`; where a judge corrects a finding, the judge is right.
 
+Decided since by the person's own ear (24 December): the hooks as the page makes them today and with all of the engineer's changes "all sound like a real record", so work on the sound ends with what is certain and small. And "I dont like any of the voices": no computer voice goes into the page.
+
 ## person
 
 ### 1. Every beat arrives as a record: wide, in a room, with a hook that lands and a bass that survives a phone
@@ -366,3 +368,294 @@ no, weight 3; from: maker: No sound of my own: the synth is in the page, but it 
 - Nobody owns the whole evening. Eight sessions will each prove their own part. One script should run after every handover, from a first visit to a saved clip: own tune or loop, five hooks, four lines of words, two wishes to Claude, finish, clip. No error, no silence, no dead end, clicks counted. That chain is what the person will judge.
 - The two finished songs, which the person knows best, have the same weakness: sides 4.0 and 2.1 %, about -15.5 LUFS (record). 'Unchanged' is right as a rule, but the page should offer 'make this one sound like that, too' as a change to hear before and after.
 - All comparisons with FL Studio are from memory, mine too. As far as I know, newer versions have a starter that lays down loops by genre and an assistant that answers questions about the program; nobody mentions them. The difference to stress would then be a whole arranged song, and a Claude that does the thing instead of explaining it.
+
+## builder
+
+### 1. The hook as a finished video, three presses from the song
+
+now, weight 10; from: clip: The hook as a finished video to post; clip: One hook, three clips: sing it, built up, your turn; clip: Only this part as a sound file, and it closes; phone: Sending a song to a friend ends at "is saved"; for: a new one (clip)
+
+**Why.** This is what the person asked for by name, and the way is proven. Five MP4 files came out of the page's own engine; I checked them with ffprobe: h264, 1080x1920, 30 pictures a second, AAC, 16 to 24 s. Beside the running song a picture costs the page 0.7 ms (measured by the lens). The page already runs workers from its own files for the MP3, so the frame should allow this too. The service's documentation says that saving mp4 is allowed and opens the share sheet in the Claude app on an iPhone.
+
+**What the person would say.** I press Clip, see my hook move with its words, press Save, and it is ready for TikTok.
+
+**Build.** First, a panel Clip at the edge, also in the menu of a section and in Export, with one kind, 'Sing it': the fullest hook, whole bars, 15 to 30 s, the line with the title first, words lit on their notes. Where a song has no words, the notes of the tune are lights. H.264 comes from the browser's encoder in a worker, AAC from the WebAssembly encoder in every browser. Start from clip/js/ (scene, paint, worker, make). Hand over a five-second version after the first hours, so that the lead can try it in the real page on a laptop and a phone.
+Second, 'Only the sound' of the same stretch as MP3 or WAV, closed at the seam.
+Third, 'Built up' and 'Your turn' from kinds.mjs.
+Leave out: films of oneself, covers and captions, clips kept for another device, more than two looks.
+
+**There when.** Weeks 01 and 12 and the 16 built songs, with the mouse at 1366x768 and a finger at 390x780:
+- At most 3 presses from the open song to a saved mp4; moving picture with sound within 1 s of the first press.
+- ffprobe: h264, 1080x1920, 30 a second, aac, 15 to 30 s, whole bars within one picture, under 32 MB, no decoding error.
+- Every word is lit within 33 ms of its note's start in the file's own sound; letters at least 110 px, inside x 60 to 940 and y 130 to 1560.
+- -14 LUFS within 1, true peak at most -1 dB; the jump at the seam below the 99.9th percentile of the steps inside.
+- Built up: one more instrument above -50 dB at every step. Your turn: the voice below -60 dB in the second half.
+- model.changed stays false; nothing is loaded before the panel is opened. Without an encoder the panel says so and offers the sound alone.
+
+**Risk.** Never seen in the real frame, in Safari, on a phone or with a graphics card; without one a 24 s clip took 58 s of processor time here. The proof files carry full-range colours (yuvj420p), so write limited range and look at black on a real phone. Fall back to 720x1280 if an encoder refuses. Some Claude apps on Android cannot save files at all. renderParts comes 882 samples late.
+
+### 2. Every song arrives mixed like a record, and the hook lands
+
+now, weight 10; from: record: Everybody stands in the middle of a dry room; record: The hook does not land; record: Parts that play seldom jump out (levels of the styles); record: On a phone the bass is gone (overtones in the built basses); record: All songs have the same hollow, boxy colour (as far as levels go); clip: On a phone the bass is gone (the built basses); for: mixer, with rack/styles.js, rack/voices.js and arrange/build.js for this round
+
+**Why.** The person judges by ear, and all 16 built songs have no balance, no send, no effect slot and no curve on any instrument (I read the projects). The recipes are tried and use only what the song format has, but two of them need correcting:
+- Cost: with the lens's settings the engine needs up to 60 % more processor time (trap 22 to 36 % of real time), because a channel with any setting computes the whole strip. With a small light channel and one shared room, the staging costs no more than today and still gives 10 to 20 % sides instead of 2 to 7.
+- Lift: curves on the instruments do not survive the finish (trap stays at 1.9 LU over the verse). One volume curve of the whole mix lies behind the finish's limiter and does. Hook over verse: pop 3.1 to 5.2, trap 1.9 to 4.2 LU. Step into the hook: pop -0.5 to 2.5, house 0.4 to 2.4 LU. The hook itself is as loud as before.
+
+**What the person would say.** My song sounds big now, not like a karaoke track, and when the hook comes it really opens up.
+
+**Build.** In this order.
+1. A light channel synth (balance, send, make room, curve, level) wherever a channel has nothing else; the full strip only with equalizer, drive, compressor or filter. Trial: judge-builder/defs/studio_place.py and dsp2.cjs.
+2. Built songs: places left and right for all but tune, bass, kick and snare; one shared room in place of the 5 or 6 reverbs inside the instruments; the width effect on two instruments at most; levels by loud moments; overtones in the deep bass voices.
+3. The Arranger writes project.mix.lines.vol: verses about 2 dB down, the build climbs, half a bar of breath, the hook full. One handle on the hook, 'How hard should it hit', scales it (mke.mjs).
+4. 'Give everybody a place' in the Mixer for songs that exist already, as a change heard before and after at equal loudness.
+Leave out: the picture of a stage with figures (next, once the sound is right), doubled guitars, an equalizer in every channel, own transition sounds per style, recorded drums.
+
+**There when.** All 48 beginnings, and the 16 built songs after the finish:
+- Sides of the hook 8 to 20 % (now 2.4 to 8.8); at most 1 dB lost on one loudspeaker; no pitched instrument except bass and tune with left = right.
+- Hook at least 3.5 LU over the verse, and at least 2 LU over the two bars before it wherever it starts in full (now 1.4 to 3.0, and often about 0).
+- Loud moments of every supporting instrument at least 3 LU under the tune.
+- In the ten songs whose bass vanishes on a phone it comes at least 5 LU nearer; its level below 150 Hz stays within 0.5 dB.
+- Processor time for 16 bars at most 5 % above today (dsp.cjs).
+- The handle moves the measured step by at least 3 LU and is one step of Undo.
+- Mix Doctor finds nothing new in the 48 loops.
+- Weeks 01 and 12 and every saved song stay identical, sample for sample, until the person presses the button.
+
+**Risk.** Nobody here hears. Let the person choose first between pairs at equal loudness: judge-builder/listen/ (pop, trap, house; today and staged). Pop punk is at the edge on one loudspeaker (-0.97 dB). All 48 beginnings have to be levelled and measured again. The new synth must behave in reshape, meters and time effects as the old mixer does. rack/styles.js belongs to this order alone in this round.
+
+### 3. Claude knows every button, and the page checks its work
+
+now, weight 9; from: coder: Claude sits in the studio but does not know it; coder: Nobody hears Claude's work before the person does; coder: One long silent wait, one wish at a time, and work that is thrown away (only: nothing is thrown away); maker: FL's keys do damage here, and FL's words lead nowhere (the words); for: chat
+
+**Why.** Claude inside the studio was the person's first sentence, and today its changes can make the song worse. I repeated one measurement: the same ready setting comes out 7.4 to 9.9 dB too quiet when Claude sets it and within 1 dB when the Mixer's own menu does. Everything needed to catch this is there: fitted(), Mix Doctor's check() and mend(), and entries() behind Find anything. It is mostly joining.
+
+**What the person would say.** I say 'my vocals sound off, fix it', and a few seconds later they sit in the song.
+
+**Build.** First the check, because it repairs what exists. A change by Claude plays at once. Beside it the page fits ready settings as the Mixer's menu does, sets a new instrument to the level of its part against the tune, compares Mix Doctor's findings for the changed bars before and after, and mends what is new. The bar says 'Checked: bass back, tune in front', each a piece with a switch.
+Then the names: one list from find.js plus the best one-press jobs (Make it sit in the song, Fix everything, Finish the sound, Three other takes, Hum it, Groove like). A sentence that names one is done at once. What the page is not sure of goes first to the quick model with the list alone (ask() has a tier, Live Jam uses it; one to two seconds by the documentation). Only musical wishes go to the big question. Claude gets one more tool, 'do'. What needs the person's own press (microphone, choosing or saving a file) comes as a button in the answer.
+Also: fields an operation does not use are refused in words; single drums by name; a finished change is put onto the song as it is by then (frame() of Take Diff); the 45 FL words of maker/g5.cjs.
+Leave out: several wishes at once, plans to tick off, chips and @, five hooks.
+
+**There when.** - 100 sentences, the coder's 40 and 60 by somebody who has not seen the list: at least 95 end in the right state of the page; those that name a command take under 0.3 s and no big question.
+- 'My vocals sound off, can you fix it' over the artificial singer: voice 0 to +6 dB against the others between 300 Hz and 5 kHz (now -14), notes within 15 cents of the key.
+- Twenty wishes by the stand-in, festB.js among them: Mix Doctor finds no more after than before; ready settings within 1 dB; a doubled line on the 17 sounds of levels.cjs between -10 and -3 dB against the tune (now -15 to +5); the share below 250 Hz falls by at most 5 points unless that was the wish.
+- The change sounds no later than today; the check is through within 10 s for 8 bars while the song plays, without a question to Claude.
+- In 30 runs in which sections are copied, moved or removed meanwhile, the result is lost only when its own bars are gone.
+- 42 of the 45 FL words at the first place (now 18).
+
+**Risk.** The real Claude cannot be reached here: trials go through test/tools/ask.mjs with fresh agents. A tool runs without a click, so microphone and files fail there unless they come as a button. The names make every question longer. On a slow computer the check has to wait until it is quiet and must never hold the change back.
+
+### 4. Words: the song as text beside its notes
+
+now, weight 9; from: coder: The words of a song have no home; phone: My line of text has nowhere to go; clip: My own hook has no words, and there is nowhere to write them; for: a new one (words)
+
+**Why.** Three of five asked for it, and the clip needs it: a hook from a style is yellow dots without words. Notes, MIDI export and the finished songs carry syllables already (field w), so nothing in the core changes. One thing was overlooked: in none of the 16 built songs do all hooks play the same loop of the tune. It lies in 2 or 3 loops, and in Amapiano only a third of the later hooks' bars equal the first (hookloops.mjs). Words typed on one hook have to be carried to the others, or the last hook stays silent.
+
+**What the person would say.** I type my line and it lies on the tune, in every hook, and I can see which word is sung now.
+
+**Build.** A tab 'Words' beside Notes: sections as headings, one line per sung phrase (cut at rests, else every two bars), with the marks of its notes under it, long and high ones strong. While one types, the text falls into syllables on the notes; hyphens typed by hand win. Too many or too few is said in numbers, with one key that puts it right: split a long note, hold the last, leave one out. Words spread to the other hooks wherever notes begin at the same place, and the line says where they did not fit. The lit word runs along; a click plays from there; a double click on a word in the piano roll changes the word. Other words over the same tune get a loop of their own by themselves.
+Repair on the way: a stroke between lines counts as a syllable in score.js (I checked), and the refusal of the operation 'words' names only totals.
+Leave out: rhymes and endings by Claude, a tune made for a line, the singing screen, captions.
+
+**There when.** - Weeks 01 and 12: the text equals lyrics.md line by line apart from punctuation.
+- 'On the roof with a stolen song' typed on the hook of all 16 built songs, by keyboard and at 390x780: syllables on the notes within 0.1 s, one step of Undo, and the same syllable in every other hook on every note that begins at the same place in its bar.
+- 100 typed lines with up to four syllables more or fewer: none refused; after the one key every syllable has a note, bars keep their length, the first and the highest note stay.
+- 97 % of the 803 words of the songs split right (a ten-line counter has 93.4 %).
+- A changed word changes only its own notes; the lit word is the sounding one within 60 ms.
+- After a reload, after moving or copying a section and in the MIDI file the words are in place.
+- From a section to its words in 2 presses; letters at least 18 px on a phone.
+
+**Risk.** Made for English; other languages need hyphens by hand. Words that differ between hooks split one loop into two, so a later change of the tune reaches fewer places; the order for the next edit makes up for that. ops.js is also open in the Claude order: here only the operation 'words'.
+
+### 5. Drop a loop and it fits: tempo, key, chords
+
+now, weight 9; from: maker: A loop that is dropped in does not fit: wrong tempo, wrong key, and no tool hears its chords; for: stems (it owns the listening and the workers), with takeFiles in record/index.js
+
+**Why.** Many beats in FL begin with a loop; here that is a dead end. I tested the two things that could have made it fail.
+- Tempo: of 288 loops from the 16 styles (2, 4 and 8 bars) today's functions get 259 and 244 right, half or double. With the rule that a loop is a whole number of bars long, all 288 are.
+- Stretch: the lens's method comes as near as rubberband to the same music played at the new tempo, with hits 0 to 4 ms beside (stretchtest.py, real instruments instead of sine waves).
+
+**What the person would say.** I drop my loop in, it just runs with the song, and the bass that comes after it fits.
+
+**Build.** First the timeline: a file that is a loop (name, whole bars, hits) becomes a block as long as its bars, in the song's tempo and key. Tempo comes from the file name when it says so (many packs write '128' and 'Am'), else from whole bars plus split/find.js, the reading nearest to the song's tempo first. Key from the name, else keyOf; drum loops have none and never change pitch. The stretch runs in a worker (start from maker/pv.mjs) and makes a new recording out of the original, as a tuned voice does (samples[].of, due), always from the original again when tempo or key change. A small tag on the block shows what was done, with half or double, three keys to choose from, 'As it is', and 'The song follows the loop'. In an empty song the song takes over tempo and key and the loop is untouched. The loop's chords are written bar by bar as chords of the Brain, so that Next fits beat and bass. Then the same when a loop is tried in 'My own sounds'.
+Leave out: pads, warping by hand, live stretching, MIDI files.
+
+**There when.** - The 288 loops of judge-builder/loops.cjs, dropped once, nothing typed: tempo right, half or double in at least 280; key or its relative right in at least 80 % of the chord, tune and full loops of 4 and 8 bars (today 78 of 96) and always among the three on the tag (today 96 of 96); no drum loop changes pitch.
+- mkloop.py, 100 BPM in A minor into 142 BPM in F minor: within 3 s 16 beats long within 0.01; strong partials within 15 cents, everything else at least 17 dB under them (now 7 to 13); hits within 10 ms of the beats. The same after the tempo goes to 120.
+- stretchtest.py: distance at most 10 % above rubberband's.
+- Empty song: it shows 100 BPM and A minor, samples unchanged. After three times Tab at least 90 % of the bass and chord notes are in the loop's key (now 26 % of the bass).
+- 40 usual file names are read right. Recordings of a voice are treated as before.
+
+**Risk.** Real packs were not tried: swing, tails, vocals and chops will be harder, so 'As it is' stays one press away. The shape for tuned recordings in model.js needs an optional form for loops, and songs with it must open again. About ten seconds of sound take 1 to 2 s here and longer on a phone.
+
+### 6. Tab for the next edit: changed here, so also there
+
+now, weight 8; from: coder: Tab knows the next bars and the next step, but not the next edit; for: ghostwriter
+
+**Why.** This is the Tab Cursor is loved for, and here it also repairs something of our own: a built song has many nearly equal loops, so an edit that FL carries everywhere stays in one place. 65 % of 7,829 bars have a twin that stays behind (I ran twins.mjs again), and in no built song do all hooks share one loop of the tune. It is cheap and certain: a prototype of 40 lines repeated the edit at every twin in 213 of 215 cases, in 0.3 ms (nextedit.mjs).
+
+**What the person would say.** I change one note, press Tab twice, and it is changed everywhere it belongs.
+
+**Build.** After an edit by hand, or one kept from Claude, the next place stands there as ghost notes with a few words: 'Same in bars 9 and 25'. H plays it with the band, Tab takes it and goes to the next, Shift and Tab takes all, Esc drops it; after two refusals it keeps quiet. It is worked out from the song before and after (app.model.on gives both). An offer changes a loop, so its words name every bar in which that loop plays: in 11 of the 215 cases a bar went along that had looked different.
+Second step: when a bar's chord changed in one instrument, the others follow with moved() from compose.js, offered only when brain.checks finds nothing new afterwards (53 of 82 cases today).
+Leave out: the same figure on other pitches, fills, guesses without an edit.
+
+**There when.** - 400 edits replayed in the 18 songs (note moved, shortened, deleted, shifted in time): an offer within 0.1 s wherever there is a twin, none where there is none. After all were taken at least 98 % play alike at every twin, and no bar changed that the words did not name.
+- After a changed bass root, Tab leaves one chord in all instruments and checks() finds nothing new, or nothing is offered.
+- Every Tab is one step of Undo.
+- In the page with a real mouse: drag a note, then Tab three times, each done within 0.1 s.
+- Nothing appears before the hand has rested for half a second.
+- Ghost notes for the next bars, Next, and Tab between the panels work as before (ghost.cjs, next.cjs).
+
+**Risk.** Tab then means three things: next bars, next step, next edit. Only one at a time, the edit first, and the line says which. A deliberate difference, such as a varied last hook, must stay after one refusal. Whether it nags shows only in use, so count in the Brain how often it is kept.
+
+### 7. Everything of mine, in every song
+
+now, weight 8; from: maker: Nothing of mine comes along to the next song; coder: Neither of us can point: no @, and answers one cannot touch or hear (copy and paste between songs only); seen by none of the five: a whole sample folder; for: sounds
+
+**Why.** The person asked for sounds 'from your own samples and presets', and there are no presets: only the settings of one mixer channel cross into another song. It hurts from the second song on and needs nothing new in the engine, because every song is stored whole. The folder is nearly free: 119 one-shots went in within 12.4 s, and with all of them in the list a search took 11 ms (pack.cjs). But I found no way in the code to choose or drop a folder.
+
+**What the person would say.** My kit, my lead and my samples are just there when I begin the next song.
+
+**Build.** 'From my songs' in Sound Finder: every instrument, kit and loop of the own songs with its song's name, found by words like the rest, heard in the running song and used with its effects; times in its voices follow the new tempo as voiceAt does. A star keeps it on top. Copy in one song and paste in the next, for blocks and notes, in this song's key and with their sounds (the clipboards in actions.js are tied to one song today; adopt() in takes/sections.js already carries instruments over). 'Like My Trap song' in New song: same kit, sounds, mixer and tempo, with or without the beat. 'Choose a folder', and a folder dropped on the panel: read in the background, searchable as the sounds come in.
+Leave out: a preset manager, sharing, MIDI files.
+
+**There when.** - Song 1: a shaped melody with delay, equalizer and send, and a kit of eight own files. Song 2: 'melody trap' lists it first within 0.1 s and it is heard within 1 s; after 'Use it' effects, equalizer and send equal those of song 1, and the same notes rendered in both songs differ by at most 0.5 dB in level and 1 dB per third octave.
+- 'Like My Trap song' brings all eight rows in at most 3 clicks (now 10).
+- Ctrl C in one song and Ctrl V in the other bring the same notes, moved to the key, with the same sound. The same after a reload.
+- Deleting song 1 takes nothing from song 2.
+- A folder of 500 files: at most 0.15 s each, no standstill of the page over 0.1 s (now up to 1.4 s), search under 50 ms, still there after a reload.
+
+**Risk.** 2,000 sounds are about 350 MB in this browser: say so first, stop when the browser refuses, and never drop a file that a song uses. Measuring has to move into a worker. Own files used in another song must reach the other device as well (keep.fresh).
+
+### 8. My tune in sixteen styles, and a hum that stays my tune
+
+now, weight 8; from: phone: My own tune in sixteen styles, by swiping; phone: Hum first: the tune in my head has no door, and comes back as another tune; phone: A new tune for the second verse lands on top of the old one; for: jam (it owns the beat finder)
+
+**Why.** What does my hook want to be? In FL that is sixteen projects. The parts exist: addPart() dresses one tune in 5 to 400 ms (up to 1.3 s on a busy machine), and the player changes over within 13 ms once the sounds are loaded (measured by the lens). One correction: today it is fourteen styles. R&B and Afrobeats bring none of their own parts, because ghost/compose.js, line 25, compares 'R&B' with 'r&b'. With one word changed all 16 work (feed2.mjs). Hum it exists too, but pulls single notes into the song's key, so by calculation four of five tunes come back changed.
+
+**What the person would say.** I hum my hook, go through the styles with the arrow keys, and stop at the one that makes me grin.
+
+**Build.** First the styles, for any section with a tune, because they need no microphone: 'In another style' in the menu of a section, in the Arranger, and for words like 'make it lo-fi'. The tune stays note for note. Up and down (a swipe on the phone) change the style from the same beat; two are loaded ahead. Enter keeps it as a change with Before, and Next goes on with 'Make it a song'.
+Then the hum: in an empty song and on the start panel one button that listens at once, without count-in or tempo. Tempo and key come from the hum (weigh() in jam/pulse.js, hearKey() in brain/keys.js; the way is shown in phone/32-proto-sketch.cjs); half or double is one press. In a song the tune moves as a whole, never note by note, and over bars that already have a tune it comes as a change: Before, Mine, Both. A sound file with a hum takes the same way.
+Leave out: other chords by swiping sideways, a list of sketches, tapping on the glass. Good to follow with the same cards: five tunes by Claude over the same beat (coder 5).
+
+**There when.** - 16 styles with the memo tune and the tunes of three built songs: at least 3 of 4 parts from the style itself, tune identical, brain.checks empty on strong beats, levels within 2 dB of each other.
+- In the page: the next style sounds within 0.2 s when loaded ahead, no silence over 50 ms (46-feed-page.cjs as a test, with keys and with a finger).
+- Keeping is one step of Undo, the song has the genre, Next says 'Make it a song'.
+- Hum, made-up singer, 48 tunes in random keys: at least 95 % of the notes keep their distance to the next (now 25 % of the notes are changed); tempo right, half or double in at least 46; an empty song takes the hum's tempo and key.
+- Over Verse 2 a change with three versions opens, and no two tunes sound together (now 50 of 60 notes).
+
+**Risk.** Only made-up voices were ever heard: ask the person for three real hums before the second half counts as done. The Claude app on the phone gives a page no microphone, so a file is the way there. A style that was never opened needs up to 7 s the first time; the one before plays on. All styles share nearly the same chords for one tune: the difference is beat, bass and sound.
+
+### 9. Loud and clean, and heard as on a phone
+
+later, weight 7; from: record: The finish loses 2.5 dB because its limiter comes too early; record: On a phone the bass is gone (the button and the finding); clip: On a phone the bass is gone; record: Parts that play seldom jump out (Mix Doctor's sentence); for: mixdoctor
+
+**Why.** True and certain: I put a limiter behind everything else in the page's own engine (last.cjs). At the same peak and the same damage the hooks are 1.8 to 3.5 dB louder; at about today's loudness they are 5 to 12 dB cleaner. It is later only because songs built after order 2 no longer lose their bass, and streaming services turn louder songs down again. It is nearly independent of the eight, so it is the first to take if a ninth session is free.
+
+**What the person would say.** I press the little phone, hear what my friends will hear, and one press brings the 808 back.
+
+**Build.** 1. The finish's limiter as a small synth behind Sonic Pi's own output (outlet() in session.js), only in songs with a finish; finish.js reckons in the new order.
+2. 'Listen on: phone' beside the volume: filters and one speaker in the browser's own sound path behind the engine (player.js), so that no file can get it.
+3. Mix Doctor says 'On a phone nobody hears the 808' and 'The harp jumps out in bar 27', each with a fix.
+Leave out: car, club and earbuds, and a choice between loud and punch.
+
+**There when.** - Hooks of the 16 songs at true peak -1 dB: on average at least 1.5 dB louder than today at the same damage, or as loud with at least 5 dB less; the step into the hook changes by at most 0.5 dB.
+- Songs without a finish stay identical, sample for sample.
+- With the button on, everything below 150 Hz is at least 20 dB down and both sides are equal; switching makes no gap or click; an export made meanwhile is identical.
+- A bass turned into a pure sine is reported, and the fix brings at least 5 LU.
+- A harp turned up by 6 dB is named with its bars.
+
+**Risk.** True peaks came out up to 2.7 dB over the new limiter's own ceiling: it has to look between the samples or keep that much room. The finish's forecast (limited, equalized, leaving in finish.js) must follow the new order. outlet() is one for all sets of an engine, so the synth has to come and go with the song. session.js is also open in order 2, at another place.
+
+### 10. The band plays like people
+
+later, weight 8; from: record: The band plays like a machine; record: General MIDI instruments and drums with one single hit (three drum kits only); for: rack, after order 2
+
+**Why.** Worth it: 60 % of the drum hits are exact copies of the one before. But right after order 2, not beside it. Both have to level the same 48 beginnings again (rack/styles.js). This one changes how every note is played. And the person's ear should say first, with the pairs in record/listen/, whether it sounds more like a record.
+
+**What the person would say.** The drums breathe. It sounds like somebody is playing.
+
+**Build.** The feel as a field of the song, with one dial beside Swing in the Channel Rack: Machine, Tight, Live, Loose. It is added at play time in compile(), so page, files and MIDI agree while the notes stay on the grid. The trial lacks three things:
+- It must act before the sounds of a note are chosen, so that the strength picks the recorded take.
+- A note entered midway keeps the offset it was given at its start.
+- Comparisons (takes/diff.js, takes/sections.js) compile without it, or every moved section counts as changed.
+Then three recorded kits with four strengths and three takes for the played styles (record/an/mkkit.py, CC0).
+Leave out: basses, guitars, grand, the choir from one's own voice, 'Play it like me'.
+
+**There when.** - At most 5 % exact copies of the hit before, for every drum of every style.
+- Played styles spread 4 to 10 ms; in house, trap, drill, drum and bass and synthwave the kick 0 and the others at most 3 ms.
+- Machine, and every song without the field: events identical to today's.
+- Two renders identical; live equals file; the notes stand on the grid in both editors.
+- Moving a section by 8 bars shows no changed notes in Take Diff.
+- New kits as loud as the old ones within 1 dB; at most 2 MB more; the same take never twice in a row.
+
+**Risk.** Nobody here hears it. The kits come from GitHub and need their licences noted. MIDI gets the shifted times by itself, and the Sonic Pi script most likely as well, but it becomes longer.
+
+### 11. What my hand does to a knob stays
+
+later, weight 7; from: maker: Only volume, balance and one filter can move over the song; every other knob stands still; phone: What my thumb does while the song plays is not kept; for: mixer, after order 2
+
+**Why.** The way holds: the trial changes six lines in lines.js and session.js, and by its measurements the filter's edge follows the drawn curve. It is later because the moves used most (volume, balance, a filter) can be drawn already, and because it changes the same channel code as order 2.
+
+**What the person would say.** I turned the echo up into the hook while it played, and now the song does it by itself.
+
+**Build.** Curves for every slider of the effects, then the equalizer and the send. 'Keep the movement, bars 5 to 8' appears beside a knob that was turned during playback; nothing has to be armed. A right click on a knob offers 'Draw it' and 'Different in the hook'.
+The trial leaves out what a builder must do: the channel of the whole mix (mixSlots, turnMix) and every place with the fixed list KINDS (linesOver, bentIn, takes/pieces.js, takes/sections.js, curves.js, op.js, export/leftout.js).
+Leave out: swinging knobs, ready movements, a full-screen pad, tilting the phone (the page gets no motion in the Claude apps).
+
+**There when.** - A slider moved along a known line over 4 bars: one press gives at most 12 points, within 3 % and 50 ms of the hand.
+- A low-pass from 14 kHz to 180 Hz: the edge measured in the file within 5 % of the drawn one at ten places; live equals file.
+- Songs without curves stay identical, sample for sample.
+- One step of Undo; copied, moved and removed sections take their curves along; every mix of pieces in Take Diff stays a valid song.
+
+**Risk.** Glides are sent ahead, so a knob touched during a glide must not jump back: the volume curve needed care for exactly that. Arguments in FIXED (session.js) need a new chain and cannot follow a curve.
+
+### 12. Not in this round, except an hour of small repairs
+
+no, weight 3; from: maker: A step knows soft, usual and loud, and the hands of a beat maker are missing; maker: No sound of my own: the synth is in the page, but it has no face; maker: FL's keys do damage here, and FL's words lead nowhere (the keys); maker: What I made cannot become a sample; maker: On the timeline I cannot name, cut or glue, and a song has only one tempo; coder: One long silent wait, one wish at a time, and work that is thrown away (several at once, plans); coder: Ask for five hooks, get two; coder: 'The first one was better, but keep the bass' breaks as soon as I touch a fader; coder: Neither of us can point: no @, and answers one cannot touch or hear (chips and @); phone: While I sing I see settings, afterwards I hear nothing, and the screen may go dark; phone: One thumb is not enough: Play is out of reach, and results lie behind the tool; clip: I am not in the picture; clip: The clip is on the laptop, TikTok is on the phone; clip: What do I write, and what is the cover; record: General MIDI instruments and drums with one single hit (everything but the kits); for: shell (the lead)
+
+**Why.** - Side, pitch and rolls on a step: good, the next after the feel, in the same files. A new field on a note is lost when a song is saved until pack() and unpack() know it (field.mjs).
+- Own synth panel: only 62 of 427 sounds come from it; order 7 first gives own sounds a home.
+- Flip into a sample: after order 5, which brings the worker. It is not needed as relief: the engine played 36 instruments without a hole (many.cjs).
+- Names, cuts and glue on the timeline: small, any time. Tempo changes inside a song: no, they touch compiler, player, recordings and exports for little use.
+- Several wishes at once, five hooks: only a couple of questions run at once; wait for real waiting times. Five hooks fits behind order 8.
+- 'Keep the bass', chips and @: after order 3, same files.
+- Singing screen: after Words. The lower edge for the thumb: the lead's own files, not while eight sessions work.
+- Own film, captions, covers, clip to the phone: once the first clip has really been posted.
+
+**What the person would say.** I do not miss these yet, but Alt S no longer cuts my block.
+
+**Build.** Nothing as an order. The lead repairs in about an hour: a letter with Alt that is not on a list changes nothing (main.js looks only at Ctrl and Cmd, so Alt S splits a block); T sets the tempo only while the Channel Rack has the keyboard (rack/index.js, line 259); 'Add it' in the instrument picker is in sight at 360x640 and 844x390 (seen by the phone lens). '808' as a name for the bass and a third version in the chat belong to order 3.
+
+**There when.** - All letters with Alt, tried in the timeline and in Notes: the song stays the same.
+- T five times with Notes open: the tempo stays.
+- 'Add it' is hit by a tap at its middle in both sizes.
+
+**Risk.** Whoever got used to T outside the rack loses it: the tempo field can say so once.
+
+### What does not hold
+
+- Record, 'The hook does not land', tried with curves on the instruments (hook over verse 2.4 to 3.5 LU): this does not survive the finish. The lens's own whole songs gained +0.8, 0, 0, +0.3 and +0.4 LU; my trial in trap stayed at 1.9. A volume curve of the whole mix does survive, also when the finish is made afterwards (judge-builder/mke.mjs, finish.cjs, reach.py: trap 4.2, pop 5.2).
+- Record, 'Everybody stands in the middle', tried 'with settings that exist': correct for the sound, silent about the cost. The engine needs trap 22 to 36 %, house 27 to 42 %, pop 44 to 55 % of real time (dsp.cjs). The full channel strip causes it, not the room or the width effect.
+- Record, 'On a phone the bass is gone': the acceptance of at most 15 LU under the mix was not reached by its own trial (-17.2 to -19.0 LU in the six songs tried). I ask for an improvement of 5 LU instead.
+- Phone, 'My own tune in sixteen styles': in 45-feed.mjs, run again, R&B and Afrobeats got 0 of 4 parts from their own style. The cause is a comparison of upper and lower case in ghost/compose.js, line 25; with it repaired all 16 work.
+- Maker, loops: 'find.js already finds tempo and key' holds for the one test loop. Over 288 loops the tempo is exactly right in 199, right or half or double in 259 (Sound Finder: 191 and 244). The key is right at the first go in 78 of 96 chord, tune and full loops of 4 and 8 bars, and in 26 of 48 single tunes.
+- Clip and phone, words 'in every hook that plays this loop': in none of the 16 built songs do all hooks play one loop of the tune; there are 2 or 3 (hookloops.mjs).
+- Coder, five hooks 'after 15 s when asked at once': the service's documentation says that only a couple of calls run at once and a few more wait. Five answers of 10 s take about 30 s. That three wishes give three results still holds, one after the other.
+- Phone, tilting the phone while the song plays: by the documentation a page gets no motion in the Claude apps. Keeping the screen on: wake locks are refused in the installed desktop app; in a browser it is unproven. Sending: on an iPhone in the Claude app the ordinary save already opens the share sheet, so navigator.share is not needed there.
+- Checked and right: ready settings set by Claude are 7.4 to 9.9 dB too quiet; 65 % of the bars have twins; the limiter's place costs 1.8 to 3.5 dB, now also shown in the real engine; the built songs have no balance, send, slot or curve; knobs can follow curves (I read the trial's code and its result, I did not run it again).
+
+### What none of the five saw
+
+- The person's own ear. Order 2 and the later order for the band rest on numbers alone. Pairs at equal loudness are ready: judge-builder/listen/ (pop, trap, house: today and staged) and record/listen/. Ask 'which one sounds more like a record?' before the sessions go deep.
+- What only the real page can show. Nobody could look into the frame of claude.ai: video encoder, share sheet, MIDI keyboard, staying awake. A small 'What works here' list in the help window, opened once by the person on laptop and phone, would settle orders 1 and 8 and the singing screen before hours go into them.
+- A sample folder. I found no way to choose or drop a whole folder, although the person named their own samples. It is now part of order 7.
+- The studio as an app of its own. The page can declare 'desktop' and be installed from the Claude desktop app, with its own window; with the person's permission it can then read a sample folder in place and write WAV files without a zip. The documentation says nothing about MIDI keyboards there. Five minutes with a keyboard plugged in would answer that, which matters to somebody from FL.
+- Songs that exist already. Places, levels, voices and kits are stored in every song, so better styles reach only new ones. Every order about sound needs a one-press way for old songs, heard before and after.
+- Room on the page. The edge has eleven tools and Find anything about 290 commands, and this round adds more. Decide the places before the sessions start. My proposal: Clip at the edge beside Doctor, Words as a tab, 'In another style' in the menu of a section and in New song, nothing new in the header.
+- The first sound. A style plays 3.3 s after the press on a computer and 7.6 to 15.7 s on a slowed page (measured by the lenses, one of which left it in its notes). It is felt at every start. Two bars of each style as a small sound file would cover it.
+- The way in from FL Studio. A MIDI file is refused, so old ideas cannot come over. Small, and testable without ears: our own MIDI export read back must give the same notes. After order 5.
+- For PLAN.md, part 3: a new field of a song or an instrument is not refused but kept, also through saving. A new field on a single note is silently lost on saving (judge-builder/field.mjs).
+- Not checked by me: anything by ear, the real Claude, real devices, Safari, and the published page itself. All scripts named here are in judge-builder/ unless another folder is given; its large sound files are deleted, and pack.cjs needs its folder of WAV files made again. Nothing outside that folder was changed.

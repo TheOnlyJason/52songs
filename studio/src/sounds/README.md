@@ -15,6 +15,8 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `mine.js` | the person's own files: what kind of sound it is, tempo and hits of a loop, a sound made of it, a loop cut into its hits (pure) |
 | `own.js` | reads, measures and keeps them, brings them back when the page opens |
 | `instruments/` | recorded instruments and kits, one MP3 each; written by `tools/studio_instruments.py`, licence in `CREDITS.txt` |
+| `bag.js` | an instrument by itself, to be used in another song: `pieceOf`, `bring` (a new one), `wear` and `wearKit` (under the notes that are there), `settings`, `parcel` and `unpackIn` (copied blocks), `likeSong` (pure) |
+| `shelf.js` | the instruments of the person's other songs, and the favourites |
 | `panel.js` | the panel |
 
 | test in `studio/test/tools/` | |
@@ -22,6 +24,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `sounds.test.mjs`, `sounds-own.test.mjs`, `sounds-real.test.mjs`, `sounds-shape.test.mjs` | without a page (`node --test`): library and search, own samples, recorded instruments, knobs and new instruments |
 | `sounds.cjs [sound\|panel]` | in the browser: pitch, level, clicks, endings; the panel with mouse, keyboard and finger |
 | `sounds-own.cjs [real\|own\|knobs\|arrives\|guests]` | in the browser: recorded instruments and own files, what the knobs change, how loud a new instrument is and how soon it is heard |
+| `sounds-songs.test.mjs`, `sounds-songs.cjs` | from song to song: every instrument into every other song; search, favourites, copy and paste, a song like another one, a second device |
 | `sounds-page.js` | plays and measures sounds with the page's own engine; `tools/studio_measure.cjs` uses it, too |
 
 ## The library
@@ -61,6 +64,18 @@ A file is read by the browser, cut at its silence, measured like the library and
 The export of all files has it under `sounds/`. Added again, such a file keeps its bytes and so its name when the open song is made with it (`addFiles`, `lacking`).
 Its player counts in seconds: `compile.js` holds it for as long as the note is. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
 A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
+
+## From song to song
+
+Nobody has to save anything: every instrument and kit of the person's other songs is found by its name, its song and its kind (`fromSongs()` in `library.js`, apart from `library()`, because the
+library is what "usual" is measured by). Such a sound has `piece`, what `pieceOf()` made. Left out are recordings, instruments without notes, and those that are a library sound and nothing more.
+- Voices keep their seconds at another tempo, effects in time with the song keep their beats. Its way through a song's own effects is the one most of its blocks take; curves stay behind.
+- `duck` finds the same drum or role in the new song, or is dropped. Groups stay behind, their level is worked into the instrument's.
+- What they are like is measured one song after the other while nothing plays; until then the search takes them for a usual sound of their kind (`guess`).
+- Favourites are kept as they were at that moment, so that a deleted song takes none away: in the browser (`52songs-studio/mine`) and with the account at `data/users/<id>/mine`, the instruments each at
+  `data/users/<id>/mine-<their id>`. Two devices are put together by the time of each entry.
+- What is copied lies in the browser (`52songs-studio/copied`), so it can be pasted in another song, another window and after a reload, but not on another device. Notes go to the key of the song they are pasted in.
+- Own files of a kit are sent to the page whether they are played or not (`heldFiles` in `model.js`): otherwise a second device would get half a kit.
 
 ## For other tools (`app.sounds`)
 

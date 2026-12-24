@@ -6,10 +6,12 @@ import { CMD, dialog, icon, say, under } from '../ui.js';
 import { stopOf } from '../players/feel.js';
 import { feelOf, guideFeel, withFeel } from './feel.js';
 import { STYLES, build } from './styles.js';
+import { chordBox } from './chordbox.js';
 import { Lane, hands } from './lane.js';
 import { Pads } from './pads.js';
-import { roll } from './detail.js';
+import { pulled, roll } from './detail.js';
 import { pick } from './picker.js';
+import { bring, wearKit } from '../sounds/bag.js';
 import { kindOf, loopView, newBeat, surprise, tapper, vary } from './groove.js';
 
 const NEXT = { x: 'X', X: 'o', o: 'x' }, SAYS = { x: 'usual', X: 'loud', o: 'soft' }, COLOURS = Object.values(M.COLORS);
@@ -67,7 +69,7 @@ export class Rack extends Board {
   }
   swingPanel() { const box = el('div', 'panel'), l = el('label', 'wide'), i = el('input'), o = el('output'), show = () => { o.textContent = per(this.p.swing || 0); }; Object.assign(i, { type: 'range', min: 0, max: 1, step: 0.01, value: this.p.swing || 0 }); i.oninput = () => { this.app.edit('swing', p => R.setSwing(p, +i.value), { merge: this.held('swing') }); show(); }; show(); l.append(el('span', '', 'Swing'), i, o); box.append(l, el('p', '', 'Every second 16th comes later, in the whole song.')); dialog('Swing', box, [], { light: true }); }
   turn(d) { const n = this.page + d; this.touch(); if (n >= 0 && n < this.pages) this.page = n; else { const i = this.section + d; if (!this.p.sections[i]) return; this.section = i; this.page = d > 0 ? 0 : this.pages - 1; } this.draw(); }
-  addMenu() { const kits = this.p.tracks.filter(t => t.kind === 'drums'), off = this.app.readOnly; return [...kits.map(t => ({ label: kits.length > 1 ? `A drum in ${t.name}` : 'A drum', off, run: () => this.addDrum(t.id) })), !kits.length && { label: 'A drum', off, run: () => this.addDrum(null) }, { label: 'An instrument', off, run: () => this.addInstrument() }]; }
+  addMenu() { const kits = this.p.tracks.filter(t => t.kind === 'drums'), off = this.app.readOnly; return [...kits.map(t => ({ label: kits.length > 1 ? `A drum in ${t.name}` : 'A drum', off, run: () => this.addDrum(t.id) })), !kits.length && { label: 'A drum', off, run: () => this.addDrum(null) }, { label: 'An instrument', off, run: () => this.addInstrument() }, { label: 'One of my kits', off, run: () => this.kits() }]; }
   need() { const r = this.row; if (r && (r.t.kind !== 'drums' || r.row !== null)) return r; const t = this.p.tracks.find(k => k.kind === 'drums'); if (!t) { say('Add a drum first'); return null; } this.choose({ track: t.id, row: 0 }); return this.row; }
   fillMenu() {
     const r = this.row, off = !r || r.t.kind !== 'drums' || this.app.readOnly, name = off ? '' : r.t.rows[r.row], put = (label, n, first = 0) => ({ label, off, run: () => this.change(`fill ${name}`, (p, v) => { const w = loopView(p, r.t.id, v); return R.fillRow(p, r.t.id, r.row, { from: w.from, step: v.step, count: Math.round(w.step * w.count / v.step) }, n, first); }) && this.reach(r.t.id) && say(`${name} filled${this.reach(r.t.id)}`) }), g = this.grid.group;
@@ -132,9 +134,9 @@ export class Rack extends Board {
   }
   /** a step pressed and pulled up or down: a roll in the time of that step. To the right come more hits; upwards they climb and swell, downwards they fall and fade */
   rolling(pull, e) {
-    const { app } = this, r = this.rows.find(k => k.key === pull.r.key) || pull.r, v = this.view, beat = M.round(v.from + pull.first * v.step), up = pull.y - e.clientY, far = Math.max(Math.abs(up) - 14, 0), climb = Math.sign(up) * Math.min(Math.floor(far / 16), 6), much = Math.min(far / 32, 1), wide = ['hat', 'shaker', 'perc', 'open', 'ride', 'tom'].includes(kindOf(r.name)), hits = [2, 3, 4, 6, 8][Math.min(Math.max(Math.round((e.clientX - pull.x) / 24), 0), 4)], look = [hits, climb, Math.round(much * 20)].join();
-    this.tip.hidden = false; this.tip.style.left = `${Math.min(e.clientX + 16, innerWidth - 190)}px`; this.tip.style.top = `${Math.max(e.clientY - 44, 4)}px`; if (pull.rolls === look) return; pull.rolls = look; this.tip.textContent = `${hits} hits${climb ? `, each ${Math.abs(climb)} ${climb > 0 ? 'higher' : 'lower'}` : ''}`;
-    if (app.edit(`roll on ${r.name}`, p => roll(p, r.track, r.row, beat, v.step, { hits, climb, grow: M.round(Math.sign(up) * much * 0.7), wander: wide ? M.round(Math.sign(up) * much * 0.6) : 0, len: Math.max(this.span, this.p.bar) }), { merge: pull.key, long: true })) { this.col = pull.first; this.lane.draw(); }
+    const { app } = this, r = this.rows.find(k => k.key === pull.r.key) || pull.r, v = this.view, beat = M.round(v.from + pull.first * v.step), way = Math.sign(pull.y - e.clientY) || 1, how = pulled(e.clientX - pull.x, way * Math.max(Math.abs(pull.y - e.clientY), 15), r.name), look = JSON.stringify(how);
+    this.tip.hidden = false; this.tip.style.left = `${Math.min(e.clientX + 16, innerWidth - 190)}px`; this.tip.style.top = `${Math.max(e.clientY - 44, 4)}px`; if (pull.rolls === look) return; pull.rolls = look; this.tip.textContent = how.text;
+    if (app.edit(`roll on ${r.name}`, p => roll(p, r.track, r.row, beat, v.step, { ...how, len: Math.max(this.span, this.p.bar) }), { merge: pull.key, long: true })) { this.col = pull.first; this.lane.draw(); }
   }
   key(e) {
     const mod = e.ctrlKey || e.metaKey, low = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key], r = this.row;
@@ -152,7 +154,7 @@ export class Rack extends Board {
   nameOf(track, row) { const t = this.app.index.tracks.get(track); return row === null ? t.name : t.rows[row]; }
   // however slowly a hand pulls, it is one step to undo
   held(key) { const k = `${key} ${this.grip || 0}`, l = this.app.model.last; if (this.down && l?.merge === k) l.at = Date.now(); return k; }
-  setting(track, row, what, value) { const name = this.nameOf(track, row), v = M.round(value); this.app.edit(`${name} ${what === 'pan' ? 'balance' : 'volume'}`, p => row === null ? M.setTrack(p, track, { [what]: v }) : R.setRow(p, track, row, { [what]: v }), { merge: this.held(`rack ${what} ${track} ${row}`) }); }
+  setting(track, row, what, value) { const name = this.nameOf(track, row), v = M.round(value); this.app.edit(`${name} ${{ pan: 'balance', vol: 'volume', up: 'pitch', long: 'length' }[what]}`, p => row === null ? M.setTrack(p, track, { [what]: v }) : R.setRow(p, track, row, { [what]: v }), { merge: this.held(`rack ${what} ${track} ${row}`) }); }
   mute(track, row) { const s = this.settings(track, row), name = this.nameOf(track, row); this.app.edit(`${s.mute ? 'unmute' : 'mute'} ${name}`, p => row === null ? M.setTrack(p, track, { mute: !s.mute }) : R.setRow(p, track, row, { mute: !s.mute })); }
   notes(track) {
     const { app } = this, v = this.view, end = v.from + v.step * v.count; let c = null; for (let b = v.from; b < end && !c; b += Math.min(1, v.step * 4)) c = R.blockAt(this.p, track, b)?.c; c ||= R.mutedAt(this.p, track, v.from); if (!c && app.readOnly) return app.edit();
@@ -165,7 +167,7 @@ export class Rack extends Board {
   rowMenu(r) {
     const { app } = this, off = app.readOnly, t = app.index.tracks.get(r.track), drum = r.kind === 'drum', solo = Boolean(t.solo), at = this.p.tracks.indexOf(t), kit = r.kind === 'kit', lines = drum ? t.rows.length : this.p.tracks.length, i = drum ? r.row : at;
     const go = d => app.edit(`move ${r.name}`, p => drum ? R.moveRow(p, t.id, r.row, r.row + d) : R.moveTrack(p, t.id, d)) && drum && this.choose({ track: t.id, row: r.row + d });
-    return [{ title: r.name }, r.kind === 'notes' && { label: 'Open its notes', run: () => this.notes(t.id) }, r.kind === 'notes' && { label: 'Other loops, variations, length', sub: () => this.loopMenu(t.id) }, !kit && { label: 'Another sound', off, run: () => this.swap(r) }, { label: 'Volume and balance', off, run: () => this.panel(r) }, kit && { label: 'Add a drum', off, run: () => this.addDrum(t.id) }, { label: 'Rename', off, run: () => this.rename(r) }, !drum && { label: 'Colour', off, sub: () => COLOURS.map((c, n) => ({ label: ['Yellow', 'Orange', 'Pink', 'Violet', 'Blue', 'Green', 'Red', 'Lilac', 'Grey', 'Indigo'][n], on: t.color === c, run: () => app.edit(`colour of ${t.name}`, p => M.setTrack(p, t.id, { color: c })) })) },
+    return [{ title: r.name }, r.kind === 'notes' && { label: 'Open its notes', run: () => this.notes(t.id) }, r.kind === 'notes' && { label: 'Other loops, variations, length', sub: () => this.loopMenu(t.id) }, !kit && { label: 'Another sound', off, run: () => this.swap(r) }, { label: r.kind === 'drum' ? 'Volume, balance, pitch, length' : 'Volume and balance', off, run: () => this.panel(r) }, kit && { label: 'Add a drum', off, run: () => this.addDrum(t.id) }, kit && { label: 'Keep this kit for other songs', run: () => this.keepKit(t) }, kit && { label: 'Play it with one of my kits', off, run: () => this.kits(t.id) }, { label: 'Rename', off, run: () => this.rename(r) }, !drum && { label: 'Colour', off, sub: () => COLOURS.map((c, n) => ({ label: ['Yellow', 'Orange', 'Pink', 'Violet', 'Blue', 'Green', 'Red', 'Lilac', 'Grey', 'Indigo'][n], on: t.color === c, run: () => app.edit(`colour of ${t.name}`, p => M.setTrack(p, t.id, { color: c })) })) },
       '-', drum && !matchMedia('(pointer: coarse)').matches && { label: 'Right click on a step', sub: () => [['remove', 'Removes it'], ['loud', 'Makes it louder or softer']].map(([v, label]) => ({ label, on: this.second === v, run: () => this.rightIs(v) })) }, drum && { label: 'Fill', off, sub: () => { this.choose({ track: t.id, row: r.row }); return this.fillMenu(); } }, drum && { label: 'Copy its steps', key: 'Ctrl C', run: () => { this.choose({ track: t.id, row: r.row }); this.copy(); } }, drum && { label: 'Paste steps here', key: 'Ctrl V', off: off || !this.copied, run: () => { this.choose({ track: t.id, row: r.row }); this.paste(); } }, !kit && { label: 'One step earlier', key: 'Alt Left', off, run: () => { this.choose({ track: t.id, row: r.row }); this.shift(-1); } }, !kit && { label: 'One step later', key: 'Alt Right', off, run: () => { this.choose({ track: t.id, row: r.row }); this.shift(1); } }, !kit && '-',
       { label: r.set.mute ? 'Unmute' : 'Mute', off, run: () => this.mute(t.id, r.row) }, !drum && { label: solo ? 'Hear all again' : 'Hear only this', off, run: () => app.do.tracks.solo(t.id) }, { label: 'Move up', off: off || i === 0, run: () => go(-1) }, { label: 'Move down', off: off || i === lines - 1, run: () => go(1) }, { label: kit ? 'Remove the whole kit' : 'Remove', off, run: () => this.remove(r) }];
   }
@@ -183,8 +185,9 @@ export class Rack extends Board {
   }
   panel(r) {
     const box = el('div', 'panel'), line = (name, lo, hi, get, set, words, usual) => { const l = el('label', 'wide'), s = el('span', '', name), i = el('input'), o = el('output'); Object.assign(i, { type: 'range', min: lo, max: hi, step: 0.01, value: get() }); const show = () => { o.textContent = words(get()); i.setAttribute('aria-valuetext', o.textContent); }; i.oninput = () => { set(+i.value); show(); }; i.ondblclick = () => { set(usual); i.value = usual; show(); }; show(); l.append(s, i, o); return l; }, s = () => this.settings(r.track, r.row);
-    box.append(line('Volume', 0, 1.6, () => s().vol, v => this.setting(r.track, r.row, 'vol', v), per, 1), line('Balance', -1, 1, () => s().pan, v => this.setting(r.track, r.row, 'pan', Math.abs(v) < 0.04 ? 0 : v), side, 0)); dialog(r.name, box, [], { light: true });
+    box.append(line('Volume', 0, 1.6, () => s().vol, v => this.setting(r.track, r.row, 'vol', v), per, 1), line('Balance', -1, 1, () => s().pan, v => this.setting(r.track, r.row, 'pan', Math.abs(v) < 0.04 ? 0 : v), side, 0), ...(r.kind === 'drum' ? [line('Pitch', -12, 12, () => s().up || 0, v => this.shaping(r, 'up', Math.round(v)), v => v ? `${v > 0 ? '+' : '−'}${Math.abs(v)} semitone${Math.abs(v) === 1 ? '' : 's'}` : 'as it is', 0), line('Length', -1, 1, () => s().long || 0, v => this.shaping(r, 'long', Math.abs(v) < 0.04 ? 0 : v), v => v ? `${Math.round(3 ** v * 100)} %` : 'as it is', 0)] : [])); dialog(r.name, box, [], { light: true });
   }
+  shaping(r, what, v) { if ((this.settings(r.track, r.row)[what] || 0) === M.round(v)) return; this.setting(r.track, r.row, what, v); clearTimeout(this.soon); this.soon = setTimeout(() => this.hearRow(r.track, r.row), 120); }
   swap(r) {
     const t = this.app.index.tracks.get(r.track), { sounds } = this.app, now = () => { const k = this.app.index.tracks.get(r.track); return r.kind === 'drum' ? k?.sounds?.[r.row] : k?.sound; }, key = `swap${Date.now()}`, last = this.app.model;
     pick(this.app, { title: `Another sound for ${r.name}`, drums: t.kind === 'drums', now, like: r.name, use: s => { if (last.last?.merge === key) last.last.at = Date.now(); const ok = this.app.edit(`${r.name}: ${s.name}`, p => { const set = r.kind === 'drum' && R.rowSettings(p.tracks.find(k => k.id === r.track), r.row), [q] = sounds.put(p, r.track, s.id, set ? { row: r.row } : {}); return set ? R.setRow(q, r.track, r.row, set) : q; }, { merge: key }); if (ok) this.hearRow(r.track, r.row); } });
@@ -192,6 +195,19 @@ export class Rack extends Board {
   hearRow(track, row) { const { app } = this, v = this.view; if (app.player.playing && R.playing(this.p, track, v.from, v.from + v.step * v.count).some(h => row === null || h.row === row)) return; const t = app.index.tracks.get(track), x = Math.max(t.voices.findIndex(v => (v.row ?? 0) === (row ?? v.row ?? 0)), 0), n = this.p.patterns.find(q => q.track === track)?.notes.find(m => (m.x || 0) === x); app.player.audition(null, { t: 0, n: t.kind === 'drums' ? 60 : n?.n ?? (t.role === 'bass' ? 36 : 60), l: 1, x }, track); }
   addDrum(track) {
     pick(this.app, { title: 'Add a drum', drums: true, close: true, use: s => { let id = track, row = 0; if (this.app.edit(`add ${s.name}`, p => { if (!track) { const [q, made] = this.app.sounds.put(p, null, s.id, { name: 'Drums' }); id = made; return q; } const [q, r] = R.addRow(p, track, { name: s.name, voice: this.app.sounds.voice(s, p.bpm), id: s.id, ...this.app.sounds.needs(s) }); row = r; return q; })) { this.fold.set(id, false); this.choose({ track: id, row }); this.rows.find(r => r.track === id && r.row === row)?.el.scrollIntoView({ block: 'nearest' }); this.hearRow(id, row); say(`${s.name} added: click its steps`); } } });
+  }
+  keepKit(t) {
+    const f = el('input', 'wide-field'); f.type = 'text'; f.maxLength = 40; f.value = t.name === 'Drums' ? `${this.p.title} drums`.slice(0, 40) : t.name; f.setAttribute('aria-label', 'Name of the kit');
+    const go = () => { const name = f.value.trim() || t.name, done = this.app.sounds.shelf.hold(t.id, name); say(done ? `${name} is kept. In every song: Add, One of my kits` : 'This kit is too large to keep'); }, d = dialog('Keep this kit', f, [{ label: 'Keep it', main: true, run: go }], { light: true }); f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); d.close(); } }; f.focus(); f.select();
+  }
+  /** kits that were kept and those of the other songs: as a new instrument, or under the beat that `track` plays */
+  async kits(track) {
+    const { shelf } = this.app.sounds, { week } = this.app.state, key = `kit${Date.now()}`, box = el('div', 'rack-kits'), d = dialog(track ? 'Play it with one of my kits' : 'One of my kits', box, [], { light: true }); box.append(el('p', '', 'Looking through your songs'));
+    await shelf.look().catch(() => {}); if (!box.isConnected || this.app.state.week !== week) return; const l = shelf.list('kit'); if (!l.length) return void box.replaceChildren(el('p', '', 'No kits yet. "Keep this kit for other songs" is in the menu of your drums, and the drums of your other songs show up here, too.'));
+    box.replaceChildren(...l.map(k => { const b = el('button'); b.append(el('b', '', k.name), el('small', '', k.starred ? 'Kept' : `From ${k.song}`)); b.onclick = () => {
+      let id = track; if (!this.app.edit(track ? `play with ${k.name}` : `add ${k.name}`, p => { if (track) return wearKit(p, track, k.piece); const [q, made] = bring(p, k.piece, k.name); id = made; return q; }, track ? { merge: key, long: true } : undefined)) return;
+      this.fold.set(id, false); if (track) { for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); this.hearRow(id, 0); } else { d.close(); this.choose({ track: id, row: 0 }); this.seek = true; this.draw(); say(`${k.name} added: click its steps`); }
+    }; return b; }));
   }
   addInstrument() { pick(this.app, { title: 'Add an instrument', drums: false, close: true, use: s => { let id; if (this.app.edit(`add ${s.name}`, p => { const [q, made] = this.app.sounds.put(p, null, s.id); id = made; return q; })) { this.choose({ track: id, row: null }); this.rows.find(r => r.track === id)?.el.scrollIntoView({ block: 'nearest' }); this.hearRow(id, null); say(`${s.name} added`, { label: 'Draw its notes', run: () => this.notes(id) }, 7000); } } }); }
 
@@ -266,7 +282,7 @@ export class Rack extends Board {
 }
 
 export function install(app) {
-  app.hands = (loop, who) => hands(app, loop, who);
+  app.hands = (loop, who) => hands(app, loop, who); app.chordBox = o => chordBox(app, o);
   app.shell.desk({ id: 'rack', name: 'Channel Rack', short: 'Rack', order: 20, help: 'Every instrument of a section as a row. Click steps to build drums while it plays; the notes of the others open in the piano roll. Add gives you more sounds. New song, beside the name of the song or in its menu, starts one of your own from a style. Ideas, or R, gives the chosen drum a random pattern; A, B, C beside the drums are patterns to try against each other; tap T in time to set the tempo. A right click removes a step or makes it loud, as you choose; a finger that rests on it makes it loud, then soft. Press a step and pull upwards for a roll: to the right it gets more hits. Level, Pitch, Side and Late, under the drums, draw over all steps of the chosen row; Hands plays it looser, with flams or thinner.', open: host => app.rack = new Rack(host, app) });
   // set once the hand rests, so that nothing jumps while one taps
   const beat = tapper(); let rest = 0, told = null;

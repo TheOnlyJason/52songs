@@ -1,14 +1,18 @@
 import * as M from '../model.js';
 import { isPitched } from '../compile.js';
 import { isSampler } from '../zones.js';
-import { dressed, rowSettings } from '../rack/steps.js';
+import { BARE, dressed, rowSettings } from '../rack/steps.js';
 import { lasting } from './shape.js';
 
 let lib = { v: 0, bpm: 120, scale: {}, samples: {}, sounds: [] }, byId = new Map(), all = []; const mine = new Map();
 export const load = data => { lib = { bpm: 120, ...data }; byId = new Map(lib.sounds.map(s => [s.id, s])); all = [...mine.values(), ...lib.sounds]; return lib; };
 export const keep = s => { if (typeof s === 'string') mine.delete(s); else mine.set(s.id, s); all = [...mine.values(), ...lib.sounds]; };
 export const library = () => all;
-export const get = id => mine.get(id) || byId.get(id) || null;
+let songs = [], bySong = new Map();
+/** instruments out of the person's songs: apart from the library, whose sounds are what "usual" is measured by */
+export const keepSongs = l => { songs = l; bySong = new Map(l.map(s => [s.id, s])); };
+export const fromSongs = () => songs;
+export const get = id => mine.get(id) || byId.get(id) || bySong.get(id) || null;
 export const raw = () => lib;
 export const DRUMS = new Set(['kick', 'snare', 'clap', 'hat', 'open hat', 'rim', 'tom', 'perc', 'cymbal', 'shaker', 'cowbell']);
 export const EVENTS = new Set([...DRUMS, 'fx', 'loop']);
@@ -50,7 +54,7 @@ export function put(p, track, id, { row, name, level = 0 } = {}) {
   if (row === 'new') { if (t.kind !== 'drums') throw new Error(`${t.name} is no drum kit`); const k = t.rows.length, names = new Set(t.rows); let own = name || s.name; for (let i = 2; names.has(own); i++) own = `${name || s.name} ${i}`; return [M.setTrack(q, t.id, { rows: [...t.rows, own], voices: [...t.voices, { ...plain, row: k }], sounds: { ...t.sounds, [k]: s.id } }), t.id]; }
   if (t.kind === 'drums' && row === undefined) throw new Error(`${t.name} is a drum kit: say which row gets the sound`);
   // a row that is muted, moved or turned down in the Channel Rack: worked out from its sound as it was, and set the same way again
-  const set = t.kind === 'drums' && rowSettings(t, row), bare = t.kind === 'drums' ? t.voices.map(v => v.raw ? dressed(v, { vol: 1, pan: 0, mute: false }) : v) : t.voices, mine = t.kind === 'drums' ? bare.filter(v => v.row === row) : bare, notes = played(p, t, t.kind === 'drums' ? row : undefined), uses = new Map(); for (const m of notes) uses.set(m.x, (uses.get(m.x) || 0) + 1);
+  const set = t.kind === 'drums' && rowSettings(t, row), bare = t.kind === 'drums' ? t.voices.map(v => v.raw ? dressed(v, BARE) : v) : t.voices, mine = t.kind === 'drums' ? bare.filter(v => v.row === row) : bare, notes = played(p, t, t.kind === 'drums' ? row : undefined), uses = new Map(); for (const m of notes) uses.set(m.x, (uses.get(m.x) || 0) + 1);
   const usualOf = new Map(); bare.forEach((v, i) => { if (!mine.includes(v)) return; const k = made(v), n = uses.get(i) || 0, l = usualOf.get(k); if (!l || n > l.n) usualOf.set(k, { n, s: strength(v) }); });
   // pitch: a melodic part keeps its notes and the octave they were written for; a hit sounds as it is at the pitch this row is usually played at
   const old = mine.reduce((a, v) => (uses.get(bare.indexOf(v)) || 0) > (uses.get(bare.indexOf(a)) || 0) ? v : a, mine[0]), hit = EVENTS.has(s.kind), at = usual(notes) ?? 60, wasLib = get(t.kind === 'drums' ? t.sounds?.[row] : t.sound);

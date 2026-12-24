@@ -1,5 +1,5 @@
 import { blobs } from '../blobs.js';
-import { ownFiles, roots, used } from '../model.js';
+import { heldFiles, ownFiles, roots, used } from '../model.js';
 export { used };
 import { again } from './waves.js';
 import { loopOf } from './carry.js';
@@ -13,7 +13,7 @@ export class Keep {
   on(fn) { this.subs.add(fn); }
   state(src) { return this.is.get(src)?.k || 'look'; }
   set(src, k, done) { this.is.set(src, { k, done }); for (const fn of this.subs) fn(src, k); }
-  look() { if (this.app.project) for (const src of [...ownFiles(this.app.project).values(), ...roots(this.app.project)]) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
+  look() { if (this.app.project) for (const src of new Set([...ownFiles(this.app.project).values(), ...heldFiles(this.app.project), ...roots(this.app.project)])) if (!this.is.has(src)) { this.set(src, 'look'); this.settle(src); } }
   async settle(src) {
     if (await blobs.here(src)) { this.rest(src, 'here'); if (!this.slow.has(src)) return this.go(src); return void setTimeout(() => { this.slow.delete(src); if (this.app.project && used(this.app.project).has(src)) this.go(src); else this.is.delete(src); }, 20000); }   // slow: versions while somebody is at work on a recording; only the one that stays is sent
     const p = this.app.project, of = p.samples[used(p).get(src)]?.of, remade = async () => Boolean(of && await this.remake?.(src)); if (of && await blobs.here(of.src) && await remade()) return;   // sung anew here: sooner there than from the page
