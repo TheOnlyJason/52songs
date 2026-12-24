@@ -57,7 +57,8 @@ test('texts as they are pasted: chords above the lines, headings in words, line 
   assert.deepEqual(of('[Verse 1: Me]\u2028I walked alone\u2028The street was wet\u2028[Chorus x2]\u2028Hold on to me\u2028[Verse 2]\u2028Morning came'), want); assert.deepEqual(of('1. A day in May\n2. Add me to the list\n3. A'), ['Verse: A day in May / Add me to the list / A']);
 });
 test('eighty lines do not hold the page up', () => {
-  const o = N.order(N.read(Array.from({ length: 80 }, (_, i) => `Line number ${i + 1} goes along the road${i % 8 === 7 ? '\n' : ''}`).join('\n')).parts), t = performance.now(); N.songFrom(o, { style: 'pop', week: 'o1234567' }); assert.ok(performance.now() - t < 4000, `${Math.round(performance.now() - t)} ms`);
+  const cost = lines => { const o = N.order(N.read(Array.from({ length: lines }, (_, i) => `Line number ${i + 1} goes along the road${i % 8 === 7 ? '\n' : ''}`).join('\n')).parts), t = performance.now(); N.songFrom(o, { style: 'pop', week: 'o1234567' }); return performance.now() - t; };
+  cost(8); const few = Math.min(cost(8), cost(8)), many = Math.min(cost(80), cost(80)); assert.ok(many < 35 * few, `${Math.round(many)} ms, eight lines ${Math.round(few)}`);   // against the same machine's own time: eight times the notes and longer sections, not every chord looked up anew
 });
 test('other tunes for words that were changed meanwhile: the words and the beat stay as they are', () => {
   const parts = N.order(N.read(NOTEBOOK).parts), make = nth => l => N.songFrom(l, { style: 'pop', week: 'o1234567', nth }), first = make(0)(parts), l = linesOf(first)[0], p = M.setTrack(F.lay(first, l, 'I still keep two cups on the table', { where: 'here' }).project, first.tracks.find(t => t.kind === 'drums').id, { vol: 0.3 }), r = N.retuned(p, parts, make(1)); M.checked(r);
@@ -67,4 +68,19 @@ test('other tunes are other tunes', () => {
   for (const style of ['pop', 'folk', 'trap']) for (const text of [NOTEBOOK, 'Only one line about the sea']) {
     const parts = N.order(N.read(text).parts), l = [0, 1, 2].map(nth => N.songFrom(parts, { style, week: 'o1234567', nth }).patterns.filter(q => /^My words/.test(q.name)).map(q => q.notes.map(n => `${n.t}:${n.n}`))); for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) l[a].forEach((x, i) => assert.ok(x.filter((k, j) => k !== l[b][i][j]).length >= x.length * 0.2, `${style}, ${parts[i]?.name}: ${a} and ${b}`));
   }
+});
+const finished = n => M.prepare(JSON.parse(fs.readFileSync(at(`../../songs/w${n}.json`))));
+test('a line of which some notes are written anew stays whole; words that came along, or notes that only went, stay as they are', () => {
+  const p = finished('01'), say = q => linesOf(q, 40, 48).map(l => l.text)[0], run = (...ops) => M.prepare(apply(p, ops).project), line = say(p); assert.match(line, /January$/);
+  const q = run({ op: 'write', track: 'Lead vocal', notes: '12: 1 E4 1, 2 G#4 1, 3 B4 1, 4 G#4 1' }), r = outlive(p, q, { stripped: true }); assert.equal(say(r.project), line); assert.ok(r.said); assert.deepEqual(waiting(r.project), []); assert.deepEqual(r.project.patterns.flatMap(x => x.notes.map(m => m.n)).length >= q.patterns.flatMap(x => x.notes).length, true);
+  assert.equal(outlive(p, q).project, q, 'by hand it is meant'); const cut = run({ op: 'clear', tracks: ['Lead vocal'], bars: '12' }); assert.equal(outlive(p, cut, { stripped: true }).project, cut); const up = run({ op: 'transpose', tracks: ['Lead vocal'], bars: '12', by: 2 }); assert.equal(outlive(p, up, { stripped: true }).project, up);
+});
+test('a line on a tight tune ends before the next one begins', () => {
+  const p = finished('12'), voice = p.tracks.find(t => t.role === 'vocal').id, text = Array.from({ length: 14 }, (_, i) => `This is the line of number ${i + 1}`), r = onto(p, voice, N.read(`Verse\n${text.join('\n')}`).parts), on = r.rows.filter(o => !o.lost).map(o => o.text); assert.ok(on.length > 5); assert.deepEqual(linesOf(r.project, 8, 24).map(l => l.text), on);
+});
+test('lines in brackets are the second voice, unless they only say how; what is left out is told', () => {
+  const r = N.read('Verse\nHold me\n(hold me)\n(all night)\n(guitar solo)\n[softly]\n(x2)\nTonight'); assert.deepEqual(r.parts[0].lines, ['Hold me', 'hold me', 'all night', 'Tonight']); assert.deepEqual(r.skipped, ['(guitar solo)', '[softly]', '(x2)']);
+});
+test('the length told before is the length of the song', () => {
+  const parts = N.order(N.read('Verse\nI walk home alone\nThe road is long\n\nChorus\nStay with me\nStay a while\n\nVerse\nOne more line here\nand another one').parts); for (const { id: style } of STYLES.filter(s => s.id !== 'empty')) { const p = N.songFrom(parts, { style, week: 'o1234567' }); assert.ok(Math.abs(N.lasts(parts, style) - p.length * 60 / p.bpm) < 0.5, style); }
 });

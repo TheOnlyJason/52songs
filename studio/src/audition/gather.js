@@ -3,7 +3,6 @@ import { index } from '../model.js';
 import { low, the, turn } from './repair.js';
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null), dB = x => `${Math.abs(Math.round(x * 2) / 2)} dB`, hertz = x => x >= 1000 ? `${Math.round(x / 100) / 10} kHz` : `${Math.round(x)} Hz`;
-/** What is different about an instrument, in one line that names it. */
 function lineOf(was, now) {
   const out = [], a = was.strip || {}, b = now.strip || {}, level = 20 * Math.log10(Math.max(now.vol ?? 1, 1e-4) / Math.max(was.vol ?? 1, 1e-4)), bands = [['low', x => `below ${hertz(x * 1.4)}`], ['a', x => `around ${hertz(x)}`], ['b', x => `around ${hertz(x)}`], ['high', x => `above ${hertz(x * 0.7)}`]];
   if (!same(a.comp, b.comp)) out.push('as loud as before'); if (Math.abs(level) >= 0.25) out.push(`${dB(level)} ${level > 0 ? 'louder' : 'softer'}`);
