@@ -20,7 +20,7 @@ const NO_CODER = 'This browser cannot write videos. Chrome, Edge and Safari can,
 export class Clip {
   constructor(app, host) {
     Object.assign(this, { app, host, shown: false, kind: 'sing', look: null, say: null, span: null, first: true, named: '', clips: new Map(), pics: new Map(), files: new Map(), jobs: [], songs: new WeakMap(), ideas: null, at: 0 }); this.live = new Live(app, () => this.turned()); this.build();
-    app.model.on(() => this.changed()); app.on(what => { if (what.has('side') && this.shown) this.changed(); }); const view = app.views.song; this.bracket = new Bracket(this); view.layers.push(this.bracket); able().then(can => { this.can = can; this.dress(); }); fonts().then(ok => { if (ok) { this.pics.clear(); this.draw(true); } });
+    app.model.on(() => this.changed()); app.on(what => { if (what.has('side') && this.shown) this.changed(); if (what.has('saves')) this.dress(true); }); const view = app.views.song; this.bracket = new Bracket(this); view.layers.push(this.bracket); able().then(can => { this.can = can; this.dress(); }); fonts().then(ok => { if (ok) { this.pics.clear(); this.draw(true); } });
   }
   get project() { return this.app.project; }
   get long() { const s = this.span; return s ? `${secondsOf(this.project, s.to - s.from).toFixed(1)} s` : ''; }
