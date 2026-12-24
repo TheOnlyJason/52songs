@@ -5,7 +5,7 @@ import { SHARED, Session, timeline } from './session.js';
 const RATE = 44100, LOADING = 12, LEAD = 0.1, TAIL = 1, wait = ms => new Promise(r => setTimeout(r, ms));
 const frame = s => Math.round(s * RATE / 128) * 128;
 /** An engine for making a file. Its clock is that of its sound context, not the computer's (clock-worklet.js); `time(seconds)` turns the one into the other */
-const engineIn = async (ctx, more) => { await ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url)); return Engine.create(ctx, { ...more, live: false }); };
+const engineIn = async (ctx, more) => { await comeIn(() => ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url))); return Engine.create(ctx, { ...more, live: false }); };
 const time = s => 1.7e9 + 2208988800 + s;
 
 /**
@@ -29,13 +29,26 @@ async function clear(end, engine) {
 }
 /** a buffer that was given away takes no memory any more, whoever still holds the context it came from */
 const giveAway = buf => { for (let k = 0; k < buf.numberOfChannels; k++) try { const { buffer } = buf.getChannelData(k); structuredClone(buffer, { transfer: [buffer] }); } catch { return; } };
-let cleared = Promise.resolve();
+let cleared = Promise.resolve(), lit = null;
+// The thread that all offline worklets share ends with the last of their contexts. A render that comes while it does makes Chrome's page wait for the end, up to half a second, so one empty context stays
+// All offline worklets share one thread, and making another one holds Chrome's page up until that thread has time: up to half a second while a song is computed. So a new one comes in while those that run stand still
+const running = new Set(), still = new Map(); let door = [], busy = false;
+/** begin makes the worklet: it is called when nobody computes */
+const comeIn = begin => new Promise((ok, no) => { door.push(() => Promise.resolve().then(begin).then(ok, no)); letIn(); });
+async function letIn() {
+  if (busy) return; busy = true; try { while (door.length && [...running].every(me => still.has(me))) await Promise.all(door.splice(0).map(f => f())); } finally { busy = false; }
+  if (!door.length || !running.size) { for (const go of still.values()) go(); still.clear(); }
+}
+/** where a render stands still anyway, it waits for those who want to come in */
+function pause(me) { if (!door.length && !busy) return null; const p = new Promise(go => { still.set(me, go); }); letIn(); return p; }
+function leave(me) { running.delete(me); still.get(me)?.(); still.delete(me); if (door.length) letIn(); }
+function keepLit() { if (!STOPS || SAFARI) return null; if (!lit) { const ctx = new OfflineAudioContext(1, 128, RATE); lit = { ctx, ready: comeIn(() => ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url))).catch(() => { lit = null; }) }; } return lit.ready; }
 
 /** read(channel, from): takes what it wants of the sound, as copies; channel(k) is a Float32Array that is gone afterwards, `from` the sample at which the song begins */
 async function offline(project, c, secs, { outs = 2, make = Session, signal, onProgress, stop, read }) {
-  await cleared; stop();
-  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), engine = await engineIn(ctx, { outs }), end = new AudioWorkletNode(ctx, 'studio-end'); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
-  const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
+  await cleared; await keepLit(); stop();
+  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), me = {}, engine = await engineIn(ctx, { outs }), end = new AudioWorkletNode(ctx, 'studio-end'); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
+  const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } await pause(me); ctx.resume(); });
   /** resolves when the engine has read everything sent so far: Safari would otherwise go on with the time first and read it half a second of the song later */
   const heard = () => engine.sc.callExport('heard').catch(() => {});
   /** the engine answers only while its time goes on: one small step of silence after the other, slower and slower, until everything is there */
@@ -43,7 +56,7 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
     if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
     from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from, make); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
   });
-  loading(0); let buf; try { buf = await ctx.startRendering(); stop(); if (failed) throw failed; return read(k => buf.getChannelData(k), Math.round(from * RATE)); } finally { if (buf) giveAway(buf); cleared = clear(end, engine); }
+  loading(0); let buf; try { running.add(me); buf = await ctx.startRendering(); stop(); if (failed) throw failed; return read(k => buf.getChannelData(k), Math.round(from * RATE)); } finally { leave(me); if (buf) giveAway(buf); cleared = clear(end, engine); }
 }
 
 class Apart extends Session {

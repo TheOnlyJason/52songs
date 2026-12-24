@@ -162,3 +162,7 @@ test('the curve of a group goes with its bars, too', () => {
   const q = run(p, { op: 'repeat_section', section: 'Verse 1' }), l = hunks(p, q); assert.equal(l.length, 1, l.map(h => h.text).join()); assert.ok(M.same(mixed(p, q, [l[0].id]), p)); const more = run(q, { op: 'level', tracks: 'Bass', db: -3 }), off = mixed(p, more, [hunks(p, more).find(h => /once more/.test(h.text)).id]); assert.deepEqual(at(off), at(p));
   const i = one.sections.length - 1; assert.deepEqual(at(adopt(plain, i, p, i).project), at(p)); assert.equal(Lines.lineOf(adopt(p, i, plain, i).project, id).length, 0); assert.ok(hunks(plain, p).some(h => h.id === 'groups'));
 });
+test('a recording that only fades in another way, and a part that only gets another sound, are seen', () => {
+  const [p, id] = M.addAudio(one, { src: 'fadevoice', dur: 6, name: 'Voice', t: 8 }), a = M.checked(p), mine = c => a.patterns.find(q => q.id === c.p).track === id, own = a.clips.find(mine).id, b = M.checked({ ...a, clips: a.clips.map(c => mine(c) ? { ...c, fi: 1 } : c) }); assert.deepEqual([...heard(b, a).clips.keys()], [own]); assert.equal(heard(b, b).clips.size, 0);
+  const t = a.tracks.find(k => k.kind === 'notes'), q = M.checked({ ...a, tracks: a.tracks.map(k => k === t ? { ...k, voices: k.voices.map(v => ({ ...v, layers: v.layers.map((l, i, all) => i === all.length - 1 ? { ...l, a: { ...l.a, attack: 0.3 } } : l) })) } : k) }); assert.ok(heard(q, a).notes.size > 10);
+});

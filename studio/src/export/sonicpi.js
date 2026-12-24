@@ -9,6 +9,7 @@ import { ramps } from '../bend.js';
 import { lengthOf, notesOnly, sided } from '../model.js';
 import { trackLevels } from '../session.js';
 import { mixerOnly } from './leftout.js';
+import { stopOf, without } from '../players/feel.js';
 import { barOf, clock, parseKey } from '../theory.js';
 
 const EPS = 1e-4, LIMIT = 30000;                       // bytes; tools/check.rb refuses longer scripts
@@ -659,8 +660,8 @@ function script(project, comfort) {
 
 /** The script of a project as text. Muted blocks and tracks are left out, and all others while a track is on solo. */
 export function sonicPi(whole) {
-  whole = sided(whole);
-  const project = notesOnly(whole), more = [...project === whole ? [] : ['# The recordings of this version are not in this script: they are files of their own.'], ...mixerOnly(project).map(s => `# Only in the studio and in its sound files, not in this script: ${remark(s)}`)];
+  const loose = stopOf(whole).loose && stopOf(whole).name; whole = sided(without(whole));
+  const project = notesOnly(whole), more = [...project === whole ? [] : ['# The recordings of this version are not in this script: they are files of their own.'], ...loose ? [`# Every note stands exactly on the line here. The feel of the band (${loose}) is in the page, its sound files and its MIDI file.`] : [], ...mixerOnly(project).map(s => `# Only in the studio and in its sound files, not in this script: ${remark(s)}`)];
   const text = songOf(project); return more.length ? `${text.trimEnd()}\n\n${more.join('\n')}\n` : text;
 }
 function songOf(project) {

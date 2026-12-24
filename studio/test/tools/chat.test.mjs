@@ -139,6 +139,9 @@ test('a place that is not there means the only one of its kind; lines that are s
   const hooks = one.sections.filter(s => /^Chorus/.test(s.name)); assert.ok(hooks.length > 1); assert.deepEqual(meant(one, 'the third verse'), []);
   const t = new Turn(one, {}), r = await t.tools().find(x => x.name === 'change').execute({ title: 'x', ops: [{ op: 'remove_section', section: hooks[1].name }] }, {}); assert.match(r, /Sung less often than before: "/);
 });
+test('two descriptions and one kind are one wish: no sound of another kind is offered', () => {
+  const { commas: c } = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), t = new Turn(one, { sounds: sounds.find }), kindOf = new Map(sounds.library().map(s => [s.id, s.kind])), bad = []; for (const [a, b] of c.pairs) for (const [k, is] of Object.entries(c.kinds)) for (const way of c.ways) { const say = way.replace('KIND', k).replace('A', a).replace('B', b), ids = t.find({ text: say }).split('\n').map(l => l.split(':')[0]).filter(id => kindOf.has(id)); if (!ids.length || ids.some(id => kindOf.get(id) !== is)) bad.push(`${say}: ${ids.join(' ')}`); } assert.deepEqual(bad, []);
+});
 
 test('the balance is measured after a change: what is told, what holds the answer back, and only once', async () => {
   const quiet = new Set(['Bass']), RATE = 8000, render = async (p, { from, to }) => { const n = Math.round((to - from) * 60 / p.bpm * RATE), wave = a => Float32Array.from({ length: n }, (_, i) => a * Math.sin(i * 0.5)), tracks = {}; let sum = 0; for (const t of p.tracks) { const a = (t.name === 'Bass' && p !== one && quiet.has('Bass') ? 0.0001 : 0.05) * (t.vol ?? 1); sum += a; tracks[t.id] = [wave(a), wave(a)]; } return { rate: RATE, from, to, mix: [wave(sum), wave(sum)], tracks }; };

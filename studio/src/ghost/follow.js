@@ -26,7 +26,7 @@ export class Follow {
     const { session: s, app } = this, p = app.project; if (!this.live) return []; if (s.for !== p) { s.for = p; s.list = ripples(s.base, p, { track: s.track, refused: s.refused }); if (!s.list.length) s.list = elsewhere(p, s.base).filter(o => !s.refused.has(o.id)); } return s.list;
   }
   get steps() { const { bar } = this.app.project; return this.offers.map(o => ({ id: `ripple:${o.id}`, ripple: o, text: o.text, button: 'Do it', make: () => { const r = o.make(this.app.project); return r && (r.project ? r : { project: r, title: o.text, note: '', from: Math.max(o.from - bar, 0), to: o.to }); } })); }
-  put(o, made) { const { app, session: s } = this; this.mine = true; try { return app.edit(o.text, () => made, { merge: `ripple ${s.n}`, long: true }); } finally { this.mine = false; } }
+  put(o, made) { const { app, session: s } = this; this.mine = true; try { return app.edit(o.text, () => made, { merge: `ripple ${s.n}`, long: true, by: 'studio' }); } finally { this.mine = false; } }
   take(step, made) { const s = this.session; if (!s || !this.put(step.ripple, made)) return; s.taken = true; this.refusals = 0; }
   // the same figure from another step of the key is a guess, so it is asked for one by one
   all() { let n = 0; for (; n < MOST; n++) { const o = this.offers.find(x => x.kind === 'twin' || x.kind === 'chord'); if (!o) break; this.take({ ripple: o }, o.make(this.app.project)); } return n; }
