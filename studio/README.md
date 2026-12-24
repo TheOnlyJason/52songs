@@ -218,3 +218,12 @@ The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi sy
 the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
 how drummers play measured in the Groove MIDI Dataset (Magenta, CC BY 4.0: numbers only, no notes of it),
 a table of syllables and rhymes made from the CMU Pronouncing Dictionary (BSD) and SCOWL (`src/words/CREDITS.txt`), lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT), for Clip mediabunny and its AAC encoder (MPL-2.0, FFmpeg's encoder inside LGPL-2.1); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
+
+## The first sound
+
+Loading the engine and the sounds takes one to several seconds. Until then a recording sounds (`src/firsts.js`), and the engine takes over at the next bar line.
+
+- A style on the start page: a file with the first 5 to 8 seconds of each of its written tunes (`src/firsts/`, 48 files, made by `node tools/studio_firsts.cjs` in about three minutes). The page plays one only when the song would sound the same (`markOf`), otherwise it begins as without. Test `firsts` names the ones that are out of date: make them again before publishing (`... trap-0 trap-1`).
+- Play in a song that is open: the bars from the playhead on are computed in the background while nobody does anything (`ahead`).
+- `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device.
+- `player.playing` is about the engine; `player.sounding` is also true for the recording.
