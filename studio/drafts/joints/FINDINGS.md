@@ -509,3 +509,232 @@ Real but smaller, left out because of the limit of 14 (scripts in the same folde
 - Notes loosened to just before a bar line are shown as count 5 and refused when written back (noop.mjs).
 
 Not reached: the real Claude service (only the stand-in and its documentation), Safari and Firefox, the phone layout, "fix mix", "finish sound" with an instrument on solo, a film in Clip, and two windows of the same song.
+
+## hands
+
+### hands-1: On the page Words the arrow keys, Backspace and Ctrl A, V, X still work on the blocks of the timeline, mostly without a word.
+
+loses or changes work; words
+
+**The person.** I click a line on Words, press "Hear it over and over" (or Play), then Arrow down for the next line: the vocal block chosen in the timeline goes a semitone down, silently. After Play, Backspace deletes that block although my line is still marked. With no line chosen, Ctrl A and Backspace empties the whole song, and Ctrl V with a lyric in the clipboard pastes a block.
+
+**Shown by.** slot.sh node hands/words4.cjs ; the same with hands/words3.cjs. By hand: choose a block of Lead vocal, tab Words, click a line, "Hear it over and over", Arrow down.
+
+**Seen.** words4: after "Hear it over and over", ArrowDown: block pitch 0 -> -1, same line still chosen, steps ["pitch down"], no message. After Play: ArrowDown twice -> pitch -2, Backspace -> block "gone", "1 block deleted". words3: Ctrl V: blocks 252 -> 253; ArrowRight twice: chosen block at beat 156 -> 157 -> 158, no message; Ctrl A, Backspace: blocks 0, "252 blocks deleted". Picture hands/pics/words4-t.png: line marked, vocal block at -2.
+
+**Cause.** studio/src/words/sheet.js:185: key() only takes Up and Down, and only when no line is chosen. Everything else falls through to main.js:158-163, where every panel except Notes means the blocks. main.js:148 takes the keyboard from each clicked button, so the field of the chosen line no longer has it. Channel Rack (rack/index.js:142-149) and Mixer (mixer/panel.js:109-111) hold these keys, Words does not.
+
+**Repair.** In key(): with a line chosen, give the keyboard back to its field and let that handle the key; without one, return true for arrows, Delete, Backspace and Ctrl A, C, X, V, D.
+
+### hands-2: On the page a friend gets from "Send a link", keys reach the hidden studio as soon as the slider was clicked.
+
+loses or changes work; src (listen.js, main.js)
+
+**The person.** A friend opens the link, clicks Play and then the slider to jump. From then on T four times makes the song almost three times as fast, L repeats one section for ever, F opens the studio's search, Ctrl A and Delete empties the song. Nothing on the page says why. It is kept in their browser, and the link then opens the studio instead of the page with Play. With the right to save (I try my own link on another computer) it is saved over my song.
+
+**Shown by.** slot.sh node hands/listen2.cjs ; for a friend who may not save online: hands/listen3.cjs
+
+**Seen.** listen2: slider clicked: keyboard on the body, "0:46 of 2:39", bpm 52; L: looping true; F: dialog find-box; T four times: bpm 145, "0:13 of 0:57"; Ctrl A, Delete: blocks 143 -> 0; saved online ["songs/w12"]; the link opened again: listening page false, blocks 0. listen3 (saving refused): saved online [], here w12; opened again: listening page false, bpm 141.
+
+**Cause.** studio/src/main.js:152-164 stops for an open dialog or menu, but not for the listening page, which is a div (inert does not stop a handler on the window). listen.js:18 stops keys only while the focus is inside the page, and main.js:148 takes it from the slider after a click. The same handler lets N on the Start page open the menu of a hidden button in the top left corner (startkeys.cjs).
+
+**Repair.** While the listening page is there, take keys on the window in the capture phase, as sing/screen.js does: Space plays, everything else stops there.
+
+### hands-3: A line typed on Words but not ended with Enter is not in the song when a menu is opened next: clip and files have the old words, and another song chosen there loses the line.
+
+loses or changes work; words
+
+**The person.** I type a new hook line and choose Export, "The hook as a video to post": Words shows "Zebra time again", the clip beside it sings "It's day one again!". Or I type a line and choose another song in the song menu: when I come back the line is gone, without a word. "Copy the text" gives the old line, too.
+
+**Shown by.** slot.sh node hands/typed.cjs ; also typedclip.cjs and typedcopy.cjs in the same folder
+
+**Seen.** typed: another song chosen: kept here false, online false, no message; back in week 1: "Fireworks in the gutter, sky still black and blue". Export, Project file only: sung false, still being written true, "Done: ... is saved". typedcopy: button "Copy the text" gives "Fireworks ..." while the song a moment later has "Yellow zebra ..."; from the menu of the section the song never gets it. Picture hands/pics/typedclip-menu.png shows both texts side by side. With Clip pressed at the right edge the new words are there.
+
+**Cause.** studio/src/words/sheet.js:83: when the field loses the keyboard it waits 120 ms and then does nothing if any menu is open (meant for "Rhymes with"); nothing makes up for it later. sheet.js:19 forgets the field when another song opens. copied() (sheet.js:160) reads the song before the 120 ms are over.
+
+**Repair.** Skip only for a menu opened from a button inside the line; otherwise sing the line at once. Call leave() first in copied() and before another song opens.
+
+### hands-4: While a clip plays, a fader moved by hand is kept at the wrong bars, and Page Down jumps to the wrong place.
+
+loses or changes work; mixer, and src (actions.js)
+
+**The person.** The clip plays bars 109 to 125. I pull the Guitars down in the Mixer and the page offers "Keep it, bars 2 to 13". I press it: the guitars now fade out in intro and verse, and in the hook, where I did it, nothing is left of it. Page Down at bar 125 leads to bar 17.
+
+**Shown by.** slot.sh node hands/clipknob.cjs
+
+**Seen.** Before 110.3, while pulling 121.4 (clip playing); message "Volume was moved Keep it, bars 2 to 13"; kept curve in bars [1,2,2,3,3,4,4,5,5,5,5,7,9,13,13], back at 1 from beat 48.5 on; "Page Down: from 125.2 to 17.1".
+
+**Cause.** studio/src/mixer/moving.js:28, 60, 64, 68 and actions.js:159 read player.position. While a clip plays that counts the beats of the clip; app.elsewhere translates it, as main.js:79 and app.js:39 do.
+
+**Repair.** In these places use app.elsewhere?.(position) ?? position.
+
+### hands-5: With FL Studio's keys on, C cuts a block inside an open change, S in the Mixer does not solo, and L says the opposite of what it does.
+
+loses or changes work; src (keys.js)
+
+**The person.** A change is open and Help says "C leads to the next one". With FL keys on, C cuts the chosen block instead (Shift C still steps back). In the Mixer S only says "To cut a block at the playhead, press C". L switches to the open loop and says "The whole song plays".
+
+**Shown by.** slot.sh node hands/flc.cjs ; also flrack.cjs and fll.cjs in the same folder
+
+**Seen.** flc: FL off, C: "1 of 7: Bars 1-5 taken out", blocks 150 -> 150. FL on, C: blocks 150 -> 151, step "split block". flrack: FL on, S in the mixer: solo false -> false, says "To cut a block at the playhead, press C"; FL off: solo true. fll: switch stands on "Loop", message "The whole song plays"; switch on "Song", message "Only the open loop plays", at every press (picture hands/pics/fll.png).
+
+**Cause.** studio/src/keys.js:50: FL's table goes before the keys of Take Diff (takes/index.js:185) and of the panels; only B has an exception. keys.js:39: S is the live state, so S.mode is read after app.set has already changed it.
+
+**Repair.** In keys.js:50 leave C to an open change as B is, and S to the Mixer while it has the keyboard. In L choose the text before app.set.
+
+### hands-6: In a finished song the offer after an edit ("Same in bars ...") lies on Send and Make the video, and behind the bar of an open change, where Tab still carries it out unseen.
+
+loses or changes work; ghost
+
+**The person.** I move a bass note with Claude's panel open, type a question and click Send: the click lands on "Other" of the offer and nothing is asked. With Clip open, "Make the video" and "Make all three" are covered. With a change open the offer is hidden behind its bar; I press Tab and two other bars of the bass are changed without a word.
+
+**Shown by.** slot.sh node hands/ripplesend.cjs ; also rippletool.cjs, rippletab.cjs and rippletake.cjs in the same folder
+
+**Seen.** ripplesend (1366x768 and 1200x660): middle of Send is BUTTON "Other"; a click there: asked 0 -> 0, offer "Same in bars 15 and 56" -> "Same in bars 23 and 64". rippletool: button "Make the video" covered by #next. rippletab: where the offer is written lies BUTTON "Keep it"; Tab: steps 2 -> 3, "Same in bars 6 and 14"; Esc refuses the hidden offer instead of letting go of the note. Pictures ripplesend-big.png, rippletool-big-clip.png and rippletake-big.png in hands/pics.
+
+**Cause.** studio/src/ghost/style.css:17: this kind of line is fixed at right 12px, bottom 12px, z-index 6, whatever is there: the foot of a side panel, or the bar of a change (z-index 8, style.css:153), which only moves up for body.nexted, and line.js:105 does not set that here. line.js:86 asks only whether the line has a height, not whether it can be seen.
+
+**Repair.** Put it above the bar while a change is open and left of an open side panel; take Tab, H and Esc only when the line really lies on top.
+
+### hands-7: On a phone held sideways the line Next stays open over Keep, Undo it and What changed of the change it has just made.
+
+a dead end or a wrong promise; ghost
+
+**The person.** In my own song I tap Next, then Build. The song is built, but I can neither keep nor undo it: the next offer lies on these buttons. A tap where "Undo it" is means "Other". The cross clears the way, and switches Next off for this song.
+
+**Shown by.** slot.sh node hands/sidenext.cjs (844x390, real taps)
+
+**Seen.** After Build: What changed and Play in turn lie under "Hook 3: two bars almost alone ...", Keep under the play button of Next, Undo it under "Other". Tap where "Undo it" is: change still open, blocks 79 -> 79, offer -> "Check the mix ...". Cross tapped: this song is stored under next/away, and only then can all four be pressed. Picture hands/pics/sidenext-built.png.
+
+**Cause.** studio/src/style.css:164 puts the opened line (z-index 9) above the bar of a change, and ghost/line.js:63 take() leaves it open; only a tap on its name closes it (line.js:102).
+
+**Repair.** take() removes the class open.
+
+### hands-8: On a phone the tabs Song, Notes, Words, Rack and Mixer light up but show nothing while a tool is open; what Find anything and New song open stays behind it, too.
+
+a dead end or a wrong promise; src (shell.js)
+
+**The person.** Sound Finder is open. I tap Words: the tab lights up, Sound Finder stays. The same with every tab, with "Mixer" chosen in Find anything, and after New song: my new beat plays, its Channel Rack is lit but not to be seen. Only the cross of the tool helps.
+
+**Shown by.** slot.sh node hands/tabs.cjs ; also phonego.cjs in the same folder (390x780, real taps)
+
+**Seen.** tabs: Words tapped: lit "Words", tool "sounds", in the middle of the page "16 sounds ...". phonego: Find anything, Mixer: lit "Mixer", in front: the tool "Sound Finder"; New song made: lit "Channel Rack", in front: the tool "Sound Finder". Pictures tabs-phone-song.png and phonego-newsong.png in hands/pics.
+
+**Cause.** studio/src/shell.js:36 go() and the tab Song (shell.js:64) only set the panel; below 700 px an open tool fills the whole place (style.css:190). Only tune/index.js:34 and 94 hide the tool themselves.
+
+**Repair.** Where the tool fills the place, go() and the tab Song hide it.
+
+### hands-9: The bar of an open change lies on buttons and a row that no scrolling brings out from under it.
+
+a dead end or a wrong promise; src (style.css)
+
+**The person.** A change is open and I want to hear one instrument alone: all M and S in the Mixer are under the bar (1366x768, 1200x660, 844x390), and so are Level, Pitch, Side, Late and Hands in the Channel Rack. Sideways the last instrument of the timeline stays hidden however far I scroll. On the upright phone the whole strip of tools is gone, also Changes, where the bar says my old song is kept.
+
+**Shown by.** slot.sh node hands/lastrow2.cjs ; the full list: the same with cover.cjs big,low take and cover.cjs phone,side take
+
+**Seen.** lastrow2, 844x390, scrolled to the end: bar 333 to 385, "Effects: 339 to 385, behind the bar"; M of Harmony pressed where it is: mute false -> false. cover, 1366x768: "Bass: solo" covered by button "Idea 2", "Level" covered by the bar; phone: button "Changes" covered by button "Idea 2", also when scrolled there. Pictures cover-take-big-desk-mixer.png, lastrow2-side-week1.png and cover-take-phone-desk-notes.png in hands/pics.
+
+**Cause.** studio/src/style.css:153-164: the bar is fixed over the lower edge, and no panel gets room for it while a change is open. The README says that it lies over the page, not that something becomes unreachable.
+
+**Repair.** While a change is open add room of the bar's height at the end of what scrolls (moves nothing), put M and S of the Mixer above the fader, and on the phone set the bar above the strip instead of on it.
+
+### hands-10: After a click on a line of Words, and in every text field, FL's F5 to F9 and Ctrl S, Ctrl R, Ctrl Y are left to the browser.
+
+a dead end or a wrong promise; words, and src (main.js, keys.js)
+
+**The person.** FL keys are on. I click a line on Words to hear it and press F6 for the Channel Rack: nothing. F5 (the timeline) and Ctrl R are then the browser's own keys for loading the page again, which would lose a line I am typing. Ctrl S, which the page promises to answer, is the browser's save window.
+
+**Shown by.** slot.sh node hands/fkeys.cjs ; other fields: fields.cjs in the same folder (some minutes; may stop at its time limit)
+
+**Seen.** Timeline: F6 opens the rack, F9 the mixer, Ctrl S says "Already saved". "Words, a line clicked": F5 to F9, Control+s, Control+r, Control+y: "nothing LEFT TO THE BROWSER"; the same while writing on Words and to Claude. fields: "Ctrl S taken by the page: false" in all fields tried. What the browser then does cannot be seen in this headless one.
+
+**Cause.** studio/src/words/sheet.js:87: typed() stops every key, also those that are no text, although the line only looks chosen (its unseen field has the keyboard). main.js:155 returns for every field before the page's keys are asked.
+
+**Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field, and let typed() pass on what it does not use.
+
+### hands-11: In a song of one's own Esc does not lead back from the notes to the song, as Help says; it throws away the offers of Next, "Make it a song" first.
+
+a dead end or a wrong promise; ghost
+
+**The person.** Help: "Enter, Esc: from a block to its notes, and back". In my own song I open a block with Enter and press Esc: I stay in the notes, and "Make it a song" is replaced by another offer. After three times Esc no offer is left; only the fourth leads back.
+
+**Shown by.** slot.sh node hands/escback.cjs
+
+**Seen.** Week 1: Esc 1: keyboard on the song. Own song: Esc 1: still notes, next "Another shape: Hip-hop", learned {"song":[0,1]}; Esc 2: "Another shape: Slow burn", [0,2]; Esc 3: next null, [0,3]; Esc 4: keyboard on the song.
+
+**Cause.** studio/src/ghost/line.js:87: Esc means "Other" whenever something is offered and nothing is selected, also in the notes, and counts as a refusal. The help text is in main.js:234.
+
+**Repair.** While the notes have the keyboard, leave Esc to the way back; "Other" has its button.
+
+### hands-12: The window All keys promises two things that are not so: R records, and what is not listed never changes the song.
+
+a dead end or a wrong promise; src (keys.js), and record
+
+**The person.** FL keys on, a new trap song, its Channel Rack is open. I press R to record: the kick gets another pattern. In the panel Play R plays a note, while the button "Record notes" still says R (and Z, X for the octave buttons, "The letters A to L play notes"). Shift S cuts a block, Shift M mutes it, N adds a note, ] fades it: none of them is listed.
+
+**Shown by.** slot.sh node hands/rrack.cjs ; also flplay.cjs and unlisted.cjs in the same folder
+
+**Seen.** rrack: "Record | R | R"; Kick X-----x---x----- -> x---x-x---x-----, "A new idea for Kick, in all 2 bars of the loop", recording idle. flplay, FL keys on: R: note [53], idle -> idle; tooltips "An octave lower -> Z; Record notes -> R". unlisted, FL keys on and off: Shift S "split block", Shift M "mute block", Ctrl Shift D "duplicate 1 block", Ctrl Shift X "delete 1 block", ] "fade out", N "add note": all "not listed".
+
+**Cause.** studio/src/keys.js:17 lists R without the exceptions in rack/index.js:149 and record/piano.js:25; record/piano.js:39 and 46 write Z, X and R whatever keys are on. keys.js:58 makes the promise, but main.js:156-164 ignores Shift, and Shift or Alt beside Ctrl.
+
+**Repair.** Say "not in the Channel Rack" at Record, as is done for T; take the tooltips from the keys that are on; list N, [ and ]; ignore letters with a modifier that is not listed, or drop the sentence.
+
+### hands-13: Text marked with the mouse cannot be copied with Ctrl C: the page copies the chosen block instead.
+
+a dead end or a wrong promise; src (main.js)
+
+**The person.** In Clip I mark the text to write under the video, or in Claude's panel a piece of the answer, and press Ctrl C. The page says "1 block copied", and what I paste elsewhere is what was in the clipboard before.
+
+**Shown by.** slot.sh node hands/words2.cjs
+
+**Seen.** Clip: marked "It's day one again!" From; Ctrl C gives "BEFORE", message "1 block copied". Claude: marked "The bass sits under the voic"; Ctrl C gives "BEFORE", message "1 block copied". Picture hands/pics/words2-clip-copy.png. When the button Copy is refused, Clip itself says "The text is marked: copy it by hand" (clip/panel.js:131).
+
+**Cause.** studio/src/main.js:161 takes Ctrl C for blocks or notes without looking whether text is marked.
+
+**Repair.** When text is marked (getSelection() is not empty), leave Ctrl C to the browser.
+
+### hands-14: Find anything cannot find the panel Play while the song stands still, and lists every section as "Bridge: words of".
+
+a dead end or a wrong promise; src (find.js)
+
+**The person.** I look for the keys to play on: "play", "piano", "keyboard" and "keys" do not lead to the panel Play. While the song plays, "play" does. "words" lists "Bridge: words of", "Verse 1: words of" and so on for all ten sections.
+
+**Shown by.** slot.sh node hands/findplay.cjs
+
+**Seen.** stopped, "play": "Play / Command / Space", "Play the whole song", ... no tool Play among the first nine, nor in the whole list (names.cjs); stopped, "piano": "Notes / Panel", "Pencil: draw notes", ... no Play; playing, "play": "Play / Tool". "words": "Words / Panel", "Bridge: words of / Section", "Outro: words of / Section", ...
+
+**Cause.** studio/src/find.js:27 drops entries with the same label: the command Play and the tool Play share one name (while it plays the command is called Pause). WORDS (find.js:8) has nothing for this tool. find.js:12 cuts " it" out of "Words of it" (words/index.js:29).
+
+**Repair.** Compare label and kind in find.js:27, add words for play (piano, keyboard, keys, pads, hum), and cut " it" only when more words follow.
+
+### hands: held
+
+Held, all at 1366x768 unless said:
+- Letters, digits, Space, Delete, arrows, Home/End, signs, with and without Shift, Alt, Ctrl, FL keys off and on: in the fields tempo, loop name, Words, the word over a note, Clip's first line, Sound Finder, Claude and Ctrl K they only type (Ctrl S and the F keys are finding 10). Brain and the Arranger's wish: with FL keys off only, the run then hit its time limit.
+- On the screens Five tunes, 16 styles, Sing it, All keys, Help, Find anything, Ctrl K and an open menu (Enter and Escape were left out of the key list): no key reaches the song. Escape closed each one and gave the keyboard back.
+- Mixer and Channel Rack keep Delete, Ctrl X and Ctrl V away from the timeline (only Alt Delete slips through the Mixer).
+- Escape closes one thing at a time: note, slides, curve, pads, trial sound, several blocks.
+- Menus of block, note, section, knob, Words, Export, More, rack Ideas and Add stay inside the window in four sizes. The bar for drawing a knob's curve fits in all four.
+- Clip: Space, and new words when opened at the right edge. The Start page in four sizes: nothing covered. No page errors in any run.
+
+Seen as well, too small for the list:
+- "What changed" opened with the mouse does not close with Esc; the chosen block is let go instead (esc1.cjs).
+- The block of a fitted loop cannot be dragged by its tag (looptag.cjs).
+- With Clip open, a click on the bar numbers inside the bracket does nothing (clipkeys.cjs).
+- Only with the keyboard one cannot get past the timeline in a song of one's own: Tab builds a whole song there (tabwalk.cjs).
+- "Clip" in the Arranger cuts the song from 3:07 to 0:30, the tool Clip makes a video. Help says "Take Diff" where the edge says "Changes", and has no entry for the Mixer (twoclips.cjs).
+- Sideways "Guide tune: soft" (Sing it) and "Ask Claude for one more" (Five tunes) are wider than their buttons.
+- With Play open, letters on Words play notes when no line is being written (wordsplay.cjs).
+- Undo pressed while a line is being typed takes back the line before it (typed.cjs, case 1).
+
+My matrix runs (matrix.cjs, readm.cjs) list every key that changes the song on seven surfaces.
+
+### hands: not reached
+
+- A real phone: its on-screen keyboard (only a smaller window was tried) and the back gesture. The page adds no steps to the browser's history, so I expect that back leaves the page even with a tool or Sing it open; not tried.
+- Safari and Firefox. In Safari on a Mac a clicked button gets no focus as far as I know, so on the friend's page the keys may leak right after the first click on Play; not tried.
+- What the browser itself does on F5, Ctrl R and Ctrl S cannot be shown headless; only that the page leaves these keys to it.
+- Not tried: the menu key and Shift F10 on each surface, the tab Voice with recordings, Live Jam with FL keys, the dialogs for own kits and sounds in small sizes, the kit menu on the two phone sizes (my script could not open it there), two windows at once.
+- The claim that my own link on another computer saves over my song rests on the stand-in database, where the visitor may write.
+- Claude was only a stand-in with fixed answers. Nothing about sound was judged, only places, volumes and which song the player holds.
