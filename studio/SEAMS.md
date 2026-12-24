@@ -19,6 +19,20 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## ghostwriter
 
+### time-6: Next takes a recording for the note C and changes the key of the song, and moving the song to another key leaves recordings behind without a word
+
+**wrong sound**. My song is in A major. I drop in a sung file and press Next, "Chords under the melody": the song is suddenly in C major, "as your notes sound", and the chords clash with my voice. When I press "Whole song: Higher" in the Brain ("For a voice that needs it lower or higher"), the band moves and my voice does not.
+
+- Steps: 1. New empty song, A major.
+2. Drop a sound file at bar 1.
+3. Next: "Chords under the melody", Add.
+4. Project Brain, click the key, "Higher".
+- Seen: Real page, b4.cjs: the key goes from A major to C major with the note "in C major, as your notes sound". After "Higher" the page says "The whole song is 1 semitone up, in Db major", with the recording moved by 0 and the chords by 1. The panel only says "Drums stay as they are."
+t18.mjs: the same from E major and F# minor.
+t19.mjs: even in C major the new chords lose their B's (4, 2 and 2 become 0, 0 and 2), because a B rubs against the supposed C.
+- Cause: studio/src/ghost/compose.js:32 (keyFor) and 104 (apart) also read tracks of kind 'audio', whose placeholder note is 60. Key: studio/src/ops.js:243-246 moves only 'notes' tracks and says "(drums and effects stay)"; brain/panel.js:36-40 mentions only drums.
+- Repair: compose.js:32 and 104: only tracks with kind === 'notes' (tried: the key stays, next and ghost tests pass). ops.js:246 and brain/panel.js:36: when the song has recordings, add "Recordings stay as they were sung" and offer the panel Voice. Fix this together with finding 2, or recordings with an offset will count as a C too.
+
 ### layout-1: The line Next goes away under a pressed mouse button: notes change their pitch, blocks their instrument
 
 **wrong sound**. In a song of one's own, a note that is only pressed for a moment jumps two semitones up. A block pulled a little to the side ends up on another instrument. Every change between timeline and notes makes both panels jump by 23 px.
@@ -56,42 +70,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Repair: ghost/line.js:71: `S.panel === 'song' ? S.sel.size > 0 || S.times?.length : S.notes.size > 0 || S.draw || S.slide`. In the copy the time effect goes with the first Esc, and Slide ends right after the ghost notes, on the fourth press, with nothing learned. Adding S.slide to the condition in ghost/index.js:70 would make it the first (not tried). Voice needs `app.tune.voice.sel.size` as well (not tried).
 
 ## lead
-
-### files-1: A project file from somebody else can carry a program that runs when its Sonic Pi script is played
-
-**security**. Somebody sends a song file. It opens and sounds normal. The person exports the zip and presses Run in Sonic Pi: code hidden in the song runs on their computer with all their rights (read, delete, send files).
-
-- Steps: 1. In a project file, give one sound an argument with a name such as `x: (File.write("...", "hello"); 0), y`. 2. Export, Open a project file. 3. Export, MIDI, Sonic Pi and project files. 4. Run the .rb in Sonic Pi.
-- Seen: mk.mjs, b15.cjs, inject.mjs in (reviewer's scratch) files. The page said "Project file opened as one of your songs". The script in the zip contained `synth :beep, note: n, x: (File.write(".../ran-2.txt", "hello"); 0), y: 0, ...`. Played in the real Sonic Pi (tools/check.rb), it created ran-2.txt with "hello" and played the song without an error.
-- Cause: studio/src/model.js:459: `ARGS = every(ANY)` checks only the values of arguments, never their names. export/sonicpi.js:257, 265 and 419 write the names into the script as they are. Titles, sections and words are escaped, argument names are not.
-- Repair: In model.js let ARGS also demand `Object.keys(x).every(k => /^\w{1,40}$/.test(k))`. All 154 argument names in the songs, the library and the effects pass that (keys.mjs). As a second lock, let sonicpi.js drop names that are not plain words.
-
-### files-2: After Claude puts a named break into a section, removing that section stops all saving, and the page still says "Saved"
-
-**loses work**. The section names vanish and the Channel Rack stands still. Everything done from then on is gone when the page is opened again, although it said "Saved" the whole time.
-
-- Steps: 1. New song (one section, "Part 1"). 2. Ask Claude for two bars at bar 5 called Break, and keep it. 3. In the menu of "Part 1": Remove it from the song. 4. Go on working. 5. Load the page again.
-- Seen: rs.mjs, b10.cjs, b14.cjs, pictures overlap.png and nosections.png. Claude's answer was stood in for by its operation `insert_bars`. Sections after step 2: "Part 1 0+32 | Break 16+8", one inside the other. After step 3: none. Ten notes and a new tempo gave 11 errors "Cannot read properties of undefined (reading 't')" while the page said "Saved". After loading: 120 notes instead of 130, 78 BPM instead of 99. In week 1 a break at bar 40 also overlaps: Chorus 1 stays bars 35-51, Break is 40-41, and bars 52-53 belong to no section.
-- Cause: ops.js:254-256: `insert_bars` with a name adds a section without splitting the one around it. model.js:416 `removeTime` then drops both, and actions.js:129 only counts sections beforehand. rack/index.js:37 throws without a section. Because model.js:41 and app.js:48 call all listeners in one unprotected loop, the store behind them never hears of the change. Any error in any panel stops saving in the same way.
-- Repair: Wrap each listener in model.js:41 and app.js:48 in try/catch with console.error, so the store always hears. In `insert_bars`, end the surrounding section at the new one and give the rest a section of its own. In actions.js, refuse a removal that would leave no section.
-
-### files-3: The page saves songs that it later refuses to open: with more than 64 instruments the whole song is gone
-
-**loses work**. Somebody drags a handful of sample files onto the timeline. All is well and "Saved". Next time: "This song could not be found", and from the menu "This song could not be loaded. Is the connection working?".
-
-- Steps: 1. New song. 2. Drop 66 sound files on the timeline (each becomes an instrument). 3. Wait for "Saved". 4. Load the page again. A rarer way: long loops pulled over a song of 14 sections, then copy one section after the other.
-- Seen: b12.cjs: 70 instruments, "66 files are in the song now", "Saved". After loading, week 1 opens with "This song could not be found"; choosing it in the menu fails, too. ids2.mjs: every cut makes the name of a block longer (`chords-4@0~c16~c16...`). After 13 copied sections it has 62 letters and `checked()` refuses the song. A wish to Claude is then refused with "not a project: something is missing or no number".
-- Cause: model.js:468 allows 64 tracks, but nothing that adds instruments keeps to it. model.js:459 allows names of 60 letters, and model.js:398 `cutAt` appends `~c<beat>` at every cut without limit. store.js:95 `keep()` writes whatever is there over the last good copy, in the browser and in the database, without asking `checked()`.
-- Repair: In `Store.keep()` run `checked(pack(project))` first (15-25 ms for a full song). If it refuses, leave the last good copy and say "Not saved". In `cutAt` use `uid('c')` once the name passes about 50 letters. In `takeFiles` and `addTrack`, stop at the limit with a sentence, or raise it.
-
-### files-6: The person's own backup is refused with "This is not a project file of this studio"
-
-**broken**. Somebody saves a project file early on, with drums and bass, and adds instruments later. Going back to the backup fails with a wrong reason, and the file looks broken.
-
-- Steps: 1. New song, Export, Project file only. 2. Add instruments until fewer than half of them are in the file. 3. Load the page again. 4. Export, Open a project file, choose the backup.
-- Seen: b1.cjs: the backup has drums, bass, chords and lead; the song now has four others; opening says "This is not a project file of this studio" and nothing changes. kin.mjs: a backup with 2 instruments is refused by a song with 5 that still has both. A version of week 1 with 4 of its 9 instruments cannot be opened again from its own file.
-- Cause: main.js:194 calls `kindred(p, app.model.original)` (model.js:485), which wants at least half of the instruments of the song as it was loaded. For own songs the original is just the last saved state, so the test means nothing there.
-- Repair: For own songs skip `kindred`: the week number identifies the song. For finished songs ask only for the same week and one common instrument. The version on the screen is kept beforehand by `store.shelve()` in any case.
 
 ### layout-8: Beside an open tool the timeline no longer says which block is selected, and the zoom buttons are cut off
 
@@ -323,6 +301,19 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## takediff
 
+### time-4: Take Diff: with "Tempo" switched off or taken back, recordings are cut short and start late, and loops run at the wrong speed
+
+**wrong sound**. Claude makes the song slower and the drums softer. I keep my tempo and only the drums: my voice now starts half a second late and breaks off 18 seconds early, and I cannot pull the end out again.
+
+- Steps: 1. Week 1 with a sung recording of 62 s.
+2. A change with tempo 168 to 120 and drums 3 dB quieter.
+3. Parts: switch "Tempo" off, keep.
+Also: tempo change kept, voice sung afterwards, older tempo change taken back in the list.
+- Seen: t24.mjs: the pieces are "Tempo 168 to 120 BPM", "Drums: 3 dB quieter" and "My voice, bar 11: 1 recording changed". With "Tempo" off, the voice is heard up to second 44.3 instead of 62.0. The downbeat of the verse is at second 1.43 of the sound instead of 2.00, so the voice is 0.57 s late. Pulled as far as it goes, the block still ends at 44.3 s. Taking back the older change cuts a voice of 21 s at 15.0 s.
+t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0.667 instead of 0.934.
+- Cause: studio/src/takes/pieces.js:211 sets p.bpm directly. The lengths and offsets of recordings (in beats) and the speed of loops, which M.setSong changes with the tempo (model.js:70), are compared as if they were changes of their own (pieces.js:56).
+- Repair: In make(): when the tempos differ, first A = M.setSong(A, {bpm: B.bpm}), so that both songs are compared at one tempo. In build(): when "tempo" is off, return M.setSong(result, {bpm: old tempo}). Tried: only "Tempo" and "Drums" remain as pieces, 62.0 s are heard, takes tests pass.
+
 ### layout-2: Small phone: with a change open and the line Next, nothing is left of the panels
 
 **broken**. Somebody taps Build on a small phone and cannot see the song that was just made: no instrument is in sight. Claude can be written to but not sent to, because the Send button is out of reach.
@@ -343,3 +334,28 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## tune
 
+### time-10: Stutter, gate and other time effects run against the beat in 6/8 and 3/4
+
+**wrong sound**. In week 12 (6/8) Stutter and Gate sound out of time as soon as I click them. "Gate in a pattern", which "comes round every bar", drifts in a waltz.
+
+- Steps: 1. Open week 12.
+2. Time effects, Stutter or Gate before a chorus, or a stutter from Claude for the piano in bar 16.
+3. Listen, or read the steps.
+- Seen: t23.mjs: in 6/8 (2 beats a bar) Stutter and Gate use steps of 0.25 beat. The repeats begin at 0, 0.25, 0.5, 0.75 ... (8 in a bar), while the eighths of the song are at 0, 0.333, 0.667 ... (6 in a bar). "Faster and faster" starts with 0.5. "Gate in a pattern" and "Half speed" come round every 4 beats: 2 bars in 6/8 and 1.33 bars in 3/4. A step that fits (1/6 or 1/3 beat) can be chosen by hand for some of them, but none is the default.
+- Cause: studio/src/times.js:5-16 and 22: the default step is the first one in the list whatever the meter is, and the pattern always has 16 steps. studio/src/tune/time.js:45 (use) and studio/src/tune/ops.js:31 set no step.
+- Repair: Choose the step where the effect is made, in use() and in time_effect: in 6/8, 9/8 and 12/8 take 1/6 instead of 0.25 and 1/3 instead of 0.5. Let the pattern be as long as the bar (bar / step signs of the row), and use a bar-long cycle for Half speed in 3/4. Effects already in a song keep their step. Not tried.
+
+## arranger
+
+### time-5: The Arranger leaves time effects at their old bars and drops those that sit on blocks
+
+**wrong sound**. I have a tape stop just before the first chorus. After "Shorter" the whole song grinds to a halt in the fifth bar of the chorus. Effects I put on single blocks are gone. In choruses that are played differently, the slides of my tune are gone too.
+
+- Steps: 1. Week 1: Time effects, Tape stop, "Just before Chorus 1".
+2. Arranger, Rearrange, Shorter (or Hook first, Clip), make the song.
+Loop: an 8-bar beat with a stutter in bar 8, "Make the song".
+- Seen: t2.mjs: the tape stop stays at bar 34 in every shape. In Shorter, Chorus 1 is bars 30-46, so it hits its 5th bar. In Hook first it falls in the middle of the Pre-Chorus. The Clip has only 21 bars. The loop's stutter lands in the last bar of the Intro. A tape stop on a guitar block is gone even with the unchanged plan.
+t4.mjs: the list of takes of a recording (tk) is dropped as well.
+t3.mjs: a lead with 26 sliding notes has 26 of 26 in Chorus 1 and 2 and 0 of 47 in Chorus 3.
+- Cause: studio/src/arrange/build.js:90 spreads the old song, so project.times keeps its old beats. build.js:68 (put) copies only some fields of a block; `e` and `tk` are missing. arrange/cast.js:64 and build.js:20 read notes without their pitch line `s`.
+- Repair: put(): take `e` along, cut to the piece with X.clear, and `tk`. After build.js:90: for sections that are taken over (S.same), move X.taken(p.times, from, len) to the new place, and leave time effects out for sections made anew, as curves() does. Tried: the tape stop lies in the bar before Chorus 1 in all four shapes, arranger tests pass. For slides: carry `s` in material(), text() and the new loops (not tried).
