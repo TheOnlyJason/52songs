@@ -51,6 +51,9 @@ whole song (`fix voice`, `finish sound` ...) becomes a button too when the same 
 Without a question go also: one operation said plainly (`deeds`), "a darker kick" (the Sound Finder, `wanted`), an instrument that is not in the song and has no relative there (`missing`, `KIN`), and facts (`FACTS`). Every
 twentieth question of a day says so under its answer; the page cannot see what is left of the person's plan.
 
+Words about an earlier or another version (`need().earlier`) bring the list VERSIONS along (`app.takes.reach()`); `look` reads one, and the operation `take_over` puts instruments from it into the draft (`app.takes.blend`),
+so that no notes are written again. What Take Diff puts right after a change was proposed (`take.ears`) belongs to the change: `righted` in `index.js` follows it, and the card says it.
+
 An operation refuses a field that its `help` line does not name (`fieldsFit` in `ops.js`), so `help` has to name every field in its first braces or as `field: ...`.
 
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
