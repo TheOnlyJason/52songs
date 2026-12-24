@@ -1,7 +1,7 @@
 import { chordName, placeOf, readChord, readChords, said } from './harmony.js';
-import { KINDS, PARTS, facts, sectionId } from './facts.js';
+import { KINDS, PARTS, facts, kindAt, kindOf, sectionId } from './facts.js';
 import { parseKey, readKey, simpleKey } from './keys.js';
-import { setSong } from '../model.js';
+import { counted, isGiven, isOwn, setSong } from '../model.js';
 
 const plain = o => o !== null && typeof o === 'object' && !Array.isArray(o);
 /** what the Brain keeps with the song; empty things leave no trace, so that a song with nothing to remember is the original again */
@@ -22,6 +22,13 @@ export function setChord(p, bars, name) {
   let q = p; for (const b of [bars].flat()) { q = put(q, 'chords', String(b), null); q = put(q, 'chords', placeOf(p, b), c ? c.map(x => x.name).join(' ') : null); if (!c && said(q, b)) q = put(q, 'chords', placeOf(p, b), ''); } return tidy(q, 'chords');
 }
 export function setKind(p, i, kind) { if (kind !== null && !Object.hasOwn(KINDS, kind)) throw new Error(`There is no kind of section "${kind}"`); const id = sectionId(p, i); let q = put(p, 'kinds', id, kind); if (kind === null && !/\/0$/.test(id) && p.brain?.kinds?.[id.replace(/\/\d+$/, '/0')]) q = put(q, 'kinds', id, ''); return tidy(q, 'kinds'); }
+const CALLED = { intro: 'Intro', verse: 'Verse', pre: 'Pre-Chorus', hook: 'Chorus', bridge: 'Bridge', break: 'Breakdown', outro: 'Outro', other: 'Part' };
+/** the person says what a part of their own song is: as long as nobody has named it, that is its name, too, and a chorus or a drop is a hook for everything that asks for one */
+export function calledKind(p, i, kind, word = CALLED[kind]) {
+  let q = setKind(p, i, kind); if (!isOwn(p.week)) return q; const with_ = q, own = kind !== null, { name } = p.sections[i], hook = (kind ?? kindOf(name)) === 'hook';
+  q = { ...q, sections: q.sections.map((s, k) => { if (k !== i && kindAt(with_, k) === kindAt(p, k)) return s; const { hook: _, ...rest } = s; return { ...rest, ...(own && isGiven(s.name) ? { name: word } : {}), ...(hook ? { hook: true } : {}) }; }) };   // its copies are what it is, as long as nobody has said otherwise
+  return own && isGiven(name) ? counted(counted(q, word), name) : q;
+}
 export function setPart(p, track, part) { if (part !== null && !Object.hasOwn(PARTS, part)) throw new Error(`There is no part "${part}"`); return put(p, 'parts', track, part); }
 export function setKey(p, name) { const k = readKey(name); if (!k) throw new Error(`"${name}" is no key. Write it like E major or F# minor`); const key = simpleKey(k), was = p.brain?.key ?? p.key; return key === p.key ? p : keep(setSong(p, { key }), { key: key === was ? null : was }); }
 

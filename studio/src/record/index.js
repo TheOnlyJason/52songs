@@ -10,6 +10,7 @@ import { waveOf } from './waves.js';
 import { panel } from './panel.js';
 import { carried, firsts, settled } from './carry.js';
 import { Mic, settings } from './mic.js';
+import { CALL, OWN } from './headset.js';
 import { ALIVE, Draft } from './draft.js';
 import { Sketch } from './sketch.js';
 import { Recorder } from './recorder.js';
@@ -61,6 +62,7 @@ export function install(app) {
   const mic = new Mic(), rec = new Recorder(app, mic);
   const go = async () => { if (/count|on/.test(rec.phase)) return rec.stop(); if (rec.phase !== 'idle') return; if (app.readOnly) return app.edit(); if (mic.state !== 'on') { app.shell.show('record'); return void mic.open({ device: rec.opts.device, echo: rec.opts.echo }); } return rec.start({ track: rec.opts.row }); };
   app.keys.push(e => { if (e.key.toLowerCase() !== 'r' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || app.state.tool === 'play' || (app.state.panel === 'rack' && app.state.tool !== 'record' && rec.phase === 'idle')) return false; go(); return true; });
+  let called = null; mic.on(s => { if (s !== 'on') { if (s !== 'asking') called = null; return; } const { call, device } = mic; if (!call) called = null; if (!call || called === device) return; called = device; app.say(CALL(call.own), call.own && { label: OWN, run: () => { if (/wait|count|on|saving|test/.test(rec.phase)) rec.stop(); rec.set({ device: call.own.id }); mic.open({ device: call.own.id, echo: rec.opts.echo }); } }, 0); });
   const layer = growing(app, rec); app.on(() => { const v = app.views.song; if (v && !v.layers.includes(layer)) v.layers.push(layer); }); rec.on(() => app.views.song?.redraw());
   let last = Date.now(); const inUse = () => { last = Date.now(); }; mic.on(inUse); rec.on(inUse); setInterval(() => { if (mic.state === 'on' && rec.phase === 'idle' && Date.now() - last > 600000) { mic.close(); app.say('The microphone was not used for ten minutes and is off now'); } }, 30000);
   let waking = 0; const lookIn = ms => { clearTimeout(waking); waking = setTimeout(() => rescue().catch(() => {}), ms); };

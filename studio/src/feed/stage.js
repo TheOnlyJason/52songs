@@ -42,8 +42,8 @@ export class Feed {
   async keep() {
     if (this.taken) return; this.taken = true; const { app, look } = this, v = this.version(), p = this.from; kept.add(look.id); app.brain?.learn?.('style', { style: look.id }); this.card.classList.add('kept');
     if (this.part !== null) { this.stay = true; app.feed.change([this.part], look, v); this.shut(); return; }
-    if (isLoop(p, this.tune) && !app.readOnly || !app.songs?.start) { app.edit(`my tune as ${look.name}`, () => keptIn(p, v)); this.stay = true; this.shut(); app.say(`Your tune is ${look.name} now`, { label: 'Undo', run: () => app.undo() }); return; }
-    const week = `o${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; this.shut(); try { await app.songs.start({ ...keptIn(p, v), week, src: week, title: app.songs.free?.(`${p.title}, ${look.name}`.slice(0, 60)) || p.title }); app.say(`A new song of yours: this tune as ${look.name}. The song before is in the song menu`); } catch (e) { console.error(e); app.say('That could not be kept. Try again'); }
+    if (isLoop(p, this.tune) && !app.readOnly || !app.songs?.start) { app.edit(`my tune as ${look.name}`, () => keptIn(p, v)); this.stay = true; this.shut(); app.whole({ first: `Your tune is ${look.name} now` }); return; }
+    const week = `o${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; this.shut(); try { await app.songs.start({ ...keptIn(p, v), week, src: week, title: app.songs.free?.(`${p.title}, ${look.name}`.slice(0, 60)) || p.title }); app.whole({ first: `A new song of yours, as ${look.name}. The one before is in the song menu` }); } catch (e) { console.error(e); app.say('That could not be kept. Try again'); }
   }
 
   draw() {

@@ -42,3 +42,5 @@ Beats are the band's own count (`jam.beatOf`, `jam.timeOf`), times are seconds s
 - **Made-up players** (`test/tools/jam-players.mjs`): `loose` seconds off (standard deviation), `drift` none, wander, faster or slower, `listens` 0..1 how much they go with the band, `level(beat)` times louder, `thin(beat)` share left out, `slips` share of wrong notes, `rest` [[from, to]], `vary` share changed each round.
 
 **Volume.** The stage begins at the listening volume of the page and has a slider of its own; it keeps its own level until the page's volume is changed.
+
+**Level and the new sound.** The band is about 3 to 6 dB louder than a finished song at the same volume, so that it can be played against; before `half` in `stand.js` was 0.3, up to 5 % of the samples were bent by the soft limit. The band has sounds of its own (`kit.js`): no recorded kits, no feel (`noteLayers` is asked directly, the players' own timing is in `band.js`) and no shared room. A song made of a moment has no `feel` either, so it plays exactly what was heard; turned up later, the feel leaves notes that stand beside the grid where they are.

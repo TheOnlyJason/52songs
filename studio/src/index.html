@@ -9,7 +9,7 @@
 <script>
 /* How much larger the page is on a large screen: before the first picture, so that nothing jumps. large.js goes on from here */
 window.grown = (w, h) => Math.round(Math.min(Math.max(Math.min(w / 1680, h / 900), 1), 1.6) * 200) / 200;
-try { if (localStorage.getItem('52songs-studio/small') !== '1' && grown(innerWidth, innerHeight) > 1) document.documentElement.style.zoom = grown(innerWidth, innerHeight); } catch {}
+try { const by = Math.min(devicePixelRatio, 1), z = grown(innerWidth * by, innerHeight * by); if (localStorage.getItem('52songs-studio/small') !== '1' && z > 1) document.documentElement.style.zoom = z; } catch {}
 </script>
 <script>
 /* The song is asked for before main.js is there to ask for it. A wrong guess costs only this one request. */
