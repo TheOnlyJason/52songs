@@ -1,9 +1,12 @@
 import { phrases, textOf } from './clip/scene.js';
+import { STYLES } from './rack/styles.js';
 
 export const LONGEST = 60, tidy = s => s.replace(/\s+/g, ' ').trim().slice(0, LONGEST);
-const DATED = /\d{1,2}[:.]\d\d|\d{4}-\d\d|^(tune|take|recording|idea|humm?(ed|ing)?)\b.*\d/i;
-/** a title that the page gave, not the person */
-export const unnamed = p => !p.title?.trim() || DATED.test(p.title) || /^(new song|my( [\w&' -]{2,24})? song|song|untitled)( \d+)?$/i.test(p.title.trim());
+const DATED = /^(tune|beat|sound|recording|idea)\b.*\d{1,2}[:.]\d\d/i, PLAIN = new RegExp(`^(new song|my song|song|untitled|my (${STYLES.map(s => s.name.replace(/[^\w ]/g, '\\$&')).join('|')}) song)( \\d+)?$`, 'i'), base = title => (title || '').trim().replace(/( \(copy\)( \d+)?)+$/, '').replace(/^(like )+/i, '');
+/** a title that the page gave */
+export const given = p => { const t = base(p.title); return !t || DATED.test(t) || PLAIN.test(t); };
+/** what says nothing to others, whoever wrote it */
+export const unnamed = p => given(p) || /^(take|recording|idea) \d+$/i.test(p.title.trim());
 export const nameOf = p => unnamed(p) ? '' : p.title.trim();
 /** a line as a name: whole words, no comma at the end */
 export function asName(line) { const l = line.replace(/\s+/g, ' ').trim(), short = l.length > 40 ? l.slice(0, 41).replace(/\s+\S*$/, '') : l, name = short.replace(/[^\p{L}\p{N}?!)]+$/u, ''); return name && name[0].toUpperCase() + name.slice(1); }

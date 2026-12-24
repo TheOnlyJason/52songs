@@ -176,7 +176,7 @@ addEventListener('keydown', e => {
 
 // ---------------------------------------------------------------- files
 let downloads = null; window.claude?.use?.('downloads').then(d => { downloads = d; }, () => {});
-const fileName = ext => `${isOwn(S().week) ? '' : `week-${S().week} `}${app.project.title.normalize('NFD').replace(/[^\w ()'-]+/g, '').trim() || 'My song'}${app.model.changed && !app.readOnly && !isOwn(S().week) ? ' (my version)' : ''}.${ext}`;
+const fileName = ext => `${isOwn(S().week) ? '' : `week-${S().week} `}${app.project.title.replace(/[ßøæœłđØÆŒŁĐ]/g, c => ({ ß: 'ss', ø: 'o', æ: 'ae', œ: 'oe', ł: 'l', đ: 'd', Ø: 'O', Æ: 'Ae', Œ: 'Oe', Ł: 'L', Đ: 'D' })[c]).normalize('NFD').replace(/[^\w ()'-]+/g, '').trim() || 'My song'}${app.model.changed && !app.readOnly && !isOwn(S().week) ? ' (my version)' : ''}.${ext}`;
 async function give(name, data) { try { await downloads.save({ filename: name, data }); say(`Done: ${name} is saved. Look in your downloads.`, null, 8000); return true; } catch (e) { if (e?.code !== 'declined' && e?.name !== 'AbortError') say('The file was not saved'); return false; } }
 const named = (title, go) => import('./export/named.js').then(m => m.named(app, title, go), go);
 const whole = (title, go) => named(title, () => entire(title, go));
