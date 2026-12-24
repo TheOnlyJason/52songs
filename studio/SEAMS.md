@@ -281,6 +281,15 @@ t19.mjs: even in C major the new chords lose their B's (4, 2 and 2 become 0, 0 a
 
 ## takediff
 
+### saving-1: "Take back" also removes everything the person did since the change came, recordings included, without saying so
+
+**loses work**. A change by Claude or another tool is still open in the bar. The person goes on working and even records a verse. Later they press Take back, and the recording and all later edits leave the song together with the tool's change. The page only says "Taken back". After one more change Redo is gone. The work is then only in the list Changes, under the tool's name, and comes back only together with the change nobody wanted.
+
+- Steps: 1. Let a tool propose a change and leave the bar open. 2. Record something and move four blocks an octave up. 3. Press Take back in the bar. 4. Make one more change and reload.
+- Seen: (reviewer's scratch) saving/page5.cjs, in the page. Before: recording there, 4 blocks up. After Take back: no recording, 0 blocks up, message "Taken back  Bring it back". After one more change: Redo false. Next visit: Earlier versions 0. In contrast, the same change kept first and taken out later from the list leaves later work alone (bass back to 1, my tempo 150 stays).
+- Cause: studio/src/takes/index.js:98-103. settle('back') swaps to the line "Before", whatever was edited in the version since. The README says edits belong to the version shown, but the screen does not. Keep has a sentence for this case (line 103), and so does switching off a part (line 69).
+- Repair: When the version was edited after it came, take only the change out, as again() does: grafted(project, {before: came[0], after: came[last + 1]}, all parts, {back: true}). graft.mjs shows this works: for three kinds of change the recording and the edits stayed, 0 parts missed. The least would be to say "Taken back, with what you changed since" and offer to keep that work.
+
 ### time-4: Take Diff: with "Tempo" switched off or taken back, recordings are cut short and start late, and loops run at the wrong speed
 
 **wrong sound**. Claude makes the song slower and the drums softer. I keep my tempo and only the drums: my voice now starts half a second late and breaks off 18 seconds early, and I cannot pull the end out again.

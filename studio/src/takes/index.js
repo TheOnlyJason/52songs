@@ -143,13 +143,13 @@ export class Takes {
   later() { clearTimeout(this.timer); this.timer = setTimeout(() => this.save(), 500); }
   save() { clearTimeout(this.timer); if (this.open) this.write(this.open); }
   write(t) {
-    const row = { ...this.row(t), saved: Date.now(), song: opened.song(t.week) }, quick = opened.set(t.week, t.id, row); shelf.put(t.week, t.id, row).then(ok => { if (ok || quick || this.warned) return; this.warned = true; this.app.say('This browser has no room left to keep the open change. Keep it or take it back before you close the page.', null, 9000); });
+    const row = { ...this.row(t), saved: Date.now(), song: this.app.store?.loaded?.at ?? 0 }, quick = opened.set(t.week, t.id, row); shelf.put(t.week, t.id, row).then(ok => { if (ok || quick || this.warned) return; this.warned = true; this.app.say('This browser has no room left to keep the open change. Keep it or take it back before you close the page.', null, 9000); });
   }
   store(t, row = { ...this.row(t), saved: Date.now() }) { const own = this.list.filter(o => o.tool !== 'two'), old = own.length - LONGEST; if (old > 0) for (const o of own.filter(o => o !== this.open).slice(0, old)) { this.list.splice(this.list.indexOf(o), 1); shelf.drop(o.week, o.id); } return shelf.put(t.week, t.id, row); }
   load() {
     const { app } = this, m = app.model, week = app.state.week; clearTimeout(this.timer); this.open = null; this.list = []; const rows = opened.all(week), song = opened.song(week), read = row => { try { return this.revive(row); } catch (e) { console.warn(`a take could not be read: ${e.message}`); return null; } };
     const go = (row, first) => {
-      const t = read(row); if (!t) return false; let k = [t.shown, t.last, -1, ...t.versions.keys()].find(i => M.same(t.lines[i + 1].project, m.project)); if (k === undefined && first && row.song === song) { k = t.shown; setTimeout(() => this.open === t && m.tell({ kind: 'swap', prev: m.project, quiet: true })); } else if (k === undefined) return false; else t.lines[k + 1] = { ...t.lines[k + 1], project: m.project };
+      const t = read(row); if (!t) return false; let k = [t.shown, t.last, -1, ...t.versions.keys()].find(i => M.same(t.lines[i + 1].project, m.project)); if (k === undefined && first && row.song === song && !m.canUndo && t.came[0].src === m.original.src) { k = t.shown; setTimeout(() => this.open === t && m.tell({ kind: 'swap', prev: m.project, quiet: true })); } else if (k === undefined) return false; else t.lines[k + 1] = { ...t.lines[k + 1], project: m.project };
       t.shown = k; if (k >= 0) t.last = k; t.state = 'open'; this.open = t; this.list.push(t); this.hold = true; try { m.swap(t.lines[k + 1]); } finally { this.hold = false; } this.mind(); return true;
     };
     for (const [k, row] of rows.filter(o => o.state === 'open').entries()) if (go(row, !k)) break;

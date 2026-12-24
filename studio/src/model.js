@@ -45,13 +45,13 @@ export class Model {
   tell(change) { told(this.subs, change); }
   /**
    * One undoable step. `fn(project)` returns the next project (or the same one for "nothing changed").
-   * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys); long: however far apart (a recording). whole: another version takes the place of this one. quiet: a tool did it and says so itself. take: the number of the take (takes/) that this step is.
+   * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys); long: however far apart (a recording). whole: another version takes the place of this one. quiet: a tool did it and says so itself. take: the number of the take (takes/) that this step is. outside: it brought work that was not done in this window, so Undo must not be the end of it (store.js).
    */
-  edit(label, fn, { merge, long, whole, quiet, take } = {}) {
+  edit(label, fn, { merge, long, whole, quiet, take, outside } = {}) {
     const prev = this.project, made = typeof fn === 'function' ? fn(prev) : fn;
     if (!made || made === prev) return false;
     const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000), next = reaching(made, join && made.length === prev.length ? this.past.at(-1).project.length : made.length);
-    if (!join) { this.past.push({ project: prev, label, ...(take ? { take } : {}) }); this.depth++; if (this.past.length > 300) this.past.shift(); }
+    if (!join) { this.past.push({ project: prev, label, ...(take ? { take } : {}), ...(outside ? { outside } : {}) }); this.depth++; if (this.past.length > 300) this.past.shift(); }
     this.future = []; this.project = next; this.last = { merge, at: now };
     this.tell({ kind: 'edit', label, prev, whole, quiet, take }); return true;
   }
@@ -63,7 +63,7 @@ export class Model {
   swap({ project, past, future, depth = past.length }) { const prev = this.project; Object.assign(this, { project, past: [...past], future: [...future], depth, last: null }); if (prev !== project) this.tell({ kind: 'swap', prev, quiet: true }); }
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
-  undo() { const s = this.past.pop(); if (!s) return null; this.depth--; this.future.push({ ...s, project: this.project }); const prev = this.project; this.project = s.project; this.last = null; this.tell({ kind: 'undo', label: s.label, prev, take: s.take }); return s.label; }
+  undo() { const s = this.past.pop(); if (!s) return null; this.depth--; this.future.push({ ...s, project: this.project }); const prev = this.project; this.project = s.project; this.last = null; this.tell({ kind: 'undo', label: s.label, prev, take: s.take, outside: s.outside }); return s.label; }
   redo() { const s = this.future.pop(); if (!s) return null; this.depth++; this.past.push({ ...s, project: this.project }); const prev = this.project; this.project = s.project; this.last = null; this.tell({ kind: 'redo', label: s.label, prev, take: s.take }); return s.label; }
   get changed() { return !same(this.original, this.project); }
 }

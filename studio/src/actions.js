@@ -132,7 +132,7 @@ export function actions(app) {
 
   const song = {
     tempo(bpm) { const v = Math.round(bpm * 10) / 10; if (!(v >= 40 && v <= 260)) return app.say('The tempo can be 40 to 260 beats per minute', null, 5000); if (v !== p().bpm) app.edit('tempo', q => M.setSong(q, { bpm: v }), { merge: 'bpm' }); },
-    reset() { if (app.readOnly) return app.edit(); app.store?.shelve(); if (app.edit('back to the original', () => app.model.original, { whole: true })) app.say('Everything is back to the original. Your version is kept: Export, Earlier versions.', undo); },
+    reset() { if (app.readOnly) return app.edit(); const kept = app.store?.shelve(); if (app.edit('back to the original', () => app.model.original, { whole: true })) app.say(`Everything is back to the original. ${kept ? 'Your version is kept: Export, Earlier versions.' : 'Undo brings your version back.'}`, undo); },
     async play() { const v = app.player; if (!p()) return app.retry?.(); if (v.playing) return v.pause(); try { await v.play(); } catch { /* the status line tells */ } },
     /** play beats a..b over and over */
     over(a, b, name) { app.set({ loop: [a, b], looping: true, mode: 'song' }); if (!app.player.playing) { app.player.seek(a); app.player.play().catch(() => {}); } app.say(`${name} repeats`); },
