@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as M from '../../src/model.js';
 import { compile } from '../../src/compile.js';
+import { without } from '../../src/players/feel.js';
 import { build } from '../../src/rack/styles.js';
 import { addEffect, effectNamed, setSend, setStrip } from '../../src/mixer/effects.js';
 import * as S from '../../src/sounds/index.js';
@@ -22,7 +23,7 @@ const weeks = ['01', '12'].map(w => M.prepare(file(`../../songs/w${w}.json`))), 
 const trap = build({ style: 'trap', turn: 0, bpm: 142, key: 'C minor', meter: '4/4', title: 'My Trap song', week: 'otrap001' }), house = build({ style: 'house', turn: 0, bpm: 124, key: 'A minor', meter: '4/4', title: 'My House song', week: 'ohouse01' });
 const lead = trap.tracks.find(t => t.role === 'lead').id, kit = trap.tracks.find(t => t.kind === 'drums').id;
 const made = (() => { let p = setKnob(trap, lead, 'bright', 0.4); [p] = addEffect(p, lead, effectNamed('delay')); p = setStrip(p, lead, { hp: 200, b: [3000, 2, 1] }); return setSend(p, lead, 0.3); })();
-const secs = (p, id) => { const n = compile(p).notes.find(n => n.track === id && n.layers.length); return n.layers.map(la => [la.def, ...['attack', 'decay', 'sustain', 'release', 'cutoff', 'amp'].map(k => Math.round((la.a[k] ?? -1) * 1000) / 1000)]); };
+const secs = (p, id) => { const n = compile(without(p)).notes.find(n => n.track === id && n.layers.length); return n.layers.map(la => [la.def, ...['attack', 'decay', 'sustain', 'release', 'cutoff', 'amp'].map(k => Math.round((la.a[k] ?? -1) * 1000) / 1000)]); };
 
 test('an instrument comes along as it was, at another tempo and in another key', () => {
   const piece = JSON.parse(JSON.stringify(B.pieceOf(made, lead))); let [q, id] = B.bring(house, piece), pat; const a = track(made, lead), b = track(q, id); for (const k of ['strip', 'rack', 'send', 'vol', 'pan']) assert.deepEqual(b[k], a[k], k); assert.equal(b.sound, a.sound);
@@ -35,7 +36,7 @@ test('every instrument of every song fits into every other: as a new one, on one
   }
 });
 test('a kit under another beat: each hit goes to the drum of its kind', () => {
-  const at = house.tracks.find(t => t.kind === 'drums'), q = B.wearKit(house, at.id, B.pieceOf(trap, kit)), t = track(q, at.id), kinds = (p, k) => compile(p).notes.filter(n => n.track === at.id).map(n => `${n.t.toFixed(2)} ${/kick/i.test(k.rows[k.voices[n.note.x || 0].row]) ? 'kick' : ''}`).sort(); assert.deepEqual(t.rows.slice(0, track(trap, kit).rows.length), track(trap, kit).rows); assert.deepEqual(kinds(q, t), kinds(house, at));
+  const at = house.tracks.find(t => t.kind === 'drums'), q = B.wearKit(house, at.id, B.pieceOf(trap, kit)), t = track(q, at.id), kinds = (p, k) => compile(without(p)).notes.filter(n => n.track === at.id).map(n => `${n.t.toFixed(2)} ${/kick/i.test(k.rows[k.voices[n.note.x || 0].row]) ? 'kick' : ''}`).sort(); assert.deepEqual(t.rows.slice(0, track(trap, kit).rows.length), track(trap, kit).rows); assert.deepEqual(kinds(q, t), kinds(house, at));
 });
 test('its own part is in the key of this song', () => { const piece = B.pieceOf(made, lead), part = B.ownPart({ ...house, key: 'D minor' }, piece, 16); assert.ok(part.length); part.slice(0, piece.loops[0].notes.length).forEach((n, i) => assert.equal(n.n - piece.loops[0].notes[i].n, 2)); });
 test('blocks go into another song and find their instruments; those it lacks come along', () => {

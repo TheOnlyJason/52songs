@@ -42,7 +42,7 @@ export class Ghost {
 
   keep(bars) {
     if (!this.idea || this.view.drag) return; if (this.soon) clearTimeout(this.soon); const { app, idea } = this, { project } = app, one = bars && bars < idea.bars, until = one ? idea.at + bars * project.bar : idea.at + idea.len, over = this.asked === idea.pattern, under_ = over ? new Set(project.clips.filter(c => c.p === idea.pattern).map(c => c.id)) : null; if (this.heard) this.unhear(true);
-    const grows = until > idea.q.len + 1e-3; if (!app.edit(one ? `keep ${many(bars, 'bar')} of the idea` : 'keep the idea', p => keep(p, idea.pattern, idea, until, app.do.notes.before))) return; this.next?.rest(400); this.tell('kept', { bars: one ? bars : idea.bars }, idea); const q = app.index.pats.get(idea.pattern);
+    const grows = until > idea.q.len + 1e-3; if (!app.edit(one ? `keep ${many(bars, 'bar')} of the idea` : 'keep the idea', p => keep(p, idea.pattern, idea, until, app.do.notes.before), { by: idea.by === 'claude' ? 'claude' : 'studio' })) return; this.next?.rest(400); this.tell('kept', { bars: one ? bars : idea.bars }, idea); const q = app.index.pats.get(idea.pattern);
     if (one) { const l = this.look(q); l.n = idea.idea; l.rest = { ...idea, at: until, len: idea.at + idea.len - until, bars: idea.bars - bars, notes: idea.notes.filter(m => m.t >= until - 1e-3) }; if (!l.rest.notes.length) l.rest = null; }
     if (under_ && grows) app.do.blocks.landed([...under_]); this.asked = over && one ? idea.pattern : null; this.now(); this.reveal(until); announce(`${many(one ? bars : idea.bars, 'bar')} kept. The loop is ${many(+(q.len / project.bar).toFixed(2), 'bar')} long.${this.idea ? ' There is an idea for what comes next.' : ''}`);
   }

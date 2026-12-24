@@ -3,6 +3,7 @@ import { compile, held, LATE } from './compile.js';
 import { banded } from './mixer/groups.js';
 import { Session, acts, perform, laneLevels, waysOf, SOON } from './session.js';
 import { lengthOf } from './model.js';
+import { without } from './players/feel.js';
 import { Speaker } from './speakers.js';
 
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
@@ -118,8 +119,8 @@ export class Player {
   /** the version that sounds. While the sounds of a new one are still being loaded, the one before goes on */
   get song() { return this.playing && this.live ? this.live : this.project; }
 
-  run(from, t0, chase = true, past = from) {
-    const r = this.region, to = r && from < r[1] - 1e-3 ? r[1] : Infinity, p = this.song, c = compile(p, { pattern: this.lone = this.alone, clip: this.clip, from, to, chase, past }), has = new Set((c.lines || []).map(l => l.track));
+  run(from, t0, chase = true, past = from, on = false) {
+    const r = this.region, to = r && from < r[1] - 1e-3 ? r[1] : Infinity, p = this.song, c = compile(p, { pattern: this.lone = this.alone, clip: this.clip, from, to, chase, past, on }), has = new Set((c.lines || []).map(l => l.track));
     for (const track of this.session.curve.keys()) if (!has.has(track)) (c.lines ||= []).push({ t: from - 0.012 / c.spb, track, v: null, d: 0.03, first: true });
     return { from, to, t0, past, spb: c.spb, pass: this.passes = (this.passes || 0) + 1, list: acts(c), i: 0, end: to < Infinity ? to : Math.max(c.end, Math.min(this.end, c.end + 8)) };
   }
@@ -162,7 +163,7 @@ export class Player {
   /** the project changed while playing: keep what is already on its way, continue with the new version after it. Notes that are being held go on when the new version holds them too, follow it when only their level or pitch is another, and make way for its own otherwise */
   splice() {
     const e = this.engine, r = this.runs[this.runs.length - 1], T = Math.max(this.sent, this.turned || 0, r.t0, e.now() + 0.02 + e.lead()), at = Math.max(r.from + (T - r.t0) / r.spb, r.from); this.dirty = false;
-    const reg = this.region, from = reg && at >= reg[1] ? reg[0] : at, n = this.run(from, T, from === at, from === at ? r.past : from), kept = new Set(n.list.filter(a => a.k === 0).map(a => a.i.key));
+    const reg = this.region, from = reg && at >= reg[1] ? reg[0] : at, n = this.run(from, T, from === at, from === at ? r.past : from, from === at && at > r.from + 1e-6), kept = new Set(n.list.filter(a => a.k === 0).map(a => a.i.key));
     for (const k of this.session.timed) if (!kept.has(k) && !this.fingers.has(k)) e.send(this.session.closeInst(k), this.ringing(k, T) + 2);
     for (const a of n.list) if (a.line?.first && from === at) a.t = from; else if (a.k > 2) a.t = Math.max(a.t, from + (this.ringing(a.i.key, 0) - T) / n.spb + 1 / n.spb); n.list.sort((a, b) => a.t - b.t || a.k - b.k);
     this.wind(n, T, from === at); if (from === at) { n.pass = r.pass; n.list = this.meet(n.list, at, T, r); } r.stop = T; this.runs.push(n); if (this.runs.length > 4) this.runs.shift();
@@ -171,15 +172,18 @@ export class Player {
   ringing(key, T) { for (const v of this.voices) if (v.end > T && typeof v.n.unit === 'string') for (const k of this.session.around(v.n.unit)) if (k === key) T = v.end; return T; }
   /** the notes of a new version that begins at beat `at`, time T, without those that sound already */
   meet(list, at, T, r) {
-    const e = this.engine, own = this.voices.filter(v => v.pass === r.pass && v.end > T - 0.05 && v.ids.some(Boolean)), taken = new Set(), over = new Set(), same = (v, n, t) => !taken.has(v) && v.n.track === n.track && near(v.at, t);
+    const e = this.engine, own = this.voices.filter(v => v.pass === r.pass && v.end > T - 0.05 && v.ids.some(Boolean)), taken = new Set(), over = new Set(), one = (n, m) => n.track === m.track && n.note.i === m.note.i && near(n.on ?? n.t, m.on ?? m.t) && (n.clip === m.clip || (n.note.n === m.note.n && (n.note.x || 0) === (m.note.x || 0))), same = (v, n, t) => !taken.has(v) && v.n.track === n.track && (near(v.at, t) || (v.n.on !== undefined && one(v.n, n)));
     const text = l => JSON.stringify(l.map(la => [la.def, la.buf, la.dt, la.a, la.ctl]), (k, x) => typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x), late = list.filter(a => a.k === 1 && a.n && a.n.was), lanes = this.session.lanes, home = v => v.lane === lanes.get(v.n.track);
     for (const a of list) if (a.k === 1 && a.n && !a.n.was && a.n.t < at + 1e-3) { const v = own.find(v => same(v, a.n, a.n.t) && text(v.layers) === text(a.n.layers)); if (v) { taken.add(v); over.add(a); } }   // on the very edge: sent already
+    // the feel moves notes: what sounded already does not come again, and what was still to come is not lost, wherever the new version has it
+    const waits = r.list.slice(r.i).filter(a => a.k === 1 && a.n && !a.n.was), done = this.voices.filter(v => v.pass === r.pass && !v.n.was), moved = n => n.on !== undefined && !near(n.on, n.t);
+    for (const a of list) if (a.k === 1 && a.n && !a.n.was && !over.has(a) && (a.n.edge ? !waits.some(w => one(w.n, a.n)) : done.some(v => (moved(v.n) || moved(a.n)) && one(v.n, a.n)))) over.add(a);
     for (const exact of [true, false]) for (const a of late) {
       if (over.has(a)) continue; const { was, unit } = a.n, v = own.find(v => same(v, a.n, was.t) && home(v) && v.n.unit === unit && v.layers.length === was.layers.length && (exact ? text(v.layers) === text(was.layers) : v.layers.every((la, k) => nudge(la, was.layers[k])))); if (!v) continue;
       taken.add(v); over.add(a); if (!exact) { v.layers.forEach((la, k) => { const d = nudge(la, was.layers[k]), id = v.ids[k]; if (id && Object.keys(d).length && this.lasts(v, k, T)) e.send([['/n_set', id, ...Object.entries(d).flat()]], this.soonest(v, la, T)); }); v.layers = was.layers; }
     }
     for (const v of own) if (!taken.has(v) && v.at + v.n.note.l > at + LATE) { let some = false; v.layers.forEach((la, k) => { const id = v.ids[k]; if (!id || !this.lasts(v, k, T)) return; some = true; const t = this.soonest(v, la, T); e.send([['/n_set', id, 'amp_slide', 0.03, 'amp', 0]], t); e.send([['/n_free', id]], t + 0.05); }); if (some) v.end = T; }
-    return list.filter(a => !over.has(a));
+    const quiet = new Set([...over].filter(a => !a.n.was).map(a => a.n)); return list.filter(a => !over.has(a) && !(a.dip && quiet.has(a.of)));
   }
   /** is this layer of a sounding note still being held at time T, long enough to do something about it? */
   lasts(v, k, T) { const la = v.layers[k]; return held(la) > 0 && v.t0 + la.dt + held(la) > T + 0.08; }
@@ -267,7 +271,7 @@ export class Player {
 
   /** a song of this one note, with effects of its own */
   single(clip, note, track) {
-    const p = this.live && this.playing ? this.live : this.project, e = this.engine, c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...p, patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0 }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: Math.max(note.l || 0, 1), off: 0, mute: false }] }, comp = compile(tmp, { from: at, level: false, plain: true }); if (!this.playing) this.used = true;
+    const p = this.live && this.playing ? this.live : this.project, e = this.engine, c = clip || { t: 0 }, at = Math.max(0, c.t + (note.t || 0)), tmp = { ...without(p), patterns: [{ id: '~', track, len: 1e3, notes: [{ ...note, t: 0 }] }], clips: [{ ...c, id: '~', p: '~', t: at, len: Math.max(note.l || 0, 1), off: 0, mute: false }] }, comp = compile(tmp, { from: at, level: false, plain: true }); if (!this.playing) this.used = true;
     const keys = new Map(comp.insts.map((i, n) => [i.key, `${i.key}~${e.alloc.nextNode + n}`])); comp.insts.forEach(i => { i.key = keys.get(i.key); if (typeof i.up === 'string') i.up = keys.get(i.up); }); comp.notes.forEach(n => { n.unit = keys.get(n.unit) ?? n.unit; }); return { comp, at };
   }
   /** a key goes down: the note sounds at once and until let() gets what this returns. null: nothing to play it with yet */

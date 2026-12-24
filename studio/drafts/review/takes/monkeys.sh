@@ -1,0 +1,3 @@
+#!/bin/bash
+# monkeys.sh FROM TO STEPS: the same random person in both versions, seed by seed; prints where song, list or messages differ (how many steps Undo has after a reload is left out)
+cd "$(dirname "$0")"; bad=0; for s in $(seq $1 $2); do for w in tree before; do DEEP=1 timeout 400 node monkey.mjs $w $s $3 2>&1 | sed -E 's/ depth [0-9]+ [0-9]+//' > /tmp/claude-0/s/704629355729/scratchpad/review/takes/m-$w-$s.txt & done; wait; if ! diff -q m-tree-$s.txt m-before-$s.txt > /dev/null; then bad=$((bad+1)); echo "seed $s differs:"; diff m-tree-$s.txt m-before-$s.txt | head -8 | cut -c1-700; fi; grep -hE "THROWS|UNHANDLED" m-tree-$s.txt | cut -c1-300 | sort | uniq -c | head -5; done; echo "$(($2-$1+1)) seeds, $bad differ"

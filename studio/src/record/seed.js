@@ -1,5 +1,6 @@
 import * as M from '../model.js';
 import { addPart, lay, stylesFor } from '../ghost/compose.js';
+import { signed } from '../maker.js';
 import { rowsFor } from './hum.js';
 
 const TUNE = 'real-grand', KIT = [['Kick', 'kick-punch'], ['Snare', 'snare-tight'], ['Closed hat', 'hat-closed']], FULL = { from: 0, way: 0 };
@@ -9,7 +10,7 @@ export function compose(read, sounds, { week, title, sound, beat }) {
   const drums = read.kind === 'drums', long = read.bars * read.bar; let id, p = { ...M.emptySong({ week, title, bpm: read.bpm, key: read.key || 'C major', bar: read.bar, bars: read.bars }), sketch: true };
   if (drums) {
     [p, id] = kit(p, sounds.put); const rows = rowsFor(KIT.map(k => k[0])); p = lay(p, id, read.hits.map(h => ({ t: h.t, n: 60, l: 0.25, v: M.round(h.v), x: rows[h.drum] })), 0, long, 'My beat')[0];
-  } else { [p, id] = sounds.put(p, null, TUNE, { name: 'My tune' }); p = M.setTrack(p, id, { role: 'lead' }); p = lay(p, id, read.notes.map(n => ({ ...n, v: M.round(n.v) })), 0, long, 'My tune')[0]; }
+  } else { [p, id] = sounds.put(p, null, TUNE, { name: 'My tune' }); p = M.setTrack(p, id, { role: 'lead' }); p = lay(p, id, read.notes.map(n => ({ ...n, v: M.round(n.v) })), 0, long, 'My tune')[0]; p = { ...p, patterns: p.patterns.map(q => q.track === id ? signed(q, 'me') : q) }; }
   if (beat !== undefined && !drums) p = addPart(p, 'drums', { ...FULL, to: long, way: beat })?.project || p;
   if (sound) {
     const beats = s => M.round(s * read.bpm / 60), off = Math.max(beats(read.lead), 0), t = Math.max(-beats(read.lead), 0), len = Math.min(beats(sound.dur) - off, long - t);

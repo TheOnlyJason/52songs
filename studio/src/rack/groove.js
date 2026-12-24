@@ -1,13 +1,13 @@
 import * as M from '../model.js';
 import * as R from './steps.js';
 import { isCompound } from '../theory.js';
+import { kindOf } from './swing.js';
 
 const EPS = 1e-4, { index, round } = M;
 export const dice = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const pickOne = (rnd, list) => list[Math.floor(rnd() * list.length)];
 
-const KINDS = [['crash', /crash|splash|crackle|vinyl|noise/i], ['kick', /kick|\bbd\b|bass drum|stomp/i], ['ghost', /ghost/i], ['open', /open/i], ['ride', /ride/i], ['hat', /hat|\btick/i], ['shaker', /shak|tamb|maraca|cabasa/i], ['tom', /tom\b|toms/i], ['snare', /snare|clap|snap|stick|\bsd\b|\bsn\b/i]];
-export const kindOf = name => KINDS.find(([, re]) => re.test(name))?.[0] || 'perc';
+export { kindOf };
 
 export function gridOf(p) {
   const six = isCompound(p), step = six ? 1 / 6 : 1 / 4, beat = six ? 6 : 4, bar = Math.round(p.bar / step), beats = Math.round(bar / beat);

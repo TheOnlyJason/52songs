@@ -82,3 +82,13 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - "Groove like" takes swing, timing and accents, never which steps are played. Swing belongs to the whole song. A guide song (`app.brain.guide.drums`) gives only its swing (`guideFeel`).
 
 Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.cjs` (playing in, with the timing of the real sound), `hear.cjs` (styles before they are chosen), `test/tools/rack.test.mjs` (steps.js), `detail.test.mjs` and `detail.cjs` (single hits, also in the rendered sound), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
+
+## The desk of a style
+
+`desk.js` gives every beat its desk when it is built, at the first press: places, width and the shared room by role and style (`../mixer/places.js`: `spotOf`, `seat`), an echo or a low cut where the voice asks for one, overtones for the bass (`OVER` in `styles.js`). All of it are settings of the channel that one can see and change. Tune, bass, kick and snare stay in the middle.
+
+`GAIN` levels the parts by their loud moments, not by their average, or somebody who seldom plays shouts: chords 3.7 LU under the tune, keys, answer and ornament 4.6, pad 7.5, and no peak more than 3 dB above the tune's. All 48 written beats: sides 7 to 16 % of the sound, at most 0.9 LU lost on one loudspeaker, below 120 Hz the sides at least 20 dB under the middle, the bass on a phone at most 14 LU under the rest.
+
+A new song whose tune goes to a nearly pure instrument (kalimba, vibraphone, marimba, electric piano, pan flute) gets it brighter and a little louder (`eased` in `styles.js`); in disco and boom bap the bass of new songs steps back for the kick.
+
+What is added later (Next, Sound Finder) takes the free side of the same desk.

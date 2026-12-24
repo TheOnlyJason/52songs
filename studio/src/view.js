@@ -57,7 +57,7 @@ export class View {
   rowAt(y) { return (y - this.top + this.scroll.scrollTop) / this.rowH; }
   get from() { return this.beatAt(this.gutter); }
   get to() { return this.beatAt(this.W); }
-  local(e) { const r = this.stick.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, beat: this.beatAt(x), row: this.rowAt(y), touch: e.pointerType === 'touch', shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, copy: e.shiftKey || e.altKey, free: e.ctrlKey || e.metaKey, button: e.button, ev: e }; }   // while dragging: Shift or Alt makes a copy, Ctrl leaves the grid
+  local(e) { const r = this.stick.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, beat: this.beatAt(x), row: this.rowAt(y), touch: e.pointerType === 'touch', shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, copy: e.shiftKey || e.altKey && !this.app.flKeys?.fl, free: e.ctrlKey || e.metaKey || e.altKey && Boolean(this.app.flKeys?.fl), button: e.button, ev: e }; }   // while dragging: Shift or Alt makes a copy, Ctrl leaves the grid; with FL's keys on Alt leaves it, as there
 
   // ---- size, zoom, scrolling
   fit() {

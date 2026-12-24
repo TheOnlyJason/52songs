@@ -1,0 +1,39 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "1-6,64-68"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Two minutes, ending on the last chorus",
+     "ops": [
+      {
+       "op": "remove_section",
+       "section": "Intro"
+      },
+      {
+       "op": "remove_section",
+       "section": "Outro"
+      },
+      {
+       "op": "tempo",
+       "bpm": 120
+      }
+     ],
+     "answer": "The song is now exactly two minutes and ends on the held last note of Chorus 3. I took out the intro and the outro, so it opens straight on the quiet start of Verse 1, and I made it a touch faster to land on the time.\nNext: Keep the intro and shorten something else | Add a crash on the last note | Put the old speed back"
+    }
+   }
+  ]
+ }
+]
