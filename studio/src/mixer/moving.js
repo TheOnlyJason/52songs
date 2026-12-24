@@ -24,6 +24,8 @@ function kept(p, { id, key, was, passes }) {
 export class Moving {
   constructor(m) {
     this.m = m; this.app = m.app; this.rows = new Map(); this.gesture = null; this.always = false;
+    // the moment of the hand counts, not the one when the change has been worked out: on a slow phone that is a tenth of a second later
+    for (const ev of ['input', 'pointermove', 'keydown']) window.addEventListener(ev, e => { if (this.gesture) this.at = this.app.player.position - Math.min(Math.max(performance.now() - e.timeStamp, 0), 300) / 1000 * this.app.project.bpm / 60; }, true);
     this.app.player.on(what => { if (what === 'stop' || what === 'jump') this.done(); });
   }
   /** row: a slider of the page; key(): what it turns now, id(): of which channel */
@@ -50,11 +52,11 @@ export class Moving {
   // ---- the hand while the song plays. One gesture can turn several knobs: a point of the equalizer, faders of several channels, two fingers
   /** before a knob is turned. From here on "Keep it" knows which steps are the hand's own */
   grab(id, key) {
-    const { app } = this; if (!app.player.playing || app.readOnly) return; clearTimeout(this.timer); const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
+    const { app } = this; if (!app.player.playing || app.readOnly) return; clearTimeout(this.timer); this.at = null; const g = this.gesture ||= { start: app.project, steps: app.model.past.length, mine: new WeakSet(), week: app.state.week, sections: app.project.sections, knobs: new Map(), down: new Set() }, k = `${id}|${key}`; g.down.add(k); if (!g.knobs.has(k)) g.knobs.set(k, { id, key, was: F.channelOf(app.project, id), passes: [[]] });
   }
   /** after it was turned */
   ride(id, key) {
-    const { app } = this, pl = app.player, g = this.gesture, t = g?.knobs.get(`${id}|${key}`); if (!t || !pl.playing) return; if (app.project.sections !== g.sections) return this.done(); g.mine.add(app.project); const x = reads(F.channelOf(app.project, id), key), b = pl.position; let l = t.passes.at(-1); delete t.end; if (!g.moved) { g.moved = true; hush(); }
+    const { app } = this, pl = app.player, g = this.gesture, t = g?.knobs.get(`${id}|${key}`); if (!t || !pl.playing) return; if (app.project.sections !== g.sections) return this.done(); g.mine.add(app.project); const x = reads(F.channelOf(app.project, id), key), b = this.at ?? pl.position; let l = t.passes.at(-1); delete t.end; if (!g.moved) { g.moved = true; hush(); }
     if (l.length && b < l.at(-1)[0] - 0.05) t.passes.push(l = []); if (l.length && b - l.at(-1)[0] < 1e-3) l.pop(); else if (l.length && b - l.at(-1)[0] > 0.12) l.push([b - 0.02, l.at(-1)[1]]); l.push([b, x]); pl.hold(id, key, USUAL.has(key) ? 1 : x);   // fader and balance are heard by themselves: only their curve has to be out of the way
   }
   /** the hand lets go: what follows within half a second is the same movement */
