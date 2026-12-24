@@ -1,0 +1,2 @@
+const { S, M, STYLES, starter, typed, hooks, words } = await import(process.argv[2]); const D = await import(`${S}/src/feed/dress.js`);
+let left = 0, n = 0, ex = ''; for (const { id } of STYLES.filter(s => s.id !== 'empty')) { let p = starter(id); const tr = hooks.hookOf(p).track; p = typed(p, tr); const tune = D.tuneOf(p), base = D.bare(p, tune), z = M.prepare(D.keptIn(p, D.dress(base, D.LOOKS[(n + 3) % 16], 0, tune))); n++; if (words(z)) left++; ex ||= `${words(p)} -> ${words(z) || 'no words'}`; } console.log(`${left} of ${n} kept styles have the words; first: ${ex}`);
