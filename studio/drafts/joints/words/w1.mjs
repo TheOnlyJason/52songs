@@ -1,0 +1,8 @@
+import { S, M, STYLES, built, typed, hooks, linesOf, sounding, F, nameOf, words } from './lib.mjs';
+const { ripples } = await import(`${S}/src/ghost/ripple.js`);
+// a note of the hook is moved, then words with more syllables than notes are typed there, then Tab
+const T = ['I left the light on in the kitchen for you baby', 'in case you came back home with nothing in your hands', 'and every single night I hear the neighbours', 'I hear the same old song upon the radio'];
+let n = 0, odd = 0; const ex = []; for (const { id } of STYLES.filter(s => s.id !== 'empty')) for (const turn of [0, 1, 2]) { const base = built(id, 0, turn), H = hooks.hookOf(base); if (!H?.track) continue; const s = base.sections.find(x => x.t === H.spans[0].t), lane = M.index(base).lanes.get(H.track).find(c => Math.abs(c.t - s.t) < 0.01); if (!lane) continue; const q = M.index(base).pats.get(lane.p); 
+  const moved = M.prepare(M.setNotes(base, q.id, q.notes.map(m => m.i === q.notes[1].i ? { ...m, n: m.n + 2 } : m))), now = typed(moved, H.track, moved.sections.find(x => x.t === s.t), T); let l = ripples(base, now, { track: H.track }); let p = now, k = 0; for (; k < 6 && l.length; k++) { const o = l.find(x => x.kind === 'twin'); if (!o) break; p = M.prepare(o.make(p)); l = ripples(base, p, { track: H.track }); } if (!k) continue; n++;
+  const hooksOf = z => z.sections.filter(s => s.hook).map(x => `${x.name}: ${words(z, x.t, x.t + x.len)}`), a = hooksOf(now), b = hooksOf(p); const at = b.findIndex((x, i) => x !== a[i]); if (at >= 0) { odd++; ex.push(`${id} ${turn}, ${k} times Tab: "${a[at].slice(-150)}" -> "${b[at].slice(-190)}"`); } }
+console.log(`${odd} of ${n} songs have other words after Tab`); for (const e of ex.slice(0, 8)) console.log('  ', e);

@@ -1,0 +1,12 @@
+// a new pop loop; two lines of words are typed on its tune; then "Styles", one is kept
+const { open } = require('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/page.cjs');
+(async () => {
+  const t = await open({ width: 1366, height: 850, claude: true }), { page } = t; page.setDefaultTimeout(30000); const words = () => page.evaluate(() => JSON.stringify(studio.words.lines().map(l => l.text).filter(Boolean)));
+  try {
+    await page.waitForFunction(() => window.studio?.booted && studio.words && studio.songs, null, { timeout: 30000 }); await page.evaluate(() => studio.songs.make({ style: 'pop', bpm: 92, key: 'G major', meter: '4/4', title: 'Mine' })); await page.waitForTimeout(700);
+    await page.evaluate(() => studio.words.show({ section: 0, write: true })); await page.waitForTimeout(400); for (const line of ['every window in the city keeps a', 'light on for the late ones']) { await page.keyboard.type(line); await page.keyboard.press('Enter'); await page.waitForTimeout(200); } await page.keyboard.press('Escape'); await page.waitForTimeout(300); console.log('typed:', await words(), '| instruments', await page.evaluate(() => studio.project.tracks.map(t => t.name).join(', ')));
+    await page.click('#rail [data-v=feed]'); await page.waitForTimeout(300); console.log('the panel says:', (await page.evaluate(() => document.querySelector('#tool-body').innerText)).replace(/\n+/g, ' | ').slice(0, 420)); await page.click('.feed-start'); await page.waitForFunction(() => studio.feed.stage?.settled === 0 && studio.player.playing, null, { timeout: 60000 }); await page.keyboard.press('ArrowDown'); await page.waitForFunction(() => studio.feed.stage.settled === 1, null, { timeout: 60000 }); await page.waitForTimeout(400); await page.screenshot({ path: 'b_feed_1.png' });
+    await page.click('.feed-keep'); await page.waitForFunction(() => !studio.feed.stage); await page.waitForTimeout(900); console.log('kept:', await page.evaluate(() => `${studio.project.title}, ${studio.project.genre}, ${studio.project.tracks.map(t => t.name).join(', ')}`), '\nwords now:', await words(), '\nmessage:', await page.evaluate(() => document.querySelector('#say').textContent)); await page.screenshot({ path: 'b_feed_2.png' });
+  } catch (e) { console.log('STOPPED', e.message.slice(0, 700)); await page.screenshot({ path: 'b_err.png' }); }
+  console.log('errors', t.errors.slice(0, 3)); await t.close();
+})();
