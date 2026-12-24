@@ -8,7 +8,8 @@ import { toNotes } from '../split/to-notes.js';
 import { listen } from '../split/listen.js';
 import { sketch } from './free.js';
 import { alone, beatsFor, compose, filled } from './seed.js';
-import { canLean, chordsOnly, versions } from './into.js';
+import { canLean, chordsOnly } from './into.js';
+import { everywhere } from './theirs.js';
 import { warm } from '../engine.js';
 import { el } from './dom.js';
 
@@ -105,7 +106,7 @@ export class Sketch {
     for (let i = 0; i < 20 && /^(Saving|)$/.test(app.state.save || ''); i++) await wait(100); if (app.store.kept) saved?.(); this.unsaved = !app.store.kept; return true;
   }
   async into(job, heard) {
-    const { app } = this, { here } = job; if (app.state.week !== here.week || app.readOnly) return this.fail(job, 'Another song is open now. Nothing was changed.'); const l = versions(app.project, heard, here, app.sounds.put); if (!l) return this.fail(job, 'No tune was heard. Come closer to the microphone, or be a little louder.');
+    const { app } = this, { here } = job; if (app.state.week !== here.week || app.readOnly) return this.fail(job, 'Another song is open now. Nothing was changed.'); const places = here.places || [here], l = everywhere(app.project, heard, places, app.sounds.put); if (!l) return this.fail(job, 'No tune was heard. Come closer to the microphone, or be a little louder.');
     const { loop, looping, mode } = app.state; if (mode === 'loop' || (looping && loop && (loop[0] > here.t + 1e-3 || loop[1] <= here.t + 1e-3))) app.set({ mode: 'song', looping: false }); job.kept = true;
     this.be('off'); if (this.shown) this.sheet.close(); this.job = null; if (app.takes.propose({ tool: 'record', title: `${heard.kind === 'drums' ? 'My beat' : 'My tune'} in ${here.name}`, versions: l })) app.do.song.to(here.t, true); else app.say('That is what plays there already'); job.saved?.();
   }
