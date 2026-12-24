@@ -1,7 +1,7 @@
 import { renderParts } from '../render.js';
 import { lengthOf } from '../model.js';
 import { FULL, MIX, addEffect, effectNamed, slotsOf } from '../mixer/effects.js';
-import { again, helper } from './checkup.js';
+import { helper, patient } from './checkup.js';
 import { AIM, distance, RECORD } from './finish.js';
 import { unfinished } from './mark.js';
 import { medley } from './survey.js';
@@ -20,9 +20,9 @@ function dressed(base, { strip, width, push, top, less }, vol) {
   let p = base; if (width) [p] = addEffect(p, MIX, effectNamed('width'), { mix: width }); if (push > 0.2 || less > 0) [p] = addEffect(p, MIX, effectNamed('limiter'), { push, top });
   const mix = { ...p.mix, strip: { ...strip, ...base.mix?.strip }, ...(Math.abs(vol - (base.mix?.vol ?? 1)) > 0.002 ? { vol } : {}) }; if (!Object.keys(mix.strip).length) delete mix.strip; return withMix(p, mix);
 }
-export async function finish(project, { guide = null, signal, on = () => {}, render = renderParts } = {}) {
-  if (project.tracks.some(t => t.solo && !t.mute)) throw new Error('solo'); if (!project.clips.length || project.tracks.every(t => t.mute)) throw new Error('empty'); const said = unfinished(project), own = ownLimiter(said), base = without(said, own?.unit), refined = said !== project, runs = 2 + Boolean(own) + refined; if (base.mix?.vol === 0) throw new Error('zero'); if (slotsOf(base, MIX).length > FULL - 2) throw new Error('full'); const w = helper(signal); let part = 0;
-  const hear = async (p, whole) => { const m = pieces(p), h = await again(() => render(m.project, { from: 0, to: m.to, tracks: [], whole, tail: 0, signal, onProgress: x => on((part + x) / runs) }), signal), at = b => Math.round(b * 60 / p.bpm * RATE); part++; return { sound: h.mix, ...(whole ? { whole: h.whole } : {}), places: m.places.map(s => ({ ...s, from: at(s.from), to: at(s.to) })) }; };
+export async function finish(project, { guide = null, signal, on = () => {}, render: engine = renderParts } = {}) {
+  if (project.tracks.some(t => t.solo && !t.mute)) throw new Error('solo'); if (!project.clips.length || project.tracks.every(t => t.mute)) throw new Error('empty'); const said = unfinished(project), own = ownLimiter(said), base = without(said, own?.unit), refined = said !== project, runs = 2 + Boolean(own) + refined; if (base.mix?.vol === 0) throw new Error('zero'); if (slotsOf(base, MIX).length > FULL - 2) throw new Error('full'); const w = helper(signal), render = patient(engine, signal); let part = 0;
+  const hear = async (p, whole) => { const m = pieces(p), h = await render(m.project, { from: 0, to: m.to, tracks: [], whole, tail: 0, signal, onProgress: x => on((part + x) / runs) }), at = b => Math.round(b * 60 / p.bpm * RATE); part++; return { sound: h.mix, ...(whole ? { whole: h.whole } : {}), places: m.places.map(s => ({ ...s, from: at(s.from), to: at(s.to) })) }; };
   try {
     const vol = base.mix?.vol ?? 1, quiet = p => ({ ...p, mix: { ...p.mix, vol: (p.mix?.vol ?? 1) * QUIET } }), judged = async p => { const h = await hear(p); return w.ask('verdict', h, h.sound.map(c => c.buffer)); }, theirs = own ? await judged(said) : null, heard = await hear(base, true), plan = await w.ask('finish', { ...heard, level: 0.3 * vol, taken: base.mix?.strip || {}, ...(own ? { own: { push: own.push, top: own.top }, floor: theirs.loud } : {}), guide }, [...heard.sound, ...heard.whole].map(c => c.buffer)); if (plan.was.loud < -60) throw new Error('empty');
     let made = dressed(base, plan, vol); const second = await hear(quiet(made)), now = await w.ask('verdict', { ...second, scale: 1 / QUIET }, second.sound.map(c => c.buffer));

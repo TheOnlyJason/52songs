@@ -61,11 +61,12 @@ export function examine(p, heards, notes) {
     }[x.kind](); return { ...x, title, text, bars: x.kind === 'lift' ? hook.bars : h.bars, weight: x.score * WEIGHT[x.kind] };
   });
 }
-export function vitals(p, heards) {
+export function vitals(p, heards, high = -Infinity) {
   const f = facts(p), named = () => ['hook', 'verse'].every(k => { const s = f.sections[heards.find(h => h.key === k)?.i]; return k === 'hook' ? s?.hook || s?.kind === 'hook' : s?.kind === k; }), M = new Map(heards.map(h => [h.key, measure(h, p, f)])), hook = M.get('hook'), verse = M.get('verse'), out = []; if (!hook) return out; const f1 = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${one(Math.abs(x))} dB`;
   if (verse && named()) out.push({ id: 'lift', name: 'Hook above the verse', value: f1(hook.loud - verse.loud), usual: '2 to 6 dB', ok: hook.loud - verse.loud >= LIMIT.lift });
   if (hook.lead) out.push({ id: 'lead', name: `${f.tracks.find(t => t.id === hook.lead.track).name} against the rest`, value: f1(hook.lead.margin), usual: '0 to 8 dB', ok: hook.lead.margin >= LIMIT.margin });
   if (hook.clash) out.push({ id: 'kick', name: 'Kick heard through the bass', value: hook.clash.left >= LIMIT.clash ? 'clear' : 'covered', usual: 'clear', ok: hook.clash.left >= LIMIT.clash });
-  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.out.rumble + hook.out.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.out.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Safety limiter at the very end', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); return out;
+  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.out.rumble + hook.out.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.out.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Safety limiter at the very end', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); // making an MP3 raises peaks by up to about 1 dB
+  if (high > -60) out.push({ id: 'peak', name: 'Highest peak, between the samples', value: f1(high), usual: 'below −1 dB', ok: high <= -0.95 }); return out;
 }
 export { quantile };
