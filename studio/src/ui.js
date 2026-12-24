@@ -29,13 +29,13 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 let due = 0;
 export const announce = text => { const live = $('#live'); clearTimeout(due); live.textContent = ''; due = setTimeout(() => { live.textContent = text; }, 60); };
 /** a short message at the bottom; action: {label, run, now: only until the next change, gone: called when the message goes, whatever the reason}; ms 0: until something else is said. Screen readers get it from #live */
-let gone = 0, passing = null, last = null;
+let gone = 0, passing = null, last = null, since = 0;
 export const hush = () => { clearTimeout(gone); passing = null; $('#say').classList.remove('on'); const l = last; last = null; l?.gone?.(); };
 export function say(text, action, ms = action ? 9000 : 2600) {
   hush(); const el = $('#say'); let pressed = false; addEventListener('pointerdown', () => { pressed = true; }, { capture: true, once: true }); const meant = e => pressed || !e.detail;   // the click of the tap that brought the message up can land on it
   el.textContent = text; el.onclick = e => { if (e.target === el && meant(e)) hush(); }; last = action || null;
   if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = e => { if (!meant(e)) return; b.remove(); hush(); action.run(); }; el.append(' ', b); }
-  el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
+  since = ms ? performance.now() : Infinity; el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
 }
 /** on an upright phone a message stands as low as it can without lying on a button; where that is not possible, on as few as possible */
 const upright = globalThis.matchMedia?.('(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)') ?? { matches: false };
@@ -44,6 +44,8 @@ function stand(el) {
   const own = $('button', el)?.getBoundingClientRect(), base = el.getBoundingClientRect(), under = (q, top) => own && q.left + q.width / 2 > own.left - 2 && q.left + q.width / 2 < own.right + 2 && q.top + q.height / 2 > own.top - base.top + top - 2 && q.top + q.height / 2 < own.bottom - base.top + top + 2;   // its text lets presses through, its own button does not
   let best = [Infinity, 0]; for (let top = innerHeight - h - 6; top >= 4; top -= 6) { const n = taken.filter(q => q.bottom > top + 1 && q.top < top + h - 1).reduce((m, q) => m + (under(q, top) ? 100 : 1), 0); if (n < best[0]) best = [n, top]; if (!n) break; } el.style.setProperty('top', `${best[1]}px`, 'important'); el.style.setProperty('bottom', 'auto', 'important');
 }
+/** another panel was opened: a message without a button that belonged to the last one goes, one that comes with the new one stays */
+export const aside = () => { if (!last && performance.now() - since > 400) hush(); };
 /** what lies under a message has moved: it looks for its place again */
 export const restand = () => { const el = $('#say'); if (el.classList.contains('on')) stand(el); };
 /** something changed: "Undo" in a message would now undo that instead */

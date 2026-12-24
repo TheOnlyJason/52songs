@@ -45,5 +45,5 @@ export async function fitChords(app, { ids, of }) {
     }
   }
   if (app.state.week !== week) return ''; if (app.model.project !== p) return 'The song was changed while the page listened, so nothing was done. Say it again.'; const r = chordsUnder(p, line); if (!r) return 'No fitting chords were found.'; if (!r.project) return `${r.said}.`;
-  await app.sounds?.ready; return app.takes.propose({ tool: 'chat', title: 'Chords that fit what you sang', versions: [{ title: r.text, project: r.project }] }) ? `${r.text}. Compare it, keep it or take it back in the bar above.` : 'The chords are like that already.';
+  await app.sounds?.ready; return app.takes.propose({ tool: 'chat', title: 'Chords that fit what you sang', versions: [{ title: r.text, project: r.project }] }) ? `${r.text}. Compare it, keep it or take it back in the green bar.` : 'The chords are like that already.';
 }
