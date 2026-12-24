@@ -2,7 +2,7 @@ const N = '----------------', w = s => s.trim().split(/\s+/).map(x => x.split('|
 /** What each drum may play in a style: [first bars, second bars], or a list of whole patterns. Every first bar goes with every second one. */
 export const BEATS = {
   trap: {
-    bpm: [132, 152], keys: [-4, -3, -1, 0, 1, 2, 3, 4], sounds: { Clap: ['clap-808', 'clap-snap'], Hat: ['hat-trap', 'hat-808', 'hat-crisp'] },
+    bpm: [132, 152], keys: [-4, -3, -1, 0, 1, 2, 3, 4], sounds: { Hat: ['hat-trap', 'hat-808', 'hat-crisp'] },
     Kick: [w('X-----x---x----- X------x--x----- X--x------x----- X-----x-------x- X--x--x---x----- X---------x--x-- X------x------x- X-x-------x-----'), w('x--x------x---x- X-----x------x-- --x---x---x----- X--x-------x--x- X---------x-x--- ---x--x---x--x-- X-----x---x-x--- --x--x----x-----')],
     Clap: [w('--------X-------'), w('--------X------- --------X------- --------X-----x- --------X------o')],
     Hat: [w('x-x-x-x-x-x-xxr- x-x-x-xxx-x-x-x- x-x-r-x-x-x-x-x- x-xox-x-x-xox-r- x--x--x-x--x--x- x-x-x-t-x-x-x-x- xxx-x-x-xxx-x-x- x---x-x-x---x-r-'), w('x-x-x-o-xoxot-x- x-x-t---x-x-r-r- x-x-x-x-r-r-x-t- x-x-xxx-x-x-t--- x--x--x-t--x--r- x-x-x-x-x-xrrrr- x-r-x-x-x-r-x-xx x-x-x---x-xot-t-')],
