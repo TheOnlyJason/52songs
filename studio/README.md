@@ -130,7 +130,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
 | `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
 | `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ sing/ jam/ feed/ words/ clip/` | one folder per tool (`studio/PLAN.md`) |
-| `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`), `named.js` (asks for the name of a song before its first file or link; what counts as a name is in `src/naming.js`, for Clip too) |
+| `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`), `link.js` (the link to a song; `named()` asks for the name of a song before its first file or link; what counts as a name is in `src/naming.js`, for Clip too) |
 
 **Speed.** What is to be seen first comes first: `index.html` with `style.css`, then `main.js`, its modules and the song; when the song is on the screen the
 tools and their styles (`tools.js`); when they are in, what Play will need (`warm()` in `engine.js`: the engine, the synths, the sounds of this song), unless the
