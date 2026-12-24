@@ -101,6 +101,8 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0, turn = 0
     const dt = lateness(project, voice, la, pitch) * spb, s = sample ? project.samples[la.y.slice(1)] : null;
     const span = zone ? Math.min((a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb), zone.most) : sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
       : (a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb);
+    // a recording that has ended goes on costing as long as its envelope: a kick of half a second was computed for two. The rest is for its filter to die away
+    if (zone && !line && !a.vib && zone.most < Infinity) { const over = M4(Math.max(zone.most + 0.03 - (a.attack || 0) - (a.decay || 0), 0)); if (a.sustain > over) a.sustain = over; }
     const x = { def, buf: zone ? zone.buf : sample ? la.y.slice(1) : undefined, a, ctl, dt };
     if (line) {
       const base = sample && !zone ? 0 : a.note, go = slides(line, note.l, spb, base); a.note = go.note; x.ctl = [...ctl, ...go.ctl].sort(inTime); x.line = { s: line, len: note.l, base };
