@@ -46,7 +46,7 @@ export class Engine {
     const [SuperSonic, core] = await Promise.all([library(), wasm()]);
     const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: handy(ctx), pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: ROOM, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
-    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = 0; e.far = 0.08; e.asking = null;
+    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = e.told = 0; e.far = 0.08; e.asking = null;
     // what does not fit into the engine's memory is left out without a sound, notes as well as effects
     sc.on('in', m => { if (m[0] === '/c_set') e.answered(m[1]); else if (m[0] === '/fail' && m.some(x => /real time memory/.test(String(x)))) globalThis.dispatchEvent?.(new Event('studio:crowded')); });
     await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; if (live && globalThis.AudioContext && ctx instanceof AudioContext) e.watchTime(); return e;
@@ -125,9 +125,13 @@ export class Engine {
   }
   /** at the start, whenever the engine has set its clock anew, and every few seconds */
   watchTime() {
-    let n = 0, anchors = -1, busy = false; const look = () => { if (this.gone) return clearInterval(timer); if (this.ctx.state !== 'running') return; if (busy) return; const a = this.sc.getMetrics()?.clockAnchors; if (a !== anchors || !this.settled || ++n >= 16) { anchors = a; n = 0; busy = true; this.keepTime().finally(() => { busy = false; }); } }, timer = setInterval(look, 250); return this.timely = (async () => { for (let i = 0; i < 6 && !this.settled && !this.gone; i++) { await this.keepTime(); await new Promise(r => setTimeout(r, 20)); } })();
+    let n = 0, anchors = -1, busy = false, timer = 0; const { ctx } = this, look = () => {
+      timer = 0; if (this.gone || ctx.state !== 'running') return; const a = this.sc.getMetrics()?.clockAnchors; if (!busy && (a !== anchors || !this.settled || ++n >= 12)) { anchors = a; n = 0; busy = true; this.keepTime().finally(() => { busy = false; }); } later();
+    }, later = () => { timer ||= setTimeout(look, this.settled && performance.now() - this.told > 3000 ? 1000 : 250); };   // seldom when nothing is played, and never while the sound rests
+    ctx.addEventListener('statechange', () => { if (ctx.state === 'running' && !this.gone) { this.settled = false; later(); } }); later(); return this.timely = (async () => { for (let i = 0; i < 6 && !this.settled && !this.gone; i++) { await this.keepTime(); await new Promise(r => setTimeout(r, 20)); } })();
   }
   send(msgs, at) {
+    this.told = performance.now();
     for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at === undefined ? this.now() : at + this.early, msgs.slice(i, i + 40)));
   }
   shutdown() { this.gone = true; return this.sc.shutdown(); }
