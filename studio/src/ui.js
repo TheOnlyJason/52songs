@@ -60,13 +60,14 @@ export const outdated = () => { if (passing) hush(); };
 /**
  * Many people double-click everything. The second click of a pair means the thing the first one was for: when something else lies under the pointer by then (a window
  * opened or closed, the page moved up), it goes nowhere; nor does it undo what a button at the edge or at the top has just opened.
+ * Whoever has a use for a double press hears of the lost one by the event "twice" (detail: what the first press was on).
  */
 const TWICE = 450, OPENS = '#rail button, #head button', control = t => t.closest?.('button, input, select, label, [role=option], .scroll') || t;
 let first = null, stray = false;
 const alike = (a, b, r) => a === b || (!a.isConnected && a.tagName === b.tagName && a.textContent === b.textContent && Math.abs(r.left - b.getBoundingClientRect().left) < 2 && Math.abs(r.top - b.getBoundingClientRect().top) < 2);   // drawn anew in the same place: the same thing
 addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' || e.button) { stray = false; return; } const el = control(e.target), was = first, pair = was && e.timeStamp - was.at < TWICE && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 5;
-  stray = Boolean(pair && (!alike(was.el, el, was.r) || el.matches(OPENS))); if (stray) { e.preventDefault(); e.stopImmediatePropagation(); } else first = { el, r: el.getBoundingClientRect(), at: e.timeStamp, x: e.clientX, y: e.clientY };
+  stray = Boolean(pair && (!alike(was.el, el, was.r) || el.matches(OPENS))); if (stray) { e.preventDefault(); e.stopImmediatePropagation(); dispatchEvent(new CustomEvent('twice', { detail: was.el })); } else first = { el, r: el.getBoundingClientRect(), at: e.timeStamp, x: e.clientX, y: e.clientY };
 }, true);
 for (const ev of ['mousedown', 'pointerup', 'mouseup', 'click', 'dblclick']) addEventListener(ev, e => { if (!stray) return; if (ev === 'click' && !e.detail) return; e.preventDefault(); e.stopImmediatePropagation(); if (ev === 'dblclick') stray = false; }, true);
 
