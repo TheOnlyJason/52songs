@@ -42,7 +42,7 @@ export class Roll extends View {
   usual(o) { const l = this.app.project.patterns.filter(q => q.track === o.t.id).flatMap(q => q.notes.map(n => n.n)).sort((a, b) => a - b); return Math.round((l.length ? l[l.length >> 1] : /^(bass|sub)$/.test(o.t.role) ? 33 : 60) + o.shift); }
   reached() { const o = this.open; if (!o || o.drums) return null; const S = this.app.state.notes, r = o.q.notes.filter(n => !S.size || S.has(n.i)).map(n => this.rowOf(o, n)); return r.length ? [Math.min(...r), Math.max(...r)] : null; }
   trail() {
-    const was = this.span, now = this.span = this.reached(); if (this.drag || !was || !now || (was[0] === now[0] && was[1] === now[1])) return; if (!this.scroll.clientWidth) return void this.settle(); const h = this.H - this.top - this.bottom;
+    const was = this.span, now = this.span = this.reached(); if (this.drag || !was || !now || (was[0] === now[0] && was[1] === now[1])) return; if (!this.scroll.clientWidth) return void this.settle(); this.waiting = null; const h = this.H - this.top - this.bottom;
     if ((now[1] - now[0] + 1) * this.rowH > h) this.scroll.scrollTop = ((now[0] + now[1] + 1) / 2) * this.rowH - h / 2; else { this.revealRow(now[1]); this.revealRow(now[0]); }
   }
   /** what is selected comes into view, no closer than now: a chosen part fills it when `near` */
