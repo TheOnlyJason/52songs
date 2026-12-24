@@ -3,7 +3,7 @@ import * as F from './effects.js';
 import * as K from './knobs.js';
 import * as L from './lines.js';
 
-const clamp = (x, a, b) => Math.min(Math.max(x, a), b), MOST = 12, NEAR = 0.03;
+const clamp = (x, a, b) => Math.min(Math.max(x, a), b), MOST = 12, NEAR = 0.03, QUICK = 2;
 /** the fewest points that stay within `eps` of what the hand did */
 function fewer(l, eps) {
   if (l.length < 3) return l; const [a, x] = l[0], [b, y] = l.at(-1); let far = 0, at = 0; for (let i = 1; i < l.length - 1; i++) { const d = Math.abs(l[i][1] - (x + (y - x) * (l[i][0] - a) / Math.max(b - a, 1e-6))); if (d > far) { far = d; at = i; } } return far <= eps ? [l[0], l.at(-1)] : [...fewer(l.slice(0, at + 1), eps).slice(0, -1), ...fewer(l.slice(at), eps)];
@@ -11,13 +11,18 @@ function fewer(l, eps) {
 export function path(l) { for (let eps = NEAR * 0.6; ; eps *= 1.3) { const s = fewer(l, eps); if (s.length <= MOST) return s; } }
 
 const USUAL = new Set(['vol', 'pan']), reads = (o, key) => key === 'vol' ? o?.vol ?? 1 : key === 'pan' ? o?.pan || 0 : K.placeOf(o, key);
-/** a song in which this knob stands where it stood, with a curve for what the hand did */
+/** a song in which this knob stands where it stood, with a curve for what the hand did. From there on it stays where the hand left it, as the page says; only where a curve was drawn before, that one goes on */
 function kept(p, { id, key, was, passes }) {
   const now = F.channelOf(p, id); if (!now || (!USUAL.has(key) && !(K.knobOf(now, key) && K.knobOf(was, key)))) return p; const rest = reads(was, key), all = passes.flat().map(q => q[1]), top = key === 'pan' ? 2 : 1; let q, told = x => x, old = v => v;
   if (key === 'vol') { const most = Math.max(...all), base = rest > 0.01 && most <= rest * L.MOST ? rest : Math.max(most, 0.01); q = F.setChannel(p, id, { vol: base === 1 ? undefined : base }); told = x => x / base; old = v => v * rest / base; }   // a curve only reaches from silence to one and a half times the fader
   else if (key === 'pan') { const base = all.every(x => Math.abs(x - rest) <= 1) ? rest : 0; q = F.setChannel(p, id, { pan: base || undefined }); told = x => 1 + x - base; old = v => v + rest - base; } else q = F.setChannel(p, id, K.restored(now, was, key));
   const had = L.lineOf(p, id, key), home = USUAL.has(key) ? old(1) : rest; let l = had.length ? had.map(([b, v]) => [b, old(v)]) : [[0, home]];
-  for (const pass of passes) { const s = path(pass.map(([b, x]) => [b, told(x) / top])).map(([b, x]) => [b, x * top]), a = s[0][0], b = s.at(-1)[0]; l = [...l.filter(k => k[0] < a - 1e-4), ...(a > 0.01 ? [[a, L.lineAt(l, a, -1)]] : []), ...s, ...(b < p.length - 1e-4 ? [[b, L.lineAt(l, b)]] : []), ...l.filter(k => k[0] > b + 1e-4)]; } return L.setLine(q, id, l, key);
+  for (const pass of passes) { const s = path(pass.map(([b, x]) => [b, told(x) / top])).map(([b, x]) => [b, x * top]), a = s[0][0], b = s.at(-1)[0]; l = [...l.filter(k => k[0] < a - 1e-4), ...(a > 0.01 ? [[a, L.lineAt(l, a, -1)]] : []), ...s, ...(b < p.length - 1e-4 && (had.length || l.some(k => k[0] > b + 1e-4)) ? [[b, L.lineAt(l, b)]] : []), ...l.filter(k => k[0] > b + 1e-4)]; } return L.setLine(q, id, l, key);
+}
+
+/** A knob that is put somewhere else in one go is no movement: asked about it each time, people wondered whether it falls back */
+export function putOnce({ passes, was, key }, perSecond) {
+  if (passes.length > 1) return false; const l = passes[0], end = l.at(-1)[1], from = reads(was, key), all = [from, ...l.map(q => q[1])], way = all.slice(1).reduce((s, x, i) => s + Math.abs(x - all[i]), 0), still = l.findIndex((_, i) => l.slice(i).every(q => Math.abs(q[1] - end) < 0.005)); return way <= 1.25 * Math.abs(end - from) && (l[still][0] - l[0][0]) / perSecond < QUICK;
 }
 
 /** What every knob of the mixer can do beside being turned: be drawn over the song, move by itself, follow a drum, stand elsewhere in the hook, and keep what the hand did while the song played */
@@ -68,10 +73,10 @@ export class Moving {
   done() {
     clearTimeout(this.timer); const g = this.gesture, { app } = this; this.gesture = null; if (!g) return; for (const { id, key } of g.knobs.values()) app.player.release(id, key); if (app.state.week !== g.week || app.project.sections !== g.sections) return;
     const l = [...g.knobs.values()].flatMap(t => { const last = t.passes.at(-1), end = t.end ?? (app.player.playing ? this.place : 0); if (last.length && end > last.at(-1)[0]) last.push([end, last.at(-1)[1]]); const all = t.passes.flat().map(q => q[1]).concat(reads(t.was, t.key)), passes = t.passes.filter(q => q.length && q.at(-1)[0] - q[0][0] >= 0.3); return passes.length && Math.max(...all) - Math.min(...all) >= NEAR * (t.key === 'pan' ? 2 : 1) ? [{ ...t, passes }] : []; }); if (!l.length) return;
-    const bar = q => Math.floor(q / app.project.bar + 1e-6) + 1, spots = l.flatMap(t => t.passes.flatMap(q => [q[0][0], q.at(-1)[0] - 1e-3])), a = bar(Math.min(...spots)), b = bar(Math.max(...spots)), where = a === b ? `bar ${a}` : `bars ${a} to ${b}`, what = l.length === 1 ? this.name(l[0].id, l[0].key) : `${l.length} knobs`;
+    const bar = q => Math.floor(q / app.project.bar + 1e-6) + 1, spots = l.flatMap(t => t.passes.flatMap(q => [q[0][0], q.at(-1)[0] - 1e-3])), a = bar(Math.min(...spots)), b = bar(Math.max(...spots)), where = a === b ? `bar ${a}` : `bars ${a} to ${b}`, what = l.length === 1 ? this.name(l[0].id, l[0].key) : `${l.length} knobs`, thing = l.every(t => t.key === 'vol') ? 'fader' : 'knob';
     // turning was a step of its own, or several: kept, all is one. Unless something else was done in between, which must not get lost
     const { model } = app, keep = () => { const own = model.past[g.steps]?.project === g.start && g.mine.has(app.project) && model.past.slice(g.steps + 1).every(e => g.mine.has(e.project)); if (own) while (model.past.length > g.steps) model.undo(); app.edit(`keep the movement of ${what}`, p => l.reduce(kept, p)); };
-    if (this.always) { keep(); app.say(`Kept: ${where}`, { label: 'Undo', now: true, run: () => app.undo() }); } else app.say(`${what.replace(/^./, c => c.toUpperCase())} ${l.length === 1 ? 'was' : 'were'} moved`, { label: `Keep it, ${where}`, now: true, run: keep }, 15000);
+    if (this.always) { keep(); app.say(`Kept: ${where}`, { label: 'Undo', now: true, run: () => app.undo() }); } else if (l.length > 1 || !putOnce(l[0], app.project.bpm / 60)) app.say(l.length === 1 ? `The ${thing} stays where it is. Also keep the movement?` : `The ${thing}s stay where they are. Also keep the movement?`, { label: `Keep it, ${where}`, now: true, run: keep }, 15000);
   }
   /** the knobs turn by themselves on the screen, too */
   show() {
