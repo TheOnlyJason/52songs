@@ -60,7 +60,7 @@ export function busiest(p, id) {
 // heard with the fader up and without fades, since the compressor comes before both
 export async function fitted(p, id, n, render, signal) {
   if (groupOf(p, id)) return fittedLot(p, id, n, render, signal);
-  const alone = q => ({ ...q, mix: id === MIX ? { ...q.mix, vol: 1, lines: undefined } : q.mix, tracks: q.tracks.map(t => { const { mute, solo, lines, ...rest } = t; return id === MIX ? t : t.id === id ? { ...rest, vol: 1 } : rest; }), clips: id === MIX ? q.clips : q.clips.filter(c => index(q).pats.get(c.p).track === id).map(({ fi, fo, fa, fz, ...c }) => c) }), plain = alone(p), span = busiest(plain, id); if (!span) return null;
+  const alone = q => ({ ...q, mix: id === MIX ? { ...q.mix, vol: 1, lines: undefined } : q.mix, tracks: q.tracks.map(t => { const { mute, solo, lines, group, ...rest } = t; return id === MIX ? t : t.id === id ? { ...rest, vol: 1 } : rest; }), clips: id === MIX ? q.clips : q.clips.filter(c => index(q).pats.get(c.p).track === id).map(({ fi, fo, fa, fz, ...c }) => c) }), plain = alone(p), span = busiest(plain, id); if (!span) return null;
   const hear = async q => { const r = await render(q, { from: span[0], to: span[1], tracks: id === MIX ? [] : [id], tail: 0.3, signal }), x = id === MIX ? r.mix : r.tracks[id]; return id === MIX ? x.map(c => c.map(v => v / 0.3)) : x; }, before = await hear(setChannel(plain, id, { strip: undefined, rack: undefined })), h = traits(before); if (!h) return null;
   const goal = measure(before, 44100).lufs, want = n.level || 0, first = measure(await hear(named(plain, id, n, h, 0)), 44100).lufs, more = Number.isFinite(goal) && Number.isFinite(first) ? r1(clamp(goal + want - first, -18, 18)) : want; return { h, more, put: q => named(q, id, n, h, more) };
 }

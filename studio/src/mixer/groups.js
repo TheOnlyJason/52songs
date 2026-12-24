@@ -1,3 +1,5 @@
+import { uid } from '../model.js';
+
 const used = p => new Set(p.tracks.map(t => t.group).filter(Boolean));
 /** the groups that have instruments, in their order */
 export const groupsOf = p => { if (!p.groups?.length) return []; const u = used(p); return p.groups.filter(g => u.has(g.id)); };
@@ -13,10 +15,10 @@ export function tied(p) {
 }
 const into = (p, ids, group) => ({ ...p, tracks: p.tracks.map(t => { if (!ids.includes(t.id)) return t; const { group: was, ...o } = t; return group ? { ...o, group } : o; }) });
 /** these instruments into a new group: [project, its id] */
-export function makeGroup(p, ids, name) {
-  const base = String(name || guess(p, ids)).trim().slice(0, 60) || 'Group', names = new Set((p.groups || []).map(g => g.name)), taken = new Set([...(p.groups || []), ...p.tracks].map(g => g.id)); let own = base, k = 2; while (names.has(own)) own = `${base} ${k++}`; let id = 'g-1'; for (k = 2; taken.has(id); k++) id = `g-${k}`;
+export function makeGroup(p, ids, name, id = uid('g')) {
+  const base = String(name || guess(p, ids)).trim().slice(0, 60) || 'Group', names = new Set((p.groups || []).map(g => g.name)); let own = base, k = 2; while (names.has(own)) own = `${base} ${k++}`;
   return [tied({ ...into(p, ids, id), groups: [...p.groups || [], { id, name: own }] }), id];
 }
 /** into another group, or out of any (id null): as loud as before, the fader of the group it leaves goes along */
-export function joinGroup(p, ids, id) { const q = { ...p, tracks: p.tracks.map(t => { const v = ids.includes(t.id) && t.group && t.group !== id ? groupOf(p, t.group)?.vol ?? 1 : 1; return v === 1 ? t : { ...t, vol: Math.round((t.vol ?? 1) * v * 1000) / 1000 }; }) }; return tied(into(q, ids, id)); }
+export function joinGroup(p, ids, id) { if (!ids.length) return p; const q = { ...p, tracks: p.tracks.map(t => { const v = ids.includes(t.id) && t.group && t.group !== id ? groupOf(p, t.group)?.vol ?? 1 : 1; return v === 1 ? t : { ...t, vol: Math.round((t.vol ?? 1) * v * 1000) / 1000 }; }) }; return tied(into(q, ids, id)); }
 export const guess = (p, ids) => { const roles = new Set(p.tracks.filter(t => ids.includes(t.id)).map(t => t.role)), only = (...l) => [...roles].every(r => l.includes(r)); return only('drums', 'perc') ? 'Drums' : only('vocal', 'backing') ? 'Voices' : only('drums', 'perc', 'bass') ? 'Rhythm' : only('chords', 'keys', 'pad', 'lead') ? 'Music' : 'Group'; };

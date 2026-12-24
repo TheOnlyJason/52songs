@@ -189,13 +189,13 @@ export class Player {
     const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); this.anew(t, () => { for (const [dt, m] of s.turn(p, this.lv(p), t)) if (m.length) e.send(m, t + dt); }); this.levelled(this.levels = this.lv(p)); if (s.meters) this.looks(t + SOON);
     if (this.playing) { const T = t + 2 * SOON, r = this.runs.findLast(x => x.t0 <= T) || this.runs[0], m = r ? s.sync(r.from + (T - r.t0) / r.spb) : []; if (m.length) e.send(m, T); }
     for (const d of this.dips) if (d.t > t + SOON && s.lanes.has(d.track) && strips.get(d.track) !== s.lanes.get(d.track).chain.strip) e.send(s.dip(d.track).slice(0, 1), d.t);   // ducking that was on its way to the channel before
-    const only = old.clips === p.clips && old.mix?.lines === p.mix?.lines && old.times === p.times && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && o.lines === t.lines && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
+    const only = old.clips === p.clips && old.mix?.lines === p.mix?.lines && old.times === p.times && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && o.group === t.group && o.lines === t.lines && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
     if (this.playing && !only) this.dirty = true; else if (!this.playing) { const m = this.session.sweep(e.now()); if (m.length) e.send(m); }
   }
   // messages for time t are sent ahead of it, so what is told before then must not touch the round that still sounds
   join(project, loop, gain, t) {
     const e = this.engine; this.project = this.live = project; this.levels = this.lv(project); this.coming = null; this.dirty = false; this.loop = loop; this.evenedBefore = this.evened; this.evened = gain; this.turned = t;
-    for (const [dt, m] of this.session.turn(project, this.levels, t)) if (m.length) e.send(m, t + dt); if (this.session.meters) this.looks(t + SOON); this.levelled(this.levels); e.send(this.session.volume(this.output), t);
+    for (const [dt, m] of this.session.turn(project, this.levels, t, true)) if (m.length) e.send(m, t + dt); if (this.session.meters) this.looks(t + SOON); this.levelled(this.levels); e.send(this.session.volume(this.output), t);
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */
   setLoop(range) { this.loop = range; this.changed(); }

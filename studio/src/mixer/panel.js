@@ -128,10 +128,11 @@ export class Mixer extends Board {
   run() { if (this.going || !this.shown) return; this.going = true; this.last = performance.now(); requestAnimationFrame(t => this.frame(t)); }
   frame(t) {
     if (!this.shown) { this.going = false; return; } const dt = Math.min((t - this.last) / 1000, 0.2); if (dt < 0.03) return void requestAnimationFrame(x => this.frame(x)); this.last = t;
-    const pl = this.app.player, loud = pl.loud, now = performance.now(), whole = LEVEL * (this.p.mix?.vol ?? 1) * (pl.volume ?? 1); let alive = pl.playing;
-    for (const id of this.strips.keys()) { const l = this.levels.get(id) || this.levels.set(id, { l: FLOOR, r: FLOOR, hold: FLOOR, at: 0, top: 0 }).get(id), m = loud?.get(id) || (this.lot(id) && together(membersOf(this.p, id).map(t => loud?.get(t.id)), now)), fresh = m && now - m.t < 160, g = id === MIX ? 1 : whole;
+    const pl = this.app.player, loud = pl.loud, now = performance.now(), whole = LEVEL * (this.p.mix?.vol ?? 1), hearing = Math.max(pl.output ?? 1, 0.02); if (this.heardAt !== hearing) { this.heardAt = hearing; this.settled = Math.max(this.settled || 0, now + 400); }   // how loud somebody listens says nothing about the song
+     let alive = pl.playing;
+    for (const id of this.strips.keys()) { const l = this.levels.get(id) || this.levels.set(id, { l: FLOOR, r: FLOOR, hold: FLOOR, at: 0, top: 0 }).get(id), m = loud?.get(id) || (this.lot(id) && together(membersOf(this.p, id).map(t => loud?.get(t.id)), now)), fresh = m && now - m.t < 160, g = id === MIX ? 1 / hearing : whole;
       for (const k of ['l', 'r']) l[k] = Math.max(fresh ? dbOf(m[k] * g) : FLOOR, l[k] - FALL * dt, FLOOR); const top = Math.max(l.l, l.r); if (top >= l.hold || now - l.at > 1500) { l.hold = top; l.at = now; } if (fresh && pl.playing && now > (this.settled || 0)) l.top = Math.max(l.top, m.l * g, m.r * g); if (l.hold > FLOOR) alive = true; }
-    { const m = loud?.get(MIX), own = pl.limit && now - pl.limit.t < 160 ? pl.limit.by : 0; this.takes = pl.playing ? Math.max(m && now - m.t < 160 ? dbOf(Math.max(m.l, m.r)) : 0, 0) + own : 0; if (now > (this.settled || 0)) this.taken = Math.max(this.taken || 0, this.takes); }   // what was changed just now still sounds as before for a moment
+    { const m = loud?.get(MIX), own = pl.limit && now - pl.limit.t < 160 ? pl.limit.by : 0; this.takes = pl.playing ? Math.max(m && now - m.t < 160 ? dbOf(Math.max(m.l, m.r) / hearing) : 0, 0) + own : 0; if (now > (this.settled || 0)) this.taken = Math.max(this.taken || 0, this.takes); }   // what was changed just now still sounds as before for a moment
     this.paint(); this.paintDetail(dt); if (!(now - this.said < 150)) { this.said = now; this.tell(); } if (alive) requestAnimationFrame(x => this.frame(x)); else this.going = false;
   }
   paint(sized) {

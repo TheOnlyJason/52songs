@@ -1,3 +1,4 @@
+import { groupOf } from '../mixer/groups.js';
 import { index, lengthOf, round } from '../model.js';
 import { chordsOf } from './harmony.js';
 import { sounding } from '../score.js';
@@ -57,7 +58,7 @@ export function facts(p) {
     }
     const plays = []; for (let b = 0; b < bars; b++) if (on[b]) { const l = plays.at(-1); if (l && l[1] === b) l[1] = b + 1; else plays.push([b + 1, b + 1]); }
     const playing = on.reduce((a, v) => a + v, 0), pitched = notes.length && tonal, poly = starts.size ? round(notes.length / starts.size) : 0, own = kept.parts?.[t.id], part = is(PARTS, own) ? own : partOf(t, { count: notes.length, poly, high, mean: mean / (notes.length || 1) });
-    if (!t.mute && (!solo || t.solo) && notes.length) { const top = [...power].filter(x => x > 0).sort((a, b) => b - a), ref = top[Math.floor(top.length / 4)] || 1, vol = (t.vol ?? 1) ** 2; for (let b = 0; b < bars; b++) load[b] += POWER[part] * vol * Math.min(power[b] / ref, 3); } use.set(t.id, on);
+    if (!t.mute && (!solo || t.solo) && notes.length) { const top = [...power].filter(x => x > 0).sort((a, b) => b - a), ref = top[Math.floor(top.length / 4)] || 1, vol = ((t.vol ?? 1) * (groupOf(p, t.group)?.vol ?? 1)) ** 2; for (let b = 0; b < bars; b++) load[b] += POWER[part] * vol * Math.min(power[b] / ref, 3); } use.set(t.id, on);
     return { id: t.id, name: t.name, role: t.role, kind: t.kind, part, low: pitched ? low : null, high: pitched ? high : null, perBar: playing ? round(notes.length / playing) : 0, poly, plays, vol: t.vol ?? 1, pan: t.pan ?? 0, mute: Boolean(t.mute), solo: Boolean(t.solo), effects: [...new Set(effectsOf(t).filter(e => !e.off).map(e => e.fx))], slots: effectsOf(t), strip: t.strip || null, duck: t.duck || null, sound: t.sound || null, ...(is(PARTS, own) ? { by: 'you' } : {}) };
   });
   const tune = tuneAmong(p, tracks); if (tune) tune.part = 'lead';
