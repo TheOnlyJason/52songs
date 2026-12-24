@@ -42,3 +42,10 @@ test('a voice that is deleted lets the tune beneath it be heard again, and nothi
   assert.ok(at(back, 'vocal').length && at(back, 'vocal').every(c => !c.mute)); assert.ok(at(back, 'drums').every(c => c.mute), 'what the person had muted stays so');
   const [two, , b] = take(one, 'own:a2'); assert.ok(at(gone(two, [a]), 'vocal').every(c => c.mute), 'another take still sings there'); assert.ok(at(gone(two, [a, b]), 'vocal').every(c => !c.mute)); const drum = at(one, 'drums')[0].id; assert.equal(L.heardAgain(one, [drum]), one);
 });
+test('a voice that was muted to be sung still has its words', () => {
+  const p = song('01'), m = { ...p, tracks: p.tracks.map(t => t.id === 'vocal' ? { ...t, mute: true } : t) }; for (const [i, s] of p.sections.entries()) if (/Chorus|Verse/.test(s.name)) assert.deepEqual(L.partOf(m, i), L.partOf(p, i), s.name);
+});
+test('a take is deleted: the tune it had silenced plays again, but not under another take, and nothing that was muted by hand elsewhere', () => {
+  const freed = (q, ids) => M.removeClips(L.heardAgain(q, ids), ids), [q, row, id] = M.addAudio(song('01'), { src: 'own:me', dur: 32 * 60 / 168, channels: 1, t: 136 }), under = c => M.trackOf(q, c.id).id === 'vocal' && c.t >= 136 && c.t < 168, k = { ...q, clips: q.clips.map(c => under(c) || c.t === 40 ? { ...c, mute: true } : c) }, muted = r => r.clips.filter(c => c.mute).map(c => c.t), before = muted(song('01'));
+  const r = freed(k, [id]); assert.deepEqual(muted(r).filter(t => t >= 136 && t < 168), before.filter(t => t >= 136 && t < 168)); assert.ok(muted(r).includes(40)); assert.ok(!r.clips.some(c => c.id === id)); M.checked(M.pack(r)); const [two, , other] = M.addAudio(k, { src: 'own:two', dur: 32 * 60 / 168, channels: 1, t: 136, track: row }); assert.ok(muted(freed(two, [id])).filter(t => t >= 136 && t < 168).length > 0, 'still sung'); assert.equal(muted(freed(two, [id, other])).filter(t => t >= 136 && t < 168).length, before.filter(t => t >= 136 && t < 168).length); const guitar = k.clips.find(c => M.trackOf(k, c.id).kind === 'notes' && !c.mute); assert.deepEqual(freed(k, [guitar.id]), M.removeClips(k, [guitar.id]));
+});
