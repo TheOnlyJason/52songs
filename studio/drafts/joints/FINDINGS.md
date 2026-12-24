@@ -657,20 +657,6 @@ silence or a wrong sound; record
 
 **Repair.** In piano.js: call awake() also when there is no player.session, and once when another song opens while the panel is shown. Tried in a copy: the keys sound at once.
 
-### sound-10: With the finished sound on the whole mix, one's voice right after Stop in Sing it is much too soft and jumps up when the engine takes over.
-
-silence or a wrong sound; sing
-
-**The person.** Has pressed "Finish the sound", sings a hook and presses Stop. For one to three seconds the voice is far behind the band, then it is suddenly 7.5 dB louder.
-
-**Shown by.** slot.sh node sound/j01.cjs finish 3 (hook), j01.cjs finish (verse), j01.cjs plain
-
-**Seen.** Engine against page: plain -1.3 dB, finished sound in a verse 4.4 dB, in a hook 7.5 dB (0.131 before, 0.310 after). The finish had a Final limiter with push 8.3 dB and a volume curve of the whole mix.
-
-**Cause.** sing/echo.js:19 counts only the volume of the mix and the song's own level. The push of a limiter (mix.rack) and the curve of the whole mix (mix.lines.vol) are missing.
-
-**Repair.** Multiply the level by the push of studio_end and studio_limit in mix.rack and by lineAt(mix.lines.vol, beat). Tried in a copy: -0.6 dB.
-
 ### sound-11: In My tune in 16 styles the tune is silent when a volume curve is drawn for its instrument at the start of the song.
 
 silence or a wrong sound; feed
