@@ -3,6 +3,8 @@ import { aim } from './digest.js';
 import { carried } from './deed.js';
 import { understood } from './plain.js';
 import { fitChords } from './fit.js';
+import { named } from './named.js';
+import { press, pressed } from './press.js';
 
 /** what is meant with "this", as the recogniser and the one who carries out need it */
 export function meantBy(app, about = null) {
@@ -13,13 +15,14 @@ export function meantBy(app, about = null) {
 }
 
 /** carries out a simple wish without Claude: {said, changed?}, or null when it is not simple or not certain */
-export function atOnce(app, words, { sel, start }) {
+export function atOnce(app, words, { a, sel, start }) {
   const take = app.takes?.open; if (take && /^\W*(?:ok(?:ay)?|yes|yeah)?\W*(?:i(?:'ll)? )?keep (?:it|this|that)(?: one)?\W*$/i.test(words)) { app.takes.keep(); return { said: 'Kept' }; }
   const style = app.feed?.meant(words, { sel }); if (style) return { said: style };
-  const it = understood(app.project, words, { sel, sounds: app.sounds?.library?.() || [] }); if (!it) return null; const v = app.player;
+  // the click of the metronome is not the instrument that is called "Stick click"
+  const clicks = /\b(?:click(?:ing)?|metronome|ticking)\b/i.test(words) && !/\bstick\b/i.test(words) && !app.project.tracks.some(t => /^(?:click|metronome)$/i.test(t.name)), it = clicks ? null : understood(app.project, words, { sel, sounds: app.sounds?.library?.() || [] }); if (!it) return pressed(app, named(app.project, words, { sel }), words, sel.kind && a?.spans.length ? [a.spans[0][0], a.spans.at(-1)[1]] : null); const v = app.player;
   if (it.act === 'undo') { if (take && take.shown < 0) { app.takes.takeBack(); return { said: `Taken back: ${take.title}` }; } const l = app.back('undo'); return { said: l ? `Undone: ${l}` : 'Nothing to undo' }; }
   if (it.act === 'redo') { const l = app.back('redo'); return { said: l ? `Redone: ${l}` : 'Nothing to redo' }; }
-  if (it.act === 'stop') { app.do.song.stop(); return { said: 'Stopped' }; }
+  if (it.act === 'stop') return press(app, { name: 'stop' });
   if (it.act === 'play') {
     if (it.where === 'song' && !it.begin) { if (!v.playing) app.do.song.play(); return { said: 'Playing' }; }
     const last = Math.round(app.length / app.project.bar), bar = it.where.bars && parseInt(it.where.bars, 10); if (bar !== undefined && (bar < 1 || bar > last)) return { said: `The song has bars 1 to ${last}` };
