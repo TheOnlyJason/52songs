@@ -47,6 +47,9 @@ While a change is open in Take Diff, its bar has Before, the versions, Keep and 
 What Claude presses happens when its answer is there, and the page writes under the answer what came of it. Recording, files and other songs become buttons in the answer. A job that works on the
 whole song (`fix voice`, `finish sound` ...) becomes a button too when the same answer has changed the song. A new command is a line in `NAMES`, one in `LIST` and a case in `press`.
 
+Without a question go also: one operation said plainly (`deeds`), "a darker kick" (the Sound Finder, `wanted`), an instrument that is not in the song and has no relative there (`missing`, `KIN`), and facts (`FACTS`). Every
+twentieth question of a day says so under its answer; the page cannot see what is left of the person's plan.
+
 An operation refuses a field that its `help` line does not name (`fieldsFit` in `ops.js`), so `help` has to name every field in its first braces or as `field: ...`.
 
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
