@@ -1,0 +1,14 @@
+// a song with a dropped chord loop and no voice at all: "fix my voice"
+const { start, shot } = require('./lib.cjs');
+(async () => {
+  const S = await import('/tmp/claude-0/s/704629355729/scratchpad/online/studio/test/tools/loop-sounds.mjs'), t = await start(), { page, say } = t; await t.play(async () => 'CLAUDE'); await page.evaluate(() => studio.songs.make({ style: 'pop', title: 'Own pop' })); await page.waitForFunction(() => studio.project.title === 'Own pop' && studio.loops);
+  const drop = (name, wav) => page.evaluate(async ([name, b]) => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); const made = await studio.takeFiles([new File([u], name, { type: 'audio/wav' })], { t: 0 }); return { made, said: document.querySelector('#say').textContent }; }, [name, wav.toString('base64')]);
+  console.log(await drop('dusty keys.wav', S.wavOf(S.chordLoop()))); const about = () => page.evaluate(() => studio.project.tracks.filter(t => t.kind === 'audio').map(t => { const c = studio.index.lanes.get(t.id)[0], l = c && studio.loops.of(c.id), s = Object.values(studio.project.samples).find(s => s.src?.startsWith('own:')); return { name: t.name, role: t.role, rack: (t.rack || []).map(u => u.fx), strip: t.strip, vol: t.vol, follows: Boolean(l?.of.loop.follow), of: Object.keys(Object.values(studio.project.samples).find(x => x.of)?.of || {}).join(), g: c?.g, t: c?.t, len: c?.len }; }));
+  console.log('the loop:', JSON.stringify(await about())); await page.evaluate(() => studio.select([]));
+  for (const s of (process.argv[2] ? [process.argv[2]] : ['fix my voice', 'make the chords fit my voice'])) {
+    const n = await page.evaluate(() => { window.base = studio.model.project; return studio.model.past.length; }); const r = await say(s); await page.waitForTimeout(400); for (let i = 0; i < 80; i++) { const x = await page.evaluate(() => studio.chat.log.at(-1).text); if (!/Listening|One moment/.test(x)) break; await page.waitForTimeout(500); }
+    console.log(`\n"${s}" -> ${r.asked ? 'CLAUDE' : await page.evaluate(() => studio.chat.log.at(-1).text)}\n   line: ${await page.evaluate(() => document.querySelector('#say.on')?.textContent)}\n   changed: ${await page.evaluate(async () => { const M = await import('/model.js'); return studio.model.project === base ? 'nothing' : M.changes(base, studio.model.project).join('; '); })}\n   steps: ${await page.evaluate(n => studio.model.past.slice(n).map(s => s.label).join(' > '), n)}\n   the loop: ${JSON.stringify(await about())}`); await shot(page, 'loopvoice');
+    await page.evaluate(n => { if (studio.takes.open) studio.takes.takeBack(); let k = 0; while (studio.model.past.length > n && k++ < 9) studio.undo(); }, n);
+  }
+  console.log('errors', t.errors); await t.close();
+})().catch(e => { console.error(e); process.exit(1); });
