@@ -30,3 +30,4 @@
   .jam-hand { position: relative; } .jam-fold { display: inline-flex; } .jam-more { display: none; } .jam-more.open { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(100% + 6px); padding: 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel-lo); box-shadow: 0 8px 24px #0008; } .jam-more button { min-height: 44px; }
   .jam-hand:has(.jam-more [aria-pressed=true]) .jam-fold { color: #ffc98f; box-shadow: inset 0 0 0 2px var(--go, #f59d4c); }
 }
+.jam-loud { display: inline-flex; align-items: center; gap: 8px; color: var(--dim); min-height: 40px; } .jam-loud input { width: 96px; accent-color: #f59d4c; } @media (max-width: 700px), (max-height: 480px) { .jam-hand .jam-more .jam-loud { font-size: 16px; gap: 12px; min-height: 44px; grid-column: 1 / -1; } .jam-loud input { flex: 1; } }

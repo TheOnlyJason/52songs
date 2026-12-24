@@ -40,3 +40,5 @@ Beats are the band's own count (`jam.beatOf`, `jam.timeOf`), times are seconds s
 - **Hearing:** `new Hearing(rate, {down(t, pitch, level, known, dB, single), up(t, pitch)})`, `push(samples, t)` with the time of the first sample.
 - **Beat before it is known:** every tempo and phase is weighed (`weigh`): do the notes fall on beats, halves, quarters or triplets, how many beats are empty, are strong and long notes in strong places, is the riff a whole number of beats long. Afterwards a Kalman filter follows the time and the length of a beat, and the weighing goes on behind it.
 - **Made-up players** (`test/tools/jam-players.mjs`): `loose` seconds off (standard deviation), `drift` none, wander, faster or slower, `listens` 0..1 how much they go with the band, `level(beat)` times louder, `thin(beat)` share left out, `slips` share of wrong notes, `rest` [[from, to]], `vary` share changed each round.
+
+**Volume.** The stage begins at the listening volume of the page and has a slider of its own; it keeps its own level until the page's volume is changed.
