@@ -25,7 +25,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 |---|---|
 | `sounds.test.mjs`, `sounds-own.test.mjs`, `sounds-real.test.mjs`, `sounds-shape.test.mjs` | without a page (`node --test`): library and search, own samples, recorded instruments, knobs and new instruments |
 | `sounds.cjs [sound\|panel]` | in the browser: pitch, level, clicks, endings; the panel with mouse, keyboard and finger |
-| `sounds-own.cjs [real\|own\|knobs\|arrives\|guests]` | in the browser: recorded instruments and own files, what the knobs change, how loud a new instrument is and how soon it is heard |
+| `sounds-own.cjs [real\|own\|knobs\|arrives\|guests\|loops]` | in the browser: recorded instruments and own files, what the knobs change, how loud a new instrument is and how soon it is heard |
 | `sounds-songs.test.mjs`, `sounds-songs.cjs` | from song to song: every instrument into every other song; search, favourites, copy and paste, a song like another one, a second device |
 | `sounds-folder.test.mjs`, `sounds-folder.cjs [files] [slower]` | the sample folder; `2000 4`: two thousand files on a processor slowed four times |
 | `sounds-page.js` | plays and measures sounds with the page's own engine; `tools/studio_measure.cjs` uses it, too |
@@ -77,6 +77,7 @@ A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 - Remembered in the browser (`52songs-samples`, IndexedDB): path, size, date and measurements, never a file. A page inside another one is not allowed to open a folder again by itself, so the person chooses it once a visit; only what is new or changed is read.
 - A file is lent to the engine for hearing (`blobs.lend`: in memory, 24 at a time). `own()` makes it one of the person's own sounds when it is used, and only then it goes with the song and to the page.
 - Its id is made from its path by a hash: favourites are written down in the account by their id, and paths are nobody's business there. Operations and Claude do not see these sounds (`local` in `find()`).
+- The person's own loops are tried the same way when they would become a loop of their own (`fitted()` in `loops.js`); in the place of another sound they play faster or slower, because that is what "Use it" does there.
 - For other tools: `folders.find(path)` gives the person's file for a path another program wrote down, or null; `folders.own(sound)` makes it a sound of their own (rejects with `closed` when the folder has to be chosen again); `app.sounds.add(files, {name})` does the same for files at hand: `{added, failed, loose}`. `namedKind(path)` in `words.js` tells a kind by a path, `'sample'` when it says none.
 - A loop is heard fitted to the tempo and key of the song (`src/loop`); "Add" hands it to `app.loops.use`.
 - Measured with 2,000 made-up short WAV files (4 cores): names after 1.6 s when chosen, 3 s when dropped; everything after 22 to 24 s; a search takes 1 to 19 ms. When a folder of that size is chosen, the browser itself holds the page up for about 0.3 s before it hands the list over; dropped, it does not.
