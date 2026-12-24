@@ -18,7 +18,7 @@ export class Preview {
     player.wake().then(() => player.engine.prepare(everySound)).then(() => player.engine.prepare(library())).catch(() => {});
   }
   hear(options) {
-    const { player } = this; if (!this.back) return; const same = this.style === styleOf(options.style).id && this.turn === options.turn && player.playing; this.style = styleOf(options.style).id; this.turn = options.turn; this.demo = build(options);
+    const { player } = this; if (!this.back) return; const same = this.style === styleOf(options.style).id && this.own === options.own && player.playing; this.style = styleOf(options.style).id; this.own = options.own; this.demo = build(options);
     if (same) { player.update(this.demo); player.setLoop([0, this.demo.length]); return; }
     if (player.engine) player.engine.first = new Set(Object.keys(this.demo.samples)); player.load(this.demo); player.setLoop([0, this.demo.length]); player.play(0).catch(() => {}); this.changed();
   }

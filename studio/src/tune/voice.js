@@ -108,3 +108,9 @@ export function sing(channels, rate, tr, { shift, map, dur, spots, onProgress = 
   }
   onProgress(1); return out;
 }
+
+/** Between the sung stretches [a, b] (seconds) only a trace is left: breaths, the room, the band in the headphones. A little before them stays open for consonants, a little behind them for the end of the word */
+export function hush(channels, rate, spans, floor = 0.12) {
+  const N = channels[0].length, open = [], ms = v => Math.round(v * rate); for (const [a, b] of [...spans].sort((x, y) => x[0] - y[0])) { const l = open.at(-1), from = a - 0.11, to = b + 0.14; if (l && from - l[1] < 0.16) l[1] = Math.max(l[1], to); else open.push([from, to]); } if (!open.length) return channels;
+  const gain = new Float32Array(N).fill(floor), up = ms(0.025), down = ms(0.09); for (const [a, b] of open) { const i = ms(a), j = ms(b); for (let k = Math.max(i - up, 0); k < Math.min(j + down, N); k++) { const g = k < i ? 0.5 - 0.5 * Math.cos(Math.PI * (k - i + up) / up) : k < j ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (k - j) / down); gain[k] = Math.max(gain[k], floor + (1 - floor) * g); } } return channels.map(x => x.map((v, i) => v * gain[i]));
+}
