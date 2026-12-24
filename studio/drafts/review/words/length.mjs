@@ -1,3 +1,0 @@
-// eighty lines in ten parts with one chorus: how long the song gets. node drafts/review/words/length.mjs (from studio/)
-import { order, read, songFrom } from '../../../src/words/notebook.js';
-const p = songFrom(order(read(Array.from({ length: 80 }, (_, i) => `Line number ${i + 1} goes along the road${i % 8 === 7 ? '\n' : ''}`).join('\n')).parts), { style: 'pop', week: 'o1234567' }), s = Math.round(p.length * 60 / p.bpm); console.log(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}, ${p.sections.length} parts`); const one = read('Verse\nHold me\n(hold me)\n(oh oh oh)\nTonight').parts[0].lines; console.log('lines in brackets are left out without a word:', one);

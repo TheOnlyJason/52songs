@@ -13,9 +13,10 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 | `bracket.js` | the stretch on the timeline |
 | `sound.js` | the clip's sound: closed, and at -14 LUFS |
 | `make.js`, `pictures-worker.js` | the file |
-| `say.js` | first lines (the best is what the song itself sings just before the hook), the text to post, the question to Claude; pure |
+| `say.js` | first lines (`strong`: the line of the hook with the title, else its last one, never the one sung first, which stands in the picture anyway), the text to post, the question to Claude; pure |
 | `part.js` | "Save as a sound file": one section, the marked part or blocks as WAV or MP3 |
 | `film.js`, `line-up.js` | a film of the person's own: its sound and pictures, and where in it the clip begins (pure) |
+| `place.js` | where the words stand on a film (`freePlace`): clear of face, neck and hair; pure |
 
 - **"Built up"** begins with a taste of the whole hook (`taste`, up to 4.8 s) and is what a song without words and without a recorded voice begins with.
 - **A kind** gives `{p, len, where, names, ...}`: `p` a song that only holds the clip, `where(beat)` the place in the real song (the playhead of the timeline goes there, `app.elsewhere`), `names` what stands on the picture while the band comes in. A new one is a function in `stretch.js` and a row in `KINDS`.
@@ -29,6 +30,8 @@ The hook of a song as a vertical video to post, made in the page: 1080x1920, 30 
 - **20 ms**: the mix of `renderParts` comes 882 samples after its beats; `sound.js` cuts them off.
 - **While the clip plays**, `player.seek` and `player.play(beat)` give the song back first: whoever sends the player somewhere means a place in the song.
 - **A film** is lined up by when things begin in seven bands, so a small loudspeaker, a room and a voice on top do not matter. `sure` below 1 means that another place fits nearly as well: the panel says so and offers to move it by hand. It is not kept: after a reload it has to be chosen again.
+- **Words on a film**: nothing else lies on it, no shapes and no bars. A look is only how the words are written there (`FILMED`): on strips in the clip's colour, or white with a dark edge; what is still to come is darker, not paler, or nobody could read it on a white shirt. `freePlace` looks at ten small pictures: rows with much skin are a face and its neck, above them is hair, the words go where neither is, on the chest if they can. Skin is told by its two colour channels, which are alike for every shade. Tried on drawn people, not on real films. Somebody who pulls the words has chosen: the place is kept for the next film (`...words` in the browser's storage).
+- **"Sing it yourself"** opens Sing it with `part`, the clip's own stretch, and gets the person back when it closes.
 - **Other parts that play** (Hear without, the pads, Five tunes, the 16 styles, hearing a style) call `app.clip?.panel?.live.end()` before they note where the playhead is; a repeat they set themselves is left alone. The clip in turn pauses what plays before it begins, so that a comparison or a recording ends itself first.
 - **Where nothing can be saved** (`app.saves()` gives false) the clip plays, and the panel says that before the work.
 - **Libraries** (only when a file is made): mediabunny and its AAC encoder, `vendor/clip`, pinned in `tools/studio_build.py`. AAC always comes from there: Firefox and Chrome on Linux have none, and Safari's has reported faults.

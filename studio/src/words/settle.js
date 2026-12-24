@@ -41,7 +41,7 @@ export function settle(p, id, spans, rows, { all = false } = {}) {
   // the blocks whose lines are cut anew also hold lines that somebody else sings: those have to say, too, where they begin
   for (const l of linesOf(p, 0, Infinity, { track: id, tune: true })) { const own = patches.get(l.c.id), key = `${l.k} ${l.notes[0].all[0].m.i}`; if (own && !own.has(key)) own.set(key, { br: l.notes[0].all[0].m.br || 1 }); }
   const q = rework(p, id, patches), lines = linesOf(q, 0, Infinity, { track: id, tune: true }), jobs = [], told = rows.map(text => ({ text, lost: true }));
-  for (const { notes, cut } of places) cut.forEach((c, r) => { const line = c && lines.find(l => Math.abs(l.from - notes[c[0]].t) < 0.02); if (!line) return; const next = lines.find(l => l.from > line.to - 0.3 && l.from > line.from + EPS), f = fit(q, line, rows[r], { until: next ? next.from : Infinity }); jobs.push({ line, fit: f }); told[r] = { text: rows[r], fit: told[r].fit || f }; });
+  for (const { notes, cut } of places) cut.forEach((c, r) => { const line = c && lines.find(l => Math.abs(l.from - notes[c[0]].t) < 0.02); if (!line) return; const next = lines.find(l => l.from > line.notes.at(-1).t + EPS), f = fit(q, line, rows[r], { until: next ? next.from : Infinity }); jobs.push({ line, fit: f }); told[r] = { text: rows[r], fit: told[r].fit || f }; });
   return { project: put(q, jobs, lines), rows: told };
 }
 
@@ -64,6 +64,17 @@ function retuned(before, after, id, b, k) {
   if (!index(before).tracks.has(id) || b < 0) return true; const of = (p, i) => { const s = p.sections[i]; return bare(p, id, { from: s.t, to: s.t + s.len }, true).map(m => ({ t: m.t - s.t, n: m.n })); }, a = of(before, b), z = of(after, k);
   return a.length !== z.length || z.some((m, j) => Math.abs(m.t - a[j].t) > 0.02 || m.n - a[j].n !== z[0].n - a[0].n);
 }
+/** Lines of which a tool has written only some notes anew, without words: half a line is no line, so the rest of its words is taken off as well and the whole line is laid on again. {project, lines} */
+function torn(before, after, lines, away) {
+  const at = new Map(after.sections.map((_, i) => [sectionId(after, i), i])), off = new Map(), out = new Set();
+  for (const l of lines) {
+    const i = sectionOf(before, l), k = at.get(sectionId(before, i)); if (k === undefined || away.has(plain(l.text)) || !index(after).tracks.has(l.track)) continue;
+    const d = after.sections[k].t - before.sections[i].t, was = sounding(before, l.track, l.from - EPS, l.to - EPS), is = sounding(after, l.track, l.from + d - EPS, l.to + d - EPS), meets = (h, o) => Math.abs(h.t - o.t - d) < 0.02, old = h => was.find(o => meets(h, o)), sung = is.filter(h => h.m.w);
+    if (!sung.length || sung.some(h => old(h)?.m.w !== h.m.w) || !is.some(h => !h.m.w && !old(h)) || was.every(o => !o.m.w || sung.some(h => meets(h, o)))) continue;
+    out.add(l); for (const h of sung) { const q = h.c.p; if (!off.has(q)) off.set(q, new Set()); off.get(q).add(h.m.i); }
+  }
+  return { lines: out, project: off.size ? { ...after, patterns: after.patterns.map(q => off.has(q.id) ? { ...q, notes: q.notes.map(m => { if (!off.get(q.id).has(m.i)) return m; const { w: _, ...bare } = m; return bare; }) } : q) } : after };
+}
 /**
  * Words outlive the tune they were sung to. `after` is what a change has made of `before`: lines whose notes are gone are laid onto the new tune of their section, and what finds no room waits with the section.
  * {project, said: a sentence or ''}. meant: lines that are to go. stripped: a tool that wrote the same notes without their words has forgotten them; by hand it is meant.
@@ -71,17 +82,18 @@ function retuned(before, after, id, b, k) {
  */
 export function outlive(before, after, { stripped = false, meant = [] } = {}) {
   const same = { project: after, said: '' }, had = blocksOf(before), rest = waiting(after); if (before === after || !had.length && !rest.length) return same;
+  const away = new Set(meant.map(plain)), half = stripped ? torn(before, after, linesOf(before), away) : { lines: new Set() }, given = after; if (half.lines.size) after = half.project;
   const x = index(after), untouched = had.every(([c, q]) => x.clips.get(c.id) === c && x.pats.get(c.p) === q); if (untouched && (!rest.length || before.patterns === after.patterns && before.clips === after.clips)) return same;
   const texts = p => linesOf(p).reduce((m, l) => m.set(plain(l.text), (m.get(plain(l.text)) || 0) + 1), new Map()), was = texts(before), now = texts(after), lines = linesOf(before), at = new Map(after.sections.map((_, i) => [sectionId(after, i), i])), jobs = new Map(), job = i => jobs.get(i) || jobs.set(i, { gone: [], old: [] }).get(i); const there = linesOf(after);
-  const away = new Set(meant.map(plain)); if (!untouched) before.sections.forEach((s, i) => {
+  if (!untouched) before.sections.forEach((s, i) => {
     const k = at.get(sectionId(before, i)), own = k === undefined ? [] : lines.filter(l => sectionOf(before, l) === i); if (!own.length) return; const S = after.sections[k], here = there.filter(l => sectionOf(after, l) === k), have = here.map(l => plain(l.text)), mine = new Set(own.map(l => plain(l.text)));
     const heard = after.tracks.filter(t => t.kind === 'notes').flatMap(t => sounding(after, t.id, S.t, S.t + S.len)), lives = l => l.syl.filter(a => heard.some(h => h.m.w && Math.abs(h.t - S.t - a.t + s.t) < 0.02 && h.m.w.replace(/-$/, '') === a.m.w?.replace(/-$/, ''))).length * 3 >= l.syl.length, still = l => l.syl.filter(a => heard.some(h => Math.abs(h.t - S.t - a.t + s.t) < 0.02 && Math.abs(h.n - a.n) < 0.01)).length * 10 >= l.syl.length * 9;
-    const left = l => { if (away.has(plain(l.text))) return false; const j = have.indexOf(plain(l.text)); if (j >= 0) have.splice(j, 1); return j < 0; }, missing = own.filter(left).filter(l => { const c = x.clips.get(l.c.id), text = plain(l.text); return !(c && x.pats.get(c.p).notes.some(m => m.w && m.w !== '~')) && (now.get(text) || 0) < was.get(text) && !lives(l); }), gone = stripped || missing.some(l => !still(l)) ? missing : []; if (!gone.length) return;
+    const left = l => { if (away.has(plain(l.text))) return false; const j = have.indexOf(plain(l.text)); if (j >= 0) have.splice(j, 1); return j < 0; }, missing = own.filter(left).filter(l => { if (half.lines.has(l)) return true; const c = x.clips.get(l.c.id), text = plain(l.text); return !(c && x.pats.get(c.p).notes.some(m => m.w && m.w !== '~')) && (now.get(text) || 0) < was.get(text) && !lives(l); }), gone = stripped || missing.some(l => !still(l)) ? missing : []; if (!gone.length) return;
     if (here.filter(l => !mine.has(plain(l.text))).length) return;   // the same change brought words of its own
     job(k).gone.push(...gone);
   });
   for (const r of rest) { const i = at.get(r.id); if (i !== undefined) job(i).old.push(r.text); }
-  if (!jobs.size) return same; const groups = new Map(), wait = new Map([...jobs].map(([i, j]) => [i, [...j.old]])); let q = after;
+  if (!jobs.size) return { project: given, said: '' }; const groups = new Map(), wait = new Map([...jobs].map(([i, j]) => [i, [...j.old]])); let q = after;
   for (const [i, { gone, old }] of jobs) {
     const S = after.sections[i], b = before.sections.findIndex((_, k) => sectionId(before, k) === sectionId(after, i)), B = before.sections[b], known = B ? before.tracks.filter(t => t.kind === 'notes').flatMap(t => sounding(before, t.id, B.t, B.t + B.len)).filter(h => !h.m.w) : [], fresh = m => !known.some(h => Math.abs(h.t - B.t - m.t + S.t) < 0.02 && Math.abs(h.n - m.n) < 0.01), span = { from: S.t, to: S.t + S.len }, rows = [...gone.map(written), ...old];
     const best = after.tracks.filter(t => t.kind === 'notes' && !t.mute && (gone.some(l => l.track === t.id) || /^(?:vocal|lead)$/.test(t.role) && retuned(before, after, t.id, b, i))).map(t => { const notes = bare(after, t.id, span); return { id: t.id, notes, new_: notes.filter(fresh).length + (gone.some(l => l.track === t.id) ? 0.5 : 0) }; }).filter(o => stripped && gone.length ? o.notes.length > 1 : o.new_ >= 2).sort((a, b) => b.new_ - a.new_)[0];
