@@ -3,7 +3,7 @@ import { check as checkup } from './checkup.js';
 import { finish as finishing } from './finishing.js';
 import { voicesOf } from './kin.js';
 import { formOf, unfinished } from './mark.js';
-import { against, inFull, sentence } from './say.js';
+import { against, inFull, sentence, told } from './say.js';
 
 const LEFT = 0.4;   // of a trouble: below that it is not worth a word
 const halves = n => n > 1 ? [n, Math.ceil(n / 2), 1].filter((x, i, l) => l.indexOf(x) === i) : [n];
@@ -24,7 +24,7 @@ export async function mix(project, { notes = [], hand = new Map(), signal, on = 
       for (const n of halves(all.steps.length)) { const some = all.steps.slice(0, n), q = some.length && (n === all.steps.length ? all.project : run(base, some)); if (!q) continue; const heard = n === all.steps.length ? all.after : await check(q, { notes, signal, fixes: false, sections: some.some(s => s.ops.some(o => o.bars)), on: (what, d) => { if (what === 'listen') on('Listening once more', 0.6 + d.at * 0.05); } }); if (!clean(first.found, heard.found)) continue; steps = some; p = q; after = heard; break; }
     }
     const done = await finish(p, { signal, on: at => on('Making it as loud and even as other songs', 0.65 + at * 0.35) }), now = after?.found || first.found, left = now.filter(x => x.score > LEFT && !against(x, hand));
-    return { project: done.project, mark: done.mark, steps: steps.map(s => ({ ...s, title: inFull(s.title) })), left: left.map(x => x.title), check: first, said: sentence(project, { before: first, after, steps, left, was: done.mark.was, now: done.mark.now }) };
+    return { project: done.project, mark: done.mark, steps: steps.map(s => ({ ...s, title: inFull(s.title) })), left: left.map(x => x.title), list: told(project, steps, done.mark), check: first, said: sentence(project, { before: first, after, steps, left, was: done.mark.was, now: done.mark.now }) };
   } finally { first.close?.(); }
 }
 /** the same mix on a song that has been changed while it was worked out; null when that cannot be done */

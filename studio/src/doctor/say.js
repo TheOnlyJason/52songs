@@ -26,13 +26,13 @@ const listed = l => l.length > 1 ? `${l.slice(0, -1).join(', ')}, and ${l.at(-1)
 // what one hears when a trouble is gone, in the order in which people notice it
 const HEARD = [
   ['masked', (x, n) => n(0) === 'your voice' ? 'your voice stands in front now' : 'the tune stands in front now'],
-  ['forward', (x, n) => n(0) === 'your voice' ? 'your voice sits in the band now' : 'the tune sits in the band now'],
+  ['forward', (x, n) => n(0) === 'your voice' ? 'your voice no longer drowns the band' : 'the tune no longer drowns the band'],
   ['lost', (x, n) => `${n(0)} can be heard now`],
   ['limiter', () => 'nothing gets squashed any more'],
   ['boomy', () => 'the bass leaves room for the rest'],
   ['clash', () => 'the kick comes through the bass'],
-  ['mud', () => 'everything is clearer'],
-  ['harsh', () => 'it is softer on the ear'],
+  ['mud', (x, n) => x.tracks.length ? `${n(0)} ${are(n(0), 'is', 'are')} less muddy` : 'everything is clearer'],
+  ['harsh', (x, n) => x.tracks.length ? `${n(0)} ${are(n(0), 'is', 'are')} softer on the ear` : 'it is softer on the ear'],
   ['dull', () => 'it is brighter'],
   ['lift', () => 'the hook comes in bigger'],
   ['jump', () => 'no part falls out of line any more'],
@@ -45,5 +45,19 @@ export function sentence(p, { before, after, steps, left, was, now }) {
   const gone = x => after && (after.found.find(q => q.id === x.id)?.score ?? 0) < x.score * 0.5, name = x => i => spokenName(p, x.tracks[i]), good = HEARD.flatMap(([kind, say]) => { const x = before.found.find(q => q.kind === kind && q.score >= WORTH && gone(q)); return x ? [say(x, name(x))] : []; }), voice = new Set(voicesOf(p)), sung = steps.flatMap(s => s.ops).filter(o => o.tracks?.some(id => voice.has(id))), told = good.slice(0, 2);
   if (sung.length && !told.some(t => /your voice/.test(t))) { const by = sung.filter(o => o.op === 'level').reduce((d, o) => d + o.db, 0), say = by > 0.4 ? 'your voice is a little louder' : by < -0.4 ? 'your voice is a little softer' : 'the sound of your voice has changed a little'; told.length > 1 ? told.splice(1, 1, say) : told.push(say); }
   if (now.loud > was.loud + 1.5) told.push(now.loud > -13 ? 'it is as loud as other songs' : 'it is louder'); const still = left[0] && STILL[left[0].kind]?.(left[0].tracks[0] ? spokenName(p, left[0].tracks[0]) : '');
-  const text = told.length ? listed(told) : 'nothing was in the way, so hardly anything has changed'; return `${text[0].toUpperCase()}${text.slice(1)}${still ? `. Only ${still}` : ''}.`;
+  if (!steps.length && told.length) told.unshift('nothing was in the way'); const text = told.length ? listed(told) : 'nothing was in the way, so hardly anything has changed'; return `${text[0].toUpperCase()}${text.slice(1)}${still ? `. Only ${still}` : ''}.`;
 }
+
+const much = d => Math.abs(d) <= 2.5 ? 'a little ' : Math.abs(d) <= 6 ? '' : 'a lot ';
+/** the same in full, one line for each instrument, in the past tense and without a number: what somebody wants to know who looks up what happened to the song */
+export function told(p, steps, { did, was, now }) {
+  const out = [], who = o => listedShort([...new Set(o.tracks.map(id => spokenName(p, id)))]), cap = t => `${t[0].toUpperCase()}${t.slice(1)}.`;
+  for (const { id, ops } of steps) for (const o of ops) {
+    const kind = id.split(':')[0], all = o.tracks?.[0] === 'all', n = all ? 'everything' : who(o), is = !all && (o.tracks.length > 1 && n.includes(' and ') || many(n)) ? 'are' : 'is', at = o.bars ? `, only in ${/^\d/.test(o.bars) ? `bars ${o.bars}` : o.bars}` : '';
+    if (o.op === 'level') out.push(`${n} ${is} ${much(o.db)}${o.db > 0 ? 'louder' : 'softer'}${at}`); else if (o.op === 'duck') out.push(`${n} ${is === 'are' ? 'make' : 'makes'} room for the kick`); else if (o.op === 'pan') out.push(`${n} ${is} ${o.to ? `further ${o.to < 0 ? 'left' : 'right'}` : 'in the middle'} now`);
+    else if (kind === 'mud') out.push(`${n} ${is} less muddy`); else if (kind === 'harsh') out.push(`${n} ${is} less sharp`); else if (kind === 'rumble') out.push(`a rumble that no loudspeaker plays is out of ${n}`); else if (kind === 'dull') out.push(`${n} ${is} brighter`); else if (kind === 'masked') out.push(`${n} ${is === 'are' ? 'leave' : 'leaves'} more room for ${voicesOf(p).length ? 'your voice' : 'the tune'}`); else out.push(`the sound of ${n} has changed a little`);
+  }
+  if (now.loud - was.loud > 0.5) out.push('the whole song is louder, and its highest peaks are held back so that nothing crackles'); if (Object.keys(did.strip || {}).length) out.push('low, middle and high sounds are in better balance'); if (did.width > 0) out.push('it is a little wider'); if (did.back) out.push('the hook still stands out as much as before');
+  return [...new Set(out)].map(cap);
+}
+const listedShort = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0];
