@@ -155,6 +155,11 @@ the tool at the side is kept by `shell.js`. Tests open the page as somebody who 
 **Whoever is sent a link.** An address with a song in it opens `listen.js`, the name and Play, for somebody new and for somebody who may look but not write (`52songs-studio/guest`, noted from `user.can('data.write')`); whoever works here gets the studio. The sender's song does not count as one's own, so the page comes again the
 second time. Without the database nobody is signed in: it says so, and for a finished week that this is the original. `test/tools/program-friend.cjs`.
 
+**Instruments as files.** `parts()` in `export/audio.js` says which files there will be, `stems()` makes them. A drum of its own is a channel of its own (`rowOut` of the Mixer, in the copy that is exported only), so it keeps the settings of its row and the effects of the kit.
+What treats a sum differently from its parts (compressor, distortion, limiter on the kit) makes the drums add up to something else: `exact` is false then and the window says so. Drums are computed without the rest of the song. Checked: recorded drums added up are the kit to 100 dB; drums with noise in them
+are new each time they are computed, so there only the level is the same. All files begin at the first beat; a hit lies 0 to 3 ms after its beat, the same in every file (steps of the engine). The 20 ms by which the engine's last limiter comes late are taken out of the whole song and of the WAV, not of the MP3.
+Week 1 (3:06), 24 bit, 4 cores at 2.1 GHz: 10 files in 64 s, 495 MB; with every drum 18 files in 110 s, 892 MB. Tests: `test/tools/mixer-files.cjs`.
+
 **Saving files.** `app.saves()`: true, false, or null while the service has not answered; `app.on(what => what.has('saves'))` tells when it changes. Ask before a long piece of work, not after it. `app.give` says itself when it cannot save.
 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
