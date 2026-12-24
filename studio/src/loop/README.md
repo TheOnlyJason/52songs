@@ -29,6 +29,7 @@ Where nothing has to change, `src` is the file itself. The block of a fitted loo
 - 450 loops of 2, 4 and 8 bars cut out of 13 songs (whole, rest, drums, bass): 393 are taken for loops, 351 of these with the right number of beats or half or double. The other 57 go into the song as ordinary recordings.
 - Key by its set of notes, of those with 4 or 8 bars: right in 61 of 69 (whole), 50 of 65 (without drums, bass and voice), 30 of 60 (a bass alone, which often plays too few notes to tell). A wrong one is nearly always a fifth off. The menu "Key" has the next guesses. How the notes are weighed was chosen on 8 of these 13 songs.
 - Chords, root of each bar: 75 % where there is a bass, 37 % without one.
+- Named as a voice, or with fewer than three clear hits and no `bpm` in its name, a file stays a recording; "Fit it as a loop" in the menu of its block fits it all the same.
 - Not measured: real loops out of a collection (there were only those that come with Sonic Pi), nobody has listened.
 
 Tests: `node --test studio/test/tools/loop.test.mjs`, `node studio/test/tools/loop.cjs`.
