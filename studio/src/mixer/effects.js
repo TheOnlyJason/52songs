@@ -64,8 +64,8 @@ export function addEffect(p, id, e, a = {}) {
 }
 // Sonic Pi's own effects mix fully unless told otherwise, its reverbs at 0.4
 const fully = u => /^g?verb|reverb$/.test(u.fx) ? 0.4 : 1, mixOf = u => u.a.mix ?? fully(u), builtList = (p, id) => (id === MIX ? p.master : channelOf(p, id)?.fx) || [];
-/** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song} */
-export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
+/** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song, parts: some of it is} */
+export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true, parts: false }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); o.parts ||= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
 export function setBuilt(p, id, fx, v) { const now = builtIn(p, id).find(o => o.fx === fx)?.v || 0, l = builtList(p, id).map(u => u.fx === fx ? { ...u, a: { ...u.a, mix: M3(clamp(now > 0.001 ? mixOf(u) * v / now : v, 0, 1)) } } : u); return id === MIX ? { ...p, master: l } : setChannel(p, id, { fx: l }); }
 /** without equalizer, compressor, effects and "make room"; the whole mix: all channels */
 export const plain = (p, id) => { const none = { strip: undefined, rack: undefined }, off = (q, k) => setChannel(q, k, { ...none, duck: undefined, send: undefined }); return id === MIX ? p.tracks.reduce((q, t) => off(q, t.id), setChannel(p, MIX, none)) : off(p, id); };
