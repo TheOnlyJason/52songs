@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { LINE_RATE as R, lineUp } from '../../src/clip/line-up.js';
+import { LINE_RATE as R, elsewhere, lineUp } from '../../src/clip/line-up.js';
 const dice = s => () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** a beat with a bass and a tune that never repeats exactly, `secs` long */
 export function music(secs, r, bpm = 120) {
@@ -15,3 +15,8 @@ test('a film shot in a room is lined up within one picture', () => {
 });
 test('begun in the middle: the round that is there completely', () => { const r = dice(3), clip = music(15, r), n = clip.length, twice = new Float32Array(n * 2.8); for (let i = 0; i < twice.length; i++) twice[i] = clip[(i + Math.round(n * 0.4)) % n]; const f = lineUp(clip, filmed(twice, 0, 1, r)); assert.ok(f.whole); assert.ok(Math.abs(f.at - 9) < 0.034 || Math.abs(f.at - 24) < 0.034, `${f.at}`); });
 test('another song, or silence: it says that it is not sure', () => { const r = dice(5); for (let k = 0; k < 4; k++) { const f = lineUp(music(16, r, 100), filmed(music(20, r, 100), 1, 1, r)); assert.ok(f.sure < 1, `${f.sure}`); } assert.ok(lineUp(music(16, r), new Float32Array(R * 20)).sure < 1); });
+
+test('a film of another part of the same song, at the same tempo, is told from one of the clip', async () => {
+  const r = dice(11); for (const bpm of [80, 108, 136]) { const song = music(90, r, bpm), clip = song.slice(40 * R, 60 * R), of = (x, asked = () => Promise.resolve(song)) => elsewhere(clip, asked, x); const right = await of(filmed(clip, 1.3, 1.2, r), () => assert.fail('the whole song is not needed')); assert.ok(right.here && !right.other);
+    const wrong = await of(filmed(song.slice(65 * R, 88 * R), 0.8, 1, r)); assert.ok(wrong.other && !wrong.here && Math.abs(wrong.begins - 64.2) < 0.1, JSON.stringify(wrong)); const none = await of(filmed(music(25, r, bpm), 1, 1, r)); assert.ok(!none.here && !none.other, JSON.stringify(none)); } assert.equal(await elsewhere(music(16, r), null, new Float32Array(R)), null);
+});
