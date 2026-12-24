@@ -130,3 +130,8 @@ test('bars switched off, or an older change of bars taken back: curves and time 
     }
   }
 });
+test('what a part says is true: silent only when nothing plays any more, row by row for drums; curves with their bars', () => {
+  const t = one.tracks.find(k => k.kind === 'drums'), row = n => t.voices[n.x || 0].row, hat = t.rows.indexOf('Closed hat'), less = keep => { let k = 0; return { ...one, patterns: one.patterns.map(p => p.track === t.id ? { ...p, notes: p.notes.filter(n => keep(row(n), k++)) } : p) }; }, says = q => hunks(one, q).map(h => h.text);
+  const half = says(less((r, k) => r !== hat || k % 2)), gone = says(less(r => r !== hat)); assert.ok(half.length && half.every(x => /\d+ of \d+ hits of Closed hat gone; .*as before$/.test(x)), half[0]); assert.ok(gone.every(x => /Closed hat gone; /.test(x) && !/silent|Kick gone/.test(x)), gone[0]); assert.ok(says(less(() => false)).every(x => /silent now$/.test(x)));
+  const id = one.tracks.find(k => k.kind === 'notes').id, q = Lines.setLine(one, id, Lines.ramp([], bar(33), bar(41), 0.4, 1), 'tone'), [h] = hunks(one, q); assert.match(h.text, /, bars 33–40: filter moves$/); assert.deepEqual([h.from, h.to], [bar(33), bar(41)]); assert.ok(heard(q, one).spans.every(([a, b]) => a >= bar(32) && b <= bar(42)));
+});

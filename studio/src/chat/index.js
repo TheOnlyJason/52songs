@@ -7,6 +7,8 @@ import { Turn } from './turn.js';
 import { STOPS } from '../engine.js';
 import { atOnce, meantBy } from './atonce.js';
 import { install as installSpot } from './spot.js';
+import { mentions } from './mention.js';
+import { worries } from './check.js';
 
 const MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11h2a4 4 0 0 0 8 0h2a6 6 0 0 1-5 5.900V20h3v2H8v-2h3v-3.100A6 6 0 0 1 6 11z"/></svg>';
 // The viewer may show its window for permission seconds after Send, and the page is not told.
@@ -23,10 +25,12 @@ const store = {
   // Undo is empty after a reload, so taking back needs both songs.
   back(w, v) { const k = `${this.key(w)}/back`; if (v === undefined) return this.read(k); this.write(k, v); },
 };
+// The person gets what a listener could take for a mistake; keys and syllables are for Claude to mend.
+const doubtful = (a, b, moved) => worries(a, b, { moved, most: 12 }).filter(t => /\brubs\b|semitone apart|at once|hard to sing/.test(t)).slice(0, 2);
 const grid = p => p.sections.map(x => `${x.t}+${x.len}`).join();
 class Chat {
-  constructor(app, can) { this.app = app; this.can = can; this.log = []; this.week = null; this.about = null; this.seen = ''; this.busy = null; app.on(what => this.told(what)); app.model.on(c => { if (c.kind === 'load') this.turnTo(); if (c.kind === 'load' || c.kind === 'replace') this.revive(); }); app.takes?.on?.(() => { this.fates(); this.refresh(); }); this.turnTo(); }
-  turnTo() { const w = this.app.state.week ?? this.app.model.project?.week ?? null; if (w === this.week) return; if (this.busy) { this.busy.ctl.abort(); this.busy = null; this.working(false); } this.deafen(true); this.week = w; this.log = w ? store.get(w) : []; for (const m of this.log) if (m.change) m.change.lost = true; this.about = null;
+  constructor(app, can) { this.app = app; this.can = can; this.log = []; this.queue = []; this.week = null; this.about = null; this.seen = ''; this.busy = null; app.on(what => this.told(what)); app.model.on(c => { if (c.kind === 'load') this.turnTo(); if (c.kind === 'load' || c.kind === 'replace') this.revive(); }); app.takes?.on?.(() => { this.fates(); this.refresh(); }); this.turnTo(); }
+  turnTo() { const w = this.app.state.week ?? this.app.model.project?.week ?? null; if (w === this.week) return; if (this.busy) { this.busy.ctl.abort(); this.busy = null; this.working(false); } this.deafen(true); if (this.queue.length) { store.set(this.week, [...store.get(this.week), ...this.queue.flatMap((q, i) => [{ who: 'you', text: q.words, at: Date.now() + i * 2 }, { who: 'claude', text: '', trouble: 'Not sent, because another song was opened.', at: Date.now() + i * 2 + 1 }])]); this.queue = []; this.lineUp(); } this.week = w; this.log = w ? store.get(w) : []; for (const m of this.log) if (m.change) m.change.lost = true; this.about = null;
     const [q, m] = this.log.slice(-2); if (m?.who === 'claude' && !m.text && !m.trouble && !m.change) { m.trouble = 'The page was closed before the answer was there. Nothing was changed.'; if (q?.who === 'you' && q.text.length <= 200) m.next = [q.text]; } this.revive(); this.draw(); }
   revive() {
     const m = this.log.findLast(x => x.change), p = this.app.model.project; if (!m?.change.lost || !p || p.week !== this.week) return; const b = store.back(this.week); if (!b || b.at !== m.at) return;
@@ -50,7 +54,7 @@ class Chat {
     this.field = el('textarea'); this.field.rows = 2; this.field.maxLength = 4000; this.field.placeholder = 'What should be different?'; this.field.setAttribute('aria-label', 'What do you want to say to Claude about the song?');
     this.go = button('Send', null, 'main'); this.go.type = 'submit'; this.halt = button('Stop', () => this.stop()); this.halt.hidden = true; const row = el('div', 'row'); this.clearer = button('New conversation', () => { this.log = []; this.keep(); store.back(this.week, null); this.draw(); this.field.focus(); }, 'plain'); this.mic = button('', () => this.speak(), 'ic'); this.mic.innerHTML = MIC; this.mic.title = 'Speak instead of typing'; this.mic.setAttribute('aria-label', this.mic.title); this.mic.setAttribute('aria-pressed', 'false'); this.mic.hidden = !this.ear; this.heard = el('p', 'heard dim'); this.heard.hidden = true;
     row.append(this.clearer, el('span', 'gap'), this.mic, this.halt, this.go);
-    form.append(this.what, this.field, this.heard, row); form.onsubmit = e => { e.preventDefault(); this.send(this.field.value, true); }; const coarse = matchMedia('(pointer: coarse)');
+    this.line = el('ul', 'queue'); this.line.setAttribute('aria-label', 'Goes to Claude next'); this.line.hidden = true; form.append(this.line, this.what, mentions(this.field, () => this.app.project), this.field, this.heard, row); this.lineUp(); form.onsubmit = e => { e.preventDefault(); this.send(this.field.value, true); }; const coarse = matchMedia('(pointer: coarse)');
     this.field.onfocus = hush; this.field.oninput = () => this.grow(); this.field.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && this.app.takes?.open) { e.preventDefault(); e.stopPropagation(); this.app.takes.keep(); return; } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !coarse.matches) { e.preventDefault(); form.requestSubmit(); } };
     host.append(this.list, form); this.draw(); return { shown: () => { this.chip(); this.tick = setInterval(() => { if (this.app.player.playing) this.chip(); }, 500); this.follow(this.log.at(-1), true); }, hidden: () => { clearInterval(this.tick); this.deafen(); } };
   }
@@ -63,7 +67,7 @@ class Chat {
   deafen(drop = false) { if (!this.ear?.active()) return; this.deaf = drop; this.ear.stop().catch(() => {}); if (this.heard) this.heard.hidden = true; }
   // The browser only lets dictation begin inside the click: nothing may be awaited before start().
   speak() { const d = this.ear; if (d.active()) { d.stop().catch(() => {}); return; } if (this.app.player.playing) this.app.player.stop(); d.start().catch(e => { if (e?.code === 'stopped' || e?.code === 'dismissed') return; if (e?.code === 'not_granted' || e?.code === 'unavailable') this.mic.hidden = true; this.app.say(e?.code === 'not_granted' ? 'This page may not use the microphone. Typing works as before.' : 'Listening does not work right now. Typing works as before.'); }); this.field.focus(); }
-  grow() { const f = this.field; f.style.height = 'auto'; f.style.height = `${Math.min(f.scrollHeight + 2, 160)}px`; }
+  grow() { const f = this.field; this.go.hidden = Boolean(this.busy) && !f.value.trim(); f.style.height = 'auto'; f.style.height = `${Math.min(f.scrollHeight + 2, 160)}px`; }
   chip() { if (!this.host) return; const a = this.aim(); this.what.hidden = !a; if (!a) return; const t = a.kind === 'here' || a.kind === 'song' ? a.label : `About: ${a.label}`; if (this.name.textContent !== t) this.name.textContent = t; this.not.hidden = a.kind === 'song'; }
   // Stops at the beginning of the answer, so that it can be read from there; and leaves the view alone once the person has scrolled.
   follow(m, anew) { const l = this.list; if (!l || (!anew && Math.abs(l.scrollTop - this.put) > 4)) return; const top = m?.node?.isConnected ? m.node.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop - 6 : Infinity; l.scrollTop = Math.min(l.scrollHeight - l.clientHeight, top); this.put = l.scrollTop; }
@@ -88,7 +92,7 @@ class Chat {
     for (const w of m.wrote || []) { const note = el('p', 'dim', `Written down for this song: ${w.text}`), there = this.app.brain?.notes?.some(x => x.i === w.i && x.text === w.text); if (there && !this.app.readOnly) note.append(' ', button('Forget', () => this.app.brain.unnote(w.i))); else if (!there) note.append(' (no longer)'); box.append(note); } return box;
   }
   card(m) {
-    const c = m.change, box = el('div', 'change'), many = c.lines.length > 5; box.classList.toggle('out', c.fate === 'out'); box.append(el('b', '', c.title)); const ul = el('ul'); for (const l of many ? c.lines.slice(0, 4) : c.lines) ul.append(el('li', '', l)); if (many) ul.append(el('li', '', `and ${c.lines.length - 4} more`)); box.append(ul);
+    const c = m.change, box = el('div', 'change'), many = c.lines.length > 5; box.classList.toggle('out', c.fate === 'out'); box.append(el('b', '', c.title)); const ul = el('ul'); for (const l of many ? c.lines.slice(0, 4) : c.lines) ul.append(el('li', '', l)); if (many) ul.append(el('li', '', `and ${c.lines.length - 4} more`)); box.append(ul); if (c.doubts?.length && c.fate !== 'out') box.append(el('p', 'doubt', `Listen closely: ${c.doubts.join('; ')}.`));
     const now = this.app.model.project, open = this.app.takes?.open?.id === c.take && c.take !== undefined && this.app.takes.open, whole = c.all && (open ? c.all.length === open.versions.length : !c.lost && (now === c.before || c.all.some(v => v.project === now))); if (whole) { const two = el('div', 'row two'); two.role = 'group'; two.setAttribute('aria-label', 'Which version is in the song'); c.all.forEach((v, i) => { const b = button(`${i + 1}: ${v.title}`, () => open ? this.app.takes.press(i) : this.pick(m, i)); b.setAttribute('aria-pressed', String(open ? open.shown === i : now === v.project)); two.append(b); }); box.firstChild.hidden = true; box.insertBefore(two, ul); }
     if (open) { box.append(el('p', 'dim', 'Compare it, keep it or take it back in the bar above.')); return box; } const row = el('div', 'row'); if (c.from !== undefined && !this.app.readOnly && now && (!c.grids || c.grids.includes(grid(now)))) row.append(button('Hear it', () => { this.app.do.song.to(Math.min(c.from, Math.max(this.app.length - this.app.project.bar, 0)), true); }));
     if (!c.lost) { if (now === c.after) row.append(button('Take back', () => { if (this.app.model.project !== c.after) return; if (this.app.model.past.at(-1)?.project === c.before) this.app.undo(); else this.app.edit(`Without: ${c.title}`, () => c.before, { quiet: true }); hush(); })); else if (now === c.before) row.append(button('Put back', () => { if (this.app.model.project === c.before) { const t = this.taken(c); if (t?.state === 'back' && this.app.takes.reopen) this.app.takes.reopen(t); else this.app.edit(c.title, () => c.after); } })); }
@@ -107,10 +111,10 @@ class Chat {
   stop() { this.busy?.ctl.abort(); }
   since() { const m = this.log.findLast(x => x.change); if (!m?.change.after) return []; const { app } = this, c = m.change, now = app.model.project; if (now === c.before || now === c.after) return []; const l = changes(c.after, now); return l.length > 20 ? [] : l.length ? [`the person changed by hand: ${l.slice(0, 6).join('; ')}`] : []; }
   // A suggestion must not wipe what is being written in the field.
-  async send(words, typed = false, asked = false) {
+  async send(words, typed = false, asked = false, meant = null) {
     if (this.ear?.active()) { await this.ear.stop().catch(() => {}); if (typed) words = this.field.value; }
     words = String(words).trim(); const { app } = this; if (!words || !app.project || this.dead) return; if (!asked && this.atOnce(words, typed)) return;
-    if (this.busy) { this.heard.textContent = 'Claude is still working. Your words stay here: send them when the answer is there.'; this.heard.hidden = false; announce(this.heard.textContent); return; } const p = app.project, a = this.aim(), week = this.week, locked = app.readOnly, ctl = new AbortController(), about = ['here', 'song'].includes(a.kind) ? '' : a.label;
+    if (this.busy) { this.queue.push({ words, aim: this.aim(), about: this.about, grid: grid(app.project) }); if (typed) { this.field.value = ''; this.grow(); } this.lineUp(); announce('Claude is still working. This goes next.'); return; } const p = app.project, a = meant || this.aim(), week = this.week, locked = app.readOnly, ctl = new AbortController(), about = ['here', 'song'].includes(a.kind) ? '' : a.label;
     const { text } = situation(p, { words, aim: a, brain: app.brain, since: this.since(), locked: locked ? 'The person looks at the original version, which cannot be changed. For changes they have to switch to "My version" at the top.' : this.can.limits.tools ? '' : 'Here you cannot change the song, only talk about it. Say so if they want a change.' });
     const turns = [{ role: 'user', content: standing() }, ...turnsOf(this.log), { role: 'user', content: text }], mine = { who: 'you', text: words, at: Date.now(), ...(about ? { about } : {}) }, m = { who: 'claude', text: '', at: Date.now(), live: this.met ? 'Thinking…' : FIRST };
     let all = '', cut = 0; const last = this.log.findLast(x => x.change)?.change, whole = last && !last.lost && !locked && p === last.after ? last : null, turn = new Turn(p, { locked, before: whole?.before, other: whole?.all?.find(v => v.project && v.project !== p)?.project, render: STOPS ? (...a) => import('../render.js').then(m => m.renderParts(...a)) : null, sounds: app.sounds?.find, note: app.brain?.note ? s => s : null, on: (what, d = {}) => { if (ctl.signal.aborted) return; this.met = true; cut = all.length; m.text = ''; const t = m.node?.querySelector('.text'); if (t) { t.textContent = ''; t.hidden = true; } this.say(m, what === 'look' ? `Reading ${d.tracks.length ? d.tracks.slice(0, 3).join(', ') : 'the notes'}, ${d.where}…` : what === 'change' ? `Working on it: ${d.title}…` : what === 'listen' ? `Measuring ${d.where}…` : what === 'sounds' ? `Looking for a sound: ${d.text}…` : 'Writing that down…'); } });
@@ -124,6 +128,7 @@ class Chat {
     if (same && !failed?.stopped) this.take(m, turn, p); if (here) { this.busy = null; this.working(false); } if (!same) { const l = store.get(week).filter(x => x.at !== mine.at && x.at !== m.at); store.set(week, [...l, mine, { ...m, trouble: 'Stopped, because another song was opened. Nothing was changed.' }]); return; }
     if ((failed || m.left) && !m.change && !this.field.value) { this.field.value = words; this.grow(); } const keep = this.list?.scrollTop, still = this.list && Math.abs(keep - this.put) <= 4; this.keep(); this.draw(); if (still) this.follow(m, true); else if (this.list) this.list.scrollTop = keep;
     if (app.state.tool !== 'chat' && !m.change && !failed?.stopped) app.say(m.trouble ? 'Claude could not finish. The Claude panel says why.' : 'Claude has answered in the Claude panel.', { label: 'Read it', run: () => app.shell.show('chat') }); else announce([m.text, m.trouble, m.change && `Changed: ${m.change.title}`].filter(Boolean).join(' '));
+    this.goOn(!failed && !m.left && !m.stopped);
   }
   take(m, turn, asked) {
     const { app } = this, fresh = !turn.instead || app.model.project === asked, l = !turn.versions.size ? [] : fresh ? (turn.instead && this.back(turn.before), turn.settle(app.model.project)) : null;   // on top of the song as it is now, whatever was done by hand meanwhile
@@ -132,11 +137,22 @@ class Chat {
     if (!l) { m.left = true; m.text = ''; m.next = []; m.trouble = `The song was changed while Claude was working, so “${[...turn.versions.values()][0].title}” no longer fitted and was left out. Send your words again if you still want it.`; return; } if (!l.length) return;
     const [v] = l, before = app.model.project, { brain } = before, versions = l.map(x => ({ title: x.title, project: brain === x.project.brain ? x.project : { ...x.project, brain } })), grids = [...new Set([before, ...versions.map(x => x.project)].map(grid))];
     const take = app.takes?.propose({ tool: 'chat', title: v.title, versions }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The song is like that already, so nothing was changed.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
-    m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); this.free(); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
+    m.change = { title: v.title, lines: v.lines, from: v.spans[0]?.from, grids, doubts: doubtful(before, after, v.moved), ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.hold(m); this.free(); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
   }
   /** a correction takes the place of the change it corrects */
   back(before) { const { app } = this, open = app.takes?.open; if (open && this.log.some(x => x.change?.take === open.id)) app.takes.settle('back', { quiet: true }); else if (app.model.past.at(-1)?.project === before) app.back('undo'); if (app.model.project !== before) app.edit('without the last change', () => before, { quiet: true }); }
   // While the cursor is in the field, B, Space and Ctrl Enter would be typed or sent instead of comparing, playing and keeping the change that has just arrived.
+  lineUp() {
+    if (!this.line) return; this.line.hidden = !this.queue.length; this.line.replaceChildren(...this.queue.map(q => { const li = el('li'), off = button('', () => { this.queue = this.queue.filter(x => x !== q); this.lineUp(); this.field.focus(); }, 'ic'); off.innerHTML = icon('close'); off.setAttribute('aria-label', `Do not send: ${q.words}`); li.append(el('b', '', 'Next'), el('span', '', q.words), off); return li; }));
+  }
+  // Only after an answer that worked: when Claude could not answer or was stopped, the next question would cost usage that nobody meant to spend.
+  goOn(well) {
+    if (!this.queue.length || this.busy) return; if (!well || this.dead) { const l = this.queue.map(q => q.words); this.queue = []; this.lineUp(); if (this.field) { this.field.value = [this.field.value, ...l].filter(Boolean).join('\n'); this.grow(); } return; }
+    const q = this.queue.shift(), { app } = this; this.lineUp(); this.about = q.about; this.send(q.words, false, true, grid(app.project) === q.grid ? q.aim : null);
+  }
+  /** a section whose name was clicked is what "this" means, until something else is selected */
+  mean(i) { const s = this.app.project?.sections[i]; if (!s) return; this.seen = this.mark(); this.about = { name: s.name, k: s.k || 0, clicked: true }; this.chip(); if (this.host) this.offers(); }
+  unmean() { if (!this.about?.clicked) return; this.about = null; this.chip(); if (this.host) this.offers(); }
   free() { if (this.field && !this.field.value && document.activeElement === this.field) this.field.blur(); }
   hold(m) { const { before, after } = m.change; store.back(this.week, { at: m.at, before, after }); }
   /** a simple wish: the page does it itself, and nothing is asked */
@@ -148,7 +164,7 @@ class Chat {
     const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}) }; done.later?.then(text => { if (!text || !this.log.includes(m)) return; m.text = text; this.keep(); this.draw(); if (this.host) this.follow(m, true); });
     this.log.push({ who: 'you', text: words, at: Date.now() - 1 }, m); this.keep(); this.draw(); if (this.host) this.follow(m, true);
   }
-  working(on) { if (!this.host) return; if (!on && !this.ear?.active()) this.heard.hidden = true; this.halt.hidden = !on; this.go.hidden = on; this.host.classList.toggle('busy', on); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
+  working(on) { if (!this.host) return; if (!on && !this.ear?.active()) this.heard.hidden = true; this.halt.hidden = !on; this.host.classList.toggle('busy', on); this.grow(); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
 }
 
 export function install(app) {
@@ -156,6 +172,6 @@ export function install(app) {
   claude().then(can => {   // the answer can take a minute; the page goes on without waiting
     if (!can) return; const chat = app.chat = new Chat(app, can); globalThis.window.claude.use('dictation').then(d => { if (d) chat.listenWith(d); }).catch(() => {}); const item = (label, about) => ({ label, run: () => chat.point(about) }), ask_ = 'Ask Claude about this', on = fn => x => chat.dead ? [] : fn(x);
     app.shell.side({ id: 'chat', name: 'Claude', short: 'Claude', icon: 'chat', order: 10, help: 'Say what you want to change or ask why something is not working. What is selected counts as "this". You hear every change and can take it back. Every question counts towards your Claude usage.', open: host => chat.open(host) });
-    app.adds.section.push(on(i => [item(ask_, { section: i })])); app.adds.block.push(on(() => app.state.sel.size ? [item(ask_, null)] : [])); app.adds.notes.push(on(() => app.state.notes.size ? [item(ask_, null)] : [])); app.adds.track.push(on(id => [item(ask_, { track: id })]));
+    app.adds.section.push(on(i => { chat.mean(i); return [item(ask_, { section: i })]; })); app.adds.block.push(on(() => app.state.sel.size ? [item(ask_, null)] : [])); app.adds.notes.push(on(() => app.state.notes.size ? [item(ask_, null)] : [])); app.adds.track.push(on(id => [item(ask_, { track: id })]));
   });
 }

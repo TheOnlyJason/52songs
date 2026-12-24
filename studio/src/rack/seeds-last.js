@@ -34,7 +34,7 @@ export const LAST = {
   },
   synthwave: {
     pre: { bass: ['r!:2 r:2', 'r!:2 r:2', 'r!:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5', 'r!:3 -:1'], chords: ['c:4'], keys: ['-:4', '1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5', '1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5', '-:4'], pad: ['c\':4'] },
-    kit: { verse: { Kick: text(['X-------X-------']), 'Big snare': text([NONE], ['----X-------X---']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), 'Open hat': text([NONE]) }, build: { Kick: 'X-------X-------|X---------------', Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', 'Big snare': '----------------|------------X-X-', 'High tom': '----------------|--------x-x-----' } },
+    kit: { run: { Kick: 'X---X---X---X---', Hat: 'x-x-x-x-x-x-x-x-', 'Big snare': 'x---x---x-x-xxxx' }, verse: { Kick: text(['X-------X-------']), 'Big snare': text([NONE], ['----X-------X---']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), 'Open hat': text([NONE]) }, build: { Kick: 'X-------X-------|X---------------', Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', 'Big snare': '----------------|------------X-X-', 'High tom': '----------------|--------x-x-----' } },
     parts: [
       { name: 'Bass', voice: 'bassSaw', role: 'bass', hook: ['r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r!:.25 r\':.25 r:.25 r\':.25 8\':.25 r\':.25 r:.25 r\':.25', 'r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r!:.25 r\':.25 8\':.25 r\':.25 5:.25 5\':.25 n:.25 n\':.25'], verse: eight(['r:.5 r\':.5 r:.5 r\':.5 r:.5 r\':.5 r:.5 r\':.5'], ['r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25']), low: 29, high: 41 },
       { name: 'Lead', voice: 'leadSaw', role: 'lead', tune: true },
@@ -96,7 +96,7 @@ export const LAST = {
   },
   disco: {
     pre: { bass: ['r!:1 -:1 r:1 -:1', 'r!:1 -:1 r:1 -:1', 'r!:.5 8\':.5 r:.5 8\':.5 r:.5 8\':.5 r:.5 8\':.5', 'r!:1 -:3'], chords: ['c!:.5 -:1.5 c:.5 -:1.5', 'c!:.5 -:1.5 c:.5 -:1.5', 'c:.5 c\':.5 c:.5 c\':.5 c:.5 c\':.5 c:.5 c\':.5', 'c!:1 -:3'], keys: ['-:4', '-:4', '1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5', '-:4'], pad: ['c\':4', 'c\':4', 'c:4', 'c:4'] },
-    kit: { verse: { Kick: text(['X---X---X---X---']), Snare: text([NONE], ['----x-------x---']), Clap: text([NONE]), Hat: text(['x---x---x---x---'], ['x--xx--xx--xx--x']), 'Open hat': text(['--x---x---x---x-']), Conga: text([NONE], ['---x--x-------xx', '---x--x---x-x---']) }, build: { Kick: 'X---X---X---X---|X---------------', Clap: '----------------|----x---x---x-x-', 'Open hat': '--x---x---x---x-|----------------', Conga: '---x--x-------xx|--x-x-x-x-xxxxxx' } },
+    kit: { run: { Kick: 'X---X---X---X---', Clap: '----x---x-x-xxxx', 'Open hat': '--x---x---x---x-', Conga: '--x-x-x-xxxxxxxx' }, verse: { Kick: text(['X---X---X---X---']), Snare: text([NONE], ['----x-------x---']), Clap: text([NONE]), Hat: text(['x---x---x---x---'], ['x--xx--xx--xx--x']), 'Open hat': text(['--x---x---x---x-']), Conga: text([NONE], ['---x--x-------xx', '---x--x---x-x---']) }, build: { Kick: 'X---X---X---X---|X---------------', Clap: '----------------|----x---x---x-x-', 'Open hat': '--x---x---x---x-|----------------', Conga: '---x--x-------xx|--x-x-x-x-xxxxxx' } },
     parts: [
       { name: 'Bass', voice: 'real-finger-bass', role: 'bass', hook: ['r!:.5 8\':.5 r:.5 8\':.25 r:.25 r:.5 8\':.5 5:.5 n:.5'], verse: eight(['r!:1.5 8\':.5 -:.5 5:.5 r:1'], ['r!:1 -:.5 8\':.25 r:.25 r:.5 8\':.5 5:.5 n:.5']), low: 28, high: 40 },
       { name: 'Melody', voice: 'real-strings-fast', role: 'lead', tune: true },
@@ -132,13 +132,13 @@ export const LAST = {
       { name: '808', voice: 'sub808', role: 'bass', hook: ['r!:1.5 r^:2 -:.5', '-:.5 r:2 r_:1 n:.5'], verse: eight(['r:3 -:1'], ['r!:1.5 r:2 -:.5', '-:.5 r:2.5 n:1']), low: 28, high: 39 },
       { name: 'Melody', voice: 'real-grand-dark', role: 'lead', tune: true },
       { name: 'Short strings', voice: 'real-strings-fast', role: 'chords', hook: ['c:.5 -:1 c\':.5 -:1 c\':.5 -:.5', '-:1.5 c:.5 -:1 c\':.5 -:.5'], verse: eight(REST, ['c\':.5 -:3.5', '-:1.5 c\':.5 -:2']), low: 53, high: 70, voices: 3 },
-      { name: 'Bells', voice: 'real-celesta', role: 'keys', hook: ['-:3 3\':.5 2\':.5', '-:4'], verse: ['1\':.75 3\':.75 2\':.5 -:2', '-:4'], low: 69, high: 86, voices: 3 },
+      { name: 'Bells', voice: 'real-celesta', role: 'keys', hook: ['-:3.5 2\':.5', '-:4'], verse: ['1\':.75 3\':.75 2\':.5 -:2', '-:4'], low: 69, high: 86, voices: 3 },
       { name: 'Choir', voice: 'real-choir', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 53, high: 70, voices: 2 },
       { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-glockenspiel', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:2.5 3\':.75 2\':.75', '-:4', '-:4', '-:4', '-:1.75 1\':.75 2\':.75 3\':.75'], low: 82, high: 98, voices: 3 }],
     turns: [
       { chords: 'Dm | Dm | Bb | A7 | Dm | Dm | Gm | A7', verse: 'Gm | Gm | Dm | Dm | Bb | Bb | A7sus4 | A7',
-        pre: { chords: 'Bb | C | Dm | A7', tune: bars('D5:2 Bb4:1.5 -:.5', 'C5:2 G4:1.5 -:.5', 'A4:.5 A4\':.5 A4:.5 Bb4:.5 A4:1.5 -:.5', 'C#5:1 A4:2.5 -:.5'), again: { 2: 'E5:2 C5:1.5 -:.5', 4: 'E5:1 C#5:1 -:2' } },
+        pre: { chords: 'Bb | C | Gm | A7', tune: bars('Bb4:2 D5:1.5 -:.5', 'C5:2 E5:1.5 -:.5', 'D5:.5 D5\':.5 F5:.5 G5:1 D5:1 -:.5', 'C#5:1 E5:2.5 -:.5'), again: { 2: 'G4:2 E5:1.5 -:.5', 4: 'A4:1 C#5:1 E5:1 -:1' } },
         bridge: { chords: 'Gm7 | Gm7 | Bb | C | Gm7 | Gm7 | A7 | A7', tune: bars('Bb4:1 Bb4\':.5 A4:.5 G4:2', 'D5:2 -:2', 'D5:1 D5\':.5 C5:.5 Bb4:2', 'G4:1 C5:1 -:2', 'Bb4:1 Bb4\':.5 D5:.5 G5:2', 'F5:1 D5:1 -:2', 'E5:1 E5\':.5 D5:.5 C#5:2', 'A4:1 C#5:1 -:2') },
         hook: bars('D5:1.5 A5!:.5 G5:.5 F5:1 -:.5', '-:1.5 E5:.5 F5:.5 D5:1 -:.5', 'Bb4:1.5 G5:.5 F5:.5 D5:1 -:.5', '-:1.5 D5:.5 E5:.5 C#5:1 -:.5', 'D5:1.5 A5!:.5 G5:.5 F5:1 -:.5', '-:1.5 E5:.5 F5:.5 A5:1 -:.5', 'G5:1.5 Bb5!:.5 A5:.5 G5:1 -:.5', 'E5:.75 C#5:.75 E5:1 -:1.5'),
         answer: bars('-:4', 'F4\':.5 D4\':.5 -:3', '-:4', 'E4\':.5 G4\':.5 -:3', '-:4', 'A4\':.5 F4\':.5 -:3', '-:4', '-:3 G4\':.5 E4\':.5'),
@@ -148,17 +148,17 @@ export const LAST = {
         bridge: { chords: 'Dm7 | C | Bbmaj7 | Am7 | Dm7 | C | Bb | A7', tune: bars('D5:.5 C5:.5 A4:1 F4:1 A4:1', 'G4:2.5 -:1.5', 'D5:.5 C5:.5 A4:1 F4:1 Bb4:1', 'A4:2.5 -:1.5', 'D5:.5 E5:.5 F5:1 D5:1 A4:1', 'E5:2.5 -:1.5', 'F5:1 D5:1 Bb4:1 D5:1', 'C#5:2 -:2') },
         hook: bars('A5!:1 F5:.5 E5:1 D5:1 -:.5', '-:1 C5:.5 D5\':.5 E5:1.5 -:.5', 'F5:1 E5:.5 D5:1 A4:1 -:.5', '-:1 D5:.5 E5\':.5 F5:1.5 -:.5', 'A5!:1 F5:.5 E5:1 D5:1 -:.5', '-:1 E5:.5 F5\':.5 G5:1.5 -:.5', 'Bb5!:1.5 A5:.5 G5:1 D5:.5 -:.5', 'C#5:.5 E5:2 -:1.5'),
         answer: bars('-:4', 'E4\':.5 G4\':.5 -:3', '-:4', 'F4\':.5 A4\':.5 -:3', '-:4', 'G4\':.5 E4\':.5 -:3', '-:4', '-:3 A4\':.5 C#5\':.5'),
-        tune: bars('D4:.5 D4\':.5 F4:.5 A4:1 G4:.5 F4:1', '-:1 A4:.5 C5\':.5 A4:1 -:1', 'D4:.5 D4\':.5 F4:.5 A4:1 C5:.5 A4:1', 'G4:.5 E4:2 -:1.5', 'D5:.5 D5\':.5 C5:.5 A4:1 G4:.5 A4:1', '-:1 F4:.5 G4\':.5 D4:1 -:1', 'D4:.5 F4:.5 Bb4:1.5 A4:.5 Bb4:1', 'C#5:.5 A4:2 -:1.5'), last: { 4: '-:1 D5:.5 F5\':.5 A5:1.5 -:.5', 7: 'Bb5!:1 A5:.5 G5:.5 E5:1 C#5:1', 8: 'D5:2.5 -:1.5' }, end: 'Gm A7 | Dm', again: { 2: '-:1 D5:.5 C5\':.5 A4:1 F4:1', 5: '-:1 A4:1 F5:2', 6: 'E5:.5 D5:.5 C5:1 A4:1 -:1', 7: 'D5:1 F5:2 D5:1', 8: 'E5:1 C#5:1.5 -:1.5' } },
+        tune: bars('A4:.5 F4\':.5 D4:.5 F4:1 G4:.5 A4:1', '-:1 A4:.5 C5\':.5 A4:1 -:1', 'A4:.5 F4\':.5 D4:.5 F4:1 C5:.5 A4:1', 'G4:.5 E4:2 -:1.5', 'D5:.5 D5\':.5 C5:.5 A4:1 G4:.5 A4:1', '-:1 F4:.5 G4\':.5 D4:1 -:1', 'D4:.5 F4:.5 Bb4:1.5 A4:.5 Bb4:1', 'C#5:.5 A4:2 -:1.5'), last: { 4: '-:1 D5:.5 F5\':.5 A5:1.5 -:.5', 7: 'Bb5!:1 A5:.5 G5:.5 E5:1 C#5:1', 8: 'D5:2.5 -:1.5' }, end: 'Gm A7 | Dm', again: { 2: '-:1 D5:.5 C5\':.5 A4:1 F4:1', 5: '-:1 A4:1 F5:2', 6: 'E5:.5 D5:.5 C5:1 A4:1 -:1', 7: 'D5:1 F5:2 D5:1', 8: 'E5:1 C#5:1.5 -:1.5' } },
       { lead: 'real-violin', chords: 'Dm | C | Bb | Gm | Dm | C | Bb | A7', verse: 'Bb | Bb | Gm | Gm | Bb | Bb | A7 | A7',
         pre: { chords: 'Gm | Dm | Bb | A7', tune: bars('G4:1 Bb4:3', 'A4:1 F4:3', 'Bb4:1 A4:1 Bb4:1 D5:1', 'C#5:4'), again: { 2: 'A4:1 D5:3', 4: 'E5:1 C#5:1.5 -:1.5' } },
-        bridge: { chords: 'F | C | Gm | A7 | F | C | Gm | A7', tune: bars('C5:1.5 A4:.5 F4:1 A4:1', 'G4:1 C5:2 -:1', 'Bb4:1.5 G4:.5 D4:1 G4:1', 'E4:1 A4:2 -:1', 'C5:1.5 A4:.5 F5:1 C5:1', 'E5:1 G5:2 -:1', 'D5:1 Bb4:1 G4:1 D5:1', 'C#5:1 E5:1.5 -:1.5') },
+        bridge: { chords: 'F | C | Gm | A7 | F | C | Gm | A7', tune: bars('A4:1.5 C5:.5 A4:1 F4:1', 'G4:1 C5:2 -:1', 'Bb4:1.5 G4:.5 D4:1 G4:1', 'E4:1 A4:2 -:1', 'C5:1.5 A4:.5 F5:1 C5:1', 'E5:1 G5:2 -:1', 'D5:1 Bb4:1 G4:1 D5:1', 'C#5:1 E5:1.5 -:1.5') },
         hook: bars('-:1 D5:.75 A4:.75 F5!:1.5', '-:1 E5:.75 C5:.75 D5:1 -:.5', '-:.5 D5:.5 F5:.5 F5\':.5 G5!:1.5 F5:.5', 'D5:1 Bb4:2 -:1', '-:1 D5:.75 A4:.75 F5!:1.5', '-:1 E5:.75 C5:.75 G5:1 -:.5', '-:.5 D5:.5 F5:.5 F5\':.5 A5!:1.5 G5:.5', 'G5:.75 E5:.75 C#5:1 -:1.5'),
         answer: bars('-:4', 'G4\':.5 E4\':.5 -:3', 'F4\':.5 D4\':.5 -:3', '-:3 D4\':.5 G4\':.5', '-:4', 'E4\':.5 G4\':.5 -:3', 'F4\':.5 Bb4\':.5 -:3', '-:3 A4\':.5 E4\':.5'),
         tune: bars('D4:.5 F4:.5 F4\':.5 D4:.5 F4:1 Bb4:1', 'A4:.5 F4:1.5 -:2', 'D4:.5 G4:.5 G4\':.5 D4:.5 G4:1 Bb4:1', 'A4:.5 G4:1.5 -:2', 'F4:.5 Bb4:.5 Bb4\':.5 A4:.5 Bb4:1 D5:1', 'C5:.5 Bb4:1.5 -:2', 'A4:1.5 C#5:1.5 E5:1', 'D5:.5 C#5:2 -:1.5'), last: { 4: 'D5:1 G5:2 -:1', 7: '-:.5 F5:.5 A5:.5 Bb5!:.5 A5:1 E5:1', 8: 'F5:.75 E5:.75 D5:1.5 -:1' }, end: 'Bb A7 | Dm', again: { 2: 'C5:.5 D5:1.5 -:2', 4: 'C5:.5 Bb4:1.5 -:2', 5: 'D5:2.5 C5:.5 Bb4:1', 6: '-:1 D5:.5 C5:.5 Bb4:1 -:1', 7: 'C#5:1 E5:3', 8: 'D5:.5 C#5:.5 A4:1 -:2' } }],
   },
   dnb: {
     pre: { bass: ['-:4', '-:4', 'r!:4', 'r!:2 -:2'], chords: ['c\':1.5 c\':2.5', 'c\':1.5 c\':2.5', 'c:1.5 c\':1.5 c\':1', 'c:4'], keys: ['1\':.75 2\':.75 3\':.5 2\':.75 3\':.75 4\':.5'], pad: ['c\':4'] },
-    kit: { verse: { Kick: text([NONE], ['X---------x-----']), Snare: text([NONE], ['----X-------X---']), 'Ghost snare': text([NONE], ['-------o-o------', '-------o-o-----o']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), Ride: text([NONE]) }, build: { Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', Snare: '----x-------x---|x-x-x-x-xxxx----' } },
+    kit: { run: { Kick: 'X---------x-----', Snare: 'x-x-x-x-xxxxXXXX', Hat: 'x-x-x-x-x-x-x-x-' }, verse: { Kick: text([NONE], ['X---------x-----']), Snare: text([NONE], ['----X-------X---']), 'Ghost snare': text([NONE], ['-------o-o------', '-------o-o-----o']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), Ride: text([NONE]) }, build: { Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', Snare: '----x-------x---|x-x-x-x-xxxx----' } },
     parts: [
       { name: 'Growl bass', voice: 'bassReese', role: 'bass', hook: ['r!:1.5 r:1 5:1.5', 'r!:1 r:.5 5:1 n:1.5'], verse: eight(['r:4'], ['r:3 r:1', 'r:2.5 n:1.5']), low: 29, high: 41 },
       { name: 'Melody', voice: 'leadVoice', role: 'lead', tune: true },
@@ -189,7 +189,7 @@ export const LAST = {
   },
   amapiano: {
     pre: { bass: ['-:4', '-:4', '-:4', 'r!:.5 -:3.5'], chords: ['c:1.5 c\':2.5', 'c:1.5 c\':2.5', 'c:.75 c\':.75 c:1 c\':.75 c\':.75', 'c:4'], keys: ['-:4', '-:2 1\':.5 2\':.5 3\':1', '-:2 1\':.5 2\':.5 3\':1', '-:4'], pad: ['c\':4'] },
-    kit: { verse: { Kick: text(['x---x---x---x---']), Shaker: text([NONE], ['x-xxx-xxx-xxx-xx']), Rim: text(['---x------x-----'], ['---x--x---x--x--', '---x--x---x---x-']), Snare: text([NONE]), Conga: text(['--x-------x-----'], ['------x-------x-', '--x-------x-----']) }, build: { Shaker: 'x-xxx-xxx-xxx-xx|x-xxx-xx--------', Rim: '---x--x---x--x--|---x--x---x-xxxx', Snare: '----------------|------------x-xx' } },
+    kit: { run: { Kick: 'x---x---x---x---', Shaker: 'x-xxx-xxx-xxx-xx', Rim: '---x--x---x--x--', Snare: 'x--x--x-x-x-xxxx' }, verse: { Kick: text(['x---x---x---x---']), Shaker: text([NONE], ['x-xxx-xxx-xxx-xx']), Rim: text(['---x------x-----'], ['---x--x---x--x--', '---x--x---x---x-']), Snare: text([NONE]), Conga: text(['--x-------x-----'], ['------x-------x-', '--x-------x-----']) }, build: { Shaker: 'x-xxx-xxx-xxx-xx|x-xxx-xx--------', Rim: '---x--x---x--x--|---x--x---x-xxxx', Snare: '----------------|------------x-xx' } },
     parts: [
       { name: 'Log drum', voice: 'bassLog', role: 'bass', hook: ['-:.75 r!:.5 r:.25 -:.5 5:.5 -:.25 r:.75 n:.5', 'r!:.75 -:.5 r:.25 5:.5 -:.75 r:.75 n:.5'], verse: eight(['r:1.5 -:2.5'], ['-:.75 r:.5 r:.25 -:1.25 r:.75 -:.5', 'r:.75 -:.5 r:.25 5:.5 -:2']), low: 29, high: 41 },
       { name: 'Melody', voice: 'real-flute', role: 'lead', tune: true },
@@ -200,7 +200,7 @@ export const LAST = {
       { name: 'Kalimba', voice: 'real-kalimba', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:2.25 1\':.25 2\':.5 3\':.25 2\':.75', '-:4', '-:4', '-:4', '-:1.5 4\':.5 3\':.5 2\':.5 3\':1'], low: 73, high: 90, voices: 3 }],
     turns: [
       { chords: 'Bbm7 | Gbmaj7 | Ebm7 | Ab7 | Bbm7 | Gbmaj7 | Ebm7 | Fm7', verse: 'Ebm7 | Ebm7 | Bbm7 | Bbm7 | Ebm7 | Ebm7 | Fm7 | Fm7',
-        pre: { chords: 'Gbmaj7 | Ab | Bbm7 | F7', tune: bars('-:.5 Bb4:.5 Bb4\':.5 Db5:1.5 Bb4:1', '-:.5 C5:.5 C5\':.5 Eb5:1.5 C5:1', 'Db5:.5 C5:.5 Db5:1 Eb5:.5 Db5:.5 Bb4:1', 'C5:1.5 A4:.5 C5:1 -:1'), again: { 2: '-:.5 C5:.5 C5\':.5 Ab4:1.5 C5:1', 4: 'A4:1 C5:1 Eb5:1 -:1' } },
+        pre: { chords: 'Gbmaj7 | Ab | Bbm7 | F7', tune: bars('-:.5 Bb4:.5 Bb4\':.5 Db5:1.5 Bb4:1', '-:.5 C5:.5 C5\':.5 Eb5:1.5 C5:1', 'Db5:.5 C5:.5 Db5:1 Eb5:.5 Db5:.5 Bb4:1', 'C5:1.5 A4:.5 C5:1 -:1'), again: { 2: '-:.5 C5:.5 C5\':.5 Eb5:1 C5:1 -:.5', 4: 'A4:1 C5:1 Eb5:1 -:1' } },
         bridge: { chords: 'Db | Ab | Ebm7 | Ebm7 | Db | Ab | Gbmaj7 | F7', tune: bars('F4:.5 Ab4:.5 Db5:1.5 C5:.5 Ab4:1', '-:1 Eb4:.5 Ab4:.5 C5:1 -:1', 'Gb4:.5 Bb4:.5 Eb5:1.5 Db5:.5 Bb4:1', '-:4', 'F4:.5 Ab4:.5 Db5:1.5 Eb5:.5 F5:1', '-:1 Eb5:.5 C5:.5 Ab4:1 -:1', 'Bb4:1 Db5:1 F5:1 Db5:1', 'C5:1 A4:1.5 -:1.5') },
         hook: bars('F5:1 F5:.5 F5\':.5 Ab5!:1 F5:.5 Db5:.5', 'Eb5:1 Db5:1.5 -:1.5', '-:1 Db5:.5 Db5\':.5 Gb5:1 Eb5:.5 Db5:.5', 'C5:2 -:2', 'F5:1 F5:.5 F5\':.5 Ab5!:1 F5:.5 Db5:.5', 'Eb5:1 F5:1.5 -:1.5', '-:1 Eb5:.5 Gb5\':.5 Bb5!:1 Ab5:.5 Gb5:.5', 'F5:1 C5:1.5 -:1.5'),
         answer: bars('-:4', '-:3 Bb4\':.5 Gb4\':.5', 'Gb4\':.5 Bb4\':.5 -:3', '-:2 Eb4\':.5 Gb4\':.5 C5\':1', '-:4', '-:4', 'Bb4\':.5 Gb4\':.5 -:3', '-:3 Ab4\':.5 F4\':.5'),

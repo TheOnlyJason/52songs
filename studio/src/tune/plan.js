@@ -20,12 +20,18 @@ export function drift(notes, pcs) {
   for (let o = -0.45; o <= 0.451; o += 0.05) { const s = off(notes, pcs, o) + 0.12 * o * o; if (s < least - 1e-9) { least = s; best = o; } }
   return Math.abs(best) < 0.12 ? 0 : best;
 }
-/** Sung in another key than the song's? How many semitones above it, or 0. Only when it is plain: a few notes beside the key are the singer's business. Where several keys have all the notes, the one whose first note the tune rests and ends on */
+const MAJOR = [0, 2, 4, 5, 7, 9, 11], NAMES = [['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']];
+/**
+ * Sung in another key than the song's? {by: semitones above it, name}, or null. Only when it is plain: a few notes beside the key, the raised seventh in minor and blue notes are the singer's business.
+ * Several keys often have all the notes of a tune, and a major key always has those of a minor one: then it is the one whose first note the tune rests and ends on.
+ */
 export function foreign(notes, { pcs, tonic }) {
-  const pc = v => ((v % 12) + 12) % 12; if (notes.length < 6 || new Set(notes.map(n => pc(Math.round(n.n)))).size < 4) return 0; const all = notes.reduce((s, n) => s + n.b - n.a, 0);
-  const look = k => { const p = new Set([...pcs].map(v => pc(v + k))), o = drift(notes, p), step = n => pc(Math.round(n.n - o) - tonic - k), rests = notes.reduce((s, n) => s + (step(n) === 0 ? 1 : step(n) === 7 ? 0.4 : 0) * (n.b - n.a), 0) / all; return { k, cost: off(notes, p, o), home: rests + (step(notes.at(-1)) === 0 ? 0.3 : 0) }; };
-  const here = look(0), l = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map(look), least = Math.min(...l.map(q => q.cost)); return here.cost - least > 0.1 && least < here.cost * 0.6 ? l.filter(q => q.cost < least + 0.03).reduce((x, y) => y.home > x.home ? y : x).k : 0;
+  const pc = v => ((v % 12) + 12) % 12; if (notes.length < 6 || new Set(notes.map(n => pc(Math.round(n.n)))).size < 4) return null; const all = notes.reduce((s, n) => s + n.b - n.a, 0), base = [...pcs].find(t => MAJOR.every(m => pcs.has(pc(t + m)))); if (base === undefined) return null;
+  const look = by => { const p = new Set([...pcs].map(v => pc(v + by))), o = drift(notes, p), rests = t => notes.reduce((s, n) => { const d = pc(Math.round(n.n - o) - t); return s + (d === 0 ? 1 : d === 7 ? 0.4 : 0) * (n.b - n.a); }, 0) / all + (pc(Math.round(notes.at(-1).n - o) - t) === 0 ? 0.3 : 0), t = pc(base + by), [major, minor] = [rests(t), rests(t + 9)]; return { by, cost: off(notes, p, o), rest: Math.max(major, minor), home: major >= minor ? t : pc(t + 9), name: major >= minor ? `${NAMES[0][t]} major` : `${NAMES[1][pc(t + 9)]} minor` }; };
+  const raised = new Set([...pcs, ...(pcs.has(pc(tonic + 3)) ? [pc(tonic + 11)] : [])]), here = Math.min(look(0).cost, off(notes, raised, drift(notes, raised))), l = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map(look), least = Math.min(...l.map(q => q.cost)); if (!(here - least > 0.06 + 0.3 / notes.length && least < here * 0.7)) return null; const { by, name, home } = l.filter(q => q.cost < least + 0.03).reduce((x, y) => y.rest > x.rest ? y : x); return home === tonic ? null : { by, name };   // the same first note: blue notes, or major against minor. Moving anything would be wrong
 }
+/** many notes moved far, and not all together, as those of somebody who sings flat all the way do */
+export const bent = (was, now) => { const d = now.map((n, i) => pitch(n) - pitch(was[i])), mid = V.median(d); return d.length > 5 && d.filter(v => Math.abs(v - mid) > 0.4).length > d.length * 0.4; };
 export function nearest(n, pcs) { let best = Math.round(n), d = 99; for (let k = Math.round(n) - 3; k <= Math.round(n) + 3; k++) if (pcs.has(((k % 12) + 12) % 12) && Math.abs(k - n) < d) { d = Math.abs(k - n); best = k; } return best; }
 export const manner = x => { const hard = clamp(x * 2 - 1, 0, 1); return { pull: clamp(x * 2, 0, 1), flat: r4(hard), vib: r4(1 - hard), glide: r4(0.06 - 0.05 * hard) }; };
 const shape = n => Object.fromEntries(['vib', 'flat', 'glide'].filter(k => n[k] !== undefined).map(k => [k, n[k]]));

@@ -2,6 +2,7 @@ import { index, trackOf } from '../model.js';
 import { announce, CMD, hush, icon } from '../ui.js';
 import { coarse } from '../view.js';
 import { atOnce, meantBy, usual } from './atonce.js';
+import { mentions } from './mention.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const button = (text, run, cls = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = run; return b; };
@@ -9,10 +10,14 @@ const button = (text, run, cls = '') => { const b = el('button', cls, text); b.t
 /** the small field at the selection. chat(): the panel, or null where Claude cannot be asked */
 export class Spot {
   constructor(app, chat) { this.app = app; this.chat = chat; this.box = null; app.on(what => { if (!this.box) return; if (what.has('week')) this.close(); else if (what.has('project') || what.has('sel') || what.has('notes') || what.has('loop')) this.label(); }); }
+  /** the section whose name was clicked last, as long as nothing else was selected since */
+  clicked(i) { const s = this.app.project?.sections[i]; if (s) this.touched = { section: i, name: s.name, mark: this.mark() }; }
+  mark() { const s = this.app.state; return `${s.week}|${[...s.sel].join()}|${[...s.notes].join()}|${s.pattern}|${s.loop?.join()}`; }
   open(about = null) {
+    if (!about && this.touched?.mark === this.mark() && this.app.project?.sections[this.touched.section]?.name === this.touched.name) about = { section: this.touched.section };
     const { app } = this, s = about?.section === undefined ? null : app.project?.sections[about.section]; if (!app.project) return; this.close(); hush(); this.chat()?.deafen(); this.about = s ? { name: s.name, k: s.k || 0 } : about; this.last = null; this.back = document.activeElement; const box = this.box = el('form', 'spot'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Say what you want');
     this.what = el('div', 'spot-what'); const shut = button('', () => this.close(), 'ic'); shut.innerHTML = icon('close'); shut.setAttribute('aria-label', 'Close'); const top = el('div', 'spot-top'); top.append(this.what, shut);
-    this.field = el('input'); this.field.type = 'text'; this.field.maxLength = 1000; this.field.autocomplete = 'off'; this.field.placeholder = 'What should be different?'; this.field.setAttribute('aria-label', 'What should be different?'); const go = el('button', 'main', 'Do it'); go.type = 'submit'; const row = el('div', 'spot-row'); row.append(this.field, go);
+    this.field = el('input'); this.field.type = 'text'; this.field.maxLength = 1000; this.field.autocomplete = 'off'; this.field.placeholder = 'What should be different?'; this.field.setAttribute('aria-label', 'What should be different?'); const go = el('button', 'main', 'Do it'); go.type = 'submit'; const row = el('div', 'spot-row'); row.append(mentions(this.field, () => app.project), this.field, go);
     this.said = el('p', 'spot-said'); this.said.hidden = true; this.quick = el('div', 'spot-quick'); box.append(top, row, this.said, this.quick); box.onsubmit = e => { e.preventDefault(); this.run(this.field.value); };
     box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.close(); } }); document.body.append(box); this.outside = e => { if (!box.contains(e.target)) this.close(false); }; setTimeout(() => { if (this.box === box) addEventListener('pointerdown', this.outside, true); });
     this.label(); this.place(); this.field.focus({ preventScroll: true });
@@ -51,6 +56,7 @@ export function install(app, chat) {
   const spot = app.spotField = new Spot(app, chat), item = about => [{ label: 'Say what you want', key: 'Ctrl K', run: () => spot.open(about) }], name = `Say what you want (${CMD} K)`;
   // Not in app.keys: those are silent while somebody types, and after a question the cursor stays in the panel's field.
   addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k' || document.querySelector('dialog[open], #menu:not([hidden])')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) spot.open(); }, true);
-  app.adds.section.push(i => item({ section: i })); app.adds.block.push(() => app.state.sel.size ? item(null) : []); app.adds.notes.push(() => app.state.notes.size ? item(null) : []); app.adds.track.push(id => item({ track: id }));
+  for (const v of [app.views.song, app.views.notes]) v?.host?.addEventListener('pointerdown', () => { spot.touched = null; chat()?.unmean(); }, true);   // whoever clicks elsewhere has left the section
+  app.adds.section.push(i => { spot.clicked(i); return item({ section: i }); }); app.adds.block.push(() => app.state.sel.size ? item(null) : []); app.adds.notes.push(() => app.state.notes.size ? item(null) : []); app.adds.track.push(id => item({ track: id }));
   for (const [id, where] of [['#new-loop', 'before'], ['#note-act', 'prepend']]) { const b = button('', () => spot.open(), 'ic spot-open'); b.innerHTML = icon('chat'); b.title = name; b.setAttribute('aria-label', name); document.querySelector(id)?.[where](b); }
 }
