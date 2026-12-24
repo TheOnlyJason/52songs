@@ -1,0 +1,55 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "1-12"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "listen",
+    "input": {
+     "bars": "36-51",
+     "against": "11-26"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "The shout-back in the choruses comes forward",
+     "ops": [
+      {
+       "op": "level",
+       "tracks": [
+        "Gang shouts"
+       ],
+       "bars": "choruses",
+       "db": 4
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Guitars"
+       ],
+       "bars": "38-39,42-43,46-47,50-51,79-80,83-84,87-88,91-92,112-113,116-117,120-121,124-125",
+       "db": -2
+      }
+     ],
+     "answer": "I would put the group shout first: it answers \"day one again\" and is the part people can yell along to, but in Chorus 1 it measured as covered by the rest of the band. It is now turned up in all three choruses, and the guitars step back a little while it answers, so your lead voice and the tune stay as they were.\nNext: Even louder shouts | Get to the first chorus sooner | Add the harmony to Chorus 2"
+    }
+   }
+  ]
+ }
+]
