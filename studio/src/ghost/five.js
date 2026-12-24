@@ -65,6 +65,6 @@ export function install(app) {
   } };
   const hooked = i => { const H = hookOf(app.project, i); return H && app.project.sections[i] && H.from === app.project.sections[i].t; };
   api.item = id => { const t = app.index.tracks.get(id); return !app.readOnly && t?.kind === 'notes' && ['vocal', 'lead'].includes(t.role) && hookOf(app.project)?.track === id ? { label: 'Five tunes for the hook', run: () => api.open() } : null; };
-  app.adds.track.push(id => [api.item(id)]);
+  app.adds.track.push(id => [api.item(id)].filter(Boolean));
   app.adds.section.push(i => hooked(i) ? [{ label: 'Five tunes for this hook', off: app.readOnly, run: () => api.open(i) }] : []); app.adds.find.push(() => app.project && hookOf(app.project) ? [{ id: 'tunes', label: 'Five tunes for the hook', words: 'hooks melody ideas another tune chorus', run: () => api.open() }] : []);
 }
