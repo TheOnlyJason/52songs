@@ -57,6 +57,9 @@ so that no notes are written again. What Take Diff puts right after a change was
 While a recording runs, or a screen plays a song of its own (`held` in `index.js`: five tunes, 16 styles), nothing that Claude made or pressed reaches the song: the card says that it waits. "Undo" becomes a button when the person has
 done something since the question. A loop or a voice that the page works out anew after a change of tempo gives another song object without a step; `onlySounds` in `atonce.js` tells that from a change by somebody.
 
+Ready settings (`effect {named}`) are measured before a change is made (`hear` in `turn.js`), each one where the list has got to, so that an instrument may come in the same list; and once more on the song as the person has it by then
+(`hearAgain`). What was measured is remembered in `mixer/names.js` by the instrument and its sound. Firefox cannot measure: there a setting comes without its compressor.
+
 An operation refuses a field that its `help` line does not name (`fieldsFit` in `ops.js`), so `help` has to name every field in its first braces or as `field: ...`.
 
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
