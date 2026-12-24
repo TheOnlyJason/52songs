@@ -42,7 +42,7 @@ In the menus of blocks, instruments and sections, and for the whole mix. The cho
 - `sum` stands for everything that the blocks sound like. Another sum, by a note, a knob or the tempo, and the recording is made anew, without a step of its own. Undo finds the one before.
 - `way`: `plain`, `back` (the first note ends on the beat after the stretch), `half`, `down`, `grains`. On pads: its hits where there are 4 to 16, else sixteen even pieces moved to the nearest hit. Pads keep the sound they were cut from.
 - "Back to the notes" gives the song from before, byte for byte. Copies of the recording elsewhere stay, as ordinary recordings, and so does whatever else lies on its row.
-- `minded()` in `follow.js` runs after every edit: when a recording is gone, by its block, its row or its section, its notes wake up; a sleeping block that is cut in two takes both halves along (`rel`: where each lay when it was recorded, so that a piece of the recording goes on playing the same after bars were put in between).
+- `minded()` in `follow.js` runs after every edit: when a recording is gone, by its block, its row or its section, its notes wake up, unless pads made from it still play (`samples[name].beneath`); put back, they sleep again; a sleeping block that is cut in two takes both halves along (`rel`: where each lay when it was recorded, so that a piece of the recording goes on playing the same after bars were put in between).
 - When all notes beneath are deleted, it is an ordinary recording from then on.
 - The Brain goes on hearing the notes beneath, except at half speed.
 - Not in Firefox: it cannot compute instruments apart (`renderParts`).
