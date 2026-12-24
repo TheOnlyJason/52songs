@@ -21,6 +21,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `measure-worker.js` | measures the song's own instruments beside the page |
 | `says.js` | words people use that the library does not ("3am", "heavenly", "massive") and what they mean there |
 | `carry.js`, `hand.js` | a sound pulled out of the list: over the timeline (`dropOver`), and what is being pulled at the moment |
+| `names.js` | an instrument that gets another sound is no longer called after the old one, nor are its blocks. Names that say its place in the band (Bass, Melody) stay, and so does every name the studio does not give itself |
 | `kits.js` | whole drum kits: the drums of the styles, each made when it is first heard |
 | `panel.js` | the panel |
 
