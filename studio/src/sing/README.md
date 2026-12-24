@@ -12,7 +12,7 @@ The whole screen for singing one part of the song: in the menu of every section,
 
 - Recording is `../record/recorder.js`, asked the way "Hum it" asks: it hands over the sound (`hum.done`), and `Recorder.place` puts it into the song.
 - After Stop the band begins again and the page itself plays the voice beside the engine, straight from what the microphone gave (`echo.js`); as soon as the engine has the recording it takes over, in the same place. Measured in the sound (`test/tools/sing-stop.cjs`): the voice is heard 0.2 s after Stop (0.4 s with the processor slowed four times), the engine takes over after 1.2 to 2.4 s, 1 to 4 ms beside it and about 1.4 dB softer. A second part after a break has to be joined first and comes later.
-- The take begins at a level that is guessed or was right the last time; `app.tune.finish` then tunes it, moves it to the beat and sets its level while it plays. The instrument that sang the tune is silent in these bars.
+- The take begins at a level that is guessed or was right the last time; `app.tune.finish` then sets its level while it plays. Pitch and time change only for somebody who wants it: "As I sang it" and "In tune" are two equal buttons, the first take is as sung, and the last answer holds for the next take (`settings.voice`). Pressed while the last answer is still being made, only the wish changes. The instrument that sang the tune is silent in these bars.
 - If the sound stops without the person having pressed Stop (screen dark, a call), what was sung is kept, and "Go on from there" records from one bar before. Both parts are joined at the quietest place they have in common, and are one recording.
 - "Again" replaces the take; the one before is still in the panel Recording under "Not in this song".
 - The screen is kept on from the first press until it closes (`navigator.wakeLock`); where that is missing or refused, a line says that it may go dark.
@@ -23,19 +23,20 @@ The whole screen for singing one part of the song: in the menu of every section,
 
 ## Make it a record
 
-One press in the menu of a sung block, in the panel Voice and after "Sing it" (`app.record.made.run(clip)`). It takes every recording of a voice in the song and brings one change (`app.takes.propose`), so Before, Keep and Undo are those of Take Diff.
+One press in the menu of a sung block, in the panel Voice and after "Sing it" (`app.record.made.run(clip)`). It takes the recording that is selected, wherever the song plays it (without one every voice in the song), and brings one change (`app.takes.propose`), so Before, Keep and Undo are those of Take Diff.
 
 | file | what |
 |---|---|
 | `made.js` | pure: which recordings and hooks, second voices, harmonies on the chords, line ends, the rows and their settings |
 | `polish.js` | the press: everything is sung first, then shown; the switches (`state`, `turn`, `card`) |
 
-- **The voice**: `fix`, `inTime` and `hush` (`../tune`) in one go; `clean` in `of` says that the pauses are quiet. The recording stays.
+- **The voice**: pitch and time stay as the person chose them, as sung or in tune; the switches "In tune" and "In time" change them. `hush` (`../tune`) makes the pauses quiet; `clean` in `of` says that the pauses are quiet. The recording stays.
 - **Loud and close**: equalizer, compressor and a little of the common room on the channel. Then the level: 4 dB in front of the band in the first hook, measured; the other parts by their own measurement, 4 to 5 dB to either side at most.
 - **Doubles** (rows `voice-left`, `voice-right`) in the hooks: from other takes that sing the same (rounds of the same recording, or what "Again" replaced), else the voice sung again a little beside itself.
 - **Harmonies** (`voice-high`, `voice-low`) in the last hook that was sung, on the chords the Brain hears. **Echo** (`voice-echo`): the last word of a line, where a pause follows.
+- **Other recordings** keep their notes, their level and what was made for them. On a row that several share, only the tone is common, and the change says so: there the level goes to the block instead of the row.
 - All of these are recordings made from the first one (`of`), so they are sung again on another device. The rows are found by their id; pressing again replaces them.
 
-Measured on the artificial singer over week 1 (`test/tools/sing-record.cjs`), three parts of 11 s, 14 s for one press: beside the pitch 21 hundredths before and 0 after; beside the beat 55 and 5 ms; pauses 26 and 36 dB under the voice; loud and soft words 13 and 5 dB apart; in front of the band -2.5 and 2.8 dB in the last chorus; doubles 8 dB softer than the voice, on one loudspeaker nothing is lost; all long harmony notes on the chord. With two real voices: `../tune/README.md`, "With real voices". Not measured: how it sounds to anybody.
+Measured on the artificial singer over week 1 (`test/tools/sing-record.cjs`), three parts of 11 s, each also switched to "In tune" and "In time": beside the pitch 21 hundredths before and 4 after; beside the beat 55 and 10 ms; pauses 26 and 36 dB under the voice; loud and soft words 13 and 5 dB apart; in front of the band -2.5 and 2.8 dB in the last chorus; doubles 8 dB softer than the voice, on one loudspeaker nothing is lost; all long harmony notes on the chord. With two real voices: `../tune/README.md`, "With real voices". Not measured: how it sounds to anybody.
 
 Not there: choosing among several takes.

@@ -38,12 +38,21 @@ export function press({ loud, f, hop }) {
   if (l.length < 12) return 0.4; l.sort((a, b) => a - b); return r4(Math.min(Math.max((l[Math.floor(l.length * 0.9)] - l[Math.floor(l.length * 0.1)] - 5) / 18, 0.1), 0.55));
 }
 const behind = (p, id, send) => setSend(setStrip(p, id, { hp: 190, b: [3000, -2, 0.8], high: [9000, 2], comp: squeeze(0.7) }), id, send);
-export const bareOf = p => [...OURS].reduce((q, id) => M.index(q).tracks.has(id) ? M.removeTrack(q, id) : q, p);
+/** without what was made here before; under `blocks` only, when they are given */
+export const bareOf = (p, blocks) => [...OURS].reduce((q, id) => {
+  const lane = M.index(q).tracks.has(id) ? M.index(q).lanes.get(id) || [] : null; if (!lane) return q; const go = blocks ? lane.filter(c => blocks.some(b => c.t < b.t + b.len - 0.01 && c.t + c.len > b.t + 0.01)) : lane;
+  return go.length === lane.length ? M.removeTrack(q, id) : go.length ? M.removeClips(q, go.map(c => c.id)) : q;
+}, p);
+/** rows that were there before keep their volume, for what other recordings have on them: what is new there takes the difference itself */
+export const beforehand = (p, was) => [...OURS].reduce((q, id) => {
+  const old = M.index(was).tracks.get(id), now = M.index(q).tracks.get(id); if (!old || !now) return q; const by = (now.vol ?? 1) / (old.vol ?? 1), had = new Set(was.clips.map(c => c.id)); if (Math.abs(by - 1) < 1e-3) return q;
+  return M.setClips(M.setTrack(q, id, { vol: old.vol ?? 1 }), M.index(q).lanes.get(id).filter(c => !had.has(c.id)).map(c => c.id), c => ({ ...c, g: r4((c.g ?? 1) * by) }));
+}, p);
 
 const entry = (p, id) => M.index(p).tracks.get(id)?.voices.at(-1).layers[0].y.slice(1);
 /** a sound on a row of its own: at every span [a, b] of beats, as it lies under `like` (the block of the voice it was made from; `at`: how many beats later the same place is in it). sound: {src, dur, channels}, of: how it was made */
 export function put(p, id, name, sound, of, spans, like, at = 0) {
-  let pat = null, q = p; for (const [a, b] of spans) { const lo = Math.max(a, like.t), hi = Math.min(b, like.t + like.len), off = M.round((like.off || 0) + lo - like.t + at); if (hi - lo < 0.05 || off < 0) continue; const more = { off, len: M.round(hi - lo) };
+  let pat = null, q = p; for (const [a, b] of spans) { const lo = Math.max(a, like.t), hi = Math.min(b, like.t + like.len), off = M.round((like.off || 0) + lo - like.t + at); if (hi - lo < 0.05 || off < 0) continue; const more = { off, len: M.round(hi - lo), ...((like.g ?? 1) !== 1 ? { g: like.g } : {}) };
     if (pat) { [q] = M.addClip(q, pat, lo, more); continue; } let clip; const has = M.index(q).tracks.has(id), before = new Set(q.tracks.map(t => t.id)); [q, , clip] = M.addAudio(q, { src: sound.src, dur: sound.dur, channels: sound.channels || 1, name, t: lo, ...(has ? { track: id } : { trackName: name, role: 'backing' }), more });
     if (!has) { const made = q.tracks.find(t => !before.has(t.id)).id; q = { ...q, tracks: q.tracks.map(t => t.id === made ? { ...t, id } : t), patterns: q.patterns.map(k => k.track === made ? { ...k, track: id } : k) }; } pat = M.index(q).clips.get(clip).p; const key = entry(q, id); if (of && !q.samples[key].of) { q = { ...q, samples: { ...q.samples, [key]: { ...q.samples[key], of } } }; } } return q;
 }
