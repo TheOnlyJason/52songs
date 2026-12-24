@@ -2,7 +2,8 @@ import { index } from './model.js';
 import { printOf, untouched } from './rack/print.js';
 import { sounding } from './score.js';
 
-const EPS = 0.03, TUNES = ['vocal', 'lead', 'backing'], WHO = { chat: 'claude', record: 'me', play: 'me', sing: 'me', split: 'me' };
+// A hum is never on the grid: straightened, loosened or pushed a little it is still the same tune. Below half a sixteenth, or neighbours would pass for each other
+const EPS = 0.12, TUNES = ['vocal', 'lead', 'backing'], WHO = { chat: 'claude', record: 'me', play: 'me', sing: 'me', split: 'me' };
 /** who wrote what a tool brings */
 export const writerOf = tool => WHO[tool] || 'studio';
 export const signed = (q, who) => ({ ...q, by: who === 'me' ? who : `${who} ${printOf(q.notes)}` });
@@ -13,11 +14,15 @@ export function makerOf(q) {
   return /\blike\d+\b/.test(q.part || '') ? { who: 'studio', changed: !untouched(q) } : null;
 }
 
-/** how much of a tune is still the other one, 0 to 1: bar by bar, wherever that bar stood, also in another key */
+/** how much of a tune is still the other one, 0 to 1: bar by bar, wherever that bar stood, also in another key, with a second voice beside it, and also when the whole tune begins earlier or later */
 export function kept(q, of, bar) {
-  if (!q.notes.length || !of.notes.length) return 0; const bars = x => { const out = new Map(); for (const m of x.notes) { const b = Math.floor((m.t + EPS) / bar); if (!out.has(b)) out.set(b, []); out.get(b).push([m.t - b * bar, m.n]); } return [...out.values()]; }, theirs = bars(of);
+  const from = x => Math.min(...x.notes.map(m => m.t)), by = q.notes.length && of.notes.length ? from(q) - from(of) : 0, still = share(q, of, bar); return Math.abs(by) < 0.02 || still >= 0.5 ? still : Math.max(still, share({ notes: q.notes.map(m => ({ ...m, t: m.t - by })) }, of, bar));
+}
+function share(q, of, bar) {
+  if (!q.notes.length || !of.notes.length) return 0; const bars = x => { const out = new Map(); for (const m of x.notes) { const b = Math.floor((m.t + 0.03) / bar); if (!out.has(b)) out.set(b, []); out.get(b).push([m.t - b * bar, m.n]); } return [...out.values()]; }, theirs = bars(of);
   const same = (a, b) => { let most = 0; for (const by of new Set(a.flatMap(([t, n]) => b.filter(([u]) => Math.abs(u - t) < EPS).map(([, m]) => n - m)))) most = Math.max(most, a.filter(([t, n]) => b.some(([u, m]) => Math.abs(u - t) < EPS && m + by === n)).length); return most; };
-  return bars(q).reduce((sum, a) => { const most = Math.max(...theirs.map(b => same(a, b) / Math.max(a.length, b.length * 0.6))); return sum + (most >= 0.6 ? a.length : 0); }, 0) / q.notes.length;
+  return bars(q).reduce((sum, a) => { const most = Math.max(...theirs.map(b => (s => s >= 3 && s >= b.length * 0.9 ? 1 : s / Math.max(a.length, b.length * 0.6))(same(a, b))));
+    return sum + (most >= 0.6 ? a.length : 0); }, 0) / q.notes.length;
 }
 
 /** `after` with every new or changed tune signed. A tune that is still half the old one stays with whoever wrote that; everything else is by `who` */
