@@ -5,6 +5,7 @@ import { LOUD, counts, fromText, likeIn, lineText, rowNamed, short, sounding, sy
 import { bent as bentBy, refit } from './bend.js';
 import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
+import { heardAgain } from './sing/lines.js';
 import { verse } from './words/fit.js';
 import { renameRow, renameTrack, rowSettings, setRow } from './rack/steps.js';
 import { rowOut } from './mixer/apart.js';
@@ -331,7 +332,7 @@ register('duck', (p, o) => {
   return channel(p, o, () => ({ duck: plain({ by: by.id, row, db, ms }) }), () => `gets ${db} dB quieter for ${ms} ms at every ${row === undefined ? `note of ${by.name}` : by.rows[row].toLowerCase()}`);
 }, 'duck {tracks, by: "Drums: Kick", db: 1..30, ms: 20..1500}: instruments step back for a moment at every hit of another one. db 0 ends it.');
 register('compress', (p, o) => { const a = number(o, 'amount', 0, 100, 'per cent') / 100; return channel(p, o, t => ({ strip: plain({ ...t.strip, comp: a ? [Math.round(-6 - 18 * a), round(1.5 + 4.5 * a), 10, 120, Math.round(8 * a)] : undefined }) }), () => a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'); }, 'compress {tracks, amount: 0..100}: evens out loud and soft; 0 switches it off.');
-register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(p, t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
+register('remove_track', (p, o) => { const [t] = tracksNamed(p, o.track ?? o.tracks, true); if (p.tracks.length < 2) say('It is the only instrument'); return { p: M.removeTrack(heardAgain(p, M.index(p).lanes.get(t.id).map(c => c.id)), t.id), text: `${t.name} taken out of the song`, spans: all(p) }; }, 'remove_track {track}: takes an instrument with all its notes out of the song. To silence it, use mute.');
 
 /** ids of the blocks of `b` that are not in `a` as they are, or play other notes */
 export function changedClips(a, b) { const A = index(a), B = index(b); return b.clips.filter(c => { const o = A.clips.get(c.id); return o !== c || A.pats.get(c.p) !== B.pats.get(c.p); }).map(c => c.id); }

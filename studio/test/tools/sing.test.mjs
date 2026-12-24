@@ -36,3 +36,9 @@ test('made a record: second voices, harmonies and line ends', async () => {
 test('between the words only a trace is left, the words themselves stay as they are', async () => {
   const V = await import('../../src/tune/voice.js'), rate = 44100, x = Float32Array.from({ length: rate * 4 }, (_, i) => Math.sin(i / 9) * 0.3), [y] = V.hush([x], rate, [[1, 1.5], [2.5, 3]]), rms = (v, a, b) => { let s = 0; for (let i = a * rate; i < b * rate; i++) s += v[i] ** 2; return Math.sqrt(s / (b - a) / rate); }; assert.ok(y.slice(rate, rate * 1.5).every((v, i) => v === x[rate + i])); assert.ok(rms(y, 1.9, 2.2) < rms(x, 1.9, 2.2) * 0.15); assert.ok(rms(y, 0.2, 0.7) < 0.05); let jump = 0; for (let i = 1; i < y.length; i++) jump = Math.max(jump, Math.abs(y[i] - y[i - 1])); assert.ok(jump < 0.04);
 });
+test('a voice that is deleted lets the tune beneath it be heard again, and nothing else', () => {
+  const p = song('01'), s = p.sections.find(k => k.name === 'Chorus 1'), end = s.t + s.len, at = (q, id) => M.index(q).lanes.get(id).filter(c => c.t >= s.t && c.t < end), mute = q => ({ ...q, clips: q.clips.map(c => c.t >= s.t && c.t < end && ['vocal', 'drums'].includes(M.trackOf(q, c.id).id) ? { ...c, mute: true } : c) });
+  const take = (q, src, t = s.t) => M.addAudio(q, { src, dur: s.len * 60 / p.bpm, channels: 1, name: 'My voice', t }), [one, , a] = take(mute(p), 'own:a1'), gone = (q, ids) => M.removeClips(L.heardAgain(q, ids), ids), back = gone(one, [a]);
+  assert.ok(at(back, 'vocal').length && at(back, 'vocal').every(c => !c.mute)); assert.ok(at(back, 'drums').every(c => c.mute), 'what the person had muted stays so');
+  const [two, , b] = take(one, 'own:a2'); assert.ok(at(gone(two, [a]), 'vocal').every(c => c.mute), 'another take still sings there'); assert.ok(at(gone(two, [a, b]), 'vocal').every(c => !c.mute)); const drum = at(one, 'drums')[0].id; assert.equal(L.heardAgain(one, [drum]), one);
+});
