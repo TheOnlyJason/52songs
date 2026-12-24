@@ -1,0 +1,12 @@
+something sounds off in the chorus, can you find it and fix it?
+
+I found it in the second bar of each chorus: the tune held a note that rubbed against the piano chord right next to it (bars 18, 34 and 50). I moved that long note one small step down so it sits inside the chord, with the same rhythm and everything else left as it was.
+
+Fixed a clashing tune note in all three choruses
+Melody, bars 18, 34, 50: 3 notes changed
+
+Compare it, keep it or take it back in the green bar.
+
+Make that note jump higher instead
+Something still sounds off
+Add the oohs to more of Chorus 1

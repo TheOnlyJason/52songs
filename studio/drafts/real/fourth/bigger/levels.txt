@@ -1,0 +1,45 @@
+Levels in dB RMS, section by section, every instrument alone.
+
+BEFORE
+Intro (false start, take two) (1-10): whole -18.4 dB; energy % <120 39, 120-300 18, 300-800 22, 800-2.5k 15, 2.5-5k 3, >5k 3
+    Lead vocal -12.0 (against all others 300 Hz-5 kHz while it plays: 3.9); Gang shouts -20.8 (against all others 300 Hz-5 kHz while it plays: -1.7); Guitars -12.4; Synth chords -28.4; Bass -9.1; Drums -10.9; Effects -12.4
+Verse 1 (11-26): whole -20.6 dB; energy % <120 36, 120-300 11, 300-800 32, 800-2.5k 16, 2.5-5k 3, >5k 2
+    Lead vocal -10.4 (against all others 300 Hz-5 kHz while it plays: 9.0); Guitars -18.6; Synth chords -34.3; Bass -12.1; Drums -11.1; Effects -25.0
+Pre-Chorus 1 (27-34): whole -17.5 dB; energy % <120 25, 120-300 16, 300-800 29, 800-2.5k 24, 2.5-5k 4, >5k 2
+    Lead vocal -7.7 (against all others 300 Hz-5 kHz while it plays: 4.4); Guitars -10.2; Synth chords -28.8; Bass -8.9; Drums -9.9; Effects -31.2
+Chorus 1 (35-51): whole -16.6 dB; energy % <120 42, 120-300 15, 300-800 24, 800-2.5k 15, 2.5-5k 3, >5k 2
+    Lead vocal -9.9 (against all others 300 Hz-5 kHz while it plays: 4.4); Gang shouts -16.6 (against all others 300 Hz-5 kHz while it plays: -3.1); Guitars -9.9; Synth chords -26.8; Bass -6.3; Drums -8.7
+Verse 2 (52-67): whole -20.1 dB; energy % <120 42, 120-300 10, 300-800 29, 800-2.5k 15, 2.5-5k 2, >5k 2
+    Lead vocal -10.5 (against all others 300 Hz-5 kHz while it plays: 8.0); Guitars -18.4; Synth chords -30.5; Bass -12.1; Drums -9.4; Effects -24.0
+Pre-Chorus 2 (68-75): whole -17.4 dB; energy % <120 25, 120-300 15, 300-800 31, 800-2.5k 24, 2.5-5k 4, >5k 2
+    Lead vocal -7.7 (against all others 300 Hz-5 kHz while it plays: 4.1); Gang shouts -23.6 (against all others 300 Hz-5 kHz while it plays: -11.4); Guitars -10.2; Synth chords -28.8; Bass -8.9; Drums -9.9; Effects -31.2
+Chorus 2 (76-92): whole -16.6 dB; energy % <120 42, 120-300 15, 300-800 24, 800-2.5k 15, 2.5-5k 3, >5k 2
+    Lead vocal -9.9 (against all others 300 Hz-5 kHz while it plays: 4.4); Gang shouts -16.6 (against all others 300 Hz-5 kHz while it plays: -3.1); Guitars -9.9; Synth chords -26.8; Bass -6.3; Drums -8.7
+Bridge (93-108): whole -19.1 dB; energy % <120 33, 120-300 12, 300-800 32, 800-2.5k 18, 2.5-5k 3, >5k 2
+    Lead vocal -9.7 (against all others 300 Hz-5 kHz while it plays: 5.3); Gang shouts -21.7 (against all others 300 Hz-5 kHz while it plays: -6.5); Guitars -14.3; Synth chords -26.5; Bass -9.7; Drums -11.7; Effects -22.9
+Chorus 3 (109-125): whole -15.5 dB; energy % <120 37, 120-300 14, 300-800 27, 800-2.5k 17, 2.5-5k 3, >5k 2
+    Lead vocal -8.4 (against all others 300 Hz-5 kHz while it plays: 4.3); Harmony -25.9 (against all others 300 Hz-5 kHz while it plays: -17.0); Gang shouts -15.5 (against all others 300 Hz-5 kHz while it plays: -8.5); Synth answer -24.0 (against all others 300 Hz-5 kHz while it plays: -13.1); Guitars -8.7; Synth chords -26.8; Bass -5.4; Drums -8.8
+Outro (126-131): whole -17.2 dB; energy % <120 24, 120-300 6, 300-800 40, 800-2.5k 23, 2.5-5k 5, >5k 1
+    Lead vocal -7.4 (against all others 300 Hz-5 kHz while it plays: 4.9); Gang shouts -19.1 (against all others 300 Hz-5 kHz while it plays: -8.8); Guitars -12.9; Synth chords -30.9; Bass -9.5; Drums -12.5; Effects -23.1
+
+AFTER
+Intro (false start, take two) (1-8): whole -17.6 dB; energy % <120 37, 120-300 19, 300-800 22, 800-2.5k 16, 2.5-5k 3, >5k 3
+    Lead vocal -11.1 (against all others 300 Hz-5 kHz while it plays: 2.8); Gang shouts -19.8 (against all others 300 Hz-5 kHz while it plays: -1.7); Guitars -11.5; Synth chords -27.5; Bass -8.2; Drums -9.8; Effects -11.5
+Verse 1 (9-24): whole -20.6 dB; energy % <120 36, 120-300 11, 300-800 32, 800-2.5k 16, 2.5-5k 3, >5k 2
+    Lead vocal -10.4 (against all others 300 Hz-5 kHz while it plays: 9.0); Guitars -18.6; Synth chords -34.3; Bass -12.1; Drums -11.1; Effects -25.0
+Pre-Chorus 1 (25-32): whole -17.5 dB; energy % <120 25, 120-300 16, 300-800 29, 800-2.5k 24, 2.5-5k 4, >5k 2
+    Lead vocal -7.7 (against all others 300 Hz-5 kHz while it plays: 4.4); Guitars -10.2; Synth chords -28.8; Bass -8.9; Drums -9.9; Effects -31.2
+Chorus 1 (33-49): whole -16.6 dB; energy % <120 42, 120-300 15, 300-800 24, 800-2.5k 15, 2.5-5k 3, >5k 2
+    Lead vocal -9.9 (against all others 300 Hz-5 kHz while it plays: 4.4); Gang shouts -16.6 (against all others 300 Hz-5 kHz while it plays: -3.1); Guitars -9.9; Synth chords -26.8; Bass -6.3; Drums -8.7
+Verse 2 (50-65): whole -20.1 dB; energy % <120 42, 120-300 10, 300-800 29, 800-2.5k 15, 2.5-5k 2, >5k 2
+    Lead vocal -10.5 (against all others 300 Hz-5 kHz while it plays: 8.0); Guitars -18.4; Synth chords -30.5; Bass -12.1; Drums -9.4; Effects -24.0
+Pre-Chorus 2 (66-73): whole -17.4 dB; energy % <120 25, 120-300 15, 300-800 31, 800-2.5k 24, 2.5-5k 4, >5k 2
+    Lead vocal -7.7 (against all others 300 Hz-5 kHz while it plays: 4.1); Gang shouts -23.6 (against all others 300 Hz-5 kHz while it plays: -11.4); Guitars -10.2; Synth chords -28.8; Bass -8.9; Drums -9.9; Effects -31.2
+Chorus 2 (74-90): whole -16.6 dB; energy % <120 42, 120-300 15, 300-800 24, 800-2.5k 15, 2.5-5k 3, >5k 2
+    Lead vocal -9.9 (against all others 300 Hz-5 kHz while it plays: 4.4); Gang shouts -16.6 (against all others 300 Hz-5 kHz while it plays: -3.1); Guitars -9.9; Synth chords -26.8; Bass -6.3; Drums -8.7
+Bridge (91-106): whole -19.1 dB; energy % <120 33, 120-300 12, 300-800 32, 800-2.5k 18, 2.5-5k 3, >5k 2
+    Lead vocal -9.7 (against all others 300 Hz-5 kHz while it plays: 5.3); Gang shouts -21.7 (against all others 300 Hz-5 kHz while it plays: -6.5); Guitars -14.3; Synth chords -26.5; Bass -9.7; Drums -11.7; Effects -22.9
+Chorus 3 (107-123): whole -15.5 dB; energy % <120 37, 120-300 14, 300-800 27, 800-2.5k 17, 2.5-5k 3, >5k 2
+    Lead vocal -8.4 (against all others 300 Hz-5 kHz while it plays: 4.3); Harmony -25.9 (against all others 300 Hz-5 kHz while it plays: -17.0); Gang shouts -15.5 (against all others 300 Hz-5 kHz while it plays: -8.5); Synth answer -24.0 (against all others 300 Hz-5 kHz while it plays: -13.1); Guitars -8.7; Synth chords -26.8; Bass -5.4; Drums -8.8
+Outro (124-129): whole -17.2 dB; energy % <120 24, 120-300 6, 300-800 40, 800-2.5k 23, 2.5-5k 5, >5k 1
+    Lead vocal -7.4 (against all others 300 Hz-5 kHz while it plays: 4.9); Gang shouts -19.1 (against all others 300 Hz-5 kHz while it plays: -8.8); Guitars -12.9; Synth chords -30.9; Bass -9.5; Drums -12.5; Effects -23.1

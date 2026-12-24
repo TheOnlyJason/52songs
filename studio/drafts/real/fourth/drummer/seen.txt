@@ -1,0 +1,13 @@
+make the drums feel like a real drummer, not a machine
+
+I rewrote the drums so they play in four-bar phrases: the hi-hat now leans on some hits and brushes others, the quiet snare taps move from bar to bar, and there are small fills into Build and Breakdown at bars 16 and 36, with the other fills now growing louder. The timing is also very slightly loose, and where the open hat rings the closed hat now stays out of its way, as one pair of hands would.
+
+Drums played more like a person
+Drums, bars 1–28, 31–60: 400 hits changed, 39 new, 33 gone (fewer: Kick 2, Hat 11, Open hat 2)
+Drums, the whole song: up to 8 ms loose
+
+Compare it, keep it or take it back in the green bar.
+
+Even looser
+Lay the snare back a bit
+Fewer drum hits in the verses
