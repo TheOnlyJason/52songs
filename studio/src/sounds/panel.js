@@ -5,6 +5,7 @@ import { facts, find, read, seat } from './find.js';
 import { counterpart, inKey, settings } from './bag.js';
 import { kindAt, listen } from './now.js';
 import { Folders } from './folder/folder.js';
+import { fitted } from './folder/loops.js';
 import { dropped } from './folder/source.js';
 import { firstSound, placed, trial, wholePart } from './try.js';
 import { aboutOwn, addFiles, changeOwn, dropOwn, usedIn, usedOwn } from './own.js';
@@ -38,7 +39,9 @@ export function panel(app) {
   }
   function hear(sound, { held = true } = {}) {
     if (!held && !(app.player.playing && free())) return; if (recording()) return app.say('Stop the recording first, then the sounds can be heard'); if (app.takes?.compare.on) app.takes.compare.stop();
-    if (sound.file && !folders.ready(sound)) return fetchFile(sound, held); waiting = null;
+    if (sound.file && !folders.ready(sound)) return fetchFile(sound, held); const first = sound; if (sound.own && sound.kind === 'loop' && app.loops && !goal(sound)) {
+      const f = fitted(app, sound, aboutOwn(sound.id)); if (f.now) sound = f.now; else { if (waiting === sound.id) return; waiting = sound.id; if (held) { last = sound.id; app.say('Fitting it to the song', null, 4000); } wake(); mark(); f.soon.then(() => { if (waiting !== first.id) return; waiting = null; hear(first, { held }); mark(); }); return; }
+    } waiting = null;
     clearTimeout(timer); if (on?.id === sound.id && on.alone === alone) { on.held ||= held; return; }
     const v = app.player, was = on, o = goal(sound), started = was ? was.started : !v.playing; let r; try { r = trial(app.project, sound, o, was?.near ?? app.spot ?? v.position, alone); } catch (e) { app.say(e.message); return; }
     on = { ...r, id: sound.id, alone, held: held || Boolean(was?.held), started, rest: was ? was.rest : v.position, near: was?.near ?? app.spot ?? v.position, place: o }; if (on.held) last = sound.id; ours = true; v.update(r.project);
@@ -68,7 +71,7 @@ export function panel(app) {
     const t = app.index.tracks.get(id); if (made && notes) { const part = wholePart(app.project, sound, heard, app.state.looping && app.state.loop), x = o && t.kind === 'drums' ? t.voices.length - 1 : 0; app.say(o ? `${t.name} has a new row, ${t.rows.at(-1)}` : `${t.name} is in the song, still without notes`, { label: `Add the notes you heard, for ${part.name}`, now: true, run: () => { app.edit(`notes for ${t.name}`, p => { const [a, pat] = M.addPattern(p, id, part.to - part.from, sound.name); return M.addClip(M.setNotes(a, pat, part.notes.map((n, i) => ({ ...n, i, ...(x ? { x } : {}) }))), pat, part.from, sound.piece?.bus ? { bus: sound.piece.bus } : {})[0]; }); } }); }
     else app.say(o ? o.row === 'new' ? `${t.name} has a new row, ${t.rows.at(-1)}` : `${name} now plays ${sound.name}` : `${t.name} is in the song, still without notes`, { label: 'Undo', now: true, run: () => app.undo() }); clearTimeout(soon); if (made) search(); else taken = sound.id; mark();
   }
-  app.model.on(change => { if (change.kind === 'load') { on = last = null; place = 'auto'; like = null; kind = null; measured = null; } else if (on && !ours) { const was = on; if (was.started && !was.notes) { on = { ...was, id: null, project: null }; } else end(); } later(); });
+  app.model.on(change => { if (change.kind === 'load') { on = last = null; place = 'auto'; like = null; kind = null; measured = null; } else if (on && !ours) { const was = on; if (was.started && !was.notes) { on = { ...was, id: null, project: null }; app.player.setLoop(app.state.looping ? app.state.loop : null); } else end(); } later(); });
   app.player.on(what => { if ((what === 'stop' || what === 'seek') && on && !ours && !app.player.playing) { const v = app.player; setTimeout(() => { if (on && !v.playing) { on.started = false; end(); } }, 30); } });
   app.on(what => { if (what.has('side')) end(); if (['pattern', 'notes', 'side'].some(k => what.has(k)) && place === 'auto') later(); });
   function step(by) { const all = [...ui.list.querySelectorAll('.hear')], b = all[all.findIndex(b => b.parentNode.dataset.id === (waiting || on?.id || last)) + by]; if (!b) return; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); hear(get(b.parentNode.dataset.id)); }

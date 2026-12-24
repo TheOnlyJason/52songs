@@ -1,6 +1,12 @@
+import { lineAt } from '../mixer/lines.js';
 import { LEVEL } from '../session.js';
 
-const FADE = 0.03;
+const FADE = 0.03, db = v => 10 ** (v / 20), at = (o, beat) => (o?.vol ?? 1) * (o?.lines?.vol?.length ? lineAt(o.lines.vol, beat) : 1);
+/** How much louder the song's own settings make a voice on this row at this beat: its fader and group, the fader and curve of the whole mix, what a limiter there pushes, and the level the song was composed with */
+export function louder(p, row, beat) {
+  const t = p.tracks.find(k => k.id === row), group = t?.group && p.groups?.find(g => g.id === t.group), push = (p.mix?.rack || []).filter(u => !u.off).reduce((v, u) => v * (u.fx === 'studio_end' ? db(u.a.push ?? 4) : u.fx === 'studio_limit' ? 1 + (db(u.a.push ?? 4) - 1) * (u.a.mix ?? 1) : 1), 1);
+  return at(t, beat) * at(group, beat) * at(p.mix, beat) * push * p.master.reduce((v, u) => v * (u.fx === 'level' ? u.a.amp ?? 1 : 1), 1);
+}
 /**
  * The voice right after Stop, played by the page itself beside the engine, until the engine has the recording. It keeps what the microphone gave, with its place in the engine's time.
  * The two clocks are compared by how soon the pieces arrive: the least delay counts, a page that is busy only makes others later.
@@ -16,7 +22,7 @@ export class Echo {
   }
   /** plays x so that its first sample is heard at engine time `at`; `gain`: the level its block will have */
   play(pl, { x, k, first }, at, gain) {
-    this.stop(); if (!x.length || !k) return false; const { ctx } = pl, b = ctx.createBuffer(1, x.length, this.rate), s = ctx.createBufferSource(), g = ctx.createGain(); b.copyToChannel(x, 0); s.buffer = b; s.connect(g).connect(ctx.destination); this.pl = pl; for (let i = 0; i < 20; i++) this.look(pl); const when = this.when(at + first); g.gain.value = 0; g.gain.setValueAtTime(0, Math.max(when, ctx.currentTime)); g.gain.linearRampToValueAtTime(k * gain * LEVEL * pl.output * (pl.project.mix?.vol ?? 1) * pl.project.master.reduce((v, u) => v * (u.fx === 'level' ? u.a.amp ?? 1 : 1), 1), Math.max(when, ctx.currentTime) + 0.004); s.start(Math.max(when, 0), Math.max(ctx.currentTime - when, 0)); this.on = { s, g }; s.onended = () => { if (this.on?.s === s) this.on = null; }; return true;
+    this.stop(); if (!x.length || !k) return false; const { ctx } = pl, b = ctx.createBuffer(1, x.length, this.rate), s = ctx.createBufferSource(), g = ctx.createGain(); b.copyToChannel(x, 0); s.buffer = b; s.connect(g).connect(ctx.destination); this.pl = pl; for (let i = 0; i < 20; i++) this.look(pl); const when = this.when(at + first); g.gain.value = 0; g.gain.setValueAtTime(0, Math.max(when, ctx.currentTime)); g.gain.linearRampToValueAtTime(k * gain * LEVEL * pl.output, Math.max(when, ctx.currentTime) + 0.004); s.start(Math.max(when, 0), Math.max(ctx.currentTime - when, 0)); this.on = { s, g }; s.onended = () => { if (this.on?.s === s) this.on = null; }; return true;
   }
   when(t) { return t + this.ahead; }
   /** the engine takes over at its time t: one gets softer as the other one comes */
