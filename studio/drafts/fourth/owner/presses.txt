@@ -1,0 +1,302 @@
+14.1	picture 001.png
+48.3	picture 002.png
+53.1	press "My 52 songs One idea a week. Next: week 2, “Kept the Receipt" at 834,199
+54.8	picture 003.png
+59.2	press "More for week 3" at 965,367
+60.7	picture 004.png
+65.4	key Escape
+65.7	press "Close" at 1275,47
+66.7	picture 005.png
+69.5	press "Hum it A tune in your head? It becomes a song" at 250,200
+71.2	picture 006.png
+88.5	picture 007.png
+88.6	press "Done" at 720,485
+92.0	picture 008.png
+97.2	picture 009.png
+104.0	press "Hear it in 16 styles" at 720,376
+107.6	picture 010.png
+114.0	press "Next style" at 1016,836
+116.7	picture 011.png
+116.7	press "Next style" at 1016,836
+119.4	picture 012.png
+119.5	press "Next style" at 1016,836
+122.1	picture 013.png
+122.2	press "Next style" at 1016,836
+124.8	picture 014.png
+125.0	press "Next style" at 1016,836
+127.6	picture 015.png
+132.2	press "Style before" at 424,836
+133.2	press "Style before" at 424,836
+134.2	press "Style before" at 424,836
+135.2	press "Style before" at 424,836
+136.4	picture 016.png
+136.5	press "Keep this one" at 720,836
+140.3	picture 017.png
+146.0	press "Build" at 1273,846
+150.3	picture 018.png
+158.5	press "Idea 2" at 707,798
+161.8	picture 019.png
+161.9	press "Idea 3" at 769,798
+165.3	picture 020.png
+170.6	press "Idea 2" at 704,798
+173.3	press "Keep idea 2" at 1165,798
+175.5	press "Words" at 173,469
+177.7	picture 021.png
+184.1	press "DUM" at 180,506
+186.9	picture 022.png
+186.9	key Enter
+188.1	picture 023.png
+194.7	picture 024.png
+194.7	key Enter
+195.6	key Escape
+196.9	picture 025.png
+197.0	press "Write with Claude" at 1226,435
+198.6	picture 026.png
+204.3	press "The words of the whole song" at 1264,479
+206.9	picture 027.png
+211.2	press "I moved out and kept the wrong keys" at 400,560
+213.7	press "Write the words of the whole song" at 155,635
+219.9	picture 028.png
+223.2	press "Tune, Thu, Dec 24 09:51 PM" at 250,24
+224.6	picture 029.png
+227.2	press "Rename this song" at 232,213
+228.4	picture 030.png
+232.0	press "Rename" at 967,490
+238.7	Claude answers: {"text":"TITLE: Drive Past\nSTORY: Years after the break-up the singer still goe
+257.2	picture 031.png
+282.4	picture 032.png
+307.6	picture 033.png
+332.7	picture 034.png
+357.9	picture 035.png
+383.1	picture 036.png
+404.3	picture 037.png
+405.1	picture 038.png
+405.9	picture 039.png
+406.7	picture 040.png
+407.5	picture 041.png
+408.2	picture 042.png
+417.8	press "ten" at 181,640
+418.6	key Meta
+420.3	picture 043.png
+420.3	key Enter
+421.2	key Escape
+421.8	press "Claude" at 1407,143
+423.6	picture 044.png
+431.5	press "Stop" at 29,73
+431.8	press "What do you want to say to Claude about the song?" at 1170,735
+433.2	picture 045.png
+433.3	press "Send" at 1329,790
+444.7	Claude answers: {"tool":"change","input":{"title":"Calm piano in Hook 2","ops":[{"op":"write","t
+453.9	Claude answers: {"tool":"change","input":{"title":"Calm piano in Hook 2","ops":[{"op":"write","t
+523.5	picture 046.png
+528.4	press "Keep it" at 780,799
+529.7	press "What do you want to say to Claude about the song?" at 1170,735
+530.7	press "Send" at 1329,790
+551.4	Claude answers: {"tool":"look","input":{"bars":"4-56","tracks":["Drums"]}}
+563.2	Claude answers: {"tool":"change","input":{"title":"Late at night, alone on the road","ops":[{"op
+626.0	picture 047.png
+633.2	press "Not now" at 921,709
+634.3	press "What do you want to say to Claude about the song?" at 1170,735
+635.4	press "Send" at 1329,790
+642.0	Claude answers: {"tool":"change","input":{"title":"A soft snare back in Hooks 1 and 2","ops":[{"
+725.7	picture 048.png
+732.9	press "Keep it" at 780,799
+734.2	press "What do you want to say to Claude about the song?" at 1170,735
+736.9	press "Send" at 1329,790
+778.5	Claude answers: {"tool":"change","input":{"title":"Nearly stopping, then driving away","ops":[{"
+837.1	picture 049.png
+843.5	press "Keep the old tune in the second half" at 1107,647
+852.9	Claude answers: {"tool":"change","input":{"title":"Your tune back in the last hook, new words ke
+923.8	picture 050.png
+930.2	press "Keep it" at 780,799
+931.4	press "What do you want to say to Claude about the song?" at 1170,735
+932.7	press "Send" at 1329,790
+936.3	Claude answers: {"tool":"find_sounds","input":{"text":"old strings record dusty vintage"}}
+941.7	Claude answers: {"tool":"find_sounds","input":{"text":"vinyl crackle"}}
+948.7	Claude answers: {"tool":"change","input":{"title":"Dusty old strings instead of the soft voices"
+961.5	Claude answers: {"tool":"change","input":{"title":"Dusty old strings instead of the soft voices"
+1027.9	picture 051.png
+1033.6	press "Yes" at 849,709
+1035.3	picture 052.png
+1035.4	press "Keep it" at 780,799
+1036.5	press "Record" at 1407,474
+1038.7	picture 053.png
+1042.5	press "Switch the microphone on" at 1174,256
+1044.7	picture 054.png
+1048.8	press "Record" at 1045,319
+1063.7	picture 055.png
+1069.3	press "Throw away" at 1260,319
+1071.0	picture 056.png
+1071.0	press "Close" at 1351,128
+1072.4	picture 057.png
+1072.5	press "Yours?" at 243,699
+1075.1	picture 058.png
+1080.3	press "Sing" at 720,818
+1098.7	picture 059.png
+1102.9	picture 060.png
+1121.5	picture 061.png
+1121.5	press "Make it a record" at 720,745
+1127.7	picture 062.png
+1147.8	picture 063.png
+1155.5	press "Keep it" at 780,799
+1156.6	press "Claude" at 1407,143
+1158.2	press "What do you want to say to Claude about the song?" at 1170,735
+1159.7	picture 064.png
+1159.7	press "Send" at 1329,790
+1173.5	Claude answers: {"tool":"change","input":{"title":"Your voice in Hooks 2 and 3, tune silent ther
+1190.9	Claude answers: {"text":"Your voice from Hook 1, with its harmonies and echo, now also sings all
+1250.0	picture 065.png
+1257.7	press "Not now" at 921,706
+1258.5	press "Keep it" at 780,799
+1259.6	press "Close" at 571,634
+1261.3	picture 066.png
+1261.3	press "Let me sing the second half of Hook 3" at 1113,579
+1266.8	Claude answers: {"tool":"press","input":{"name":"record","bars":"46-53","answer":"The button bel
+1321.6	picture 067.png
+1326.0	press "Record: 46-53" at 1047,518
+1327.5	picture 068.png
+1332.7	press "Throw away" at 1255,319
+1334.2	press "Past your window, light still on" at 768,483
+1335.3	picture 069.png
+1339.6	press "Stop" at 29,73
+1339.6	press "Close" at 1351,128
+1341.1	picture 070.png
+1344.3	press "More for Verse 1" at 768,757
+1345.4	picture 071.png
+1351.0	key Escape
+1351.0	press "Find anything F" at 800,24
+1353.2	picture 072.png
+1353.2	key Meta
+1354.4	picture 073.png
+1361.8	key Control
+1363.1	key Enter
+1365.7	picture 074.png
+1365.8	press "Sing" at 720,818
+1402.0	picture 075.png
+1406.1	press "Stop" at 720,818
+1407.8	picture 076.png
+1407.8	press "Make it a record" at 720,745
+1417.0	picture 077.png
+1433.0	picture 078.png
+1433.1	press "Keep it" at 780,799
+1434.0	press "Find anything F" at 800,24
+1435.8	picture 079.png
+1440.6	press "Sing Verse 2 Command" at 701,413
+1443.3	press "Sing" at 720,818
+1479.8	press "Stop" at 720,818
+1481.5	picture 080.png
+1481.6	press "Keep" at 720,687
+1485.7	picture 081.png
+1492.2	press "Find anything F" at 800,24
+1494.1	key Enter
+1496.7	press "Sing" at 720,818
+1560.5	press "Stop" at 720,818
+1563.2	picture 082.png
+1570.3	picture 083.png
+1570.4	press "Make it a record" at 720,745
+1598.6	picture 084.png
+1616.2	picture 085.png
+1616.3	press "Keep it" at 780,799
+1617.2	press "Doctor" at 1407,702
+1629.4	picture 086.png
+1633.1	press "Check the mix" at 1050,256
+1663.3	picture 087.png
+1669.3	press "Try this fix" at 1051,716
+1674.7	picture 088.png
+1675.7	picture 089.png
+1676.8	picture 090.png
+1683.1	press "Keep it" at 780,799
+1685.3	press "Finish the sound" at 1174,234
+1710.5	picture 091.png
+1714.7	press "Finish the sound" at 1070,339
+1717.4	picture 092.png
+1739.8	picture 093.png
+1745.8	press "Keep it" at 780,799
+1748.0	press "Clip" at 1407,806
+1752.2	picture 094.png
+1757.7	press "Lights" at 1097,747
+1761.1	picture 095.png
+1762.3	picture 096.png
+1769.2	press "17" at 1292,678
+1769.7	key Enter
+1773.0	picture 097.png
+1779.3	key Escape
+1779.7	press "Begins at bar: one bar more" at 1342,678
+1779.8	press "Begins at bar: one bar more" at 1342,678
+1780.0	press "Begins at bar: one bar more" at 1342,678
+1780.1	press "Begins at bar: one bar more" at 1342,678
+1780.2	press "Begins at bar: one bar more" at 1342,678
+1780.4	press "Begins at bar: one bar more" at 1342,678
+1780.5	press "Begins at bar: one bar more" at 1342,678
+1780.7	press "Begins at bar: one bar more" at 1342,678
+1780.8	press "Begins at bar: one bar more" at 1342,678
+1781.0	press "Begins at bar: one bar more" at 1342,678
+1781.1	press "Begins at bar: one bar more" at 1342,678
+1781.2	press "Begins at bar: one bar more" at 1342,678
+1781.4	press "Begins at bar: one bar more" at 1342,678
+1781.5	press "Begins at bar: one bar more" at 1342,678
+1781.6	press "Begins at bar: one bar more" at 1342,678
+1781.8	press "Begins at bar: one bar more" at 1342,678
+1781.9	press "Begins at bar: one bar more" at 1342,678
+1782.0	press "Begins at bar: one bar more" at 1342,678
+1782.2	press "Begins at bar: one bar more" at 1342,678
+1782.3	press "Begins at bar: one bar more" at 1342,678
+1782.5	press "Begins at bar: one bar more" at 1342,678
+1782.7	press "Begins at bar: one bar more" at 1342,678
+1782.8	press "Begins at bar: one bar more" at 1342,678
+1783.0	press "Begins at bar: one bar more" at 1342,678
+1783.1	press "Begins at bar: one bar more" at 1342,678
+1783.3	press "Begins at bar: one bar more" at 1342,678
+1783.4	press "Begins at bar: one bar more" at 1342,678
+1783.6	press "Begins at bar: one bar more" at 1342,678
+1783.7	press "Begins at bar: one bar more" at 1342,678
+1785.6	picture 098.png
+1786.7	picture 099.png
+1790.0	picture 100.png
+1797.0	picture 101.png
+1802.1	press "Nothing on top" at 1174,715
+1802.1	press "Nothing on top" at 1174,715
+1802.1	press "Nothing on top" at 1174,715
+1802.2	key Control
+1804.2	key Tab
+1805.1	picture 102.png
+1805.1	press "Place in the clip" at 1050,309
+1836.9	filmed 30 s
+1837.2	picture 103.png
+1837.2	press "Choose a film" at 1040,638
+1838.3	chose me.mp4
+1853.6	picture 104.png
+1861.3	picture 105.png
+1868.9	press "Play the clip" at 1012,639
+1901.7	filmed 31 s
+1902.0	picture 106.png
+1902.9	press "Another film" at 1037,638
+1904.0	chose me.mp4
+1916.3	picture 107.png
+1916.5	press "Words above" at 1146,745
+1919.3	picture 108.png
+1924.8	press "Make the video" at 1110,790
+1930.2	picture 109.png
+2005.5	picture 110.png
+2010.3	press "Save the video" at 1110,790
+2014.7	picture 111.png
+2015.3	press "Export" at 1351,24
+2017.0	picture 112.png
+2022.7	press "MP3 file" at 1136,69
+2068.0	picture 113.png
+2079.5	picture 114.png
+2084.8	press "S" at 163,361
+2085.3	press "Play" at 91,73
+2092.3	press "Stop" at 29,73
+2092.3	press "S" at 163,361
+2093.2	picture 115.png
+2093.2	press "Export" at 1351,24
+2094.1	press "MP3 file" at 1136,69
+2164.3	picture 116.png
+2169.6	press "Save the MP3" at 951,530
+2172.1	key Escape
+2172.6	press "Close" at 1351,128
+2173.5	picture 117.png
+2173.5	press "Long Way Home" at 180,24
+2174.3	press "My 52 songs one for every week" at 214,141
+2176.0	picture 118.png

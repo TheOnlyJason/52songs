@@ -51,11 +51,6 @@ In FL a file dropped on a channel is its new sound. Here the kick lands as a rec
 **Shown** (`done`): a song of eight sections says "Begun from the idea", like one that was started a minute ago, and the menu has nothing for it. "Finished" stands only on weeks 1 and 12, which the person did not make. "For a resolution this is the main thing." Pictures `year/039.png`, `year/063.png`.
 **Smallest cure:** "This one is done" in the menu of the card, and offered after the MP3 or the video is saved. The page's own songs say "Made for you to hear".
 
-### 4. The words lie on the face
-**Place:** Clip, "Put yourself in it". **Words:** "Words below", "Words above".
-"Below" is the mouth and chin, "above" the hair down to the eyes. With a film all other looks go grey without a reason, and coloured bars stand at both edges: "like a TV fault". **Shown** (`film`) in a finished file: words and note shapes cross the mouth. "Would I post it? Not this version. The green one without a face, today." Pictures `video/043.png`, `video/finished.png`, against `video/030.png`.
-**Smallest cure:** a third place, on the chest, as the first choice with a film. No bars and no note shapes over a film. The words still to come darker.
-
 ### 5. The page does not know that a week has passed
 **Place:** opening it a week later, start page, wall. **Words:** "Next: Make it a song".
 It opens the last song. Nothing says that this is week 3, or that one has two. The tile with the next week was only seen on the first visit. Picture `year/050.png`.
@@ -80,11 +75,6 @@ A loop let go a little beside bar 1 makes the song a bar longer, and nothing say
 **Place:** curve of the low-pass filter. **Words:** "Amount".
 Top of the lane is 224 Hz, bottom 8.5 kHz. Drawn upwards into the drop, as every producer does, the filter closes. The label appears only on a point. Seen in the code as well (from 14,000 down to 180). Picture `project/m3.png`.
 **Smallest cure:** turn it round and call it "Opens". Curves that exist are turned with it.
-
-### 10. Own face, no own voice
-**Place:** Clip. **Words:** "A synth plays the tune of the words. With your own voice on it, people stop for it."
-Honest, but then the lips move to an instrument. "Record my voice" leads out of the clip to another bar (24, the clip begins at 33), without a way back.
-**Smallest cure:** the button opens "Sing it" on exactly the stretch of the clip and comes back afterwards.
 
 ### 11. A band that does not come back to you
 **Place:** Live Jam. **Words:** "Keys: Waiting".

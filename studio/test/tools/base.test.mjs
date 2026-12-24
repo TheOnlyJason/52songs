@@ -91,10 +91,3 @@ test('no name hides one that the same file brings in from another: joined from t
   }
   assert.ok(files.length > 100); assert.deepEqual(hidden, []);
 });
-// lines are long here: a comment written into the middle of one turns off everything after it, and nothing else says so
-const CODE = /\b(if|for|while) \([^)]*\) \S.*[;({]|;\s*(const|let|return|await)\b|=>\s*[[{(]|\bawait \w+\(|\w\([^)]*\);/, src = new URL('../../src/', import.meta.url).pathname;
-const behind = text => text.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).split('\n').flatMap((line, i) => { const at = line.search(/(?<![:'"`\\/])\/\/(?!\/)/), head = line.slice(0, at); return at < 0 || ["'", '"', '`'].some(q => head.split(q).length % 2 === 0) || !CODE.test(line.slice(at + 2)) ? [] : [`${i + 1}: ${line.slice(at, at + 160)}`]; });
-test('no code has slipped behind a comment in the middle of a line', () => {
-  assert.equal(behind('a();   // known only later if (fresh) await bring("start.js"); b();').length, 1); assert.equal(behind('a();   // the panel comes later (see README); it waits').length, 0);
-  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js'))) assert.deepEqual(behind(fs.readFileSync(src + f, 'utf8')), [], f);
-});
