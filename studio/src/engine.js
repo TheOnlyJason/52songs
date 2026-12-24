@@ -120,11 +120,11 @@ export class Engine {
   }
   /** A rest of the sound ends every error, for the engine sets its clock when it wakes */
   watchTime() {
-    let timer; const { ctx } = this, begin = () => { this.early = 0; this.woke = performance.now(); this.look(); }; this.look = () => { clearTimeout(timer); if (this.gone || ctx.state !== 'running') return; this.keepTime(); timer = setTimeout(this.look, performance.now() - this.told > 3000 ? 1000 : 100); }; ctx.addEventListener('statechange', begin); begin();   // seldom when nothing is played: a page that rests costs a phone no power
+    let timer; const { ctx } = this, begin = () => { this.early = 0; this.woke = performance.now(); this.look(); }; this.look = () => { clearTimeout(timer); if (this.gone || ctx.state !== 'running') return; this.keepTime(); timer = setTimeout(this.look, performance.now() - this.told > 3000 ? 1000 : 100); }; ctx.addEventListener('statechange', begin); this.unwatch = () => { clearTimeout(timer); ctx.removeEventListener('statechange', begin); }; begin();   // seldom when nothing is played: a page that rests costs a phone no power
   }
   send(msgs, at) {
     const t = performance.now(), idle = t - this.told > 300; this.told = t; if (idle) this.look?.();
     for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at === undefined ? this.now() : at + this.early, msgs.slice(i, i + 40)));
   }
-  shutdown() { this.gone = true; return this.sc.shutdown(); }
+  shutdown() { this.gone = true; this.unwatch?.(); return this.sc.shutdown(); }
 }
