@@ -62,7 +62,7 @@ export function tries(p, heards, x) {
   }
 }
 // Taking back one's own setting is nearly free: it is most likely what caused the trouble.
-const price = ops => ops.reduce((s, o) => s + (o.back ? 0.02 : o.op === 'level' ? Math.abs(o.db) * (o.tracks[0] === 'all' ? 0.012 : 0.03) : o.op === 'duck' ? o.db * 0.02 : o.op === 'eq' ? 0.03 + Math.abs(o.step ?? 4) * 0.018 : 0.05), 0);
+export const price = ops => ops.reduce((s, o) => s + (o.back ? 0.02 : o.op === 'level' ? Math.abs(o.db) * (o.tracks[0] === 'all' ? 0.012 : 0.03) : o.op === 'duck' ? o.db * 0.02 : o.op === 'eq' ? 0.03 + Math.abs(o.step ?? 4) * 0.018 : 0.05), 0);
 export const plain = ops => ops.map(({ back, step, said, ...o }) => o);
 // `among`: one step of many. A trouble may hide another (loud guitars hide a chorus that is too soft), and what comes to light is mended next.
 export function better(id, before, after, among = false) {

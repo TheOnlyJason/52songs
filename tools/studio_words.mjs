@@ -5,13 +5,13 @@ const from = process.argv[2], to = path.join(path.dirname(fileURLToPath(import.m
 fs.writeFileSync(path.join(to, 'odd.js'), 'export const ODD = new Map();\n'); const { cut, split, nuclei, stress } = await import('../studio/src/words/sound.js');
 
 const says = new Map(); for (const row of fs.readFileSync(path.join(from, 'cmudict.dict'), 'utf8').split('\n')) { const [w0, ...ph] = row.replace(/ #.*/, '').split(' '), w = w0.replace(/\(\d\)$/, ''); if (w) says.set(w, [...(says.get(w) || []), ph]); }
-const lists = [10, 20].map(n => ['english-words', 'american-words', 'british-words', 'english-contractions'].flatMap(k => { try { return fs.readFileSync(path.join(from, `${k}.${n}`), 'latin1').split('\n').filter(w => /^[a-z']{1,}$/.test(w)); } catch { return []; } }));
-const songs = "january february monday tuesday wednesday thursday friday saturday sunday i i'm i'll i've i'd ain't gonna wanna gotta cause baby babe mama papa daddy honey yeah hey ooh whoa oh la na dreamin rooftop headlights streetlight streetlights moonlight sunrise neon heartbeat heartbreak goodbye hallelujah lullaby tambourine rearview dashboard midnight radio telephone bittersweet afterglow daydream butterfly butterflies fireflies hummingbird tangerine".split(' ');
+const lists = [10, 20, 35].map(n => ['english-words', 'american-words', 'british-words', 'english-contractions'].flatMap(k => { try { return fs.readFileSync(path.join(from, `${k}.${n}`), 'latin1').split('\n').filter(w => /^[a-z']{1,}$/.test(w)); } catch { return []; } }));
+const songs = "january february april july august september october november december monday tuesday wednesday thursday friday saturday sunday i i'm i'll i've i'd ain't gonna wanna gotta cause baby babe mama papa daddy honey yeah hey ooh whoa oh la na dreamin rooftop headlights streetlight streetlights moonlight sunrise neon heartbeat heartbreak goodbye hallelujah lullaby tambourine rearview dashboard midnight radio telephone bittersweet afterglow daydream butterfly butterflies fireflies hummingbird tangerine".split(' ');
 const RUDE = /^(?:ass(?:es|hole)?|arse|bastards?|bitch.*|bloody|cock.*|crap.*|cunt.*|dick.*|fag.*|fuck.*|gay.*|jew.*|nazis?|nigg.*|paki.*|piss.*|porn.*|prick.*|queer.*|rap(?:e|ed|es|ing|ists?)|retard.*|shit.*|slut.*|sperm|tits?|whore.*|suicid.*|jap.*|spic.*|terroris.*|genocide)$/;
 const vowels = ph => ph.filter(x => /\d$/.test(x)), SHORT = /^(?:AE|EH|IH|AH|UH|AA)1/;
 // where a dictionary lists both, people sing the shorter "ev-ery"; "fire" and "hour" are one note
 const spoken = w => { const all = says.get(w); if (!all) return null; const least = /[eoa]r[aeiy]|^(?:haven't|family|families|business|businesses|evenings?|chocolates?|interest.*|different.*)$/.test(w) ? all.reduce((a, b) => vowels(b).length < vowels(a).length ? b : a) : /^(?:record|present|object|project|desert|content|perfect|minute|contest|conduct|permit|rebel|subject|conflict|progress|contract|protest|insult|address)s?$/.test(w) && all.find(p => /1$/.test(vowels(p)[0])) || all[0]; return /(?:ires?|ired|iring|^hours?|^hour's|^ours?|^fire's)$/.test(w) && least.some((x, i) => x === 'ER0' && /^A[YW]\d$/.test(least[i - 1])) ? least.map(x => x === 'ER0' ? 'R' : x) : least; };
-const size = w => { const p = spoken(w); return p && vowels(p).length; }, common = new Set([...lists.flat(), ...songs]);
+const size = w => { const p = spoken(w); return p && vowels(p).length; }, common = new Set([...lists[0], ...lists[1], ...songs]);
 
 const stemOf = w => {
   for (const end of ['ings', 'ing', 'ers', 'er', 'ed', 'est', 'es', 'y', 'ish', 'en', 'ens', 'or', 'ors', 'less', 'ness', 'ful', 'ly', 'ment', 'ments', "n't"]) if (w.endsWith(end) && w.length > end.length + 1) {
@@ -28,8 +28,9 @@ function breaks(w) {
 }
 const rhyme = p => { let k = -1; p.forEach((x, i) => { if (/[12]$/.test(x)) k = i; }); if (k < 0) p.forEach((x, i) => { if (/\d$/.test(x)) k = i; }); return p.slice(k).map(x => x.replace(/\d/, '')).join('').replace(/^AO(?!R)/, 'AA'); };
 
-const odd = [], rows = new Map(); let words = 0; for (const w of [...lists[0], ...songs, ...lists[1]]) {
-  if (RUDE.test(w) || rows.get(w)) continue; const p = spoken(w); if (!p) continue; rows.set(w, true); const n = vowels(p).length || 1, own = split(w).length; if (n !== own) odd.push(`${w} ${n}`);
+const rare = new Set(lists[2].filter(w => !common.has(w))), odd = [], rows = new Map(); let words = 0; // of the rarer words those of one or two short syllables: "couch", "kettle"
+for (const w of [...lists[0], ...songs, ...lists[1], ...lists[2].filter(w => w.length < 8 && size(w) < 3 && !w.includes("'"))]) {
+  if (RUDE.test(w) || rows.get(w)) continue; const p = spoken(w); if (!p) continue; rows.set(w, true); const n = vowels(p).length || 1, own = split(w).length; if (n !== own && !rare.has(w)) odd.push(`${w} ${n}`);
   const v = vowels(p), at = Math.max(v.findIndex(x => /1$/.test(x)), 0), parts = n > 1 ? breaks(w) : [w], key = rhyme(p); if (!rows.has(`#${key}`)) rows.set(`#${key}`, []); rows.get(`#${key}`).push(`${at}${n}${parts.length === n && n > 1 ? parts.join('.') : w}`); words++;
 }
 fs.writeFileSync(path.join(to, 'odd.js'), `export const ODD = new Map('${odd.join(',').replace(/'/g, "\\'")}'.split(',').map(s => { const [w, n] = s.split(' '); return [w, +n]; }));   // written by tools/studio_words.mjs: words whose letters mislead the rules\n`);
