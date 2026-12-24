@@ -91,6 +91,8 @@ export class Takes {
     this.note(p, t, k); if (p === was) return; this.hold = true; try { m.swap({ ...m.line, project: p }); } finally { this.hold = false; } this.mind();
   }
   lost(from, had, off, was, next) { const l = (o, p) => hunks(mixed(from.before, from.after, o), p).length; return l(had, was) > l(off, next); }
+  /** the project a tool proposed, when this one is the same with nothing but repairs of the page's ear: then the person has not touched it */
+  origin(project = this.app.model.project) { const h = this.known().get(project); return h && h.k >= 0 && !h.off.size && h.t.ears?.[h.k]?.steps.length ? h.t.came[h.k + 1] : project; }
   known() { return this.offs ||= new WeakMap(); }
   note(project, t, k) { this.known().set(project, { t, k, off: t.off[k], pairs: t.pairs[k], ear: t.ears?.[k]?.off }); }
   placeOf(h) { if (h.from === undefined) return null; const t = this.open, p = this.app.project, a = M.follow(t.came[t.last + 1], p, [h.from, h.from + 0.01])?.[0] ?? h.from; return Math.min(Math.max(a, 0), Math.max(p.length - p.bar, 0)); }

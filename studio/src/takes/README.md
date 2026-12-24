@@ -104,6 +104,8 @@ A change with several ideas has a table in the bar: instruments down, Before and
 
 Behind every proposed change the page listens (`ear.js`, `src/audition`). The change plays at once, as the tool made it. 0.7 s later the listening begins, and what it puts right goes into the version on the screen: not into the idea of the tool (`came`), but as steps on it (`take.ears[k] = {steps, done, why, off, left}`), each with a switch under "Checked by measuring, and put right". They are no step for Undo; they go with the change, and `clean(t, k)` is the version with the parts and repairs that are on.
 
-It gives up when the person edits, keeps, undoes or switches a part meanwhile, and after 15 s. It is silent when it finds nothing. Several ideas: each is heard when it is chosen. Not heard: Mix Doctor and Mixer (they are the person's own hand or measured already), pitch and time, the person's own mix, and what is taken back from the list.
+It gives up when the person edits, keeps, undoes or switches a part meanwhile, and after 15 s. It is silent when it finds nothing. Several ideas: each is heard when it is chosen. Not heard: Mix Doctor and Mixer (they are the person's own hand or measured already), pitch and time, what was sung or recorded, the person's own mix, and what is taken back from the list.
 
-A tool passes `propose({wish, versions: [{project, ops}]})`: `wish` only when the person said something, in their words, because it decides what counts as meant. `ear: false` for what the tool has had checked itself.
+A tool passes `propose({wish, versions: [{project, ops}]})`: `wish` only when the person said something, in their words, because it decides what counts as meant. `ear: false` for what the tool has had checked itself. The chat is heard only with a `wish`.
+
+A repair makes the song on the screen another object than the one a tool proposed. A tool that asks "is this still mine?" compares with `app.takes.origin()`, which gives the proposed project as long as nobody but the ear has changed it.
