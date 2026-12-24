@@ -1,22 +1,32 @@
 # The year
 
-"My 52 songs" (song menu, start page): a card for every week. Weeks 1 and 12 are songs to hear, the others an idea that waits. "Start this song" makes a song of one's own from it: band, beat, chords, tempo, key, meter, a first tune, the story in the Brain and in Words. That is a beginning of eight bars, not the finished song.
+"My 52 songs" (song menu, start page) shows the person's own year: a place for every week with the song they made in it, its cover, whether it is done and saved. The 52 ready ideas stand one step behind, under "Need an idea?", for the week when nothing comes. Somebody who sees 52 finished stories first feels like a guest in their own project (`drafts/fourth/OWNER.md`).
+An idea is a band, beat, chords, tempo, key, meter, a first tune, the story in the Brain and in Words: a beginning of eight bars, not the finished song. Ideas 1 and 12 are finished songs, made to be heard.
 
 | file | what |
 |---|---|
 | `index.js` | `app.year`: the wall, start, give a song to a week and take it off |
-| `count.js` | which week of their year it is, what is done, begun and waiting. Pure |
+| `count.js` | what counts as a song, which week it belongs to, which week it is. Pure |
+| `../clip/cover.js` | the cover of a song that need not be open |
 | `make.js` | `songOf(plan)`: a week of `songs.json` as a song |
 | `cards.json`, `songs.json` | written by `node tools/studio_year.mjs`, never by hand; loaded when the wall opens and at the first start |
 
-A song says itself which week it is: `project.year`. `project.idea` is the week whose idea it was begun from, `project.done` when the person called it done, `project.since` when an older song was given to a week. So all of it is on every device and goes along with Undo. `app.year.put(song, label, change)` changes a song that need not be open. Weeks 1 and 12 are "Made for you to hear" and never counted, unless the person puts a song of their own there.
-`await app.year.glance()` gives a start page `{next, done, begun, waiting, made, of}`; `app.year.wall()` opens the wall.
+## Which week a song belongs to
 
-- **Whose week.** The weeks are the person's own: week 1 is the seven days from the day of their first song on the wall, whatever the calendar says. Somebody who begins in August would otherwise open week 34 with 33 empty cards behind them, and with weeks from Monday whoever begins on a Sunday would be in week 2 the next day. The number of a card is only its place in the row: which one comes next is the first that is not begun. The beginning follows from the songs (their ids hold the time), deleted ones included; this browser remembers the earliest it has seen.
-- **The line at the top** comes once in each of these weeks, when the page is opened or looked at again, and only when a song is on the wall; never in week 1, for a guest, or on a phone held sideways. That it was shown is kept per browser: a second device shows it once, too.
-- **Several songs for a week.** A done one stands on the wall before a later try, else a new beginning would take the week back. One done song makes the week done.
+**The one it was begun in, by itself**, whatever way it began (hum, style, words, jam, project, idea). Nothing is written for that: the day is in the id of the song, so it holds for songs that are there already, and every device says the same. What the person says goes before it: `project.year` (a week, or 0 for none).
+
+- **A try is no song yet.** Pressing a style and listening must not take the week, or it is gone after ten seconds. It counts as soon as something of the person's is in it (`real`): a second section, a name of their own, one word on a note, their voice or a hummed tune that was kept in a style, an MP3 or a clip, or that they said so. Until then it is under My songs only. A recording taken apart (`src/split`) is somebody else's song: it belongs to no week until the person gives it one.
+- **More than one in a week.** The first that was there stands on the wall, a done one before it, and before both the one the person chose ("This one counts for week 3", `project.counts`). The others stand behind it, with a press.
+- **Whose weeks.** Week 1 is the seven days from the day of their first song, whatever the calendar says: somebody who begins in August would otherwise open week 34, and with weeks from Monday whoever begins on a Sunday would be in week 2 the next day. Deleted songs count, else the weeks would jump back. Who comes with songs made elsewhere says "Not week 1?" and the number; that is `project.zero` `[first day, when it was said]` on their latest song, the last word counts. A song that is given to another week carries it, too, so that the count stays.
+- If a try from before the first song becomes a song later, the year begins with it, and the numbers move. Rare, and right by the same rule.
+
+`project.done`: when the person called it done. `project.out` `{mp3, clip}`: when a file was saved; written with `model.note`, no step to undo. `project.idea`: the idea it was begun from, `project.given`: the title the page gave it then.
+
+`app.year.wall()` opens it, `app.year.ideas(week)` the ideas, `app.year.put(song, label, change)` changes a song that need not be open, `await app.year.glance()` gives `{now, done, begun}`.
+
+- **The line at the top** comes once in each of these weeks, when the page is opened or looked at again and the week has no song yet; never in week 1, for a guest, or on a phone held sideways. That it was shown is kept per browser.
 - "This one is done" is offered once for each song, in the message after an MP3 or a video was saved (`offer`).
-- With the wall open, messages stand in the wall: those of the page lie behind the window, and their Undo cannot be pressed.
+- With the window open, messages stand in it: those of the page lie behind it, and their Undo cannot be pressed.
 
 ## The plan
 

@@ -102,7 +102,7 @@ class Panel {
     const { app } = this, r = this.result, f = r.found, { title } = this.song, b = this.host.querySelector('#split-remix'); b.disabled = true;
     try {
       const parts = await this.kept(Object.keys(r.files)), name = app.songs.free(`${title.slice(0, 50)} remix`), p = remix({ parts, dur: r.seconds, title, scale: r.scale, found: f, ...(this.how ? { bpm: this.how.bpm, first: this.how.first } : {}), ...(f && (!this.how || this.how.bpm === f.tempo?.bpm) ? { per: f.per, meter: f.meter } : {}), week: newId(), name });
-      await app.songs.start(p); if (app.state.week !== p.week) return; this.done(); app.whole({ quiet: true }); app.say(`${name} is open: ${parts.length} parts${p.sections.length > 1 ? `, ${p.sections.length} sections to check` : ''}. The song before is in the song menu.`, null, 9000);
+      await app.songs.start({ ...p, year: 0 }); if (app.state.week !== p.week) return; this.done(); app.whole({ quiet: true }); app.say(`${name} is open: ${parts.length} parts${p.sections.length > 1 ? `, ${p.sections.length} sections to check` : ''}. The song before is in the song menu.`, null, 9000);
     } catch (e) { console.warn(`split: ${e.stack || e}`); app.say('The remix project could not be made. Try again.', null, 9000); } finally { b.disabled = false; }
   }
   async put() {
