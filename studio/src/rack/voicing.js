@@ -11,11 +11,12 @@ export function timeline(text) { const out = []; text.split('|').forEach((bar, i
 
 const third = c => c.pcs[1];
 // The bass has the root. What makes a chord this chord, its third and its colours, must be there; the fifth goes first.
-function essential(c, n) { const order = [1, 3, 4, 0, 2].filter(i => i < c.pcs.length); return [...new Set(order.map(i => c.pcs[i]))].slice(0, n); }
-export function voicings(chords, { low = 53, high = 70, voices = 3 } = {}) {
+// A pad (`calm`) keeps to third and fifth: a seventh or a root held through would rub against the chords that move.
+function essential(c, n, calm) { const order = (calm ? [1, 2, 0] : [1, 3, 4, 0, 2]).filter(i => i < c.pcs.length); return [...new Set(order.map(i => c.pcs[i]))].slice(0, n); }
+export function voicings(chords, { low = 53, high = 70, voices = 3, calm } = {}) {
   let before = null; const middle = (low + high) / 2;
   return chords.map(({ chord }) => {
-    const pcs = essential(chord, voices), found = []; const grow = (notes, left) => { if (!left.length) { found.push([...notes].sort((a, b) => a - b)); return; } for (let n = low; n <= high; n++) if (mod(n, 12) === left[0]) grow([...notes, n], left.slice(1)); }; grow([], pcs);
+    const pcs = essential(chord, voices, calm), found = []; const grow = (notes, left) => { if (!left.length) { found.push([...notes].sort((a, b) => a - b)); return; } for (let n = low; n <= high; n++) if (mod(n, 12) === left[0]) grow([...notes, n], left.slice(1)); }; grow([], pcs);
     const cost = v => { const span = v.at(-1) - v[0], tight = v.slice(1).filter((n, i) => n - v[i] < 2).length, muddy = v.filter((n, i) => i && v[i - 1] < 52 && n - v[i - 1] < 5).length, moves = before ? v.reduce((s, n, i) => s + Math.abs(n - (before[Math.min(i, before.length - 1)])), 0) + 0.8 * Math.abs(v.at(-1) - before.at(-1)) : 0; return moves + tight * 3 + muddy * 6 + Math.max(span - 14, 0) * 2 + Math.max(4 - span, 0) * 3 + Math.abs(v.reduce((s, n) => s + n, 0) / v.length - middle) * (before ? 0.35 : 1); };
     return before = found.reduce((a, b) => cost(b) < cost(a) ? b : a);
   });
@@ -26,10 +27,10 @@ export const named = n => `${SHARP[mod(n, 12)]}${Math.floor(n / 12) - 1}`;
 const events = bar => { let t = 0; return bar.trim().split(/\s+/).map(e => { const [what, len] = e.split(':'), at = t; t += +len; return { what, len, at }; }); };
 const under = (chords, t) => { let i = chords.length - 1; while (chords[i].at > t + 1e-6) i--; return i; };
 const BARS = 8;
-/** chords in a rhythm: `c` the whole chord, `1` `2` ... its notes from below, `8` its lowest an octave up; marks behind them as in styles.js */
+/** chords in a rhythm: `c` the whole chord, `1` `2` ... its notes from below, `8` its lowest an octave up, `p` root, fifth and octave for loud guitars; marks behind them as in styles.js */
 export function comp(rhythm, text, range) {
   const chords = timeline(text), v = voicings(chords, range), bars = Math.max(...chords.map(c => c.at + c.len)) / 4;
-  return Array.from({ length: Math.min(bars, BARS) }, (_, b) => events(rhythm[b % rhythm.length]).map(({ what, len, at }) => { const m = /^([c-]|\d)(.*)$/.exec(what), l = v[under(chords, b * 4 + at)]; if (m[1] === '-') return `-:${len}`; const notes = m[1] === 'c' ? l : m[1] === '8' ? [l[0] + 12] : [l[(+m[1] - 1) % l.length] + (+m[1] > l.length ? 12 : 0)]; return `${notes.map(named).join(',')}${m[2]}:${len}`; }).join(' ')).join(' | ');
+  return Array.from({ length: Math.min(bars, BARS) }, (_, b) => events(rhythm[b % rhythm.length]).map(({ what, len, at }) => { const m = /^([cp-]|\d)(.*)$/.exec(what), i = under(chords, b * 4 + at), l = v[i]; if (m[1] === '-') return `-:${len}`; const deep = m[1] === 'p' && range.low + mod(chords[i].chord.root - range.low, 12), notes = m[1] === 'c' ? l : m[1] === 'p' ? [deep, deep + 7, deep + 12] : m[1] === '8' ? [l[0] + 12] : [l[(+m[1] - 1) % l.length] + (+m[1] > l.length ? 12 : 0)]; return `${notes.map(named).join(',')}${m[2]}:${len}`; }).join(' ')).join(' | ');
 }
 /** a bass in a rhythm: `r` root, `5` fifth, `8` octave, `3` third, `7` seventh, `n` a step that leads into the next root */
 export function walk(rhythm, text, { low = 28, high = 43, scale } = {}) {
@@ -46,3 +47,5 @@ export function below(tune, text, answer) {
     const m = /^([A-G][#b]?)(\d)(.*)$/.exec(what); if (!m || len < 1) return `-:${len}`; const n = NOTE_NAMES[m[1]] + 12 * (+m[2] + 1), c = chords[under(chords, b * 4 + at)].chord, low = [3, 4, 5, 6, 7, 8, 9].map(d => n - d).find(x => c.pcs.includes(mod(x, 12)) && !c.pcs.some(p => mod(x - p, 12) === 1)); if (!low || events(free[b]).some(e => e.what !== '-' && e.at < at + len - 0.01 && e.at + e.len > at + 0.01)) return `-:${len}`; return `${named(low)}':${len}`;
   }).join(' ')).join(' | ');
 }
+// a rhythm for the first four bars of a loop and one for the second four
+export const bars = (...l) => l.join(' | '), four = (...l) => Array.from({ length: 4 }, (_, i) => l[i % l.length]), eight = (first, second = first) => [...four(...first), ...four(...second)], text = (first, second = first) => eight(first, second).join('|'), REST = ['-:4'], NONE = '-'.repeat(16);

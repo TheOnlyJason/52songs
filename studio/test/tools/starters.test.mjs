@@ -16,7 +16,7 @@ test('bars are full: 16 steps, 4 beats, 1, 2, 4 or 8 of them', () => {
   for (const s of STYLES) {
     for (const [name, , text] of s.kit) { const bars = text.split('|'); assert.ok([1, 2, 4, 8].includes(bars.length)); for (const b of bars) assert.equal(b.length, 16, `${s.id} ${name}`); }
     for (const [name, b] of Object.entries(s.fill || {})) { assert.equal(b.length, 16, `${s.id} fill ${name}`); assert.ok(s.kit.some(r => r[0] === name), `${s.id}: ${name} is in the kit`); }
-    for (const p of s.parts) for (const what of ['line', 'verse', 'verse2', 'pre', 'last', 'harmony', 'ornament']) if (p[what]) { let sum = 0; for (const b of p[what].split('|')) { const { len } = line(b); assert.equal(len % 4, 0, `${s.id} ${p.name}: ${b}`); sum += len; } assert.ok([4, 8, 16, 32].includes(sum), `${s.id} ${p.name}: ${sum} beats`); }
+    for (const p of s.parts) for (const what of ['line', 'verse', 'verse2', 'pre', 'pre2', 'bridge', 'last', 'harmony', 'ornament']) if (p[what]) { let sum = 0; for (const b of p[what].split('|')) { const { len } = line(b); assert.equal(len % 4, 0, `${s.id} ${p.name}: ${b}`); sum += len; } assert.ok([4, 8, 16, 32].includes(sum), `${s.id} ${p.name}: ${sum} beats`); }
   }
 });
 const each = fn => { for (const s of STYLES) for (let turn = 0; turn < turnsOf(s.id); turn++) fn(s, turn); };

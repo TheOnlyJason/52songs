@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as M from '../../src/model.js';
 import * as B from '../../src/bend.js';
+import * as W from '../../src/times.js';
 import * as O from '../../src/ops.js';
 import * as T from '../../src/score.js';
 import '../../src/tune/ops.js';
@@ -159,4 +160,14 @@ test('time effects: crumbs, loops of another length, damaged songs, edits that c
   const short = M.setPatternLength(e, id, len / 2, e); assert.deepEqual(of(short), [[len / 2 - 2, 2]]); assert.deepEqual(of(M.setPatternLength(short, id, len * 2, e)), [[len * 2 - 2, 2]]); assert.deepEqual(of(M.setPatternLength(short, id, len, e)), [[len - 2, 2]]);
   const bad = { ...p, times: [...p.times, { id: 'x', t: 1, len: 0, k: 'stop' }, { id: 'y', t: 1, len: 1, k: 'half', p: [[2, 0], [1, 0]] }] }; assert.equal(M.checked(bad).times.length, 2);
   assert.equal(E.change(p, p.times[0].id, x => ({ ...x })), p); const T0 = performance.now(); E.pieces({ t: 0, len: 300, k: 'stutter', d: 0.0625 }); assert.ok(performance.now() - T0 < 400);
+});
+test('new time effects go with the meter: every step lies on an eighth or sixteenth, patterns come round with the bar', () => {
+  const songs = [['4/4 (bar = 4 beats)', 4, 1 / 4], ['3/4 (bar = 3 beats)', 3, 1 / 4], ['6/8 (bar = 2 beats)', 2, 1 / 6], ['12/8 (bar = 4 beats)', 4, 1 / 6]]; for (const [meter, bar, fine] of songs) {
+    const p = { meter, bar }; for (const k of ['stutter', 'roll', 'gate']) { const { d } = W.settings({ k, ...W.fitting(k, p) }); assert.ok(Math.abs(d / fine - Math.round(d / fine)) < 1e-3, `${meter} ${k} ${d}`); }
+    for (const k of ['trance', 'half']) { const { cy } = W.curves({ t: 0, len: 2 * bar, k, ...W.fitting(k, p) }); assert.ok(Math.abs(cy - bar) < 1e-3, `${meter} ${k} comes round after ${cy}`); } assert.ok(W.valid({ t: 0, len: 4, k: 'trance', ...W.fitting('trance', p) }));
+  }
+  for (const k of Object.keys(W.KINDS)) assert.deepEqual(W.fitting(k, { meter: '4/4 (bar = 4 beats)', bar: 4 }), {}, 'in 4/4 nothing changes'); assert.equal(W.curves({ t: 0, len: 4, k: 'trance' }).v.length, 32); assert.deepEqual(W.stepsOf('stutter', { meter: '6/8', bar: 2 }).map(x => +x.toFixed(3)), [0.167, 1, 0.333, 0.083, 0.042]);
+});
+test('Claude puts a stutter on the beat of a song in 6/8', () => {
+  const p = M.prepare(M.unpack(JSON.parse(fs.readFileSync(new URL('../../songs/w12.json', import.meta.url))))), r = O.apply(p, [{ op: 'time_effect', kind: 'stutter', bars: 16 }]); assert.deepEqual(r.failed, []); assert.ok(Math.abs(r.project.times.at(-1).d - 1 / 6) < 1e-3); const own = O.apply(p, [{ op: 'time_effect', kind: 'stutter', bars: 16, step: 3 }]); assert.ok(Math.abs(own.project.times.at(-1).d - 1) < 1e-3);
 });

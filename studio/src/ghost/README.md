@@ -48,7 +48,7 @@ One line offers the best next step for the whole song. H plays it first, Tab tak
 ## Rules
 - Ideas 0, 1, 2 are different ways (answer / move / new; follow / livelier / calmer; ...), 3, 4, 5 further ones of each.
 - A loop of the finished song stays quiet until it is changed or the person asks. Automatic ideas need two notes, room behind the block, fewer than 16 bars, and a block in which they would be heard.
-- An idea stops where its section ends; only a last section shorter than 8 bars grows with it.
+- An idea stops where its section ends; at the end of the song a loop may grow to 16 bars, and the song with it.
 - Quiet for two minutes after Skip or the third Esc, in every loop, unless asked; and while a take waits for an answer.
 - With notes selected Esc lets go of them first.
 - Keys are taken only while ghost notes are visible and the notes have the keyboard. Keeping is one undo step.
@@ -63,4 +63,4 @@ with the last bars again, and with chance: chord fit, rhythm, rubbing, range, re
 `next.test.mjs` goes from seven beginnings to a whole song in three ways each and compares the chords with those the styles were written with; `next.cjs` does it in the page, with the time it takes.
 Nobody can listen here: the numbers say that an idea fits, not that it is liked.
 
-`node test/tools/next-sheets.mjs FOLDER [SEED]` writes whole songs made with Next and the two finished ones as note sheets in random order, and prints which is which and the question for a blind reader. A reader is a fresh agent that sees only the folder; compare averages, one reader is off by half a point easily.
+`node test/tools/next-sheets.mjs FOLDER [SEED] [styles]` writes whole songs made with Next (from seven beginnings, or with `styles` from new songs of the Channel Rack) and the two finished ones as note sheets in random order, and prints which is which and the question for a blind reader. A reader is a fresh agent that sees only the folder; compare averages, one reader is off by half a point easily.

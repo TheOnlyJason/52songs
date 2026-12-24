@@ -33,7 +33,7 @@ const still = ({ dn, ...a }) => Object.fromEntries(Object.entries(a).filter(([k]
 
 /** when an instrument makes room for another one (track.duck): the times of the other one's hits. A muted one makes nobody duck */
 function dips(project, notes, from) {
-  const out = []; for (const t of project.tracks) { if (!t.duck) continue; const by = project.tracks.find(k => k.id === t.duck.by); if (!by || by.mute) continue; let last = -1; for (const n of notes) if (n.track === by.id && n.t >= from - EPS && (t.duck.row === undefined || by.voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id }); last = n.t; } } return out;
+  const out = []; for (const t of project.tracks) { if (!t.duck) continue; const names = new Set([t.duck.by, ...t.duck.also || []]), by = new Map(project.tracks.filter(k => names.has(k.id) && !k.mute).map(k => [k.id, k])); if (!by.size) continue; let last = -1; for (const n of notes) if (by.has(n.track) && n.t >= from - EPS && (t.duck.row === undefined || by.get(n.track).voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id }); last = n.t; } } return out;
 }
 
 /** Arguments of one synth, sample or effect in engine units: tempo-scaled ones from beats to seconds. */
@@ -64,12 +64,14 @@ export function lateness(project, voice, la, pitch) {
 }
 
 /** The engine synths behind one note: [{def, buf?, a, ctl: [{dt, a}], dt}], times in seconds, `end` = seconds until silent. */
+/** Sonic Pi's sample players count in seconds, notes in beats: a held sample lasts as long as its note at every tempo */
+function heldSample(a, secs) { const attack = a.attack || 0, release = a.release || 0; return { ...a, sustain: M4(Math.max(secs - attack - Math.min(release, 0.05), 0)), ...(secs < attack + 0.05 ? { release: M4(Math.max(Math.min(release, secs - attack), 0.01)) } : {}) }; }
 export function noteLayers(project, track, note, { gain = 1, shift = 0 } = {}) {
   const spb = 60 / project.bpm, voice = track.voices[note.x || 0], pitch = note.n + shift, out = [];
   let end = 0;
   for (const la of voice.layers) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
-    const a = engineArgs(layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
+    const a = engineArgs(sample && la.m === 's' && !project.scale[key]?.includes('sustain') ? heldSample(la.a, note.l * spb) : layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;
     if (zone) { delete a.key; delete a.hit; Object.assign(a, zone.a, { note: pitch + (la.dn || 0) }); a.amp *= zone.gain; } else if (sample) {
       const rate = (la.a.rate ?? 1) * 2 ** ((pitch - 60) / 12);
@@ -189,7 +191,7 @@ export function compile(project, opts = {}) {
 function recording(project, track, note, { gain, shift, gone, fi = 0, fo = 0, fa = 0, fz = 0, on = 0, left = 0 }) {
   const { layers } = noteLayers(project, track, note, { gain, shift }), [la] = layers, s = project.samples[la.buf], rate = Math.abs(la.a.rate ?? 1), start = (la.a.start ?? 0) + gone * rate / s.dur, spb = 60 / project.bpm, secs = Math.min(note.l * spb, ((la.a.finish ?? 1) - start) * s.dur / rate); if (secs < 0.012) return null;
   const soft = gone ? 0.008 : 0.002, rel = 0.008, k = v => Math.min(Math.max(v, 0), 1), level = t => Math.min(fi ? k((on + fa + t) / fi) : 1, fo ? k((left + fz - t) / fo) : 1), up = fi ? fi - fa - on : -1, down = fo ? left + fz - fo : secs + 1;
-  const bends = (up > down ? [((left + fz) * fi - (on + fa) * fo) / (fi + fo)] : [up, down]).filter(t => t > 1.5 * soft && t < secs - 1.5 * rel), rise = fi > 0 && level(0) < 0.02, fall = fo > 0 && level(secs) < 0.02, pts = [...(rise ? [] : [soft]), ...bends, ...(fall ? [] : [secs])]; if (!pts.length) pts.push(secs / 2); if (pts.length > 3) pts.splice(2, 1);
+  const peaks = (up > down ? [((left + fz) * fi - (on + fa) * fo) / (fi + fo)] : [up, down]).filter(t => t > 1.5 * soft && t < secs - 1.5 * rel), rise = fi > 0 && level(0) < 0.02, fall = fo > 0 && level(secs) < 0.02, pts = [...(rise ? [] : [soft]), ...peaks, ...(fall ? [] : [secs])]; if (!pts.length) pts.push(secs / 2); if (pts.length > 3) pts.splice(2, 1);
   const v = pts.map(t => M4(level(t))), n = pts.length, flat = v.every(x => x === 1), env = { attack: pts[0], decay: n > 2 ? pts[1] - pts[0] : 0, sustain: n > 1 ? pts[n - 1] - pts[n - 2] : 0.002, ...(flat ? {} : { attack_level: v[0], decay_level: n > 2 ? v[1] : v[0], sustain_level: v[n - 1] }) };
   if (env.sustain < 0.002) { env[env.decay > env.attack ? 'decay' : 'attack'] -= 0.002 - env.sustain; env.sustain = 0.002; }
   env.release = fall ? Math.max(secs - env.attack - env.decay - env.sustain, 0.002) : rel; return { layers: [{ ...la, k: 0, rec: true, a: { ...la.a, start, ...env } }], end: secs };

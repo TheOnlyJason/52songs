@@ -25,7 +25,8 @@ node studio/test/others.cjs webkit              # the main things a person does 
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
-bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it (logs in test/out/all)
+bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it, PART=2/3 the second third of it (logs in test/out/all)
+node studio/test/tools/visits.cjs [40]          # the code that saves: several windows, devices and slow lines in virtual time, scenes and random visits (test/world)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
 python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json
 python3 tools/studio_defs.py                    # compiles the studio's own synths, data/defs/*.py
@@ -118,7 +119,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
 | `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
-| `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); used only when they fit the song as it is loaded |
+| `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
@@ -136,6 +137,9 @@ While nothing happens nothing works or paints: `test/tools/rest.cjs` counts fram
 
 **Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);
 the tool at the side is kept by `shell.js`. Tests open the page as somebody who has been here; `open({fresh: true})` is a newcomer.
+
+**Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
+a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
 
 **Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
 
@@ -195,7 +199,7 @@ the JSON text of `pack(project)`. To apply them ("use my week 1 changes"):
 4. `python3 tools/studio_build.py`, publish the page again, commit the week.
 
 A document whose `project` is empty means "back to the original". Whatever is about to be replaced as a whole (by a version from another
-device, by the original, by a file, or because `song.rb` was revised) is kept first: as `songs/w01/versions/v<time>` in the database, and
+device, by the original, by a file, or because `song.rb` was revised) is kept first: as `songs/w01/versions/v<time>-<fingerprint>` in the database, and
 the last five in the browser. "Export, Earlier versions" lists and opens them. In the browser: `52songs-studio/w01` is the copy of the
 song, `52songs-studio/w01/before` the earlier versions, `52songs-studio/w01/skip` the version made with an older `song.rb` that the
 person does not want to be asked about again. While the question "Changed in two places" is open, nothing changes behind it; it goes when

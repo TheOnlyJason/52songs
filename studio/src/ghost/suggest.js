@@ -35,8 +35,8 @@ export function longer(p, id, len, to, before) {
 }
 function grown(p, q) { const end = lengthOf(q), last = p.sections.at(-1); return end <= p.length + EPS || !last || Math.abs(last.t + last.len - p.length) > EPS || !q.clips.some(c => c.t < p.length - EPS && c.t + c.len > p.length + EPS) ? q : { ...q, length: end, sections: q.sections.map((s, i, l) => i === l.length - 1 ? { ...s, len: round(end - s.t) } : s) }; }
 export function keep(p, id, idea, until = idea.at + idea.len, before = p) {
-  const drums = idea.kind === 'drums', len = index(p).pats.get(id).len; let r = until > len + EPS ? longer(p, id, len, round(until), before) : p, i = index(r).pats.get(id).notes.reduce((m, n) => Math.max(m, n.i), -1) + 1; const own = [], rest = [];
+  const beat = idea.kind === 'drums', len = index(p).pats.get(id).len; let r = until > len + EPS ? longer(p, id, len, round(until), before) : p, i = index(r).pats.get(id).notes.reduce((m, n) => Math.max(m, n.i), -1) + 1; const own = [], rest = [];
   for (const m of idea.notes) if (m.t < until - EPS) (m.x === undefined ? rest : own).push(m);
   if (own.length) r = setNotes(r, id, [...index(r).pats.get(id).notes, ...own.map(m => ({ t: m.t, n: m.n, l: m.l, ...(Math.abs(m.v - 1) > 1e-3 ? { v: round(m.v) } : {}), ...(m.x ? { x: m.x } : {}), ...(m.b ? { b: m.b } : {}), i: i++ }))]);
-  for (const m of rest) [r] = addNote(r, id, drums ? { t: m.t, row: m.row, v: m.v } : { t: m.t, n: m.n, l: m.l, v: m.v }); return r;
+  for (const m of rest) [r] = addNote(r, id, beat ? { t: m.t, row: m.row, v: m.v } : { t: m.t, n: m.n, l: m.l, v: m.v }); return r;
 }

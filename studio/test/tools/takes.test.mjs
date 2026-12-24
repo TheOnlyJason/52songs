@@ -112,3 +112,21 @@ test('a volume curve goes with its bars, is a part of its own only when it was d
   const both = Lines.setLine(run(one, { op: 'repeat_section', section: 'Verse 1' }), 'bass', Lines.lineOf(q, 'bass')), two = hunks(one, both), again = two.find(h => /once more/.test(h.text)), drawn = two.find(h => /volume curve/.test(h.text)); assert.ok(again && drawn); assert.deepEqual(low(mixed(one, both, [again.id])), [0.3, 1], 'without the repeat the curve is still in its chorus'); assert.deepEqual(low(mixed(one, both, [drawn.id])), [1, 1]);
   assert.deepEqual(differing(one, i, p, i), ['Bass']); const a = adopt(one, i, p, i); assert.deepEqual([low(a.project), a.own, differing(a.project, i, p, i)], [[0.3, 1], [], []]); assert.equal(Lines.lineAt(Lines.lineOf(a.project, 'bass'), s.t + s.len + 1), 1); assert.ok(M.same(adopt(p, i, one, i).project, adopt(one, i, one, i).project));
 });
+test('an arrangement taken back after a loop was edited: what comes back plays the loop as it is now', () => {
+  const i = one.sections.findIndex(s => s.name === 'Chorus 2'), id = M.blocksOf(one, i).find(c => M.trackOf(one, c.id).id === 'bass' && one.clips.filter(k => k.p === c.p).some(k => k.t < one.sections[i].t)).p, less = run(one, { op: 'remove_section', section: 'Chorus 2' }); assert.ok(less.patterns.some(p => p.id === id));
+  const up = p => ({ ...p, patterns: p.patterns.map(q => q.id === id ? { ...q, notes: q.notes.map(n => ({ ...n, n: n.n + 2 })) } : q) }), h = hunks(one, less); let q = up(less); for (const x of h) q = graft(q, { before: one, after: less }, x, { back: true }); assert.ok(M.same(q, up(one)));
+});
+test('tempo is a part of its own: without it recordings and loops are as they were', () => {
+  const [sung] = M.addAudio(one, { src: 'own:rec9', dur: 62, channels: 1, name: 'My voice', t: bar(11) }), q = run(sung, { op: 'tempo', bpm: 120 }, { op: 'level', tracks: 'Drums', db: -3 }), l = hunks(sung, q); assert.deepEqual(l.map(h => h.text), ['Tempo 168 to 120 BPM', 'Drums: 3 dB quieter']);
+  const take = p => p.clips.filter(c => M.trackOf(p, c.id).kind === 'audio').map(c => [c.t, c.len, c.off || 0].map(x => +x.toFixed(2))), a = mixed(sung, q, ['tempo']); assert.equal(a.bpm, 168); assert.deepEqual(take(a), take(sung)); assert.ok(M.same(a, run(sung, { op: 'level', tracks: 'Drums', db: -3 })));
+  const later = M.addAudio(run(one, { op: 'tempo', bpm: 120 }), { src: 'own:rec9', dur: 21, channels: 1, name: 'My voice', t: bar(11) })[0], back = graft(later, { before: one, after: run(one, { op: 'tempo', bpm: 120 }) }, hunks(one, run(one, { op: 'tempo', bpm: 120 }))[0], { back: true }); assert.equal(back.bpm, 168); assert.ok(Math.abs(take(back)[0][1] * 60 / 168 - 21) < 0.05, 'a recording made afterwards is whole');
+});
+test('bars switched off, or an older change of bars taken back: curves and time effects drawn since stay over their bars', () => {
+  for (const one of [M.prepare(file('../../songs/w01.json')), twelve]) {
+    const id = one.tracks.find(t => /bass/i.test(t.id + t.name)).id, last = p => p.sections.filter(x => x.hook).at(-1), dress = p => { const s = last(p); return { ...Lines.setLine(p, id, Lines.ramp(Lines.lineOf(p, id), s.t + 4, s.t + s.len - 4, 1, 0.3)), times: Times.grown([...(p.times || []), { id: 'e1', t: s.t + 4, len: 4, k: 'stutter', d: 0.5, a: 1 }]) }; };
+    const spot = p => { const s = last(p), l = Lines.lineOf(p, id); return [...p.times.map(e => e.t - s.t), Lines.lineAt(l, s.t + 4), Lines.lineAt(l, s.t + s.len - 4, -1)].map(x => +x.toFixed(2)); };
+    for (const op of [{ op: 'repeat_section', section: one.sections[1].name }, { op: 'remove_section', section: one.sections[1].name }, { op: 'move_section', section: one.sections.at(-1).name, before: one.sections[0].name }, { op: 'insert_bars', at: 3, count: 4 }]) {
+      const after = run(one, op), now = dress(after); assert.deepEqual(spot(now), [4, 1, 0.3]); assert.deepEqual(spot(hunks(one, after).reduce((q, h) => graft(q, { before: one, after }, h, { back: true }), now)), [4, 1, 0.3], op.op); assert.deepEqual(spot(mixed(one, now, hunks(one, now).filter(h => /^(new|gone|moved)/.test(h.id)).map(h => h.id))), [4, 1, 0.3], op.op);
+    }
+  }
+});

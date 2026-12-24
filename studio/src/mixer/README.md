@@ -24,7 +24,7 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - **Levels**: only while the panel is in sight. `player.meters(true)` puts a `studio_tap` behind every channel (all in one bundle: not heard), `player.loud` has the levels, `player.look(id)` + `player.scope()` one channel's sound, `player.gain` its compressor and ducking. Levels of instruments are shown times 0.3 and the level of the mix: what they add to the whole.
 - A channel whose settings are all taken back has no settings: the song is then what it was, and sounds from Sonic Pi's plain mixer again.
 
-- Every value can be typed (`typeOver` in `panel.js`, `typed` in `effects.js`): a click on it, or Enter on its slider.
+- Every number can be typed (`typeOver` in `panel.js`, `typed` in `effects.js`): a click on it, or Enter on its slider.
 - "Hear without" plays the song without the settings of a channel, or of all with "Whole mix" chosen (`plain`). The project stays as it is; any edit, another channel or leaving the mixer ends it.
 - "Part of the sound" are the effects a loop was composed with (`track.fx`, `project.master`). One slider for each kind sets their `mix` (`setBuilt`), so they stay in the Sonic Pi export, too.
 - "Own channel for one sound" makes a drum an instrument of its own (`apart.js`). Kit and drum together sound as before; a distortion shared by the whole kit is the exception, since each now has its own.
@@ -35,7 +35,7 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 - A curve is `track.lines.vol` or `project.mix.lines.vol`: `[[beat, 0..1.5], …]`, straight between its points, the same before the first and after the last; two points on one beat are a jump. It multiplies the fader, which stays free. Curves go along when sections move, come twice or are removed (`linesIn`, `linesOut`, `linesOver` in `model.js`).
 - Blocks fade with `fi` and `fo`, the same fields as recordings. A recording has its fade in its envelope (`compile.js`); all others share the channel of their instrument, so the channel fades: other blocks of the instrument at that moment fade with it. After a fade out the channel is silent until the next block begins, or else what still rings would come back.
-- `compile()` gives `lines`, many short glides, and none at all for a song without curves. A channel with a curve or a fade is a `studio_strip`, where the curve (`line`) and the fader (`amp`) are apart: a mute in the middle of a fade stays a mute. One value for both failed: glides are sent ahead and brought the old level back, and Sonic Pi's own mixer returns to full level when a 0 meets a glide that is under way. New channels made during a fade get the glides that are still to come once more (`Player.anew`). A loop played alone has no curve.
+- `compile()` gives `lines`, many short glides, and none at all for a song without curves. A channel with a curve or a fade is a `studio_strip`, where the curve (`line`) and the fader (`amp`) are apart: a mute in the middle of a fade stays a mute. One value for both failed: glides are sent ahead and brought the old level back, and Sonic Pi's own mixer returns to full level when a 0 meets a glide that is under way. New channels made during a fade get the glides that are still to come once more (`Player.anew`). A loop played alone has no curve. `lines.pan` and `lines.tone` (balance and filter) are curves, too, kept as 0..2 with 1 in the middle: `KINDS`. In the glides they have a key of their own (`bass|tone`).
 - `test/tools/mixer-lines.test.mjs` (what is asked for), `mixer-fades.cjs` (what is heard, in a file and live), `mixer-curves.cjs` (mouse, keys, fingers).
 
 ## Settings by name (`names.js`)
@@ -45,6 +45,10 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 - `NAMES`: each has `make(h)`, which gets what the sound measures (`traits`: lowest and strongest note, how much lies in four bands, how loud the loud moments are) and gives the strip and the effects. A band goes 60 % of the way to its aim and never past the limits given: a starting point, not a correction.
 - `fitted` renders the four bars in which the instrument plays most, twice: without its settings, to measure it, and with them, so that the compressor's level can be set to give the loudness from before (or `level` dB from it, as for "Far away"). Two or three seconds. The chat cannot listen first and takes `USUAL`.
 - Peaks of a voice rise by 6 to 10 dB, since the equalizer and the start of a note come through the compressor. The song has room for that (`mixer-names.cjs` measures four names at once).
+
+## The shared reverb
+
+`track.send` (0..1) is how much of a channel goes, behind its fader, into one room for all; `project.mix.room` (`size`, `dark`, `pre`) is the room, `ROOM` in `session.js` its usual values. `Session.openRoom` makes it when the first instrument sends: a `studio_reverb` without the dry sound, behind the instruments and in front of the effects of the whole mix. In `renderParts` it is the track `~room`, and "every instrument as a file" has it as "Shared reverb". A send of 30 % sounds like a reverb of its own at 30 %.
 
 ## Files (`export/`)
 

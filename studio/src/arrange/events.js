@@ -13,7 +13,7 @@ const calmPart = sections => sections.findIndex(s => s.kind === 'break' || s.kin
 
 export function possible(M, sections, id) {
   const i = lastHook(sections), s = sections[i], ids = part => M.of(part).filter(T => s?.play.includes(T.id)), beat = ids('drums').length + ids('bass').length, harmony = ids('chords').length + ids('pad').length, tune = ids('melody').length;
-  if (id === 'solo') { const k = sections[calmPart(sections)]; return Boolean(k) && k.bars >= 4 && M.of('chords').some(T => T.track.kind !== 'audio') && M.own.length > 2; }
+  if (id === 'solo') { const k = sections[calmPart(sections)]; return Boolean(k) && !k.loops && k.bars >= 4 && M.of('chords').some(T => T.track.kind !== 'audio') && M.own.length > 2; }
   if (i < 0 || s.bars < 8) return false;
   if (id === 'lift') return harmony + tune > 0 && !M.own.some(T => T.track.kind === 'audio') && highest(M) + 2 <= 84;
   if (id === 'enter') return beat > 0 && harmony > 0 && tune > 0; if (id === 'bare') return tune > 0 && beat > 0 && M.of('melody')[0].hits >= 1.5; if (id === 'gap') return beat > 0 && harmony + tune > 0; if (id === 'half') return ids('drums').some(T => T.kit?.has('snare') && T.kit.has('kick')) && !M.compound && M.bar >= 4;
@@ -29,5 +29,5 @@ export function happen(M, sections, id) {
   if (id === 'lift') return sections.map((o, j) => j >= i ? { ...o, lift: highest(M) + 2 <= 79 ? 2 : 1 } : o);
   if (id === 'enter' || id === 'gap') return at(i, add(s, ids('drums', 'perc', 'bass'), id)); if (id === 'bare') return at(i, add(s, rest, 'enter')); if (id === 'half') return at(i, add(s, ids('drums'), 'halfway', true));
   const stop = { name: 'False ending', kind: 'outro', bars: 2, play: s.play, end: ['ring'], rings: 'first', level: 1 }, more = { ...add(s, rest, 'enter'), name: 'Once more', bars: M.bars };
-  return [...sections.slice(0, i), { ...s, bars: s.bars - M.bars, end: [] }, stop, more, ...sections.slice(i + 1)];
+  const { ending: _, ...before } = s; return [...sections.slice(0, i), { ...before, bars: s.bars - M.bars, end: [] }, { ...stop, ...(s.loops ? { loops: s.loops } : {}) }, more, ...sections.slice(i + 1)];
 }

@@ -19,7 +19,7 @@ export async function carried(p, lacks = () => {}) {
   const out = [], names = new Set(), done = new Set(), add = async (src, folder, title) => { if (done.has(src)) return; done.add(src); const bytes = await blobs.get(src); if (!bytes) return lacks(title); let name = title; for (let i = 2; names.has(folder + name.toLowerCase()); i++) name = `${title} (${i})`; names.add(folder + name.toLowerCase()); out.push({ name: `${folder}/${name}.${look(bytes).kind || 'wav'}`, data: new Uint8Array(bytes) }); };
   const title = n => plain(loopOf(p, n)?.name, 'Recording');
   for (const [src, n] of used(p)) { const q = loopOf(p, n), c = p.clips.filter(c => c.p === q?.id).sort((a, b) => a.t - b.t)[0], t = c && c.t - (c.off || 0); await add(src, 'recordings', `${title(n)}${t >= 0 ? `, starts at bar ${barBeat(t, p)}` : ''}`); }
-  for (const [src, { name, sung }] of named(p)) { const s = p.samples[name]; await add(src, sung ? 'recordings' : 'sounds', sung ? title(name) : plain(((await blobs.about(src))?.name || s.name)?.replace(/\.\w{2,4}$/, ''), 'Sound')); if (s.of) await add(s.of.src, 'recordings', `${title(name)}, before tuning`); }
+  for (const [src, { name, sung }] of named(p)) { const s = p.samples[name]; await add(src, sung ? 'recordings' : 'sounds', sung ? title(name) : plain(((await blobs.about(src))?.name || s.name)?.replace(/\.\w{2,4}$/, ''), 'Sound')); if (s.of) await add(s.of.src, 'recordings', `${title(name)}, as it was recorded`); }
   return out;
 }
 
@@ -27,7 +27,7 @@ export async function carried(p, lacks = () => {}) {
 export async function settled(p, files) {
   const wanted = new Set(Object.values(p.samples).flatMap(s => [s.src, s.of?.src]).filter(s => s?.startsWith('own:'))), came = [], instruments = new Set([...named(p)].filter(([, x]) => !x.sung).map(([src]) => src));
   for (const f of files) {
-    const bytes = f.data.slice().buffer, src = `own:${await blobs.nameOf(bytes)}`; if (!wanted.has(src) || await blobs.here(src)) continue;
+    const bytes = f.data.slice().buffer, src = await blobs.named(bytes); if (!wanted.has(src) || await blobs.here(src)) continue;
     const sound = await decode(bytes).catch(() => null); if (!sound) continue; const name = f.name.split('/').at(-1).replace(/\.\w{2,4}$/, '').replace(/, starts at bar [\d.]+/, '');
     await blobs.put(bytes, { name, seconds: sound.duration, rate: look(bytes).rate || 44100, channels: channelsOf(sound).length, ...(instruments.has(src) ? { sound: 1 } : {}) }); came.push(src);
   }

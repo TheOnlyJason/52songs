@@ -26,6 +26,8 @@ const again = f => f().catch(() => new Promise(ok => setTimeout(ok, 800)).then(f
 /** can a sound context that computes a file be stopped on the way? Not in Firefox, which is also how the page knows that it is in Firefox */
 export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
 
+// SuperSonic asks for the whole channel once for every single sample value, millions of times: a plain function answers that three times faster than the browser does
+function handy(ctx) { const decode = ctx.decodeAudioData.bind(ctx); ctx.decodeAudioData = async bytes => { const b = await decode(bytes), l = Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k)); b.getChannelData = k => l[k]; return b; }; return ctx; }
 const FULL = /allocation failed/;
 const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', 'studio_time'];
 
@@ -33,7 +35,7 @@ export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */
   static async create(ctx, { outs = 2, ...more } = {}) {
     const [SuperSonic, core] = await Promise.all([library(), wasm()]);
-    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: ctx, pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
+    const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: handy(ctx), pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: 65536, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
     const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
     await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().finally(() => { e.purged = performance.now(); }); }; return e;
@@ -66,14 +68,21 @@ export class Engine {
       n = this.nextBuf++;
     }
   }
-  /** a sound into buffer n; resolves with the buffer it is in. The engine's memory grows by one request at a time and refuses the others meanwhile: those ask again. Long recordings go in one after the other */
+  /** a sound into buffer n; resolves with the buffer it is in. The engine's memory grows by one request at a time and refuses the others meanwhile: those ask again. Long recordings go in one after the other, and so do recorded instruments, each with all its notes at once */
   async fill(n, x, own, wait = own) {
     if (!own) x = await taken(x); const go = async () => { for (let i = 0; ; i++) try { return await this.sure(n, m => this.sc.loadSample(m, x.slice(0))); } catch (e) { if (i > 30 || !FULL.test(e.message)) throw e; await new Promise(r => setTimeout(r, 20 + 10 * i)); } };
-    return wait ? this.turn = (this.turn || Promise.resolve()).catch(() => {}).then(go) : go();
+    return wait ? this.queued(go) : go();
+  }
+  /** one after the other; what the song that is to be heard now needs goes first (`first`: names of its samples) */
+  queued(go, name) {
+    return new Promise((done, fail) => {
+      (this.line ||= []).push({ go, name, done, fail }); if (this.filling) return; this.filling = true;
+      (async () => { while (this.line.length) { const i = Math.max(this.line.findIndex(x => this.first?.has(x.name)), 0), [x] = this.line.splice(i, 1); await x.go().then(x.done, x.fail); } this.filling = false; })();
+    });
   }
   async instrument(name, s) {
     const file = await taken(sampleURL(name, s.src));
-    await Promise.all(Object.entries(await cutUp(name, s, file)).map(async ([k, x]) => { this.bufs[k] = await this.fill(this.nextBuf++, x, true, false); })); this.bufs[name] = 0;
+    await this.queued(async () => { await Promise.all(Object.entries(await cutUp(name, s, file)).map(async ([k, x]) => { this.bufs[k] = await this.fill(this.nextBuf++, x, true, false); })); }, name); this.bufs[name] = 0;
   }
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */
   ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || project.samples[k].src?.startsWith('own:')) && [...ownFiles(project)].every(([s, src]) => this.lost.has(src) || (this.bufs[s] !== undefined && this.from.get(s) === src)) && (!project.scale.piano || this.tuned); }

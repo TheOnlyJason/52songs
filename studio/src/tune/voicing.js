@@ -11,8 +11,8 @@ const KEPT = 12, LONGER = 4, FOUND = 4;
 export class Voicing {
   constructor(app) {
     Object.assign(this, { app, root: null, state: 'none', progress: 0, tr: null, found: [], busy: false, subs: new Set(), sel: new Set(), version: 0, turn: 0, failed: new WeakSet(), knows: new Map() });
-    app.on(what => { if (what.has('week')) this.sel = new Set(); if (!['project', 'week', 'pattern', 'side'].some(k => what.has(k))) return; this.version++; if (this.root && this.now?.root !== this.root) this.shut(); else this.trim(); if (this.open_) this.load(); this.work(); this.tell(); });
-    if (app.record) app.record.keep.remake = src => this.remake(src); setTimeout(() => this.sweep(), 30000);
+    app.on(what => { if (what.has('week')) this.sel = new Set(); if (!['project', 'week', 'pattern', 'side'].some(k => what.has(k))) return; this.version++; if (this.root && this.now?.root !== this.root) this.shut(); else this.trim(); if (what.has('project') && app.model.project && M.roots(app.model.project).size) this.tidy(25000); if (this.open_) this.load(); this.work(); this.tell(); });
+    if (app.record) app.record.keep.remake = src => this.remake(src); this.tidy(30000);
   }
   on(fn) { this.subs.add(fn); }
   tell() { for (const fn of this.subs) fn(); }
@@ -97,22 +97,25 @@ export class Voicing {
     try {
       for (let w; (w = this.waiting());) try {
         const s = await this.sung(w.of), p = model.project; if (p?.samples[w.name]?.of !== w.of) continue; record.keep.slow.add(s.src); const { due: _, g: __, ...of } = w.of;
-        model.swap({ ...model.line, project: P.arrived(p, w.name, s, { ...of, ...(s.gain > 1.0001 ? { g: +s.gain.toFixed(4) } : {}) }) }); record.keep.fresh(s.src); clearTimeout(this.later); this.later = setTimeout(() => this.sweep(), 3000);
+        model.swap({ ...model.line, project: P.arrived(p, w.name, s, { ...of, ...(s.gain > 1.0001 ? { g: +s.gain.toFixed(4) } : {}) }) }); record.keep.fresh(s.src);
       } catch (e) { if (e.message === 'left') continue; this.failed.add(w.of); if (e.message !== 'missing') console.error(e); this.app.say(e.message === 'missing' ? 'The recording this was made from is not on this device. What you hear is as it was before the change.' : 'The recording could not be sung anew. What you hear is as it was before the change.', null, 9000); }
     } finally { this.busy = false; this.version++; this.tell(); }
   }
   async sung(of) {
-    const mine = this.root === of.src && this.singer, s = mine || await this.prepare(of.src);
-    try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1 }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true }); } finally { if (!mine) this.quit(s); }
+    const { week } = this.app.state, mine = this.root === of.src && this.singer, s = mine || await this.prepare(of.src);
+    try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1 }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true, week }); } finally { if (!mine) this.quit(s); }
   }
   async remake(src) {
     const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
     try { const s = await this.sung(of), now = model.project; if (s.src !== src && now.samples[name]?.of === of) model.swap({ ...model.line, project: P.arrived(now, name, s, of) }); record.keep.fresh(s.src); return true; }
     catch (e) { if (e.message === 'left') return this.remake(src); this.failed.add(of); if (e.message !== 'missing') console.error(e); return false; }
   }
-  /** Every change makes a sound as long as the recording. All but the newest and those in use leave the browser again: they can be sung again at any time */
+  tidy(ms) { clearTimeout(this.later); this.later = setTimeout(() => this.sweep(), ms); }
+  /** Every change makes a sound as long as the recording. The page keeps only those in use, this browser also the newest: they can be sung again at any time. Those of other songs are left alone, nobody here knows whether they are in use */
   async sweep() {
-    const { app } = this, all = (await blobs.list()).filter(a => a.draft).sort((a, b) => (b.at || 0) - (a.at || 0)), p = app.model.project; if (!p) return; const want = new Set([...M.used(p).keys(), ...(app.model.original ? M.used(app.model.original).keys() : [])]);
-    for (const { src } of all.slice(KEPT)) if (!want.has(src)) { app.record.keep.is.delete(src); app.record.keep.slow.delete(src); await blobs.drop(src); app.player.forget(src); app.player.engine?.lost.delete(src); }
+    const { app } = this, { week } = app.state, { keep } = app.record; if (!app.model.project) return; const wanted = src => app.state.week !== week || [app.model.project, app.model.original].some(p => p && ([...M.ownFiles(p).values()].includes(src) || M.roots(p).has(src)));
+    const all = (await blobs.list()).filter(a => a.draft && (!a.week || a.week === week)).sort((a, b) => (b.at || 0) - (a.at || 0)), here = new Set(all.map(a => a.src)), there = (await blobs.shelf()).filter(a => a.draft && a.week === week && !here.has(a.src));
+    for (const { src, week: of } of [...all, ...there]) if (of === week && !wanted(src)) await keep.retire(src, () => wanted(src));
+    for (const { src } of all.slice(KEPT)) if (!wanted(src)) { keep.is.delete(src); keep.slow.delete(src); await blobs.drop(src); app.player.forget(src); app.player.engine?.lost.delete(src); }
   }
 }

@@ -81,3 +81,13 @@ test('asking Claude: answers, refusals and stops in plain words', async () => {
 test('spectrum, level and WAV files', () => {
   const x = Float32Array.from({ length: 44100 }, (_, i) => Math.sin(2 * Math.PI * 1000 * i / 44100)), s = spectrum(x); assert.ok(Math.abs(s.reduce((a, b) => a + b) - 0.5) < 0.01); assert.ok(Math.abs(s.indexOf(Math.max(...s)) * 44100 / 4096 - 1000) < 11); assert.ok(Math.abs(power(x) - 0.5) < 1e-3); const w = wav([x, x], 44100, 24); assert.equal(w.length, 44 + 44100 * 6); assert.equal(new TextDecoder().decode(w.slice(0, 4)), 'RIFF');
 });
+
+test('no name hides one that the same file brings in from another: joined from two hands, one of them would call the wrong thing', () => {
+  const src = new URL('../../src/', import.meta.url), files = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js')), hidden = [];
+  for (const f of files) {
+    const text = fs.readFileSync(new URL(f, src), 'utf8'), names = new Set(), body = text.replace(/^import .*$/gm, '');
+    for (const [, one, all, some] of text.matchAll(/^import\s+(?:(\w+)\s*,?\s*)?(?:\*\s+as\s+(\w+)|\{([^}]*)\})?\s*from/gm)) for (const n of [one, all, ...(some || '').split(',').map(x => x.split(' as ').pop().trim())]) if (n) names.add(n);
+    for (const n of names) if (new RegExp(`\\b(?:let|const|var)\\s+(?:[^;=()]*,\\s*)?${n}\\s*=(?![=>])|\\bfunction\\s+${n}\\b`).test(body)) hidden.push(`${f}: ${n}`);
+  }
+  assert.ok(files.length > 100); assert.deepEqual(hidden, []);
+});

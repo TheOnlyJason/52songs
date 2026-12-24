@@ -60,7 +60,7 @@ export class App {
   }
   /** one undoable edit; label is what Undo will name */
   edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { const q = typeof fn === 'function' ? fn(p) : fn; if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return q; this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
-  undo() { const l = this.back('undo'); this.say(l ? `Undone: ${l}` : 'Nothing to undo'); }
+  undo() { const left = this.model.project, l = this.back('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }
   redo() { const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
   /** undo or redo; blocks and notes that had been deleted come back selected */
   back(way) {

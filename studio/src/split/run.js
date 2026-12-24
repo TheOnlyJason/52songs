@@ -17,8 +17,8 @@ export async function load(tell = () => {}, signal) {
 // One core stays free for the page; a phone or a small computer has memory for two.
 export const crew = (cores = navigator.hardwareConcurrency || 2, small = matchMedia('(pointer: coarse)').matches || navigator.deviceMemory < 4) => Math.min(Math.max(cores - 1, 1), small ? 2 : 4);
 
-export async function decode(bytes) {
-  let b; try { b = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(bytes); } catch { throw new DOMException('no sound file', 'EncodingError'); } const n = Math.min(b.length, MOST * RATE), of = c => { const x = new Float32Array(n); b.copyFromChannel(x, c); return x; }, left = of(0); return { left, right: b.numberOfChannels > 1 ? of(1) : left.slice(), seconds: n / RATE, cut: b.length > n };
+export async function decode(bytes, skip = 0) {
+  let b; try { b = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(bytes); } catch { throw new DOMException('no sound file', 'EncodingError'); } const first = Math.min(Math.round(skip * RATE), b.length), n = Math.min(b.length - first, MOST * RATE), of = c => { const x = new Float32Array(n); b.copyFromChannel(x, c, first); return x; }, left = of(0); return { left, right: b.numberOfChannels > 1 ? of(1) : left.slice(), seconds: n / RATE, skip: first / RATE, cut: b.length > n };
 }
 
 export async function split({ left, right }, { want = STEMS, onProgress = () => {}, signal, workers = crew(), per = 4, like = 0 } = {}) {

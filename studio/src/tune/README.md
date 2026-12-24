@@ -39,7 +39,7 @@ whole, with or without slides. Detuned and FM sounds have no single pitch to mea
 
 Stutter, faster and faster, half speed, tape stop and start, backwards, there and back, scratch, scratch with cuts, gate, gate in a pattern, pump, silence, or a curve drawn by hand.
 
-`{t, len, k, d?, a?, cy?, p?, v?}`: from beat `t` for `len` beats, kind `k`, step `d` in beats, strength `a` 0..1. `p: [[x, y, bow?], ...]`: at beat x of a cycle of `cy` beats the sound of beat y is heard, never later than x. `v: [[x, level, bow?], ...]`: how loud. Without `p` and `v` the curves follow from the kind (`KINDS`, `curves`); `heard(e, beat)` is what everything is measured against.
+`{t, len, k, d?, a?, cy?, p?, v?}`: from beat `t` for `len` beats, kind `k`, step `d` in beats, strength `a` 0..1. `p: [[x, y, bow?], ...]`: at beat x of a cycle of `cy` beats the sound of beat y is heard, never later than x. `v: [[x, level, bow?], ...]`: how loud. Without `p` and `v` the curves follow from the kind (`KINDS`, `curves`); a new effect gets the step and, for the gate in a pattern, the bar (`cy`) that go with the meter (`fitting`), an effect without them keeps those of 4/4; `heard(e, beat)` is what everything is measured against.
 
 - `project.times`: with `id`, and `track` for one instrument; without it the whole song. `clip.e`: on a block, `t` from its start; they are moved, copied, cut and resized with it. A key (`find`, `change`) is the id, or `clip/id`.
 - Where two on the same instrument meet, the later one takes over; one on the instrument wins against that of a block (`lanes`). Song edits (sections, inserted and removed bars) take them along (`open`, `close`, `taken`).
@@ -71,7 +71,7 @@ A cut effect stays the same effect: a piece keeps `full` (how long the whole one
 - **Times**: with at most a consonant between two notes, the neighbour gives way and the consonant keeps its length.
 - **In the song** a tuned recording is a recording of its own: `samples[name].of = {src, dur, notes, k?, x?, g?, due?}` says which one it was made from and how. The original stays in the browser and with the page (`roots` in `model.js`).
 - **Notes first, sound later**: a change is one step in the song at once (`planned`), with `due` until its sound has been sung; then the sound goes under it without a step of its own (`arrived`). So undo, quick changes, another recording or another song in between lose nothing: whatever is `due` in the open song is sung, whenever that is. Until then the sound before plays, also in a file that is saved in that second.
-- **Many versions**: every change makes a new sound. Only the one still in use after 20 seconds goes to the page (`Keep.slow`); in the browser stay those in use and the newest twelve. One that is missing is sung again from the original (`Voicing.remake`), on another device, too.
+- **Many versions**: every change makes a new sound. Only the one still in use after 20 seconds goes to the page (`Keep.slow`); once the song has another one, it leaves the page again (`Keep.retire`; only versions of the open song, marked `draft` and `week`); in the browser stay those in use and the newest twelve. One that is missing is sung again from the original (`Voicing.remake`), on another device, too.
 - `m` of a note: set by hand and left alone by "Fix it to the key" for the whole recording. 1 its pitch, 2 its vibrato or how straight it is.
 
 `app.tune.fix(clip, x = 0.5)` tunes a block of a recording in one go, says what it did, and resolves with true when notes were moved: for the message after a recording.

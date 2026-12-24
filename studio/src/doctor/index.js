@@ -20,7 +20,7 @@ export class Doctor {
   get now() { return this.known.get(this.app.project) || null; }
   get steps() { return (this.now || this.last)?.steps || []; }
   follow() {
-    if (this.alone) { this.alone = null; this.marks(); }   // by now the player has been given the whole song again
+    this.together();   // closing a take says 'project' without a change of the song: then the player still has the reduced one
     if (this.state !== 'final' && this.final.trouble) { this.final.trouble = null; if (this.state !== 'busy') this.draw(); } this.final.level(); const n = this.now, seen = `${Boolean(n)} ${this.app.readOnly} ${JSON.stringify(this.final.mark)} ${JSON.stringify(this.app.project.mix)}`; if (!this.result) { if (seen !== this.seen && this.state === 'new') { this.seen = seen; this.draw(); } return; } if (n === this.shown && seen === this.seen) return; if (n) this.last = n; this.shown = n; this.seen = seen; if (this.state !== 'busy' && this.state !== 'final') this.draw();
   }
   busy(text, at) { this.text = text; this.at = at; const p = this.host?.querySelector('progress'), t = this.host?.querySelector('.now'); if (!p || !t) return; if (t.textContent !== text) t.textContent = text; if (at === undefined) p.removeAttribute('value'); else p.value = at; }

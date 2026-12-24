@@ -21,6 +21,6 @@ test('MIDI: volume curves and balance as controllers, and nothing new without th
 });
 test('what a file cannot hold is said, and an untouched song says nothing', () => {
   assert.deepEqual(mixerOnly(one), []); assert.ok(!/Only in the studio/.test(sonicPi(one))); const p = L.setLine(setStrip(addEffect(one, 'bass', effectNamed('reverb'))[0], 'mix', { comp: 0.4 }), 'drums', [[4, 0.5]]);
-  assert.deepEqual(mixerOnly(p), ['Bass: reverb', 'Drums: volume curve or fades', 'Whole mix: compressor']); assert.deepEqual(mixerOnly(p, { notes: true }), ['Bass: reverb', 'Whole mix: compressor']); assert.match(sonicPi(p), /# Only in the studio .*: Bass: reverb\n/);
+  assert.deepEqual(mixerOnly(p), ['Bass: reverb', 'Drums: volume curve or fades', 'Whole mix: compressor']); assert.deepEqual(mixerOnly(p, { notes: true }), ['Bass: reverb', 'Drums: volume curve or fades', 'Whole mix: compressor']); assert.match(sonicPi(p), /# Only in the studio .*: Bass: reverb\n/);
 });
 test('a zip as a blob is the same archive', async () => { const f = [{ name: 'a.wav', data: Uint8Array.of(1, 2, 3) }, { name: 'ü.txt', data: 'x' }]; assert.deepEqual(new Uint8Array(await zipBlob(f).arrayBuffer()), zip(f)); assert.deepEqual(new Uint8Array(await zipBlob(f.map(x => ({ ...x, data: typeof x.data === 'string' ? x.data : stored(x.data) }))).arrayBuffer()), zip(f)); });
