@@ -424,20 +424,6 @@ Weight 8 of 10, one session.
 
 **Where.** src/chat (version in turn.js, a small prompt of its own), src/takes/bar.js, src/ghost/next.js (the offer), playlist.js sectionMenu
 
-### coder-6: The words of a song have no home
-
-Weight 8 of 10, two sessions.
-
-**Today.** Claude wrote me two verses. I can read them once, in the chat, as one block without lines. In the notes I see 9 of 33 syllables; the others are too short to show. I cannot change a single word by hand, not even in the finished songs, and nothing shows me the lines while the song plays.
-
-**Seen.** scenes/verse3.js and out/verse3/1-after.png (9 of 33 syllables readable). words.cjs: the menu of a sung note has 25 entries, none for its word, and a double click does nothing for it. find.cjs: 'lyrics' finds only 'Look for sounds' and 'Ask Claude'. verse.js, verse2.js, verse3.js: it took three tries to get words onto the tune. 66 notes want exactly 66 syllables, and the refusal names only the totals, not the line. In the second try my count was right, but the 7 strokes between the lines were counted as syllables (73 = 66 + 7, and 81 = 74 + 7 in the other verse; syllables() in score.js).
-
-**Idea.** 'Lyrics', a page beside Notes, Channel Rack and Mixer: the song as text, section by section, one line for each sung line, running along like karaoke. Click a line and it plays. Type over it and it is sung: too many syllables split notes, too few hold them, nothing is refused. Small dots show the beats, rhymes share a colour, and a line too full to sing is marked. Tab finishes the line with three endings that fit count and rhyme; one press asks Claude for the next verse. In a song without words, the first typed line goes onto the tune that is there. One line is marked as the title: it belongs on the highest or longest note of the hook, and the page says when it does not. The same text can go out as captions for a clip. Cursor is at home in text, FL Studio in notes; here they are the same thing.
-
-**There when.** Weeks 1 and 12: the text of the page equals lyrics.md of the song line by line, apart from punctuation. 100 lines typed over sung lines with up to 4 syllables more or fewer: every syllable gets a note, bars keep their length, the first and the highest note of the line stay, none is refused. A changed word changes only its own notes. The lit word is the one that sounds, within 50 ms. The words of verse.js, with strokes or line breaks between the lines, are in the song at the first try.
-
-**Where.** a new desk (shell.desk), score.js (syllables, wordsOf), ops.js (words), src/chat/turn.js, src/takes
-
 ### coder-7: 'The first one was better, but keep the bass' breaks as soon as I touch a fader
 
 Weight 7 of 10, one session.
@@ -556,20 +542,6 @@ Weight 9 of 10, one session.
 **There when.** 46-feed-page.cjs as a test with all 16 at 390x780, by touch only: the next card sounds within 0.2 s when two are loaded ahead, no silence over 50 ms. The notes of the tune are identical in all 16, checks() finds nothing on strong beats, levels lie within 2 dB of each other, at least 12 of 16 kick patterns differ. A double tap is one step of undo, the song has the style as its genre, and Next offers "Make it a song".
 
 **Where.** new src/feed/, src/ghost/compose.js (addPart, stylesFor), src/rack/styles.js, src/engine.js (load ahead), src/player.js (update), app.brain.learn
-
-### phone-3: My line of text has nowhere to go
-
-Weight 9 of 10, two sessions.
-
-**Today.** I have a melody and one line of words. The page has no place for words. I need a second app for the text and hold two apps while I sing.
-
-**Seen.** 08-find.cjs: "lyrics", "words", "text" find nothing but "Look for sounds: lyrics" and Claude. 38-menus-stop.cjs: all seven menus of a song of one's own (block, loop, note, section, instrument, more, export) have no entry for words. 27-more.cjs, picture 27-b-week1-notes.png: the finished song shows its syllables on the notes, so the format has them (field w), and MIDI exports them. By reading: only Claude's operation "words" can write them.
-
-**Idea.** "Words": a sheet with the sections of the song as headings, two taps away on the phone. I type or dictate a line. The page counts its syllables and lays them on the notes of the tune there: a filled dot is a sung note, a hollow one still wants a syllable, "2 too many" says it plainly. Tap a word to hear it from there; the lit word runs with the song. No tune yet: "Three tunes for this line" with as many notes as syllables. Tune without words: it shows how many syllables each line needs. A second verse has words of its own over the same tune, and words travel with their section. Claude only when asked: "a rhyme for this, seven syllables". The singing screen, MIDI and a clip take the words from here. Neither FL Studio nor Cursor connects text and tune.
-
-**There when.** 390x780: from a section to its words in 2 taps. "Left my keys in your blue car" on a line of 7 notes: 7 notes carry a syllable; on 5 notes it says 2 too many. Section moved, copied, page loaded again: the words are where they belong. While it plays, the lit word equals the syllable of the sounding note within 60 ms. Syllable count right for at least 97 % of the 803 words written with hyphens in the songs' song.rb (a ten-line counter reaches 93.4 %, 49-syllables.mjs). Type at least 18 px. "Lyrics", "words" and "text" in Find anything open it.
-
-**Where.** new src/words/, src/score.js (syllables, wordsOf), src/ops.js (words), src/ghost/melody.js, sectionMenu in src/playlist.js, src/names.js, src/export/midi.js
 
 ### phone-4: While I sing I see settings, afterwards I hear nothing, and the screen may go dark
 
@@ -722,24 +694,6 @@ The file is made in the background while I go on working; one more press saves i
 
 **Where.** New: studio/src/clip/ (scene, paint, worker, make, panel). Changes: studio/src/tools.js, shell.js (RAIL), main.js (app.menus.export, give), playlist.js (section menu, a layer for the bracket), find.js, names.js, ghost/line.js (last step), and tools/studio_build.py (two libraries). Start from clip/js/{scene,paint,worker,make,kinds}.mjs
 
-### clip-2: My own hook has no words, and there is nowhere to write them
-
-Weight 9 of 10, one session.
-
-**Today.** A beat from a style becomes a whole song in three presses, but its hook is a synth tune without a word. I cannot put 'on the roof' onto the notes. Nobody can sing back a tune without words, and a clip of it is yellow dots.
-
-**Seen.** All 16 styles have 0 notes with a word in the hook (hooks.mjs). The menu of a note and of a block has no entry for words, and a double click on the note that carries 'day' deletes the note (words.cjs, shots/note-menu.png). 'lyrics', 'words', 'write lyrics', 'syllable' in Find anything give 'Look for sounds' (way1.cjs, way4.cjs). Read in the code: only Claude can do it in the chat, with the operation `words`, and only if the syllables match the notes. By script I put four lines on the pop hook, and the same clip turned from dots into something one can sing: compare sheets/s7.png with sheets/s9.png.
-
-**Idea.** A line 'Words' under the notes of every tune. It shows the rhythm the way singers feel it, da da DUM da da DUM da DUMM: one mark for each note, long and high ones strong.
-
-I type 'on the roof with a stolen song'. It falls apart into syllables while I type and lies on the notes, in the piano roll, in the clip and in every hook that plays this loop. What does not fit turns orange, and one key puts it right: hold the last note, split a long one, or leave a note out.
-
-Tab offers three ways to go on that fit the count, the strong beats and the rhyme, with one question to Claude for the whole hook. Without Claude everything can be typed by hand. A double click on a word changes the word and never the note. FL Studio has the notes and Cursor has the words; here they are one thing.
-
-**There when.** New songs from pop, trap and R&B: a typed line with as many syllables as notes sets `w` on all of them in under 0.1 s, as one undo step, with the keyboard alone and on a phone. At least 95 of 100 everyday English words from a fixed list are split right, and hyphens typed by hand win. One syllable too many or too few is said in words, with a remedy that takes one key. After a reload the words are still there, in all hooks with this loop, in the MIDI file as lyrics and in the clip.
-
-**Where.** studio/src/roll.js (a layer on app.views.notes), ops.js (`words`), score.js (`syllables`, `wordsOf`), ghost/ (Tab), chat/ (three lines in one question)
-
 ### clip-3: One hook, three clips: sing it, built up, your turn
 
 Weight 9 of 10, one session.
@@ -785,6 +739,24 @@ It is an ordinary file choice, so it needs no camera permission, and everything 
 **There when.** Films made by the test: a moving picture with the hook's sound through a loudspeaker model, noise and another voice, 10 to 60 s, upright and sideways, MP4 and WebM, begun at 10 random moments. At least 9 of 10 are lined up within 33 ms; when it is not sure it says so and lets me choose. At most 5 s for one minute of film. The saved file has the clean song (correlation with the song's own render above 0.99), the film's picture and the words. Memory stays below 500 MB. A film the browser cannot read is named as such, with what to do.
 
 **Where.** studio/src/clip/film.js (new), record/timing.js (it already finds the song in a microphone recording), the reading half of mediabunny
+
+### clip-5: On a phone the bass is gone
+
+Weight 8 of 10, one session.
+
+**Today.** I post what sounds big on my headphones. Most people hear it on the loudspeaker of a phone, and there the 808 is missing and the beat is thin. Nothing here tells me.
+
+**Seen.** I rendered four bars of the hook with every instrument apart, before and after a steep low cut at 250 Hz, weighted like loudness (phone.cjs). Against the mix the bass falls by 15.5 dB in week 1, 12.9 in week 12, 13.7 in trap, 20.3 in R&B, 17.6 in house, 7.5 in drill and 7.0 in Afrobeats. The hook as a whole loses 1.7 to 2.4 LU. Read in the code: neither Mix Doctor nor the Mixer looks at this. 'phone' in Find anything gives Recording. The cut is a model of a small loudspeaker, not a measured phone.
+
+**Idea.** A small phone beside the volume. Press it and the song plays as from a phone, press again and it is back, while it plays and never in a file.
+
+Mix Doctor says it in words: 'On a phone your 808 is 14 dB behind the rest'. Its fix is heard before and after on exactly that loudspeaker: overtones above the bass, from which the ear adds the low note itself, while the low end for headphones stays as it is.
+
+A clip gets this by itself ('Loud on a phone: on'). Elsewhere I would send the file to my phone, listen, go back and guess.
+
+**There when.** With the button on, measured at the output: everything below 150 Hz at least 20 dB down, both sides equal, no gap or click when switching, files unchanged. The finding appears for week 1, trap, R&B and house, and stays quiet for a bass that loses less than 6 dB. After the fix the loss is at most 6 dB in all of them, the level below 120 Hz has moved by at most 1 dB, the whole mix by at most 0.5 LU, and Mix Doctor finds no new fault.
+
+**Where.** studio/src/player.js (behind everything, live only), main.js (button), doctor/examine.js and remedy.js, studio/data/defs/ (an effect for overtones)
 
 ### clip-6: Only this part as a sound file, and it closes
 
@@ -919,3 +891,195 @@ mp4-muxer's README says it is deprecated in favour of mediabunny. Load all of it
 **Not checked:** Safari, iPhone and Android devices, hardware encoders, the share sheet, what TikTok's own compression does to the picture, real phone films (often HEVC in .mov), and how any of it sounds.
 
 **Left out of the gaps:** a "making of" clip from the steps Undo keeps. The last 60 are there with names, but a song made in three presses has only two of them (making.cjs), so "Built up" tells that story better for now.
+
+## record: somebody who mixes and masters records
+
+I built a song in all 16 styles with real clicks (New song, Next to the end, Finish the sound) and measured each one whole and instrument by instrument, beside weeks 01 and 12 and two produced recordings. In a few minutes you get a complete, varied, clean arrangement. It does not sound like a record yet. It sounds like a very good MIDI file: everybody stands in the middle of a dry room, every note is exactly on the line, the same drum hit repeats up to 192 times, the hook often arrives no louder than the bar before it, and on a phone the bass is gone in 10 of 16 songs. The Mixer has the tools for most of this, but built songs use almost none of them. Six kinds of change, tried on real projects, moved the numbers clearly. Pairs to listen to are ready for the person, because nobody here can hear.
+
+Already better here:
+
+- **A whole arranged and mixed song from one press on a style. FL Studio has nothing like it, as far as I know.** js/make.cjs, an/make.log: all 16 styles went from opening the page to a finished song in 89 to 210 s with 2 to 5 presses of Next; 2:28 to 3:12 long, 8 to 12 sections, no errors on the page.
+- **The low end is safe on every loudspeaker.** an/mix.py: below 120 Hz left and right are the same in all 16 songs (correlation 1.00, sides at least 23 dB under the middle). Folded to one speaker, a hook loses 0.4 dB at most.
+- **The finish keeps its word: no overs, and the loudness it promises is the one you get.** Loudness that the finish forecast from short pieces against the whole rendered song: within 0.2 dB in all 16. True peaks between -0.9 and -1.6 dB. My meter gives the same loudness, range and peak as ffmpeg on week 01.
+- **Before and after at the same loudness, with one button, so that louder does not win by itself.** Seen in Mix Doctor after Finish the sound: 'Same loudness for both' is on by default (shots/pop-5-finished.png).
+- **The arrangement varies instead of copying patterns.** js/events.mjs: 82 % of all bars differ from every other bar of their song in notes or levels (66 % in pop punk to 96 % in boom bap and ballad); second verses, builds, false endings and hooks that begin almost alone are there.
+- **A finished three-minute file quickly, with its loudness told in words.** js/trial.cjs: 25 to 52 s per whole song on this busy machine. The export says how loud it is and what streaming services will do with it (read in export/sheet.js).
+
+### record-1: Everybody stands in the middle of a dry room
+
+Weight 10 of 10, one session.
+
+**Today.** The song sounds small and flat, like a karaoke track. Even the 'Wide chords' and the 'Loud guitars' come from one point in the middle, and the snare stops dead as if recorded in a cupboard.
+
+**Seen.** All 16 finished songs: no balance, no send, no volume curve, no compressor and no channel effect on any instrument; only the bass ducks, in 3 songs. In the Mixer every fader is at 0.0 dB and every balance in the middle (shots/mixer-playing.png). an/stems.py: 68 of 94 pitched instruments have left and right exactly equal, echo and reverb included, so the reverb of a mono instrument is mono too. Sides carry 4.4 % of the hook on average (2.7 to 8.8 %); the two produced recordings I measured have 14.9 and 14.7 %. The R&B snare is 33 dB down after 200 ms. TRIED with settings that exist (balance, the width effect per channel, the shared room; js/improve.mjs, an/cmp.py, an/dr.py): sides pop 2.9 to 9.6 %, trap 3.5 to 10.8, boom bap 4.3 to 12.5, folk 3.0 to 14.7, pop punk 4.1 to 15.3, R&B 4.1 to 16.7; on one speaker the mix loses at most 0.8 dB. Level 300 ms behind the snare: R&B -33 to -12 dB, pop punk -26 to -11, boom bap -19 to -11.
+
+**Idea.** The Mixer gets a picture of a stage. Every instrument stands on it as a small figure. Drag it left or right for its place, back for distance (level, highs, room and pause before the room move together), pull its edges for width. Five rooms with one tap: bedroom, studio, club, hall, church. Every built song arrives already staged for its style: drums in the shared room, two guitars left and right, chords and pads wide, tune and bass in front in the middle, the hook wider than the verse. Loud guitars and the hook's tune are doubled (two players, slightly different, one on each side). The per-loop mono reverbs are replaced by the shared stereo room. FL Studio only has a balance knob per channel; here one picture sets the whole space, and Before and After plays it.
+
+**There when.** Built songs of all 16 styles, hook: sides 8 to 20 %; side against middle between 250 Hz and 8 kHz -4 to -9 dB on average; below 120 Hz at most -20 dB; loss on one speaker at most 1 dB; no more than two pitched instruments besides tune and bass at the same place; no pitched instrument except bass with left = right; snare 12 to 25 dB down after 200 ms in played styles. Dragging a figure changes balance, send and level in the project, is heard within 0.1 s and is one step of Undo. Weeks 01 and 12 unchanged.
+
+**Where.** src/rack/styles.js (SPACE, DESK), src/arrange/build.js, src/mixer (a stage view beside the channels), session.js for doubles. Trap I fell into: a song with `send` needs `fx_studio_reverb` in `scale`, or the room is silently missing
+
+### record-2: The band plays like a machine
+
+Weight 9 of 10, one session.
+
+**Today.** Every snare is the very same snare and every note sits exactly on the line. After eight bars you hear a computer. There is no button to change that.
+
+**Seen.** js/events.mjs, js/timing.mjs: 42,034 notes in 16 songs. In 10 songs notes at the same place of the beat differ by less than 0.25 ms; what moves in the others are rolls and strummed chords. Of 17,706 drum hits 60 % are exact copies of the hit before: amapiano shaker 192 in a row, drum and bass and synthwave hats 128, disco hat 120. Real drummers (397 recorded performances, an/groove.py): 15 to 21 ms spread at the same place, 2 to 5 dB in strength, the same strength twice in a row in only 2 to 11 %. In the page: Find anything for 'humanize', 'human feel', 'swing' and 'groove' offers only 'Look for sounds' (shots/find-humanize.png), although swing and 'Groove like' exist in the Channel Rack; the chat sends 'make the drums more human' to Claude. TRIED: one added function in compile.js (js/compile-patch.cjs). Exact copies fall to 0 or 1 %, spread 4 to 7 ms and snare 7 ms late in played styles, kicks untouched in machine styles. Bars that sound the same within 1 dB: pop 44 to 0 %, trap 24 to 2 %, boom bap 22 to 0 %.
+
+**Idea.** One dial 'Feel' in the Channel Rack and in the song's header: Machine, Tight, Live, Loose, set by the style and heard while it plays. It is not random jitter: per style and drum a small table from the recorded drummers says where each hit sits, how hard it is and how that breathes over two to eight bars. The bass locks to the kick, chords roll by a few ms, the tune lies slightly behind, a harder hit is brighter. Notes and steps stay drawn where they were written; the feel is added only when played, always the same way, so page, MP3, instrument files and MIDI agree. Per instrument: 'keep this one exact'. 'Play it like me' takes the feel from two bars tapped on the pads and gives it to the whole band. FL Studio throws dice once and changes the notes for good.
+
+**There when.** All 16 styles: exact copies of the hit before at most 5 % for every drum. Played styles (pop, lo-fi, R&B, boom bap, Afrobeats, pop punk, ballad, disco, folk): spread 4 to 10 ms. House, trap, drill, drum and bass, synthwave: kick 0, others at most 3 ms. Dial at Machine: events identical to today's. Two renders are identical and live equals file. Piano roll and rack show the notes on the grid. 'humanize', 'swing' and 'groove' in Find anything lead to it.
+
+**Where.** src/compile.js (tested patch in js/compile-patch.cjs), a new optional field in model.js `checked`, src/rack, export/midi.js and sonicpi.js, names.js
+
+### record-3: General MIDI instruments and drums with one single hit
+
+Weight 9 of 10, two sessions.
+
+**Today.** Clarinet, choir 'oohs', celesta and glockenspiel turn up in trap, drill and house. The snare is one recording, soft or loud. It sounds like the instruments of an old keyboard.
+
+**Seen.** Counted over the 48 beginnings: oohs in 19, plain noise as shaker in 18, celesta or glockenspiel in 30, grand in 19, electric piano in 15, clarinet as the answer in 11, one Sonic Pi snare in 9, one closed hat in 12, three noise bursts as clap in 9. data/instruments.json: every recorded instrument has one take per pitch, no strengths except the kits (duller, same take) and the jazz guitar. The tambourine rings as a steady band at 11.4 kHz through every pop chorus. TRIED: a kit mixed from Virtuosity Drums (CC0): 12 snares in 4 strengths, 8 kicks, 16 hats, 6 open hats, close, overhead and room microphones: 42 stereo hits, 469 KB as MP3 (kit/). In pop: 200 ms behind the snare -28 to -20 dB, sides 2.9 to 6.1 %, highs from -14 to -2 dB side against middle. It needs a louder close kick: 20 to 60 Hz fell by 5 dB.
+
+**Idea.** Replace in this order; sources and licences are in the notes, all read by me. 1 kick, snare and hats of the played styles: three recorded kits with four strengths, three to four takes and their own room. 2 shaker, claps, congas. 3 finger, pick and pop bass. 4 clean and loud guitars, recorded twice for left and right. 5 the grand with all four of its strengths (it is the same piano as now). 6 electric piano. 7 the answering voice: no freely licensed singers were found, so 'Your voice as a choir': sing one 'ooh', it is tuned, doubled six times and playable, and sits in the song as the answer. Modern styles lose clarinet, celesta and glockenspiel by default. In Sound Finder a sound says 'plays differently each time'. FL Studio's stock kits are single hits too, and no program makes the answering choir from the person's own voice.
+
+**There when.** Every drum of the nine played styles has at least 3 strengths and 3 takes; the same take never twice in a row; loud against soft differs in brightness by at least a factor of 1.3 (measure.js); new sounds as loud as the ones they replace within 1 dB; celesta, glockenspiel, clarinet and oohs together in at most 12 of 48 beginnings; all sounds within the budget; Mix Doctor finds nothing new in the 48 loops.
+
+**Where.** tools/studio_instruments.py, data/instruments.json, src/zones.js and compile.js (takes in turn), src/rack/kits.js, voices.js, styles.js, seeds*.js, src/sounds, CREDITS.txt
+
+### record-4: The hook does not land
+
+Weight 9 of 10, one session.
+
+**Today.** The build rises, the chorus comes, and nothing opens up. In house the breakdown is louder than the drop. After 'Finish the sound' the difference is smaller still.
+
+**Seen.** an/border.py: the first two bars of a hook are 1.7 LU louder than the two bars before on average, below 1.5 LU in 21 of 47 (a few are meant to begin almost alone). Pop -0.4, -0.1, +0.8; pop punk -0.3, +0.2, +1.1; house +0.4, +0.1, with the breakdown at -11.7 LUFS and both drops at -11.9. Hook over verse 2.2 LU on average (1.4 to 3.0); week 01 has 4.3. The finish's own numbers: the loudest section stood out by 4.1 dB before and 2.6 after, on average over 16 songs; trap 5.5 to 2.5. No built song has a single volume or filter curve, nothing pumps in house, and all styles share the same four dry transition sounds. TRIED with the curves the timeline has (accompaniment -3 dB and drums -1.5 dB in the verse, level and filter opening through the build): hook over verse pop 2.4 to 3.5, trap 2.0 to 2.9, R&B 2.5 to 3.4 with the hook as loud as before. In house it did not help.
+
+**Idea.** The Arranger writes the ride of the faders like a mixing engineer, as curves one can see and drag: verse tucked in, filters opening through the build, lows gone for the last half bar, a breath, then the hook full and wide, the last one biggest. On the timeline every hook has one handle: 'How hard should it hit?' Pull it up and the bars before get thinner, not the hook louder; a small number shows the step. House and other club styles pump under the kick. Each style has transitions of its own: a sub drop, a reversed piece of the song's own tune, the last word thrown into an echo. The finish works section by section and may not shrink the step. FL Studio leaves dozens of automation clips to the person; here it is one handle.
+
+**There when.** All 16 styles after the finish: hook over verse at least 3 LU; at least 2 LU at the border into every hook that starts in full; no other section louder than the quietest hook; the finish takes at most 0.5 dB off the step; at least three instruments with visible curves; dragging the handle changes the measured step by at least 3 LU and is one step of Undo; in house chords, pad and bass duck at every kick.
+
+**Where.** src/arrange/build.js (`curves`, `transitions`), src/mixer/lines.js and curves.js, src/doctor/finish.js (`AIM.flat`, `spare`), styles.js (ducking)
+
+### record-5: On a phone the bass is gone
+
+Weight 8 of 10, one session.
+
+**Today.** You play the song to a friend on your phone, or post it, and the 808 is simply not there. In the studio's headphones everything seemed fine.
+
+**Seen.** an/stems.py with a phone's loudspeaker (one speaker, 300 Hz to 10 kHz): in 10 of 16 hooks the bass is 22 to 28 LU under the rest: R&B -28.5, folk -28.3, boom bap -27.8, synthwave -25.5, amapiano's log drum -25.4, house -24.9, trap's 808 -22.4. Reggaeton (-7.4) and drill (-13.3) show how it should be. The basses are nearly pure sines. Mix Doctor finds nothing, and Find anything knows no 'phone'. TRIED: overtones made from the bass itself (Distortion at 42 % and a bell at 850 Hz): trap -22.4 to -17.7, R&B -28.5 to -18.5, boom bap -27.8 to -18.2, folk -28.3 to -19.0, amapiano -25.4 to -17.2, house -24.9 to -17.5, with the lows and the loudness of bass and mix the same within 0.3 dB.
+
+**Idea.** A button 'Listen on' beside the volume: studio, phone, earbuds, car, club. It changes only what one hears, never the file, and says so while it is on. Switching is instant, also during Play before, then after. Mix Doctor listens on the phone as well: 'On a phone nobody hears the 808', with a fix that is played on the phone. All built basses come with overtones already. FL Studio has nothing of the kind built in as far as I know; people copy files to their phone to find out. For somebody who wants a hook for TikTok this is the most honest loudspeaker there is.
+
+**There when.** All 16 styles: bass at most 15 LU under the mix through the phone filter, while its level below 150 Hz changes by less than 0.5 dB and Mix Doctor finds no new clash. Switching the listener is heard within 0.1 s without a gap, and an export made meanwhile is identical, sample for sample. With the bass turned into a pure sine Mix Doctor reports it and its fix brings at least 6 LU.
+
+**Where.** player.js and session.js (`outlet`, monitoring only), src/doctor/measure.js, examine.js and remedy.js, src/rack/voices.js (sub808, subRound, bassLog, bassSaw), header
+
+### record-6: The finish loses 2.5 dB because its limiter comes too early
+
+Weight 7 of 10, small.
+
+**Today.** I press 'Finish the sound' and my song is still softer and thinner than the songs before and after it in a playlist.
+
+**Seen.** Finished songs lie at -11.9 to -14.5 LUFS, -13.0 on average; the one modern production I could measure is at -9.3. Cause (the comment in finish.js describes the order): the limiter sits before the equaliser and before Sonic Pi's output filters, and both raise the peaks again; in house from -6.6 to -1.5 dB. an/order.py rebuilds that chain from the instruments and gives the page's own numbers (pop -12.2 LUFS, -1.7 dB). With the same limiter put last, the same peak and the same amount of damage to the sound, the hooks are 2.5 dB louder on average: amapiano +4.4, house +3.6, drum and bass +3.4, reggaeton +3.3, pop punk +3.1, folk +2.9 ... trap +0.4, and none is softer. A cleverer clipper gave nothing more (an/master.py), so the order is what counts. Drive and a compressor on drums, bass and tune gave only half a dB.
+
+**Idea.** The limiter of the finish becomes the very last thing, behind the output stage, and listens between the samples too. The 2.5 dB it wins are spent by style: loud where the style is loud, or on more punch where it is not. The panel asks in one line, 'As loud as other trap songs' or 'With more punch', and plays both at equal loudness. The person needs no mastering plugin and no service, and hears at once what loudness costs.
+
+**There when.** Same songs, hook, true peak at most -1 dB: at least 1.5 dB louder on average than today at the same damage (an/order.py measures it), house, drill, trap, pop punk and drum and bass at -9.5 LUFS or louder, the step into the hook not smaller than before the finish by more than 0.5 dB. Songs without a finish, weeks 01 and 12 among them, stay identical, sample for sample.
+
+**Where.** session.js (`outlet`, `openMix`), data/defs/studio_limit.py, src/doctor/finish.js, finishing.js, mark.js
+
+### record-7: Parts that play seldom jump out
+
+Weight 7 of 10, small.
+
+**Today.** A quiet ballad, and twice every four bars a harp stabs out of it, louder than the singing line. In most styles the answer shouts as loud as the tune.
+
+**Seen.** an/jump.py, loud moments while an instrument plays, against the tune: ballad harp +3.6 LU in the verse with peaks 11 dB above the tune's; the answer in the hook folk +1.3, trap +0.9, lo-fi +0.8, amapiano +0.7, drill +0.6, pop punk -0.3 ... within 1.7 LU of the tune in 12 of 16; week 01's shouts are at -7.2. Cause: the levels of the styles (GAIN in styles.js, 7.4 times for the harp) come from the average over the whole loop (test/tools/starters.cjs), so whoever rests a lot is turned up. That is also why Next has to offer 'Melody gets lost behind answer' in 7 of 16 fresh songs. TRIED: levels by the moment (an/place.py, an/doc.log): the finding disappears in boom bap, pop punk and folk and gets smaller in synthwave and disco. Mix Doctor says nothing about the harp.
+
+**Idea.** Every part is balanced by how loud it is while it plays, as a person hears it, with a place for each role under the tune: answer and plucks 5 LU, chords 5, pad 9. The same rule for whatever Ghostwriter, Sound Finder, Arranger and the band of Live Jam add, so nothing ever has to be turned down after it arrives. Mix Doctor learns one more sentence: 'The harp jumps out in bars 27 and 28', with a fix. Songs then arrive balanced instead of being repaired three presses later.
+
+**There when.** All 48 beginnings and the songs built from them: loud moments of every supporting instrument at least 3 LU under the tune's and its peaks at most 3 dB above the tune's; Mix Doctor offers no 'gets lost behind answer' in a fresh song of any style; a harp turned up on purpose by 6 dB is reported by name and bar.
+
+**Where.** src/rack/styles.js (GAIN), test/tools/starters.cjs, src/sounds/try.js (`fitLevel`), src/ghost/compose.js, src/doctor/examine.js
+
+### record-8: All songs have the same hollow, boxy colour
+
+Weight 6 of 10, one session.
+
+**Today.** Whatever style I choose, it sounds as if the same person had mixed it through the same small speaker: a bit nasal, without warmth underneath.
+
+**Seen.** an/mix.py, hooks against the average of commercial records that the page itself uses: all 16 songs have too much between 500 and 1000 Hz (+1.7 to +5.2 dB, +2.9 on average) and 12 of 16 too little between 120 and 250 Hz (-3.6 dB on average, amapiano -7.6). Cause, read in seeds.js: chords, keys, pads and guitars of nearly all styles are written in the same octave and a half (F3 to about D5), nothing but the bass lives below. The finish has one bell for both troubles and picks one. TRIED in 6 songs: the second note of every chord an octave lower and 4 dB less at 700 Hz on the accompaniment: 500 to 1000 Hz pop +1.7 to 0.0, trap +2.2 to +1.0, boom bap +1.6 to -0.4, folk +3.7 to +1.9, R&B +1.2 to -0.1, house +1.9 to +0.2; 120 to 250 Hz 0.5 to 1.4 dB fuller.
+
+**Idea.** Everybody gets a floor of their own: when a song is built, chords are opened, the pad goes up or thins out, one instrument takes the warm octave. Each style aims at a colour of its own (trap deep and airy, folk warm, synthwave bright) instead of one average for all, and the finish repairs both places at once. In Mix Doctor a small picture shows the song's colour over the style's, with one drag from 'warm' to 'bright'. FL Studio shows a spectrum and leaves the reading to you; here it is a word and a drag.
+
+**There when.** All 48 beginnings, built and finished: 120 to 250 Hz and 500 to 1000 Hz within 2 dB of the style's own target; the 16 styles differ from each other by at least 3 dB in at least two bands (today 500 to 1000 Hz varies by only 1 dB); no new clash in `checks`; chords stay the same chords for the Brain.
+
+**Where.** src/rack/voicing.js, seeds*.js (low, high), styles.js (DESK), src/arrange/moves.js, src/doctor/finish.js (targets by style, two bells)
+
+### record: notes
+
+EVERYTHING IS IN record
+- listen/pop-A.mp3 and pop-B.mp3 (also boombap, folk, trap, rnb): the bars before a hook and the hook. A = as the page finishes it today, B = all changes together, both at the same loudness. Worth giving to the person: which one sounds more like a record? B was limited in Python, everything else is the page's engine with a patched compile.js. Whole songs, A to B: hook LUFS pop -11.8 to -10.8, boom bap -12.1 to -10.8, folk -12.0 to -10.5, trap -11.5 to -11.3, R&B -11.2 to -10.5; sides 2.7 to 13.2 %, 4.0 to 12.5, 3.2 to 8.1, 3.4 to 5.7, 4.3 to 7.4; hook over verse +0.8, 0, 0, +0.3, +0.4 LU; bars alike within 1 dB: 0 in all five, measured on an earlier limiting of the same renders. A direction, not a finished recipe.
+- proj/STYLE0-loop.json, -ready.json (before the finish), -done.json, best1.json (B). js/make.cjs builds a song with clicks, js/improve.mjs holds the changes tried, js/trial.cjs renders. an/final.py and final.txt: the table below. Sound files (6 GB) were deleted; js/jobs.mjs and js/trial.cjs make them again. Python packages: py/.
+
+TABLE (finished songs; hook where a section is needed)
+LUFS | hook over verse LU | step into the full hooks LU | sides % | 120-250 Hz, 500-1000 Hz against the record average dB | bass on a phone LU | answer against the tune LU | exact copies of the hit before % | bars alike within 0.5 / 1 dB % | limiter last dB
+trap -12.5 | 2.0 | 2.6 2.1 | 3.4 | -4.2 +2.3 | -22.4 | +0.9 | 55 | 1/24 | +0.4
+pop -13.1 | 2.4 | -0.4 -0.1 0.8 | 2.7 | -0.3 +2.6 | -15.2 | -1.1 | 45 | 24/44 | +2.0
+lo-fi -12.3 | - | 2.2 3.2 | 3.5 | -3.8 +2.6 | -24.7 | +0.8 | 64 | 6/9 | +2.6
+house -12.6 | - | 0.4 0.1 | 5.6 | -4.6 +2.3 | -24.9 | -0.9 | 29 | 7/24 | +3.6
+R&B -12.5 | 2.5 | 2.3 2.6 1.7 | 4.3 | -4.2 +2.0 | -28.5 | -1.3 | 57 | 7/18 | +1.7
+boom bap -13.3 | 2.2 | 3.8 2.6 0.9 | 4.0 | -4.5 +1.8 | -27.8 | -1.0 | 74 | 5/22 | +2.5
+drill -14.3 | 1.9 | 7.5 2.0 | 3.6 | -4.1 +3.7 | -13.3 | +0.6 | 60 | 29/41 | +1.6
+Afrobeats -14.5 | 1.6 | 1.9 1.6 | 4.3 | -0.7 +4.0 | -15.1 | -0.8 | 59 | 1/10 | +2.5
+reggaeton -13.5 | 1.5 | 6.0 0.7 0.8 | 4.9 | -4.0 +2.2 | -7.4 | -1.7 | 42 | 16/33 | +3.3
+pop punk -12.6 | 2.1 | -0.3 0.2 1.1 | 4.6 | -1.1 +1.7 | -17.2 | -0.3 | 34 | 29/42 | +3.1
+ballad -11.9 | 2.7 | 2.4 1.6 1.2 | 5.1 | -4.8 +5.2 | -22.4 | -3.2 | 45 | 5/5 | +2.1
+synthwave -12.5 | 2.4 | 1.0 1.9 2.5 | 2.7 | -3.9 +2.8 | -25.5 | -2.8 | 84 | 0/18 | +1.8
+drum and bass -12.5 | 3.0 | 2.1 2.0 2.3 | 4.8 | -5.1 +3.8 | -24.4 | -2.1 | 80 | 7/38 | +3.4
+disco -13.0 | - | 1.2 2.6 | 8.8 | -0.4 +2.4 | -13.9 | -3.3 | 96 | 4/25 | +2.4
+amapiano -13.0 | 1.4 | 0.6 0.9 1.1 | 4.3 | -7.6 +3.8 | -25.4 | +0.7 | 92 | 0/23 | +4.4
+folk -13.6 | 2.7 | 1.1 1.5 3.0 | 3.2 | -3.8 +3.8 | -28.3 | +1.3 | 42 | 3/11 | +2.9
+Week 01: -15.6 LUFS, hook +4.3, sides 4.0 %, copies 4 %. Week 12: -15.3, +2.9, 2.1 %, copies 22 %.
+Averages of the 16: peak to loudness 11.7 dB, loudest 3 s to peak 9.8, range (LRA) 2.7 to 6.5. Different onsets per second, verse to hook: ballad 1.8-3.3, boom bap 3.6-4.0, pop 3.7-4.5, trap 5.4-7.4, drum and bass 7.2-7.8.
+Produced recordings measured (freely licensed, from the public repositories librosa/data and deezer/spleeter): 'Let's Go Fishin'' -14.0 LUFS, sides 14.9 %; excerpt of 'Slow Motion Dream' -9.3 LUFS, sides 14.7 %, side against middle -4 to -8 dB from 120 Hz to 4 kHz.
+
+WHAT A LISTENER NOTICES FIRST
+- Trap: The 808 is a clean sine and vanishes on a phone. A clarinet answers the bells as loudly as they play.
+- Pop: Everything comes from one point, and the chorus is no louder than the build before it. 3,066 notes sit exactly on the line, like a karaoke track.
+- Lo-fi: The mood is right: swing, rolled electric piano, crackle. But all five instruments are mono and too clean, and the same hat comes 64 times.
+- House: The drop does not drop, the breakdown is louder. Nothing pumps under the kick, which is what this style is about.
+- R&B: Warm and slow, but the sub is the first thing lost on a phone. The snare ends dry after a tenth of a second.
+- Boom bap: The best snare, because its sample brings a room along. The hats are one hit 64 times, and the piano chops are as loud as the tune.
+- Drill: Soft for its style and sharp above 8 kHz (+4.6 dB). It repeats itself most: 29 % of the bars are the same.
+- Afrobeats: The percussion that should dance is one conga and one rim hit copied (95 and 91 %). It is the quietest of all.
+- Reggaeton: The bass works everywhere, the best of the 16. The dembow snare is one copy, and the hook hardly lifts (1.5 LU).
+- Pop punk: One guitar in the middle instead of a wall left and right. Hard between 1 and 4 kHz, no air, and the chorus arrives without a step.
+- Ballad: The harp stabs out of a quiet song. Otherwise the widest dynamics, and the boxiest middle (+5.2 dB).
+- Synthwave: 'Wide chords' are strictly mono, in a style that lives from width. The hat repeats 128 times.
+- Drum and bass: The best lift into the hook (3.0 LU). The growl of the bass is mono and gone on a phone.
+- Disco: The only one with some width, from the strings. Hats and congas are 97 to 99 % copies, and the drums are thin on small speakers.
+- Amapiano: The log drum, the star of the style, is missing on a phone. The weakest hook of all and a deep hole at 120 to 250 Hz.
+- Folk: Six of six instruments mono, as if all stood at one microphone. The 'oohs' answer louder than the flute.
+
+SOUNDS TO USE (licence files read; all on github.com; MP3 sizes besides the tested kit are my estimates)
+- Drums: sfzinstruments/virtuosity_drums (CC0; 36 strengths of the centre snare, six microphones; tested), karoryfer.big-rusty-drums, karoryfer.unruly-drums, karoryfer.frankensnare (28 snares), karoryfer.swirly-drums (also cajon, bongos, djembe, darbouka), all CC0. About 0.5 MB each.
+- Shaker, cabasa, claps: sgossner/VCSL (CC0), well under 1 MB.
+- Bass: karoryfer.black-and-blue-basses (CC0; 4 strengths x 4 takes, ghost notes, staccato), about 2 MB. Guitars: karoryfer.black-and-green-guitars, karoryfer.shinyguitar (acoustic and electric), karoryfer.emilyguitar (CC0), about 2 MB each.
+- Grand: sfzinstruments/SplendidGrandPiano (public domain according to its file header, four strengths), 3 to 4 MB. Electric piano: jlearman.jRhodes3d (samples CC BY 4.0, must be credited), about 2 MB.
+- Together about 14 MB; the budget for sounds has about 5 MB left, so old ones have to go or the budget has to grow.
+- Not usable: TR-808 and 909 packages on npm (origin unclear), smpldsnds/drum-machines (no licence file).
+- Feel of real drummers: Groove MIDI Dataset (CC BY 4.0, 3 MB), storage.googleapis.com/magentadata/datasets/groove; an/groove.py reads it.
+- Access: the GitHub API refuses other repositories, but add_repo with read access confirmed that public ones can be cloned with git; nothing was attached. A clone without file contents plus a checkout of single files works.
+
+SMALL THINGS SEEN
+- 'pan the guitar left' and 'make the chords wider' go to Claude instead of being done at once; 'more reverb on the drums' is done at once.
+- MP3 files are always 192 kbit/s (read in render.js).
+- Levels by the moment and the limiter's order fit one builder; so do stage and sounds.
+
+NOT CHECKED
+- Nobody listened. Only the first tune of each style was built. All measuring was offline, not in live playback.
+- What is 'usual' in a style (records at about -7 to -10 LUFS, my targets for levels) is experience, not measured here. The record average is the curve in doctor/finish.js. What FL Studio has or lacks is from my knowledge, not tried.
+- The phone is a simple filter, not a real device. The kit was matched by one loudness number.
+- Nothing in this report comes from the stored memory.

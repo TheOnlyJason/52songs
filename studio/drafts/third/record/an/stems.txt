@@ -1,0 +1,268 @@
+== afro0 hook: sum -5.1 LUFS, on a phone -3.0
+   Drums              drums      -3.9 LU  left-right  -0.6  side/mid  -21.6  crest  19.6  on a phone   -5.3
+   Melody             lead       -5.0 LU  left-right   0.0  side/mid -125.7  crest  13.8  on a phone   -2.0
+   Answer             backing    -6.0 LU  left-right   0.0  side/mid -119.3  crest  19.1  on a phone   -4.5
+   Bass               bass       -6.4 LU  left-right   0.0  side/mid -127.0  crest  16.4  on a phone  -15.1
+   Soft keys          chords    -11.8 LU  left-right   0.0  side/mid -119.3  crest  14.1  on a phone  -10.4
+   Nylon guitar       keys      -13.6 LU  left-right   0.0  side/mid -117.3  crest  17.9  on a phone  -10.9
+   Transitions        fx        -14.1 LU  left-right   0.0  side/mid -104.5  crest  34.0  on a phone  -12.5
+   Strings            pad       -16.9 LU  left-right   0.4  side/mid   -2.4  crest  16.2  on a phone  -16.0
+== afro0 verse: sum -6.9 LUFS, on a phone -3.1
+   Melody             lead       -2.7 LU  left-right   0.0  side/mid -126.3  crest  13.4  on a phone   -0.2
+   Drums              drums      -4.6 LU  left-right  -0.2  side/mid  -25.9  crest  21.2  on a phone   -8.1
+   Bass               bass       -6.0 LU  left-right   0.0  side/mid -125.6  crest  13.5  on a phone  -14.1
+   Soft keys          chords    -12.7 LU  left-right   0.0  side/mid -117.6  crest  14.4  on a phone  -11.3
+   Nylon guitar       keys      -13.8 LU  left-right   0.0  side/mid -111.3  crest  21.2  on a phone  -11.9
+   Strings            pad       -16.2 LU  left-right  -0.7  side/mid   -2.6  crest  19.3  on a phone  -15.3
+== amapiano0 hook: sum -5.7 LUFS, on a phone -2.7
+   Drums              drums      -4.4 LU  left-right  -0.3  side/mid  -24.1  crest  17.1  on a phone   -7.0
+   Marimba            keys       -5.2 LU  left-right   0.0  side/mid -119.3  crest  18.6  on a phone   -2.8
+   Melody             lead       -5.5 LU  left-right   0.0  side/mid -124.3  crest   9.8  on a phone   -2.8
+   Answer             backing    -5.7 LU  left-right   0.0  side/mid -120.3  crest  18.3  on a phone   -3.7
+   Log drum           bass       -6.9 LU  left-right   0.0  side/mid -127.2  crest  11.7  on a phone  -25.4
+   Piano              chords     -9.9 LU  left-right  -0.7  side/mid   -9.8  crest  19.1  on a phone   -8.3
+   Transitions        fx        -13.4 LU  left-right   0.0  side/mid -104.8  crest  33.7  on a phone  -12.1
+   Strings            pad       -15.6 LU  left-right   0.3  side/mid   -3.2  crest  15.0  on a phone  -15.0
+== amapiano0 verse: sum -7.6 LUFS, on a phone -3.2
+   Drums              drums      -4.2 LU  left-right  -0.1  side/mid  -26.6  crest  16.3  on a phone   -7.8
+   Melody             lead       -5.5 LU  left-right   0.0  side/mid -123.0  crest  11.0  on a phone   -2.5
+   Marimba            keys       -6.1 LU  left-right   0.0  side/mid -118.8  crest  16.3  on a phone   -3.8
+   Log drum           bass       -6.4 LU  left-right   0.0  side/mid -123.5  crest  13.8  on a phone  -23.2
+   Piano              chords     -8.4 LU  left-right  -1.2  side/mid   -8.2  crest  20.8  on a phone   -6.9
+   Strings            pad       -13.8 LU  left-right  -1.2  side/mid   -3.1  crest  16.7  on a phone  -12.8
+== ballad0 hook: sum -1.9 LUFS, on a phone -2.5
+   Harp               keys       -2.1 LU  left-right   0.0  side/mid -122.8  crest  29.1  on a phone    0.3
+   Melody             lead       -3.7 LU  left-right   0.0  side/mid -130.4  crest  11.9  on a phone   -1.3
+   Bass               bass       -6.0 LU  left-right   0.0  side/mid -130.9  crest  14.8  on a phone  -22.4
+   Answer             backing    -7.3 LU  left-right   0.0  side/mid -118.9  crest  20.3  on a phone   -5.3
+   Drums              drums      -7.6 LU  left-right   0.2  side/mid  -29.1  crest  20.8  on a phone  -13.8
+   Piano              chords    -10.5 LU  left-right  -0.8  side/mid   -8.8  crest  15.0  on a phone   -9.6
+   Transitions        fx        -14.8 LU  left-right   0.0  side/mid -105.5  crest  35.6  on a phone  -13.8
+   Strings            pad       -15.7 LU  left-right  -0.6  side/mid   -2.4  crest  15.3  on a phone  -15.7
+== ballad0 verse: sum -7.5 LUFS, on a phone -3.0
+   Harp               keys       -0.5 LU  left-right   0.0  side/mid -118.4  crest  30.1  on a phone    2.3
+   Bass               bass       -3.9 LU  left-right   0.0  side/mid -127.6  crest  15.3  on a phone  -21.4
+   Melody             lead       -4.1 LU  left-right   0.0  side/mid -123.4  crest  14.2  on a phone   -1.3
+   Drums              drums      -6.3 LU  left-right   0.1  side/mid  -30.3  crest  26.8  on a phone  -12.3
+   Piano              chords     -8.1 LU  left-right  -1.6  side/mid   -6.3  crest  22.3  on a phone   -7.2
+   Strings            pad       -12.4 LU  left-right  -0.1  side/mid   -1.8  crest  17.6  on a phone  -11.8
+== boombap0 hook: sum -5.0 LUFS, on a phone -2.2
+   Melody             lead       -4.9 LU  left-right   0.0  side/mid -124.3  crest  13.2  on a phone   -2.8
+   Drums              drums      -5.5 LU  left-right   0.0  side/mid  -24.8  crest  15.4  on a phone   -7.7
+   Piano chops        chords     -6.2 LU  left-right  -1.1  side/mid   -8.2  crest  19.0  on a phone   -5.8
+   Answer             backing    -7.4 LU  left-right   0.0  side/mid -117.3  crest  17.3  on a phone   -5.6
+   Jazz guitar        keys       -7.6 LU  left-right   0.0  side/mid -121.4  crest  18.2  on a phone   -6.9
+   Upright bass       bass       -8.8 LU  left-right   0.0  side/mid -125.8  crest  12.7  on a phone  -27.8
+   Strings            pad       -12.2 LU  left-right   0.7  side/mid   -2.6  crest  16.6  on a phone  -12.2
+   Transitions        fx        -14.2 LU  left-right   0.0  side/mid -103.9  crest  34.6  on a phone  -13.5
+== boombap0 verse: sum -7.8 LUFS, on a phone -2.5
+   Melody             lead       -3.6 LU  left-right   0.0  side/mid -123.1  crest  14.6  on a phone   -1.5
+   Drums              drums      -3.9 LU  left-right   0.0  side/mid  -27.2  crest  16.4  on a phone   -9.1
+   Jazz guitar        keys       -5.7 LU  left-right   0.0  side/mid -118.8  crest  20.4  on a phone   -4.8
+   Piano chops        chords     -6.3 LU  left-right  -0.5  side/mid   -9.4  crest  21.4  on a phone   -5.4
+   Strings            pad        -9.3 LU  left-right  -0.2  side/mid   -2.3  crest  18.8  on a phone   -9.1
+   Upright bass       bass       -9.4 LU  left-right   0.0  side/mid -121.5  crest  13.9  on a phone  -26.8
+   Transitions        fx        -15.1 LU  left-right   0.0  side/mid -108.9  crest  18.6  on a phone  -18.0
+== disco0 hook: sum -4.3 LUFS, on a phone -2.9
+   Melody             lead       -3.4 LU  left-right   2.5  side/mid   -1.3  crest  16.1  on a phone   -2.7
+   Answer             backing    -6.3 LU  left-right   0.0  side/mid -119.1  crest  22.8  on a phone   -3.5
+   Drums              drums      -7.1 LU  left-right  -0.3  side/mid  -24.2  crest  16.7  on a phone  -12.8
+   Bass               bass       -8.2 LU  left-right   0.0  side/mid -125.7  crest  14.2  on a phone  -13.9
+   Electric piano     keys      -10.9 LU  left-right   0.0  side/mid -122.2  crest  12.0  on a phone   -9.4
+   Choppy guitar      chords    -11.0 LU  left-right   0.0  side/mid -119.2  crest  18.7  on a phone   -8.1
+   Organ              pad       -12.4 LU  left-right   0.0  side/mid -120.2  crest  14.1  on a phone  -10.9
+   Transitions        fx        -14.8 LU  left-right   0.0  side/mid -105.0  crest  33.6  on a phone  -13.3
+== disco0 verse: sum -6.8 LUFS, on a phone -3.5
+   Melody             lead       -3.8 LU  left-right   0.3  side/mid   -2.0  crest  17.2  on a phone   -2.6
+   Drums              drums      -6.4 LU  left-right  -0.2  side/mid  -25.3  crest  15.2  on a phone  -12.7
+   Bass               bass       -6.6 LU  left-right   0.0  side/mid -125.3  crest  13.6  on a phone  -13.0
+   Choppy guitar      chords     -8.1 LU  left-right   0.0  side/mid -117.7  crest  19.5  on a phone   -4.6
+   Electric piano     keys       -9.5 LU  left-right   0.0  side/mid -117.9  crest  15.4  on a phone   -7.1
+   Organ              pad       -10.9 LU  left-right   0.0  side/mid -116.3  crest  16.9  on a phone   -8.7
+== dnb0 hook: sum -1.8 LUFS, on a phone -2.5
+   Drums              drums      -4.4 LU  left-right   0.0  side/mid  -30.8  crest  14.8  on a phone   -7.8
+   Melody             lead       -4.5 LU  left-right   0.0  side/mid -129.6  crest  10.1  on a phone   -2.0
+   Answer             backing    -5.9 LU  left-right   0.0  side/mid -122.7  crest  19.8  on a phone   -4.1
+   Growl bass         bass       -9.2 LU  left-right   0.0  side/mid -129.1  crest   6.6  on a phone  -24.4
+   Marimba            keys      -10.5 LU  left-right   0.0  side/mid -120.6  crest  15.7  on a phone   -8.8
+   Electric piano     chords    -11.6 LU  left-right   0.0  side/mid -123.6  crest  12.8  on a phone   -9.7
+   Transitions        fx        -14.8 LU  left-right   0.0  side/mid -109.1  crest  31.9  on a phone  -13.8
+   Pad                pad       -17.6 LU  left-right   0.8  side/mid  -21.2  crest  15.0  on a phone  -16.9
+== dnb0 verse: sum -7.9 LUFS, on a phone -3.6
+   Drums              drums      -2.9 LU  left-right   0.1  side/mid  -33.4  crest  17.9  on a phone   -7.7
+   Melody             lead       -5.5 LU  left-right   0.0  side/mid -122.5  crest  14.1  on a phone   -2.5
+   Growl bass         bass       -6.8 LU  left-right   0.0  side/mid -125.4  crest   6.1  on a phone  -20.9
+   Marimba            keys       -8.0 LU  left-right   0.0  side/mid -117.1  crest  14.7  on a phone   -4.7
+   Electric piano     chords    -11.0 LU  left-right   0.0  side/mid -117.7  crest  14.0  on a phone   -9.2
+   Pad                pad       -15.1 LU  left-right   0.8  side/mid  -21.0  crest  14.6  on a phone  -12.5
+== drill0 hook: sum -5.1 LUFS, on a phone -3.3
+   Drums              drums      -3.7 LU  left-right   0.0  side/mid  -21.3  crest  21.8  on a phone   -5.7
+   Answer             backing    -5.7 LU  left-right   0.0  side/mid -120.3  crest  18.8  on a phone   -3.8
+   Melody             lead       -6.4 LU  left-right   0.3  side/mid  -15.5  crest  13.9  on a phone   -3.3
+   Bells              keys       -6.8 LU  left-right   0.0  side/mid -119.2  crest  19.5  on a phone   -3.4
+   808                bass       -7.3 LU  left-right   0.0  side/mid -126.7  crest   9.1  on a phone  -13.3
+   Short strings      chords    -11.0 LU  left-right  -2.6  side/mid   -4.8  crest  19.6  on a phone   -9.8
+   Transitions        fx        -14.0 LU  left-right   0.0  side/mid -105.8  crest  32.8  on a phone  -12.1
+   Choir              pad       -17.6 LU  left-right   0.5  side/mid   -1.0  crest  13.0  on a phone  -16.9
+== drill0 verse: sum -7.0 LUFS, on a phone -3.1
+   Drums              drums      -3.2 LU  left-right   0.0  side/mid  -21.9  crest  24.1  on a phone   -5.6
+   Melody             lead       -4.1 LU  left-right  -0.9  side/mid  -10.0  crest  15.0  on a phone   -2.0
+   Bells              keys       -4.9 LU  left-right   0.0  side/mid -120.4  crest  16.7  on a phone   -1.9
+   808                bass       -7.1 LU  left-right   0.0  side/mid -125.5  crest   8.9  on a phone  -33.1
+   Short strings      chords    -12.0 LU  left-right  -2.6  side/mid   -4.8  crest  25.1  on a phone  -11.0
+   Transitions        fx        -16.2 LU  left-right   0.0  side/mid -108.8  crest  18.7  on a phone  -18.3
+   Choir              pad       -17.0 LU  left-right   0.7  side/mid   -1.1  crest  15.9  on a phone  -16.5
+== folk0 hook: sum -4.9 LUFS, on a phone -2.0
+   Melody             lead       -5.0 LU  left-right   0.0  side/mid -126.2  crest   9.1  on a phone   -3.1
+   Answer             backing    -5.1 LU  left-right   0.0  side/mid -120.4  crest  19.7  on a phone   -4.0
+   Drums              drums      -6.8 LU  left-right   0.1  side/mid  -28.9  crest  17.5  on a phone  -13.5
+   Guitar             chords     -7.8 LU  left-right   0.0  side/mid -124.3  crest  18.9  on a phone   -7.3
+   Bass               bass       -9.1 LU  left-right   0.0  side/mid -125.8  crest  11.8  on a phone  -28.3
+   Banjo              keys      -10.3 LU  left-right   0.0  side/mid -121.3  crest  15.7  on a phone   -8.6
+   Accordion          pad       -11.7 LU  left-right   0.0  side/mid -119.3  crest  15.2  on a phone   -9.8
+   Transitions        fx        -14.2 LU  left-right   0.0  side/mid -104.2  crest  34.4  on a phone  -13.7
+== folk0 verse: sum -7.8 LUFS, on a phone -2.3
+   Melody             lead       -3.5 LU  left-right   0.0  side/mid -124.9  crest  11.0  on a phone   -1.4
+   Drums              drums      -4.7 LU  left-right   0.0  side/mid  -35.3  crest  17.7  on a phone  -13.0
+   Guitar             chords     -8.4 LU  left-right   0.0  side/mid -120.5  crest  15.4  on a phone   -7.3
+   Bass               bass       -8.6 LU  left-right   0.0  side/mid -122.9  crest  13.8  on a phone  -27.8
+   Banjo              keys       -8.8 LU  left-right   0.0  side/mid -113.8  crest  22.1  on a phone   -6.6
+   Accordion          pad        -9.6 LU  left-right   0.0  side/mid -115.8  crest  18.1  on a phone   -7.6
+== house0 hook: sum -5.7 LUFS, on a phone -2.9
+   Drums              drums      -5.7 LU  left-right   0.1  side/mid  -18.4  crest  11.9  on a phone  -10.0
+   Melody             lead       -6.1 LU  left-right   2.0  side/mid  -18.0  crest  14.0  on a phone   -3.4
+   Answer             backing    -7.7 LU  left-right  -2.1  side/mid   -3.0  crest  22.8  on a phone   -7.1
+   Bass               bass       -7.8 LU  left-right   0.0  side/mid -126.7  crest   8.1  on a phone  -24.9
+   Organ              keys       -8.4 LU  left-right  -0.1  side/mid  -18.2  crest  20.9  on a phone   -5.8
+   Piano              chords     -8.9 LU  left-right  -1.5  side/mid   -8.4  crest  17.4  on a phone   -7.9
+   Transitions        fx        -13.4 LU  left-right   0.0  side/mid -105.2  crest  33.3  on a phone  -12.0
+   Pad                pad       -14.1 LU  left-right   0.0  side/mid   -7.1  crest  12.1  on a phone  -13.9
+== house0 verse: sum -8.6 LUFS, on a phone -3.4
+   Drums              drums      -4.6 LU  left-right   0.0  side/mid  -32.9  crest  11.6  on a phone  -10.7
+   Melody             lead       -4.6 LU  left-right   2.0  side/mid  -18.0  crest  13.9  on a phone   -1.5
+   Bass               bass       -4.8 LU  left-right   0.0  side/mid -124.8  crest  10.3  on a phone  -21.9
+   Organ              keys       -5.2 LU  left-right  -0.1  side/mid  -18.1  crest  20.8  on a phone   -2.1
+   Piano              chords    -12.9 LU  left-right  -1.5  side/mid   -8.5  crest  25.3  on a phone  -11.3
+   Pad                pad       -15.4 LU  left-right   0.0  side/mid   -7.1  crest  14.6  on a phone  -14.6
+== lofi0 hook: sum -5.6 LUFS, on a phone -3.0
+   Answer             backing    -4.4 LU  left-right   0.0  side/mid -120.3  crest  17.0  on a phone   -2.5
+   Drums              drums      -4.9 LU  left-right  -0.2  side/mid  -13.3  crest  18.1  on a phone   -7.8
+   Melody             lead       -6.2 LU  left-right   0.0  side/mid -124.3  crest  21.7  on a phone   -3.3
+   Nylon guitar       keys       -7.3 LU  left-right   0.0  side/mid -121.3  crest  18.7  on a phone   -5.0
+   Bass               bass       -7.9 LU  left-right   0.0  side/mid -125.9  crest  13.3  on a phone  -24.7
+   Electric piano     chords     -7.9 LU  left-right   0.0  side/mid -123.8  crest  14.8  on a phone   -7.0
+   Transitions        fx        -13.6 LU  left-right   0.0  side/mid -103.3  crest  35.2  on a phone  -12.0
+== lofi0 verse: sum -8.1 LUFS, on a phone -2.8
+   Nylon guitar       keys       -3.3 LU  left-right   0.0  side/mid -120.5  crest  19.9  on a phone   -3.2
+   Melody             lead       -3.6 LU  left-right   0.0  side/mid -124.1  crest  18.7  on a phone   -1.4
+   Drums              drums      -4.6 LU  left-right  -0.1  side/mid  -14.7  crest  20.2  on a phone   -7.4
+   Electric piano     chords     -6.6 LU  left-right   0.0  side/mid -122.9  crest  14.6  on a phone   -6.3
+   Bass               bass       -9.8 LU  left-right   0.0  side/mid -121.8  crest  16.1  on a phone  -29.1
+== pop0 hook: sum -4.9 LUFS, on a phone -2.5
+   Drums              drums      -5.1 LU  left-right   0.0  side/mid  -26.0  crest  21.9  on a phone   -6.9
+   Guitar             keys       -5.9 LU  left-right   0.0  side/mid -120.2  crest  21.3  on a phone   -3.4
+   Melody             lead       -6.4 LU  left-right   0.0  side/mid -124.2  crest  13.3  on a phone   -3.9
+   Answer             backing    -7.2 LU  left-right   0.0  side/mid -119.3  crest  18.0  on a phone   -7.4
+   Bass               bass       -7.5 LU  left-right   0.0  side/mid -125.7  crest  14.9  on a phone  -15.2
+   Piano              chords     -9.0 LU  left-right  -1.5  side/mid   -7.7  crest  17.7  on a phone   -8.2
+   Soft pad           pad       -13.9 LU  left-right   0.0  side/mid   -7.2  crest  12.1  on a phone  -13.9
+   Transitions        fx        -14.2 LU  left-right   0.0  side/mid -105.0  crest  33.5  on a phone  -13.1
+== pop0 verse: sum -8.3 LUFS, on a phone -2.7
+   Melody             lead       -4.9 LU  left-right   0.0  side/mid -122.9  crest  12.7  on a phone   -2.7
+   Bass               bass       -5.1 LU  left-right   0.0  side/mid -125.2  crest  14.5  on a phone  -14.0
+   Guitar             keys       -6.7 LU  left-right   0.0  side/mid -119.1  crest  17.1  on a phone   -4.0
+   Drums              drums      -7.2 LU  left-right  -0.0  side/mid  -28.8  crest  19.2  on a phone  -12.5
+   Piano              chords    -12.3 LU  left-right  -1.2  side/mid   -8.2  crest  23.6  on a phone  -11.1
+   Soft pad           pad       -14.6 LU  left-right   0.0  side/mid   -7.2  crest  14.5  on a phone  -14.6
+== poppunk0 hook: sum -3.9 LUFS, on a phone -1.9
+   Lead guitar        lead       -4.5 LU  left-right   0.0  side/mid -126.2  crest  11.6  on a phone   -2.6
+   Answer             backing    -5.8 LU  left-right   0.0  side/mid -120.2  crest  19.5  on a phone   -4.1
+   Drums              drums      -7.1 LU  left-right  -0.1  side/mid  -28.1  crest  16.6  on a phone  -13.0
+   Bass               bass       -8.3 LU  left-right   0.0  side/mid -126.1  crest  12.0  on a phone  -17.2
+   Loud guitars       chords     -8.4 LU  left-right   0.0  side/mid -124.2  crest  13.9  on a phone   -7.9
+   Organ              pad       -11.0 LU  left-right   0.0  side/mid -122.1  crest  13.2  on a phone  -11.1
+   Clean guitar       keys      -11.2 LU  left-right   0.0  side/mid -119.2  crest  14.4  on a phone   -9.4
+== poppunk0 verse: sum -6.0 LUFS, on a phone -1.7
+   Lead guitar        lead       -3.2 LU  left-right   0.0  side/mid -125.6  crest  13.3  on a phone   -1.6
+   Drums              drums      -6.3 LU  left-right   0.0  side/mid  -48.0  crest  17.8  on a phone  -14.1
+   Bass               bass       -8.8 LU  left-right   0.0  side/mid -123.3  crest  12.7  on a phone  -16.4
+   Clean guitar       keys       -8.8 LU  left-right   0.0  side/mid -119.4  crest  15.7  on a phone   -7.2
+   Organ              pad       -10.7 LU  left-right   0.0  side/mid -116.8  crest  16.4  on a phone   -9.6
+   Loud guitars       chords    -11.5 LU  left-right   0.0  side/mid -115.9  crest  17.8  on a phone  -10.8
+== reggaeton0 hook: sum -4.5 LUFS, on a phone -2.0
+   Melody             lead       -4.6 LU  left-right   0.0  side/mid -125.8  crest  14.2  on a phone   -2.7
+   Bass               bass       -6.0 LU  left-right   0.0  side/mid -127.3  crest  18.9  on a phone   -7.4
+   Answer             backing    -6.5 LU  left-right   0.0  side/mid -120.3  crest  18.9  on a phone   -5.2
+   Drums              drums      -7.0 LU  left-right   0.0  side/mid  -32.0  crest  15.5  on a phone  -12.5
+   Nylon guitar       chords     -9.6 LU  left-right   0.0  side/mid -122.8  crest  17.9  on a phone   -8.8
+   Marimba            keys      -10.8 LU  left-right   0.0  side/mid -119.3  crest  13.5  on a phone  -10.6
+   Transitions        fx        -14.7 LU  left-right   0.0  side/mid -104.1  crest  34.5  on a phone  -14.1
+   Strings            pad       -15.6 LU  left-right  -0.3  side/mid   -2.6  crest  16.7  on a phone  -15.8
+== reggaeton0 verse: sum -6.2 LUFS, on a phone -2.4
+   Melody             lead       -3.4 LU  left-right   0.0  side/mid -125.5  crest  14.8  on a phone   -1.4
+   Drums              drums      -6.3 LU  left-right   0.0  side/mid  -33.4  crest  14.5  on a phone  -12.1
+   Bass               bass       -6.5 LU  left-right   0.0  side/mid -124.9  crest  20.5  on a phone   -7.3
+   Nylon guitar       chords     -9.5 LU  left-right   0.0  side/mid -121.1  crest  19.1  on a phone   -8.8
+   Marimba            keys      -12.5 LU  left-right   0.0  side/mid -111.9  crest  18.1  on a phone  -11.1
+   Strings            pad       -14.1 LU  left-right  -0.8  side/mid   -2.5  crest  19.0  on a phone  -14.0
+   Transitions        fx        -16.9 LU  left-right   0.0  side/mid -109.0  crest  18.5  on a phone  -19.9
+== rnb0 hook: sum -5.3 LUFS, on a phone -2.5
+   Melody             lead       -5.9 LU  left-right   0.0  side/mid -124.2  crest  14.1  on a phone   -3.4
+   Drums              drums      -6.2 LU  left-right   0.1  side/mid  -24.4  crest  21.4  on a phone   -9.0
+   Clean guitar       keys       -6.5 LU  left-right   0.0  side/mid -120.3  crest  19.5  on a phone   -4.0
+   Answer             backing    -6.9 LU  left-right   0.0  side/mid -119.4  crest  18.9  on a phone   -5.6
+   Sub bass           bass       -7.3 LU  left-right   0.0  side/mid -126.9  crest   5.5  on a phone  -28.5
+   Electric piano     chords     -8.9 LU  left-right   0.0  side/mid -123.4  crest  14.6  on a phone   -8.7
+   Soft voices        pad       -13.4 LU  left-right   0.6  side/mid  -22.1  crest  14.3  on a phone  -14.0
+   Transitions        fx        -13.8 LU  left-right   0.0  side/mid -102.9  crest  35.7  on a phone  -12.7
+== rnb0 verse: sum -8.8 LUFS, on a phone -2.9
+   Melody             lead       -4.3 LU  left-right   0.0  side/mid -122.4  crest  14.6  on a phone   -2.0
+   Clean guitar       keys       -4.6 LU  left-right   0.0  side/mid -110.0  crest  28.5  on a phone   -1.7
+   Sub bass           bass       -5.4 LU  left-right   0.0  side/mid -126.3  crest   5.2  on a phone  -31.1
+   Drums              drums      -5.5 LU  left-right   0.0  side/mid  -25.6  crest  24.0  on a phone   -3.0
+   Electric piano     chords     -6.9 LU  left-right   0.0  side/mid -121.6  crest  15.5  on a phone   -6.5
+   Soft voices        pad       -14.5 LU  left-right   0.7  side/mid  -21.6  crest  16.4  on a phone  -14.5
+== synthwave0 hook: sum -3.9 LUFS, on a phone -2.1
+   Lead               lead       -4.5 LU  left-right   0.0  side/mid -127.2  crest   8.5  on a phone   -2.4
+   Drums              drums      -5.8 LU  left-right  -0.1  side/mid  -12.5  crest  18.9  on a phone   -9.8
+   Answer             backing    -7.6 LU  left-right   0.0  side/mid -118.0  crest  15.2  on a phone   -6.0
+   Wide chords        chords     -8.1 LU  left-right   0.0  side/mid -124.3  crest  14.9  on a phone   -6.8
+   Bass               bass      -10.2 LU  left-right   0.0  side/mid -125.8  crest   9.3  on a phone  -25.5
+   Arpeggio           keys      -11.1 LU  left-right   5.0  side/mid  -11.0  crest  13.9  on a phone  -11.2
+   Choir              pad       -13.8 LU  left-right   0.8  side/mid  -21.2  crest  14.4  on a phone  -13.3
+   Transitions        fx        -15.2 LU  left-right   0.0  side/mid -104.4  crest  34.1  on a phone  -14.6
+== synthwave0 verse: sum -6.5 LUFS, on a phone -2.6
+   Lead               lead       -4.2 LU  left-right   0.0  side/mid -125.0  crest   8.6  on a phone   -1.9
+   Drums              drums      -5.1 LU  left-right   0.0  side/mid  -14.2  crest  21.0  on a phone   -9.3
+   Bass               bass       -8.7 LU  left-right   0.0  side/mid -124.7  crest   8.8  on a phone  -23.1
+   Arpeggio           keys       -9.0 LU  left-right   5.0  side/mid  -11.0  crest  15.6  on a phone   -8.6
+   Wide chords        chords     -9.6 LU  left-right   0.0  side/mid -120.2  crest  14.9  on a phone   -7.8
+   Choir              pad       -11.2 LU  left-right   0.7  side/mid  -22.0  crest  16.4  on a phone  -10.5
+== trap0 hook: sum -5.9 LUFS, on a phone -2.8
+   Drums              drums      -4.4 LU  left-right   0.0  side/mid  -26.6  crest  20.9  on a phone   -5.7
+   Answer             backing    -5.6 LU  left-right   0.0  side/mid -120.2  crest  17.9  on a phone   -3.4
+   Melody             lead       -6.5 LU  left-right   1.0  side/mid  -21.2  crest  14.0  on a phone   -3.9
+   808                bass       -8.2 LU  left-right   0.0  side/mid -125.7  crest   9.0  on a phone  -22.4
+   Keys               keys      -10.3 LU  left-right  -1.4  side/mid   -9.3  crest  11.2  on a phone   -9.0
+   Dark choir         pad       -12.2 LU  left-right   0.7  side/mid  -22.1  crest  14.2  on a phone  -12.7
+   Transitions        fx        -13.3 LU  left-right   0.0  side/mid -105.8  crest  32.8  on a phone  -11.9
+== trap0 verse: sum -8.6 LUFS, on a phone -3.8
+   Drums              drums      -4.0 LU  left-right   0.0  side/mid  -26.5  crest  22.6  on a phone   -3.5
+   Melody             lead       -5.7 LU  left-right   1.0  side/mid  -21.2  crest  13.8  on a phone   -2.8
+   808                bass       -6.1 LU  left-right   0.0  side/mid -125.4  crest   7.6  on a phone  -31.6
+   Keys               keys       -8.4 LU  left-right  -1.0  side/mid   -9.6  crest  18.3  on a phone   -6.3
+   Dark choir         pad       -13.5 LU  left-right   0.8  side/mid  -22.0  crest  16.1  on a phone  -12.7
+   Transitions        fx        -14.5 LU  left-right   0.0  side/mid -108.5  crest  18.9  on a phone  -16.1
+== w01 hook: sum -0.4 LUFS, on a phone -3.3
+   Lead vocal         vocal      -3.4 LU  left-right  -0.1  side/mid  -31.9  crest  10.4  on a phone   -0.2
+   Bass               bass       -5.6 LU  left-right   0.0  side/mid -133.3  crest   7.3  on a phone  -20.7
+   Guitars            chords     -6.6 LU  left-right  -0.1  side/mid   -6.6  crest  13.6  on a phone   -6.5
+   Drums              drums      -7.1 LU  left-right   0.1  side/mid  -26.8  crest  17.8  on a phone   -8.9
+   Gang shouts        backing   -10.5 LU  left-right   0.0  side/mid   -9.7  crest  14.7  on a phone   -7.9
+   Synth chords       pad       -23.2 LU  left-right   2.8  side/mid  -16.0  crest  12.2  on a phone  -21.3
+== w01 verse: sum -4.4 LUFS, on a phone -2.3
+   Lead vocal         vocal      -2.6 LU  left-right  -0.1  side/mid  -32.5  crest   8.0  on a phone   -0.5
+   Drums              drums      -6.4 LU  left-right   0.0  side/mid  -29.9  crest  19.8  on a phone  -11.3
+   Bass               bass       -7.1 LU  left-right   0.0  side/mid -128.1  crest   7.7  on a phone  -21.2
+   Guitars            chords    -11.8 LU  left-right  -0.5  side/mid  -10.2  crest  15.4  on a phone  -13.7
+   Effects            fx        -11.9 LU  left-right  -4.1  side/mid  -12.6  crest  25.5  on a phone  -10.3
