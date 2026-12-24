@@ -79,3 +79,22 @@ A song that a fix of the panel made is known by the project object itself (`know
 A limiter the person has on the whole mix gives its place to the finish's own (two in a row press the same peaks twice) and comes back with "Take it off". A song does not get softer than it was, unless that would take more than 5 dB off its peaks on average (or more than the person's own limiter took) or the guide song is softer; then the panel says so.
 
 Highest peak: the true peak of everything the check rendered. Above −1 dB it is marked, because making an MP3 raises peaks by up to about 1 dB (a drill beat at −0.3 dB became +0.4 dB). A render in which nothing moves for 20 seconds is given up and tried once more (`patient` in `checkup.js`).
+
+## How it sounds elsewhere
+
+`../speakers.js` holds typical curves of a phone, a laptop, a car and one earphone, and `Speaker`, which the player hangs behind the engine: only what one hears goes through it, no file. `app.player.setPlace('phone' | 'laptop' | 'car' | 'earphone' | null)`, `app.player.place`, event `place`. The curves are models made after published ranges, not the measurement of one device.
+
+What is lost there, and the way to get it back, for any tool (a clip before it is saved, for one):
+
+```js
+import { elsewhere } from './doctor/elsewhere.js';
+const r = await elsewhere(project, { place: 'phone', signal, on: share => {} });   // 2 to 8 s; from and to in beats: the four bars of the hook that were measured
+r.lost   // [{ id, name, loss, behind }], worst first: by how many dB an instrument falls back against the whole mix there (6 or more), and how far it is behind it then
+r.falls  // by how many dB the whole hook is softer there
+r.full   // a bass gets lost and its channel has no room for another effect
+r.fix    // null, or { id, title, project, lost, proof: { loss, low, loud } }: lost: what else still gets lost then; the song with overtones for the bass, measured again; low: change below 120 Hz in dB, loud: of the whole mix in LU
+```
+
+It throws `solo` or `empty` as the check does, and `NotSupportedError` where instruments cannot be computed apart (Firefox). Only a bass of notes gets a fix, and only one per call: the worst. A fix that does not hold in the proof (3 dB better at least, or 1 dB where that brings it below 6, 1 dB below 120 Hz and 0.5 LU at most) is not offered. `said(r)` in `away.js` puts it into words.
+
+The effect is `studio_over`: the lows of the bass, levelled, bent, cut below 320 Hz and added to the untouched sound at the bass's own level. `small.js` works out how much is needed: the fall at most 5 dB, the whole mix at most 0.47 LU louder. A bass that a phone cannot play is no fault of the mix: it has a card of its own and never counts among the things to look at.

@@ -8,7 +8,7 @@ With the mouse this is FL: steps, pencil, pulling, rows behind. My hands were at
 
 What I would miss in FL: trying sounds inside the running song with the arrow keys, before and after with one key, the Arranger's plan, side chain from one drum of a kit.
 
-What sends me back after a week: I begin beats with a loop, and no loop fits here in tempo and key. Knobs stand still over the song. My kit, sounds and settings do not come along to the next song. A step has no side and no quick pitch. I cannot build a sound of my own, although a full synth is already in the page without a panel. And FL's keys do damage: Alt S cuts the block, T changes the tempo.
+What sends me back after a week: I begin beats with a loop, and no loop fits here in tempo and key. Knobs stand still over the song. A step has no side and no quick pitch. I cannot build a sound of my own, although a full synth is already in the page without a panel. And FL's keys do damage: Alt S cuts the block, T changes the tempo.
 
 Already better here:
 
@@ -83,37 +83,6 @@ FL wants recording armed beforehand and a clip for each knob.
 - One step of Undo. Copied and moved sections take their curves along.
 
 **Where.** src/mixer/lines.js, src/session.js (bend, slots), curves.js, panel.js, tone.js, op.js. The trial needed five changed lines in lines.js and session.js (copy in proto/studio/src, measured by k1.cjs), and the song format already accepts such a curve. Careful: src/takes/pieces.js, src/takes/sections.js and linesOver go through the fixed list KINDS, and src/export/leftout.js must name what MIDI cannot hold.
-
-### maker-3: Nothing of mine comes along to the next song
-
-Weight 9 of 10, one session.
-
-**Today.** I have built my kit, my lead with its echo, my settings for the 808. The next song begins with the same five drums as on the first day. I copy a block, the page says '1 block copied', and in the next song it says 'Nothing copied yet'.
-
-**Seen.** - d7.cjs: blocks and notes cannot be pasted into another song.
-- d7b.cjs: only the settings of a mixer channel cross over, and only until the page is loaded again.
-- e4.cjs: my kit of eight files took 10 clicks; the next song has the usual five drums again.
-- c3.cjs, c4.cjs: a sound has no star, no name of my own and no way to be saved, neither after shaping nor with its effects.
-- g6.cjs: 'save sound' and 'template' find nothing in the page.
-- 'Copy this song' is the only template, with everything in it.
-
-**Idea.** Nobody has to save anything, because everything is kept already.
-- Sound Finder gets 'From my songs': every instrument, kit, loop and channel setting of my songs, with its name and the song's name. It is found by words like the rest and heard in the song that plays now, in its key.
-- 'Use it' brings the sound with its effects. The dots offer 'with its notes' and 'only the settings'. A star keeps it at the top.
-- New song shows my own beside the styles: 'Like My Trap song', with the same kit, sounds, mixer and tempo, empty or with the beat.
-- Copy in one song and paste in the next works, and notes move to the key.
-- The Brain puts first what I keep going back to.
-In FL each of these is a file that I must save and name beforehand.
-
-**There when.** - Song 1: a shaped melody with delay, equalizer and send, plus a kit of eight own files.
-- Song 2: typing 'melody trap' lists it first within 0.1 s, and it is heard within 1 s.
-- After 'Use it', voices, effects, equalizer and send equal those of song 1 apart from the tempo. The same notes rendered in both songs differ by at most 0.5 dB in level and 1 dB per third octave.
-- 'Like My Trap song' gives all eight rows in at most 3 clicks (now 10 for the kit alone).
-- Ctrl C in song 1 and Ctrl V in song 2 bring the notes, moved to the key.
-- The same after a reload and in a second browser with the same account.
-- Deleting song 1 takes nothing away from song 2.
-
-**Where.** src/sounds/library.js, find.js, panel.js; src/rack/songs.js and store.own(); src/actions.js (blocksCopied and notesCopied are tied to the week, lines 63 to 105); src/mixer/panel.js (copied settings); src/brain habits. Times in voices are beats, so they need another length at another tempo, as voiceAt does.
 
 ### maker-4: A step knows soft, usual and loud, and the hands of a beat maker are missing
 
@@ -785,24 +754,6 @@ It is an ordinary file choice, so it needs no camera permission, and everything 
 **There when.** Films made by the test: a moving picture with the hook's sound through a loudspeaker model, noise and another voice, 10 to 60 s, upright and sideways, MP4 and WebM, begun at 10 random moments. At least 9 of 10 are lined up within 33 ms; when it is not sure it says so and lets me choose. At most 5 s for one minute of film. The saved file has the clean song (correlation with the song's own render above 0.99), the film's picture and the words. Memory stays below 500 MB. A film the browser cannot read is named as such, with what to do.
 
 **Where.** studio/src/clip/film.js (new), record/timing.js (it already finds the song in a microphone recording), the reading half of mediabunny
-
-### clip-5: On a phone the bass is gone
-
-Weight 8 of 10, one session.
-
-**Today.** I post what sounds big on my headphones. Most people hear it on the loudspeaker of a phone, and there the 808 is missing and the beat is thin. Nothing here tells me.
-
-**Seen.** I rendered four bars of the hook with every instrument apart, before and after a steep low cut at 250 Hz, weighted like loudness (phone.cjs). Against the mix the bass falls by 15.5 dB in week 1, 12.9 in week 12, 13.7 in trap, 20.3 in R&B, 17.6 in house, 7.5 in drill and 7.0 in Afrobeats. The hook as a whole loses 1.7 to 2.4 LU. Read in the code: neither Mix Doctor nor the Mixer looks at this. 'phone' in Find anything gives Recording. The cut is a model of a small loudspeaker, not a measured phone.
-
-**Idea.** A small phone beside the volume. Press it and the song plays as from a phone, press again and it is back, while it plays and never in a file.
-
-Mix Doctor says it in words: 'On a phone your 808 is 14 dB behind the rest'. Its fix is heard before and after on exactly that loudspeaker: overtones above the bass, from which the ear adds the low note itself, while the low end for headphones stays as it is.
-
-A clip gets this by itself ('Loud on a phone: on'). Elsewhere I would send the file to my phone, listen, go back and guess.
-
-**There when.** With the button on, measured at the output: everything below 150 Hz at least 20 dB down, both sides equal, no gap or click when switching, files unchanged. The finding appears for week 1, trap, R&B and house, and stays quiet for a bass that loses less than 6 dB. After the fix the loss is at most 6 dB in all of them, the level below 120 Hz has moved by at most 1 dB, the whole mix by at most 0.5 LU, and Mix Doctor finds no new fault.
-
-**Where.** studio/src/player.js (behind everything, live only), main.js (button), doctor/examine.js and remedy.js, studio/data/defs/ (an effect for overtones)
 
 ### clip-6: Only this part as a sound file, and it closes
 
