@@ -2,6 +2,7 @@ import { looping } from '../loop/follow.js';
 import { STOPS } from '../engine.js';
 import { arranged } from '../arrange/again.js';
 import { index, lengthOf, round } from '../model.js';
+import { nameOf } from '../naming.js';
 import { at as startOf, len as lasts, pitch, unpack } from '../tune/plan.js';
 import { $, announce, icon } from '../ui.js';
 import { Follow } from './follow.js';
@@ -48,7 +49,7 @@ export class Next {
     const { app } = this, s = Math.round(lengthOf(p) * 60 / p.bpm), long = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const open = app.words?.show && app.state.panel !== 'words' && !this.skipped.has('open') ? unworded(p) : [], many = open.length, count = ['', 'One part', 'Two parts', 'Three parts', 'Four parts', 'Five parts', 'Six parts'][many] || `${many} parts`;
     const wordless = many ? [{ id: 'open', text: `${count} ${many === 1 ? `has a line` : 'have lines'} without words${many < 3 ? ` (${open.map(o => o.name).join(', ')})` : ''}. Write them, or leave them to the band?`, button: 'Write', leave: 'Leave them', stays: true, run: () => app.words.show({ line: { track: open[0].line.track, from: open[0].line.from }, write: !matchMedia('(pointer: coarse)').matches }) }] : [];
-    return [...wordless, { id: 'play', text: `Your song is ready, ${long}. Hear it from the start`, button: 'Play', run: () => { app.set({ mode: 'song', looping: false }); app.player.play(0).catch(() => {}); } }, ...(/^(new song|my song|song|untitled)( \d+)?$/i.test(p.title.trim()) && app.songs ? [{ id: 'name', text: 'Give your song a name', button: 'Name it', run: () => app.songs.rename() }] : []), { id: 'save', text: `${/^(new|my) song/i.test(p.title) ? 'Your song' : `"${p.title}"`} is saved. Get it as an MP3`, button: 'Get MP3', stays: true, run: () => { const done = () => { this.skipped.add('save'); this.now(); }; if (!app.mp3?.(done)) { $('#export').click(); done(); } } }, ...(app.clip ? [{ id: 'clip', text: 'Your hook as a video to post, with the picture made of the song', button: 'Make a clip', run: () => app.clip.show() }] : []), ...(app.songs ? [{ id: 'new', text: 'That was a whole song. Begin another one', button: 'New song', run: () => app.songs.begin() }] : [])];
+    return [...wordless, { id: 'play', text: `Your song is ready, ${long}. Hear it from the start`, button: 'Play', run: () => { app.set({ mode: 'song', looping: false }); app.player.play(0).catch(() => {}); } }, ...(!nameOf(p) && app.songs ? [{ id: 'name', text: 'Give your song a name', button: 'Name it', run: () => app.songs.rename() }] : []), { id: 'save', text: `${nameOf(p) ? `"${nameOf(p)}"` : 'Your song'} is saved. Get it as an MP3`, button: 'Get MP3', stays: true, run: () => { const done = () => { this.skipped.add('save'); this.now(); }; if (!app.mp3?.(done)) { $('#export').click(); done(); } } }, ...(app.clip ? [{ id: 'clip', text: 'Your hook as a video to post, with the picture made of the song', button: 'Make a clip', run: () => app.clip.show() }] : []), ...(app.songs ? [{ id: 'new', text: 'That was a whole song. Begin another one', button: 'New song', run: () => app.songs.begin() }] : [])];
   }
   watch() { clearInterval(this.watching); this.watching = setInterval(() => { this.now(); if (!['busy', 'fixing', 'mending'].includes(this.app.doctor.state)) clearInterval(this.watching); }, 400); }
   now() {
