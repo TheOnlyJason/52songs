@@ -1,7 +1,7 @@
 import * as M from '../model.js';
-import { hunks, mingled } from './pieces.js';
+import { hunks, mingled, tracksOf } from './pieces.js';
 
-const PLAYED = /^(notes|track|times|sound|fx|tr)$/, tracksOf = h => h.tracks || (h.track ? [h.track] : []);
+const PLAYED = /^(notes|track|times|sound|fx|tr)$/;
 const kinds = new WeakMap();
 /** what a tool made different between its versions: {tracks, settings: the ids of what is no note and no sound} */
 export function made(songs) {

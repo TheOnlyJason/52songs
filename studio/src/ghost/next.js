@@ -7,6 +7,7 @@ import { best, read } from '../arrange/cast.js';
 import { arranged } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
 import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
+import { newId } from '../times.js';
 import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { linesOf, sounding } from '../score.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
@@ -32,7 +33,10 @@ function look(p) {
 // Accompaniments are repeated, and a tune in notes that fits a whole number of times: a hook half without its tune would be half empty. What was recorded stays as long as it is.
 function even(p, L, to) {
   let q = p; const tunes = L.tune.filter(id => { const t = index(p).tracks.get(id), l = index(p).lanes.get(id).filter(c => !c.mute); return t.kind === 'notes' && l.length === 1 && (to / index(p).pats.get(l[0].p).len) % 1 < 1e-3; });
-  for (const id of [...L.chords, ...L.bass, ...L.drums, ...tunes]) { const lane = index(q).lanes.get(id).filter(c => !c.mute), c = lane.at(-1); if (!c || c.t + c.len > to - EPS || c.t + c.len < to - EPS && lane.some(o => o.t >= to)) continue; const len = index(q).pats.get(c.p).len; q = Math.abs(len / q.bar - Math.round(len / q.bar)) < 0.01 ? resizeClip(q, c.id, 'r', to) : q; } return q;
+  for (const id of [...L.chords, ...L.bass, ...L.drums, ...tunes]) { const lane = index(q).lanes.get(id).filter(c => !c.mute), c = lane.at(-1);
+    // several blocks in a row are one round: only the last of them made longer would play its fill bar after bar
+    const start = lane[0]?.t, end = c && c.t + c.len, turns = c && (to - start) / (end - start); if (lane.length > 1 && turns > 1.5 && Math.abs(turns - Math.round(turns)) < 1e-3) { const more = []; for (let k = 1; k < Math.round(turns); k++) for (const o of lane) more.push({ ...o, id: newId(), t: round(o.t + k * (end - start)) }); q = prepare({ ...q, length: Math.max(q.length, to), clips: [...q.clips, ...more].sort((a, b) => a.t - b.t) }); continue; }
+    if (!c || c.t + c.len > to - EPS || c.t + c.len < to - EPS && lane.some(o => o.t >= to)) continue; const len = index(q).pats.get(c.p).len; q = Math.abs(len / q.bar - Math.round(len / q.bar)) < 0.01 ? resizeClip(q, c.id, 'r', to) : q; } return q;
 }
 function inKey(p0) { const t = lone(p0), p = t ? prepare(setPart(p0, t, 'lead')) : p0, key = keyFor(p); return key ? [prepare(setKey(p, key)), `in ${key}, as your notes sound`] : [p, '']; }
 
