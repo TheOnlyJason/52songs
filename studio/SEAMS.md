@@ -138,26 +138,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Cause: studio/src/sounds/style.css:3: the head (.sounds .top) is sticky. The exceptions in lines 38 and 39 ask for the height of the window, but the change bar, Next and the phone's strips take the height from the panel.
 - Repair: Ask the panel instead of the window: container-type: size on #tool-body and @container (max-height: 420px) { .sounds .top { position: static } }, a higher limit when the knobs are open; or keep only the search field fixed. Tried in fix.cjs with a change open: 3 sounds in sight after scrolling at both phone sizes.
 
-## stems
-
-### recordings-4: Stems put under a block that begins after the seventh minute of a long recording make the song impossible to open
-
-**loses work**. I trim a 15-minute rehearsal to the good part at minute 8 and put its part 'Without vocals' into the song. Next time the page says 'This song could not be found' and opens another one.
-
-- Steps: 1. A recording longer than 7 minutes, block trimmed so that it begins behind minute 7. 2. Menu: 'Split into vocals, drums, bass and rest', choose 'Without vocals', 'Put in the song'. 3. Load the page again.
-- Seen: b3.cjs: recording of 900 s, block 480 s in, part of 420 s. The new block has len -120, the status says 'Saved', and after loading 'This song could not be found'. The network was not run; placed() got what split/index.js:115 gives it. Rare: the ROOM check allows only one to three parts for such long recordings.
-- Cause: split/place.js:12: Math.min(from.len, c.len - (from.off || 0)) goes below 0, because only the first 7 minutes are split (MOST in run.js). checked() refuses negative lengths when the song is loaded.
-- Repair: placed(): when the block begins behind the end of the parts, change nothing, and let the panel say 'Only the first 7 minutes were split, and this block begins later'. Tried.
-
-### recordings-9: Stems come in at another level than the recording they replace
-
-**wrong sound**. I split a recording in the song. The parts lie under it and it is muted, but together they are clearly louder or softer than it was.
-
-- Steps: Drop a song on the timeline, choose 'Split into vocals, drums, bass and rest' in its menu, 'Put in the song', and compare with the recording before.
-- Seen: a2.mjs: for a loud master (-8 dB) the four parts together are 4 dB louder, for a quiet voice (-26 dB) 14 dB softer. a9.mjs with the studio's own MP3s of weeks 01 and 12 (-18 dB): 6 dB softer.
-- Cause: split/place.js:9-12 takes over only `scale` and the level of the block. The level a recording gets when it is placed (levelled() in record/files.js:9) is in `amp` of its voice and is left out. Volume and mixer settings of its row are not carried over either.
-- Repair: In placed(), when there is a block above, give addAudio amp = that recording's layer amp / 1.4142. Tried: 0 dB difference in all three cases.
-
 ## takediff
 
 ### saving-1: "Take back" also removes everything the person did since the change came, recordings included, without saying so
