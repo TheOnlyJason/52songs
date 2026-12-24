@@ -1,6 +1,8 @@
+import { bring } from '../arrive.js';
 import { LINE_RATE, lineUp, thin } from './line-up.js';
 
-const MOST = 180, library = () => import('../vendor/clip/mediabunny.js');
+// Making a video needs this file at its plain address, where Safari never gets it again once it was lost; reading a film can do with a copy of its own
+const MOST = 180, library = () => bring('vendor/clip/mediabunny.js', { same: true, quiet: true }).catch(() => bring('vendor/clip/mediabunny.js?film', { quiet: true }));
 export class FilmError extends Error {}
 const NO_SOUND = 'This film has no sound, so nobody can tell where in the song it was made. Film it again with the sound on, or move it by hand.', NO_PICTURE = 'This browser cannot read the pictures of this film. On an iPhone choose "Most Compatible" under Settings, Camera, Formats, and film again; or open the studio in Safari.';
 

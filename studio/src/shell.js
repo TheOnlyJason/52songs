@@ -67,7 +67,7 @@ export class Shell {
     strip.replaceChildren(...all.map(d => tab(d, d.id === desk, () => this.go(d.id)))); $('#tabs').replaceChildren(tab({ id: 'song', name: 'Song' }, panel === 'song', () => this.app.set({ panel: 'song' })), ...all.map(d => tab(d, panel === d.id, () => this.go(d.id))));
   }
   stage({ name, open }) {
-    const d = document.createElement('dialog'); d.className = 'stage'; d.setAttribute('aria-label', name); document.body.append(d); d.showModal(); const live = open(d) || {};
+    dispatchEvent(new Event('studio:covered')); const d = document.createElement('dialog'); d.className = 'stage'; d.setAttribute('aria-label', name); document.body.append(d); d.showModal(); const live = open(d) || {};
     const shut = () => { if (d.open) d.close(); }; d.addEventListener('close', () => { live.closed?.(); d.remove(); }, { once: true }); return shut;
   }
 }
