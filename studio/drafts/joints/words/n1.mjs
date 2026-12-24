@@ -1,0 +1,9 @@
+import { S, M, STYLES, built, typed, hooks, linesOf, F, sing, stretch, scene, song, nameOf } from './lib.mjs';
+// for every section: the words in Words, on the screen for singing and in a clip of it
+const V = ['Kitchen light at half past two', 'shoes still wet from walking home', 'the neighbour plays the radio', 'and I pretend I am alone', 'you left a cup beside the sink', 'I have not moved it since', 'the street is quiet as a stone', 'I count the lamps again'], C = ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song'];
+const bare = s => s.toLowerCase().replace(/[^a-z' ]/g, '').replace(/\s+/g, ' ').trim(); const sect = (p, i) => linesOf(p).filter(l => F.sectionOf(p, l) === i);
+const stat = { sing: [0, 0], clip: [0, 0] }, ex = { sing: [], clip: [] };
+const check = (name, p) => p.sections.forEach((s, i) => { const w = sect(p, i).map(l => l.text).join(' '); if (!w) return; const a = sing.partOf(p, i).lines.map(l => l.text).join(' '), c = stretch.sing(p, { from: s.t, to: s.t + s.len, first: false }), sc = scene.sceneOf(c, {}), b = sc.lines.map(scene.textOf).join(' '); stat.sing[1]++; stat.clip[1]++; if (bare(a) !== bare(w)) { stat.sing[0]++; ex.sing.push(`${name}, ${s.name}: Words "${w}" | Sing it "${a}"`); } if (bare(b) !== bare(w)) { stat.clip[0]++; ex.clip.push(`${name}, ${s.name}: Words "${w}" | Clip "${b}"`); } });
+for (const { id } of STYLES.filter(s => s.id !== 'empty')) for (const turn of [0, 1]) { let p = built(id, 0, turn); const H = hooks.hookOf(p); for (const s of p.sections) { const now = p.sections.find(x => x.name === s.name); p = typed(p, H.track, now, s.hook ? C : V); } check(`${id} ${turn}`, p); }
+check('week 1', song('w01')); check('week 12', song('w12'));
+console.log('differ from Words: Sing it', stat.sing.join(' of '), '| clip', stat.clip.join(' of ')); for (const k of ['sing', 'clip']) for (const e of ex[k].slice(0, 14)) console.log(k, e.slice(0, 420));
