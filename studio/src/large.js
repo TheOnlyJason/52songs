@@ -23,7 +23,6 @@ addEventListener('resize', size); size();
 
 export const large = {
   get z() { return z; },
-  /** what the switch says where there is something to switch */
   get item() { return able && grown(wide(), high()) > 1 ? { label: 'Larger on this large screen', on: !small, run: () => large.set(!small) } : null; },
   set(to) { small = to; try { if (small) localStorage.setItem(KEEP, '1'); else localStorage.removeItem(KEEP); } catch { /* for this visit */ } size(); dispatchEvent(new Event('resize')); },
 };
