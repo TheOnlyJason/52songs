@@ -33,6 +33,10 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 - Levels in words (`tell`, `limiter`): for the whole mix also what the limiters hold back. Sonic Pi's last limiter tells nothing, so what it takes is worked out from the level in front of it (everything above 0 dB); a Limiter among the effects tells it itself (`tell`, `/studio/limit`). For half a second after an edit nothing counts for the highest value, because the sound before is still heard.
 
+## Two kinds of channel
+
+`studio_strip` does everything and costs a lot; `studio_channel` does level, balance, "Make room", the send and their curves. `Session.heavy` decides: equalizer, compressor, warmth or the filter curve bring the full one. For the same settings both give the same samples, and `Session.change` blends from one to the other while it plays (test `mixer-light`). Whatever is added to one has to be added to the other.
+
 ## Knobs that move (`knobs.js`, `moving.js`)
 
 `knobOf(channel, key)` describes every knob in one way: its range, how to read it and how to set it. The key is also its name in `lines` (a curve) and `moves` (a movement of its own) of a track, a group or `project.mix`: `fx3.mix`, `own.reverb`, `eq.a.db`, `eq.hp`, `comp`, `comp.0`, `drive`, `duck.db`, `send`, `room.size`. New knobs need nothing but an entry there or in `EFFECTS`.
