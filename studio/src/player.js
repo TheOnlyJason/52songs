@@ -53,9 +53,9 @@ export class Player {
 
   /** a new set of mixers and effects to play into, in place of the one before. While the sounds of the newest version are on their way, it is the one before */
   fresh() { this.retire(); const e = this.engine, p = e.ready(this.project) ? this.project : this.coming && this.live; if (!p) { this.waking = null; return; } if (p === this.project) this.coming = null; this.live = p; e.tidy(p); this.voices = []; this.session = new Session(p, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(p))); if (this.output !== 1) e.send(this.session.volume(this.output)); this.used = false; this.heard = []; if (this.metering) { this.hear(); e.send(this.session.watch()); this.looks(e.now() + 0.02); } this.tell('fresh'); }
-  retire() { const s = this.session; if (!s) return; this.session = null; this.surely(s.fade(FADE)); setTimeout(() => this.surely(s.close()), FADE * 2000 + 40); }
+  retire() { const s = this.session; if (!s) return; this.session = null; const e = this.engine; this.surely(s.fade(FADE)); setTimeout(() => { if (this.engine === e) this.surely(s.close()); }, FADE * 2000 + 40); }   // another engine has other sounds under the same numbers
   /** drop everything that is on its way to the engine. That can hit the messages that end an old set, too, and the set would run on for good: they are sent again after every purge, until there has been none for a second */
-  async purge() { await this.engine.sc.purge(); this.surely(); }
+  async purge() { const e = this.engine; await e.sc.purge(); if (this.engine === e) this.surely(); }
   surely(m) { this.gone = [...this.gone, ...(m || [])].slice(-400); const now = m || this.gone; if (now.length) this.engine.send(now); clearTimeout(this.sure); this.sure = setTimeout(() => { this.gone = []; }, 1000); }
 
   /** `turn` counts what was asked for: whoever comes back from waiting and finds a later wish leaves it at that */
