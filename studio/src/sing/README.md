@@ -21,4 +21,21 @@ The whole screen for singing one part of the song: in the menu of every section,
 - The guide tune is on, soft (the usual one) or off while one sings: `hum.heard` changes what is played, never the song.
 - `lock.js`: phones show the title and buttons only for a page that plays a file, so on touch devices a file of silence runs along while the song plays, not while something is recorded. Tried only with a stand-in for the phone's buttons.
 
+## Make it a record
+
+One press in the menu of a sung block, in the panel Voice and after "Sing it" (`app.record.made.run(clip)`). It takes every recording of a voice in the song and brings one change (`app.takes.propose`), so Before, Keep and Undo are those of Take Diff.
+
+| file | what |
+|---|---|
+| `made.js` | pure: which recordings and hooks, second voices, harmonies on the chords, line ends, the rows and their settings |
+| `polish.js` | the press: everything is sung first, then shown; the switches (`state`, `turn`, `card`) |
+
+- **The voice**: `fix`, `inTime` and `hush` (`../tune`) in one go; `clean` in `of` says that the pauses are quiet. The recording stays.
+- **Loud and close**: equalizer, compressor and a little of the common room on the channel. Then the level: 4 dB in front of the band in the first hook, measured; the other parts by their own measurement, 4 to 5 dB to either side at most.
+- **Doubles** (rows `voice-left`, `voice-right`) in the hooks: from other takes that sing the same (rounds of the same recording, or what "Again" replaced), else the voice sung again a little beside itself.
+- **Harmonies** (`voice-high`, `voice-low`) in the last hook that was sung, on the chords the Brain hears. **Echo** (`voice-echo`): the last word of a line, where a pause follows.
+- All of these are recordings made from the first one (`of`), so they are sung again on another device. The rows are found by their id; pressing again replaces them.
+
+Measured on the artificial singer over week 1 (`test/tools/sing-record.cjs`), three parts of 11 s, 14 s for one press: beside the pitch 21 hundredths before and 0 after; beside the beat 55 and 5 ms; pauses 26 and 36 dB under the voice; loud and soft words 13 and 5 dB apart; in front of the band -2.5 and 2.8 dB in the last chorus; doubles 8 dB softer than the voice, on one loudspeaker nothing is lost; all long harmony notes on the chord. Not measured: a real voice; how it sounds to anybody.
+
 Not there: choosing among several takes.
