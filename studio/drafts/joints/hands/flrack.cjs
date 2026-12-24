@@ -1,0 +1,18 @@
+// FL keys on: R on the Channel Rack, S and M in the Mixer, the keys of the panel Play; and what the page says about them
+const { start, limit } = require('./lib.cjs'); limit(170);
+(async () => {
+  const s = await start('big'); const { page, ev, shot, wait } = s;
+  await page.click('#help'); await page.click('#all-keys'); await wait(200); const row = async what => (await page.locator('.keys-table tr', { hasText: what }).first().locator('td').allTextContents()).join(' | '); for (const w of ['Record', 'Tap the tempo', 'Letters as a piano', 'Mute a block']) console.log('table:', await row(w)); await page.click('#dialog .body button'); await page.keyboard.press('Escape'); await wait(200);
+  for (const fl of [true, false]) {
+    await ev(v => { studio.flKeys.fl = v; }, fl); console.log('--- FL keys', fl);
+    // the rack
+    await page.click('#desks [data-v=rack]'); await wait(500); const kick = page.locator('.rack .rr', { hasText: 'Kick' }).first(); await kick.locator('.st').nth(2).click(); await wait(300); await ev(() => studio.undo()); await wait(200);
+    const pat = () => ev(() => { const r = studio.views.rack; const at = r.rows.find(x => x.kind === 'drum' && x.track === r.cur.track && x.row === r.cur.row); return `${at.name}: ${(at.now || []).slice(0, 16).join('')}`; }); const a = await pat(); await page.keyboard.press('r'); await wait(400); console.log('R on the rack:', a, '->', await pat(), '| says', JSON.stringify(await ev(() => say_())), '| recording', await ev(() => studio.record.rec.phase), '| tool', await ev(() => studio.state.tool)); await shot(`flrack-r-${fl}`); await ev(() => { while (studio.model.canUndo) studio.model.undo(); });
+    // the mixer
+    await page.click('#desks [data-v=mixer]'); await wait(500); await page.locator('.mixer .ch', { hasText: 'Bass' }).first().locator('button').first().click(); await wait(200); const st = () => ev(() => { const t = studio.project.tracks.find(t => t.name === 'Bass'); return `Bass mute ${Boolean(t.mute)} solo ${Boolean(t.solo)}`; }); for (const k of ['s', 'm']) { const was = await st(); await page.keyboard.press(k); await wait(250); console.log(`${k.toUpperCase()} in the mixer:`, was, '->', await st(), '| says', JSON.stringify(await ev(() => say_()))); } await ev(() => { while (studio.model.canUndo) studio.model.undo(); });
+    // Play
+    await page.click('#desks [data-v=notes]'); await page.click('#rail [data-v=play]'); await wait(2500); const tips = await ev(() => [...document.querySelectorAll('.tool.play button[title], .tool.record button[title], .deck button[title]')].filter(b => b.offsetWidth).map(b => `${(b.getAttribute('aria-label') || b.textContent).trim()} -> "${b.title}"`)); console.log('tooltips in Play:', [...new Set(tips)].join('; ')); await shot(`flrack-play-${fl}`);
+    for (const k of ['r', 'z', 'x']) { const was = await ev(() => ({ o: studio.record.hands.opts.octave, ph: studio.record.hands.phase })); await page.keyboard.down(k); await wait(150); const down = await ev(() => [...studio.record.hands.down.values()].map(d => d.n)); await page.keyboard.up(k); await wait(200); const now = await ev(() => ({ o: studio.record.hands.opts.octave, ph: studio.record.hands.phase })); console.log(`${k.toUpperCase()} in Play: note ${JSON.stringify(down)}, octave ${was.o} -> ${now.o}, ${was.ph} -> ${now.ph}`); if (/count|on/.test(now.ph)) { await page.keyboard.press('r'); await wait(500); } } await ev(() => { studio.record.hands.stop(); studio.record.hands.set({ octave: 0 }); studio.shell.hide(); while (studio.model.canUndo) studio.model.undo(); }); await wait(300);
+  }
+  console.log(s.errors); await s.close(); process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

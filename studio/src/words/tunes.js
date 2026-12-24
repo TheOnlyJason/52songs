@@ -11,7 +11,7 @@ import { spoken } from './sound.js';
 const EPS = 1e-3, R = x => Math.round(x * 1e4) / 1e4, median = l => [...l].sort((a, b) => a - b)[l.length >> 1];
 /** the first bars of a section in which this instrument rests: {from, len} in beats, or null. No instrument yet: the whole section */
 export function roomIn(p, track, i) {
-  const s = p.sections[i], n = Math.max(Math.round(s.len / p.bar), 1), hits = track && index(p).tracks.get(track) ? sounding(p, track, s.t, s.t + s.len) : [], clips = track ? index(p).lanes.get(track) || [] : [], busy = k => { const a = s.t + k * p.bar, z = a + p.bar; return hits.some(h => h.t < z - EPS && h.t + h.m.l > a + 0.3) || clips.some(c => !c.mute && c.t < z - EPS && c.t + c.len > a + EPS && hits.some(h => h.c === c)); };
+  const s = p.sections[i], n = Math.max(Math.round(s.len / p.bar), 1), hits = track && index(p).tracks.get(track) ? linesOf(p, s.t, s.t + s.len, { track, tune: true }).flatMap(l => l.notes.flatMap(e => e.all)) : [], clips = track ? index(p).lanes.get(track) || [] : [], busy = k => { const a = s.t + k * p.bar, z = a + p.bar; return hits.some(h => h.t < z - EPS && h.t + h.m.l > a + 0.3) || clips.some(c => !c.mute && c.t < z - EPS && c.t + c.len > a + EPS && hits.some(h => h.c.id === c.id)); };
   for (let k = 0; k < n; k++) if (!busy(k)) { let e = k + 1; while (e < n && !busy(e)) e++; return { from: R(s.t + k * p.bar), len: R((e - k) * p.bar) }; } return null;
 }
 
