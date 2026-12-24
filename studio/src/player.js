@@ -1,6 +1,7 @@
 import { Engine, STOPS } from './engine.js';
 import { compile, held, LATE } from './compile.js';
-import { Session, acts, perform, trackLevels, SOON } from './session.js';
+import { banded } from './mixer/groups.js';
+import { Session, acts, perform, laneLevels, waysOf, SOON } from './session.js';
 import { lengthOf } from './model.js';
 
 const TICK = 40, AHEAD = 0.35, AHEAD_HIDDEN = 1.7, IDLE = 25, FADE = 0.05;
@@ -20,7 +21,7 @@ export class Player {
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   tell(what) { for (const fn of [...this.subs]) fn(what); }
 
-  load(project) { this.stop(true); this.retire(); this.project = project; this.levels = trackLevels(project); this.rest = this.home = 0; this.loop = null; this.pattern = this.clip = null; this.live = this.coming = null; this.turned = 0; if (this.engine) { this.waking = null; if (this.status === 'loading') { this.status = 'off'; this.tell('status'); } } }
+  load(project) { this.stop(true); this.retire(); this.project = project; this.levels = this.lv(project); this.rest = this.home = 0; this.loop = null; this.pattern = this.clip = null; this.live = this.coming = null; this.turned = 0; if (this.engine) { this.waking = null; if (this.status === 'loading') { this.status = 'off'; this.tell('status'); } } }
   /** the sound context, made inside a click: what it is to play can come later. false: this browser cannot */
   allow() {
     if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) { this.unfit = true; this.fail(new Error('this browser cannot play it')); return false; } this.ctx = new AC({ sampleRate: 44100, latencyHint: this.hint }); if (navigator.audioSession) navigator.audioSession.type = 'playback'; const c = this.ctx; c.onstatechange = () => { if (c === this.ctx && this.playing && c.state !== 'running') this.pause(); }; }   // iPhone: sound also in silent mode; a call or Siri takes the sound away: pause, or everything missed would play at once afterwards
@@ -52,7 +53,7 @@ export class Player {
   idle() { clearTimeout(this.sleep); if (!this.playing) this.sleep = setTimeout(() => { if (!this.playing && this.engine) this.engine.sc.suspend(); }, IDLE * 1000); }
 
   /** a new set of mixers and effects to play into, in place of the one before. While the sounds of the newest version are on their way, it is the one before */
-  fresh() { this.retire(); const e = this.engine, p = e.ready(this.project) ? this.project : this.coming && this.live; if (!p) { this.waking = null; return; } if (p === this.project) this.coming = null; this.live = p; e.tidy(p); this.voices = []; this.session = new Session(p, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(trackLevels(p))); if (this.output !== 1) e.send(this.session.volume(this.output)); this.used = false; this.heard = []; if (this.metering) { this.hear(); e.send(this.session.watch()); this.looks(e.now() + 0.02); } this.tell('fresh'); }
+  fresh() { this.retire(); const e = this.engine, p = e.ready(this.project) ? this.project : this.coming && this.live; if (!p) { this.waking = null; return; } if (p === this.project) this.coming = null; this.live = p; e.tidy(p); this.voices = []; this.session = new Session(p, { bufs: e.bufs, alloc: e.alloc }); e.send(this.session.open(this.lv(p))); if (this.output !== 1) e.send(this.session.volume(this.output)); this.used = false; this.heard = []; if (this.metering) { this.hear(); e.send(this.session.watch()); this.looks(e.now() + 0.02); } this.tell('fresh'); }
   retire() { const s = this.session; if (!s) return; this.session = null; const e = this.engine; this.surely(s.fade(FADE)); setTimeout(() => { if (this.engine === e) this.surely(s.close()); }, FADE * 2000 + 40); }   // another engine has other sounds under the same numbers
   /** drop everything that is on its way to the engine. That can hit the messages that end an old set, too, and the set would run on for good: they are sent again after every purge, until there has been none for a second */
   async purge() { const e = this.engine; await e.sc.purge(); if (this.engine === e) this.surely(); }
@@ -153,9 +154,12 @@ export class Player {
   get latency() { return !this.ctx ? 0 : STOPS ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0.045; }
 
   /** the project was edited, or another version of it takes its place: it is heard from the next moment on, without a stop. Sounds that are not there yet are loaded first; until then the version before goes on */
+  own = g => banded(g) || Boolean(this.session?.lanes.has(g.id));
+  lv(p) { return laneLevels(p, this.own); }
   update(project) {
-    const old = this.project; this.project = project; if (old === project) return; const now = this.levels = trackLevels(project); if (!this.session) { if (this.status === 'ready' && !this.engine.ready(project)) this.waking = null; return; }
-    this.levelled(now); if (this.engine.ready(project)) return this.take();
+    const old = this.project; this.project = project; if (old === project) return; const now = this.levels = this.lv(project); if (!this.session) { if (this.status === 'ready' && !this.engine.ready(project)) this.waking = null; return; }
+    // where an instrument goes another way, its level has to wait until that way is there
+    if (!this.live || waysOf(this.live, this.own) === waysOf(project, this.own)) this.levelled(now); if (this.engine.ready(project)) return this.take();
     if (!this.playing) { this.waking = null; this.coming = null; this.retire(); return; }
     if (!this.coming) this.bring();
   }
@@ -182,7 +186,7 @@ export class Player {
     if (this.coming !== turn) return; this.coming = null; if (!this.session) return; if (wrong) { this.waking = null; this.fail(wrong); setTimeout(() => { if (this.session && this.playing && !this.coming && !this.engine.ready(this.project)) this.bring(); }, 5000); return; } if (this.status === 'failed') { this.status = 'ready'; this.tell('status'); } this.take();
   }
   take() {
-    const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); this.anew(t, () => { for (const [dt, m] of s.turn(p, trackLevels(p), t)) if (m.length) e.send(m, t + dt); }); if (s.meters) this.looks(t + SOON);
+    const old = this.live, p = this.project, e = this.engine; this.coming = null; if (this.again) { this.again = false; this.dirty = this.playing; } if (old === p) return; this.live = p; const s = this.session, t = this.turned = Math.max(e.now() + 0.02 + e.lead(), this.turned || 0), strips = new Map([...s.lanes].map(([id, l]) => [id, l.chain.strip])); this.anew(t, () => { for (const [dt, m] of s.turn(p, this.lv(p), t)) if (m.length) e.send(m, t + dt); }); this.levelled(this.levels = this.lv(p)); if (s.meters) this.looks(t + SOON);
     if (this.playing) { const T = t + 2 * SOON, r = this.runs.findLast(x => x.t0 <= T) || this.runs[0], m = r ? s.sync(r.from + (T - r.t0) / r.spb) : []; if (m.length) e.send(m, T); }
     for (const d of this.dips) if (d.t > t + SOON && s.lanes.has(d.track) && strips.get(d.track) !== s.lanes.get(d.track).chain.strip) e.send(s.dip(d.track).slice(0, 1), d.t);   // ducking that was on its way to the channel before
     const only = old.clips === p.clips && old.mix?.lines === p.mix?.lines && old.times === p.times && old.patterns === p.patterns && old.bpm === p.bpm && old.tracks.length === p.tracks.length && ![old, p].some(q => q.tracks.some(t => t.duck)) && p.tracks.every((t, i) => { const o = old.tracks[i]; return o === t || (o.id === t.id && o.lines === t.lines && (o.tr || 0) === (t.tr || 0) && o.fx === t.fx && o.voices === t.voices); });   // nothing but levels, tone and effects of the channels
@@ -190,7 +194,7 @@ export class Player {
   }
   // messages for time t are sent ahead of it, so what is told before then must not touch the round that still sounds
   join(project, loop, gain, t) {
-    const e = this.engine; this.project = this.live = project; this.levels = trackLevels(project); this.coming = null; this.dirty = false; this.loop = loop; this.evenedBefore = this.evened; this.evened = gain; this.turned = t;
+    const e = this.engine; this.project = this.live = project; this.levels = this.lv(project); this.coming = null; this.dirty = false; this.loop = loop; this.evenedBefore = this.evened; this.evened = gain; this.turned = t;
     for (const [dt, m] of this.session.turn(project, this.levels, t)) if (m.length) e.send(m, t + dt); if (this.session.meters) this.looks(t + SOON); this.levelled(this.levels); e.send(this.session.volume(this.output), t);
   }
   /** repeat [a, b) of the song, or null; loop mode: play one loop alone (clip: the block it was opened from) */

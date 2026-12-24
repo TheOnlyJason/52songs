@@ -1,6 +1,7 @@
 import { renderParts, renderSong } from '../render.js';
 import { index, lengthOf } from '../model.js';
 import { wav } from '../dsp.js';
+import { banded, groupOf } from '../mixer/groups.js';
 import { LEVEL, SHARED } from '../session.js';
 import { curve } from '../mixer/lines.js';
 import { measure } from './loudness.js';
@@ -21,11 +22,12 @@ export async function stems(p, { bits = 24, together = 4, keep = x => x, onProgr
   const solo = p.tracks.some(t => t.solo), pats = index(p).pats, plays = new Set(p.clips.filter(c => !c.mute).map(c => pats.get(c.p).track)), own = p.tracks.filter(t => plays.has(t.id) && !t.mute && (t.solo || !solo)), list = own.some(t => t.send > 0 && t.vol !== 0) ? [...own, { id: SHARED, name: 'Shared reverb' }] : own, files = [], runs = Math.max(Math.ceil(list.length / together), 1), names = new Set(['Whole song']), fall = curve(p, 'mix'), all = LEVEL * (p.mix?.vol ?? 1); let about, end, over = 0;
   const unique = n => { const plain = n.replace(/[^\p{L}\p{N} ()'-]+/gu, ' ').trim() || 'Instrument'; let s = plain; for (let i = 2; names.has(s); i++) s = `${plain} ${i}`; names.add(s); return s; }, two = n => String(n).padStart(2, '0');
   if (lengthOf(p) * 60 / p.bpm * 44100 * bits / 4 * (list.length + 1) > 4.2e9) throw new Error(`together they are larger than a zip file can be. ${bits > 16 ? 'Take 16 bit, or mute' : 'Mute'} some instruments and make the files in two goes`);
+  const part = t => { const g = groupOf(p, t.group); return banded(g) ? g.vol ?? 1 : 1; };
   for (let r = 0; r < runs; r++) {
     const own = list.slice(r * together, (r + 1) * together), got = await renderParts(p, { from: 0, tracks: own.map(t => t.id), tail: 6, signal, onProgress: x => onProgress((r + x) / runs) });
     if (!r) { const [a, b] = got.mix = got.mix.map(x => x.subarray(AHEAD)); let n = a.length; while (n > got.rate && Math.abs(a[n - 1]) < QUIET && Math.abs(b[n - 1]) < QUIET) n--; end = Math.min(n + got.rate / 5, a.length); const whole = got.mix.map(x => x.subarray(0, end)); about = measure(whole, got.rate); files.push({ name: '00 Whole song.wav', data: keep(file(whole, got.rate, bits)) }); }
     got.mix = null; own.forEach((t, k) => {
-      const sound = got.tracks[t.id].map(x => x.subarray(0, end)); let top = 0; for (const x of sound) for (let i = 0, g = 0; i < x.length; i++) { if (!(i & 63)) g = all * (fall ? fall.at(i / got.rate * p.bpm / 60) : 1); x[i] *= g; const h = Math.abs(x[i]); if (h > top) top = h; } if (top > 1) { over++; for (const x of sound) for (let i = 0; i < x.length; i++) x[i] /= top; }
+      const sound = got.tracks[t.id].map(x => x.subarray(0, end)); let top = 0; for (const x of sound) for (let i = 0, g = 0; i < x.length; i++) { if (!(i & 63)) g = all * part(t) * (fall ? fall.at(i / got.rate * p.bpm / 60) : 1); x[i] *= g; const h = Math.abs(x[i]); if (h > top) top = h; } if (top > 1) { over++; for (const x of sound) for (let i = 0; i < x.length; i++) x[i] /= top; }
       files.push({ name: `${two(r * together + k + 1)} ${unique(t.name)}.wav`, data: keep(file(sound, got.rate, bits)) }); delete got.tracks[t.id];
     });
   }

@@ -31,6 +31,16 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 - Several channels: `many` holds the chosen ones, `chosen(id)` says what an action on this channel is meant for. Pulling, the wheel and the arrow keys keep the distances between their faders (`from`: the levels when the pull began); a typed level is the same for all. While several are chosen, `several.js` shows only what acts on all. Nothing of this is in the song.
 
+## Groups (`groups.js`)
+
+`track.group` names one of `project.groups` (`{id, name, vol?, strip?, rack?}`). `tied` keeps the two in step: no empty groups, no instrument in a group that is gone. M and S of a group act on its instruments; they are not kept in the group, so everything else that asks for `mute` or `solo` stays right.
+
+- Without effects a group has no way of its own: its fader works on the levels of its instruments (`laneLevels`). So the song stays the same bit for bit.
+- With effects (`banded`) it is a lane without notes in `session.js`: its instruments play into the bus of that lane, its fader stands behind its effects. Live it begins neutral, its settings follow, and it stays until Stop, also when the effects are taken away again: each of these would be heard otherwise. An instrument that goes into such a group or leaves it gets a new lane, and its old notes ring out in the old one.
+- What an instrument sends into the shared reverb goes there before the group, so its part is multiplied by the group's fader.
+- `trackLevels` has the fader of the group in it (for exports and others), `laneLevels` is what the engine is set to.
+- Taken apart, the instruments keep the level that they had with the group.
+
 ## Volume curves and fades
 
 `lines.js` is pure: curves, fades of blocks and what both come to. `curves.js` draws and edits them on the timeline (a layer of `view.js`). `op.js` has the operation `fade`.
