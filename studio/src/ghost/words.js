@@ -2,8 +2,8 @@ import { prepare, setNotes } from '../model.js';
 import { linesOf } from '../score.js';
 import { verse } from '../words/fit.js';
 
-const EPS = 1e-3, CARRIED = ['b', 'w', 'br', 'sp', 's', 'p'];
-/** what a person can set on a note besides its place, pitch, length and level: its word, where a line begins, its slide, its side, its way through the effects */
+const EPS = 1e-3, CARRIED = ['b', 'w', 'br', 'sp', 's', 'p', 'h'];
+/** what a person can set on a note besides its place, pitch, length and level: its word, where a line begins, its slide, its side, its way through the effects, how hard it is played */
 export const carried = m => Object.fromEntries(CARRIED.filter(k => m[k]).map(k => [k, m[k]]));
 export const wordless = ({ w, br, sp, ...m }) => m;
 
