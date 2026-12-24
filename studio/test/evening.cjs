@@ -1,4 +1,4 @@
-// node studio/test/evening.cjs [phone] [webkit | firefox] [nosing | year]   one evening, from the first visit to something that can be posted; nosing = by somebody who does not sing; year = by somebody who comes for the 52 songs: week 7 begun, words by hand, finished, MP3; SHOTS=folder keeps a picture of every step and the files that were saved
+// node studio/test/evening.cjs [phone] [webkit | firefox] [nosing | year]   one evening, from the first visit to something that can be posted; nosing = by somebody who does not sing; year = by somebody who comes for the 52 songs: week 7 begun, words by hand, finished, MP3; LONG=file writes what held the page up longest and in which step (Chromium; the phone is then four times slower); SHOTS=folder keeps a picture of every step and the files that were saved
 const path = require('path'), fs = require('fs');
 const kind = process.argv.find(a => a === 'webkit' || a === 'firefox'), { open } = require(kind ? './driver.cjs' : './page.cjs'), phone = process.argv.includes('phone'), year = process.argv.includes('year'), silent = year || process.argv.includes('nosing'), SIZE = phone ? { width: 390, height: 780, touch: !kind } : process.env.SIZE ? { width: +process.env.SIZE.split('x')[0], height: +process.env.SIZE.split('x')[1] } : { width: 1366, height: 768 }, shots = process.env.SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
 const TUNE = [60, 64, 67, 69, 67, 64, 62, 60, 60, 64, 67, 72, 71, 67, 64, 62], BESIDE = [20, -25, 30, -20];
@@ -20,7 +20,7 @@ function services() {
 }
 
 class Evening {
-  constructor(t) { this.t = t; this.page = t.page; this.rows = []; this.presses = 0; this.notes = []; }
+  constructor(t) { this.t = t; this.page = t.page; this.rows = []; this.presses = 0; this.notes = []; this.marks = []; }
   ev(f, a) { return this.page.evaluate(f, a); }
   wait(ms) { return this.page.waitForTimeout(ms); }
   until(f, a, ms = 15000) { return this.page.waitForFunction(f, a, { timeout: ms }); }
@@ -45,6 +45,7 @@ class Evening {
   offers() { return this.ev(() => { const seen = e => e && e.getBoundingClientRect().width > 0, l = [], next = document.querySelector('#next'), say = document.querySelector('#say.on'), d = document.querySelector('dialog[open]'); if (seen(next)) l.push(next.innerText.replace(/\s+/g, ' ')); if (say) l.push(...[...say.querySelectorAll('button')].map(b => b.textContent)); if (seen(document.querySelector('#desk-start'))) l.push('the start panel'); if (seen(document.querySelector('#singing'))) l.push(...[...document.querySelectorAll('#singing button')].filter(seen).map(b => b.textContent)); if (d) l.push(...[...d.querySelectorAll('button.main, .sketch button:not([disabled])')].filter(seen).map(b => b.textContent)); return l.join(' / '); }); }
   /** there: false = the page has no such thing yet, which is told apart from one that does not work */
   async step(name, { there = async () => true, run }) {
+    this.marks.push([Number(process.hrtime.bigint() / 1000n), name]);
     const from = Date.now(), had = this.presses, wrong = this.t.errors.length; this.notes = []; let state = 'ok', what = ''; try { if (!await there()) state = 'not there yet'; else what = await run() || ''; } catch (e) { state = 'FAIL'; what = e.message.split('\n')[0].slice(0, 200); }
     if (state === 'FAIL') { if (shots) await this.page.screenshot({ path: path.join(shots, `${phone ? 'phone' : 'computer'}-${String(this.rows.length + 1).padStart(2, '0')}-stuck.png`) }); const x = this.page.locator('#singing header button'); if (await x.isVisible().catch(() => false)) await x.click(); for (let i = 0; i < 3; i++) await this.page.keyboard.press('Escape'); await this.wait(300); }   // one step that fails must not take the rest of the evening with it
     await this.t.collect?.(); const errors = this.t.errors.slice(wrong); if (errors.length) { state = 'FAIL'; what += `; error on the page: ${errors[0]}`; } const next = await this.offers().catch(() => ''); if (state === 'ok' && !next) this.notes.push('DEAD END: nothing is offered next'); if (shots) await this.page.screenshot({ path: path.join(shots, `${phone ? 'phone' : 'computer'}-${String(this.rows.length + 1).padStart(2, '0')}.png`) });
@@ -56,6 +57,7 @@ class Evening {
 
 async function main() {
   const t = await open({ ...SIZE, kind, claude: true, fresh: true, init: services }), E = new Evening(t), { page } = t; page.setDefaultTimeout(8000);
+  const long = process.env.LONG && !kind ? await require('./long.cjs').watch(page) : null; if (long && phone) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await E.step('Open the page', { run: async () => { await page.waitForSelector('#desk-start .tile'); await E.until(() => window.studio?.booted, null, 30000); return `${await E.ev(() => Math.round(performance.now()))} ms`; } });
   const style = process.env.STYLE || 'house';
   if (year) {
@@ -124,6 +126,7 @@ async function main() {
   if (shots) for (let i = 0, n = await E.ev(() => given.length); i < n; i++) { if (await E.ev(k => given[k][1].size > 6e7, i)) continue; const [name, text] = await E.ev(async k => { const [name, blob] = given[k], r = new FileReader(); await new Promise(ok => { r.onload = ok; r.readAsDataURL(blob); }); return [name, r.result.split(',')[1]]; }, i); fs.writeFileSync(path.join(shots, `${phone ? 'phone' : 'computer'}-${name}`), Buffer.from(text, 'base64')); }
   if (!year) await E.step('A link for a friend', { run: async () => { await E.menu(/^Send a link/); await named(); await E.press('#dialog button[data-share]', '', 25000); await E.until(() => shared.length || document.querySelector('dialog[open]')); await E.wait(400); const n = await E.ev(() => shared.length); if (!n) throw new Error('no Share window'); await page.keyboard.press('Escape'); return E.ev(() => shared[0].replace(/^.*#/, '#')); } });
   await E.step('Still there tomorrow', { run: async () => { const mark = () => E.ev(() => JSON.stringify([studio.project.bpm, studio.project.sections.length, studio.project.clips.length, studio.project.tracks.map(k => k.name), studio.project.patterns.reduce((a, q) => a + q.notes.length, 0)])), was = await mark(); await E.until(() => studio.state.save === 'Saved'); await page.reload(); await E.until(() => window.studio?.booted, null, 30000); await E.ev(() => studio.tools); const now = await mark(); if (now !== was) throw new Error(`before ${was}, after ${now}`); return E.listen(); } });
+  if (long) { const r = await long.table(40); for (const x of r.tasks) x.step = E.marks.findLast(m => m[0] <= x.ts)?.[1] || ''; fs.writeFileSync(process.env.LONG, JSON.stringify(r, null, 1)); }
   console.log(`\n${phone ? 'Phone, 390x780' : `Computer, ${SIZE.width}x${SIZE.height}`}, ${{ webkit: 'Safari\'s engine', firefox: 'Firefox' }[kind] || 'Chromium'}\n\n| step | | presses | s | what happened | offered next |\n|---|---|---|---|---|---|`); for (const r of E.rows) console.log(`| ${r.name} | ${r.state} | ${r.presses} | ${r.s.toFixed(1)} | ${r.what.replace(/\|/g, '/')} | ${r.next.replace(/\|/g, '/').slice(0, 120)} |`);
   const bad = E.rows.filter(r => r.state === 'FAIL').length; console.log(`\n${E.presses} presses, ${Math.round(E.rows.reduce((a, r) => a + r.s, 0))} s; ${bad} failed, ${E.rows.filter(r => r.state === 'not there yet').length} not there yet, ${E.rows.filter(r => /DEAD END/.test(r.what)).length} dead ends`); await t.close(); process.exit(bad ? 1 : 0);
 }

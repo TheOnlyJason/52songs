@@ -26,9 +26,20 @@ export function reordered(x, y) {
   return { odd: row.flatMap((v, k) => v < 0 ? [{ at: k, kind: 'new' }] : !stay.has(k) ? [{ at: k, kind: 'moved' }] : Math.abs(len.get(name(x.sections[k])) - x.sections[k].len) > EPS ? [{ at: k, kind: 'longer' }] : []), gone };
 }
 
-const sounds = known(p => {
-  const x = index(p), tones = new Map(); return compile({ ...without(p), bpm: 120 }).notes.map(n => { const unit = typeof n.unit === 'number' ? n.unit : +/\/(\d+)@/.exec(n.unit)[1], text = JSON.stringify(n.layers); if (!tones.has(text)) tones.set(text, tones.size); const t = x.tracks.get(n.track); return { t: n.t, end: t.kind === 'drums' ? n.t + 0.1 : Math.min(n.end, n.t + Math.max(n.note.l, 0.25)), track: n.track, clip: n.clip, i: n.note.i, n: n.n, l: n.note.l, row: t.voices[n.note.x || 0]?.row ?? 0, key: `${n.track}|${unit}|${n.note.w || ''}|${text}` }; });
-});
+// Writing out the synths of five thousand notes holds a phone up for a tenth of a second. A note that comes again in the same voice has them written already
+const written = new WeakMap(); let texts = new Map(), count = 0;
+const idOf = text => { let id = texts.get(text); if (id === undefined) texts.set(text, id = count++); return id; };
+function toneOf(p, n, voice, recorded) {
+  if (recorded) return idOf(JSON.stringify(n.layers));   // its fades belong to the block, not to the note
+  const had = written.get(n.note), amp = n.layers[0]?.a.amp; if (had && had.texts === texts && had.voice === voice && had.n === n.n && had.amp === amp && had.many === n.layers.length && had.scale === p.scale && had.samples === p.samples) return had.id;
+  const id = idOf(JSON.stringify(n.layers)); written.set(n.note, { texts, voice, n: n.n, amp, many: n.layers.length, scale: p.scale, samples: p.samples, id }); return id;
+}
+const soundsOf = p => {
+  const x = index(p); return compile({ ...without(p), bpm: 120 }).notes.map(n => { const unit = typeof n.unit === 'number' ? n.unit : +/\/(\d+)@/.exec(n.unit)[1], t = x.tracks.get(n.track), voice = t.voices[n.note.x || 0]; return { t: n.t, end: t.kind === 'drums' ? n.t + 0.1 : Math.min(n.end, n.t + Math.max(n.note.l, 0.25)), track: n.track, clip: n.clip, i: n.note.i, n: n.n, l: n.note.l, row: voice?.row ?? 0, key: `${n.track}|${unit}|${n.note.w || ''}|${toneOf(p, n, voice, t.kind === 'audio')}` }; });
+};
+let sounds = known(soundsOf);
+// numbers of two rounds must not be compared, so everything that carries one goes together
+const forget = () => { if (texts.size > 20000) { texts = new Map(); sounds = known(soundsOf); } };
 const spot = t => Math.round(t * 500 + 0.137), audible = p => { const solo = p.tracks.some(t => t.solo); return t => !t.mute && (!solo || Boolean(t.solo)); };
 function only(x, y) {
   const there = new Set(sounds(y).map(n => `${spot(n.t)}|${n.key}`)), by = shifts(x, y); return sounds(x).filter(n => !by(n.t).some(d => [0, 1, -1].some(e => there.has(`${spot(n.t + d) + e}|${n.key}`))));
@@ -40,6 +51,7 @@ export function bars(p, list) {
   const out = []; for (const [a, b] of [...list].sort((m, n) => m[0] - n[0])) { const f = Math.max(Math.floor(a / p.bar + EPS) * p.bar, 0), t = Math.max(Math.ceil((b - 0.3) / p.bar) * p.bar, f + p.bar), l = out.at(-1); if (l && f <= l[1] + p.bar + EPS) l[1] = Math.max(l[1], t); else out.push([f, t]); } return out;
 }
 export function heard(x, y) {
+  forget();
   const X = index(x), Y = index(y), clips = new Map(), notes = new Set(), mine = only(x, y), theirs = only(y, x), on = audible(x), back = shifts(y, x), at = [], bent = curved(y, x), set = reset(x, y), tracks = [...new Set([...set, ...x.tracks.filter(t => bent.has(t.id)).map(t => t.id)]), ...x.tracks.filter(t => !Y.tracks.has(t.id)).map(t => t.id)], order = x.sections === y.sections ? { odd: [], gone: [] } : reordered(x, y), sections = new Map(order.odd.map(o => [o.at, o.kind]));
   for (const n of mine) { notes.add(`${n.clip} ${n.i}`); clips.set(n.clip, 'changed'); if (on(X.tracks.get(n.track))) at.push([n.t, n.end]); }
   const all = new Map(), left = new Map(); for (const n of sounds(x)) all.set(n.clip, (all.get(n.clip) || 0) + 1); for (const n of mine) left.set(n.clip, (left.get(n.clip) || 0) + 1); for (const id of clips.keys()) if (left.get(id) === all.get(id) && !Y.clips.has(id)) clips.set(id, 'new');

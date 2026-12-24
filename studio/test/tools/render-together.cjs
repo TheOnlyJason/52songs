@@ -1,0 +1,10 @@
+const { open, SLACK } = require('../page.cjs'); let bad = 0; const ok = (v, what) => { console.log(v ? 'ok  ' : 'FAIL', what); if (!v) bad++; };
+(async () => {
+  const t = await open({ width: 1000, height: 700 }), { page } = t; await page.waitForFunction(() => window.studio?.booted); const r = await page.evaluate(async () => {
+    const { renderParts, renderSong } = await import('/render.js'), p = studio.project, held = [], wait = ms => new Promise(ok => setTimeout(ok, ms)); new PerformanceObserver(l => { for (const x of l.getEntries()) held.push(Math.round(x.duration)); }).observe({ entryTypes: ['longtask'] });
+    const one = (from, more) => renderParts(p, { from, to: from + 16, tail: 0.1, ...more }), sum = r => Object.values(r.tracks).reduce((a, [l]) => a + l.reduce((s, v) => s + v * v, 0), 0), alone = [sum(await one(32)), sum(await one(64)), sum(await one(96))]; held.length = 0;
+    const all = [one(32)]; await wait(150); all.push(one(64)); await wait(400); all.push(one(96)); const stop = new AbortController(), gone = renderSong(p, { signal: stop.signal }).then(() => 'came', e => e.name); await wait(300); all.push(one(32)); await wait(200); stop.abort(); const left = await gone, done = await Promise.all(all); await wait(300); const long = [...held], together = done.map(sum), last = sum(await one(64)); return { alone, together, left, last, held: long };
+  });
+  const near = (a, b) => Math.abs(a / b - 1) < 0.02; ok(near(r.together[0], r.alone[0]) && near(r.together[1], r.alone[1]) && near(r.together[2], r.alone[2]) && near(r.together[3], r.alone[0]) && near(r.last, r.alone[1]), `several at once give the same as one after the other (${[...r.together, r.last].map((v, i) => (v / r.alone[[0, 1, 2, 0, 1][i]]).toFixed(3))})`); ok(r.left === 'AbortError', 'one of them was stopped'); ok(Math.max(0, ...r.held) < 100 * SLACK, `and nothing holds the page up (${r.held.join()} ms)`); ok(!t.errors.length, `no errors ${t.errors.slice(0, 3)}`);
+  await t.close(); console.log(bad ? `FAIL ${bad}` : 'all fine'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FAIL', String(e.stack || e).slice(0, 500)); process.exit(1); });

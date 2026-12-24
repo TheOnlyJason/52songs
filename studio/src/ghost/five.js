@@ -11,13 +11,13 @@ const picture = (tag, more) => { const e = document.createElementNS(SVG, tag); f
 
 /** five tunes for one hook, over the band of the song. Only the player gets them; the song changes when one is kept */
 class Five {
-  constructor(host, { app, H, name, shut }) {
+  constructor(host, { app, H, name, shut, tunes }) {
     Object.assign(this, { app, host, H, shut, from: app.project, cards: [], first: 0, second: 0, made: new Map(), over: false, round: 0 }); const p = this.from, root = this.root = el('div', 'ghost-tunes'), top = el('div', 'ghost-tunes-top'), close = el('button', 'ic'); close.innerHTML = icon('close'); close.setAttribute('aria-label', 'Close'); close.onclick = () => shut(); top.append(el('h2', '', `Five tunes for ${name}`), close);
     this.say = el('p', 'ghost-tunes-say'); this.say.setAttribute('role', 'status'); this.list = el('div', 'ghost-tunes-list'); this.list.setAttribute('role', 'group'); this.list.setAttribute('aria-label', 'Tunes. Keys 1 to 9 play one, with Shift only its second half, Enter keeps it'); this.list.tabIndex = -1; const row = this.row = el('div', 'ghost-tunes-row'), b = (cls, text, fn) => { const x = el('button', cls, text); x.onclick = fn; row.append(x); return x; };
     this.keepIt = b('main ghost-tunes-keep', 'Keep this tune', () => this.keep()); this.hold = b('ghost-tunes-hold', 'Pause', () => this.pause()); this.asks = b('ghost-tunes-ask', 'Ask Claude for one more', () => this.deeper()); this.asks.hidden = true; claude().then(c => { this.asks.hidden = !c; }); this.like = b('ghost-tunes-like', 'More like this', () => this.more(true)); b('ghost-tunes-other', 'Five others', () => this.more(false));
     root.append(top, this.list, this.say, row); host.append(root); host.addEventListener('keydown', e => this.key(e));
     // Space and Enter belong to the music, not to the button that was clicked last
-    root.addEventListener('click', e => { if (e.detail) this.list.focus({ preventScroll: true }); }); this.off = app.model.on(c => this.renewed(c)); this.old = this.own(); this.fill(five(p, H)); this.begin();
+    root.addEventListener('click', e => { if (e.detail) this.list.focus({ preventScroll: true }); }); this.off = app.model.on(c => this.renewed(c)); this.old = this.own(); this.fill(tunes); this.begin();
   }
   own() {
     const { H, from: p } = this, old = H.track ? sounding(p, H.track, H.from, H.from + H.bars * p.bar).filter(m => m.t >= H.from - 0.01).map(m => ({ t: round(m.t - H.from), l: m.m.l, n: m.n })) : []; return old.length ? { id: 'old', title: 'The tune you have', about: 'As it is in the song now, with what you changed', notes: old, facts: measured(old, p.bar, H.bars), project: p } : null;
@@ -73,8 +73,8 @@ class Five {
 
 export function install(app) {
   const api = app.tunes = { stage: null, open(at = null) {
-    if (api.stage) return; if (app.readOnly) return void app.say('This is the original. Switch to My version to change it.'); const { takes } = app; if (takes?.open) takes.settle(takes.open.shown < 0 ? 'back' : 'kept', { quiet: true }); const H = hookOf(app.project, at); if (!H) return void app.say('There is no hook of at least four bars in this song'); if (H.why) return void app.say(`${H.why} sings this hook. Mute it first to hear other tunes there`); if (!five(app.project, H).length) return void app.say('No tune was found that fits these chords'); if (!app.player.allow()) return void app.say('This browser cannot play the studio\'s sounds'); app.player.wake().catch(() => {});
-    app.ghost.next.tunesHeard(); const name = H.spans[0].name.replace(/\s*\([^)]*\)\s*$/, ''), shut = app.shell.stage({ name: 'Five tunes for the hook', open(host) { const s = api.stage = new Five(host, { app, H, name: name === 'Loop' ? 'this loop' : name, shut: () => shut() }); return { closed() { s.closed(); api.stage = null; } }; } });
+    if (api.stage) return; if (app.readOnly) return void app.say('This is the original. Switch to My version to change it.'); const { takes } = app; if (takes?.open) takes.settle(takes.open.shown < 0 ? 'back' : 'kept', { quiet: true }); const H = hookOf(app.project, at); if (!H) return void app.say('There is no hook of at least four bars in this song'); if (H.why) return void app.say(`${H.why} sings this hook. Mute it first to hear other tunes there`); const tunes = five(app.project, H); if (!tunes.length) return void app.say('No tune was found that fits these chords'); if (!app.player.allow()) return void app.say('This browser cannot play the studio\'s sounds'); app.player.wake().catch(() => {});
+    app.ghost.next.tunesHeard(); const name = H.spans[0].name.replace(/\s*\([^)]*\)\s*$/, ''), shut = app.shell.stage({ name: 'Five tunes for the hook', open(host) { const s = api.stage = new Five(host, { app, H, tunes, name: name === 'Loop' ? 'this loop' : name, shut: () => shut() }); return { closed() { s.closed(); api.stage = null; } }; } });
   } };
   const hooked = i => { const H = hookOf(app.project, i); return H && app.project.sections[i] && H.from === app.project.sections[i].t; };
   api.item = id => { const t = app.index.tracks.get(id); return !app.readOnly && t?.kind === 'notes' && ['vocal', 'lead'].includes(t.role) && hookOf(app.project)?.track === id ? { label: 'Five tunes for the hook', run: () => api.open() } : null; };
