@@ -36,7 +36,7 @@ export class Recorder {
   play(buf, at, amp) { this.metro.play(buf, at, amp); }
   /** both ends into the worklet. A browser that cannot bring a microphone of another rate into the engine's clock (Firefox) gets two worklets and compares their clocks */
   async listen() {
-    const pl = this.app.player, { ctx } = pl, song = pl.engine.sc.node, url = new URL('./ear-worklet.js', import.meta.url), ear = async c => { if (!c.eared) { await c.audioWorklet.addModule(url); c.eared = true; } const n = new AudioWorkletNode(c, 'ear', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1] }); n.connect(c.destination); return n; };
+    const pl = this.app.player, { ctx } = pl, song = pl.engine.sc.node;
     const one = await ear(ctx), got = { mic: [], song: [], micRate: ctx.sampleRate, rate: ctx.sampleRate, two: false }, off = []; song.connect(one, 0, 1); off.push(() => { try { song.disconnect(one, 0, 1); } catch { /* the engine is another one now */ } });
     try { const src = this.line(ctx); src.connect(one, 0, 0); off.push(() => { try { src.disconnect(one); } catch { /* the microphone is off */ } }); } catch { got.two = true; }
     const ends = [], hook = (n, fn) => { ends.push(new Promise(r => { n.port.onmessage = ({ data }) => { if (data.end) r(); else fn(data); }; })); off.push(() => { n.port.postMessage({ gone: true }); n.disconnect(); }); };

@@ -12,13 +12,14 @@ const picture = style => {
 /** other ways in, for those whose tool is there */
 const WAYS = [
   { icon: 'play', name: 'Hear a finished song', about: 'Then change what you like', can: () => true, run: app => { app.set({ panel: 'song', desk: 'notes' }); app.do.song.play(); } },
-  { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'note', name: 'Hum a tune', about: 'It becomes notes in a new song', can: app => app.shell.tools.has('play'), run: async app => { await app.songs.make({ style: 'empty', bpm: 100, key: 'C major', title: 'My song' }); app.record.hum.tune(); } }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
+  { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
   { icon: 'split', name: 'Take a song apart', about: 'Vocals, drums, bass, the rest', tool: 'split' }, { icon: 'chat', name: 'Ask Claude', about: 'Say what you want to hear', tool: 'chat' },
 ];
 
 class Start extends Board {
   constructor(host, app) {
-    super(host, app); const tiles = el('div', 'tiles'), ways = el('div', 'ways'), box = el('div', 'inside', el('h2', '', 'Make your own beat'), el('p', '', 'Pick a style. It plays at once, and every step of it is yours to change.'), tiles, el('h3', '', 'Or begin another way'), ways); host.append(box); this.scroll = box; box.tabIndex = -1;
+    super(host, app); const tiles = el('div', 'tiles'), ways = el('div', 'ways'), hum = el('button', 'hum'), box = el('div', 'inside', hum, el('h2', '', 'Make your own beat'), el('p', '', 'Pick a style. It plays at once, and every step of it is yours to change.'), tiles, el('h3', '', 'Or begin another way'), ways); host.append(box); this.scroll = box; hum.type = 'button'; hum.innerHTML = `<span>${icon('record')}</span>`; hum.append(el('b', '', 'Hum it'), el('small', '', 'A tune in your head? It becomes a song'));
+    hum.onclick = async () => { await app.tools; app.record?.sketch.open({ listen: true }); }; box.tabIndex = -1;
     for (const s of [...STYLES.filter(x => x.kit.some(r => /[a-z]/i.test(r[2]))), STYLES.find(x => x.id === 'empty')]) {
       const b = el('button', s.id === 'empty' ? 'tile bare' : 'tile', s.id === 'empty' ? el('span', 'beat') : picture(s), el('b', '', s.id === 'empty' ? 'Empty' : s.name), el('small', '', s.id === 'empty' ? 'Click your own' : `${s.bpm} BPM`)); b.type = 'button'; b.title = `${s.about}, ${s.bpm} BPM`; b.dataset.style = s.id; b.onclick = () => this.make(s, b); b.onpointerenter = () => { if (app.booted && !this.made) warm(build({ style: s.id })); }; tiles.append(b);
     }

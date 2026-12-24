@@ -1,5 +1,6 @@
 import { round } from '../model.js';
 import { blobs } from '../blobs.js';
+import { flac } from './flac.js';
 import { channelsOf, decode, waveform } from './waves.js';
 
 export const LONGEST = 20 * 60;   // seconds
@@ -17,12 +18,13 @@ export function look(bytes) {
   for (const end = Math.min(o + 8192, b.length - 4); o < end; o++) if (b[o] === 0xff && (b[o + 1] & 0xe0) === 0xe0 && (b[o + 1] & 6) && (b[o + 1] & 0x18) !== 8 && (b[o + 2] & 0xf0) !== 0xf0 && (b[o + 2] & 12) !== 12) return { kind: 'mp3', rate: [44100, 48000, 32000][b[o + 2] >> 2 & 3] / ({ 3: 1, 2: 2, 0: 4 })[b[o + 1] >> 3 & 3] };
   if (word(4) === 'ftyp') return { kind: 'm4a' }; if (word(0) === 'OggS') return { kind: 'ogg', rate: 48000 }; return { kind: '' };
 }
+// a worker is loaded when it is needed: without a connection the same is done here, and the page stands still for a moment
 const pack = (channels, rate, bits, onProgress) => new Promise((ok, no) => { const w = new Worker(new URL('./flac-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { if (data.bytes) { w.terminate(); ok(data.bytes); } else onProgress(data.progress); }; w.onerror = e => { w.terminate(); no(new Error(e.message || 'the sound could not be packed')); }; w.postMessage({ channels, rate, bits }); });
 /** keep sound that is in memory: channels [Float32Array, ...]. Resolves with what addAudio() needs: {src, dur, channels, name, wave, gain}; gain: by how much it had to be made softer to fit into a file */
 export async function store(channels, rate, { name = 'Recording', bits = 24, onProgress = () => {}, ...about } = {}) {
   if (channels.length > 2) channels = channels.slice(0, 2); if (channels.length === 2 && channels[0].every((v, i) => Math.abs(v - channels[1][i]) < 1e-6)) channels = [channels[0]];   // twice the same is one
   let gain = 1; const wave = waveform(channels, rate); if (wave.top > 1) { gain = wave.top; channels = channels.map(x => x.map(v => v / gain)); wave.loud -= 20 * Math.log10(gain); wave.top = 1; }
-  const dur = channels[0].length / rate, bytes = await pack(channels, rate, bits, onProgress), src = await blobs.put(bytes, { name, seconds: dur, rate, channels: channels.length, wave, ...about }); return { src, dur, channels: channels.length, name, wave, gain };
+  const dur = channels[0].length / rate, bytes = await pack(channels, rate, bits, onProgress).catch(() => flac(channels, rate, bits).buffer), src = await blobs.put(bytes, { name, seconds: dur, rate, channels: channels.length, wave, ...about }); return { src, dur, channels: channels.length, name, wave, gain };
 }
 export async function take(file, onProgress) {
   const name = (file.name || 'Sound').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 80) || 'Sound', say = text => { throw Object.assign(new Error(text), { plain: true }); }; if (file.size > 600e6) say(`"${name}" is too large. Up to ${LONGEST / 60} minutes of sound can go into a song.`);
