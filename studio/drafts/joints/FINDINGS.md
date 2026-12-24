@@ -220,7 +220,6 @@ tried-repairs.diff in the same folder holds the small changes I tried in a copy 
 ### words: not reached
 
 Smaller faults, each seen in a run, that did not fit into the 14:
-- Deleting the first note of a sung line in the piano roll joins the rest to the line before: "I left the light on case you came back home" (p19.cjs). The line mark goes with the note, model.js:360.
 - "Kind of section: Chorus" is known to Five tunes, but not to the clip and Words. The clip took "Part 1" instead of the section that was just called the chorus (p12.cjs, r1.mjs; clip/stretch.js:44, words/fit.js:110).
 - The clip's best first line, the line sung just before the hook, never comes in songs of one's own, because only the role vocal counts (q1.mjs, clip/say.js:7).
 - After "Again" in Sing it, the second Undo leaves a chorus with neither voice nor tune; the third brings the first take back (p10.cjs twice).
@@ -285,34 +284,6 @@ loses or changes work; feed
 **Cause.** feed/dress.js:30: tuneOf() copies only t, n, l, v and x of the tune's notes.
 
 **Repair.** tuneOf() hands on w, br, sp, s and p as well. It needs the change of kept() from the Tab finding, because bare() writes the tune with the same lay(). Tried on a copy: all 27 syllables, 2 slides and 4 sides stay.
-
-### format-5: The song's title, the names of drums and the colours of instruments do not count as a change, so they are lost although "Saved" is shown.
-
-loses or changes work; studio/src itself (model.js)
-
-**The person.** (1) Week 1: calls the snare "Handclap" and makes the bass red; "Saved"; after loading the page again both are gone (as long as nothing else was changed). (2) Asks Claude for a new title, a new drum name or a colour: Claude does it, the panel says the song is like that already, and nothing changes. (3) Renames an own song in a second window; the first window does not notice, and its next change puts the old names back online.
-
-**Shown by.** cd format, then slot.sh node with format/b_saved.cjs, b_claude_name.cjs and b_two.cjs there; without a page: node s_same.mjs there
-
-**Seen.** (1) after: {drum: Handclap, bass: #d95d5d, line: Saved}, online "(empty: back to the original)"; loaded anew: {drum: Snare, bass: #3fb68b}. (2) The tool told Claude "Done: 1. The song is called Midnight Run now"; the panel: "The song is like that already, so nothing was changed." (3) "the document online holds Midnight Run"; window 1 turns the bass down; window 2 then shows {title: Shape, drum: Kick, colour: #3fb68b}.
-
-**Cause.** model.js:527-532: print(), on which same() (533) rests, leaves out p.title, track.color and track.rows. Used by store.js:91 (stored as the original), store.js:80 (another window's version is ignored) and takes/index.js:25 (no proposal, hence chat/index.js:165).
-
-**Repair.** Put p.title, t.color and t.rows into print(). Tried on a copy: all five cases are seen. changes() should then name them; now it would say "Small details of blocks or loops".
-
-### format-6: Words written while a block plays with another instrument are gone when it goes back to its own.
-
-loses or changes work; studio/src itself (model.js)
-
-**The person.** Lets a line of the Lead vocal play with "Harmony" for a try, writes a new line there that fits the notes exactly, then goes back to "Lead vocal". The old words are back, the new line is nowhere, and nothing says so. With more syllables than notes the new line stays.
-
-**Shown by.** cd format && slot.sh node format/b_words.cjs
-
-**Seen.** "11 syllables, 11 notes"; "after writing Rain on the roof and nobody is home now (played by Harmony)"; "back again Eight first lessons, dusting off that old guitar (played by Lead vocal)"; "message Now played by Lead vocal Undo"; "found anywhere? false".
-
-**Cause.** model.js:242: tune() compares time, pitch, length, level, slide and side, not w, br and sp. So retrackClips() (line 253) takes the loop for unchanged and puts the old one back.
-
-**Repair.** Add n.w, n.br and n.sp to tune(). Tried on a copy: the new words come back with the block.
 
 ### format-7: Two directions: a section cannot be taken from the other version when an instrument in it has another sound or is new there.
 
