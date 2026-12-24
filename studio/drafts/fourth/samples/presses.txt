@@ -1,0 +1,188 @@
+48.6	picture 001.png
+52.0	press "Start from a loop Its tempo and key become the song’s" at 839,611
+53.7	picture 002.png
+56.1	chose My samples/Own loops/rhodes sunday 88bpm Gm.wav
+59.3	picture 003.png
+64.5	dropped kick deep.wav at 117,579
+66.8	picture 004.png
+67.3	dropped snare tight.wav at 117,612
+69.3	dropped hat closed a.wav at 117,681
+71.0	picture 005.png
+76.9	press "Undo" at 1197,73
+77.8	press "Undo" at 1197,73
+78.8	press "Undo" at 1197,73
+79.8	picture 006.png
+79.8	press "Kick Punchy kick" at 80,579
+81.6	picture 007.png
+86.7	picture 008.png
+86.7	press "Done" at 977,728
+87.3	press "Sounds" at 1407,256
+89.1	picture 009.png
+91.5	press "Add sounds from my device" at 1174,502
+93.2	picture 010.png
+102.7	picture 011.png
+107.8	press "Add sounds from my device" at 1174,502
+109.0	chose My samples/Kicks/808 long C.wav, My samples/Kicks/kick deep.wav, My samples/Kicks/kick fat.wav, My samples/Kicks/kick punch 01.wav, My samples/Kicks/kick punch 02.wav, My samples/Snares/clap room.wav, My samples/Snares/rim wood.wav, My samples/Snares/snare lofi.wav, My samples/Snares/snare tight.wav, My samples/Hats/hat closed a.wav, My samples/Hats/hat open a.wav, My samples/Hats/hat tick.wav, My samples/Perc and fx/bell tiny.wav, My samples/Perc and fx/break 1.wav, My samples/Perc and fx/cowbell.wav, My samples/Perc and fx/swoosh up.wav, My samples/Perc and fx/tom low.wav
+111.8	picture 012.png
+114.9	picture 013.png
+119.2	press "Kick deep For a new row in Drums. Little punch, long" at 1060,532
+120.2	picture 014.png
+121.9	picture 015.png
+124.4	press "Kick Punchy kick" at 80,616
+126.1	picture 016.png
+129.1	press "Kick deep mine, own, kick" at 527,335
+130.4	picture 017.png
+130.4	press "Done" at 976,729
+131.1	press "Snare Tight snare" at 85,650
+132.5	picture 018.png
+137.4	press "Snare tight mine, own, snare" at 719,335
+138.1	press "Done" at 976,729
+138.8	press "Closed hat" at 85,718
+140.0	picture 019.png
+143.4	press "Hat closed a mine, own, hat" at 527,335
+144.2	press "Done" at 976,729
+144.8	press "Kick, step 1" at 295,616
+144.8	press "Kick, step 8" at 579,616
+144.8	press "Kick, step 11" at 701,616
+144.8	press "Snare, step 5" at 457,650
+144.9	press "Snare, step 13" at 782,650
+144.9	press "Closed hat, step 1" at 295,718
+144.9	press "Closed hat, step 3" at 376,718
+144.9	press "Closed hat, step 5" at 457,718
+145.0	press "Closed hat, step 7" at 538,718
+145.0	press "Closed hat, step 9" at 619,718
+145.0	press "Closed hat, step 11" at 701,718
+145.0	press "Closed hat, step 13" at 782,718
+145.0	press "Closed hat, step 15" at 863,718
+146.0	picture 020.png
+146.0	press "Play" at 91,73
+149.2	picture 021.png
+152.8	press "Stop" at 29,73
+153.9	dropped idea kitchen 3.wav at 190,400
+155.6	picture 022.png
+159.9	picture 023.png
+166.9	press "CANVAS" at 420,382
+169.1	picture 024.png
+174.2	press "CANVAS" at 773,207
+176.0	picture 025.png
+179.4	press "CANVAS" at 190,207
+181.2	picture 026.png
+181.2	press "Play" at 91,73
+184.2	press "Stop" at 29,73
+184.3	press "CANVAS" at 500,400
+187.5	press "CANVAS" at 270,396
+189.2	picture 027.png
+192.1	press "Key" at 298,528
+193.7	picture 028.png
+199.4	press "Hear the likely keys" at 348,420
+201.3	picture 029.png
+207.5	picture 030.png
+214.1	press "Take this one" at 951,528
+215.2	press "Stop" at 29,73
+215.7	press "CANVAS" at 270,396
+216.4	press "Cut it into pads" at 335,600
+219.8	picture 031.png
+225.8	press "Hit 1, step 1, usual" at 295,616
+225.8	press "Hit 4, step 1" at 295,718
+225.9	press "Hit 4, step 9, usual" at 619,718
+225.9	press "Hit 1, step 9" at 619,616
+225.9	press "Hit 2, step 5, usual" at 457,650
+226.0	press "Hit 3, step 5" at 457,684
+226.0	press "Hit 3, step 7, usual" at 538,684
+226.0	press "Hit 2, step 7" at 538,650
+227.0	picture 032.png
+227.1	press "Pads" at 46,541
+228.8	picture 033.png
+234.5	press "Play it in" at 85,588
+235.9	picture 034.png
+239.4	picture 035.png
+245.3	press "Done" at 75,588
+246.9	press "Stop" at 29,73
+247.0	picture 036.png
+253.5	picture 037.png
+260.4	press "CANVAS" at 739,186
+262.0	picture 038.png
+262.0	press "CANVAS" at 600,186
+263.0	picture 039.png
+266.8	key Escape
+267.3	press "CANVAS" at 690,300
+268.3	picture 040.png
+268.3	key Escape
+268.7	press "CANVAS" at 690,209
+269.7	picture 041.png
+269.7	key Escape
+275.2	press "Find anything F" at 850,24
+277.1	picture 042.png
+277.2	key Escape
+277.5	key Escape
+278.0	press "Find anything F" at 832,24
+279.5	picture 043.png
+279.5	key Escape
+283.9	key Escape
+284.3	press "Claude" at 1407,130
+286.0	picture 044.png
+289.0	press "What do you want to say to Claude about the song?" at 1170,735
+290.7	press "Send" at 1329,790
+295.1	Claude answers: {"tool":"change","input":{"title":"Song is 4 bars long, no gap","ops":[{"op":"re
+302.8	Claude answers: {"tool":"press","input":{"name":"repeat","bars":"1-4","answer":"The empty bar 5 
+391.0	picture 045.png
+395.9	press "Keep it" at 780,799
+396.8	press "Stop" at 29,73
+396.8	press "Sounds" at 1407,245
+397.8	press "What are you looking for?" at 1180,180
+399.8	picture 046.png
+402.6	press "Add" at 1338,447
+405.4	picture 047.png
+408.4	press "CANVAS" at 210,425
+408.4	press "CANVAS" at 210,425
+410.7	picture 048.png
+413.4	press "New empty loop at bar 1" at 303,449
+415.7	picture 049.png
+420.2	press "CANVAS" at 76,693
+420.8	press "CANVAS" at 271,693
+422.3	picture 050.png
+422.3	press "CANVAS" at 291,424
+423.6	press "Play" at 91,73
+425.9	picture 051.png
+425.9	press "Stop" at 29,73
+430.7	press "More about 808 long C" at 1284,484
+431.9	picture 052.png
+431.9	key Escape
+431.9	press "Shape 808 long C" at 1000,363
+433.6	picture 053.png
+438.5	press "Export" at 1351,24
+440.3	picture 054.png
+440.3	key Escape
+440.8	press "New song" at 436,24
+442.6	picture 055.png
+446.8	press "Empty Only a drum kit, all steps free 120 BPM" at 526,265
+447.4	press "Make the song" at 947,724
+451.0	picture 056.png
+454.9	press "What are you looking for?" at 1342,180
+455.0	key Backspace
+455.0	key Backspace
+455.0	key Backspace
+455.0	press "All kinds" at 1066,223
+456.1	picture 057.png
+456.5	key Enter
+459.0	picture 058.png
+462.5	press "My sample folder" at 1076,338
+464.7	picture 059.png
+467.9	press "Choose a folder" at 1045,604
+469.1	chose My samples
+474.3	picture 060.png
+479.9	press "Shape all of Drums" at 993,363
+481.4	picture 061.png
+482.3	picture 062.png
+483.2	picture 063.png
+489.4	press "All kinds" at 1066,223
+490.2	press "My sample folder 19" at 1076,338
+492.9	picture 064.png
+497.9	press "Choose it again" at 1044,490
+498.9	chose My samples
+502.9	press "What are you looking for?" at 1150,180
+505.0	picture 065.png
+508.4	press "Add" at 1338,520
+513.6	picture 066.png
+513.6	press "More about Idea kitchen 3" at 1284,520
+514.5	picture 067.png
