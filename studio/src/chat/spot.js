@@ -2,6 +2,7 @@ import { index, trackOf } from '../model.js';
 import { announce, CMD, hush, icon } from '../ui.js';
 import { coarse } from '../view.js';
 import { atOnce, meantBy, usual } from './atonce.js';
+import { labelOf, press } from './press.js';
 import { mentions } from './mention.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -41,6 +42,7 @@ export class Spot {
   run(words) {
     words = words.trim(); if (!words) return; const { app } = this, chat = this.chat(), about = this.about; this.last = null; const done = atOnce(app, words, this.meant); if (!done) return this.ask(words); hush(); this.last = { changed: done.changed, words }; chat?.record(words, done);
     this.field.value = ''; const say = el('span', '', done.said); this.said.replaceChildren(say); done.later?.then(text => { if (this.box && say.isConnected) { say.textContent = text; this.place(); if (app.takes?.open && !this.field.value) this.field.blur(); } if (text) announce(text); }); this.said.hidden = false; const { changed } = done, twice = e => e.detail > 1, back = () => { this.last = null; if (changed) { app.back('undo'); this.about = about; this.label(); } };   // a double click on a wish must not press what comes up under it
+    for (const o of done.buttons || []) this.said.append(button(labelOf(o), () => { this.close(false); app.say(press(app, o).said, null, 6000); }));
     if (changed) this.said.append(button('Undo', e => { if (twice(e)) return; back(); this.told('Undone'); }));
     if (chat && !chat.dead) this.said.append(button('Ask Claude instead', e => { if (twice(e)) return; if (chat.busy) { app.say('Claude is still working on your last wish.'); return; } back(); this.ask(words); })); announce(done.said); this.place(); this.field.focus({ preventScroll: true });
   }
