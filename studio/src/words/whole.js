@@ -1,0 +1,74 @@
+import { linesOf } from '../score.js';
+import { ask } from '../ask.js';
+import { entitle, lay } from './fit.js';
+import * as S from './song.js';
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }, button = (text, run, cls = '') => { const b = el('button', cls, text); b.onclick = e => { e.stopPropagation(); run(e); }; return b; };
+const NAMES = { HOOK: 'the hook', PRE: 'the pre-chorus', BRIDGE: 'the bridge', 'LAST HOOK': 'the last hook' }, called = id => NAMES[id] || id.toLowerCase().replace(/^pre (\d)/, 'pre-chorus $1');
+
+/** the words of a whole song from one sentence. `now`: what was written last and can still be chosen part by part: {week, track, base, about, title, story, slots, parts: Map id -> {ways: [lines], at, on}, merge} */
+export class Whole {
+  constructor(sheet) { this.sheet = sheet; this.app = sheet.app; this.now = null; this.open = false; this.about = ''; this.wait = null; this.serial = 0; }
+  forget() { this.wait?.stop.abort(); this.now = null; this.open = false; this.about = ''; this.wait = null; }
+  /** nothing else has changed the song since: the parts can be put together anew from the song before */
+  get fresh() { return this.now && this.app.model.last?.merge === this.now.merge; }
+  begin() { this.open = true; this.sheet.draw(); this.field?.focus({ preventScroll: true }); this.sheet.page.scrollTop = 0; }
+
+  /** the song with all parts that are chosen, over the song as it was */
+  built() {
+    const { now } = this; let q = now.base, title = null; const find = (q, from) => linesOf(q, 0, Infinity, { track: now.track, tune: true }).find(l => Math.abs(l.from - from) < 2e-3), said = new Map();
+    for (const s of now.slots) { const part = now.parts.get(s.id), text = part?.on && part.ways[part.at]; if (!text) continue; for (const i of [s.section, ...s.also]) { const lines = i === s.section ? s.lines.map(l => l.line) : now.tune[i]; s.lines.forEach((l, k) => { const at = lines[k]; if (!text[k] || l.fixed || !at || at.text) return; const line = find(q, at.from); if (line) q = lay(q, line, text[k], { where: 'here' }).project; }); } said.set(s.id, text); }
+    const hook = now.slots.find(s => s.role === 'hook'), row = hook && now.title ? S.titleRow(said.get(hook.id) || [], now.title) : -1; if (row >= 0) { title = find(q, hook.lines[row].line.from); if (title) q = entitle(q, title); }
+    const words = { about: now.about, ...(now.title ? { title: now.title } : {}), ...(now.story ? { story: now.story } : {}) }; return said.size ? { ...q, brain: { ...q.brain, words } } : q;
+  }
+  put(label = 'words of the song') { const { now, app, sheet } = this; sheet.quiet = true; try { app.edit(label, () => this.built(), { merge: now.merge, long: true, quiet: true }); } finally { sheet.quiet = false; } sheet.told = null; sheet.draw(); }
+
+  async write(sentence) {
+    const { app, sheet } = this, p = app.project, singer = sheet.singer; sentence = sentence.trim().replace(/\s+/g, ' '); if (!sentence || this.wait || app.readOnly) return app.readOnly ? app.edit() : undefined; if (!singer) return app.say('There is no tune yet to put words on. Write a line below, a tune comes with it.');
+    const slots = S.planOf(p, singer.id).filter(s => s.lines.some(l => !l.fixed)); if (!slots.length) return app.say('Every line has words already. “Another way” in the menu of a section writes it anew.'); sheet.leave(); this.about = sentence;
+    const all = linesOf(p, 0, Infinity, { track: singer.id, tune: true }), tune = p.sections.map((_, i) => all.filter(l => sheet.sectionOf(p, l) === i && (l.syl.length > 1 || l.text))), given = p.title && !/^(new song|untitled|my song)\b/i.test(p.title) && !this.styled(p.title) ? p.title : '';
+    this.now = { week: app.state.week, track: singer.id, base: p, about: sentence, title: given, story: '', slots, tune, parts: new Map(), merge: `whole ${++this.serial} ${Date.now()}` }; const { now } = this, stop = new AbortController(); this.wait = { stop, id: null }; this.tell('Claude thinks about the story. The hook comes first, in about a minute.');
+    const take = (text, end = false) => { if (this.now !== now || stop.signal.aborted) return; if (now.parts.size && !this.fresh) { now.late = true; stop.abort(); return; } const r = S.readSong(text, slots, end); if (r.title && !given) now.title = r.title; if (r.story) now.story = r.story; let more = false; for (const id of r.done) { const l = r.texts.get(id); if (!l?.length || now.parts.has(id)) continue; now.parts.set(id, { ways: [l], at: 0, on: true }); more = true; } const next = [...r.texts.keys()].find(id => !r.done.has(id)); if (more) this.put(); if (more || next !== this.wait?.id) { if (this.wait) this.wait.id = next; this.tell(next ? `Now ${called(next)}…` : 'Almost there…'); } };
+    try { const a = await ask([{ role: 'user', content: S.question(p, slots, sentence, { title: given, notes: (p.brain?.notes || []).map(n => n.text).filter(Boolean).slice(0, 6) }) }], { signal: stop.signal, tier: 'complex', onText: take }); take(a.text, true); this.wait = null; if (this.now !== now) return; if (!now.parts.size) { this.now = null; this.tell(''); app.say('Claude sent no words back. Say the sentence differently, or try it again.'); return; } this.done(); }
+    catch (e) { this.wait = null; if (this.now !== now) return; if (e.gone) sheet.claude = false; if (now.late) app.say('You changed the song while Claude was writing. What had come is in it; the rest was left out.'); else if (!e.stopped) app.say(now.parts.size ? `${e.message} The parts that had come are in the song.` : e.message); if (!now.parts.size) this.now = null; else this.check(); sheet.draw(); }
+  }
+  styled(title) { return this.app.songs?.styled?.(title) || /^(trap|pop|lo-?fi|house|r&b|boom ?bap|drill|afro|reggaeton|pop punk|ballad|synthwave|drum (?:and|&) bass|disco|amapiano|folk)( \d+)?$/i.test(title); }
+  done() { this.check(); this.open = true; this.sheet.draw(); const { now, app } = this, n = now.parts.size; app.announce(`The words of ${n} ${n === 1 ? 'part' : 'parts'} are in the song`); const h = now.slots.find(s => s.role === 'hook') || now.slots[0]; if (!app.player.playing) app.player.seek(h.lines[0].line.from); }
+  texts(all = false) { const m = new Map(); for (const [id, x] of this.now.parts) if (all || x.on) m.set(id, x.ways[x.at]); return m; }
+  check() { const { now } = this; now.bad = S.faults(now.base, now.slots, this.texts(), { sentence: now.about }); }
+
+  // ---------------------------------------------------------------- part by part
+  slotOf(section) { return this.now && this.now.week === this.app.state.week ? this.now.slots.find(s => s.section === section && this.now.parts.has(s.id)) : null; }
+  toggle(slot) { const x = this.now.parts.get(slot.id); x.on = !x.on; this.check(); this.put(x.on ? 'words of a part' : 'words of a part away'); }
+  turn(slot, d) { const x = this.now.parts.get(slot.id); x.at = (x.at + d + x.ways.length) % x.ways.length; x.on = true; this.check(); this.put(); }
+  async another(slot) {
+    const { app, now } = this; if (this.wait) return; const x = now.parts.get(slot.id), stop = new AbortController(); this.wait = { stop, id: slot.id, one: true }; this.tell(`Claude writes ${called(slot.id)} another way…`);
+    try { const a = await ask([{ role: 'user', content: S.again(now.base, slot, now.slots, this.texts(true), { sentence: now.about, story: now.story, title: slot.role === 'hook' ? '' : now.title, tried: x.ways }) }], { signal: stop.signal, tier: 'complex' }); this.wait = null; if (this.now !== now) return; const l = S.readLines(a.text, slot); if (!l.length) return void app.say('Claude sent no words back. Try it again.'); if (!this.fresh) return void app.say('The song has changed since, so the new words were left out.'); x.ways.push(l); x.at = x.ways.length - 1; x.on = true; if (slot.role === 'hook' && now.title && S.titleRow(l, now.title) < 0) now.title = l[0].replace(/[,.;:!?]+$/, ''); this.check(); this.put(); }
+    catch (e) { this.wait = null; if (!e.stopped) app.say(e.message); } finally { this.sheet.draw(); }
+  }
+  async mend() {
+    const { app, now } = this, bad = now.bad?.slice(0, 16); if (this.wait || !bad?.length) return; const stop = new AbortController(); this.wait = { stop, id: null, one: true }; this.tell('Claude mends the lines that do not sing well yet…');
+    try { const a = await ask([{ role: 'user', content: S.mending(now.base, now.slots, this.texts(), bad, { sentence: now.about, story: now.story, title: now.title }) }], { signal: stop.signal, tier: 'complex' }); this.wait = null; if (this.now !== now) return; const got = S.readMended(a.text, bad); if (!this.fresh) return void app.say('The song has changed since, so the new lines were left out.'); let n = 0; const next = new Map(); got.forEach((text, i) => { const b = bad[i]; if (!next.has(b.id)) next.set(b.id, [...now.parts.get(b.id).ways[now.parts.get(b.id).at]]); next.get(b.id)[b.row] = text; }); for (const [id, l] of next) { const x = now.parts.get(id), was = x.ways[x.at], better = l.map((t, i) => { if (t === was[i]) return t; const try_ = this.texts(); try_.set(id, was.map((o, k) => k === i ? t : o)); const left = S.faults(now.base, now.slots, try_, { sentence: now.about }).find(f => f.id === id && f.row === i), old = bad.find(f => f.id === id && f.row === i); if (left && left.why.length >= old.why.length) return was[i]; n++; return t; }); if (better.some((t, i) => t !== was[i])) { x.ways.push(better); x.at = x.ways.length - 1; } } this.check(); this.put(); app.say(n ? `${n} ${n === 1 ? 'line sings' : 'lines sing'} better now` : 'Nothing better came back. The lines stay as they are.'); }
+    catch (e) { this.wait = null; if (!e.stopped) app.say(e.message); } finally { this.sheet.draw(); }
+  }
+
+  // ---------------------------------------------------------------- what the page shows of it
+  tell(text) { this.saying = text; const s = this.box?.querySelector('.saying'); if (s && this.wait) { s.textContent = text; this.app.announce(text); } else this.sheet.draw(); }
+  /** the card above the sheet */
+  card() {
+    const { now, wait, app, sheet } = this, box = this.box = el('section', 'whole'); if (wait) { const row = el('div', 'acts'); box.append(el('p', 'saying', this.saying)); row.append(button('Stop', () => wait.stop.abort())); box.append(row); return box; }
+    if (now?.parts.size && this.open) {
+      const l = now.bad || [], row = el('div', 'acts'), named = now.title && app.project.title !== now.title; box.append(el('b', 'title', now.title || 'The words of your song')); if (now.story) box.append(el('p', 'story', now.story)); if (l.length) { box.append(el('p', 'saying off', `${l.length} ${l.length === 1 ? 'line does' : 'lines do'} not sing well yet, marked below`)); if (this.fresh) row.append(button('Mend them', () => this.mend(), 'main')); }
+      if (named) row.append(button(`Call the song “${now.title}”`, () => { const title = now.title.slice(0, 60); if (app.edit('rename the song', p => ({ ...p, title }))) app.say(`The song is called ${title} now`); })); row.append(button('Another story', () => { this.open = true; this.about = now.about; this.now = null; sheet.draw(); this.field?.focus(); }), button('Close', () => { this.open = false; sheet.draw(); })); box.append(row); return box;
+    }
+    const f = this.field = el('textarea', 'about'); Object.assign(f, { rows: 2, value: this.about, maxLength: 600, placeholder: 'I moved out and kept the wrong keys', spellcheck: false }); f.oninput = () => { this.about = f.value; }; f.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.write(f.value); } else if (e.key === 'Escape') { this.open = false; sheet.draw(); sheet.page.focus(); } };
+    const lab = el('label', '', 'What is your song about? One sentence is enough.'), row = el('div', 'acts'); lab.append(f); row.append(button('Write the words of the whole song', () => this.write(f.value), 'main'), button('Close', () => { this.open = false; this.shut = true; sheet.draw(); })); box.append(lab, el('small', '', `Claude writes them onto the tunes that are there, the hook first.${linesOf(app.project).length ? ' Your own lines stay.' : ''}`), row); return box;
+  }
+  /** what can be done with the words of one section, beside its name */
+  tools(section) {
+    const s = this.slotOf(section); if (!s || !this.fresh) return []; const x = this.now.parts.get(s.id), out = [], n = x.ways.length, off = Boolean(this.wait), add = b => { b.disabled = off; out.push(b); return b; }; const keep = add(button(x.on ? 'In the song' : 'Left out', () => this.toggle(s), 'keep')); keep.setAttribute('aria-pressed', String(x.on)); keep.title = x.on ? 'Take these words out again' : 'Put these words in again';
+    if (n > 1) { const b = add(button('', () => this.turn(s, 1), 'which')); b.textContent = `${x.at + 1} of ${n}`; b.title = 'The other words for this part'; b.setAttribute('aria-label', `Words ${x.at + 1} of ${n}, show the others`); } if (this.sheet.claude) add(button('Another way', () => this.another(s))); return out;
+  }
+  /** why a line does not sing well, or '' */
+  fault(line) { if (!this.now?.bad?.length || !this.fresh) return ''; for (const b of this.now.bad) { const s = this.now.slots.find(x => x.id === b.id); if (Math.abs(s.lines[b.row].line.from - line.from) < 2e-3 && s.lines[b.row].line.track === line.track) { const w = b.why.join(', '); return w[0].toUpperCase() + w.slice(1); } } return ''; }
+}

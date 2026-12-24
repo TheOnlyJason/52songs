@@ -1,0 +1,117 @@
+import { linesOf } from '../score.js';
+import { beats, fit, sectionOf } from './fit.js';
+import { rhymeOf, spoken, vowelOf } from './sound.js';
+
+const EPS = 1e-3, plain = s => s.toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim(), bare = s => s.replace(/\s*\(.*?\)/g, '').trim();
+export const roleOf = s => s.hook ? 'hook' : /^pre\b|^pre-|build/i.test(s.name) ? 'pre' : /chorus|hook|refrain|drop/i.test(s.name) ? 'hook' : /verse/i.test(s.name) ? 'verse' : /bridge|middle/i.test(s.name) ? 'bridge' : /intro|outro|break|solo|end/i.test(s.name) ? 'none' : 'other';
+const sameTune = (a, b) => a.length === b.length && a.every((l, i) => l.syl.length === b[i].syl.length);
+/** which lines rhyme: neighbours where they are alike in length, else every second one. x: free */
+export function rhymes(counts) {
+  let out = ''; for (let i = 0, k = 0; i < counts.length; i += 4) { const c = counts.slice(i, i + 4), A = 'ABCDEFGH'[k++ % 8], B = 'ABCDEFGH'[k++ % 8]; if (c.length < 4) { out += ['', 'x', `${A}${A}`, `x${A}${A}`][c.length]; continue; } const pairs = Math.abs(c[0] - c[1]) + Math.abs(c[2] - c[3]), cross = Math.abs(c[1] - c[3]); out += pairs + 1 < cross ? `${A}${A}${B}${B}` : `x${A}x${A}`; } return out;
+}
+
+const TASK = {
+  hook: 'the hook. The first line, or the last, is the title, a phrase of the person\'s own situation that somebody would sing back after one hearing. The other lines say what is at stake. Short words.',
+  verse1: 'the scene: who, where, what just happened, told by things one can see or touch. Something begins here that is not over.',
+  verse2: 'later. Something has happened since the first verse that changes the matter: an act, a visit, an object found, an answer. Not the same situation in other words.',
+  verse3: 'the next thing that happens, after which the hook means more than before.',
+  pre: 'the turn: from what is seen to what it does to the person. It ends on a thought or a question that the first words of the hook answer.',
+  bridge: 'the other side: another person\'s view, a memory from before, or what the person has not admitted so far. The one place that may be plainer or stranger than the rest.',
+  last: 'the hook for the last time, after all that has happened. Keep the title line word for word and most of the rest; change one or two lines so that the title now means something else.',
+  other: 'the next step of the story.',
+};
+/** what has to be written, in the order in which it is thought of: [{id, name, role, task, section, lines: [{line, n, beat, fixed}], scheme}]. Sections that sing the words of another one are left to `lay` */
+export function planOf(p, track) {
+  const all = linesOf(p, 0, Infinity, { track, tune: true }).filter(l => l.syl.length > 1 || l.text), of = p.sections.map((_, i) => all.filter(l => sectionOf(p, l) === i)), roles = p.sections.map(roleOf), sung = i => of[i].length > 0 && roles[i] !== 'none'; if (!roles.includes('hook')) { const i = p.sections.map((s, k) => k).filter(sung).sort((a, b) => of[b].length - of[a].length || a - b)[0]; if (i !== undefined) roles[i] = 'hook'; else if (of.some(l => l.length)) roles[of.findIndex(l => l.length)] = 'hook'; }
+  const hooks = p.sections.map((_, i) => i).filter(i => roles[i] === 'hook' && of[i].length), pres = p.sections.map((_, i) => i).filter(i => roles[i] === 'pre' && of[i].length), slots = [], add = (i, id, role, task, also = []) => slots.push({ id, name: bare(p.sections[i].name), role, task: TASK[task], section: i, also, lines: of[i].map(line => ({ line, n: line.syl.length, beat: signs(p, line), fixed: line.text || null })), scheme: rhymes(of[i].map(l => l.syl.length)) });
+  if (hooks.length) add(hooks[0], 'HOOK', 'hook', 'hook', hooks.slice(1, hooks.length > 1 ? -1 : undefined)); let verse = 0, other = 0; p.sections.forEach((s, i) => { if (!of[i].length) return; if (roles[i] === 'verse') { verse++; add(i, `VERSE ${verse}`, 'verse', `verse${Math.min(verse, 3)}`); } else if (roles[i] === 'bridge') add(i, `BRIDGE${slots.some(x => x.role === 'bridge') ? ` ${i}` : ''}`, 'bridge', 'bridge'); else if (roles[i] === 'other') add(i, `PART ${++other}`, 'other', other === 1 && !verse ? 'verse1' : 'other'); });
+  if (pres.length) { const same = pres.slice(1).filter(i => sameTune(of[i], of[pres[0]])); add(pres[0], 'PRE', 'pre', 'pre', same); pres.slice(1).filter(i => !same.includes(i)).forEach((i, k) => add(i, `PRE ${k + 2}`, 'pre', 'pre')); } if (hooks.length > 1) add(hooks.at(-1), 'LAST HOOK', 'last', 'last');
+  return slots.sort((a, b) => (a.role === 'hook' ? -1 : b.role === 'hook' ? 1 : a.section - b.section));
+}
+/** the rhythm as it is told to a writer: da DUM, and * where a vowel has to stay open: a long note or the highest one */
+function signs(p, line) {
+  const spb = 60 / p.bpm, top = Math.max(...line.syl.map(s => s.n)), open = line.syl.map((s, i) => ({ i, v: s.l * spb + (s.n === top ? 0.25 : 0) })).filter(o => o.v > 0.95).sort((x, y) => y.v - x.v).slice(0, line.syl.length > 7 ? 2 : 1).map(o => o.i);
+  return beats(p, line.syl).map((b, i) => `${b.strong ? 'DUM' : 'da'}${open.includes(i) ? '*' : ''}`);
+}
+/** the place of a hook that is heard most: high and long. {row, syl} */
+export function summit(p, slot) { let best = null; const spb = 60 / p.bpm, top = Math.max(...slot.lines.flatMap(l => l.line.syl.map(s => s.n))); slot.lines.forEach((l, row) => { if (row && row < slot.lines.length - 1) return; const s = l.line.syl.reduce((a, x) => x.n > a.n || (x.n === a.n && x.l > a.l) ? x : a), v = (s.n - top) * 0.5 + Math.min(s.l * spb, 1.2) + (row ? 0 : 0.3); if (!best || v > best.v + EPS) best = { v, row, syl: l.line.syl.indexOf(s) }; }); return best; }
+
+// Pictures that have been sung too often. A line may use one only when the person brought it along
+const WORN = ['broken heart', 'heart on (?:my|your) sleeve', 'pieces of my heart', 'piece of my heart', 'dancing in the (?:rain|dark|moonlight)', 'city lights', 'neon lights?', 'tears (?:fall|on my)', 'cold as ice', 'burning (?:bright|desire)', 'set (?:me|my \\w+) on fire', 'playing with fire', 'through the (?:storm|night)', 'light of (?:day|my life)', 'end of the (?:line|road|world|tunnel)', 'lost without you', 'can\'?t live without', 'take my breath away', 'ghosts? of (?:you|us|the past)', 'echo(?:es|ing)?', 'whispers?', 'demons', 'chasing (?:dreams|shadows|the)', 'chase the', 'shattered', 'spread (?:my|your) wings', 'learn to fly', 'touch the sky', 'reach for the (?:sky|stars)', 'written in the stars', 'shooting star', 'stars align', 'ocean of', 'sea of', 'drowning in', 'walls? (?:come|came|coming) down', 'build(?:ing)? walls', 'walls I(?:\'ve)? built', 'scars', 'time heals', 'stand(?:ing)? tall', 'rise above', 'feel alive', 'come alive', 'tonight\'?s the night', 'we own the night', 'live like', 'hold on tight', 'never let (?:you )?go', 'paint(?:ed)? the (?:sky|town)', 'fading (?:light|away)', 'fade away', 'bittersweet', 'memories linger', 'deep inside', 'made of glass', 'tapestry', 'kaleidoscope', 'silhouettes?', 'embers?', 'symphony', 'in the silence', 'sound of silence', 'empty (?:room|space)s?', 'hollow', 'wildfire', 'gravity', 'constellations?', 'hum of the', 'coffee(?:\'s)? (?:gone|going|went) cold', 'porch light'], WORNRE = new RegExp(`\\b(?:${WORN.join('|')})\\b`, 'i');
+const EASY = [['fire', 'desire'], ['heart', 'apart'], ['heart', 'start'], ['love', 'above'], ['night', 'light'], ['night', 'right'], ['tonight', 'right'], ['tonight', 'light'], ['pain', 'rain'], ['cry', 'die'], ['cry', 'goodbye'], ['eyes', 'lies'], ['eyes', 'skies'], ['fly', 'sky'], ['high', 'sky'], ['dance', 'chance'], ['me', 'free'], ['true', 'you'], ['tears', 'fears'], ['fall', 'all'], ['alone', 'phone']], EMPTY = /^(?:oh|ooh|yeah|hey|whoa|woah|la|na|baby|mmm|ah|uh)$/i;
+const last = s => s.trim().split(/\s+/).at(-1)?.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase() || '';
+
+const WAY = `How the words have to be
+- One story, one person telling it, one thing at stake. Somebody who gets only the words must be able to tell it back: who, what happened first, what happened then, how it stands at the end. Decide on it before you write a line.
+- Simple enough to be understood while the band plays, by somebody who hears it once and cannot go back. One plain idea with one turn that changes how it is meant. Two people at most besides the singer, called by what they are to the singer or by one name; one main place; one jump in time, said in plain words. No puzzle: nobody has to work out who has what, what time it is or who is speaking. If the story needs a mechanism to be explained, take a simpler story.
+- One object, two at most, that comes back and has changed when it does. Nothing is mentioned before the listener knows what it is, in the hook neither: the hook has to make sense to somebody who hears nothing else.
+- The hook comes back word for word after the second verse: each of its lines has to be true there as well, and the title once more at the very end, where it means something else.
+- The line that turns the story says everything that is needed to understand it, also when ("I measured your door before I sent it").
+- Whoever appears matters to the end; nobody walks in once and is gone. Clock times, numbers and small remarks about looks or distance only where the story needs them, never for a rhyme.
+- Be generous with room: one step of the story in each part, and the feeling of it before the next one.
+- Say what happens. Things, places, times, acts and things people say, not names of feelings. One surprising true detail in every section; a line that could stand in any song is out.
+- Whole sentences as people talk, their words in their usual order; none is cut off to reach a rhyme, and what somebody says begins and ends in the same part. No word is bent, turned round or put in for the rhyme or the count. No "oh", "yeah", "baby" to fill a gap.
+- Every line can be understood when it is heard once, and one breath sings it. A line ends where the sentence or a part of it ends.
+- Rhyme by sound, also half rhymes (home / alone, keys / leave), never a word with itself and none of the worn pairs (fire / desire, heart / apart, night / light, eyes / lies, pain / rain).
+- None of the pictures that everybody has sung: broken hearts, city lights, dancing in the rain, ghosts, echoes, whispers, scars, walls, storms, stars, cold coffee, empty rooms.
+- No moral at the end, no line that explains the song and no question that states its theme.
+- All of it is your own. Never a line, a title or a turn of phrase from an existing song, and nothing in the manner of a particular artist.`;
+const RHYTHM = `How it sits on the tune
+The tune is there. Each line below has a number of notes and their rhythm, one sign for each syllable: DUM is a strong note, da a light one. The stressed syllable of a word belongs on a DUM; "a", "the", "of", "to", "and" belong on a da. * is a long or high note: a syllable with an open vowel (day, know, wrong, back, time, out), not a closed or tiny one (it, this, book). Count the syllables of every line and say it aloud against its rhythm; mend it until the number is right and nothing is stressed where nobody would stress it. One syllable more or less is allowed where it saves a natural sentence, never two.`;
+const letters = (slot, i) => slot.scheme[i] === 'x' ? '' : `  rhyme ${slot.scheme[i]}`;
+function shape(slot, only = null) { return slot.lines.map((l, i) => l.fixed && !only ? `${i + 1}. stays as it is: "${l.fixed}"` : `${i + 1}. ${l.n} ${l.n === 1 ? 'syllable' : 'syllables'}: ${l.beat.join(' ')}${letters(slot, i)}`).join('\n'); }
+const songOf = p => `${p.genre ? `${p.genre}, ` : ''}${p.key}, ${Math.round(p.bpm)} beats per minute`;
+
+/** one question for the words of the whole song */
+export function question(p, slots, sentence, { title = '', notes = [] } = {}) {
+  const hook = slots.find(s => s.role === 'hook'), top = hook && summit(p, hook), order = [...slots].sort((a, b) => a.section - b.section), given = slots.flatMap(s => s.lines).some(l => l.fixed);
+  return `Somebody has made a song without words and tells you in a sentence what it is about. Write its words.\n\nWHAT IT IS ABOUT, in their words\n${sentence}\n\nThe music: ${songOf(p)}.${title ? ` They call it "${title}": that is the title.` : ''}${notes.length ? `\nWhat they want: ${notes.join('; ')}` : ''}\n\n${WAY}\nWrite in the language of their sentence.\n\n${RHYTHM}\n\nWHAT EACH PART DOES\n${slots.map(s => `[${s.id}] ${s.name}: ${s.task}`).join('\n')}\nThey are sung in this order: ${order.map(s => s.id).join(', ')}.${hook?.also.length ? ` The hook comes ${hook.also.length === 1 ? 'once more' : `${hook.also.length} times more`} in between with the same words.` : ''}\n${given ? 'Lines that stay as they are were written by the person. Build around them: they belong to the same story. Repeat them unchanged in your answer.\n' : ''}\nTHE TUNES\n${slots.map(s => `[${s.id}]\n${shape(s)}`).join('\n\n')}\n${top ? `\nThe strongest note of the hook is in its line ${top.row + 1}, syllable ${top.syl + 1}. The title stands in that line, and the word that carries it on that note.\n` : ''}
+Think first: the story in four sentences, the title, what comes back changed. Then write the hook, then the rest, then read it from the first section to the last as somebody who hears it once, and replace every line that is only there to fill, that says again what was said, that nobody would say like that, or that one has to hear twice to understand.
+
+Answer with nothing but this, in this order, every line of a part on a line of its own, in normal spelling, without numbers, hyphens inside words or remarks:
+TITLE: the title
+STORY: what happens, in at most two sentences
+${slots.map(s => `[${s.id}]\n${s.lines.map(() => '...').join('\n')}`).join('\n')}
+[END]`;
+}
+/** one part again, the others stay */
+export function again(p, slot, slots, texts, { sentence, story, title, tried = [] }) {
+  const order = [...slots].sort((a, b) => a.section - b.section), rest = order.filter(s => s !== slot).map(s => { const l = texts.get(s.id) || s.lines.map(x => x.fixed).filter(Boolean); return l.length ? `[${s.id}]\n${l.join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+  return `You write the words of a song. One part of it is to be written another way.\n\nWhat the song is about, in the words of the person who makes it: ${sentence || story || 'see the rest of the words'}${story ? `\nThe story: ${story}` : ''}${title ? `\nThe title: ${title}` : ''}\nThe music: ${songOf(p)}.\n\nThe rest of the words, which stays:\n${rest || '(nothing yet)'}\n\nThe part to write is [${slot.id}] ${slot.name}: ${slot.task}\n${tried.length ? `\nWhat was there and is not wanted again, neither its pictures nor its way in:\n${tried.map(l => l.join('\n')).join('\n--\n')}\n` : ''}\n${WAY}\nWrite in the language of the other words.\n\n${RHYTHM}\n\nThe tune of this part:\n${shape(slot)}\n\nAnswer with nothing but the lines of this part, each on a line of its own, in normal spelling:\n[${slot.id}]\n${slot.lines.map(() => '...').join('\n')}\n[END]`;
+}
+/** lines that do not sit well are mended, all of them with one question */
+export function mending(p, slots, texts, bad, { sentence, story, title }) {
+  return `These are the words of a song${title ? `, "${title}"` : ''}. ${sentence ? `It is about: ${sentence} ` : ''}${story || ''}\n\n${[...slots].sort((a, b) => a.section - b.section).map(s => `[${s.id}]\n${(texts.get(s.id) || []).join('\n')}`).join('\n\n')}\n\nSome lines do not sing well yet. Give each of them other words that say the same thing at that place of the story:\n${bad.map((b, i) => { const s = slots.find(x => x.id === b.id), l = s.lines[b.row]; return `${i + 1}. [${b.id}] "${b.text}": ${b.why.join(', ')}. ${l.n} syllables: ${l.beat.join(' ')}${b.rhyme ? `, rhymes with "${b.rhyme}"` : ''}`; }).join('\n')}\n\n${WAY}\n\n${RHYTHM}\n\nAnswer with nothing but the new lines, numbered as above, in normal spelling:\n${bad.map((_, i) => `${i + 1}. ...`).join('\n')}`;
+}
+
+const clean = s => s.replace(/^\s*(?:\d+[.)]\s+|[-*•]\s+)/, '').replace(/^["“](.*)["”]$/, '$1').replace(/\*\*|__/g, '').replace(/\s+([,.!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
+/** what has come so far: {title, story, texts: Map id -> lines, done: Set of ids}. A part is done when something follows it */
+export function readSong(text, slots, finished = false) {
+  const out = { title: '', story: '', texts: new Map(), done: new Set() }, ids = new Map(slots.map(s => [s.id, s])); let now = null; const rows = String(text).split('\n'); rows.forEach((raw, i) => {
+    const whole = i < rows.length - 1 || finished, s = raw.trim(), head = /^[#*\s]*\[?\s*(END|HOOK|LAST HOOK|VERSE \d+|PRE(?: \d+)?|BRIDGE(?: \d+)?|PART \d+)\s*\]?[:*\s]*$/i.exec(s), t = /^\W*TITLE\W*:\W*(.+)$/i.exec(s), st = /^\W*STORY\W*:\s*(.+)$/i.exec(s);
+    if (head) { if (now) out.done.add(now.id); now = ids.get(head[1].toUpperCase()) || null; if (now && !out.texts.has(now.id)) out.texts.set(now.id, []); return; } if (t && whole) { out.title = clean(t[1]).replace(/[."”]+$/, ''); return; } if (st && whole) { out.story = clean(st[1]); return; } if (!now || !whole) return; const l = clean(s); if (/[\p{L}\p{N}]/u.test(l) && out.texts.get(now.id).length < now.lines.length) out.texts.get(now.id).push(l);
+  }); if (finished && now) out.done.add(now.id); return out;
+}
+export function readLines(text, slot) { const r = readSong(/\[/.test(text) ? text : `[${slot.id}]\n${text}`, [slot], true); return r.texts.get(slot.id) || []; }
+export function readMended(text, bad) { const out = new Map(); for (const row of String(text).split('\n')) { const m = /^\s*(\d+)[.)]\s*(.+)$/.exec(row); if (m && bad[+m[1] - 1]) out.set(+m[1] - 1, clean(m[2])); } return out; }
+
+/** what a singer or a listener would stumble over: [{id, row, text, why: [words], rhyme?}] */
+export function faults(p, slots, texts, { sentence = '' } = {}) {
+  const out = [], own = plain(sentence), where = new Map(); for (const s of slots) if (s.role !== 'last') (texts.get(s.id) || []).forEach((t, i) => { const k = plain(t); if (!where.has(k)) where.set(k, [s.id, i]); });
+  for (const s of slots) { const l = texts.get(s.id) || []; l.forEach((text, row) => {
+    const at = s.lines[row]; if (!at || at.fixed) return; const why = [], f = fit(p, at.line, text), off = f.m - at.n, w = WORNRE.exec(text), words = plain(text).split(' '), end = last(text); let rhyme = null;
+    if (Math.abs(off) > 1) why.push(`${Math.abs(off)} syllables too ${off > 0 ? 'many' : 'few'}`); if (f.full) why.push('too fast to sing'); if (f.lean.length) why.push(`the beat falls on ${f.lean.slice(0, 2).map(x => `"${x}"`).join(' and ')}`); if (w && !own.includes(plain(w[0]))) why.push(`"${w[0]}" has been sung too often`); if (words.filter(x => EMPTY.test(x)).length > 0 && s.role !== 'hook') why.push('a filler word');
+    const heads = f.notes.filter(n => n.w && n.w !== '~'), syl = spoken(text).filter(x => x.w !== '~'), long = heads.findIndex((n, i) => i === heads.length - 1 && n.l * 60 / p.bpm > 0.9 && syl[i]?.heavy !== 0 && /^(?:IH|UH)$/.test(vowelOf(text))); if (long >= 0) why.push(`"${end}" is hard to hold on a long note`);
+    const c = s.scheme[row], mates = c === 'x' ? [] : [...s.scheme].map((x, i) => x === c && i < row ? i : -1).filter(i => i >= 0 && l[i]); if (mates.length) { const m = last(l[mates[0]]); rhyme = m; if (m === end) why.push(`"${end}" rhymes with itself`); else if (!sounds(l[mates[0]], text)) why.push(`does not rhyme with "${m}"`); else if (EASY.some(x => x.includes(m) && x.includes(end))) why.push(`"${m}" and "${end}" is a worn rhyme`); }
+    const first = where.get(plain(text)); if (s.role !== 'last' && first && (first[0] !== s.id || first[1] !== row) && s.role !== 'hook') why.push('was sung already'); if (why.length) out.push({ id: s.id, row, text, why, ...(rhyme ? { rhyme } : {}) });
+  }); } return out;
+}
+const tail = s => rhymeOf(s).replace('+', '').toUpperCase().replace(/(N)[TD](?=[SZ])/, '$1');
+/** a rhyme, or near enough for a singer: the same vowel, and an end that is the same or of the same kind */
+export function sounds(a, b) {
+  const x = tail(a), y = tail(b), e = last(a), f = last(b); if (!x || !y || x === y || x[0] === '~' || y[0] === '~') return true; const coda = w => /[aeiouy]+[^aeiouy]*$/.exec(w)?.[0] || ''; if (coda(e).length > 1 && coda(e) === coda(f) && !/^(?:e[drsn]?|es|ing?|ings|er[sd]?)$/.test(coda(e))) return true;   // Saturday / holiday: the last syllable, whatever is leaned on
+  const cut = k => /^([A-Z]{2})(.*)$/.exec(k) || [k, k, ''], [, v, r] = cut(x), [, w, q] = cut(y), kind = c => c.replace(/TH|DH/g, 's').replace(/NG|M|N/g, 'n').replace(/CH|SH|JH|[PTKBDG]/g, 't').replace(/[FVSZ]/g, 's').replace(/[LR]/g, 'l'), near = [['AH', 'AA'], ['IH', 'IY'], ['EH', 'EY'], ['AO', 'OW'], ['AO', 'AA'], ['UH', 'UW'], ['EH', 'AE']], one = c => /^[a-z]?$/.test(kind(c));
+  return (v === w && ((one(r) && one(q)) || kind(r) === kind(q) || !r || !q || kind(r).startsWith(kind(q)) || kind(q).startsWith(kind(r)))) || (r === q && r !== '' && near.some(n => n.includes(v) && n.includes(w)));
+}
+/** the line of a part that holds the title, or -1 */
+export function titleRow(lines, title) { const t = plain(title); return t ? lines.findIndex(l => plain(l).includes(t)) : -1; }

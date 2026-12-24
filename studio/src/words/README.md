@@ -9,6 +9,8 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 | `odd.js` `table.txt` | words that mislead the rules; 11,000 common words by rhyme. Written by `tools/studio_words.mjs`, sources in `CREDITS.txt` |
 | `fit.js` | words onto a tune: `fit` one line, `lay` it in all places that sing it, `verse` for a stretch, `mark` where a line begins; pure |
 | `tunes.js` | three tunes for words that have none; pure |
+| `song.js` | the words of a whole song: what has to be written (`planOf`), the question, reading the answer while it comes, `faults`; pure |
+| `whole.js` | the card above the sheet, the parts to choose from |
 | `claude.js` | the two questions to Claude and what is made of the answers |
 | `sheet.js` `change.js` | the page; the small field over a note |
 
@@ -28,7 +30,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 ## Fields on a note
 
 - `w`: `'day'`, `'Mon-'` (the word goes on), `'~'` (goes on singing the syllable before). A note without a word right behind a syllable counts as held, too.
-- `br: 1`: a sung line begins here. Written for all lines of a loop as soon as one of them gets words here. Loops without it are cut at long notes and rests about every two bars; a loop of about two bars is one line.
+- `br`: 1 a sung line begins here, 2 it is the line with the title (`line.title` in `linesOf`, `app.words.title`; one line, in every place that sings it). Written for all lines of a loop as soon as one of them gets words here. Loops without it are cut at long notes and rests about every two bars; a loop of about two bars is one line.
 - `sp`: the note is there only because a syllable needed it. 1: split off the note before; 2: added behind it. The next text begins from the tune without them, so writing short, long, short again never wears a tune down.
 
 ## Rules
@@ -46,7 +48,17 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - Claude is asked only from a click or Tab, once: eight ways to end a line, of which the three that fit count, stress and rhyme best are shown, or the words of a whole section. Whatever comes back is laid onto the tune, so a wrong count costs no second question. Without Claude: rhymes from the table, everything else by hand.
 - A tune for new words: rhythm first (strong syllables on strong beats, the last one held), then pitches with Ghostwriter's `pitches` over the chords that are there.
 
+## The words of a whole song
+
+- One sentence of the person, one question. `planOf` groups the sections: a hook that comes back unchanged is written once, the last hook, verses and bridge each on their own, pre-choruses once where their tunes are alike. Intro, outro and breaks stay without words. Lines the person wrote are given as fixed and never overwritten.
+- The answer is text with `[HOOK]`, `[VERSE 1]` ..., so that a part is in the song as soon as the next one begins. Every time the song is put together anew from the song before (`built()`), so parts can be left out, turned and written again in any order, and all of it is one step for Undo. When the person changes something else, that ends: the words stay, the choices go. It does not go through `app.takes`, because a take shows whole versions and this is chosen part by part.
+- `faults` finds what a singer or a listener stumbles over: count, beat on the wrong syllable, a closed vowel on a long last note, no rhyme where the plan has one, worn rhymes and pictures, fillers, lines sung before. It is shown under the line; "Mend them" asks once for all of them and takes only what is better.
+- What the rules in `WAY` are for was learned from blind readers who got only the words. First version: stories were told back alike by three of three, but one lyric was a puzzle (who has which key, what time it is). Since then: one plain idea with one turn, nothing named before it is known, the hook true at each place it comes back.
+- `brain.words` in the project: `{about, title, story}`.
+
+To judge a change of the question: write the question of a few songs to files, let fresh agents answer them, give the words without title and story to three others with weeks 1 and 12 among them, and ask for the story, the line they remember, the weakest line, and three marks.
+
 ## Checking it
 
-`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | phone]`: the page. The lit syllable is compared with the playhead in every frame.
+`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | whole | empty | phone]`: the page. The lit syllable is compared with the playhead in every frame.
 Nobody can listen here. That a tune fits its words is measured (strong syllables on beats, no semitone against the others, range), not heard. Stress and rhyme are English; other languages get syllables by their vowels, and hyphens.
