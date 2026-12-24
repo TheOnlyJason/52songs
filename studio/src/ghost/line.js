@@ -87,10 +87,10 @@ export class Next {
   }
 
   hear() {
-    if (this.heard) return this.unhear(true); if (!this.current()) return; const r = this.made(), { app } = this, { player } = app; if (!r) return; if (this.ghost.heard) this.ghost.unhear(true); const rest = player.playing ? player.position : player.rest, { home } = player; if (player.playing) player.pause(); this.heard = { base: app.project, rest, home, made: r, whole: kindOf(this.step.id) === 'song' }; player.pattern = null; player.loop = [r.from, Math.max(r.to, r.from + app.project.bar)]; player.update(r.project); this.dress(); app.views.song.heads.classList.toggle('away', this.heard.whole); player.play(r.from).catch(() => this.unhear());
+    if (this.heard) return this.unhear(true); if (!this.current()) return; const r = this.made(), { app } = this, { player } = app; if (!r) return; if (this.ghost.heard) this.ghost.unhear(true); const rest = player.playing ? player.position : player.rest, { home } = player; if (player.playing) player.pause(); this.heard = { base: app.project, rest, home, made: r, whole: kindOf(this.step.id) === 'song' }; player.pattern = null; player.loop = [r.from, Math.max(r.to, r.from + app.project.bar)]; player.update(r.project); this.dress(); app.views.song.heads.classList.toggle('ghost-away', this.heard.whole); player.play(r.from).catch(() => this.unhear());
   }
   unhear(stop) {
-    const { app, heard } = this, { player } = app; if (!heard) return; this.heard = null; app.views.song.heads.classList.remove('away');
+    const { app, heard } = this, { player } = app; if (!heard) return; this.heard = null; app.views.song.heads.classList.remove('ghost-away');
     // a start that still waits for its sounds is not playing yet, so pause() would miss it
     if (stop) { if (player.playing) player.pause(); else player.turn++; }
     player.pattern = app.state.mode === 'loop' ? app.state.pattern : null; player.loop = app.state.looping ? app.state.loop : null; player.update(app.project); if (!player.playing) { player.rest = Math.min(heard.rest, lengthOf(app.project)); player.home = heard.home; player.tell('seek'); } this.dress(); if (heard.whole) app.views.song.redraw();

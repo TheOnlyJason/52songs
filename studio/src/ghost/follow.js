@@ -36,7 +36,8 @@ export class Follow {
   wake() { this.quiet = false; this.refusals = 0; this.next.now(); }
   show(step) { const o = step?.ripple, v = this.app.views.song; if (!o || !v.W) return; const x = v.x(o.from); if (x < v.gutter || v.x(o.to) > v.W) v.reveal?.(o.from); }
 
-  get marked() { return this.next.step?.ripple || null; }
+  // between a change of the song and the next look at it, the offer still speaks of the song before
+  get marked() { const { next, app } = this; return next.of === app.project && next.step?.ripple || null; }
   mark(g, v) {
     const o = this.marked, p = this.app.project; if (!o?.bars) return; g.save(); g.beginPath(); g.rect(v.gutter, v.top, v.W - v.gutter, v.H - v.top - v.bottom); g.clip(); g.setLineDash([4, 3]); g.lineWidth = 2; g.strokeStyle = '#ffb066'; g.fillStyle = '#ffb06626';
     for (const id of o.tracks) for (const b of o.bars) { const c = index(p).lanes.get(id).find(k => k.t < (b + 1) * p.bar - 0.01 && k.t + k.len > b * p.bar + 0.01); if (!c) continue; const y = v.y(v.rowOfClip(c.id)), x = v.x(b * p.bar), w = p.bar * v.zx; if (x + w < v.gutter || x > v.W) continue; box(g, x + 1, y + 2, Math.max(w - 2, 3), v.rowH - 4, 3); g.fill(); g.stroke(); } g.restore();

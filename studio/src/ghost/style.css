@@ -15,4 +15,4 @@ body:not([data-panel=song]):has(.ghost:not([hidden])) #say { bottom: 92px; } /* 
 @media (max-height: 500px) { .nexted #say { bottom: 8px; } }
 /* in a finished song the line is rarely there: after an edit it lies over the panels, so that nothing moves under the hands */
 .next.lies { position: fixed; z-index: 6; right: 12px; bottom: 12px; margin: 0; max-width: min(640px, calc(100vw - 24px)); box-shadow: 0 3px 12px #0008; background: #39454df2; }
-#song .heads.away { visibility: hidden; }
+#song .heads.ghost-away { visibility: hidden; }
