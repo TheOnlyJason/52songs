@@ -1,0 +1,9 @@
+import { STYLES, M, built, typed, hooks, linesOf, scene, stretch, song, sects } from './lib.mjs';
+// a picture of the clip that holds the end of one sung line and the beginning of the next
+const T1 = ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song'], T2 = ['Monday morning on the roof', 'nobody knows my name', 'you said you would be here by eight', 'and I believed it again'];
+let songs = 0, bad = 0; const seen = [];
+for (const { id } of STYLES.filter(s => s.id !== 'empty')) for (const turn of [0, 1, 2]) for (const [k, T] of [T1, T2].entries()) {
+  let p; try { p = built(id, 0, turn); } catch { continue; } const H = hooks.hookOf(p); if (!H?.track) continue; const s = p.sections.find(x => x.t === H.spans[0].t); p = typed(p, H.track, s, T); const c = stretch.sing(p, { from: s.t, to: s.t + s.len }), sc = scene.sceneOf(c, {}), mine = linesOf(c.p, 0, c.len, { track: H.track }).filter(l => l.text);
+  const of = t => mine.findIndex(l => l.syl.some(x => Math.abs(x.t - t) < 0.01)), mixed = sc.lines.filter(l => new Set(l.syl.map(x => of(x.t))).size > 1); songs++; if (mixed.length) { bad++; seen.push(`${id} ${turn}: written "${mine.slice(0, 4).map(l => l.text).join(' / ')}" shown "${sc.lines.slice(0, 5).map(l => scene.textOf(l)).join(' / ')}"`); } }
+console.log(`${bad} of ${songs} clips put two lines into one picture`); for (const s of seen.slice(0, 14)) console.log('  ', s);
+for (const w of ['w01', 'w12']) { const p = song(w); for (const s of p.sections.filter(s => s.hook)) { const c = stretch.sing(p, { from: s.t, to: s.t + s.len }), sc = scene.sceneOf(c, {}), mine = linesOf(c.p, 0, c.len).filter(l => l.text), of = x => mine.findIndex(l => l.syl.some(y => Math.abs(y.t - x.t) < 0.01)); console.log(w, s.name, sc.lines.filter(l => new Set(l.syl.map(of)).size > 1).length, 'of', sc.lines.length); } }

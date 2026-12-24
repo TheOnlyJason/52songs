@@ -1,0 +1,3 @@
+import { M, O, J, diffKeys } from './lib.mjs'; import { dice, dressed } from './everything.mjs';
+for (const s of [26, 33, 43]) { const r = dice(s), [p, did] = dressed(r, r.int(5, 20)), at = r.int(1, Math.floor(p.length / p.bar) - 1), n = r.int(1, 4), a = O.apply(p, [{ op: 'insert_bars', at, count: n }, { op: 'remove_bars', bars: `${at}-${at + n - 1}` }]), q = a.project;
+  for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) if (J(p[k]) !== J(q[k])) { const strip = o => k === 'tracks' ? o.map(({ voices, fx, ...t }) => t) : o; if (J(strip(p[k])) !== J(strip(q[k]))) console.log(s, k, 'was', J(strip(p[k]))?.slice(0, 500), '\n     NOW', J(strip(q[k]))?.slice(0, 500)); } }

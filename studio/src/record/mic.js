@@ -1,6 +1,9 @@
 export const settings = { get() { try { return JSON.parse(localStorage.getItem('52songs-studio/record')) || {}; } catch { return {}; } }, set(patch) { try { localStorage.setItem('52songs-studio/record', JSON.stringify({ ...this.get(), ...patch })); } catch { /* only for this visit, then */ } } };
 const ASKED = '52songs-studio/mic-asked', later = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 
+/** a worklet that hands over what comes in, with the frame it came in at */
+export async function hearing(c) { if (!c.eared) { await c.audioWorklet.addModule(new URL('./ear-worklet.js', import.meta.url)); c.eared = true; } const n = new AudioWorkletNode(c, 'ear', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1] }); n.connect(c.destination); return n; }
+
 export function plain(e, allowed) {
   const n = e?.name || ''; if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No microphone was found. Plug one in, then try again.';
   if (n === 'NotReadableError' || n === 'AbortError') return 'The microphone is there, but another program is using it or it does not answer. Close the other program or plug it in again, then try once more.';

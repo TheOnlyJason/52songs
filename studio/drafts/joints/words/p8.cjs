@@ -1,0 +1,11 @@
+const { start } = require('./kit.cjs');
+// a clip of Chorus 1, then a section before it is copied, one is deleted, one renamed
+(async () => {
+  const P = await start(), { page } = P; await P.style('pop'); await P.song(); await P.wordsPage(); await P.write('Chorus 1', ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song']); await P.write('Verse 1', ['Kitchen light at half past two', 'shoes still wet from walking', 'the neighbour plays his radio', 'and I am not alone', 'you left a cup beside the sink', 'I have not moved it', 'quiet as a stone', 'I count the lamps']);
+  const clip = () => P.ev(() => { const c = studio.clip.panel, p = studio.project; return { panel: c.named, bars: `${c.span.from / p.bar + 1}-${c.span.to / p.bar}`, reallyThere: p.sections.filter(s => s.t < c.span.to - 0.01 && s.t + s.len > c.span.from + 0.01).map(s => s.name).join(' + '), words: c.clips.get('sing').scene.lines.map(l => l.syl.map(s => s.w + (s.join ? '' : ' ')).join('').trim()).join(' / '), post: document.querySelector('.clip-post')?.textContent.split('\n')[0], seen: [...document.querySelectorAll('.clip')].map(e => e.innerText.replace(/\s+/g, ' ')).join().slice(0, 400) }; });
+  await P.sectionMenu('Chorus 1', 'Make a clip'); await P.until(() => studio.clip.panel?.clips?.size && studio.player.playing, null, 30000); await P.wait(800); console.log('clip of Chorus 1:', JSON.stringify(await clip()));
+  await P.sectionMenu('Verse 1'); console.log('menu:', await P.ev(() => [...document.querySelectorAll('#menu button')].map(b => b.innerText.replace(/\s+/g, ' ')).join(' | '))); await page.keyboard.press('Escape');
+  await P.sectionMenu('Verse 1', 'Add a copy right after it'); await P.wait(900); console.log('after a copy of Verse 1:', await P.sections()); console.log('   ', JSON.stringify(await clip())); await P.shot('p8-1');
+  await page.click('#undo'); await P.wait(500); await P.sectionMenu('Pre-Chorus 1', 'Remove it from the song'); await P.wait(900); console.log('undone, then without Pre-Chorus 1:', await P.sections()); console.log('   ', JSON.stringify(await clip())); await P.shot('p8-2');
+  if (P.t.errors.length) console.log('errors', P.t.errors.slice(0, 3)); await P.t.close();
+})().catch(e => { console.error('FAIL', e.stack); process.exit(1); });
