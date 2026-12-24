@@ -6,62 +6,6 @@ Six reviewers tried on 24 December (commit 208a210) how the parts that came toge
 
 ## words
 
-### words-4: A verse by Claude is thrown away when anything in the song changed while it was being written.
-
-loses or changes work; words
-
-**The person.** Presses "Write a verse", is told it can take a minute, and turns the bass down meanwhile. The answer comes and is dropped. They have to ask, wait and pay again.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p6.cjs
-
-**Seen.** After moving only the bass volume: "asked Claude 1 time; the page says: The song changed while Claude was writing. Ask again for the new one.", Verse 1 still "DUM da da da ...", no change waiting. After a word typed in the chorus: no verse either. With nothing changed: "Verse 1 has words from Claude".
-
-**Cause.** words/sheet.js:170: `if (this.p !== p) return app.say(...)`. Any edit at all makes a new project. The Claude panel puts its answer on top of the song as it is by then.
-
-**Repair.** Lay the answer onto the song as it is when it arrives: take the lines of that section again (found by section number and copy) and put line after line onto them. Say "changed meanwhile" only when the section is gone.
-
-### words-9: Words shows a section that was sung as empty, and "Copy the text" leaves it out.
-
-a dead end or a wrong promise; words
-
-**The person.** Sings Chorus 1 and keeps it. In Words the chorus now reads "Nothing is sung here. Add a line". Whoever wants to mend a word there types the line again and gets a synth under the own voice.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p3.cjs pop (picture p3-2-words.png). In Node: aa1.mjs (the line typed again).
-
-**Seen.** Before: Chorus 1 with its four lines. After Keep: Chorus 1 ["Nothing is sung here. Add a line"], and the copied text begins with "Chorus 2". aa1: "after typing the line again: the synth plays 5 notes under the recorded voice".
-
-**Cause.** linesOf reads sounding(), which leaves out muted blocks (score.js:44, 204). words/sheet.js:32 and app.words.lines take that as it is. Only sing/lines.js:13 (awake) knows that the words of the silenced tune still count.
-
-**Repair.** Put the rule of awake() into all() in score.js, so every reader has it. Tried in a copy: Words shows all four lines, a word changed there also goes to Chorus 2, the tune stays silent, and the words tests pass.
-
-### words-10: Words typed into the first hook do not reach the last hook, and the clip often takes just that one and has no words.
-
-a dead end or a wrong promise; words
-
-**The person.** Builds an R&B song, writes the whole chorus in Chorus 1 and reads "Also sung in Chorus 2". Chorus 3 stays "DUM da da DUM". The clip opens on Chorus 3 without a word. It is the same when the words were there before the song was built.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p1.cjs rnb (pictures p1-rnb-words-last.png, p1-rnb-clip.png); other order: p13.cjs rnb. Counts in Node: a5.mjs, g1.mjs.
-
-**Seen.** p1: Chorus 3 ["DUM da da DUM da DUM da da DUM",...]; Clip: section 'Chorus 3', lines [], "A new hook of mine." a5: "48 songs. The last hook: all lines have words in 0, some in 22, none in 26. Songs in which a line with exactly the same notes stays without words: 38. Clips without any word: 19". g1: in house, pop punk and drum and bass only the first typed line reaches the second round of the hook.
-
-**Cause.** words/fit.js:110: isSame wants the same loop. The last hook has a loop of its own (the style's part for the last time). Where a block of the hook is cut, the first typed line also splits the loops apart, so the next lines no longer find each other.
-
-**Repair.** Compare lines by their notes (time from the start of the line, pitch, length), not by loop. Tried in a copy: 38 becomes 0, last hooks without any word 26 becomes 8, clips without words 19 becomes 1, and the words tests pass. For last lines with other notes, lay the line of the same place in the round with fit().
-
-### words-12: Words does not find a tune that was hummed into an empty song: "No tune yet".
-
-a dead end or a wrong promise; words
-
-**The person.** New song, Empty, "Hum a tune": 16 notes land on a Piano. In Words the button of the singer is grey and says "No tune yet", and the page offers to write a line and get three other tunes for it. In the simulated built song Words finds nobody either.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p18.cjs (picture p18-1.png). In Node, also after building: y1.mjs.
-
-**Seen.** "16 notes from what you hummed", instruments "Drums (drums), Piano (chords)". Words: { sung: 'No tune yet', off: true, first: 'Write the first line below. Three tunes for it come with it.' }. At the same moment Next offers "Finish the melody", the Brain says "Piano=lead" (y1), and Sing it knows the tune with its 16 notes.
-
-**Cause.** words/sheet.js:27-31: singer takes only instruments with words, with the role vocal or lead, or with a name like "melody". record/hum.js adds a Piano, whose role is chords. sheet.js:40 switches the button off when nobody is found. The only way round is "Write words" in the menu of a note.
-
-**Repair.** As a last step in singer, ask voiceOf of sing/lines.js over the whole song (it finds the piano), and never switch the button off while an instrument has notes.
-
 ### words: held
 
 These held, in all 16 styles unless said otherwise (scripts in words):
@@ -80,7 +24,7 @@ tried-repairs.diff in the same folder holds the small changes I tried in a copy 
 ### words: not reached
 
 Smaller faults, each seen in a run, that did not fit into the 14:
-- "Kind of section: Chorus" is known to Five tunes, but not to the clip and Words. The clip took "Part 1" instead of the section that was just called the chorus (p12.cjs, r1.mjs; clip/stretch.js:44, words/fit.js:110).
+- "Kind of section: Chorus" is known to Five tunes and Words, but not to the clip. The clip took "Part 1" instead of the section that was just called the chorus (p12.cjs, r1.mjs; clip/stretch.js:44).
 - The clip's best first line, the line sung just before the hook, never comes in songs of one's own, because only the role vocal counts (q1.mjs, clip/say.js:7).
 - After "Again" in Sing it, the second Undo leaves a chorus with neither voice nor tune; the third brings the first take back (p10.cjs twice).
 - Words and Sing it show "Fiftythree!" and "fiftytwo"; the clip writes "fifty-two".
@@ -288,33 +232,6 @@ Not reached: the real Claude service (only the stand-in and its documentation), 
 
 ## hands
 
-### hands-1: On the page Words the arrow keys, Backspace and Ctrl A, V, X still work on the blocks of the timeline, mostly without a word.
-
-loses or changes work; words
-
-**The person.** I click a line on Words, press "Hear it over and over" (or Play), then Arrow down for the next line: the vocal block chosen in the timeline goes a semitone down, silently. After Play, Backspace deletes that block although my line is still marked. With no line chosen, Ctrl A and Backspace empties the whole song, and Ctrl V with a lyric in the clipboard pastes a block.
-
-**Shown by.** slot.sh node hands/words4.cjs ; the same with hands/words3.cjs. By hand: choose a block of Lead vocal, tab Words, click a line, "Hear it over and over", Arrow down.
-
-**Seen.** words4: after "Hear it over and over", ArrowDown: block pitch 0 -> -1, same line still chosen, steps ["pitch down"], no message. After Play: ArrowDown twice -> pitch -2, Backspace -> block "gone", "1 block deleted". words3: Ctrl V: blocks 252 -> 253; ArrowRight twice: chosen block at beat 156 -> 157 -> 158, no message; Ctrl A, Backspace: blocks 0, "252 blocks deleted". Picture hands/pics/words4-t.png: line marked, vocal block at -2.
-
-**Cause.** studio/src/words/sheet.js:185: key() only takes Up and Down, and only when no line is chosen. Everything else falls through to main.js:158-163, where every panel except Notes means the blocks. main.js:148 takes the keyboard from each clicked button, so the field of the chosen line no longer has it. Channel Rack (rack/index.js:142-149) and Mixer (mixer/panel.js:109-111) hold these keys, Words does not.
-
-**Repair.** In key(): with a line chosen, give the keyboard back to its field and let that handle the key; without one, return true for arrows, Delete, Backspace and Ctrl A, C, X, V, D.
-
-### hands-3: A line typed on Words but not ended with Enter is not in the song when a menu is opened next: clip and files have the old words, and another song chosen there loses the line.
-
-loses or changes work; words
-
-**The person.** I type a new hook line and choose Export, "The hook as a video to post": Words shows "Zebra time again", the clip beside it sings "It's day one again!". Or I type a line and choose another song in the song menu: when I come back the line is gone, without a word. "Copy the text" gives the old line, too.
-
-**Shown by.** slot.sh node hands/typed.cjs ; also typedclip.cjs and typedcopy.cjs in the same folder
-
-**Seen.** typed: another song chosen: kept here false, online false, no message; back in week 1: "Fireworks in the gutter, sky still black and blue". Export, Project file only: sung false, still being written true, "Done: ... is saved". typedcopy: button "Copy the text" gives "Fireworks ..." while the song a moment later has "Yellow zebra ..."; from the menu of the section the song never gets it. Picture hands/pics/typedclip-menu.png shows both texts side by side. With Clip pressed at the right edge the new words are there.
-
-**Cause.** studio/src/words/sheet.js:83: when the field loses the keyboard it waits 120 ms and then does nothing if any menu is open (meant for "Rhymes with"); nothing makes up for it later. sheet.js:19 forgets the field when another song opens. copied() (sheet.js:160) reads the song before the 120 ms are over.
-
-**Repair.** Skip only for a menu opened from a button inside the line; otherwise sing the line at once. Call leave() first in copied() and before another song opens.
 
 ### hands-5: With FL Studio's keys on, C cuts a block inside an open change, S in the Mixer does not solo, and L says the opposite of what it does.
 
@@ -360,7 +277,7 @@ a dead end or a wrong promise; src (style.css)
 
 ### hands-10: After a click on a line of Words, and in every text field, FL's F5 to F9 and Ctrl S, Ctrl R, Ctrl Y are left to the browser.
 
-a dead end or a wrong promise; words, and src (main.js, keys.js)
+a dead end or a wrong promise; src (main.js, keys.js)
 
 **The person.** FL keys are on. I click a line on Words to hear it and press F6 for the Channel Rack: nothing. F5 (the timeline) and Ctrl R are then the browser's own keys for loading the page again, which would lose a line I am typing. Ctrl S, which the page promises to answer, is the browser's save window.
 
@@ -368,9 +285,9 @@ a dead end or a wrong promise; words, and src (main.js, keys.js)
 
 **Seen.** Timeline: F6 opens the rack, F9 the mixer, Ctrl S says "Already saved". "Words, a line clicked": F5 to F9, Control+s, Control+r, Control+y: "nothing LEFT TO THE BROWSER"; the same while writing on Words and to Claude. fields: "Ctrl S taken by the page: false" in all fields tried. What the browser then does cannot be seen in this headless one.
 
-**Cause.** studio/src/words/sheet.js:87: typed() stops every key, also those that are no text, although the line only looks chosen (its unseen field has the keyboard). main.js:155 returns for every field before the page's keys are asked.
+**Cause.** (words/sheet.js lets these keys pass now.) main.js:155 returns for every field before the page's keys are asked.
 
-**Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field, and let typed() pass on what it does not use.
+**Repair.** Ask for F5 to F9, Ctrl S and Ctrl R before the check for a text field.
 
 ### hands-12: The window All keys promises two things that are not so: R records, and what is not listed never changes the song.
 
