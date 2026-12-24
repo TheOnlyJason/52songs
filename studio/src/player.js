@@ -38,11 +38,11 @@ export class Player {
     if (now !== 'running') { if (this.playing) { this.flow.lost = 0; this.tell('gap'); if (!this.playing) return; this.pause(); this.cut = { at: Date.now(), turn: this.turn }; } return; }
     const { cut } = this; this.cut = null; if (cut && cut.turn === this.turn && Date.now() - cut.at < NAP * 1000) this.play().catch(() => {});
   }
-  /** true while the sound stands still although it should run (flow.js): nothing is sent then. When it comes back, the song goes on where it was heard last */
+  /** true while the sound stands still although it should run (flow.js): nothing is sent then. When it comes back, the song goes on where it was heard last, or with `onward` (a recording) where it would be by now */
   stuck() {
     const e = this.engine, now = e.now(), f = this.ctx.state === 'running' ? this.flow.look(this.ctx, now) : null; if (!f) { this.stands = null; return false; }
-    if (this.stands === null) { this.stands = this.placeAt(now - (f.lost ?? f.back)); if (f.held) { this.tell('gap'); if (!this.playing) return true; this.purge().catch(() => {}); } }
-    if (f.held) return true; const at = this.stands, { home } = this; this.stands = null; if (f.back > NAP) { this.stands = at; this.pause(); return true; }
+    if (this.stands === null) { this.stands = this.placeAt(now - (f.lost ?? f.back)); if (f.held) { this.tell('gap'); if (!this.playing) return true; if (!this.onward) this.purge().catch(() => {}); } }
+    if (f.held) return true; if (this.onward) { this.stands = null; return false; } const at = this.stands, { home } = this; this.stands = null; if (f.back > NAP) { this.stands = at; this.pause(); return true; }
     const turn = this.turn + 1; this.play(at).then(() => { if (this.turn === turn && !this.region) this.home = home; }).catch(() => {}); return true;
   }
   /**

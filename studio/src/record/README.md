@@ -129,4 +129,10 @@ The browser keeps a small store between the microphone and the page's sound (`ea
 - Sing it plays the take right after Stop from what the page heard itself. After a stop it waits for the recording instead.
 - Keys are not concerned: they go by the computer's clock.
 
+A frozen computer and a loudspeaker that is being changed look the same to the sound clock: it falls behind. `Recorder.froze` tells them apart by the page's own beat, which misses as much time only when everything stood still. Then the band goes on where it would be by now (`Player.onward`) and the take goes on to its end. When the loudspeaker alone stops for more than 0.08 s, or is still silent a second after the page came back, the recording ends there (`broken`).
+
+A freeze of two and a half seconds makes the browser throw sound away before anybody can read it. The hole is found and filled; the test found the rest up to 30 ms beside, with a made-up microphone that pauses itself then.
+
+`Engine.steady()` before the marks costs 0.3 s when the sound was at rest and nothing right after another take, because it runs beside the other preparations.
+
 Tests: `record-tape` (made-up sound) and `record-drops` (stops the browser on purpose; `RAW=1` shows it without the track). Not tried: a real sound card, a phone, Safari.

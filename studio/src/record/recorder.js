@@ -9,14 +9,14 @@ import { Metro } from './metro.js';
 import { Draft } from './draft.js';
 import { stood, straighten, taped } from './tape.js';
 
-const MARKS = [0, 0.0073, 0.0151, 0.0236, 0.0329, 0.0427, 0.0513, 0.0606], LEAD = 0.14, wait = ms => new Promise(r => setTimeout(r, ms)), LONG = 20 * 60, PRE = 2, NEEDS = 640, MOST = 24;   // LEAD: seconds before the count-in in which the marks are played
+const MARKS = [0, 0.0073, 0.0151, 0.0236, 0.0329, 0.0427, 0.0513, 0.0606], LEAD = 0.14, wait = ms => new Promise(r => setTimeout(r, ms)), LONG = 20 * 60, PRE = 2, NEEDS = 640, MOST = 24, NAP = 120;   // LEAD: seconds before the count-in in which the marks are played; NAP: ms without a beat of the page
 const median = l => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1] ?? 0; };
 
 const sectionsOf = p => JSON.stringify(p?.sections.map(s => [s.i, s.k, s.t, s.len]));
 
 export class Recorder {
   constructor(app, mic) { Object.assign(this, { app, mic, metro: new Metro(app), phase: 'idle', subs: new Set(), opts: { count: 1, click: true, side: 'auto', ...settings.get() } }); this.opts.delays ||= {};
-    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'gap') this.broken('The sound stopped for a moment'); else if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); });
+    app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'gap') { if (this.app.player.ctx?.state !== 'running' || !this.froze(this.app.player.flow.lost)) this.broken('The sound stopped for a moment'); } else if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); });
     app.on(what => { if (!/count|on/.test(this.phase)) return; if (this.stage() !== this.staged || (what.has('project') && (app.project?.bpm !== this.bpm || sectionsOf(app.project) !== sectionsOf(this.was)))) app.player.pause(); else if (what.has('project') && this.quiet) app.player.update(this.quiet()); }); app.on(what => { if (what.has('week') && this.opts.row) this.set({ row: '' }); });   // beats would be somewhere else from here on
     mic.on(s => { if (s !== 'on') { this.unwire(); if (/count|on/.test(this.phase)) app.player.pause(); } });
     addEventListener('beforeunload', e => { if (/count|on|saving/.test(this.phase)) e.preventDefault(); }); }
@@ -54,29 +54,33 @@ export class Recorder {
 
   async start({ track, hum = null } = {}) {
     const { app } = this, pl = app.player; if (this.phase !== 'idle') return; if (app.readOnly) return app.edit(); if (this.mic.state !== 'on') { app.say('Switch the microphone on first'); return; }
-    this.drop = false; this.why = this.until = this.near = undefined; this.fars = null; this.since = 0; this.hum = hum; if (app.state.mode === 'loop' && !hum) app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing; if (!was) pl.turn++;   // a start that still waits for its sounds would come in the middle and move the playhead
+    this.drop = false; this.why = this.until = this.near = undefined; this.fars = null; this.since = 0; this.naps = []; this.stuck = null; this.hum = hum; if (app.state.mode === 'loop' && !hum) app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing; if (!was) pl.turn++;   // a start that still waits for its sounds would come in the middle and move the playhead
     this.metro.sent = -Infinity;
     try {
-      await this.ready(); if (was) { pl.pause(); await wait(220); } if (this.mic.state !== 'on') return this.be('idle'); this.held = null; this.draft = new Draft({}); this.ear = await this.listen(); this.live = null; await wait(60);
+      let calm = was ? null : pl.engine?.steady(); await this.ready(); if (was) { pl.pause(); await wait(220); } calm = Promise.all([calm, pl.engine.steady()]);   // beside everything that takes its time anyway, so that nobody waits for it
+      if (this.mic.state !== 'on') return this.be('idle'); this.held = null; this.draft = new Draft({}); this.ear = await this.listen(); this.live = null; await wait(60);
       this.staged = this.stage(); const p = app.project, spb = 60 / p.bpm, r = pl.region, from = r ? r[0] : Math.min(Math.max(Math.round(pl.rest * 4) / 4, 0), app.length), count = Math.max(0, hum?.count ?? this.opts.count) * p.bar; const own = app.index.tracks.get(track)?.kind === 'audio'; this.quiet = own ? () => this.hushed(app.project, track, this.from, r ? r[1] : Infinity) : hum?.alone ? () => ({ ...app.project, tracks: app.project.tracks.map(t => ({ ...t, mute: true })) }) : null; if (hum?.heard) { const { quiet } = this; this.quiet = () => hum.heard(quiet ? quiet() : app.project); } this.from = from; if (this.quiet) pl.update(this.quiet()); Object.assign(this, { was: p, bpm: p.bpm, spb, from, region: r ? [...r] : null, week: app.state.week, track, count, wave: { per: 0, hi: [], lo: [] }, told: false });
-      pl.endless = true; await pl.engine.steady(); const first = await pl.play(from, { wait: LEAD + count * spb }); if (!first) throw new Error('another start'); if (this.mic.state !== 'on') { pl.pause(); throw new Error('no microphone'); } this.t0 = first.t0; this.wall0 = Date.now() + (first.t0 - pl.engine.now()) * 1000; this.zero = first.t0 - count * spb - LEAD; MARKS.forEach(m => this.play(pl.engine.ticks.mark, this.zero + m, 2e-4));
+      pl.endless = pl.onward = true; await calm; await pl.engine.steady(); const first = await pl.play(from, { wait: LEAD + count * spb }); if (!first) throw new Error('another start'); if (this.mic.state !== 'on') { pl.pause(); throw new Error('no microphone'); } this.t0 = first.t0; this.wall0 = Date.now() + (first.t0 - pl.engine.now()) * 1000; this.zero = first.t0 - count * spb - LEAD; MARKS.forEach(m => this.play(pl.engine.ticks.mark, this.zero + m, 2e-4));
       this.metro.count(count, this.t0, spb); const { got } = this.ear; this.draft.about = { ...(hum?.tune ? { sketch: true } : {}), ...this.spot(), micRate: got.micRate, rate: got.rate, two: got.two, true: Boolean(this.mic.track && window.MediaStreamTrackProcessor), way: this.delay.s };
-      this.timer = setInterval(() => this.beat(), 40); this.be(count ? 'count' : 'on'); this.beat();
-    } catch (e) { pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); await this.ear?.stop(); this.ear = null; this.draft?.drop(); this.be('idle'); console.error(e); app.say(this.mic.state === 'failed' ? this.mic.words : 'Recording could not start. Try it once more.'); }
+      this.beaten = performance.now(); this.timer = setInterval(() => this.beat(), 40); this.be(count ? 'count' : 'on'); this.beat();
+    } catch (e) { pl.endless = pl.onward = false; this.quiet = null; if (app.project) pl.update(app.project); await this.ear?.stop(); this.ear = null; this.draft?.drop(); this.be('idle'); console.error(e); app.say(this.mic.state === 'failed' ? this.mic.words : 'Recording could not start. Try it once more.'); }
   }
   spot() { const { week, from, region, bpm, spb, track, count, t0, zero, wall0 } = this; return { week, from, region, bpm, spb, track, count, t0, zero, wall0 }; }
   /** The sound broke off, or goes to other headphones now, which are earlier or later: what is sung from here on would lie beside the beat. What was sung before stays */
   broken(why, late = this.app.player.flow.lost) { this.why = why; this.until = this.time - late; this.app.player.pause(); }
+  /** The whole computer stood still, not only the loudspeaker: this page was asleep as long as the sound was lost. The band goes on where it would be by now, and the take keeps its beat; a loudspeaker that stops alone is one that is being changed */
+  froze(lost) { const t = performance.now(); this.naps = this.naps.filter(n => t - n[0] < 6000); const nap = t - (this.beaten ?? t); return this.naps.reduce((s, n) => s + n[1], nap > NAP ? nap : 0) / 1000 > lost - 0.08; }
   /** what is recorded lies as far behind as the loudspeaker was when it began */
   moves() {
     const { player } = this.app, l = player.latency, t = performance.now(), { far } = player.flow; if (this.time < 0.3 || !Number.isFinite(far)) { this.fars = null; return; } this.near ??= l; this.fars = [...(this.fars || []).filter(f => t - f[0] < 4000), [t, far]]; const jump = far - this.fars[0][1];
-    if (jump > 0.08) return this.broken('The sound stopped for a moment', (t - this.fars.find(f => f[1] - this.fars[0][1] > jump / 2)[0]) / 1000 + 1 + jump);
+    if (player.stands !== null) this.stuck ??= t; else this.stuck = null; if (this.stuck && t - this.stuck > 1000) return this.broken('The sound stopped for a moment'); if (jump > 0.08 && !this.froze(jump)) return this.broken('The sound stopped for a moment', (t - this.fars.find(f => f[1] - this.fars[0][1] > jump / 2)[0]) / 1000 + 1 + jump);
     if (Math.abs(l - this.near) < 0.04) { this.since = 0; return; } this.since ||= performance.now(); if (performance.now() - this.since > 400) this.broken('The sound goes to other headphones or speakers now', 0.4);
   }
   /** what lies on a row where something else is recorded is not heard meanwhile */
   hushed(p, track, a, b) { const on = q => q.clips.filter(c => M.trackOf(q, c.id).id === track).map(c => c.id); let q = p; for (const at of [a, b]) if (at < Infinity) q = M.splitClips(q, on(q), at)[0]; const s = new Set(on(q)); return { ...q, clips: q.clips.map(c => s.has(c.id) && c.t > a - 1e-3 && c.t < b - 1e-3 ? { ...c, mute: true } : c) }; }
   get time() { const pl = this.app.player; return pl.engine ? pl.engine.now() - pl.latency - this.t0 : 0; }
   beat() {
+    const t = performance.now(); if (t - this.beaten > NAP) this.naps.push([t, t - this.beaten]); this.beaten = t;
     const pl = this.app.player, bar = this.app.project?.bar; if (!pl.playing || !bar) return; this.moves(); if (!pl.playing) return; if (!this.since) this.out(); if (this.phase === 'count' && this.time >= 0) this.be('on'); if (this.time > LONG) { this.app.say('Twenty minutes are the most that one recording can hold'); return pl.pause(); }
     if (this.hum && this.time > this.hum.beats * this.spb + 0.15) return pl.pause(); this.metro.beat(this.hum ? this.hum.click : this.opts.click);
   }
@@ -87,7 +91,7 @@ export class Recorder {
   cancel() { if (/wait|count|on/.test(this.phase)) this.drop = true; this.stop(); }
 
   async finish() {
-    const { app } = this, pl = app.player, sung = this.phase === 'on' ? Math.max(this.until ?? this.time, 0) : 0, { why } = this, drop = this.drop, { draft, ear } = this; this.drop = false; clearInterval(this.timer); pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); this.be('saving'); const way = this.delay; this.ear = null;
+    const { app } = this, pl = app.player, sung = this.phase === 'on' ? Math.max(this.until ?? this.time, 0) : 0, { why } = this, drop = this.drop, { draft, ear } = this; this.drop = false; clearInterval(this.timer); pl.endless = pl.onward = false; this.quiet = null; if (app.project) pl.update(app.project); this.be('saving'); const way = this.delay; this.ear = null;
     try {
       await wait(Math.min(way.s, 0.8) * 1000 + 120); await ear.stop(); if (sung < 0.25) { draft.drop(); if (!drop) app.say('Nothing was recorded'); return null; } draft.write();
       const done = await this.develop(ear.got, sung, way); if (!done) { draft.drop(); return null; } this.held = done;

@@ -29,7 +29,9 @@ export class Tape {
     const cut = Math.min(k, 1); return flat.map(x => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const q = a + i / k - lo, j = Math.floor(q), f = q - j; let s = 0; for (let t = 1 - TAPS; t <= TAPS; t++) { const d = f - t, u = Math.PI * d * cut, w = 0.5 + 0.5 * Math.cos(Math.PI * d / (TAPS + 1)); s += (x[j + t] || 0) * (Math.abs(d) < 1e-9 ? cut : Math.sin(u) / u * cut) * w; } o[i] = s; } return o; });
   }
   /** wall: performance.now() at sample 0 of the worklet, as in ear-worklet.js */
-  part(p) { if (this.over) return this.give(p); this.queue.push(p); this.work(); if (this.queue.length && !this.watch && !this.over) { const n = this.count; this.watch = setTimeout(() => { this.watch = null; if (this.queue.length && this.count === n) this.fail(); }, 1500); } }
+  part(p) { if (this.over) return this.give(p); this.queue.push(p); this.work(); if (this.queue.length && !this.watch && !this.over) this.guard(this.count, 6); }
+  /** gives up on a track that is silent for 1.5 s. Counted in short steps: after a long hiccup a single timer would be due before the pieces that wait are read */
+  guard(count, left) { this.watch = setTimeout(() => { this.watch = null; if (!this.queue.length) return; if (this.count !== count) return this.guard(this.count, 6); if (left > 1) this.guard(count, left - 1); else this.fail(); }, 250); }
   covers(frame) { return this.place === null ? false : (frame - this.place) / this.k + TAPS < this.known; }
   work() {
     while (this.queue.length) {
