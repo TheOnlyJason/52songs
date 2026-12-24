@@ -177,7 +177,7 @@ export const kitOf = seed => ({ ...seed.kit, build2: Object.fromEntries(Object.e
 export function partsOf(seed, turn, key) {
   const t = seed.turns[turn % seed.turns.length], scale = new Set(parseKey(key).pcs), home = t.end ? [...t.chords.split('|').slice(0, 6), t.end].join('|') : t.chords;
   return seed.parts.flatMap(({ hook, verse, ornament, tune, answer, low, high, voices, ...p }) => {
-    const range = { low, high, voices, scale }, by = p.role === 'bass' ? walk : comp;
+    const range = { low, high, voices, scale, calm: p.role === 'pad' }, by = p.role === 'bass' ? walk : comp;
     if (tune) return [{ ...p, voice: t.lead || p.voice, line: t.hook, verse: t.tune, verse2: changed(t.tune, t.again), pre: t.pre.tune, pre2: changed(t.pre.tune, t.pre.again), last: changed(t.hook, t.last), bridge: t.bridge.tune }]; if (answer) { const line = beneath(t.answer, t.hook); return [{ ...p, voice: t.echo || p.voice, line, harmony: below(t.hook, t.chords, line), last: `${line.split(' | ').slice(0, 6).join(' | ')} | -:4 | -:4`, under: below(changed(t.hook, t.last), home, `${line.split(' | ').slice(0, 6).join(' | ')} | -:4 | -:4`) }]; } if (ornament) return [{ ...p, ornament: by(ornament, t.chords, range) }];
     return [{ ...p, voice: (p.role === 'keys' && t.keys) || p.voice, line: by(hook, t.chords, range), ...(t.end ? { last: by([...Array.from({ length: 6 }, (_, i) => hook[i % hook.length]), ...END[p.role]], home, range) } : {}), ...(verse ? { verse: by(verse, t.verse, range), verse2: by(later(verse), t.verse, range), pre: by((seed.pre || {})[p.role] || PRE[p.role], t.pre.chords, range), bridge: by(BRIDGE[p.role], t.bridge.chords, range) } : {}) }];
   });

@@ -11,11 +11,12 @@ export function timeline(text) { const out = []; text.split('|').forEach((bar, i
 
 const third = c => c.pcs[1];
 // The bass has the root. What makes a chord this chord, its third and its colours, must be there; the fifth goes first.
-function essential(c, n) { const order = [1, 3, 4, 0, 2].filter(i => i < c.pcs.length); return [...new Set(order.map(i => c.pcs[i]))].slice(0, n); }
-export function voicings(chords, { low = 53, high = 70, voices = 3 } = {}) {
+// A pad (`calm`) keeps to third and fifth: a seventh or a root held through would rub against the chords that move.
+function essential(c, n, calm) { const order = (calm ? [1, 2, 0] : [1, 3, 4, 0, 2]).filter(i => i < c.pcs.length); return [...new Set(order.map(i => c.pcs[i]))].slice(0, n); }
+export function voicings(chords, { low = 53, high = 70, voices = 3, calm } = {}) {
   let before = null; const middle = (low + high) / 2;
   return chords.map(({ chord }) => {
-    const pcs = essential(chord, voices), found = []; const grow = (notes, left) => { if (!left.length) { found.push([...notes].sort((a, b) => a - b)); return; } for (let n = low; n <= high; n++) if (mod(n, 12) === left[0]) grow([...notes, n], left.slice(1)); }; grow([], pcs);
+    const pcs = essential(chord, voices, calm), found = []; const grow = (notes, left) => { if (!left.length) { found.push([...notes].sort((a, b) => a - b)); return; } for (let n = low; n <= high; n++) if (mod(n, 12) === left[0]) grow([...notes, n], left.slice(1)); }; grow([], pcs);
     const cost = v => { const span = v.at(-1) - v[0], tight = v.slice(1).filter((n, i) => n - v[i] < 2).length, muddy = v.filter((n, i) => i && v[i - 1] < 52 && n - v[i - 1] < 5).length, moves = before ? v.reduce((s, n, i) => s + Math.abs(n - (before[Math.min(i, before.length - 1)])), 0) + 0.8 * Math.abs(v.at(-1) - before.at(-1)) : 0; return moves + tight * 3 + muddy * 6 + Math.max(span - 14, 0) * 2 + Math.max(4 - span, 0) * 3 + Math.abs(v.reduce((s, n) => s + n, 0) / v.length - middle) * (before ? 0.35 : 1); };
     return before = found.reduce((a, b) => cost(b) < cost(a) ? b : a);
   });

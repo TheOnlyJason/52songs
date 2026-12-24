@@ -92,7 +92,7 @@ function summit(p, S, F) {
 const marked = (p, part) => p.patterns.filter(q => String(q.part || '').split(/\s+/).includes(part) && q.notes.length);
 const waiting = (p, part) => marked(p, part).filter(q => !index(p).uses.get(q.id)?.length);
 // The Arranger builds with such a loop, too, but plays copies of it, cut or in another key: then it waits no longer
-const heardIn = (p, q, sections) => sections.some(s => { const l = q.notes.filter(n => n.t < s.len - EPS), now = inside(p, q.track, s), moved = [0, 1, 2].map(by => l.filter(n => now.some(m => Math.abs(m.t - n.t) < 0.06 && m.n === n.n + by)).length); return l.length > 0 && Math.max(...moved) > l.length * 0.7; });
+const heardIn = (p, q, sections) => sections.some(s => [0, Math.max(q.len - s.len, 0)].some(from => { const l = q.notes.filter(n => n.t >= from - EPS && n.t < from + s.len - EPS), now = inside(p, q.track, s), moved = [0, 1, 2].map(by => l.filter(n => now.some(m => Math.abs(m.t - n.t + from) < 0.06 && m.n === n.n + by)).length); return l.length > 0 && Math.max(...moved) > l.length * 0.7; }));
 function placed(p, S, part, sections, more) {
   const loops = waiting(p, part); if (!sections.length || loops.every(q => heardIn(p, q, sections))) return null; return { id: part, ways: 1, ...more, make: () => { let q = p; for (const s of sections) for (const l of loops) [q] = addClip(emptied(q, l.track, s), l.id, s.t, { len: s.len }); const [s] = sections; return { project: q, title: more.text, note: '', from: s.t, to: s.t + Math.min(s.len, LOOP * p.bar) }; } };
 }
