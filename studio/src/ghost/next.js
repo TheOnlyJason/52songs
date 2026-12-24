@@ -8,7 +8,7 @@ import { arranged } from '../arrange/again.js';
 import { build } from '../arrange/build.js';
 import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
-import { sounding } from '../score.js';
+import { linesOf, sounding } from '../score.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
 import { HARMONIC, TUNE, addAnswer, addPart, harmonize, keyFor, openings, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
 import { filled, kit, level } from './drums.js';
@@ -17,6 +17,7 @@ import { endings } from './finish.js';
 import { hookOf } from './hooks.js';
 import { alike } from './melody.js';
 import { lead } from './parts.js';
+import { carried, linesIn, resung, wordless as unsung } from './words.js';
 
 const LOOP = 8, seedOf = s => [...String(s)].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381);
 const bare = s => s.name.replace(/\s*\([^)]*\)\s*$/, '') || s.name;
@@ -64,7 +65,7 @@ function song(p, L, to) {
     return { project, title: 'A whole song', name: `${form.name}, ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : form.about), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 
-export const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0 }));
+export const inside = (p, id, s) => sounding(p, id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: round(m.t - s.t), n: m.n, l: round(Math.min(m.m.l, s.t + s.len - m.t)), v: m.m.v ?? 1, x: m.m.x || 0, ...carried(m.m) }));
 export function emptied(p, id, s) { let q = p; for (const at of [s.t, s.t + s.len]) q = splitClips(q, index(q).lanes.get(id).map(c => c.id), at)[0]; return removeClips(q, index(q).lanes.get(id).filter(c => c.t >= s.t - EPS && c.t < s.t + s.len - EPS).map(c => c.id)); }
 export const heardAt = (p, from) => { const l = chordsOf(p); return t => l.findLast(c => c.at <= from + t + 0.02 && c.name) || null; };
 
@@ -81,7 +82,7 @@ function bridge(p, S, F) {
   const ushered = (made, had) => door === Infinity ? made : [...made.filter(m => m.t < door - EPS).map(m => m.t + m.l > door ? { ...m, l: round(door - m.t) } : m), ...had.filter(m => m.t >= door - EPS)];
   return { id: 'bridge', ways: rows.length, text: `Other chords in the ${s.kind === 'bridge' ? 'bridge' : 'break'}`, make: way => {
     const bars = Math.round(s.len / p.bar), was = heardAt(p, s.t), five = mod(key.tonic + 7, 12), now = t => { const i = Math.min(Math.floor(t / p.bar + 0.004), bars - 1), d = i === bars - 1 ? 5 : rows[way % rows.length][i % 4], c = triad(key, d); return d === 5 && i === bars - 1 && isMinor(key) ? { ...c, pcs: new Set([five, mod(five + 4, 12), mod(five + 7, 12)]) } : c; }; let q = p;
-    for (const t of playing) { const notes = inside(p, t.id, s), tr = index(p).tracks.get(t.id).tr || 0, mean = notes.reduce((x, m) => x + m.n, 0) / notes.length, to = TUNE.has(t.part) ? tune({ key, p, bars, chord: now, rhythm: talk(t.id, way) || Array.from({ length: bars }, (_, i) => notes.filter(m => Math.floor(m.t / p.bar + 0.004) === i).map(m => ({ t: m.t - i * p.bar, l: m.l, v: m.v }))), centre: mean + 2, seed: seedOf(p.week) + way + 5, home: false }) : moved(notes, t.part, was, now, key, p.bar); q = lay(emptied(q, t.id, s), t.id, ushered(to, notes).map(m => ({ ...m, n: m.n - tr })), s.t, s.len, `${bare(s)}${OTHER}`)[0]; }
+    for (const t of playing) { const notes = inside(p, t.id, s), tr = index(p).tracks.get(t.id).tr || 0, mean = notes.reduce((x, m) => x + m.n, 0) / notes.length, to = TUNE.has(t.part) ? tune({ key, p, bars, chord: now, rhythm: talk(t.id, way) || Array.from({ length: bars }, (_, i) => notes.filter(m => Math.floor(m.t / p.bar + 0.004) === i).map(m => ({ t: m.t - i * p.bar, l: m.l, v: m.v }))), centre: mean + 2, seed: seedOf(p.week) + way + 5, home: false }) : moved(notes, t.part, was, now, key, p.bar); const lines = TUNE.has(t.part) ? linesIn(p, t.id, s.t, s.t + s.len) : []; q = lay(emptied(q, t.id, s), t.id, ushered(to, notes).map(m => ({ ...(lines.length ? unsung(m) : m), n: m.n - tr })), s.t, s.len, `${bare(s)}${OTHER}`)[0]; if (lines.length) q = resung(prepare(q), t.id, s.t, s.t + s.len, lines); }
     return { project: q, title: `Other chords in the ${s.kind === 'bridge' ? 'bridge' : 'break'}`, note: 'so that the last hook comes as news', from: s.t, to: Math.min(s.t + s.len + p.bar * 2, lengthOf(p)) }; } };
 }
 function fillBefore(p, S, F) {
@@ -166,8 +167,12 @@ function noticed(p, outstanding) {
     let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
 }
 // Runs after every edit: nothing is worked out before make() is called.
-export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false } = {}) {
+export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false, words = false, tunes = false } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims, sung, keyed }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
   const H = own && hookOf(p), bareHook = H && !H.why && !(H.track && sounding(p, H.track, H.from, H.from + H.bars * p.bar).length) ? { id: 'tunes', text: `${bare(H.spans[0])} has no tune yet. Hear five`, button: 'Show' } : null;
-  return [bareHook, ...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
+  // before the words: they are written over the tune that stays
+  const others = tunes && own && !bareHook && H?.track && !linesOf(p).length ? { id: 'tunes', text: `Hear five other tunes for ${bare(H.spans[0])}, over your band`, button: 'Show' } : null;
+  // words go over a tune that is there; a recording has its own
+  const wordless = words && own && !bareHook && H?.track && !p.tracks.some(t => t.kind === 'audio') && !linesOf(p).length ? { id: 'words', text: 'Your song has no words yet: write some', button: 'Write' } : null;
+  return [bareHook, others, wordless, ...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }

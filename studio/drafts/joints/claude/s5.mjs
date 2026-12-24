@@ -1,0 +1,3 @@
+import { answer } from './sent.mjs'; import * as X from './songs.mjs';
+const p = X.style('pop'), sel = { kind: 'section', section: 'Part 1' }; console.log('a new song of the Channel Rack, as it opens: its loop repeats, so "Part 1" counts as selected');
+for (const s of ['faster', 'slower', 'a bit faster', 'way slower', 'too slow', 'too fast', '120 bpm', 'make it 100 bpm', 'tempo 100', 'set the tempo to 100', 'slow it down', 'speed it up', 'louder', 'everything up a semitone', 'transpose up 2 semitones', 'delete the drums', 'delete the bass', 'remove the bass', 'mute the bass', 'solo the drums', 'play', 'stop', 'undo']) console.log(`${s.padEnd(28)} selected: ${answer(p, s, sel).padEnd(70)} nothing selected: ${answer(p, s, {})}`);

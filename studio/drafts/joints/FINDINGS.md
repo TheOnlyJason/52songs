@@ -6,34 +6,6 @@ Six reviewers tried on 24 December (commit 208a210) how the parts that came toge
 
 ## words
 
-### words-1: Once a sung take is kept, building or reshaping the song deletes the words of that tune from the whole song.
-
-loses or changes work; arrange
-
-**The person.** Types four lines on the eight bars, sings them with Sing it, keeps the take and presses "Make it a song". The voice is in all three choruses, but the words are nowhere any more: not in Words, not on the screen for singing, not in the clip, not in the text to copy. The bar of the change does not say so.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p16.cjs (picture p16-words.png). In Node: t1.mjs (all 16 styles) and t2.mjs (other orders) in the same folder.
-
-**Seen.** p16: "the voice sings in: Chorus 1, Chorus 2, Chorus 3", "notes with a word left in the whole song: 0", Words, Chorus 1: "Nothing is sung here. Add a line", Copy the text: "There are no words yet", Sing it: "This part has a tune, but no words yet". t1: "16 of 16 built songs have no words left at all". t2: the same when the tune still plays beside the voice, and with Shorter, Hook first and Longer.
-
-**Cause.** arrange/cast.js:57 takes only blocks that are not muted, and Sing it has muted the tune. arrange/forms.js:87 also takes a tune that still plays out of the hooks that have a voice. arrange/build.js:96 then drops loops without a block from the song.
-
-**Repair.** In build(), wherever a recording is laid, lay the blocks with words that lay under it in the take beside it, muted. Tried in a copy (words/tried-repairs.diff, build.js): the words are in every hook of all 16 songs again, and the 35 Arranger tests pass.
-
-### words-2: Keeping one of the "Five tunes for this hook" deletes the words of every hook, and the message does not say so.
-
-loses or changes work; ghost
-
-**The person.** Has four lines on the chorus, opens Five tunes, hears number 2 and presses "Keep this tune". All choruses are back to "DUM DUM da da da". The cards promise "room for 19 syllables".
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p2.cjs pop. In Node, all five tunes: a4.mjs pop.
-
-**Seen.** Before: Chorus 1 ["I left the light on","in case you came back home","and every single night","I hear the same old song"]. The page says: "The big leap is in all 3 hooks Undo". After: Chorus 1 ["DUM DUM da da da","DUM DUM da da da","DUM DUM da da da","da DUM da DUM"], the same in Chorus 2 and 3. a4: with each of the five tunes no hook line keeps its words. One Undo brings them back.
-
-**Cause.** ghost/hooks.js:85-95 (withTune) empties the hooks and writes only time, length, pitch and level of the new notes. Nobody reads the old words.
-
-**Repair.** At the end of withTune, put the old lines of each hook onto the new tune with linesOf, textOf and verse() from words/fit.js. Tried in a copy: all 20 lines are there with every one of the five tunes, and the hooks tests pass.
-
 ### words-4: A verse by Claude is thrown away when anything in the song changed while it was being written.
 
 loses or changes work; words
@@ -47,20 +19,6 @@ loses or changes work; words
 **Cause.** words/sheet.js:170: `if (this.p !== p) return app.say(...)`. Any edit at all makes a new project. The Claude panel puts its answer on top of the song as it is by then.
 
 **Repair.** Lay the answer onto the song as it is when it arrives: take the lines of that section again (found by section number and copy) and put line after line onto them. Say "changed meanwhile" only when the section is gone.
-
-### words-5: Tab ("Same in bar 10") wipes the words of the bar it repeats the edit in; "Other chords in the bridge" wipes those of the bridge.
-
-loses or changes work; ghost
-
-**The person.** Week 12: moves one note of a sung line one step up and presses Tab for "Same in bar 10". The note moves there too, but four syllables of the next two lines are gone.
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p7.cjs. Counts in Node: b2.mjs (weeks 1 and 12), z1.mjs (bass edits in own songs), e2.mjs (steps of Next).
-
-**Seen.** Words: "Forums swear it's an icecream van;" -> "Forums swear it's an"; "the man in the record shop says it's not." -> "DUM da DUM da" and "man in the record shop says it's not." b2: 84 of 188 offers on week 12's hummed vocal drop words, none in week 1. e2: "bridge 94 of 94 lose words". z1: 41 of 4399.
-
-**Cause.** ghost/compose.js:77: kept() writes a note without its word, line mark, slide and side. ripple.js uses it (through lay) whenever the bar gets a block of its own, for example where two blocks share a bar. ghost/next.js:66 (inside) leaves the word out as well.
-
-**Repair.** Let kept() pass w, br, sp, s and p on. Tried in a copy: 84 of 188 becomes 0, and the ripple and next tests pass. For the bridge, lay the old lines onto the new tune as in Five tunes.
 
 ### words-6: The clip cuts the lines in other places than Words, so it can begin in the middle of the title line and leave the words before it out.
 
@@ -88,7 +46,7 @@ silence or a wrong sound; arrange
 
 **Cause.** sing/screen.js:65 with record/recorder.js:66 (hushed) mutes the blocks of the tune in the bars that were sung, once. arrange/build.js:131 (everywhere) copies only the recording, and actions.js:53 (remove) only takes the recorded block away.
 
-**Repair.** In inEvery (arrange/index.js:16), silence the tune under each new copy with app.record.rec.hushed. In actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
+**Settled for "Put it in every ..."** (`everywhere` in arrange/build.js, a test in arranger.test.mjs). Open: in actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
 
 ### words-8: A clip of a hook that the person has sung has no words.
 
@@ -131,20 +89,6 @@ a dead end or a wrong promise; words
 **Cause.** words/fit.js:110: isSame wants the same loop. The last hook has a loop of its own (the style's part for the last time). Where a block of the hook is cut, the first typed line also splits the loops apart, so the next lines no longer find each other.
 
 **Repair.** Compare lines by their notes (time from the start of the line, pitch, length), not by loop. Tried in a copy: 38 becomes 0, last hooks without any word 26 becomes 8, clips without words 19 becomes 1, and the words tests pass. For last lines with other notes, lay the line of the same place in the round with fit().
-
-### words-11: Muting the voice in order to sing it oneself takes its words off the screen for singing.
-
-a dead end or a wrong promise; sing
-
-**The person.** Week 1: presses M on the lead vocal and then Sing it on Chorus 1. The screen shows one word of another instrument, "Fiftythree!", and says that nobody plays a tune here. Words now says "Sung by Gang shouts" with "da da DUM".
-
-**Shown by.** NODE_PATH=$(npm root -g) slot.sh node words/p9.cjs (picture p9.png). In Node, own song: d2.mjs.
-
-**Seen.** Before: {"now":"It's day one again!","next":"New shoes, same street, six a.m.","lines":5}. With M: {"now":"Fiftythree!","next":"","note":"Nobody plays a tune here. This is the one of Chorus 3.","lines":1}. d2: in an own song with the tune muted, Sing it has no line at all.
-
-**Cause.** sing/lines.js:24 (voiceOf) and score.js:203 skip muted instruments. awake() (sing/lines.js:13) wakes only muted blocks, not a muted instrument.
-
-**Repair.** In partOf (sing/lines.js:40), count a muted instrument that has words as awake; what is heard stays as it is. Tried in a copy: own song and week 1 show their lines again, and the sing tests pass. Words should choose its singer the same way.
 
 ### words-12: Words does not find a tune that was hummed into an empty song: "No tune yet".
 
@@ -219,71 +163,15 @@ Not tried: a finished video file (only the running clip and its data), a phone, 
 
 silence or a wrong sound; arrange (also clip, takes, sounds)
 
-**The person.** Puts Drums and Bass into a group, lets the group fade out over the outro, then takes "Longer" from "Three versions to compare" in the Arranger. From beat 524 to the end (656) there are no drums and no bass, last chorus included. Same fault in "Make it a song" (a loop whose group fades out at its end: silent for the rest of the song), in a clip (it starts with the fade-in of the song's beginning), when a section is taken from the other direction, and in Take Diff when a removed section is switched back (the fade then sits 64 beats too early).
+**The person.** Puts Drums and Bass into a group, lets the group fade out over the outro, then takes "Longer" from "Three versions to compare" in the Arranger. From beat 524 to the end (656) there are no drums and no bass, last chorus included. Same fault in "Make it a song" (a loop whose group fades out at its end: silent for the rest of the song), in a clip (it starts with the fade-in of the song's beginning).
 
 **Shown by.** cd format && slot.sh node format/b_group.cjs (page, sound measured). Without a page: node on s_arrange.mjs, s_clip.mjs, s_adoptgroup.mjs, s_takegroup.mjs in the same folder.
 
 **Seen.** before: "last chorus {drums and bass: -4.2, guitars: -9.1}". "version 3, 656 beats, group curve [[500,1],[524,0]] last chorus at beat 564: {drums and bass: -120, guitars: -9.1} | start of Outro: {drums and bass: -120, guitars: -11.4}". Make it a song: "level of the group at beats 0, 32, 100, 200 = [1, 0, 0, 0]". Clip: "group Rhythm 0.00 0.20 0.40 0.75 | in the song at that place: 1.00 1.00 1.00 1.00". Take Diff: "fade of the pad [[500,1],[524,0]] | fade of the group [[436,1],[460,0]]".
 
-**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30, takes/sections.js:72, takes/pieces.js:142 and 261, and sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
+**Cause.** arrange/build.js:111-113 curves() moves the lines of tracks and mix, never those of groups[]. Same omission in clip/stretch.js:27-30 and sounds/bag.js:98-100 ("New song like" keeps the group's old curve).
 
-**Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. pieces.js: go over the group ids, too (not tried).
-
-### format-2: Tab for the next edit throws away words of the bars it writes; Next does the same with "A new highest note" and "Other chords in the bridge".
-
-loses or changes work; ghost
-
-**The person.** Week 12: pulls one sung note up and presses Tab as offered ("Same in bar 27", "Same figure in bar 6" ...). After five times Tab six sung lines have lost words. Nothing says so.
-
-**Shown by.** cd format && slot.sh node format/b_tab.cjs. Counted: node format/s_ripple2.mjs and s_steps.mjs there.
-
-**Seen.** gone: "Half past two. My phone's all ears.", "I rock and hum the bit I've got.", "Forums swear it's an icecream van;" ... now: "Half past two. My", "rock and hum the bit I've got.", "Forums swear it's an". Counted: "week 12 Hummed vocal: 53 edits, 83 offers, 39 lose something: words 168". Next, own copy of week 1: "A new highest note in Chorus 3 | FEWER: Lead vocal w 413->382", "Other chords in the bridge | FEWER: Lead vocal w 413->347".
-
-**Cause.** ghost/compose.js:77: kept() copies only t, n, l, v and x of a note; lay() (line 78) uses it, and ghost/ripple.js:51 writes every bar that needs a block of its own with it. ghost/next.js:66 inside() drops the same fields. Slides (s), sides (p) and the way through effects (b) are dropped by the same line.
-
-**Repair.** kept() and inside() also hand on w, br, sp, s, p and b where they are there. Tried on a copy: 0 of 83 offers lose anything, and so does the highest note. The bridge writes a new tune: put the old lines on it with words/fit.js verse().
-
-### format-3: "Five tunes for this hook" removes the words of every hook without saying so, even in the half of the own tune that is kept.
-
-loses or changes work; ghost
-
-**The person.** In the menu of Chorus 1 opens "Five tunes for this hook", keeps the first half of "The tune you have" with another second half. The message says it is in all 3 hooks. All words of all three choruses are gone, also in the half that was kept.
-
-**Shown by.** cd format && slot.sh node format/b_hooks.cjs; counted: node format/s_hooks.mjs
-
-**Seen.** "The first half of The tune you have, the second half of The big leap"; "kept, message: The tune you have, then The big leap is in all 3 hooks Undo"; "words now: [Chorus 1: NO WORDS, Chorus 2: NO WORDS, Chorus 3: NO WORDS]". Syllables in the song: week 1 413 to 320, week 12 188 to 104, a pop loop with words 33 to 0.
-
-**Cause.** ghost/five.js:17: "The tune you have" is copied as {t, l, n} only. ghost/hooks.js:85 withTune() empties each hook and lays the new notes without looking at its words. Neither the message nor ghost/README.md mentions it.
-
-**Repair.** In withTune() put the old lines of each hook on the new tune with verse(project, track, [{from, to}], lines) from words/fit.js. Tried with three tunes on week 1 and on week 12: every line fits each time (format/tried/s_verse.mjs).
-
-### format-7: Two directions: a section cannot be taken from the other version when an instrument in it has another sound or is new there.
-
-a dead end or a wrong promise; takes
-
-**The person.** "Try another direction", gives Synth chords another sound there, goes back to direction 1 and presses "Take the other one" at a section: "This section does not fit into this song". That is the most usual reason for a second direction. takes/README.md promises that such an instrument comes along as one of its own.
-
-**Shown by.** cd format && slot.sh node format/b_directions.cjs; all sounds: node format/s_adopt.mjs
-
-**Seen.** "Synth chords now plays Warm pad"; "Pre-Chorus 1 Different: Synth chords"; "pressed Take the other one: This section does not fit into this song | changed: false". All sounds for that instrument in week 1: "7 sections can be taken over, 219 cannot ... not a project: unknown sound"; week 12: 10 can, 216 cannot; a trap loop: 86 can, 140 cannot.
-
-**Cause.** takes/sections.js:70: `need` holds only the names fx_...; the entries of `scale` for the synths and sample players of the other version are not taken along, so M.checked() refuses the song. takes/directions.js:45 turns that into the message.
-
-**Repair.** Add l.p (samples) or l.y (synths) of all layers and raw layers of the voices in `list` to `need`. Tried on a copy: 226 of 226 can be taken over, in all three songs.
-
-### format-8: A fitted loop pasted into another song keeps the tempo and key of the first song: a wrong key, no whole bars, and later its end is cut off.
-
-silence or a wrong sound; sounds
-
-**The person.** Drops a four-bar chord loop into song A (140 BPM, F minor), copies the block and pastes it into song B (90 BPM, A minor). The message says "now in A minor", but it sounds in F minor and is 2.57 bars long. When B's tempo changes, the loop is fitted, but its block stays too short, so the last third is missing. The Brain reads the wrong chords from it.
-
-**Shown by.** cd format && slot.sh node format/b_loop.cjs; without a page: node s_loop.mjs there
-
-**Seen.** dropped straight into B: "16 beats = 4.00 bars, 90 BPM, 0 semitones, Am F C G". Pasted into B: "10.28571 beats = 2.57 bars, fitted to 140 BPM, -4 semitones, Fm@0 C#@2 ...", message "1 block pasted, now in A minor. zork chords came along". Then B at 100 BPM: "10.28571 beats ... the sound lasts 16.00 beats".
-
-**Cause.** sounds/bag.js:91-95: unpackIn() treats it like any recording (length times p.bpm / parcel.bpm) and never calls following() of loop/follow.js.
-
-**Repair.** For samples with of.loop.follow keep the beats (factor 1) and return following(q). Tried on a copy: 16 beats, made for 90 BPM, up 0, chords Am F C G, and it follows a later tempo.
+**Repair.** Run the same step over groups in each place, e.g. in build.js after the mix: if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) }. Tried on a copy for arrange, clip and sections.js: the curve goes with its bars. (takes/sections.js and takes/pieces.js are settled.)
 
 ### format-9: A clip leaves out stutters, gates and tape stops that lie on the whole song.
 
@@ -326,34 +214,6 @@ loses or changes work; arrange
 **Cause.** arrange/build.js:111-113 throws `lines` away unless every section is carried over; left() (136-139) names only instruments, recordings and time effects. arrange/cast.js:66 and arrange/build.js:86 copy notes without p.
 
 **Repair.** left() also names the curves that went ("the volume curve of Bass"). Add ...(m.p ? { p: m.p } : {}) in cast.js:66 and build.js:86. The second was tried on a copy: 44 of 44, 31 of 31, 24 of 24.
-
-### format-12: "Play it with one of my kits" throws away the pitch and length that were set for a drum, unless its volume, balance or mute was changed as well.
-
-loses or changes work; sounds
-
-**The person.** Has tuned the kick 5 up and made the hat shorter, then tries a kit of another song under the beat. Kick and hat are back at normal pitch and length. If the volume was changed by only 5 %, all of it stays. A single drum sound from the library keeps them always.
-
-**Shown by.** node format/s_kit.mjs
-
-**Seen.** "before: Kick: volume 1, balance 0, pitch 5, length 0 | Hat: volume 1, balance 0, pitch 0, length -0.6"; "after: Kick: volume 1, balance 0, pitch 0, length 0 | Hat: volume 1, balance 0, pitch 0, length 0". With volume 0.95 the pitch 5 and the length -0.6 stay.
-
-**Cause.** sounds/bag.js:61, wearKit(): `if (now.vol === 1 && !now.pan && !now.mute) continue;` was not extended when `up` and `long` came. rack/README.md:36 asks everybody who gives a drum another voice to carry all five over.
-
-**Repair.** `if (now.vol === 1 && !now.pan && !now.mute && !now.up && !now.long) continue;`. Tried on a copy: both stay.
-
-### format-13: An instrument taken from another song is moved by the old effect's curve, and its own self-moving knob follows the wrong drum.
-
-silence or a wrong sound; sounds
-
-**The person.** (1) The own pad has a delay that comes in slowly. "Use it" with a lead from another song, or "Only its settings": the delay is replaced by the other song's bit crusher, which now comes in slowly from nothing instead of being fully there. (2) An instrument whose knob moves with the Clap comes into week 12: there it moves with the "Tick", in week 1 with the Snare.
-
-**Shown by.** node format/s_wear.mjs
-
-**Seen.** "my instrument at first: effects Delay; curves on Delay: Amount"; "it plays the one of the other song: effects Bit crusher; curves on Bit crusher: Mix"; "amount of the new effect at beat 0, 16, 31: 0.00 0.50 0.97 | as it was made: 1.00"; "in the other song it moves with Drums: Clap; in week 12: with Soft drums: Tick"; "in week 1: with Drums: Snare".
-
-**Cause.** sounds/bag.js:46 settings() and :51 wear() set the rack with M.setTrack(); F.setChannel(), which clears the curves of effects that go, is passed by. bag.js:34 pieceOf() keeps `moves` with the id and row of the other song's drum, while duck is written down by role and kind and found again.
-
-**Repair.** Set rack and strip through F.setChannel(). Write `moves` that follow a drum by role and kind like duck, find the drum as duckIn() does, and drop the movement when there is none. Not tried.
 
 ### format-14: "Own channel for one sound" gives the new instrument the sound list of the whole kit, so a clap is shown and treated as "Trap kick".
 
@@ -401,3 +261,209 @@ Not tried:
 - Firefox and Safari: all page runs were in Chromium.
 
 The finding about clips, the ones about split, Make it a song, kits and instruments from other songs were shown with the parts' own functions, not by pressing in the page.
+
+## claude
+
+### claude-1: The tool "press" describes itself to Claude in 2,930 bytes, but the service allows 1 KB per tool: if it keeps its own rule, every question in the Claude panel fails.
+
+a dead end or a wrong promise; chat
+
+**The person.** Types any wish the page does not answer by itself, presses Send, and reads "Claude did not answer properly. Try it again.", each time.
+
+**Shown by.** slot.sh node claude/strict.cjs (in this run the stand-in for Claude keeps the documented rule)
+
+**Seen.** What the page offers: {"name":"press","bytes":2930}; the other five tools have 117 to 394. The person reads: "Claude did not answer properly. Try it again.", the next question the same. PLAN.md:315 says "description 1 KB"; the service's own text says "at most 1 KB" and "invalid_request ... nothing was sent ... tools not an array of well-formed" tools. NOT tried against the real service: please check this before publishing.
+
+**Cause.** src/chat/turn.js:26 writes all of NAMES (src/chat/named.js:10) into the description. test/tools/chat.test.mjs:52 checks the limit only on a Turn made without "press", and the stand-ins check nothing.
+
+**Repair.** Move the list of names into the standing instructions (prompt.js) and keep the description under 1 KB. Give the test a Turn with "press", and let the stand-in refuse longer descriptions.
+
+### claude-2: Opening "Find anything" makes the last section of the song "this" for Claude and for the field at the selection, so "delete this" deletes the Outro.
+
+loses or changes work; chat
+
+**The person.** Presses F (even with Esc right after), or asks "where is ..." / "how do I ...". Later, with nothing selected, says "this is too loud" or "delete this" and means what is playing. The Outro gets quieter, or is gone.
+
+**Shown by.** slot.sh node claude/this-is-outro.cjs (only real keys and clicks)
+
+**Seen.** Before: "The whole song". After F, "mixer", Enter: "About: Outro, bars 126–131". "this is too loud" -> "7 instruments, Outro: 3 dB quieter"; "delete this" -> "Outro taken out". After F, Esc, Ctrl K: "Outro, bars 126–131". For "make this less busy" Claude reads "SELECTED: the section Outro (bars 126–131)".
+
+**Cause.** src/find.js:21 lists the menu of every section. src/chat/index.js:215 (chat.mean(i)) and src/chat/spot.js:62 (spot.clicked(i)) remember the section inside the functions that only list menu entries, so the last one wins.
+
+**Repair.** Remember the section where its menu is really opened (playlist.js:229), not while entries are listed. Tried on a copy: "The whole song" stays, and both sentences go to Claude.
+
+### claude-3: A ready setting ("up front", "warm vocal", "round bass", "glue") put in by Claude makes the instrument 6 to 13 dB softer; the same setting from the Mixer keeps its loudness.
+
+silence or a wrong sound; mixer
+
+**The person.** Says "the singer drowns in the chorus, bring her up front". Claude takes the setting of that name, the card says "Lead vocal: up front", and the voice is buried.
+
+**Shown by.** slot.sh node claude/names2.cjs ; the same with upfront.cjs, and with glue.cjs for a finished mix
+
+**Seen.** Week 1: "Lead vocal up front ... by Claude -12.8 dB, by the button in the Mixer 1.5 dB", "Bass round bass ... -13.5 dB ... 0.0 dB"; own song: melody -8.2, bass -10.0, drums -6.0. Claude's own "listen": voice "+4.4 dB against all others" -> "-10.4 dB". On a mix after "master it", "glue" also throws the finished sound away: -9.3 -> -22.4 LUFS, card: "Whole mix: held together"; Claude is still told "has been finished (mastered)" (finish.cjs).
+
+**Cause.** src/mixer/op.js:11 calls named() without a measurement. names.js:11 and :15 then set the compressor for a sound at -20 dB, while the instruments stand at -6 to -12, and nothing makes up for it. The mixer README says the chat takes usual values, not that this makes things so soft.
+
+**Repair.** In named(), leave the compressor out when nothing was measured (tried on a copy: -0.3 to +2.5 dB instead, voice +6.5 dB against the others). Better: let the chat run fitted() before the change goes in. On a finished mix, keep the finish or say that it goes.
+
+### claude-4: What Claude presses or changes happens the moment its answer arrives, whatever the person has done since or is doing: undo takes back the wrong step, a recording breaks off or lands in another section, five tunes lose their sound.
+
+loses or changes work; chat
+
+**The person.** (1) "That thing with the bass was better before", then "drums louder" while waiting: the answer undoes the drums, and the bass stays muted. (2) Sings while an older question is still open: the answer plays something and the recording ends. (3) Listens to Five tunes: the song plays instead, and the chosen tune is refused.
+
+**Shown by.** slot.sh node claude/undo.cjs ; the same with rec2.cjs
+
+**Seen.** undo: Claude was told "1. Bass, Part 1: muted"; answer "The bass is back.", "Undone, 1 step: Drums, Part 1: 3 dB louder.", "bass muted". rec2: press "play", Verse 1: "the recording HAS ENDED" (1.8 s kept); a tempo change does the same; "Verse 1 taken out": sung in Pre-Chorus 2, "lies in bar 68 (Chorus 2)". Tunes: screen "You hear The big leap", the player has the song at 96 BPM; Enter: "The song has changed meanwhile. Open the tunes again".
+
+**Cause.** src/chat/index.js:148 arrive() and :173 afterwards() do not look at the song the question was about, at app.record.rec.phase, or at an open stage. src/app.js:25 gives every changed song to the player, although the tunes (and the 16 styles) hold it.
+
+**Repair.** While a recording runs or a stage is open, hold the answer's changes and presses until it is over. When the song has changed since the question, make "undo" and "redo" a button instead of pressing them.
+
+### claude-6: Asked for another pitch of a recorded voice, the operation tells Claude to use "write", and "write" cuts the recording down to one short note.
+
+loses or changes work; ops.js in studio/src (belongs to chat)
+
+**The person.** Says "put my voice up a whole tone". The card says "Voice a tone higher"; most of what was sung can no longer be heard.
+
+**Shown by.** slot.sh node claude/voice.cjs (first part; a dropped loop: loops.cjs)
+
+**Seen.** transpose: 'My voice has hits, not notes: change the hits with "write"'. write: "My voice, bar 5: 1 note changed". Measured in the sound, beats of bars 5 to 8 in which the voice sounds: xxxxxxxxxxx----- -> xxxx------------. A fitted loop of 16 beats became a note of 4.
+
+**Cause.** src/ops.js:198 melodic() calls everything that is not a note instrument "hits", recordings too. ops.js:208 write() takes a recording without a word.
+
+**Repair.** melodic() names recordings as recordings and points to Pitch and time; write() refuses tracks of kind audio. Tried on a copy: the recording stays whole and Claude reads why.
+
+### claude-7: When Claude rearranges or shortens a song, a recorded voice can drop out of it completely, and nobody is told.
+
+loses or changes work; arrange
+
+**The person.** Has sung over Verse 2 and says "make it shorter" or "make a song from the first four bars". The new song has no trace of the voice; answer, card and bar do not mention it.
+
+**Shown by.** node claude/left2.mjs ; in the page: slot.sh node claude/voice.cjs (second part)
+
+**Seen.** "week 1, sung over Verse 2, \"short\": blocks of My voice 0; the Arranger would name: [\"My voice\"]; the answer names it: false". In the page: "blocks of My voice in the song: 0", card "Arranged: Intro, Verse 1, ... Outro (2:26)".
+
+**Cause.** src/arrange/op.js:34 does not ask left() (arrange/build.js:136), with which the Arranger's panel and its takes name what a new song leaves out, as its README promises.
+
+**Repair.** Add left(p, q) to the text of the operation ("No longer in it: My voice"). Tried on a copy: Claude and the card both have it.
+
+### claude-8: In songs begun with a style an instrument is called "Answer", so sentences about Claude's answer delete, mute or solo it.
+
+loses or changes work; chat (or rack, by another name for the instrument)
+
+**The person.** Reads an answer from Claude and types "delete your answer", or gets none and types "no answer". The page does it at once: the instrument is taken out of the song, or switched off.
+
+**Shown by.** slot.sh node claude/answer.cjs
+
+**Seen.** "delete your answer" -> "Answer taken out of the song" (56 notes); "get rid of the answer" -> the same; "no answer" -> "Answer, the whole song: muted"; "just answer" -> "Only Answer can be heard now". In all of about 900 sentences this was the only group that deleted something nobody had named.
+
+**Cause.** src/chat/plain.js:45 names() takes every instrument name as a word of the wish, and :9 FILLER drops "your". The styles name an instrument "Answer" (rack/seeds.js, seeds-more.js, seeds-last.js).
+
+**Repair.** In read() of plain.js, give sentences with "your / no / just / the answer" to Claude, or call the instrument something that means nothing in a conversation ("Second tune").
+
+### claude-9: In a new song the loop that repeats by itself counts as a selection, so the simplest wishes do something else or cost a question.
+
+silence or a wrong sound; chat
+
+**The person.** Makes a new song, clicks nothing, opens Claude: "About: Part 1, bars 1–8". "faster" goes to Claude. "delete the bass" only mutes it. "transpose up 2 semitones" moves the notes but not the key, and a loop dropped after that is fitted a whole tone off.
+
+**Shown by.** slot.sh node claude/newsong.cjs (New song, Pop, as a person clicks it)
+
+**Seen.** "faster" -> "CLAUDE IS ASKED"; "delete the bass" -> "Bass, Part 1: muted"; "transpose up 2 semitones" -> "6 instruments, Part 1: 2 semitones up", "the song says it is in F major", the Brain hears "G major", then the dropped loop: "A minor to D minor" (for G major it would be E minor).
+
+**Cause.** src/chat/digest.js:82 aim() takes state.loop as marked by the person. It comes from chat/index.js:51 and chat/atonce.js:11, which pass it on although its third entry means "nobody marked it" (app.js:17).
+
+**Repair.** Pass s.loop?.[2] ? null : s.loop in both places. Tried on a copy: "faster" -> "Tempo: 118 to 125 BPM", "delete the bass" -> "Bass taken out of the song", the transposition goes to Claude.
+
+### claude-10: Claude cannot let a knob move over the song: "move" refuses the fields that its own help line gives, and "group" too.
+
+a dead end or a wrong promise; mixer
+
+**The person.** Says "open the guitars slowly before the first chorus, like a filter". The filter goes in, its movement is refused, and the guitars are dull in the whole song.
+
+**Shown by.** slot.sh node claude/move.cjs
+
+**Seen.** "1. Guitars: low-pass filter 50 %" ... 'Not done: 2. move: "move" takes no "from". It takes tracks, or, to, start, end, stay, knob, every, by, ...'; '5. move: "move" takes no "group", "from"'. Curves in the song: [].
+
+**Cause.** src/ops.js:345 fields() reads the names in the first braces only at commas; the help in src/mixer/index.js:12 has semicolons and "..." there. The mixer's tests register "move" with an empty help, which switches the check off. The same registration also replaced the older operation move {tracks, bars, by}: Claude can no longer shift notes by counts.
+
+**Repair.** Write the help as move {tracks (or "mix"), group?, knob, from: bar, to: bar, start, end, stay?} with the examples behind the braces (tried on a copy: works, also for a group). Give the knob operation a name of its own, so that the old one is back.
+
+### claude-11: In a song with a dropped loop, the Undo under an answer disappears after a change of tempo or key, and "less than that" no longer starts from the song before.
+
+a dead end or a wrong promise; chat
+
+**The person.** Says "a bit faster": Undo and "Ask Claude instead" stand under the answer and are gone within seconds. After Claude's change of tempo the card says it was "changed further", though nobody did anything.
+
+**Shown by.** slot.sh node claude/loopundo.cjs
+
+**Seen.** Without a loop: buttons "Undo, Ask Claude instead" stay; card "Hear it, Take back"; "less than that": "Tempo 118 to 124", taken back: 118. With a loop: buttons gone 3.5 s later; card "Hear it | Changed further since. Undo goes back step by step."; "less than that": "Tempo 130 to 124", taken back: 130.
+
+**Cause.** src/loop/index.js:89 puts the remade loop in with model.swap, which makes a new project object without a step. src/chat/index.js:93, :102 and :124 compare song objects with === to know whether their change is still the last one.
+
+**Repair.** On a "swap" that leaves the steps as they are, let the chat (and the field at the selection) replace the old song object in its before / after / changed by the new one.
+
+### claude-12: "Make the chords fit my voice" listens to a dropped loop instead of the voice.
+
+a dead end or a wrong promise; chat
+
+**The person.** Sings over the beat, drops a chord loop from a collection, and asks for chords that fit the voice. The page says they fit already. Without the loop it finds new chords for every bar.
+
+**Shown by.** slot.sh node claude/chordsvoice.cjs
+
+**Seen.** Only the voice: "New chords under what you sang: 4 of 4 bars, bars 1-4". The same after dropping "dusty keys" at bar 1: "The chords fit what you sang already.", notes changed: none.
+
+**Cause.** src/chat/fit.js:31 sungIn() takes every recording that is not drums, bass or percussion as sung, and of those the last one on the timeline. A fitted loop (samples[..].of.loop) is one of them.
+
+**Repair.** Leave fitted loops out in sungIn() and prefer the roles vocal and backing, as recordings/sung in press.js do.
+
+### claude-13: Claude is told nothing about the whole mix, about a drum that is switched off or turned down, or about filter and balance curves; a dropped loop is called a tuned recording.
+
+a dead end or a wrong promise; chat
+
+**The person.** Has switched the hats off, put "old radio" on the whole mix or let it fade out, and later asks "why can't I hear the hats" or "why does it sound so thin". Claude reads a song in which all of that is normal.
+
+**Shown by.** node claude/told.mjs ; in the page: loops.cjs and voice.cjs (last part) in the same folder, with slot.sh
+
+**Seen.** "the whole mix like an old radio: Claude reads not one word of it"; the same for a final limiter, a fade of the whole mix to nothing, the kick 20 dB softer, a closed filter, all left, 80 % shared reverb. With the hats off the notes still read "Hat x-x- x-x- x-x- x-xo". A dropped loop: "Tuned recordings: dusty keys". Only the names of the last six steps can give a hint.
+
+**Cause.** src/chat/digest.js:20-45 channel() and overview() never read p.mix, lines.tone, lines.pan, track.send, voice.mute/vol, facts.part (the person's correction in the Brain) or samples[..].of.loop. src/chat/press.js:84 standsNow() takes every sample with "of" for a tuned voice.
+
+**Repair.** One line "Whole mix: ..." from facts.mix and mix.lines; "off" or dB behind the names of the rows; the other curves and the shared reverb in channel(); for a fitted loop its key and tempo instead of "tuned".
+
+### claude-14: Some operations report as done what did not happen: "no longer muted" for a part that stays silent, "6 dB louder" where the instrument does not play.
+
+a dead end or a wrong promise; ops.js in studio/src (belongs to chat)
+
+**The person.** Muted the bass in Verse 1 earlier, asks Claude for something that brings it back, reads "Bass, the whole song: no longer muted", and hears no bass there.
+
+**Shown by.** node claude/unmute.mjs ; node claude/absent.mjs
+
+**Seen.** "mute Bass, on: false => Bass, the whole song: no longer muted | notes heard now: 0" (113 before it was muted). "DONE nothing changed {level, Glockenspiel, Verse 1, db 6}: Glockenspiel, Verse 1: 6 dB louder"; the same for transpose and groove, while mute, clear and copy say "does not play in Verse 1".
+
+**Cause.** src/ops.js:258 mute() for the whole song only sets the switch of the instrument, not its muted blocks or drum rows (the page's own answer does: deed.js heardAgain). level, transpose and groove do not check whether any block was touched.
+
+**Repair.** With on: false for the whole song, do what heardAgain does; in level, transpose and groove say "does not play in ..." when nothing was touched, as mute does.
+
+### claude: held
+
+- Help lines: every example and every value they name, 188 lists on 7 songs (week 1; week 12 in 6/8; a whole pop song; a trap loop; 3/4; 6/8; empty). Only "move" is refused wrongly; everything made can be saved and loaded (examples.mjs).
+- About 5,300 random operations on songs with everything in them (fitted loop, voice, own kit, loop cut into pads, group, moving knobs, final limiter, time effects), on only drums and on an empty song: nothing crashed, everything saved, loaded and compiled (fuzz.mjs).
+- What Claude reads of an instrument, written back unchanged, changes nothing: 304 of 311 instruments, words with split notes and slides included (noop.mjs).
+- "press": about 60 presses each in the finished song, its original, an empty song, a song of one's own, and with a change open; 17 while recording. The original stays protected; deleting, saving, links and other songs wait for the person; "fix voice" and "raw voice" refuse a loop with a true sentence.
+- About 900 sentences with nothing, a section, an instrument, a block, notes or bars selected: not / never / don't, questions, moods, typing errors. None recorded or sent anything; apart from "Answer" and the wrong "this", none deleted anything nobody had asked for.
+- The fixes marked "tried on a copy" were run in claude/fixed.
+
+### claude: not reached
+
+Real but smaller, left out because of the limit of 14 (scripts in the same folder):
+- With Channel Rack, Mixer or Words in front, "zoom in" says "Closer now." and nothing moves: press.js:67, their zoom() is empty (zoom.cjs).
+- Basic questions open the wrong place: "how do i stop" -> Tape stop, "how do i go back" -> Time effects, "how do i close this" -> Closed hat, "how do i play" -> Live Jam (talk.cjs with how.json).
+- A section renamed while Claude works: its change is left out as if the place were gone (voice.cjs).
+- Changing the key says "recordings stay as they were sung" although a fitted loop moves along (loops.cjs).
+- "check mix" in an empty song reports "Claude has answered in the Claude panel." as its result (press.cjs empty).
+- "Copy this song" is offered as a button for a finished song and then refuses (press.cjs original).
+- Notes loosened to just before a bar line are shown as count 5 and refused when written back (noop.mjs).
+
+Not reached: the real Claude service (only the stand-in and its documentation), Safari and Firefox, the phone layout, "fix mix", "finish sound" with an instrument on solo, a film in Clip, and two windows of the same song.

@@ -221,3 +221,22 @@ test('a tune somebody hums on a piano leads every hook, from its first bar to it
     for (const h of w.sections.filter(k => k.hook)) for (let at = h.t; at < h.t + h.len - 0.01; at += 4) assert.ok(sounding(w, 'hum', at, at + 4).some(m => m.t >= at - 0.01), `${s.id}: ${h.name} without the tune at beat ${at}`);
   }
 });
+
+const sungOver = async (style = 'pop', built = false) => {
+  const { styleOf, build: starter } = await import('../../src/rack/styles.js'), { hookOf } = await import('../../src/ghost/hooks.js'), { nextSteps } = await import('../../src/ghost/next.js'), { lay } = await import('../../src/words/fit.js'), { linesOf } = await import('../../src/score.js');
+  let p = M.prepare(starter({ style: styleOf(style).id, week: 'oaaaaaaa' })); if (built) p = M.prepare(nextSteps(p, {}).find(x => x.id === 'song').make(0).project); const { track } = hookOf(p), s = built ? p.sections.find(k => k.hook) : p.sections[0], texts = ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song']; let n = 0;
+  for (const l of linesOf(p, s.t, s.t + s.len, { track, tune: true })) { const now = linesOf(p, 0, Infinity, { track, tune: true }).find(x => Math.abs(x.from - l.from) < 1e-3); if (now && !now.text) p = M.prepare(lay(p, now, texts[n++ % 4]).project); }
+  const notes = linesOf(p, s.t, s.t + s.len, { track }).flatMap(l => l.syl.map(x => ({ t: x.t, l: x.l, n: x.n }))); let q; [q] = M.addAudio(p, { src: 'own:abc', dur: s.len * 60 / p.bpm, channels: 1, name: 'My voice', t: s.t }); q = M.prepare({ ...q, clips: q.clips.map(c => M.trackOf(q, c.id).id === track && c.t >= s.t - 1e-3 && c.t < s.t + s.len - 1e-3 ? { ...c, mute: true } : c) }); return { p: q, track, notes, s, voice: q.tracks.at(-1).id };
+};
+test('the words that were sung go into the song with the voice, silent under it', async () => {
+  const { nextSteps } = await import('../../src/ghost/next.js'), { partOf } = await import('../../src/sing/lines.js');
+  for (const style of ['trap', 'pop', 'boombap', 'house']) { const { p, notes, track, voice } = await sungOver(style), w = M.prepare(nextSteps(p, { sung: notes }).find(x => x.id === 'song').make(0).project), x = M.index(w); for (const [i, s] of w.sections.entries()) if (s.hook) { assert.ok(x.lanes.get(voice).some(c => c.t < s.t + s.len - 1 && c.t + c.len > s.t + 1), `${style} ${s.name}: no voice`); assert.match(partOf(w, i).lines.map(l => l.text).join(' / '), /^I left the light on/, `${style} ${s.name}`); assert.ok(x.lanes.get(track).filter(c => c.t < s.t + s.len - 0.01 && c.t + c.len > s.t + 0.01).every(c => c.mute), `${style} ${s.name}: the tune plays along`); } }
+});
+test('a take put into every chorus silences the tune there, too', async () => {
+  const { everywhere } = await import('../../src/arrange/build.js'), { p, track, s, voice } = await sungOver('pop', true), id = M.index(p).lanes.get(voice)[0].id, q = M.prepare(everywhere(p, id)), x = M.index(q), copies = x.lanes.get(voice); assert.ok(copies.length > 1);
+  for (const c of copies) assert.ok(x.lanes.get(track).filter(k => k.t < c.t + c.len - 0.01 && k.t + k.len > c.t + 0.01).every(k => k.mute), `the tune plays along at beat ${c.t}`); const verse = q.sections.find(k => /Verse/.test(k.name)); assert.ok(x.lanes.get(track).some(k => !k.mute && k.t >= verse.t && k.t < verse.t + verse.len), 'the verse keeps its tune'); assert.ok(s.hook);
+});
+test('the curve of a group goes with its bars, and stays out of a song made from a loop', async () => {
+  const { makeGroup } = await import('../../src/mixer/groups.js'), { setLine } = await import('../../src/mixer/lines.js'), { threeReshapes } = await import('../../src/arrange/three.js'), { p } = await sungOver('pop', true); const end = p.sections.at(-1); let [q, g] = makeGroup(p, ['drums', 'bass'], 'Rhythm'); q = M.prepare(setLine(q, g, [[end.t, 1], [end.t + end.len, 0]]));
+  const long = threeReshapes(q)[2].project, last = long.sections.at(-1), vol = long.groups[0].lines.vol, at = b => vol.findLast(e => e[0] <= b + 1e-3)?.[1] ?? vol[0][1]; assert.ok(at(last.t - 1) > 0.99, 'silent before the outro'); assert.ok(vol.at(-1)[1] < 0.02);
+});
