@@ -20,6 +20,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
   - `syl`: `[{t, l, n, w, join, i, m, all, held}]`, beats of the song. `w` has no hyphen; `join`: the word goes on in the next one; `l` lasts to the end of the last note that holds the syllable; `all`: its notes (`sounding()`), `held`: where the notes begin that go on with it.
   - `words`: `[{text, from, to, syl: [numbers]}]`. `text`: the line in normal spelling, with its commas.
   - All instruments that sing are in it. `track` limits it to one; with `tune: true` lines without words are there, too, and so are notes without a word (`w: ''`).
+  - A tune that was silenced because somebody has sung over it still carries the words: such lines have `guide: true`. One rule for all (`awake` in `score.js`): a recorded voice covers most of the block, and the instrument plays nothing else there. Whether the recording itself is muted makes no difference.
   - It is kept for each version of a project, so asking in every frame is cheap.
 - `app.words.lines(from, to)`: the same for the open song. `app.words.at(beat)` -> `{line, syl, word, next}` or null: what is sung there, for a screen to sing from. `next` is the line to show beneath.
 - `app.words.show({section | line: {track, from}, write})` opens the page there.
@@ -61,5 +62,5 @@ To judge a change of the question: write the question of a few songs to files, l
 
 ## Checking it
 
-`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | whole | empty | phone]`: the page. The lit syllable is compared with the playhead in every frame.
+`node --test test/tools/words.test.mjs`: both finished songs line by line against `lyrics.md`, 243 lines typed over sung ones, the 803 words written with hyphens in the songs, tunes in 16 styles. `node test/tools/words.cjs [keyboard | sheet | claude | whole | empty | sungover | phone]`: the page. The lit syllable is compared with the playhead in every frame.
 Nobody can listen here. That a tune fits its words is measured (strong syllables on beats, no semitone against the others, range), not heard. Stress and rhyme are English; other languages get syllables by their vowels, and hyphens.
