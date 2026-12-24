@@ -51,7 +51,7 @@ export class Takes {
   mind() { const t = this.open, m = this.app.model; this.was = t && m.line; if (t?.shown >= 0 && !this.known().has(m.project)) this.note(m.project, t, t.shown); }
   label(k, t = this.open) { return t.names ? t.names[k < 0 ? 0 : 1] : k < 0 ? 'Before' : t.versions[k]?.mix ? 'Your mix' : t.versions.length > 1 ? `Idea ${k + 1}` : 'After'; }
   listen(near, { on, play, again }) {
-    const { app } = this, S = app.state, v = app.player, p = app.project; if (!on && !play) return;
+    const { app } = this, S = app.state, v = app.player, p = app.project; if ((!on && !play) || app.recording) return;
     if (S.mode === 'loop') { const a = app.index.pats.get(S.pattern), b = M.index(this.other).pats.get(S.pattern); if (a && b && a !== b) { if (!on || again) v.play(0).catch(() => {}); return; } app.set({ mode: 'song' }); near = -1; }
     const to = spotFor(p, this.marks, again ? -1 : near) ?? (near >= 0 ? near : null), r = S.looping && S.loop; if (to === null) { if (!on) v.play().catch(() => {}); return; } if (r && (to < r[0] - 1e-3 || to >= r[1] - 1e-3)) return app.do.song.to(to, true);
     if (!on || Math.abs(v.position - to) > 0.02 || !v.playing) v.play(to).catch(() => {});

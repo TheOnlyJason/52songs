@@ -1,23 +1,28 @@
 import { changes, checked, isOwn, pack, prepare, same } from './model.js';
 
-const PATH = w => `songs/w${w}`, WAIT = 1200, LIMIT = 250000, SHELF = 5, bytes = x => new TextEncoder().encode(JSON.stringify(x)).length;
+const PATH = w => `songs/w${w}`, WAIT = 1200, LIMIT = 250000, SHELF = 5, FORMAT = 2, bytes = x => new TextEncoder().encode(JSON.stringify(x)).length;
 const local = {
   get(w, what = '') { try { return JSON.parse(localStorage.getItem(`52songs-studio/w${w}${what}`)); } catch { return null; } },
   own() { try { return Object.keys(localStorage).map(k => /^52songs-studio\/w(o[a-z0-9]{6,12})$/.exec(k)?.[1]).filter(Boolean); } catch { return []; } },
   full: false,
   set(w, value, what = '') { try { localStorage.setItem(`52songs-studio/w${w}${what}`, JSON.stringify(value)); return true; } catch (e) { this.full = e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED'; return false; } },
-  // the song somebody works on goes before older versions of others and before the chat's way back; its own older versions go last
+  // the page writes down more than songs, which one was open last for example
+  room() { const k = '52songs-studio/room'; try { localStorage.setItem(k, 'x'.repeat(20000)); return true; } catch { return false; } finally { try { localStorage.removeItem(k); } catch { /* nothing there */ } } },
+  // the song somebody works on goes before older versions of others, before the chat's way back, and before copies of other songs that are safe online; its own older versions go last
   keep(w, value) {
-    if (this.set(w, value)) return true; if (!this.full) return false; const older = [], back = [];
-    for (const k of Object.keys(localStorage)) { const s = /^52songs-studio\/w([a-z0-9]+)\/before$/.exec(k)?.[1]; if (s) older.push([s === w ? Infinity : this.get(s, '/before')?.[0]?.at || 0, k]); else if (/^52songs-studio\/chat\/w[a-z0-9]+\/back$/.test(k)) back.push(k); }
-    older.sort((a, b) => a[0] - b[0]); const own = older.at(-1)?.[0] === Infinity ? [older.pop()] : []; for (const k of [...older.map(o => o[1]), ...back, ...own.map(o => o[1])]) { localStorage.removeItem(k); if (this.set(w, value)) return true; } return false;
+    if (this.set(w, value)) return true; if (!this.full) return false; const older = [], back = [], safe = [];
+    for (const k of Object.keys(localStorage)) {
+      const s = /^52songs-studio\/w([a-z0-9]+)\/before$/.exec(k)?.[1], other = /^52songs-studio\/w([a-z0-9]+)$/.exec(k)?.[1]; if (s) older.push([s === w ? Infinity : this.get(s, '/before')?.[0]?.at || 0, k]); else if (/^52songs-studio\/chat\/w[a-z0-9]+\/back$/.test(k)) back.push(k); else if (other && other !== w) { const c = this.get(other); if (c?.at && c.seen === c.at) safe.push([c.at, k]); }
+    }
+    for (const l of [older, safe]) l.sort((a, b) => a[0] - b[0]); const own = older.at(-1)?.[0] === Infinity ? [older.pop()] : []; let kept = false; for (const k of [...older.map(o => o[1]), ...back, ...safe.map(o => o[1]), ...own.map(o => o[1])]) { if (kept && k === own[0]?.[1]) break; localStorage.removeItem(k); kept ||= this.set(w, value); if (kept && this.room()) break; } return kept;
   },
 };
 const fresh = copy => Boolean(copy && copy.at > (copy.seen || 0)), shelf = w => { const l = local.get(w, '/before'); return Array.isArray(l) ? l.filter(d => d?.project) : []; };
 
 // two windows can put something aside in the same millisecond, so the time alone does not name a version
 const name = d => { const text = d.project || ''; let h = 5381; for (let i = 0; i < text.length; i++) h = h * 33 + text.charCodeAt(i) >>> 0; return `v${d.at}-${h.toString(36)}`; };
-const whole = (week, project, at, gone) => ({ v: 1, week, title: project.title, src: week, at, changes: [], project: JSON.stringify(pack(project)), ...(gone ? { gone } : {}) });
+// FORMAT grows with every field that an older page refuses. A page that is still open must not save over what it cannot read: the page that wrote it can
+const whole = (week, project, at, gone) => ({ v: 1, f: FORMAT, week, title: project.title, src: week, at, changes: [], project: JSON.stringify(pack(project)), ...(gone ? { gone } : {}) });
 
 export class Store {
   static patience = 15000;
@@ -25,7 +30,7 @@ export class Store {
     Object.assign(this, { app, db: null, week: null, seen: 0, live: false, refused: false, asking: false, dirty: false, kept: true, cut: false, broken: false, tries: 0, before: [], queue: new Map(), sent: new Set(), told: new Set(), online: new Set(), known: new Map() });
     this.ready = (async () => {
       const c = window.claude; if (!c?.use) return; const [db, user] = await Promise.all([c.use('db').catch(() => null), c.use('user').catch(() => null)]);
-      this.db = db; this.refused = (await Promise.resolve(user?.can?.('data.write')).catch(() => null)) === false;
+      const ask = async fn => { try { return await fn(); } catch { return null; } }, may = await ask(() => user?.can?.('data.write')); this.db = db; this.refused = may === false || (may !== true && await ask(() => user?.canEdit?.()) === false);   // for people from outside, can() has no answer
     })().catch(() => {});
     app.model.on(ch => { if (ch.kind === 'undo' && ch.outside && this.aside(this.body(ch.prev, Date.now()))) this.laid = ch.prev; if (ch.kind !== 'load' && ch.kind !== 'replace' && !this.quiet) this.later(); });
     addEventListener('pagehide', () => this.keep()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
@@ -44,7 +49,7 @@ export class Store {
 
   async open(week) {
     this.off?.(); const copy = local.get(week); let broken = false; try { if (copy?.project) checked(copy.project); } catch { broken = true; }   // a copy that cannot be read says nothing about what is the newest version
-    const here = copy?.project && !broken ? 'Saved in this browser' : ''; Object.assign(this, { off: null, week, live: false, dirty: false, broken, loaded: copy, before: [], top: 0, from: [], seen: (!broken && copy?.seen) || 0, sent: new Set([...Array.isArray(copy?.sent) ? copy.sent : [], ...copy?.at ? [copy.at] : [], ...this.flying === PATH(week) ? [this.flyingAt] : []]) });   // one of ours may still be on its way, also from the visit before
+    const here = copy?.project && !broken ? 'Saved in this browser' : ''; Object.assign(this, { off: null, week, live: false, dirty: false, broken, ahead: false, loaded: copy, before: [], top: 0, from: [], seen: (!broken && copy?.seen) || 0, sent: new Set([...Array.isArray(copy?.sent) ? copy.sent : [], ...copy?.at ? [copy.at] : [], ...this.flying === PATH(week) ? [this.flyingAt] : []]) });   // one of ours may still be on its way, also from the visit before
     this.status(here);
     await this.ready; if (this.week !== week) return; if (!this.db) return broken ? this.unread({ v: 1, week, title: this.app.model.original.title, src: copy.src, at: copy.at || 1, changes: [], project: JSON.stringify(copy.project) }) : this.old(copy); const looking = 'Looking for your saved version'; if (!copy) { this.status(looking); setTimeout(() => { if (this.week === week && !this.live && this.app.state.save === looking) this.status(here); }, Store.patience); }
     this.listen(week, () => { if (this.app.state.save === looking) this.status(here); });
@@ -64,10 +69,12 @@ export class Store {
       if (first) this.from = d?.from || []; if (held) return this.later(0);   // one of our own writes, held up on its way, came after a newer one
       if (!first) return; if (unsent) this.later(0); else if (mine?.src === src || !this.old(mine)) this.status(d?.project ? 'Saved' : ''); return;
     }
-    if (unsent || at < this.seen) return void this.ask(week, d);
+    // every open window makes a fitted loop or a tuned voice for itself: two versions that differ in nothing else are one song, and nobody has to choose
+    if (unsent || at < this.seen) { if (this.asking || !this.twin(d)) return void this.ask(week, d); if (at < this.seen) return this.later(0); clearTimeout(this.timer); this.queue.delete(PATH(week)); return void this.take(week, d); }
     // two windows can save in the same moment: then the later version was made without knowing ours, and ours must not end with it
     const beside = this.sent.has(this.seen) && d.over && ![...d.from || [], ...d.over].includes(this.seen) && this.shelve(); if (this.take(week, d) && beside) this.app.say('Another window or device saved this song, too. Your version is kept: Export, Earlier versions.', null, 9000);
   }
+  twin(d) { const m = this.app.model; try { return d.src === m.original.src && same(m.project, d.project ? prepare(checked(JSON.parse(d.project))) : m.original); } catch { return false; } }
   async ask(week, d) {
     this.found = d; this.queue.delete(PATH(week)); if (this.asking) return; this.asking = true; const other = await this.app.choose(d); this.asking = false; if (this.week !== week) return; d = this.found;
     if (other && d.gone) return this.take(week, d) && this.mark(week, pack(this.app.model.project), Date.now());
@@ -81,14 +88,17 @@ export class Store {
     const c = local.get(week); if (c?.project && fresh(c) && c.at !== this.loaded?.at && c.at !== d.at) try { this.aside(this.body(prepare(checked(c.project)), c.at)); } catch { /* not readable: nothing to keep */ }   // a window that was closed without a connection left it here
     this.dirty = false; this.loaded = { at: d.at, seen: d.at, src: d.src, project: p && pack(prepare(p)), ...(d.gone ? { gone: d.gone } : {}) }; local.set(week, this.loaded); this.status(p ? 'Saved' : ''); if (d.gone) this.app.say('This song was deleted on another device. Change something here and it is kept.', null, 9000); return true;
   }
-  unread(d) { this.before.push(d); this.status('The saved version could not be read', true, 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.'); }
+  unread(d) {
+    if (d.f > FORMAT) { this.ahead = true; this.status('Load the page again', true); return this.app.say('This song was saved with a newer version of the studio. Load the page again to go on with it. Until then nothing is saved over it.', { label: 'Load the page again', run: () => location.reload() }, 60000); }
+    this.before.push(d); this.status('The saved version could not be read', true, 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.');
+  }
   old(copy) {
     if (!copy?.project || copy.src === this.app.model.original.src) return false; let p; try { p = checked(copy.project); } catch { return false; }
     if (!this.before.some(o => o.at === copy.at)) this.before.push({ v: 1, week: this.week, title: p.title, src: copy.src, at: copy.at, changes: [], project: JSON.stringify(copy.project) }); this.older(p, copy.at); return true;
   }
   older(p, at) { const week = this.week; this.status(''); if (local.get(week, '/skip') !== at) this.app.older(p, at, () => local.set(week, at, '/skip')); }
 
-  body(project, at) { const o = this.app.model.original; if (isOwn(this.week)) return whole(this.week, project, at); const changed = !same(o, project); return { v: 1, week: this.week, title: o.title, src: o.src, at, changes: (changed ? changes(o, project) : []).slice(0, 200).map(s => s.slice(0, 300)), project: changed ? JSON.stringify(pack(project)) : '' }; }
+  body(project, at) { const o = this.app.model.original; if (isOwn(this.week)) return whole(this.week, project, at); const changed = !same(o, project); return { v: 1, f: FORMAT, week: this.week, title: o.title, src: o.src, at, changes: (changed ? changes(o, project) : []).slice(0, 200).map(s => s.slice(0, 300)), project: changed ? JSON.stringify(pack(project)) : '' }; }
   /** puts a version under Earlier versions. False when there was no place for it */
   shelve() { return this.aside(this.body(this.app.model.project, Date.now())); }
   aside(d) {
@@ -128,7 +138,7 @@ export class Store {
 
   later(ms = WAIT) { this.dirty = true; if (!this.app.state.trouble) this.status('Saving'); clearTimeout(this.timer); this.timer = setTimeout(() => this.save(), ms); }
   keep() {
-    clearTimeout(this.timer); if (!this.dirty || !this.week) return false; this.dirty = false; for (const d of this.before.splice(0)) this.aside(d);
+    clearTimeout(this.timer); if (!this.dirty || !this.week || this.ahead) return false; this.dirty = false; for (const d of this.before.splice(0)) this.aside(d);
     // what cannot be read again must never take the place of what can
     try { checked(pack(this.app.model.project)); } catch (e) { console.error(`not kept: ${e.message}`); this.status('Not saved', true, 'The last change made something that cannot be saved. Take it back with Undo: then saving goes on. The version before it is safe.'); return false; }
     const c = local.get(this.week); if (c?.project && c.at !== this.loaded?.at) try { this.aside(this.body(prepare(checked(c.project)), c.at)); } catch { /* not readable: nothing to keep */ }   // another window has written its own version into this browser's copy
@@ -136,10 +146,14 @@ export class Store {
     Object.assign(body, { from: this.from, over: [this.seen, ...[...this.sent].slice(-4)] });   // the versions it grew from: other people's that were taken over here, and this window's own last ones
     if (this.live && !this.refused && !this.asking) { this.queue.delete(path); this.queue.set(path, { week: this.week, body, copy }); } return true;
   }
-  save() { if (this.failed && this.dirty && Date.now() - this.failed > 3000) this.refused = this.failed = false; if (this.keep() && !this.queue.has(PATH(this.week))) this.here(); this.send(); }
+  save() { if (this.failed && this.dirty && Date.now() - this.failed > 3000) this.refused = this.failed = this.why = false; if (this.keep() && !this.queue.has(PATH(this.week))) this.here(); this.send(); }
   here() {
+    const { week } = this; if (!this.kept && this.db && !this.live && !this.refused) { this.status('Saving'); clearTimeout(this.doubt); this.doubt = setTimeout(() => { if (this.week === week && !this.live && !this.kept) this.stands(); }, Store.patience); return; }   // the page's database has not answered yet: it may still take the song
+    this.stands();
+  }
+  stands() {
     if (!this.kept) this.status('Not saved', true, `Your changes are not being kept: this browser ${local.full ? 'has no room left for the page' : 'stores no data for the page'}. Save them to a file before you close it: Export, Project file only.`);
-    else this.status('Saved in this browser', false, this.failed ? 'Saving online did not work. Your changes are kept in this browser, and the next change tries again.' : this.refused ? 'You can try things out here. Your changes stay in this browser.' : '');
+    else this.status('Saved in this browser', false, this.why ? this.why : this.failed ? 'Saving online did not work. Your changes are kept in this browser, and the next change tries again.' : this.refused ? 'You can try things out here. Your changes stay in this browser.' : '');
   }
   async send() {
     if (this.busy || !this.queue.size) return; this.busy = true; clearTimeout(this.pause); const [path, job] = [...this.queue][0], { body, copy } = job, here = () => copy && job.week === this.week; this.queue.delete(path); this.flying = path; this.flyingAt = body.at; let again = 0, slow;
@@ -154,7 +168,8 @@ export class Store {
       })();
       await Promise.race([write, new Promise((_, no) => { this.hurry = () => no({ code: 'unavailable' }); slow = setTimeout(this.hurry, Store.patience); })]);
     } catch (e) {
-      if (e?.code === 'invalid_argument') { this.refused = this.failed = Date.now(); this.queue.clear(); this.here(); }   // perhaps this person may look, but not write; perhaps it was this one version
+      const full = /^(quota_exceeded|resource_exhausted)$/.test(e?.code), shut = /^(revoked|not_granted|permission_denied|not_declared|capability_disabled|capability_removed)$/.test(e?.code);
+      if (e?.code === 'invalid_argument' || full || shut) { this.refused = this.failed = Date.now(); this.why = full ? 'The page has no more room online. Your changes are kept in this browser. Save the song as a file to be safe: Export, Project file only.' : shut ? 'This page may not save online any more. Your changes are kept in this browser. Save the song as a file to be safe: Export, Project file only.' : ''; this.queue.clear(); this.here(); }   // perhaps this person may look, but not write; perhaps it was this one version
       else if (e?.code === 'newer') { /* the person decides which version goes on */ }
       else if (e?.code === 'too_large') { if (here()) this.status(this.kept ? 'Too large to save online' : 'Not saved', true, 'This version is too large to be saved online. Keep it as a file: Export, Project file only.'); }
       else {

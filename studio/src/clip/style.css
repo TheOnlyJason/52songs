@@ -14,3 +14,5 @@
 @media (max-width: 699px) and (min-height: 501px) { .clip .clip-stage { position: sticky; top: -12px; z-index: 1; margin: 0 -12px; padding: 6px 12px; background: var(--panel-lo); } .clip .clip-big { height: 250px; } .clip > p:first-child { display: none; } .clip .clip-kinds { gap: 6px; } .clip .clip-kind { width: 104px; flex-direction: row; } .clip .clip-kind canvas { height: 62px; } }
 .clip .clip-big.film { cursor: grab; touch-action: none; } .clip .clip-filmed { padding: 9px 11px; border-radius: 5px; background: var(--panel); font-size: 14px; line-height: 1.4; } .clip .clip-filmed:empty { display: none; }
 .clip .clip-name { display: flex; align-items: center; gap: 10px; font-size: 14px; } .clip .clip-name label { flex: none; } .clip .clip-name input { flex: 1 1 0; min-width: 0; }
+.clip .clip-part > select { align-self: flex-start; height: var(--btn); padding: 0 10px; font-size: 15px; max-width: 100%; }
+@media (pointer: coarse) { .clip .clip-part > select { font-size: 16px; } }

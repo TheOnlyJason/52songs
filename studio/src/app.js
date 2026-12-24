@@ -34,6 +34,10 @@ export class App {
   get first() { return index(this.model.original); }
   get key() { return parseKey(this.project.key); }
   get length() { return lengthOf(this.project); }
+  /** a voice, notes or a hummed tune are being taken down */
+  get recording() { const { rec, hands, hum } = this.record || {}; return [rec, hands].some(r => r && r.phase !== 'idle') || Boolean(hum?.on); }
+  /** somebody records or is on a stage of its own. What was begun before and ends now (an answer of Claude, a finished mix) neither plays nor moves the song */
+  get engaged() { return this.recording || Boolean(document.querySelector('dialog[open], #singing')); }
   /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
   get spot() {
     const pos = this.player.position; if (this.elsewhere) return this.elsewhere(pos); if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null; if (this.index.tracks.get(q.track).kind === 'audio') return c.t + pos;
