@@ -12,7 +12,7 @@ export function offered(p, before) {
 let count = 0;
 /** offers sections, instruments and bars while "@..." is typed; what is chosen stands there as plain words, which Claude and the simple wishes both understand */
 export function mentions(field, project) {
-  const box = el('ul', 'mentions'); box.id = `mentions-${++count}`; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Sections and instruments'); box.hidden = true; let at = null, now = 0; field.setAttribute('aria-autocomplete', 'list'); field.setAttribute('aria-controls', box.id);
+  const box = el('ul', 'chat-mentions'); box.id = `mentions-${++count}`; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Sections and instruments'); box.hidden = true; let at = null, now = 0; field.setAttribute('aria-autocomplete', 'list'); field.setAttribute('aria-controls', box.id);
   const shut = () => { box.hidden = true; at = null; field.removeAttribute('aria-activedescendant'); }, mark = i => { now = i; [...box.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i))); const li = box.children[i]; if (li) { field.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } };
   const take = i => { const { from, list } = at, end = field.selectionStart, text = `${list[i].name} `; field.setRangeText(text, from, end, 'end'); shut(); field.dispatchEvent(new Event('input', { bubbles: true })); field.focus({ preventScroll: true }); };
   // The panel cuts off what reaches over its edge, and on a phone there is little room above the field.
