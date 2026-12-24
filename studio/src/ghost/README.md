@@ -102,6 +102,8 @@ How the set of five came about, always old against new for the same song, three 
 
 A tune by Claude got 7.1 and 7.3 where the tunes of the page got 5.8 and 5.6: worth asking for. Its button stands before "More like this".
 
+`five()` returns all at once; the screen uses `writeFive()`, the same as a generator: it yields the tunes there are so far, or nothing where the page can take a breath. Kinds that find nothing for a song are made up for by the older kinds.
+
 While the tunes are open the song can change by itself (an answer of Claude's, a loop that was fitted, another device). `renewed()` then puts the chosen tune over the song as it is now and gives it back to the player; where the chords under the hook are others, five new tunes are made for them; where the hook is gone, the page closes and says so.
 
 A sung or recorded voice is the tune of its section: with one in any hook, Next offers no five tunes (`hookOf().voice`).
