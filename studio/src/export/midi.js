@@ -4,6 +4,7 @@ import { compile, glides, isPitched } from '../compile.js';
 import * as B from '../bend.js';
 import { lengthOf, notesOnly, rowOf } from '../model.js';
 import { curve, lineAt } from '../mixer/lines.js';
+import { groupOf } from '../mixer/groups.js';
 import { isCompound, parseKey } from '../theory.js';
 
 const PPQ = 480, DRUM_CHANNEL = 9, CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];   // counted from 0: channel 10 is for drums only
@@ -156,7 +157,7 @@ function sides(t, tick, end) { const l = t.lines?.pan; if (!l?.length) return []
 
 /** The song as it sounds now: what is muted or at level 0 is left out, and all other tracks while one is on solo. Returns the file as a Uint8Array. */
 export function midiFile(project) {
-  project = notesOnly(project);
+  project = notesOnly(project); if (project.groups) project = { ...project, tracks: project.tracks.map(t => { const v = groupOf(project, t.group)?.vol ?? 1; return v === 1 ? t : { ...t, vol: (t.vol ?? 1) * v }; }) };
   const quarters = isCompound(project) ? 1.5 : 1, tick = beats => Math.round(beats * quarters * PPQ);   // compound metres count dotted quarters
   const parts = new Map(project.tracks.map(t => [t.id, { velocity: velocities(project, t), ...(t.kind === 'drums' ? { channel: DRUM_CHANNEL, kit: drumNotes(t) } : { program: programOf(t) }) }]));
   shareChannels([...parts.values()].filter(x => !x.kit));

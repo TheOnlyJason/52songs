@@ -37,6 +37,7 @@ export function tracksNamed(p, names, one = false) {
   for (const name of list) {
     if (name[0] === '#') { const t = p.tracks.find(k => k.id === name.slice(1)); if (t) { out.add(t); continue; } }
     const w = low(name).replace(/^the /, ''); if (/^(all|everything|all (tracks|instruments))$/.test(w)) { p.tracks.forEach(t => out.add(t)); continue; }
+    const lot = p.groups?.find(g => (low(g.name) === w && !p.tracks.some(t => low(t.name) === w)) || `group ${low(g.name)}` === w || `${low(g.name)} group` === w || `#${g.id}` === name); if (lot) { p.tracks.filter(t => t.group === lot.id).forEach(t => out.add(t)); continue; }
     const exact = p.tracks.find(t => t.id === name || low(t.name) === w || low(t.id) === w), part = p.tracks.filter(t => w && (` ${low(t.name)} `.includes(` ${w} `) || low(t.name).includes(w.replace(/s$/, ''))));
     const t = exact || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);
     out.add(t);
