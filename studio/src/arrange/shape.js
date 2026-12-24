@@ -3,7 +3,7 @@ import { facts } from '../brain/facts.js';
 // a roll at the end that leads into the next part is no beat
 const played = (F, ids, s) => { const [a, z] = s.bars; let n = 0; for (let b = a; b <= z; b++) if (F.tracks.some(t => ids.has(t.id) && !t.mute && t.plays.some(([x, y]) => b >= x && b <= y))) n++; return n / (z - a + 1); };
 /**
- * What somebody notices of the course of a song without counting bars, as one short line that can be kept: how it begins, after how many seconds the hook first comes, whether the beat ever falls silent in the middle, whether the last hook is longer than the first, how it ends, how often the hook comes, how many seconds it has.
+ * What somebody notices of the course of a song without counting bars, as one short line that can be kept: how it begins, after how many seconds the hook first comes, whether the beat ever falls silent in the middle, whether the last hook is longer than the first or small, how it ends, how often the hook comes, how many seconds it has.
  * 'intro 31 full long outro 3 165'. What readers do not notice is not in it: an intro of two or four bars, a build that is missing, what a part is called (drafts/whole/README.md, "Another course").
  */
 export function shapeOf(p) {
@@ -12,13 +12,13 @@ export function shapeOf(p) {
 /** the same for sections that are only planned: [{kind, bars, beat: do drums play}], and how many seconds a bar has */
 export function shapeIn(S, bar) {
   if (!S.length) return ''; const at = S.findIndex(s => s.kind === 'hook'), hooks = S.filter(s => s.kind === 'hook'), last = S.at(-1), long = l => Math.round(l.reduce((n, s) => n + s.bars, 0) * bar), start = S[0].kind === 'hook' || S[0].kind === 'intro' ? S[0].kind : 'verse', hush = S.some(s => s.beat) && S.slice(at + 1, -1).some(s => !s.beat && s.bars * bar > 5);
-  return [start, long(S.slice(0, Math.max(at, 0))), hush ? 'hush' : 'full', hooks.length > 1 && hooks.at(-1).bars > hooks[0].bars * 1.4 ? 'long' : 'even', last.kind === 'hook' ? 'stop' : 'outro', hooks.length, long(S)].join(' ');
+  return [start, long(S.slice(0, Math.max(at, 0))), hush ? 'hush' : 'full', S.some(s => s.beat) && hooks.length > 1 && !hooks.at(-1).beat ? 'small' : hooks.length > 1 && hooks.at(-1).bars > hooks[0].bars * 1.4 ? 'long' : 'even', last.kind === 'hook' ? 'stop' : 'outro', hooks.length, long(S)].join(' ');
 }
 const read = s => { const [start, first, hush, finale, end, hooks, long] = String(s).split(' '); return { start, first: +first, hush, finale, end, hooks: +hooks, long: +long }; };
 /** 0: nobody would tell the two courses apart, 1: nothing in common */
 export function unlike(a, b) {
   const x = read(a), y = read(b), far = (m, n, much) => Math.min(Math.abs(m - n) / much, 1);
-  return 0.22 * ((x.start === 'hook') !== (y.start === 'hook')) + 0.3 * far(x.first, y.first, 50) + 0.16 * (x.hush !== y.hush) + 0.16 * (x.finale !== y.finale) + 0.08 * (x.end !== y.end) + 0.05 * far(x.hooks, y.hooks, 2) + 0.03 * far(x.long, y.long, 90);
+  return 0.12 * ((x.start === 'hook') !== (y.start === 'hook')) + 0.25 * far(x.first, y.first, 50) + 0.1 * (x.hush !== y.hush) + (x.finale === y.finale ? 0 : [x.finale, y.finale].includes('small') ? 0.25 : 0.1) + 0.06 * (x.end !== y.end) + 0.14 * far(x.hooks, y.hooks, 2) + 0.08 * far(x.long, y.long, 60);
 }
 
 const MANY = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], word = s => /drop/i.test(s.name) ? 'drop' : /hook/i.test(s.name) ? 'hook' : 'chorus';
@@ -26,7 +26,7 @@ const MANY = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], word = s => /
 export function courseIn({ sections: S, form }, bar, isBeat) {
   const hooks = S.filter(s => s.kind === 'hook'), main = hooks[0] ? word(hooks[0]) : ''; if (form === 'clip' || !hooks.length) return form === 'clip' ? `only the ${main || 'hook'}` : `${S.length} parts`; const [, first, hush] = shapeIn(S.map(s => ({ ...s, beat: s.play.some(isBeat) })), bar).split(' '), n = S.filter(s => s.kind === 'hook' && s.bars * bar > 7).length || hooks.length, count = `${MANY[n] || n} ${n === 1 ? main : main === 'chorus' ? 'choruses' : `${main}s`}`;
   if (hooks.length === 1) return `${S.some(s => s.kind === 'verse') ? 'one verse, ' : ''}one ${main}`;
-  const opens = S[0].kind === 'hook' ? `${main} first` : +first <= 15 ? `early ${main}` : +first >= 60 ? `a long way to the ${main}` : count, then = hush === 'hush' ? 'a quiet middle' : S.some(s => s.kind === 'verse' && s.bars * bar >= 28) ? 'long verses' : form === 'ballad' ? 'grows slowly' : opens === count ? '' : count; return [opens, then].filter(Boolean).join(', ');
+  const opens = S[0].kind === 'hook' ? `${main} first` : +first <= 15 ? `early ${main}` : +first >= 60 ? `a long way to the ${main}` : count, then = S.some(s => s.beat ?? s.play.some(isBeat)) && !hooks.at(-1).play.some(isBeat) ? 'a small ending' : hush === 'hush' ? 'a quiet middle' : S.some(s => s.kind === 'verse' && s.bars * bar >= 28) ? 'long verses' : form === 'ballad' ? 'grows slowly' : opens === count ? '' : count; return [opens, then].filter(Boolean).join(', ');
 }
 const PLACE = '52songs-studio/courses'; let here = [];
 /** the courses of the songs somebody has built, the latest last. Without storage those of this visit */
