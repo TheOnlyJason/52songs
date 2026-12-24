@@ -272,6 +272,14 @@ Loading the engine and the sounds takes one to several seconds. Until then a rec
 - `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
 
+How long a first visitor waits for the engine depends on what else is on the line, so the order matters:
+
+- The start page brings the tools that a pressed style shows first (`FIRST` and the Channel Rack), the others after them.
+- A press sets `app.hurry` until the engine plays (8 seconds at most). The engine and the sounds of the pressed song load side by side meanwhile, and all tools but the Channel Rack wait.
+- The files that a written tune needs stand alone instead of in a pack (`tools/studio_used.mjs` tells the build which): one of them used to bring half a megabyte of others along.
+- A recorded instrument counts as ready with the notes the song plays (`needed` in `engine.js`). Its other notes follow while the song sounds already; an edit that needs one of them asks for it at once.
+- A change made in that time cannot be in the recording. One line says that it will be heard in a few seconds. Test: `first-edit`.
+
 ## Sound on a laptop
 
 Outputs come and go, the lid is closed, headphones have microphones. Tried with simulated sound cards (`test/tools/mac.cjs`, `test/desk.cjs`), not on a Mac.
