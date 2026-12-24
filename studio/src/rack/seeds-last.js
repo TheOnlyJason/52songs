@@ -34,7 +34,7 @@ export const LAST = {
   },
   synthwave: {
     pre: { bass: ['r!:2 r:2', 'r!:2 r:2', 'r!:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5', 'r!:3 -:1'], chords: ['c:4'], keys: ['-:4', '1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5', '1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5', '-:4'], pad: ['c\':4'] },
-    kit: { verse: { Kick: text(['X-------X-------']), 'Big snare': text([NONE], ['----X-------X---']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), 'Open hat': text([NONE]) }, build: { Kick: 'X-------X-------|X---------------', Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', 'Big snare': '----------------|------------X-X-', 'High tom': '----------------|--------x-x-----' } },
+    kit: { run: { Kick: 'X---X---X---X---', Hat: 'x-x-x-x-x-x-x-x-', 'Big snare': 'x---x---x-x-xxxx' }, verse: { Kick: text(['X-------X-------']), 'Big snare': text([NONE], ['----X-------X---']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), 'Open hat': text([NONE]) }, build: { Kick: 'X-------X-------|X---------------', Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', 'Big snare': '----------------|------------X-X-', 'High tom': '----------------|--------x-x-----' } },
     parts: [
       { name: 'Bass', voice: 'bassSaw', role: 'bass', hook: ['r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r!:.25 r\':.25 r:.25 r\':.25 8\':.25 r\':.25 r:.25 r\':.25', 'r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r!:.25 r\':.25 8\':.25 r\':.25 5:.25 5\':.25 n:.25 n\':.25'], verse: eight(['r:.5 r\':.5 r:.5 r\':.5 r:.5 r\':.5 r:.5 r\':.5'], ['r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r!:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25 r:.25 r\':.25']), low: 29, high: 41 },
       { name: 'Lead', voice: 'leadSaw', role: 'lead', tune: true },
@@ -96,7 +96,7 @@ export const LAST = {
   },
   disco: {
     pre: { bass: ['r!:1 -:1 r:1 -:1', 'r!:1 -:1 r:1 -:1', 'r!:.5 8\':.5 r:.5 8\':.5 r:.5 8\':.5 r:.5 8\':.5', 'r!:1 -:3'], chords: ['c!:.5 -:1.5 c:.5 -:1.5', 'c!:.5 -:1.5 c:.5 -:1.5', 'c:.5 c\':.5 c:.5 c\':.5 c:.5 c\':.5 c:.5 c\':.5', 'c!:1 -:3'], keys: ['-:4', '-:4', '1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5', '-:4'], pad: ['c\':4', 'c\':4', 'c:4', 'c:4'] },
-    kit: { verse: { Kick: text(['X---X---X---X---']), Snare: text([NONE], ['----x-------x---']), Clap: text([NONE]), Hat: text(['x---x---x---x---'], ['x--xx--xx--xx--x']), 'Open hat': text(['--x---x---x---x-']), Conga: text([NONE], ['---x--x-------xx', '---x--x---x-x---']) }, build: { Kick: 'X---X---X---X---|X---------------', Clap: '----------------|----x---x---x-x-', 'Open hat': '--x---x---x---x-|----------------', Conga: '---x--x-------xx|--x-x-x-x-xxxxxx' } },
+    kit: { run: { Kick: 'X---X---X---X---', Clap: '----x---x-x-xxxx', 'Open hat': '--x---x---x---x-', Conga: '--x-x-x-xxxxxxxx' }, verse: { Kick: text(['X---X---X---X---']), Snare: text([NONE], ['----x-------x---']), Clap: text([NONE]), Hat: text(['x---x---x---x---'], ['x--xx--xx--xx--x']), 'Open hat': text(['--x---x---x---x-']), Conga: text([NONE], ['---x--x-------xx', '---x--x---x-x---']) }, build: { Kick: 'X---X---X---X---|X---------------', Clap: '----------------|----x---x---x-x-', 'Open hat': '--x---x---x---x-|----------------', Conga: '---x--x-------xx|--x-x-x-x-xxxxxx' } },
     parts: [
       { name: 'Bass', voice: 'real-finger-bass', role: 'bass', hook: ['r!:.5 8\':.5 r:.5 8\':.25 r:.25 r:.5 8\':.5 5:.5 n:.5'], verse: eight(['r!:1.5 8\':.5 -:.5 5:.5 r:1'], ['r!:1 -:.5 8\':.25 r:.25 r:.5 8\':.5 5:.5 n:.5']), low: 28, high: 40 },
       { name: 'Melody', voice: 'real-strings-fast', role: 'lead', tune: true },
@@ -132,7 +132,7 @@ export const LAST = {
       { name: '808', voice: 'sub808', role: 'bass', hook: ['r!:1.5 r^:2 -:.5', '-:.5 r:2 r_:1 n:.5'], verse: eight(['r:3 -:1'], ['r!:1.5 r:2 -:.5', '-:.5 r:2.5 n:1']), low: 28, high: 39 },
       { name: 'Melody', voice: 'real-grand-dark', role: 'lead', tune: true },
       { name: 'Short strings', voice: 'real-strings-fast', role: 'chords', hook: ['c:.5 -:1 c\':.5 -:1 c\':.5 -:.5', '-:1.5 c:.5 -:1 c\':.5 -:.5'], verse: eight(REST, ['c\':.5 -:3.5', '-:1.5 c\':.5 -:2']), low: 53, high: 70, voices: 3 },
-      { name: 'Bells', voice: 'real-celesta', role: 'keys', hook: ['-:3 3\':.5 2\':.5', '-:4'], verse: ['1\':.75 3\':.75 2\':.5 -:2', '-:4'], low: 69, high: 86, voices: 3 },
+      { name: 'Bells', voice: 'real-celesta', role: 'keys', hook: ['-:3.5 2\':.5', '-:4'], verse: ['1\':.75 3\':.75 2\':.5 -:2', '-:4'], low: 69, high: 86, voices: 3 },
       { name: 'Choir', voice: 'real-choir', role: 'pad', hook: ['c\':4'], verse: eight(REST, ['c\':4']), low: 53, high: 70, voices: 2 },
       { name: 'Answer', voice: 'real-oohs', role: 'backing', answer: true },
       { name: 'Glockenspiel', voice: 'real-glockenspiel', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:2.5 3\':.75 2\':.75', '-:4', '-:4', '-:4', '-:1.75 1\':.75 2\':.75 3\':.75'], low: 82, high: 98, voices: 3 }],
@@ -158,7 +158,7 @@ export const LAST = {
   },
   dnb: {
     pre: { bass: ['-:4', '-:4', 'r!:4', 'r!:2 -:2'], chords: ['c\':1.5 c\':2.5', 'c\':1.5 c\':2.5', 'c:1.5 c\':1.5 c\':1', 'c:4'], keys: ['1\':.75 2\':.75 3\':.5 2\':.75 3\':.75 4\':.5'], pad: ['c\':4'] },
-    kit: { verse: { Kick: text([NONE], ['X---------x-----']), Snare: text([NONE], ['----X-------X---']), 'Ghost snare': text([NONE], ['-------o-o------', '-------o-o-----o']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), Ride: text([NONE]) }, build: { Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', Snare: '----x-------x---|x-x-x-x-xxxx----' } },
+    kit: { run: { Kick: 'X---------x-----', Snare: 'x-x-x-x-xxxxXXXX', Hat: 'x-x-x-x-x-x-x-x-' }, verse: { Kick: text([NONE], ['X---------x-----']), Snare: text([NONE], ['----X-------X---']), 'Ghost snare': text([NONE], ['-------o-o------', '-------o-o-----o']), Hat: text(['x---x---x---x---'], ['x-x-x-x-x-x-x-x-']), Ride: text([NONE]) }, build: { Hat: 'x-x-x-x-x-x-x-x-|x-x-x-x---------', Snare: '----x-------x---|x-x-x-x-xxxx----' } },
     parts: [
       { name: 'Growl bass', voice: 'bassReese', role: 'bass', hook: ['r!:1.5 r:1 5:1.5', 'r!:1 r:.5 5:1 n:1.5'], verse: eight(['r:4'], ['r:3 r:1', 'r:2.5 n:1.5']), low: 29, high: 41 },
       { name: 'Melody', voice: 'leadVoice', role: 'lead', tune: true },
@@ -189,7 +189,7 @@ export const LAST = {
   },
   amapiano: {
     pre: { bass: ['-:4', '-:4', '-:4', 'r!:.5 -:3.5'], chords: ['c:1.5 c\':2.5', 'c:1.5 c\':2.5', 'c:.75 c\':.75 c:1 c\':.75 c\':.75', 'c:4'], keys: ['-:4', '-:2 1\':.5 2\':.5 3\':1', '-:2 1\':.5 2\':.5 3\':1', '-:4'], pad: ['c\':4'] },
-    kit: { verse: { Kick: text(['x---x---x---x---']), Shaker: text([NONE], ['x-xxx-xxx-xxx-xx']), Rim: text(['---x------x-----'], ['---x--x---x--x--', '---x--x---x---x-']), Snare: text([NONE]), Conga: text(['--x-------x-----'], ['------x-------x-', '--x-------x-----']) }, build: { Shaker: 'x-xxx-xxx-xxx-xx|x-xxx-xx--------', Rim: '---x--x---x--x--|---x--x---x-xxxx', Snare: '----------------|------------x-xx' } },
+    kit: { run: { Kick: 'x---x---x---x---', Shaker: 'x-xxx-xxx-xxx-xx', Rim: '---x--x---x--x--', Snare: 'x--x--x-x-x-xxxx' }, verse: { Kick: text(['x---x---x---x---']), Shaker: text([NONE], ['x-xxx-xxx-xxx-xx']), Rim: text(['---x------x-----'], ['---x--x---x--x--', '---x--x---x---x-']), Snare: text([NONE]), Conga: text(['--x-------x-----'], ['------x-------x-', '--x-------x-----']) }, build: { Shaker: 'x-xxx-xxx-xxx-xx|x-xxx-xx--------', Rim: '---x--x---x--x--|---x--x---x-xxxx', Snare: '----------------|------------x-xx' } },
     parts: [
       { name: 'Log drum', voice: 'bassLog', role: 'bass', hook: ['-:.75 r!:.5 r:.25 -:.5 5:.5 -:.25 r:.75 n:.5', 'r!:.75 -:.5 r:.25 5:.5 -:.75 r:.75 n:.5'], verse: eight(['r:1.5 -:2.5'], ['-:.75 r:.5 r:.25 -:1.25 r:.75 -:.5', 'r:.75 -:.5 r:.25 5:.5 -:2']), low: 29, high: 41 },
       { name: 'Melody', voice: 'real-flute', role: 'lead', tune: true },

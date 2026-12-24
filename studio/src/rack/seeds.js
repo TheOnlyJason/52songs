@@ -6,7 +6,7 @@ import { bars, below, comp, eight, text, walk, NONE, REST } from './voicing.js';
 export const SEEDS = {
   trap: {
     pre: { bass: ['-:4', '-:4', 'r!:1.5 r:1.5 r:1', 'r!:1 -:3'], keys: ['c\':4', 'c\':4', '1\':.5 2\':.5 3:.5 2\':.5 1\':.5 2\':.5 3:.5 2\':.5', 'c:1 -:3'], pad: ['c\':4', 'c\':4', 'c:4', 'c:1 -:3'] },
-    kit: { verse: { Kick: text(['X---------------', 'X---------x-----'], ['X---------x-----', 'X--x------x-----']), Hat: text(['x---x---x---x---', 'x---x---x---x-x-'], ['x-x-x-x-x-x-x-x-', 'x-x-x-x-x-xoxox-']), 'Open hat': NONE, Rim: text([NONE], ['-----------x----', NONE]) }, fill: { Hat: 'x-x-t-x-r-r-rrrr', Clap: '--------X--x-xXX', Kick: 'X-----x---------' }, build: { Clap: '--------x-------|--------x-----xX', Hat: 'x-x-x-x-r-r-t-t-|x-x-t-t---------', Rim: '---x--x---x-----|----------------' } },
+    kit: { run: { Clap: 'x---x---x-x-xxXX', Hat: 'x-x-r-r-t-t-rrrr' }, verse: { Kick: text(['X---------------', 'X---------x-----'], ['X---------x-----', 'X--x------x-----']), Hat: text(['x---x---x---x---', 'x---x---x---x-x-'], ['x-x-x-x-x-x-x-x-', 'x-x-x-x-x-xoxox-']), 'Open hat': NONE, Rim: text([NONE], ['-----------x----', NONE]) }, fill: { Hat: 'x-x-t-x-r-r-rrrr', Clap: '--------X--x-xXX', Kick: 'X-----x---------' }, build: { Clap: '--------x-------|--------x-----xX', Hat: 'x-x-x-x-r-r-t-t-|x-x-t-t---------', Rim: '---x--x---x-----|----------------' } },
     parts: [
       { name: '808', voice: 'sub808', role: 'bass', hook: ['r!:1.5 r:1 r^:1 n:.5', 'r!:.75 r:1.75 5:1 n:.5', 'r!:1.5 r:1 8:1 5:.5', 'r!:.75 r:1.25 r^:1 5:.5 n:.5'], verse: eight(['r!:3.5 -:.5'], ['r!:3 -:1', 'r:1.5 r:1.5 n:1']), low: 28, high: 40 },
       { name: 'Melody', voice: 'bell', role: 'lead', tune: true },
@@ -35,7 +35,7 @@ export const SEEDS = {
         tune: bars('Bb4:.5 Ab4\':.5 F4:1 -:.5 F4:.5 Bb4:1', 'F4:1.5 Db4:1.5 -:1', 'Ab4:.5 G4\':.5 F4:1 -:.5 C4:.5 F4:1', 'G4:.5 F4:2.5 -:1', '-:.5 Ab4:.5 Ab4:1 Bb4\':.5 Ab4:.5 F4:1', 'F4:.5 Ab4:.5 Bb4:1 Ab4:2', '-:.5 G4:.5 Bb4:1 Bb4\':.5 G4:.5 E4:1', 'E4:.5 G4:.5 Bb4:2 -:1'), last: { 4: 'G5:3 -:1', 7: 'F5:1 Ab5!:1 Bb5!:1 G5:1', 8: 'F5:3 -:1' }, end: 'Db C7 | Fm', again: { 2: '-:1.5 Db4:.5 F4:.5 Ab4\':.5 Bb4:1', 5: 'Db5:1 C5:1 Ab4:2', 6: '-:1 F4:1 Ab4:1 Db5:1', 7: 'E5:3 C5:1', 8: 'Bb4:1 C5:2 -:1' } }],
   },
   pop: {
-    kit: { verse: { Kick: text(['X---------------', 'X-------X-------'], ['X-------X-------', 'X-------X-x-----']), Snare: '-'.repeat(16), Clap: '-'.repeat(16), Rim: '----x-------x---', Hat: text([NONE], ['x-o-x-o-x-o-x-o-']), 'Open hat': '-'.repeat(16), Tambourine: '-'.repeat(16) }, build: { Kick: 'X---X---X---X---|X-X-X-X-X-X-----', Snare: 'x---x---x---x---|x-x-x-x-xxxxXXXX', Hat: 'x-x-x-x-x-x-x-x-' } },
+    kit: { run: { Kick: 'X-X-X-X-X-X-X-X-', Snare: 'x-x-x-x-xxxxXXXX', Hat: 'x-x-x-x-x-x-x-x-' }, verse: { Kick: text(['X---------------', 'X-------X-------'], ['X-------X-------', 'X-------X-x-----']), Snare: '-'.repeat(16), Clap: '-'.repeat(16), Rim: '----x-------x---', Hat: text([NONE], ['x-o-x-o-x-o-x-o-']), 'Open hat': '-'.repeat(16), Tambourine: '-'.repeat(16) }, build: { Kick: 'X---X---X---X---|X-X-X-X-X-X-----', Snare: 'x---x---x---x---|x-x-x-x-xxxxXXXX', Hat: 'x-x-x-x-x-x-x-x-' } },
     parts: [
       { name: 'Bass', voice: 'real-finger-bass', role: 'bass', hook: ['r!:1.5 r:.5 r:1 5:.5 r:.5', 'r!:1.5 r:.5 8:.5 r:.5 5:.5 n:.5'], verse: eight(['r!:4'], ['r!:3 r:1', 'r:2.5 r:.5 n:1']), low: 29, high: 41 },
       { name: 'Melody', voice: 'leadVoice', role: 'lead', tune: true },
@@ -75,7 +75,7 @@ export const SEEDS = {
       { name: 'Answer', voice: 'real-clarinet', role: 'backing', answer: true },
       { name: 'Kalimba', voice: 'real-kalimba', role: 'keys', ornament: ['-:4', '-:4', '-:4', '-:3 4\':.5 3\':.5', '-:4', '-:4', '-:4', '-:2 1\':.5 2\':.5 3:.5 4\':.5'], low: 70, high: 86, voices: 3 }],
     turns: [
-      { chords: 'Fm9 | Bb13 | Ebmaj7 | Cm7 | Fm9 | Bb7 | Ebmaj9 | Ebmaj9', verse: 'Abmaj7 | Abmaj7 | Gm7 | Cm7 | Abmaj7 | Abmaj7 | Bb7sus4 | Bb7',
+      { chords: 'Fm9 | Bb13 | Ebmaj7 | Cm7 | Fm9 | Bb7 | Ebmaj7 | Eb6', verse: 'Abmaj7 | Abmaj7 | Gm7 | Cm7 | Abmaj7 | Abmaj7 | Bb7sus4 | Bb7',
         pre: { chords: 'Abmaj7 | Gm7 | Cm7 | C7', tune: bars('Eb4:.5 G4:.5 C5:1 -:2', 'D4:.5 F4:.5 Bb4:1 -:2', 'Eb4:.5 G4:.5 C5:1 Eb5:1 -:1', 'E5:1.5 C5:1 -:1.5'), again: { 2: '-:.5 G4:.5 Bb4:.5 D5:1.5 -:1', 4: 'E5:1 C5:.5 Bb4:.5 C5:2' } },
         bridge: { chords: 'Cm9 | Cm9 | Abmaj7 | Abmaj7 | Fm9 | Gm7 | Bb7sus4 | Bb7', tune: bars('Eb5:1.5 D5:.5 C5:1 G4:1', '-:4', 'C5:1.5 Bb4:.5 Ab4:1 Eb4:1', '-:4', 'Ab4:1 C5:1 Eb5:1 -:1', 'Bb4:1 D5:1 F5:1 -:1', 'Eb5:1 Ab5:1 F5:1 Eb5:1', 'D5:2.5 -:1.5') },
         hook: bars('-:.5 C5:.5 Eb5:.5 G5!:1 F5:.5 Eb5:1', 'D5:1.5 C5\':.5 Bb4:1 -:1', '-:.5 Bb4:.5 D5:.5 F5!:1 Eb5:.5 D5:1', 'C5:1.5 Bb4\':.5 G4:1 -:1', '-:.5 Eb5:.5 G5:.5 Ab5!:1.5 G5:1', 'F5:1.5 D5:.5 Bb4:1 -:1', '-:.5 G5:.5 F5:.5 Eb5:1 D5\':.5 G5:1', 'Eb5:3 -:1'),
@@ -127,7 +127,7 @@ export const SEEDS = {
   },
   house: {
     pre: { bass: ['-:4', '-:4', '-:4', '-:4'], chords: ['c\':.5 -:1 c\':.5 -:1 c\':.5 -:.5', 'c\':.5 -:1 c\':.5 -:1 c\':.5 -:.5', 'c:.5 -:.5 c:.5 -:.5 c:.5 -:.5 c:.5 -:.5', 'c!:2.5 -:1.5'], keys: ['-:4', '-:4', 'c\':.5 -:.5 c\':.5 -:.5 c:.5 -:.5 c:.5 -:.5', '-:4'] },
-    kit: { verse: { Kick: 'X---x---X---x---', Clap: NONE, 'Open hat': NONE, Shaker: text([NONE], ['xoxoxoxoxoxoxoxo']), Rim: '---x--x----x----|---x--x--x----x-' }, build: { Kick: 'X---X---X---X---|X-X-X-X-XXXX----', Clap: '----x-------x---|x-x-x-x-xxxxXXXX', Shaker: 'xoxoxoxoxoxoxoxo' } },
+    kit: { run: { Kick: 'X---X---X---X---', Clap: 'x-x-x-x-xxxxXXXX', Shaker: 'xoxoxoxoxoxoxoxo' }, verse: { Kick: 'X---x---X---x---', Clap: NONE, 'Open hat': NONE, Shaker: text([NONE], ['xoxoxoxoxoxoxoxo']), Rim: '---x--x----x----|---x--x--x----x-' }, build: { Kick: 'X---X---X---X---|X-X-X-X-XXXX----', Clap: '----x-------x---|x-x-x-x-xxxxXXXX', Shaker: 'xoxoxoxoxoxoxoxo' } },
     parts: [
       { name: 'Bass', voice: 'bassPluck', role: 'bass', hook: ['-:.5 r:.5 -:.5 r:.25 r:.25 -:.5 r:.5 -:.25 8\':.25 5:.5', '-:.5 r:.5 -:.5 r:.25 r:.25 -:.5 5:.5 -:.25 r:.25 n:.5'], verse: eight(['r!:1 -:3'], ['-:.5 r:.5 -:.5 r:.5 -:.5 r:.5 -:.5 r:.5']), low: 29, high: 42 },
       { name: 'Melody', voice: 'synthPluck', role: 'lead', tune: true },
@@ -166,19 +166,21 @@ const TOP = l => Math.max(...[...l.matchAll(/([A-G][#b]?)(\d)/g)].map(m => PITCH
 const beneath = (answer, tune) => TOP(answer) > TOP(tune) - 4 ? answer.replace(/([A-G][#b]?)(\d)/g, (_, n, o) => `${n}${o - 1}`) : answer;
 // Four bars that climb and stop short, so that the hook comes into a silence.
 const PRE = { bass: ['r!:1 r:1 r:1 r:1', 'r!:1 r:1 r:1 r:1', 'r!:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5', 'r!:2.5 -:1.5'], chords: ['c\':2 c\':2', 'c\':2 c\':2', 'c:1 c:1 c:1 c:1', 'c!:2.5 -:1.5'], keys: ['1\':1 2\':1 3\':1 2\':1', '1\':1 2\':1 3\':1 2\':1', '1\':.5 2\':.5 3:.5 2\':.5 1\':.5 2\':.5 3:.5 2:.5', 'c:2.5 -:1.5'], pad: ['c\':4', 'c\':4', 'c:4', 'c:2.5 -:1.5'] };
+// One silence before a hook is an effect, the same one before every hook a habit: where a style drives (`run` in its kit), the second build goes right through to the downbeat.
+const RUN = { bass: 'r:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5 r:.5', chords: 'c\':1 c\':1 c:.5 c:.5 c:.5 c:.5', keys: '1\':.5 2\':.5 3\':.5 4\':.5 3:.5 4:.5 3:.5 4:.5', pad: 'c:4' };
 // A bridge stands still where the hook moves: long chords, a figure that only answers, a stop before the hook.
 const BRIDGE = { bass: ['r:4', 'r:4', 'r:4', 'r:3 n:1', 'r:4', 'r:4', 'r:2 r:2', 'r:2.5 -:1.5'], chords: [...Array(7).fill('c\':4'), 'c:2.5 -:1.5'], keys: ['-:4', '-:2 1\':.5 2\':.5 3\':1', '-:4', '-:2 3\':.5 2\':.5 1\':1', '-:4', '-:2 1\':.5 2\':.5 3\':1', '1\':1 2\':1 3\':1 2\':1', '-:4'], pad: [...Array(7).fill('c\':4'), 'c:2.5 -:1.5'] };
 const END = { bass: ['r!:2 r:2', 'r!:3 -:1'], chords: ['c:2 c:1.5 -:.5', 'c!:3 -:1'], keys: ['-:4', '-:4'], pad: ['c\':2 c\':2', 'c\':4'] };
 // The last hook ends on the home chord (`end`: its last two bars); the others stay open so that the song goes on.
 const changed = (tune, again = {}) => tune.split(' | ').map((b, i) => again[i + 1] || b).join(' | ');
 // The second verse goes on where the first one ended up: everybody from its first bar on; its tune goes somewhere else in its second half, up to a note the first verse has not had. The second build starts almost without drums.
-export const kitOf = seed => ({ ...seed.kit, build2: Object.fromEntries(Object.entries(seed.kit.build).map(([row, t], i) => { const l = t.split('|'); return [row, [i ? NONE : l[0], i ? NONE : l[0], l[0], l.at(-1)].join('|')]; })), verse2: Object.fromEntries(Object.entries(seed.kit.verse).map(([row, t]) => [row, later(t.split('|')).join('|')])), build: Object.fromEntries(Object.entries(seed.kit.build).map(([row, t]) => { const l = t.split('|'); return [row, [l[0], l[0], l[0], l.at(-1)].join('|')]; })) });
+export const kitOf = seed => ({ ...seed.kit, build2: Object.fromEntries([...new Set([...Object.keys(seed.kit.build), ...Object.keys(seed.kit.run || {})])].map((row, i) => { const l = (seed.kit.build[row] || NONE).split('|'); return [row, [i ? NONE : l[0], i ? NONE : l[0], l[0], seed.kit.run ? seed.kit.run[row] || NONE : l.at(-1)].join('|')]; })), verse2: Object.fromEntries(Object.entries(seed.kit.verse).map(([row, t]) => [row, later(t.split('|')).join('|')])), build: Object.fromEntries(Object.entries(seed.kit.build).map(([row, t]) => { const l = t.split('|'); return [row, [l[0], l[0], l[0], l.at(-1)].join('|')]; })) });
 /** one of the turns of a seed as the parts of a style: what the loop plays (`line`), and what lies ready beside it */
 export function partsOf(seed, turn, key) {
-  const t = seed.turns[turn % seed.turns.length], scale = new Set(parseKey(key).pcs), home = t.end ? [...t.chords.split('|').slice(0, 6), t.end].join('|') : t.chords;
+  const t = seed.turns[turn % seed.turns.length], scale = new Set(parseKey(key).pcs), before = role => (seed.pre || {})[role] || PRE[role], home = t.end ? [...t.chords.split('|').slice(0, 6), t.end].join('|') : t.chords;
   return seed.parts.flatMap(({ hook, verse, ornament, tune, answer, low, high, voices, ...p }) => {
     const range = { low, high, voices, scale, calm: p.role === 'pad' }, by = p.role === 'bass' ? walk : comp;
     if (tune) return [{ ...p, voice: t.lead || p.voice, line: t.hook, verse: t.tune, verse2: changed(t.tune, t.again), pre: t.pre.tune, pre2: changed(t.pre.tune, t.pre.again), last: changed(t.hook, t.last), bridge: t.bridge.tune }]; if (answer) { const line = beneath(t.answer, t.hook); return [{ ...p, voice: t.echo || p.voice, line, harmony: below(t.hook, t.chords, line), last: `${line.split(' | ').slice(0, 6).join(' | ')} | -:4 | -:4`, under: below(changed(t.hook, t.last), home, `${line.split(' | ').slice(0, 6).join(' | ')} | -:4 | -:4`) }]; } if (ornament) return [{ ...p, ornament: by(ornament, t.chords, range) }];
-    return [{ ...p, voice: (p.role === 'keys' && t.keys) || p.voice, line: by(hook, t.chords, range), ...(t.end ? { last: by([...Array.from({ length: 6 }, (_, i) => hook[i % hook.length]), ...END[p.role]], home, range) } : {}), ...(verse ? { verse: by(verse, t.verse, range), verse2: by(later(verse), t.verse, range), pre: by((seed.pre || {})[p.role] || PRE[p.role], t.pre.chords, range), bridge: by(BRIDGE[p.role], t.bridge.chords, range) } : {}) }];
+    return [{ ...p, voice: (p.role === 'keys' && t.keys) || p.voice, line: by(hook, t.chords, range), ...(t.end ? { last: by([...Array.from({ length: 6 }, (_, i) => hook[i % hook.length]), ...END[p.role]], home, range) } : {}), ...(verse ? { verse: by(verse, t.verse, range), verse2: by(later(verse), t.verse, range), pre: by(before(p.role), t.pre.chords, range), ...(seed.kit.run ? { pre2: by([0, 1, 2].map(i => before(p.role)[i % before(p.role).length]).concat(RUN[p.role]), t.pre.chords, range) } : {}), bridge: by(BRIDGE[p.role], t.bridge.chords, range) } : {}) }];
   });
 }
