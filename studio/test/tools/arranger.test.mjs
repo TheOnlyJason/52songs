@@ -269,3 +269,12 @@ test('the notes beneath a flipped recording sleep under every place it plays in,
   }
   const whole = M.prepare(flipped(one, { clips: [one.clips.find(c => M.trackOf(one, c.id).kind === 'notes').id], from: 0, to: 0, name: 'Flipped', role: 'fx' }, sound)[0]); for (const shape of ['long', 'first']) M.checked(M.prepare(build(whole, reshape(whole, shape))));
 });
+test('a riser written into a built song is a riser; a row without a sound is never played with another one', async () => {
+  const { build: begin } = await import('../../src/rack/styles.js'), { suits } = await import('../../src/arrange/forms.js');
+  for (const style of ['trap', 'pop', 'folk']) {
+    const p0 = begin({ style, week: 'olab00001' }), b = best(p0), take = [b.from, b.to], form = suits(p0, read(p0, take)), p = M.checked(M.prepare(build(p0, plan(p0, { take, form: form.id || form })))), t = p.tracks.find(t => t.name === 'Transitions'); assert.ok(t.rows.every((_, k) => t.voices.some(v => (v.row ?? 0) === k)), style);
+    const write = q => apply(q, [{ op: 'write', track: 'Transitions', notes: '7: Riser at 1' }]), { project: q } = write(p), x = M.index(q), c = x.lanes.get(t.id).find(c => Math.abs(c.t - 6 * q.bar) < 0.01), n = x.pats.get(c.p).notes[0]; assert.equal(x.tracks.get(t.id).voices[n.x || 0].row, t.rows.indexOf('Riser'));
+    const old = M.checked(M.prepare(build(p0, plan(p0, { take, form: form.id || form })))), used = new Set(old.patterns.filter(q => q.track === t.id).flatMap(q => q.notes.map(n => n.x || 0))), row = t.rows.findIndex((_, k) => ![...used].some(i => (t.voices[i].row ?? 0) === k)); if (row < 0) continue;
+    const less = { ...old, tracks: old.tracks.map(k => k.id === t.id ? { ...k, voices: k.voices.filter((v, i) => used.has(i) || (v.row ?? 0) !== row) } : k) }, r = apply(less, [{ op: 'write', track: 'Transitions', notes: `7: ${t.rows[row]} at 1` }]); assert.match(JSON.stringify(r), /has no sound yet/); assert.equal(r.project, less);
+  }
+});

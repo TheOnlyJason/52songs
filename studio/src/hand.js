@@ -1,5 +1,6 @@
 import { index } from './model.js';
 import { $, icon, restand, say } from './ui.js';
+import { bring } from './arrive.js';
 
 /** an upright phone: held in one hand, used with one thumb. The same words stand in style.css */
 export const HAND = '(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)';
@@ -40,7 +41,7 @@ class Ear {
   end() { Promise.resolve(this.d.stop()).catch(() => {}); }
   quiet(on) { const { player } = this.app; if (on === Boolean(this.on)) return; this.on = this.app.wishing = on; if (on) { this.loud = player.volume; player.setVolume(this.loud * SOFT); } else player.setVolume(this.loud); this.button.setAttribute('aria-pressed', String(on)); }
   async done(words) {
-    this.quiet(false); this.end(); words = String(words || '').trim(); if (!words) return say('I did not hear anything'); const { app } = this, [{ atOnce, meantBy }] = await Promise.all([import('./chat/atonce.js')]), meant = meantBy(app, null), r = atOnce(app, words, meant), chat = app.chat;
+    this.quiet(false); this.end(); words = String(words || '').trim(); if (!words) return say('I did not hear anything'); const { app } = this, [{ atOnce, meantBy }] = await Promise.all([bring('chat/atonce.js')]), meant = meantBy(app, null), r = atOnce(app, words, meant), chat = app.chat;
     if (r) { chat?.record?.(words, r); const { changed } = r, undo = changed && { label: 'Undo', now: true, run: () => app.undo() }; say(r.said, undo || null, 6000); r.later?.then(text => { if (text) say(text, undo || null, 6000); }); return; }
     if (!chat || chat.dead) return say(`"${words}" is not one of the simple wishes, and Claude cannot be asked here`, null, 6000); app.shell.show('chat'); chat.point(null); chat.send(words, false, true);
   }

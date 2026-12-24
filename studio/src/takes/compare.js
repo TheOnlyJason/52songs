@@ -2,6 +2,7 @@ import { STOPS } from '../engine.js';
 import { db, power, spectrum } from '../dsp.js';
 import * as M from '../model.js';
 import { heard, spotFor } from './diff.js';
+import { bring } from '../arrive.js';
 
 const LONGEST = 8, SHORTEST = 2;
 export function stretch(before, after, near = -1) {
@@ -38,7 +39,7 @@ export class Compare {
   async level(on) {
     if (!STOPS || on.t.songs || !this.takes.pieces(on.t, on.k).every(h => /^(vol|mix|master|comp|drive|tone)$/.test(h.kind) || /louder|quieter|softer/.test(h.text))) return;
     try {
-      const { renderParts } = await import('../render.js'), x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = onlyLouder(...x); if (!d) return;
+      const { renderParts } = await bring('render.js', { quiet: true }), x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = onlyLouder(...x); if (!d) return;
       on.louder = d; on.gain = d > 0 ? [1, 10 ** (-d / 20)] : [10 ** (d / 20), 1]; this.app.player.setEvened(on.gain[on.side]); this.takes.tell(); this.app.announce(this.words);
     } catch { /* without a measurement both play as they are */ }
   }

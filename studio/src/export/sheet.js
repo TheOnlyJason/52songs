@@ -3,6 +3,7 @@ import { dialog, say } from '../ui.js';
 import { coarse } from '../view.js';
 import { banded, groupsOf } from '../mixer/groups.js';
 import { fit, measure } from './loudness.js';
+import { bring } from '../arrive.js';
 
 const db = x => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}`, mb = n => `${(n / 1e6).toFixed(n < 2e7 ? 1 : 0)} MB`, para = (...l) => { const box = document.createElement('div'); box.append(...l.map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); return box; };
 export const loudness = ({ lufs, peak }) => Number.isFinite(lufs) ? `Loudness ${db(lufs)} LUFS, highest peak ${db(peak)} dB. Streaming services play songs at about −14 LUFS: ${lufs > -13 ? 'they turn this one down' : lufs < -16 ? 'this one is quieter' : 'this one is right there'}.` : '';
@@ -20,10 +21,10 @@ async function make(kind, p, { title, base, give, louder, link, bits, was }) {
   try {
     let why = ''; if (was) { now.textContent = 'Making the song louder.'; try { p = await louder(p, { signal: stop.signal, on: part(1) }); } catch (e) { if (e.name === 'AbortError') throw e; console.warn(e); why = e.message; } if (stop.signal.aborted) return; now.textContent = 'Playing the song through once more.'; }
     let name, data, about, over = 0; if (kind === 'mp3') {
-      const { renderSong, encodeMp3 } = await import('../render.js'), audio = await renderSong(p, { ...how, onProgress: part(0.6) }); fit([audio.left, audio.right]); about = measure([audio.left, audio.right], audio.rate); now.textContent = 'Writing the MP3 file.';
+      const { renderSong, encodeMp3 } = await bring('render.js', { signal: stop.signal }), audio = await renderSong(p, { ...how, onProgress: part(0.6) }); fit([audio.left, audio.right]); about = measure([audio.left, audio.right], audio.rate); now.textContent = 'Writing the MP3 file.';
       name = `${base}.mp3`; data = await encodeMp3(audio, { title: p.title, signal: stop.signal, onProgress: x => { bar.value = 0.6 + x * 0.4; } });
     } else {
-      const [{ songWav, stems }, { stored, zipBlob }] = await Promise.all([import('./audio.js'), import('./zip.js')]), more = { ...how, bits, onProgress: part(0.98) }, r = kind === 'wav' ? await songWav(p, more) : await stems(p, { ...more, keep: stored, together: coarse() || (navigator.deviceMemory || 8) < 8 ? 2 : 4 });
+      const [{ songWav, stems }, { stored, zipBlob }] = await Promise.all([bring('export/audio.js', { signal: stop.signal }), bring('export/zip.js', { signal: stop.signal })]), more = { ...how, bits, onProgress: part(0.98) }, r = kind === 'wav' ? await songWav(p, more) : await stems(p, { ...more, keep: stored, together: coarse() || (navigator.deviceMemory || 8) < 8 ? 2 : 4 });
       ({ about, over = 0 } = r); name = kind === 'wav' ? `${base} (WAV).zip` : `${base} (instruments).zip`; data = zipBlob(r.files.map(f => kind === 'wav' ? { ...f, name: `${base}.wav` } : f));
     }
     if (!d.open || stop.signal.aborted) return; const size = data.size ?? data.length;

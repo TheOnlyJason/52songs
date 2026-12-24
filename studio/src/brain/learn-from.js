@@ -1,10 +1,11 @@
 import { LONGEST } from './guide.js';
+import { bring } from '../arrive.js';
 
 const SHORT = 15, stopped = () => new DOMException('stopped', 'AbortError');
 
 /** A file -> its guide. Fails with an error whose message is 'unread', 'silent', 'short' or, stopped by the signal, an AbortError. */
 export async function measureFile(file, { like = 0, on = () => {}, signal } = {}) {
-  const bytes = await file.arrayBuffer().catch(() => { throw new Error('unread'); }), { decode } = await import('../split/run.js'), sound = await decode(bytes).catch(() => { throw new Error('unread'); }); if (signal?.aborted) throw stopped(); if (sound.seconds < SHORT) throw new Error('short');
+  const bytes = await file.arrayBuffer().catch(() => { throw new Error('unread'); }), { decode } = await bring('split/run.js'), sound = await decode(bytes).catch(() => { throw new Error('unread'); }); if (signal?.aborted) throw stopped(); if (sound.seconds < SHORT) throw new Error('short');
   const most = LONGEST * 44100, left = sound.left.slice(0, most), right = sound.right.slice(0, most), worker = new Worker(new URL('./guide-worker.js', import.meta.url), { type: 'module' });
   try {
     return await new Promise((ok, no) => {
