@@ -54,6 +54,9 @@ twentieth question of a day says so under its answer; the page cannot see what i
 Words about an earlier or another version (`need().earlier`) bring the list VERSIONS along (`app.takes.reach()`); `look` reads one, and the operation `take_over` puts instruments from it into the draft (`app.takes.blend`),
 so that no notes are written again. What Take Diff puts right after a change was proposed (`take.ears`) belongs to the change: `righted` in `index.js` follows it, and the card says it.
 
+While a recording runs, or a screen plays a song of its own (`held` in `index.js`: five tunes, 16 styles), nothing that Claude made or pressed reaches the song: the card says that it waits. "Undo" becomes a button when the person has
+done something since the question. A loop or a voice that the page works out anew after a change of tempo gives another song object without a step; `onlySounds` in `atonce.js` tells that from a change by somebody.
+
 An operation refuses a field that its `help` line does not name (`fieldsFit` in `ops.js`), so `help` has to name every field in its first braces or as `field: ...`.
 
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.

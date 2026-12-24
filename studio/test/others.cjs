@@ -13,7 +13,7 @@ const ask = (method, place, body) => new Promise((ok, no) => {
     let s = ''; r.on('data', d => { s += d; }); r.on('end', () => { let v; try { v = JSON.parse(s).value; } catch { return no(new Error(s.slice(0, 300))); } if (v?.error) no(new Error(`${v.error}: ${String(v.message).slice(0, 500)}`)); else ok(v); }); });
   q.on('error', no); q.setTimeout(60000, () => q.destroy(new Error('no answer'))); q.end(text);
 });
-const KEYS = { Enter: '\uE007', Escape: '\uE00C', Delete: '\uE017', ArrowUp: '\uE013', ArrowRight: '\uE014', Control: '\uE009', Tab: '\uE004' };
+const KEYS = { Enter: '\uE007', Escape: '\uE00C', Delete: '\uE017', ArrowUp: '\uE013', ArrowDown: '\uE015', ArrowRight: '\uE014', Control: '\uE009', Tab: '\uE004' };
 async function browser(width, height) {
   start('pulseaudio', ['-n', '--exit-idle-time=-1', '--daemonize=no', '-L', 'module-null-sink', '-L', `module-native-protocol-unix auth-anonymous=1 socket=${dir}/sound`], { HOME: dir, XDG_RUNTIME_DIR: dir });   // a sound card that only keeps time
   const env = { PULSE_SERVER: `unix:${dir}/sound`, HOME: dir, NO_AT_BRIDGE: '1' };

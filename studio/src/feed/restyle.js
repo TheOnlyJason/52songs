@@ -38,7 +38,8 @@ export function restyle(p, which, look) {
     r = emptied(r, ids, a, z); r = settled(r, tunes, band, a, z); for (const [part, id] of added) for (const [from, to] of rests(p, old, part, a, z) || []) r = emptied(r, [id], from, to); r = { ...r, key: p.key, genre: q.genre, tracks: r.tracks.map(t => added.some(([, id]) => id === t.id) ? { ...t, vol: round((t.vol ?? 1) * by) } : t) };
     for (const [part, id] of added) { const to = home.get(part); if (!to) { home.set(part, id); continue; } r = { ...r, patterns: r.patterns.map(x => x.track === id ? { ...x, track: to } : x) }; r = removeTrack(r, id); } q = r;
   }
-  if (q === p) return null; if (which.length === p.sections.length) { q = { ...q, genre: look.genre }; for (const id of ids) if (!index(q).lanes.get(id).length) q = removeTrack(q, id); } return { ...q, tracks: q.tracks.map(t => { const { mute, ...rest } = t; return mute ? t : rest; }) };
+  if (q === p) return null; if (which.length > 1) { const starts = new Map(q.clips.map(c => [c.p, c.t - (c.off || 0)])), tunes = F.tracks.filter(t => ['lead', 'vocal'].includes(t.part) && t.kind === 'notes' && !t.mute).flatMap(t => sounding(p, t.id)).map(m => ({ t: m.t, n: m.n, l: m.m.l })); q = agreeing(q, { notes: tunes }, new Set([...home].filter(([part]) => part !== 'drums').map(([, id]) => id)), id => starts.get(id) ?? 0); }
+  if (which.length === p.sections.length) { q = { ...q, genre: look.genre }; for (const id of ids) if (!index(q).lanes.get(id).length) q = removeTrack(q, id); } return { ...q, tracks: q.tracks.map(t => { const { mute, ...rest } = t; return mute ? t : rest; }) };
 }
 /** yielding() and agreeing() read loops that begin where the section does */
 function settled(p, tune, band, a, z) {

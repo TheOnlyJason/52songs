@@ -14,12 +14,12 @@ export class Feed {
     const root = this.root = el('div', 'feed-all'), top = el('div', 'feed-top'), close = el('button', 'ic'); close.innerHTML = icon('close'); close.setAttribute('aria-label', 'Close'); press(close, () => shut()); this.where = el('span', 'feed-where'); top.append(el('h2', '', s ? `${s.name} in another style` : 'Your tune in 16 styles'), this.where, close);
     this.box = el('div', 'feed-box'); this.box.tabIndex = 0; this.box.setAttribute('role', 'group'); this.box.setAttribute('aria-label', 'Styles. Arrow up and down: another style. Left and right: other chords. Enter: keep it'); this.live = el('p', 'feed-say'); this.live.setAttribute('role', 'status');
     const row = el('div', 'feed-row'), b = (cls, text, fn) => { const x = el('button', cls, text); press(x, fn); row.append(x); return x; }; b('feed-back', 'Style before', () => this.go(-1)); const other = b('feed-chords', 'Other chords', () => this.chords(1)); other.hidden = Boolean(s); this.keepIt = b('main feed-keep', 'Keep this one', () => this.keep()); this.hold = b('feed-hold', 'Pause', () => this.pause()); b('feed-next', 'Next style', () => this.go(1));
-    root.append(top, this.box, this.live, row); host.append(root); this.listen(); this.card = this.draw(); this.box.append(this.card); this.begin();
+    root.append(top, this.box, this.live, row); host.append(root); this.listen(); this.off = app.on(what => { if (what.has('project') && !this.over && !this.taken) app.player.update(this.version()); }); this.card = this.draw(); this.box.append(this.card); this.begin();
   }
   get look() { return this.looks[this.at]; }
   version(at = this.at) { const look = this.looks[at], way = this.ways.get(look.id) || 0, k = `${look.id} ${way}`; if (!this.made.has(k)) this.made.set(k, this.part === null ? dress(this.base, look, way, this.tune) : restyle(this.from, [this.part], look) || this.from); return this.made.get(k); }
   async begin() {
-    const v = this.app.player; v.pause(); this.was = { rest: v.rest }; v.setPattern(null, null); v.ahead = SOON; v.update(this.version()); v.setLoop([this.start, this.start + this.tune.len]); this.tell('Loading the sounds');
+    const v = this.app.player; this.app.clip?.panel?.live.end(); v.pause(); this.was = { rest: v.rest }; v.setPattern(null, null); v.ahead = SOON; v.update(this.version()); v.setLoop([this.start, this.start + this.tune.len]); this.tell('Loading the sounds');
     try { await v.play(this.start); } catch (e) { console.error(e); if (!this.over) this.tell('The sounds did not load. Is the connection working?'); return; } if (this.over) return; this.now(); if (matchMedia('(pointer: coarse)').matches) this.tell('Swipe up for the next style, tap twice to keep it'); else this.tell('Arrow down for the next style, Enter to keep it'); this.ahead(); const paint = () => { if (this.over) return; this.paint(); this.frame = requestAnimationFrame(paint); }; paint(); this.box.focus({ preventScroll: true });
   }
   tell(text) { this.live.textContent = text; }
@@ -35,9 +35,10 @@ export class Feed {
   pause() { const v = this.app.player; this.still = v.playing; if (v.playing) v.pause(); else v.play(v.rest); this.hold.textContent = this.still ? 'Play' : 'Pause'; }
   async keep() {
     if (this.taken) return; this.taken = true; const { app, look } = this, v = this.version(), p = this.from; kept.add(look.id); app.brain?.learn?.('style', { style: look.id }); this.card.classList.add('kept');
-    if (this.part !== null) { this.stay = true; app.feed.change([this.part], look, v); this.shut(); return; }
-    if (isLoop(p, this.tune) && !app.readOnly || !app.songs?.start) { app.edit(`my tune as ${look.name}`, () => keptIn(p, v)); this.stay = true; this.shut(); app.say(`Your tune is ${look.name} now`, { label: 'Undo', run: () => app.undo() }); return; }
-    const week = `o${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; this.shut(); try { await app.songs.start({ ...v, week, src: week, title: app.songs.free?.(`${p.title}, ${look.name}`.slice(0, 60)) || p.title }); app.say(`A new song of yours: this tune as ${look.name}. The song before is in the song menu`); } catch (e) { console.error(e); app.say('That could not be kept. Try again'); }
+    const same = app.project === p; if (this.part !== null) { const at = same ? this.part : app.project.sections.findIndex(s => s.name === p.sections[this.part].name); this.stay = at >= 0; if (at < 0 || !app.feed.change([at], look, same ? v : null)) app.say('That part is not in the song any more, so nothing was changed'); this.shut(); return; }
+    // Claude or another device may have changed the song while the styles were open: that must not be written over
+    if (same && isLoop(p, this.tune) && !app.readOnly || !app.songs?.start) { app.edit(`my tune as ${look.name}`, () => keptIn(p, v)); this.stay = true; this.shut(); app.say(`Your tune is ${look.name} now`, { label: 'Undo', run: () => app.undo() }); return; }
+    const week = `o${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; this.shut(); try { await app.songs.start({ ...keptIn(p, v), week, src: week, title: app.songs.free?.(`${p.title}, ${look.name}`.slice(0, 60)) || p.title }); app.say(`${same ? '' : 'Your song has changed meanwhile and stays as it is now. '}A new song of yours: this tune as ${look.name}. The song before is in the song menu`); } catch (e) { console.error(e); app.say('That could not be kept. Try again'); }
   }
 
   draw() {
@@ -61,6 +62,6 @@ export class Feed {
     this.root.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const on = e.target.closest?.('button'), fn = { ArrowDown: () => this.go(1), ArrowUp: () => this.go(-1), ArrowRight: () => this.chords(1), ArrowLeft: () => this.chords(-1), ...(on ? {} : { Enter: () => this.keep(), ' ': () => this.pause() }) }[e.key]; if (!fn) { if (e.key !== 'Escape' && e.key !== 'Tab' && !on) e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); if (!e.repeat) fn(); });
   }
   closed() {
-    this.over = true; cancelAnimationFrame(this.frame); const { app, was } = this, v = app.player, back = app.state.mode === 'loop'; v.ahead = null; if (!this.stay) v.pause(); v.setPattern(back ? app.state.pattern : null, back ? app.state.clip : null); v.setLoop(app.state.looping ? app.state.loop : null); v.update(app.project); if (!this.stay) { v.rest = was.rest ?? 0; v.tell('seek'); }
+    this.over = true; this.off(); cancelAnimationFrame(this.frame); const { app, was } = this, v = app.player, back = app.state.mode === 'loop'; v.ahead = null; if (!this.stay) v.pause(); v.setPattern(back ? app.state.pattern : null, back ? app.state.clip : null); v.setLoop(app.state.looping ? app.state.loop : null); v.update(app.project); if (!this.stay) { v.rest = was.rest ?? 0; v.tell('seek'); }
   }
 }

@@ -71,7 +71,7 @@ test('measuring: a quiet tune and an instrument that is gone are seen', async ()
 });
 
 test('found by fresh eyes: long lists, signs, levels, the last line', async () => {
-  const drums = one.tracks.find(t => t.kind === 'drums'), many = Array.from({ length: 70 }, (_, i) => ({ op: 'level', tracks: 'Bass', bars: String(i + 1), db: -1 })), t = new Turn(one, {}), [, change] = t.tools(), said = await change.execute({ title: 'Many', ops: many }, {}); assert.match(said, /60\. /); assert.match(said, /10 operations more than fit/);
+  const drums = one.tracks.find(t => t.kind === 'drums'), many = Array.from({ length: 70 }, (_, i) => ({ op: 'level', tracks: 'Drums', bars: String(i + 20), db: -1 })), t = new Turn(one, {}), [, change] = t.tools(), said = await change.execute({ title: 'Many', ops: many }, {}); assert.match(said, /60\. /); assert.match(said, /10 operations more than fit/);
   await change.execute({ title: 'Many', ops: many.slice(60) }, {}); const hand = M.setTrack(one, 'bass', { vol: 0.9 }), [v] = t.settle(hand); assert.equal(v.lines.length, 70); assert.equal(v.project.clips.filter(c => (c.g ?? 1) < 0.95).length, t.now.clips.filter(c => (c.g ?? 1) < 0.95).length);   // all of them again, on top of the change by hand
   const soft = Array.from({ length: 30 }, (_, i) => `${i + 11}: ${drums.rows[0]} oooooooooooooooo`).join('\n'), q = apply(one, [{ op: 'write', track: drums.name, notes: soft }]).project; assert.deepEqual(toText(q, drums.id, [[70 * one.bar, 74 * one.bar]]), toText(one, drums.id, [[70 * one.bar, 74 * one.bar]]));   // many soft hits elsewhere do not change what "usual" means
   const loud = apply(one, [{ op: 'level', tracks: 'Bass', db: 20 }]).done[0].text; assert.match(loud, /20 dB louder \(only [\d.]+ dB in places that have no more room: the fader ends there\)/);
@@ -97,4 +97,9 @@ test('"@" offers sections, instruments and bars', () => {
 test('the service takes a tool only with a description of at most 1 KB and a schema of at most 4 KB', () => {
   const bytes = x => new TextEncoder().encode(typeof x === 'string' ? x : JSON.stringify(x)).length, yes = () => ({}); for (const program of [true, false]) for (const within of [[], [{ id: 'a', title: 'x', state: 'open', project: one }]]) for (const before of [null, one]) for (const locked of [true, false]) for (const t of new Turn(one, { program, within, before, locked, press: yes, render: yes, sounds: yes, note: yes, full: new Set() }).tools()) {
     assert.ok(bytes(t.description) <= 1000, `${t.name}: ${bytes(t.description)} bytes`); assert.ok(bytes(t.inputSchema) <= 4000, `${t.name}: schema ${bytes(t.inputSchema)}`); }
+});
+
+test('Claude reads what is switched off, turned down or lies on the whole mix; and nothing is done where nobody plays', () => {
+  const read = (...l) => overview(apply(one, l).project); assert.match(read({ op: 'mute', tracks: 'Drums: Closed hat' }), /Closed hat \(OFF\)/); assert.match(read({ op: 'level', tracks: 'Drums: Kick', db: -20 }), /Kick \(-20 dB\)/); assert.match(overview({ ...one, mix: { vol: 0.2, lines: { vol: [[0, 1], [40, 0]], tone: [[0, 0.1]] } } }), /The whole mix, on top of all instruments: fader -14 dB, volume curve, 0 to 100 %, filter curve/);
+  const why = o => apply(one, [o]).failed[0]?.why || ''; for (const o of [{ op: 'level', db: 6 }, { op: 'transpose', by: 2 }, { op: 'groove', swing: 40 }]) assert.match(why({ ...o, tracks: 'Harmony', bars: 'Verse 1' }), /does not play in Verse 1/); const r = apply(one, [{ op: 'mute', tracks: 'Bass', bars: 'Verse 1' }, { op: 'mute', tracks: 'Bass', on: false }]); assert.deepEqual(toText(r.project, 'bass', [[0, 600]]), toText(one, 'bass', [[0, 600]]));
 });

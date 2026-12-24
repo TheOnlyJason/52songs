@@ -16,10 +16,12 @@ class Sheet {
     head.addEventListener('pointerup', e => { if (from === null) return; const by = e.clientY - from; from = null; tool.style.transform = ''; if (this.down ? by < -12 : by > 60) this.down ? this.raise() : this.slip(true); }); head.addEventListener('pointercancel', () => { from = null; tool.style.transform = ''; });
     head.addEventListener('click', e => { if (this.down && !e.target.closest('button')) this.raise(); });   // not when the finger lifts: the click that follows would press what has just come up under it
     $('#tool-body').addEventListener('click', e => { if (e.target.closest('.main, .use, [data-k=go]')) this.pressed = performance.now(); }, true);
-    app.on(what => { if (what.has('tool')) this.slip(false); }); app.model.on(change => { if (change.kind === 'load') this.slip(false); if (change.kind === 'edit' && upright.matches) { const { prev } = change, now = app.project; queueMicrotask(() => this.made(prev, now)); } });
-    $('#tabs').addEventListener('click', e => { if (upright.matches && app.state.tool && e.target.closest('button')) this.slip(true); });
+    app.on(what => { if (what.has('tool')) this.slip(false); }); app.model.on(change => { if (change.kind === 'load') this.clear(); if (change.kind === 'edit' && upright.matches) { const { prev } = change, now = app.project; queueMicrotask(() => this.made(prev, now)); } });
+    $('#tabs').addEventListener('click', e => { if (e.target.closest('button')) this.clear(); });
   }
   show(on) { document.body.classList.toggle('tooling', on); $('#tools').setAttribute('aria-expanded', String(on)); if (on) this.app.shell.edges(); restand(); }
+  /** a page was asked for, or another song: what lies over it makes room */
+  clear() { this.slip(upright.matches && Boolean(this.app.state.tool)); }
   raise() { this.pressed = -Infinity; this.known = this.app.takes?.open; this.slip(false); }
   slip(down) { this.down = down; document.body.classList.toggle('slipped', down); $('#tool-name').title = down ? 'Tap to open it again' : ''; requestAnimationFrame(() => { this.app.views[this.app.state.panel]?.fit?.(); restand(); }); }
   /** what a tool has just put into the song or changed there: its blocks, those near the playhead first */

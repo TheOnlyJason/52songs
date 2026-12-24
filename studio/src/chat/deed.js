@@ -1,5 +1,5 @@
 import * as M from '../model.js';
-import { apply, places } from '../ops.js';
+import { apply, awake, places } from '../ops.js';
 import { MIX, TOP, addEffect, removeEffect, setChannel, setEffect, slotsOf } from '../mixer/effects.js';
 import { rowSettings, setRow } from '../rack/steps.js';
 
@@ -68,8 +68,7 @@ export function carried(p, it, sel = {}) {
 /** an instrument can be silent as a whole, in some of its blocks, or in one drum of a kit */
 function heardAgain(p, who, already) {
   let q = p; const names = []; for (const t of who) {
-    const was = q; if (t.mute) q = M.setTrack(q, t.id, { mute: false }); const muted = (M.index(q).lanes.get(t.id) || []).filter(c => c.mute).map(c => c.id); if (muted.length) q = M.setClips(q, muted, { mute: false });
-    if (t.kind === 'drums') t.rows.forEach((_, row) => { if (rowSettings(M.index(q).tracks.get(t.id), row).mute) q = setRow(q, t.id, row, { mute: false }); }); if (q !== was) names.push(t.name);
+    const was = q; q = awake(q, t.id); if (q !== was) names.push(t.name);
   }
   if (p.tracks.some(t => t.solo)) { const all = who.length === p.tracks.length, silent = who.filter(t => !t.solo); if (silent.length) { q = q.tracks.reduce((r, t) => all ? t.solo ? M.setTrack(r, t.id, { solo: false }) : r : silent.some(k => k.id === t.id) ? M.setTrack(r, t.id, { solo: true }) : r, q); return { project: q, text: all ? 'All instruments can be heard again' : `${silent.map(t => t.name).join(', ')}: can be heard again` }; } }
   return names.length ? { project: q, text: `${names.join(', ')}: no longer muted` } : same(already);

@@ -28,10 +28,12 @@ export function chordsUnder(p, line) {
 }
 
 const recordingOf = (p, c) => { const x = index(p), q = x.pats.get(c.p), t = x.tracks.get(q.track), key = t.voices[q.notes[0]?.x || 0]?.layers[0].y.slice(1); return p.samples[key]?.src; };
+/** a loop that was dropped in and follows the song's tempo and key: nobody sang it */
+const fitted = (p, c) => { const x = index(p), q = x.pats.get(c.p), t = x.tracks.get(q.track); return Boolean(p.samples[t.voices[q.notes[0]?.x || 0]?.layers[0].y.slice(1)]?.of?.loop); };
 /** which recording or melody is meant: the selected one, or else what was sung last; for "the melody" what is written comes first */
 export function sungIn(p, { ids = [], of }) {
-  const x = index(p), track = c => x.tracks.get(x.pats.get(c.p).track), voices = p.clips.filter(c => !c.mute && track(c).kind === 'audio' && !['drums', 'bass', 'perc'].includes(track(c).role) && recordingOf(p, c)?.startsWith('own:')), chosen = voices.filter(c => ids.includes(c.id)), tune = p.tracks.find(t => t.kind === 'notes' && !t.mute && t.role === 'vocal' && x.lanes.get(t.id)?.length) || p.tracks.find(t => t.kind === 'notes' && !t.mute && t.role === 'lead' && x.lanes.get(t.id)?.length);
-  if (chosen.length) return { clips: chosen.slice(0, 1) }; if (of === 'melody' && tune) return { tune }; if (voices.length) return { clips: voices.filter(c => track(c).id === track(voices.at(-1)).id) }; return tune ? { tune } : null;
+  const x = index(p), track = c => x.tracks.get(x.pats.get(c.p).track), voices = p.clips.filter(c => !c.mute && track(c).kind === 'audio' && !['drums', 'bass', 'perc'].includes(track(c).role) && recordingOf(p, c)?.startsWith('own:') && !fitted(p, c)), chosen = voices.filter(c => ids.includes(c.id)), tune = p.tracks.find(t => t.kind === 'notes' && !t.mute && t.role === 'vocal' && x.lanes.get(t.id)?.length) || p.tracks.find(t => t.kind === 'notes' && !t.mute && t.role === 'lead' && x.lanes.get(t.id)?.length);
+  if (chosen.length) return { clips: chosen.slice(0, 1) }; if (of === 'melody' && tune) return { tune }; if (voices.length) { const own = voices.filter(c => /vocal|backing/.test(track(c).role)), last = track((own.length ? own : voices).at(-1)); return { clips: voices.filter(c => track(c).id === last.id) }; } return tune ? { tune } : null;
 }
 
 /** listens to what was sung and proposes chords for it; resolves with what to tell the person */
