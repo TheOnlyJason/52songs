@@ -69,7 +69,7 @@ export function painter(scene, art, k = 1) {
   function top(g, b, kick, second) {
     const show = (l, y, z = 1) => { for (const c of l) { about(g, z, W / 2 + SIDE, y + c.bh / 2); image(g, c, W / 2 + SIDE - c.bw / 2 - MARGIN, y - MARGIN); y += c.bh + 8; } };
     if (turnAt && b >= turnAt - EPS) return show(art.turn, 130, 1 + 0.03 * kick + 0.3 * fade((b - turnAt) * spb, 0.1)); const n = art.count.length, left = turnAt ? (turnAt - b) / (bar / n) : 99; if (left <= n + EPS) { const i = clamp(Math.floor(n - left + EPS), 0, n - 1); return show([art.count[i]], 200, 1 + 0.14 * fade((n - left - i) * bar / n * spb, 0.09)); }
-    const l = second && art.credit.length ? art.credit : art.head; if (l.length) show(l, l.length > 1 ? 180 : 215, second && art.credit.length ? 1 + 0.2 * fade((b - flip) * spb, 0.1) : 1);
+    const l = second && art.credit.length ? art.credit : art.head; if (l.length) show(l, l.length > 1 ? 135 : 215, second && art.credit.length ? 1 + 0.2 * fade((b - flip) * spb, 0.1) : 1);
   }
   function stack(g, i, b, kick) {
     const n = art.tags[i], x = W / 2 + SIDE, age = (b - n.from) * spb; let y = MID - n.bh / 2 - 26; for (let j = i - 1; j >= Math.max(i - 3, 0); j--) { const c = art.tags[j], z = Math.min(92 / c.bh, 1), h = c.bh * z; y -= h; at(g, 1, 0, 0); g.globalAlpha = 0.92; image(g, c, x - c.bw * z / 2 - MARGIN * z, y - MARGIN * z, z); y -= 12; } g.globalAlpha = 1;
