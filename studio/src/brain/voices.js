@@ -2,13 +2,12 @@ import { index, setSong } from '../model.js';
 import { foreign, unpack } from '../tune/plan.js';
 import { hearKey, parseKey, simpleKey } from './keys.js';
 
-const LEAST_NOTES = 8, LEAST_SECONDS = 4, OUTSIDE = 12, mod = n => ((n % 12) + 12) % 12, SHARPS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'], FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const LEAST_NOTES = 8, LEAST_SECONDS = 4, OUTSIDE = 12, mod = n => ((n % 12) + 12) % 12;
 
 /** Who sings alone may be a little flat all the way through: the semitones are counted from their own tuning. */
 function pitches(notes) {
   let x = 0, y = 0; for (const { a, b, n } of notes) { x += (b - a) * Math.cos(2 * Math.PI * n); y += (b - a) * Math.sin(2 * Math.PI * n); } const off = Math.atan2(y, x) / (2 * Math.PI), out = new Float64Array(12); for (const { a, b, n } of notes) out[mod(Math.round(n - off))] += b - a; return out;
 }
-const named = (tonic, mode) => simpleKey(`${(/^(minor|dorian|phrygian|harmonic minor)$/.test(mode) ? SHARPS : FLATS)[mod(tonic)]} ${mode}`);
 /** {key, by: semitones the voice lies above the song} when it is clearly in another key, else null. The judgement is that of Pitch and time, so that both say the same. notes: [{a, b: seconds, n: pitch}] */
 export function sungApart(notes, name) {
   const seconds = notes.reduce((s, m) => s + m.b - m.a, 0); if (notes.length < LEAST_NOTES || seconds < LEAST_SECONDS) return null; const other = foreign(notes, parseKey(name)); return other ? { by: other.by, key: other.name } : null;
