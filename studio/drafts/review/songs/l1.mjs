@@ -1,0 +1,8 @@
+// The shape of a guide song ("Like My guide.mp3") and a length that was asked for: forms.js says they stay as they are. What becomes of them?
+import { tree } from './lib.mjs';
+const guide = { name: 'My guide.mp3', sections: [['intro', 0, 15, 0.4], ['verse', 15, 45, 0.6], ['pre', 45, 55, 0.7], ['hook', 55, 85, 1], ['verse', 85, 115, 0.65], ['pre', 115, 125, 0.7], ['hook', 125, 155, 1], ['bridge', 155, 175, 0.5], ['hook', 175, 205, 1], ['outro', 205, 230, 0.4]].map(([kind, from, to, energy]) => ({ kind, from, to, energy })) };
+for (const w of ['before', 'tree']) {
+  const T = await tree(w), { M } = T, f = T.three.guideForm(guide), per = {}; let n = 0; const show = [];
+  for (const s of T.styles.STYLES.filter(s => T.seeds.SEEDS[s.id])) for (const turn of [0, 1, 2]) { const p = M.prepare(T.styles.build({ style: s.id, turn, week: 'owhole001' })), b = T.cast.best(p), pl = T.forms.plan(p, { take: [b.from, b.to], form: f, event: 'none' }), long = p.bar * 60 / p.bpm; n++; pl.sections.forEach((x, i) => { const want = guide.sections[i].to - guide.sections[i].from, o = per[`${i + 1} ${x.name.replace(/ \d$/, '')}`] ||= { want, is: 0 }; o.is += x.bars * long; }); if (show.length < 3 && pl.sections.at(-1).bars * long < 12) show.push(`${s.id} ${turn}: outro ${pl.sections.at(-1).bars} bars, ${(pl.sections.at(-1).bars * long).toFixed(0)} s, the guide has 25 s`); if (pl.sections.length !== guide.sections.length) (per.other ||= []).push(`${s.id} ${turn}`); }
+  console.log(w, Object.entries(per).map(([k, o]) => Array.isArray(o) ? `${o.length} songs have another number of sections` : `${k}: ${(o.is / n).toFixed(0)} s of ${o.want}`).join(', '), '\n  ', show.join('; '));
+}

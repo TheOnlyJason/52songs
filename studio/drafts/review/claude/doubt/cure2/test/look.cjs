@@ -1,0 +1,3 @@
+// node studio/test/look.cjs OUT.png [width] [height] [js to run in the page first] : a picture of the studio, and its errors
+const { open } = require('./page.cjs');
+(async () => { const [, , out, w = 1200, h = 752, js] = process.argv, t = await open({ width: +w, height: +h, touch: +w < 600 }); await t.page.waitForFunction(() => window.studio && window.studio.booted, null, { timeout: 6000 }).catch(() => {}); if (js) console.log(JSON.stringify(await t.page.evaluate(js)) ?? ''); await t.page.waitForTimeout(400); await t.page.screenshot({ path: out }); console.log(t.errors.join('\n') || 'no errors'); await t.close(); })();

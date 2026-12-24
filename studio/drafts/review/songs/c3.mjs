@@ -1,0 +1,7 @@
+// Wrong notes that the page itself finds (brain/checks.js, shown under "Next") in songs it has just built: The Year, the 48 loops of the styles, freshly made ones
+import { tree } from './lib.mjs';
+const out = {}; for (const w of ['before', 'tree']) {
+  const T = await tree(w), { M } = T, year = T.read('src/year/songs.json'), list = [...Object.keys(year).filter(k => year[k].style !== 'empty').map(k => [`year ${k}`, () => T.year.songOf(year[k], { title: 'x', week: 'owhole001' })]), ...T.styles.STYLES.filter(s => T.seeds.SEEDS[s.id]).flatMap(s => [0, 1, 2].map(turn => [`style ${s.id} ${turn}`, () => T.styles.build({ style: s.id, turn, week: 'owhole001' })])), ...T.styles.STYLES.filter(s => T.seeds.SEEDS[s.id]).flatMap(s => [11, 12, 13].map(seed => [`fresh ${s.id} ${seed}`, () => T.styles.build({ style: s.id, own: T.fresh.fresh(T.styles.styleOf(s.id), seed), week: 'owhole001' })]))];
+  const by = {}; out[w] = new Map(); for (const [name, make] of list) { const p = M.prepare(make()), loop = T.checks.checks(p).length, q = T.whole(p), l = T.checks.checks(q), g = name.split(' ')[0]; by[g] ||= { songs: 0, withWrong: 0, wrong: 0, loopsWithWrong: 0 }; by[g].songs++; by[g].wrong += l.length; by[g].withWrong += l.length > 0; by[g].loopsWithWrong += loop > 0; out[w].set(name, l.map(x => x.text)); } console.log(w, by);
+}
+let n = 0; for (const [k, l] of out.tree) if (l.length && !out.before.get(k)?.length && n++ < 200 && process.argv[2]) console.log(k, l.join(' | '));

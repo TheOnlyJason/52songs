@@ -1,0 +1,16 @@
+// In the page: a week of The Year is started from its card, made a song by the Arranger's button, then somebody types the words of Chorus 1 line by line. What does the page of the words show for the later choruses?
+const TREE = process.argv[2] || 'tree', WEEK = process.argv[3] || '3', { open } = require(`/tmp/claude-0/s/704629355729/scratchpad/review/${TREE}/studio/test/page.cjs`);
+const init = () => { const sample = async () => ({ text: '' }); sample.limits = async () => ({}); sample.json = async () => ({}); window.mockMore = { sample }; };
+(async () => {
+  const t = await open({ width: 1366, height: 900, claude: true, init }), { page } = t; page.setDefaultTimeout(20000); try {
+    await page.waitForFunction(() => window.studio?.booted && studio.year && studio.words && studio.ghost, null, { timeout: 60000 });
+    await page.evaluate(() => studio.year.wall()); await page.waitForSelector('.year-card'); await page.click(`.year-card[data-week="${WEEK}"] .go`); await page.waitForFunction(w => studio.project.year === +w, WEEK, { timeout: 40000 }); await page.waitForTimeout(800); await page.evaluate(() => studio.player.stop?.());
+    await page.evaluate(() => studio.shell.show('arrange')); await page.waitForSelector('[data-k=make]'); await page.click('[data-k=make]'); await page.waitForTimeout(500);
+    console.log(TREE, await page.evaluate(() => `${studio.project.title}: ${studio.project.sections.map(s => `${s.name} ${s.len / studio.project.bar}`).join(', ')}`));
+    const hook = await page.evaluate(() => studio.project.sections.findIndex(s => s.hook)); const lines = ['one light is on the water now', 'I hear the city call my name', 'and all the rest can wait', 'we are going home tonight', 'hold the line for me', 'nobody knows this place', 'run until the morning', 'never look behind you'];
+    const n = await page.evaluate(async i => { const { sectionOf } = await import('/words/fit.js'); studio.words.show({ section: i, write: true }); await new Promise(r => setTimeout(r, 300)); return studio.words.sheet.all.filter(l => sectionOf(studio.project, l) === i).length; }, hook);
+    for (let k = 0; k < n; k++) { await page.evaluate(async ([i, k]) => { const { sectionOf } = await import('/words/fit.js'), s = studio.words.sheet, l = s.all.filter(l => sectionOf(studio.project, l) === i)[k]; s.write(l); await new Promise(r => setTimeout(r, 120)); s.field.select(); }, [hook, k]); await page.keyboard.type(lines[k % 8]); await page.keyboard.press('Enter'); await page.waitForTimeout(250); }
+    const all = await page.evaluate(async () => { const { sectionOf } = await import('/words/fit.js'), p = studio.project; return p.sections.map((s, i) => [s, i]).filter(([s]) => s.hook).map(([s, i]) => `${s.name}: ${studio.words.sheet.all.filter(l => sectionOf(p, l) === i).map(l => l.text || '(no words)').join(' / ')}`); }); console.log(all.map(x => `  ${x}`).join('\n'));
+    const last = await page.evaluate(() => studio.project.sections.findLastIndex(s => s.hook)); await page.evaluate(i => studio.words.show({ section: i }), last); await page.waitForTimeout(500); await page.screenshot({ path: `/tmp/claude-0/s/704629355729/scratchpad/review/songs/doubt/p2-${TREE}.png` }); console.log('errors', t.errors);
+  } finally { await t.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
