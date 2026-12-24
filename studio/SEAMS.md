@@ -93,15 +93,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Cause: main.js:194 calls `kindred(p, app.model.original)` (model.js:485), which wants at least half of the instruments of the song as it was loaded. For own songs the original is just the last saved state, so the test means nothing there.
 - Repair: For own songs skip `kindred`: the week number identifies the song. For finished songs ask only for the same week and one common instrument. The version on the screen is kept beforehand by `store.shelve()` in any case.
 
-### layout-8: Beside an open tool the timeline no longer says which block is selected, and the zoom buttons are cut off
-
-**small**. With Claude open on a 1280 px wide laptop, the name of the selected block is missing above the timeline. At 1200 px "Zoom in" is gone, at 1100 px it is cut.
-
-- Steps: Week 1, 1280x720 (or 1200, 1100): open Claude or any other tool, click a block in the timeline.
-- Seen: s10b.cjs: "Chorus A" gets 0 of the 57 px it needs at 1280, all 57 at 1366. s10.cjs: at 1100, 1200 and 1240 px the name has 0 px and the row is 13, 42 and 13 px too wide. Picture: (reviewer's scratch) layout/shots/c1100-s10-1200.png
-- Cause: studio/src/style.css:156 and 161 shorten this row by the width of the window, not of the row. The container rules in line 159 do nothing for "Level", "New loop", follow and zoom, and Claude's button came into the same row.
-- Repair: Add @container (max-width: 900px) { .slide > span, .slide output, #new-loop span, #follow, #song-out, #song-in { display: none } }; the grid menu offers zoom and follow then. Tried in fix.cjs at 1100, 1200 and 1280: name 57 px, nothing cut.
-
 ## mixer
 
 ### files-10: The zip does not name everything its MIDI and Sonic Pi files leave out: recordings, replaced sounds, volumes of drum rows
@@ -215,26 +206,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Seen: b7.cjs: the export begins at once with "Playing the song through at high speed" and ends with "Mine.mp3, 0.2 MB". `app.record.absent()` returns []. Peak of each instrument in a render of the same song: my-bass 0, pad 0.39. b4.cjs: when a recording is missing as well, the first message names only the recording; the silent instrument is never mentioned.
 - Cause: record/index.js:52 `absent` goes through `used(q)`, which knows only tracks of recordings. The other own sounds are in `ownFiles(q)`. record/keep.js:20 and 23 share one mark for each song (`told`), so the message about a recording suppresses the one about sounds.
 - Repair: Let `absent` also go through `M.ownFiles(q)` and name the instrument or the sample. In keep.js use separate marks for recordings and sounds, or one message that names both.
-
-## shell
-
-### layout-5: Find anything reaches beyond the lower edge of windows under about 640 px
-
-**broken**. Going down the list with the arrow keys, the chosen entry disappears. The last entries cannot be seen at all.
-
-- Steps: 1280x720 at 125 % zoom (1024x576), or 1366x768 at 125 % (1093x614): press F, then Arrow up for the last entry, or scroll to the end.
-- Seen: s11.cjs: at 1024x576 the window of the finder is 69-621, the chosen entry 580-620, the last one scrolled fully up still 575-615, all below 576. At 1093x614: finder 74-634, chosen entry 593-633.
-- Cause: studio/src/style.css:140: max-height is min(560px, 100% - 24px), but the finder begins min(12vh, 90px) below the upper edge.
-- Repair: max-height: min(560px, calc(100% - min(12vh, 90px) - 12px)). Tried in fix.cjs: finder 69-564, chosen entry 523-563, all in sight.
-
-### layout-9: Tablet: the names Notes, Channel Rack and Mixer are 26 px high, and their upper part does not react
-
-**small**. Taps on the names of the lower panels often do nothing.
-
-- Steps: 1024x768 or 820x1180, touch: tap Channel Rack in its upper half.
-- Seen: s24.cjs at both sizes: taps 3, 7 and 10 px below the upper edge do nothing, 16 and 22 px open the panel. Both sizes are beyond the ones asked for; the phones have their own row of tabs and are fine.
-- Cause: studio/src/style.css:69 has one height for mouse and finger, and in line 85 the divider's touch zone (#split::after, inset -13px, z-index 2) lies over the names.
-- Repair: @media (pointer: coarse) { #desks button { height: 40px } } and let the divider's zone reach upwards only (inset: -13px 0 0). Not tried.
 
 ## sounds
 
