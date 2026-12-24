@@ -227,7 +227,7 @@ export class Session {
   tape(x, spb, now) {
     const s = this.tapes.get(x.lane); if (s && now > s.until) s.text = null; if (!s || (s.text === x.text && x.at <= s.at + 1e-6)) return []; if (x.last && s.text !== x.text) return []; const m = [];
     if (now > s.until || (x.first && now - s.origin > 60)) { s.origin = now; m.push('t_start', 1); }   // the synth's own clock, exact for minutes, starts anew when nothing is going on. The next piece is told while this one plays: when it is not to come any more, its place is the free one
-    const due = now + (x.at - x.t) * spb - s.origin, when = Math.max(due, x.first && s.text !== null && !m.length ? now - s.origin : -1e9), r = s.slot = !m.length && s.when > when + 1e-6 ? s.slot : s.slot === 'a' ? 'b' : 'a'; s.when = when; if (m.length) m.push(`${r === 'a' ? 'b' : 'a'}_when`, -1e6);
+    const due = now + (x.at - x.t) * spb - s.origin, when = Math.max(due, x.first && s.text !== null && !m.length ? now - s.origin : -1e9), r = s.slot = !m.length && s.when > when - 1e-6 ? s.slot : s.slot === 'a' ? 'b' : 'a'; s.when = when; if (m.length) m.push(`${r === 'a' ? 'b' : 'a'}_when`, -1e6);
     for (const [k, v] of Object.entries({ when, ...rest(x.set, when - due) })) m.push(`${r}_${k}`, v); s.text = x.text; s.at = x.at; s.until = x.last ? s.origin + when + 0.02 : Infinity; return [['/n_set', s.id, ...m]];
   }
   /** the song goes on somewhere else at `now` seconds: effects that are under way end there, those that begin there (`next`: lanes) take over by themselves, those that just go on (`same`) are left alone */
