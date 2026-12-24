@@ -11,6 +11,7 @@ const P = {
   file: '<path d="M11 3h2v9l3-3 1.400 1.400L12 15.800l-5.400-5.400L8 9l3 3zM5 18h14v2H5z"/>', out: '<path d="M10 4a6 6 0 1 0 3.700 10.700l4.800 4.800 1.400-1.400-4.800-4.800A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM7 9h6v2H7z"/>', in: '<path d="M10 4a6 6 0 1 0 3.700 10.700l4.800 4.800 1.400-1.400-4.800-4.800A6 6 0 0 0 10 4zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM9 7h2v2h2v2h-2v2H9v-2H7V9h2z"/>',
   mic: '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.900V21h-2v-3.100A7 7 0 0 1 5 11z"/>',
   find: '<path d="M10 3a7 7 0 1 0 4.200 12.600l4.900 4.900 1.500-1.500-4.900-4.900A7 7 0 0 0 10 3zm0 2.100a4.900 4.900 0 1 1 0 9.800 4.900 4.900 0 0 1 0-9.800z"/>', section: '<path d="M3 5h18v5H3zm0 7h8v7H3zm10 0h8v7h-8z" opacity=".9"/>', note: '<path d="M9 4l11-2v13.500a3 3 0 1 1-2-2.800V7L11 8.300v9.200a3 3 0 1 1-2-2.800z"/>', set: '<path d="M4 7h8.200a3 3 0 0 1 5.600 0H20v2h-2.200a3 3 0 0 1-5.600 0H4zm0 8h2.200a3 3 0 0 1 5.600 0H20v2h-8.200a3 3 0 0 1-5.600 0H4z"/>',
+  year: '<path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zM5 9v10h14V9zm8.500 1.500h2v6.200a1.900 1.900 0 1 1-1.500-1.850V12h-3v5.700a1.900 1.900 0 1 1-1.500-1.850V10.500z"/>', project: '<path fill-rule="evenodd" d="M3 5h7l2 2h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm3 6v2h5v-2zm6 0v2h2v-2zm-3 4v2h5v-2zm6 0v2h3v-2z"/>',
   desk: '<path d="M3 4h18v12H3zm2 2v8h14V6zm4 12h6v2H9z"/>',
   // the tools at the side and below
   chat: '<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 4v2h10V8zm0 4v2h7v-2z"/>', brain: '<path d="M11 3v18H9a3 3 0 0 1-3-3 3.500 3.500 0 0 1-2-6 3.500 3.500 0 0 1 1.500-5A3.500 3.500 0 0 1 9 3zm2 0h2a3.500 3.500 0 0 1 3.500 4 3.500 3.500 0 0 1 1.500 5 3.500 3.500 0 0 1-2 6 3 3 0 0 1-3 3h-2z"/>',
@@ -29,13 +30,13 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 let due = 0;
 export const announce = text => { const live = $('#live'); clearTimeout(due); live.textContent = ''; due = setTimeout(() => { live.textContent = text; }, 60); };
 /** a short message at the bottom; action: {label, run, now: only until the next change, gone: called when the message goes, whatever the reason}; ms 0: until something else is said. Screen readers get it from #live */
-let gone = 0, passing = null, last = null;
+let gone = 0, passing = null, last = null, since = 0;
 export const hush = () => { clearTimeout(gone); passing = null; $('#say').classList.remove('on'); const l = last; last = null; l?.gone?.(); };
 export function say(text, action, ms = action ? 9000 : 2600) {
   hush(); const el = $('#say'); let pressed = false; addEventListener('pointerdown', () => { pressed = true; }, { capture: true, once: true }); const meant = e => pressed || !e.detail;   // the click of the tap that brought the message up can land on it
   el.textContent = text; el.onclick = e => { if (e.target === el && meant(e)) hush(); }; last = action || null;
   if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = e => { if (!meant(e)) return; b.remove(); hush(); action.run(); }; el.append(' ', b); }
-  el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
+  since = ms ? performance.now() : Infinity; el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
 }
 /** on an upright phone a message stands as low as it can without lying on a button; where that is not possible, on as few as possible */
 const upright = globalThis.matchMedia?.('(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)') ?? { matches: false };
@@ -44,6 +45,8 @@ function stand(el) {
   const own = $('button', el)?.getBoundingClientRect(), base = el.getBoundingClientRect(), under = (q, top) => own && q.left + q.width / 2 > own.left - 2 && q.left + q.width / 2 < own.right + 2 && q.top + q.height / 2 > own.top - base.top + top - 2 && q.top + q.height / 2 < own.bottom - base.top + top + 2;   // its text lets presses through, its own button does not
   let best = [Infinity, 0]; for (let top = innerHeight - h - 6; top >= 4; top -= 6) { const n = taken.filter(q => q.bottom > top + 1 && q.top < top + h - 1).reduce((m, q) => m + (under(q, top) ? 100 : 1), 0); if (n < best[0]) best = [n, top]; if (!n) break; } el.style.setProperty('top', `${best[1]}px`, 'important'); el.style.setProperty('bottom', 'auto', 'important');
 }
+/** another panel was opened: a message without a button that belonged to the last one goes, one that comes with the new one stays */
+export const aside = () => { if (!last && performance.now() - since > 400) hush(); };
 /** what lies under a message has moved: it looks for its place again */
 export const restand = () => { const el = $('#say'); if (el.classList.contains('on')) stand(el); };
 /** something changed: "Undo" in a message would now undo that instead */
