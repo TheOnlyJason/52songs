@@ -82,48 +82,6 @@ The finding about clips, the ones about split, Make it a song, kits and instrume
 
 ## claude
 
-### claude-2: Opening "Find anything" makes the last section of the song "this" for Claude and for the field at the selection, so "delete this" deletes the Outro.
-
-loses or changes work; chat
-
-**The person.** Presses F (even with Esc right after), or asks "where is ..." / "how do I ...". Later, with nothing selected, says "this is too loud" or "delete this" and means what is playing. The Outro gets quieter, or is gone.
-
-**Shown by.** slot.sh node claude/this-is-outro.cjs (only real keys and clicks)
-
-**Seen.** Before: "The whole song". After F, "mixer", Enter: "About: Outro, bars 126–131". "this is too loud" -> "7 instruments, Outro: 3 dB quieter"; "delete this" -> "Outro taken out". After F, Esc, Ctrl K: "Outro, bars 126–131". For "make this less busy" Claude reads "SELECTED: the section Outro (bars 126–131)".
-
-**Cause.** src/find.js:21 lists the menu of every section. src/chat/index.js:215 (chat.mean(i)) and src/chat/spot.js:62 (spot.clicked(i)) remember the section inside the functions that only list menu entries, so the last one wins.
-
-**Repair.** Remember the section where its menu is really opened (playlist.js:229), not while entries are listed. Tried on a copy: "The whole song" stays, and both sentences go to Claude.
-
-### claude-4: What Claude presses or changes happens the moment its answer arrives, whatever the person has done since or is doing: undo takes back the wrong step, a recording breaks off or lands in another section, five tunes lose their sound.
-
-loses or changes work; chat
-
-**The person.** (1) "That thing with the bass was better before", then "drums louder" while waiting: the answer undoes the drums, and the bass stays muted. (2) Sings while an older question is still open: the answer plays something and the recording ends. (3) Listens to Five tunes: the song plays instead, and the chosen tune is refused.
-
-**Shown by.** slot.sh node claude/undo.cjs ; the same with rec2.cjs
-
-**Seen.** undo: Claude was told "1. Bass, Part 1: muted"; answer "The bass is back.", "Undone, 1 step: Drums, Part 1: 3 dB louder.", "bass muted". rec2: press "play", Verse 1: "the recording HAS ENDED" (1.8 s kept); a tempo change does the same; "Verse 1 taken out": sung in Pre-Chorus 2, "lies in bar 68 (Chorus 2)". Tunes: screen "You hear The big leap", the player has the song at 96 BPM; Enter: "The song has changed meanwhile. Open the tunes again".
-
-**Cause.** src/chat/index.js:148 arrive() and :173 afterwards() do not look at the song the question was about, at app.record.rec.phase, or at an open stage. src/app.js:25 gives every changed song to the player, although the tunes (and the 16 styles) hold it.
-
-**Repair.** While a recording runs or a stage is open, hold the answer's changes and presses until it is over. When the song has changed since the question, make "undo" and "redo" a button instead of pressing them.
-
-### claude-6: Asked for another pitch of a recorded voice, the operation tells Claude to use "write", and "write" cuts the recording down to one short note.
-
-loses or changes work; ops.js in studio/src (belongs to chat)
-
-**The person.** Says "put my voice up a whole tone". The card says "Voice a tone higher"; most of what was sung can no longer be heard.
-
-**Shown by.** slot.sh node claude/voice.cjs (first part; a dropped loop: loops.cjs)
-
-**Seen.** transpose: 'My voice has hits, not notes: change the hits with "write"'. write: "My voice, bar 5: 1 note changed". Measured in the sound, beats of bars 5 to 8 in which the voice sounds: xxxxxxxxxxx----- -> xxxx------------. A fitted loop of 16 beats became a note of 4.
-
-**Cause.** src/ops.js:198 melodic() calls everything that is not a note instrument "hits", recordings too. ops.js:208 write() takes a recording without a word.
-
-**Repair.** melodic() names recordings as recordings and points to Pitch and time; write() refuses tracks of kind audio. Tried on a copy: the recording stays whole and Claude reads why.
-
 ### claude-8: In songs begun with a style an instrument is called "Answer", so sentences about Claude's answer delete, mute or solo it.
 
 loses or changes work; chat (or rack, by another name for the instrument)
@@ -137,76 +95,6 @@ loses or changes work; chat (or rack, by another name for the instrument)
 **Cause.** src/chat/plain.js:45 names() takes every instrument name as a word of the wish, and :9 FILLER drops "your". The styles name an instrument "Answer" (rack/seeds.js, seeds-more.js, seeds-last.js).
 
 **Repair.** In read() of plain.js, give sentences with "your / no / just / the answer" to Claude, or call the instrument something that means nothing in a conversation ("Second tune").
-
-### claude-9: In a new song the loop that repeats by itself counts as a selection, so the simplest wishes do something else or cost a question.
-
-silence or a wrong sound; chat
-
-**The person.** Makes a new song, clicks nothing, opens Claude: "About: Part 1, bars 1–8". "faster" goes to Claude. "delete the bass" only mutes it. "transpose up 2 semitones" moves the notes but not the key, and a loop dropped after that is fitted a whole tone off.
-
-**Shown by.** slot.sh node claude/newsong.cjs (New song, Pop, as a person clicks it)
-
-**Seen.** "faster" -> "CLAUDE IS ASKED"; "delete the bass" -> "Bass, Part 1: muted"; "transpose up 2 semitones" -> "6 instruments, Part 1: 2 semitones up", "the song says it is in F major", the Brain hears "G major", then the dropped loop: "A minor to D minor" (for G major it would be E minor).
-
-**Cause.** src/chat/digest.js:82 aim() takes state.loop as marked by the person. It comes from chat/index.js:51 and chat/atonce.js:11, which pass it on although its third entry means "nobody marked it" (app.js:17).
-
-**Repair.** Pass s.loop?.[2] ? null : s.loop in both places. Tried on a copy: "faster" -> "Tempo: 118 to 125 BPM", "delete the bass" -> "Bass taken out of the song", the transposition goes to Claude.
-
-### claude-11: In a song with a dropped loop, the Undo under an answer disappears after a change of tempo or key, and "less than that" no longer starts from the song before.
-
-a dead end or a wrong promise; chat
-
-**The person.** Says "a bit faster": Undo and "Ask Claude instead" stand under the answer and are gone within seconds. After Claude's change of tempo the card says it was "changed further", though nobody did anything.
-
-**Shown by.** slot.sh node claude/loopundo.cjs
-
-**Seen.** Without a loop: buttons "Undo, Ask Claude instead" stay; card "Hear it, Take back"; "less than that": "Tempo 118 to 124", taken back: 118. With a loop: buttons gone 3.5 s later; card "Hear it | Changed further since. Undo goes back step by step."; "less than that": "Tempo 130 to 124", taken back: 130.
-
-**Cause.** src/loop/index.js:89 puts the remade loop in with model.swap, which makes a new project object without a step. src/chat/index.js:93, :102 and :124 compare song objects with === to know whether their change is still the last one.
-
-**Repair.** On a "swap" that leaves the steps as they are, let the chat (and the field at the selection) replace the old song object in its before / after / changed by the new one.
-
-### claude-12: "Make the chords fit my voice" listens to a dropped loop instead of the voice.
-
-a dead end or a wrong promise; chat
-
-**The person.** Sings over the beat, drops a chord loop from a collection, and asks for chords that fit the voice. The page says they fit already. Without the loop it finds new chords for every bar.
-
-**Shown by.** slot.sh node claude/chordsvoice.cjs
-
-**Seen.** Only the voice: "New chords under what you sang: 4 of 4 bars, bars 1-4". The same after dropping "dusty keys" at bar 1: "The chords fit what you sang already.", notes changed: none.
-
-**Cause.** src/chat/fit.js:31 sungIn() takes every recording that is not drums, bass or percussion as sung, and of those the last one on the timeline. A fitted loop (samples[..].of.loop) is one of them.
-
-**Repair.** Leave fitted loops out in sungIn() and prefer the roles vocal and backing, as recordings/sung in press.js do.
-
-### claude-13: Claude is told nothing about the whole mix, about a drum that is switched off or turned down, or about filter and balance curves; a dropped loop is called a tuned recording.
-
-a dead end or a wrong promise; chat
-
-**The person.** Has switched the hats off, put "old radio" on the whole mix or let it fade out, and later asks "why can't I hear the hats" or "why does it sound so thin". Claude reads a song in which all of that is normal.
-
-**Shown by.** node claude/told.mjs ; in the page: loops.cjs and voice.cjs (last part) in the same folder, with slot.sh
-
-**Seen.** "the whole mix like an old radio: Claude reads not one word of it"; the same for a final limiter, a fade of the whole mix to nothing, the kick 20 dB softer, a closed filter, all left, 80 % shared reverb. With the hats off the notes still read "Hat x-x- x-x- x-x- x-xo". A dropped loop: "Tuned recordings: dusty keys". Only the names of the last six steps can give a hint.
-
-**Cause.** src/chat/digest.js:20-45 channel() and overview() never read p.mix, lines.tone, lines.pan, track.send, voice.mute/vol, facts.part (the person's correction in the Brain) or samples[..].of.loop. src/chat/press.js:84 standsNow() takes every sample with "of" for a tuned voice.
-
-**Repair.** One line "Whole mix: ..." from facts.mix and mix.lines; "off" or dB behind the names of the rows; the other curves and the shared reverb in channel(); for a fitted loop its key and tempo instead of "tuned".
-
-### claude-14: Some operations report as done what did not happen: "no longer muted" for a part that stays silent, "6 dB louder" where the instrument does not play.
-
-a dead end or a wrong promise; ops.js in studio/src (belongs to chat)
-
-**The person.** Muted the bass in Verse 1 earlier, asks Claude for something that brings it back, reads "Bass, the whole song: no longer muted", and hears no bass there.
-
-**Shown by.** node claude/unmute.mjs ; node claude/absent.mjs
-
-**Seen.** "mute Bass, on: false => Bass, the whole song: no longer muted | notes heard now: 0" (113 before it was muted). "DONE nothing changed {level, Glockenspiel, Verse 1, db 6}: Glockenspiel, Verse 1: 6 dB louder"; the same for transpose and groove, while mute, clear and copy say "does not play in Verse 1".
-
-**Cause.** src/ops.js:258 mute() for the whole song only sets the switch of the instrument, not its muted blocks or drum rows (the page's own answer does: deed.js heardAgain). level, transpose and groove do not check whether any block was touched.
-
-**Repair.** With on: false for the whole song, do what heardAgain does; in level, transpose and groove say "does not play in ..." when nothing was touched, as mute does.
 
 ### claude: held
 
