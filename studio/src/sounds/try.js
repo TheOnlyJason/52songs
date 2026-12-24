@@ -39,7 +39,7 @@ export function roomy(p, id, sound) {
 }
 export function placed(p, sound, place, name) {
   if (sound.piece) { const t = place && M.index(p).tracks.get(place.track), { piece } = sound; if (!t) return bring(p, piece, name || sound.name); if (sound.kind === 'kit' && t.kind === 'drums') return [wearKit(p, t.id, piece), t.id]; if (piece.track.kind === 'notes' && t.kind === 'notes') return [wear(p, t.id, piece), t.id]; }
-  const [q, id] = put(p, place?.track ?? null, sound.id, { name, row: place?.row, level: place && place.row !== 'new' ? levelFor(p, sound, place.track, place.row) : fitLevel(p, sound, place?.track) }); return [place ? q : roomy(q, id, sound), id]; }
+  const [q, id] = put(p, place?.track ?? null, sound, { name, row: place?.row, level: place && place.row !== 'new' ? levelFor(p, sound, place.track, place.row) : fitLevel(p, sound, place?.track) }); return [place ? q : roomy(q, id, sound), id]; }
 export function stretch(p, place, near) {
   const end = M.lengthOf(p), bars = Math.max(2 ** Math.ceil(Math.log2(3.6 / (p.bar * 60 / p.bpm))), 1), len = Math.min(bars * p.bar, end), down = t => Math.floor(t / p.bar + 1e-3) * p.bar; let at = down(Math.min(near, end - p.bar)); if (place && place.row !== 'new') { const t = M.index(p).tracks.get(place.track), l = played(p, t, t.kind === 'drums' ? place.row : undefined).map(m => m.t).sort((a, b) => a - b); if (l.length) at = down(l.find(x => x >= at - 1e-3) ?? l[0]); } at = Math.max(Math.min(at, end - len), 0); return [at, at + len];
 }
