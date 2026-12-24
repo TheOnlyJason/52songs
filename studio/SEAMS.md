@@ -117,13 +117,3 @@ t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0
 - Cause: studio/src/times.js:5-16 and 22: the default step is the first one in the list whatever the meter is, and the pattern always has 16 steps. studio/src/tune/time.js:45 (use) and studio/src/tune/ops.js:31 set no step.
 - Repair: Choose the step where the effect is made, in use() and in time_effect: in 6/8, 9/8 and 12/8 take 1/6 instead of 0.25 and 1/3 instead of 0.5. Let the pattern be as long as the bar (bar / step signs of the row), and use a bar-long cycle for Half speed in 3/4. Effects already in a song keep their step. Not tried.
 
-## mixdoctor
-
-### sound-2: "Hear only these two", then Keep: the song stays reduced to two instruments
-
-**wrong sound**. After Keep, only bass and kick are heard. The button is no longer pressed, no solo light is on, and Stop, Play and other panels do not help. Only the next edit or another song brings the rest back.
-
-- Steps: Mix Doctor: "Try this fix" on one card, "Hear only these two" on another, then Keep in the bar above the song. Stop, and Play from bar 1.
-- Seen: (reviewer's scratch) sound/web/only.cjs uses the real panel and buttons with a made-up check result. Before: 9 instruments heard. After Keep, after Stop and Play from bar 1, and after opening another panel: "bass drums", the player does not have the song on the screen, and 0 buttons are pressed.
-- Cause: studio/src/doctor/index.js:23. follow() clears `alone` on every 'project' message, assuming the player has just been given the whole song. takes/index.js:105 close() sends that message without any change of the song, so the player keeps the reduced version and together() no longer does anything.
-- Repair: In follow(), call this.together(); instead of clearing `alone` by hand. It gives the player the song and does nothing when the player has it already.
