@@ -46,7 +46,8 @@ const slug = (text, max, used) => { const name = nameOf(text, max); let out = na
 const FOLLOWS = { s: ['sustain', 'release'], r: ['release'], x: [] };                 // what depends on the length of a note
 const tuning = la => 12 * Math.log2(Math.abs(la.a.rate ?? 1));
 const DONE = new Set(['rate', 'pan', 'beat_stretch', 'pitch_stretch', 'onset', 'slice', 'num_slices', 'pick']);   // rate and pan are handled apart, the rest is part of rate, start and finish
-const argsOf = la => Object.entries(la.a).filter(([k]) => !DONE.has(k));
+// a song can come from somebody else, and what is written here runs as a program
+const WORD = /^[a-z_]\w*$/i, argsOf = la => Object.entries(la.a).filter(([k]) => !DONE.has(k) && WORD.test(k));
 /** What a layer is apart from its level, its pan and what follows the note: the length and, for samples relative to `base`, the pitch. `open`: and apart from the values of its arguments. */
 const kind = (la, base = 0, open) => JSON.stringify([la.y, la.p, la.m, la.dn || 0, la.dt || 0, la.c, isSample(la) && +(tuning(la) - base).toFixed(2), la.a.rate < 0,
   argsOf(la).filter(([k]) => !FOLLOWS[la.m].includes(k)).map(([k, v]) => [k, open ? 0 : +v.toFixed(5)])]);
@@ -254,7 +255,7 @@ function layerCode(s, full = 1) {
     return { play: isSample(la) ? `sample :${la.y.slice(1)}` : `synth :${la.y}`, args, more, late, needs };
   });
 }
-const argText = a => Object.entries(a).map(([k, v]) => `, ${k}: ${num(v)}`).join('');
+const argText = a => Object.entries(a).filter(([k]) => WORD.test(k)).map(([k, v]) => `, ${k}: ${num(v)}`).join('');
 const indent = lines => lines.map(l => `  ${l}`);
 function functionText(s) {
   const params = ['n', 'amp', ...(s.long || s.choir ? [s.usual ? `len = ${num(s.usual)}` : 'len'] : []), ...(s.choir ? ['i'] : [])], named = [...s.open.map(k => [k, num(s.layers[0].a[k] || 0)]), ...s.cut ? [['max', '99']] : []], first = `define :${s.name} do |${[...params, ...named.map(x => x.join(': '))].join(', ')}|`;

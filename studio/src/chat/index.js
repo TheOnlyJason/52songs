@@ -143,7 +143,7 @@ class Chat {
   }
   /** what the page did itself is part of the conversation, also when it was said in the field at the selection */
   record(words, done) {
-    const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}) };
+    const m = { who: 'claude', page: words, text: done.said, at: Date.now(), ...(done.changed ? { changed: done.changed, did: true } : {}) }; done.later?.then(text => { if (!text || !this.log.includes(m)) return; m.text = text; this.keep(); this.draw(); if (this.host) this.follow(m, true); });
     this.log.push({ who: 'you', text: words, at: Date.now() - 1 }, m); this.keep(); this.draw(); if (this.host) this.follow(m, true);
   }
   working(on) { if (!this.host) return; if (!on && !this.ear?.active()) this.heard.hidden = true; this.halt.hidden = !on; this.go.hidden = on; this.host.classList.toggle('busy', on); this.clearer.hidden = on || !this.log.length; if (this.dead) { this.field.disabled = this.go.disabled = true; } if (on && document.activeElement === document.body) this.halt.focus({ preventScroll: true }); }
