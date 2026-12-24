@@ -25,7 +25,8 @@ node studio/test/others.cjs webkit              # the main things a person does 
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
-bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it (logs in test/out/all)
+bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it, PART=2/3 the second third of it (logs in test/out/all)
+node studio/test/tools/visits.cjs [40]          # the code that saves: several windows, devices and slow lines in virtual time, scenes and random visits (test/world)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
 python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json
 python3 tools/studio_defs.py                    # compiles the studio's own synths, data/defs/*.py
