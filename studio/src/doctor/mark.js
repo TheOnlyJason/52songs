@@ -10,6 +10,7 @@ export function unfinished(p) {
   (before.rack || []).forEach((b, k) => { if (!made.rack?.some(m => same(m, b))) rack.splice(k, 0, b); });
   for (const k in strip) if (same(strip[k], made.strip?.[k])) { if (before.strip?.[k] === undefined) delete strip[k]; else strip[k] = before.strip[k]; }
   if (same(mix.vol, made.vol)) { if (before.vol === undefined) delete mix.vol; else mix.vol = before.vol; }
+  if (same(mix.lines, made.lines)) { if (before.lines === undefined) delete mix.lines; else mix.lines = before.lines; }
   delete mix.rack; delete mix.strip; if (rack.length) mix.rack = rack; if (Object.keys(strip).length) mix.strip = strip;
   const { finish: _, ...brain } = p.brain, { mix: __, brain: ___, ...rest } = p; return { ...rest, ...(Object.keys(mix).length ? { mix } : {}), ...(Object.keys(brain).length ? { brain } : {}) };
 }
