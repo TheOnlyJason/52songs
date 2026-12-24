@@ -1,4 +1,4 @@
-// node studio/test/bar.cjs [phone] [JOB ...]   the jobs of PLAN.md, part 8, with a stopwatch
+// node studio/test/bar.cjs [phone] [JOB ...]   the jobs of PLAN.md, part 8, with a stopwatch; BUILT=1 NET=40/20: the packed page over a line with 40 ms and 20 Mbit/s
 const { open } = require('./page.cjs'), fs = require('fs'), path = require('path');
 const args = process.argv.slice(2), phone = args.includes('phone'), wanted = args.filter(a => a !== 'phone');
 const SIZE = phone ? { width: 390, height: 780, touch: true } : { width: 1366, height: 768 }, SLOWER = 4;   // a phone's processor is about four times slower than this one
@@ -11,10 +11,26 @@ function inPage() {
   w.until = (fn, most = 30000) => new Promise(ok => { const from = performance.now(), look = () => { let r = false; try { r = fn(); } catch { /* not there yet */ } if (r) ok(performance.now() - w.at); else if (performance.now() - from > most) ok(null); else setTimeout(look, 4); }; look(); });
   w.sounds = () => studio.player.playing && studio.player.peak > 0.01;
 }
-async function begin(more = {}, before) {
-  const t = await open({ ...SIZE, claude: true, path: 'songs/none', ...more }), { page } = t; page.setDefaultTimeout(8000); await page.addInitScript(inPage); if (before) await page.addInitScript(before);
+/** An ear at the loudspeaker: the engine's own meter does not see the recording that sounds until the engine is there. Several analysers behind each other remember 3.4 s, so that a page that is busy misses nothing */
+function ear() {
+  const conn = AudioNode.prototype.connect, N = 32768, parts = 5, marks = window.marks = []; window.ears = [];
+  const mark = name => marks.push([name, performance.now()]);
+  AudioNode.prototype.connect = function (d, ...x) {
+    const y = conn.call(this, d, ...x), c = this.context; if (d !== c.destination || c instanceof OfflineAudioContext) return y;
+    if (!c.ear) { const into = c.ear = c.createGain(); ears.push({ c, l: Array.from({ length: parts }, (_, k) => { const a = c.createAnalyser(); a.fftSize = N; if (k) { const w = c.createDelay(5); w.delayTime.value = k * (N - 1024) / c.sampleRate; conn.call(into, w); conn.call(w, a); } else conn.call(into, a); return { a, late: k * (N - 1024) / c.sampleRate, x: new Float32Array(N) }; }) }); }
+    conn.call(this, c.ear); return y;
+  };
+  const decode = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { mark('decoding begins'); const p = decode.apply(this, a); p.then(() => mark('decoded'), () => {}); return p; };
+  const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (!(this.context instanceof OfflineAudioContext)) mark('recording started'); return start.apply(this, a); };
+  new PerformanceObserver(l => { for (const e of l.getEntries()) marks.push([`busy ${Math.round(e.duration)} ms`, e.startTime]); }).observe({ type: 'longtask', buffered: true });
+  addEventListener('pointerdown', e => { if (e.isTrusted) { window.pressed = e.timeStamp; mark('press handled'); } }, true); addEventListener('click', e => e.isTrusted && mark('click'), true);
+  /** ms from the last press to the first sound at the loudspeaker */
+  window.hear = (most = 20000) => new Promise(ok => { const from = performance.now(); const look = () => { let first = Infinity; for (const { c, l } of ears) { const now = performance.now(), t = c.currentTime; for (const { a, late, x } of l) { a.getFloatTimeDomainData(x); const at = i => now - (late + (N - 1 - i) / c.sampleRate) * 1000 + (c.outputLatency || 0) * 1000, i = x.findIndex((v, i) => Math.abs(v) > 0.004 && at(i) > pressed); if (i >= 0) first = Math.min(first, at(i)); } } if (first < Infinity) ok(first - pressed); else if (performance.now() - from > most) ok(null); else setTimeout(look, 5); }; look(); });
+}
+async function begin({ arrive = false, ...more } = {}, before) {
+  const t = await open({ ...SIZE, claude: true, path: 'songs/none', ...more }), { page } = t; page.setDefaultTimeout(8000); await page.addInitScript(inPage); await page.addInitScript(ear); if (before) await page.addInitScript(before);
   if (phone) { const c = await page.context().newCDPSession(page); t.slow = rate => c.send('Emulation.setCPUThrottlingRate', { rate }); await t.slow(SLOWER); }
-  await page.goto(`${t.url}index.html`); await page.waitForFunction(() => window.studio?.booted, null, { timeout: 40000 }); await page.evaluate(() => studio.tools); t.errors.length = 0; t.press = s => phone ? page.tap(s) : page.click(s); return t;
+  if (process.env.NET) { const c = await page.context().newCDPSession(page), [latency, speed] = process.env.NET.split('/').map(Number); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency, downloadThroughput: speed * 125000, uploadThroughput: speed * 40000 }); } await page.goto(`${t.url}index.html`, arrive ? { waitUntil: 'commit' } : {}); if (!arrive) { await page.waitForFunction(() => window.studio?.booted, null, { timeout: 40000 }); await page.evaluate(() => studio.tools); } t.errors.length = 0; t.press = s => phone ? page.tap(s) : page.click(s); return t;
 }
 const clock = (page, fn, most) => page.evaluate(([f, m]) => watch.until(eval(`(${f})`), m), [String(fn), most]);
 const timed = async (page, act, fn, most) => { await act(); return clock(page, fn, most); };
@@ -34,15 +50,18 @@ const JOBS = {
   async load() {
     const from = Date.now(), t = await begin(), { page } = t, m = await page.evaluate(() => { const l = performance.getEntriesByType('resource'); return { ms: performance.now(), mb: l.reduce((a, r) => a + r.decodedBodySize, 0) / 1e6, files: l.length }; });
     put('The page can be used', 'none set', sec(m.ms), null, `${m.files} files, ${m.mb.toFixed(1)} MB, all from this computer; ${sec(Date.now() - from)} with the start of the browser`);
-    const s = await timed(page, () => t.press('#play'), () => watch.sounds()), mb = await page.evaluate(() => performance.getEntriesByType('resource').reduce((a, r) => a + r.decodedBodySize, 0) / 1e6); put('First sound of a finished song', 'none set', sec(s), null, `${mb.toFixed(1)} MB fetched by then`);
-    await page.waitForTimeout(500); await t.press('#play'); await page.waitForTimeout(400); const again = await timed(page, () => t.press('#play'), () => watch.sounds()); put('Play, once it has sounded', 'none set', sec(again), null);
+    await t.press('#play'); const s = await page.evaluate(() => hear()), mb = await page.evaluate(() => performance.getEntriesByType('resource').reduce((a, r) => a + r.decodedBodySize, 0) / 1e6); put('First sound of a finished song', 'none set', sec(s), null, `${mb.toFixed(1)} MB fetched by then`);
+    await page.waitForTimeout(500); await t.press('#play'); await page.waitForTimeout(400); await t.press('#play'); const again = await page.evaluate(() => hear()); put('Play, once it has sounded', 'none set', sec(again), null);
     // the browser slows a page down by keeping the processor busy, which would be counted here
     const cdp = await t.browser.newBrowserCDPSession(), cpu = async () => (await cdp.send('SystemInfo.getProcessInfo')).processInfo, load = async ms => { const a = await cpu(), at = Date.now(); await page.waitForTimeout(ms); const b = await cpu(), span = (Date.now() - at) / 1000; return b.reduce((x, p) => x + p.cpuTime - (a.find(q => q.id === p.id)?.cpuTime ?? p.cpuTime), 0) / span * 100; }, rss = async () => (await cpu()).filter(p => p.type === 'renderer').reduce((a, p) => { try { return a + +/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${p.id}/status`, 'utf8'))[1] / 1024; } catch { return a; } }, 0);
     await t.slow?.(1); const on = await load(5000), big = await rss(); await t.press(await page.locator('#stop').isVisible() ? '#stop' : '#play'); await page.waitForTimeout(1500); const off = await load(4000); put('Processor while it plays', 'none set', `${Math.round(on)} %`, null, '100 % = one of the four cores; drawing is done by the processor here, a real graphics card takes that over'); put('Processor while it stands still', 'none set', `${Math.round(off)} %`, null); put('Memory of the page', 'none set', `${Math.round(big)} MB`, null); return t;
   },
   async beat() {
-    const t = await begin({ fresh: true }), { page } = t; await page.waitForSelector('#desk-start .tile'); const s = await timed(page, () => t.press('#desk-start [data-style=trap]'), () => watch.sounds() && /^o/.test(studio.state.week)), m = await page.evaluate(() => ({ all: performance.now(), n: watch.presses }));
-    put('From opening the page to a beat of one\'s own that plays', '20 s, 3 clicks', s === null ? 'silent' : `${sec(m.all)}, ${m.n} click${m.n === 1 ? '' : 's'}`, s !== null && m.all < 20000 && m.n <= 3, `the first visit, from the start panel; the machine's part, opening included; ${sec(s)} from the press to sound`); return t;
+    let last; for (const wait of [0, 10]) {
+      const t = await begin({ fresh: true, arrive: true }), { page } = t; await page.waitForSelector('#desk-start .tile[data-style=trap]', { timeout: 40000 }); if (wait) await page.waitForTimeout(wait * 1000); const seen = await page.evaluate(() => performance.now()); await (phone ? page.locator('#desk-start .tile[data-style=trap]').tap({ timeout: 30000 }) : page.locator('#desk-start .tile[data-style=trap]').click({ timeout: 30000 })); const s = await page.evaluate(() => hear()), m = await page.evaluate(() => ({ at: pressed, n: watch.presses, marks: marks.filter(([, t]) => t > pressed - 300).map(([n, t]) => `${n} ${Math.round(t - pressed)}`) }));
+      const own = await clock(page, () => /^o/.test(studio.state.week) && studio.player.playing && !studio.player.first, 30000); if (process.env.STEPS) console.error(`waits ${wait} s: seen after ${Math.round(seen)} ms, pressed at ${Math.round(m.at)}, sound after ${Math.round(s)}, engine after ${Math.round(own)}; ${m.marks.join(', ')}`);
+      if (!wait) put('From opening the page to a beat of one\'s own that plays', '20 s, 3 clicks', s === null ? 'silent' : `${sec(m.at + s)}, ${m.n} click${m.n === 1 ? '' : 's'}`, s !== null && m.at + s < 20000 && m.n <= 3, 'the first visit, from the start panel; heard at the loudspeaker'); put(`From the press on a style to the first sound, ${wait ? `${wait} s after the page stood there` : 'pressed as soon as the page stands there'}`, '0.3 s', sec(s), s !== null && s <= 300, `${sec(own)} until the engine plays the song itself`); if (last) await last.close(); last = t;
+    } return last;
   },
   async hum() {
     const t = await begin({}, singer), { page } = t; await song(t, 'ballad'); await page.evaluate(() => { const l = studio.project.tracks.find(k => k.role === 'lead'); studio.edit('room for a tune', p => ({ ...p, clips: p.clips.filter(c => p.patterns.find(q => q.id === c.p).track !== l.id) })); studio.record.hands.choose(l.id); studio.player.seek(0); });
