@@ -96,7 +96,8 @@ export class Mixer extends Board {
   flip(id, k) { this.choose(id); const t = F.channelOf(this.p, id), on = !t[k], ids = this.chosen(id); this.edit(`${on ? '' : 'end '}${k} ${this.called(ids)}`, p => ids.reduce((q, i) => F.setChannel(q, i, { [k]: on || undefined }), p)); }
   /** same: every chosen channel gets this level. Otherwise they keep their distance; `from`: their levels when the pull began, so that they come back up from silence as they were */
   volume(id, v, merge = `vol ${id}`, { same = false, from = null } = {}) {
-    this.choose(id); v = round(clamp(v, 0, TOP)); const ids = this.chosen(id), was = k => from?.get(k) ?? F.channelOf(this.p, k).vol ?? 1, by = was(id) > 0 ? v / was(id) : null, to = new Map(ids.map(k => [k, k === id || same || by === null ? v : round(clamp(was(k) * by, 0, TOP))]));
+    this.choose(id); v = round(clamp(v, 0, TOP)); const ids = this.chosen(id), was = k => from?.get(k) ?? F.channelOf(this.p, k).vol ?? 1, by = Math.min(was(id) > 0 ? v / was(id) : 1, TOP / Math.max(...ids.map(was), 1e-6)), to = new Map(ids.map(k => [k, same || ids.length < 2 || !was(id) && k === id ? v : round(clamp(was(k) * by, 0, TOP))]));
+    if (ids.length > 1) this.together = { key: ids.join(), from: new Map(ids.map(k => [k, was(k)])), at: same || !v ? -60 : 0, to }; if (ids.length > 1 && (same ? v : v && was(id))) this.together = null;
     this.edit('volume', p => ids.reduce((q, k) => F.setChannel(q, k, { vol: to.get(k) === 1 ? undefined : to.get(k) }), p), merge);
   }
   /** keys while the mixer has the keyboard and no control of it does: the chosen channel, never the blocks on the timeline */
@@ -106,7 +107,12 @@ export class Mixer extends Board {
     else if (/^[ms]$/i.test(k)) { if (id !== MIX && !e.repeat) this.flip(id, k.toLowerCase() === 'm' ? 'mute' : 'solo'); } else return /^(Delete|Backspace|Enter|[nqp])$/i.test(k); return true;
   }
   typedVolume(id, t) { const v = /∞|inf/i.test(t) ? 0 : F.typed({ lo: -60, hi: 20 * Math.log10(TOP) }, t); if (v !== null) this.volume(id, v === 0 && /∞|inf/i.test(t) ? 0 : 10 ** (v / 20), null, { same: true }); }
-  nudge(id, by) { const v = F.channelOf(this.p, id).vol ?? 1, w = v * 10 ** (by / 20); this.volume(id, v < 0.0011 ? (by > 0 ? 0.01 : 0) : w < 0.0011 ? 0 : w); }
+  /** up or down by some dB. Several channels keep their distances, also at the top and up again from silence: `together` remembers the levels they are counted from */
+  nudge(id, by) {
+    const ids = this.chosen(id), vol = k => F.channelOf(this.p, k).vol ?? 1; if (ids.length < 2) return this.nudgeOne(id, by); this.choose(id); let t = this.together; if (!t || t.key !== ids.join() || ids.some(k => vol(k) !== t.to.get(k))) t = { key: ids.join(), from: new Map(ids.map(k => [k, vol(k) || (by > 0 ? 0.01 : 0)])), at: 0 };
+    const at = clamp(t.at + by, -60, 20 * Math.log10(TOP / Math.max(...t.from.values(), 1e-6))), to = new Map(ids.map(k => [k, at <= -60 ? 0 : round(t.from.get(k) * 10 ** (at / 20))])); this.together = { ...t, at, to }; this.edit('volume', p => ids.reduce((q, k) => F.setChannel(q, k, { vol: to.get(k) === 1 ? undefined : to.get(k) }), p), `vol ${id}`);
+  }
+  nudgeOne(id, by) { const v = F.channelOf(this.p, id).vol ?? 1, w = v * 10 ** (by / 20); this.volume(id, v < 0.0011 ? (by > 0 ? 0.01 : 0) : w < 0.0011 ? 0 : w); }
   pull(id, f) {
     let d = null, pulls = 0, roll = 0, rolled = 0; const now = () => F.channelOf(this.p, id).vol ?? 1;
     f.addEventListener('wheel', e => { if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); const y = e.deltaMode ? e.deltaY * 33 : e.deltaY, now = performance.now(); if (now - rolled > 300 || y * roll < 0) roll = 0; rolled = now; roll += y; const n = Math.abs(y) >= 50 ? 1 : Math.floor(Math.abs(roll) / 60); if (!n) return; roll = 0; this.nudge(id, y < 0 ? n * 0.5 : n * -0.5); }, { passive: false });   // a trackpad sends many small steps, a wheel one large one
