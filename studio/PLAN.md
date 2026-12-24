@@ -382,7 +382,7 @@ After the brief in part 4, in this order; each is handed over like the first rou
 
 Five testers tried the page of 2026-12-24 from five chairs (`studio/drafts/third/FINDINGS.md`, numbers such as `maker-2`; what is settled is taken out there), two judges put their findings in order (`JUDGES.md` beside it), and a critic measured the jobs of part 8 (12 of 13 kept).
 
-**What the person's own ear decided** (24 December): the hooks as the page makes them and with all of the mixing engineer's changes "all sound like a real record": work on the sound ends with what is certain. "I dont like any of the voices": no computer voice sings in the studio; the only voice is the person's own or a friend's.
+**What the person's own ear decided** (24 December): the hooks as the page makes them and with all of the mixing engineer's changes "all sound like a real record": work on the sound ends with what is certain. "I dont like any of the voices": no computer voice sings in the studio; the only voice is the person's own or a friend's. (What was built until then is kept as `studio/drafts/computer-voices.patch.gz`, on top of cce3ef0; it is part of nothing.)
 
 On the page (24 December, 06:00): the hook as a finished video (Clip); the words of the song (Words); five hooks to choose from; every knob over the song; FL Studio's keys; sounds, kits and settings from other songs; the hands of a beat maker; the whole screen for singing, heard 0.2 s after Stop; my tune in sixteen styles; Tab for the next edit; how it sounds on a phone; a link for a friend; a switch for each drum.
 
