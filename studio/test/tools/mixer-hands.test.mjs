@@ -32,5 +32,5 @@ test('a "make room" for nobody is never written, and a song that has one opens w
   assert.ok(!F.setChannel(one, 'guitar', { duck: { db: 12 } }).tracks.find(t => t.id === 'guitar').duck); const hurt = { ...M.setTrack(one, 'guitar', { duck: { db: 12 }, vol: 0.5 }) }, p = M.checked(JSON.parse(JSON.stringify(M.pack(hurt)))), g = p.tracks.find(t => t.id === 'guitar'); assert.ok(!g.duck); assert.equal(g.vol, 0.5);
 });
 test('who makes room for every hit of a kit still does when one drum has its own channel', () => {
-  const p = M.setTrack(one, 'bass', { duck: { by: 'drums', db: 6, ms: 200 } }), [q] = rowOut(p, 'drums', 1); M.checked(M.pack(q)); assert.equal(compile(q).dips.length, compile(p).dips.length);
+  const p = M.setTrack(one, 'bass', { duck: { by: 'drums', db: 6, ms: 200 } }), [q] = rowOut(p, 'drums', 1); M.checked(M.pack(q)); { const kit = one.tracks.find(t => t.id === 'drums'), named = M.setTrack(one, 'drums', { sounds: { 0: 'kick-trap', 1: 'clap-808' } }), [z, own] = rowOut(named, 'drums', 1); assert.deepEqual(z.tracks.find(t => t.id === own).sounds, { 0: 'clap-808' }); assert.equal(rowOut(named, 'drums', kit.rows.length - 1)[0].tracks.find(t => t.id === rowOut(named, 'drums', kit.rows.length - 1)[1]).sounds, undefined); } assert.equal(compile(q).dips.length, compile(p).dips.length);
 });

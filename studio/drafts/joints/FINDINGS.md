@@ -243,20 +243,6 @@ loses or changes work; arrange
 
 **Repair.** left() also names the curves that went ("the volume curve of Bass"). Add ...(m.p ? { p: m.p } : {}) in cast.js:66 and build.js:86. The second was tried on a copy: 44 of 44, 31 of 31, 24 of 24.
 
-### format-14: "Own channel for one sound" gives the new instrument the sound list of the whole kit, so a clap is shown and treated as "Trap kick".
-
-looks or reads wrong; mixer
-
-**The person.** New trap song, Mixer, Drums, "Own channel for one sound", Clap. It still sounds like a clap, but the Channel Rack writes "Trap kick" under it, and the Sound Finder says "Use it changes Clap, now Trap kick" and offers kicks first.
-
-**Shown by.** cd format && slot.sh node format/b_channel.cjs
-
-**Seen.** before: "Clap: 808 clap"; after: "Clap: Trap kick"; Sound Finder: "Use it" changes Clap, now Trap kick; first results "Punchy kick, Tiny kick, Dusty kick, 909 kick, Fat kick, Afro kick".
-
-**Cause.** mixer/apart.js:7: rowOut() copies kit.sounds whole ({0: 'kick-trap', 1: 'clap-808', ...}) while the new instrument has only row 0.
-
-**Repair.** In the addTrack() call: sounds: kit.sounds?.[row] ? { 0: kit.sounds[row] } : undefined.
-
 ### format: held
 
 All scripts are in format. fixed/ is a copy of the code with the proposed changes and tried/ the same scripts run against it; no original was changed.
