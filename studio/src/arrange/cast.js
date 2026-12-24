@@ -1,6 +1,6 @@
 import { cutAt, index, lengthOf, round, rowOf, splitClips } from '../model.js';
 import { runOf } from '../compile.js';
-import { kindOf } from '../brain/facts.js';
+import { facts, kindOf } from '../brain/facts.js';
 import { chordsOf } from '../brain/harmony.js';
 import { halves } from '../times.js';
 import { parseKey } from '../theory.js';
@@ -40,6 +40,8 @@ function reading(p, from, to) {
     if (poly < 1.3 && mean < 48) return 'bass'; if (role === 'pad') return 'pad'; if (poly > 1.7) return 'chords'; return /arp|chord|piano|pluck/i.test(said) || role === 'chords' ? 'chords' : 'line';
   };
   for (const t of own) { t.place = p.tracks.indexOf(t.track) / p.tracks.length; t.part = part(t); t.rate = t.notes.length / bars; t.hits = new Set(t.notes.map(m => Math.round(m.t * 24))).size / bars; if (t.track.kind === 'drums') t.kit = kit(p, t.track, t.notes, bars); }
+  // somebody who hums or plays a tune on a piano has made the tune, whatever the instrument is called
+  if (!own.some(t => ['melody', 'line'].includes(t.part) && !silent(t))) { const sung = facts(p).tracks.filter(f => ['lead', 'vocal'].includes(f.part)).map(f => f.id), T = own.find(t => t.part === 'chords' && t.track.kind === 'notes' && !silent(t) && sung.includes(t.id)); if (T) T.part = 'melody'; }
   const lines = own.filter(t => (t.part === 'melody' || t.part === 'line') && !silent(t)).sort((a, b) => rank(b) - rank(a)); lines.forEach((t, i) => { t.part = !i ? 'melody' : t.part === 'line' && t.rate > 5 ? 'chords' : 'counter'; });
   for (const t of own) if (t.part === 'line') t.part = 'counter'; own = own.filter(t => !silent(t));
   if (!lines.length) { const b = own.filter(t => t.part === 'backing'); if (b.length) b[0].part = 'melody'; }
@@ -63,7 +65,7 @@ function material(p, t, from, end) {
     const pat = pats.get(c.p), off = c.off || 0, stop = c.t + c.len, inside = Math.abs((off + c.len) / pat.len - Math.round((off + c.len) / pat.len)) * pat.len > 1e-3, goes = inside && pieces.some(k => k.p === c.p && Math.abs(k.t - stop) < EPS && Math.abs(mod((k.off || 0) - off - c.len + 1e-3, pat.len) - 1e-3) < 2e-3);
     for (let k = Math.floor(off / pat.len + EPS); k * pat.len - off < c.len - EPS; k++) for (const m of pat.notes) {
       const rel = k * pat.len - off + m.t, begun = t.kind === 'audio' && rel < 0 && rel + m.l > EPS; if (m.t > pat.len - EPS || (rel < -EPS && !begun) || rel > c.len - EPS) continue; const at = round(c.t + (begun ? 0 : rel)), u = c.bus ? c.bus[m.b || 0] ?? -1 : -1;
-      notes.push({ t: at, n: m.n + (c.tr || 0), l: inside && !goes ? Math.min(m.l, Math.max(round(stop - at), 0.05)) : m.l, v: round((m.v ?? 1) * (c.g ?? 1)), x: m.x || 0, u, w: m.w, ...(m.br ? { br: 1 } : {}), ...(m.sp ? { sp: m.sp } : {}), ...(m.s ? { s: m.s, sl: m.l, sn: m.n + (c.tr || 0) } : {}), ...(c.w === undefined ? {} : { run: round(c.w + rel) }) });
+      notes.push({ t: at, n: m.n + (c.tr || 0), l: inside && !goes ? Math.min(m.l, Math.max(round(stop - at), 0.05)) : m.l, v: round((m.v ?? 1) * (c.g ?? 1)), x: m.x || 0, u, w: m.w, ...(m.br ? { br: m.br } : {}), ...(m.sp ? { sp: m.sp } : {}), ...(m.s ? { s: m.s, sl: m.l, sn: m.n + (c.tr || 0) } : {}), ...(c.w === undefined ? {} : { run: round(c.w + rel) }) });
     }
   }
   return { pieces, notes: notes.sort((a, b) => a.t - b.t || a.n - b.n), part: null, rate: 0, kit: null };

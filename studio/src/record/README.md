@@ -77,7 +77,21 @@ The project file names sounds, it does not hold them. When an instrument or a bl
 
 Test: `record-seams.cjs`.
 
+## Hum first (`sketch.js`, `free.js`, `seed.js`, `into.js`)
+
+The door for a tune in somebody's head: the round button on the start page, "Hum a new song" in Find. One tap listens, without song, tempo, count-in or engine (only the microphone's own context); the second writes it down. `app.record.sketch.open({listen, here})`.
+
+- `free.js` (pure): `sketch(heard, {faster, shift})` turns what `split/listen.js` heard into notes in their own tempo. The beat comes from `weigh()` of Live Jam with two hints of its own: a first note and long notes mostly lie on a beat. The key only names the tune; no note is moved into it. Measured on 4 x 48 made-up tunes in random keys: tempo right, half or double in 47 or 48, the beat in 40 to 43, 94.5 to 96 % of the notes. Hence the buttons "Half the tempo", "Twice the tempo" and "Move the beat".
+- `seed.js` (pure): `compose()` makes a song of it, with the sound beside the notes, muted and lined up (`aside: true`: files leave it out and do not ask); `filled()` adds drums, chords and bass for "Make it a song". `sketch: true` in a project puts it first in the menu of songs until then.
+- `into.js` (pure): `versions()` for "Hum a new tune here" (sections and blocks): in the key of the song, moved as a whole; as hummed, with chords and bass moved instead; both. They open as a change of Take Diff. A beat goes to the drums, a tune to the melody, whatever is chosen. Every other voice that sings there falls silent, so that two tunes never play at once; muted tracks and sound effects are not used. In 6/8 a note may lie on thirds of a beat. A tune shorter than the place is repeated to its end, a longer one is cut, and the note of the version says so.
+- Each hum is a `job` of its own in `sketch.js`: closing the sheet while it listens or writes does not lose it, and a second one cannot get what the first heard. When no tune is found, "Keep the sound" makes a song of the recording alone. The draft on disk goes only when the song is stored. After three minutes it stops by itself.
+- The same way takes a voice memo and two thumbs. What is hummed is on disk every few seconds (`draft.js`, `about.sketch`). When the permission loads the page again, a note in this browser (`52songs-studio/hum`) opens the sheet again. Without a connection the workers cannot be loaded, so the page does their work itself.
+
+Tests: `record-sketch.test.mjs`, `record-sketch.cjs`, `record-verse.cjs`. Nobody has tried it with a real voice.
+
 ## Hum it (`hum.js`)
+
+In an empty song the tune decides the key (`keyFor()`, with `keyIsOpen` and `keyOfTune` of the Brain), before its notes are held to one; when it fits several, no note is moved. `lateness()` takes out what all notes are early or late together, first against whole and half beats.
 
 `hum.tune()` is the way there from anywhere (start page, Find, a new empty song, beside "Beatbox it"): it takes the open instrument, else a lead, keys or pad of the song, else adds a piano. When what was hummed makes a song longer that goes round as a whole, the repeat grows with it (`Hands.restore`). Test: `record-find.cjs`.
 

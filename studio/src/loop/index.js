@@ -4,6 +4,7 @@ import { blobs } from '../blobs.js';
 import { cut } from '../sounds/mine.js';
 import { FONT, box } from '../view.js';
 import { menu } from '../ui.js';
+import { Flips } from './flips.js';
 import { SOUNDS, levelled, look, roleOf, store } from '../record/files.js';
 import { channelsOf, decode, waveform } from '../record/waves.js';
 import { isCompound } from '../theory.js';
@@ -28,7 +29,7 @@ export function songFollows(p, name) {
 class Loops {
   constructor(app) {
     Object.assign(this, { app, busy: false, failed: new WeakSet(), waits: new Map(), n: 0 }); app.on(what => { if (what.has('project') || what.has('week')) this.work(); });
-    const { keep } = app.record, sung = keep.remake; keep.remake = async src => { const p = app.model.project, name = sampleIn(p, src), of = name && p.samples[name].of; return of?.loop ? this.remake(name, of, src) : sung ? sung(src) : false; };
+    const { keep } = app.record, sung = keep.remake; keep.remake = async src => { const p = app.model.project, name = sampleIn(p, src), of = name && p.samples[name].of; return of?.loop ? this.remake(name, of, src) : of?.flip ? app.flips.remake(name, of) : sung ? sung(src) : false; };
   }
   ask(job, channels, rate, how) {
     if (!this.worker) { this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); const all = e => { for (const { no } of this.waits.values()) no(new Error(e.message || 'no answer')); this.waits.clear(); this.worker = null; }; this.worker.onerror = all; this.worker.onmessage = ({ data }) => { const w = this.waits.get(data.id); this.waits.delete(data.id); if (data.wrong) w.no(new Error(data.wrong)); else w.ok(data.done); }; }
@@ -94,14 +95,19 @@ class Loops {
 
 // The strip of a block is narrow: the tag gives way before the name does
 function tag(app, loops) {
-  const place = (v, c, g) => { const l = loops.of(c.id); if (!l) return null; const row = app.project.tracks.findIndex(t => t.id === app.index.pats.get(c.p).track), x = v.x(c.t), w = v.x(c.t + c.len) - x, y = v.y(row), text = l.of.loop.follow ? words(l.of) : `As it was: ${words(l.of)}`; g.font = `600 12px ${FONT}`; const long = g.measureText(text).width + 12, h = Math.min(18, v.rowH - 24); return h < 14 || w < long + 12 ? null : { x: Math.max(x + 5, v.gutter + 4), y: y + v.rowH - h - 5, w: long, h, text, due: l.of.due }; };
+  const place = (v, c, g) => { const l = loops.of(c.id), f = l ? null : app.flips.of(c.id); if (!l && !f) return null; const row = app.project.tracks.findIndex(t => t.id === app.index.pats.get(c.p).track), x = v.x(c.t), w = v.x(c.t + c.len) - x, y = v.y(row), text = f ? app.flips.words(f.of) : l.of.loop.follow ? words(l.of) : `As it was: ${words(l.of)}`; g.font = `600 12px ${FONT}`; const long = g.measureText(text).width + 12, h = Math.min(18, v.rowH - 24); return h < 14 || w < long + 12 ? null : { x: Math.max(x + 5, v.gutter + 4), y: y + v.rowH - h - 5, w: long, h, text, due: (l || f).of.due }; };
   let shown = []; return {
     paint(g, v) { shown = []; g.save(); g.beginPath(); g.rect(v.gutter, v.top, v.W - v.gutter, v.H - v.top); g.clip(); for (const c of app.project?.clips || []) { const at = v.x(c.t); if (at > v.W || v.x(c.t + c.len) < v.gutter) continue; const b = place(v, c, g); if (!b) continue; shown.push({ ...b, id: c.id }); box(g, b.x, b.y, b.w, b.h, 4); g.fillStyle = '#10181dcc'; g.fill(); g.fillStyle = b.due ? '#f2b134' : '#eaf0f3'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(b.text, b.x + 6, b.y + b.h / 2 + 0.5); } g.restore(); },
     hit(p) { const b = shown.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h); return b ? { tag: b.id } : null; },
-    press: () => null, grabs: () => false, click(h, p, v) { app.select([h.tag]); const r = v.stick.getBoundingClientRect(); menu(loops.entries(h.tag), r.left + p.x, r.top + p.y); }, menu(h, p, v) { this.click(h, p, v); }, cursor: () => 'pointer',
+    press: () => null, grabs: () => false, click(h, p, v) { app.select([h.tag]); const r = v.stick.getBoundingClientRect(); menu(loops.of(h.tag) ? loops.entries(h.tag) : app.flips.entries(h.tag), r.left + p.x, r.top + p.y); }, menu(h, p, v) { this.click(h, p, v); }, cursor: () => 'pointer',
   };
 }
 
 export function install(app) {
-  const loops = app.loops = new Loops(app); app.shell?.helps.set('Loops', touch => `${touch ? 'Add' : 'Drop'} a loop from your collection: it is stretched to the tempo of the song and moved into its key, and follows when either changes. ${touch ? 'Tap' : 'Click'} the tag on its block for other choices, such as the loop as it was, or its hits on pads. An empty song takes tempo and key from the loop. MIDI files become instruments.`); app.views.song?.layers.push(tag(app, loops)); app.adds.block.push(() => { const l = app.state.sel.size === 1 && loops.of([...app.state.sel][0]); return l ? [{ label: `Loop: ${words(l.of)}`, sub: () => loops.entries([...app.state.sel][0]) }] : app.state.sel.size === 1 && loops.adoptable([...app.state.sel][0]) ? [{ label: 'Fit it as a loop', run: () => loops.adopt([...app.state.sel][0]) }] : []; });
+  const loops = app.loops = new Loops(app), flips = app.flips = new Flips(app); app.shell?.helps.set('Loops', touch => `${touch ? 'Add' : 'Drop'} a loop from your collection: it is stretched to the tempo of the song and moved into its key, and follows when either changes. ${touch ? 'Tap' : 'Click'} the tag on its block for other choices, such as the loop as it was, or its hits on pads. An empty song takes tempo and key from the loop. MIDI files become instruments.`); app.views.song?.layers.push(tag(app, loops)); app.adds.block.push(() => { const l = app.state.sel.size === 1 && loops.of([...app.state.sel][0]); return l ? [{ label: `Loop: ${words(l.of)}`, sub: () => loops.entries([...app.state.sel][0]) }] : app.state.sel.size === 1 && loops.adoptable([...app.state.sel][0]) ? [{ label: 'Fit it as a loop', run: () => loops.adopt([...app.state.sel][0]) }] : []; });
+  const chosen = () => [...app.state.sel], can = ids => !app.readOnly && Boolean(flips.sources(ids)); app.adds.block.push(() => { const ids = chosen(); return ids.length === 1 && flips.of(ids[0]) ? [{ label: 'Flipped recording', sub: () => flips.entries(ids[0]) }] : can(ids) ? [{ label: 'Flip it: notes to a recording', run: () => flips.flip(ids) }] : []; });
+  app.adds.section.push(i => { const ids = M.blocksOf(app.project, i).map(c => c.id); return can(ids) ? [{ label: 'Flip it: a recording of this section', run: () => flips.flip(ids, app.project.sections[i].name) }] : []; });
+  app.adds.track.push(id => { const ids = (app.index.lanes.get(id) || []).map(c => c.id); return can(ids) ? [{ label: 'Flip it: notes to a recording', run: () => flips.flip(ids) }] : []; });
+  app.adds.more.push(() => can(app.project?.clips.map(c => c.id) || []) ? [{ label: 'Flip the whole mix into a recording', run: () => flips.flip(app.project.clips.map(c => c.id), 'The whole mix') }] : []);
+  app.shell?.helps.set('Flip it', () => 'Turns blocks, an instrument, a section or the whole mix into a recording to go on with: backwards, half speed, an octave down, in grains, or on pads. It is in their menus. The notes sleep beneath it, a change to them renews the recording, and they come back whenever you want.');
 }

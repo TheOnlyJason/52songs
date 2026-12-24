@@ -143,13 +143,18 @@ export function put(p, jobs, lines) {
 }
 /** the loop that takes the place of one that nobody plays any more takes its name, too */
 function named(l, q, before) { const was = index(before).pats, heir = l.find(x => x.track === q.track && !was.has(x.id) && x.name.replace(/ \(\d+\)$/, '') === q.name.replace(/ \(\d+\)$/, '')); return !heir || l.some(x => x.track === q.track && x.name === q.name) ? l : l.map(x => x === heir ? { ...x, name: q.name } : x); }
-function changed(m, d) { let r = { ...m }; if (d.w !== undefined) { if (d.w) r.w = d.w; else delete r.w; } if (d.br) r.br = 1; if (d.l !== undefined) r = bent({ ...r, l: d.l }, refit(r.s, m.l, d.l)); return r; }
+function changed(m, d) { let r = { ...m }; if (d.w !== undefined) { if (d.w) r.w = d.w; else delete r.w; } if (d.br) r.br = d.br; if (d.l !== undefined) r = bent({ ...r, l: d.l }, refit(r.s, m.l, d.l)); return r; }
 
 /** what happened to a line, in words; '' when there is nothing to tell */
 export function told(f) {
   const n = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`, list = l => l.length < 3 ? l.map(w => `“${w}”`).join(' and ') : `${l.slice(0, 2).map(w => `“${w}”`).join(', ')} and others`, d = Math.abs(f.m - f.n);
   if (f.kind === 'more') return `${n(d, 'syllable')} more than notes: ${f.way === 'behind' ? 'sung on behind the last note' : `some are split, for ${list(f.split)}`}${f.full ? '. Too full to sing at this speed: try fewer words' : ''}`;
   if (f.kind === 'fewer') return `${n(d, 'note')} more than syllables: ${f.way === 'drop' ? `left ${n(d, 'note')} out` : `${list(f.held)} ${f.held.length === 1 ? 'is' : 'are'} held`}`; return f.full ? 'Too full to sing at this speed: try fewer words' : '';
+}
+/** the line with the title, in all places that sing it; null: none has it any more */
+export function entitle(p, line) {
+  const at = new Map(); if (line) for (const l of linesOf(p, 0, Infinity, { track: line.track })) if (l.text && plain(l.text) === plain(line.text)) at.set(l.q.id, new Set([...(at.get(l.q.id) || []), l.notes[0].all[0].m.i])); const lines = line ? linesOf(p, 0, Infinity, { track: line.track, tune: true }) : [];
+  return p.patterns.reduce((q, x) => { const own = at.get(x.id), begins = own && new Set(lines.filter(l => l.q.id === x.id).map(l => l.notes[0].all[0].m.i)); return x.notes.some(m => m.br === 2 || own?.has(m.i)) ? setNotes(q, x.id, x.notes.map(m => { const br = own?.has(m.i) ? 2 : m.br || begins?.has(m.i) ? 1 : undefined; return m.br === br ? m : { ...m, br }; })) : q; }, p);
 }
 /** a line begins at this note of its loop, or no longer: for all places that play the loop */
 export function mark(p, line, on, note = line.notes[0].all[0].m.i) {
