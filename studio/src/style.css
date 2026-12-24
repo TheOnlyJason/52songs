@@ -206,7 +206,7 @@ dialog .main { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-in
   #take, .sided #take, .nexted #take { bottom: var(--foot); min-height: 54px; padding: 4px 6px; border-width: 1px 0; } body:has(#next.open:not([hidden])) #take { bottom: calc(var(--foot) + 50px); } body.taking { --over: 50px; } body.taking:has(#next.open:not([hidden])) { --over: 100px; }
 }
 @keyframes up { from { opacity: 0; transform: translateY(16px); } } @keyframes listening { 50% { box-shadow: 0 0 0 7px #e2574c55; } }
-@media (max-width: 480px) { #lock, #ghosts, #block-cut { display: none; } #note-act { gap: 4px; } #note-act .ic { width: 38px; } #note-pitch { min-width: 0; } }
+@media (max-width: 480px) { #lock, #ghosts, #block-cut, #block-mute { display: none; } #note-act { gap: 4px; } #note-act .ic { width: 38px; } #note-pitch { min-width: 0; } }
 @media (max-width: 380px) { #note-act { gap: 3px; } #note-act .step button { width: 40px; min-width: 0; } #note-act .ic { width: 36px; } #lcd { font-size: 16px; padding: 0 6px; gap: 4px; } #bar { gap: 4px; } #play { width: 54px; } }
 /* a phone held sideways, or a very low window: all controls in one row, one panel at a time */
 @media (max-height: 500px) {

@@ -24,8 +24,13 @@ class Evening {
   until(f, a, ms = 15000) { return this.page.waitForFunction(f, a, { timeout: ms }); }
   /** the first thing a person can see that carries one of these words, or null */
   async find(what, within = '') { const l = typeof what === 'string' ? this.page.locator(`${within} ${what}`) : this.page.locator(`${within} button, ${within} [role^=menuitem], ${within} [role=option]`, { hasText: what }); for (let i = 0, n = Math.min(await l.count(), 12); i < n; i++) if (await l.nth(i).isVisible()) return l.nth(i); return null; }
+  /** in one hand the tools are a sheet, a tool that has done its work lies low, and the next step waits for the answer to the last change: one press more each */
+  async reach(what) {
+    const way = await this.ev(w => { const b = document.body.classList, seen = q => { const e = document.querySelector(q); return e && e.offsetParent && e.getBoundingClientRect().width > 0; }; return w.startsWith('#rail') ? !b.contains('tooling') && '#tools' : w.startsWith('#next') ? seen('#take .takes-keep') ? '#take .takes-keep' : '#next .next-name' : b.contains('slipped') && '#tool-name'; }, String(what)), l = way && await this.find(way);
+    if (l) { this.presses++; await (SIZE.touch ? l.tap() : l.click()); await this.wait(250); }
+  }
   async press(what, within, ms = 6000) {
-    let b = null; for (const end = Date.now() + ms; !b && Date.now() < end;) { b = await this.find(what, within); if (!b) await this.wait(100); } if (!b) throw new Error(`nothing to press: ${what}`);
+    let b = null; for (const end = Date.now() + ms; !b && Date.now() < end;) { b = await this.find(what, within); if (!b && phone) await this.reach(what); if (!b) await this.wait(100); } if (!b) throw new Error(`nothing to press: ${what}`);
     const seen = await b.evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }); if (!seen) this.notes.push(`"${(await b.innerText()).split('\n')[0].slice(0, 30) || what}" is out of sight until one scrolls`);
     this.presses++; await (phone && !kind ? b.tap({ timeout: ms }) : b.click({ timeout: ms }));
   }
@@ -70,7 +75,7 @@ async function main() {
   } });
   // the page ignores a second press on the same button for a moment, and Keep for the first 0.9 s after its bar came up: a double click must not decide anything
   const keep = async () => { await E.wait(900); if (await E.ev(() => Boolean(studio.takes.open))) { await E.press('.takes-keep'); await E.until(() => !studio.takes.open); } };
-  const wish = async (words, free) => { await E.tool('chat'); const f = page.locator('.chat textarea'); await f.waitFor(); await f.click(); E.presses++; await page.keyboard.insertText(words); await E.ev(() => { window.was = studio.project; window.had = asked.length; }); await (phone ? E.press('.chat form [type=submit]') : E.key('Enter')); await E.until(() => studio.project !== was, null, 10000); await E.wait(400); const n = await E.ev(() => asked.slice(had)); if (free && n.length) throw new Error('Claude was asked for a simple wish'); await keep(); return n.length ? `${n[0].rounds} rounds, ${n[0].chars} characters sent; a stand-in answered` : 'done by the page itself'; };
+  const wish = async (words, free) => { await E.tool('chat'); const f = page.locator('.chat textarea'); if (phone && !await f.isVisible()) await E.reach('.chat'); await f.waitFor(); await f.click(); E.presses++; await page.keyboard.insertText(words); await E.ev(() => { window.was = studio.project; window.had = asked.length; }); await (phone ? E.press('.chat form [type=submit]') : E.key('Enter')); await E.until(() => studio.project !== was, null, 10000); await E.wait(400); const n = await E.ev(() => asked.slice(had)); if (free && n.length) throw new Error('Claude was asked for a simple wish'); await keep(); return n.length ? `${n[0].rounds} rounds, ${n[0].chars} characters sent; a stand-in answered` : 'done by the page itself'; };
   await E.step('First wish: bass louder in the chorus', { run: () => wish('bass louder in the hook', true) });
   await E.step('Second wish: a vague one', { run: () => wish('the second verse is boring, make it emptier so that the hook feels bigger') });
   await E.step('Finish the sound', { run: async () => { await E.tool('doctor'); await E.press(/^Finish the sound/, '.doctor'); await E.until(() => studio.takes.open?.tool === 'doctor', null, 60000); const about = await E.ev(() => (studio.takes.open.about || studio.takes.open.versions[0]?.note || '').slice(0, 160)); await keep(); return `${about}; ${await E.listen()}`; } });
