@@ -13,8 +13,14 @@ function serve(missing = [], mock = false, fresh = false) {
   const srv = http.createServer((q, r) => { q.url = q.url.replace(/^\/_\d+(?=\/)/, ''); if (missing.some(m => q.url.includes(m))) return r.destroy(); if (!BUILT && q.url === '/tools.css') { r.writeHead(200, { 'Content-Type': TYPES['.css'], 'Cache-Control': 'no-store' }); return r.end(sheets()); } const f = path.normalize(place(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); if (mock && path.basename(f) === 'index.html') r.end(fs.readFileSync(f, 'utf8').replace('<script>', `<script src="./test/claude-mock.js"></script>\n${fresh ? '' : '<script>try { localStorage.setItem("52songs-studio/seen", "1"); } catch {}</script>\n'}<script>`)); else fs.createReadStream(f).pipe(r); });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ srv, url: `http://127.0.0.1:${srv.address().port}/` })));
 }
+/** the tests say Control, and mean the key that is Cmd on a Mac */
+const cmd = t => {
+  const meta = k => String(k).replace(/\bControl\b/g, 'Meta'), { page } = t, keys = page.keyboard, own = { keyboard: new Proxy(keys, { get: (k, f) => /^(press|down|up)$/.test(f) ? (key, o) => k[f](meta(key), o) : typeof k[f] === 'function' ? k[f].bind(k) : k[f] }), press: (s, key, o) => page.locator(s).press(meta(key), o), click: (s, o) => page.locator(s).first().click(o?.modifiers ? { ...o, modifiers: o.modifiers.map(meta) } : o) };
+  return { ...t, page: new Proxy(page, { get: (p, k) => own[k] ?? p[k] }) };
+};
 async function open({ width = 1200, height = 800, path: p = 'index.html', touch = false, dark = false, scale = 1, claude = false, weigh = false, stops = true, init, missing, fresh = false, engine } = {}) {   // engine: 'webkit' or 'firefox', as far as driver.cjs can stand in for Playwright; claude: with the stand-in for database and downloads; stops: false = like Firefox, where a file is made by playing the song through
   if (engine) { const t = await require('./driver.cjs').open({ kind: engine, width, height, path: p, init, fresh }), { close } = t; t.close = async () => { await t.collect(); await close(); }; return t; }
+  if (process.env.MAC && !touch) return require('./mac.cjs').open({ width, height, path: p, claude, init, missing, fresh, stops, weigh }).then(cmd);   // as an installed program on a Mac
   const { chromium } = require('playwright'), { srv, url } = await serve(missing);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale, colorScheme: dark ? 'dark' : 'light' });
