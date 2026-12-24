@@ -23,7 +23,7 @@ export function spotOf(part, { style, taken = [] } = {}) {
 }
 /** the instrument takes this place: balance, width and room, all of them settings one can see in the Mixer. What is set on the channel already stays */
 export function seat(p, id, place) {
-  const t = p.tracks.find(x => x.id === id), wide = effectNamed('width'); let q = setChannel(p, id, { ...(place.pan && !t.pan ? { pan: place.pan } : {}), ...(place.send && t.send === undefined ? { send: place.send } : {}) });
+  const t = p.tracks.find(x => x.id === id), wide = effectNamed('width'); let q = setChannel(p, id, { ...(place.pan && !t.pan && !t.lines?.pan?.length && !t.moves?.pan ? { pan: place.pan } : {}), ...(place.send && t.send === undefined ? { send: place.send } : {}) });
   if (place.width && !slotsOf(q, id).some(u => u.fx === wide.fx)) [q] = addEffect(q, id, wide, { mix: place.width }); return place.send && !q.scale.fx_studio_reverb ? { ...q, scale: { ...q.scale, fx_studio_reverb: [] } } : q;
 }
 /** where the instruments of a song stand already */

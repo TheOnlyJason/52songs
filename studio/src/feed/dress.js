@@ -4,8 +4,8 @@ import { facts } from '../brain/facts.js';
 import { addPart, keyFor, stylesFor } from '../ghost/compose.js';
 import { chordsOf } from '../brain/harmony.js';
 import { besideVoice, silent } from '../ghost/next.js';
-import { addClip, addPattern, index, lengthOf, prepare, removeClips, removeTrack, round, setNotes } from '../model.js';
 import { roomed } from '../mixer/places.js';
+import { addClip, addPattern, index, lengthOf, prepare, removeClips, removeTrack, round, setNotes } from '../model.js';
 import { STYLES as BANDS } from '../players/drummers.js';
 import { STYLES } from '../rack/styles.js';
 import { sounding } from '../score.js';
@@ -58,8 +58,8 @@ export function agreeing(p, tune, ids, base = () => 0) {
     const clash = (n, m) => others.some(o => beside(o.n, n) && Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05); p = { ...p, patterns: p.patterns.map(q => q.track !== who ? q : { ...q, notes: q.notes.flatMap(own => { const m = { ...own, t: own.t + base(q.id) }; if (!g.bars.some(b => m.t < b * p.bar && m.t + m.l > (b - 1) * p.bar) || !clash(m.n + tr, m)) return [own]; if (part(who) !== 'bass') return []; const near = others.filter(o => Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05).flatMap(o => [mod(o.n - m.n - tr, 12), mod(o.n - m.n - tr, 12) - 12]).filter(d => Math.abs(d) < 8 && !clash(m.n + tr + d, m)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return near === undefined ? [] : [{ ...own, n: own.n + near }]; }) }) };
   } return p;
 }
-// measured, two tunes in every style: without it a swipe could jump by 3 dB and more
-export const EVEN = { trap: 0.6, lofi: -0.4, rnb: -0.4, drill: 0.35, reggaeton: -1.95, ballad: -1.3, dnb: -0.45, amapiano: 0.8, pop: -0.85, house: 0.6, boombap: 0.55, afro: 0, poppunk: 0.4, synthwave: 0.25, disco: 0.45, folk: 1.2 };
+// dB, measured with two tunes on two instruments in every style: a tune in a style is as loud as the beats of that style (mean of three)
+export const EVEN = { trap: 0.55, lofi: 0.95, rnb: 1.9, drill: 1.05, reggaeton: 1.3, ballad: 1.35, dnb: 0.55, amapiano: 2.4, pop: 1.2, house: 1.9, boombap: 1.6, afro: 2.5, poppunk: 1.6, synthwave: 1.25, disco: 1.7, folk: 1.75 };
 /** a style is also how its band plays and the room it plays in. What somebody tapped as their own feel stays */
 export function played(p, look) {
   const own = p.feel?.own, { mix, ...rest } = p, { room, ...desk } = mix || {}; return roomed({ ...rest, ...(Object.keys(desk).length ? { mix: desk } : {}), feel: { by: BANDS[look.id]?.[1] ?? 2, style: look.id, ...(own ? { own } : {}) } }, look.id);
