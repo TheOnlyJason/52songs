@@ -14,12 +14,12 @@ import { Keys } from './keys.js';
 import { Songs } from './rack/songs.js';
 import { changes, checked, isOwn, kindred, pack, prepare, step } from './model.js';
 import { barBeat, barOf, clock, gridOf, grids } from './theory.js';
-import { $, CMD, announce, calm, dialog, esc, hush, icon, menu, outdated, say, under, unmenu } from './ui.js';
+import { $, CMD, announce, calm, dialog, esc, hush, icon, menu, aside, outdated, say, under, unmenu } from './ui.js';
 import { RELOAD, SORRY, bring, sorry as excused } from './arrive.js';
 
 for (const b of document.querySelectorAll('[title*=Ctrl]')) b.title = b.title.replace('Ctrl', CMD);
 const app = new App(), S = () => app.state, on = (sel, ev, fn) => $(sel).addEventListener(ev, fn), pl = app.player;
-Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); const act = app.do = actions(app); window.studio = app;
+Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); app.on(what => { if (what.has('tool') || what.has('desk')) aside(); }); const act = app.do = actions(app); window.studio = app;
 app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'), app) };
 const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); let shown; app.tools = new Promise(r => { shown = r; }).then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide()); glow(app); const remember = steps(app);
 { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap'; l.onload = () => Promise.all([500, 600].map(w => document.fonts.load(`${w} 13px "Barlow Semi Condensed"`))).then(() => Object.values(app.views).forEach(v => v.lettering()), () => {}); document.head.append(l); }   // from outside: nothing waits for it

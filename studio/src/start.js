@@ -15,22 +15,23 @@ const picture = style => {
 /** other ways in, for those whose tool is there */
 const WAYS = [
   { icon: 'play', name: 'Hear a finished song', about: 'Then change what you like', can: () => true, run: app => { app.set({ panel: 'song', desk: 'notes' }); app.do.song.play(); } },
-  { icon: 'loop', name: 'My 52 songs', about: 'One idea for every week, waiting to be started', can: app => Boolean(app.year), run: app => app.year.wall() },
   { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'loop', name: 'Start from a loop', about: 'Its tempo and key become the song’s', can: app => Boolean(app.loops), run: app => app.loops.begin() }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
-  { icon: 'export', name: 'Open an FL Studio project', about: 'Notes, patterns and playlist', can: app => Boolean(app.flp), run: app => app.flp.choose() },
+  { icon: 'project', name: 'Open an FL Studio project', about: 'Notes, patterns and playlist', can: app => Boolean(app.flp), run: app => app.flp.choose() },
   { icon: 'split', name: 'Take a song apart', about: 'Vocals, drums, bass, the rest', tool: 'split' }, { icon: 'chat', name: 'Ask Claude', about: 'Say what you want to hear', tool: 'chat' },
   { icon: 'desk', name: 'Install as a program', about: 'In a window of its own, on this computer', can: app => app.program?.state === 'available', run: app => app.program.item?.run() },
 ];
 
-const IN_SIGHT = 7;
+const IN_SIGHT = 6;   // styles that the start shows before "More styles" (style.css)
 class Start extends Board {
   constructor(host, app) {
-    super(host, app); this.songs = new Map(); this.firsts = new Map(); const tiles = el('div', 'tiles'), ways = el('div', 'ways'), hum = el('button', 'hum'), box = el('div', 'inside', hum, el('h2', '', 'Make your own beat'), el('p', '', 'Pick a style. It plays at once, and every step of it is yours to change.'), tiles, el('h3', '', 'Or begin another way'), ways); host.append(box); this.scroll = box; hum.type = 'button'; hum.innerHTML = `<span>${icon('record')}</span>`; hum.append(el('b', '', 'Hum it'), el('small', '', 'A tune in your head? It becomes a song'));
+    super(host, app); this.songs = new Map(); this.firsts = new Map(); const tiles = el('div', 'tiles'), ways = el('div', 'ways'), hum = el('button', 'hum'), year = el('button', 'fifty'), box = el('div', 'inside', el('div', 'first', hum, year), el('h2', '', 'Make your own beat'), el('p', '', 'Pick a style. It plays at once, and every step of it is yours to change.'), tiles, el('h3', '', 'Or begin another way'), ways); host.append(box); this.scroll = box; hum.type = 'button'; hum.innerHTML = `<span>${icon('record')}</span>`; hum.append(el('b', '', 'Hum it'), el('small', '', 'A tune in your head? It becomes a song'));
+    const which = el('small', '', 'An idea for every week of the year'); year.type = 'button'; year.innerHTML = `<span>${icon('year')}</span>`; year.append(el('b', '', 'My 52 songs'), which); year.onclick = async () => { await app.tools; app.year?.wall(); };
+    app.tools.then(() => app.year?.glance()).then(g => { const c = g?.next; if (c) which.textContent = `One idea a week. Next: week ${c.week}, “${c.title}”`; }).catch(() => {});
     hum.onclick = async () => { hum.disabled = true; hum.setAttribute('aria-busy', 'true'); try { await app.tools; } finally { hum.disabled = false; hum.removeAttribute('aria-busy'); } if (box.isConnected) app.record?.sketch.open({ listen: true }); }; box.tabIndex = -1;
     for (const s of [...STYLES.filter(x => x.kit.some(r => /[a-z]/i.test(r[2]))), STYLES.find(x => x.id === 'empty')]) {
       const b = el('button', s.id === 'empty' ? 'tile bare' : 'tile', s.id === 'empty' ? el('span', 'beat') : picture(s), el('b', '', s.id === 'empty' ? 'Empty' : s.name), el('small', '', s.id === 'empty' ? 'Click your own' : `${s.bpm} BPM`)); b.type = 'button'; b.title = `${s.about}, ${s.bpm} BPM`; b.dataset.style = s.id; b.onclick = () => this.make(s, b); b.onpointerenter = () => { if (app.booted && !this.made) warm(build({ style: s.id, own: this.songFor(s) })); }; tiles.append(b);
     }
-    const more = el('button', 'tile bare more', el('b', '', 'More styles'), el('small', '', `${tiles.children.length} in all`)); more.type = 'button'; more.onclick = () => { tiles.classList.add('all'); this.gather(STYLES); tiles.children[7].focus({ preventScroll: true }); }; tiles.append(more);
+    const more = el('button', 'tile bare more', el('b', '', 'More styles'), el('small', '', `${tiles.children.length} in all`)); more.type = 'button'; more.onclick = () => { tiles.classList.add('all'); this.gather(STYLES); tiles.children[6].focus({ preventScroll: true }); }; tiles.append(more);
     // before the tools, which are ten times as large and come when the first song is open: somebody may press at once
     this.gather([...tiles.children].slice(0, IN_SIGHT).map(b => STYLES.find(x => x.id === b.dataset.style)));
     this.fill(ways); app.tools.then(() => { this.fill(ways); app.program?.ready.then(() => this.fill(ways)); });
