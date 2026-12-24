@@ -10,7 +10,8 @@ export class Program {
     import('./icon.js').then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
   }
   async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; }
-  get where() { return this.own && this.state !== 'available' ? 'the installed program' : this.state !== 'unavailable' ? 'the Claude app' : 'this browser'; }
+  get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
+  get where() { return { program: 'the installed program', app: 'the Claude app', browser: 'this browser' }[this.kind]; }
   /** the entry for menus, or nothing where it cannot be installed. Straight from the click: Claude refuses it otherwise */
   get item() {
     const i = this.api?.install; if (this.state === 'available') return { label: 'Install as a program', run: () => this.after(i.request()) }; return this.state === 'installed' && !this.own && i.open ? { label: 'Open the installed program', run: () => this.after(i.open(), true) } : null;

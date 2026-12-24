@@ -24,6 +24,10 @@
 
 Everything that asks the person nothing is tried when the window opens: two bars are computed, a second of video is written, a megabyte is put into the browser's store and taken out again. Microphone, MIDI and a folder wait for a press unless they are allowed already. The share window is only looked for. Recording delay is what the panel Record knows. After claude.ai has asked about the microphone and loaded the page again, the window comes back.
 
+"Same storage elsewhere": every place where the window is opened (browser tab, Claude app, installed program) leaves a mark in `localStorage` (`52songs-studio/works-seen`). Places that find each other's marks share the storage; the text has the storage's random name, so two texts can be compared, too.
+
+What only we can read (codecs, `canShare`, delays in parts) stands in square brackets in the text to copy, not in the window.
+
 The text to copy names the browser, the system, the size of the window, microphone and MIDI keyboard. It goes nowhere but to the clipboard.
 
 Not tried by anybody yet: a real Claude desktop app. `test/tools/program.cjs` uses a stand-in that follows the type file.
