@@ -6,6 +6,7 @@ import { parseKey } from './theory.js';
 export class App {
   constructor() {
     this.model = new Model(); this.player = new Player(); this.subs = new Set(); this.views = {};
+    this.elsewhere = null;   // while a clip plays: (beat of the clip) -> beat of the song
     this.keys = []; this.adds = { block: [], notes: [], section: [], track: [], more: [], export: [], find: [] };
     this.state = {
       week: null, side: 'mine',            // 'mine' or 'original' (to compare; read only)
@@ -35,12 +36,12 @@ export class App {
   get length() { return lengthOf(this.project); }
   /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
   get spot() {
-    const pos = this.player.position; if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null; if (this.index.tracks.get(q.track).kind === 'audio') return c.t + pos;
+    const pos = this.player.position; if (this.elsewhere) return this.elsewhere(pos); if (this.state.mode !== 'loop') return pos; const c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (!q) return null; if (this.index.tracks.get(q.track).kind === 'audio') return c.t + pos;
     const b = (((pos - (c.off || 0)) % q.len) + q.len) % q.len; return b <= c.len ? c.t + b : null;
   }
   /** the beat of the open loop where the playhead stands, or null when the open block is not being passed */
   get within() {
-    const pos = this.player.position, c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (this.state.mode === 'loop') return pos;
+    const pos = this.elsewhere ? this.elsewhere(this.player.position) : this.player.position, c = this.index.clips.get(this.state.clip), q = c && this.index.pats.get(c.p); if (this.state.mode === 'loop') return pos;
     return q && pos >= c.t - 1e-3 && pos < c.t + c.len ? (((pos - c.t + (c.off || 0)) % q.len) + q.len) % q.len : null;
   }
   /** fn(changed: Set of state names; 'project' when the song changed) */
