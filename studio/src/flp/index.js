@@ -2,6 +2,7 @@ import * as M from '../model.js';
 import { dialog } from '../ui.js';
 import { isSound, levelled, roleOf, take } from '../record/files.js';
 import { bring } from '../arrive.js';
+import { sized } from '../sized.js';
 
 const isFlp = f => /\.(flp|fsc)$/i.test(f.name || ''), isZip = f => /\.zip$/i.test(f.name || '') || /zip/.test(f.type || ''), LARGE = 300e6, KEY = '52songs-studio/flp';
 const GROUPS = [['same', 'Came over'], ['other', 'Became something else'], ['missing', 'Is missing']], el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
@@ -39,7 +40,7 @@ class Projects {
     for (const [i, c] of wanted.entries()) { app.say(`Reading its samples, ${i + 1} of ${wanted.length}`, null, 0); try { if (!made_.has(c.sample)) made_.set(c.sample, await this.mine(c.sample, this.source(c.sample, beside))); own.set(c.id, made_.get(c.sample)); } catch (e) { closed ||= Boolean(e.closed); console.warn(c.sample, e); } }
     const week = await this.fresh(), made = songOf(flp, { find: (text, how) => app.sounds.find(text, { ...how, limit: 1 }), put: app.sounds.put, own, week, title: app.songs.free((flp.title || title).slice(0, 60)) }); let p = made.project; const rows = [...made.rows], places = a => a.at.length === 1 ? 'one place' : `${a.at.length} places`;
     for (const a of made.audio) { const from = this.source(a.path, beside), miss = text => rows.push({ state: 'missing', name: a.name, text, audio: a }); if (!from) { miss(`${a.file || 'A recording'}, ${places(a)} in the playlist`); continue; } app.say(`Reading "${a.name}"`, null, 0); try { p = placed(p, await take(await from.file()), a); rows.push({ state: 'same', name: a.name, text: `${a.file}, ${places(a)}` }); } catch (e) { miss(e.plain ? e.message : `${a.file} could not be read`); } }
-    M.checked(M.pack(p)); await app.songs.start(p); const report = { title: p.title, version: flp.version, rows, ...(list.length ? { zip: true } : {}) }; this.keep(report); app.say(closed ? 'The browser has to be shown your sample folder again: the table has a button for it' : `"${p.title}" is open`, null, closed ? 9000 : 4000); this.table(report); return p;
+    M.checked(M.pack(p)); await app.songs.start(p); app.whole({ quiet: true }); const report = { title: p.title, version: flp.version, rows, ...(list.length ? { zip: true } : {}) }; this.keep(report); app.say(closed ? 'The browser has to be shown your sample folder again: the table has a button for it' : `"${p.title}" is open: ${sized(app.project)}`, null, closed ? 9000 : 4000); this.table(report); return p;
   }
   /** samples that were not there when the project was opened, looked for in the person's folder */
   async search() {

@@ -20,6 +20,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `folder/` | the person's sample folder: `source.js` ways to a folder, `words.js` what paths say, `pcm.js` WAV as numbers, `worker.js` measures, `memory.js` what is known on the next visit, `loops.js` a loop as the song would have it, `folder.js` the whole |
 | `measure-worker.js` | measures the song's own instruments beside the page |
 | `says.js` | words people use that the library does not ("3am", "heavenly", "massive") and what they mean there |
+| `kits.js` | whole drum kits: the drums of the styles, each made when it is first heard |
 | `panel.js` | the panel |
 
 | test in `studio/test/tools/` | |
@@ -77,9 +78,14 @@ Words of `says.js` help a sound and rule none out; refused ("not sad", "without 
 First sound right: 16 of 20 before, 19 after (`tuned`); 15 before, 19 after (`held`). Among the first three: 34 and 36 of 60 before, 49 and 49 after. What is right is one judgement by names and descriptions; nobody listened.
 `refused`, `commas` and `asides` come from a review by somebody who had not written the search, which went wrong in all three on its first day: "strings, not sad" gave the sad ones, "dark, gritty 808" gave Claude a kick, "a little longer" gave short sounds.
 
-A search runs on the page itself while the song plays. What a sound is called and where it stands among its kind is kept (`kept`, `places`), and a wish's words are compared with each word of the library once (`holder`).
+A search runs on the page itself while the song plays. `searching()` is the same search as `find()` in small steps; with 300 files and more in the sample folder the panel runs it in pieces of 8 ms (`src/breath.js`) and drops it when somebody types on. What a sound is called and where it stands among its kind is kept (`kept`, `places`), and a wish's words are compared with each word of the library once (`holder`).
 
 Whoever changes the search with the `held` ones in view should write new ones.
+
+## Whole kits
+
+"Real drums", "a drummer in a room", "lofi drums", "808 kit": a kit is found, heard, used and undone as one sound (`whole`, `id: kit-<style>`). It is a piece like an instrument from one's songs, so `wearKit()` puts it under the beat that is there: each hit goes to the drum of its kind. What it is said to contain (`about`) is written down in `kits.js`, because reading it would make the kit; the test compares both.
+There is no recorded kit with brushes: "brushes" gives single drums.
 
 ## The sample folder
 

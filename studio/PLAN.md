@@ -70,6 +70,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
 - `desk({id, name, order, help, open(host) -> view})`: a panel in the place of the piano roll, with a tab ("Notes | Channel Rack | Mixer"). `view` is a
   `View` (canvas) or extends `Board` in `shell.js`: it needs `fit() ask() lettering() key(event) zoom() stop() home() host scroll zx drag`: `fit` after it was shown or resized, `ask` when the playhead moved or sound started or stopped, `key` returns true when it took the key. `go(id)`;
   `app.state.desk` = the panel below, `app.state.panel` = which one has the keyboard: 'song' or the desk's id. Orders: notes 10, rack 20, mixer 30.
+- `app.whole({first, quiet})`: call it when your tool has begun, opened or replaced a song: nobody should stand before a grid or an empty page then. `app.upright()`: an upright phone. A tool with a text field: after a press in it single letters are no commands of the page; give your own keys to its elements, not to `app.keys`.
 - `stage({name, open(host) -> {closed?()}})`: the whole window, for a while; returns a function that closes it.
 
 **Hooks** (`app`):
@@ -389,6 +390,10 @@ Five testers tried the page of 2026-12-24 from five chairs (`studio/drafts/third
 
 **What the person's own ear decided** (24 December): the hooks as the page makes them and with all of the mixing engineer's changes "all sound like a real record": work on the sound ends with what is certain. "I dont like any of the voices": no computer voice sings in the studio; the only voice is the person's own or a friend's. (What was built until then is kept as `studio/drafts/computer-voices.patch.gz`, on top of cce3ef0; it is part of nothing.)
 
+Of two sounds for the same four songs, without knowing which was which (24 December, evening): "I like B more". B is the new one: recorded kits, one shared room and a desk, players who are never exactly on the beat. New songs and beats get it; a song that is there already keeps its sound until somebody asks for the new one.
+
+**What it has to be** (24 December, evening, to Mix Doctor's session): "I dont need to work on browsers I just need it to work as an application", on a Mac. So the installed program in the Claude desktop app is what counts, and its engine is Chromium's: no more work for Firefox and Safari, except that a friend's link has to open on a phone.
+
 On the page (24 December, 06:00): the hook as a finished video (Clip); the words of the song (Words); five hooks to choose from; every knob over the song; FL Studio's keys; sounds, kits and settings from other songs; the hands of a beat maker; the whole screen for singing, heard 0.2 s after Stop; my tune in sixteen styles; Tab for the next edit; how it sounds on a phone; a link for a friend; a switch for each drum.
 
 On the page since 09:44: words that outlive every tool; loops that fit and flip; Hum it; the words of a whole song; Make it a record; FL Studio projects; a sample folder of one's own; the first sound at once; no two songs alike; "Install as a program" and "What works here".
@@ -397,7 +402,9 @@ On the page since 12:18: The Year ("My 52 songs"); hum, then sixteen styles; the
 
 On the page since 16:52: whole songs that go on (a second verse with a line of its own, bridges in three ways, a last hook that climbs, an ending with a gesture), one named loop per stretch; the page grows with a large screen; a search for sounds that takes whole sentences; better tunes, and one by Claude beside them; time that is right again half a second after dropped sound; memory given back, in Safari's engine, too.
 
-Next: a song that breathes (pickups, a held breath before the hook, a band that answers); no note too high for a singer; a shorter wait for the engine on a first visit; real voices through Hum it, tuning and Make it a record; the fifteen wishes once more; five fresh people in five chairs (`studio/drafts/fourth`).
+On the page since 19:55: the new sound (B); a link that gives one song and nothing else, with rules of the database that keep visitors out of everything but `shared/` (tried on the real page with test notes); no more knobs of the whole band turned by the page itself; who made a tune stays with it; every drum as a file of its own; Ctrl+B and pasting as in FL; the 25 faults that fresh readers found in the day's code (most of them); real voices through tuning and "Make it a record".
+
+Next: the program on a Mac, from the click on "Install" to the first sound of one's own; a song that breathes; a take that stays on the beat when the computer stutters; "As I sang it" and "In tune" as equal buttons; words that no tune deletes, and a door for people who come with words; the song in sight after Build; a shorter wait for the engine.
 
 
 | being built | session |

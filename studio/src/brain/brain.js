@@ -34,10 +34,10 @@ export class Brain {
   get decisions() { return this.diary.d.log.filter(x => ['take', 'ghost', 'next'].includes(x.e)).length; }
   setKey(name) { return this.write(`key ${name}`, p => fix.setKey(p, name)); }
   setChord(bar, name) { return this.write(name === null ? 'chord as the notes say' : `chord ${name}`, p => fix.setChord(p, bar, name)); }
-  setKind(section, kind) { return this.write('kind of a section', p => fix.setKind(p, section, kind)); }
+  setKind(section, kind, word) { return this.write('kind of a section', p => fix.calledKind(p, section, kind, word)); }
   setPart(track, part) { return this.write('part of an instrument', p => fix.setPart(p, track, part)); }
   get corrections() { return this.app.project ? fix.corrections(this.app.project) : []; }
-  kindMenu(i) { const s = this.facts.sections[i]; return [{ title: `${s.name} is` }, ...Object.entries(KINDS).map(([k, label]) => ({ label, on: s.kind === k, run: () => this.setKind(i, k) })), ...(s.by ? ['-', { label: 'As its name says', on: false, run: () => this.setKind(i, null) }] : [])]; }
+  kindMenu(i) { const s = this.facts.sections[i]; return [{ title: `${s.name} is` }, ...Object.entries(KINDS).flatMap(([k, label]) => { const drop = /\bdrop\b/i.test(s.name); return [{ label, on: s.kind === k && !(k === 'hook' && drop), run: () => this.setKind(i, k) }, ...(k === 'hook' ? [{ label: 'Drop', on: s.kind === k && drop, run: () => this.setKind(i, k, 'Drop') }] : [])]; }), ...(s.by ? ['-', { label: 'As its name says', on: false, run: () => this.setKind(i, null) }] : [])]; }
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 

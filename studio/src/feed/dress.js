@@ -7,7 +7,6 @@ import { besideVoice, silent } from '../ghost/next.js';
 import { roomed } from '../mixer/places.js';
 import { addClip, addPattern, index, lengthOf, prepare, removeClips, removeTrack, round, setNotes } from '../model.js';
 import { STYLES as BANDS } from '../players/drummers.js';
-import { setFeel } from '../players/feel.js';
 import { STYLES } from '../rack/styles.js';
 import { sounding } from '../score.js';
 
@@ -61,10 +60,14 @@ export function agreeing(p, tune, ids, base = () => 0) {
 }
 // dB, measured with two tunes on two instruments in every style: a tune in a style is as loud as the beats of that style (mean of three)
 export const EVEN = { trap: 0.55, lofi: 0.95, rnb: 1.9, drill: 1.05, reggaeton: 1.3, ballad: 1.35, dnb: 0.55, amapiano: 2.4, pop: 1.2, house: 1.9, boombap: 1.6, afro: 2.5, poppunk: 1.6, synthwave: 1.25, disco: 1.7, folk: 1.75 };
+/** a style is also how its band plays and the room it plays in. What somebody tapped as their own feel stays */
+export function played(p, look) {
+  const own = p.feel?.own, { mix, ...rest } = p, { room, ...desk } = mix || {}; return roomed({ ...rest, ...(Object.keys(desk).length ? { mix: desk } : {}), feel: { by: BANDS[look.id]?.[1] ?? 2, style: look.id, ...(own ? { own } : {}) } }, look.id);
+}
 export function dress(base, look, way = 0, tune = null) {
   let p = { ...tune?.voice ? besideVoice(base, tune.notes) : base, genre: look.genre }; for (const part of PARTS) { const r = addPart(p, part, { from: 0, to: base.length, way, look: look.id }); if (r) p = r.project; }
   const under = tune || { notes: tuneOf(base).notes }, band = new Set(p.tracks.filter(t => t.kind === 'notes' && !base.tracks.some(b => b.id === t.id) && !t.voices.every(v => !v.layers.length)).map(t => t.id)); p = agreeing(yielding(p, under, band), under, band);
-  const by = 10 ** ((EVEN[look.id] || 0) / 20); p = roomed(silent(p), look.id); p = setFeel({ ...p, feel: { by: 0, style: look.id } }, BANDS[look.id]?.[1] ?? 2); return { ...p, genre: look.genre, tracks: p.tracks.map(t => ({ ...t, vol: round((t.vol ?? 1) * by) })) };
+  const by = 10 ** ((EVEN[look.id] || 0) / 20); p = played(silent(p), look); return { ...p, genre: look.genre, tracks: p.tracks.map(t => ({ ...t, vol: round((t.vol ?? 1) * by) })) };
 }
 /** the styles in the order of the feed: near the tempo and the mood of the tune first, those that were kept before come sooner */
 export function orderFor(base, kept = {}) { const cost = new Map(stylesFor(base, 'drums').map(s => [s.id, s.cost - 0.12 * Math.min(kept[s.id] || 0, 4)])); return [...LOOKS].sort((a, b) => cost.get(a.id) - cost.get(b.id)); }

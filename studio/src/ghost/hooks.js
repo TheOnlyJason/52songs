@@ -7,7 +7,7 @@ import { pitch, sounding } from '../score.js';
 import { isCompound, noteName } from '../theory.js';
 import { EPS, clamp, mod, pc } from './context.js';
 import { TUNE, addPart, lay } from './compose.js';
-import { candidates, strikes } from './idea.js';
+import { writing, strikes } from './idea.js';
 import { emptied } from './next.js';
 import { voicesIn } from '../maker.js';
 import { linesIn, resung } from './words.js';
@@ -117,24 +117,28 @@ function beside(q, p, H, id) {
 const PLANS = { lift: ['One high note', 'Says it three times, then climbs to one high note'], open: ['The leap that opens', 'The same leap, wider each time'], reply: ['The answer goes up', 'Two answers fall, the third one rises'], back: ['Back to the start', 'Climbs, then ends with its own beginning'] };
 // Blind readers' marks: README, "Five tunes for a hook". The leap is looked for first, or a tune that begins like it takes its place; the one high note is heard first
 const SET = ['leap', 'lift', 'reply', 'back', 'lift'], INSTEAD = ['reply', 'back', 'lift', 'open'];
-function ideas(p, H, { seed = 0, plan = null } = {}) {
+function* ideas(p, H, { seed = 0, plan = null } = {}) {
   const chords = chordsOf(p), chord = t => chords.findLast(c => c.at <= H.from + t + 0.02 && c.name) || null, held = p.tracks.filter(t => t.kind === 'notes' && !t.mute && t.id !== H.track && t.role !== 'fx').flatMap(t => sounding(p, t.id, H.from, H.from + 32).map(s => ({ a: s.t - H.from, z: s.t - H.from + s.m.l, n: s.n }))), own = [...`${p.key}${p.bpm}${chords.slice(0, 8).map(c => c.name)}`].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 7), drums = strikes(p, sounding, facts, H.from);
-  const written = (kind, more) => candidates({ key: H.key, chord, held, drums, centre: H.centre + 2, low: 60, high: 77, seed: own % 9973 + seed * 101 + more * 37, plan: kind, many: plan ? 400 : 160 }).slice(0, 200), found = [], base = checks(p).length, start = x => x.notes.filter(m => m.t < 8);
-  const unlike = x => found.length ? Math.max(...found.map(o => Math.max(alikeStarts(start(o), start(x)), alikeStarts(o.notes, x.notes)))) : 0, one = kind => {
+  const written = (kind, more) => writing({ key: H.key, chord, held, drums, centre: H.centre + 2, low: 60, high: 77, seed: own % 9973 + seed * 101 + more * 37, plan: kind, many: plan ? 400 : 160 }), found = [], base = checks(p).length, start = x => x.notes.filter(m => m.t < 8);
+  const unlike = x => found.length ? Math.max(...found.map(o => Math.max(alikeStarts(start(o), start(x)), alikeStarts(o.notes, x.notes)))) : 0, one = function* (kind) {
     if (kind === 'leap') { const [x] = five(p, H, { seed, old: true, only: 'leap' }); if (!x || unlike(x) >= 0.6) return false; found.push(x); return true; }
-    for (let more = 0; more < 3; more++) for (const x of written(kind, more).map(x => ({ x, like: unlike(x) })).filter(o => o.like < 0.6).sort((a, b) => b.x.worth - b.like * 1.2 - a.x.worth + a.like * 1.2).slice(0, 12).map(o => o.x)) {
-      const again = found.filter(o => o.plan === kind).length, [title, about] = PLANS[kind], project = withTune(p, H, x.notes, title); if (!project || checks(project).length > base) continue; found.push({ id: `${kind}-${seed}-${found.length}`, kind, plan: kind, seed, title: again ? `${title} ${again + 1}` : title, about, notes: x.notes, facts: measured(x.notes, p.bar, H.bars), project }); return true;
+    for (let more = 0; more < 3; more++) for (const x of (yield* written(kind, more)).slice(0, 200).map(x => ({ x, like: unlike(x) })).filter(o => o.like < 0.6).sort((a, b) => b.x.worth - b.like * 1.2 - a.x.worth + a.like * 1.2).slice(0, 12).map(o => o.x)) {
+      const again = found.filter(o => o.plan === kind).length, [title, about] = PLANS[kind], project = withTune(p, H, x.notes, title); yield; if (!project || checks(project).length > base) { yield; continue; } found.push({ id: `${kind}-${seed}-${found.length}`, kind, plan: kind, seed, title: again ? `${title} ${again + 1}` : title, about, notes: x.notes, facts: measured(x.notes, p.bar, H.bars), project }); return true;
     } return false;
   };
-  for (const k of plan ? Array(5).fill(plan) : SET) one(k); if (!plan) for (const k of INSTEAD) if (found.length < 5) one(k); return plan ? found : [...found.filter(o => o.kind === 'lift').slice(0, 1), ...found.filter((o, i, l) => o !== l.find(x => x.kind === 'lift'))];
+  const inOrder = () => plan ? [...found] : [...found.filter(o => o.kind === 'lift').slice(0, 1), ...found.filter((o, i, l) => o !== l.find(x => x.kind === 'lift'))];
+  for (const [i, k] of (plan ? Array(5).fill(plan) : SET).entries()) if ((yield* one(k)) && (plan || i)) yield inOrder();
+  if (!plan) for (const k of INSTEAD) if (found.length < 5 && (yield* one(k))) yield inOrder(); return inOrder();
 }
 
 /** five tunes that cannot be mistaken for one another. more: five of one kind, from there on */
-export function five(p, H, { seed = 0, kind = null, old = false, only = null } = {}) {
-  if (!old && p.bar === 4 && H.bars === LONG && !only && (!kind || PLANS[kind])) { const l = ideas(p, H, { seed, plan: kind }); if (l.length === 5 || kind) return l; }
+export function five(p, H, how) { const work = writeFive(p, H, how); for (;;) { const r = work.next(); if (r.done) return r.value; } }
+/** the same piece by piece, for a page that must not stand still: yields the tunes there are so far, or nothing where one can take a breath; returns them all */
+export function* writeFive(p, H, { seed = 0, kind = null, old = false, only = null } = {}) {
+  if (!old && p.bar === 4 && H.bars === LONG && !only && (!kind || PLANS[kind])) { const l = yield* ideas(p, H, { seed, plan: kind }); if (l.length === 5 || kind) return l; const start = x => x.notes.filter(m => m.t < 8); for (const x of five(p, H, { seed, old: true })) if (l.length < 5 && !l.some(o => o.kind === x.kind || alikeStarts(start(o), start(x)) >= 0.6 || alikeStarts(o.notes, x.notes) >= 0.6)) l.push(x); return l; }
   const own = [...`${p.key}${p.bpm}${chordsOf(p).slice(0, 8).map(c => c.name)}`].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 7), list = kind ? [1, 2, 3, 4, 5].map(k => [kind, seed + k]) : ORDER.map((k, i) => [k, seed + (own >>> (3 * i)) % 60]);
   const wrong = x => checks(x).length, base = wrong(p), tries = [0, 1, 2, 3, 4].flatMap(other => [0, 2, -2, 4, -4, -6].map(up => [up, other]));
-  const had = [], found = []; for (const [k, s] of list) { if (only && k !== only) continue; for (const [up, other] of tries) { const notes = hookTune(p, { ...H, centre: H.centre + up }, k, s + other); if (!notes) break; const said = measured(notes, p.bar, H.bars); const middle = notes.map(m => m.n).sort((a, b) => a - b)[notes.length >> 1]; if (notes.filter(m => m.n === said.top).length > 1 || said.top - middle < 3 || said.pitches < 4) continue; if (said.low < 55 || said.top > 79 || said.wide > 17 || !kind && found.some(o => o.facts.peak === said.peak) || had.some(h => kind ? alikeStarts(h, notes) > 0.98 && h.every((m, i) => m.n === notes[i]?.n) : alikeStarts(h, notes) >= 0.6)) continue; const project = withTune(p, H, notes, KINDS[k].name); if (!project || wrong(project) > base) continue; had.push(notes); found.push({ id: `${k}-${s}`, kind: k, seed: s, title: KINDS[k].name, about: KINDS[k].about, notes, facts: said, project }); break; } } return found;
+  const had = [], found = []; for (const [k, s] of list) { if (only && k !== only) continue; for (const [up, other] of tries) { const notes = hookTune(p, { ...H, centre: H.centre + up }, k, s + other); if (!notes) break; const said = measured(notes, p.bar, H.bars); const middle = notes.map(m => m.n).sort((a, b) => a - b)[notes.length >> 1]; if (notes.filter(m => m.n === said.top).length > 1 || said.top - middle < 3 || said.pitches < 4) continue; if (said.low < 55 || said.top > 79 || said.wide > 17 || !kind && found.some(o => o.facts.peak === said.peak) || had.some(h => kind ? alikeStarts(h, notes) > 0.98 && h.every((m, i) => m.n === notes[i]?.n) : alikeStarts(h, notes) >= 0.6)) continue; const project = withTune(p, H, notes, KINDS[k].name); if (!project || wrong(project) > base) continue; had.push(notes); found.push({ id: `${k}-${s}`, kind: k, seed: s, title: KINDS[k].name, about: KINDS[k].about, notes, facts: said, project }); yield [...found]; break; } } return found;
 }
 
 const num = x => String(+x.toFixed(2));

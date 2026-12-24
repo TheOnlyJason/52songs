@@ -1,11 +1,20 @@
 import { index, lengthOf } from '../model.js';
 import { kindOf } from '../brain/facts.js';
-import { read } from './cast.js';
+import { best, read } from './cast.js';
+import { plan } from './forms.js';
 
 export const arranged = p => p.sections.length >= 3 && new Set(p.sections.map(s => kindOf(s.name))).size >= 2;
 export function asPlan(p) {
   const all = p.tracks.map(t => t.id), end = Math.round(lengthOf(p) / p.bar), own = [...p.sections].sort((a, b) => a.t - b.t), sections = own.map((s, i) => { const a = i ? Math.round(s.t / p.bar) : 0, z = i + 1 < own.length ? Math.round(own[i + 1].t / p.bar) : end; return a >= z ? null : { name: s.name, kind: kindOf(s.name), bars: z - a, ...(s.hook ? { hook: true } : {}), take: [a * p.bar, z * p.bar], play: all, same: true, of: { i: s.i, ...(s.k ? { k: s.k } : {}) } }; }).filter(Boolean);
   for (const s of sections) { const M = read(p, s.take); s.play = all.filter(id => M.tracks.get(id).notes.length); } return { take: [0, end * p.bar], form: 'own', extras: true, sections };
+}
+const OWN = ['verse', 'pre', 'hook', 'bridge', 'break'];
+/** somebody has begun a form of their own: two or more parts that are called something and in which something plays */
+export const begun = p => { const l = asPlan(p).sections.filter(s => OWN.includes(s.kind) && s.play.length); return l.length > 1 && new Set(l.map(s => s.kind)).size > 1; };
+/** the parts somebody made, as they stand and in their order, with a beginning and an end where there is none */
+export function asItStands(p) {
+  const own = asPlan(p), first = own.sections[0], last = own.sections.at(-1), hook = own.sections.findLast(s => s.kind === 'hook') || last, take = hook.bars <= 16 ? hook.take : (({ from, to }) => [from, to])(best(p)), frame = plan(p, { take, form: 'short', event: 'none' }), piece = kind => { const s = frame.sections.find(k => k.kind === kind); return s && { ...s, take }; };
+  const sections = [...(first.kind === 'intro' ? [] : [piece('intro')]), ...own.sections, ...(last.kind === 'outro' ? [] : [piece('outro')])].filter(Boolean); return { ...own, take, sections };
 }
 export const RESHAPES = [
   { id: 'short', name: 'Shorter', about: 'Verses and bridge cut down, one chorus less' }, { id: 'long', name: 'Longer', about: 'One more round of the hook and a breakdown before it' },

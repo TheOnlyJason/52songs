@@ -9,6 +9,7 @@ import { nextSteps } from '../../src/ghost/next.js';
 import { checks } from '../../src/brain/checks.js';
 import { setKind } from '../../src/brain/corrections.js';
 import { sounding } from '../../src/score.js';
+import { parseKey } from '../../src/theory.js';
 
 const trap = songs().find(s => s[0] === 'Trap')[1];
 test('five tunes in every song: other beginnings, four ways to the high note, singable, nothing new wrong, also mixed', () => { const r = all([0, 1]); assert.deepEqual([r.empty, r.dirty, r.close, r.wide], [[], [], [], []]); assert.ok(r.tunes === r.sets * 5 && r.sets >= 34); assert.ok(r.broken.length <= r.halves * 0.02, r.broken.join()); });
@@ -27,5 +28,5 @@ test('an idea is stated, comes back with the same shape and is broken once; ever
 test('the kick alone is the beat a tune pulls against', async () => { const { strikes } = await import('../../src/ghost/idea.js'), { facts } = await import('../../src/brain/facts.js'), H = hookOf(trap), l = strikes(trap, sounding, facts, H.from); assert.ok(l.length > 0 && l.length <= 6, l.join()); });
 
 test('where a hook has other chords the tune bends there, in a higher key the same way', () => {
-  const H = hookOf(trap), last = H.spans.at(-1), here = trap.clips.filter(c => c.t >= last.t - 0.01 && c.t < last.t + last.len - 0.01 && !['drums', 'fx'].includes(index(trap).tracks.get(index(trap).pats.get(c.p).track).role)).map(c => c.id), up = prepare(transposeClips(trap, here, 1)), odd = [0, 4, 8, 12, 16, 20, 24, 28].flatMap(t => [{ t, l: 0.9, n: 73, v: 1 }, { t: t + 2, l: 1.8, n: 74, v: 1 }]), low = bent(trap, odd, last.t, 32, H.key); assert.ok(low.some((m, i) => m.n !== odd[i].n)); assert.deepEqual(bent(up, odd, last.t, 32, H.key, 1).map(m => m.n), low.map(m => m.n)); });
+  const H = hookOf(trap), last = H.spans.at(-1), here = trap.clips.filter(c => c.t >= last.t - 0.01 && c.t < last.t + last.len - 0.01 && !['drums', 'fx'].includes(index(trap).tracks.get(index(trap).pats.get(c.p).track).role)).map(c => c.id), up = prepare(transposeClips(trap, here, 1)), down = (parseKey(trap.key).tonic + 7) % 12 - 12, odd = [0, 4, 8, 12, 16, 20, 24, 28].flatMap(t => [{ t, l: 0.9, n: 73 + down, v: 1 }, { t: t + 2, l: 1.8, n: 74 + down, v: 1 }]), low = bent(trap, odd, last.t, 32, H.key); assert.ok(low.some((m, i) => m.n !== odd[i].n)); assert.deepEqual(bent(up, odd, last.t, 32, H.key, 1).map(m => m.n), low.map(m => m.n)); });
 test('the question says how a beat falls, and asks for an end that the last chord allows', () => { const w12 = prepare(JSON.parse(readFileSync(new URL('../../songs/w12.json', import.meta.url)))), H = hookOf(w12); assert.match(question(w12, H, five(w12, H)), /falls into three/); assert.doesNotMatch(question(trap, hookOf(trap), []), /falls into three/); });
