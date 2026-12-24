@@ -7,7 +7,7 @@ An idea is a band, beat, chords, tempo, key, meter, a first tune, the story in t
 |---|---|
 | `index.js` | `app.year`: the wall, start, give a song to a week and take it off |
 | `count.js` | what counts as a song, which week it belongs to, which week it is. Pure |
-| `../clip/cover.js` | the cover of a song that need not be open |
+| `../clip/cover.js` | the cover of a song from the song alone (Clip) |
 | `make.js` | `songOf(plan)`: a week of `songs.json` as a song |
 | `cards.json`, `songs.json` | written by `node tools/studio_year.mjs`, never by hand; loaded when the wall opens and at the first start |
 

@@ -65,7 +65,7 @@ class Year {
   }
   /** a week with a song: large, with its cover */
   song(w, own, now) {
-    const [s] = own, a = el('article', `year-song ${s.done ? 'done' : 'begun'}`), pic = el('canvas'), text = el('div', 'year-text'), act = el('div', 'year-act'), go = el('button', '', s.done ? 'Open it' : 'Go on'), more = el('button', 'ic'), { app } = this; a.dataset.week = w; Object.assign(pic, { width: 360, height: 360 }); pic.setAttribute('aria-hidden', 'true'); pic.song = s.week; this.pics.observe(pic);
+    const [s] = own, a = el('article', `year-song ${s.done ? 'done' : 'begun'}`), pic = el('span', 'year-pic'), text = el('div', 'year-text'), act = el('div', 'year-act'), go = el('button', '', s.done ? 'Open it' : 'Go on'), more = el('button', 'ic'), { app } = this; a.dataset.week = w; pic.setAttribute('aria-hidden', 'true'); pic.song = s.week; this.pics.observe(pic);
     const out = [s.out?.mp3 && 'MP3', s.out?.clip && 'Clip'].filter(Boolean).join(' and '); go.onclick = () => this.open(s.week); go.setAttribute('aria-label', `${go.textContent}: ${s.title}`); more.innerHTML = icon('more'); more.setAttribute('aria-label', `More for week ${w}`); more.onclick = e => under(e.currentTarget, this.menu(w, own)); act.append(go, more);
     text.append(el('span', 'year-week', `Week ${w}${now ? ', this week' : ''}`), el('h3', '', s.title), el('span', 'year-state', `${s.done ? 'Done' : 'Begun'}${out ? `. ${out} saved` : ''}`)); if (own.length > 1) { const rest = el('button', 'year-rest', own.length === 2 ? `And “${own[1].title}”` : `And ${inWords(own.length - 1)} more`); rest.onclick = e => under(e.currentTarget, this.others(w, own)); text.append(rest); }
     text.append(act); a.append(pic, text); if (s.week === app.state.week) a.classList.add('open'); return a;
@@ -88,10 +88,8 @@ class Year {
   have(w) { const now = this.app.state.week; return [{ title: `A song for week ${w}` }, { label: 'A new empty song', run: () => this.empty(w) }, ...this.all().slice(0, 40).map(s => { const at = placed(s, this.began); return { label: `“${s.title}”`, hint: [s.week === now && 'open now', at && `week ${at} now`].filter(Boolean).join(', '), off: this.shut(s), run: () => this.give(s, w) }; })]; }
   async empty(w) { const zero = this.began ? [this.began, Date.now()] : [beginning(w), Date.now()]; this.d.close(); await this.app.songs.make({ style: 'empty', bpm: 120, key: 'A minor', meter: '4/4', title: `My week ${w}`, more: { year: w, zero } }); }
   async paint(pic) {
-    const { app } = this, id = pic.song; try { const p = id === app.state.week ? app.model.project : await app.store.load(id), { coverOf } = await bring('clip/cover.js', { quiet: true }); if (!p || !pic.isConnected || !await coverOf(M.prepare(p), pic, this.looks(id))) return; pic.classList.add('drawn'); } catch (e) { console.warn(`cover: ${e.message}`); }
+    const { app } = this, id = pic.song; try { const p = id === app.state.week ? app.model.project : await app.store.load(id), { coverOf } = await bring('clip/cover.js', { quiet: true }); if (!p || !pic.isConnected) return; const drawn = await coverOf(M.prepare(p), { w: 172, square: true }); pic.replaceChildren(drawn); } catch (e) { console.warn(`cover: ${e.message}`); }
   }
-  /** the look they chose for the clip of this song (clip/panel.js keeps it in this browser) */
-  looks(id) { try { return JSON.parse(localStorage.getItem(`52songs-studio/clip/${id}`))?.look || undefined; } catch { return undefined; } }
 
   // ---- the ideas, one step behind
   async ideas(week = this.now()) {
