@@ -5,6 +5,8 @@ import { SCALE } from './voices.js';
 const click = high => ({ len: 0.1, row: high ? 0 : 1, layers: [{ y: 'beep', m: 'x', amp: high ? 0.5 : 0.32, a: { attack: 0.001, release: 0.05, note: 0 }, dn: high ? 31 : 24 }] });
 // A sound context of its own: the page's player looks a third of a second ahead, too late under a finger.
 export class Kit extends Stand {
+  // a tap is as loud as the same hit in the loop afterwards
+  get loud() { return 1; }
   async take(project, id) {
     const kit = M.index(project).tracks.get(id), { duck: _, solo: __, mute: ___, ...track } = kit; this.next = { ...project, master: [], mix: undefined, patterns: [], clips: [], scale: { beep: SCALE.beep, ...project.scale }, tracks: [{ ...track, id: 'kit' }, { id: 'click', name: 'Click', role: 'drums', kind: 'drums', color: '#ffffff', fx: [], rows: ['High', 'Low'], voices: [click(true), click(false)] }] };
     if (!this.session) { this.project = this.next; this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); await this.wake(); }
