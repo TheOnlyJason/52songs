@@ -255,10 +255,18 @@ Loading the engine and the sounds takes one to several seconds. Until then a rec
 - `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
 
+How long a first visitor waits for the engine depends on what else is on the line, so the order matters:
+
+- The start page brings the tools that a pressed style shows first (`FIRST` and the Channel Rack), the others after them.
+- A press sets `app.hurry` until the engine plays (8 seconds at most). The engine and the sounds of the pressed song load side by side meanwhile, and all tools but the Channel Rack wait.
+- The files that a written tune needs stand alone instead of in a pack (`tools/studio_used.mjs` tells the build which): one of them used to bring half a megabyte of others along.
+- A recorded instrument counts as ready with the notes the song plays (`needed` in `engine.js`). Its other notes follow while the song sounds already; an edit that needs one of them asks for it at once.
+- A change made in that time cannot be in the recording. One line says that it will be heard in a few seconds. Test: `first-edit`.
+
 ## The engine's clock
 
 Everybody plans by `Engine.now()`, the computer's clock, and tells the engine through `Engine.send(messages, time)`. The engine turns that into the time of the sound card, and does so wrongly after the device has dropped sound for a tenth of a second or more: 110 to 140 ms early, until the page was loaded again. Now and then it was 20 to 40 ms early from the start.
 
-`Engine.watchTime` asks it at every start, whenever it has set its clock anew (`clockAnchors`) and every four seconds: twelve questions that are due a little ahead, and how early the answers come is how early it is (`ask`). Two answers a third of a second apart have to agree: in the first second after its start the engine is 25 to 50 ms early and finds its time by itself, and making up for that did harm. `send` adds what is missing (`early`), so Jam, Recording, Sing it, the pads and the first sound need to know nothing about it. After a hiccup that takes one to four seconds. What sends to the engine past `Engine.send` would not have it.
+`Engine.watchTime` asks it at every start, whenever it has set its clock anew (`clockAnchors`) and every few seconds while something plays: twelve questions that are due a little ahead, and how early the answers come is how early it is (`ask`). Two answers a third of a second apart have to agree: in the first second after its start the engine is 25 to 50 ms early and finds its time by itself, and making up for that did harm. Answers that come late never correct anything: that is a busy page, not the engine. `send` adds what is missing (`early`), so Jam, Recording, Sing it, the pads and the first sound need to know nothing about it. After a hiccup that takes one to four seconds. What sends to the engine past `Engine.send` would not have it.
 
 Where the browser does not count dropped sound (Safari, Firefox), the first measurement counts as right: what is wrong from the start stays, what goes wrong later is found. Test `clock` drops blocks on purpose.

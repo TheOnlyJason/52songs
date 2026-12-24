@@ -48,8 +48,9 @@ export class Songs {
     d.onpointerdown = e => { if (performance.now() - opened > 500) beside(e); };   // the second click of a double click on the button lands beside the dialog
     d.addEventListener('close', () => { clearTimeout(pointing); this.shown = null; preview.end(); }, { once: true }); preview.warm(options()); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
   }
-  async make({ style, bpm, key, meter, title, own = null }) {
-    const at = this.preview.take(), p = build({ style, own, bpm, key, meter, title: this.free(title), week: newId() }); if (own) memory.add(own); await this.start(p); await this.app.tools; this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // else Space presses the button the dialog came from
+  /** opened(): called as soon as the song is there, which on a first visit is long before all tools are */
+  async make({ style, bpm, key, meter, title, own = null, opened }) {
+    const at = this.preview.take(), p = build({ style, own, bpm, key, meter, title: this.free(title), week: newId() }); if (own) memory.add(own); await this.start(p); opened?.(); await this.app.tools; this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true });   // else Space presses the button the dialog came from
     if (at !== null) await this.app.player.play(at).catch(() => {}); this.app.player.trying = false;
     say(style === 'empty' ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} steps to build a beat. Play makes it go round.` : at === null ? `${styleOf(style).name}: press Play, then change what you like` : 'This is your song now: change what you like while it plays', style === 'empty' && this.app.record ? { label: 'Hum a tune', run: () => this.app.record.hum.tune() } : null, style === 'empty' ? 12000 : 7000);
   }

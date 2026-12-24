@@ -81,7 +81,7 @@ MOST = 512   # files in one version of a page; the platform refuses more
 
 def together(played):
     """Small sounds that are needed together travel in one file, and packs.js tells engine.js where each of them lies; the tools' style sheets and the licences become one file each"""
-    at = {}; here = lambda f: os.path.join(DIST, f); size = lambda f: os.path.getsize(here(f)); library = json.load(open(here("sounds/library.json")))
+    at = {}; here = lambda f: os.path.join(DIST, f); size = lambda f: os.path.getsize(here(f)); library = json.load(open(here("sounds/library.json"))); alone = set(json.loads(subprocess.run(["node", os.path.join(ROOT, "tools/studio_used.mjs")], capture_output=True, text=True, check=True).stdout))
 
     def pack(name, files):
         if len(files) < 2: return
@@ -97,10 +97,10 @@ def together(played):
         for n, l in enumerate(full): pack(name % (n + 1), l)
 
     samples = sorted((os.path.relpath(f, DIST) for f in glob.glob(here("vendor/samples/*.txt"))), key=size); own = lambda f: os.path.basename(f)[:-4] in played
-    packs("vendor/samples/played-%d.txt", [f for f in samples if own(f) and size(f) < 50e3], 1e6); packs("vendor/samples/more-%d.txt", [f for f in samples if not own(f) and size(f) < 160e3])
+    packs("vendor/samples/played-%d.txt", [f for f in samples if own(f) and size(f) < 50e3 and f not in alone], 1e6); packs("vendor/samples/more-%d.txt", [f for f in samples if not own(f) and size(f) < 160e3 and f not in alone])
     order = []; sources = {k: v["src"] for k, v in library["samples"].items() if v.get("src")}
     for s in library["sounds"]: order += [sources[l["y"][1:]] for l in s["voice"]["layers"] if l["y"][1:] in sources and sources[l["y"][1:]] not in order]
-    packs("sounds/instruments/small-%d.mp3", [f for f in order if size(f) < 150e3])
+    packs("sounds/instruments/small-%d.mp3", [f for f in order if size(f) < 150e3 and f not in alone])
     if max(end for _, _, end in at.values()) > 2e6: sys.exit("a pack is too large to wait for")
     s = open(here("packs.js")).read(); open(here("packs.js"), "w").write(s.replace("PACKED = {}", "PACKED = {\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(at.items())) + "\n}"))
     names = [*re.findall(r"'(\w+)'", re.search(r"^const FIRST = .*$", open(here("tools.js")).read(), re.M)[0]), "loop"]; sheets = [here(f"{n}/style.css") for n in names if os.path.exists(here(f"{n}/style.css"))]

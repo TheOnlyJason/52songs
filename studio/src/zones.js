@@ -11,8 +11,8 @@ export function zoned(name, s, la, pitch, v) {
   const { key, hit = 1 } = la.a, strong = v * hit, z = zoneOf(s, pitch, strong, key); if (!z) return null; const a = { root: z.root, soft: Math.round(clamp((1 - strong) * 0.9, 0, 1) * 1e3) / 1e3 };
   if (z.loop) { a.loop_from = z.loop[0] - z.start; a.loop_to = z.loop[1] - z.start; } for (const k of ['tone', 'fade', 'low', 'wait']) if (z[k] !== undefined) a[k] = z[k]; return { buf: bufOf(name, z), a, gain: z.gain ?? 1, most: z.loop ? Infinity : (z.end - z.start) / 2 ** ((pitch - z.root) / 12) };
 }
-/** a file as {name of the buffer: WAV}. An MP3 decoder may put silence in front: the click at the start of the file tells how much */
+/** a file as {name of the buffer: () => WAV}, each made when it is asked for. An MP3 decoder may put silence in front: the click at the start of the file tells how much */
 export async function cutUp(name, s, bytes) {
   const b = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(bytes), chans = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)), x = chans[0]; let at = 0; for (let i = 0; i < RATE * 0.12; i++) if (Math.abs(x[i]) > Math.abs(x[at])) at = i;
-  const late = Math.abs(x[at]) > 0.1 ? at - Math.round(CLICK * RATE) : 0, out = {}; for (const z of s.zones) { const k = bufOf(name, z); if (out[k]) continue; const a = Math.round(z.start * RATE) + late, e = Math.round(z.end * RATE) + late; out[k] = wav(chans.map(c => c.subarray(a, e)), RATE, 16).buffer; } return out;
+  const late = Math.abs(x[at]) > 0.1 ? at - Math.round(CLICK * RATE) : 0, out = {}; for (const z of s.zones) { const k = bufOf(name, z); if (out[k]) continue; const a = Math.round(z.start * RATE) + late, e = Math.round(z.end * RATE) + late; out[k] = () => wav(chans.map(c => c.subarray(a, e)), RATE, 16).buffer; } return out;
 }
