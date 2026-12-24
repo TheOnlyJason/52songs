@@ -1,6 +1,7 @@
 import { FONT, View, box, coarse, low, mix, tag, short } from './view.js';
 import * as M from './model.js';
 import { chordAt } from './brain/harmony.js';
+import { pulled, roll } from './rack/detail.js';
 import { kindOf } from './rack/groove.js';
 import { sounding } from './score.js';
 import { barBeat, gridBeats, inKey, isBlack, noteName, snapDown, snapTo, stepInKey } from './theory.js';
@@ -174,8 +175,8 @@ export class Roll extends View {
   drawing(h, p, o) {
     const { app } = this, { q, base } = o, g = this.grid || 0.05, t = this.cell(o, p.beat); let last = p.beat;
     if (o.drums) {
-      const taken = b => q.notes.some(n => this.rowOf(o, n) === h.row && Math.abs(n.t - b) < g / 2), d = { kind: 'new', sideways: true, made: [], move: m => { const step = Math.max(g, 0.125), k = Math.ceil(Math.abs(m.beat - last) / step * 2); for (let i = 0; i <= k; i++) { const b = this.cell(o, last + (m.beat - last) * (k ? i / k : 1)); if (b >= 0 && b < q.len - 1e-3 && !taken(b) && !d.made.some(x => Math.abs(x.t - b) < step / 2)) d.made.push({ n: 60, v: 1, t: b, l: 0.25, row: h.row }); } last = m.beat; d.text = `${o.t.rows[h.row]}: ${d.made.length} hit${d.made.length === 1 ? '' : 's'}`; this.redraw(); },
-        end: () => { const made = []; if (d.made.length && app.edit('draw hits', r => { let u = r; for (const m of d.made) { const [v, i] = M.addNote(u, q.id, { t: m.t, row: h.row }); u = v; made.push(i); } return u; })) { app.set({ notes: new Set(made) }); this.hear(this.open.q.notes.find(n => n.i === made[0])); } } }; return d;
+      const taken = b => q.notes.some(n => this.rowOf(o, n) === h.row && Math.abs(n.t - b) < g / 2), d = { kind: 'new', sideways: true, made: [], move: m => { if (o.c && this.grid && (d.roll || d.made.length < 2) && (d.roll || Math.abs(m.y - p.y) > Math.abs(m.x - p.x))) { const how = pulled(m.x - p.x, p.y - m.y, o.t.rows[h.row]); if (how) { d.roll = how; d.text = `${o.t.rows[h.row]}: ${how.text}`; d.made = Array.from({ length: how.hits }, (_, j) => ({ n: 60, v: 1, t: t + j * g / how.hits, l: g / how.hits, row: h.row })); this.redraw(); return; } if (d.roll) { d.roll = null; d.made = []; } } const step = Math.max(g, 0.125), k = Math.ceil(Math.abs(m.beat - last) / step * 2); for (let i = 0; i <= k; i++) { const b = this.cell(o, last + (m.beat - last) * (k ? i / k : 1)); if (b >= 0 && b < q.len - 1e-3 && !taken(b) && !d.made.some(x => Math.abs(x.t - b) < step / 2)) d.made.push({ n: 60, v: 1, t: b, l: 0.25, row: h.row }); } last = m.beat; d.text = `${o.t.rows[h.row]}: ${d.made.length} hit${d.made.length === 1 ? '' : 's'}`; this.redraw(); },
+        end: () => { if (d.roll) { app.edit(`roll on ${o.t.rows[h.row]}`, r => roll(r, o.t.id, h.row, M.round(base + t), g, d.roll)); return; } const made = []; if (d.made.length && app.edit('draw hits', r => { let u = r; for (const m of d.made) { const [v, i] = M.addNote(u, q.id, { t: m.t, row: h.row }); u = v; made.push(i); } return u; })) { app.set({ notes: new Set(made) }); this.hear(this.open.q.notes.find(n => n.i === made[0])); } } }; return d;
     }
     const first = this.fitting(h.row, p.row), note = { n: HIGH - first - o.shift, v: 1, t, l: g, row: first }, d = { kind: 'new', made: [note], move: m => {
       const e = m.free ? m.beat : snapTo(base + m.beat, g) - base; note.l = M.round(Math.min(Math.max(e - t, g), q.len - t)); const row = this.fitting(Math.min(Math.max(Math.floor(m.row), 0), this.rows - 1), m.row); if (row !== note.row) { note.row = this.lit = row; note.n = HIGH - row - o.shift; this.hear({ ...(q.notes[0] || {}), ...note }); this.redraw(); } d.text = `${noteName(HIGH - row, app.key)}${inKey(HIGH - row, app.key) ? '' : `, not in ${app.project.key}`}, ${many(note.l, 'beat')} long`;

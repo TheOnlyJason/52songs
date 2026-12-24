@@ -8,7 +8,7 @@ import { STYLES, build } from './styles.js';
 import { chordBox } from './chordbox.js';
 import { Lane, hands } from './lane.js';
 import { Pads } from './pads.js';
-import { roll } from './detail.js';
+import { pulled, roll } from './detail.js';
 import { pick } from './picker.js';
 import { bring, wearKit } from '../sounds/bag.js';
 import { kindOf, loopView, newBeat, surprise, tapper, vary } from './groove.js';
@@ -133,9 +133,9 @@ export class Rack extends Board {
   }
   /** a step pressed and pulled up or down: a roll in the time of that step. To the right come more hits; upwards they climb and swell, downwards they fall and fade */
   rolling(pull, e) {
-    const { app } = this, r = this.rows.find(k => k.key === pull.r.key) || pull.r, v = this.view, beat = M.round(v.from + pull.first * v.step), up = pull.y - e.clientY, far = Math.max(Math.abs(up) - 14, 0), climb = Math.sign(up) * Math.min(Math.floor(far / 16), 6), much = Math.min(far / 32, 1), wide = ['hat', 'shaker', 'perc', 'open', 'ride', 'tom'].includes(kindOf(r.name)), hits = [2, 3, 4, 6, 8][Math.min(Math.max(Math.round((e.clientX - pull.x) / 24), 0), 4)], look = [hits, climb, Math.round(much * 20)].join();
-    this.tip.hidden = false; this.tip.style.left = `${Math.min(e.clientX + 16, innerWidth - 190)}px`; this.tip.style.top = `${Math.max(e.clientY - 44, 4)}px`; if (pull.rolls === look) return; pull.rolls = look; this.tip.textContent = `${hits} hits${climb ? `, each ${Math.abs(climb)} ${climb > 0 ? 'higher' : 'lower'}` : ''}`;
-    if (app.edit(`roll on ${r.name}`, p => roll(p, r.track, r.row, beat, v.step, { hits, climb, grow: M.round(Math.sign(up) * much * 0.7), wander: wide ? M.round(Math.sign(up) * much * 0.6) : 0, len: Math.max(this.span, this.p.bar) }), { merge: pull.key, long: true })) { this.col = pull.first; this.lane.draw(); }
+    const { app } = this, r = this.rows.find(k => k.key === pull.r.key) || pull.r, v = this.view, beat = M.round(v.from + pull.first * v.step), way = Math.sign(pull.y - e.clientY) || 1, how = pulled(e.clientX - pull.x, way * Math.max(Math.abs(pull.y - e.clientY), 15), r.name), look = JSON.stringify(how);
+    this.tip.hidden = false; this.tip.style.left = `${Math.min(e.clientX + 16, innerWidth - 190)}px`; this.tip.style.top = `${Math.max(e.clientY - 44, 4)}px`; if (pull.rolls === look) return; pull.rolls = look; this.tip.textContent = how.text;
+    if (app.edit(`roll on ${r.name}`, p => roll(p, r.track, r.row, beat, v.step, { ...how, len: Math.max(this.span, this.p.bar) }), { merge: pull.key, long: true })) { this.col = pull.first; this.lane.draw(); }
   }
   key(e) {
     const mod = e.ctrlKey || e.metaKey, low = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key], r = this.row;
@@ -205,7 +205,7 @@ export class Rack extends Board {
     await shelf.look().catch(() => {}); if (!box.isConnected || this.app.state.week !== week) return; const l = shelf.list('kit'); if (!l.length) return void box.replaceChildren(el('p', '', 'No kits yet. "Keep this kit for other songs" is in the menu of your drums, and the drums of your other songs show up here, too.'));
     box.replaceChildren(...l.map(k => { const b = el('button'); b.append(el('b', '', k.name), el('small', '', k.starred ? 'Kept' : `From ${k.song}`)); b.onclick = () => {
       let id = track; if (!this.app.edit(track ? `play with ${k.name}` : `add ${k.name}`, p => { if (track) return wearKit(p, track, k.piece); const [q, made] = bring(p, k.piece, k.name); id = made; return q; }, track ? { merge: key, long: true } : undefined)) return;
-      this.fold.set(id, false); if (track) { for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); this.hearRow(id, 0); } else { d.close(); this.choose({ track: id, row: 0 }); this.rows.find(r => r.track === id)?.el.scrollIntoView({ block: 'nearest' }); say(`${k.name} added: click its steps`); }
+      this.fold.set(id, false); if (track) { for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); this.hearRow(id, 0); } else { d.close(); this.choose({ track: id, row: 0 }); this.seek = true; this.draw(); say(`${k.name} added: click its steps`); }
     }; return b; }));
   }
   addInstrument() { pick(this.app, { title: 'Add an instrument', drums: false, close: true, use: s => { let id; if (this.app.edit(`add ${s.name}`, p => { const [q, made] = this.app.sounds.put(p, null, s.id); id = made; return q; })) { this.choose({ track: id, row: null }); this.rows.find(r => r.track === id)?.el.scrollIntoView({ block: 'nearest' }); this.hearRow(id, null); say(`${s.name} added`, { label: 'Draw its notes', run: () => this.notes(id) }, 7000); } } }); }
