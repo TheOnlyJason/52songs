@@ -25,6 +25,7 @@ export class Voicing {
   get up() { return this.now?.of?.up ?? 0; }
   /** a part of the notes is chosen, not all or none */
   get some() { return this.sel.size > 0 && this.sel.size < this.notes.length; }
+  get clean() { return this.now?.of?.clean ?? 0; }
   get due() { const of = this.now?.of; return Boolean(of?.due && !this.failed.has(of)); }
   get notes() { const of = this.now?.of; if (!of) return this.found; if (this.read?.of !== of) this.read = { of, notes: P.unpack(of.notes) }; return this.read.notes; }
   get changed() { return this.notes.some(n => !P.plain(n)) || this.k !== 1; }
@@ -48,9 +49,9 @@ export class Voicing {
   }
   /** fn(notes) -> notes; more: {k, x, merge}. The notes in the song change at once, the sound follows as soon as it is sung: so undo, another edit or another song cannot lose anything */
   edit(label, fn, { merge, also = p => p, ...more } = {}) {
-    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x, up = more.up ?? this.up; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k && up === this.up) return also(n.p) === n.p ? false : app.edit(label, also);
+    const n = this.now, { app } = this; if (app.readOnly) return void app.edit(); if (!n || this.state !== 'ready') return false; const was = this.notes, notes = fn(was), k = more.k ?? this.k, x = 'x' in more ? more.x : this.x, up = more.up ?? this.up, clean = more.clean ?? this.clean; if (JSON.stringify(P.pack(notes)) === JSON.stringify(P.pack(was)) && k === this.k && up === this.up && clean === this.clean) return also(n.p) === n.p ? false : app.edit(label, also);
     if (k > LONGER || k < 1 / LONGER) return void app.say('The recording cannot be stretched any further');
-    const plain = k === 1 && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(up ? { up } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
+    const plain = k === 1 && !clean && notes.every(P.plain), same = plain && notes.length === this.found.length && notes.every((o, i) => o.a === this.found[i].a && o.b === this.found[i].b), of = same ? null : { src: n.root, dur: n.long, notes: P.pack(notes), ...(k !== 1 ? { k } : {}), ...(x !== undefined ? { x } : {}), ...(up ? { up } : {}), ...(clean ? { clean } : {}), ...(plain ? {} : { due: 1, ...(n.of?.g ? { g: n.of.g } : {}) }) };
     return app.edit(label, p => also(P.planned(p, n.name, of, plain ? { src: n.root, dur: n.long } : null)), merge ? { merge: `voice ${merge}` } : {});
   }
 
@@ -105,7 +106,7 @@ export class Voicing {
   }
   async sung(of) {
     const { week } = this.app.state, mine = this.root === of.src && this.singer, s = mine || await this.prepare(of.src);
-    try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1 }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true, week }); } finally { if (!mine) this.quit(s); }
+    try { const { channels } = await this.ask(s, 'sing', { notes: P.unpack(of.notes), k: of.k || 1, clean: of.clean }); return await store(channels, s.rate, { name: 'Recording', bits: s.bits, draft: true, week }); } finally { if (!mine) this.quit(s); }
   }
   async remake(src) {
     const { model, record } = this.app, p = model.project, name = p && M.used(p).get(src), of = name && p.samples[name].of; if (!of?.notes) return false; if (of.due) return !this.failed.has(of); if (this.failed.has(of)) return false;
