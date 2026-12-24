@@ -1,4 +1,4 @@
-import { isOwn, lengthOf } from '../model.js';
+import { follow, isOwn, lengthOf } from '../model.js';
 import { icon } from '../ui.js';
 import { AskError, ask, claude } from '../ask.js';
 import { STOPS } from '../engine.js';
@@ -39,7 +39,7 @@ export class Clip {
   }
   store() { try { localStorage.setItem(KEEP + this.week, JSON.stringify({ ...(this.picked ? { kind: this.kind } : {}), look: this.look, say: this.say, ...(this.auto ? {} : { span: this.span, first: this.first }) })); } catch { /* storage can be blocked */ } }
   fresh() {
-    const p = this.project; this.of = p; const s = this.span && p.sections.find(s => s.name === this.named); if (!this.span || this.auto || this.span.to > lengthOf(p) + 1e-6) { const w = choose(p, this.app.brain?.facts); this.span = { from: w.from, to: w.to }; this.auto = true; this.first = true; this.named = w.name; } else if (!s) this.named = this.nameOf(this.span); this.cut();
+    const p = this.project, was = this.of; this.of = p; if (this.span && !this.auto && was && was !== p && was.week === p.week) { const r = follow(was, p, [this.span.from, this.span.to]); if (r) { this.span = { from: r[0], to: r[1] }; this.store(); } else this.auto = true; } if (!this.span || this.auto || this.span.to > lengthOf(p) + 1e-6) { const w = choose(p, this.app.brain?.facts); this.span = { from: w.from, to: w.to }; this.auto = true; this.first = true; this.named = w.name; } else this.named = this.nameOf(this.span); this.cut();
   }
   nameOf({ from, to }) { const p = this.project, on = p.sections.filter(s => s.t < to - 1e-3 && s.t + s.len > from + 1e-3), whole = on.length === 1 && on[0].t === from && on[0].t + on[0].len === to; const a = Math.floor(from / p.bar + 0.01) + 1, z = Math.ceil(to / p.bar - 0.01); return whole ? on[0].name : a === z ? `Bar ${a}` : `Bars ${a} to ${z}`; }
   /** the three clips of this stretch */

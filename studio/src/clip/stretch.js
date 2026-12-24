@@ -22,12 +22,12 @@ export function lay(p, parts, len) {
       if (c.fi && late > EPS) o.fa = round((c.fa || 0) + late); if (c.fo && over > EPS) o.fz = round((c.fz || 0) + over); if (c.e && (late > EPS || over > EPS)) o.e = taken(c.e, late, o.len).map(e => ({ ...e, t: round(e.t - late) }));
       clips.push(o);
     }
-    for (const e of p.times?.length ? taken(p.times, s.from, s.len) : []) if (e.track ? plays(e.track) : !s.only) { const id = e.id && !ids.has(e.id) ? e.id : newId(); ids.add(id); times.push({ ...e, id, t: round(e.t - s.from + s.at) }); }
+    for (const e of p.times?.length ? taken(p.times, s.from, s.len) : []) if (e.track ? plays(e.track) : !s.aside) { const id = e.id && !ids.has(e.id) ? e.id : newId(); ids.add(id); times.push({ ...e, id, t: round(e.t - s.from + s.at) }); }
   }
   const whole = parts.filter(s => !s.aside), curves = o => { if (!o?.lines) return o; const { lines, ...rest } = o, l = Object.fromEntries(Object.entries(lines).map(([k, l]) => [k, woven(whole.map((s, i) => ({ l, from: s.from, to: s.at, len: i < whole.length - 1 ? s.len : Infinity })))]).filter(([, l]) => l.length)); return Object.keys(l).length ? { ...rest, lines: l } : rest; };
   const { times: _, ...rest } = p;
   // an effect window belongs to a place in the song: here every block brings along how far into it it was (w)
-  return { ...rest, length: len, clips: clips.sort((a, b) => a.t - b.t), sections: [{ name: 'Clip', t: 0, len, hook: true, i: 0 }], tracks: p.tracks.map(t => curves(t.fx.some(u => u.on) ? { ...t, fx: t.fx.map(u => u.on ? { ...u, on: [] } : u) } : t)), ...(p.mix ? { mix: curves(p.mix) } : {}), ...(times.length ? { times: times.sort((a, b) => a.t - b.t) } : {}) };
+  return { ...rest, length: len, clips: clips.sort((a, b) => a.t - b.t), sections: [{ name: 'Clip', t: 0, len, hook: true, i: 0 }], tracks: p.tracks.map(t => curves(t.fx.some(u => u.on) ? { ...t, fx: t.fx.map(u => u.on ? { ...u, on: [] } : u) } : t)), ...(p.groups ? { groups: p.groups.map(curves) } : {}), ...(p.mix ? { mix: curves(p.mix) } : {}), ...(times.length ? { times: times.sort((a, b) => a.t - b.t) } : {}) };
 }
 /** where in the song a beat of the clip comes from */
 export const placeIn = parts => beat => { const s = parts.findLast(k => !k.aside && beat >= k.at - EPS) || parts[0]; return s.from + Math.min(Math.max(beat - s.at, 0), s.len - EPS); };
