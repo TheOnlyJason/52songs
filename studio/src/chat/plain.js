@@ -42,7 +42,7 @@ const REAL = set('instruments deleted removed repeated muted lowered raised chan
 const singular = w => w.replace(/ies$/, 'y').replace(/([^s])s$/, '$1'), stem = w => singular(w).replace(/(?:([a-z])\1)?(?:ing|ed)$/, '$1');
 const ROLE = { vocal: 'vocal vox lead_vocal main_vocal lead_singer singer', drums: 'drum drum_kit drumkit kit', bass: 'bass bassline bass_line bass_guitar', pad: 'pad', backing: 'backing_vocal background_vocal' }, SHORT = { gtr: 'guitar', gtrs: 'guitars', keys: 'piano', vox: 'vocal' };
 /** what the instruments can be called: words -> id, or null when they could mean several */
-function names(p) {
+export function names(p) {
   const all = new Map(), add = (w, id) => { if (!all.has(w)) all.set(w, new Set()); all.get(w).add(id); }, full = new Set(), whole = (w, id) => { full.add(w); all.set(w, new Set([id])); if (/y$/.test(w)) all.set(w.replace(/y$/, 'ies'), new Set([id])); };
   for (const t of p.tracks) { const l = clean(t.name.replace(/\(.*\)/, '')).split(' '); for (const w of l) if (w.length > 2 && !/^(?:soft|lead|sub|sounds?|voices?|line|part|music|melody|box|noise|effects?)$/.test(w)) for (const v of new Set([w, singular(w), `${singular(w)}s`, stem(w).length > 2 ? stem(w) : w, `${stem(w)}ming`])) add(v, t.id); if (/^sub\b/.test(l.join(' '))) add('sub', t.id); if (/\bvoice|vocal/i.test(t.name) || t.role === 'vocal') { add('voice', t.id); add('voices', t.id); } for (const w of (ROLE[t.role] || '').split(' ').filter(Boolean)) for (const v of [w, `${w}s`]) add(v.replace(/_/g, ' '), t.id); }
   if (p.tracks.filter(t => /vocal|backing/.test(t.role)).length > 1) for (const w of ['vocals', 'voices']) { add(w, '?'); add(w, '??'); }
