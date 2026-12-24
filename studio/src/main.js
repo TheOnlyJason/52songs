@@ -191,7 +191,7 @@ async function bundle(p) {
 }
 /** a browser may keep nothing, and another device has none of the person's own sounds: with such sounds the project file is a zip that holds them */
 async function alone() {
-  const p = app.project, data = JSON.stringify(pack(p)), sounds = await app.record?.files(p) || [], gone = (app.record?.absent(p) || []).map(x => `"${x.name}"`); let saved;
+  const p = app.project, data = JSON.stringify(pack(p)), gone = [], sounds = await app.record?.files(p, name => gone.push(`"${name}"`)) || []; let saved;
   if (sounds.length) { const { zip } = await import('./export/zip.js'); saved = await give(fileName('zip'), zip([{ name: fileName('json'), data }, ...sounds])); } else saved = await give(fileName('json'), data);
   if (saved && gone.length) say(`Saved without ${gone.join(', ')}: not on this device.`, null, 9000);
 }

@@ -18,7 +18,7 @@ export class Keep {
     if (await blobs.here(src)) { this.rest(src, 'here'); if (!this.slow.has(src)) return this.go(src); return void setTimeout(() => { this.slow.delete(src); if (this.app.project && used(this.app.project).has(src)) this.go(src); else this.is.delete(src); }, 20000); }   // slow: versions while somebody is at work on a recording; only the one that stays is sent
     const p = this.app.project, of = p.samples[used(p).get(src)]?.of, remade = async () => Boolean(of && await this.remake?.(src)); if (of && await blobs.here(of.src) && await remade()) return;   // sung anew here: sooner there than from the page
     this.set(src, 'coming'); const bytes = await blobs.get(src); this.set(src, bytes ? 'page' : bytes === null ? 'missing' : 'offline'); again(src); if (bytes) return this.app.player.renew(); if (await remade()) return;
-    if (!this.lacking().some(x => x.src === src)) return; clearTimeout(this.lost); this.lost = setTimeout(() => this.lack(), 500);
+    if (!this.lacking(p, /missing|offline/).some(x => x.src === src)) return; clearTimeout(this.lost); this.lost = setTimeout(() => this.lack(), 500);
   }
   /** the person's own sounds that a song plays and that are not here: [{src, name, sound}]; sound: no recording but a sound of an instrument */
   lacking(p = this.app.project, states = /missing/) {
@@ -26,9 +26,10 @@ export class Keep {
     return [...new Map([...ownFiles(p)].map(([k, src]) => [src, k]))].filter(([src]) => states.test(this.state(src))).map(([src, k]) => heard.has(src) ? { src, name: loopOf(p, k)?.name || 'Recording', sound: false } : { src, name: p.samples[k].name || `the sound of ${where(k)}`, sound: true });
   }
   lack() {
-    const p = this.app.project, gone = p ? this.lacking() : [], mark = x => `${p.week} ${x.src}`; if (gone.every(x => this.told.has(mark(x)))) return; for (const x of gone) this.told.add(mark(x));
-    const l = [...new Set(gone.filter(x => x.sound).map(x => x.name))], sung = gone.filter(x => !x.sound).length, look = { label: 'What to do', run: () => this.app.shell.show('record') }; if (sung && !l.length) return this.app.say('A recording of this song is not on this device. The rest plays.', look, 12000);
+    const p = this.app.project, lost = p ? this.lacking() : [], late = !lost.length, gone = late && p ? this.lacking(p, /offline/) : lost, mark = x => `${p.week} ${x.src} ${late}`; if (gone.every(x => this.told.has(mark(x)))) return; for (const x of gone) this.told.add(mark(x));
+    const l = [...new Set(gone.filter(x => x.sound).map(x => x.name))], sung = gone.filter(x => !x.sound).length, look = { label: 'What to do', run: () => this.app.shell.show('record') }; if (sung && !l.length && !late) return this.app.say('A recording of this song is not on this device. The rest plays.', look, 12000);
     const all = [...(sung ? [sung > 1 ? `${sung} recordings` : 'a recording'] : []), ...l.slice(0, 3), ...(l.length > 3 ? [`${l.length - 3} more`] : [])], one = all.length === 1, text = one ? all[0] : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`, says = `${text[0].toUpperCase()}${text.slice(1)} ${one ? 'is' : 'are'} not on this device. The rest plays.`;
+    if (late) return this.app.say(`${text[0].toUpperCase()}${text.slice(1)} ${one ? 'has' : 'have'} not arrived yet: the page does not answer. The rest plays.`, look, 12000);
     if (sung) this.app.say(says, look, 15000); else this.app.say(`${says} Add the ${one ? 'file' : 'files'} again and ${one ? 'it is' : 'they are'} back.`, { label: one ? 'Find it' : 'Find them', run: () => this.app.sounds.choose() }, 15000);
   }
   /** not with the page: then it is worth knowing whether at least this browser keeps it */

@@ -69,9 +69,9 @@ Tests: `record-judge.test.mjs`, `record-best.cjs`.
 
 ## Taken to another device (`carry.js`)
 
-The project file names sounds, it does not hold them. When a song plays recordings or sounds of the person's own, "Project file only" therefore saves a zip: the project file, `recordings/` (with the first recording behind each tuned one) and `sounds/`. "Open a project file" takes that zip, the large export zip, one that another program packed again, or the unpacked files chosen together (Safari unpacks downloads by itself). A sound is recognised by its bytes, never by its file name; what the song does not name is left aside. `keep.lacking()` says which sounds a song plays that are not here, recordings and sounds of instruments alike: for the message when it is opened, the question before an MP3, and the list in the panel.
+The project file names sounds, it does not hold them. When an instrument or a block of a song uses recordings or sounds of the person's own, played yet or not, "Project file only" therefore saves a zip: the project file, `recordings/` (with the first recording behind each tuned one) and `sounds/`. "Open a project file" takes that zip, the large export zip, one that another program packed again, or the unpacked files chosen together (Safari unpacks downloads by itself). A sound is recognised by its bytes, never by its file name; what the song does not name is left aside. `keep.lacking()` says which sounds a song plays that are not here, recordings and sounds of instruments alike: for the message when it is opened, the question before an MP3, and the list in the panel.
 
-"Not in this song" leaves out every sound the song plays, and the sounds that belong to the Sound Finder (`sound` in what is kept about them; sounds that were sent to the page before that note existed are still listed on other devices).
+"Not in this song" leaves out every sound that the song or the person's version of it uses, and the sounds that the Sound Finder looks after (`sound` and `f` in what is kept about them; sounds that were sent to the page before that note existed are still listed on other devices).
 
 Test: `record-seams.cjs`.
 
