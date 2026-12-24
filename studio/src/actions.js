@@ -157,7 +157,7 @@ export function actions(app) {
       if (play) app.player.play(beat).catch(() => {}); else app.player.seek(beat);
     },
     /** the playhead to the next bar or back to the one before */
-    bar(dir) { const v = app.player, g = p().bar, b = v.position, t = Math.max(dir > 0 ? snapDown(b + g, g) : snapDown(b - 0.01, g), 0); if (s().mode === 'loop') v.seek(Math.min(t, x().pats.get(s().pattern)?.len ?? t)); else { song.to(Math.min(t, app.length)); app.views.song?.reveal?.(v.rest); } app.announce(`bar ${barBeat(v.rest, p())}`); },
+    bar(dir) { const v = app.player, g = p().bar, b = app.elsewhere?.(v.position) ?? v.position, t = Math.max(dir > 0 ? snapDown(b + g, g) : snapDown(b - 0.01, g), 0); if (s().mode === 'loop') v.seek(Math.min(t, x().pats.get(s().pattern)?.len ?? t)); else { song.to(Math.min(t, app.length)); app.views.song?.reveal?.(v.rest); } app.announce(`bar ${barBeat(v.rest, p())}`); },
     stop() { const v = app.player; if (v.first && !v.playing) v.quit(); else v.stop(); },
     toStart() { app.player.seek(app.state.mode === 'loop' ? 0 : app.state.looping && app.state.loop ? app.state.loop[0] : 0); },
     /** the marked part over and over, or not. Nothing marked: the section where the playhead is; while only the open loop plays, that of the open block */
