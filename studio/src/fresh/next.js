@@ -1,6 +1,6 @@
 import { SEEDS, kitOf } from '../rack/seeds.js';
 import { dice, pick, seedFor } from './dice.js';
-import { BANDS, MINOR } from './bands.js';
+import { BANDS, MINOR, bandOf } from './bands.js';
 import { beatFor, fresh, guests, modeOf } from './index.js';
 import { parseKey } from '../theory.js';
 import { line } from '../rack/styles.js';
@@ -27,14 +27,17 @@ export const alike = (a, b, last) => a.tune === b.tune || b.fours.some(x => a.fo
 // minor as often as the style really is, counted over the songs before
 const due = (style, before) => { const l = before.map(h => modeOf(h.key)), share = MINOR[style.id]; if (share === undefined) return modeOf(style.key); const few = l.filter(m => m === 'minor').length; return few < share * (l.length + 1) - 0.25 ? 'minor' : 'major'; };
 const rested = (before, band) => before.findLastIndex(h => (h.band || null) === band);
-// the band that has rested longest; `null` is the one the style was written with
-const turnOf = (style, before, roll) => { const all = [null, ...(BANDS[style.id] || []).map(b => b.id)], oldest = Math.min(...all.map(id => rested(before, id))); return pick(roll, all.filter(id => rested(before, id) === oldest)); };
+const playersOf = (style, band) => bandOf(style.id, band)?.parts || SEEDS[style.id].parts;
+// somebody who knows the person's songs may choose the mode, too, where a style is really both
+const modes = (style, before, choose) => { const share = MINOR[style.id]; return choose && share > 0.25 && share < 0.75 ? ['minor', 'major'] : [due(style, before)]; };
+/** options for the next song, the best first: [{option, against}]. The band that has rested longest leads; `choose` (options.js) knows what the person had and takes out, and orders them anew */
+const ranked = (options, before, roll, choose) => { const l = options.map(option => ({ option, since: rested(before, option.band), by: roll() })).sort((a, b) => a.since - b.since || a.by - b.by); return choose ? choose(l.map(x => x.option)) : l; };
 
 /** A song nobody has had yet: `had` are the marks of those before it, the latest last. The first one is as it was written. After it come the songs written whole, as they are (whole.js), then the other written tunes with beats of their own, each time with the band that has rested longest and in minor as often as the style is, also those of styles near by, and now and then one the page wrote itself; when all are used, only those. */
-export function another(style, had, seed, write) {
+export function another(style, had, seed, write, choose = null) {
   const base = SEEDS[style.id]; if (!base) return null; const before = had.filter(h => h.style === style.id).slice(-KEPT), roll = dice(seedFor(seed, 'next')), used = new Set(before.map(h => h.turn)), left = base.turns.map((_, i) => i).filter(i => !used.has(i) && !had.some(h => h.tune === short(base.turns[i].hook))); if (!before.length && left.length) return fresh(style, seed, { turn: pick(roll, left), asWritten: true });
-  const unheard = wholes(style.id).filter(w => !had.some(h => h.tune === short(w.hook))); if (unheard.length) { const since = w => rested(before, w.band || null), longest = Math.min(...unheard.map(since)); return wholeOf(pick(roll, unheard.filter(w => since(w) === longest)), seed); }
-  const known = new Set(had.flatMap(h => [h.tune, ...h.fours])), mode = due(style, before), band = turnOf(style, before, roll), visit = guests(style, style.bpm, mode).filter(w => { const t = SEEDS[w.style].turns[w.turn]; return !known.has(short(t.hook)) && !fours(t).some(x => known.has(x)); }), luck = roll(), own = left.length && luck < 0.4 && modeOf(style.key) === mode ? pick(roll, left) : null, turn = band ? null : own, tune = turn !== null ? null : own !== null ? { style: style.id, turn: own } : visit.length && luck < 0.88 ? pick(roll, visit) : null, least = (n, enough, make, cost) => { let best = null; for (let i = 0; i < n; i++) { const x = make(i), c = Math.max(0, ...before.map((h, k) => cost(x, h, k >= before.length - 2))); if (!best || c < best.c - 0.001) best = { x, c }; if (c <= enough) break; } return best.x; };
+  const unheard = wholes(style.id).filter(w => !had.some(h => h.tune === short(w.hook))); if (unheard.length) { const [first] = ranked(unheard.map(w => ({ whole: w, band: w.band || null, parts: playersOf(style, w.band), mode: modeOf(w.key), key: w.key.split(' ')[0], bpm: w.bpm })), before, roll, choose); if (!first.against?.length) return wholeOf(first.option.whole, seed); }
+  const known = new Set(had.flatMap(h => [h.tune, ...h.fours])), { mode, band } = ranked([null, ...(BANDS[style.id] || []).map(b => b.id)].flatMap(band => modes(style, before, choose).map(mode => ({ band, mode, parts: playersOf(style, band) }))), before, roll, choose)[0].option, visit = guests(style, style.bpm, mode).filter(w => { const t = SEEDS[w.style].turns[w.turn]; return !known.has(short(t.hook)) && !fours(t).some(x => known.has(x)); }), luck = roll(), own = left.length && luck < 0.4 && modeOf(style.key) === mode ? pick(roll, left) : null, turn = band ? null : own, tune = turn !== null ? null : own !== null ? { style: style.id, turn: own } : visit.length && luck < 0.88 ? pick(roll, visit) : null, least = (n, enough, make, cost) => { let best = null; for (let i = 0; i < n; i++) { const x = make(i), c = Math.max(0, ...before.map((h, k) => cost(x, h, k >= before.length - 2))); if (!best || c < best.c - 0.001) best = { x, c }; if (c <= enough) break; } return best.x; };
   const { beatSeed } = least(BEATS_TRIED, 0, i => { const beatSeed = seedFor(seed, `beat${i}`); return { beatSeed, ...beatMark(beatFor(style, beatSeed)) }; }, sameBeat);
   return least(turn === null && !tune ? 3 : SONGS_TRIED, 0.75, i => { const own = fresh(style, seedFor(seed, `try${i}`), { turn, tune, beatSeed, band, mode, ...(write ? { write } : {}) }); return { own, ...mark(own) }; }, alike).own;
 }
