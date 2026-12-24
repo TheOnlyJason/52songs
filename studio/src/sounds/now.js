@@ -36,11 +36,16 @@ export async function listen(p, which) {
   const wait = [...todo.keys()].filter(k => asked.has(k)).map(k => asked.get(k)), mine = [...todo].filter(([k]) => !asked.has(k)); if (mine.length) { const job = measure(p, mine).catch(e => { if (e?.name !== 'NotSupportedError') console.warn(e); return false; }); for (const [k] of mine) asked.set(k, job); wait.push(job); job.then(ok => { if (!ok) for (const [k] of mine) asked.delete(k); }); }
   return (await Promise.all(wait)).some(Boolean);
 }
+let worker = null, count = 0; const waits = new Map();
+/** measured on the page itself, a whole song would hold it up for most of a second, and for several on a phone */
+function beside(l, r, rate, how) {
+  if (worker === null) try { worker = new Worker(new URL('./measure-worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => { waits.get(data.id)?.ok(data.f); waits.delete(data.id); }; worker.onerror = e => { e.preventDefault?.(); worker = false; for (const w of waits.values()) w.again(); waits.clear(); }; } catch { worker = false; }
+  const here = () => new Promise(ok => setTimeout(() => ok(features(l, r, rate, how)))); if (!worker) return here(); return new Promise(ok => { const id = ++count; waits.set(id, { ok, again: () => here().then(ok) }); worker.postMessage({ id, l, r, rate, how }); });
+}
 async function measure(p, list) {
   const { renderParts } = await import('../render.js'), beats = s => s * p.bpm / 60, tracks = [], patterns = [], clips = [], held = []; let to = 1;
   list.forEach(([, o], i) => { const l = o.t.kind === 'drums' ? o.voice.len : beats(LONG[o.kind] || 0.5), id = `m${i}`, { row, ...voice } = o.voice; held.push(l * 60 / p.bpm); to = Math.max(to, beats(0.1) + Math.min(l, beats(2)) + beats(1.4)); tracks.push({ id, name: id, role: 'keys', kind: 'notes', fx: [], voices: [voice], ...(knob(o.t) ? { rack: [knob(o.t)] } : {}) }); patterns.push({ id: `p${i}`, track: id, name: id, len: 1e3, notes: [{ t: 0, n: o.n, l, i: 0 }] }); clips.push({ id: `c${i}`, p: `p${i}`, t: beats(0.1), len: 1e3 }); });
   const scale = p.scale.fx_studio_shape ? { fx_studio_shape: p.scale.fx_studio_shape } : {}, samples = {}; for (const [, o] of list) for (const la of o.voice.layers) { const k = la.y[0] === '*' ? la.p : la.y; scale[k] = p.scale[k] || []; if (la.y[0] === '*') samples[la.y.slice(1)] = p.samples[la.y.slice(1)]; }
   const r = await renderParts({ ...p, master: [], mix: undefined, length: to, sections: [{ name: 'a', t: 0, len: to }], scale, samples, tracks, patterns, clips }, { from: 0, to, tail: 0.1 }), a = Math.round(0.08 * r.rate);
-  // measured in one go, a whole song holds the page up for most of a second, and for several on a phone
-  for (const [i, [k, o]] of list.entries()) { await new Promise(ok => setTimeout(ok)); const [l, q] = r.tracks[`m${i}`], f = features(l.subarray(a), q.subarray(a), r.rate, { held: held[i], ...(DRUMS.has(o.kind) ? {} : { note: o.n }) }); known.set(k, f || { db: -80, silent: true, hz: 0, clear: 0, bright: 500, top: 500, low: 0, attack: 5, decay: 0.1, len: 0.1, punch: 0, noise: 0, width: 0, bands: Array(28).fill(-60) }); } return true;
+  for (const [i, [k, o]] of list.entries()) { const [l, q] = r.tracks[`m${i}`], f = await beside(l.slice(a), q.slice(a), r.rate, { held: held[i], ...(DRUMS.has(o.kind) ? {} : { note: o.n }) }); known.set(k, f || { db: -80, silent: true, hz: 0, clear: 0, bright: 500, top: 500, low: 0, attack: 5, decay: 0.1, len: 0.1, punch: 0, noise: 0, width: 0, bands: Array(28).fill(-60) }); } return true;
 }

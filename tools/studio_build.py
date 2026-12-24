@@ -27,8 +27,8 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
         {"dist/ort.wasm.min.mjs": "split/ort.js", "dist/ort-wasm-simd-threaded.mjs": "split/ort-wasm.js", "dist/ort-wasm-simd-threaded.wasm": "split/ort-wasm.bin"}),
     "mediabunny": ("1.66.8", "/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==",   # MPL-2.0
         {"dist/bundles/mediabunny.min.mjs": "clip/mediabunny.js", "LICENSE": "clip/LICENSE-mediabunny.txt"}),
-    "@mediabunny/aac-encoder": ("1.66.8", "5hmiSA0KRHbQh8K+xvVBIjzfLQUckiNPpv8Kw9DQ7tbj0xZlTHsx9VMblF11afxnHjcsYdIHQRh+MV5djPbFCA==",   # MPL-2.0, with FFmpeg's encoder (LGPL-2.1) inside
-        {"dist/bundles/mediabunny-aac-encoder.min.mjs": "clip/aac.js", "licenses/ffmpeg/COPYING.LGPLv2.1": "clip/LICENSE-ffmpeg.txt", "licenses/ffmpeg/LICENSE.md": "clip/LICENSE-ffmpeg-parts.txt", "LICENSE": "clip/LICENSE-aac.txt"}),
+    "@mediabunny/aac-encoder": ("1.66.8", "5hmiSA0KRHbQh8K+xvVBIjzfLQUckiNPpv8Kw9DQ7tbj0xZlTHsx9VMblF11afxnHjcsYdIHQRh+MV5djPbFCA==",   # MPL-2.0 (the same text as mediabunny's), with FFmpeg's encoder (LGPL-2.1) inside
+        {"dist/bundles/mediabunny-aac-encoder.min.mjs": "clip/aac.js", "licenses/ffmpeg/COPYING.LGPLv2.1": "clip/LICENSE-ffmpeg.txt", "licenses/ffmpeg/LICENSE.md": "clip/LICENSE-ffmpeg-parts.txt"}),
 }
 
 
@@ -123,7 +123,7 @@ def main():
     files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
     print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")
     if max(map(os.path.getsize, files)) > 30e6: sys.exit("a file is too large to publish (32 MB)")
-    if len(files) > 600 or size > 180e6: sys.exit("too large: 600 files, 180 MB")   # one publish call takes 256 files and 64 MB, the rest goes in further calls
+    if len(files) > 900 or size > 180e6: sys.exit("too large: 900 files, 180 MB")   # one publish call takes 256 files and 64 MB, the rest goes in further calls
 
 
 if __name__ == "__main__": main()
