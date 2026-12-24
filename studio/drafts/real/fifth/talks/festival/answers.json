@@ -1,0 +1,298 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "find_sounds",
+    "input": {
+     "text": "big bright supersaw chord lead, festival"
+    }
+   },
+   {
+    "name": "look",
+    "input": {
+     "bars": "27-28,51-52",
+     "tracks": [
+      "Drums",
+      "808",
+      "Keys",
+      "Dark choir",
+      "Melody",
+      "Transitions"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Festival-sized hooks",
+     "ops": [
+      {
+       "op": "add_track",
+       "name": "Festival chords",
+       "sound": "lead-super"
+      },
+      {
+       "op": "write",
+       "track": "Festival chords",
+       "notes": "1,5,29,33,53,57,61,65: 1 D4+A4+D5+F5 1.25, 2.5 D4+A4+D5+F5 0.75, 3.5 D4+A4+D5+F5 1.25\n2,6,30,34,54,58,62,66: 1 D4+Bb4+D5+F5 0.5, 1.75 D4+Bb4+D5+F5 1.5, 3.5 D4+Bb4+D5+F5 1.25\n3,7,31,35,55,59,63: 1 C4+F4+A4+F5 1.25, 2.5 C4+F4+A4+F5 0.75, 3.5 C4+F4+A4+F5 1.25\n4,32,56,64: 1 C4+G4+C5+E5 0.5, 1.75 C4+G4+C5+E5 1, 3 C4+G4+C5+E5 0.75, 4 C4+G4+C5+E5 0.75\n8,60: 1 Db4+A4+Db5+E5 0.5, 1.75 Db4+A4+Db5+E5 1, 3 Db4+A4+Db5+E5 0.75, 4 Db4+A4+Db5+E5 0.75\n36: 1 Db4+A4+Db5+E5 3.5\n67: 1 C4+F4+A4+F5 1.75, 3 Db4+A4+Db5+E5 1.75\n68: 1 D4+A4+D5 3.5"
+      },
+      {
+       "op": "shape",
+       "track": "Festival chords",
+       "longer": 0.4,
+       "wider": 0.6,
+       "brighter": 0.2
+      },
+      {
+       "op": "duck",
+       "tracks": [
+        "Festival chords"
+       ],
+       "by": "Drums: Kick",
+       "db": 9,
+       "ms": 280
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "add": true,
+       "notes": "1-7,29-35,53-67: Open hat --x- --x- --x- --x-"
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "add": true,
+       "notes": "28,52: Clap x-x- x-x- ---- ----"
+      },
+      {
+       "op": "write",
+       "track": "Transitions",
+       "add": true,
+       "notes": "1,5,33,57,61: Crash x--- ---- ---- ----\n28,52: Riser x--- ---- ---- ----"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Drums",
+        "808"
+       ],
+       "bars": "1-8,29-36,53-68",
+       "db": 1.5
+      }
+     ],
+     "answer": "All three hooks (bars 1-8, 29-36 and 53-68) now have big, wide, bright chords that duck with each kick, so they pump like a festival drop. I added an open hat between the counts, more cymbal crashes, turned up the drums and 808 a little there, and put a rising sweep and more claps in bars 28 and 52 to lead into Hook 2 and Hook 3.\nNext: Even bigger | A moment of silence before the hook | Make the tune louder"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Festival-sized hooks",
+     "ops": [
+      {
+       "op": "pan",
+       "tracks": [
+        "Festival chords"
+       ],
+       "to": 0
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Festival chords"
+       ],
+       "db": -5
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Melody"
+       ],
+       "bars": "1-8,29-36,53-68",
+       "db": 2.5
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "808"
+       ],
+       "bars": "1-8,29-36,53-68",
+       "db": 2
+      }
+     ],
+     "answer": "All three hooks (bars 1-8, 29-36 and 53-68) now have big, wide, bright chords that duck with each kick, for that pumping festival drop. I added an open hat between the counts, more cymbal crashes, turned up the drums, 808 and tune there, and put a rising sweep and more claps in bars 28 and 52 to lead into Hook 2 and Hook 3.\nNext: Even bigger | A moment of silence before the hook | Make the tune louder"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "remember",
+    "input": {
+     "text": "Only the last hook (Hook 3) should be festival-sized; the earlier hooks stay smaller."
+    }
+   },
+   {
+    "name": "change",
+    "input": {
+     "title": "Only the last hook is festival-sized",
+     "instead": true,
+     "ops": [
+      {
+       "op": "add_track",
+       "name": "Festival chords",
+       "sound": "lead-super"
+      },
+      {
+       "op": "write",
+       "track": "Festival chords",
+       "notes": "53,57,61,65: 1 D4+A4+D5+F5 1.25, 2.5 D4+A4+D5+F5 0.75, 3.5 D4+A4+D5+F5 1.25\n54,58,62,66: 1 D4+Bb4+D5+F5 0.5, 1.75 D4+Bb4+D5+F5 1.5, 3.5 D4+Bb4+D5+F5 1.25\n55,59,63: 1 C4+F4+A4+F5 1.25, 2.5 C4+F4+A4+F5 0.75, 3.5 C4+F4+A4+F5 1.25\n56,64: 1 C4+G4+C5+E5 0.5, 1.75 C4+G4+C5+E5 1, 3 C4+G4+C5+E5 0.75, 4 C4+G4+C5+E5 0.75\n60: 1 Db4+A4+Db5+E5 0.5, 1.75 Db4+A4+Db5+E5 1, 3 Db4+A4+Db5+E5 0.75, 4 Db4+A4+Db5+E5 0.75\n67: 1 C4+F4+A4+F5 1.75, 3 Db4+A4+Db5+E5 1.75\n68: 1 D4+A4+D5 3.5"
+      },
+      {
+       "op": "shape",
+       "track": "Festival chords",
+       "longer": 0.4,
+       "wider": 0.6,
+       "brighter": 0.2
+      },
+      {
+       "op": "duck",
+       "tracks": [
+        "Festival chords"
+       ],
+       "by": "Drums: Kick",
+       "db": 9,
+       "ms": 280
+      },
+      {
+       "op": "pan",
+       "tracks": [
+        "Festival chords"
+       ],
+       "to": 0
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Festival chords"
+       ],
+       "db": -5
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "add": true,
+       "notes": "53-67: Open hat --x- --x- --x- --x-\n52: Clap x-x- x-x- ---- ----"
+      },
+      {
+       "op": "write",
+       "track": "Transitions",
+       "add": true,
+       "notes": "57,61: Crash x--- ---- ---- ----\n52: Riser x--- ---- ---- ----"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Drums"
+       ],
+       "bars": "53-68",
+       "db": 1.5
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "808"
+       ],
+       "bars": "53-68",
+       "db": 3.5
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Melody"
+       ],
+       "bars": "53-68",
+       "db": 2.5
+      }
+     ],
+     "answer": "Only the last hook (bars 53-68) is festival-sized now, with the wide pumping chords, the open hat, extra crashes and louder drums, 808 and tune, led in by the rising sweep and claps in bar 52. Hook 1 and Hook 2 are back to how they were before, so the last one has room to feel like the big moment.\nNext: Make the last hook even bigger | A moment of silence before it | Give the second hook a little lift"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Hook 2: halfway to the festival hook",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Festival chords",
+       "notes": "29,33: 1 D4+A4+D5+F5 1.25, 2.5 D4+A4+D5+F5 0.75, 3.5 D4+A4+D5+F5 1.25\n30,34: 1 D4+Bb4+D5+F5 0.5, 1.75 D4+Bb4+D5+F5 1.5, 3.5 D4+Bb4+D5+F5 1.25\n31,35: 1 C4+F4+A4+F5 1.25, 2.5 C4+F4+A4+F5 0.75, 3.5 C4+F4+A4+F5 1.25\n32: 1 C4+G4+C5+E5 0.5, 1.75 C4+G4+C5+E5 1, 3 C4+G4+C5+E5 0.75, 4 C4+G4+C5+E5 0.75\n36: 1 Db4+A4+Db5+E5 3.5"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Festival chords"
+       ],
+       "bars": "29-36",
+       "db": -4
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "add": true,
+       "notes": "29-35: Open hat ---- --x- ---- --x-"
+      },
+      {
+       "op": "write",
+       "track": "Transitions",
+       "add": true,
+       "notes": "33: Crash x--- ---- ---- ----"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Drums"
+       ],
+       "bars": "29-36",
+       "db": 0.5
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "808"
+       ],
+       "bars": "29-36",
+       "db": 1.5
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Melody"
+       ],
+       "bars": "29-36",
+       "db": 1
+      }
+     ],
+     "answer": "Hook 2 (bars 29-36) now sits between the first and the last: it has the same big chords as the last hook but turned down, a few extra open hats, one more crash at bar 33, and the drums, 808 and tune a little louder. Hook 1 and Hook 3 are as they were, so the song now steps up from hook to hook.\nNext: A bit more in the second one | A bit less in the second one | A moment of silence before the last hook"
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,154 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "23-36",
+     "tracks": [
+      "Soft drums",
+      "Hummed vocal",
+      "Sub bass",
+      "Piano",
+      "Clockwork",
+      "Box melody"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2 starts to sway: drums, rocking piano",
+     "version": 1,
+     "ops": [
+      {
+       "op": "write",
+       "track": "Soft drums",
+       "notes": "27-30: Kick x----- ------ / Shaker x-o-x- x-o-x-\n31-34: Kick x----- ----o- / Tick ------ x----- / Shaker X-o-x- X-o-x-"
+      },
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "27,31: 1 Gb3 3, 3 Db4 2, 4 Bb3+Gb4 3, 6 Db4 1\n28,32: 1 Ab3 3, 3 Db4 2, 4 B3+F4 3, 6 Db4 1\n29,33: 1 Bb3 3, 3 Db4 2, 4 Db4+Gb4 3, 6 Db4 1\n30,34: 1 B3 3, 3 Db4 2, 4 Db4+F4 3, 6 Ab3 1"
+      },
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "27,31: 1 Gb2 3, 4 Db2 2, 6 G2 1\n28,32: 1 Ab2 3, 4 Db2 2, 6 A2 1\n29,33: 1 Bb2 3, 4 Gb2 2, 6 C3 1\n30,34: 1 Db3 3, 4 Ab2 2, 6 F2 1"
+      },
+      {
+       "op": "write",
+       "track": "Hummed vocal",
+       "notes": "29: 1 Bb4 2 (hum;), 3 Gb4 1 79% (you), 4 Db5 2 (laugh), 6 Eb5 1 (a-)\n30: 1 Db5 2 (bove), 3 Bb4 1 79% (the), 4 Ab4 2 (sink:)"
+      },
+      {
+       "op": "write",
+       "track": "Box melody",
+       "notes": "28: 5 Db6 1, 6 F6 1\n30: 4 F6 1, 5 Ab6 1, 6 B6 1\n32: 5 F6 1, 6 Ab6 1\n34: 4 Ab5 6, 4.5 B5 6, 5 Db6 6, 5.5 F6 6, 6 Ab6 6, 6.5 B6 6"
+      }
+     ]
+    }
+   },
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2 turns wistful: new chords, more space",
+     "version": 2,
+     "ops": [
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "27,31: 1 Eb3+Bb3 5.5 74%\n28,32: 1 F3+Db4 5.5 74%\n29,33: 1 Gb3+Eb4 5.5 74%\n30,34: 1 Ab3+B3 5.5 74%"
+      },
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "27,31: 1 Bb3+Eb4+Gb4 8.5\n28,32: 1 Ab3+Db4+F4 8.5\n29,33: 1 Bb3+Eb4+Gb4 8.5\n30,34: 1 Ab3+B3+F4 8.5"
+      },
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "27,31: 1 Eb2 6\n28,32: 1 Bb2 6\n29,33: 1 B2 6\n30,34: 1 Db2 6"
+      },
+      {
+       "op": "write",
+       "track": "Music box",
+       "notes": "27,31: 1 Eb6 4.5, 4 Bb6 4.5\n28,32: 1 Db6 4.5, 4 F6 4.5\n29,33: 1 Eb6 4.5, 4 Bb6 4.5\n30,34: 1 F6 4.5, 4 Ab6 4.5"
+      }
+     ],
+     "answer": "I made two takes on Verse 2 (bars 27-34), which leaned on the same chords, held piano and busy music box as Verse 1, with its first four bars hummed exactly the same. Version 1 gets it swaying: soft drums come in, the piano and bass rock along, the music box tune answers now and then, and the hum climbs higher on \"laugh above the sink\". Version 2 turns it wistful instead: new, sadder chords under the same words, long bass notes and only two music box notes a bar, so it feels like a change of light before the pre-chorus.\nNext: Use version 1 | Use version 2 | Make Verse 1 shorter too"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Calmer piano in Verse 2",
+     "instead": true,
+     "ops": [
+      {
+       "op": "write",
+       "track": "Soft drums",
+       "notes": "27-30: Kick x----- ------ / Shaker x-o-x- x-o-x-\n31-34: Kick x----- ----o- / Tick ------ x----- / Shaker X-o-x- X-o-x-"
+      },
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "27,31: 1 Gb3+Db4 3 74%, 4 Bb3+Gb4 3 74%\n28,32: 1 Ab3+Db4 3 74%, 4 B3+F4 3 74%\n29,33: 1 Bb3+Db4 3 74%, 4 Db4+Gb4 3 74%\n30,34: 1 B3+Db4 3 74%, 4 Db4+F4 3 74%"
+      },
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "27,31: 1 Gb2 3, 4 Db2 2, 6 G2 1\n28,32: 1 Ab2 3, 4 Db2 2, 6 A2 1\n29,33: 1 Bb2 3, 4 Gb2 2, 6 C3 1\n30,34: 1 Db3 3, 4 Ab2 2, 6 F2 1"
+      },
+      {
+       "op": "write",
+       "track": "Hummed vocal",
+       "notes": "29: 1 Bb4 2 (hum;), 3 Gb4 1 79% (you), 4 Db5 2 (laugh), 6 Eb5 1 (a-)\n30: 1 Db5 2 (bove), 3 Bb4 1 79% (the), 4 Ab4 2 (sink:)"
+      },
+      {
+       "op": "write",
+       "track": "Box melody",
+       "notes": "28: 5 Db6 1, 6 F6 1\n30: 4 F6 1, 5 Ab6 1, 6 B6 1\n32: 5 F6 1, 6 Ab6 1\n34: 4 Ab5 6, 4.5 B5 6, 5 Db6 6, 5.5 F6 6, 6 Ab6 6, 6.5 B6 6"
+      }
+     ],
+     "answer": "The piano in Verse 2 (bars 27-34) now plays just two soft chords a bar, on counts 1 and 4, instead of rocking through it. The soft drums, the moving bass, the music box tune answering and the higher hum stay as you heard them.\nNext: Even calmer piano | Softer drums in Verse 2 | Try the wistful chords instead"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2's gentle sway in the last chorus",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "55: 1 Eb3+Db4 3, 4 Bb3+Gb4 3\n56: 1 Ab3+Eb4 3, 4 C4+Gb4 3\n57: 1 B3+Gb4 3, 4 Eb4+Bb4 3\n58: 1 Bb3+Db4 3, 4 Bb3+Gb4 3\n59: 1 Ab3+Eb4 3, 4 B3+Gb4 3\n60: 1 B3+Db4 3, 4 Ab3+Gb4 3\n61-62: 1 Gb3+Db4 3, 4 Bb3+Gb4 3"
+      },
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "55: 1 Eb2 3, 4 Bb2 2, 6 Ab2 1\n56: 1 Ab2 3, 4 Eb2 2, 6 B2 1\n57: 1 B2 3, 4 Gb2 2, 6 Bb2 1\n58: 1 Bb2 3, 4 Db2 2, 6 Ab2 1\n59: 1 Ab2 3, 4 Eb2 2, 6 Db3 1\n60: 1 Db3 3, 4 Ab2 2, 6 Gb2 1\n61: 1 Gb2 3, 4 Db2 2, 6 Gb2 1\n62: 1 Gb2 3, 4 Db2 2.5"
+      }
+     ],
+     "answer": "In the last chorus (bars 55-62) the piano now plays two chords a bar, on counts 1 and 4, like in Verse 2, and the bass rocks between two notes the way it does there. The soft drums and the music box tune were already playing in that chorus, so they and the hum are as before, and Choruses 1 and 2 are untouched.\nNext: Put the old piano back in the last chorus | Do the same in Chorus 2 | Make the ending softer"
+    }
+   }
+  ]
+ }
+]

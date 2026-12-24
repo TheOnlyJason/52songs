@@ -2,6 +2,8 @@ import { knobOf } from '../mixer/knobs.js';
 import { barBeat, clock, noteName, parseKey } from '../theory.js';
 import { all as effectsOf, words } from '../times.js';
 import { makersOf } from '../maker.js';
+import { nameOf } from '../naming.js';
+import { stopOf } from '../players/feel.js';
 import { index, lengthOf } from '../model.js';
 import { effectOf } from '../mixer/effects.js';
 import { groupsOf, membersOf } from '../mixer/groups.js';
@@ -38,7 +40,7 @@ const WRITER = { me: 'the person', studio: 'the page', claude: 'you, Claude' };
 const authors = (p, t, track) => { const l = track.kind === 'notes' && ['vocal', 'lead', 'backing'].includes(t.part) ? makersOf(p, t.id) : []; return l.length ? `; tune by ${l.map(m => `${WRITER[m.who]}${m.changed ? ', changed since' : ''}${l.length > 1 ? ` (bars ${barList(m.bars)})` : ''}`).join(', by ')}` : ''; };
 export function overview(p, brain = null) {
   const f = brain?.facts || read(p), key = parseKey(p.key), out = [], x = index(p), name = id => x.tracks.get(id)?.name || id, off = f.tracks.filter(t => t.mute || (f.tracks.some(k => k.solo) && !t.solo)).map(t => t.id);
-  out.push(`"${p.title}"${p.genre ? `, ${p.genre}` : ''}. ${f.key}, ${f.bpm} BPM, ${String(f.meter).replace(/\s*\(bar = .*?\)/, '')}: ${counts(p)} counts in a bar. ${f.bars} bars, ${clock(lengthOf(p), p)}; a bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} s.`);
+  out.push(`${nameOf(p) ? `"${nameOf(p)}"` : 'A song without a title yet'}${p.genre ? `, ${p.genre}` : ''}. ${f.key}, ${f.bpm} BPM, ${String(f.meter).replace(/\s*\(bar = .*?\)/, '')}: ${counts(p)} counts in a bar. ${f.bars} bars, ${clock(lengthOf(p), p)}; a bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} s.`); if (p.feel?.by) out.push(`Feel of the band: ${stopOf(p).name.toLowerCase()} already (every hit a little different in time and strength, on top of the notes below)${p.tracks.some(t => t.exact) ? `, but not ${p.tracks.filter(t => t.exact).map(t => t.name).join(', ')}` : ''}.`);
   if (f.sections.length) {
     out.push('', 'Sections: bars, how much plays there (0-10), who plays there, chords bar by bar'); const all = f.tracks.filter(t => t.plays.length).map(t => t.id);
     for (const s of f.sections) { const heard = s.plays.filter(id => !off.includes(id)), rest = all.filter(id => !s.plays.includes(id)), chords = chordLine(f, s.bars); out.push(`- ${s.name}${s.hook && !/hook/i.test(s.name) ? ' (the hook)' : ''}: ${dash(s.bars)}, ${Math.round(s.energy * 10)}, ${!heard.length ? 'nobody' : rest.length && rest.length < heard.length ? `all but ${rest.map(name).join(', ')}` : rest.length ? heard.map(name).join(', ') : 'all'}${chords ? `; ${chords}` : ''}`); }

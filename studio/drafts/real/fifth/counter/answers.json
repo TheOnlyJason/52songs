@@ -1,0 +1,41 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "An answering voice in the last chorus",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Second tune",
+       "notes": "48: 1 C4 4 60%\n49: 3 F4 .5 130%, 3.5 G4 .5 130%, 4 A#4 .5 130%, 4.5 G#4 .5 116%\n50: 1 G4 4 60%\n51: 3.5 A#4 .5 130%, 4 G4 .5 130%, 4.5 F4 .5 116%\n52: 1 D#4 4 60%\n53: 3 D4 .5 130%, 3.5 F4 .5 130%, 4 A#4 .5 130%, 4.5 G#4 .5 116%\n54: 1 G4 4 60%\n55: 3.5 F4 .5 130%, 4 D4 .5 130%, 4.5 F4 .5 116%\n56: 1 D#4 4 60%\n57: 3 F4 .5 130%, 3.5 A#4 .5 130%, 4 D5 .5 130%, 4.5 C5 .5 116%\n58: 1 D#4 4 60%\n59: 3.5 G4 .5 130%, 4 A#4 .5 130%, 4.5 D5 .5 116%\n60: 1 D#4 4 60%\n61: 3 D4 .5 130%, 3.5 F4 .5 130%, 4 A#4 .5 130%, 4.5 D5 .5 130%\n62: 1 A#4 1 116%, 2 G4 1 116%, 3 A#4 1 116%, 4 F4 1 116%\n63: 1 G4 1 116%, 2 A#4 2 116%"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Second tune"
+       ],
+       "bars": "48-63",
+       "db": 3
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Guitar"
+       ],
+       "bars": "53,55,59,61",
+       "db": -5
+      }
+     ],
+     "answer": "In the last chorus (bars 48-63) the second voice now answers the tune: it sings a short reply in every other bar while the tune holds or rests, and hums quietly underneath while the tune is busy. It is a bit louder there, and ends by moving against the tune in bars 62-63. I turned the guitar down in bars 53, 55, 59 and 61 so its little figures do not talk over the replies.\nNext: Make the answers louder | Try the answers on another sound | The same in Chorus 2"
+    }
+   }
+  ]
+ },
+ {
+  "text": "In the last chorus (bars 48-63) the second voice now answers the tune: it sings a short reply in every other bar while the tune holds or rests, and hums quietly underneath while the tune is busy. It is a bit louder there, and ends by moving against the tune in bars 62-63. I turned the guitar down in bars 53, 55, 59 and 61 so its little figures do not talk over the replies.\nNext: Make the answers louder | Try the answers on another sound | The same in Chorus 2",
+  "calls": []
+ }
+]
