@@ -202,20 +202,6 @@ t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0
 - Cause: record/keep.js:17 sends every version that is still in use after 20 s. tune/voicing.js:94-97 (sweep) takes old ones away only in the browser; blobs.erase is called only by the Delete button. blobs.js:43-45 does not write `draft`, so elsewhere a version looks like a recording.
 - Repair: Let sweep() erase versions no longer in use from the page as well, since they can be sung again from the first recording. Write `draft` into the page's document, so that the list leaves them out.
 
-## arranger
-
-### time-5: The Arranger leaves time effects at their old bars and drops those that sit on blocks
-
-**wrong sound**. I have a tape stop just before the first chorus. After "Shorter" the whole song grinds to a halt in the fifth bar of the chorus. Effects I put on single blocks are gone. In choruses that are played differently, the slides of my tune are gone too.
-
-- Steps: 1. Week 1: Time effects, Tape stop, "Just before Chorus 1".
-2. Arranger, Rearrange, Shorter (or Hook first, Clip), make the song.
-Loop: an 8-bar beat with a stutter in bar 8, "Make the song".
-- Seen: t2.mjs: the tape stop stays at bar 34 in every shape. In Shorter, Chorus 1 is bars 30-46, so it hits its 5th bar. In Hook first it falls in the middle of the Pre-Chorus. The Clip has only 21 bars. The loop's stutter lands in the last bar of the Intro. A tape stop on a guitar block is gone even with the unchanged plan.
-t4.mjs: the list of takes of a recording (tk) is dropped as well.
-t3.mjs: a lead with 26 sliding notes has 26 of 26 in Chorus 1 and 2 and 0 of 47 in Chorus 3.
-- Cause: studio/src/arrange/build.js:90 spreads the old song, so project.times keeps its old beats. build.js:68 (put) copies only some fields of a block; `e` and `tk` are missing. arrange/cast.js:64 and build.js:20 read notes without their pitch line `s`.
-- Repair: put(): take `e` along, cut to the piece with X.clear, and `tk`. After build.js:90: for sections that are taken over (S.same), move X.taken(p.times, from, len) to the new place, and leave time effects out for sections made anew, as curves() does. Tried: the tape stop lies in the bar before Chorus 1 in all four shapes, arranger tests pass. For slides: carry `s` in material(), text() and the new loops (not tried).
 
 ## mixdoctor
 

@@ -120,7 +120,7 @@ function ownTune(l, x, style) {
 }
 function composed(l, x, style) {
   if (!l.length || !x.T.notes.length) return l; const cell = cellLength(x), cells = Math.round(x.len / cell), e = eighth(x.M), src = x.T.notes, like = src.find(m => m.t >= 0) || src[0], mean = src.reduce((s, m) => s + m.n, 0) / src.length, peak = Math.max(...src.map(m => m.n)), level = src.reduce((s, m) => s + m.v, 0) / src.length, low = mean + x.tr - 8 >= 54 ? mean - 8 : mean + x.tr - 5 >= 54 ? mean - 5 : mean - 2, out = [];
-  const above = (t, n) => { for (let k = 1; k < 9; k++) if (chordTone(x, t, n + k) === n + k) return n + k; return n; }, { w: _, run: __, ...bareNote } = like, say = (t, n, len, v = 1) => out.push({ ...bareNote, t: round(t), n, l: round(len), v: round(level * v) });
+  const above = (t, n) => { for (let k = 1; k < 9; k++) if (chordTone(x, t, n + k) === n + k) return n + k; return n; }, { w: _, run: __, s: ___, sl: _l, sn: _n, ...bareNote } = like, say = (t, n, len, v = 1) => out.push({ ...bareNote, t: round(t), n, l: round(len), v: round(level * v) });
   const highest = (t, most) => { for (let n = Math.round(most); n > most - 12; n--) if (chordTone(x, t, n) === n) return n; return Math.round(most); };
   if (style === 'climb') {
     const start = src.find(m => m.t >= -EPS)?.n ?? peak, goals = [], top = Math.max(Math.min(peak - 1, start + 4), low + 6), end = x.chord((cells - 1) * cell), floor = low + 2; let n = top; for (let c = cells - 1; c >= 0; c--) { n = highest(c * cell, Math.min(n, Math.max(top - (cells - 1 - c) * 1.3, floor))); goals[c] = n; }
@@ -128,7 +128,7 @@ function composed(l, x, style) {
     if (end?.root === x.M.key.tonic) goals[cells - 1] = nearest(goals[cells - 1], k => mod(k + x.tr - x.M.key.tonic, 12) === 2 && k <= top);
     const half = x.M.compound ? 2 / 3 : 0.5, e1 = half * 0.9, figures = [
       [[0, 0.85, 0], [1, e1, -2], [1 + half, e1, -1], [2, 0.85, 0]], [[0, e1, -2], [half, e1, -1], [1, 1.7, 0]], [[0, 0.85, 0], [1, e1, 0], [1 + half, e1, 1], [2, 0.85, 0]], [[half, e1, -1], [1, 0.85, 0], [2, e1, 1], [2 + half, e1, 0]],
-    ].map(f => f.filter(([t]) => t < cell - 1 - EPS)), kind = song(x), order = [0, 1, 0, 2];
+    ].map(f => f.filter(([t]) => t < cell - 1 - EPS)), kind = song(x) + x.S.n * 2 + (x.S.n ? 1 : 0), order = x.S.n ? [0, 2, 1, 2] : [0, 1, 0, 2];
     goals.forEach((goal, c) => { if (c === cells - 1) say(c * cell, goal, Math.max(cell - 1, 1) * 0.95); else for (const [t, len, by] of figures[(kind + order[c % 4]) % figures.length]) say(c * cell + t, by ? stepInKey(goal + x.tr, by, x.key) - x.tr : t ? chordTone(x, c * cell + t, goal) : goal, len, by ? 0.8 : 1); });
     return out;
   }
@@ -191,6 +191,13 @@ export function leadIn(l, x, target) { if (x.T.part !== 'bass' || target === und
 export const landing = (l, x) => x.T.part === 'drums' && l.some(m => m.t < x.bar && part(x, m) === 'kick') ? add(l, hit(x, 'crash', 0, 0.75)) : l;
 export function hush(l, x, beats) { const at = x.len - beats; return l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at && x.T.kit === null ? { ...m, l: round(Math.max(at - m.t, 0.05)) } : m); }
 const third = c => c.pcs.has(mod(c.root + 4, 12)) || c.pcs.has(mod(c.root + 3, 12)) ? 1 : 0;
+// a hook that goes up a step out of nowhere sounds like a mistake: the last two beats before it are the dominant of the new key
+export function turnUp(l, x, lift) {
+  const { T } = x, at = x.len - 2, root = mod(x.M.key.tonic + lift + 7, 12), pcs = [root, mod(root + 4, 12), mod(root + 7, 12)]; if (T.kit || T.part === 'fx' || !l.length) return l;
+  const before = l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at ? { ...m, l: round(at - m.t) } : m); if (['melody', 'counter', 'backing'].includes(T.part)) return before; const like = hitsOf(l.filter(m => m.t < x.len - EPS)).reduce((a, h) => h.notes.length > a.notes.length ? h : a).notes, used = new Set();
+  const notes = (T.part === 'bass' ? like.slice(0, 1) : like).map(m => ({ ...m, n: nearest(m.n, k => (T.part === 'bass' ? mod(k + x.tr, 12) === root : pcs.includes(mod(k + x.tr, 12)) && !used.has(k))) })).map(m => (used.add(m.n), m)).filter((m, i, own) => own.findIndex(k => k.n === m.n) === i);
+  return [...before, ...notes.map(({ w, s: _, sl, sn, ...m }) => ({ ...m, t: round(at), l: 1.8 }))];
+}
 export function stabs(l, x) {
   const at = x.len - x.bar, from = l.filter(m => m.t >= at - EPS && m.t < x.len - EPS), { T } = x, keep = l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at && !T.kit ? { ...m, l: round(at - m.t) } : m); if (T.part === 'fx' || !from.length) return l; const beats = [0, 1, 2].filter(b => b < x.bar - 0.9);
   if (T.kit) return add(keep, ...beats.flatMap(b => [hit(x, 'kick', at + b, 1), hit(x, 'snare', at + b, 0.9)])); const chord = hitsOf(from).reduce((a, h) => h.notes.length > a.notes.length ? h : a).notes; if (T.part === 'melody' || T.part === 'counter') return hush(l, x, 1); return [...keep, ...beats.flatMap(b => chord.map(m => ({ ...m, t: round(at + b), l: 0.4 })))];

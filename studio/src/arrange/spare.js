@@ -1,5 +1,5 @@
 import { index } from '../model.js';
-import { mod, read } from './cast.js';
+import { cropped, mod, read } from './cast.js';
 
 const HARMONY = new Set(['bass', 'chords', 'pad', 'keys', 'arp']);
 // loops that lie nowhere on the timeline and say in `part` what they are for; the Channel Rack puts them into the songs it starts
@@ -18,7 +18,7 @@ export function readWith(p, take, kind, loops) {
   const x = index(p), base = read(p, take), own = Object.entries(loops).filter(([t, id]) => x.tracks.has(t) && x.pats.has(id)), other = kind !== 'hook' && own.some(([t]) => HARMONY.has(x.tracks.get(t).role)), whole = base.bars * p.bar, len = Math.ceil(Math.max(kind === 'hook' ? whole : p.bar, ...own.map(([, id]) => x.pats.get(id).len)) / p.bar - 0.001) * p.bar, clips = [];
   for (const t of p.tracks) {
     const spare = own.find(([id]) => id === t.id), T = base.tracks.get(t.id); if (spare) { const like = x.lanes.get(t.id)[0]; clips.push({ id: `spare-${t.id}`.slice(0, 50), p: spare[1], t: 0, len, ...(like?.bus ? { bus: like.bus } : {}) }); continue; }
-    if (other && t.kind !== 'drums') continue; for (let at = 0; at < len - 0.01; at += whole) for (const c of T.pieces) { const from = Math.max(c.t + at, 0), to = Math.min(c.t + at + c.len, len); if (to - from > 0.01) clips.push({ ...c, id: `${c.id.replace(/~.*/, '')}~s${at}-${from}`.slice(0, 60), t: from, len: to - from, off: mod((c.off || 0) + from - c.t - at, x.pats.get(c.p).len) }); }
+    if (other && t.kind !== 'drums') continue; for (let at = 0; at < len - 0.01; at += whole) for (const c of T.pieces) { const from = Math.max(c.t + at, 0), to = Math.min(c.t + at + c.len, len); if (to - from > 0.01) clips.push({ ...c, id: `${c.id.replace(/~.*/, '')}~s${at}-${from}`.slice(0, 60), t: from, len: to - from, e: cropped(c.e, from - c.t - at, to - from), off: mod((c.off || 0) + from - c.t - at, x.pats.get(c.p).len) }); }
   }
   const M = { ...read({ ...p, length: len, sections: [{ name: 'Loop', t: 0, len, i: 0 }], clips, brain: undefined }, [0, len]), loops }; known.set(key, M); return M;
 }
