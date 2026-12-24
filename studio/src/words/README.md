@@ -57,6 +57,7 @@ The song as text: a page beside Notes, Channel Rack and Mixer, section by sectio
 - Edits are `quiet`: the page tells itself where else the words went. The general message "Changed in all places" would offer to undo more than the last line.
 - A line that is being typed is sung the moment somebody goes elsewhere (`away`): a menu, a file, another song or a hidden page would still have the old one. Only Escape leaves it as it was.
 - The page runs along with the song only after Play was pressed with it in front (or a line was played), and never while somebody writes or "Write with Claude" is open.
+- No computer voice sings here, and the page says so itself: "Sung by nobody yet. Yours?" stands above the text until a voice is recorded, and opens Sing it.
 - `key()` lets no key through that would move or delete blocks of the timeline; F keys and Ctrl S, R, F, K are left to the page.
 - Letters typed on this page never reach the shortcuts of the song: they go into the first line in sight without words.
 - A click selects a line and plays it. The field is there already, unseen: typing replaces the line, Space is still Play. On touch the second tap writes.
