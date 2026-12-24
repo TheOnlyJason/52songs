@@ -30,7 +30,7 @@ const STRUCK = { kick: 'bd_haus', snare: 'sn_dolf', clap: 'perc_snap', hat: 'dru
 const taken = (p, la, t) => t.kind !== 'audio' && la.y[0] === '*' && Boolean(p.samples[la.y.slice(1)]?.src);
 function near(p, t, v, la) {
   const s = get(t.kind === 'drums' ? t.sounds?.[v.row] : t.sound), kind = s?.kind || (t.kind === 'drums' ? 'perc' : { bass: 'bass', pad: 'pad', chords: 'keys', keys: 'keys' }[t.role] || 'lead'), { zones } = p.samples[la.y.slice(1)], amp = la.amp * 0.8;
-  if (/^studio_sampler/.test(la.p || '') && la.a.key === undefined || (!zones && t.kind !== 'drums' && TUNED[kind])) { const [y, a, g] = TUNED[kind] || TUNED.lead, { release = 0.1, sustain = 0, attack = 0 } = la.a, dies = ['piano', 'pluck', 'pretty_bell', 'fm'].includes(y); return [{ ...la, y, p: undefined, m: 's', amp: r4(amp * g), a: { attack: dies ? 0 : attack, sustain, release: dies ? Math.max(release, 0.4) : release, ...(la.a.pan ? { pan: la.a.pan } : {}), ...a } }]; }
+  if (/^studio_sampler/.test(la.p || '') && la.a.key === undefined || (!zones && t.kind !== 'drums' && TUNED[kind])) { const [y, a, g] = TUNED[kind] || TUNED.lead, k = zones ? 1 : p.bpm / 60, release = (la.a.release ?? 0.1) * k, attack = (la.a.attack || 0) * k, sustain = zones ? la.a.sustain || 0 : r4(Math.max(v.len - attack - release, 0)), dies = ['piano', 'pluck', 'pretty_bell', 'fm'].includes(y); return [{ ...la, y, p: undefined, m: 's', amp: r4(amp * g), a: { attack: dies ? 0 : attack, sustain, release: dies ? Math.max(release, 0.4) : release, ...(la.a.pan ? { pan: la.a.pan } : {}), ...a } }]; }
   return [hit(la, STRUCK[kind] || 'elec_wood', amp * 0.8)];
 }
 const SLIDES = ['note_slide', 'amp_slide', 'pan_slide', 'cutoff_slide', 'attack', 'decay', 'sustain', 'release'], PLAYER = ['amp_slide', 'pan_slide'];
