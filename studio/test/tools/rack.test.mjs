@@ -63,3 +63,7 @@ test('a muted loop is no empty place', () => { const [p, id] = kit(), a = R.fill
 test('a roll of three at the end of a bar belongs to that bar, a beat played a little early to its own', () => {
   const [p, id] = kit(), loop = q => R.blockAt(q, id, 0).q, two = R.fillRow(p, id, 0, { ...bar, count: 32 }, 16), add = (q, t) => M.addNote(q, loop(q).id, { t, row: 2 })[0], a = [3.75, 3.833, 3.917].reduce(add, two); assert.equal(R.cells(a, id, 2, 0, 0.25, 16)[15].length, 3); assert.equal(R.cells(a, id, 2, 4, 0.25, 16).flat().length, 0); const copy = R.copyRow(a, id, 2, bar); assert.deepEqual(copy.hits.map(h => h.t), [3.75, 3.833, 3.917]); const early = add(two, 3.96); assert.equal(R.cells(early, id, 2, 4, 0.25, 16)[0].length, 1);
 });
+test('a drum loop with a row volume of its own goes with the tempo', () => {
+  const [p, id] = kit(), layer = { ...p.tracks.find(t => t.id === id).voices[1].layers[0], a: { rate: 0.75 } }, own = M.setTrack(p, id, { voices: p.tracks.find(t => t.id === id).voices.map((v, i) => i === 1 ? { ...v, layers: [layer], loop: 1 } : v) }), row = own.tracks.find(t => t.id === id).voices[1].row ?? 1;
+  const q = R.setRow(M.setSong(R.setRow(own, id, row, { vol: 0.5 }), { bpm: p.bpm * 2 }), id, row, { vol: 0.8 }), v = q.tracks.find(t => t.id === id).voices[1]; assert.equal(v.layers[0].a.rate, 1.5); assert.equal(R.setRow(q, id, row, { vol: 1 }).tracks.find(t => t.id === id).voices[1].layers[0].a.rate, 1.5);
+});
