@@ -1,5 +1,6 @@
 import { MIX, effectOf, slotsOf } from '../mixer/effects.js';
 import { curve } from '../mixer/lines.js';
+import { groupsOf } from '../mixer/groups.js';
 import { replaced } from '../sounds/plain.js';
 
 const and = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0], named = u => (effectOf(u)?.name || u.fx.replace(/_/g, ' ')).toLowerCase();
@@ -11,7 +12,7 @@ export function mixerOnly(p, { notes = false } = {}) {
     if (notes && ((kits && o?.kind === 'drums' && (o.pan || o.lines?.pan?.length)) || (id === MIX && o?.lines?.pan?.length))) l.push('balance'); if (notes && kits && o?.kind === 'drums' && curve(p, id)) l.push('volume curve or fades');
     if (!notes) { if (o?.pan || o?.lines?.pan?.length) l.push('balance'); if (curve(p, id)) l.push(id === MIX ? 'fades of the whole song' : 'volume curve or fades'); if (id === MIX && (p.mix?.vol ?? 1) !== 1) l.push('level'); } return l.length ? [`${name}: ${and([...new Set(l)])}`] : [];
   };
-  return [...p.tracks.flatMap(t => of(t, t.id, t.name)), ...of(p.mix, MIX, 'Whole mix')];
+  return [...p.tracks.flatMap(t => of(t, t.id, t.name)), ...groupsOf(p).flatMap(g => of(g, g.id, `Group ${g.name}`)), ...of(p.mix, MIX, 'Whole mix')];
 }
 /** everything the two files of notes leave out, line by line */
 export function missing(p, absent = []) {

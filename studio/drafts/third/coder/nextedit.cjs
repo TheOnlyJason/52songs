@@ -1,0 +1,18 @@
+// what the page offers after an edit by hand: own trap song. 1 the 808 of the hook gets another chord root, 2 a melody note is dragged to a wrong pitch, 3 a kick is added in the verse
+const { own } = require('./own.cjs');
+(async () => {
+  const l = await own(), { page } = l; const line = () => page.evaluate(() => { const n = document.querySelector('#next'); return n && !n.hidden && n.offsetHeight ? n.innerText.replace(/\s+/g, ' ') : '(no line)'; });
+  // the "Check the mix" offer first in line is what stands there; note it, then look at everything that is offered behind it
+  const all = () => page.evaluate(async () => { const g = studio.ghost.next; const l = g.offers || []; return l.map(s => `${s.id}: ${s.text}`); });
+  console.log('before any edit:', await line(), JSON.stringify(await all()));
+  const openBlock = async (name, bar) => { const at = await page.evaluate(([name, bar]) => { const v = studio.views.song, t = studio.project.tracks.findIndex(x => x.name === name), r = v.stick.getBoundingClientRect(); v.revealRow?.(t); return { x: r.left + v.x((bar - 1) * 4 + 1), y: r.top + v.y(t) + 14, lane: t }; }, [name, bar]); await page.waitForTimeout(200); const again = await page.evaluate(([name, bar]) => { const v = studio.views.song, t = studio.project.tracks.findIndex(x => x.name === name), r = v.stick.getBoundingClientRect(); return { x: r.left + v.x((bar - 1) * 4 + 1), y: r.top + v.y(t) + 14 }; }, [name, bar]); await page.mouse.dblclick(again.x, again.y); await page.waitForTimeout(500); return page.evaluate(() => ({ desk: studio.state.desk, pattern: studio.index.pats.get(studio.state.pattern)?.name, clip: studio.state.clip })); };
+  const note = (t, n) => page.evaluate(([t, n]) => { const v = studio.views.notes, o = v.open, m = o.q.notes.find(m => Math.abs(m.t - t) < 0.01 && (n === null || m.n === n)); if (!m) return { missing: o.q.notes.slice(0, 8).map(x => [x.t, x.n]) }; const r = v.stick.getBoundingClientRect(), row = v.rowOf(o, m); return { x: r.left + v.x(m.t) + 6, y: r.top + v.y(row) + v.rowH / 2 || r.top + (v.y(row) + v.y(row + 1)) / 2, h: v.y(row + 1) - v.y(row), n: m.n, i: m.i }; }, [t, n]);
+  // 1: 808, hook 1, bar 6: Db2 -> Bb1 (another chord), dragging every note of that bar three semitones down
+  console.log('open 808:', JSON.stringify(await openBlock('808', 6))); await l.shot('ne-1.png');
+  const chord = async () => page.evaluate(() => studio.brain.facts.chords.filter(c => c.at >= 16 && c.at < 48).map(c => `${Math.floor(c.at / 4) + 1}:${c.name}`).join(' '));
+  console.log('chords before:', await chord());
+  for (const t of [4, 4.75]) { const a = await note(t, null); if (a.missing) { console.log('missing', JSON.stringify(a)); continue; } await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(a.x, a.y + 3 * a.h, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(250); }
+  console.log('808 now:', await page.evaluate(() => studio.views.notes.open.q.notes.slice(3, 9).map(m => [m.t, m.n]).join(' ')), 'chords:', await chord()); console.log('checks:', JSON.stringify(await page.evaluate(() => studio.brain.checks(studio.project).slice(0, 5).map(c => c.text))));
+  for (const s of [1, 4, 9]) { await page.waitForTimeout(s === 1 ? 1000 : 3500); console.log(`after ${s} s:`, await line(), '| message:', await page.evaluate(() => document.querySelector('#say')?.innerText || '')); } console.log('all offers:', JSON.stringify(await all())); console.log('stands out:', JSON.stringify(await page.evaluate(() => studio.brain.outstanding.slice(0, 5).map(o => o.text)))); await l.shot('ne-2.png');
+  await l.close();
+})().catch(e => { console.error(e); process.exit(1); });

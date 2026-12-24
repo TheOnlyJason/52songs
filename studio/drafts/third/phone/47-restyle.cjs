@@ -1,0 +1,6 @@
+// my tune is there with a beat: can I hear the same tune in another style? Looked for by name, and what the three ideas for a beat are
+const { withSong } = require('./lib.cjs');
+(async () => {
+  const t = await withSong('song.json', { slow: 1 }), { page } = t; await t.wait(700); await t.tap('#find'); await t.wait(300); for (const w of ['style', 'other style', 'genre', 'lo-fi', 'make it lo-fi', 'remix', 'as trap', 'another beat', 'version', 'cover']) { await page.fill('#find-field', w); await t.wait(80); console.log(w.padEnd(14), JSON.stringify(await t.ev(() => [...document.querySelectorAll('#find-list > div')].slice(0, 5).map(e => `${e.children[1].textContent} [${e.children[2].textContent}]`)))); } await page.locator('#find-box button').first().tap();
+  const { apply } = {}; const r = await t.ev(async () => { const { understood } = await import('./chat/plain.js'); return ['make it lo-fi', 'play this as trap', 'another beat', 'turn it into a house song', 'change the style to drill'].map(w => [w, (() => { try { const u = understood(studio.project, w, {}); return u ? JSON.stringify(u).slice(0, 90) : 'asks Claude'; } catch (e) { return e.message; } })()]); }); for (const x of r) console.log('said:', x.join(' -> ')); await t.close();
+})().catch(e => { console.log('FAIL', e.stack); process.exit(1); });

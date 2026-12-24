@@ -97,13 +97,15 @@ const ARCS = [
 const song = x => { const l = x.T.notes; return Math.abs(l.length * 3 + Math.round(l.reduce((s, m) => s + m.n, 0) / l.length) + x.M.key.tonic + Math.round(x.M.p.bpm)); };
 // the beats on which the notes of four bars begin: talking, pushing ahead, long notes, late, dotted, question and answer
 const LINES = {
-  4: [[[0.5, 1, 1.5, 2, 2.5], [0, 1.5], [0.5, 1, 1.5, 2, 3], [0]], [[0, 1.5, 2.5], [0, 1.5, 3.5], [0.5, 1.5, 2.5, 3], [0, 1.5]], [[0, 3], [0, 2.5], [0, 3, 3.5], [0]], [[1.5, 2, 2.5, 3.5], [1, 2], [1.5, 2, 2.5, 3.5], [1.5]], [[0, 0.75, 1.5, 2], [0, 2], [0, 0.75, 1.5, 2, 3], [0.5, 1]], [[0, 0.5, 1], [2, 2.5, 3], [0, 0.5, 1, 2], [1.5, 2]]],
+  4: [[[0.5, 1, 1.5, 2, 2.5], [0, 1.5], [0.5, 1, 1.5, 2, 3], [0]], [[0, 1.5, 2.5], [0, 1.5, 3.5], [0.5, 1.5, 2.5, 3], [0, 1.5]], [[0, 3], [0, 2.5], [0, 3, 3.5], [0]], [[1.5, 2, 2.5, 3.5], [1, 2], [1.5, 2, 2.5, 3.5], [1.5]], [[0, 0.75, 1.5, 2], [0, 2], [0, 0.75, 1.5, 2, 3], [0.5, 1]], [[0, 0.5, 1], [2, 2.5, 3], [0, 0.5, 1, 2], [1.5, 2]],
+    [[1, 2, 3], [0, 2], [1, 2, 3, 3.5], [0]], [[0, 1, 1.5, 3], [0], [0, 1, 1.5, 2.5], [0, 1]], [[0.5, 2, 2.5], [0.5, 2], [0.5, 2, 2.5, 3.5], [1]], [[2, 2.5, 3, 3.5], [0, 2], [2, 2.5, 3, 3.5], [0, 1.5]], [[0, 2, 2.75, 3.5], [0, 1], [0, 1, 2, 2.75], [0]], [[0, 0.5, 1.5], [0, 0.5, 1.5], [0, 0.5, 1.5, 2.5], [0, 2]]],
   3: [[[0, 1, 2], [0, 2], [0, 1, 1.5, 2], [0]], [[0.5, 1, 2], [0, 1.5], [0.5, 1, 1.5, 2], [0, 1]], [[0, 2], [0], [0, 2, 2.5], [0]], [[1, 1.5, 2], [0, 1], [1, 1.5, 2], [0]]],
 };
 const BRIDGES = { 4: [[[0, 1.5, 2], [0]], [[0], [1, 2]], [[0, 0.5, 1, 3], [1]], [[1, 3], [0, 2]]], 3: [[[0, 2], [0]], [[0], [0, 1, 2]], [[1, 2], [0]]] };
+const own = x => x.T.notes.reduce((h, m) => mod(h * 31 + Math.round(m.n - x.T.notes[0].n) * 7 + Math.round(m.t * 4) + Math.round(m.l * 4), 99991), x.M.key.tonic * 17 + Math.round(x.M.p.bpm));
 function lineOf(x, turn) {
   const bank = !x.M.compound && LINES[x.bar]; if (!bank) return null; const hook = x.T.notes.length / Math.max(new Set(x.T.notes.map(m => Math.floor(m.t / x.bar + EPS))).size, 1), size = l => l.flat().length / 4, some = bank.filter(l => size(l) <= hook * 1.4 + 0.6), l = some.length ? some : [bank[2]];
-  return l[(song(x) + turn) % l.length];
+  const asks = l[mod(own(x) + turn * 5, l.length)], answers = l[mod(Math.floor(own(x) / 13) + turn * 3, l.length)]; return [asks[0], answers[1], asks[2], answers[3]];
 }
 function verseRhythm(x, cell, rank = 0) {
   const e = eighth(x.M), secs = 60 / x.M.p.bpm, hook = x.T.notes.length / Math.max(new Set(x.T.notes.map(m => Math.floor(m.t / cell + EPS))).size, 1), want = Math.max(Math.round(Math.min(cell * (secs < 0.45 ? 1.25 : secs < 0.75 ? 1.5 : 2), hook * 1.7 + 0.5)), 2), cells = Math.max(Math.floor(x.M.bars * x.bar / cell), 1);

@@ -1,0 +1,9 @@
+// what becomes of Claude's work when the person goes on: 1 a fader, 2 a note, 3 the same bars edited, 4 a section is repeated before the place, 5 another song is opened
+const { own } = require('./own.cjs'); const b = require('./scenes/boring.js').steps[0].calls[0];
+(async () => {
+  const l = await own(), { page } = l; await page.click('#rail [data-v=chat]');
+  const run = async (what, act) => { await page.evaluate(() => { studio.select([]); window.p0 = studio.project; }); await page.evaluate(c => { window.script = [{ calls: [c], answer: 'Hook 2 has a chanted tune now.\nNext: Calmer', wait: 1500 }]; }, b); await page.fill('.chat textarea', 'make the tune in hook 2 more rhythmic'); await page.press('.chat textarea', 'Enter'); await page.waitForTimeout(600); await act(); await page.waitForFunction(() => !studio.chat.busy, null, { timeout: 20000 }); await page.waitForTimeout(500); console.log(`\n== ${what}\n${(await l.chat()).split('\n').filter(Boolean).slice(-9).join('\n')}`); console.log('open change:', await page.evaluate(() => studio.takes.open?.title || 'none')); };
+  await run('a fader is moved', () => page.evaluate(() => studio.edit('808: volume', p => ({ ...p, tracks: p.tracks.map(t => t.name === '808' ? { ...t, vol: 0.9 } : t) })))); await page.evaluate(() => studio.takes.takeBack?.()); await page.waitForTimeout(300);
+  await run('Verse 1 is repeated with its menu', () => page.evaluate(() => { const i = studio.project.sections.findIndex(s => s.name === 'Verse 1'); const m = studio.views.song.sectionMenu(i); const it = m.find(x => x && /Duplicate|Repeat|once more|copy/i.test(x.label || '')); it?.run(); return m.map(x => x?.label); }).then(r => console.log('section menu:', JSON.stringify(r)))); await l.shot('mean-1.png');
+  console.log('errors', l.errors); await l.close();
+})().catch(e => { console.error(e); process.exit(1); });

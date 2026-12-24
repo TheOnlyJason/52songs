@@ -8,6 +8,7 @@ import { sounding, toText } from '../../src/score.js';
 import { aim, chordLine, exactNotes, meant, overview } from '../../src/chat/digest.js';
 import { parted, situation, standing, turnsOf } from '../../src/chat/prompt.js';
 import { rubs, uneven, worries } from '../../src/chat/check.js';
+import { offered } from '../../src/chat/mention.js';
 import { Turn } from '../../src/chat/turn.js';
 
 const file = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), one = M.prepare(file('../../songs/w01.json')), twelve = M.prepare(file('../../songs/w12.json')); sounds.load(file('../../src/sounds/library.json'));
@@ -88,4 +89,7 @@ test('a recording is there although its block begins after the count-in, or was 
   const add = more => M.addAudio(one, { src: 'own:x', dur: 20, t: 40, name: 'My voice', more }), [p, id] = add({ off: 4.2, len: 40 }), clip = q => q.clips.find(c => M.index(q).pats.get(c.p).track === id), [h] = sounding(p, id); assert.equal(h.t, 40); assert.equal(h.m.l, 51.8); assert.match(overview(p), /- My voice: vocal, a recording[^;]*; 11-20/);
   const [two] = M.splitClips(p, [clip(p).id], 60); assert.deepEqual(sounding(two, id).map(k => k.t), [40, 60]); assert.equal(sounding(add({ off: 4.2, len: 40, mute: true })[0], id).length, 0);
   const cut = M.setClips(one, [M.index(one).lanes.get('bass')[2].id], c => ({ ...c, off: 0.1 })), notes = sounding(cut, 'bass').filter(k => k.c.id === M.index(one).lanes.get('bass')[2].id); assert.ok(notes.every(k => k.t > k.c.t - 1e-6 && k.k * k.q.len - 0.1 + k.m.t >= -1e-6));
+});
+test('"@" offers sections, instruments and bars', () => {
+  const names = t => offered(one, t)?.list.map(o => o.name); assert.deepEqual(names('make @ver'), ['Verse 1', 'Verse 2']); assert.ok(names('@bas').includes('Bass')); assert.deepEqual(names('in @12'), ['bar 12']); assert.equal(names('mail me a@b'), undefined); assert.equal(names('Verse 2 is'), undefined); assert.deepEqual(names('@nothing like it'), []);
 });

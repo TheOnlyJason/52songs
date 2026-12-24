@@ -2,12 +2,13 @@ import { register } from '../ops.js';
 import { EFFECTS, NAMED } from './effects.js';
 import { Curves } from './curves.js';
 import { NAMES } from './names.js';
-import { colour, effect, fade, solo } from './op.js';
+import { colour, effect, fade, group, solo } from './op.js';
 import { Mixer } from './panel.js';
 
 export function install(app) {
   register('effect', effect, `effect {tracks (or "mix" for the whole mix), fx: ${EFFECTS.map(e => e.id).join(' | ')} | compressor | shared reverb (one room for all: better than a reverb each when several need one), amount?: 0..100, set?: {"room size": 70, "time": "1/8 dotted"}, off?: true, remove?: true}: puts an effect on instruments or changes the one they have. off keeps its settings. Amounts: reverb 15-35 is usual, 60 a lot; distortion 20 is warm, 70 rough; width 50 is neutral. effect {tracks, named: ${NAMES.map(n => `"${n.id}"`).join(' | ')}}: replaces equalizer, compressor and effects of these instruments with a ready setting.`);
   register('fade', fade, 'fade {tracks (or "mix"), from: bar, to: bar, start: 0..150, end: 0..150 (per cent of the usual volume), stay?: true}: the volume glides from start (at the beginning of bar "from") to end (at the end of bar "to"). what?: "volume" | "balance" | "filter": balance goes from -100 (left) to 100 (right), filter from -100 (dark, closed) over 0 (open) to 100 (thin, without lows): a build-up is -80 to 0. What lies before and after stays as it was; with stay the end holds to the close of the song (a fade out: start 100, end 0, stay true). fade {tracks, what?, remove: true} takes that curve of these instruments away.');
+  register('group', group, 'group {name, tracks?, db?}: puts instruments under one fader and one row of effects ("Drums", "Voices"), or changes who is in it or how loud it is (0 as they are). Its effects: effect {group: "Voices", ...} instead of tracks. In all other operations the name of a group stands for its instruments. group {name, apart: true}: no group any more, everything as loud as before.');
   register('solo', solo, 'solo {tracks, on?}: only these are heard; on false ends it for them.');
   register('colour', colour, `colour {tracks, to: ${Object.keys(NAMED).join(' | ')}}: the colour of instruments on the page. Changes nothing in the sound.`);
   const curves = app.curves = new Curves(app); app.on(() => curves.hang()); curves.hang();

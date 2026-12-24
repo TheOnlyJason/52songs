@@ -202,3 +202,8 @@ test('a sung verse becomes the verse, a sung hook the hook, and nobody sings aga
 test('what was sung in one chorus can stand in every chorus, but never on top of something of the same instrument', () => {
   const hooks = one.sections.filter(s => s.hook), [p, v] = M.addAudio(one, { src: 'secondvoice', dur: 8 * one.bar * 60 / one.bpm, name: 'Second', t: hooks[0].t + one.bar, role: 'vocal' }), clip = p.clips.find(c => p.patterns.find(q => q.id === c.p).track === v), q = M.checked(everywhere(p, clip.id)), own = q.clips.filter(c => c.p === clip.p).map(c => c.t); assert.deepEqual(own, hooks.map(s => s.t + one.bar)); assert.equal(everywhere(q, clip.id), null);
 });
+
+test('verse tunes made for a song do not share one rhythm', () => {
+  const seen = new Map(); let songs_ = 0; for (const s of STYLES) for (const turn of [0, 1, 2]) { const p0 = starter({ style: s.id, turn }), p = { ...p0, patterns: p0.patterns.map(({ part, ...q }) => q) }; if (!p.clips.some(c => p.patterns.find(q => q.id === c.p).notes.length)) continue; const b = best(p), T = read(p, [b.from, b.to]).of('melody')[0], pl = plan(p, { take: [b.from, b.to], form: 'pop', event: 'none' }), q = build(p, pl), S = q.sections[pl.sections.findIndex(k => k.kind === 'verse')], key = [...new Set(heard(q).filter(m => m.track === T.id && m.t >= S.t && m.t < S.t + 4 * q.bar).map(m => (m.t - S.t).toFixed(2)))].join(); seen.set(key, (seen.get(key) || 0) + 1); songs_++; }
+  assert.ok(seen.size > songs_ / 3 && Math.max(...seen.values()) <= songs_ / 8, `${seen.size} rhythms for ${songs_} songs, one in ${Math.max(...seen.values())}`);
+});
