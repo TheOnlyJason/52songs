@@ -24,14 +24,14 @@ const pool = 'love you now the rain is com-ing down on ev-ery win-dow of this to
 test('100 lines typed over sung ones, up to 4 syllables more or fewer', () => {
   let k = 0; for (const p of songs) for (const [i, l] of linesOf(p).entries()) for (const d of i % 2 ? [-4, 1, 3] : [-2, 2, 4]) {
     const n = Math.max(l.syl.length + d, 1), words = []; for (let j = (i * 7) % pool.length, c = 0; c < n; j = (j + 1) % pool.length) { const s = pool[j].split('-').length; if (c + s <= n) { words.push(pool[j]); c += s; } else { words.push('oh'); c++; } } const text = words.join(' '), mine = all(p, l.track).find(x => x.from === l.from), { project: q, at: spots, fit } = F.lay(p, mine, text); M.checked(q); k++;
-    assert.equal(fit.m, n); const now = all(q, l.track).find(x => Math.abs(x.from - l.from) < 1e-3); assert.equal(plain(now.text), plain(text), `${l.text} -> ${text}`); assert.equal(now.syl.length, n);
+    assert.equal(fit.m, n, `${l.text} -> ${text}: ${fit.notes.map(e => e.w).join(" ")}`); const now = all(q, l.track).find(x => Math.abs(x.from - l.from) < 1e-3); assert.equal(plain(now.text), plain(text), `${l.text} -> ${text}`); assert.equal(now.syl.length, n);
     const was = onsets(mine), high = Math.max(...was.map(o => o[1])), first = was.find(o => o[1] === high); assert.deepEqual(onsets(now)[0], was[0]); assert.ok(onsets(now).some(o => o[0] === first[0] && o[1] === high), 'the highest note stays'); assert.equal(M.lengthOf(q), M.lengthOf(p)); for (const c of p.clips) { const e = M.index(q).clips.get(c.id); assert.ok(e && e.t === c.t && e.len === c.len); }
     assert.ok(now.notes.every((e, j, a) => !a[j + 1] || e.l > 0.04 && a[j + 1].t > e.t + 0.04)); assert.ok(spots.length >= 1); const back = F.lay(q, now, l.syl.map(s => s.w + (s.join ? '-' : ' ')).join('').trim()).project, again = all(back, l.track).find(x => Math.abs(x.from - l.from) < 1e-3); assert.deepEqual(onsets(again).map(o => o[0]), was.map(o => o[0]), 'the first words bring the tune back');
   } assert.ok(k >= 100);
 });
 test('a changed word changes only its own notes', () => {
-  for (const [p, i, from, to] of [[songs[0], 2, 'January', 'February'], [songs[0], 3, 'gutter', 'garden'], [songs[1], 5, 'Forums', 'Strangers']]) {
-    const l = linesOf(p)[i], q = F.lay(p, all(p, l.track).find(x => x.from === l.from), l.text.replace(from, to)).project, a = sounding(p, l.track), b = sounding(q, l.track); assert.equal(a.length, b.length); const other = a.filter((h, k) => h.m.w !== b[k].m.w || h.t !== b[k].t || h.m.l !== b[k].m.l || h.n !== b[k].n); assert.ok(other.length && other.length <= 4, `${from}: ${other.map(h => h.m.w)}`); assert.ok(linesOf(q).some(x => x.text.includes(to)));
+  for (const [p, from, to] of [[songs[0], 'January', 'February'], [songs[0], 'gutter', 'garden'], [songs[1], 'Forums', 'Strangers']]) {
+    const l = linesOf(p).find(x => x.text.includes(from)), q = F.lay(p, all(p, l.track).find(x => x.from === l.from), l.text.replace(from, to)).project, a = sounding(p, l.track), b = sounding(q, l.track); assert.equal(a.length, b.length); const other = a.filter((h, k) => h.m.w !== b[k].m.w || h.t !== b[k].t || h.m.l !== b[k].m.l || h.n !== b[k].n); assert.ok(other.length && other.length <= 4, `${from}: ${other.map(h => h.m.w)}`); assert.ok(linesOf(q).some(x => x.text.includes(to)));
   }
 });
 test('a song from every style: first line, all hooks, verses with words of their own', () => {

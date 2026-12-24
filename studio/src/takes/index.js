@@ -28,7 +28,7 @@ export class Takes {
     this.open = take; this.list.push(take); this.hold = true; try { app.edit(title, () => projects[1], { quiet: true, take: id }); } finally { this.hold = false; }
     this.mind(); this.look(true); this.save(); this.tell(); app.announce(`${this.maker(take)}: ${title}. You hear it after the change.${matchMedia('(pointer: coarse)').matches ? '' : ' B switches between before and after.'}`); return take;
   }
-  maker(t) { const known = { chat: 'Claude', ghost: 'Ghostwriter', sounds: 'Sound Finder', arrange: 'Arranger', doctor: 'Mix Doctor', brain: 'Project Brain', jam: 'Live Jam', split: 'Stem separation', tune: 'Pitch and time', rack: 'Channel Rack', mixer: 'Mixer', two: 'Another direction' }; return known[t.tool] || this.app.shell?.tools.get(t.tool)?.name || 'Change'; }
+  maker(t) { const known = { chat: 'Claude', ghost: 'Ghostwriter', sounds: 'Sound Finder', arrange: 'Arranger', doctor: 'Mix Doctor', brain: 'Project Brain', jam: 'Live Jam', words: 'Words', split: 'Stem separation', tune: 'Pitch and time', rack: 'Channel Rack', mixer: 'Mixer', two: 'Another direction' }; return known[t.tool] || this.app.shell?.tools.get(t.tool)?.name || 'Change'; }
 
   get other() { const t = this.open; return t && (t.shown < 0 ? t.lines[t.last + 1].project : t.lines[0].project); }
   get marks() { const t = this.open, p = this.app.model.project; if (!t || this.app.readOnly) return null; if (this.what?.p !== p || this.what.o !== this.other) this.what = { p, o: this.other, h: heard(p, this.other) }; return this.what.h; }

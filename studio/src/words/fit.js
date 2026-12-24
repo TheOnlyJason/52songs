@@ -44,12 +44,20 @@ function kept(a, b) {
   const t = a.map(() => Array(b.length + 1).fill(0)); t.push(Array(b.length + 1).fill(0)); for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]); const out = []; for (let i = 0, j = 0; i < a.length && j < b.length;) if (a[i] === b[j]) out.push([i++, j++]); else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++; return out;
 }
 
+/** the text of a line with its syllables, as it can be typed: 'a-gain' */
+export const textOf = line => line.words.map(w => w.syl.map(i => line.syl[i].w).join('-')).join(' ');
+/** words that were there already stay cut as they were, whoever cut them */
+function remembered(line, text) {
+  const key = w => w.toLowerCase().replace(/[’`]/g, "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), old = new Map(line.words.filter(w => w.syl.length > 1 || /[aeiouy].*[aeiouy]/i.test(w.text)).map(w => [key(w.text), w.syl.map(i => plain(line.syl[i].w).length)])); if (!old.size) return text;
+  return text.split(/\s+/).map(t => { const cuts = !/[^\s-]-[^\s-]|~/.test(t) && old.get(key(t)); if (!cuts) return t; let out = '', k = 0, left = cuts[0]; for (const c of t) { const own = plain(c).length; if (own && !left && k < cuts.length - 1) { out += '-'; left = cuts[++k]; } left -= own; out += c; } return cuts.length > 1 ? out : `${t}\u0002`; }).join(' ');
+}
+
 /**
  * New words for one line of linesOf(..., {tune: true}): {notes: the places as they become [{e: place, t, l, sp, w}], gone: [places], n: notes of the tune, m: syllables, kind: 'even' | 'more' | 'fewer', way, ways, split: [words], held: [words], full}.
  * way: 0 the best division; for too many also 'behind' (sung on after the last note), for too few 'last' (only the last note is held) and 'drop' (notes are left out). until: the beat where the line has to end
  */
 export function fit(p, line, text, { way = 0, until = Infinity } = {}) {
-  const spb = 60 / p.bpm, asked = grouped(spoken(text)), was = line.notes, base = whole(was), out = { gone: [], split: [], held: [], full: false, way: 0, text };
+  const spb = 60 / p.bpm, asked = grouped(spoken(remembered(line, text))), was = line.notes, base = whole(was), out = { gone: [], split: [], held: [], full: false, way: 0, text };
   const said = asked.flatMap(s => [s, ...Array(s.held).fill({ w: '~', heavy: 0 })]), m = asked.length + asked.reduce((a, s) => a + s.held, 0), end = Math.min(until, line.c.t + line.c.len), roomOf = (l, k) => (l[k + 1]?.t ?? Math.max(end - 0.25, l[k].t + l[k].l)) - l[k].t; out.m = m; out.n = base.length;
   const lay = (slots, syl, last) => { const D = deal(p, slots, syl, i => i === slots.length - 1 ? last : roomOf(slots, i)); return { cost: D.cost, notes: D.plan.flatMap(o => { const e = slots[o.i]; if (o.k > 1) return division(p, e, o.cut).map((d, q) => ({ e, ...d, s: syl[o.j + q] })); return [{ e, t: e.t, l: e.l, sp: 0, s: syl[o.j] }, ...Array.from({ length: o.n - 1 }, (_, q) => { const h = slots[o.i + q + 1]; return { e: h, t: h.t, l: h.l, sp: 0, s: { w: '~', of: syl[o.j] } }; })]; }) }; };
   if (!m) { out.kind = 'none'; out.ways = [0]; out.notes = base.map(e => ({ e, t: e.t, l: e.l, sp: 0, w: '' })); out.gone = base.flatMap(e => e.gone); return out; }
@@ -60,7 +68,8 @@ export function fit(p, line, text, { way = 0, until = Infinity } = {}) {
   else if (out.way === 'drop') {
     const top = base.reduce((a, e, i) => e.n > base[a].n ? i : a, 0), weak = base.map((e, i) => ({ i, w: weight(p, e.t) + Math.min(e.l * spb, 1) })).filter(o => o.i && o.i !== top).sort((a, b) => a.w - b.w).slice(0, base.length - m).map(o => o.i), left = base.filter((_, i) => !weak.includes(i)); out.gone.push(...base.filter((_, i) => weak.includes(i)));
     made = left.length === m ? left.map((x, i) => ({ e: x, t: x.t, l: x.l, sp: 0, s: said[i] })) : lay(left, said, roomOf(left, left.length - 1)).notes; reach = left;
-  } else made = keeping() || lay(base, said, roomOf(base, base.length - 1)).notes;
+  } else if (!/~/.test(text) && line.text && m === line.syl.length && was.every(e => e.w)) { let j = -1; reach = []; made = was.map(e => ({ e: { ...e, n: Math.max(...e.all.map(h => h.n)), gone: [] }, t: e.t, l: e.l, sp: Math.max(...e.all.map(h => h.m.sp || 0)), s: e.w === '~' ? { w: '~', of: asked[Math.max(j, 0)] } : said[++j] })); if (j !== m - 1) made = lay(reach = base, said, roomOf(base, base.length - 1)).notes; }
+  else made = keeping() || lay(base, said, roomOf(base, base.length - 1)).notes;
   out.gone.push(...reach.flatMap(e => e.gone.filter(g => !made.some(x => x.e === g)))); out.notes = made.map(x => ({ e: x.e, t: x.t, l: x.l, sp: x.sp, w: !x.s || x.s.w === '~' ? '~' : x.s.w ? `${x.s.w}${x.s.join ? '-' : ''}` : '' }));
   const wordOf = s => wordsIn(asked).find(w => w.includes(s))?.map(x => x.w).join('').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || ''; made.forEach((x, i) => { if (x.sp && x.s) { const w = wordOf(x.s); if (w && !out.split.includes(w)) out.split.push(w); } if (x.s?.w === '~' && x.s.of) { const w = wordOf(x.s.of); if (w && !out.held.includes(w)) out.held.push(w); } });
   out.quick = Math.min(...made.map((x, i) => Math.min(x.l + 0.05, (made[i + 1]?.t ?? Infinity) - x.t) * spb)); out.full = out.quick < QUICK || (m > 5 && m / ((made.at(-1).t + made.at(-1).l - made[0].t) * spb) > 9.5); return out;
@@ -132,4 +141,15 @@ export function told(f) {
   const n = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`, list = l => l.length < 3 ? l.map(w => `“${w}”`).join(' and ') : `${l.slice(0, 2).map(w => `“${w}”`).join(', ')} and ${l.length - 2} more`, d = Math.abs(f.m - f.n);
   if (f.kind === 'more') return `${n(d, 'syllable')} more than the tune has notes: ${f.way === 'behind' ? 'sung on behind the last note' : `split a note for ${list(f.split)}`}${f.full ? '. Too full to sing at this speed' : ''}`;
   if (f.kind === 'fewer') return `${n(d, 'note')} more than syllables: ${f.way === 'drop' ? `left ${n(d, 'note')} out` : `${list(f.held)} ${f.held.length === 1 ? 'is' : 'are'} held`}`; return f.full ? 'Too full to sing at this speed' : '';
+}
+/** a line begins at this note of its loop, or no longer: for all places that play the loop */
+export function mark(p, line, on, note = line.notes[0].all[0].m.i) {
+  const { q } = line, begins = new Set(linesOf(p, 0, Infinity, { track: line.track, tune: true }).filter(l => l.q.id === q.id).map(l => l.notes[0].all[0].m.i)); if (on) begins.add(note); else begins.delete(note); if (!begins.size) begins.add(q.notes[0].i); return setNotes(p, q.id, q.notes.map(m => { if (Boolean(m.br) === begins.has(m.i)) return m; const { br, ...rest } = m; return begins.has(m.i) ? { ...rest, br: 1 } : rest; }));
+}
+/** words for a stretch, whatever their number: {project, text: what happened, for Claude and the person}. Lines of text go onto the lines of the tune; without breaks each line of the tune takes as many syllables as it has notes */
+export function verse(p, track, spans, text) {
+  const inside = q => linesOf(q, 0, Infinity, { track, tune: true }).filter(l => spans.some(s => { const mid = (l.from + l.to) / 2; return mid >= s.from - EPS && mid < s.to + EPS; })), tune = inside(p); let rows = text.split(/\n+|\s+[/|]+\s+/).map(s => s.trim()).filter(s => /[\p{L}\p{N}~]/u.test(s));
+  if (!tune.length) return { project: p, text: 'nothing is sung there' }; if (rows.length === 1 && tune.length > 1) { const words = rows[0].split(/\s+/); rows = tune.map((l, i) => { const own = [], most = l.notes.length; let n = 0; while (words.length) { const k = spoken(words[0]).length; if (n && i < tune.length - 1 && (n >= most || n + k > most + 1)) break; own.push(words.shift()); n += k; } return own.join(' '); }).filter(Boolean); }
+  if (rows.length > tune.length) rows = [...rows.slice(0, tune.length - 1), rows.slice(tune.length - 1).join(' ')]; let q = p; const said = []; rows.forEach((r, i) => { const now = inside(q).find(l => Math.abs(l.from - tune[i].from) < 0.02) || inside(q)[i]; if (!now) return; const done = lay(q, now, r, { where: 'here' }); q = done.project; const what = told(done.fit); if (what) said.push(`"${r.replace(/-(?=\S)|~/g, '')}": ${what}`); });
+  return { project: q, text: `new words, ${rows.length} ${rows.length === 1 ? 'line' : 'lines'}${rows.length < tune.length ? ` on the first of ${tune.length} lines of the tune` : ''}${said.length ? `. ${said.join('. ')}` : ''}` };
 }
