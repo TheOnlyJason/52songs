@@ -9,7 +9,6 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 | `detail.js` | single hits: what the lane shows and writes (`hitsIn`, `put`), a `roll`, and `byHand` (looser, flam, thinner, strum, joined); pure |
 | `lane.js` | the lane under the rows (Level, Pitch, Side, Late) and the sliders "Hands", which the notes use, too |
 | `chords.js`, `chordbox.js` | "Choose a chord" in the notes: a dozen chords with this note in them that go with the harmony there (`shapes`, pure), and the dialog with their pictures |
-| `mykit.js` | a kit as an object, to keep and to take into other songs: `kitFrom`, `kitInto`; pure |
 | `picker.js` | the dialog in which a sound is chosen (from `app.sounds`) |
 | `songs.js` | songs of one's own: the dialog in which one begins, and their part of the song menu (`app.songs`) |
 | `groove.js` | ideas, all from a seed: `surprise` (one row), `newBeat` (a kit), `vary` (a loop that varies itself), `tapper` (tempo from taps) |
@@ -29,6 +28,7 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 
 - **A place is a beat of the song.** `blockAt(p, track, beat)` finds the block that plays there and the place in its loop. A click changes the loop, so it is heard in every round of it. Where nothing plays, the first hit makes a loop for the whole free stretch of the section.
 - **Steps are a view, not a format.** `cells()` puts every hit in the step it is nearest to; one that lies beside its step has a small dot and keeps its place until it is deleted. Triplets, 32nds and 6/8 are other step sizes over the same notes.
+- **Kits** are kept and found by the Sound Finder (`src/sounds/bag.js`, `shelf.js`): the rack only offers them, "Keep this kit" in the menu of a drum instrument, "One of my kits" there and under Add.
 - **Detail**: level, pitch and side of a hit are fields of its note (`v`, `n`, `p`), its place in time is `t` itself. A hit may come up to 0.28 of a step early and half a step late and still belongs to its step; quick hits that lead up to the next step belong to the step they began in (`cells`). Only hats, shakers, toms and the like wander from side to side in a roll: a kick or snare stays in the middle.
 - **Hands** counts from the loop as it was when the sliders were opened, so pulling back takes back. How a note falls comes from its loop and its number: the same after a reload.
 - The engine starts every sound with a block of 128 samples, 0 to 2.9 ms before its time. Anything finer than that is not heard.
@@ -81,4 +81,4 @@ Every instrument of a section as a row: drums as steps to click, the others as a
 - Loud and soft: upper and lower part of a pad, the row of keys above and below.
 - "Groove like" takes swing, timing and accents, never which steps are played. Swing belongs to the whole song. A guide song (`app.brain.guide.drums`) gives only its swing (`guideFeel`).
 
-Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.cjs` (playing in, with the timing of the real sound), `hear.cjs` (styles before they are chosen), `test/tools/rack.test.mjs` (steps.js), `mykit.test.mjs` (kits), `detail.test.mjs` and `detail.cjs` (single hits, also in the rendered sound), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
+Tests: `groove.test.mjs`, `ideas.cjs` (in the browser), `pads.test.mjs`, `pads.cjs` (playing in, with the timing of the real sound), `hear.cjs` (styles before they are chosen), `test/tools/rack.test.mjs` (steps.js), `detail.test.mjs` and `detail.cjs` (single hits, also in the rendered sound), `rack.cjs` (the panel in the browser), `songs.cjs` (songs of one's own: begin, reload, another device, rename, copy, delete, bring back), `starters.test.mjs` (the styles note by note), `starters.cjs` (how they measure).
