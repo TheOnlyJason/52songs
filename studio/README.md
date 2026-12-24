@@ -147,6 +147,11 @@ While nothing happens nothing works or paints: `test/tools/rest.cjs` counts fram
 **Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);
 the tool at the side is kept by `shell.js`. Tests open the page as somebody who has been here; `open({fresh: true})` is a newcomer.
 
+**Whoever is sent a link.** An address with a song in it opens `listen.js`, the name and Play, for somebody new and for somebody who may look but not write (`52songs-studio/guest`, noted from `user.can('data.write')`); whoever works here gets the studio. The sender's song does not count as one's own, so the page comes again the
+second time. Without the database nobody is signed in: it says so, and for a finished week that this is the original. `test/tools/program-friend.cjs`.
+
+**Saving files.** `app.saves()`: true, false, or null while the service has not answered; `app.on(what => what.has('saves'))` tells when it changes. Ask before a long piece of work, not after it. `app.give` says itself when it cannot save.
+
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
 

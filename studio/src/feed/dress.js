@@ -34,7 +34,8 @@ export function tuneOf(p, sung = null) {
   return null;
 }
 export function bare(p, tune) {
-  let q = p; for (const t of p.tracks) if (t.id !== tune.track) q = removeTrack(q, t.id); q = removeClips(q, q.clips.map(c => c.id)); q = { ...q, length: tune.len, sections: [{ name: 'My tune', t: 0, len: tune.len }], genre: '' }; delete q.mix; delete q.brain;
+  // curves over the song stand at the beats of the song; here the tune begins at beat 0
+  let q = { ...p, tracks: p.tracks.map(({ lines, moves, ...t }) => t) }; for (const t of p.tracks) if (t.id !== tune.track) q = removeTrack(q, t.id); q = removeClips(q, q.clips.map(c => c.id)); q = { ...q, length: tune.len, sections: [{ name: 'My tune', t: 0, len: tune.len }], genre: '' }; delete q.mix; delete q.brain;
   if (tune.voice) { const t = tune.clip.t - tune.from; q = { ...q, patterns: q.patterns.filter(x => x.id === tune.clip.p), clips: [{ ...tune.clip, t: round(t), len: round(Math.min(tune.clip.len, tune.len - t)) }] }; }
   else { const tr = index(q).tracks.get(tune.track).tr || 0; let id; [q, id] = addPattern({ ...q, patterns: [] }, tune.track, tune.len, 'My tune'); q = setNotes(q, id, tune.notes.map((m, i) => ({ ...m, n: m.n - tr, i }))); [q] = addClip(q, id, 0); }
   q = prepare(q); const key = keyFor(tune.voice ? besideVoice(q, tune.notes) : q); return key ? prepare(setKey(q, key)) : q;

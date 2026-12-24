@@ -43,7 +43,8 @@ In the menus of blocks, instruments and sections, and for the whole mix. The cho
 - `way`: `plain`, `back` (the first note ends on the beat after the stretch), `half`, `down`, `grains`. On pads: its hits where there are 4 to 16, else sixteen even pieces moved to the nearest hit. Pads keep the sound they were cut from.
 - "Back to the notes" gives the song from before, byte for byte. Copies of the recording elsewhere stay, as ordinary recordings, and so does whatever else lies on its row.
 - `minded()` in `follow.js` runs after every edit: when a recording is gone, by its block, its row or its section, its notes wake up, unless pads made from it still play (`samples[name].beneath`); put back, they sleep again; a sleeping block that is cut in two takes both halves along; when bars are put in or taken out, `put` says where each piece of the recording has to look in the new sound.
-- When all notes beneath are deleted, or left out by the Arranger, it is an ordinary recording from then on, and "Back to the notes" is not offered.
+- A song that is put together anew (`arrange/asleep.js`) has the notes asleep under every place the recording plays in, and each place a sound of its own to mind them (the same file): "Back to the notes" in one chorus leaves the others alone.
+- When all notes beneath are deleted, or do not fit (backwards or half as fast, and only a piece of it plays; or the same instrument plays there), it is an ordinary recording from then on, and "Back to the notes" is not offered.
 - The Brain goes on hearing the notes beneath, except at half speed.
 - Not in Firefox: it cannot compute instruments apart (`renderParts`).
 

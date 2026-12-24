@@ -25,5 +25,5 @@
     return null;
   };
   const strict = fn => { const asked = f => async (input, o) => { const no = refused(input, o); if (no) { console.error(`refused by the platform: ${no.message}`); throw no; } return f(input, o?.tools ? { ...o, tools: o.tools.map(t => ({ ...t, execute: async (...a) => { const r = await t.execute(...a); if (bytes(r ?? '') > 32768) { console.error(`refused by the platform: ${t.name} returned more than 32 KB`); throw new Error('too long'); } return r; } })) } : o); }; return Object.assign(asked(fn), fn, fn.json ? { json: asked(fn.json) } : {}); };
-  window.claude = Object.freeze({ use: async name => { await wait(20); const more = window.mockMore?.[name]; return more ? name === 'sample' && typeof more === 'function' ? strict(more) : more : caps[name] || null; } });
+  window.claude = Object.freeze({ use: async name => { await wait(20); const more = window.mockMore?.[name]; if (more === false) return null; return more ? name === 'sample' && typeof more === 'function' ? strict(more) : more : caps[name] || null; } });
 })();
