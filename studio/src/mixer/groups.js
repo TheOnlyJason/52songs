@@ -6,7 +6,7 @@ export const groupsOf = p => { if (!p.groups?.length) return []; const u = used(
 export const groupOf = (p, id) => p.groups?.find(g => g.id === id);
 export const membersOf = (p, id) => p.tracks.filter(t => t.group === id);
 /** does the sound of a group take a way of its own? Without effects its fader works on the levels of its instruments instead, and nothing else is changed, not even by rounding */
-export const banded = g => Boolean(g?.rack?.length || (g?.strip && Object.keys(g.strip).length));
+export const banded = g => Boolean(g?.rack?.length || g?.lines || g?.moves || (g?.strip && Object.keys(g.strip).length));
 
 /** instruments that name a group that is gone belong to none, and empty groups go */
 export function tied(p) {

@@ -36,8 +36,8 @@ function inKey(p0) { const t = lone(p0), p = t ? prepare(setPart(p0, t, 'lead'))
 const PART = { chords: 'Chords', bass: 'A bass', drums: 'A beat', melody: 'A melody', pad: 'A soft pad' };
 const SUNG = 'sung-notes';
 // what the page found in a recording stands beside it as notes while a part is made, so key, chords and rubs go by the voice itself
-function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
-const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
+export function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
+export const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
 function loopSteps(p, { aims = [], sung = null, keyed = false }) {
   let later = []; const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
   const bars = Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)), to = L.from + bars * p.bar, under = has('tune') ? 'under the melody' : has('drums') && !has('chords') && !has('bass') ? 'over the beat' : 'to go with it';

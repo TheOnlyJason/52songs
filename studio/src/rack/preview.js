@@ -14,7 +14,7 @@ export class Preview {
 
   // Called from the click that opens the dialog: browsers allow sound only there, and the first style is to sound at once.
   warm(options) {
-    const { player } = this; this.back = { playing: player.playing, songAt: player.songAt, rest: player.position, home: player.playing ? player.position : player.home, left: this.view?.scrollLeft }; this.demo = build(options); player.trying = true; player.load(this.demo);
+    const { player } = this; this.app.clip?.panel?.live.end(); this.back = { playing: player.playing, songAt: player.songAt, rest: player.position, home: player.playing ? player.position : player.home, left: this.view?.scrollLeft }; this.demo = build(options); player.trying = true; player.load(this.demo);
     player.wake().then(() => player.engine.prepare(everySound)).then(() => player.engine.prepare(library())).catch(() => {});
   }
   hear(options) {

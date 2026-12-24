@@ -14,7 +14,7 @@ const PAGES = 3;
   const first = await ready(t.page), ids = await first.evaluate(() => [...studio.shell.tools.keys(), ...studio.shell.desks.keys()]), more = await Promise.all(Array.from({ length: PAGES - 1 }, async () => { const p = await t.page.context().newPage(); await p.goto(t.url); return ready(p); }));
   await Promise.all([first, ...more].map(async (page, i) => {
     if (!i) { await page.waitForTimeout(1500); await rest(page, 'the open song'); }
-    for (const id of ids.filter((_, k) => k % PAGES === i)) { await page.evaluate(k => studio.shell.tools.has(k) ? studio.shell.show(k) : (studio.shell.hide(), studio.shell.go(k)), id); await rest(page, id); }
+    for (const id of ids.filter((_, k) => k % PAGES === i)) { await page.evaluate(k => studio.shell.tools.has(k) ? (studio.shell.show(k), k === 'clip' && setTimeout(() => studio.player.pause(), 2500)) : (studio.shell.hide(), studio.shell.go(k)), id); await rest(page, id); }
     if (i === 1) { await page.evaluate(() => { studio.shell.hide(); studio.do.song.play(); }); await page.waitForFunction(() => studio.player.peak > 0.001, null, { timeout: 9000 }); await page.evaluate(() => studio.do.song.stop()); await page.waitForTimeout(1500); await rest(page, 'after playing'); }
   }));
   await t.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

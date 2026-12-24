@@ -25,6 +25,10 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
         {"dist/lamejs.iife.js": "lame.js", "LICENSE": "lame-LICENSE.txt"}),
     "onnxruntime-web": ("1.31.1", "5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",   # MIT
         {"dist/ort.wasm.min.mjs": "split/ort.js", "dist/ort-wasm-simd-threaded.mjs": "split/ort-wasm.js", "dist/ort-wasm-simd-threaded.wasm": "split/ort-wasm.bin"}),
+    "mediabunny": ("1.66.8", "/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==",   # MPL-2.0
+        {"dist/bundles/mediabunny.min.mjs": "clip/mediabunny.js", "LICENSE": "clip/LICENSE-mediabunny.txt"}),
+    "@mediabunny/aac-encoder": ("1.66.8", "5hmiSA0KRHbQh8K+xvVBIjzfLQUckiNPpv8Kw9DQ7tbj0xZlTHsx9VMblF11afxnHjcsYdIHQRh+MV5djPbFCA==",   # MPL-2.0, with FFmpeg's encoder (LGPL-2.1) inside
+        {"dist/bundles/mediabunny-aac-encoder.min.mjs": "clip/aac.js", "licenses/ffmpeg/COPYING.LGPLv2.1": "clip/LICENSE-ffmpeg.txt", "licenses/ffmpeg/LICENSE.md": "clip/LICENSE-ffmpeg-parts.txt", "LICENSE": "clip/LICENSE-aac.txt"}),
 }
 
 
@@ -101,7 +105,8 @@ def main():
         p = json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json"))); defs |= {"sonic-pi-" + k for k in p["scale"]}; samples |= set(p["samples"])
         songs.append(dict(week=p["week"], title=p["title"], genre=p["genre"], bpm=p["bpm"], key=p["key"], seconds=round(p["length"] * 60 / p["bpm"], 1)))
     os.makedirs(os.path.join(VENDOR, "samples"), exist_ok=True)
-    list(map(package, PACKAGES)); packed(os.path.join(VENDOR, "split/ort-wasm.bin")); core = os.path.join(VENDOR, "engine/core/wasm/clockwork-scsynth.txt"); packed(core); as_text(core); studio_split.main(os.path.join(VENDOR, "split"), CACHE)
+    list(map(package, PACKAGES)); aac = os.path.join(VENDOR, "clip/aac.js"); code = open(aac).read().replace('from"mediabunny"', 'from"./mediabunny.js"'); open(aac, "w").write(code)   # a page without an import map does not know packages by name
+    packed(os.path.join(VENDOR, "split/ort-wasm.bin")); core = os.path.join(VENDOR, "engine/core/wasm/clockwork-scsynth.txt"); packed(core); as_text(core); studio_split.main(os.path.join(VENDOR, "split"), CACHE)
     open(os.path.join(VENDOR, "split/LICENSE-onnxruntime.txt"), "w").write(studio_split.LICENCE.split("\n\n", 1)[1].replace("(c) 2019-present, Deezer SA.", "(c) Microsoft Corporation"))
     defs = {k for k in defs if not re.match(r"sonic-pi-(fx_)?studio_", k)} | set(own); place = lambda k: own.get(k) or next(f for f in (os.path.join(SP, "synthdefs/compiled", k + ".scsyndef"), os.path.join(ST, "data/defs", k + ".scsyndef")) if os.path.exists(f))
     row = lambda k: json.dumps(k) + ":" + json.dumps(base64.b64encode(open(place(k), "rb").read()).decode())

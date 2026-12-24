@@ -2,7 +2,7 @@ import { compile } from '../compile.js';
 import * as M from '../model.js';
 import * as T from '../times.js';
 import { groupOf, joinGroup } from '../mixer/groups.js';
-import { KINDS, MIX, lineOf, setLine, woven } from '../mixer/lines.js';
+import { MIX, kindsOf, lineOf, setLine, wholeLine, woven } from '../mixer/lines.js';
 import { longId } from './pieces.js';
 
 const { round } = M, COPY = /~b\d*$/, J = JSON.stringify, bare = s => s.name.replace(/ \(\d+\)$/, '').toLowerCase();
@@ -69,6 +69,6 @@ export function adopt(into, i, other, j, at = i === null ? into.length : into.se
   let list = [...tracks.values()].filter(t => lively.has(t.id) || !COPY.test(t.id)); const there = new Set(list.map(t => t.id)); list = list.map(t => { if (!t.duck || there.has(t.duck.by)) return t; const { duck, ...rest } = t; return rest; });
   const need = new Set(list.flatMap(t => [...t.fx, ...t.rack || []]).map(u => `fx_${u.fx}`)), scale = { ...Object.fromEntries(Object.entries(other.scale).filter(([k]) => need.has(k))), ...q.scale };
   let p = M.heal(M.checked({ ...bareOf(q), scale, length, tracks: list, patterns: kept.filter(p => there.has(p.track)), clips: all, samples, ...(times.some(e => !e.track || there.has(e.track)) ? { times: T.grown(times.filter(e => !e.track || there.has(e.track))) } : {}), sections: [...q.sections, sec].sort((a, b) => a.t - b.t) }));
-  for (const [was, id] of [[MIX, MIX], ...to]) for (const kind of KINDS) { const o = lineOf(other, was, kind), n = lineOf(p, id, kind); if ((o.length || n.length) && (id === MIX || there.has(id))) p = setLine(p, id, woven([...(at > 0 ? [{ l: n, from: 0, len: at, to: 0 }] : []), { l: o, from: s.t, len: s.len, to: at }, ...(at + s.len < p.length - 1e-3 ? [{ l: n, from: at + s.len, len: Infinity, to: at + s.len }] : [])]), kind); }
+  for (const [was, id] of [[MIX, MIX], ...to]) for (const kind of new Set([...kindsOf(was, other), ...kindsOf(id, p)])) { const drawn = lineOf(other, was, kind).length || lineOf(p, id, kind).length, o = wholeLine(other, was, kind), n = wholeLine(p, id, kind); if (drawn && (id === MIX || there.has(id))) p = setLine(p, id, woven([...(at > 0 ? [{ l: n, from: 0, len: at, to: 0 }] : []), { l: o, from: s.t, len: s.len, to: at }, ...(at + s.len < p.length - 1e-3 ? [{ l: n, from: at + s.len, len: Infinity, to: at + s.len }] : [])], kind), kind); }
   return { project: p, own };
 }
