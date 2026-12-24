@@ -56,3 +56,7 @@ test('who sings evenly is hardly compressed, who does not is; consonants beside 
 test('two parts made one keep the marks of what is missing in them, each on its place', async () => {
   const { joined } = await import('../../src/sing/lines.js'), rate = 8000, part = (secs, more) => ({ ch: [Float32Array.from({ length: secs * rate }, (_, i) => 0.3 * Math.sin(i / 6))], rate, pre: 0, secs, over: false, ...more }), j = joined(part(6, { lost: [1, 5.9], still: [] }), part(4, { lost: [2], still: [3] }), 4, 1); assert.deepEqual([j.lost, j.still], [[1, 6], [7]]); assert.deepEqual(joined(part(6), part(4), 4, 1).lost, []);
 });
+test('a voice stands in the same room as the band, by the measure of its style; what the person has set stays', async () => {
+  const { front } = await import('../../src/sing/made.js'), { roomOf } = await import('../../src/mixer/places.js'), song = (mix, more) => ({ tracks: [{ id: 'v', kind: 'audio', voices: [], ...more }], patterns: [], clips: [], samples: {}, scale: {}, ...(mix ? { mix } : {}) }), send = p => front(p, 'v').tracks[0].send;
+  assert.equal(send(song()), 0.1); assert.equal(send(song({ room: roomOf('trap') })), 0.21); assert.equal(send(song({ room: roomOf('house') })), 0.126); assert.equal(send(song({ room: { ...roomOf('trap'), size: 0.9 } })), 0.168); assert.equal(send(song({ room: roomOf('trap') }, { send: 0.03 })), 0.03);
+});
