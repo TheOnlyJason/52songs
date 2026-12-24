@@ -116,6 +116,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
 | `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
+| `trade.js` | what people of the trade say (sidechain, automation, comping, LUFS) and the page of the tool that does it here; a new function gets its words here |
+| `where.js` | pure: "where does the bass play Eb", "bars with F minor", "where is the kick silent", "where do we sing again": the bars; null when a word is not understood |
 | `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
 | `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
@@ -140,6 +142,9 @@ the tool at the side is kept by `shell.js`. Tests open the page as somebody who 
 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
+
+**Nothing moves under the hand.** What comes up by itself lies over the page and takes no place in it: the bar of a change (`#take`) stands at the lower edge above the line of the next step, grows upwards, keeps its
+buttons where they are, and takes no press for its first half second (`shell.settle`). Where it stands is in `style.css`, how it looks inside in `takes/style.css`; `test/tools/stays.cjs` compares the places of everything before, while and after.
 
 **Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
 
