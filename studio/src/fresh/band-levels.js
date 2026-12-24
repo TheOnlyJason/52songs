@@ -16,8 +16,9 @@ export const BAND_LEVELS = {
   "toys": { "Drums": 1.79, "Round bass": 0.51, "Pan flute": 1.85, "Kalimba": 0.98, "Marimba": 1.29, "Warm pad": 1.62, "Celesta": 1.6 }
  },
  "ballad": {
-  "guitar": { "Drums": 1.89, "Finger bass": 1.35, "Melody": 1.98, "Steel guitar": 0.73, "Accordion": 0.4, "Violin": 1.78 },
+  "guitar": { "Drums": 1.72, "Finger bass": 1.35, "Melody": 1.98, "Steel guitar": 0.73, "Accordion": 0.4, "Violin": 1.78 },
   "chapel": { "Drums": 2.28, "Round bass": 0.72, "English horn": 0.64, "Church organ": 0.5, "Choir": 0.2, "Voices": 2.18 },
-  "strings": { "Drums": 1.77, "Upright bass": 2.19, "Clarinet": 1.16, "Vibraphone": 1.24, "Slow strings": 0.25, "Cello": 1.49 }
+  "strings": { "Drums": 1.77, "Upright bass": 2.19, "Clarinet": 1.16, "Vibraphone": 1.24, "Slow strings": 0.25, "Cello": 1.49 },
+  "night": { "Drums": 1.78, "Finger bass": 1.36, "Harmonica": 1.61, "Electric piano": 0.6, "Nylon guitar": 0.95, "Vibraphone": 1.67 }
  }
 };

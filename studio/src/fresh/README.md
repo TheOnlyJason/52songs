@@ -21,7 +21,7 @@ Two songs are taken for one when four bars of a tune, in the second verse too, h
 
 ## Bands and modes
 
-A style is no cast of nine instruments. `bands.js` holds other bands for a style (three each for R&B, trap, lo-fi and ballad): who plays, in which figures, on which drums, how fast. Among whole songs and among the others the band that has rested longest plays next. `MINOR` says how often a style is in minor; a song in the mode that is due takes its tune from styles in that mode, whatever mode the style itself was written in.
+A style is no cast of nine instruments. `bands.js` holds other bands for a style (three each for R&B, trap and lo-fi, four for ballad, two of them without strings): who plays, in which figures, on which drums, how fast. Among whole songs and among the others the band that has rested longest plays next. `MINOR` says how often a style is in minor; a song in the mode that is due takes its tune from styles in that mode, whatever mode the style itself was written in.
 
 A new band: write it, then `node test/tools/band-levels.cjs STYLE` (writes `band-levels.js`), then `starters.cjs STYLE:7:BAND` and `seeds-doctor.cjs STYLE:7:BAND`; what the whole mix asks for goes into `trim`. How alike the songs of a style come out: `alike.cjs` in `drafts/fourth`.
 

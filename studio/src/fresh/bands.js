@@ -85,6 +85,12 @@ export const BANDS = {
       { name: 'Vibraphone', voice: 'real-vibraphone', role: 'chords', figures: [["1':1 2':1 3':1 4':1", "1':1 3':1 4':2"], ["c':2 -:2", "c':3 -:1"]], verse: ["c':4", "c':4"], low: 58, high: 76, voices: 4 },
       { name: 'Slow strings', voice: 'real-strings-slow', role: 'pad', figures: [['c:2 c:2', 'c:4'], ['c:4']], verse: ["c':4"], low: 53, high: 71, voices: 4 },
       answer('Cello', 'real-cello')] },
+    { id: 'night', trim: { 'Finger bass': 0.86, 'Nylon guitar': 1.6 }, bpm: [64, 80], kit: { Kick: 'live-dusty-kick', 'Side stick': 'rim-click', Hat: 'live-dusty-hat' }, parts: [
+      { name: 'Finger bass', voice: 'real-finger-bass', role: 'bass', figures: [["r:2.5 8':.5 5:1", 'r:3 n:1'], ['r:1.5 -:.5 r:1 n:1', 'r:2 5:2']], verse: ['r:4', 'r:3 n:1'], low: 29, high: 42 },
+      lead('Harmonica', 'real-harmonica'),
+      { name: 'Electric piano', voice: 'real-tine', role: 'chords', figures: [["c:2.5 c':1.5", "c:4"], ["1:.5 2':.5 3':.5 4':1.5 3':1", "c:3 c':1"]], verse: ["c':4", "c':2 -:2"], low: 53, high: 71, voices: 4, strum: 0.04 },
+      { name: 'Nylon guitar', voice: 'real-nylon', role: 'keys', figures: [["-:2 4':.5 3':.5 2':1", '-:4'], ["-:1.5 3':.5 4':1 -:1", "-:3 2':1"]], verse: [...LATE, "-:3 3':.5 2':.5"], low: 60, high: 77, voices: 4 },
+      answer('Vibraphone', 'real-vibraphone')] },
   ],
 };
 export const bandOf = (style, id) => BANDS[style]?.find(b => b.id === id) || null;
