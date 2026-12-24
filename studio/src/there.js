@@ -19,7 +19,8 @@ export function there(app) {
   };
   const look = pressed => {
     asked = false; if (!app.project) return; const now = Object.keys(go).find(up) || app.state.desk; if (now === shown && pressed !== now) return; const from = shown, at = app.spot; shown = now; if (go[from] && from !== now) seen.set(from, at);
-    if (!go[now] || at === null) return; const moved = !seen.has(now) || Math.abs(seen.get(now) - at) > EPS; seen.set(now, at); if (!app.state.sel.size && (moved || now === 'notes' && (from === 'rack' || from === 'mixer' && app.index.tracks.has(app.views.mixer?.id)))) go[now](at, from);
+    if (!go[now] || at === null) return; if (from === null) return void seen.set(now, at);   // a song has just come up, at the place where somebody left it
+    const moved = !seen.has(now) || Math.abs(seen.get(now) - at) > EPS; seen.set(now, at); if (!app.state.sel.size && (moved || now === 'notes' && (from === 'rack' || from === 'mixer' && app.index.tracks.has(app.views.mixer?.id)))) go[now](at, from);
   };
   app.on(what => { if (what.has('week')) { seen.clear(); shown = null; } if (!asked && (what.has('desk') || what.has('panel'))) { asked = true; queueMicrotask(look); } });
   // its tab or key pressed while it is open already asks for the same
