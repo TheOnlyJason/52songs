@@ -110,6 +110,13 @@ export class Store {
     } catch { } finally { clearTimeout(slow); }
     return [...found.values()].sort((a, b) => b.at - a.at);
   }
+  /** all songs of the person, with what is in them: {songs: [{week, at, project}], far}. far: what the page's database said, asked for once a visit */
+  async everything(far) {
+    const found = new Map(), add = (week, d, project) => { if (d?.project && !((found.get(week)?.at ?? -1) >= (d.at || 0))) found.set(week, { week, at: d.at || 0, gone: d.gone, project }); };
+    try { for (const k of Object.keys(localStorage)) { const w = /^52songs-studio\/w(\d+|o[a-z0-9]{6,12})$/.exec(k)?.[1], c = w && local.get(w); if (c) add(w, c, c.project); } } catch { /* no local copies here */ }
+    if (!far) { await this.ready; let slow; if (this.db) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), l = []; for (const x of s.docs) { const d = x.data(); if (d?.project) try { l.push([x.id.slice(1), { at: d.at, gone: d.gone, project: JSON.parse(d.project) }]); } catch { /* damaged */ } } if (!s.metadata?.fromCache) far = l; } catch { /* only what is here, then */ } finally { clearTimeout(slow); } }
+    for (const [w, d] of far || []) add(w, d, d.project); return { songs: [...found.values()].filter(s => !s.gone).sort((a, b) => b.at - a.at), far };
+  }
   async load(week, gone = false) {
     const read = raw => { try { return raw ? checked(raw) : null; } catch { return null; } }, c = local.get(week), mine = c && (gone || !c.gone) ? read(c.project) : null; if (mine && !gone) return mine; await this.ready; if (!this.db) return mine; let slow;
     try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), d = s.exists ? s.data() : null; if (d) this.known.set(week, d.at || 0); if (mine && (d?.at || 0) <= c.at) return mine; return (d?.project && (gone || !d.gone) ? read(JSON.parse(d.project)) : null) || mine; } catch { return mine; } finally { clearTimeout(slow); }
