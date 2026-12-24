@@ -111,3 +111,9 @@ It gives up when the person edits, keeps, undoes or switches a part meanwhile, a
 A tool passes `propose({wish, versions: [{project, ops}]})`: `wish` only when the person said something, in their words, because it decides what counts as meant. `ear: false` for what the tool has had checked itself. The chat is heard only with a `wish`.
 
 A repair makes the song on the screen another object than the one a tool proposed. A tool that asks "is this still mine?" compares with `app.takes.origin()`, which gives the proposed project as long as nobody but the ear has changed it.
+
+## Memory
+
+The page stays open for days, so changes that are done are not kept as whole songs (`fold.js`). The two newest stay as they are; the others become a text each, with their differences to the song as it was opened, some 25 kB for a change of two versions in week 1. `came`, `lines`, `pairs` and `ears` of a folded take read that text when somebody asks, and the last two that were read stay near. So any code may use a take from the list as before; it only should not go through all of them for something small: `takes.folds.cast(t)` (the instruments), `touched(t)` and `markOf(t, i)` answer without reading a song.
+
+A note about a song names its take by number (`known()`), never the take itself: a song that held its take, and that the song before, would hold a whole evening. 60 changes: 27 MB of objects, before about 90. `takes-memory.cjs` keeps it under 45.
