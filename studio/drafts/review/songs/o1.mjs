@@ -1,0 +1,2 @@
+import { tree } from './lib.mjs';
+for (const w of ['before', 'tree', 'before', 'tree']) { const T = await tree(w), { M } = T; const l = []; for (const s of T.styles.STYLES.filter(s => T.seeds.SEEDS[s.id])) for (const turn of [0, 1, 2]) { const p = M.prepare(T.styles.build({ style: s.id, turn, week: 'owhole001' })), t = performance.now(), b = T.cast.best(p); T.build.build(p, T.forms.plan(p, { take: [b.from, b.to] })); l.push(performance.now() - t); } l.sort((a, b) => a - b); console.log(w, 'plan and build, ms: middle', l[24].toFixed(0), 'slowest', l.at(-1).toFixed(0)); }

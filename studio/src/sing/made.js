@@ -31,7 +31,12 @@ export function ends(notes, rest) { return notes.filter((n, i) => P.len(n) > 0.1
 /** the echo in time with the song: about a third of a second */
 export const echoTime = p => [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1, 1.5].reduce((a, b) => Math.abs(b * 60 / p.bpm - 0.34) < Math.abs(a * 60 / p.bpm - 0.34) ? b : a);
 /** close and even: the rumble out, a little less wood, more words and air, the loud and soft words nearer together, a breath of the common room */
-export const front = (p, id) => setSend(setStrip(p, id, { hp: 90, a: [320, -2.5, 1.1], b: [3400, 2, 0.8], high: [9500, 3], comp: squeeze(0.55) }), id, 0.1);
+export const front = (p, id, press = 0.55) => setSend(setStrip(p, id, { hp: 90, a: [320, -2.5, 1.1], b: [3400, 2, 0.8], high: [9500, 3], comp: squeeze(press) }), id, 0.1);
+/** how much the compressor has to do: dB between the loud and the soft sung notes. Somebody who sings evenly already would be pressed flat, and all that is left to lift are the consonants. tr: what the pitch finder heard */
+export function press({ loud, f, hop }) {
+  const n = Math.round(0.1 / hop), l = []; for (let i = 0; i + n <= f.length; i += n) { let k = 0, e = 0; for (let j = i; j < i + n; j++) { if (f[j]) k++; e += 10 ** (loud[j] / 10); } if (k > n * 0.7) l.push(10 * Math.log10(e / n)); }   // by tenths of a second: the soft edges of every note are no unevenness
+  if (l.length < 12) return 0.4; l.sort((a, b) => a - b); return r4(Math.min(Math.max((l[Math.floor(l.length * 0.9)] - l[Math.floor(l.length * 0.1)] - 5) / 18, 0.1), 0.55));
+}
 const behind = (p, id, send) => setSend(setStrip(p, id, { hp: 190, b: [3000, -2, 0.8], high: [9000, 2], comp: squeeze(0.7) }), id, send);
 export const bareOf = p => [...OURS].reduce((q, id) => M.index(q).tracks.has(id) ? M.removeTrack(q, id) : q, p);
 
