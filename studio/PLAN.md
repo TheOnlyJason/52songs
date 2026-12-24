@@ -404,7 +404,9 @@ On the page since 16:52: whole songs that go on (a second verse with a line of i
 
 On the page since 19:55: the new sound (B); a link that gives one song and nothing else, with rules of the database that keep visitors out of everything but `shared/` (tried on the real page with test notes); no more knobs of the whole band turned by the page itself; who made a tune stays with it; every drum as a file of its own; Ctrl+B and pasting as in FL; the 25 faults that fresh readers found in the day's code (most of them); real voices through tuning and "Make it a record".
 
-Next: the program on a Mac, from the click on "Install" to the first sound of one's own; a song that breathes; a take that stays on the beat when the computer stutters; "As I sang it" and "In tune" as equal buttons; words that no tune deletes, and a door for people who come with words; the song in sight after Build; a shorter wait for the engine.
+On the page since 22:44: everybody's code read by somebody else (nine shares, more than forty faults, each seen going wrong before it was mended); a hummed tune becomes a whole song with one press; the song in sight after Build; words that no tune deletes, "I have words"; a song that breathes; changes called by their idea, one question instead of moves by itself; a section has a length; the first Play without a stumble; an owner is never taken for a guest.
+
+Next: the program on a Mac with "Install" beside Export; My 52 songs that count; own samples on a row; a film with the words off the face; a lyric line that nothing overwrites; the finish that makes nothing worse; a band that waits for a beginner's hands; whole written songs behind the styles; "As I sang it" and "In tune" as equal buttons.
 
 
 | being built | session |
@@ -437,3 +439,48 @@ Next: the program on a Mac, from the click on "Install" to the first sound of on
 - **Two sounds to compare.** The desk, the recorded kits and the feel wait on `claude/studio-mixdoctor` until the person has said whether the new sound is the better one.
 
 Not now: an own synth with a panel, the picture of a stage, basses, guitars and pianos recorded anew, several tempos in a song.
+
+## 10. The fifth round: one partner
+
+Somebody played the person this studio is for, a whole first evening long, and somebody else watched (`studio/drafts/fourth/OWNER.md`; read it first). They got their own tune as a whole song, and Claude did seven of seven wishes. They never opened Mixer, rack, Brain or Changes and missed nothing. Three things stood between that evening and "ten times better": five voices that contradict each other, a singing screen that hides, and ten songs of one style with the same nine instruments. No new tools, then: one partner, the person's voice in the middle, and a studio that knows them in week 20.
+
+### One partner
+
+- **One place, one sentence.** The line below the song, where Next stands today, is where the studio speaks: one sentence, at most three buttons, never two at a time. `src/partner.js` holds it. The question of the ear, Next, the week, Install, what a tool has done: all of them hand over their sentence and a weight, none of them draws a bar of its own. Before, ideas, Keep and Undo stay what they are: switches, not sentences.
+- **Order.** 1 something is about to be lost (microphone, saving, connection). 2 what came of what was just pressed or asked, with its Undo. 3 the one question about an open change. 4 the next step. 5 a hint. A lower one waits; what was passed over once is not said again.
+- **Silence** while somebody records, sings, jams, types or has a window open, and for a moment after each of their presses.
+- **It remembers what it said.** The last twelve sentences, with what was pressed, go to Claude with the next wish. "Yes", "a bit more", "why?", "no, the other one" are answers to the line as much as to Claude.
+- **Claude hears its work before it speaks.** What is measured after a change of Claude's goes to Claude, who says it or mends it. About a wish that Claude has answered the page is silent, unless an instrument can no longer be heard.
+- **Claude can press everything.** The list behind Find anything is the one list of what the studio can do; Claude gets it, too: sing here, hum the verse, mix it, play these bars, first before and then after, the clip, the MP3, this week is done. So "Sing the verse now" comes with the singing screen, and "I have mixed it" is true.
+- **Tone.** What is, in the words of somebody who makes music at home; no figures, no names of tools, no praise that costs nothing. Claude says "I"; the page says what is and never pretends to be Claude.
+
+### Their voice in the middle
+
+- "Sing" stands beside Play, always. It opens the one singing screen at the section in view; without words and tune there, it listens to a hum. Record, Claude, Words and Clip open the same screen.
+- After a take: "As I sang it" or "In tune", equal, remembered for the song. Nothing about their voice is changed without a word.
+- When a hummed line has become a song: "The verse has a tune by the studio. Hum your own?", section by section, on the same screen.
+- One row for the person, "Your voice", with doubles and echoes inside; Mix Doctor counts it as one.
+- What they hummed, sang or typed is touched only when they ask for exactly that. Claude is told which tunes and lines are theirs, and a change that touches one of them in passing is put right before it is shown.
+
+### Week 20
+
+- Project Brain keeps what was in their songs (key, mode, tempo, instruments, kit, chords by degree, form, how the song began) and what they keep, take back and refuse. It stays with their account.
+- Whoever chooses for them (a new song of a style, a form, five tunes, a sound, Claude) asks it: least like the last songs, most like what they keep.
+- A style is not a cast of nine instruments: several casts, minor as often as the style really has it, whole written songs first.
+- The wall shows their year, with their covers; the 52 ready ideas stand one step behind, for the week when nothing comes.
+
+### Who
+
+| piece | owner | with |
+|---|---|---|
+| `src/partner.js`, the line, order, silence, tone; everything that speaks today hands over | First minute and look | Take Diff, Arranger, Desktop |
+| Claude presses everything, reads what was said, hears its work first; theirs is protected; the sentence about usage once, under Help | Claude | Project Brain |
+| What the ear says after an answer of Claude's; habits and the last songs | Project Brain | Ghostwriter, Stem separation |
+| Sing beside Play, one screen, "Hum the verse as well?", "On this Mac" | Recording | Pitch and time, Words |
+| "Your voice" as one row; "Mix it": one press, one sentence, the list behind "What I did" | Mix Doctor | Mixer |
+| A change plays by itself, two bars before and two after; "Hear it once from the beginning?" before the first file | Take Diff | Clip |
+| Forms named by what happens | Arranger | |
+| Whole written songs, several casts, minor | Ghostwriter | Sound Finder, Players |
+| A song belongs to the week it was begun in; the year with covers | Stem separation | Clip |
+| A press on a section and the clip is there; "Found" only when it is sure | Clip | |
+| The same evening again, watched, after every step | Critic | |
