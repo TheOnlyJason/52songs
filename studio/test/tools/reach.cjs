@@ -1,6 +1,6 @@
 // A tool's style.css must not reach into another tool or the page: today (rules that hit something) or some day (selectors without the tool's name)
 const { open } = require('../page.cjs'), fs = require('fs'), path = require('path'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
-const SRC = path.join(__dirname, '../../src'), PAGE = { takes: /^(\.takes-|\.taking|body\.taking)/, ghost: /^(\.ghost|#ghostwriter|body|\.next)/, jam: /^(\.jam-|\.stage)/, tune: /^(\.tn-|#tn-)/, arrange: /^\.arr\b/, chat: /^(\.spot\b|#note-act \.spot-open)/, mixer: /^(\.curvebar\b|#song \.tools:has\(\.curvebar\))/ };   // what a tool puts outside its panel carries its name
+const SRC = path.join(__dirname, '../../src'), PAGE = { takes: /^(\.takes-|\.taking|body\.taking)/, ghost: /^(\.ghost|#ghostwriter|body|\.next)/, jam: /^(\.jam-|\.stage)/, tune: /^(\.tn-|#tn-)/, sing: /^(#singing\b|\.sg-)/, arrange: /^\.arr\b/, chat: /^(\.spot\b|#note-act \.spot-open)/, mixer: /^(\.curvebar\b|#song \.tools:has\(\.curvebar\))/ };   // what a tool puts outside its panel carries its name
 const OLD = { mixer: /^\.ch\b/, rack: /^\.(rr|steps|st|kitline|loop|picture|pic|picker|wide-field|kinds|found|newsong|pads-timing)\b/ };   // general words from before this rule: no new ones
 const HOME = { voice: 'tune', play: 'record' };   // panels a tool has besides the one with its name
 (async () => {

@@ -22,7 +22,7 @@ const kicks = p => { const d = facts(p).drums; if (!d || d.kick === null) return
 export function stylesFor(p, part) {
   const own = kicks(p), minor = isMinor(parseKey(p.key)), genre = (p.genre || '').toLowerCase(), words = genre.split(/[^a-z&]+/).filter(w => w.length > 2);
   return STYLES.filter(s => s.id !== 'empty' && meterOf(p)).map(s => {
-    const far = Math.min(...[1, 2, 0.5].map(k => Math.abs(Math.log2(p.bpm * k / s.bpm)) + (k === 1 ? 0 : 0.18))), same = genre && s.genre === genre ? -3 : words.some(w => (s.genre || '').includes(w)) ? -1 : 0, mood = /minor/.test(s.key) === minor ? 0 : 0.12; let cost = far + same + mood;
+    const far = Math.min(...[1, 2, 0.5].map(k => Math.abs(Math.log2(p.bpm * k / s.bpm)) + (k === 1 ? 0 : 0.18))), called = (s.genre || '').toLowerCase(), same = genre && called === genre ? -3 : words.some(w => called.includes(w)) ? -1 : 0, mood = /minor/.test(s.key) === minor ? 0 : 0.12; let cost = far + same + mood;
     if (own.length && part !== 'drums') cost += (1 - alike(own, kicks(piece(p, s.id)))) * 0.35; if ((isCompound(p) || p.bar === 3) && !/ballad|folk|lo-?fi|r&b/.test(s.genre || '')) cost += 0.6; cost += hash(`${p.week} ${s.id}`) % 100 / 100 * 0.12; return { id: s.id, name: s.name, genre: s.genre, cost };
   }).sort((a, b) => a.cost - b.cost);
 }
@@ -76,8 +76,8 @@ export function moved(notes, part, was, now, key, bar = 4) {
 const kept = m => ({ t: round(m.t), n: m.n, l: round(m.l), ...(Math.abs((m.v ?? 1) - 1) > 1e-3 ? { v: round(m.v) } : {}), ...(m.x ? { x: m.x } : {}) });
 export function lay(p, track, notes, from, len, name) { let id; [p, id] = addPattern(p, track, round(len), name); p = setNotes(p, id, notes.map((m, i) => ({ ...kept(m), i }))); const [q, clip] = addClip(p, id, from); return [q, id, clip]; }
 
-export function addPart(p, part, { from, to, way = 0 }) {
-  const list = stylesFor(p, part), has = s => piece(p, s.id).tracks.find(t => ROLE[part].includes(t.role)), able = list.filter(has); if (!able.length) return null; const style = able[Math.min(way, able.length - 1)], S = piece(p, style.id), t = has(style), len = to - from, bars = Math.round(len / p.bar), key = parseKey(p.key); let q, id;
+export function addPart(p, part, { from, to, way = 0, look = null }) {
+  const list = stylesFor(p, part).sort((a, b) => (b.id === look) - (a.id === look)), has = s => piece(p, s.id).tracks.find(t => ROLE[part].includes(t.role)), able = list.filter(has); if (!able.length) return null; const style = able[look ? 0 : Math.min(way, able.length - 1)], S = piece(p, style.id), t = has(style), len = to - from, bars = Math.round(len / p.bar), key = parseKey(p.key); let q, id;
   const waiting = p.tracks.find(k => ROLE[part].includes(k.role) && !k.mute && !p.patterns.some(o => o.track === k.id && o.notes.length)); [q, id] = waiting ? [removeClips(p, index(p).lanes.get(waiting.id).map(c => c.id)), waiting.id] : borrow(p, S, t); if (!q.genre) q = { ...q, genre: style.genre || '' };
   if (part === 'drums') { let to = new Map(t.rows.map((_, r) => [r, r])); if (waiting) [q, to] = seated(q, id, S, t); return { project: beat(q, id, S, from, len, to), track: id, style }; }
   const total = S.length, was = (l => b => l.findLast(c => c.at <= b + 0.02 && c.name) || null)(chordsOf(S)), now = chordsFor(p, from, to, way), src = sounding(S, t.id, 0, total); let notes = [];

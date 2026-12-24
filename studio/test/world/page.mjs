@@ -30,7 +30,7 @@ ${from('const ready = ')}
 const here = () => ({ week: S().week, clip: S().clip, at: app.spot ?? app.index.clips.get(S().clip)?.t ?? pl.rest, desk: S().desk, panel: S().panel }), PLACE = '52songs-studio/place', kept = () => { try { return JSON.parse(localStorage.getItem(PLACE)); } catch { return null; } };
 const leave = () => { try { if (S().week && S().desk !== 'start') localStorage.setItem(PLACE, JSON.stringify(here())); } catch { /* fine */ } }; addEventListener('pagehide', leave); document.addEventListener('visibilitychange', () => document.hidden && leave());
 async function start(was = {}) {
-  songs = await (await fetch('./songs/index.json')).json(); const place = was?.week ? was : kept();
+  songs = await (await fetch('./songs/index.json')).json(); const place = was?.week ? was : kept(), linked = null;
 ${from('  let last = null; try { last = ').replace('await app.tools; back(place);', 'await app.tools;')}
 }
 export const snapshot = ${from('window.claude?.hot?.snapshot?.(').replace('window.claude?.hot?.snapshot?.(', '').replace(/\);$/, '')};

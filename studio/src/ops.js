@@ -75,7 +75,7 @@ function alone(p, id) {
   }
   return [M.setClips(M.setPattern(out, q.id, { len: round(c.len), notes: inOrder(notes) }), id, k => ({ ...k, off: 0 })), at, old.len];
 }
-const sameNote = (m, t = m.t) => [Math.round(t * 1000), m.n, round(m.l), m.v ?? 1, m.x || 0, m.b || 0, m.w || '', m.s ? JSON.stringify(m.s) : ''].join();
+const sameNote = (m, t = m.t) => [Math.round(t * 1000), m.n, round(m.l), m.v ?? 1, m.x || 0, m.b || 0, m.w || '', m.s ? JSON.stringify(m.s) : '', m.p || 0].join();
 /** a block whose rounds are all alike again plays a short loop several times, as before */
 function reroll(p, id, len) {
   const c = index(p).clips.get(id), q = index(p).pats.get(c.p);
