@@ -24,7 +24,7 @@ export class Takes {
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   tell() { this.what = null; for (const fn of [...this.subs]) fn(); for (const v of Object.values(this.app.views)) v.redraw?.(); }
 
-  /** wish: the person's words, for the ear. ear false: it was checked already */
+  /** wish: the person's words, versions[k].ops: what was done, both for the ear. ear false: it was checked already */
   propose({ tool, title, about = '', versions, of, wish = '', ear = true }) {
     const { app } = this, m = app.model; if (app.readOnly) { app.say('This is the original. Switch to My version to change it.'); return null; }
     const name = this.maker({ tool }); if (title.startsWith(`${name}: `)) title = title.slice(name.length + 2); const good = versions.filter(v => v?.project && !M.same(m.project, v.project)); if (!good.length) return null; for (const v of good) M.checked(v.project);
@@ -32,7 +32,7 @@ export class Takes {
     const at = Math.max(Date.now(), this.serial + 1), id = this.serial = at, upon = old?.state === 'kept' && old.tool === tool ? old.id : undefined, before = m.line, projects = [m.project, ...good.map(v => M.prepare(v.project))], step = { project: m.project, label: title, take: id };
     const take = { id, ...(of ? { of } : {}), ...(upon ? { upon } : {}), week: app.state.week, tool, title, about, ...(wish ? { wish } : {}), ...(ear ? {} : { deaf: true }), at, versions: good.map(v => ({ title: v.title || '', note: v.note || '' })), state: 'open', shown: 0, last: 0, off: good.map(() => new Set()), pairs: good.map(() => ({})), came: projects, lines: [before, ...projects.slice(1).map(p => ({ ...lineOf(p, [...before.past, step]), depth: before.depth + 1 }))] };
     this.open = take; this.list.push(take); this.hold = true; try { app.edit(title, () => projects[1], { quiet: true, take: id }); } finally { this.hold = false; }
-    this.mind(); this.look(true); this.save(); this.tell(); this.ear.listen(0); app.announce(`${this.maker(take)}: ${title}. You hear it after the change.${matchMedia('(pointer: coarse)').matches ? '' : ' B switches between before and after.'}`); return take;
+    this.mind(); this.look(true); this.save(); this.tell(); this.ear.ops = good.map(v => v.ops); this.ear.listen(0); app.announce(`${this.maker(take)}: ${title}. You hear it after the change.${matchMedia('(pointer: coarse)').matches ? '' : ' B switches between before and after.'}`); return take;
   }
   maker(t) { const known = { chat: 'Claude', ghost: 'Ghostwriter', sounds: 'Sound Finder', arrange: 'Arranger', doctor: 'Mix Doctor', brain: 'Project Brain', jam: 'Live Jam', words: 'Words', split: 'Stem separation', tune: 'Pitch and time', rack: 'Channel Rack', mixer: 'Mixer', two: 'Another direction', feed: 'Styles' }; return known[t.tool] || this.app.shell?.tools.get(t.tool)?.name || 'Change'; }
 
@@ -135,7 +135,7 @@ export class Takes {
   keep() { const t = this.open; this.settle(t && t.off[t.last].size && M.same(t.shown === t.last ? this.app.model.project : t.lines[t.last + 1].project, t.lines[0].project) ? 'back' : 'kept'); }   // every piece off: nothing is kept
   takeBack() { this.settle('back'); }
   clean(t, k, off = t.off[k]) {
-    const c = t.ears?.[k], key = c && `${[...off].sort()}|${[...c.off].sort()}`; if (c?.had?.key === key) return c.had.p; const p = repaired(t, k, off.size ? mixed(t.came[0], t.came[k + 1], off) : t.came[k + 1]); if (c) Object.defineProperty(c, 'had', { value: { key, p }, configurable: true, writable: true }); return p;
+    const c = t.ears?.[k], key = c && `${[...off].sort()}|${[...c.off].sort()}`; if (c && c.had?.key === key) return c.had.p; const p = repaired(t, k, off.size ? mixed(t.came[0], t.came[k + 1], off) : t.came[k + 1]); if (c) Object.defineProperty(c, 'had', { value: { key, p }, configurable: true, writable: true }); return p;
   }
   /** what the person changed after the change came, put onto the song from before: null when there is nothing, {lost: true} when it cannot be told apart */
   since(t) {

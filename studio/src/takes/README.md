@@ -99,3 +99,11 @@ A change with several ideas has a table in the bar: instruments down, Before and
 `blend.js` puts a song together: `blend(now, to, songs, {only, but, span})`. Named instruments get exactly the notes and the sound of `to`. Levels and other settings come along only where the ideas differ in them, so a fader that the person moved stays. One drum (`id#row`) works only where both versions have the same blocks; otherwise the answer is null, never a guess.
 
 `recall.js` reads sentences such as "the first one was better, but keep the bass", "the drums from before", "idea 2 only in the second half" or "without the strings again", and looks through the whole list of changes, open, kept or taken back. `takes.recall(text)` gives `{title, lines, from, project}`, ready to be proposed, or null when it is about something else or leaves a doubt.
+
+## The ear
+
+Behind every proposed change the page listens (`ear.js`, `src/audition`). The change plays at once, as the tool made it. 0.7 s later the listening begins, and what it puts right goes into the version on the screen: not into the idea of the tool (`came`), but as steps on it (`take.ears[k] = {steps, done, why, off, left}`), each with a switch under "Checked by measuring, and put right". They are no step for Undo; they go with the change, and `clean(t, k)` is the version with the parts and repairs that are on.
+
+It gives up when the person edits, keeps, undoes or switches a part meanwhile, and after 15 s. It is silent when it finds nothing. Several ideas: each is heard when it is chosen. Not heard: Mix Doctor and Mixer (they are the person's own hand or measured already), pitch and time, the person's own mix, and what is taken back from the list.
+
+A tool passes `propose({wish, versions: [{project, ops}]})`: `wish` only when the person said something, in their words, because it decides what counts as meant. `ear: false` for what the tool has had checked itself.
