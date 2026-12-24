@@ -1,0 +1,82 @@
+import { drumsNamed, places, tracksNamed } from '../ops.js';
+
+const N = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }, count = w => N[w] || Number(w) || null, NUM = '(\\d+|one|two|three|four|five|six|seven|eight|nine|ten)';
+const POLITE = /^(?:(?:hey|hi|hello|ok(?:ay)?|so|well|now|and|then|please|pls|plz|claude|just|quickly|can|could|would|will|you|u|i|we|id|like|want|wanna|need|have|lets|let|me|us|to|help|try|gonna|gotta|go ahead and|is it possible)\s+)+/, AFTER = /\s+(?:please|pls|plz|thanks|thank you|thx|now|for me|real quick|quickly|again please|right now|somehow|in here|here in the program|on this|in this program|in this app)$/;
+const HOW = /^(?:(?:how (?:do|can|could|would|should|to)|where (?:do|can|could|would|should)|whats the (?:way|button) (?:to|for)|is there (?:a|any) (?:way|button) (?:to|for)|can i|could i|is it possible to|how)\s+(?:(?:i|you|we|one)\s+)?(?:(?:find|see|get to|go to|turn on|open|use)\s+(?=the |my |a ))?|(?:where|wheres|where is|where are|where did)\s+(?:(?:is|are|s|the|my|a)\s+)*)/;
+const the = '(?:(?:the|my|this|that|our|a|an|whole|entire|all)\\s+)*', SONG = '(?:song|track|project|tune|beat|mix|thing|it|this|that|everything)', VOICE = '(?:voice|vocals?|singing|vox|recording|voice recording|vocal recording|recorded voice|vocal take|take|voice take)';
+const SECTION = /^(?:pre ?-?chorus|chorus|hook|verse|bridge|breakdown|intro|outro|drop|solo|section|part)\b/;
+
+/** the names, and what each takes: the page's own sentences and Claude's tool "press" both end in one of them */
+export const NAMES = {
+  'metronome': 'to: on | off. It clicks while something is recorded or played in', 'count-in': 'to: 0 | 1 | 2 bars before a recording', 'grid': 'to: bar | beat | 8 | 16 | 3 (triplets) | 32 | off | auto',
+  'repeat': 'bars: this stretch plays over and over; to: off ends it', 'go to': 'bars: the playhead goes there', 'open': 'to: a tool, page or setting by its name or by what people call it ("Mixer", "sidechain", "velocity"): opens it in front of the person',
+  'fix voice': 'a recorded voice in tune, in time and at the right level in front of the band, measured: the best answer to a recording that sounds off, weak or buried', 'check mix': 'the Mix Doctor listens to all instruments and lists what gets in the way, each with a measured fix', 'fix mix': 'the same, and all its fixes go into the song', 'finish sound': 'mastering: the whole mix as loud, clear and even as the song allows',
+  'other takes': 'bars: a section; three other ways to play it (fuller, emptier, half time), made by the page from its own notes', 'original': 'shows the song as it was made', 'my version': 'back to the version of the person',
+  'record': 'bars: where. Recording with the microphone', 'export': 'to: mp3 | wav | stems | midi | project', 'add sound file': 'a sound file from the computer goes into the song', 'open file': 'a project file', 'new song': '', 'copy song': '', 'delete song': '', 'earlier versions': 'versions of this song that were kept',
+};
+/** done only by the person: these leave the song, use the microphone, write or read files, or delete */
+export const THEIRS = new Set(['record', 'export', 'add sound file', 'open file', 'new song', 'copy song', 'delete song', 'earlier versions']);
+
+export const tidy = s => ` ${String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '').replace(/[^a-z0-9#&+.\- ]+/g, ' ').replace(/\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ')} `.trim();
+const whole = (...l) => new RegExp(`^(?:${l.join('|')})$`);
+
+const LIST = [
+  ['metronome', whole(`(?:turn|switch|put) (on|off) ${the}(?:metronome|click(?: track)?)`, `(?:turn|switch|put) ${the}(?:metronome|click(?: track)?) (on|off)`, `(?:metronome|click(?: track)?) (on|off)`, `(start|enable|activate|add|play|stop|disable|mute|kill|give) (?:me )?${the}(?:metronome|click(?: track)?)`, `(no|with|without) ${the}(?:metronome|click(?: track)?)`), m => ({ to: /off|stop|disable|mute|kill|^no$|without/.test(m) ? 'off' : 'on' })],
+  ['count-in', whole(`(?:(?:set|make|turn on|add|give me) )?${the}(?:count ?-?in|countdown)(?: (?:to|of|for))? ${NUM}(?: bars?)?`, `(?:(?:set|make|turn on|add|give me) )?(?:a )?${NUM}(?: ?-?bars?)? (?:count ?-?in|countdown)(?: (?:before|when) .{0,30})?`, `(?:turn on|add|give me|switch on) ${the}(?:count ?-?in|countdown)(?: (?:before|when) .{0,30})?`), m => { const n = count(m); return n === null && m ? null : { to: Math.min(n || 1, 2) }; }],
+  ['count-in', whole(`(?:turn off|no|without|switch off|disable) ${the}(?:count ?-?in|countdown)`), () => ({ to: 0 })],
+  ['grid', whole(`(?:(?:set|change|switch|put|make) )?${the}(?:snap(?:ping)?|grid)(?: size)?(?: (?:to|at|on))? (?:1/)?(\\w+?)(?:ths?|nds?|s)?(?: notes?)?`, `(?:snap|grid)(?: to)? (?:1/)?(\\w+?)(?:ths?|nds?|s)?(?: notes?)?(?: grid)?`, `(?:turn|switch) (off) ${the}(?:snap(?:ping)?|grid)`), m => { const to = { triplet: '3', triplets: '3', eight: '8', eigh: '8', sixteen: '16', sixteenth: '16', quarter: 'beat', 4: 'beat', 1: 'bar', beat: 'beat', bar: 'bar', 8: '8', 16: '16', 32: '32', 3: '3', off: 'off', auto: 'auto', automatic: 'auto' }[m]; return to ? { to } : null; }],
+  ['repeat', whole(`(?:loop|repeat|cycle)(?: me)? (?!it$|that$)(.+?)(?: (?:over and over|on repeat|forever|again and again))?`, `(?:play|put|hear) (.+?) (?:on (?:a )?(?:loop|repeat)|over and over(?: again)?|in a loop)`), (m, p) => { const bars = spot(p, m); return bars && { bars }; }],
+  ['repeat', whole(`(?:stop|turn off|end|switch off|exit) ${the}(?:looping|loop|repeating|repeat|cycle)`, `(?:loop|repeat) off`), () => ({ to: 'off' })],
+  ['go to', whole(`(?:go|jump|skip|move|take me)(?: me)?(?: the)?(?: playhead)? to (.+)`), (m, p) => { const bars = spot(p, m); return bars && { bars }; }],
+  ['check mix', whole(`(?:check|analy[sz]e|test|listen to|inspect) ${the}(?:mix|mixing|levels|balance|sound of ${the}${SONG})`, `(?:is|are) ${the}(?:mix|levels) (?:ok(?:ay)?|good|fine|alright|balanced|right)`, `whats wrong with ${the}mix`, `(?:run|start|use) ${the}mix doctor`), () => ({})],
+  ['fix mix', whole(`(?:fix|repair|clean up|sort out|improve) ${the}mix(?:ing)?`, `(?:fix|solve) everything (?:in|with|wrong with) ${the}mix`), () => ({})],
+  ['finish sound', whole(`(?:master|mastering|finali[sz]e)(?: ${the}${SONG})?`, `make ${the}${SONG} (?:(?:as )?loud(?:er)? (?:enough )?(?:as|like|for|on) (?:spotify|streaming|the radio|radio|other songs|real songs|a real song|professional songs|commercial (?:songs|music))|(?:sound )?(?:finished|professional|pro|radio ready|release ready))`, `(?:do|run) ${the}(?:mastering|master)(?: (?:of|for|on) ${the}${SONG})?`, `finish ${the}(?:sound|mix)`), () => ({})],
+  ['fix voice', whole(`(?:auto ?-?tune|tune|pitch ?-?correct|fix the (?:pitch|tuning|timing) (?:of|in|on)|correct|fix|repair|clean up|sort out) ${the}${VOICE}`, `(?:put|get|make|bring) ${the}${VOICE} (?:in tune|in key|in time|sit(?: better)? in the mix|on pitch|fit(?: in)?(?: better)?(?: with)?(?: the)?(?: song| music| band)?)`, `${the}${VOICE} (?:sounds?|is|are|feels?) (?:a (?:bit|little) |slightly |kinda |kind of |really |so |totally )*(?:off|out of tune|off ?-?key|off pitch|flat|sharp|pitchy|weird|bad|wrong|out of time)(?: (?:can you |could you |please |pls )*(?:fix|tune|correct|help|repair)(?: (?:it|that|this|them|me|with that))?)?`, `(?:use|add|put) ${the}auto ?-?tune (?:on|to|for) ${the}${VOICE}`), () => ({})],
+  ['other takes', whole(`(?:(?:give|show|make|play) )?(?:me )?(?:(?:three|3|some|a few|another|other|different|more|two|2) )+(?:takes?|versions?|variations?)(?: (?:of|on|for) (.+))?`), (m, p) => { const bars = m ? spot(p, m) : 'selection'; return bars && { bars }; }],
+  ['record', whole(`(?:record|recording|start recording|sing|overdub)(?: (?:me|myself|a take|another take|${the}(?:voice|vocals?|singing|guitar|vox|mic|microphone|audio|take)))?(?: (?:over|in|at|on|onto|into|for|from) (.+)| here)?`, `(?:turn|switch) on ${the}(?:mic|microphone)`, `(?:turn|switch) ${the}(?:mic|microphone) on`, `(?:add|put in) ${the}(?:voice|vocals|singing)`), (m, p) => { const bars = m && !/^(?:here|the song|this|this song|top|it|the track|the beat|the mic|the microphone)$/.test(m) ? spot(p, m) : ''; return bars === null ? null : bars ? { bars } : {}; }],
+  ['export', whole(`(?:export|save|download|render|bounce|get|give me|make|create|send)(?: ${the}${SONG})?(?: (?:as|to|in|into))?(?: ${the})?(.*)`), m => { const w = m.replace(/^(?:a|an|the|my|me)\s+/, '').replace(/ (?:files?|format|version|tracks?|export|please|of (?:the |this |my |it)?(?:song|track|project|beat)?|for .*|to (?:my )?(?:computer|phone|pc|laptop|desktop|friend|disk).*|from .*)/g, ''); const to = /^(?:mp ?3)$/.test(w) ? 'mp3' : /^wave?$/.test(w) ? 'wav' : /^(?:(?:all |separate |individual |single )*(?:stems?|instruments?)(?: (?:separately|one by one))?|(?:every|each) instrument(?: (?:separately|alone))?|(?:separate|individual))$/.test(w) ? 'stems' : /^(?:midi?|mid|sonic pi)$/.test(w) ? 'midi' : /^project$/.test(w) ? 'project' : null; return to && { to }; }],
+  ['export', whole(`(?:export|download|save|render|bounce) ${the}${SONG}(?: (?:to|on|onto) (?:my |the )?(?:computer|phone|pc|laptop|desktop|disk|mac))?`, `(?:send|share) ${the}${SONG} (?:to|with) .{2,40}`, 'export|download|bounce|render|share'), () => ({ to: 'any' })],
+  ['add sound file', whole(`(?:import|upload|load|add|open|insert|drop in|bring in|use) ${the}(?:own )?(?:audio|sound|sample|wav|mp3|recording)s?(?: files?)?(?: (?:from|of|on) .{2,30}| of my own)?`), () => ({})],
+  ['open file', whole(`(?:open|load|import) ${the}project(?: file)?`), () => ({})],
+  ['new song', whole(`(?:start|make|create|begin|open)(?: me)? (?:a |an )?(?:(?:brand )?new|empty|blank|fresh) (?:song|project|track|beat)`, 'new (?:song|project)'), () => ({})],
+  ['copy song', whole(`(?:make|create|save) (?:me )?(?:a )?(?:copy|duplicate) of ${the}(?:song|project)`, `(?:copy|duplicate|clone) ${the}(?:whole |entire )?(?:song|project)`, `save (?:this|it|the song) as (?:a )?(?:new|copy|second)(?: song| one| version)?`), () => ({})],
+  ['delete song', whole(`(?:delete|throw away|trash|get rid of) ${the}(?:song|project)`), () => ({})],
+  ['earlier versions', whole(`(?:show|open|see)?(?: me)? ?${the}(?:earlier|older|old|previous|saved|last) versions?(?: of ${the}${SONG})?`, `(?:version )?history`), () => ({})],
+  ['original', whole(`(?:show|play|hear|go back to|back to|switch to|let hear|listen to|see) ?(?:me )?${the}original(?: (?:version|song))?`), () => ({})],
+  ['my version', whole(`(?:show|play|hear|go back to|back to|switch to|listen to|see) (?:me )?my (?:own )?version`), () => ({})],
+  ['open', whole(`(?:open|show|see|launch|bring up|pull up|go to|take me to)(?: me)?(?: up)? (?:the |my |a )?(.+?)(?: (?:panel|window|page|tab|tool|view|editor))?`), m => ({ to: m })],
+];
+const FACTS = [
+  ['key', whole(`(?:what|which)(?: is|s)? ?(?:the )?key(?: (?:is|are|of))?(?: (?:this|it|the|my|we))*(?: song| track| in)*(?: in)?`, `(?:what|whats|which) ${the}?key(?: .{0,20})?`)], ['tempo', whole(`(?:what|whats|which|how many|how fast)(?: is)? ?${the}(?:bpm|tempo|speed)?(?: (?:is|has|does|of|this|the|my|it|have))*(?: song| track| beat)?(?: (?:at|have|in|now))?`)],
+  ['length', whole(`how (?:long|many (?:minutes|seconds|bars))(?: (?:is|are|does|has|do|there|in|this|the|my|it|whole|now|last|we|have|got|of))*(?: song| track| beat)?(?: (?:now|last|have|long|in total|in all))*`, `(?:what|whats)(?: is)? ${the}(?:length|duration)(?: of ${the}${SONG})?`)],
+  ['sections', whole(`(?:what|which|how many) (?:sections|parts)(?: (?:are|there|does|do|have|has|in|this|the|my|it|i|we|is))*(?: song| track| got)?(?: (?:have|got|there))?`, `(?:what|whats)(?: is)? ${the}structure(?: of ${the}${SONG})?`)], ['instruments', whole(`(?:what|which|how many) (?:instruments|tracks|channels|sounds)(?: (?:are|there|does|do|have|has|in|used|this|the|my|it|i|we|is|play|playing))*(?: song| track| got)?(?: (?:have|got|there|use))?`)],
+  ['meter', whole(`(?:what|whats|which)(?: is)? ${the}(?:time signature|meter|metre)(?: .{0,25})?`)],
+];
+
+/** bars of a place by name, "selection" for "this", null when there is no such place */
+function spot(p, text) {
+  const t = text.trim().replace(/^(?:the|my|just|only)\s+/, '').replace(/^bars? (?=\d)/, ''); if (/^(?:this|here|it|that|this (?:part|section|bit)|that (?:part|section|bit)|the selection|(?:the )?selected (?:part|section|bars))$/.test(t)) return 'selection';
+  const n = /^(\d+)(?: ?(?:-|to|until|through) ?(\d+))?$/.exec(t), last = Math.round(p.sections.length ? (p.sections.at(-1).t + p.sections.at(-1).len) / p.bar : 1); if (n) return +n[1] >= 1 && +n[1] <= last && (!n[2] || (+n[2] >= +n[1] && +n[2] <= last)) ? n[2] ? `${+n[1]}-${+n[2]}` : n[1] : null;
+  const o = /^(first|second|third|fourth|last|1st|2nd|3rd|4th) (.+)$/.exec(t), named = o ? `${o[2]} ${{ first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4 }[o[1]] || 'last'}` : t, lastOf = / last$/.test(named) && named.slice(0, -5); if (!SECTION.test(named)) return null;
+  const word = s => s.toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[- ]/g, '').trim(), kind = w => w.replace(/^(?:hook|drop|refrain)/, 'chorus'), want = kind(word(lastOf || named)), all = p.sections.filter(s => { const w = word(s.name); return kind(w) === want || kind(w).replace(/\d+$/, '') === want || (/^(?:hook|drop)\d*$/.test(word(lastOf || named)) && s.hook && !/\d/.test(want)); }); if (!all.length) return null; const s = lastOf ? all.at(-1) : all[0];
+  return `${Math.round(s.t / p.bar) + 1}-${Math.round((s.t + s.len) / p.bar)}`;
+}
+function renamed(p, raw) {
+  const m = /^(?:.*?\b)?(?:rename|call|name|change the name of)\s+(.+?)\s+(?:to|into|as|=|->)\s+["“']?(.+?)["”']?[.!]*$/i.exec(raw) || /^(?:.*?\b)?(?:call|name|rename)\s+(this song|the song|this track|it|this section|this)\s+["“']?(.+?)["”']?[.!]*$/i.exec(raw); if (!m || m[2].length > 60) return null;
+  const what = tidy(m[1]).replace(/^(?:the|my) /, ''), to = m[2].replace(/\s+(?:please|pls)$/i, '').trim(); if (/^(?:(?:this |whole )?(?:song|project|beat|track))$/.test(what) || (what === 'it' && !/\bsection\b/.test(raw))) return { op: { op: 'rename', song: true, to } };
+  const bars = spot(p, what); if (bars && bars !== 'selection' && !/^\d/.test(what)) { const at = (parseInt(bars, 10) - 1) * p.bar, s = p.sections.find(x => Math.abs(x.t - at) < 1e-3); return s && { op: { op: 'rename_section', section: s.name, name: to } }; }
+  try { const l = tracksNamed(p, m[1].replace(/^(?:the|my)\s+/i, '').replace(/\s+(?:track|instrument|channel)$/i, '')); return l.length === 1 ? { op: { op: 'rename', track: `#${l[0].id}`, to } } : null; } catch { try { const d = drumsNamed(p, [what]); return d?.length === 1 ? { op: { op: 'rename', track: `#${d[0].t.id}#${d[0].t.rows[d[0].row]}`, to } } : null; } catch { return null; } }
+}
+
+/**
+ * A sentence that names something the page can do: {name, to?, bars?, how?} (how: they ask where or how, so it is shown and not done), {fact}, {op} for a new name, {undo: n}, or null.
+ * The whole sentence has to fit: "record the bass louder" is a wish for Claude, not a recording.
+ */
+export function named(p, said) {
+  const raw = String(said).trim(); if (!raw || raw.length > 140 || /[\n;]/.test(raw)) return null; const re = /\b(?:rename|call|name)\b/i.test(raw) && renamed(p, raw.replace(/[?]+$/, '')); if (re) return re;
+  let s = tidy(raw), how = false; for (const [fact, r] of FACTS) if (r.test(s.replace(/^(?:hey |ok |so |tell me |do you know |can you tell me |please )+/, ''))) return { fact }; const h = HOW.exec(s); if (h && h[0].trim()) { how = true; s = s.slice(h[0].length); }
+  for (let k = 0; k < 4; k++) { const was = s; s = s.replace(AFTER, ''); if (!how || k) s = s.replace(POLITE, ''); if (s === was) break; } if (!s) return null; s = s.replace(/^(?:the|my) /, how ? '' : '$&');
+  const u = new RegExp(`^(?:undo|take back|revert|reverse) (?:the |my )?(?:last |previous )?${NUM} (?:changes|steps|things|edits|times|moves)$`).exec(s) || new RegExp(`^(?:go back|undo) ${NUM} (?:changes|steps|times|edits)$`).exec(s); if (u && !how) return { undo: count(u[1]) };
+  for (const [name, r, fn] of LIST) { const m = r.exec(s); if (!m) continue; const got = fn(m.slice(1).find(x => x !== undefined) || '', p); if (got) return { name, ...got, ...(how ? { how } : {}) }; }
+  return how && s.split(' ').length <= 6 ? { name: 'open', to: s, how } : null;
+}

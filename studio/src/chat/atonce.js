@@ -3,6 +3,8 @@ import { aim } from './digest.js';
 import { carried } from './deed.js';
 import { understood } from './plain.js';
 import { fitChords } from './fit.js';
+import { named } from './named.js';
+import { pressed } from './press.js';
 
 /** what is meant with "this", as the recogniser and the one who carries out need it */
 export function meantBy(app, about = null) {
@@ -15,7 +17,7 @@ export function meantBy(app, about = null) {
 /** carries out a simple wish without Claude: {said, changed?}, or null when it is not simple or not certain */
 export function atOnce(app, words, { sel, start }) {
   const take = app.takes?.open; if (take && /^\W*(?:ok(?:ay)?|yes|yeah)?\W*(?:i(?:'ll)? )?keep (?:it|this|that)(?: one)?\W*$/i.test(words)) { app.takes.keep(); return { said: 'Kept' }; }
-  const it = understood(app.project, words, { sel, sounds: app.sounds?.library?.() || [] }); if (!it) return null; const v = app.player;
+  const it = understood(app.project, words, { sel, sounds: app.sounds?.library?.() || [] }); if (!it) return pressed(app, named(app.project, words), words); const v = app.player;
   if (it.act === 'undo') { if (take && take.shown < 0) { app.takes.takeBack(); return { said: `Taken back: ${take.title}` }; } const l = app.back('undo'); return { said: l ? `Undone: ${l}` : 'Nothing to undo' }; }
   if (it.act === 'redo') { const l = app.back('redo'); return { said: l ? `Redone: ${l}` : 'Nothing to redo' }; }
   if (it.act === 'stop') { app.do.song.stop(); return { said: 'Stopped' }; }

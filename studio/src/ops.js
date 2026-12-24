@@ -5,7 +5,7 @@ import { LOUD, counts, fromText, likeIn, lineText, rowNamed, short, sounding, sy
 import { bent as bentBy, refit } from './bend.js';
 import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
-import { rowSettings, setRow } from './rack/steps.js';
+import { renameRow, renameTrack, rowSettings, setRow } from './rack/steps.js';
 import { rowOut } from './mixer/apart.js';
 
 const EPS = 1e-4, NEAR = 0.03, { index, round } = M, say = text => { throw new Error(text); };
@@ -337,7 +337,7 @@ const known = new Map();
 function fields(name) {
   if (known.has(name)) return known.get(name); const text = HELP[name] || '', out = new Set(['op']); for (const m of text.matchAll(new RegExp(`(?:^|[^\\w])${name} ?\\{`, 'g'))) {
     let deep = 1, part = ''; const parts = []; for (let i = m.index + m[0].length; i < text.length && deep; i++) { const c = text[i]; if ('{[('.includes(c)) deep++; if ('}])'.includes(c)) deep--; if (deep === 1 && c === ',') { parts.push(part); part = ''; } else if (deep) part += c; } parts.push(part);
-    for (const x of parts) for (const w of /:/.test(x) ? [x.split(':')[0]] : x.split('|')) { const f = /^\s*([a-z_]+)/.exec(w.replace(/\([^)]*\)/g, '')); if (f) out.add(f[1]); }
+    for (const x of parts) for (const w of x.split(':')[0].split('|')) { const f = /^\s*([a-z_]+)/.exec(w.replace(/\([^)]*\)/g, '')); if (f) out.add(f[1]); }
   }
   for (const m of text.matchAll(/(?:^|[ .])([a-z_]+)\?: /g)) out.add(m[1]); if (out.has('track') || out.has('tracks')) { out.add('track'); out.add('tracks'); } if (out.has('bars') || out.has('section')) { out.add('bars'); out.add('section'); } known.set(name, out); return out;
 }
@@ -357,4 +357,8 @@ export function apply(project, list, { most = 60 } = {}) {
   return { project: p, done, failed, spans: joined(spans), clips: p === project ? [] : changedClips(project, p), moved };
 }
 
-register('own_channel', (p, o) => { const [d] = drumsNamed(p, o.drum) || say('Which drum? Give "drum", for example "Drums: Kick"'), name = d.t.rows[d.row]; if (d.t.rows.length < 2) say(`${d.t.name} has only this one`); const [q, id] = rowOut(p, d.t.id, d.row); return { p: q, text: `${name} has a channel of its own now: ${index(q).tracks.get(id).name}`, spans: all(p) }; }, 'own_channel {drum}: takes one drum ("Drums: Kick") out of its kit as an instrument of its own that sounds as before, so that eq, effect, compress, pan, duck and groove can be used on it alone. level, mute, clear and sound know single drums without that: tracks "Drums: Kick".');
+register('own_channel', (p, o) => { const [d] = drumsNamed(p, o.drum) || say('Which drum? Give "drum", for example "Drums: Kick"'), name = d.t.rows[d.row]; if (d.t.rows.length < 2) say(`${d.t.name} has only this one`); const [q, id] = rowOut(p, d.t.id, d.row); return { p: q, text: `${name} has a channel of its own now: ${index(q).tracks.get(id).name}`, spans: all(p) }; }, 'own_channel {drum}: makes one drum ("Drums: Kick") an instrument of its own, for eq, effect, compress, pan or groove on it alone. level, mute and clear take "Drums: Kick" as tracks without that.');
+register('rename', (p, o) => {
+  const to = String(o.to ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) || say('"to" is the new name'), is = (a, b) => `${a} is called ${b} now`; if (o.song) return { p: { ...p, title: to }, text: is('The song', to), spans: all(p) };
+  const d = drumsNamed(p, o.track ?? o.tracks); if (d) { const [{ t, row }] = d; return { p: renameRow(p, t.id, row, to), text: is(`${t.rows[row]} (${t.name})`, to), spans: all(p) }; } const [t] = tracksNamed(p, o.track ?? o.tracks ?? say('What? Give "track", or "song": true'), true), q = renameTrack(p, t.id, to); return { p: q, text: is(t.name, index(q).tracks.get(t.id).name), spans: all(p) };
+}, 'rename {track | song: true, to}: a new name for it.');
