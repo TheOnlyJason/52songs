@@ -426,20 +426,6 @@ silence or a wrong sound; clip (one line each in mixer and rack)
 
 **Repair.** forget() leaves pattern and repeat alone when the player no longer has the clip, and Live.play() first pauses what plays. Hear without, the pads and Five tunes call app.clip?.panel?.live.end() first, as rack/preview.js:17 does; that also keeps the playhead, which otherwise ends at bar 3. Tried in a copy: before/after, Five tunes, the phone, the pads and opening the Clip all work; Hear without ends the clip and stays silent instead of playing the intro.
 
-### sound-8: A loop of one's own that is tried in the Sound Finder sounds in another key and at another speed than what "Add" puts into the song.
-
-silence or a wrong sound; sounds
-
-**The person.** Has a chord loop (100 BPM, A minor) and a song in F minor at 142 BPM. Tried in the list, it sounds in E flat minor and at half the speed, out of tune with the song. After Add it is in F minor at 142 BPM. By ear one would throw it away.
-
-**Shown by.** slot.sh node sound/n01.cjs
-
-**Seen.** The file, first chord: A3 C5 E4. Tried: Bb3 Eb4 F#3, rate 0.71. After Add: "fits: 100 to 142 BPM, A minor to F minor", first chord Ab3 Ab4 C4.
-
-**Cause.** sounds/panel.js:34 tries it with trial(), which plays the file faster or slower (sounds/library.js:37, looped()), so the pitch moves with it. Add (panel.js:48) goes through app.loops.use, which stretches it and moves it into the key.
-
-**Repair.** For an own loop without a place of its own, let app.loops make the fitted sound first and try that one. Until it is there, say "Fitting it to the song". Not tried.
-
 ### sound-9: The keys of the panel Play are silent after another song has been opened, until the song is played once.
 
 silence or a wrong sound; record
@@ -486,13 +472,13 @@ silence or a wrong sound; rack
 
 a dead end or a wrong promise; sounds (the line is in studio/src/actions.js)
 
-**The person.** Tries a sound in the Sound Finder, presses "Use it" and clicks on bar 52 to hear it there. The song jumps back to bar 11 and goes round bars 11 to 14, although Repeat is off. "Play from here" in the menu of a section does the same. Only stopping frees it.
+**The person.** Tries a sound in the Sound Finder and clicks on bar 52 to hear it there. The song jumps back to bar 11 and goes round bars 11 to 14, although Repeat is off. "Play from here" in the menu of a section does the same. Only stopping frees it.
 
 **Shown by.** slot.sh node sound/d01.cjs use use (or: use try); m01.cjs ripple for an idea
 
 **Seen.** used: loop [40,56], looping false. A click on bar 52: at 11.2. Play from here, in the menu of Verse 2 (bar 52): at 11.3. Idea heard in bars 51 to 58, a click on bar 41: at 51.2.
 
-**Cause.** sounds/panel.js:36 and ghost/line.js:91 put a repeat of their own into the player. After Use it, panel.js:54 leaves it there. actions.js:154, to(), knows only the repeat of the page, and player.js:70 pulls every start back into the player's repeat.
+**Cause.** sounds/panel.js (while a sound is tried) and ghost/line.js:91 put a repeat of their own into the player. actions.js:154, to(), knows only the repeat of the page, and player.js:70 pulls every start back into the player's repeat.
 
 **Settled so far.** to() puts the page's own repeat back. Open: the Sound Finder leaves its repeat behind after Use it.
 

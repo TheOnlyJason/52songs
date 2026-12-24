@@ -35,7 +35,7 @@ export class App {
   get key() { return parseKey(this.project.key); }
   get length() { return lengthOf(this.project); }
   /** a voice, notes or a hummed tune are being taken down */
-  get recording() { const { rec, hands, hum } = this.record || {}; return [rec, hands].some(r => r && r.phase !== 'idle') || Boolean(hum?.on); }
+  get recording() { const { rec, hands, hum, sketch } = this.record || {}; return [rec, hands].some(r => r && r.phase !== 'idle') || Boolean(hum?.on) || /^(asking|on|busy)$/.test(sketch?.phase); }
   /** somebody records or is on a stage of its own. What was begun before and ends now (an answer of Claude, a finished mix) neither plays nor moves the song */
   get engaged() { return this.recording || Boolean(document.querySelector('dialog[open], #singing')); }
   /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
