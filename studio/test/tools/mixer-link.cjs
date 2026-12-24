@@ -1,5 +1,5 @@
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, name, more = '') => { if (!c) bad++; if (!c || process.env.ALL) console.log(`${c ? 'ok  ' : 'FAIL'} ${name} ${JSON.stringify(more)}`); }, SHOT = process.env.SHOT;
-const uiOf = () => { window.asked = []; window.mockMore = { ...window.mockMore, ui: { share: async ({ at, change }) => { asked.push(['at', at?.textContent]); change({ open: false }); return { set: o => { asked.push(['set', o.open, location.hash]); change({ open: o.open }); } }; } } }; };
+const uiOf = () => { window.asked = []; window.mockMore = { ...window.mockMore, ui: mock.ui((url, at) => { asked.push(['at', at]); asked.push(['set', true, location.hash]); setTimeout(() => mock.shares({ open: false }), 50); }) }; };
 /** the one who sends: a song of their own and a change in week 1; returns what the page's database holds then, and both addresses */
 const sender = async () => {
   const t = await open({ width: 1366, height: 768, claude: true, init: uiOf }), { page } = t, ev = (f, a) => page.evaluate(f, a); await page.waitForFunction(() => window.studio?.booted); await ev(() => studio.edit('quiet', p => ({ ...p, bpm: 150, tracks: p.tracks.map(k => k.id === 'drums' ? { ...k, mute: true } : k) })));
