@@ -5,7 +5,7 @@ import { kindOf } from './groove.js';
 // Kick, snare and clap in the middle; the rest of the kit as one sees it from the front.
 const KIT = { hat: 0.3, open: 0.24, ride: -0.35, shaker: -0.5, crash: -0.35, rim: -0.22, cowbell: 0.4 }, PAIRS = { tom: 0.35, perc: 0.5, conga: 0.45 };
 const midi = c => Math.round(440 * 2 ** ((c - 69) / 12)), r2 = x => Math.round(x * 100) / 100;
-function spread(t) {
+export function spread(t) {
   let side = -1; return { ...t, voices: t.voices.map(v => { if (v.layers.some(la => la.a.pan)) return v; const kind = kindOf(t.rows[v.row ?? 0]), at = PAIRS[kind] ? (side = -side) * PAIRS[kind] : KIT[kind] || 0; return at ? { ...v, layers: v.layers.map(la => ({ ...la, a: { ...la.a, pan: at } })) } : v; }) };
 }
 /**
