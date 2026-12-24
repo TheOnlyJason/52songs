@@ -31,9 +31,12 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
         {"dist/bundles/mediabunny-aac-encoder.min.mjs": "clip/aac.js", "licenses/ffmpeg/COPYING.LGPLv2.1": "clip/LICENSE-ffmpeg.txt", "licenses/ffmpeg/LICENSE.md": "clip/LICENSE-ffmpeg-parts.txt"}),
 }
 
+JOINER = {"esbuild-wasm": ("0.25.12", "rZqkjL3Y6FwLpSHzLnaEy8Ps6veCNo1kZa9EOfJvmWtBq5dJH4iVjfmOO6Mlkv9B0tt9WFPFmb/VxlgJOnueNg==",   # used here only, nothing of it is in the page
+    {"lib/main.js": "esbuild/lib/", "bin/esbuild": "esbuild/bin/", "esbuild.wasm": "esbuild/", "wasm_exec.js": "esbuild/", "wasm_exec_node.js": "esbuild/", "package.json": "esbuild/"})}
 
-def package(name):
-    version, sha, take = PACKAGES[name]; base = name.split("/")[-1]; path = os.path.join(CACHE, f"{base}-{version}.tgz")
+
+def package(name, packages=PACKAGES, into=VENDOR):
+    version, sha, take = packages[name]; base = name.split("/")[-1]; path = os.path.join(CACHE, f"{base}-{version}.tgz")
     if not os.path.exists(path):
         os.makedirs(CACHE, exist_ok=True)
         with urllib.request.urlopen(f"https://registry.npmjs.org/{name}/-/{base}-{version}.tgz", timeout=120) as r: data = r.read()
@@ -45,7 +48,7 @@ def package(name):
             rel = m.name.split("/", 1)[-1]
             for src, dst in take.items():
                 if m.isfile() and (rel == src or (src.endswith("/") and rel.startswith(src))):
-                    out = os.path.join(VENDOR, dst + rel[len(src):] if src.endswith("/") else dst + os.path.basename(src) if dst.endswith("/") else dst)
+                    out = os.path.join(into, dst + rel[len(src):] if src.endswith("/") else dst + os.path.basename(src) if dst.endswith("/") else dst)
                     os.makedirs(os.path.dirname(out), exist_ok=True); open(out, "wb").write(t.extractfile(m).read())
 
 
@@ -111,8 +114,8 @@ def together(played):
 def imports(path, seen):
     if path in seen: return seen
     seen[path] = True
-    for rel in re.findall(r"""^\s*(?:import|export)\s[^;'"]*?from\s*'(\.[^']+)'|^\s*import\s*'(\.[^']+)'""", open(path).read(), re.M):
-        f = os.path.normpath(os.path.join(os.path.dirname(path), rel[0] or rel[1]))
+    for rel in re.findall(r"""^\s*(?:import|export)\b(?:[^;'"]*?\bfrom)?\s*['"](\.[^'"]+)['"]""", open(path).read(), re.M):
+        f = os.path.normpath(os.path.join(os.path.dirname(path), rel))
         if os.path.exists(f): imports(f, seen)
     return seen
 
@@ -155,7 +158,10 @@ def main():
     shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor"))
     for old in ("wasm", "bin"):   # from builds before it was text
         if os.path.exists(f := os.path.join(DIST, "vendor/engine/core/wasm/clockwork-scsynth." + old)): os.remove(f)
-    together(set(json.load(open(os.path.join(ST, "src/rack/needs.json"))).get("samples", [])) | {k for w in weeks for k in json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json")))["samples"]}); ahead()
+    together(set(json.load(open(os.path.join(ST, "src/rack/needs.json"))).get("samples", [])) | {k for w in weeks for k in json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json")))["samples"]})
+    package("esbuild-wasm", JOINER, CACHE)
+    if subprocess.run(["node", os.path.join(ROOT, "tools/studio_join.mjs"), DIST, os.path.join(CACHE, "esbuild")]).returncode: sys.exit("the scripts could not be joined")
+    ahead()
     files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
     print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")
     if max(map(os.path.getsize, files)) > 30e6: sys.exit("a file is too large to publish (32 MB)")

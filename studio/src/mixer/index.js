@@ -5,6 +5,7 @@ import { Curves } from './curves.js';
 import { NAMES } from './names.js';
 import { colour, effect, fade, group, move, solo } from './op.js';
 import { Mixer } from './panel.js';
+import { Relief } from './relief.js';
 
 export function install(app) {
   register('effect', effect, `effect {tracks (or "mix" for the whole mix), fx: ${EFFECTS.map(e => e.id).join(' | ')} | compressor | shared reverb (one room for all: better than a reverb each when several need one), amount?: 0..100, set?: {"room size": 70, "time": "1/8 dotted"}, off?: true, remove?: true}: puts an effect on instruments or changes the one they have. off keeps its settings. Amounts: reverb 15-35 is usual, 60 a lot; distortion 20 is warm, 70 rough; width 50 is neutral. effect {tracks, named: ${NAMES.map(n => `"${n.id}"`).join(' | ')}}: replaces equalizer, compressor and effects of these instruments with a ready setting.`);
@@ -13,7 +14,7 @@ export function install(app) {
   register('group', group, 'group {name, tracks?, db?}: puts instruments under one fader and one row of effects ("Drums", "Voices"), or changes who is in it or how loud it is (0 as they are). Its effects: effect {group: "Voices", ...} instead of tracks. In all other operations the name of a group stands for its instruments. group {name, apart: true}: no group any more, everything as loud as before.');
   register('solo', solo, 'solo {tracks, on?}: only these are heard; on false ends it for them.');
   register('colour', colour, `colour {tracks, to: ${Object.keys(NAMED).join(' | ')}}: the colour of instruments on the page. Changes nothing in the sound.`);
-  const curves = app.curves = new Curves(app); app.on(() => curves.hang()); curves.hang();
+  app.relief = new Relief(app); const curves = app.curves = new Curves(app); app.on(() => curves.hang()); curves.hang();
   app.adds.find.push(() => [{ id: 'mixer moves', label: 'Move a knob over the song', words: 'automation automate lfo modulation sidechain ride envelope curve swing', icon: 'mixer', run: () => { app.shell.go('mixer'); app.say('Press the name of any knob, or turn it while the song plays', null, 9000); } }]);
   app.shell.desk({ id: 'mixer', name: 'Mixer', order: 30, open: host => new Mixer(host, app) });
 }

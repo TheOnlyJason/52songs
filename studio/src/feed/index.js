@@ -1,13 +1,13 @@
 import { icon } from '../ui.js';
 export function install(app) {
-  let open = null, ready = null; const modules = Promise.all([import('./stage.js'), import('./dress.js'), import('./restyle.js'), import('./words.js')]); modules.then(m => { ready = m; }, () => {}); modules.catch(() => {});
+  let open = null, ready = null; let loading = null; const load = () => loading ||= Promise.all([import('./stage.js'), import('./dress.js'), import('./restyle.js'), import('./words.js')]).then(m => ready = m).catch(e => { loading = null; throw e; }); load().catch(() => {});
   /** the notes in the recording that plays, null when there is none; undefined: another song was opened, or it takes too long */
   const heard = async () => {
     const { week } = app.project, look = () => app.ghost?.next?.sung(app.project) ?? null; let l = look(); if (l === 'busy') app.say('Finding the notes in your recording');
     for (let k = 0; l === 'busy' && k < 600; k++) { await new Promise(r => setTimeout(r, 100)); if (app.project.week !== week) return undefined; l = look(); } if (l === 'busy') { app.say('Finding the notes takes too long. Try again in a moment'); return undefined; } return l;
   };
   const start = async (part = null) => {
-    if (open) return; app.player.pause(); if (!app.player.allow()) return void app.say('This browser cannot play the studio\'s sounds'); const waking = app.player.wake(); waking.catch(() => {}); const [{ Feed }, { tuneOf }] = await modules; if (open) return; const sung = part === null ? await heard() : null; if (open || sung === undefined) return;
+    if (open) return; app.player.pause(); if (!app.player.allow()) return void app.say('This browser cannot play the studio\'s sounds'); const waking = app.player.wake(); waking.catch(() => {}); let parts; try { parts = await load(); } catch (e) { console.warn('styles:', e); app.say('The styles did not load. Is the connection working? Try again in a moment'); return; } const [{ Feed }, { tuneOf }] = parts; if (open) return; const take = app.takes?.open; if (take) app.takes.settle(take.shown < 0 ? 'back' : 'kept', { quiet: true }); const sung = part === null ? await heard() : null; if (open || sung === undefined) return;
     if (part !== null && !ready[2].worth(app.project, part)) { app.say(`${app.project.sections[part]?.name || 'This part'} has no melody or chords that another band could play to`); return; }
     if (part === null && !tuneOf(app.project, sung)) { app.say('There is no tune in this song yet. Play, draw or hum one first'); return; } const shut = app.shell.stage({ name: 'Your tune in 16 styles', open(host) { open = app.feed.stage = new Feed(host, { app, sung, part, shut: () => shut() }); return { closed() { open.closed(); open = app.feed.stage = null; } }; } });
   };

@@ -26,6 +26,7 @@ node studio/test/sound.cjs 01 live              # the song in a real browser: li
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it, PART=2/3 the second third of it (logs in test/out/all)
+BUILT=1 bash studio/test/all.sh                 # the same on studio/dist, the page as it goes online; without BUILT the tests see the source and need no build. Before every update
 node studio/test/tools/visits.cjs [40]          # the code that saves: several windows, devices and slow lines in virtual time, scenes and random visits (test/world)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
 python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json
@@ -100,7 +101,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 - What a note sounds like: pitch `n + clip.tr + track.tr`, level `layer.amp * note.v * clip.g`, track level `track.vol`.
 - Mixer settings, effect slots, ducking, recordings (`kind: "audio"`), own songs, notes for the Brain: `studio/PLAN.md`, part 3.
 
-## Modules (`src/`, plain ES modules, no build step)
+## Modules (`src/`, plain ES modules)
 
 | file | what it does |
 |---|---|
@@ -138,10 +139,18 @@ browser is told to save data. Browsers find modules one behind the other, so the
 `studio_build.py`) and puts `style.css` into it: nobody has to keep that. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
 engine is packed (raw deflate) and Sonic Pi's samples are FLAC, both as base64 in `.txt`, because `.bin` and `.flac` do not reach everybody the page is shared with:
 about half the size, the same numbers (`test/tools/sound-files.cjs`).
+A page may have 512 files at most, and each of them is a request, so the build puts together what belongs together: every script with those that only it uses (`tools/studio_join.mjs`),
+the tools' `style.css` in `tools.css`, small sounds in packs (`packs.js` says where each of them lies; `bytesOf` in `engine.js` finds them, so nothing else may fetch a sound), the
+licences in `vendor/LICENSES.txt`. A script that something finds by its address (`import()`, a worker, a test) stays a file of its own; the build sees that by itself.
 While nothing happens nothing works or paints: `test/tools/rest.cjs` counts frames, timers and changes with every tool open.
 
 **Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);
 the tool at the side is kept by `shell.js`. Tests open the page as somebody who has been here; `open({fresh: true})` is a newcomer.
+
+**Whoever is sent a link.** An address with a song in it opens `listen.js`, the name and Play, for somebody new and for somebody who may look but not write (`52songs-studio/guest`, noted from `user.can('data.write')`); whoever works here gets the studio. The sender's song does not count as one's own, so the page comes again the
+second time. Without the database nobody is signed in: it says so, and for a finished week that this is the original. `test/tools/program-friend.cjs`.
+
+**Saving files.** `app.saves()`: true, false, or null while the service has not answered; `app.on(what => what.has('saves'))` tells when it changes. Ask before a long piece of work, not after it. `app.give` says itself when it cannot save.
 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
@@ -189,7 +198,7 @@ steps that are wide enough to aim at.
 Rules of the page: it is served in a sandboxed frame, so no `alert/confirm/prompt/print/window.open`, no `<a download>`, no
 outside requests except Google Fonts; sound and clipboard only from a click; everything from files or the database goes in with
 `textContent`; no sideways page scrolling down to 360 px; touch targets about 40 px on touch screens (36 by 42 the smallest); text at least
-13 px. When a file of the page does not arrive, or arrives cut off, `index.html` says so and offers to try again.
+13 px. When a file of the page does not arrive, or arrives cut off, `index.html` says so and offers to try again; the tools' styles are asked for twice (`tools.js`).
 
 ## Putting it online
 
@@ -233,5 +242,5 @@ Loading the engine and the sounds takes one to several seconds. Until then a rec
 
 - A style on the start page: a file with the first 5 to 8 seconds of each of its written tunes (`src/firsts/`, 48 files, made by `node tools/studio_firsts.cjs` in about three minutes). The page plays one only when the song would sound the same (`markOf`), otherwise it begins as without. Test `first-sound` names the ones that are out of date: make them again before publishing (`... trap-0 trap-1`).
 - Play in a song that is open: the bars from the playhead on are computed in the background while nobody does anything (`ahead`).
-- `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device.
+- `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
