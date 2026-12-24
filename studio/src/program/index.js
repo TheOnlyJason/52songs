@@ -20,14 +20,15 @@ export class Program {
   works() { return import('./works.js').then(m => m.works(this.app, this.where), () => this.app.say('This could not be loaded. Is the connection working?')); }
 
   menus() {
-    const { app } = this, act = app.do.song, p = app.player; if (!app.project) return []; return [
+    const { app } = this, act = app.do.song; if (!app.project) return []; return [
       ['File', [{ label: 'New song', run: () => app.songs.begin() }, { label: 'Choose a song', run: () => document.querySelector('#pick').click() }, '-', ...app.menus.export()]],
       ['Song', [{ label: 'Undo', off: !app.model.canUndo, run: () => app.undo() }, { label: 'Redo', off: !app.model.canRedo, run: () => app.redo() }, '-', ...app.menus.more().filter(i => i?.label !== 'New song' && i?.label !== 'Redo' && i?.label !== 'Help')]],
-      ['Play', [{ label: p.playing ? 'Pause' : 'Play', run: () => act.play() }, { label: 'Back to the start', run: () => act.toStart() }, { label: 'Repeat the marked part', on: Boolean(app.state.looping), run: () => act.repeat() }]],
+      ['Play', [{ label: 'Play or pause', run: () => act.play() }, { label: 'Back to the start', run: () => act.toStart() }, { label: 'Repeat the marked part', on: Boolean(app.state.looping), run: () => act.repeat() }]],
       ['Help', [{ label: 'How the studio works', run: () => app.help() }, { label: 'What works here', run: () => this.works() }]]];
   }
   /** a pick may come when the menus have changed since: it is looked up in those of this moment */
   pick([name, ...way]) {
+    if (document.querySelector('dialog[open]')) return;   // as with the keys: what lies behind an open window does not change unseen
     const items = this.menus().find(m => m[0] === name)?.[1], i = items && entry(items, way); if (!i) return; const f = navigator.userActivation; if (FILES.test(i.label) && f && !f.isActive) return void dialog(i.label, '<p>Choose it here.</p>', [{ label: 'Choose a file', main: true, run: i.run }], { light: true }); i.run();   // the page may open a file window only after a press inside the page
   }
   bar() {

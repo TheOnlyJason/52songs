@@ -15,6 +15,7 @@
 - The page has to declare `desktop: {}`. No permission is asked for, so there is no manifest tag. Without the declaration, in browsers and on phones the entry does not appear.
 - Files and folders exist there only inside "full access", which is also programs and a terminal, asks again after every published version and is usually refused outside the organisation. So: no export into a folder, no folder that is remembered. Files are never opened by a double click; the service has nothing for it.
 - The menu bar exists on a Mac only. Its entries are those of the page (`app.menus.export()`, `app.menus.more()`), so a new entry there appears by itself. A pick is looked up again by its labels, because the menus may have changed since they were sent.
+- Picks do nothing while a window is open over the page, as with the keys.
 - No keys are shown in it: the page has them already, and a key that both take could undo twice.
 - A file window opens only after a press inside the page; a pick from the menu bar may not count as one. Then a small window with "Choose a file" comes first (`FILES`).
 - `window.setOptions` is not used: options that differ load the page again, for ever if they change each time.
@@ -22,7 +23,7 @@
 
 ## What works here
 
-Everything that asks the person nothing is tried when the window opens: two bars are computed, a second of video is written, a megabyte is put into the browser's store and taken out again. Microphone, MIDI and a folder wait for a press unless they are allowed already. The share window is only looked for. Recording delay is what the panel Record knows. After claude.ai has asked about the microphone and loaded the page again, the window comes back.
+Everything that asks the person nothing is tried when the window opens: two seconds of a note are computed (not the open song: it may be muted), a second of video is written, a megabyte is put into the browser's store and taken out again. Microphone, MIDI and a folder wait for a press unless they are allowed already. So does the sound engine when nobody has pressed anything in the page yet, as after it was loaded again: the browser keeps it silent then. A service of Claude counts as missing only when it says so; one that does not answer within a minute is "No answer". The share window is only looked for. Recording delay is what the panel Record knows. After claude.ai has asked about the microphone and loaded the page again, the window comes back.
 
 "Same storage elsewhere": every place where the window is opened (browser tab, Claude app, installed program) leaves a mark in `localStorage` (`52songs-studio/works-seen`). Places that find each other's marks share the storage; the text has the storage's random name, so two texts can be compared, too.
 
