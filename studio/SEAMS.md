@@ -6,17 +6,6 @@ settled is taken out of this file by the session that settled it, and the file g
 
 Not listed, because settled since: the sung voice that was missing in built songs, for the Arranger, the Brain and the chat; the pick-up that came late when the intro was cut out.
 
-## mixer
-
-### files-10: The zip does not name everything its MIDI and Sonic Pi files leave out: recordings, replaced sounds, volumes of drum rows
-
-**confusing**. In the music program the singing is missing, the grand piano is a synth, the own bass is another sound, and the kick turned down to 20 % is at full strength again. No text in the zip mentions any of it.
-
-- Steps: 1. New song with a recording, a recorded piano and an own sample. 2. Set the kick's row volume to 20 % in the Channel Rack. 3. Export, MIDI, Sonic Pi and project files.
-- Seen: t2.mjs: both lists of missing things are empty; the script plays "Real piano" with `synth :piano` and "My own bass" with `synth :tri`. b2.cjs and b4.cjs: with a recording the zip has no text about missing things at all; only a remark at the end of the .rb mentions recordings. t5.mjs: the MIDI strength of the kick is 103/90 at 100 % and at 20 %, although it sounds at a fifth of the level.
-- Cause: export/leftout.js `mixerOnly` knows only mixer settings, and main.js:188 adds only time effects. sounds/plain.js replaces own, recorded and studio sounds without telling. export/midi.js:70 measures each row against its own level after the row volume, which cancels it.
-- Repair: In leftout.js add a line for each track of recordings ("a file of its own in the folder recordings") and, for the script, for each instrument that `plain()` changes ("plays with a similar sound of Sonic Pi"). In midi.js divide the usual level by `t.voices[x].vol ?? 1`, so that the row volume reaches the notes.
-
 ## recording
 
 ### recordings-3: The panel Recording lists a sound that this very song plays under 'Not in this song', with Delete
@@ -84,15 +73,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 
 ## takediff
 
-### saving-1: "Take back" also removes everything the person did since the change came, recordings included, without saying so
-
-**loses work**. A change by Claude or another tool is still open in the bar. The person goes on working and even records a verse. Later they press Take back, and the recording and all later edits leave the song together with the tool's change. The page only says "Taken back". After one more change Redo is gone. The work is then only in the list Changes, under the tool's name, and comes back only together with the change nobody wanted.
-
-- Steps: 1. Let a tool propose a change and leave the bar open. 2. Record something and move four blocks an octave up. 3. Press Take back in the bar. 4. Make one more change and reload.
-- Seen: (reviewer's scratch) saving/page5.cjs, in the page. Before: recording there, 4 blocks up. After Take back: no recording, 0 blocks up, message "Taken back  Bring it back". After one more change: Redo false. Next visit: Earlier versions 0. In contrast, the same change kept first and taken out later from the list leaves later work alone (bass back to 1, my tempo 150 stays).
-- Cause: studio/src/takes/index.js:98-103. settle('back') swaps to the line "Before", whatever was edited in the version since. The README says edits belong to the version shown, but the screen does not. Keep has a sentence for this case (line 103), and so does switching off a part (line 69).
-- Repair: When the version was edited after it came, take only the change out, as again() does: grafted(project, {before: came[0], after: came[last + 1]}, all parts, {back: true}). graft.mjs shows this works: for three kinds of change the recording and the edits stayed, 0 parts missed. The least would be to say "Taken back, with what you changed since" and offer to keep that work.
-
 ### time-4: Take Diff: with "Tempo" switched off or taken back, recordings are cut short and start late, and loops run at the wrong speed
 
 **wrong sound**. Claude makes the song slower and the drums softer. I keep my tempo and only the drums: my voice now starts half a second late and breaks off 18 seconds early, and I cannot pull the end out again.
@@ -147,14 +127,3 @@ t7.mjs: the library's Tabla loop shows up as "another sound" and plays at rate 0
 - Seen: (reviewer's scratch) sound/web/only.cjs uses the real panel and buttons with a made-up check result. Before: 9 instruments heard. After Keep, after Stop and Play from bar 1, and after opening another panel: "bass drums", the player does not have the song on the screen, and 0 buttons are pressed.
 - Cause: studio/src/doctor/index.js:23. follow() clears `alone` on every 'project' message, assuming the player has just been given the whole song. takes/index.js:105 close() sends that message without any change of the song, so the player keeps the reduced version and together() no longer does anything.
 - Repair: In follow(), call this.together(); instead of clearing `alone` by hand. It gives the player the song and does nothing when the player has it already.
-
-## jam
-
-### sound-9: Going straight from one best moment of a jam to another loses its first beat, and the first key after listening is silent
-
-**small**. "Hear it" on a second moment while the first plays: the kick, bass and chord on the one are missing. Playing a key to go back to the band makes no sound the first time.
-
-- Steps: Live Jam, Best moments: "Hear it" on one, then on another while it still plays. Or press a key while a moment plays.
-- Seen: (reviewer's scratch) sound/web/best.cjs, in the page. From silence the moment's first hit comes 0.18 s after the press; while another one plays, the first hit comes after 1.16 s, so the downbeat is missing. best.mjs (simulated engine): 16 instead of 25 synths, and a key pressed in that moment makes no sound.
-- Cause: studio/src/jam/stand.js:42. hush() takes the session away and opens a new one only after the purge. jam/best.js:26-27 play() and stage.js play() go on in the same moment, and replay() and press() return without a session.
-- Repair: Keep the promise of hush() (this.hushing). In Best.play wait for it before t0 is set and the first go(), and in press() play the note when it is done.
