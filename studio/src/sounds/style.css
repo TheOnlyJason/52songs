@@ -46,3 +46,6 @@
 .sounds .mine { display: flex; align-items: flex-start; gap: 8px; } .sounds .mine .shape { flex: 1; min-width: 0; } .sounds .hold { flex: none; margin-top: 8px; height: 30px; padding: 0 10px; } .sounds .hold[hidden] { display: none; }
 .sounds li .pin { box-shadow: none; flex: none; display: grid; place-items: center; width: 30px; height: 34px; border: 0; background: none; color: var(--faint); } .sounds li .pin[aria-pressed=true] { color: var(--go); background: none; border: 0; box-shadow: none; }
 @media (pointer: coarse) { .sounds .hold { height: 44px; margin-top: 4px; } .sounds li .pin { width: 44px; height: 44px; } }
+.sounds .folder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 12px 8px; font-size: 14px; line-height: 1.35; } .sounds .folder[hidden], .sounds .folder button[hidden] { display: none; } .sounds .folder span { flex: 1 1 100%; } .sounds .folder span:empty { display: none; } .sounds .folder button { height: 30px; padding: 0 10px; }
+.sounds li.waits .dot { opacity: .45; }
+@media (pointer: coarse) { .sounds .folder button { height: 44px; } }

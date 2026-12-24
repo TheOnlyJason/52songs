@@ -14,19 +14,22 @@ const nameOf = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA
 export const blobs = {
   named: async bytes => `own:${await nameOf(bytes)}`,
   /** bytes: ArrayBuffer of a file every browser reads (WAV or FLAC). about: {name, seconds, rate, channels, ...}. Resolves with its name, 'own:<id>'; the same bytes get the same name */
-  async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
+  async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, lent, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
     await this.lay(id, bytes, { ...all, ...(spare ? { draft, week } : {}), at: was?.at || Date.now() }); return `own:${id}`; },
   /** the sound and what is known about it lie apart, so that a list does not have to read every sound */
   async lay(id, bytes, about) { about = { ...about, size: bytes.byteLength }; try { await run('readwrite', s => { s.put(bytes, id); s.put(about, note(id)); }); mem.delete(id); } catch { mem.set(id, { bytes, about }); /* a private window, or no room: kept until the page is closed */ } },
+  /** a sound that is only heard so far: in memory, stored nowhere, sent nowhere */
+  async lend(bytes) { const id = await nameOf(bytes); if (!await this.here(`own:${id}`)) mem.set(id, { bytes, about: { lent: 1 } }); return `own:${id}`; },
+  back(src) { const id = key(src); if (mem.get(id)?.about.lent) mem.delete(id); },
   async row(src) { const id = key(src); if (mem.has(id)) return mem.get(id).bytes; return await run('readonly', s => s.get(id)).catch(() => null) || null; },
   async here(src) { const id = key(src); return mem.has(id) || Boolean(await run('readonly', s => s.getKey(id)).catch(() => null)); },
   /** kept only as long as the page is open */
-  loose(src) { return mem.has(key(src)); },
+  loose(src) { const x = mem.get(key(src)); return Boolean(x && !x.about.lent); },
   /** the bytes: from this browser, else from the page; null when neither has them, undefined when the page did not answer */
   async get(src) { return await this.row(src) || this.fetch(src); },
   async about(src) { const id = key(src); return mem.get(id)?.about || await run('readonly', s => s.get(note(id))).catch(() => null) || null; },
   async note(src, more) { const id = key(src); if (mem.has(id)) Object.assign(mem.get(id).about, more); else if (await this.here(src)) await run('readwrite', s => { const r = s.get(note(id)); r.onsuccess = () => s.put({ ...r.result, ...more }, note(id)); }).catch(() => {}); },
-  async list() { const ids = await run('readonly', s => s.getAllKeys()).catch(() => []); return Promise.all([...new Set([...ids.filter(k => !String(k).startsWith('about:')), ...mem.keys()])].map(async id => ({ ...await this.about(id), src: `own:${id}`, loose: mem.has(id) }))); },
+  async list() { const ids = await run('readonly', s => s.getAllKeys()).catch(() => []); return Promise.all([...new Set([...ids.filter(k => !String(k).startsWith('about:')), ...[...mem].filter(([, x]) => !x.about.lent).map(([id]) => id)])].map(async id => ({ ...await this.about(id), src: `own:${id}`, loose: mem.has(id) }))); },
   async drop(src) { const id = key(src); mem.delete(id); await run('readwrite', s => { s.delete(id); s.delete(note(id)); }).catch(() => {}); },
 
   async shelf() { try { const d = await late(pages(), WAIT), s = d && await late(d.collection('recordings').get(), WAIT); return s ? s.docs.map(x => ({ ...x.data(), src: `own:${x.id}` })) : []; } catch { return []; } },

@@ -43,8 +43,12 @@ export const nameOf = s => { const w = String(s).toLowerCase().replace(/[^a-z]+/
 const like = (role, kind) => [VOICE, DRUMS, LOW, MUSIC].find(l => l.includes(role)) === [VOICE, DRUMS, LOW, MUSIC].find(l => l.includes(kind));
 export function offered(p, id) { const lot = membersOf(p, id), roles = [...new Set(lot.map(t => t.role))], role = id === MIX ? MIX : lot.length ? ['vocal', 'drums', 'bass', 'keys'].find(k => roles.every(r => like(r, k))) : p.tracks.find(t => t.id === id)?.role, own = NAMES.filter(n => n.roles?.includes(role)); return id === MIX ? [own, NAMES.filter(n => ['old radio', 'under water'].includes(n.id))] : [own.length ? own : NAMES.filter(n => n.roles === MUSIC), NAMES.filter(n => !n.roles)]; }
 
-export function named(p, id, n, h = USUAL, more = n.level || 0) {
-  const { strip, rack } = n.make(h), comp = strip.comp || (Math.abs(more) > 0.05 ? [0, 1, 10, 100, 0] : null); if (comp) strip.comp = [...comp.slice(0, 4), r1(clamp(comp[4] + more, -24, 24))];
+const heard = new WeakMap(), soundOf = (p, id) => id === MIX ? p.clips : groupOf(p, id) || channelOf(p, id)?.voices;
+/** listens to every channel that a list of operations gives a ready setting to, so that apply(), which cannot wait, knows how it sounds */
+export async function hearFirst(p, wanted, render, signal) { for (const { id, n } of wanted) { const key = soundOf(p, id); if (!key || heard.get(key)?.has(n.id)) continue; try { const f = await fitted(p, id, n, render, signal); if (f) heard.set(key, (heard.get(key) || new Map()).set(n.id, f)); } catch (e) { if (e.name === 'AbortError') return; } } }
+/** a compressor set for a sound of the usual level makes most instruments 6 to 13 dB softer: without a measurement there is none */
+export function named(p, id, n, h, more) {
+  const known = !h && heard.get(soundOf(p, id))?.get(n.id); if (known) { h = known.h; more = known.more; } more ??= n.level || 0; const { strip, rack } = n.make(h || USUAL); if (!h) delete strip.comp; const comp = strip.comp || (Math.abs(more) > 0.05 ? [0, 1, 10, 100, 0] : null); if (comp) strip.comp = [...comp.slice(0, 4), r1(clamp(comp[4] + more, -24, 24))];
   let q = setChannel(bareChannel(p, id), id, { strip }); for (const [fx, a] of rack) [q] = addEffect(q, id, effectNamed(fx), a); return q;
 }
 

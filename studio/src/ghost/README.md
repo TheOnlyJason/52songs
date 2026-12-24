@@ -28,7 +28,7 @@ All but `index.js` and `store` in `habit.js` is pure: no page, no clock, no chan
 - `context.js` works in pitches as heard and beats of the loop; bars are the song's bars, so a loop that begins inside one has a first bar that is not whole, and `at` can lie before 0 in an empty one.
 
 ## Next
-One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Esc shows another, the cross hides it until there is something new.
+One line offers the best next step for the whole song. H plays it first, Tab takes it (as a take, with up to three versions), Other shows another; in the song Esc does so, too, from the notes it leads back to the song; the cross hides it until there is something new.
 
 - Order in a loop: finish the melody to 8 bars, then what is missing of chords, bass, beat and melody, then `Make it a song` (Arranger, three shapes). In a song: solo or mute left on, chords of its own for the verse where they repeat the hook's, chords in the bridge that the hook does not have, a second voice in the hooks, a new highest note and two almost empty bars for the last hook, a fill before the hook, an ending, Mix Doctor and its fixes, saving.
 - A step is `{id, text, ways, make(way) -> {project, title, name, note, from, to} | null}`; `from` to `to` is what the preview repeats. Steps that act on the page have `run()`.
@@ -97,6 +97,8 @@ While a whole song is only heard, `preview.js` draws it over the timeline, with 
 Tried and dropped: tunes with the timing of one written tune and the line of another (`../fresh/tunes.js`), as new songs have them. Two blind readers preferred the five older kinds in four songs out of four, 6.5 and 6.75 against 5.2: a hook wants one rhythm, said in bar 1 and kept.
 
 How the set of five came about, always old against new for the same song, three blind readers each: new ideas alone won 12 of 12 decisions in one round, 7 of 9 in the next and 0 of 12 in the third, after their answers had been made to change their rhythm more often. Chant, leap and three new ideas: 6 of 12. Chant, leap, off the beat and two new ideas that keep one rhythm and lie higher: 12 of 12, in four songs that had not been used to choose them. One round says little.
+
+While the tunes are open the song can change by itself (an answer of Claude's, a loop that was fitted, another device). `renewed()` then puts the chosen tune over the song as it is now and gives it back to the player; where the chords under the hook are others, five new tunes are made for them; where the hook is gone, the page closes and says so.
 
 ## What the person set on a note
 
