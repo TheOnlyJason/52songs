@@ -31,6 +31,7 @@ Rules that keep it music:
 - Something happens once (`event` in a plan, to be chosen in the panel): the last hook goes up a step (`lift` in a section, semitones), begins without the beat or with the tune alone, holds its breath, starts at half speed, comes again after a false ending, or one instrument has the breakdown. Only the last bass note of a bar goes up an octave in the last hook, so that the low end stays.
 - If a verse, build, bridge or breakdown has chords, pad or bass of its own among the spare loops, only instruments with such a loop play there, for the others have other chords.
 - Levels of a section are written into the loops made for it; only the person's own loops carry them on the block, so that few blocks show a percentage.
+- A step up is prepared: the last two beats before it are the dominant of the new key (`turnUp`), the only place where a chord is made that the loop does not have. The second build has other figures and another order of chords than the first.
 - Fills are for borders that matter: into and out of a hook. The second verse begins without bass and drums, picks up its lines earlier and runs on into the build.
 - Outside of club songs and slow ones everybody comes back for the last chord (`finale`).
 - A hook begins with the first bar of the loop, and what answers the tune is there from the first hook on. The last hook has more than all before it.

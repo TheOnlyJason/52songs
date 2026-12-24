@@ -47,11 +47,11 @@ function cast(M, form, s, list, i) {
   let end = [];
   if (kind === 'intro') {
     if (club) { put(drums, form.id === 'club' ? 'grow' : 'hats', form.id === 'club' ? '' : 'late'); put(perc); put(busy, 'muffled'); if (form.id === 'festival') put(melody, 'tease', 'quiet'); if (!drums.length) put(bed); }
-    else if (form.id === 'hiphop') { put(busy, 'muffled'); put(still, 'dull'); put(melody, 'tease'); if (!H.length) put(drums, 'hats'); }
+    else if (form.id === 'hiphop') { put(busy, 'muffled'); put(still, 'dull'); put(melody, 'tease'); if (!H.length) put(drums, 'hats'); else if (next?.kind === 'hook' && long) put(drums, 'build', 'late', 'quiet'); }
     else if (form.id === 'clip') { put(busy, 'thin'); put(melody, 'tease'); put(drums, 'hats'); if (!H.length && !melody.length) put(bass, 'held'); }
     else if (calm) { put(bed, still ? '' : 'held', still ? '' : 'soft'); if (still && form.id === 'ballad') put(busy, 'thin', 'soft'); if (form.id === 'loop') { put(drums, 'hats', 'late'); put(busy, 'muffled'); put(perc, 'late'); } if (!H.length) put(melody, 'tease'); else if (long) put(melody, 'answer', 'quiet'); }
     else { put(bed, 'muffled'); put(melody, 'tease'); put(drums, 'hats', long ? 'late' : ''); if (!H.length) put(bass, 'held'); if (still && long) put(busy, 'thin', 'late', 'soft'); }
-    put(fx); end = form.id === 'hiphop' ? ['stop'] : !calm && next?.kind === 'hook' ? ['fill'] : [];
+    put(fx); end = form.id === 'hiphop' ? ['swell', 'stop'] : !calm && next?.kind === 'hook' ? ['fill'] : [];
   } else if (kind === 'verse') {
     const second = nth > 0; put(drums, 'light', calm && !second ? (form.id === 'ballad' ? 'late' : 'soft') : ''); put(bass, form.id === 'ballad' ? 'held' : second ? '' : 'simple', club ? '' : 'soft', form.id === 'ballad' && !second && H.length ? 'late' : '');
     if (busy) put(busy, form.id === 'ballad' ? (second ? 'thin' : 'held') : !still ? (second ? 'broken' : 'thin') : second ? 'broken' : 'thin', 'soft'); if (still && (second || form.id === 'ballad' || form.id === 'loop')) put(still, second ? '' : 'soft'); if (second) put(middle, 'thin', 'late');
@@ -86,7 +86,7 @@ const WRITTEN = { verse: 0.9, pre: 0.92 }, LEVELS = { intro: 1.35, verse: 0.86, 
 
 export function plan(p, { take, form, seconds, extras = true, event } = {}) {
   const b = take || (({ from, to }) => [from, to])(best(p)), M = read(p, b); if (M.own.some(t => isOwn(t.track))) M.own = M.own.filter(t => !isOwn(t.track)); if (!M.own.length) throw new Error('Nothing plays in these bars'); const f = form?.parts ? form : formOf(form || suits(p, M)), list = fit(f, seconds || f.seconds, M, p);
-  list.forEach((s, i) => settled(p, M, s, list, i)); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, sections: happen(M, sections, what) };
+  list.forEach((s, i) => { settled(p, M, s, list, i); s.again = s.kind === 'pre' && list.slice(0, i).some(k => k.kind === 'pre'); }); const plain = list.map((s, i) => section(p, M, f, s, list, i)), sections = f.id === 'guide' ? follow(M, plain, list.map(s => s.energy)) : plain, what = event ?? chosen(M, f.id, sections); return { take: [M.from, M.to], form: f.id, seconds: seconds || f.seconds, extras, event: what, sections: happen(M, sections, what) };
 }
 // The guide's energy is measured, ours is reckoned from notes: only where it is clearly low or high says something about who plays. A verse at half the hook's level is a usual verse.
 const CALM = 0.45, BARE = 0.3, HIGH = 0.8;
@@ -106,7 +106,7 @@ function harmony(M, s) {
   const n = [4, 8, 16].find(k => M.bars % k === 0 && bars.every((c, b) => c.name === bars[b % k].name)); if (!n || new Set(bars.map(c => c.root)).size < 3) return null;
   const size = n / 4, units = [0, 1, 2, 3].map(u => ({ u, home: bars[u * size].root === M.key.tonic, minor: bars[u * size].minor, bars: size === 1 ? [u, (u + n) % M.bars] : Array.from({ length: size }, (_, k) => u * size + k) })), away = units.filter(u => !u.home), lead = (s.kind !== 'verse' && away.find(u => bars[u.u * size].root === mod(M.key.tonic + 7, 12))) || away.at(-1), home = units.find(u => u.home); if (away.length < 2) return null;
   const rest = first => units.filter(u => u !== first && u !== lead), minorKey = M.key.pcs.has(mod(M.key.tonic + 3, 12)); let round_;
-  if (s.kind === 'verse') { if (!home) return null; round_ = [home, ...(home.u === 0 ? rest(home).reverse() : rest(home)), lead]; } else if (s.kind === 'pre') { const o = away.filter(u => u !== lead); round_ = [o[0], o[1] || lead, o[0], lead]; } else { const other = rest(null).filter(u => !u.home), first = other.find(u => u.minor !== minorKey && u.u) || other.find(u => u.u) || other[0]; round_ = [first, ...rest(first), lead]; }
+  if (s.kind === 'verse') { if (!home) return null; round_ = [home, ...(home.u === 0 ? rest(home).reverse() : rest(home)), lead]; } else if (s.kind === 'pre') { const o = away.filter(u => u !== lead); round_ = s.again && o[1] ? [o[1], o[0], o[1], lead] : [o[0], o[1] || lead, o[0], lead]; } else { const other = rest(null).filter(u => !u.home), first = other.find(u => u.minor !== minorKey && u.u) || other.find(u => u.u) || other[0]; round_ = [first, ...rest(first), lead]; }
   const each = round_[0].bars.length, want = Math.max(Math.ceil(s.bars / each), 1), l = Array.from({ length: want }, (_, k) => k === want - 1 ? lead : round_[k % 4]); return l.flatMap(u => u.bars).slice(-s.bars);
 }
 const loopsOf = (p, s, list) => { const alike = list.filter(k => k.kind === s.kind); return s.same || s.home ? null : spares(p, s.kind, alike.indexOf(s) + 1, alike.length > 1 && alike.at(-1) === s); };
