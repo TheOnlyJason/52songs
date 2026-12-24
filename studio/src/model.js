@@ -136,6 +136,8 @@ export const fadeIn = c => Math.max(Math.min((c.fi || 0) - (c.fa || 0), c.len), 
 export const joined = (a, b) => { const near = (x, y) => Math.abs((x || 0) - (y || 0)) < 2e-3, i = (a.fi || 0) - (a.fa || 0) - a.len, o = (b.fo || 0) - (b.fz || 0) - b.len; return (i > 2e-3 ? near(a.fi, b.fi) && near(b.fa, (a.fa || 0) + a.len) : !b.fi) && (o > 2e-3 ? near(a.fo, b.fo) && near(a.fz, (b.fz || 0) + b.len) : !a.fo); };
 /** the recordings a song plays: Map src -> name in p.samples */
 export function used(p) { const x = index(p), out = new Map(); for (const c of p.clips) { const q = x.pats.get(c.p), t = q && x.tracks.get(q.track); if (t?.kind === 'audio') for (const n of new Set(q.notes.map(m => m.x || 0))) for (const la of t.voices[n]?.layers || []) { const s = la.y[0] === '*' && p.samples[la.y.slice(1)]; if (s?.src?.startsWith('own:')) out.set(s.src, la.y.slice(1)); } } return out; }
+/** the sounds of the person's own in its instruments, played yet or not: a kit goes along to other songs and devices as a whole */
+export const heldFiles = p => new Set(p.tracks.flatMap(t => t.voices.flatMap(v => v.layers.map(la => la.y[0] === '*' && p.samples[la.y.slice(1)]?.src).filter(s => s && s.startsWith('own:')))));
 export function ownFiles(p) { const out = new Map(), add = la => { if (la.y[0] !== '*') return; const k = la.y.slice(1), src = p.samples[k]?.src; if (src?.startsWith('own:')) out.set(k, src); }; if (!p.clips) { for (const k in p.samples) add({ y: `*${k}` }); return out; } const x = index(p); for (const id of new Set(p.clips.map(c => c.p))) { const q = x.pats.get(id), t = q && x.tracks.get(q.track); if (t) for (const n of new Set(q.notes.map(m => m.x || 0))) t.voices[n]?.layers.forEach(add); } return out; }
 /** another sound file for a recording: under a name of its own, so that the first one keeps its name */
 export function swapSound(p, src, to, dur) { const name = used(p).get(src); if (!p.samples[name]) return p; const { of: _, ...old } = p.samples[name]; let key = to.replace(/\W/g, '_'); for (let i = 2; p.samples[key] && p.samples[key].src !== to; i++) key = `${to.replace(/\W/g, '_')}_${i}`; return { ...p, samples: { ...p.samples, [key]: { ...old, src: to, dur } }, tracks: p.tracks.map(t => t.kind === 'audio' && t.voices.some(v => v.layers[0].y === `*${name}`) ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(l => l.y === `*${name}` ? { ...l, y: `*${key}` } : l) })) } : t) }; }
@@ -256,7 +258,7 @@ export function retrackClips(p, which, track) {
 export function defaultBus(p, track, t) {
   let best = null, d = Infinity;
   for (const c of index(p).lanes.get(track) || []) if (Math.abs(c.t - t) < d) { d = Math.abs(c.t - t); best = c; }
-  return best ? best.bus : index(p).tracks.get(track).fx.length ? [0] : undefined;
+  const { fx } = index(p).tracks.get(track); return best ? best.bus : fx.length ? [fx.every((u, i) => (u.up ?? -1) === i - 1) ? fx.length - 1 : 0] : undefined;
 }
 function commonVoice(p, track, row) {
   const n = new Map(), voices = index(p).tracks.get(track).voices;
