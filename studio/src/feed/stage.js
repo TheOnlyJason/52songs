@@ -4,12 +4,15 @@ const SOON = 0.15, FAR = 56, TWICE = 340, KEPT = '52songs-studio/feed/kept', WAY
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const kept = { get() { try { return JSON.parse(localStorage.getItem(KEPT)) || {}; } catch { return {}; } }, add(id) { try { const k = this.get(); localStorage.setItem(KEPT, JSON.stringify({ ...k, [id]: (k[id] || 0) + 1 })); } catch { /* storage can be blocked */ } } };
 
+// right after a swipe browsers now and then swallow the click of a tap: a finger that goes up on the button counts
+const press = (b, fn) => { let at = -1e4; b.addEventListener('pointerup', e => { if (e.pointerType !== 'touch' || !b.contains(document.elementFromPoint(e.clientX, e.clientY))) return; at = performance.now(); fn(); }); b.addEventListener('click', () => { if (performance.now() - at > 700) fn(); }); };
+
 export class Feed {
   constructor(host, { app, shut, sung = null }) {
     const p = app.project; Object.assign(this, { app, host, shut, from: p, tune: tuneOf(p, sung), at: 0, ways: new Map(), made: new Map(), over: false, turn: 0 }); this.base = bare(p, this.tune); this.looks = orderFor(this.base, kept.get());
-    const root = this.root = el('div', 'feed'), top = el('div', 'feed-top'), close = el('button', 'ic'); close.innerHTML = icon('close'); close.setAttribute('aria-label', 'Close'); close.onclick = () => shut(); this.where = el('span', 'feed-where'); top.append(el('h2', '', 'Your tune in 16 styles'), this.where, close);
+    const root = this.root = el('div', 'feed-all'), top = el('div', 'feed-top'), close = el('button', 'ic'); close.innerHTML = icon('close'); close.setAttribute('aria-label', 'Close'); press(close, () => shut()); this.where = el('span', 'feed-where'); top.append(el('h2', '', 'Your tune in 16 styles'), this.where, close);
     this.box = el('div', 'feed-box'); this.box.tabIndex = 0; this.box.setAttribute('role', 'group'); this.box.setAttribute('aria-label', 'Styles. Arrow up and down: another style. Left and right: other chords. Enter: keep it'); this.live = el('p', 'feed-say'); this.live.setAttribute('role', 'status');
-    const row = el('div', 'feed-row'), b = (cls, text, fn) => { const x = el('button', cls, text); x.onclick = fn; row.append(x); return x; }; b('feed-back', 'Style before', () => this.go(-1)); b('feed-chords', 'Other chords', () => this.chords(1)); this.keepIt = b('main feed-keep', 'Keep this one', () => this.keep()); this.hold = b('feed-hold', 'Pause', () => this.pause()); b('feed-next', 'Next style', () => this.go(1));
+    const row = el('div', 'feed-row'), b = (cls, text, fn) => { const x = el('button', cls, text); press(x, fn); row.append(x); return x; }; b('feed-back', 'Style before', () => this.go(-1)); b('feed-chords', 'Other chords', () => this.chords(1)); this.keepIt = b('main feed-keep', 'Keep this one', () => this.keep()); this.hold = b('feed-hold', 'Pause', () => this.pause()); b('feed-next', 'Next style', () => this.go(1));
     root.append(top, this.box, this.live, row); host.append(root); this.listen(); this.card = this.draw(); this.box.append(this.card); this.begin();
   }
   get look() { return this.looks[this.at]; }

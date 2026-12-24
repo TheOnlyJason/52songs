@@ -1,6 +1,8 @@
+import { checks } from '../brain/checks.js';
 import { setKey } from '../brain/corrections.js';
 import { facts } from '../brain/facts.js';
 import { addPart, keyFor, lay, stylesFor } from '../ghost/compose.js';
+import { chordsOf } from '../brain/harmony.js';
 import { besideVoice, silent } from '../ghost/next.js';
 import { index, lengthOf, prepare, removeClips, removeTrack, round } from '../model.js';
 import { STYLES } from '../rack/styles.js';
@@ -35,10 +37,27 @@ export function bare(p, tune) {
   else { const tr = index(q).tracks.get(tune.track).tr || 0; q = lay({ ...q, patterns: [] }, tune.track, tune.notes.map(m => ({ ...m, n: m.n - tr })), 0, tune.len, 'My tune')[0]; }
   q = prepare(q); const key = keyFor(tune.voice ? besideVoice(q, tune.notes) : q); return key ? prepare(setKey(q, key)) : q;
 }
+const mod = (a, n) => ((a % n) + n) % n, beside = (a, b) => Math.abs(mod(a - b + 6, 12) - 6) === 1;
+/** The tune cannot give way, so what is played under it does: a chord note that holds a semitone against it ends before it or is left out, a bass goes to another note of its chord */
+function yielding(p, tune, ids) {
+  const long = tune.notes.filter(m => m.l > 0.3), F = facts(p), chords = chordsOf(p), against = (n, t, z) => long.find(m => beside(m.n, n) && Math.min(m.t + m.l, z) - Math.max(m.t, t) > 0.05); return { ...p, patterns: p.patterns.map(q => {
+    if (!ids.has(q.track)) return q; const bass = F.tracks.find(t => t.id === q.track)?.part === 'bass'; let hit = false; const notes = q.notes.flatMap(m => {
+      const n = m.n + (index(p).tracks.get(q.track).tr || 0), it = against(n, m.t, m.t + m.l); if (!it) return [m]; hit = true; if (it.t - m.t > 0.2) return [{ ...m, l: round(it.t - m.t) }]; if (!bass) return [];
+      const c = chords.findLast(c => c.at <= m.t + 0.02), to = c?.pcs && [...c.pcs].flatMap(k => [mod(k - n, 12), mod(k - n, 12) - 12]).filter(d => d && Math.abs(d) < 8 && !against(n + d, m.t, m.t + m.l)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return to ? [{ ...m, n: m.n + to }] : [];
+    }); return hit ? { ...q, notes } : q; }) };
+}
+/** two parts of the band can still disagree about a chord (six-eight changes it within a bar): the pad leaves the note out, the bass goes to one that fits */
+function agreeing(p, tune, ids) {
+  const F = facts(p), part = id => F.tracks.find(t => t.id === id)?.part, first = ['bass', 'pad']; for (const g of checks(p)) {
+    if (g.kind !== 'rub' && g.kind !== 'layers') continue; const l = [...ids].filter(id => (g.tracks || []).includes(id)), who = first.map(k => l.find(id => part(id) === k)).find(Boolean) || l.at(-1); if (!who) continue; const others = [...ids].filter(id => id !== who).flatMap(id => sounding(p, id).map(m => ({ t: m.t, l: m.m.l, n: m.n }))).concat(tune.notes), tr = index(p).tracks.get(who).tr || 0;
+    const clash = (n, m) => others.some(o => beside(o.n, n) && Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05); p = { ...p, patterns: p.patterns.map(q => q.track !== who ? q : { ...q, notes: q.notes.flatMap(m => { if (!g.bars.some(b => m.t < b * p.bar && m.t + m.l > (b - 1) * p.bar) || !clash(m.n + tr, m)) return [m]; if (part(who) !== 'bass') return []; const near = others.filter(o => Math.min(o.t + o.l, m.t + m.l) - Math.max(o.t, m.t) > 0.05).flatMap(o => [mod(o.n - m.n - tr, 12), mod(o.n - m.n - tr, 12) - 12]).filter(d => Math.abs(d) < 8 && !clash(m.n + tr + d, m)).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; return near === undefined ? [] : [{ ...m, n: m.n + near }]; }) }) };
+  } return p;
+}
 // measured, two tunes in every style: without it a swipe could jump by 3.7 dB
 const EVEN = { trap: 0.35, lofi: -0.2, rnb: 0.05, drill: -0.3, reggaeton: -2.25, ballad: -0.45, dnb: 1.1, amapiano: 0.75, pop: -0.9, house: 1.2, boombap: -0.1, afro: 0.8, poppunk: -0.6, synthwave: 0.3, disco: -1, folk: 0.35 };
 export function dress(base, look, way = 0, tune = null) {
   let p = { ...tune?.voice ? besideVoice(base, tune.notes) : base, genre: look.genre }; for (const part of PARTS) { const r = addPart(p, part, { from: 0, to: base.length, way, look: look.id }); if (r) p = r.project; }
+  const under = tune || { notes: tuneOf(base).notes }, band = new Set(p.tracks.filter(t => t.kind === 'notes' && !base.tracks.some(b => b.id === t.id) && !t.voices.every(v => !v.layers.length)).map(t => t.id)); p = agreeing(yielding(p, under, band), under, band);
   const by = 10 ** ((EVEN[look.id] || 0) / 20); p = silent(p); return { ...p, genre: look.genre, tracks: p.tracks.map(t => ({ ...t, vol: round((t.vol ?? 1) * by) })) };
 }
 /** the styles in the order of the feed: near the tempo and the mood of the tune first, those that were kept before come sooner */
