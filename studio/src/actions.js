@@ -36,8 +36,14 @@ export function actions(app) {
     if (a && b && (a.notes !== b.notes || a.len !== b.len) && k > 1 && x().clips.get(clip)?.p === f.id) { f.told = true; app.say(`Changed in all ${k} places where this loop plays`, { label: 'Only here', run: () => blocks.only(f, clip) }); }
   });
 
+  /** the song after these blocks were moved or deleted: the bars that they themselves had added at the end when they were put there go again */
+  const tight = (q, ids) => {
+    const own = new Set(ids), { past } = app.model; let after = p(), least = after.length; for (let k = past.length - 1; k >= 0; k--) { const before = past[k].project; if (before.week !== after.week || before.bar !== after.bar || before.sections.length !== after.sections.length || before.length > after.length) break; if (before.length < after.length) { const beyond = after.clips.filter(c => c.t + c.len > before.length + 0.25); if (!beyond.length || beyond.some(c => !own.has(c.id))) break; least = before.length; } after = before; }
+    return least < q.length ? M.trimmed(q, least) : q;
+  };
   const blocks = {
-    move(dt) { const ids = some(); if (!ids) return; const under = below(ids); if (app.edit(ids.length > 1 ? 'move blocks' : 'move block', q => M.moveClips(q, ids, dt), { merge: `mv${ids}` })) { blocks.landed(ids, under); app.views.song?.show?.(ids); tellBlocks(); } },
+    tight,
+    move(dt) { const ids = some(); if (!ids) return; const under = below(ids); if (app.edit(ids.length > 1 ? 'move blocks' : 'move block', q => tight(M.moveClips(q, ids, dt), ids), { merge: `mv${ids}` })) { blocks.landed(ids, under); app.views.song?.show?.(ids); tellBlocks(); } },
     /** left or right by one step of the grid (one beat when it follows the zoom), or by whole bars */
     nudge(dir, big) { blocks.move(dir * (big ? p().bar : s().snap === 'auto' ? 1 : gridBeats(p(), s().snap) || 0.25)); },
     /** these blocks were put here. If they now lie on top of others (those in `was` they lay on before), both are heard: say so, and offer to take away what is covered */
@@ -51,7 +57,7 @@ export function actions(app) {
     setPitch(v) { const ids = some(); if (ids) app.edit('pitch', q => M.setClips(q, ids, { tr: M.shift(0, v) })); },
     level(g) { const ids = some(); if (ids) app.edit('block level', q => M.setClips(q, ids, c => { const { g: _, ...rest } = c; return Math.abs(g - 1) < 0.005 ? rest : { ...rest, g }; }), { merge: `g${ids}` }); },
     mute() { const ids = some(); if (!ids) return; const on = ids.some(i => !x().clips.get(i).mute); if (app.edit(on ? 'mute block' : 'unmute block', q => M.setClips(q, ids, { mute: on }))) tellBlocks(); },
-    remove() { const ids = some(); let woke = false; if (ids && app.edit(`delete ${n(ids.length, 'block')}`, q => { const r = heardAgain(q, ids); woke = r !== q; return M.removeClips(r, ids); })) app.say(`${n(ids.length, 'block')} deleted${woke ? '. The tune plays there again' : ''}`, undo); },
+    remove() { const ids = some(); let woke = false; if (ids && app.edit(`delete ${n(ids.length, 'block')}`, q => { const r = heardAgain(q, ids); woke = r !== q; return tight(M.removeClips(r, ids), ids); })) app.say(`${n(ids.length, 'block')} deleted${woke ? '. The tune plays there again' : ''}`, undo); },
     /** copies right behind the selection, or `dt` beats away */
     duplicate(dt) { const ids = some(); if (!ids) return; let made; if (app.edit(`duplicate ${n(ids.length, 'block')}`, q => { const [r, m] = M.duplicateClips(q, ids, dt ?? M.spanOf(q, ids)); made = m; return r; })) { app.select(made); app.views.song?.show?.(made); blocks.landed(made); tellBlocks(); } },
     split(at) { const ids = some(); if (!ids) return; const b = at ?? app.spot ?? -1; let made = []; app.edit('split block', q => { const [r, m] = M.splitClips(q, ids, b); made = m; return r; }); if (made.length) app.select([...ids, ...made], made[0]); else app.say('Put the playhead inside the block to split it there'); },
@@ -147,6 +153,10 @@ export function actions(app) {
     loop(i) { const c = p().sections[i], r = s().loop; if (s().looping && r && r[0] === c.t && r[1] === c.t + c.len) { song.once(); return app.say('Repeat is off'); } song.over(c.t, c.t + c.len, c.name); },
     repeat(i) { const c = p().sections[i]; if (app.edit(`repeat ${c.name}`, q => { const r = M.repeatSection(q, i); return M.isOwn(s().week) && !app.chat?.busy ? M.counted(r, c.name) : r; })) app.say(`${c.name} has a copy right after it now`, undo); },
     remove(i) { const c = p().sections[i]; if (p().sections.length < 2) return app.say('A song needs at least one section'); if (app.edit(`remove ${c.name}`, q => M.removeSection(q, i))) app.say(`${c.name} removed`, undo); },
+    length(i, bars) {
+      const c = p().sections[i], old = Math.round(c.len / p().bar * 100) / 100; if (!(bars >= 1) || bars === old || !app.edit(`length of ${c.name}`, q => M.resizeSection(q, i, bars))) return;
+      const gone = bars < old && p().bar && Math.ceil(old) - bars; app.say(gone ? `${c.name} has ${n(bars, 'bar')} now. Its last ${gone > 1 ? `${gone} bars are` : 'bar is'} gone` : `${c.name} has ${n(bars, 'bar')} now. After bar ${old} it begins again`, undo);
+    },
     move(i, dir) { const c = p().sections[i]; if (app.edit(`move ${c.name}`, q => M.moveSection(q, i, dir))) app.say(`${c.name} starts at bar ${barOf(p().sections[i + dir].t, p())} now`, undo); },
   };
 
