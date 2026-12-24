@@ -2,7 +2,7 @@ import { Board } from '../shell.js';
 import { index } from '../model.js';
 import { linesOf } from '../score.js';
 import { icon, under } from '../ui.js';
-import { fit, lay, mark, sectionOf, textOf, told, weight } from './fit.js';
+import { beats, fit, lay, mark, sectionOf, textOf, told } from './fit.js';
 import { rhymeOf, rhyming, split } from './sound.js';
 import * as Ask from './claude.js';
 import { roomIn, tunesFor } from './tunes.js';
@@ -46,7 +46,7 @@ export class Sheet extends Board {
   /** lines of a section that rhyme get the same colour */
   colour(lines) { const by = new Map(); for (const l of lines) { l.hue = null; const k = l.text && rhymeOf(l.text); if (k) by.set(k, [...(by.get(k) || []), l]); } let i = 0; for (const l of by.values()) if (new Set(l.map(x => end(x.text).toLowerCase())).size > 1) { for (const x of l) x.hue = HUES[i % HUES.length]; i++; } }
   /** da da DUM: long and strong notes are said with weight */
-  beat(line) { const p = this.p, spb = 60 / p.bpm, top = Math.max(...line.notes.map(e => Math.max(...e.all.map(h => h.n)))); return line.notes.map((e, i) => { const n = Math.max(...e.all.map(h => h.n)), w = weight(p, e.t), next = line.notes[i + 1]?.t ?? e.t + e.l, long = Math.min(next - e.t, e.l + 0.2) * spb; return { e, strong: w * 0.5 + Math.min(long, 1) * 0.7 + (n === top ? 0.25 : 0) > 0.78, long: long > 0.9 }; }); }
+  beat(line) { const l = line.notes.map(e => ({ e, t: e.t, l: e.l, n: Math.max(...e.all.map(h => h.n)) })), b = beats(this.p, l); return l.map(({ e }, i) => ({ e, ...b[i] })); }
 
   row(line) {
     const key = keyOf(line), now = key === this.cur, row = el('div', `ln${now ? ' cur' : ''}${line.text ? '' : ' bare'}`); row.dataset.k = key; this.rows.set(key, { line, row }); const play = button('', () => this.play(line), 'ic go'); play.innerHTML = icon('play'); play.setAttribute('aria-label', `Play from “${line.text || 'this line'}”`); play.title = 'Play from here'; const body = el('div', 'body'), show = el('p', 'show');
@@ -96,9 +96,11 @@ export class Sheet extends Board {
   /** how the line will lie on the tune, while it is typed */
   preview() {
     const { line, field, p } = this; if (!field || !this.editing) return; const text = field.value.trim(); if (text !== this.asked) { this.offers = null; this.ended = false; this.asked = text; } if (!line) { this.marks.replaceChildren(); this.said.textContent = text ? 'Enter gives it a tune, three to choose from' : ''; return this.buttons(line); }
-    const f = this.now = fit(p, line, text, { way: this.way, until: this.until(line) }), base = this.beat(line), strong = new Map(base.map(b => [b.e.all, b.strong])), cells = f.notes.map((n, i) => { const next = f.notes[i + 1], c = el('span', `m${n.w === '~' ? ' held' : n.w ? ' on' : ''}${n.sp ? ' split' : ''}${strong.get(n.e.all) && !n.sp ? ' dum' : ''}`); c.style.flexGrow = Math.max(Math.min((next?.t ?? n.t + n.l) - n.t, 2), 0.25); c.append(el('i'), el('b', '', n.w === '~' ? '' : n.w || (strong.get(n.e.all) ? 'DUM' : 'da'))); return c; }); this.marks.replaceChildren(...cells);
-    const m = f.m, n = f.n; this.said.textContent = !m ? `${n} ${n === 1 ? 'note' : 'notes'} to sing` : told(f) || `${m} ${m === 1 ? 'syllable' : 'syllables'}, ${n} ${n === 1 ? 'note' : 'notes'}: it fits`; this.said.classList.toggle('off', m > 0 && f.kind !== 'even' && f.kind !== 'none'); this.said.classList.toggle('full', f.full); this.buttons(line);
+    const f = this.now = fit(p, line, text, { way: this.way, until: this.until(line) }), base = this.beat(line), strong = new Map(base.map(b => [b.e.all, b.strong])), open = f.kind === 'fewer' && !this.way, cells = (open ? this.going(f, base) : f.notes).map((n, i, all) => { const next = all[i + 1], c = el('span', `m${n.w === '~' ? ' held' : n.w ? ' on' : ''}${n.sp ? ' split' : ''}${strong.get(n.e.all) && !n.sp ? ' dum' : ''}`); c.style.flexGrow = Math.max(Math.min((next?.t ?? n.t + n.l) - n.t, 2), 0.25); c.append(el('i'), el('b', '', n.w === '~' ? '' : n.w || (strong.get(n.e.all) ? 'DUM' : 'da'))); return c; }); this.marks.replaceChildren(...cells);
+    const m = f.m, n = f.n; this.said.textContent = !m ? `${n} ${n === 1 ? 'note' : 'notes'} to sing` : open ? `${n - m} ${n - m === 1 ? 'note' : 'notes'} still free. Enter now, and ${list(f.held.slice(0, 2).map(w => `“${w}”`))} ${f.held.length === 1 ? 'is' : 'are'} held` : told(f) || `${m} ${m === 1 ? 'syllable' : 'syllables'}, ${n} ${n === 1 ? 'note' : 'notes'}: it fits`; this.said.classList.toggle('off', m > 0 && f.kind !== 'even' && f.kind !== 'none' && !open); this.said.classList.toggle('full', f.full); this.buttons(line);
   }
+  /** while somebody types, the words fall onto the notes one by one and the rest waits */
+  going(f, base) { const w = f.notes.filter(n => n.w && n.w !== '~').map(n => n.w); return base.map(({ e }, i) => ({ e, t: e.t, l: e.l, sp: 0, w: w[i] || '' })); }
   buttons(line) {
     const box = this.acts, text = this.field.value.trim(), add = []; if (!this.editing) return;
     const act = (label, run, key = '', cls = '') => { const b = button('', run, cls); b.append(el('span', '', label)); if (key && !this.touch) b.append(el('kbd', '', key)); b.onpointerdown = e => e.preventDefault(); add.push(b); return b; };

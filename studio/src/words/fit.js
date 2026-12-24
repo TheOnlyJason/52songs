@@ -10,6 +10,12 @@ export const QUICK = 0.11;   // seconds: a syllable shorter than this cannot be 
 /** how strong a place in the bar is: 1 the first beat ... 0.1 beside every eighth */
 export function weight(p, t) { const near = (a, b) => Math.abs(a / b - Math.round(a / b)) * b < 0.04, u = ((t + 0.02) % p.bar + p.bar) % p.bar - 0.02; return near(u, p.bar) ? 1 : near(u, p.bar / 2) && (p.bar === 4 || p.bar === 2) ? 0.8 : near(u, 1) ? 0.6 : near(u, isCompound(p) ? 1 / 3 : 0.5) ? 0.3 : 0.1; }
 
+/** which places of a line are said with weight, da da DUM: the long, high and strong ones, against the others of the same line */
+export function beats(p, places) {
+  const spb = 60 / p.bpm, top = Math.max(...places.map(e => e.n)), score = places.map((e, i) => { const next = places[i + 1]?.t ?? e.t + e.l; return weight(p, e.t) * 0.5 + Math.min(Math.min(next - e.t, e.l + 0.2) * spb, 1) * 0.7 + (e.n === top ? 0.12 : 0); }), mean = score.reduce((a, b) => a + b, 0) / score.length, least = [...score].sort((a, b) => b - a)[Math.min(Math.ceil(score.length * 0.4), score.length) - 1];
+  return places.map((e, i) => ({ strong: places.length < 2 || (score[i] >= least - EPS && score[i] > mean + 0.04), long: Math.min((places[i + 1]?.t ?? e.t + e.l) - e.t, e.l + 0.2) * spb > 0.9 }));
+}
+
 /** the places of a line as the tune had them before a syllable needed more: what was split is whole again, what was added is gone */
 function whole(notes) {
   const out = []; for (const e of notes) { const kind = Math.max(...e.all.map(h => h.m.sp || 0)), last = out.at(-1); if (kind === 2 && last) { last.gone.push(e); continue; } if (kind === 1 && last && e.t - last.t - last.l < 0.1 && Math.abs(e.all[0].n - last.all[0].n) < 0.01) { last.l = R(e.t + e.l - last.t); last.gone.push(e); continue; } out.push({ t: e.t, l: e.l, w: e.w, all: e.all, n: Math.max(...e.all.map(h => h.n)), gone: [] }); } return out;
@@ -32,7 +38,7 @@ function deal(p, slots, syl, room) {
     if (!memo[i][j]) continue; const e = slots[i]; if (S > N) {
       for (let k = 1; k <= Math.min(most, S - j); k++) { const cut = pieces(e, k, room(i), spb), at = k > 1 ? division(p, e, cut) : [e]; let c = (k - 1) * 0.9 + (k - 1) ** 2 * 0.25 + (cut.least < 0.2 ? (0.2 - cut.least) * 22 : 0) + (k > 1 && i === top ? 0.8 : 0) + (k > 1 && !i ? 0.3 : 0) + (cut.more ? 0.5 : 0); at.forEach((x, q) => { c += lean(syl[j + q], x.t, x.l); }); step(i, j, i + 1, j + k, c, { i, n: 1, j, k, cut }); }
     } else for (let n = 1; n <= Math.min(long, N - i); n++) {
-      let c = (n - 1) * 0.6 + (n - 1) ** 2 * 0.15 + lean(syl[j], e.t, slots[i + n - 1].t + slots[i + n - 1].l - e.t); for (let q = i + 1; q < i + n; q++) { const gap = slots[q].t - slots[q - 1].t - slots[q - 1].l; c += Math.max(Math.abs(slots[q].n - slots[q - 1].n) - 2, 0) * 0.12 + (gap > 0.3 ? 1.2 : 0); } if (n > 1) c += (syl[j].heavy ? -0.3 : 0.5) - (j === S - 1 ? 0.3 : 0); step(i, j, i + n, j + 1, c, { i, n, j, k: 1 });
+      const last = j === S - 1; let c = (n - 1) * (last ? 0.45 : 0.6) + (n - 1) ** 2 * (last ? 0.05 : 0.15) + lean(syl[j], e.t, slots[i + n - 1].t + slots[i + n - 1].l - e.t); for (let q = i + 1; q < i + n; q++) { const gap = slots[q].t - slots[q - 1].t - slots[q - 1].l; c += Math.max(Math.abs(slots[q].n - slots[q - 1].n) - 2, 0) * 0.12 + (gap > 0.3 ? 1.2 : 0); } if (n > 1) c += syl[j].heavy ? -0.3 : syl[j].join ? 1 : 2.2; step(i, j, i + n, j + 1, c, { i, n, j, k: 1 });
     }
   }
   const plan = []; let at = [N, S]; while (at[0] || at[1]) { const m = memo[at[0]][at[1]]; plan.unshift(m.move); at = m.from; } return { cost: memo[N][S].cost, plan };

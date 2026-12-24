@@ -54,3 +54,7 @@ test('the operation of the chat: any number of syllables, with strokes or line b
 test('two lines out of one and back, and words that travel with their section', () => {
   const p = songs[0], l = all(p)[2], q = F.mark(p, l, true, l.syl[6].i); assert.equal(all(q).length, all(p).length + 1); const b = all(q).find(x => x.from === l.syl[6].t); assert.equal(all(F.mark(q, b, false)).length, all(p).length); const i = p.sections.findIndex(s => s.name === 'Verse 1'), twice = M.repeatSection(q, i); assert.equal(linesOf(twice).filter(x => /January/.test(x.text)).length, 2); assert.deepEqual(linesOf(M.moveSection(q, i, 1)).map(x => x.text).sort(), linesOf(q).map(x => x.text).sort());
 });
+test('blocks that are cut, begin inside their loop and lie elsewhere have the lines they play', () => {
+  const p = build({ style: 'pop' }), id = lead(p), texts = ['on the roof with a stolen song', 'nobody knows that we are up here now', 'one more time until the morning', 'and then we go home']; let q = p; texts.forEach((t, i) => { q = F.lay(q, all(q)[i], t).project; });
+  const c = M.index(q).lanes.get(id)[0], cut = M.prepare({ ...q, clips: q.clips.map(k => k.id === c.id ? { ...k, t: 4, off: 8, len: 16 } : k) }); assert.deepEqual(linesOf(cut, 0, Infinity, { track: id }).map(l => [l.text, l.from]), [[texts[1], 4], [texts[2], 12]]); assert.deepEqual(linesOf(cut, 13, 14, { track: id }).map(l => l.text), [texts[2]]);
+});

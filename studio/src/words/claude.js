@@ -1,11 +1,11 @@
 import { ask, claude } from '../ask.js';
-import { fit, sectionOf, weight } from './fit.js';
+import { beats, fit, sectionOf, weight } from './fit.js';
 import { rhymeOf, spoken } from './sound.js';
 
 export const able = async () => Boolean(await claude());
 const RULES = `Write what a person would really sing: plain words, concrete pictures, one story that goes on from line to line. No filler ("oh yeah"), no worn-out rhymes such as fire and desire, no moral. Everything has to be your own: never a line, a title or a turn of phrase from an existing song, and nothing in the manner of a particular artist.
 Write in the language of the lines that are there.`;
-const last = s => s.trim().split(/\s+/).at(-1).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), beatOf = (p, l) => { const top = Math.max(...l.syl.map(s => s.n)), spb = 60 / p.bpm; return l.syl.map(s => weight(p, s.t) * 0.5 + Math.min(s.l * spb, 1) * 0.7 + (s.n === top ? 0.25 : 0) > 0.78 ? 'DUM' : 'da').join(' '); };
+const last = s => s.trim().split(/\s+/).at(-1).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), beatOf = (p, l) => beats(p, l.syl).map(b => b.strong ? 'DUM' : 'da').join(' ');
 const sheet = (p, all) => p.sections.map((s, i) => { const l = all.filter(x => x.text && sectionOf(p, x) === i); return l.length ? `${s.name}${s.hook ? ' (the hook)' : ''}:\n${l.map(x => x.text).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 const about = (p, all) => { const words = sheet(p, all), notes = (p.brain?.notes || []).map(n => n.text).filter(Boolean).slice(0, 6); return `The song is called "${p.title}" (${p.genre || 'no genre given'}, ${p.key}, ${Math.round(p.bpm)} beats per minute).${notes.length ? `\nWhat the writer wants: ${notes.join('; ')}` : ''}\n\n${words ? `Its words so far:\n${words}` : 'It has no words yet.'}`; };
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+([,.!?;:])/g, '$1').replace(/\s+/g, ' ').trim().slice(0, 300), count = s => spoken(s).length;
