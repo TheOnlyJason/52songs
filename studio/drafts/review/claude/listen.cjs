@@ -1,0 +1,3 @@
+(async () => { const t = await require('./page.cjs')(), { play, ask, idle, ev } = t;
+  await play(async T => { const a = performance.now(), r = await T.listen({ bars: 'Chorus 1', against: 'Verse 1' }); window.took = Math.round(performance.now() - a); return 'Measured.'; });
+  await ask('is the tune loud enough in chorus 1 compared with verse 1, somehow it drowns?'); await idle(); console.log(`(${t.which}) ${await ev(() => window.took)} ms\n${(await ev(() => window.gave.at(-1) || '')).slice(0, 900)}`); console.log('errors', t.errors.slice(0, 3)); await t.close(); })().catch(e => { console.error(e); process.exit(1); });

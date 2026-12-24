@@ -1,0 +1,7 @@
+// node cuts.mjs : what the card says about cut bars, against the bars that are really gone
+import { songs, mod } from './lib.mjs';
+const l = new Map(await songs('now')), O = await mod('now', 'src/ops.js'), M = await mod('now', 'src/model.js'), R = await mod('now', 'src/score.js');
+const p = l.get('week 01'), bar = (q, b) => q.tracks.filter(t => t.kind !== 'audio').map(t => R.toText(q, t.id, [[(b - 1) * q.bar, b * q.bar]]).join().replace(/^\d+:/, '')).join('|');
+const go = ops => { const r = O.apply(p, ops); if (r.failed.length) return console.log(r.failed); console.log('\nops:', JSON.stringify(ops)); console.log('the card:', r.done.map(d => d.text).join(' / ')); const last = Math.round(M.lengthOf(r.project) / p.bar), all = Math.round(M.lengthOf(p) / p.bar); let k = 1; const gone = []; const now = Array.from({ length: last }, (_, i) => bar(r.project, i + 1)); for (let b = 1; b <= all; b++) { if (k <= last && bar(p, b) === now[k - 1]) k++; else gone.push(b); } console.log('really gone, counted in the song before the change:', R.barList(gone)); };
+go([{ op: 'remove_bars', bars: '3-6' }, { op: 'remove_bars', bars: '93-100' }]); go([{ op: 'remove_bars', bars: 'Bridge' }]);
+const q = O.apply(p, [{ op: 'write', track: 'Bass', notes: '36: 1 E2 4' }, { op: 'write', track: 'Bass', notes: '77: 1 E2 4' }]); console.log('\ntwo writes, both places:', q.done.map(d => `${d.n}. ${d.text}. ${d.more || ''}`).join('\n   '));
