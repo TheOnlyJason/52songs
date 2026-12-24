@@ -5,7 +5,7 @@ import { SHARED, Session, timeline } from './session.js';
 const RATE = 44100, LOADING = 12, LEAD = 0.1, TAIL = 1, wait = ms => new Promise(r => setTimeout(r, ms));
 const frame = s => Math.round(s * RATE / 128) * 128;
 /** An engine for making a file. Its clock is that of its sound context, not the computer's (clock-worklet.js); `time(seconds)` turns the one into the other */
-const engineIn = async (ctx, more) => { await ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url)); return Engine.create(ctx, more); };
+const engineIn = async (ctx, more) => { await ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url)); return Engine.create(ctx, { ...more, live: false }); };
 const time = s => 1.7e9 + 2208988800 + s;
 
 /**
@@ -15,10 +15,26 @@ const time = s => 1.7e9 + 2208988800 + s;
  */
 export async function renderSong(project, { onProgress = () => {}, onSlow = () => {}, signal } = {}) {
   const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!STOPS) return record(project, c, secs, { onProgress, onSlow, stop });
-  const { buf, from } = await offline(project, c, secs, { signal, onProgress, stop }); return trim(buf.getChannelData(0), buf.getChannelData(1), Math.round(from * RATE));
+  return offline(project, c, secs, { signal, onProgress, stop, read: (channel, from) => trim(channel(0), channel(1), from) });
 }
-async function offline(project, c, secs, { outs = 2, make = Session, signal, onProgress, stop }) {
-  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), engine = await engineIn(ctx, { outs }); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
+
+/**
+ * Safari never lets go of an offline context with a worklet, not even with the frame it was made in: neither of the sound it computed nor of the engine's memory, some 300 MB each time, until an iPhone closes the page.
+ * But the thread of the worklet still answers when the file is done. So it lets go of the engine and is asked several times to use up memory, since only that makes it clear away what nobody holds any more. An open port would keep the context for good.
+ */
+const SAFARI = /^Apple/.test(globalThis.navigator?.vendor || ''), TURNS = 8;
+async function clear(end, engine) {
+  for (let i = 0; i < (SAFARI ? TURNS : 1); i++) { const answer = new Promise(r => { end.port.onmessage = r; }); end.port.postMessage(SAFARI); await Promise.race([answer, wait(1000)]); }
+  end.port.close(); await engine.shutdown().catch(() => {});
+}
+/** a buffer that was given away takes no memory any more, whoever still holds the context it came from */
+const giveAway = buf => { for (let k = 0; k < buf.numberOfChannels; k++) try { const { buffer } = buf.getChannelData(k); structuredClone(buffer, { transfer: [buffer] }); } catch { return; } };
+let cleared = Promise.resolve();
+
+/** read(channel, from): takes what it wants of the sound, as copies; channel(k) is a Float32Array that is gone afterwards, `from` the sample at which the song begins */
+async function offline(project, c, secs, { outs = 2, make = Session, signal, onProgress, stop, read }) {
+  await cleared; stop();
+  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), engine = await engineIn(ctx, { outs }), end = new AudioWorkletNode(ctx, 'studio-end'); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
   const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } ctx.resume(); });
   /** resolves when the engine has read everything sent so far: Safari would otherwise go on with the time first and read it half a second of the song later */
   const heard = () => engine.sc.callExport('heard').catch(() => {});
@@ -27,7 +43,7 @@ async function offline(project, c, secs, { outs = 2, make = Session, signal, onP
     if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
     from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from, make); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
   });
-  loading(0); const buf = await ctx.startRendering(); engine.shutdown().catch(() => {}); stop(); if (failed) throw failed; return { buf, from };
+  loading(0); let buf; try { buf = await ctx.startRendering(); stop(); if (failed) throw failed; return read(k => buf.getChannelData(k), Math.round(from * RATE)); } finally { if (buf) giveAway(buf); cleared = clear(end, engine); }
 }
 
 class Apart extends Session {
@@ -57,8 +73,10 @@ export async function renderParts(project, { from = 0, to, tracks, aside, whole 
   if (!STOPS) throw new DOMException('this browser cannot compute instruments apart', 'NotSupportedError'); const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); };
   const all = tracks || project.tracks.map(t => t.id), c = compile(project, { from, to, chase: true }), end = to ?? c.end, n = Math.round((end - from) * c.spb * RATE + tail * RATE), out = { rate: RATE, from, to: end, mix: null, tracks: {} }, more = whole ? 2 : 0, runs = Math.max(Math.ceil(all.length / MOST), 1);
   for (let r = 0; r < runs; r++) {
-    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } get whole() { return whole; } }, { buf, from: at } = await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length + more, make, signal, stop, onProgress: x => onProgress((r + x) / runs) }), a = Math.round(at * RATE), cut = k => buf.getChannelData(k).slice(a, a + n);
-    out.mix ||= [cut(0), cut(1)]; if (whole) out.whole ||= [cut(2), cut(3)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + more + 2 * k), cut(3 + more + 2 * k)]; });
+    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } get whole() { return whole; } };
+    await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length + more, make, signal, stop, onProgress: x => onProgress((r + x) / runs), read: (channel, a) => {
+      const cut = k => channel(k).slice(a, a + n); out.mix ||= [cut(0), cut(1)]; if (whole) out.whole ||= [cut(2), cut(3)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + more + 2 * k), cut(3 + more + 2 * k)]; });
+    } });
   }
   onProgress(1); return out;
 }

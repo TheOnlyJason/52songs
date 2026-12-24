@@ -13,7 +13,7 @@ export class Board {
 
 // what somebody wants to do, in the order a song is made. A tool that is not named here comes after them, by its own order and short name
 const RAIL = [['', { chat: 'Claude', brain: 'Brain' }], ['Make', { sounds: 'Sounds', play: 'Play', jam: 'Jam', feed: 'Styles' }], ['Bring in', { record: 'Record', split: 'Stems' }], ['Shape', { arrange: 'Arrange', tune: 'Pitch' }], ['Finish', { doctor: 'Doctor', takes: 'Changes', clip: 'Clip' }]], NAMES = Object.assign({}, ...RAIL.map(g => g[1])), PLACES = Object.keys(NAMES), group = id => { const i = RAIL.findIndex(g => id in g[1]); return i < 0 ? RAIL.length : i; };
-const ONE = 48, GAP = 7;   // a button in one column, and the space before a group (style.css)
+const ONE = 46, GAP = 7;   // a button in one column, and the space before a group (style.css)
 
 export class Shell {
   constructor(app) {
@@ -34,7 +34,7 @@ export class Shell {
   show(id) { const t = this.tools.get(id); if (!t) return null; this.app.set({ tool: id }); return t.live; }
   hide() { this.app.set({ tool: null }); }
   toggle(id) { this.app.state.tool === id ? this.hide() : this.show(id); }
-  go(id) { if (this.desks.has(id)) this.app.set({ desk: id, panel: id }); }
+  go(id) { if (!this.desks.has(id)) return; this.app.set({ desk: id, panel: id }); this.app.sheet?.clear(); }
   turn() {
     const id = this.app.state.tool, t = this.tools.get(id), box = $('#tool'), was = this.tools.get(this.on); if (was && was !== t) { was.el.hidden = true; was.live?.hidden?.(); }
     this.on = t ? id : null; box.hidden = !t; document.body.classList.toggle('sided', Boolean(t)); if (t) {
@@ -67,7 +67,7 @@ export class Shell {
     strip.replaceChildren(...all.map(d => tab(d, d.id === desk, () => this.go(d.id)))); $('#tabs').replaceChildren(tab({ id: 'song', name: 'Song' }, panel === 'song', () => this.app.set({ panel: 'song' })), ...all.map(d => tab(d, panel === d.id, () => this.go(d.id))));
   }
   stage({ name, open }) {
-    const d = document.createElement('dialog'); d.className = 'stage'; d.setAttribute('aria-label', name); document.body.append(d); d.showModal(); const live = open(d) || {};
+    dispatchEvent(new Event('studio:covered')); const d = document.createElement('dialog'); d.className = 'stage'; d.setAttribute('aria-label', name); document.body.append(d); d.showModal(); const live = open(d) || {};
     const shut = () => { if (d.open) d.close(); }; d.addEventListener('close', () => { live.closed?.(); d.remove(); }, { once: true }); return shut;
   }
 }

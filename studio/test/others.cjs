@@ -13,7 +13,7 @@ const ask = (method, place, body) => new Promise((ok, no) => {
     let s = ''; r.on('data', d => { s += d; }); r.on('end', () => { let v; try { v = JSON.parse(s).value; } catch { return no(new Error(s.slice(0, 300))); } if (v?.error) no(new Error(`${v.error}: ${String(v.message).slice(0, 500)}`)); else ok(v); }); });
   q.on('error', no); q.setTimeout(60000, () => q.destroy(new Error('no answer'))); q.end(text);
 });
-const KEYS = { Enter: '\uE007', Escape: '\uE00C', Delete: '\uE017', ArrowUp: '\uE013', ArrowRight: '\uE014', Control: '\uE009', Tab: '\uE004' };
+const KEYS = { Enter: '\uE007', Escape: '\uE00C', Delete: '\uE017', ArrowUp: '\uE013', ArrowDown: '\uE015', ArrowRight: '\uE014', Control: '\uE009', Tab: '\uE004' };
 async function browser(width, height) {
   start('pulseaudio', ['-n', '--exit-idle-time=-1', '--daemonize=no', '-L', 'module-null-sink', '-L', `module-native-protocol-unix auth-anonymous=1 socket=${dir}/sound`], { HOME: dir, XDG_RUNTIME_DIR: dir });   // a sound card that only keeps time
   const env = { PULSE_SERVER: `unix:${dir}/sound`, HOME: dir, NO_AT_BRIDGE: '1' };
@@ -40,9 +40,9 @@ const HELP = () => {
     note: i => { const v = notes(), o = v.open, m = o.q.notes.find(q => q.i === i); return at(v, v.x(m.t) + m.l * v.zx * 0.4, v.y(v.rowOf(o, m)) + v.rowH / 2); }, open: () => notes().open.q };
 };
 
-async function run(main, { fresh = false } = {}) {
+async function run(main, { fresh = false, missing = [] } = {}) {
   try {
-    const { srv, url } = await serve([], true, fresh), b = await browser(1200, 800); console.log(kind, b.capabilities.browserVersion); await b.go(url);
+    const { srv, url } = await serve(missing, true, fresh), b = await browser(1200, 800); console.log(kind, b.capabilities.browserVersion); await b.go(url);
     const booted = async () => { const ok = await b.until(() => window.studio?.booted, 20000); await b.js(HELP); return ok; };
     await main(b, booted, url); const wrong = await b.js(() => window.wrong); check('no page errors', !wrong.length, wrong); if (bad) await b.shot(path.join(__dirname, `out/${kind}.png`)).catch(() => {}); await b.close(); srv.close();
   } catch (e) { bad++; console.log('FAIL', e.message); }

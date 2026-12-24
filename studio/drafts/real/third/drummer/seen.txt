@@ -1,0 +1,13 @@
+make the drums feel like a real drummer, not a machine
+
+The drums now lean on the main hits and lighten the ones in between, the quiet clap touches change from bar to bar, and there are small fills in bars 16, 24, 40 and 44 and softer build-ups in bars 36, 48 and 64. I also let the timing drift very slightly through the whole song, so it is less exact than before.
+
+Drums played with more give and take
+Drums, bars 1–7, 9–27, 29–44, 48–55, 57–67: 375 hits changed, 59 new, 36 gone (fewer: Hat 7, Open hat 4)
+Drums, the whole song: up to 8 ms loose
+
+Compare it, keep it or take it back in the green bar.
+
+Even looser
+Fewer fills
+Make the snare a bit lazier

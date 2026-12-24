@@ -23,9 +23,13 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
                                                 # saving versions offline away files odds beside phone thumbs fingers sideways
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
+node studio/test/others-arrive.cjs webkit       # files that were lost once, in the engine that remembers it
+node studio/test/tools/others-memory.cjs webkit # ten stretches of sound computed in one page in Safari's engine: the memory comes back each time (memory.cjs asks Chromium)
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it, PART=2/3 the second third of it (logs in test/out/all)
+BUILT=1 bash studio/test/all.sh                 # the same on studio/dist, the page as it goes online; without BUILT the tests see the source and need no build. Before every update
+node studio/test/outside.cjs serve DIR          # Claude in the page with real answers: `begin NAME` prints what the page sends for a wish in DIR/cases.json, `answer NAME FILE` puts the answer of a real model in, tool by tool; DIR/NAME then holds the song before and after and what the person saw. After every change to the instructions
 node studio/test/tools/visits.cjs [40]          # the code that saves: several windows, devices and slow lines in virtual time, scenes and random visits (test/world)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
 python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json
@@ -84,7 +88,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
   sound the release gives way first, then an attack longer than 0.1 beat, so that the note still ends where it is drawn. A reversed
   sample (`rate` below 0) that is the first layer leads to a beat: at a slower tempo it starts later and ends on the same beat.
 - **note** `{t, n, l, v?, x?, b?, w?, s?, p?, br?, sp?, i}`: start in the loop, pitch, length, level (default 1), voice number (default 0), bus slot
-  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`), side (-1 left to 1 right, on top of the side of its sound; `sided()` in `model.js` writes such notes as sounds of their own, for what knows no sides of notes), `br` a sung line begins here, `sp` a note that only a syllable needed (`src/words/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
+  (default 0), sung syllable, pitch line (slides, bends, vibrato: `src/tune/README.md`), side (-1 left to 1 right, on top of the side of its sound; `sided()` in `model.js` writes such notes as sounds of their own, for what knows no sides of notes), `br` a sung line begins here, `h` how much harder or softer than its level the note is played (a factor; only instruments with recordings for soft and strong hear it), `sp` a note that only a syllable needed (`src/words/README.md`); `i` is a number that stays with the note through edits (given by `prepare()`).
   Drum hits: `n: 60` is the original pitch, other values transpose the sample; their row is `voices[x].row`.
 - **clip**: `off` = where in the loop it starts; longer than its loop = the loop repeats; `g` level, `tr` semitones;
   `bus: [effect unit for each slot, -1 = dry]`. Written by the page only: `w` = beats that had passed since its timed effect began, so that a
@@ -100,7 +104,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 - What a note sounds like: pitch `n + clip.tr + track.tr`, level `layer.amp * note.v * clip.g`, track level `track.vol`.
 - Mixer settings, effect slots, ducking, recordings (`kind: "audio"`), own songs, notes for the Brain: `studio/PLAN.md`, part 3.
 
-## Modules (`src/`, plain ES modules, no build step)
+## Modules (`src/`, plain ES modules)
 
 | file | what it does |
 |---|---|
@@ -122,16 +126,18 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
 | `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
 | `hand.js` | an upright phone, held in one hand: the tools as a sheet, a tool that slips down after its work, one tap and a spoken wish, the left hand |
+| `large.js` | on a large window (from about 1680 x 900) the whole page grows with it, up to 1.6 times; a switch under Help and in Find anything (`52songs-studio/small`) |
 | `keys.js`, `letters.js` | the keys of FL Studio for hands that know them (offered once, `52songs-studio/hands`), the list of all keys (`TABLE`); which letters play which note |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
+| `arrive.js` | `bring(path)` instead of `import()` for whatever is loaded after the start, `fetched(url, read)` for data: several tries, a second one beside a request that hangs, another address where Safari remembers a failure; what fails for good is told once, with "Load the page again". Files that a lost module imports itself cannot be asked for again in Safari: there only loading the page again helps |
 | `ask.js`, `blobs.js`, `dsp.js` | asking Claude; the person's own recordings in the browser; levels, spectrum, WAV |
 | `players/` | the feel of the band: `feel.js` is asked by `compile.js` for every note |
 | `brain/ takes/ sounds/ chat/ ghost/ arrange/ doctor/ rack/ mixer/ record/ split/ tune/ sing/ jam/ feed/ words/ clip/` | one folder per tool (`studio/PLAN.md`) |
-| `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`) |
+| `export/` | `midi.js` (`midiFile(project)`), `sonicpi.js` (`sonicPi(project)`), `zip.js` (`zip(files)`), `link.js` (the link to a song; `named()` asks for the name of a song before its first file or link; what counts as a name is in `src/naming.js`, for Clip too) |
 
 **Speed.** What is to be seen first comes first: `index.html` with `style.css`, then `main.js`, its modules and the song; when the song is on the screen the
 tools and their styles (`tools.js`); when they are in, what Play will need (`warm()` in `engine.js`: the engine, the synths, the sounds of this song), unless the
@@ -139,10 +145,18 @@ browser is told to save data. Browsers find modules one behind the other, so the
 `studio_build.py`) and puts `style.css` into it: nobody has to keep that. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
 engine is packed (raw deflate) and Sonic Pi's samples are FLAC, both as base64 in `.txt`, because `.bin` and `.flac` do not reach everybody the page is shared with:
 about half the size, the same numbers (`test/tools/sound-files.cjs`).
+A page may have 512 files at most, and each of them is a request, so the build puts together what belongs together: every script with those that only it uses (`tools/studio_join.mjs`),
+the tools' `style.css` in `tools.css`, small sounds in packs (`packs.js` says where each of them lies; `bytesOf` in `engine.js` finds them, so nothing else may fetch a sound), the
+licences in `vendor/LICENSES.txt`. A script that something finds by its address (`import()`, a worker, a test) stays a file of its own; the build sees that by itself.
 While nothing happens nothing works or paints: `test/tools/rest.cjs` counts frames, timers and changes with every tool open.
 
 **Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);
 the tool at the side is kept by `shell.js`. Tests open the page as somebody who has been here; `open({fresh: true})` is a newcomer.
+
+**Whoever is sent a link.** An address with a song in it opens `listen.js`, the name and Play, for somebody new and for somebody who may look but not write (`52songs-studio/guest`, noted from `user.can('data.write')`); whoever works here gets the studio. The sender's song does not count as one's own, so the page comes again the
+second time. Without the database nobody is signed in: it says so, and for a finished week that this is the original. `test/tools/program-friend.cjs`.
+
+**Saving files.** `app.saves()`: true, false, or null while the service has not answered; `app.on(what => what.has('saves'))` tells when it changes. Ask before a long piece of work, not after it. `app.give` says itself when it cannot save.
 
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
@@ -156,6 +170,13 @@ buttons where they are, and takes no press for its first half second (`shell.set
 What a tool puts into the song is in sight at once: `Sheet.made()` lowers the tool when its main button was pressed, when a change waits for an answer or when a recording has landed; an empty loop made for notes
 to come does not count. It comes up again on `click`, never on `pointerup`: the click that follows would press what has come up under the finger. Messages look for a place where they lie on no button
 (`stand()` in `ui.js`). `test/tools/thumb.cjs` measures all of it. `test/page.cjs` opens the sheet, or raises the tool, for `page.tap`, `click` and `fill`, not for locators.
+
+**The bar of a change** lies over the lower edge and moves nothing (`test/tools/stays.cjs`). What scrolls gets room at its end while it is there (`--lap` in `style.css`): a new panel whose lower end cannot
+be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`keys.js`) does not list changes nothing; F5 to F9, Ctrl S and Ctrl R also work while a field is written in.
+
+**A large screen.** The page is enlarged with CSS `zoom` on `<html>` (`grown()` in `index.html`, before the first picture; `large.js` follows the window). Then the browser tells the pointer, `getBoundingClientRect` and
+`innerWidth` in pixels of the window, styles and `offsetWidth` in those of the page: `large.js` turns the first kind into the second for everybody, so code goes on counting as before. Three rules: styles write
+`calc(40 * var(--vh))`, never `40vh` (`test/tools/large.test.mjs`); a canvas asks `devicePixelRatio` each time it is fitted; a test that moves the mouse to a place it computed in the page multiplies by the zoom (`test/tools/large.cjs`).
 
 **One look.** Order, named groups and short names of the tools at the edge are in `RAIL` (`shell.js`); where one column is not high enough for all of them there are two (`edges()`, `test/tools/places-fit.cjs`). `style.css` has what all panels share: headings `h3`, the first
 sentence, `.dim`, the one main button `.main`, `--btn`. A tool's own sheet names the tool in every selector; `test/tools/reach.cjs` finds rules that do not, or that hit
@@ -187,7 +208,7 @@ steps that are wide enough to aim at.
 Rules of the page: it is served in a sandboxed frame, so no `alert/confirm/prompt/print/window.open`, no `<a download>`, no
 outside requests except Google Fonts; sound and clipboard only from a click; everything from files or the database goes in with
 `textContent`; no sideways page scrolling down to 360 px; touch targets about 40 px on touch screens (36 by 42 the smallest); text at least
-13 px. When a file of the page does not arrive, or arrives cut off, `index.html` says so and offers to try again.
+13 px. When a file of the page does not arrive, or arrives cut off, `index.html` says so and offers to try again; the tools' styles are asked for twice (`tools.js`).
 
 ## Putting it online
 
@@ -230,7 +251,28 @@ a table of syllables and rhymes made from the CMU Pronouncing Dictionary (BSD) a
 
 Loading the engine and the sounds takes one to several seconds. Until then a recording sounds (`src/firsts.js`), and the engine takes over at the next bar line.
 
-- A style on the start page: a file with the first 5 to 8 seconds of each of its written tunes (`src/firsts/`, 48 files, made by `node tools/studio_firsts.cjs` in about three minutes). The page plays one only when the song would sound the same (`markOf`), otherwise it begins as without. Test `first-sound` names the ones that are out of date: make them again before publishing (`... trap-0 trap-1`).
+- A style on the start page: a file with the first 3 to 7 seconds of each of its written tunes (`src/firsts/`, 48 files, made by `node tools/studio_firsts.cjs` in about three minutes). The page plays one only when the song would sound the same (`markOf`), otherwise it begins as without. Test `first-sound` names the ones that are out of date: make them again before publishing (`... trap-0 trap-1`).
+- The start page asks for the seven in sight at once and before the tools; after a press the engine waits until the recording is there. Holding the tools back as well made the press no quicker, and the tools up to 2 s later on a slow line. Measure with `speed.cjs` when this changes.
 - Play in a song that is open: the bars from the playhead on are computed in the background while nobody does anything (`ahead`).
-- `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device.
+- `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
+
+## The engine's clock
+
+Everybody plans by `Engine.now()`, the computer's clock, and tells the engine through `Engine.send(messages, time)`. The engine turns that into the time of the sound card, by counting its samples from the moment at which it set its clock. When the device drops sound it sets it anew, 110 to 140 ms early, or it falls behind by what was dropped; on a busy computer it begins like that. It comes back by about a thousandth of a second per second.
+
+It knows how far off it is, though: `clockDriftUs`, worked out where sound is computed and fetched every 0.15 s. `Engine.keepTime` reads it ten times a second while something is sent, and `send` adds it (`early`), so Jam, Recording, Sing it, the pads and the first sound need to know nothing about it. What sends to the engine past `Engine.send` would not have it. Measured against recorded sound the figure is right within 5 ms, but too high by up to 45 ms for a second after the engine has set its clock: until two figures in a row agree only an error above 60 ms counts, then one above 10. After a dropout all that takes about a third of a second. A rest ends every error, for the engine sets its clock when it wakes.
+
+Two ways that failed: asking the engine and taking the time of its answers (they come later on a busy page, and it took seconds), and keeping a correction over a rest (Sing it came up to 0.1 s late after Stop).
+
+The figure holds in every engine (24 December; how early recorded sound really came, less the figure, at the start, after 200 and 90 ms of dropped sound and after a rest). What stays is no error but the distance between the page's reading of the sound clock and the sound itself, about 0.6 of a buffer:
+
+| | stays, in ms | after dropped sound | after a rest |
+|---|---|---|---|
+| Chromium (buffer 23 ms) | 13 to 16 | 120 to 140 ms early | right at once |
+| WebKit on Linux (tells 2.9 ms) | 2 to 4 | 110 to 140 ms early; for about 0.7 s up to 0.3 s more | half the times it drops a tenth of a second by itself, 0.8 s later, and is up to 0.15 s early from then on |
+| Firefox (tells no buffer) | 13 to 14 | right after 200 ms and more, 58 ms late after 90 ms | right at once |
+
+A WebKit that has just begun was found up to 0.9 s early; turning on the microphone stops its sound for a second. A recording is placed by marks played before its first beat, so they must not be played while the error still moves (takes came to lie 15 to 70 ms late): the recorder waits for `Engine.steady()`, at most three seconds. No real Safari has been measured, neither on a Mac nor on a phone.
+
+Test `clock` drops blocks on purpose; `clock`, `first-sound` and `sing-stop` take `webkit` or `firefox` as well (`first-sound` there without the first bars of a week's song in Firefox, which has none).

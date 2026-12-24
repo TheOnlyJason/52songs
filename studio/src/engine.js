@@ -3,14 +3,18 @@ import { defOf } from './compile.js';
 import { ownFiles } from './model.js';
 import { blobs } from './blobs.js';
 import { cutUp } from './zones.js';
+import { bring } from './arrive.js';
+import { PACKED } from './packs.js';
 
 const HOME = new URL('./', import.meta.url).href, VENDOR = `${HOME}vendor/`;
 let lib, defs;
-const library = () => lib ||= import('./vendor/engine/client/supersonic.js').then(m => m.SuperSonic).catch(e => { lib = null; throw e; });
+const library = () => lib ||= bring('vendor/engine/client/supersonic.js', { quiet: true }).then(m => m.SuperSonic).catch(e => { lib = null; throw e; });
 const synthdefs = () => defs ||= fetch(`${VENDOR}synthdefs.json`).then(r => { if (!r.ok) throw new Error('sound data missing'); return r.json(); }).catch(e => { defs = null; throw e; });
 const binary = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
 /** a file of the page as bytes. Engine and samples come as base64 in .txt: other kinds of files do not reach everybody the page is shared with */
-const fetched = async url => { const r = await fetch(url); if (!r.ok) throw new Error('a sound is missing'); return url.endsWith('.txt') ? binary(await r.text()) : r.arrayBuffer(); };
+const whole = async url => { const r = await fetch(url); if (!r.ok) throw new Error('a sound is missing'); return url.endsWith('.txt') ? r.text() : r.arrayBuffer(); };
+const packs = new Map(), pack = url => { if (!packs.has(url)) { packs.set(url, whole(url)); packs.get(url).then(() => setTimeout(() => packs.delete(url), 6e4), () => packs.delete(url)); } return packs.get(url); };
+const fetched = async url => { const at = PACKED[url.slice(HOME.length)], b = at ? (await pack(HOME + at[0])).slice(at[1], at[2]) : await whole(url); return typeof b === 'string' ? binary(b) : b; };
 export const bytesOf = fetched;
 const unpacked = async url => new Response(new Blob([await fetched(url)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
 let core; const wasm = () => core ||= unpacked(`${VENDOR}engine/core/wasm/clockwork-scsynth.txt`).catch(e => { core = null; throw e; });
@@ -30,16 +34,23 @@ export const STOPS = Boolean(globalThis.OfflineAudioContext?.prototype.suspend);
 // SuperSonic asks for the whole channel once for every single sample value, millions of times: a plain function answers that three times faster than the browser does
 function handy(ctx) { const decode = ctx.decodeAudioData.bind(ctx); ctx.decodeAudioData = async bytes => { const b = await decode(bytes), l = Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k)); b.getChannelData = k => l[k]; return b; }; return ctx; }
 const FULL = /allocation failed/;
+// after the engine has set its clock its figure shoots up to 45 ms too high and comes down again: until two in a row agree, only a large error counts. An error below HEARD is left alone, and the figure is no exacter than SLIP
+const CALM = 700, LARGE = 0.06, EVEN = 0.004, STILL = 350, HEARD = 0.01, SLIP = 0.005, STALE = 400;
 const ALWAYS = ['sonic-pi-basic_mixer', 'sonic-pi-mixer', 'studio_strip', 'studio_channel', 'studio_handover', 'studio_tap', 'studio_scope', 'studio_glide_mono', 'studio_glide_stereo', 'studio_pluck', 'studio_time'];
 
+// for echoes and rooms, in KB. A phone closes a page that asks for too much
+const ROOM = globalThis.matchMedia?.('(pointer: coarse)').matches ? 65536 : 131072;
+
 export class Engine {
-  /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */
-  static async create(ctx, { outs = 2, ...more } = {}) {
+  /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. live: false where the clock is not this computer's (render.js); outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */
+  static async create(ctx, { outs = 2, live = true, ...more } = {}) {
     const [SuperSonic, core] = await Promise.all([library(), wasm()]);
     const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: handy(ctx), pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
-      scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: 65536, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
-    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1;
-    await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; return e;
+      scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: ROOM, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
+    const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = e.told = 0; e.anchored = -Infinity;
+    // what does not fit into the engine's memory is left out without a sound, notes as well as effects
+    sc.on('in', m => { if (m[0] === '/fail' && m.some(x => /real time memory/.test(String(x)))) globalThis.dispatchEvent?.(new Event('studio:crowded')); });
+    await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; if (live && globalThis.AudioContext && ctx instanceof AudioContext) e.watchTime(); return e;
   }
   /** load what a project needs and this engine does not have yet; onProgress(done, total). For sounds outside a song {scale, samples} is enough. `lost`: the person's own sounds that this device does not have; their notes stay silent. late: do not wait for those that have to come from the page first; Player.renew() when they are there */
   // purge() also drops a synth that is on its way just then, and the library calls it loaded as soon as it is sent. Without it, a set stays silent for good: what must arrive once and for all goes out again behind every purge, before the first note of the new set
@@ -95,9 +106,30 @@ export class Engine {
   /** can this project be played with what is loaded? The person's own sounds that are not on this device do not count, nor those that no block plays */
   ready(project) { return ALWAYS.every(k => this.have.has(k)) && Object.keys(project.scale).every(k => this.have.has(defOf(k))) && Object.keys(project.samples).every(k => this.bufs[k] !== undefined || project.samples[k].src?.startsWith('own:')) && [...ownFiles(project)].every(([s, src]) => this.lost.has(src) || (this.bufs[s] !== undefined && this.from.get(s) === src)) && (!project.scale.piano || this.tuned); }
   now() { return this.osc.ntpNow(); }
-  lead() { return Math.min(Math.max((this.sc.getMetrics()?.clockDriftUs || 0) / 1e6, 0), 1); }
-  send(msgs, at) {
-    for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at ?? this.now(), msgs.slice(i, i + 40)));
+  lead() { return Math.min(Math.max((this.sc.getMetrics()?.clockDriftUs || 0) / 1e6 - this.early, 0), 1); }
+  /**
+   * The engine counts its samples and compares that with the computer's clock (`clockDriftUs`). It does so where sound is computed, so a busy page does not disturb it. After the device has dropped sound it is up to 0.15 s early or some hundredths late, and comes back by only a thousandth of a second per second; now and then it begins like that.
+   * The band would play beside the singer, and a note beside the beat it was played on. send() makes up for it (`early`, in seconds; below 0: late), for everybody who goes by now().
+   */
+  keepTime() {
+    const m = this.sc.getMetrics(), t = performance.now(); if (!m) return;
+    if (m.clockAnchors !== this.anchors) { this.anchors = m.clockAnchors; this.anchored = this.still = t; this.early = 0; } else if (t - this.woke < STALE) return;   // until it has set its clock after a rest, it says what was so before
+    // sound is computed in bursts of one buffer, so that the engine is a fifth of it ahead when all is well
+    const off = m.clockDriftUs / 1e6 - 0.2 * (this.ctx.baseLatency || 0), d = Math.abs(off); if (off !== this.figure) { this.even = Math.abs(off - this.figure) < EVEN; this.figure = off; }
+    if (!(Math.abs(off - this.stood) < EVEN)) { this.stood = off; this.still = t; }
+    if (d < (this.early ? HEARD / 2 : this.even && t - this.anchored > CALM ? HEARD : LARGE)) this.early = 0; else if (Math.abs(off - this.early) > SLIP) this.early = off;
   }
-  shutdown() { return this.sc.shutdown(); }
+  /** Where a microphone is turned on, some devices stop the sound for a moment, and the engine's error then moves for a second or two. What must lie exactly beside what comes later (the marks of a recording) waits until it stands still, which it does already nearly always; `most`: ms after which it goes on all the same */
+  async steady(most = 3000) {
+    for (const end = performance.now() + most; performance.now() < end && this.ctx.state === 'running'; await new Promise(r => setTimeout(r, 40))) { this.keepTime(); const t = performance.now(); if (t - this.woke > STALE && t - this.still > STILL && Math.abs(this.stood - this.early) < HEARD) return; }
+  }
+  /** A rest of the sound ends every error, for the engine sets its clock when it wakes */
+  watchTime() {
+    let timer; const { ctx } = this, begin = () => { this.early = 0; this.woke = performance.now(); this.look(); }; this.look = () => { clearTimeout(timer); if (this.gone || ctx.state !== 'running') return; this.keepTime(); timer = setTimeout(this.look, performance.now() - this.told > 3000 ? 1000 : 100); }; ctx.addEventListener('statechange', begin); this.unwatch = () => { clearTimeout(timer); ctx.removeEventListener('statechange', begin); }; begin();   // seldom when nothing is played: a page that rests costs a phone no power
+  }
+  send(msgs, at) {
+    const t = performance.now(), idle = t - this.told > 300; this.told = t; if (idle) this.look?.();
+    for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at === undefined ? this.now() : at + this.early, msgs.slice(i, i + 40)));
+  }
+  shutdown() { this.gone = true; this.unwatch?.(); return this.sc.shutdown(); }
 }

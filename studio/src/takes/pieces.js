@@ -270,6 +270,7 @@ function build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb,
   return M.heal(p);
 }
 
+export const tracksOf = h => h.tracks || (h.track ? [h.track] : []);
 export const hunks = (before, after) => before === after ? [] : [...plan(before, after).list];
 export function mixed(before, after, off) {
   const { list, build: make_ } = plan(before, after), o = new Set([...off].filter(id => list.some(h => h.id === id))); return !o.size ? after : o.size === list.length ? before : make_(o);

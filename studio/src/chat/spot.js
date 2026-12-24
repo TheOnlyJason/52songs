@@ -1,7 +1,7 @@
 import { index, trackOf } from '../model.js';
 import { announce, CMD, hush, icon } from '../ui.js';
 import { coarse } from '../view.js';
-import { atOnce, meantBy, usual } from './atonce.js';
+import { atOnce, meantBy, onlySounds, usual } from './atonce.js';
 import { labelOf, press } from './press.js';
 import { mentions } from './mention.js';
 
@@ -59,6 +59,8 @@ export function install(app, chat) {
   // Not in app.keys: those are silent while somebody types, and after a question the cursor stays in the panel's field.
   addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k' || document.querySelector('dialog[open], #menu:not([hidden])')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) spot.open(); }, true);
   for (const v of [app.views.song, app.views.notes]) v?.host?.addEventListener('pointerdown', () => { spot.touched = null; chat()?.unmean(); }, true);   // whoever clicks elsewhere has left the section
-  app.adds.section.push(i => { spot.clicked(i); return item({ section: i }); }); app.adds.block.push(() => app.state.sel.size ? item(null) : []); app.adds.notes.push(() => app.state.notes.size ? item(null) : []); app.adds.track.push(id => item({ track: id }));
+  app.model.on(c => { if (c.kind === 'swap' && spot.last?.changed === c.prev && onlySounds(c.prev, app.model.project)) spot.last.changed = app.model.project; });
+  app.pointed = i => { spot.clicked(i); chat()?.mean(i); };   // told by the timeline when the menu really opens: "Find anything" lists the menus of all sections as well
+  app.adds.section.push(i => item({ section: i })); app.adds.block.push(() => app.state.sel.size ? item(null) : []); app.adds.notes.push(() => app.state.notes.size ? item(null) : []); app.adds.track.push(id => item({ track: id }));
   for (const [id, where] of [['#new-loop', 'before'], ['#note-act', 'prepend']]) { const b = button('', () => spot.open(), 'ic spot-open'); b.innerHTML = icon('chat'); b.title = name; b.setAttribute('aria-label', name); document.querySelector(id)?.[where](b); }
 }

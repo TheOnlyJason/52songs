@@ -10,7 +10,7 @@ export function shift(from, to) {
 }
 export const target = (loop, { bpm, key }) => ({ at: bpm, up: (loop.drums || !loop.key ? 0 : shift(loop.key, key)) + (loop.lift || 0) });
 export const lasts = (loop, at) => loop.beats * 60 / at;
-const lives = (p, flip) => p.clips.some(c => flip.clips.includes(c.id));
+export const lives = (p, flip) => p.clips.some(c => flip.clips.includes(c.id));
 export const follows = (p, sample) => Boolean(sample?.of?.loop?.follow || sample?.of?.flip && lives(p, sample.of.flip));
 
 export function following(p) {
@@ -47,16 +47,32 @@ export const asleep = p => { const out = new Set(); for (const s of Object.value
 export const looping = (p, t) => loopsOf(p, t).length > 0;
 
 const sampleOf = (tracks, q) => tracks.get(q.track)?.voices[q.notes[0]?.x || 0]?.layers[0]?.y.slice(1);
-function playing(p) { const tracks = new Map(p.tracks.filter(t => t.kind === 'audio').map(t => [t.id, t])), pats = new Map(p.patterns.filter(q => tracks.has(q.track)).map(q => [q.id, sampleOf(tracks, q)])); return new Set(p.clips.map(c => pats.get(c.p)).filter(Boolean)); }
+export function playing(p) {
+  const tracks = new Map(p.tracks.map(t => [t.id, t])), lanes = new Map(p.patterns.map(q => [q.id, q])), out = new Set(), used = new Set(p.clips.map(c => lanes.get(c.p)).filter(Boolean)); for (const q of used) { const t = tracks.get(q.track); if (!t) continue; if (t.kind === 'audio') out.add(sampleOf(tracks, q)); else for (const v of t.voices) for (const l of v.layers) if (l.y[0] === '*') out.add(l.y.slice(1)); } return out;
+}
+const beneath = s => s.of?.flip?.clips || s.beneath;
+const held = (p, on) => new Set(Object.entries(p.samples).filter(([n, s]) => beneath(s) && on.has(n)).flatMap(([, s]) => beneath(s)));
 /**
  * Called after every edit. A recording that was made from notes can be deleted in many ways, with its block, its row, its section: then nobody would be left to wake the notes, and the music would be gone.
+ * While its pads play, or when it is put back, the notes sleep, or everything would be heard twice.
  * And a sleeping block that is cut in two has a second half that its recording does not know yet.
  */
 export function minded(prev, next) {
-  const flips = Object.entries(prev.samples).filter(([, s]) => s.of?.flip); if (!flips.length || prev.clips === next.clips && prev.tracks === next.tracks) return next; const before = playing(prev), after = playing(next), live = Object.entries(next.samples).filter(([n, s]) => s.of?.flip && after.has(n)), kept = new Set(live.flatMap(([, s]) => s.of.flip.clips)), wake = new Set(flips.filter(([n]) => before.has(n)).flatMap(([, s]) => s.of.flip.clips).filter(id => !kept.has(id)));
-  let { clips, samples } = next; if (wake.size && clips.some(c => wake.has(c.id) && c.mute)) clips = clips.map(c => { if (!wake.has(c.id) || !c.mute) return c; const { mute: _, ...rest } = c; return rest; }); const gone = flips.map(([n]) => n).filter(n => before.has(n) && !after.has(n) && samples[n]?.of?.flip); if (gone.length) { samples = { ...samples }; for (const n of gone) { const { of: _, ...rest } = samples[n]; samples[n] = rest; } }
-  const was = new Map(prev.clips.map(c => [c.id, c])), now = new Map(clips.map(c => [c.id, c])), fresh = clips.filter(c => c.mute && !was.has(c.id)); if (fresh.length) for (const [n, s] of live) {
-    const { flip } = s.of, more = [], rel = { ...flip.rel }; for (const c of fresh) { const id = flip.clips.find(i => { const a = was.get(i), b = now.get(i); return a && a.p === c.p && (!b || b.len < a.len - 1e-4) && (c.off || 0) > (a.off || 0) + 1e-4 && (c.off || 0) + c.len < (a.off || 0) + a.len + 1e-3; }); if (id === undefined) continue; more.push(c.id); rel[c.id] = (flip.rel?.[id] ?? 0) + (c.off || 0) - (was.get(id).off || 0); }
-    if (more.length) samples = { ...samples, [n]: { ...s, of: { ...s.of, flip: { ...flip, clips: [...flip.clips, ...more], rel } } } };
+  if (prev.clips === next.clips && prev.tracks === next.tracks || !Object.values(prev.samples).some(beneath) && !Object.values(next.samples).some(beneath)) return next; const before = held(prev, playing(prev)), on = playing(next), after = held(next, on), live = Object.entries(next.samples).filter(([n, s]) => s.of?.flip && on.has(n));
+  let { clips, samples } = next; if (clips.some(c => c.mute ? before.has(c.id) && !after.has(c.id) : after.has(c.id) && !before.has(c.id))) clips = clips.map(c => { if (c.mute && before.has(c.id) && !after.has(c.id)) { const { mute: _, ...rest } = c; return rest; } return !c.mute && after.has(c.id) && !before.has(c.id) ? { ...c, mute: true } : c; });
+  const was = new Map(prev.clips.map(c => [c.id, c])), now = new Map(clips.map(c => [c.id, c])), fresh = clips.filter(c => !was.has(c.id)), long = new Map(next.patterns.map(q => [q.id, q.len]));
+  // a loop goes round, so `off` alone does not tell how much was cut away
+  const half = (a, c) => { if (!a || a.p !== c.p) return false; const b = now.get(a.id), L = long.get(c.p) || 1, d = (c.off || 0) - (a.off || 0), cut = a.len - c.len, whole = Math.abs((cut - d) / L - Math.round((cut - d) / L)) * L < 2e-3; return (!b || b.len < a.len - 1e-4) && (whole ? cut : mod(d, L)) > 1e-4 && (whole || mod(d, L) + c.len < a.len + 1e-3); };
+  for (const [n, s] of live) {
+    let { flip } = s.of; const more = fresh.filter(c => c.mute && !flip.clips.includes(c.id) && flip.clips.some(id => half(was.get(id), c))).map(c => c.id); if (more.length) flip = { ...flip, clips: [...flip.clips, ...more] };
+    const put = shifted(prev, next, n, { was, now, old: s.of.flip, flip }); if (put) flip = { ...flip, put }; if (flip !== s.of.flip) samples = { ...samples, [n]: { ...s, of: { ...s.of, flip } } };
   } return clips === next.clips && samples === next.samples ? next : { ...next, clips, samples };
+}
+const spanOf = (ids, clips) => { let from = Infinity, to = -Infinity; for (const id of ids) { const c = clips.get(id); if (c) { from = Math.min(from, c.t); to = Math.max(to, c.t + c.len); } } return from < to ? { from, to } : null; };
+/** Bars were put in or taken out: the recording will be made anew from what is there now, and a piece that lay over its notes has to go on lying over them. {block: beat of the new sound}, or null when nothing changed */
+function shifted(prev, next, name, { was, now, old, flip }) {
+  const a = spanOf(old.clips, was), b = spanOf(flip.clips, now); if (!a || !b) return null; const moved = Math.abs(b.to - b.from - a.to + a.from) > 1e-3 || Math.abs(a.from - b.from) > 1e-3; if (!moved && !old.put) return null;
+  const pieces = p => { const tracks = new Map(p.tracks.filter(t => t.kind === 'audio').map(t => [t.id, t])), own = new Set(p.patterns.filter(q => tracks.has(q.track) && sampleOf(tracks, q) === name).map(q => q.id)); return p.clips.filter(c => own.has(c.p)); }, before = pieces(prev), beat = c => old.put?.[c.id] ?? (c.off || 0), put = {};
+  for (const c of pieces(next)) { const from = was.get(c.id) || before.find(k => k.p === c.p && (k.off || 0) <= (c.off || 0) + 1e-3 && (k.off || 0) + k.len >= (c.off || 0) + c.len - 1e-3); if (!from) continue; const over = Math.abs(from.t - a.from - beat(from)) < 0.02, to = moved && over ? c.t - b.from : beat(from) + (c.off || 0) - (from.off || 0); if (Math.abs(to - (c.off || 0)) > 1e-3) put[c.id] = Math.round(to * 1e5) / 1e5; }
+  return JSON.stringify(put) === JSON.stringify(old.put || {}) ? null : put;
 }

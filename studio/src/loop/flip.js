@@ -37,11 +37,12 @@ export function turned(channels, way, inside, beat) {
 
 export function flipped(p, { clips, from, to, name, way = 'plain', role = 'fx' }, sound) {
   const k = p.bpm / 60, fresh = !Object.hasOwn(p.scale, PLAYERS[sound.channels > 1 ? 1 : 0]), beats = sound.dur * k; let [q, track, clip] = M.addAudio(p, { src: sound.src, dur: sound.dur, channels: sound.channels, name, t: from, role, amp: sound.gain || 1 }); q = { ...q, length: p.length, sections: p.sections };
-  const key = Object.keys(q.samples).findLast(n => q.samples[n].src === sound.src), flip = { clips, from, to, way, rel: relative(p, clips, from), beats: Math.round(beats * 1e5) / 1e5, ...(fresh ? { fresh: 1 } : {}) }, room = Math.max(p.length - from, to - from); q = { ...q, samples: { ...q.samples, [key]: { ...q.samples[key], of: { at: p.bpm, flip: { ...flip, sum: sumOf(p, flip) } } } } };
+  // The same loop flipped at two places gives the same file, but each recording has notes of its own to mind
+  const taken = M.trackOf(q, clip).voices[0].layers[0].y.slice(1); let key = taken; for (let i = 2; Object.hasOwn(p.samples, key); i++) key = `${taken}_${i}`; if (key !== taken) q = { ...q, samples: { ...p.samples, [key]: { dur: sound.dur, players: [PLAYERS[sound.channels > 1 ? 1 : 0]], src: sound.src } }, tracks: q.tracks.map(t => t.id === track ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(l => ({ ...l, y: `*${key}` })) })) } : t) };
+  const flip = { clips, from, to, way, beats: Math.round(beats * 1e5) / 1e5, ...(fresh ? { fresh: 1 } : {}) }, room = Math.max(p.length - from, to - from); q = { ...q, samples: { ...q.samples, [key]: { ...q.samples[key], of: { at: p.bpm, flip: { ...flip, sum: sumOf(p, flip) } } } } };
   q = M.setClips(q, clip, c => ({ ...c, len: Math.min(c.len, room) })); const on = new Set(clips);   // the order of the blocks stays, or the way back would not give the same song
   return [{ ...q, clips: [...p.clips.map(c => on.has(c.id) ? { ...c, mute: true } : c), M.index(q).clips.get(clip)] }, clip, track];
 }
-export const relative = (p, clips, from) => Object.fromEntries(clips.map(id => M.index(p).clips.get(id)).filter(Boolean).map(c => [c.id, M.round(c.t - from)]));
 const zero = c => c.t - (c.off || 0);
 // Copies of the recording that the person has put elsewhere are theirs: they stay, as recordings that no longer follow the notes
 export function unflipped(p, clip) {
@@ -50,10 +51,10 @@ export function unflipped(p, clip) {
   const patterns = p.patterns.filter(x => x.id !== q.id), empty = !patterns.some(x => x.track === t.id), tracks = empty ? p.tracks.filter(x => x.id !== t.id) : p.tracks, played = tracks.some(x => x.voices.some(v => v.layers.some(l => l.y === `*${name}`))) && !(!empty && t.voices.length === 1), { [name]: _, ...samples } = p.samples;
   const player = t.voices[0].layers[0].p, still = tracks.some(x => x.voices.some(v => v.layers.some(l => l.p === player))), { [player]: __, ...scale } = p.scale; let q2 = { ...p, tracks, patterns, clips, samples: played ? p.samples : samples, scale: flip.fresh && !still ? scale : p.scale }; if (!empty && Object.hasOwn(p.samples, name)) { const { of: ___, ...plain } = p.samples[name]; q2 = { ...q2, samples: { ...q2.samples, [name]: plain } }; } return q2;
 }
-/** the blocks of the recording after it was made anew: a whole one stays whole, a piece goes on playing what it played, also when bars were put in between */
-export function replaced(p, pattern, flip, beats, from) {
-  const x = M.index(p), old = flip.beats, sources = flip.clips.map(id => x.clips.get(id)).filter(Boolean).map(c => ({ rel: flip.rel?.[c.id] ?? c.t - from, now: c.t - from })).sort((a, b) => a.rel - b.rel), straight = !['back', 'half'].includes(flip.way || 'plain');
-  return M.setClips(p, p.clips.filter(c => c.p === pattern).map(c => c.id), c => { const off = c.off || 0, last = off + c.len > Math.min(old, flip.to - flip.from + 0.01) - 0.02, s = straight && sources.findLast(o => o.rel <= off + 0.01), to = Math.max(off + (s ? s.now - s.rel : 0), 0); return { ...c, ...(to > 1e-4 ? { off: M.round(to) } : off ? { off: 0 } : {}), len: M.round(Math.max(last && off < 0.01 ? Math.min(beats, Math.max(p.length - c.t, c.len)) : Math.min(c.len, beats - to), 0.05)) }; });
+/** the blocks of the recording after it was made anew: a whole one stays whole, a piece goes on playing what it played; `put` says where a piece has to look after bars were put in or taken out */
+export function replaced(p, pattern, flip, beats) {
+  const straight = !['back', 'half'].includes(flip.way || 'plain'), end = Math.min(flip.beats, flip.to - flip.from + 0.01) - 0.02;
+  return M.setClips(p, p.clips.filter(c => c.p === pattern).map(c => c.id), c => { const was = c.off || 0, want = (straight ? flip.put?.[c.id] : undefined) ?? was, off = M.round(Math.max(want, 0)), late = Math.max(-want, 0), whole = was < 0.01 && c.len > end; return { ...c, ...(late ? { t: M.round(c.t + late) } : {}), ...(off > 1e-4 ? { off } : was ? { off: 0 } : {}), len: M.round(Math.max(whole ? Math.min(beats, Math.max(p.length - c.t - late, c.len - late)) : Math.min(c.len - late, beats - off), 0.05)) }; });
 }
 
 export const starts = (hits, seconds, beat) => {

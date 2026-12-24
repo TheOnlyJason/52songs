@@ -1,10 +1,16 @@
+import { LONGEST, asName, nameOf, unnamed } from '../naming.js';
+export { LONGEST, nameOf };
 import { phrases, textOf } from './scene.js';
 
-const DATED = /\d{1,2}[:.]\d\d|\d{4}-\d\d|^(tune|take|recording|idea|humm?(ed|ing)?)\b.*\d/i, unnamed = p => !p.title?.trim() || DATED.test(p.title) || /^(new song|my( [\w&' -]{2,24})? song|song|untitled)( \d+)?$/i.test(p.title.trim()), tag = s => `#${String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')}`, MOST = 150;
+const tag = s => `#${String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')}`, MOST = 150;
 const cut = (s, n) => s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`;
-export const LONGEST = 60, nameOf = p => unnamed(p) ? '' : p.title.trim(), nameFor = (p, scene) => nameOf(p) || (scene.lines.length ? cut(textOf(scene.lines.find(l => !l.color) || scene.lines[0]).replace(/[^\p{L}\p{N}?!)]+$/u, ''), 40) : 'My hook');
+export const nameFor = (p, scene) => nameOf(p) || (scene.lines.length ? asName(textOf(scene.lines.find(l => !l.color) || scene.lines[0])) : 'My hook');
 /** the last thing that is sung before this beat: it leads into the hook, and it is the song's own */
-export function before(p, from) { const l = p.tracks.filter(t => t.role === 'vocal' && t.kind === 'notes').flatMap(t => phrases(p, Math.max(from - p.bar * 6, 0), from - p.bar * 0.4, t.id)).filter(l => l.syl[0].w).sort((a, b) => a.syl[0].t - b.syl[0].t).at(-1), s = l && textOf(l).replace(/^["'“]|["'”,:;–—-]+$/g, '').trim(); return s && s.length > 8 && s.length <= LONGEST && /^[^a-z]/.test(s) ? s : ''; }
+export function before(p, from) {
+  const l = p.tracks.filter(t => t.kind === 'notes' && t.role !== 'backing').flatMap(t => phrases(p, Math.max(from - p.bar * 6, 0), from - p.bar * 0.4, t.id).map(l => ({ ...l, id: t.id }))).sort((a, b) => a.syl[0].t - b.syl[0].t).at(-1), s = l && textOf(l).replace(/^["'“]|["'”,:;–—-]+$/g, '').trim(); if (!s || s.length <= 8 || s.length > LONGEST) return '';
+  // a small letter is the middle of a sentence, but not where somebody writes every line that way
+  return /^[^a-z]/.test(s) || !phrases(p, 0, Infinity, l.id).some(x => /^["'“]?(?!I\b)\p{Lu}/u.test(x.syl[0].w)) ? s : '';
+}
 /** first lines for the top of the picture, the best one first: what is sung just before, what it is, a question. They stand there at once, without Claude */
 export function openers(p, scene, from) {
   const own = unnamed(p), sung = scene.lines.length > 0, name = cut(p.title || '', 40);

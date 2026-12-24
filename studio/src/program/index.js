@@ -1,13 +1,14 @@
 import { dialog } from '../ui.js';
 import { entry, shape, template } from './menu.js';
 import { asked } from './checks.js';
+import { bring, sorry } from '../arrive.js';
 
 const FILES = /^(Open a project file|Add a sound file)$/;
 export class Program {
   constructor(app) { Object.assign(this, { app, api: null, state: 'unavailable', own: false, last: '' }); this.ready = this.look(); }
   async look() {
     const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint();
-    import('./icon.js').then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
+    bring('program/icon.js', { quiet: true }).then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
   }
   async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; }
   get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
@@ -24,7 +25,12 @@ export class Program {
     const { item } = this; if (!item || this.state === 'installed') return; try { localStorage.setItem(KEY, '1'); } catch { /* fine */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: this.state === 'available' ? 'Install it' : 'Show me how', run: item.run }, 14000);
   }
   async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. Then it is among your programs, in a window of its own.', null, 9000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
-  works() { return import('./works.js').then(m => m.works(this.app, this.where), () => this.app.say('This could not be loaded. Is the connection working?')); }
+  /** once, to somebody who has been here before: that this can stand among one's programs is found by nobody who does not look for it */
+  offer() {
+    const { app } = this, KEY = '52songs-studio/program-offered'; if (this.state !== 'available' || app.state.desk === 'start' || app.player.playing || app.takes?.open || document.querySelector('dialog[open], #say.on, #menu:not([hidden])')) return; try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch { return; }
+    app.say('The studio can be a program of its own on this computer', { label: 'Install', run: () => this.item?.run() }, 15000);
+  }
+  works() { return bring('program/works.js').then(m => m.works(this.app, this.where)).catch(sorry); }
 
   menus() {
     const { app } = this, act = app.do.song; if (!app.project) return []; return [
@@ -43,6 +49,7 @@ export class Program {
   }
 }
 export function install(app) {
-  const program = app.program = new Program(app); app.adds.more.push(() => program.item ? [program.item] : []); app.adds.find.push(() => [{ id: 'works', label: 'What works here', words: 'test check microphone midi latency delay storage video system browser support problem', run: () => program.works() }]);
+  const program = app.program = new Program(app); const ours = () => program.item ? [program.item] : []; app.adds.more.push(ours); app.adds.export.push(() => matchMedia('(min-width: 700px)').matches && program.item ? ['-', program.item] : []);   // the menu with the dots is there on narrow windows only
+  Promise.all([program.ready, app.tools]).then(() => setTimeout(() => program.offer(), 2500)); app.adds.find.push(() => [{ id: 'works', label: 'What works here', words: 'test check microphone midi latency delay storage video system browser support problem', run: () => program.works() }]);
   if (asked()) app.tools.then(() => program.works());
 }

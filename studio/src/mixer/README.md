@@ -37,6 +37,14 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 `studio_strip` does everything and costs a lot; `studio_channel` does level, balance, "Make room", the send and their curves. `Session.heavy` decides: equalizer, compressor, warmth or the filter curve bring the full one. For the same settings both give the same samples, and `Session.change` blends from one to the other while it plays (test `mixer-light`). Whatever is added to one has to be added to the other.
 
+## When a device cannot keep up (`relief.js`)
+
+`Relief` looks once a second at how much sound the browser had to drop (`AudioContext.playbackStats`: Chrome and its relatives only). At three drops within five seconds, in more than one second, the dearest effects rest: half of them, then all in `GIVES`. A wire takes their place (`Session.unit`), so nothing else changes. They come back after 20 s and stay away three times longer when that fails. Files never go by it.
+
+Measured on one core of a 2.1 GHz server, instruments playing week 1 with chorus, reverb and delay each: about 2 % of the core for each instrument; 24 take half of it, 40 four fifths. 60 instruments with five effects each dropped everything; after ten seconds with all effects at rest nothing was dropped any more.
+
+The engine has a fixed amount of memory for echoes and rooms (`ROOM` in `engine.js`: 128 MB, on a phone 64). What does not fit is left out without a sound, notes too; then `studio:crowded` is dispatched and the page says it. A reverb takes 0.5 MB, a delay 0.4 to 6 by its time (`roomFor` in `session.js`), a time effect 1, all others less than 0.2. A new effect with a long delay line needs its size as an argument of its own, too.
+
 ## Knobs that move (`knobs.js`, `moving.js`)
 
 `knobOf(channel, key)` describes every knob in one way: its range, how to read it and how to set it. The key is also its name in `lines` (a curve) and `moves` (a movement of its own) of a track, a group or `project.mix`: `fx3.mix`, `own.reverb`, `eq.a.db`, `eq.hp`, `comp`, `comp.0`, `drive`, `duck.db`, `send`, `room.size`. New knobs need nothing but an entry there or in `EFFECTS`.

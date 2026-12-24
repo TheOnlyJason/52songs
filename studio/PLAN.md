@@ -391,7 +391,14 @@ Five testers tried the page of 2026-12-24 from five chairs (`studio/drafts/third
 
 On the page (24 December, 06:00): the hook as a finished video (Clip); the words of the song (Words); five hooks to choose from; every knob over the song; FL Studio's keys; sounds, kits and settings from other songs; the hands of a beat maker; the whole screen for singing, heard 0.2 s after Stop; my tune in sixteen styles; Tab for the next edit; how it sounds on a phone; a link for a friend; a switch for each drum.
 
-Joined, in the full test: a dropped loop fits, MIDI files become instruments; Claude presses what the person can press; the limiter last.
+On the page since 09:44: words that outlive every tool; loops that fit and flip; Hum it; the words of a whole song; Make it a record; FL Studio projects; a sample folder of one's own; the first sound at once; no two songs alike; "Install as a program" and "What works here".
+
+On the page since 12:18: The Year ("My 52 songs"); hum, then sixteen styles; the first sound for somebody who presses at once; a friend who is not signed in; a file that was lost on the way is asked for again; a song is asked for its name before it leaves.
+
+On the page since 16:52: whole songs that go on (a second verse with a line of its own, bridges in three ways, a last hook that climbs, an ending with a gesture), one named loop per stretch; the page grows with a large screen; a search for sounds that takes whole sentences; better tunes, and one by Claude beside them; time that is right again half a second after dropped sound; memory given back, in Safari's engine, too.
+
+Next: a song that breathes (pickups, a held breath before the hook, a band that answers); no note too high for a singer; a shorter wait for the engine on a first visit; real voices through Hum it, tuning and Make it a record; the fifteen wishes once more; five fresh people in five chairs (`studio/drafts/fourth`).
+
 
 | being built | session |
 |---|---|
@@ -415,5 +422,11 @@ Joined, in the full test: a dropped loop fits, MIDI files become instruments; Cl
 | One thumb, and a strip at the side that fits | First minute and look |
 | The studio as a program of its own, "What works here" | Desktop (was: Singer) |
 | The whole evening after every joining (`studio/test/evening.cjs`), round 5 | Critic |
+
+**What came of trying it** (24 December):
+
+- **Claude with real answers.** Until then only prepared answers had gone through the panel. `studio/test/outside.cjs` puts a real model behind it; 15 wishes, three critics: did 7.2, taste 6.3, understandable 6.6 of 10 (`studio/drafts/real/FINDINGS.md`). The place and the idea are nearly always right; the page costs the rest: places Claude was not shown, replies of the tools that mislead, words for musicians. After every change of the instructions the same 15 run again.
+- **512 files.** A page may not have more. The build joins and packs (`studio/README.md`, "Speed"); whatever is loaded later goes through `bring()`.
+- **Two sounds to compare.** The desk, the recorded kits and the feel wait on `claude/studio-mixdoctor` until the person has said whether the new sound is the better one.
 
 Not now: an own synth with a panel, the picture of a stage, basses, guitars and pianos recorded anew, several tempos in a song.

@@ -4,7 +4,7 @@ import { isCompound } from '../theory.js';
 import { colorOf } from './colors.js';
 import { SIGNS, called, checked } from './signs.js';
 import { chordsOf } from '../brain/harmony.js';
-import { linesOf as linesIn, sounding } from '../score.js';
+import { SOUND, linesOf as linesIn, sounding, written } from '../score.js';
 
 const EPS = 1e-6, W = 1080, H = 1920, CARD = 9, clean = w => String(w || '').replace(/[-~]+$/, '').replace(/\s+/g, ' ').trim();
 export const SIZE = [W, H];
@@ -31,9 +31,7 @@ export const tuneOn = (p, id, from, to) => sounding(guide(p, id, from, to), id, 
 export function phrases(p, from, to, id) {
   return linesIn(p, from, to, { track: id }).map(l => { const syl = l.syl.filter(s => s.w && s.t >= from - EPS && s.t < to - EPS).map(({ t, l, n, w, join }) => ({ t, l, n, w, join })); hyphens(syl); return { c: l.c, syl, ...(l.title ? { title: true } : {}) }; }).filter(l => l.syl.length);
 }
-// a word that is split for singing and a real hyphen look the same in the notes: these are the ones that people write with it
-const TENS = /^(twen|thir|for|fif|six|seven|eigh|nine)ty$/i, ONES = /^(one|two|three|four|five|six|seven|eight|nine)\b/i, SOUND = /^(m+|h?mm+|oh+|ooh*|a+h+|whoa|la+|na+|da+|doo+|ha+|hey|yeah|uh|brr+)[,.!?]*$/i;
-function hyphens(syl) { let from = 0; syl.forEach((s, i) => { if (!s.join) { from = i + 1; return; } const next = syl[i + 1]; if (next && (SOUND.test(s.w) && SOUND.test(next.w) || ONES.test(next.w) && TENS.test(syl.slice(from, i + 1).map(x => x.w).join('')))) s.w += '-'; }); }
+function hyphens(syl) { for (let a = 0, z; a < syl.length; a = z) { z = a + 1; while (z < syl.length && syl[z - 1].join) z++; const word = syl.slice(a, z), text = written(word.map(s => s.w)); word.forEach((s, i) => { s.w = text[i]; }); } }
 /** a line with more than eight syllables is two pictures: cut where the singer breathes, holds a note or makes a comma, near the middle */
 function cards(l) {
   const n = l.syl.length; if (n < CARD) return [l]; let best = null;

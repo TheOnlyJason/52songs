@@ -11,14 +11,16 @@ import { Draft } from './draft.js';
 const MARKS = [0, 0.0073, 0.0151, 0.0236, 0.0329, 0.0427, 0.0513, 0.0606], LEAD = 0.14, wait = ms => new Promise(r => setTimeout(r, ms)), LONG = 20 * 60, PRE = 2, NEEDS = 640, MOST = 24;   // LEAD: seconds before the count-in in which the marks are played
 const median = l => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1] ?? 0; };
 
+const sectionsOf = p => JSON.stringify(p?.sections.map(s => [s.i, s.k, s.t, s.len]));
+
 export class Recorder {
   constructor(app, mic) { Object.assign(this, { app, mic, metro: new Metro(app), phase: 'idle', subs: new Set(), opts: { count: 1, click: true, side: 'auto', ...settings.get() } }); this.opts.delays ||= {};
     app.player.on(w => { if (!/count|on/.test(this.phase)) return; if (w === 'jump') app.player.pause(); else if (w === 'stop') this.finish(); });
-    app.on(what => { if (!/count|on/.test(this.phase)) return; if (this.stage() !== this.staged || (what.has('project') && app.project?.bpm !== this.bpm)) app.player.pause(); else if (what.has('project') && this.quiet) app.player.update(this.quiet()); }); app.on(what => { if (what.has('week') && this.opts.row) this.set({ row: '' }); });   // beats would be somewhere else from here on
+    app.on(what => { if (!/count|on/.test(this.phase)) return; if (this.stage() !== this.staged || (what.has('project') && (app.project?.bpm !== this.bpm || sectionsOf(app.project) !== sectionsOf(this.was)))) app.player.pause(); else if (what.has('project') && this.quiet) app.player.update(this.quiet()); }); app.on(what => { if (what.has('week') && this.opts.row) this.set({ row: '' }); });   // beats would be somewhere else from here on
     mic.on(s => { if (s !== 'on') { this.unwire(); if (/count|on/.test(this.phase)) app.player.pause(); } });
     addEventListener('beforeunload', e => { if (/count|on|saving/.test(this.phase)) e.preventDefault(); }); }
   stage() { const { week, side, mode, loop, looping } = this.app.state; return JSON.stringify([week, side, mode, loop, looping]); }
-  on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(this.phase); } be(phase) { this.phase = phase; this.tell(); }
+  on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(this.phase); } be(phase) { this.phase = phase; if (phase === 'idle') this.drop = false; this.tell(); }
   set(patch) { Object.assign(this.opts, patch); settings.set(patch); this.tell(); }
 
   get key() { return `${this.mic.device || 'default'}${this.mic.echo ? ' echo' : ''}`; }
@@ -51,13 +53,13 @@ export class Recorder {
 
   async start({ track, hum = null } = {}) {
     const { app } = this, pl = app.player; if (this.phase !== 'idle') return; if (app.readOnly) return app.edit(); if (this.mic.state !== 'on') { app.say('Switch the microphone on first'); return; }
-    this.hum = hum; if (app.state.mode === 'loop' && !hum) app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing; if (!was) pl.turn++;   // a start that still waits for its sounds would come in the middle and move the playhead
+    this.drop = false; this.hum = hum; if (app.state.mode === 'loop' && !hum) app.set({ mode: 'song' }); this.be('wait'); const was = pl.playing; if (!was) pl.turn++;   // a start that still waits for its sounds would come in the middle and move the playhead
     this.metro.sent = -Infinity;
     try {
       await this.ready(); if (was) { pl.pause(); await wait(220); } if (this.mic.state !== 'on') return this.be('idle'); this.held = null; this.draft = new Draft({}); this.ear = await this.listen(); this.live = null; await wait(60);
-      this.staged = this.stage(); const p = app.project, spb = 60 / p.bpm, r = pl.region, from = r ? r[0] : Math.min(Math.max(Math.round(pl.rest * 4) / 4, 0), app.length), count = Math.max(0, hum?.count ?? this.opts.count) * p.bar; const own = app.index.tracks.get(track)?.kind === 'audio'; this.quiet = own ? () => this.hushed(app.project, track, this.from, r ? r[1] : Infinity) : hum?.alone ? () => ({ ...app.project, tracks: app.project.tracks.map(t => ({ ...t, mute: true })) }) : null; if (hum?.heard) { const { quiet } = this; this.quiet = () => hum.heard(quiet ? quiet() : app.project); } this.from = from; if (this.quiet) pl.update(this.quiet()); Object.assign(this, { bpm: p.bpm, spb, from, region: r ? [...r] : null, week: app.state.week, track, count, wave: { per: 0, hi: [], lo: [] }, told: false });
-      pl.endless = true; const first = await pl.play(from, { wait: LEAD + count * spb }); if (!first) throw new Error('another start'); if (this.mic.state !== 'on') { pl.pause(); throw new Error('no microphone'); } this.t0 = first.t0; this.wall0 = Date.now() + (first.t0 - pl.engine.now()) * 1000; this.zero = first.t0 - count * spb - LEAD; MARKS.forEach(m => this.play(pl.engine.ticks.mark, this.zero + m, 2e-4));
-      this.metro.count(count, this.t0, spb); const { got } = this.ear; this.draft.about = { ...this.spot(), micRate: got.micRate, rate: got.rate, two: got.two, way: this.delay.s };
+      this.staged = this.stage(); const p = app.project, spb = 60 / p.bpm, r = pl.region, from = r ? r[0] : Math.min(Math.max(Math.round(pl.rest * 4) / 4, 0), app.length), count = Math.max(0, hum?.count ?? this.opts.count) * p.bar; const own = app.index.tracks.get(track)?.kind === 'audio'; this.quiet = own ? () => this.hushed(app.project, track, this.from, r ? r[1] : Infinity) : hum?.alone ? () => ({ ...app.project, tracks: app.project.tracks.map(t => ({ ...t, mute: true })) }) : null; if (hum?.heard) { const { quiet } = this; this.quiet = () => hum.heard(quiet ? quiet() : app.project); } this.from = from; if (this.quiet) pl.update(this.quiet()); Object.assign(this, { was: p, bpm: p.bpm, spb, from, region: r ? [...r] : null, week: app.state.week, track, count, wave: { per: 0, hi: [], lo: [] }, told: false });
+      pl.endless = true; await pl.engine.steady(); const first = await pl.play(from, { wait: LEAD + count * spb }); if (!first) throw new Error('another start'); if (this.mic.state !== 'on') { pl.pause(); throw new Error('no microphone'); } this.t0 = first.t0; this.wall0 = Date.now() + (first.t0 - pl.engine.now()) * 1000; this.zero = first.t0 - count * spb - LEAD; MARKS.forEach(m => this.play(pl.engine.ticks.mark, this.zero + m, 2e-4));
+      this.metro.count(count, this.t0, spb); const { got } = this.ear; this.draft.about = { ...(hum?.tune ? { sketch: true } : {}), ...this.spot(), micRate: got.micRate, rate: got.rate, two: got.two, way: this.delay.s };
       this.timer = setInterval(() => this.beat(), 40); this.be(count ? 'count' : 'on'); this.beat();
     } catch (e) { pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); await this.ear?.stop(); this.ear = null; this.draft?.drop(); this.be('idle'); console.error(e); app.say(this.mic.state === 'failed' ? this.mic.words : 'Recording could not start. Try it once more.'); }
   }
@@ -70,8 +72,10 @@ export class Recorder {
     if (this.hum && this.time > this.hum.beats * this.spb + 0.15) return pl.pause(); this.metro.beat(this.hum ? this.hum.click : this.opts.click);
   }
   hears(mic, rate, frame) { this.tap?.(mic, rate); const w = this.wave; if (!w || !/count|on/.test(this.phase)) return; const x = mic[0]; w.first ??= frame; w.rate = rate; let hi = 0; const n = Math.round(rate / 25); w.per = n; w.sum ??= 0; w.at ??= 0; for (const v of x) { if (v > hi || -v > hi) hi = Math.abs(v); w.sum = Math.max(w.sum, hi); if (++w.at === n) { w.hi.push(w.sum); w.sum = w.at = hi = 0; } } }
+  /** where a beat of the song at the start lies now, when sections were moved meanwhile; null: its section is gone */
+  moved(beat) { const { app, was } = this; return !was || app.state.week !== this.week ? beat : M.follow(was, app.project, [beat, beat + 0.01])?.[0] ?? null; }
   stop() { if (/count|on/.test(this.phase)) this.app.player.pause(); }
-  cancel() { this.drop = true; this.stop(); }
+  cancel() { if (/wait|count|on/.test(this.phase)) this.drop = true; this.stop(); }
 
   async finish() {
     const { app } = this, pl = app.player, sung = this.phase === 'on' ? this.time : 0, drop = this.drop, { draft, ear } = this; this.drop = false; clearInterval(this.timer); pl.endless = false; this.quiet = null; if (app.project) pl.update(app.project); this.be('saving'); const way = this.delay; this.ear = null;
@@ -85,7 +89,7 @@ export class Recorder {
   async recover(id, about) {
     if (this.phase !== 'idle') return; this.be('saving'); const { app } = this;
     try {
-      const parts = await Draft.parts(id), last = parts.filter(p => p.mic).at(-1); if (!last) { Draft.erase(id); return app.say('Nothing was in it'); } Object.assign(this, about, { held: null }); const got = { ...about, mic: parts.filter(p => p.mic), song: parts.filter(p => p.song) };
+      const parts = await Draft.parts(id), last = parts.filter(p => p.mic).at(-1); if (!last) { Draft.erase(id); return app.say('Nothing was in it'); } Object.assign(this, about, { held: null, was: null }); const got = { ...about, mic: parts.filter(p => p.mic), song: parts.filter(p => p.song) };
       const done = await this.develop(got, about.sung ?? Infinity, { s: about.way, how: 'guess' }); if (done) await this.place(done); Draft.erase(id);
     } catch (e) { console.error(e); app.say('That recording could not be read.', { label: 'Try again', run: () => this.recover(id, about) }, 0); } finally { this.be('idle'); }
   }
@@ -109,7 +113,7 @@ export class Recorder {
     const at = Array.from({ length: takes }, (_, i) => M.round(b(pre) + (i + skip ? (i + skip) * long : 0))), whole = b(ch[0].length / rate), layout = z => { const begin = at.map(v => M.round(v * z)), i = many ? k : 0; return { off: begin[i], len: M.round(Math.min(long, whole - at[i], many ? long : sung) * z), ...(many ? { tk: { k, at: begin } } : {}) }; };
     const { tunes, odd } = last > 0 ? await judge(ch, rate, at.map(v => v * this.spb), long * this.spb, app.key.pcs) : { tunes: [], odd: [] }, { k, sure } = choose(tunes, last, odd);
     const kept = await app.record.store(ch, rate, { name, bits: 16, spot: { week: this.week, t: this.from, bpm: this.bpm, more: layout(1) }, ...(tunes.length ? { tunes, odd } : {}) }), aside = () => { this.aside = true; app.say(`"${name}" is kept: the panel Recording has it under "Not in this song"`, null, 8000); return null; };
-    if (app.state.week !== this.week) return aside(); if (app.readOnly) app.set({ side: 'mine' }); const own = app.index.tracks.get(this.track)?.kind === 'audio', made = app.record.place([kept], { t: this.from, track: own ? this.track : app.project.tracks.find(t => t.kind === 'audio' && !t.mute && !app.index.lanes.get(t.id)?.length)?.id, clear: own, role: 'vocal', more: layout(app.project.bpm / this.bpm), label: many ? `record ${takes} takes` : 'record' }); if (!made) return aside();
+    if (app.state.week !== this.week) return aside(); if (app.readOnly) app.set({ side: 'mine' }); const start = this.moved(this.from); if (start === null) return aside(); const own = app.index.tracks.get(this.track)?.kind === 'audio', made = app.record.place([kept], { t: start, track: own ? this.track : app.project.tracks.find(t => t.kind === 'audio' && !t.mute && !app.index.lanes.get(t.id)?.length)?.id, clear: own, role: 'vocal', more: layout(app.project.bpm / this.bpm), label: many ? `record ${takes} takes` : 'record' }); if (!made) return aside();
     const lines = [many ? `${takes} takes recorded. Number ${k + 1} plays now${sure ? ': the one sung best' : last ? ': the last whole one' : ''}` : own ? 'Recorded, in place of what was there' : 'Recorded', part && `Number ${takes} was stopped before its end`, skip && `Those are the last ${MOST}`, rough && 'The start could not be measured, so it may lie a little beside the beat', over && 'It was too loud in places: turn the input down', found && found.share > 0.12 && 'The song is in the recording, too: with headphones it is not']; app.say(`${lines.filter(Boolean).join('. ')}.`, many ? { label: 'Compare the takes', now: true, run: () => app.openAudio(made[0]) } : app.tune?.finish ? { label: 'Make it sit in the song', now: true, run: () => app.tune.finish(made[0]) } : { label: 'Undo', now: true, run: () => app.undo() }, over || found ? 12000 : 9000); this.last = made[0]; if (many && app.state.tool === 'record') app.openAudio(made[0]); return made[0];
   }
 
@@ -117,7 +121,7 @@ export class Recorder {
   async measure() {
     const { app } = this, pl = app.player; if (this.phase !== 'idle' || this.mic.state !== 'on') return null; this.be('test');
     try {
-      const e = await this.ready(); if (pl.playing) { pl.pause(); await wait(300); } clearTimeout(pl.sleep); const ear = await this.listen(); await wait(80); const zero = e.now() + 0.4 + e.lead(), beats = Array.from({ length: 8 }, (_, i) => 0.6 + i * 0.6); MARKS.forEach(m => this.play(e.ticks.mark, zero + m, 2e-4)); beats.forEach((b, i) => this.play(i % 4 ? e.ticks.low : e.ticks.high, zero + b, 0.7)); this.clicks = { zero, beats };
+      const e = await this.ready(); if (pl.playing) { pl.pause(); await wait(300); } clearTimeout(pl.sleep); const ear = await this.listen(); await wait(80); await e.steady(); const zero = e.now() + 0.4 + e.lead(), beats = Array.from({ length: 8 }, (_, i) => 0.6 + i * 0.6); MARKS.forEach(m => this.play(e.ticks.mark, zero + m, 2e-4)); beats.forEach((b, i) => this.play(i % 4 ? e.ticks.low : e.ticks.high, zero + b, 0.7)); this.clicks = { zero, beats };
       for (let i = 0; i < 62; i++) { await wait(100); this.out(); if (this.mic.state !== 'on') break; } await ear.stop(); pl.idle(); const all = this.bridge(ear.got), mark = all && marksAt(all.song, MARKS, ear.got.rate); if (!all || mark === null) return { kind: 'nothing' };
       const a = all.mic[0], c = all.mic[1], x = c && sides(a, c) === 'right' ? c : a, res = roundTrip(x, beats.map(b => all.to(mark + b * ear.got.rate)), all.rate); if (res.kind === 'clicks') this.know(res.ms / 1000, 'clicks'); return res;
     } catch (err) { console.error(err); return { kind: 'nothing' }; } finally { this.clicks = null; this.be('idle'); }

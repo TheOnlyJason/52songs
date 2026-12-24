@@ -7,6 +7,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="./style.css">
 <script>
+/* How much larger the page is on a large screen: before the first picture, so that nothing jumps. large.js goes on from here */
+window.grown = (w, h) => Math.round(Math.min(Math.max(Math.min(w / 1680, h / 900), 1), 1.6) * 200) / 200;
+try { if (localStorage.getItem('52songs-studio/small') !== '1' && grown(innerWidth, innerHeight) > 1) document.documentElement.style.zoom = grown(innerWidth, innerHeight); } catch {}
+</script>
+<script>
 /* The song is asked for before main.js is there to ask for it. A wrong guess costs only this one request. */
 { const ahead = o => document.head.append(Object.assign(document.createElement('link'), o)); let last = ''; try { last = localStorage.getItem('52songs-studio/last') || ''; if (!localStorage.getItem('52songs-studio/seen')) ahead({ rel: 'modulepreload', href: './start.js' }); } catch {}
   const week = /week-(\d\d)$/.exec(location.hash)?.[1] || (last ? /^\d\d$/.exec(last)?.[0] : '01');

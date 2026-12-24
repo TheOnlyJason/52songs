@@ -86,7 +86,7 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0, turn = 0
   let end = 0;
   for (const la of aside(voice.layers, note.p)) {
     const sample = isSample(la.y), key = sample ? la.p : la.y;
-    const a = engineArgs(sample && la.m === 's' && !project.scale[key]?.includes('sustain') ? heldSample(la.a, note.l * spb) : layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), note.v ?? 1, turn, written); if (sample && isSampler(la) && !zone) continue;
+    const a = engineArgs(sample && la.m === 's' && !project.scale[key]?.includes('sustain') ? heldSample(la.a, note.l * spb) : layerEnvelope(la, voice, note.l), key, project, spb), zone = sample && isSampler(la) && zoned(la.y.slice(1), project.samples[la.y.slice(1)], la, pitch + (la.dn || 0), (note.v ?? 1) * (note.h ?? 1), turn, written); if (sample && isSampler(la) && !zone) continue;
     a.amp = la.amp * (note.v ?? 1) * gain;
     if (zone) { delete a.key; delete a.hit; Object.assign(a, zone.a, { note: pitch + (la.dn || 0) }); a.amp *= zone.gain; } else if (sample) {
       const rate = (la.a.rate ?? 1) * 2 ** ((pitch - 60) / 12);

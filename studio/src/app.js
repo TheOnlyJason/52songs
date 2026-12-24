@@ -35,7 +35,7 @@ export class App {
   get key() { return parseKey(this.project.key); }
   get length() { return lengthOf(this.project); }
   /** a voice, notes or a hummed tune are being taken down */
-  get recording() { const { rec, hands, hum } = this.record || {}; return [rec, hands].some(r => r && r.phase !== 'idle') || Boolean(hum?.on); }
+  get recording() { const { rec, hands, hum, sketch } = this.record || {}; return [rec, hands].some(r => r && r.phase !== 'idle') || Boolean(hum?.on) || /^(asking|on|busy)$/.test(sketch?.phase); }
   /** somebody records or is on a stage of its own. What was begun before and ends now (an answer of Claude, a finished mix) neither plays nor moves the song */
   get engaged() { return this.recording || Boolean(document.querySelector('dialog[open], #singing')); }
   /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
@@ -64,7 +64,7 @@ export class App {
     const go = t => follow(a, b, [t, t + 0.01])?.[0] ?? Math.min(t, lengthOf(b)); if (!this.state.mode || this.state.mode === 'song') { v.home = go(v.home); if (!v.playing) { v.rest = go(v.rest); v.tell('seek'); } }
   }
   /** one undoable edit; label is what Undo will name */
-  edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { const q = typeof fn === 'function' ? fn(p) : fn; if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return q; this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
+  edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return q; this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
   undo() { const left = this.model.project, l = this.back('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }
   redo() { const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
   /** undo or redo; blocks and notes that had been deleted come back selected */

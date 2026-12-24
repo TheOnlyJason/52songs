@@ -3,6 +3,7 @@ import { bent, refit } from '../bend.js';
 import { linesOf } from '../score.js';
 import { lineOf, renamed, rework } from '../ops.js';
 import { isCompound } from '../theory.js';
+import { kindAt } from '../brain/facts.js';
 import { spoken } from './sound.js';
 
 const EPS = 1e-3, R = x => Math.round(x * 1e4) / 1e4, plain = s => s.toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}']/gu, '');
@@ -55,7 +56,7 @@ export const textOf = line => line.words.map(w => w.syl.map(i => line.syl[i].w).
 /** words that were there already stay cut as they were, whoever cut them */
 function remembered(line, text) {
   const key = w => w.toLowerCase().replace(/[’`]/g, "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), old = new Map(line.words.filter(w => w.syl.length > 1 || /[aeiouy].*[aeiouy]/i.test(w.text)).map(w => [key(w.text), w.syl.map(i => plain(line.syl[i].w).length)])); if (!old.size) return text;
-  return text.split(/\s+/).map(t => { const cuts = !/[^\s-]-[^\s-]|~/.test(t) && old.get(key(t)); if (!cuts) return t; let out = '', k = 0, left = cuts[0]; for (const c of t) { const own = plain(c).length; if (own && !left && k < cuts.length - 1) { out += '-'; left = cuts[++k]; } left -= own; out += c; } return cuts.length > 1 ? out : `${t}\u0002`; }).join(' ');
+  return text.split(/\s+/).map(t => { const cuts = !t.includes('~') && old.get(key(t)); if (!cuts) return t; let out = '', k = 0, left = cuts[0]; for (const c of t) { const own = plain(c).length; if (own && !left && k < cuts.length - 1) { if (!out.endsWith('-')) out += '-'; left = cuts[++k]; } left -= own; out += c; } return cuts.length > 1 ? out : `${t}\u0002`; }).join(' ');
 }
 
 /**
@@ -107,13 +108,18 @@ function changes(line, f, first) {
   if (first) { const h = f.notes[0].e.all[0]; if (!h.m.br && by.get(h.m.i) !== null) patch(h, { br: 1 }); } return [by, more];
 }
 
-const kindOf = s => s.hook ? 'hook' : /^pre\b|^pre-|build/i.test(s.name) ? 'pre' : /chorus|hook|refrain|drop/i.test(s.name) ? 'hook' : 'own', isSame = (a, b) => a.q === b.q && a.notes.length === b.notes.length && a.notes.every((e, i) => e.all[0].m === b.notes[i].all[0].m);
+const kindOf = (p, i) => { const k = kindAt(p, i); return k === 'hook' || k === 'pre' ? k : 'own'; }, isSame = (a, b) => a.q === b.q && a.notes.length === b.notes.length && a.notes.every((e, i) => e.all[0].m === b.notes[i].all[0].m);
+/** the same tune, whatever loop it stands in and however high: the last hook often has a loop of its own, or lies a semitone up */
+const tuneOf = l => l.notes.map(e => `${Math.round((e.t - l.from) * 24)} ${Math.round((e.all[0].n - l.notes[0].all[0].n) * 10)} ${Math.round(Math.min(e.l, 8) * 6)}`).join();
 /** the section a line belongs to: the one in which most of it is sung */
 export function sectionOf(p, l) { let best = 0, most = -1; p.sections.forEach((s, i) => { const x = Math.min(l.to, s.t + s.len) - Math.max(l.from, s.t); if (x > most + EPS) { most = x; best = i; } }); return best; }
 /** where else a line is sung with it. {all: every place with the same notes and the same words, usual: those that change with it unless somebody says otherwise} */
 export function twins(p, line, lines = linesOf(p, 0, Infinity, { track: line.track, tune: true })) {
-  const same = lines.filter(l => isSame(l, line)), here = sectionOf(p, line), kind = kindOf(p.sections[here]), mine = l => l.from === line.from, sects = new Map(); for (const l of same) { const s = sectionOf(p, l); if (!sects.has(s)) sects.set(s, []); sects.get(s).push(l); }
-  const words = l => l.text === line.text, own = sects.get(here), rank = own.findIndex(mine), usual = kind === 'own' ? same.filter(mine) : same.filter(l => mine(l) || (kindOf(p.sections[sectionOf(p, l)]) === kind && words(l) && (!line.text || (sectionOf(p, l) !== here && sects.get(sectionOf(p, l)).indexOf(l) % own.length === rank)))); return { all: same.filter(l => mine(l) || (words(l) && sectionOf(p, l) !== here)), usual };
+  const own_ = tuneOf(line), same = lines.filter(l => l.track === line.track && tuneOf(l) === own_), here = sectionOf(p, line), kind = kindOf(p, here), mine = l => l.from === line.from, sects = new Map(); for (const l of same) { const s = sectionOf(p, l); if (!sects.has(s)) sects.set(s, []); sects.get(s).push(l); }
+  const words = l => l.text === line.text, own = sects.get(here), rank = own.findIndex(mine), usual = kind === 'own' ? same.filter(mine) : same.filter(l => mine(l) || (kindOf(p, sectionOf(p, l)) === kind && words(l) && (!line.text || (sectionOf(p, l) !== here && sects.get(sectionOf(p, l)).indexOf(l) % own.length === rank))));
+  if (kind !== 'own') {   // the last hook is played a little differently: its lines are found by their place
+    const near = lines.filter(l => l.track === line.track), at = near.filter(l => sectionOf(p, l) === here), k = at.findIndex(mine); p.sections.forEach((_, i) => { if (i === here || kindOf(p, i) !== kind) return; near.filter(l => sectionOf(p, l) === i).forEach((l, j) => { if (j % at.length === k && words(l) && !same.includes(l) && !usual.includes(l) && Math.abs(l.notes.length - line.notes.length) <= 3) usual.push(l); }); });
+  } return { all: same.filter(l => mine(l) || (words(l) && sectionOf(p, l) !== here)), usual };
 }
 /** where the next line of this voice begins, so that a longer line does not run into it */
 const untilOf = (lines, line) => { const n = lines.find(l => l.from > line.to - 0.3 && l.from > line.from + EPS); return n ? n.from : Infinity; };

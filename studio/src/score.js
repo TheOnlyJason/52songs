@@ -192,12 +192,24 @@ function starts(p, l, len) {
   }
   return out;
 }
+const TENS = /^(twen|thir|for|fif|six|seven|eigh|nine)ty$/i, ONES = /^(one|two|three|four|five|six|seven|eight|nine)\b/i;
+/** what is hummed or shouted, no words */
+export const SOUND = /^(m+|h?mm+|oh+|ooh*|a+h+|whoa|la+|na+|da+|doo+|ha+|hey|yeah|uh|brr+)[,.!?]*$/i;
+/** 'fifty' of 'fifty-two' */
+export const isTens = (w, next) => TENS.test(w) && ONES.test(next || '');
+/** the syllables of one word, with the hyphens that people write: a word that is split for singing and a real hyphen look the same in the notes */
+export const written = parts => parts.map((w, i) => { const next = parts[i + 1]; return next && (SOUND.test(w) && SOUND.test(next) || isTens(parts.slice(0, i + 1).join(''), next)) ? `${w}-` : w; });
+// where only a piece of a loop plays, its lines are those of the whole loop: judged by itself, its last notes would pass for a line of their own
+function breaths(p, q, row) {
+  const whole = []; for (const m of [...q.notes].sort((a, b) => a.t - b.t)) { const e = whole.at(-1); if (e && m.t - e.t < NEAR) { e.l = Math.max(e.l, m.l); if (m.w && !e.w) e.w = m.w; e.br = Math.max(e.br || 0, m.br || 0); } else whole.push({ t: m.t, l: m.l, w: m.w || '', br: m.br }); }
+  if (row.length >= whole.length) return starts(p, row, q.len); const begin = starts(p, whole, q.len).map(k => whole[k].t); return [0, ...row.map((_, k) => k).filter(k => k && begin.some(t => Math.abs(t - row[k].t) < NEAR))];
+}
 const lined = new WeakMap();
 /**
  * The sung lines from beat `from` to beat `to`, in time: [{i, track, c: block, q: loop, k: round of the loop, from, to, text, words: [{text, from, to, syl: [indexes]}], syl: [{t, l, n, w, join, i, m, all, held}], notes}].
  * w has no hyphen; join: the word goes on in the next one; l lasts until the last note that holds the syllable ends; all: its notes as sounding() gives them, a chord counts once.
  * title: the line that holds the title of the song (note field br 2), only where there is one.
- * guide: a recorded voice sings here in its place; the instrument itself is silent.
+ * guide: the instrument itself is silent, muted or because a recorded voice sings here in its place.
  * notes: every place of the line where something begins, [{t, l, w, br, all}].
  * track: only this instrument. tune: this instrument's lines without words are there, too, and so are notes without a word (w: '').
  */
@@ -207,10 +219,11 @@ export function linesOf(p, from = 0, to = Infinity, { track, tune = false } = {}
 /**
  * Who has sung over the guide has silenced its blocks, but what stands on them is what they sing: the song with those blocks open, and their ids.
  * A block counts when a recorded voice covers most of it and its own instrument plays nothing else there; another take on the same instrument has words of its own.
+ * An instrument that is muted as a whole still has its text: people mute the guide to sing, or to hear the beat.
  */
 function awake(p) {
-  const x = index(p), voices = p.tracks.filter(t => t.kind === 'audio' && /^(?:vocal|backing)$/.test(t.role)).flatMap(t => (x.lanes.get(t.id) || []).filter(c => !c.mute)), ids = new Set(); if (!voices.length) return [p, ids];
-  const over = (a, b) => Math.max(Math.min(a.t + a.len, b.t + b.len) - Math.max(a.t, b.t), 0); for (const T of p.tracks) if (T.kind === 'notes') { const lane = x.lanes.get(T.id) || []; for (const c of lane) if ((c.mute || T.mute) && voices.reduce((n, v) => n + over(c, v), 0) > c.len * 0.4 && !(c.mute && !T.mute && lane.some(o => !o.mute && over(o, c) > 0.1))) ids.add(c.id); }
+  const x = index(p), words = t => t.role === 'vocal' || (x.lanes.get(t.id) || []).some(c => x.pats.get(c.p).notes.some(sung)), voices = p.tracks.filter(t => t.kind === 'audio' && /^(?:vocal|backing)$/.test(t.role)).flatMap(t => (x.lanes.get(t.id) || []).filter(c => !c.mute)), ids = new Set(), off = new Set(p.tracks.filter(t => t.mute && t.kind === 'notes' && words(t)).map(t => t.id)); if (!voices.length && !off.size) return [p, ids];
+  const over = (a, b) => Math.max(Math.min(a.t + a.len, b.t + b.len) - Math.max(a.t, b.t), 0); for (const T of p.tracks) if (T.kind === 'notes') { const lane = x.lanes.get(T.id) || []; for (const c of lane) if (!c.mute && off.has(T.id)) ids.add(c.id); else if ((c.mute || T.mute) && voices.reduce((n, v) => n + over(c, v), 0) > c.len * 0.4 && !(c.mute && !T.mute && lane.some(o => !o.mute && over(o, c) > 0.1))) ids.add(c.id); }
   return [ids.size ? { ...p, clips: p.clips.map(c => c.mute && ids.has(c.id) ? { ...c, mute: false } : c) } : p, ids];
 }
 function all(song, only, tune) {
@@ -218,12 +231,12 @@ function all(song, only, tune) {
     if (T.kind !== 'notes' || (only ? T.id !== only : T.mute && !(x.lanes.get(T.id) || []).some(c => woken.has(c.id))) || !(x.lanes.get(T.id) || []).length || !(tune || p.patterns.some(q => q.track === T.id && q.notes.some(sung)))) continue; const rounds = new Map();
     for (const h of sounding(p, T.id)) { if (T.mute && !only && !woken.has(h.c.id)) continue; const id = `${h.c.id} ${h.k}`; if (!rounds.has(id)) rounds.set(id, []); const r = rounds.get(id), e = r.at(-1); if (e && h.t - e.t < NEAR) { e.all.push(h); e.l = Math.max(e.l, h.m.l); if (h.m.w && !e.w) e.w = h.m.w; e.br = Math.max(e.br || 0, h.m.br || 0); } else r.push({ t: h.t, l: h.m.l, w: h.m.w || '', br: h.m.br, all: [h] }); }
     for (const row of rounds.values()) {
-      const { c, q, k } = row[0].all[0], base = c.t - (c.off || 0) + k * q.len, cuts = starts(p, row.map(e => ({ ...e, t: e.t - base })), q.len); cuts.forEach((a, j) => {
+      const { c, q, k } = row[0].all[0], base = c.t - (c.off || 0) + k * q.len, cuts = breaths(p, q, row.map(e => ({ ...e, t: e.t - base }))); cuts.forEach((a, j) => {
         const notes = row.slice(a, cuts[j + 1]), any = notes.some(e => sung(e)); if (!any && !tune) return; const syl = []; let prev = null; for (const e of notes) {
           const near = prev && e.t <= prev.z + 0.3, held = prev?.w && (e.w === '~' || (!e.w && near)); if (held) { prev.l = round(e.t + e.l - prev.t); prev.z = e.t + e.l; prev.all.push(...e.all); prev.held.push(e.t); continue; } if (!sung(e) && !tune) { prev = null; continue; }
           const high = e.all.reduce((x, h) => h.n > x.n ? h : x); prev = { t: e.t, l: e.l, z: e.t + e.l, n: high.n, w: bare(e.w === '~' ? '' : e.w), join: /[^-]-$/.test(e.w), i: high.m.i, m: high.m, all: [...e.all], held: [] }; syl.push(prev);
         }
-        const words = []; syl.forEach((s, i) => { const w = words.at(-1); if (!s.w) return; if (w && syl[i - 1]?.join) { w.text += s.w; w.to = s.t + s.l; w.syl.push(i); } else words.push({ text: s.w, from: s.t, to: s.t + s.l, syl: [i] }); }); if (syl.length) out.push({ track: T.id, ...(woken.has(c.id) ? { guide: true } : {}), c, q, k, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), text: words.map(w => w.text).join(' '), ...(notes[0].br === 2 ? { title: true } : {}), words, syl, notes });
+        const words = []; syl.forEach((s, i) => { const w = words.at(-1); if (!s.w) return; if (w && syl[i - 1]?.join) { w.to = s.t + s.l; w.syl.push(i); } else words.push({ text: s.w, from: s.t, to: s.t + s.l, syl: [i] }); }); for (const w of words) w.text = written(w.syl.map(i => syl[i].w)).join(''); if (syl.length) out.push({ track: T.id, ...(woken.has(c.id) ? { guide: true } : {}), c, q, k, from: syl[0].t, to: Math.max(...syl.map(s => s.t + s.l)), text: words.map(w => w.text).join(' '), ...(notes[0].br === 2 ? { title: true } : {}), words, syl, notes });
       });
     }
   }

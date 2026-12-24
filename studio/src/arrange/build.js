@@ -3,8 +3,11 @@ import { named } from '../brain/corrections.js';
 import { said } from '../brain/harmony.js';
 import { facts, kindOf } from '../brain/facts.js';
 import { tidy } from '../bend.js';
+import { isSampler, zoned } from '../zones.js';
+import { followed } from './onward.js';
 import { newId, taken as within } from '../times.js';
 import { linesOf } from '../score.js';
+import { minding, slept } from './asleep.js';
 import { EPS, cropped, mod, read } from './cast.js';
 import { readWith } from './spare.js';
 import { fill, hush, landing, leadIn, played, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
@@ -21,7 +24,7 @@ function settle(p, S, M, k, parts) {
     parts.get(T.id)[k] = l.filter(m => { if (!rubs(m)) return true; const at = Math.round(m.t * 24); if (size.get(at) < 3) return true; size.set(at, size.get(at) - 1); return false; });
   }
 }
-const text = m => `${Math.round(m.t * 1000)}|${m.n}|${Math.round(m.l * 1000)}|${m.v}|${m.x}|${m.u}|${m.p || 0}|${m.w || ''}${m.s ? JSON.stringify(m.s) : ''}`, inOrder = l => [...l].sort((a, b) => a.t - b.t || a.n - b.n);
+const text = m => `${Math.round(m.t * 1000)}|${m.n}|${Math.round(m.l * 1000)}|${m.v}|${m.x}|${m.u}|${m.p || 0}|${m.h || 0}|${m.w || ''}${m.s ? JSON.stringify(m.s) : ''}`, inOrder = l => [...l].sort((a, b) => a.t - b.t || a.n - b.n);
 export const takeOf = (plan, s) => s.take || plan.take;
 export const sourceOf = (p, plan, s) => s.loops || s.ending ? readWith(p, takeOf(plan, s), s.kind, s.loops, s.ending, s.bars) : read(p, takeOf(plan, s));
 
@@ -39,19 +42,19 @@ const context = (S, T, M, bars = S.bars) => ({ S, T, M, bars, bar: M.bar, len: b
 
 // Where somebody has sung, the tune is silent, but its words are the ones that are sung: they go wherever the recording goes
 function guided(p, clips, used, ids, id) {
-  const x = index(p), trackOf = c => x.tracks.get(x.pats.get(c.p)?.track), guides = p.clips.filter(c => trackOf(c).kind === 'notes' && x.pats.get(c.p).notes.some(m => m.w)); if (!guides.length) return; const live = clips.filter(c => !c.mute).map(c => [trackOf(c)?.id, c]);
+  const x = index(p), trackOf = c => x.tracks.get(x.pats.get(c.p)?.track), guides = p.clips.filter(c => trackOf(c).kind === 'notes' && x.pats.get(c.p).notes.some(m => m.w)); if (!guides.length) return; const flips = minding(p), live = clips.filter(c => !c.mute).map(c => [trackOf(c)?.id, c]);
   for (const n of [...clips]) {
-    if (trackOf(n)?.kind !== 'audio') continue; const o = p.clips.find(c => c.p === n.p && !c.mute && (n.off || 0) >= (c.off || 0) - EPS && (n.off || 0) < (c.off || 0) + c.len); if (!o) continue; const by = round(n.t - o.t - (n.off || 0) + (o.off || 0)), from = Math.floor(n.t / p.bar + EPS) * p.bar, to = Math.ceil((n.t + n.len) / p.bar - EPS) * p.bar;
+    if (trackOf(n)?.kind !== 'audio' || flips.has(trackOf(n).voices[x.pats.get(n.p).notes[0]?.x || 0]?.layers[0].y.slice(1))) continue; const o = p.clips.find(c => c.p === n.p && !c.mute && (n.off || 0) >= (c.off || 0) - EPS && (n.off || 0) < (c.off || 0) + c.len); if (!o) continue; const by = round(n.t - o.t - (n.off || 0) + (o.off || 0)), from = Math.floor(n.t / p.bar + EPS) * p.bar, to = Math.ceil((n.t + n.len) / p.bar - EPS) * p.bar;
     for (const g of guides) {
       if (g.t >= o.t + o.len - EPS || g.t + g.len <= o.t + EPS) continue; const a = Math.max(g.t + by, from), z = Math.min(g.t + by + g.len, to), track = trackOf(g).id, over = c => c.t < z - EPS && c.t + c.len > a + EPS; if (z - a < EPS || live.some(([t, c]) => t === track && over(c)) || clips.some(c => c.p === g.p && over(c))) continue;
       const late = round(a - g.t - by), { off: _, fi: __, fo: ___, bus, e: ____, ...rest } = g, off = round(mod((g.off || 0) + late, x.pats.get(g.p).len)); used.add(g.p); clips.push({ ...rest, ...(bus ? { bus } : {}), id: id(g.id.replace(/~.*$/, '').slice(0, 45), ids), t: round(a), len: round(z - a), ...(off > EPS ? { off } : {}), mute: true });
     }
   }
 }
-// Every sung note knows its line: a line is sung whole or not at all, and never cut by a loop that begins in its middle
+// Every sung note knows its line: a line is sung whole or not at all, and never cut by a loop that begins in its middle. A tune without words is not cut there either: it may get them later, and then the same line has to be found in every hook
 function lined(p, M, T) {
-  if (T.track.kind !== 'notes' || !T.notes.some(m => m.w)) return null; const cross = Array(M.bars).fill(false);
-  linesOf(p, M.from, M.to, { track: T.track.id }).forEach((l, i) => { const own = T.notes.filter(m => m.w && m.t >= l.from - M.from - 0.05 && m.t < l.to - M.from - 0.02).sort((a, b) => a.t - b.t); own.forEach((m, k) => { m.ln = i + 1; m.lk = k; m.lz = own.length; }); if (own.length) for (let b = Math.floor(own[0].t / M.bar + EPS); b < Math.floor(own.at(-1).t / M.bar + EPS); b++) if (b >= 0) cross[b] = true; }); return cross;
+  const sung = T.notes.some(m => m.w); if (T.track.kind !== 'notes' || !sung && T.part !== 'melody') return null; const cross = Array(M.bars).fill(false);
+  linesOf(p, M.from, M.to, { track: T.track.id, tune: !sung }).forEach((l, i) => { const own = T.notes.filter(m => (m.w || !sung) && m.t >= l.from - M.from - 0.05 && m.t < l.to - M.from - 0.02).sort((a, b) => a.t - b.t); if (sung) own.forEach((m, k) => { m.ln = i + 1; m.lk = k; m.lz = own.length; }); if (own.length) for (let b = Math.floor(own[0].t / M.bar + EPS); b < Math.floor(own.at(-1).t / M.bar + EPS); b++) if (b >= 0) cross[b] = true; }); return cross;
 }
 function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
@@ -63,6 +66,10 @@ export function build(p, plan) {
   const parts = new Map(); for (const t of p.tracks) parts.set(t.id, secs.map(({ S, M }) => {
     const T = M.tracks.get(t.id); if (!S.play.includes(t.id) || !T.notes.length) return null; const raw = lay(S, T, M); const ways = S.with?.[t.id] || []; if ((S.same && !ways.length) || t.kind === 'audio') return raw; const x = context(S, T, M), l = played(raw, ways.filter(w => !LEVEL[w]), x); return S.same || S.loops?.[t.id] || S.ending?.[t.id] ? l : S.hook && S.n && !written && x.M.own.some(k => k.part === 'bass' && k.track.kind !== 'audio') ? together(stir(turn(l, x), x), x) : stir(turn(l, x), x);
   }));
+  secs.forEach(({ S, M }, k) => {
+    const T = M.of('melody')[0], ways = S.with?.[T?.id] || []; if (S.same || !T || !ways.some(w => ['line', 'crown'].includes(w)) || !parts.get(T.id)[k]) return; const was = lay(S, T, M), now = parts.get(T.id)[k];
+    for (const V of [...M.of('backing'), ...M.of('counter')]) { const row = parts.get(V.id); if (row[k] && V.track.kind === 'notes') row[k] = followed(row[k], context(S, V, M), was, now, T.track.tr || 0); }
+  });
   secs.forEach(({ S, M, end, t, len }, k) => {
     if (S.same && !end.size) return; const next = secs[k + 1], beat = M.compound || bar <= 3 ? 1 : bar >= 4 ? 1 : 0.5;
     for (const track of p.tracks) {
@@ -70,7 +77,7 @@ export function build(p, plan) {
       if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4 && !S.with?.[track.id]?.includes('gap')) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
       if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('stop') && !(rises && !drums) && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
       if (k && !S.hook && drums && [...secs[k - 1].end].some(w => w.includes('fill'))) l = landing(l, x);
-      if (rises) l = turnUp(l, x, next.S.lift, next.M.chord(takeBar(next.S, next.M, 0) * bar)?.root); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
+      if (rises) l = turnUp(l, x, next.S.lift); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
     }
     if (!S.same) settle(p, S, M, k, parts);
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
@@ -95,6 +102,7 @@ export function build(p, plan) {
     const like = (a, b) => a && b && b.on && a.k === b.k && a.g === b.g && a.dim === b.dim && a.M === b.M, bus = (c, e) => {
       if (!e.dim) return c.bus ? { bus: c.bus } : {}; const { t, len } = secs[e.k], from = c.bus?.length ? c.bus : [-1]; return { bus: from.map(u => { const key = `${track.id} ${u} ${e.dim} ${len}`; let x = units.get(key); const own = q.tracks.find(k => k.id === track.id); if (!x) { if (own.fx.length >= 60) return u; const [a, z] = FILTER[e.dim]; x = own.fx.length; units.set(key, x); q = { ...q, tracks: q.tracks.map(k => k.id === track.id ? { ...k, fx: [...k.fx, { fx: 'lpf', a: { cutoff: a }, kd: 1, ...(u >= 0 ? { up: u } : {}), ...(a === z ? {} : { auto: [{ dt: 0, a: { cutoff: z, cutoff_slide: round(len) } }], on: [] }) }] } : k) }; } const unit = q.tracks.find(k => k.id === track.id).fx[x]; if (unit.on && !unit.on.some(o => o[0] === t)) q = { ...q, tracks: q.tracks.map(k => k.id === track.id ? { ...k, fx: k.fx.map((o, j) => j === x ? { ...o, on: [...o.on, [t, round(t + len - 0.01)]] } : o) } : k) }; return x; }) };
     };
+    if (track.kind !== 'audio') oneLoop(list, { like, secs, played: e => asPlayed(p, track, e) });
     const put = (c, e) => { const g = round((c.g ?? 1) * e.g), n = faded({ id: '', p: c.p, t: round(Math.max(c.t, 0)), len: round(c.len), ...(c.off > EPS ? { off: round(c.off) } : {}), ...(c.tr ? { tr: c.tr } : {}), ...(g !== 1 ? { g } : {}), ...bus(c, e), ...(c.w > EPS && !(e.dim === 'muffled') ? { w: round(c.w) } : {}), ...(c.h && !e.dim ? { h: c.h } : {}), ...(c.fi || c.fo ? { fi: c.fi, fa: c.fa, fo: c.fo, fz: c.fz } : {}), ...(c.tk ? { tk: c.tk } : {}), ...(c.e?.length ? { e: c.e } : {}) }); n.id = c.id && !ids.has(c.id) && (secs[e.k].S.same || !c.id.includes('~')) ? (ids.add(c.id), c.id) : id(c.id ? c.id.replace(/~.*$/, '').slice(0, 45) : `arr-${track.id.slice(0, 30)}-${e.k}`, ids); clips.push(n); used.add(c.p); };
     for (let b = 0; b < list.length;) {
       const e = list[b]; if (!e?.on) { b++; continue; } let z = b + 1;
@@ -107,8 +115,8 @@ export function build(p, plan) {
       while (z < list.length && like(e, list[z]) && list[z].src === null) z++; let a = b, y = z; while (a < y && !list[a].notes.length) a++; while (y > a && !list[y - 1].notes.length) y--; b = z; if (a === y) continue;
       const print = k => list[k].notes.map(text).sort().join(), n = y - a, prints = Array.from({ length: n }, (_, i) => print(a + i)), cutAt = i => i >= n || !list[a + i - 1].tied, d = [1, 2, 4, 8].find(k => k < n && prints.every((s, i) => (i < k || s === prints[i - k]) && ((i + 1) % k || cutAt(i + 1))));
       for (let i = 0, step; i < (d ? 1 : n); i += step) {
-        step = d || [4, 3, 2, 1, 5, 6, 7, 8].find(k => i + k <= n && cutAt(i + k)) || Math.min(4, n - i); const size = step, l = inOrder(prints.slice(i, i + size).flatMap((_, j) => list[a + i + j].notes.map(m => ({ ...m, t: round(m.t + j * bar) })))); if (!l.length) continue; const slots = [...new Set(l.map(m => m.u))], notes = l.map(m => ({ ...m, v: round(m.v * e.g) })).map((m, j) => ({ t: m.t, n: m.n, l: m.l, ...(m.v !== 1 ? { v: m.v } : {}), ...(m.x ? { x: m.x } : {}), ...(m.p ? { p: m.p } : {}), ...(slots.indexOf(m.u) ? { b: slots.indexOf(m.u) } : {}), ...(m.w ? { w: m.w } : {}), ...(m.br ? { br: m.br } : {}), ...(m.sp ? { sp: m.sp } : {}), ...(slideOf(m, liftOf(track, e.k)) ? { s: slideOf(m, liftOf(track, e.k)) } : {}), i: j })), key = JSON.stringify([size, notes]);
-        if (!made.has(key)) { const S = secs[e.k].S, base = `${S.name.replace(/\s*(\(.*\)|\d+)\s*$/, '')}${size === 1 && !d ? ' ending' : ''}`, k = `${track.id} ${base}`, c = (names.get(k) || 0) + 1; names.set(k, c); const pid = id(`arr-${track.id.slice(0, 40)}-${serial++}`, taken); made.set(key, pid); patterns.push({ id: pid, track: track.id, name: c > 1 ? `${base} (${c})` : base, len: size * bar, notes }); }
+        step = d || stretch(n - i, a + i - Math.round(secs[e.k].t / bar), k => cutAt(i + k)); const size = step, l = inOrder(prints.slice(i, i + size).flatMap((_, j) => list[a + i + j].notes.map(m => ({ ...m, t: round(m.t + j * bar) })))); if (!l.length) continue; const slots = [...new Set(l.map(m => m.u))], notes = l.map(m => ({ ...m, v: round(m.v * e.g) })).map((m, j) => ({ t: m.t, n: m.n, l: m.l, ...(m.v !== 1 ? { v: m.v } : {}), ...(m.x ? { x: m.x } : {}), ...(m.p ? { p: m.p } : {}), ...(m.h ? { h: m.h } : {}), ...(slots.indexOf(m.u) ? { b: slots.indexOf(m.u) } : {}), ...(m.w ? { w: m.w } : {}), ...(m.br ? { br: m.br } : {}), ...(m.sp ? { sp: m.sp } : {}), ...(slideOf(m, liftOf(track, e.k)) ? { s: slideOf(m, liftOf(track, e.k)) } : {}), i: j })), key = JSON.stringify([size, notes]);
+        if (!made.has(key)) { const S = secs[e.k].S, base = `${track.name}, ${spoken(plan.sections, S)}${size === 1 && !d ? ', ending' : ''}`, k = `${track.id} ${base}`, c = (names.get(k) || 0) + 1; names.set(k, c); const pid = id(`arr-${track.id.slice(0, 40)}-${serial++}`, taken); made.set(key, pid); patterns.push({ id: pid, track: track.id, name: c > 1 ? `${base} (${c})` : base, len: size * bar, notes }); }
         const first = l.find(m => m.run !== undefined); put({ p: made.get(key), t: (a + i) * bar, len: (d ? n : size) * bar, bus: track.fx.length ? slots : slots.some(u => u >= 0) ? slots : undefined, ...(first ? { w: Math.max(first.run - first.t, 0) } : {}) }, { ...e, g: 1 });
       }
     }
@@ -118,8 +126,28 @@ export function build(p, plan) {
   // the timed effects of the old song have lost their places: every block knows by itself where in them it is
   q = { ...q, tracks: q.tracks.map((t, i) => p.tracks[i].fx.some(u => u.on?.length) ? { ...t, fx: t.fx.map((u, j) => u.on?.length && j < p.tracks[i].fx.length ? { ...u, on: [] } : u) } : t) };
   const sections = secs.map(({ S, t, len }) => ({ name: S.name, t, len, ...(S.hook ? { hook: true } : {}), ...(S.of ? { ...(S.of.k ? { k: S.of.k } : {}), i: S.of.i } : {}) })), numbers = new Set(p.sections.map(s => s.i)); let i = 0; for (const s of sections) if (s.i === undefined) { while (numbers.has(i)) i++; numbers.add(i); s.i = i; }
-  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan);
+  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); q = slept(p, q);
   return extra.length ? transitions(q, extra) : q;
+}
+const KEEPS = 4;
+// A loop of a section has its level in the notes, a block of the person's loop on the block. An instrument that was recorded soft and strong hears a difference there, so a note that moves from one to the other says how hard it was played (`h`).
+const touch = (p, track, m, v) => JSON.stringify(track.voices[m.x || 0].layers.map(la => { const name = String(la.y).slice(1); return isSampler(la) && p.samples[name]?.zones ? zoned(name, p.samples[name], la, m.n + (track.tr || 0) + (la.dn || 0), v) : 0; }));
+const asPlayed = (p, track, { notes, g }) => notes.map(({ whole: full, ...m }) => { const h = m.h ?? 1; return { ...m, l: full ?? m.l, ...(g !== 1 && touch(p, track, m, m.v * h) !== touch(p, track, m, round(m.v * g) * h) ? { h: Math.round(h * m.v / round(m.v * g) * 1e7) / 1e7 } : {}) }; });
+/** what a section is called in the name of a loop: the last of several hooks is the last one, whatever its number */
+function spoken(sections, S) { const same = sections.filter(k => k.kind === S.kind), name = S.name.replace(/\s*\(.*\)\s*$/, '').toLowerCase(), bare = name.replace(/\s*\d+$/, ''); return S.hook && same.length > 1 && S.n === same.length - 1 ? /^last\b/.test(bare) ? bare : `last ${bare}` : name; }
+/** how many bars the next loop gets: up to the next eighth bar of the section, and never through a line that is sung over the border */
+function stretch(left, at, cut) { const next = 8 - mod(at, 8); return [...(left <= 8 ? [left] : []), next, next + 4, 4, 8, 6, 5, 7, 3, 9, 10, 11, 12, 2, 1].find(k => k > 0 && k <= left && cut(k)) || Math.min(next, left); }
+/**
+ * Where a part of a section is not what its loop is in several places, the whole stretch gets one loop: somebody who works on the tune of the last chorus opens one block, not eight.
+ * Bars stay with the old loop where at least four in a row are the same, and before the one bar in which drums or bass lead on, which people know from every other program.
+ */
+function oneLoop(list, { like, secs, played }) {
+  for (let b = 0; b < list.length;) {
+    if (!list[b]?.on || secs[list[b].k].S.same) { b++; continue; } let z = b + 1; while (z < list.length && like(list[b], list[z])) z++;
+    const runs = []; for (let i = b; i < z; i++) { const e = list[i], r = runs.at(-1), own = e.src === null; if (r && r.own === own && (own || e.src === mod(list[i - 1].src + 1, e.M.bars))) r.to = i + 1; else runs.push({ own, from: i, to: i + 1 }); }
+    const T = list[b].T, plain = i => { const { src, M } = list[i]; return src < 0 || T.pieces.every(c => c.t >= (src + 1) * M.bar - EPS || c.t + c.len <= src * M.bar + EPS || !(c.e?.length || c.h || c.fi || c.fo || c.tk || c.mute || (c.g ?? 1) !== 1)); }, last = runs.at(-1), leads = runs.length === 2 && last.own && last.to - last.from === 1 && (T.kit || T.part === 'bass');
+    if (runs.length > 1 && !leads) for (const r of runs) if (!r.own && r.to - r.from < KEEPS) for (let i = r.from; i < r.to; i++) if (list[i].src >= 0 && plain(i)) list[i] = { ...list[i], src: null, notes: played(list[i]) }; b = z;
+  }
 }
 // a slide leads to the pitch that was meant: a note moved by other than octaves, or cut to half, would slide to a wrong one
 const slideOf = (m, up) => m.s && Math.abs((m.n - up - m.sn) % 12) < EPS && m.l >= m.sl / 2 ? tidy(m.s, m.l) : null;
@@ -143,7 +171,8 @@ function curves(p, q, secs, plan) {
 const KINDS = ['Riser', 'Reverse cymbal', 'Crash', 'Falling noise'];
 function transitions(p, extra) {
   const noise = ['amp_slide', 'pan_slide', 'attack', 'decay', 'sustain', 'release', 'cutoff_slide', 'res_slide'], voices = [], find = (row, len) => { let i = voices.findIndex(v => v.row === row && v.len === len); if (i < 0) { i = voices.length; voices.push({ len, row, layers: [row === 0 ? { y: 'bnoise', m: 'x', amp: 0.32, a: { attack: round(len - 0.25), release: 0.2, cutoff: 65, cutoff_slide: len }, c: [{ dt: 0, a: { cutoff: 120 } }] } : row === 3 ? { y: 'bnoise', m: 'x', amp: 0.28, a: { attack: 0.02, release: round(len), cutoff: 115, cutoff_slide: len }, c: [{ dt: 0, a: { cutoff: 60 } }] } : row === 1 ? { y: '*drum_cymbal_open', m: 'x', amp: 0.9, a: { rate: -1 }, p: 'basic_mono_player' } : { y: '*drum_cymbal_hard', m: 'x', amp: 1.2, a: {}, p: 'basic_mono_player' }] }); } return i; };
-  const spots = extra.map(e => ({ ...e, len: round(e.to - e.t), x: find(e.row, round(e.to - e.t)) })), scale = { bnoise: noise, basic_mono_player: p.scale.basic_mono_player || ['amp_slide', 'pan_slide'] }, sample = (n, dur) => ({ dur, ...p.samples[n], players: [...new Set([...(p.samples[n]?.players || []), 'basic_mono_player'])] }), samples = { drum_cymbal_open: sample('drum_cymbal_open', 1.8), drum_cymbal_hard: sample('drum_cymbal_hard', 1.64) };
+  const spots = extra.map(e => ({ ...e, len: round(e.to - e.t), x: find(e.row, round(e.to - e.t)) })), had = index(p).tracks.get(OWN)?.voices || []; KINDS.forEach((_, row) => { if (![...had, ...voices].some(v => (v.row ?? 0) === row)) find(row, row ? p.bar : 2 * p.bar); });   // every row can be played, also one that this song has not used yet
+  const scale = { bnoise: noise, basic_mono_player: p.scale.basic_mono_player || ['amp_slide', 'pan_slide'] }, sample = (n, dur) => ({ dur, ...p.samples[n], players: [...new Set([...(p.samples[n]?.players || []), 'basic_mono_player'])] }), samples = { drum_cymbal_open: sample('drum_cymbal_open', 1.8), drum_cymbal_hard: sample('drum_cymbal_hard', 1.64) };
   let q = p; if (index(p).tracks.has(OWN)) q = { ...p, scale: { ...p.scale, ...scale }, samples: { ...p.samples, ...samples }, tracks: p.tracks.map(t => t.id === OWN ? { ...t, rows: KINDS, voices: [...t.voices, ...voices] } : t) }; else [q] = addTrack(p, { id: OWN, name: 'Transitions', role: 'fx', kind: 'drums', rows: KINDS, voices, scale, samples });
   const base = index(p).tracks.get(OWN)?.voices.length || 0, patterns = [...q.patterns], clips = [...q.clips], byKind = new Map(), taken = new Set(q.patterns.map(k => k.id)), places = new Set(q.clips.map(c => c.id)), free = (s, set) => { let n = s, k = 1; while (set.has(n)) n = `${s}~${k++}`; set.add(n); return n; };
   spots.forEach((e, i) => { const key = `${e.row} ${e.len}`; if (!byKind.has(key)) { const id = free(`arr-transition-${byKind.size}`, taken); byKind.set(key, id); patterns.push({ id, track: OWN, name: KINDS[e.row], len: e.len, notes: [{ t: 0, n: 60, l: e.len, ...(e.x + base ? { x: e.x + base } : {}), i: 0 }] }); } clips.push({ id: free(`arr-transition-${i}`, places), p: byKind.get(key), t: e.t, len: e.len }); });

@@ -15,6 +15,11 @@ import { counted, lasts, nearest, ownTempo, target, unsure, words } from './foll
 const tidy = v => Math.round(v * 1e4) / 1e4, LONGEST = 62, SHORTEST = 0.9;
 const whole = (loop, dur) => loop.from < 1e-3 && Math.abs(loop.seconds - dur) < 1e-3;
 const untouched = of => whole(of.loop, of.dur) && !of.up && Math.abs(of.at - ownTempo(of.loop)) < 1e-4;
+/** A song that has nothing but this ends where it ends: it would go round with silent bars otherwise. */
+const snug = p => {
+  const x = M.index(p), full = c => x.pats.get(c.p).notes.length > 0, end = M.lengthOf({ ...p, length: 0, clips: p.clips.filter(full) }); if (p.sections.length > 1 || end < p.bar || end >= p.length) return p;
+  return { ...p, length: end, sections: p.sections.map(s => ({ ...s, t: 0, len: end })), clips: p.clips.filter(c => c.t < end).map(c => c.t + c.len > end ? { ...c, len: end - c.t } : c) };
+};
 const empty = p => !p.clips.some(c => { const q = M.index(p).pats.get(c.p); return q.notes.length > 0; });
 const sampleIn = (p, src) => Object.keys(p.samples).findLast(k => p.samples[k].src === src);
 
@@ -44,7 +49,7 @@ class Loops {
   async prepared(sound, { t = 0, track, heard } = {}) {
     const { app } = this, p = app.project, read = await this.read(sound.src); heard ||= await this.ask('hear', read.channels, read.rate, { name: sound.name }); if (!heard) return null;
     const own = ownTempo(heard), free = empty(p) && own >= 40 && own <= 260, song = free ? { bpm: Math.round(own * 100) / 100, ...(heard.key ? { key: heard.key } : {}) } : null, loop = { ...(free ? heard : nearest(heard, p.bpm)), heard: heard.beats, follow: 1 }, state = target(loop, { bpm: p.bpm, key: p.key, ...song }), of = { src: sound.src, dur: sound.dur, loop, ...state }, fitted = await this.made(of, read), dur = lasts(loop, state.at);
-    const put = q => { if (song) q = M.setSong(q, song); const role = loop.drums ? 'perc' : roleOf(sound.name) === 'fx' ? 'chords' : roleOf(sound.name); let clip; [q, , clip] = M.addAudio(q, { src: fitted.src, dur, channels: fitted.channels || sound.channels, name: sound.name, t, track, role, amp: levelled(sound.wave.loud) * (fitted.gain || 1) }); const name = sampleIn(q, fitted.src); return [{ ...q, samples: { ...q.samples, [name]: { ...q.samples[name], dur, of: { ...of, ...(fitted.gain > 1.0001 ? { g: Math.round(fitted.gain * 1e4) / 1e4 } : {}) } } } }, clip]; };
+    const put = q => { if (song) q = M.setSong(q, song); const role = loop.drums ? 'perc' : roleOf(sound.name) === 'fx' ? 'chords' : roleOf(sound.name); let clip; [q, , clip] = M.addAudio(q, { src: fitted.src, dur, channels: fitted.channels || sound.channels, name: sound.name, t, track, role, amp: levelled(sound.wave.loud) * (fitted.gain || 1) }); const name = sampleIn(q, fitted.src); q = { ...q, samples: { ...q.samples, [name]: { ...q.samples[name], dur, of: { ...of, ...(fitted.gain > 1.0001 ? { g: Math.round(fitted.gain * 1e4) / 1e4 } : {}) } } } }; return [song ? snug(q) : q, clip]; };
     return { p, heard, song, of, fitted, put, bent: Boolean(state.up || Math.abs(own - state.at) > 0.05) };
   }
   async drop(sound, { t, track } = {}) {

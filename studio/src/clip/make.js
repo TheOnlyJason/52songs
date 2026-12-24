@@ -1,3 +1,4 @@
+import { bring } from '../arrive.js';
 import { imagesOf, sprites } from './paint.js';
 import { soundOf } from './sound.js';
 import { tape, tapeKind } from './live-tape.js';
@@ -19,7 +20,7 @@ const rateFor = secs => Math.round(Math.min(9e6, AIMED * 8 / secs - AUDIO));
 /** clip, scene -> {data, secs, frames, size, lufs, peak}. Nothing leaves the page */
 export async function make(clip, scene, { title = '', film, ctx, signal, room = ROOM, onProgress = () => {}, onSlow } = {}) {
   const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }, secs = clip.len * scene.spb, can = await able(secs); if (!can) throw new DOMException('no encoder', 'NotSupportedError'); await fonts(); stop(); if (can.tape) { if (film) throw new DOMException('no film here', 'FilmHereError'); return tape(clip, scene, { ctx, bitrate: Math.min(rateFor(secs), 6e6), signal, onProgress, onSlow }); }
-  const lib = await Promise.all([import('../vendor/clip/mediabunny.js'), import('../vendor/clip/aac.js')]).then(([m, a]) => { if (!make.ready) { make.ready = true; a.registerAacEncoder(); } return m; }); stop();
+  const lib = await Promise.all([bring('vendor/clip/mediabunny.js', { same: true }), bring('vendor/clip/aac.js', { same: true })]).then(([m, a]) => { if (!make.ready) { make.ready = true; a.registerAacEncoder(); } return m; }); stop();
   // not every encoder keeps to the size it is asked for: WebKit's VP9 makes 360 MB out of 25 s of grain. What grows too large is given up at once and made again, calmer and then smaller
   const inner = new AbortController(), halt = () => inner.abort(), part = [0, 0], tell = (i, x) => { part[i] = Math.max(part[i], x); onProgress(part[0] * 0.8 + part[1] * 0.2); }; signal?.addEventListener('abort', halt, { once: true }); const heard = soundOf(clip.p, clip.len, { signal: inner.signal, onSlow, onProgress: x => tell(1, x) }); heard.catch(() => {});
   try {

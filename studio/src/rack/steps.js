@@ -45,9 +45,9 @@ export function newLoop(p, track, beat, len = p.bar, name) {
   const [a, b] = free(p, track, beat), l = round(Math.min(len, b - a)), sec = p.sections[sectionAt(p, beat)], [q, pat] = M.addPattern(p, track, l, name || M.freeName(p, track, sec?.name || 'Loop').replace(/ \(2\)$/, '')), [r, clip] = M.addClip(q, pat, a, { len: round(b - a) }); return [r, clip, pat];
 }
 
-export function setHit(p, track, row, beat, { v = 1, len } = {}) {
+export function setHit(p, track, row, beat, { v = 1, len, ...own } = {}) {
   let q = p, at = blockAt(p, track, beat); if (!at) { [q] = newLoop(p, track, beat, len); at = blockAt(q, track, beat); }
-  const t = swung(q, at.local), level = round(normalOf(p, track, row) * v); return M.addNote(q, at.q.id, { t: Math.min(t, at.q.len - 0.02), row, ...(level === 1 ? {} : { v: level }) })[0];
+  const t = swung(q, at.local), level = round(normalOf(p, track, row) * v); return M.addNote(q, at.q.id, { t: Math.min(t, at.q.len - 0.02), row, ...(level === 1 ? {} : { v: level }), ...own })[0];
 }
 const byLoop = hits => { const m = new Map(); for (const h of hits) { if (!m.has(h.q.id)) m.set(h.q.id, new Set()); m.get(h.q.id).add(h.m.i); } return m; };
 export const clearHits = (p, hits) => { let q = p; for (const [id, ns] of byLoop(hits)) q = M.removeNotes(q, id, ns); return q; };
@@ -67,14 +67,14 @@ export function shiftRow(p, track, row, view, dir) {
   return q;
 }
 const move = (p, t, d, len) => { const to = mod(straight(p, t) + d, len); return Math.min(swung(p, to), round(len - 0.01)); };
-export const copyRow = (p, track, row, view) => ({ span: round(view.step * view.count), hits: cells(p, track, row, view.from, view.step, view.count).flatMap((l, k) => l.map(h => ({ t: Math.max(round(k * view.step + h.off), 0), v: (h.m.v ?? 1) / normalOf(p, track, row) }))) });
+export const copyRow = (p, track, row, view) => ({ span: round(view.step * view.count), hits: cells(p, track, row, view.from, view.step, view.count).flatMap((l, k) => l.map(h => ({ t: Math.max(round(k * view.step + h.off), 0), v: (h.m.v ?? 1) / normalOf(p, track, row), ...(h.m.p ? { p: h.m.p } : {}), ...(h.m.n !== 60 ? { up: round(h.m.n - 60) } : {}), ...(h.m.h ? { h: h.m.h } : {}) }))) });
 export function pasteRow(p, track, row, view, copy) {
   const span = round(view.step * view.count), at = blockAt(p, track, view.from), same = (a, b) => Math.abs(a - b) < 0.01, len = at?.q.len; let q = p;
   if (at && len < span - EPS && copy.hits.some(h => Array.from({ length: Math.round(copy.span / len) }, (_, k) => h.t % len + k * len).some(t => t < copy.span - EPS && !copy.hits.some(o => same(o.t, t))))) q = loopLength(q, at.q.id, span);
   q = clearHits(q, cells(q, track, row, view.from, view.step, view.count).flat());
-  for (let turn = 0; turn < span - EPS; turn += copy.span) for (const { t, v } of copy.hits) {
+  for (let turn = 0; turn < span - EPS; turn += copy.span) for (const { t, ...hit } of copy.hits) {
     if (turn + t >= span - EPS) continue; const beat = round(view.from + turn + t), there = blockAt(q, track, beat), tr = there && index(q).tracks.get(track); if (there && there.q.notes.some(n => M.rowOf(tr, n) === row && same(straight(q, n.t), there.local))) continue;
-    q = setHit(q, track, row, beat, { v, len: Math.max(span, p.bar) });
+    q = setHit(q, track, row, beat, { ...hit, len: Math.max(span, p.bar) });
   }
   return q;
 }

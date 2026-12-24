@@ -5,6 +5,7 @@ import { coarse } from '../view.js';
 import { newId } from '../rack/songs.js';
 import { PARTS, onGrid, placed, recorded, remix, skipFor } from './place.js';
 import { hearing } from './hear.js';
+import { bring } from '../arrive.js';
 
 const FOUR = ['vocals', 'drums', 'bass', 'other'], el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, about = s => s < 8 ? 'a few seconds' : s < 55 ? `about ${Math.ceil(s / 5) * 5} seconds` : s < 95 ? 'about a minute' : `about ${Math.round(s / 60)} minutes`;
@@ -19,7 +20,7 @@ export function install(app) {
 }
 
 class Panel {
-  constructor(app, host, hear) { Object.assign(this, { app, host, hear, want: 'four', song: null, result: null, job: null, asked: 0 }); host.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); host.classList.add('over'); } }); host.addEventListener('dragleave', e => { if (!host.contains(e.relatedTarget)) host.classList.remove('over'); }); app.player.on(() => { if (app.player.playing) this.quiet(); }); host.addEventListener('drop', e => { host.classList.remove('over'); const all = e.dataTransfer.files, f = all[0]; if (!f) return; if (all.length > 1) app.say('One song at a time: the first of these files is taken'); e.preventDefault(); e.stopPropagation(); if (this.job) return app.say('One song at a time. Press Stop to choose another one.'); this.file(f); }); this.start('', true); }
+  constructor(app, host, hear) { Object.assign(this, { app, host, hear, want: 'four', song: null, result: null, job: null, asked: 0 }); host.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); host.classList.add('over'); } }); host.addEventListener('dragleave', e => { if (!host.contains(e.relatedTarget)) host.classList.remove('over'); }); app.player.on(() => { if (app.player.playing) this.quiet(); }); addEventListener('studio:covered', () => this.quiet()); host.addEventListener('drop', e => { host.classList.remove('over'); const all = e.dataTransfer.files, f = all[0]; if (!f) return; if (all.length > 1) app.say('One song at a time: the first of these files is taken'); e.preventDefault(); e.stopPropagation(); if (this.job) return app.say('One song at a time. Press Stop to choose another one.'); this.file(f); }); this.start('', true); }
   draw(...kids) { this.quiet(); this.host.replaceChildren(...kids.flat().filter(Boolean)); }
   // Redrawing the panel would otherwise throw the keyboard back to the start of the page.
   focus(e) { if (this.host.contains(document.activeElement) || document.activeElement === document.body) e?.focus({ preventScroll: true }); }
@@ -39,12 +40,12 @@ class Panel {
   async take(bytes, name, under = null) {
     if (this.job) return this.app.say('One song at a time. Press Stop to choose another one.'); const title = name.slice(0, 60) || 'Song'; this.clear(); const mine = ++this.asked; this.draw(el('p', { role: 'status', tabIndex: -1 }, 'Reading the file…')); this.focus(this.host.firstChild);
     try {
-      const { MOST, decode } = await import('./run.js'), block = under?.week === this.app.state.week && this.app.index.clips.get(under.id), song = await decode(bytes, block ? skipFor(this.app.project, block, MOST) : 0); if (mine !== this.asked) return; if (song.seconds < 1) return this.start('This is shorter than a second: too short to split.'); if (!song.left.some(v => Math.abs(v) > 1e-4) && !song.right.some(v => Math.abs(v) > 1e-4)) return this.start('There is no sound in this file.');
+      const { MOST, decode } = await bring('split/run.js'), block = under?.week === this.app.state.week && this.app.index.clips.get(under.id), song = await decode(bytes, block ? skipFor(this.app.project, block, MOST) : 0); if (mine !== this.asked) return; if (song.seconds < 1) return this.start('This is shorter than a second: too short to split.'); if (!song.left.some(v => Math.abs(v) > 1e-4) && !song.right.some(v => Math.abs(v) > 1e-4)) return this.start('There is no sound in this file.');
       this.song = { ...song, title, under }; this.ready();
     } catch (e) { if (mine !== this.asked) return; console.warn(`split: ${e.stack || e}`); this.start(e.name === 'EncodingError' ? 'This browser cannot read this file as sound. Try MP3 or WAV.' : 'That did not work. Try again, or load the page again.'); }
   }
   async ready() {
-    const { guess, MEGABYTES } = await import('./run.js'), { title, seconds, cut } = this.song, known = guess(seconds), go = button('Split it', () => this.work(), { className: 'main', id: 'split-go' });
+    const { guess, MEGABYTES } = await bring('split/run.js'), { title, seconds, cut } = this.song, known = guess(seconds), go = button('Split it', () => this.work(), { className: 'main', id: 'split-go' });
     const pick = (value, text, note) => { const i = el('input', { type: 'radio', name: 'split-want', value, checked: this.want === value, onchange: () => { this.want = value; } }); return el('label', {}, i, el('span', {}, text, el('small', {}, note))); };
     this.draw(el('h3', {}, title), el('p', { className: 'fine' }, `${clock(seconds)} long.${cut ? this.song.skip ? ' Seven minutes are split at most, from where the block begins.' : ' Only the first 7 minutes are split.' : ''}`),
       el('fieldset', {}, el('legend', {}, 'What do you want?'), pick('four', 'Four parts', 'Vocals, drums, bass and the rest'), pick('two', 'Without vocals', 'The music alone. You also get the vocals, not ticked')),
@@ -52,7 +53,7 @@ class Panel {
   }
 
   async work() {
-    const { split } = await import('./run.js'), { title, seconds } = this.song, job = this.job = new AbortController(), bar = el('progress', { max: 1, value: 0 }), text = el('p', { className: 'fine' }), stage = el('p', { role: 'status' }, 'Getting ready…'), stop = button('Stop', () => job.abort(), { id: 'split-stop', pic: 'stop' });
+    const { split } = await bring('split/run.js'), { title, seconds } = this.song, job = this.job = new AbortController(), bar = el('progress', { max: 1, value: 0 }), text = el('p', { className: 'fine' }), stage = el('p', { role: 'status' }, 'Getting ready…'), stop = button('Stop', () => job.abort(), { id: 'split-stop', pic: 'stop' });
     bar.setAttribute('aria-label', 'Progress'); this.draw(el('h3', {}, title), stage, bar, text, el('p', { className: 'row' }, stop), el('p', { className: 'fine' }, 'You can go on working on your song meanwhile.')); this.focus(stop); let now = '';
     const onProgress = ({ stage: s, done, left }) => { if (s !== now) { now = s; stage.textContent = { load: 'Loading the tool…', start: 'Getting ready…', split: 'Taking the song apart…', listen: 'Listening for tempo and key…' }[s]; } if (s === 'start') bar.removeAttribute('value'); else bar.value = done; text.textContent = s === 'split' ? left === null ? 'Working out how long it takes…' : `${Math.round(done * 100)} %, ${about(left)} to go` : s === 'load' ? `${Math.round(done * 100)} %` : ''; };
     try {
@@ -106,7 +107,7 @@ class Panel {
   }
   async put() {
     const { app } = this, r = this.result, title = this.song.title, chosen = Object.keys(r.files).filter(k => r.on.has(k)), b = this.host.querySelector('#split-put'); if (app.readOnly) return app.edit('', p => p);
-    const { ROOM } = await import('./run.js'), week = app.state.week, under = this.source(); if (this.song.under && !under && !this.where) { app.say('The recording these parts come from is not in this song. Choose a bar.', null, 9000); return this.done(); }
+    const { ROOM } = await bring('split/run.js'), week = app.state.week, under = this.source(); if (this.song.under && !under && !this.where) { app.say('The recording these parts come from is not in this song. Choose a bar.', null, 9000); return this.done(); }
     if (recorded(app.project) + r.seconds * chosen.length > ROOM) return app.say('That is more recorded sound than one song can hold. Choose fewer parts, or save them as files.', null, 9000); b.disabled = true;
     try {
       const parts = await this.kept(chosen);
@@ -120,7 +121,7 @@ class Panel {
   async save() {
     const r = this.result, title = this.song.title, b = this.host.querySelector('#split-save'); b.disabled = true;
     try {
-      const downloads = await window.claude?.use('downloads').catch(() => null); if (!downloads) return this.app.say('This page cannot save files here'); const { zip } = await import('../export/zip.js'), base = title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Song', name = `${base} parts.zip`;
+      const downloads = await window.claude?.use('downloads').catch(() => null); if (!downloads) return this.app.say('This page cannot save files here'); const { zip } = await bring('export/zip.js'), base = title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'Song', name = `${base} parts.zip`;
       await downloads.save({ filename: name, data: zip(Object.keys(r.files).filter(k => r.on.has(k)).map(k => ({ name: `${base} - ${PARTS[k].name}.wav`, data: new Uint8Array(r.files[k]) }))) }); this.app.say(`${name} saved`);
     } catch (e) { if (e?.code !== 'declined' && e?.name !== 'AbortError') this.app.say('The files were not saved'); } finally { b.disabled = false; }
   }

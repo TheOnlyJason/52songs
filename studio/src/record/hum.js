@@ -18,7 +18,7 @@ export function oneMouth(hits) { const out = []; for (const h of [...hits].sort(
 /** The start or the end of a sung note is sometimes found as a note of its own */
 export function whole(notes) { const out = []; for (const n of notes) { const was = out.at(-1); if (was && was.n === n.n && n.at - was.at - was.len < BEHIND && Math.min(was.len, n.len) < CRUMB) out[out.length - 1] = { ...was, len: Math.max(n.at + n.len - was.at, was.len), v: Math.max(was.v, n.v) }; else out.push(n); } return out; }
 /** By how much all of them are late together. The finest lines lie so close that a voice may be nearer to the next one; when nearly all of it goes with whole or half beats, those tell. Sound takes its time through a device and never comes too soon, so late may be more than early */
-function lateness(times, grid, k) { for (const step of [1, 0.5]) { const { close, lag } = fit(times, step); if (step > grid && times.length > 3 && close > 0.85 && lag > -0.2 && lag < (step === 1 ? Math.max(0.2, Math.min(0.35, 0.16 * k)) : 0.2)) return lag; } const { close, lag } = fit(times, grid); return close > 0.5 && Math.abs(lag) < 0.4 * grid ? lag : 0; }
+export function lateness(times, grid, k) { for (const step of [1, 0.5]) { const { close, lag } = fit(times, step); if (step > grid && times.length > 3 && close > 0.85 && lag > -0.2 && lag < (step === 1 ? Math.max(0.2, Math.min(0.35, 0.16 * k)) : 0.2)) return lag; } const { close, lag } = fit(times, grid); return close > 0.5 && Math.abs(lag) < 0.4 * grid ? lag : 0; }
 /** What was heard -> notes for Hands.lay(). at: seconds before the first beat; the notes stay where they were sung, except for what all of them are late together */
 export function placed(result, { bpm, pre, part, step, key, drums, names, middle }) {
   const k = bpm / 60, raw = o => (o.at - pre) * k, times = (drums ? result.hits : result.notes).map(raw).filter(t => t > -EARLY), grid = step || 0.25, late = lateness(times.map(t => t + part[0]), grid, k), long = part[1] - part[0], inside = o => o.raw > part[0] - EARLY && o.raw < part[1] - 0.02;
@@ -33,7 +33,10 @@ export function keyFor(p, notes, key) {
   if (!keyIsOpen(p)) return { key }; const name = keyOfTune(notes.map(o => ({ a: o.at, b: o.at + o.len, n: o.p ?? o.n }))); if (!name) return { key: null }; const own = parseKey(name); return { key: own, said: [...own.pcs].every(x => key.pcs.has(x)) ? undefined : name };
 }
 
+const WISH = '52songs-studio/hum-it';
 export class Hum {
+  /** claude.ai loads the page anew when it has asked for the microphone: this is what was wanted then */
+  static wished() { try { const w = JSON.parse(sessionStorage.getItem(WISH)); sessionStorage.removeItem(WISH); return w; } catch { return null; } }
   constructor(app, hands, rec, mic) { Object.assign(this, { app, hands, rec, mic, on: false, phones: false, ...settings.get().hum }); }
   set(patch) { Object.assign(this, patch); settings.set({ hum: { phones: this.phones } }); this.hands.tell(); }
   middle(t) { const l = this.app.project.patterns.filter(q => q.track === t.id).flatMap(q => q.notes.map(n => n.n + (t.tr || 0))).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : /bass|sub/.test(t.role) ? 40 : 66; }
@@ -42,7 +45,7 @@ export class Hum {
   async go() {
     const { app, hands, rec, mic } = this; if (this.on) return this.live ? rec.stop() : this.hearing ? undefined : this.cancel(); if (hands.phase !== 'idle' || !hands.inst) return; if (rec.phase !== 'idle') return app.say('The microphone is in use: stop that first'); if (app.readOnly) return app.edit();
     const turn = this.turn = (this.turn || 0) + 1, over = () => this.turn !== turn; this.on = true; hands.goal = hands.before = null; hands.tell(); try {
-      if (mic.state !== 'on') { const open = await mic.open({ device: rec.opts.device, echo: rec.opts.echo }); if (over()) return; if (!open) return mic.words && app.say(mic.words, null, 9000); } const { player } = app; if (player.playing) player.pause(); const inst = hands.inst, goal = hands.ground('hum'); if (!goal) return;
+      if (mic.state !== 'on') { try { sessionStorage.setItem(WISH, JSON.stringify({ week: app.state.week, track: hands.inst.id })); } catch { /* the page forgets it, then */ } const open = await mic.open({ device: rec.opts.device, echo: rec.opts.echo }); Hum.wished(); if (over()) return; if (!open) return mic.words && app.say(mic.words, null, 9000); } const { player } = app; if (player.playing) player.pause(); const inst = hands.inst, goal = hands.ground('hum'); if (!goal) return;
       const beats = goal.part[1] - goal.part[0], ended = new Promise(done => { this.over = done; }); await rec.start({ hum: { beats, count: hands.opts.count, click: this.phones && hands.opts.click, alone: !this.phones, none: () => { if (!over()) this.over(); }, done: async d => { if (!over()) await this.done(d, goal, inst, over); } } });
       if (over()) return rec.cancel(); if (rec.phase !== 'idle') await ended;
     } finally { if (!over()) this.end(); }

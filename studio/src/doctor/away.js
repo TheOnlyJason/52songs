@@ -1,6 +1,7 @@
 import { STOPS } from '../engine.js';
 import { PLACES, placeOf } from '../speakers.js';
 import { many } from './examine.js';
+import { bring } from '../arrive.js';
 
 const whole = x => `${Math.round(x)} dB`, and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`, GONE = 40, CLEARLY = 9, NOTHING = 12;
 /** what `elsewhere` found, for somebody who has never seen a mixer */
@@ -23,7 +24,7 @@ export class Away {
   }
   async look(place = this.place || 'phone', again) {
     const { app, doctor } = this, project = app.project; if (place === 'car') place = 'phone'; if (!STOPS || !again && this.get(place)) return; this.forget(); const run = this.run = { place, project, halt: new AbortController() }; doctor.draw();
-    try { const { elsewhere } = await import('./elsewhere.js'), r = await elsewhere(project, { place, signal: run.halt.signal }); if (this.run !== run) return; this.put(project, r); doctor.announce(said(r)); } catch (e) { if (this.run !== run) return; this.trouble = doctor.excuse(e, 'That could not be measured. Try it again.'); doctor.announce(this.trouble); }
+    try { const { elsewhere } = await bring('doctor/elsewhere.js'), r = await elsewhere(project, { place, signal: run.halt.signal }); if (this.run !== run) return; this.put(project, r); doctor.announce(said(r)); } catch (e) { if (this.run !== run) return; this.trouble = doctor.excuse(e, 'That could not be measured. Try it again.'); doctor.announce(this.trouble); }
     this.run = null; doctor.draw();
   }
   hear(id) { const { player } = this.app; player.setPlace(id); if (id && !player.playing) player.play().catch(() => {}); }
