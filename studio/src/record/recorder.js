@@ -68,8 +68,8 @@ export class Recorder {
   spot() { const { week, from, region, bpm, spb, track, count, t0, zero, wall0 } = this; return { week, from, region, bpm, spb, track, count, t0, zero, wall0 }; }
   /** The sound broke off, or goes to other headphones now, which are earlier or later: what is sung from here on would lie beside the beat. What was sung before stays */
   broken(why, late = this.app.player.flow.lost) { this.why = why; this.until = this.time - late; this.app.player.pause(); }
-  /** The whole computer stood still, not only the loudspeaker: this page was asleep as long as the sound was lost. The band goes on where it would be by now, and the take keeps its beat; a loudspeaker that stops alone is one that is being changed */
-  froze(lost) { const t = performance.now(); this.naps = this.naps.filter(n => t - n[0] < 6000); const nap = t - (this.beaten ?? t); return this.naps.reduce((s, n) => s + n[1], nap > NAP ? nap : 0) / 1000 > lost - 0.08; }
+  /** The whole computer stood still, not only the loudspeaker: this page was asleep as long as the sound was lost. The band goes on where it would be by now, and the take keeps its beat; a loudspeaker that stops alone is one that is being changed. In the count-in nothing is sung yet, and the take would lie beside the beat: that counts as a stop either way */
+  froze(lost) { if (this.time < 0) return false; const t = performance.now(); this.naps = this.naps.filter(n => t - n[0] < 6000); const nap = t - (this.beaten ?? t); return this.naps.reduce((s, n) => s + n[1], nap > NAP ? nap : 0) / 1000 > lost - 0.08; }
   /** What is recorded lies as far behind as the loudspeaker was when it began. A gap in the count-in counts as well: the first beat was planned before it, and the whole take would come too early */
   moves() {
     const { player } = this.app, l = player.latency, t = performance.now(), { far } = player.flow; if (!Number.isFinite(far)) { this.fars = null; return; } this.fars = [...(this.fars || []).filter(f => t - f[0] < 4000), [t, far]]; const jump = far - this.fars[0][1];
