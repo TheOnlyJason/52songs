@@ -68,8 +68,8 @@ export class App {
   // what became of the words is said a moment later: behind what the tool itself says at once, and not over whatever came next
   edit(label, fn, opts) { let said = ''; const done = this.change(label, p => { const q = typeof fn === 'function' ? fn(p) : fn; if (!q || opts?.take || opts?.whole) return q; const r = this.words?.outlive(p, q); if (!r) return q; said = r.said; return r.project; }, opts); const now = this.model.project; if (done && said) setTimeout(() => { if (this.model.project === now) this.say(said, { label: 'Undo', now: true, run: () => this.undo() }); }, 60); return done; }
   change(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return !q || q === p || opts?.take || opts?.whole ? q : credited(p, q, opts?.by || 'me'); this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
-  undo() { const left = this.model.project, l = this.back('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }
-  redo() { const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
+  undo() { if (this.takes?.ear.taken(true)) return; const left = this.model.project, l = this.back('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }
+  redo() { if (this.takes?.ear.taken(false)) return; const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
   /** undo or redo; blocks and notes that had been deleted come back selected */
   back(way) {
     const was = index(this.model.project), l = this.model[way](), now = this.index, new_ = (list, old) => list.filter(k => !old.has(k)); if (!l || !/^delete/.test(l)) return l;
