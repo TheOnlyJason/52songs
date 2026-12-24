@@ -198,7 +198,7 @@ export const SOUND = /^(m+|h?mm+|oh+|ooh*|a+h+|whoa|la+|na+|da+|doo+|ha+|hey|yea
 /** 'fifty' of 'fifty-two' */
 export const isTens = (w, next) => TENS.test(w) && ONES.test(next || '');
 /** the syllables of one word, with the hyphens that people write: a word that is split for singing and a real hyphen look the same in the notes */
-const sounds = parts => parts.every(w => SOUND.test(w)) && parts.some((w, i) => i && bareSound(w) === bareSound(parts[i - 1])), bareSound = w => w.toLowerCase().replace(/[^a-z]/g, '');   // na-na, oh-la-la; but Dana and nada are words
+const sounds = parts => parts.every(w => SOUND.test(w) || /^sh(a|oo)\W*$/i.test(w)) && new Set(parts.map(bareSound)).size < parts.length, bareSound = w => w.toLowerCase().replace(/[^a-z]/g, '');   // na-na, oh-la-la; but Dana and nada are words
 export const written = parts => parts.map((w, i) => { const next = parts[i + 1]; return next && (sounds(parts) || isTens(parts.slice(0, i + 1).join(''), next)) ? `${w}-` : w; });
 // where only a piece of a loop plays, its lines are those of the whole loop: judged by itself, its last notes would pass for a line of their own
 function breaths(p, q, row) {

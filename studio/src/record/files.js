@@ -19,7 +19,7 @@ export function look(bytes) {
   if (word(4) === 'ftyp') return { kind: 'm4a' }; if (word(0) === 'OggS') return { kind: 'ogg', rate: 48000 }; return { kind: '' };
 }
 // a worker is loaded when it is needed: without a connection the same is done here, and the page stands still for a moment
-const pack = (channels, rate, bits, onProgress) => new Promise((ok, no) => { const w = new Worker(new URL('./flac-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { if (data.bytes) { w.terminate(); ok(data.bytes); } else onProgress(data.progress); }; w.onerror = e => { w.terminate(); no(new Error(e.message || 'the sound could not be packed')); }; w.postMessage({ channels, rate, bits }); });
+export const pack = (channels, rate, bits, onProgress) => new Promise((ok, no) => { const w = new Worker(new URL('./flac-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { if (data.bytes) { w.terminate(); ok(data.bytes); } else onProgress(data.progress); }; w.onerror = e => { w.terminate(); no(new Error(e.message || 'the sound could not be packed')); }; w.postMessage({ channels, rate, bits }); });
 /** keep sound that is in memory: channels [Float32Array, ...]. Resolves with what addAudio() needs: {src, dur, channels, name, wave, gain}; gain: by how much it had to be made softer to fit into a file */
 export async function store(channels, rate, { name = 'Recording', bits = 24, onProgress = () => {}, ...about } = {}) {
   if (channels.length > 2) channels = channels.slice(0, 2); if (channels.length === 2 && channels[0].every((v, i) => Math.abs(v - channels[1][i]) < 1e-6)) channels = [channels[0]];   // twice the same is one

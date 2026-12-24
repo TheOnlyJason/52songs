@@ -1,0 +1,9 @@
+Levels in dB RMS, section by section, every instrument alone.
+
+BEFORE
+Part 1 (1-8): whole -18.6 dB; energy % <120 38, 120-300 15, 300-800 27, 800-2.5k 9, 2.5-5k 8, >5k 3
+    Drums -13.5; Sub bass -13.0; Melody -15.5 (against all others 300 Hz-5 kHz while it plays: 0.4); Electric piano -16.5; Clean guitar -19.5; Soft voices -21.5; Second tune -20.8 (against all others 300 Hz-5 kHz while it plays: 1.6)
+
+AFTER
+Part 1 (1-8): whole -19.3 dB; energy % <120 29, 120-300 16, 300-800 31, 800-2.5k 11, 2.5-5k 9, >5k 4
+    Drums -13.5; Sub bass -16.3; Melody -15.5 (against all others 300 Hz-5 kHz while it plays: 0.4); Electric piano -16.5; Clean guitar -19.5; Soft voices -21.5; Second tune -20.8 (against all others 300 Hz-5 kHz while it plays: 1.6)

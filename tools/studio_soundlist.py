@@ -312,3 +312,26 @@ for K, rows in {
 }.items():
     kind(K)
     for name, key, title, tags in rows: add(f"real-{name}-{key}", title, tags, 1, drum(name, key))
+# under each recorded kick lies a short sine: microphones in front of a drum take less of the lowest octave than a loudspeaker wants
+def under(note, amp, release=.3, **a): return L("studio_boom", "x", amp, dict(release=release, click=0, **a), dn=note - 60)
+WEIGHT = {"pop-kick": under(33, 1.1, .32, drop=18, drop_time=.03), "rock-kick": under(31, .4, .3, drop=14, drop_time=.03), "dusty-kick": under(33, .4, .24, drop=12, drop_time=.03)}
+# several strengths and takes of each (tools/studio_drums.py): no two hits in a row are the same recording
+for K, rows in {
+    "kick": [("pop-kick", 36, "Pop kick, live", "pop disco clean tight"), ("rock-kick", 36, "Rock kick, live", "rock punk big boomy"), ("dusty-kick", 36, "Dusty kick, live", "lofi boom bap soul vintage dirty")],
+    "snare": [("pop-snare", 38, "Pop snare, live", "pop disco crisp"), ("rock-snare", 38, "Rock snare, live", "rock punk big fat"), ("dusty-snare", 38, "Dusty snare, live", "lofi boom bap soul vintage dirty")],
+    "clap": [("hand-claps", 39, "Hand claps, live", "hands crowd folk pop")], "rim": [("pop-stick", 37, "Side stick, live", "ballad pop latin"), ("dusty-stick", 37, "Dusty side stick, live", "lofi soul vintage")],
+    "hat": [("pop-hat", 42, "Pop hi-hat, live", "pop disco crisp closed"), ("rock-hat", 42, "Rock hi-hat, live", "rock punk closed loud"), ("dusty-hat", 42, "Dusty hi-hat, live", "lofi boom bap soul closed"), ("pop-foot", 44, "Foot hi-hat, live", "ballad soft pedal")],
+    "open hat": [("pop-open", 46, "Pop open hat, live", "pop disco"), ("rock-open", 46, "Rock open hat, live", "rock punk loud"), ("dusty-open", 46, "Dusty open hat, live", "lofi boom bap soul half")],
+    "tom": [("rock-tom-high", 48, "Rock high tom, live", "rock punk"), ("rock-tom-low", 45, "Rock low tom, live", "rock punk floor deep")],
+    "cymbal": [("rock-crash", 49, "Rock crash, live", "rock punk"), ("pop-ride", 51, "Ride, live", "jazz pop swing")],
+    "shaker": [("hand-shaker", 70, "Shaker, live", "egg pop afro soul"), ("hand-tambourine", 54, "Tambourine, live", "pop motown soul")],
+    "perc": [("hand-conga", 63, "Conga, live", "latin afro disco"), ("hand-conga-high", 62, "High conga, live", "latin afro disco quinto")],
+}.items():
+    kind(K)
+    for name, key, title, tags in rows: add(f"live-{name}", title, f"real acoustic human takes {tags}", 1, *([] if K != "kick" else [WEIGHT[name]]), drum(name, key))
+# the same with something of its own in front
+kind("kick"); add("live-deep-kick", "Deep kick, live", "real human takes rnb soul afro warm round sub", 1, under(31, .9, .45, drop=20, drop_time=.045), drum("dusty-kick", 36, cutoff=88))
+add("live-lofi-kick", "Tape kick, live", "real human takes lofi dark tape", 1, WEIGHT["dusty-kick"], drum("dusty-kick", 36, cutoff=80)); add("live-stomp", "Stomp, live", "real human takes folk foot floor", 1, under(34, .5, .3, drop=8, drop_time=.03), drum("rock-kick", 36, cutoff=76))
+kind("snare"); add("live-lofi-snare", "Tape snare, live", "real human takes lofi dark tape", 1, drum("dusty-snare", 38, cutoff=98))
+kind("hat"); add("live-lofi-hat", "Tape hat, live", "real human takes lofi dark tape closed", 1, drum("dusty-hat", 42, cutoff=106))
+kind("snare"); add("live-dusty-ghost", "Ghost snare, live", "real human takes soft ghost lofi boom bap soul", 1, drum("dusty-snare", 38, hit=.36))

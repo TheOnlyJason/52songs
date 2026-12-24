@@ -1,5 +1,6 @@
 // The state every part of the page shares: which song, what is selected, how the grid is set; and the way to change it.
 import { MOST, Model, follow, index, lengthOf, told } from './model.js';
+import { credited } from './maker.js';
 import { Player } from './player.js';
 import { parseKey } from './theory.js';
 
@@ -64,8 +65,12 @@ export class App {
     const go = t => follow(a, b, [t, t + 0.01])?.[0] ?? Math.min(t, lengthOf(b)); if (!this.state.mode || this.state.mode === 'song') { v.home = go(v.home); if (!v.playing) { v.rest = go(v.rest); v.tell('seek'); } }
   }
   /** one undoable edit; label is what Undo will name */
+<<<<<<< HEAD
   edit(label, fn, opts) { let said = ''; const done = this.change(label, p => { const q = typeof fn === 'function' ? fn(p) : fn; if (!q || opts?.take || opts?.whole) return q; const r = this.words?.outlive(p, q); if (!r) return q; said = r.said; return r.project; }, opts); if (done && said) setTimeout(() => this.say(said, { label: 'Undo', now: true, run: () => this.undo() }), 60); return done; }
   change(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return q; this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
+=======
+  edit(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return !q || q === p || opts?.take || opts?.whole ? q : credited(p, q, opts?.by || 'me'); this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
+>>>>>>> 8fa546c9a528946ad8a2caf9eb8b65c0e9273f41
   undo() { const left = this.model.project, l = this.back('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }
   redo() { const l = this.back('redo'); this.say(l ? `Redone: ${l}` : 'Nothing to redo'); }
   /** undo or redo; blocks and notes that had been deleted come back selected */
@@ -83,7 +88,7 @@ export class App {
   tidy() {
     const x = this.index, s = this.state; s.sel = new Set([...s.sel].filter(id => x.clips.has(id)));
     if (s.clip && !x.clips.has(s.clip)) s.clip = (x.uses.get(s.pattern) || [])[0]?.id ?? null; const c = x.clips.get(s.clip); if (c) s.pattern = c.p; else if (!x.pats.has(s.pattern)) s.pattern = null;
-    const q = x.pats.get(s.pattern), own = new Set(q ? q.notes.map(n => n.i) : []); s.notes = new Set([...s.notes].filter(i => own.has(i)));
+    const q = x.pats.get(s.pattern), own = new Set(q ? q.notes.map(n => n.i) : []); if ([...s.notes].some(i => !own.has(i))) s.notes = new Set([...s.notes].filter(i => own.has(i)));   // the same set as long as it can be: the notes know by it whether somebody chose them
     if (s.mode === 'loop' && !s.pattern) { s.mode = 'song'; this.player.setPattern(null, s.clip); } else { this.player.pattern = s.mode === 'loop' ? s.pattern : null; this.player.clip = s.clip; }   // the loop that was playing alone is not in this version: back to the song
   }
   extra(menu, ...about) { const l = this.adds[menu].flatMap(fn => fn(...about) || []).filter(Boolean); return l.length ? ['-', ...l] : []; }

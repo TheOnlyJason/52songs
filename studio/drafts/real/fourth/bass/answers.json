@@ -1,0 +1,21 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Bouncier bass line with short hops and lead-ins",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "1,5: 1 Db2 .6 100%, 1.76 Db2 .45 100%, 2.5 Db3 .2 70%, 2.76 Ab2 .25 70%, 3.5 Ab2 .4 100%, 4 Db2 .4 100%, 4.5 Ab2 .2 70%, 4.76 B1 .24 70%\n2,6: 1 C2 .9 100%, 2.5 C2 .25 100%, 2.76 C3 .2 70%, 3.5 G#2 .35 100%, 4 C2 .25 100%, 4.26 C3 .25 70%, 4.76 E2 .24 70%\n3: 1 F2 .6 100%, 1.76 F2 .45 100%, 2.5 Eb3 .2 70%, 2.76 C3 .25 70%, 3.5 C3 .4 100%, 4 F2 .4 100%, 4.5 Ab2 .2 70%, 4.76 D2 .24 70%\n4: 1 Eb2 .9 100%, 2.5 Eb2 .25 100%, 2.76 Eb3 .2 70%, 3.5 Bb2 .35 100%, 4 Eb2 .25 100%, 4.26 G2 .25 70%, 4.76 D2 .24 70%\n7: 1 F2 .6 100%, 1.76 F2 .45 100%, 2.5 Eb3 .2 70%, 2.76 C3 .25 70%, 3.5 C3 .4 100%, 4 C2 .4 100%, 4.5 C3 .2 70%, 4.76 B1 .24 70%\n8: 1 Bb1 .9 100%, 2.5 Bb1 .25 100%, 2.76 Bb2 .2 70%, 3.5 F2 .35 100%, 4 Bb1 .25 100%, 4.26 D2 .25 70%, 4.76 C2 .24 70%"
+      }
+     ],
+     "answer": "The bass in all 8 bars now plays shorter notes with little gaps, hops up high just after the clap on 2, and slips a quiet lead-in note into each next bar. Its main hits still land with the kick on the first count and halfway through count 3, so it bounces without losing its footing. The other instruments are as they were.\nNext: Even busier | Calmer in bars 1-4 | Make the bass slide"
+    }
+   }
+  ]
+ }
+]

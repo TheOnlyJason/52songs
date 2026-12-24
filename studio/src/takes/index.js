@@ -1,4 +1,5 @@
 import * as M from '../model.js';
+import { credited, writerOf } from '../maker.js';
 import { graft, grafted, redone, heard, hunks, mixed, spotFor } from './diff.js';
 import { freeze, opened, shelf, thaw } from './keep.js';
 import { bar } from './bar.js';
@@ -28,7 +29,11 @@ export class Takes {
   /** wish: the person's words, versions[k].ops: what was done, both for the ear. ear false: it was checked already */
   propose({ tool, title, about = '', versions, of, wish = '', ear = true }) {
     const { app } = this, m = app.model; if (app.readOnly) { app.say('This is the original. Switch to My version to change it.'); return null; }
+<<<<<<< HEAD
     const name = this.maker({ tool }); if (title.startsWith(`${name}: `)) title = title.slice(name.length + 2); const kept = v => { if (!v?.project || tool === 'words' || v.ops?.some(o => o.op === 'words')) return v; const r = app.words?.outlive(m.project, M.prepare(v.project), true); return r?.said ? { ...v, project: r.project, words: r.said } : v; }, good = versions.map(kept).filter(v => v?.project && !M.same(m.project, v.project)); if (!good.length) return null; for (const v of good) M.checked(v.project);
+=======
+    const name = this.maker({ tool }); if (title.startsWith(`${name}: `)) title = title.slice(name.length + 2); const good = versions.filter(v => v?.project && !M.same(m.project, v.project)).map(v => ({ ...v, project: credited(m.project, v.project, writerOf(tool)) })); if (!good.length) return null; for (const v of good) M.checked(v.project);
+>>>>>>> 8fa546c9a528946ad8a2caf9eb8b65c0e9273f41
     const old = this.open; if (old) { this.settle(old.shown < 0 ? 'back' : 'kept', { quiet: true }); if (old.state === 'back') app.say(`Taken back for the new change: ${old.title}`); }   // what was on the screen is what the new change was made from
     const at = Math.max(Date.now(), this.serial + 1), id = this.serial = at, upon = old?.state === 'kept' && old.tool === tool ? old.id : undefined, before = m.line, projects = [m.project, ...good.map(v => M.prepare(v.project))], step = { project: m.project, label: title, take: id };
     const take = { id, ...(of ? { of } : {}), ...(upon ? { upon } : {}), week: app.state.week, tool, title, about, ...(wish ? { wish } : {}), ...(ear ? {} : { deaf: true }), ...(good.every(v => v.ops?.length && v.ops.every(o => o.op === 'words')) ? { silent: true } : {}), at, versions: good.map(v => ({ title: v.title || '', note: v.note || '', ...(v.words ? { words: v.words } : {}) })), state: 'open', shown: 0, last: 0, off: good.map(() => new Set()), pairs: good.map(() => ({})), came: projects, lines: [before, ...projects.slice(1).map(p => ({ ...lineOf(p, [...before.past, step]), depth: before.depth + 1 }))] };
