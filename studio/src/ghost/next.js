@@ -165,10 +165,12 @@ function noticed(p, outstanding) {
     let q = p; if (o.do.key) q = setKey(p, o.do.key); for (const id of o.do.unsolo || []) q = setTrack(q, id, { solo: false }); return { project: q, title: o.do.key ? `The key is ${o.do.key}` : o.do.unsolo ? 'Solo off' : 'Switched on', note: '', from: 0, to: Math.min(lengthOf(p), 8 * p.bar) }; } }));
 }
 // Runs after every edit: nothing is worked out before make() is called.
-export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false, words = false } = {}) {
+export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false, words = false, tunes = false } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims, sung, keyed }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
   const H = own && hookOf(p), bareHook = H && !H.why && !(H.track && sounding(p, H.track, H.from, H.from + H.bars * p.bar).length) ? { id: 'tunes', text: `${bare(H.spans[0])} has no tune yet. Hear five`, button: 'Show' } : null;
+  // before the words: they are written over the tune that stays
+  const others = tunes && own && !bareHook && H?.track && !linesOf(p).length ? { id: 'tunes', text: `Hear five other tunes for ${bare(H.spans[0])}, over your band`, button: 'Show' } : null;
   // words go over a tune that is there; a recording has its own
   const wordless = words && own && !bareHook && H?.track && !p.tracks.some(t => t.kind === 'audio') && !linesOf(p).length ? { id: 'words', text: 'Your song has no words yet: write some', button: 'Write' } : null;
-  return [bareHook, wordless, ...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
+  return [bareHook, others, wordless, ...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }
