@@ -31,6 +31,8 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 - Several channels: `many` holds the chosen ones, `chosen(id)` says what an action on this channel is meant for. Pulling, the wheel and the arrow keys keep the distances between their faders (`from`: the levels when the pull began); a typed level is the same for all. While several are chosen, `several.js` shows only what acts on all. Nothing of this is in the song.
 
+- Levels in words (`tell`, `limiter`): for the whole mix also what the limiters hold back. Sonic Pi's last limiter tells nothing, so what it takes is worked out from the level in front of it (everything above 0 dB); a Limiter among the effects tells it itself (`tell`, `/studio/limit`). For half a second after an edit nothing counts for the highest value, because the sound before is still heard.
+
 ## Groups (`groups.js`)
 
 `track.group` names one of `project.groups` (`{id, name, vol?, strip?, rack?}`). `tied` keeps the two in step: no empty groups, no instrument in a group that is gone. M and S of a group act on its instruments; they are not kept in the group, so everything else that asks for `mute` or `solo` stays right.

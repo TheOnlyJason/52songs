@@ -190,6 +190,9 @@ export class Session {
   stripsOf(lane) { return [lane.chain, ...this.old.filter(o => o.of === lane).flatMap(o => o.strips)]; }
   /** show the sound of this channel ('mix', a track or null) in the engine's scope 0, and let it tell what its compressor does. To be asked again after every turn(); the messages belong SOON after that */
   look(id) {
+    const limits = this.meters ? this.mixChain.units.filter(u => u.fx === 'studio_limit').map(u => ['/n_set', u.id, 'tell', 1]) : []; return [...limits, ...this.watched(id)];
+  }
+  watched(id) {
     const s = this.seen, lane = this.lanes.get(id), bus = !this.meters ? undefined : id === 'mix' ? this.outBus : lane?.out, c = id === 'mix' ? this.mixChain : lane?.chain, strip = bus === undefined || !c || c.plain ? null : c.strip, m = [];
     if (bus === undefined) { if (s) { m.push(['/n_free', s.node]); if (s.strip) m.push(['/n_set', s.strip, 'tell', 0]); } this.seen = null; return m; }
     if (!s) this.seen = { node: this.node(), bus, strip: null }, m.push(['/s_new', 'studio_scope', this.seen.node, TAIL, this.mix, 'in_bus', bus]); else if (s.bus !== bus) m.push(['/n_set', s.node, 'in_bus', s.bus = bus]);
