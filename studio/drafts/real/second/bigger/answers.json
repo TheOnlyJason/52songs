@@ -1,0 +1,79 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "1-10"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "76-92",
+     "tracks": [
+      "Lead vocal"
+     ]
+    }
+   },
+   {
+    "name": "look",
+    "input": {
+     "bars": "109-125",
+     "tracks": [
+      "Lead vocal",
+      "Harmony",
+      "Synth answer"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Harmony on the hook in Chorus 1 and 2",
+     "ops": [
+      {
+       "op": "copy",
+       "tracks": "Harmony",
+       "bars": "110-111",
+       "to": [
+        "36",
+        "77"
+       ]
+      },
+      {
+       "op": "copy",
+       "tracks": "Harmony",
+       "bars": "114-115",
+       "to": [
+        "40",
+        "81"
+       ]
+      },
+      {
+       "op": "copy",
+       "tracks": "Harmony",
+       "bars": "122-123",
+       "to": [
+        "48",
+        "89"
+       ]
+      }
+     ],
+     "answer": "I gave Chorus 1 and Chorus 2 the second voice on the hook: Harmony now sings under the Lead vocal in bars 36-37, 40-41 and 48-49, and in bars 77-78, 81-82 and 89-90. Before, that fuller sound only arrived with the last chorus at about 2:34, so the first time a listener met \"day one again\" in a full chorus it was thinner than it could be; the last chorus still keeps the Synth answer to itself.\nNext: Bring the harmony up a bit | Get to Chorus 1 sooner | Add the synth answer to Chorus 2 as well"
+    }
+   }
+  ]
+ }
+]

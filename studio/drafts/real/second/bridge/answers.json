@@ -1,0 +1,60 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Surprising new chords in the Bridge",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "49-50: 1 Db2 4\n51: 1 A1 4\n52: 1 A1 3, 4 A1 1\n53-54: 1 Bb1 4\n55: 1 D2 2, 3 D2 2\n56: 1 D2 2.5"
+      },
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "49-50: 1 C4+F4+Ab4 4 70%\n51-52: 1 C#4+E4+G#4 4 70%\n53-54: 1 D4+F4+A4 4 70%\n55: 1 C4+D4+G4 4 70%\n56: 1 C4+D4+F#4 2.5"
+      },
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "49-50: 1 Ab3+C4+F4 4 70%\n51-52: 1 G#3+C#4+E4 4 70%\n53-54: 1 A3+D4+F4 4 70%\n55: 1 G3+C4+D4 4 70%\n56: 1 F#3+C4+D4 2.5"
+      },
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "49: 1 C5 1, 2 Bb4 .5 70%, 2.5 C5 1.5\n50: 2 Ab4 .5, 2.5 C5 .5 70%, 3 Db5 1, 4 C5 1\n51: 1 C#5 1, 2 A4 .5 70%, 2.5 C#5 1.5\n52: 2 G#4 .5, 2.5 A4 .5 70%, 3 C#5 1, 4 E5 1\n53: 1 F5 1, 2 D5 .5 70%, 2.5 F5 1.5\n54: 2 D5 .5, 2.5 F5 .5 70%, 3 G5 1, 4 F5 1\n55: 1 G5 1, 2 A5 1, 3 D5 1, 4 G5 1\n56: 1 F#5 2.5"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "50: 3 Db4 .5 70%, 3.5 F4 .5 70%, 4 C5 1 70%\n52: 3 C#5 .5 70%, 3.5 G#4 .5 70%, 4 A3 1 70%\n54: 3 D4 .5 70%, 3.5 F4 .5 70%, 4 A4 1 70%\n55: 1 D4 1 70%, 2 G4 1 70%, 3 C5 1 70%, 4 G4 1 70%"
+      }
+     ],
+     "answer": "The Bridge now steps out of the song's key: Dbmaj7 in bars 49-50, then Amaj7 in bars 51-52, comes home to Bbmaj7 in bars 53-54, and ends on D7sus4 and D7, which pulls into the Gm of Pre-Chorus 2. Bass, Piano, Soft pad, Guitar and the Melody all follow, with the Melody keeping its rhythm and moving only where the new chords need it.\nNext: Even stranger chords | Keep the old melody rhythm but make it quieter there | Thin out the drums in the Bridge"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Surprising new chords in the Bridge",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "50: 2 Ab4 .5, 2.5 C5 .5 70%, 3 Eb5 1, 4 C5 1"
+      }
+     ],
+     "answer": "The Bridge now steps out of the song's key: Dbmaj7 in bars 49-50, then Amaj7 in bars 51-52, comes home to Bbmaj7 in bars 53-54, and ends on D7sus4 and D7, which pulls into the Gm of Pre-Chorus 2. Bass, Piano, Soft pad, Guitar and the Melody all follow, with the Melody keeping its rhythm and moving only where the new chords need it.\nNext: Even stranger chords | Keep the old melody rhythm but make it quieter there | Thin out the drums in the Bridge"
+    }
+   }
+  ]
+ }
+]
