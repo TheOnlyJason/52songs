@@ -1,0 +1,5 @@
+.flips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.flips button { display: grid; gap: 2px; justify-items: start; justify-content: start; background: var(--panel); color: var(--ink); text-align: left; min-height: 56px; padding: 8px 12px; font-weight: 600; white-space: normal; }
+.flips button small { font-weight: 400; font-size: 13px; color: var(--dim); }
+.flips button.on { outline: 2px solid var(--go); outline-offset: -2px; }
+.flips button[aria-pressed=true] { background: linear-gradient(#ffb066, #ef8f38); color: var(--go-ink); } .flips button[aria-pressed=true] small { color: inherit; }
