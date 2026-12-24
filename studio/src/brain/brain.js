@@ -40,6 +40,8 @@ export class Brain {
   partMenu(id) { const t = this.facts.tracks.find(x => x.id === id); return [{ title: `${t.name} plays` }, ...Object.entries(PARTS).map(([k, label]) => ({ label, on: t.part === k, run: () => this.setPart(id, k) })), ...(t.by ? ['-', { label: 'What the notes say', on: false, run: () => this.setPart(id, null) }] : [])]; }
   write(label, fn) { return this.app.edit(label, fn, { quiet: true }); }
 
+  /** The song before and the change, heard and compared before the person hears it: src/audition/README.md. */
+  async audition(before, after, more = {}) { const { audition } = await import('../audition/index.js'); return audition(before, after, { notes: this.notes, ...more }); }
   /** Worked out only when it is asked for: a second or less, but too long for every redraw. */
   mend(item, p = this.app.project) { return mend(p, item); }
   canMend(item) { return canMend(item); }
