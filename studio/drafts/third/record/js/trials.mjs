@@ -1,0 +1,14 @@
+import { readFileSync, writeFileSync } from 'fs'; import { load, raw, room, wide, ride, press, hands, kit, floors } from './improve.mjs';
+const R = '/tmp/claude-0/s/704629355729/scratchpad/third/record', MACHINE = new Set(['trap', 'house', 'drill', 'dnb', 'synthwave', 'reggaeton', 'amapiano']), KIT = new Set(['pop', 'boombap', 'poppunk', 'disco', 'folk', 'ballad', 'dnb', 'lofi']);
+export const ROOMS = { trap: { size: 0.45, dark: 0.45, drums: 0.07, lead: 0.12, music: 0.12 }, drill: { size: 0.45, dark: 0.5, drums: 0.07, lead: 0.12, music: 0.12 }, house: { size: 0.5, dark: 0.35, drums: 0.08, lead: 0.12, music: 0.14 }, dnb: { size: 0.45, dark: 0.35, drums: 0.08, lead: 0.12, music: 0.12 }, boombap: { size: 0.25, dark: 0.55, drums: 0.16, lead: 0.12, music: 0.1 }, lofi: { size: 0.25, dark: 0.65, drums: 0.16, lead: 0.12, music: 0.12 }, folk: { size: 0.3, dark: 0.4, drums: 0.2, lead: 0.14, music: 0.14 }, poppunk: { size: 0.32, dark: 0.3, drums: 0.18, lead: 0.1, music: 0.06 }, pop: { size: 0.4, dark: 0.3, drums: 0.12, lead: 0.12, music: 0.1 }, rnb: { size: 0.5, dark: 0.4, drums: 0.12, lead: 0.14, music: 0.12 }, ballad: { size: 0.6, dark: 0.4, drums: 0.18, lead: 0.16, music: 0.14 } };
+const how = s => ({ how: MACHINE.has(s) ? 'machine' : 'played' }), put = (n, p) => { writeFileSync(`${R}/proj/${n}.json`, JSON.stringify(p)); return `${n}.json`; }, [, , set, ...songs] = process.argv, jobs = [], G = (() => { try { return JSON.parse(readFileSync(`${R}/an/kitgain.json`)); } catch { return {}; } })();
+for (const s of songs) {
+  const p = load(`${R}/proj/${s}0-done.json`), hook = p.sections.find(x => x.hook && x.len >= 8 * p.bar) || p.sections.find(x => x.hook), at = { from: hook.t, to: hook.t + Math.min(hook.len, 8 * p.bar) }, K = q => KIT.has(s) ? kit(q, { gain: G[s] || {} }) : q;
+  if (set === 'part') { jobs.push({ proj: put(`try-${s}-room`, room(p, ROOMS[s])), out: `${s}-try-room`, parts: ['drums'], ...at }, { proj: put(`try-${s}-wide`, wide(p)), out: `${s}-try-wide`, ...at }); if (KIT.has(s)) jobs.push({ proj: put(`try-${s}-kit`, K(p)), out: `${s}-try-kit`, parts: ['drums'], ...at }); }
+  if (set === 'hands') jobs.push({ proj: put(`try-${s}-hands`, hands(p, how(s))), out: `${s}-try-hands` });
+  if (set === 'ride') jobs.push({ proj: put(`try-${s}-ride`, ride(raw(p))), out: `${s}-try-ride`, finish: true });
+  if (set === 'press') jobs.push({ proj: put(`try-${s}-press`, press(raw(p))), out: `${s}-try-press`, finish: true });
+  if (set === 'floors') jobs.push({ proj: put(`try-${s}-floors`, floors(p)), out: `${s}-try-floors`, ...at });
+  if (set === 'all') jobs.push({ proj: put(`try-${s}-all`, press(ride(wide(room(floors(hands(K(raw(p)), how(s))), ROOMS[s]))))), out: `${s}-try-all`, finish: true });
+}
+writeFileSync(`${R}/an/jobs-${set}.json`, JSON.stringify(jobs)); console.log(set, jobs.length, 'jobs');
