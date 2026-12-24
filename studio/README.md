@@ -118,7 +118,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
 | `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
-| `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); used only when they fit the song as it is loaded |
+| `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); used only when they belong to the song as it is loaded; a change just before closing, whose step was not written any more, comes back as "last changes" when a note proves that this browser left it so |
 | `store.js` | saving: page database, copy in the browser |
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
