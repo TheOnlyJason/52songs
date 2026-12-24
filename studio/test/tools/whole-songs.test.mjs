@@ -8,7 +8,8 @@ import { SEEDS } from '../../src/rack/seeds.js';
 import { STYLES, build as starter } from '../../src/rack/styles.js';
 import { untouched } from '../../src/rack/print.js';
 import { parseKey } from '../../src/theory.js';
-import { sounding } from '../../src/score.js';
+import { sectionOf } from '../../src/words/fit.js';
+import { linesOf, sounding } from '../../src/score.js';
 
 const EPS = 1e-3;
 const song = p => { const b = best(p), pl = plan(p, { take: [b.from, b.to] }); return { q: M.prepare(M.checked(build(p, pl))), pl }; };
@@ -25,6 +26,12 @@ test('every style: the second verse goes on, no hook is a copy, no bridge is pla
     const out = q.sections.at(-1); if (pl.sections.at(-1).kind === 'outro' && out.len >= 4 * q.bar) for (const t of q.tracks.filter(k => k.kind === 'drums')) assert.equal(sounding(q, t.id, q.length - 2 * q.bar + 0.01, q.length).filter(m => m.t > q.length - 2 * q.bar + 0.01).length, 0, `${name}: the beat stops for the last chord`);
     const low = q.tracks.find(t => t.role === 'bass'), bass = low && sounding(q, low.id, q.length - 2 * q.bar, q.length); if (bass?.length && pl.sections.at(-1).kind === 'outro') assert.equal(((Math.round(bass.at(-1).n) - parseKey(q.key).tonic - (pl.sections.at(-1).lift || 0)) % 12 + 12) % 12, 0, `${name}: the song ends at home`);
     const longest = Math.max(...pl.sections.filter(s => s.kind === 'hook').map(s => s.bars)); if (pl.event === 'again') assert.ok(pl.sections.find((s, i) => pl.sections[i + 1]?.name === 'False ending').bars >= longest, `${name}: the last hook is no shorter than the others`);
+  }
+});
+test('the hook that comes back can be sung with the words of the first one', () => {
+  for (const [name, p] of ALL) {
+    const { q } = song(p), id = tuneOf(p).id, lines = linesOf(q, 0, Infinity, { track: id, tune: true }), of = i => lines.filter(l => sectionOf(q, l) === i).map(l => l.notes.length), hooks = q.sections.map((_, i) => i).filter(i => q.sections[i].hook && !/line|more/i.test(q.sections[i].name)), first = of(hooks[0]);
+    for (const h of hooks.slice(1, -1)) assert.ok(of(h).every((n, j) => Math.abs(n - first[j % first.length]) <= 3) && first.length % of(h).length * (of(h).length % first.length) === 0, `${name}, ${q.sections[h].name}: ${of(h)} notes a line, ${first} in the first hook`);
   }
 });
 test('a tune that somebody changed is played as it is in every hook', () => {

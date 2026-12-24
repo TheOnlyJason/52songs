@@ -12,9 +12,10 @@ export function louder(p, row, beat) {
  * The two clocks are compared by how soon the pieces arrive: the least delay counts, a page that is busy only makes others later.
  */
 export class Echo {
-  constructor() { this.parts = []; this.lag = Infinity; this.ahead = -Infinity; }
-  /** The clock of the sound context stands still between two of its steps: the greatest distance seen is the true one */
-  look(pl) { this.ahead = Math.max(this.ahead, pl.ctx.currentTime - pl.engine.now()); }
+  constructor() { this.parts = []; this.lag = Infinity; this.seen = []; }
+  /** The clock of the sound context stands still between two of its steps: the greatest distance of the last second is the true one. Not an older one, for that clock falls behind when sound is dropped */
+  look(pl) { const t = performance.now(); this.seen = this.seen.filter(s => t - s.t < 1000); this.seen.push({ t, far: pl.ctx.currentTime - pl.engine.now() }); }
+  get ahead() { return Math.max(...this.seen.map(s => s.far)); }
   add(x, rate, pl) { const now = pl.engine.now(); this.look(pl); this.rate = rate; this.len = (this.len || 0) + x.length; this.lag = Math.min(this.lag, now - this.len / rate); this.parts.push(x); }
   /** the sound from engine time a to b, as loud as the recorder will make it */
   cut(a, b) {
