@@ -39,13 +39,13 @@ export const blobs = {
     const id = key(src); if (!coming.has(id)) coming.set(id, (async () => {
       const d = await this.online(src); if (d === undefined) return undefined; if (!d?.parts?.length) return null; const parts = []; for (const p of d.parts) { const r = await fetch(`/_blob/${encodeURIComponent(p)}`, { signal: AbortSignal.timeout(LONG) }); if (r.status === 404) return null; if (!r.ok) return undefined; parts.push(await raw((await r.json()).sound)); }
       const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let k = 0; for (const p of parts) { all.set(p, k); k += p.length; } if (await nameOf(all.buffer) !== id) { console.warn('a recording arrived damaged'); return null; }
-      await this.lay(id, all.buffer, { name: d.name, ...(d.spot ? { spot: d.spot } : {}), ...(d.draft ? { draft: true, week: d.week } : {}), seconds: d.seconds, rate: d.rate, channels: d.channels, at: d.at || Date.now() }); return all.buffer;
+      await this.lay(id, all.buffer, { name: d.name, ...(d.sound === undefined ? {} : { sound: d.sound }), ...(d.spot ? { spot: d.spot } : {}), ...(d.draft ? { draft: true, week: d.week } : {}), seconds: d.seconds, rate: d.rate, channels: d.channels, at: d.at || Date.now() }); return all.buffer;
     })().catch(() => undefined).finally(() => coming.delete(id))); return coming.get(id);
   },
   /** give it to the page. assets: that service of the page; onProgress(0..1). Rejects with the service's own error. What has arrived is noted, so that another try goes on from there */
   async send(src, assets, onProgress = () => {}) {
-    const bytes = await this.row(src), d = await paper(src), about = await this.about(src); if (!bytes || !d) throw { code: 'not_granted' }; const size = bytes.byteLength, of = Math.ceil(size / PART), parts = [...about?.sent || []], { name = 'Recording', seconds = 0, rate = 0, channels = 1, at = Date.now(), spot, draft, week } = about || {};
+    const bytes = await this.row(src), d = await paper(src), about = await this.about(src); if (!bytes || !d) throw { code: 'not_granted' }; const size = bytes.byteLength, of = Math.ceil(size / PART), parts = [...about?.sent || []], { name = 'Recording', seconds = 0, rate = 0, channels = 1, at = Date.now(), spot, sound, draft, week } = about || {};
     for (let i = parts.length; i < of; i++) { const file = new Blob([JSON.stringify({ studio: 'recording', id: key(src), part: i + 1, of, sound: await text(bytes.slice(i * PART, (i + 1) * PART)) })], { type: 'application/json' }); parts.push((await late(assets.upload(file, { type: 'application/json' }), LONG)).id); await this.note(src, { sent: parts }); onProgress((i + 1) / of); }
-    await late(d.set({ v: 1, ...(spot ? { spot } : {}), ...(draft ? { draft: true, week } : {}), name, seconds, rate, channels, size, at, parts }), 60000); await this.note(src, { sent: [] });
+    await late(d.set({ v: 1, ...(sound === undefined ? {} : { sound }), ...(spot ? { spot } : {}), ...(draft ? { draft: true, week } : {}), name, seconds, rate, channels, size, at, parts }), 60000); await this.note(src, { sent: [] });
   },
 };
