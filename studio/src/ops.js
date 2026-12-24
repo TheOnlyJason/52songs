@@ -258,6 +258,7 @@ export const OPS = {
     return { p: q, text: `${who(heardIn(p, l, spans))}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
   },
   level(p, o) {
+    if (o.to !== undefined && !drumsNamed(p, o.tracks ?? o.track)) { const db = number(o, 'to', -40, 4, 'decibels: where the fader stands, 0 is as the song was made'), l = tracksNamed(p, o.tracks ?? o.track); let q = p; for (const t of l) q = M.setTrack(q, t.id, { vol: round(10 ** (db / 20)) }); return { p: q, text: `${who(l)}: fader at ${short(db)} dB`, spans: all(p) }; }
     const single = drumsNamed(p, o.tracks ?? o.track); if (single) {
       const db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)), got = []; const set = (v, top) => { const y = round(clamp(v * f, 0, Math.max(top, v))); if (v > 0) got.push(20 * Math.log10(Math.max(y, 1e-4) / v)); return y; }, told = q => { const least = Math.min(...got), short_ = db > 0 && least < db - 0.15; return { p: q, text: `${drums(single)}, ${where(p, spans)}: ${louder(db)}${short_ ? ` (only ${Math.round(least * 10) / 10} dB where there is no more room)` : ''}`, spans, top: short_ }; };
       for (const { t, row } of single) if (!p.patterns.some(q => q.track === t.id && q.notes.some(h => t.voices[h.x || 0]?.row === row))) say(`${t.rows[row]} (${t.name}) plays nowhere in the song`);
@@ -323,7 +324,7 @@ export const HELP = {
   copy: 'copy {tracks, bars, to, add?}: a stretch or section goes to another place (first bar or section, or a list of them) and replaces what these instruments play there; sung words go along.',
   move: 'move {tracks, bars, by}: earlier (minus) or later, in counts.',
   transpose: 'transpose {tracks, bars, by, in_key?}: semitones, or steps of the key with in_key true.',
-  level: 'level {tracks, bars, db}: louder or quieter.',
+  level: 'level {tracks, bars, db}: louder or quieter. level {tracks, to: db}: puts the fader there for the whole song, 0 is where it was at first.',
   fade: 'fade {tracks, bars, db, to_db}: grows or dies down, from db to to_db (0 = as it is).',
   mute: 'mute {tracks, bars, on?}: on false brings muted parts back.',
   groove: 'groove {tracks, bars, swing?: 0..100, grid?: 8 | 16, tighten?: 0..100, push?: ms (minus: ahead of the beat), loosen?: ms (5-12 is human)}: timing only.',
