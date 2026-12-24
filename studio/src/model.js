@@ -496,6 +496,17 @@ export function counted(p, name) {
   const word = GIVEN.exec(name)?.[1], base = name.replace(/ \(\d+\)$/, ''), mine = s => word ? GIVEN.exec(s.name)?.[1] === word : s.name.replace(/ \(\d+\)$/, '') === base, all = p.sections.filter(mine).length; let n = 0;
   const sections = p.sections.map(s => { if (!mine(s)) return s; n++; const to = word ? all > 1 || word === 'Part' ? `${word} ${n}` : s.name.replace(/ \(\d+\)$/, '') : n > 1 ? `${base} (${n})` : base; return to === s.name ? s : { ...s, name: to }; }); return sections.every((s, i) => s === p.sections[i]) ? p : { ...p, sections };
 }
+/** the song without the empty bars at its end, but never shorter than `least` */
+export function trimmed(p, least) {
+  const end = p.clips.reduce((m, c) => Math.max(m, c.t + c.len), 0), to = round(Math.max(least, Math.ceil((end - 0.25) / p.bar) * p.bar, p.bar)), last = p.sections.length - 1, s = p.sections[last]; if (to > p.length - EPS || s && s.t + p.bar > to + EPS) return p;
+  return { ...p, length: to, sections: p.sections.map((o, i) => i === last ? { ...o, len: round(to - o.t) } : o) };
+}
+/** a section of `bars` bars: what is too much goes, and what is missing is the section from its beginning, again and again */
+export function resizeSection(p, i, bars) {
+  const s = p.sections[i], len = round(bars * p.bar), by = round(len - s.len), now = q => ({ ...q, sections: q.sections.map(o => o.i === s.i && o.k === s.k && o.name === s.name && Math.abs(o.t - s.t) < EPS ? { ...o, len } : o) }); if (Math.abs(by) < EPS) return p;
+  if (by < 0) return now(heal(removeTime(p, round(s.t + len), -by)));
+  let q = insertTime(p, round(s.t + s.len), by); for (let t = s.len, k = 1; t < len - EPS; t = round(t + s.len), k++) { const r = copyRange(p, s.t, Math.min(s.len, round(len - t))); while (r.clips.some(c => index(q).clips.has(copyId(c.id, k)))) k++; q = pasteRange(q, round(s.t + t), { ...r, sections: [] }, k); } return heal(now(q));
+}
 /** once more, right after it. The copy knows its section (`i`) and its number (`k`), and so do its blocks: their names end in ~k */
 export function repeatSection(p, i) {
   const s = p.sections[i], r = copyRange(p, s.t, s.len), base = s.name.replace(/ \(\d+\)$/, ''); let k = 1; while (p.sections.some(o => o.i === s.i && o.k === k) || r.clips.some(c => index(p).clips.has(copyId(c.id, k)))) k++;

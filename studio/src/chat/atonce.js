@@ -27,8 +27,8 @@ export function atOnce(app, words, { a, sel, start }) {
   const style = app.feed?.meant?.(words, a); if (style) return typeof style === 'string' ? { said: style } : style;
   // the click of the metronome is not the instrument that is called "Stick click"
   const clicks = /\b(?:click(?:ing)?|metronome|ticking)\b/i.test(words) && !/\bstick\b/i.test(words) && !app.project.tracks.some(t => /^(?:click|metronome)$/i.test(t.name)), it = clicks ? null : understood(app.project, words, { sel, sounds: app.sounds?.library?.() || [] }); if (!it) return pressed(app, named(app.project, words, { sel }), words, sel.kind && a?.spans.length ? [a.spans[0][0], a.spans.at(-1)[1]] : null); const v = app.player;
-  if (it.act === 'undo') { if (take && take.shown < 0) { app.takes.takeBack(); return { said: `Taken back: ${take.title}` }; } const l = app.back('undo'); return { said: l ? `Undone: ${l}` : 'Nothing to undo' }; }
-  if (it.act === 'redo') { const l = app.back('redo'); return { said: l ? `Redone: ${l}` : 'Nothing to redo' }; }
+  if (it.act === 'undo') { if (take && take.shown < 0) { app.takes.takeBack(); return { said: `Taken back: ${take.title}` }; } const l = app.step('undo'); return { said: l ? `Undone: ${l}` : 'Nothing to undo' }; }
+  if (it.act === 'redo') { const l = app.step('redo'); return { said: l ? `Redone: ${l}` : 'Nothing to redo' }; }
   if (it.act === 'stop') return press(app, { name: 'stop' });
   if (it.act === 'play') {
     if (it.where === 'song' && !it.begin) { if (!v.playing) app.do.song.play(); return { said: 'Playing' }; }
