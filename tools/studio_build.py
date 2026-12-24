@@ -31,9 +31,12 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
         {"dist/bundles/mediabunny-aac-encoder.min.mjs": "clip/aac.js", "licenses/ffmpeg/COPYING.LGPLv2.1": "clip/LICENSE-ffmpeg.txt", "licenses/ffmpeg/LICENSE.md": "clip/LICENSE-ffmpeg-parts.txt"}),
 }
 
+JOINER = {"esbuild-wasm": ("0.25.12", "rZqkjL3Y6FwLpSHzLnaEy8Ps6veCNo1kZa9EOfJvmWtBq5dJH4iVjfmOO6Mlkv9B0tt9WFPFmb/VxlgJOnueNg==",   # used here only, nothing of it is in the page
+    {"lib/main.js": "esbuild/lib/", "bin/esbuild": "esbuild/bin/", "esbuild.wasm": "esbuild/", "wasm_exec.js": "esbuild/", "wasm_exec_node.js": "esbuild/", "package.json": "esbuild/"})}
 
-def package(name):
-    version, sha, take = PACKAGES[name]; base = name.split("/")[-1]; path = os.path.join(CACHE, f"{base}-{version}.tgz")
+
+def package(name, packages=PACKAGES, into=VENDOR):
+    version, sha, take = packages[name]; base = name.split("/")[-1]; path = os.path.join(CACHE, f"{base}-{version}.tgz")
     if not os.path.exists(path):
         os.makedirs(CACHE, exist_ok=True)
         with urllib.request.urlopen(f"https://registry.npmjs.org/{name}/-/{base}-{version}.tgz", timeout=120) as r: data = r.read()
@@ -45,7 +48,7 @@ def package(name):
             rel = m.name.split("/", 1)[-1]
             for src, dst in take.items():
                 if m.isfile() and (rel == src or (src.endswith("/") and rel.startswith(src))):
-                    out = os.path.join(VENDOR, dst + rel[len(src):] if src.endswith("/") else dst + os.path.basename(src) if dst.endswith("/") else dst)
+                    out = os.path.join(into, dst + rel[len(src):] if src.endswith("/") else dst + os.path.basename(src) if dst.endswith("/") else dst)
                     os.makedirs(os.path.dirname(out), exist_ok=True); open(out, "wb").write(t.extractfile(m).read())
 
 
@@ -73,11 +76,46 @@ def flac(source, name):
     if not os.path.exists(out): subprocess.run(["sox", source, "-b", "16", "-C", "8", "-t", "flac", out + ".part"], check=True); as_text(out + ".part"); os.replace(out + ".part", out)
 
 
+MOST = 512   # files in one version of a page; the platform refuses more
+
+
+def together(played):
+    """Small sounds that are needed together travel in one file, and packs.js tells engine.js where each of them lies; the tools' style sheets and the licences become one file each"""
+    at = {}; here = lambda f: os.path.join(DIST, f); size = lambda f: os.path.getsize(here(f)); library = json.load(open(here("sounds/library.json")))
+
+    def pack(name, files):
+        if len(files) < 2: return
+        end = 0
+        with open(here(name), "wb") as out:
+            for f in files: b = open(here(f), "rb").read(); out.write(b); at[f] = [name, end, end + len(b)]; end += len(b); os.remove(here(f))
+
+    def packs(name, files, most=450e3):
+        full = [[]]
+        for f in files:
+            if full[-1] and sum(map(size, full[-1])) + size(f) > most: full.append([])
+            full[-1].append(f)
+        for n, l in enumerate(full): pack(name % (n + 1), l)
+
+    samples = sorted((os.path.relpath(f, DIST) for f in glob.glob(here("vendor/samples/*.txt"))), key=size); own = lambda f: os.path.basename(f)[:-4] in played
+    packs("vendor/samples/played-%d.txt", [f for f in samples if own(f) and size(f) < 50e3], 1e6); packs("vendor/samples/more-%d.txt", [f for f in samples if not own(f) and size(f) < 160e3])
+    order = []; sources = {k: v["src"] for k, v in library["samples"].items() if v.get("src")}
+    for s in library["sounds"]: order += [sources[l["y"][1:]] for l in s["voice"]["layers"] if l["y"][1:] in sources and sources[l["y"][1:]] not in order]
+    packs("sounds/instruments/small-%d.mp3", [f for f in order if size(f) < 150e3])
+    for f in sorted(glob.glob(here("firsts/*-1.txt"))): style = os.path.relpath(f, DIST)[:-6]; pack(f"{style}-more.txt", [f"{style}-{n}.txt" for n in (1, 2) if os.path.exists(here(f"{style}-{n}.txt"))])
+    if max(end for _, _, end in at.values()) > 2e6: sys.exit("a pack is too large to wait for")
+    s = open(here("packs.js")).read(); open(here("packs.js"), "w").write(s.replace("PACKED = {}", "PACKED = {\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(at.items())) + "\n}"))
+    names = [*re.findall(r"'(\w+)'", re.search(r"^const FIRST = .*$", open(here("tools.js")).read(), re.M)[0]), "loop"]; sheets = [here(f"{n}/style.css") for n in names if os.path.exists(here(f"{n}/style.css"))]
+    if set(sheets) != set(glob.glob(here("*/style.css"))): sys.exit("tools.js does not name every tool that has a style.css")
+    open(here("tools.css"), "w").write("\n".join(open(f).read() for f in sheets)); licences = sorted(f for f in glob.glob(here("vendor/**/*LICENSE*"), recursive=True))
+    open(here("vendor/LICENSES.txt"), "w").write("\n\n".join(f"{'=' * 20} {os.path.relpath(f, here('vendor'))} {'=' * 20}\n\n{open(f).read()}" for f in licences))
+    for f in [*sheets, *licences]: os.remove(f)
+
+
 def imports(path, seen):
     if path in seen: return seen
     seen[path] = True
-    for rel in re.findall(r"""^\s*(?:import|export)\s[^;'"]*?from\s*'(\.[^']+)'|^\s*import\s*'(\.[^']+)'""", open(path).read(), re.M):
-        f = os.path.normpath(os.path.join(os.path.dirname(path), rel[0] or rel[1]))
+    for rel in re.findall(r"""^\s*(?:import|export)\b(?:[^;'"]*?\bfrom)?\s*['"](\.[^'"]+)['"]""", open(path).read(), re.M):
+        f = os.path.normpath(os.path.join(os.path.dirname(path), rel))
         if os.path.exists(f): imports(f, seen)
     return seen
 
@@ -117,13 +155,17 @@ def main():
         if not f.endswith(".txt") or os.path.basename(f)[:-4] not in samples | {"mda_piano"}: os.remove(f)
     open(os.path.join(ST, "songs/index.json"), "w").write("[\n" + ",\n".join(json.dumps(s, ensure_ascii=False) for s in songs) + "\n]\n")
     shutil.rmtree(DIST, ignore_errors=True); shutil.copytree(os.path.join(ST, "src"), DIST, ignore=shutil.ignore_patterns("needs.json", "*.md"))
-    shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor")); ahead()
+    shutil.copytree(os.path.join(ST, "songs"), os.path.join(DIST, "songs")); shutil.copytree(VENDOR, os.path.join(DIST, "vendor"))
     for old in ("wasm", "bin"):   # from builds before it was text
         if os.path.exists(f := os.path.join(DIST, "vendor/engine/core/wasm/clockwork-scsynth." + old)): os.remove(f)
+    together(set(json.load(open(os.path.join(ST, "src/rack/needs.json"))).get("samples", [])) | {k for w in weeks for k in json.load(open(os.path.join(ST, "songs", f"w{w[-2:]}.json")))["samples"]})
+    package("esbuild-wasm", JOINER, CACHE)
+    if subprocess.run(["node", os.path.join(ROOT, "tools/studio_join.mjs"), DIST, os.path.join(CACHE, "esbuild")]).returncode: sys.exit("the scripts could not be joined")
+    ahead()
     files = [os.path.join(d, f) for d, _, fs in os.walk(DIST) for f in fs]; size = sum(map(os.path.getsize, files))
     print(f"studio/dist: {len(files)} files, {size / 1e6:.1f} MB, songs {', '.join(w[-2:] for w in weeks)}, {len(defs)} synths and effects, {len(samples)} samples")
     if max(map(os.path.getsize, files)) > 30e6: sys.exit("a file is too large to publish (32 MB)")
-    if len(files) > 900 or size > 180e6: sys.exit("too large: 900 files, 180 MB")   # one publish call takes 256 files and 64 MB, the rest goes in further calls
+    if len(files) > MOST or size > 180e6: sys.exit(f"too large: {MOST} files, 180 MB")   # one publish call takes 256 files and 64 MB, the rest goes in further calls
 
 
 if __name__ == "__main__": main()

@@ -26,6 +26,7 @@ node studio/test/sound.cjs 01 live              # the song in a real browser: li
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
 bash studio/test/all.sh                         # everything but the last three, three at a time; all.sh NAME ... some of it, PART=2/3 the second third of it (logs in test/out/all)
+BUILT=1 bash studio/test/all.sh                 # the same on studio/dist, the page as it goes online; without BUILT the tests see the source and need no build. Before every update
 node studio/test/tools/visits.cjs [40]          # the code that saves: several windows, devices and slow lines in virtual time, scenes and random visits (test/world)
 node --test studio/test/tools/base.test.mjs     # what the tools stand on; node studio/test/tools/shell.cjs the same in the browser. A tool's own tests are in test/tools/, too
 python3 tools/studio_sounds.py                  # writes the sound library, src/sounds/library.json
@@ -100,7 +101,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 - What a note sounds like: pitch `n + clip.tr + track.tr`, level `layer.amp * note.v * clip.g`, track level `track.vol`.
 - Mixer settings, effect slots, ducking, recordings (`kind: "audio"`), own songs, notes for the Brain: `studio/PLAN.md`, part 3.
 
-## Modules (`src/`, plain ES modules, no build step)
+## Modules (`src/`, plain ES modules)
 
 | file | what it does |
 |---|---|
@@ -138,6 +139,9 @@ browser is told to save data. Browsers find modules one behind the other, so the
 `studio_build.py`) and puts `style.css` into it: nobody has to keep that. What only some people use is imported when it is wanted (`await import(...)` in `open` or in a click). The
 engine is packed (raw deflate) and Sonic Pi's samples are FLAC, both as base64 in `.txt`, because `.bin` and `.flac` do not reach everybody the page is shared with:
 about half the size, the same numbers (`test/tools/sound-files.cjs`).
+A page may have 512 files at most, and each of them is a request, so the build puts together what belongs together: every script with those that only it uses (`tools/studio_join.mjs`),
+the tools' `style.css` in `tools.css`, small sounds in packs (`packs.js` says where each of them lies; `bytesOf` in `engine.js` finds them, so nothing else may fetch a sound), the
+licences in `vendor/LICENSES.txt`. A script that something finds by its address (`import()`, a worker, a test) stays a file of its own; the build sees that by itself.
 While nothing happens nothing works or paints: `test/tools/rest.cjs` counts frames, timers and changes with every tool open.
 
 **Coming back.** `52songs-studio/place` keeps song, block, playhead and open panels when the page is left (`here`, `leave`, `back` in `main.js`);
@@ -155,6 +159,9 @@ buttons where they are, and takes no press for its first half second (`shell.set
 What a tool puts into the song is in sight at once: `Sheet.made()` lowers the tool when its main button was pressed, when a change waits for an answer or when a recording has landed; an empty loop made for notes
 to come does not count. It comes up again on `click`, never on `pointerup`: the click that follows would press what has come up under the finger. Messages look for a place where they lie on no button
 (`stand()` in `ui.js`). `test/tools/thumb.cjs` measures all of it. `test/page.cjs` opens the sheet, or raises the tool, for `page.tap`, `click` and `fill`, not for locators.
+
+**The bar of a change** lies over the lower edge and moves nothing (`test/tools/stays.cjs`). What scrolls gets room at its end while it is there (`--lap` in `style.css`): a new panel whose lower end cannot
+be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`keys.js`) does not list changes nothing; F5 to F9, Ctrl S and Ctrl R also work while a field is written in.
 
 **One look.** Order, named groups and short names of the tools at the edge are in `RAIL` (`shell.js`); where one column is not high enough for all of them there are two (`edges()`, `test/tools/places-fit.cjs`). `style.css` has what all panels share: headings `h3`, the first
 sentence, `.dim`, the one main button `.main`, `--btn`. A tool's own sheet names the tool in every selector; `test/tools/reach.cjs` finds rules that do not, or that hit
@@ -186,7 +193,7 @@ steps that are wide enough to aim at.
 Rules of the page: it is served in a sandboxed frame, so no `alert/confirm/prompt/print/window.open`, no `<a download>`, no
 outside requests except Google Fonts; sound and clipboard only from a click; everything from files or the database goes in with
 `textContent`; no sideways page scrolling down to 360 px; touch targets about 40 px on touch screens (36 by 42 the smallest); text at least
-13 px. When a file of the page does not arrive, or arrives cut off, `index.html` says so and offers to try again.
+13 px. When a file of the page does not arrive, or arrives cut off, `index.html` says so and offers to try again; the tools' styles are asked for twice (`tools.js`).
 
 ## Putting it online
 
