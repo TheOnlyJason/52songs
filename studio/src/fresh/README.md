@@ -10,6 +10,8 @@
 
 Blind readers (two per round, 12 songs each, written and generated mixed) gave the written tunes 7.9 for the hook and 6.8 for the verse, these 6.5 and 5.8. Tunes from rules alone, with phrases from a list, stayed at about 6 and 5. That is why the written ones come first. In a new round spell notes and lengths the same way everywhere: readers told the piles apart by `0.75` and `.75`.
 
+Two other writers were tried in December 2026 and lost blind against this one: motifs written by hand and continued by rule, and 46 finished hooks laid over the song's chords. Marks, reasons and the code: `drafts/real/why/FINDINGS.md`.
+
 ## What differs from song to song
 
 - `beats.js`: what each drum may play in a style, a first and a second bar; every one is by the style's grammar. Verse, builds and fill are made from the song's own beat. Each beat is compared with those before it (`sameBeat`), the most different of 60 is taken.
