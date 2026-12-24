@@ -20,7 +20,7 @@ The readers were fresh Claude sessions with ten sheets each (notes, chords, sect
 | pop | 6.9 | 6.8 | 7.0 | 8.0 |
 | house | 5.9 | 6.2 | 6.8 | 6.5 |
 
-Changed after the last reading and not read again: a song ends on its home chord even if its hook never plays it, a false ending no longer shortens the last hook, a hook whose tune is four bars long goes round twice instead of four times before the end. In between, the second round of the last hook was rewritten from its first bar; readers missed the tune, so its first two bars are back.
+Changed after the last reading and not read again: the middle hook keeps the rhythm of the first one and only its last pitches are new, for it is sung with the same words (what was read had some held notes there); a song ends on its home chord even if its hook never plays it, a false ending no longer shortens the last hook, a hook whose tune is four bars long goes round twice instead of four times before the end. In between, the second round of the last hook was rewritten from its first bar; readers missed the tune, so its first two bars are back.
 
 What readers still name: one rhythm in every bar of a verse, bridges that rest more than they travel, second builds that are the first one again, a hummed tune of four bars that nobody may change.
 

@@ -34,10 +34,10 @@ const able = (l, x) => x.T.track.kind === 'notes' && x.M.bars >= 4 && x.bar >= 2
 const rounds = x => { const n = Math.min(x.M.bars, 8); return Array.from({ length: Math.floor(x.bars / n) }, (_, r) => [r * n, n]); };
 const topOf = l => Math.max(...l.map(m => m.n));
 
-/** a hook that comes back has a new last line, in every round after the first time it was heard */
+/** a hook that comes back has a new last line, in every round after the first time it was heard. Only its pitches are new: it is sung with the words of the first hook, syllable by syllable */
 export function newLine(l, x) {
   if (!able(l, x)) return l; const high = topOf(l); let out = l; for (const [b, n] of rounds(x)) {
-    if (!(x.S.n > 0) && !b) continue; const from = b + n - Math.max(Math.round(n * 3 / 8), 1), was = out.filter(m => barAt(m, x) === b + n - 1).at(-1); out = rephrased(broken(out, x, from), x, b + n - 1);
+    if (!(x.S.n > 0) && !b) continue; const from = b + n - Math.max(Math.round(n * 3 / 8), 1), was = out.filter(m => barAt(m, x) === b + n - 1).at(-1); 
     // the end of the first half turns up instead of down, so that the news does not wait for the last bars
     if (n >= 8) out = retold(out, x, (b + n / 2 - 1) * x.bar, (b + n / 2) * x.bar, { high, wish: (m, i, all) => 2 + 3 * (i + 1) / all });
     const c = was && x.chord(was.t), other = c ? [...c.pcs].map(p => mod(p - x.tr, 12)).filter(p => p !== mod(was.n, 12) && x.key.pcs.has(mod(p + x.tr, 12))) : null; out = retold(out, x, from * x.bar, (b + n) * x.bar, { high, peak: from, home: other?.length ? other : null, wish: (m, i, all) => barAt(m, x) === from ? 3 : i < all - 2 ? -3 + 5 * (i / all) : -2 });

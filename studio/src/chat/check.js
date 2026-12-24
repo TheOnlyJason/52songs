@@ -49,7 +49,6 @@ export function rubs(p, sections = p.sections, least = 0.45) {
   }
   return out.sort((x, y) => y.share - x.share);
 }
-/** single notes of these sections that do not fit where they stand */
 export function oddNotes(p, sections) { return [...faults(p, true).values()].filter(f => sections.some(s => f.t >= s.t - EPS && f.t < s.t + s.len - EPS)); }
 export const rubText = r => `${r.section}: ${r.a} and ${r.b} are a semitone apart ${Math.round(r.share * 100)} % of the time they play together (bars ${r.bars})`;
 
