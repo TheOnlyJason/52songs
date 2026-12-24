@@ -3,6 +3,8 @@ import { hunks, redone } from './pieces.js';
 
 // what one does oneself, or what has just been measured, is not checked behind one's back
 const OWN = new Set(['two', 'doctor', 'mixer', 'tune', 'record', 'sing']), REST = 700, PATIENCE = 15000;
+// listening takes nearly 1 GB for a moment, twice what playing does; a phone closes a page over that, with the work in it
+const small = () => matchMedia('(pointer: coarse) and (hover: none)').matches;
 
 /** the song that repair j was made on */
 export const under = (t, k, j) => j ? t.ears[k].steps[j - 1] : t.came[k + 1];
@@ -16,7 +18,7 @@ export class Ear {
   stop() { const j = this.job; if (!j) return; this.job = null; clearTimeout(j.wait); clearTimeout(j.late); j.quit.abort(); this.takes.tell(); }
   /** version k of the open change, unless it was heard already */
   listen(k) {
-    const { app, takes } = this, t = takes.open; if (k < 0) return; this.stop(); if (!t || t.deaf || (t.tool === 'chat' && !t.wish) || t.of || OWN.has(t.tool) || t.versions[k].mix || t.ears?.[k] || !app.brain?.audition || t.lines[k + 1].project !== t.came[k + 1] && !M.same(t.lines[k + 1].project, t.came[k + 1])) return;
+    const { app, takes } = this, t = takes.open; if (k < 0) return; this.stop(); if (!t || small() || t.deaf || (t.tool === 'chat' && !t.wish) || t.of || OWN.has(t.tool) || t.versions[k].mix || t.ears?.[k] || !app.brain?.audition || t.lines[k + 1].project !== t.came[k + 1] && !M.same(t.lines[k + 1].project, t.came[k + 1])) return;
     const j = this.job = { t, k, quit: new AbortController() }, end = () => { clearTimeout(j.late); if (this.job === j) { this.job = null; takes.tell(); } };
     takes.tell(); j.wait = setTimeout(() => { j.late = setTimeout(() => j.quit.abort(), PATIENCE); app.brain.audition(t.came[0], t.came[k + 1], { ...(t.wish ? { wish: t.wish } : {}), ...(this.ops?.[k] ? { ops: this.ops[k] } : {}), signal: j.quit.signal }).then(r => { if (this.job === j) this.found(j, r); }, () => { /* too slow, cancelled, or a browser that cannot: then the change stays as the tool made it */ }).finally(end); }, REST);
   }
