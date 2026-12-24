@@ -24,6 +24,7 @@ export const EFFECTS = [
   { id: 'shape', name: 'Sound knobs', fx: 'studio_shape', about: 'Brighter, dirtier, wider: the knobs of the Sound Finder', a: { bright: 0.4, dirt: 0, wide: 0, hz: 1200, mix: 1 }, knobs: [{ k: 'bright', name: 'Brighter', lo: -1, hi: 1, unit: '±' }, { k: 'dirt', name: 'Dirtier', lo: 0, hi: 1, ...pc }, { k: 'wide', name: 'Wider', lo: -1, hi: 1, unit: '±' }] },
   { id: 'autotune', name: 'Auto-tune', fx: 'studio_tune', about: 'Pulls a single voice to the nearest note', a: { mix: 1, speed: 0.03, keys: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'speed', name: 'Speed', choices: [['Hard', 0.003], ['Fast', 0.03], ['Natural', 0.12]] }, { k: 'keys', name: 'Notes', choices: [["The song's key", 0], ['All twelve', 4095]] }] },
   { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
+  { id: 'final', name: 'Final limiter', fx: 'studio_end', whole: true, about: 'Always the very last of the whole mix, wherever it stands here', a: { push: 4, top: -1.5 }, knobs: [{ k: 'push', name: 'Push', lo: -12, hi: 20, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -12, hi: -0.5, unit: 'dB' }] },
 ];
 /** a number as people type it ("-4.5", "1.2k", "180 Hz", "30 % darker"), within the range of the knob; null: not a number */
 export function typed(n, text) {
@@ -65,7 +66,7 @@ export function still(p, id, fits) { const o = channelOf(p, id), cut = l => { if
 const setRack = (p, id, fn) => setChannel(p, id, { rack: fn(channelOf(p, id).rack || []) });
 export const slotsOf = (p, id) => channelOf(p, id)?.rack || [];
 export function addEffect(p, id, e, a = {}) {
-  if (slotsOf(p, id).length >= FULL) return [p];
+  if (slotsOf(p, id).length >= FULL || e.whole && (id !== MIX || slotsOf(p, id).some(u => u.fx === e.fx))) return [p];
   const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
   const q = { ...p, scale: { ...p.scale, [`fx_${e.fx}`]: e.scale || [] } }; return [setRack(q, id, l => [...l, { i, fx: e.fx, a: now }]), i];
 }
