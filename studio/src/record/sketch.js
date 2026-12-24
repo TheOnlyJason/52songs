@@ -117,7 +117,7 @@ export class Sketch {
   hear() { const { app } = this; app.set({ mode: 'song', loop: [0, app.length, app.project.sections[0].name], looping: true }); app.player.seek(0); app.player.play(0).catch(() => { this.words.textContent = `${this.about()} It could not be played just now.`; }); }
   set(how, label) { const { app } = this, was = this.how; this.how = { ...was, ...how }; const { week, title, src } = app.project, made = sketch(this.heard, this.how) && this.make({ week, title }); if (!made || !app.edit(label, () => ({ ...made, src }), { whole: true })) { this.how = was; this.now = sketch(this.heard, was); return false; } this.words.textContent = this.about(); this.fit(); this.hear(); return true; }
   another() { const { beat } = this.how; this.set({ beat: beat === undefined ? 0 : (beat + 1) % beatsFor(this.app.project) }, 'a beat'); }
-  song() { const { app } = this; if (!app.edit('chords, bass and drums', filled)) return; this.sheet.close(); app.arranger?.open([0, app.length]); }
+  async song() { const { app } = this; if (!app.edit('chords, bass and drums', filled)) return; this.sheet.close(); if (!await app.ghost?.next?.whole()) app.arranger?.open([0, app.length]); }
 
   choose() { this.pick(([f]) => this.memo(f), false); }
   async memo(file) {

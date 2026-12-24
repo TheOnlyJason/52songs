@@ -58,6 +58,10 @@ so that no notes are written again. What Take Diff puts right after a change was
 While a recording runs, or a screen plays a song of its own (`held` in `index.js`: five tunes, 16 styles), nothing that Claude made or pressed reaches the song: the card says that it waits. "Undo" becomes a button when the person has
 done something since the question. A loop or a voice that the page works out anew after a change of tempo gives another song object without a step; `onlySounds` in `atonce.js` tells that from a change by somebody.
 
+A follow-up goes by what the words name, not by what is still selected from the question before (`fresher` in `prompt.js`): when the selection has not changed since then and the words name another instrument, or read like a correction, the place of the last change is sent.
+What the page's ear did with a change afterwards is told in the next question (`became` in `index.js`, from `takes.ear.report`). A question about the words gets them without notes (`lyrics` in `digest.js`; `look` with `words`).
+Effects that a finished song has inside its loops cannot be taken out of the chain without moving the others, so `effect {remove}` sets their `mix` to 0, and nobody lists them any more.
+
 Ready settings (`effect {named}`) are measured before a change is made (`hear` in `turn.js`), each one where the list has got to, so that an instrument may come in the same list; and once more on the song as the person has it by then
 (`hearAgain`). What was measured is remembered in `mixer/names.js` by the instrument and its sound. Firefox cannot measure: there a setting comes without its compressor.
 

@@ -3,6 +3,7 @@ import { runOf } from '../compile.js';
 import { facts, kindOf } from '../brain/facts.js';
 import { chordsOf } from '../brain/harmony.js';
 import { halves } from '../times.js';
+import { untouched } from '../rack/print.js';
 import { parseKey } from '../theory.js';
 import { hearKey, inside } from '../brain/keys.js';
 import { counts, unit } from '../score.js';
@@ -29,9 +30,11 @@ function heardKey(p, tracks) {
   const said = parseKey(p.key), tones = Array(12).fill(0); let sum = 0; for (const t of tracks) for (const m of t.notes) { const l = Math.min(m.l, 4); tones[mod(Math.round(m.n + (t.track.tr || 0)), 12)] += l; sum += l; }
   if (sum < 8) return said; const best = hearKey(tones), fits = k => inside(tones, k); if (!best || fits(said) > 0.97) return said; const name = typeof best === 'string' ? best : best.name || best.key, k = typeof name === 'string' ? parseKey(name) : name; return k?.pcs && fits(k) > fits(said) + 0.03 ? k : said;
 }
+/** did somebody write or change what this instrument plays? */
+export const written = (p, id) => (index(p).lanes.get(id) || []).some(c => !untouched(index(p).pats.get(c.p)));
 function reading(p, from, to) {
   const bars = Math.max(Math.round((to - from) / p.bar), 1), end = from + bars * p.bar, tracks = new Map(), chords = chordsOf(p);
-  for (const t of p.tracks) tracks.set(t.id, { id: t.id, name: t.name, track: t, ...material(p, t, from, end) });
+  for (const t of p.tracks) tracks.set(t.id, { id: t.id, name: t.name, track: t, mine: t.kind === 'notes' && written(p, t.id), ...material(p, t, from, end) });
   const key = heardKey(p, [...tracks.values()].filter(t => t.track.kind === 'notes' && t.track.role !== 'fx'));
   const all = [...tracks.values()].filter(t => t.notes.length), silent = t => t.track.mute && all.some(k => !k.track.mute); let own = all; const part = t => {
     const { role, kind } = t.track, said = `${t.name} ${role}`, l = t.notes, mean = l.reduce((s, m) => s + m.n, 0) / l.length + (t.track.tr || 0), poly = l.length / new Set(l.map(m => Math.round(m.t * 24))).size;

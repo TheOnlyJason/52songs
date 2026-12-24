@@ -11,6 +11,7 @@ import { Lane, hands } from './lane.js';
 import { Pads } from './pads.js';
 import { pulled, roll } from './detail.js';
 import { pick } from './picker.js';
+import { landing } from './landing.js';
 import { heardAgain } from '../sing/lines.js';
 import { bring, wearKit } from '../sounds/bag.js';
 import { kindOf, loopView, newBeat, surprise, tapper, vary } from './groove.js';
@@ -23,7 +24,7 @@ const kept = (k, v) => { try { if (v === undefined) return localStorage.getItem(
 export class Rack extends Board {
   constructor(host, app) {
     super(host, app); host.classList.add('rack'); Object.assign(this, { section: 0, page: 0, bars: +kept('bars') || 1, size: kept('size') || '16', brush: 'x', chase: kept('chase') === '1', cur: null, col: 0, fold: new Map(), rows: [], cols: [], still: false, copied: null, week: null });
-    this.bar = el('div', 'tools'); this.list = el('div', 'rows'); this.list.tabIndex = -1; host.append(this.bar, this.list); this.scroll = this.list; this.toolbar(); this.large = this.enlarged(); this.hands(); this.pads = new Pads(this); this.bar.after(this.pads.host); this.pads.host.after(this.large.host); this.lane = new Lane(this); this.list.after(this.lane.host); this.list.addEventListener('scroll', () => this.lane.paint()); this.tip = el('div', 'roll-tip'); this.tip.hidden = true; host.append(this.tip); for (const ev of ['pointerdown', 'pointerup', 'pointercancel']) host.addEventListener(ev, e => { if (!this.follow.contains(e.target)) this.touch(); }, true); host.addEventListener('keydown', e => { if (e.key !== ' ') this.touch(); }, true);
+    this.bar = el('div', 'tools'); this.list = el('div', 'rows'); this.list.tabIndex = -1; host.append(this.bar, this.list); this.scroll = this.list; this.toolbar(); this.large = this.enlarged(); this.hands(); this.pads = new Pads(this); this.bar.after(this.pads.host); this.pads.host.after(this.large.host); this.lane = new Lane(this); this.list.after(this.lane.host); this.list.addEventListener('scroll', () => this.lane.paint()); this.tip = el('div', 'roll-tip'); this.tip.hidden = true; host.append(this.tip); landing(this); for (const ev of ['pointerdown', 'pointerup', 'pointercancel']) host.addEventListener(ev, e => { if (!this.follow.contains(e.target)) this.touch(); }, true); host.addEventListener('keydown', e => { if (e.key !== ' ') this.touch(); }, true);
     app.on(what => { if (what.has('week')) this.fresh(); if (!host.hidden && ['project', 'clip', 'side', 'week', 'desk', 'mode'].some(k => what.has(k))) this.draw(); });
     app.on(what => { const now = app.state.clip, fresh = now !== this.known; this.known = now; if (what.has('clip') && fresh && !what.has('week') && !this.mine) {   // every edit tells of 'clip', too
       const c = app.index.clips.get(app.state.clip), t = c && M.trackOf(this.p, c.id); if (t && this.cur?.track !== t.id) { this.cur = this.first(t); this.seek = true; } this.look(c); } }); this.fresh();
@@ -213,11 +214,11 @@ export class Rack extends Board {
   /** kits that were kept and those of the other songs: as a new instrument, or under the beat that `track` plays */
   async kits(track) {
     const { shelf } = this.app.sounds, { week } = this.app.state, key = `kit${Date.now()}`, box = el('div', 'rack-kits'), d = dialog(track ? 'Play it with one of my kits' : 'One of my kits', box, [], { light: true }); box.append(el('p', '', 'Looking through your songs'));
-    await shelf.look().catch(() => {}); if (!box.isConnected || this.app.state.week !== week) return; const l = shelf.list('kit'); if (!l.length) return void box.replaceChildren(el('p', '', 'No kits yet. "Keep this kit for other songs" is in the menu of your drums, and the drums of your other songs show up here, too.'));
-    box.replaceChildren(...l.map(k => { const b = el('button'); b.append(el('b', '', k.name), el('small', '', k.starred ? 'Kept' : `From ${k.song}`)); b.onclick = () => {
+    await shelf.look().catch(() => {}); if (!box.isConnected || this.app.state.week !== week) return; const l = shelf.list('kit'), one = (k, ready) => { const b = el('button'); b.append(el('b', '', k.name), ...(ready ? [] : [el('small', '', k.starred ? 'Kept' : `From ${k.song}`)])); b.onclick = () => {
       let id = track; if (!this.app.edit(track ? `play with ${k.name}` : `add ${k.name}`, p => { if (track) return wearKit(p, track, k.piece); const [q, made] = bring(p, k.piece, k.name); id = made; return q; }, track ? { merge: key, long: true } : undefined)) return;
-      this.fold.set(id, false); if (track) { for (const o of box.children) o.setAttribute('aria-pressed', String(o === b)); this.hearRow(id, 0); } else { d.close(); this.choose({ track: id, row: 0 }); this.seek = true; this.draw(); say(`${k.name} added: click its steps`); }
-    }; return b; }));
+      this.fold.set(id, false); if (track) { for (const o of box.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b)); this.hearRow(id, 0); } else { d.close(); this.choose({ track: id, row: 0 }); this.seek = true; this.draw(); say(`${k.name} added: click its steps`); }
+    }; return b; };
+    box.replaceChildren(...(l.length ? l.map(k => one(k)) : [el('p', '', '"Keep this kit for other songs" is in the menu of your drums, and the drums of your other songs show up here, too.')]), el('h3', '', 'Ready kits'), ...(this.app.sounds.kits?.() || []).map(k => one(k, true)));
   }
   addInstrument() { pick(this.app, { title: 'Add an instrument', drums: false, close: true, use: s => { let id; if (this.app.edit(`add ${s.name}`, p => { const [q, made] = this.app.sounds.put(p, null, s.id); id = made; return q; })) { this.choose({ track: id, row: null }); this.rows.find(r => r.track === id)?.el.scrollIntoView({ block: 'nearest' }); this.hearRow(id, null); say(`${s.name} added`, { label: 'Draw its notes', run: () => this.notes(id) }, 7000); } } }); }
 

@@ -10,6 +10,8 @@ import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { newId } from '../times.js';
 import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { linesOf, sounding } from '../score.js';
+import { sectionOf } from '../words/fit.js';
+import { voicesIn } from '../maker.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
 import { HARMONIC, TUNE, addAnswer, addPart, harmonize, keyFor, openings, chordsFor, lay, moved, stylesFor, tune } from './compose.js';
 import { filled, kit, level } from './drums.js';
@@ -45,6 +47,13 @@ const SUNG = 'sung-notes';
 // what the page found in a recording stands beside it as notes while a part is made, so key, chords and rubs go by the voice itself
 export function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
 export const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
+/** the whole song from a loop as one step, whatever else the loop could still get; null: there is nothing to build from */
+export function wholeSong(p) { const L = look(p); if (!L.live.length || arranged(p)) return null; const from = L.from + Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)) * p.bar; return song(p, L, from)[0]; }
+/** the parts that still have a tune without words in a song whose words were begun, in their order: [{section, name, line}] */
+export function unworded(p) {
+  const by = new Map(); for (const l of linesOf(p)) by.set(l.track, (by.get(l.track) || 0) + 1); const [track] = [...by].sort((a, b) => b[1] - a[1])[0] || []; if (!track) return []; const all = linesOf(p, 0, Infinity, { track, tune: true }).filter(l => l.text || l.syl.length > 1);
+  return p.sections.flatMap((s, i) => { const l = all.filter(k => sectionOf(p, k) === i), open = l.filter(k => !k.text); return open.length && !voicesIn(p, s.t, s.t + s.len).length ? [{ section: i, name: s.name, line: open[0] }] : []; });
+}
 function loopSteps(p, { aims = [], sung = null, keyed = false }) {
   let later = []; const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
   const bars = Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)), to = L.from + bars * p.bar, under = has('tune') ? 'under the melody' : has('drums') && !has('chords') && !has('bass') ? 'over the beat' : 'to go with it';
@@ -122,7 +131,7 @@ function summit(p, S, F) {
   if (F.sections.filter(s => s.hook).at(-1)?.key) return null;
   if (p.patterns.some(q => String(q.part || '').split(/\s+/).includes('last') && index(p).uses.get(q.id)?.length)) return null;
   const hooks = S.filter(s => s.kind === 'hook'), s = hooks.findLast(k => k.len >= 8 * p.bar - EPS) || hooks.at(-1), tune = F.tracks.find(t => TUNE.has(t.part) && t.kind === 'notes' && !t.mute); if (hooks.length < 2 || !tune || s.len < 4 * p.bar - EPS) return null; const all = hooks.flatMap(h => inside(p, tune.id, h)), top = Math.max(...S.flatMap(k => inside(p, tune.id, k)).map(m => m.n)), K = parseKey(p.key), at = heardAt(p, s.t), l = inside(p, tune.id, s), highest = n => !l.some(o => Math.abs(o.t - n.t) < 0.05 && o.n > n.n);
-  if (Math.max(...inside(p, tune.id, s).map(m => m.n)) > Math.max(...S.filter(k => k !== s).flatMap(k => inside(p, tune.id, k)).map(m => m.n))) return null; const second = Math.max(...l.filter(m => m.t >= s.len / 2 - EPS).map(m => m.n)), spots = l.filter(m => m.n === second && m.t >= s.len / 2 - EPS && m.t < s.len - p.bar - EPS && m.l >= 0.45 && highest(m)).flatMap(m => { const c = at(m.t), up = c && [1, 2, 3, 4, 5].map(d => top + d).find(n => (c.full || c.pcs).has(pc(n)) && n <= (tune.part === 'vocal' ? 81 : 84)); return up && up - m.n <= 9 ? [{ m, up }] : []; }).sort((a, b) => b.m.t - a.m.t).slice(0, 1); if (!spots.length) return null;
+  if (Math.max(...inside(p, tune.id, s).map(m => m.n)) > Math.max(...S.filter(k => k !== s).flatMap(k => inside(p, tune.id, k)).map(m => m.n))) return null; const second = Math.max(...l.filter(m => m.t >= s.len / 2 - EPS).map(m => m.n)), spots = l.filter(m => m.n === second && m.t >= s.len / 2 - EPS && m.t < s.len - p.bar - EPS && m.l >= 0.45 && highest(m)).flatMap(m => { const c = at(m.t), up = c && [1, 2, 3, 4, 5].map(d => top + d).find(n => (c.full || c.pcs).has(pc(n)) && n <= (tune.part === 'vocal' || top <= 79 || l.some(m => m.w) ? 79 : 84)); return up && up - m.n <= 9 ? [{ m, up }] : []; }).sort((a, b) => b.m.t - a.m.t).slice(0, 1); if (!spots.length) return null;
   return { id: 'summit', ways: spots.length, text: `A new highest note in ${bare(s)}`, make: way => { const { m, up } = spots[way % spots.length], tr = index(p).tracks.get(tune.id).tr || 0; return { project: lay(emptied(p, tune.id, s), tune.id, climbing(l, m, up, K, at).map(o => ({ ...o, n: o.n - tr })), s.t, s.len, bare(s))[0], title: `A new highest note in ${bare(s)}`, name: `In bar ${Math.floor((s.t + m.t) / p.bar + 0.004) + 1}`, note: 'kept for the end', from: s.t + Math.max(Math.floor(m.t / p.bar) - 2, 0) * p.bar, to: Math.min(s.t + (Math.floor(m.t / p.bar) + 2) * p.bar, s.t + s.len) }; } };
 }
 // a song can bring loops along that no block plays yet (pattern.part): written for it, they are better than anything made up here
