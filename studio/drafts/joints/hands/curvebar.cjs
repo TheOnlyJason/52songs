@@ -1,0 +1,11 @@
+// "Draw it over the song" from the menu of a knob, in four sizes; with a tool open, with a change open
+const { start, limit } = require('./lib.cjs'), fs = require('fs'), path = require('path'); limit(300); const LIB = fs.readFileSync(path.join(__dirname, 'cover.js'), 'utf8');
+(async () => {
+  for (const size of ['big', 'low', 'phone', 'side']) for (const tool of [null, 'clip']) {
+    const s = await start(size); const { page, ev, shot, wait } = s; await page.evaluate(LIB); const touch = /phone|side/.test(size); const press = async l => { const b = await l.boundingBox(); touch ? await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2) : await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await wait(350); };
+    await ev(() => { studio.shell.go('mixer'); studio.views.mixer.choose('bass'); }); await wait(500); if (tool) { await ev(t => studio.shell.show(t), tool); await wait(2500); await ev(() => studio.player.pause()); if (size === 'phone') await ev(() => studio.shell.hide()); }
+    const k = page.locator('.mixer .det .knob').first(); await k.scrollIntoViewIfNeeded(); await press(k); const m = page.locator('#menu button', { hasText: 'Draw it over the song' }); if (!await m.count()) { console.log(size, tool, 'no menu'); await shot(`curvebar-${size}-${tool}-no`); await s.close(); continue; } await press(m); await wait(500); await shot(`curvebar-${size}-${tool || 'plain'}`);
+    const r = await ev(() => { const b = document.querySelector('.curvebar'), q = b?.getBoundingClientRect(); return { panel: studio.state.panel, tool: studio.state.tool, bar: q && [q.left, q.top, q.right, q.bottom].map(Math.round).join(), text: b?.querySelector('span').textContent, buttons: b && [...b.querySelectorAll('button')].map(x => { const z = x.getBoundingClientRect(), at = document.elementFromPoint(z.left + z.width / 2, z.top + z.height / 2); return `${x.textContent}${at === x ? '' : ` (hidden by ${at ? under_(z.left + z.width / 2, z.top + z.height / 2).slice(0, 40) : 'outside'})`}`; }) }; }); console.log(size, tool || 'no tool', JSON.stringify(r)); console.log('   ', s.errors.slice(0, 2)); await s.close();
+  }
+  process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

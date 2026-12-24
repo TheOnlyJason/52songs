@@ -6,10 +6,10 @@ import { whereIs } from './where.js';
 const KEEP = '52songs-studio/found', SHOWN = 60;
 let used = {}; try { used = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { /* storage can be blocked */ }
 const WORDS = {   // more names for what is found by its id
-  chat: 'ask ai help change wish', sounds: 'presets samples sampler library 808 synth browser vst plugin instrument one shot kit wavetable oscillator soundfont', jam: 'band play improvise', record: 'microphone audio vocals import wav daw', split: 'split splitter stems acapella vocals remix separate instrumental karaoke isolate', arrange: 'structure intro outro build song build up breakdown', tune: 'autotune slides stutter tape stop scratch', doctor: 'check the mix master clash loudness mastering phone laptop car earphone headphones speaker elsewhere', takes: 'before after changes ab a b compare diff undo history', brain: 'key chords habits facts guide',
+  chat: 'ask ai help change wish', sounds: 'presets samples sampler library 808 synth browser vst plugin instrument one shot kit wavetable oscillator soundfont', jam: 'band play improvise', record: 'microphone audio vocals import wav daw', split: 'split splitter stems acapella vocals remix separate instrumental karaoke isolate', arrange: 'structure intro outro build song build up breakdown', tune: 'autotune slides stutter tape stop scratch', doctor: 'check the mix master clash loudness mastering phone laptop car earphone headphones speaker elsewhere', takes: 'before after changes ab a b compare diff undo history', brain: 'key chords habits facts guide', play: 'piano keyboard keys pads instrument letters record notes by hand',
   words: 'lyrics text syllables sing song write karaoke rhyme verse line captions', notes: 'piano roll editor melody', rack: 'step sequencer grid drums beat pads', mixer: 'eq reverb effects compressor fader',
 };
-const flat = (items, kind, more = {}) => { let title = ''; return items.filter(i => i && i !== '-').flatMap(i => { if (i.title) { title = i.title; return []; } const label = more.of ? `${more.of}: ${i.label[0].toLowerCase()}${(kind === 'Section' ? i.label.slice(1).replace(/ it( |$)/, '$1') : i.label.slice(1))}` : i.label; return i.off || (!i.run && !i.sub) ? [] : [{ kind, hint: i.hint, key: i.key, on: i.on, ...more, id: `${kind}:${more.of ? `${more.of}:` : ''}${i.label}`, label, run: i.run, sub: i.sub }]; }); };
+const flat = (items, kind, more = {}) => { let title = ''; return items.filter(i => i && i !== '-').flatMap(i => { if (i.title) { title = i.title; return []; } const label = more.of ? `${more.of}: ${i.label[0].toLowerCase()}${(kind === 'Section' ? i.label.slice(1).replace(/ it /, ' ') : i.label.slice(1))}` : i.label; return i.off || (!i.run && !i.sub) ? [] : [{ kind, hint: i.hint, key: i.key, on: i.on, ...more, id: `${kind}:${more.of ? `${more.of}:` : ''}${i.label}`, label, run: i.run, sub: i.sub }]; }); };
 
 /** everything that can be done now. Mostly the entries of the menus, so that it is never behind them; tools add theirs with app.adds.find: functions that return [{id, label, words?, kind?, key?, hint?, run}] */
 export function entries(app) {
@@ -24,7 +24,7 @@ export function entries(app) {
   for (const [k, label, key] of [['draw', 'Pencil: draw notes', 'P'], ['lock', 'Keep moved notes in the key'], ['ghosts', 'Show the other instruments behind']]) put('Setting', k, label, () => app.set({ [k]: !s[k] }), { icon: 'set', on: Boolean(s[k]), key });
   list.push(...trade(app));
   for (const e of (app.adds.find || []).flatMap(fn => fn() || [])) list.push({ kind: 'Command', ...e });
-  const seen = new Set(); return list.filter(e => { const k = `${e.label}|${e.kind === 'Section' || e.kind === 'Instrument' || e.kind === 'New loop' ? e.id : ''}`; return !seen.has(k) && seen.add(k); });
+  const seen = new Set(); return list.filter(e => { const k = `${e.label}|${e.kind === 'Section' || e.kind === 'Instrument' || e.kind === 'New loop' ? e.id : e.kind === 'Tool' ? 'Tool' : ''}`; return !seen.has(k) && seen.add(k); });
 }
 
 /** what was typed, taken as it stands: a bar, a tempo, a sound to look for, a wish for Claude */
