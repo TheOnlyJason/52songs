@@ -9,6 +9,8 @@ export const kindOf = name => { const s = name.toLowerCase(); return /pre[- ]?(c
 export const KINDS = { intro: 'Intro', verse: 'Verse', pre: 'Pre-chorus', hook: 'Chorus', bridge: 'Bridge', break: 'Breakdown', outro: 'Outro', other: 'Something else' };
 export const PARTS = { vocal: 'Lead vocal', backing: 'Backing vocals', lead: 'Lead', arp: 'Arpeggio', keys: 'Keys', chords: 'Chords', pad: 'Pad', bass: 'Bass', drums: 'Drums', perc: 'Percussion', fx: 'Effects' };
 export const sectionId = (p, i) => { const s = p.sections[i]; return `${s.i ?? i}/${s.k || 0}`; };
+/** the kind of section i without working out all facts: what the person said, else by its name */
+export const kindAt = (p, i) => { const id = sectionId(p, i), own = saidOf(p.brain?.kinds, id); return is(KINDS, own) ? own : p.sections[i].hook ? 'hook' : kindOf(p.sections[i].name); };
 const is = (words, k) => typeof k === 'string' && Object.hasOwn(words, k), saidOf = (all, id) => all?.[id] ?? all?.[id.replace(/\/\d+$/, '/0')];
 
 const WORDS = [['bass', /\b(bass|808|sub|low end)\b/], ['vocal', /\b(vocals?|voice|singer|sung|rap|topline)\b/], ['pad', /\b(pads?|strings|atmosphere|drone)\b/], ['lead', /\b(lead|solo|melody|hook|whistle|flute|sax)\b/], ['arp', /\b(arp|arpeggio|sequence)\b/], ['chords', /\b(chords?|guitars?|organ|stabs?|strum)\b/]];
