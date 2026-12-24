@@ -184,7 +184,12 @@ function sounding(title, go) {
   const p = app.project, solo = p.tracks.some(t => t.solo), quiet = p.tracks.filter(t => t.mute || (solo && !t.solo)); if (!quiet.length) return go(p);
   dialog(title, text(`${quiet.length === p.tracks.length ? 'Every instrument is' : `${quiet.map(t => t.name).join(', ')} ${quiet.length > 1 ? 'are' : 'is'}`} muted at the moment${solo ? ' (solo is on)' : ''}.`, 'What should be in the file?'), [{ label: 'Only what I hear now', run: () => go(p) }, { label: 'All instruments', main: true, run: () => go({ ...p, tracks: p.tracks.map(t => ({ ...t, mute: false, solo: false })) }) }], { light: true });
 }
-const sheet = (title, kind) => whole(title, p => { pl.pause(); import('./export/sheet.js').then(m => m.sheet(kind, p, { title, base: fileName('').slice(0, -1), give, finish: () => app.shell.show('doctor') })).catch(e => say(`The file could not be made: ${e.message}`)); return false; });
+// the file may have other instruments muted than the song: only what the finish did to the whole mix goes into the song, as one step to undo
+async function louder(p, how) {
+  const { finish } = await import('./doctor/finishing.js'), was = app.project; let r; try { r = await finish(p, how); } catch (e) { if (e.name === 'AbortError') throw e; throw new Error(e.message === 'solo' ? 'it can only be made louder while no instrument plays alone' : e.message === 'full' ? 'the whole mix has too many effects for that' : 'making it louder did not work', { cause: e }); }
+  if (!app.readOnly && app.project === was) app.edit('made louder', q => { const { mix, brain } = r.project; return { ...q, scale: { ...r.project.scale, ...q.scale }, ...(mix ? { mix } : {}), ...(brain ? { brain } : {}) }; }); return r.project;
+}
+const sheet = (title, kind) => whole(title, p => { pl.pause(); import('./export/sheet.js').then(m => m.sheet(kind, p, { title, base: fileName('').slice(0, -1), give, louder })).catch(e => say(`The file could not be made: ${e.message}`)); return false; });
 async function bundle(p) {
   try {
     const [{ midiFile }, { sonicPi }, { zip }, { missing }] = await Promise.all([import('./export/midi.js'), import('./export/sonicpi.js'), import('./export/zip.js'), import('./export/leftout.js')]), base = fileName('').slice(0, -1), { midi, script } = missing(p, app.record?.absent(p) || []), read = [midi.length && `MIDI holds notes, volume and balance, no effects. Not in the MIDI file:\n${midi.map(x => `- ${x}`).join('\n')}`, script.length && `Different in the Sonic Pi script, or not in it, because Sonic Pi does not have it:\n${script.map(x => `- ${x}`).join('\n')}`, 'MP3 and WAV files have everything. The project file has everything, too, and opens in the studio.'].filter(Boolean);
