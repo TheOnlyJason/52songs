@@ -1,6 +1,6 @@
 # The studio as a program
 
-"Install as a program" (the menu with the dots, Help) where the Claude desktop app allows it, a menu bar in that window on a Mac, and "What works here" in Help for everybody.
+"Install" beside Export (800 and narrower: the menu with the dots; also at the end of Export and in Help) where the Claude desktop app allows it, a menu bar in that window on a Mac, and "What works here" in Help for everybody.
 
 | file | what |
 |---|---|
@@ -33,11 +33,13 @@ The person uses the studio as an installed program on a Mac: Electron, that is C
 - **The menu Edit** presses the key in the page, so it works on blocks, notes, steps, whatever has the keyboard. While somebody writes in a field it is the system's own, or Cmd C and V would not work there. When key and menu both hear one press, only one counts (`press`).
 - **Control and click** is the right button: the press before the menu does nothing in timeline and notes (`view.js`).
 - **Trackpad**: a pinch arrives as a wheel with Control and small steps, a hundred times the logarithm of its scale; timeline and notes follow it at its true size, elsewhere it does nothing.
+- **The first window**: when it is narrower than 1200, the page asks once for a larger one in the middle of the screen (`room`); afterwards its size is the person's.
+- **A refused microphone**: a program has no address with a sign beside it, so the words name the System Settings (`plain` in `record/mic.js`).
 - **The icon** keeps the margin of Apple's grid.
 
 ## How somebody finds it
 
-- "Install as a program" stands in the menu with the dots and in Help on every computer. In the Claude app it installs; in a browser, which cannot, it opens a window that tells the way (`way`). Not on phones, and not where Claude does not know the service.
+- **"Install"** stands beside Export in the Claude app on a computer until it is installed, wherever the window is wider than 800: below that it would squeeze the name of the song. "Install as a program" stands at the end of Export and in Help, on narrow windows in the menu with the dots instead, on every computer. In the Claude app it installs; in a browser, which cannot, it opens a window that tells the way (`way`). Not on phones, and not where Claude does not know the service.
 - Once, in a browser, to somebody who has made something here, after eight quiet seconds (nothing plays, no window, no message, no recording): one sentence with a button (`hint`, `52songs-studio/program-told`).
 
 ## What works here

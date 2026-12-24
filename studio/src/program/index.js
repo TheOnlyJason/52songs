@@ -7,9 +7,14 @@ const FILES = /^(Open a project file|Add a sound file)$/;
 export class Program {
   constructor(app) { Object.assign(this, { app, api: null, state: 'unavailable', own: false, last: '' }); this.ready = this.look(); }
   async look() {
-    const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint();
+    const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); document.body.classList.toggle('program', this.own); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint(); this.room();
     if (!document.hasFocus()) window.focus();   // the page lies in a frame, and no key reaches a frame that nobody has pressed yet: the first Space would do nothing. Not beside a chat, where that would take the cursor out of the text
     bring('program/icon.js', { quiet: true }).then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.mac(); this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
+  }
+  /** a first window may be as small as a panel beside a chat. Once only: afterwards its size is the person's. While Claude installs, the page is loaded in a window that is not shown and cannot be placed */
+  async room() {
+    const KEY = '52songs-studio/program-placed'; try { if (localStorage.getItem(KEY)) return; } catch { return; } if (document.hidden) return void document.addEventListener('visibilitychange', () => this.room(), { once: true });
+    const { availWidth: w, availHeight: h } = screen; try { if (innerWidth < 1200 && w > innerWidth + 100) await this.api.window.place({ anchor: 'center', width: Math.min(1440, w - 40), height: Math.min(900, h - 40) }); localStorage.setItem(KEY, '1'); } catch (e) { console.warn(`window: ${e.message}`); }
   }
   /** what a window on a Mac does with keys and trackpad that a tab does not */
   mac() {
@@ -27,7 +32,7 @@ export class Program {
     const { model } = this.app, item = (label, key, more = {}, shift) => ({ label, accelerator: `${shift ? 'Shift+' : ''}Cmd+${key.toUpperCase()}`, run: () => this.press(key, shift), ...more });
     return [item('Undo', 'z', { off: !model.canUndo }), item('Redo', 'z', { off: !model.canRedo }, true), '-', item('Cut', 'x'), item('Copy', 'c'), item('Paste', 'v'), item('Duplicate', 'd'), item('Select all', 'a')];
   }
-  async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; }
+  async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; const b = document.querySelector('#get'); b.hidden = this.own || this.state !== 'available' || matchMedia('(pointer: coarse)').matches; b.onclick = () => this.item?.run(); }
   get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
   get where() { return { program: 'the installed program', app: 'the Claude app', browser: 'this browser' }[this.kind]; }
   /** the entry for menus. Straight from the click: Claude refuses it otherwise. In a browser on a computer it says where the way is */
@@ -35,13 +40,13 @@ export class Program {
     const i = this.api?.install; if (this.state === 'available') return { label: 'Install as a program', run: () => this.after(i.request()) }; if (this.state === 'installed') return !this.own && i.open ? { label: 'Open the installed program', run: () => this.after(i.open(), true) } : null;
     return i && !this.own && !matchMedia('(pointer: coarse)').matches ? { label: 'Install as a program', run: () => this.way() } : null;
   }
-  way() { dialog('The studio as a program', '<p>The studio can be a program on your computer, with its own window and its own icon. A browser cannot install it, the Claude app can.</p><ol><li>Open the Claude app on this computer.</li><li>In it, open 52songs studio. It is among your artifacts.</li><li>In the studio, choose <b>Install as a program</b> in the menu with the dots.</li></ol><p>Songs that are saved with the page are there, too.</p>', [{ label: 'Close', main: true }], { light: true }); }
+  way() { dialog('The studio as a program', '<p>The studio can be a program on your computer, with its own window and its own icon. A browser cannot install it, the Claude app can.</p><ol><li>Open the Claude app on this computer.</li><li>In it, open 52songs studio. It is among your artifacts.</li><li>In the studio, press <b>Install</b> at the top, beside Export. Where the window is narrow, it is <b>Install as a program</b>, the last entry under Export or in the menu with the dots.</li></ol><p>Songs that are saved with the page are there, too.</p>', [{ label: 'Close', main: true }], { light: true }); }
   /** once, on a computer, in a quiet moment, to somebody who has made something here */
   async hint() {
     const KEY = '52songs-studio/program-told', { app } = this; if (this.state === 'available') return; try { if (localStorage.getItem(KEY) || !localStorage.getItem('52songs-studio/seen')) return; } catch { return; } for (let calm = 0; calm < 8;) { await new Promise(r => setTimeout(r, 1000)); calm = app.booted && !document.hidden && !app.player.playing && !document.querySelector('dialog[open]') && !document.querySelector('#say.on') && app.record?.rec.phase === 'idle' ? calm + 1 : 0; }
     const { item } = this; if (!item || this.state !== 'unavailable') return; try { localStorage.setItem(KEY, '1'); } catch { /* fine */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: 'Show me how', run: item.run }, 14000);
   }
-  async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. Then it is among your programs, in a window of its own.', null, 9000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
+  async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. In a moment it is among your programs, with a window of its own.', this.api.install.open && { label: 'Open it', run: () => this.after(this.api.install.open(), true) }, 30000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
   /** once, to somebody who has been here before: that this can stand among one's programs is found by nobody who does not look for it */
   offer() {
     const { app } = this, KEY = '52songs-studio/program-offered'; if (this.state !== 'available' || app.state.desk === 'start' || app.player.playing || app.takes?.open || document.querySelector('dialog[open], #say.on, #menu:not([hidden])')) return; try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch { return; }

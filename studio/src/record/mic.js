@@ -1,3 +1,4 @@
+import { MAC } from '../ui.js';
 export const settings = { get() { try { return JSON.parse(localStorage.getItem('52songs-studio/record')) || {}; } catch { return {}; } }, set(patch) { try { localStorage.setItem('52songs-studio/record', JSON.stringify({ ...this.get(), ...patch })); } catch { /* only for this visit, then */ } } };
 const ASKED = '52songs-studio/mic-asked', later = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 
@@ -9,6 +10,7 @@ export function plain(e, allowed) {
   if (n === 'NotReadableError' || n === 'AbortError') return 'The microphone is there, but another program is using it or it does not answer. Close the other program or plug it in again, then try once more.';
   if (n === 'none') return 'This browser or app does not let the page use a microphone. It works in Chrome, Edge, Firefox and Safari, and in the Claude app on a computer, but not in the phone app.';
   if (allowed === 'unavailable') return 'This page may not use the microphone where it is open now. It works in a browser on a computer or phone, not in the phone app.';
+  if (document.body.classList.contains('program') || /Claude\//.test(navigator.userAgent)) return `The microphone was not allowed. ${MAC ? 'Open the System Settings of your Mac, choose Privacy & Security, then Microphone, and switch on 52songs studio and Claude, whichever of them is in the list. Then quit the studio with Cmd Q and open it again.' : 'Allow it in the settings of your computer, under privacy, for 52songs studio and Claude. Then close the studio and open it again.'}`;   // a program has no address with a sign beside it
   return 'The microphone was not allowed. Click the sign beside the address of this page, allow the microphone, and try again. On a computer it may also be switched off for the browser in the system settings, under privacy.';
 }
 
