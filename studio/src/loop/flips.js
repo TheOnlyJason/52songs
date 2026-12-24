@@ -9,6 +9,7 @@ import { arrived } from '../tune/plan.js';
 import { lives, playing } from './follow.js';
 import { resampled } from './stretch.js';
 import { RATE, TAIL, WAYS, awake, extent, flipOf, flipped, replaced, starts, sumOf, turned, unflipped } from './flip.js';
+import { bring } from '../arrive.js';
 
 // Measured with noise: the engine plays a recording 58 samples before its beat and a millionth too slowly. Both are taken out, so that a flipped part lies where its notes lay
 const EARLY = 58, SLOW = 1.55e-6;
@@ -22,7 +23,7 @@ export class Flips {
   of(clip) { const p = this.app.project, name = sampleAt(p, clip), of = name && p.samples[name]?.of; return of?.flip ? { name, s: p.samples[name], of } : null; }
 
   async made(p, flip) {
-    const { renderParts } = await import('../render.js'), { from, to } = extent(p, flip), [song, tracks] = awake(p, flip), { tracks: apart, rate } = await renderParts(song, { from, to, tracks, tail: TAIL }), all = Object.values(apart), n = all[0][0].length, sum = [0, 1].map(c => { const y = new Float32Array(n); for (const t of all) for (let i = 0; i < n; i++) y[i] += t[c][i]; return resampled(y, 1 + SLOW, n, -EARLY); });
+    const { renderParts } = await bring('render.js'), { from, to } = extent(p, flip), [song, tracks] = awake(p, flip), { tracks: apart, rate } = await renderParts(song, { from, to, tracks, tail: TAIL }), all = Object.values(apart), n = all[0][0].length, sum = [0, 1].map(c => { const y = new Float32Array(n); for (const t of all) for (let i = 0; i < n; i++) y[i] += t[c][i]; return resampled(y, 1 + SLOW, n, -EARLY); });
     const inside = Math.round((to - from) * 60 / p.bpm * rate); return turned(sum, flip.way || 'plain', inside, 60 / p.bpm * rate);
   }
   keep(channels, name) { return store(channels, RATE, { name, bits: 24, draft: true, week: this.app.state.week }); }

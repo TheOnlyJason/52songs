@@ -3,11 +3,12 @@ import { defOf } from './compile.js';
 import { ownFiles } from './model.js';
 import { blobs } from './blobs.js';
 import { cutUp } from './zones.js';
+import { bring } from './arrive.js';
 import { PACKED } from './packs.js';
 
 const HOME = new URL('./', import.meta.url).href, VENDOR = `${HOME}vendor/`;
 let lib, defs;
-const library = () => lib ||= import('./vendor/engine/client/supersonic.js').then(m => m.SuperSonic).catch(e => { lib = null; throw e; });
+const library = () => lib ||= bring('vendor/engine/client/supersonic.js', { quiet: true }).then(m => m.SuperSonic).catch(e => { lib = null; throw e; });
 const synthdefs = () => defs ||= fetch(`${VENDOR}synthdefs.json`).then(r => { if (!r.ok) throw new Error('sound data missing'); return r.json(); }).catch(e => { defs = null; throw e; });
 const binary = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
 /** a file of the page as bytes. Engine and samples come as base64 in .txt: other kinds of files do not reach everybody the page is shared with */

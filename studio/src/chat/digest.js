@@ -24,7 +24,7 @@ const curves = lines => [lines?.vol?.length && `volume curve, ${range(lines.vol,
 function wholeMix(p) {
   const m = p.mix || {}, s = m.strip || {}, out = [...(Math.abs((m.vol ?? 1) - 1) > 0.02 ? [`fader ${db(m.vol)}`] : []), ...curves(m.lines), ...(Object.keys(s).some(k => k !== 'comp' && k !== 'drive') ? ['equalizer'] : []), ...(s.comp ? ['compressed'] : []), ...(s.drive ? ['driven'] : []), ...(m.rack || []).filter(u => !u.off).map(u => effectOf(u)?.name?.toLowerCase() || u.fx)]; return out.length ? out.join(', ') : '';
 }
-const rowsOf = track => track.rows.map((r, k) => { const s = rowSettings(track, k), v = 20 * Math.log10(Math.max(s.vol, 1e-3)); return `${r}${s.mute ? ' (OFF)' : Math.abs(v) >= 1.5 ? ` (${v > 0 ? '+' : ''}${Math.round(v)} dB)` : ''}`; }).join(', ');
+const rowsOf = track => track.rows.map((r, k) => { const s = rowSettings(track, k), v = 20 * Math.log10(Math.max(s.vol, 1e-3)); return `${r}${!track.voices.some(x => (x.row ?? 0) === k) ? ' (no sound yet)' : s.mute ? ' (OFF)' : Math.abs(v) >= 1.5 ? ` (${v > 0 ? '+' : ''}${Math.round(v)} dB)` : ''}`; }).join(', ');
 function loopOf(p, track) { for (const v of track.voices || []) { const of = p.samples[v.layers?.[0]?.y?.slice(1)]?.of; if (of?.loop) return `a loop that was dropped in${of.loop.key ? `, ${of.loop.key} in itself` : ''}, fitted to this tempo and key`; } return ''; }
 function channel(f, t, track) {
   const s = track.strip || {}, out = []; if (t.mute) out.push('MUTED'); if (t.solo) out.push('SOLO: only it is heard'); if (Math.abs(t.vol - 1) > 0.02) out.push(`fader ${db(t.vol)}`); if (t.pan) out.push(`${Math.round(Math.abs(t.pan) * 100)} % ${t.pan < 0 ? 'left' : 'right'}`);

@@ -6,6 +6,7 @@ import { listen, now } from './now.js';
 import { levelFor, placed } from './try.js';
 import { Shelf } from './shelf.js';
 import { KNOBS, setKnob } from './shape.js';
+import { bring, fetched } from '../arrive.js';
 
 export { DRUMS, get, library, load, needs, put, find, listen, now };
 
@@ -25,6 +26,6 @@ register('shape', (p, o, { tracksNamed, say, all }) => {
 }, 'shape {track, brighter?, longer?, dirtier?, wider?}: change the sound itself, each from -1 to 1 (dirtier from 0); 0 is as it was, 0.3 is clearly heard. For a drum kit: all of it.');
 
 export async function install(app) {
-  app.sounds = { ready: fetch(new URL('./library.json', import.meta.url)).then(r => r.json()).then(load), library, get, put, find, needs, voice: voiceAt, listen, now }; await app.sounds.ready; const { usedIn, wakeOwn } = await import('./own.js'); await wakeOwn().catch(() => {}); app.sounds.shelf = new Shelf(app, () => app.sounds.fresh?.()); const mark = () => usedIn(M.ownFiles(app.project).values()); app.model.on(mark); mark();
-  const { panel } = await import('./panel.js'); panel(app);
+  app.sounds = { ready: fetched(new URL('./library.json', import.meta.url), r => r.json(), { quiet: true }).then(load), library, get, put, find, needs, voice: voiceAt, listen, now }; await app.sounds.ready; const { usedIn, wakeOwn } = await bring('sounds/own.js', { quiet: true, same: true }); await wakeOwn().catch(() => {}); app.sounds.shelf = new Shelf(app, () => app.sounds.fresh?.()); const mark = () => usedIn(M.ownFiles(app.project).values()); app.model.on(mark); mark();
+  const { panel } = await bring('sounds/panel.js', { quiet: true }); panel(app);
 }

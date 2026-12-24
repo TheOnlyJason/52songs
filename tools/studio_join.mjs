@@ -1,6 +1,6 @@
 // Joins every script of the built page with those that only it uses: a page may have 512 files at most, and each of them is a request.
 //   node tools/studio_join.mjs studio/dist studio/.cache/esbuild
-// A script stays a file of its own when something finds it by its address: import(), a worker, the list of the tools, a test.
+// A script stays a file of its own when something finds it by its address: import(), bring() of arrive.js, a worker, the list of the tools, a test.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -18,7 +18,7 @@ for (const [name, { imports }] of Object.entries(metafile.inputs)) for (const { 
 
 const tests = walk(path.resolve(DIST, '../test'), d => d !== 'out' && d !== 'node_modules').filter(f => /\.[cm]?js$/.test(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n');
 for (const [, , to] of tests.matchAll(/import\(\s*(['"`])\.?\/?([\w/-]+\.js)\1/g)) alone.add(path.join(DIST, to));
-for (const f of scripts) { if (!importers.get(f).size || text.get(f).includes('import.meta') || path.basename(f) === 'index.js') alone.add(f); for (const [, , to] of text.get(f).matchAll(/new URL\(\s*(['"`])([^'"`]+\.js)\1/g)) alone.add(path.resolve(path.dirname(f), to)); }
+for (const f of scripts) { if (!importers.get(f).size || text.get(f).includes('import.meta') || path.basename(f) === 'index.js') alone.add(f); for (const [, , to] of text.get(f).matchAll(/new URL\(\s*(['"`])([^'"`]+\.js)\1/g)) alone.add(path.resolve(path.dirname(f), to)); for (const [, , to] of text.get(f).matchAll(/\bbring\(\s*(['"`])([\w/-]+\.js)\1/g)) alone.add(path.join(DIST, to)); }
 
 const home = new Map(scripts.map(f => [f, f])); for (let moved = true; moved;) {
   moved = false; for (const f of scripts) { if (alone.has(f) || home.get(f) !== f) continue; const users = new Set([...importers.get(f)].map(g => home.get(g))); users.delete(f); const [to] = users; if (users.size !== 1 || SOME.test(text.get(to))) continue; for (const [g, h] of home) if (h === f) home.set(g, to); moved = true; }

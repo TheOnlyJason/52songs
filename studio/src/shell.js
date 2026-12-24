@@ -13,7 +13,7 @@ export class Board {
 
 // what somebody wants to do, in the order a song is made. A tool that is not named here comes after them, by its own order and short name
 const RAIL = [['', { chat: 'Claude', brain: 'Brain' }], ['Make', { sounds: 'Sounds', play: 'Play', jam: 'Jam', feed: 'Styles' }], ['Bring in', { record: 'Record', split: 'Stems' }], ['Shape', { arrange: 'Arrange', tune: 'Pitch' }], ['Finish', { doctor: 'Doctor', takes: 'Changes', clip: 'Clip' }]], NAMES = Object.assign({}, ...RAIL.map(g => g[1])), PLACES = Object.keys(NAMES), group = id => { const i = RAIL.findIndex(g => id in g[1]); return i < 0 ? RAIL.length : i; };
-const ONE = 48, GAP = 7;   // a button in one column, and the space before a group (style.css)
+const ONE = 46, GAP = 7;   // a button in one column, and the space before a group (style.css)
 
 export class Shell {
   constructor(app) {
