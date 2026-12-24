@@ -3,6 +3,7 @@ import { dice, pick, seedFor } from './dice.js';
 import { beatFor, fresh, guests } from './index.js';
 import { parseKey } from '../theory.js';
 import { chordOf } from '../rack/voicing.js';
+import { wholeOf, wholes } from './whole.js';
 
 const BEATS_TRIED = 60, SONGS_TRIED = 8, KEPT = 24, mod = (a, n) => ((a % n) + n) % n;
 function barsOf(kit, rows) { const l = kit.map(([row]) => (rows[row] || '-'.repeat(16)).split('|')), n = Math.max(...l.map(b => b.length)); return Array.from({ length: n }, (_, i) => l.map(b => b[i % b.length].replace(/[Xo]/g, 'x')).join('/')); }
@@ -21,9 +22,10 @@ const shared = (a, b) => b.filter(x => a.includes(x)).length / b.length, sameBea
 /** how much two songs have in common, 0 to about 3 */
 export const alike = (a, b, last) => a.tune === b.tune || b.fours.some(x => a.fours.includes(x)) ? 9 : [0.6, 0.5, 0.15, 0.15].reduce((c, w, i) => c + (a.figures[i] === b.figures[i] ? w : 0), 0) + sameBeat(a, b) + 1.3 * shared(b.harmony, a.harmony) ** 2 + (a.chords === b.chords ? 0.25 : 0) + (last ? (a.key === b.key ? 0.2 : 0) + (Math.abs(a.bpm - b.bpm) < 3 ? 0.15 : 0) + (a.lead === b.lead ? 0.15 : 0) : 0);
 
-/** A song nobody has had yet: `had` are the marks of those before it, the latest last. The first one is as it was written. After it come the other written tunes with beats of their own, also those of styles near by, and now and then one the page wrote itself; when all are used, only those. */
+/** A song nobody has had yet: `had` are the marks of those before it, the latest last. The first one is as it was written. After it come the songs written whole, as they are (whole.js), then the other written tunes with beats of their own, also those of styles near by, and now and then one the page wrote itself; when all are used, only those. */
 export function another(style, had, seed, write) {
   const base = SEEDS[style.id]; if (!base) return null; const before = had.filter(h => h.style === style.id).slice(-KEPT), roll = dice(seedFor(seed, 'next')), used = new Set(before.map(h => h.turn)), left = base.turns.map((_, i) => i).filter(i => !used.has(i) && !had.some(h => h.tune === short(base.turns[i].hook))); if (!before.length && left.length) return fresh(style, seed, { turn: pick(roll, left), asWritten: true });
+  const unheard = wholes(style.id).filter(w => !had.some(h => h.tune === short(w.hook))); if (unheard.length) return wholeOf(pick(roll, unheard), seed);
   const known = new Set(had.map(h => h.tune)), visit = guests(style).filter(w => !known.has(short(SEEDS[w.style].turns[w.turn].hook))), luck = roll(), turn = left.length && luck < 0.4 ? pick(roll, left) : null, tune = turn === null && visit.length && luck < 0.88 ? pick(roll, visit) : null, least = (n, enough, make, cost) => { let best = null; for (let i = 0; i < n; i++) { const x = make(i), c = Math.max(0, ...before.map((h, k) => cost(x, h, k >= before.length - 2))); if (!best || c < best.c - 0.001) best = { x, c }; if (c <= enough) break; } return best.x; };
   const { beatSeed } = least(BEATS_TRIED, 0, i => { const beatSeed = seedFor(seed, `beat${i}`); return { beatSeed, ...beatMark(beatFor(style, beatSeed)) }; }, sameBeat);
   return least(turn === null && !tune ? 3 : SONGS_TRIED, 0.75, i => { const own = fresh(style, seedFor(seed, `try${i}`), { turn, tune, beatSeed, ...(write ? { write } : {}) }); return { own, ...mark(own) }; }, alike).own;
