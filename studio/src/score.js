@@ -118,6 +118,10 @@ export function pitch(s) { const m = PITCH.exec(s.trim()); if (!m) return null; 
 const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const OTHER = { hh: 'closedhat', hihat: 'closedhat', hat: 'closedhat', ch: 'closedhat', oh: 'openhat', openhihat: 'openhat', closedhihat: 'closedhat', bd: 'kick', bassdrum: 'kick', kickdrum: 'kick', sd: 'snare', snaredrum: 'snare' };
 /** the drum row that is meant: its name, however it is written, or what it is usually called */
+/** a row by its name, another usual name for it, or a whole word of it: "all" is not in "Falling noise". For names that may just as well mean something else */
+export function rowSaid(track, name) {
+  const w = plain(name), all = track.rows.map(plain); if (all.includes(w) || all.includes(OTHER[w])) return rowNamed(track, name); const one = s => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(x => x.replace(/(?<=..)s$/, '')), asked = one(name), l = track.rows.flatMap((r, k) => { const have = one(r); return asked.length && asked.every(x => have.includes(x)) ? [k] : []; }); return l.length === 1 ? l[0] : -1;
+}
 export function rowNamed(track, name) {
   const all = track.rows.map(plain), w = plain(name), i = all.indexOf(w); if (i >= 0) return i; const o = all.indexOf(OTHER[w]); if (o >= 0) return o;
   const part = all.flatMap((r, k) => w && (r.includes(w) || (r.length > 2 && w.includes(r))) ? [k] : []); return part.length === 1 ? part[0] : -1;

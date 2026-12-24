@@ -1,7 +1,7 @@
 // What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
 import * as M from './model.js';
-import { LOUD, counts, fromText, likeIn, lineText, rowNamed, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
+import { LOUD, counts, fromText, likeIn, lineText, rowNamed, rowSaid, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
 import { bent as bentBy, refit } from './bend.js';
 import { carried, transposed } from './brain/corrections.js';
 import { inKey, noteName, parseKey, stepInKey } from './theory.js';
@@ -189,7 +189,7 @@ export function drumsNamed(p, names) {
   const list = (Array.isArray(names) ? names : String(names ?? '').split(/\s*,\s*(?![^()]*\))/)).map(String).filter(Boolean), kits = p.tracks.filter(t => t.kind === 'drums'), found = list.map(name => {
     const exact = /^#([^#]+)#(.+)$/.exec(name); if (exact) { const t = kits.find(k => k.id === exact[1]), row = t ? t.rows.indexOf(exact[2]) : -1; return row < 0 ? null : { t, row }; }
     const m = /^(.+?)\s*[:/>]\s*(.+)$/.exec(name); if (m) { if (ownDrum(p, name)) return null; let t; try { [t] = tracksNamed(p, m[1], true); } catch { return null; } if (t.kind !== 'drums') return null; const row = rowNamed(t, m[2]); return row < 0 ? say(`${t.name} has no "${m[2]}". It has ${listed(t.rows)}`) : { t, row }; }
-    if (p.tracks.some(t => t.id === name || low(t.name) === low(name) || (t.kind !== 'drums' && ` ${low(t.name)} `.includes(` ${low(name)} `)))) return null; const own = kits.map(t => ({ t, row: rowNamed(t, name) })).filter(r => r.row >= 0), main = own.filter(r => r.t.role !== 'fx'); if ((main.length ? main : own).length === 1) return (main.length ? main : own)[0]; const kit = kits.find(t => t.role !== 'fx'), many = kit && /s$/.test(low(name)) ? kit.rows.map((r, row) => ({ t: kit, row })).filter(({ row }) => ` ${low(kit.rows[row])} `.includes(` ${low(name).replace(/s$/, '')} `)) : []; return many.length ? many : null;   // "hats": the closed and the open one
+    if (/^(?:the )?(?:all|everything|everybody|all (?:tracks|instruments)|whole song|mix)$/.test(low(name)) || p.groups?.some(g => low(g.name) === low(name))) return null; if (p.tracks.some(t => t.id === name || t.role === low(name).replace(/s$/, '') || low(t.name) === low(name) || (t.kind !== 'drums' && ` ${low(t.name)} `.includes(` ${low(name)} `)))) return null; const own = kits.map(t => ({ t, row: rowSaid(t, name) })).filter(r => r.row >= 0), main = own.filter(r => r.t.role !== 'fx'); if ((main.length ? main : own).length === 1) return (main.length ? main : own)[0]; const kit = kits.find(t => t.role !== 'fx'), many = kit && /s$/.test(low(name)) ? kit.rows.map((r, row) => ({ t: kit, row })).filter(({ row }) => ` ${low(kit.rows[row])} `.includes(` ${low(name).replace(/s$/, '')} `)) : []; return many.length ? many : null;   // "hats": the closed and the open one
   });
   if (!found.some(Boolean)) return null; return found.every(Boolean) ? found.flat() : say('Single drums and whole instruments in one operation: use one for each');
 }
