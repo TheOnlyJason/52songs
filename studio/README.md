@@ -116,6 +116,8 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `view.js` | scrolling and zooming canvas with mouse, touch and pen handling |
 | `playlist.js`, `roll.js` | the timeline; the note editor (piano or drum rows) |
 | `ui.js`, `main.js`, `index.html`, `style.css` | icons, menus, dialogs; header, tools, keys, files |
+| `trade.js` | what people of the trade say (sidechain, automation, comping, LUFS) and the page of the tool that does it here; a new function gets its words here |
+| `where.js` | pure: "where does the bass play Eb", "bars with F minor", "where is the kick silent", "where do we sing again": the bars; null when a word is not understood |
 | `find.js`, `names.js` | everything by name (key F or /, a button on touch): entries come from the menus, from `shell` and from `app.adds.find`; matching, what people call things in other programs, and learning are pure |
 | `start.js` | the panel "Start" for somebody who is new: a style plays with one press. It goes with the first thing that is made or changed (`52songs-studio/seen`) |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
