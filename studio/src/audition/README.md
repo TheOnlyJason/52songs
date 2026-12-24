@@ -39,9 +39,10 @@ r = {
 | `mix:...` | what Mix Doctor finds now and did not find before (`doctor/examine.js`, its limits) |
 | `low` | the share below 250 Hz fell by more than 5 points, unless the wish asks for that |
 | `tune` `gone` | the tune of the song before stands out less, or is not heard any more |
-| `setting:id` | an instrument became more than 1 dB louder or softer only through a ready setting or an effect |
-| `along:id` | a new instrument plays the tune along and is not 3 to 10 dB below it |
+| `setting:id` | an instrument became more than 1 dB louder or softer only through a ready setting or an effect, and the wish does not ask for that |
+| `along:id` | a new instrument doubles the tune and is not 3 to 10 dB below it |
 | `notes:...` | new wrong notes (`brain/checks.js`) |
+| `time:id` | a new instrument lies beside the straight and the triplet grid by the same amount throughout |
 | `lift` | the hook rises less over the verse than before |
 | `wish:...` | what was asked for cannot be measured (`wish.js`: big, loud, soft, bright, dark, wide, sparse, dense, deep, lean) |
 
@@ -49,3 +50,6 @@ Repairs, in this order: notes (`brain/mend.js`), timing, levels of settings, the
 Each repair is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum of all points gets smaller. No repair ducks by more than 9 dB. A newcomer is turned down before an instrument that was there already.
 What was asked for stays: an instrument that the change or the wish turned down is never turned up again by a repair, nor the other way round (`chosen`).
 What a filter or a ducking does is only foretold roughly. When a repair used one, the instruments it changed are rendered once more, compared again and put right by that; this happens once and costs 1 to 5 s.
+
+A section that is new has nothing to be compared with: only Mix Doctor, wrong notes and doublings are looked at. When something was only taken out, only the wish is judged. Nobody turns an instrument that was there before by more than 9 dB in all.
+A new instrument that doubles the tune gets the role `backing`, so that nobody takes it for the tune; this is in `project` and `steps` without a line of its own in `done`.

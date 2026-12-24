@@ -14,7 +14,7 @@ export const withKick = p => { const d = facts(p).drums; return d?.kick != null 
 
 /** Only what is new has to be played: [project with these instruments and whoever they duck for, ids to hear]. null when more than single instruments is different. */
 export function lean(before, after, scope) {
-  if (scope.whole || scope.gone.length || after.tracks.some(t => t.solo) || before.tracks.some(t => t.solo) || JSON.stringify(before.groups || 0) !== JSON.stringify(after.groups || 0) || after.tracks.some(t => t.group && scope.tracks.some(k => k.id === t.id))) return null;
+  if (scope.whole || !scope.exact || !scope.tracks.length || scope.gone.length || after.tracks.some(t => t.solo) || before.tracks.some(t => t.solo) || JSON.stringify(before.groups || 0) !== JSON.stringify(after.groups || 0) || after.tracks.some(t => t.group && scope.tracks.some(k => k.id === t.id))) return null;
   const drums = facts(after).drums?.track, ids = new Set(scope.tracks.map(t => t.id)); for (const t of after.tracks) if (t.duck && ids.has(t.duck.by)) ids.add(t.id); const [full, aside] = ids.has(drums) ? withKick(after) : [after, []], by = new Set(full.tracks.filter(t => ids.has(t.id) && t.duck).map(t => t.duck.by)), stay = new Set([...ids, ...by, ...aside]), own = new Set(full.patterns.filter(q => stay.has(q.track)).map(q => q.id));
   return { project: { ...full, tracks: full.tracks.filter(t => stay.has(t.id)), patterns: full.patterns.filter(q => own.has(q.id)), clips: full.clips.filter(c => own.has(c.p)) }, tracks: [...ids, ...aside], aside, ids: [...ids] };
 }
