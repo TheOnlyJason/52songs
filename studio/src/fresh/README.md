@@ -19,6 +19,12 @@ A song in `songs.js` is one piece: tune, chords, verse, build, bridge, answer, b
 
 Two songs are taken for one when four bars of a tune, in the second verse too, have the same steps and rhythm, in whatever key (`mark().fours`).
 
+## Bands and modes
+
+A style is no cast of nine instruments. `bands.js` holds other bands for a style (three each for R&B, trap, lo-fi and ballad): who plays, in which figures, on which drums, how fast. Among whole songs and among the others the band that has rested longest plays next. `MINOR` says how often a style is in minor; a song in the mode that is due takes its tune from styles in that mode, whatever mode the style itself was written in.
+
+A new band: write it, then `node test/tools/band-levels.cjs STYLE` (writes `band-levels.js`), then `starters.cjs STYLE:7:BAND` and `seeds-doctor.cjs STYLE:7:BAND`; what the whole mix asks for goes into `trim`. How alike the songs of a style come out: `alike.cjs` in `drafts/fourth`.
+
 ## What differs from song to song
 
 - `beats.js`: what each drum may play in a style, a first and a second bar; every one is by the style's grammar. Verse, builds and fill are made from the song's own beat. Each beat is compared with those before it (`sameBeat`), the most different of 60 is taken.

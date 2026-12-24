@@ -2,6 +2,7 @@ import * as M from '../model.js';
 import { Preview } from './preview.js';
 import { METERS, STYLES, build, styleOf } from './styles.js';
 import { another, mark, memory } from '../fresh/next.js';
+import { chooser } from '../fresh/options.js';
 import { dialog, say } from '../ui.js';
 import { sized } from '../sized.js';
 import { bring } from '../arrive.js';
@@ -31,7 +32,7 @@ export class Songs {
   free(title) { const used = new Set(this.live.map(s => s.title)); let t = title, k = 2; while (used.has(t)) t = `${title} ${k++}`; return t; }
 
   begin() {
-    let style = STYLES[1], own = {}, heard = false; const { preview } = this, before = memory.all(), shown = [], songs = new Map(), next = s => { const song = another(s, [...before, ...shown], Math.floor(Math.random() * 4294967296)); if (song) shown.push(mark(song)); songs.set(s.id, song); return song; }, songFor = s => songs.has(s.id) ? songs.get(s.id) : next(s); const box = el('div', 'newsong'), field = (name, e) => { const l = el('label', 'nf'); l.append(el('span', '', name), e); return l; }, select = (list, now) => { const s = el('select'); s.append(...list.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; })); s.value = now; return s; };
+    let style = STYLES[1], own = {}, heard = false; const { preview } = this, before = memory.all(), shown = [], songs = new Map(), next = s => { const song = another(s, [...before, ...shown], Math.floor(Math.random() * 4294967296), undefined, chooser(this.app)); if (song) shown.push(mark(song)); songs.set(s.id, song); return song; }, songFor = s => songs.has(s.id) ? songs.get(s.id) : next(s); const box = el('div', 'newsong'), field = (name, e) => { const l = el('label', 'nf'); l.append(el('span', '', name), e); return l; }, select = (list, now) => { const s = el('select'); s.append(...list.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; })); s.value = now; return s; };
     const silent = el('input'); silent.type = 'checkbox'; let pointing = 0, pointed = null; const title = el('input'); Object.assign(title, { type: 'text', maxLength: 60, placeholder: 'My song' }); const bpm = el('input'); Object.assign(bpm, { type: 'number', min: 40, max: 260, step: 1, inputMode: 'decimal' });
     const mode = select([['major', 'Major'], ['minor', 'Minor']], 'minor'), tonic = el('select'), meter = select(METERS.map(m => [m.id, m.label]), '4/4'), tonics = now => { tonic.replaceChildren(...TONICS[mode.value].map(t => { const o = el('option', '', t); o.value = t; return o; })); const pc = t => TONICS.major.indexOf(t) >= 0 ? TONICS.major.indexOf(t) : TONICS.minor.indexOf(t); tonic.value = TONICS[mode.value][Math.max(pc(now), 0)]; };
     const cards = el('div', 'styles'); cards.setAttribute('role', 'radiogroup'); cards.setAttribute('aria-label', 'Style to start from');

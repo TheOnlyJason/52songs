@@ -9,6 +9,8 @@ import { STYLES, build, line, styleOf } from '../../src/rack/styles.js';
 import { DRUMS, VOICES } from '../../src/rack/voices.js';
 import { sounding } from '../../src/score.js';
 import { parseKey } from '../../src/theory.js';
+import { BAND_LEVELS } from '../../src/fresh/band-levels.js';
+import { BANDS } from '../../src/fresh/bands.js';
 import { BEATS } from '../../src/fresh/beats.js';
 import { faults } from '../../src/fresh/check.js';
 import { fresh, guests } from '../../src/fresh/index.js';
@@ -31,10 +33,14 @@ test('twenty songs of a style are twenty songs: drums, tunes, keys, tempos', () 
   }
 });
 test('the first song of a style is a written one as it was tested, and no tune comes twice', () => { for (const id of ids) { const l = row(id, 9, 3); assert.deepEqual([l[0].kit, l[0].bpm, l[0].key], [styleOf(id).kit, styleOf(id).bpm, styleOf(id).key]); assert.equal(new Set(l.map(o => o.seeds.turns[0].hook)).size, 9, id); } });
-test('songs written whole come right after the first one, each once, as they are, with a beat of their own', () => {
+test('songs written whole come soon after the first one, each once, as they are, with a beat of their own', () => {
   assert.ok(wholes().length >= 12 && new Set(wholes().map(w => w.id)).size === wholes().length);
-  for (const id of new Set(wholes().map(w => w.style))) { const all = wholes(id), own = row(id, all.length + 2, 7); assert.deepEqual(own.slice(1, all.length + 1).map(o => o.whole).sort(), all.map(w => w.id).sort(), id); assert.equal(own.at(-1).whole, undefined, id); }
+  for (const id of new Set(wholes().map(w => w.style))) { const all = wholes(id), wait = BANDS[id] ? 2 : 1, own = row(id, all.length * wait + 2, 7); assert.deepEqual(own.map(o => o.whole).filter(Boolean).sort(), all.map(w => w.id).sort(), id); assert.ok(own[1].whole && !own[0].whole, id); }
   for (const w of wholes()) { const own = wholeOf(w), t = own.seeds.turns[0], tunes = notes(t.hook); assert.equal(reminds(tunes), null, w.title); assert.deepEqual([own.key, own.bpm, t.chords], [w.key, w.bpm, w.chords]); assert.ok(w.sign, w.title); const mine = bars(whole(own), 'drums').filter(Boolean), usual = bars(whole({ ...fresh(styleOf(w.style), 1, { turn: 0, asWritten: true }) }), 'drums'); assert.ok(share(usual, mine) <= 0.34, `${w.title}: ${Math.round(100 * share(usual, mine))} % of its beat is the usual one`); }
+});
+test('ten songs of a style are played by several bands, in minor and in major', () => {
+  for (const id of Object.keys(BANDS)) for (const salt of [1, 5]) { const own = row(id, 10, salt), named = own.map(o => o.seeds.parts.map(p => p.name).join()), minor = own.filter(o => o.key.endsWith('minor')).length; assert.ok(new Set(named).size >= 4, `${id}: ${new Set(named).size} bands`); assert.ok(own.every((o, i) => !i || (o.band || null) !== (own[i - 1].band || null)), `${id}: the same band twice in a row`); assert.ok(id === 'trap' ? minor >= 7 : minor >= 3 && minor <= 8, `${id}: ${minor} of ten in minor`); }
+  for (const [id, l] of Object.entries(BANDS)) for (const b of l) { const mine = new Set(b.parts.map(p => p.voice)), usual = SEEDS[id].parts.map(p => p.voice); assert.ok(usual.filter(v => mine.has(v)).length <= 3, `${id} ${b.id} is the usual band`); for (const bar of b.parts.flatMap(p => [...(p.figures || []).flat(), ...(p.verse || [])])) assert.ok(Math.abs(bar.split(' ').reduce((n, x) => n + +x.split(':')[1], 0) - 4) < 0.01, `${id} ${b.id}: ${bar}`); }
 });
 test('two songs that are one tune in two keys are told apart from others', () => { const [a, b] = ['synthwave', 'drill'].map((id, i) => mark(fresh(styleOf(id), 3, { turn: [1, 0][i], asWritten: true }))); assert.ok(a.fours.some(x => b.fours.includes(x))); });
 test('the same number makes the same song', () => { for (const id of ids) assert.deepEqual(fresh(styleOf(id), 4711), fresh(styleOf(id), 4711)); });
@@ -45,6 +51,6 @@ test('tunes the page writes keep the rules of the written ones and are none of t
 test('every instrument exists, has a measured level and is played where it can play', () => {
   for (const id of ids) {
     for (const [k, l] of Object.entries(BEATS[id].sounds)) for (const v of l) assert.ok(KITS[v] || DRUMS[v], `${id} ${k} ${v}`); for (const l of Object.values(PLAYERS[id])) for (const v of l.flat()) if (/^[a-zA-Z][\w-]+$/.test(v)) assert.ok(KITS[v] || VOICES[v], `${id} ${v}`);
-    for (const own of [...row(id, 6, 5), ...guests(styleOf(id)).map((tune, i) => fresh(styleOf(id), i * 31 + 5, { tune }))]) { if (own.kit === styleOf(id).kit || own.turn !== null) continue; const up = ((parseKey(own.key).tonic - parseKey(own.home).tonic + 18) % 12) - 6; for (const part of own.seeds.parts) { if (part.tune) { const r = REACH[part.voice], t = own.seeds.turns[0], l = [t.hook, t.tune, t.pre.tune, t.bridge.tune].flatMap(x => notes(x).map(m => m.n + up)); if (r) assert.ok(Math.min(...l) >= r[0] && Math.max(...l) <= r[1], `${id} ${own.from} ${part.voice} ${Math.min(...l)}-${Math.max(...l)}`); } if (PLAYERS[id][{ backing: 'echo', lead: 'lead' }[part.role]]) assert.ok(LEVELS[id][part.name]?.[part.voice], `${id} ${part.name} ${part.voice}`); } }
+    for (const own of [...row(id, 6, 5), ...guests(styleOf(id)).map((tune, i) => fresh(styleOf(id), i * 31 + 5, { tune }))]) { if (own.kit === styleOf(id).kit || own.turn !== null) continue; const up = ((parseKey(own.key).tonic - parseKey(own.home).tonic + 18) % 12) - 6; for (const part of own.seeds.parts) { if (part.tune) { const r = REACH[part.voice], t = own.seeds.turns[0], l = [t.hook, t.tune, t.pre.tune, t.bridge.tune].flatMap(x => notes(x).map(m => m.n + up)); if (r) assert.ok(Math.min(...l) >= r[0] && Math.max(...l) <= r[1], `${id} ${own.from} ${part.voice} ${Math.min(...l)}-${Math.max(...l)}`); } if (own.band) assert.ok(BAND_LEVELS[id][own.band][part.name], `${id} ${own.band} ${part.name}`); else if (PLAYERS[id][{ backing: 'echo', lead: 'lead' }[part.role]]) assert.ok(LEVELS[id][part.name]?.[part.voice], `${id} ${part.name} ${part.voice}`); } }
   }
 });
