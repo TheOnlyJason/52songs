@@ -15,7 +15,7 @@ Blind readers (two per round, 12 songs each, written and generated mixed) gave t
 - `beats.js`: what each drum may play in a style, a first and a second bar; every one is by the style's grammar. Verse, builds and fill are made from the song's own beat. Each beat is compared with those before it (`sameBeat`), the most different of 60 is taken.
 - `chords.js`: rows by degree; how rich the chords are belongs to the style. Only for generated tunes.
 - `players.js`: who may lead, answer, ornament and accompany, and in which figures. The first figure is always the style's own.
-- `levels.js` is measured (`test/tools/fresh-levels.cjs`): after a change to `players.js` or to a sound run it again. Every part keeps the loudness its style was mixed with; `even` balances figures that hold their notes longer.
+- `levels.js` is measured (`node test/tools/fresh-levels.cjs all`): after a change to `players.js` or to a sound run it again. Every part keeps the loudness its style was mixed with; `even` balances figures that hold their notes longer.
 - The plan of the song comes from its notes (`arrange/forms.js`, `events.js`).
 
 ## Likeness

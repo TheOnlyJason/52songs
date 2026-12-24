@@ -1,7 +1,8 @@
-// Measures how loud every instrument is that may take a part in a new song, against the one the style was mixed with, and writes src/fresh/levels.js. Run it after a change to fresh/players.js or to a sound: node test/tools/fresh-levels.cjs [styles]
+// Measures how loud every instrument is that may take a part in a new song, against the one the style was mixed with, and writes src/fresh/levels.js. Run it after a change to fresh/players.js or to a sound: node test/tools/fresh-levels.cjs all, or the styles. Without a word it does nothing, for the test run starts every file here
 const { open } = require('../page.cjs'), fs = require('fs'), FILE = `${__dirname}/../../src/fresh/levels.js`;
+if (process.argv.length < 3) process.exit(0);
 (async () => {
-  const only = process.argv.slice(2), before = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')) : {}, ids = Object.keys((await import('../../src/fresh/players.js')).PLAYERS).filter(id => !only.length || only.includes(id)), out = { ...before };
+  const only = process.argv.slice(2).filter(a => a !== 'all'), before = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, '')) : {}, ids = Object.keys((await import('../../src/fresh/players.js')).PLAYERS).filter(id => !only.length || only.includes(id)), out = { ...before };
   const order = Object.keys((await import('../../src/fresh/players.js')).PLAYERS), save = () => { fs.writeFileSync(FILE, `// measured by test/tools/fresh-levels.cjs: the factor that makes an instrument as loud as the one a part was mixed with\nexport const LEVELS = ${JSON.stringify(Object.fromEntries(order.filter(id => out[id]).map(id => [id, out[id]])), null, 1).replace(/\n {3,}/g, ' ').replace(/\n {2}\}/g, ' }')};\n`); };
   const work = async list => {
     for (let id; (id = list.shift());) {
