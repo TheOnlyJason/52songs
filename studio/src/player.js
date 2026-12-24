@@ -67,13 +67,13 @@ export class Player {
    * A ready-made recording of the song's first bars, for the press of a button: it sounds at once and goes round until the engine is there, which takes over at the next bar line (play()).
    * To be called inside the click. load: a promise of {buffer, at} (firsts.js). It lasts over the opening of the new song, as long as `kept` is set.
    */
-  begin(load, { beats, bpm }) {
-    if (this.place || !this.allow()) return null; if (this.playing) this.pause(); this.endFirst(); const { ctx } = this, f = this.first = { beats, spb: 60 / bpm, kept: true }; if (ctx.state !== 'running') this.resuming = this.engine ? this.engine.sc.resume() : ctx.resume(); if (this.engine) this.apart = this.measured();
-    return load.then(x => { if (!x || this.first !== f || this.playing) return; f.gain = ctx.createGain(); f.gain.gain.value = this.output; f.gain.connect(ctx.destination); f.src = ctx.createBufferSource(); f.src.buffer = x.buffer; f.src.loop = true; f.src.loopStart = x.at; f.src.loopEnd = x.at + beats * f.spb; f.src.connect(f.gain); f.t0 = ctx.currentTime + 0.01; f.src.start(f.t0, x.at); this.tell('play'); }).catch(() => {});
+  begin(load, { beats, bpm, from = 0, kept = true, round = true }) {
+    if (this.place || !this.allow()) return null; if (this.playing) this.pause(); this.endFirst(); const { ctx } = this, f = this.first = { beats, spb: 60 / bpm, from, kept, round }; if (ctx.state !== 'running') this.resuming = this.engine ? this.engine.sc.resume() : ctx.resume(); if (this.engine) this.apart = this.measured();
+    return load.then(x => { if (!x || this.first !== f || this.playing) return; f.gain = ctx.createGain(); f.gain.gain.value = this.output; f.gain.connect(ctx.destination); f.src = ctx.createBufferSource(); f.src.buffer = x.buffer; f.src.loop = round; f.src.loopStart = x.at; f.src.loopEnd = x.at + beats * f.spb; f.src.connect(f.gain); f.t0 = ctx.currentTime + 0.01; f.src.start(f.t0, x.at); this.tell('play'); }).catch(() => {});
   }
   endFirst(at) { const f = this.first; if (!f) return; if (!f.src) { this.first = null; return; } const t = at ?? this.ctx.currentTime + 0.005, g = f.gain.gain; g.setValueAtTime(this.output, t); g.linearRampToValueAtTime(0, t + 0.008); f.src.stop(t + 0.02); if (at) f.until = at; else this.first = null; }
   /** the person wants silence, also while the new song is still being opened, which stops the one before it */
-  quit() { this.turn++; this.endFirst(); this.tell('stop'); }
+  quit(back) { this.turn++; const f = this.first; if (f && !f.kept) this.rest = back ? f.from : this.position; this.endFirst(); this.tell('stop'); }
   get sounding() { return this.playing || this.first?.t0 !== undefined; }
   /** The engine goes by the computer's clock, everything else by that of the sound card, and nothing tells how far they are apart: it depends on the device. So both play one short signal that nobody can hear, and an analyser sees them side by side. Resolves with seconds, or null */
   async measured() {
@@ -89,14 +89,14 @@ export class Player {
   async play(from, { wait = 0 } = {}) {   // wait: seconds of silence before it, for a count-in
     if (this.playing) this.tell('jump');
     this.leave?.();
-    const turn = ++this.turn, on = from === undefined && !wait && this.first; if (!on) this.endFirst(); const awake = async () => { for (;;) { const w = this.wake(); await w; await this.resuming; if (turn !== this.turn) return false; if (this.session) return true; if (this.waking === w) this.waking = null; } }; if (!await awake()) return;   // a version with other sounds can come while it waits
+    const turn = ++this.turn, r0 = this.region, ahead = this.begun; if (!this.engine && !wait && !this.first && ahead?.project === this.project && !this.pattern && near(from ?? this.rest, ahead.from) && (!r0 || (ahead.from >= r0[0] && ahead.from + ahead.beats <= r0[1] + 1e-3))) { from = undefined; this.begin(Promise.resolve(ahead), { ...ahead, bpm: this.project.bpm, kept: false, round: false }); } const on = from === undefined && !wait && this.first; if (!on) this.endFirst(); const awake = async () => { for (;;) { const w = this.wake(); await w; await this.resuming; if (turn !== this.turn) return false; if (this.session) return true; if (this.waking === w) this.waking = null; } }; if (!await awake()) return;   // a version with other sounds can come while it waits
     if (this.pattern && !this.has(this.live, this.pattern) && this.has(this.project, this.pattern)) { await this.engine.prepare(this.project); if (turn !== this.turn || !await awake()) return; if (this.engine.ready(this.project)) this.take(); }
     const r = this.region; from ??= this.rest; let apart = null; if (on && on === this.first) { apart = on.src ? await this.apart ?? null : null; if (turn !== this.turn) return; if (apart === null) this.endFirst(); }
     if (r) from = from >= r[1] - 1e-3 || from < r[0] ? r[0] : from; else if (from >= this.end - 1e-3 && !this.endless) from = 0;
     this.halt(); clearTimeout(this.sleep); this.playing = true; this.rest = from; this.home = r ? r[0] : from;
     if (this.used) { await this.purge(); if (turn !== this.turn) return; this.fresh(); if (!this.session && !await awake()) return; }
     this.used = true; let first, at; do {   // on a slow device making the notes ready takes longer than expected: then it is the bar after
-      if (apart !== null) { const bar = this.project.bar, k = Math.ceil((this.ctx.currentTime + 0.25 - on.t0) / (bar * on.spb)); at = on.t0 + k * bar * on.spb; this.rest = from = k * bar % on.beats; } first = this.run(from, 0);
+      if (apart !== null) { const bar = this.project.bar, k = Math.ceil((this.ctx.currentTime + 0.25 - on.t0) / (bar * on.spb)); at = on.t0 + k * bar * on.spb; this.rest = from = on.from + (on.round ? k * bar % on.beats : k * bar); } first = this.run(from, 0);
     } while (apart !== null && at - this.ctx.currentTime < 0.18); if (apart !== null) this.endFirst(at);
     first.t0 = apart !== null ? at + apart : this.engine.now() + 0.12 + this.engine.lead() + wait; this.runs = [first]; this.timer = setInterval(() => this.tick(), TICK); this.tick(); this.tell('play'); return first;   // with 0.06 s the first note came up to 25 ms late now and then
   }
@@ -178,12 +178,12 @@ export class Player {
   forget(src) { const e = this.engine; if (e) { for (const [s, from] of e.from) if (from === src) e.drop(s); e.lost.add(src); } }
   halt() { clearInterval(this.timer); this.playing = false; this.voices = []; this.dips = []; this.glides = []; this.runs = []; this.sent = 0; this.dirty = false; this.lights = []; }
   pause() { if (!this.playing) { this.turn++; if (this.first && !this.first.kept) this.quit(); return; } this.rest = this.position; this.hush(); }
-  stop(quiet) { const was = this.playing; this.turn++; this.rest = was ? this.home : this.region ? this.region[0] : 0; if (was) this.hush(); else if (this.first && !this.first.kept) this.quit(); else if (!quiet) this.tell('seek'); }
+  stop(quiet) { const was = this.playing; this.turn++; this.rest = was ? this.home : this.region ? this.region[0] : 0; if (was) this.hush(); else if (this.first && !this.first.kept) this.quit(true); else if (!quiet) this.tell('seek'); }
   hush() { this.endFirst(); const turn = ++this.turn; this.halt(); this.purge().then(() => { if (turn === this.turn && this.session) this.fresh(); }); this.idle(); this.tell('stop'); }
   seek(beat) { const b = Math.max(0, beat); this.rest = b; if (this.playing) this.play(b).catch(() => {}); else this.tell('seek'); }
 
   get position() {
-    const f = this.first; if (f?.t0 !== undefined) { const t = this.ctx.currentTime - this.latency; if (f.until === undefined || t < f.until) return Math.max((t - f.t0) / f.spb, 0) % f.beats; if (this.playing) this.first = null; }
+    const f = this.first; if (f?.t0 !== undefined) { const t = this.ctx.currentTime - this.latency; if (f.until === undefined || t < f.until) return f.from + (f.round ? Math.max((t - f.t0) / f.spb, 0) % f.beats : Math.max((t - f.t0) / f.spb, 0)); if (this.playing) this.first = null; }
     if (!this.playing || !this.runs.length) return this.rest;
     const t = this.engine.now() - this.latency; let r = this.runs[0]; for (const x of this.runs) if (x.t0 <= t) r = x;
     return Math.max(r.from, Math.min(r.from + (t - r.t0) / r.spb, r.to));

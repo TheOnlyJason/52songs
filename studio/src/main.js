@@ -245,7 +245,7 @@ function tempoPanel() {
 }
 
 // ---------------------------------------------------------------- start
-const ready = () => { if (!app.project) return; remember(S().week); if (!navigator.connection?.saveData) warm(app.project); }; app.model.on(change => { if (change.kind === 'load' && app.booted) ready(); });
+let quick = false; const ready = () => { if (!app.project) return; remember(S().week); if (navigator.connection?.saveData) return; warm(app.project); if (!quick) { quick = true; import('./firsts.js').then(m => m.ahead(app)).catch(() => {}); } }; app.model.on(change => { if (change.kind === 'load' && app.booted) ready(); });
 addEventListener('claude:export', e => { const p = app.project, x = app.index; if (p) e.detail.setRows('#playlist', p.clips.map(c => { const q = x.pats.get(c.p); return { Instrument: x.tracks.get(q.track).name, Loop: q.name, 'Starts at bar': String(barOf(c.t, p)), Bars: String(+(c.len / p.bar).toFixed(2)), Pitch: c.tr ? step(c.tr) : '', Muted: c.mute ? 'yes' : '' }; })); });
 const here = () => ({ week: S().week, clip: S().clip, at: app.spot ?? app.index.clips.get(S().clip)?.t ?? pl.rest, desk: S().desk, panel: S().panel }), PLACE = '52songs-studio/place', SEEN = '52songs-studio/seen';
 pl.on(what => { if (what === 'play' && S().desk === 'start' && app.shell.desks.has('start')) app.set({ desk: 'notes', panel: 'song' }); });
