@@ -288,7 +288,11 @@
    "7": "C5:1.5 Eb5:.5 G5!:1 F5:1",
    "8": "D5:.5 C5:2.5 -:1"
   },
-  "end": "Fm7 G7 | Cm"
+  "end": "Fm7 G7 | Cm",
+  "level": {
+   "Finger bass": 0.78,
+   "Tenor sax": 1.25
+  }
  },
  {
   "id": "escalators",
