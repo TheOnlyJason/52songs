@@ -76,6 +76,8 @@ test('somebody could sing it: no tune goes beyond G5, in every style, week and w
   const year = JSON.parse(readFileSync(new URL('../../src/year/songs.json', import.meta.url))), weeks = Object.keys(year).filter(w => year[w].style !== 'empty').map(w => [`week ${w}`, M.prepare(songOf(year[w], { title: 'x', week: 'owhole001' }))]);
   for (const [name, p] of [...ALL, ...weeks]) { const { q } = song(p), id = tuneOf(q)?.id; if (!id) continue; const l = sounding(q, id).map(m => m.n); assert.ok(Math.max(...l) <= 79, `${name}: ${Math.max(...l)}`); assert.ok(Math.min(...l) >= 52, `${name}: ${Math.min(...l)}`); assert.ok(parseKey(q.key).pcs.size, name); }
   for (const style of STYLES.filter(s => SEEDS[s.id]).map(s => s.id)) { const p = hummed(style), { q } = song(p); assert.equal(q.key, p.key, style); const top = Math.max(...sounding(q, 'hum').map(m => m.n)); assert.ok(top <= 79, `hummed ${style}: ${top}`); }
+  // a low tune is doubled an octave higher, and the last chorus may be in a higher key
+  for (const style of ['pop', 'trap', 'ballad']) for (const by of [-7, -5, -4, -2]) for (const form of FORMS) { const h0 = hummed(style), h = M.prepare({ ...h0, patterns: h0.patterns.map(q => q.track === 'hum' ? { ...q, notes: q.notes.map(m => ({ ...m, n: m.n + by })) } : q) }), b = best(h), q = M.prepare(build(h, plan(h, { take: [b.from, b.to], form: form.id, event: 'lift' }))), top = Math.max(...sounding(q, 'hum').map(m => m.n)), own = Math.max(...sounding(h, 'hum').map(m => m.n)); assert.ok(top <= Math.max(79, own + 2), `${style} ${by} ${form.id}: ${top}, hummed up to ${own}`); }
 });
 
 test('the last hook of a sung loop has all its words, and a high tune of one\'s own is not lifted beyond what somebody can sing', () => {
