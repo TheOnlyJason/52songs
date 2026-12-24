@@ -3,6 +3,7 @@ import { kindOf } from '../rack/groove.js';
 import { isCompound } from '../theory.js';
 import { colorOf } from './colors.js';
 import { SIGNS, called, checked } from './signs.js';
+import { nameOf } from '../naming.js';
 import { chordsOf } from '../brain/harmony.js';
 import { SOUND, linesOf as linesIn, sounding, written } from '../score.js';
 
@@ -85,7 +86,7 @@ export function tuneOf(p, len, id) {
 }
 function chordsIn(p, len) { const out = []; for (const c of chordsOf(p)) { if (c.at > len - EPS || !c.name) continue; const last = out.at(-1); if (last?.name === c.name) continue; if (last && c.at - last.t < 1 - EPS) out.pop(); out.push({ t: Math.max(c.at, 0), name: c.name }); } for (const c of out) c.name = c.name.replace(/^([A-G][b#]?)5$/, '$1'); return out; }
 /** the sign that stands in a clip of this song: what the person chose ({use: 'disc' | the name of a sign | number of a drawing, own: [drawings]} in project.brain.sign), else what the words call up, else null */
-export function signOf(p, lines = []) { const s = p.brain?.sign; if (s?.use === 'disc') return null; const own = Number.isInteger(s?.use) ? checked(s.own?.[s.use]) : null; if (own) return own; const said = [...new Set(lines.filter(l => !l.blank).map(textOf))]; return SIGNS.find(x => x.id === s?.use) || called(p.title || '', said); }
+export function signOf(p, lines = []) { const s = p.brain?.sign; if (s?.use === 'disc') return null; const own = Number.isInteger(s?.use) ? checked(s.own?.[s.use]) : null; if (own) return own; const said = [...new Set(lines.filter(l => !l.blank).map(textOf))]; return SIGNS.find(x => x.id === s?.use) || called(nameOf(p) || '', said); }
 export const LOOKS = [{ id: 'line', name: 'One line' }, { id: 'lights', name: 'Lights' }, { id: 'dots', name: 'Dots' }, { id: 'falls', name: 'Falling notes' }, { id: 'poster', name: 'Poster' }];
 /** on a film a look is only how the words are written; the others are pictures of their own */
 export const FILMED = { line: 'strip', lights: 'edge' };

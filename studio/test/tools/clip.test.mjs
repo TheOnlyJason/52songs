@@ -9,10 +9,10 @@ import { plan } from '../../src/arrange/forms.js';
 import { build } from '../../src/arrange/build.js';
 import { sounding } from '../../src/score.js';
 import { KINDS, choose, lay, placeIn, secondsOf } from '../../src/clip/stretch.js';
-import { linesOf, rowsOf, sceneOf, textOf, voiceOf } from '../../src/clip/scene.js';
+import { linesOf, rowsOf, sceneOf, signOf, textOf, voiceOf } from '../../src/clip/scene.js';
 import { BLOCK, CHEST, freePlace, within } from '../../src/clip/place.js';
 import { LONGEST, answer, nameFor, nameOf, openers, post, question } from '../../src/clip/say.js';
-import { SIGNS, called, checked, drawings } from '../../src/clip/signs.js';
+import { SIGNS, ask, called, checked, drawings } from '../../src/clip/signs.js';
 import { closed, levelled } from '../../src/clip/sound.js';
 
 const week = w => prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), W1 = week('01'), W12 = week('12'), kind = id => KINDS.find(k => k.id === id).make;
@@ -98,6 +98,7 @@ test('words on a film stand clear of the face, its neck and its hair, for every 
   assert.ok(freePlace(LOOKED(() => WALL)).y > 1300, 'nobody in the picture: low'); assert.deepEqual(freePlace([]), CHEST); assert.deepEqual(within({ x: -9, y: 5000 }), { x: 400, y: 1620 });
 });
 test('a film has words on it and nothing else, in two ways', () => { const c = kind('sing')(W1, choose(W1, facts(W1))), f = { x: 0.5, y: 0.5, place: CHEST }; assert.equal(sceneOf(c, { film: f }).film.words, 'strip'); assert.equal(sceneOf(c, { film: f, look: 'lights' }).film.words, 'edge'); assert.deepEqual(sceneOf(c, { film: f, look: 'falls' }).tune, []); });
+test('a name that the page gave calls up no sign and does not go to Claude', () => { const [, p] = styles.find(s => s[0] === 'house'), at = title => signOf({ ...p, title }); assert.equal(at('My House song'), null); assert.ok(at('Paper House')); assert.ok(!ask({ ...p, title: 'My House song' }, [])[0].content.includes('My House song')); assert.ok(ask({ ...p, title: 'Paper House' }, [])[0].content.includes('Title: Paper House')); });
 test('signs: a drawing from outside is made safe or dropped', () => {
   const good = { name: 'Crib', shapes: [{ k: 'rect', x: 0.1, y: 0.4, w: 0.8, h: 0.4, c: 'paper', on: 'kick' }, { k: 'line', p: [[0, 0], [1, 1]], w: 9 }] }, c = checked(good); assert.equal(c.shapes[1].w, 0.2); assert.equal(c.shapes[0].do, 'grow'); assert.equal(c.act, 'float'); assert.equal(checked({ ...good, act: 'run' }).act, 'run'); const but = f => { const o = JSON.parse(JSON.stringify(good)); f(o); return checked(o); };
   assert.equal(but(o => { o.shapes[0].x = '0.1'; }), null); assert.equal(but(o => { o.shapes[0].k = 'constructor'; }), null); assert.equal(but(o => { o.shapes[0].c = 'red'; }), null); assert.equal(but(o => { delete o.shapes[0].on; }), null, 'nothing moves'); assert.equal(but(o => { o.shapes = Array(25).fill(o.shapes[0]); }), null); assert.equal(but(o => { o.shapes[1].p = [[0, null], [1, 1]]; }), null); assert.equal(but(o => { o.shapes = [{ k: 'circle', x: 0.5, y: 0.5, r: 0.05, on: 'kick' }, { k: 'circle', x: 0.5, y: 0.5, r: 0.04 }]; }), null, 'too small to see'); assert.equal(but(o => { o.act = 'eval'; }).act, 'float'); assert.equal(but(o => { o.name = '<img>\n'; }).name, 'img');
