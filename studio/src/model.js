@@ -241,7 +241,7 @@ export function freeName(p, track, name) {
   for (let k = 2; ; k++) if (!used.has(`${base} (${k})`)) return `${base} (${k})`;
 }
 /** the melody of a loop and its words, without its sounds: two loops with the same tune differ at most in the instrument */
-const tune = q => JSON.stringify([q.len, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.w || '', n.br || 0, n.sp || 0, n.s || 0, n.p || 0])]);
+const tune = q => JSON.stringify([q.len, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.w || '', n.br || 0, n.sp || 0, n.s || 0, n.p || 0, n.h || 0])]);
 /**
  * Play these blocks with another track's instrument (melodic tracks only): each gets a copy of its loop on that track.
  * A block remembers in `h` where it comes from: {p: loop, bus: its effects, w}. Back on that instrument it sounds as it did, changes to its notes included.
@@ -389,7 +389,7 @@ function slot(p, id, unit) {
 /** new note {t, n, l?, v?, p?} or drum hit {t, row, v?, p?, up?: semitones above its own pitch}; returns [project, note number] */
 export function addNote(p, id, note) {
   const [next, like] = sound(p, id, note), q = index(next).pats.get(id), i = nextId(q);
-  const m = { ...like, t: round(Math.max(note.t, 0)), n: note.row !== undefined ? like.n : round(note.n), l: round(note.l ?? like.l), i }; if (note.v !== undefined && note.v !== 1) m.v = round(note.v); if (note.p) m.p = round(note.p); if (note.up) m.n = round(m.n + note.up);
+  const m = { ...like, t: round(Math.max(note.t, 0)), n: note.row !== undefined ? like.n : round(note.n), l: round(note.l ?? like.l), i }; if (note.v !== undefined && note.v !== 1) m.v = round(note.v); if (note.p) m.p = round(note.p); if (note.up) m.n = round(m.n + note.up); if (note.h) m.h = note.h;
   return [setNotes(next, id, [...q.notes, m]), i];
 }
 /** copies of notes, shifted; returns [project, numbers of the copies] */
@@ -485,9 +485,9 @@ export function follow(a, b, [from, to]) {
 export const renameSection = (p, i, name) => ({ ...p, sections: p.sections.map((s, k) => k === i ? { ...s, name } : s) });
 
 // ---------------------------------------------------------------- saving
-/** smaller form for storage: notes as arrays [t, n, l, v, x, b, w, i, s, p] without trailing defaults (i: place in the list; s: the pitch line or 0, p: the side, where there is one). Last, where there is one: 1 a sung line begins here (br), 2 and 4 the note is there only for a syllable (sp 1, 2), 8 the line that begins is the title (br 2) */
-export const pack = p => p.packed ? p : ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map((n, k) => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', n.i ?? k]; for (const d of [k, '', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } if (n.s || n.p) { const d = [0, 0, 0, 1, 0, 0, '', k]; while (a.length < 8) a.push(d[a.length]); a.push(n.s || 0, ...(n.p ? [n.p] : [])); } const m = (n.br ? 1 : 0) + 2 * (n.sp || 0) + (n.br === 2 ? 8 : 0); if (m) { const d = [0, 0, 0, 1, 0, 0, '', k, 0, 0]; while (a.length < 10) a.push(d[a.length]); a.push(m); } return a; }) })) });
-export const unpack = p => !p.packed ? p : without({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(([t, n, l, v = 1, x = 0, b = 0, w = '', i, s, side, m = 0], k) => ({ t, n, l, ...(v !== 1 ? { v } : {}), ...(x ? { x } : {}), ...(b ? { b } : {}), ...(w ? { w } : {}), i: i ?? k, ...(s ? { s } : {}), ...(side ? { p: side } : {}), ...(m & 1 ? { br: m & 8 ? 2 : 1 } : {}), ...(m & 6 ? { sp: (m & 6) >> 1 } : {}) })) })) }, 'packed');
+/** smaller form for storage: notes as arrays [t, n, l, v, x, b, w, i, s, p] without trailing defaults (i: place in the list; s: the pitch line or 0, p: the side, where there is one). Last, where there is one: 1 a sung line begins here (br), 2 and 4 the note is there only for a syllable (sp 1, 2), 8 the line that begins is the title (br 2); and h behind it, where a note is played harder or softer than its level says */
+export const pack = p => p.packed ? p : ({ ...p, packed: 1, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map((n, k) => { const a = [n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', n.i ?? k]; for (const d of [k, '', 0, 0, 1]) { if (a[a.length - 1] !== d) break; a.pop(); } if (n.s || n.p) { const d = [0, 0, 0, 1, 0, 0, '', k]; while (a.length < 8) a.push(d[a.length]); a.push(n.s || 0, ...(n.p ? [n.p] : [])); } const m = (n.br ? 1 : 0) + 2 * (n.sp || 0) + (n.br === 2 ? 8 : 0); if (m) { const d = [0, 0, 0, 1, 0, 0, '', k, 0, 0]; while (a.length < 10) a.push(d[a.length]); a.push(m); } if (n.h) { const d = [0, 0, 0, 1, 0, 0, '', k, 0, 0, 0]; while (a.length < 11) a.push(d[a.length]); a.push(n.h); } return a; }) })) });
+export const unpack = p => !p.packed ? p : without({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(([t, n, l, v = 1, x = 0, b = 0, w = '', i, s, side, m = 0, h], k) => ({ t, n, l, ...(v !== 1 ? { v } : {}), ...(x ? { x } : {}), ...(b ? { b } : {}), ...(w ? { w } : {}), i: i ?? k, ...(s ? { s } : {}), ...(side ? { p: side } : {}), ...(m & 1 ? { br: m & 8 ? 2 : 1 } : {}), ...(m & 6 ? { sp: (m & 6) >> 1 } : {}), ...(h ? { h } : {}) })) })) }, 'packed');
 
 // a project from outside (a file, the database, this browser) may be damaged or made up: the page relies on all of this
 const num = (lo, hi) => x => typeof x === 'number' && x >= lo && x <= hi, int = (lo, hi) => x => Number.isInteger(x) && x >= lo && x <= hi, str = re => x => typeof x === 'string' && re.test(x);
@@ -504,7 +504,7 @@ const PROJECT = shape({
   week: str(/^(\d\d|o[a-z0-9]{6,12})$/), title: TEXT, bpm: num(20, 400), key: TEXT, meter: TEXT, bar: num(0.5, 16), length: LONG, src: TEXT, master: list(UNIT, 16), samples: every(SAMPLE), scale: every(list(SOUND, 99), /^\w{1,60}$/),
   sections: list(shape({ name: TEXT, t: BEAT, len: LONG }, { i: int(0, 499), k: int(0, 1e6), m: int(0, 1) }), 500, 1),
   tracks: list(shape({ id: ID, name: TEXT, role: TEXT, kind: str(/^(notes|drums|audio)$/), color: str(/^#[0-9a-f]{6}$/i), voices: list(shape({ len: num(0, 1e4), layers: list(LAYER, 32, 1) }, { row: int(0, 99), vol: num(0, 8), pan: num(-1, 1), up: num(-36, 36), long: num(-1, 1), raw: list(LAYER, 32, 1), loop: int(1, 1) }), 5000, 1), fx: list(UNIT, 64) }, { rows: list(TEXT, 100, 1), vol: num(0, 8), tr: num(-99, 99), pan: num(-1, 1), send: num(0, 1), group: ID, strip: STRIP, rack: RACK, duck: shape({ by: ID, db: num(0, 40), ms: num(10, 2000) }, { row: int(0, 99), also: list(ID, 100) }), lines: LINES, moves: MOVES, sound: NAME, sounds: every(NAME), long: num(-1, 1) }), MOST),
-  patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9), s: B.valid, p: num(-1, 1), br: int(1, 2), sp: int(1, 2) }), 20000) }, { part: str(/^[a-z0-9]{2,20}( [a-z0-9]{2,20}){0,7}$/) }), 5000),
+  patterns: list(shape({ id: ID, track: ID, name: TEXT, len: LONG, notes: list(shape({ t: BEAT, n: num(-60, 200), l: num(0, 1e4) }, { v: num(0, 20), x: int(0, 4999), b: int(0, 63), w: TEXT, i: int(0, 1e9), s: B.valid, p: num(-1, 1), br: int(1, 2), sp: int(1, 2), h: num(0.01, 100) }), 20000) }, { part: str(/^[a-z0-9]{2,20}( [a-z0-9]{2,20}){0,7}$/) }), 5000),
   clips: list(shape({ id: ID, p: ID, t: BEAT, len: BEAT }, { fa: BEAT, fz: BEAT, off: BEAT, w: BEAT, fi: BEAT, fo: BEAT, tk: shape({ k: int(0, 99), at: list(BEAT, 100, 1) }), cut: int(0, 1), g: num(0, 20), tr: num(-99, 99), bus: list(int(-1, 63), 64), e: list(X.valid, 200), h: shape({ p: ID }, { bus: list(int(-1, 63), 64), w: BEAT }) }), 20000),
 }, { groups: list(shape({ id: ID, name: TEXT }, { vol: num(0, 8), color: str(/^#[0-9a-f]{6}$/i), strip: STRIP, rack: RACK, lines: LINES, moves: MOVES }), 100), mix: shape({}, { vol: num(0, 8), strip: STRIP, rack: RACK, lines: LINES, moves: MOVES, room: shape({}, { size: num(0, 1), dark: num(0, 1), pre: num(0.001, 0.2) }) }), brain: plain, swing: num(0, 1), times: list(e => X.valid(e) && ID(e.id) && (e.track === undefined || ID(e.track)), 2000) });
 // the mixer once wrote a "make room" for nobody: such a song is opened without it
@@ -533,7 +533,7 @@ const mark = (o, what) => { if (!tones.has(o)) tones.set(o, hash(JSON.stringify(
 const prints = new WeakMap(), byId = (a, b) => a[0] < b[0] ? -1 : 1;
 function print(p) {
   if (!prints.has(p)) prints.set(p, JSON.stringify([p.title || '', p.bpm, p.key, p.length, p.mix || 0, ...(p.groups ? [p.groups] : []), p.sections.map(s => [s.name, s.t, s.len]), p.brain || 0, p.swing || 0, p.times || 0, ...(p.year ? [p.year] : []), p.tracks.map(t => [t.id, t.vol ?? 1, t.tr || 0, Boolean(t.mute), Boolean(t.solo), t.name, t.color, t.rows || 0, ...SHAPING.map(k => t[k] || 0), tone(t), wet(t)]),
-    p.patterns.map(q => [q.id, q.track, q.name, q.len, q.part || 0, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', ...(n.s ? [n.s] : []), ...(n.p ? [n.p] : []), ...(n.br || n.sp ? [`${n.br || 0}${n.sp || 0}`] : [])])]).sort(byId),
+    p.patterns.map(q => [q.id, q.track, q.name, q.len, q.part || 0, [...q.notes].sort((a, b) => a.i - b.i).map(n => [n.i, n.t, n.n, n.l, n.v ?? 1, n.x || 0, n.b || 0, n.w || '', ...(n.s ? [n.s] : []), ...(n.p ? [n.p] : []), ...(n.br || n.sp ? [`${n.br || 0}${n.sp || 0}`] : []), ...(n.h ? [`h${n.h}`] : [])])]).sort(byId),
     p.clips.map(c => [c.id, c.p, c.t, c.len, c.off || 0, c.tr || 0, c.g ?? 1, Boolean(c.mute), c.bus || [-1], ...(c.fi || c.fo || c.tk ? [c.fi || 0, c.fo || 0, c.tk || 0, c.fa || 0, c.fz || 0] : []), ...(c.e ? [c.e] : [])]).sort(byId)]));
   return prints.get(p);
 }

@@ -1,5 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { addAudio, prepare } from '../../src/model.js';
+import { addAudio, prepare, repeatSection } from '../../src/model.js';
+import { setKind } from '../../src/brain/corrections.js';
+import { hookOf } from '../../src/ghost/hooks.js';
+import { verse } from '../../src/words/fit.js';
 import { facts } from '../../src/brain/facts.js';
 import { STYLES, build as style } from '../../src/rack/styles.js';
 import { plan } from '../../src/arrange/forms.js';
@@ -75,6 +78,16 @@ test('nothing in the song: no clip, no crash', () => { const p = { ...W1, clips:
 test('signs: ours are whole, words call them up only when they fit', () => {
   assert.ok(SIGNS.length >= 14); for (const s of SIGNS) { const c = checked(s); assert.ok(c, s.id); assert.equal(c.shapes.length, s.shapes.length); assert.ok(c.shapes.some(x => x.on), s.id); } assert.equal(new Set(SIGNS.map(s => s.id)).size, SIGNS.length);
   assert.equal(called('Day One (Again)', ['She kept count of the restarts:'])?.id, 'tally'); assert.equal(called('No Results Found', [])?.id, 'search'); assert.equal(called('My Pop song 2', []), null); assert.equal(called('Glass Boats', ['I hold you now']), null, 'one passing word is not enough'); assert.equal(called('', []), null);
+});
+test('the section somebody called the chorus is the hook, one they called a verse is not', () => {
+  const loop = prepare(style({ style: 'pop' })), three = prepare(repeatSection(prepare(repeatSection(loop, 0)), 1)), said = prepare(setKind(three, 1, 'hook')); assert.equal(choose(three, facts(three)).from, three.sections[0].t); assert.equal(choose(said, facts(said)).from, three.sections[1].t);
+  const [, p] = styles.find(s => s[0] === 'pop'), at = q => q.sections.findIndex(s => s.t === choose(q, facts(q)).from), i = at(p), q = prepare(setKind(p, i, 'verse')); assert.ok(p.sections[i].hook); assert.notEqual(at(q), i); assert.ok(facts(q).sections[at(q)].hook);
+});
+test('the line sung just before the hook is the first one offered, also where a lead sings it', () => {
+  const [, p] = styles.find(s => s[0] === 'pop'), { track, from } = hookOf(p), before = p.sections[p.sections.findIndex(s => s.t === from) - 1]; assert.notEqual(p.tracks.find(t => t.id === track).role, 'vocal');
+  const first = (above, hook) => { const q = [[before, above], [p.sections.find(s => s.t === from), hook]].reduce((q, [s, text]) => prepare(verse(q, track, [{ from: s.t, to: s.t + s.len }], text).project), p); return openers(q, sceneOf(kind('sing')(q, { from, to: from + 32 })), from)[0]; };
+  assert.equal(first('hold the door a little longer\nsay my name before you go', 'I left the light on\nin case you came back home'), 'say my name before you go'); assert.equal(first('Hold the door a little longer\nSay my name before you go', 'I left the light on'), 'Say my name before you go');
+  assert.notEqual(first('Hold the door a little longer\nand say my name before you go', 'I left the light on'), 'and say my name before you go', 'the middle of a sentence');
 });
 test('signs: a drawing from outside is made safe or dropped', () => {
   const good = { name: 'Crib', shapes: [{ k: 'rect', x: 0.1, y: 0.4, w: 0.8, h: 0.4, c: 'paper', on: 'kick' }, { k: 'line', p: [[0, 0], [1, 1]], w: 9 }] }, c = checked(good); assert.equal(c.shapes[1].w, 0.2); assert.equal(c.shapes[0].do, 'grow'); assert.equal(c.act, 'float'); assert.equal(checked({ ...good, act: 'run' }).act, 'run'); const but = f => { const o = JSON.parse(JSON.stringify(good)); f(o); return checked(o); };

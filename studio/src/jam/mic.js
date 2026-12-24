@@ -19,10 +19,18 @@ export class Leak {
   /** notes that are exactly the band's, at the band's times, too loud for what was known: the volume was turned up. Too high a guess comes down again within a second */
   louder(l) { this.gain = Math.max(this.gain ?? -90, l - this.loud(0.45)); }
 }
+/**
+ * How far the sound context's clock is behind the stand's. It moves in steps and messages come late on a busy page, both only make the distance look greater: the least one is true.
+ * Only of the last third of a second, for when the device drops sound that clock falls behind for good
+ */
+export class Apart {
+  constructor() { this.seen = []; }
+  add(t, far) { this.seen = this.seen.filter(s => t - s[0] < 0.3); this.seen.push([t, far]); return Math.min(...this.seen.map(s => s[1])); }
+}
 const TAPS = [0.15, 0.4, 0.65, 0.9];
 export class Mic {
   static get here() { return Boolean(window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode); }
-  constructor({ stand, onDown, onUp, onChange, band }) { Object.assign(this, { stand, onDown, onUp, onChange, band }); this.on = false; this.phones = false; this.wave = new Float32Array(1024); }
+  constructor({ stand, onDown, onUp, onChange, band }) { Object.assign(this, { stand, onDown, onUp, onChange, band }); this.on = false; this.phones = false; this.apart = new Apart(); this.wave = new Float32Array(1024); }
   /** allowing it the first time may load the page again, so this has to come from a click and before anything worth keeping */
   async start() {
     if (this.on || this.turn) return; const turn = this.turn = {}; let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !this.phones, noiseSuppression: false, autoGainControl: false, channelCount: 1, latency: 0 } }); } catch (e) { if (this.turn !== turn) return; this.turn = null; this.onChange('off', WHY[e?.name] || 'none'); return; }
@@ -31,7 +39,7 @@ export class Mic {
       let ctx = this.stand.ctx, from; try { from = ctx.createMediaStreamSource(s); } catch { ctx = this.own = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); from = ctx.createMediaStreamSource(s); }   // Firefox refuses a microphone whose rate differs from the context's
       if (!ctx.jamMic) { await ctx.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url)); ctx.jamMic = true; } if (this.turn !== turn) return; const track = s.getAudioTracks()[0], late = track.getSettings?.().latency, delay = this.measured ?? (late > 0 && late < 0.3 ? late : 0.02); this.delay = delay; this.leak = new Leak(); this.room = null;
       this.passed = new Set(); this.level = -90; const h = new Hearing(ctx.sampleRate, { down: (t, n, v, now, l, one) => this.heard(t, n, v, l, one), up: (t, n) => { if (this.passed.delete(n)) this.onUp(t, n); } }), node = this.node = new AudioWorkletNode(ctx, 'jam-mic', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
-      node.port.onmessage = ({ data }) => { const shift = this.stand.now() - ctx.currentTime; this.shift = this.shift === undefined || Math.abs(shift - this.shift) > 0.05 ? shift : this.shift + 0.02 * (shift - this.shift); h.push(data.x, (data.end - data.x.length) / ctx.sampleRate + this.shift - this.delay); this.level = h.level; this.listen(h); };   // both clocks move in steps, so one reading is off by up to a block
+      node.port.onmessage = ({ data }) => { const now = this.stand.now(); this.shift = this.apart.add(now, now - ctx.currentTime); h.push(data.x, (data.end - data.x.length) / ctx.sampleRate + this.shift - this.delay); this.level = h.level; this.listen(h); };
       from.connect(node); this.from = from; track.onended = () => this.stop('lost'); this.on = true; if (!this.phones && !this.band(-1).some(e => e.t > this.stand.now() - 1)) this.tap(); this.onChange('on');
     } catch (e) { if (this.turn !== turn) return; console.error(e); this.stop('none'); }
   }
@@ -45,6 +53,6 @@ export class Mic {
     if (!this.phones) { const same = this.band(t - 2).some(e => e.who !== 'drums' && e.n === n && Math.abs(e.t - t) < 0.05); this.suspect = [...(this.suspect || []), same].slice(-4); if (this.suspect.filter(Boolean).length > 2) { this.suspect = []; this.leak.louder(l); return; } }
     this.passed.add(n); this.onDown(t, n, v);
   }
-  stop(why) { const was = this.on; this.on = false; this.turn = null; if (this.node) { this.node.port.onmessage = null; this.node.disconnect(); } try { this.from?.disconnect(); } catch { /* gone with its context */ } this.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); this.own?.close().catch(() => {}); for (const n of this.passed || []) this.onUp(this.stand.now(), n); this.node = this.from = this.stream = this.own = null; this.passed = new Set(); this.shift = undefined; if (navigator.audioSession) navigator.audioSession.type = 'playback'; if (was || why) this.onChange('off', why); }
+  stop(why) { const was = this.on; this.on = false; this.turn = null; if (this.node) { this.node.port.onmessage = null; this.node.disconnect(); } try { this.from?.disconnect(); } catch { /* gone with its context */ } this.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); this.own?.close().catch(() => {}); for (const n of this.passed || []) this.onUp(this.stand.now(), n); this.node = this.from = this.stream = this.own = null; this.passed = new Set(); this.apart = new Apart(); if (navigator.audioSession) navigator.audioSession.type = 'playback'; if (was || why) this.onChange('off', why); }
   end() { this.over = true; this.onChange = () => {}; this.stop(); }
 }

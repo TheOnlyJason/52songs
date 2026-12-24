@@ -56,7 +56,7 @@ export const textOf = line => line.words.map(w => w.syl.map(i => line.syl[i].w).
 /** words that were there already stay cut as they were, whoever cut them */
 function remembered(line, text) {
   const key = w => w.toLowerCase().replace(/[’`]/g, "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), old = new Map(line.words.filter(w => w.syl.length > 1 || /[aeiouy].*[aeiouy]/i.test(w.text)).map(w => [key(w.text), w.syl.map(i => plain(line.syl[i].w).length)])); if (!old.size) return text;
-  return text.split(/\s+/).map(t => { const cuts = !/[^\s-]-[^\s-]|~/.test(t) && old.get(key(t)); if (!cuts) return t; let out = '', k = 0, left = cuts[0]; for (const c of t) { const own = plain(c).length; if (own && !left && k < cuts.length - 1) { out += '-'; left = cuts[++k]; } left -= own; out += c; } return cuts.length > 1 ? out : `${t}\u0002`; }).join(' ');
+  return text.split(/\s+/).map(t => { const cuts = !t.includes('~') && old.get(key(t)); if (!cuts) return t; let out = '', k = 0, left = cuts[0]; for (const c of t) { const own = plain(c).length; if (own && !left && k < cuts.length - 1) { if (!out.endsWith('-')) out += '-'; left = cuts[++k]; } left -= own; out += c; } return cuts.length > 1 ? out : `${t}\u0002`; }).join(' ');
 }
 
 /**
