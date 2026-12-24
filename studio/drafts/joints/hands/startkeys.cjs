@@ -1,0 +1,8 @@
+// the start page of a newcomer: keys of the hidden panels
+const { start, limit } = require('./lib.cjs'); limit(100);
+(async () => {
+  const s = await start('big', { fresh: true }); const { page, ev, shot, wait } = s; await wait(500);
+  await page.keyboard.press('n'); await wait(300); console.log('N:', await ev(() => { const m = document.querySelector('#menu'), r = m.getBoundingClientRect(), b = document.querySelector('#new-loop').getBoundingClientRect(); return { open: !m.hidden, at: [r.left, r.top, r.right, r.bottom].map(Math.round), button: [b.left, b.top, b.width].map(Math.round), items: [...m.querySelectorAll('button')].slice(0, 4).map(x => x.textContent) }; })); await shot('startkeys-n'); await page.keyboard.press('Enter'); await wait(500); console.log('Enter:', await ev(() => ({ desk: studio.state.desk, panel: studio.state.panel, past: studio.model.past.map(x => x.label), start: Boolean(studio.shell.desks.get('start')), seen: localStorage.getItem('52songs-studio/seen') }))); await shot('startkeys-n2');
+  await s.close(); const t = await start('big', { fresh: true }); await t.ev(() => { studio.flKeys.fl = true; studio.flKeys.done = true; }); for (const k of ['F5', 'F6', 'F7', 'F9', 'F8', 'l']) { await t.page.keyboard.press(k); await t.wait(400); console.log(k, await t.ev(() => ({ desk: studio.state.desk, panel: studio.state.panel, tool: studio.state.tool, mode: studio.state.mode, song: document.querySelector('#song').offsetHeight, say: say_() }))); if (k === 'F5') await t.shot('startkeys-f5'); } await t.close();
+  process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });
