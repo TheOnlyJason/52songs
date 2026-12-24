@@ -17,44 +17,6 @@ Not listed, because settled since: the sung voice that was missing in built song
 - Cause: The cursor stays in the field when the change arrives (chat/index.js:134), and main.js:152 is silent while somebody types. chat/index.js:54 sends on Enter whether or not Ctrl is held.
 - Repair: chat/index.js:134, after propose: `if (take && this.field && !this.field.value && document.activeElement === this.field) this.field.blur();`. In the copy B then plays Before, Ctrl Enter keeps the change, and nothing more is asked.
 
-## ghostwriter
-
-### layout-1: The line Next goes away under a pressed mouse button: notes change their pitch, blocks their instrument
-
-**wrong sound**. In a song of one's own, a note that is only pressed for a moment jumps two semitones up. A block pulled a little to the side ends up on another instrument. Every change between timeline and notes makes both panels jump by 23 px.
-
-- Steps: 1366x768, new visitor: Start, Trap, Stop. Double-click the 808 block (notes open, ghost notes appear, Next is hidden). Click a block in the timeline (Next comes back). Press a note, hold it 0.35 s or longer, move 1 px sideways, let go. For the block: notes have the keyboard, press a block in the lower half of its row, hold 0.6 s, pull 4 px sideways.
-- Seen: s8c.cjs, mouse only: pitch 32 -> 34 after 350 and 500 ms, unchanged after 200 ms. Same with House at 1280x720 (33 -> 35) and Lo-fi at 1100x700 (41 -> 43). The notes panel's top moves 477 -> 454 -> 477. s8b.cjs: a Voice lead block goes to Pad in 2 of 3 press positions. s8d.cjs: a change by Claude arriving while a note is held does the same (33 -> 34). With the line keeping its place (fix1.cjs): 29 -> 29, no jump. Scripts in (reviewer's scratch) layout/
-- Cause: studio/src/ghost/line.js:22, 41, 45 and 89: 0.3 s after the notes get the keyboard, now() hides the line because ghost notes are there. It only waits for a drag, not for a pressed button. view.js:123 and 128 compare the pointer with the place of the press before the panel moved, so 1 px of movement becomes a drag of 23 px; roll.js:147 and playlist.js:184 turn that into rows.
-- Repair: line.js: while ghost notes speak, keep the line's place (visibility hidden instead of hidden), and never show or hide it while a button is down. view.js: when the panel has moved or changed size since the press and nothing is dragged yet, take the press anew from the new place; that also covers a change that arrives.
-
-### keys-2: In the Mixer and the Channel Rack, Tab adds instruments or builds a whole song instead of going to the next control
-
-**broken**. In a song of your own you go from a balance slider to the fader and to Mute with Tab, the only key that does that. Each press adds a part instead: a guitar, a bass, a beat. In the Channel Rack one Tab from a volume knob arranges the whole song. The keyboard never reaches the next control.
-
-- Steps: A song of one's own with a melody of 8 bars, so that the line "Next" is shown. Open the Mixer, focus the balance of an instrument, press Tab three times. Open the Channel Rack, focus a volume knob, press Tab. Separately: ghost notes are visible in Notes, click "Metronome" in the panel Play, press Tab.
-- Seen: nexttab.cjs: the focus stayed on "My tune: balance" while the instruments went My tune -> +Guitar -> +Bass -> +Drums, 3 undo steps. In the rack one Tab took "Make it a song", the instrument Transitions came in and the focus was lost. Tab after the click on "Metronome": 8 -> 14 notes, 2 -> 4 bars, "keep the idea". Scripts in (reviewer's scratch) keys.
-- Cause: ghost/line.js:70: `inside` is true for every control within a panel's scroller (all mixer channels, all rack rows), so Tab is taken there. ghost/index.js:69 accepts focus on the body, which is where main.js:146 puts it after any mouse click, also one in a panel at the side.
-- Repair: ghost/line.js:70: return false for Tab when `el.closest('button, input, select, [role=slider]')`. In the copy Tab then goes balance -> volume -> mute -> solo and the song stays as it is. ghost/index.js:69: with focus on the body also ask `this.next?.near`, as the line "Next" does (this part not tried).
-
-### layout-4: Phone held sideways: the small Next button lies on the kick pad, the Level switch and the instrument names
-
-**broken**. Playing the kick on the pads opens the line Next instead of making a sound. The level bars under the notes can be opened but not closed again. The mute lamps of the lower rows and the last instrument's name are hidden. Messages lie in the middle of the panel.
-
-- Steps: 800x390, touch, own song. Rack, Pads: tap the lower left corner of Kick. Notes: tap the Level strip, then Level at the left to close it. Song: scroll to the last instrument. With the parts of a change open: change something by hand, switch that part off and read the message.
-- Seen: s6.cjs: Next at 8-66 x 334-384; two taps on Kick at 47,358 and 47,343 gave no hit and opened and closed Next; after the tap on Level the bars stay open and Next opens; the last instrument's name is 61 % under it. s1.cjs: mute lamps of Hat (or Clap) 100 % covered. s23.cjs: the message at 275-312 lies behind the list of parts (104-307), 17 % readable.
-- Cause: studio/src/ghost/style.css:13: at 500 px and lower the line is fixed at the lower left, over the panels, which have no room to scroll below it. Line 14 lifts messages by 78 px for a line that takes no height there.
-- Repair: At max-height 500px put the small button over the lower end of the strip of tools (left: auto; right: 2px; .nexted #rail { padding-bottom: 58px }) and leave messages at bottom: 8px. Tried in fix4.cjs: three taps give Kick, Kick, Kick, and the last tool can still be reached.
-
-### keys-9: Esc does not leave Slide or let go of a time effect: it skips ideas instead, up to seven presses
-
-**confusing**. Slide is on in a song of your own and you press Esc to get out. Another idea flashes by, then the line "Next" changes, again and again. Only the seventh Esc ends Slide. On the way the ghost notes go quiet for two minutes, and the studio has learned that you do not want "Make it a song".
-
-- Steps: Song in the style House, open the bass in Notes, switch Slide on, click an empty place in the notes, press Esc until it is off. Then choose a time effect in the timeline and press Esc.
-- Seen: esc.cjs: Esc 1 to 3 went to the ghost notes, 4 to 6 to "Next" (learned: song refused 3 times, which moves it to the end of the list), and 7 ended Slide. With a time effect chosen it took 4 presses. Script in (reviewer's scratch) keys.
-- Cause: ghost/line.js:71 gives way for selected blocks, selected notes and the pencil, but not for what came with Pitch and time: `state.slide` (tune/index.js:102) and `state.times` (tune/bands.js:13). By reading, the same holds for sung notes selected in Voice (tune/sheet.js:91).
-- Repair: ghost/line.js:71: `S.panel === 'song' ? S.sel.size > 0 || S.times?.length : S.notes.size > 0 || S.draw || S.slide`. In the copy the time effect goes with the first Esc, and Slide ends right after the ghost notes, on the fourth press, with nothing learned. Adding S.slide to the condition in ghost/index.js:70 would make it the first (not tried). Voice needs `app.tune.voice.sel.size` as well (not tried).
-
 ## lead
 
 ### files-1: A project file from somebody else can carry a program that runs when its Sonic Pi script is played

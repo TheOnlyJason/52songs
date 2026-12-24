@@ -120,11 +120,13 @@ export class View {
     el.addEventListener('pointerdown', e => {
       if (this.pinch) return; const p = this.local(e), hit = this.at(p); this.touched = Date.now(); this.waiting = null; this.app.focus?.(this); this.scroll.focus({ preventScroll: true });
       if (e.button === 2) return; if (e.button === 1) { e.preventDefault(); down = { p, hit, pan: [this.scroll.scrollLeft, this.scroll.scrollTop] }; el.setPointerCapture(e.pointerId); return; }
-      down = { p, hit, at: e.timeStamp, moved: false, make: !p.touch || (hit?.layer ? Boolean(hit.layer.press) && hit.layer.grabs?.(hit, p) !== false : this.grabs(hit, p)), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.pass('down', hit, p);
+      down = { p, hit, box: el.getBoundingClientRect(), at: e.timeStamp, moved: false, make: !p.touch || (hit?.layer ? Boolean(hit.layer.press) && hit.layer.grabs?.(hit, p) !== false : this.grabs(hit, p)), lifted: false }; if (down.make) el.setPointerCapture(e.pointerId); this.pass('down', hit, p);
       if (p.touch) long = setTimeout(() => { if (down && !down.moved) { down.lifted = true; this.pass('menu', hit, p); } }, 480);   // a long touch opens the menu; moving on from there drags
     });
     el.addEventListener('pointermove', e => {
       const p = this.local(e); this.touched = Date.now(); if (!down) { if (!p.touch) { const h = this.at(p); el.style.cursor = this.pass('cursor', h, p) || 'pointer'; this.over_?.(h?.layer ? null : h, p); } return; }
+      // a panel that moved under a resting finger or button is no drag: the way begins anew from here
+      if (!down.moved && !down.pan && down.box) { const b = el.getBoundingClientRect(); if (Math.abs(b.top - down.box.top) > 0.5 || Math.abs(b.left - down.box.left) > 0.5) { down.p = p; down.box = b; return; } }
       const way = Math.hypot(p.x - down.p.x, p.y - down.p.y), ms = Math.max(e.timeStamp - down.at, 1); if (!down.moved && !down.pan && way > slop(p)) {
         down.moved = true; clearTimeout(long); let h = down.hit;
         if (down.make && p.touch && !down.lifted && ms < 150 && way / ms > 0.3 && (/^(note|level|empty)$/.test(h?.kind) || (h?.kind === 'clip' && Math.abs(p.y - down.p.y) > Math.abs(p.x - down.p.x)))) down.pan = [this.scroll.scrollLeft, this.scroll.scrollTop];   // a quick swipe scrolls, also on something that could be dragged; sideways a selected block always goes with the finger
