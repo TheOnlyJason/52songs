@@ -83,13 +83,18 @@ function longer(p, ids, by) {
   return { ...p, patterns: p.patterns.map(o => ids.has(o.id) ? { ...o, len: far(o.len), notes: o.notes.map(n => ({ ...n, l: far(n.l) })) } : o), clips: p.clips.map(c => { if (!ids.has(c.p)) return c; const n = { ...c, t: to.get(c.id), len: far(c.len) }; for (const f of ['off', 'fi', 'fo', 'fa', 'fz']) if (c[f]) n[f] = far(c[f]); if (c.tk) n.tk = { ...c.tk, at: c.tk.at.map(far) }; return n; }) };
 }
 const plays = (p, name) => { const T = new Map(p.tracks.map(t => [t.id, t])), y = `*${name}`; return new Set(p.patterns.filter(o => T.get(o.track)?.kind === 'audio' && o.notes.some(n => T.get(o.track).voices[n.x || 0]?.layers[0].y === y)).map(o => o.id)); };
+const shared = (p, name) => p.tracks.some(t => t.kind !== 'audio' && t.voices.some(v => v.layers.some(l => l.y === `*${name}`)));
+/** an own sound can be an instrument, too: the recording then gets an entry of its own, so that nothing done to it reaches the instrument */
+function apart(p, name) {
+  if (!shared(p, name)) return [p, name]; let now = name; for (let i = 2; p.samples[now]; i++) now = `${name}_${i}`; return [{ ...p, samples: { ...p.samples, [now]: p.samples[name] }, tracks: p.tracks.map(t => t.kind !== 'audio' ? t : { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(l => l.y === `*${name}` ? { ...l, y: `*${now}` } : l) })) }) }, now];
+}
 function under(p, name, sound, of, loud) {
   const old = p.samples[name], { of: _, ...rest } = old, entry = { ...rest, src: sound.src, dur: sound.dur, ...(of ? { of } : {}) }; if (sound.src === old.src) return { ...p, samples: { ...p.samples, [name]: entry } };
-  const key = sound.src.replace(/\W/g, '_'), taken = k => p.samples[k] && k !== name && (p.samples[k].src !== sound.src || JSON.stringify(p.samples[k].of) !== JSON.stringify(of || undefined)); let now = key; for (let i = 2; taken(now); i++) now = `${key}_${i}`; const { [name]: __, ...samples } = p.samples, y = `*${name}`;
+  const key = sound.src.replace(/\W/g, '_'), taken = k => p.samples[k] && k !== name && (p.samples[k].src !== sound.src || JSON.stringify(p.samples[k].of) !== JSON.stringify(of || undefined)); let now = key; for (let i = 2; taken(now); i++) now = `${key}_${i}`; const { [name]: __, ...others } = p.samples, samples = shared(p, name) ? p.samples : others, y = `*${name}`;
   return { ...p, samples: { ...samples, [now]: entry }, tracks: p.tracks.map(t => t.kind === 'audio' && t.voices.some(v => v.layers[0].y === y) ? { ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.map(l => l.y === y ? { ...l, y: `*${now}`, amp: r4(l.amp * loud) } : l) })) } : t) };
 }
 /** What is to be done to the recording `name`: of {src, dur, notes, k?, x?, g?, due?}, null for nothing. sound {src, dur}: it is there already; without it the one before plays on until arrived() */
-export function planned(p, name, of, sound) {
-  const old = p.samples[name]; if (!old) return p; const by = (of?.k || 1) / (old.of?.k || 1), ids = plays(p, name), q = sound ? under(p, name, sound, of, 1 / (old.of?.g || 1)) : { ...p, samples: { ...p.samples, [name]: { ...old, dur: of.dur * (of.k || 1), of } } }; return Math.abs(by - 1) < 1e-6 ? q : longer(q, ids, by);
+export function planned(p0, name0, of, sound) {
+  if (!p0.samples[name0]) return p0; const [p, name] = apart(p0, name0), old = p.samples[name], by = (of?.k || 1) / (old.of?.k || 1), ids = plays(p, name), q = sound ? under(p, name, sound, of, 1 / (old.of?.g || 1)) : { ...p, samples: { ...p.samples, [name]: { ...old, dur: of.dur * (of.k || 1), of } } }; return Math.abs(by - 1) < 1e-6 ? q : longer(q, ids, by);
 }
 export const arrived = (p, name, sound, of) => p.samples[name] ? under(p, name, sound, of, (of.g || 1) / (p.samples[name].of?.g || 1)) : p;

@@ -23,7 +23,11 @@ export function panel(app) {
   const missing = () => { const p = app.project, x = app.index, has = new Set(p.clips.map(c => x.pats.get(c.p)?.track).map(id => x.tracks.get(id)).filter(t => t && !t.mute).flatMap(t => t.kind === 'drums' ? t.role === 'fx' ? [] : ['drums'] : t.kind === 'audio' ? [] : [kindAt(t)])); return !has.size ? [] : [['Add a bass', 'bass', ['bass', '808', 'sub']], ['Add chords', 'chords', ['keys', 'piano', 'organ', 'pad', 'guitar', 'strings', 'choir']], ['Add drums', 'drums', ['drums']]].filter(([, , k]) => !k.some(w => has.has(w))); };
   const aim = o => { place = o; like = null; if (o.track && !words.trim()) kind = null; search(); };
 
+  const recording = () => { const r = app.record; return Boolean(r && (r.rec.phase !== 'idle' || r.hands?.phase !== 'idle' || r.hum?.on)); };
+  /** nobody else is using the player: a comparison, a recording, or an idea that is heard before it is in the song */
+  const free = () => !recording() && !app.takes?.compare.on && [app.project, on?.project].includes(app.player.project);
   function hear(sound, { held = true } = {}) {
+    if (!held && !(app.player.playing && free())) return; if (recording()) return app.say('Stop the recording first, then the sounds can be heard'); if (app.takes?.compare.on) app.takes.compare.stop();
     clearTimeout(timer); if (on?.id === sound.id && on.alone === alone) { on.held ||= held; return; }
     const v = app.player, was = on, o = goal(sound), started = was ? was.started : !v.playing; let r; try { r = trial(app.project, sound, o, was?.near ?? app.spot ?? v.position, alone); } catch (e) { app.say(e.message); return; }
     on = { ...r, id: sound.id, alone, held: held || Boolean(was?.held), started, rest: was ? was.rest : v.position, near: was?.near ?? app.spot ?? v.position, place: o }; if (on.held) last = sound.id; ours = true; v.update(r.project);
@@ -31,7 +35,7 @@ export function panel(app) {
     ours = false; if (!v.playing) v.play(r.region[0]).catch(() => { app.say('The sound did not start. Try again'); end(); }); mark(); announce(`${sound.name}, ${alone ? 'on its own' : 'in the song'}`);
   }
   let ours = false;
-  function end(quiet) { clearTimeout(timer); const was = on; if (!was) return; on = null; const v = app.player, s = app.state; ours = true; if (was.started && !quiet) v.stop(true); if (v.project !== app.project) v.update(app.project); v.setLoop(s.looping ? s.loop : null); v.setPattern(s.mode === 'loop' ? s.pattern : null, s.clip); if (was.started && !quiet && !v.playing) v.seek(was.rest); ours = false; mark(); }
+  function end(quiet) { clearTimeout(timer); const was = on; if (!was) return; on = null; const v = app.player, s = app.state, others = app.takes?.compare.on || ![was.project, app.project].includes(v.project); if (others || recording()) { if (!others && v.project !== app.project) v.update(app.project); return mark(); } ours = true; if (was.started && !quiet) v.stop(true); if (v.project !== app.project) v.update(app.project); v.setLoop(s.looping ? s.loop : null); v.setPattern(s.mode === 'loop' ? s.pattern : null, s.clip); if (was.started && !quiet && !v.playing) v.seek(was.rest); ours = false; mark(); }
   const t0 = id => app.index.tracks.get(id), settling = new Map(), taste = what => app.brain?.taste?.(what);
   function settle(sound, id, row) {   // a sound that is taken back or replaced within seconds was only a try
     const key = `${id} ${row}`, song = app.state.week, wish = read(words).wishes.find(w => w.m === 'bright'); clearTimeout(settling.get(key)); settling.set(key, setTimeout(() => {

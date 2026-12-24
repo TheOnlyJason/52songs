@@ -10,9 +10,9 @@ export class Metro {
     const load = async b => { const n = e.nextBuf++; await e.fill(n, b, true); return n; }; e.ticks = { high: await load(tick(true)), low: await load(tick(false)), mark: await load(wav([dot], 44100, 16).buffer) }; return e;
   }
   play(buf, at, amp) { const e = this.app.player.engine; e.send([['/s_new', 'sonic-pi-basic_mono_player', e.alloc.node(), 0, 0, 'buf', buf, 'amp', 1.4142 * amp, 'out_bus', e.alloc.out]], at - PAD / 44100); }
-  count(beats, t0, spb) { const { bar } = this.app.project, { ticks } = this.app.player.engine; for (let b = 0; b < beats; b++) this.play(b % bar < 1e-6 ? ticks.high : ticks.low, t0 - (beats - b) * spb, 0.5); }
+  count(beats, t0, spb) { const { bar } = this.app.project, { ticks } = this.app.player.engine; for (let b = 0; b < beats; b++) this.play(b % bar < 1e-6 ? ticks.high : ticks.low, t0 - (beats - b) * spb, 0.5 * this.app.player.volume); }
   beat(on) {
     const pl = this.app.player, bar = this.app.project?.bar; if (!on || !bar) { this.sent = Math.max(this.sent, pl.sent); return; }
-    for (const r of pl.runs) { const end = Math.min(r.stop ?? Infinity, pl.sent); for (let b = Math.ceil(r.from - 1e-6); b < r.to - 1e-6; b++) { const t = r.t0 + (b - r.from) * r.spb; if (t >= end - 1e-6) break; if (t <= this.sent + 0.02) continue; this.play(Math.abs(b / bar - Math.round(b / bar)) < 1e-6 ? pl.engine.ticks.high : pl.engine.ticks.low, t, 0.4); this.sent = t; } }
+    for (const r of pl.runs) { const end = Math.min(r.stop ?? Infinity, pl.sent); for (let b = Math.ceil(r.from - 1e-6); b < r.to - 1e-6; b++) { const t = r.t0 + (b - r.from) * r.spb; if (t >= end - 1e-6) break; if (t <= this.sent + 0.02) continue; this.play(Math.abs(b / bar - Math.round(b / bar)) < 1e-6 ? pl.engine.ticks.high : pl.engine.ticks.low, t, 0.4 * pl.volume); this.sent = t; } }
   }
 }
