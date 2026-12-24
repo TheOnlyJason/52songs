@@ -64,7 +64,7 @@ test('recorded drums: strengths, takes, and never the same take twice in a row',
 
 const { Player } = await import('../../src/player.js'), { Alloc } = await import('../../src/session.js'), wait = ms => new Promise(r => setTimeout(r, ms));
 function setup(project) {
-  const p = new Player(), log = [], e = { bufs: new Proxy({}, { get: () => 1, has: () => true }), alloc: new Alloc(), lead: () => 0, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } }, send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, tidy() {}, ready: () => true, async prepare() {} };
+  const p = new Player(), log = [], e = { bufs: new Proxy({}, { get: () => 1, has: () => true }), alloc: new Alloc(), lead: () => 0, hold() {}, free() {}, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } }, send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, tidy() {}, ready: () => true, async prepare() {} };
   e.alloc.out = e.alloc.bus(); Object.assign(p, { engine: e, meter: {}, ctx: { state: 'running' }, project }); return { p, e, log };
 }
 test('the dial turned while it plays: every hit once', async () => {
