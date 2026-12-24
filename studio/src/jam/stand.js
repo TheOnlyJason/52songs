@@ -18,7 +18,7 @@ export class Stand {
       try {
         await on; const e = this.engine ||= await Engine.create(this.ctx, { autoConnect: false });
         if (!this.out) {
-          const { ctx } = this, half = ctx.createGain(), bend = ctx.createWaveShaper(); half.gain.value = 0.5; bend.curve = soft(); this.out = ctx.createGain(); this.out.gain.value = this.level; this.meter = ctx.createAnalyser(); this.meter.fftSize = 1024; e.sc.node.connect(half).connect(bend).connect(this.out).connect(ctx.destination); this.out.connect(this.meter);
+          const { ctx } = this, half = ctx.createGain(), bend = ctx.createWaveShaper(); half.gain.value = 0.3; bend.curve = soft(); this.out = ctx.createGain(); this.out.gain.value = this.level; this.meter = ctx.createAnalyser(); this.meter.fftSize = 1024; e.sc.node.connect(half).connect(bend).connect(this.out).connect(ctx.destination); this.out.connect(this.meter);
           e.alloc.out = e.alloc.bus();   // the studio's own outlet has a limiter that looks ahead; here nothing may be late
         }
         await e.prepare(this.project, (n, of) => onProgress(n / of)); if (!this.outlet) { this.outlet = true; e.send([['/s_new', 'sonic-pi-basic_mixer', e.alloc.node(), 1, 0, 'in_bus', e.alloc.out, 'out_bus', 0, 'amp', this.loud]]); }

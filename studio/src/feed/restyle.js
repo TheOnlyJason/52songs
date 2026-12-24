@@ -5,7 +5,7 @@ import { sounding } from '../score.js';
 import { EVEN, agreeing, played, yielding } from './dress.js';
 
 // dB: the finished weeks are mixed louder than what is made here (measured on the choruses of weeks 1 and 12)
-const FINISHED = 2.8;
+const FINISHED = 3.8;
 const EPS = 1e-3, BAND = new Set(['drums', 'perc', 'bass', 'chords', 'keys', 'pad', 'arp']), PARTS = ['drums', 'chords', 'bass', 'pad'], AS = { perc: 'drums', keys: 'chords', arp: 'chords' };
 const bandOf = p => { const F = facts(p); return p.tracks.filter(t => t.kind !== 'audio' && BAND.has(F.tracks.find(f => f.id === t.id)?.part)).map(t => ({ id: t.id, part: F.tracks.find(f => f.id === t.id).part })); };
 const plays = (p, id, a, z) => sounding(p, id, a, z).some(m => m.t >= a - EPS);
