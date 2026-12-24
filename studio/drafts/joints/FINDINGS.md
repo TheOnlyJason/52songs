@@ -102,6 +102,8 @@ silence or a wrong sound; arrange
 
 **Cause.** sing/screen.js:65 with record/recorder.js:66 (hushed) mutes the blocks of the tune in the bars that were sung, once. arrange/build.js:131 (everywhere) copies only the recording, and actions.js:53 (remove) only takes the recorded block away.
 
+**Settled so far.** Deleting the take lets the tune be heard again: `heardAgain` in src/sing/lines.js, used by actions.js, the Channel Rack and `remove_track`. Open: the copies in the other choruses.
+
 **Repair.** In inEvery (arrange/index.js:16), silence the tune under each new copy with app.record.rec.hushed. In actions.js, when a recorded block is deleted, un-mute the muted blocks of notes under it if no other recording lies there.
 
 ### words-8: A clip of a hook that the person has sung has no words.
