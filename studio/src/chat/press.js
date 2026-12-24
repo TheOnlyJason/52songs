@@ -1,4 +1,4 @@
-import { apply, places } from '../ops.js';
+import { apply, places, tracksNamed } from '../ops.js';
 import { lengthOf } from '../model.js';
 import { entries } from '../find.js';
 import { hush } from '../ui.js';
@@ -13,7 +13,7 @@ const EXPORTS = { mp3: 'MP3 file', wav: 'WAV file (zip)', stems: 'Every instrume
 const LABEL = { 'record': 'Record', 'add sound file': 'Choose a sound file', 'open file': 'Open a project file', 'new song': 'New song', 'copy song': 'Copy this song', 'delete song': 'Delete this song', 'earlier versions': 'Earlier versions', 'fix voice': 'Fix the voice', 'fix mix': 'Fix the mix', 'finish sound': 'Finish the sound', 'other takes': 'Three other takes', 'check mix': 'Check the mix', 'songs': 'My songs', 'raw voice': 'The voice as it was sung', 'undo': 'Undo', 'redo': 'Redo' };
 export const labelOf = o => o.name === 'export' ? { mp3: 'Save as MP3', wav: 'Save as WAV', stems: 'Save every instrument', midi: 'Save MIDI and Sonic Pi', project: 'Save the project file' }[o.to] || 'Export' : LABEL[o.name] || `Open ${o.to || o.name}`;
 
-const SHOWS = /^(?:Tool|Panel|Setting:(?:draw|lock|ghosts)|Trade:(?!quantize|meter|curve))/, at = (app, bars) => { if (!bars) return null; if (bars === 'selection') { const a = app.chat?.aim(); return a?.spans.length ? { from: a.spans[0][0], to: a.spans.at(-1)[1] } : null; } return places(app.project, bars)[0]; };
+const SHOWS = /^(?:Tool|Panel|Setting:(?:draw|lock|ghosts|Tempo|Key)|Trade:(?!quantize|meter|curve))/, at = (app, bars) => { if (!bars) return null; if (bars === 'selection') { const a = app.chat?.aim(); return a?.spans.length ? { from: a.spans[0][0], to: a.spans.at(-1)[1] } : null; } return places(app.project, bars)[0]; };
 /** what opens something and changes nothing, by its own name or by what people call it */
 function opens(app, text) { const best = rank(entries(app).filter(e => SHOWS.test(e.id) && e.run), text)[0]; if (best && best.score >= 1.6) return best; return null; }
 /** "split vocals", "the drum grid thing": Claude and people add words that no name has. The words that lead somewhere decide, if they lead to one place */
@@ -22,6 +22,9 @@ const recordings = app => { const { tracks, pats } = app.index, seen = new Set()
 // a message from before must not pass for the answer of what is started now
 const message = () => document.querySelector('#say.on')?.firstChild?.textContent?.trim() || '';
 
+const named_ = (app, name) => { if (!name) return []; try { return tracksNamed(app.project, name).map(t => t.id); } catch { return []; } };
+/** the recordings that are meant: of the instrument that was named, else what is selected, else all */
+function chosen(app, all, who) { const of = c => app.index.pats.get(c.p).track, ids = who.length ? who : app.chat?.aim()?.kind === 'track' ? app.chat.aim().tracks : [], l = ids.length ? all.filter(c => ids.includes(of(c))) : all.filter(c => app.state.sel.has(c.id)); return l.length ? l : all; }
 const STRICT = { gentle: 0.25, natural: 0.5, robot: 1 };
 async function voices(app, clips, x) {
   hush(); let done = 0, last = ''; for (const c of clips) { if (!app.index.clips.has(c.id)) continue; if (await app.tune.finish(c.id, x)) done++; last = message() || last; if (clips.length > 1 && /not on this device/.test(last)) break; }
@@ -41,24 +44,24 @@ export function hindered(app, o) {
 
 /** carries out one of NAMES in front of the person: {said, later?: a promise of what came of it, song: whether it can change the song} */
 export function press(app, o) {
-  const no = hindered(app, o); if (no) return { said: `${no}.`.replace(/\.\.$/, '.'), failed: true }; const p = app.project, { rec, hands } = app.record || {}, act = app.do, bar = b => Math.floor(b / p.bar + 1e-3) + 1, w = at(app, o.bars), end = w && Math.max(bar(w.to) - 1, bar(w.from)), one = w && end === bar(w.from), here = w && (one ? `Bar ${end}` : `Bars ${bar(w.from)} to ${end}`), item = (menu, label) => app.menus[menu]().find(i => i?.label === label);
+  const no = hindered(app, o); if (no) return { said: `${no}.`.replace(/\.\.$/, '.'), failed: true }; const p = app.project, { rec, hands } = app.record || {}, act = app.do, who = named_(app, o.track), bar = b => Math.floor(b / p.bar + 1e-3) + 1, w = at(app, o.bars), end = w && Math.max(bar(w.to) - 1, bar(w.from)), one = w && end === bar(w.from), here = w && (one ? `Bar ${end}` : `Bars ${bar(w.from)} to ${end}`), item = (menu, label) => app.menus[menu]().find(i => i?.label === label);
   switch (o.name) {
     case 'play': if (w) act.song.to(w.from, true); else if (!app.player.playing) act.song.play(); return { said: w ? `Playing from bar ${bar(w.from)}.` : 'Playing.' };
     case 'stop': { const on = rec && /count|on/.test(rec.phase); if (on) rec.stop(); else act.song.stop(); return { said: on ? 'The recording has stopped. What you sang is kept.' : 'Stopped.' }; }
-    case 'raw voice': return { said: 'One moment…', later: raw(app, recordings(app).filter((c, _, l) => !l.some(k => app.state.sel.has(k.id)) || app.state.sel.has(c.id))), song: true };
+    case 'raw voice': return { said: 'One moment…', later: raw(app, chosen(app, recordings(app), who)), song: true };
     case 'songs': document.querySelector('#pick')?.click(); return { said: 'These are all songs.' };
     case 'metronome': { const on = o.to !== 'off'; rec.set({ click: on }); hands?.set?.({ click: on }); return { said: on ? 'The metronome is on. It clicks while you record or play something in, not while you only listen.' : 'The metronome is off.' }; }
     case 'count-in': { const n = Number(o.to); rec.set({ count: n }); hands?.set?.({ count: n }); return { said: n ? `Recording begins with ${n === 1 ? 'one bar' : 'two bars'} of count-in.` : 'No count-in any more.' }; }
     case 'grid': { app.set({ snap: String(o.to), ...(o.to === 'auto' ? {} : { rsnap: String(o.to) }) }); return { said: o.to === 'off' ? 'No grid: things land where you drop them.' : o.to === 'auto' ? 'The grid follows the zoom again.' : `Grid: ${gridOf(p, String(o.to)).label}, in the timeline and in the notes.` }; }
     case 'repeat': if (o.to === 'off') { if (!app.state.looping) return { said: 'Nothing was repeating.' }; act.song.once(); return { said: 'Repeat is off.' }; } act.song.over(w.from, w.to, here); return { said: `${here} ${one ? 'repeats' : 'repeat'} now.` };
     case 'go to': act.song.to(w.from); return { said: `The playhead is at bar ${bar(w.from)}.` };
-    case 'open': { const e = opens(app, o.to) || near(app, o.to); e.run(); return { said: `${e.label}${e.kind !== 'Tool' && e.kind !== 'Panel' && e.kind !== 'Setting' && e.kind !== e.label ? ` is in ${e.kind}` : ''}: open now.` }; }
+    case 'open': { const e = opens(app, o.to) || near(app, o.to); if (who.length) act.blocks.track(who[0]); e.run(); return { said: `${e.label}${e.kind !== 'Tool' && e.kind !== 'Panel' && e.kind !== 'Setting' && e.kind !== e.label ? ` is in ${e.kind}` : ''}: open now.` }; }
     case 'undo': { const l = []; for (let k = 0; k < Math.min(Math.max(Number(o.to) || 1, 1), 30); k++) { const x = app.back('undo'); if (!x) break; l.push(x); } return { said: l.length ? `Undone, ${l.length} ${l.length === 1 ? 'step' : 'steps'}: ${l.join('; ')}.${l.length < Number(o.to) ? ' There was nothing before that.' : ''}` : 'Nothing to undo.', song: true }; }
     case 'redo': { const x = app.back('redo'); return { said: x ? `Back again: ${x}.` : 'There is nothing to bring back.', song: true }; }
     case 'zoom': { const v = app.views[o.to === 'all' ? 'song' : app.state.panel] || app.views.song; if (o.to === 'all') { app.set({ panel: 'song' }); v.zoom((v.W - v.gutter - 8) / v.whole); v.scroll.scrollLeft = 0; } else v.zoom(v.zx * (o.to === 'out' ? 1 / 1.4 : 1.4)); return { said: o.to === 'all' ? 'The whole song is in view.' : o.to === 'out' ? 'More of the song is in view.' : 'Closer now.' }; }
     case 'help': app.help(); return { said: 'This is how the studio works. The keys are listed there too.' };
     case 'original': case 'my version': { const i = item('more', o.name === 'original' ? 'Original' : 'My version'); if (!i) return { said: 'A song of your own has no other original. Export, Earlier versions has what was kept.' }; i.run(); return { said: o.name === 'original' ? 'This is the song as it was made.' : 'This is your version.' }; }
-    case 'fix voice': { const all = recordings(app), sel = all.filter(c => app.state.sel.has(c.id)); if (all.length > 1 && !sel.length && all.length > 6) return { said: `There are ${all.length} recordings. Click the ones you mean and say it again.` }; const l = sel.length ? sel : all; return { said: 'Listening to the voice and to the band…', later: voices(app, l, STRICT[o.to] ?? 0.5), song: true }; }
+    case 'fix voice': { const all = recordings(app), sel = chosen(app, all, who); if (sel === all && all.length > 6) return { said: `There are ${all.length} recordings. Click the ones you mean and say it again.` }; const l = sel; return { said: 'Listening to the voice and to the band…', later: voices(app, l, STRICT[o.to] ?? 0.5), song: true }; }
     case 'check mix': case 'fix mix': app.shell.show('doctor'); return { said: 'The Mix Doctor is listening to every instrument. This takes a moment.', later: doctor(app, o.name === 'fix mix'), song: true };
     case 'finish sound': if (o.to === 'off') { if (!p.brain?.finish) return { said: 'There is no finished sound to take off.' }; app.shell.show('doctor'); app.doctor.final.off(); return { said: 'The finished sound is taken off again.', song: true }; } { app.shell.show('doctor'); const before = p; return { said: 'The Mix Doctor is listening to the whole song and works out the finished sound…', later: app.doctor.final.run().then(() => app.project !== before ? 'The finished sound is in the song. Compare it in the bar above, and keep it or undo it.' : message() || 'The sound is as it was.'), song: true }; }
     case 'other takes': { const b = w?.from ?? app.player.position, s = p.sections.findLast(x => x.t <= b + 1e-3) || p.sections[0]; app.arranger.otherTakes(s); return app.project !== p ? { said: `Three other ways to play ${short(s.name)} are in the bar above. Switch between them while it plays.`, song: true } : { said: message() || `Nothing in ${short(s.name)} could be played differently.` }; }

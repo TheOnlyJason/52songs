@@ -13,6 +13,8 @@ Simple wishes ("bass louder in the chorus") are done by the page itself, at once
 | `plain.js` | pure: `understood(project, words, {sel, sounds})`: a simple wish as `{act, tracks, where, ...}`, or null when it is not one of the known sentences (`SHAPES`) with known words. A new way of saying something is a new shape; then run `plain-measure.mjs` and the attacks |
 | `deed.js` | pure: `carried(project, wish, sel)`: the song with it done and a sentence about it, or why nothing changed |
 | `atonce.js` | both for the page: what is selected, undo, play, stop, one undo step; the wishes offered as buttons |
+| `named.js` | pure: `named(project, words, {sel})`: a sentence that names something the page can do ("record over chorus 2", "how do I export stems", "what key is this"). The whole sentence has to fit. `NAMES` is the list, for Claude's tool `press` too; `THEIRS` are those that only the person may do |
+| `press.js` | `press(app, {name, to, bars, track})` does it in front of the person, `hindered` says why not, `standsNow` is what Claude is told besides the song (last steps, metronome, what is tuned). "open" finds its places in the list of Find anything (`find.js`) |
 | `mention.js` | "@" in both fields offers sections, instruments and bars; what is chosen stands there as plain words |
 | `fit.js` | "make the chords fit my voice", without Claude: hears the recording (`split/to-notes.js`), finds chords (`ghost/compose.js`), changes only bars that do not fit, as a take. `chordsUnder` is pure |
 | `spot.js` | the field at the selection (Ctrl or Cmd K, the speech bubble above the panels, the menus) |
@@ -36,8 +38,13 @@ offered only where the page gets it. Without `sample` there is no Claude panel a
 
 While a change is open in Take Diff, its bar has Before, the versions, Keep and Take back, and the card follows it (`taken`, `fate` in `index.js`); once it is decided, the card has the way back.
 
+What Claude presses happens when its answer is there, and the page writes under the answer what came of it. Recording, files and other songs become buttons in the answer. A job that works on the
+whole song (`fix voice`, `finish sound` ...) becomes a button too when the same answer has changed the song. A new command is a line in `NAMES`, one in `LIST` and a case in `press`.
+
+An operation refuses a field that its `help` line does not name (`fieldsFit` in `ops.js`), so `help` has to name every field in its first braces or as `field: ...`.
+
 A new operation (`register` in `ops.js`) is in the instructions by itself: its `help` line is all that Claude knows about it.
 
 Trials: `node studio/test/tools/ask.mjs` (without arguments: how to use it) stands in for Claude: `new` writes `DIR/prompt.txt`, all that Claude would read; `call` gives a tool's answer;
 `answer` ends the turn and writes `DIR/report.txt`; `next` asks on, `--back` after the last change was taken back; `--spoil` changes the song first and tells nobody. Results:
-`test/tools/chat-trials.md`. Tests: `chat.test.mjs` and `chat-plain.test.mjs` (Node), `chat.cjs` (browser; `SHOTS=folder` saves pictures in five sizes).
+`test/tools/chat-trials.md`. Tests: `chat.test.mjs`, `chat-plain.test.mjs` and `chat-named.test.mjs` (Node), `chat-press.cjs` and `chat.cjs` (browser; `SHOTS=folder` saves pictures in five sizes).
