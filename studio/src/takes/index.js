@@ -119,6 +119,15 @@ export class Takes {
   step(d) { const l = this.pieces(); if (!l.length) return; const k = l.findIndex(h => h.id === this.at); this.go(l[k < 0 ? d > 0 ? 0 : l.length - 1 : (k + d + l.length) % l.length].id); }
 
   recall(text) { return recall(this.app, this, text); }
+  /** every version of the song that is still there, newest first: [{id, title, state, project}]. An id is good as long as the change is in the list */
+  reach() {
+    const seen = new Set([this.app.model.project]), out = []; for (const t of [...this.list].reverse()) { if (t.tool === 'two') continue; const many = t.versions.length > 1; for (const k of [...t.versions.keys(), -1]) { const project = t === this.open ? k === t.shown ? this.app.model.project : t.lines[k + 1].project : t.came[k + 1]; if (seen.has(project)) continue; seen.add(project); out.push({ id: `${t.id}:${k}`, title: k < 0 ? `Before: ${t.title}` : many ? `${this.label(k, t)}${t.versions[k].title && !t.versions[k].mix ? `, ${t.versions[k].title}` : ''}: ${t.title}` : t.title, state: k < 0 ? 'before' : t === this.open ? 'open' : t.state, project }); } } return out.slice(0, 40);
+  }
+  /** {from: an id of reach(), tracks: ids or null for all that the change touched, bars: [[from, to] in beats] or null} put into a song that need not be the one on the screen: {project, text} or {error} */
+  blend({ from, tracks = null, bars = null }, project = this.app.model.project) {
+    const [, id, k] = /^(\d+):(-?\d+)$/.exec(from) || [], t = this.list.find(x => x.id === +id), to = t?.came[+k + 1]; if (!to) return { error: 'This version is not there any more' }; const names = l => l.map(x => [project, to].map(p => p.tracks.find(y => y.id === x)).find(Boolean)?.name), lost = tracks?.find(x => !names([x])[0]); if (lost !== undefined) return { error: `There is no instrument ${lost}` };
+    let p = project; for (const span of bars?.length ? bars : [null]) { p = blend(p, to, this.songs(t), { only: tracks, span }); if (!p) return { error: 'The two versions are put together too differently to take single instruments over' }; } const l = p === project ? [] : hunks(project, p); return l.length ? { project: p, text: l.map(h => h.text).join('. ') } : { error: `${tracks ? names(tracks).join(' and ') : 'The song'}: the same in both versions` };
+  }
   keep() { const t = this.open; this.settle(t && t.off[t.last].size && M.same(t.shown === t.last ? this.app.model.project : t.lines[t.last + 1].project, t.lines[0].project) ? 'back' : 'kept'); }   // every piece off: nothing is kept
   takeBack() { this.settle('back'); }
   clean(t, k) { return t.off[k].size ? mixed(t.came[0], t.came[k + 1], t.off[k]) : t.came[k + 1]; }
