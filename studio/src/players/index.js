@@ -1,6 +1,6 @@
 import { dialog, icon, say } from '../ui.js';
 import { register } from '../ops.js';
-import { handOf, setExact, setFeel, stopOf } from './feel.js';
+import { handOf, setExact, setFeel, stopOf, without } from './feel.js';
 import { STOPS } from './drummers.js';
 import { likeTaps } from './like.js';
 
@@ -18,7 +18,7 @@ class Feel {
   open() {
     const { app } = this, box = el('div', 'panel players-panel'), seg = el('div', 'seg players-dial'), about = el('p', 'players-about'), who = el('div', 'players-who'), own = el('div', 'players-own'), like = el('button', '', 'Play it like me'), forget = el('button', '', 'Forget how I tapped'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Feel'); about.setAttribute('role', 'status');
     seg.append(...STOPS.map((s, k) => { const b = el('button', '', s.name); b.setAttribute('role', 'radio'); b.onclick = () => this.set(k); return b; })); seg.onkeydown = e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const k = Math.min(Math.max((this.p.feel?.by || 0) + d, 0), 3); this.set(k); seg.children[k].focus(); };
-    like.title = 'Tap two bars on the pads: the whole band takes over how you play'; like.onclick = () => { document.getElementById('dialog').close(); this.teach(); }; forget.onclick = () => app.edit('feel of the style', p => { const { own: _, ...feel } = p.feel; return { ...p, feel }; }); own.append(like, forget, el('p', 'dim', 'Tap two bars on the pads, and the whole band takes over how you play.'));
+    like.title = 'Tap two bars on the pads: the whole band takes over how you play'; like.onclick = () => { document.getElementById('dialog').close(); this.teach(); }; forget.onclick = () => app.edit('feel of the style', p => { const { own: _, ...feel } = p.feel; return feel.by ? { ...p, feel } : without(p); }); own.append(like, forget, el('p', 'dim', 'Tap two bars on the pads, and the whole band takes over how you play.'));
     box.append(el('p', '', `How tight the band plays, in the whole song. ${told}`), seg, about, el('h3', '', 'Keep these exact'), who, own);
     let names = ''; this.panel = () => {
       const p = this.p, by = p.feel?.by || 0, s = STOPS[by], off = app.readOnly, l = movable(p); [...seg.children].forEach((b, k) => { b.setAttribute('aria-checked', String(k === by)); b.tabIndex = k === by ? 0 : -1; b.disabled = off; }); about.textContent = off ? 'This is the original. Switch to My version to change its feel.' : `${s.name}: ${s.about}${by && p.feel.own ? ', the way you tapped it' : ''}.`; like.disabled = off || !p.tracks.some(t => t.kind === 'drums'); forget.hidden = !p.feel?.own; forget.disabled = off;

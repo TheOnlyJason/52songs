@@ -1,3 +1,10 @@
+pop-*.mp3    Virtuosity Drums, github.com/sfzinstruments/virtuosity_drums, CC0 1.0
+rock-*.mp3   Big Rusty Drums (Karoryfer Samples), github.com/sfzinstruments/karoryfer.big-rusty-drums, CC0 1.0
+dusty-*.mp3  Unruly Drums (Karoryfer Samples), github.com/sfzinstruments/karoryfer.unruly-drums, CC0 1.0
+hand-shaker, hand-tambourine, hand-claps, hand-conga, hand-conga-high  Versilian Community Sample Library, github.com/sgossner/VCSL, CC0 1.0
+All of these mixed from their microphones by tools/studio_drums.py. Exceptions: pop-bass.mp3 is from the sound font below.
+Everything else:
+
 The recorded instruments in this folder are cut out of the sound font MuseScore General 0.2.1 (tools/studio_instruments.py: notes chosen, trimmed, looped, evened out in level and pitch, stored as MP3).
 Its licence and credits:
 

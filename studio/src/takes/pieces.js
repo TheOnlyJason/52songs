@@ -1,4 +1,4 @@
-import { stopOf } from '../players/feel.js';
+import { feelText } from '../players/feel.js';
 import * as M from '../model.js';
 import * as T from '../times.js';
 import { endings } from '../compile.js';
@@ -198,7 +198,7 @@ function make(before, B, edges) {
     const all = come.length ? come : gone, places = all.map(({ x }) => now([x.t, x.t + x.len])), who = lane ? (Y.tracks.get(lane) || X.tracks.get(lane)).name : 'The whole song'; l.h = add({ id: `times:${lane || 'all'}`, kind: 'times', ...(lane ? { track: lane } : {}), from: places[0][0], to: places.at(-1)[1], text: `${who}, ${place(places)}: ${[...new Set(all.map(o => T.words(o.x)))].slice(0, 3).join('; ')}${come.length ? '' : ', taken away'}` });
   }
   if ((A.swing || 0) !== (B.swing || 0) && !list.some(h => h.kind === 'notes')) song('swing', `Swing ${Math.round((A.swing || 0) * 100)} to ${Math.round((B.swing || 0) * 100)} %`);
-  if (!alike(A.feel || 0, B.feel || 0)) song('feel', `Feel: ${stopOf(A).name} to ${stopOf(B).name}${B.feel?.own && !alike(A.feel?.own, B.feel.own) ? ', as you tapped it' : ''}`);
+  if (!alike(A.feel || 0, B.feel || 0)) song('feel', feelText(A, B));
   const kept = B.tracks.filter(t => X.tracks.has(t.id)).map(t => t.id), first = A.tracks.filter(t => Y.tracks.has(t.id)).map(t => t.id); if (!alike(kept, first)) song('order', 'The instruments stand in another order');
   if (!list.length && !M.same(A, B)) return whole(before, B, 'Small details'); return { list, build: off => { const p = build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb, oldS, newS, home, swept, d }); return off.has('tempo') ? M.setSong(p, { bpm: before.bpm }) : p; } };
 }

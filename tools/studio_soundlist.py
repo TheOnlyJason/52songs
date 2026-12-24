@@ -312,3 +312,17 @@ for K, rows in {
 }.items():
     kind(K)
     for name, key, title, tags in rows: add(f"real-{name}-{key}", title, tags, 1, drum(name, key))
+# several strengths and takes of each (tools/studio_drums.py): no two hits in a row are the same recording
+for K, rows in {
+    "kick": [("pop-kick", 36, "Pop kick, live", "pop disco clean tight"), ("rock-kick", 36, "Rock kick, live", "rock punk big boomy"), ("dusty-kick", 36, "Dusty kick, live", "lofi boom bap soul vintage dirty")],
+    "snare": [("pop-snare", 38, "Pop snare, live", "pop disco crisp"), ("rock-snare", 38, "Rock snare, live", "rock punk big fat"), ("dusty-snare", 38, "Dusty snare, live", "lofi boom bap soul vintage dirty")],
+    "clap": [("hand-claps", 39, "Hand claps, live", "hands crowd folk pop")], "rim": [("pop-stick", 37, "Side stick, live", "ballad pop latin"), ("dusty-stick", 37, "Dusty side stick, live", "lofi soul vintage")],
+    "hat": [("pop-hat", 42, "Pop hi-hat, live", "pop disco crisp closed"), ("rock-hat", 42, "Rock hi-hat, live", "rock punk closed loud"), ("dusty-hat", 42, "Dusty hi-hat, live", "lofi boom bap soul closed"), ("pop-foot", 44, "Foot hi-hat, live", "ballad soft pedal")],
+    "open hat": [("pop-open", 46, "Pop open hat, live", "pop disco"), ("rock-open", 46, "Rock open hat, live", "rock punk loud"), ("dusty-open", 46, "Dusty open hat, live", "lofi boom bap soul half")],
+    "tom": [("rock-tom-high", 48, "Rock high tom, live", "rock punk"), ("rock-tom-low", 45, "Rock low tom, live", "rock punk floor deep")],
+    "cymbal": [("rock-crash", 49, "Rock crash, live", "rock punk"), ("pop-ride", 51, "Ride, live", "jazz pop swing")],
+    "shaker": [("hand-shaker", 70, "Shaker, live", "egg pop afro soul"), ("hand-tambourine", 54, "Tambourine, live", "pop motown soul")],
+    "perc": [("hand-conga", 63, "Conga, live", "latin afro disco"), ("hand-conga-high", 62, "High conga, live", "latin afro disco quinto")],
+}.items():
+    kind(K)
+    for name, key, title, tags in rows: add(f"live-{name}", title, f"real acoustic human takes {tags}", 1, drum(name, key))

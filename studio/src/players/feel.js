@@ -3,7 +3,7 @@ import { isCompound } from '../theory.js';
 import { kindOf, straight } from '../rack/swing.js';
 import { DRUMMERS, HANDS, STOPS, STYLES } from './drummers.js';
 
-const GRID = 24, GROUP = 0.045, OFF_LINE = 2, clamp = (x, a, b) => Math.min(Math.max(x, a), b), mod = (a, n) => ((a % n) + n) % n;
+const GRID = 24, GROUP = 45, OFF_LINE = 2, clamp = (x, a, b) => Math.min(Math.max(x, a), b), mod = (a, n) => ((a % n) + n) % n;
 /** three whole numbers -> 32 bits. export/sonicpi.js has the same in Ruby */
 export const hash = (a, b, c) => { let x = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177) | 0; x = Math.imul(x ^ (x >>> 15), 2246822519); x = Math.imul(x ^ (x >>> 13), 3266489917); return (x ^ (x >>> 16)) >>> 0; };
 /** four bytes added up: close to a bell curve, spread 1, never beyond 3.5 */
@@ -19,6 +19,7 @@ const together = beat => 0.62 * wander(beat, 1, ROOM, TIME) + 0.5 * wander(beat,
 export const stopOf = p => STOPS[p.feel?.by || 0] || STOPS[0];
 const WORDS = [['lofi', /lo-?fi|chill/i], ['trap', /trap/i], ['drill', /drill/i], ['boombap', /boom|hip.?hop|rap\b/i], ['rnb', /r&b|rnb|soul/i], ['house', /house|techno|trance|edm|dance|club/i], ['dnb', /drum (and|&|n) bass|dnb|jungle|breakbeat/i], ['afro', /afro/i], ['reggaeton', /reggaeton|dembow|latin/i], ['poppunk', /punk|rock|metal|emo/i], ['synthwave', /synthwave|synth.?pop|retro/i], ['disco', /disco|funk/i], ['amapiano', /amapiano/i], ['folk', /folk|country|acoustic/i], ['ballad', /ballad|gospel|jazz|waltz/i]];
 export const styleFor = p => WORDS.find(([, re]) => re.test(p.genre || ''))?.[0] || 'pop';
+export const feelText = (a, b) => { const x = stopOf(a).name, y = stopOf(b).name, own = p => JSON.stringify(p.feel?.own || 0), how = own(a) === own(b) ? '' : b.feel?.own ? 'as you tapped it' : 'no longer as you tapped it'; return `Feel: ${[x === y ? '' : `${x} to ${y}`, how].filter(Boolean).join(', ') || 'of another style'}`; };
 /** the song with the dial at stop `by`; the style and what somebody tapped stay */
 export function setFeel(p, by) { const { feel, ...rest } = p, f = { style: styleFor(p), ...feel, by }; return feel?.by === by || (!feel && !by) ? p : !by && !f.own ? rest : { ...p, feel: f }; }
 export const setExact = (p, track, on) => ({ ...p, tracks: p.tracks.map(t => { if (t.id !== track || Boolean(t.exact) === Boolean(on)) return t; const { exact, ...rest } = t; return on ? { ...t, exact: 1 } : rest; }) });
@@ -32,8 +33,8 @@ export function handOf(t, row = 0) {
 
 const chords = new WeakMap();
 /** note -> the first note of its chord, roll or flam: those move as one */
-function heads(q, t) {
-  if (chords.has(q)) return chords.get(q); const out = new Map(), last = new Map(); for (const n of [...q.notes].sort((a, b) => a.t - b.t)) { const row = t.kind === 'drums' ? t.voices[n.x || 0]?.row ?? 0 : 0, h = last.get(row); if (h && n.t - h.t < GROUP) out.set(n, { t: h.t, even: n.t === h.t, size: ++h.size, of: h }); else { const g = { t: n.t, size: 1 }; last.set(row, g); out.set(n, { t: n.t, even: true, of: g }); } } chords.set(q, out); return out;
+function heads(q, t, ms) {
+  const kept = chords.get(q); if (kept?.ms === ms) return kept.out; const out = new Map(), last = new Map(); for (const n of [...q.notes].sort((a, b) => a.t - b.t)) { const row = t.kind === 'drums' ? t.voices[n.x || 0]?.row ?? 0 : 0, h = last.get(row); if (h && n.t - h.t < GROUP * ms) out.set(n, { t: h.t, even: n.t === h.t, size: ++h.size, of: h }); else { const g = { t: n.t, size: 1 }; last.set(row, g); out.set(n, { t: n.t, even: true, of: g }); } } chords.set(q, { ms, out }); return out;
 }
 
 const SIX = [0, 1, 2, 1, 2, 3], usual = n => Math.abs((n.v ?? 1) - 1) < 1e-3;
@@ -53,7 +54,7 @@ export function player(p) {
   /** accents must not make a part louder or softer as a whole */
   const middle = (w, q, t, row) => { let by = evened.get(q); if (!by) evened.set(q, by = new Map()); if (!by.has(row)) { const l = q.notes.filter(n => usual(n) && (t.kind !== 'drums' || (t.voices[n.x || 0]?.row ?? 0) === row)); by.set(row, l.length ? 10 * Math.log10(l.reduce((s, n) => s + 10 ** (accent(w, straight(p, n.t)) / 10), 0) / l.length) : 0); } return by.get(row); };
   return (t, q, note, beat) => {
-    const row = t.kind === 'drums' ? t.voices[note.x || 0]?.row ?? 0 : 0, w = seats(t, row); if (!w) return null; const g = heads(q, t).get(note) || { t: note.t, even: true, of: { size: 1 } }, line = straight(p, g.t), b = beat - note.t + line, k = Math.round(b * GRID), off = Math.abs(line * GRID - Math.round(line * GRID)) / GRID / ms > OFF_LINE, { h } = w;
+    const row = t.kind === 'drums' ? t.voices[note.x || 0]?.row ?? 0 : 0, w = seats(t, row); if (!w) return null; const g = heads(q, t, ms).get(note) || { t: note.t, even: true, of: { size: 1 } }, line = straight(p, g.t), b = beat - note.t + line, k = Math.round(b * GRID), off = Math.abs(line * GRID - Math.round(line * GRID)) / GRID / ms > OFF_LINE, { h } = w;
     const shared = w.quiet ? 0 : 0.86 * together(k / GRID) + (off ? 0 : 0.6 * bell(w.seat, k, TIME)), late = off ? 0 : (h.late || 0) + (own ? (h.as ? own.at[h.as] ?? 0 : 0) + (own.ms[step(b) % own.ms.length] || 0) : w.quiet ? 0 : w.at ? w.at[0][placeOf(b, six)] : 0);
     const finger = h.strum && g.even && g.of.size > 1 ? hash(w.own, k, FINGER + note.n * 8) / 4294967296 * h.strum : 0, d = clamp((shared * h.loose * (own ? own.loose : 1) + finger) * stop.loose + late * stop.late, -most / ms, most / ms) * ms;
     const force = bell(w.own, k, FORCE) * h.level + (h.each ? bell(w.own, k, FORCE + note.n * 8) * h.each : 0) + 0.45 * wander(k / GRID, p.bar, w.own, PHRASE), dB = clamp((force + (usual(note) ? accent(w, b) - middle(w, q, t, row) : 0)) * stop.level, -9, 4);

@@ -124,7 +124,7 @@ export class Player {
   ringing(key, T) { for (const v of this.voices) if (v.end > T && typeof v.n.unit === 'string') for (const k of this.session.around(v.n.unit)) if (k === key) T = v.end; return T; }
   /** the notes of a new version that begins at beat `at`, time T, without those that sound already */
   meet(list, at, T, r) {
-    const e = this.engine, own = this.voices.filter(v => v.pass === r.pass && v.end > T - 0.05 && v.ids.some(Boolean)), taken = new Set(), over = new Set(), one = (n, m) => n.track === m.track && n.note.i === m.note.i && near(n.on ?? n.t, m.on ?? m.t), same = (v, n, t) => !taken.has(v) && v.n.track === n.track && (near(v.at, t) || (v.n.on !== undefined && one(v.n, n)));
+    const e = this.engine, own = this.voices.filter(v => v.pass === r.pass && v.end > T - 0.05 && v.ids.some(Boolean)), taken = new Set(), over = new Set(), one = (n, m) => n.track === m.track && n.note.i === m.note.i && near(n.on ?? n.t, m.on ?? m.t) && (n.clip === m.clip || (n.note.n === m.note.n && (n.note.x || 0) === (m.note.x || 0))), same = (v, n, t) => !taken.has(v) && v.n.track === n.track && (near(v.at, t) || (v.n.on !== undefined && one(v.n, n)));
     const text = l => JSON.stringify(l.map(la => [la.def, la.buf, la.dt, la.a, la.ctl]), (k, x) => typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x), late = list.filter(a => a.k === 1 && a.n && a.n.was), lanes = this.session.lanes, home = v => v.lane === lanes.get(v.n.track);
     for (const a of list) if (a.k === 1 && a.n && !a.n.was && a.n.t < at + 1e-3) { const v = own.find(v => same(v, a.n, a.n.t) && text(v.layers) === text(a.n.layers)); if (v) { taken.add(v); over.add(a); } }   // on the very edge: sent already
     // the feel moves notes: what sounded already does not come again, and what was still to come is not lost, wherever the new version has it
@@ -135,7 +135,7 @@ export class Player {
       taken.add(v); over.add(a); if (!exact) { v.layers.forEach((la, k) => { const d = nudge(la, was.layers[k]), id = v.ids[k]; if (id && Object.keys(d).length && this.lasts(v, k, T)) e.send([['/n_set', id, ...Object.entries(d).flat()]], this.soonest(v, la, T)); }); v.layers = was.layers; }
     }
     for (const v of own) if (!taken.has(v) && v.at + v.n.note.l > at + LATE) { let some = false; v.layers.forEach((la, k) => { const id = v.ids[k]; if (!id || !this.lasts(v, k, T)) return; some = true; const t = this.soonest(v, la, T); e.send([['/n_set', id, 'amp_slide', 0.03, 'amp', 0]], t); e.send([['/n_free', id]], t + 0.05); }); if (some) v.end = T; }
-    return list.filter(a => !over.has(a));
+    const quiet = new Set([...over].filter(a => !a.n.was).map(a => a.n)); return list.filter(a => !over.has(a) && !(a.dip && quiet.has(a.of)));
   }
   /** is this layer of a sounding note still being held at time T, long enough to do something about it? */
   lasts(v, k, T) { const la = v.layers[k]; return held(la) > 0 && v.t0 + la.dt + held(la) > T + 0.08; }
