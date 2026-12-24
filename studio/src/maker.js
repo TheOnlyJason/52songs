@@ -1,4 +1,4 @@
-import { index } from './model.js';
+import { index, round } from './model.js';
 import { printOf, untouched } from './rack/print.js';
 import { sounding } from './score.js';
 
@@ -6,11 +6,11 @@ import { sounding } from './score.js';
 const EPS = 0.12, TUNES = ['vocal', 'lead', 'backing'], WHO = { chat: 'claude', record: 'me', play: 'me', sing: 'me', split: 'me' };
 /** who wrote what a tool brings */
 export const writerOf = tool => WHO[tool] || 'studio';
-export const signed = (q, who) => ({ ...q, by: who === 'me' ? who : `${who} ${printOf(q.notes)}` });
+export const signed = ({ was: _, ...q }, who) => ({ ...q, by: who === 'me' ? who : `${who} ${printOf(q.notes)}` });
 
 /** who wrote the tune of a loop: {who: 'me' | 'studio' | 'claude', changed}, or null: not known. Songs from before `by` still tell what a style brought */
 export function makerOf(q) {
-  if (q.by) { const [who, print] = q.by.split(' '); return { who, changed: Boolean(print) && print !== printOf(q.notes) }; }
+  if (q.by) { const [who, print] = q.by.split(' '); return { who, changed: print ? print !== printOf(q.notes) : Boolean(q.was) }; }
   return /\blike\d+\b/.test(q.part || '') ? { who: 'studio', changed: !untouched(q) } : null;
 }
 
@@ -18,22 +18,25 @@ export function makerOf(q) {
 export function kept(q, of, bar) {
   const from = x => Math.min(...x.notes.map(m => m.t)), by = q.notes.length && of.notes.length ? from(q) - from(of) : 0, still = share(q, of, bar); return Math.abs(by) < 0.02 || still >= 0.5 ? still : Math.max(still, share({ notes: q.notes.map(m => ({ ...m, t: m.t - by })) }, of, bar));
 }
+// Moved into another key, a tune is moved as a whole. If every bar could choose its key, two tunes with a common rhythm would pass for one
 function share(q, of, bar) {
-  if (!q.notes.length || !of.notes.length) return 0; const bars = x => { const out = new Map(); for (const m of x.notes) { const b = Math.floor((m.t + 0.03) / bar); if (!out.has(b)) out.set(b, []); out.get(b).push([m.t - b * bar, m.n]); } return [...out.values()]; }, theirs = bars(of);
-  const same = (a, b) => { let most = 0; for (const by of new Set(a.flatMap(([t, n]) => b.filter(([u]) => Math.abs(u - t) < EPS).map(([, m]) => n - m)))) most = Math.max(most, a.filter(([t, n]) => b.some(([u, m]) => Math.abs(u - t) < EPS && m + by === n)).length); return most; };
-  return bars(q).reduce((sum, a) => { const most = Math.max(...theirs.map(b => (s => s >= 3 && s >= b.length * 0.9 ? 1 : s / Math.max(a.length, b.length * 0.6))(same(a, b))));
-    return sum + (most >= 0.6 ? a.length : 0); }, 0) / q.notes.length;
+  if (!q.notes.length || !of.notes.length) return 0; const bars = x => { const out = new Map(); for (const m of x.notes) { const b = Math.floor((m.t + 0.03) / bar); if (!out.has(b)) out.set(b, []); out.get(b).push([m.t - b * bar, m.n]); } return [...out.values()]; }, mine = bars(q), theirs = bars(of);
+  const pairs = mine.flatMap((a, i) => theirs.map(b => { const by = new Map(); for (const [t, n] of a) for (const k of new Set(b.filter(([u]) => Math.abs(u - t) < EPS).map(([, m]) => Math.round(n - m)))) by.set(k, (by.get(k) || 0) + 1); return { i, by, a: a.length, b: b.length }; })), still_ = by => { const fits = new Set(); for (const x of pairs) { const s = x.by.get(by) || 0; if (s >= 3 && s >= x.b * 0.9 || s / Math.max(x.a, x.b * 0.6) >= 0.6) fits.add(x.i); } return [...fits].reduce((n, i) => n + mine[i].length, 0); };
+  return Math.max(0, ...[...new Set(pairs.flatMap(x => [...x.by.keys()]))].map(still_)) / q.notes.length;
 }
 
+// Changed little by little a tune is always almost the one before, so it is compared with what was signed. A loop keeps that (`was`: [[beat, pitch]]) from the first change on
+const origin = q => q.was ? { ...q, notes: q.was.map(([t, n]) => ({ t, n })) } : q, marked = (q, o) => ({ ...q, was: (o.was || o.notes.map(m => [round(m.t), m.n])).slice(0, 2000) });
 /** `after` with every new or changed tune signed. A tune that is still half the old one stays with whoever wrote that; everything else is by `who` */
 export function credited(before, after, who) {
   if (after.patterns === before.patterns) return after; const x = index(before), tracks = new Map(after.tracks.filter(t => t.kind === 'notes' && TUNES.includes(t.role)).map(t => [t.id, t])); let any = false;
   const patterns = after.patterns.map(q => {
     const t = tracks.get(q.track), was = x.pats.get(q.id); if (!t || !q.notes.length || was?.notes === q.notes || q.by && !makerOf(q).changed && q.by !== 'me') return q;
-    const own = before.patterns.filter(o => o.track === q.track && o.notes.length), from = was?.notes.length ? [was] : own.length ? own : before.patterns.filter(o => o.notes.length && x.tracks.get(o.track)?.kind === 'notes' && TUNES.includes(x.tracks.get(o.track).role)), best = from.map(o => ({ o, k: kept(q, o, after.bar) })).sort((a, b) => b.k - a.k)[0]; let by;
-    if (best?.k >= 0.5) { const m = makerOf(best.o); if (!m) return q; by = m.changed || who === 'me' ? best.o.by || `studio ${/\blike\d+\b/.exec(best.o.part)[0]}` : signed(q, m.who).by; } else by = signed(q, who).by;
+    const own = before.patterns.filter(o => o.track === q.track && o.notes.length), from = was?.notes.length || was?.was ? [was] : own.length ? own : before.patterns.filter(o => o.notes.length && x.tracks.get(o.track)?.kind === 'notes' && TUNES.includes(x.tracks.get(o.track).role)), best = from.map(o => ({ o, k: kept(q, o === was ? origin(o) : o, after.bar) })).sort((a, b) => b.k - a.k)[0]; let by;
+    if (best?.k >= 0.5) { const m = makerOf(best.o); if (!m) return q; if (m.who === who && (who === 'me' || !m.changed)) { const now = signed(q, who); if (now.by === q.by && !q.was) return q; any = true; return now; }   // whoever goes on with a tune of their own has written what it is now
+      by = m.changed || who === 'me' ? best.o.by || `studio ${/\blike\d+\b/.exec(best.o.part)[0]}` : signed(q, m.who).by; if (best.o === was) { any = true; return { ...marked(q, was), by }; } } else by = signed(q, who).by;
     const strange = !was && who !== 'me' && !(best?.k >= 0.5) && own.some(o => makerOf(o)?.who === 'me') && q.name.startsWith(`${t.name}, `), [, rest, twice] = strange ? /^(.*?)( \(\d+\))?$/.exec(q.name.slice(t.name.length + 2)) : []; if (by === q.by && !strange) return q; any = true;
-    return { ...q, by, ...(strange ? { name: `${rest[0].toUpperCase()}${rest.slice(1)} tune, by ${who === 'claude' ? 'Claude' : 'the studio'}${twice || ''}` } : {}) };
+    const { was: _, ...plain } = q; return { ...plain, by, ...(strange ? { name: `${rest[0].toUpperCase()}${rest.slice(1)} tune, by ${who === 'claude' ? 'Claude' : 'the studio'}${twice || ''}` } : {}) };
   });
   return any ? { ...after, patterns } : after;
 }
