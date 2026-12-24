@@ -1,5 +1,8 @@
-// node studio/test/tools/others-memory.cjs webkit [renders]   a page in Safari's engine that computes sound again and again gives the memory back each time (memory.cjs asks Chromium)
-const fs = require('fs'), { execSync } = require('child_process'), { run, check, wait } = require('../others.cjs'), times = +process.argv[3] || 10;
+// node studio/test/tools/others-memory.cjs [webkit] [renders]   a page in Safari's engine that computes sound again and again gives the memory back each time (memory.cjs asks Chromium)
+const fs = require('fs'), { execSync } = require('child_process');
+// all.sh calls every test without an argument, and not every machine has this engine
+if (!process.argv[2]) { process.argv[2] = 'webkit'; try { execSync('command -v WebKitWebDriver'); } catch { console.log("left out: Safari's engine is not here, tools/setup_browsers.sh brings it"); process.exit(0); } }
+const { run, check, wait } = require('../others.cjs'), times = +process.argv[3] || 10;
 const below = p => execSync(`pgrep -P ${p} || true`).toString().split(/\s+/).filter(Boolean).flatMap(k => [k, ...below(k)]), read = (p, file) => { try { return fs.readFileSync(`/proc/${p}/${file}`, 'utf8'); } catch { return ''; } };
 const mb = () => Math.round(Math.max(...below(process.pid).filter(p => /WebProcess/.test(read(p, 'cmdline'))).map(p => +(/VmRSS:\s+(\d+)/.exec(read(p, 'status'))?.[1] || 0) / 1024), 0));
 run(async (b, booted) => {
