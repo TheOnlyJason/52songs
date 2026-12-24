@@ -49,6 +49,11 @@ test('play it like me: late snare, swung hats, loud first beats, and no word abo
 });
 
 const { hasTakes, zoneOf } = await import('../../src/zones.js'), { KITS } = await import('../../src/rack/kits.js');
+test('a tapped feel makes a loop of one beat no softer than one of a bar', () => {
+  const s = build({ style: 'pop' }), x = s.tracks.find(t => t.id === 'drums').voices.findIndex(v => v.row === 4), own = { ms: Array(16).fill(0), db: Array.from({ length: 16 }, (_, k) => k < 4 ? 4 : -4), at: {}, loose: 0.4 };
+  const loud = len => { const p = { ...s, feel: { ...s.feel, own }, length: 16, patterns: [{ id: 'h', track: 'drums', name: 'h', len, notes: Array.from({ length: len * 4 }, (_, i) => ({ t: i / 4, n: 60, l: 0.1, x, i })) }], clips: [{ id: 'c', p: 'h', t: 0, len: 16 }] }; return 10 * Math.log10(compile(p).notes.reduce((a, n) => a + (n.note.v ?? 1) ** 2, 0)); };
+  assert.ok(Math.abs(loud(1) - loud(4)) < 0.1, `${loud(1)} ${loud(4)}`);
+});
 test('recorded drums: strengths, takes, and never the same take twice in a row', () => {
   const synthetic = /^(Snap|Crackle|Wood)$/, live = Object.keys(KITS).filter(k => k.startsWith('live-')); assert.ok(live.length > 20);
   for (const id of PLAYED) for (const [name, sound] of STYLES.find(s => s.id === id).kit) if (!synthetic.test(name)) { const [s] = Object.values(KITS[sound].samples), many = s.zones.length, layers = new Set(s.zones.map(z => `${z.v}`)).size; assert.ok(hasTakes(s) && many >= 6, `${id} ${name}: ${layers} strengths, ${many} hits`); if (!/Clap|Crash/.test(name)) assert.ok(layers >= 3, `${id} ${name}: ${layers} strengths`); }
@@ -59,7 +64,7 @@ test('recorded drums: strengths, takes, and never the same take twice in a row',
 
 const { Player } = await import('../../src/player.js'), { Alloc } = await import('../../src/session.js'), wait = ms => new Promise(r => setTimeout(r, ms));
 function setup(project) {
-  const p = new Player(), log = [], e = { bufs: new Proxy({}, { get: () => 1, has: () => true }), alloc: new Alloc(), lead: () => 0, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } }, send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, tidy() {}, ready: () => true, async prepare() {} };
+  const p = new Player(), log = [], e = { bufs: new Proxy({}, { get: () => 1, has: () => true }), alloc: new Alloc(), lead: () => 0, hold() {}, free() {}, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } }, send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, tidy() {}, ready: () => true, async prepare() {} };
   e.alloc.out = e.alloc.bus(); Object.assign(p, { engine: e, meter: {}, ctx: { state: 'running' }, project }); return { p, e, log };
 }
 test('the dial turned while it plays: every hit once', async () => {
@@ -72,4 +77,14 @@ test('edits while it plays: no kick ducks twice, and two loops over each other l
   const s = F.without(build({ style: 'pop' })), { p, log } = setup(s); test.after(() => { clearInterval(p.timer); clearTimeout(p.sleep); }); const dips = []; await p.play(0); for (let k = 0; k < 90; k++) { await wait(40); p.update(M.setTrack(s, 'chords', { vol: 1 - (k % 5) / 100 })); } dips.push(...p.dips); p.stop(); clearTimeout(p.sleep); const at = dips.map(d => d.t).sort((a, b) => a - b); assert.ok(at.length > 4); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] > 0.06, `${at[i] - at[i - 1]}`); assert.ok(log.length);
   const drum = s.patterns.find(x => x.track === 'drums'), loop = (id, x) => ({ id, track: 'drums', name: id, len: 4, notes: [0, 1, 2, 3].map(t => ({ t, n: 60, l: 0.1, x, i: t })) }), two = F.setFeel({ ...s, tracks: s.tracks.filter(t => t.id === 'drums').map(t => ({ ...t, voices: t.voices.map(v => ({ ...v, layers: v.layers.slice(0, 1) })) })), patterns: [loop('a', 0), loop('b', 1)], clips: [{ id: 'a@0', p: 'a', t: 0, len: 32 }, { id: 'b@0', p: 'b', t: 0, len: 32 }] }, 3), b = setup(two); test.after(() => { clearInterval(b.p.timer); clearTimeout(b.p.sleep); }); assert.ok(drum);
   await b.p.play(0); const { t0 } = b.p.runs[0]; for (let k = 0; k < 90; k++) { await wait(40); b.p.update({ ...two, clips: [...two.clips] }); } const end = b.p.sent; b.p.stop(); clearTimeout(b.p.sleep); const beats = (end - t0) * two.bpm / 60 - 0.3, n = b.log.filter(l => l.x[0] === '/s_new' && !/fx_|strip|mixer|reverb|channel|wide|over|delay/.test(l.x[1]) && (l.at - t0) * two.bpm / 60 < Math.floor(beats) - 0.4).length; assert.equal(n, 2 * Math.floor(beats));
+});
+test('a drum that is deleted, moved, added or renamed leaves the others played as they were', async () => {
+  const R = await import('../../src/rack/steps.js'), { rowOut } = await import('../../src/mixer/apart.js'), sounds = (p, gone) => { const m = new Map(); for (const n of compile(p).notes) { const t = p.tracks.find(t => t.id === n.track), name = t.kind === 'drums' ? t.rows[t.voices[n.note.x || 0].row ?? 0] : ''; if (name === gone) continue; const k = `${t.id} ${name}`; m.set(k, [...m.get(k) || [], J([n.t, n.layers.map(l => [l.def, l.buf, l.a.amp, l.a.lpf])])].sort()); } return m; };
+  for (const id of ['pop', 'house', 'lofi']) {
+    const p = build({ style: id }), { rows } = p.tracks.find(t => t.id === 'drums'), last = rows.length - 1; for (const row of [1, 2]) assert.deepEqual(sounds(R.removeRow(p, 'drums', row)), sounds(p, rows[row]), `${id} without ${rows[row]}`);
+    assert.deepEqual(sounds(R.moveRow(p, 'drums', 0, last)), sounds(p), `${id}, moved`); assert.equal(R.moveRow(R.moveRow(p, 'drums', 0, last), 'drums', last, 0).tracks.find(t => t.id === 'drums').hands, undefined, 'there and back: nothing is left of it');
+    const less = R.removeRow(p, 'drums', 1), t = less.tracks.find(t => t.id === 'drums'), [more, row] = R.addRow(less, 'drums', { name: 'New', voice: t.voices[0] }), u = more.tracks.find(t => t.id === 'drums'); assert.equal(new Set(u.rows.map((_, r) => F.seatOf(u, r))).size, u.rows.length, 'nobody shares a seat'); assert.equal(row, last); assert.ok(M.same(M.checked(JSON.parse(J(M.pack(more)))), more));
+    const boom = R.renameRow(p, 'drums', 0, 'Boom'), named = [...sounds(boom)].map(([k, v]) => [k === 'drums Boom' ? `drums ${rows[0]}` : k, v]); assert.deepEqual(new Map(named.sort()), new Map([...sounds(p)].sort()), `${id}: a kick called Boom`); assert.equal(F.handOf(R.renameRow(p, 'drums', 0, 'Conga').tracks.find(t => t.id === 'drums'), 0), 'perc'); assert.equal(R.renameRow(boom, 'drums', 0, 'Kick').tracks.find(t => t.id === 'drums').hands, undefined);
+    const [out, own] = rowOut(R.removeRow(p, 'drums', 1), 'drums', 1); assert.deepEqual(sounds(out).get(`${own} ${rows[2]}`), sounds(p).get(`drums ${rows[2]}`), 'on a channel of its own');
+  }
 });

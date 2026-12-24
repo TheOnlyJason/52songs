@@ -70,8 +70,8 @@ export class Next {
   ready(s) { return this.cache?.p === this.app.project && this.cache.id === s.id && this.cache.ways.size >= (s.ways || 1); }
   // three whole songs in one go would hold a slow phone up for two seconds, before it even says that it has begun
   async building(s) {
-    const { app } = this, p = app.project; if (this.busy) return; this.busy = true; this.until = Infinity; this.words.textContent = 'Building your song'; announce('Building your song');
-    try { for (let way = 0; way < (s.ways || 1); way++) { await new Promise(go => requestAnimationFrame(() => setTimeout(go, 0))); if (app.project !== p || this.step?.id !== s.id) return this.now(); this.made(way); } await new Promise(go => setTimeout(go, 0)); if (app.project === p && this.step?.id === s.id) this.take(); } finally { this.busy = false; if (this.until === Infinity) this.rest(0); }
+    const { app } = this, p = app.project; if (this.busy) return; let anew = null; this.busy = true; this.until = Infinity; this.words.textContent = 'Building your song'; announce('Building your song');
+    try { for (let way = 0; way < (s.ways || 1); way++) { await new Promise(go => requestAnimationFrame(() => setTimeout(go, 0))); if (app.project !== p) { this.now(); if (app.project.week === p.week && this.step?.id === s.id) anew = this.step; return; } if (this.step?.id !== s.id) return this.now(); this.made(way); } await new Promise(go => setTimeout(go, 0)); if (app.project === p && this.step?.id === s.id) this.take(); } finally { this.busy = false; if (this.until === Infinity) this.rest(0); if (anew) this.building(anew); }   // who goes on playing notes has still pressed Build
   }
   // after a whole song was built, its hook is what the person wants to see and hear first
   land() {

@@ -41,3 +41,30 @@ test('a song is made around the words in every style: a note for each syllable, 
 test('a whole text onto a song that is there: every chorus gets the chorus, and what has no place waits', () => {
   const r = onto(bare, id, N.read(NOTEBOOK).parts); M.checked(r.project); assert.deepEqual(texts(r.project, v), VERSE.map(plain)); for (const [i, s] of bare.sections.entries()) if (s.hook) assert.deepEqual(texts(r.project, i), HOOK.map(plain)); const many = onto(bare, id, N.read(`${NOTEBOOK}\n\nverse\nx y z\n\nverse\na b c\n\nverse\nd e f`).parts); assert.equal(waiting(many.project).length + linesOf(many.project).filter(l => /^(x y z|a b c|d e f)$/.test(l.text)).length, 3);
 });
+test('a voice that is taken out leaves the other instruments alone, and so does a tune that is only moved up', () => {
+  const p = week('12'), notes = (q, id) => JSON.stringify(q.patterns.filter(x => x.track === id).map(x => x.notes)), box = p.tracks.find(t => t.name === 'Box melody').id; for (const bars of ['Pre-Chorus 1', 'Chorus 2', 'Chorus 3']) for (const stripped of [false, true]) {
+    const q = M.prepare(apply(p, [{ op: 'clear', tracks: 'Hummed vocal', bars }]).project), r = outlive(p, q, { stripped }); assert.equal(notes(r.project, box), notes(q, box), `${bars}, ${stripped}`); assert.ok(waiting(r.project).length > 1, bars); const up = M.prepare(apply(r.project, [{ op: 'transpose', tracks: 'Box melody', bars, by: 12 }]).project); assert.equal(outlive(r.project, up).project, up, `${bars}: an octave up`);
+  }
+});
+test('the sentence counts every line that waits, not those of the first part only', () => {
+  const p = week('01'), r = outlive(p, M.prepare(apply(p, [{ op: 'remove_track', track: 'Lead vocal' }]).project)); assert.equal(waiting(r.project).length, 48); assert.equal(r.said, 'Your 48 lines have no tune now. They wait in Words');
+});
+test('whoever takes back the change that brought the words takes them back', () => {
+  const p = week('01'), bare = M.prepare({ ...p, patterns: p.patterns.map(q => ({ ...q, notes: q.notes.map(({ w, br, sp, ...m }) => m) })) }); assert.equal(outlive(p, bare, { stripped: true, meant: linesOf(p).map(l => l.text) }).project, bare); assert.equal(texts(outlive(p, bare, { stripped: true }).project).length, texts(p).length);
+});
+test('texts as they are pasted: chords above the lines, headings in words, line ends of another program, numbers', () => {
+  const of = t => N.read(t).parts.map(p => `${p.name}: ${p.lines.join(' / ')}`), want = ['Verse 1: I walked alone / The street was wet', 'Chorus: Hold on to me', 'Verse 2: Morning came']; assert.deepEqual(of('Verse One\nC   G/B  Am7\nI walked alone\nF#m  Bb  Csus4 |\nThe street was wet\n\nChorus x2\nHold on to me\n\n2nd Verse\nMorning came'), want);
+  assert.deepEqual(of('[Verse 1: Me]\u2028I walked alone\u2028The street was wet\u2028[Chorus x2]\u2028Hold on to me\u2028[Verse 2]\u2028Morning came'), want); assert.deepEqual(of('1. A day in May\n2. Add me to the list\n3. A'), ['Verse: A day in May / Add me to the list / A']);
+});
+test('eighty lines do not hold the page up', () => {
+  const o = N.order(N.read(Array.from({ length: 80 }, (_, i) => `Line number ${i + 1} goes along the road${i % 8 === 7 ? '\n' : ''}`).join('\n')).parts), t = performance.now(); N.songFrom(o, { style: 'pop', week: 'o1234567' }); assert.ok(performance.now() - t < 4000, `${Math.round(performance.now() - t)} ms`);
+});
+test('other tunes for words that were changed meanwhile: the words and the beat stay as they are', () => {
+  const parts = N.order(N.read(NOTEBOOK).parts), make = nth => l => N.songFrom(l, { style: 'pop', week: 'o1234567', nth }), first = make(0)(parts), l = linesOf(first)[0], p = M.setTrack(F.lay(first, l, 'I still keep two cups on the table', { where: 'here' }).project, first.tracks.find(t => t.kind === 'drums').id, { vol: 0.3 }), r = N.retuned(p, parts, make(1)); M.checked(r);
+  assert.deepEqual(texts(r), texts(p)); assert.equal(r.tracks, p.tracks); assert.notDeepEqual(r.patterns.map(q => q.notes.map(n => n.n)), p.patterns.map(q => q.notes.map(n => n.n)));
+});
+test('other tunes are other tunes', () => {
+  for (const style of ['pop', 'folk', 'trap']) for (const text of [NOTEBOOK, 'Only one line about the sea']) {
+    const parts = N.order(N.read(text).parts), l = [0, 1, 2].map(nth => N.songFrom(parts, { style, week: 'o1234567', nth }).patterns.filter(q => /^My words/.test(q.name)).map(q => q.notes.map(n => `${n.t}:${n.n}`))); for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) l[a].forEach((x, i) => assert.ok(x.filter((k, j) => k !== l[b][i][j]).length >= x.length * 0.2, `${style}, ${parts[i]?.name}: ${a} and ${b}`));
+  }
+});
