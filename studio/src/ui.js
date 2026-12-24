@@ -43,6 +43,8 @@ function stand(el) {
   const own = $('button', el)?.getBoundingClientRect(), base = el.getBoundingClientRect(), under = (q, top) => own && q.left + q.width / 2 > own.left - 2 && q.left + q.width / 2 < own.right + 2 && q.top + q.height / 2 > own.top - base.top + top - 2 && q.top + q.height / 2 < own.bottom - base.top + top + 2;   // its text lets presses through, its own button does not
   let best = [Infinity, 0]; for (let top = innerHeight - h - 6; top >= 4; top -= 6) { const n = taken.filter(q => q.bottom > top + 1 && q.top < top + h - 1).reduce((m, q) => m + (under(q, top) ? 100 : 1), 0); if (n < best[0]) best = [n, top]; if (!n) break; } el.style.setProperty('top', `${best[1]}px`, 'important'); el.style.setProperty('bottom', 'auto', 'important');
 }
+/** what lies under a message has moved: it looks for its place again */
+export const restand = () => { const el = $('#say'); if (el.classList.contains('on')) stand(el); };
 /** something changed: "Undo" in a message would now undo that instead */
 export const outdated = () => { if (passing) hush(); };
 
