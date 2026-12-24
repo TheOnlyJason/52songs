@@ -1,4 +1,6 @@
 // A sign is data: at most 24 flat shapes in a unit square (y goes down), each with a role for its colour and what in the music moves it. The words below only call one up; nothing here knows a song.
+import { nameOf } from '../naming.js';
+
 const EVENTS = ['kick', 'snare', 'bass', 'tune', 'word', 'beat', 'bar', 'none'], WAYS = ['grow', 'turn', 'step', 'appear', 'none'], ROLES = ['paper', 'ink', 'line', 'accent', 'ground'], ACTS = ['run', 'rock', 'float', 'shake', 'drive', 'still'], MOST = 24, SPREAD = [-0.1, 1.1];
 export const LIMITS = { most: MOST, events: EVENTS, ways: WAYS, roles: ROLES };
 
@@ -48,7 +50,7 @@ export function called(title, lines) { const name = new Set(plain(title)), rest 
 /** the one question to Claude */
 export const ask = (p, words, about = '') => [{ role: 'user', content: `Draw a sign for a song: one simple object, made of flat shapes, that somebody would remember it by. It stands in the middle of a short vertical video, under the words, and the music moves it.
 
-Title: ${p.title}
+Title: ${nameOf(p) || 'none yet'}
 Style and key: ${p.genre || 'not given'}, ${p.key}, ${Math.round(p.bpm)} BPM${about ? `\nWhat it is about: ${about.slice(0, 400)}` : ''}
 ${words.length ? `Words of the hook:\n${words.slice(0, 12).join('\n')}` : 'It has no words.'}
 

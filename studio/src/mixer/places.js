@@ -13,6 +13,8 @@ const ROOMS = {
 };
 const r2 = x => Math.round(x * 100) / 100;
 export const roomOf = style => (ROOMS[style] || ROOMS.usual)[0];
+/** has the person set the shared room? One that a style brought is exactly that of the style */
+export const ownRoom = p => { const r = p.mix?.room; return Boolean(r) && !Object.values(ROOMS).some(([o]) => ['size', 'dark', 'pre'].every(k => o[k] === r[k])); };
 /**
  * Where a part belongs: {pan, width, send, under}. taken: the balances (-1..1) of the instruments that are there already; it goes to the side that is emptier.
  * For every tool that adds an instrument, and for whoever draws the stage.

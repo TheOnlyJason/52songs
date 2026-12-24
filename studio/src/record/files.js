@@ -1,11 +1,12 @@
 import { round } from '../model.js';
 import { blobs } from '../blobs.js';
 import { flac } from './flac.js';
+import { pcm } from '../sounds/folder/pcm.js';
 import { channelsOf, decode, waveform } from './waves.js';
 
 export const LONGEST = 20 * 60;   // seconds
-export const SOUNDS = 'audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus,.mid,.midi';
-export const isSound = f => /^audio\//.test(f.type) || /\.(wav|wave|mp3|flac|m4a|aac|ogg|oga|opus|aiff?|weba)$/i.test(f.name || '');
+export const SOUNDS = 'audio/*,.wav,.aif,.aiff,.mp3,.flac,.m4a,.aac,.ogg,.opus,.mid,.midi';
+export const isSound = f => /^audio\//.test(f.type) || /\.(wav|wave|mp3|flac|m4a|aac|ogg|oga|opus|aif[fc]?|weba)$/i.test(f.name || '');
 const LOUD = -12;   // dB: how loud the voice of a recording is in the song at first. The instruments of the songs lie around this
 export const levelled = loud => round(Math.min(Math.max(10 ** ((LOUD - loud) / 20), 0.05), 12));
 export const roleOf = name => { const s = ` ${name.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `, has = re => re.test(s); return has(/ (back|backing|bvs?|harmon\w*|choir|adlibs?) /) ? 'backing' : has(/ (vocals?|vox|voice|sing\w*|rap|lead vox|acapella) /) ? 'vocal' : has(/ (bass|808|sub) /) ? 'bass' : has(/ (drums?|kick|snare|hats?|beat|perc\w*|loop|break) /) ? 'perc' : has(/ (guitar|gtr|git) /) ? 'lead' : has(/ (piano|keys|rhodes|organ) /) ? 'keys' : has(/ (pads?|strings?) /) ? 'pad' : 'fx'; };
@@ -26,10 +27,12 @@ export async function store(channels, rate, { name = 'Recording', bits = 24, onP
   let gain = 1; const wave = waveform(channels, rate); if (wave.top > 1) { gain = wave.top; channels = channels.map(x => x.map(v => v / gain)); wave.loud -= 20 * Math.log10(gain); wave.top = 1; }
   const dur = channels[0].length / rate, bytes = await pack(channels, rate, bits, onProgress).catch(() => flac(channels, rate, bits).buffer), src = await blobs.put(bytes, { name, seconds: dur, rate, channels: channels.length, wave, ...about }); return { src, dur, channels: channels.length, name, wave, gain };
 }
+/** AIFF, and WAV files of a kind that the browser does not know */
+function numbers(bytes) { const s = pcm(bytes, LONGEST); return s && { length: s.channels?.[0].length || 1, duration: s.seconds, sampleRate: s.rate, numberOfChannels: s.channels?.length || 0, getChannelData: k => s.channels[k] }; }
 export async function take(file, onProgress) {
-  const name = (file.name || 'Sound').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 80) || 'Sound', say = text => { throw Object.assign(new Error(text), { plain: true }); }; if (file.size > 600e6) say(`"${name}" is too large. Up to ${LONGEST / 60} minutes of sound can go into a song.`);
+  const name = (file.name || 'Sound').normalize('NFC').replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 80) || 'Sound', say = text => { throw Object.assign(new Error(text), { plain: true }); }; if (file.size > 600e6) say(`"${name}" is too large. Up to ${LONGEST / 60} minutes of sound can go into a song.`);
   const bytes = await file.arrayBuffer().catch(() => say(`"${name}" could not be read.`)), is = look(bytes); let sound; if (is.rate && !(is.rate >= 8000 && is.rate <= 96000)) is.rate = 48000;
-  try { sound = await decode(bytes, is.rate || 44100); } catch { say(is.kind === 'm4a' ? `This browser cannot read "${name}". Chrome, Edge and Safari read M4A files; WAV, MP3 and FLAC work everywhere.` : `"${name}" is no sound file this browser can read. WAV, MP3 and FLAC work everywhere.`); }
+  try { sound = await decode(bytes, is.rate || 44100); } catch { sound = numbers(bytes); if (!sound) say(is.kind === 'm4a' ? `This browser cannot read "${name}". Chrome, Edge and Safari read M4A files; WAV, MP3 and FLAC work everywhere.` : `"${name}" is no sound file this browser can read. WAV, MP3 and FLAC work everywhere.`); }
   if (!sound.length) say(`There is no sound in "${name}".`); if (sound.duration > LONGEST) say(`"${name}" is ${Math.round(sound.duration / 60)} minutes long. Up to ${LONGEST / 60} minutes can go into a song.`);
   return store(channelsOf(sound), sound.sampleRate, { name, bits: is.kind === 'flac' || is.kind === 'wav' ? is.bits <= 16 ? 16 : 24 : 16, onProgress });
 }
