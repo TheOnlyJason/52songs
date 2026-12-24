@@ -20,6 +20,10 @@ While the long stretches are rendered, four seconds of the hook are heard beside
 
 `check` tells `on(what, data)`: `listen {at, name, key}`, `glance {found, vitals, name, bars}`, `found result`, `fix`, `sections {at}`, `more result`. A finding is `{id, kind, key, keys, score, tracks, hz, value, title, text, bars, fix, picture}`, a fix `{ops, title, gone, project, proof}`: `undefined` while it is worked out, `null` when there is none.
 
+## An old song with the new sound (`renew.js`)
+
+Songs saved before the desk (`src/mixer/places.js`, `src/rack/desk.js`) sound as they did: nothing is added when they are opened. "Give this song the new sound" stands in the card "Finish the sound" while a song has no shared room (`mix.room`). It gives places, sends, width, overtones for the bass, and the feel if the genre is one of our styles, as a take that is heard first. Notes, sounds, and whatever somebody has set on a channel (side, send, Width) stay. It uses the usual amounts of the desk and measures nothing; week 1 and week 12 came out as loud as before (0.4 and 0.5 dB softer) with 5.7 and 12.6 % at the sides instead of 1.7 and 1.9.
+
 ## Finished sound (`finishing.js`, `finish.js`, `loud.js`, `final.js`, `mark.js`)
 
 One button for the whole mix, through `project.mix` only: tone (`strip`), width and limiter (`rack`), level (`vol`). It never touches an instrument.
