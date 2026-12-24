@@ -490,7 +490,8 @@ export function counted(p, name) {
 /** once more, right after it. The copy knows its section (`i`) and its number (`k`), and so do its blocks: their names end in ~k */
 export function repeatSection(p, i) {
   const s = p.sections[i], r = copyRange(p, s.t, s.len), base = s.name.replace(/ \(\d+\)$/, ''); let k = 1; while (p.sections.some(o => o.i === s.i && o.k === k) || r.clips.some(c => index(p).clips.has(copyId(c.id, k)))) k++;
-  let n = 2; while (p.sections.some(o => o.name === `${base} (${n})`)) n++; r.sections = r.sections.map(o => ({ ...o, name: `${base} (${n})` })); return pasteRange(insertTime(p, s.t + s.len, s.len), s.t + s.len, r, k);
+  let n = 2; while (p.sections.some(o => o.name === `${base} (${n})`)) n++; r.sections = r.sections.map(o => ({ ...o, name: `${base} (${n})` })); const q = pasteRange(insertTime(p, s.t + s.len, s.len), s.t + s.len, r, k), kinds = p.brain?.kinds, own = kinds?.[`${s.i ?? i}/${s.k || 0}`];
+  return own === undefined || own === kinds[`${s.i ?? i}/0`] ? q : { ...q, brain: { ...q.brain, kinds: { ...kinds, [`${s.i ?? i}/${k}`]: own } } };   // what the person said of a copy goes along: without it the next one would be what the first of them all is
 }
 export const removeSection = (p, i) => { const q = heal(removeTime(p, p.sections[i].t, p.sections[i].len)); return q.sections.length ? q : p; };
 /** swap a section with the one before (-1) or after (+1) it */
