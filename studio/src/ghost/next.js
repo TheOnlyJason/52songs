@@ -14,6 +14,7 @@ import { HARMONIC, TUNE, addAnswer, addPart, harmonize, keyFor, openings, chords
 import { filled, kit, level } from './drums.js';
 import { harmonic, looping } from '../loop/follow.js';
 import { endings } from './finish.js';
+import { hookOf } from './hooks.js';
 import { alike } from './melody.js';
 import { lead } from './parts.js';
 
@@ -36,8 +37,8 @@ function inKey(p0) { const t = lone(p0), p = t ? prepare(setPart(p0, t, 'lead'))
 const PART = { chords: 'Chords', bass: 'A bass', drums: 'A beat', melody: 'A melody', pad: 'A soft pad' };
 const SUNG = 'sung-notes';
 // what the page found in a recording stands beside it as notes while a part is made, so key, chords and rubs go by the voice itself
-function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
-const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
+export function besideVoice(p, sung) { if (!sung?.length) return p; let [q, id] = addTrack(p, { id: SUNG, name: SUNG, kind: 'notes', role: 'lead', voices: [{ layers: [] }] }), loop; const end = Math.ceil(Math.max(...sung.map(m => m.t + m.l)) / p.bar) * p.bar; [q, loop] = addPattern(q, id, end); [q] = addClip(q, loop, 0); for (const m of sung) [q] = addNote(q, loop, m); return prepare(q); }
+export const silent = p => index(p).tracks.has(SUNG) ? removeTrack(p, SUNG) : p;
 function loopSteps(p, { aims = [], sung = null, keyed = false }) {
   let later = []; const L = look(p), steps = [], has = k => L[k].length > 0, main = L.tune[0], c = main && index(p).lanes.get(main).find(k => !k.mute), q = c && index(p).pats.get(c.p), alone = c && index(p).lanes.get(main).filter(k => !k.mute).length === 1, n = q ? new Set(q.notes.map(m => Math.floor(m.t / p.bar + 0.004))).size : 0;
   const bars = Math.max(LOOP, Math.min(Math.ceil(L.bars / 4) * 4, 16)), to = L.from + bars * p.bar, under = has('tune') ? 'under the melody' : has('drums') && !has('chords') && !has('bass') ? 'over the beat' : 'to go with it';
@@ -166,5 +167,6 @@ function noticed(p, outstanding) {
 // Runs after every edit: nothing is worked out before make() is called.
 export function nextSteps(p, { aims = [], outstanding = [], was = null, sung = null, keyed = false } = {}) {
   if (!p || p.bar <= 0) return []; const own = /^o/.test(p.week); if (!arranged(p)) return own ? loopSteps(p, { aims, sung, keyed }) : []; const F = facts(p), S = p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) }));
-  return [...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
+  const H = own && hookOf(p), bareHook = H && !H.why && !(H.track && sounding(p, H.track, H.from, H.from + H.bars * p.bar).length) ? { id: 'tunes', text: `${bare(H.spans[0])} has no tune yet. Hear five`, button: 'Show' } : null;
+  return [bareHook, ...noticed(p, outstanding), ...(own || was && was !== p ? [...everywhere(p, S, F, was), ...rubs(p, was)] : []), ...(own ? [verseChords(p, S, F), bridge(p, S, F), answer(p, S, F), summit(p, S, F), drop(p, S, F), fillBefore(p, S, F), ending(p, S, F)] : [])].filter(Boolean);
 }

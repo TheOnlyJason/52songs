@@ -1,4 +1,3 @@
-import { COLORS } from '../model.js';
 import { isCompound } from '../theory.js';
 import { groupOf } from './groups.js';
 
@@ -25,6 +24,7 @@ export const EFFECTS = [
   { id: 'shape', name: 'Sound knobs', fx: 'studio_shape', about: 'Brighter, dirtier, wider: the knobs of the Sound Finder', a: { bright: 0.4, dirt: 0, wide: 0, hz: 1200, mix: 1 }, knobs: [{ k: 'bright', name: 'Brighter', lo: -1, hi: 1, unit: '±' }, { k: 'dirt', name: 'Dirtier', lo: 0, hi: 1, ...pc }, { k: 'wide', name: 'Wider', lo: -1, hi: 1, unit: '±' }] },
   { id: 'autotune', name: 'Auto-tune', fx: 'studio_tune', about: 'Pulls a single voice to the nearest note', a: { mix: 1, speed: 0.03, keys: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'speed', name: 'Speed', choices: [['Hard', 0.003], ['Fast', 0.03], ['Natural', 0.12]] }, { k: 'keys', name: 'Notes', choices: [["The song's key", 0], ['All twelve', 4095]] }] },
   { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
+  { id: 'final', name: 'Final limiter', fx: 'studio_end', whole: true, about: 'Always the very last of the whole mix, wherever it stands here', a: { push: 4, top: -1.5 }, knobs: [{ k: 'push', name: 'Push', lo: -12, hi: 20, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -12, hi: -0.5, unit: 'dB' }] },
 ];
 /** a number as people type it ("-4.5", "1.2k", "180 Hz", "30 % darker"), within the range of the knob; null: not a number */
 export function typed(n, text) {
@@ -50,32 +50,41 @@ export function reading(n, v, p) {
   if (n.unit === '±') return v ? `${Math.round(Math.abs(v) * 100)} % ${n.k === 'bright' ? v < 0 ? 'darker' : 'brighter' : v < 0 ? 'narrower' : 'wider'}` : 'as it is'; if (n.unit === 'Hz') return herz(v); if (n.unit === 'dB') return signedDb(v, false); if (n.unit === 'out') return signedDb(v - 10.46, false); if (n.unit === 's') return `${Math.round(v * 1000)} ms`; return `${Math.round(share(n, v) * 100)} %`;
 }
 
-export const NAMED = { yellow: COLORS.vocal, orange: COLORS.backing, pink: COLORS.lead, purple: COLORS.chords, blue: COLORS.keys, green: COLORS.bass, red: COLORS.drums, lilac: COLORS.perc, grey: COLORS.fx, indigo: COLORS.pad };
 export const channelOf = (p, id) => id === MIX ? p.mix || {} : p.tracks.find(t => t.id === id) || groupOf(p, id);
 const bare = o => { const out = {}; for (const k in o) if (o[k] !== undefined && o[k] !== null) out[k] = o[k]; return out; }, empty = o => !o || !Object.keys(o).length;
 export function setChannel(p, id, patch) {
   if (patch.duck && !patch.duck.by) { const { duck, ...rest } = patch; patch = rest; }   // a song with a "make room" for nobody cannot be opened again
-  const next = c => bare({ ...c, ...patch, ...('strip' in patch ? { strip: empty(bare(patch.strip || {})) ? undefined : bare(patch.strip) } : {}), ...('rack' in patch ? { rack: patch.rack?.length ? patch.rack : undefined } : {}) });
+  if (('rack' in patch || ('duck' in patch && !patch.duck)) && (channelOf(p, id)?.lines || channelOf(p, id)?.moves)) { const { rack } = patch, duck = 'duck' in patch && !patch.duck; p = still(p, id, k => { const fx = /^fx(\d+)\./.exec(k); return fx && 'rack' in patch ? !rack?.some(u => u.i === +fx[1] && u.fx === slotsOf(p, id).find(o => o.i === u.i)?.fx) : duck && k.startsWith('duck.'); }); }   // the number of an effect is given out again
+  if (patch.lines?.send || patch.moves?.send) p = withRoom(p); const next = c => bare({ ...c, ...patch, ...('strip' in patch ? { strip: empty(bare(patch.strip || {})) ? undefined : bare(patch.strip) } : {}), ...('rack' in patch ? { rack: patch.rack?.length ? patch.rack : undefined } : {}) });
   if (id !== MIX && groupOf(p, id)) return { ...p, groups: p.groups.map(g => g.id === id ? next(g) : g) };
   if (id !== MIX) return { ...p, tracks: p.tracks.map(t => t.id === id ? next(t) : t) }; const mix = next(p.mix || {}), { mix: _, ...rest } = p; return empty(mix) ? rest : { ...rest, mix };
 }
-export const setStrip = (p, id, patch) => setChannel(p, id, { strip: { ...channelOf(p, id).strip, ...patch } });
+/** the shared reverb needs its synth, also when nothing but a curve sends into it */
+export const withRoom = p => p.scale?.fx_studio_reverb ? p : { ...p, scale: { fx_studio_reverb: [], ...p.scale } };
+export const setStrip = (p, id, patch) => { const gone = Object.keys(patch).filter(k => patch[k] === undefined).map(k => k === 'comp' || k === 'drive' ? k : `eq.${k}`), q = setChannel(p, id, { strip: { ...channelOf(p, id).strip, ...patch } }); return gone.length ? still(q, id, key => gone.some(g => key === g || key.startsWith(`${g}.`))) : q; };
+export function still(p, id, fits) { const o = channelOf(p, id), cut = l => { if (!l) return l; const left = Object.entries(l).filter(([k]) => !fits(k)); return left.length === Object.keys(l).length ? l : left.length ? Object.fromEntries(left) : undefined; }, lines = cut(o?.lines), moves = cut(o?.moves); return lines === o?.lines && moves === o?.moves ? p : setChannel(p, id, { lines, moves }); }
 const setRack = (p, id, fn) => setChannel(p, id, { rack: fn(channelOf(p, id).rack || []) });
 export const slotsOf = (p, id) => channelOf(p, id)?.rack || [];
 export function addEffect(p, id, e, a = {}) {
-  if (slotsOf(p, id).length >= FULL) return [p];
+  if (slotsOf(p, id).length >= FULL || e.whole && (id !== MIX || slotsOf(p, id).some(u => u.fx === e.fx))) return [p];
   const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
   const q = { ...p, scale: { ...p.scale, [`fx_${e.fx}`]: e.scale || [] } }; return [setRack(q, id, l => [...l, { i, fx: e.fx, a: now }]), i];
 }
+/** the room all instruments can share: they send into it behind their channel, it plays into the whole mix */
+export const ROOM = { size: 0.55, dark: 0.4, pre: 0.02 };
 // Sonic Pi's own effects mix fully unless told otherwise, its reverbs at 0.4
-const fully = u => /^g?verb|reverb$/.test(u.fx) ? 0.4 : 1, mixOf = u => u.a.mix ?? fully(u), builtList = (p, id) => (id === MIX ? p.master : channelOf(p, id)?.fx) || [];
+const fully = u => /^g?verb|reverb$/.test(u.fx) ? 0.4 : 1, builtList = (p, id) => (id === MIX ? p.master : channelOf(p, id)?.fx) || [];
 /** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song, parts: some of it is} */
 export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true, parts: false }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); o.parts ||= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
-export function setBuilt(p, id, fx, v) { const now = builtIn(p, id).find(o => o.fx === fx)?.v || 0, l = builtList(p, id).map(u => u.fx === fx ? { ...u, a: { ...u.a, mix: M3(clamp(now > 0.001 ? mixOf(u) * v / now : v, 0, 1)) } } : u); return id === MIX ? { ...p, master: l } : setChannel(p, id, { fx: l }); }
+export const mixOf = u => u.a.mix ?? fully(u);
+export function turnedBuilt(list, fx, v) { const now = Math.max(0, ...list.filter(u => u.fx === fx).map(mixOf)); return list.map(u => u.fx === fx ? { ...u, a: { ...u.a, mix: M3(clamp(now > 0.001 ? mixOf(u) * v / now : v, 0, 1)) } } : u); }
+export function setBuilt(p, id, fx, v) { const l = turnedBuilt(builtList(p, id), fx, v); return id === MIX ? { ...p, master: l } : setChannel(p, id, { fx: l }); }
 /** without equalizer, compressor, effects and "make room"; the whole mix: all channels */
-export const plain = (p, id) => { const none = { strip: undefined, rack: undefined }, off = (q, k) => setChannel(q, k, { ...none, duck: undefined, send: undefined }); return id === MIX ? [...p.tracks, ...p.groups || []].reduce((q, t) => off(q, t.id), setChannel(p, MIX, none)) : off(p, id); };
+export const plain = (p, id) => { const off = (q, k) => still(setChannel(bareChannel(q, k), k, { duck: undefined, send: undefined }), k, x => x === 'send'); return id === MIX ? [...p.tracks, ...p.groups || []].reduce((q, t) => off(q, t.id), bareChannel(p, MIX)) : off(p, id); };
+/** equalizer, compressor and effects away, with all that moved them */
+export const bareChannel = (p, id) => still(setChannel(p, id, { strip: undefined, rack: undefined }), id, k => /^(eq|comp|drive|fx\d+)(\.|$)/.test(k));
 /** how much of a channel goes into the room that all share, 0..1 */
-export const setSend = (p, id, v) => { const q = setChannel(p, id, { send: v > 0.004 ? M3(Math.min(v, 1)) : undefined }); return v > 0.004 ? { ...q, scale: { fx_studio_reverb: [], ...q.scale } } : q; };
+export const setSend = (p, id, v) => { const q = setChannel(p, id, { send: v > 0.004 ? M3(Math.min(v, 1)) : undefined }); return v > 0.004 ? withRoom(q) : q; };
 export const setRoom = (p, patch) => setChannel(p, MIX, { room: { ...p.mix?.room, ...patch } });
 export const settingsOf = (p, id) => { const { strip, rack } = channelOf(p, id) || {}; return { strip, rack }; };
 export const setEffect = (p, id, i, a) => setRack(p, id, l => l.map(u => u.i === i ? { ...u, a: { ...u.a, ...a } } : u));

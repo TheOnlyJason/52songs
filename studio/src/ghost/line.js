@@ -15,9 +15,9 @@ const kindOf = id => id.split(':')[0];
 
 export class Next {
   constructor(app, ghost) {
-    Object.assign(this, { app, ghost, step: null, skipped: new Set(), heard: null, near: false, until: 0, held: false, due: false, away: new Set(gone()), voices: new Map(), learned: saved(), on: true }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
+    Object.assign(this, { app, ghost, step: null, skipped: new Set(), refused: new Set(), heard: null, near: false, until: 0, held: false, due: false, away: new Set(gone()), voices: new Map(), learned: saved(), on: true }); try { this.on = localStorage.getItem(KEEP) !== 'off'; } catch { /* storage can be blocked */ }
     this.build(); this.follow = new Follow(app, this); preview(app, () => this.heard?.whole ? this.heard.made.project : null); app.views.song.host.addEventListener('pointerdown', e => { if (this.heard?.whole) { e.stopPropagation(); this.unhear(true); } }, true); app.keys.push(e => this.key(e));
-    app.on(what => { if (what.has('week')) { this.skipped = new Set(); this.keyed = false; } if (this.heard && (app.project !== this.heard.base || ['mode', 'loop', 'looping', 'side'].some(k => what.has(k)))) this.unhear(true); if (['project', 'week', 'side', 'desk', 'panel'].some(k => what.has(k))) this.later(); });
+    app.on(what => { if (what.has('week')) { this.skipped = new Set(); this.refused = new Set(); this.keyed = false; } if (this.heard && (app.project !== this.heard.base || ['mode', 'loop', 'looping', 'side'].some(k => what.has(k)))) this.unhear(true); if (['project', 'week', 'side', 'desk', 'panel'].some(k => what.has(k))) this.later(); });
     app.player.on(what => { if (what === 'stop' && this.heard) this.unhear(); if (what === 'status') this.dress(); });
     // Tab is taken only from somebody who works in the panels: with the keyboard anywhere else it has to go on to the next button
     addEventListener('pointerdown', e => { const at = e.target.closest ? e.target : null; if (!at?.closest('#menu, #say')) this.near = Boolean(at?.closest('.ghost, #next') || at?.closest('main') && (!at.closest(CONTROL) || at.closest('#song, #notes'))); this.held = true; }, true);
@@ -27,7 +27,7 @@ export class Next {
   later(ms = this.follow?.live ? 60 : this.box.hidden && !/^o/.test(this.app.project?.week || '') ? PAUSE : 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
   get idle() { const { app } = this; return Boolean(app.project) && !app.readOnly && this.on && !this.away.has(app.project.week) && !Object.values(app.views).some(v => v.drag); }
   get offers() {
-    const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [], was: /^o/.test(p.week) ? null : app.model.original, sung: this.sung(p), keyed: this.keyed }).map(s => s.id === 'key' ? { ...s, run: () => { this.keyed = true; app.shell.show('brain'); } } : s);
+    const { app } = this, p = app.project, tired = s => { const l = this.learned[kindOf(s.id)]; return l && l[1] >= TIRED && l[1] > l[0] * 3 ? 1 : 0; }, l = nextSteps(p, { aims: app.brain?.aims || [], outstanding: arranged(p) ? app.brain?.outstanding || [] : [], was: /^o/.test(p.week) ? null : app.model.original, sung: this.sung(p), keyed: this.keyed }).map(s => s.id === 'key' ? { ...s, run: () => { this.keyed = true; app.shell.show('brain'); } } : s.id === 'tunes' ? { ...s, run: () => app.tunes.open() } : s); if (!arranged(p) && ['finish', 'melody'].some(k => this.refused?.has(k))) l.unshift({ id: 'tunes', text: 'Not that tune? Hear five others over your loop', button: 'Show', run: () => app.tunes.open() });
     return [...l.filter(s => !tired(s)), ...this.mix(p), ...l.filter(tired)].filter(s => !this.skipped.has(s.id));
   }
   // the notes of the first recording that plays: null when there is none or nothing was found, 'busy' while they are looked for
@@ -73,7 +73,7 @@ export class Next {
   }
   onward() { this.rest(200); this.now(); this.follow.show(this.step); for (const v of [this.app.views.song, this.app.views.notes]) v.redraw?.(); announce(this.step?.ripple ? `Next: ${this.step.text}` : 'Nothing else follows from this edit'); }
   all() { if (this.heard) this.unhear(true); const n = this.follow.all(); this.onward(); if (n) this.app.say(`Done in ${n} place${n > 1 ? 's' : ''}`, { label: 'Undo', run: () => this.app.undo() }); }
-  other() { const s = this.current(); if (!s || s.wait) return; if (this.heard) this.unhear(true); if (s.ripple) { this.follow.refuse(s); return this.onward(); } this.tell(s, false); this.skipped.add(s.id); this.now(); announce(this.step ? `Next: ${this.step.text}` : 'No more ideas for now'); }
+  other() { const s = this.current(); if (!s || s.wait) return; if (this.heard) this.unhear(true); if (s.ripple) { this.follow.refuse(s); return this.onward(); } this.tell(s, false); this.skipped.add(s.id); this.refused.add(s.id); this.now(); announce(this.step ? `Next: ${this.step.text}` : 'No more ideas for now'); }
   hide() { if (this.heard) this.unhear(true); this.away.add(this.app.project.week); this.remember(); this.now(); }
   remember() { try { localStorage.setItem(`${KEEP}/away`, JSON.stringify([...this.away].slice(-40))); } catch { /* storage can be blocked */ } }
   toggle(on = !this.on) { this.on = on; if (on) { this.follow.quiet = false; this.follow.refusals = 0; this.skipped = new Set(); this.away.delete(this.app.project?.week); this.remember(); } try { localStorage.setItem(KEEP, on ? 'on' : 'off'); } catch { /* storage can be blocked */ } this.now(); this.app.say(on ? 'The next step for your song stands below the panels' : 'No next steps are shown'); }
