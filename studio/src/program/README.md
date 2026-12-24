@@ -35,6 +35,8 @@ The person uses the studio as an installed program on a Mac: Electron, that is C
 - **Trackpad**: a pinch arrives as a wheel with Control and small steps, a hundred times the logarithm of its scale; timeline and notes follow it at its true size, elsewhere it does nothing.
 - **The first window**: when it is narrower than 1200, the page asks once for a larger one in the middle of the screen (`room`); afterwards its size is the person's.
 - **A refused microphone**: a program has no address with a sign beside it, so the words name the System Settings (`plain` in `record/mic.js`).
+- **Idle time** never comes in the frame: `requestIdleCallback` needs a `timeout` there, or what waits for it is never done (`firsts.js`).
+- **Closing while a recording runs**: Electron keeps the window open and asks nothing, so the page says why.
 - **The icon** keeps the margin of Apple's grid.
 
 ## How somebody finds it
