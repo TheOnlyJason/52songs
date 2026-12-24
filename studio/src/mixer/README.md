@@ -39,9 +39,18 @@ Measured in `test/tools/mixer-live.cjs` (a pure tone and short hits, recorded as
 
 ## When a device cannot keep up (`relief.js`)
 
-`Relief` looks once a second at how much sound the browser had to drop (`AudioContext.playbackStats`: Chrome and its relatives only). At three drops within five seconds, in more than one second, the dearest effects rest: half of them, then all in `GIVES`. A wire takes their place (`Session.unit`), so nothing else changes. They come back after 20 s and stay away three times longer when that fails. Files never go by it.
+`Engine.load` says how much of its time the sound thread needs, over the last half second (`load-worklet.js`; within 5 % of the system's own count, test `load`). `Relief` looks once a second and lets things rest, one step after the other:
 
-Measured on one core of a 2.1 GHz server, instruments playing week 1 with chorus, reverb and delay each: about 2 % of the core for each instrument; 24 take half of it, 40 four fifths. 60 instruments with five effects each dropped everything; after ten seconds with all effects at rest nothing was dropped any more.
+1. The notes and effects of muted instruments (`Player.spares`), from three quarters of the time on, without a word. Until then they are computed like all others, so that one that is switched on again is there at once; afterwards it takes a third of a second.
+2. Half of the dearest effects, 3. all in `GIVES`, 4. the shared reverb: only at 85 %, or when sound was dropped, with one sentence. A wire takes their place (`Session.unit`).
+
+They come back after 20 s, when there is room, and stay away three times longer when that fails. Files never go by it. Where there is no gauge, three drops within five seconds tell it (`AudioContext.playbackStats`: Chrome and its relatives only).
+
+**Where it breaks** (24 December, a thread filled up on purpose): with the usual blocks (23 ms) nothing is dropped up to about 85 %, and beyond 95 % there are 40 gaps a second. With short blocks, which the page takes for playing by hand (`Player.quick`), single gaps come much earlier: from about half with 10 ms, from a third with 5 ms; with 3 ms there were three a second at 15 %, on a server without real-time rights for sound. So the long ones come back a minute after the last key, when nothing plays and the short ones were hard (`Relief.ease`, `Player.relax`).
+
+**What it costs** (one core of a 2.1 GHz server, `test/tools/cost.cjs`, busiest ten seconds; share on the average, and the dearest tenth of a second): the 16 styles 9 to 15 %, up to 24; week 1 14 and 23; week 1 while recording 16 and 24; the Jam 11 and 15; six instruments with four effects each 27 and 37; 40 instruments 47 and 64. Short blocks take a fifth more, 48 kHz the same as 44.1. Of week 1 about half are the notes, a quarter effects and channels, a quarter is there without any song. Very quiet notes and long tails are not worth a step: what lies 32 dB beneath the rest is less than 2 % of the work in all songs but one (trap).
+
+**Freezing an instrument** (computed once, then played as a recording) would bring less than one thinks: a recording costs 0.6 %, an instrument 1.1, one with four effects 3.3. It takes 3 to 6 s to compute and 66 MB for three minutes, of which the engine has room for about ten. What would help is several in one recording: 30 of them for 0.6 % together, until somebody touches one. Not built.
 
 The engine has a fixed amount of memory for echoes and rooms (`ROOM` in `engine.js`: 128 MB, on a phone 64). What does not fit is left out without a sound, notes too; then `studio:crowded` is dispatched and the page says it. A reverb takes 0.5 MB, a delay 0.4 to 6 by its time (`roomFor` in `session.js`), a time effect 1, all others less than 0.2. A new effect with a long delay line needs its size as an argument of its own, too.
 

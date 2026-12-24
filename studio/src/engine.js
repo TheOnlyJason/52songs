@@ -44,13 +44,13 @@ const ROOM = globalThis.matchMedia?.('(pointer: coarse)').matches ? 65536 : 1310
 export class Engine {
   /** ctx: an AudioContext made in the click that starts sound, or an OfflineAudioContext. live: false where the clock is not this computer's (render.js); outs: how many output channels (2; more to hear instruments apart, render.js); more: options of the engine */
   static async create(ctx, { outs = 2, live = true, ...more } = {}) {
-    const [SuperSonic, core] = await Promise.all([library(), wasm()]);
+    const heard = live && globalThis.AudioContext && ctx instanceof AudioContext, gauge = heard && ctx.audioWorklet.addModule(new URL('./load-worklet.js', import.meta.url)).then(() => true, () => false), [SuperSonic, core, gauged] = await Promise.all([library(), wasm(), gauge]);
     const sc = new SuperSonic({ baseURL: `${VENDOR}engine/client/`, coreBaseURL: `${VENDOR}engine/core/`, wasmBytes: core.slice(0), skipHeadRequests: true, audioContext: handy(ctx), pageLifecycle: { pagehide: 'keep' }, ...more,   // keep: the browser's Back button can bring the page back as it was
       scsynthOptions: { maxNodes: 4096, numAudioBusChannels: 1024, realTimeMemorySize: ROOM, maxWireBufs: 128, ...(outs > 2 ? { numOutputBusChannels: outs } : {}) } });
     const e = new Engine(); e.sc = sc; e.ctx = ctx; e.osc = SuperSonic.osc; e.alloc = new Alloc(); e.alloc.nextBus = Math.max(e.alloc.nextBus, outs + 4); e.lost = new Set(); e.have = new Set(); e.loads = new Map(); e.from = new Map(); e.bufs = {}; e.defs = new Map(); e.nextBuf = 1; e.early = e.told = e.slept = 0; e.anchored = e.since = -Infinity;
     // what does not fit into the engine's memory is left out without a sound, notes as well as effects
     sc.on('in', m => { if (m[0] === '/fail' && m.some(x => /real time memory/.test(String(x)))) globalThis.dispatchEvent?.(new Event('studio:crowded')); });
-    await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; if (live && globalThis.AudioContext && ctx instanceof AudioContext) e.watchTime(); return e;
+    await sc.init(); e.purged = -Infinity; const purge = sc.purge.bind(sc); sc.purge = () => { e.purged = performance.now(); return purge().then(() => e.again()).finally(() => { e.purged = performance.now(); }); }; if (heard) e.watchTime(); if (gauged) e.weigh(); return e;
   }
   /** load what a project needs and this engine does not have yet; onProgress(done, total). For sounds outside a song {scale, samples} is enough. `lost`: the person's own sounds that this device does not have; their notes stay silent. late: do not wait for those that have to come from the page first; Player.renew() when they are there */
   // purge() also drops a synth that is on its way just then, and the library calls it loaded as soon as it is sent. Without it, a set stays silent for good: what must arrive once and for all goes out again behind every purge, before the first note of the new set
@@ -127,6 +127,8 @@ export class Engine {
   async steady(most = 3000) {
     this.free(); for (const end = performance.now() + most; performance.now() < end && this.ctx.state === 'running'; await new Promise(r => setTimeout(r, 40))) { this.keepTime(); const t = performance.now(); if (t - this.woke > STALE && t - this.still > STILL && Math.abs(this.stood - this.early) < HEARD) return; }
   }
+  /** `load`: how much of its time the sound thread needs, 0..1 and more, over the last half second (load-worklet.js); undefined where nobody can say */
+  weigh() { const n = this.gauge = new AudioWorkletNode(this.ctx, 'studio-load', { numberOfInputs: 0 }); n.port.onmessage = ({ data }) => { this.load = data; }; n.connect(this.ctx.destination); }
   /** A rest of the sound ends every error, for the engine sets its clock when it wakes */
   watchTime() {
     let timer; const { ctx } = this, begin = () => { this.early = 0; this.woke = performance.now(); this.look(); }; this.look = () => { clearTimeout(timer); if (this.gone || ctx.state !== 'running') return; this.keepTime(); timer = setTimeout(this.look, performance.now() - this.told > 3000 ? 1000 : 100); }; ctx.addEventListener('statechange', begin); this.unwatch = () => { clearTimeout(timer); ctx.removeEventListener('statechange', begin); }; begin();   // seldom when nothing is played: a page that rests costs a phone no power
@@ -135,5 +137,5 @@ export class Engine {
     const t = performance.now(), idle = t - this.told > 300; this.told = t; if (idle) this.look?.();
     for (let i = 0; i < msgs.length; i += 40) this.sc.sendOSC(this.osc.encodeBundle(at === undefined ? this.now() : at + this.early, msgs.slice(i, i + 40)));
   }
-  shutdown() { this.gone = true; this.unwatch?.(); return this.sc.shutdown(); }
+  shutdown() { this.gone = true; this.gauge?.port.postMessage(1); this.gauge?.disconnect(); this.unwatch?.(); return this.sc.shutdown(); }
 }
