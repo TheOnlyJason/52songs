@@ -16,6 +16,7 @@ import { reminds } from '../../src/fresh/known.js';
 import { LEVELS } from '../../src/fresh/levels.js';
 import { another, mark } from '../../src/fresh/next.js';
 import { PLAYERS, REACH } from '../../src/fresh/players.js';
+import { wholeOf, wholes } from '../../src/fresh/whole.js';
 
 const ids = Object.keys(SEEDS), notes = text => line(text).notes.sort((a, b) => a.t - b.t);
 const row = (id, many, salt = 1) => { const had = [], out = []; for (let i = 0; i < many; i++) { const own = another(styleOf(id), had, (i * 104729 + 17) * salt); had.push(mark(own)); out.push(own); } return out; };
@@ -30,6 +31,12 @@ test('twenty songs of a style are twenty songs: drums, tunes, keys, tempos', () 
   }
 });
 test('the first song of a style is a written one as it was tested, and no tune comes twice', () => { for (const id of ids) { const l = row(id, 9, 3); assert.deepEqual([l[0].kit, l[0].bpm, l[0].key], [styleOf(id).kit, styleOf(id).bpm, styleOf(id).key]); assert.equal(new Set(l.map(o => o.seeds.turns[0].hook)).size, 9, id); } });
+test('songs written whole come right after the first one, each once, as they are, with a beat of their own', () => {
+  assert.ok(wholes().length >= 12 && new Set(wholes().map(w => w.id)).size === wholes().length);
+  for (const id of new Set(wholes().map(w => w.style))) { const all = wholes(id), own = row(id, all.length + 2, 7); assert.deepEqual(own.slice(1, all.length + 1).map(o => o.whole).sort(), all.map(w => w.id).sort(), id); assert.equal(own.at(-1).whole, undefined, id); }
+  for (const w of wholes()) { const own = wholeOf(w), t = own.seeds.turns[0], tunes = notes(t.hook); assert.equal(reminds(tunes), null, w.title); assert.deepEqual([own.key, own.bpm, t.chords], [w.key, w.bpm, w.chords]); assert.ok(w.sign, w.title); const mine = bars(whole(own), 'drums').filter(Boolean), usual = bars(whole({ ...fresh(styleOf(w.style), 1, { turn: 0, asWritten: true }) }), 'drums'); assert.ok(share(usual, mine) <= 0.34, `${w.title}: ${Math.round(100 * share(usual, mine))} % of its beat is the usual one`); }
+});
+test('two songs that are one tune in two keys are told apart from others', () => { const [a, b] = ['synthwave', 'drill'].map((id, i) => mark(fresh(styleOf(id), 3, { turn: [1, 0][i], asWritten: true }))); assert.ok(a.fours.some(x => b.fours.includes(x))); });
 test('the same number makes the same song', () => { for (const id of ids) assert.deepEqual(fresh(styleOf(id), 4711), fresh(styleOf(id), 4711)); });
 test('tunes the page writes keep the rules of the written ones and are none of the old tunes on the list', () => {
   for (const id of ids) for (let i = 1; i < 9; i++) { const own = fresh(styleOf(id), i * 7919); assert.deepEqual(own.wrong, [], `${id} ${i}`); }

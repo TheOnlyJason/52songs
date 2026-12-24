@@ -1,0 +1,131 @@
+diff --git a/studio/src/fresh/check.js b/studio/src/fresh/check.js
+index 29a7ccad..0e748f83 100644
+--- a/studio/src/fresh/check.js
++++ b/studio/src/fresh/check.js
+@@ -9,11 +9,11 @@ function rubs(what, notes, rows) {
+ }
+ const line = notes => { const out = []; for (let i = 1; i < notes.length; i++) out.push(notes[i].n - notes[i - 1].n); return out; };
+ /** what is wrong with a set of tunes: the rules every written tune passes, too (test/tools/seeds-look.mjs), and a few against the habits of a machine */
+-export function faults(t, rows, key) {
+-  const H = chordsOf(rows.chords), V = chordsOf(rows.verse), P = chordsOf(rows.pre), B = chordsOf(rows.bridge), E = chordsOf(`${rows.chords.split(' | ').slice(0, 6).join(' | ')} | ${rows.end}`), out = [...rubs('hook', t.hook, H), ...rubs('verse', t.verse, V), ...rubs('second verse', t.verse2, V), ...rubs('pre', t.pre, P), ...rubs('second pre', t.pre2, P), ...rubs('bridge', t.bridge, B), ...rubs('last', t.last, E)];
+-  const high = l => Math.max(...l.map(m => m.n)), low = l => Math.min(...l.map(m => m.n)), top = high(t.hook), leaps = line(t.hook).map(Math.abs), bars = beats(t.hook), shapes = bars.map(rhythm), same = Math.max(...shapes.map(x => shapes.filter(y => y === x).length)), say = (bad, what) => bad && out.push(what);
+-  say(t.hook.filter(m => m.n === top).length > 2, 'many summits'); say(top - low(t.hook) > 17 || top - low(t.hook) < 7, 'range'); say(same < 2, 'nothing comes back'); say(same > 5, 'one rhythm only'); say(!leaps.some(x => x >= 5), 'no leap'); say(leaps.some(x => x > 12), 'wide leap'); say(bars.filter(b => !b.length || mod(b.at(-1).t, 4) + b.at(-1).l <= 3.51).length < 2, 'no breath');
+-  say(leaps.filter(x => !x).length > leaps.length * 0.45, 'one note only'); say(leaps.filter(x => x >= 5).length > leaps.length * 0.4, 'jumps about'); say(t.hook.length < 18, 'empty'); say(high(t.verse) > top - 2, 'verse too high'); say(high(t.verse2) > top - 2 || high(t.verse2) <= high(t.verse) - 1, 'second verse'); say(high(t.answer) > top - 3, 'answer too high'); say(line(t.verse).some(x => Math.abs(x) > 9), 'verse jumps'); say(line(t.verse).filter(x => !x).length > t.verse.length * 0.5, 'verse on one note');
++export function faults(t, rows, key, { written = false } = {}) {
++  const H = chordsOf(rows.chords), V = chordsOf(rows.verse), P = chordsOf(rows.pre), B = chordsOf(rows.bridge), E = chordsOf(`${rows.chords.split(' | ').slice(0, 6).join(' | ')} | ${rows.end}`), out = [...written ? [] : rubs('hook', t.hook, H), ...rubs('verse', t.verse, V), ...rubs('second verse', t.verse2, V), ...rubs('pre', t.pre, P), ...rubs('second pre', t.pre2, P), ...rubs('bridge', t.bridge, B), ...rubs('last', t.last, E)];
++  const high = l => Math.max(...l.map(m => m.n)), low = l => Math.min(...l.map(m => m.n)), top = high(t.hook), leaps = line(t.hook).map(Math.abs), bars = beats(t.hook), shapes = bars.map(rhythm), same = Math.max(...shapes.map(x => shapes.filter(y => y === x).length)), say = (bad, what) => bad && out.push(what), tell = written ? () => {} : say;   // a hook that somebody wrote and judges chose answers to no rule
++  tell(t.hook.filter(m => m.n === top).length > 2, 'many summits'); tell(top - low(t.hook) > 17 || top - low(t.hook) < 7, 'range'); tell(same < 2, 'nothing comes back'); tell(same > 5, 'one rhythm only'); tell(!leaps.some(x => x >= 5), 'no leap'); tell(leaps.some(x => x > 12), 'wide leap'); tell(bars.filter(b => !b.length || mod(b.at(-1).t, 4) + b.at(-1).l <= 3.51).length < 2, 'no breath');
++  tell(leaps.filter(x => !x).length > leaps.length * 0.45, 'one note only'); tell(leaps.filter(x => x >= 5).length > leaps.length * 0.4, 'jumps about'); tell(t.hook.length < 18, 'empty'); say(high(t.verse) > top - 2, 'verse too high'); say(high(t.verse2) > top - 2 || high(t.verse2) <= high(t.verse) - 1, 'second verse'); say(high(t.answer) > top - 3, 'answer too high'); say(line(t.verse).some(x => Math.abs(x) > 9), 'verse jumps'); say(line(t.verse).filter(x => !x).length > t.verse.length * 0.5, 'verse on one note');
+   say(high(t.last) <= top || mod(t.last.at(-1).n, 12) !== key.tonic, 'no end'); for (const a of t.answer) for (const h of t.hook) { const held = Math.min(a.t + a.l, h.t + h.l) - Math.max(a.t, h.t), d = Math.abs(a.n - h.n); say(held > 0.4 && (d % 12 === 1 || d % 12 === 11 || d === 2 && held > 0.9), 'answer rubs'); }
+   for (const [part, l] of Object.entries(t)) { const like = reminds(l); say(like, `${part} runs along with ${like}`); }
+   return out;
+diff --git a/studio/src/fresh/index.js b/studio/src/fresh/index.js
+index 9f532cd0..dd7cbfb5 100644
+--- a/studio/src/fresh/index.js
++++ b/studio/src/fresh/index.js
+@@ -10,6 +10,7 @@ import { LEVELS } from './levels.js';
+ import { reminds } from './known.js';
+ import { BREAKS, BUILDUPS, PLAYERS, REACH } from './players.js';
+ import { writeTune } from './tunes.js';
++import { supplied } from './bank.js';
+ import { against } from './worth.js';
+ 
+ const N = '-'.repeat(16), r2 = x => Math.round(x * 1000) / 1000, NAMES = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] };
+@@ -37,9 +38,9 @@ export const textOf = (notes, bars) => Array.from({ length: bars }, (_, i) => ba
+ const spans = text => timeline(text).map(c => ({ at: c.at, len: c.len, root: c.chord.root, pcs: c.chord.pcs, steps: c.chord.steps }));
+ export const loud = notes => { const top = Math.max(...notes.map(m => m.n)); return notes.map((m, i) => ({ ...m, v: m.n === top || m.top ? 1.15 : m.t % 1 && m.l <= 0.5 && i ? 0.7 : 1 })); };
+ 
+-function tunes(style, by, seed, rows, bpm, write) {
++function tunes(style, by, seed, rows, bpm, write, given = null) {
+   const key = parseKey(style.key), low = 60, mid = 72 + (by > 1 ? -1 : by < -1 ? 1 : 0), H = spans(rows.chords), E = spans(`${rows.chords.split(' | ').slice(0, 6).join(' | ')} | ${rows.end}`), V = spans(rows.verse), P = spans(rows.pre), B = spans(rows.bridge), give = o => { let best = null; for (let i = 0; i < (o.part === 'hook' ? 12 : 7); i++) { const notes = write({ key, bar: 4, bars: 8, bpm, style: style.id, ...o, figure: seed, seed: seedFor(o.seed, `${i}`) }); if (!notes) continue; const c = against(o.part, notes) + (reminds(notes) ? 9 : 0); if (!best || c < best.c) best = { notes, c }; } return best?.notes; };
+-  const hook = give({ part: 'hook', chords: H, low: mid - 6, high: mid + 7, seed }); if (!hook) return null; const top = Math.max(...hook.map(m => m.n)), verse = give({ part: 'verse', chords: V, low, high: top - 5, seed, hook }), verse2 = give({ part: 'verse2', chords: V, low: low + 3, high: top - 2, seed: seed ^ 0x5bd1e995, hook }), pre = give({ part: 'pre', bars: 4, chords: P, low: low + 4, high: top - 2, seed, hook }), pre2 = give({ part: 'pre2', bars: 4, chords: P, low: low + 5, high: top - 1, seed: seed ^ 0x2545f491, hook }), bridge = give({ part: 'bridge', chords: B, low: low + 5, high: top, seed, hook }), last = give({ part: 'last', chords: E, low: mid - 6, high: top + 3, seed, hook }), answer = give({ part: 'answer', chords: H, low: low + 2, high: top - 4, seed, hook });
++  const hook = given || give({ part: 'hook', chords: H, low: mid - 6, high: mid + 7, seed }); if (!hook) return null; const top = Math.max(...hook.map(m => m.n)), verse = give({ part: 'verse', chords: V, low, high: top - 5, seed, hook }), verse2 = give({ part: 'verse2', chords: V, low: low + 3, high: top - 2, seed: seed ^ 0x5bd1e995, hook }), pre = give({ part: 'pre', bars: 4, chords: P, low: low + 4, high: top - 2, seed, hook }), pre2 = give({ part: 'pre2', bars: 4, chords: P, low: low + 5, high: top - 1, seed: seed ^ 0x2545f491, hook }), bridge = give({ part: 'bridge', chords: B, low: low + 5, high: top, seed, hook }), last = give({ part: 'last', chords: E, low: mid - 6, high: top + 3, seed, hook }), answer = give({ part: 'answer', chords: H, low: low + 2, high: top - 4, seed, hook });
+   return [verse, verse2, pre, pre2, bridge, last, answer].every(Boolean) ? { hook, verse, verse2, pre, pre2, bridge, last, answer } : null;
+ }
+ const order = [['1', '2', '3', '4'], ['3', '2', '1', '4'], ['2', '1', '3', '4'], ['1', '3', '2', '4'], ['2', '3', '1', '4']], turned = (figure, roll) => { const o = pick(roll, order); return figure.map(b => b.replace(/(^|\s)([1-4])(?=[':!])/g, (_, s, d) => `${s}${o[d - 1]}`)); };
+@@ -66,16 +67,16 @@ export const WRITTEN = STYLES.filter(s => SEEDS[s.id]).flatMap(s => SEEDS[s.id].
+ export const guests = (style, bpm = style.bpm) => WRITTEN.filter(w => w.style !== style.id && w.key.split(' ')[1] === style.key.split(' ')[1] && w.bpm / bpm < 1.36 && bpm / w.bpm < 1.36);
+ 
+ /** Everything a new song of a style begins with, from one number: beat, tempo, key, chords, sounds, tunes. `turn` takes one of the style's written tunes and gives it a beat of its own, `tune` one of another style ({style, turn}). */
+-export function fresh(style, seed, { turn = null, tune = null, asWritten = false, write = writeTune, beatSeed = seed } = {}) {
+-  const base = SEEDS[style.id]; if (!base) return null; if (asWritten) return { style: style.id, seed, turn, home: style.key, key: style.key, bpm: style.bpm, kit: style.kit, fill: style.fill, gain: gainOf(style.id, turn), seeds: { ...base, turns: [base.turns[turn]] } }; const B = BEATS[style.id], dress = dice(seedFor(seed, 'dress')), by = pick(dress, B.keys), bpm = B.bpm[0] + Math.floor(dress() * (B.bpm[1] - B.bpm[0] + 1)), beat = beatFor(style, beatSeed), own = turn === null ? null : base.turns[turn % base.turns.length], from = tune && WRITTEN.find(w => w.style === tune.style && w.turn === tune.turn), home = from ? from.key : style.key,
++export function fresh(style, seed, { turn = null, tune = null, asWritten = false, write = writeTune, beatSeed = seed, gone } = {}) {
++  const base = SEEDS[style.id]; if (!base) return null; if (asWritten) return { style: style.id, seed, turn, home: style.key, key: style.key, bpm: style.bpm, kit: style.kit, fill: style.fill, gain: gainOf(style.id, turn), seeds: { ...base, turns: [base.turns[turn]] } }; const B = BEATS[style.id], dress = dice(seedFor(seed, 'dress')), by = pick(dress, B.keys), bpm = B.bpm[0] + Math.floor(dress() * (B.bpm[1] - B.bpm[0] + 1)), beat = beatFor(style, beatSeed), own = turn === null ? null : base.turns[turn % base.turns.length], from = tune && WRITTEN.find(w => w.style === tune.style && w.turn === tune.turn), home = from ? from.key : style.key, supply = turn === null && !from && write === writeTune ? supplied(style, bpm, dice(seedFor(seed, 'supply')), gone) : null,
+     // a tune that lies high already has nowhere left to climb to when it is moved up as well
+-    step = from ? Math.min(by, Math.max(80 - Math.max(...line(SEEDS[from.style].turns[from.turn].hook).notes.map(m => m.n)), -5)) : by, common = { style: style.id, seed, turn, home, key: keyAt(home, step), bpm, kit: beat.kit, fill: beat.fill };
++    step = from ? Math.min(by, Math.max(80 - Math.max(...line(SEEDS[from.style].turns[from.turn].hook).notes.map(m => m.n)), -5)) : supply ? Math.min(by, Math.max(80 - Math.max(...supply.notes.map(m => m.n)), -5)) : by, common = { style: style.id, seed, turn, ...(supply ? { supply: supply.title } : {}), home, key: keyAt(home, step), bpm, kit: beat.kit, fill: beat.fill };
+   if (own) return { ...common, gain: gainOf(style.id, turn), seeds: { ...base, kit: beat.spare, turns: [own] } };
+   const way = dice(seedFor(seed, 'between')), build = pick(way, [null, ...BUILDUPS]), rest = pick(way, [null, ...BREAKS]), between = { ...(build ? { pre: { ...base.pre, ...build } } : {}), ...(rest ? { bridge: rest } : {}) };
+   const dressed = made => { const parts = base.parts.map(seated(style, dice(seedFor(seed, 'sounds')), step, made)), mixed = gainOf(style.id, 0); return { gain: [(mixed?.[0] ?? 1) * QUIETER, ...parts.map((p, i) => (LEVELS[style.id][p.name]?.[p.voice] ?? mixed?.[i + 1] ?? 1) * QUIETER * even(p, base.parts[i], made.hook))], seeds: { ...base, kit: beat.spare, ...between, parts, turns: [made] } }; };
+   if (from) { const { lead, echo, keys, ...made } = SEEDS[from.style].turns[from.turn]; return { ...common, from: `${from.style} ${from.turn}`, ...dressed(made) }; }
+   let best = null; for (let go = 0; go < 60; go++) {
+-    const n = seedFor(seed, `go${go}`), rows = rowsOf(dice(seedFor(n, 'chords')), style.key, { rich: RICH[style.id], minorFive: style.id === 'amapiano' }), t = tunes(style, by, seedFor(n, 'tune'), rows, bpm, write); if (!t) continue; const wrong = faults(t, rows, parseKey(style.key)); if (!best || wrong.length < best.wrong.length) best = { t, rows, wrong, go }; if (!wrong.length) break;
++    const n = seedFor(seed, `go${go}`), own_ = rowsOf(dice(seedFor(n, 'chords')), style.key, { rich: RICH[style.id], minorFive: style.id === 'amapiano' }), rows = supply ? { ...own_, chords: supply.chords } : own_, t = tunes(style, by, seedFor(n, 'tune'), rows, bpm, write, supply?.notes); if (!t) continue; const wrong = faults(t, rows, parseKey(style.key), { written: Boolean(supply) }); if (!best || wrong.length < best.wrong.length) best = { t, rows, wrong, go }; if (!wrong.length) break;
+   }
+   if (!best) return fresh(style, seed, { turn: seed % base.turns.length }); const { t, rows } = best, split = notes => Object.fromEntries(textOf(loud(notes), 8).split(' | ').map((b, i) => [i + 1, b])), later = split(t.verse2), end = split(t.last), pre2 = textOf(loud(t.pre2), 4).split(' | '), quiet = t.answer.map(m => ({ ...m, v: 0.7 }));
+   const made = { chords: rows.chords, verse: rows.verse, end: rows.end, pre: { chords: rows.pre, tune: textOf(loud(t.pre), 4), again: { 2: pre2[1], 3: pre2[2], 4: pre2[3] } }, bridge: { chords: rows.bridge, tune: textOf(loud(t.bridge), 8) }, hook: textOf(loud(t.hook), 8), answer: textOf(quiet, 8), tune: textOf(loud(t.verse), 8), again: { 2: later[2], 5: later[5], 6: later[6], 7: later[7], 8: later[8] }, last: { 7: end[7], 8: end[8] } };
+diff --git a/studio/src/fresh/next.js b/studio/src/fresh/next.js
+index be256837..957eb81f 100644
+--- a/studio/src/fresh/next.js
++++ b/studio/src/fresh/next.js
+@@ -12,7 +12,7 @@ function beatMark({ kit, fill, spare }) { const all = kitOf({ kit: spare }), hoo
+ /** what one has to know about a song to make the next one another one: small enough to be kept for every song somebody has made */
+ export function mark(own) {
+   const [first] = own.seeds.turns, lead = own.seeds.parts.find(p => p.role === 'lead')?.voice, up = parseKey(own.key).tonic - parseKey(own.home).tonic;
+-  return { style: own.style, turn: own.turn, key: own.key, bpm: own.bpm, ...beatMark({ kit: own.kit, fill: own.fill, spare: own.seeds.kit }), tune: short(first.hook), figures: figures(first), fours: fours(first, up), chords: short(first.chords), harmony: [...new Set(`${first.chords}|${first.verse}|${first.pre.chords}`.split(/[\s|]+/))].map(c => `${mod(chordOf(c).root + up, 12)}${/^[A-G][#b]?m(?!aj)/.test(c) ? 'm' : ''}`), lead: own.turn === null ? lead : first.lead || lead };
++  return { style: own.style, turn: own.turn, ...(own.supply ? { supply: own.supply } : {}), key: own.key, bpm: own.bpm, ...beatMark({ kit: own.kit, fill: own.fill, spare: own.seeds.kit }), tune: short(first.hook), figures: figures(first), fours: fours(first, up), chords: short(first.chords), harmony: [...new Set(`${first.chords}|${first.verse}|${first.pre.chords}`.split(/[\s|]+/))].map(c => `${mod(chordOf(c).root + up, 12)}${/^[A-G][#b]?m(?!aj)/.test(c) ? 'm' : ''}`), lead: own.turn === null ? lead : first.lead || lead };
+ }
+ const flat = text => text.replace(/['!]/g, '').split(' | '), pace = bars => bars.map(b => b.replace(/[A-G]#?b?\d/g, 'x')).join('|');
+ // the figure each part begins with, and every four bars as they are
+@@ -24,9 +24,9 @@ export const alike = (a, b, last) => a.tune === b.tune || b.fours.some(x => a.fo
+ /** A song nobody has had yet: `had` are the marks of those before it, the latest last. The first one is as it was written. After it come the other written tunes with beats of their own, also those of styles near by, and now and then one the page wrote itself; when all are used, only those. */
+ export function another(style, had, seed, write) {
+   const base = SEEDS[style.id]; if (!base) return null; const before = had.filter(h => h.style === style.id).slice(-KEPT), roll = dice(seedFor(seed, 'next')), used = new Set(before.map(h => h.turn)), left = base.turns.map((_, i) => i).filter(i => !used.has(i) && !had.some(h => h.tune === short(base.turns[i].hook))); if (!before.length && left.length) return fresh(style, seed, { turn: pick(roll, left), asWritten: true });
+-  const known = new Set(had.map(h => h.tune)), visit = guests(style).filter(w => !known.has(short(SEEDS[w.style].turns[w.turn].hook))), luck = roll(), turn = left.length && luck < 0.4 ? pick(roll, left) : null, tune = turn === null && visit.length && luck < 0.88 ? pick(roll, visit) : null, least = (n, enough, make, cost) => { let best = null; for (let i = 0; i < n; i++) { const x = make(i), c = Math.max(0, ...before.map((h, k) => cost(x, h, k >= before.length - 2))); if (!best || c < best.c - 0.001) best = { x, c }; if (c <= enough) break; } return best.x; };
++  const known = new Set(had.map(h => h.tune)), gone = new Set(had.map(h => h.supply).filter(Boolean)), visit = guests(style).filter(w => !known.has(short(SEEDS[w.style].turns[w.turn].hook))), luck = roll(), turn = left.length && luck < 0.4 ? pick(roll, left) : null, tune = turn === null && visit.length && luck < 0.88 ? pick(roll, visit) : null, least = (n, enough, make, cost) => { let best = null; for (let i = 0; i < n; i++) { const x = make(i), c = Math.max(0, ...before.map((h, k) => cost(x, h, k >= before.length - 2))); if (!best || c < best.c - 0.001) best = { x, c }; if (c <= enough) break; } return best.x; };
+   const { beatSeed } = least(BEATS_TRIED, 0, i => { const beatSeed = seedFor(seed, `beat${i}`); return { beatSeed, ...beatMark(beatFor(style, beatSeed)) }; }, sameBeat);
+-  return least(turn === null && !tune ? 3 : SONGS_TRIED, 0.75, i => { const own = fresh(style, seedFor(seed, `try${i}`), { turn, tune, beatSeed, ...(write ? { write } : {}) }); return { own, ...mark(own) }; }, alike).own;
++  return least(turn === null && !tune ? 3 : SONGS_TRIED, 0.75, i => { const own = fresh(style, seedFor(seed, `try${i}`), { turn, tune, beatSeed, gone, ...(write ? { write } : {}) }); return { own, ...mark(own) }; }, alike).own;
+ }
+ const PLACE = '52songs-studio/had', MANY = 160;
+ // without storage (a private window) the songs of this visit still count
+diff --git a/studio/src/ghost/hooks.js b/studio/src/ghost/hooks.js
+index edec2524..32d61edd 100644
+--- a/studio/src/ghost/hooks.js
++++ b/studio/src/ghost/hooks.js
+@@ -5,8 +5,9 @@ import { chordsOf } from '../brain/harmony.js';
+ import { addClip, index, lengthOf, prepare, removeClips, removeTrack, round } from '../model.js';
+ import { pitch, sounding } from '../score.js';
+ import { isCompound, noteName } from '../theory.js';
+-import { EPS, clamp, mod, pc } from './context.js';
++import { EPS, clamp, dice, mod, pc } from './context.js';
+ import { TUNE, addPart, lay } from './compose.js';
++import { suiting } from '../fresh/bank.js';
+ import { writing, strikes } from './idea.js';
+ import { emptied } from './next.js';
+ import { voicesIn } from '../maker.js';
+@@ -116,6 +117,7 @@ function beside(q, p, H, id) {
+ 
+ const PLANS = { lift: ['One high note', 'Says it three times, then climbs to one high note'], open: ['The leap that opens', 'The same leap, wider each time'], reply: ['The answer goes up', 'Two answers fall, the third one rises'], back: ['Back to the start', 'Climbs, then ends with its own beginning'] };
+ // Blind readers' marks: README, "Five tunes for a hook". The leap is looked for first, or a tune that begins like it takes its place; the one high note is heard first
++const songOwn = (p, H) => [...`${p.week}${p.title}`].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 7) + H.from;
+ const SET = ['leap', 'lift', 'reply', 'back', 'lift'], INSTEAD = ['reply', 'back', 'lift', 'open'];
+ function* ideas(p, H, { seed = 0, plan = null } = {}) {
+   const chords = chordsOf(p), chord = t => chords.findLast(c => c.at <= H.from + t + 0.02 && c.name) || null, held = p.tracks.filter(t => t.kind === 'notes' && !t.mute && t.id !== H.track && t.role !== 'fx').flatMap(t => sounding(p, t.id, H.from, H.from + 32).map(s => ({ a: s.t - H.from, z: s.t - H.from + s.m.l, n: s.n }))), own = [...`${p.key}${p.bpm}${chords.slice(0, 8).map(c => c.name)}`].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 7), drums = strikes(p, sounding, facts, H.from);
+@@ -126,8 +128,14 @@ function* ideas(p, H, { seed = 0, plan = null } = {}) {
+       const again = found.filter(o => o.plan === kind).length, [title, about] = PLANS[kind], project = withTune(p, H, x.notes, title); yield; if (!project || checks(project).length > base) { yield; continue; } found.push({ id: `${kind}-${seed}-${found.length}`, kind, plan: kind, seed, title: again ? `${title} ${again + 1}` : title, about, notes: x.notes, facts: measured(x.notes, p.bar, H.bars), project }); return true;
+     } return false;
+   };
+-  const inOrder = () => plan ? [...found] : [...found.filter(o => o.kind === 'lift').slice(0, 1), ...found.filter((o, i, l) => o !== l.find(x => x.kind === 'lift'))];
+-  for (const [i, k] of (plan ? Array(5).fill(plan) : SET).entries()) if ((yield* one(k)) && (plan || i)) yield inOrder();
++  // hooks somebody wrote come first; which of those that suit comes from the song, so that two songs over the same chords do not begin with the same one
++  if (!plan && p.bar === 4 && H.bars === LONG) {
++    const under = chords.filter(c => c.name && c.at < H.from + 32 - EPS && c.at + c.len > H.from + EPS).map(c => ({ at: Math.max(c.at - H.from, 0), pcs: [...c.pcs] })), roll = dice(songOwn(p, H)), l = suiting({ key: H.key, chords: under, bpm: p.bpm }).map(x => ({ ...x, order: x.order + roll() * 3 })).sort((a, b) => a.order - b.order), had = H.track ? sounding(p, H.track, H.from, H.from + 32).filter(m => m.t >= H.from - EPS).map(m => ({ t: m.t - H.from, n: m.n })) : [];
++    for (const x of l.filter(x => !had.length || alikeStarts(had, x.notes) < 0.9).slice(seed * 5)) { if (found.length === 5) break; if (unlike(x) >= 0.6) continue; let { notes, moved } = x, project = withTune(p, H, notes, x.title); yield; if (!project || checks(project).length > base) { yield; notes = bent(p, x.notes, H.from, 32, H.key); moved += notes.filter((m, i) => m.n !== x.notes[i].n).length; if (moved > 4) continue; project = withTune(p, H, notes, x.title); yield; if (!project || checks(project).length > base) { yield; continue; } } found.push({ id: `written-${x.id}`, by: 'written', seed, title: x.title, about: moved ? 'Written by hand, fitted to your chords' : 'Written by hand, and it suits your chords as it is', notes, facts: measured(notes, p.bar, H.bars), project }); if (found.length > 1) yield [...found]; }
++    if (found.length === 5) return found;
++  }
++  const inOrder = () => plan ? [...found] : [...found.filter(o => o.by === 'written'), ...found.filter(o => o.kind === 'lift').slice(0, 1), ...found.filter((o, i, l) => o.by !== 'written' && o !== l.find(x => x.kind === 'lift'))];
++  for (const [i, k] of (plan ? Array(5).fill(plan) : SET).entries()) if ((plan || found.length < 5) && (yield* one(k)) && (plan || i)) yield inOrder();
+   if (!plan) for (const k of INSTEAD) if (found.length < 5 && (yield* one(k))) yield inOrder(); return inOrder();
+ }
+ 

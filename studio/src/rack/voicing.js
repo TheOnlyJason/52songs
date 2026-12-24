@@ -32,13 +32,13 @@ export function comp(rhythm, text, range) {
   const chords = timeline(text), v = voicings(chords, range), bars = Math.max(...chords.map(c => c.at + c.len)) / 4;
   return Array.from({ length: Math.min(bars, BARS) }, (_, b) => events(rhythm[b % rhythm.length]).map(({ what, len, at }) => { const m = /^([cp-]|\d)(.*)$/.exec(what), i = under(chords, b * 4 + at), l = v[i]; if (m[1] === '-') return `-:${len}`; const deep = m[1] === 'p' && range.low + mod(chords[i].chord.root - range.low, 12), notes = m[1] === 'c' ? l : m[1] === 'p' ? [deep, deep + 7, deep + 12] : m[1] === '8' ? [l[0] + 12] : [l[(+m[1] - 1) % l.length] + (+m[1] > l.length ? 12 : 0)]; return `${notes.map(named).join(',')}${m[2]}:${len}`; }).join(' ')).join(' | ');
 }
-/** a bass in a rhythm: `r` root, `5` fifth, `8` octave, `3` third, `7` seventh, `n` a step that leads into the next root */
+/** a bass in a rhythm: `r` root (over a slash chord its lowest note, and `5` is then the root), `5` fifth, `8` octave, `3` third, `7` seventh, `n` a step that leads into the next root */
 export function walk(rhythm, text, { low = 28, high = 43, scale } = {}) {
   const chords = timeline(text), bars = Math.max(...chords.map(c => c.at + c.len)) / 4, home = []; const place = (pc, near) => { const l = []; for (let n = low; n <= high; n++) if (mod(n, 12) === pc) l.push(n); return l.reduce((a, b) => Math.abs(b - near) < Math.abs(a - near) ? b : a); };
   chords.forEach((c, i) => home.push(place(c.chord.bass, i ? home[i - 1] : low + 5)));
   return Array.from({ length: Math.min(bars, BARS) }, (_, b) => events(rhythm[b % rhythm.length]).map(({ what, len, at }) => {
     const m = /^([r5837n-])(.*)$/.exec(what), i = under(chords, b * 4 + at), r = home[i], c = chords[i].chord; if (m[1] === '-') return `-:${len}`; const up = s => r + s <= high + 7 ? r + s : r + s - 12, next = home[(i + 1) % home.length];
-    const n = { r: () => r, 8: () => r + 12, 5: () => up(c.steps.includes(6) ? 6 : 7), 3: () => up(mod(third(c) - c.root, 12)), 7: () => up(c.steps[3] === 11 ? 11 : 10), n: () => { const fits = x => scale.has(mod(x, 12)) && !c.pcs.some(p => mod(p - x, 12) === 1), below = [-1, -2].map(d => next + d).find(fits), above = [1, 2].map(d => next + d).find(fits); return (r > next ? above ?? below : below ?? above) ?? r; } }[m[1]](); return `${named(n)}${m[2]}:${len}`;
+    const n = { r: () => r, 8: () => r + 12, 5: () => up(c.bass !== c.root ? mod(c.root - c.bass, 12) : c.steps.includes(6) ? 6 : 7), 3: () => up(mod(third(c) - c.root, 12)), 7: () => up(c.steps[3] === 11 ? 11 : 10), n: () => { const fits = x => scale.has(mod(x, 12)) && !c.pcs.some(p => mod(p - x, 12) === 1), below = [-1, -2].map(d => next + d).find(fits), above = [1, 2].map(d => next + d).find(fits); return (r > next ? above ?? below : below ?? above) ?? r; } }[m[1]](); return `${named(n)}${m[2]}:${len}`;
   }).join(' ')).join(' | ');
 }
 /** the tune again with a voice under it, a third to a sixth lower on notes of the chord; it joins the long notes and keeps out of the way of the answer */
