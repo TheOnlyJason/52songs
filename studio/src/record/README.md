@@ -49,6 +49,7 @@ The page has to declare `microphone`. The first time, claude.ai asks and loads t
 The panel "Play": two octaves (or the pads of a drum kit) to touch, the letters of the computer, MIDI keyboards where the browser and the page's frame allow them. `app.record.hands` is an instance of `Hands`.
 
 - `player.quick()` makes a sound context with `latencyHint: 'interactive'` in place of the usual one, once, at the first key; it stays until the page is loaded again. `player.press(clip, note, track)` starts a note at once and holds it, `player.let(h)` ends it with its own release (32 beats at most).
+- Every start of the song takes the instruments of before away; `Hands` presses a held key again on the player's 'fresh'.
 - Measured in headless Chromium, from the key to the engine's output: a drum 23 ms, pitched synths 36 to 40 ms (their own onset included). The loudspeaker comes on top (`outputLatency`, 32 ms there). Not measured on a real computer or phone.
 - A played note is placed where the song was *heard* when the key went down (`when()`, from the event's own time stamp), so neither the sound's way nor a busy page moves it. The test finds them less than 1 ms beside their place.
 - While recording, a finished note goes into the loop once its place has gone by, or it would sound twice in that round. All notes of one recording are one step of undo.
@@ -56,7 +57,22 @@ The panel "Play": two octaves (or the pads of a drum kit) to touch, the letters 
 - Everything played in the last two minutes is remembered. `idea` is the last stretch without four seconds of silence; when the part repeats, the last whole round of it counts. `keepIdea()` puts it into the open loop when that plays alone, else into a new loop.
 - In a frame without permission for MIDI (claude.ai) the panel says so.
 
-Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop]`.
+- Notes of one recording are compared as they were played, not as they lie on the grid: fast repeats stay apart however coarse the grid (`settle()`). When their loop goes while recording, they stay free for `keepIdea()`.
+
+Tests: `record-keys.test.mjs`, `record-keys.cjs [panel|loop|odd]`.
+
+## Hum it (`hum.js`)
+
+"Hum it" (for drums "Beatbox it") in the panel "Play" listens to one round of the open loop, or of a new one at the playhead, and puts what it heard into it. `app.record.hum.go()` starts and stops it. `cancel()` ends it at once in every phase, also while a question about the microphone is open; `main.js` calls it before another song opens, so that the repeat and a new, still empty loop are put right in the song they belong to.
+
+- The recorder runs with `hum: {beats, count, click, alone, done, none}`: the same count-in, delay and safety copy as any recording, but it ends after `beats`, and the sound goes to `done` and not onto the timeline.
+- Without "I wear headphones" the song is silent after the count-in: a loudspeaker in the microphone would be heard as notes.
+- `toNotes()` (`src/split`) hears the notes and hits; `placed()` takes out what all of them are late together, pulls pitches into the song's key, moves a tune by whole octaves to where the instrument plays, and finds the rows of a drum kit by name. The grid and its strength are the ones of the panel (`Hands.lay`), so both can be changed afterwards.
+- The notes and the new loop they went into are one step of undo (the same for playing in). A tune is heard once: its last note, pulled past the end, stays at the end (`once`).
+- Nothing heard: it says so and offers to keep the sound as a recording.
+- Tested with made-up voices only. Real humming and beatboxing in a real room were not.
+
+Tests: `record-hum.test.mjs`, `record-hum.cjs`.
 
 ## What keeps a recording safe
 

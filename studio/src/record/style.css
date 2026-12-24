@@ -13,3 +13,4 @@
 .record .deck .apart { margin-left: auto; }
 @media (max-height: 500px) { .record .manual + .manual { height: 120px; } .record .manual:not(:last-child) { display: none; } }
 .record .deck .loud { flex: 1 1 150px; } .record .deck .loud input { flex: 1 1 auto; min-width: 60px; } .record .deck .step { display: flex; align-items: center; gap: 6px; } .record .deck .step output { min-width: 34px; text-align: center; }
+.record button[aria-disabled=true] { opacity: .42; cursor: default; }

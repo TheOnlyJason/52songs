@@ -22,6 +22,12 @@ export class Store {
     addEventListener('pagehide', () => this.keep()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
     addEventListener('online', () => { this.tries = 0; this.hurry ? this.hurry() : this.send(); });
   }
+  /** titles of the other songs that hold this text, or null when the page's own list did not answer */
+  async holding(text) {
+    const found = new Map(), look = (w, d) => { if (w !== this.week && d) { if (!d.gone && JSON.stringify(d).includes(text)) found.set(w, d.title || d.project?.title || (isOwn(w) ? 'another song' : `Week ${+w}`)); else found.delete(w); } }; let slow, sure = true;
+    if (this.db) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); sure = !s.metadata?.fromCache; for (const x of s.docs) look(x.id.slice(1), x.data()); } catch { sure = false; } finally { clearTimeout(slow); }
+    try { for (const k of Object.keys(localStorage)) { const w = /^52songs-studio\/w(\d+|o[a-z0-9]{6,12})$/.exec(k)?.[1]; if (w) look(w, local.get(w)); } } catch { /* no local copies here */ } return sure ? [...found.values()] : null;
+  }
   status(text, trouble = false, news = '') { if (this.week !== this.app.state.week) return; this.app.set({ save: text, trouble, news }); if (news && !this.told.has(news)) { this.told.add(news); this.app.say(news, null, 9000); } }
   mine(week, src) { const c = local.get(week); try { return c?.project && c.src === src ? checked(c.project) : null; } catch { return null; } }
 
