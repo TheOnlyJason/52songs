@@ -30,7 +30,7 @@ test('every effect: usual settings and both ends of every knob make a project th
 });
 test('the order of effects, off and on, and channels without settings', () => {
   let p = one; for (const n of ['reverb', 'delay', 'chorus']) [p] = F.addEffect(p, 'bass', F.effectNamed(n)); const names = q => F.slotsOf(q, 'bass').map(u => F.effectOf(u).id).join(); assert.equal(names(F.moveEffect(p, 'bass', 2, -1)), 'reverb,chorus,delay'); assert.equal(names(F.moveEffect(p, 'bass', 0, -1)), 'reverb,delay,chorus');
-  p = F.switchEffect(p, 'bass', 1, false); assert.equal(new Session(p).slots(F.slotsOf(p, 'bass')).length, 2); assert.equal(F.slotsOf(F.switchEffect(p, 'bass', 1, true), 'bass')[1].off, undefined); assert.equal(F.setStrip(F.setStrip(one, F.MIX, { hp: 40 }), F.MIX, { hp: undefined }).mix, undefined);
+  p = F.switchEffect(p, 'bass', 1, false); assert.equal(new Session(p).slots(F.channelOf(p, 'bass')).length, 2); assert.equal(F.slotsOf(F.switchEffect(p, 'bass', 1, true), 'bass')[1].off, undefined); assert.equal(F.setStrip(F.setStrip(one, F.MIX, { hp: 40 }), F.MIX, { hp: undefined }).mix, undefined);
 });
 test('the operation: by name, on instruments or the whole mix, in words that tell what is wrong', () => {
   const go = (p, ...l) => ops.apply(p, l.map(o => ({ op: 'effect', ...o }))); let r = go(one, { tracks: 'bass', fx: 'distortion', amount: 20 }, { tracks: 'mix', fx: 'limiter' }, { tracks: 'bass', fx: 'Distortion', amount: 60 }, { tracks: 'drums', fx: 'compressor', amount: 50 }, { tracks: 'bass', fx: 'echo', set: { time: '1/8 dotted', repeats: 50 } }); assert.deepEqual(r.failed, []);
@@ -39,7 +39,7 @@ test('the operation: by name, on instruments or the whole mix, in words that tel
   r = go(one, { tracks: 'bass', fx: 'magic' }, { tracks: 'nobody', fx: 'reverb' }, { tracks: 'bass', fx: 'reverb', off: true }, { tracks: 'bass', fx: 'delay', set: { time: 'long' } }); assert.equal(r.failed.length, 4); assert.match(r.failed[0].why, /reverb, delay/); assert.match(r.failed[3].why, /1\/8 dotted/); assert.equal(r.project, one);
 });
 test('auto-tune without notes of its own goes by the key; moving effects hear of every bar', () => {
-  const s = new Session(one), [p] = F.addEffect(one, 'bass', F.effectNamed('autotune')); assert.equal(s.slots(F.slotsOf(p, 'bass'))[0].a.keys, [4, 6, 8, 9, 11, 1, 3].reduce((m, k) => m + 2 ** k, 0)); assert.equal(compile(one).sync, undefined);
+  const s = new Session(one), [p] = F.addEffect(one, 'bass', F.effectNamed('autotune')); assert.equal(s.slots(F.channelOf(p, 'bass'))[0].a.keys, [4, 6, 8, 9, 11, 1, 3].reduce((m, k) => m + 2 ** k, 0)); assert.equal(compile(one).sync, undefined);
   const [q] = F.addEffect(one, 'bass', F.effectNamed('gate')), c = compile(q, { from: 5 }); assert.deepEqual(c.sync.slice(0, 3).map(x => x.t), [5, 8, 12]);
 });
 test('meters: they go in and out without leaving anything behind', () => {

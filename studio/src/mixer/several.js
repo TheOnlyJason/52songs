@@ -1,9 +1,10 @@
 import { icon, under } from '../ui.js';
+import { NAMED } from './colours.js';
 import * as F from './effects.js';
 import { el, slider } from './panel.js';
 
 export const listed = l => l.length > 4 ? `${l.slice(0, 3).join(', ')} and ${l.length - 3} more` : l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0];
-export const colours = (m, ids) => Object.entries(F.NAMED).map(([name, c]) => ({ label: `${name[0].toUpperCase()}${name.slice(1)}`, on: ids.every(id => F.channelOf(m.p, id).color === c), run: () => m.edit(`colour: ${m.called(ids)}`, p => ids.reduce((q, id) => F.setChannel(q, id, { color: c }), p)) }));
+export const colours = (m, ids) => Object.entries(NAMED).map(([name, c]) => ({ label: `${name[0].toUpperCase()}${name.slice(1)}`, on: ids.every(id => F.channelOf(m.p, id).color === c), run: () => m.edit(`colour: ${m.called(ids)}`, p => ids.reduce((q, id) => F.setChannel(q, id, { color: c }), p)) }));
 
 /** what the page "Effects" shows while several channels are chosen: only what acts on all of them */
 export function several(m, page) {

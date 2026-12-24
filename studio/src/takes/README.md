@@ -35,6 +35,8 @@ Every change a tool proposes goes through `app.takes.propose({tool, title, about
 3. Groups that touch and changed alike, or that play the same changed loop, are one piece; an instrument has at most 8 for its notes. Settings are a piece each. A change of key takes the instruments along.
 4. A mix takes every group and setting from one of the songs and puts the bars into order. Sounds and effects that only one song has come along when its notes need them. As no piece reaches into another one, every combination is a valid song.
 
+Drums: where several drums changed in the same bars and the blocks are the same, every drum is a piece of its own (`row`), and the loop is put together from the hits of both versions (`blended`). With more than two such stretches one piece holds all drums of a stretch, or the list would get too long.
+
 Time effects are one piece for each instrument and one for the whole song (`times:...`); those in bars that came, went or moved go with the bars. Volume curves belong to their bars, too (`curved`): one that only moved along is no part of the change, and a section that is taken from the other direction brings its stretch of the curve.
 
 If the two songs cannot be compared bar by bar (another bar length, sections that do not begin with a bar) the whole change is one piece.
@@ -82,4 +84,10 @@ The open take is in the quick store (`52songs-studio/w<week>/take/<id>`) and in 
 
 ## Words on the bar
 
-Every tool ends in the bar, so its words were tried on readers who had never seen the studio. "Compare", "V 1", "13 parts" and "Take back" were not understood; "Before / After", "Idea 1", "Undo this change" and "Play before, then after" were. The small line says what happens if one presses nothing. It is hidden where a phone has no room for it: while a panel is open, on screens up to 700 px high, and held sideways.
+Every tool ends in the bar, so its words were tried on readers who had never seen the studio. "Compare", "V 1", "13 parts" and "Take back" were not understood; "Before / After", "Idea 1", "Undo this change" and "Play before, then after" were. The small line says what happens if one presses nothing. On an upright phone the title and the line show only while the list is open. Where the bar stands and how it lies on phones is in `src/style.css` (`#take`).
+
+## Single notes
+
+`notes.js` pairs what is gone in the open block with what is new or different there (`apart`): the same note at another pitch, level or time is one pair, the rest is gone or new. `before` puts any of them back into the loop. A gone note is brought back with a click on its dashed outline, a changed one from its menu. These are edits of the person like any other, so Undo takes them back, and they change the loop everywhere it plays.
+
+A press on a line of the list closes it and leads to the place, because the list lies over the notes; the small line of the bar then says which part it is. C and Shift C go on from there. The switch in front of the line is a button of its own.

@@ -8,7 +8,7 @@ With the mouse this is FL: steps, pencil, pulling, rows behind. My hands were at
 
 What I would miss in FL: trying sounds inside the running song with the arrow keys, before and after with one key, the Arranger's plan, side chain from one drum of a kit.
 
-What sends me back after a week: I begin beats with a loop, and no loop fits here in tempo and key. Knobs stand still over the song. My kit, sounds and settings do not come along to the next song. A step has no side and no quick pitch. I cannot build a sound of my own, although a full synth is already in the page without a panel. And FL's keys do damage: Alt S cuts the block, T changes the tempo.
+What sends me back after a week: I begin beats with a loop, and no loop fits here in tempo and key. Knobs stand still over the song. A step has no side and no quick pitch. I cannot build a sound of my own, although a full synth is already in the page without a panel. And FL's keys do damage: Alt S cuts the block, T changes the tempo.
 
 Already better here:
 
@@ -83,37 +83,6 @@ FL wants recording armed beforehand and a clip for each knob.
 - One step of Undo. Copied and moved sections take their curves along.
 
 **Where.** src/mixer/lines.js, src/session.js (bend, slots), curves.js, panel.js, tone.js, op.js. The trial needed five changed lines in lines.js and session.js (copy in proto/studio/src, measured by k1.cjs), and the song format already accepts such a curve. Careful: src/takes/pieces.js, src/takes/sections.js and linesOver go through the fixed list KINDS, and src/export/leftout.js must name what MIDI cannot hold.
-
-### maker-3: Nothing of mine comes along to the next song
-
-Weight 9 of 10, one session.
-
-**Today.** I have built my kit, my lead with its echo, my settings for the 808. The next song begins with the same five drums as on the first day. I copy a block, the page says '1 block copied', and in the next song it says 'Nothing copied yet'.
-
-**Seen.** - d7.cjs: blocks and notes cannot be pasted into another song.
-- d7b.cjs: only the settings of a mixer channel cross over, and only until the page is loaded again.
-- e4.cjs: my kit of eight files took 10 clicks; the next song has the usual five drums again.
-- c3.cjs, c4.cjs: a sound has no star, no name of my own and no way to be saved, neither after shaping nor with its effects.
-- g6.cjs: 'save sound' and 'template' find nothing in the page.
-- 'Copy this song' is the only template, with everything in it.
-
-**Idea.** Nobody has to save anything, because everything is kept already.
-- Sound Finder gets 'From my songs': every instrument, kit, loop and channel setting of my songs, with its name and the song's name. It is found by words like the rest and heard in the song that plays now, in its key.
-- 'Use it' brings the sound with its effects. The dots offer 'with its notes' and 'only the settings'. A star keeps it at the top.
-- New song shows my own beside the styles: 'Like My Trap song', with the same kit, sounds, mixer and tempo, empty or with the beat.
-- Copy in one song and paste in the next works, and notes move to the key.
-- The Brain puts first what I keep going back to.
-In FL each of these is a file that I must save and name beforehand.
-
-**There when.** - Song 1: a shaped melody with delay, equalizer and send, plus a kit of eight own files.
-- Song 2: typing 'melody trap' lists it first within 0.1 s, and it is heard within 1 s.
-- After 'Use it', voices, effects, equalizer and send equal those of song 1 apart from the tempo. The same notes rendered in both songs differ by at most 0.5 dB in level and 1 dB per third octave.
-- 'Like My Trap song' gives all eight rows in at most 3 clicks (now 10 for the kit alone).
-- Ctrl C in song 1 and Ctrl V in song 2 bring the notes, moved to the key.
-- The same after a reload and in a second browser with the same account.
-- Deleting song 1 takes nothing away from song 2.
-
-**Where.** src/sounds/library.js, find.js, panel.js; src/rack/songs.js and store.own(); src/actions.js (blocksCopied and notesCopied are tied to the week, lines 63 to 105); src/mixer/panel.js (copied settings); src/brain habits. Times in voices are beats, so they need another length at another tempo, as voiceAt does.
 
 ### maker-4: A step knows soft, usual and loud, and the hands of a beat maker are missing
 
@@ -424,20 +393,6 @@ Weight 8 of 10, one session.
 
 **Where.** src/chat (version in turn.js, a small prompt of its own), src/takes/bar.js, src/ghost/next.js (the offer), playlist.js sectionMenu
 
-### coder-6: The words of a song have no home
-
-Weight 8 of 10, two sessions.
-
-**Today.** Claude wrote me two verses. I can read them once, in the chat, as one block without lines. In the notes I see 9 of 33 syllables; the others are too short to show. I cannot change a single word by hand, not even in the finished songs, and nothing shows me the lines while the song plays.
-
-**Seen.** scenes/verse3.js and out/verse3/1-after.png (9 of 33 syllables readable). words.cjs: the menu of a sung note has 25 entries, none for its word, and a double click does nothing for it. find.cjs: 'lyrics' finds only 'Look for sounds' and 'Ask Claude'. verse.js, verse2.js, verse3.js: it took three tries to get words onto the tune. 66 notes want exactly 66 syllables, and the refusal names only the totals, not the line. In the second try my count was right, but the 7 strokes between the lines were counted as syllables (73 = 66 + 7, and 81 = 74 + 7 in the other verse; syllables() in score.js).
-
-**Idea.** 'Lyrics', a page beside Notes, Channel Rack and Mixer: the song as text, section by section, one line for each sung line, running along like karaoke. Click a line and it plays. Type over it and it is sung: too many syllables split notes, too few hold them, nothing is refused. Small dots show the beats, rhymes share a colour, and a line too full to sing is marked. Tab finishes the line with three endings that fit count and rhyme; one press asks Claude for the next verse. In a song without words, the first typed line goes onto the tune that is there. One line is marked as the title: it belongs on the highest or longest note of the hook, and the page says when it does not. The same text can go out as captions for a clip. Cursor is at home in text, FL Studio in notes; here they are the same thing.
-
-**There when.** Weeks 1 and 12: the text of the page equals lyrics.md of the song line by line, apart from punctuation. 100 lines typed over sung lines with up to 4 syllables more or fewer: every syllable gets a note, bars keep their length, the first and the highest note of the line stay, none is refused. A changed word changes only its own notes. The lit word is the one that sounds, within 50 ms. The words of verse.js, with strokes or line breaks between the lines, are in the song at the first try.
-
-**Where.** a new desk (shell.desk), score.js (syllables, wordsOf), ops.js (words), src/chat/turn.js, src/takes
-
 ### coder-7: 'The first one was better, but keep the bass' breaks as soon as I touch a fader
 
 Weight 7 of 10, one session.
@@ -556,20 +511,6 @@ Weight 9 of 10, one session.
 **There when.** 46-feed-page.cjs as a test with all 16 at 390x780, by touch only: the next card sounds within 0.2 s when two are loaded ahead, no silence over 50 ms. The notes of the tune are identical in all 16, checks() finds nothing on strong beats, levels lie within 2 dB of each other, at least 12 of 16 kick patterns differ. A double tap is one step of undo, the song has the style as its genre, and Next offers "Make it a song".
 
 **Where.** new src/feed/, src/ghost/compose.js (addPart, stylesFor), src/rack/styles.js, src/engine.js (load ahead), src/player.js (update), app.brain.learn
-
-### phone-3: My line of text has nowhere to go
-
-Weight 9 of 10, two sessions.
-
-**Today.** I have a melody and one line of words. The page has no place for words. I need a second app for the text and hold two apps while I sing.
-
-**Seen.** 08-find.cjs: "lyrics", "words", "text" find nothing but "Look for sounds: lyrics" and Claude. 38-menus-stop.cjs: all seven menus of a song of one's own (block, loop, note, section, instrument, more, export) have no entry for words. 27-more.cjs, picture 27-b-week1-notes.png: the finished song shows its syllables on the notes, so the format has them (field w), and MIDI exports them. By reading: only Claude's operation "words" can write them.
-
-**Idea.** "Words": a sheet with the sections of the song as headings, two taps away on the phone. I type or dictate a line. The page counts its syllables and lays them on the notes of the tune there: a filled dot is a sung note, a hollow one still wants a syllable, "2 too many" says it plainly. Tap a word to hear it from there; the lit word runs with the song. No tune yet: "Three tunes for this line" with as many notes as syllables. Tune without words: it shows how many syllables each line needs. A second verse has words of its own over the same tune, and words travel with their section. Claude only when asked: "a rhyme for this, seven syllables". The singing screen, MIDI and a clip take the words from here. Neither FL Studio nor Cursor connects text and tune.
-
-**There when.** 390x780: from a section to its words in 2 taps. "Left my keys in your blue car" on a line of 7 notes: 7 notes carry a syllable; on 5 notes it says 2 too many. Section moved, copied, page loaded again: the words are where they belong. While it plays, the lit word equals the syllable of the sounding note within 60 ms. Syllable count right for at least 97 % of the 803 words written with hyphens in the songs' song.rb (a ten-line counter reaches 93.4 %, 49-syllables.mjs). Type at least 18 px. "Lyrics", "words" and "text" in Find anything open it.
-
-**Where.** new src/words/, src/score.js (syllables, wordsOf), src/ops.js (words), src/ghost/melody.js, sectionMenu in src/playlist.js, src/names.js, src/export/midi.js
 
 ### phone-4: While I sing I see settings, afterwards I hear nothing, and the screen may go dark
 
@@ -721,24 +662,6 @@ The file is made in the background while I go on working; one more press saves i
 **There when.** Week 1, week 12 and all 16 styles: at most 3 clicks from the open song to a saved .mp4, and a moving picture with sound within 1 s of the press. ffprobe: h264, 1080x1920, 30 fps, AAC, 15 to 30 s, whole bars within one frame, at most 32 MB, decodes without errors. The first frame shows the first words. Every word lights within 33 ms of its note's onset in the file's own sound. Letters at least 110 px, all inside x 60-940 and y 130-1560 (my proof: 140 px and more, x 64-936, y 412-1308). Loudness -14 LUFS within 1, true peak at most -1 dB. Two songs of different kinds give clearly different pictures. A 24 s clip takes at most 24 s with a graphics card and at most 60 processor seconds without (now 59). `model.changed` stays false. The same at 390x780 with touch. A browser without an encoder says which one has it.
 
 **Where.** New: studio/src/clip/ (scene, paint, worker, make, panel). Changes: studio/src/tools.js, shell.js (RAIL), main.js (app.menus.export, give), playlist.js (section menu, a layer for the bracket), find.js, names.js, ghost/line.js (last step), and tools/studio_build.py (two libraries). Start from clip/js/{scene,paint,worker,make,kinds}.mjs
-
-### clip-2: My own hook has no words, and there is nowhere to write them
-
-Weight 9 of 10, one session.
-
-**Today.** A beat from a style becomes a whole song in three presses, but its hook is a synth tune without a word. I cannot put 'on the roof' onto the notes. Nobody can sing back a tune without words, and a clip of it is yellow dots.
-
-**Seen.** All 16 styles have 0 notes with a word in the hook (hooks.mjs). The menu of a note and of a block has no entry for words, and a double click on the note that carries 'day' deletes the note (words.cjs, shots/note-menu.png). 'lyrics', 'words', 'write lyrics', 'syllable' in Find anything give 'Look for sounds' (way1.cjs, way4.cjs). Read in the code: only Claude can do it in the chat, with the operation `words`, and only if the syllables match the notes. By script I put four lines on the pop hook, and the same clip turned from dots into something one can sing: compare sheets/s7.png with sheets/s9.png.
-
-**Idea.** A line 'Words' under the notes of every tune. It shows the rhythm the way singers feel it, da da DUM da da DUM da DUMM: one mark for each note, long and high ones strong.
-
-I type 'on the roof with a stolen song'. It falls apart into syllables while I type and lies on the notes, in the piano roll, in the clip and in every hook that plays this loop. What does not fit turns orange, and one key puts it right: hold the last note, split a long one, or leave a note out.
-
-Tab offers three ways to go on that fit the count, the strong beats and the rhyme, with one question to Claude for the whole hook. Without Claude everything can be typed by hand. A double click on a word changes the word and never the note. FL Studio has the notes and Cursor has the words; here they are one thing.
-
-**There when.** New songs from pop, trap and R&B: a typed line with as many syllables as notes sets `w` on all of them in under 0.1 s, as one undo step, with the keyboard alone and on a phone. At least 95 of 100 everyday English words from a fixed list are split right, and hyphens typed by hand win. One syllable too many or too few is said in words, with a remedy that takes one key. After a reload the words are still there, in all hooks with this loop, in the MIDI file as lyrics and in the clip.
-
-**Where.** studio/src/roll.js (a layer on app.views.notes), ops.js (`words`), score.js (`syllables`, `wordsOf`), ghost/ (Tab), chat/ (three lines in one question)
 
 ### clip-3: One hook, three clips: sing it, built up, your turn
 
