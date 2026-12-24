@@ -4,12 +4,21 @@ const near = (a, b, d = 0.01) => Math.abs(a - b) < d, J = JSON.stringify;
 
 /** the notes of the open block that differ from the song before: lone (gone), pairs [was, is] and fresh (new). null while there is nothing to compare */
 export function apart(takes, o) {
-  const m = takes.marks, t = takes.open; if (!m || !o?.c || !t || t.shown < 0) return null; const { q, c, base, drums } = o, old = M.index(takes.other), row = n => o.t.voices[n.x || 0]?.row, seen = new Set(), gone = [];
-  for (const g of m.gone) {
-    if (g.track !== o.t.id || g.t < c.t - 1e-3 || g.t > c.t + c.len - 1e-3) continue; const at = M.round(((g.t - base) % q.len + q.len) % q.len), key = `${at} ${g.n} ${g.row} ${g.i}`; if (seen.has(key)) continue; seen.add(key);
-    const note = old.pats.get(old.clips.get(g.clip)?.p)?.notes.find(n => n.i === g.i); if (note) gone.push({ note, t: at, n: drums ? note.n : M.round(g.n - o.shift), row: g.row, voice: old.tracks.get(g.track).voices[note.x || 0] });
+  const m = takes.marks, t = takes.open; if (!m || !o?.c || !t || t.shown < 0) return null; const { q, c, base, drums } = o, old = M.index(takes.other), row = n => o.t.voices[n.x || 0]?.row; let gone = [], left;
+  const c0 = old.clips.get(c.id), q0 = c0 && old.pats.get(c0.p), t0 = q0 && old.tracks.get(q0.track);
+  if (q0 && q0.track === o.t.id && q0.len === q.len && (c0.off || 0) === (c.off || 0)) {
+    // the same block in both: note against note, each only once. By their sound alone, one that was moved onto another would count as that one
+    const up = (c0.tr || 0) + (t0.tr || 0) - o.shift, like = (n, by, voices) => { const { i, x, ...r } = n; return J([M.round(n.t), M.round(drums ? n.n : n.n + by), voices[x || 0], ...Object.keys(r).filter(k => k !== 't' && k !== 'n').sort().map(k => [k, r[k]])]); };
+    const was = q0.notes.map(n => ({ note: n, k: like(n, up, t0.voices) })), is = q.notes.map(n => ({ n, k: like(n, 0, o.t.voices) })), drop = fits => { for (const a of [...was]) { const b = is.findIndex(x => x.k === a.k && fits(a.note, x.n)); if (b >= 0) { is.splice(b, 1); was.splice(was.indexOf(a), 1); } } }; drop((a, b) => a.i === b.i); drop(() => true);
+    gone = was.map(({ note }) => ({ note, t: M.round(note.t), n: drums ? note.n : M.round(note.n + up), row: t0.voices[note.x || 0]?.row, voice: t0.voices[note.x || 0] })); left = is.map(x => x.n);
+  } else {
+    const seen = new Set(); for (const g of m.gone) {
+      if (g.track !== o.t.id || g.t < c.t - 1e-3 || g.t > c.t + c.len - 1e-3) continue; const at = M.round(((g.t - base) % q.len + q.len) % q.len), key = `${at} ${g.n} ${g.row} ${g.i}`; if (seen.has(key)) continue; seen.add(key);
+      const note = old.pats.get(old.clips.get(g.clip)?.p)?.notes.find(n => n.i === g.i); if (note) gone.push({ note, t: at, n: drums ? note.n : M.round(g.n - o.shift), row: g.row, voice: old.tracks.get(g.track).voices[note.x || 0] });
+    }
+    left = q.notes.filter(n => m.notes.has(`${c.id} ${n.i}`));
   }
-  const left = q.notes.filter(n => m.notes.has(`${c.id} ${n.i}`)), pairs = [], lone = [], same = (g, n) => drums ? g.row === row(n) : near(g.n, n.n);
+  const pairs = [], lone = [], same = (g, n) => drums ? g.row === row(n) : near(g.n, n.n);
   const steps = [(g, n) => g.note.i === n.i && (near(g.t, n.t) || same(g, n)), (g, n) => near(g.t, n.t) && same(g, n), (g, n) => !drums && near(g.t, n.t), (g, n) => same(g, n) && Math.abs(g.t - n.t) < 0.3]; let rest = gone;
   for (const fits of steps) rest = rest.filter(g => { const k = left.findIndex(n => fits(g, n)); if (k < 0) return true; pairs.push([g, left.splice(k, 1)[0]]); return false; }); lone.push(...rest); return { lone, pairs, fresh: left };
 }

@@ -77,7 +77,7 @@ function said(n) { return n < 20 ? n === 0 ? 2 : ONES[n] : n < 100 ? (n - n % 10
 /** which syllable of a word carries it (0 = the first), and whether the word itself is one that people lean on */
 export function stress(word, n = split(word).length) {
   const w = plain(word), e = entry(w), weak = WEAK.has(w); if (n < 2) return { at: 0, weak }; if (e?.stress >= 0) return { at: Math.min(e.stress, n - 1), weak };
-  const at = /(?:tion|sion|cian|ic|ity|ical|ial|ious)s?$/.test(w) ? n - (/(?:ity|ical)s?$/.test(w) ? 3 : 2) : /(?:ee|eer|oon|ette)$/.test(w) ? n - 1 : n === 2 ? LATER.test(w) && !/^re[^aeiou]+[aeiou]?$/.test(w) ? 1 : 0 : n > 3 ? n - 3 : LATER.test(w) ? 1 : 0; return { at: Math.max(at, 0), weak };
+  const at = /(?:tion|sion|cian|ic|ity|ical|ial|ious)s?$/.test(w) ? n - (/(?:ity|ical)s?$/.test(w) ? 3 : 2) : /(?:ee|eer|oon|ette)$/.test(w) ? n - 1 : n === 2 ? !known && LATER.test(w) && !/^re[^aeiou]+[aeiou]?$/.test(w) ? 1 : 0 : n > 3 ? n - 3 : LATER.test(w) ? 1 : 0; return { at: Math.max(at, 0), weak };
 }
 
 /** 'Hey, un-der the wa~ter' -> [{w: 'Hey,', join: false, heavy: 2}, ...], one for each note. heavy: 2 people lean on it, 1 a little, 0 not. '~': the one before is held. Hyphens that were typed win; strokes and dashes between words are breaks, no syllables */
@@ -96,5 +96,7 @@ export function rhymeOf(text) {
   const s = /('s|s)$/.exec(w), base = s && entry(w.slice(0, -s[0].length)); if (base?.key) return `${base.key}+z`; return alike(w);
 }
 function alike(w) { if (known) for (let k = Math.min(w.length - 1, 5); k > 1; k--) { const end = w.slice(-k), votes = new Map(); if (!/[aeiouy]/.test(end)) break; for (const [x, e] of known) if (x.endsWith(end)) votes.set(e.key, (votes.get(e.key) || 0) + 1); const top = [...votes].sort((a, b) => b[1] - a[1])[0]; if (top) return top[0]; } return `~${/[aeiouy]+[^aeiouy]*e?$/.exec(w)?.[0] ?? w}`; }
+/** the vowel that is held at the end of a line, as the table writes it: 'AY'; '' when it is not known */
+export function vowelOf(text) { const k = rhymeOf(text); return /^[A-Z]{2}/.test(k) ? k.slice(0, 2) : ''; }
 /** common words that rhyme with this one, the shortest first */
 export function rhyming(text, most = 40) { const key = rhymeOf(text).replace(/\+z$/, ''), own = plain(String(text).trim().split(/\s+/).at(-1) || ''); return (rhymes?.get(key) || []).filter(w => w !== own).sort((a, b) => known.get(a).n - known.get(b).n || a.length - b.length).slice(0, most); }

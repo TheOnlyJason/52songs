@@ -11,7 +11,7 @@ const CONTRAST = { pop: ['club', 'ballad'], hiphop: ['festival', 'loop'], club: 
 // nobody has said whether it is the verse or the hook that was sung: one of the three takes it the other way, to be heard
 export function threeShapes(p, { take, form, extras, guide, voice }) {
   const first = form || suits(p, read(p, take)), id = first.id || first, short = id === 'clip', forms = [first, ...CONTRAST[id]], shapes = guide && id !== 'guide' ? [first, guide, forms[1]] : forms;
-  const as = sungAs(p, take), other = as === 'hook' ? 'verse' : 'hook'; return shapes.map((f, i) => { const form = f.id ? f : formOf(f), pl = plan(p, { take, form, seconds: short ? 30 : undefined, extras, ...(as ? { voice: voice || (i === 1 ? other : as) } : {}) }); return { title: form.name, note: as ? `Your voice is the ${pl.voice}` : form.about, plan: pl, project: build(p, pl) }; });
+  const as = sungAs(p, take), other = as === 'hook' ? 'verse' : 'hook'; return shapes.map((f, i) => { const shape = f.id ? f : formOf(f), pl = plan(p, { take, form: i || form?.id ? shape : first, seconds: short ? 30 : undefined, extras, ...(as ? { voice: voice || (i === 1 ? other : as) } : {}) }); return { title: shape.name, note: as ? `Your voice is the ${pl.voice}` : shape.about, plan: pl, project: build(p, pl) }; });
 }
 export const threeReshapes = p => ['short', 'first', 'long'].map(id => { const r = RESHAPES.find(k => k.id === id), pl = reshape(p, id); return { title: r.name, note: r.about, plan: pl, project: build(p, pl) }; });
 
