@@ -3,7 +3,8 @@ import { index } from '../model.js';
 import { sounding } from '../score.js';
 import { measure } from './listen.js';
 
-const SECS = 9, TUNE = new Set(['vocal', 'lead']), r = x => (Math.round(x * 10) / 10).toString(), signed = x => `${x > 0 ? '+' : ''}${r(x)}`;
+// what answers in gaps or lies behind the others is that quiet in songs that are fine (measured by Mix Doctor in 12 styles)
+const CORE = new Set(['drums', 'bass', 'vocal', 'lead']), SECS = 9, TUNE = new Set(['vocal', 'lead']), r = x => (Math.round(x * 10) / 10).toString(), signed = x => `${x > 0 ? '+' : ''}${r(x)}`;
 // what sounds different without a note being different
 const HEARD = t => JSON.stringify([t.vol, t.pan, t.mute, t.strip, t.rack, t.duck, t.lines, t.moves, t.fx, t.voices, t.tr, t.send]);
 /** How much of what sounds where an instrument lives is its own, in dB. A shaker has a hundredth of a kick's energy and is heard all the same: nobody else is up there */
@@ -32,8 +33,8 @@ export async function weigh(a, b, spans, { render, signal, meant = new Set() }) 
     for (const t of b.tracks) {
       const m = of(now, t.id), o = of(before, t.id), old = was?.tracks.get(t.id), fresh = Boolean(a) && !old, notes = Boolean(old) && line(a, t.id, s) !== line(b, t.id, s); if (!m) continue;
       // when the others leave, the tune is alone because somebody wanted it so: too loud is only one that got louder itself
-      if (TUNE.has(t.role) && o?.over !== undefined && m.over !== undefined && Math.abs(m.over - o.over) >= 2 && !meant.has(t.id)) { const far = m.over > 9 && m.level - o.level >= 2 || m.over < -4; if (far) add(`tune ${t.id}`, { text: `${t.name}: ${signed(m.over)} dB against all others in ${at}, ${signed(o.over)} before (a tune is clear at 0 to +6)`, plain: `${t.name} ${m.over > 0 ? 'far in front of the others' : 'covered by the others'}`, heavy: true }); }
-      if (fresh) { const weak = t.role !== 'fx' && m.rel < -14 && share(now, m) < -12, back = t.role === 'pad' && m.rel > -20; add(`new ${t.id}`, { text: `${t.name}: ${r(m.rel)} dB against all together in ${at}${weak ? back ? ': in the background, not big' : ': hardly to be heard' : ''}`, plain: weak ? `${t.name} ${back ? 'only in the background' : 'very quiet'}` : '', heavy: weak && !back }); }
+      if (TUNE.has(t.role) && o?.over !== undefined && m.over !== undefined && Math.abs(m.over - o.over) >= 2 && !meant.has(t.id)) { const far = m.over > 9 && m.level - o.level >= 2 || m.over < -4; if (far) add(`tune ${t.id}`, { text: `${t.name}: ${signed(m.over)} dB against all others in ${at}, ${signed(o.over)} before (a tune is clear at -3 to +6)`, plain: `${t.name} ${m.over > 0 ? 'far in front of the others' : 'covered by the others'}`, heavy: true }); }
+      if (fresh) { const weak = t.role !== 'fx' && m.rel < -14 && share(now, m) < -12, back = !CORE.has(t.role) && m.rel > -20; add(`new ${t.id}`, { text: `${t.name}: ${r(m.rel)} dB against all together in ${at}${weak ? back ? ': in the background, not big' : ': hardly to be heard' : ''}`, plain: weak ? `${t.name} ${back ? 'only in the background' : 'very quiet'}` : '', heavy: weak && !back }); }
       else if (o && t.role !== 'fx' && Math.abs(m.level - o.level) >= 3 && !meant.has(t.id) && (notes || HEARD(old) !== HEARD(t))) add(`level ${t.id}`, { text: `${t.name}: ${r(Math.abs(m.level - o.level))} dB ${m.level > o.level ? 'louder' : 'quieter'} than before in ${at}`, plain: `${t.name} ${m.level > o.level ? 'louder' : 'quieter'}` });
       if ((notes || fresh) && t.role !== 'fx') { const l = silent(b, t, s, parts, now.all); if (l.length) add(`faint ${t.id}`, { text: `What ${t.name} plays in ${l.length > 1 ? 'bars' : 'bar'} ${l.join(', ')} is more than 30 dB under the rest: nobody will hear it. Louder, or leave it out`, plain: `${t.name} too quiet to be heard in ${l.length > 1 ? 'bars' : 'bar'} ${l.join(', ')}`, heavy: true }); }
     }
