@@ -10,8 +10,10 @@ export function real(p) {
   if (!p.patterns?.length) return false; if (p.done || p.out || p.counts || (p.sections?.length || 0) > 1 || named(p)) return true; const worded = p.packed ? n => n[6] : n => n.w;
   return !p.sketch && p.tracks.some(t => t.aside || (t.kind === 'audio' && /^(vocal|backing)$/.test(t.role))) || p.patterns.some(q => q.notes.some(worded));
 }
+// until Christmas 2026 `year` was the number of the idea a song was begun from. A week the person gave it has `since` beside it from then, `zero` or `since` from now
+const byIdea = p => p.year > 0 && !p.zero && p.since === undefined;
 /** what the list of songs has to know of each for the year */
-export const yearly = p => ({ year: p.year, idea: p.idea, done: p.done, counts: p.counts, zero: p.zero, out: p.out, real: real(p) });
+export const yearly = p => ({ year: byIdea(p) ? undefined : p.year, idea: p.idea, done: p.done, counts: p.counts, zero: p.zero, since: p.since, out: p.out, real: byIdea(p) || real(p) });
 
 const dayOf = at => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5; };   // whole days, also where a clock is changed in between
 export const weekOf = (began, now = Date.now()) => began ? Math.max(Math.floor((dayOf(now) - dayOf(began)) / WEEK), 0) + 1 : 0;

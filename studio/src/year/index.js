@@ -39,7 +39,7 @@ class Year {
   fresh() { if (this.box?.isConnected) this.draw(); this.line?.redraw(); }
   finish(song, on) { return this.set(song, on ? 'this one is done' : 'not done yet', { done: on ? Date.now() : undefined }, () => { const n = tally(this.weeks()).done; return on ? `“${song.title}” is done${n > 1 ? `. That makes ${inWords(n)} of your 52` : n === 1 ? '. The first of your 52' : ''}` : `“${song.title}” is not done yet`; }); }
   /** a song belongs to this week from now on; 0: to none. The year goes on counting as before */
-  give(song, week) { const { began } = this; return this.set(song, week ? `week ${week}` : 'off the week', { year: week, ...(began ? { zero: [began, Date.now()] } : {}), ...(week ? {} : { counts: undefined }) }, () => week ? `“${song.title}” is your week ${week} now` : `“${song.title}” belongs to no week now. It is kept, under My songs`); }
+  give(song, week) { const { began } = this; return this.set(song, week ? `week ${week}` : 'off the week', { year: week, ...(began ? { zero: [began, Date.now()] } : { since: 0 }), ...(week ? {} : { counts: undefined }) }, () => week ? `“${song.title}” is your week ${week} now` : `“${song.title}” belongs to no week now. It is kept, under My songs`); }
   count(song, week) { return this.set(song, `counts for week ${week}`, { counts: Date.now() }, () => `“${song.title}” counts for week ${week} now`); }
   /** The person knows better which week it is: somebody comes with two songs made elsewhere */
   ask() {
