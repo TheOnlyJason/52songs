@@ -1,6 +1,7 @@
 // Every command of the studio, one function each. Buttons, menus, keys and the canvases all go through these.
 import * as M from './model.js';
 import { heardAgain } from './sing/lines.js';
+import { YOURS, face, facing } from './sing/one.js';
 import { inKey, notesFor, parcel, pieceOf, unpackIn } from './sounds/bag.js';
 import { barBeat, barOf, gridBeats, noteName, snapDown, snapTo, stepInKey } from './theory.js';
 
@@ -133,11 +134,12 @@ export function actions(app) {
     length(beats) { const q = loop(); if (!q) return; const own = () => uses(q.id), under = below(own()), was = notes.before; if (app.edit('loop length', r => M.setPatternLength(r, q.id, beats, was), { merge: `pl${q.id}` })) blocks.landed(own(), under); },
   };
 
+  const all = id => facing(app.project, id, app.state.voices), shown = id => face(app.project, x().tracks.get(id), app.state.voices);
   const tracks = {
-    mute(id) { const t = x().tracks.get(id); app.edit(`${t.mute ? 'unmute' : 'mute'} ${t.name}`, q => M.setTrack(q, id, { mute: !t.mute })); },
-    solo(id, add) { const t = x().tracks.get(id), on = !t.solo; app.edit(on ? `solo ${t.name}` : 'solo off', q => ({ ...q, tracks: q.tracks.map(u => u.id === id ? { ...u, solo: on } : add || !u.solo ? u : { ...u, solo: false }) })); },
-    volume(id, v) { app.edit(`${x().tracks.get(id).name} volume`, q => M.setTrack(q, id, { vol: M.round(v) }), { merge: `vol${id}` }); },
-    pitch(id, d) { const t = x().tracks.get(id); app.edit(`${t.name} pitch ${way(d)}`, q => M.setTrack(q, id, { tr: M.shift(t.tr, d) }), { merge: `ttr${way(d)}${id}` }); },
+    mute(id) { const t = shown(id), ids = all(id); app.edit(`${t.mute ? 'unmute' : 'mute'} ${t.name}`, q => ids.reduce((r, i) => M.setTrack(r, i, { mute: !t.mute }), q)); },
+    solo(id, add) { const t = shown(id), ids = all(id), on = !t.solo; app.edit(on ? `solo ${t.name}` : 'solo off', q => ({ ...q, tracks: q.tracks.map(u => ids.includes(u.id) ? { ...u, solo: on } : add || !u.solo ? u : { ...u, solo: false }) })); },
+    volume(id, v) { app.edit(`${shown(id).name} volume`, q => all(id).length > 1 ? { ...q, groups: q.groups.map(g => g.id === YOURS ? { ...g, vol: M.round(v) } : g) } : M.setTrack(q, id, { vol: M.round(v) }), { merge: `vol${id}` }); },
+    pitch(id, d) { const ids = all(id); app.edit(`${shown(id).name} pitch ${way(d)}`, q => ids.reduce((r, i) => M.setTrack(r, i, { tr: M.shift(M.index(r).tracks.get(i).tr, d) }), q), { merge: `ttr${way(d)}${id}` }); },
   };
 
   /** Claude's list of operations goes on calling the parts by the names it has read */
