@@ -406,7 +406,11 @@ On the page since 19:55: the new sound (B); a link that gives one song and nothi
 
 On the page since 22:44: everybody's code read by somebody else (nine shares, more than forty faults, each seen going wrong before it was mended); a hummed tune becomes a whole song with one press; the song in sight after Build; words that no tune deletes, "I have words"; a song that breathes; changes called by their idea, one question instead of moves by itself; a section has a length; the first Play without a stumble; an owner is never taken for a guest.
 
-Next: the program on a Mac with "Install" beside Export; My 52 songs that count; own samples on a row; a film with the words off the face; a lyric line that nothing overwrites; the finish that makes nothing worse; a band that waits for a beginner's hands; whole written songs behind the styles; "As I sang it" and "In tune" as equal buttons.
+On the page since 23:31: the program for the Mac, with "Install" beside Export, the keys of a Mac and a first minute with an empty studio; own samples and loops on a row of the rack; a film in the clip with the words off the face; a lyric line that nothing overwrites; old FL Studio projects with their list of effects.
+
+In the version after it: whole written songs behind eleven styles and several bands for four of them; a wall that is the person's own year, with covers; a band that waits for hands that hesitate; a finish that makes no mix worse; knobs that take their curve along; "Then and now"; the course of a song that differs from the last twelve; a computer that freezes for a moment no longer spoils a take; the sound thread steps back before it crackles; comments that only say why, in all code.
+
+Next: "As I sang it" and "In tune" as equal buttons; "Mix it"; the line in which everything speaks; Sing beside Play.
 
 
 | being built | session |
