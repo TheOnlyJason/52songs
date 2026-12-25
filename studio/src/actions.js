@@ -1,7 +1,7 @@
 // Every command of the studio, one function each. Buttons, menus, keys and the canvases all go through these.
 import * as M from './model.js';
 import { heardAgain } from './sing/lines.js';
-import { YOURS, face, facing } from './sing/one.js';
+import { face, facing, withVolume } from './sing/one.js';
 import { inKey, notesFor, parcel, pieceOf, unpackIn } from './sounds/bag.js';
 import { barBeat, barOf, gridBeats, noteName, snapDown, snapTo, stepInKey } from './theory.js';
 
@@ -138,7 +138,7 @@ export function actions(app) {
   const tracks = {
     mute(id) { const t = shown(id), ids = all(id); app.edit(`${t.mute ? 'unmute' : 'mute'} ${t.name}`, q => ids.reduce((r, i) => M.setTrack(r, i, { mute: !t.mute }), q)); },
     solo(id, add) { const t = shown(id), ids = all(id), on = !t.solo; app.edit(on ? `solo ${t.name}` : 'solo off', q => ({ ...q, tracks: q.tracks.map(u => ids.includes(u.id) ? { ...u, solo: on } : add || !u.solo ? u : { ...u, solo: false }) })); },
-    volume(id, v) { app.edit(`${shown(id).name} volume`, q => all(id).length > 1 ? { ...q, groups: q.groups.map(g => g.id === YOURS ? { ...g, vol: M.round(v) } : g) } : M.setTrack(q, id, { vol: M.round(v) }), { merge: `vol${id}` }); },
+    volume(id, v) { app.edit(`${shown(id).name} volume`, q => all(id).length > 1 ? withVolume(q, id, M.round(v)) : M.setTrack(q, id, { vol: M.round(v) }), { merge: `vol${id}` }); },
     pitch(id, d) { const ids = all(id); app.edit(`${shown(id).name} pitch ${way(d)}`, q => ids.reduce((r, i) => M.setTrack(r, i, { tr: M.shift(M.index(r).tracks.get(i).tr, d) }), q), { merge: `ttr${way(d)}${id}` }); },
   };
 

@@ -1,5 +1,6 @@
 // What Claude can do to a song: operations with plain names and plain parameters. Each takes a project and gives the next one and a
 // sentence about it for the person. An operation works as a whole or throws an Error whose words say what to write instead. Pure functions.
+import { YOURS, leadOf, volumeOf, withVolume } from './sing/one.js';
 import * as M from './model.js';
 import { LOUD, counts, fromText, likeIn, lineText, rowNamed, rowSaid, short, sounding, syllables, tail, unit, usual, len as written, level as loudness, wordsOf } from './score.js';
 import { bent as bentBy, refit } from './bend.js';
@@ -41,7 +42,7 @@ export function tracksNamed(p, names, one = false) {
   for (const name of list) {
     if (name[0] === '#') { const t = p.tracks.find(k => k.id === name.slice(1)); if (t) { out.add(t); continue; } }
     const w = low(name).replace(/^the /, ''); if (/^(all|everything|all (tracks|instruments))$/.test(w)) { p.tracks.forEach(t => out.add(t)); continue; }
-    const lot = p.groups?.find(g => (low(g.name) === w && !p.tracks.some(t => low(t.name) === w)) || `group ${low(g.name)}` === w || `${low(g.name)} group` === w || `#${g.id}` === name); if (lot) { p.tracks.filter(t => t.group === lot.id).forEach(t => out.add(t)); continue; }
+    const lot = p.groups?.find(g => (low(g.name) === w && !p.tracks.some(t => low(t.name) === w)) || `group ${low(g.name)}` === w || `${low(g.name)} group` === w || `#${g.id}` === name); if (lot?.id === YOURS && leadOf(p)) { out.add(index(p).tracks.get(leadOf(p))); continue; } if (lot) { p.tracks.filter(t => t.group === lot.id).forEach(t => out.add(t)); continue; }
     const exact = p.tracks.find(t => t.id === name || low(t.name) === w || low(t.id) === w), part = p.tracks.filter(t => w && (` ${low(t.name)} `.includes(` ${w} `) || low(t.name).includes(w.replace(/s$/, ''))));
     const t = exact || onceCalled(p, w) || ownDrum(p, name) || (part.length === 1 ? part[0] : p.tracks.filter(k => k.role === w.replace(/s$/, '')).length === 1 ? p.tracks.find(k => k.role === w.replace(/s$/, '')) : null); if (!t && drumsNamed(p, [name])) say(`${name} is a single drum. level, mute and clear take it as it is, sound with "row"; for anything else give it a channel of its own first: {"op": "own_channel", "drum": "${name}"}, and use its new name`); if (!t) say(`${part.length > 1 ? 'More than one instrument could be' : 'There is no instrument'} "${name}". There are ${listed(p.tracks.map(k => k.name))}`);
     out.add(t);
@@ -249,7 +250,7 @@ export const OPS = {
     return { p: q, text: `${who(heardIn(p, l, spans))}, ${where(p, spans)}: ${o.in_key ? `${n(Math.abs(by), 'step')} of the key ${by > 0 ? 'up' : 'down'}` : M.step(by)}`, spans };
   },
   level(p, o) {
-    if (o.to !== undefined && !drumsNamed(p, o.tracks ?? o.track)) { const db = number(o, 'to', -40, 4, 'decibels: where the fader stands, 0 is as the song was made'), l = tracksNamed(p, o.tracks ?? o.track); let q = p; for (const t of l) q = M.setTrack(q, t.id, { vol: round(10 ** (db / 20)) }); return { p: q, text: `${who(l)}: fader at ${short(db)} dB`, spans: all(p) }; }
+    if (o.to !== undefined && !drumsNamed(p, o.tracks ?? o.track)) { const db = number(o, 'to', -40, 4, 'decibels: where the fader stands, 0 is as the song was made'), l = tracksNamed(p, o.tracks ?? o.track); let q = p; for (const t of l) q = withVolume(q, t.id, round(10 ** (db / 20))); return { p: q, text: `${who(l)}: fader at ${short(db)} dB`, spans: all(p) }; }
     const single = drumsNamed(p, o.tracks ?? o.track); if (single) {
       const db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)), got = []; const set = (v, top) => { const y = round(clamp(v * f, 0, Math.max(top, v))); if (v > 0) got.push(20 * Math.log10(Math.max(y, 1e-4) / v)); return y; }, told = q => { const least = Math.min(...got), short_ = db > 0 && least < db - 0.15; return { p: q, text: `${drums(single)}, ${where(p, spans)}: ${louder(db)}${short_ ? ` (only ${Math.round(least * 10) / 10} dB where there is no more room)` : ''}`, spans, top: short_ }; };
       for (const { t, row } of single) if (!p.patterns.some(q => q.track === t.id && q.notes.some(h => t.voices[h.x || 0]?.row === row))) say(`${t.rows[row]} (${t.name}) plays nowhere in the song`);
@@ -257,7 +258,7 @@ export const OPS = {
       return told(hitsOf(p, single, spans, h => ({ v: Math.max(set(h.m.v ?? 1, 2), 0.02) })));
     }
     const l = tracksNamed(p, o.tracks ?? o.track), db = number(o, 'db', -40, 20, 'decibels, below 0 for quieter'), f = 10 ** (db / 20), spans = places(p, bars(o)); let q = p; const full = new Map(), set = (v, t) => { const x = v * f, y = round(clamp(x, 0, Math.max(TOP, v))); if (x > y + 1e-3) full.set(t.name, [...(full.get(t.name) || []), 20 * Math.log10(y / v)]); return y; };
-    if (spans.some(s => s.all)) for (const t of l) q = M.setTrack(q, t.id, { vol: set(t.vol ?? 1, t) }); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
+    if (spans.some(s => s.all)) for (const t of l) q = withVolume(q, t.id, set(volumeOf(p, t.id), t)); else for (const t of l) for (const s of spans) { let ids; [q, ids] = inside(q, [t], s); q = M.setClips(q, ids, c => ({ ...c, g: set(c.g ?? 1, t) })); } const top = full.size > 0;
     const got = r => { const [a, b] = [Math.min(...r), Math.max(...r)].map(v => String(Math.abs(Math.round(v * 10) / 10))); return `${a === b ? a : `${a} to ${b}`} dB`; };
     if (!plays(p, l, spans)) say(`${who(l)} ${l.length > 1 ? 'do' : 'does'} not play in ${where(p, spans)}`);
     return { p: q, text: `${who(heardIn(p, l, spans))}, ${where(p, spans)}: ${louder(db)}${top ? ` (${listed([...full].map(([name, r]) => `${l.length > 1 ? `${name} ` : ''}only ${got(r)} in places that have no more room`))}: the fader ends there)` : ''}`, spans, top };
