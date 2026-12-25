@@ -7,11 +7,11 @@ export function upbeatOf(hook) { const l = beats(hook.split(' | ').at(-1)), i = 
 const ending = (bar, { up, len }) => { const out = []; let room = 4 - len; for (const e of beats(bar)) { if (room <= 0.001) break; out.push({ ...e, len: Math.min(e.len, room) }); room -= e.len; } return said([...out, ...up]); };
 const changed = (text, bars) => text.split(' | ').map((b, i) => bars[i + 1] ?? b).join(' | ');
 
-/** a written tune in another shape: other bars of its hook, and where the hook begins before the bar line its first words stand at the end of the build and of the verse as well */
+/** a written tune in another shape: other bars of its hook, and where the hook begins before the bar line its first words stand at the end of the build, of the verse and of the bridge as well */
 export function shaped(turn, shape) {
   const { hook, answer, last, chords, end } = shape, t = { ...turn, hook, ...(answer ? { answer } : {}), ...(last ? { last } : {}), ...(chords ? { chords } : {}), ...(end ? { end } : {}) }, up = upbeatOf(hook); if (!up) return t;
-  const pre = turn.pre.tune.split(' | '), verse = turn.tune.split(' | '), at = (l, n) => ending(l[n - 1], up);
-  return { ...t, pre: { ...turn.pre, tune: changed(turn.pre.tune, { 4: at(pre, 4) }), again: { ...turn.pre.again, ...(turn.pre.again?.[4] ? { 4: ending(turn.pre.again[4], up) } : {}) } }, tune: changed(turn.tune, { 8: at(verse, 8) }), again: { ...turn.again, 8: ending(turn.again?.[8] || verse[7], up) } };
+  const pre = turn.pre.tune.split(' | '), verse = turn.tune.split(' | '), bridge = turn.bridge?.tune?.split(' | '), at = (l, n) => ending(l[n - 1], up);
+  return { ...t, pre: { ...turn.pre, tune: changed(turn.pre.tune, { 4: at(pre, 4) }), again: { ...turn.pre.again, ...(turn.pre.again?.[4] ? { 4: ending(turn.pre.again[4], up) } : {}) } }, tune: changed(turn.tune, { 8: at(verse, 8) }), ...(bridge ? { bridge: { ...turn.bridge, tune: changed(turn.bridge.tune, { [bridge.length]: at(bridge, bridge.length) }) } } : {}), again: { ...turn.again, 8: ending(turn.again?.[8] || verse[7], up) } };
 }
 export const shapesOf = (style, turn) => SHAPES[`${style}-${turn}`] || [];
 /** how a hook begins and where its highest note is: ten songs that agree in this are felt to come from one hand, though no two share a bar */
