@@ -3,6 +3,8 @@ import { index } from '../model.js';
 import { linesOf as worded, sounding } from '../score.js';
 
 const LONG = 9, WIDE = 46, REST = 1.4;
+/** parts that hardly anybody sings */
+export const EDGE = /^(?:intro|outro|ending|fade)\b/i;
 const words = list => { const out = []; for (const h of list) { const w = h.m.w; if (!w) { if (out.length) out.at(-1).end = Math.max(out.at(-1).end, h.t + h.m.l); continue; } const last = out.at(-1), part = w.endsWith('-') && w.length > 1 ? w.slice(0, -1) : w; if (last?.open) { last.text += part; last.end = h.t + h.m.l; last.open = part !== w; } else out.push({ t: h.t, end: h.t + h.m.l, text: part, open: part !== w }); } return out.map(({ open, ...w }) => w); };
 const said = l => l.map(w => w.text).join(' '), line = l => ({ t: l[0].t, end: Math.max(...l.map(w => w.end)), text: said(l), words: l });
 /** too long to be read at a glance: cut at the longest breath near the middle, a comma counts as one */
