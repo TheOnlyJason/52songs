@@ -18,7 +18,6 @@ const week = process.argv[2] || '01', only = process.argv[3]; let bad = 0; const
     }, hook);
     console.log(JSON.stringify(r).slice(0, 900)); ok(Math.abs(r.pos - 0.85) < 0.25 && Math.abs(r.pos2 - r.pos - 1.5) < 0.08, 'position follows the clock'); ok(r.peak > 0.05 && r.light > 0, 'meters move'); ok(r.edit < 120 && r.playing, `an edit while playing takes ${r.edit.toFixed(0)} ms`);
     const bar2 = await page.evaluate(() => 2 * model.project.bar); ok(r.loop[0] >= -0.05 && r.loop[1] <= bar2 + 0.05 && r.loop[2] >= 1, `loop region repeats (${r.loop.map(x => x.toFixed(1))})`); ok(r.pat[0] >= 0 && r.pat[0] <= r.pat[1], 'loop mode plays the loop alone'); ok(!r.after && r.rest > 0, 'pause keeps the place'); ok(r.ended, 'stops by itself at the end'); ok(r.glitch === 0, `glitches ${r.glitch}, late ${r.late}`);
-    // record 12 s of the hook as heard
     const raw = await page.evaluate(async a => { const wait = ms => new Promise(r => setTimeout(r, ms)); await rec.start(); await player.play(a); await wait(12500); player.stop(); await wait(100); const p = rec.stop(), n = p.length * 128, l = new Float32Array(n), r = new Float32Array(n); p.forEach((x, i) => { l.set(x[1], i * 128); r.set(x[2], i * 128); }); return b64(l, r); }, hook[0]);
     fs.writeFileSync(path.join(out, `live-${week}.raw`), Buffer.from(raw, 'base64')); console.log(`     hook at ${(hook[0] * 60 / await page.evaluate(() => model.project.bpm)).toFixed(2)} s recorded to studio/test/out/live-${week}.raw`);
   }
@@ -26,7 +25,7 @@ const week = process.argv[2] || '01', only = process.argv[3]; let bad = 0; const
     const r = await page.evaluate(async () => { const t0 = performance.now(), seen = []; const a = await renderSong(model.project, { onProgress: x => seen.push(x) }), t1 = performance.now(), raw = b64(a.left, a.right), secs = a.left.length / a.rate, t2 = performance.now(), mp3 = await encodeMp3(a, { title: model.project.title }), t3 = performance.now(); let s = ''; for (let i = 0; i < mp3.length; i += 32768) s += String.fromCharCode.apply(null, mp3.subarray(i, i + 32768)); return { raw, mp3: btoa(s), secs, render: t1 - t0, encode: t3 - t2, steps: seen.length, last: seen[seen.length - 1] }; });
     fs.writeFileSync(path.join(out, `file-${week}.raw`), Buffer.from(r.raw, 'base64')); fs.writeFileSync(path.join(out, `file-${week}.mp3`), Buffer.from(r.mp3, 'base64')); ok(r.secs > 60, `${r.secs.toFixed(1)} s rendered in ${(r.render / 1000).toFixed(1)} s, encoded in ${(r.encode / 1000).toFixed(1)} s, ${(r.mp3.length * 0.75 / 1e6).toFixed(1)} MB`);
   }
-  if (!only || only === 'times') {   // four drum hits: in an exported file each stands where it belongs, the first one too, even when the page is held up while the file is made; in both ways of making it
+  if (!only || only === 'times') {
     const hits = page => page.evaluate(async () => {
       const p = model.project, t = p.tracks.find(x => x.kind === 'drums'), q = p.patterns.find(x => x.track === t.id && x.notes.length), beats = [0, 2, 4, 6], bpm = 168, busy = ms => { const end = performance.now() + ms; while (performance.now() < end); };
       const four = { ...p, bpm, master: [], length: 8, tracks: p.tracks.map(x => ({ ...x, fx: [] })), patterns: [{ ...q, len: 8, notes: beats.map((b, i) => ({ i, t: b, n: 60, l: 0.5, x: t.voices.findIndex(v => v.layers[0].y[0] === '*') })) }], clips: [{ id: 'a', p: q.id, t: 0, len: 8 }], sections: [{ ...p.sections[0], t: 0, len: 8 }] };
@@ -37,7 +36,7 @@ const week = process.argv[2] || '01', only = process.argv[3]; let bad = 0; const
     const r = { want: a.want, 'one after the other': a.free, 'held up for 1.2 s': a.held, 'played through (Firefox)': b.free, 'played through, held up for 1.2 s': b.held };
     for (const [k, l] of Object.entries(r)) if (k !== 'want') ok(l.length === 4 && l[0] >= 0 && l[0] < 60 && l.every((x, i) => Math.abs(x - l[0] - r.want[i]) < 3), `hits in the file, ${k}: ${l.map(x => x.toFixed(0)).join(', ')} ms, expected ${r.want.map(x => (x + l[0]).toFixed(0)).join(', ')}`);
   }
-  if (!only || only === 'times') {   // 32 notes that jump up an octave as they begin, each a little later within the 128 samples the engine works out at a time: a change that comes too soon after the start would be lost
+  if (!only || only === 'times') {   // the engine works out 128 samples at a time, and a change that comes too soon after the start of a note would be lost: so each note begins in another place within them
     const lost = await page.evaluate(async () => {
       const p = model.project, notes = []; for (let i = 0; i < 32; i++) notes.push({ i, t: (Math.round((i * 0.5 + 0.25) * 44100 / 128) * 128 + i * 4 + 1) / 44100 * 2, n: 60, l: 0.8 });
       const track = { ...p.tracks.find(x => x.kind === 'notes'), id: 'x', fx: [], vol: 1, voices: [{ len: 0.8, layers: [{ y: 'beep', m: 's', amp: 0.5, a: { sustain: 0.6, release: 0.2 }, c: [{ dt: 0, a: { dn: 12 } }] }] }] };

@@ -11,13 +11,13 @@ export class Visits {
     });
     for (const ev of ['pointerdown', 'keydown']) globalThis.addEventListener?.(ev, () => this.back(), { capture: true, passive: true }); globalThis.addEventListener?.('pagehide', () => this.keep()); if (app.model.project) this.open();
   }
-  /** somebody is here. After a long rest in an open page this is a new visit too */
+  /** after a long rest in an open page this is a new visit too */
   back(now = Date.now()) { if (this.rec && now - this.active > AWAY) { this.keep(); this.open(now); this.tell(); } this.active = now; }
   open(now = Date.now()) {
-    const p = this.song = this.app.model.project, w = this.week = p.week; let r = null; this.touched = false; this.said = null; this.active = now; try { r = JSON.parse(localStorage.getItem(key(w))); } catch { /* none, then */ }
+    const p = this.song = this.app.model.project, w = this.week = p.week; let r = null; this.touched = false; this.said = null; this.active = now; try { r = JSON.parse(localStorage.getItem(key(w))); } catch {}
     if (!good(r?.last) || !good(r?.start) || !(r.lastAt > 0)) r = { start: snapshot(p), startAt: now, fresh: true }; else if (now - r.lastAt > AWAY) r = { before: r.start, beforeAt: r.startAt, start: r.last, startAt: now, endAt: r.lastAt }; this.rec = r; this.keep();
   }
-  keep() { clearTimeout(this.timer); const p = this.song; if (!this.rec || !p || p.week !== this.week) return; this.said = null; if (this.touched || !this.rec.last) this.rec.last = snapshot(p); this.rec.lastAt = this.active; try { localStorage.setItem(key(this.week), JSON.stringify(this.rec)); } catch { /* fine */ } this.tell(); }
+  keep() { clearTimeout(this.timer); const p = this.song; if (!this.rec || !p || p.week !== this.week) return; this.said = null; if (this.touched || !this.rec.last) this.rec.last = snapshot(p); this.rec.lastAt = this.active; try { localStorage.setItem(key(this.week), JSON.stringify(this.rec)); } catch {} this.tell(); }
   get news() {
     if (!this.rec) return []; if (this.said) return this.said; const out = [], now = this.app.model.project; if (now?.week !== this.week) return []; const l = since(this.rec.start, snapshot(now)); if (l.length) out.push({ when: 'now', text: l });
     if (good(this.rec.before)) { const b = since(this.rec.before, this.rec.start); if (b.length) out.push({ when: this.rec.endAt || this.rec.beforeAt, text: b }); } return this.said = out;

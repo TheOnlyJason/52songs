@@ -9,14 +9,14 @@ export const kindOf = name => { const s = name.toLowerCase(); return /pre[- ]?(c
 export const KINDS = { intro: 'Intro', verse: 'Verse', pre: 'Pre-chorus', hook: 'Chorus', bridge: 'Bridge', break: 'Breakdown', outro: 'Outro', other: 'Something else' };
 export const PARTS = { vocal: 'Lead vocal', backing: 'Backing vocals', lead: 'Lead', arp: 'Arpeggio', keys: 'Keys', chords: 'Chords', pad: 'Pad', bass: 'Bass', drums: 'Drums', perc: 'Percussion', fx: 'Effects' };
 export const sectionId = (p, i) => { const s = p.sections[i]; return `${s.i ?? i}/${s.k || 0}`; };
-/** the kind of section i without working out all facts: what the person said, else by its name */
+/** without working out all facts */
 export const kindAt = (p, i) => { const id = sectionId(p, i), own = saidOf(p.brain?.kinds, id); return is(KINDS, own) ? own : p.sections[i].hook ? 'hook' : kindOf(p.sections[i].name); };
 const is = (words, k) => typeof k === 'string' && Object.hasOwn(words, k), saidOf = (all, id) => all?.[id] ?? all?.[id.replace(/\/\d+$/, '/0')];
 
 const WORDS = [['bass', /\b(bass|808|sub|low end)\b/], ['vocal', /\b(vocals?|voice|singer|sung|rap|topline)\b/], ['pad', /\b(pads?|strings|atmosphere|drone)\b/], ['lead', /\b(lead|solo|melody|hook|whistle|flute|sax)\b/], ['arp', /\b(arp|arpeggio|sequence)\b/], ['chords', /\b(chords?|guitars?|organ|stabs?|strum)\b/]];
 /** Relative keys share their notes. Who wrote the wrong key hardly mistook minor for major as well, so of the two the one in the written mode is offered. */
 const likely = (ear, key) => { const minor = !key.pcs.has(mod(key.tonic + 4, 12)), [best] = ear.all, twin = ear.all.find(k => k.mode !== best.mode && k.tonic === mod(best.tonic + (best.mode === 'major' ? 9 : 3), 12)); return (best.mode === 'minor') !== minor && twin && best.score - twin.score < 0.3 ? twin.name : best.name; };
-/** the part an instrument plays: its role where one was given; 'keys' is what every new instrument is called, so there its name and its notes decide */
+/** 'keys' is what every new instrument is called, so there its name and its notes decide */
 function partOf(t, n) {
   if (is(PARTS, t.role) && t.role !== 'keys') return t.role; if (t.kind === 'drums') return 'drums'; if (t.kind === 'audio') return 'vocal'; const name = t.name.toLowerCase(); for (const [part, re] of WORDS) if (re.test(name)) return part;
   if (n.count > 3 && n.poly < 1.2 && n.high <= 52 && n.mean < 46) return 'bass'; return 'keys';

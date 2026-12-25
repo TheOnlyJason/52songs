@@ -16,5 +16,5 @@ def build(U, SynthDefBuilder, ParameterRate):
         for n in (1, 2, 4): fit = (fit + back(fit, n)) * 0.5
         y = [U.DelayN.ar(source=back(y[i], 11) * fit, maximum_delay_time=0.03, delay_time=804 / 44100) * U.Lag.kr(source=P["amp"], lag_time=P["amp_slide"]) for i in (0, 1)]
         U.Out.ar(bus=P["out_bus"], source=y); t = U.Impulse.kr(frequency=24)
-        U.SendReply.kr(command_name="/studio/limit", reply_id=0, source=[U.A2K.kr(source=U.Peak.ar(source=1 - g, trigger=U.Delay1.kr(source=t)))], trigger=t * P["tell"])
+        U.SendReply.kr(command_name="/studio/limit", reply_id=0, source=[U.A2K.kr(source=U.Peak.ar(source=1 - g, trigger=U.Delay1.kr(source=t))), U.Lag.kr(source=U.A2K.kr(source=g).amplitude_to_db() * -1, lag_time=0.1)], trigger=t * P["tell"])
     return b.build(name="studio_end")

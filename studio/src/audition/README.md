@@ -9,6 +9,8 @@ const r = await app.brain.audition(before, after, { wish: 'make the hook hit lik
 ```
 
 `before`, `after`: projects. `wish`: what was asked for, in the person's words. A level that was changed by fader or block counts as meant. `repair: false` only listens.
+`answered: true`: Claude has made the change and heard it itself. Then nothing is put right behind its back, and only an instrument that nobody can hear any more is worth a question. Whether a wish came true is not judged anywhere: "softer" may mean a snare that was not there before, and two voices that disagree are worse than one that is wrong.
+`app.brain.weighed(before, after, {wish, signal})`, "For Claude": what got worse, before Claude speaks, `[{key, text, plain, heavy}]` like `weigh()` in `src/chat` and without what that one measures (levels, the tune, the low end, rubs). It never rejects.
 `app.brain.prime({from, to})` listens to the song as it is while the person writes or Claude thinks; then only what is new has to be heard. It never fails: where it cannot listen it does nothing.
 null: nothing that sounds is different. Rejects with `NotSupportedError` where the browser cannot render in the background (Firefox), with `AbortError` after the signal.
 
@@ -25,7 +27,6 @@ r = {
   late: null | {...},          // the repairs in the shape of an offer (from: `after`), for when nothing may move by itself any more. Instead of `offer`, not beside it
   found: [{id, text, tracks, bars, score}],     // everything that was wrong with `after`, the heaviest first
   left:  [{id, text, tracks, bars, score}],     // what is still so in `project`: for Claude, not for the person
-  wishes: [{wish: 'big', ok: true, text: 'It is louder and wider than before'}],
   numbers: {before, after, now: {loud, low, wide, dense, bright}, lift},   // dB, share below 250 Hz, dB middle over sides, onsets per beat, dB top over middle; lift: hook over verse
   said, closing,               // one line for the person; something measured to end an answer with
   forClaude,                   // what the page did, what it only offered, what it measured
@@ -51,7 +52,6 @@ report(r, {off, taken, late})  // index.js: forClaude again, once it is known wh
 | `notes:...` | new wrong notes (`brain/checks.js`) |
 | `time:id` | a new instrument lies beside the straight and the triplet grid by the same amount throughout |
 | `lift` | the hook rises less over the verse than before |
-| `wish:...` | what was asked for cannot be measured (`wish.js`: big, loud, soft, bright, dark, wide, sparse, dense, deep, lean) |
 
 Repairs, in this order: wrong notes (`brain/mend.js`), a new instrument beside the beat, levels of settings, then levels of the instruments of the change, in steps of 1 to 3 dB. Each is foretold in the bands without rendering (`doctor/change.js`) and stays only when the sum of all points gets smaller. Where only some bars are new, only these are turned.
 The offer goes by the heaviest point for which one step helps: another instrument by at most 4 dB (only when the tune itself was changed: who turns the guitars up over it is not told that the choir is in the way), one remedy of Mix Doctor, or the full way for a newcomer or a setting that is far off. What the change has put everywhere is turned everywhere, other instruments in the sections of that kind.

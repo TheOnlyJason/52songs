@@ -25,6 +25,12 @@ function settle(p, S, M, k, parts) {
     parts.get(T.id)[k] = l.filter(m => { if (!rubs(m)) return true; const at = Math.round(m.t * 24); if (size.get(at) < 3) return true; size.set(at, size.get(at) - 1); return false; });
   }
 }
+// Drums that roll towards the hook are as loud as the hook itself, and the tune, which has long notes there, drowns: the roll climbs from below, and the tune comes forward
+function under(S, H, M, k, parts) {
+  const beat = M.of('drums').filter(T => parts.get(T.id)?.[k] && parts.get(T.id)[k + 1]), hits = (T, l) => l.filter(m => ['kick', 'snare', 'clap'].includes(T.kit?.part[T.track.voices[m.x || 0]?.row ?? 0])).reduce((n, m) => n + m.v ** 2, 0), here = beat.reduce((n, T) => n + hits(T, parts.get(T.id)[k]), 0) / S.bars, there = beat.reduce((n, T) => n + hits(T, parts.get(T.id)[k + 1]), 0) / H.bars; if (!(here > there * 0.8) || !there) return;
+  const by = Math.max(Math.sqrt(there * 0.5 / here), 0.5), louder = f => (T, l) => parts.get(T.id)[k] = l.map(m => ({ ...m, v: round(m.v * f(m)) }));
+  for (const T of beat) louder(m => by + (1 - by) * 0.7 * Math.min(Math.max(m.t / (S.bars * M.bar), 0), 1) ** 2)(T, parts.get(T.id)[k]); for (const T of M.of('melody')) if (T.track.kind === 'notes' && !T.mine && parts.get(T.id)?.[k]) louder(() => 1.25)(T, parts.get(T.id)[k]);
+}
 // A phrase of the page's tune that is put under other chords, or has other notes there than in its loop, must not lie a semitone beside the band. What the loop itself has is meant like that, and what somebody wrote is theirs
 function agree(p, S, M, k, parts) {
   const all = p.tracks.map(t => M.tracks.get(t.id)).filter(T => T && !T.kit && T.track.kind !== 'audio' && parts.get(T.id)?.[k]), pitch = (T, m) => Math.round(m.n + (T.track.tr || 0)), band = all.filter(T => ['chords', 'pad', 'bass'].includes(T.part)).flatMap(T => parts.get(T.id)[k].map(m => ({ t: m.t, z: m.t + m.l, n: pitch(T, m) }))), long = M.bars * M.bar;
@@ -70,7 +76,6 @@ function lined(p, M, T) {
 function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
 }
-/** how high the tunes go that somebody may want to sing */
 const LOW = 57, sungIn = q => q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)), topOf = q => Math.max(0, ...sungIn(q)), lowOf = q => Math.min(...sungIn(q));
 /**
  * The song of a plan. A tune of a style that would climb beyond G5 is for nobody's voice: while no word is written and nobody has sung, the whole song goes a few steps lower, and what is still too high turns round below.
@@ -125,6 +130,7 @@ function make(p, plan, roof = null) {
       if (S.lift && k && !secs[k - 1].S.lift && !drums && T.part !== 'melody') l = l.filter(m => !m.led || m.t >= 0);
       if (rises) l = turnUp(l, x, next.S.lift); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
     }
+    if (!S.same && S.kind === 'pre' && next?.S.kind === 'hook') under(S, next.S, M, k, parts);
     if (!S.same) { settle(p, S, M, k, parts); agree(p, S, M, k, parts); }
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
     if (end.has('riser')) extra.push({ t: Math.max(t + len - Math.min(4 * bar, Math.max(Math.floor(S.bars / 2), 1) * bar), t), to: t + len, row: 0 }); if (end.has('swell') || end.has('riser')) { const long = Math.ceil(sec(1.8)); if (t + len - long >= 0) extra.push({ t: t + len - long, to: t + len, row: 1 }); }

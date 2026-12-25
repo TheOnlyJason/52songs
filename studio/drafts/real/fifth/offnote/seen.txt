@@ -1,0 +1,12 @@
+something sounds off in the chorus, can you find it and fix it?
+
+I found it: in bars 18, 33 and 49 the melody held a note right next to one in the piano chord (D against C#, and D# against D in the last chorus), which makes a sour rub. I moved that long note down one small step in all three places so it sits inside the chord, as bar 57 already does; the rhythm and everything else are as they were.
+
+Sour held note fixed in the choruses
+What changed
+
+Compare it, keep it or take it back in the green bar.
+
+It is still off somewhere else
+Make that spot reach higher instead
+Make the last chorus hit harder

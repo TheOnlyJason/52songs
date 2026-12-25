@@ -36,7 +36,7 @@ def near(*middles):
     return [[(m + d, 0) for d in (0, 2, -1, 1)] for m in middles]
 
 
-# piece: (kit, drum number, seconds, how much the room is brought up 0..1, microphones, strengths x takes, words for CREDITS)
+# piece: (kit, drum number, seconds, how much the room is brought up 0..1, microphones, strengths x takes)
 PIECES = {
     'pop-kick': ('pop', 36, 0.55, 0.3, microphones(('Samples/kickmic/kick/kickmic_kick_snoff_vl{v}_rr{r}.flac', 0, 30, 0), ('Samples/oh/kick/oh_kick_snoff_vl{v}_rr{r}.flac', -7, 70, 0), ('Samples/room/kick/room_kick_snoff_vl{v}_rr{r}.flac', -7, 70, 0)), grid((2, 3, 4), (1, 2, 3, 4))),
     'pop-snare': ('pop', 38, 0.8, 0.5, microphones(('Samples/snaremic/snare/snaremic_snare_center_vl{v}.flac', 0, 90, 0), ('Samples/oh/snare/oh_snare_center_vl{v}.flac', 2, 200, 0), ('Samples/room/snare/room_snare_center_vl{v}.flac', 4, 160, 0)), near(6, 15, 24, 32)),
@@ -63,7 +63,6 @@ SKIN = 'Membranophones/Struck Membranophones/Conga/'
 
 
 def listed(*layers):
-    """layers of files named one by one"""
     return [[(f, 0) for f in l] for l in layers]
 
 

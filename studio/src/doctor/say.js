@@ -7,11 +7,11 @@ export function spoken(title) {
 }
 export const inFull = title => { const { text, size } = spoken(title); return size ? `${text} (${size})` : text; };
 
-/** by how many dB the person has moved the level of each instrument by hand: every step that Undo knows, except those a tool proposed */
+/** a step with a take came from a tool, not from the person's hand */
 export function byHand({ past, project }) {
   const out = new Map(); past.forEach((s, i) => { if (s.take) return; const before = s.project, after = past[i + 1]?.project ?? project; if (before.tracks === after.tracks) return; const was = new Map(before.tracks.map(t => [t.id, t.vol ?? 1])); for (const t of after.tracks) { const a = was.get(t.id), b = t.vol ?? 1; if (a !== undefined && a !== b) out.set(t.id, (out.get(t.id) || 0) + 20 * Math.log10(Math.max(b, 0.001) / Math.max(a, 0.001))); } }); return out;
 }
-/** The instrument whose level this finding would move against the person's own hand, or null: then the finding is a question. */
+/** A finding that would move a level against the person's own hand is only a question. */
 export function against(x, hand) {
   if (['lost', 'masked'].includes(x.kind)) return hand.get(x.tracks[0]) <= -2 ? { id: x.tracks[0], way: 'quiet' } : null;
   const loud = ['boomy', 'mud', 'harsh', 'clash', 'rumble'].includes(x.kind) && x.tracks.find(id => hand.get(id) >= 2); return loud ? { id: loud, way: 'loud' } : null;

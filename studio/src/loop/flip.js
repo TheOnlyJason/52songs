@@ -19,7 +19,6 @@ export function sumOf(p, flip) {
   const known = sums.get(p) || sums.set(p, new Map()).get(p), key = flip.clips.join(); if (known.has(key)) return known.get(key); const x = M.index(p), clips = flip.clips.map(id => x.clips.get(id)).filter(Boolean), pats = [...new Set(clips.map(c => c.p))].map(id => x.pats.get(id)), tracks = [...new Set(pats.map(q => q.track))].map(id => x.tracks.get(id));
   const { from } = extent(p, flip), files = tracks.filter(t => t.kind === 'audio').flatMap(t => t.voices.map(v => p.samples[v.layers[0].y.slice(1)]?.src)), sum = clips.length ? short(JSON.stringify([p.bpm, p.swing || 0, p.times || 0, clips.map(c => ({ ...bare(c), t: M.round(c.t - from) })), pats, tracks.map(bare), files])) : ''; known.set(key, sum); return sum;
 }
-/** only what is flipped, awake, and the instruments it steps back for */
 export function awake(p, flip) {
   const on = new Set(flip.clips), x = M.index(p), lane = c => x.pats.get(c.p).track, used = new Set(p.clips.filter(c => on.has(c.id)).map(lane)), pushing = new Set([...used].map(id => x.tracks.get(id).duck?.by)); return [{ ...p, tracks: p.tracks.map(({ solo: _, ...t }) => used.has(t.id) ? bare(t) : t), clips: p.clips.filter(c => on.has(c.id) || !used.has(lane(c)) && pushing.has(lane(c))).map(c => on.has(c.id) ? bare(c) : c) }, [...used]];
 }

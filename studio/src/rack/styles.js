@@ -85,7 +85,6 @@ function eased(style, part, had) {
 const louder = (voice, g) => g === undefined || g === 1 ? voice : { ...voice, layers: voice.layers.map(la => ({ ...la, amp: r4(la.amp * g) })) };
 for (const s of STYLES) if (SEEDS[s.id]) s.parts = partsOf(SEEDS[s.id], 0, s.key);
 export const styleOf = id => STYLES.find(s => s.id === id) || STYLES[0];
-/** how many different songs a style can begin with */
 export const turnsOf = id => SEEDS[id]?.turns.length || 1;
 const turnId = (id, turn) => turn % turnsOf(id) ? `${id}${turn % turnsOf(id)}` : id;
 // overtones for each bass, as much as Mix Doctor finds it needs on a phone (elsewhere.js). A week of the year has a desk of its own (own.desk), measured without them: it gets few
@@ -115,7 +114,7 @@ export const METERS = [
 // what a loop is, and in which sections of a whole song it belongs (the Arranger reads this)
 const WHERE = { verse: 'verse', verse2: 'verse2', pre: 'pre', pre2: 'pre2', bridge: 'bridge break', last: 'last', build: 'build pre', build2: 'build pre2', harmony: 'answer hook2', ornament: 'ornament hook2' };
 const BARS = 8, WRITTEN_AT = 120, echoes = mix => ({ fx: 'echo', a: { phase: 0.75, decay: 2.5, mix }, kd: 5 });
-// What a recorded instrument brings along; the room is the one all share (desk.js).
+// no reverb among them: the room is the one all share (desk.js)
 const ECHO = { lead: 0.14, backing: 0.22, fx: 0.3 }, asked = role => [...(ECHO[role] ? [echoes(ECHO[role])] : []), ...(role === 'pad' ? [{ fx: 'hpf', a: { cutoff: 55 }, kd: 1 }] : [])];
 const atTempo = (voice, scale, bpm) => { const f = bpm / WRITTEN_AT; return { ...voice, len: r4(voice.len * f), layers: voice.layers.map(la => { const timed = new Set(scale[la.y[0] === '*' ? la.p : la.y]); return { ...la, a: Object.fromEntries(Object.entries(la.a).map(([k, x]) => [k, timed.has(k) ? r4(x * f) : x])), ...(la.dt ? { dt: r4(la.dt * f) } : {}) }; }) }; };
 export function build({ style = 'empty', bpm, key, meter = '4/4', title = 'New song', week, turn = 0, own = null } = {}) {

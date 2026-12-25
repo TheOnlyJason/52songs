@@ -53,7 +53,6 @@ export class Sketch {
   look() { const { job } = this, s = Math.max((performance.now() - job.since) / 1000, 0), text = clock(s); if (this.time.textContent !== text) this.time.textContent = text; if (job.ears || job.leans) { const l = Math.max(...this.mic.level()); this.big.style.setProperty('--level', Math.min(l * 1.6, 1)); if (l > 0.03 || s > 4) this.other.classList.add('gone'); } this.raf = requestAnimationFrame(() => this.look()); }
   press() { if (this.phase === 'on') return this.done(); if (this.phase === 'off') return this.start(); if (this.phase === 'failed') return { tap: () => this.tapping(), memo: () => this.choose() }[this.job?.way]?.() ?? (this.job?.way ? undefined : this.start()); }
 
-  /** another job begins, and what the one before still held is let go */
   begin(way) {
     const { job } = this; if (job) { job.over = true; if (this.phase === 'asking') { Sketch.wished(); if (job.mine) this.mic.close(); } if (job.ears && this.phase === 'on') { job.ears.stop(); this.quiet(job); } if (job.leans && !job.sung) { this.rec.cancel(); this.quiet(job); } job.drop?.(); } if (this.app.player.playing) this.app.player.pause(); return this.job = { way, here: this.here };
   }
@@ -84,7 +83,6 @@ export class Sketch {
   async done() {
     if (this.phase !== 'on') return; const { job } = this; if (job.leans) { if (this.rec.phase === 'count') { this.begin(''); this.job = null; return this.be('off', this.asks()); } this.be('busy', 'Finding the notes.'); this.allow(); return this.rec.stop(); } this.be('busy', 'Finding the notes, the tempo and the key.'); if (job.hits) { this.allow(); return this.write(job, { kind: 'drums', notes: [], hits: job.hits }, null); } await job.ears.stop(); this.quiet(job); this.allow(); await this.read(job, joined(job.ears.parts), job.ears.rate);
   }
-  /** what was recorded or taken from a file; kept: the file is stored already */
   async read(job, channels, rate, kept = null, along = null) {
     const power = channels.map(x => x.reduce((s, v) => s + v * v, 0)); let x = channels[power.indexOf(Math.max(...power))], top = 0; for (const v of x || []) top = Math.max(top, Math.abs(v)); if (top < QUIET) return this.fail(job, kept ? 'There is nothing to hear in this file.' : 'Nothing came in. Is the right microphone chosen, and is it switched on?');
     if (!kept) x = x.map(v => v * Math.min(0.89 / top, 200)); job.cut = !along && x.length > (LONGEST + 1) * rate;

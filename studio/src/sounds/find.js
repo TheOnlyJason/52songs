@@ -17,7 +17,7 @@ export const METRIC = {
   bright: f => L2(f.bright), len: f => L2(f.len + 0.03), punch: f => f.punch + 3 * L2(30 / (f.attack + 6)), soft: f => L2(f.attack + 4) * 2 - L2(f.bright) - f.punch / 6,
   warm: f => dB(sum(f, 100, 520)) - dB(sum(f, 1800, 2e4)), dirt: f => dB(sum(f, base(f) * 2.8, 2e4)) - dB(sum(f, 20, base(f) * 1.5)), wide: f => f.width, pitch: f => f.hz ? L2(f.hz) : L2(f.bright), low: f => f.low * 3 - L2(Math.max(f.hz || f.bright, 30)) / 2,
 };
-const WISH = { __proto__: null,   // word: [number, direction]
+const WISH = { __proto__: null,
   darker: ['bright', -1], dark: ['bright', -1], duller: ['bright', -1], dull: ['bright', -1], muffled: ['bright', -1], mellow: ['bright', -1], mellower: ['bright', -1], brighter: ['bright', 1], bright: ['bright', 1], crisp: ['bright', 1], crisper: ['bright', 1], sharper: ['bright', 1], airy: ['bright', 1], shiny: ['bright', 1],
   shorter: ['len', -1], short: ['len', -1], tighter: ['len', -1], tight: ['len', -1], dry: ['len', -1], drier: ['len', -1], longer: ['len', 1], long: ['len', 1], ringing: ['len', 1], sustained: ['len', 1],
   punchier: ['punch', 1], punchy: ['punch', 1], punch: ['punch', 1], snappier: ['punch', 1], snappy: ['punch', 1], harder: ['punch', 1], hard: ['punch', 1], knock: ['punch', 1], attack: ['punch', 1], click: ['punch', 1], softer: ['soft', 1], soft: ['soft', 1], gentle: ['soft', 1], gentler: ['soft', 1], smoother: ['soft', 1], smooth: ['soft', 1], round: ['soft', 1], rounder: ['soft', 1],
@@ -46,12 +46,13 @@ const bareWord = w => w.replace(/(?<=\w{3})s$/, ''), JOIN = [[/\blo fi\b/g, 'lof
 
 const alikeBare = (a, b) => a === b || (a.length > 3 && b.length > 3 && (b.startsWith(a) || a.startsWith(b)) && Math.abs(a.length - b.length) < 3), same = (a, b) => alikeBare(bareWord(a), bareWord(b));
 // A folder has thousands of files and a wish a dozen words: worked out anew for each pair, a search would stop the song that plays
-const worded = new WeakMap(), kept = s => { let e = worded.get(s); if (!e || e.name !== s.name || e.tags !== s.tags || e.kind !== s.kind) { const words = [...s.tags.flatMap(x => x.split('-')), ...clean(s.name).split(' '), ...s.kind.split(' ')]; worded.set(s, e = { name: s.name, tags: s.tags, kind: s.kind, words, bare: [...new Set(words.map(bareWord))] }); } return e; }, wordsOf = s => kept(s).words;
+const worded = new WeakMap(), kept = s => { let e = worded.get(s); if (!e || e.name !== s.name || e.tags !== s.tags || e.kind !== s.kind) { const words = [...s.tags.flatMap(x => x.split('-')), ...clean(s.name).split(' '), ...s.kind.split(' ')]; worded.set(s, e = { name: s.name, tags: s.tags, kind: s.kind, words, bare: [...new Set(words.map(bareWord))] }); } return e; };
+export const wordsOf = s => kept(s).words;
 const finder = () => { const asked = new Map(); return (s, w) => { let a = asked.get(w); if (!a) asked.set(w, a = { bare: bareWord(w), said: new Map() }); for (const b of kept(s).bare) { let y = a.said.get(b); if (y === undefined) a.said.set(b, y = alikeBare(a.bare, b)); if (y) return true; } return false; }; };
-/** which of these words a sound has. Read from its own few words, not from the many that were asked */
+/** goes through the sound's own few words, not through the many that were asked */
 const holder = asked => { const l = [...new Set(asked)].map(w => [w, bareWord(w)]), said = new Map(); return s => { const out = new Set(); if (l.length) for (const b of kept(s).bare) { let y = said.get(b); if (!y) said.set(b, y = l.filter(([, a]) => alikeBare(a, b)).map(([w]) => w)); for (const w of y) out.add(w); } return out; }; };
 const PASSED = new Set('a an any anything something overly much really want to be too so very that the it be all as sound sounding sounds feel feeling'.split(' ')), REFUSED = /^(no|not|without|less|nothing|never|don|isn|doesn|shouldn)$/;
-/** what somebody does not want: "not sad", "without any tape", "not too sad or dark" */
+/** "not sad", "without any tape", "not too sad or dark" */
 function refusedIn(text) {
   const out = new Set(); for (const part of String(text).split(/[,.;:!?]/)) { let on = false, last = ''; for (const w of clean(part).split(' ')) { if (REFUSED.test(w)) on = true; else if (on && !PASSED.has(w) && w !== 't') { if (last === 'or' || on === true) { out.add(w); on = 'said'; } else if (w !== 'or') on = false; } last = w; } } return out;
 }
@@ -136,7 +137,7 @@ export function alike(f, g) { let n = 0; for (const [m, dev] of [['bright', 0.5]
 
 const folded = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
 const letters = s => String(s).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-/** instruments of one's songs by their name or their song's. A title can be nothing but words that say nothing elsewhere ("My song", "Other one"), or be written in other letters */
+/** a title can be nothing but words that say nothing elsewhere ("My song", "Other one"), or be written in other letters */
 function calledFor(text, right) {
   const asked = clean(right || text).split(' ').filter(w => w && !FILLER.has(w) && !WISH[w]), said = letters(text), some = said.includes(' ') || !clean(text);
   const special = asked.some(w => !KINDWORDS.includes(bareWord(w)) && !KINDS.some(([, re]) => re.test(w)) && !WISH[w]);   // "kick" alone does not put every file called so before all others
@@ -188,7 +189,6 @@ export function* searching(text, { project: p, track, row, kind, like, own, song
 export function find(text, o) { const work = searching(text, o); for (;;) { const r = work.next(); if (r.done) return r.value; } }
 function close(f, g) { const out = []; if (Math.abs(L2(f.bright / g.bright)) < 0.35) out.push(`as bright: centred at ${inHz(f.bright)}`); else out.push(`${f.bright < g.bright ? 'a little darker' : 'a little brighter'}: ${inHz(f.bright)}, not ${inHz(g.bright)}`); if (Math.abs(L2((f.len + 0.03) / (g.len + 0.03))) < 0.4) out.push(`about as long: ${inSec(f.len)}`); else out.push(`${f.len < g.len ? 'shorter' : 'longer'}: ${inSec(f.len)}`); return out; }
 const TRAITS = { len: ['short', 'long'], punch: ['little punch', 'punchy'], dirt: ['clean', 'gritty'], wide: ['narrow', 'wide'], warm: ['thin', 'warm'], bright: ['dark', 'bright'] };
-/** in plain words what sets a sound apart from the others of its kind */
 export function character(s, but = [], most = 2) { return Object.entries(TRAITS).filter(([m]) => !but.includes(m)).map(([m, w]) => { const x = placed(s, m); return [Math.abs(x - 0.5), w[x > 0.5 ? 1 : 0]]; }).filter(([d]) => d > 0.18).sort((a, b) => b[0] - a[0]).slice(0, most).map(e => e[1]).join(', '); }
 export function facts(s, said = '') { const { f } = s; return [f.hz && EVENTS.has(s.kind) ? inHz(f.hz) : '', `centred at ${inHz(f.bright)}`, s.voice.layers[0].m === 's' ? '' : inSec(f.len)].filter(x => x && !said.includes(x)).join(', '); }
 function around(p, t, place, bars) {

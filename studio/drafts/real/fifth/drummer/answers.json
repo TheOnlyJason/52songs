@@ -1,0 +1,35 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Drums played more like a drummer",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "1,5,13,21,25,31,33,46,50: Kick at 1X 2.79 3.5 / Snare ---- x--- ---- x--- / Ghost snare at 3.29 4.79 / Hat x-o- x-o- x-o- x-o-\n2,6,14,22,26,32,34,47,51: Kick at 1X 1.5 2.79 3.5 / Snare ---- x--- ---- x--- / Ghost snare at 2.79 4.79 / Hat x-o- x-o- x-o- x--- / Open hat ---- ---- ---- --X-\n3,7,15,23,27,35,48,52: Kick at 1X 2.79 3.5 / Snare ---- x--- ---- x--- / Ghost snare at 1.79o 3.29 4.79 / Hat x-o- x-o- x-o- x-o-\n4,24,49: Kick at 1X 1.5 2.79 3.5 / Snare ---- x--- ---- x--- / Ghost snare at 2.79 3.29o 4.5o 4.79 / Hat x-o- x-o- x-o- x--- / Open hat ---- ---- ---- --X-\n8,53: Kick at 1X 2.79 / Snare at 2 4 4.5o 4.79 / Ghost snare at 3.29 / Hat x-o- x-o- x-o- ----\n16: Kick at 1X 2.79 / Snare ---- x--- ---- xoxX / Ghost snare at 3.29 3.79o / Hat x-o- x-o- x-o- ----\n36: Kick at 1X 2.79 / Snare ---- x--- --o- x-ox / Ghost snare at 3.29 / Hat x-o- x-o- x-o- ----\n17-19: Kick X--- ---- ---- ---- / Ghost snare ---- x--- ---- x--- / Hat x-o- x-o- x-o- x-o-\n20: Kick X--- ---- ---- ---- / Ghost snare ---- ---- o-x- ---- / Hat x-o- x-o- ---- ----\n28: Kick at 1X 2.79 / Snare ---- x--- --o- ooxX / Hat x-o- x-o- ---- ----\n54,58: Kick at 1X 2.79 3.5 4 4.5 / Snare ---- x--- ---- x--- / Ghost snare at 3.29 4.79 / Hat x--- x--- x--- x--- / Open hat --x- --x- --x- --x-\n56,60: Kick at 1X 2.79 3.5 4 4.5 / Snare ---- x--- ---- x--- / Ghost snare at 1.79o 3.29 4.79 / Hat x--- x--- x--- x--- / Open hat --x- --x- --x- --x-\n55,57,59: Kick at 1X 1.5 2.79 3.5 4 4.5 / Snare ---- x--- ---- x--- / Ghost snare at 2.79 4.79 / Hat x--- x--- x--- x--- / Open hat --x- --x- --x- --X-\n61: Kick at 1X 2.79 4 4.5 / Snare ---- x--- --o- ooxX / Hat x-o- x-o- ---- ---- / Open hat --x- --x- ---- ----"
+      },
+      {
+       "op": "feel",
+       "to": "live",
+       "exact": [
+        "Upright bass",
+        "Melody",
+        "Piano chops",
+        "Jazz guitar",
+        "Strings",
+        "Second tune",
+        "Harp",
+        "Transitions"
+       ]
+      }
+     ],
+     "answer": "The drums now vary in strength and timing from hit to hit, and the hat leans on the beat and goes lighter in between. In the hooks and verses the soft snare taps change from bar to bar, with little fills or lead-ins in bars 8, 16, 28, 36, 53 and 61, and in the last hook the closed hat makes way for the open one. The other instruments, the kick pattern and the drumless bars are as they were.\nNext: Even looser | Bigger fills | Fewer soft snare taps"
+    }
+   }
+  ]
+ }
+]

@@ -1,12 +1,10 @@
 import { bring } from '../arrive.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), db = v => v > 0 ? 20 * Math.log10(v) : -Infinity, SECS = 10;
-/** what is missing between the blocks a worklet has sent: {blocks, gaps, lost: samples} */
 export function holes(parts) { const l = [...parts].sort((a, b) => a.frame - b.frame); let gaps = 0, lost = 0; for (let i = 1; i < l.length; i++) { const d = l[i].frame - l[i - 1].frame - l[i - 1].mic[0].length; if (d > 0) { gaps++; lost += d; } } return { blocks: l.length, gaps, lost }; }
-/** how loud a room is while nobody does anything: the level that half of all moments stay below */
 export function quiet(x, rate) { const n = Math.round(rate / 10), l = []; for (let i = 0; i + n <= x.length; i += n) { let s = 0; for (let k = i; k < i + n; k++) s += x[k] * x[k]; l.push(Math.sqrt(s / n)); } l.sort((a, b) => a - b); return l.length ? db(l[l.length >> 1]) : -Infinity; }
 
-/** the microphone, from end to end. The person hears clicks three times; nothing of it stays in the song or in the browser */
+/** The person hears clicks three times; nothing of it stays in the song or in the browser */
 export async function detail(app, { tell, signal }) {
   const { mic, rec, store, blobs } = app.record, was = mic.state === 'on', pl = app.player, more = []; if (rec.phase !== 'idle') return { is: 'part', text: 'A recording is going on. Try it when that is over.' };
   const before = pl.ctx && rec.out(), over = () => { if (!was) mic.close(); }, gone = () => signal.aborted || mic.state !== 'on'; if (!was) signal.addEventListener('abort', over, { once: true });

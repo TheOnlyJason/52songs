@@ -16,7 +16,6 @@ export class Curve {
   get list() { return this.live || T.curves(this.e)[this.what] || (this.what === 'p' ? [[0, 0], [this.cy, this.cy]] : [[0, 1], [this.cy, 1]]); }
   get span() { if (this.what === 'v') return [0, 1]; const { cy } = this, low = Math.min(-cy / 2, ...(this.hold?.low ?? [Math.min(...this.list.map(q => q[1]))])); return [low, cy]; }
   X(x) { return 10 + x / this.cy * (this.W - 20); } Y(y) { const [a, b] = this.span; return this.H - 10 - (y - a) / (b - a) * (this.H - 20); }
-  /** what the pointer means: inside the picture, never later than the song itself */
   spot(e) { const r = this.el.getBoundingClientRect(), [a, b] = this.span, x = Math.min(Math.max((e.clientX - r.left - 10) / (this.W - 20), 0), 1) * this.cy; return [x, this.fit(x, a + (this.H - 10 - (e.clientY - r.top)) / (this.H - 20) * (b - a)), e.clientX - r.left, e.clientY - r.top]; }
   fit(x, y) { return this.what === 'v' ? Math.min(Math.max(y, 0), 1) : Math.min(Math.max(y, Math.min(this.span[0], -4 * this.cy)), x); }
   near(px, py, reach) { let best = -1, d = reach; this.list.forEach((q, i) => { const k = Math.hypot(this.X(q[0]) - px, this.Y(q[1]) - py); if (k <= d) { d = k; best = i; } }); return best; }

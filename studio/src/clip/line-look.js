@@ -3,7 +3,7 @@ import { CREAM, INK, hues } from './colors.js';
 import { boundsOf } from './signs.js';
 
 const [W, H] = SIZE, STEP = 1 / 90, EPS = 1e-6, clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b), mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), css = (c, a = 1) => `rgba(${c.map(Math.round).join(',')},${a})`, fade = (age, t) => age < 0 ? 0 : Math.exp(-age / t);
-/** a tune as a line that goes round: height (0 to 1) and thickness for every moment. notes: [{t, l, n, v}] in seconds */
+/** notes: [{t, l, n}] in seconds; a height goes from 0 to 1 */
 function contour(notes, secs, { rest = 0.14, glide = 0.055, kicks = [], lost = 2, edge = 0.022 } = {}) {
   const n = Math.max(Math.round(secs / STEP), 2), y = new Float32Array(n), w = new Float32Array(n); if (!notes.length) return null; const ns = notes.map(m => m.n), lo = Math.min(...ns), span = Math.max(Math.max(...ns) - lo, 5), low = lo - (span - (Math.max(...ns) - lo)) / 2;
   notes.forEach((m, i) => { const next = notes[i + 1]?.t ?? notes[0].t + secs, a = Math.round(m.t / STEP), z = Math.round(next / STEP), on = m.l / STEP, h = (m.n - low) / span; for (let k = a; k < z; k++) { const j = k % n, age = (k - a) * STEP; y[j] = h; w[j] = k - a < on ? 0.62 + 0.38 * fade(age, 0.16) : (z - a) * STEP - m.l > lost ? 0 : rest; } });
@@ -12,7 +12,6 @@ function contour(notes, secs, { rest = 0.14, glide = 0.055, kicks = [], lost = 2
 }
 const grain = k => { const c = new OffscreenCanvas(192, 192), g = c.getContext('2d'), d = g.createImageData(192, 192); let s = 7; for (let i = 0; i < d.data.length; i += 4) { s = Math.imul(s, 1103515245) + 12345 | 0; const v = (s >>> 16) & 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 11; } g.putImageData(d, 0, 0); return c; };
 
-/** one large shape: a disc that beats with the drums, and the tune as a line that is drawn across it */
 export function linePainter({ scene, at }) {
   const { wall, tune, spb, bar, len, lines } = scene, secs = len * spb, sec = l => ({ t: l.t * spb, l: l.l * spb, n: l.n }), hit = (...k) => wall.lights.filter(l => k.includes(l.kind)).map(l => l.t * spb), kicks = hit('kick'), snares = hit('snare', 'clap'), ticks = wall.lights.filter(l => /^(hat|open|perc|ride|shaker)$/.test(l.kind)), pair = hues(scene.main), noise = grain();
   const top = list => { const out = []; for (const h of list) { const e = out.at(-1); if (e && h.t - e.t < 0.03) { if (h.n > e.n) out[out.length - 1] = h; } else out.push(h); } return out; }, lead = contour(top(tune.flatMap(f => f.notes.map(sec))), secs, { kicks, lost: bar * spb * 1.2 }), of = role => top(wall.lights.filter(l => !l.drum && role.includes(l.kind)).map(sec)), bass = contour(of(['bass']), secs, { rest: 0, glide: 0.1, edge: 0.05 }), air = contour(of(['chords', 'keys', 'pad', 'backing', 'lead']), secs, { rest: 0, glide: 0.12 }), held = wall.lights.filter(l => !l.drum && /chords|keys|pad/.test(l.kind));
@@ -21,7 +20,7 @@ export function linePainter({ scene, at }) {
   function fill(g, up, down, color) { if (up.length < 7) return; g.fillStyle = color; g.beginPath(); g.moveTo(...up[0]); for (const p of up) g.lineTo(...p); for (let i = down.length - 1; i >= 0; i--) g.lineTo(...down[i]); g.closePath(); g.fill(); }
   const S = words ? 640 : 700, sign = scene.sign && signPainter(scene.sign, { kick: kicks, snare: snares, bass: wall.lights.filter(l => l.kind === 'bass').map(l => l.t * spb), tune: tune.flatMap(f => f.notes.map(m => m.t * spb)), word: (lines.length ? lines.flatMap(l => l.syl) : tune.flatMap(f => f.notes)).map(m => m.t * spb) }, secs, spb, bar * spb);
   const alone = scene.names.length > 0, two = bar * 2;
-  /** where the camera stands: it cuts on the bars, and comes close while nobody has to read */
+  /** close only while nobody has to read */
   const camera = (beat, reading, y) => { if (words || scene.names.some(n => beat >= n.from - EPS && beat < n.to)) return reading ? [1, W / 2, cy, W / 2, cy] : sign ? [1.38, W / 2, cy, W / 2, 960] : [1.8, head - 150, y, W / 2, 930]; const k = Math.floor((beat + EPS) / two) % 4; if (sign) return reading ? [1, W / 2, cy, W / 2, cy] : k % 2 ? [1.45, W / 2, cy, W / 2, 940] : [1.22, W / 2, cy, W / 2, 1000]; return k === 1 ? [1.45, head - 120, y, W / 2, 1230] : k === 3 ? [1.38, W / 2, cy, W / 2, 1300] : [1, W / 2, cy, W / 2, cy]; };
   return (g, { beat, phase, last }, reading) => {
     beat_ = beat; const t = beat * spb, { main, back, type, soft } = pair[phase], kick = fade(since(kicks, t), 0.14), snare = since(snares, t), grown = last ? 1.12 : 1, [by] = bass ? bass.at(t) : [0.5], ground = phase ? mix(back, CREAM, 0.05 + 0.1 * by) : mix(back, main, 0.03 + 0.07 * by), here = lead?.at(t) || [0.5, 0], Y = cy - (here[0] - 0.5) * tall; g.fillStyle = css(alone && snare < 0.12 && beat < scene.names.at(-1).to ? mix(ground, main, 0.35 * (1 - snare / 0.12)) : ground); g.fillRect(0, 0, W, H);
@@ -37,12 +36,11 @@ export function linePainter({ scene, at }) {
   };
 }
 
-/** -> draw(g, t, {phase, main, soft}): the sign in a unit square. hits: {event: [seconds]}; secs: the clip goes round after them */
+/** hits: {event: [seconds]}; after `secs` the clip goes round */
 export function signPainter(sign, hits, secs, beat, bar) {
   const turnOf = { kick: Math.PI / 8, snare: Math.PI / 4, tune: Math.PI / 10, word: Math.PI / 6, bass: Math.PI / 6, beat: Math.PI / 6, bar: Math.PI / 6 }, all = { ...hits, beat: Array.from({ length: Math.round(secs / beat) }, (_, i) => i * beat), bar: Array.from({ length: Math.round(secs / bar) }, (_, i) => i * bar) };
   const groups = new Map(); for (const s of sign.shapes) if (s.do === 'appear') { const l = groups.get(s.on) || groups.set(s.on, []).get(s.on); l.push(s); }
   const count = (l, t) => { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (l[m] <= t + EPS) a = m + 1; else b = m; } return a; }, ease = x => 1 - (1 - Math.min(Math.max(x, 0), 1)) ** 3;
-  /** the whole object acts: it hops along with the beat, sways with the bar, or rattles with the snare */
   const act = (g, t) => { const x = t / beat, k = x % 1, half = Math.floor(x) % 2 ? 1 : -1, last = l => { const n = count(l, t); return n ? t - l[n - 1] : 9; }, move = (dx, dy, a) => { g.translate(0.5 + dx, 0.92 + dy); g.rotate(a); g.translate(-0.5, -0.92); }; const slow = beat < 0.45 ? 2 : 1, q = x / slow % 1, side = Math.floor(x / slow) % 2 ? 1 : -1;
     if (sign.act === 'run') move(side * 0.03 * Math.sin(q * Math.PI), -0.11 * Math.sin(q * Math.PI), 0.13 * side * Math.sin(q * Math.PI)); else if (sign.act === 'rock') move(0, 0, 0.09 * Math.sin(t / bar * Math.PI)); else if (sign.act === 'float') move(0, -0.035 * (1 - Math.cos(t / bar * Math.PI * 2)), 0.03 * Math.sin(t / bar * Math.PI)); else if (sign.act === 'shake') { const s = Math.exp(-last(all.snare || []) / 0.12); move(0, 0, 0.07 * s * Math.sin(t * 60)); } else if (sign.act === 'drive') move(0.03 * Math.sin(t / bar * Math.PI), -0.02 * Math.abs(Math.sin(k * Math.PI)) * (half > 0 ? 1 : 0.5), 0.012 * half); };
   return (g, t, { phase, main, back, soft, part = 1 }) => {

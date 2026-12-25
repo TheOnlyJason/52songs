@@ -406,7 +406,11 @@ On the page since 19:55: the new sound (B); a link that gives one song and nothi
 
 On the page since 22:44: everybody's code read by somebody else (nine shares, more than forty faults, each seen going wrong before it was mended); a hummed tune becomes a whole song with one press; the song in sight after Build; words that no tune deletes, "I have words"; a song that breathes; changes called by their idea, one question instead of moves by itself; a section has a length; the first Play without a stumble; an owner is never taken for a guest.
 
-Next: the program on a Mac with "Install" beside Export; My 52 songs that count; own samples on a row; a film with the words off the face; a lyric line that nothing overwrites; the finish that makes nothing worse; a band that waits for a beginner's hands; whole written songs behind the styles; "As I sang it" and "In tune" as equal buttons.
+On the page since 23:31: the program for the Mac, with "Install" beside Export, the keys of a Mac and a first minute with an empty studio; own samples and loops on a row of the rack; a film in the clip with the words off the face; a lyric line that nothing overwrites; old FL Studio projects with their list of effects.
+
+In the version after it: whole written songs behind eleven styles and several bands for four of them; a wall that is the person's own year, with covers; a band that waits for hands that hesitate; a finish that makes no mix worse; knobs that take their curve along; "Then and now"; the course of a song that differs from the last twelve; a computer that freezes for a moment no longer spoils a take; the sound thread steps back before it crackles; comments that only say why, in all code.
+
+Next: "As I sang it" and "In tune" as equal buttons; "Mix it"; the line in which everything speaks; Sing beside Play.
 
 
 | being built | session |
@@ -450,6 +454,13 @@ Somebody played the person this studio is for, a whole first evening long, and s
 - **Order.** 1 something is about to be lost (microphone, saving, connection). 2 what came of what was just pressed or asked, with its Undo. 3 the one question about an open change. 4 the next step. 5 a hint. A lower one waits; what was passed over once is not said again.
 - **Silence** while somebody records, sings, jams, types or has a window open, and for a moment after each of their presses.
 - **It remembers what it said.** The last twelve sentences, with what was pressed, go to Claude with the next wish. "Yes", "a bit more", "why?", "no, the other one" are answers to the line as much as to Claude.
+- **How to say something** (`src/partner.js`, in the page as `app.partner`): `say({text, buttons, weight, id, until, from, gone}) -> {take(), renew({text, buttons, until}), shown, over}`.
+  `text`: one sentence, or a function. `buttons`: at most three, `{label, run, title?, no?, stays?}`; the first is the one that is meant, `no` is "not now", `stays` leaves the sentence there after the press.
+  `weight`: 1 to 5, the order above; without it 2. `id`: what it is about; a new sentence with the same id takes the place of the old one, and 4 and 5 are not said again once they were passed over (4 in this song, 5 ever).
+  `until`: ms on the screen, `'change'` (the next edit), `'song'`, or a function that says whether it still holds; a list: whatever comes first. Without it 1, 3 and 4 stand until `take()`, 2 and 5 as long as reading takes. An answer (2) always replaces the last answer, and 2 and 3 end with the song.
+  `from`: who speaks, for the memory. `gone(why)`: once, when it is over: `pressed no time change song replaced taken stale`.
+  `app.partner.told()`: the last twelve with what was pressed, for Claude. `app.partner.answer('yes')`: true when these words answered the sentence that stands there (the word on a button always, yes and no only for 3 to 5). `app.partner.on(fn)`: what stands there now, or null.
+  Do not ask whether it may be said: hand it over, and it waits, or is dropped when it has grown old.
 - **Claude hears its work before it speaks.** What is measured after a change of Claude's goes to Claude, who says it or mends it. About a wish that Claude has answered the page is silent, unless an instrument can no longer be heard.
 - **Claude can press everything.** The list behind Find anything is the one list of what the studio can do; Claude gets it, too: sing here, hum the verse, mix it, play these bars, first before and then after, the clip, the MP3, this week is done. So "Sing the verse now" comes with the singing screen, and "I have mixed it" is true.
 - **Tone.** What is, in the words of somebody who makes music at home; no figures, no names of tools, no praise that costs nothing. Claude says "I"; the page says what is and never pretends to be Claude.

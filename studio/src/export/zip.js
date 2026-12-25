@@ -23,7 +23,6 @@ export const stored = data => ({ blob: new Blob([data]), length: data.length, cr
 export const zipBlob = files => new Blob(pieces(files)[0].map(p => p.blob || (p instanceof Uint8Array ? p : Uint8Array.from(p))), { type: 'application/zip' });
 
 const inflated = async data => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-/** the files in a zip, also one that another program packed: [{name, data}] */
 export async function unzip(bytes) {
   const b = new Uint8Array(bytes), v = new DataView(b.buffer, b.byteOffset, b.byteLength), out = []; let end = b.length - 22; while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--; if (end < 0) throw new Error('no zip');
   for (let i = v.getUint16(end + 10, true), o = v.getUint32(end + 16, true); i--;) {

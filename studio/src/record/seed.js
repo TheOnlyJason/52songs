@@ -6,7 +6,7 @@ import { memo } from './mine.js';
 
 const TUNE = 'real-grand', KIT = [['Kick', 'kick-punch'], ['Snare', 'snare-tight'], ['Closed hat', 'hat-closed']], FULL = { from: 0, way: 0 };
 
-/** a sketch as a song: what was heard as notes, and what was sung beside it, muted. sound: what store() returned, with amp; beat: undefined or which one */
+/** sound: what store() returned, with amp */
 export function compose(read, sounds, { week, title, sound, beat }) {
   const drums = read.kind === 'drums', long = read.bars * read.bar; let id, p = { ...M.emptySong({ week, title, bpm: read.bpm, key: read.key || 'C major', bar: read.bar, bars: read.bars }), sketch: true };
   if (drums) {
@@ -21,7 +21,6 @@ export function compose(read, sounds, { week, title, sound, beat }) {
 }
 export function kit(p, put) { let id; for (const [row, [name, s]] of KIT.entries()) [p, id] = put(p, id ?? null, s, row ? { name, row: 'new' } : { name }); return [M.setTrack(p, id, { name: 'My beat', rows: KIT.map(k => k[0]) }), id]; }
 export const beatsFor = p => Math.max(stylesFor(p, 'drums').length, 1);
-/** only the sound, when no notes were found in it */
 export function alone(sound, about) { const bars = Math.max(Math.ceil(sound.dur * 100 / 60 / 4), 2); return M.addAudio({ ...M.emptySong({ ...about, bpm: 100, key: 'C major', bars }), sketch: true }, { src: sound.src, dur: sound.dur, channels: sound.channels, name: 'As I sang it', t: 0, role: 'vocal', amp: sound.amp })[0]; }
 /** the instruments a tune or a beat needs before it can be arranged */
 export function filled(p) { const has = roles => p.tracks.some(t => roles.includes(t.role) && !t.mute); let q = p; for (const [part, roles] of [['drums', ['drums']], ['chords', ['chords', 'pad', 'keys']], ['bass', ['bass']]]) if (!has(roles) && !(part === 'drums' && p.tracks.some(t => t.kind === 'drums'))) q = addPart(q, part, { ...FULL, to: q.length })?.project || q; const { sketch: _, ...rest } = q; return rest; }

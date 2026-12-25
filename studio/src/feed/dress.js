@@ -26,7 +26,6 @@ function voiceOf(p, l) {
   const from = Math.floor(c.t / p.bar + EPS) * p.bar, inside = l.filter(m => m.t >= from - EPS), used = Math.ceil((Math.max(...inside.map(m => m.t)) - from + 0.05) / p.bar), len = grown(used, 16) * p.bar; if (inside.length < 4) return null;
   return { voice: true, track: pats.get(c.p).track, clip: c, from, len, cut: used > 16 || p.clips.some(k => k !== c && pats.get(k.p).track === pats.get(c.p).track), notes: inside.filter(m => m.t < from + len - EPS).map(m => ({ t: round(m.t - from), n: m.n, l: round(Math.min(m.l, from + len - m.t)), v: 1 })) };
 }
-/** the tune the feed is about, at most eight bars of it (sixteen of a voice), or null. sung: the notes of a recording */
 export function tuneOf(p, sung = null) {
   if (p.bar !== 4 && p.bar !== 3 && p.bar !== 2) return null; const voice = sung?.length > 3 && voiceOf(p, sung); if (voice) return voice; const F = facts(p), l = F.tracks.filter(t => TUNE.includes(t.part) && t.kind === 'notes' && !t.mute).sort((a, b) => TUNE.indexOf(a.part) - TUNE.indexOf(b.part));
   for (const [from, to] of places(p)) for (const t of l) {

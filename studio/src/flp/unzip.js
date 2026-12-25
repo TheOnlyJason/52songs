@@ -1,4 +1,4 @@
-/** the files in a ZIP archive: [{name, bytes()}]. Only what a person's archive has: stored or deflated, no password */
+/** only what a person's archive has: stored or deflated, no password */
 export function unzip(buffer) {
   const b = new Uint8Array(buffer), v = new DataView(b.buffer, b.byteOffset, b.length); let e = b.length - 22; while (e >= 0 && e > b.length - 66000 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0 || v.getUint32(e, true) !== 0x06054b50) throw new Error('This ZIP file is damaged');
   const out = [], many = v.getUint16(e + 10, true); let o = v.getUint32(e + 16, true); for (let i = 0; i < many && o + 46 <= b.length && v.getUint32(o, true) === 0x02014b50; i++) {

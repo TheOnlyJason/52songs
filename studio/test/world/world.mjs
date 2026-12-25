@@ -85,7 +85,6 @@ export class Window {
     return this;
   }
   get dialog() { return this.ctx.__dialog; }
-  /** the tab goes to the background, or comes back */
   hide(on = true) { this.hidden = on; this.fire('visibilitychange', {}, this.docListeners); if (!on) this.fire('focus'); }
   /** clean: the page hears of it. Otherwise it is gone at once (a crash) */
   close(clean = true) { if (this.dead) return; if (clean) { this.hidden = true; this.fire('visibilitychange', {}, this.docListeners); this.fire('pagehide'); } this.dead = true; this.w.server.subs = this.w.server.subs.filter(s => !s.win || s.win !== this); }

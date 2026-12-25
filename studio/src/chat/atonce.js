@@ -6,13 +6,12 @@ import { fitChords } from './fit.js';
 import { named } from './named.js';
 import { press, pressed } from './press.js';
 
-/** the same song with a sound worked out anew: a dropped loop or a tuned voice after a change of tempo or key */
+/** a dropped loop or a tuned voice is worked out anew after a change of tempo or key */
 export function onlySounds(a, b) {
   if (!a || !b || a === b || a.samples === b.samples || ['clips', 'patterns', 'sections', 'bpm', 'key', 'mix', 'groups'].some(k => a[k] !== b[k])) return false; const made = (x, y) => Object.keys(x.samples).every(k => x.samples[k] === y.samples[k] || x.samples[k].of); if (Object.keys(a.samples).length !== Object.keys(b.samples).length || !made(a, b) || !made(b, a)) return false;   // the new sound has a name of its own
   const bare = ({ voices, ...t }) => JSON.stringify(t); return a.tracks === b.tracks || (a.tracks.length === b.tracks.length && a.tracks.every((t, i) => t === b.tracks[i] || bare(t) === bare(b.tracks[i])));   // the level of the new sound stands in the voices
 }
 
-/** what is meant with "this", as the recogniser and the one who carries out need it */
 export function meantBy(app, about = null) {
   const p = app.project, s = app.state, a = aim(p, { about, notes: [...s.notes], pattern: s.pattern, clip: s.clip, sel: [...s.sel], loop: s.loop?.[2] ? null : s.loop, spot: null }), start = a.spans[0]?.[0] ?? 0;
   if (a.kind === 'notes') return { a, start, sel: { kind: 'notes', tracks: a.tracks, pattern: s.pattern, notes: [...s.notes] } }; if (a.kind === 'blocks') return { a, start, sel: { kind: 'blocks', tracks: a.tracks, ids: [...s.sel] } }; if (a.kind === 'track') return { a, start, sel: { kind: 'track', tracks: a.tracks } };
@@ -20,7 +19,7 @@ export function meantBy(app, about = null) {
   return { a, start, sel: whole ? { kind: 'section', section: whole.name } : { kind: 'marked', bars: `${Math.floor(f / p.bar + 1e-3) + 1}-${Math.max(Math.ceil(t / p.bar - 1e-3), 1)}` } };
 }
 
-/** carries out a simple wish without Claude: {said, changed?}, or null when it is not simple or not certain */
+/** null when the wish is not simple or not certain: that one is for Claude */
 export function atOnce(app, words, { a, sel, start }) {
   const take = app.takes?.open; if (take && /^\W*(?:ok(?:ay)?|yes|yeah)?\W*(?:i(?:'ll)? )?keep (?:it|this|that)(?: one)?\W*$/i.test(words)) { app.takes.keep(); return { said: 'Kept' }; }
   const older = app.takes?.recall?.(words); if (older) { if (!older.project) return { said: older.said }; if (app.readOnly) return { said: 'This is the original. Switch to My version to change it.' }; return app.takes.propose({ tool: 'chat', title: older.title, back: true, versions: [{ title: older.title, project: older.project }] }) ? { said: `${(older.lines || [older.title]).join('; ')}.` } : { said: 'The song is like that already.' }; }
@@ -41,7 +40,7 @@ export function atOnce(app, words, { a, sel, start }) {
   if (!app.edit(it.act === 'remove' && /blocks|notes/.test(sel.kind) && it.what === 'selection' ? `delete (${done.text})` : done.text, () => done.project, { quiet: true })) return null; if (it.act === 'pitch' || it.act === 'sound') app.hear?.(); return { said: done.text, changed: app.model.project };
 }
 
-/** short ways to say the usual things about what is selected: also for those who cannot or do not want to type */
+/** also for those who cannot or do not want to type */
 export function usual(app, { a, sel }) {
   const x = index(app.project), drums = sel.tracks?.length && sel.tracks.every(id => x.tracks.get(id).kind !== 'notes');
   if (sel.kind === 'notes') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up', 'Octave down']), 'Remove']; if (sel.kind === 'blocks' && sel.tracks.every(id => x.tracks.get(id).kind === 'audio' && x.tracks.get(id).role !== 'drums')) return ['Louder', 'Quieter', 'Mute', 'Make the chords fit my voice', 'Remove']; if (sel.kind === 'blocks') return ['Louder', 'Quieter', ...(drums ? [] : ['Octave up']), 'Mute', 'Repeat', 'Remove'];

@@ -7,7 +7,6 @@ import { STYLES as BANDS } from '../../src/players/drummers.js';
 
 export const sd = l => { const m = l.reduce((a, b) => a + b, 0) / l.length; return Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length); };
 export const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
-/** the style's loop four times, 32 bars */
 export function long(p, times = 4) { const len = p.length; return { ...p, length: len * times, sections: [{ ...p.sections[0], len: len * times }], clips: Array.from({ length: times }, (_, k) => p.clips.map(c => ({ ...c, id: `${c.id}+${k}`, t: c.t + k * len }))).flat() }; }
 export function measure(p) {
   const plain = compile(without(p)).notes, played = compile(p).notes, T = new Map(p.tracks.map(t => [t.id, t])), key = n => `${n.clip} ${n.note.i} ${n.on.toFixed(4)}`, was = new Map(plain.map(n => [key(n), n])), out = new Map(), spb = 60 / p.bpm;

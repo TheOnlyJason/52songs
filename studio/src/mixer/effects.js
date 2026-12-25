@@ -4,7 +4,9 @@ import { groupOf } from './groups.js';
 export const MIX = 'mix', TOP = 1.6, FULL = 10;   // model.js refuses a song with more effects than FULL in one channel (RACK)
 const M3 = x => Math.round(x * 1000) / 1000, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const pc = { unit: '%' }, hz = { unit: 'Hz', curve: 'log' };
-/** knobs: k: the argument, name, lo, hi; curve: 'log' for frequencies and times; unit '%': shown as a share of the way from lo to hi; beats: a note value, at the most `most` seconds; unit 'out': a level as it is after the song's own level (0.3); choices: [[name, value], ...]. The first one is what "amount" turns */
+/** dB taken away at the end on average, while something sounds. A limiter that somebody has put there, by hand or with the finish: up to `usual` as in any loud record, beyond `much` too much; the finish stays below it (AIM in doctor/finish.js), because the hook is pressed more than the rest. Without one, `over`: the mix is louder than fits, which nobody wanted. The Mixer and the Mix Doctor's check both go by it */
+export const PRESSED = { usual: 3, much: 6, over: 0.15 };
+/** knobs: k: the argument, name, lo, hi; curve: 'log' for frequencies and times; unit '%': shown as a share of the way from lo to hi; beats: a note value, at the most `most` seconds; unit 'out': a level as it is after the song's own level (0.3); choices: [[name, value], ...]. The first one is what "amount" turns; down: more of the effect is further down. key: its name in curves, where that is not k */
 export const EFFECTS = [
   { id: 'reverb', name: 'Reverb', fx: 'studio_reverb', about: 'Puts the sound into a room', a: { mix: 0.3, size: 0.45, dark: 0.4, pre: 0.015 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'size', name: 'Room size', lo: 0, hi: 1, ...pc }, { k: 'dark', name: 'Darkness', lo: 0, hi: 1, ...pc }, { k: 'pre', name: 'Pause before it', lo: 0.001, hi: 0.12, unit: 's' }] },
   { id: 'delay', name: 'Delay', fx: 'studio_delay', about: 'Echoes in time with the song', scale: ['time'], a: { mix: 0.3, time: 0.75, feedback: 0.35, tone: 4500, wide: 1 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 0.9, ...pc }, { k: 'time', name: 'Time', beats: true, most: 3 }, { k: 'feedback', name: 'Repeats', lo: 0, hi: 0.85, ...pc }, { k: 'tone', name: 'Brightness', lo: 700, hi: 14000, ...hz }, { k: 'wide', name: 'Side to side', choices: [['Off', 0], ['On', 1]] }] },
@@ -13,7 +15,7 @@ export const EFFECTS = [
   { id: 'chorus', name: 'Chorus', fx: 'studio_chorus', about: 'Makes one sound several', a: { mix: 0.5, rate: 0.6, depth: 0.5 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.08, hi: 4, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }] },
   { id: 'flanger', name: 'Flanger', fx: 'studio_flanger', about: 'A jet passing through the sound', a: { mix: 0.6, rate: 0.2, depth: 0.6, feedback: 0.4 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.03, hi: 3, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }, { k: 'feedback', name: 'Sharpness', lo: 0, hi: 0.8, ...pc }] },
   { id: 'phaser', name: 'Phaser', fx: 'studio_phaser', about: 'A soft swirl', a: { mix: 0.8, rate: 0.3, depth: 0.7, feedback: 0.4 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'rate', name: 'Speed', lo: 0.03, hi: 4, ...hz }, { k: 'depth', name: 'Depth', lo: 0, hi: 1, ...pc }, { k: 'feedback', name: 'Sharpness', lo: 0, hi: 0.75, ...pc }] },
-  { id: 'lowpass', name: 'Low-pass filter', fx: 'studio_filter', about: 'Darker, further off', a: { hz: 1500, res: 0.2, high: 0, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 14000, hi: 180, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
+  { id: 'lowpass', name: 'Low-pass filter', fx: 'studio_filter', about: 'Darker, further off', a: { hz: 1500, res: 0.2, high: 0, mix: 1 }, knobs: [{ k: 'hz', key: 'open', down: true, name: 'Opens', lo: 180, hi: 14000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
   { id: 'highpass', name: 'High-pass filter', fx: 'studio_filter', about: 'Thinner, lighter', a: { hz: 500, res: 0.1, high: 1, mix: 1 }, knobs: [{ k: 'hz', name: 'Amount', lo: 30, hi: 4000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
   { id: 'sweep', name: 'Filter sweep', fx: 'studio_sweep', about: 'A filter that opens and closes in time', scale: ['time'], sync: true, a: { mix: 1, time: 4, low: 350, high: 7000, res: 0.3 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }, { k: 'low', name: 'Lowest', lo: 80, hi: 2000, ...hz }, { k: 'high', name: 'Highest', lo: 800, hi: 15000, ...hz }, { k: 'res', name: 'Edge', lo: 0, hi: 0.85, ...pc }] },
   { id: 'tremolo', name: 'Tremolo', fx: 'studio_pulse', about: 'The level swells in time with the song', scale: ['time'], sync: true, a: { mix: 0.6, time: 0.5, shape: 0, pan: 0 }, knobs: [{ k: 'mix', name: 'Amount', lo: 0, hi: 1, ...pc }, { k: 'time', name: 'One round', beats: true }] },
@@ -26,7 +28,7 @@ export const EFFECTS = [
   { id: 'limiter', name: 'Limiter', fx: 'studio_limit', about: 'Louder, but never over the top', a: { push: 4, top: 9.5, mix: 1 }, knobs: [{ k: 'push', name: 'Push', lo: 0, hi: 15, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -8, hi: 10.4, unit: 'out' }] },
   { id: 'final', name: 'Final limiter', fx: 'studio_end', whole: true, about: 'Always the very last of the whole mix, wherever it stands here', a: { push: 4, top: -1.5 }, knobs: [{ k: 'push', name: 'Push', lo: -12, hi: 20, unit: 'dB' }, { k: 'top', name: 'Ceiling', lo: -12, hi: -0.5, unit: 'dB' }] },
 ];
-/** a number as people type it ("-4.5", "1.2k", "180 Hz", "30 % darker"), within the range of the knob; null: not a number */
+/** people type "-4.5", "1.2k", "180 Hz" or "30 % darker" */
 export function typed(n, text) {
   const s = String(text).replace(/[−–]/g, '-').replace(',', '.'), m = /-?\d*\.?\d+/.exec(s); if (!m) return null; let v = +m[0]; const lo = Math.min(n.lo, n.hi), hi = Math.max(n.lo, n.hi);
   if (n.unit === '%') return valueAt(n, v / 100); if (n.unit === '±') v = v / 100 * (/dark|narrow/.test(s) ? -1 : 1); else if (n.unit === 'out') v += 10.46; else if (n.unit === 's') v /= 1000; else if (n.unit === 'Hz' && /\dk|\d k/i.test(s)) v *= 1000; return clamp(v, lo, hi);
@@ -70,20 +72,16 @@ export function addEffect(p, id, e, a = {}) {
   const i = slotsOf(p, id).reduce((m, u) => Math.max(m, u.i), -1) + 1, now = { ...e.a, ...a }; for (const n of e.knobs) if (n.beats) now[n.k] = nearest(steps(n, p), now[n.k])[1];
   const q = { ...p, scale: { ...p.scale, [`fx_${e.fx}`]: e.scale || [] } }; return [setRack(q, id, l => [...l, { i, fx: e.fx, a: now }]), i];
 }
-/** the room all instruments can share: they send into it behind their channel, it plays into the whole mix */
 export const ROOM = { size: 0.55, dark: 0.4, pre: 0.02 };
 // Sonic Pi's own effects mix fully unless told otherwise, its reverbs at 0.4
 const fully = u => /^g?verb|reverb$/.test(u.fx) ? 0.4 : 1, builtList = (p, id) => (id === MIX ? p.master : channelOf(p, id)?.fx) || [];
-/** the effects a sound was made with, one entry for each kind: {fx, v: how much of it is heard, timed: only at some places of the song, parts: some of it is} */
+/** timed: heard only at some places of the song; parts: some of it is */
 export const builtIn = (p, id) => { const out = new Map(); for (const u of builtList(p, id)) if (u.fx !== 'level') { const o = out.get(u.fx) || { fx: u.fx, v: 0, timed: true, parts: false }; o.v = Math.max(o.v, mixOf(u)); o.timed &&= Boolean(u.on); o.parts ||= Boolean(u.on); out.set(u.fx, o); } return [...out.values()]; };
 export const mixOf = u => u.a.mix ?? fully(u);
 export function turnedBuilt(list, fx, v) { const now = Math.max(0, ...list.filter(u => u.fx === fx).map(mixOf)); return list.map(u => u.fx === fx ? { ...u, a: { ...u.a, mix: M3(clamp(now > 0.001 ? mixOf(u) * v / now : v, 0, 1)) } } : u); }
 export function setBuilt(p, id, fx, v) { const l = turnedBuilt(builtList(p, id), fx, v); return id === MIX ? { ...p, master: l } : setChannel(p, id, { fx: l }); }
-/** without equalizer, compressor, effects and "make room"; the whole mix: all channels */
 export const plain = (p, id) => { const off = (q, k) => still(setChannel(bareChannel(q, k), k, { duck: undefined, send: undefined }), k, x => x === 'send'); return id === MIX ? [...p.tracks, ...p.groups || []].reduce((q, t) => off(q, t.id), bareChannel(p, MIX)) : off(p, id); };
-/** equalizer, compressor and effects away, with all that moved them */
 export const bareChannel = (p, id) => still(setChannel(p, id, { strip: undefined, rack: undefined }), id, k => /^(eq|comp|drive|fx\d+)(\.|$)/.test(k));
-/** how much of a channel goes into the room that all share, 0..1 */
 export const setSend = (p, id, v) => { const q = setChannel(p, id, { send: v > 0.004 ? M3(Math.min(v, 1)) : undefined }); return v > 0.004 ? withRoom(q) : q; };
 export const setRoom = (p, patch) => setChannel(p, MIX, { room: { ...p.mix?.room, ...patch } });
 export const settingsOf = (p, id) => { const { strip, rack } = channelOf(p, id) || {}; return { strip, rack }; };
@@ -91,7 +89,8 @@ export const setEffect = (p, id, i, a) => setRack(p, id, l => l.map(u => u.i ===
 export const switchEffect = (p, id, i, on) => setRack(p, id, l => l.map(u => { if (u.i !== i) return u; const { off, ...rest } = u; return on ? rest : { ...rest, off: 1 }; }));
 export const removeEffect = (p, id, i) => setRack(p, id, l => l.filter(u => u.i !== i));
 export const moveEffect = (p, id, i, by) => setRack(p, id, l => { const k = l.findIndex(u => u.i === i), to = clamp(k + by, 0, l.length - 1), out = [...l]; if (k < 0) return l; out.splice(to, 0, ...out.splice(k, 1)); return out; });
-export const amountOf = (e, u) => Math.round(share(e.knobs[0], u.a[e.knobs[0].k] ?? e.a[e.knobs[0].k]) * 100);
+/** so much of an effect, 0..1, as the value of its first knob */
+export const amounted = (n, x) => valueAt(n, n.down ? 1 - x : x);
 
 export const squeeze = a => a > 0.004 ? [Math.round((-6 - 18 * a) * 10) / 10, M3(1.5 + 4.5 * a), 10, 120, Math.round(80 * a) / 10] : undefined;
 export const squeezed = c => c ? clamp((-6 - c[0]) / 18, 0, 1) : 0;

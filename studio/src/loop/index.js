@@ -60,12 +60,11 @@ class Loops {
     const meets = lasts(of.loop, of.at) * of.at / 60 % r.p.bar, apart = !song && meets > 0.01 && r.p.bar - meets > 0.01 ? `. Its bars are not those of the song, which is in ${r.p.meter.split(' ')[0]}` : '';
     app.say(song ? `The song takes ${heard.key ? 'tempo and key' : 'its tempo'} from "${sound.name}": ${words(of)}` : bent ? `"${sound.name}" fits: ${words(of)}${apart}` : `"${sound.name}" fits as it is: ${words(of)}${apart}`, ask || (song || !bent ? undo : back), 12000); return [clip];
   }
-  /** The song with a loop in it, fitted, without changing the song: {project, clip}, or null when it is no loop. about: {src, dur, channels, name}; until: it goes round up to this beat */
   async tried(about, { t = 0, until } = {}) {
     const known = this.heardOnce ||= new Map(), read = known.get(about.src) || await this.read(about.src).then(async ({ channels, rate }) => ({ wave: waveform(channels, rate), heard: await this.ask('hear', channels, rate, { name: about.name }) })); known.set(about.src, read); if (!read.heard) return null; const r = await this.prepared({ ...about, wave: read.wave }, { t, heard: read.heard }); let [project, clip] = r.put(r.p); if (until) project = M.resizeClip(project, clip, 'r', until); return { project, clip };
   }
 
-  /** the likeliest keys against the running song: the ear decides faster than a menu */
+  /** the ear decides faster than a menu */
   async keys(clip) {
     const { app } = this, l = this.of(clip); if (!l?.of.loop.key) return; const { player } = app, p = app.project, { loop } = l.of, list = [loop.key, ...(loop.others || [])].filter((k, i, all) => all.findIndex(o => target({ ...loop, key: o }, p).up === target({ ...loop, key: k }, p).up) === i).slice(0, 3), c = app.index.clips.get(clip), box = document.createElement('div'), songs = new Map([[loop.key, Promise.resolve(p)]]); box.className = 'loop-ways'; let on = loop.key, taken = false; const started = !player.playing;
     const song = key => { if (!songs.has(key)) songs.set(key, (async () => { const q = restated(p, l.name, { key, others: [loop.key, ...loop.others.filter(k => k !== key)] }), { of } = q.samples[l.name], s = await this.made(of), { due: _, ...rest } = of; return arrived(q, l.name, { src: s.src, dur: q.samples[l.name].dur }, { ...rest, g: s.gain > 1.0001 ? Math.round(s.gain * 1e4) / 1e4 : 1 }); })()); return songs.get(key); };

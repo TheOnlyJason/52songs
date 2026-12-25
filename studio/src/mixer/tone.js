@@ -1,20 +1,24 @@
 import { fft } from '../dsp.js';
 import * as F from './effects.js';
+import { seen } from './lines.js';
 import { el, slider } from './panel.js';
 
 const LO = 20, HI = 20000, UP = 18, clamp = (x, a, b) => Math.min(Math.max(x, a), b), N = 4096, LOW = -90, HIGH = -12;
 const P = [['hp', 'Low cut', 20, '1'], ['low', 'Lows', 100, '2'], ['a', 'Low middle', 400, '3'], ['b', 'High middle', 3000, '4'], ['high', 'Highs', 8000, '5'], ['lp', 'High cut', 20000, '6']], CUT = new Set(['hp', 'lp']);
 const freq = { k: 'hz', lo: LO, hi: HI, curve: 'log' }, narrow = { k: 'q', lo: 0.3, hi: 8, curve: 'log' };
 
+const wide = q => q < 0.7 ? 'wide' : q < 2 ? 'medium' : q < 4.5 ? 'narrow' : 'very narrow';
+
 export class Tone {
   constructor(m, page) {
     this.m = m; this.at = 'a'; this.avg = null; this.w = 0; const c = this.canvas = el('canvas'); c.setAttribute('role', 'img'); this.chips = el('div', 'chips'); this.chips.setAttribute('role', 'group'); this.chips.setAttribute('aria-label', 'Points of the equalizer');
     for (const [k, name, , n] of P) { const b = el('button', '', name); b.dataset.k = k; b.prepend(el('b', '', n)); b.onclick = () => { this.at = k; this.draw(); }; this.chips.append(b); }
     this.hz = slider('Frequency', x => this.put({ hz: F.valueAt(freq, x) }), { type: t => { const hz = F.typed({ ...freq, unit: 'Hz' }, t); if (hz) this.put({ hz }); } }); this.db = slider('Louder or quieter', x => { let d = Math.round((x * 2 - 1) * UP * 2) / 2; if (Math.abs(d) < 0.6) d = 0; this.put({ db: d }); }, { usual: () => this.put({ db: 0 }), type: t => { const db = F.typed({ lo: -UP, hi: UP }, t); if (db !== null) this.put({ db: Math.round(db * 10) / 10 }); } }); this.q = slider('How narrow', x => this.put({ q: F.valueAt(narrow, x) })); this.reset = el('button', 'flat', 'Reset all'); this.reset.onclick = () => m.edit('reset equalizer', p => F.setStrip(p, m.id, Object.fromEntries(P.map(([k]) => [k, undefined]))));
-    for (const [k, r] of [['hz', this.hz], ['db', this.db], ['q', this.q]]) m.moving.add(r, () => CUT.has(this.at) ? `eq.${this.at}` : `eq.${this.at}.${k}`);
+    for (const [k, r, say] of [['hz', this.hz, F.herz], ['db', this.db, F.signedDb], ['q', this.q, wide]]) m.moving.add(r, () => CUT.has(this.at) ? `eq.${this.at}` : `eq.${this.at}.${k}`, v => say(v));
     page.append(c, this.chips, this.hz, this.db, this.q, this.reset); this.hands(c);
   }
-  get s() { return F.channelOf(this.m.p, this.m.id)?.strip || {}; }
+  /** the equalizer as it is heard now: with a curve its points move */
+  get s() { const { id, moving } = this.m, o = F.channelOf(this.m.p, id), keys = Object.keys({ ...o?.lines, ...o?.moves }).filter(k => k.startsWith('eq.')); return (keys.length ? seen(o, keys.map(k => [k, moving.stands(id, k)]).filter(e => e[1] !== undefined)) : o)?.strip || {}; }
   spot(k) { const v = this.s[k], usual = P.find(e => e[0] === k)[2]; return CUT.has(k) ? { hz: v || usual, db: 0, q: 1 } : { hz: v?.[0] ?? this.kept?.[`${this.m.id} ${k}`] ?? usual, db: v?.[1] ?? 0, q: v?.[2] ?? 1 }; }
   put(o, k = this.at) {
     const now = { ...this.spot(k), ...o }, id = this.m.id, c = F.channelOf(this.m.p, id), told = Object.keys({ ...c?.lines, ...c?.moves }).some(x => x === `eq.${k}` || x.startsWith(`eq.${k}.`)); let v; if (CUT.has(k)) v = !told && (k === 'hp' ? now.hz <= 22 : now.hz >= 18500) ? undefined : Math.round(now.hz); else { (this.kept ||= {})[`${id} ${k}`] = now.hz; v = now.db || told ? [Math.round(now.hz), now.db, ...(k === 'a' || k === 'b' ? [now.q] : [])] : undefined; }   // a point without gain does nothing: it only keeps its place on the screen
@@ -22,7 +26,7 @@ export class Tone {
   }
   draw() {
     const s = this.s, k = this.at, v = this.spot(k), cut = CUT.has(k); for (const b of this.chips.children) { b.setAttribute('aria-pressed', String(b.dataset.k === k)); b.classList.toggle('used', Boolean(s[b.dataset.k])); }
-    this.hz.show(F.share(freq, v.hz), cut && !s[k] ? 'off' : F.herz(v.hz)); this.db.hidden = cut; this.db.show((v.db / UP + 1) / 2, F.signedDb(v.db)); this.q.hidden = k !== 'a' && k !== 'b'; this.q.show(F.share(narrow, v.q), v.q < 0.7 ? 'wide' : v.q < 2 ? 'medium' : v.q < 4.5 ? 'narrow' : 'very narrow'); this.reset.disabled = !P.some(([x]) => s[x]);
+    this.hz.show(F.share(freq, v.hz), cut && !s[k] ? 'off' : F.herz(v.hz)); this.db.hidden = cut; this.db.show((v.db / UP + 1) / 2, F.signedDb(v.db)); this.q.hidden = k !== 'a' && k !== 'b'; this.q.show(F.share(narrow, v.q), wide(v.q)); this.reset.disabled = !P.some(([x]) => s[x]);
     this.canvas.setAttribute('aria-label', `Equalizer: ${P.filter(([x]) => s[x]).map(([x, n]) => { const g = this.spot(x); return CUT.has(x) ? `${n} at ${F.herz(g.hz)}` : `${n} ${F.signedDb(g.db)} at ${F.herz(g.hz)}`; }).join(', ') || 'flat'}`); if (this.w) this.paint();
   }
   size() { const c = this.canvas; if (!c.offsetWidth) return; const d = Math.min(devicePixelRatio || 1, 2); this.w = c.clientWidth; this.h = c.clientHeight; c.width = this.w * d; c.height = this.h * d; this.d = d; }

@@ -11,7 +11,7 @@ export class Diary {
   async reach() {
     const c = globalThis.window?.claude; if (!c?.use) return; const [db, user] = await Promise.all([c.use('db').catch(() => null), c.use('user').catch(() => null)]), id = await user?.id?.(); if (!db || !id) return; this.doc = db.doc(`data/users/${id}/habits`); await this.send();
   }
-  /** what the database has and what is here, together, in both places. One at a time; without an answer the browser keeps it until the next time */
+  /** One at a time; without an answer the browser keeps it until the next time */
   async send() {
     clearTimeout(this.timer); this.timer = 0; this.store(); if (!this.doc) return; if (this.busy) { this.again = true; return; } this.busy = true; const slow = p => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('no answer')), 15000); })]).finally(() => clearTimeout(t)); };
     try { const s = await slow(this.doc.get()); if (s.metadata?.fromCache) return; const there = s.exists ? mended(s.data()) : empty(), all = merged(this.d, there), text = JSON.stringify(all); this.d = all; this.store(); this.fresh(); if (text !== JSON.stringify(there)) await slow(this.doc.set(JSON.parse(text))); }

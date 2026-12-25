@@ -1,0 +1,123 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2 sadder: minor chords, barer band",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "29: 1 F1 4\n30: 1 C2 4\n31: 1 F1 4\n32: 1 F1 2, 3 Eb1 2\n33: 1 Db1 4\n34: 1 Bb0 4\n35: 1 C2 4\n36: 1 C2 3.75"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "29,31-32: 1 F3 1, 2 C4 1 70%, 3 Ab3 1, 4 C4 1 70%\n30: 1 Eb3 1, 2 C4 1 70%, 3 G3 1, 4 C4 1 70%\n33-34: 1 F3 1, 2 Db4 1 70%, 3 Bb3 1, 4 Db4 1 70%\n35: 1 Eb3 1, 2 C4 1 70%, 3 G3 1, 4 C4 1 70%\n36: 1 Eb3 1, 2 C4 1 70%, 3 G3 2"
+      },
+      {
+       "op": "write",
+       "track": "Accordion",
+       "notes": "29: 1 Ab4+C5 4 60%\n30: 1 G4+C5 4 60%\n31: 1 F4+C5 4 60%\n32: 1 F4+Ab4 4 60%\n33-34: 1 F4+Bb4 4 60%\n35: 1 Eb4+G4 4 60%\n36: 1 Eb4+G4 3.75 60%"
+      },
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "36: 1 Bb4 1, 2 G4 1, 3 Eb4 2"
+      },
+      {
+       "op": "clear",
+       "tracks": [
+        "Banjo"
+       ],
+       "bars": "29-36"
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "31-36: Stomp x--- ---- ---- ---- / Clap ---- ---- o--- ----"
+      }
+     ],
+     "answer": "Verse 2 (bars 29-36) now sits on minor chords, with bass, guitar and accordion moving to match, so it turns inward where it used to sound settled. The banjo and shaker are out there, the guitar picks half as fast, the bass holds long notes, and there is only a sparse stomp and soft clap from bar 31. The tune is the same except bar 36, which now falls instead of rising.\nNext: Even emptier | A slower, lower tune in Verse 2 | Bring back a little banjo"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2: sad chords only, your tune back",
+     "instead": true,
+     "ops": [
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "31: 1 F1 2, 3 C2 2\n32: 1 F1 2, 3 C2 1, 4 Eb1 1\n33: 1 Db1 2, 3 F1 2\n34: 1 Bb0 2, 3 F1 1, 4 Db1 1\n35: 1 C2 2, 3 G1 2\n36: 1 C2 3.75"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "29: 1 F3 .5, 1.5 C4 .5 70%, 2 Ab3 .5, 2.5 C4 .5 70%, 3 F3 .5, 3.5 C4 .5 70%, 4 Ab3 .5, 4.5 C4 .5 70%\n30: 1 Eb3 .5, 1.5 C4 .5 70%, 2 G3 .5, 2.5 C4 .5 70%, 3 Eb3 .5, 3.5 G3 .5 70%, 4 C4 1\n33: 1 F3 .5, 1.5 Db4 .5 70%, 2 Bb3 .5, 2.5 Db4 .5 70%, 3 F3 .5, 3.5 Db4 .5 70%, 4 Bb3 .5, 4.5 Db4 .5 70%\n34: 1 F3 .5, 1.5 Db4 .5 70%, 2 Bb3 .5, 2.5 Db4 .5 70%, 3 F3 .5, 3.5 Bb3 .5 70%, 4 Db4 1\n35: 1 Eb3 .5, 1.5 C4 .5 70%, 2 G3 .5, 2.5 C4 .5 70%, 3 Eb3 .5, 3.5 C4 .5 70%, 4 G3 .5, 4.5 C4 .5 70%\n36: 1 Eb3 .5, 1.5 C4 .5 70%, 2 G3 .5, 2.5 C4 .5 70%, 3 Eb3 .5, 3.5 G3 .5 70%, 4 C4 1"
+      },
+      {
+       "op": "write",
+       "track": "Banjo",
+       "notes": "29: 3 C4+F4+Ab4 1.84 48%\n30: 3 C4+Eb4+G4 1.84 48%\n33: 3 Bb3+Db4+F4 1.84 48%\n34: 3 Bb3 .5 60%, 3.5 Db4 .25 60%, 3.75 F4 .25 60%, 4 Db4 1 60%\n35: 3 C4 .5 60%, 3.5 Eb4 .25 60%, 3.75 G4 .25 60%, 4 Eb4 1 60%\n36: 1 C4+Eb4+G4 3.5 60%"
+      },
+      {
+       "op": "write",
+       "track": "Accordion",
+       "notes": "29: 1 F4+C5 4 70%\n30: 1 Eb4+C5 4 70%\n33-34: 1 F4+Bb4 4 70%\n35: 1 Eb4+G4 4 70%\n36: 1 Eb4+G4 3.75 60%"
+      }
+     ],
+     "answer": "Your old tune is back in Verse 2 (bars 29-36), including bar 36, and so are the drums, banjo and the guitar's quicker picking as they were. Only the chords are different: bass, guitar, banjo and accordion now play minor chords under the tune, in their old rhythms.\nNext: Even sadder chords | Make Verse 2 a bit barer | The same chords in Verse 1"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Bridge: sad chords, softer",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "39: 1 Bb0 4\n40: 1 F1 3, 4 Eb1 1\n44: 1 C2 2.5 120%\n45: 1 C2 2 120%, 3 E1 1.75"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "39: 1.5 F3 .5 81%\n44: 1 G3+C4 2.5 120%, 1.04 Eb4 2.5 120%\n45: 1 G3+C4+Eb4 2 120%, 3 E3+B3 1.75 77%"
+      },
+      {
+       "op": "write",
+       "track": "Banjo",
+       "notes": "40: 3 Ab4 .5 62%, 3.5 F4 .5 62%, 4 C4 1 62%"
+      },
+      {
+       "op": "write",
+       "track": "Accordion",
+       "notes": "39: 1 F4+Bb4 4 62%\n40: 1 F4+C5 4 62%\n44: 1 C4+G4 2.5 120%\n45: 1 C4+G4 2 120%, 3 B3+Ab4 1.75 62%"
+      },
+      {
+       "op": "level",
+       "tracks": "all",
+       "bars": "37-45",
+       "db": -3
+      }
+     ],
+     "answer": "The Bridge now has sad chords where it still turned bright, in bars 39-40 and 44 to the start of 45, with bass, guitar, banjo and accordion following; its other chords were minor already. The whole Bridge (bars 37-45) is also turned down, and your tune keeps every note. I left the last chord of bar 45 as it was, because it leads up into the last chorus.\nNext: Even softer in the Bridge | Fewer drums in the Bridge | Play me the Bridge"
+    }
+   }
+  ]
+ }
+]

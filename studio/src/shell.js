@@ -29,7 +29,6 @@ export class Shell {
   }
   /** what comes up by itself takes no press for a moment: the finger was on its way to what is behind it */
   settle(el) { let was = el.hidden, calm = 0; new MutationObserver(() => { if (was && !el.hidden) { el.classList.add('fresh'); clearTimeout(calm); calm = setTimeout(() => el.classList.remove('fresh'), 500); } was = el.hidden; }).observe(el, { attributes: true, attributeFilter: ['hidden'] }); }
-  /** a panel that is no longer needed goes, with its tab */
   drop(id) { const d = this.desks.get(id); if (!d?.el || id === 'notes') return; this.desks.delete(id); if (this.app.state.desk === id) this.app.set({ desk: 'notes', ...(this.app.state.panel === id ? { panel: 'notes' } : {}) }); delete this.app.views[id]; d.el.remove(); this.tabs(); }
   show(id) { const t = this.tools.get(id); if (!t) return null; this.app.set({ tool: id }); return t.live; }
   hide() { this.app.set({ tool: null }); }
@@ -58,7 +57,7 @@ export class Shell {
     const nodes = list.flatMap((b, i) => { const g = RAIL[group(all[i].id)]?.[0]; if (!g || (i && group(all[i].id) === group(all[i - 1].id))) return [b]; const cap = [...el.querySelectorAll('small')].find(c => c.textContent === g) || Object.assign(document.createElement('small'), { textContent: g }); return [cap, b]; });
     if (nodes.length !== el.children.length || nodes.some((b, i) => el.children[i] !== b)) el.replaceChildren(...nodes); this.edges(); const on = now && list.find(b => b.dataset.v === now); if (on && now !== this.seen) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); this.seen = now;
   }
-  /** a strip that is longer than its place fades out where it goes on */
+  /** `before`, `after`: where the strip fades out (style.css) */
   edges() { const el = $('#rail'), there = el.querySelectorAll('button').length, n = this.all ? there : Math.max(there, this.expect), two = innerWidth >= 700 && innerHeight > 500 && el.clientHeight > 0 && n * ONE + 4 * GAP + 12 > el.clientHeight; if (this.all && there !== this.expect) { this.expect = there; try { localStorage.setItem('52songs-studio/tools', there); } catch { /* counted anew next time */ } } if (document.body.classList.contains('two-rows') !== two) { document.body.classList.toggle('two-rows', two); this.app.views && requestAnimationFrame(() => { for (const v of Object.values(this.app.views)) v.fit?.(); }); }
     const row = el.scrollWidth > el.clientWidth + 2, at = row ? el.scrollLeft : el.scrollTop, left = row ? el.scrollWidth - el.clientWidth - at : el.scrollHeight - el.clientHeight - at; el.classList.toggle('before', at > 2); el.classList.toggle('after', left > 2); el.classList.toggle('row', row); }
   tabs() {

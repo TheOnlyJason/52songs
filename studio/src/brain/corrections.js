@@ -4,7 +4,7 @@ import { parseKey, readKey, simpleKey } from './keys.js';
 import { counted, isGiven, isOwn, setSong } from '../model.js';
 
 const plain = o => o !== null && typeof o === 'object' && !Array.isArray(o);
-/** what the Brain keeps with the song; empty things leave no trace, so that a song with nothing to remember is the original again */
+/** empty things leave no trace, so that a song with nothing to remember is the original again */
 export function keep(p, patch) {
   const b = { ...(plain(p.brain) ? p.brain : {}), ...patch }; for (const k of Object.keys(b)) if (b[k] === undefined || b[k] === null || (Array.isArray(b[k]) ? !b[k].length : typeof b[k] === 'object' && !Object.keys(b[k]).length)) delete b[k];
   const { brain, ...rest } = p; return Object.keys(b).length ? { ...rest, brain: b } : rest;

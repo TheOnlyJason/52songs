@@ -51,7 +51,6 @@ export class Pads {
   size() { const s = this.rack.grid; return /^(3|6)$/.test(s.id) ? s.beats : undefined; }
   pass() { const { runs } = this.app.player; return runs.length ? runs[runs.length - 1].pass : 0; }
 
-  /** two bars of taps, from the first one on, are only listened to; `fn` gets them */
   teach(fn) { if (!this.open) this.toggle(); if (!this.open) return; this.end(); this.pupil = { fn, taps: [] }; this.begin().then(() => { if (this.on) this.tell('Tap along for two bars: kick, snare, hat'); else this.pupil = null; }); }
   listen(tap, when) {
     const { pupil } = this, { taps } = pupil, bar = this.p.bar * 60000 / this.p.bpm, g = gridOf(this.p).step * 60000 / this.p.bpm; taps.push(tap); if (taps.length === 1) { pupil.from = when; pupil.timer = setTimeout(() => { if (this.pupil === pupil) this.end(); }, 2 * bar - g * 0.5 - (performance.now() - when)); }

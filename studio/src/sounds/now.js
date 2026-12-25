@@ -13,7 +13,7 @@ export function kindAt(t, row) {
   const s = get(t.kind === 'drums' ? t.sounds?.[row] : t.sound); if (s) return s.kind; const name = (t.kind === 'drums' ? t.rows?.[row] || '' : t.name).toLowerCase(); return (t.kind === 'drums' ? ROWS : NAMES).find(([re]) => re.test(name))?.[1] || (t.kind === 'drums' ? (t.role === 'fx' ? 'fx' : 'perc') : ROLES[t.role] || 'keys');
 }
 
-const known = new Map(), asked = new Map();   // what was measured, by the voice itself
+const known = new Map(), asked = new Map();
 const print = o => JSON.stringify([o.voice.layers, o.voice.len, o.n, o.bpm, ...(knob(o.t) ? [knob(o.t).a] : [])]);
 const knob = t => t.rack?.find(x => x.fx === 'studio_shape' && !x.off), plainSound = (t, row) => knob(t) || t.long ? null : get(t.kind === 'drums' ? t.sounds?.[row] : t.sound);
 export function seen(p, track, row) {
@@ -26,7 +26,6 @@ export function now(p, track, row) {
   const o = seen(p, track, row); if (!o) return null; const s = get(o.t.kind === 'drums' ? o.t.sounds?.[row] : o.t.sound), base = { kind: o.kind, t: o.t, row, notes: o.notes, n: o.n };
   if (s && plainSound(o.t, row)) return { ...base, sound: s, f: { ...s.f, db: s.f.db + against(s, o.voice, p.bpm) } }; const f = known.get(print(o)); if (f) return { ...base, ...(s ? { sound: s } : {}), f }; if (s) return { ...base, sound: s, f: { ...s.f, db: s.f.db + against(s, o.voice, p.bpm) }, guess: true }; const l = library().filter(x => x.kind === o.kind).sort((a, b) => a.f.bright - b.f.bright); return { ...base, f: l.length ? l[l.length >> 1].f : null, guess: true };
 }
-/** the pitch the sound has when the song plays it, for the notes it plays most: a bass drum has one pitch, a bass one for every note */
 export const pitchesOf = o => { const c = new Map(); for (const m of o.notes) { const n = Math.round(m.n); c.set(n, (c.get(n) || 0) + Math.max(m.l, 0.25)); } return [...c].sort((a, b) => b[1] - a[1]).map(([n, w]) => ({ n, w })); };
 export { midi };
 

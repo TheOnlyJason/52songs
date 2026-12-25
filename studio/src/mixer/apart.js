@@ -2,7 +2,7 @@ import { addTrack, index, refollow } from '../model.js';
 import { seatOf, strength } from '../players/feel.js';
 import { newId } from '../times.js';
 
-/** One sound of a drum kit as an instrument of its own, which sounds as it did: with the kit's settings, fades and time effects, and played by the same hand (`hand`): the feel follows from who plays, and would be another one. Returns [project, its id] */
+/** It sounds as it did in the kit, so it is played by the same hand (`hand`): the feel follows from who plays, and would be another one */
 export function rowOut(p, id, row) {
   const kit = index(p).tracks.get(id), rowOf = n => kit.voices[n.x || 0]?.row ?? 0, at = new Map(); kit.voices.forEach((v, k) => { if ((v.row ?? 0) === row) at.set(k, at.size); });
   const { id: _, solo, sounds, hand, hands, ...same } = kit; let [q, own] = addTrack(p, { ...same, name: kit.rows[row], rows: [kit.rows[row]], voices: [...at.keys()].map(k => ({ ...kit.voices[k], row: 0 })), ...(sounds?.[row] ? { sounds: { 0: sounds[row] } } : {}), ...(solo ? { solo } : {}), hand: hand || { of: id, row: seatOf(kit, row) }, ...(hands?.[row]?.as ? { hands: { 0: { as: hands[row].as, name: hands[row].name } } } : {}) });

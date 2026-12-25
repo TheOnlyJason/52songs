@@ -45,7 +45,6 @@ export class Roll extends View {
     const was = this.span, now = this.span = this.reached(); if (this.drag || !was || !now || (was[0] === now[0] && was[1] === now[1])) return; if (!this.scroll.clientWidth) return void this.settle(); this.waiting = null; const h = this.H - this.top - this.bottom;
     if ((now[1] - now[0] + 1) * this.rowH > h) this.scroll.scrollTop = ((now[0] + now[1] + 1) / 2) * this.rowH - h / 2; else { this.revealRow(now[1]); this.revealRow(now[0]); }
   }
-  /** what is selected comes into view, no closer than now: a chosen part fills it when `near` */
   seek(near) {
     const o = this.open, l = o && this.picked(o); if (!l?.length) return; const a = Math.min(...l.map(n => n.t)), z = Math.max(...l.map(n => n.t + n.l)), rows = l.map(n => this.rowOf(o, n)), hi = Math.min(...rows), lo = Math.max(...rows), room = this.H - this.top - this.bottom; this.waiting = null;
     if (near) { const pad = Math.max((z - a) * 0.08, 0.25); this.zoomTo(Math.max(a - pad, 0), z + pad); } else this.reveal(a, z); if (near || (lo - hi + 1) * this.rowH > room) this.scroll.scrollTop = (hi + lo + 1) / 2 * this.rowH - room / 2; else { this.revealRow(lo); this.revealRow(hi); } this.redraw();
@@ -91,7 +90,6 @@ export class Roll extends View {
     for (const t of p.tracks) { if (t.kind === 'drums' || t.kind === 'audio' || t.id === o.t.id || t.mute) continue; g.fillStyle = g.strokeStyle = t.color; g.lineWidth = 1; let first = null; for (const c of x.lanes.get(t.id)) { if (c.mute || c.t > to || c.t + c.len < from) continue; const q = x.pats.get(c.p), sh = (c.tr || 0) + (t.tr || 0); for (let k = 0; k * q.len - (c.off || 0) < c.len - 1e-4; k++) for (const n of q.notes) { const s = k * q.len - (c.off || 0) + n.t; if (s < -1e-4 || s > c.len - 1e-4 || n.t > q.len - 1e-4) continue; const X = this.x(c.t + s - o.base), w = Math.min(n.l, c.len - s) * this.zx - 1; if (X > r || X + w < l) continue; const y = this.y(HIGH - Math.round(n.n + sh)); const a = Math.max(X, l), z = Math.min(X + w, r) - a; g.globalAlpha = 0.16; g.fillRect(a, y + 2, z, this.rowH - 4); g.globalAlpha = 0.6; g.strokeRect(a + 0.5, y + 2.5, Math.max(z - 1, 1), this.rowH - 5); if (z > 40 && y > this.top && y < this.H - this.bottom - this.rowH && (!first || a < first[0])) first = [a, y, z]; } } g.globalAlpha = 1; if (first) names.push([t.name, t.color, ...first]); }
     g.font = `500 13px ${FONT}`; g.textAlign = 'left'; const at = []; for (const [name, color, a, y, z] of names) { if (at.some(([u, v]) => Math.abs(u - a) < 90 && Math.abs(v - y) < 12)) continue; at.push([a, y]); const s = this.clipText(g, name, z - 6); if (s) { g.fillStyle = color; g.fillText(s, a + 4, y + this.rowH / 2 + 0.5); } }
   }
-  /** where the kick plays under a bass, in beats of its loop */
   kicks(o) {
     const { project: p } = this.app, key = `${o.q.id} ${o.base}`; if (this.kicked?.p === p && this.kicked.key === key) return this.kicked.at; const at = new Set();
     for (const t of p.tracks) if (t.kind === 'drums' && !t.mute) for (const h of sounding(p, t.id, Math.max(o.base, 0), o.base + o.q.len)) if (kindOf(t.rows[h.row]) === 'kick') at.add(M.round(h.t - o.base)); this.kicked = { p, key, at: [...at] }; return this.kicked.at;
@@ -133,7 +131,7 @@ export class Roll extends View {
     if (p.x >= G && p.y < T) return Math.abs(this.x(o.q.len) - p.x) < near + 5 ? { kind: 'end' } : { kind: 'ruler' }; const S = this.app.state; let found = null;
     if (p.y >= foot) { if (p.x < G || this.folded) return { kind: 'fold' }; let d = p.touch ? 26 : 14; for (const n of this.strong(o)) { const e = Math.abs(this.x(n.t) + 1 - p.x) - (S.notes.has(n.i) ? 0.5 : 0); if (e < d) { d = e; found = n; } } return { kind: 'level', i: found?.i }; } if (p.y < T) return null;
     const row = Math.floor(p.row); if (row < 0 || row >= this.rows) return null; if (p.x < G) return { kind: 'key', row };
-    if (o.drums) {   // the hit in this cell; the finger has to be nearer to it than to the next cell
+    if (o.drums) {   // the finger has to be nearer to the hit than to the next cell
       const w = this.hitW, more = p.touch ? Math.min(Math.max(((this.grid || 0.25) * this.zx - w) / 2, 0), 8) : 1; for (const n of o.q.notes) { if (this.rowOf(o, n) !== row) continue; const off = Math.abs(p.x - this.x(n.t) - w / 2) - w / 2 - (S.notes.has(n.i) ? 0.5 : 0); if (off <= more && (!found || off < found.off)) found = { kind: 'note', i: n.i, row, off }; }
     } else {
       const more = p.touch ? 7 : 0; for (const n of o.q.notes) { const y = this.y(this.rowOf(o, n)), x = this.x(n.t), w = Math.max(n.l * this.zx, 6); if (p.y < y - more || p.y >= y + this.rowH + more || p.x < x - more || p.x >= x + w + more) continue; const inside = p.y >= y && p.y < y + this.rowH, score = (inside ? 2 : 0) + (S.notes.has(n.i) ? 1 : 0); if (!found || score >= found.score) found = { kind: 'note', i: n.i, row, score, edge: p.x > x + w - Math.min(p.touch ? 14 : 7, w / 3) }; }
@@ -213,7 +211,6 @@ export class Roll extends View {
     if (h.kind === 'note' && !S.notes.has(h.i)) app.set({ notes: new Set([h.i]) });
     app.menu([...(p.touch || app.readOnly ? [] : [{ label: 'Always draw: left click adds, right click deletes', on: this.kept, run: () => this.keep(!this.kept) }, '-']), ...(h.kind === 'empty' ? [{ label: o.drums ? `Add ${o.t.rows[h.row]} here` : `Add a note here (${noteName(HIGH - h.row, app.key)})`, off: app.readOnly, run: () => this.add(h, p) }, '-'] : []), ...(app.readOnly ? [] : app.noteMenu(p.touch))], p.ev.clientX, p.ev.clientY);
   }
-  /** the pencil for good: the left button draws, the right one deletes */
   keep(on) { this.kept = on; this.auto = null; try { localStorage.setItem('52songs-studio/pencil', on ? 'on' : 'off'); } catch { /* only as long as the page is open */ } this.app.set({ draw: on, ...(on ? { slide: false } : {}) }); }
   menuKey() { const { app } = this, o = this.open; if (!o || app.readOnly) return; const n = this.picked(o)[0], e = n ? this.spot(this.x(n.t) + 10, this.y(this.rowOf(o, n)) + this.rowH) : this.spot(this.gutter + 20, this.top + 10); app.menu(app.noteMenu(), e.clientX, e.clientY, null, true); }
   insert() {
