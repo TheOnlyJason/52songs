@@ -15,7 +15,7 @@ import { minding, slept } from './asleep.js';
 import { EPS, cropped, mod, read, written } from './cast.js';
 import { readWith } from './spare.js';
 import { gapsIn, maybeTune } from './band.js';
-import { SUNG, beneath, fill, heldEnd, hush, landing, leadIn, movedTo, newChord, played, says, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
+import { SUNG, beneath, fill, echoed, heldEnd, hush, landing, leadIn, movedTo, newChord, played, says, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
 const LEVEL = { quiet: 0.72, soft: 0.85 }, FILTER = { muffled: [58, 112], dull: [76, 76] }, OWN = 'transitions';
 export const isOwn = t => t.id === OWN;
 // A tune and a held chord that never met in the loop can rub: the chord gives way, for it has other notes
@@ -96,7 +96,7 @@ function lower(p, by) {
 }
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 function make(p, plan, roof = null) {
-  const { bar } = p, secs = [], extra = [], written = p.patterns.some(q => q.part); let at = 0;
+  const { bar } = p, secs = [], extra = [], tapes = [], written = p.patterns.some(q => q.part); let at = 0;
   plan.sections.forEach((S, i) => { const M = sourceOf(p, plan, S), end = new Set([S.end || []].flat()); secs.push({ S: { ...S, n: plan.sections.slice(0, i).filter(k => k.kind === S.kind).length }, M, end, t: at, len: S.bars * bar }); at = round(at + S.bars * bar); });
   const crossing = new Map(); for (const { M } of secs) for (const T of M.tracks.values()) if (T.notes.length && !crossing.has(T)) crossing.set(T, lined(p, M, T));
   // the last round of a section may go another way home: one other chord that the tune can live with
@@ -127,7 +127,7 @@ function make(p, plan, roof = null) {
     for (const track of p.tracks) {
       const row = parts.get(track.id); let l = row[k]; if (!l || track.kind === 'audio') continue; const rises = next?.S.lift && !S.lift && bar >= 3 && !S.same; const T = M.tracks.get(track.id), x = context(S, T, M), drums = T.part === 'drums';
       if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4 && !S.with?.[track.id]?.includes('gap')) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
-      if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('stop') && !(rises && !drums) && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
+      if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('hold')) l = drums ? hush(l, x, bar) : ['chords', 'pad', 'bass'].includes(T.part) ? heldEnd(l, x) : l; else if (end.has('echo')) l = echoed(l, x); else if (end.has('stop') && !(rises && !drums) && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
       if (k && !S.hook && drums && [...secs[k - 1].end].some(w => w.includes('fill'))) l = landing(l, x);
       // the chord that opens the new key has the last word before it
       if (S.lift && k && !secs[k - 1].S.lift && !drums && T.part !== 'melody') l = l.filter(m => !m.led || m.t >= 0);
@@ -136,9 +136,10 @@ function make(p, plan, roof = null) {
     if (!S.same && S.kind === 'pre' && next?.S.kind === 'hook') under(S, next.S, M, k, parts);
     if (!S.same) { settle(p, S, M, k, parts); agree(p, S, M, k, parts); }
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
-    if (end.has('riser')) extra.push({ t: Math.max(t + len - Math.min(4 * bar, Math.max(Math.floor(S.bars / 2), 1) * bar), t), to: t + len, row: 0 }); if (end.has('swell') || end.has('riser')) { const long = Math.ceil(sec(1.8)); if (t + len - long >= 0) extra.push({ t: t + len - long, to: t + len, row: 1 }); }
-    if (k && !S.hook && !['pre', 'outro'].includes(S.kind) && secs[k - 1].S.hook && !secs[k - 1].end.has('ring') && len >= 2 * bar) extra.push({ t, to: t + bar * (bar < 3 ? 2 : 1), row: 3 });
-    if (next?.S.hook && !Object.values(next.S.with || {}).some(w => w.includes('enter')) && !crash && M.of('drums').length) extra.push({ t: t + len, to: t + len + 1, row: 2 });
+    if (end.has('tape') && len >= 2 * bar) tapes.push({ id: newId(), k: 'stop', t: round(t + len - 2), len: 2 });
+    if (end.has('riser')) extra.push({ t: Math.max(t + len - Math.min((S.rise || 4) * bar, Math.max(Math.floor(S.bars / 2), 1) * bar), t), to: t + len, row: 0 }); if (end.has('swell') || end.has('riser') && !S.rise) { const long = Math.ceil(sec(1.8)); if (t + len - long >= 0) extra.push({ t: t + len - long, to: t + len, row: 1 }); }
+    if (S.fall && len >= 2 * bar) extra.push({ t, to: t + bar * (bar < 3 ? 2 : 1), row: 3 });
+    if (next?.S.crash && !Object.values(next.S.with || {}).some(w => w.includes('enter')) && !crash && M.of('drums').length) extra.push({ t: t + len, to: t + len + 1, row: 2 });
   });
 
   for (const t of p.tracks) if (t.kind === 'notes' && t.role !== 'fx') { const row = parts.get(t.id); secs.forEach(({ S }, k) => { if (S.lift && row[k]) row[k] = row[k].map(m => ({ ...m, n: m.n + S.lift })); }); }
@@ -181,7 +182,7 @@ function make(p, plan, roof = null) {
   // the timed effects of the old song have lost their places: every block knows by itself where in them it is
   q = { ...q, tracks: q.tracks.map((t, i) => p.tracks[i].fx.some(u => u.on?.length) ? { ...t, fx: t.fx.map((u, j) => u.on?.length && j < p.tracks[i].fx.length ? { ...u, on: [] } : u) } : t) };
   const sections = secs.map(({ S, t, len }) => ({ name: S.name, t, len, ...(S.hook ? { hook: true } : {}), ...(S.of ? { ...(S.of.k ? { k: S.of.k } : {}), i: S.of.i } : {}) })), numbers = new Set(p.sections.map(s => s.i)); let i = 0; for (const s of sections) if (s.i === undefined) { while (numbers.has(i)) i++; numbers.add(i); s.i = i; }
-  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part).map(k => !k.part || used.has(k.id) || /\bused\b/.test(k.part) ? k : { ...k, part: `${k.part} used` }), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); q = slept(p, q);
+  q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part).map(k => !k.part || used.has(k.id) || /\bused\b/.test(k.part) ? k : { ...k, part: `${k.part} used` }), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); if (tapes.length) q = { ...q, times: [...(q.times || []).filter(e => !tapes.some(o => e.t < o.t + o.len && e.t + e.len > o.t)), ...tapes].sort((a, b) => a.t - b.t) }; q = slept(p, q);
   q = { ...q, tracks: q.tracks.filter(t => !t.aside || q.patterns.some(k => k.track === t.id)) };   // the humming beside a tune: record/mine.js can bring it back, and an empty row would look like it
   return extra.length ? transitions(q, extra) : q;
 }
