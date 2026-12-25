@@ -24,6 +24,17 @@ export const SET = [
   ['ballad', 'major', 66, 'one', 8, 'small', 'little', 'one voice in a room; hardly louder than speaking'],
   ['pop', 'minor', 96, 'rest', 2, 'middle', 'talks', 'remembers a summer too fast and has to breathe'],
   ['ballad', 'major', 78, 'upbeat', 'none', 'middle', 'usual', 'goes round like a music box and could go on for ever'],
+  // the fourth batch: hip-hop. No summit in bar 7, none of the rules that cost most (small range, few notes)
+  ['trap', 'minor', 134, 'upbeat', 5, 'middle', 'usual', 'a promise made to oneself in a parked car at night; the second half takes the gesture of the first and turns it over'],
+  ['trap', 'minor', 144, 'rest', 3, 'wide', 'usual', 'an old voice message played again: every thought begins high and lands somewhere softer than the one before'],
+  ['trap', 'major', 128, 'upbeat', 2, 'middle', 'usual', 'warm; remembers the street one grew up in, and is sung, hardly rapped'],
+  ['trap', 'minor', 139, 'one', 6, 'middle', 'usual', 'two lines ask and two answer, long notes against the running hats'],
+  ['trap', 'minor', 148, 'upbeat', 'twice', 'middle', 'talks', 'a flow in groups of three over the four, and one line of it is sung out long'],
+  ['boombap', 'minor', 88, 'upbeat', 5, 'middle', 'usual', 'the one line of an old soul singer that a producer would cut out and repeat, and what it says when it is let go on'],
+  ['boombap', 'major', 92, 'rest', 3, 'middle', 'usual', 'a Sunday kitchen and the radio of ones parents; smiling and a little sad'],
+  ['boombap', 'minor', 84, 'one', 6, 'middle', 'usual', 'a letter to a friend one lost sight of; the line leans back behind the beat'],
+  ['boombap', 'minor', 96, 'upbeat', 2, 'wide', 'usual', 'a stairwell late at night: a call, and an echo that changes its last word'],
+  ['boombap', 'major', 86, 'upbeat', 'twice', 'middle', 'talks', 'a long story told with a grin, and one plain line at the end of it'],
 ];
 const WORDS = {
   upbeat: 'begins with an upbeat: the first notes stand at the end of bar 8 (the hook goes round, so there they lead back into bar 1), and bar 1 goes on from them', rest: 'bar 1 begins with a rest of at least half a beat', one: 'begins on the first beat',

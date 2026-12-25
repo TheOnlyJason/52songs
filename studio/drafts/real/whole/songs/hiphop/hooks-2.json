@@ -1,0 +1,192 @@
+[
+ {
+  "nr": "32b-m",
+  "title": "Never Sent",
+  "key": "F minor",
+  "bpm": 84,
+  "chords": "Fm9 | Cm7 | Dbmaj9 | Bb7 | Dbmaj7 | Ab/C | Bbm7 C7 | Fm",
+  "hook": "Ab4:.5 Eb4:1.5 -:.5 F4:.5 Ab4:1 | -:.5 Bb4:.5 G4:2 -:1 | Ab4:.5 Eb4:1.5 -:.5 F4:.5 Ab4:1 | -:.5 F4:1 D4:1.5 -:1 | C5:.5 Ab4:1.5 -:.5 Bb4:.5 C5:1 | -:.5 Eb5:2.5 -:1 | Db5:.5 Bb4:1.5 -:.5 G4:.5 Bb4:1 | -:.5 Ab4:.5 F4:2 -:1",
+  "idea": "A short word on the one drops to a long one behind it, and every answer misses the downbeat; the highest note, Eb5, stands alone and long in bar 6, bar 7 has the whole head once more one step under its lift, and the last word is the answer of bar 2 a step lower, now at home.",
+  "id": "32b-m"
+ },
+ {
+  "nr": "30b-m",
+  "title": "Leave It Playing",
+  "key": "A minor",
+  "bpm": 88,
+  "chords": "Fmaj7 | Em7 | Dm9 | E7 | Am7 | Fmaj7 | Dm7 | Em7 Am7",
+  "hook": "E4:.5 C5:2 B4:1 -:.5 | G4:1.5 -:1.5 A4:.5 G4:.5 | E4:.5 C5:2 B4:1 -:.5 | G#4:1.5 -:1.5 A4:.5 C5:.5 | E5:1.5 D5:.5 C5:1 -:1 | E4:.5 C5:2 B4:1 -:.5 | A4:3 -:1 | G4:.5 B4:1.5 A4:1.5 -:.5",
+  "idea": "The call leaps a sixth and sinks to B, which falls too far to G, then stops short on G sharp, and only the third time finds the A between them; the highest note, E5, is the cry on the one of bar 5, and bar 7 has that A, the longest note of the hook.",
+  "id": "30b-m"
+ },
+ {
+  "nr": "32a-m",
+  "title": "Dear You",
+  "key": "A minor",
+  "bpm": 84,
+  "chords": "Am9 | Fmaj9 | Dm6 | E7 | Am9 | Fmaj7 | Dm6 E7 | Am",
+  "hook": "B4:1.25 C5:.5 A4:1 -:.5 E4:.75 | G4:2.25 -:1.75 | C5:1.25 D5:.5 B4:1 -:.5 A4:.75 | G#4:1.25 B4:1 -:1.75 | B4:1.25 C5:.5 A4:1 -:.5 C5:.75 | E5:2.25 -:1 D5:.75 | C5:1.25 D5:.5 B4:1.5 -:.75 | A4:2.5 -:1.5",
+  "idea": "The salutation leans on the ninth and its next word comes a sixteenth late; the highest note, E5, is held in bar 6 where bar 2 held its low G, and bar 7 has the raised salutation of bar 3, whose B now stays through the change of chord and falls home to the longest note.",
+  "id": "32a-m"
+ },
+ {
+  "nr": "34a-m",
+  "title": "The Way I Tell It",
+  "key": "F major",
+  "bpm": 86,
+  "chords": "Fmaj7 | D7 | Gm7 | C7 | Fmaj7 | Bbmaj7 | Gm7 C7 | F6",
+  "hook": "A4:.75 Bb4:.25 A4:.5 E4:1.5 -:1 | A4:.75 Bb4:.25 A4:.5 F#4:1.5 -:1 | Bb4:.75 C5:.25 Bb4:.5 G4:1.5 -:1 | Bb4:.75 C5:.25 Bb4:.5 A4:1 -:.5 F4:.5 G4:.5 | A4:.75 Bb4:.25 A4:.5 C5:1.5 -:1 | C5:.75 D5:.25 C5:.5 F5:2 -:.5 | D5:1 C5:1 G4:1 -:1 | A4:.75 Bb4:.25 A4:.5 F4:2 -:.5",
+  "idea": "The wink stays, but the note it lands on climbs a stair (E, F sharp, G, A, C) and what always fell opens upward to the highest note, F5, in bar 6; bar 7 has three plain quarter notes and a silence instead, and in bar 8 the first wink comes back and lands on the home note F for the first time.",
+  "id": "34a-m"
+ },
+ {
+  "nr": "34b-m",
+  "title": "Nobody Believed Me",
+  "key": "G major",
+  "bpm": 86,
+  "chords": "G6 | E7 | Am7 | D7 | G6 | Cmaj7 | Am7 D7 | G",
+  "hook": "B4:.75 A4:.75 G4:.5 D4:.5 B4:1.5 | -:1 A4:.5 G#4:1.5 -:1 | C5:.75 B4:.75 A4:.5 E4:.5 C5:1.5 | -:1 B4:.5 A4:1.5 -:1 | D5:.75 C5:.75 B4:.5 G4:.5 E5:1.5 | -:1 D5:.5 B4:2 -:.5 | C5:.75 B4:.75 A4:.5 E4:.5 -:1.5 | A4:.75 B4:.75 G4:1.5 -:1",
+  "idea": "The tumble down the stairs with a sixth hopped back up starts a step higher each time, with only a two-note aside in between; the highest note, E5, is the third hop in bar 5, the longest follows in bar 6, and in bar 7 the hop simply does not come: silence where one waits for it, then three notes walk home.",
+  "id": "34b-m"
+ },
+ {
+  "nr": "41a",
+  "title": "Both Your Coats",
+  "key": "D minor",
+  "bpm": 86,
+  "chords": "Dm9 | Bbmaj7 | Gm9 | A7 | Dm9 | Bbmaj7 | Gm7 A7 | Dm",
+  "hook": "F4:1.5 E4:.25 F4:.25 A4:1.5 -:.5 | F4:1.5 E4:.25 F4:.25 C5:1.5 -:.5 | G4:1.5 F4:.25 G4:.25 D5:1.5 -:.5 | A4:3 -:1 | A4:1.5 G4:.25 A4:.25 F5:1.5 -:.5 | D5:3 -:1 | -:1 Bb4:.5 A4:.5 G4:1.5 -:.5 | A4:1.5 G4:.25 A4:.25 F4:1.5 -:.5",
+  "idea": "A held note dips once and reaches up, a little further each time, until F5 in bar 5, the highest, with a three-beat D after it; bar 7 has only a low aside that starts late, and bar 8 sings the words of bar 5 again, but the F now lies an octave lower.",
+  "id": "41a"
+ },
+ {
+  "nr": "41b",
+  "title": "Kitchen Radio",
+  "key": "Eb major",
+  "bpm": 90,
+  "chords": "Ebmaj7 | Cm7 | Fm7 | Bb9 | Abmaj7 | Gm7 | Fm7 Bb7 | Eb6",
+  "hook": "Bb4:3 Ab4:.25 G4:.25 Bb4:.5 | C5:2 -:2 | C5:3 Bb4:.25 Ab4:.25 C5:.5 | D5:2 -:2 | Eb5:3 D5:.25 C5:.25 D5:.5 | Bb4:3 -:1 | Ab4:2 -:1 G4:.25 F4:.25 Ab4:.5 | G4:1 Eb4:2 -:1",
+  "idea": "A note held for three beats, a quick curl over the bar line and a landing in front of half a bar of silence: up a step twice, then from the highest note, Eb5 on the first beat of bar 5, down to a long Bb; bar 7 holds its breath in the middle of the head, and the last landing alone goes one note further, down to the root.",
+  "id": "41b"
+ },
+ {
+  "nr": "41c",
+  "title": "Third Step Creaks",
+  "key": "C major",
+  "bpm": 92,
+  "chords": "Am7 | Em7 | Fmaj7 | G7sus4 | Am7 | Em7 | Fmaj7 G7 | C6",
+  "hook": "C5:1.75 D5:.25 A4:.5 G4:1.5 | -:1 G4:.5 E4:1.5 -:1 | C5:1.75 D5:.25 A4:.5 F4:1.5 | -:1 F4:.5 G4:1.5 -:.5 C5:.5 | E5:1.75 F5:.25 C5:.5 A4:1.5 | -:1 C5:.5 B4:2.5 | -:2 A4:.5 B4:1 -:.5 | C5:1.75 D5:.25 A4:.5 G4:1 -:.5",
+  "idea": "A long note flicks up late and drops off the beat, and a two-note answer comes after a breath; the head stands highest in bar 5 (held E5 with the flick to F5), the longest note follows in bar 6, bar 7 is half silence and stops on the leading note B, and bar 8 is the first head again, which only now stands on the home chord.",
+  "id": "41c"
+ },
+ {
+  "nr": "28a-m",
+  "title": "Who Told You",
+  "key": "F minor",
+  "bpm": 139,
+  "chords": "Fm | Cm7 | Dbmaj7 | C7sus4 C7 | Bbm7 | Eb9 | Db C7 | Fm",
+  "hook": "C5:1.5 Db5:.5 Ab4:2 | Bb4:1 G4:2 -:1 | C5:1.5 Db5:.5 Eb5:2 | Db5:1 C5:2 -:1 | C5:1.5 Db5:.5 Ab4:2 | Eb5:1 F5:2 -:1 | C5:1.5 Db5:.5 C5:2 | Ab4:1 F4:2 -:1",
+  "idea": "A half-step sigh that drops a fourth, is held up the second time, drops again and is answered by the highest note, F5 in bar 6; bar 7 stays up there with the sigh, which now only sinks back to the C it came from and is held, and bar 8 has the last word.",
+  "id": "28a-m"
+ },
+ {
+  "nr": "42a",
+  "title": "Porch Light On",
+  "key": "C minor",
+  "bpm": 138,
+  "chords": "Cm9 | Fm9 | Bb | Gm7 | Abmaj7 | Ebmaj7 | Fm9 G7 | Cm",
+  "hook": "Eb5:2.5 D5:.5 G4:1 | Ab4:3 -:1 | F5:2.5 Eb5:.5 Bb4:1 | D5:3 -:1 | Eb5:2.5 D5:.5 F5:1 | G5:2 -:2 | Eb5:2.5 D5:.5 G4:1 | C5:3 -:1",
+  "idea": "A long note that slips a step and drops, and each landing after it is higher: Ab, then D, then, because the drop turns into a step up, the highest note, G5 in bar 6, with the longest silence behind it; bar 7 has the head as it was at first, and in bar 8 it lands on C, which has not been sung before.",
+  "id": "42a"
+ },
+ {
+  "nr": "42b",
+  "title": "Same Old Hoodie",
+  "key": "E minor",
+  "bpm": 144,
+  "chords": "Em9 | D | Cmaj7 | Gmaj7 | Am7 | Cmaj7 | Am7 B7 | Em",
+  "hook": "G4:2 -:.5 G4:.5 A4:.5 B4:.5 | F#4:3 -:1 | G4:2 -:.5 G4:.5 A4:.5 B4:.5 | D5:3 -:1 | C5:2 -:.5 C5:.5 B4:.5 D5:.5 | E5:3 -:1 | G4:2 -:.5 G4:.5 F#4:.5 D#4:.5 | E4:3 -:1",
+  "idea": "A long note, a caught breath inside the head, then three quick steps up that first miss and fall below; the highest note, E5, is held in bar 6, and bar 7 goes back to the low head, whose steps now turn down past the keynote and come home to E an octave below the top.",
+  "id": "42b"
+ },
+ {
+  "nr": "42c",
+  "title": "Two Missed Calls",
+  "key": "F# minor",
+  "bpm": 134,
+  "chords": "F#m7 | E | Bm7 | A | Dmaj7 | Bm7 | Dmaj7 | F#m",
+  "hook": "A4:3 G#4:.5 C#5:.5 | B4:3 -:1 | B4:3 A4:.5 D5:.5 | C#5:2 -:2 | C#5:3 B4:.5 D5:.5 | F#5:3.5 -:.5 | A4:3 G#4:1 | F#4:3 -:1",
+  "idea": "A long note with a quick dip and hop at its very end, like a voice that catches; it climbs a step at a time until the hop opens to the highest note, F#5 in bar 6, which is also the longest; bar 7 has the first long note once more, but the hop is gone, it only sinks, and home is one step further down.",
+  "id": "42c"
+ },
+ {
+  "nr": "27a-m",
+  "title": "Corner Shop Light",
+  "key": "Eb major",
+  "bpm": 128,
+  "chords": "Abmaj7 | Eb/G | Cm7 | Bb7sus4 | Abmaj7 | G7 | Cm7 | Eb",
+  "hook": "G4:2 F4:.5 G4:.5 C5:.5 D5:.5 | Eb5:2 Bb4:1 -:1 | C5:1.5 Bb4:.5 G4:1 -:1 | F4:1.5 Bb4:1 -:.5 C5:.5 D5:.5 | Eb5:1.5 C5:1 -:.5 D5:.5 Eb5:.5 | F5:1.5 D5:1 -:.5 C5:.5 D5:.5 | Eb5:3 -:1 | G4:1 F4:.5 Eb4:1 -:.5 C5:.5 D5:.5",
+  "idea": "Two steps climb to the front door and now it opens every time they climb in earnest: the highest note, F5, comes in bar 6 after the two steps have moved up one stair, bar 7 has the longest note instead, Eb5 at home, and bar 8 turns the G-F-G of bar 1 into G-F-Eb.",
+  "id": "27a-m"
+ },
+ {
+  "nr": "43a",
+  "title": "Knock Twice",
+  "key": "E minor",
+  "bpm": 130,
+  "chords": "Cmaj7 | D | Em7 | Bm7 | Cmaj7 | D | G | Em",
+  "hook": "G4:2.5 -:.5 B4:.5 B4:.5 | A4:2 -:1 B4:.5 B4:.5 | D5:1.5 B4:1 -:1.5 | A4:1 F#4:1 -:1 B4:.5 B4:.5 | E5:2 B4:1 -:1 | A4:1.5 F#4:.5 -:1 A4:.5 A4:.5 | B4:3.5 -:.5 | G4:.5 F#4:.5 E4:1 -:1 B4:.5 B4:.5",
+  "idea": "Two knocks on one note and each time another door answers, G, A, D and then the highest, E5, in bar 5; in bar 7 the knock comes one step lower and the note that was always knocking, B4, is itself the answer and the longest note.",
+  "id": "43a"
+ },
+ {
+  "nr": "43b",
+  "title": "Still Your Number",
+  "key": "Eb major",
+  "bpm": 126,
+  "chords": "Fm7 | Bb7 | Gm7 | Cm7 | Abmaj7 | Abm6 | Eb | Eb",
+  "hook": "Ab4:2 -:1 G4:.25 Bb4:.75 | F4:3 -:1 | Bb4:.5 C5:.5 Bb4:2 -:1 | G4:2 -:1 G4:.25 Bb4:.75 | Eb5:2.5 C5:.5 -:1 | Ab4:1.5 F4:.5 -:1 Ab4:.25 Cb5:.75 | Bb4:3.5 -:.5 | F4:.5 Eb4:1.5 -:1 G4:.25 Bb4:.75",
+  "idea": "A snapped third up that sinks back a step, like a name begun and swallowed; only in bar 5 does it go on up to the highest note, Eb5, and in bar 7 the same sinking figure, darkened by the minor fourth chord, settles on the longest note, Bb4, over the home chord.",
+  "id": "43b"
+ },
+ {
+  "nr": "43c",
+  "title": "Last Bus Window",
+  "key": "F minor",
+  "bpm": 136,
+  "chords": "Dbmaj7 | Eb | Fm7 | Cm7 | Ab | Eb | Fm9 | Bbm7",
+  "hook": "Ab4:2.5 -:.5 C5:.75 G4:.25 | Bb4:2.5 -:.5 -:1 | Ab4:1 F4:1.5 -:1.5 | G4:2 -:1 C5:.75 G4:.25 | Eb5:2 C5:1 -:1 | Bb4:1.5 G4:.5 -:1 C5:.75 G4:.25 | Ab4:3.5 -:.5 | F4:2 -:1 C5:.75 G4:.25",
+  "idea": "The head dips a fourth and catches itself; in bar 5 the dip throws it to the highest note, Eb5, and bar 7 has the longest note instead, the same Ab4 as in bar 1 but now over the home chord, with one low word after it.",
+  "id": "43c"
+ },
+ {
+  "nr": "44a",
+  "title": "Still Your Side",
+  "key": "F minor",
+  "bpm": 140,
+  "chords": "Fm9 | Dbmaj7 | Abmaj7 | Eb | Fm7 | Dbmaj9 | Bbm7 | Fm",
+  "hook": "-:1 Ab4:.5 Bb4:.5 G4:.5 C5:1.5 | Ab4:1 F4:2 -:1 | -:1 Bb4:.5 C5:.5 Ab4:.5 Eb5:1.5 | Db5:1 Bb4:2 -:1 | -:1 Ab4:.5 Bb4:.5 G4:.5 C5:1.5 | -:1 Bb4:.5 C5:.5 Ab4:.5 Eb5:1.5 | Db5:3 -:1 | -:1 Ab4:.5 Bb4:.5 G4:.5 F4:1.5",
+  "idea": "A four-note head that swings wider with every step, up, down, further up; the top note Eb5 is the fifth of Ab in bar 3 and the ninth of Db in bar 6, bar 7 has the longest note, Db5, instead of the two-note answer, and in bar 8 the head for once does not open but closes on the root.",
+  "id": "44a"
+ },
+ {
+  "nr": "44b",
+  "title": "Porch Light",
+  "key": "E minor",
+  "bpm": 148,
+  "chords": "Em7 | D | Cmaj7 | G | Bm7 | Am7 | B7 | Em",
+  "hook": "-:1 B4:2 F#4:1 | A4:3 -:1 | -:1 B4:2 E5:1 | D5:1 B4:2 -:1 | -:1 A4:2 D5:1 | E5:3 -:1 | -:1 B4:2 F#4:1 | E4:4",
+  "idea": "Only long notes: a held note tips over, down a fourth or up a fourth, and lands on the next first beat; the top note E5 is touched as the third of C in bar 3 and held as the fifth of A minor in bar 6, bar 7 has the first head again to the note, now on B7, and this time it falls to the longest note, E4.",
+  "id": "44b"
+ },
+ {
+  "nr": "44c",
+  "title": "Nobody Called",
+  "key": "D minor",
+  "bpm": 136,
+  "chords": "Dm9 | Bbmaj7 | Gm7 | C | Fmaj9 | Bbmaj7 | A7 | Dm9",
+  "hook": "-:1 C5:.5 A4:1 A4:.5 G4:1 | F4:.5 G4:.5 A4:2 -:1 | -:1 D5:.5 C5:1 C5:.5 A4:1 | G4:1 E4:2 -:1 | -:1 C5:.5 A4:1 A4:.5 G4:1 | -:1 D5:3 | -:4 | -:1 A4:.5 F4:2.5",
+  "idea": "A limping, falling head on the off-beats; the top note D5 only starts it in bar 3, as the fifth of G minor, and in bar 6 is all that is left of it, held as the third of Bb; bar 7 is a whole bar of silence, and the last word is the head's first two notes, lower, ending open on the minor third.",
+  "id": "44c"
+ }
+]

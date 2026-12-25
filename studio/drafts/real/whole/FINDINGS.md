@@ -13,7 +13,7 @@
 | 4, lo-fi, ballad, folk, boom bap | the other 8 | 5.92 / 6.29 / 6.71 | 5.67 / 5.78 / 5.78 (3); first batch 6.56 / 7.33 / 7.33 (3) | 3 of 3 |
 | 5 | the best 6 of the 16, with new verses | 6.78 / 7.33 / 7.50 | 5.13 / 5.80 / 5.67 (5); first batch 6.67 / 6.89 / 6.78 (3) | 3 of 3 |
 
-In the page after round 5: 18 songs, twelve of the first batch and six of the second. After round 9: 25, after round 11: 29.
+In the page after round 5: 18 songs, twelve of the first batch and six of the second. After round 9: 25, after round 11: 29, after round 17: 36.
 
 First batch: the twelve whose mean in round 3 is at least that of the best written song in their pile (6.44 slow, 7.00 fast). Out: "No Signal" (6.22) and "Night Lamps" (6.56).
 
@@ -51,6 +51,30 @@ In the page: Rain Won't Wait, Same Note Darker Room, Piano Through the Floor, Le
 - The advice was right and became a recipe: six times one bar of murmur, pasted four times with another last note, in the verse and again in the hook. What came back literally in the mouths of listeners is a phrase in a song that goes on.
 - What mended it: the second line answers the first, the third takes the thought further, the fourth comes to rest; the hook keeps its gesture and its silence, but its second half goes somewhere. The figure, the few players and the hurting chord stayed.
 - The answers are what readers know about such songs, not listening; judges and advisers are of one family of models.
+
+## Hip-hop: trap and boom bap, the summit elsewhere (25 December 2026)
+
+Asked for: songs whose highest note is not in bar 7, first for the hip-hop this person named. Hooks first, one order for each writer, then songs, then mending; three judges a round, always beside earlier songs of ours and the written ones.
+
+| round | what | new | earlier whole songs | the written ones |
+|---|---|---|---|---|
+| 12, hooks | 20 by lines of the set (25 to 34) | 5.42 | 7.25 (4) | 7.33 (4) |
+| 13, hooks | 7 mended, 12 new; three of the old versions with them | 5.80 | 6.58 (4) | 6.17 (2) |
+| 14, trap hooks | 9 new, two of round 13 | 5.42 | 7.22 (3) | 6.33 (2) |
+| 16, trap hooks | 4 new, three of the rounds before | 5.86 | 5.78 (3) | 5.44 (3) |
+| 15, songs (verse / hook / whole) | 7 of the hooks that reached about 6.7 | 6.52 / 7.05 / 7.24 | 6.56 / 7.00 / 7.00 (3) | 5.25 / 5.67 / 5.58 (4) |
+| 17, songs | 6 mended, a new one; three of the old versions with them | 6.60 / 7.30 / 7.17 | 6.50 / 7.00 / 6.83 (2) | 5.00 / 5.83 / 5.50 (2) |
+
+The new column of round 17 counts the three old versions too. In the page, with their marks for the whole in round 17: Nobody Believed Me (8.0), Lower Every Time (7.7), Both Your Coats, Porch Light On, Dear You (7.3), Leave It Playing, Same Old Number (7.0); Last One Counting had 7.0 there, Slow Elevator 6.7. Dear You and Same Old Number went in as they were before the mending, which had made them worse (7.0 and 6.3). Out: "Never Sent" (6.3 in round 15). The highest note is in bar 5 in five of the seven, in bar 6 in two.
+
+- 45 hooks were written for 7 songs. An order for the place of the summit costs a lot (round 12); what helped was to say what the judges had said: one figure that lands on something that matters more each time, a long note, silence, and a conclusion in bars 7 and 8 instead of an early bar once more.
+- Mending did help hooks this time: three of three beat their old version on the same sheets (7.0 to 6.0, 7.0 to 6.0, 6.7 to 5.7). The menders kept the head to the note and changed what was named.
+- Of three songs whose two versions stood side by side, mending helped one (a new verse) and hurt two; in both the new build was the trouble ("a see-saw", "chatters"). Builds are the weak part of nearly all songs: what replaces held notes is a ladder of one figure.
+- One hook began like the theme of a famous series; two judges named it, it is gone.
+- The checker had called a quiet last hook "no end", and a writer changed the end of a song for it. It no longer does.
+- Changed after the judges and not judged again: claps instead of finger snaps in Nobody Believed Me, an upright bass in Leave It Playing (the mix asked for it).
+
+How: `hooks-out.mjs`, `hiphop-hooks-task.md`, `hiphop-check.mjs`, `set-sheets.mjs`, `hooks-table.mjs`; `songs-out.mjs DIR EXAMPLE ORDERS ROUND HOOKS` with `songs-task.md`, `sheets.mjs`, `table.mjs`, `mend-out.mjs` with `hiphop-mend-note.md`; songs and orders in `songs/hiphop/`.
 
 ## What the second batch taught
 

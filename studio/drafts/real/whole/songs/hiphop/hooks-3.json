@@ -1,0 +1,92 @@
+[
+ {
+  "nr": "45a",
+  "title": "Same Old Number",
+  "key": "A minor",
+  "bpm": 142,
+  "chords": "Am9 | Em7 | C | G | Fmaj7 | Em7 | Dm7 | Am",
+  "hook": "E4:.5 E4:1.5 B4:2 | -:2 A4:.5 B4:1.5 | E4:.5 E4:1.5 C5:2 | -:2 B4:.5 G4:1.5 | E4:.5 E4:1.5 E5:2 | -:1 D5:1 B4:2 | C5:.5 C5:1.5 A4:2 | E4:3 -:1",
+  "idea": "Two taps on the low E spring up a fifth, a sixth and at last the octave (highest note E5, bar 5), each time with a late, falling-behind answer; in bar 7 the taps are on C above and fall for the only time, and the E that was only ever tapped becomes the longest note.",
+  "id": "45a"
+ },
+ {
+  "nr": "45b",
+  "title": "Porch Light On",
+  "key": "G minor",
+  "bpm": 138,
+  "chords": "Gm | Ebmaj7 | Bb | F | Cm9 | Bb | F | Gm",
+  "hook": "G4:.5 A4:1.5 G4:.5 Bb4:1.5 | -:4 | G4:.5 Bb4:1.5 G4:.5 D5:1.5 | -:4 | G4:.5 D5:1.5 G4:.5 Eb5:1.5 | D5:3 -:1 | F4:.5 A4:1.5 F4:2 | G4:3 -:1",
+  "idea": "The G rocks to a note above and back, and every landing is the note it rocks to the next time, with a whole bar of silence after it; the highest note is Eb5 at the end of bar 5, it sinks into a long D, and in bar 7 the G itself gives way to F for the first time, so that in bar 8 it is at last the landing.",
+  "id": "45b"
+ },
+ {
+  "nr": "45c",
+  "title": "Nobody Knocks",
+  "key": "C# minor",
+  "bpm": 146,
+  "chords": "C#m7 | Amaj7 | Emaj7 | B6 | Amaj7 | F#m7 | G#7sus4 | C#m",
+  "hook": "B4:1.5 G#4:.5 G#4:1 -:1 | C#5:1.5 G#4:.5 G#4:1 -:1 | D#5:3 -:1 | G#4:.5 G#4:2.5 -:1 | E5:1.5 G#4:.5 G#4:1 -:1 | E5:1.5 A4:.5 A4:1 -:1 | -:2 G#4:.5 G#4:1.5 | E4:3 -:1",
+  "idea": "The long note comes first and the two taps on G# answer it like knocks on a door; at the highest note (E5, bar 5, again in 6 where the knock slips up to A) nothing answers, bar 7 is half silence and then only the knocks, and they fall to a low E, the top note an octave down.",
+  "id": "45c"
+ },
+ {
+  "nr": "46a",
+  "title": "Hallway Light",
+  "key": "A minor",
+  "bpm": 136,
+  "chords": "Fmaj7 | Am7 | Dm9 | C | G | Bbmaj7 | Em7 | Am9",
+  "hook": "E4:1 E5:2 D5:1 | A4:2.5 -:1.5 | A4:1 F5:2 E5:1 | C5:2.5 -:1.5 | C5:.5 B4:.5 G4:1 -:1 A4:1 | F5:3 E5:1 | B4:1 -:2 E4:1 | E5:3 -:1",
+  "idea": "An octave cry that sinks a step every time until the last: the highest note F5 comes in bar 3 on beat two and in bar 6 on the first beat, held for three; bar 7 has one falling note and the only two-beat silence, and in bar 8 the opening octave returns over the home chord and for once does not sink.",
+  "id": "46a"
+ },
+ {
+  "nr": "46b",
+  "title": "Still Your Number",
+  "key": "C minor",
+  "bpm": 142,
+  "chords": "Cm7 | Fm7 | Ebmaj7 | Gm7 | Cm7 Bb | Abmaj7 | Gm7 | Cm9",
+  "hook": "C5:2.5 Bb4:1 -:.5 | G4:.5 Bb4:.5 F4:2 -:.5 G4:.5 | Eb5:2.5 D5:1 -:.5 | Bb4:.5 C5:.5 G4:2 -:1 | C5:1 -:.5 Eb4:.5 C5:1 -:.5 G4:.5 | Eb5:3 -:1 | D5:2 -:1 G4:.5 Bb4:.5 | C5:2.5 -:1 Eb4:.5",
+  "idea": "The sixth leaps from a short upbeat onto the first beat; the highest note Eb5 comes in bar 3 and, after two cries cut short, in bar 6 without its sinking step; bar 7 pays that step back after a silence, and the little answer of bar 2 that fell away (G Bb F) now goes home (G Bb C).",
+  "id": "46b"
+ },
+ {
+  "nr": "46c",
+  "title": "Two Knocks",
+  "key": "D minor",
+  "bpm": 130,
+  "chords": "Dm9 Bbmaj7 | Dm7 | Dm9 Gm9 | Am7 | Gm9 | Bbmaj7 | A7sus4 | Dm9",
+  "hook": "E4:.5 D4:1.5 Bb4:2 | A4:2.5 -:1.5 | E4:.5 D4:1.5 D5:2 | C5:2.5 -:1.5 | E4:.5 D4:1.5 F4:.5 D4:1.5 | D5:3.5 C5:.5 | A4:2 -:2 | E4:.5 D4:2.5 -:1",
+  "idea": "A low two-note knock, then the cry on the half-time snare, a sixth and then an octave from the same floor, sinking only over the bar line; the highest note D5 comes in bar 3 and, after two knocks without an answer, on the first beat of bar 6, held longest; bar 7 has a fall to A4 and the longest silence, and the knock alone is the last word.",
+  "id": "46c"
+ },
+ {
+  "nr": "47a",
+  "title": "One Step Short",
+  "key": "G major",
+  "bpm": 130,
+  "chords": "G | G/B | Em7 | D7sus4 | Cmaj7 | Am7 | Cm6 | G",
+  "hook": "G4:2.5 -:.5 D4:.5 E4:.5 | G4:1.5 -:1 B4:.5 A4:.5 E4:.5 | B4:2.5 -:.5 G4:.5 B4:.5 | A4:1.5 -:1 B4:.5 A4:.5 E4:.5 | E5:3 -:1 | -:2.5 D5:.5 C5:.5 G4:.5 | Eb5:4 | D5:1.5 -:1 B4:.5 A4:.5 E4:.5",
+  "idea": "The same quick fall springs a third, then a fifth, then a whole octave to the highest note, E5, in bar 5; after the silence of bar 6, bar 7 has the longest note instead, Eb5 on the borrowed C minor, a semitone short of the top, which settles on D.",
+  "id": "47a"
+ },
+ {
+  "nr": "47b",
+  "title": "Down The Stairs",
+  "key": "Eb major",
+  "bpm": 138,
+  "chords": "Eb6 | Bbm7 | Abmaj7 | Eb/G | Ab6 | Cm7 | Bb7sus4 | Eb",
+  "hook": "G4:.5 F4:.5 C5:2 -:.5 Bb4:.5 | Ab4:.5 F4:.5 Db5:2 -:1 | C5:1 Ab4:2 -:1 | G4:1 Bb4:1.5 -:1 Eb5:.5 | C5:.5 Bb4:.5 F5:3 | Eb5:1.5 -:2.5 | Bb4:1 G4:1 F4:2 | Eb4:3 -:.5 Bb4:.5",
+  "idea": "One note before the bar line tips over it and springs off the beat to C, to Db on the borrowed Bb minor, and to the highest note, F5, in bar 5; bar 7 has the first three notes of the head in slow motion instead, and this once they do not spring back but go on down, home to Eb.",
+  "id": "47b"
+ },
+ {
+  "nr": "47c",
+  "title": "Left The Light On",
+  "key": "D major",
+  "bpm": 126,
+  "chords": "Gmaj7 | D/F# | Bm7 | A7sus4 | Em7 | Gm6 | D | D",
+  "hook": "B4:2 -:.5 D5:.75 A4:.25 F#4:.5 | A4:3 -:1 | A4:.5 B4:.5 F#4:2 -:1 | E4:2 -:.5 D5:.75 A4:.25 G4:.5 | E5:3 D5:1 | Bb4:3 -:1 | A4:.5 B4:.5 D5:3 | -:2.5 D5:.75 A4:.25 G4:.5",
+  "idea": "A dotted fall from the keynote that begins away from home on G; the highest note, E5, comes in bar 5 by a leap of a sixth and sinks to Bb on the borrowed G minor, and bar 7 has the fall turned round instead: two quick notes up to a long D, the note every fall started from, then the only real silence.",
+  "id": "47c"
+ }
+]
