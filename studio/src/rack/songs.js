@@ -57,8 +57,8 @@ export class Songs {
     say(style === 'empty' ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} steps to build a beat. Play makes it go round.` : `Your ${styleOf(style).name} beat goes round. ${at === null ? 'Press Play' : 'Change what you like while it plays'}`, style === 'empty' && this.app.record ? { label: 'Hum a tune', run: () => this.app.record.hum.tune() } : null, style === 'empty' ? 12000 : 7000);
   }
   async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, sketch: p.sketch, at: Date.now(), ...yearly(p) }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }
-  rename() {
-    const f = el('input', 'wide-field'); Object.assign(f, { type: 'text', maxLength: 60, value: this.app.project.title }); f.setAttribute('aria-label', 'Name of the song'); const go = () => { const v = tidy(f.value); if (v && v !== this.app.project.title) this.app.edit('rename the song', p => ({ ...p, title: v })); };
+  rename(proposal = this.app.project.title) {
+    const f = el('input', 'wide-field'); Object.assign(f, { type: 'text', maxLength: 60, value: proposal }); f.setAttribute('aria-label', 'Name of the song'); const go = () => { const v = tidy(f.value); if (v && v !== this.app.project.title) this.app.edit('rename the song', p => ({ ...p, title: v })); };
     const d = dialog('Rename this song', f, [{ label: 'Rename', main: true, run: go }], { light: true }); f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); d.close(); } }; f.focus(); f.select();
   }
   async like({ week, title }) {
