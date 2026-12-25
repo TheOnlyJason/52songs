@@ -1,7 +1,7 @@
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], WEEK = 7;
 export const inWords = n => WORDS[n] ?? String(n), started = s => s.replace(/^./, c => c.toUpperCase());
-/** when a song was begun: its id says it (rack/songs.js, newId) */
-export const born = id => { const at = parseInt(String(id).slice(1, -2), 36); return at > 1.6e12 && at < 4e12 ? at : null; };
+/** when a song was begun: its id says it (newSongId in model.js). Until Christmas 2026 hummed and jammed songs had only the time in it, without the two letters behind */
+export const born = id => { const at = parseInt(String(id).slice(1, 9), 36); return at > 1.6e12 && at < 4e12 ? at : null; };
 
 const PAGE = /^((my|new) (.{1,40} )?song|my week \d+|song|untitled|(take|idea|tune|beat|sound|recording) \d+|(tune|beat|sound|recording|idea)\b.*\d{1,2}[:.]\d\d.*|like .*)?( \(copy\))?( \d+)?$/i;
 const named = p => p.given ? p.title !== p.given : !PAGE.test((p.title || '').trim());

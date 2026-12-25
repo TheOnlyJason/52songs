@@ -108,7 +108,10 @@ export function removeTrack(p, id) {
   const gone = new Set(p.patterns.filter(q => q.track === id).map(q => q.id)); p = refollow(p, m => m.of === id ? null : m); return tied({ ...X.drop(p, id), tracks: p.tracks.filter(t => t.id !== id).map(t => t.duck?.by === id ? without(t, 'duck') : t), patterns: p.patterns.filter(q => !gone.has(q.id)), clips: p.clips.filter(c => !gone.has(c.p)) });
 }
 export const isOwn = week => /^o[a-z0-9]{6,12}$/.test(week || '');
-export function emptySong({ week = `o${Date.now().toString(36)}`, title = 'New song', genre = '', bpm = 120, key = 'C minor', bar = 4, meter = `4/4 (bar = ${bar} beats)`, bars = 8 } = {}) {
+let last = 0;
+// year/count.js and doctor/renew.js read the day a song was made out of these first eight letters; two songs can be made in the same millisecond, here or on two devices
+export const newSongId = () => { last = Math.max(Date.now(), last + 1); return `o${last.toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; };
+export function emptySong({ week = newSongId(), title = 'New song', genre = '', bpm = 120, key = 'C minor', bar = 4, meter = `4/4 (bar = ${bar} beats)`, bars = 8 } = {}) {
   return prepare({ format: 1, week, title, genre, bpm, key, meter, bar, length: bars * bar, src: week, sections: [{ name: 'Song', t: 0, len: bars * bar }], master: [], samples: {}, scale: {}, tracks: [], patterns: [], clips: [] });
 }
 
