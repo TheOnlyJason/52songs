@@ -271,7 +271,8 @@
    "Piano": 1,
    "Cello": 1.5
   },
-  "still": true
+  "still": true,
+  "opens": "Piano"
  },
  {
   "id": "windows-down",
@@ -847,7 +848,8 @@
    "Second voice": 1.45,
    "Jazz organ": 0.67,
    "Upright bass": 1.29
-  }
+  },
+  "opens": "Jazz organ"
  },
  {
   "id": "gold-and-yawning",
