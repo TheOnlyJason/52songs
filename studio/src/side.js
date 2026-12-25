@@ -16,11 +16,11 @@ const leave = () => { taken--; next(); };
 /** a worker and what is asked of it: ask() resolves with the answer, tell() needs none. Whatever goes wrong or is cancelled rejects all that is still open */
 class Hand {
   constructor(outs, talks) {
-    this.open = []; this.w = new Worker(new URL('./render-worker.js', import.meta.url), { type: 'module' }); this.w.onerror = e => this.end(new Error(e.message || 'the engine did not start'));
-    this.w.onmessage = ({ data }) => { if (data.failed) this.end(new Error(data.failed)); else if ('port' in data) this.heard?.(data.port); else this.open.shift()?.ok(data); }; this.ready = this.ask({ job: 'begin', url: ENGINE, outs, talks }); this.ready.catch(() => {});
+    this.open = []; this.w = new Worker(new URL('./render-worker.js', import.meta.url)); this.w.onerror = e => this.end(new Error(e.message || 'the engine did not start'));
+    this.w.onmessage = ({ data }) => { if (data.failed) this.end(new Error(data.failed)); else if ('port' in data) this.heard?.(data.port); else this.open.shift()?.ok(data); }; this.ready = this.ask({ job: 'begin', url: ENGINE, outs, talks });
   }
   tell(m, over) { if (!this.gone) this.w.postMessage(m, over || []); }
-  ask(m) { return new Promise((ok, no) => { if (this.gone) return no(this.gone); this.open.push({ ok, no }); this.w.postMessage(m); }); }
+  ask(m) { const p = new Promise((ok, no) => { if (this.gone) return no(this.gone); this.open.push({ ok, no }); this.w.postMessage(m); }); p.catch(() => {}); return p; }   // when it is cancelled, many answers are open that nobody waits for any more
   end(why = cancelled()) { if (this.gone) return; this.gone = why; this.w.terminate(); for (const { no } of this.open.splice(0)) no(why); }
 }
 
@@ -44,7 +44,7 @@ class Loaded {
     } finally { hand.end(new Error('done')); }
   }
   fits(project, outs) { return outs === this.outs && this.engine.ready(project); }
-  copy() { const h = new Hand(this.outs, false); for (const m of this.told) if (m.job) h.ask(m).catch(() => {}); else h.tell(m); return h; }
+  copy() { const h = new Hand(this.outs, false); for (const m of this.told) if (m.job) h.ask(m); else h.tell(m); return h; }
 }
 let kept = [], timer; const forget = () => { clearTimeout(timer); timer = setTimeout(() => { kept = []; }, small ? 3000 : KEEP); };
 async function loaded(project, outs) {

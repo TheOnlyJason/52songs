@@ -97,7 +97,8 @@ export class Session {
   }
   bus(to) { const b = this.alloc.bus(); this.own.add(b); to?.push(b); return b; }
   give(buses) { for (const b of buses.splice(0)) if (this.own.delete(b)) this.alloc.release(b); }
-  args(u) { const a = engineArgs(u.a, `fx_${u.fx}`, this.project, 60 / this.project.bpm); if (u.fx === 'studio_tune' && !a.keys) a.keys = [...parseKey(this.project.key).pcs].reduce((m, pc) => m + 2 ** pc, 0); if (u.fx === 'studio_delay') a.max_delay = roomFor(a.time ?? 0.375); if (this.past && SWINGS.test(u.fx)) a.past = this.past; return a; }   // auto-tune without notes of its own goes by the key of the song
+  args(u) { const a = engineArgs(u.a, `fx_${u.fx}`, this.project, 60 / this.project.bpm); if (u.fx === 'studio_tune' && !a.keys) a.keys = [...parseKey(this.project.key).pcs].reduce((m, pc) => m + 2 ** pc, 0); if (u.fx === 'studio_delay') a.max_delay = roomFor(a.time ?? 0.375); if (this.past && SWINGS.test(u.fx)) a.past = u.fx === 'studio_crush' ? this.past * (a.rate ?? 12000) % 1 / (a.rate ?? 12000) : this.past; return a; }   // the engine's numbers have seven digits: too few for how often a crusher has held a sample since the song began
+    // auto-tune without notes of its own goes by the key of the song
   /** one effect of a channel, or a plain wire in its place while it rests (mixer/relief.js) */
   unit(id, u, node, how, where) { const buses = { in_bus: u.from, out_bus: u.to }; return this.spare?.has(`${id}/${u.i}`) ? ['/s_new', 'sonic-pi-basic_mixer', node, how, where, ...flat({ ...buses, amp: 1 })] : ['/s_new', defOf(`fx_${u.fx}`), node, how, where, ...flat(u.a, buses)]; }
   relieve(spare) {

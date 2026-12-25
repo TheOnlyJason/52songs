@@ -21,5 +21,6 @@ const { open, SLACK } = require('../page.cjs'); let bad = 0; const ok = (c, name
     const gone = new AbortController(); gone.abort(); out.before = await R.renderSong(q, { signal: gone.signal }).then(() => 'done', e => e.name); out.wrong = await R.renderSong({ ...q, scale: { ...q.scale, nothing_like_it: [] } }).then(() => 'done', e => e.message); out.after = (await R.renderParts(q, { from: 0, to: 4, tracks: [] })).mix[0].some(v => v); return out;
   });
   ok(r.steps[0] < r.steps[1] * 1.5, 'auto-tune: no click where the pieces meet', r.steps); ok(r.cancelled === 'AbortError' && r.before === 'AbortError', 'it can be cancelled, also before it begins', [r.cancelled, r.before]); ok(r.twice, 'the same song gives the same file, to the last bit'); ok(r.rises, 'progress only goes up, to the end'); ok(r.parts, 'three at once, one of them with every instrument apart'); ok(/unknown sound/.test(r.wrong) && r.after, 'a sound that does not exist is an error, and the next one still works', [r.wrong, r.after]);
+  await page.waitForTimeout(300);
   ok(!t.errors.length, 'no errors', t.errors.slice(0, 3)); await t.close(); console.log(bad ? `${bad} wrong` : 'all right'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.stack || e); process.exit(1); });
