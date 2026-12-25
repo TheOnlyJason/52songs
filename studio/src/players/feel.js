@@ -10,7 +10,6 @@ export const bell = (a, b, c) => { const x = hash(a, b, c); return ((x & 255) + 
 export const seat = text => { let x = 7; for (const c of text) x = (Math.imul(x, 31) + c.charCodeAt(0)) | 0; return (x >>> 0) % 9973 + 10; };
 
 const TIME = 1, PHRASE = 2, FORCE = 3, TUNE = 4, FINGER = 5, LOW = 1, ROOM = 2;   // LOW: kick, crash and bass hit together; ROOM: what everybody shares
-/** a line that wanders: a new aim every `every` beats */
 const wander = (beat, every, who, what) => { const x = beat / every, k = Math.floor(x + 1e-6), f = Math.max(x - k, 0), s = f * f * (3 - 2 * f); return bell(who, k, what) * (1 - s) + bell(who, k + 1, what) * s; };
 /** real drummers: 0.7 of what puts one hit beside its place is shared by all that sounds then, and hangs over into the next beat */
 const together = beat => 0.62 * wander(beat, 1, ROOM, TIME) + 0.5 * wander(beat, 8, ROOM, PHRASE);
@@ -19,32 +18,29 @@ export const stopOf = p => STOPS[p.feel?.by || 0] || STOPS[0];
 const WORDS = [['lofi', /lo-?fi|chill/i], ['trap', /trap/i], ['drill', /drill/i], ['boombap', /boom|hip.?hop|rap\b/i], ['rnb', /r&b|rnb|soul/i], ['house', /house|techno|trance|edm|dance|club/i], ['dnb', /drum (and|&|n) bass|dnb|jungle|breakbeat/i], ['afro', /afro/i], ['reggaeton', /reggaeton|dembow|latin/i], ['poppunk', /punk|rock|metal|emo/i], ['synthwave', /synthwave|synth.?pop|retro/i], ['disco', /disco|funk/i], ['amapiano', /amapiano/i], ['folk', /folk|country|acoustic/i], ['ballad', /ballad|gospel|jazz|waltz/i]];
 export const styleFor = p => WORDS.find(([, re]) => re.test(p.genre || ''))?.[0] || 'pop';
 export const feelText = (a, b) => { const x = stopOf(a).name, y = stopOf(b).name, own = p => JSON.stringify(p.feel?.own || 0), how = own(a) === own(b) ? '' : b.feel?.own ? 'as you tapped it' : 'no longer as you tapped it'; return `Feel: ${[x === y ? '' : `${x} to ${y}`, how].filter(Boolean).join(', ') || 'of another style'}`; };
-/** the song with the dial at stop `by`; the style and what somebody tapped stay */
 export function setFeel(p, by) { const { feel, ...rest } = p, f = { style: styleFor(p), ...feel, by }; return feel?.by === by || (!feel && !by) ? p : !by && !f.own ? rest : { ...p, feel: f }; }
 export const setExact = (p, track, on) => ({ ...p, tracks: p.tracks.map(t => { if (t.id !== track || Boolean(t.exact) === Boolean(on)) return t; const { exact, ...rest } = t; return on ? { ...t, exact: 1 } : rest; }) });
 export const without = p => { if (!p.feel) return p; const { feel, ...rest } = p; return rest; };
 
 /** Who plays a row is a number, that of the row in the kit as it was made: rows that move later keep theirs in `track.hands`, or a deleted drum would change how those beneath it are played */
 export const seatOf = (t, row) => t.hands?.[row]?.seat ?? (Object.values(t.hands || {}).some(h => h.seat === row) ? 99 - row : row);
-/** `hands` for a kit whose rows go to(row), -1: gone */
 export function movedHands(t, to) {
   const out = {}; t.rows.forEach((_, r) => { const k = to(r); if (k < 0) return; const { seat: _s, ...rest } = t.hands?.[r] || {}, seat = seatOf(t, r), h = { ...(seat === k ? {} : { seat }), ...rest }; if (Object.keys(h).length) out[k] = h; }); return out;
 }
 const PERCUSSION = /perc|conga|bongo|clave|cowbell|rim|block|triangle|guiro|agogo|timbal|bell/i;
-/** `hands` for a kit whose row gets another name: a kick that is called Boom stays a kick, and with the bass. A name that says what it is counts */
+/** a kick that is called Boom stays a kick, and with the bass. A name that says what it is counts */
 export function renamedHands(t, row, name) {
   const { as: _a, name: _n, ...rest } = t.hands?.[row] || {}, was = handOf(t, row), now = handOf({ ...t, rows: t.rows.map((n, r) => r === row ? name : n), hands: undefined }, row), h = { ...rest, ...(now === 'perc' && was && was !== 'perc' && !PERCUSSION.test(name) ? { as: was, name } : {}) }, { [row]: _r, ...others } = t.hands || {};
   return Object.keys(h).length ? { ...others, [row]: h } : others;
 }
 
-/** which of the HANDS plays a row of a kit, or an instrument; null: nobody (effects, recordings) */
 export function handOf(t, row = 0) {
   if (t.kind === 'audio' || t.role === 'fx' || t.id === 'transitions') return null; if (t.kind === 'drums') { const name = t.rows[row]; if (/vinyl|crackle|noise|revers|riser|loop/i.test(name)) return null; const k = kindOf(name); return k === 'snare' && /clap|snap/i.test(name) ? 'clap' : k === 'perc' && t.hands?.[row]?.name === name ? t.hands[row].as : k; }
   return t.role === 'bass' ? 'bass' : /^(lead|vocal|backing)$/.test(t.role) ? 'lead' : 'chords';
 }
 
 const chords = new WeakMap();
-/** note -> the first note of its chord, roll or flam: those move as one */
+/** a chord, a roll or a flam moves as one */
 function heads(q, t, ms) {
   const kept = chords.get(q); if (kept?.ms === ms) return kept.out; const out = new Map(), last = new Map(); for (const n of [...q.notes].sort((a, b) => a.t - b.t)) { const row = t.kind === 'drums' ? t.voices[n.x || 0]?.row ?? 0 : 0, h = last.get(row); if (h && n.t - h.t < GROUP * ms) out.set(n, { t: h.t, even: n.t === h.t, size: ++h.size, of: h }); else { const g = { t: n.t, size: 1 }; last.set(row, g); out.set(n, { t: n.t, even: true, of: g }); } } chords.set(q, { ms, out }); return out;
 }

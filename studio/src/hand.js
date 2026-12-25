@@ -2,11 +2,11 @@ import { index } from './model.js';
 import { $, icon, restand, say } from './ui.js';
 import { bring } from './arrive.js';
 
-/** an upright phone: held in one hand, used with one thumb. The same words stand in style.css */
+/** a phone in one hand. The same words stand in style.css, ui.js and year/style.css */
 export const HAND = '(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)';
 const upright = matchMedia(HAND), LEFT = '52songs-studio/left-hand', SOFT = 0.22;
 
-/** the strip of tools as a sheet over the row at the bottom; a tool that has done its work slips down, so that one sees what it made */
+/** a tool that has done its work slips down, so that one sees what it made */
 class Sheet {
   constructor(app) {
     Object.assign(this, { app, pressed: -Infinity }); const { body } = document, tools = $('#tools'), tool = $('#tool'), head = $('header', tool);
@@ -24,7 +24,6 @@ class Sheet {
   clear() { this.slip(upright.matches && Boolean(this.app.state.tool)); }
   raise() { this.pressed = -Infinity; this.known = this.app.takes?.open; this.slip(false); }
   slip(down) { this.down = down; document.body.classList.toggle('slipped', down); $('#tool-name').title = down ? 'Tap to open it again' : ''; requestAnimationFrame(() => { this.app.views[this.app.state.panel]?.fit?.(); restand(); }); }
-  /** what a tool has just put into the song or changed there: its blocks, those near the playhead first */
   made(was, now) {
     const { app } = this, { state: S } = app; if (!S.tool && S.panel !== 'song' && was && !app.readOnly) { const x = index(now), had = new Set(was.clips.map(c => c.id)), sung = now.clips.find(c => !had.has(c.id) && x.tracks.get(x.pats.get(c.p).track).kind === 'audio'); if (sung) { app.set({ panel: 'song' }); requestAnimationFrame(() => { const v = app.views.song; v.fit(); v.show([sung.id]); }); return; } }
     if (!S.tool || this.down || !was || document.activeElement?.matches('#tool textarea') && document.activeElement.value || /count|on/.test(app.record?.rec?.phase || '')) return; const old = new Map(was.clips.map(c => [c.id, c])), x = index(now), fresh = now.clips.filter(c => !old.has(c.id) && x.pats.get(c.p).notes.length), asked = performance.now() - this.pressed < 2500, offered = app.takes?.open && app.takes.open !== this.known;   // a tool that was opened again stays open for the change one already knows
@@ -33,7 +32,6 @@ class Sheet {
   }
 }
 
-/** one tap, and what is said happens while the song goes on */
 class Ear {
   constructor(app) {
     this.app = app; this.button = $('#hear-me'); this.button.innerHTML = icon('mic'); this.button.onclick = () => this.on ? this.end() : this.begin(); Promise.resolve(globalThis.claude?.use?.('dictation')).then(d => { if (!d) return; this.d = d; d.onFinal(({ text }) => { if (this.on) this.done(text); }); d.onPartial(({ text }) => { if (this.on && text) say(text, null, 0); }); d.onState?.(s => { if (this.on && /^(idle|stopped|off)$/.test(s?.state || s)) this.quiet(false); }); this.button.hidden = false; document.body.classList.add('hears'); }).catch(() => {});

@@ -11,7 +11,7 @@ export function asSound(id, piece, { name, f, sure } = {}) {
   if (!sure) M.checked(JSON.parse(JSON.stringify(M.pack(bring(M.emptySong({ bpm: piece.bpm }), piece)[0])))); const kind = kindOf(piece), { track } = piece, called = name || track.name;
   return { id, piece, name: called, kind, song: piece.song, tags: [...new Set([...words(called), ...words(track.name), ...words(piece.song), ...(kind === 'kit' ? [...words(track.rows.join(' ')), 'kit', 'drums'] : [])])], bpm: piece.bpm, scale: piece.scale, samples: piece.samples, voice: track.voices[piece.main], f: f || get(track.sound)?.f || usual(kind), guess: !f && !get(track.sound) };
 }
-/** what an instrument is made of, whatever its song is called */
+/** the same instrument in two songs is offered once */
 const made = piece => JSON.stringify([piece.track.voices, piece.track.rows, piece.track.strip, piece.track.rack, piece.track.send]);
 const bare = ({ track: t }) => t.kind === 'notes' && t.sound && !t.sound.startsWith('own') && !t.long && !t.rack && !t.strip && !t.send;
 
@@ -32,19 +32,16 @@ export class Shelf {
   }).catch(() => { this.late = setTimeout(() => this.sync(), 60000); }); }
 
   starred(id) { return Boolean(this.stars.get(id)?.on); }
-  /** true: at the top from now on; null: it is too large to be kept */
   star(id, on, { piece, name } = {}) {
     const was = this.stars.get(id), at = Math.max(Date.now(), (was?.at || 0) + 1); const s = get(id); piece ||= on && !s?.whole && (s?.piece || was?.piece); if (piece && JSON.stringify(piece).length > LARGE) return null;
     this.stars.set(id, { at, on: on ? 1 : 0, ...(name || was?.name ? { name: name || was.name } : {}), ...(piece || was?.piece ? { piece: piece || was.piece, own: 1 } : was?.own ? { own: 1 } : {}) }); this.store(); this.put(); this.sync(); return on;
   }
-  /** an instrument of the open song, as it is now, under a name */
   hold(track, name) { const piece = pieceOf(this.app.project, track); return piece && this.star(`kept-${Date.now().toString(36)}`, true, { piece, name }); }
 
-  /** what was found so far, favourites first; look() finds it */
+  /** only what look() has found so far */
   list(kind) { return fromSongs().filter(s => !kind || s.kind === kind).map(s => ({ id: s.id, name: s.name, song: s.song, piece: s.piece, starred: this.starred(s.id) })).sort((a, b) => b.starred - a.starred); }
   look() { return this.looking ||= this.ready.then(() => this.gather()).finally(() => { this.looking = null; }); }
 
-  /** the instruments of all songs but the open one. What was looked at before is not made again */
   async gather() {
     const l = await this.app.store.everything(this.far); this.far = l.far; for (const { week, at, project } of l.songs) { const had = this.songs.get(week); if (had?.at === at) continue; try { const p = M.checked(project), pieces = p.tracks.map(t => pieceOf(p, t.id)).filter(x => x?.loops.length); this.songs.set(week, { at, p, pieces }); } catch { /* a song that cannot be opened offers nothing */ } await new Promise(ok => setTimeout(ok)); }
     for (const w of this.songs.keys()) if (!l.songs.some(s => s.week === w)) this.songs.delete(w); this.put(); this.tell();

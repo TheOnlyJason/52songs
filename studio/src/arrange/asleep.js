@@ -4,13 +4,9 @@ import { lives } from '../loop/follow.js';
 
 const EPS = 1e-3, near = (a, b) => Math.abs(a - b) < 0.02, soundOf = (tracks, q) => tracks.get(q.track)?.voices[q.notes[0]?.x || 0]?.layers[0]?.y.slice(1);
 const free = (name, taken) => { let s = name, n = 2; while (taken.has(s)) s = `${name}_${n++}`; taken.add(s); return s; };
-/** the recordings that were made from notes and still know them: {name of the sound: flip} */
 export const minding = p => new Map(Object.entries(p.samples).filter(([, s]) => s.of?.flip && lives(p, s.of.flip)).map(([name, s]) => [name, s.of.flip]));
 
-/**
- * The song p was put together anew as q. Under every place where such a recording plays now, its notes sleep again. Each place has notes and a sound of its own to mind:
- * with one for all, the way back in the second chorus would change the first.
- */
+/** Every place where a recording made from notes plays gets sleeping notes and a sound of its own: with one for all, the way back in the second chorus would change the first. */
 export function slept(p, q) {
   const flips = minding(p); if (!flips.size) return q; const old = index(p), clipIds = new Set(q.clips.map(c => c.id)), names = new Set(Object.keys(q.samples)); let { tracks, patterns, clips, samples } = q; const asleep = [];
   for (const [name, flip] of flips) {

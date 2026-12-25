@@ -12,7 +12,7 @@ export function joined(p, list) {
 }
 export const withKick = p => { const d = facts(p).drums; return d?.kick != null && !index(p).tracks.get(d.track).mute ? [beside(p, p, d.track, KICK, d.kick), [KICK]] : [p, []]; };
 
-/** Only what is new has to be played: [project with these instruments and whoever they duck for, ids to hear]. null when more than single instruments is different. */
+/** Only what is new has to be played, with whoever it ducks for. null when more than single instruments is different. */
 export function lean(before, after, scope) {
   if (scope.whole || !scope.exact || !scope.tracks.length || scope.gone.length || after.tracks.some(t => t.solo) || before.tracks.some(t => t.solo) || JSON.stringify(before.groups || 0) !== JSON.stringify(after.groups || 0) || after.tracks.some(t => t.group && scope.tracks.some(k => k.id === t.id))) return null;
   const drums = facts(after).drums?.track, ids = new Set(scope.tracks.map(t => t.id)); for (const t of after.tracks) if (t.duck && ids.has(t.duck.by)) ids.add(t.id); const [full, aside] = ids.has(drums) ? withKick(after) : [after, []], by = new Set(full.tracks.filter(t => ids.has(t.id) && t.duck).map(t => t.duck.by)), stay = new Set([...ids, ...by, ...aside]), own = new Set(full.patterns.filter(q => stay.has(q.track)).map(q => q.id));
@@ -23,7 +23,6 @@ const powers = (tracks, frames) => { const o = new Float64Array(frames); for (co
 /** The waves of these instruments added up, which is what one hears: doublings add to each other, low notes cancel. */
 const summed = (list, n) => { const out = [new Float32Array(n), new Float32Array(n)]; for (const [l, r] of list) { for (let i = 0; i < n; i++) { out[0][i] += l[i] || 0; out[1][i] += r[i] || 0; } } return out; };
 const together = (waves, tracks, n, rate) => { const heard = spread(hear(summed(waves, n), rate)), apart = new Float64Array(BANDS); for (const t of tracks) spread(t).forEach((v, k) => { apart[k] += v; }); return heard.map((v, k) => apart[k] > 1e-12 ? v / apart[k] : 0); };
-/** The new version of a stretch, made of the old one and the instruments that are different. */
 export function renewed(old, before, after, s, parts, waves) {
   const frames = old.mix.frames, f = facts(after), tracks = { ...old.tracks }, there = new Set(after.tracks.map(t => t.id)); for (const id in tracks) if (!there.has(id)) delete tracks[id]; let kick = old.kick; for (const id in parts.tracks) { const h = hear(parts.tracks[id], parts.rate); if (id === KICK) kick = h; else tracks[id] = h; }
   const p0 = powers(old.tracks, frames), p1 = powers(tracks, frames), out = wayOut(after) ?? old.out, mv = out / Math.max(old.out, 1e-6), d = f.drums, rate = parts.rate, hit = kick && d ? [...new Set(hits(after, d.track, d.kick, s.from, s.to).map(t => Math.round(t * rate / HOP)))].filter(q => q < frames) : [];

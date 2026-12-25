@@ -23,7 +23,6 @@ export class Preview {
     if (player.engine) player.engine.first = new Set(Object.keys(this.demo.samples)); player.load(this.demo); player.setLoop([0, this.demo.length]); player.play(0).catch(() => {}); this.changed();
   }
   quiet() { if (!this.style) return; this.style = null; this.player.stop(true); this.changed(); }
-  /** the beat to go on from in the song that is made of it, or null when nothing plays */
   take() { const at = this.style && this.player.status !== 'failed' ? this.player.position : null; this.demo = this.style = this.back = null; return at; }
   end() {
     if (!this.back) return; this.player.trying = false; const { player, app: { state, project } } = this, { rest, home, left, songAt, playing } = this.back; this.demo = this.style = this.back = null; if (!project) return;

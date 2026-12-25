@@ -28,7 +28,6 @@ module SP52Client
     sleep 0.5
   end
 
-  # The version of the private runtime that tools/sp52_patch.rb builds (changes whenever that script changes).
   def self.wanted_version
     require 'digest'
     Digest::SHA1.hexdigest(File.read(File.join(__dir__, "sp52_patch.rb")))
@@ -46,7 +45,6 @@ module SP52Client
     end
   end
 
-  # Yields {base:, trace_dir:} for an exclusively locked server slot of the given pool.
   def self.with_server(pool)
     ensure_installed
     FileUtils.mkdir_p(WORK)
@@ -76,10 +74,10 @@ module SP52Client
     runs = (File.read(counter).to_i rescue 0)
     pat = "sonic-pi-server.rb -u #{base} "
     verfile = "#{WORK}/#{pool}#{slot}.ver"
-    stale = (File.read(verfile) rescue nil) != wanted_version   # the server was booted from an older runtime build
+    stale = (File.read(verfile) rescue nil) != wanted_version
     kill_slot(base) if running?(pat) && (runs >= MAX_RUNS_PER_SERVER[pool] || stale)
     unless running?(pat)
-      boot.flock(File::LOCK_EX) # boot servers one at a time
+      boot.flock(File::LOCK_EX)
       kill_slot(base)
       log = "#{WORK}/server-#{pool}#{slot}.log"
       File.write(log, "")
@@ -145,7 +143,6 @@ module SP52Client
     rx&.close
   end
 
-  # Runs code with time fast-forwarded (no audio, takes seconds). Returns [result as from run, event trace].
   # Stops with :runaway when the song passes `max` seconds of its own time: fast-forwarded, an endless loop would
   # fill the machine's memory within a minute.
   def self.dry_run(code, max: 600)

@@ -1,0 +1,100 @@
+[
+ {
+  "title": "Leave It Lit",
+  "key": "E minor",
+  "bpm": 174,
+  "chords": "Em | Cmaj7 | Am7 | D | Cmaj7 | D | Em | B7",
+  "hook": "E5:2 G4:2 | F#4:1 G4:1 B4:1 -:1 | E5:2 A4:2 | G4:1 A4:1 D5:1 -:1 | E5:2 G4:1 B4:1 | A4:1.5 B4:.5 D5:1 F#5:1 | G5:2.5 F#5:.5 D5:1 | D#5:1 F#5:.5 B4:1.5 -:1"
+ },
+ {
+  "title": "Wrong Side Lucky",
+  "key": "D minor",
+  "bpm": 140,
+  "chords": "A7 | Dm | Gm | Dm | A7 | Bb | Gm A7 | Dm",
+  "hook": "-:.5 A4:.5 D5:.5 C#5:1.5 -:1 | -:.5 A4:.5 D5:.5 F5:1.5 E5:.5 -:.5 | D5:1.5 Bb4:1 G4:.5 -:1 | A4:1 D5:.5 A4:1.5 -:1 | -:.5 A4:.5 E5:.5 C#5:1.5 -:1 | -:.5 Bb4:.5 F5:.5 G5:1.5 F5:.5 -:.5 | D5:1 Bb4:.5 E5:1 C#5:.5 A4:.5 -:.5 | D5:.5 D5:1.5 -:2"
+ },
+ {
+  "title": "Trapdoor Smile",
+  "key": "F minor",
+  "bpm": 142,
+  "chords": "Dbmaj7 | Eb | Fm7 | C7 | Bbm | C7 | Db Eb7 | Fm",
+  "hook": "Db5:1.5 F4:.5 C5:1.5 -:.5 | Bb4:.5 C5:.5 Eb5:1 Bb4:1 -:1 | Eb5:1.5 F4:.5 C5:1.5 -:.5 | Db5:.5 C5:.5 Bb4:.5 G4:1 -:1.5 | Db5:.5 Db5:.5 F5:1 Db5:.5 Bb4:.5 -:1 | C5:.5 C5:.5 E5:1 G5:1 -:1 | F5:1.5 F4:.5 Eb5:1 Db5:1 | C5:1 Ab4:.5 F4:1.5 -:1"
+ },
+ {
+  "title": "Slow Lightning",
+  "key": "A minor",
+  "bpm": 172,
+  "chords": "Fmaj7 | Am7 | Dm7 | G | Fmaj7 | Am7 | Dm7 E7 | Am",
+  "hook": "B4:3 C5:1 | E5:1.5 A4:1.5 -:1 | F5:1 E5:1 C5:1.5 D5:.5 | D5:2 B4:1 -:1 | B4:3 C5:1 | E5:1.5 A4:1 A4:.5 G5:1 | F5:1.5 E5:.5 D5:1 B4:1 | C5:1 A4:2 -:1"
+ },
+ {
+  "title": "Last One Counting",
+  "key": "B minor",
+  "bpm": 150,
+  "chords": "G | A | G | Bm | Em | F#7 | G | Bm",
+  "hook": "-:2.5 B4:.5 D5:.5 B4:.5 | E5:2 C#5:.5 A4:.5 -:1 | -:2.5 B4:.5 D5:.5 B4:.5 | F#5:2 D5:.5 B4:.5 -:1 | E5:1.5 D5:.5 B4:1 D5:.5 E5:.5 | C#5:1.5 A#4:1.5 -:.5 F#5:.5 | G5:2 F#5:.5 D5:.5 B4:.5 -:.5 | -:.5 C#5:.5 F#4:.5 B4:1.5 -:1"
+ },
+ {
+  "title": "Run the Red",
+  "key": "G minor",
+  "bpm": 162,
+  "chords": "Gm | Bb | Eb | F | Cm7 | F | D7 | Gm",
+  "hook": "Bb4:2.5 A4:.5 Bb4:.5 C5:.5 | D5:1 F4:2 -:1 | G5:2.5 F5:.5 Eb5:.5 D5:.5 | C5:1 A4:2 -:1 | Eb5:.5 Eb5:1 D5:.5 C5:1 -:1 | A4:.5 C5:1 D5:.5 F5:1 -:1 | C5:2.5 A4:.5 Bb4:.5 C5:.5 | D5:1 G4:2 -:1"
+ },
+ {
+  "title": "Half the Sky",
+  "key": "C minor",
+  "bpm": 170,
+  "chords": "Abmaj7 | Bb | Cm7 | Gm7 | Abmaj7 | Bb | Fm7 | G7",
+  "hook": "Eb5:1 Eb5:.5 D5:1 G4:1.5 | -:1 Ab4:.5 Bb4:.5 C5:1 D5:1 | Eb5:1 Eb5:.5 D5:1 Bb4:1.5 | -:1 Bb4:.5 C5:.5 D5:1 F5:1 | Eb5:1 Eb5:.5 F5:1 C5:1.5 | -:1 D5:.5 F5:.5 Bb4:1 D5:1 | G5:1 G5:.5 F5:1 C5:1.5 | -:.5 Eb5:.5 D5:1 B4:1 -:1"
+ },
+ {
+  "title": "Borrowed Heat",
+  "key": "A minor",
+  "bpm": 122,
+  "chords": "Am7 | D | Fmaj7 | G | Am7 | D | Em7 | Am",
+  "hook": "-:.5 G4:.5 E5:1 D5:.5 C5:.5 -:1 | A4:1.5 F#4:.5 A4:1 -:1 | C5:.5 C5:.5 A4:.5 C5:1 E5:.5 -:1 | D5:.5 B4:1 D5:1.5 -:1 | -:.5 G4:.5 E5:1 D5:.5 G5:.5 -:1 | F#5:1.5 D5:.5 A4:1 -:1 | E5:.5 D5:.5 B4:.5 D5:1 G4:.5 -:1 | B4:.5 A4:1.5 -:2"
+ },
+ {
+  "title": "Chrome Horizon",
+  "key": "D minor",
+  "bpm": 114,
+  "chords": "Bbmaj7 | F | Bbmaj7 | C | Gm7 | A7 | Bb C | Dm",
+  "hook": "C5:2.5 D5:.5 F4:1 | G4:1 A4:1.5 -:1.5 | C5:2.5 D5:.5 F5:1 | E5:1 C5:1.5 -:1.5 | D5:.5 D5:1 Bb4:.5 D5:1 F5:1 | E5:1.5 C#5:.5 A4:1 -:1 | D5:1 F5:1 G5:1 E5:1 | F5:.5 E5:.5 D5:2 -:1"
+ },
+ {
+  "title": "Low Tide Talk",
+  "key": "F# minor",
+  "bpm": 112,
+  "chords": "Dmaj7 | E | C#m7 | F#m7 | Dmaj7 | E7 | C#7 | F#m",
+  "hook": "E5:.75 C#5:.75 F#4:1 -:1.5 | -:1.5 G#4:.5 A4:.5 B4:.5 C#5:.5 -:.5 | E5:.75 C#5:.75 G#4:1 -:1.5 | -:1.5 A4:.5 B4:.5 C#5:.5 E5:.5 -:.5 | F#5:.75 E5:.75 A4:1 -:1.5 | -:1 G#4:.5 B4:.5 E5:1 D5:.5 -:.5 | B4:.75 C#5:.75 E#5:1 C#5:.5 G#4:.5 -:.5 | -:.5 A4:.5 G#4:.5 F#4:1.5 -:1"
+ },
+ {
+  "title": "Between the Beats",
+  "key": "G minor",
+  "bpm": 126,
+  "chords": "Cm7 | Gm | Eb | F | Cm7 | Gm | D7 | Gm",
+  "hook": "-:.5 D5:1 G4:1 Eb5:1 -:.5 | -:.5 D5:1 G4:1 F5:1 -:.5 | G4:.5 Bb4:.5 Eb5:1 D5:.5 C5:.5 Bb4:1 | A4:1 C5:2 -:1 | -:.5 D5:1 G4:1 Eb5:1 -:.5 | -:.5 D5:1 G4:1 G5:1 -:.5 | F#5:1.5 D5:.5 C5:1 A4:.5 -:.5 | Bb4:.5 A4:1 G4:1.5 -:1"
+ },
+ {
+  "title": "Glass Motorway",
+  "key": "B minor",
+  "bpm": 118,
+  "chords": "Em7 | Gmaj7 | A | D | G | F#7 | Em7 | Bm",
+  "hook": "B4:1 C#5:1 E5:2 | D5:1 F#4:2 -:1 | B4:1 C#5:1 E5:2 | D5:1 A4:2 -:1 | G5:1.5 F#5:.5 D5:2 | E5:1 C#5:1 A#4:1 -:1 | B4:1 C#5:1 E5:1 F#5:1 | D5:1 F#4:2 -:1"
+ },
+ {
+  "title": "Ask Me Sideways",
+  "key": "C minor",
+  "bpm": 115,
+  "chords": "Cm | Fm7 | Eb | Bb | Ab | Fm7 | Cm7 | G7",
+  "hook": "G4:.5 Ab4:.5 G4:.5 D5:1 C5:.5 -:1 | -:.5 Eb5:.5 C5:1 Ab4:.5 Bb4:.5 -:1 | G4:.5 Ab4:.5 G4:.5 F5:1 Eb5:.5 -:1 | -:.5 D5:.5 F5:1 D5:.5 Bb4:.5 -:1 | C5:1.5 Eb5:1.5 C5:1 | Ab4:.5 C5:1 F5:1 Eb5:.5 -:1 | G4:.5 Ab4:.5 G4:.5 G5:1 F5:.5 Eb5:.5 -:.5 | D5:1 B4:.5 D5:1.5 -:1"
+ },
+ {
+  "title": "Velvet Alarm",
+  "key": "E minor",
+  "bpm": 124,
+  "chords": "A7 | Em | A7 | Em7 | C | D | Am7 B7 | Em",
+  "hook": "G4:1 C#5:1.5 B4:.5 -:1 | -:.5 G4:.5 B4:1 E5:1.5 D5:.5 | G4:1 E5:1.5 C#5:.5 -:1 | -:.5 D5:.5 B4:.5 D5:1 E5:.5 -:1 | G5:2.5 E5:.5 C5:1 | F#5:1.5 D5:.5 A4:1 -:1 | C5:.5 E5:1 C5:.5 D#5:1 B4:1 | -:.5 G4:.5 F#4:.5 E4:1.5 -:1"
+ }
+]

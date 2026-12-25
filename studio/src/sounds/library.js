@@ -35,13 +35,13 @@ export function needs(sound) {
 }
 const with_ = (p, sound) => { const n = needs(sound), samples = { ...p.samples }; for (const k in n.samples) samples[k] = p.samples[k] ? { ...p.samples[k], players: [...new Set([...(p.samples[k].players || []), ...(n.samples[k].players || [])])] } : n.samples[k]; return { ...p, scale: { ...n.scale, ...p.scale }, samples }; };
 
-/** a sound's voice for a song at this tempo: it is written at 120 beats a minute and keeps its seconds */
+/** a sound is written at 120 beats a minute and keeps its seconds at any tempo */
 export function voiceAt(sound, bpm) {
   const k = bpm / (sound.bpm || lib.bpm), { scale, samples } = needs(sound); if (sound.beats) return looped(sound, bpm, samples); if (Math.abs(k - 1) < 1e-9) return sound.voice;
   return { ...sound.voice, len: r5(sound.voice.len * k), layers: sound.voice.layers.map(la => { const s = new Set(scale[keyOf(la)]), a = {}; for (const q in la.a) a[q] = s.has(q) ? r5(la.a[q] * k) : la.a[q]; return { ...la, a, ...(la.dt ? { dt: r5(la.dt * k) } : {}) }; }) };
 }
 
-/** a loop that is so many beats long plays a little faster or slower, and so higher or lower, to go along with the song; at half or double time where that is nearer */
+/** the pitch goes along with the tempo; at half or double time where that is nearer */
 function looped(sound, bpm, samples) { const la = sound.voice.layers[0], { dur } = samples[la.y.slice(1)]; let n = sound.beats; const rate = () => dur * bpm / 60 / n; while (rate() > 1.42) n *= 2; while (rate() < 0.71) n /= 2; return { ...sound.voice, len: r5(n), loop: 1, layers: [{ ...la, a: { ...la.a, rate: r5(rate()) } }] }; }
 
 const weight = la => la.amp * (la.dn > 24 ? 0.3 : 1), lead = v => v.layers.reduce((a, la) => isPitched(la) === isPitched(a) ? weight(la) > weight(a) ? la : a : isPitched(la) ? la : a);
@@ -54,6 +54,9 @@ export function played(p, t, row) {
 }
 const usual = l => { if (!l.length) return null; const s = l.map(m => m.own).sort((a, b) => a - b); const c = new Map(); let best = s[0]; for (const n of s) { c.set(n, (c.get(n) || 0) + 1); if (c.get(n) > (c.get(best) || 0)) best = n; } return best; };
 
+let calling = p => p;
+/** names.js needs the search, and the search this file: so it comes to us */
+export const keepCalling = fn => { calling = fn; };
 export function put(p, track, id, { row, name, level = 0 } = {}) {
   const s = typeof id === 'object' ? id : get(id); if (!s) throw new Error(`there is no sound "${id}"`); const drum = DRUMS.has(s.kind), t = track && M.index(p).tracks.get(track), asIs = voiceAt(s, p.bpm), voice = t?.kind === 'drums' && t.long ? lasting([asIs], 3 ** t.long)[0] : asIs, g = 10 ** (level / 20);
   const plain = { ...voice, layers: voice.layers.map(la => ({ ...la, amp: r5(la.amp * g) })) };
@@ -72,6 +75,6 @@ export function put(p, track, id, { row, name, level = 0 } = {}) {
     const l = usualOf.get(made(v)), acc = l?.s ? clamp(strength(v) / l.s, 0.05, 4) : 1, pan = r5(panOf(v)), steps = !hit && lead(v).c?.filter(c => c.a.dn !== undefined).map(c => ({ dt: c.dt, a: Object.fromEntries(Object.entries(c.a).filter(([k]) => k === 'dn' || k === 'note_slide')) })), glide = steps?.length && lead(v).a.note_slide;
     return { ...plain, layers: plain.layers.map(la => { const a = { ...la.a }; if (Math.abs(pan) > 0.01) a.pan = r5(clamp((a.pan || 0) + pan, -1, 1)); if (glide && isPitched(la)) a.note_slide = glide; const real = isSampler(la); if (real && Math.abs(acc - 1) > 0.01) a.hit = r5(acc); if (up && isSample(la) && !real) a.rate = r5((a.rate ?? 1) * 2 ** (up / 12)); const dn = r5((la.dn || 0) + up); return { ...la, a, amp: r5(la.amp * acc), ...((real || isPitched(la)) && dn !== (la.dn || 0) ? { dn } : {}), ...(steps?.length && isPitched(la) ? { c: steps } : {}) }; }), ...(v.row === undefined ? {} : { row: v.row }) };
   };
-  if (t.kind === 'drums') return [M.setTrack(q, t.id, { voices: t.voices.map((v, i) => v.row === row ? dressed(own(bare[i]), set) : v), sounds: { ...t.sounds, [row]: s.id } }), t.id];
-  return [M.setTrack(q, t.id, { voices: t.voices.map(own), sound: s.id, long: undefined, ...(t.rack ? { rack: t.rack.filter(x => x.fx !== 'studio_shape') } : {}) }), t.id];   // the knobs belonged to the sound that was here
+  if (t.kind === 'drums') return [calling(M.setTrack(q, t.id, { voices: t.voices.map((v, i) => v.row === row ? dressed(own(bare[i]), set) : v), sounds: { ...t.sounds, [row]: s.id } }), t.id, wasLib, s, row), t.id];
+  return [calling(M.setTrack(q, t.id, { voices: t.voices.map(own), sound: s.id, long: undefined, ...(t.rack ? { rack: t.rack.filter(x => x.fx !== 'studio_shape') } : {}) }), t.id, wasLib, s), t.id];   // the knobs belonged to the sound that was here
 }

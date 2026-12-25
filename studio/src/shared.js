@@ -29,7 +29,7 @@ function nameless(p) {
   return prepare({ ...p, patterns: p.patterns.map(q => now.has(q.track) ? { ...q, track: to(q.track), name: 'Recording' } : q), ...(p.times ? { times: p.times.map(e => e.track ? { ...e, track: to(e.track) } : e) } : {}), ...(p.groups ? { groups: p.groups.map(moved) } : {}), ...(p.mix ? { mix: moved(p.mix) } : {}), ...(p.brain?.parts ? { brain: { ...p.brain, parts: Object.fromEntries(Object.entries(p.brain.parts).map(([id, v]) => [to(id), v])) } } : {}),
     tracks: p.tracks.map(moved).map(t => ({ ...t, id: to(t.id), ...(now.has(t.id) ? { name: /^(vocal|backing)$/.test(t.role) ? 'Voice' : 'Recording' } : {}), ...(t.hand ? { hand: { ...t.hand, of: to(t.hand.of) } } : {}), ...(t.duck ? { duck: { ...t.duck, by: to(t.duck.by), ...(t.duck.also ? { also: t.duck.also.map(to) } : {}) } } : {}) })) });
 }
-/** the song with nothing in it that is not the song: a list of what may go, so that a field somebody adds later stays at home until it is put on it */
+/** a list of what may go, so that a field somebody adds later stays at home until it is put on it */
 export function bare(song) {
   const audio = c => trackOf(song, c.id).kind === 'audio', clips = song.clips.filter(c => !(audio(c) && (c.mute || trackOf(song, c.id).mute))).map(c => without(c, 'h', 'tk')), used = new Set(clips.map(c => c.p)), patterns = song.patterns.filter(q => used.has(q.id)).map(q => without(q, 'by')), plays = new Set(patterns.map(q => q.track));
   const rest = song.tracks.filter(t => t.kind !== 'audio' || plays.has(t.id)), named = JSON.stringify([rest.map(t => [t.duck, t.moves, t.hand]), song.groups, song.mix]), tracks = song.tracks.filter(t => rest.includes(t) || named.includes(JSON.stringify(t.id)));

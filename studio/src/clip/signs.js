@@ -9,7 +9,6 @@ const SHAPES = {
   circle: s => ({ x: at(s.x), y: at(s.y), r: num(s.r, 0.004, 0.6) }), rect: s => ({ x: at(s.x), y: at(s.y), w: num(s.w, 0.004, 1.2), h: num(s.h, 0.004, 1.2), r: num(s.r ?? 0, 0, 0.5) }),
   poly: s => ({ p: points(s.p, 3), ...(s.s ? { s: 1 } : {}) }), line: s => ({ p: points(s.p, 2), w: num(s.w ?? 0.03, 0.006, 0.2) }), arc: s => ({ x: at(s.x), y: at(s.y), r: num(s.r, 0.01, 0.6), a: num(s.a, -720, 720), b: num(s.b, -720, 720), w: num(s.w ?? 0.03, 0.006, 0.2) }),
 };
-/** the corners of what a shape covers: [left, top, right, bottom] */
 export function boundsOf(s) { if (s.k === 'circle' || s.k === 'arc') return [s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r]; if (s.k === 'rect') return [s.x, s.y, s.x + s.w, s.y + s.h]; const x = s.p.map(q => q[0]), y = s.p.map(q => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; }
 /** a drawing from outside, made safe: every number in its limits, nothing that is not known. null: not usable (too little to see, nothing moves, damaged) */
 export function checked(o) {
@@ -44,10 +43,9 @@ export const SIGNS = [
   { id: 'window', act: 'still', name: 'City', words: 'city cities town downtown window windows lights building buildings', shapes: [R(0.02, 0.36, 0.28, 0.58, 'line'), R(0.34, 0.08, 0.3, 0.86, 'paper', 0, 'kick', 'step', { d: [0, -0.02] }), R(0.68, 0.26, 0.3, 0.68, 'line'), ...[[0.08, 0.44], [0.18, 0.58], [0.08, 0.72], [0.74, 0.36], [0.86, 0.5], [0.74, 0.66], [0.86, 0.8]].map(([x, y]) => R(x, y, 0.07, 0.08, 'accent', 0, 'beat', 'appear')), ...[[0.4, 0.18], [0.52, 0.34], [0.4, 0.5], [0.52, 0.66]].map(([x, y]) => R(x, y, 0.07, 0.08, 'accent', 0, 'snare', 'appear'))] },
 ];
 const plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’]/g, "'").replace(/[^a-z' .]+/g, ' ').replace(/\.(?=\s|$)/g, '').split(/\s+/).filter(Boolean);
-/** the sign that the words of a hook call up, or null: the title counts most, and one passing word in the middle of a line is not enough */
+/** the title counts most, and one passing word in the middle of a line is not enough */
 export function called(title, lines) { const name = new Set(plain(title)), rest = lines.map(plain); let best = null; for (const s of SIGNS) { const own = new Set(s.words.split(' ')); let n = 0; for (const w of name) if (own.has(w)) n += 3; const seen = new Set(rest.flat().filter(w => own.has(w))); n += seen.size; if (n >= 2 && (!best || n > best.n)) best = { n, sign: s }; } return best?.sign || null; }
 
-/** the one question to Claude */
 export const ask = (p, words, about = '') => [{ role: 'user', content: `Draw a sign for a song: one simple object, made of flat shapes, that somebody would remember it by. It stands in the middle of a short vertical video, under the words, and the music moves it.
 
 Title: ${nameOf(p) || 'none yet'}

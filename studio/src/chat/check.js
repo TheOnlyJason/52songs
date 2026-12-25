@@ -8,7 +8,7 @@ const spot = (p, t) => { const b = Math.floor(t / p.bar + 1e-6); return `bar ${b
 const strong = (p, t) => { const c = (t % p.bar) / unit(p), half = counts(p) % 3 ? 2 : 3; return Math.abs(c / half - Math.round(c / half)) * half < 0.05; };
 
 const pc = n => (Math.round(n) % 12 + 12) % 12;
-/** The key of a place, not the one at the head of the song: a last chorus a semitone higher is in a key of its own. beat -> the pitch classes that belong there */
+/** The key of a place, not the one at the head of the song: a last chorus a semitone higher is in a key of its own */
 function scales(p) {
   const key = parseKey(p.key), head = new Set([...Array(12).keys()].filter(n => inScale(n, key))); const own = p.sections.map(s => {
     const len = Array(12).fill(0); for (const t of p.tracks) if (t.kind === 'notes' && !t.mute) for (const h of sounding(p, t.id, s.t, s.t + s.len)) len[pc(h.n)] += Math.min(h.m.l, p.bar); const all = len.reduce((a, b) => a + b, 0); if (!all) return head;
@@ -61,7 +61,7 @@ export function uneven(p, sections = p.sections, least = 6) {
 }
 export const unevenText = u => u.of ? `${u.section}: ${u.name} ${u.plays ? `plays in only ${u.plays} of ${u.of} bars` : 'does not play'}, but nearly all the time in ${u.than}` : `${u.section}: ${u.name} is written ${Math.round(Math.abs(u.db))} dB ${u.db > 0 ? 'louder' : 'softer'} than in ${u.than}`;
 
-/** Where a section only repeats another stretch, bar for bar: what makes it dull, and what a cut can bring about */
+/** repeating bar for bar makes a section dull, and a cut can bring it about */
 export function repeats(p, sections, least = 0.7) {
   const on = p.tracks.filter(t => t.kind !== 'audio' && !t.mute && t.role !== 'fx'), last = Math.round(lengthOf(p) / p.bar), bar = new Map(on.map(t => { const l = Array.from({ length: last }, () => []); for (const h of sounding(p, t.id)) { const b = Math.floor(h.t / p.bar + EPS); l[b]?.push(`${(h.t - b * p.bar).toFixed(2)} ${h.row ?? h.n}`); } return [t.id, l.map(x => x.sort().join())]; })), out = [];
   for (const s of sections) {

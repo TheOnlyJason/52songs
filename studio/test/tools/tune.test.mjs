@@ -26,7 +26,6 @@ function engine(start, steps, x) {
   for (const s of steps) { if (s.t > x) break; if (on) from = at(on, from, s.t); on = s; } return on ? at(on, from, x) : y;
 }
 const worst = (f, g, a, b, n = 400) => Math.max(...Array.from({ length: n }, (_, i) => { const x = a + (b - a) * i / n; return Math.abs(f(x) - g(x)); }));
-/** the loop of a track with the most different single notes */
 const tune = (p, id) => p.patterns.filter(q => q.track === id).map(q => [q, new Set(q.notes.map(n => n.n)).size]).sort((a, b) => b[1] - a[1])[0][0];
 
 test('the ramps for the engine are the line that was drawn', () => {
@@ -71,7 +70,6 @@ test('the operation "slide"', () => {
   assert.match(O.apply(songs['12'], { op: 'slide', track: 'piano', bars: '1-8' }).failed[0].why, /cannot slide/);
 });
 
-/** wheel and notes of every channel of a MIDI file: [{channel, range, wheel: [[tick, value]], notes: [{t, end, pitch}]}] */
 function midi(file) {
   const v = new DataView(file.buffer, file.byteOffset, file.length), out = new Map(), get = c => out.get(c) || out.set(c, { channel: c, wheel: [], notes: [], cc: {}, program: new Set() }).get(c); let at = 14;
   while (at < file.length) { const stop = at + 8 + v.getUint32(at + 4); at += 8; let t = 0; const len = () => { let n = 0, b; do { b = file[at++]; n = n * 128 + (b & 127); } while (b > 127); return n; }; while (at < stop) { t += len(); const s = file[at++]; if (s === 0xff) { at++; const n = len(); at += n; continue; } const c = get(s & 15), k = s >> 4, a = file[at++], b = k === 12 ? 0 : file[at++]; assert.ok(a < 128 && b < 128); if (k === 14) c.wheel.push([t, a + b * 128]); else if (k === 11) { if (a === 6) c.range = b; } else if (k === 12) c.program.add(a); else if (k === 9) c.notes.push({ t, pitch: a }); else if (k === 8) c.notes.findLast(n => n.pitch === a && n.end === undefined).end = t; } }
@@ -113,7 +111,6 @@ test('"use my changes" sees slides', () => {
   assert.equal(run(p).status, 0); const r = run(M.bendNotes(p, q.id, new Set([q.notes[0].i]), (s, n) => B.SHAPES.end(s, n.l, { by: -7 }))); assert.equal(r.status, 1); assert.match(r.stdout, /slides \(semitones/); fs.rmSync(dir, { recursive: true });
 });
 
-// ---------------------------------------------------------------- time effects
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), w01 = songs['01'], E = await import('../../src/times.js'), timesOf = p => (p.times || []).map(e => [e.k, e.t, e.len]);
 test('time effects: never what has not been played yet, and what they are named for', () => {
   for (const k of Object.keys(E.KINDS)) for (const len of [0.5, 1, 3.7, 8]) { const e = { k, t: 0, len }; for (let x = 0; x < len; x += 0.013) { const h = E.heard(e, x); assert.ok(h.beat <= x + 1e-6 && h.level >= 0 && h.level <= 1, `${k} at ${x}: ${JSON.stringify(h)}`); } for (const q of E.pieces(e)) assert.ok(q.d0 >= 0 && q.d1 >= 0 && q.len > 0, k); near(E.pieces(e).reduce((s, q) => s + q.len, 0), len, 0.003); }

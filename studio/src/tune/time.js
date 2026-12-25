@@ -40,7 +40,7 @@ export class Time extends Form {
     const p = this.app.project, much = this.much ?? p.bar, [what, i] = String(this.place).split(' '), s = p.sections[+i], l = this.app.state.loop; if (what === 'block') return this.blocks.map(c => ({ t: 0, len: c.len, clip: c.id })); if (what === 'end') return this.blocks.map(c => { const len = Math.min(much, c.len); return { t: r5(c.len - len), len, clip: c.id }; });
     if (what === 'marked' && l) return [{ t: l[0], len: r5(l[1] - l[0]) }]; if (!s) return []; if (what === 'before') { const len = Math.min(much, s.t); return [{ t: r5(s.t - len), len }]; } return [{ t: s.t, len: s.len }];
   }
-  /** the part of a stretch that this kind takes: what happens once is no longer than two bars */
+  /** what happens once is no longer than two bars */
   part(kind, s) { const { bar } = this.app.project; if (!T.KINDS[kind].fit || s.len <= 2 * bar + 1e-3) return s; return { ...s, t: kind === 'start' ? s.t : r5(s.t + s.len - bar), len: bar }; }
   use(kind) {
     const { app } = this, now = this.chosen, k = T.KINDS[kind]; if (app.readOnly) return; let keys = []; this.busy = true;

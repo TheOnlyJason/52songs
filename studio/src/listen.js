@@ -3,7 +3,7 @@ import { clock } from './theory.js';
 
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-/** What somebody sees who opens a link to a song: its name and Play, and nothing that looks like work. found: false when the song is not there (any more) */
+/** Somebody who opens a link to a song sees its name and Play, and nothing that looks like work */
 export function listen(app, { found = true, own = false } = {}) {
   const { store } = app, silent = own && store.silent, away = own && !silent && !store.db, shut = own && (store.guest || store.link), gone = away ? ['Sign in to Claude to hear this song', 'It is kept for people who are signed in. If you are, load the page again.'] : silent ? ['The song did not arrive', 'Is the connection working? Load the page again to try once more.'] : shut ? ['This song is not shared any more', 'Whoever sent you the link can send it to you again.'] : ['This song is not here', 'It was deleted, or the link is not complete.'];
   const pl = app.player, page = el('div', 'listen'), title = el('p', 'name', found ? app.project.title : gone[0]), under = el('p', 'part', found ? store.guest && store.link ? 'Somebody sent you this song' : 'Made in the 52songs studio' : gone[1]), play = el('button', 'go'), bar = el('input', 'way'), time = el('p', 'time', ''), into = el('button', 'into', found ? 'Open it in the studio' : 'Look at the studio'), own_ = el('button', 'make', 'Make one of your own'); let making = false, going = 0, held = false;

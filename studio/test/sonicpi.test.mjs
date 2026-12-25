@@ -16,11 +16,8 @@ const here = file => new URL(file, import.meta.url), read = file => JSON.parse(f
 const songs = Object.fromEntries(fs.readdirSync(here('../songs/')).filter(f => /^w\d+\.json$/.test(f)).map(f => [f.slice(1, 3), read(`../songs/${f}`)]));
 const freeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
 const load = w => freeze(M.prepare(songs[w]));
-/** the songs that are edited and played below, with the tracks the edits are about */
 const TRACKS = { '01': { chords: 'guitar', bass: 'bass', lead: 'answer', back: 'gang' }, 12: { chords: 'piano', bass: 'sub', lead: 'bell', back: 'mum' } };
 
-// ---------------------------------------------------------------- the form of the script
-/** the rows  name: "text"  in a part of a script: [[name, text], ...] */
 const rows = text => [...text.matchAll(/^ +(\w+): "((?:\\.|[^"\\])*)"/gm)].map(m => m.slice(1));
 for (const w of Object.keys(songs)) {
   const p = load(w), text = sonicPi(p), lines = text.split('\n'), loops = new Map([...text.matchAll(/^loops\[:(\w+)\] = \{\n([\s\S]*?)^\}/gm)].map(([, track, body]) => [track, new Map(rows(body))]));
@@ -50,10 +47,8 @@ for (const w of Object.keys(songs)) {
   });
 }
 
-// ---------------------------------------------------------------- what Sonic Pi plays, event by event
 const TOOLS = fileURLToPath(here('../../tools/')), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sonicpi-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-/** runs a script in a real Sonic Pi with the time fast-forwarded: {report, trace} of tools/check.rb */
 function run(p, text, lyrics) {
   const dir = path.join(tmp, `week-${p.week}`), file = path.join(dir, 'song.rb'), json = path.join(dir, 'trace.json');
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); fs.writeFileSync(file, text); if (lyrics) fs.copyFileSync(lyrics, path.join(dir, 'lyrics.md'));
@@ -76,7 +71,6 @@ function wanted(p) {
   }
   return out;
 }
-/** the same from a trace */
 function heard(trace) {
   const fx = new Map(), last = new Map(), nodes = new Map(), out = [];
   for (const e of trace) {
@@ -91,21 +85,18 @@ function heard(trace) {
   return { events: out, fx: [...fx.values()] };
 }
 const ALWAYS = { finish: 1, start: 0, rate: 1, pan: 0, amp: 1 }, close = (x, y, rel, abs = 0) => Math.abs(x - y) <= Math.max(Math.abs(x) * rel, abs);
-/** arguments that differ: levels by more than 0.5 %, pitches by 0.4 cents, others by 0.2 %; what is not given has its default */
 function differ(def, a, b) {
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => {
     const x = a[k] ?? info[def].d[k] ?? ALWAYS[k], y = b[k] ?? info[def].d[k] ?? ALWAYS[k]; if (k === 'note' && /noise$/.test(def) || typeof x !== 'number' || typeof y !== 'number') return k !== 'note' && x !== y;
     return !(k === 'amp' ? close(x, y, 0.005) : k === 'note' ? close(x, y, 0, 0.004) : k === 'rate' ? close(x, y, 5e-4) : close(x, y, 0.002, 5e-4));
   }).map(k => `${k} ${a[k]} / ${b[k]}`);
 }
-/** later changes: those of one moment as one, without those that change nothing */
 function settle(a, ctl) {
   const now = { ...a }, out = [];
   for (const c of ctl) if (out.length && Math.abs(out.at(-1).t - c.t) < 1e-9) Object.assign(out.at(-1).a, c.a); else out.push({ t: c.t, a: { ...c.a } });
   for (const c of out) for (const k in c.a) if (now[k] === c.a[k]) delete c.a[k]; else now[k] = c.a[k];
   return out.filter(c => Object.keys(c.a).length);
 }
-/** all differences between a project and what was heard: events one to one, and one effect instance for each that is wanted */
 function compare(p, trace) {
   const want = wanted(p), { events, fx } = heard(trace), off = 1e-3 * 60 / p.bpm, out = [], twin = new Map(), free = new Map();
   const changes = (def, a, b) => a.length === b.length && a.every((c, i) => Math.abs(c.t - b[i].t) <= off && !differ(def, c.a, b[i].a).length);
@@ -124,7 +115,6 @@ function compare(p, trace) {
 }
 /** a text as it was before Ruby's inspect */
 const said = e => e.x.replace(/^"|"$/g, '').replace(/\\(?:u\{?([\dA-F]+)\}?|(.))/g, (_, code, c) => code ? String.fromCodePoint(parseInt(code, 16)) : c);
-/** the sections as they are announced: [[second, name], ...] */
 const compareSections = (p, trace) => {
   const told = trace.filter(e => e.k === 'm' && !/^"?(VOX|RAP): /.test(e.x)).map(e => [e.t, said(e)]), want = p.sections.map(s => [s.t * 60 / p.bpm, `SECTION: ${s.name.replace(/\s+/g, ' ')}${s.hook && !/hook/i.test(s.name) ? ' (TIKTOK HOOK)' : ''}`]);
   return told.length === want.length ? want.filter(([t, name], i) => told[i][1] !== name || Math.abs(told[i][0] - t) > 1e-3).map(([, name]) => name) : told.map(([, name]) => name);
@@ -140,8 +130,6 @@ function compareWords(p, trace) {
   return [...out, ...want.filter(w => !w.found).map(w => `"${w.w}" at ${w.name} is not sung`)];
 }
 
-// ---------------------------------------------------------------- edited versions
-/** the i-th block of a track, and its loop */
 const block = (p, track, i) => p.clips.filter(c => M.index(p).pats.get(c.p).track === track)[i], loop = (p, track, i) => M.index(p).pats.get(block(p, track, i).p), some = (q, k) => q.notes.filter((_, i) => i % k === 0).map(n => n.i);
 const EDITS = {
   'blocks moved, transposed, trimmed, repeated, split, copied, muted'(p, { chords, bass, lead }) {
@@ -172,8 +160,8 @@ const EDITS = {
   'names, levels and lengths that a script could stumble over'(p, { chords, lead }) {   // Sonic Pi takes some texts for code, even inside strings and comments
     p = structuredClone(p); p.title = 'One "#{exit}"\nexit'; p.genre = 'scale = major'; ['scale = major', '(ring 1, 2)', ':a:bc:de', 'Verse  # 2, "#{exit}" \\'].forEach((name, i) => { p.sections[i].name = p.tracks[i].name = p.patterns[i].name = name; });
     const line = p.patterns.find(q => q.track === 'vocal' && q.notes.some(n => n.w)), id = p.tracks.find(t => t.kind === 'drums').id; line.notes.find(n => n.w).w = '(ring,'; p.patterns.find(q => q.track === chords).notes[0].l = 0;
-    p.patterns.filter(q => q.track === id).forEach(q => q.notes.forEach((n, i) => { if (i % 9) n.v = 0; }));   // most hits are silent
-    const pad = p.tracks.find(t => t.id === 'pad'), slow = (attack, sustain, release) => ({ ...pad.voices[0].layers[0], a: { attack, sustain, release } });   // two layers that swell slowly, recorded in two lengths
+    p.patterns.filter(q => q.track === id).forEach(q => q.notes.forEach((n, i) => { if (i % 9) n.v = 0; }));
+    const pad = p.tracks.find(t => t.id === 'pad'), slow = (attack, sustain, release) => ({ ...pad.voices[0].layers[0], a: { attack, sustain, release } });
     pad.voices = [2.3, 4.1].map(len => ({ len, layers: [slow(0.5, len / 2, 0.4 * len), slow(0.3, 0.3 * len, 0.2 * len)] }));
     p.patterns.filter(q => q.track === 'pad').forEach(q => q.notes.forEach((n, i) => { n.x = i % 2; n.l = [2.3, 0.17, 0.6, 4.1, 1.1][i % 5]; }));
     let q = loop(p = M.setTrack(M.prepare(p), lead, { vol: 0.003 }), 'pad', 0), third; p = M.addNote(p, q.id, { t: q.len - 0.001, n: 60, l: 0.001 })[0];

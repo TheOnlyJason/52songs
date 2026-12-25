@@ -34,7 +34,7 @@ export const PLAYERS = {
   folk: { lead: l('real-flute real-harmonica real-violin real-pan-flute real-oohs real-accordion'), echo: l('real-oohs real-clarinet real-violin real-harmonica'), ornament: l('real-glockenspiel'), keys: l('real-banjo real-nylon real-clean-guitar'), pad: l('real-accordion real-strings-slow'),
     bass: [['r:2 5:2', 'r:2 5:1 n:1'], ['r:1 r:1 5:1 r:1', 'r:1 r:1 5:1 n:1'], ['r:3 n:1', 'r:2 r:1 n:1']], chords: [['1:1 c\':.5 c\':.5 2:1 c\':.5 c\':.5'], ['1:.5 2\':.5 3\':.5 2\':.5 1:.5 2\':.5 3\':.5 2\':.5'], ['c:1 c\':.5 c:1 c\':.5 c:.5 c\':.5'], ['1:.5 3\':.5 2\':.5 3\':.5 c:1 c\':1']], keysLines: [['1\':.25 2\':.25 3\':.5 2\':.5 1\':.25 2\':.25 3\':.5 2\':.5 3\':.5 -:.5'], ['-:.5 1\':.5 -:.5 2\':.5 -:.5 3\':.5 -:.5 2\':.5'], ['3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5 1\':1']] },
 };
-// what bass, keys and pads do under a build and in the bridge; the chords stay the style's
+// the chords stay the style's
 export const BUILDUPS = [
   { bass: ['r!:2 r:2', 'r!:2 r:2', 'r!:1 r:1 r:1 r:1', 'r!:1 -:3'], keys: ['-:4', '3\':1 2\':1 1\':1 2\':1', '3\':.5 2\':.5 1\':.5 2\':.5 3\':.5 2\':.5 1\':.5 2\':.5', 'c:1 -:3'] },
   { bass: ['r:4', 'r:4', 'r:2 r:2', 'r:3 n:1'], keys: ['1\':2 2\':2', '1\':2 3\':2', '1\':1 2\':1 3\':1 4\':1', '4:1.5 3:1.5 2:1'], pad: ['-:4', 'c\':4', 'c\':4', 'c:4'] },

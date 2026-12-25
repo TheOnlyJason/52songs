@@ -6,7 +6,6 @@ import numpy as np
 
 src, out = sys.argv[1], sys.argv[2]
 trimmed = src[:-4] + ".trim.wav"
-# trim leading silence and trailing silence
 subprocess.run(["sox", src, trimmed, "silence", "1", "0.05", "0.1%", "reverse",
                 "silence", "1", "0.05", "0.1%", "reverse"], check=True)
 w = wave.open(trimmed)
@@ -34,7 +33,6 @@ if ch == 2:
     c = float(np.corrcoef(l, r)[0, 1]) if l.std() > 0 and r.std() > 0 else 1.0
     print(f"stereo        L/R correlation {c:.2f}  balance L {db(rms(l)):.1f} / R {db(rms(r)):.1f} dB")
 
-# spectral balance
 N = 1 << int(np.floor(np.log2(len(mono))))
 seg = 1 << 15
 hops = range(0, len(mono) - seg, seg)
@@ -56,7 +54,6 @@ for name, lo, hi in bands:
     dev = 10 * np.log10(max(p, 0.01) / REF[name])
     print(f"  {name:16s} {p:5.1f}%  vs typical {REF[name]:4.1f}%: {dev:+5.1f} dB  {'#' * int(round(p / 2))}")
 
-# loudness timeline
 step = 5
 print(f"loudness timeline ({step}s windows, dBFS RMS; '!' = limiter-hot window, '_' = near-silent):")
 vals = []

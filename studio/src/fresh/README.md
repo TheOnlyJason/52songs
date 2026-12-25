@@ -5,10 +5,25 @@
 ## Where the tune comes from
 
 1. The first song of a style: one of its three written ones, untouched.
-2. Then the other written tunes, also those of styles in the same mode and within a third of the tempo (`guests`). They bring their chords; beat, tempo, key, instruments and figures are the style's own. A tune somebody has had does not come again in another style.
-3. Now and then, and always when those are used up, a tune the page writes (`tunes.js`): the timing of one written tune, up to its last two bars the arc of another, all notes found anew over other chords. Several attempts, `worth.js` keeps the best, `check.js` turns down what breaks the rules of `rack/README.md`.
+2. Then the songs written whole (`songs.js`, `whole.js`), as they are.
+3. Then the other written tunes, also those of styles in the same mode and within a third of the tempo (`guests`). They bring their chords; beat, tempo, key, instruments and figures are the style's own. A tune somebody has had does not come again in another style.
+4. Now and then, and always when those are used up, a tune the page writes (`tunes.js`): the timing of one written tune, up to its last two bars the arc of another, all notes found anew over other chords. Several attempts, `worth.js` keeps the best, `check.js` turns down what breaks the rules of `rack/README.md`.
 
 Blind readers (two per round, 12 songs each, written and generated mixed) gave the written tunes 7.9 for the hook and 6.8 for the verse, these 6.5 and 5.8. Tunes from rules alone, with phrases from a list, stayed at about 6 and 5. That is why the written ones come first. In a new round spell notes and lengths the same way everywhere: readers told the piles apart by `0.75` and `.75`.
+
+Two other writers were tried in December 2026 and lost blind against this one: motifs written by hand and continued by rule, and 46 finished hooks laid over the song's chords. Marks, reasons and the code: `drafts/real/why/FINDINGS.md`.
+
+## Songs written whole
+
+A song in `songs.js` is one piece: tune, chords, verse, build, bridge, answer, bass, beat, key and tempo were written for each other, and `sign` says what is its own. Band and sound come from the style. Nothing of it is moved to other chords or another tempo: that is what made good hooks bad. A song somebody has had is known by its tune, as all others are. Where they come from, who judged them and how the next ones are made: `drafts/real/whole/FINDINGS.md`.
+
+Two songs are taken for one when four bars of a tune, in the second verse too, have the same steps and rhythm, in whatever key (`mark().fours`).
+
+## Bands and modes
+
+A style is no cast of nine instruments. `bands.js` holds other bands for a style (three each for R&B, trap and lo-fi, four for ballad, two of them without strings): who plays, in which figures, on which drums, how fast. Among whole songs and among the others the band that has rested longest plays next. `MINOR` says how often a style is in minor; a song in the mode that is due takes its tune from styles in that mode, whatever mode the style itself was written in.
+
+A new band: write it, then `node test/tools/band-levels.cjs STYLE` (writes `band-levels.js`), then `starters.cjs STYLE:7:BAND` and `seeds-doctor.cjs STYLE:7:BAND`; what the whole mix asks for goes into `trim`. How alike the songs of a style come out: `alike.cjs` in `drafts/fourth`.
 
 ## What differs from song to song
 

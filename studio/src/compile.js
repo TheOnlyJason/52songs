@@ -24,7 +24,7 @@ const isSample = y => y[0] === '*';
 export const isPitched = la => isSample(la.y) ? isSampler(la) && la.a.key === undefined : !NOISE.has(la.y);
 /** can the pitch of this layer slide (note.s)? Samples and plucked strings do it with players of the studio's own (data/defs/studio_glide_*.py, studio_pluck.py); a piano string keeps its pitch, and noise has none */
 export const glides = (project, la) => isSample(la.y) || la.y === 'pluck' || (isPitched(la) && la.y !== 'piano' && (project.scale[la.y] || []).includes('note_slide'));
-/** the later changes of a layer that follows the line `s` of its note, from beat `from` of the note on: ramps of the note, in seconds from there. The engine hears a change SOON after its time: the first ramps are that much shorter */
+/** the engine hears a change SOON after its time: the first ramps are that much shorter */
 function slides(s, len, spb, base, from = 0) {
   const { start, steps } = B.ramps(s, len, spb, from), out = [];
   for (const x of steps) { const end = (x.at + x.take - from) * spb, dt = Math.max((x.at - from) * spb - SOON, 0), take = end - dt - SOON; if (take < 0.003 && x !== steps.at(-1)) continue; out.push({ dt, a: { note: base + x.to, note_slide: Math.max(take, 0.003), note_slide_shape: x.shape, note_slide_curve: x.curve } }); }
@@ -33,24 +33,22 @@ function slides(s, len, spb, base, from = 0) {
 const still = ({ dn, ...a }) => Object.fromEntries(Object.entries(a).filter(([k]) => !k.startsWith('note_slide'))), inTime = (a, b) => a.dt - b.dt;
 
 const followed = new WeakMap();
-/** the beats at which another instrument plays, for the knobs that follow it (track.moves): over the whole song, because a knob is still on its way back from a hit before the place where playback begins. A muted one moves nothing */
+/** over the whole song, because a knob that follows another instrument (track.moves) is still on its way back from a hit before the place where playback begins */
 function hitsOf(p, m) {
   let all = followed.get(p); if (!all) { const ids = new Set([...p.tracks, ...p.groups || [], p.mix || {}].flatMap(o => Object.values(o.moves || {}).flatMap(x => x.of ? [x.of, ...x.also || []] : []))), tracks = p.tracks.filter(t => ids.has(t.id) && !t.mute), pats = new Set(p.patterns.filter(q => tracks.some(t => t.id === q.track)).map(q => q.id)); followed.set(p, all = compile({ ...p, tracks, clips: p.clips.filter(c => pats.has(c.p)) }, { level: false, plain: true }).notes); }
   const from = new Map(p.tracks.filter(t => t.id === m.of || m.also?.includes(t.id)).map(t => [t.id, t])); return [...new Set(all.filter(n => from.has(n.track) && (m.row === undefined || from.get(n.track).voices[n.note.x || 0]?.row === m.row)).map(n => n.t))].sort((a, b) => a - b);
 }
-/** when an instrument makes room for another one (track.duck): the times of the other one's hits. A muted one makes nobody duck */
 function dips(project, notes, from) {
   const out = []; for (const t of project.tracks) { if (!t.duck) continue; const names = new Set([t.duck.by, ...t.duck.also || []]), by = new Map(project.tracks.filter(k => names.has(k.id) && !k.mute).map(k => [k.id, k])); if (!by.size) continue; let last = -1; for (const n of notes) if (by.has(n.track) && n.t >= from - EPS && (t.duck.row === undefined || by.get(n.track).voices[n.note.x || 0]?.row === t.duck.row) && n.t > last + EPS) { out.push({ t: n.t, track: t.id, of: n }); last = n.t; } } return out;
 }
 
-/** Arguments of one synth, sample or effect in engine units: tempo-scaled ones from beats to seconds. */
 export function engineArgs(a, key, project, spb) {
   const scaled = new Set(project.scale[key] || []), out = {};
   for (const k in a) out[k] = scaled.has(k) ? a[k] * spb : a[k];
   return out;
 }
 
-/** Envelope of a layer for a note of length `len` beats (the voice was recorded at voice.len). A note shorter than a slow attack gets a shorter attack, or a pad would go on swelling after the note has ended. */
+/** the voice was recorded at voice.len beats. A note shorter than a slow attack gets a shorter attack, or a pad would go on swelling after the note has ended */
 export function layerEnvelope(la, voice, len) {
   if (la.m === 'x' || len === undefined || Math.abs(len - voice.len) < EPS) return la.a;
   if (la.m === 's') {
@@ -63,17 +61,17 @@ export function layerEnvelope(la, voice, len) {
   return { ...la.a, release: (la.a.release ?? 1) * f };
 }
 
-/** the beats by which a layer starts after its note. A reversed cymbal leads to a beat, but lasts as many seconds at every tempo: at a slower one it starts later (only as the first layer: `len` is its length then) */
+/** in beats. A reversed cymbal leads to a beat, but lasts as many seconds at every tempo: at a slower one it starts later (only as the first layer: `len` is its length then) */
 export function lateness(project, voice, la, pitch) {
   const dt = la.dt || 0, s = la === voice.layers[0] && la.a.rate < 0 && isSample(la.y) && project.samples[la.y.slice(1)]; if (!s) return dt;
   const lasts = s.dur * ((la.a.finish ?? 1) - (la.a.start ?? 0)) / -la.a.rate / 2 ** ((pitch - 60) / 12) * project.bpm / 60, wait = voice.len - dt - lasts;
   return wait > 0.01 ? M4(dt + wait) : dt;
 }
 
-/** The engine synths behind one note: [{def, buf?, a, ctl: [{dt, a}], dt}], times in seconds, `end` = seconds until silent. */
+/** noteLayers() gives layers: [{def, buf?, a, ctl: [{dt, a}], dt}], times in seconds, and `end`, the seconds until silent */
 /** Sonic Pi's sample players count in seconds, notes in beats: a held sample lasts as long as its note at every tempo */
 function heldSample(a, secs) { const attack = a.attack || 0, release = a.release || 0; return { ...a, sustain: M4(Math.max(secs - attack - Math.min(release, 0.05), 0)), ...(secs < attack + 0.05 ? { release: M4(Math.max(Math.min(release, secs - attack), 0.01)) } : {}) }; }
-/** How many hits of the same sound the song has before one of a block, whatever is compiled of it: takes go on in turn from block to block, and from any place on */
+/** counted over the whole song, whatever is compiled of it: takes go on in turn from block to block, and from any place on */
 function turns(project, track) {
   const real = new Set(track.voices.flatMap((v, x) => v.layers.some(la => la.y[0] === '*' && isSampler(la) && hasTakes(project.samples[la.y.slice(1)])) ? [x] : [])); if (!real.size) return null; const pats = new Map(project.patterns.filter(q => q.track === track.id).map(q => [q.id, q])), row = n => track.voices[n.x || 0]?.row ?? 0, lists = new Map(), before = new Map(), sum = new Map();
   for (const q of pats.values()) { const by = new Map(); for (const n of [...q.notes].sort((a, b) => a.t - b.t)) if (n.t <= q.len - EPS) { const r = row(n); (by.get(r) || by.set(r, []).get(r)).push(n.t); } lists.set(q.id, by); }
@@ -101,7 +99,7 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0, turn = 0
     const dt = lateness(project, voice, la, pitch) * spb, s = sample ? project.samples[la.y.slice(1)] : null;
     const span = zone ? Math.min((a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb), zone.most) : sample ? ((s && s.dur) || 1) * ((a.finish ?? 1) - (a.start ?? 0)) / Math.abs(a.rate ?? 1)
       : (a.attack || 0) + (a.decay || 0) + (a.sustain || 0) + (a.release ?? spb);
-    // a recording that has ended goes on costing as long as its envelope: a kick of half a second was computed for two. The rest is for its filter to die away
+    // a recording that has ended goes on costing as long as its envelope: a kick of half a second would be computed for two. The rest is for its filter to die away
     if (zone && !line && !a.vib && zone.most < Infinity) { const over = M4(Math.max(zone.most + 0.03 - (a.attack || 0) - (a.decay || 0), 0)); if (a.sustain > over) a.sustain = over; }
     const x = { def, buf: zone ? zone.buf : sample ? la.y.slice(1) : undefined, a, ctl, dt };
     if (line) {
@@ -114,7 +112,6 @@ export function noteLayers(project, track, note, { gain = 1, shift = 0, turn = 0
   return { layers: out, end };
 }
 
-/** Value of every argument `x` after the start, given the later changes [{dt, a}], with what is left of a running slide. */
 function stateAt(a, steps, x) {
   const now = { ...a }, left = {};
   for (const step of steps || []) {
@@ -141,7 +138,6 @@ export function endings(clips, pats) {
     if (inside(c)) { const n = depth < 200 && next(c); e = n && n !== c && (n.tr || 0) === (c.tr || 0) ? end(n, depth + 1) : c.t + c.len; }
     at.set(c, e); return e;
   };
-  /** the block that goes on with the same loop at this one's end, at the same level, or undefined */
   end.on = c => { const n = next(c); return n && n !== c && Math.abs((n.off || 0) - (c.off || 0) - c.len) < 2e-3 && joined(c, n) && (n.tr || 0) === (c.tr || 0) && (n.g ?? 1) === (c.g ?? 1) && `${n.bus}` === `${c.bus}` ? n : undefined; }; return end;
 }
 
@@ -205,7 +201,7 @@ export function compile(project, opts = {}) {
   return { spb, from, to, end: notes.reduce((m, n) => Math.max(m, n.end), from), notes, insts: list, dips: dips(project, notes, from), times: opts.pattern || opts.plain ? [] : timing(project, from, to, opts.past ?? from), ...(moving ? { sync } : {}), ...(lines.length ? { lines } : {}) };
 }
 
-/** what is left of a held note `gone` seconds after its start: only layers with a sustain part can come in late. A glide that has begun goes on from where it is by then */
+/** chased(): only layers with a sustain part can come in late. A glide that has begun goes on from where it is by then */
 /** a piece of a recording: `gone` seconds of it are over already. It plays at its own speed whatever the tempo is, and ends with its block.
  *  What stops at some level does so in the 8 ms behind it. Seconds: fi, fo its fades, fa, fz how much of them lies before and behind the block; on: since the block began, left: until it ends. The envelope has room for three points between start and end: enough for every pair of slopes, except one that is entered midway and left midway */
 function recording(project, track, note, { gain, shift, gone, fi = 0, fo = 0, fa = 0, fz = 0, on = 0, left = 0 }) {
@@ -229,19 +225,16 @@ function chased({ layers }, gone, spb) {
   return out.length && { layers: out, end: Math.max(...out.map(la => 0.03 + la.a.sustain + (la.a.release ?? 0))) };
 }
 
-/** for each unit: does it, or an effect around it, have to start at a certain time? */
 function timedUnits(track) {
   const out = [];
   track.fx.forEach((u, i) => { out[i] = Boolean(u.on) || (u.up >= 0 && out[u.up]); });
   return out;
 }
 
-/** the effect that starts at certain times and that a block plays through: its number, or -1 */
 function sweepOf(track, c) { for (const b of c.bus || []) for (let u = b; u >= 0; u = track.fx[u].up ?? -1) if (track.fx[u].on) return u; return -1; }
-/** how many beats into such an effect (a filter sweep) a block starts: where the song has it at that time, else what the block remembers (`w`); undefined: no such effect */
+/** beats from the start of a timed effect (a filter sweep) to the block: as the song has it there, else as the block remembers (`w`); undefined: no such effect */
 export function runOf(track, c) { const u = sweepOf(track, c), r = u >= 0 && track.fx[u].on.find(([a, b]) => c.t >= a - EPS && c.t <= b - EPS); return r ? c.t - r[0] : u >= 0 ? c.w : undefined; }
 
-/** find or make the instance of a timed effect that a note at beat n.t plays through; returns its key */
 function instance(n, track, timed, insts, project) {
   const at = Math.max(n.on ?? n.t, n.t - 0.2);   // where it is written: a window ends on the very beat of its last note
   const get = (i, end) => {
@@ -265,7 +258,6 @@ function instance(n, track, timed, insts, project) {
   return get(n.unit, n.end);
 }
 
-/** arguments for an effect instance that comes in at beat `at`, possibly in the middle of its run */
 function startAt(i, at, unit, project, spb) {
   const x = at - i.t0, key = `fx_${unit.fx}`, { now, left } = stateAt(unit.a, unit.auto, x);
   if (x > EPS && phased.has(unit.fx) && now.phase) now.phase_offset = (((now.phase_offset || 0) + x / now.phase) % 1 + 1) % 1;

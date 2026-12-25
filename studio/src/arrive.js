@@ -5,7 +5,7 @@ export const SORRY = 'This could not be loaded. Is the connection working?';
 export const RELOAD = { label: 'Load the page again', run: () => location.reload() };
 export class Lost extends Error { constructor(what, cause) { super(SORRY, { cause }); this.name = 'Lost'; this.what = what; } }
 
-/** `ask(k)` until one try works: the next begins when one has failed, or beside one that gives no answer */
+/** a try that gives no answer goes on, and the next one begins beside it */
 function patient(what, ask, { limit = LIMIT, stuck = STUCK, waits = WAITS } = {}) {
   return new Promise((ok, no) => {
     let k = 0, open = 0, next = 0, over = false; const end = (fn, x) => { if (over) return; over = true; clearTimeout(next); clearTimeout(most); fn(x); }, most = setTimeout(() => end(no, new Lost(what, new Error('no answer'))), limit);
@@ -24,5 +24,5 @@ export function bring(path, { quiet = false, same = false, signal, ...how } = {}
   if (!here.has(path)) { const at = new URL(path, HOME).href, job = patient(path, k => import(same || !k && !again.has(path) ? at : `${at}?again=${++turn}`).catch(e => { throw NET.test(e?.message) || e instanceof SyntaxError ? e : { final: e }; }), how); here.set(path, job); job.catch(() => { here.delete(path); again.add(path); }); }
   const p = here.get(path); return quiet ? p : p.catch(tell(signal));
 }
-/** a file of the page, read by `read(response)`; the same patience, and no other address: a failed fetch is not remembered */
+/** every try goes to the same address: a failed fetch is not remembered */
 export const fetched = (url, read, { quiet = false, ...how } = {}) => { const p = patient(String(url), () => fetch(url).then(r => { if (!r.ok) throw new Error('did not arrive'); return read(r); }), how); return quiet ? p : p.catch(tell()); };

@@ -29,12 +29,10 @@ export function lay(p, parts, len) {
   // an effect window belongs to a place in the song: here every block brings along how far into it it was (w)
   return { ...rest, length: len, clips: clips.sort((a, b) => a.t - b.t), sections: [{ name: 'Clip', t: 0, len, hook: true, i: 0 }], tracks: p.tracks.map(t => curves(t.fx.some(u => u.on) ? { ...t, fx: t.fx.map(u => u.on ? { ...u, on: [] } : u) } : t)), ...(p.groups ? { groups: p.groups.map(curves) } : {}), ...(p.mix ? { mix: curves(p.mix) } : {}), ...(times.length ? { times: times.sort((a, b) => a.t - b.t) } : {}) };
 }
-/** where in the song a beat of the clip comes from */
 export const placeIn = parts => beat => { const s = parts.findLast(k => !k.aside && beat >= k.at - EPS) || parts[0]; return s.from + Math.min(Math.max(beat - s.at, 0), s.len - EPS); };
 
 const down = (p, b) => { const at = Math.floor(b + 0.02), early = p.tracks.flatMap(t => t.kind === 'audio' ? [] : sounding(p, t.id, at - EARLY, at - EPS)).map(h => h.t); return Math.max(Math.min(at, ...early), 0); };
 const holds = (p, s) => { if (s.title) return true; const name = flat(p.title.replace(/\(.*?\)/g, '')); return name.length > 2 && flat(textOf(s)).includes(name); };
-/** the line with the title in this stretch, or the first one that is sung: {t, title: bool} */
 function opening(p, from, to) {
   const lead = voiceOf(p, from, to), l = lead ? phrases(p, from, to, lead.id) : []; if (!lead) return null; const title = l.find(s => holds(p, s)); if (title) return { t: title.syl[0].t, title: true };
   const t = l[0]?.syl[0].t ?? tuneOn(p, lead.id, from, to - EPS)[0]?.t; return t === undefined ? null : { t, title: false };
@@ -49,16 +47,14 @@ export function choose(p, facts, among) {
 
 /** a line of the voice that only begins at the very end of the stretch belongs to what comes next */
 const silentFrom = (p, lead, to) => { const h = lead ? tuneOn(p, lead.id, to - p.bar, to - EPS).filter(x => x.c.t >= to - p.bar && x.c.t + x.c.len > to + 0.5) : []; return h.length ? Math.min(...h.map(x => x.t)) : to; };
-/** beats the voice comes in before the stretch */
 const pickup = (p, lead, from) => { const h = lead ? tuneOn(p, lead.id, Math.max(from - p.bar, 0), from - EPS).filter(x => x.c.t + x.c.len > from + 0.1 && x.c.t >= from - p.bar - EPS) : []; return h.length ? from - Math.min(...h.map(x => x.t)) : 0; };
-/** a stretch with its voice: the upbeat before it comes along, the one at its end stays out. mute: without the voice */
 function stretch(p, lead, from, to, at, { mute, clear = 0, open } = {}) {
   if (!lead) return [{ from, len: to - from, at }]; const voices = singers(p, lead), up = Math.min(pickup(p, lead, from), at - clear), end = open ? to : silentFrom(p, lead, to), band = { from, len: to - from, at, only: id => !voices.has(id) };
   return mute ? [band] : [band, { from: from - Math.max(up, 0), len: end - from + Math.max(up, 0), at: at - Math.max(up, 0), only: id => voices.has(id), aside: true }];
 }
 const done = (p, parts, len, more = {}) => ({ p: lay(p, parts, len), len, where: placeIn(parts), names: [], ...more });
 
-/** the hook with its words. first: begins with the title line, and what stood before it goes to the end */
+/** first: the title line comes first, and what stood before it goes to the end */
 export function sing(p, { from, to, first = true }) {
   const lead = voiceOf(p, from, to), len = to - from, o = opening(p, from, to), up = pickup(p, lead, from), late = o && (o.title || o.t - from >= p.bar - 0.02), a = !first ? from : late && !(up && !o.title) ? down(p, o.t) : up ? down(p, from - up) : from;
   const turned = a > from + EPS, round_ = at => turned ? [...stretch(p, lead, a, to, at), ...stretch(p, lead, from, a, at + to - a)] : stretch(p, lead, a, a + len, at), twice = first && secondsOf(p, len) < LEAST && secondsOf(p, len * 2) <= MOST + 1;
@@ -73,24 +69,22 @@ function lengths(p, lead, a, to, most) {
   const n = Math.max(Math.min(Math.floor((to - a) / p.bar + 0.02), Math.floor(most / secondsOf(p, p.bar))), 1), lines = lead ? phrases(p, a, to, lead.id).filter(l => l.syl[0].w).map(l => [l.syl[0].t, l.syl.at(-1).t]) : [];
   const good = k => { const end = a + k * p.bar, cut = lines.some(([x, y]) => x < end - EPS && y > end - EPS && end - x > p.bar * 0.5), said = !lines.length || lines.some(([, y]) => y < end); return k - (cut ? 100 : 0) - (said ? 0 : 200) - (k % 2 ? 1.5 : 0) - (k % 4 ? 1 : 0); }; let best = n; for (let k = n; k > 0; k--) if (good(k) > good(best)) best = k; return best;
 }
-/** the bars of the hook that a clip can begin with before the hook is taken apart: {from, n}, or null. With words it has to hold the whole first line */
+/** with words it has to hold the whole first line */
 function taste(p, lead, a, to) {
   const { bar } = p, one = secondsOf(p, bar), all = Math.floor((to - a) / bar + 0.02), first = lead && phrases(p, Math.max(a - bar / 2, 0), to, lead.id).find(l => l.syl.at(-1).t > a); if (first) { const from = down(p, first.syl[0].t), n = Math.ceil((first.syl.at(-1).t + Math.min(first.syl.at(-1).l, 0.5) - from) / bar - 0.05); return n > 0 && n < all && n * one <= 4.8 && from - a < bar ? { from, n } : null; }
   const n = Math.max(Math.round(2.2 / one), 1), full = b => playing(p, b, b + bar).size * 2 + (lead ? 3 * Math.min(tuneOn(p, lead.id, b, b + n * bar / 2 - EPS).length, 3) + Math.min(tuneOn(p, lead.id, b, b + n * bar - EPS).length, 4) : 0); if (n >= all) return null; let best = 0; for (let k = n; k + n <= Math.min(all, 8); k += n) if (full(a + k * bar) > full(a + best * bar) + 1) best = k; return { from: a + best * bar, n, open: true };
 }
-/** a taste of the whole hook, then instrument by instrument, each with its name, then the whole hook */
 export function built(p, { from, to }) {
   const lead = voiceOf(p, from, to), { bar } = p, o = opening(p, from, to), a = o?.title ? Math.min(Math.max(from + Math.ceil((o.t - from) / bar - 0.5) * bar, from), to - bar) : bandIn(p, from, to), one = secondsOf(p, bar), step = one > 1.6 ? 1 : 2, here = playing(p, a, a + step * bar), voices = singers(p, lead);
   let band = p.tracks.filter(t => !voices.has(t.id) && here.has(t.id) && ORDER.includes(t.role)).sort((x, y) => ORDER.indexOf(x.role) - ORDER.indexOf(y.role)); const try_ = taste(p, lead, a, to), begun = try_ ? try_.n : 0, room = MOST - begun * one, hook = lengths(p, lead, a, to, Math.min(room - step * one * Math.min(band.length, 3), 17)); band = band.slice(0, Math.max(Math.min(5, Math.floor((room - hook * one) / (step * one))), 1)); if (band.length < 2) return null;
   const on = new Set(), parts = [], names = []; let at = begun * bar; if (try_) parts.push(...stretch(p, lead, try_.from, try_.from + at, 0, { open: try_.open })); band.forEach((t, i) => { on.add(t.id); const now = new Set(on); parts.push({ from: a, len: step * bar, at, only: id => now.has(id) }); names.push({ from: at, to: at + step * bar, text: `${i ? '+ ' : ''}${/^answer/i.test(t.name) ? 'second tune' : t.name.toLowerCase()}`, color: t.color, track: t.id }); at += step * bar; });
   const end = a + hook * bar, up = Math.min(pickup(p, lead, a), bar / 2); parts.push(...stretch(p, lead, a, end, at, { clear: at - bar / 2 })); names.at(-1).to -= up; return done(p, parts, at + end - a, { names, hookAt: at, taste: begun * bar });
 }
-/** the hook, then the same bars without the voice, for somebody who answers with a video of their own */
 export function turn(p, { from, to }) {
   const lead = voiceOf(p, from, to); if (!lead) return null; const o = opening(p, from, to), a = o?.title ? down(p, o.t) : bandIn(p, from, to), voices = singers(p, lead), n = lengths(p, lead, a, to, MOST / 2 + 0.6), len = n * p.bar, up = pickup(p, lead, a); if (![...playing(p, a, a + len)].some(id => !voices.has(id))) return null;
   return done(p, [...stretch(p, lead, a, a + len, 0), ...stretch(p, lead, a, a + len, len, { mute: true })], len * 2, { turnAt: len, lead: lead.id, voices, up });
 }
-/** what a kind is called for this song: nobody can sing along with a hook that has no words */
+/** nobody can sing along with a hook that has no words */
 export const kindFor = (kind, worded) => { const k = KINDS.find(x => x.id === kind); return worded || !k.plain ? k : { ...k, name: k.plain[0], about: k.plain[1] }; };
 export const KINDS = [
   { id: 'sing', name: 'Sing it', about: 'The words on the tune', plain: ['The hook', 'The hook as it is, with its chords'], make: sing },

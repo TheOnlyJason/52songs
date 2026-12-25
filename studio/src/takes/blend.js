@@ -3,7 +3,6 @@ import { hunks, mingled, tracksOf } from './pieces.js';
 
 const PLAYED = /^(notes|track|times|sound|fx|tr)$/;
 const kinds = new WeakMap();
-/** what a tool made different between its versions: {tracks, settings: the ids of what is no note and no sound} */
 export function made(songs) {
   if (kinds.has(songs)) return kinds.get(songs); const tracks = new Set(), settings = new Set(), wide = new Set(); for (const s of songs.slice(1)) for (const h of hunks(songs[0], s)) { for (const t of tracksOf(h)) tracks.add(t); if (!tracksOf(h).length) wide.add(h.id); else if (!PLAYED.test(h.kind)) settings.add(h.id); }
   const out = { tracks, settings, wide }; kinds.set(songs, out); return out;
@@ -22,7 +21,6 @@ export function blend(now, to, songs, { only = null, but = [], span = null } = {
   };
   const p = mingled(now, to, takes, span || (rows ? [0] : [])); return unclear ? null : p;
 }
-/** which of the versions an instrument is in at the moment: their numbers. None: the person has made it another one */
+/** an empty list: the person has made the instrument another one */
 export function playing(now, songs, id) { const { settings } = made(songs); return songs.flatMap((s, k) => hunks(now, s).some(h => h.kind === 'all' || (tracksOf(h).includes(id) && (PLAYED.test(h.kind) || settings.has(h.id)))) ? [] : [k]); }
-/** the part of the song in which the versions differ: [from, to] in beats */
 export function stretch(songs) { const l = songs.slice(1).flatMap(s => hunks(songs[0], s)).flatMap(h => h.places || (h.from === undefined ? [] : [[h.from, h.to]])); return l.length ? [Math.min(...l.map(x => x[0])), Math.max(...l.map(x => x[1]))] : [0, songs[0].length]; }

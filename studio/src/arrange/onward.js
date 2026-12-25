@@ -19,13 +19,13 @@ function retold(l, x, from, to, { wish, high, peak = null, home = null }) {
   const before = l.filter(m => m.t < from - EPS), low = Math.min(...l.map(m => m.n)) - 2, slots = tops.map((m, i) => ({ t: m.t, l: m.l, want: m.n + wish(m, i, tops.length) })); if (peak !== null) { const there = slots.filter((_, i) => barAt(tops[i], x) === peak); if (there.length) { const top = there.reduce((a, b) => b.l > a.l + 0.01 ? b : a); top.want = high; top.top = true; } }
   const last = slots.at(-1), c = chords.findLast(k => k.at <= last.t + EPS); last.home = home || c.pcs.slice(0, 3).filter(p => key.pcs.has(p)); if (!last.home.length) last.home = c.pcs; const n = sing(slots, { key, chords, low, high, roll: dice(seedOf(l)), before: before.at(-1)?.n ?? null }); return [...before, ...tops.map((m, i) => ({ ...m, n: n[i] })), ...l.filter(m => m.t >= to - EPS)];
 }
-/** the last bar as one long note, or, where it was one long note already, with a run into it: the same words said another way */
+/** a bar as one long note, or, where it was one already, with a run into it: the same words said another way */
 function rephrased(l, x, bar) {
   const from = bar * x.bar, own = l.filter(m => m.t >= from - EPS && m.t < from + x.bar - EPS), rest = l.filter(m => !own.includes(m)); if (!own.length) return l; const first = own[0], end = Math.max(...own.map(m => m.t + m.l));
   if (own.length > 2) { const keep = own.slice(0, own.length > 3 ? 2 : 1), last = keep.at(-1); return [...rest, ...keep.slice(0, -1), { ...last, l: round(Math.min(Math.max(end - last.t, last.l), from + x.bar - last.t - x.bar / 8)) }].sort((a, b) => a.t - b.t); }
   const e = x.M.compound ? 1 / 3 : 0.5, long = own.reduce((a, b) => b.l > a.l ? b : a); if (long.l < 4 * e) return l; return [...rest, ...own.filter(m => m !== long), { ...long, l: round(e * 0.95) }, { ...long, t: round(long.t + e), l: round(e * 0.95) }, { ...long, t: round(long.t + 2 * e), l: round(long.l - 2 * e) }].sort((a, b) => a.t - b.t);
 }
-// a rhythm that has come in most of the bars gives way once: that bar has the highest note, and it is held
+// a rhythm that has come often gives way once: that bar has the highest note, and it is held
 function broken(l, x, bar) {
   const of = b => l.filter(m => barAt(m, x) === b).map(m => Math.round((m.t - b * x.bar) * 4)).join(), like = Array.from({ length: x.bars }, (_, b) => of(b)); return like.filter(k => k === like[bar]).length > x.bars / 4 ? rephrased(l, x, bar) : l;
 }

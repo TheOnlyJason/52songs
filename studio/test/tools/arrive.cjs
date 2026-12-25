@@ -1,8 +1,7 @@
-// Files of the page that do not arrive: lost once, for a second, for good, or without an answer. node studio/test/tools/arrive.cjs [slow | tools | press | play]
+// Files of the page that do not arrive: lost once, for a second, for good, or without an answer. node studio/test/tools/arrive.cjs [slow | tools | press | stages | play]
 const { open } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 const said = p => p.evaluate(() => { const s = document.querySelector('#say'); return s.classList.contains('on') ? s.textContent : ''; }), says = (p, re, ms = 15000) => p.waitForFunction(re => new RegExp(re).test(document.querySelector('#say.on')?.textContent), re.source, { timeout: ms }).then(() => true, () => false), booted = p => p.waitForFunction(() => window.studio?.booted, null, { timeout: 40000 });
 const lose = (page, what, times) => { let n = 0; return page.route(what, r => n++ < times ? r.abort() : r.continue()).then(() => () => n); };
-/** the page opened anew after its files were made to fail */
 const again = async (page, setup) => { const got = await setup(); await page.reload(); await booted(page); return got; };
 const parts = {
   async slow() {   // what works slowly must not be given up
@@ -24,7 +23,7 @@ const parts = {
     await page.unrouteAll(); { const plain = await lose(page, /clip\/mediabunny\.js$/, 1e9), why = await page.evaluate(async () => { const F = await import('/clip/film.js'); return F.readFilm(new File([new Uint8Array(64)], 'x.mp4')).then(() => 'read', e => e.message); }); ok(plain() > 1 && /not a film that can be read/.test(why), `the reader of films lost for good at its address: it comes from another one (${why})`); await page.unrouteAll(); await lose(page, /export\/link\.js/, 1e9); await press('Send a link'); await says(page, /could not be loaded/); }
     await page.evaluate(() => { document.querySelector('#dialog').close(); studio.do.song.tempo(123); }); await page.click('#say button'); await page.waitForFunction(() => window.studio?.booted && studio.project.bpm === 123, null, { timeout: 30000 }).then(() => ok(true, 'loaded again: the last change is still there'), () => ok(false, 'the last change got lost')); await t.close();
   },
-  async stages() {   // the full-screen pages of Live Jam and of the styles
+  async stages() {
     const t = await open({ width: 1200, height: 760, claude: true }), { page } = t; for (const [name, file] of [['feed', /feed\/stage\.js/], ['jam', /jam\/stage\.js/]]) {
       const there = () => page.waitForFunction(n => Boolean(studio[n].stage), name, { timeout: 20000 }).then(() => true, () => false), start = () => page.evaluate(n => { document.querySelector('#say').classList.remove('on'); studio[n].start(); }, name); await again(page, () => lose(page, file, 1)); await page.evaluate(() => studio.tools); await start(); ok(await there() && !/could not be loaded/.test(await said(page)), `${name}: its page lost once opens all the same`); await page.unrouteAll();
       await again(page, () => lose(page, file, 1e9)); await page.evaluate(() => studio.tools); await start(); ok(await says(page, /could not be loaded\. Is the connection working\?/, 20000) && await page.evaluate(n => !studio[n].stage && !document.querySelector('.stage'), name), `${name}: lost for good, the page says so`); await page.unrouteAll(); await start(); ok(await there(), `${name}: with the connection back the next press opens it`);

@@ -21,7 +21,7 @@ async function silenced(src, spans, assets) {
   const bits = is.bits <= 16 ? 16 : 24, small = await packed(channels, rate, bits, () => {}).catch(() => flac(channels, rate, bits).buffer), parts = await blobs.upload(small, assets); return { src: await blobs.named(small), parts, seconds: length / rate, rate, channels: channels.length };
 }
 
-/** writes the copy that the link gives. Resolves with {key, lost}: the key for the link, the same as long as the link is not taken back, and the number of sounds that could not go along; on(k, n) while sounds are made ready */
+/** The key stays the same as long as the link is not taken back. lost: how many sounds could not go along */
 export async function send(app, on = () => {}) {
   const { store } = app, { week } = app.state, { db } = store, was = await lastSent(app), song = bare(app.model.project), sounds = [...played(song)], assets = await window.claude?.use?.('assets'), key = was?.key || newKey(), cuts = {}, now = new Map(), recordings = {}, id = src => src.replace(/^own:/, ''); let lost = 0, k = 0;
   for (const [src, { spans, cut }] of sounds) {

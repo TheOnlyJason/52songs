@@ -31,7 +31,6 @@ class Projects {
   }
   async loose(list, where) { const files = []; for (const f of list.slice(0, 40)) files.push(new File([await f.bytes()], f.name.split('/').pop())); return this.files(files, where); }
 
-  /** a file of the project: out of its ZIP, or by its path in the person's sample folder. -> {file(), sound?} or null */
   source(path, beside) {
     const { folders } = this.app.sounds, f = path && beside.get(base(path)); if (f) return { file: async () => new File([await f.bytes()], f.name.split('/').pop()) }; const sound = path && folders?.find(path); return sound ? { sound, file: () => folders.file(sound) } : null;
   }
@@ -43,7 +42,6 @@ class Projects {
     for (const a of made.audio) { const from = this.source(a.path, beside), miss = text => rows.push({ state: 'missing', name: a.name, text, audio: a }); if (!from) { miss(`${a.file || 'A recording'}, ${places(a)} in the playlist`); continue; } app.say(`Reading "${a.name}"`, null, 0); try { p = placed(p, await take(await from.file()), a); rows.push({ state: 'same', name: a.name, text: `${a.file}, ${places(a)}` }); } catch (e) { miss(e.plain ? e.message : `${a.file} could not be read`); } }
     M.checked(M.pack(p)); await app.songs.start(p); app.whole({ quiet: true }); const report = { title: p.title, version: flp.version, rows, ...(list.length ? { zip: true } : {}) }; this.keep(report); app.say(closed ? 'The browser has to be shown your sample folder again: the table has a button for it' : `"${p.title}" is open: ${sized(app.project)}`, null, closed ? 9000 : 4000); this.table(report); return p;
   }
-  /** samples that were not there when the project was opened, looked for in the person's folder */
   async search() {
     const { app } = this, { folders } = app.sounds, { week } = app.state, told = this.told(); if (!told) return; if (!folders.size || folders.closed.length) { if (await folders.choose() === null) return; } for (let i = 0; i < 1200 && folders.listing; i++) await new Promise(r => setTimeout(r, 250));
     let found = 0; for (const r of told.rows) { if (app.state.week !== week) return; const path = r.sample || r.audio?.path, from = path && this.source(path, new Map()); if (!from) continue; app.say(`Reading "${r.name}"`, null, 0); try {
@@ -69,7 +67,6 @@ class Projects {
     if (r.loops) return { label: 'Put it into the song', run: () => this.play(r) }; if (r.state === 'fx') { const id = r.track === 'mix' ? null : r.track; return id === undefined ? null : { label: 'Open its channel', run: () => { app.shell.go('mixer'); app.views.mixer?.choose(id && app.index.tracks.has(id) ? id : MIX, true); } }; }
     if (r.audio) return { label: 'Choose the file', run: () => this.find(r) }; if (r.muted) return { label: 'Turn them on', run: () => { if (app.edit('unmute blocks', p => ({ ...p, clips: p.clips.map(({ mute, ...c }) => c) }))) app.say('All blocks play now', { label: 'Undo', now: true, run: () => app.undo() }); } }; if (r.name === 'Volume and balance' || r.name === 'Automation') return { label: 'Open the mixer', run: () => app.shell.go('mixer') }; return null;
   }
-  /** a pattern that was not in the playlist: at the end, as a part with its name */
   async play(r) {
     const { app } = this, { newSection } = await bring('rack/steps.js'), ids = r.loops.filter(id => app.index.pats.has(id)); if (!ids.length) return app.say(`"${r.name}" is no longer among the loops`); let at = 0;
     if (!app.edit(`add ${r.name}`, p => { at = p.length; let q = newSection(p, p.sections.length - 1, Math.max(...ids.map(id => M.index(p).pats.get(id).len)), r.name.slice(0, 60)); for (const id of ids) [q] = M.addClip(q, id, at); return q; })) return;
@@ -77,7 +74,6 @@ class Projects {
   }
   find(r) { const { app } = this, f = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.wav,.mp3,.flac,.m4a,.ogg', hidden: true }); document.body.append(f); f.oncancel = () => f.remove(); f.onchange = async () => { const [file] = f.files, { week } = app.state; f.remove(); if (!file) return; try { const s = await take(file); if (app.state.week !== week) return; if (app.edit(`add "${r.name}"`, p => placed(p, s, r.audio))) { const told = this.told(); if (told) { const i = told.rows.findIndex(x => x.audio?.channel === r.audio.channel); if (i >= 0) { told.rows[i] = { state: 'same', name: r.name, text: file.name }; this.keep(told); } } app.say(`"${r.name}" is at its ${r.audio.at.length === 1 ? 'place' : 'places'}`); } } catch (e) { app.say(e.plain ? e.message : 'This file could not be read', null, 9000); } }; f.click(); }
 }
-/** a recording at all places where the playlist had it */
 function placed(p, s, a) {
   const beats = s.dur * p.bpm / 60, spots = a.at.filter(x => x.from < beats - 0.05); if (!spots.length) return p; const more = x => ({ len: M.round(Math.min(x.len, beats - x.from)), ...(x.from ? { off: M.round(x.from) } : {}), ...(x.mute ? { mute: true } : {}) }); let id, clip, q; [q, id, clip] = M.addAudio(p, { src: s.src, dur: s.dur, channels: s.channels, name: a.name.slice(0, 60), t: spots[0].t, role: roleOf(a.name), amp: levelled(s.wave.loud) * (s.gain || 1), more: more(spots[0]) }); const loop = q.clips.find(c => c.id === clip).p; for (const x of spots.slice(1)) [q] = M.addClip(q, loop, x.t, more(x)); return q;
 }

@@ -6,7 +6,7 @@ import { pcm } from './folder/pcm.js';
 import { keep, library } from './library.js';
 import { asPitched, beatsOf, guess, hits, soundOf } from './mine.js';
 
-const RATE = 44100, LONGEST = 60, known = new Map();   // id of the sound -> what is kept about it
+const RATE = 44100, LONGEST = 60, known = new Map();
 export function levelOf(kind, f) { const l = library().filter(s => s.kind === kind && !s.own).map(s => s.f.db).sort((a, b) => a - b), want = l.length ? l[l.length >> 1] : -17; return Math.min(10 ** ((want - f.db) / 20), 2.4 / Math.max(f.peak, 1e-3)); }
 const build = about => { const s = soundOf({ ...about, level: levelOf(about.kind, about.f) }); s.f = { ...about.f, db: Math.round((about.f.db + 20 * Math.log10(s.voice.layers[0].amp)) * 10) / 10 }; known.set(s.id, about); keep(s); return s; };
 export const aboutOwn = id => known.get(id) || null;
@@ -14,7 +14,7 @@ export const aboutOwn = id => known.get(id) || null;
 export async function wakeOwn() { let l = []; try { l = await blobs.list(); } catch { /* storage is closed: only what is added now */ } for (const b of l) if (b?.sound && b.f && b.kind) try { build(b); } catch (e) { console.warn(e); } return known.size; }
 /** AIFF and some WAV files that browsers do not know */
 function numbers(bytes) { const s = pcm(bytes, LONGEST); if (!s) return null; const l = s.channels?.map(x => s.rate === RATE ? x : resampled(x, s.rate / RATE, Math.round(x.length * RATE / s.rate))); return { duration: s.seconds, numberOfChannels: l?.length || 1, getChannelData: i => l[i] }; }
-/** a file as the studio keeps it: {about, channels, rate}, or bytes when it is one of its own. told: {name, about}, what is known already, such as the folder it lies in */
+/** {about, channels, rate}, and bytes when the file is one of the studio's own. name, about: what is known already, such as the folder it lies in */
 export async function cooked(file, { lacking = new Set(), name = file.name, about: known_ } = {}) {
   name = name.normalize('NFC');   // a Mac writes ü as u and two dots
   if (file.size > 60e6) throw new Error('it is larger than 60 MB'); const bytes = await file.arrayBuffer(), ours = lacking.size > 0 && lacking.has(await blobs.named(bytes)), ctx = new OfflineAudioContext(2, 1, RATE); let a; try { a = await ctx.decodeAudioData(bytes.slice(0)); } catch { a = numbers(bytes); if (!a) throw new Error('this browser cannot read it as sound'); }

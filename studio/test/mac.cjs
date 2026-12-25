@@ -31,7 +31,7 @@ async function open({ width = 1440, height = 872, path: p = 'index.html', claude
     return { page, outer, frame };
   };
   const held = await hold(await app.firstWindow());
-  return { ...held, errors, url: `http://studio.localhost:${port}/`, browser: app, app, main: (f, a) => app.evaluate(f, a), /** closes the window and opens another one, as from the Dock */
+  return { ...held, errors, url: `http://studio.localhost:${port}/`, browser: app, app, main: (f, a) => app.evaluate(f, a),
     again: async () => { await app.evaluate(() => win.close()); const next = app.waitForEvent('window'); await app.evaluate(() => make()); return hold(await next); },
     close: async () => { await app.close().catch(() => {}); for (const q of started) q.kill(); srv.close(); shell.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }

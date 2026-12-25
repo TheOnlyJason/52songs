@@ -38,14 +38,12 @@ def rnd(x, n=4):
 
 
 def sig(x, n=6):
-    """n significant digits, integers as integers"""
     if not isinstance(x, (int, float)) or isinstance(x, bool): return x
     if x == 0 or not math.isfinite(x): return 0
     x = round(x, n - 1 - int(math.floor(math.log10(abs(x)))))
     return int(x) if x == int(x) and abs(x) < 1e9 else x
 
 
-# ---------------------------------------------------------------- the song and its trace
 BLOCKS_RB = r'''
 require 'json'
 out = []; walk = nil
@@ -137,7 +135,6 @@ class Song:
         return cur
 
     def beats(self, key, a):
-        """tempo-scaled arguments from seconds to beats"""
         scale = set(INFO.get(key, {}).get("scale", ()))
         out = {}
         for k, v in a.items():
@@ -146,7 +143,6 @@ class Song:
         return out
 
 
-# ---------------------------------------------------------------- raw events -> atoms
 def atoms(song):
     fx, pend, nodes, out = {}, {}, {}, []
     for q, e in enumerate(song.ev):
@@ -206,7 +202,6 @@ def split_master(ats, fx):
             if a["f"] == top: a["f"] = None
 
 
-# ---------------------------------------------------------------- tracks
 def matches(rule, a, song, fx):
     p = a["path"]
     if "in" in rule and not all(n in p for n in _l(rule["in"])): return False
@@ -253,7 +248,6 @@ def assign(ats, song, fx):
     return [t for t in tracks if t["atoms"]], left
 
 
-# ---------------------------------------------------------------- atoms -> notes with voices
 def drum_row(a, rows):
     for i, r in enumerate(rows):
         for j, m in enumerate(_l(r["match"])):
@@ -369,9 +363,8 @@ def _mode(a, longs, track):
     return "s" if (a["line"], a["y"]) in longs else "r"
 
 
-# ---------------------------------------------------------------- effects
 def units(track, fx, ats, song):
-    """the effect instances a track plays through, equal ones shared, parents first; returns unit list and atom -> unit index"""
+    """equal instances are shared; parents come first, because a child names its parent by index"""
     used = {}
     for a in ats:
         f = a["f"]
@@ -409,7 +402,6 @@ def unit_path(us, i):
     return "/".join(reversed(p))
 
 
-# ---------------------------------------------------------------- lyrics
 def syllables(text):
     out = []
     for w in text.split():
@@ -423,7 +415,7 @@ def plain(text): return re.sub(r"(\w)-(?=\w)", r"\1", text.replace("~", "")).str
 
 
 def lyrics(song, notes):
-    """VOX / RAP markers -> lines with their notes; the syllable goes on the top note of each onset"""
+    """the syllable goes on the top note of each onset"""
     marks = []
     for q, e in enumerate(song.ev):
         m = e["k"] == "m" and re.match(r'\s*"?(VOX|RAP)\s*:\s*(.+?)"?\s*$', str(e.get("x", "")))
@@ -442,7 +434,6 @@ def lyrics(song, notes):
     return marks
 
 
-# ---------------------------------------------------------------- notes -> patterns and clips
 def key_of(notes, t0):
     return tuple(sorted((rnd(h["t"] - t0, 3), h["n"], h["x"], h["l"], h["b"], h.get("w", "")) for h in notes))
 
@@ -587,7 +578,6 @@ def name_patterns(track, bank, clips, song):
         for i, p in enumerate(ps): p["name"] = k if len(ps) == 1 else f"{k} {chr(65 + i)}" if i < 26 else f"{k} {i + 1}"
 
 
-# ---------------------------------------------------------------- the whole project
 def export(week):
     song = Song(week); ats, fx, stray = atoms(song); master = split_master(ats, fx)
     tracks, left = assign(ats, song, fx); out, patterns, allclips, log = [], [], [], []
@@ -637,9 +627,8 @@ def export(week):
     return proj, log, {k: v["path"] for k, v in smp.items()}
 
 
-# ---------------------------------------------------------------- expand again and compare
 def expand(proj):
-    """what studio/src/compile.js plays, without effects: list of (track, beat, sound, note, amp, layer, note object)"""
+    """has to play what studio/src/compile.js plays, effects aside"""
     pats = {p["id"]: p for p in proj["patterns"]}; tr = {t["id"]: t for t in proj["tracks"]}; out = []
     for c in proj["clips"]:
         p = pats[c["p"]]; t = tr[p["track"]]; k = 0
@@ -690,7 +679,7 @@ def _rate(e):
     return 12 * math.log2(abs(r))
 
 
-# ---------------------------------------------------------------- output: one record per line, readable in a diff
+# one record per line, so that a diff can be read
 def dump(proj, path):
     j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
     head = {k: v for k, v in proj.items() if k not in ("sections", "tracks", "patterns", "clips", "scale", "samples")}

@@ -29,9 +29,9 @@ const store = {
   // Undo is empty after a reload, so taking back needs both songs.
   back(w, v) { const k = `${this.key(w)}/back`; if (v === undefined) return this.read(k); this.write(k, v); },
 };
-// The person gets what a listener could take for a mistake; keys and syllables are for Claude to mend.
-/** the first sentence, and what is folded away behind it. "Yes." alone says too little */
+// "Yes." alone says too little to stand without the rest
 export const folded = text => { const m = /^([^]{24,}?[.?!])["'”)]*\s+(?=\S)([^]{30,})$/.exec(text || ''); return m ? [m[1], m[2]] : [text, '']; };
+// doubtful() is for what a listener could take for a mistake; keys and syllables are for Claude to mend.
 // measuring takes much memory for a moment; a phone closes a page over that
 const small = () => matchMedia('(pointer: coarse) and (hover: none)').matches;
 const doubtful = (a, b, moved) => worries(a, b, { moved, most: 12 }).filter(t => /\brubs\b|semitone apart|at once|hard to sing/.test(t)).slice(0, 2);
@@ -121,7 +121,7 @@ class Chat {
   pick(m, i) { const { app } = this, c = m.change, v = c.all[i], now = app.model.project; if (now === v.project || app.readOnly) return; if (now !== c.before) { if (!c.all.some(x => x.project === now)) return; app.undo(); if (app.model.project !== c.before) return; } Object.assign(c, { title: v.title, lines: v.lines, said: v.said, heard: v.heard, from: v.from, after: v.project }); this.hold(m); app.edit(v.title, () => v.project, { quiet: true, back: true }); hush(); this.keep(); announce(`Now in the song: ${v.title}`); }
   taken(c) { return (c.take !== undefined && this.app.takes?.list?.find?.(t => t.id === c.take)) || null; }
   fates() { for (const m of this.log) if (m.change?.after || (m.change && this.taken(m.change))) { this.fate(m); this.became(m.change); } }
-  /** what the page's ear has done with the change, in words for the next question (takes/ear.js) */
+  /** Claude has to learn with the next question what takes/ear.js did with its change */
   became(c) {
     const t = this.taken(c), e = t?.ears?.[t.last], ear = this.app.takes?.ear; if (!e || !ear?.report) return; const state = `${t.last} ${[...e.off].sort()} ${Boolean(e.offer?.taken)}`; if (c.told === state) return; c.told = state;
     ear.report(t).then(text => { c.page = String(text || '').replace(/\s*\n\s*/g, ' ').slice(0, 900) || undefined; this.keep(); }, () => { /* without it Claude knows the titles of the repairs, c.right */ });
@@ -150,7 +150,7 @@ class Chat {
     let all = '', cut = 0, finished; const enough = new AbortController(), said = new Promise(done => { finished = text => done({ text, whole: true }); });
     ctl.signal.addEventListener('abort', () => enough.abort()); const turn = new Turn(p, { locked, full: wants.full, mends: wants.wrong, may: leave(words, ['notes', 'blocks'].includes(a.kind) ? a.tracks : []), program: wants.program, before: whole?.before, within, render: STOPS ? (...a) => bring('render.js').then(m => m.renderParts(...a)) : null, weighs: () => this.weighs && !this.held(), ear: app.brain?.weighed ? (before, after, signal) => app.brain.weighed(before, after, { wish: words, signal }) : null, sounds: app.sounds?.find, note: app.brain?.note ? s => s : null, press: (o, t) => this.may(o, t), current: () => this.week === week && !locked ? app.model.project : null, on: (what, d = {}) => { if (ctl.signal.aborted) return; if (what === 'finished') { finished(d.text); return true; } if (what === 'ready') { if (this.week === week && !this.held()) this.arrive(m, turn, busy.asked); return; } if (what === 'weighed') { if (m.change) { this.weighed(m, turn); this.refresh(); } return; } this.met = true; cut = all.length; m.text = ''; const t = m.node?.querySelector('.text'); if (t) { t.textContent = ''; t.hidden = true; } this.say(m, what === 'look' ? `Reading ${d.tracks.length ? d.tracks.slice(0, 3).join(', ') : 'the notes'}, ${d.where}…` : what === 'change' ? `Working on it: ${d.title}…` : what === 'listen' ? `Measuring ${d.where}…` : what === 'sounds' ? `Looking for a sound: ${d.text}…` : what === 'press' ? 'Working on it…' : 'Writing that down…'); } });
     const slow = setTimeout(() => { if (m.live === FIRST) this.say(m, 'No answer yet. If a window asks for access, Claude waits for your choice there. Otherwise it can take a minute.'); else if (m.live === THINK && !long) this.say(m, 'Still thinking. This can take a minute.'); }, 20000), busy = this.busy = { ctl, m, turn, asked: p };
-    this.log.push(mine, m); this.keep(); if (typed) { this.field.value = ''; this.grow(); } app.brain?.prime?.(); this.draw(); this.follow(mine, true); this.working(true); announce('Asked. Claude is thinking.'); if (!locked && DULL.test(words)) this.meanwhile(m, a);
+    this.log.push(mine, m); this.keep(); if (typed) { this.field.value = ''; this.grow(); } if (!locked) app.takes?.ahead?.wish(sectionsMeant(p, words), about ? a.spans : null); this.draw(); this.follow(mine, true); this.working(true); announce('Asked. Claude is thinking.'); if (!locked && DULL.test(words)) this.meanwhile(m, a);
     const show = s => { this.met = true; all = s; m.text = parted(s.slice(cut)).text; const t = m.node?.querySelector('.text'); if (t) { t.textContent = m.text; t.hidden = !m.text; } if (m.text) this.say(m, 'Writing…'); this.follow(m); };
     // Stop frees the panel whether or not the service lets go at once.
     let failed = null; try { const halted = new Promise((_, no) => ctl.signal.addEventListener('abort', () => no(new AskError({ code: 'cancelled' })))), asking = ask(turns, { tools: turn.tools(), signal: enough.signal, onText: s => { if (!enough.signal.aborted) show(s); }, tier: wants.light && this.can.limits.modelTiers?.includes('quick') ? 'quick' : undefined }); asking.catch(() => {}); const r = await Promise.race([asking, halted, said]); if (r.whole) { cut = 0; enough.abort(); } this.met = true; const end = parted(r.text.slice(cut) || r.text); m.text = end.text; m.next = end.next; if (r.cut) m.trouble = 'The answer was cut short.'; else if (!m.text && !turn.versions.size && !turn.presses.length) m.trouble = 'Claude had no answer. Try saying it differently.'; } catch (e) { failed = e; }
@@ -169,7 +169,7 @@ class Chat {
     const { app } = this, p = app.project, named = sectionsMeant(p, m.asked), at = a.spans[0]?.[0], s = named.length ? p.sections[named[0]] : p.sections.find(x => at !== undefined && x.t <= at + 1e-3 && x.t + x.len > at + 1e-3); if (!s || named.length > 1 || app.takes?.open || !app.arranger?.otherTakes || !['here', 'section', 'song'].includes(a.kind) && !named.length) return;
     try { app.arranger.otherTakes(s); } catch (e) { console.warn('chat:', e); return; } const t = app.takes.open; if (t?.tool !== 'arrange') return; this.quick = { m, t }; m.pressed = [`While you wait: three other ways to play ${s.name.replace(/ \(.*\)$/, '')}, made by the page, are in the green bar.`]; hush(); this.refresh();
   }
-  /** takes the page's takes out again and gives them back as versions, unless the person has chosen among them already */
+  /** once the person has chosen among the page's takes or changed one, they stay as they are */
   beside(m) {
     const { app } = this, q = this.quick; if (q?.m !== m) return []; this.quick = null; m.pressed = []; const { t } = q, now = app.model.project; if (app.takes.open !== t || !(t.lines.some(l => l.project === now) || t.ears?.some(e => e?.steps.at(-1) === now))) return [];
     const l = t.versions.map((v, i) => ({ title: v.title, project: t.lines[i + 1].project, ops: [], lines: ['Made by the page from what is there'], spans: [] })); app.takes.settle('back', { quiet: true }); app.takes.unlist?.(t); return l;
@@ -197,7 +197,6 @@ class Chat {
     const take = app.takes?.propose({ tool: 'chat', title: v.title, versions, ...(m.asked ? { wish: m.asked } : {}) }); if (!take) { m.left = true; m.text = ''; m.trouble = 'The song is like that already, so nothing was changed.'; return; } const after = app.model.project; if (take.lines?.length === versions.length + 1) versions.forEach((x, i) => { x.project = take.lines[i + 1].project; });
     const long = length(before, after); if (long) l.forEach((x, i) => { x = l[i] = { ...x }; const n = length(before, versions[i].project); if (n) x.lines = [...x.lines, n]; }); const said = p => app.takes.words?.(before, p); m.change = { title: v.title, lines: l[0].lines, said: said(after), from: v.spans[0]?.from, spans: v.spans.slice(0, 8).map(s => [s.from, s.to]), grids, doubts: doubtful(before, after, v.moved), ...(take.id !== undefined ? { take: take.id } : {}), before, after, fate: 'in', ...(l.length > 1 ? { all: l.map((x, i) => ({ title: x.title, lines: x.lines, said: said(i ? versions[i].project : after), from: x.spans[0]?.from, project: i ? versions[i].project : after })) } : {}) }; this.weighed(m, turn); this.hold(m); this.free(); if (app.state.tool === 'chat') hush();   // the card says it, and the message would lie over the field
   }
-  /** whether Claude may press this itself, or the person has to */
   may(o, turn) {
     const { app } = this, no = hindered(app, o); if (no) return { no }; if (/^(?:undo|redo)$/.test(o.name) && turn.versions.size) return { no: 'You have changed the song in this answer already. Undo would take that back. If the last step should go, use "change" with instead, or press undo in an answer of its own' }; if (isTheirs(o)) return { button: true, label: labelOf(o), why: 'Only the person may do that' };
     if (changesSong(o) && (turn.versions.size || turn.presses.some(changesSong))) return { button: true, label: labelOf(o), why: 'It works on the song with your other change in it, so the person starts it after hearing that' }; return {};
@@ -214,7 +213,7 @@ class Chat {
   /** a correction begins from the song before the last change; nobody has taken that one back */
   replace(before) { const c = this.log.findLast(x => x.change?.before === before)?.change; this.back(before); if (c) c.replaced = true; }
   back(before) { const { app } = this, open = app.takes?.open; if (open && this.log.some(x => x.change?.take === open.id)) app.takes.settle('back', { quiet: true }); else if (app.model.past.at(-1)?.project === before) app.back('undo'); if (app.model.project !== before) app.edit('without the last change', () => before, { quiet: true, back: true }); }
-  // While the cursor is in the field, B, Space and Ctrl Enter would be typed or sent instead of comparing, playing and keeping the change that has just arrived.
+  // free(): in the field, B, Space and Ctrl Enter would be typed or sent instead of comparing, playing and keeping the change that has just arrived.
   lineUp() {
     if (!this.line) return; this.line.hidden = !this.queue.length; this.line.replaceChildren(...this.queue.map(q => { const li = el('li'), off = button('', () => { this.queue = this.queue.filter(x => x !== q); this.lineUp(); this.field.focus(); }, 'ic'); off.innerHTML = icon('close'); off.setAttribute('aria-label', `Do not send: ${q.words}`); li.append(el('b', '', 'Next'), el('span', '', q.words), off); return li; }));
   }
@@ -228,7 +227,6 @@ class Chat {
   unmean() { if (!this.about?.clicked) return; this.about = null; this.chip(); if (this.host) this.offers(); }
   free() { if (this.field && !this.field.value && document.activeElement === this.field) this.field.blur(); }
   hold(m) { const { before, after } = m.change; store.back(this.week, { at: m.at, before, after }); }
-  /** a simple wish: the page does it itself, and nothing is asked */
   atOnce(words, typed) {
     const { app } = this, done = atOnce(app, words, meantBy(app, this.place())); if (!done) return false; this.record(words, done); if (typed) { this.field.value = ''; this.grow(); } if (app.state.tool === 'chat') { hush(); announce(done.said); } else app.say(done.said, null, 6000); return true;
   }

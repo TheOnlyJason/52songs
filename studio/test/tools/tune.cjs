@@ -2,11 +2,9 @@
 const { open } = require('../page.cjs'), fs = require('fs'), path = require('path'), shots = process.env.SHOTS; let bad = 0;
 const ok = (is, text) => { if (!is) { bad++; console.log(`FAIL ${text}`); } else if (process.env.ALL) console.log(`ok   ${text}`); }, near = (a, b, d) => Math.abs(a - b) <= d;
 const start = async (o = {}) => { const t = await open({ claude: true, ...o }); await t.page.waitForFunction(() => window.studio?.project && window.studio.shell?.tools.has('tune')); await t.page.evaluate(() => { window.app = window.studio; }); return t; };
-/** the loop of the bass opened, with four long notes in it */
 const bass = page => page.evaluate(async () => {
   const M = await import('/model.js'), p = app.project, c = p.clips.filter(k => M.patternOf(p, k.id).track === 'bass')[0]; app.edit('test', q => M.setNotes(q, c.p, [[0, 40], [1, 47], [2, 45], [3, 40]].map(([t, n], i) => ({ ...M.patternOf(p, c.id).notes[0], t, n, l: 1, i })))); app.select([c.id]); app.set({ panel: 'notes', desk: 'notes' }); await new Promise(r => setTimeout(r, 500));
 });
-/** where beat t of the loop and this pitch (as written) are in the window */
 const spot = (page, t, n) => page.evaluate(([t, n]) => { const v = app.views.notes, o = v.open, r = v.stick.getBoundingClientRect(); return [r.left + v.x(t), r.top + v.y(108 - n - o.shift + 0.5)]; }, [t, n]);
 const notes = page => page.evaluate(() => app.views.notes.open.q.notes.map(n => ({ i: n.i, t: n.t, n: n.n, l: n.l, s: n.s }))), end = n => n.s?.p?.at(-1);
 const drag = async (page, a, b) => { await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await page.mouse.move(...b, { steps: 4 }); await page.mouse.up(); };
@@ -22,7 +20,6 @@ async function desktop() {
   if (shots) await page.screenshot({ path: path.join(shots, 'tune-draw.png') });
   { const a = await spot(page, 2, 45); await page.waitForTimeout(450); await page.mouse.dblclick(a[0] + 1, a[1]); l = await notes(page); ok(l[2].s.p.length === 2, `twice on a point deletes it: ${JSON.stringify(l[2].s)}`); }
   const before = JSON.stringify(await notes(page)); await page.evaluate(() => app.undo()); ok(JSON.stringify(await notes(page)) !== before, 'undo'); await page.evaluate(() => app.redo()); ok(JSON.stringify(await notes(page)) === before, 'redo');
-  // the panel, with the keyboard alone
   await page.evaluate(() => { app.set({ slide: false }); app.act?.notes?.none?.(); app.set({ notes: new Set() }); app.shell.show('tune'); }); ok(await page.isDisabled('.tn-ready [data-v=next]'), 'nothing to do while no note is selected');
   await page.evaluate(() => app.set({ notes: new Set([3]) })); await page.focus('.tn-ready [data-v=fall]'); await page.keyboard.press('Tab'); await page.focus('.tn-ready [data-v=scoop]'); await page.keyboard.press('Enter'); l = await notes(page); ok(l[3].s?.p[0][1] === -2, `scoop: ${JSON.stringify(l[3].s)}`);
   await page.focus('.tn-nums input'); await page.keyboard.press('Control+A'); await page.keyboard.type('-5'); await page.keyboard.press('Enter'); l = await notes(page); ok(l[3].s?.p[0][1] === -5, `how far, by number: ${JSON.stringify(l[3].s)}`); ok(await page.evaluate(() => document.activeElement?.type === 'number'), 'the field keeps the keyboard');
@@ -30,16 +27,13 @@ async function desktop() {
   await page.evaluate(() => app.set({ notes: new Set([0, 1, 2, 3]) })); await page.click('.tn-ready [data-v=none]'); l = await notes(page); ok(l.every(n => !n.s), 'straight again, all four'); await page.click('.tn-ready [data-v=next]'); l = await notes(page); ok(end(l[0])?.[1] === 7 && end(l[1])?.[1] === -2 && !l[3].s, 'into the next, for many at once');
   await page.click('.tn-ready [data-v=none]'); await page.click('.tn-ready [data-v=join]'); l = await notes(page); ok(l.length === 1 && near(l[0].l, 4, 0.01) && l[0].s.p.some(q => q[1] === 7), `one gliding note: ${JSON.stringify(l)}`);
   await page.fill('.tn-nums input', '0.5'); await page.keyboard.press('Enter'); l = await notes(page); ok(l.length === 1 && l[0].s.p.some(q => near(q[0], 0.5, 0.01)), `slides twice as long: ${JSON.stringify(l[0]?.s)}`);
-  // the fields: Enter is one step, the arrows go through 0, Tab goes on
   await page.click('.tn-ready [data-v=none]'); await page.click('.tn-ready [data-v=fall]'); const past = () => page.evaluate(() => app.model.past.length), n0 = await past(); await page.focus('.tn-nums input'); await page.keyboard.press('Control+A'); await page.keyboard.type('-4'); await page.keyboard.press('Enter'); await page.waitForTimeout(50); ok(await past() === n0 + 1, `Enter is one step (${await past() - n0})`);
   await page.click('.tn-ready [data-v=none]'); await page.click('.tn-ready [data-v=scoop]'); await page.focus('.tn-point input[aria-label^="Point 1, semi"]'); const pitch = (await notes(page))[0].n; for (let i = 0; i < 7; i++) await page.keyboard.press("ArrowUp"); l = await notes(page); ok(l[0].s?.p[0][1] === 2 && l[0].n === pitch, `arrows from -5 to 2: ${JSON.stringify(l[0])}`);
   await page.keyboard.press('Control+A'); await page.keyboard.type('3'); await page.keyboard.press('Tab'); ok(await page.evaluate(() => /way to point|Delete point 1/.test(document.activeElement?.getAttribute('aria-label') || '')), 'Tab goes to the next field'); ok((await notes(page))[0].s?.p[0][1] === 3, 'and keeps what was typed');
   await page.evaluate(async () => { const c = app.project.clips.find(k => k.p.startsWith('drums')); app.select([c.id]); const q = app.index.pats.get(app.state.pattern); app.set({ notes: new Set(q.notes.slice(0, 2).map(n => n.i)) }); }); ok(await page.isDisabled('.tn-ready [data-v=join]') && await page.isDisabled('.tn-ready [data-v=next]') && !await page.isDisabled('.tn-ready [data-v=fall]'), 'hits do not slide into each other'); await page.evaluate(() => { app.select([app.project.clips.find(k => k.p.startsWith('bass')).id]); app.set({ notes: new Set([0]) }); });
-  // what cannot slide says so
   await page.evaluate(async () => { const M = await import('/model.js'), p = M.setTrack(app.project, 'bass', {}); app.edit('test', q => ({ ...q, tracks: q.tracks.map(k => k.id === 'bass' ? { ...k, voices: k.voices.map(v => ({ ...v, layers: [{ ...v.layers.find(l => l.handles), y: 'piano', a: {}, c: undefined }] })) } : k) })); }); ok(/piano string/.test(await page.textContent('.tn-info')), 'a piano says that it cannot slide'); ok(await page.isDisabled('.tn-ready [data-v=scoop]'), 'and offers nothing');
   if (t.errors.length) ok(false, t.errors.join(' | ')); await t.close();
 }
-/** the pitch in a rendered file against the line, in cents */
 async function sound() {
   const t = await open({ path: 'test/sound.html' }), { page } = t; await page.waitForFunction(() => window.ready); const r = await page.evaluate(async () => {
     const { renderParts } = await import('/render.js'), M = await import('/model.js'), B = await import('/bend.js'), song = M.prepare(await (await fetch('/songs/w12.json')).json()), id = 'sub', c = song.clips.find(k => M.patternOf(song, k.id).track === id), q = M.patternOf(song, c.id), s = { p: [[0, 0], [1, 0], [1.5, 7], [2, 7], [3, -5, 0]] };
