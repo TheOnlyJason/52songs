@@ -13,7 +13,7 @@
 | 4, lo-fi, ballad, folk, boom bap | the other 8 | 5.92 / 6.29 / 6.71 | 5.67 / 5.78 / 5.78 (3); first batch 6.56 / 7.33 / 7.33 (3) | 3 of 3 |
 | 5 | the best 6 of the 16, with new verses | 6.78 / 7.33 / 7.50 | 5.13 / 5.80 / 5.67 (5); first batch 6.67 / 6.89 / 6.78 (3) | 3 of 3 |
 
-In the page after round 5: 18 songs, twelve of the first batch and six of the second. After round 9: 25.
+In the page after round 5: 18 songs, twelve of the first batch and six of the second. After round 9: 25, after round 11: 29.
 
 First batch: the twelve whose mean in round 3 is at least that of the best written song in their pile (6.44 slow, 7.00 fast). Out: "No Signal" (6.22) and "Night Lamps" (6.56).
 
@@ -37,6 +37,21 @@ In the page: seven (Paper Sunday, Yours Still, Windows Down, Coat on the Chair, 
 - Mending is no rule for hooks: two of the four best got worse by it (23a, 9a), so the first versions were used.
 - Not kept to the full: no hook without a summit, none with a small range, none with few notes came through. Of "one that is only voice, one instrument and a room" there are two near it (Paper Sunday, Yours Still), both with drums in the last hook.
 
+## Lo-fi: asked first, and what became of it (25 December 2026)
+
+Three readers who were asked to answer as a listener, a producer and a singer said, each alone, what the best lo-fi songs they know do in their first ten seconds (`lofi-task.md` has it): one instrument opens with a figure of two bars; its top note stays while the chord under it changes; one chord hurts; the tune sings in the holes; the hook is emptier than the verse; phrases come back literally; three ideas in all.
+
+| round | what | new | earlier whole songs (2) | the three of the page |
+|---|---|---|---|---|
+| 10 | six songs by that advice (verse / hook / whole) | 4.88 / 5.96 / 6.00 | 7.00 / 7.88 / 7.75 | 6.42 / 7.00 / 6.92 |
+| 11 | four of them mended | 6.63 / 7.13 / 7.31 | 6.50 / 7.50 / 7.63 | 5.67 / 6.25 / 6.08 |
+
+In the page: Rain Won't Wait, Same Note Darker Room, Piano Through the Floor, Left the Light On.
+
+- The advice was right and became a recipe: six times one bar of murmur, pasted four times with another last note, in the verse and again in the hook. What came back literally in the mouths of listeners is a phrase in a song that goes on.
+- What mended it: the second line answers the first, the third takes the thought further, the fourth comes to rest; the hook keeps its gesture and its silence, but its second half goes somewhere. The figure, the few players and the hurting chord stayed.
+- The answers are what readers know about such songs, not listening; judges and advisers are of one family of models.
+
 ## What the second batch taught
 
 - Its hooks had not been judged alone first, to save a step. It shows: hook 6.27 against 7.50 for the first batch in the same rounds, and six of sixteen went on instead of twelve of fourteen. Judge hooks first.
@@ -52,4 +67,4 @@ In the page: seven (Paper Sunday, Yours Still, Windows Down, Coat on the Chair, 
 
 ## Doing it again
 
-`writers-task.md`, `hand-out.mjs` (folders for writers), `check.mjs` (can the studio play it, which rules does it break), `sheets.mjs` and `judges-task.md`, `table.mjs`, `mend-task.md`, `mend-out.mjs`, `second-task.md` and `second-out.mjs` (whole songs from nothing, with a band), `beats.mjs` (beat of its own?), `set.mjs`, `set-check.mjs`, `set-sheets.mjs`, `set-hooks-task.md`, `set-mend-task.md`, `third-task.md`, `third-out.mjs` (a batch as a set), `song-levels.cjs` (levels for a band of its own), `install.mjs` (into `src/fresh/songs.js`), then levels: `node test/tools/starters.cjs whole:ID`, `node test/tools/seeds-doctor.cjs whole:ID`. Songs as first written, also those that fell out: `songs/first/`. Marks and keys: `rounds/`.
+`writers-task.md`, `hand-out.mjs` (folders for writers), `check.mjs` (can the studio play it, which rules does it break), `sheets.mjs` and `judges-task.md`, `table.mjs`, `mend-task.md`, `mend-out.mjs`, `second-task.md` and `second-out.mjs` (whole songs from nothing, with a band), `beats.mjs` (beat of its own?), `set.mjs`, `set-check.mjs`, `set-sheets.mjs`, `set-hooks-task.md`, `set-mend-task.md`, `third-task.md`, `third-out.mjs` (a batch as a set), `song-levels.cjs` (levels for a band of its own), `lofi-task.md`, `lofi-out.mjs`, `install.mjs` (into `src/fresh/songs.js`), then levels: `node test/tools/starters.cjs whole:ID`, `node test/tools/seeds-doctor.cjs whole:ID`. Songs as first written, also those that fell out: `songs/first/`. Marks and keys: `rounds/`.

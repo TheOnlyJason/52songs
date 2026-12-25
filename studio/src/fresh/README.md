@@ -17,7 +17,7 @@ Two other writers were tried in December 2026 and lost blind against this one: m
 
 A song in `songs.js` is one piece: tune, chords, verse, build, bridge, answer, bass, beat, key and tempo were written for each other, and `sign` says what is its own. Band and sound come from the style. Nothing of it is moved to other chords or another tempo: that is what made good hooks bad. A song somebody has had is known by its tune, as all others are. Where they come from, who judged them and how the next ones are made: `drafts/real/whole/FINDINGS.md`.
 
-A song may bring a band of its own (`players`, with `level` measured for it), do without a second tune or a bass, have two basses, and keep the drums for the last hook (`beat.last`). A hook that begins with an upbeat has it at the end of its bar 8, of the build and of the verse.
+A song may bring a band of its own (`players`, with `level` measured for it), do without a second tune or a bass, have two basses, and keep the drums for the last hook (`beat.last`). An instrument can be written note by note (`notes`), as the opening figure of a lo-fi song is. `still` keeps the Arranger from raising the last hook or giving it other chords (`arrange/events.js`). A hook that begins with an upbeat has it at the end of its bar 8, of the build and of the verse.
 
 What ten songs in a row have in common no single song shows. `mark().shape` holds the bar of the highest note and how the hook begins; of the tunes that are left the one is taken that has least of the last two.
 
