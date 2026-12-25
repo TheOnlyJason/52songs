@@ -1,10 +1,15 @@
 # Sing it
 
-The whole screen for singing one part of the song: in the menu of every section, and under "Sing ..." in Find anything. `app.sing.open(i)` opens it for section `i`.
+The whole screen for singing one part of the song. "Sing" stands beside Play; the panel Recording, Claude ("record"), the menu of every section and Find anything lead to the same screen.
+
+- `app.sing.enter(i)`: for whoever offers singing. Section `i`, or without a number the one that is meant (`enter.js`): what plays, else the playhead if it is in sight, else what is in sight. At the very beginning of a song nobody has chosen anything: then the first hook. Where neither words nor a tune are, it opens "Hum it" for these bars instead, and in an empty song for a new one.
+- `app.sing.open(i)`: the screen for section `i`, whatever is there.
+- A guitar or keys are recorded in the panel Recording.
 
 | file | what |
 |---|---|
 | `lines.js` | pure: who sings the part (`voiceOf`), its lines and notes (`linesOf`; `linesFrom` takes the lines of the part Words where it is there), the row for the voice, two parts of one performance made one (`joined`) |
+| `enter.js` | which section is meant, and whether there is something to sing |
 | `screen.js` | the screen, one step after the other: ready, asking, wait, count, on, saving, then review or cut |
 | `echo.js` | the voice right after Stop, before the engine has it |
 | `lock.js` | title and buttons on the lock screen, for the whole page |
@@ -34,6 +39,7 @@ One press in the menu of a sung block, in the panel Voice and after "Sing it" (`
 - **Loud and close**: equalizer, compressor and a little of the common room on the channel. In a song whose band stands in a shared room (`mix.room`) the share is the one its style gives a voice (`wetness` in `../mixer/places.js`), less than the chords get; doubles, harmonies and echo go with it. Without one it is a tenth, and what the person has set stays. Then the level: 4 dB in front of the band in the first hook, measured; the other parts by their own measurement, 4 to 5 dB to either side at most.
 - **Doubles** (rows `voice-left`, `voice-right`) in the hooks: from other takes that sing the same (rounds of the same recording, or what "Again" replaced), else the voice sung again a little beside itself.
 - **Harmonies** (`voice-high`, `voice-low`) in the last hook that was sung, on the chords the Brain hears. **Echo** (`voice-echo`): the last word of a line, where a pause follows.
+- **One voice** (`one.js`): the recording and the rows made of it are a group of the Mixer, `your-voice`, "Your voice". While it is closed (`state.voices`), the song shows one row and the Mixer one channel; volume, Mute, Solo and pitch are for all of it. `alongside` runs behind every change to the song: where the block of the voice is moved, cut, muted, made louder or deleted, the blocks made of it go along. A copy of the block has none. The switches (doubled, harmonies, echo) mute blocks, not rows, so that Mute of the row does not switch them on again. With two rows of recordings, or with a voice that stands in a group of the person's own, everything is shown.
 - **Other recordings** keep their notes, their level and what was made for them. On a row that several share, only the tone is common, and the change says so: there the level goes to the block instead of the row.
 - All of these are recordings made from the first one (`of`), so they are sung again on another device. The rows are found by their id; pressing again replaces them.
 

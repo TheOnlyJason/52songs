@@ -1,3 +1,4 @@
+import { placed } from '../ui.js';
 import { when } from './when.js';
 import { beside } from './beside.js';
 
@@ -6,7 +7,7 @@ const STATE = { open: 'Not decided', kept: 'Kept', back: 'Taken back' };
 const ago = (at, now = Date.now()) => { const m = Math.round((now - at) / 6e4); return m < 5 || m > 600 ? '' : m < 45 ? `, ${m} minutes ago` : m < 90 ? ', an hour ago' : `, ${Math.round(m / 60)} hours ago`; };
 export function panel(app, takes) {
   const open = host => {
-    const none = make('p', 'takes-none', 'Changes from Claude and the other tools are listed here, so that you can hear them again and take them back later.'), list = make('ul', 'takes-all'), foot = make('p', 'takes-none', 'This list is kept in this browser only.'); host.append(none, list, foot); const wide = new Set(), two = beside(app, takes, host);
+    const none = make('p', 'takes-none', 'Changes from Claude and the other tools are listed here, so that you can hear them again and take them back later.'), list = make('ul', 'takes-all'), foot = make('p', 'takes-none', placed('This list is kept in this browser only.')); host.append(none, list, foot); const wide = new Set(), two = beside(app, takes, host);
     const draw = () => {
       if (host.hidden) return; const all = [...takes.list].reverse(), cmp = takes.compare.on, at = document.activeElement?.closest?.('.takes-all button'), focus = at && [at.closest('li').dataset.id, at.dataset.do]; none.hidden = all.length > 0; foot.hidden = !all.length;
       list.replaceChildren(...all.map(t => {

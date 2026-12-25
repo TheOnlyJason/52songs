@@ -1,3 +1,4 @@
+import { arranged } from '../arrange/again.js';
 import * as M from '../model.js';
 import { apply } from '../ops.js';
 import { blobs } from '../blobs.js';
@@ -53,12 +54,14 @@ class Loops {
     return { p, heard, song, of, fitted, put, bent: Boolean(state.up || Math.abs(own - state.at) > 0.05) };
   }
   /** sure: somebody has said that it is a loop. Without that, one hit that rings on is none: it has no tempo */
-  async drop(sound, { t, track, sure = false } = {}) {
-    if ((sound.dur < SHORTEST && !sure) || sound.dur > LONGEST) return null; const { app } = this, { week } = app.state; app.say(`Listening to "${sound.name}"`, null, 0); const r = await this.prepared(sound, { t, track }); if (!r || (!sure && r.heard.hits.length < 2 && !/\bloop|\d\s*bpm/i.test(sound.name))) return null; if (app.state.week !== week) return []; let clip = null; const { heard, song, of, bent } = r;
-    if (!app.edit(`add "${sound.name}"`, q => { const [n, id] = r.put(q); clip = id; return n; })) return []; app.record.keep.fresh(r.fitted.src); app.select([clip]); app.views.song?.show?.([clip]);
+  /** near: it was let go with the hand and no grid was chosen, so a loop means the bar line, and over a song that is one loop itself it means "together with it", not "one bar later" */
+  async drop(sound, { t, track, sure = false, near = false } = {}) {
+    if ((sound.dur < SHORTEST && !sure) || sound.dur > LONGEST) return null; const { app } = this, { week } = app.state; app.say(`Listening to "${sound.name}"`, null, 0); const r = await this.prepared(sound, { t, track }); if (!r || (!sure && r.heard.hits.length < 2 && !/\bloop|\d\s*bpm/i.test(sound.name))) return null; if (app.state.week !== week) return []; let clip = null; const { heard, song, of, bent } = r; let within = null;
+    if (!app.edit(`add "${sound.name}"`, q => { const [n, id] = r.put(q); clip = id; if (!near || song) return n; const c = M.index(n).clips.get(id), bar = q.bar, line = c.len > bar - 0.01 ? Math.round(c.t / bar) * bar : c.t, inside = Math.max(Math.floor((q.length - c.len) / bar + 0.01) * bar, 0), to = !arranged(q) && q.clips.length && c.t < q.length - 0.01 && line + c.len > q.length + 0.25 ? Math.min(inside, line) : line;
+      if (Math.abs(to - c.t) < 1e-3) return n; within = to / bar + 1; return M.trimmed(M.moveClips(n, [id], to - c.t), q.length); })) return []; app.record.keep.fresh(r.fitted.src); app.select([clip]); app.views.song?.show?.([clip]);
     const undo = { label: 'Undo', now: true, run: () => app.undo() }, back = { label: 'As it was', now: true, run: () => this.change(clip, 'the loop as it was', (q, name) => restated(q, name, { lift: 0 }, false)) }, ask = unsure(of) && !song && { label: 'Hear the likely keys', now: true, run: () => this.keys(clip) };
     const meets = lasts(of.loop, of.at) * of.at / 60 % r.p.bar, apart = !song && meets > 0.01 && r.p.bar - meets > 0.01 ? `. Its bars are not those of the song, which is in ${r.p.meter.split(' ')[0]}` : '';
-    app.say(song ? `The song takes ${heard.key ? 'tempo and key' : 'its tempo'} from "${sound.name}": ${words(of)}` : bent ? `"${sound.name}" fits: ${words(of)}${apart}` : `"${sound.name}" fits as it is: ${words(of)}${apart}`, ask || (song || !bent ? undo : back), 12000); return [clip];
+    const where = within === null ? '' : `. It begins at bar ${within}`; app.say(song ? `The song takes ${heard.key ? 'tempo and key' : 'its tempo'} from "${sound.name}": ${words(of)}` : bent ? `"${sound.name}" fits: ${words(of)}${apart}${where}` : `"${sound.name}" fits as it is: ${words(of)}${apart}${where}`, ask || (song || !bent ? undo : back), 12000); return [clip];
   }
   async tried(about, { t = 0, until } = {}) {
     const known = this.heardOnce ||= new Map(), read = known.get(about.src) || await this.read(about.src).then(async ({ channels, rate }) => ({ wave: waveform(channels, rate), heard: await this.ask('hear', channels, rate, { name: about.name }) })); known.set(about.src, read); if (!read.heard) return null; const r = await this.prepared({ ...about, wave: read.wave }, { t, heard: read.heard }); let [project, clip] = r.put(r.p); if (until) project = M.resizeClip(project, clip, 'r', until); return { project, clip };
@@ -117,7 +120,7 @@ class Loops {
 
 // The strip of a block is narrow: the tag gives way before the name does
 function tag(app, loops) {
-  const place = (v, c, g) => { const l = loops.of(c.id), f = l ? null : app.flips.of(c.id); if (!l && !f) return null; const row = app.project.tracks.findIndex(t => t.id === app.index.pats.get(c.p).track), x = v.x(c.t), w = v.x(c.t + c.len) - x, y = v.y(row), says = f ? [app.flips.words(f.of), 'Notes asleep'] : unsure(l.of) ? [words(l.of), 'Key not sure', 'Key?'] : l.of.loop.follow ? [words(l.of), 'Fitted'] : [`As it was: ${words(l.of)}`, 'As it was']; g.font = `600 12px ${FONT}`; const wide = t => g.measureText(t).width + 12, text = says.find(t => w >= wide(t) + 12) || says.at(-1), long = wide(text), h = Math.min(18, v.rowH - 24); return h < 14 || w < long + 12 ? null : { x: Math.max(x + 5, v.gutter + 4), y: y + v.rowH - h - 5, w: long, h, text, due: (l || f).of.due }; };
+  const place = (v, c, g) => { const l = loops.of(c.id), f = l ? null : app.flips.of(c.id); if (!l && !f) return null; const row = v.rowOfClip(c.id), x = v.x(c.t), w = v.x(c.t + c.len) - x, y = v.y(row), says = f ? [app.flips.words(f.of), 'Notes asleep'] : unsure(l.of) ? [words(l.of), 'Key not sure', 'Key?'] : l.of.loop.follow ? [words(l.of), 'Fitted'] : [`As it was: ${words(l.of)}`, 'As it was']; g.font = `600 12px ${FONT}`; const wide = t => g.measureText(t).width + 12, text = says.find(t => w >= wide(t) + 12) || says.at(-1), long = wide(text), h = Math.min(18, v.rowH - 24); return h < 14 || w < long + 12 ? null : { x: Math.max(x + 5, v.gutter + 4), y: y + v.rowH - h - 5, w: long, h, text, due: (l || f).of.due }; };
   let shown = []; return {
     paint(g, v) { shown = []; g.save(); g.beginPath(); g.rect(v.gutter, v.top, v.W - v.gutter, v.H - v.top); g.clip(); for (const c of app.project?.clips || []) { const at = v.x(c.t); if (at > v.W || v.x(c.t + c.len) < v.gutter) continue; const b = place(v, c, g); if (!b) continue; shown.push({ ...b, id: c.id }); box(g, b.x, b.y, b.w, b.h, 4); g.fillStyle = '#10181dcc'; g.fill(); g.fillStyle = b.due ? '#f2b134' : '#eaf0f3'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(b.text, b.x + 6, b.y + b.h / 2 + 0.5); } g.restore(); },
     hit(p) { const b = shown.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h); return b ? { tag: b.id } : null; },

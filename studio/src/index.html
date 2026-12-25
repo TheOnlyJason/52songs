@@ -36,6 +36,7 @@ try { const by = Math.min(devicePixelRatio, 1), z = grown(innerWidth * by, inner
 <div id="bar" role="toolbar" aria-label="Playback">
   <button id="stop" class="ic" type="button" aria-label="Stop" title="Stop. Press again for the start"></button>
   <button id="play" type="button" aria-label="Play" title="Play or pause (Space)"></button>
+  <button id="sing" type="button" aria-label="Sing" title="Sing the part you see, or hum one where nothing is there yet"><span>Sing</span></button>
   <button id="repeat" class="ic" type="button" aria-pressed="false" aria-label="Repeat a part" title="Repeat this section, or the part marked on the bar numbers (L)"></button>
   <div id="lcd"><output id="pos" aria-live="off" aria-label="Bar and beat">1.1</output><output id="time" aria-live="off" aria-label="Time">0:00</output><i id="meter"></i></div>
   <div id="mode" class="seg" role="radiogroup" aria-label="What Play plays"><button type="button" role="radio" data-v="song">Song</button><button type="button" role="radio" data-v="loop">Loop</button></div>

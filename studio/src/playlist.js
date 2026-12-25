@@ -5,6 +5,7 @@ import { autoBeats, barBeat, gridBeats, snapBar, snapDown, snapTo } from './theo
 import { dialog, esc, icon } from './ui.js';
 import { STEPS, onWave, waveOf } from './record/waves.js';
 import { answer } from './tune/plan.js';
+import { face, leadOf, rowsOf } from './sing/one.js';
 
 const INK = '#161d22', PANEL = '#38444c', GO = '#f59d4c', HOOK = '#f0bf55';
 const ranges = new WeakMap(), signed = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`;
@@ -14,10 +15,13 @@ export class Playlist extends View {
     super(host, app, { gutter: 172, top: 68, label: 'Song timeline. Comma and full stop go to the previous and next block, Alt with up and down to the other instruments, arrow keys move the block and change its pitch, the menu key opens its menu.' });
     this.heads = document.createElement('div'); this.heads.className = 'heads'; this.heads.append(document.createElement('div')); this.stick.append(this.heads);
     this.heads.addEventListener('focusin', e => { const el = e.target.closest('.head'); if (el && e.target.matches(':focus-visible')) this.revealRow([...this.heads.firstChild.children].indexOf(el)); });
-    app.on(what => { if (what.has('project') || what.has('week')) { this.rowsFit(); this.head(); this.measure(); } else this.redraw(); }); onWave(() => this.redraw()); this.dropping();
+    app.on(what => { if (what.has('project') || what.has('week') || what.has('voices')) { this.rowsFit(); this.head(); this.measure(); } else this.redraw(); }); onWave(() => this.redraw()); this.dropping();
   }
   get beats() { return this.app.project ? this.app.length + this.app.project.bar * 2 : 16; }
-  get rows() { return this.app.project ? this.app.project.tracks.length + this.extra.length : 1; }
+  get tracks() { const { app } = this; return rowsOf(app.project, app.state.voices); }
+  get rows() { return this.app.project ? this.tracks.length + this.extra.length : 1; }
+  /** a row that is out of sight stands in the one of the voice it was made from */
+  rowOfTrack(id) { const l = this.tracks, i = l.findIndex(t => t.id === id); return i < 0 && this.app.index.tracks.has(id) ? l.findIndex(t => t.id === leadOf(this.app.project)) : i; }
   /** groups and the whole mix, once a curve is drawn there: rows of their own below the instruments */
   get extra() { return this.app.curves?.extra || []; }
   minZoom() { return Math.max(0.2, (this.W - this.gutter - 4) / this.beats); }
@@ -29,50 +33,50 @@ export class Playlist extends View {
   get grid() { const { app } = this, { snap } = app.state; return snap === 'auto' ? autoBeats(app.project, this.zx, coarse() ? 14 : 10) : gridBeats(app.project, snap); }
   home(part) { if (!this.settle(part)) return; const p = this.app.project, n = (this.W - this.gutter) / (coarse() ? 26 : 23); this.zoomTo(Math.max(part.t - p.bar * 2, 0), part.t + Math.max(n - 2, 6) * p.bar); this.app.state.clip && this.revealRow(this.rowOfClip(this.app.state.clip)); }
   show(ids) { const cs = ids.map(i => this.app.index.clips.get(i)).filter(Boolean); if (!cs.length) return; this.reveal(Math.min(...cs.map(c => c.t)), Math.max(...cs.map(c => c.t + c.len))); this.revealRow(this.rowOfClip(cs[0].id)); }
-  rowOfClip(id) { const t = M.trackOf(this.app.project, id); return this.app.project.tracks.indexOf(t); }
+  rowOfClip(id) { return this.rowOfTrack(M.trackOf(this.app.project, id)?.id); }
 
   head() {
-    const p = this.app.project, box = this.heads.firstChild, act = this.app.do; if (!p || !this.H) return;
+    const p = this.app.project, box = this.heads.firstChild, act = this.app.do; if (!p || !this.H) return; const seen = this.tracks.map(t => face(p, t, this.app.state.voices));
     Object.assign(this.heads.style, { top: `${this.top}px`, width: `${this.gutter}px`, height: `${this.H - this.top - this.bottom}px` }); this.heads.classList.toggle('small', this.gutter < 140);
-    const extra = this.extra.map(id => [id, this.app.curves.title(id)]), ids = `${p.week} ${p.tracks.map(t => `${t.id} ${t.name} ${t.color}`)} ${extra}`; if (this.headIds !== ids) {
-      this.headIds = ids; box.replaceChildren(...p.tracks.map(t => {
+    const extra = this.extra.map(id => [id, this.app.curves.title(id)]), ids = `${p.week} ${seen.map(t => `${t.id} ${t.name} ${t.color}`)} ${extra}`; if (this.headIds !== ids) {
+      this.headIds = ids; box.replaceChildren(...seen.map(t => {
         const el = document.createElement('div'); el.className = 'head'; el.style.setProperty('--c', t.color);
         el.innerHTML = `<i></i><button type="button" class="name" id="track-${esc(t.id)}" title="Volume, pitch and more"><span>${esc(t.name)}</span><b></b></button><input type="range" id="vol-${esc(t.id)}" min="0" max="1.6" step="0.01" aria-label="${esc(t.name)}: volume"><button type="button" class="m" id="mute-${esc(t.id)}" aria-label="Mute ${esc(t.name)}" title="Mute">M</button><button type="button" class="s" id="solo-${esc(t.id)}" aria-label="Solo ${esc(t.name)}" title="Solo: hear only this. With Shift: add it to the others">S</button>`;
         const [, name, vol, m, s] = el.children; name.onclick = () => this.trackPanel(t.id); vol.oninput = () => act.tracks.volume(t.id, +vol.value); vol.ondblclick = () => act.tracks.volume(t.id, 1); m.onclick = () => act.tracks.mute(t.id); s.onclick = e => act.tracks.solo(t.id, e.shiftKey);
         el.oncontextmenu = e => { e.preventDefault(); this.trackPanel(t.id); }; return el;
       }), ...extra.map(([id, name]) => { const el = document.createElement('div'), b = document.createElement('button'); el.className = 'head only'; b.type = 'button'; b.className = 'name'; b.title = 'Its curves over the song'; const s = document.createElement('span'); s.textContent = name; b.append(s); b.onclick = () => this.app.curves.enter(id); el.append(document.createElement('i'), b); return el; }));
     }
-    for (const el of [...box.children].slice(p.tracks.length)) el.style.height = `${this.rowH}px`; const solo = p.tracks.some(t => t.solo); this.leds = [];
-    p.tracks.forEach((t, i) => {
+    for (const el of [...box.children].slice(seen.length)) el.style.height = `${this.rowH}px`; const solo = p.tracks.some(t => t.solo); this.leds = [];
+    seen.forEach((t, i) => {
       const el = box.children[i], [led, name, vol, m, s] = el.children, v = t.vol ?? 1; el.style.height = `${this.rowH}px`; this.leds.push(led); el.classList.toggle('off', Boolean(t.mute || (solo && !t.solo)));
       name.lastChild.textContent = [t.tr ? signed(t.tr) : '', this.gutter < 140 && t.mute ? 'M' : '', this.gutter < 140 && t.solo ? 'S' : ''].filter(Boolean).join(' '); if (document.activeElement !== vol) vol.value = v; vol.title = `Volume ${Math.round(v * 100)} %`; vol.setAttribute('aria-valuetext', `${Math.round(v * 100)} %`); vol.style.setProperty('--v', `${v / 1.6 * 100}%`);
       m.setAttribute('aria-pressed', String(Boolean(t.mute))); s.setAttribute('aria-pressed', String(Boolean(t.solo))); for (const k of [vol, m, s]) k.disabled = this.app.readOnly;
     });
   }
   trackPanel(id) {
-    const { app } = this, act = app.do, get = () => app.index.tracks.get(id), el = document.createElement('div'); el.className = 'panel';
+    const { app } = this, act = app.do, get = () => { const t = app.index.tracks.get(id); return t && face(app.project, t, app.state.voices); }, el = document.createElement('div'); el.className = 'panel';
     el.innerHTML = `<label class="wide"><span>Volume</span><input id="panel-vol" type="range" min="0" max="1.6" step="0.01"><output></output></label><div class="wide"><span>Pitch of the whole track</span><div class="step"><button type="button" id="panel-down" aria-label="Pitch down">${icon('minus')}</button><output></output><button type="button" id="panel-up" aria-label="Pitch up">${icon('plus')}</button></div></div><p><button type="button" id="panel-mute">Mute</button> <button type="button" id="panel-solo">Solo</button> <button type="button" id="panel-all">Select all its blocks</button></p>`;
     const [vol, tr] = el.querySelectorAll('output'), range = el.querySelector('input'), show = () => { const t = get(); if (!t) return; range.value = t.vol ?? 1; vol.textContent = `${Math.round((t.vol ?? 1) * 100)} %`; range.setAttribute('aria-valuetext', vol.textContent); tr.textContent = t.tr ? signed(t.tr) : '0'; el.querySelector('#panel-mute').setAttribute('aria-pressed', String(Boolean(t.mute))); el.querySelector('#panel-solo').setAttribute('aria-pressed', String(Boolean(t.solo))); for (const b of el.querySelectorAll('input, button:not(#panel-all)')) b.disabled = app.readOnly; };
     range.oninput = () => act.tracks.volume(id, +range.value); const on = (k, fn) => { el.querySelector(k).onclick = fn; }; on('#panel-down', () => act.tracks.pitch(id, -1)); on('#panel-up', () => act.tracks.pitch(id, 1)); on('#panel-mute', () => act.tracks.mute(id)); on('#panel-solo', () => act.tracks.solo(id)); on('#panel-all', () => { act.blocks.track(id); d.close(); });
-    const more = app.extra('track', id).filter(i => i.run); if (more.length) { const row = document.createElement('p'); row.append(...more.map(i => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i.label; b.onclick = () => { d.close(); i.run(); }; return b; })); el.append(row); }
+    const more = [...(leadOf(app.project) === id ? [{ label: app.state.voices ? 'Show my voice as one row' : 'Show doubles and echo as rows', run: () => app.set({ voices: !app.state.voices }) }] : []), ...app.extra('track', id)].filter(i => i.run); if (more.length) { const row = document.createElement('p'); row.append(...more.map(i => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i.label; b.onclick = () => { d.close(); i.run(); }; return b; })); el.append(row); }
     show(); const off = app.on(show), d = dialog(get().name, el, [], { light: true }); d.addEventListener('close', off, { once: true });
   }
 
   paint(g) {
     const { app, W, H, gutter: G, top: T, rowH, zx } = this, p = app.project; if (!p) return;
-    const S = app.state, x = app.index, len = app.length, X = b => Math.round(this.x(b)), a = this.from, b = this.to, solo = p.tracks.some(t => t.solo), end = Math.min(X(len), W);
+    const rows = this.tracks, S = app.state, x = app.index, len = app.length, X = b => Math.round(this.x(b)), a = this.from, b = this.to, solo = p.tracks.some(t => t.solo), end = Math.min(X(len), W);
     this.heads.firstChild.style.transform = `translateY(${-this.scroll.scrollTop}px)`; g.textBaseline = 'middle';
     g.fillStyle = '#273138'; g.fillRect(G, T, W - G, H - T); g.fillStyle = '#313c44'; if (end > G) g.fillRect(G, T, end - G, H - T);
     const four = p.bar * 4; g.fillStyle = '#ffffff09'; for (let t = Math.floor(a / four / 2) * 2 * four + four; t < Math.min(b, len); t += 2 * four) g.fillRect(X(t), T, X(Math.min(t + four, len)) - X(t), H - T);
     const every = p.bar * zx >= 11 ? 1 : 4, line = (t, c) => { g.fillStyle = c; g.fillRect(X(t), T, 1, H - T); };
     if (zx >= 13) for (let t = Math.ceil(a); t < Math.min(b, len); t++) if (t % p.bar) line(t, '#2b353c'); for (let n = Math.floor(a / p.bar / every) * every; n * p.bar < Math.min(b, len); n += every) line(n * p.bar, n % 4 ? '#262f36' : '#1d252a');
-    p.tracks.forEach((t, r) => { const y = Math.round(this.y(r + 1)); if (y > T && y < H + 2) { g.fillStyle = '#20282e'; g.fillRect(G, y - 1, W - G, 1); } });
+    rows.forEach((t, r) => { const y = Math.round(this.y(r + 1)); if (y > T && y < H + 2) { g.fillStyle = '#20282e'; g.fillRect(G, y - 1, W - G, 1); } });
     const moving = this.drag && !this.drag.copy ? this.drag.ids : null;
-    for (const sel of [false, true]) p.tracks.forEach((t, r) => {
+    for (const sel of [false, true]) rows.forEach((t, r) => {
       const y = Math.round(this.y(r)); if (y > H || y + rowH < T) return; const quiet = Boolean(t.mute || (solo && !t.solo));
       for (const c of x.lanes.get(t.id)) if (S.sel.has(c.id) === sel && c.t + c.len > a && c.t < b) { g.globalAlpha = moving && moving.has(c.id) ? 0.3 : 1; this.block(g, c, t, y, { sel, quiet, open: c.id === S.clip }); g.globalAlpha = 1; }
     });
-    p.tracks.forEach((t, r) => { const y = Math.round(this.y(r)); if (y > H || y + rowH < T) return; let last = -1; for (const c of x.lanes.get(t.id)) { if (c.mute) continue; const e = Math.min(last, c.t + c.len); if (c.t < e - 1e-3 && e > a && c.t < b) { const l = Math.max(X(c.t), G), w = Math.min(X(e), W) - l; g.fillStyle = '#141b20'; g.fillRect(l, y + rowH - 7, w, 5); g.fillStyle = '#fff'; for (let d = 0; d < w; d += 8) g.fillRect(l + d, y + rowH - 7, Math.min(4, w - d), 5); } last = Math.max(last, c.t + c.len); } });
+    rows.forEach((t, r) => { const y = Math.round(this.y(r)); if (y > H || y + rowH < T) return; let last = -1; for (const c of x.lanes.get(t.id)) { if (c.mute) continue; const e = Math.min(last, c.t + c.len); if (c.t < e - 1e-3 && e > a && c.t < b) { const l = Math.max(X(c.t), G), w = Math.min(X(e), W) - l; g.fillStyle = '#141b20'; g.fillRect(l, y + rowH - 7, w, 5); g.fillStyle = '#fff'; for (let d = 0; d < w; d += 8) g.fillRect(l + d, y + rowH - 7, Math.min(4, w - d), 5); } last = Math.max(last, c.t + c.len); } });
     if (S.loop && S.looping) { g.fillStyle = '#10151866'; const l = Math.max(X(S.loop[0]), G), r = Math.min(X(S.loop[1]), W); if (l > G) g.fillRect(G, T, l - G, H - T); if (r < W) g.fillRect(Math.max(r, G), T, W - Math.max(r, G), H - T); }
     this.strips(g, X, len);
   }
@@ -115,7 +119,7 @@ export class Playlist extends View {
   }
   strips(g, X, len) {
     const { app, W, H, gutter: G, top: T, zx } = this, p = app.project, S = app.state, x = app.index, full = W - G, mx = b => G + b / this.beats * full, a = this.from, b = this.to;
-    g.fillStyle = '#20282e'; g.fillRect(G, 0, W - G, this.mini); const mh = (this.mini - 5) / p.tracks.length; p.tracks.forEach((t, r) => { g.fillStyle = t.color; g.globalAlpha = t.mute ? 0.25 : 0.85; for (const c of x.lanes.get(t.id)) g.fillRect(mx(c.t), 2 + r * mh, Math.max(c.len / this.beats * full - 0.6, 0.8), Math.max(mh - 0.5, 1)); }); g.globalAlpha = 1;
+    g.fillStyle = '#20282e'; g.fillRect(G, 0, W - G, this.mini); const mh = (this.mini - 5) / this.tracks.length; this.tracks.forEach((t, r) => { g.fillStyle = t.color; g.globalAlpha = t.mute ? 0.25 : 0.85; for (const c of x.lanes.get(t.id)) g.fillRect(mx(c.t), 2 + r * mh, Math.max(c.len / this.beats * full - 0.6, 0.8), Math.max(mh - 0.5, 1)); }); g.globalAlpha = 1;
     if (this.zx > this.minZoom() * 1.02) { const l = mx(a), r = mx(Math.min(b, this.beats)); g.fillStyle = '#12181cb0'; g.fillRect(G, 0, l - G, this.mini); g.fillRect(r, 0, W - r, this.mini); g.strokeStyle = '#e8eef1'; g.lineWidth = 1; g.strokeRect(l + 0.5, 0.5, Math.max(r - l - 1, 6), this.mini - 2); }
     const y1 = this.mini, y2 = this.mini + this.parts; g.fillStyle = '#2b353c'; g.fillRect(G, y1, W - G, this.parts + this.bars); g.font = `600 13px ${FONT}`; g.textAlign = 'left';
     p.sections.forEach((s, i) => { const l = X(s.t), r = X(s.t + s.len); if (r < G || l > W) return; const on = this.hover?.kind === 'section' && this.hover.i === i, L = Math.max(l, G); box(g, l + 1, y1 + 2, r - l - 2, this.parts - 4, 3); g.fillStyle = s.hook ? on ? '#ffd377' : HOOK : on ? '#7d909c' : i % 2 ? '#54646e' : '#5f707b'; g.fill(); g.fillStyle = s.hook ? '#231a06' : '#ffffff'; g.fillText(this.clipText(g, s.name, Math.min(r, W) - L - 10), L + 6, y1 + this.parts / 2 + 0.5); });
@@ -125,7 +129,7 @@ export class Playlist extends View {
   }
   front(g) {
     const { app, W, H, gutter: G, top: T } = this, p = app.project, d = this.drag, S = app.state, v = app.player; if (!p) return;
-    this.leds?.forEach((el, i) => { const k = v.playing ? Math.round(v.light(p.tracks[i].id) * 20) / 20 : 0; if (el.k !== k) { el.k = k; el.style.opacity = 0.5 + 0.5 * Math.min(k, 1); el.style.boxShadow = k > 0.15 ? `0 0 ${Math.round(k * 9)}px ${p.tracks[i].color}` : ''; } });
+    this.leds?.forEach((el, i) => { const k = v.playing ? Math.round(v.light(this.tracks[i]?.id) * 20) / 20 : 0; if (el.k !== k) { el.k = k; el.style.opacity = 0.5 + 0.5 * Math.min(k, 1); el.style.boxShadow = k > 0.15 ? `0 0 ${Math.round(k * 9)}px ${p.tracks[i].color}` : ''; } });
     g.save(); g.beginPath(); g.rect(G, 0, W - G, H); g.clip();
     if (d?.ids) {
       g.save(); g.beginPath(); g.rect(G, T, W - G, H - T); g.clip(); const next = d.kind === 'size' && M.index(d.preview(p));
@@ -133,7 +137,7 @@ export class Playlist extends View {
       g.restore();
     }
     if (d?.kind === 'box') { const l = this.x(Math.min(d.a, d.b)), r = this.x(Math.max(d.a, d.b)), t = this.y(Math.min(d.r, d.s)), b = this.y(Math.max(d.r, d.s)); g.fillStyle = '#ffffff1f'; g.fillRect(l, Math.max(t, T), r - l, b - Math.max(t, T)); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(l + 0.5, Math.max(t, T) + 0.5, r - l, b - Math.max(t, T)); }
-    if (this.landing?.t != null && !d) { const { t, track } = this.landing, x = Math.round(this.x(t)), r = track && (track.kind === 'audio' || /^New (sound|drum)/.test(this.landing.text)) ? p.tracks.indexOf(track) : -1, y = r < 0 ? T : Math.round(this.y(r)); g.fillStyle = '#ffffff2e'; g.fillRect(x, y, W - x, r < 0 ? H - T : this.rowH); g.fillStyle = '#fff'; g.fillRect(x - 1, T, 2, H - T); tag(g, this.landing.text || `${r < 0 ? 'New track' : track.name}, bar ${barBeat(t, p)}`, this.last.x, this.last.y, W, H, G); }
+    if (this.landing?.t != null && !d) { const { t, track } = this.landing, x = Math.round(this.x(t)), r = track && (track.kind === 'audio' || /^New (sound|drum)/.test(this.landing.text)) ? this.tracks.indexOf(track) : -1, y = r < 0 ? T : Math.round(this.y(r)); g.fillStyle = '#ffffff2e'; g.fillRect(x, y, W - x, r < 0 ? H - T : this.rowH); g.fillStyle = '#fff'; g.fillRect(x - 1, T, 2, H - T); tag(g, this.landing.text || `${r < 0 ? 'New track' : track.name}, bar ${barBeat(t, p)}`, this.last.x, this.last.y, W, H, G); }
     if (d?.kind === 'region') { const l = this.x(d.a), r = this.x(d.b); g.fillStyle = '#f59d4c66'; g.fillRect(l, this.mini + this.parts, r - l, this.bars); g.fillStyle = '#f59d4c1c'; g.fillRect(l, T, r - l, H - T); }
     const pos = app.spot ?? -1; if (S.mode !== 'loop' && v.sounding && S.follow) this.follow(pos);
     if (pos >= 0) { const x = Math.round(this.x(pos)), full = W - G; g.fillStyle = GO; if (x >= G - 6 && x <= W + 6) { g.fillRect(x - 1, T - 4, 2, H); g.beginPath(); g.moveTo(x - 7, T - this.bars + 6); g.lineTo(x + 7, T - this.bars + 6); g.lineTo(x, T - 3); g.fill(); } g.fillRect(G + pos / this.beats * full - 1, 0, 2, this.mini); }
@@ -144,8 +148,8 @@ export class Playlist extends View {
     const { app, gutter: G, top: T } = this, q = app.project; if (!q || p.x < G) return null; const S = app.state;
     if (p.y < this.mini) return { kind: 'mini' }; if (p.y < this.mini + this.parts) { const i = q.sections.findIndex(s => p.beat >= s.t && p.beat < s.t + s.len); return i < 0 ? null : { kind: 'section', i }; }
     if (p.y < T) { const near = S.loop && S.loop.map(b => Math.abs(this.x(b) - p.x)); return near && Math.min(...near) < (p.touch ? 16 : 7) ? { kind: 'edge', side: near[0] < near[1] ? 0 : 1 } : { kind: 'ruler' }; }
-    const r = Math.floor(p.row), t = q.tracks[r]; if (!t) return { kind: 'none' }; const z = p.touch ? 18 : 8, more = p.touch ? 10 : 0, here = [];
-    for (const c of app.index.lanes.get(t.id)) { const l = this.x(c.t), e = this.x(c.t + c.len), sel = S.sel.has(c.id), m = sel ? more : 0; if (p.x < l - m || p.x >= e + m) continue; const w = e - l, k = Math.min(z, w / 4), rest = p.touch ? 24 : 5, sound = t.kind === 'audio' && w > 30 && w > 3.4 * rest && (sel || !p.touch), y = this.y(r) + 1 + this.strip, near = p.touch ? 17 : 9, high = p.y < y + (p.touch ? Math.max(this.rowH * 0.32, 10) : Math.min((this.rowH - this.strip) * 0.4, 10)), fade = sound && high && p.y > y - (p.touch ? 14 : 3) && [['fi', l + Math.max(M.fadeIn(c) * this.zx, rest)], ['fo', e - 1 - Math.max(M.fadeOut(c) * this.zx, rest)]].map(([s, x]) => [s, Math.abs(p.x - x)]).sort((a, b) => a[1] - b[1]).find(f => f[1] < near)?.[0], edge = fade ? null : p.x > e - k ? 'r' : p.x < l + k && w > 36 ? 'l' : null; here.push({ ...(fade ? { fade } : {}), kind: 'clip', id: c.id, edge, track: t.id, r, sel, out: p.x < l || p.x >= e }); }
+    const r = Math.floor(p.row), t = this.tracks[r]; if (!t) return { kind: 'none' }; const z = p.touch ? 18 : 8, more = p.touch ? 10 : 0, here = [];
+    for (const c of app.index.lanes.get(t.id)) { const l = this.x(c.t), e = this.x(c.t + c.len), sel = S.sel.has(c.id), m = sel ? more : 0; if (p.x < l - m || p.x >= e + m) continue; const w = e - l, k = Math.min(z, w / 4), rest = p.touch ? 24 : 5, sound = t.kind === 'audio' && w > 30 && w > 3.4 * rest && (sel || !p.touch), y = this.y(r) + 1 + this.strip, near = p.touch ? 17 : 9, high = p.y < y + (p.touch ? Math.max(this.rowH * 0.32, 10) : Math.min((this.rowH - this.strip) * (this.rowH < 30 ? 0.3 : 0.4), 10)), fade = sound && high && p.y > y - (p.touch ? 14 : 3) && [['fi', l + Math.max(M.fadeIn(c) * this.zx, rest)], ['fo', e - 1 - Math.max(M.fadeOut(c) * this.zx, rest)]].map(([s, x]) => [s, Math.abs(p.x - x)]).sort((a, b) => a[1] - b[1]).find(f => f[1] < near)?.[0], edge = fade ? null : p.x > e - k ? 'r' : p.x < l + k && w > 36 ? 'l' : null; here.push({ ...(fade ? { fade } : {}), kind: 'clip', id: c.id, edge, track: t.id, r, sel, out: p.x < l || p.x >= e }); }
     const top = here.filter(h => h.sel).at(-1) || here.at(-1); return top ? { ...top, all: here.filter(h => !h.out).map(h => h.id) } : { kind: 'lane', track: t.id, r };
   }
   grabs(h) { return Boolean(h && (/mini|ruler|edge/.test(h.kind) || (h.kind === 'clip' && this.app.state.sel.has(h.id)))); }
@@ -164,7 +168,7 @@ export class Playlist extends View {
         const u = g(q), v = Math.min(Math.max(q.beat, 0), app.length), l = Math.min(fix, edge ? snapTo(v, u) : v), r = Math.max(fix, edge ? snapTo(v, u) : v); d.a = edge ? l : Math.floor((l + e) / u) * u; d.b = edge ? r : Math.min(Math.ceil((r - e) / u) * u, app.length); d.text = d.b > d.a ? `Repeat ${this.words(d.b - d.a)}` : '';
       }, end: q => { if (!edge && Math.abs(q.x - p.x) < 8) return this.click(h, q); if (d.b - d.a > 0.05) app.set({ loop: [d.a, d.b], looping: true, mode: 'song' }); else app.do.song.once(); } }; return d;
     }
-    if (h.kind === 'lane' || h.kind === 'none') { const d = { kind: 'box', a: p.beat, b: p.beat, r: p.row, s: p.row, move: q => { d.b = q.beat; d.s = Math.min(Math.max(q.row, 0), this.rows); }, end: q => { const [a, b, r, s] = [Math.min(d.a, d.b), Math.max(d.a, d.b), Math.min(d.r, d.s), Math.max(d.r, d.s)], got = app.project.tracks.flatMap((t, i) => i + 1 > r && i < s ? app.index.lanes.get(t.id).filter(c => c.t < b && c.t + c.len > a).map(c => c.id) : []); app.select(q.shift || p.shift ? [...S.sel, ...got] : got); } }; return d; }
+    if (h.kind === 'lane' || h.kind === 'none') { const d = { kind: 'box', a: p.beat, b: p.beat, r: p.row, s: p.row, move: q => { d.b = q.beat; d.s = Math.min(Math.max(q.row, 0), this.rows); }, end: q => { const [a, b, r, s] = [Math.min(d.a, d.b), Math.max(d.a, d.b), Math.min(d.r, d.s), Math.max(d.r, d.s)], got = this.tracks.flatMap((t, i) => i + 1 > r && i < s ? app.index.lanes.get(t.id).filter(c => c.t < b && c.t + c.len > a).map(c => c.id) : []); app.select(q.shift || p.shift ? [...S.sel, ...got] : got); } }; return d; }
     if (app.readOnly) { app.edit(); return null; }
     if (!S.sel.has(h.id)) app.select(p.ctrl ? [...S.sel, h.id] : [h.id], h.id); else if (S.clip !== h.id) app.select(S.sel, h.id);
     const x = app.index, ids = new Set(app.state.sel), c0 = x.clips.get(h.id), q0 = x.pats.get(c0.p); this.redraw(); return h.fade ? this.fading(h, p, ids, c0) : h.edge ? this.sizing(h, p, ids, c0, q0) : this.moving(h, p, ids, c0, q0);
@@ -173,7 +177,7 @@ export class Playlist extends View {
     const { app } = this, pr = app.project, own = [...ids].map(i => app.index.clips.get(i)), first = Math.min(...own.map(c => c.t)), lanes = new Set([...ids].map(i => M.trackOf(pr, i).id)), from = app.index.tracks.get(h.track), free = lanes.size === 1 && from.kind !== 'drums';
     const d = { kind: 'move', ids, lead: h.id, dt: 0, to: null, copy: p.copy, move: q => {
       const by = q.beat - p.beat, bars = Math.round(by / pr.bar) * pr.bar, close = !q.free && app.state.snap === 'auto' && c0.len >= pr.bar - 0.01, whole = close && bars && (this.grid >= pr.bar || snapBar(by, pr.bar, this.zx) !== null), line = close && !whole ? snapBar(c0.t + by, pr.bar, this.zx) : null;   // whole bars come first: a loop with an upbeat keeps its place in the bar
-      d.dt = M.round(Math.max(whole ? bars : line === null ? this.snap(by, q.free) : line - c0.t, -first)); d.copy = q.copy; const t = pr.tracks[Math.min(Math.max(Math.floor(q.row), 0), pr.tracks.length - 1)]; d.to = free && t !== from && t.kind === from.kind ? t.id : null;
+      d.dt = M.round(Math.max(whole ? bars : line === null ? this.snap(by, q.free) : line - c0.t, -first)); d.copy = q.copy; const rows = this.tracks, t = rows[Math.min(Math.max(Math.floor(q.row), 0), rows.length - 1)]; d.to = free && t !== from && t.kind === from.kind ? t.id : null;
       const n = d.dt / pr.bar; d.text = [d.copy ? 'Copy to' : 'Bar', `${d.copy ? 'bar ' : ''}${barBeat(c0.t + d.dt, pr)}`, d.dt && !d.copy && !(d.to && this.W < 560) ? `(${this.words(Math.abs(d.dt))} ${n < 0 ? 'earlier' : 'later'})` : '', d.to ? from.kind === 'audio' ? `, on ${t.name}` : `, played by ${t.name}` : t !== from && !free ? lanes.size > 1 ? '' : ', drums stay on their row' : ''].filter(Boolean).join(' ').replace(' ,', ','); if (d.was !== d.copy) { d.was = d.copy; this.redraw(); }
     }, end: () => {
       if (!d.dt && !d.to) return; let made = [...ids]; const many = ids.size > 1 ? 'blocks' : 'block', under = d.copy ? [] : M.beneath(pr, ids).map(c => c.id);
@@ -191,7 +195,7 @@ export class Playlist extends View {
     const el = this.host, at = e => { const p = this.local(e), { app } = this, over = app.project && p.x >= this.gutter; return { t: over ? Math.min(Math.max((app.state.snap === 'auto' && !e.altKey ? snapBar(p.beat, app.project.bar, this.zx) : null) ?? snapTo(p.beat, this.grid), 0), app.length) : null, track: over && p.y >= this.top ? app.project.tracks[Math.floor(p.row)] : null }; };
     el.addEventListener('dragover', e => { if (!carries(e) || !this.app.project || !this.app.takeFiles) return; e.preventDefault(); e.dataTransfer.dropEffect = this.app.readOnly ? 'none' : 'copy'; this.last = this.local(e); this.landing = at(e); const s = carried(); if (s && !s.own && !s.file) this.landing.text = this.app.sounds.overWords(this.app.project, s, this.landing.track); this.ask(); });
     el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) { this.landing = null; this.ask(); } });
-    el.addEventListener('drop', e => { if (!carries(e) || !this.app.takeFiles) return; e.preventDefault(); const { t, track } = at(e); this.landing = null; this.ask(); if (e.dataTransfer.types.includes(CARRIED)) { if (carried()) this.app.sounds.dropOver(this.app, carried(), { t, track }); return; } this.app.takeFiles([...e.dataTransfer.files], { t: t ?? undefined, track: track?.kind === 'audio' ? track.id : undefined }); });
+    el.addEventListener('drop', e => { if (!carries(e) || !this.app.takeFiles) return; e.preventDefault(); const { t, track } = at(e), near = this.app.state.snap === 'auto' && !e.altKey; this.landing = null; this.ask(); if (e.dataTransfer.types.includes(CARRIED)) { if (carried()) this.app.sounds.dropOver(this.app, carried(), { t, track, near }); return; } this.app.takeFiles([...e.dataTransfer.files], { t: t ?? undefined, near, track: track?.kind === 'audio' ? track.id : undefined }); });
   }
   sizing(h, p, ids, c0, q0) {
     const { app } = this, r = h.edge === 'r', at = r ? c0.t + c0.len : c0.t, start = c0.t - (c0.off || 0);
@@ -244,7 +248,7 @@ export class Playlist extends View {
   key(e) {
     const f = { '[': ['fi', 1], '{': ['fi', -1], ']': ['fo', 1], '}': ['fo', -1] }[e.key]; if (f && this.app.fade) return this.app.fade(...f);
     const { app } = this, p = app.project, d = { ',': -1, '.': 1 }[e.key], v = e.altKey && { ArrowUp: -1, ArrowDown: 1 }[e.key]; if ((!d && !v) || !p) return false; const c = app.index.clips.get(app.state.clip), lane = t => app.index.lanes.get(t.id) || []; let to;
-    if (!c) to = p.tracks.map(lane).find(l => l.length)?.[0]; else if (d) { const l = lane(M.trackOf(p, c.id)); to = l[l.indexOf(c) + d]; } else for (let r = this.rowOfClip(c.id) + v; r >= 0 && r < p.tracks.length && !to; r += v) to = [...lane(p.tracks[r])].sort((a, b) => Math.abs(a.t - c.t) - Math.abs(b.t - c.t))[0];
+    if (!c) to = p.tracks.map(lane).find(l => l.length)?.[0]; else if (d) { const l = lane(M.trackOf(p, c.id)); to = l[l.indexOf(c) + d]; } else for (let r = this.rowOfClip(c.id) + v; r >= 0 && r < this.tracks.length && !to; r += v) to = [...lane(this.tracks[r])].sort((a, b) => Math.abs(a.t - c.t) - Math.abs(b.t - c.t))[0];
     if (to) { app.select([to.id], to.id); this.show([to.id]); this.revealRow(this.rowOfClip(to.id)); const q = app.index.pats.get(to.p); app.announce(`${M.trackOf(p, to.id).name}, ${q.name}, bar ${barBeat(to.t, p)}, ${this.words(to.len)}${to.tr ? `, ${M.step(to.tr)}` : ''}`); } return true;
   }
 }

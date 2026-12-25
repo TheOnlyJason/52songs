@@ -1,13 +1,13 @@
-import { dialog } from '../ui.js';
+import { dialog, placed } from '../ui.js';
 import { entry, shape, template } from './menu.js';
 import { asked } from './checks.js';
 import { bring, sorry } from '../arrive.js';
 
 const FILES = /^(Open a project file|Add a sound file)$/;
 export class Program {
-  constructor(app) { Object.assign(this, { app, api: null, state: 'unavailable', own: false, last: '' }); this.ready = this.look(); }
+  constructor(app) { Object.assign(this, { app, api: null, state: 'unavailable', known: false, own: false, last: '' }); this.ready = this.look(); }
   async look() {
-    const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); if (!d) return; this.own = Boolean(d.Menu && d.window); document.body.classList.toggle('own-window', this.own); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint(); this.room(); bring('program/diary.js', { quiet: true }).then(m => { this.diary = new m.Diary(this.app); }).catch(() => {});
+    this.app.store?.ready?.then(() => this.fresh()); const d = this.api = await Promise.resolve(window.claude?.use?.('desktop')).catch(() => null); this.asked = true; if (!d) return this.fresh(); this.own = Boolean(d.Menu && d.window); document.body.classList.toggle('own-window', this.own); if (this.own && this.app.state.save) this.app.set({ save: placed(this.app.state.save) }); await this.fresh(); addEventListener('focus', () => this.fresh()); if (!this.own) return void this.hint(); this.room(); bring('program/diary.js', { quiet: true }).then(m => { this.diary = new m.Diary(this.app); }).catch(() => {});
     addEventListener('beforeunload', () => setTimeout(() => { if (/count|on|saving/.test(this.app.record?.rec.phase)) this.app.say('A recording is running. Stop it first, then close the window.', null, 8000); }));   // Electron keeps the window open then, but asks nothing: it would look as if closing were broken
     if (!document.hasFocus()) window.focus();   // the page lies in a frame, and no key reaches a frame that nobody has pressed yet: the first Space would do nothing. Not beside a chat, where that would take the cursor out of the text
     bring('program/icon.js', { quiet: true }).then(m => d.app?.dock?.setIcon(m.icon())).catch(e => console.warn(`icon: ${e.message}`)); if (await Promise.resolve(d.os?.platform()).catch(() => '') !== 'darwin') return; await this.app.tools; this.mac(); this.bar(); this.app.on(() => { clearTimeout(this.soon); this.soon = setTimeout(() => this.bar(), 400); });   // Windows and Linux have no such menu bar: the buttons of the page are the menu there
@@ -33,7 +33,10 @@ export class Program {
     const { model } = this.app, item = (label, key, more = {}, shift) => ({ label, accelerator: `${shift ? 'Shift+' : ''}Cmd+${key.toUpperCase()}`, run: () => this.press(key, shift), ...more });
     return [item('Undo', 'z', { off: !model.canUndo }), item('Redo', 'z', { off: !model.canRedo }, true), '-', item('Cut', 'x'), item('Copy', 'c'), item('Paste', 'v'), item('Duplicate', 'd'), item('Select all', 'a')];
   }
-  async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; const b = document.querySelector('#get'); b.hidden = this.own || this.state !== 'available' || matchMedia('(pointer: coarse)').matches; b.onclick = () => this.item?.run(); }
+  async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; this.known ||= this.asked; const b = document.querySelector('#get'); b.hidden = !this.offered; b.onclick = () => this.install(); }
+  /** also where it cannot be done, in a browser: whoever has heard of it looks for the button, and nothing would say why there is none. Not to somebody who was only sent a song */
+  get offered() { return Boolean(this.known) && !this.own && this.state !== 'installed' && !this.app.store?.refused && !matchMedia('(pointer: coarse)').matches; }
+  install() { if (this.state === 'available') this.item.run(); else this.way(); }
   get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
   get where() { return { program: 'the installed program', app: 'the Claude app', browser: 'this browser' }[this.kind]; }
   /** Installing has to come straight from the click: Claude refuses it otherwise */
@@ -41,7 +44,12 @@ export class Program {
     const i = this.api?.install; if (this.state === 'available') return { label: 'Install as a program', run: () => this.after(i.request()) }; if (this.state === 'installed') return !this.own && i.open ? { label: 'Open the installed program', run: () => this.after(i.open(), true) } : null;
     return i && !this.own && !matchMedia('(pointer: coarse)').matches ? { label: 'Install as a program', run: () => this.way() } : null;
   }
-  way() { dialog('The studio as a program', '<p>The studio can be a program on your computer, with its own window and its own icon. A browser cannot install it, the Claude app can.</p><ol><li>Open the Claude app on this computer.</li><li>In it, open 52songs studio. It is among your artifacts.</li><li>In the studio, press <b>Install</b> at the top, beside Export. Where the window is narrow, it is <b>Install as a program</b>, the last entry under Export or in the menu with the dots.</li></ol><p>Songs that are saved with the page are there, too.</p>', [{ label: 'Close', main: true }], { light: true }); }
+  /** the names are those of Claude's own help page, "Install an artifact as an app" */
+  way() {
+    const mac = /Mac/.test(navigator.platform), text = this.kind === 'app' ? `<p>The Claude app on this computer cannot install it yet. It may only need an update.</p><ol><li>${mac ? 'At the very top of the screen press <b>Claude</b>, then <b>Check for Updates</b>.' : 'Update the Claude app.'}</li><li>Open the studio in it again and press <b>Install</b>.</li></ol><p>If that does not help: in some companies somebody has to allow it first, in Claude under Organization settings, Artifacts.</p>`
+      : `<p>Installed, the studio has a window and an icon of its own. A browser cannot install it, the Claude app can.</p><ol><li>Open the <b>Claude app</b> on this computer. If you do not have it yet, it is at <a href="https://claude.ai/download" target="_blank" rel="noopener">claude.ai/download</a>. Sign in with the same account as here.</li><li>In it, open <b>52songs studio</b>. It is under <b>Artifacts</b>, which some plans call <b>Your library</b>.</li><li>Press <b>Install</b> at the top, beside Export, and once more when Claude asks. Where the window is narrow, it is <b>Install as a program</b>, the last entry under Export.</li></ol><p>${mac ? 'Later, press Cmd and Space and type <b>52songs</b> to open it.' : 'Later it is among your programs.'} Songs that are saved with the page are there, too.</p>`;
+    dialog('Install the studio', text, [{ label: 'Close', main: true }], { light: true });
+  }
   /** once, on a computer, in a quiet moment, to somebody who has made something here */
   async hint() {
     const KEY = '52songs-studio/program-told', { app } = this; if (this.state === 'available') return; try { if (localStorage.getItem(KEY) || !localStorage.getItem('52songs-studio/seen')) return; } catch { return; } for (let calm = 0; calm < 8;) { await new Promise(r => setTimeout(r, 1000)); calm = app.booted && !document.hidden && !app.player.playing && !document.querySelector('dialog[open]') && !app.partner.last() && app.record?.rec.phase === 'idle' ? calm + 1 : 0; }

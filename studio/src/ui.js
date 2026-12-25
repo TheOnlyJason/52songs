@@ -23,6 +23,8 @@ const P = {
 export const icon = name => `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${P[name]}</svg>`;
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const MAC = /Mac|iP(hone|ad)/.test(navigator.platform), CMD = MAC ? 'Cmd' : 'Ctrl';
+/** the studio as a program of its own has no browser that anybody could see */
+export const placed = s => document.body.classList.contains('own-window') ? s.replace(/\b(i)n this browser\b/gi, (_, i) => `${i === 'I' ? 'O' : 'o'}n this ${MAC ? 'Mac' : 'computer'}`).replace(/\b(t)his browser\b/gi, `$1his ${MAC ? 'Mac' : 'computer'}`) : s;
 /** Ctrl Q stays Control Q: Cmd Q would close the program */
 export const keyed = s => MAC ? s.replace(/\bCtrl Q\b/g, 'Control Q').replace(/\bCtrl\b/g, 'Cmd').replace(/\bAlt\b/g, 'Option').replace(/\bDel\b/g, 'Delete') : s;
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -36,7 +38,7 @@ export const lend = partner => { voice = partner; };
 export const hush = () => { const l = last; last = null; l?.take(); };
 /** what came of a press or a wish; gives back a handle to take it away; action: {label, run, now: only until the next change, gone: called when the message goes, whatever the reason}; ms 0: until something else is said */
 export function say(text, action, ms = action ? 9000 : 2600, weight = 2) {
-  if (!voice) return; since = ms ? performance.now() : Infinity; last = voice.say({ text, weight, buttons: action ? [{ label: action.label, run: () => action.run() }] : [], until: [ms || Infinity, action?.now ? 'change' : null].filter(Boolean), gone: action?.gone ? () => action.gone() : null }); last.bare = !action; return last;
+  if (!voice) return; since = ms ? performance.now() : Infinity; last = voice.say({ text: placed(text), weight, buttons: action ? [{ label: action.label, run: () => action.run() }] : [], until: [ms || Infinity, action?.now ? 'change' : null].filter(Boolean), gone: action?.gone ? () => action.gone() : null }); last.bare = !action; return last;
 }
 /** something is about to be lost: it is said even while somebody records or sings */
 export const warn = (text, action, ms = 12000) => say(text, action, ms, 1);

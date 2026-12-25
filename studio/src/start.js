@@ -17,7 +17,7 @@ const WAYS = [
   { icon: 'record', name: 'Sing or play into it', about: 'Voice, guitar, a sound file', tool: 'record' }, { icon: 'pencil', name: 'I have words', about: 'They get a tune and a band', can: app => Boolean(app.words), run: app => app.words.have() }, { icon: 'loop', name: 'Start from a loop', about: 'Its tempo and key become the song’s', can: app => Boolean(app.loops), run: app => app.loops.begin() }, { icon: 'key', name: 'Play on keys', about: 'On the screen or keyboard', tool: 'play' }, { icon: 'jam', name: 'Jam with a band', about: 'Play, and they join in', tool: 'jam' },
   { icon: 'project', name: 'Open an FL Studio project', about: 'Notes, patterns and playlist', can: app => Boolean(app.flp), run: app => app.flp.choose() },
   { icon: 'split', name: 'Take a song apart', about: 'Vocals, drums, bass, the rest', tool: 'split' }, { icon: 'chat', name: 'Ask Claude', about: 'Say what you want to hear', tool: 'chat' },
-  { icon: 'desk', name: 'Install as a program', about: 'In a window of its own, on this computer', can: app => app.program?.state === 'available', run: app => app.program.item?.run() },
+  { icon: 'desk', name: 'Install as a program', about: 'In a window of its own, on this computer', can: app => app.program?.offered, run: app => app.program.install() },
 ];
 
 const IN_SIGHT = 6, HURRY = 8000;   // styles that the start shows before "More styles" (style.css)
