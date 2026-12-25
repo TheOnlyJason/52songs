@@ -38,6 +38,9 @@ export async function finish(project, { guide = null, signal, on = () => {}, ren
     const came = await before || theirs || plan.was;
     const far = v => distance(v.bands, guide?.bands || RECORD), told = v => Object.fromEntries(Object.entries({ loud: v.loud, peak: v.peak, range: v.range, wide: v.wide, far: far(v) }).map(([k, x]) => [k, Math.round(x * 1000) / 1000]));
     const mark = { made: made.mix || {}, ...(said.mix ? { before: said.mix } : {}), was: told(came), now: told(now), goal: plan.goal, sections: heard.places.length, form: formOf(project), ...(guide ? { like: guide.name } : {}), did: { strip: plan.strip, width: plan.width, push: plan.push, back: Boolean(plan.back), held: plan.less > 0, ...(own ? { own: true } : {}) } };
-    w.end(); return { project: { ...made, brain: { ...base.brain, finish: mark } }, mark, plan, was: came, now };
+    const last = { ...plan, push: plan.push - Math.max(over, 0), top: plan.top - Math.max(over, 0) };
+    /** the same finish on a song of the same form whose whole mix has been changed meanwhile: only what the finish adds is laid on it */
+    const onto = q => { const now = unfinished(q), theirs = ownLimiter(now), bare = without(now, theirs?.unit); if (slotsOf(bare, MIX).length > FULL - 2) return null; const p = dressed(bare, last, heard.places), { before: _, ...rest } = mark; return { ...p, brain: { ...bare.brain, finish: { ...rest, made: p.mix || {}, ...(now.mix ? { before: now.mix } : {}), form: formOf(q) } } }; };
+    w.end(); return { project: { ...made, brain: { ...base.brain, finish: mark } }, mark, plan, was: came, now, onto };
   } catch (e) { w.end(); throw e; }
 }
