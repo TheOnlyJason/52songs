@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 globalThis.matchMedia ||= () => ({ matches: false }); globalThis.localStorage ||= { getItem: () => null, setItem() {} };
-const { keyFor, placed, whole, rowsFor, octaves, oneMouth } = await import('../../src/record/hum.js'), { parseKey } = await import('../../src/theory.js'), M = await import('../../src/model.js');
+const { keyFor, mend, placed, whole, rowsFor, octaves, oneMouth } = await import('../../src/record/hum.js'), { parseKey } = await import('../../src/theory.js'), M = await import('../../src/model.js');
 const near = (a, b, m = '') => assert.ok(Math.abs(a - b) < 1e-3, `${m} ${a} for ${b}`), song = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))));
 const opts = { bpm: 120, pre: 2, part: [0, 8], step: 0.25, key: parseKey('C major'), middle: 40 };
 
@@ -21,4 +21,15 @@ test('an empty song takes its key from the tune, a song with notes keeps its own
 });
 test('a whole tune beside the beat finds it, one that is meant beside the beat stays there', () => {
   const at = by => placed({ notes: Array.from({ length: 8 }, (_, k) => ({ at: 2 + (k + by) * 0.5, len: 0.4, n: 60, p: 60, v: 0.5 })), hits: [] }, opts).map(o => M.round(o.raw)); assert.deepEqual(at(-0.14), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(at(0.15), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(at(0.3), [0, 1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(at(0.5), [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]);
+});
+test('a moment that the computer lost cuts no note in two and beats no drum', async () => {
+  const { listen } = await import('../../src/split/listen.js'), rate = 44100, spb = 0.55, x = new Float32Array(rate * 5), y = new Float32Array(rate * 5); let r = 1; const noise = () => (r = r * 16807 % 2147483647) / 1073741823 - 1;
+  for (const [b, l, n] of [[0, 0.9, 52], [1, 0.9, 56], [2, 0.9, 59], [3, 0.9, 57], [4, 1.8, 56], [6, 1.4, 52]]) { const s = 0.3 + b * spb, e = s + l * spb, hz = 440 * 2 ** ((n - 69) / 12); for (let i = Math.round(s * rate); i < e * rate; i++) { const t = i / rate; let v = 0; for (let h = 1; h < 7; h++) v += Math.sin(2 * Math.PI * h * hz * (t - s)) / h / (1 + (h * hz / 900) ** 2); x[i] = v * 0.35 * Math.min(1, (t - s) / 0.03, (e - t) / 0.05); } }
+  for (const [b, what] of ['kick', 'hat', 'snare', 'hat', 'kick', 'kick', 'snare', 'hat'].entries()) { let was = 0; for (let i = 0; i < 8820; i++) { const n = noise(); y[Math.round((0.3 + b * spb) * rate) + i] += what === 'kick' ? 0.8 * Math.sin(2 * Math.PI * (90 - 40 * i / 8820) * i / rate) * Math.exp(-i / 2200) : 0.4 * (what === 'hat' ? n - was : n) * Math.exp(-i / (what === 'hat' ? 500 : 2200)); was = n; } }
+  const holed = (x, at, s) => { const z = x.slice(), a = Math.round(at * rate), b = a + Math.round(s * rate), f = 220; z.fill(0, a, b); for (let i = 0; i < f; i++) { z[a - 1 - i] *= i / f; z[b + i] *= i / f; } return z; }, read = async (x, kind, at, s) => { const got = await listen(at ? holed(x, at, s) : x, null, rate, kind); return [got, mend(got, at ? [[at, at + s]] : [])]; };
+  const tune = (await read(x, 'tune'))[1].notes.map(n => n.n), hits = (await read(y, 'drums'))[1].hits.map(h => h.drum); let cut = 0, extra = 0; assert.deepEqual(tune, [52, 56, 59, 57, 56, 52]);
+  for (const s of [0.01, 0.02, 0.05, 0.09, 0.15, 0.3]) { const [was, now] = await read(x, 'tune', 0.3 + 4.7 * spb, s); cut += was.notes.length > 6; assert.deepEqual(now.notes.map(n => n.n), tune, `${s} s`); assert.ok(now.notes[4].len > 0.9); }
+  for (const s of [0.01, 0.02, 0.05, 0.09, 0.15]) for (const [b, at] of [[4, 0.04], [6, 0.08]]) { const [was, now] = await read(y, 'drums', 0.3 + b * spb + at, s); extra += was.hits.length > hits.length; assert.deepEqual(now.hits.map(h => h.drum), hits, `${s} s, ${at} after ${b}`); }
+  assert.ok(cut > 4 && extra > 3, `the test itself: ${cut}, ${extra}`);
+  const n = (at, len) => ({ at, len, n: 60, v: 0.5 }); assert.equal(mend({ notes: [n(0, 0.5), n(0.55, 0.4)], hits: [] }, [[2, 2.1]]).notes.length, 2, 'a hole elsewhere joins nothing'); assert.equal(mend({ notes: [], hits: [{ at: 0, drum: 'kick' }, { at: 0.5, drum: 'kick' }] }, [[0.45, 0.49]]).hits.length, 2, 'a hit after silence stays');
 });
