@@ -73,7 +73,7 @@ def seam(x, a, b):
 def mend(x, a, b, hz):
     mono = x.mean(0); was = max(seam(c, a, b) for c in x)
     if was < 3: return x, a, b
-    n = np.arange(len(mono)); per = RATE / hz; w = np.arange(-min(per, 300), min(per, 300)); like = np.interp(a + w, n, mono); tries = np.arange(max(-per * (0.75 if b - a > per * 12 else 0.03), a - b + 30), per * 0.03, 0.1)   # a loop of a few waves keeps its length, or it would change the pitch; best = min(tries, key=lambda k: float(((np.interp(b + k + w, n, mono) - like) ** 2).sum())); b = b + float(best)
+    n = np.arange(len(mono)); per = RATE / hz
     f = int(min(per * 2, (b - a) / 2, a - 2, 0.02 * RATE)); y = x.copy()
     if f > 8:
         i = np.arange(int(b) - f, int(b) + 1); t = np.clip((i - (b - f)) / f, 0, 1); t = t * t * (3 - 2 * t)
