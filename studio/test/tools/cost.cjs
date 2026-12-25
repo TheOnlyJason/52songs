@@ -1,5 +1,6 @@
-// node studio/test/tools/cost.cjs [name ...]   what the sound thread costs while songs play: its share of one core, from the system's own count of its time (Linux only). RATE=48000, HINT=interactive, SECS=10, JSON=file
-const fs = require('fs'), { open } = require('../page.cjs'), SECS = +process.env.SECS || 10, HINT = process.env.HINT || 'playback', only = process.argv.slice(2), wait = ms => new Promise(r => setTimeout(r, ms));
+// node studio/test/tools/cost.cjs all, or names of songs   what the sound thread costs while songs play: its share of one core, from the system's own count of its time (Linux only). RATE=48000, HINT=interactive, SECS=10, JSON=file
+const fs = require('fs'), { open } = require('../page.cjs'), SECS = +process.env.SECS || 10, HINT = process.env.HINT || 'playback', only = process.argv.slice(2).filter(x => x !== 'all'), wait = ms => new Promise(r => setTimeout(r, ms));
+if (process.argv.length < 3) process.exit(0);   // ten seconds for each song are more than one test of the run may take
 /** the thread that computes the sound of the page: the one of its kind that works most */
 const threads = pid => fs.readdirSync(`/proc/${pid}/task`).filter(x => { try { return /^Realtime Audio/.test(fs.readFileSync(`/proc/${pid}/task/${x}/comm`, 'utf8')); } catch { return false; } }), spent = (pid, tid) => { try { return +fs.readFileSync(`/proc/${pid}/task/${tid}/schedstat`, 'utf8').split(' ')[0]; } catch { return 0; } };
 const rendererOf = async page => { const { processInfo } = await (await page.context().browser().newBrowserCDPSession()).send('SystemInfo.getProcessInfo'); return processInfo.filter(p => p.type === 'renderer').map(p => [p.id, threads(p.id).reduce((s, x) => s + spent(p.id, x), 0)]).sort((a, b) => b[1] - a[1])[0][0]; };
