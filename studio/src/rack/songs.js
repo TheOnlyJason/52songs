@@ -48,7 +48,8 @@ export class Songs {
     const go = () => { const v = parseFloat(bpm.value); if (!(v >= 40 && v <= 260)) { wrong.textContent = 'The tempo has to be a number, 40 to 260 beats per minute'; bpm.focus(); return false; } this.make({ style: style.id, own: songFor(style), bpm: v, key: `${tonic.value} ${mode.value}`, meter: meter.value, title: tidy(title.value) || (style.id === 'empty' ? 'My song' : `My ${style.name} song`) }); };
     const d = dialog('New song', box, [{ label: 'Make the song', main: true, run: go }], { light: true }), beside = d.onpointerdown, opened = performance.now();
     d.onpointerdown = e => { if (performance.now() - opened > 500) beside(e); };   // the second click of a double click on the button lands beside the dialog
-    d.addEventListener('close', () => { clearTimeout(pointing); this.shown = null; preview.end(); }, { once: true }); preview.warm(options()); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
+    // on a busy page "close" is told long after the dialog has gone: whoever presses Escape and then Space would hear the style instead of their song
+    const over = () => { for (const ev of ['cancel', 'close']) d.removeEventListener(ev, over); clearTimeout(pointing); this.shown = null; preview.end(); }; for (const ev of ['cancel', 'close']) d.addEventListener(ev, over); preview.warm(options()); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
   }
   /** opened(): as soon as the song is there, which on a first visit is long before all tools are */
   async make({ style, bpm, key, meter, title, own = null, more, opened }) {
