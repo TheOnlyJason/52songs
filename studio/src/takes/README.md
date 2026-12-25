@@ -146,4 +146,4 @@ While the ideas play, Keep means the one that is heard, and afterwards the one h
 
 In the tests both are off (`test/page.cjs`) unless a page is opened with `plays: true` or `fresh: true`.
 
-`propose` runs `alongside` (`src/sing/one.js`) over every version: the doubles of a voice are out of sight and go along when Claude moves, cuts or removes its blocks.
+`propose` runs `alongside` (`src/sing/one.js`) over every version: the doubles of a voice are out of sight and go along when Claude moves, cuts or removes its blocks. The same holds for every song that `pieces.js` puts together from parts. Blocks made of a voice are no parts of a change themselves; the level or the effects of their rows are.

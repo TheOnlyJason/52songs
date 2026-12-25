@@ -3,6 +3,7 @@ import * as M from '../model.js';
 import * as T from '../times.js';
 import { endings } from '../compile.js';
 import { KINDS, MIX, alikeUpTo, kindsOf, lineAt, lineOf, setLine, wholeLine, woven } from '../mixer/lines.js';
+import { alongside, isMade, older } from '../sing/one.js';
 import { get as soundOf } from '../sounds/index.js';
 import { wordsOf } from '../score.js';
 import { parseKey } from '../theory.js';
@@ -278,9 +279,12 @@ function build(A, B, off, { f, row, at, la, lb, tracks, list, X, Y, bar, sa, sb,
 }
 
 export const tracksOf = h => h.tracks || (h.track ? [h.track] : []);
-export const hunks = (before, after) => before === after ? [] : [...plan(before, after).list];
+// the blocks made of a voice follow from the voice (src/sing/one.js): switched off alone they would come back at once, so they are no parts, and every version put together here gets them anew
+const follows = (a, b) => older(a) || older(b) ? () => false : h => (h.kind === 'notes' || h.kind === 'times') && tracksOf(h).length > 0 && tracksOf(h).every(isMade), whole_ = p => alongside(null, p);
+const parts = (a, b) => { const { list } = plan(a, b), f = list.some(h => tracksOf(h).some(isMade)) ? follows(a, b) : null; return f ? list.filter(h => !f(h)) : list; };
+export const hunks = (before, after) => before === after ? [] : [...parts(before, after)];
 export function mixed(before, after, off) {
-  const { list, build: make_ } = plan(before, after), o = new Set([...off].filter(id => list.some(h => h.id === id))); return !o.size ? after : o.size === list.length ? before : make_(o);
+  const { build: make_ } = plan(before, after), list = parts(before, after), o = new Set([...off].filter(id => list.some(h => h.id === id))); return !o.size ? after : o.size === list.length ? before : whole_(make_(o));
 }
 export const assembled = (before, after, off) => plan(before, after).build(new Set(off));
 // a loop that the change left alone, but the person has edited since: what comes back plays it as it is now
@@ -289,9 +293,9 @@ function current(into, is, like) {
 }
 function carry(into, was_, will) {
   const [is, like] = current(into, was_, will);
-  const own = plan(is, like).list.map(h => ({ h, spots: h.places || [], found: false })), p = plan(into, like, own.flatMap(o => o.spots.flat()));
+  const own = parts(is, like).map(h => ({ h, spots: h.places || [], found: false })), p = plan(into, like, own.flatMap(o => o.spots.flat()));
   const fits = (k, { h, spots }) => k.kind === h.kind && (h.kind === 'notes' ? (h.row === undefined || k.row === undefined || h.row === k.row) && (h.tracks || [h.track]).some(t => (k.tracks || [k.track]).includes(t)) && k.places.some(([a, b]) => spots.some(([c, d]) => a < d - EPS && c < b - EPS)) : h.sort ? k.sort === h.sort && k.about === h.about : k.id === h.id);
-  const off = p.list.filter(k => { let any = false; for (const o of own) if (fits(k, o)) any = o.found = true; return !any; }); return { project: off.length === p.list.length ? into : p.build(new Set(off.map(k => k.id))), of: own.length, missed: own.filter(o => !o.found).length };
+  const off = p.list.filter(k => { let any = false; for (const o of own) if (fits(k, o)) any = o.found = true; return !any; }); return { project: off.length === p.list.length ? into : whole_(p.build(new Set(off.map(k => k.id)))), of: own.length, missed: own.filter(o => !o.found).length };
 }
 export function grafted(into, from, ids, { back = false, off } = {}) {
   const { list } = plan(from.before, from.after), hs = list.filter(k => ids.includes(k.id)); if (!hs.length) return { project: into, of: 0, missed: 0 }; const to = new Set(off || (back ? [] : list.map(k => k.id))), is = new Set(to); for (const h of hs) { (back ? to : is).add(h.id); (back ? is : to).delete(h.id); }
@@ -302,5 +306,5 @@ export const graft = (into, from, hunk, how) => grafted(into, from, [hunk.id], h
 
 /** null when the songs cannot be compared bar by bar */
 export function mingled(now, other, takes, edges = []) {
-  const { list, build: make_ } = plan(now, other, edges); if (list.some(h => h.kind === 'all')) return null; const off = list.filter(h => !takes(h)); return off.length === list.length ? now : make_(new Set(off.map(h => h.id)));
+  const { list, build: make_ } = plan(now, other, edges); if (list.some(h => h.kind === 'all')) return null; const off = list.filter(h => !takes(h)); return off.length === list.length ? now : whole_(make_(new Set(off.map(h => h.id))));
 }
