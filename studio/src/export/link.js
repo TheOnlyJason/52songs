@@ -7,7 +7,6 @@ import { LONGEST, given, proposed, tidy, unnamed } from '../naming.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), PATIENCE = 45000;
 const text = (...l) => { const box = document.createElement('div'); box.append(...l.map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); return box; };
 
-/** the song and its recordings with the page, where others can load them: '' or what is in the way */
 async function online(app, on, gone) {
   const { store, record } = app, until = Date.now() + PATIENCE; 
   const due = () => [...used(app.model.project).values()].some(n => app.model.project.samples[n].of?.due); while (due() && Date.now() < until && !gone()) await wait(150); store.save(); const saved = () => store.live && !store.dirty && !store.busy && !store.queue.size && !store.asking; while (!saved() && Date.now() < until && !gone()) await wait(150); if (gone()) return ''; if (store.refused || !saved() || /Not saved|Saved in this browser/.test(app.state.save)) return LATER;
@@ -56,7 +55,6 @@ async function offer(app, key, trouble = '', sent = null) {
 
 const KEY = '52songs-studio/named', asked = new Set(); try { for (const week of JSON.parse(localStorage.getItem(KEY)) || []) asked.add(week); } catch { /* asked again, then */ }
 const remember = week => { asked.add(week); try { localStorage.setItem(KEY, JSON.stringify([...asked].slice(-300))); } catch { /* the same */ } };
-/** before a song without a name leaves the page, once for each: go() follows, with a name or without */
 export function named(app, title, go) {
   const p = app.project, { week } = app.state; if (!isOwn(week) || app.readOnly || !unnamed(p) || asked.has(week)) return go();
   const box = document.createElement('div'), label = document.createElement('label'), field = document.createElement('input'), then = () => { remember(week); calm().then(() => { if (app.state.week === week) go(); }); };   // what follows opens the same window: only after this one has told everybody that it is closed

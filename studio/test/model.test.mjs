@@ -73,7 +73,6 @@ for (const w of Object.keys(songs)) {
     assert.deepEqual(now.map(n => [n.t, n.n]), was.map(n => [n.t, n.n])); assert.ok(now.every(n => n.track === b.id)); assert.equal(M.retrackClips(p, c.id, p.tracks.find(t => t.kind === 'drums').id), p);
   });
   test(`week ${w}: sections can be repeated, removed and moved; upbeats and last notes stay with their phrase, nothing is cut`, () => {
-    // the notes of a section's blocks, counted from its start
     const own = (r, j) => { const s = r.sections[j], ids = new Set(M.blocksOf(r, j).map(c => c.id)); return compile(r).notes.filter(n => ids.has(n.clip)).map(n => `${(n.t - s.t).toFixed(2)} ${n.track} ${n.n} ${String(n.unit).split('@')[0]}`).sort(); }, all = r => heard(r).map(x => x.replace(/^\S+/, t => (+t).toFixed(2)));
     assert.equal(p.sections.reduce((n, _, j) => n + M.blocksOf(p, j).length, 0), p.clips.length, 'every block belongs to one section');
     const i = p.sections.findIndex(s => s.hook), s = p.sections[i], q = M.repeatSection(p, i); assert.equal(q.sections.length, p.sections.length + 1); assert.equal(q.length, p.length + s.len); assert.equal(q.sections[i + 1].name, `${s.name} (2)`);
@@ -156,7 +155,6 @@ test('a damaged or made-up project is refused', () => {
 });
 test('a project of another song is told apart, one of a revised song is not and can be described', () => {
   const a = load('01'), b = load('12'); assert.ok(!M.kindred({ ...a, week: '12' }, b)); assert.ok(!M.kindred(a, b)); assert.ok(M.kindred(M.transposeClips(a, a.clips[0].id, 2), a)); assert.ok(M.changes(b, { ...a, week: '12' }).length > 5);
-  // the song was revised: one instrument is gone, one is new, a drum sound was taken out
   const last = a.tracks.at(-1), drums = a.tracks.find(t => t.kind === 'drums'), out = new Set(a.patterns.filter(q => q.track === last.id).map(q => q.id)), used = new Set(a.patterns.filter(q => q.track === drums.id).flatMap(q => q.notes.map(n => n.x || 0)));
   const old = { ...a, src: 'old', patterns: a.patterns.filter(q => !out.has(q.id)), clips: a.clips.filter(c => !out.has(c.p)), tracks: a.tracks.filter(t => t !== last).map(t => t === drums ? { ...t, rows: [...t.rows, 'Cowbell'], voices: [...t.voices, { ...t.voices[0], row: t.rows.length }] } : t) };
   assert.ok(used.size && M.kindred(old, a) && M.kindred(a, old)); assert.doesNotThrow(() => M.checked(M.pack(old))); assert.ok(M.changes(a, old).some(l => l.startsWith(last.name))); assert.ok(M.changes(old, a).some(l => l.startsWith(last.name)));
@@ -164,7 +162,6 @@ test('a project of another song is told apart, one of a revised song is not and 
 
 test('a filter sweep stays as it was when its block is moved, copied or played alone', () => {
   const p = load('01'), t = p.tracks.find(x => x.id === 'guitar'), u = t.fx.findIndex(x => x.on && x.auto), [a, b] = t.fx[u].on[0], mine = c => M.trackOf(p, c.id) === t && c.t > a + 1 && c.t < b;
-  /** the filter's cutoff `x` beats after the start of the block, read from what the engine is told */
   const cutoff = (r, opts, at) => { const c = compile(r, opts), i = c.insts.find(k => k.track === t.id && k.unit === u && k.t0 <= at + 1e-6 && k.t1 > at), spb = c.spb; assert.ok(i, `effect at ${at}`); let slide = i.a.cutoff_slide || 0, from = i.a.cutoff, to = i.a.cutoff, t0 = i.t0, s = 0; const now = z => s > 0 ? from + (to - from) * Math.min((z - t0) / s, 1) : to; for (const k of i.ctl) if (k.t <= at + 1e-6 && k.a.cutoff !== undefined) { slide = k.a.cutoff_slide ?? slide; from = now(k.t); to = k.a.cutoff; t0 = k.t; s = slide / spb; } return now(at); };
   const blocks = p.clips.filter(mine); assert.ok(blocks.length >= 2); const far = Math.ceil(p.length / p.bar) * p.bar;
   for (const c of blocks) {

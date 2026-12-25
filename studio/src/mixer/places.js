@@ -15,24 +15,20 @@ const r2 = x => Math.round(x * 100) / 100;
 /** what a voice sends into the room of a song that is neither dry nor wet */
 export const VOICE = SEATS.vocal.send;
 export const roomOf = style => (ROOMS[style] || ROOMS.usual)[0];
-/** has the person set the shared room? One that a style brought is exactly that of the style */
+/** a room that a style brought is exactly that of the style */
 export const ownRoom = p => { const r = p.mix?.room; return Boolean(r) && !Object.values(ROOMS).some(([o]) => ['size', 'dark', 'pre'].every(k => o[k] === r[k])); };
-/**
- * Where a part belongs: {pan, width, send, under}. taken: the balances (-1..1) of the instruments that are there already; it goes to the side that is emptier.
- * For every tool that adds an instrument, and for whoever draws the stage.
- */
+/** For every tool that adds an instrument, and for whoever draws the stage. taken: the balances (-1..1) that are there already */
 export function spotOf(part, { style, taken = [] } = {}) {
   const s = SEATS[part] || SEATS.keys, wet = (ROOMS[style] || ROOMS.usual)[1], load = taken.reduce((a, x) => a + x, 0), near = p => taken.some(x => Math.abs(x - p) < 0.12); let pan = s.side ? (load > 0.05 ? -1 : 1) * s.side : 0; for (let k = 0; pan && near(pan) && k < 3; k++) pan += Math.sign(pan) * 0.16;
   return { pan: r2(Math.max(-0.8, Math.min(pan, 0.8))), width: s.width, send: r2(s.send * wet), under: s.under };
 }
-/** the instrument takes this place: balance, width and room, all of them settings one can see in the Mixer. What is set on the channel already stays */
+/** only settings one can see in the Mixer; what is set on the channel already stays */
 export function seat(p, id, place) {
   const t = p.tracks.find(x => x.id === id), wide = effectNamed('width'); let q = setChannel(p, id, { ...(place.pan && !t.pan && !t.lines?.pan?.length && !t.moves?.pan ? { pan: place.pan } : {}), ...(place.send && t.send === undefined ? { send: place.send } : {}) });
   if (place.width && !slotsOf(q, id).some(u => u.fx === wide.fx)) [q] = addEffect(q, id, wide, { mix: place.width }); return place.send && !q.scale.fx_studio_reverb ? { ...q, scale: { ...q.scale, fx_studio_reverb: [] } } : q;
 }
-/** where the instruments of a song stand already */
 export const standing = p => p.tracks.map(t => t.pan || 0).filter(Boolean);
-/** the song with overtones for its basses, so that a phone plays something of them; null when there is none that lacks them. Without listening: a usual amount. What a bass really needs, elsewhere.js in the Mix Doctor finds out. */
+/** a phone plays nothing of a bass without overtones. A usual amount, without listening: what a bass really needs, elsewhere.js in the Mix Doctor finds out */
 export function loudOnPhone(p, amount = 0.5) {
   const e = effectNamed('overtones'); let q = p; for (const t of facts(p).tracks) if (t.part === 'bass' && t.kind === 'notes' && !slotsOf(q, t.id).some(u => u.fx === e.fx && !u.off)) [q] = addEffect(q, t.id, e, { mix: amount }); return q === p ? null : q;
 }

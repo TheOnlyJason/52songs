@@ -4,10 +4,7 @@ import { follow, lengthOf } from '../model.js';
 const PLACED = new Set(['insert_bars', 'remove_bars', 'repeat_section', 'remove_section', 'move_section', 'arrange']);
 const runs = l => l.reduce((out, b) => { const e = out.at(-1); if (e && e[1] === b - 1) e[1] = b; else out.push([b, b]); return out; }, []).map(([a, b]) => a === b ? String(a) : `${a}-${b}`).join(',');
 
-/**
- * The operations that Claude wrote for the song `a`, for the song `b` in which sections were copied, moved or removed meanwhile: {ops, gone: bars of `a` that are no longer there}.
- * null: nothing of the place is left, or the operations build on places that they moved themselves.
- */
+/** null: nothing of the place is left, or the operations build on places that they moved themselves. */
 export function carriedOver(ops, a, b) {
   const known = new Map(), last = Math.round(lengthOf(a) / a.bar), at = n => { if (!known.has(n)) { const r = n > last ? null : follow(a, b, [(n - 1) * a.bar, n * a.bar]); known.set(n, r ? Math.round(r[0] / b.bar) + 1 : null); } return known.get(n); }, gone = new Set();
   const list = text => places(a, text).flatMap(s => Array.from({ length: Math.max(Math.ceil(s.to / a.bar - 1e-6) - Math.floor(s.from / a.bar + 1e-6), 0) }, (_, i) => Math.floor(s.from / a.bar + 1e-6) + i + 1));
@@ -25,6 +22,5 @@ export function carriedOver(ops, a, b) {
   }
   return out.length ? { ops: out, gone: [...gone].sort((x, y) => x - y), left } : null;
 
-  /** the section that now holds the first bar of the one that was meant */
   function named(text) { const n = list(text)[0], m = at(n), s = m && b.sections.find(s => s.t <= (m - 1) * b.bar + 1e-3 && s.t + s.len > (m - 1) * b.bar + 1e-3); return s ? s.name : none(); }
 }

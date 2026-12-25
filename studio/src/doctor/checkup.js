@@ -17,7 +17,7 @@ const buffers = parts => [parts.mix, ...Object.values(parts.tracks)].flat().map(
 const again = async (go, signal) => { try { return await go(); } catch (e) { if (signal?.aborted || e.name === 'AbortError' || e.name === 'NotSupportedError') throw e; return go(); } };
 
 const STILL = 20000;
-/** render, but tried once more when it fails or when nothing moves for so long: nobody should wait for an engine that has stopped */
+/** nobody should wait for an engine that has stopped */
 export const patient = (render, signal, still = STILL) => (p, o = {}) => again(() => new Promise((ok, bad) => {
   const c = new AbortController(); let timer; const over = () => { clearTimeout(timer); signal?.removeEventListener('abort', stop); }, stop = () => { over(); c.abort(); bad(new DOMException('cancelled', 'AbortError')); }, beat = () => { clearTimeout(timer); timer = setTimeout(() => { over(); c.abort(); bad(new Error('the engine stood still')); }, still); };
   if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop); beat(); render(p, { ...o, signal: c.signal, onProgress: x => { if (c.signal.aborted) return; beat(); o.onProgress?.(x); } }).then(v => { over(); ok(v); }, e => { over(); bad(e); });

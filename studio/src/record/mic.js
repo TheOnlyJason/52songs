@@ -2,7 +2,6 @@ import { phoneCall } from './headset.js';
 export const settings = { get() { try { return JSON.parse(localStorage.getItem('52songs-studio/record')) || {}; } catch { return {}; } }, set(patch) { try { localStorage.setItem('52songs-studio/record', JSON.stringify({ ...this.get(), ...patch })); } catch { /* only for this visit, then */ } } };
 const ASKED = '52songs-studio/mic-asked', later = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 
-/** a worklet that hands over what comes in, with the frame it came in at */
 export async function hearing(c) { if (!c.eared) { await c.audioWorklet.addModule(new URL('./ear-worklet.js', import.meta.url)); c.eared = true; } const n = new AudioWorkletNode(c, 'ear', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1] }); n.connect(c.destination); return n; }
 
 export function plain(e, allowed) {
@@ -23,8 +22,8 @@ export class Mic {
   /** call it from a click. The first time, claude.ai asks the person and loads the page again: that is why the wish is noted down before */
   async open({ device, echo = false } = {}) {
     if (!this.can) { this.words = plain({ name: 'none' }); this.state = 'failed'; this.tell(); return false; }
-    const turn = this.turn = (this.turn || 0) + 1; this.shut(); this.state = 'asking'; this.words = ''; this.tell(); try { localStorage.setItem(ASKED, Date.now()); sessionStorage.setItem(ASKED, Date.now()); } catch { /* fine */ }
-    const AC = window.AudioContext || window.webkitAudioContext; try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* fine */ } this.ctx = new AC({ latencyHint: 'interactive' }); this.ctx.resume().catch(() => {});
+    const turn = this.turn = (this.turn || 0) + 1; this.shut(); this.state = 'asking'; this.words = ''; this.tell(); try { localStorage.setItem(ASKED, Date.now()); sessionStorage.setItem(ASKED, Date.now()); } catch { /* storage can be blocked */ }
+    const AC = window.AudioContext || window.webkitAudioContext; try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {} this.ctx = new AC({ latencyHint: 'interactive' }); this.ctx.resume().catch(() => {});
     const want = id => ({ audio: { ...(id ? { deviceId: { exact: id } } : {}), echoCancellation: echo, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } } }); let s;
     try { try { s = await navigator.mediaDevices.getUserMedia(want(device)); } catch (e) { if (!device || !/NotFound|Overconstrained/.test(e.name)) throw e; s = await navigator.mediaDevices.getUserMedia(want()); } }   // the one from last time is not plugged in
     catch (e) {
@@ -43,6 +42,6 @@ export class Mic {
   async look(quiet) { try { const l = await navigator.mediaDevices.enumerateDevices(); this.devices = l.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'communications').map(d => ({ id: d.deviceId, name: d.label || 'Microphone', group: d.groupId })); } catch { this.devices = []; } if (this.track) this.call = phoneCall({ label: this.label, settings: this.track.getSettings?.(), device: this.device, devices: this.devices }); if (!quiet) this.tell(); }
   level() { if (this.state !== 'on') return [0, 0]; return this.ears.map(a => { a.getFloatTimeDomainData(this.room); let m = 0; for (const v of this.room) m = Math.max(m, Math.abs(v)); return m; }); }
   get stereo() { return (this.settings?.channelCount || 1) > 1; }
-  shut() { this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close?.().catch(() => {}); this.call = this.stream = this.track = this.ctx = this.src = this.self = this.ears = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* fine */ } }
+  shut() { this.stream?.getTracks().forEach(t => t.stop()); this.ctx?.close?.().catch(() => {}); this.call = this.stream = this.track = this.ctx = this.src = this.self = this.ears = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }
   close() { this.turn = (this.turn || 0) + 1; this.shut(); if (this.state !== 'off') { this.state = 'off'; this.words = ''; this.tell(); } }
 }

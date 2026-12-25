@@ -1,0 +1,75 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A sadder Verse 2: minor chords, lower tune, sparser",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "29: 1 C4 .5, 1.5 Bb3 .5 60%, 2 C4 .5, 2.5 Eb4 .5, 3 F4 1, 4 C4 1\n30: 2 F4 .5, 2.5 G4 .5 60%, 3 Ab4 1, 4 G4 1\n31: 1 F4 .5, 1.5 Db4 .5 60%, 2 F4 .5, 2.5 G4 .5, 3 Ab4 1, 4 F4 1\n32: 2 F4 .5, 2.5 Eb4 .5 60%, 3 Db4 1\n33: 1 F4 1, 2 Bb4 2, 4 Ab4 .5, 4.5 F4 .5\n34: 1 F4 1, 2 Db4 1, 3 Bb3 1\n35: 2 F4 1, 3 G4 2\n36: 1 G4 1, 2 F4 1, 3 E4 2"
+      },
+      {
+       "op": "write",
+       "track": "Bass",
+       "notes": "29-30: 1 F1 4\n31-32: 1 Db1 4\n33-34: 1 Bb1 4\n35: 1 C2 4\n36: 1 C2 3.75"
+      },
+      {
+       "op": "write",
+       "track": "Guitar",
+       "notes": "29-30: 1 F3 1, 2 C4 1 70%, 3 Ab3 1, 4 C4 1 70%\n31-32: 1 F3 1, 2 Db4 1 70%, 3 Ab3 1, 4 Db4 1 70%\n33-34: 1 F3 1, 2 Db4 1 70%, 3 Bb3 1, 4 Db4 1 70%\n35: 1 F3 1, 2 C4 1 70%, 3 G3 1, 4 C4 1 70%\n36: 1 E3 1, 2 C4 1 70%, 3 G3 2"
+      },
+      {
+       "op": "write",
+       "track": "Accordion",
+       "notes": "29-30: 1 C4+Ab4 4 70%\n31-32: 1 Db4+Ab4 4 70%\n33-34: 1 Db4+F4 4 70%\n35: 1 C4+F4 4 70%\n36: 1 C4+E4 3.75 60%"
+      },
+      {
+       "op": "clear",
+       "tracks": [
+        "Banjo"
+       ],
+       "bars": "29-36"
+      },
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "29-36: Stomp o--- ---- ---- ----"
+      }
+     ],
+     "answer": "Verse 2 (bars 29-36) now sits in darker, minor chords, with a lower tune that keeps sinking and ends on a chord that pulls into the bridge. The guitar plucks half as often, the bass holds long notes, the banjo, clap and shaker are out, and only a soft stomp marks each bar. The rest of the song is as it was.\nNext: Even emptier | Bring the banjo back a little | The same in Verse 1"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A sadder Verse 2: minor chords, lower tune, sparser",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "30: 2 F4 .5, 2.5 G4 .5 60%, 3 Ab4 1, 4 F4 1\n36: 1 G4 1, 2 G4 1, 3 E4 2"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Bass"
+       ],
+       "bars": "29-36",
+       "db": -3
+      }
+     ],
+     "answer": "Verse 2 (bars 29-36) now sits in darker, minor chords, with a lower tune that keeps sinking and ends on a chord that pulls into the bridge. The guitar plucks half as often, the bass holds long notes and is turned down a little, the banjo, clap and shaker are out, and only a soft stomp marks each bar.\nNext: Even emptier | Bring the banjo back a little | The same in Verse 1"
+    }
+   }
+  ]
+ }
+]

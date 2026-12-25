@@ -5,7 +5,7 @@ const GAP = 0.35, SETTLED = 90;
  * Up to GAP seconds are a dropout, which the engine's own clock makes up for (Engine.keepTime).
  */
 export class Flow {
-  /** how far the sound clock is behind, the least of the last second: it moves in steps. Lost for good when the device stops for a moment */
+  /** the least of the last second, for the sound clock moves in steps. Lost for good when the device stops for a moment */
   get far() { return Math.min(...(this.seen || []).map(s => s[1])); }
   reset() { this.ctx = null; this.out = false; }
   look(ctx, now) {

@@ -110,7 +110,7 @@ Behind every proposed change the page listens (`ear.js`, `src/audition`). Whoeve
 - After that nothing moves without a press.
 - When it is too late for the small things, they are the question instead (`late`), and the other one is left out.
 - `ear.report(take)` tells Claude what was put right, what was only asked, and what the person did with both. A second lock (`modest`) drops every step on an instrument the change has not touched, over 3 dB, or on room and tone, whatever the ear hands over.
-- Without `app.brain.prime()` beforehand the answer comes after about 7 s, so it is mostly a question; the chat calls it when a wish is sent.
+- Listening ahead (`ahead.js`): the ear needs the song before the change, too, and that half is heard while nothing happens, 1.8 s after the last edit and only with a tool open that makes changes, when the menu of a section opens, or when a wish is sent. The next edit calls it off; beside playing it runs only where the last time without playing took less than 2.5 s. Week 1 on four cores, from the change to the answer: a new sound for the tune 6.0 s, ahead 2.3; guitars in one verse 4.0, ahead 1.9; other takes of the hook 8.4, ahead 4.1; three wishes through the chat 6.1, 4.1 and 5.9, ahead 2.6, 4.1 and 3.6 (the second begins in the middle of its section, and there the bars are others than those heard ahead).
 
 Several ideas: each is heard when it is chosen, and a chosen one is never touched, only asked about. Not heard: Mix Doctor and Mixer, pitch and time, what was sung or recorded, the person's own mix, what is taken back from the list, and the chat without a `wish`. Not on phones and tablets: for a moment it takes about 950 MB (playing: about 500), measured in Chromium with one change in week 1.
 
@@ -125,3 +125,9 @@ A change is called by the idea that is in the song (`called(t)`), in the list, i
 The page stays open for days, so changes that are done are not kept as whole songs (`fold.js`). The two newest stay as they are; the others become a text each, with their differences to the song as it was opened, some 25 kB for a change of two versions in week 1. `came`, `lines`, `pairs` and `ears` of a folded take read that text when somebody asks, and the last two that were read stay near. So any code may use a take from the list as before; it only should not go through all of them for something small: `takes.folds.cast(t)` (the instruments), `touched(t)` and `markOf(t, i)` answer without reading a song.
 
 A note about a song names its take by number (`known()`), never the take itself: a song that held its take, and that the song before, would hold a whole evening. 60 changes: 27 MB of objects, before about 90. `takes-memory.cjs` keeps it under 45.
+
+## The whole band, and an hour ago
+
+`gathered(before, after)` (`together.js`) tells the parts as somebody would: what three or more instruments do alike in the same place is one line `{id, text, of: [parts]}`, with its parts folded under it. `takes.told()` gives the lines, `takes.pieces()` the single parts; `piece(id)` takes the id of either.
+
+"Then and now" in the list plays the whole song as it was after a change and today's song in turn, at the place where they differ most or where the song plays, both equally loud (`louderBy`). "Go back to then" makes that song a change like any other (`tool: 'then'`): what has come since stands under "What changed", and each of it can stay. Only changes from tools are in the list, not the person's own edits between them.

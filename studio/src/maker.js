@@ -4,17 +4,16 @@ import { sounding } from './score.js';
 
 // A hum is never on the grid: straightened, loosened or pushed a little it is still the same tune. Below half a sixteenth, or neighbours would pass for each other
 const EPS = 0.12, TUNES = ['vocal', 'lead', 'backing'], WHO = { chat: 'claude', record: 'me', play: 'me', sing: 'me', split: 'me' };
-/** who wrote what a tool brings */
 export const writerOf = tool => WHO[tool] || 'studio';
 export const signed = ({ was: _, ...q }, who) => ({ ...q, by: who === 'me' ? who : `${who} ${printOf(q.notes)}` });
 
-/** who wrote the tune of a loop: {who: 'me' | 'studio' | 'claude', changed}, or null: not known. Songs from before `by` still tell what a style brought */
+/** songs from before `by` still tell what a style brought */
 export function makerOf(q) {
   if (q.by) { const [who, print] = q.by.split(' '); return { who, changed: print ? print !== printOf(q.notes) : Boolean(q.was) }; }
   return /\blike\d+\b/.test(q.part || '') ? { who: 'studio', changed: !untouched(q) } : null;
 }
 
-/** how much of a tune is still the other one, 0 to 1: bar by bar, wherever that bar stood, also in another key, with a second voice beside it, and also when the whole tune begins earlier or later */
+/** 0 to 1. A tune stays the same one in another order of bars, in another key, with a second voice beside it, and when it begins earlier or later */
 export function kept(q, of, bar) {
   const from = x => Math.min(...x.notes.map(m => m.t)), by = q.notes.length && of.notes.length ? from(q) - from(of) : 0, still = share(q, of, bar); return Math.abs(by) < 0.02 || still >= 0.5 ? still : Math.max(still, share({ notes: q.notes.map(m => ({ ...m, t: m.t - by })) }, of, bar));
 }
@@ -27,7 +26,7 @@ function share(q, of, bar) {
 
 // Changed little by little a tune is always almost the one before, so it is compared with what was signed. A loop keeps that (`was`: [[beat, pitch]]) from the first change on
 const origin = q => q.was ? { ...q, notes: q.was.map(([t, n]) => ({ t, n })) } : q, marked = (q, o) => ({ ...q, was: (o.was || o.notes.map(m => [round(m.t), m.n])).slice(0, 2000) });
-/** `after` with every new or changed tune signed. A tune that is still half the old one stays with whoever wrote that; everything else is by `who` */
+/** a tune that is still half the old one stays with whoever wrote that; everything else is by `who` */
 export function credited(before, after, who) {
   if (after.patterns === before.patterns) return after; const x = index(before), tracks = new Map(after.tracks.filter(t => t.kind === 'notes' && TUNES.includes(t.role)).map(t => [t.id, t])); let any = false;
   const patterns = after.patterns.map(q => {
@@ -41,10 +40,9 @@ export function credited(before, after, who) {
   return any ? { ...after, patterns } : after;
 }
 
-/** a recorded voice, also the one beside a hummed tune (its role says effects, so that nobody mixes it as a voice): {track, name}s of p that sing between two beats */
+/** also the voice beside a hummed tune: its role says effects, so that nobody mixes it as a voice */
 export const voicesIn = (p, from, to) => p.tracks.filter(t => t.kind === 'audio' && !t.mute && (t.aside || TUNES.includes(t.role)) && sounding(p, t.id, from, to).length);
 
-/** who wrote the tunes of an instrument, in the order in which they play: [{who, changed, bars: [numbers]}] */
 export function makersOf(p, id) {
   const x = index(p), out = new Map(); for (const c of x.lanes.get(id) || []) { const m = !c.mute && makerOf(x.pats.get(c.p)); if (!m) continue; const k = `${m.who} ${m.changed}`; if (!out.has(k)) out.set(k, { ...m, bars: new Set() }); for (let b = Math.floor(c.t / p.bar + 1e-4); b * p.bar < c.t + c.len - 1e-4; b++) out.get(k).bars.add(b + 1); }
   return [...out.values()].map(m => ({ ...m, bars: [...m.bars].sort((a, b) => a - b) }));

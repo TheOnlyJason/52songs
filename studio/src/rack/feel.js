@@ -10,10 +10,6 @@ const FULL_SWING = 0.32, SURE = 3;
 export const guideFeel = guide => { const d = guide?.drums; return d && typeof d.swing === 'number' && d.sure >= 0.3 ? { swing: round(clamp((2 * d.swing - 1) / FULL_SWING, 0, 1)), swingOnly: true } : null; };
 export const kitOf = (p, from = 0, to = Infinity) => p.tracks.filter(t => t.kind === 'drums').map(t => [t, sounding(p, t.id, from, to).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
 
-/**
- * How a drum part is played, never what: swing, and for each 16th of the bar how far ahead or behind it comes and how loud it is against the usual hit of the same drum.
- * Null where there is too little to learn from, or where the beats are divided in another way than `like` divides them.
- */
 export function feelOf(p, from, to, like = p) {
   const g = gridOf(p); if (g.beat !== gridOf(like).beat) return null; const kit = kitOf(p, from, to); if (!kit) return null;
   const hits = sounding(p, kit.id, from, to).map(h => { const s = h.t - from, k = Math.round(s / g.step); return { k: ((k % g.bar) + g.bar) % g.bar, off: s - k * g.step, v: (h.m.v ?? 1) / R.normalOf(p, kit.id, h.row), kind: kindOf(kit.rows[h.row]) }; }).filter(h => h.kind !== 'crash' && Math.abs(h.off) < g.step * 0.4);   // what lies between two steps is a roll, not a feel
@@ -23,7 +19,7 @@ export function feelOf(p, from, to, like = p) {
   const steady = (o, fn) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, round(fn(l))])); return { swing, beat: g.beat, bar: g.bar, step: g.step, at: steady(at, l => { const x = clamp(middle(l) / g.step, -0.4, 0.4); return Math.abs(x) < 0.01 ? 0 : x; }), level: steady(level, mean), any: hits.length };
 }
 
-/** The feel on the loop that plays here. Which steps are played stays; ghost notes stay ghost notes. */
+/** which steps are played stays; ghost notes stay ghost notes */
 export function withFeel(p, track, view, feel) {
   const g = gridOf(p); if (!feel) return p; if (feel.swingOnly) return R.setSwing(p, feel.swing); if (feel.beat !== g.beat) return p; const v = loopView(p, track, view), at = R.blockAt(p, track, v.from); if (!at) return p; const q = feel.swing === null ? p : R.setSwing(p, feel.swing), t = index(q).tracks.get(track), loop = index(q).pats.get(at.q.id), shift = Math.round(v.from / g.step);
   return M.setNotes(q, loop.id, loop.notes.map(n => {

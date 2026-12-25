@@ -13,7 +13,6 @@ export function songs() {
   load(read('../../src/sounds/library.json')); const year = read('../../src/year/songs.json'), weeks = Object.keys(year).filter(w => year[w].style !== 'empty').filter((_, i) => i % 6 === 2).slice(0, 8);
   return [...STYLES.filter(s => SEEDS[s.id]).map((s, i) => [`${s.id} ${i % 3}`, build({ style: s.id, turn: i % 3, week })]), ...weeks.map(w => [`year ${w}`, songOf(year[w], { title: 'x', week })]), ...['synthwave', 'afro', 'disco'].map(s => [`hummed ${s}`, hummed(s)])].map(([n, p]) => [n, whole(p)]);
 }
-/** the most blocks shorter than two bars that one instrument has in one section, drums and transitions aside */
 export function crumbs(q) {
   const x = M.index(q); let most = { n: 0 }; for (const t of q.tracks) { if (t.kind !== 'notes' || t.role === 'fx') continue; for (const s of q.sections) { const n = x.lanes.get(t.id).filter(c => c.t >= s.t - 1e-3 && c.t < s.t + s.len - 1e-3 && c.len < 2 * q.bar - 1e-3).length; if (n > most.n) most = { n, who: `${t.name}, ${s.name}` }; } } return most;
 }

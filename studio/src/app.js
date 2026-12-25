@@ -27,17 +27,14 @@ export class App {
       this.tidy(); this.tell(new Set(change.kind === 'load' ? ['project', ...Object.keys(this.state)] : ['project', 'sel', 'clip', 'pattern', 'notes', 'mode']));
     });
   }
-  /** the version on screen */
   get project() { return this.state.side === 'original' ? this.model.original : this.model.project; }
   get readOnly() { return this.state.side === 'original'; }
   get index() { return index(this.project); }
-  /** the song as it was composed, indexed */
   get first() { return index(this.model.original); }
   get key() { return parseKey(this.project.key); }
   get length() { return lengthOf(this.project); }
-  /** a voice, notes or a hummed tune are being taken down */
   get recording() { const { rec, hands, hum, sketch } = this.record || {}; return [rec, hands].some(r => r && r.phase !== 'idle') || Boolean(hum?.on) || /^(asking|on|busy)$/.test(sketch?.phase); }
-  /** somebody records or is on a stage of its own. What was begun before and ends now (an answer of Claude, a finished mix) neither plays nor moves the song */
+  /** as long as this holds, what was begun before and ends now (an answer of Claude, a finished mix) neither plays nor moves the song */
   get engaged() { return this.recording || Boolean(document.querySelector('dialog[open], #singing')); }
   /** the beat of the song where the playhead stands. In loop mode: where the open block is, or null when the playhead is in a part of the loop that this block does not play */
   get spot() {
@@ -78,12 +75,10 @@ export class App {
     const q = now.pats.get(this.state.pattern), o = was.pats.get(this.state.pattern), clips = new_([...now.clips.keys()], was.clips), notes = q && o && q !== o ? new_(q.notes.map(n => n.i), new Set(o.notes.map(n => n.i))) : [];
     if (clips.length) this.select(clips); if (notes.length) this.set({ notes: new Set(notes) }); return l;
   }
-  /** select blocks; the last one given is opened in the note editor */
   select(ids, open = [...ids].pop() ?? null) {
     const sel = new Set(ids), clip = open && this.index.clips.get(open), pattern = clip ? clip.p : this.state.pattern;
     this.set({ sel, ...(clip ? { clip: open, pattern } : {}), ...(pattern !== this.state.pattern ? { notes: new Set() } : {}) });
   }
-  /** drop selected things that no longer exist */
   tidy() {
     const x = this.index, s = this.state; s.sel = new Set([...s.sel].filter(id => x.clips.has(id)));
     if (s.clip && !x.clips.has(s.clip)) s.clip = (x.uses.get(s.pattern) || [])[0]?.id ?? null; const c = x.clips.get(s.clip); if (c) s.pattern = c.p; else if (!x.pats.has(s.pattern)) s.pattern = null;

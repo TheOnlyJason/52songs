@@ -24,6 +24,7 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/others-arrive.cjs webkit       # files that were lost once, in the engine that remembers it
+node studio/test/tools/cost.cjs                 # what the sound thread takes of one core: the styles, weeks 1 and 12, 40 instruments, full racks, recording, the Jam (Linux; about five minutes)
 node studio/test/tools/others-memory.cjs webkit # ten stretches of sound computed in one page in Safari's engine: the memory comes back each time (memory.cjs asks Chromium)
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
@@ -131,6 +132,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `large.js` | on a large window (from about 1680 x 900) the whole page grows with it, up to 1.6 times; a switch under Help and in Find anything (`52songs-studio/small`) |
 | `keys.js`, `letters.js` | the keys of FL Studio for hands that know them (offered once, `52songs-studio/hands`), the list of all keys (`TABLE`); which letters play which note |
 | `whole.js`, `sized.js` | after a great moment (a song begun, kept, built, opened): the song in sight from its start and one sentence, `app.whole({first, quiet})`; "3:08, three choruses" |
+| `partner.js`, `line.js` | the one voice of the page: `app.partner.say({text, buttons, weight, id, until, from, gone})`. The first decides (order, silence, memory; pure, with a clock from outside), the second is the line below the song |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |
@@ -270,6 +272,14 @@ Loading the engine and the sounds takes one to several seconds. Until then a rec
 - Play in a song that is open: the bars from the playhead on are computed in the background while nobody does anything (`ahead`).
 - `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
+
+How long a first visitor waits for the engine depends on what else is on the line, so the order matters:
+
+- The start page brings the tools that a pressed style shows first (`FIRST` and the Channel Rack), the others after them.
+- A press sets `app.hurry` until the engine plays (8 seconds at most). The engine and the sounds of the pressed song load side by side meanwhile, and all tools but the Channel Rack wait.
+- The files that a written tune needs stand alone instead of in a pack (`tools/studio_used.mjs` tells the build which): one of them used to bring half a megabyte of others along.
+- A recorded instrument counts as ready with the notes the song plays (`needed` in `engine.js`). Its other notes follow while the song sounds already; an edit that needs one of them asks for it at once.
+- A change made in that time cannot be in the recording. One line says that it will be heard in a few seconds. Test: `first-edit`.
 
 ## Sound on a laptop
 

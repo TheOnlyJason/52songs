@@ -19,14 +19,20 @@ export const RIFFS = {
   longLine: { key: 'Eb major', len: 16, bar: 4, notes: [[0, 63, 1.5], [1.5, 65, 0.5], [2, 67, 2], [4, 70, 1], [5, 67, 1], [6, 65, 2], [8, 63, 1], [9, 62, 0.5], [9.5, 63, 0.5], [10, 65, 1.5], [11.5, 67, 0.5], [12, 63, 2], [14, 58, 1], [15, 60, 1]] },
 };
 export const NAMES = Object.keys(RIFFS), TEMPO = { minorWalk: 92, funk: 104, chordsPop: 118, quarters: 128, slowChords: 74, sixteenths: 86, shuffle: 112, offbeat: 140, tresillo: 96, waltz: 144, seven: 126, five: 110, pickup: 100, sparse: 82, boogie: 132, longLine: 88 };
-export function person(riff, { bpm, loose = 0.015, drift = 'none', listens = 0.1, seed = 1, seconds = 40, level = () => 1, thin = () => 0, slips = 0, rest = [], vary = 0, shift = 0 } = {}) {
+export function person(riff, { bpm, loose = 0.015, drift = 'none', listens = 0.1, seed = 1, seconds = 40, level = () => 1, thin = () => 0, slips = 0, rest = [], vary = 0, shift = 0, hands = null } = {}) {
+  // hands: {wait: [[beat, beats]], fix: [beat], rush: 0.06, left: 0.05}: a pause before what comes at that beat, a wrong chord put right at once, every fourth bar too fast, the low notes too late
+  const waits = new Map(hands?.wait || []), fixes = new Set(hands?.fix || []), late = [];
   const r = dice(seed), R = typeof riff === 'string' ? RIFFS[riff] : riff, p0 = 60 / (bpm || TEMPO[riff] || 100), list = [...R.notes].sort((a, b) => a[0] - b[0]); let beat = R.start || 0, i = list.findIndex(n => n[0] >= beat - 1e-6), round = 0, now = 0.5, at = beat, p = p0, away = 0; const beats = [];
-  const go = to => { while (at < to - 1e-9) { const step = Math.min(to - at, Math.floor(at + 1e-9) + 1 - at); if (Math.abs(at - Math.round(at)) < 1e-6) { beats.push([Math.round(at), now]); if (drift === 'wander') p = Math.min(Math.max(p * (1 + 0.004 * bell(r)), p0 * 0.92), p0 * 1.08); else if (drift === 'faster') p *= 1 - 0.0016; else if (drift === 'slower') p *= 1 + 0.0016; now += away * listens * 0.5; p *= 1 + away / p * listens * 0.12; away = 0; } now += step * p; at += step; } };
-  return { beats, p: () => p, key: R.key, bar: R.bar, len: R.len, p0,
+  const go = to => { while (at < to - 1e-9) { const step = Math.min(to - at, Math.floor(at + 1e-9) + 1 - at); if (Math.abs(at - Math.round(at)) < 1e-6) { beats.push([Math.round(at), now]); if (drift === 'wander') p = Math.min(Math.max(p * (1 + 0.004 * bell(r)), p0 * 0.92), p0 * 1.08); else if (drift === 'faster') p *= 1 - 0.0016; else if (drift === 'slower') p *= 1 + 0.0016; now += away * listens * 0.5; p *= 1 + away / p * listens * 0.12; away = 0; } now += step * p * (hands?.rush && Math.floor(at / R.bar + 1e-9) % 4 === 3 ? 1 - hands.rush : 1); at += step; } };
+  return { beats, late, p: () => p, key: R.key, bar: R.bar, len: R.len, p0,
     until(end, band) {
       const out = []; for (;;) {
-        const n = list[i], target = round * R.len + n[0]; if (this.next === undefined) { go(target); this.next = now; } if (this.next >= end || this.next > seconds) break;
-        const b = target, wrong = r() < slips, change = r() < vary && round > 0; if (!rest.some(([x, y]) => b >= x && b < y) && r() >= thin(b)) { const chord = Array.isArray(n[1]) ? n[1] : [n[1]], base = this.next + loose * bell(r); chord.forEach((m, k) => out.push({ t: base + k * 0.004 * r(), n: m + shift + (wrong && !k ? (r() < 0.5 ? 1 : -1) : 0) + (change && !k ? (r() < 0.5 ? 12 : 0) : 0), v: Math.min(Math.max((n[3] || 0.75) * level(b) * (1 + 0.1 * bell(r)), 0.05), 1.2), len: n[2] * p * 0.9, beat: b, wrong: wrong && !k })); }
+        const n = list[i], target = round * R.len + n[0]; if (this.next === undefined) {
+          go(target); const w = waits.get(target) || 0, k = beats.findIndex(x => x[0] === target); if (w) { waits.delete(target); now += w * p; if (k >= 0) beats[k][1] = now; late.push([now, target, w]); }
+          if (fixes.has(target)) { fixes.delete(target); const chord = Array.isArray(n[1]) ? n[1] : [n[1]]; chord.forEach(m => out.push({ t: now, n: m + shift + (chord.length > 1 ? 2 : 1), v: 0.7, len: 0.3 * p, beat: target, wrong: true })); now += 0.75 * p; if (k >= 0) beats[k][1] = now; late.push([now, target, 0.75]); }
+          this.next = now;
+        } if (this.next >= end || this.next > seconds) break;
+        const b = target, wrong = r() < slips, change = r() < vary && round > 0; if (!rest.some(([x, y]) => b >= x && b < y) && r() >= thin(b)) { const chord = Array.isArray(n[1]) ? n[1] : [n[1]], base = this.next + loose * bell(r); chord.forEach((m, k) => out.push({ t: base + k * 0.004 * r() + (hands?.left && chord.length > 1 && !k || hands?.left && m < 52 ? hands.left * r() : 0), n: m + shift + (wrong && !k ? (r() < 0.5 ? 1 : -1) : 0) + (change && !k ? (r() < 0.5 ? 12 : 0) : 0), v: Math.min(Math.max((n[3] || 0.75) * level(b) * (1 + 0.1 * bell(r)), 0.05), 1.2), len: n[2] * p * 0.9, beat: b, wrong: wrong && !k })); }
         if (band) { const d = band(this.next); if (d !== null && Math.abs(d) < p * 0.4) away = d; } this.next = undefined; if (++i >= list.length) { i = 0; round++; }
       }
       return out.sort((a, b) => a.t - b.t);
@@ -40,3 +46,9 @@ export function anyRiff(seed) {
   for (let b = 0; b < len; b++) for (const q of Object.keys(chance).map(Number).sort((a, c) => a - c)) if ((b === 0 && q === 0) || r() < chance[q]) { k = b === 0 && q === 0 ? 0 : Math.min(Math.max(k + pick([-1, -1, 1, 1, 0, 2, -2]), 0), 6); notes.push([b + q, 48 + tonic + scale[k], 0.4, q ? 0.62 + 0.1 * r() : b % 2 ? 0.75 : 0.88]); }
   notes.forEach((n, i) => { n[2] = Math.min((notes[i + 1]?.[0] ?? len) - n[0], 1.5); }); return { key: `${['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][tonic]} ${minor ? 'minor' : 'major'}`, len, bar: 4, notes, feel, bpm: Math.round((feel === 'sixteenths' ? 66 : 76) + r() * (feel === 'sixteenths' ? 40 : 70)) };
 }
+
+const four = [[0, [45, 57, 60, 64]], [4, [41, 57, 60, 65]], [8, [48, 55, 60, 64]], [12, [43, 55, 59, 62]]], pop = { key: 'A minor', bar: 4, len: 16, start: 0, notes: four.flatMap(([b, c]) => [0, 1, 2, 3].map(k => [b + k, c, 0.9, k ? 0.65 : 0.85])) }, every = n => ({ ...pop, notes: pop.notes.filter(x => x[0] % n === 0).map(x => [x[0], x[1], n * 0.9, x[3]]) });
+/** what somebody plays who learned four chords: [name, riff, tempo] */
+export const FIRST = [['a chord on every beat', pop, 100], ['every two beats', every(2), 96], ['one chord a bar', every(4), 92], ['eighths', { ...pop, notes: pop.notes.flatMap(x => [x, [x[0] + 0.5, x[1].slice(1), 0.4, 0.55]]) }, 100], ['a tune', RIFFS.minorWalk, 92], ['a riff', RIFFS.funk, 104]];
+/** two places to stumble at, the second when the band is full: at(bar of the riff) */
+export const PLACES = (R, seed) => { const r = dice(seed * 31), on = [...new Set(R.notes.map(n => n[0]).filter(b => b % 1 === 0))], a = Math.ceil(28 / R.len) * R.len; return [a, a + Math.ceil(32 / R.len) * R.len].map(b => b + on[Math.floor(r() * on.length)]); };

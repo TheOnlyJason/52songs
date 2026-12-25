@@ -1,6 +1,6 @@
 // They live in this browser (IndexedDB) and, once record/keep.js has sent them there, with the page: files of the page (`assets`), found through the
 // document recordings/<id> of its database. A sound that this browser lacks is fetched from there, whoever asks for it.
-const mem = new Map(); let db;   // mem: only what the browser would not keep
+const mem = new Map(); let db;
 const open = () => db ||= new Promise((ok, no) => { try { const r = indexedDB.open('52songs-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('blobs'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); } catch (e) { no(e); } });
 const run = async (mode, fn) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction('blobs', mode), r = fn(t.objectStore('blobs')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
 const key = src => src.replace(/^own:/, ''), note = id => `about:${id}`, coming = new Map(), late = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('no answer')), ms))]);
@@ -15,7 +15,7 @@ export const blobs = {
   /** what a link brings along: id -> what the page knows about that sound. guest: somebody who was sent one, and gets no other */
   given: new Map(), guest: false, after(p) { after = Promise.all([after, p]); },
   named: async bytes => `own:${await nameOf(bytes)}`,
-  /** bytes: ArrayBuffer of a file every browser reads (WAV or FLAC). about: {name, seconds, rate, channels, ...}. Resolves with its name, 'own:<id>'; the same bytes get the same name */
+  /** bytes: a whole file that every browser reads (WAV or FLAC). about: {name, seconds, rate, channels, ...} */
   async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, lent, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
     await this.lay(id, bytes, { ...all, ...(spare ? { draft, week } : {}), at: was?.at || Date.now() }); return `own:${id}`; },
   /** the sound and what is known about it lie apart, so that a list does not have to read every sound */
@@ -29,7 +29,7 @@ export const blobs = {
   async here(src) { const id = key(src); return mem.has(id) || Boolean(await run('readonly', s => s.getKey(id)).catch(() => null)); },
   /** kept only as long as the page is open */
   loose(src) { const x = mem.get(key(src)); return Boolean(x && !x.about.lent); },
-  /** the bytes: from this browser, else from the page; null when neither has them, undefined when the page did not answer */
+  /** null: neither this browser nor the page has it; undefined: the page did not answer */
   async get(src) { return await this.row(src) || this.fetch(src); },
   async about(src) { const id = key(src); return mem.get(id)?.about || await run('readonly', s => s.get(note(id))).catch(() => null) || null; },
   async note(src, more) { const id = key(src); if (mem.has(id)) Object.assign(mem.get(id).about, more); else if (await this.here(src)) await run('readwrite', s => { const r = s.get(note(id)); r.onsuccess = () => s.put({ ...r.result, ...more }, note(id)); }).catch(() => {}); },
@@ -38,7 +38,6 @@ export const blobs = {
 
   async shelf() { await after; if (this.guest) return []; try { const d = await late(pages(), WAIT), s = d && await late(d.collection('recordings').get(), WAIT); return s ? s.docs.map(x => ({ ...x.data(), src: `own:${x.id}` })) : []; } catch { return []; } },
   async erase(src, assets) { await this.withdraw(src, assets); await this.drop(src); },
-  /** away from the page; this browser keeps it */
   async withdraw(src, assets) { const d = await this.online(src); if (d === undefined) throw new Error('no answer'); if (d && assets) await (await paper(src)).delete(); if (assets) for (const p of d?.parts || (await this.about(src))?.sent || []) await assets.delete(p).catch(() => {}); await this.note(src, { sent: [] }); },
   /** what the page knows about a sound that it keeps: {parts, name, seconds, ...}, null when it has none, undefined when it did not answer */
   async online(src) { await after; if (this.given.has(key(src))) return this.given.get(key(src)); if (this.guest) return null; try { const d = await paper(src); if (!d) return null; const s = await late(d.get(), WAIT); return s.exists ? s.data() : s.metadata?.fromCache ? undefined : null; } catch { return undefined; } },
@@ -50,12 +49,11 @@ export const blobs = {
       await this.lay(id, all.buffer, { name: d.name, ...(d.sound === undefined ? {} : { sound: d.sound }), ...(d.spot ? { spot: d.spot } : {}), ...(d.draft ? { draft: true, week: d.week } : {}), seconds: d.seconds, rate: d.rate, channels: d.channels, at: d.at || Date.now() }); return all.buffer;
     })().catch(() => undefined).finally(() => coming.delete(id))); return coming.get(id);
   },
-  /** the bytes as files of the page: their ids. had: those of an earlier try */
   async upload(bytes, assets, { id, had = [], on = () => {} } = {}) {
     id ||= await nameOf(bytes); const of = Math.ceil(bytes.byteLength / PART), parts = [...had];
     for (let i = parts.length; i < of; i++) { const file = new Blob([JSON.stringify({ studio: 'recording', id, part: i + 1, of, sound: await text(bytes.slice(i * PART, (i + 1) * PART)) })], { type: 'application/json' }); parts.push((await late(assets.upload(file, { type: 'application/json' }), LONG)).id); await on(parts, (i + 1) / of); } return parts;
   },
-  /** give it to the page. assets: that service of the page; onProgress(0..1). Rejects with the service's own error. What has arrived is noted, so that another try goes on from there */
+  /** Rejects with the service's own error. What has arrived is noted, so that another try goes on from there */
   async send(src, assets, onProgress = () => {}) {
     const bytes = await this.row(src), d = await paper(src), about = await this.about(src); if (!bytes || !d) throw { code: 'not_granted' }; const size = bytes.byteLength, { name = 'Recording', seconds = 0, rate = 0, channels = 1, at = Date.now(), spot, sound, draft, week } = about || {};
     const parts = await this.upload(bytes, assets, { id: key(src), had: about?.sent, on: async (parts, x) => { await this.note(src, { sent: parts }); onProgress(x); } });

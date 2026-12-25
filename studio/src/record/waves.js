@@ -15,7 +15,7 @@ export const channelsOf = b => Array.from({ length: b.numberOfChannels }, (_, k)
 const known = new Map(), subs = new Set();
 export const onWave = fn => { subs.add(fn); return () => subs.delete(fn); };
 const tell = src => { for (const fn of [...subs]) fn(src); };
-/** {state: 'loading' | 'ready' | 'missing' | 'broken', ...waveform}; at once, and onWave() when more is known */
+/** answers at once, with state 'loading' at first: onWave() tells when more is known */
 export function waveOf(src) { let w = known.get(src); if (!w) { known.set(src, w = { state: 'loading' }); find(src); } return w; }
 export function again(src) { known.delete(src); waveOf(src); }
 async function find(src) {

@@ -12,8 +12,11 @@ export function stretch(before, after, near = -1) {
 
 const BANDS = [40, 80, 160, 320, 640, 1280, 2560, 5120, 10240, 20000];
 function octaves([l, r], rate) { const s = [spectrum(l), spectrum(r)], hz = rate / 2 / (s[0].length - 1 || 1), out = BANDS.slice(1).map((to, k) => { let p = 0; for (const x of s) for (let i = Math.max(Math.round(BANDS[k] / hz), 1); i < Math.min(Math.round(to / hz), x.length); i++) p += x[i]; return db(p); }); const ear = [-12, -5, -1.5, 0, 0, 1.5, 3.5, 4, 2]; return { out, all: db(out.reduce((p, x, k) => p + 10 ** ((x + ear[k]) / 10), 0)) }; }
+const silent = x => power(x.mix[0]) + power(x.mix[1]) < 1e-9;
+/** how much louder b is to the ear. The louder of two songs always seems the better one, so then and now are played equally loud whatever else differs */
+export function louderBy(a, b) { if (silent(a) || silent(b)) return 0; const d = octaves(b.mix, b.rate).all - octaves(a.mix, a.rate).all; return Math.abs(d) >= 0.4 ? d : 0; }
 export function onlyLouder(a, b) {
-  if (power(a.mix[0]) + power(a.mix[1]) < 1e-9 || power(b.mix[0]) + power(b.mix[1]) < 1e-9) return 0; const x = octaves(a.mix, a.rate), y = octaves(b.mix, b.rate), top = Math.max(...x.out), d = y.all - x.all;
+  if (silent(a) || silent(b)) return 0; const x = octaves(a.mix, a.rate), y = octaves(b.mix, b.rate), top = Math.max(...x.out), d = y.all - x.all;
   return Math.abs(d) >= 0.4 && x.out.every((v, k) => v < top - 30 || Math.abs(y.out[k] - v - d) < 1.2) ? d : 0;
 }
 
@@ -37,13 +40,13 @@ export class Compare {
   }
   get heard() { const { on } = this; return on && ((on.heard ?? on.side) ? on.k : -1); }
   async level(on) {
-    if (!STOPS || on.t.songs || !this.takes.pieces(on.t, on.k).every(h => /^(vol|mix|master|comp|drive|tone)$/.test(h.kind) || /louder|quieter|softer/.test(h.text))) return;
+    if (!STOPS || !on.t.even && (on.t.songs || !this.takes.pieces(on.t, on.k).every(h => /^(vol|mix|master|comp|drive|tone)$/.test(h.kind) || /louder|quieter|softer/.test(h.text)))) return;
     try {
-      const { renderParts } = await bring('render.js', { quiet: true }), x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = onlyLouder(...x); if (!d) return;
+      const { renderParts } = await bring('render.js', { quiet: true }), x = []; for (const k of [0, 1]) x.push(await renderParts(on.songs[k], { from: on.spans[k][0], to: on.spans[k][1], tracks: [], tail: 0, signal: on.stop.signal })); if (this.on !== on) return; const d = on.t.even ? louderBy(...x) : onlyLouder(...x); if (!d) return;
       on.louder = d; on.gain = d > 0 ? [1, 10 ** (-d / 20)] : [10 ** (d / 20), 1]; this.app.player.setEvened(on.gain[on.side]); this.takes.tell(); this.app.announce(this.words);
     } catch { /* without a measurement both play as they are */ }
   }
-  get words() { const d = this.on?.louder; return d ? `${this.takes.label(this.on.k, this.on.t)} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'quieter'}. You hear both equally loud` : ''; }
+  get words() { const { on } = this, d = on?.louder; if (on?.t.even) return `You hear ${this.takes.label(this.heard, on.t)}${d ? '. Both are played equally loud' : ''}`; return d ? `${this.takes.label(this.on.k, this.on.t)} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'quieter'}. You hear both equally loud` : ''; }
   stop(playsAnew = false) {
     const { on, app } = this, v = app.player; if (!on) return; this.on = null; on.stop.abort(); v.round = v.leave = null; v.loop = app.state.looping && app.state.loop || null;
     const pos = v.position, atStart = !v.playing && Math.abs(pos - on.spans[0][0]) < 1e-3, heard = on.songs[atStart ? 0 : on.heard ?? on.side], at = M.follow(heard, app.project, [pos, pos + 0.01])?.[0] ?? pos;

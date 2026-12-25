@@ -12,7 +12,7 @@ import { lossesAt } from './small.js';
 import { jumps, louds } from './survey.js';
 
 let heards = [], project = null, notes = [], found = [], high = -Infinity;
-// Six seconds of the hook are enough for these; the others need more of the song.
+// A few seconds of the hook are enough for these; the others need more of the song.
 const SURE = new Set(['clash', 'masked', 'mud', 'boomy', 'harsh', 'rumble', 'limiter']);
 const slim = r => r && { ops: r.ops, title: r.title, gone: r.gone, project: r.project }, scores = l => l.map(x => ({ id: x.id, kind: x.kind, score: x.score }));
 

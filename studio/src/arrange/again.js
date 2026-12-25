@@ -9,9 +9,8 @@ export function asPlan(p) {
   for (const s of sections) { const M = read(p, s.take); s.play = all.filter(id => M.tracks.get(id).notes.length); } return { take: [0, end * p.bar], form: 'own', extras: true, sections };
 }
 const OWN = ['verse', 'pre', 'hook', 'bridge', 'break'];
-/** somebody has begun a form of their own: two or more parts that are called something and in which something plays */
+/** somebody has begun a form of their own */
 export const begun = p => { const l = asPlan(p).sections.filter(s => OWN.includes(s.kind) && s.play.length); return l.length > 1 && new Set(l.map(s => s.kind)).size > 1; };
-/** the parts somebody made, as they stand and in their order, with a beginning and an end where there is none */
 export function asItStands(p) {
   const own = asPlan(p), first = own.sections[0], last = own.sections.at(-1), hook = own.sections.findLast(s => s.kind === 'hook') || last, take = hook.bars <= 16 ? hook.take : (({ from, to }) => [from, to])(best(p)), frame = plan(p, { take, form: 'short', event: 'none' }), piece = kind => { const s = frame.sections.find(k => k.kind === kind); return s && { ...s, take }; };
   const sections = [...(first.kind === 'intro' ? [] : [piece('intro')]), ...own.sections, ...(last.kind === 'outro' ? [] : [piece('outro')])].filter(Boolean); return { ...own, take, sections };

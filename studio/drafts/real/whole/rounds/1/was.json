@@ -1,0 +1,182 @@
+{
+ "hook bank.4.3": {
+  "hum": 8,
+  "title": "Night Lamps",
+  "key": "A minor",
+  "bpm": 174
+ },
+ "hook bank.1.3": {
+  "hum": 6.666666666666667,
+  "title": "Halfway Down",
+  "key": "Eb major",
+  "bpm": 68
+ },
+ "hook bank.3.5": {
+  "hum": 7,
+  "title": "Glass Taxi",
+  "key": "F# minor",
+  "bpm": 120
+ },
+ "hook bank.4.6": {
+  "hum": 6.666666666666667,
+  "title": "No Signal",
+  "key": "B minor",
+  "bpm": 150
+ },
+ "hook bank.3.13": {
+  "hum": 6.666666666666667,
+  "title": "Postcard Engine",
+  "key": "E major",
+  "bpm": 117
+ },
+ "hook bank.1.1": {
+  "hum": 6.666666666666667,
+  "title": "Porch Light Left",
+  "key": "D minor",
+  "bpm": 72
+ },
+ "hook bank.3.3": {
+  "hum": 6.666666666666667,
+  "title": "Paper Crown",
+  "key": "E minor",
+  "bpm": 118
+ },
+ "hook bank.3.11": {
+  "hum": 7.333333333333333,
+  "title": "Copper Sun",
+  "key": "Bb major",
+  "bpm": 112
+ },
+ "hook bank.1.13": {
+  "hum": 7.333333333333333,
+  "title": "Longer Than June",
+  "key": "A major",
+  "bpm": 74
+ },
+ "hook bank.3.1": {
+  "hum": 7,
+  "title": "Cut the Lights",
+  "key": "A minor",
+  "bpm": 124
+ },
+ "hook bank.4.13": {
+  "hum": 7.333333333333333,
+  "title": "Paper Crowns",
+  "key": "Bb major",
+  "bpm": 160
+ },
+ "hook bank.4.2": {
+  "hum": 6.666666666666667,
+  "title": "Glass Floor",
+  "key": "G minor",
+  "bpm": 140
+ },
+ "hook bank.1.7": {
+  "hum": 7,
+  "title": "Same Old Sunday",
+  "key": "F major",
+  "bpm": 88
+ },
+ "hook bank2.2.8": {
+  "hum": 7.666666666666667,
+  "title": "Wide Open Door",
+  "key": "Db major",
+  "bpm": 92
+ },
+ "hook bank2.4.6": {
+  "hum": 6.666666666666667,
+  "title": "Run the Red",
+  "key": "G minor",
+  "bpm": 162
+ },
+ "hook bank2.2.3": {
+  "hum": 7.666666666666667,
+  "title": "Both Hands",
+  "key": "D major",
+  "bpm": 94
+ },
+ "hook bank2.2.6": {
+  "hum": 6.666666666666667,
+  "title": "Market Street",
+  "key": "E major",
+  "bpm": 104
+ },
+ "hook bank2.3.9": {
+  "hum": 7.333333333333333,
+  "title": "Knock It Twice",
+  "key": "Eb major",
+  "bpm": 128
+ },
+ "hook bank2.2.10": {
+  "hum": 6.666666666666667,
+  "title": "Before You Knock",
+  "key": "G major",
+  "bpm": 112
+ },
+ "hook bank2.4.11": {
+  "hum": 7.333333333333333,
+  "title": "Between the Beats",
+  "key": "G minor",
+  "bpm": 126
+ },
+ "hook bank2.1.1": {
+  "hum": 7,
+  "title": "Salt Water",
+  "key": "A minor",
+  "bpm": 102
+ },
+ "hook bank2.4.12": {
+  "hum": 6.666666666666667,
+  "title": "Glass Motorway",
+  "key": "B minor",
+  "bpm": 118
+ },
+ "hook bank2.2.1": {
+  "hum": 7,
+  "title": "Halfway Over",
+  "key": "C major",
+  "bpm": 100
+ },
+ "hook bank2.2.2": {
+  "hum": 7.666666666666667,
+  "title": "Say It Slowly",
+  "key": "Eb major",
+  "bpm": 98
+ },
+ "hook bank2.3.11": {
+  "hum": 6.666666666666667,
+  "title": "Count To Three",
+  "key": "A major",
+  "bpm": 122
+ },
+ "hook bank2.1.12": {
+  "hum": 6.666666666666667,
+  "title": "Slow Elevator",
+  "key": "G minor",
+  "bpm": 91
+ },
+ "hook bank2.3.2": {
+  "hum": 7,
+  "title": "Down The Stairs",
+  "key": "D major",
+  "bpm": 76
+ },
+ "hook bank2.3.13": {
+  "hum": 7,
+  "title": "Not Home Yet",
+  "key": "D major",
+  "bpm": 118
+ },
+ "hook bank2.2.5": {
+  "hum": 7,
+  "title": "Loose Change",
+  "key": "F major",
+  "bpm": 116
+ },
+ "hook bank2.4.5": {
+  "hum": 7.666666666666667,
+  "title": "Last One Counting",
+  "key": "B minor",
+  "bpm": 150
+ }
+}

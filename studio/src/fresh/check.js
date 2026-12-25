@@ -8,7 +8,7 @@ function rubs(what, notes, rows) {
   return notes.flatMap((m, i) => { const c = at(rows, m.t), pc = mod(m.n, 12); if (c.pcs.includes(pc)) return []; const rub = c.pcs.some(p => mod(pc - p, 12) === 1), next = notes[i + 1], step = next && Math.abs(next.n - m.n) <= 2 && next.t - m.t - m.l < 0.3; return m.l >= 1.5 && rub || mod(m.t, 2) < 0.01 && m.l >= 1 && !step || m.l >= 0.75 && rub && !step ? [`${what}: beat ${m.t} rubs`] : []; });
 }
 const line = notes => { const out = []; for (let i = 1; i < notes.length; i++) out.push(notes[i].n - notes[i - 1].n); return out; };
-/** what is wrong with a set of tunes: the rules every written tune passes, too (test/tools/seeds-look.mjs), and a few against the habits of a machine */
+/** the rules every written tune passes, too (test/tools/seeds-look.mjs), and a few against the habits of a machine */
 export function faults(t, rows, key) {
   const H = chordsOf(rows.chords), V = chordsOf(rows.verse), P = chordsOf(rows.pre), B = chordsOf(rows.bridge), E = chordsOf(`${rows.chords.split(' | ').slice(0, 6).join(' | ')} | ${rows.end}`), out = [...rubs('hook', t.hook, H), ...rubs('verse', t.verse, V), ...rubs('second verse', t.verse2, V), ...rubs('pre', t.pre, P), ...rubs('second pre', t.pre2, P), ...rubs('bridge', t.bridge, B), ...rubs('last', t.last, E)];
   const high = l => Math.max(...l.map(m => m.n)), low = l => Math.min(...l.map(m => m.n)), top = high(t.hook), leaps = line(t.hook).map(Math.abs), bars = beats(t.hook), shapes = bars.map(rhythm), same = Math.max(...shapes.map(x => shapes.filter(y => y === x).length)), say = (bad, what) => bad && out.push(what);

@@ -28,7 +28,7 @@ function breaks(w) {
 }
 const rhyme = p => { let k = -1; p.forEach((x, i) => { if (/[12]$/.test(x)) k = i; }); if (k < 0) p.forEach((x, i) => { if (/\d$/.test(x)) k = i; }); return p.slice(k).map(x => x.replace(/\d/, '')).join('').replace(/^AO(?!R)/, 'AA'); };
 
-const rare = new Set(lists[2].filter(w => !common.has(w))), odd = [], rows = new Map(); let words = 0; // of the rarer words those of one or two short syllables: "couch", "kettle"
+const rare = new Set(lists[2].filter(w => !common.has(w))), odd = [], rows = new Map(); let words = 0;
 for (const w of [...lists[0], ...songs, ...lists[1], ...lists[2].filter(w => w.length < 8 && size(w) < 3 && !w.includes("'"))]) {
   if (RUDE.test(w) || rows.get(w)) continue; const p = spoken(w); if (!p) continue; rows.set(w, true); const n = vowels(p).length || 1, own = split(w).length; if (n !== own && !rare.has(w)) odd.push(`${w} ${n}`);
   const v = vowels(p), at = Math.max(v.findIndex(x => /1$/.test(x)), 0), parts = n > 1 ? breaks(w) : [w], key = rhyme(p); if (!rows.has(`#${key}`)) rows.set(`#${key}`, []); rows.get(`#${key}`).push(`${at}${n}${parts.length === n && n > 1 ? parts.join('.') : w}`); words++;

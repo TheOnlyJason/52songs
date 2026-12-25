@@ -77,7 +77,7 @@ File.write("#{LIB}/sp52.rb", <<~'RUBY')
     # changes and another reads would give other events than in real playback.
     CLOCKS = Hash.new { |h, run| h[run] = {} }   # run => { thread => [virtual time, number of its turn, its signal] }
     def self.now; Process.clock_gettime(Process::CLOCK_MONOTONIC); end
-    def self.enter(run, time)   # the current thread takes part in the run from now on
+    def self.enter(run, time)
       return unless FAST
       Thread.current.thread_variable_set(:sp52_run, run)
       MUTEX.synchronize { CLOCKS[run][Thread.current] = [time, @turn = @turn.to_i + 1, ConditionVariable.new] }

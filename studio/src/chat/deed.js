@@ -10,7 +10,7 @@ function fader(before, by, name, where) {
   const after = clamp(before * 10 ** (by / 20), 0, Math.max(TOP, before)), got = 20 * Math.log10(after / before); if (Math.abs(got) < 0.05) return { said: `${name} is as loud as it goes` };
   return { after: M.round(after), text: `${name}${where}: ${dB(got)} ${by > 0 ? 'louder' : 'quieter'}${Math.abs(got) < Math.abs(by) - 0.05 ? ', as loud as it goes' : ''}` };
 }
-/** how much louder or quieter it really got: a level stops at its limit */
+/** a level stops at its limit: it can be less than was asked for */
 function reached(pairs, by) { const l = pairs.filter(([a]) => a > 0).map(([a, b]) => 20 * Math.log10(b / a)); if (!l.length) return ''; const lo = Math.min(...l.map(Math.abs)), hi = Math.max(...l.map(Math.abs)); if (hi < 0.05) return null; return `${lo < Math.abs(by) - 0.05 ? `${dB(lo) === dB(hi) ? dB(hi) : `${dB(lo).replace(' dB', '')} to ${dB(hi)}`} ${by > 0 ? 'louder, as loud as it goes' : 'quieter'}` : `${dB(by)} ${by > 0 ? 'louder' : 'quieter'}`}`; }
 function roomier(p, t, dir, size) {
   const own = t.fx.findIndex(u => /verb/.test(u.fx) && u.a.mix !== undefined), slot = slotsOf(p, t.id).find(u => u.fx === 'studio_reverb' && !u.off), change = mix => ({ ...p, tracks: p.tracks.map(k => k.id === t.id ? { ...k, fx: k.fx.map((u, i) => i === own ? { ...u, a: { ...u.a, mix } } : u) } : k) }), now = slot ? slot.a.mix : own >= 0 ? t.fx[own].a.mix : 0;
@@ -19,10 +19,7 @@ function roomier(p, t, dir, size) {
   return { project: slot ? setEffect(p, t.id, slot.i, { mix: to }) : own >= 0 ? change(to) : addEffect(p, t.id, { id: 'reverb', fx: 'studio_reverb', a: { mix: to, size: 0.45, dark: 0.4, pre: 0.015 }, knobs: [] })[0], text: `${t.name}: ${dir === 'up' ? 'more' : 'less'} reverb, ${Math.round(now * 100)} to ${Math.round(to * 100)} %` };
 }
 
-/**
- * Carries out what understood() found. sel: {kind, section?, bars?, ids?: blocks, notes?: numbers, pattern?}.
- * Returns {project, text}, {project: null, said: why nothing changed}, or null when Claude has to do it.
- */
+/** null: Claude has to do it. {project: null, said}: why nothing changed */
 export function carried(p, it, sel = {}) {
   const x = M.index(p), who = it.tracks === 'all' || !it.tracks ? p.tracks : it.tracks.map(id => x.tracks.get(id)), every = it.tracks === 'all', name = every ? 'Everything' : who.map(t => t.name).join(', '), up = it.dir === 'up' ? 1 : -1;
   const spot = it.where === 'selection' || it.what === 'selection', blocks = spot && sel.kind === 'blocks', notes = spot && sel.kind === 'notes', bars = it.where?.bars || (Array.isArray(it.where) ? it.where.join(', ') : spot && !blocks && !notes ? sel.section || sel.bars : it.where === 'song' ? 'all' : null);
@@ -65,7 +62,6 @@ export function carried(p, it, sel = {}) {
     default: return null;
   }
 }
-/** an instrument can be silent as a whole, in some of its blocks, or in one drum of a kit */
 function heardAgain(p, who, already) {
   let q = p; const names = []; for (const t of who) {
     const was = q; q = awake(q, t.id); if (q !== was) names.push(t.name);
