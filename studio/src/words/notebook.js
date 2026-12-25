@@ -3,7 +3,7 @@ import { build as styled, styleOf } from '../rack/styles.js';
 import { plan } from '../arrange/forms.js';
 import { build } from '../arrange/build.js';
 import { homeAt } from '../arrange/home.js';
-import { homeward, melodyFor } from './tunes.js';
+import { homeward, melodyFor, rested } from './tunes.js';
 import { chordsFor } from '../ghost/compose.js';
 import { weight } from './fit.js';
 import { linesOf, sounding } from '../score.js';
@@ -106,7 +106,7 @@ export function songFrom(parts, { style = 'pop', title = 'My song', week, seed =
 function cameHome(q, id, parts, sections) {
   const k = parts.findLastIndex(p => p.kind === 'hook'); if (k < 0) return q; const part = parts[k], S = q.sections.find(s => s.name === part.name), lift = sections.find(s => s.name === part.name).lift || 0, p = { ...q, key: higher(q.key, lift) }, { tonic } = parseKey(p.key), end = S.t + S.len, last = chordsFor(q, end - q.bar, end)(q.bar - 0.1); if (last?.root !== tonic) return q;
   const clip = index(q).lanes.get(id).find(c => Math.abs(c.t - S.t) < 1e-3), tr = clip.tr || 0, { notes } = index(q).pats.get(clip.p), from = notes.findLastIndex(m => m.br), line = notes.slice(from), syl = spoken(part.lines.findLast(l => spoken(l).length)).filter(s => s.w !== '~'); const alone = index(q).uses.get(clip.p).length < 2; if (syl.length !== line.length) return q;
-  const now = mod(line.at(-1).n + tr) === tonic ? line.map(m => ({ n: m.n + tr })) : homeward(p, line.map(m => ({ ...m, t: m.t + S.t, n: m.n + tr })), syl, { prev: from ? notes[from - 1].n + tr : null, home: id, lo: RANGE.hook[0], hi: Math.max(...notes.map(m => m.n)) + tr }), all = [...notes.slice(0, from), ...line.map((m, j) => ({ ...m, n: now[j].n - tr }))].map((m, i) => ({ ...m, i })); if (alone) return setNotes(q, clip.p, all);
+  const sung = line.map(m => ({ ...m, t: m.t + S.t, n: m.n + tr })), hi = Math.max(...notes.map(m => m.n)) + tr, now = rested(p, mod(sung.at(-1).n) === tonic ? sung : homeward(p, sung, syl, { prev: from ? notes[from - 1].n + tr : null, home: id, lo: RANGE.hook[0], hi }), hi), all = [...notes.slice(0, from), ...line.map((m, j) => ({ ...m, n: now[j].n - tr }))].map((m, i) => ({ ...m, i })); if (alone) return setNotes(q, clip.p, all);
   // a loop of its own in any case: "Other tunes" finds the loops of another try by their names
   const [w, own] = addPattern(q, id, R(S.len), `${OWN}${part.name}`); return setNotes({ ...w, clips: w.clips.map(c => c.id === clip.id ? { ...c, p: own } : c) }, own, all);
 }

@@ -120,3 +120,11 @@ test('a chorus that comes home: its rhythm stays, chords that somebody wrote sta
   }
   assert.ok(changed > 2, String(changed));
 });
+test('no note is held beside the chord on which a song comes to rest', () => {
+  const parts = N.order(N.read('Verse\nMy father built a ladder\nAnd never told us why\n\nChorus\nOne more step, he said, one more step\nThe best ones grow where no one goes\nI\'ve got his boots and his bad left knee\nand one more step to go\n\nVerse\nHe held it from the bottom\nAnd never climbed himself').parts); let seen = 0;
+  for (const style of ['pop', 'rnb', 'reggaeton', 'lofi']) for (const seed of [5, 6, 7]) {
+    const p = N.songFrom(parts, { style, week: 'o1234567', seed }), S = p.sections.filter(s => s.hook).at(-1), end = S.t + S.len, home = (parseKey(p.key).tonic + Math.max(0, ...p.clips.filter(c => c.t === S.t).map(c => c.tr || 0))) % 12, scale = parseKey(p.key), minor = !scale.pcs.has((scale.tonic + 4) % 12), rest = [0, minor ? 3 : 4, 7, ...(minor ? [10] : [])], chord = chordsFor(p, end - p.bar, end);
+    for (const m of linesOf(p, end - p.bar, end).flatMap(l => l.syl)) if (m.t >= end - p.bar - 0.01 && m.l * 60 / p.bpm >= 0.4 && chord(m.t - end + p.bar).root === home) { seen++; assert.ok(rest.includes((m.n - home + 120) % 12), `${style} ${seed}: ${m.w}`); }
+  }
+  assert.ok(seen > 10, String(seen));
+});
