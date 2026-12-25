@@ -117,7 +117,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `compile.js` | project -> timed sound events (`compile`), pure |
 | `session.js`, `engine.js` | events -> commands for the sound engine (SuperSonic: Sonic Pi's own synth server as WebAssembly) |
 | `player.js` | live playback: sends what comes next a little ahead, edits are heard from the next moment on |
-| `render.js`, `mp3-worker.js`, `clock-worklet.js`, `tape-worklet.js` | the song as a file, see below |
+| `render.js`, `side.js`, `render-worker.js`, `mp3-worker.js` | the song as a file, see below |
 | `app.js` | shared state: song, selection, grid, mode; tells everyone what changed |
 | `there.js` | the rack, the notes and the words open at the playhead when nothing is selected and it has moved since |
 | `actions.js` | every command, one function each; buttons, menus, keys and canvases go through these |
@@ -198,12 +198,13 @@ be scrolled needs it, too. **Keys.** A letter with Shift or Alt that `TABLE` (`k
 sentence, `.dim`, the one main button `.main`, `--btn`. A tool's own sheet names the tool in every selector; `test/tools/reach.cjs` finds rules that do not, or that hit
 something outside the tool. Motion is short (under 0.35 s), answers something the person did, and is off with `prefers-reduced-motion`.
 
-How a file is made: `renderSong()` runs the same engine in an `OfflineAudioContext` that stops every few milliseconds of sound until the
-engine has loaded, then every half second to take new events. The engine compares its sound clock with the computer's and corrects the
-difference; in a file that would cut off the first notes or change the speed after a hold-up, so `clock-worklet.js` gives it the time that
-has been computed instead. At every stop the page waits until the engine has read what was sent (`heard()`): Safari would go on with the
-time first and play everything half a second late. A browser without `OfflineAudioContext.suspend` (Firefox; `STOPS` in `engine.js`) plays
-the song through once, unheard, and `tape-worklet.js` keeps it; that takes as long as the song.
+How a file is made: engines beside the page (`side.js`), each in a worker of its own. An `OfflineAudioContext` would be the obvious place, but Chrome computes all of a page in one thread: four at once took as long as one after the other (week 1: 20 s for one, 22 s for four). So `render-worker.js` gives the engine's sound part everything it finds in a sound thread, and computes as fast as the processor can.
+
+- **The clock** is the sound computed so far: with the computer's, the engine would correct the difference and change the speed. What the engine is told and the time that passes go through one line (`Hand`), so nothing can come too late.
+- **Loading** happens once: `Loaded` writes down everything the engine was told until all sounds were there, and other workers are told the same. The last ones are kept for 20 seconds.
+- **Pieces** (`pieces` in `render.js`): from half a minute on a song is cut at bar lines about every 20 seconds, and each piece is computed from some bars before the cut, so long that its echoes have died away and every sound that is still there at the cut begins within it. Neighbours overlap by half a second and are joined where they differ least. Where the cuts are goes by the song, not by the computer: the same song gives the same file everywhere.
+- **Why nobody can hear or measure the joins**: a piece begins at a multiple of 128 and 441 samples of the song, because notes begin with the engine's blocks of 128 and the limiter at the end looks at 441 at a time; `studio_seed` sets the engine's random numbers by the place in the song, so noise falls the same way; notes closer than half a sample to the border of a block are moved past it; chorus, flanger, phaser and bit crusher are told how much of the song has passed (`past`). In pieces and in one go then differ by less than -80 dB in every second, mostly -150 (`test/tools/render-pieces.cjs`, with `all` every style and effect). Two exceptions: the bit crusher (-40, it holds other samples) and auto-tune, which stands elsewhere after another past.
+- **How many at once**: `SEATS`. Whoever needs several stretches asks for all of them at once (`Promise.all`); they wait for a free seat by themselves.
 
 Live playback has a set of groups in the engine (a `Session`). Every start, stop and jump fades the old set out and opens a new one; edits
 made while the song plays go on in the same set. The main mixer belongs to the engine, not to a set (`outlet()`): it replaces what is on the
@@ -261,7 +262,7 @@ another song opens and comes back with its own.
 The page contains SuperSonic (client and engine: AGPL-3.0-or-later), Sonic Pi synth definitions (MIT; some come from `supersonic-scsynth-synthdefs`, see `data/defs/LICENSE-sonic-pi.txt`) and samples (CC0), recorded instruments cut out of
 the sound font MuseScore General 0.2.1 (MIT, parts CC0 or public domain: `src/sounds/instruments/CREDITS.txt`),
 how drummers play measured in the Groove MIDI Dataset (Magenta, CC BY 4.0: numbers only, no notes of it),
-a table of syllables and rhymes made from the CMU Pronouncing Dictionary (BSD) and SCOWL (`src/words/CREDITS.txt`), lamejs (LGPL-3.0), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT), for Clip mediabunny and its AAC encoder (MPL-2.0, FFmpeg's encoder inside LGPL-2.1); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
+a table of syllables and rhymes made from the CMU Pronouncing Dictionary (BSD) and SCOWL (`src/words/CREDITS.txt`), LAME (LGPL-2) in wasm-media-encoders (MIT), and for Stem separation Spleeter's four-stem model and onnxruntime-web (both MIT), for Clip mediabunny and its AAC encoder (MPL-2.0, FFmpeg's encoder inside LGPL-2.1); their texts are in `vendor/`. Offering the page publicly as a product means its source must be open as well.
 
 ## The first sound
 

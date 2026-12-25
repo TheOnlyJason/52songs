@@ -1,63 +1,59 @@
-import { Engine, STOPS } from './engine.js';
-import { compile, defOf } from './compile.js';
+import { compile, defOf, engineArgs } from './compile.js';
 import { SHARED, Session, timeline } from './session.js';
+import { RATE, compute } from './side.js';
 
-const RATE = 44100, LOADING = 12, LEAD = 0.1, TAIL = 1, wait = ms => new Promise(r => setTimeout(r, ms));
-const frame = s => Math.round(s * RATE / 128) * 128;
-/** An engine for making a file. Its clock is that of its sound context, not the computer's (clock-worklet.js); `time(seconds)` turns the one into the other */
-const engineIn = async (ctx, more) => { await comeIn(() => ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url))); return Engine.create(ctx, { ...more, live: false }); };
-const time = s => 1.7e9 + 2208988800 + s;
+// A long song is computed in pieces side by side (side.js), each from some bars before the place where it is needed: by then every reverb, echo and compressor is where it would be in the whole.
+// Where the cuts are goes by the song alone, never by the computer, so the same song gives the same file everywhere
+const TAIL = 1, PIECE = 20, PAST = 4, QUIET = 90, JOIN = 220, ZONE = 11025, EPS = 1e-4;
+// Notes begin where the engine begins its next 128 samples, and the limiter at the end looks at 441 at a time. A piece that begins at a multiple of both has them where the whole has them
+const EVEN = 128 * 441, SEED = 128 * 21;   // SEED: as often studio_seed sets the random numbers anew; EVEN is a multiple of it
 
-/**
- * The song as it sounds, start to last echo: {left, right, rate}. onProgress(0..1).
- * The offline context stops every few milliseconds of sound (LOADING seconds at most) until the engine has loaded, then every half second to take new events.
- * A browser that cannot do that (Firefox) has to play the song through: onSlow(seconds) tells how long that takes.
- */
-export async function renderSong(project, { onProgress = () => {}, onSlow = () => {}, signal } = {}) {
-  const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!STOPS) return record(project, c, secs, { onProgress, onSlow, stop });
-  return offline(project, c, secs, { signal, onProgress, stop, read: (channel, from) => trim(channel(0), channel(1), from) });
+/** seconds after which an effect has forgotten what went in: its echoes are QUIET dB lower */
+function memory(u, spb, scale) {
+  const a = engineArgs(u.a || {}, `fx_${u.fx}`, { scale }, spb), fades = (every, by) => by <= 0 ? 0 : by >= 0.999 ? Infinity : every * QUIET / (-20 * Math.log10(by));
+  switch (u.fx) {
+    case 'studio_reverb': return 0.5 * 12 ** (a.size ?? 0.5) * QUIET / 60;
+    case 'studio_delay': return fades(a.time ?? 0.375, a.feedback ?? 0.35);
+    case 'reverb': return fades(0.037, 0.7 + 0.28 * (a.room ?? 0.6));
+    case 'gverb': return (a.release ?? 3) * QUIET / 60 + 1;
+    case 'echo': return (a.decay ?? 2 * spb) * QUIET / 60 + (a.phase ?? 0.25 * spb);
+    case 'ping_pong': return fades(a.phase ?? 0.25 * spb, a.feedback ?? 0.5);
+    default: return 0;
+  }
 }
-
-/**
- * Safari never lets go of an offline context with a worklet, not even with the frame it was made in: neither of the sound it computed nor of the engine's memory, some 300 MB each time, until an iPhone closes the page.
- * But the thread of the worklet still answers when the file is done. So it lets go of the engine and is asked several times to use up memory, since only that makes it clear away what nobody holds any more. An open port would keep the context for good.
- */
-const SAFARI = /^Apple/.test(globalThis.navigator?.vendor || ''), TURNS = 8;
-async function clear(end, engine) {
-  for (let i = 0; i < (SAFARI ? TURNS : 1); i++) { const answer = new Promise(r => { end.port.onmessage = r; }); end.port.postMessage(SAFARI); await Promise.race([answer, wait(1000)]); }
-  end.port.close(); await engine.shutdown().catch(() => {});
+const units = p => [...p.master, ...(p.mix?.rack || []), ...(p.groups || []).flatMap(g => g.rack || []), ...p.tracks.flatMap(t => [...t.fx || [], ...t.rack || []])].filter(u => !u.off);
+// Sonic Pi's own effects that swing begin when they are switched on, and nothing tells them how much of the song has passed: a piece has to begin where they begin a new round. Beats of one round
+const ROUND = { slicer: 0.25, panslicer: 0.25, wobble: 0.5, tremolo: 4, flanger: 4, ixi_techno: 4 };
+/** where to cut, in beats: [{from: computed from here, a, b: needed from a to b}, ...] */
+export function pieces(p, c, from, end) {
+  const { spb } = c, secs = (end - from) * spb, one = [{ from, a: from, b: end }]; if (secs < 1.6 * PIECE) return one;
+  const past = ZONE / RATE / spb + Math.max(PAST, ...units(p).map(u => memory(u, spb, p.scale)), p.mix?.room || p.tracks.some(t => t.send) ? memory({ fx: 'studio_reverb', a: p.mix?.room || { size: 0.55 } }, spb, p.scale) : 0) / spb, size = Math.max(PIECE / spb, past), rounds = units(p).filter(u => ROUND[u.fx]).map(u => u.a?.phase ?? ROUND[u.fx]), { bar } = p, settle = 0.5 / spb, l = [...one];
+  // a sound that is still there at the cut, or was a moment ago, has to begin within the piece, and not among its first: those get other random numbers than in the whole, where older notes sound with them. So do the effects of its own block
+  const sounds = [...c.notes.map(n => [n.was?.t ?? n.t, n.end]), ...c.insts.map(i => [i.t0, i.t1])].sort((x, y) => x[0] - y[0]);
+  const start = cut => { let s = cut - past; for (const [t, e] of sounds) { if (t >= s + settle) break; if (e > cut - past) { s = t - settle; break; } } s = Math.floor((s + EPS) / bar) * bar; while (s > from && rounds.some(r => Math.abs((s - from) / r - Math.round((s - from) / r)) > EPS)) s -= bar; return s; };
+  for (let at = from + size; at < end - 0.6 * size;) {
+    let best = null; for (let b = Math.ceil((at - 0.2 * size) / bar) * bar; b <= at + 0.2 * size && b < end - 0.4 * size; b += bar) { const s = start(b), costs = b - s + 0.3 * Math.abs(b - at); if (b > from && (!best || costs < best.costs - EPS)) best = { b, s, costs }; }
+    if (!best || best.s <= from || best.b - best.s > 1.5 * size + past) { at += size; continue; } l.at(-1).b = best.b; l.push({ from: best.s, a: best.b, b: end }); at = best.b + size;
+  } return l;
 }
-/** a buffer that was given away takes no memory any more, whoever still holds the context it came from */
-const giveAway = buf => { for (let k = 0; k < buf.numberOfChannels; k++) try { const { buffer } = buf.getChannelData(k); structuredClone(buffer, { transfer: [buffer] }); } catch { return; } };
-let cleared = Promise.resolve(), lit = null;
-// The thread that all offline worklets share ends with the last of their contexts. A render that comes while it does makes Chrome's page wait for the end, up to half a second, so one empty context stays
-// All offline worklets share one thread, and making another one holds Chrome's page up until that thread has time: up to half a second while a song is computed. So a new one comes in while those that run stand still
-const running = new Set(), still = new Map(); let door = [], busy = false;
-const comeIn = begin => new Promise((ok, no) => { door.push(() => Promise.resolve().then(begin).then(ok, no)); letIn(); });
-async function letIn() {
-  if (busy) return; busy = true; try { while (door.length && [...running].every(me => still.has(me))) await Promise.all(door.splice(0).map(f => f())); } finally { busy = false; }
-  if (!door.length || !running.size) { for (const go of still.values()) go(); still.clear(); }
+/** Two pieces overlap by 2 * ZONE samples and change over within JOIN of them, where they differ least: nearly always they are the same, but auto-tune stands elsewhere after another past, and is best joined in a breath */
+function joined(before, after) {
+  const n = 2 * ZONE, far = new Float64Array(n + 1); for (let i = 0; i < n; i++) { let d = 0; for (let k = 0; k < before.length; k++) d += (before[k][i] - after[k][i]) ** 2; far[i + 1] = far[i] + d; }
+  let at = ZONE, least = far[ZONE + JOIN] - far[ZONE]; if (least > 1e-9) for (let i = 0; i <= n - JOIN; i++) { const d = far[i + JOIN] - far[i]; if (d < least) { least = d; at = i; } }
+  return before.map((x, k) => { const y = after[k], out = x.slice(0, n); for (let i = 0; i < JOIN; i++) { const f = i / JOIN; out[at + i] = x[at + i] * (1 - f) + y[at + i] * f; } out.set(y.subarray(at + JOIN, n), at + JOIN); return out; });
 }
-/** where a render stands still anyway, it waits for those who want to come in */
-function pause(me) { if (!door.length && !busy) return null; const p = new Promise(go => { still.set(me, go); }); letIn(); return p; }
-function leave(me) { running.delete(me); still.get(me)?.(); still.delete(me); if (door.length) letIn(); }
-function keepLit() { if (!STOPS || SAFARI) return null; if (!lit) { const ctx = new OfflineAudioContext(1, 128, RATE); lit = { ctx, ready: comeIn(() => ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url))).catch(() => { lit = null; }) }; } return lit.ready; }
-
-/** read(channel, from): takes what it wants of the sound, as copies; channel(k) is a Float32Array that is gone afterwards, `from` the sample at which the song begins */
-async function offline(project, c, secs, { outs = 2, make = Session, signal, onProgress, stop, read }) {
-  await cleared; await keepLit(); stop();
-  const ctx = new OfflineAudioContext(outs, frame(LOADING + secs), RATE), me = {}, engine = await engineIn(ctx, { outs }), end = new AudioWorkletNode(ctx, 'studio-end'); signal?.addEventListener('abort', () => engine.shutdown().catch(() => {}), { once: true }); let ready = false, failed = null, from = 0; engine.prepare(project).then(() => { ready = true; }, e => { failed ||= e; });
-  const at = (s, fn) => ctx.suspend(frame(s) / RATE).then(async () => { try { stop(); if (!failed) await fn(); } catch (e) { failed ||= e; } await pause(me); ctx.resume(); });
-  /** resolves when the engine has read everything sent so far: Safari would otherwise go on with the time first and read it half a second of the song later */
-  const heard = () => engine.sc.callExport('heard').catch(() => {});
-  /** the engine answers only while its time goes on: one small step of silence after the other, slower and slower, until everything is there */
-  const loading = k => at((k + 1) * 256 / RATE, async () => {
-    if (!ready) { if (ctx.currentTime > LOADING - 0.2) throw new Error('the sounds did not load'); await wait(Math.min(8 + k / 8, 100)); loading(k + 1); return; }
-    from = ctx.currentTime + LEAD; const send = sender(engine, project, c, from, make); send(2); await heard(); for (let s = 0.5; s < secs; s += 0.5) at(from + s, async () => { send(s + 1.5); await heard(); onProgress(s / secs); });
-  });
-  loading(0); let buf; try { running.add(me); buf = await ctx.startRendering(); stop(); if (failed) throw failed; return read(k => buf.getChannelData(k), Math.round(from * RATE)); } finally { leave(me); if (buf) giveAway(buf); cleared = clear(end, engine); }
+/** beats `from` to `end` as one or several pieces: outs Float32Arrays that begin at `from`. opts: how compile() is asked */
+async function whole(project, c, { from, end, tail = 0, opts = {}, outs = 2, make = Session, cut = true, signal, onProgress }) {
+  const { spb } = c, l = cut ? pieces(project, c, from, end) : [{ from, a: from, b: end }], n = Math.round(((end - from) * spb + tail) * RATE), out = Array.from({ length: outs }, () => new Float32Array(n)), done = l.map(() => 0), sum = l.reduce((s, x) => s + x.b - x.from, 0), ends = l.map(() => ({})), stop = new AbortController(), halt = () => stop.abort(); signal?.addEventListener('abort', halt); if (signal?.aborted) halt();
+  const join = i => { const { before, after } = ends[i]; if (!before || !after) return; joined(before, after).forEach((x, k) => out[k].set(x, ends[i].at)); ends[i] = null; };
+  const one = async (x, i) => {
+    const last = i === l.length - 1, spot = b => Math.round((b - from) * spb * RATE), at = Math.floor(spot(x.from) / EVEN) * EVEN, a = i ? spot(x.a) - ZONE : 0, b = last ? n : spot(x.b) + ZONE, late = (x.from - from) * spb - at / RATE, past = from * spb + at / RATE;
+    const seed = Math.round((from * spb * RATE + at) / SEED) + 1, events = ({ bufs, alloc }) => { const l = timeline(project, i ? compile(project, { ...opts, from: x.from, chase: true }) : c, new make(project, { bufs, alloc, past })).map(([t, m], k) => [k ? t + late : 0, m]); l[0][1].push(['/s_new', 'studio_seed', alloc.node(), 0, 0, 'first', seed]); return l; };   // the first is what opens the channels
+    const { tape } = await compute(project, { outs, skip: a - at, length: b - at, events, signal: stop.signal, onProgress: v => { done[i] = v * (x.b - x.from) / sum; onProgress?.(done.reduce((s, v) => s + v, 0)); } });
+    const p = i ? 2 * ZONE : 0, q = b - a - (last ? 0 : 2 * ZONE); tape.forEach((y, k) => out[k].set(y.subarray(p, q), a + p)); if (i) { ends[i].after = tape.map(y => y.slice(0, p)); ends[i].at = a; join(i); } if (!last) { ends[i + 1].before = tape.map(y => y.slice(q)); join(i + 1); }
+  };
+  try { await Promise.all(l.map(one)); } catch (e) { halt(); throw e; } finally { signal?.removeEventListener('abort', halt); } return out;
 }
-
 class Apart extends Session {
   open(levels) { const m = super.open(levels); if (this.whole) m.push(['/s_new', 'sonic-pi-basic_mixer', this.node(), 3, this.mixer, 'in_bus', this.songBus, 'out_bus', 2, 'amp', 1]); return m; }
   openRoom() {
@@ -77,34 +73,19 @@ class Apart extends Session {
   }
 }
 export const MOST = 15;   // instruments in one go: browsers compute at most 32 channels
+/** the song as it sounds, start to last echo: {left, right, rate}. onProgress(0..1); cut: false computes it in one go, to compare (test/tools/render-pieces.cjs) */
+export async function renderSong(project, { onProgress = () => {}, signal, cut } = {}) { const c = compile(project), [l, r] = await whole(project, c, { from: 0, end: c.end, tail: 6, cut, onProgress, signal }); return trim(l, r, 0); }
 /**
  * A stretch of the song (beats) with every instrument apart: {rate, from, to, mix: [left, right], tracks: {id: [left, right]}}, Float32Arrays that begin at `from` and end `tail` seconds after `to`.
- * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. aside: tracks that are heard apart only and are not in the mix (another version of an instrument, to compare). whole: true gives {whole: [left, right]} as well, the mix with its effects but before its level and before Sonic Pi's output stage with its filters and limiter; for at most 14 tracks. Not in a browser without STOPS (Firefox): rejects with name 'NotSupportedError'.
+ * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. aside: tracks that are heard apart only and are not in the mix (another version of an instrument, to compare). whole: true gives {whole: [left, right]} as well, the mix with its effects but before its level and before Sonic Pi's output stage with its filters and limiter; for at most 14 tracks.
+ * Whoever needs several at once asks for all of them together: they wait here for a free processor core.
  */
-export async function renderParts(project, { from = 0, to, tracks, aside, whole = false, tail = 1, onProgress = () => {}, signal } = {}) {
-  if (!STOPS) throw new DOMException('this browser cannot compute instruments apart', 'NotSupportedError'); const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); };
-  const all = tracks || project.tracks.map(t => t.id), c = compile(project, { from, to, chase: true }), end = to ?? c.end, n = Math.round((end - from) * c.spb * RATE + tail * RATE), out = { rate: RATE, from, to: end, mix: null, tracks: {} }, more = whole ? 2 : 0, runs = Math.max(Math.ceil(all.length / MOST), 1);
-  for (let r = 0; r < runs; r++) {
-    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } get whole() { return whole; } };
-    await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length + more, make, signal, stop, onProgress: x => onProgress((r + x) / runs), read: (channel, a) => {
-      const cut = k => channel(k).slice(a, a + n); out.mix ||= [cut(0), cut(1)]; if (whole) out.whole ||= [cut(2), cut(3)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + more + 2 * k), cut(3 + more + 2 * k)]; });
-    } });
-  }
-  onProgress(1); return out;
-}
-function sender(engine, project, c, from, Make = Session) {
-  const events = timeline(project, c, new Make(project, { bufs: engine.bufs, alloc: engine.alloc })); let i = 0;
-  return until => { while (i < events.length && events[i][0] < until) { engine.send(events[i][1], time(from + events[i][0])); i++; } };
-}
-
-async function record(project, c, secs, { onProgress, onSlow, stop }) {
-  const ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'playback' }), parts = []; let first = 0;
-  try {
-    const engine = await engineIn(ctx, { autoConnect: false }); await engine.prepare(project); await ctx.audioWorklet.addModule(new URL('./tape-worklet.js', import.meta.url)); await ctx.resume(); stop();
-    const tape = new AudioWorkletNode(ctx, 'tape', { outputChannelCount: [2] }); tape.port.onmessage = ({ data }) => { if (data.part) parts.push(data.part); else first = data.first; }; engine.sc.node.connect(tape); tape.connect(ctx.destination);
-    const from = ctx.currentTime + 1, send = sender(engine, project, c, from); onSlow(secs); for (let s = -1; s < secs + 0.5; s = ctx.currentTime - from) { send(s + 4); onProgress(Math.min(Math.max(s, 0) / secs, 1)); await wait(200); stop(); }
-    const n = parts[0][0].length, whole = k => { const x = new Float32Array(parts.length * n); parts.forEach((p, j) => x.set(p[k], j * n)); return x; }; return trim(whole(0), whole(1), Math.round(from * RATE) - first);
-  } finally { ctx.close().catch(() => {}); }
+export async function renderParts(project, { from = 0, to, tracks, aside, whole: bare = false, tail = 1, cut, onProgress = () => {}, signal } = {}) {
+  const all = tracks || project.tracks.map(t => t.id), opts = { from, to, chase: true }, c = compile(project, opts), end = to ?? c.end, out = { rate: RATE, from, to: end, mix: null, tracks: {} }, more = bare ? 2 : 0, runs = Math.max(Math.ceil(all.length / MOST), 1), done = Array(runs).fill(0);
+  await Promise.all(done.map(async (_, r) => {
+    const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } get whole() { return bare; } };
+    const l = await whole(project, c, { from, end, tail, opts, cut, outs: 2 + 2 * apart.length + more, make, signal, onProgress: x => { done[r] = x; onProgress(done.reduce((s, v) => s + v, 0) / runs); } }); if (!r) { out.mix = [l[0], l[1]]; if (bare) out.whole = [l[2], l[3]]; } apart.forEach((id, k) => { out.tracks[id] = [l[2 + more + 2 * k], l[3 + more + 2 * k]]; });
+  })); onProgress(1); return out;
 }
 
 function trim(l, r, from) {

@@ -1,4 +1,3 @@
-import { STOPS } from '../engine.js';
 import { dialog, say } from '../ui.js';
 import { coarse } from '../view.js';
 import { banded, groupsOf } from '../mixer/groups.js';
@@ -11,7 +10,7 @@ const plainly = ({ lufs }) => !Number.isFinite(lufs) ? 'There is nothing to hear
 const KEPT = '52songs-studio/stems-drums', CARRIES = 7e8, small = () => coarse() || (navigator.deviceMemory || 8) < 8;   // CARRIES: a guess on the safe side of what a phone can save in one file
 const kept = () => { try { return localStorage.getItem(KEPT) !== 'off'; } catch { return true; } };
 export function sheet(kind, p, how) {
-  const { title } = how; if (kind === 'mp3') return make(kind, p, how); if (kind !== 'wav' && !STOPS) return dialog(title, para('This browser can only make files of the whole song. Chrome, Edge and Safari can take the instruments apart.'), [{ label: 'Close', main: true }], { light: true });
+  const { title } = how; if (kind === 'mp3') return make(kind, p, how);
   if (kind === 'stems') return bring('export/audio.js').then(A => apart(p, how, A)).catch(sorry);
   const go = bits => () => { make(kind, p, { ...how, bits }); return false; }, about = kind === 'drum' ? 'This drum alone, over the whole song, as it sounds there. It begins at the same moment as the files of the other instruments. The page may only save a WAV inside a zip file.' : 'The song without any loss. The page may only save a WAV inside a zip file: to send it, an MP3 is easier.';
   dialog(title, para(about, '24 bit is best for mixing and mastering. 16 bit is a third smaller and plays everywhere.'), [{ label: '16 bit', run: go(16) }, { label: '24 bit', main: true, run: go(24) }], { light: true });
@@ -28,9 +27,9 @@ function apart(p, how, { parts, sizeOf, tagOf }) {
 }
 
 async function make(kind, p, { title, base, give, louder, link, bits, was, drums, only }) {
-  const stop = new AbortController(), box = document.createElement('div'), now = document.createElement('p'), bar = document.createElement('progress'); bar.max = 1; bar.value = 0; now.id = 'mp3-now'; bar.setAttribute('aria-label', 'Progress'); now.textContent = STOPS ? kind === 'stems' ? `Playing the song through at high speed, ${small() ? 'two' : 'four'} files at a time.` : 'Playing the song through at high speed.' : 'Loading the sounds.'; box.append(now, bar);
+  const stop = new AbortController(), box = document.createElement('div'), now = document.createElement('p'), bar = document.createElement('progress'); bar.max = 1; bar.value = 0; now.id = 'mp3-now'; bar.setAttribute('aria-label', 'Progress'); now.textContent = kind === 'stems' ? `Playing the song through at high speed, ${small() ? 'two' : 'four'} files at a time.` : 'Playing the song through at high speed.'; box.append(now, bar);
   const d = dialog(title, box, [{ label: 'Cancel', run: () => stop.abort() }]), closed = () => stop.abort(); d.addEventListener('close', closed, { once: true });
-  const how = { signal: stop.signal, onSlow: secs => { const m = Math.ceil(secs / 60); now.textContent = `This browser has to play the song through once, without sound: ${m} minute${m > 1 ? 's' : ''}. Leave this page in front until then.`; } }, part = share => x => { bar.value = x * share; };
+  const how = { signal: stop.signal }, part = share => x => { bar.value = x * share; };
   try {
     let why = ''; if (was) { now.textContent = 'Making the song louder.'; try { p = await louder(p, { signal: stop.signal, on: part(1) }); } catch (e) { if (e.name === 'AbortError') throw e; console.warn(e); why = e.message; } if (stop.signal.aborted) return; now.textContent = 'Playing the song through once more.'; }
     let name, data, about, over = 0; if (kind === 'mp3') {
@@ -43,6 +42,6 @@ async function make(kind, p, { title, base, give, louder, link, bits, was, drums
     if (!d.open || stop.signal.aborted) return; const size = data.size ?? data.length;
     const more = Object.assign(document.createElement('details'), { className: 'mixer-details' }), head = document.createElement('summary'), gain = was && Number.isFinite(about.lufs) ? about.lufs - was.lufs : 0, soft = about.lufs < -16;
     const ready = para(was ? gain > 0.3 ? `${db(gain)} dB louder now${soft ? ', which is as far as it goes without squeezing it' : ''}. Ready to send.` : why ? `It stays as it was: ${why}. Ready to send.` : 'It cannot be made louder without squeezing it. Ready to send as it is.' : kind === 'drum' ? 'Ready.' : plainly(about), `${name}, ${mb(size)}. ${coarse() ? 'Saving puts it with the downloads of this device. In a chat, add it as a file from there.' : 'Saving puts it with the downloads of this computer. From there you can drag it into a chat or a mail.'}`, ...over ? [`${over === 1 ? 'One file was' : `${over} files were`} too loud for a file and ${over === 1 ? 'is' : 'are'} a little quieter there than in the song.`] : []);
-    head.textContent = 'Details'; more.append(head, para(loudness(about))); if (kind !== 'drum' && loudness(about)) ready.append(more); dialog(kind === 'stems' ? 'The files are ready' : kind === 'drum' ? title : `The ${kind === 'mp3' ? 'MP3' : 'WAV'} is ready`, ready, [...louder && STOPS && soft && !was && kind !== 'drum' ? [{ label: 'Make the song louder', run: () => { make(kind, p, { title, base, give, louder, link, bits, drums, only, was: about }); return false; } }] : [], ...link && kind === 'mp3' ? [{ label: 'Send a link', run: () => { link(); return false; } }] : [], { label: kind === 'mp3' ? 'Save the MP3' : 'Save the file', main: true, run: () => { give(name, data).then(saved => { if (saved && ready.isConnected) d.close(); }); return false; } }]);
+    head.textContent = 'Details'; more.append(head, para(loudness(about))); if (kind !== 'drum' && loudness(about)) ready.append(more); dialog(kind === 'stems' ? 'The files are ready' : kind === 'drum' ? title : `The ${kind === 'mp3' ? 'MP3' : 'WAV'} is ready`, ready, [...louder && soft && !was && kind !== 'drum' ? [{ label: 'Make the song louder', run: () => { make(kind, p, { title, base, give, louder, link, bits, drums, only, was: about }); return false; } }] : [], ...link && kind === 'mp3' ? [{ label: 'Send a link', run: () => { link(); return false; } }] : [], { label: kind === 'mp3' ? 'Save the MP3' : 'Save the file', main: true, run: () => { give(name, data).then(saved => { if (saved && ready.isConnected) d.close(); }); return false; } }]);
   } catch (e) { if (e.name !== 'AbortError' && !stop.signal.aborted) { d.close(); say(`The file could not be made: ${e.message}`); } } finally { d.removeEventListener('close', closed); }
 }

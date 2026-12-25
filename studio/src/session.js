@@ -30,6 +30,7 @@ const PARTS = { vol: ['line_slide', 'line', 1], pan: ['pan_slide', 'pan_line', 0
 export const SHARED = '~room', roomed = p => p.tracks.some(t => t.send > 0 || t.lines?.send?.length || t.moves?.send);
 
 export class Alloc {
+  copy() { return Object.assign(new Alloc(), this, { free: [...this.free] }); }
   constructor() { this.nextNode = 1000; this.nextBus = 16; this.free = []; }
   node() { return this.nextNode++; }
   bus() { if (this.nextBus < 1000) return (this.nextBus += 2) - 2; if (!this.free.length) throw new Error('out of audio buses'); return this.free.shift(); }
@@ -48,6 +49,7 @@ const roomFor = secs => { for (let n = 16384; n < 524288; n *= 2) if (2 * secs *
 const fixed = (fx, a) => Object.entries(a).filter(([k]) => FIXED.has(k) || (fx === 'gverb' && /^(room|spread)$/.test(k)));
 const alike = (list, now) => list.length === now.length && list.every((u, k) => u.i === now[k].i && u.fx === now[k].fx && Object.keys(u.a).every(x => x in now[k].a) && `${fixed(u.fx, u.a)}` === `${fixed(u.fx, now[k].a)}`);
 /** effects that move in time with the song: they are told at every bar where in it they are (sync) */
+const SWINGS = /^studio_(chorus|flanger|phaser|crush)$/;
 export const SYNCED = /^studio_(pulse|sweep)$/;
 /** it glides, so that a slider does not crackle */
 const moved = (id, a, b) => { const d = {}; for (const k in b) if (a[k] !== b[k] && !/_slide$/.test(k)) { d[`${k}_slide`] = 0.04; d[k] = b[k]; } return Object.keys(d).length ? [['/n_set', id, ...flat(d)]] : []; };
@@ -58,8 +60,8 @@ const moved = (id, a, b) => { const d = {}; for (const k in b) if (a[k] !== b[k]
  * the whole mix) is made beside the old one, the sound is handed over within 30 ms (studio_handover), and the old one rings out and is taken away by sweep().
  */
 export class Session {
-  constructor(project, { bufs = {}, alloc = new Alloc() } = {}) {
-    this.project = project; this.bufs = bufs; this.alloc = alloc; this.own = new Set();
+  constructor(project, { bufs = {}, alloc = new Alloc(), past = 0 } = {}) {   // past: seconds of the song before a piece of it that is computed by itself (render.js)
+    this.past = past; this.project = project; this.bufs = bufs; this.alloc = alloc; this.own = new Set();
     this.units = new Map(); this.lanes = new Map(); this.old = []; this.later = []; this.curve = new Map(); this.bent = bentIn(project); this.tapes = new Map(); this.turns = new Map();   // turns: channel -> places of its knobs that are told by a curve or a movement; curve: channel -> where its volume curve is now (mixer/lines.js)
   }
   node() { return this.alloc.node(); }
@@ -95,7 +97,7 @@ export class Session {
   }
   bus(to) { const b = this.alloc.bus(); this.own.add(b); to?.push(b); return b; }
   give(buses) { for (const b of buses.splice(0)) if (this.own.delete(b)) this.alloc.release(b); }
-  args(u) { const a = engineArgs(u.a, `fx_${u.fx}`, this.project, 60 / this.project.bpm); if (u.fx === 'studio_tune' && !a.keys) a.keys = [...parseKey(this.project.key).pcs].reduce((m, pc) => m + 2 ** pc, 0); if (u.fx === 'studio_delay') a.max_delay = roomFor(a.time ?? 0.375); return a; }   // auto-tune without notes of its own goes by the key of the song
+  args(u) { const a = engineArgs(u.a, `fx_${u.fx}`, this.project, 60 / this.project.bpm); if (u.fx === 'studio_tune' && !a.keys) a.keys = [...parseKey(this.project.key).pcs].reduce((m, pc) => m + 2 ** pc, 0); if (u.fx === 'studio_delay') a.max_delay = roomFor(a.time ?? 0.375); if (this.past && SWINGS.test(u.fx)) a.past = this.past; return a; }   // auto-tune without notes of its own goes by the key of the song
   /** one effect of a channel, or a plain wire in its place while it rests (mixer/relief.js) */
   unit(id, u, node, how, where) { const buses = { in_bus: u.from, out_bus: u.to }; return this.spare?.has(`${id}/${u.i}`) ? ['/s_new', 'sonic-pi-basic_mixer', node, how, where, ...flat({ ...buses, amp: 1 })] : ['/s_new', defOf(`fx_${u.fx}`), node, how, where, ...flat(u.a, buses)]; }
   relieve(spare) {

@@ -21,8 +21,8 @@ PACKAGES = {   # name: (version, sha512, {file or folder in the package: place i
         {"dist/supersonic.js": "engine/client/", "dist/osc_channel.js": "engine/client/", "dist/osc_fast.js": "engine/client/", "dist/osc_in_pump.js": "engine/client/", "dist/midi_event.js": "engine/client/", "dist/chunks/": "engine/client/chunks/", "dist/workers/": "engine/client/workers/", "LICENSE": "engine/LICENSE.txt", "COPYING": "engine/COPYING.txt"}),
     "supersonic-scsynth-core": ("0.104.0", "X43DFsS/8M+Jj+q93qKoyeeIFgPh9DKrW8SinPtESaTefhvsvLGT3WtO7PUwD8i5buuLXaN37x3dCP+mmjoQrA==",
         {"wasm/clockwork-scsynth.wasm": "engine/core/wasm/clockwork-scsynth.txt", "workers/clockwork_audio_worklet.js": "engine/core/workers/"}),
-    "@breezystack/lamejs": ("1.2.7", "6wc7ck65ctA75Hq7FYHTtTvGnYs6msgdxiSUICQ+A01nVOWg6rqouZB8IdyteRlfpYYiFovkf67dIeOgWIUzTA==",
-        {"dist/lamejs.iife.js": "lame.js", "LICENSE": "lame-LICENSE.txt"}),
+    "wasm-media-encoders": ("0.7.0", "Sp4wUasgxOK/IFfNhpon6LQQgYGwtpxyV4isjGIe1rvhnJL3w2KYr4f+CdqDNtGPDcgCDRY+uBanVfSx6Si0WQ==",   # MIT, with LAME (LGPL-2) inside: its text is that of clip/LICENSE-ffmpeg.txt
+        {"dist/umd/WasmMediaEncoder.min.js": "lame.js", "wasm/mp3.wasm": "lame.txt", "LICENSE": "lame-LICENSE.txt"}),
     "onnxruntime-web": ("1.31.1", "5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==",   # MIT
         {"dist/ort.wasm.min.mjs": "split/ort.js", "dist/ort-wasm-simd-threaded.mjs": "split/ort-wasm.js", "dist/ort-wasm-simd-threaded.wasm": "split/ort-wasm.bin"}),
     "mediabunny": ("1.66.8", "/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==",   # MPL-2.0
@@ -149,7 +149,7 @@ def main():
         songs.append(dict(week=p["week"], title=p["title"], genre=p["genre"], bpm=p["bpm"], key=p["key"], seconds=round(p["length"] * 60 / p["bpm"], 1)))
     os.makedirs(os.path.join(VENDOR, "samples"), exist_ok=True)
     list(map(package, PACKAGES)); aac = os.path.join(VENDOR, "clip/aac.js"); code = open(aac).read().replace('from"mediabunny"', 'from"./mediabunny.js"'); open(aac, "w").write(code)   # a page without an import map does not know packages by name
-    packed(os.path.join(VENDOR, "split/ort-wasm.bin")); core = os.path.join(VENDOR, "engine/core/wasm/clockwork-scsynth.txt"); packed(core); as_text(core); studio_split.main(os.path.join(VENDOR, "split"), CACHE)
+    packed(os.path.join(VENDOR, "split/ort-wasm.bin")); core = os.path.join(VENDOR, "engine/core/wasm/clockwork-scsynth.txt"); packed(core); as_text(core); lame = os.path.join(VENDOR, "lame.txt"); packed(lame); as_text(lame); studio_split.main(os.path.join(VENDOR, "split"), CACHE)
     open(os.path.join(VENDOR, "split/LICENSE-onnxruntime.txt"), "w").write(studio_split.LICENCE.split("\n\n", 1)[1].replace("(c) 2019-present, Deezer SA.", "(c) Microsoft Corporation"))
     defs = {k for k in defs if not re.match(r"sonic-pi-(fx_)?studio_", k)} | set(own); place = lambda k: own.get(k) or next(f for f in (os.path.join(SP, "synthdefs/compiled", k + ".scsyndef"), os.path.join(ST, "data/defs", k + ".scsyndef")) if os.path.exists(f))
     row = lambda k: json.dumps(k) + ":" + json.dumps(base64.b64encode(open(place(k), "rb").read()).decode())
