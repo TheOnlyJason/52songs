@@ -21,13 +21,14 @@ function search(all, cycle, known, { one, per, fresh }) {
     // a riff counts only while the person was in it until just now: what is new to the band looks like being lost, too
     const past = l.slice(0, -5); if (past.length < 3 || past.at(-1).b - past[0].b < cycle * 0.9) return null; const P = table(past, o), wrong1 = m === 1 && !fits(P, l.at(-1), 0, o) ? 1 : 0; if (!again && l.slice(-5 - wrong1, l.length - wrong1).reduce((a, h) => a + (fits(P, h, 0, o) > 0), 0) < 4) continue;
     const T = table(l, o); if (last.reduce((a, h) => a + (fits(T, h, 0, o, 0.12) > 0), 0) > (m > 3 ? 1 : 0)) continue; const list = [];
+    // what they play right now may be the wrong chord: it is looked up in what they played before it, never in itself
     // a pause leaves a hole, some strikes ago perhaps, when it was not clear at once what it was; or the wrong chord was put right
     const gaps = list => list.map((h, i, a) => i ? h.b - a[i - 1].b : 0).slice(1), close = Math.min(...gaps(l.slice(-8))), hole = Math.max(...gaps(all.slice(-9))), paused = s => hole > s + 0.6 * close || Math.abs(last[0].b - s - prev.b) < 0.2 && !fits(P, prev, 0, o);
-    for (let k = 0; k < o.size; k++) { const c = T[k]; if (c.likely < 0.5 || known && !c.all.some(ns => alike({ ns }, x))) continue; let s = mod(x.b - one - k / per, cycle); if (s > cycle * (m === 1 ? 0.8 : 0.5)) s -= cycle; if (Math.abs(s) < 0.15 || s < (m > 3 ? -2.1 : -1.1)) continue; if (s > 0 && !again && !paused(s)) continue; if (last.reduce((a, h) => a + (fits(T, h, s, o) > 0), 0) >= m - (m > 3 ? 1 : 0)) list.push(s); }
+    for (let k = 0; k < o.size; k++) { const c = P[k]; if (c.likely < 0.5 || known && !c.all.some(ns => alike({ ns }, x))) continue; let s = mod(x.b - one - k / per, cycle); if (s > cycle * (m === 1 ? 0.8 : 0.5)) s -= cycle; if (Math.abs(s) < 0.15 || s < (m > 3 ? -2.1 : -1.1)) continue; if (s > 0 && !again && !paused(s)) continue; if (last.reduce((a, h) => a + (fits(P, h, s, o) > 0), 0) >= m - (m > 3 ? 1 : 0)) list.push(s); }
     // a chord that is struck four times fits at four places after a long pause: it is the one that was due
     const due = s => { const place = last[0].b - s; if (place < prev.b - 0.2) return false; for (let q = Math.round((prev.b - one) * per) + 1; q < Math.round((place - one) * per); q++) if (T[mod(q, o.size)].likely >= 0.5) return false; return true; };
     // between the chord on the beat and the one after it there is often only the low note
-    const low = ns => Math.min(...ns), exact = s => last.reduce((a, h) => a + (T[mod(Math.round((h.b - s - one) * per), o.size)].all.some(ns => low(ns) === low(h.ns) && ns.length === h.ns.length) ? 1 : 0), 0);
+    const low = ns => Math.min(...ns), exact = s => last.reduce((a, h) => a + (P[mod(Math.round((h.b - s - one) * per), o.size)].all.some(ns => low(ns) === low(h.ns) && ns.length === h.ns.length) ? 1 : 0), 0);
     // hands stop more often than they skip
     const cost = s => (s < 0 ? 0.7 - s : s) - (known && s > 0 && due(s) ? cycle : 0) - (known ? 2 * cycle * exact(s) / m : 0), s = list.sort((a, b) => cost(a) - cost(b))[0]; if (s === undefined) continue;
     if (m === 1) {
