@@ -5,7 +5,7 @@ import { kindOf } from '../brain/facts.js';
 import { best, mod, read } from './cast.js';
 import { isOwn } from './build.js';
 import { mannered } from './band.js';
-import { breathe, chosen, happen, seedOf } from './events.js';
+import { breathe, chosen, happen, hookKind, opensItself, says, seedOf } from './events.js';
 import { endings, readWith, spares } from './spare.js';
 import { untouched } from '../rack/print.js';
 
@@ -23,10 +23,12 @@ export const FORMS = [
 ];
 // other orders of the same sections, by their place in `parts`: a form is a manner, and ten songs in one order would be heard as one plan
 const ORDERS = { pop: [[1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 3, 4, 5, 6, 7, 8, 9], [3, 1, 5, 6, 4, 7, 8, 9], [0, 1, 2, 3, 4, 6, 7, 5, 8, 9]], hiphop: [[1, 2, 3, 4, 5, 6, 7], [0, 2, 1, 4, 5, 6, 7], [0, 1, 2, 3, 5, 4, 6, 7]], club: [[0, 1, 2, 3, 5, 4, 6, 7, 8]], ballad: [[1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 3, 4, 5, 6, 7, 8]], loop: [[1, 2, 4, 3, 5, 6], [0, 2, 1, 4, 3, 5, 6]] };
+// a song that brings a loop for its beginning begins with it
+const fitting = (M, orders) => opensItself(M) ? orders.filter(k => k[0] === 0) : orders;
 // where nobody chose a form, or for songs that bring a part for every section; not where a voice needs its whole length in every hook, and never for a form somebody has picked from the list, where it says what comes when
-function ordered(form, M, open) { const l = ORDERS[form.id] && [...ORDERS[form.id], ...(STRAIGHT[form.id] || [])], k = l && !M.own.some(isVoice) && (open || M.p.patterns.some(q => /\bpre\b/.test(q.part || ''))) ? Math.floor(seedOf(M) / 13) % (l.length + 1) : 0; return k ? orderedAs(form, l[k - 1]) : form; }
+function ordered(form, M, open) { const l = ORDERS[form.id] && fitting(M, [...ORDERS[form.id], ...(STRAIGHT[form.id] || [])]), k = l && !M.own.some(isVoice) && (open || M.p.patterns.some(q => /\bpre\b/.test(q.part || ''))) ? Math.floor(seedOf(M) / 13) % (l.length + 1) : 0; return k ? orderedAs(form, l[k - 1]) : form; }
 // fewer parts make a shorter song, not longer choruses
-const orderedAs = (form, k) => { const parts = k.map(i => form.parts[i] || i).map(x => x.kind === 'verse' ? { ...x, opt: undefined } : x), sum = l => l.reduce((n, x) => n + x.secs, 0); return { ...form, parts, seconds: Math.round(Math.max(form.seconds * Math.min(sum(parts) / sum(form.parts) + 0.12, 1), 115)) }; };
+const orderedAs = (form, k) => { const parts = k.map(i => form.parts[i] || i).map(x => x.kind === 'verse' || x.kind === 'hook' ? { ...x, opt: undefined } : x), sum = l => l.reduce((n, x) => n + x.secs, 0); return { ...form, parts, seconds: Math.round(Math.max(form.seconds * Math.min(sum(parts) / sum(form.parts) + 0.12, 1), 115)) }; };
 /** the forms a song of its kind can have, the usual one first */
 const KIN = { pop: ['pop', 'ballad', 'hiphop', 'loop'], hiphop: ['hiphop', 'loop', 'pop'], ballad: ['ballad', 'pop', 'loop'], loop: ['loop', 'hiphop', 'ballad'], club: ['club', 'festival', 'pop', 'loop'], festival: ['festival', 'club', 'pop'] };
 // ends without a goodbye, on the last hook: now and then, for often it sounds as if somebody had pulled the plug
@@ -39,7 +41,7 @@ const CUT = { pop: [[0, 1, 2, 3, 4, 5, 6, 7, 8], [3, 1, 2, 6, 4, 7, 8]], hiphop:
 const ends = (parts, also) => also.includes('small') ? parts.filter(k => k.kind === 'hook').length > 2 : !also.includes('even') || parts.at(-1).kind === 'outro';
 /** the form that is least like the songs before (`recent`: lines of shapeOf, the latest last): a few seconds earlier or later nobody hears as another shape */
 function another(p, M, recent, make) {
-  const usual = suits(p, M), sung = M.own.some(isVoice), all = (KIN[usual] || [usual]).flatMap((id, far) => { const f = formOf(id), l = sung ? [] : [...(ORDERS[id] || []), ...(CUT[id] || []), ...(STRAIGHT[id] || [])]; return [f, ...l.map(k => orderedAs(f, k))].map((form, k) => ({ form, cost: far * 0.05 + (k ? 0.02 : 0) + (form.parts.at(-1).kind === 'hook' ? 0.1 : 0) })); }), wide = sung ? all : all.flatMap(x => ['club', 'festival'].includes(x.form.id) ? [x] : [[], ['hush'], ['even'], ['hush', 'even'], ['even', 'small']].filter(also => ends(x.form.parts, also)).map((also, n) => ({ form: { ...x.form, also }, cost: x.cost + n * 0.01 + (also.includes('small') ? 0.14 : 0) })));
+  const usual = suits(p, M), moment = says(M, 'still'), sung = M.own.some(isVoice), all = (KIN[usual] || [usual]).flatMap((id, far) => { const f = formOf(id), l = sung ? [] : fitting(M, [...(ORDERS[id] || []), ...(CUT[id] || []), ...(STRAIGHT[id] || [])]); return [f, ...l.map(k => orderedAs(f, k))].map((form, k) => ({ form, cost: far * 0.05 + (k ? 0.02 : 0) + (form.parts.at(-1).kind === 'hook' ? 0.1 : 0) })); }), wide = sung ? all : all.flatMap(x => ['club', 'festival'].includes(x.form.id) ? [x] : [[], ['hush'], ['even'], ['hush', 'even'], ['even', 'small']].filter(also => ends(x.form.parts, also) && !(moment && also.includes('small'))).map((also, n) => ({ form: { ...x.form, also }, cost: x.cost + n * 0.01 + (also.includes('small') ? 0.14 : 0) })));
   const seen = recent.slice(-12).reverse(), like = shape => { const l = seen.map((r, k) => (1 - unlike(shape, r)) * 0.95 ** k); return Math.max(0, ...l) + 0.6 * l.reduce((n, x) => n + x ** 3, 0) / Math.max(l.length, 3); }, beat = new Set(M.of('drums').map(T => T.id)); return wide.map(x => ({ ...x, plan: make(x.form) })).map(x => ({ ...x, cost: x.cost + like(shapeIn(x.plan.sections.map(s => ({ ...s, beat: s.play.some(id => beat.has(id)) })), p.bar * 60 / p.bpm)) })).reduce((a, b) => b.cost < a.cost - 1e-6 ? b : a).plan;
 }
 export const formOf = id => FORMS.find(f => f.id === id) || FORMS[0];
@@ -134,7 +136,8 @@ export function plan(p, { take, form, seconds, extras = true, event, voice, rece
   for (const s of list) if (s.kind === 'verse' && !s.home && !s.carries && free && spares(p, 'verse', 1) && s.bars > 16 && M.bars === 8) s.bars = 16;
   // four bars of a tune are heard twice in eight; twice as often before anything else happens is where readers stopped
   const hooks = list.filter(s => s.kind === 'hook'); if (free && hooks.length > 1 && roundOf(M) <= 4 && 8 % roundOf(M) === 0 && (8 % M.bars === 0 || M.bars % 8 === 0)) for (const s of hooks.slice(0, -1)) if (s.bars > 8 && (list.reduce((n, k) => n + k.bars, 0) + 8 - s.bars) * long >= f.seconds * 0.88) s.bars = 8;
-  for (const s of hooks) if (free && !s.quiet && f.id !== 'clip' && s.bars < Math.min(M.bars, 8)) s.bars = Math.min(M.bars, 8);
+  // a hook that is one thought, or whose answer comes in its second half, is never cut in two, by no form; and a first one of four bars is over before one knows it
+  const kind = hookKind(M); for (const s of hooks) if (s.bars < Math.min(M.bars, 8) && (kind !== 'twice' || free && !s.quiet && f.id !== 'clip')) s.bars = Math.min(M.bars, 8);
   // two bars are a stop, no goodbye
   const out = list.at(-1); if (free && out.kind === 'outro' && out.bars < 4 && 4 * long <= 14 && M.bars >= 4 && list.length > 4) out.bars = 4;
   // one round is over before one knows that it is the last

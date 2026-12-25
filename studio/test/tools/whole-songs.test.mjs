@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from '../../src/model.js';
 import { best, read } from '../../src/arrange/cast.js';
-import { possible } from '../../src/arrange/events.js';
+import { hookKind, possible } from '../../src/arrange/events.js';
 import { build } from '../../src/arrange/build.js';
 import { FORMS, nextLength, plan, secondsOf } from '../../src/arrange/forms.js';
 import { SEEDS } from '../../src/rack/seeds.js';
@@ -127,4 +127,11 @@ test('over chords that the page wrote the last chorus comes home, never beside t
 test('no two songs in a row go into the last hook the same way: most without a noise, and not every song has a bridge', () => {
   const l = every().filter(([n]) => !/^hummed/.test(n)).map(([name, p]) => { const pl = planned(p), q = M.prepare(build(p, pl)), i = pl.sections.findLastIndex(s => s.kind === 'hook'), t = q.tracks.find(t => t.name === 'Transitions'), z = q.sections[i]; return { name, slow: p.bpm <= 86, noise: Boolean(t && sounding(q, t.id, z.t - 16, z.t).some(m => m.t < z.t - 0.1)), into: (pl.sections[i - 1]?.end || []).join(), bridge: pl.sections.some(s => ['bridge', 'break'].includes(s.kind)), hooks: q.sections.length }; });
   const part = (fn, of = l) => of.filter(fn).length / of.length, ways = [...new Set(l.map(x => x.into))]; assert.ok(part(x => x.noise) < 0.4, `${part(x => x.noise)} with a noise`); assert.ok(part(x => x.noise, l.filter(x => x.slow)) < 0.1, 'slow songs'); assert.ok(part(x => x.bridge) < 0.75 && part(x => x.bridge) > 0.25, `${part(x => x.bridge)} with a bridge`); assert.ok(ways.length >= 6 && ways.every(w => part(x => x.into === w) < 0.45), ways.map(w => `${w || 'nothing'} ${part(x => x.into === w).toFixed(2)}`).join());
+});
+test('a hook that is one thought is never cut in two, by no form; a song that brings its own beginning begins with it', () => {
+  const kinds = {}, BEFORE = ['intro 48 full long outro 3 240', 'intro 78 hush even outro 2 180', 'intro 30 straight long outro 3 170']; for (const [name, p] of ALL) {
+    const b = best(p), M0 = read(p, [b.from, b.to]); if (M0.bars !== 8) continue; const kind = hookKind(M0); kinds[kind] = (kinds[kind] || 0) + 1; const marked = { ...p, patterns: p.patterns.map((q, i) => i ? q : { ...q, part: `${q.part || ''} one`.trim() }) }, plans = q => [...FORMS.map(f => planned(q, { form: f })), planned(q), planned(q, { recent: BEFORE })];
+    for (const [q, one] of [[p, kind === 'one'], [marked, true]]) for (const pl of plans(q)) { const last = pl.sections.findLast(s => s.kind === 'hook'); assert.ok(!/^Quiet/.test(last.name), `${name}, ${pl.form}: ends on ${last.name}`); for (const s of pl.sections) if (s.kind === 'hook') assert.ok(!(one || kind === 'pair' && !/^(Last line|Once more)/.test(s.name)) || s.bars >= 8, `${name}, ${pl.form}: ${s.name} has ${s.bars} bars`); }
+    const lead = p.patterns.find(q => q.track === p.tracks.find(t => ['chords', 'keys'].includes(t.role))?.id && q.notes.length); if (!lead) continue; const begins = M.prepare({ ...p, patterns: [...p.patterns, { ...lead, id: 'opening', name: 'Opening', part: 'intro' }] }); for (const more of [{}, { recent: BEFORE }]) { const pl = planned(begins, more), q = M.prepare(build(begins, pl)), s = q.sections[0]; assert.equal(pl.sections[0].kind, 'intro', name); for (const t of q.tracks.filter(t => t.kind === 'notes' && t.id !== lead.track)) assert.equal(sounding(q, t.id, 0, s.len - q.bar).filter(m => m.t < s.len - q.bar).length, 0, `${name}: ${t.name} plays in the opening`); }
+  } assert.ok(kinds.one > 5 && kinds.pair > 5, JSON.stringify(kinds));
 });
