@@ -32,7 +32,6 @@ def nn(m):
     m = int(round(m)); return f"{NAMES[m % 12]}{m // 12 - 1}"
 def ts(t): return f"{int(t // 60)}:{t % 60:04.1f}"
 
-# ---------- header ----------
 def header(field, default=None):
     m = re.search(r"^#\s*%s\s*:\s*(.+)$" % field, SRC, re.I | re.M)
     return m.group(1).strip() if m else default
@@ -47,7 +46,6 @@ if re.search(r"^\s*live_loop\b", SRC, re.M): ERR.append("live_loop is not allowe
 if not re.search(r"^\s*use_random_seed\b", SRC, re.M): WARN.append("no use_random_seed: random choices will differ between runs")
 if len(SRC.encode()) > 30000: ERR.append(f"song.rb is {len(SRC.encode())} bytes; keep it under 30 KB")
 
-# ---------- events ----------
 parent = {e["th"]: e["parent"] for e in EV if e["k"] == "th"}
 notes, samples, msgs, fxs, ctl = [], [], [], [], []
 bpms = collections.Counter()
@@ -104,7 +102,6 @@ def barpos(t):
 def bp(t):
     b, x = barpos(t); return f"{b}:{round(x, 2):g}"
 
-# ---------- sections ----------
 secs = []
 for e in sorted(msgs, key=lambda e: e["t"]):
     m = re.match(r"\s*SECTION\s*[:|]\s*(.+)", str(e.get("x", "")), re.I)
@@ -123,7 +120,6 @@ def sec_of(t):
         if t >= s["t"] - 1e-6: return s
     return secs[0]
 
-# ---------- vox ----------
 def descends(th, anc):
     seen = 0
     while th is not None and seen < 50:
@@ -180,7 +176,6 @@ if not vox_marks:
     ERR.append('no vocal-guide markers: announce every sung line with puts "VOX: <ly-ric line>" (rapped/spoken lines with puts "RAP: ...") in the thread that then plays its notes')
 sung_marks = [v for v in vox_marks if not v["rap"]]
 
-# ---------- harmony helpers ----------
 acc_sorted = sorted(acc, key=lambda n: n["t"])
 def sounding(t0, t1, pool=None, min_overlap=0.0):
     out = []
@@ -217,7 +212,6 @@ def harmony(t0, t1):
         if ov > 0: ns.append(dict(note=n["note"], wt=ov * (0.5 + n["amp"])))
     return ns
 
-# ---------- report ----------
 print(f"SONG  {title}   {BPM:g} BPM, bar = {BAR:g} beats ({BAR * SPB:.2f}s), declared key {key_decl or '?'}")
 print(f"LENGTH {ts(song_len)} ({song_len:.1f}s), {len(notes)} synth notes, {len(samples)} sample hits, {len(fxs)} fx instances, {len(vox_marks)} vocal lines")
 if song_len < 115: ERR.append(f"song is {song_len:.0f}s long; target 2:00-3:30")
@@ -251,7 +245,6 @@ first_sound = min([n["t"] for n in notes] + [s["t"] for s in samples])
 fv = min([v["t"] for v in vox_marks], default=None)
 if fv is not None and fv > 22: WARN.append(f"vocal does not enter until {ts(fv)}; long intros lose listeners (aim under ~15s)")
 
-# layers table
 print("\nLAYERS (whole song)")
 print("  synth           notes  pitch range   amp min/med/max   total note-seconds")
 bysyn = collections.defaultdict(list)
@@ -268,7 +261,6 @@ for k, ss in sorted(bysam.items(), key=lambda kv: -len(kv[1])):
     print(f"  {k:20s} {len(ss):4d}  {am[0]:.2f}/{am[len(am) // 2]:.2f}/{am[-1]:.2f}     {rates[:6]}")
 if fxs: print("  fx: " + ", ".join(f"{k} x{c}" for k, c in collections.Counter(e["fx"] for e in fxs).most_common()))
 
-# ---------- key ----------
 SCALES = {"major": (0, 2, 4, 5, 7, 9, 11), "minor": (0, 2, 3, 5, 7, 8, 10), "dorian": (0, 2, 3, 5, 7, 9, 10), "mixolydian": (0, 2, 4, 5, 7, 9, 10),
           "lydian": (0, 2, 4, 6, 7, 9, 11), "phrygian": (0, 1, 3, 5, 7, 8, 10), "harmonic minor": (0, 2, 3, 5, 7, 8, 11)}
 pcw = collections.Counter()
@@ -290,7 +282,6 @@ if decl:
     print(f"      declared {key_decl}: {inw * 100:.0f}% of note weight in scale; outside: " + (", ".join(f"{nm} {w * 100:.1f}%" for w, nm in sorted(outs, reverse=True)) or "none"))
     if inw < 0.80: WARN.append(f"only {inw * 100:.0f}% of note weight lies in the declared key {key_decl}: check the key, or wrong notes")
 
-# ---------- chord chart ----------
 print("\nCHORDS heard in the accompaniment, bar by bar (a guess from the notes; '.' = nothing pitched)")
 for s in secs:
     nb = int(round(s["bars"])) if abs(s["bars"] - round(s["bars"])) < 0.02 else int(math.ceil(s["bars"]))
@@ -316,7 +307,6 @@ vs = [s for s in secs if re.search(r"verse", s["name"], re.I)]; hs_ = [s for s i
 if vs and hs_ and loop_sig(vs[0]["chords"]) and loop_sig(vs[0]["chords"])[:8] == loop_sig(hs_[0]["chords"])[:8]:
     INFO.append("verse and hook appear to use the same chord progression; a different chorus progression usually makes the hook lift")
 
-# ---------- lead sheet ----------
 print("\nLEAD SHEET  (bar:beat syllable note; '~' = melisma; harmony = what the accompaniment plays in that bar)")
 vr = [o["note"] for v in sung_marks for o in v["onsets"]]
 cur = None
@@ -345,7 +335,6 @@ for v in vox_marks:
     v["sec"] = s
     vox_lines_out.append(v)
 
-# ---------- vox checks ----------
 if vr:
     lo, hi = min(vr), max(vr); med = sorted(vr)[len(vr) // 2]
     print(f"\nVOX   range {nn(lo)}-{nn(hi)} (median {nn(med)}), {len(vr)} sung notes, synths: {sorted({o['synth'] for v in sung_marks for o in v['onsets']})}" + (f"; plus {len(vox_marks) - len(sung_marks)} rapped lines" if len(vox_marks) > len(sung_marks) else ""))
@@ -359,7 +348,6 @@ if vr:
     if ch and ve:
         print(f"      chorus/hook mean pitch {nn(ch[0])} (top {nn(ch[1])}) vs verse mean {nn(ve[0])} (top {nn(ve[1])})")
         if ch[0] < ve[0] - 0.5 and ch[1] <= ve[1]: WARN.append("the chorus melody sits lower than the verse melody: the hook should lift")
-    # melodic consistency of repeated sections
     def sig(sec):
         return [(round(beat(o["t"] - sec["t"]), 2), int(round(o["note"]))) for v in sung_marks if v.get("sec") is sec for o in v["onsets"]]
     if len(hooks) >= 2:
@@ -367,7 +355,6 @@ if vr:
         for h2 in hooks[1:]:
             b = sig(h2); sm = difflib.SequenceMatcher(None, a, b).ratio()
             print(f"      hook melody at {ts(h2['t'])} matches first hook: {sm * 100:.0f}%")
-    # avoid-note clashes
     clash = []
     for v in sung_marks:
         for i, o in enumerate(v["onsets"]):
@@ -396,29 +383,24 @@ if vr:
         for c in sorted(hard, reverse=True)[:14 if not FULL else 80]:
             print(f"        {ts(c[1])} bar {bp(c[1])} '{c[2]}' {nn(c[3])} is a semitone {c[8]} the accompaniment's {NAMES[c[4]]}, held {c[5]:.2f} beats{', strong beat' if c[6] else ''}   (\"{c[7][:40]}\")")
     if len(hard) > 3: WARN.append(f"{len(hard)} sustained or strong-beat melody notes clash by a semitone with the accompaniment (wrong note against the chord, unless it is a deliberate blue note or suspension); see VOX")
-    # monotony of the hook
     for h in hooks[:1]:
         hn = [o["note"] for v in sung_marks if v.get("sec") is h for o in v["onsets"]]
         if len(hn) >= 6:
             rep = sum(1 for a, b in zip(hn, hn[1:]) if a == b) / (len(hn) - 1)
             if max(hn) - min(hn) < 4 or rep > 0.7: WARN.append(f"the hook melody is nearly monotone (range {int(max(hn) - min(hn))} semitones, {rep * 100:.0f}% repeated notes): give it a contour and a memorable leap")
             if len(set(int(round(x)) for x in hn)) > 9: INFO.append("the hook melody uses more than 9 different pitches: sticky hooks are usually built from few notes and a repeated motif")
-    # off-grid onsets (drift from float arithmetic or mistyped durations)
     offgrid = [o for v in sung_marks for o in v["onsets"] if min(abs(beat(o["t"]) * d - round(beat(o["t"]) * d)) / d for d in (4, 6)) > 0.02]
     if len(offgrid) > max(3, 0.05 * len(vr)): INFO.append(f"{len(offgrid)} sung notes start off the 16th/triplet grid (first at {ts(offgrid[0]['t'])}): intended swing/humanising, or drifting durations?")
-    # rhythm variety and leaps
     for v in sung_marks:
         on = v["onsets"]
         leaps = [abs(b["note"] - a["note"]) for a, b in zip(on, on[1:])]
         if leaps and max(leaps) > 12: WARN.append(f"vocal leap of {int(max(leaps))} semitones in \"{v['text'][:40]}\" at {ts(on[0]['t'])}: hard to sing")
         fast = [a for a in on if a.get("gap", 1) / SPB < 0.2]
         if len(fast) > 2 and not re.search(r"rap", (v.get("sec") or {}).get("name", ""), re.I): INFO.append(f"very fast syllables (<0.2 beat) in \"{v['text'][:40]}\" at {ts(on[0]['t'])}")
-    # line overlapping next line or crossing far into next section
     for a, b in zip(vox_lines_out, vox_lines_out[1:]):
         if a["onsets"] and b["onsets"] and a["onsets"][-1]["t"] > b["onsets"][0]["t"] + 1e-3 and a["th"] != b["th"]:
             INFO.append(f"vocal lines overlap at {ts(b['onsets'][0]['t'])}: \"{a['text'][:30]}\" / \"{b['text'][:30]}\" (fine if this is a deliberate overlap or backing vocal)")
 
-# ---------- accompaniment clashes ----------
 rub = collections.Counter(); rub_ex = {}
 A = acc_sorted
 for i, a in enumerate(A):
@@ -440,7 +422,6 @@ if rub:
         t, x, y = rub_ex[(kind, pair)]
         print(f"   {c:4d} x {kind:18s} {pair[0]} / {pair[1]}   e.g. {ts(t)} bar {bp(t)}: {nn(x)} against {nn(y)}")
     if cross > 16: WARN.append(f"{cross} semitone clashes between different accompaniment layers (e.g. an arp or bass note against a held chord tone); see SEMITONE RUBS")
-# low-end mud
 mud = 0; mud_ex = None
 low = [n for n in sorted(pitched, key=lambda n: n["t"]) if n["note"] < 43]
 for i, a in enumerate(low):
@@ -453,7 +434,6 @@ if mud > 8:
     WARN.append(f"{mud} overlaps of two different notes below G2 (muddy low end), e.g. {ts(t)}: {s1} {nn(x)} with {s2} {nn(y)}; shorten bass notes or keep one bass voice")
 lowch = [n for n in acc if n["chord"] and n["note"] < 45]
 if len(lowch) > 20: INFO.append(f"{len(lowch)} chord tones voiced below A2: low chord voicings get muddy; voice chords from about C3 up and leave the lows to the bass")
-# pitched samples against the key
 try: FACTS = json.load(open(os.path.join(HERE, "sample_facts.json")))
 except Exception: FACTS = {}
 if decl and FACTS:
@@ -471,17 +451,14 @@ if decl and FACTS:
         WARN.append(f"sample {nm} is pitched and sounds as {NAMES[pc]} ({c}x), which is outside {key_decl}: retune it (rpitch {'+' if up <= dn else '-'}{min(up, dn)} more gives {NAMES[(pc + up) % 12] if up <= dn else NAMES[(pc - dn) % 12]}) unless the chromatic colour is deliberate")
     for (nm, cents), c in detuned.most_common(4):
         WARN.append(f"sample {nm} sounds about {cents:+d} cents away from concert pitch ({c}x): it will sound out of tune against the synths; correct it with a fractional rpitch (see docs/samples.md)")
-# double sample hits
 dbl = collections.Counter((s["name"], round(s["t"], 3)) for s in samples)
 nd = sum(1 for c in dbl.values() if c > 1)
 if nd > 8: WARN.append(f"{nd} moments where the same sample is triggered twice at the same instant (doubles its level, can phase): e.g. {next(k for k, c in dbl.items() if c > 1)}")
-# polyphony
 evs = sorted([(n["t"], 1) for n in notes] + [(n["t"] + n["dur"], -1) for n in notes]); cur = mx = 0
 for _, d in evs:
     cur += d; mx = max(mx, cur)
 print(f"\nDENSITY peak polyphony {mx} synth voices")
 if mx > 60: WARN.append(f"peak polyphony {mx} voices: long releases are piling up (CPU load and mud); shorten release times")
-# arrangement lift
 def sec_stats(pred):
     xs = [s for s in secs if pred(s)]
     return (sum(len(s["layers"]) for s in xs) / len(xs), sum(s["events"] / max(s["bars"], 0.1) for s in xs) / len(xs)) if xs else None
@@ -492,7 +469,6 @@ if ch and ve:
 if len(secs) < 6: WARN.append(f"only {len(secs)} sections: a full song needs intro, verses, choruses, a bridge or breakdown, and an outro")
 if not any(re.search(r"bridge|breakdown|middle|drop|interlude|solo", s["name"], re.I) for s in secs): INFO.append("no bridge/breakdown/middle-eight section found")
 
-# ---------- lyrics.md cross-check ----------
 lyf = os.path.join(os.path.dirname(os.path.abspath(songf)), "lyrics.md")
 def norm(s):
     s = s.lower().replace("—", " ").replace("–", " ").replace(" - ", " ").replace("’", "'").replace("‘", "'")
@@ -521,7 +497,7 @@ if os.path.exists(lyf):
 else:
     WARN.append("lyrics.md not found next to song.rb")
 
-# ---------- machine-readable summary (used by tools/fingerprint.py) ----------
+# tools/fingerprint.py and tools/stem.py read this summary
 def drum_class(name):
     if re.match(r"bd_|drum_bass|drum_heavy_kick|elec_soft_kick|elec_hollow_kick", name): return "kick"
     if re.match(r"sn_|drum_snare|elec_.*snare|perc_snap|elec_snare", name): return "snare"

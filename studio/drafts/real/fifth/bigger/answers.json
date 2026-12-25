@@ -1,0 +1,73 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "27-35"
+    }
+   },
+   {
+    "name": "listen",
+    "input": {
+     "bars": "35-50",
+     "against": "27-34"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "A crowd sings the title line in every chorus",
+     "ops": [
+      {
+       "op": "copy",
+       "tracks": [
+        "Harmony"
+       ],
+       "bars": "110-123",
+       "to": [
+        "36",
+        "77"
+       ]
+      },
+      {
+       "op": "write",
+       "track": "Gang shouts",
+       "add": true,
+       "notes": "36: 1 G#4 2 (day), 3 B4 1.5 (one), 4.5 C#5 .5 (a-)\n37: 1 E5 3 (gain!)",
+       "also": [
+        "77",
+        "110"
+       ]
+      },
+      {
+       "op": "write",
+       "track": "Gang shouts",
+       "add": true,
+       "notes": "48: 1 G#4 2 (day), 3 B4 1.5 (one.), 4.5 C#5 .5 (A-)",
+       "also": [
+        "89",
+        "122"
+       ]
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Gang shouts"
+       ],
+       "bars": "choruses",
+       "db": 4
+      }
+     ],
+     "answer": "The most important thing is the title line: your chorus is only a little louder than the bars leading into it, so \"day one again\" needs to sound like many people singing it. The gang now sings it along with the lead in all three choruses and is turned up there, and the harmony voice from Chorus 3 now also joins in Chorus 1 and Chorus 2.\nNext: Make the last chorus even bigger | Keep the crowd only for the last two choruses | Make the verses smaller"
+    }
+   }
+  ]
+ }
+]

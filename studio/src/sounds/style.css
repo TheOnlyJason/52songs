@@ -1,4 +1,3 @@
-/* the Sound Finder */
 .sounds { padding: 0; container: sounds / size; }
 .sounds .top { position: sticky; top: 0; z-index: 1; padding: 10px 12px 8px; background: var(--panel-lo); border-bottom: 1px solid var(--edge); }
 .sounds input[type=search] { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 5px; background: var(--field); color: var(--ink); font: 15px var(--font); }

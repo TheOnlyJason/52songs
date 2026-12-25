@@ -11,13 +11,9 @@ function lineOf(was, now) {
   return `${now.name}: ${out.join(', ') || 'other settings'}`;
 }
 
-/** The same as something to say yes to, without figures. */
 function askOf(was, now) { const level = 20 * Math.log10(Math.max(now.vol ?? 1, 1e-4) / Math.max(was.vol ?? 1, 1e-4)), who = the(now.name); return Math.abs(level) >= 0.25 ? turn(who, level) : `Make ${who} as loud as before`; }
 
-/**
- * The repairs by instrument, so that each can be switched off by itself: no two of them change the same setting. {done, steps}, one step for each.
- * Notes come first and what concerns all instruments last, as they were found.
- */
+/** By instrument, so that each can be switched off by itself: no two of them change the same setting. */
 export function gather(after, { done, steps, project }) {
   if (!done.length) return { done: [], steps: [] }; let n = 0; while (done[n]?.notes) n++; const rest = done.slice(n), out = { done: done.slice(0, n), steps: steps.slice(0, n) }, end = index(project).tracks, touches = (d, id) => (d.tracks || (d.ops || []).filter(o => !o.bars).flatMap(o => o.tracks || [])).includes(id), reasons = l => [...new Set(l.map(d => d.for))].join('; ');
   let p = n ? steps[n - 1] : after; const add = (d, q) => { out.done.push(d); out.steps.push(p = q); };

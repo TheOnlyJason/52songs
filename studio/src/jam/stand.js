@@ -9,7 +9,7 @@ export class Stand {
   loudness(v) { this.level = v; if (this.out) this.out.gain.value = v; }
   /** what the outlet adds: a band that plays alone has no song beside it to be as loud as */
   get loud() { return 2.4; }
-  constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.early = new Map(); this.hushing = null; this.sound = 'electric'; this.level = 1; this.wakes = 0; }
+  constructor() { this.status = 'off'; this.project = stage(); this.tracks = new Map(this.project.tracks.map(t => [t.id, t])); this.held = new Map(); this.early = new Map(); this.hushing = null; this.sound = 'electric'; this.level = 1; this.wakes = 0; this.hits = []; }
   /** call it from a click or a key: browsers allow sound only there */
   wake(onProgress = () => {}) {
     if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !window.AudioWorkletNode) return Promise.reject(new Error('This browser cannot play live.')); this.ctx = new AC({ latencyHint: 'interactive', sampleRate: 48000 }); this.ctx.onstatechange = () => this.changed?.(this.ctx.state); if (navigator.audioSession) navigator.audioSession.type = 'playback'; }
@@ -32,8 +32,10 @@ export class Stand {
   get latency() { return !this.ctx ? 0 : STOPS ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0.03; }
   get lead() { return this.engine.lead(); }
 
+  /** how many hits of this drum came before: the recordings of one and the same hit take turns */
+  again(track, x) { if (track !== 'drums') return 0; const n = this.hits[x] || 0; this.hits[x] = n + 1; return n; }
   send(track, note, t, bpm, glide) {
-    const { layers } = noteLayers({ ...this.project, bpm }, this.tracks.get(track), note), ids = [], e = this.engine; if (glide) for (const la of layers) { const to = la.a.note; la.a.note = to + glide.up; la.ctl.push({ dt: 0, a: { note: to, note_slide: glide.over } }); }
+    const { layers } = noteLayers({ ...this.project, bpm }, this.tracks.get(track), note, { turn: this.again(track, note.x || 0) }), ids = [], e = this.engine; if (glide) for (const la of layers) { const to = la.a.note; la.a.note = to + glide.up; la.ctl.push({ dt: 0, a: { note: to, note_slide: glide.over } }); }
     for (const [dt, m] of this.session.note({ track, unit: -1, layers })) { e.send(m, t + dt); for (const x of m) if (x[0] === '/s_new') ids.push(x[2]); } return ids;
   }
   play(m) { if (!this.session) return; const x = m.x ? DRUMS.indexOf(m.x) : 0; this.send(m.who, { t: 0, n: m.n, l: m.d, v: m.v, ...(x > 0 ? { x } : {}) }, m.t, 60, m.up ? { up: m.up, over: m.over * (m.p || 0.5) } : null); }

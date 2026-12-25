@@ -8,11 +8,10 @@ import { namedKind } from '../sounds/folder/words.js';
 const round = M.round, clamp = (x, a, b) => Math.min(Math.max(x, a), b), MANY = 60, STEP = 0.25, count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const NAMELESS = /^(flex|3x ?osc|sytrus|harmor|harmless|sampler|serum|vital|massive|nexus|kontakt|omnisphere|sylenth\d?|purity|fpc|audio clip|channel|untitled|simple?synth|gms|sakura|morphine|poizone|toxic biohazard|directwave|fruity .*|bass ?boom|mini ?synth|autogun|ogun|sawer|transistor bass)( ?\(.*\))?[ #\d]*$/i;
 export const baseOf = path => path.replace(/\\/g, '/').split('/').pop();
-/** drums that lie on the keys of one channel: a drum machine, or a channel called "Drums" */
 const machine = (c, notes) => /^fpc\b/i.test(c.plugin) || /\b(drum ?(kit|machine)|drums|beat)\b/i.test(c.name) && new Set(notes.map(n => n.n)).size > 1;
 const PIECES = [[[35, 36], 'kick', 'Kick'], [[37], 'rim', 'Rim'], [[38, 40], 'snare', 'Snare'], [[39], 'clap', 'Clap'], [[42, 44], 'hat', 'Hat'], [[46], 'open hat', 'Open hat'], [[41, 43, 45, 47, 48, 50], 'tom', 'Tom'], [[49, 51, 52, 53, 55, 57, 59], 'cymbal', 'Cymbal']], pieceOf = n => PIECES.find(([l]) => l.includes(n)) || [[], 'perc', 'Percussion'];
 const spoken = text => text.replace(/\.\w{2,4}$/, '').replace(/^[^:]*:\s*/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-.#()[\]]+/g, ' ').replace(/break ?beats?|break(?=\b)/gi, ' ').replace(/bassdrums?/gi, 'bass drum').replace(/bell/gi, ' bell').replace(/\b(?!808|909|707|606)\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
-/** the names by which a channel can be recognised, the clearest first: [name, path that tells its kind] */
+/** the clearest name first */
 export const namesOf = c => [[c.name, c.name], [c.sample && baseOf(c.sample), c.sample.replace(/\\/g, '/')], [c.plugin, c.plugin]].filter(([s]) => s && !NAMELESS.test(s.trim())).map(([s, path]) => [spoken(s), path.replace(/^[^:/]{3,}:\s*/, '').split('/').map((x, i, l) => i === l.length - 1 ? spoken(x) : x.replace(/break ?beats?/gi, '')).join('/')]).filter(([s]) => s);
 const middle = l => [...l].sort((a, b) => a - b)[l.length >> 1];
 function chosen(c, notes, find, own) {
@@ -80,5 +79,4 @@ export function songOf(flp, { find, put, own = new Map(), week, title }) {
   if (tooShort) tell('missing', 'Very short blocks', count(tooShort, 'block')); if (flp.cut) tell('missing', 'The end of the file', 'The file breaks off: what came before the break is here'); for (const o of new Set(flp.odd)) tell('missing', 'Not understood', `${o[0].toUpperCase()}${o.slice(1)}`);
   return { project: p, rows, audio: [...audio.values()] };
 }
-/** the notes of a score file for an open instrument; `notes` as in a loop, from its first beat */
 export function scoreOf(flp) { const q = flp.patterns.find(x => x.notes.length); if (!q) return null; const s = slid(q.notes); return { notes: s.notes.map((n, i) => { const l = round(n.l > 0.01 ? n.l : STEP), v = round(clamp(n.v, 0.02, 2)), line = n.points && B.tidy({ p: n.points }, l); return { t: round(n.t), n: round(clamp(n.n + (n.fine || 0), 0, 127)), l, ...(v !== 1 ? { v } : {}), ...(line ? { s: line } : {}), ...(n.p ? { p: n.p } : {}), i }; }), slides: s.turned, lost: s.lost }; }

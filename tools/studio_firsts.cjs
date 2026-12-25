@@ -1,5 +1,5 @@
 // The first bars of every style as small sound files (studio/src/firsts): they sound at the press, while the engine still loads. They have to be made again whenever a style sounds different; test first-sound.cjs says so.
-//   node tools/studio_first-sound.cjs [trap-0 ...]      a style and which of its written tunes
+//   node tools/studio_firsts.cjs [trap-0 ...]      a style and which of its written tunes
 const { open } = require('../studio/test/page.cjs'), fs = require('fs'), path = require('path'), OUT = path.join(__dirname, '../studio/src/firsts');
 (async () => {
   const t = await open({ width: 900, height: 700 }), { page } = t; page.setDefaultTimeout(0); await page.waitForFunction(() => window.studio?.booted); const file = path.join(OUT, 'list.js'), list = JSON.parse(/= (\{.*\});/s.exec(fs.readFileSync(file, 'utf8'))[1]), all = await page.evaluate(async () => { const { SEEDS } = await import('./rack/seeds.js'); return (await import('./rack/styles.js')).STYLES.filter(s => SEEDS[s.id]).flatMap(s => SEEDS[s.id].turns.map((_, turn) => `${s.id}-${turn}`)); }); for (const id in list) if (!all.includes(id)) { delete list[id]; fs.rmSync(path.join(OUT, `${id}.txt`), { force: true }); }

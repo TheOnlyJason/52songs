@@ -17,7 +17,7 @@ const LABEL = { 'record': 'Record', 'link': 'Send a link', 'add sound file': 'Ch
 export const labelOf = o => o.name === 'record' && o.bars && o.bars !== 'selection' ? `Record: ${o.bars}` : o.name === 'export' && o.bars ? `Save ${o.bars === 'selection' ? 'this part' : o.bars} as a file` : o.name === 'export' ? { mp3: 'Save as MP3', wav: 'Save as WAV', stems: 'Save every instrument', midi: 'Save MIDI and Sonic Pi', project: 'Save the project file' }[o.to] || 'Export' : LABEL[o.name] || `Open ${o.to || o.name}`;
 
 const SHOWS = /^(?:Tool|Panel|Setting:(?:draw|lock|ghosts|Tempo|Key)|Trade:(?!quantize|meter|curve))/, at = (app, bars, span) => { if (!bars) return null; if (bars === 'selection') { if (span) return { from: span[0], to: span[1] }; const a = app.chat?.aim(); return a?.spans.length ? { from: a.spans[0][0], to: a.spans.at(-1)[1] } : null; } return places(app.project, bars)[0]; };
-/** what opens something and changes nothing, by its own name or by what people call it */
+/** opening something must not change the song: SHOWS names only what changes nothing */
 function opens(app, text) { const best = rank(entries(app).filter(e => SHOWS.test(e.id) && e.run), text)[0]; if (best && best.score >= 1.6) return best; return null; }
 /** "split vocals", "the drum grid thing": Claude and people add words that no name has. The words that lead somewhere decide, if they lead to one place */
 function near(app, text) { const l = entries(app).filter(e => SHOWS.test(e.id) && e.run), hits = String(text).split(/\s+/).filter(w => w.length > 2 && !/^(?:the|and|for|with|thing|thingy|my|this|that|where|place|page|tool|from|out)$/.test(w)).map(w => rank(l, w)[0]).filter(e => e?.score >= 2.4); return hits.length && hits.every(e => e.id === hits[0].id) ? hits[0] : null; }
@@ -29,11 +29,10 @@ const sung = (app, all) => { const l = all.filter(c => /vocal|backing/.test(app.
 const message = app => app.partner.last();
 
 const named_ = (app, name) => { if (!name) return []; try { return tracksNamed(app.project, name).map(t => t.id); } catch { return []; } };
-/** the recordings that are meant: of the instrument that was named, else what is selected, else all */
 function chosen(app, all, who) { const of = c => app.index.pats.get(c.p).track, ids = who.length ? who : app.chat?.aim()?.kind === 'track' ? app.chat.aim().tracks : [], l = ids.length ? all.filter(c => ids.includes(of(c))) : all.filter(c => app.state.sel.has(c.id)); return l.length ? l : sung(app, all); }
 /** a recording that waits for the microphone cannot be stopped yet: it ends as soon as it begins */
 const halt = rec => { if (/count|on/.test(rec.phase)) return rec.stop(); let n = 0; const t = setInterval(() => { if (/count|on/.test(rec.phase)) rec.stop(); if (rec.phase !== 'wait' || ++n > 400) clearInterval(t); }, 25); };
-const STRICT = { gentle: 0.25, natural: 0.5, robot: 1 };
+const STRICT = { gentle: 0.25, natural: 0.4, robot: 1 };
 async function voices(app, clips, x) {
   hush(); let done = 0, last = ''; for (const c of clips) { if (!app.index.clips.has(c.id)) continue; if (await app.tune.finish(c.id, x)) done++; last = message(app) || last; if (clips.length > 1 && /not on this device/.test(last)) break; }
   if (!done) return last || 'Nothing was changed.'; return `${clips.length > 1 ? `${done} of ${clips.length} recordings sit in the song now. ` : ''}${clips.length > 1 ? 'In tune, in time and in front of the band' : last || 'The voice is in tune, in time and in front of the band'}. ${done > 1 ? `Undo takes them back one by one, ${done} steps.` : 'Undo takes it back.'}`;
@@ -41,7 +40,6 @@ async function voices(app, clips, x) {
 async function raw(app, clips) { hush(); let n = 0; for (const c of clips) if (app.index.clips.has(c.id) && await app.tune.voice.open(c.id)) { const v = app.tune.voice; v.sel = new Set(); if (v.edit('back to the recording', () => v.found, { k: 1, x: undefined, up: 0 })) n++; } return n ? `The voice is as it was recorded again. Undo brings the tuning back${n > 1 ? `, in ${n} steps` : ''}.` : message(app) || 'It was not tuned.'; }
 const doctor = async (app, all) => { const d = app.doctor; hush(); await d.listen(); if (all && d.state === 'done' && d.now) { if (d.result.found.length) await d.everything(); return d.steps.length ? `The Mix Doctor put ${d.steps.length} ${d.steps.length === 1 ? 'fix' : 'fixes'} into the song: ${d.steps.map(s => s.title).join('; ')}. Compare it in the green bar, and keep it or undo it.` : message(app) || 'The Mix Doctor found nothing that it could fix.'; } return d.state === 'done' && d.result ? d.result.found.length ? `The Mix Doctor found ${d.result.found.length} ${d.result.found.length === 1 ? 'thing' : 'things'}: ${d.result.found.map(x => x.title).join('; ')}.` : 'The Mix Doctor found nothing that gets in the way.' : message(app) || 'The check was not finished.'; };
 
-/** why this cannot be done here, or '' */
 export function hindered(app, o) {
   if (!Object.hasOwn(NAMES, o.name)) return `There is nothing called "${o.name}". There are ${Object.keys(NAMES).join(', ')}`; if (o.bars && o.bars !== 'selection') try { places(app.project, o.bars); } catch (e) { return e.message; } if (['repeat', 'go to'].includes(o.name) && !o.bars && o.to !== 'off') return `Which bars? ${o.name}: ${NAMES[o.name]}`;
   if (o.track) { let t; try { t = tracksNamed(app.project, o.track, true); } catch (e) { return e.message; } if (['fix voice', 'raw voice', 'move voice'].includes(o.name) && t[0].kind !== 'audio') return `${t[0].name} is no recording, so there is no voice in it to work on`; }
@@ -52,7 +50,6 @@ export function hindered(app, o) {
   if (['record', 'metronome', 'count-in', 'add sound file'].includes(o.name) && !app.record) return 'Recording is not possible here'; if (o.name === 'five tunes' && !app.tunes) return 'The five tunes are not here'; if (o.name === 'clip' && !app.clip) return 'Clip is not here'; if (o.name === 'link' && app.menus.export().find(i => i?.label === 'Send a link')?.off !== false) return 'A link can only be made where the studio is open as a page of its own'; if (o.name === 'export' && o.bars && !/^(?:mp3|wav)$/.test(o.to)) return 'A part of the song goes as MP3 or WAV'; if (o.name === 'other takes' && o.bars && !app.project.sections.some(s => { const w = at(app, o.bars); return w && Math.abs(s.t - w.from) < 1e-3; })) return 'Other takes are made of one whole section'; return '';
 }
 
-/** carries out one of NAMES in front of the person: {said, later?: a promise of what came of it, song: whether it can change the song} */
 export function press(app, o) {
   const no = hindered(app, o); if (no) return { said: `${no}.`.replace(/\.\.$/, '.'), failed: true }; const p = app.project, { rec, hands } = app.record || {}, act = app.do, who = named_(app, o.track), bar = b => Math.floor(b / p.bar + 1e-3) + 1, w = at(app, o.bars, o.span), end = w && Math.max(bar(w.to) - 1, bar(w.from)), one = w && end === bar(w.from), here = w && (one ? `Bar ${end}` : `Bars ${bar(w.from)} to ${end}`), item = (menu, label) => app.menus[menu]().find(i => i?.label === label);
   switch (o.name) {
@@ -87,13 +84,12 @@ export function press(app, o) {
     default: { const i = item('songs', { 'new song': 'New song', 'copy song': 'Copy this song' }[o.name]); if (!i) return { said: 'Only songs of your own can be copied or deleted.' }; i.run(); return { said: { 'new song': 'Choose how the new song begins.', 'copy song': 'The copy opens now. The song before stays in the menu of songs.' }[o.name] }; }
   }
 }
-/** what the song does not show: for the question to Claude */
 export function standsNow(app) {
   const out = [], { past } = app.model, m = app.model.project; if (past.length) out.push(`The last steps, newest first: ${past.slice(-6).reverse().map((s, i) => `${i + 1}. ${s.label}`).join('; ')}`); if (m?.brain?.finish) out.push('The sound of the whole mix has been finished (mastered)');
-  const { rec } = app.record || {}; if (rec) out.push(`Metronome ${rec.opts.click ? 'on' : 'off'}, count-in ${rec.opts.count}${/count|on/.test(rec.phase) ? ', RECORDING RIGHT NOW' : ''}`); const tuned = recordings(app).filter(c => { const q = app.index.pats.get(c.p), t = app.index.tracks.get(q.track), s = m.samples[t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1)]; return s?.of; }); if (tuned.length) out.push(`Tuned recordings: ${[...new Set(tuned.map(c => app.index.tracks.get(app.index.pats.get(c.p).track).name))].join(', ')}`); if (app.state.looping) out.push('A part repeats'); return out;
+  const { rec } = app.record || {}; if (rec) out.push(`Metronome ${rec.opts.click ? 'on' : 'off'}, count-in ${rec.opts.count}${/count|on/.test(rec.phase) ? ', RECORDING RIGHT NOW' : ''}`); const tuned = recordings(app).filter(c => { const q = app.index.pats.get(c.p), t = app.index.tracks.get(q.track), s = m.samples[t.voices[q.notes[0].x || 0]?.layers[0].y.slice(1)]; return s?.of; }); if (tuned.length) out.push(`Tuned recordings: ${[...new Set(tuned.map(c => app.index.tracks.get(app.index.pats.get(c.p).track).name))].join(', ')}`); if (app.state.looping) { const l = app.state.loop, n = t => Math.round(t / m.bar); out.push(l ? `Bars ${n(l[0]) + 1}-${n(l[1])} repeat while it plays` : 'The song repeats from the beginning when it is over'); } return out;
 }
 export const isTheirs = o => THEIRS.has(o.name);
-/** what still works while the original is shown */
+/** these would change the original */
 export const safe = o => !['fix voice', 'raw voice', 'move voice', 'fix mix', 'finish sound', 'other takes', 'undo', 'redo', 'record', 'add sound file'].includes(o.name);
 export const changesSong = o => CHANGES.has(o.name);
 
@@ -101,7 +97,6 @@ function fact(app, what) {
   const p = app.project, bars = Math.round(lengthOf(p) / p.bar), names = l => listed([...new Set(l.map(short))]);
   return { key: () => `The song is in ${p.key}.`, tempo: () => `${p.bpm} beats per minute.`, length: () => `${clock(lengthOf(p) * 60 / p.bpm)}, ${bars} bars.`, meter: () => `${p.meter.replace(/ \(.*/, '')}.`, sections: () => p.sections.length ? `${p.sections.length} sections: ${p.sections.map(s => `${short(s.name)} (bar ${Math.round(s.t / p.bar) + 1})`).join(', ')}.` : 'The song has no sections yet.', instruments: () => `${p.tracks.length} ${p.tracks.length === 1 ? 'instrument' : 'instruments'}: ${names(p.tracks.map(t => t.name))}.` }[what]();
 }
-/** what a named command does without Claude: {said, changed?, later?}, or null when Claude is the better one to ask */
 export function pressed(app, it, words, span) {
   if (it?.none) return { said: `There ${/s$/.test(it.none) ? 'are' : 'is'} no ${it.none} in this song. It has ${listed(it.there)}.` };
   if (it?.sounds) { if (app.readOnly) return { said: LOCKED }; if (!app.sounds?.open) return null; app.sounds.open(it.sounds); const t = app.index.tracks.get(it.sounds.track); if (!t) return { said: `The Sound Finder is open, with “${it.sounds.words}” in the search. Press a sound to hear it.` }; return { said: `Sounds for ${it.sounds.row === undefined ? t.name : t.rows[it.sounds.row]}, with “${it.sounds.words}” in the search. Press one to hear it in the song.` }; }

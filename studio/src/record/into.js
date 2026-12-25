@@ -9,7 +9,7 @@ import { sketch } from './free.js';
 const TUNES = ['vocal', 'lead'], SUNG = [...TUNES, 'backing'], CLOSER = 0.1, mod = (a, n) => ((a % n) + n) % n;   // how much of the tune has to fit better before it is moved another semitone away
 const middle = l => l.map(o => o.n).sort((a, b) => a - b)[l.length >> 1];
 
-/** by how many semitones a tune is moved as a whole so that it fits the key and the chords of its place: -6 to 5, the smallest of those that fit alike */
+/** in semitones: the tune is moved as a whole, and no further than it has to be */
 export function step(p, from, notes) {
   const key = parseKey(p.key), chord = heardAt(p, from), all = notes.reduce((s, o) => s + o.l, 0); let best = null; for (let k = -6; k < 6; k++) { let fits = 0; for (const o of notes) { const c = chord(o.t), pc = mod(o.n + k, 12); fits += o.l * ((inKey(o.n + k, key) ? 1 : 0) + (c?.pcs?.has?.(pc) ? 0.5 : 0) * (Math.abs(o.t - Math.round(o.t)) < 0.01 ? 1 : 0.5)); } const v = fits / all - Math.abs(k) * CLOSER / 6; if (!best || v > best.v) best = { k, v }; } return best.k;
 }
@@ -22,7 +22,6 @@ function along(heard, p, pre, len) {
   const step = isCompound(p) ? 1 / 3 : 0.25, k = p.bpm / 60, snap = t => Math.max(Math.round(t / step) * step, 0), out = { bar: p.bar, kind: heard.kind }; if (heard.kind === 'drums') { const raw = oneMouth(heard.hits).map(h => ({ ...h, t: (h.at - pre) * k })).filter(h => h.t > -0.35 && h.t < len), late = lateness(raw.map(h => h.t), step, k); out.hits = raw.map(h => ({ t: snap(h.t - late), drum: h.drum, v: 0.55 + 0.45 * h.v })); return out.hits.length > 2 ? out : null; }
   let was = -step; out.notes = placed(heard, { bpm: p.bpm, pre, part: [0, len], step, key: null, middle: 60 }).map(o => { const t = Math.max(snap(o.raw), was + step); was = t; return { t, n: o.n, l: Math.max(snap(o.len), step), v: o.v }; }).filter(o => o.t < len - 1e-3); return out.notes.length > 2 ? out : null;
 }
-/** the song with only what a tune can lean on, softly */
 export const chordsOnly = p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, solo: false, mute: Boolean(t.mute) || !(t.kind === 'notes' && HARMONIC.has(t.role)), vol: (t.vol ?? 1) * 0.6 })) });
 export const canLean = (p, place) => chordsOnly(p).tracks.some(t => !t.mute && inside(p, t.id, place).length);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`, notes = (...l) => l.filter(Boolean).join('. '), named = l => l.map(t => t.name).join(' and ');
@@ -46,7 +45,6 @@ export function versions(p, heard, place, put) {
   return out;
 }
 const twin = (p, t, name) => M.addTrack(p, { name, role: t.role, kind: t.kind, voices: t.voices, fx: [], gain: t.gain, ...(t.rows ? { rows: t.rows } : {}), ...(t.sound ? { sound: t.sound } : {}), ...(t.sounds ? { sounds: t.sounds } : {}) });
-/** chords and bass of these bars in another key */
 function shifted(p, { t, len }, k) {
   let q = p; for (const tr of p.tracks.filter(o => o.kind === 'notes' && !o.mute && HARMONIC.has(o.role))) { for (const at of [t, t + len]) q = M.splitClips(q, M.index(q).lanes.get(tr.id).map(c => c.id), at)[0]; const ids = M.index(q).lanes.get(tr.id).filter(c => c.t >= t - 1e-3 && c.t < t + len - 1e-3).map(c => c.id); if (ids.length) q = M.setClips(q, ids, c => ({ ...c, tr: (c.tr || 0) + k })); } return q;
 }

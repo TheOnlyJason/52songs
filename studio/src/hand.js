@@ -2,11 +2,11 @@ import { index } from './model.js';
 import { $, icon, say } from './ui.js';
 import { bring } from './arrive.js';
 
-/** an upright phone: held in one hand, used with one thumb. The same words stand in style.css */
+/** a phone in one hand. The same words stand in style.css, ui.js and year/style.css */
 export const HAND = '(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)';
 const upright = matchMedia(HAND), LEFT = '52songs-studio/left-hand', SOFT = 0.22;
 
-/** the strip of tools as a sheet over the row at the bottom; a tool that has done its work slips down, so that one sees what it made */
+/** a tool that has done its work slips down, so that one sees what it made */
 class Sheet {
   constructor(app) {
     Object.assign(this, { app, pressed: -Infinity }); const { body } = document, tools = $('#tools'), tool = $('#tool'), head = $('header', tool);
@@ -33,7 +33,6 @@ class Sheet {
   }
 }
 
-/** one tap, and what is said happens while the song goes on */
 class Ear {
   constructor(app) {
     this.app = app; this.button = $('#hear-me'); this.button.innerHTML = icon('mic'); this.button.onclick = () => this.on ? this.end() : this.begin(); Promise.resolve(globalThis.claude?.use?.('dictation')).then(d => { if (!d) return; this.d = d; d.onFinal(({ text }) => { if (this.on) this.done(text); }); d.onPartial(({ text }) => { if (this.on && text) say(text, null, 0); }); d.onState?.(s => { if (this.on && /^(idle|stopped|off)$/.test(s?.state || s)) this.quiet(false); }); this.button.hidden = false; document.body.classList.add('hears'); }).catch(() => {});

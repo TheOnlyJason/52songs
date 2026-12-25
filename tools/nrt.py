@@ -35,7 +35,7 @@ def osc(addr, *args):
 
 
 def controls(args, **more):
-    """synth arguments as OSC name/value pairs; like Sonic Pi, everything goes out as a float"""
+    """like Sonic Pi, everything goes out as a float"""
     return [x for k, v in {**args, **more}.items() if isinstance(v, (int, float)) for x in (k, float(v))]
 
 
@@ -52,8 +52,7 @@ def lifetime(e):
 
 
 def score(trace, vox=False, at_least=0.0):
-    """trace events -> (OSC command file, number of bus channels, seconds of audio). Times in the file are the
-    wall clock of a live run, so what a thread plays at its virtual time t stands at t + AHEAD."""
+    """Times in the file are the wall clock of a live run, so what a thread plays at its virtual time t stands at t + AHEAD."""
     for e in trace:
         what = (e["x"] if e["k"] == "u" else e["def"][9:] if e.get("def") in LIVE_ONLY else
                 "a recorded buffer" if e["k"] == "p" and not os.path.exists(e["path"]) else None)
@@ -92,7 +91,7 @@ def score(trace, vox=False, at_least=0.0):
     # earlier; end: when everything inside has ended.
     top = dict(synths=ROOT, bus=JOB, start=0.0, end=0.0)
     parent = lambda e: top if e["f"] is None else fx[e["f"]]
-    nodes = {}                                          # node in the trace -> nodes in the score
+    nodes = {}
     for e in trace:
         k, a = e["k"], dict(e.get("a") or {})
         if k == "fn" and e["id"] in used:
@@ -135,8 +134,6 @@ def score(trace, vox=False, at_least=0.0):
 
 
 def render(trace, wav, vox_wav=None):
-    """Writes the audio (both files at the same time, equally long). Returns what the engine complained about in the
-    first one; raises RuntimeError if a recording is missing or incomplete."""
     jobs, length = [], 0.0
     for out in filter(None, (wav, vox_wav)):
         data, busses, length = score(trace, out is vox_wav, length)

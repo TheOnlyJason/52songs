@@ -23,16 +23,16 @@ const COMPARED = /\b(?:why|dont like|empty|thin|lifeless|flat|compar\w+|differ\w
 // What the studio itself does, beside notes and mixer: then its tool is explained in full.
 const PROGRAM = /\b(?:how|where|show|open|find|record\w*|mic\w*|voice|vocals?|singing|sang|sung|take|takes|tun(?:e|ed|ing)|autotune|save|export|download|file|mp3|wav|stems?|midi|link|send|share|undo|undid|redo|back|version|original|changed|history|metronome|click|count-?in|grid|snap|loop|repeat|play|stop|zoom|mix|master\w*|loud as|spotify|clip\w*|video|tiktok|project|song called|help|button|other takes)\b/;
 
-// Other versions of the song: what was before, what was offered and not taken.
 const EARLIER = /\b(?:versions?|ideas?|(?:first|second|third|other|last|old|previous) one|before|earlier|previous\w*|old|older|original\w*|used to|back|again|keep the|had|liked|instead|yesterday|both|together|combin\w*|either|neither)\b/;
 
 const WRONG = /\b(?:off|wrong|weird|sour|clash\w*|out of tune|mistake\w*|strange|ugly|bad note|not (?:right|working)|isnt working|doesnt (?:work|fit|sound right)|fix)\b/;
 
+// what they made before matters where something new comes in, not where the snare is turned down
+const CASTING = /\b(?:new|another|other|different|instead|replace|swap|add|warmer|older?|dust\w*|sounds?|instruments?|synths?|strings?|piano|guitar|choir|voices?|harp|organ|brass|trumpet|style|song like|boring|interesting|special|make me)\b/;
 const LYRICS = /\b(?:about|lyrics?|words?|story|text|sings?|singing|line about|mean(?:s|ing)?|rhym\w+|title)\b/;
-/** {full: operations explained in full, notes: 'none' | 'place' | 'song', compare, program: the studio itself is meant, light: only settings are meant, no music has to be written} */
 export function need(words, { placed = false } = {}) {
   const s = ` ${String(words).toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ')} `, full = new Set(Object.keys(TOPICS).filter(k => TOPICS[k].test(s))), light = SETTINGS.test(s) && !PLAYED.test(s);
-  return { full, notes: light ? 'none' : placed ? 'place' : 'song', compare: COMPARED.test(s), light, program: PROGRAM.test(s), earlier: EARLIER.test(s), wrong: WRONG.test(s), lyrics: LYRICS.test(s) };
+  return { full, notes: light ? 'none' : placed ? 'place' : 'song', compare: COMPARED.test(s), light, program: PROGRAM.test(s), earlier: EARLIER.test(s), wrong: WRONG.test(s), lyrics: LYRICS.test(s), casting: CASTING.test(s) };
 }
 export const manual = (full = null, without = []) => Object.entries(HELP).filter(([k]) => !without.includes(k)).map(([k, h]) => `- ${full && SHORT[k] && !full.has(k) && SHORT[k].length < h.length ? SHORT[k] : h}`).join('\n');
 /** operations that were sent in short: a mistake with one of them brings its full explanation */

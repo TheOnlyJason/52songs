@@ -13,7 +13,7 @@ def snap(amp=0.8, dn=0, body_time=.12, noise_time=.18, **a):   # times: until it
 def metal(amp=0.5, release=.16, dn=0, **a): return L("studio_metal", "x", amp, dict(release=round(release * 2.3, 3), **a), **(dict(dn=dn) if dn else {}))
 def air(m="x", amp=0.5, dn=0, **a): return L("studio_air", m, amp, a, **(dict(dn=dn) if dn else {}))
 def sing(length=2, amp=0.6, dn=0, attack=.2, release=.4, **a): return L("studio_voice", "s", amp, dict(attack=attack, sustain=round(length - attack - release, 4), release=release, **a), **(dict(dn=dn) if dn else {}))
-def drum(note, amp=1.0, release=.6, **a): return L("studio_boom", "x", amp, dict(release=release, **a), dn=note - 60)       # a tuned drum: `note` is its pitch
+def drum(note, amp=1.0, release=.6, **a): return L("studio_boom", "x", amp, dict(release=release, **a), dn=note - 60)
 def tr(name, note=None, amp=0.8, **a): return L("sc808_" + name, "x", amp, a, **(dict(dn=note - 60) if note else {}))
 def smp(name, amp=1.0, **a): return L("*" + name, "x", amp, a)       # the tool fills in the player for one channel or two
 def at(la, dt): return {**la, "dt": dt}
@@ -329,7 +329,6 @@ for K, rows in {
 }.items():
     kind(K)
     for name, key, title, tags in rows: add(f"live-{name}", title, f"real acoustic human takes {tags}", 1, *([] if K != "kick" else [WEIGHT[name]]), drum(name, key))
-# the same with something of its own in front
 kind("kick"); add("live-deep-kick", "Deep kick, live", "real human takes rnb soul afro warm round sub", 1, under(31, .9, .45, drop=20, drop_time=.045), drum("dusty-kick", 36, cutoff=88))
 add("live-lofi-kick", "Tape kick, live", "real human takes lofi dark tape", 1, WEIGHT["dusty-kick"], drum("dusty-kick", 36, cutoff=80)); add("live-stomp", "Stomp, live", "real human takes folk foot floor", 1, under(34, .5, .3, drop=8, drop_time=.03), drum("rock-kick", 36, cutoff=76))
 kind("snare"); add("live-lofi-snare", "Tape snare, live", "real human takes lofi dark tape", 1, drum("dusty-snare", 38, cutoff=98))

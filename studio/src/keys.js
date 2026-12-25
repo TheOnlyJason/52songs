@@ -4,7 +4,6 @@ import { $, MAC, dialog, esc, keyed, say } from './ui.js';
 import { bring, sorry } from './arrive.js';
 
 const KEEP = '52songs-studio/hands', get = () => { try { return localStorage.getItem(KEEP); } catch { return null; } }, put = v => { try { localStorage.setItem(KEEP, v); } catch { /* for this visit only */ } };
-/** each note lasts until the next one begins; the last ones stay as they are */
 export function legato(p, id, which) {
   const q = M.index(p).pats.get(id), at = [...new Set(q.notes.filter(n => which.has(n.i)).map(n => n.t))].sort((a, b) => a - b); let any = false;
   const notes = q.notes.map(n => { const next = which.has(n.i) && at.find(t => t > n.t + 0.02); if (!next || Math.abs(next - n.t - n.l) < 1e-4) return n; any = true; return { ...n, l: M.round(next - n.t) }; }); return any ? M.setNotes(p, id, notes) : p;
@@ -24,16 +23,13 @@ export const TABLE = [
 ];
 /** on a MacBook the F keys need fn as well: there the places have a second way, with FL's keys on or off */
 const PLACES = { 'Ctrl 1': 'F5', 'Ctrl 2': 'F6', 'Ctrl 3': 'F7', 'Ctrl 4': 'F8', 'Ctrl 5': 'F9' }; if (MAC) for (const row of TABLE) { const way = Object.keys(PLACES).find(k => PLACES[k] === row[2]); if (way) { row[1] = row[1] ? `${way}, ${row[1]}` : way; row[2] = `${row[2]} (with fn)`; } }
-/** what differs even with FL's keys on, and what to do instead */
 const OTHER = ['<b>S</b> A slide needs no second note: pull a note up or down where the slide begins', '<b>C</b> There is no knife: C cuts the selected block at the playhead', '<b>T</b> Mutes the selected blocks. Single notes cannot be muted', '<b>Right click</b> Deletes. The menu of a block or a note comes with Ctrl and right click'];
 const SIGNS = new Set(['F6', 'F7', 'F8', 'F9', 'Ctrl B', 'Ctrl Q', 'Ctrl L', 'Ctrl U', 'Alt S', 'Alt A', 'Alt U', 'Alt Q', 'Alt Y', 'Alt K', 'Alt R']);   // nobody presses these by chance
 
 export class Keys {
   constructor(app, { pencil }) { Object.assign(this, { app, pencil }); this.fl = get() === 'fl'; this.done = Boolean(get()); this.ts = 0; app.keys.push(e => this.key(e)); }
   set(on) { this.fl = on; this.done = true; put(on ? 'fl' : 'own'); this.app.tell(new Set(['mode'])); say(on ? 'Your FL keys work now. All of them are listed under Help, and there you can switch them off.' : 'The keys are those of this studio again', null, 7000); }
-  /** the key that was pressed does its work as soon as they say yes */
   offer(c) { if (this.done) return; this.done = true; put('asked'); say('These keys look like FL Studio. Shall they do here what they do there?', { label: 'Yes, like there', run: () => { this.set(true); this.map[c]?.(); } }, 15000); }
-  /** what runs on the notes that are selected, or on all of the open loop */
   notes(label, fn, none) {
     const { app } = this, q = app.index.pats.get(app.state.pattern); if (app.state.panel !== 'notes' || !q) return say('Open the notes of a block first'); if (app.index.tracks.get(q.track).kind !== 'notes') return say('This works with notes, not with drums'); const which = app.state.notes.size ? app.state.notes : new Set(q.notes.map(n => n.i));
     bring('tune/notes.js').then(N => { let made; if (app.edit(label, p => { const r = fn(N, p, q.id, new Set(which)); if (!Array.isArray(r)) return r; made = r[1]; return r[0]; })) { if (made && app.state.notes.size) app.set({ notes: new Set(made) }); app.hear?.(); } else if (!app.readOnly) say(none); }).catch(sorry);
@@ -58,7 +54,6 @@ export class Keys {
     if (!this.fl) { if (SIGNS.has(c)) { this.offer(c); return /^F\d|^Ctrl/.test(c) ? true : alt; } if (c === 'T' && app.state.panel === 'notes') { if (++this.ts > 1) this.offer(); return true; } }
     return alt || (alone && c === 'T' && app.state.panel === 'notes');   // a key with Alt that nobody has listed must not do what the letter alone does
   }
-  /** every key, here and there */
   list() {
     const box = document.createElement('div'), t = document.createElement('table'), b = document.createElement('button'), word = k => esc(keyed(k)); t.className = 'keys-table'; t.innerHTML = `<thead><tr><th>What</th><th>Here</th><th>In FL Studio</th></tr></thead><tbody>${TABLE.map(([what, here, there]) => `<tr><td>${esc(what)}</td><td>${word(here)}</td><td>${word(there)}</td></tr>`).join('')}</tbody>`;
     const draw = () => { b.textContent = this.fl ? 'Switch the FL keys off' : 'My hands know FL Studio'; b.setAttribute('aria-pressed', String(this.fl)); t.classList.toggle('fl', this.fl); }; b.type = 'button'; b.onclick = () => { this.set(!this.fl); draw(); }; draw();

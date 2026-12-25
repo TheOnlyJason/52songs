@@ -24,7 +24,6 @@ function ear() {
   const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (!(this.context instanceof OfflineAudioContext)) mark('recording started'); return start.apply(this, a); };
   new PerformanceObserver(l => { for (const e of l.getEntries()) marks.push([`busy ${Math.round(e.duration)} ms`, e.startTime]); }).observe({ type: 'longtask', buffered: true });
   addEventListener('pointerdown', e => { if (e.isTrusted) { window.pressed = e.timeStamp; mark('press handled'); } }, true); addEventListener('click', e => e.isTrusted && mark('click'), true);
-  /** ms from the last press to the first sound at the loudspeaker */
   window.hear = (most = 20000) => new Promise(ok => { const from = performance.now(); const look = () => { let first = Infinity; for (const { c, l } of ears) { const now = performance.now(), t = c.currentTime; for (const { a, late, x } of l) { a.getFloatTimeDomainData(x); const at = i => now - (late + (N - 1 - i) / c.sampleRate) * 1000 + (c.outputLatency || 0) * 1000, i = x.findIndex((v, i) => Math.abs(v) > 0.004 && at(i) > pressed); if (i >= 0) first = Math.min(first, at(i)); } } if (first < Infinity) ok(first - pressed); else if (performance.now() - from > most) ok(null); else setTimeout(look, 5); }; look(); });
 }
 async function begin({ arrive = false, ...more } = {}, before) {

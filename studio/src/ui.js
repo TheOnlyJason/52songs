@@ -13,7 +13,6 @@ const P = {
   find: '<path d="M10 3a7 7 0 1 0 4.200 12.600l4.900 4.900 1.500-1.500-4.900-4.900A7 7 0 0 0 10 3zm0 2.100a4.900 4.900 0 1 1 0 9.800 4.900 4.900 0 0 1 0-9.800z"/>', section: '<path d="M3 5h18v5H3zm0 7h8v7H3zm10 0h8v7h-8z" opacity=".9"/>', note: '<path d="M9 4l11-2v13.500a3 3 0 1 1-2-2.800V7L11 8.300v9.200a3 3 0 1 1-2-2.800z"/>', set: '<path d="M4 7h8.200a3 3 0 0 1 5.600 0H20v2h-2.200a3 3 0 0 1-5.600 0H4zm0 8h2.200a3 3 0 0 1 5.600 0H20v2h-8.200a3 3 0 0 1-5.600 0H4z"/>',
   year: '<path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zM5 9v10h14V9zm8.500 1.500h2v6.200a1.900 1.900 0 1 1-1.500-1.850V12h-3v5.700a1.900 1.900 0 1 1-1.500-1.850V10.500z"/>', project: '<path fill-rule="evenodd" d="M3 5h7l2 2h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zm3 6v2h5v-2zm6 0v2h2v-2zm-3 4v2h5v-2zm6 0v2h3v-2z"/>',
   desk: '<path d="M3 4h18v12H3zm2 2v8h14V6zm4 12h6v2H9z"/>',
-  // the tools at the side and below
   chat: '<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 4v2h10V8zm0 4v2h7v-2z"/>', brain: '<path d="M11 3v18H9a3 3 0 0 1-3-3 3.500 3.500 0 0 1-2-6 3.500 3.500 0 0 1 1.500-5A3.500 3.500 0 0 1 9 3zm2 0h2a3.500 3.500 0 0 1 3.500 4 3.500 3.500 0 0 1 1.500 5 3.500 3.500 0 0 1-2 6 3 3 0 0 1-3 3h-2z"/>',
   sounds: '<path d="M10 3a7 7 0 1 0 4.200 12.600l4.600 4.600 1.400-1.400-4.600-4.600A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM7 9v2h1V9zm2-2v6h1V7zm2 1v4h1V8z"/>', arrange: '<path d="M3 5h5v4H3zm7 0h4v4h-4zm6 0h5v4h-5zM3 10h11v4H3zm13 0h5v4h-5zM10 15h11v4H10z"/>',
   clip: '<path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v16h10V4zm3 4.500 5 3.500-5 3.500z"/>',
@@ -24,7 +23,7 @@ const P = {
 export const icon = name => `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${P[name]}</svg>`;
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const MAC = /Mac|iP(hone|ad)/.test(navigator.platform), CMD = MAC ? 'Cmd' : 'Ctrl';
-/** keys by what is printed on them here. Ctrl Q stays Control Q: Cmd Q would close the program */
+/** Ctrl Q stays Control Q: Cmd Q would close the program */
 export const keyed = s => MAC ? s.replace(/\bCtrl Q\b/g, 'Control Q').replace(/\bCtrl\b/g, 'Cmd').replace(/\bAlt\b/g, 'Option').replace(/\bDel\b/g, 'Delete') : s;
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -83,20 +82,19 @@ export function menu(items, x, y, opener, byKey, top = y) {
     const b = [...el.querySelectorAll('button:not(:disabled)')], at = b.indexOf(document.activeElement), go = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 }[e.key];
     if (e.key === 'Escape' || e.key === 'Tab') close(); else if (go !== undefined) b.at(go % b.length)?.focus(); else if (e.key !== ' ' || at >= 0) return void e.stopPropagation(); e.preventDefault(); e.stopPropagation();
   };
-  el.hidden = false; el.style.maxHeight = ''; const w = el.offsetWidth, h = el.offsetHeight, below = innerHeight - 6 - y, above = top - 6, at = top < y;   // at: at a button
+  el.hidden = false; el.style.maxHeight = ''; const w = el.offsetWidth, h = el.offsetHeight, below = innerHeight - 6 - y, above = top - 6, at = top < y;   // only under() gives a top above y
   const up = at && h > below && above > below; let room = at ? Math.max(up ? above : below, 80) : innerHeight - 12; if (el.scrollHeight > room) { const mid = b => b.offsetTop + b.offsetHeight * 0.55, last = [...el.querySelectorAll('button')].filter(b => mid(b) <= room).at(-1); if (last) room = mid(last); }   // too long: it ends in the middle of an entry, so that one sees that it goes on
   el.style.maxHeight = `${room}px`; const real = Math.min(h, room);
   el.style.left = `${Math.max(6, Math.min(x, innerWidth - w - 6))}px`; el.style.top = `${up ? top - real : at ? y : Math.max(6, Math.min(y, innerHeight - real - 6))}px`; el.scrollTop = 0;
   addEventListener('pointerdown', away, true); addEventListener('touchstart', finger, { capture: true, passive: false }); addEventListener('keydown', keys, true); addEventListener('blur', close); addEventListener('resize', turned); (keyboard ? el.querySelector('button:not(:disabled)') : el)?.focus({ preventScroll: true });
 }
-/** open a menu at a button; byKey: from the keyboard, its first item gets the focus */
+/** byKey: opened from the keyboard, so the first item gets the focus */
 export const under = (button, items, byKey = false) => { if (closed === button) { closed = null; return; } const r = button.getBoundingClientRect(); menu(items, r.left, r.bottom + 4, button, byKey, r.top - 4); };
-/** close the menu, if one is open */
 export const unmenu = () => { if (!$('#menu').hidden) menu.close(); };
 
-/** resolves when no dialog is open: questions that come by themselves wait their turn */
+/** questions that come by themselves wait their turn */
 export const calm = () => new Promise(done => { const d = $('#dialog'), look = () => d.open ? d.addEventListener('close', () => setTimeout(look), { once: true }) : done(); look(); });
-/** dialog with a title and content (an element or trusted markup); returns the <dialog>. light: a press beside it closes it */
+/** content: an element or trusted markup, for it goes into innerHTML. light: a press beside the dialog closes it */
 export function dialog(title, content, buttons = [], { light = false } = {}) {
   unmenu(); const d = $('#dialog'); d.innerHTML = `<form method="dialog"><header><h2 id="dialog-title" tabindex="-1"></h2><button class="x" value="close" aria-label="Close">${icon('close')}</button></header><div class="body"></div><p class="row"></p></form>`; $('h2', d).textContent = title;
   if (typeof content === 'string') $('.body', d).innerHTML = content; else $('.body', d).append(content);

@@ -36,7 +36,7 @@ export function mannered(M, sections, form, { free = true, sung = false, own = f
       // after a hook the first notes would become the end of its last line, and that line has words
       if (own && before.kind !== 'hook' && (s === last || s.kind === 'verse' && out.slice(0, i).some(k => k.kind === 'verse')) && turn % 3) for (const id of of(s, 'melody').slice(0, 1)) add(s, id, 'upbeat');
     }
-    // the band stops with the tune in one song of four, and not always in the last hook, where everybody expects it
+    // the band stops with the tune now and then only, and not always in the last hook, where everybody expects it
     if (s.kind === 'hook' && s !== last && s === hooks[1] && Math.floor(seed / 7) % 6 === 5) for (const id of of(s, 'drums', 'bass', 'chords', 'pad')) add(s, id, 'hits');
     // a second build that is the first one again is waited through: it starts without its beat
     if (s.kind === 'pre' && s.play.length > 3 && out.slice(0, i).some(k => k.kind === 'pre') && form !== 'club' && form !== 'festival') for (const id of of(s, 'drums').filter(kit)) if (!has(s, id, 'late')) add(s, id, 'late');

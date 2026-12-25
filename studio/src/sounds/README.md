@@ -21,6 +21,7 @@ Finds a sound for a wish ("a darker 808 that fits this kick"), lets the person h
 | `measure-worker.js` | measures the song's own instruments beside the page |
 | `says.js` | words people use that the library does not ("3am", "heavenly", "massive") and what they mean there |
 | `carry.js`, `hand.js` | a sound pulled out of the list: over the timeline (`dropOver`), and what is being pulled at the moment |
+| `names.js` | an instrument that gets another sound is no longer called after the old one, nor are its blocks. Names that say its place in the band (Bass, Melody) stay, and so does every name the studio does not give itself |
 | `kits.js` | whole drum kits: the drums of the styles, each made when it is first heard |
 | `panel.js` | the panel |
 
@@ -70,6 +71,10 @@ A file is read by the browser, cut at its silence, measured like the library and
 The export of all files has it under `sounds/`. Added again, such a file keeps its bytes and so its name when the open song is made with it (`addFiles`, `lacking`).
 Its player counts in seconds: `compile.js` holds it for as long as the note is. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
 A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
+
+## Recorded instruments
+
+`tools/studio_instruments.py` cuts them out of the sound font. A loop keeps the end that the font gives it; where the seam shows, one wave runs into the other. Moving the end to where the waves agree best was tried on all 598 loops (25 December) and gains nothing: 31 seams above 3 instead of 29 (`seam()`; 1 is as smooth as the rest of the sound), and 40 files would change. The deepest dip at a seam (horns, 7.6 dB) is the slow beating of the players themselves, not the loop.
 
 ## Long wishes
 

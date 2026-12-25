@@ -16,7 +16,6 @@ import { verse } from '../../src/words/fit.js';
 import { edited, songs } from './ripple-measure.mjs';
 
 const TEXT = ['I left the light on', 'in case you came back home', 'and every single night', 'I hear the same old song', 'the kettle and the rain', 'a letter on the floor', 'you never said my name', 'so I will ask no more'];
-// slides and sides on every third and fifth note of every instrument with notes
 const dressed = p => { let q = p; for (const l of p.patterns) { const t = index(p).tracks.get(l.track); if (t.kind !== 'notes' || l.notes.length < 3) continue; q = slideNotes(q, l.id, l.notes.filter((_, i) => i % 3 === 1).map(n => n.i)); q = sideNotes(q, l.id, l.notes.filter((_, i) => i % 5 === 2).map(n => n.i), 0.4); } return prepare(q); };
 function worded(p) { let q = p; const id = hookOf(p).track; p.sections.forEach((s, i) => { if (!linesOf(q, s.t, s.t + s.len, { track: id, tune: true }).length || /intro|outro/i.test(s.name)) return; q = prepare(verse(q, id, [{ from: s.t, to: s.t + s.len }], [0, 1, 2, 3].map(k => TEXT[(i + k) % TEXT.length]).join('\n')).project); }); return q; }
 const made = ['Pop', 'Lo-fi', 'Folk pop', 'Ballad'].map(n => [n, dressed(worded(songs().find(s => s[0] === n)[1]))]), weeks = ['01', '12'].map(w => [`Week ${w}`, dressed(prepare({ ...JSON.parse(readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url))), week: `ocarry${w}` }))]), ALL = [...made, ...weeks];

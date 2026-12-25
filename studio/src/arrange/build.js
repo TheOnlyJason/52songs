@@ -6,6 +6,9 @@ import { tidy } from '../bend.js';
 import { isSampler, zoned } from '../zones.js';
 import { followed } from './onward.js';
 import { newId, taken as within } from '../times.js';
+import { HARMONIC } from '../ghost/compose.js';
+import { makerOf } from '../maker.js';
+import { homeAt } from './home.js';
 import { linesOf, sounding } from '../score.js';
 import { inKey, parseKey } from '../theory.js';
 import { minding, slept } from './asleep.js';
@@ -24,6 +27,12 @@ function settle(p, S, M, k, parts) {
     const rubs = m => m.l >= 0.4 && size.get(Math.round(m.t * 24)) >= 3 && tunes.some(q => q.t < m.t + m.l - 0.3 && q.z > m.t + 0.3 && [1, 11].includes(mod(q.pc - pc(T, m), 12)));
     parts.get(T.id)[k] = l.filter(m => { if (!rubs(m)) return true; const at = Math.round(m.t * 24); if (size.get(at) < 3) return true; size.set(at, size.get(at) - 1); return false; });
   }
+}
+// Drums that roll towards the hook are as loud as the hook itself, and the tune, which has long notes there, drowns: the roll climbs from below, and the tune comes forward
+function under(S, H, M, k, parts) {
+  const beat = M.of('drums').filter(T => parts.get(T.id)?.[k] && parts.get(T.id)[k + 1]), hits = (T, l) => l.filter(m => ['kick', 'snare', 'clap'].includes(T.kit?.part[T.track.voices[m.x || 0]?.row ?? 0])).reduce((n, m) => n + m.v ** 2, 0), here = beat.reduce((n, T) => n + hits(T, parts.get(T.id)[k]), 0) / S.bars, there = beat.reduce((n, T) => n + hits(T, parts.get(T.id)[k + 1]), 0) / H.bars; if (!(here > there * 0.8) || !there) return;
+  const by = Math.max(Math.sqrt(there * 0.5 / here), 0.5), louder = f => (T, l) => parts.get(T.id)[k] = l.map(m => ({ ...m, v: round(m.v * f(m)) }));
+  for (const T of beat) louder(m => by + (1 - by) * 0.7 * Math.min(Math.max(m.t / (S.bars * M.bar), 0), 1) ** 2)(T, parts.get(T.id)[k]); for (const T of M.of('melody')) if (T.track.kind === 'notes' && !T.mine && parts.get(T.id)?.[k]) louder(() => 1.25)(T, parts.get(T.id)[k]);
 }
 // A phrase of the page's tune that is put under other chords, or has other notes there than in its loop, must not lie a semitone beside the band. What the loop itself has is meant like that, and what somebody wrote is theirs
 function agree(p, S, M, k, parts) {
@@ -70,7 +79,6 @@ function lined(p, M, T) {
 function wholeLines(l) {
   const runs = []; let run = null; for (const m of inOrder(l)) { if (!m.ln) continue; if (!run || run.ln !== m.ln || m.lk <= run.k) runs.push(run = { ln: m.ln, k: -1, notes: new Set(), z: m.lz }); run.k = m.lk; run.notes.add(m); } const torn = new Set(runs.filter(x => x.notes.size < x.z).flatMap(x => [...x.notes])); return torn.size ? l.map(m => { if (!torn.has(m)) return m; const { w: _, br: __, ln: ___, ...rest } = m; return rest; }) : l;
 }
-/** how high the tunes go that somebody may want to sing */
 const LOW = 57, sungIn = q => q.tracks.filter(t => t.kind === 'notes' && !t.mute && ['lead', 'vocal'].includes(t.role)).flatMap(t => sounding(q, t.id).map(m => m.n)), topOf = q => Math.max(0, ...sungIn(q)), lowOf = q => Math.min(...sungIn(q));
 /**
  * The song of a plan. A tune of a style that would climb beyond G5 is for nobody's voice: while no word is written and nobody has sung, the whole song goes a few steps lower, and what is still too high turns round below.
@@ -125,6 +133,7 @@ function make(p, plan, roof = null) {
       if (S.lift && k && !secs[k - 1].S.lift && !drums && T.part !== 'melody') l = l.filter(m => !m.led || m.t >= 0);
       if (rises) l = turnUp(l, x, next.S.lift); if (next && !rises && !end.has('stop') && !end.has('ring') && T.part === 'bass') { const to = row[k + 1]?.find(m => m.t >= -EPS)?.n; l = leadIn(l, x, to === undefined ? to : to + (next.S.lift || 0) - (S.lift || 0)); } if (end.has('ring') && S.bars > 1) l = ring(l, x); row[k] = l;
     }
+    if (!S.same && S.kind === 'pre' && next?.S.kind === 'hook') under(S, next.S, M, k, parts);
     if (!S.same) { settle(p, S, M, k, parts); agree(p, S, M, k, parts); }
     if (plan.extras === false) return; const crash = M.has('crash') && M.own.some(T => T.kit?.has('crash') && next?.S.play.includes(T.id)), sec = b => b * p.bpm / 60;
     if (end.has('riser')) extra.push({ t: Math.max(t + len - Math.min(4 * bar, Math.max(Math.floor(S.bars / 2), 1) * bar), t), to: t + len, row: 0 }); if (end.has('swell') || end.has('riser')) { const long = Math.ceil(sec(1.8)); if (t + len - long >= 0) extra.push({ t: t + len - long, to: t + len, row: 1 }); }
@@ -173,6 +182,7 @@ function make(p, plan, roof = null) {
   q = { ...q, tracks: q.tracks.map((t, i) => p.tracks[i].fx.some(u => u.on?.length) ? { ...t, fx: t.fx.map((u, j) => u.on?.length && j < p.tracks[i].fx.length ? { ...u, on: [] } : u) } : t) };
   const sections = secs.map(({ S, t, len }) => ({ name: S.name, t, len, ...(S.hook ? { hook: true } : {}), ...(S.of ? { ...(S.of.k ? { k: S.of.k } : {}), i: S.of.i } : {}) })), numbers = new Set(p.sections.map(s => s.i)); let i = 0; for (const s of sections) if (s.i === undefined) { while (numbers.has(i)) i++; numbers.add(i); s.i = i; }
   q = { ...q, length: at, sections, patterns: [...p.patterns.filter(k => used.has(k.id) || k.part).map(k => !k.part || used.has(k.id) || /\bused\b/.test(k.part) ? k : { ...k, part: `${k.part} used` }), ...patterns], clips: clips.sort((a, b) => a.t - b.t) }; q = curves(p, q, secs, plan); q = effects(p, q, secs, plan); q = slept(p, q);
+  q = { ...q, tracks: q.tracks.filter(t => !t.aside || q.patterns.some(k => k.track === t.id)) };   // the humming beside a tune: record/mine.js can bring it back, and an empty row would look like it
   return extra.length ? transitions(q, extra) : q;
 }
 const KEEPS = 4;
@@ -212,7 +222,18 @@ function curves(p, q, secs, plan) {
   const bend = o => { if (!o?.lines) return o; const { lines, ...rest } = o, l = move(lines); return l ? { ...rest, lines: l } : rest; }; let r = q.tracks.some(t => t.lines) ? { ...q, tracks: q.tracks.map(bend) } : q; if (r.mix?.lines) r = { ...r, mix: bend(r.mix) };
   if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) };
   if (r.brain?.chords) { const chords = new Map(); for (const { S, M, t } of secs) if (!S.lift && !S.loops && !S.ending) for (let b = 0; b < S.bars; b++) { const c = said(p, Math.round(M.from / p.bar) + takeBar(S, M, b) + 1); if (c) chords.set(Math.round(t / p.bar) + b + 1, c); } r = named(r, chords); }
-  return r;
+  return cameHome(p, r, secs);
+}
+/**
+ * The last hook over a loop that goes round ends on a chord that wants to go on; there the band comes home. Only where the page wrote the chords, and where no style has an ending of its own.
+ * A tune that somebody wrote stays as it is. Where one of its long notes does not belong to the chord at home, readers liked the open end better (drafts/whole/README.md): then the band stays, too
+ */
+function cameHome(p, r, secs) {
+  const k = secs.findLastIndex(({ S }) => S.kind === 'hook'), last = secs[k]; if (!last || last.S.same || last.S.loops || last.S.ending) return r; const { S, M, t, len } = last, x = index(p), playing = M.own.filter(T => S.play.includes(T.id) && T.track.kind === 'notes'), band = playing.filter(T => HARMONIC.has(T.track.role));
+  if (!band.length || M.own.some(T => T.track.kind === 'audio' && !['drums', 'perc', 'fx'].includes(T.part)) || !band.every(T => (x.lanes.get(T.id) || []).every(c => (m => m?.who === 'studio' && !m.changed)(makerOf(x.pats.get(c.p)))))) return r;
+  const q = prepare(homeAt(r, { t, len }, S.lift || 0)); if (q.patterns === r.patterns || q === r) return r; const end = t + len, from = end - p.bar, held = (r, id) => sounding(r, id, from, end).map(h => ({ a: Math.max(h.t, from), z: Math.min(h.t + h.m.l, end), n: Math.round(h.n) })), was = new Set(band.flatMap(T => held(r, T.id).map(o => `${T.id} ${o.a} ${o.n}`))), at = Math.min(...band.flatMap(T => held(q, T.id).filter(o => !was.has(`${T.id} ${o.a} ${o.n}`)).map(o => o.a)), end);
+  const tonic = mod(M.key.tonic + (S.lift || 0), 12), minor = M.key.pcs.has(mod(M.key.tonic + 3, 12)) && !M.key.pcs.has(mod(M.key.tonic + 4, 12)), fits = n => [0, 7, ...(minor ? [3, 10] : [4])].includes(mod(n - tonic, 12));
+  return playing.filter(T => T.part === 'melody').some(T => held(q, T.id).some(m => m.z - Math.max(m.a, at) >= 0.45 && !fits(m.n))) ? r : q;
 }
 const KINDS = ['Riser', 'Reverse cymbal', 'Crash', 'Falling noise'];
 function transitions(p, extra) {

@@ -59,7 +59,6 @@ const LIST = [
   ['open', whole(`(?:open|show|see|launch|bring up|pull up|go to|take me to)(?: me)?(?: up)? (?:the |my |a )?(.+?)(?: (?:panel|window|page|tab|tool|view|editor))?`), m => ({ to: m })],
 ];
 const PAN = { left: -1, right: 1, center: 0, centre: 0, middle: 0 }, FAR = { hard: 100, fully: 100, completely: 100, 'all the way': 100, 'far': 80, 'a bit': 20, 'a little': 20, 'a little bit': 20, 'slightly': 20 }, MUCH = '(?:hard|fully|completely|all the way|far|a little bit|a little|a bit|slightly)';
-/** wishes that are one operation of ops.js: [operations] */
 function deeds(p, s) {
   if (/^(?:start|open|begin) (?:the song |it )?(?:right away |directly |straight )?with the (?:hook|chorus|drop)$|^(?:put|play) the (?:hook|chorus) first$|^hook first$/.test(s)) return [{ op: 'arrange', shape: 'first' }]; const size = /^make (?:the |this |my )?(?:whole )?(?:song|track) (?:a (?:bit|little) )?(shorter|longer)$/.exec(s); if (size) return [{ op: 'arrange', shape: size[1].slice(0, -2) === 'short' ? 'short' : 'long' }];
   const clip = /^(?:make|cut|give me|i need) (?:it|the song|this song|a version(?: that is)?|a cut)(?: down)?(?: to| of)? ?(\d\d) ?(?:s|sec|secs|seconds)(?: long)?(?: version)?(?: for (?:tiktok|reels|instagram|shorts|youtube))?$/.exec(s); if (clip) return +clip[1] >= 15 && +clip[1] <= 60 ? [{ op: 'arrange', shape: 'clip', seconds: +clip[1] }] : null;
@@ -92,7 +91,6 @@ const FACTS = [
   ['meter', whole(`(?:what|whats|which)(?: is)? ${the}(?:time signature|meter|metre)(?: .{0,25})?`)],
 ];
 
-/** bars of a place by name, "selection" for "this", null when there is no such place */
 function spot(p, text) {
   const t = text.trim().replace(/^(?:the|my|just|only)\s+/, '').replace(/^bars? (?=\d)/, ''); if (/^(?:this|here|it|that|this (?:part|section|bit)|that (?:part|section|bit)|the selection|(?:the )?selected (?:part|section|bars))$/.test(t)) return 'selection';
   const n = /^(\d+)(?: ?(?:-|to|until|through) ?(\d+))?$/.exec(t), last = Math.round(p.sections.length ? (p.sections.at(-1).t + p.sections.at(-1).len) / p.bar : 1); if (n) return +n[1] >= 1 && +n[1] <= last && (!n[2] || (+n[2] >= +n[1] && +n[2] <= last)) ? n[2] ? `${+n[1]}-${+n[2]}` : n[1] : null;
@@ -110,10 +108,7 @@ function renamed(p, raw, sel) {
   try { const l = tracksNamed(p, m[1].replace(/^(?:the|my)\s+/i, '').replace(/\s+(?:track|instrument|channel)$/i, '')); return l.length === 1 ? { op: { op: 'rename', track: `#${l[0].id}`, to } } : null; } catch { try { const d = drumsNamed(p, [what]); return d?.length === 1 ? { op: { op: 'rename', track: `#${d[0].t.id}#${d[0].t.rows[d[0].row]}`, to } } : null; } catch { return null; } }
 }
 
-/**
- * A sentence that names something the page can do: {name, to?, bars?, how?} (how: they ask where or how, so it is shown and not done), {fact}, {op} for a new name, {undo: n}, or null.
- * The whole sentence has to fit: "record the bass louder" is a wish for Claude, not a recording.
- */
+/** With `how` they ask where or how, so it is shown and not done. The whole sentence has to fit: "record the bass louder" is a wish for Claude, not a recording. */
 export function named(p, said, { sel = {}, cut = true } = {}) {
   const raw = String(said).trim(); if (!raw || raw.length > 140 || /[\n;]/.test(raw)) return null; const re = /\b(?:rename|call|name)\b/i.test(raw) && renamed(p, raw.replace(/[?]+$/, ''), sel); if (re) return re;
   let s = tidy(raw), how = false; if (/[,.;] ?how\??$/i.test(raw)) { how = true; s = s.replace(/ how$/, ''); } for (const [fact, r] of FACTS) if (r.test(s.replace(/^(?:hey |ok |so |tell me |do you know |can you tell me |please )+/, ''))) { if (fact === 'chords') { const x = r.exec(s.replace(/^(?:hey |ok |so |tell me |do you know |can you tell me |please )+/, '')), bars = x && spot(p, (x[1] || x[2]).replace(/ (?:please|now|exactly)$/, '')); return bars && !(bars === 'selection' && !sel.kind) ? { fact, bars } : null; } if (fact === 'length' && sel.kind && /\b(?:this|it)$|\bthis (?:have|has|is)\b/.test(s)) return null; return { fact }; } const h = HOW.exec(s); if (h && h[0].trim()) { how = true; s = s.slice(h[0].length); }

@@ -83,6 +83,7 @@ The door for a tune in somebody's head: the round button on the start page, "Hum
 
 - `free.js` (pure): `sketch(heard, {faster, shift})` turns what `split/listen.js` heard into notes in their own tempo. The beat comes from `weigh()` of Live Jam with two hints of its own: a first note and long notes mostly lie on a beat. The key only names the tune; no note is moved into it. Measured on 4 x 48 made-up tunes in random keys: tempo right, half or double in 47 or 48, the beat in 40 to 43, 94.5 to 96 % of the notes. Hence the buttons "Half the tempo", "Twice the tempo" and "Move the beat".
 - `seed.js` (pure): `compose()` makes a song of it, with the sound beside the notes, muted and lined up (`aside: true`: files leave it out and do not ask); `filled()` adds drums, chords and bass for "Make it a song". `sketch: true` in a project puts it first in the menu of songs until then.
+- `mine.js`: a song that is built has only the notes, and a muted row without a block would be left of the humming: `arrange/build.js` drops it. `brain.hum` keeps where the sound lies on the tune. Next then offers "Hear your own humming in Chorus 1?" as long as the tune of the hook is the hummed one and its tempo at most half as fast again; the sound is fitted by `loops.made` (tempo and key), and follows the song like any loop. Two versions to compare: beside the tune, or in its place. A link does not carry `brain.hum`.
 - `into.js` (pure): `versions()` for "Hum a new tune here" (sections and blocks): in the key of the song, moved as a whole; as hummed, with chords and bass moved instead; both. They open as a change of Take Diff. A beat goes to the drums, a tune to the melody, whatever is chosen. Every other voice that sings there falls silent, so that two tunes never play at once; muted tracks and sound effects are not used. In 6/8 a note may lie on thirds of a beat. A tune shorter than the place is repeated to its end, a longer one is cut, and the note of the version says so.
 - "I wear headphones: play the chords" (only for a place of a song that has some; remembered with that of `hum.js`): the recorder plays the place once after a count-in, `chordsOnly()`, a little softer, and the notes stay where they were sung in the bars (`along()`), a rest at the beginning too. Without headphones nothing plays, and the tune begins on the first bar.
 - Each hum is a `job` of its own in `sketch.js`: closing the sheet while it listens or writes does not lose it, and a second one cannot get what the first heard. When no tune is found, "Keep the sound" makes a song of the recording alone. The draft on disk goes only when the song is stored. After three minutes it stops by itself.
@@ -117,4 +118,21 @@ Tests: `record-hum.test.mjs`, `record-hum.cjs`.
 - `about.spot` of a stored sound says where it belongs (song, beat, tempo, count-in, takes), so that "Add" in "Not in this song" puts it there, also on another device.
 - One connection to the microphone (`line()`) serves the timing test and all takes: every new one is buffered a few ms differently.
 - After the first minute only the microphone is kept, not what the engine plays. Twenty minutes in stereo still need several hundred MB at the end (calculated, not tried).
-- Seen in the tests on a busy machine: 10 ms can be missing in the count-in, while the song starts. From the first beat on nothing was missing.
+
+### A machine that stands still for a moment
+
+The browser keeps a small store between the microphone and the page's sound (`ear-worklet.js`). When the page or the machine stands still for some tenths of a second, the store runs over or runs dry, and from then on everything lies beside its beat: 20 to 110 ms, early or late, in 9 of 9 takes with a stop of 0.2 to 0.8 s. The worklet's count of samples and its clock look right all the while. The offset stays as long as the microphone is on, so the takes after it are off as well.
+
+- **Chrome and Edge** (`tape.js`): the track is read a second time, past that store (`MediaStreamTrackProcessor`), with the time of every piece. Both are compared all along. Where the worklet's sound differs, the track's is taken from there to the end, so that nothing is missing. `way` is the time through the store; when it is another one than at the timing test, `delay` goes along.
+- What the device itself lost has a gap in the track's times. It becomes silence with short fades, and the message names the bar, with "Sing that bar again".
+- **Firefox and Safari** do not give the track. Firefox was measured: 25 to 80 ms beside the beat after a stop, and nothing tells by how much. So nothing is moved. The message says from which bar on it can lie beside the beat, with "Again from bar N" (`stood`). `straighten` puts right what the sound card's own count lost.
+- Sing it plays the take right after Stop from what the page heard itself. After a stop it waits for the recording instead.
+- Keys are not concerned: they go by the computer's clock.
+
+A frozen computer and a loudspeaker that is being changed look the same to the sound clock: it falls behind. `Recorder.froze` tells them apart by the page's own beat, which misses as much time only when everything stood still. Then the band goes on where it would be by now (`Player.onward`) and the take goes on to its end. When the loudspeaker alone stops for more than 0.08 s, or is still silent a second after the page came back, the recording ends there (`broken`).
+
+A freeze of two and a half seconds makes the browser throw sound away before anybody can read it. The hole is found and filled; the test found the rest up to 30 ms beside, with a made-up microphone that pauses itself then.
+
+`Engine.steady()` before the marks costs 0.3 s when the sound was at rest and nothing right after another take, because it runs beside the other preparations.
+
+Tests: `record-tape` (made-up sound) and `record-drops` (stops the browser on purpose; `RAW=1` shows it without the track). Not tried: a real sound card, a phone, Safari.

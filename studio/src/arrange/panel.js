@@ -1,3 +1,4 @@
+import { nameOf } from '../naming.js';
 import { icon, under } from '../ui.js';
 import { lengthOf, same } from '../model.js';
 import { ask, claude } from '../ask.js';
@@ -136,7 +137,7 @@ The hook is fullest; energy rises and falls; the last section ends with "ring". 
 Ways: ${HOW}.
 ${own.map(t => `${t.name} can play: ${waysOf(t).join(' ')}`).join('\n')}
 
-The song: ${p.title}, ${p.genre || 'no style given'}, ${p.bpm} BPM, ${p.key}, ${p.meter}. One bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} seconds.${song ? `\nIts sections: ${asPlan(p).sections.map(s => `${s.name} (${s.bars} bars)`).join(', ')}` : ''}
+The song: ${nameOf(p) ? `"${nameOf(p)}"` : 'it has no name yet'}, ${p.genre || 'no style given'}, ${p.bpm} BPM, ${p.key}, ${p.meter}. One bar lasts ${(p.bar * 60 / p.bpm).toFixed(1)} seconds.${song ? `\nIts sections: ${asPlan(p).sections.map(s => `${s.name} (${s.bars} bars)`).join(', ')}` : ''}
 The loop, bars ${M.from / p.bar + 1} to ${M.to / p.bar} (bar: position pitch length):
 ${notes}
 

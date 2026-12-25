@@ -6,7 +6,6 @@ import { parseKey } from '../theory.js';
 
 const TUNEFUL = ['lead', 'keys', 'pad'], DRUMS = { kick: [/kick/i, /bass|808|boom|thump/i], snare: [/snare/i, /clap|rim|stick/i], hat: [/closed hat/i, /hat/i, /tick|shaker|air/i] }, ORDER = ['kick', 'snare', 'hat'], EARLY = 0.35, CRUMB = 0.08, BEHIND = 0.05;   // beats; seconds: nobody repeats a note that short, that close
 
-/** a drum without a row of its name gets one that no other has, if there is one */
 export function rowsFor(names) {
   const rows = {}; for (const d of ORDER) for (const like of DRUMS[d]) { const at = names.findIndex(n => like.test(n)); if (at >= 0) { rows[d] = at; break; } }
   for (const [i, d] of ORDER.entries()) if (rows[d] === undefined) { const free = names.findIndex((_, at) => !Object.values(rows).includes(at)); rows[d] = free < 0 ? Math.min(i, names.length - 1) : free; } return rows;
@@ -19,7 +18,7 @@ export function oneMouth(hits) { const out = []; for (const h of [...hits].sort(
 export function whole(notes) { const out = []; for (const n of notes) { const was = out.at(-1); if (was && was.n === n.n && n.at - was.at - was.len < BEHIND && Math.min(was.len, n.len) < CRUMB) out[out.length - 1] = { ...was, len: Math.max(n.at + n.len - was.at, was.len), v: Math.max(was.v, n.v) }; else out.push(n); } return out; }
 /** By how much all of them are late together. The finest lines lie so close that a voice may be nearer to the next one; when nearly all of it goes with whole or half beats, those tell. Sound takes its time through a device and never comes too soon, so late may be more than early */
 export function lateness(times, grid, k) { for (const step of [1, 0.5]) { const { close, lag } = fit(times, step); if (step > grid && times.length > 3 && close > 0.85 && lag > -0.2 && lag < (step === 1 ? Math.max(0.2, Math.min(0.35, 0.16 * k)) : 0.2)) return lag; } const { close, lag } = fit(times, grid); return close > 0.5 && Math.abs(lag) < 0.4 * grid ? lag : 0; }
-/** What was heard -> notes for Hands.lay(). at: seconds before the first beat; the notes stay where they were sung, except for what all of them are late together */
+/** the notes stay where they were sung, except for what all of them are late together */
 export function placed(result, { bpm, pre, part, step, key, drums, names, middle }) {
   const k = bpm / 60, raw = o => (o.at - pre) * k, times = (drums ? result.hits : result.notes).map(raw).filter(t => t > -EARLY), grid = step || 0.25, late = lateness(times.map(t => t + part[0]), grid, k), long = part[1] - part[0], inside = o => o.raw > part[0] - EARLY && o.raw < part[1] - 0.02;
   if (drums) { const rows = rowsFor(names); return oneMouth(result.hits).map(h => ({ raw: raw(h) - late + part[0], len: 0.25, part, once: true, what: { row: rows[h.drum] }, v: M.round(0.55 + 0.5 * h.v) })).filter(inside); }
@@ -28,7 +27,7 @@ export function placed(result, { bpm, pre, part, step, key, drums, names, middle
   return all.map((o, i) => { const gap = (all[i + 1]?.raw ?? part[0] + long) - o.raw; return { ...o, len: o.len > gap - Math.max(0.6 * grid, 0.12 * k) ? gap : o.len }; });
 }
 
-/** the key a hummed tune is held to: {key, said}. An empty song has none of its own yet: there the tune decides, and one that fits several stays as it was sung. said: the name of a key that is new for the song */
+/** An empty song has no key of its own yet: there the tune decides, and one that fits several stays as it was sung */
 export function keyFor(p, notes, key) {
   if (!keyIsOpen(p)) return { key }; const name = keyOfTune(notes.map(o => ({ a: o.at, b: o.at + o.len, n: o.p ?? o.n }))); if (!name) return { key: null }; const own = parseKey(name); return { key: own, said: [...own.pcs].every(x => key.pcs.has(x)) ? undefined : name };
 }
@@ -51,7 +50,6 @@ export class Hum {
     } finally { if (!over()) this.end(); }
   }
   end() { this.on = false; this.hands.restore(); this.over?.(); this.over = null; this.hands.tell(); }
-  /** from anywhere in the page to an instrument that can take a tune, with room for one */
   tune() {
     const { app, hands } = this; if (app.readOnly) return app.edit(); if (this.on) return; const fits = app.project.tracks.filter(t => t.kind === 'notes' && !/bass|sub/.test(t.role)), to = hands.inst; let id = fits.some(t => t.id === to?.id) ? to.id : TUNEFUL.map(r => fits.find(t => t.role === r)).find(Boolean)?.id || fits[0]?.id;
     if (!id && !app.edit('add a piano', p => { const [q, made] = app.sounds.put(p, null, 'real-grand', { name: 'Piano' }); id = made; return q; })) return; hands.choose(id); if (hands.opts.bars < 4) hands.set({ bars: 4 }); app.shell.show('play');

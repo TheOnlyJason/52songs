@@ -28,3 +28,4 @@
 .takes-which { display: block; margin: 8px 6px 2px; font-size: 13px; opacity: .8; } .takes-which[hidden] { display: none; }
 @media (max-height: 500px) { .sided #take.takes-bar:not(.two) > .takes-parts, .sided #take.takes-bar:not(.two) > .takes-act button { padding-inline: 3px; } .sided #take.takes-bar:not(.two) > .takes-act { gap: 3px; } .sided #take.takes-bar:not(.two) { gap: 3px; } }
 .takes-bar.hearing .takes-what > i { animation: takes-hearing 1.2s ease-in-out infinite alternate; } @keyframes takes-hearing { to { opacity: .35; } }
+.takes-bar .takes-piece .takes-more { flex: none; padding: 0 8px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; } .takes-in { grid-column: 1 / -1; padding-left: 28px; } .takes-in[hidden] { display: none; } .takes-switch[aria-checked=mixed] i::after { left: 10px; background: #6fd8aa; }

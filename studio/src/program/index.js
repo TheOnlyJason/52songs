@@ -36,7 +36,7 @@ export class Program {
   async fresh() { this.state = await Promise.resolve(this.api?.install?.state()).catch(() => 'unavailable') || 'unavailable'; const b = document.querySelector('#get'); b.hidden = this.own || this.state !== 'available' || matchMedia('(pointer: coarse)').matches; b.onclick = () => this.item?.run(); }
   get kind() { return this.own && this.state !== 'available' ? 'program' : this.state !== 'unavailable' || /Claude\//.test(navigator.userAgent) ? 'app' : 'browser'; }
   get where() { return { program: 'the installed program', app: 'the Claude app', browser: 'this browser' }[this.kind]; }
-  /** the entry for menus. Straight from the click: Claude refuses it otherwise. In a browser on a computer it says where the way is */
+  /** Installing has to come straight from the click: Claude refuses it otherwise */
   get item() {
     const i = this.api?.install; if (this.state === 'available') return { label: 'Install as a program', run: () => this.after(i.request()) }; if (this.state === 'installed') return !this.own && i.open ? { label: 'Open the installed program', run: () => this.after(i.open(), true) } : null;
     return i && !this.own && !matchMedia('(pointer: coarse)').matches ? { label: 'Install as a program', run: () => this.way() } : null;
@@ -45,7 +45,7 @@ export class Program {
   /** once, on a computer, in a quiet moment, to somebody who has made something here */
   async hint() {
     const KEY = '52songs-studio/program-told', { app } = this; if (this.state === 'available') return; try { if (localStorage.getItem(KEY) || !localStorage.getItem('52songs-studio/seen')) return; } catch { return; } for (let calm = 0; calm < 8;) { await new Promise(r => setTimeout(r, 1000)); calm = app.booted && !document.hidden && !app.player.playing && !document.querySelector('dialog[open]') && !document.querySelector('#say.on') && app.record?.rec.phase === 'idle' ? calm + 1 : 0; }
-    const { item } = this; if (!item || this.state !== 'unavailable') return; try { localStorage.setItem(KEY, '1'); } catch { /* fine */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: 'Show me how', run: item.run }, 14000);
+    const { item } = this; if (!item || this.state !== 'unavailable') return; try { localStorage.setItem(KEY, '1'); } catch { /* storage can be blocked */ } app.say('The studio can be a program of its own on your computer, with its own window.', { label: 'Show me how', run: item.run }, 14000);
   }
   async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. In a moment it is among your programs, with a window of its own.', this.api.install.open && { label: 'Open it', run: () => this.after(this.api.install.open(), true) }, 30000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
   /** once, to somebody who has been here before: that this can stand among one's programs is found by nobody who does not look for it */

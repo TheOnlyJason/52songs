@@ -11,6 +11,10 @@ export const sung = ({ a, b, n }) => ({ a, b, n });
 
 const FIELDS = ['a', 'b', 'n', 'to', 'at', 'len', 'vib', 'flat', 'glide', 'm'];
 export const pack = l => l.map(n => { const o = FIELDS.map(k => n[k] ?? null); while (o.at(-1) === null) o.pop(); return o; });
+/** The strength of the tuning when nobody has said one. On two real voices no note is more than a quarter of a semitone beside the key from here on; above 0.5 vibrato and the way into a note begin to go, and with them the person */
+export const USUAL = 0.4;
+/** what became of the pitch of a recording, for its block. s: its entry in the song's samples */
+export const answer = s => !s?.src?.startsWith('own:') || s.of && !s.of.notes ? '' : s.of?.x !== undefined ? 'in tune' : s.of?.notes.some(n => (n[FIELDS.indexOf('to')] ?? null) !== null) ? 'by hand' : 'as sung';
 export const unpack = l => l.map(o => Object.fromEntries(FIELDS.map((k, i) => [k, o[i]]).filter(q => q[1] !== null && q[1] !== undefined)));
 
 /** Which semitones belong to the key, seen from the singer: someone who sings alone may be a little flat all the way through, and is then measured by their own tuning */
@@ -83,7 +87,7 @@ export function mapOf(notes, dur, k = 1) {
 }
 export const stretched = (notes, by) => notes.map(n => put(n, at(n) * by, len(n) * by));
 
-/** Another length by the factor `by` for the blocks of these patterns. Pieces of one recording that lie end to end, or that were cut from it and are still in their places, stay together */
+/** Pieces of one recording that lie end to end, or that were cut from it and are still in their places, stay together */
 export function longer(p, ids, by) {
   const far = x => M.round(x * by), T = new Map(p.patterns.map(q => [q.id, q.track])), to = new Map(); let first = null, last = null, lane = null;
   for (const c of p.clips.filter(c => ids.has(c.p)).sort((a, b) => (T.get(a.p) < T.get(b.p) ? -1 : T.get(a.p) > T.get(b.p) ? 1 : a.t - b.t))) { const start = o => o.t - (o.off || 0), on = first && lane === T.get(c.p) && (Math.abs(last.t + last.len - c.t) < 2e-3 || (c.p === last.p && Math.abs(start(c) - start(last)) < 2e-3)); if (!on) first = c; to.set(c.id, M.round(first.t + (c.t - first.t) * by)); last = c; lane = T.get(c.p); }

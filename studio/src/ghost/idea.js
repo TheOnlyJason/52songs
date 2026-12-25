@@ -8,19 +8,18 @@ import { pitches } from './melody.js';
 const FIGURES = ['6 2 4', '4 2 2 4', '2 2 2 6', '2 4 6', '2 2 4 6', '8 2 2 2', '3 3 6', '4 4 6', '6 2 2 4', '~2 2 2 6', '~2 4 6', '~2 2 2 2 6', '4 2 6', '2 6 2 4', '3 3 2 6', '~4 2 2 6', '2 2 8', '4 8', '6 6', '1 1 2 4 6', '2 2 2 2 6', '~2 6 6'];
 const REPLIES = ['8 ~8', '4 8 ~4', '2 2 6 ~6', '12 ~4', '~4 2 2 6 ~2', '4 4 ~8', '2 6 ~8', '~2 2 2 6 ~4', '6 6 ~4', '~8 2 2 4', '2 2 4 ~8', '4 2 6 ~4', '~2 4 6 ~4', '10 ~6', '3 3 6 ~4'];
 const BREAKS = ['2 2 8 4', '2 2 2 8 2', '4 8 4', '2 2 4 8', '4 4 8', '2 2 2 2 8', '~2 2 2 8 2', '4 2 10', '2 4 8 2', '3 3 8 2'], RESTS = ['12 ~4', '4 8 ~4', '10 ~6', '2 10 ~4', '4 6 ~6', '2 2 8 ~4'];
-// short notes that lead into the held one
+// held note last: the leap leads to it
 const OPENING = ['4 10', '2 10', '6 8', '2 2 10', '3 9', '4 2 8', '~2 2 10'];
 const read = text => { const out = []; let t = 0; for (const w of text.split(' ')) { const pause = w[0] === '~', l = +w.replace('~', '') / 4; if (!pause) out.push([t, l]); t += l; } return out; };
 const pick = (l, roll) => l[Math.floor(roll() * l.length)], WAYS = ['turn', 'climb', 'fall', 'reach', 'knock'], PLANS = ['lift', 'lift', 'open', 'open', 'reply', 'reply', 'back'];
-// steps of the scale along a figure: small ones, and at most one leap, which leads to the held note
+// in steps of the scale; at most one leap, and it leads to the held note
 function contour(cells, way, roll) {
   const n = cells.length, hold = cells.reduce((b, c, i) => c[1] > cells[b][1] ? i : b, 0), out = []; let s = 0; for (let i = 0; i < n; i++) { if (i) s += way === 'climb' ? 1 : way === 'fall' ? -1 : way === 'knock' ? (i === n - 1 ? pick([1, 2, -1], roll) : 0) : i === hold && way === 'reach' ? pick([3, 4], roll) : pick([1, -1, -1, 1, 2, -2], roll); out.push(s); } const mean = out.reduce((a, b) => a + b, 0) / n; return out.map(x => x - Math.round(mean));
 }
 
-/** where the kick of the song strikes in a bar: a tune that only doubles them has no rhythm of its own */
+/** a tune that only doubles the kick has no rhythm of its own */
 export function strikes(p, sounding, facts, from) { const d = facts(p).drums; if (!d || d.kick === null) return []; const t = p.tracks.find(k => k.id === d.track); return sounding(p, d.track, from, from + p.bar).filter(s => s.t >= from - EPS && s.t < from + p.bar - EPS && t.voices[s.m.x || 0]?.row === d.kick).map(s => round((s.t - from) % p.bar)); }
 
-/** one candidate. chord(t), clash(a, z): what the band plays; low, high: the singer */
 export function idea({ key, chord, clash, centre, low, high, roll, only = null }) {
   const bar = 4, c = { key, bar, phase: 0, compound: false }, plan = only || pick(PLANS, roll), figure = read(pick(plan === 'open' ? OPENING : FIGURES, roll)), way = plan === 'open' ? 'reach' : pick(WAYS, roll), shape = plan === 'open' ? figure.map((_, i, all) => i === all.length - 1 ? 2 : -2) : contour(figure, way, roll), replies = Array.from({ length: 3 }, () => read(pick(REPLIES, roll))), falls = (cells, by) => cells.map((_, i) => by - i), rises = (cells, by) => cells.map((_, i) => by + i), slots = [];
   // a tune is known by bar 3 when its answers keep one rhythm, too; only the third may leave it
@@ -46,7 +45,6 @@ export function idea({ key, chord, clash, centre, low, high, roll, only = null }
 }
 
 const share = (l, f) => l.filter(f).length / Math.max(l.length, 1);
-/** what a tune is like, in numbers */
 export function traits(l, chord = () => null, drums = []) {
   const bar = 4, n = l.map(m => m.n), d = n.slice(1).map((x, i) => x - n[i]), top = Math.max(...n), at = l.find(m => m.n === top), of = b => l.filter(m => Math.floor(m.t / bar + 0.004) === b), on = b => of(b).map(m => round(m.t - b * bar)), like = (a, b) => { const x = on(a), y = on(b); return 2 * x.filter(t => y.some(u => Math.abs(u - t) < 0.06)).length / Math.max(x.length + y.length, 1); }, mean = (...bs) => { const x = bs.flatMap(of); return x.length ? x.reduce((a, m) => a + m.n, 0) / x.length : 0; }, rest = l.map((m, i) => (l[i + 1]?.t ?? 32) - m.t - m.l);
   const way = b => of(b).map((m, i, all) => i ? Math.sign(m.n - all[i - 1].n) : '').join(), notes = b => of(b).map(m => m.n).join();
@@ -58,7 +56,6 @@ const LIKED = { exact: [0.54, 0.59, 0.24], peak: [5, 2.09, 0.24], held: [1.36, 0
 const USUAL = { rhythms: [4.35, 1.03], peak: [6.63, 0.7], rise: [2.08, 0.97], step: [0.4, 0.12], same: [0.08, 0.07], leap: [0.16, 0.08], wide: [12.44, 1.86], broken: [0.74, 0.23], long: [0.22, 0.1], holes: [4.44, 1], last: [2, 0.76], first: [4.33, 0.94], notes: [27.38, 4.14], off: [0.4, 0.12] };
 export const worth = t => Object.entries(LIKED).reduce((a, [k, [m, s, w]]) => a + Math.min(Math.max((t[k] - m) / s, -2.5), 2.5) * w, 0) - 0.12 * Object.entries(USUAL).reduce((a, [k, [m, s]]) => a + Math.max(Math.abs(t[k] - m) / s - 1, 0) ** 2, 0);
 
-/** many candidates, best first; plan: only of this one */
 export function* writing({ key, chord, held, drums, centre, low, high, seed, plan = null, many = 800 }) {
   const roll = dice(seed), out = [], clash = (a, z) => held.filter(h => h.a < z - 0.05 && h.z > a + 0.05); for (let k = 0; k < many; k++) { if (k % 12 === 11) yield; const x = idea({ key, chord, clash, centre: centre + k % 3 - 1, low, high, roll, only: plan }); if (!x) continue; const t = traits(x.notes, chord, drums); if (t.sour > 0.08 || t.wide < 8 || t.wide > 16 || t.doubled > 0.8) continue; out.push({ ...x, traits: t, worth: worth(t) }); }
   return out.sort((a, b) => b.worth - a.worth);

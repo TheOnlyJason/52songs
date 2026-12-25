@@ -1,0 +1,21 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Sour held note fixed in the choruses",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Melody",
+       "notes": "18,33: 1 A4 .5, 1.5 C#5 1.5\n49: 1 A#4 .5, 1.5 D5 1.5"
+      }
+     ],
+     "answer": "I found it: in bars 18, 33 and 49 the melody held a note right next to one in the piano chord (D against C#, and D# against D in the last chorus), which makes a sour rub. I moved that long note down one small step in all three places so it sits inside the chord, as bar 57 already does; the rhythm and everything else are as they were.\nNext: It is still off somewhere else | Make that spot reach higher instead | Make the last chorus hit harder"
+    }
+   }
+  ]
+ }
+]

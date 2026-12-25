@@ -65,3 +65,20 @@ Three pairs, `band-NAME-before.json` and `band-NAME-after.json`. The page's own 
 | band-pop | bars 25-40 | bars 25-39 | verse 2 has seven bars, the hook comes too early; in bar 34 the band plays the rhythm of the tune |
 | band-hummed | bars 5-16 | bars 5-16 | first only the kick, then everybody |
 | band-folk | bars 41-48 | bars 41-49 | bar 45: everybody holds their breath before the last hook |
+
+## Another course
+
+Ten R&B songs one after the other had nearly the same form (`drafts/fourth/OWNER.md`). What makes two courses different for a listener was asked of blind readers, who got timelines only (when a part begins, how full, who plays). Readers are Claude; nobody has listened.
+
+- 14 pairs, two readers, who agreed within a point: 0 for songs that differ in an intro of two or four bars, a build more or less, seven or nine bars, or the name of a part. 4 to 7 for: the hook at once or a quiet beginning, the first hook after 15 or after 80 seconds, a beat that stops in the middle, short hooks instead of one long last one, an end that stops or fades.
+- `unlike` (`src/arrange/shape.js`) made from that agreed with two readers of 14 new pairs with r = 0.85; its weights were set once more afterwards (0.91 on the same pairs, so that figure proves nothing).
+- Series of eight songs, 0 = one plan, 10 = eight plans. Without a memory: 2, 1 and 2. With the first version: 4 and 3 (two readers). With a small ending as a further course: 5 (one reader, other songs), who found a small ending after a single big hook disappointing and a short last hook with nothing after it cut off; both are excluded since, and that has not been read again.
+- Named by all as what still gives the maker away: the same players nearly throughout, and a biggest chorus at the end.
+
+## Coming home
+
+A chorus over a loop that goes round ends on a chord that wants to go on. In songs around a tune of the person's own, with chords and bass by the page, that was so in 36 of 48 last choruses. `homeAt` (by Words) takes the band home; one blind reader per round got the last three bars in both versions, as notes. The readers are Claude.
+
+- First rule, no semitone between tune and band: better in five of eight, worse in three, always where the tune holds a note that is not in the home chord (a second or a fourth).
+- Rule now, the long notes of the tune have to belong to the home chord (the seventh may stay in minor): better in seven of seven, 7.4 against 4.9 of 10. 18 of 48 end at home instead of 12; in the others the tune does not allow it.
+- What they still heard: the bass leaves home on the last half beat, and home that only repeats the chord before is weak.

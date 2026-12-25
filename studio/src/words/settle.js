@@ -8,14 +8,10 @@ import { spoken } from './sound.js';
 const EPS = 1e-3, plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), count = t => spoken(t).length;
 const DROP = 7, SKIP = 1.2;   // what it costs to leave a line of the text, or a line of the tune, out: a line is squeezed or held a good deal before it is given up
 
-/** the notes of a stretch that nobody sings yet: {t, l, n, starts: a line of the tune begins here, home: the round of the block it is in, k, i} */
 function bare(p, id, s, all = false) {
   return linesOf(p, 0, Infinity, { track: id, tune: true }).filter(l => (all || !l.text) && (l.from + l.to) / 2 >= s.from - EPS && (l.from + l.to) / 2 < s.to + EPS).flatMap(l => l.notes.map((e, j) => ({ t: e.t, l: e.l, n: Math.max(...e.all.map(h => h.n)), starts: j === 0, home: `${l.c.id} ${l.k}`, cid: l.c.id, k: l.k, i: e.all[0].m.i })));
 }
-/**
- * Which notes each line of text takes: the lines of the tune are joined and cut to the text, not the text to them. [[from, to] or null for a line that finds no room].
- * A line ends where the tune breathes, if it can, and never goes across two blocks
- */
+/** The lines of the tune are joined and cut to the text, not the text to them. A line ends where the tune breathes, if it can, and never goes across two blocks. */
 export function shared(p, notes, rows) {
   const spb = 60 / p.bpm, N = notes.length, R = rows.length, size = rows.map(count), memo = Array.from({ length: R + 1 }, () => Array(N + 1).fill(null)); memo[0][0] = { cost: 0 };
   const edge = j => { const a = notes[j - 1], b = notes[j]; if (!b || b.starts || a.home !== b.home) return 0; const rest = (b.t - a.t - a.l) * spb; return rest > 0.25 ? 0.6 : a.l * spb > 0.6 ? 1 : 2.6; };
@@ -31,10 +27,7 @@ export function shared(p, notes, rows) {
 }
 const alike = (a, b) => a.length === b.length && a.every((m, i) => Math.abs(m.t - a[0].t - b[i].t + b[0].t) < 0.02 && m.n - a[0].n === b[i].n - b[0].n && m.starts === b[i].starts);
 
-/**
- * Lines of text onto the tune of one instrument, in every one of `spans` ([{from, to}], the same part of the song in several places): {project, rows: [{text, fit} or {text, lost: true}]}.
- * all: words that are there are written over
- */
+/** `spans` are the same part of the song in several places; all: words that are there are written over */
 export function settle(p, id, spans, rows, { all = false } = {}) {
   const first = bare(p, id, spans[0], all), cut = shared(p, first, rows), places = spans.map((s, i) => { const notes = i ? bare(p, id, s, all) : first; return { notes, cut: i === 0 || alike(first, notes) ? cut : shared(p, notes, rows) }; }), patches = new Map(); if (!cut.some(Boolean)) return { project: p, rows: rows.map(text => ({ text, lost: true })) };
   for (const { notes, cut } of places) { const starts = new Set(cut.filter(Boolean).map(c => c[0])), ends = new Set(cut.filter(Boolean).map(c => c[1])), held = notes.map((_, j) => cut.some(c => c && j > c[0] && j < c[1])); notes.forEach((m, j) => { if (!patches.has(m.cid)) patches.set(m.cid, new Map()); patches.get(m.cid).set(`${m.k} ${m.i}`, { br: starts.has(j) || !held[j] && (m.starts || ends.has(j)) ? 1 : 0 }); }); }
@@ -48,7 +41,6 @@ export function settle(p, id, spans, rows, { all = false } = {}) {
 /** a line in normal spelling, unless somebody has cut its words another way than the page would */
 const written = l => count(l.text) === l.syl.filter(s => s.w).length ? l.text : textOf(l);
 const number = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] || String(n), many = (n, word) => `${number(n)} ${word}${n === 1 ? '' : 's'}`;
-/** what became of the lines, in one sentence or two */
 export function saidOf(rows, where = '') {
   const on = rows.filter(r => !r.lost), off = rows.filter(r => r.lost), tight = rows.map((r, i) => ({ i, d: r.fit ? r.fit.m - r.fit.n : 0 })).filter(r => r.d > 1).sort((a, b) => b.d - a.d)[0], out = []; if (on.length) out.push(`Your ${on.length === 1 ? 'line is' : `${on.length} lines are`} on the new tune`); if (tight && on.length > 1) out.push(`Line ${tight.i + 1} has ${many(tight.d, 'syllable')} more than notes`);
   if (off.length) out.push(on.length ? `${off.length === 1 ? `“${off[0].text.slice(0, 40)}” has` : `${off.length} more have`} no room and ${off.length === 1 ? 'waits' : 'wait'} in Words${where ? `, under ${where}` : ''}` : `Your ${off.length === 1 ? 'line has' : `${off.length} lines have`} no tune now. ${off.length === 1 ? 'It waits' : 'They wait'} in Words${where ? `, under ${where}` : ''}`); return out.join('. ');
@@ -59,7 +51,7 @@ export const waiting = p => (Array.isArray(p.brain?.words?.rest) ? p.brain.words
 export const waitingIn = (p, i) => waiting(p).filter(r => r.id === sectionId(p, i)).map(r => r.text);
 export function setWaiting(p, rest) { if (JSON.stringify(rest) === JSON.stringify(waiting(p))) return p; const { rest: _, ...words } = p.brain?.words || {}; return { ...p, brain: { ...p.brain, words: rest.length ? { ...words, rest } : words } }; }
 
-/** whether an instrument plays another tune in a section than it did: higher or lower as a whole is the same one, and so is one whose first notes come before the section */
+/** a tune that is higher or lower as a whole is the same one, and so is one whose first notes come before the section */
 function retuned(before, after, id, b, k) {
   if (!index(before).tracks.has(id) || b < 0) return true; const of = (p, i) => { const s = p.sections[i]; return bare(p, id, { from: s.t, to: s.t + s.len }, true).map(m => ({ t: m.t - s.t, n: m.n })); }, a = of(before, b), z = of(after, k);
   return a.length !== z.length || z.some((m, j) => Math.abs(m.t - a[j].t) > 0.02 || m.n - a[j].n !== z[0].n - a[0].n);

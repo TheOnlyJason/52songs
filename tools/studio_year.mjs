@@ -5,6 +5,9 @@ import { parseKey } from '../studio/src/theory.js';
 import { load, get } from '../studio/src/sounds/library.js';
 import { SEEDS } from '../studio/src/rack/seeds.js';
 import { STYLES } from '../studio/src/rack/styles.js';
+import { recordOf } from '../studio/src/brain/songs.js';
+import { prepare } from '../studio/src/model.js';
+import { songOf } from '../studio/src/year/make.js';
 import { timeline } from '../studio/src/rack/voicing.js';
 import { textOf, loud } from '../studio/src/fresh/index.js';
 import { writeTune } from '../studio/src/fresh/tunes.js';
@@ -35,7 +38,6 @@ function hookOf(w, key) {
 const sayable = (notes, chords) => notes.map(m => { let { n } = m; while (n > HIGHEST) { n--; while (!under(chords, m.t).pcs.includes(mod(n, 12))) n--; } return { ...m, n }; });
 const spans = text => timeline(text).map(c => ({ at: c.at, len: c.len, root: c.chord.root, pcs: c.chord.pcs, steps: c.chord.steps }));
 const kindOf = id => get(id)?.kind || (id === 'crackle' ? 'texture' : 'perc'), CALM = new Set(['ballad', 'folk', 'lofi', 'rnb', 'boombap']);
-/** what the drums do in verse, build and at the end of the loop, from the beat of the hook */
 function around(kit, style) {
   const verse = {}, build = {}, fill = {}, calm = CALM.has(style), eight = (a, b) => [0, 1, 2, 3].map(i => a[i % a.length]).concat([0, 1, 2, 3].map(i => b[i % b.length])).join('|'), back = kit.findIndex(r => ['snare', 'clap'].includes(kindOf(r[1])) && /X/.test(r[2]));
   kit.forEach(([name, sound, text], i) => {
@@ -73,6 +75,8 @@ function made(w) {
 }
 const DONE = { 1: 'It is six in the morning on New Year\'s Day, and she starts her running plan over, again. A neighbour with a double pram overtakes her.', 12: 'An app cannot find the tune their mother used to hum. She made it up, the week the baby would not sleep.' };
 const plans = new Map([...FIRST, ...SECOND].map(w => [w.w, w])), genre = g => g.replace(/\s*\(.*?\)/g, '').trim(), pairs = l => Array.from({ length: (l || []).length / 2 }, (_, i) => l.slice(2 * i, 2 * i + 2));
-fs.writeFileSync(at('studio/src/year/cards.json'), `[\n${[...slate.values()].map(s => { const w = plans.get(s.week); return JSON.stringify({ week: s.week, title: s.title, genre: genre(s.genre), say: DONE[s.week] || w.say, line: s.hook_lyric.split(' / ')[0], image: s.central_metaphor.slice(0, 200), bpm: w?.bpm || s.bpm, ...(DONE[s.week] ? { done: 1 } : { stand: pairs(w.sign) }) }); }).join(',\n')}\n]\n`);
 const file = at('studio/src/year/songs.json'), all = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}; for (const w of [...FIRST, ...SECOND]) if (!only.length || only.includes(w.w)) try { for (const [, id] of w.kit) if (id !== 'crackle' && !get(id)) throw new Error(`no sound "${id}"`); for (const id of Object.values(w.band)) if (!get(id) && id !== 'crackle') throw new Error(`no sound "${id}"`); all[w.w] = made(w); } catch (e) { console.log(`week ${w.w}: ${e.message}`); }
 fs.writeFileSync(file, `{\n${Object.keys(all).sort((a, b) => a - b).map(k => `"${k}":${JSON.stringify(all[k])}`).join(',\n')}\n}\n`); console.log(`${Object.keys(all).length} weeks, ${Math.round(fs.statSync(file).size / 1024)} KB`);
+// what the Brain compares with the songs somebody has made (src/brain/songs.js)
+const traitsOf = week => { const { band, mode, hook } = recordOf(prepare(songOf(all[week], { week: 'oabcdefg' }))); return { band, mode, hook }; };
+fs.writeFileSync(at('studio/src/year/cards.json'), `[\n${[...slate.values()].map(s => { const w = plans.get(s.week); return JSON.stringify({ week: s.week, title: s.title, genre: genre(s.genre), say: DONE[s.week] || w.say, line: s.hook_lyric.split(' / ')[0], image: s.central_metaphor.slice(0, 200), bpm: w?.bpm || s.bpm, ...(DONE[s.week] ? { done: 1 } : { stand: pairs(w.sign), traits: traitsOf(s.week) }) }); }).join(',\n')}\n]\n`);

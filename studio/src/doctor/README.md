@@ -22,7 +22,22 @@ While the long stretches are rendered, four seconds of the hook are heard beside
 
 ## An old song with the new sound (`renew.js`)
 
-Songs saved before the desk (`src/mixer/places.js`, `src/rack/desk.js`) sound as they did: nothing is added when they are opened. "Give this song the new sound" stands in the card "Finish the sound" while a song has no shared room (`mix.room`). It gives places, sends, width, overtones for the bass, and the feel if the genre is one of our styles, as a take that is heard first. Notes, sounds, and whatever somebody has set on a channel (side, send, Width) stay. It uses the usual amounts of the desk and measures nothing; week 1 and week 12 came out as loud as before (0.4 and 0.5 dB softer) with 5.7 and 12.6 % at the sides instead of 1.7 and 1.9.
+Songs saved before the desk (`src/mixer/places.js`, `src/rack/desk.js`) sound as they did: nothing is added when they are opened. "Give this song the new sound" stands in the card "Finish the sound" for weeks and songs that this page made in one of its styles before 24 December 2026, 19:55 UTC (`dated`: the address of a song begins with its time), while they have no shared room (`mix.room`). A copy made later counts as new. It gives places, sends, width, overtones for the bass, and the feel if the genre is one of our styles, as a take that is heard first. Notes, sounds, and whatever somebody has set on a channel (side, send, Width) stay. It uses the usual amounts of the desk and measures nothing; week 1 and week 12 came out as loud as before (0.4 and 0.5 dB softer) with 5.7 and 12.6 % at the sides instead of 1.7 and 1.9.
+
+## Mix it (`mixing.js`, `kin.js`, `sentence` in `say.js`)
+
+One press for somebody who does not mix: `app.doctor.mix()`. It resolves to the one sentence about what one hears now (for Claude, too), or to why nothing happened.
+
+1. `check()` on the song without an earlier finish; what the person has turned by hand (`byHand`, `against`) is left alone.
+2. `mend()`: all fixes, heard again. If they get in each other's way, the first half of them, then the first one, then none.
+3. `finish()` on what came of it.
+
+- A change made while it works stays: the steps are done once more on the song as it is now, and the mix goes along (`carried`).
+- It is a take like every other: Before, After, Undo; both play equally loud (`final.level`).
+- **The sentence**: at most two things and the loudness, no number; what was hardly there (`WORTH`) is not called a rescue; what is still wrong comes along ("Only ..."); nothing done to the person's voice goes unsaid. The list, the numbers and equal loudness stand under "What I did", the single tools under "One thing at a time".
+- **Your voice** (`kin.js`): the recordings of the voice and the doubles and echoes that `src/sing/made.js` makes of it are one instrument here. They are measured together, moved together, and no double is ever reported by itself. In the song and in the Mixer they are still rows of their own.
+- **`forward`**: a tune or voice too far in front. Measured margins of good mixes: up to 4.5 dB in the hook and 9 in the verse; a sung voice 8 dB too loud has 9.3 in the hook. Not looked for with fewer than three other instruments.
+- Measured with an artificial singer in R&B: 9 dB too quiet was put up by 9.5, 12 dB too loud down by 6.
 
 ## Finished sound (`finishing.js`, `finish.js`, `loud.js`, `final.js`, `mark.js`)
 
@@ -31,6 +46,10 @@ One button for the whole mix, through `project.mix` only: tone (`strip`), width 
 1. A short piece of every section is rendered, once as one hears it and once before Sonic Pi's output stage (`renderParts` with `whole`). `verdict` measures loudness (BS.1770, tested against EBU Tech 3341 and ffmpeg), true peak (four times oversampled), balance, width, and by how much the loudest section stands out.
 2. `design` computes the rest without the engine: a gentle equaliser towards the average of many records (`RECORD`), some width when the mix is nearly mono, and as much limiter as goes. It stops at −9 LUFS, or earlier, when the limiter takes away 2 dB on average (`AIM`). So most songs end between −9 and −12.5. The limiter takes most from the hook; so that it does not flatten the step into it, every other section is pushed less by as much (`stepsBack`): a curve of the limiter's own Push (`fx3.push`), which one can see and drag. So it moves along when bars are put in, a fade the person has drawn over the whole mix stays theirs, and a MIDI file or an instrument saved by itself does not have it. A song that is arranged anew needs a new finish; the card says so (`form`).
 3. The result is rendered again and measured. The plan was right within 0.3 dB in both songs and all 15 starter beats. What is over the peak or over a guide's loudness is taken off the push and the ceiling of the limiter alike.
+
+**The balance afterwards** (`design` in `finish.js`): the limiter presses the beats of the bass and leaves the middle, so a quiet song with a strong bass comes out with another balance than it went in. So the balance is measured behind the limiter; where it is off, the tone is worked out again with what the limiter did counted in, or left out, and the best is taken; what is still worse than before gets less loud. `enough()`: a range that holds enough of the energy already is never lifted, however far below the average of all records it is. Measured in 16 mixes, good and bad ones, among them a project out of FL Studio: all end nearer to the average than they were.
+
+**The limiter's word** (`PRESSED` in `src/mixer/effects.js`): the Mixer judges by the average, the check by the same limit for a mix without a limiter of its own.
 
 The limiter is `studio_end` (the effect "Final limiter"), the very last thing, with a second, very short gain for the peaks between two samples, which its cutting makes: Sonic Pi's own output has filters that turn the bass and raise peaks by up to 3 dB, so a finished song does not go through it. `studio_end` has the same filters with the limiter behind them and is exactly as late, so before and after lie on top of each other; the listening volume comes behind it. Songs without it take the old way, bit for bit. `ended`, `arriving`, `limited`, `widened` and `equalized` repeat the arithmetic of `data/defs`.
 

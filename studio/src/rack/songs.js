@@ -2,8 +2,10 @@ import * as M from '../model.js';
 import { Preview } from './preview.js';
 import { METERS, STYLES, build, styleOf } from './styles.js';
 import { another, mark, memory } from '../fresh/next.js';
+import { chooser } from '../fresh/options.js';
 import { dialog, say } from '../ui.js';
 import { bring } from '../arrive.js';
+import { yearly } from '../year/count.js';
 import { blobs } from '../blobs.js';
 import { likeSong } from '../sounds/bag.js';
 
@@ -23,14 +25,14 @@ export class Songs {
   get gone() { return this.all.filter(s => s.gone); }
 
   menu() {
-    const now = this.app.state.week, l = this.live.map(s => s.week === now ? { ...s, title: this.app.project.title, bpm: this.app.project.bpm, sketch: this.app.project.sketch, year: this.app.project.year, idea: this.app.project.idea, done: this.app.project.done, since: this.app.project.since } : s); if (this.here && !l.some(s => s.week === now)) l.unshift({ week: now, title: this.app.project.title, bpm: this.app.project.bpm, sketch: this.app.project.sketch, year: this.app.project.year, idea: this.app.project.idea, done: this.app.project.done, since: this.app.project.since }); const theirs = l.filter(s => this.store.foreign(s.week)), own = l.filter(s => !theirs.includes(s)), sketches = own.filter(s => s.sketch), lent = this.store.foreign(now);
+    const now = this.app.state.week, l = this.live.map(s => s.week === now ? { ...s, title: this.app.project.title, bpm: this.app.project.bpm, sketch: this.app.project.sketch } : s); if (this.here && !l.some(s => s.week === now)) l.unshift({ week: now, title: this.app.project.title, bpm: this.app.project.bpm, sketch: this.app.project.sketch }); const theirs = l.filter(s => this.store.foreign(s.week)), own = l.filter(s => !theirs.includes(s)), sketches = own.filter(s => s.sketch), lent = this.store.foreign(now);
     const row = s => ({ label: s.title, hint: `${s.bpm} BPM`, on: s.week === now, run: () => s.week !== now && this.open(s.week) });
     return [{ label: 'New song', run: () => this.begin() }, ...(l.length ? [{ label: 'New song like', hint: 'Same instruments', sub: () => [{ title: 'Same kit, sounds, mixer, tempo and key' }, ...l.slice(0, 30).map(s => ({ label: s.title, hint: `${s.bpm} BPM`, run: () => this.like(s) }))] }] : []), ...(this.here ? [!lent && { label: 'Rename this song', run: () => this.rename() }, { label: lent ? 'Make it a song of my own' : 'Copy this song', run: () => this.copy() }, !lent && { label: 'Delete this song', run: () => this.remove() }] : []), this.gone.length && { label: 'Deleted songs', hint: String(this.gone.length), sub: () => [{ title: 'Bring back' }, ...this.gone.slice(0, 30).map(s => ({ label: s.title, hint: day(s.gone), run: () => this.restore(s) }))] }, sketches.length && '-', sketches.length && { title: 'Sketches' }, ...sketches.slice(0, 20).map(row), sketches.length > 20 && { label: 'Older sketches', hint: String(sketches.length - 20), sub: () => sketches.slice(20).map(row) }, own.length > sketches.length && '-', own.length > sketches.length && { title: 'My songs' }, ...own.filter(s => !s.sketch).slice(0, 60).map(row), theirs.length && '-', theirs.length && { title: 'From a friend' }, ...theirs.map(row), '-', { title: 'Finished songs' }];
   }
   free(title) { const used = new Set(this.live.map(s => s.title)); let t = title, k = 2; while (used.has(t)) t = `${title} ${k++}`; return t; }
 
   begin() {
-    let style = STYLES[1], own = {}, heard = false; const { preview } = this, before = memory.all(), shown = [], songs = new Map(), next = s => { const song = another(s, [...before, ...shown], Math.floor(Math.random() * 4294967296)); if (song) shown.push(mark(song)); songs.set(s.id, song); return song; }, songFor = s => songs.has(s.id) ? songs.get(s.id) : next(s); const box = el('div', 'newsong'), field = (name, e) => { const l = el('label', 'nf'); l.append(el('span', '', name), e); return l; }, select = (list, now) => { const s = el('select'); s.append(...list.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; })); s.value = now; return s; };
+    let style = STYLES[1], own = {}, heard = false; const { preview } = this, before = memory.all(), shown = [], songs = new Map(), next = s => { const song = another(s, [...before, ...shown], Math.floor(Math.random() * 4294967296), undefined, chooser(this.app)); if (song) shown.push(mark(song)); songs.set(s.id, song); return song; }, songFor = s => songs.has(s.id) ? songs.get(s.id) : next(s); const box = el('div', 'newsong'), field = (name, e) => { const l = el('label', 'nf'); l.append(el('span', '', name), e); return l; }, select = (list, now) => { const s = el('select'); s.append(...list.map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; })); s.value = now; return s; };
     const silent = el('input'); silent.type = 'checkbox'; let pointing = 0, pointed = null; const title = el('input'); Object.assign(title, { type: 'text', maxLength: 60, placeholder: 'My song' }); const bpm = el('input'); Object.assign(bpm, { type: 'number', min: 40, max: 260, step: 1, inputMode: 'decimal' });
     const mode = select([['major', 'Major'], ['minor', 'Minor']], 'minor'), tonic = el('select'), meter = select(METERS.map(m => [m.id, m.label]), '4/4'), tonics = now => { tonic.replaceChildren(...TONICS[mode.value].map(t => { const o = el('option', '', t); o.value = t; return o; })); const pc = t => TONICS.major.indexOf(t) >= 0 ? TONICS.major.indexOf(t) : TONICS.minor.indexOf(t); tonic.value = TONICS[mode.value][Math.max(pc(now), 0)]; };
     const cards = el('div', 'styles'); cards.setAttribute('role', 'radiogroup'); cards.setAttribute('aria-label', 'Style to start from');
@@ -50,12 +52,13 @@ export class Songs {
     d.onpointerdown = e => { if (performance.now() - opened > 500) beside(e); };   // the second click of a double click on the button lands beside the dialog
     d.addEventListener('close', () => { clearTimeout(pointing); this.shown = null; preview.end(); }, { once: true }); preview.warm(options()); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
   }
-  async make({ style, bpm, key, meter, title, own = null, year }) {
-    const at = this.preview.take(), p = build({ style, own, bpm, key, meter, title: this.free(title), week: newId() }); if (year) p.year = year; if (own) memory.add(own); await this.start(p); await this.app.tools; const steps = style === 'empty' || !this.app.upright?.(); if (steps) { this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true }); } else { this.app.set({ desk: 'rack' }); this.app.rack?.home(); this.app.whole({ quiet: true }); }   // else Space presses the button the dialog came from
+  /** opened(): as soon as the song is there, which on a first visit is long before all tools are */
+  async make({ style, bpm, key, meter, title, own = null, more, opened }) {
+    const at = this.preview.take(), p = build({ style, own, bpm, key, meter, title: this.free(title), week: newId() }); Object.assign(p, more); if (own) memory.add(own); await this.start(p); opened?.(); await this.app.tools; const steps = style === 'empty' || !this.app.upright?.(); if (steps) { this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true }); } else { this.app.set({ desk: 'rack' }); this.app.rack?.home(); this.app.whole({ quiet: true }); }   // else Space presses the button the dialog came from
     if (at !== null) await this.app.player.play(at).catch(() => {}); this.app.player.trying = false;
     say(style === 'empty' ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} steps to build a beat. Play makes it go round.` : `Your ${styleOf(style).name} beat goes round. ${at === null ? 'Press Play' : 'Change what you like while it plays'}`, style === 'empty' && this.app.record ? { label: 'Hum a tune', run: () => this.app.record.hum.tune() } : null, style === 'empty' ? 12000 : 7000);
   }
-  async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, sketch: p.sketch, year: p.year, idea: p.idea, done: p.done, since: p.since, at: Date.now() }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }
+  async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, sketch: p.sketch, at: Date.now(), ...yearly(p) }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }
   rename() {
     const f = el('input', 'wide-field'); Object.assign(f, { type: 'text', maxLength: 60, value: this.app.project.title }); f.setAttribute('aria-label', 'Name of the song'); const go = () => { const v = tidy(f.value); if (v && v !== this.app.project.title) this.app.edit('rename the song', p => ({ ...p, title: v })); };
     const d = dialog('Rename this song', f, [{ label: 'Rename', main: true, run: go }], { light: true }); f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); d.close(); } }; f.focus(); f.select();
@@ -69,7 +72,7 @@ export class Songs {
       const from = this.app.state.week, files = [...new Set(M.ownFiles(this.app.project).values())]; if (files.length) say('Taking the recordings of the song along.', null, 0); const held = await Promise.all(files.map(src => blobs.hold(src))); if (this.app.state.week !== from) return;
       if (held.includes(false)) return say('A recording of this song has not arrived yet, so your own one would be without it. Is the connection working?', { label: 'Try again', run: () => this.copy() }, 0);
     }
-    const p = this.app.project, title = this.free(`${p.title.replace(/ \(copy\)( \d+)?$/, '').slice(0, 48).trim()} (copy)`), week = newId(); const { done, since, year, ...rest } = M.pack(p); await this.start({ ...rest, ...(lent || !year ? {} : { year }), week, src: week, title }); say(`This is ${title}. The song before is in the menu.`);
+    const p = this.app.project, title = this.free(`${p.title.replace(/ \(copy\)( \d+)?$/, '').slice(0, 48).trim()} (copy)`), week = newId(); const { done, year, zero, counts, out, ...rest } = M.pack(p); await this.start({ ...rest, week, src: week, title }); say(`This is ${title}. The song before is in the menu.`);
   }
   async remove() {
     const { week } = this.app.state, title = this.app.project.title; this.store.mark(week, M.pack(this.app.project), Date.now()); const s = this.all.find(k => k.week === week); if (s) Object.assign(s, { gone: Date.now(), title }); else this.all.push({ week, title, bpm: this.app.project.bpm, gone: Date.now() });

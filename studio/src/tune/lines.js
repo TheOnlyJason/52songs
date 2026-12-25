@@ -115,7 +115,7 @@ export class Lines {
 export const cannot = t => `${t.name} cannot slide: ${t.voices.some(x => x.layers.some(la => la.y === 'piano')) ? 'a piano string keeps the pitch it was struck with' : 'its sound has no pitch that could move'}. Another instrument can play these notes with slides.`;
 export const WAYS = [['Smooth', undefined], ['Straight', 0], ['Late', 4], ['Early', -4]];
 export const wayOf = c => c === undefined ? 'Smooth' : c > 0.2 ? 'Late' : c < -0.2 ? 'Early' : 'Straight';
-/** a new point on the line at beat t, the line stays as it is as far as it can. Points on a level are kept until something is pulled there: tidy() would take them away, so the new one is a little hill of a semitone */
+/** On a level the new point is a little hill of a semitone: tidy() would take away one that lies on it */
 export function insert(s, len, t) {
   const p = s?.p?.length ? s.p : [[0, 0], [len, 0]], y = B.line({ p }, t), k = p.findIndex(q => q[0] > t), flat = k > 0 && Math.abs(p[k][1] - p[k - 1][1]) < 1e-3; if (p.some(q => Math.abs(q[0] - t) < 0.02)) return s;
   if (!flat) return { ...s, p: k < 0 ? [...p, [t, y]] : [...p.slice(0, k), [t, y, ...p[k].slice(2)], ...p.slice(k)] };
