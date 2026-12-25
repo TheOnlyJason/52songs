@@ -59,6 +59,7 @@ function steady(hits) {
   const H = hits.slice(-5), d = H.slice(1).map((h, i) => h.t - H[i].t); if (d.length < 3) return null; const unit = Math.min(...d); if (unit < 1.15 || unit > 4.2) return null; const k = d.map(x => Math.round(x / unit)); if (d.some((x, i) => k[i] > 2 || Math.abs(x - k[i] * unit) > 0.05 * x + 0.02)) return null; const u = d.reduce((a, b) => a + b, 0) / k.reduce((a, b) => a + b, 0), p = [u / 2, u / 4].filter(x => x > 0.4 && x < SLOWEST).sort((a, b) => Math.abs(Math.log(a / 0.75)) - Math.abs(Math.log(b / 0.75)))[0];
   return p ? { p, at: H.at(-1).t, swung: false, habit: 0, share: 0.6 } : null;
 }
+const K = { near: 0.07, new: 0.002, keep: 0.93, two: 0.025, jump: 0.002, same: 2, gap: 1.6, pure: 0.8, gain: 0.85 };
 export class Pulse {
   constructor() { this.hits = []; this.count = 0; this.beat = null; this.list = []; this.sure = 0; this.even = 0; this.wrong = 0; this.asked = -1; this.swing = 0.5; this.lean = 0; }
   hit(t, n, v = 0.8) {
@@ -85,14 +86,20 @@ export class Pulse {
   /** the person stood still for `gap` seconds and goes on at t, `part` of a beat after one: as if there had been no pause */
   back(t, part, gap) { const b = this.beat; this.hits = this.hits.map(h => h.t < t - 0.05 ? { ...h, t: h.t + gap } : h).filter(h => h.t < t - 0.1 || h.t >= t - 0.05 && h.t > t - 0.06 + Math.min(gap, 0)); b.at = t - part * b.p; b.P = [4e-4, 0, b.P[2]]; this.wrong = this.slips = this.doubt = this.lean = 0; this.other = null; this.offs = []; }
   goes(c, t) { const H = this.hits.filter(h => h.t > t - 5), places = c.swung ? SWUNG : STRAIGHT; let ok = 0; for (const h of H) if (places.some(q => Math.abs(wrap((h.t - c.at) / c.p - q)) * c.p < 0.055)) ok++; return ok >= H.length * 0.72; }
-  take(c, t) { const k = Math.round((t - c.at) / c.p); this.beat = { p: c.p, at: c.at + k * c.p, n: 0, swung: c.swung, habit: c.habit, P: [2e-4, 0, 6e-5] }; this.sure = c.share; this.wrong = 0; this.lean = 0; this.other = null; this.swing = c.swung ? 0.66 : 0.5; }
+  take(c, t) { const k = Math.round((t - c.at) / c.p); this.beat = { p: c.p, at: c.at + k * c.p, n: 0, swung: c.swung, habit: c.habit, P: [2e-4, 0, 6e-5] }; this.sure = c.share; this.wrong = 0; this.lean = 0; this.other = null; this.swing = c.swung ? 0.66 : 0.5; this.beat.use = this.habits(t); }
+  /** how often each place of the beat is struck, from what was heard before the band came in */
+  habits(t) { const b = this.beat, places = b.swung ? [0, 0.66, 1 / 3] : [0, 0.5, 0.25, 0.75], n = places.map(() => 0.1); for (const h of this.hits) if (h.t > t - 12) { const off = places.map(q => Math.abs(wrap((h.t - b.at) / b.p - q))), i = off.indexOf(Math.min(...off)); n[i]++; } const all = n.reduce((x, y) => x + y, 0); return n.map(x => x / all); }
   follow(t, v) {
     const b = this.beat, steps = Math.floor((t - b.at) / b.p + 0.35); if (steps > 0) { const [a, c, d] = b.P; b.at += steps * b.p; b.P = [a + 2 * steps * c + steps * steps * d + 9e-6 * steps, c + steps * d, Math.min(d + steps * (0.0045 * b.p) ** 2, (0.02 * b.p) ** 2)]; b.n += steps; }
-    const x = (t - b.at) / b.p, places = b.swung ? [[0, 1], [this.swing, 0.8], [1 / 3, 0.4]] : [[0, 1], [this.swing, 0.8], [0.25, 0.5], [0.75, 0.5]]; let e = 9, trust = 0, place = 0; for (const [q, m] of places) { const d = wrap(x - q); if (Math.abs(d) < Math.abs(e)) { e = d; trust = m; place = q; } }
+    const x = (t - b.at) / b.p, places = b.swung ? [[0, 1], [this.swing, 0.8], [1 / 3, 0.4]] : [[0, 1], [this.swing, 0.8], [0.25, 0.5], [0.75, 0.5]]; let e = 9, trust = 0, place = 0, least = Infinity, k = 0; const { use } = b;
+    // somebody who plays on the beats and is early is early: that is no sixteenth, as long as none was ever heard
+    for (const [i, [q, m]] of places.entries()) { const d = wrap(x - q), cost = (d * b.p / K.near) ** 2 / 2 - Math.log(use[i] + K.new); if (cost < least) { least = cost; e = d; trust = m; place = q; k = i; } } use.forEach((u, i) => { use[i] = u * K.keep + (i === k ? 1 - K.keep : 0); });
     if (place === this.swing) { if (Math.abs(e) < 0.12) this.swing = Math.min(Math.max(this.swing + 0.05 * e, b.swung ? 0.58 : 0.47), b.swung ? 0.7 : 0.6); }
-    const off = e * b.p, q = Math.round(x - e - place) + place, [a, c, d] = b.P, S = a + 2 * q * c + q * q * d, r = (0.02 ** 2) / trust + Math.max(0, off * off - 0.0012) * 1.5; const l = this.offs = [...(this.offs || []).slice(-2), off];
-    // once far from everything is a slip. Three times by the same amount: they are there now, and so should the band be
-    if (l.length > 2 && l.every(o => Math.abs(o) > 0.05 && Math.abs(o - l[1]) < 0.045)) { b.at += (l[0] + l[1] + l[2]) / 3; b.P[0] = 3e-4; this.offs = []; return; } if (Math.abs(off) > 0.1) return;
+    const off = e * b.p, q = Math.round(x - e - place) + place, before = this.offs?.at(-1) || 0, pull = off * before > 0 && Math.min(Math.abs(off), Math.abs(before)) > K.two; if (pull) b.P[0] = Math.max(b.P[0], K.jump);
+    // few chords, all on the beat: each of them says where the beat is, and waiting for the next one takes a whole bar
+    const gap = (t - (this.was ?? t)) / b.p; this.was = t; if (gap > K.gap && place === 0 && use[0] > K.pure && Math.abs(off) > 0.05 && Math.abs(e) < 0.32) { b.at += K.gain * off; b.P[0] = 3e-4; this.offs = []; return; } const [a, c, d] = b.P, S = a + 2 * q * c + q * q * d, r = (0.02 ** 2) / trust + (pull ? 0 : Math.max(0, off * off - 0.0012) * 1.5); const l = this.offs = [...(this.offs || []).slice(-2), off];
+    // once far from everything is a slip. Twice by the same amount: they are there now, and so should the band be
+    const same = l.slice(-K.same); if (same.length === K.same && same.every(o => Math.abs(o) > 0.05 && Math.abs(o - off) < 0.045)) { b.at += same.reduce((x, y) => x + y, 0) / K.same; b.P[0] = 3e-4; this.offs = []; return; } if (Math.abs(off) > (pull ? 0.16 : 0.1)) return;
     this.lean += 0.3 * (Math.sign(off) * Math.min(Math.abs(off) / 0.02, 2) - this.lean); if (Math.abs(this.lean) > 0.75) { b.P[2] += (0.004 * b.p) ** 2; b.P[0] += 6e-5; }   // always on the same side: the tempo is changing
     const k0 = (a + q * c) / (S + r), k1 = (c + q * d) / (S + r); b.at += k0 * off; b.p = Math.min(Math.max(b.p + k1 * off, FASTEST * 0.95), SLOWEST * 1.05); b.P = [a - k0 * (a + q * c), c - k0 * (c + q * d), d - k1 * (c + q * d)];
   }
