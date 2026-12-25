@@ -6,6 +6,8 @@ Judges sang the last round and said the same three things of all the good ones:
 - There is one place one waits for, prepared by what came before, and what follows it is not smaller: after the highest note comes the longest one, or the only real silence, or the head once more on the chord that explains it, and then a last word.
 And of the weak ones: leaps between two registers, as if two people sang (tritones, sevenths, drops below C4); quavers without a note one could hold; a good first bar whose last note is only fitted to the next chord; notes that are interesting only because of the chord; the same head five times on the same pitch; bars 6 to 8 that run through the chord.
 
+And of the ones that were nearly good: after the highest note in bar 5 or 6 their bars 7 and 8 copy an early bar or add a tidy tag. Bars 7 and 8 are the conclusion: something only this tune could say at the end, which answers the opening. And long notes joined by steps of the scale are a pad's top voice, not a tune: there has to be one leap you feel in the throat.
+
 A hook can lose what it had by mending. When you mend, keep the head and its rhythm to the note, and change what the judges name.
 
 Work like this: hum, do not construct. For each hook sing ten heads, keep the one you still have after singing the other nine. Sing it to its end in its tempo, with its chords, twice round. Take notes out until it hurts. Then write `hooks.json`:
