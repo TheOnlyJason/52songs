@@ -1,0 +1,1340 @@
+[
+ {
+  "id": "paper-sunday",
+  "title": "Paper Sunday",
+  "style": "pop",
+  "key": "F major",
+  "bpm": 72,
+  "swing": 0,
+  "sign": "A waltz told in four, whose colours fade: the piano counts oom-pah-pah, oom-pah-pah, oom, and in verse, build and hook a bright note comes back a semitone paler (B becomes B flat, D becomes D flat); the bridge wins the D back, and the last line keeps its B natural and climbs home.",
+  "chords": "F | F/A | Gm7 | C7 | Dm7 | Bbm6 | F/C C7 | F",
+  "hook": "C5:1 B4:.5 C5:1 A4:.5 D5:1 | C5:2.5 -:.5 A4:1 | Bb4:1 A4:.5 Bb4:1 D5:.5 F5:1 | E5:2 -:1 G4:1 | C5:1 B4:.5 C5:1 A4:.5 D5:1 | Db5:2 -:1 F5:1 | C5:1 B4:.5 C5:1 Bb4:.5 G4:1 | A4:1 G4:.5 F4:1 -:.5 A4:1",
+  "lead": "leadVoice",
+  "echo": "real-cello",
+  "beat": {
+   "hook": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Clap": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Open hat": "----------------",
+    "Tambourine": "----------------"
+   },
+   "verse": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Clap": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Open hat": "----------------",
+    "Tambourine": "----------------"
+   },
+   "build": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Clap": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Open hat": "----------------",
+    "Tambourine": "----------------"
+   },
+   "fill": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Clap": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Open hat": "----------------",
+    "Tambourine": "----------------"
+   },
+   "last": {
+    "Kick": "x-----o-----o---",
+    "Snare": "----------------",
+    "Clap": "----------------",
+    "Rim": "--o-o---o-o-----|--o-o---o-o---o-",
+    "Hat": "----------------",
+    "Open hat": "----------------",
+    "Tambourine": "----------------|------------o---"
+   }
+  },
+  "bass": {
+   "hook": [
+    "r:1.5 5:1.5 r:1"
+   ],
+   "verse": [
+    "r:4",
+    "r:2 5:2"
+   ]
+  },
+  "verse": "F | A7 | Dm7 | G7 | Gm7 | C7 | F/A Dm7 | C7sus4 C6",
+  "pre": {
+   "chords": "Bb | F/A | Abdim7 | Gm7 C6",
+   "tune": "Bb4:1.5 A4:.5 Bb4:.5 C5:.5 D5:1 | C5:2.5 A4:.5 F4:1 | Ab4:1 B4:1 D5:2 | Bb4:1 G4:1.5 -:.5 A4:1",
+   "again": {
+    "3": "Ab4:.5 B4:.5 D5:1 F5:2"
+   }
+  },
+  "bridge": {
+   "chords": "Dbmaj7 | Ab/C | Bbm7 | F | Dbmaj7 | Bbm6 | Gm7 | C7sus4 C6",
+   "tune": "-:1 Ab4:.5 F4:.5 C5:2 | Eb5:1.5 C5:.5 Ab4:1 -:1 | -:1 Bb4:.5 Ab4:.5 Db5:2 | C5:1 A4:2 -:1 | -:1 Ab4:.5 F4:.5 F5:2 | Db5:2.5 Bb4:.5 -:1 | D5:2.5 Bb4:.5 -:1 | C5:1 G4:1.5 -:.5 A4:1"
+  },
+  "answer": "-:4 | -:1 C4':1 D4':.5 C4':.5 -:1 | -:4 | -:1 Bb3':1 G3':.5 Bb3':.5 -:1 | -:4 | -:1 F4':1 Db4':.5 Bb3':.5 -:1 | -:4 | -:2 A3':.5 C4':.5 -:1",
+  "tune": "A4:.5 A4:.5 G4:.5 F4:1 C4:1.5 | C#4:.5 E4:.5 G4:1.5 -:1.5 | A4:.5 A4:.5 G4:.5 F4:1 D4:1.5 | D4:.5 G4:.5 B4!:2.5 -:.5 | -:.5 D4:.5 G4:.5 Bb4:1.5 A4:.5 G4:.5 | E4:1.5 F4:.5 G4:1 -:1 | A4:.5 A4:.5 C5:1 A4:.5 F4:1.5 | G4:2 -:1 A4:1",
+  "again": {
+   "2": "C#4:.5 E4:.5 A4:.5 G4:1 -:1.5",
+   "5": "-:.5 D4:.5 G4:.5 Bb4:.5 D5:2",
+   "6": "C5:.5 Bb4:.5 G4:2 -:1",
+   "7": "C5:.5 A4:.5 D5:2.5 C5:.5",
+   "8": "Bb4:.5 G4:1.5 -:1 A4:1"
+  },
+  "last": {
+   "7": "C5:1 B4:.5 C5:1 D5:.5 E5:1",
+   "8": "F5:3 -:1"
+  },
+  "end": "F/C C7 | F",
+  "players": [
+   {
+    "name": "Voice",
+    "voice": "leadVoice",
+    "role": "lead"
+   },
+   {
+    "name": "Cello",
+    "voice": "real-cello",
+    "role": "backing"
+   },
+   {
+    "name": "Piano",
+    "voice": "real-grand",
+    "role": "chords",
+    "hook": [
+     "-:.5 c':.5 c':.5 -:.5 c':.5 c':.5 -:1"
+    ],
+    "verse": [
+     "-:1 c':2 4':1",
+     "-:1 c':3"
+    ],
+    "low": 53,
+    "high": 72,
+    "voices": 4,
+    "strum": 0.01
+   },
+   {
+    "name": "Left hand",
+    "voice": "real-grand",
+    "role": "bass",
+    "low": 33,
+    "high": 46
+   }
+  ],
+  "level": {
+   "Drums": 2.3,
+   "Voice": 2.07,
+   "Cello": 1.42,
+   "Piano": 0.95,
+   "Left hand": 2.5
+  }
+ },
+ {
+  "id": "yours-still",
+  "title": "Yours, Still",
+  "style": "ballad",
+  "key": "D minor",
+  "bpm": 63,
+  "swing": 0,
+  "sign": "Everything leans on one sigh, F to E: in the bridge, where the letter still believes, it brightens to F sharp and E in D major; the hooks break on the F an octave up; the signature at the very end says it whole and quietly: F, E, D.",
+  "chords": "Dm9 | Bbmaj7 | Gm9 | A7 | Bbmaj7 | Am7 | Gm7 A7 | Dm",
+  "hook": "-:.5 F4:.5 E4:1 C5:.5 A4:1.5 | -:.5 G4:.5 F4:1 D4:1 -:1 | -:.5 F4:.5 E4:1 C5:.5 Bb4:1.5 | -:.5 A4:.5 G4:1 Bb4:.5 C#5:1.5 | D5:.5 F5:1.5 E5:1 -:1 | -:.5 F4:.5 E4:1 C5:.5 A4:1.5 | -:.5 G4:.5 F4:1 E4:.5 C#4:1.5 | E4:1 D4:2 -:1",
+  "lead": "leadVoice",
+  "echo": "real-cello",
+  "beat": {
+   "hook": {
+    "Kick": "----------------",
+    "Side stick": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "verse": {
+    "Kick": "----------------",
+    "Side stick": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "build": {
+    "Kick": "----------------",
+    "Side stick": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "fill": {
+    "Kick": "----------------",
+    "Side stick": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "last": {
+    "Kick": "o---------------|----------o-----",
+    "Side stick": "----------------|------------o---",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   }
+  },
+  "bass": {
+   "hook": [
+    "r:3 n:1",
+    "r:2 5:2",
+    "r:3 n:1",
+    "r:2 3:1 n:1",
+    "r:3 -:1",
+    "r:3 n:1",
+    "r:2 r:2",
+    "r:4"
+   ],
+   "verse": [
+    "-:4",
+    "-:4",
+    "-:4",
+    "-:4",
+    "r:3 n:1",
+    "r:3 n:1",
+    "r:4",
+    "r:2 5:2"
+   ]
+  },
+  "verse": "Dm | Am7/C | Bbmaj7 | F/A | Gm7 | Dm/F | Ebmaj7 | A7sus4 A7",
+  "pre": {
+   "chords": "Gm7 | C7 | Fmaj7 | Em7b5 A7",
+   "tune": "D4:.5 G4:1 A4:.5 Bb4:2 | C5:1 D5:.5 Bb4:1.5 G4:1 | A4:1 C5:2 A4:1 | G4:1 F4:.5 E4:1 -:1.5",
+   "again": {
+    "3": "A4:.5 C5:.5 E5:2 C5:1"
+   }
+  },
+  "bridge": {
+   "chords": "D | A/C# | Bm7 | G | D/F# | Em7 | Gm6 | A7sus4 A7",
+   "tune": "A4:1 D5:2 C#5:.5 D5:.5 | E5:1 C#5:2 -:1 | B4:1.5 C#5:.5 D5:1 A4:1 | B4:3 -:1 | -:.5 A4:.5 F#5:2 E5:1 | D5:1.5 B4:1.5 -:1 | E5:1 D5:.5 Bb4:1.5 -:1 | G4:.5 A4:2 -:1.5"
+  },
+  "answer": "-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4",
+  "tune": "A3:.5 F4:1.5 D4:.5 E4:.5 F4:1 | E4:.5 C4:2 -:1.5 | A3:.5 D4:1 F4:.5 A4:1.5 G4:.5 | F4:3 -:1 | -:1 D4:.5 D4:.5 F4:.5 D4:.5 Bb4:1 | A4:2.5 F4:.5 -:1 | -:.5 G4:1 F4:.5 Eb4:2 | D4:1.5 E4:1.5 -:1",
+  "again": {
+   "5": "-:.5 D4:.5 G4:.5 Bb4:.5 D5:2",
+   "6": "C5:.5 A4:2.5 -:1",
+   "7": "-:.5 Bb4:1 Eb5:.5 D5:2",
+   "8": "Bb4:1 A4:2 -:1"
+  },
+  "last": {
+   "7": "-:.5 Bb4:.5 A4:1 G4:.5 E4:1.5",
+   "8": "F4:1 E4:.5 D4:2 -:.5"
+  },
+  "end": "Gm7 A7 | Dm",
+  "players": [
+   {
+    "name": "Voice",
+    "voice": "leadVoice",
+    "role": "lead"
+   },
+   {
+    "name": "Piano",
+    "voice": "real-grand-dark",
+    "role": "chords",
+    "hook": [
+     "c:1 3':.5 4':.5 3':1 2':1",
+     "c:2 4':1 3':1",
+     "c:1 3':.5 4':.5 3':1 2':1",
+     "c:2 c':2",
+     "c!:3 -:1",
+     "c':2 4':1 3':1",
+     "c':2 c':2",
+     "c':4"
+    ],
+    "verse": [
+     "c':3 4':1",
+     "c':4"
+    ],
+    "low": 50,
+    "high": 70,
+    "voices": 4,
+    "strum": 0.03
+   },
+   {
+    "name": "Cello",
+    "voice": "real-cello",
+    "role": "bass",
+    "low": 36,
+    "high": 50
+   }
+  ],
+  "level": {
+   "Drums": 1.27,
+   "Voice": 1.69,
+   "Piano": 1,
+   "Cello": 1.5
+  }
+ },
+ {
+  "id": "windows-down",
+  "title": "Windows Down",
+  "style": "pop",
+  "key": "B minor",
+  "bpm": 96,
+  "swing": 0,
+  "sign": "The gasp is the song: every line runs until the air is gone and the band stops with it, only the accordion breathes in and a harmonica answers from far off; the last line of all sings straight through the gap and holds the keynote.",
+  "chords": "Bm7 | G | D | A | Gmaj7 | Em7 | F#7 | Bm",
+  "hook": "-:.5 D5:.5 D5:.5 C#5:.5 D5:.5 A4:1 B4:.5 | D5:.5 F#5:1 E5:.5 D5:.5 -:1.5 | -:.5 D5:.5 D5:.5 C#5:.5 D5:.5 A4:1 F#4:.5 | A4:.5 C#5:1 B4:.5 A4:.5 -:1.5 | -:.5 D5:.5 D5:.5 C#5:.5 D5:.5 A4:1 B4:.5 | D5:.5 E5:1 D5:.5 B4:.5 -:1.5 | -:.5 C#5:.5 C#5:.5 B4:.5 C#5:.5 A#4:1.5 | B4:2.5 -:1.5",
+  "lead": "leadVoice",
+  "echo": "real-harmonica",
+  "beat": {
+   "sounds": {
+    "Kick": "live-hand-conga",
+    "Snare": "live-hand-conga-high",
+    "Hat": "live-hand-shaker"
+   },
+   "hook": {
+    "Kick": "x-----x---o-----|x-----x---------",
+    "Snare": "----x--o----x-o-|----x--o--------",
+    "Clap": "------------x---|----------------",
+    "Rim": "----------------",
+    "Hat": "o-xoo-xoo-xoo-xo|o-xoo-xo--------",
+    "Open hat": "----------------",
+    "Tambourine": "--------o-------|----------------"
+   },
+   "verse": {
+    "Kick": "----------------|----------------|----------------|----------------|x-----o---------|x-----------o---|x-----o---------|x-----------o---",
+    "Snare": "----------------",
+    "Clap": "----------------",
+    "Rim": "----------------",
+    "Hat": "o--o--o---------|o--o--o-----o-o-",
+    "Open hat": "----------------",
+    "Tambourine": "----------------"
+   },
+   "build": {
+    "Kick": "x---------------|x-------o-------|x-----x---x-----|x---x---x-------",
+    "Snare": "----------------|----------------|----o--o----o-o-|--o-o-x---------",
+    "Clap": "----------------",
+    "Rim": "----------------",
+    "Hat": "o---o---o---o---|o-o-o-o-o-o-o-o-|o-xoo-xoo-xoo-xo|o-xoo-xoo-------",
+    "Open hat": "----------------",
+    "Tambourine": "----------------"
+   },
+   "fill": {
+    "Kick": "x-----x---------",
+    "Snare": "----x--oo-------",
+    "Clap": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Open hat": "----------------",
+    "Tambourine": "----------------"
+   },
+   "last": {
+    "Kick": "x-----x---o-----|x-----x---------",
+    "Snare": "----x--o----x-o-|----x--o--------",
+    "Clap": "----o-------x---|----x-----------",
+    "Rim": "----------------",
+    "Hat": "o-xoo-xoo-xoo-xo|o-xoo-xo--------",
+    "Open hat": "----------------",
+    "Tambourine": "x-o-x-o-x-o-x-o-|x-o-x-o---------"
+   }
+  },
+  "bass": {
+   "hook": [
+    "r:1.5 r:1 8':.5 n:1",
+    "r:1.5 5:1 -:1.5",
+    "r:1.5 r:1 5':.5 n:1",
+    "r:1.5 5:1 -:1.5",
+    "r:1.5 r:1 8':.5 n:1",
+    "r:1.5 5:1 -:1.5",
+    "r:1.5 r:1 5':.5 n:1",
+    "r:2.5 -:1.5"
+   ],
+   "verse": [
+    "-:4",
+    "-:4",
+    "-:4",
+    "-:4",
+    "r:1.5 5:2.5",
+    "r:3 n:1",
+    "r:1.5 5:2.5",
+    "r:2 r:1 -:1"
+   ]
+  },
+  "verse": "Bm | E | Gmaj7 | D | Bm | E | Gmaj7 | F#7sus4 F#7",
+  "pre": {
+   "chords": "Em7 | G | A | F#7",
+   "tune": "G4:1.5 A4:.5 B4:2 | D5:1.5 B4:.5 G4:1 B4:1 | C#5:1.5 D5:.5 E5:1.5 D5:.5 | C#5:2.5 -:1.5",
+   "again": {
+    "2": "D5:1.5 E5:.5 D5:1 B4:1"
+   }
+  },
+  "bridge": {
+   "chords": "Gmaj7 | A | F#m7 | Bm7 | Gmaj7 | A | Em7 | F#7sus4 F#7",
+   "tune": "F#4:1 B4:2.5 A4:.5 | A4:1 E4:2 -:1 | F#4:1 C#5:2.5 B4:.5 | B4:1 F#4:2 -:1 | G4:1 D5:2.5 C#5:.5 | C#5:1 E5:2 -:1 | D5:1.5 B4:.5 G4:1 B4:1 | F#4:1 C#5:1.5 -:1.5"
+  },
+  "answer": "-:4 | -:2.5 B4':.5 A4':.5 G4':.5 | -:4 | -:2.5 A4':.5 B4':.5 C#5':.5 | -:4 | -:4 | -:4 | -:2.5 D4':.5 E4':.5 F#4':.5",
+  "tune": "B3:.75 D4:.75 F#4:1.5 -:1 | G#4:2 F#4:.5 E4:.5 -:1 | B3:.75 D4:.75 G4:1 F#4:.5 E4:1 | F#4:.5 A4:2.5 -:1 | -:1 A4:.5 B4:.5 A4:.75 F#4:1.25 | G#4:.75 B4:.75 E4:1.5 -:1 | -:1 G4:.5 A4:.5 B4:.75 A4:.75 G4:.5 | F#4:.75 E4:.75 C#4:1.5 -:1",
+  "again": {
+   "2": "G#4:1.5 A4:.5 B4:1 -:1",
+   "5": "-:1 B4:.5 C#5:.5 D5:2",
+   "6": "B4:.75 G#4:.75 B4:1.5 -:1",
+   "7": "-:.5 B4:.5 D5:1.5 C#5:.5 B4:1",
+   "8": "C#5:3 -:1"
+  },
+  "last": {
+   "7": "-:.5 C#5:.5 C#5:.5 B4:.5 C#5:.5 E5:1 D5:.5",
+   "8": "C#5:.5 B4:3.5"
+  },
+  "end": "F#7 | Bm",
+  "players": [
+   {
+    "name": "Voice",
+    "voice": "leadVoice",
+    "role": "lead"
+   },
+   {
+    "name": "Harmonica",
+    "voice": "real-harmonica",
+    "role": "backing"
+   },
+   {
+    "name": "Steel guitar",
+    "voice": "real-steel",
+    "role": "chords",
+    "hook": [
+     "c:1 c':.5 c:1 c':.5 c':1",
+     "c:1 c':.5 c:1 -:1.5"
+    ],
+    "verse": [
+     "c':1.5 c':1.5 -:1",
+     "c':3 -:1"
+    ],
+    "low": 45,
+    "high": 69,
+    "voices": 4,
+    "strum": 0.03
+   },
+   {
+    "name": "Accordion",
+    "voice": "real-accordion",
+    "role": "pad",
+    "hook": [
+     "-:4",
+     "-:2.5 c':1.5"
+    ],
+    "verse": [
+     "-:4",
+     "-:3 c':1"
+    ],
+    "low": 61,
+    "high": 76,
+    "voices": 3
+   },
+   {
+    "name": "Bass",
+    "voice": "real-finger-bass",
+    "role": "bass",
+    "low": 28,
+    "high": 43
+   }
+  ],
+  "level": {
+   "Drums": 1.16,
+   "Voice": 2.15,
+   "Harmonica": 1.15,
+   "Steel guitar": 0.45,
+   "Accordion": 0.68,
+   "Bass": 0.98
+  }
+ },
+ {
+  "id": "rnb-coat-chair",
+  "title": "Coat on the Chair",
+  "style": "rnb",
+  "key": "Ab major",
+  "bpm": 84,
+  "hook": "F4:.75 Eb4:.75 C5:1.5 Bb4:1 | Ab4:.5 G4:2 -:1 Ab4:.5 | Bb4:.75 Ab4:.75 F4:1.5 Ab4:1 | Bb4:2 -:1 Ab4:.5 Bb4:.5 | C5:.75 Bb4:.75 Eb5:1.5 C5:1 | Ab4:.5 G4:2 -:1 G4:.5 | Ab4:.75 F4:.75 Db5:1.5 Bb4:1 | C5:.5 Ab4:2 -:1 G4:.5",
+  "chords": "Dbmaj7 | Cm7 | Bbm9 | Eb7sus4 | Dbmaj9 | Fm9 | Db Eb7 | Abmaj7",
+  "swing": 0.2,
+  "lead": "leadVoice",
+  "echo": "real-tine",
+  "sign": "The swing of a sixth goes from hand to hand: the voice opens it upwards, the finger bass swings it up again from below in the hole after each line while the deep bass keeps still, and the bridge turns it round and lets it fall.",
+  "verse": "Abmaj7 | C7 | Fm7 | Bbm7 Eb7 | Abmaj7 | C7 | Fm7 Dbm6 | Eb7",
+  "tune": "-:.5 C4:.25 Eb4:.25 Eb4:1.5 C4:.5 Eb4:1 | E4:2.5 -:1 C4:.5 | F4:.5 G4:.5 Ab4:1.5 F4:.5 Eb4:1 | Db4:2 -:2 | -:.5 C4:.25 Eb4:.25 Eb4:1.5 C4:.5 F4:1 | G4:2 E4:.5 -:1 G4:.5 | Ab4:1.5 F4:.5 Ab4:.5 Bb4:.5 Fb4:1 | Eb4:2.5 -:1 G4:.5",
+  "again": {
+   "5": "-:.5 Eb4:.25 Ab4:.25 Ab4:1.5 Eb4:.5 Ab4:1",
+   "6": "Bb4:3 -:.5 G4:.5",
+   "7": "Ab4:.5 C5:1.5 Db5:1.5 Ab4:.5",
+   "8": "Bb4:2.5 -:1 G4:.5"
+  },
+  "pre": {
+   "chords": "Fm7 | Bbm7 | Gbmaj7 | Eb7",
+   "tune": "Ab4:1 C5:2 Bb4:.5 Ab4:.5 | Bb4:.5 Db5:2 C5:.5 Bb4:1 | Db5:1.5 Bb4:1 Ab4:.5 F4:1 | G4:2.5 -:1 G4:.5"
+  },
+  "bridge": {
+   "chords": "Bmaj7 | Gb/Bb | Abm7 | Emaj7 | Bmaj7 | Gb/Bb | Emaj7 | Eb7",
+   "tune": "Eb5:3 Gb4:1 | Bb4:2.5 -:1.5 | Cb5:3 Eb4:1 | Ab4:2.5 -:.5 Ab4:.5 Bb4:.5 | Eb5:1.5 Gb5:1.5 Eb5:1 | Db5:2.5 -:1 Bb4:.5 | Cb5:1.5 Ab4:1.5 Eb4:.5 Fb4:.5 | G4:2.5 -:1 G4:.5"
+  },
+  "answer": "-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4",
+  "last": {
+   "7": "Bb4:.75 Ab4:.75 F5!:1.5 Eb5:1",
+   "8": "Bb4:.5 Ab4:3 -:.5"
+  },
+  "end": "Db Eb7 | Ab",
+  "players": [
+   {
+    "name": "Voice",
+    "voice": "leadVoice",
+    "role": "lead"
+   },
+   {
+    "name": "Electric piano",
+    "voice": "real-tine",
+    "role": "chords",
+    "hook": [
+     "-:.75 c:1.25 c':1 -:1",
+     "c:2.25 -:1.75"
+    ],
+    "verse": [
+     "1':.5 3':.5 4':1 c':1 -:1",
+     "c':2.25 -:1.75"
+    ],
+    "low": 53,
+    "high": 74,
+    "voices": 4,
+    "strum": 0.02
+   },
+   {
+    "name": "Deep bass",
+    "voice": "sub808",
+    "role": "bass",
+    "low": 28,
+    "high": 40
+   },
+   {
+    "name": "Finger bass",
+    "voice": "real-finger-bass",
+    "role": "bass",
+    "low": 36,
+    "high": 53,
+    "hook": [
+     "-:1.5 8':.5 -:2",
+     "-:2.25 3:.5 8!:.75 5':.5",
+     "-:1.5 8':.5 -:2",
+     "-:2.25 3:.5 8!:.75 n':.5",
+     "-:1.5 8':.5 -:2",
+     "-:2.25 3:.5 8!:.75 5':.5",
+     "-:1.5 8':.5 -:2",
+     "-:2.25 3:.25 8!:1 5':.5"
+    ],
+    "verse": [
+     "r:1.5 5':.5 -:2",
+     "r:2 -:.5 3:.5 8:1",
+     "r:1.5 5':.5 -:2",
+     "r:1.5 -:.5 r:.5 3:.5 8:1",
+     "-:4",
+     "-:2.5 3:.5 8:1",
+     "-:4",
+     "-:2.5 3:.5 8:1"
+    ]
+   }
+  ],
+  "bass": {
+   "hook": [
+    "r:1.5 r:1.5 -:.5 n:.5",
+    "r:2.25 -:1.75",
+    "r:1.5 r:1.5 -:.5 n:.5",
+    "r:1.5 r:.75 -:1.75"
+   ],
+   "verse": [
+    "-:4",
+    "-:4",
+    "-:4",
+    "-:4",
+    "r:3 -:1",
+    "r:2.5 -:1.5",
+    "r:2 r:2",
+    "r:2.5 -:1.5"
+   ]
+  },
+  "sounds": {
+   "Kick": "live-dusty-kick",
+   "Snap": "live-dusty-stick",
+   "Hat": "live-pop-ride",
+   "Shaker": "live-hand-tambourine"
+  },
+  "beat": {
+   "hook": {
+    "Kick": "X-----x---------|x-----x---------|X-----x---------|x-----x-------o-",
+    "Snap": "---o--------o---|---o-----o------",
+    "Snare": "--------X-------|--------X------o",
+    "Hat": "--x---x---x---x-",
+    "Shaker": "----------------|----------o-oo--"
+   },
+   "verse": {
+    "Kick": "----------------|----------------|----------------|----------------|x---------------|x---------------|x-------x-------|x---------------",
+    "Snap": "--------x-------",
+    "Snare": "----------------",
+    "Hat": "----------------|----------------|----------------|----------------|--o---o---o---o-|--o---o---o---o-|--o---o---o---o-|--o---o---o---o-",
+    "Shaker": "----------------"
+   },
+   "build": {
+    "Kick": "x---------------|x---------------|x-------x-------|x---------------",
+    "Snap": "--------x-------|--------x-------|--------x-------|--------x-------",
+    "Snare": "----------------",
+    "Hat": "--o---o---o---o-|--o---o---o---o-|--x---x---x---x-|--x---x---------",
+    "Shaker": "----------------"
+   },
+   "fill": {
+    "Kick": "x-----x---------",
+    "Snare": "--------X-oo----"
+   }
+  },
+  "level": {
+   "Drums": 0.77,
+   "Voice": 2.43,
+   "Electric piano": 0.62,
+   "Deep bass": 0.71,
+   "Finger bass": 1.29
+  }
+ },
+ {
+  "id": "rnb-told-everything",
+  "title": "Told You Everything",
+  "style": "rnb",
+  "key": "Eb major",
+  "bpm": 68,
+  "hook": "C5:1.5 Eb5:.5 Bb4:1.5 -:.5 | G5:2 F5:.5 D5:1 -:.5 | Eb5:.5 C5:.5 Ab4:1 -:.5 Ab4:.5 Bb4:.5 C5:.5 | Bb4:2.5 -:1.5 | C5:1.5 Eb5:.5 Bb4:1.5 -:.5 | F5:2 Eb5:.5 Cb5:1 -:.5 | Ab4:.5 C5:1.5 Bb4:2 | G4:3 -:1",
+  "chords": "Abmaj9 | Gm7 | Fm9 | Bb7sus4 | Cm7 | Abm6 | Fm7 Bb7 | Eb",
+  "swing": 0.12,
+  "lead": "leadVoice",
+  "echo": "real-cello",
+  "sign": "Three notes are the whole confession, a step down and a third down: the verse tries them under its breath (G F D), the hook shouts them at the top, the cello gives them back once as each hook runs out (C Bb G), and the last hook says them low and only then goes home.",
+  "verse": "Eb | Gm/D | Cm7 | Bbm7 Eb7 | Abmaj7 | Gm7 | Fm7 | Bb7",
+  "tune": "Bb3:.5 Eb4:1 G4:.5 F4:.5 Eb4:1 -:.5 | D4:1 F4:.5 Bb4:1.5 -:1 | -:.5 Bb4:.5 G4:.5 Eb4:.5 C4:1 Eb4:1 | Ab4:.5 F4:.5 Db4:2.5 -:.5 | -:.5 Ab4:1 G4:.5 Eb4:1 C4:1 | Bb3:.5 G4:2 F4:.5 D4:1 | -:1 C4:.5 Eb4:.5 Ab4:1 C5:1 | Bb4:3 -:1",
+  "again": {
+   "5": "-:.5 C5:1 Bb4:.5 Ab4:1 Eb4:1",
+   "6": "Bb3:.5 Bb4:2 F4:.5 D4:1",
+   "7": "-:1 C4:.5 Ab4:.5 C5:1 Eb5:1",
+   "8": "D5:.5 Bb4:2.5 -:1"
+  },
+  "pre": {
+   "chords": "Cm7 | F7/A | Abmaj7 | Bb7",
+   "tune": "-:.5 G4:.5 Bb4:.5 C5:2 Bb4:.5 | A4:2 C5:.5 Eb5:1.5 | C5:.5 Eb5:1.5 C5:.5 Bb4:.5 Ab4:1 | Bb4:.5 D5:2 -:1.5"
+  },
+  "bridge": {
+   "chords": "Cm7 | G7/B | Bbm7 | Am7b5 | Abmaj7 | Eb/G | Fm9 | Bb7sus4",
+   "tune": "-:1 Eb4:2 G4:1 | F4:3 -:1 | -:1 F4:2 Ab4:1 | G4:3 -:1 | -:1 Ab4:1.5 C5:.5 Eb5:1 | D5:.5 Eb5:2.5 -:1 | -:1 C5:1.5 Eb5:.5 F5:1 | Eb5:2.5 -:1.5"
+  },
+  "answer": "-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:3.5 C4':.5 | Bb3:2 -:1 G3:1",
+  "last": {
+   "7": "G4:.5 F4:.5 D4:.5 Bb4:.5 Ab5:1 F5:1",
+   "8": "Eb5:3 -:1"
+  },
+  "end": "Gm7 Bb7 | Eb",
+  "band": "strings",
+  "play": {
+   "Dark piano": {
+    "hook": [
+     "4:.5 3':.5 2':.5 1':2.5",
+     "4:1 3':.5 1':2.5"
+    ],
+    "verse": [
+     "4':.5 3':.5 1':2 -:1"
+    ]
+   },
+   "Slow strings": {
+    "hook": [
+     "-:2 c':2",
+     "c:3.5 -:.5"
+    ],
+    "verse": [
+     "-:4",
+     "-:2 c':2"
+    ]
+   }
+  },
+  "bass": {
+   "hook": [
+    "r:1.5 5:.5 r:2",
+    "r:2.5 5:.5 n:1",
+    "r:1.5 8':.5 5:1 n:1",
+    "r:2.5 -:1.5",
+    "r:1.5 5:.5 r:1 n:1",
+    "r:3 -:1",
+    "r:2 r:1.5 n:.5",
+    "r:2.5 -:1.5"
+   ],
+   "verse": [
+    "r:3 -:1",
+    "r:3 n:1",
+    "r:2.5 5':.5 n:1",
+    "r:2 r:1.5 -:.5",
+    "r:3 n:1",
+    "r:2.5 5':.5 n:1",
+    "r:3 n:1",
+    "r:2.5 -:1.5"
+   ]
+  },
+  "sounds": {
+   "Snap": "rim-click",
+   "Hat": "live-dusty-hat",
+   "Kick": "live-lofi-kick"
+  },
+  "beat": {
+   "hook": {
+    "Kick": "X-----x---------|X---------x-----|x-----x---------|x---------------|X-----x---------|x---------------|x-------x-------|x---------------",
+    "Snare": "------------X---|------------X---|------------X---|------------X-o-|------------x---|------------x---|----------------|----------------",
+    "Snap": "---o------o-----|---o------o-----|---o------o-----|---o------o-----|---o------o-----|---o------------|---o------------|----------------",
+    "Hat": "x---x-x-x---x---|x---x-x-x---x---|x---x-x-x---x---|x---x-x-x---x---|x---x---x---x---|x---x---x---x---|x-------x-------|----------------",
+    "Shaker": "o-oxo-oxo-oxo-ox|o-oxo-oxo-oxo-ox|----------------|----------------|----------------|----------------|----------------|----------------"
+   },
+   "verse": {
+    "Kick": "----------------|----------------|----------------|----------------|x---------------|x---------------|x---------------|x---------------",
+    "Snare": "----------------",
+    "Snap": "------------o---",
+    "Hat": "----------------|----------------|----------------|----------------|x-------x-------|x-------x-------|x-------x-------|x-------x-------",
+    "Shaker": "----------------"
+   },
+   "build": {
+    "Kick": "x---------------|x---------------|x-----x---------|x-----x---------",
+    "Snare": "----------------",
+    "Snap": "------------x---|------------x---|------------x---|----------------",
+    "Hat": "x---x---x---x---|x---x---x---x---|x-x-x-x-x-x-x-x-|x-x-x-x-x-------",
+    "Shaker": "----------------"
+   },
+   "fill": {
+    "Kick": "x---------------",
+    "Snare": "------------x-xo"
+   }
+  }
+ },
+ {
+  "id": "rnb-same-stone",
+  "title": "Onto the Same Stone",
+  "style": "rnb",
+  "key": "A minor",
+  "bpm": 64,
+  "hook": "G4:3 A4:.25 C5:.75 | G4:2 -:1 A4:.25 C5:.75 | E5:1.5 D5:.5 B4:2 | -:1 A4:.25 C5:1.75 A4:.25 C5:.75 | B4:1.5 A4:.5 G4:1 G4:.25 B4:.75 | A4:1.5 G4:.5 F4:1 F4:.25 A4:.75 | D5:1.5 C5:.5 B4:2 | A4:2 -:1 A4:.25 C5:.75",
+  "chords": "Fmaj9 | Em7 Am7 | Dm9 E7 | Fmaj7 | Em7 | Dm9 | Bm7b5 E7 | Am9",
+  "swing": 0.18,
+  "lead": "leadVoice",
+  "echo": "real-oohs",
+  "sign": "The second voice steps onto the same E in every bar while the chords move beneath it like water; in the bridge the first voice stands on that note too, an octave higher, and only the last hook lets hands and feet join in, clapping the snap.",
+  "verse": "Am7 | D/F# | Fmaj7 | E7sus4 E7 | Am7 | D/F# | Dm7 | E7sus4 Am7",
+  "tune": "E4:1.5 D4:.5 C4:.5 A3:1 -:.5 | -:.5 D4:.5 E4:.5 F#4:2.5 | F4:.5 A4:1.5 G4:.5 E4:.5 C4:1 | D4:.5 B3:2 -:1.5 | E4:1.5 D4:.5 C4:.5 G4:1 -:.5 | -:.5 G4:.5 A4:.5 F#4:2.5 | F4:1.5 A4:.5 G4:.5 F4:.5 D4:1 | E4:2 -:1 A4:.25 C5:.75",
+  "again": {
+   "5": "E4:1.5 G4:.5 A4:.5 C5:1 -:.5",
+   "6": "-:.5 B4:.5 C5:.5 A4:2.5",
+   "7": "D5:2.5 C5:.5 A4:1",
+   "8": "B4:2 -:1 A4:.25 C5:.75"
+  },
+  "pre": {
+   "chords": "Dm7 | Em7 | F#m7b5 | G7sus4",
+   "tune": "F4:1 A4:2.5 G4:.5 | G4:.5 B4:2 A4:.5 B4:1 | C5:1.5 B4:.5 A4:.5 C5:1.5 | D5:2.5 -:.5 A4:.25 C5:.75"
+  },
+  "bridge": {
+   "chords": "Amaj7 | F#m7 | Dmaj9 | C#m7 | Cmaj7 | Bm7 | Fmaj7 | E7sus4 Am7",
+   "tune": "-:1 C#5:.5 E5:2.5 | C#5:2.5 -:1.5 | -:1 C#5:.5 E5:2.5 | B4:2.5 -:1.5 | -:.5 B4:.5 D5:.5 E5:2.5 | D5:1.5 B4:.5 F#4:1.5 -:.5 | -:.5 A4:.5 C5:.5 E5:2.5 | B4:2 -:1 A4:.25 C5:.75"
+  },
+  "answer": "-:2 C4:.25 E4:.75 -:1 | -:2 C4:.25 E4:.75 -:1 | -:2.75 B3:.25 E4:1 | -:1.5 C4':.5 E4':1 -:1 | -:2 D4:.25 E4:.75 -:1 | -:.5 C4:.25 E4:.75 -:2.5 | -:2.5 D4:.25 E4:1.25 | -:1 C4:.25 E4:1.75 -:1",
+  "last": {
+   "7": "F5!:1.5 E5:.5 D5:1 G#4:.25 B4:.75",
+   "8": "A4:3 -:1"
+  },
+  "end": "Bm7b5 E7 | Am9",
+  "players": [
+   {
+    "name": "Voice",
+    "voice": "leadVoice",
+    "role": "lead"
+   },
+   {
+    "name": "Second voice",
+    "voice": "real-oohs",
+    "role": "backing"
+   },
+   {
+    "name": "Jazz organ",
+    "voice": "real-jazz-organ",
+    "role": "chords",
+    "hook": [
+     "c:2 c':1 -:1"
+    ],
+    "verse": [
+     "-:.5 c':3 -:.5",
+     "c':2 c':1 -:1"
+    ],
+    "low": 52,
+    "high": 71,
+    "voices": 4
+   },
+   {
+    "name": "Upright bass",
+    "voice": "real-upright",
+    "role": "bass",
+    "low": 28,
+    "high": 45
+   }
+  ],
+  "bass": {
+   "hook": [
+    "r:2 5:.5 -:.5 n:1",
+    "r:2 r:1 n:1",
+    "r:1.5 5:.5 r:1.5 -:.5",
+    "r:2.5 5:.5 n:1",
+    "r:1.5 5:.5 8:1 n:1",
+    "r:1.5 5:.5 8:1 n:1",
+    "r:2 r:1.5 -:.5",
+    "r:2 8':.5 5':.5 -:1"
+   ],
+   "verse": [
+    "r:2.5 5':.5 -:1",
+    "r:3 n:1",
+    "r:2.5 5':.5 n:1",
+    "r:2 r:1 -:1",
+    "r:2.5 5':.5 -:1",
+    "r:3 n:1",
+    "r:2 5':1 n:1",
+    "r:2 r:1 -:1"
+   ]
+  },
+  "sounds": {
+   "Kick": "live-stomp",
+   "Snap": "live-hand-claps",
+   "Shaker": "live-hand-tambourine"
+  },
+  "beat": {
+   "hook": {
+    "Kick": "----------------",
+    "Snap": "----------------",
+    "Snare": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "verse": {
+    "Kick": "----------------",
+    "Snap": "----------------",
+    "Snare": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "build": {
+    "Kick": "----------------",
+    "Snap": "----------------",
+    "Snare": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "fill": {
+    "Kick": "----------------",
+    "Snap": "----------------",
+    "Snare": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----------------"
+   },
+   "last": {
+    "Kick": "X-----x---------|X-----x---x-----",
+    "Snap": "------------Xx--",
+    "Snare": "----------------",
+    "Hat": "----------------",
+    "Shaker": "----x-------o---|----x-----o-----"
+   }
+  },
+  "level": {
+   "Drums": 0.78,
+   "Voice": 2.33,
+   "Second voice": 1.45,
+   "Jazz organ": 0.67,
+   "Upright bass": 1.29
+  }
+ },
+ {
+  "id": "gold-and-yawning",
+  "title": "Gold and Yawning",
+  "style": "trap",
+  "key": "A major",
+  "bpm": 141,
+  "swing": 0,
+  "sign": "Every second line is the line before with its end cut off, in the voice, the pluck and the hats alike; only the last line of the song yawns all the way down to A.",
+  "chords": "Dmaj7 | E | F#m7 | A | C#m7 | E7 | Bm7 E7 | A",
+  "hook": "-:1 A4:.5 C#5:.5 G#4:2 | B4:1.5 G#4:.5 E4:1 -:1 | -:1 A4:.5 C#5:.5 F#5:1.5 E5:.5 | C#5:2 -:2 | -:1 A4:.5 C#5:.5 E5:2 | D5:1.5 B4:.5 G#4:1 -:1 | -:1 A4:.5 C#5:.5 E5:1.5 C#5:.5 | A4:2.5 -:1.5",
+  "lead": "leadVoice",
+  "echo": "synthPluck",
+  "sounds": {
+   "Clap": "clap-snap"
+  },
+  "beat": {
+   "hook": {
+    "Kick": "X-----x-----x---|X-----x---------|X-----x-----x---|X-----x---------|X-----x-----x---|X-----x---------|X-------x---x---|X-----x---------",
+    "Clap": "--------X--o----|--------X-------",
+    "Hat": "x--x--x-x--xr---|x--x--x---------",
+    "Open hat": "----------------|------------o---",
+    "Rim": "----------------"
+   },
+   "verse": {
+    "Kick": "X---------------|X-----x---------",
+    "Clap": "----------------|--------x-------",
+    "Hat": "o--o--o-o--o----|o--o------------",
+    "Open hat": "----------------",
+    "Rim": "----------------"
+   },
+   "build": {
+    "Kick": "X---------------|X---------------|X-----x---------|X---------------",
+    "Clap": "--------x-------|--------x-------|--------x-------|----------------",
+    "Hat": "x--x--x-x--x----|x--x--x-x--x----|x--x--x-x--x--r-|x--x--x---------"
+   },
+   "fill": {
+    "Kick": "X-----x---------",
+    "Clap": "--------X-------",
+    "Hat": "x--x--x---------"
+   }
+  },
+  "bass": {
+   "hook": [
+    "r!:1.5 r:1.5 8':.5 -:.5",
+    "r!:1.5 8':1 -:.5 n:1",
+    "r!:1.5 r:1.5 5:.5 -:.5",
+    "r!:1.5 8':1 -:.5 n:1",
+    "r!:1.5 r:1.5 5:.5 -:.5",
+    "r!:1.5 8':1 -:.5 n:1",
+    "r!:1.5 -:.5 r:1 5:1",
+    "r!:1.5 r:1.5 -:1"
+   ],
+   "verse": [
+    "r:2 -:.5 5:.5 r:1",
+    "r:1.5 r:1.5 n:1"
+   ]
+  },
+  "verse": "F#m7 | B7 | Dmaj7 | A | Bm7 | C#7 | F#m7 | E7",
+  "pre": {
+   "chords": "Bm7 | C#m7 | Dmaj7 | E7sus4",
+   "tune": "A4:3 G#4:.5 A4:.5 | B4:3 A4:.5 B4:.5 | C#5:2.5 B4:.5 A4:1 | B4:2.5 -:1.5",
+   "again": {
+    "3": "C#5:1.5 E5:1.5 C#5:1"
+   }
+  },
+  "bridge": {
+   "chords": "F#m7 | C#m7 | Dmaj7 | A/C# | Bm7 | F#m7 | Dm6 | E7",
+   "tune": "E5:2.5 C#5:.5 A4:1 | G#4:3 -:1 | D5:2.5 C#5:.5 A4:1 | E4:3 -:1 | F#5:2.5 D5:.5 B4:1 | A4:3 -:1 | F5!:2 D5:1 B4:1 | G#4:1 B4:1.5 -:1.5"
+  },
+  "answer": "-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4",
+  "tune": "A4:1.5 F#4:.5 E4:.5 C#4:1.5 | -:.5 D#4:.5 F#4:2 E4:1 | D4:1 F#4:.5 E4:1 C#4:.5 B3:1 | A3:.5 C#4:2.5 -:1 | B4:1.5 A4:.5 F#4:.5 D4:1.5 | -:.5 E#4:.5 G#4:2 F#4:1 | F#4:1 A4:.5 G#4:1 -:1.5 | E4:.5 G#4:1.5 -:2",
+  "again": {
+   "4": "C#4:.5 E4:2.5 -:1",
+   "7": "F#4:1 A4:.5 C#5:1 -:1.5",
+   "8": "B4:.5 G#4:1.5 -:2"
+  },
+  "last": {
+   "7": "-:1 A4:.5 C#5:.5 G#5!:1 F#5:.5 E5:.5",
+   "8": "C#5:.5 B4:.5 A4:3"
+  },
+  "end": "Bm7 E7 | A",
+  "players": [
+   {
+    "name": "Voice",
+    "voice": "leadVoice",
+    "role": "lead"
+   },
+   {
+    "name": "Pluck",
+    "voice": "synthPluck",
+    "role": "keys",
+    "hook": [
+     "c:.5 4':.5 -:1 2':.5 -:.5 1':.5 -:.5",
+     "c:.5 4':.5 -:3"
+    ],
+    "verse": [
+     "c':.5 -:.5 1':.5 3':.5 -:.5 2':.5 4':.5 -:.5",
+     "c':.5 -:.5 1':.5 3':.5 -:2"
+    ],
+    "low": 57,
+    "high": 76,
+    "voices": 4
+   },
+   {
+    "name": "808",
+    "voice": "sub808",
+    "role": "bass",
+    "low": 28,
+    "high": 42
+   }
+  ],
+  "level": {
+   "808": 0.51,
+   "Drums": 0.67,
+   "Voice": 1.48,
+   "Pluck": 1.32
+  }
+ },
+ {
+  "id": "quiet-house",
+  "title": "Quiet House",
+  "style": "trap",
+  "key": "D minor",
+  "bpm": 132,
+  "swing": 0,
+  "sign": "Every part is quiet at both ends and cries out once in its middle, with a leap of a sixth; the clap and the full choir come only with the cry.",
+  "chords": "Dm9 | Bbmaj7 | Gm9 | A7 | Bbmaj7 | F/A | Gm7 A7 | Dm",
+  "hook": "A4:1.5 F4:1.5 G4:1 | E4:2.5 D4:.5 -:1 | A4:1.5 F4:1.5 G4:.5 F4:.5 | E4:2 -:1 A4:.5 C#5:.5 | F5:1.5 D5:1.5 E5:1 | C5:3 A4:1 | Bb4:1.5 G4:.5 E4:1 C#4:1 | E4:.5 D4:2.5 -:1",
+  "lead": "real-english-horn",
+  "echo": "real-violin",
+  "beat": {
+   "hook": {
+    "Kick": "X-------------x-|X---------------|X-------------x-|X---------------|X-----x---x-----|X-----x-------x-|X-------x-------|X---------------",
+    "Clap": "----------------|----------------|----------------|----------------|--------X-------|--------X-------|----------------|----------------",
+    "Hat": "o---o---o---o---|o---o---o-------|o---o---o---o---|o---o---o---x-t-|x-x-x-x-x-xrx-x-|x-x-x-x-x-x-r---|o---o---o---o---|o---o-----------",
+    "Open hat": "----------------",
+    "Rim": "------o-----x---|------o-----x---|------o-----x---|------o-----x---|----------------|----------------|------o-----x---|------o-----x---"
+   },
+   "verse": {
+    "Kick": "X---------------|----------------|X---------------|----------------|X-------x-------|X---------------|X---------------|----------------",
+    "Clap": "----------------",
+    "Hat": "----------------|----------------|----------------|----------------|o---o---o---o---|o---o---o---o---|----------------|----------------",
+    "Open hat": "----------------",
+    "Rim": "------o-----o---|------------o---"
+   },
+   "build": {
+    "Kick": "X---------------|X---------------|X-------x-------|X---------------",
+    "Rim": "------------o---|------------o---|----o-------o---|----------------",
+    "Hat": "o---o---o---o---|o---o---o---o---|o-o-o-o-o---o---|----------------"
+   },
+   "fill": {
+    "Kick": "X---------------",
+    "Rim": "------o---------"
+   }
+  },
+  "bass": {
+   "hook": [
+    "r!:3 -:.5 r':.5",
+    "r:3 -:1",
+    "r!:3 -:.5 r':.5",
+    "r:2.5 -:.5 n:1",
+    "r!:1.5 r:1 5:1 -:.5",
+    "r!:1.5 r:1.5 n:1",
+    "r:2 r:1.5 -:.5",
+    "r:3 -:1"
+   ],
+   "verse": [
+    "r:3 -:1",
+    "r':2 -:2",
+    "r:3 -:1",
+    "r':2 -:2",
+    "r!:2 r:1.5 -:.5",
+    "r:3 -:1",
+    "r:3 -:1",
+    "r':2 -:1 n:1"
+   ]
+  },
+  "verse": "Dm9 | C | Bbmaj7 | F | Gm7 | Dm | Ebmaj7 | A7",
+  "pre": {
+   "chords": "Gm7 | F/A | Bbmaj7 | A7",
+   "tune": "D4:.5 F4:1.5 D4:.5 G4:1.5 | D4:.5 A4:3.5 | D4:.5 Bb4!:2.5 A4:.5 G4:.5 | F4:.5 E4:2 -:1.5"
+  },
+  "bridge": {
+   "chords": "F | C/E | Dm7 | Bbmaj7 | Gm7 | F/A | Ebmaj7 | A7",
+   "tune": "C4:1 A4:2.5 G4:.5 | E4:3 -:1 | A4:1 F5:2.5 E5:.5 | D5:3 -:1 | Bb4:.5 D5:.5 G5!:2 F5:1 | C5:3 -:1 | G4:1 Eb5:2 D5:1 | C#5:1 A4:1.5 -:1.5"
+  },
+  "answer": "-:4 | -:1 D5':1.5 F4':1.5 | -:4 | -:.5 A4':1 G4':1.5 -:1 | -:4 | -:.5 F4':.5 G4':.5 A4':1.5 -:1 | -:4 | -:1 F4':1 A4':2",
+  "tune": "D4:.5 F4:1 E4:.5 C4:2 | -:1 E4:.5 D4:1 C4:.5 A3:1 | Bb3:.5 D4:1 F4:1.5 E4:1 | C4:.5 A3:2.5 -:1 | Bb3:1 G4!:2 F4:.5 D4:.5 | E4:.5 F4:2.5 -:1 | D4:.5 Eb4:1 D4:.5 Bb3:1 -:1 | E4:1.5 C#4:1.5 -:1",
+  "again": {
+   "5": "D4:1 Bb4!:2 A4:.5 F4:.5",
+   "6": "G4:.5 A4:2.5 -:1",
+   "7": "F4:.5 G4:1 F4:.5 Eb4:1 -:1",
+   "8": "G4:1.5 E4:1.5 -:1"
+  },
+  "last": {
+   "7": "Bb4:1.5 G4:1.5 A4:1",
+   "8": "E4:1 D4:3"
+  },
+  "end": "Gm7 A7 | Dm",
+  "players": [
+   {
+    "name": "English horn",
+    "voice": "real-english-horn",
+    "role": "lead"
+   },
+   {
+    "name": "Violin",
+    "voice": "real-violin",
+    "role": "backing"
+   },
+   {
+    "name": "Choir",
+    "voice": "real-choir",
+    "role": "pad",
+    "hook": [
+     "-:.5 c':1 -:.5 c':1 -:.5 c':.5",
+     "-:2.5 c':1.5",
+     "-:2 c':1 -:.5 c':.5",
+     "c':1.5 -:.5 c':1 -:1",
+     "c!:3.5 -:.5",
+     "c:3 -:1",
+     "c':1.5 -:.5 c':1.5 -:.5",
+     "c':3 -:1"
+    ],
+    "verse": [
+     "-:2 c':2",
+     "c':2 -:2",
+     "-:2 c':2",
+     "-:1 c':1 -:.5 c':1 -:.5",
+     "c:3.5 -:.5",
+     "-:1 c':2 -:1",
+     "c':2.5 -:1.5",
+     "c':3 -:1"
+    ],
+    "low": 50,
+    "high": 69,
+    "voices": 4
+   },
+   {
+    "name": "808",
+    "voice": "sub808",
+    "role": "bass",
+    "low": 28,
+    "high": 42
+   }
+  ],
+  "level": {
+   "808": 0.54,
+   "Drums": 0.96,
+   "English horn": 0.66,
+   "Violin": 1.28,
+   "Choir": 0.37
+  }
+ },
+ {
+  "id": "left-the-lamp-on",
+  "title": "Left the Lamp On",
+  "style": "lofi",
+  "key": "F major",
+  "bpm": 69,
+  "swing": 0.35,
+  "sign": "Every long note leans on the chord and gives way by one step; the hooks end with a lean that goes up, the last one lets everything go step by step from D flat down to the low F it began on.",
+  "chords": "Fmaj7 | Am7 | Gm7 | C7 | Bbmaj7 | Bbm6 | C7 | F",
+  "hook": "F4:1.5 D5:2.5 | C5:3 -:1 | C5:2.5 Bb4:1.5 | A4:2 G4:1 -:1 | F4:1.5 D5:2.5 | Db5:3 -:1 | C5:1.5 E5:2.5 | F5:3 -:1",
+  "lead": "real-alto-sax",
+  "echo": "real-nylon",
+  "beat": {
+   "hook": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Crackle": "o---------o-----|------o---------"
+   },
+   "verse": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Crackle": "o---------------|------o---------"
+   },
+   "build": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Crackle": "o---------o-----|------o---------"
+   },
+   "fill": {
+    "Kick": "----------------",
+    "Snare": "----------------",
+    "Rim": "----------------",
+    "Hat": "----------------",
+    "Crackle": "o---------------"
+   }
+  },
+  "bass": {
+   "hook": [
+    "r:4"
+   ],
+   "verse": [
+    "r:4"
+   ]
+  },
+  "verse": "Dm7 | Am7 | Bbmaj7 | F/A | Gm7 | D7 | Gm7 | C7sus4",
+  "pre": {
+   "chords": "Bbmaj7 | Am7 | Gm7 | C7",
+   "tune": "F4:1 Bb4:1 A4:2 | G4:1 C5:2.5 Bb4:.5 | A4:1 D5:1 C5:1 Bb4:1 | Bb4:1 E5:2 -:1"
+  },
+  "bridge": {
+   "chords": "Bbm7 | Eb7 | Abmaj7 | Dbmaj7 | Gm7 | Gm7 | C7sus4 | C7",
+   "tune": "C5:2 Db5:.5 F5:1.5 | Db5:3 -:1 | Bb4:2 C5:.5 Eb5:1.5 | C5:3 -:1 | A4:2 Bb4:.5 D5:1.5 | F5:2.5 D5:.5 -:1 | C5:2 D5:.5 F5:1.5 | E5:1 Bb4:1.5 -:1.5"
+  },
+  "answer": "-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4",
+  "tune": "-:1 D4:.5 F4:.5 A4:.5 C5:1 A4:.5 | F4:1 E4:2 -:1 | -:1 C4:.5 D4:.5 A4:1.5 F4:.5 | D4:.5 C4:2.5 -:1 | D4:.5 G4:.5 Bb4:1.5 A4:.5 G4:1 | G4:1.5 F#4:1.5 -:1 | -:.5 G4:.5 A4:.5 Bb4:1 G4:.5 A4:1 | D5:1 C5:2 -:1",
+  "again": {
+   "5": "D5:1 C5:.5 Bb4:1.5 G4:1",
+   "6": "Bb4:1 A4:2 -:1",
+   "7": "-:.5 A4:.5 Bb4:.5 C5:1 A4:.5 G4:1",
+   "8": "D5:1.5 C5:1.5 -:1"
+  },
+  "last": {
+   "7": "G5:1.5 C5:.5 Bb4:1 A4:1",
+   "8": "G4:1 F4:2.5 -:.5"
+  },
+  "end": "Gm7 C7 | F",
+  "players": [
+   {
+    "name": "Alto sax",
+    "voice": "real-alto-sax",
+    "role": "lead"
+   },
+   {
+    "name": "Jazz guitar",
+    "voice": "real-jazz-guitar",
+    "role": "chords",
+    "hook": [
+     "1:1.5 c':1 3':.5 4':1",
+     "1:1.5 2':.5 3':1 4':1",
+     "1:1 2':.5 3':.5 4':1 c':1",
+     "1:1.5 c':1 3':.5 2':1"
+    ],
+    "verse": [
+     "1:2 c':2",
+     "1:1 -:.5 c':2.5"
+    ],
+    "low": 40,
+    "high": 64,
+    "voices": 4,
+    "strum": 0.035
+   }
+  ],
+  "level": {
+   "Drums": 1.2,
+   "Alto sax": 2.04,
+   "Jazz guitar": 1.82
+  }
+ },
+ {
+  "id": "two-at-the-window",
+  "title": "Two at the Window",
+  "style": "lofi",
+  "key": "Bb major",
+  "bpm": 78,
+  "swing": 0.5,
+  "sign": "Two voices chatter over each other, one from above and one from below, until one high word makes everybody stop dead; in the last hook the voice and the drums stop a second time, on a still higher word, before the call comes home.",
+  "chords": "Ebmaj7 | Dm7 | Cm9 F7 | Bb6 | Bb | G7 | Cm9 F7 | Bb6",
+  "hook": "D5:.5 Bb4:1 F4:.25 G4:.25 Bb4:1 -:.5 G4:.5 | A4:.5 A4:.5 C5:.5 A4:.5 F4:1.5 -:.5 | G4:.5 G4:.5 Bb4:.5 D5:.5 C5:1.5 -:.5 | D5:.5 Bb4:1 F4:.25 G4:.25 Bb4:1 -:.5 Bb4:.25 C5:.25 | D5:.5 C5:.25 D5:.25 F5:.5 -:2.5 | D5:1 B4:1.5 -:.5 B4:.5 D5:.5 | Eb5:.5 C5:1 G4:.25 A4:.25 C5:.5 A4:.5 F4:.5 A4:.5 | D5:.5 Bb4:1.5 -:1 F4:.25 G4:.25 A4:.5",
+  "lead": "real-pan-flute",
+  "echo": "real-celesta",
+  "beat": {
+   "hook": {
+    "Kick": "X--x------x-----|x-----x-x-------|X--x------x-----|x-----x-x-------|X---X-----------|x-----x-x-------|X--x------x-----|x-----x-x-------",
+    "Snare": "------------x---|----x-------x---|------------x---|----x-------x---|----------------|----x-------x---|------------x---|----x-------x---",
+    "Rim": "----------------|------------o---",
+    "Hat": "x-x-xox-x-x-x-xo|x-x-xox-xox-x-x-|x-x-xox-x-x-x-xo|x-x-xox-xox-x-x-|----------------|x-x-xox-xox-x-x-|x-x-xox-x-x-x-xo|x-x-xox-xox-x-x-",
+    "Crackle": "----------------"
+   },
+   "last": {
+    "Kick": "X--x------x-----|x-----x-x-------|X--x------x-----|x-----x-x-------|X---X-----------|x-----x-x-------|X---X-----------|x-----x-x-------",
+    "Snare": "------------x---|----x-------x---|------------x---|----x-------x---|----------------|----x-------x---|----------------|----x-------x---",
+    "Rim": "--o--o-o--o-----|--o----o--o--o--|--o--o-o--o-----|--o----o--o--o--|x---x-----------|--o----o--o--o--|x---x-----------|--o----o--o--o--",
+    "Hat": "x-x-xox-x-x-x-xo|x-x-xox-xox-x-x-|x-x-xox-x-x-x-xo|x-x-xox-xox-x-x-|----------------|x-x-xox-xox-x-x-|----------------|x-x-xox-xox-x-x-",
+    "Crackle": "----------------"
+   },
+   "verse": {
+    "Kick": "X---------x-----|x---------------",
+    "Snare": "----------------",
+    "Rim": "--o--o----o-----|-------o--o--o--",
+    "Hat": "x---x---x---x---",
+    "Crackle": "----------------"
+   },
+   "build": {
+    "Kick": "X-------x-------|X-------x-------|X---x---x---x---|X---------------",
+    "Rim": "--o--o----o--o--|--o--o----o--o--|--o--o-o--o-oo-o|----x-----------",
+    "Hat": "x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|x-x-xox-x-x-xoxo|----------------"
+   },
+   "fill": {
+    "Kick": "X---------------",
+    "Rim": "--o--o-o--------"
+   }
+  },
+  "bass": {
+   "hook": [
+    "r:.75 r:1.25 -:.5 5:.5 n:1",
+    "r:1.5 r:.5 8':.5 -:.5 n:1",
+    "r:1.5 -:.5 r:1 5:1",
+    "r:1.5 r:.5 8':.5 -:.5 n:1",
+    "r!:.5 -:.5 r!:.5 -:2.5",
+    "r:1.5 r:.5 8':.5 -:.5 n:1",
+    "r:.75 -:1.25 r:1 5:1",
+    "r:1.5 r:.5 8':.5 -:1.5"
+   ],
+   "verse": [
+    "r:1.5 -:1 5:.5 -:1",
+    "r:2 -:1 n:1"
+   ]
+  },
+  "verse": "Gm7 | Cm7 | F7 | Bbmaj7 | Gm7 | C7 | Ebmaj7 | F7",
+  "pre": {
+   "chords": "Cm7 | Dm7 | Ebmaj7 | F7",
+   "tune": "Eb4:.5 G4:.5 C5:2 Bb4:.5 G4:.5 | A4:1.5 F4:.5 A4:.5 C5:1.5 | D5:2 C5:.5 Bb4:.5 G4:.5 Bb4:.5 | C5:1.5 A4:1 -:.5 F4:.25 G4:.25 A4:.5"
+  },
+  "bridge": {
+   "chords": "Ebmaj7 | Ebm6 | Bb/D | G7 | Cm7 | Dm7 | Ebmaj7 | F7",
+   "tune": "G4:3 D5:1 | C5:2.5 Bb4:.5 Gb4:1 | F4:3 -:1 | F4:1 B4:1.5 D5:1.5 | Eb5:3 C5:1 | A4:2 F4:1 -:1 | G4:1.5 Bb4:.5 D5:2 | C5:2 -:1 F4:.25 G4:.25 A4:.5"
+  },
+  "answer": "-:4 | -:2.5 A4':.5 C5':.5 -:.5 | -:2.5 A4':.5 F4':.5 -:.5 | -:4 | -:4 | -:1.5 G4':.5 F4':.5 D4':.5 -:1 | -:4 | -:1.5 F4':.5 D5':.5 -:1.5",
+  "tune": "-:1 G4:.5 F4:.5 D4:1.5 Bb3:.5 | C4:.5 Eb4:1 G4:2 -:.5 | -:.5 A4:1 C5:.5 A4:.25 G4:.25 F4:1.5 | D4:2.5 -:1.5 | -:1 G4:.5 A4:.5 Bb4:1.5 D5:.5 | C5:.5 E4:2.5 -:1 | -:.5 G4:.5 Bb4:1 D5:1 Bb4:.5 F4:.5 | A4:.5 C5:1.5 -:1 F4:.25 G4:.25 A4:.5",
+  "again": {
+   "5": "-:1 Bb4:.5 C5:.5 D5:1.5 Bb4:.5",
+   "7": "-:.5 D5:.5 Eb5:1 D5:.5 Bb4:.5 F4:1",
+   "8": "C5:2 -:1 F4:.25 G4:.25 A4:.5"
+  },
+  "last": {
+   "7": "Eb5:.5 C5:.25 Eb5:.25 G5!:.5 -:1.5 F4':.25 G4':.25 A4':.5",
+   "8": "D5:.5 Bb4:3 -:.5"
+  },
+  "end": "Cm9 F7 | Bb6",
+  "band": "toys",
+  "play": {
+   "Kalimba": {
+    "hook": [
+     "1:1.5 -:1.5 2':.25 1':.25 -:.5",
+     "1:2 -:2",
+     "3:1 -:3",
+     "1:1.5 -:1.5 2':.25 1':.25 -:.5",
+     "c!:.5 -:.5 c!:.5 -:2.5",
+     "1:1 -:3",
+     "1:.5 -:1.5 1':1 -:1",
+     "1:1 -:3"
+    ],
+    "verse": [
+     "1:.5 -:1 3':.25 4':.25 -:2",
+     "-:2.5 4':.5 3':.25 2':.25 3':.5"
+    ]
+   },
+   "Marimba": {
+    "hook": [
+     "-:1 c':.5 -:2.5",
+     "c':.5 -:1.5 c':.5 -:1.5",
+     "c':.5 -:1.5 c':.5 -:1.5",
+     "-:1 c':.5 -:2.5",
+     "c!:.5 -:.5 c!:.5 -:2.5",
+     "c':.5 -:3.5",
+     "-:1 c':.5 -:2.5",
+     "-:1 c':.5 -:2.5"
+    ],
+    "verse": [
+     "-:3 c':.5 -:.5",
+     "-:3 c':.25 c':.25 -:.5"
+    ]
+   },
+   "Warm pad": {
+    "hook": [
+     "c':4",
+     "c':4",
+     "c':4",
+     "c':4",
+     "c':1 -:3",
+     "c':4",
+     "c':4",
+     "c':4"
+    ],
+    "verse": [
+     "c':4",
+     "c':3 -:1"
+    ]
+   }
+  }
+ }
+]
