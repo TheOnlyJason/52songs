@@ -1,6 +1,6 @@
 [
  {
-  "id": "lofi-1",
+  "id": "same-note-darker-room",
   "title": "Same Note, Darker Room",
   "style": "lofi",
   "key": "D major",
@@ -93,14 +93,14 @@
   "end": "Gm6 | Dmaj9",
   "still": true,
   "level": {
-   "Drums": 1.18,
-   "Voice": 3.51,
-   "Electric piano": 0.68,
+   "Drums": 1.17,
+   "Voice": 3.03,
+   "Electric piano": 0.66,
    "Round bass": 0.42
   }
  },
  {
-  "id": "lofi-2",
+  "id": "piano-through-the-floor",
   "title": "Piano Through the Floor",
   "style": "lofi",
   "key": "C minor",
@@ -193,14 +193,14 @@
   "end": "Abmaj7 | Cm7",
   "still": true,
   "level": {
-   "Drums": 1.12,
-   "Voice": 3.32,
+   "Drums": 1.09,
+   "Voice": 3.12,
    "Upright piano": 0.89,
    "Upright bass": 1.22
   }
  },
  {
-  "id": "lofi-w2-1",
+  "id": "left-the-light-on",
   "title": "Left the Light On",
   "style": "lofi",
   "key": "G major",
@@ -303,14 +303,14 @@
   "end": "Am7 D7sus4 | Gmaj7",
   "still": true,
   "level": {
-   "Drums": 1.09,
-   "Nylon guitar": 0.9,
+   "Drums": 1.06,
+   "Nylon guitar": 1.13,
    "Upright bass": 1.24,
-   "Voice": 3.39
+   "Voice": 3.45
   }
  },
  {
-  "id": "lofi-w2-2",
+  "id": "rain-wont-wait",
   "title": "Rain Won't Wait",
   "style": "lofi",
   "key": "B minor",
@@ -412,15 +412,15 @@
   "end": "Em9 F#7 | Bm9",
   "still": true,
   "level": {
-   "Drums": 1.18,
-   "Jazz guitar": 0.81,
+   "Drums": 1.17,
+   "Jazz guitar": 1.01,
    "Round bass": 0.61,
-   "Voice": 3.1,
+   "Voice": 2.95,
    "Muted trumpet": 0.8
   }
  },
  {
-  "id": "lofi-w3-1",
+  "id": "if-youre-still-up",
   "title": "If You're Still Up",
   "style": "lofi",
   "key": "F major",
@@ -525,7 +525,7 @@
   }
  },
  {
-  "id": "lofi-w3-2",
+  "id": "i-kept-your-key",
   "title": "I Kept Your Key",
   "style": "lofi",
   "key": "C minor",
