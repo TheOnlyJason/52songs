@@ -1,3 +1,4 @@
+import { runUps } from './runup.js';
 import { addTrack, faded, index, prepare, round, splitClips } from '../model.js';
 import { named, transposed } from '../brain/corrections.js';
 import { said } from '../brain/harmony.js';
@@ -143,6 +144,7 @@ function make(p, plan, roof = null) {
     if (next?.S.crash && !Object.values(next.S.with || {}).some(w => w.includes('enter')) && !crash && M.of('drums').length) extra.push({ t: t + len, to: t + len + 1, row: 2 });
   });
 
+  runUps(secs, parts);
   for (const t of p.tracks) if (t.kind === 'notes' && t.role !== 'fx') { const row = parts.get(t.id); secs.forEach(({ S }, k) => { if (S.lift && row[k]) row[k] = row[k].map(m => ({ ...m, n: m.n + S.lift })); }); }
   for (const [id, row] of parts) parts.set(id, row.map((l, k) => l && !secs[k].S.same && l.some(m => m.ln) ? wholeLines(l) : l));
   const liftOf = (t, k) => t.kind === 'notes' && t.role !== 'fx' ? secs[k].S.lift || 0 : 0;

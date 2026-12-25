@@ -12,7 +12,7 @@ export function shapeOf(p) {
 }
 /** the same for sections that are only planned: [{kind, bars, beat: do drums play}], and how many seconds a bar has */
 export function shapeIn(S, bar) {
-  if (!S.length) return ''; const at = S.findIndex(s => s.kind === 'hook'), hooks = S.filter(s => s.kind === 'hook'), last = S.at(-1), long = l => Math.round(l.reduce((n, s) => n + s.bars, 0) * bar), start = S[0].kind === 'hook' || S[0].kind === 'intro' ? S[0].kind : 'verse', hush = S.some(s => s.beat) && S.slice(at + 1, -1).some(s => !s.beat && s !== hooks.at(-1) && s.bars * bar > 5);
+  if (!S.length) return ''; const at = S.findIndex(s => s.kind === 'hook'), hooks = S.filter(s => s.kind === 'hook'), last = S.at(-1), long = l => Math.round(l.reduce((n, s) => n + s.bars, 0) * bar), start = at === 1 && S[0].bars === 1 ? 'hook' : S[0].kind === 'hook' || S[0].kind === 'intro' ? S[0].kind : 'verse', hush = S.some(s => s.beat) && S.slice(at + 1, -1).some(s => !s.beat && s !== hooks.at(-1) && s.bars * bar > 5);
   const rest = S.slice(at + 1), straight = hooks.length > 1 && !rest.some(s => s.kind === 'bridge' || s.kind === 'break'); return [start, long(S.slice(0, Math.max(at, 0))), hush ? 'hush' : straight ? 'straight' : 'full', S.some(s => s.beat) && hooks.length > 1 && !hooks.at(-1).beat ? 'small' : hooks.length > 1 && hooks.at(-1).bars > hooks[0].bars * 1.4 ? 'long' : 'even', endIn(S), hooks.length, long(S)].join(' ');
 }
 const read = s => { const [start, first, hush, finale, end, hooks, long] = String(s).split(' '); return { start, first: +first, hush, finale, end, hooks: +hooks, long: +long }; };
