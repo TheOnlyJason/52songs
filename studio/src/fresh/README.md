@@ -4,7 +4,7 @@
 
 ## Where the tune comes from
 
-1. The first song of a style: one of its three written ones, untouched.
+1. The first song of a style: one of its three written ones in the style's own sound, as it stands or in another shape (below), or, when other songs came before it, a whole song.
 2. Then the songs written whole (`songs.js`, `whole.js`), as they are.
 3. Then the other written tunes, also those of styles in the same mode and within a third of the tempo (`guests`). They bring their chords; beat, tempo, key, instruments and figures are the style's own. A tune somebody has had does not come again in another style.
 4. Now and then, and always when those are used up, a tune the page writes (`tunes.js`): the timing of one written tune, up to its last two bars the arc of another, all notes found anew over other chords. Several attempts, `worth.js` keeps the best, `check.js` turns down what breaks the rules of `rack/README.md`.
@@ -19,7 +19,9 @@ A song in `songs.js` is one piece: tune, chords, verse, build, bridge, answer, b
 
 A song may bring a band of its own (`players`, with `level` measured for it), do without a second tune or a bass, have two basses, and keep the drums for the last hook (`beat.last`). An instrument can be written note by note (`notes`), as the opening figure of a lo-fi song is. `still` keeps the Arranger from raising the last hook or giving it other chords (`arrange/events.js`). A hook that begins with an upbeat has it at the end of its bar 8, of the build and of the verse.
 
-What ten songs in a row have in common no single song shows. `mark().shape` holds the bar of the highest note and how the hook begins; of the tunes that are left the one is taken that has least of the last two.
+What ten songs in a row have in common no single song shows. `mark().shape` holds the bar of the highest note and how the hook begins; of the tunes that are left the one is taken that has least of the last four.
+
+The 48 written tunes were alike in just this (36 have their summit in bar 7, 37 begin on the one), so 38 of them stand in the pool in other shapes as well: `shape-list.js`, written by `drafts/real/shapes/install.mjs`. Most are the same tune with a run-up before the bar line; `shaped()` puts it at the end of the build, the verse and the bridge too. Who had one shape has had the tune. The first song of a style may be such a shape or a whole song; with no song before it at all it begins like the written tune, for the start page plays its first seconds from a file. Which shapes lost against their tune, and why: `drafts/real/shapes/FINDINGS.md`.
 
 Two songs are taken for one when four bars of a tune, in the second verse too, have the same steps and rhythm, in whatever key (`mark().fours`).
 

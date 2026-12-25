@@ -414,6 +414,8 @@ On the page since 01:44: "Install" stands in a browser, too, and says in three s
 
 On the page since 02:06: the first line somebody types for a clip stays when Claude's three arrive.
 
+On the page since 03:29: a line of the words that was written by hand is never replaced by Claude's second reading (found by the readers of the next version; it had been online since the third round). Since 04:02: one part sung again inside a longer take leaves what is sung before and behind it whole (the same readers).
+
 On the shared branch, for the next one: "Mix it"; "As I sang it" and "In tune" as two equal buttons; two questions about one's own story before Claude writes the words; the person's tune and words are put back when a change of Claude's touches them unasked; last choruses that come home; ideas unlike the last songs; "Sing" beside Play, and one hum into all verses; one row "Your voice" for the recording and what is made from it, with one sentence about what was straightened; a change that plays by itself, before and after, once it is allowed; "Hear it once from the beginning?" before the first file; words about the person that make up no events, and never more than two questions; a clip whose words stay off the face before a wall of any colour, with first line and caption by hand; a loop from the disk that ends with the song.
 
 Next: the line in which everything speaks; a mix that never moves whoever listens; Claude presses everything; a hum that survives a computer that stumbles; songs whose noises, forms and peaks differ (the Critic's 26, studio/drafts/fourth/OWNER.md); one window instead of two before the first file.
