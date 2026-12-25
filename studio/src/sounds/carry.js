@@ -16,11 +16,11 @@ export function placeOver(p, sound, track) {
 }
 export const overWords = (p, sound, track) => { const o = placeOver(p, sound, track); return !o ? `New instrument: ${sound.name}` : o.row === 'new' ? `New drum in ${track.name}` : `New sound for ${o.name}`; };
 
-export async function dropOver(app, sound, { t, track }) {
+export async function dropOver(app, sound, { t, track, near }) {
   if (app.readOnly) return app.edit(); if (!sound.own && !sound.file) {
     const o = placeOver(app.project, sound, track); let id; if (!app.edit(o ? `${o.name}: ${sound.name}` : `new instrument ${sound.name}`, p => { const [q, made] = placed(p, sound, o); id = made; return q; })) return;
     app.say(o ? o.row === 'new' ? `${track.name} has a new row, ${sound.name}` : `${o.name} now plays ${sound.name}` : `${M.index(app.project).tracks.get(id).name} is in the song, still without notes`, { label: 'Undo', now: true, run: () => app.undo() }); return;
   }
   const { week } = app.state, own = await ownOf(app, sound); if (!own || app.state.week !== week) return; const src = Object.values(own.samples)[0].src, bytes = await blobs.get(src); if (!bytes) return app.say('This sound is not on this device');
-  usedOwn(own.id); return app.takeFiles([new File([bytes], `${own.name}.wav`, { type: 'audio/wav' })], { t: t ?? undefined, track: track?.kind === 'audio' ? track.id : undefined });
+  usedOwn(own.id); return app.takeFiles([new File([bytes], `${own.name}.wav`, { type: 'audio/wav' })], { t: t ?? undefined, near, track: track?.kind === 'audio' ? track.id : undefined });
 }
