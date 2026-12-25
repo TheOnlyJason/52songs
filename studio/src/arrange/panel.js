@@ -19,7 +19,6 @@ export function spanOfClips(app) { const p = app.project, cs = p.clips.filter(c 
 export class Panel {
   constructor(app, host) {
     this.app = app; this.host = host; this.on = 0; this.base = null; this.made = null; this.busy = null; this.claude = false; this.draft = '';
-    host.addEventListener('pointerdown', () => { const say = document.querySelector('#say.on:not(.stay)'); if (say) say.classList.remove('on'); });   // on a phone the message lies over the button below
     app.on(what => { if (what.has('project') && app.state.tool === 'arrange') this.look(); else if (what.has('project')) this.stale = true; if ((what.has('loop') || what.has('sel')) && this.chips) this.sources(); });
     claude().then(c => { this.claude = Boolean(c); if (c && this.plan) this.draw(); });
   }

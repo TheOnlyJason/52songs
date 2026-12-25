@@ -37,7 +37,7 @@ export class Ghost {
   }
   taste() { const t = k => { const v = this.app.brain?.taste?.(k); return typeof v === 'number' && Number.isFinite(v) ? v : undefined; }; return { density: t('ghost.density') ?? density(this.learned) }; }
   show(idea) { const was = this.idea; this.idea = idea; if (!was && !idea) return; if (!was !== !idea) this.next?.later(60); this.view.measure(); this.dress(); if (this.heard && idea) this.replay(); if (idea) this.hint(); }
-  hint() { try { if (this.told || !this.seen || document.querySelector('#say.on') || localStorage.getItem(`${KEEP}/seen`)) return; localStorage.setItem(`${KEEP}/seen`, '1'); } catch { /* storage can be blocked */ } this.told = true; this.app.say(coarse() ? 'The light notes are an idea for the next bars. Keep puts them into your loop.' : 'The light notes are an idea for the next bars. Tab keeps them, Esc shows another.', null, 7000); }
+  hint() { try { if (this.told || !this.seen || localStorage.getItem(`${KEEP}/seen`)) return; localStorage.setItem(`${KEEP}/seen`, '1'); } catch { /* storage can be blocked */ } this.told = true; this.app.partner.say({ id: 'ideas', weight: 5, from: 'ghost', until: [7000, () => this.seen], text: coarse() ? 'The light notes are an idea for the next bars. Keep puts them into your loop.' : 'The light notes are an idea for the next bars. Tab keeps them, Esc shows another.' }); }
   get seen() { const { idea, view: v } = this; if (!idea || !v.W || !v.host.offsetParent || !v.open || v.x(idea.at) > v.W - 24 || v.x(idea.at + idea.len) < v.gutter + 12) return false; const o = v.open; return idea.notes.some(n => { const y = v.y(o.drums ? n.row : v.rowOf(o, n)); return y > v.top - v.rowH / 2 && y < v.H - v.bottom - v.rowH / 2; }); }
 
   keep(bars) {

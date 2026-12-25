@@ -50,8 +50,8 @@ export class Program {
   async after(asked, open) { const { app } = this; let r; try { r = await asked; } catch (e) { console.warn(`install: ${e.message}`); r = 'failed'; } await this.fresh(); if (r === 'installed') app.say('Claude is installing the studio. In a moment it is among your programs, with a window of its own.', this.api.install.open && { label: 'Open it', run: () => this.after(this.api.install.open(), true) }, 30000); else if (r === 'failed' || r === 'unavailable') app.say(open ? 'The program did not open. Open it from your programs.' : 'It could not be installed. "Install as app" in the menu Claude has for this page does the same.', null, 9000); }
   /** once, to somebody who has been here before: that this can stand among one's programs is found by nobody who does not look for it */
   offer() {
-    const { app } = this, KEY = '52songs-studio/program-offered'; if (this.state !== 'available' || app.state.desk === 'start' || app.player.playing || app.takes?.open || document.querySelector('dialog[open], #say.on, #menu:not([hidden])')) return; try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch { return; }
-    app.say('The studio can be a program of its own on this computer', { label: 'Install', run: () => this.item?.run() }, 15000);
+    const { app } = this, KEY = '52songs-studio/program-offered'; if (this.state !== 'available' || app.state.desk === 'start' || app.player.playing || app.takes?.open) return; try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch { return; }
+    app.partner.say({ id: 'install', weight: 5, from: 'program', until: 15000, text: 'The studio can be a program of its own on this computer', buttons: [{ label: 'Install', run: () => this.item?.run() }, { label: 'Not now', no: true }] });
   }
   works() { return bring('program/works.js').then(m => m.works(this.app, this.where)).catch(sorry); }
 

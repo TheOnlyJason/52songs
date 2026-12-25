@@ -12,6 +12,7 @@ test('time runs only while it stands there', () => { const [p, w] = start(); p.s
 test('while somebody records only what is about to be lost is said, and nothing old comes afterwards', () => {
   const [p, w] = start(); p.say({ text: 'next', weight: 4 }); w.quiet = 'all'; w.go(1); p.settle(); assert.equal(w.is(), ''); p.say({ text: 'answer' }); assert.equal(w.is(), ''); p.say({ text: 'The microphone is gone', weight: 1, until: 3000 }); assert.equal(w.is(), 'The microphone is gone'); w.go(20000); w.quiet = ''; w.go(300); assert.equal(w.is(), 'next');
 });
+test('what comes of a press is said even then', () => { let hand = true; const [p, w] = start({ asked: () => hand }); w.quiet = 'all'; p.say({ text: 'Stop the recording first' }); assert.equal(w.is(), 'Stop the recording first'); hand = false; p.say({ text: 'The file has arrived' }); assert.equal(w.is(), ''); });
 test('while they write or have just pressed nothing new appears, only the answer to the press', () => {
   const [p, w] = start(); const n = p.say({ text: 'next', weight: 4 }); w.quiet = 'still'; p.say({ text: 'question', weight: 3 }); assert.equal(w.is(), 'next'); p.say({ text: 'answer' }); assert.equal(w.is(), 'answer'); w.go(5000); assert.equal(w.is(), ''); w.quiet = ''; w.go(300); assert.equal(w.is(), 'question'); n.take();
 });
