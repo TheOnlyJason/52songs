@@ -1,4 +1,5 @@
 import { inOrder } from '../order.js';
+import { painted } from '../palette.js';
 import { checks } from '../brain/checks.js';
 import { setKey } from '../brain/corrections.js';
 import { facts } from '../brain/facts.js';
@@ -6,7 +7,7 @@ import { addPart, keyFor, stylesFor } from '../ghost/compose.js';
 import { chordsOf } from '../brain/harmony.js';
 import { besideVoice, silent } from '../ghost/next.js';
 import { ownRoom, roomed } from '../mixer/places.js';
-import { addClip, addPattern, index, lengthOf, prepare, removeClips, removeTrack, round, setNotes } from '../model.js';
+import { COLORS, addClip, addPattern, index, lengthOf, prepare, removeClips, removeTrack, round, setNotes } from '../model.js';
 import { STYLES as BANDS } from '../players/drummers.js';
 import { STYLES } from '../rack/styles.js';
 import { sounding } from '../score.js';
@@ -75,5 +76,5 @@ export function orderFor(base, kept = {}) { const cost = new Map(stylesFor(base,
 export const isLoop = (p, tune) => /^o/.test(p.week) && p.sections.length < 2 && !tune.cut;
 export function keptIn(p, version) {
   const { chords, ...brain } = p.brain || {}, { sketch, ...own } = version, put = p.tracks.filter(t => t.aside && !version.tracks.some(k => k.id === t.id)), ids = new Set(put.map(t => t.id)), loops = p.patterns.filter(q => ids.has(q.track)), has = new Set(loops.map(q => q.id));   // the sound of what was hummed lies beside the tune, muted: it is the person's, and stays
-  return inOrder({ ...own, title: p.title, week: p.week, tracks: [...version.tracks, ...put], patterns: [...version.patterns, ...loops], clips: [...version.clips, ...p.clips.filter(c => has.has(c.p))], samples: { ...p.samples, ...version.samples }, ...(p.src ? { src: p.src } : {}), ...(Object.keys(brain).length ? { brain } : {}) });
+  const made = { ...own, title: p.title, week: p.week, tracks: [...version.tracks, ...put], patterns: [...version.patterns, ...loops], clips: [...version.clips, ...p.clips.filter(c => has.has(c.p))], samples: { ...p.samples, ...version.samples }, ...(p.src ? { src: p.src } : {}), ...(Object.keys(brain).length ? { brain } : {}), ...(p.tint === undefined ? {} : { tint: p.tint }) }; return p.tint === undefined ? inOrder(made) : painted(inOrder(made), COLORS);
 }

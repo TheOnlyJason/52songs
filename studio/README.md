@@ -133,6 +133,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `keys.js`, `letters.js` | the keys of FL Studio for hands that know them (offered once, `52songs-studio/hands`), the list of all keys (`TABLE`); which letters play which note |
 | `whole.js`, `sized.js` | after a great moment (a song begun, kept, built, opened): the song in sight from its start and one sentence, `app.whole({first, quiet})`; "3:08, three choruses" |
 | `covers.js` | the small cover beside the name of a song: `app.covers.small({week, at})` for every list (`pic` of a menu entry). The hook wears the same colour (`clip/colors.js`), so that ten songs are not one picture |
+| `palette.js` | the colours of the rows of a new song: eight palettes, the one near its cover (`project.tint`). Neighbours are at least 14 apart, also for eyes that cannot tell red from green. Songs without `tint` keep theirs, and so does a row that a hand has coloured |
 | `shown.js`, `order.js`, `title.js` | what a block says beside its row and section; the rows of a song at the moment it is made, never moved later; a name offered from the first line of the hook, once |
 | `partner.js`, `line.js` | the one voice of the page: `app.partner.say({text, buttons, weight, id, until, from, gone})`. The first decides (order, silence, memory; pure, with a clock from outside), the second is the line below the song |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |

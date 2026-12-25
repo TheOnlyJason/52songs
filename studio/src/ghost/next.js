@@ -1,4 +1,5 @@
 import { inOrder } from '../order.js';
+import { painted } from '../palette.js';
 import { kindOf, facts } from '../brain/facts.js';
 import { parseKey } from '../brain/keys.js';
 import { checks } from '../brain/checks.js';
@@ -10,7 +11,7 @@ import { build } from '../arrange/build.js';
 import { courseIn, shapeIn } from '../arrange/shape.js';
 import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { newId } from '../times.js';
-import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
+import { COLORS, addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { linesOf, sounding } from '../score.js';
 import { isMade } from '../sing/one.js';
 import { sectionOf } from '../words/fit.js';
@@ -84,7 +85,7 @@ function song(p, L, to, recent = []) {
   const usual = recent.length ? { recent } : {}, open = () => plan(q, { take, ...usual, ...role(0) }), planned = (turn, way) => !turn && way === 2 ? plan(q, { take, form: 'short', ...role(way) }) : turn ? plan(q, { take, form: FORMS.find(f => f.id === forms[(as ? turn : turn + way) % forms.length]), ...role(way) }) : !way ? open() : as ? plan(q, { take, ...usual, ...role(way) }) : plan(q, { take, recent: [...recent, shapeIn(open().sections.map(s => ({ ...s, beat: s.play.some(beat) })), bar)] });
   const lost = p.tracks.some(t => t.kind === 'audio') ? homeless(q, build(q, open())) : []; return forms.map((_, turn) => ({ id: turn ? `song:${turn}` : 'song', ways: 3, text: turn ? `Another course: ${FORMS.find(f => f.id === forms[turn]).name.toLowerCase()}` : lost.length ? `Make it a song. ${lost.join(' and ')} would not be in it` : 'Make it a song', make: way => {
     if (!turn && !way && begun(p)) return standing(p);
-    const x = planned(turn, way), s = Math.round(secondsOf(q, x)), project = inOrder(build(q, x)), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
+    const x = planned(turn, way), s = Math.round(secondsOf(q, x)), project = p.tint === undefined ? inOrder(build(q, x)) : painted(inOrder(build(q, x)), COLORS), hook = project.sections.find(k => k.hook) || project.sections[0], lead = Math.min(4 * p.bar, hook.t);
     return { project, title: 'A whole song', name: `${clock(s)}, ${courseIn(x, bar, beat)}`, note: homeless(q, project).map(n => `Without ${n}`).join('. ') || (as ? `Your voice is the ${x.voice}` : FORMS.find(f => f.id === x.form)?.about || ''), from: hook.t - lead, to: hook.t + Math.min(hook.len, 8 * p.bar) }; } }));
 }
 

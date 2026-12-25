@@ -5,7 +5,7 @@ import { colorOf } from '../../src/clip/colors.js';
 import { blockText } from '../../src/shown.js';
 
 test('what stands beside it and above it is not said again, everything else is', () => {
-  for (const [name, row, section, text] of [['Melody, verse', 'Melody', 'Verse 1', ''], ['Melody', 'Melody', 'Hook 1', ''], ['Beat', 'Drums', 'Hook 1', ''], ['Second verse beat', 'Drums', 'Verse 2', ''], ['Melody, last hook (2)', 'Melody', 'Chorus 3', ''], ['Keys, part b', 'Keys', 'Part B', ''], ['Build', 'Drums', 'Pre-Chorus 1', ''], ['Drums, breakdown', 'Drums', 'Hook 1', 'Breakdown'], ['Verse beat', 'Drums', 'Chorus 1', 'Verse beat'], ['Melody, verse 2', 'Melody', 'Hook 1', 'Verse'],
+  for (const [name, row, section, text] of [['Melody, verse', 'Melody', 'Verse 1', ''], ['Melody', 'Melody', 'Hook 1', ''], ['Beat', 'Drums', 'Hook 1', ''], ['Second verse beat', 'Drums', 'Verse 2', ''], ['Melody, last hook (2)', 'Melody', 'Chorus 3', ''], ['Keys, part b', 'Keys', 'Part B', ''], ['Drums, last once more', 'Drums', 'Once more', ''], ['Build', 'Drums', 'Pre-Chorus 1', ''], ['Drums, breakdown', 'Drums', 'Hook 1', 'Breakdown'], ['Verse beat', 'Drums', 'Chorus 1', 'Verse beat'], ['Melody, verse 2', 'Melody', 'Hook 1', 'Verse'],
     ['Last bar', 'Drums', 'Part 1', 'Last bar'], ['Crazy fill', 'Drums', 'Verse', 'Crazy fill'], ['Bass line', 'Bass', 'Verse', 'Bass line'], ['Melody, my idea', 'Melody', 'Verse', 'My idea'], ['Chorus A', 'Bass', 'Chorus 1', 'Chorus A'], ["It's day one", 'Lead vocal', 'Chorus 1', "It's day one"], ['Take 1', 'Recording 1', 'Verse', 'Take 1'], ['', 'Bass', '', '']]) assert.equal(blockText(name, row, section), text, `${name} | ${row} | ${section}`);
 });
 test('the name of a hook can be read on the colour of every song', () => {

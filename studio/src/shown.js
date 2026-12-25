@@ -1,6 +1,6 @@
 // what a block says on the timeline. Pure
 const KINDS = [['intro', /^intro/], ['verse', /^(verse|part)$/], ['pre', /^(pre-?chorus|pre-?hook|build)$/], ['hook', /^(hook|chorus|refrain|drop|once more)$/], ['break', /^(breakdown|break|bridge)$/], ['outro', /^(outro|ending|end)$/]], kindOf = w => KINDS.find(([, re]) => re.test(w))?.[0];
-const PARTS = /^[a-d]$/, LOOSE = /^(beat|quiet|first|second|third|fourth|last|time|the|\d+|\(\d+\))$/, plain = s => s.toLowerCase().trim();
+const PARTS = /^[a-d]$/, LOOSE = /^(beat|quiet|first|second|third|fourth|last|time|once|more|the|\d+|\(\d+\))$/, plain = s => s.toLowerCase().trim();
 /**
  * The name of a block without what already stands around it: the name of its row on the left, the section above. '' when nothing is left.
  * Only names that the page puts together this way are shortened: "Melody, verse" under Verse 2. The same block under a hook says "Verse", because there it is news.
