@@ -1,0 +1,1172 @@
+{
+ "p1-j1": {
+  "1": {
+   "id": "folk-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "2": {
+   "id": "pop-0",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "3": {
+   "id": "poppunk-0",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "4": {
+   "id": "afro-0",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "5": {
+   "id": "amapiano-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "6": {
+   "id": "boombap-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "7": {
+   "id": "dnb-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "8": {
+   "id": "house-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "9": {
+   "id": "disco-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "10": {
+   "id": "synthwave-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "11": {
+   "id": "drill-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "12": {
+   "id": "ballad-0",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "13": {
+   "id": "trap-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "14": {
+   "id": "reggaeton-0",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "15": {
+   "id": "rnb-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "16": {
+   "id": "lofi-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  }
+ },
+ "p1-j2": {
+  "1": {
+   "id": "trap-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "2": {
+   "id": "amapiano-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "3": {
+   "id": "pop-0",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "4": {
+   "id": "drill-0",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "5": {
+   "id": "disco-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "6": {
+   "id": "rnb-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "7": {
+   "id": "folk-0",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "8": {
+   "id": "boombap-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "9": {
+   "id": "afro-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "10": {
+   "id": "poppunk-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "11": {
+   "id": "lofi-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "12": {
+   "id": "reggaeton-0",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "13": {
+   "id": "synthwave-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "14": {
+   "id": "house-0",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "15": {
+   "id": "dnb-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "16": {
+   "id": "ballad-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  }
+ },
+ "p1-j3": {
+  "1": {
+   "id": "poppunk-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "2": {
+   "id": "synthwave-0",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "3": {
+   "id": "disco-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "4": {
+   "id": "reggaeton-0",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "5": {
+   "id": "rnb-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "6": {
+   "id": "dnb-0",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "7": {
+   "id": "pop-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "8": {
+   "id": "ballad-0",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "9": {
+   "id": "trap-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "10": {
+   "id": "house-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "11": {
+   "id": "amapiano-0",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "12": {
+   "id": "boombap-0",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "13": {
+   "id": "afro-0",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "14": {
+   "id": "folk-0",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "15": {
+   "id": "lofi-0",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "16": {
+   "id": "drill-0",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  }
+ },
+ "p2-j1": {
+  "1": {
+   "id": "house-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "2": {
+   "id": "pop-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "3": {
+   "id": "afro-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "4": {
+   "id": "dnb-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "5": {
+   "id": "synthwave-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "6": {
+   "id": "rnb-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "7": {
+   "id": "poppunk-1",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "8": {
+   "id": "folk-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "9": {
+   "id": "reggaeton-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "10": {
+   "id": "lofi-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "11": {
+   "id": "disco-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "12": {
+   "id": "drill-1",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "13": {
+   "id": "amapiano-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "14": {
+   "id": "boombap-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "15": {
+   "id": "trap-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "16": {
+   "id": "ballad-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  }
+ },
+ "p2-j2": {
+  "1": {
+   "id": "poppunk-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "2": {
+   "id": "synthwave-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "3": {
+   "id": "folk-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "4": {
+   "id": "pop-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "5": {
+   "id": "drill-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "6": {
+   "id": "disco-1",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "7": {
+   "id": "trap-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "8": {
+   "id": "dnb-1",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "9": {
+   "id": "house-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "10": {
+   "id": "rnb-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "11": {
+   "id": "ballad-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "12": {
+   "id": "lofi-1",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "13": {
+   "id": "amapiano-1",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "14": {
+   "id": "afro-1",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "15": {
+   "id": "boombap-1",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "16": {
+   "id": "reggaeton-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  }
+ },
+ "p2-j3": {
+  "1": {
+   "id": "boombap-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "2": {
+   "id": "pop-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "3": {
+   "id": "drill-1",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "4": {
+   "id": "synthwave-1",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "5": {
+   "id": "house-1",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "6": {
+   "id": "disco-1",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "7": {
+   "id": "folk-1",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "8": {
+   "id": "trap-1",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "9": {
+   "id": "reggaeton-1",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "10": {
+   "id": "ballad-1",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "11": {
+   "id": "lofi-1",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "12": {
+   "id": "poppunk-1",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "13": {
+   "id": "dnb-1",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "14": {
+   "id": "afro-1",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "15": {
+   "id": "rnb-1",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "16": {
+   "id": "amapiano-1",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  }
+ },
+ "p3-j1": {
+  "1": {
+   "id": "ballad-2",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "2": {
+   "id": "synthwave-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "3": {
+   "id": "drill-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "4": {
+   "id": "dnb-2",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "5": {
+   "id": "pop-2",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "6": {
+   "id": "rnb-2",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "7": {
+   "id": "reggaeton-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "8": {
+   "id": "poppunk-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "9": {
+   "id": "afro-2",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "10": {
+   "id": "trap-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "11": {
+   "id": "disco-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "12": {
+   "id": "amapiano-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "13": {
+   "id": "house-2",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "14": {
+   "id": "folk-2",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "15": {
+   "id": "lofi-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "16": {
+   "id": "boombap-2",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  }
+ },
+ "p3-j2": {
+  "1": {
+   "id": "dnb-2",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "2": {
+   "id": "boombap-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "3": {
+   "id": "drill-2",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "4": {
+   "id": "poppunk-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "5": {
+   "id": "pop-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "6": {
+   "id": "rnb-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "7": {
+   "id": "amapiano-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "8": {
+   "id": "lofi-2",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "9": {
+   "id": "house-2",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "10": {
+   "id": "synthwave-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "11": {
+   "id": "ballad-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "12": {
+   "id": "folk-2",
+   "versions": [
+    "b",
+    "a",
+    "old"
+   ]
+  },
+  "13": {
+   "id": "disco-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "14": {
+   "id": "trap-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "15": {
+   "id": "afro-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "16": {
+   "id": "reggaeton-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  }
+ },
+ "p3-j3": {
+  "1": {
+   "id": "boombap-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "2": {
+   "id": "poppunk-2",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "3": {
+   "id": "dnb-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "4": {
+   "id": "drill-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "5": {
+   "id": "rnb-2",
+   "versions": [
+    "old",
+    "a",
+    "b"
+   ]
+  },
+  "6": {
+   "id": "afro-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "7": {
+   "id": "trap-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "8": {
+   "id": "lofi-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "9": {
+   "id": "synthwave-2",
+   "versions": [
+    "a",
+    "old",
+    "b"
+   ]
+  },
+  "10": {
+   "id": "reggaeton-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "11": {
+   "id": "pop-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "12": {
+   "id": "amapiano-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "13": {
+   "id": "disco-2",
+   "versions": [
+    "a",
+    "b",
+    "old"
+   ]
+  },
+  "14": {
+   "id": "folk-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  },
+  "15": {
+   "id": "ballad-2",
+   "versions": [
+    "b",
+    "old",
+    "a"
+   ]
+  },
+  "16": {
+   "id": "house-2",
+   "versions": [
+    "old",
+    "b",
+    "a"
+   ]
+  }
+ }
+}

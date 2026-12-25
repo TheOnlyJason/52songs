@@ -10,7 +10,7 @@
   "lead": "leadVoice",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -94,10 +94,11 @@
   "still": true,
   "level": {
    "Drums": 1.17,
-   "Voice": 3.03,
+   "Melody": 3.03,
    "Electric piano": 0.66,
    "Round bass": 0.42
-  }
+  },
+  "opens": "Electric piano"
  },
  {
   "id": "piano-through-the-floor",
@@ -110,7 +111,7 @@
   "lead": "leadVoice",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -194,10 +195,11 @@
   "still": true,
   "level": {
    "Drums": 1.09,
-   "Voice": 3.12,
+   "Melody": 3.12,
    "Upright piano": 0.89,
    "Upright bass": 1.22
-  }
+  },
+  "opens": "Upright piano"
  },
  {
   "id": "left-the-light-on",
@@ -235,7 +237,7 @@
     "role": "bass"
    },
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    }
@@ -306,8 +308,9 @@
    "Drums": 1.06,
    "Nylon guitar": 1.13,
    "Upright bass": 1.24,
-   "Voice": 3.45
-  }
+   "Melody": 3.45
+  },
+  "opens": "Nylon guitar"
  },
  {
   "id": "rain-wont-wait",
@@ -345,7 +348,7 @@
     "role": "bass"
    },
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -415,9 +418,10 @@
    "Drums": 1.17,
    "Jazz guitar": 1.01,
    "Round bass": 0.61,
-   "Voice": 2.95,
+   "Melody": 2.95,
    "Muted trumpet": 0.8
-  }
+  },
+  "opens": "Jazz guitar"
  },
  {
   "id": "if-youre-still-up",
@@ -522,7 +526,8 @@
    "Vibraphone": 1.16,
    "Clarinet": 1.85,
    "Upright bass": 1.43
-  }
+  },
+  "opens": "Vibraphone"
  },
  {
   "id": "i-kept-your-key",
@@ -553,12 +558,12 @@
     }
    },
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
    {
-    "name": "Second voice",
+    "name": "Hummed voices",
     "voice": "real-oohs",
     "role": "backing",
     "plays": "answer"
@@ -630,9 +635,10 @@
   "level": {
    "Drums": 1.13,
    "Electric piano": 0.64,
-   "Voice": 2.83,
-   "Second voice": 2.48,
+   "Melody": 2.83,
+   "Hummed voices": 2.48,
    "Round bass": 0.56
-  }
+  },
+  "opens": "Electric piano"
  }
 ]
