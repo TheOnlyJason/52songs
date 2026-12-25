@@ -1,0 +1,7 @@
+// for each of the 48 written tunes two other shapes: where the hook begins and where its highest note is. Only the bar of the highest note and the beginning are asked; the tune stays the tune
+import { SEEDS } from '../../../src/rack/seeds.js'; import { styleOf, line } from '../../../src/rack/styles.js';
+const STARTS = ['before', 'rest', 'early', 'before', 'rest', 'on'], PEAKS = ['3', '5', '2', 'twice', '8', '5', '3'];
+export const shapeOf = text => { const l = line(text).notes, top = Math.max(...l.map(m => m.n)), high = l.filter(m => m.n === top), bars = [...new Set(high.map(m => Math.floor(m.t / 4 + 1e-6) + 1))], end = l.at(-1), first = l[0]; return { peak: high.length > 2 ? 'none' : high.length === 2 && bars.length === 2 ? 'twice' : String(bars[0]), start: end.t >= 30 && end.t + end.l > 31.6 ? 'before' : first.t < 0.01 ? 'on' : 'rest', top, low: Math.min(...l.map(m => m.n)), notes: l.length }; };
+export const TUNES = Object.entries(SEEDS).flatMap(([style, b]) => b.turns.map((t, turn) => ({ id: `${style}-${turn}`, style, turn, key: styleOf(style).key, bpm: styleOf(style).bpm, t })));
+/** two orders for a tune: never the shape it has, never twice the same, the peak never in bar 7 */
+export const ordersOf = i => { const was = shapeOf(TUNES[i].t.hook), out = []; for (let k = 0; out.length < 2; k++) { const start = STARTS[(i * 2 + k) % 6], peak = PEAKS[(i * 3 + k * 2) % 7]; if (peak === was.peak || out.some(o => o.peak === peak || o.start === start) || start === 'on' && was.start === 'on') continue; out.push({ start, peak }); } return out; };
