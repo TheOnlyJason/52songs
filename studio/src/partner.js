@@ -2,7 +2,7 @@
 
 /** what stands in the line first. A lower one waits */
 export const WEIGHTS = { lost: 1, done: 2, question: 3, next: 4, hint: 5 };
-const LAST = 12, READ = 45, TIRED = 30000, STALE = 8000, OPENING = 1000;
+const LAST = 12, READ = 45, TIRED = 30000, STALE = 8000, OPENING = 1000, STOOD = 45000;
 /** long enough to be read, longer with a button that may be wanted */
 const lasting = (text, buttons) => Math.min(Math.max(1600 + text.length * READ, buttons.length ? 9000 : 2600), 15000);
 
@@ -55,10 +55,11 @@ export class Partner {
         if (!this.holds(it)) this.end(it, 'change', true); else if (it === this.shown && it.seen + now - it.since >= this.time(it)) this.end(it, 'time', true);
         else if (it.weight === 2 && it !== this.shown && this.time(it) < Infinity && now - it.at > (it.buttons.length ? TIRED : STALE)) this.end(it, 'stale', true);
       }
-      const may = this.items.filter(it => quiet !== 'all' || it.weight === 1 || it.answer), first = may.sort((a, b) => a.weight - b.weight || (a.weight === 5 ? a.n - b.n : b.n - a.n))[0] || null;
+      const may = this.items.filter(it => quiet !== 'all' || it.weight === 1 || it.answer), rank = it => it.weight === 4 && it.seen + (it === this.shown ? now - it.since : 0) >= STOOD ? 6 : it.weight, first = may.sort((a, b) => rank(a) - rank(b) || (a.weight === 5 ? a.n - b.n : b.n - a.n))[0] || null;
+      // a next step nearly always stands there: one that nobody has answered for long lets a hint speak, else no hint ever would
       // under a hand that writes or has just pressed nothing new appears, but the next word on the same matter; what stands there may go
       const wait = quiet === 'still' && first && first !== this.shown && first.weight > 2 && !first.next && !first.seen; if (!wait || this.shown && !this.items.includes(this.shown)) this.show(wait ? null : first);
-      const left = this.shown && this.time(this.shown) - this.shown.seen - (now - this.shown.since), next = Math.min(Number.isFinite(left) && this.shown ? Math.max(left, 0) + 1 : Infinity, this.items.length && quiet ? 100 : Infinity, this.items.some(it => it.until.some(u => typeof u === 'function')) ? 1000 : Infinity); if (next < Infinity) this.timer = this.later(() => this.settle(), next);
+      const left = this.shown && this.time(this.shown) - this.shown.seen - (now - this.shown.since), next = Math.min(Number.isFinite(left) && this.shown ? Math.max(left, 0) + 1 : Infinity, this.items.length && quiet ? 100 : Infinity, this.shown?.weight === 4 && this.items.some(it => it.weight === 5) ? 1000 : Infinity, this.items.some(it => it.until.some(u => typeof u === 'function')) ? 1000 : Infinity); if (next < Infinity) this.timer = this.later(() => this.settle(), next);
     } finally { this.settling = false; } if (this.again) { this.again = false; this.settle(); }
   }
   show(it, renewed = false) {

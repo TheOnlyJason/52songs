@@ -177,7 +177,9 @@ owner's note of what was sent, with the key: with it "changed since" is known, a
 **Whose keys.** A button has Space and Enter only when somebody went to it with the keyboard (`held` in `main.js`); one that was clicked, or that a panel draws anew and focuses after
 a click, leaves them to the song. Lists, tick boxes, folds and a conversation (`role=log`) keep their own keys. While any `dialog` is open, a stage included, the page behind it takes none (`test/tools/keys-belong.cjs`).
 
-**Nothing moves under the hand.** What comes up by itself lies over the page and takes no place in it: the bar of a change (`#take`) stands at the lower edge above the line of the next step, grows upwards, keeps its
+**One voice.** Messages, the next step, the question about a change, the week and hints are all sentences in the line below the song: one at a time, the weightiest first. `node test/sentences.mjs [words]` lists them all; read it before adding one. `SAID=file node test/evening.cjs` writes what is said in a whole evening and what was gone before it could be read.
+
+**Nothing moves under the hand.** The line has a place of its own, always. What else comes up by itself lies over the page and takes no place in it: the bar of a change (`#take`) stands at the lower edge above the line, grows upwards, keeps its
 buttons where they are, and takes no press for its first half second (`shell.settle`). Where it stands is in `style.css`, how it looks inside in `takes/style.css`; `test/tools/stays.cjs` compares the places of everything before, while and after.
 
 **Double clicks.** Many people double-click everything. `ui.js` drops the second click of a pair when something else lies under the pointer by then, and at the edge and in the header, where it would close what the first one opened (`test/tools/twice.cjs`).
