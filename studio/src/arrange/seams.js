@@ -10,7 +10,7 @@ export function seams(M, sections, form) {
   const held = holds ? 'hold' : 'stop', end = () => into.breath && !holds ? ['riser'] : way === 'none' || into.breath ? [] : way === 'fill' ? [beat ? 'bigfill' : held] : way === 'echo' ? [sings ? 'echo' : held] : way === 'hold' ? [held] : [way];
   // a held breath in which nobody holds a chord would be a hole: there the noise stays
   return sections.map((s, k) => {
-    if (s.same) return s; const { end: had = [], ...own } = s; if (s === into && s.kind !== 'verse') return { ...own, end: end(), ...(way === 'riser' ? { rise: [2, 4, 1, 3][seed % 4] } : {}) };
+    if (s.same) return s; const { end: had = [], ...own } = s; if (s === into) return { ...own, end: end(), ...(way === 'riser' ? { rise: [2, 4, 1, 3][seed % 4] } : {}) };
     // in a club song the build is a riser; everywhere else no noise stands before the one gesture
     const left = had.filter(e => !LOUD.has(e) || club && s.kind === 'pre'); return { ...own, end: left, ...(club && left.includes('riser') ? { rise: Math.min(s.bars, [4, 2, 8][(seed + k) % 3]) } : {}), ...(s.kind === 'hook' && (club || k === i && ['fill', 'riser', 'swell'].includes(way)) ? { crash: true } : {}), ...(club && k > 1 && sections[k - 1]?.kind === 'hook' && s.kind !== 'outro' && seed % 3 === 0 ? { fall: true } : {}) };
   });
