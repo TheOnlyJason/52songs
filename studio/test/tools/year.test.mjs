@@ -7,6 +7,8 @@ import { songOf } from '../../src/year/make.js';
 import { chordOf } from '../../src/rack/voicing.js';
 import { reminds } from '../../src/fresh/known.js';
 
+import { sorted, yearly } from '../../src/year/count.js';
+
 const file = f => JSON.parse(readFileSync(new URL(f, import.meta.url))); sounds.load(file('../../src/sounds/library.json')); const plans = file('../../src/year/songs.json'), cards = file('../../src/year/cards.json'), slate = file('../../../slate.json').songs, all = Object.keys(plans).map(Number), song = w => songOf(plans[w], { title: 'x', week: 'otestyear' });
 test('the wall has all 52 weeks as slate.json has them, in few words', () => {
   assert.deepEqual(cards.map(c => [c.week, c.title]), slate.map(s => [s.week, s.title]), 'after a change to slate.json: node tools/studio_year.mjs'); assert.equal(all.length, 50); for (const c of cards) { assert.ok(c.say.length > 40 && c.say.length < 230, `${c.week}: ${c.say.length}`); assert.ok(c.say.split(/[.?!](?:\s|$)/).filter(Boolean).length <= 3, `${c.week}`); assert.ok(c.done || c.stand.every(p => p.length === 2)); }
@@ -37,3 +39,7 @@ test('a try of ten seconds is no song yet', async () => {
   for (const q of [{ ...p, title: 'Long Way Home' }, { ...idea, title: 'Yellow Chalk' }, word(p), { ...p, sections: [...p.sections, p.sections[0]] }, { ...p, out: { mp3: 1 } }, { ...p, done: 1 }]) { assert.equal(C.real(q), true); assert.equal(C.real(M.pack(q)), true); } const hummed = { ...p, tracks: p.tracks.map((t, i) => i ? t : { ...t, aside: 1 }) }; assert.equal(C.real(hummed), true, 'a tune that was hummed and kept in a style'); assert.equal(C.real({ ...hummed, sketch: 1 }), false, 'the bare hum');
 });
 test('done is saved, told and part of the song', () => { const p = song(7), q = { ...p, done: 1e12 }; assert.ok(!M.same(p, q)); assert.deepEqual(M.changes(p, q), ['It is done']); assert.deepEqual(M.changes(p, { ...p, year: 0 }), ['It belongs to no week']); assert.equal(M.checked(JSON.parse(JSON.stringify(M.pack(q)))).done, 1e12); });
+test('songs of the version before: the number of an idea is no week, a week the person gave is one', () => {
+  const at = Date.now() - 864e5, id = `o${at.toString(36)}ab`, p = more => ({ week: id, ...yearly({ title: 'Signed For', patterns: [{ notes: [] }], sections: [{}, {}], tracks: [], ...more }) }), week = more => [...sorted([p(more)], at).keys()][0];
+  assert.equal(week({ year: 7, idea: 7 }), 1); assert.equal(week({ year: 3, title: 'My week 3', sections: [{}] }), 1); assert.equal(week({ year: 5, since: at }), 5); assert.equal(week({ year: 5, idea: 7, since: 0 }), 5); assert.equal(week({ year: 7, idea: 7, zero: [at, at] }), 7); assert.equal(week({ year: 0, idea: 7 }), undefined);
+});
