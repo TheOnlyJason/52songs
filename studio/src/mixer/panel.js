@@ -10,7 +10,7 @@ import { Moving } from './moving.js';
 import { keyOf } from './knobs.js';
 import { finished } from '../doctor/mark.js';
 import { colours, listed, several } from './several.js';
-import { YOURS, leadOf, rowsOf, shut } from '../sing/one.js';
+import { YOURS, channelsOf, leadOf, shut, standsFor } from '../sing/one.js';
 import { groupOf, groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
 import { rowOut } from './apart.js';
 import { bring } from '../arrive.js';
@@ -63,15 +63,13 @@ export class Mixer extends Board {
   }
   name(id) { return id === MIX ? 'Whole mix' : (this.app.index.tracks.get(id) || groupOf(this.p, id))?.name ?? ''; }
   lot(id) { return id !== MIX && !this.app.index.tracks.has(id); }
-  /** the voice of the person is one channel until it is opened */
-  standsFor(id) { return shut(this.p, this.app.state.voices) && this.p.tracks.some(t => t.id === id && t.group === YOURS) ? YOURS : id; }
-  choose(id, seek) { if (this.held !== null) return; id = this.standsFor(id); if (this.id !== id) { typing?.(); this.whole(); this.id = id; this.open = null; this.body.scrollTop = 0; if (this.was) this.app.player.look(id); if (this.shown) this.draw(); } if (seek && this.shown) this.strips.get(id)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  choose(id, seek) { if (this.held !== null) return; id = standsFor(this.p, id, this.app.state.voices); if (this.id !== id) { typing?.(); this.whole(); this.id = id; this.open = null; this.body.scrollTop = 0; if (this.was) this.app.player.look(id); if (this.shown) this.draw(); } if (seek && this.shown) this.strips.get(id)?.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 
   chosen(id = this.id) { return this.many.size > 1 && this.many.has(id) ? this.p.tracks.map(t => t.id).filter(k => this.many.has(k)) : [id]; }
   called(ids) { return listed(ids.map(id => this.name(id))); }
   only() { this.picking = false; this.many.clear(); if (this.shown) this.draw(); }
   pick(id, range) {
-    if (id === MIX || this.lot(id) || this.held !== null) return; if (this.lot(this.id)) this.choose(id); typing?.(); const l = this.p.tracks.map(t => t.id), from = this.id; if (!this.many.size && from !== MIX) this.many.add(from);
+    if (id === MIX || this.lot(id) || this.held !== null) return; if (this.lot(this.id)) this.choose(id); typing?.(); const l = channelsOf(this.p, this.app.state.voices).map(t => t.id), from = this.id; if (!this.many.size && from !== MIX) this.many.add(from);
     if (range && from !== MIX) { const [a, b] = [l.indexOf(from), l.indexOf(id)].sort((x, y) => x - y); for (const k of l.slice(a, b + 1)) this.many.add(k); } else if (this.many.has(id) && this.many.size > 1) this.many.delete(id); else this.many.add(id);
     const to = this.many.has(id) ? id : [...this.many].at(-1); if (range ? from === MIX : to !== from) this.choose(to); this.draw(); this.app.announce?.(this.many.size > 1 ? `${this.many.size} channels chosen: ${this.called(this.chosen())}` : this.name(this.id));
   }
@@ -81,7 +79,7 @@ export class Mixer extends Board {
   }
 
   draw() {
-    const p = this.p, ids = [MIX, ...groupsOf(p).map(g => g.id), ...rowsOf(p, this.app.state.voices).map(t => t.id).filter(id => !(shut(p, this.app.state.voices) && id === leadOf(p)))]; this.id = this.standsFor(this.id); for (const id of this.many) if (!ids.includes(id)) this.many.delete(id); if (!ids.includes(this.id)) { this.id = MIX; this.app.player.look(MIX); }
+    const p = this.p, ids = [MIX, ...groupsOf(p).map(g => g.id), ...channelsOf(p, this.app.state.voices).map(t => t.id)]; this.id = standsFor(p, this.id, this.app.state.voices); for (const id of this.many) if (!ids.includes(id)) this.many.delete(id); if (!ids.includes(this.id)) { this.id = MIX; this.app.player.look(MIX); }
     for (const [id, s] of this.strips) if (!ids.includes(id)) { s.el.remove(); this.strips.delete(id); }
     ids.forEach((id, k) => { let s = this.strips.get(id); if (!s) this.strips.set(id, s = this.strip(id)); if (this.row.children[k] !== s.el) this.row.insertBefore(s.el, this.row.children[k] || null); this.dress(id, s); }); this.detailed();
   }

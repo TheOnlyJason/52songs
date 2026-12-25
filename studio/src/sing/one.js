@@ -13,6 +13,10 @@ export function leadOf(p) {
 export const shut = (p, open) => !open && leadOf(p) !== null;
 /** the rows one sees */
 export const rowsOf = (p, open) => shut(p, open) ? p.tracks.filter(t => !(OURS.has(t.id) && t.group === YOURS)) : p.tracks;
+/** the voice is one channel until it is opened: whoever means a part of it gets the whole */
+export const standsFor = (p, id, open) => shut(p, open) && p.tracks.some(t => t.id === id && t.group === YOURS) ? YOURS : id;
+/** the channels one sees, without groups and the whole mix */
+export const channelsOf = (p, open) => rowsOf(p, open).filter(t => standsFor(p, t.id, open) === t.id);
 /** what a row shows and whom its controls move */
 export const facing = (p, id, open) => shut(p, open) && id === leadOf(p) ? membersOf(p, YOURS).map(t => t.id) : [id];
 export function face(p, t, open) { const ids = facing(p, t.id, open); if (ids.length < 2) return t; const g = groupOf(p, YOURS), l = membersOf(p, YOURS); return { ...t, name: g.name, vol: g.vol ?? 1, mute: l.every(k => k.mute), solo: l.every(k => k.solo) }; }
