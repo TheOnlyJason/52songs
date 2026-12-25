@@ -134,7 +134,8 @@
    "Cello": 1.42,
    "Piano": 0.95,
    "Left hand": 2.5
-  }
+  },
+  "still": true
  },
  {
   "id": "yours-still",
@@ -269,7 +270,8 @@
    "Voice": 1.69,
    "Piano": 1,
    "Cello": 1.5
-  }
+  },
+  "still": true
  },
  {
   "id": "windows-down",
@@ -442,7 +444,8 @@
    "Steel guitar": 0.45,
    "Accordion": 0.68,
    "Bass": 0.98
-  }
+  },
+  "still": true
  },
  {
   "id": "rnb-coat-chair",
