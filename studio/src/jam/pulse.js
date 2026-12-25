@@ -59,7 +59,7 @@ function steady(hits) {
   const H = hits.slice(-5), d = H.slice(1).map((h, i) => h.t - H[i].t); if (d.length < 3) return null; const unit = Math.min(...d); if (unit < 1.15 || unit > 4.2) return null; const k = d.map(x => Math.round(x / unit)); if (d.some((x, i) => k[i] > 2 || Math.abs(x - k[i] * unit) > 0.05 * x + 0.02)) return null; const u = d.reduce((a, b) => a + b, 0) / k.reduce((a, b) => a + b, 0), p = [u / 2, u / 4].filter(x => x > 0.4 && x < SLOWEST).sort((a, b) => Math.abs(Math.log(a / 0.75)) - Math.abs(Math.log(b / 0.75)))[0];
   return p ? { p, at: H.at(-1).t, swung: false, habit: 0, share: 0.6 } : null;
 }
-const K = { near: 0.07, new: 0.002, keep: 0.93, two: 0.025, jump: 0.002, same: 2, gap: 1.6, pure: 0.8, gain: 0.85 };
+const K = { steps: 5, much: 0.015, clear: 0.022, trend: 0.8, sides: 3, span: 2.9, after: 10,  near: 0.07, new: 0.002, keep: 0.93, two: 0.025, jump: 0.002, same: 2, gap: 1.6, pure: 0.8, gain: 0.85 };
 export class Pulse {
   constructor() { this.hits = []; this.count = 0; this.beat = null; this.list = []; this.sure = 0; this.even = 0; this.wrong = 0; this.asked = -1; this.swing = 0.5; this.lean = 0; }
   hit(t, n, v = 0.8) {
@@ -72,23 +72,32 @@ export class Pulse {
     const list = this.list = weigh(this.hits, t + 0.01, this.beat ? { window: 7 } : {}), top = list[0]; if (!top) return;
     if (!this.beat) {
       const span = t - this.hits[Math.max(0, n - 40)].t; this.sure = top.share; this.even = list.reduce((s, c) => s + (safe(top, c, t) ? c.share : 0), 0);
-      if (this.even < 0.8 || top.score < -4 || span < 2.2 || !this.goes(top, t)) { this.held = null; return; }
+      if (top.p < 0.52 && this.everyOther(top, t)) top.p *= 2; if (this.even < 0.8 || top.score < -4 || span < 2.2 || !this.goes(top, t)) { this.held = null; return; }
       if (!this.held || !same(this.held, top, t) && !safe(top, this.held, t)) { this.held = { ...top }; if (this.even < 0.97) return; }   // twice in a row, or quite clear
       this.take(top, t); return 'found';
     }
     const mine = this.beat, own = list.filter(c => same(c, { p: mine.p, at: mine.at }, t)).reduce((s, c) => s + c.share, 0), kin = list.reduce((s, c) => s + (safe(mine, c, t) ? c.share : 0), 0); this.sure += 0.3 * (own - this.sure); this.even += 0.3 * (kin - this.even);
-    if (!same(top, mine, t) || top.share < 0.3) {} else { const off = wrap((top.at - mine.at) / mine.p) * mine.p; mine.at += 0.25 * off; mine.p += 0.15 * (top.p - mine.p); }   // the longer view pulls gently
-    const near = Math.abs(top.p / mine.p - 1) < 0.07 && top.swung === mine.swung, gap = wrap((top.at + Math.round((t - top.at) / top.p) * top.p - mine.at - Math.round((t - mine.at) / mine.p) * mine.p) / mine.p); if (near && !same(top, mine, t) && top.share > 0.4 && Math.abs(gap) < 0.3 && this.goes(top, t)) { this.slips = (this.slips || 0) + 1; if (this.slips > 1) { const { n } = mine; this.take({ ...top, swung: mine.swung }, t); this.beat.n = n; this.slips = 0; return 'caught'; } return; } this.slips = 0; const kind = list.filter(c => [0.5, 1, 2].some(k => Math.abs(c.p / top.p / k - 1) < 0.02)), pace = kind.reduce((s, c) => s + c.share, 0), worth = c => kind.reduce((s, x) => s + (Math.abs(x.p / c.p - 1) < 0.02 ? x.share : 0), 0) - 0.3 * Math.abs(Math.log(c.p / mine.p)) + 0.01 * c.share, next = kind.sort((a, b) => worth(b) - worth(a))[0];   // the same beat, only ran away
+    const ran = this.ranJustNow;   // the look back over seconds sees the tempo they have left
+    if (ran || !same(top, mine, t) || top.share < 0.3) {} else { const off = wrap((top.at - mine.at) / mine.p) * mine.p; mine.at += 0.25 * off; mine.p += 0.15 * (top.p - mine.p); }   // the longer view pulls gently
+    const near = Math.abs(top.p / mine.p - 1) < 0.07 && top.swung === mine.swung, gap = wrap((top.at + Math.round((t - top.at) / top.p) * top.p - mine.at - Math.round((t - mine.at) / mine.p) * mine.p) / mine.p); if (near && !ran && !same(top, mine, t) && top.share > 0.4 && Math.abs(gap) < 0.3 && this.goes(top, t)) { this.slips = (this.slips || 0) + 1; if (this.slips > 1) { const { n } = mine; this.take({ ...top, swung: mine.swung }, t); this.beat.n = n; this.slips = 0; return 'caught'; } return; } this.slips = 0; const kind = list.filter(c => [0.5, 1, 2].some(k => Math.abs(c.p / top.p / k - 1) < 0.02)), pace = kind.reduce((s, c) => s + c.share, 0), worth = c => kind.reduce((s, x) => s + (Math.abs(x.p / c.p - 1) < 0.02 ? x.share : 0), 0) - 0.3 * Math.abs(Math.log(c.p / mine.p)) + 0.01 * c.share, next = kind.sort((a, b) => worth(b) - worth(a))[0];   // the same beat, only ran away
     const twice = next && mine.p / next.p;
     // nobody plays on twice as fast from one beat to the next. Only a beat that was far too fast or too slow from the start is put right
-    if (twice > 1.9 && mine.p < 1.15 || twice < 0.53 && mine.p > 0.4) { this.wrong = 0; return; } if (own > 0.12 || same(top, mine, t) || pace < 0.6 || next.share < 0.25 || !this.goes(next, t)) { this.wrong = 0; return; }
+    if (twice > 1.9 && mine.p < 1.15 || twice < 0.53 && mine.p > 0.4) { this.wrong = 0; return; } if (ran || own > 0.12 || same(top, mine, t) || pace < 0.6 || next.share < 0.25 || !this.goes(next, t)) { this.wrong = 0; return; }
     const known = this.other && [0.5, 1, 2].some(k => Math.abs(this.other.p / next.p / k - 1) < 0.03); this.other = { ...next }; this.wrong = known ? this.wrong + 1 : 1; const [k, since] = [this.wrong, this.doubt ||= t]; if (!known) this.doubt = t;
     if (k >= 4 && t - since > (safe(mine, next, t) ? 3.2 : 1.6)) { this.take(next, t); this.doubt = 0; return 'moved'; }
   }
   /** the person stood still for `gap` seconds and goes on at t, `part` of a beat after one: as if there had been no pause */
-  back(t, part, gap) { const b = this.beat; this.hits = this.hits.map(h => h.t < t - 0.05 ? { ...h, t: h.t + gap } : h).filter(h => h.t < t - 0.1 || h.t >= t - 0.05 && h.t > t - 0.06 + Math.min(gap, 0)); b.at = t - part * b.p; b.P = [4e-4, 0, b.P[2]]; this.wrong = this.slips = this.doubt = this.lean = 0; this.other = null; this.offs = []; }
+  back(t, part, gap) { const b = this.beat; this.hits = this.hits.map(h => h.t < t - 0.05 ? { ...h, t: h.t + gap } : h).filter(h => h.t < t - 0.1 || h.t >= t - 0.05 && h.t > t - 0.06 + Math.min(gap, 0)); b.at = t - part * b.p; b.P = [4e-4, 0, b.P[2]]; this.wrong = this.slips = this.doubt = this.lean = 0; this.other = null; this.offs = []; this.side = 0; b.marks = (b.marks || []).map(m => ({ ...m, t: m.t + gap })); }
+  /** a pause makes one step long, getting faster makes all of them short: without the step that says it loudest the others still have to say it */
+  steady(marks, side) { const beats = []; for (let i = marks.length - 1; i >= 0 && beats.length <= K.steps; i--) if (!beats.length || marks[i].n < beats[0].n - 0.9) beats.unshift(marks[i]); const l = beats.map((m, i, a) => i ? (m.t - a[i - 1].t) / (m.n - a[i - 1].n) / this.beat.p - 1 : null).slice(1).sort((x, y) => x - y); if (l.length < 3) return false; const rest = side < 0 ? l.slice(1) : l.slice(0, -1); return side * rest.reduce((x, y) => x + y, 0) / rest.length > K.much; }
+  /** getting faster or slower: whoever does that is not waiting for anything */
+  get running() { return Math.abs(this.side || 0) >= K.sides; }
+  get ranJustNow() { return this.ranSince < K.after; }
+  get ranSince() { return this.ran === undefined ? Infinity : this.beat.n - this.ran; }
   goes(c, t) { const H = this.hits.filter(h => h.t > t - 5), places = c.swung ? SWUNG : STRAIGHT; let ok = 0; for (const h of H) if (places.some(q => Math.abs(wrap((h.t - c.at) / c.p - q)) * c.p < 0.055)) ok++; return ok >= H.length * 0.72; }
-  take(c, t) { const k = Math.round((t - c.at) / c.p); this.beat = { p: c.p, at: c.at + k * c.p, n: 0, swung: c.swung, habit: c.habit, P: [2e-4, 0, 6e-5] }; this.sure = c.share; this.wrong = 0; this.lean = 0; this.other = null; this.swing = c.swung ? 0.66 : 0.5; this.beat.use = this.habits(t); }
+  take(c, t) { const k = Math.round((t - c.at) / c.p); this.beat = { p: c.p, at: c.at + k * c.p, n: 0, swung: c.swung, habit: c.habit, P: [2e-4, 0, 6e-5] }; this.sure = c.share; this.wrong = 0; this.lean = 0; this.other = null; this.swing = c.swung ? 0.66 : 0.5; this.beat.use = this.habits(t); this.side = 0; this.ran = this.sided = undefined; }
+  /** a slow song with chords on two and four beats sounds like a fast one that leaves out every other beat: it is the slow one */
+  everyOther(c, t) { const l = this.hits.filter(h => h.t > t - 9).map(h => (h.t - c.at) / c.p), odd = l.filter(x => Math.abs(wrap((x - l.at(-1)) / 2)) > 0.12); if (l.length < 5 || odd.length) return false; c.at += Math.round(l.at(-1)) * c.p; return true; }
   /** how often each place of the beat is struck, from what was heard before the band came in */
   habits(t) { const b = this.beat, places = b.swung ? [0, 0.66, 1 / 3] : [0, 0.5, 0.25, 0.75], n = places.map(() => 0.1); for (const h of this.hits) if (h.t > t - 12) { const off = places.map(q => Math.abs(wrap((h.t - b.at) / b.p - q))), i = off.indexOf(Math.min(...off)); n[i]++; } const all = n.reduce((x, y) => x + y, 0); return n.map(x => x / all); }
   follow(t, v) {
@@ -97,7 +106,10 @@ export class Pulse {
     // somebody who plays on the beats and is early is early: that is no sixteenth, as long as none was ever heard
     for (const [i, [q, m]] of places.entries()) { const d = wrap(x - q), cost = (d * b.p / K.near) ** 2 / 2 - Math.log(use[i] + K.new); if (cost < least) { least = cost; e = d; trust = m; place = q; k = i; } } use.forEach((u, i) => { use[i] = u * K.keep + (i === k ? 1 - K.keep : 0); });
     if (place === this.swing) { if (Math.abs(e) < 0.12) this.swing = Math.min(Math.max(this.swing + 0.05 * e, b.swung ? 0.58 : 0.47), b.swung ? 0.7 : 0.6); }
-    const off = e * b.p, q = Math.round(x - e - place) + place, before = this.offs?.at(-1) || 0, pull = off * before > 0 && Math.min(Math.abs(off), Math.abs(before)) > K.two; if (pull) b.P[0] = Math.max(b.P[0], K.jump);
+    const off = e * b.p, q = Math.round(x - e - place) + place, before = this.offs?.at(-1) || 0, pull = off * before > 0 && Math.min(Math.abs(off), Math.abs(before)) > K.two; if (pull) b.P[0] = Math.max(b.P[0], K.jump); const now = b.n + q, side = Math.abs(off) > K.clear ? Math.sign(off) : 0; if (!(now - this.sided < 0.9)) { this.sided = now; this.side = !side ? (this.side || 0) * 0.5 : side === Math.sign(this.side || 0) ? this.side + side : side; } else if (side !== Math.sign(this.side || 0)) this.side *= 0.5;
+    // early or late again and again: they are not beside the beat, the beat is getting faster or slower
+    const n = b.n + q, marks = b.marks = [...(b.marks || []).filter(m => m.n > n - 9 && m.n < n - 0.1), { t, n }];
+    if (this.running && Math.abs(off) < 0.2 && this.steady(marks, side)) { const from = marks.findLast(m => m.n <= n - K.span); this.ran = b.n; if (from) { b.p = Math.min(Math.max(b.p + K.trend * ((t - from.t) / (n - from.n) - b.p), FASTEST), SLOWEST); b.at = t - q * b.p - (1 - K.gain) * off; b.P = [2e-4, 0, 6e-5]; this.offs = []; this.was = t; return; } }
     // few chords, all on the beat: each of them says where the beat is, and waiting for the next one takes a whole bar
     const gap = (t - (this.was ?? t)) / b.p; this.was = t; if (gap > K.gap && place === 0 && use[0] > K.pure && Math.abs(off) > 0.05 && Math.abs(e) < 0.32) { b.at += K.gain * off; b.P[0] = 3e-4; this.offs = []; return; } const [a, c, d] = b.P, S = a + 2 * q * c + q * q * d, r = (0.02 ** 2) / trust + (pull ? 0 : Math.max(0, off * off - 0.0012) * 1.5); const l = this.offs = [...(this.offs || []).slice(-2), off];
     // once far from everything is a slip. Twice by the same amount: they are there now, and so should the band be

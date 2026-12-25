@@ -39,17 +39,17 @@ export class Jam {
    * The person is at beat `at` of the band when strike x sounds, `s` beats later than the band thought. The next half beat waits (or hurries) until it lands on theirs.
    * What is laid never moves, so the count goes on: the place of the one changes, and what was played before is moved along with it, so that the riff stays whole. b0: where it really was
    */
-  back({ s, x, at }, now) {
+  back({ s, x, at, asked }, now) {
     const c = this.clock, { p } = this.pulse.beat, [b, t] = c.laid.at(-1), next = b + 0.5; let h = Math.ceil((at + (Math.max(t + 0.15 * p, now + 0.05) - x.t) / p) * 2) / 2; if ((next - h) % 1) h += 0.5; const up = next - h; c.laid.push([next, x.t + (h - at) * p]); c.p = p;
     for (const m of this.notes) if (m.b !== null) { m.b0 ??= m.b; m.b = m.t < x.t - 0.02 ? m.b + up : at + up + (m.t - x.t) / p; } this.one += up; this.slips.push({ t: x.t, b: next, up }); for (const k of ['proved', 'missed', 'turn']) if (this[k] > -90) this[k] += up; for (const q of this.shifts) q[0] += up; if (this.coming) for (const who in this.coming) { const to = this.coming[who] + mod(this.one - this.coming[who], this.bar); for (const l of this.looks) if (l.who === who && l.what === 'in' && l.at === this.coming[who]) l.at = to; this.coming[who] = to; }
-    this.pulse.back(x.t, at - Math.floor(at), s * p); this.say('caught', { by: s });
+    this.pulse.back(x.t, at - Math.floor(at), s * p); this.say('caught', { by: s, asked });
   }
   /** where the one was when the band was at beat b */
   oneAt(b) { return this.slips.reduce((one, q) => b < q.b ? one - q.up : one, this.one); }
   /** a little faster or slower, or beside the beat: the same music goes on, nobody begins anew */
   nearly(now) { const { at } = this.pulse.beat, b = this.beatOf(at), to = Math.round(b); if (Math.abs(b - to) > 0.08) this.back({ s: b - to, x: { t: at }, at: to }, now); }
   /** the first beat of a bar is now: the person says so with a key */
-  here(t) { if (!this.clock || !this.on.drums) return false; const b = this.beatOf(t), s0 = mod(b - this.one, this.bar), s = s0 > this.bar / 2 ? s0 - this.bar : s0; if (Math.abs(s) < 0.08) { this.say('caught', { by: 0 }); return true; } this.back({ s, x: { t }, at: b - s }, Math.max(this.now, t)); return true; }
+  here(t) { if (!this.clock || !this.on.drums) return false; const b = this.beatOf(t), s0 = mod(b - this.one, this.bar), s = s0 > this.bar / 2 ? s0 - this.bar : s0; if (Math.abs(s) < 0.08) { this.say('caught', { by: 0, asked: true }); return true; } this.back({ s, x: { t }, at: b - s, asked: true }, Math.max(this.now, t)); return true; }
 
   listen(now) {
     const b = this.beatOf(now), p = this.pulse.beat; let recent = this.notes.filter(m => m.b !== null && m.b > Math.max(b - 48, this.turn ?? -99)); if (!recent.length) return;
@@ -117,8 +117,9 @@ export class Jam {
   }
   plan(until, now = until) {
     this.now = now; const out = [];
-    if (this.due && now >= this.due) { this.due = 0; const lost = this.clock && this.on.drums && !this.lost && this.boss.mode.kind !== 'end' && this.pulse.wrong < 2 && this.slips.filter(q => now - q.t < 16 * this.clock.p).length < 2 && lostBy(this);   // again and again: that is another tempo, and the drummer's business
-      if (lost) this.back(lost, now); const was = this.pulse.beat?.p, r = lost ? null : this.pulse.think(now); if (r === 'found') { this.start(now); this.listen(now); this.on.drums = true; this.say('found', { bpm: 60 / this.pulse.beat.p }); } else if (r === 'moved' && this.clock) { if (Math.abs(this.pulse.beat.p / was - 1) < 0.13) this.nearly(now); else this.moved(now); } }
+    if (this.due && now >= this.due) { this.due = 0; const lost = this.clock && this.on.drums && !this.lost && this.boss.mode.kind !== 'end' && this.pulse.wrong < 2 && !this.pulse.ranJustNow && this.slips.filter(q => now - q.t < 16 * this.clock.p).length < 2 && lostBy(this);   // again and again: that is another tempo, and the drummer's business
+      const lately = lost && this.pulse.ranSince < 24 && Math.abs(lost.s) < 0.45;   // the rest of getting faster, not a pause
+      if (lost && !lately) this.back(lost, now); const was = this.pulse.beat?.p, r = lost && !lately ? null : this.pulse.think(now); if (r === 'found') { this.start(now); this.listen(now); this.on.drums = true; this.say('found', { bpm: 60 / this.pulse.beat.p }); } else if (r === 'moved' && this.clock) { if (Math.abs(this.pulse.beat.p / was - 1) < 0.13) this.nearly(now); else this.moved(now); } }
     if (!this.clock) return out;
     for (let guard = 0; guard < 40; guard++) {
       const [b, t] = this.clock.laid.at(-1); if (t >= until) break; if (Number.isInteger(b)) { this.listen(now); this.lead(b); this.boss.beat(b); } this.lay();

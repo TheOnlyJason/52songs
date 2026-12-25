@@ -31,7 +31,7 @@ export class Leader {
   beat(b) {
     const j = this.jam, m = this.mode; j.looks = j.looks.filter(l => l.at > b - 8); if (!j.on.drums) return; this.realign(); if (this.origin === undefined && j.solid) this.origin = j.one;
     if (this.chord && b >= this.chord.to) this.chord = null; if (this.hold && b >= this.hold.to) this.hold = null;
-    const due = this.queue.filter(q => q.at <= b); this.queue = this.queue.filter(q => q.at > b); if (due.length) for (const q of due) this.start(q, b); else if (b >= m.to) this.over(b); if (this.mode.kind === 'trade') this.turns(b); if (['down', 'drums', 'solo'].includes(this.mode.kind) && b === this.mode.to - Math.min(4, j.bar)) j.looks.push({ who: 'all', at: this.mode.to, from: b, what: 'back', text: 'Together again', by: 'band' });
+    const due = this.queue.filter(q => q.at <= b); this.queue = this.queue.filter(q => q.at > b); if (due.length) for (const q of due) this.start(q, b); else if (b >= m.to) this.over(b); if (this.mode.kind === 'trade') this.turns(b); if (['down', 'drums', 'solo'].includes(this.mode.kind) && b === this.mode.to - Math.min(4, j.bar)) j.looks.push({ who: 'all', at: this.mode.to, from: b, what: 'back', text: this.mode.kind === 'solo' ? 'Back to the groove' : 'Everybody back', by: 'band' });
     if (this.mode.kind === 'groove') this.dare(b);
   }
   start(q, b) {
@@ -56,7 +56,7 @@ export class Leader {
   about(b, len) { const j = this.jam; return { len, per: j.per, notes: j.tones, chord: q => j.chordOf(b + q) || j.knownAt(b + q), seed: j.seed + this.twist++ }; }
   turns(b) {
     const m = this.mode, j = this.jam, len = this.length, t = m.turn; if (t?.who === 'you' && b === t.to - 2 && phraseOf(j.notes.slice(-200), t.from, len, j.per).length > 1) j.looks.push({ who: 'lead', at: t.to, from: b, what: 'mine', text: 'My answer', by: 'band' }); if (t && b < t.to) return; if (t?.who === 'lead' && m.rounds <= 0) { return this.over(b); }
-    if (!t || t.who === 'you') { const quiet = t && phraseOf(j.notes.slice(-200), b - len, len, j.per).length < 2; if (quiet) return this.over(b); if (t) j.mark(b, 'trade'); m.rounds--; this.lead = answer(this.tune(b), this.about(b, len)).map(x => ({ ...x, b: b + x.q })); m.turn = { who: 'lead', from: b, to: b + len }; if (m.rounds > 0) j.looks.push({ who: 'lead', at: b + len, from: b + len - 2, what: 'yours', text: 'Your turn', by: 'band' }); else j.looks.push({ who: 'all', at: b + len, from: b + len - Math.min(4, j.bar), what: 'back', text: 'Together again', by: 'band' }); }
+    if (!t || t.who === 'you') { const quiet = t && phraseOf(j.notes.slice(-200), b - len, len, j.per).length < 2; if (quiet) return this.over(b); if (t) j.mark(b, 'trade'); m.rounds--; this.lead = answer(this.tune(b), this.about(b, len)).map(x => ({ ...x, b: b + x.q })); m.turn = { who: 'lead', from: b, to: b + len }; if (m.rounds > 0) j.looks.push({ who: 'lead', at: b + len, from: b + len - 2, what: 'yours', text: 'Your turn', by: 'band' }); else j.looks.push({ who: 'all', at: b + len, from: b + len - Math.min(4, j.bar), what: 'back', text: 'Back to the groove', by: 'band' }); }
     else { m.turn = { who: 'you', from: b, to: b + len }; this.lead = []; j.say('yours'); }
   }
   /** too polite is a backing track: now and then the band leads. Never while a groove is being kept, never into something the person asked for */
