@@ -43,12 +43,12 @@ function joined(before, after) {
   return before.map((x, k) => { const y = after[k], out = x.slice(0, n); for (let i = 0; i < JOIN; i++) { const f = i / JOIN; out[at + i] = x[at + i] * (1 - f) + y[at + i] * f; } out.set(y.subarray(at + JOIN, n), at + JOIN); return out; });
 }
 /** beats `from` to `end` as one or several pieces: outs Float32Arrays that begin at `from`. opts: how compile() is asked */
-async function whole(project, c, { from, end, tail = 0, opts = {}, outs = 2, make = Session, cut = true, signal, onProgress }) {
+async function whole(project, c, { from, end, tail = 0, opts = {}, outs = 2, make = Session, cut = true, roll = 0, signal, onProgress }) {
   const { spb } = c, l = cut ? pieces(project, c, from, end) : [{ from, a: from, b: end }], n = Math.round(((end - from) * spb + tail) * RATE), out = Array.from({ length: outs }, () => new Float32Array(n)), done = l.map(() => 0), sum = l.reduce((s, x) => s + x.b - x.from, 0), ends = l.map(() => ({})), stop = new AbortController(), halt = () => stop.abort(); signal?.addEventListener('abort', halt); if (signal?.aborted) halt();
   const join = i => { const { before, after } = ends[i]; if (!before || !after) return; joined(before, after).forEach((x, k) => out[k].set(x, ends[i].at)); ends[i] = null; };
   const one = async (x, i) => {
     const last = i === l.length - 1, spot = b => Math.round((b - from) * spb * RATE), at = Math.floor(spot(x.from) / EVEN) * EVEN, a = i ? spot(x.a) - ZONE : 0, b = last ? n : spot(x.b) + ZONE, late = (x.from - from) * spb - at / RATE, past = from * spb + at / RATE;
-    const seed = Math.round((from * spb * RATE + at) / SEED) + 1, events = ({ bufs, alloc }) => { const l = timeline(project, i ? compile(project, { ...opts, from: x.from, chase: true }) : c, new make(project, { bufs, alloc, past })).map(([t, m], k) => [k ? t + late : 0, m]); l[0][1].push(['/s_new', 'studio_seed', alloc.node(), 0, 0, 'first', seed]); return l; };   // the first is what opens the channels
+    const seed = Math.round((from * spb * RATE + at) / SEED) + (roll + 1) * 1e5, events = ({ bufs, alloc }) => { const l = timeline(project, i ? compile(project, { ...opts, from: x.from, chase: true }) : c, new make(project, { bufs, alloc, past })).map(([t, m], k) => [k ? t + late : 0, m]); l[0][1].push(['/s_new', 'studio_seed', alloc.node(), 0, 0, 'first', seed]); return l; };   // the first is what opens the channels
     const { tape } = await compute(project, { outs, skip: a - at, length: b - at, events, signal: stop.signal, onProgress: v => { done[i] = v * (x.b - x.from) / sum; onProgress?.(done.reduce((s, v) => s + v, 0)); } });
     const p = i ? 2 * ZONE : 0, q = b - a - (last ? 0 : 2 * ZONE); tape.forEach((y, k) => out[k].set(y.subarray(p, q), a + p)); if (i) { ends[i].after = tape.map(y => y.slice(0, p)); ends[i].at = a; join(i); } if (!last) { ends[i + 1].before = tape.map(y => y.slice(q)); join(i + 1); }
   };
@@ -78,13 +78,14 @@ export async function renderSong(project, { onProgress = () => {}, signal, cut }
 /**
  * A stretch of the song (beats) with every instrument apart: {rate, from, to, mix: [left, right], tracks: {id: [left, right]}}, Float32Arrays that begin at `from` and end `tail` seconds after `to`.
  * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. aside: tracks that are heard apart only and are not in the mix (another version of an instrument, to compare). whole: true gives {whole: [left, right]} as well, the mix with its effects but before its level and before Sonic Pi's output stage with its filters and limiter; for at most 14 tracks.
+ * roll: another number, other noise. For parts of a song that are computed without the rest and added up afterwards: with the same noise at the same moment, clap and hi-hat together would be too loud.
  * Whoever needs several at once asks for all of them together: they wait here for a free processor core.
  */
-export async function renderParts(project, { from = 0, to, tracks, aside, whole: bare = false, tail = 1, cut, onProgress = () => {}, signal } = {}) {
+export async function renderParts(project, { from = 0, to, tracks, aside, whole: bare = false, tail = 1, cut, roll, onProgress = () => {}, signal } = {}) {
   const all = tracks || project.tracks.map(t => t.id), opts = { from, to, chase: true }, c = compile(project, opts), end = to ?? c.end, out = { rate: RATE, from, to: end, mix: null, tracks: {} }, more = bare ? 2 : 0, runs = Math.max(Math.ceil(all.length / MOST), 1), done = Array(runs).fill(0);
   await Promise.all(done.map(async (_, r) => {
     const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } get whole() { return bare; } };
-    const l = await whole(project, c, { from, end, tail, opts, cut, outs: 2 + 2 * apart.length + more, make, signal, onProgress: x => { done[r] = x; onProgress(done.reduce((s, v) => s + v, 0) / runs); } }); if (!r) { out.mix = [l[0], l[1]]; if (bare) out.whole = [l[2], l[3]]; } apart.forEach((id, k) => { out.tracks[id] = [l[2 + more + 2 * k], l[3 + more + 2 * k]]; });
+    const l = await whole(project, c, { from, end, tail, opts, cut, roll, outs: 2 + 2 * apart.length + more, make, signal, onProgress: x => { done[r] = x; onProgress(done.reduce((s, v) => s + v, 0) / runs); } }); if (!r) { out.mix = [l[0], l[1]]; if (bare) out.whole = [l[2], l[3]]; } apart.forEach((id, k) => { out.tracks[id] = [l[2 + more + 2 * k], l[3 + more + 2 * k]]; });
   })); onProgress(1); return out;
 }
 
