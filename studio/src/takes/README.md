@@ -106,7 +106,7 @@ Behind every proposed change the page listens (`ear.js`, `src/audition`). Whoeve
 
 - The change plays at once, as the tool made it.
 - By itself the page puts right only small things in the instruments the change has touched, and only as long as nobody has pressed anything (Before, After, an idea, Compare, a switch) and at most 6 s after the change. `take.ears[k] = {steps, done, why, off, offer}`; each has a switch under "What changed", they are no step for Undo, and `clean(t, k)` is the version with those that are on.
-- Everything else is one question in the bar, with "Hear both", "Yes" and "Not now". Undo right after Yes takes back only that, a second Undo the change. `ear.offer` lives only as long as its change is open; Keep, Undo and an edit take it away, and after "Not now" it does not come back.
+- Everything else is one question in the line below the song (`speaks.js`, `app.partner`), with "Hear both", "Yes" and "Not now". Undo right after Yes takes back only that, a second Undo the change. `ear.offer` lives only as long as its change is open; Keep, Undo and an edit take it away, and after "Not now" it does not come back.
 - After that nothing moves without a press.
 - When it is too late for the small things, they are the question instead (`late`), and the other one is left out.
 - `ear.report(take)` tells Claude what was put right, what was only asked, and what the person did with both. A second lock (`modest`) drops every step on an instrument the change has not touched, over 3 dB, or on room and tone, whatever the ear hands over.
@@ -134,7 +134,7 @@ A note about a song names its take by number (`known()`), never the take itself:
 
 ## A change plays by itself
 
-Whoever says yes to everything has never heard the difference. So the page can play a change that can be heard (`itself.js`): two bars before, two bars after, at the place of the change, every idea in turn when there are several, and then it is quiet, for deciding. It asks once, beside the first change ("Shall every change play by itself, before and after?"); passed over three times is a no. Two readers who did not know what was hoped for both wanted it that way: a first sound nobody has asked for is a fright at night, and a song that runs on makes one hunt for the stop button. Both also found "Keep it" clearer than "Go on with this", which in a music program sounds like playing.
+Whoever says yes to everything has never heard the difference. So the page can play a change that can be heard (`itself.js`): two bars before, two bars after, at the place of the change, every idea in turn when there are several, and then it is quiet, for deciding. It asks once, in the line below the song, at the first change ("Shall every change play by itself, before and after?"); passed over three times is a no. Two readers who did not know what was hoped for both wanted it that way: a first sound nobody has asked for is a fright at night, and a song that runs on makes one hunt for the stop button. Both also found "Keep it" clearer than "Go on with this", which in a music program sounds like playing.
 
 Not when something plays already, while somebody types, records, sings or reads a window, for words only, for what is taken back from the list, or for what somebody has just done by ear. Space ends it, and the message then offers "Switch that off"; Keep and Undo also end the sound, because the page began it. The menu has the same switch.
 
