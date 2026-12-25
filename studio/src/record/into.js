@@ -26,8 +26,8 @@ export const chordsOnly = p => ({ ...p, tracks: p.tracks.map(t => ({ ...t, solo:
 export const canLean = (p, place) => chordsOnly(p).tracks.some(t => !t.mute && inside(p, t.id, place).length);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`, notes = (...l) => l.filter(Boolean).join('. '), named = l => l.map(t => t.name).join(' and ');
 
-/** what was hummed or beaten, for the bars {t, len} of a song: [{title, note, project}] to compare. Nothing outside of them changes */
-export function versions(p, heard, place, put) {
+/** what was hummed or beaten, for the bars {t, len} of a song: [{title, note, project}] to compare. Nothing outside of them changes. as: what a call for another place has given as `by`: the tune then lies as high as there, whatever chords and tune are here, and all versions are given */
+export function versions(p, heard, place, put, as = null) {
   const r = heard.pre === undefined ? read(heard, p) : along(heard, p, heard.pre, place.len); if (!r) return null; const end = Math.max(...(r.hits || r.notes).map(o => o.t + (o.l ?? 0.25))), sung = heard.pre === undefined ? end : Math.max(end, ((heard.until ?? 0) - heard.pre) * p.bpm / 60 - 0.6), all = Math.max(Math.ceil(sung / r.bar - 0.05), 1) * r.bar, long = Math.min(all, place.len), cut = (r.hits || r.notes).some(o => o.t > place.len - 0.01) ? `Only the first ${plural(Math.round(place.len / p.bar * 10) / 10, 'bar')} of it fit here` : '', much = t => inside(p, t.id, place).length, most = l => l.sort((a, b) => much(b) - much(a))[0];
   const round = l => Array.from({ length: Math.ceil(place.len / long - 1e-6) }, (_, i) => l.filter(o => o.t < long - 1e-3).map(o => ({ ...o, t: o.t + i * long }))).flat().filter(o => o.t < place.len - 1e-3).map(o => ({ ...o, l: Math.min(o.l ?? 0.25, place.len - o.t) })), onto = (q, id, l, name) => lay(q, id, l, place.t, place.len, name)[0];
   if (r.hits) {
@@ -36,13 +36,13 @@ export function versions(p, heard, place, put) {
     if (old && much(t)) { const [q, own] = twin(p, t, 'Second beat'); out.push({ title: 'Both', note: notes('Mine on top', cut), project: onto(q, own, hits, 'My beat') }); } return out;
   }
   const open = p.tracks.filter(t => t.kind === 'notes' && !t.mute), others = open.filter(t => SUNG.includes(t.role) && much(t)); let base = p, t = most(open.filter(t => TUNES.includes(t.role))); if (!t) { let id; [base, id] = put(p, null, 'real-grand', { name: 'My tune' }); base = M.setTrack(base, id, { role: 'lead' }); t = M.index(base).tracks.get(id); }
-  const gone = others.reduce((q, o) => emptied(q, o.id, place), base), silent = others.filter(o => o.id !== t.id), hush = silent.length ? `${named(silent)} ${silent.length > 1 ? 'are' : 'is'} silent here` : '', was = others.flatMap(o => inside(p, o.id, place)), mid = was.length ? middle(was) : 67, line = round(r.notes), k = step(p, place.t, line);
-  const moved = (d, tr) => { const l = line.map(o => ({ ...o, n: o.n + d })), up = octaves(l, mid); return l.map(o => ({ ...o, n: o.n + up - tr, v: M.round(o.v) })); }, tr = t.tr || 0;
+  const gone = others.reduce((q, o) => emptied(q, o.id, place), base), silent = others.filter(o => o.id !== t.id), hush = silent.length ? `${named(silent)} ${silent.length > 1 ? 'are' : 'is'} silent here` : '', was = others.flatMap(o => inside(p, o.id, place)), mid = was.length ? middle(was) : 67, line = round(r.notes), k = as ? as.k : step(p, place.t, line), up = as ? as.up : Object.fromEntries([k, 0].map(d => [d, octaves(line.map(o => ({ ...o, n: o.n + d })), mid)]));
+  const moved = (d, tr) => line.map(o => ({ ...o, n: o.n + d + up[d] - tr, v: M.round(o.v) })), tr = t.tr || 0;
   const out = [{ title: 'Mine, in the key of the song', note: notes(k ? `Moved ${k > 0 ? 'up' : 'down'} by ${plural(Math.abs(k), 'semitone')}, as a whole` : 'As you hummed it, it fits', hush, cut), project: onto(gone, t.id, moved(k, tr), 'My tune') }];
-  if (k) { const q = shifted(gone, place, -k); if (q !== gone) out.push({ title: 'Mine as hummed', note: notes('The chords and the bass go along here', hush, cut), project: onto(q, t.id, moved(0, tr), 'My tune') }); }
+  if (k) { const q = shifted(gone, place, -k); if (as || q !== gone) out.push({ title: 'Mine as hummed', note: notes('The chords and the bass go along here', hush, cut), project: onto(q, t.id, moved(0, tr), 'My tune') }); }
   if (was.length) { const [q, own] = twin(base, t, 'Second voice'); out.push({ title: 'Both', note: notes('Mine as a second voice', cut), project: onto(q, own, moved(k, 0), 'My tune') }); }
-  if (out.length < 3) out.push({ title: 'Mine, an octave higher', note: notes(hush, cut), project: onto(gone, t.id, moved(k, tr).map(o => ({ ...o, n: o.n + 12 })), 'My tune') });
-  return out;
+  if (as || out.length < 3) out.push({ title: 'Mine, an octave higher', note: notes(hush, cut), project: onto(gone, t.id, moved(k, tr).map(o => ({ ...o, n: o.n + 12 })), 'My tune') });
+  return Object.assign(out, { by: { k, up } });
 }
 const twin = (p, t, name) => M.addTrack(p, { name, role: t.role, kind: t.kind, voices: t.voices, fx: [], gain: t.gain, ...(t.rows ? { rows: t.rows } : {}), ...(t.sound ? { sound: t.sound } : {}), ...(t.sounds ? { sounds: t.sounds } : {}) });
 function shifted(p, { t, len }, k) {
