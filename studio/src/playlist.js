@@ -22,7 +22,7 @@ export class Playlist extends View {
   resized() { this.rowsFit(); this.head(); if (this.waiting) this.home(this.waiting); }
   rowsFit() {
     const touch = coarse(), small = low(); [this.mini, this.parts, this.bars] = short() ? [16, 27, 20] : touch ? [24, 34, 26] : small ? [18, 21, 19] : [24, 23, 21]; this.top = this.mini + this.parts + this.bars;
-    this.gutter = this.host.clientWidth < 560 ? 92 : 172; this.rowH = Math.min(Math.max((this.H - this.top - this.bottom) / this.rows, touch ? 46 : innerHeight < 760 ? 26 : 30), 64); this.strip = this.rowH < 36 ? 15 : 17;
+    this.gutter = this.host.clientWidth < 560 ? 92 : 172; this.rowH = Math.min(Math.max((this.H - this.top - this.bottom) / this.rows, touch ? 46 : innerHeight < 760 ? 26 : 30), 64); this.strip = this.rowH < 28 ? 13 : this.rowH < 36 ? 15 : 17;
   }
   /** the grid in beats: chosen, or by the zoom */
   get grid() { const { app } = this, { snap } = app.state; return snap === 'auto' ? autoBeats(app.project, this.zx, coarse() ? 14 : 10) : gridBeats(app.project, snap); }

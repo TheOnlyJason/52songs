@@ -1,7 +1,6 @@
 import * as M from '../model.js';
 import { dialog, icon, say, under } from '../ui.js';
 import { bring } from '../arrive.js';
-import { sized } from '../sized.js';
 import { beganAt, inWords, ranked, said, started, tally, weekOf } from './count.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
@@ -88,7 +87,7 @@ class Year {
       const [{ songOf }, { newId }] = await Promise.all([bring('year/make.js'), bring('rack/songs.js'), app.sounds.ready]); this.plans ||= await json('./songs.json'); const p = songOf(this.plans[c.week], { title: app.songs.free(c.title), genre: c.genre, week: newId() }), at = Date.now();
       await app.songs.start(M.prepare({ ...p, year: c.week, idea: c.week, brain: { notes: [{ i: 0, text: `What it tells: ${c.say}`, by: 'studio', kind: 'wish', at }, { i: 1, text: `The first line of the hook in the idea: “${c.line}”. The picture behind it: ${c.image}`.slice(0, 300), by: 'studio', kind: 'wish', at }], words: { about: c.say } } })); const { week } = app.state; this.d?.close(); app.whole({ quiet: true }); if (!app.upright()) { app.shell.go('rack'); app.rack?.home(); } await player.play(0).catch(() => {});
       if (before) return say(`“${app.project.title}” is begun. Your first one, “${before.title}”, is kept, under My songs`, { label: 'Undo', now: true, run: () => this.back(week, before) }, 15000);
-      say(`“${c.title}” is begun: ${sized(app.project)}. The rest is yours`, app.words ? { label: 'Write its words', run: () => app.words.begin() } : null, 15000);
+      say(`“${c.title}” is begun. The rest is yours`, app.words ? { label: 'Write its words', run: () => app.words.begin() } : null, 15000);
     } catch (e) { console.error(e); say('This song could not be started. Is the connection working?'); } finally { this.busy = false; button?.removeAttribute('aria-busy'); }
   }
   /** the new beginning goes to the deleted songs, and the one before is open again */
@@ -99,7 +98,7 @@ class Year {
     const { app } = this; if (this.line || app.state.desk === 'start' || app.store.guest || document.body.classList.contains('listening') || innerHeight <= 500) return; await app.songs.looked; const mine = this.all().filter(s => s.year), now = this.now(); if (!mine.length || now < 2 || +seen.get() === now) return;
     try { this.cards ||= await json('./cards.json'); } catch { return; } if (this.line) return; seen.set(now); const week = app.state.week, line = this.line = { redraw: () => {
       const [last] = this.all().filter(s => s.year && !s.done && this.songs(s.year)[0].week === s.week).sort((a, b) => b.at - a.at), next = this.next(), go = [last && `go on with “${last.title}”`, next && `begin week ${next.week}, “${next.title}”`].filter(Boolean).join(', or '), done = () => { this.line = null; };
-      const text = `Your week ${now}. ${said(this.tally())}.${go ? ` ${started(go)}?` : ''}`, buttons = [last && { label: 'Go on', run: () => this.open(last.week) }, next && { label: `Begin week ${next.week}`, run: () => this.start(next) }, { label: 'Not now', no: true }].filter(Boolean);
+      const text = `This is your week ${now}.${go ? ` ${started(go)}?` : ''}`, buttons = [last && { label: 'Go on', run: () => this.open(last.week) }, next && { label: `Begin week ${next.week}`, run: () => this.start(next) }, { label: 'Not now', no: true }].filter(Boolean);
       if (line.handle && !line.handle.over) line.handle.renew({ text, buttons }); else if (!line.handle) line.handle = app.partner.say({ id: 'week', weight: 3, from: 'year', until: () => app.state.week === week, text, buttons, gone: done });
     } }; line.redraw();
   }

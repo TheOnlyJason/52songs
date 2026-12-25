@@ -3,7 +3,6 @@ import { Preview } from './preview.js';
 import { METERS, STYLES, build, styleOf } from './styles.js';
 import { another, mark, memory } from '../fresh/next.js';
 import { dialog, say } from '../ui.js';
-import { sized } from '../sized.js';
 import { bring } from '../arrive.js';
 import { blobs } from '../blobs.js';
 import { likeSong } from '../sounds/bag.js';
@@ -54,7 +53,7 @@ export class Songs {
   async make({ style, bpm, key, meter, title, own = null, year }) {
     const at = this.preview.take(), p = build({ style, own, bpm, key, meter, title: this.free(title), week: newId() }); if (year) p.year = year; if (own) memory.add(own); await this.start(p); await this.app.tools; const steps = style === 'empty' || !this.app.upright?.(); if (steps) { this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true }); } else { this.app.set({ desk: 'rack' }); this.app.rack?.home(); this.app.whole({ quiet: true }); }   // else Space presses the button the dialog came from
     if (at !== null) await this.app.player.play(at).catch(() => {}); this.app.player.trying = false;
-    say(style === 'empty' ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} steps to build a beat. Play makes it go round.` : `Your ${styleOf(style).name} beat: ${sized(this.app.project)}. ${at === null ? 'Press Play' : 'Change what you like while it plays'}`, style === 'empty' && this.app.record ? { label: 'Hum a tune', run: () => this.app.record.hum.tune() } : null, style === 'empty' ? 12000 : 7000);
+    say(style === 'empty' ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} steps to build a beat. Play makes it go round.` : `Your ${styleOf(style).name} beat goes round. ${at === null ? 'Press Play' : 'Change what you like while it plays'}`, style === 'empty' && this.app.record ? { label: 'Hum a tune', run: () => this.app.record.hum.tune() } : null, style === 'empty' ? 12000 : 7000);
   }
   async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, sketch: p.sketch, year: p.year, idea: p.idea, done: p.done, since: p.since, at: Date.now() }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }
   rename() {

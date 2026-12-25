@@ -1,4 +1,4 @@
-// node studio/test/evening.cjs [phone] [webkit | firefox] [nosing | year]   one evening, from the first visit to something that can be posted; nosing = by somebody who does not sing; year = by somebody who comes for the 52 songs: week 7 begun, words by hand, finished, MP3; LONG=file writes what held the page up longest and in which step (Chromium; the phone is then four times slower); SHOTS=folder keeps a picture of every step and the files that were saved
+// node studio/test/evening.cjs [phone] [webkit | firefox] [nosing | year]   one evening, from the first visit to something that can be posted; nosing = by somebody who does not sing; year = by somebody who comes for the 52 songs: week 7 begun, words by hand, finished, MP3; SAID=file writes every sentence of the line below the song and how long it stood; LONG=file writes what held the page up longest and in which step (Chromium; the phone is then four times slower); SHOTS=folder keeps a picture of every step and the files that were saved
 const path = require('path'), fs = require('fs');
 const kind = process.argv.find(a => a === 'webkit' || a === 'firefox'), { open } = require(kind ? './driver.cjs' : './page.cjs'), phone = process.argv.includes('phone'), year = process.argv.includes('year'), silent = year || process.argv.includes('nosing'), SIZE = phone ? { width: 390, height: 780, touch: !kind } : process.env.SIZE ? { width: +process.env.SIZE.split('x')[0], height: +process.env.SIZE.split('x')[1] } : { width: 1366, height: 768 }, shots = process.env.SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
 const TUNE = [60, 64, 67, 69, 67, 64, 62, 60, 60, 64, 67, 72, 71, 67, 64, 62], BESIDE = [20, -25, 30, -20];
@@ -18,6 +18,10 @@ function services() {
   /** notes [{b: beats after the first one that is recorded, l, n, off}], sung as late as the page believes a person hears the song; returns the seconds until it is over */
   window.singer = async (notes, free) => { const { sing } = await import('/test/tools/singer.js'), { ctx, engine } = studio.player, R = studio.record.rec, beat = 60 / studio.project.bpm, v = sing(notes.map((x, i) => ({ t: 0.3 + x.b * beat, l: x.l * beat * 0.85, n: x.n, off: x.off || 0, vib: 20, v: 'uoa'[i % 3] }))), b = ctx.createBuffer(1, v.x.length, v.rate), s = ctx.createBufferSource(); b.copyToChannel(v.x, 0); s.buffer = b; s.connect(out); await new Promise(ok => setTimeout(ok, 50)); const at = free ? 0 : R.t0 - 0.3 - engine.now() + (R.delay?.s || 0); s.start(ctx.currentTime + Math.max(at, 0)); return Math.max(at, 0) + v.x.length / v.rate; };
 }
+
+// what the line below the song said: when, how long it stood there, and whether that was long enough to be read (four words a second, and half a second to see it)
+const listen = page => { const l = []; page.on('console', m => { if (m.text().startsWith('LINE ')) l.push(JSON.parse(m.text().slice(5))); }); return () => { const all = l.map((x, i) => ({ ...x, for: ((l[i + 1]?.at ?? Date.now()) - x.at) / 1000 })).filter(x => x.text), late = all.filter(x => x.for < 0.5 + x.text.split(' ').length / 4 && !x.moving), from = all[0]?.at; return `${all.length} sentences in ${Math.round((all.at(-1).at - from) / 60000)} min, ${late.length} gone before they could be read\n${all.map(x => `${((x.at - from) / 1000).toFixed(0).padStart(4)} s ${x.for.toFixed(1).padStart(6)} s ${late.includes(x) ? '!' : ' '} ${x.weight} ${x.text}${x.buttons.length ? ` [${x.buttons.join(' | ')}]` : ''}`).join('\n')}`; }; };
+const hooked = () => { const t = setInterval(() => { const p = window.studio?.partner; if (!p) return; clearInterval(t); p.on(v => console.log(`LINE ${JSON.stringify(v ? { at: Date.now(), weight: v.weight, text: v.text, buttons: v.buttons.map(b => b.label) } : { at: Date.now() })}`)); }, 20); };
 
 class Evening {
   constructor(t) { this.t = t; this.page = t.page; this.rows = []; this.presses = 0; this.notes = []; this.marks = []; }
@@ -57,6 +61,7 @@ class Evening {
 
 async function main() {
   const t = await open({ ...SIZE, kind, claude: true, fresh: true, init: services }), E = new Evening(t), { page } = t; page.setDefaultTimeout(8000);
+  const said = !kind && process.env.SAID ? listen(page) : null; if (said) { await page.addInitScript(hooked); await page.evaluate(hooked); }
   const long = process.env.LONG && !kind ? await require('./long.cjs').watch(page) : null; if (long && phone) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await E.step('Open the page', { run: async () => { await page.waitForSelector('#desk-start .tile'); await E.until(() => window.studio?.booted, null, 30000); return `${await E.ev(() => Math.round(performance.now()))} ms`; } });
   const style = process.env.STYLE || 'house';
@@ -128,6 +133,7 @@ async function main() {
   await E.step('Still there tomorrow', { run: async () => { const mark = () => E.ev(() => JSON.stringify([studio.project.bpm, studio.project.sections.length, studio.project.clips.length, studio.project.tracks.map(k => k.name), studio.project.patterns.reduce((a, q) => a + q.notes.length, 0)])), was = await mark(); await E.until(() => studio.state.save === 'Saved'); await page.reload(); await E.until(() => window.studio?.booted, null, 30000); await E.ev(() => studio.tools); const now = await mark(); if (now !== was) throw new Error(`before ${was}, after ${now}`); return E.listen(); } });
   if (long) { const r = await long.table(40); for (const x of r.tasks) x.step = E.marks.findLast(m => m[0] <= x.ts)?.[1] || ''; fs.writeFileSync(process.env.LONG, JSON.stringify(r, null, 1)); }
   console.log(`\n${phone ? 'Phone, 390x780' : `Computer, ${SIZE.width}x${SIZE.height}`}, ${{ webkit: 'Safari\'s engine', firefox: 'Firefox' }[kind] || 'Chromium'}\n\n| step | | presses | s | what happened | offered next |\n|---|---|---|---|---|---|`); for (const r of E.rows) console.log(`| ${r.name} | ${r.state} | ${r.presses} | ${r.s.toFixed(1)} | ${r.what.replace(/\|/g, '/')} | ${r.next.replace(/\|/g, '/').slice(0, 120)} |`);
+  if (said) fs.writeFileSync(process.env.SAID, said());
   const bad = E.rows.filter(r => r.state === 'FAIL').length; console.log(`\n${E.presses} presses, ${Math.round(E.rows.reduce((a, r) => a + r.s, 0))} s; ${bad} failed, ${E.rows.filter(r => r.state === 'not there yet').length} not there yet, ${E.rows.filter(r => /DEAD END/.test(r.what)).length} dead ends`); await t.close(); process.exit(bad ? 1 : 0);
 }
 main().catch(e => { console.error('FAIL', e.message); process.exit(1); });
