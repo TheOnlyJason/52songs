@@ -2,6 +2,7 @@
 import { MOST, Model, follow, index, lengthOf, told } from './model.js';
 import { credited } from './maker.js';
 import { Player } from './player.js';
+import { alongside } from './sing/one.js';
 import { parseKey } from './theory.js';
 
 export class App {
@@ -16,6 +17,7 @@ export class App {
       desk: 'notes', tool: null,
       mode: 'song',                         // what Play plays: 'song' or the open 'loop'
       loop: null, looping: false,           // repeated region [from, to) in beats (a third entry: Repeat found it, nobody marked it), and whether it is on
+      voices: false,                        // whether the rows made of the person's voice are shown one by one
       snap: 'auto', rsnap: '16',            // grid of the timeline ('auto': by zoom) and of the note editor (ids of theory.js grids())
       draw: false, many: false,             // the pencil of the note editor; adding to the selection with every tap
       follow: true, ghosts: true, lock: false,   // follow the playhead; show other instruments behind the notes; keep moved notes in the key
@@ -23,7 +25,7 @@ export class App {
     };
     this.model.on(change => {
       if (change.kind === 'load') { this.player.load(this.model.project); this.state = { ...this.state, side: 'mine', sel: new Set(), clip: null, pattern: null, notes: new Set(), loop: null, looping: false, mode: 'song', draw: false, many: false }; }
-      else { if (this.state.side === 'mine') this.player.update(this.model.project); else this.set({ side: 'mine' }); if (change.prev && change.prev.sections !== this.model.project.sections) this.rearranged(change.prev, this.model.project); }
+      else { if (this.state.side === 'mine') { if (!this.takes?.compare.keeps()) this.player.update(this.model.project); } else this.set({ side: 'mine' }); if (change.prev && change.prev.sections !== this.model.project.sections) this.rearranged(change.prev, this.model.project); }
       this.tidy(); this.tell(new Set(change.kind === 'load' ? ['project', ...Object.keys(this.state)] : ['project', 'sel', 'clip', 'pattern', 'notes', 'mode']));
     });
   }
@@ -64,7 +66,7 @@ export class App {
   /** one undoable edit; label is what Undo will name. back: to a song that was there before, words and all */
   // what became of the words is said a moment later: behind what the tool itself says at once, and not over whatever came next
   edit(label, fn, opts) { let said = ''; const done = this.change(label, p => { const q = typeof fn === 'function' ? fn(p) : fn; if (!q || opts?.take || opts?.whole || opts?.back) return q; const r = this.words?.outlive(p, q); if (!r) return q; said = r.said; return r.project; }, opts); const now = this.model.project; if (done && said) setTimeout(() => { if (this.model.project === now) this.say(said, { label: 'Undo', now: true, run: () => this.undo() }); }, 60); return done; }
-  change(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return !q || q === p || opts?.take || opts?.whole ? q : credited(p, q, opts?.by || 'me'); this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
+  change(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (q && q !== p && !opts?.take && !opts?.whole) q = alongside(p, q); if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return !q || q === p || opts?.take || opts?.whole ? q : credited(p, q, opts?.by || 'me'); this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
   /** one step as the person means it: right behind a Yes only that. back() is the whole step */
   step(way) { return this.takes?.ear.taken(way === 'undo') || this.back(way); }
   undo() { const left = this.model.project, l = this.step('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }

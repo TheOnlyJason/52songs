@@ -95,3 +95,17 @@ export function outlive(before, after, { stripped = false, meant = [] } = {}) {
   if (!said) { const l = [...jobs].filter(([, j]) => j.gone.length); if (l.length) said = saidOf(l.flatMap(([, j]) => j.gone.map(o => ({ text: o.text, lost: true }))), l.length === 1 ? after.sections[l[0][0]].name : ''); }
   const left = [...rest.filter(r => !at.has(r.id)), ...[...wait].sort((a, b) => a[0] - b[0]).flatMap(([i, l]) => l.map(text => ({ id: sectionId(after, i), text })))]; return { project: setWaiting(q, left), said };
 }
+/**
+ * What a change has done to the lines that were sung, each named once: {gone: nothing is sung there any more, and the line nowhere else, other: another line stands in its place, was: as it stood}.
+ * A block that was cut or a word that was changed takes no line away; whoever compares blocks frightens people about lines that are still there
+ */
+export function unsung(before, after) {
+  const words = s => plain(s).split(' ').filter(Boolean), now = linesOf(after), all = ` ${now.map(l => plain(l.text)).join(' ')} `, sets = now.map(l => new Set(words(l.text))), at = new Map(after.sections.map((_, i) => [sectionId(after, i), i])), out = { gone: [], other: [] }, seen = new Set();
+  for (const l of linesOf(before)) {
+    const text = plain(l.text), w = words(l.text); if (seen.has(text)) continue; if (all.includes(` ${text} `)) { seen.add(text); continue; } const near = w.length > 2 && sets.some(s => w.filter(x => s.has(x)).length * 5 >= w.length * 3); if (near) { seen.add(text); continue; }
+    // the same words cut into other lines: a line can end where the next one began before
+    if (w.length > 5) { const half = w.length >> 1; if (all.includes(` ${w.slice(0, half).join(' ')} `) && all.includes(` ${w.slice(half).join(' ')} `)) { seen.add(text); continue; } }
+    const i = sectionOf(before, l), k = at.get(sectionId(before, i)), d = k === undefined ? null : after.sections[k].t - before.sections[i].t, there = d === null ? null : now.find(o => o.track === l.track && Math.min(o.to, l.to + d) - Math.max(o.from, l.from + d) > (l.to - l.from) * 0.4); const list = there ? out.other : out.gone; seen.add(text); list.push(there ? { was: l.text, is: there.text } : l.text);
+  }
+  return out;
+}
