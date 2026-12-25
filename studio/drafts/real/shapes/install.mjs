@@ -1,0 +1,3 @@
+// node install.mjs KEEP.json : what the judges kept becomes src/fresh/shape-list.js
+import { readFileSync, writeFileSync } from 'node:fs'; const list = {}; for (const { id, hook, answer, last, chords, end } of JSON.parse(readFileSync(process.argv[2]))) (list[id] ||= []).push({ hook, answer, ...(last ? { last } : {}), ...(chords ? { chords } : {}), ...(end ? { end } : {}) });
+writeFileSync(process.argv[3] || new URL('../../../src/fresh/shape-list.js', import.meta.url), `export const SHAPES = {\n${Object.entries(list).map(([id, l]) => `  '${id}': [\n${l.map(s => `    ${JSON.stringify(s)},`).join('\n')}\n  ],`).join('\n')}\n};\n`); console.log(Object.keys(list).length, 'tunes', Object.values(list).flat().length, 'shapes');
