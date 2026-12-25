@@ -1,0 +1,31 @@
+ballad: 72 BPM, F major, 200 s | Intro 4, Verse 1 8, Verse 2 8, Pre-Chorus 4, Chorus 1 8, Bridge 8, Chorus 2 16, Outro 4 | begins Piano | ends Bass+Melody+Piano | bass hook 5 7 9 7; verse 5 5 4 4
+ballad: 80 BPM, G major, 141 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 7, Chorus 3 8, Outro 4 | begins Drums+Finger bass+Melody+Steel guitar+Accordion+Violin | ends Drums+Finger bass+Melody+Steel guitar+Accordion | bass hook 0 9 7 2; verse 5 0 2 9
+ballad: 63 BPM, D minor, 236 s | Intro 2, Verse 1 8, Chorus 1 8, Verse 2 8, Pre-Chorus 4, Chorus 2 8, Quiet chorus 4, Chorus 3 16, Outro 4 | begins Piano | ends Voice+Piano+Cello | bass hook 0 8 5 7; verse - - - -
+ballad: 100 BPM, C major, 163 s | Verse 1 8, Chorus 1 8, Verse 2 8, Pre-Chorus 4, Chorus 2 16, Bridge 8, Chorus 3 8, Outro 8 | begins Drums+Bass+Melody+Piano | ends Melody+Piano | bass hook 5 0 7 9; verse 9 4 5 4
+ballad: 74 BPM, Bb minor, 211 s | Intro 4, Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 8, Bridge 9, Chorus 3 8, Outro 4 | begins Drums+Choir | ends Drums+Round bass+English horn+Church organ+Choir | bass hook 5 5 7 7; verse 8 8 7 7
+ballad: 76 BPM, C major, 215 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 8, Bridge 8, Chorus 3 16, Last line 4, Outro 4 | begins Drums+Bass+Melody+Piano+Strings+Second tune | ends Drums+Bass+Melody+Piano+Strings | bass hook 0 9 5 7; verse 0 11 9 7
+
+of 6 songs
+mode: 4x major, 2x minor
+instruments by name: 6x Drums, 4x Melody, 4x Piano, 3x Bass, 3x Harp, 3x Strings, 3x Second tune, 3x Celesta, 3x Transitions, 1x Finger bass, 1x Steel guitar, 1x Accordion, 1x Violin, 1x Voice, 1x Cello, 1x Round bass
+sounds: 4x drums: live-pop-kick+live-pop-stick+live-pop-foot, 3x bass: real-upright, 3x lead: real-english-horn, 3x chords: real-grand, 3x keys: real-harp, 3x pad: real-strings-slow, 3x keys: real-celesta, 3x fx: Transitions, 2x backing: real-violin, 1x drums: live-dusty-kick+live-hand-claps+live-hand-shaker, 1x bass: real-finger-bass, 1x lead: Melody, 1x chords: real-steel, 1x pad: real-accordion, 1x lead: Voice, 1x chords: real-grand-dark, 1x bass: real-cello, 1x backing: real-cello, 1x drums: live-deep-kick+clap-snap+live-pop-hat, 1x bass: Round bass, 1x chords: real-jazz-organ, 1x pad: real-choir, 1x backing: real-oohs, 1x lead: real-violin, 1x backing: real-clarinet
+forms: 1x Intro, Verse, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 1x Chorus, Verse, Pre-Chorus, Chorus, Verse, Chorus, Outro || 1x Intro, Verse, Chorus, Verse, Pre-Chorus, Chorus, Quiet chorus, Chorus, Outro || 1x Verse, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 1x Intro, Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 1x Chorus, Verse, Pre-Chorus, Chorus, Verse, Bridge, Chorus, Last line, Outro
+hook over the bass (steps of twelve from the key): 1x 5 7 9 7 | 1x 0 9 7 2 | 1x 0 8 5 7 | 1x 5 0 7 9 | 1x 5 5 7 7 | 1x 0 9 5 7
+last section: 5x Outro 4, 1x Outro 8 | bridge or break: 3x Bridge 8, 2x none, 1x Bridge 9
+tune of the hook, notes in a bar: 2x 3.8, 1x 3.4, 1x 4.5, 1x 3.5, 1x 4.1
+tune of the hook, range in semitones: 3x 12, 1x 14, 1x 15, 1x 16
+tune of the hook, highest note in bar: 3x 7, 1x 1, 1x 3, 1x 5
+tune of the hook, begins on beat (0 = the one): 3x 0.5, 2x 0, 1x 1.5
+tune of the hook, notes of the tune in the last two beats before the first hook: 6x none
+tune of the hook, ends on (0 = home): 4x 0, 1x 7, 1x 11
+tune of the hook, rhythm bar by bar, same letter = same rhythm: 1x ABADADAD, 1x ABABABGH, 1x ABAAEAAH, 1x ABABEBGH, 1x AAADAFGH, 1x ABADEFGH
+tune of the hook, longest rest in beats: 2x 1.5, 2x 2.0, 1x 2.5, 1x 1.0
+noises at the seams, in how many songs: 2x Crash at the start of Chorus, 1x Reverse cymbal before the end of Bridge, 1x Crash at the start of Last line
+drums: same bars, counted from the key: middle 0 %, most 50 % (15 pairs)
+bass: same bars, counted from the key: middle 24 %, most 63 % (15 pairs)
+lead: same bars, counted from the key: middle 4 %, most 16 % (15 pairs)
+chords: same bars, counted from the key: middle 0 %, most 27 % (15 pairs)
+keys: same bars, counted from the key: middle 0 %, most 19 % (3 pairs)
+pad: same bars, counted from the key: middle 52 %, most 93 % (10 pairs)
+backing: same bars, counted from the key: middle 0 %, most 29 % (10 pairs)
+fx: same bars, counted from the key: middle 100 %, most 100 % (3 pairs)

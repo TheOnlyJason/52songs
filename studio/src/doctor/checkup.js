@@ -23,7 +23,7 @@ export const patient = (render, signal, still = STILL) => (p, o = {}) => again((
   if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop); beat(); render(p, { ...o, signal: c.signal, onProgress: x => { if (c.signal.aborted) return; beat(); o.onProgress?.(x); } }).then(v => { over(); ok(v); }, e => { over(); bad(e); });
 }), signal);
 
-export async function check(project, { notes = [], signal, on = () => {}, render: engine = renderParts, still, fixes = true, sections = fixes, glance = true } = {}) {
+export async function check(project, { notes = [], signal, on = () => {}, render: engine = renderParts, still, fixes = true, sections = fixes, glance = true, prove: proofs = true, skip = () => [] } = {}) {
   const render = patient(engine, signal, still); if (project.tracks.some(t => t.solo && !t.mute)) throw new Error('solo'); const f = facts(project), parts = stretches(project, f); if (!parts.length || !f.tracks.some(t => t.plays !== 0 && !t.mute)) throw new Error('empty'); const w = helper(signal), whole = parts.reduce((s, x) => s + x.to - x.from, 0); let done = 0;
   try {
     await w.ask('start', { p: project, notes }); const work = [], q = f.drums?.kick != null && !index(project).tracks.get(f.drums.track).mute ? beside(project, project, f.drums.track, KICK, f.drums.kick) : project;
@@ -33,8 +33,8 @@ export async function check(project, { notes = [], signal, on = () => {}, render
       done += s.to - s.from; const job = w.ask('sound', { s, parts: h }, buffers(h)); job.catch(() => {}); work.push(job);
     }
     await Promise.all(work); const r = await w.ask('examine'), out = { ...r, project, stretches: parts, at: Date.now(), close: w.end }; on('found', out); if (!fixes) { if (sections) await survey(project, out, w, { signal, render, on, fixes }); w.end(); return out; }
-    for (const x of out.found) x.fix = await w.ask('fix', { id: x.id }); await prove(project, out.found, parts, w, { signal, render, on }); if (sections) await survey(project, out, w, { signal, render, on, fixes });
-    out.mend = async ({ signal, skip = [], on = () => {} } = {}) => { on('think'); const first = out.found.filter(x => !skip.includes(x.id) && (x.kind === 'jump' || x.whole) && x.fix).map(x => ({ id: x.id, ops: x.fix.ops, title: x.fix.title })), r = await w.ask('all', { first, skip }); if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); if (!r.steps.length) return { ...r, after: null }; on('again'); return { ...r, after: await check(r.project, { notes, signal, render: engine, still, fixes: false, sections: r.steps.some(s => s.ops.some(o => o.bars)), on }) }; };
+    if (proofs) { for (const x of out.found) x.fix = await w.ask('fix', { id: x.id }); await prove(project, out.found, parts, w, { signal, render, on }); } else if (out.found.length) on('steps', await w.ask('all', { skip: skip(out.found) })); if (sections) await survey(project, out, w, { signal, render, on, fixes });
+    out.mend = async ({ signal, skip = [], on = () => {} } = {}) => { on('think'); const first = out.found.filter(x => !skip.includes(x.id) && (x.kind === 'jump' || x.whole) && x.fix).map(x => ({ id: x.id, ops: x.fix.ops, title: x.fix.title })), r = await w.ask('all', { first, skip }); on('steps', r); if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); if (!r.steps.length) return { ...r, after: null }; on('again'); return { ...r, after: await check(r.project, { notes, signal, render: engine, still, fixes: false, sections: r.steps.some(s => s.ops.some(o => o.bars)), on }) }; };
     return out;
   } catch (e) { w.end(); throw e; }
 }

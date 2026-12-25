@@ -1,13 +1,16 @@
 import { index } from '../model.js';
 import { facts } from '../brain/facts.js';
 import { sounding } from '../score.js';
+import { made, voicesOf } from './kin.js';
 import { BANDS, HOP, hear, spread } from './ear.js';
 
 export const LONG = 20;
 export function stretches(p, f = facts(p)) {
   const secs = 60 / p.bpm, cut = (key, s) => { const n = Math.max(1, Math.min(s.bars[1] - s.bars[0] + 1, Math.ceil(LONG / (p.bar * secs)))); return { key, i: s.i, name: s.name, from: s.from, to: s.from + n * p.bar, bars: [s.bars[0], s.bars[0] + n - 1], whole: s.bars }; };
-  const played = f.sections.filter(s => s.plays.length), most = l => [...l].sort((a, b) => b.energy - a.energy || a.i - b.i)[0]; if (!played.length) return [];
-  const hook = most(played.filter(s => s.hook)) || most(played.filter(s => s.kind === 'hook')) || most(played), verses = played.filter(s => s.kind === 'verse' && s !== hook), verse = verses[0] || most(played.filter(s => s !== hook && !['intro', 'outro', 'hook'].includes(s.kind) && s.energy < hook.energy));
+  // where somebody sings is where it matters: the loudest hook without the voice says nothing about how the voice stands in the band
+  const x = index(p), own = new Set(voicesOf(p).filter(id => !made(id) && !x.tracks.get(id).mute)), sung = s => p.clips.reduce((n, c) => !c.mute && own.has(x.pats.get(c.p).track) ? n + Math.max(Math.min(c.t + c.len, s.to) - Math.max(c.t, s.from), 0) : n, 0) > (s.to - s.from) * 0.4;
+  const played = f.sections.filter(s => s.plays.length), most = all => { const there = all.filter(sung), l = there.length ? there : all; return [...l].sort((a, b) => b.energy - a.energy || a.i - b.i)[0]; }; if (!played.length) return [];
+  const hook = most(played.filter(s => s.hook)) || most(played.filter(s => s.kind === 'hook')) || most(played), verses = played.filter(s => s.kind === 'verse' && s !== hook), verse = verses.find(sung) || verses[0] || most(played.filter(s => s !== hook && !['intro', 'outro', 'hook'].includes(s.kind) && s.energy < hook.energy));
   return [cut('hook', hook), ...(verse ? [cut('verse', verse)] : [])];
 }
 export function beside(into, from, track, id, row) {

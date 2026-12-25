@@ -1,0 +1,34 @@
+rnb: 70 BPM, Eb major, 240 s | Intro 2, Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 8, Bridge 8, Chorus 3 16, Outro 4 | begins Drums+Electric piano+Clean guitar+Soft voices | ends Drums+Sub bass+Melody+Electric piano+Clean guitar+Soft voices+Second tune | bass hook 9 5 2 7; verse 5 5 4 4
+rnb: 84 BPM, Ab major, 137 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 8, Chorus 3 8, Outro 4 | begins Drums+Voice+Electric piano+Deep bass+Finger bass | ends Drums+Voice+Electric piano+Deep bass+Finger bass | bass hook 5 4 2 7; verse 0 4 9 2
+rnb: 64 BPM, A minor, 191 s | Intro 2, Verse 1 8, Verse 2 8, Pre-Chorus 4, Chorus 1 8, Bridge 9, Chorus 2 8, Outro 4 | begins Jazz organ | ends Voice+Jazz organ+Upright bass | bass hook 5 7 9 10; verse 0 9 8 7
+rnb: 76 BPM, E minor, 164 s | Intro 4, Hook 1 8, Verse 1 8, Build 1 4, Hook 2 8, Verse 2 8, Build 2 4, Quiet hook 4, Outro 4 | begins Flute+Nylon guitar | ends Drums+Deep bass+Flute+Nylon guitar | bass hook 8 7 5 7; verse 0 10 8 7
+rnb: 66 BPM, C minor, 196 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 8, Chorus 3 16, Outro 2 | begins Drums+Finger bass+Tenor sax+Jazz organ | ends Drums+Finger bass+Jazz organ+Jazz guitar | bass hook 8 10 7 0; verse 0 2 3 5
+rnb: 68 BPM, D major, 184 s | Intro 2, Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 16, Outro 2 | begins Drums+Melody+Slow strings | ends Drums+Upright bass+Melody+Dark piano+Slow strings | bass hook 9 6 5 7; verse - - - -
+rnb: 74 BPM, Ab major, 195 s | Intro 4, Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 16, Last line 4, Outro 4 | begins Drums+Melody+Soft voices | ends Drums+Sub bass+Melody+Electric piano+Clean guitar+Soft voices+Second tune | bass hook 2 4 5 7; verse 9 4 2 0
+rnb: 71 BPM, E major, 149 s | Intro 4, Hook 1 8, Verse 1 8, Build 4, Hook 2 8, Verse 2 8, Outro 4 | begins Flute+Nylon guitar | ends Drums+Deep bass+Flute+Nylon guitar+Kalimba | bass hook 2 7 0 9; verse 5 - 2 -
+rnb: 82 BPM, Ab major, 202 s | Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 8, Bridge 9, Chorus 3 16, Outro 4 | begins Drums+Sub bass+Melody+Electric piano | ends Drums+Sub bass+Melody+Electric piano+Clean guitar+Soft voices+Second tune | bass hook 9 4 5 7; verse 5 7 4 9
+rnb: 62 BPM, Ab minor, 213 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 8, Bridge 9, Chorus 3 8, Outro 2 | begins Drums+Upright bass+Melody+Dark piano+Slow strings | ends Drums+Upright bass+Melody+Dark piano+Slow strings | bass hook 0 8 5 7; verse 0 0 5 5
+
+of 10 songs
+mode: 6x major, 4x minor
+instruments by name: 10x Drums, 5x Melody, 4x Electric piano, 3x Sub bass, 3x Clean guitar, 3x Soft voices, 3x Second tune, 3x Harp, 3x Deep bass, 3x Upright bass, 2x Voice, 2x Finger bass, 2x Jazz organ, 2x Flute, 2x Nylon guitar, 2x Kalimba
+sounds: 4x chords: real-tine, 3x drums: live-deep-kick+clap-snap+live-dusty-snare, 3x bass: Sub bass, 3x keys: real-clean-guitar, 3x pad: Soft voices, 3x keys: real-harp, 3x bass: Deep bass, 3x bass: real-upright, 3x lead: Melody, 2x lead: real-alto-sax, 2x backing: real-tine, 2x drums: live-dusty-kick+live-dusty-stick+live-dusty-snare, 2x lead: Voice, 2x bass: real-finger-bass, 2x chords: real-jazz-organ, 2x drums: kick-trap+rim-click+clap-tight, 2x chords: real-nylon, 2x backing: real-kalimba, 2x drums: live-lofi-kick+live-lofi-snare+live-dusty-ghost, 2x chords: real-grand-dark, 2x pad: real-strings-slow, 2x backing: real-cello, 1x drums: live-stomp+live-hand-claps+live-dusty-snare, 1x backing: real-oohs, 1x lead: real-flute, 1x lead: real-tenor-sax
+forms: 2x Chorus, Verse, Pre-Chorus, Chorus, Verse, Chorus, Outro || 1x Intro, Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 1x Intro, Verse, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 1x Intro, Hook, Verse, Build, Hook, Verse, Build, Quiet hook, Outro || 1x Intro, Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Outro || 1x Intro, Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Last line, Outro || 1x Intro, Hook, Verse, Build, Hook, Verse, Outro || 1x Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 1x Chorus, Verse, Pre-Chorus, Chorus, Verse, Bridge, Chorus, Outro
+hook over the bass (steps of twelve from the key): 1x 9 5 2 7 | 1x 5 4 2 7 | 1x 5 7 9 10 | 1x 8 7 5 7 | 1x 8 10 7 0 | 1x 9 6 5 7 | 1x 2 4 5 7 | 1x 2 7 0 9 | 1x 9 4 5 7 | 1x 0 8 5 7
+last section: 7x Outro 4, 3x Outro 2 | bridge or break: 6x none, 3x Bridge 9, 1x Bridge 8
+tune of the hook, notes in a bar: 3x 3.5, 1x 3, 1x 4.1, 1x 3.4, 1x 1.5, 1x 2.9, 1x 3.9, 1x 4.6
+tune of the hook, range in semitones: 4x 12, 3x 14, 1x 9, 1x 11, 1x 17
+tune of the hook, highest note in bar: 5x 7, 3x 5, 1x 2, 1x 3
+tune of the hook, begins on beat (0 = the one): 9x 0, 1x 0.5
+tune of the hook, notes of the tune in the last two beats before the first hook: 10x none
+tune of the hook, ends on (0 = home): 5x 0, 2x 11, 1x 1, 1x 4, 1x 7
+tune of the hook, rhythm bar by bar, same letter = same rhythm: 2x ABABEBAB, 1x ABADABAB, 1x AACDEECH, 1x ABCDABGH, 1x ABABABGA, 1x ABCDABGD, 1x ABADABGH, 1x AAAAEAAH, 1x ABABABAB
+tune of the hook, longest rest in beats: 6x 1.0, 3x 1.5, 1x 5.5
+noises at the seams, in how many songs: 1x Crash at the start of Last line
+drums: same bars, counted from the key: middle 3 %, most 32 % (45 pairs)
+bass: same bars, counted from the key: middle 23 %, most 63 % (45 pairs)
+lead: same bars, counted from the key: middle 2 %, most 13 % (45 pairs)
+chords: same bars, counted from the key: middle 2 %, most 26 % (45 pairs)
+keys: same bars, counted from the key: middle 8 %, most 19 % (6 pairs)
+pad: same bars, counted from the key: middle 43 %, most 92 % (10 pairs)
+backing: same bars, counted from the key: middle 0 %, most 25 % (36 pairs)
