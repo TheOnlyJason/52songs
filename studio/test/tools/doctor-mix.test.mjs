@@ -16,6 +16,9 @@ test('a wish to Claude counts like the own hand, for instruments and for whole s
   const sec = [{ name: 'Verse 1', t: 0, len: 8 }, { name: 'Verse 2', t: 8, len: 8 }], one = (g, v = 1) => ({ sections: sec, tracks: [{ id: 'a', vol: v }, { id: 'b' }], patterns: [{ id: 'pa', track: 'a' }, { id: 'pb', track: 'b' }], clips: [['pa', 0, 1], ['pb', 0, 1], ['pa', 8, g], ['pb', 8, g]].map(([p, t, g], i) => ({ id: `${i}`, p, t, len: 8, g })) }), jump = by => ({ kind: 'jump', i: 1, by, tracks: [] });
   let h = byHand({ past: [{ project: one(1), take: 5 }], project: one(0.6, 0.5) }, [{ id: 5, tool: 'chat' }]); assert.ok(h.get('a') < -5 && h.sections.get(1) < -4 && !h.sections.has(0)); assert.ok(against(jump(-4), h)); assert.equal(against(jump(4), h), null); h = byHand({ past: [{ project: one(1), take: 5 }], project: one(0.6, 0.5) }, [{ id: 5, tool: 'arrange' }]); assert.equal(h.size, 0); assert.equal(against(jump(-4), h), null);
 });
+test('the fader of a group counts for everybody in it', () => {
+  const p = v => ({ tracks: [{ id: 'recording-1', group: 'g' }, { id: 'voice-left', group: 'g' }, { id: 'bass' }], groups: [{ id: 'g', ...(v === undefined ? {} : { vol: v }) }] }), h = byHand({ past: [{ project: p() }], project: p(0.3) }); assert.ok(h.get('recording-1') < -10 && h.get('voice-left') < -10 && !h.has('bass')); assert.ok(against({ kind: 'masked', tracks: ['recording-1'] }, h));
+});
 test('the check listens where the person sings', () => {
   const b = M.prepare(build({ style: 'pop', week: 'oabcdefg' })), q = M.prepare(arranged(b, plan(b))), hooks = q.sections.filter(s => s.hook), first = hooks[0]; assert.notEqual(stretches(q)[0].name, first.name); const [r] = M.addAudio(q, { src: 'x', dur: first.len * 60 / q.bpm, t: first.t, name: 'Recording 1' }); assert.equal(stretches(M.prepare(r))[0].name, first.name);
 });
