@@ -24,10 +24,12 @@ function search(all, cycle, known, { one, per, fresh }) {
     // a pause leaves a hole, some strikes ago perhaps, when it was not clear at once what it was; or the wrong chord was put right
     const gaps = list => list.map((h, i, a) => i ? h.b - a[i - 1].b : 0).slice(1), close = Math.min(...gaps(l.slice(-8))), hole = Math.max(...gaps(all.slice(-9))), paused = s => hole > s + 0.6 * close || Math.abs(last[0].b - s - prev.b) < 0.2 && !fits(P, prev, 0, o);
     for (let k = 0; k < o.size; k++) { const c = T[k]; if (c.likely < 0.5 || known && !c.all.some(ns => alike({ ns }, x))) continue; let s = mod(x.b - one - k / per, cycle); if (s > cycle * (m === 1 ? 0.8 : 0.5)) s -= cycle; if (Math.abs(s) < 0.15 || s < (m > 3 ? -2.1 : -1.1)) continue; if (s > 0 && !again && !paused(s)) continue; if (last.reduce((a, h) => a + (fits(T, h, s, o) > 0), 0) >= m - (m > 3 ? 1 : 0)) list.push(s); }
+    // a chord that is struck four times fits at four places after a long pause: it is the one that was due
+    const due = s => { const place = last[0].b - s; if (place < prev.b - 0.2) return false; for (let q = Math.round((prev.b - one) * per) + 1; q < Math.round((place - one) * per); q++) if (T[mod(q, o.size)].likely >= 0.5) return false; return true; };
     // hands stop more often than they skip
-    const cost = s => s < 0 ? 0.7 - s : s, s = list.sort((a, b) => cost(a) - cost(b))[0]; if (s === undefined) continue;
+    const cost = s => (s < 0 ? 0.7 - s : s) - (known && s > 0 && due(s) ? cycle : 0), s = list.sort((a, b) => cost(a) - cost(b))[0]; if (s === undefined) continue;
     if (m === 1) {
-      const usual = all.slice(-8, -1).map((h, i, a) => i ? h.b - a[i - 1].b : 9).sort((a, b) => a - b)[3]; if (!known || s < (usual > 1.6 ? 0.22 : 0.4)) continue; const place = x.b - s; let next = place > prev.b - 0.2; for (let q = Math.round((prev.b - one) * per) + 1; q < Math.round((place - one) * per); q++) if (T[mod(q, o.size)].likely >= 0.5) next = false; if (!next) continue;
+      const usual = all.slice(-8, -1).map((h, i, a) => i ? h.b - a[i - 1].b : 9).sort((a, b) => a - b)[3]; if (!known || s < (usual > 1.6 ? 0.22 : 0.4)) continue; const place = x.b - s; if (!due(s)) continue;
       if (Math.abs(place - prev.b) >= 0.2 && Math.abs(s - 0.5) < 0.09 && usual <= 1.1) continue;   // once late by just an eighth can be meant
     } else if (m === 2 && (!known || single) || m === 3 && !known && single) continue;
     return { s, x, at: x.b - s };
