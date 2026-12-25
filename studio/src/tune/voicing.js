@@ -11,7 +11,6 @@ import { bring } from '../arrive.js';
 
 const HEARD = 0.15;   // semitones: only what one could hear counts as a note that was straightened
 const KEPT = 12, LONGER = 4, FOUND = 4;
-const HEARD = 0.15;   // semitones: only what one could hear counts as a note that had to be tuned; every real voice is a little beside every note
 // dB in front of the band: a voice that was turned up by hand is not turned down unless it drowns the rest
 const FORWARD = 6;
 export class Voicing {
