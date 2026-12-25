@@ -108,7 +108,6 @@ test('where the band brings the last chorus home, its last line ends on that cho
   for (const { id: style } of STYLES.filter(s => s.id !== 'empty')) for (const seed of [1, 2]) {
     const p = N.songFrom(parts, { style, week: 'o1234567', seed }), hooks = p.sections.filter(s => s.hook), S = hooks.at(-1), of = s => linesOf(p, s.t, s.t + s.len).filter(l => l.text).at(-1), end = S.t + S.len, up = Math.max(0, ...p.clips.filter(c => c.t === S.t).map(c => c.tr || 0)), home = (parseKey(p.key).tonic + up) % 12, chord = chordsFor(p, end - p.bar, end); assert.equal(chord(p.bar - 0.1)?.root, home, `${style}: the band comes home`);
     const l = of(S), z = l.syl.at(-1); assert.deepEqual(l.syl.map(x => [+(x.t - S.t).toFixed(3), x.w]), of(hooks[0]).syl.map(x => [+(x.t - hooks[0].t).toFixed(3), x.w]), style); if (z.t >= end - p.bar - 0.01) { const at = chord(z.t - end + p.bar); assert.ok(at.pcs.has(z.n % 12), `${style} ${seed}: ${z.n}`); own.push(z.n % 12 === home); }
-    const minor = parseKey(p.key).pcs.has((parseKey(p.key).tonic + 3) % 12) && !parseKey(p.key).pcs.has((parseKey(p.key).tonic + 4) % 12), rest = [0, minor ? 3 : 4, 7, ...(minor ? [10] : [])]; for (const m of l.syl) if (m.t >= end - p.bar - 0.01 && m.l * 60 / p.bpm >= 0.4 && chord(m.t - end + p.bar).root === home) assert.ok(rest.includes((m.n - home + 120) % 12), `${style} ${seed}: ${m.w} is held beside the home chord`);
     assert.ok(p.patterns.filter(q => /^My words/.test(q.name)).every(q => p.clips.some(c => c.p === q.id)), 'no loop lies about unused');
   }
   assert.ok(own.length > 20 && own.filter(Boolean).length > own.length * 0.75, `${own.filter(Boolean).length} of ${own.length}`);
@@ -120,4 +119,12 @@ test('a chorus that comes home: its rhythm stays, chords that somebody wrote sta
     assert.equal(homeAt({ ...p, brain: { ...p.brain, chords: [{ bar: 1, name: 'C' }] } }, s).patterns, p.patterns);
   }
   assert.ok(changed > 2, String(changed));
+});
+test('no note is held beside the chord on which a song comes to rest', () => {
+  const parts = N.order(N.read('Verse\nMy father built a ladder\nAnd never told us why\n\nChorus\nOne more step, he said, one more step\nThe best ones grow where no one goes\nI\'ve got his boots and his bad left knee\nand one more step to go\n\nVerse\nHe held it from the bottom\nAnd never climbed himself').parts); let seen = 0;
+  for (const style of ['pop', 'rnb', 'reggaeton', 'lofi']) for (const seed of [5, 6, 7]) {
+    const p = N.songFrom(parts, { style, week: 'o1234567', seed }), S = p.sections.filter(s => s.hook).at(-1), end = S.t + S.len, home = (parseKey(p.key).tonic + Math.max(0, ...p.clips.filter(c => c.t === S.t).map(c => c.tr || 0))) % 12, scale = parseKey(p.key), minor = !scale.pcs.has((scale.tonic + 4) % 12), rest = [0, minor ? 3 : 4, 7, ...(minor ? [10] : [])], chord = chordsFor(p, end - p.bar, end);
+    for (const m of linesOf(p, end - p.bar, end).flatMap(l => l.syl)) if (m.t >= end - p.bar - 0.01 && m.l * 60 / p.bpm >= 0.4 && chord(m.t - end + p.bar).root === home) { seen++; assert.ok(rest.includes((m.n - home + 120) % 12), `${style} ${seed}: ${m.w}`); }
+  }
+  assert.ok(seen > 10, String(seen));
 });
