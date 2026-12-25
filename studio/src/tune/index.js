@@ -91,7 +91,7 @@ class Panel {
   shown() { const l = this.pages.get(this.on).live; (l.shown || l.show).call(l); }
 }
 function slide(app, on, show) {
-  if (on && app.readOnly) return app.say('This is the original. Switch to My version to change it.'); const o = app.views.notes?.open; if (on && o?.drums) return app.say('Hits slide with the buttons in Pitch and time'); if (on && o && able(app.project, o.t) === 'none') return app.say(cannot(o.t));
+  if (on && app.readOnly) return app.say('This is the original. Switch to My version to change it.'); const o = app.views.notes?.open; if (on && o?.drums) return app.say('Hits slide with the buttons on the right'); if (on && o && able(app.project, o.t) === 'none') return app.say(cannot(o.t));
   app.set({ slide: on, ...(!on && app.views.notes.kept ? { draw: true } : {}), ...(on ? { draw: false, ...(show ? { panel: 'notes', desk: 'notes' } : {}) } : {}) }); if (on && show && innerWidth < 1100) app.shell.hide(); if (on) app.say(matchMedia('(pointer: coarse)').matches ? 'Pull a note up or down to make it slide' : 'Slide: pull a note up or down from where the slide shall begin', { label: 'Done', run: () => slide(app, false) }, 5000);
 }
 function voiceBar(app, voice) {

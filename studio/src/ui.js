@@ -32,30 +32,18 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 /** for screen readers only; the pause makes them read the same words twice */
 let due = 0;
 export const announce = text => { const live = $('#live'); clearTimeout(due); live.textContent = ''; due = setTimeout(() => { live.textContent = text; }, 60); };
-/** say(): action.now: only until the next change; action.gone: called when the message goes, whatever the reason; ms 0: until something else is said. Screen readers get it from #live */
-let gone = 0, passing = null, last = null, since = 0;
-export const hush = () => { clearTimeout(gone); passing = null; $('#say').classList.remove('on'); const l = last; last = null; l?.gone?.(); };
-export function say(text, action, ms = action ? 9000 : 2600) {
-  hush(); const el = $('#say'); let pressed = false; addEventListener('pointerdown', () => { pressed = true; }, { capture: true, once: true }); const meant = e => pressed || !e.detail;   // the click of the tap that brought the message up can land on it
-  text = placed(text); el.textContent = text; el.onclick = e => { if (e.target === el && meant(e)) hush(); }; last = action || null;
-  if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = e => { if (!meant(e)) return; b.remove(); hush(); action.run(); }; el.append(' ', b); }
-  since = ms ? performance.now() : Infinity; el.classList.toggle('stay', !ms); el.classList.add('on'); stand(el);
-  // what the message is about can open the line of the next step a moment later
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (el.classList.contains('on')) stand(el); })); passing = action?.now ? action : null; clearTimeout(gone); if (ms) gone = setTimeout(hush, ms); announce(text);
+let voice = null, last = null, since = 0;
+/** the page has its partner: from now on every message goes through it (line.js) */
+export const lend = partner => { voice = partner; };
+export const hush = () => { const l = last; last = null; l?.take(); };
+/** what came of a press or a wish; gives back a handle to take it away; action: {label, run, now: only until the next change, gone: called when the message goes, whatever the reason}; ms 0: until something else is said */
+export function say(text, action, ms = action ? 9000 : 2600, weight = 2) {
+  if (!voice) return; since = ms ? performance.now() : Infinity; last = voice.say({ text: placed(text), weight, buttons: action ? [{ label: action.label, run: () => action.run() }] : [], until: [ms || Infinity, action?.now ? 'change' : null].filter(Boolean), gone: action?.gone ? () => action.gone() : null }); last.bare = !action; return last;
 }
-/** on an upright phone a message stands as low as it can without lying on a button; where that is not possible, on as few as possible */
-const upright = globalThis.matchMedia?.('(max-width: 699px) and (min-height: 501px), (max-width: 760px) and (min-height: 501px) and (pointer: coarse)') ?? { matches: false };
-function stand(el) {
-  if (!upright.matches || $('dialog[open]')) { el.style.removeProperty('top'); el.style.removeProperty('bottom'); return; } const h = el.offsetHeight, w = el.offsetWidth, l = (innerWidth - w) / 2, r = l + w, taken = [...document.querySelectorAll('button, input, select, textarea, a, #next.open .next-text')].filter(b => !el.contains(b) && b.offsetParent && getComputedStyle(b).visibility !== 'hidden').map(b => b.getBoundingClientRect()).filter(q => q.width && q.right > l && q.left < r);
-  const line = $('#next.open .next-text')?.getBoundingClientRect(), read = line && taken.find(q => q.top === line.top && q.left === line.left && q.width === line.width);
-  const own = $('button', el)?.getBoundingClientRect(), base = el.getBoundingClientRect(), under = (q, top) => own && q.left + q.width / 2 > own.left - 2 && q.left + q.width / 2 < own.right + 2 && q.top + q.height / 2 > own.top - base.top + top - 2 && q.top + q.height / 2 < own.bottom - base.top + top + 2;   // its text lets presses through, its own button does not
-  let best = [Infinity, 0]; for (let top = innerHeight - h - 6; top >= 4; top -= 6) { const n = taken.filter(q => q.bottom > top + 1 && q.top < top + h - 1).reduce((m, q) => m + (under(q, top) || q === read ? 100 : 1), 0); if (n < best[0]) best = [n, top]; if (!n) break; } el.style.setProperty('top', `${best[1]}px`, 'important'); el.style.setProperty('bottom', 'auto', 'important');
-}
+/** something is about to be lost: it is said even while somebody records or sings */
+export const warn = (text, action, ms = 12000) => say(text, action, ms, 1);
 /** another panel was opened: a message without a button that belonged to the last one goes, one that comes with the new one stays */
-export const aside = () => { if (!last && performance.now() - since > 400) hush(); };
-export const restand = () => { const el = $('#say'); if (el.classList.contains('on')) stand(el); };
-/** something changed: "Undo" in a message would now undo that instead */
-export const outdated = () => { if (passing) hush(); };
+export const aside = () => { if (last?.bare && performance.now() - since > 400) hush(); };
 
 /**
  * Many people double-click everything. The second click of a pair means the thing the first one was for: when something else lies under the pointer by then (a window

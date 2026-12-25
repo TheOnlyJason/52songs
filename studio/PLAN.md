@@ -82,7 +82,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
   piano roll and take the pointer where `hit` returns an object. `view.x(beat) y(row) beatAt(x) rowAt(y) ask()` give the coordinates (see `view.js`).
 - `app.on(fn(what: Set))`: something in `app.state` or the project changed; `app.model.on(fn(change))`: `{kind: 'edit'|'undo'|'load'|..., label, prev, whole, quiet}`; `app.player.on(fn(what))`.
 - `app.edit(label, project => project, {merge?, quiet?})` is one undo step; `quiet` when your tool says itself what it did. `app.project`, `app.index` (maps of tracks, patterns, clips), `app.readOnly`
-  (the original is shown: changing is impossible), `app.say(text, {label, run})` (a line at the bottom), `ui.js`: `icon menu under dialog say announce esc`.
+  (the original is shown: changing is impossible), `app.say(text, {label, run})` (what came of a press, in the line below the song), `app.warn` (the same, for what is about to be lost), `app.partner.say` (everything else: part 10), `ui.js`: `icon menu under dialog say announce esc`.
 - `app.tools`: a promise, resolved when all tools are installed. A tool that uses another one looks for it when it is needed (`app.takes?.propose(...)`), not while loading, and copes when it is not there.
 
 **What the tools share** (these work now, in a simple form; their owners make them better behind the same calls):

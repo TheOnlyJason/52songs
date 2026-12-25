@@ -12,6 +12,7 @@ test('time runs only while it stands there', () => { const [p, w] = start(); p.s
 test('while somebody records only what is about to be lost is said, and nothing old comes afterwards', () => {
   const [p, w] = start(); p.say({ text: 'next', weight: 4 }); w.quiet = 'all'; w.go(1); p.settle(); assert.equal(w.is(), ''); p.say({ text: 'answer' }); assert.equal(w.is(), ''); p.say({ text: 'The microphone is gone', weight: 1, until: 3000 }); assert.equal(w.is(), 'The microphone is gone'); w.go(20000); w.quiet = ''; w.go(300); assert.equal(w.is(), 'next');
 });
+test('what comes of a press is said even then', () => { let hand = true; const [p, w] = start({ asked: () => hand }); w.quiet = 'all'; p.say({ text: 'Stop the recording first' }); assert.equal(w.is(), 'Stop the recording first'); hand = false; p.say({ text: 'The file has arrived' }); assert.equal(w.is(), ''); });
 test('while they write or have just pressed nothing new appears, only the answer to the press', () => {
   const [p, w] = start(); const n = p.say({ text: 'next', weight: 4 }); w.quiet = 'still'; p.say({ text: 'question', weight: 3 }); assert.equal(w.is(), 'next'); p.say({ text: 'answer' }); assert.equal(w.is(), 'answer'); w.go(5000); assert.equal(w.is(), ''); w.quiet = ''; w.go(300); assert.equal(w.is(), 'question'); n.take();
 });
@@ -19,6 +20,7 @@ test('what was passed over is not said again: a step in this song, a hint ever',
   const [p, w] = start(), step = () => p.say({ id: 'mix', text: 'Mix it?', weight: 4, buttons: [yes, no] }); step(); p.press(1); assert.equal(w.is(), ''); assert.ok(step().over); w.song = 'b'; step(); assert.equal(w.is(), 'Mix it?'); p.press(0);
   p.say({ id: 'install', text: 'A program?', weight: 5 }); w.go(20000); assert.deepEqual(w.kept, ['install']); assert.ok(p.say({ id: 'install', text: 'A program?', weight: 5 }).over); const [q] = start({ store: { get: () => ['install'], set() {} } }); assert.ok(q.say({ id: 'install', text: 'A program?', weight: 5 }).over);
 });
+test('a hint waits for a next step, but not for ever, and the step comes back', () => { const [p, w] = start(); p.say({ text: 'next', weight: 4 }); p.say({ id: 'install', text: 'hint', weight: 5, until: 5000 }); w.go(40000); assert.equal(w.is(), 'next'); w.go(6500); assert.equal(w.is(), 'hint'); w.go(6000); assert.equal(w.is(), 'next'); });
 test('the same matter is said once, in its newest words', () => { const [p, w] = start(); p.say({ id: 'mic', text: 'old', weight: 1 }); p.say({ id: 'mic', text: 'new', weight: 1 }); assert.equal(p.items.length, 1); assert.equal(w.is(), 'new'); });
 test('until: an edit, another song, something that is no longer true', () => {
   const [p, w] = start(); p.say({ text: 'Moved', buttons: [{ label: 'Undo' }], until: 'change' }); p.changed(); assert.equal(w.is(), ''); p.say({ text: 'question', weight: 3 }); p.opened(); assert.equal(w.is(), ''); let on = true; p.say({ text: 'offline', weight: 1, until: () => on }); on = false; w.go(1100); assert.equal(w.is(), '');
