@@ -48,4 +48,4 @@ function silent(p, t, s, parts, all) {
   const n = p.bar * 60 / p.bpm * parts.rate, loud = (id, k) => { const [l, x] = parts.tracks[id], from = Math.round(k * n), to = Math.min(Math.round((k + 1) * n), l.length); return power(l, from, to) + power(x, from, to); }, out = [];
   for (let k = 0; k * p.bar < s.to - s.from - 0.01; k++) { const from = s.from + k * p.bar; if (!sounding(p, t.id, from, from + p.bar).some(h => h.t >= from - 0.01)) continue; let rest = 0; for (const id in parts.tracks) if (id !== t.id) rest += loud(id, k); if (db(rest) > all - 20 && db(loud(t.id, k)) < db(rest) - 30) out.push(Math.round(from / p.bar) + 1); } return out;
 }
-export function heardIn(found) { const by = new Map(); for (const e of found) if (e.plain) by.set(e.in, [...(by.get(e.in) || []), e.plain]); return [...by].map(([at, l]) => `Measured in ${at}: ${l.join(', ')}.`); }
+export function heardIn(found) { const by = new Map(); for (const e of found) if (e.plain) by.set(e.in, [...(by.get(e.in) || []), e.plain]); return [...by].map(([at, l]) => `Measured${at ? ` in ${at}` : ''}: ${l.join(', ')}.`); }
