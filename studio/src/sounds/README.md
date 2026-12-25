@@ -72,6 +72,10 @@ The export of all files has it under `sounds/`. Added again, such a file keeps i
 Its player counts in seconds: `compile.js` holds it for as long as the note is. Removing it from the list leaves its bytes when a song ever used it: other songs, older versions and Undo may need them.
 A loop's voice has `loop: 1`: `setSong` changes its speed along with the tempo.
 
+## Recorded instruments
+
+`tools/studio_instruments.py` cuts them out of the sound font. A loop keeps the end that the font gives it; where the seam shows, one wave runs into the other. Moving the end to where the waves agree best was tried on all 598 loops (25 December) and gains nothing: 31 seams above 3 instead of 29 (`seam()`; 1 is as smooth as the rest of the sound), and 40 files would change. The deepest dip at a seam (horns, 7.6 dB) is the slow beating of the players themselves, not the loop.
+
 ## Long wishes
 
 A wish of many words seldom fits one sound altogether. Sounds that miss something come behind those that do not (`near` in `find()`), unless a wish compares ("darker than this") or rules something out ("no reverb").
