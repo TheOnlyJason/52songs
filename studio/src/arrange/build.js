@@ -6,6 +6,9 @@ import { tidy } from '../bend.js';
 import { isSampler, zoned } from '../zones.js';
 import { followed } from './onward.js';
 import { newId, taken as within } from '../times.js';
+import { HARMONIC } from '../ghost/compose.js';
+import { makerOf } from '../maker.js';
+import { homeAt } from './home.js';
 import { linesOf, sounding } from '../score.js';
 import { inKey, parseKey } from '../theory.js';
 import { minding, slept } from './asleep.js';
@@ -219,7 +222,18 @@ function curves(p, q, secs, plan) {
   const bend = o => { if (!o?.lines) return o; const { lines, ...rest } = o, l = move(lines); return l ? { ...rest, lines: l } : rest; }; let r = q.tracks.some(t => t.lines) ? { ...q, tracks: q.tracks.map(bend) } : q; if (r.mix?.lines) r = { ...r, mix: bend(r.mix) };
   if (r.groups?.some(g => g.lines)) r = { ...r, groups: r.groups.map(bend) };
   if (r.brain?.chords) { const chords = new Map(); for (const { S, M, t } of secs) if (!S.lift && !S.loops && !S.ending) for (let b = 0; b < S.bars; b++) { const c = said(p, Math.round(M.from / p.bar) + takeBar(S, M, b) + 1); if (c) chords.set(Math.round(t / p.bar) + b + 1, c); } r = named(r, chords); }
-  return r;
+  return cameHome(p, r, secs);
+}
+/**
+ * The last hook over a loop that goes round ends on a chord that wants to go on; there the band comes home. Only where the page wrote the chords, and where no style has an ending of its own.
+ * A tune that somebody wrote stays as it is. Where one of its long notes does not belong to the chord at home, readers liked the open end better (drafts/whole/README.md): then the band stays, too
+ */
+function cameHome(p, r, secs) {
+  const k = secs.findLastIndex(({ S }) => S.kind === 'hook'), last = secs[k]; if (!last || last.S.same || last.S.loops || last.S.ending) return r; const { S, M, t, len } = last, x = index(p), playing = M.own.filter(T => S.play.includes(T.id) && T.track.kind === 'notes'), band = playing.filter(T => HARMONIC.has(T.track.role));
+  if (!band.length || M.own.some(T => T.track.kind === 'audio' && !['drums', 'perc', 'fx'].includes(T.part)) || !band.every(T => (x.lanes.get(T.id) || []).every(c => (m => m?.who === 'studio' && !m.changed)(makerOf(x.pats.get(c.p)))))) return r;
+  const q = prepare(homeAt(r, { t, len }, S.lift || 0)); if (q.patterns === r.patterns || q === r) return r; const end = t + len, from = end - p.bar, held = (r, id) => sounding(r, id, from, end).map(h => ({ a: Math.max(h.t, from), z: Math.min(h.t + h.m.l, end), n: Math.round(h.n) })), was = new Set(band.flatMap(T => held(r, T.id).map(o => `${T.id} ${o.a} ${o.n}`))), at = Math.min(...band.flatMap(T => held(q, T.id).filter(o => !was.has(`${T.id} ${o.a} ${o.n}`)).map(o => o.a)), end);
+  const tonic = mod(M.key.tonic + (S.lift || 0), 12), minor = M.key.pcs.has(mod(M.key.tonic + 3, 12)) && !M.key.pcs.has(mod(M.key.tonic + 4, 12)), fits = n => [0, 7, ...(minor ? [3, 10] : [4])].includes(mod(n - tonic, 12));
+  return playing.filter(T => T.part === 'melody').some(T => held(q, T.id).some(m => m.z - Math.max(m.a, at) >= 0.45 && !fits(m.n))) ? r : q;
 }
 const KINDS = ['Riser', 'Reverse cymbal', 'Crash', 'Falling noise'];
 function transitions(p, extra) {

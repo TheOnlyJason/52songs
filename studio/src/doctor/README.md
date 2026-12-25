@@ -24,6 +24,21 @@ While the long stretches are rendered, four seconds of the hook are heard beside
 
 Songs saved before the desk (`src/mixer/places.js`, `src/rack/desk.js`) sound as they did: nothing is added when they are opened. "Give this song the new sound" stands in the card "Finish the sound" for weeks and songs that this page made in one of its styles before 24 December 2026, 19:55 UTC (`dated`: the address of a song begins with its time), while they have no shared room (`mix.room`). A copy made later counts as new. It gives places, sends, width, overtones for the bass, and the feel if the genre is one of our styles, as a take that is heard first. Notes, sounds, and whatever somebody has set on a channel (side, send, Width) stay. It uses the usual amounts of the desk and measures nothing; week 1 and week 12 came out as loud as before (0.4 and 0.5 dB softer) with 5.7 and 12.6 % at the sides instead of 1.7 and 1.9.
 
+## Mix it (`mixing.js`, `kin.js`, `sentence` in `say.js`)
+
+One press for somebody who does not mix: `app.doctor.mix()`. It resolves to the one sentence about what one hears now (for Claude, too), or to why nothing happened.
+
+1. `check()` on the song without an earlier finish; what the person has turned by hand (`byHand`, `against`) is left alone.
+2. `mend()`: all fixes, heard again. If they get in each other's way, the first half of them, then the first one, then none.
+3. `finish()` on what came of it.
+
+- A change made while it works stays: the steps are done once more on the song as it is now, and the mix goes along (`carried`).
+- It is a take like every other: Before, After, Undo; both play equally loud (`final.level`).
+- **The sentence**: at most two things and the loudness, no number; what was hardly there (`WORTH`) is not called a rescue; what is still wrong comes along ("Only ..."); nothing done to the person's voice goes unsaid. The list, the numbers and equal loudness stand under "What I did", the single tools under "One thing at a time".
+- **Your voice** (`kin.js`): the recordings of the voice and the doubles and echoes that `src/sing/made.js` makes of it are one instrument here. They are measured together, moved together, and no double is ever reported by itself. In the song and in the Mixer they are still rows of their own.
+- **`forward`**: a tune or voice too far in front. Measured margins of good mixes: up to 4.5 dB in the hook and 9 in the verse; a sung voice 8 dB too loud has 9.3 in the hook. Not looked for with fewer than three other instruments.
+- Measured with an artificial singer in R&B: 9 dB too quiet was put up by 9.5, 12 dB too loud down by 6.
+
 ## Finished sound (`finishing.js`, `finish.js`, `loud.js`, `final.js`, `mark.js`)
 
 One button for the whole mix, through `project.mix` only: tone (`strip`), width and limiter (`rack`), level (`vol`). It never touches an instrument.

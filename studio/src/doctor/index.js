@@ -3,7 +3,7 @@ import { STOPS } from '../engine.js';
 import { apply } from '../ops.js';
 import { overlap } from './chart.js';
 import { Away } from './away.js';
-import { Final } from './final.js';
+import { Final, deeds } from './final.js';
 import { against, byHand, inFull, spoken } from './say.js';
 import { bring } from '../arrive.js';
 
@@ -13,10 +13,10 @@ const count = n => n === 1 ? 'One thing to look at' : `${n} things to look at`;
 
 export class Doctor {
   constructor(app) {
-    this.app = app; this.state = 'new'; this.result = null; this.known = new WeakMap(); this.alone = null; this.open = new Set(); this.final = new Final(this); this.away = new Away(this); this.hand = new Map(); this.fine = new Map();
+    this.app = app; this.state = 'new'; this.result = null; this.known = new WeakMap(); this.alone = null; this.open = new Set(); this.final = new Final(this); this.away = new Away(this); this.hand = new Map(); this.fine = new Map(); this.mixed = null; this.wide = false; this.did = false;
     app.model.on(c => { if (c.kind === 'load') this.forget(); }); app.on(what => { if (what.has('project')) this.follow(); }); app.player.on(what => { if (what === 'stop') this.together(); }); let was = null; app.takes?.on(() => { const t = app.takes.open; if (was?.tool === 'doctor' && !t) this.restore(); was = t; });
   }
-  forget() { this.stop(); this.away.forget(); this.glance = null; this.final.trouble = this.trouble = null; this.result?.close?.(); this.result = null; this.known = new WeakMap(); this.open.clear(); this.fine.clear(); this.state = 'new'; this.alone = null; this.draw(); }
+  forget() { this.stop(); this.mixed = null; this.away.forget(); this.glance = null; this.final.trouble = this.trouble = null; this.result?.close?.(); this.result = null; this.known = new WeakMap(); this.open.clear(); this.fine.clear(); this.state = 'new'; this.alone = null; this.draw(); }
   stop() { this.halt?.abort(); this.halt = null; }
   // Keyed by the project itself: Undo and Redo bring back the same object, so the cards follow them.
   get now() { return this.known.get(this.app.project) || null; }
@@ -29,6 +29,15 @@ export class Doctor {
   }
   busy(text, at) { this.text = text; this.at = at; const p = this.host?.querySelector('progress'), t = this.host?.querySelector('.now'); if (!p || !t) return; if (t.textContent !== text) t.textContent = text; if (at === undefined) p.removeAttribute('value'); else p.value = at; }
 
+  /** Everything with one press (mixing.js). Resolves to the sentence that says what one hears now, or why there is none: Claude presses it, too */
+  async mix() {
+    const { app } = this, tell = text => { app.say(text); return text; }; if (app.readOnly) return tell('This is the original. Switch to My version to change it.'); if (!STOPS) return tell(NOT_HERE); this.together(); this.stop(); this.away.forget(); this.result?.close?.(); const halt = this.halt = new AbortController(), p = app.project; Object.assign(this, { state: 'mixing', result: null, last: null, shown: null, mixed: null, trouble: null, glance: null, text: 'Listening to every instrument', at: 0 }); this.draw(true);
+    try {
+      const { carried, mix } = await bring('doctor/mixing.js'), m = await mix(p, { notes: app.brain?.notes || [], hand: byHand(app.model), signal: halt.signal, on: (text, at) => { if (this.halt === halt) this.busy(text, at); } }); if (this.halt !== halt) return ''; this.state = 'new';
+      const project = app.project === p ? m.project : carried(m, app.project); if (!project) { this.halt = null; this.draw(true); return tell('The song has changed a lot meanwhile. Press Mix it once more.'); }
+      this.final.equal = true; this.mixed = { ...m, project }; const take = this.propose('Mixed', project, 'Notes, words and parts are as they were.'); if (!take) this.mixed = null; else { this.mixed.from = take.lines[0].project; this.mixed.of = new Set([...take.lines.map(l => l.project), app.project]); } this.final.level(); this.halt = null; this.draw(true); this.announce(m.said); if (take) setTimeout(() => { const at = this.host?.getBoundingClientRect(); if (app.takes.open === take && !(at?.height && at.top < innerHeight - 200)) app.say(m.said); }, 600); if (take) this.loop(m.check.stretches[0]); return take ? m.said : tell('The song is mixed like this already.');
+    } catch (e) { if (this.halt !== halt) return ''; this.halt = null; this.state = 'new'; if (e.name === 'AbortError') { this.draw(true); return ''; } this.trouble = this.excuse(e, 'The mix could not be made. Press it once more; if that does not help, load the page again.'); this.draw(true); return this.trouble; }
+  }
   async listen() {
     const { app } = this; this.together(); this.stop(); this.away.forget(); this.result?.close?.(); this.last = this.shown = null; this.hand = byHand(this.app.model); const halt = this.halt = new AbortController(), p = app.project; Object.assign(this, { state: 'busy', result: null, trouble: null, surveyed: false, glance: null, text: 'Getting ready', at: 0 }); this.open.clear(); this.draw(true);
     const mine = () => this.halt === halt;
@@ -83,20 +92,26 @@ export class Doctor {
   // Screen readers only announce changes in an element that stays, and the rest of the panel is drawn anew.
   announce(text) { if (this.live) this.live.textContent = text; }
   draw(top) {
-    const { host } = this; if (!host) return; const { state } = this, y = host.scrollTop, on = document.activeElement?.closest?.('[data-k], .card, .away'), mine = on && on !== host && host.contains(on), key = mine ? on.dataset.k : null, card = mine && on?.closest?.('.card, .away')?.dataset.card, place = c => [...host.querySelectorAll('.card, .away')].find(e => e.dataset.card === c), was = card && place(card)?.getBoundingClientRect().top, out = []; if (state === 'new') out.push(...this.hello()); else if (state === 'busy') out.push(this.wait('Stop'), ...this.early());
+    const { host } = this; if (!host) return; const { state } = this, y = host.scrollTop, on = document.activeElement?.closest?.('[data-k], .card, .away'), mine = on && on !== host && host.contains(on), key = mine ? on.dataset.k : null, card = mine && on?.closest?.('.card, .away')?.dataset.card, place = c => [...host.querySelectorAll('.card, .away')].find(e => e.dataset.card === c), was = card && place(card)?.getBoundingClientRect().top, out = []; if (state === 'new') out.push(...this.hello()); else if (state === 'busy') out.push(this.wait('Stop'), ...this.early()); else if (state === 'mixing') out.push(this.wait('Stop'));
     else if (state === 'final' && !this.result) out.push(this.wait('Stop'));
     else { if (state === 'mending' || state === 'final') out.push(this.wait('Stop')); out.push(...this.report()); } if (this.live.parentNode !== host) host.replaceChildren(this.live); for (const e of [...host.children]) if (e !== this.live) e.remove(); host.append(...out); host.scrollTop = top ? 0 : y; const now = card && place(card); if (now && !top) host.scrollTop += now.getBoundingClientRect().top - was;
     if (mine) { const again = key && host.querySelector(`[data-k="${CSS.escape(key)}"]`); (again && !again.disabled ? again : now || host.querySelector('[data-k=go]') || host).focus({ preventScroll: true }); } this.marks();
   }
+  /** the one press, or what it has done */
+  one() {
+    const { app, mixed: m } = this, c = el('section', 'one'), press = (label, cls) => { const b = button(label, () => this.mix(), cls); b.dataset.k = 'mix'; b.disabled = app.readOnly || !STOPS; return b; }; if (!m?.of?.has(app.project) || app.project === m.from && !app.takes?.open) { c.append(el('h4', '', 'Mix it'), el('p', 'why', 'One press: every instrument is heard by itself, what gets in the way is put right, and the song becomes as loud as other songs. It takes about a minute, and nothing changes before it is done. Notes, words and parts stay as they are.'), el('p', 'row', press('Mix it', 'main'))); return c; }
+    const did = el('details', 'did', el('summary', '', 'What I did'), el('ul', '', ...m.list.map(x => el('li', '', x))), el('p', 'dim', 'Before and After play equally loud here, so that louder does not win by itself.')); did.open = this.did; did.ontoggle = () => { this.did = did.open; }; if (m.left.length) did.append(el('p', 'dim', `Not solved: ${m.left.join('. ')}. Another sound for it, or other notes, may help.`)); const seen = this.final.measured({ el, button }); did.append(el('details', '', el('summary', '', 'The numbers'), el('ul', '', ...m.steps.map(s => el('li', '', this.told(s.title))), el('li', '', deeds(m.mark))), ...(seen || [])));
+    c.append(el('h4', '', 'Mixed'), el('p', 'said', m.said), did); return c;
+  }
   hello() {
-    const f = this.final.card({ el, button }), out = [...(f && this.final.comparing ? [f] : []), el('p', '', 'Listens to the hook and a verse, every instrument by itself, then to all sections, and says what gets in the way and how to fix it.')]; if (this.trouble) out.push(el('p', 'warn', this.trouble)); if (!STOPS) { if (!this.trouble) out.push(el('p', 'warn', NOT_HERE)); out.push(this.away.card({ el, button })); return out; }
-    const b = button('Check the mix', () => this.listen(), 'main'); b.dataset.k = 'go'; out.push(el('p', 'row', b), el('p', 'dim', 'The first results come after about three seconds, the fixes some ten seconds later. Nothing in the song changes until you say so.')); if (f && !this.final.comparing) out.push(f); out.push(this.away.card({ el, button })); return out;
+    const top = STOPS && this.one(), shown = top && top.querySelector('.did'), f = shown ? null : this.final.card({ el, button }), out = top ? [top] : [], deep = el('details', 'deep', el('summary', '', 'One thing at a time')); deep.open = this.wide || Boolean(f && this.final.comparing); deep.ontoggle = () => { this.wide = deep.open; }; if (this.trouble) out.push(el('p', 'warn', this.trouble)); if (!STOPS) { if (!this.trouble) out.push(el('p', 'warn', NOT_HERE)); out.push(this.away.card({ el, button })); return out; }
+    if (f && this.final.comparing) deep.append(f); deep.append(el('p', '', 'Listens to the hook and a verse, every instrument by itself, then to all sections, and says what gets in the way and how to fix it.')); const b = button('Check the mix', () => this.listen()); b.dataset.k = 'go'; deep.append(el('p', 'row', b), el('p', 'dim', 'The first results come after about three seconds, the fixes some ten seconds later. Nothing in the song changes until you say so.')); if (f && !this.final.comparing) deep.append(f); deep.append(this.away.card({ el, button })); out.push(deep); return out;
   }
   early() {
     const g = this.glance; if (!g) return []; const measured = `Measured in the first ${g.bars[1] - g.bars[0] + 1} bars of ${g.name.replace(/\s*\([^)]*\)/g, '')}. More to come.`;
     return g.found.length ? [el('h3', '', 'Already heard'), ...g.found.map(x => el('article', 'card', el('h4', '', x.title), el('p', 'why', x.text)))] : [el('h3', '', 'Nothing in the way so far'), this.values(g.vitals), el('p', 'dim', measured)];
   }
-  wait(label) { const p = el('progress'); p.max = 1; if (this.at !== undefined) p.value = this.at; const now = el('p', 'now', this.text || ''); now.setAttribute('role', 'status'); const b = button(label, () => { const next = { mending: 'done', final: this.resume }[this.state] || 'new'; this.stop(); this.glance = null; this.state = next; this.draw(true); }); b.dataset.k = 'go'; p.setAttribute('aria-label', 'Progress'); return el('div', 'wait', now, p, b); }
+  wait(label) { const p = el('progress'); p.max = 1; if (this.at !== undefined) p.value = this.at; const now = el('p', 'now', this.text || ''); now.setAttribute('role', 'status'); const b = button(label, () => { const next = { mending: 'done', final: this.resume, mixing: 'new' }[this.state] || 'new'; this.stop(); this.glance = null; this.state = next; this.draw(true); }); b.dataset.k = 'go'; p.setAttribute('aria-label', 'Progress'); return el('div', 'wait', now, p, b); }
   fixed(x) { const a = this.now?.after; return a ? !a.found.some(q => q.id === x.id) : this.steps.some(s => s.id === x.id || (x.fix && JSON.stringify(s.ops) === JSON.stringify(x.fix.ops))); }
   // a fix that the engine has not confirmed yet may still be withdrawn
   fix(x) { return x.fix && !x.fix.proof ? undefined : x.fix; }
@@ -129,4 +144,4 @@ const HIGH = 'Nothing in the way, only the peaks are high';
 const SAY = { zero: 'The volume of the whole mix is at zero. Turn it up in the Mixer first.', full: 'The whole mix has too many effects already. Take two away in the Mixer first.', empty: 'There is nothing to hear yet. Add some notes, or switch instruments on that are muted.', solo: 'Only some instruments can be heard right now, because they are on solo. Switch solo off to check the whole mix.' };
 const NOT_HERE = 'This browser cannot work out the instruments one by one, so the Mix Doctor cannot listen here. It works in Chrome, Edge and Safari.';
 
-export function install(app) { const d = app.doctor = new Doctor(app); d.final.level(); app.shell.side({ id: 'doctor', name: 'Mix Doctor', short: 'Doctor', icon: 'doctor', order: 40, help: 'Listens to every instrument, says in plain words what gets in the way and offers a fix that has been measured. Finish the sound makes the whole mix as loud, clear and even as the song allows. Every change can be heard before and after and taken back.', open: host => d.panel(host) }); app.adds.more.push(() => [{ label: 'Check the mix', run: () => { app.shell.show('doctor'); if (STOPS) d.listen(); } }]); }
+export function install(app) { const d = app.doctor = new Doctor(app); d.final.level(); app.shell.side({ id: 'doctor', name: 'Mix Doctor', short: 'Doctor', icon: 'doctor', order: 40, help: 'Mix it does everything with one press and says in one sentence what you hear now. Or one thing at a time: it listens to every instrument, says in plain words what gets in the way and offers a fix that has been measured. Finish the sound makes the whole mix as loud, clear and even as the song allows. Every change can be heard before and after and taken back.', open: host => d.panel(host) }); app.adds.more.push(() => [{ label: 'Mix it', run: () => { app.shell.show('doctor'); d.mix(); } }, { label: 'Check the mix', run: () => { app.shell.show('doctor'); if (STOPS) d.listen(); } }]); }

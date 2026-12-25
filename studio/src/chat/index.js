@@ -29,9 +29,9 @@ const store = {
   // Undo is empty after a reload, so taking back needs both songs.
   back(w, v) { const k = `${this.key(w)}/back`; if (v === undefined) return this.read(k); this.write(k, v); },
 };
-// "Yes." alone says too little to stand without the rest
-export const folded = text => { const m = /^([^]{24,}?[.?!])["'”)]*\s+(?=\S)([^]{30,})$/.exec(text || ''); return m ? [m[1], m[2]] : [text, '']; };
 // doubtful() is for what a listener could take for a mistake; keys and syllables are for Claude to mend.
+// "Yes." alone says too little for a first sentence
+export const folded = text => { const m = /^([^]{24,}?[.?!])["'”)]*\s+(?=\S)([^]{30,})$/.exec(text || ''); return m ? [m[1], m[2]] : [text, '']; };
 // measuring takes much memory for a moment; a phone closes a page over that
 const small = () => matchMedia('(pointer: coarse) and (hover: none)').matches;
 const doubtful = (a, b, moved) => worries(a, b, { moved, most: 12 }).filter(t => /\brubs\b|semitone apart|at once|hard to sing/.test(t)).slice(0, 2);
