@@ -1,0 +1,29 @@
+lofi: 78 BPM, B major, 185 s | Intro 4, Part A 8, Build 1 4, Hook 1 8, Part B 8, Build 2 4, Quiet hook 4, Hook 2 16, Outro 4 | begins Electric piano | ends Drums+Bass+Melody+Electric piano+Nylon guitar | bass hook 2 7 0 9; verse 5 5 4 9
+lofi: 82 BPM, C minor, 152 s | Hook 1 8, Verse 1 8, Build 1 4, Hook 2 8, Verse 2 8, Build 2 4, Hook 3 8, Outro 4 | begins Drums+Voice+Upright piano+Upright bass | ends Drums+Voice+Upright piano+Upright bass | bass hook 0 8 0 1; verse 0 8 5 0
+lofi: 66 BPM, B minor, 218 s | Intro 4, Hook 1 8, Part A 8, Break 8, Part B 8, Build 4, Hook 2 16, Outro 4 | begins Jazz guitar | ends Drums+Jazz guitar+Round bass+Voice | bass hook 0 0 8 8; verse 5 0 8 7
+lofi: 84 BPM, D major, 151 s | Intro 4, Hook 1 8, Verse 1 8, Build 1 4, Hook 2 8, Verse 2 8, Build 2 5, Quiet hook 4, Outro 4 | begins Kalimba+Warm pad | ends Drums+Round bass+Pan flute+Kalimba+Marimba+Warm pad | bass hook 0 4 5 5; verse 9 5 4 4
+lofi: 74 BPM, D major, 156 s | Intro 4, Part A 8, Build 1 4, Hook 1 8, Part B 8, Build 2 4, Hook 2 8, Outro 4 | begins Electric piano | ends Drums+Voice+Electric piano+Round bass | bass hook 0 5 9 2; verse 0 5 4 9
+lofi: 70 BPM, G major, 209 s | Hook 1 8, Verse 1 8, Build 1 4, Hook 2 8, Verse 2 8, Build 2 5, Hook 3 16, Outro 4 | begins Drums+Nylon guitar+Upright bass+Voice | ends Drums+Nylon guitar+Upright bass+Voice | bass hook 5 4 2 4; verse 9 5 4 2
+
+of 6 songs
+mode: 4x major, 2x minor
+instruments by name: 6x Drums, 4x Voice, 3x Round bass, 2x Electric piano, 2x Nylon guitar, 2x Kalimba, 2x Upright bass, 1x Bass, 1x Melody, 1x Second tune, 1x Upright piano, 1x Jazz guitar, 1x Muted trumpet, 1x Pan flute, 1x Marimba, 1x Warm pad
+sounds: 5x drums: live-lofi-kick+live-lofi-snare+live-dusty-stick, 4x lead: Voice, 3x bass: real-upright, 3x bass: Round bass, 2x chords: real-tine, 1x lead: real-vibraphone, 1x keys: real-nylon, 1x backing: real-clarinet, 1x keys: real-kalimba, 1x chords: real-grand-dark, 1x chords: real-jazz-guitar, 1x backing: real-muted-trumpet, 1x drums: live-pop-kick+rim-click+live-dusty-stick, 1x lead: real-pan-flute, 1x chords: real-kalimba, 1x keys: real-marimba, 1x pad: Warm pad, 1x backing: real-celesta, 1x chords: real-nylon
+forms: 2x Hook, Verse, Build, Hook, Verse, Build, Hook, Outro || 1x Intro, Part A, Build, Hook, Part B, Build, Quiet hook, Hook, Outro || 1x Intro, Hook, Part A, Break, Part B, Build, Hook, Outro || 1x Intro, Hook, Verse, Build, Hook, Verse, Build, Quiet hook, Outro || 1x Intro, Part A, Build, Hook, Part B, Build, Hook, Outro
+hook over the bass (steps of twelve from the key): 1x 2 7 0 9 | 1x 0 8 0 1 | 1x 0 0 8 8 | 1x 0 4 5 5 | 1x 0 5 9 2 | 1x 5 4 2 4
+last section: 6x Outro 4 | bridge or break: 5x none, 1x Break 8
+tune of the hook, notes in a bar: 2x 2.5, 1x 3.6, 1x 3.8, 1x 2.3, 1x 2.6
+tune of the hook, range in semitones: 4x 12, 1x 11, 1x 13
+tune of the hook, highest note in bar: 4x 5, 1x 1, 1x 7
+tune of the hook, begins on beat (0 = the one): 3x 1, 2x 0.5, 1x 0
+tune of the hook, notes of the tune in the last two beats before the first hook: 6x none
+tune of the hook, ends on (0 = home): 4x 0, 1x 4, 1x 7
+tune of the hook, rhythm bar by bar, same letter = same rhythm: 1x ABABEBAH, 1x ABABABGB, 1x ABABABAB, 1x ABCDABCH, 1x ABCCAFGH, 1x ABABABAH
+tune of the hook, longest rest in beats: 1x 1.5, 1x 3.5, 1x 3.0, 1x 1.0, 1x 11.0, 1x 4.0
+noises at the seams, in how many songs: 
+drums: same bars, counted from the key: middle 4 %, most 7 % (15 pairs)
+bass: same bars, counted from the key: middle 28 %, most 69 % (15 pairs)
+lead: same bars, counted from the key: middle 11 %, most 24 % (15 pairs)
+chords: same bars, counted from the key: middle 0 %, most 14 % (15 pairs)
+keys: same bars, counted from the key: middle 0 %, most 0 % (1 pairs)
+backing: same bars, counted from the key: middle 0 %, most 0 % (3 pairs)

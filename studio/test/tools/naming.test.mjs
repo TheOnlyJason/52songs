@@ -7,3 +7,4 @@ test('a song of one\'s own has its words on the melody: they are proposed as wel
   const { build } = await import('../../src/rack/styles.js'), { apply } = await import('../../src/ops.js'), p = build({ style: 'pop', week: 'olab00001', title: 'My Pop song' }), lead = p.tracks.find(t => t.role === 'lead'); assert.equal(proposed(p), '');
   assert.equal(proposed(apply(p, [{ op: 'words', bars: '1-2', text: 'you left the light on in the hall', track: lead.name }]).project), 'You left the light on in the hall');
 });
+test('no title ends on a word that wants another one after it', () => { for (const [line, name] of [['you left the', 'You left'], ['the light is on and the', 'The light is on'], ['I know that you’re', 'I know that'], ['what dreams are made of', 'What dreams are made of'], ['let me in', 'Let me in'], ['because', 'Because'], ['is it the end?', 'Is it the end?']]) assert.equal(asName(line), name); });
