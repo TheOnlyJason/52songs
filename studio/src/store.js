@@ -1,3 +1,4 @@
+import { placed } from './ui.js';
 import { yearly } from './year/count.js';
 import { changes, checked, isOwn, pack, prepare, same } from './model.js';
 import { opened, pathOf } from './shared.js';
@@ -68,7 +69,7 @@ export class Store {
     if (this.shelf) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); sure = !s.metadata?.fromCache; for (const x of s.docs) look(x.id.slice(1), x.data()); } catch { sure = false; } finally { clearTimeout(slow); }
     try { for (const k of Object.keys(localStorage)) { const w = /^52songs-studio\/w(\d+|o[a-z0-9]{6,12})$/.exec(k)?.[1]; if (w) look(w, local.get(w)); } } catch { /* no local copies here */ } return sure ? [...found.values()] : null;
   }
-  status(text, trouble = false, news = '') { if (this.week !== this.app.state.week) return; this.app.set({ save: text, trouble, news }); if (news && !this.told.has(news)) { this.told.add(news); this.app.say(news, null, 9000); } }
+  status(text, trouble = false, news = '') { if (this.week !== this.app.state.week) return; this.app.set({ save: placed(text), trouble, news: placed(news) }); if (news && !this.told.has(news)) { this.told.add(news); this.app.say(news, null, 9000); } }
   /** another window may have written since */
   newer(week, moment) { return (local.get(week)?.at || 0) > moment; }
   mine(week, src) { const c = local.get(week); try { return c?.project && c.src === src && (this.guest || !c.lent) ? checked(c.project) : null; } catch { return null; } }

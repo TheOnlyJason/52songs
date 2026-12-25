@@ -16,10 +16,10 @@ export const blobs = {
   given: new Map(), guest: false, after(p) { after = Promise.all([after, p]); },
   named: async bytes => `own:${await nameOf(bytes)}`,
   /** bytes: a whole file that every browser reads (WAV or FLAC). about: {name, seconds, rate, channels, ...} */
-  async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, lent, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
+  async put(bytes, about = {}) { const id = await nameOf(bytes), was = await this.about(`own:${id}`); const { draft, week, lent, sent: _, ...all } = { ...was, ...about }, spare = about.draft && (!was || was.draft);   // the same bytes as a sound of one's own: never one that may go
     await this.lay(id, bytes, { ...all, ...(spare ? { draft, week } : {}), at: was?.at || Date.now() }); return `own:${id}`; },
   /** the sound and what is known about it lie apart, so that a list does not have to read every sound */
-  async lay(id, bytes, about) { about = { ...about, size: bytes.byteLength }; try { await run('readwrite', s => { s.put(bytes, id); s.put(about, note(id)); }); mem.delete(id); } catch { mem.set(id, { bytes, about }); /* a private window, or no room: kept until the page is closed */ } },
+  async lay(id, bytes, about) { about = { ...about, size: bytes.byteLength }; try { await run('readwrite', s => { s.put(bytes, id); const r = s.get(note(id)); r.onsuccess = () => s.put({ ...about, ...(r.result?.sent ? { sent: r.result.sent } : {}) }, note(id)); });   /* what has been sent is read in the same breath: a list from before, of files deleted meanwhile, would make an entry without a sound */ mem.delete(id); } catch { mem.set(id, { bytes, about }); /* a private window, or no room: kept until the page is closed */ } },
   /** a sound that is only heard so far: in memory, stored nowhere, sent nowhere */
   async lend(bytes) { const id = await nameOf(bytes); if (!await this.here(`own:${id}`)) mem.set(id, { bytes, about: { lent: 1 } }); return `own:${id}`; },
   back(src) { const id = key(src); if (mem.get(id)?.about.lent) mem.delete(id); },
@@ -38,7 +38,7 @@ export const blobs = {
 
   async shelf() { await after; if (this.guest) return []; try { const d = await late(pages(), WAIT), s = d && await late(d.collection('recordings').get(), WAIT); return s ? s.docs.map(x => ({ ...x.data(), src: `own:${x.id}` })) : []; } catch { return []; } },
   async erase(src, assets) { await this.withdraw(src, assets); await this.drop(src); },
-  async withdraw(src, assets) { const d = await this.online(src); if (d === undefined) throw new Error('no answer'); if (d && assets) await (await paper(src)).delete(); if (assets) for (const p of d?.parts || (await this.about(src))?.sent || []) await assets.delete(p).catch(() => {}); await this.note(src, { sent: [] }); },
+  async withdraw(src, assets) { const d = await this.online(src); if (d === undefined) throw new Error('no answer'); if (!assets) return void await this.note(src, { sent: [] }); const parts = d?.parts || (await this.about(src))?.sent || []; if (d) await (await paper(src)).delete(); await this.note(src, { sent: [] }); for (const p of parts) await assets.delete(p).catch(() => {}); },
   /** what the page knows about a sound that it keeps: {parts, name, seconds, ...}, null when it has none, undefined when it did not answer */
   async online(src) { await after; if (this.given.has(key(src))) return this.given.get(key(src)); if (this.guest) return null; try { const d = await paper(src); if (!d) return null; const s = await late(d.get(), WAIT); return s.exists ? s.data() : s.metadata?.fromCache ? undefined : null; } catch { return undefined; } },
   fetch(src) {

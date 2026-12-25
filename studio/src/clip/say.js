@@ -16,8 +16,9 @@ export function openers(p, scene) {
 const genres = g => { const out = ['']; for (const w of String(g || 'music').replace(/R&B/i, 'rnb').split(/[,/]/)[0].trim().split(/\s+/)) if (w.includes('-')) out.push(w, ''); else out[out.length - 1] += w; return out.filter(Boolean).slice(0, 2).map(tag); };
 export const factsOf = p => `${p.key}, ${Math.round(p.bpm)} BPM`;
 export const tagsFor = (p, scene) => [...new Set([scene.turnAt ? '#openverse' : '#newmusic', scene.lines.length ? '#originalsong' : '#beatmaker', ...genres(p.genre), scene.lines.length ? '#songwriter' : '#producer'])].filter(t => t.length > 1).slice(0, 5);
+/** key and tempo only for those who sing or play along */
 export function post(p, scene, own) {
-  const end = `${scene.turnAt ? ' The second half is yours.' : ''} ${factsOf(p)}.`, line = scene.lines.length && textOf(scene.lines.find(l => !l.color) || scene.lines[0]), name = unnamed(p) ? '' : cut(p.title, 50); let text = own?.text; if (!text) text = line ? `"${cut(line.replace(/[,:;]$/, ''), 60)}"${name ? ` From my song ${name}.` : ''}` : name ? `The hook of ${name}.` : 'A new hook of mine.';
+  const end = scene.turnAt ? ` The second half is yours. ${factsOf(p)}.` : scene.lines.length ? '' : ` ${factsOf(p)}.`, line = scene.lines.length && textOf(scene.lines.find(l => !l.color) || scene.lines[0]), name = unnamed(p) ? '' : cut(p.title, 50); let text = own?.text; if (!text) text = line ? `"${cut(line.replace(/[,:;]$/, ''), 60)}"${name ? ` From my song ${name}.` : ''}` : name ? `The hook of ${name}.` : 'A new hook of mine.';
   return `${cut(text, MOST - end.length)}${end}\n${(own?.tags || tagsFor(p, scene)).join(' ')}`;
 }
 export function question(p, scene) {
