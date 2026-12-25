@@ -36,9 +36,9 @@ let voice = null, last = null, since = 0;
 /** the page has its partner: from now on every message goes through it (line.js) */
 export const lend = partner => { voice = partner; };
 export const hush = () => { const l = last; last = null; l?.take(); };
-/** what came of a press or a wish; gives back a handle to take it away; action: {label, run, now: only until the next change, gone: called when the message goes, whatever the reason}; ms 0: until something else is said */
-export function say(text, action, ms = action ? 9000 : 2600, weight = 2) {
-  if (!voice) return; since = ms ? performance.now() : Infinity; last = voice.say({ text: placed(text), weight, buttons: action ? [{ label: action.label, run: () => action.run() }] : [], until: [ms || Infinity, action?.now ? 'change' : null].filter(Boolean), gone: action?.gone ? () => action.gone() : null }); last.bare = !action; return last;
+/** what came of a press or a wish; gives back a handle to take it away; action: {label, run, now: only until the next change, gone: called when the message goes, whatever the reason}; without ms as long as reading takes, ms 0: until something else is said */
+export function say(text, action, ms = action ? 9000 : undefined, weight = 2) {
+  if (!voice) return; since = ms === 0 ? Infinity : performance.now(); last = voice.say({ text: placed(text), weight, buttons: action ? [{ label: action.label, run: () => action.run() }] : [], until: [ms === 0 ? Infinity : ms, action?.now ? 'change' : null].filter(Boolean), gone: action?.gone ? () => action.gone() : null }); last.bare = !action; return last;
 }
 /** something is about to be lost: it is said even while somebody records or sings */
 export const warn = (text, action, ms = 12000) => say(text, action, ms, 1);

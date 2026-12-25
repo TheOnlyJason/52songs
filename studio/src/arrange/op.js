@@ -1,4 +1,5 @@
-import { places, register, tracksNamed } from '../ops.js';
+import { OPS, places, register, tracksNamed } from '../ops.js';
+import { BIGGER, GESTURES, leadInto, withRow } from './into.js';
 import { kindOf } from '../brain/facts.js';
 import { FORMS, plan, recast } from './forms.js';
 import { RESHAPES, asPlan, part, reshape } from './again.js';
@@ -7,7 +8,7 @@ import { build, left } from './build.js';
 import { EVENTS } from './events.js';
 import { best, read } from './cast.js';
 
-export const ENDS = { fill: 'drum fill', bigfill: 'long drum fill', stop: 'a moment of silence', riser: 'rising noise', swell: 'cymbal backwards', hold: 'the last chord is held, the beat stops', echo: 'the last word comes back, softer', tape: 'the tape slows down', stabs: 'the band hits together, then a breath', ring: 'last chord rings out' };
+export const ENDS = { fill: 'drum fill', bigfill: 'long drum fill', stop: 'a moment of silence', riser: 'rising noise', swell: 'cymbal backwards', hold: 'the last chord is held, the beat stops', echo: 'the last word comes back, softer', tape: 'the tape slows down', word: 'all stop together on the last word', fade: 'the section dies away', stabs: 'the band hits together, then a breath', ring: 'last chord rings out' };
 const list = x => (Array.isArray(x) ? x : x === undefined || x === null || x === '' ? [] : String(x).split(/\s*[,+]\s*/)).map(s => String(s).trim()).filter(Boolean);
 export function fromWords(p, o, { say, places, tracksNamed }, mild = false) {   // Claude may name a way of playing that does not exist: one wrong word should not cost the person the whole plan
   const shape = o.shape && (RESHAPES.find(r => r.id === o.shape || r.name.toLowerCase() === String(o.shape).toLowerCase()) || say(`"shape" is one of ${RESHAPES.map(r => r.id).join(', ')}`)), form = o.form && (FORMS.find(f => [f.id, f.say, f.name.toLowerCase()].includes(String(o.form).toLowerCase())) || say(`"form" is one of ${FORMS.map(f => f.say).join(', ')}`)), seconds = o.seconds === undefined || o.seconds === null ? undefined : Number(o.seconds); if (seconds !== undefined && !(seconds >= 8 && seconds <= 600)) say('"seconds" has to be 8 to 600');
@@ -31,6 +32,12 @@ const refuse = text => { throw new Error(text); };
 export const readPlan = (p, o) => fromWords(p, o, { say: refuse, places, tracksNamed }, true);
 export const HOW = Object.entries(WAYS).map(([k, v]) => `${k} (${v})`).join(', ');
 export function install() {
+  const { write } = OPS; OPS.write = (p, o) => write(/^transitions$/i.test(String(o.track ?? '').trim()) ? withRow(p) : p, o);
+  register('lead_in', (p, o, { places, say, where, number, bars: at }) => {
+    const how = list(o.how); if (!how.length) say('Give "how"'); for (const k of how) if (!GESTURES[k]) say(`There is no "${k}". There are ${Object.keys(GESTURES).join(', ')}`); const l = places(p, at(o) ?? say('Into which section or bar? Give "bars"')).filter(s => !s.all), long = number({ long: 2, ...o }, 'long', 1, 16, 'the length of a riser in bars'); if (!l.length) say('"bars" is a section or a bar it leads into, not the whole song');
+    let q = p; const done = []; for (const s of l) { const r = leadInto(q, s.from, how, { bars: long }); if (r) { q = r; done.push(s); } } if (!done.length) say(`Nothing before ${where(p, l)} can do that: ${how.map(k => GESTURES[k].does).join('; ')}`);
+    return { p: q, text: `Into ${where(p, done)}: ${how.map(k => GESTURES[k].does).join(', ')}`, spans: done.map(s => ({ from: Math.max(s.from - long * p.bar, 0), to: s.from + p.bar })) };
+  }, `lead_in {bars: the section or bar it leads INTO ("Chorus 3", "choruses", "33"), how: one or several of ${Object.entries(GESTURES).map(([k, g]) => `${k} (${g.does})`).join(', ')}, long?: length of a riser in bars}: a way into a place of a song that is there; nothing else changes, and noises make their row "Transitions" themselves if the song has none. For "a bigger drop" or "make the chorus hit harder" give ["${BIGGER.join('", "')}"].`);
   register('arrange', (p, o, kit) => { const plan_ = fromWords(p, o, kit), q = build(p, plan_), secs = Math.round(q.length * 60 / q.bpm), gone = left(p, q); return { p: q, text: `Arranged: ${q.sections.map(s => s.name).join(', ')} (${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')})${gone.length ? `. No longer in it: ${gone.join(', ')}` : ''}`, spans: kit.all(q), moved: true }; },
     `arrange {from?: bars or section of 1 to 64 bars, form?: ${FORMS.map(f => f.say).join(' | ')}, seconds?, event?: ${EVENTS.map(e => e.id).join(' | ')} | none, sections?: [{name, bars, play?: [instruments], how?: {instrument: [ways]}, end?: [${Object.keys(ENDS).join(' | ')}], at?, keep?}], shape?: ${RESHAPES.map(r => r.id).join(' | ')}}: makes a whole song out of a loop. It replaces everything on the timeline, so give it first and alone. With only a form it chooses who plays where, and event is the one thing that happens once (${EVENTS.map(e => `${e.id}: ${e.name.toLowerCase()}`).join('; ')}); with sections you decide (what you leave out is chosen by the section's name: Intro, Verse, Build, Hook, Bridge, Breakdown, Outro). keep: "Chorus 1" takes that section of the song as it is; shape rearranges a finished song. Ways: ${Object.keys(WAYS).join(' ')}.`);
 }

@@ -15,7 +15,7 @@ import { minding, slept } from './asleep.js';
 import { EPS, cropped, mod, read, written } from './cast.js';
 import { readWith } from './spare.js';
 import { gapsIn, maybeTune } from './band.js';
-import { SUNG, beneath, fill, echoed, heldEnd, hush, landing, leadIn, movedTo, newChord, played, says, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
+import { SUNG, beneath, fill, echoed, faded as dying, heldEnd, hush, onWord, landing, leadIn, movedTo, newChord, played, says, ring, stabs, stir, together, turn, turnUp, whole } from './moves.js';
 const LEVEL = { quiet: 0.72, soft: 0.85 }, FILTER = { muffled: [58, 112], dull: [76, 76] }, OWN = 'transitions';
 export const isOwn = t => t.id === OWN;
 // A tune and a held chord that never met in the loop can rub: the chord gives way, for it has other notes
@@ -124,10 +124,11 @@ function make(p, plan, roof = null) {
   });
   secs.forEach(({ S, M, end, t, len }, k) => {
     if (S.same && !end.size) return; const next = secs[k + 1], beat = M.compound || bar <= 3 ? 1 : bar >= 4 ? 1 : 0.5;
+    const last_ = end.has('word') ? M.of('melody').flatMap(T => parts.get(T.id)?.[k] || []).filter(m => m.t < len - 0.5).sort((a, b) => a.t - b.t).at(-1) : null;
     for (const track of p.tracks) {
       const row = parts.get(track.id); let l = row[k]; if (!l || track.kind === 'audio') continue; const rises = next?.S.lift && !S.lift && bar >= 3 && !S.same; const T = M.tracks.get(track.id), x = context(S, T, M), drums = T.part === 'drums';
       if (drums && S.hook && !S.same && S.bars >= 2 * M.bars && M.bars >= 4 && !S.with?.[track.id]?.includes('gap')) for (let r = M.bars; r < S.bars; r += M.bars) l = [...fill(l.filter(m => m.t < r * bar - EPS), { ...x, bars: r, len: r * bar }, false, k + r), ...l.filter(m => m.t >= r * bar - EPS)];
-      if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('hold')) l = drums ? hush(l, x, bar) : ['chords', 'pad', 'bass'].includes(T.part) ? heldEnd(l, x) : l; else if (end.has('echo')) l = echoed(l, x); else if (end.has('stop') && !(rises && !drums) && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
+      if (drums && (end.has('fill') || end.has('bigfill'))) l = fill(l, x, end.has('bigfill'), k); else if (end.has('stabs') && bar >= 3) l = stabs(l, x); else if (end.has('hold')) l = drums ? hush(l, x, bar) : ['chords', 'pad', 'bass'].includes(T.part) ? heldEnd(l, x) : l; else if (end.has('echo')) l = echoed(l, x); else if (end.has('fade') && T.part !== 'fx') l = dying(l, x); else if (end.has('word') && last_) l = onWord(l, x, last_); else if (end.has('stop') && !(rises && !drums) && T.part !== 'fx') l = hush(l, x, S.bars >= 4 && bar >= 4 && plan.pause === 2 ? 2 : beat);
       if (k && !S.hook && drums && [...secs[k - 1].end].some(w => w.includes('fill'))) l = landing(l, x);
       // the chord that opens the new key has the last word before it
       if (S.lift && k && !secs[k - 1].S.lift && !drums && T.part !== 'melody') l = l.filter(m => !m.led || m.t >= 0);
@@ -237,7 +238,7 @@ function cameHome(p, r, secs) {
   return playing.filter(T => T.part === 'melody').some(T => held(q, T.id).some(m => m.z - Math.max(m.a, at) >= 0.45 && !fits(m.n))) ? r : q;
 }
 const KINDS = ['Riser', 'Reverse cymbal', 'Crash', 'Falling noise'];
-function transitions(p, extra) {
+export function transitions(p, extra) {
   const noise = ['amp_slide', 'pan_slide', 'attack', 'decay', 'sustain', 'release', 'cutoff_slide', 'res_slide'], voices = [], find = (row, len) => { let i = voices.findIndex(v => v.row === row && v.len === len); if (i < 0) { i = voices.length; voices.push({ len, row, layers: [row === 0 ? { y: 'bnoise', m: 'x', amp: 0.32, a: { attack: round(len - 0.25), release: 0.2, cutoff: 65, cutoff_slide: len }, c: [{ dt: 0, a: { cutoff: 120 } }] } : row === 3 ? { y: 'bnoise', m: 'x', amp: 0.28, a: { attack: 0.02, release: round(len), cutoff: 115, cutoff_slide: len }, c: [{ dt: 0, a: { cutoff: 60 } }] } : row === 1 ? { y: '*drum_cymbal_open', m: 'x', amp: 0.9, a: { rate: -1 }, p: 'basic_mono_player' } : { y: '*drum_cymbal_hard', m: 'x', amp: 1.2, a: {}, p: 'basic_mono_player' }] }); } return i; };
   const spots = extra.map(e => ({ ...e, len: round(e.to - e.t), x: find(e.row, round(e.to - e.t)) })), had = index(p).tracks.get(OWN)?.voices || []; KINDS.forEach((_, row) => { if (![...had, ...voices].some(v => (v.row ?? 0) === row)) find(row, row ? p.bar : 2 * p.bar); });   // every row can be played, also one that this song has not used yet
   const scale = { bnoise: noise, basic_mono_player: p.scale.basic_mono_player || ['amp_slide', 'pan_slide'] }, sample = (n, dur) => ({ dur, ...p.samples[n], players: [...new Set([...(p.samples[n]?.players || []), 'basic_mono_player'])] }), samples = { drum_cymbal_open: sample('drum_cymbal_open', 1.8), drum_cymbal_hard: sample('drum_cymbal_hard', 1.64) };

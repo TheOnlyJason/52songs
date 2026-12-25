@@ -21,12 +21,14 @@ export function onlyLouder(a, b) {
 }
 
 export class Compare {
-  constructor(app, takes) { Object.assign(this, { app, takes, on: null }); app.model.on(() => { if (!this.keeps()) this.stop(); }); app.player.on(what => { if (what === 'stop' || what === 'seek') this.stop(); });
+  constructor(app, takes) {
+    // whoever edits goes on with the idea on the screen
+    Object.assign(this, { app, takes, on: null }); app.model.on(() => { if (this.keeps()) return; if (!takes.hold && takes.open) takes.open.meant = null; this.stop(); }); app.player.on(what => { if (what === 'stop' || what === 'seek') this.stop(false, true); });
     app.on(what => { if (['side', 'mode', 'pattern', 'loop', 'looping'].some(k => what.has(k)) && !this.keeps()) this.stop(); });
   }
   toggle(t = this.takes.open) { const same = this.on?.t === t; if (this.on) { this.stop(); this.app.player.stop(); } if (!same) this.start(t); }
-  /** a small repair arrives while Before is still sounding: nobody has heard After yet, so it simply takes its place there */
-  keeps() { const { on } = this; if (!on?.itself || !this.takes.hold || on.side || on.songs.length > 2 || this.takes.open !== on.t) return false; on.songs[1] = this.app.model.project; return true; }
+  /** a small repair arrives before its idea is on its way to the ear: nobody has heard that one yet, so it simply takes its place there */
+  keeps() { const { on } = this, k = on ? on.ks.indexOf(on.t.shown) : -1; if (!on?.itself || !this.takes.hold || this.takes.open !== on.t || k < 1 || on.side >= k) return false; on.songs[k] = this.app.model.project; return true; }
   /** itself: the page begins it, with two bars of each, and then it is quiet */
   start(t = this.takes.open, { itself = false } = {}) {
     const { app, takes } = this, v = app.player; if (!t || this.on) return; if (takes.open && !itself) takes.open.pressed = true; if (app.readOnly) app.set({ side: 'mine' }); const near = v.playing ? v.position : -1; if (app.state.mode !== 'song') app.set({ mode: 'song' });
@@ -38,8 +40,8 @@ export class Compare {
   failed(on) { if (this.on === on) { this.stop(); this.app.say('The sounds of this change could not be loaded. Try again.'); } }
   round(at) {
     const { on } = this, v = this.app.player, k = on ? (on.side + 1) % on.songs.length : 0; if (!on) return; if (on.itself && !k) return this.rest(on, at); if (!v.engine.ready(on.songs[k])) return void this.load(on, k);   // the player drops recordings that the version it starts with does not have
-    on.heard = on.side; on.side = k; v.join(on.songs[k], on.spans[k], on.gain[k], at);
-    setTimeout(() => { if (this.on === on && on.side === k) { on.heard = undefined; if (k && on.t === this.takes.open) on.t.listened = true; this.takes.tell(); } }, Math.max((at - v.engine.now() + v.latency) * 1000, 0) + 15);
+    on.heard = on.side; on.side = k; const mine = on.t === this.takes.open; if (k && mine) on.t.listened = true; v.join(on.songs[k], on.spans[k], on.gain[k], at);
+    setTimeout(() => { if (this.on === on && on.side === k) { on.heard = undefined; if (k && mine && on.songs.length > 2) on.t.meant = on.ks[k]; this.takes.tell(); } }, Math.max((at - v.engine.now() + v.latency) * 1000, 0) + 15);
   }
   /** all were heard: silence, for deciding. A song without blocks takes over, so that what still rings may ring out */
   rest(on, at) {
@@ -55,13 +57,15 @@ export class Compare {
     } catch { /* without a measurement both play as they are */ }
   }
   get words() { const { on } = this, d = on?.louder; if (on?.t.even) return `You hear ${this.takes.label(this.heard, on.t)}${d ? '. Both are played equally loud' : ''}`; return d ? `${this.takes.label(this.on.k, this.on.t)} is ${Math.abs(d).toFixed(1)} dB ${d > 0 ? 'louder' : 'quieter'}. You hear both equally loud` : ''; }
-  stop(playsAnew = false) {
-    const { on, app } = this, v = app.player; if (!on) return; this.on = null; on.stop.abort(); v.round = v.leave = null; v.loop = app.state.looping && app.state.loop || null;
+  /** quiet: the player has stopped already */
+  stop(playsAnew = false, quiet = false) {
+    const { on, app } = this, v = app.player, run = this.takes.itself?.run, own = Boolean(on) && run === on.t && !playsAnew && !quiet; if (!on) return; this.on = null; if (own || playsAnew) this.takes.itself?.taken(); on.stop.abort(); v.round = v.leave = null; v.loop = app.state.looping && app.state.loop || null;
     const pos = v.position, atStart = !v.playing && Math.abs(pos - on.spans[0][0]) < 1e-3, heard = on.songs[atStart ? 0 : on.heard ?? on.side], at = M.follow(heard, app.project, [pos, pos + 0.01])?.[0] ?? pos;
     // the gain last: a version that is taken over sets the volume, too
     v.update(app.project); v.setEvened(1);
     // when the next round is on its way to the engine already, only a new start takes it back
-    if (v.playing && !playsAnew) { if (app.state.mode !== 'song') { if (on.heard !== undefined) v.play(0).catch(() => {}); else v.changed(); } else if (Math.abs(at - pos) > 0.02 || on.heard !== undefined) v.play(at).catch(() => {}); else v.changed(); }
+    if (own) { v.pause(); if (app.state.mode === 'song') { v.rest = v.home = at; v.tell('seek'); } }   // nobody has pressed Play: what the page began, the page ends
+    else if (v.playing && !playsAnew) { if (app.state.mode !== 'song') { if (on.heard !== undefined) v.play(0).catch(() => {}); else v.changed(); } else if (Math.abs(at - pos) > 0.02 || on.heard !== undefined) v.play(at).catch(() => {}); else v.changed(); }
     else if (!v.playing && at !== pos && app.state.mode === 'song') { v.rest = v.home = at; v.tell('seek'); }
     this.takes.tell();
   }
