@@ -9,8 +9,8 @@ import { look, store } from '../record/files.js';
 import { channelsOf, decode } from '../record/waves.js';
 import { bring } from '../arrive.js';
 
+const HEARD = 0.15;   // semitones: only what one could hear counts as a note that was straightened
 const KEPT = 12, LONGER = 4, FOUND = 4;
-const HEARD = 0.15;   // semitones: only what one could hear counts as a note that had to be tuned; every real voice is a little beside every note
 // dB in front of the band: a voice that was turned up by hand is not turned down unless it drowns the rest
 const FORWARD = 6;
 export class Voicing {
@@ -77,22 +77,21 @@ export class Voicing {
     if (this.turn !== turn || !this.now || app.project !== p) return null; if (!to) app.say('Left as it was sung'); return to;
   }
   async tune(x, show) {
-    const { app } = this, w = await this.place(); if (!w) return false; const was = this.notes; if (!this.edit('tune a recording to the key', l => P.fix(l, w.pcs, x, null, w.up), { x, up: w.up, also: w.also })) { app.say(`It is in tune with ${app.project.key} already`, show, 7000); return false; }
-    const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, this.notes); app.say(`In tune with ${app.project.key}: ${n} of ${was.length} notes moved${far ? '. Many had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
+    const { app } = this, w = await this.place(); if (!w) return false; const was = this.notes; if (!this.edit('tune a recording to the key', l => P.fix(l, w.pcs, x, null, w.up), { x, up: w.up, also: w.also })) { app.say('It is in tune with the song already', show, 7000); return false; }
+    const far = P.bent(was, this.notes); app.say(`The voice is in tune with the song${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
   }
 
   /** false: nothing was done, and the take is as it was sung; 'already': nothing had to be done */
   async finish(clip, x = P.USUAL, tell = (...a) => this.app.say(...a), { tuned = true, seated = true } = {}) {
     const { app } = this, before = app.project, sitting = app.readOnly || !seated ? [] : bring('tune/seat.js').then(async m => [m.levelled, await m.seat(before, clip)]).catch(e => { console.error(e); return []; }), show = await this.open(clip); if (!show) return false; const w = tuned ? await this.place() : { up: 0, also: q => q }; if (!w) return false; const { turn } = this; if (seated) tell('Listening to it with the band', null, 0); const [levelled, sits] = await sitting; if (this.turn !== turn || !this.now) return false;
-    const n = this.now, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
-    const loud = level ? `${Math.abs(Math.round(20 * Math.log10(sits.g / clipG)))} dB ${sits.g > clipG ? 'louder' : 'softer'}` : '';
-    if (!tuned) { this.edit('as I sang it', () => this.found, { k: 1, x: undefined, up: 0, clean: 0, also: q => level ? levelled(q, n.q.id, sits.g) : q }); tell(`This is how you sang it${loud ? '. Only the level is fitted to the band' : ''}`, null, 7000); return true; }
+    const n = this.now, was = this.notes, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
+    if (!tuned) { this.edit('as I sang it', () => this.found, { k: 1, x: undefined, up: 0, clean: 0, also: q => level ? levelled(q, n.q.id, sits.g) : q }); tell(`This is how you sang it${level ? '. Only the level is fitted to the band' : ''}`, null, 7000); return true; }
     const next = this.inPlace(n, was, w, x); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { tell('It sits in the song already', show, 7000); return 'already'; }
-    const count = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, next), moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000);
-    if (count && !far && !settings.get().straightened) {
-      settings.set({ straightened: true }); tell(`I have straightened ${count} ${count === 1 ? 'note' : 'notes'}${moved ? ' and put them on the beat' : ''}. Leave it as you sang it?`, { label: 'As I sang it', now: true, run: () => this.finish(clip, x, tell, { tuned: false, seated: false }) }, 14000); return true;
+    const far = P.bent(was, next), db = level ? Math.round(20 * Math.log10(sits.g / clipG)) : 0;
+    if (!far && next.some((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD) && !settings.get().straightened) {
+      settings.set({ straightened: true }); tell('Your voice was straightened and put on the beat. Leave it as you sang it?', { label: 'As I sang it', now: true, run: () => this.finish(clip, x, tell, { tuned: false, seated: false }) }, 14000); return true;
     }
-    tell(`${count ? `${count} of ${was.length} notes tuned to ${app.project.key}` : `In tune with ${app.project.key}`}, ${moved ? `moved by ${moved} ms on average` : 'in time'}${!seated ? '' : sits ? loud ? `, ${loud}` : ', level kept' : ', level not measured'}${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
+    tell(`Your voice is in tune and in time with the song now${db ? `, and ${Math.abs(db) > 3 ? '' : 'a little '}${db > 0 ? 'louder' : 'softer'}` : ''}${far ? '. Many notes had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
   }
 
   /** Outside the singing screen nobody hears what a press does to a voice. So the sound is made first, and then it is a change with a before and an after, told in the person's words. Resolves with these words, or false */

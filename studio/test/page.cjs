@@ -41,7 +41,7 @@ function thumbs(page) {
   for (const press of ['tap', 'click', 'fill']) {
     const real = page[press].bind(page); page[press] = async (sel, ...more) => {
       if (/^#rail /.test(sel) && !await page.isVisible('#rail')) { await page.locator('#tools').tap(); await page.waitForTimeout(180); }
-      else if (!/^#(tool|take|tabs|next)\b/.test(sel) && await page.evaluate(() => document.body.classList.contains('slipped')) && await page.locator(sel).first().evaluate(e => Boolean(e.closest('#tool-body')), null, { timeout: 1500 }).catch(() => false)) { await page.locator('#tool-name').tap(); await page.waitForTimeout(180); }
+      else if (!/^#(tool|take|tabs|line)\b/.test(sel) && await page.evaluate(() => document.body.classList.contains('slipped')) && await page.locator(sel).first().evaluate(e => Boolean(e.closest('#tool-body')), null, { timeout: 1500 }).catch(() => false)) { await page.locator('#tool-name').tap(); await page.waitForTimeout(180); }
       return real(sel, ...more);
     };
   }

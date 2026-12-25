@@ -69,7 +69,7 @@ export class Pads {
   home() { const { app, back } = this; this.back = null; if (back) app.set({ loop: back.loop, looping: back.looping, mode: back.mode }); }
   end(stopped) {
     if (!this.on && !this.starting) return; const { app, count } = this; this.wish++; const { pupil } = this; this.pupil = null; if (pupil) { clearTimeout(pupil.timer); if (pupil.taps.length) setTimeout(() => pupil.fn(pupil.taps)); } this.on = this.starting = this.ours = false; this.home(); if (!stopped && this.started) { if (app.player.playing) app.player.pause(); else app.player.turn++; } if (this.counted > performance.now()) this.kit.hush(0.02).catch(() => {}); this.counted = 0; this.started = false; this.draw(); this.tell('');
-    const after = app.project, { last } = app.model, mine = last?.merge?.startsWith(`pads ${this.serial} `); if (count) say(`${count} hit${count === 1 ? '' : 's'} played in`, mine && { label: 'Undo the last round', now: true, run: () => app.project === after ? app.undo() : say('Something else was changed since then. Undo at the top goes back step by step') });
+    const after = app.project, { last } = app.model, mine = last?.merge?.startsWith(`pads ${this.serial} `); if (count) say('Your hits are in the loop', mine && { label: 'Undo the last round', now: true, run: () => app.project === after ? app.undo() : say('Something else was changed since then. Undo at the top goes back step by step') });
   }
 
   key(e) {

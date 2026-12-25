@@ -1,0 +1,42 @@
+[
+ {
+  "nr": "48a",
+  "title": "Say It Back",
+  "key": "Bb minor",
+  "bpm": 128,
+  "chords": "Bbm7 | Gbmaj7 | Dbmaj7 | Ab | Ebm7 | Bbm | Gb Ab | Bbm",
+  "hook": "F4:2 -:1 Bb4:.25 Ab4:.75 | Db5:2 -:1 Bb4:.25 Ab4:.75 | F5:2 -:1 Db5:.25 Eb5:.75 | C5:2 -:1 Bb4:.25 Ab4:.75 | -:3 Bb4:.25 Ab4:.75 | F5:3 -:1 | -:3 F4:.25 Ab4:.75 | Bb4:2 -:1 Bb4:.25 Ab4:.75",
+  "idea": "A snapped step down before the bar line, like a name called, first sinks, then leaps a fourth, then a sixth to the highest note (F5) in bar 3; into bar 5 it is called and nobody answers, it is called again and bar 6 brings the same F5, held longest; bar 7 has silence instead of a peak, and then the opening three notes come backwards and end at home.",
+  "id": "48a"
+ },
+ {
+  "nr": "48b",
+  "title": "Lower Every Time",
+  "key": "A minor",
+  "bpm": 134,
+  "chords": "Fmaj7 | C | Dm7 | Em7 | C | Am7 | Fmaj7 | Am",
+  "hook": "-:1 C5:.75 D5:.25 A4:2 | -:1 C5:.75 D5:.25 G4:2 | -:1 C5:.75 D5:.25 F4:2 | G4:2 -:2 | -:1 C5:.75 D5:.25 G5:2 | E5:3 -:1 | -:1 F4:.75 G4:.25 C5:2 | A4:3 -:1",
+  "idea": "A question that starts after a breath falls deeper three times, and only in bar 5 does it leap up instead, to the highest note (G5), with the longer E5 after it; bar 7 has the cell in its lowest place with the same leap of a fourth, and bar 8 rests on the note where the first question landed.",
+  "id": "48b"
+ },
+ {
+  "nr": "48c",
+  "title": "Porch Light On",
+  "key": "B minor",
+  "bpm": 144,
+  "chords": "Gmaj7 | D | Em7 | F#m7 | A | Em7 | F#m7 | Bm",
+  "hook": "B4:2 -:.5 A4:.5 F#4:.5 A4:.5 | D5:2 -:.5 A4:.5 F#4:.5 A4:.5 | E5:3 -:1 | C#5:2 -:.5 D5:.5 B4:.5 D5:.5 | E5:2 -:.5 D5:.5 B4:.5 D5:.5 | G5:3 -:1 | F#4:.5 A4:.5 F#4:.5 -:2.5 | B4:2 -:.5 A4:.5 F#4:.5 A4:.5",
+  "idea": "Three rocking quavers before the bar line are thrown at a long note that lies further away each time, up to the highest (G5) in bar 6; bar 7 has the rocking turned over in the lowest place and broken off, and after the silence bar 8 gives it the very first long note, now on the home chord.",
+  "id": "48c"
+ },
+ {
+  "nr": "48d",
+  "title": "Last Word Yours",
+  "key": "G minor",
+  "bpm": 130,
+  "chords": "Gm | F | Cm7 | D7sus4 | Ebmaj7 | F | Cm7 | D7 Gm",
+  "hook": "D5:.75 A4:.75 Bb4:.5 G4:1.5 -:.5 | D5:.75 A4:.75 Bb4:.5 C5:1.5 -:.5 | D5:.75 A4:.75 Bb4:.5 Eb5:1.5 -:.5 | -:1 D5:.5 A4:1.5 -:1 | Bb4:.75 A4:.75 D5:.5 G4:1.5 -:.5 | A4:.75 G4:.75 C5:.5 F4:1.5 -:.5 | D5:.75 A4:.75 Bb4:.5 Eb5:1.5 -:.5 | D5:.75 A4:.75 Bb4:.5 G5:2",
+  "idea": "A limping three-note dip looks for its last word, each time a little higher, is said backwards in the low place in bars 5 and 6, and finds the word only at the very end: the highest note (G5) comes once, in bar 8, by a leap of a sixth, longest of all and on the home chord; bar 7 has only the Eb5 of bar 3 again, which this time is not enough.",
+  "id": "48d"
+ }
+]

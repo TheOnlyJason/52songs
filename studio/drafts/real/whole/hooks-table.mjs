@@ -1,0 +1,4 @@
+// node hooks-table.mjs DIR : marks of hooks, and what hurts each
+import { readFileSync } from 'node:fs'; const J = f => JSON.parse(readFileSync(`${process.argv[2]}/${f}`)), key = J('key.json'), by = {}, mean = l => l.reduce((a, b) => a + b.hum, 0) / l.length, v = Object.keys(key).map(k => { try { return J(`judge-${k}/verdict.json`); } catch { return J(`judge-${k}.json`); } });
+Object.values(key).forEach((l, k) => { for (const [i, n] of Object.entries(l)) (by[n] ||= []).push(v[k].tunes[i]); }); for (const p of ['set', 'first', 'written']) console.log(p, mean(Object.entries(by).filter(([n]) => n.startsWith(p)).flatMap(x => x[1])).toFixed(2));
+for (const [n, l] of Object.entries(by).sort((a, b) => mean(b[1]) - mean(a[1]))) console.log(`${n.padEnd(28)} ${mean(l).toFixed(2)} ${l.map(x => x.hum).join(' ')} ${l.map(x => x.like).filter(Boolean).join('; ')}\n     ${l.map(x => x.weak).join('\n     ')}`); for (const x of v) console.log(`\n${x.general}`);

@@ -23,8 +23,10 @@ export const patient = (render, signal, still = STILL) => (p, o = {}) => again((
   if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop); beat(still === STILL ? QUEUE : still); render(p, { ...o, signal: c.signal, onProgress: x => { if (c.signal.aborted) return; beat(); o.onProgress?.(x); } }).then(v => { over(); ok(v); }, e => { over(); bad(e); });
 }), signal);
 
+/** What somebody has drawn as a volume curve is meant: a fade is no part that is too quiet */
+const undrawn = p => { const flat = o => { if (!o?.lines?.vol) return o; const { vol, ...lines } = o.lines, { lines: _, ...rest } = o; return Object.keys(lines).length ? { ...rest, lines } : rest; }; return { ...p, tracks: p.tracks.map(flat), ...(p.groups ? { groups: p.groups.map(flat) } : {}), ...(p.mix ? { mix: flat(p.mix) } : {}) }; };
 export async function check(project, { notes = [], signal, on = () => {}, render: engine = renderParts, still, fixes = true, sections = fixes, glance = true, prove: proofs = true, skip = () => [] } = {}) {
-  const render = patient(engine, signal, still); if (project.tracks.some(t => t.solo && !t.mute)) throw new Error('solo'); const f = facts(project), parts = stretches(project, f); if (!parts.length || !f.tracks.some(t => t.plays !== 0 && !t.mute)) throw new Error('empty'); const w = helper(signal), whole = parts.reduce((s, x) => s + x.to - x.from, 0); let out = null;
+  const heard = patient(engine, signal, still), render = (p, o) => heard(undrawn(p), o); if (project.tracks.some(t => t.solo && !t.mute)) throw new Error('solo'); const f = facts(project), parts = stretches(project, f); if (!parts.length || !f.tracks.some(t => t.plays !== 0 && !t.mute)) throw new Error('empty'); const w = helper(signal), whole = parts.reduce((s, x) => s + x.to - x.from, 0); let out = null;
   try {
     await w.ask('start', { p: project, notes }); const q = f.drums?.kick != null && !index(project).tracks.get(f.drums.track).mute ? beside(project, project, f.drums.track, KICK, f.drums.kick) : project;
     if (glance && fixes) peek(project, q, parts[0], w, { signal, render, on }).catch(() => {});

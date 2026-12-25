@@ -1,0 +1,202 @@
+[
+ {
+  "nr": 25,
+  "title": "Engine Off",
+  "key": "C minor",
+  "bpm": 134,
+  "chords": "Cm | Abmaj9 | Fm6 | Gm7 | Ebmaj7 | Fm9 | G7 | Cm",
+  "hook": "G4:1.5 C4:1.5 Eb4:.5 F4:.5 | G4:1.5 Bb4:1.5 -:1 | Ab4:1.5 D4:1.5 Eb4:.5 F4:.5 | G4:2 -:1 Bb4:.5 Ab4:.5 | G4:1.5 D5:1.5 Bb4:.5 Ab4:.5 | G4:1.5 C5:1 -:.5 Ab4:.5 G4:.5 | F4:1.5 B4:1.5 G4:1 | C5:2 -:1 Eb4:.5 F4:.5",
+  "idea": "Two steps up and a fall of a fifth become two steps down and a rise of a fifth; the dark tritone falling in bar 3 rises in bar 7 and resolves.",
+  "id": "25a"
+ },
+ {
+  "nr": 25,
+  "title": "Said It Once",
+  "key": "D minor",
+  "bpm": 134,
+  "chords": "Bbmaj7 | C6 | Gm9 | A7sus4 | A7 Dm | Gm7 | A7 | Dm",
+  "hook": "Bb4:2 A4:.5 F4:1.5 | G4:1 E4:2 A4:1 | Bb4:2 A4:.5 F4:1.5 | E4:2 -:1 D5:1 | C#5:2 D5:.5 F5:1.5 | G4:1 Bb4:1 -:1 D5:1 | C#5:2 D5:.5 E5:1.5 | D5:2 -:1 A4:1",
+  "idea": "A long semitone sigh that drops a third is turned over: the same rhythm leans on the leading note from below and opens upwards.",
+  "id": "25b"
+ },
+ {
+  "nr": 26,
+  "title": "Saved Message",
+  "key": "E minor",
+  "bpm": 144,
+  "chords": "Cmaj7 | G/B | Em9 | Am7 | Cmaj7 | G/B | Am7 | Bm7 Em",
+  "hook": "-:1 D5:1.5 C5:.5 F#4:1 | G4:1.5 E4:.5 D4:1 -:1 | -:1 G5:1.5 F#5:.5 B4:1 | A4:1.5 G4:.5 E4:2 | -:1 D5:1.5 C5:.5 F#4:1 | G4:1.5 E4:.5 B3:2 | -:.5 B4:.5 E5:1.5 D5:.5 G4:1 | F#4:1.5 D4:.5 E4:1 -:1",
+  "idea": "A long high note leans down one step and then drops through a tritone that the next bar softens, and each time the message ends on another, quieter note.",
+  "id": "26a"
+ },
+ {
+  "nr": 26,
+  "title": "Before The Beep",
+  "key": "D minor",
+  "bpm": 144,
+  "chords": "Fmaj7 | Bbmaj7 | Dm7 | Am7 | Bbmaj9 | Gm7 | Gm9 A7 | Dm",
+  "hook": "-:.5 C5:.5 A4:.5 C5:1 E4:1.5 | -:1 F4:.5 D4:1.5 -:1 | -:.5 D5:.5 C5:.5 F5:1 A4:1.5 | -:1 G4:.5 E4:1.5 -:1 | -:.5 C5:.5 A4:.5 C5:1 E4:1.5 | -:1 F4:.5 Bb3:1.5 -:1 | -:.5 D5:.5 A4:.5 D5:1 E4:1.5 | -:1 F4:.5 E4:.5 D4:2",
+  "idea": "A quick high turn plunges a sixth onto a note that hangs in the air, and after a silence two low notes add what was not said.",
+  "id": "26b"
+ },
+ {
+  "nr": 27,
+  "title": "Corner Shop Light",
+  "key": "Eb major",
+  "bpm": 128,
+  "chords": "Abmaj7 | Eb/G | Cm7 | Bb7sus4 | Abmaj7 | G7 | Cm7 Bb7 | Eb",
+  "hook": "G4:2 F4:.5 G4:.5 C5:.5 D5:.5 | Eb5:1.5 Bb4:1 -:.5 C5:.5 D5:.5 | G4:2 F4:.5 Eb4:1 -:.5 | F4:1.5 Bb4:1 -:.5 C5:.5 D5:.5 | G4:2 F4:.5 G4:.5 -:1 | B4:1.5 G4:1 -:.5 C5:.5 D5:.5 | G4:2 F4:.5 D4:1 -:.5 | Eb4:2.5 -:.5 C5:.5 D5:.5",
+  "idea": "Two steps climb to the leading note as if to the front door, but only once, in bar 2, does it open on the tonic; every other time the tune falls a fifth back to the street.",
+  "id": "27a"
+ },
+ {
+  "nr": 27,
+  "title": "Old Doorbell",
+  "key": "F major",
+  "bpm": 128,
+  "chords": "Bbmaj7 | F/A | Gm7 | C7sus4 | Dm7 | Bbmaj7 | Gm7 C9 | F",
+  "hook": "G4:1 A4:2 -:1 | G4:1 F4:.5 -:.5 C5:.75 F5:.75 C5:.5 | G4:1 Bb4:2 -:1 | A4:1 G4:.5 -:.5 C5:.75 D5:.75 C5:.5 | F4:1 A4:2 -:1 | G4:1 F4:.5 -:.5 C5:.75 D5:.75 C5:.5 | G4:1 Bb4:1.5 E4:1 -:.5 | F4:1.5 -:.5 C5:.75 D5:.75 C5:.5",
+  "idea": "A swaying three-note call in dotted steps rings high before the bar line and is answered low by two long notes that come to rest on the warm colours of the chord.",
+  "id": "27b"
+ },
+ {
+  "nr": 28,
+  "title": "Who Told You",
+  "key": "F minor",
+  "bpm": 139,
+  "chords": "Fm | Cm7 | Dbmaj7 | C7sus4 C7 | Bbm7 | Eb9 | Db C7 | Fm",
+  "hook": "C5:1.5 Db5:.5 Ab4:2 | Bb4:1 G4:2 -:1 | C5:1.5 Db5:.5 Ab4:2 | Bb4:1 C5:2 -:1 | C5:1.5 Db5:.5 Ab4:1 Bb4:1 | Eb5:1 F5:2 -:1 | C5:1.5 Db5:.5 G4:1 E4:1 | F4:3 -:1",
+  "idea": "A half-step sigh drops a fourth, and its short-long echo first falls, then rises, then soars, until the sigh falls further through the leading tone and gets home.",
+  "id": "28a"
+ },
+ {
+  "nr": 28,
+  "title": "Half Past Nobody",
+  "key": "D minor",
+  "bpm": 139,
+  "chords": "Bbmaj7 | Am7 | Fmaj7 | C7 | Gm9 | Ebmaj7 | A7 | Dm",
+  "hook": "D5:.5 F4:.5 Bb4:3 | -:1 A4:1 G4:.5 E4:1.5 | D5:.5 G4:.5 C5:3 | -:1 Bb4:1 A4:.5 G4:1.5 | D5:.5 A4:.5 D5:3 | -:1 Eb5:1 D5:.5 Bb4:1.5 | D5:.5 G4:.5 C#5:3 | -:1 F4:1 E4:.5 D4:1.5",
+  "idea": "Every line drops quickly from the same high note and springs back a fourth to a long note that climbs from line to line, and the summit is only a half step higher, on the dark chord of the flat second.",
+  "id": "28b"
+ },
+ {
+  "nr": 29,
+  "title": "Still Not Home",
+  "key": "E minor",
+  "bpm": 148,
+  "chords": "Em7 | Cmaj7 | G | Bm7 | Am7 | G | Cmaj7 | Bm7 Em",
+  "hook": "B4:1 A4:.5 -:.5 G4:.5 F#4:.5 D4:1 | E4:.5 -:.5 G4:.5 F#4:.5 B4:1 A4:.5 -:.5 | G4:.5 F#4:.5 D4:1 E4:.5 -:.5 G4:.5 F#4:.5 | B4:1.5 F#4:1 -:.5 A4:.5 B4:.5 | E5:3 D5:1 | B4:1.5 A4:1 -:.5 G4:.5 F#4:.5 | B4:1 A4:.5 -:.5 G4:.5 F#4:.5 E5:1 | D5:1 A4:.5 F#4:.5 E4:.5 -:.5 G4:.5 F#4:.5",
+  "idea": "A four-note word three beats long, answered once upwards and once downwards, slides across the bars and comes home on the downbeat of bar 4, before the long line.",
+  "id": "29a"
+ },
+ {
+  "nr": 29,
+  "title": "Count Me Out",
+  "key": "D minor",
+  "bpm": 146,
+  "chords": "Dm | Bbmaj7 | F6 | C | Gm7 | Am7 | Bbmaj7 | A7 Dm",
+  "hook": "A4:1 D4:.5 G4:1 Bb4:.5 A4:1 | D4:.5 F4:1 E4:.5 D4:.5 -:.5 G4:.5 Bb4:.5 | A4:1 D4:.5 G4:1 Bb4:.5 A4:1 | C4:.5 G4:1 F4:.5 E4:1 -:.5 C5:.5 | D5:3 C5:.5 Bb4:.5 | A4:2 -:1 G4:.5 Bb4:.5 | A4:1 D4:.5 G4:1 D5:.5 A4:1 | C#4:.5 E4:1 C#4:.5 D4:.5 -:.5 G4:.5 Bb4:.5",
+  "idea": "A limping long-short in threes that rocks around the fifth and runs over the barline, until one held high note stops the limp.",
+  "id": "29b"
+ },
+ {
+  "nr": 30,
+  "title": "All I Kept",
+  "key": "C minor",
+  "bpm": 88,
+  "chords": "Fm9 | Ebmaj7 | Abmaj7 | Gm7 | Fm6 | Cm7 | Dm7b5 | G7sus4 Cm7",
+  "hook": "Ab4:1.5 G4:.5 C4:1.5 -:.5 | Bb4:.75 G4:.25 F4:1 -:1 Eb4:.5 F4:.5 | Ab4:1.5 G4:.5 C4:1.5 -:.5 | Bb4:.75 G4:.25 F4:1 -:1 G4:.5 C5:.5 | D5:2 C5:.5 Ab4:1 -:.5 | G4:1.5 F4:.5 Eb4:1 -:1 | Ab4:1.5 G4:.5 C4:1 -:1 | F4:.75 D4:.75 C4:1 -:.5 Eb4:.5 F4:.5",
+  "idea": "A sigh of a half step that drops a fifth is looped over changing chords, then let go it cries out on the sixth of the minor chord and falls all the way back to the same sigh.",
+  "id": "30a"
+ },
+ {
+  "nr": 30,
+  "title": "Leave It Playing",
+  "key": "A minor",
+  "bpm": 88,
+  "chords": "Fmaj7 | Em7 | Dm9 | E7 | Am7 | Fmaj7 | Dm7 | Em7 Am7",
+  "hook": "E4:.5 C5:2 B4:1 -:.5 | G4:1.5 -:1.5 A4:.5 G4:.5 | E4:.5 C5:2 B4:1 -:.5 | G#4:1.5 -:1.5 A4:.5 C5:.5 | E5:1.5 D5:.5 C5:1 -:1 | A4:.5 G4:.5 E4:.5 C5:1.5 B4:.5 -:.5 | A4:1.5 G4:.5 D4:1 -:1 | G4:1 B4:.5 A4:1 -:.5 A4:.5 G4:.5",
+  "idea": "The voice dips and leaps a sixth onto a long offbeat note; the second loop bends its last note to G sharp, and after the cry the same call returns starting on the one.",
+  "id": "30b"
+ },
+ {
+  "nr": 31,
+  "title": "Flour On The Dial",
+  "key": "C major",
+  "bpm": 92,
+  "chords": "C6 | Am7 | Fmaj7 | Fm6 | Em7 | A7 | Dm9 G7 | C6",
+  "hook": "-:.5 D5:.5 E5:.5 A4:1.5 G4:1 | -:.5 G4:.5 A4:.5 E4:1.5 -:1 | -:.5 E5:.5 F5:.5 A4:1.5 C5:1 | -:.5 C5:.5 D5:.5 Ab4:1.5 -:1 | -:.5 D5:.5 E5:.5 B4:1.5 G4:1 | A4:1 B4:.5 C#5:1.5 -:1 | D5:.5 E5:.5 A4:1 C5:1 B4:1 | C5:1.5 A4:.5 G4:1 -:1",
+  "idea": "A step up like a smile and then a drop into a long note, which in bar 4 falls on the minor sixth of the borrowed F minor chord and turns sad.",
+  "id": "31a"
+ },
+ {
+  "nr": 31,
+  "title": "Two Sugars",
+  "key": "Eb major",
+  "bpm": 92,
+  "chords": "Ebmaj7 | Cm7 | Abmaj7 | G7 | Cm9 | F9 | Fm7 Bb7 | Eb",
+  "hook": "-:1 D5:1.5 Bb4:.5 C5:1 | G4:1.5 F4:.5 Bb4:1 -:1 | -:1 Eb5:1.5 C5:.5 D5:1 | B4:1.5 D5:.5 G4:1 -:1 | -:1 D5:1.5 Bb4:.5 C5:1 | A4:1.5 G4:.5 C5:1 -:1 | C5:1.5 Ab4:.5 Bb4:1 F4:1 | G4:1.5 F4:.5 Eb4:1 -:1",
+  "idea": "A swaying long-short-long figure that comes in a beat late, and returns note for note in bar 5 over the minor chord, so the same smile is suddenly a memory.",
+  "id": "31b"
+ },
+ {
+  "nr": 32,
+  "title": "Dear You",
+  "key": "A minor",
+  "bpm": 84,
+  "chords": "Am9 | Fmaj9 | Dm6 | E7 | Am9 | Fmaj7 | Dm6 E7 | Am",
+  "hook": "B4:1.25 C5:.5 A4:1 -:.5 E4:.75 | G4:2.25 -:1.75 | B4:1.25 C5:.5 A4:1 -:.5 F4:.75 | G#4:1.25 B4:1 -:1.75 | B4:1.25 C5:.5 A4:1 -:.5 C5:.75 | E5:1.25 D5:.5 C5:1 -:.5 A4:.75 | B4:1.25 C5:.5 B4:1 -:.5 G#4:.75 | A4:2.5 -:1.5",
+  "idea": "The salutation leans on the ninth, and every word after the first comes a sixteenth late; G in the first answer becomes G sharp in the second, like a question in the letter.",
+  "id": "32a"
+ },
+ {
+  "nr": 32,
+  "title": "Never Sent",
+  "key": "F minor",
+  "bpm": 84,
+  "chords": "Fm9 | Cm7 | Dbmaj9 | Bb7 | Dbmaj7 | Ab/C | Bbm7 C7 | Fm",
+  "hook": "Ab4:.5 Eb4:1.5 -:.5 F4:.5 Ab4:1 | -:.5 G4:1.5 -:2 | Ab4:.5 Eb4:1.5 -:.5 F4:.5 Ab4:1 | -:.5 F4:1 D4:1.5 -:1 | C5:.5 Ab4:1.5 -:.5 Bb4:.5 C5:1 | -:.5 Eb5:1.5 C5:.5 Ab4:1 -:.5 | Ab4:.5 F4:1 -:.5 G4:.5 E4:1 -:.5 | -:.5 F4:2 -:1.5",
+  "idea": "A short word on the one drops to a long one behind it, and the word that matters always misses the next downbeat, even the last.",
+  "id": "32b"
+ },
+ {
+  "nr": 33,
+  "title": "Third Floor Light",
+  "key": "A minor",
+  "bpm": 96,
+  "chords": "Am9 | Dm9 | Fmaj7 | Bm7b5 E7 | Cmaj7 | Dm9 | Fmaj7 E7 | Am",
+  "hook": "B4:1.5 C5:1.5 -:.5 A4:.5 | F5:1.5 E5:1 -:.5 D4:.5 E4:.5 | B3:1.5 C4:1.5 -:.5 A3:.5 | F4:1.5 D4:1 -:.5 D5:.5 E5:.5 | B4:1.5 C5:1.5 -:.5 A4:.5 | E5:1.5 D5:1 -:.5 D4:.5 E4:.5 | B3:1.5 C4:.5 B3:1.5 -:.5 | A3:2.5 -:.5 D5:.5 E5:.5",
+  "idea": "The call is answered by its own echo an octave down the stairwell, and each time the echo ends on another word.",
+  "id": "33a"
+ },
+ {
+  "nr": 33,
+  "title": "Come Down Slow",
+  "key": "E minor",
+  "bpm": 96,
+  "chords": "Em7 | Cmaj7 | G6 | Am7 | Cmaj9 | Bm7 | B7 | Em",
+  "hook": "B4:.5 D4:1.5 E4:1.5 B4:.5 | G5:1 E5:1.5 -:.5 G4:.5 A4:.5 | B4:.5 D4:1.5 E4:1.5 B4:.5 | C5:1 A4:1.5 -:.5 D5:.5 C5:.5 | B4:.5 D4:1.5 E4:2 | D5:1 B4:1.5 -:.5 G4:.5 A4:.5 | B4:.5 D#4:1.5 F#4:1.5 -:.5 | E4:2.5 -:.5 G4:.5 A4:.5",
+  "idea": "A short note tumbles a sixth onto a long one, the last word is a falling third that changes place in every echo, and at the end the tumble lands on the raised D sharp.",
+  "id": "33b"
+ },
+ {
+  "nr": 34,
+  "title": "The Way I Tell It",
+  "key": "F major",
+  "bpm": 86,
+  "chords": "Fmaj7 | D7 | Gm7 | C7 | Fmaj7 | Bbmaj7 | Gm7 C7 | F6",
+  "hook": "A4:.75 Bb4:.25 A4:.5 E4:1 -:.5 F4:.5 G4:.5 | A4:.75 Bb4:.25 A4:.5 F#4:1 -:.5 E4:.5 G4:.5 | A4:.75 Bb4:.25 D5:.5 G4:1 -:.5 F4:.5 G4:.5 | A4:.75 G4:.25 E4:.5 C4:1 -:.5 F4:.5 G4:.5 | A4:.75 Bb4:.25 A4:.5 E4:1 -:.5 F4:.5 G4:.5 | A4:.75 Bb4:.25 A4:.5 D4:1 -:.5 A4:.5 C5:.5 | D5:1 C5:1 A4:1 E4:1 | F4:2 -:1 F4:.5 G4:.5",
+  "idea": "The same little wink around the third falls onto a new note under every chord (E, F sharp, G, C), until one line in plain quarter notes says how it really was.",
+  "id": "34a"
+ },
+ {
+  "nr": 34,
+  "title": "Nobody Believed Me",
+  "key": "G major",
+  "bpm": 86,
+  "chords": "G6 | E7 | Am7 | D7 | G6 | Cmaj7 | Am7 D7 | G",
+  "hook": "B4:.75 A4:.75 G4:.5 D4:.5 B4:1.5 | -:.5 A4:.5 B4:.5 G#4:1 -:.5 E5:.5 D5:.5 | C5:.75 B4:.75 A4:.5 E4:.5 C5:1.5 | -:.5 B4:.5 A4:.5 F#4:1 -:.5 D5:.5 C5:.5 | B4:.75 A4:.75 G4:.5 D4:.5 B4:1.5 | -:.5 A4:.5 B4:.5 G4:1 -:.5 E5:.5 D5:.5 | C5:.75 B4:.75 A4:.5 E4:.5 F#4:1.5 | A4:.5 G4:1.5 -:1 D5:.5 C5:.5",
+  "idea": "The words tumble down the stairs in a three-three-two limp and hop back up a sixth with a grin; the last time the hop stays away and the line simply walks home.",
+  "id": "34b"
+ }
+]

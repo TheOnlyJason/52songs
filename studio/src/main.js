@@ -1,4 +1,5 @@
 // Puts the page together: header, playback bar, the two panels with their tools, keys, files, saving.
+import { Covers } from './covers.js';
 import { large } from './large.js';
 import { line } from './line.js';
 import { sized } from './sized.js';
@@ -19,13 +20,13 @@ import { Keys } from './keys.js';
 import { Songs } from './rack/songs.js';
 import { changes, checked, isOwn, kindred, pack, prepare, step } from './model.js';
 import { barBeat, barOf, clock, gridOf, grids } from './theory.js';
-import { $, CMD, MAC, announce, keyed, calm, dialog, esc, hush, icon, menu, aside, outdated, say, under, unmenu } from './ui.js';
+import { $, CMD, MAC, announce, keyed, calm, dialog, esc, hush, icon, menu, aside, say, warn, under, unmenu } from './ui.js';
 import { Heard } from './heard.js';
 import { RELOAD, SORRY, bring, sorry as excused } from './arrive.js';
 
 for (const b of document.querySelectorAll('[title*=Ctrl], [title*="(Del)"]')) b.title = keyed(b.title);
 const app = new App(), S = () => app.state, on = (sel, ev, fn) => $(sel).addEventListener(ev, fn), pl = app.player;
-Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); line(app); app.on(what => { if (what.has('tool') || what.has('desk')) aside(); }); const act = app.do = actions(app); window.studio = app;
+Object.assign(app, { say, warn, menu, unmenu, adopt: prepare, announce }); line(app); app.on(what => { if (what.has('tool') || what.has('desk')) aside(); }); const act = app.do = actions(app); window.studio = app;
 app.views = { song: new Playlist($('#playlist'), app), notes: new Roll($('#roll'), app) };
 const store = app.store = new Store(app); let songs = []; app.shell = new Shell(app); there(app); let shown; app.opened = new Promise(r => { shown = r; }); app.tools = app.opened.then(() => install(app)); on('#tool-close', 'click', () => app.shell.hide()); glow(app); const remember = steps(app);
 { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap'; l.onload = () => Promise.all([500, 600].map(w => document.fonts.load(`${w} 13px "Barlow Semi Condensed"`))).then(() => Object.values(app.views).forEach(v => v.lettering()), () => {}); document.head.append(l); }   // from outside: nothing waits for it
@@ -63,7 +64,8 @@ async function earlier() {
     b.onclick = () => { let q; try { q = checked(JSON.parse(v.project)); } catch { return say('This version could not be read'); } d.close(); if (S().side === 'original') app.set({ side: 'mine' }); store.shelve(); if (app.edit('earlier version', () => prepare(q), { whole: true })) say(`This is the version of ${day(v.at)}`, { label: 'Undo', now: true, run: () => app.undo() }); }; return li;
   }));
 }
-app.menus = { songs: () => songs.length ? [...mine.menu(), ...songs.map(s => ({ label: `Week ${+s.week}: ${s.title}`, hint: `${s.bpm} BPM`, on: s.week === S().week, run: () => s.week !== S().week && open(s.week) }))] : [] };
+app.covers = new Covers(app); app.menus = { songs: () => songs.length ? [...mine.menu(), ...songs.map(s => ({ pic: app.covers.small(s), label: `Week ${+s.week}: ${s.title}`, hint: `${s.bpm} BPM`, on: s.week === S().week, run: () => s.week !== S().week && open(s.week) }))] : [] };
+app.tools.then(() => { app.covers.follow($('#pick .cover')); return bring('title.js', { quiet: true }); }).then(m => m.titles(app)).catch(e => console.warn(e));
 on('#pick', 'click', e => !songs.length ? app.retry?.() : (mine.look(), under(e.currentTarget, app.menus.songs())));
 addEventListener('hashchange', () => { const w = wanted(), key = keyIn(location.hash); if (key ? key !== store.link : w && w !== S().week && store.guest) return location.reload(); if (w && w !== S().week && (isOwn(w) || songs.some(s => s.week === w))) open(w); });
 const wanted = () => /^#(?:week-(\d+)|song-(o[a-z0-9]{6,12}))$/.exec(location.hash)?.slice(1).find(Boolean), mine = app.songs = new Songs(app, { open, fall: () => open(songs[0].week), finished: () => songs }); addEventListener('focus', () => mine.look()); on('#new-song', 'click', () => songs.length && mine.begin());
@@ -178,7 +180,7 @@ addEventListener('keydown', e => {
 { const bar = $('#split'), main = $('main'); let share = 0, own = 0; try { own = +localStorage.getItem('52songs-studio/share') || 0; } catch {}
   const set = s => { share = Math.min(Math.max(s, 0.2), 0.8); main.style.setProperty('--share', `${share}fr`); main.style.setProperty('--rest', `${1 - share}fr`); bar.setAttribute('aria-valuenow', Math.round(share * 100)); };
   /** until the bar is pulled: high enough to see every instrument, as far as that leaves an octave of notes below */
-  const usual = () => { if (own) return; if (S().desk === 'start') return; if (S().desk === 'words') return set(0.4); const css = getComputedStyle(main), all = Math.max(main.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - bar.offsetHeight - $('#desks').offsetHeight - (parseFloat(getComputedStyle($('#desks')).marginTop) || 0), 1), tools = $('#song .tools').offsetHeight + 2, { song, notes } = app.views; set(Math.min(Math.max(Math.min(tools + song.top + 32 * (app.project?.tracks.length || 9), all - tools - notes.top - 186) / all, 0.5), 0.7)); }, mine = s => { set(s); own = share; };
+  const usual = () => { if (own) return; if (S().desk === 'start') return; if (S().desk === 'words') return set(0.4); const css = getComputedStyle(main), all = Math.max(main.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - bar.offsetHeight - $('#desks').offsetHeight - (parseFloat(getComputedStyle($('#desks')).marginTop) || 0), 1), tools = $('#song .tools').offsetHeight + 2, { song, notes } = app.views; set(Math.min(Math.max(Math.min(tools + song.top + (innerHeight < 760 ? 26 : innerHeight < 860 ? 28 : 32) * (app.project?.tracks.length || 9), all - tools - notes.top - 186) / all, 0.5), 0.7)); }, mine = s => { set(s); own = share; };
   own ? set(own) : usual(); app.on(what => { if (what.has('week') || what.has('desk')) usual(); }); new ResizeObserver(usual).observe($('#desks')); addEventListener('resize', usual);
   bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); const r = main.getBoundingClientRect(); bar.onpointermove = m => mine((m.clientY - r.top) / r.height); bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; keep(); }; }); const keep = () => { try { if (own) localStorage.setItem('52songs-studio/share', own); else localStorage.removeItem('52songs-studio/share'); } catch {} }; bar.addEventListener('dblclick', () => { own = 0; usual(); keep(); });
   bar.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { mine(share + (e.key === 'ArrowUp' ? -0.04 : 0.04)); keep(); e.preventDefault(); e.stopPropagation(); } }); }

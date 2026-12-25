@@ -79,7 +79,7 @@ export function panel(app) {
   function step(by) { const all = [...ui.list.querySelectorAll('.hear')], b = all[all.findIndex(b => b.parentNode.dataset.id === (waiting || on?.id || last)) + by]; if (!b) return; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); hear(get(b.parentNode.dataset.id)); }
   // a button clicked with the mouse does not keep the focus (main.js), so the list alone would not get these keys
   addEventListener('keydown', e => { const by = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (e.key === 'Escape') last = null; if (!by || !(on?.held ? on.id : last) || !ui?.list.checkVisibility() || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || document.querySelector('dialog[open], #menu:not([hidden])') || document.activeElement && document.activeElement !== document.body) return; e.preventDefault(); e.stopImmediatePropagation(); step(by); }, true);
-  addEventListener('pointerdown', e => { if (!e.target.closest?.('.sounds, #say')) last = null; }, true);
+  addEventListener('pointerdown', e => { if (!e.target.closest?.('.sounds, #line')) last = null; }, true);
   const later = () => { clearTimeout(soon); soon = setTimeout(search, 60); };
 
   const fitsWord = () => { const o = list.seat || {}, k = list.kind; return ['808', 'sub', 'bass'].includes(k) ? 'fits the kick' : k === 'kick' ? 'fits the bass' : k && !DRUMS.has(k) && o.track ? 'fits these notes' : 'fits the song'; };
