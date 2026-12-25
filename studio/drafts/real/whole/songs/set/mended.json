@@ -1,0 +1,252 @@
+[
+ {
+  "nr": 19,
+  "title": "Paper Sunday",
+  "key": "F major",
+  "bpm": 72,
+  "chords": "F | F/A | Gm7 | C7 | Dm7 | Bbm6 | F/C C7 | F",
+  "hook": "C5:1 B4:.5 C5:1 A4:.5 D5:1 | C5:2.5 -:.5 A4:1 | Bb4:1 A4:.5 Bb4:1 D5:.5 F5:1 | E5:2 -:1 G4:1 | C5:1 B4:.5 C5:1 A4:.5 D5:1 | Db5:2 -:1 F5:1 | C5:1 B4:.5 C5:1 Bb4:.5 G4:1 | A4:1 G4:.5 F4:1 -:.5 A4:1",
+  "idea": "Long-short, long-short, long: a waltz lilt that fits exactly into four beats. The D fades to D flat, and when the turn comes back at the end its old-fashioned B natural fades to B flat too and sinks home.",
+  "id": "19a-m"
+ },
+ {
+  "nr": 9,
+  "title": "Quiet House",
+  "key": "D minor",
+  "bpm": 132,
+  "chords": "Dm9 | Bbmaj7 | Gm9 | A7 | Bbmaj7 | F/A | Gm7 A7 | Dm",
+  "hook": "A4:1.5 F4:1.5 G4:1 | E4:2.5 D4:.5 -:1 | Bb4:1.5 G4:1.5 A4:1 | G4:1.5 E4:.5 -:1 A4:.5 C#5:.5 | F5:1.5 D5:1.5 E5:1 | C5:1.5 D5:.5 A4:1 -:1 | F4:1.5 D4:1.5 E4:1 | C#4:1.5 D4:1.5 -:1",
+  "idea": "The cry is the calm figure itself, a sixth higher; after a breath the same cry comes back an octave lower, almost under the breath, and settles on D.",
+  "id": "9a-m"
+ },
+ {
+  "nr": 20,
+  "title": "Yours, Still",
+  "key": "D minor",
+  "bpm": 63,
+  "chords": "Dm9 | Bbmaj7 | Gm9 | A7 | Bbmaj7 | Am7 | Gm7 A7 | Dm",
+  "hook": "-:.5 F4:.5 E4:1 C5:.5 A4:1.5 | -:.5 G4:.5 F4:1 D4:1 -:1 | -:.5 F4:.5 E4:1 C5:.5 Bb4:1.5 | -:.5 A4:.5 G4:1 Bb4:.5 C#5:1.5 | D5:.5 F5:1.5 E5:1 -:1 | -:.5 F4:.5 E4:1 C5:.5 A4:1.5 | -:.5 G4:.5 F4:1 E4:.5 C#4:1.5 | E4:1 D4:2 -:1",
+  "idea": "F leans on E and opens up a sixth; the voice cracks on the same F and E an octave higher, falls silent, then reads the first line again over another chord and signs off with the sigh one step lower.",
+  "id": "20b-m"
+ },
+ {
+  "nr": 15,
+  "title": "Left the Lamp On",
+  "key": "F major",
+  "bpm": 69,
+  "chords": "Fmaj7 | Am7 | Gm7 | C7 | Bbmaj7 | Bbm6 | C7 | F",
+  "hook": "F4:1.5 D5:2.5 | C5:3 -:1 | C5:2.5 Bb4:1.5 | A4:2 G4:1 -:1 | F4:1.5 D5:2.5 | Db5:3 -:1 | C5:1.5 E5:2.5 | F5:3 -:1",
+  "idea": "A sixth up, then one lean after another gives way by a step, D to C, C to B flat, A to G; the sixth comes back and its D gives way only to D flat, and the last lean resolves upward.",
+  "id": "15b-m"
+ },
+ {
+  "nr": 1,
+  "title": "Onto the Same Stone",
+  "key": "A minor",
+  "bpm": 64,
+  "chords": "Fmaj9 | Em7 Am7 | Dm9 E7 | Fmaj7 | Em7 | Dm9 | Bm7b5 E7 | Am9",
+  "hook": "G4:3 A4:.25 C5:.75 | G4:2 -:1 A4:.25 C5:.75 | E5:1.5 D5:.5 B4:2 | -:1 A4:.25 C5:1.75 A4:.25 C5:.75 | B4:1.5 A4:.5 G4:1 G4:.25 B4:.75 | A4:1.5 G4:.5 F4:1 F4:.25 A4:.75 | D5:1.5 C5:.5 B4:2 | A4:2 -:1 A4:.25 C5:.75",
+  "idea": "A quick snap falls twice onto G and then opens onto the high E; the answer takes the fall of that third bar down step by step, each time pushed on by the snap, until the last snap lifts it once more and it comes home.",
+  "id": "1b-m"
+ },
+ {
+  "nr": 23,
+  "title": "Windows Down",
+  "key": "B minor",
+  "bpm": 96,
+  "chords": "Bm7 | G | D | A | Em7 | A | F#7 | Bm7",
+  "hook": "-:.5 D5:.5 D5:.5 C#5:.5 D5:.5 A4:1 B4:.5 | D5:.5 F#5:1 E5:.5 D5:.5 -:1.5 | -:.5 B4:.5 B4:.5 A4:.5 B4:.5 F#4:1 A4:.5 | C#5:.5 E5:1 C#5:.5 A4:.5 -:1.5 | -:.5 E5:.5 E5:.5 D5:.5 E5:.5 B4:1 D5:.5 | C#5:.5 E5:1 D5:.5 C#5:.5 A4:.5 B4:.5 C#5:.5 | D5:1 C#5:.5 A#4:1 -:1.5 | -:.5 B4:.5 B4:.5 A4:.5 B4:1 -:1",
+  "idea": "The breathless chatter starts lower, then higher; the third time it forgets to breathe and runs straight through into bar 7, gasps, and the chatter comes home alone on B.",
+  "id": "23a-m"
+ },
+ {
+  "nr": 5,
+  "title": "Coat on the Chair",
+  "key": "Ab major",
+  "bpm": 84,
+  "chords": "Dbmaj7 | Cm7 | Bbm9 | Eb7sus4 | Dbmaj9 | Fm9 | Bbm7 Eb7 | Abmaj7",
+  "hook": "F4:.75 Eb4:.75 C5:1.5 Bb4:1 | Ab4:.5 G4:2 -:1.5 | C5:.75 Bb4:.75 F4:1.5 G4:1 | Ab4:.5 Bb4:2 -:.5 Ab4:.5 Bb4:.5 | C5:.75 Bb4:.75 Eb5:1.5 C5:1 | Bb4:.5 G4:2 -:1 Bb4:.5 | Ab4:.75 G4:.75 Db5:1.5 C5:1 | Bb4:.5 Ab4:2 -:.5 Ab4:.5 G4:.5",
+  "idea": "A limping step down swings up a sixth, then down a fourth, then up to E flat; the last swing is a tritone that melts home, and the upbeat walks down into the first step.",
+  "id": "5b-m"
+ },
+ {
+  "nr": 21,
+  "title": "Gravel and Clover",
+  "key": "D major",
+  "bpm": 88,
+  "chords": "D | A7 | Gmaj7 | D | Bm7 | Gmaj7 | A7 | D",
+  "hook": "F#4:.5 G4:.5 B4:2 F#4:1 | E4:2 -:1 F#4:1 | A4:.5 B4:.5 D5:2 B4:1 | A4:2 -:1 A4:1 | C#5:.5 B4:.5 F#4:1.5 G4:.5 B4:1 | A4:.5 G4:2 -:.5 F#4:1 | E4:.5 G4:.5 C#5:2 A4:1 | E4:.5 D4:2 -:.5 A4:1",
+  "idea": "Two quick steps up and a long one; the first two lines rhyme on one long note, a fourth apart, the third turns the steps over, and the last two rhyme on a falling step.",
+  "id": "21b-m"
+ },
+ {
+  "nr": 2,
+  "title": "Coat Still On",
+  "key": "C minor",
+  "bpm": 71,
+  "chords": "Cm9 | Abmaj7 | Bb Cm7 | G7 | Fm9 | Eb9 | Abmaj7 G7 | Cm",
+  "hook": "-:.75 G4:.25 Eb4:.5 G4:.5 F4:.75 D4:.25 Eb4:1 | -:.5 C4:.25 D4:.25 Eb4:.5 D4:.25 Eb4:.25 F4:.75 D4:.25 C4:1 | -:.75 F4:.25 D4:.5 F4:.5 Eb4:.75 C4:.25 D4:1 | D4:.5 Eb4:.25 D4:.25 B3:1 -:2 | -:.5 F4:.25 G4:.25 Ab4:1 G4:.5 F4:.25 G4:.25 Eb4:1 | -:.75 G4:.25 Eb4:.5 G4:.5 F4:.75 Eb4:.25 Db4:1 | C4:.25 D4:.25 Eb4:.25 F4:.25 Ab4:.75 G4:.25 F4:.5 G4:.25 F4:.25 D4:1 | Eb4:.5 B3:.5 C4:1.5 -:1.5",
+  "idea": "A muttered rocking third slides a step lower and falters; the second half opens on A flat, drops to an unexpected D flat, and from there blurts the rest out without a pause.",
+  "id": "2b-m"
+ },
+ {
+  "nr": 12,
+  "title": "Hush The Sirens",
+  "key": "C minor",
+  "bpm": 126,
+  "chords": "Cm | Eb | Bb | G7 | Abmaj7 | Bb7 | G7 | Cm",
+  "hook": "Eb4:1 D4:.5 Eb4:1 D4:.5 G4:1 | Ab4:.5 G4:.5 F4:.5 G4:1 -:1.5 | D4:1 C4:.5 D4:1 C4:.5 F4:1 | G4:.5 F4:.5 Eb4:.5 D4:1 -:1.5 | Ab4:1 G4:.5 Ab4:1 G4:.5 C4:1 | D4:.5 Eb4:.5 F4:.5 G4:1 -:1.5 | F4:1 Eb4:.5 F4:1 D4:.5 B3:1 | C4:.5 Eb4:.5 D4:.5 C4:1 -:1.5",
+  "idea": "A long-short cradle rhythm of three beats caught in a four-beat bar hops up a fourth, rocks a step lower, then rocks at the top and drops a fifth where it used to hop; each reply is a small turn.",
+  "id": "12b-m"
+ },
+ {
+  "nr": 11,
+  "title": "One More Floor",
+  "key": "A minor",
+  "bpm": 150,
+  "chords": "Am7 | C | G | Em7 | Fmaj7 | Dm7 | Dm7 | Am",
+  "hook": "A4:1.5 G4:1.5 A4:1 | G4:.5 E4:2 -:.5 G4:.5 A4:.5 | B4:1.5 A4:1.5 B4:1 | A4:.5 G4:2 -:.5 A4:.5 B4:.5 | C5:.5 C5:.5 B4:.5 C5:1.5 -:1 | C5:.5 C5:.5 B4:.5 A4:1.5 -:1 | B4:1.5 C5:1.5 D5:1 | E5:2.5 -:.5 E4:.5 G4:.5",
+  "idea": "Two lines step up and slip back, the third knocks on the same step and loses heart; then the broad stride walks on without slipping, and the last word is the top floor.",
+  "id": "11a-m"
+ },
+ {
+  "nr": 3,
+  "title": "Told You Everything",
+  "key": "Eb major",
+  "bpm": 68,
+  "chords": "Abmaj9 | Gm7 | Fm9 | Bb7sus4 | Cm7 | Abm6 | Fm7 Bb7 | Eb",
+  "hook": "C5:1.5 Eb5:.5 Bb4:1.5 -:.5 | G5:2 F5:.5 D5:1 -:.5 | Eb5:.5 C5:.5 Ab4:1 -:.5 Ab4:.5 Bb4:.5 C5:.5 | Bb4:2.5 -:1.5 | C5:1.5 Eb5:.5 Bb4:1.5 -:.5 | Cb5:1.5 Bb4:.5 Ab4:1.5 -:.5 | G4:.5 Ab4:.5 C5:1 Bb4:.5 Ab4:.5 F4:1 | G4:2 F4:.5 Eb4:1 -:.5",
+  "idea": "The shout of bar 2, G-F and down, is said again in the last bar an octave lower, almost to oneself; in between the first words come back and their C sinks to C flat.",
+  "id": "3a-m"
+ },
+ {
+  "nr": 24,
+  "title": "Small Brass Key",
+  "key": "G major",
+  "bpm": 78,
+  "chords": "Cmaj7 | Am7 | D7 | G | Cmaj7 | Am7 | Bm7 D7 | G",
+  "hook": "C5:1 G4:1.5 -:.5 D5:.5 B4:.5 | A4:1 E4:1.5 -:.5 E4:.5 G4:.5 | F#4:1 A4:1.5 -:.5 G4:.5 A4:.5 | B4:2 -:1 D5:.5 B4:.5 | C5:1 G4:1.5 -:.5 D5:.5 B4:.5 | A4:1 E4:1.5 -:.5 C5:.5 A4:.5 | B4:1 F#4:1.5 -:.5 A4:.5 F#4:.5 | G4:2 -:1 D5:.5 B4:.5",
+  "idea": "One tooth of the comb, two quick notes and a rocking fall, lands lower each time; bar 3 turns it round to wind the box up, and the last fall clicks home just as the next D-B begins.",
+  "id": "24b-m"
+ },
+ {
+  "nr": 17,
+  "title": "Two at the Window",
+  "key": "Bb major",
+  "bpm": 78,
+  "chords": "Ebmaj7 | Dm7 | Cm9 F7 | Bb6 | Bb | G7 | Cm9 F7 | Bb6",
+  "hook": "D5:.5 Bb4:1 F4:.25 G4:.25 Bb4:1 -:.5 G4:.5 | A4:.5 A4:.5 C5:.5 A4:.5 F4:1.5 -:.5 | G4:.5 G4:.5 Bb4:.5 D5:.5 C5:1.5 -:.5 | D5:.5 Bb4:1 F4:.25 G4:.25 Bb4:1 -:.5 Bb4:.25 C5:.25 | D5:.5 C5:.25 D5:.25 F5:.5 -:2.5 | D5:1 B4:1.5 -:.5 B4:.5 D5:.5 | Eb5:.5 C5:1 G4:.25 A4:.25 C5:.5 A4:.5 F4:.5 A4:.5 | D5:.5 Bb4:1.5 -:1 F4:.25 G4:.25 A4:.5",
+  "idea": "The call from above and the talk from below run up into one high word and stop dead; after the silence the call is only whispered, slowly over G7, then it starts a step higher and chatters itself home.",
+  "id": "17b-m"
+ },
+ {
+  "nr": 10,
+  "title": "Gold and Yawning",
+  "key": "A major",
+  "bpm": 141,
+  "chords": "Dmaj7 | E | F#m7 | A | C#m7 | E7 | Bm7 E7 | A",
+  "hook": "-:1 A4:.5 C#5:.5 G#4:2 | B4:1.5 G#4:.5 E4:1 -:1 | -:1 A4:.5 C#5:.5 F#5:1.5 E5:.5 | C#5:2 -:2 | -:1 A4:.5 C#5:.5 E5:2 | D5:1.5 B4:.5 G#4:1 -:1 | -:1 A4:.5 C#5:.5 E5:1.5 C#5:.5 | A4:2.5 -:1.5",
+  "idea": "Every line springs off the same two quick notes; the odd ones yawn down over three notes, the even ones have breath for only one, first wide awake after the top, at last at home and asleep.",
+  "id": "10b-m"
+ },
+ {
+  "nr": 23,
+  "title": "Windows Down",
+  "key": "B minor",
+  "bpm": 96,
+  "chords": "Bm7 | G | D | A | G | A | F#7 | Bm",
+  "hook": "-:.5 D5:.5 D5:.5 C#5:.5 D5:.5 A4:1 B4:.5 | D5:.5 F#5:1 E5:.5 D5:.5 -:1.5 | -:.5 D5:.5 D5:.5 C#5:.5 D5:.5 A4:1 F#4:.5 | A4:.5 C#5:1 E5:.5 C#5:.5 -:1.5 | -:.5 B4:.5 B4:.5 C#5:.5 D5:.5 E5:1 D5:.5 | C#5:.5 E5:1 D5:.5 B4:.5 -:1.5 | -:.5 C#5:.5 C#5:.5 B4:.5 C#5:.5 E5:1 C#5:.5 | A#4:.5 B4:1 F#4:.5 B4:1 -:1",
+  "idea": "The run turns upward in the second half.",
+  "id": "23a-alt2"
+ },
+ {
+  "nr": 5,
+  "title": "Coat on the Chair",
+  "key": "Ab major",
+  "bpm": 84,
+  "chords": "Dbmaj7 | Cm7 | Fm9 | Eb7sus4 | Dbmaj9 | Cm7 | Bbm7 Eb7 | Abmaj7",
+  "hook": "F4:.75 Eb4:.75 C5:1.5 Bb4:1 | Ab4:.5 G4:2 -:1 G4:.5 | Ab4:.75 G4:.75 C5:1.5 Ab4:1 | F4:.5 Bb4:2 -:1 Bb4:.5 | C5:.75 Bb4:.75 Eb5:1.5 C5:1 | Bb4:.5 G4:2 -:1 G4:.5 | F4:.75 Eb4:.75 Db5:1.5 C5:1 | G4:.5 Ab4:2 -:1 G4:.5",
+  "idea": "The last swing returns to the low start and leaps a seventh.",
+  "id": "5b-alt2"
+ },
+ {
+  "nr": 21,
+  "title": "Gravel and Clover",
+  "key": "D major",
+  "bpm": 88,
+  "chords": "D | A7 | Gmaj7 | A | Em7 | Bm7 | Gmaj7 A7 | D",
+  "hook": "F#4:.5 G4:.5 B4:2 F#4:1 | E4:2 -:1 G4:1 | A4:.5 B4:.5 D5:2 B4:1 | C#5:2 -:1 A4:1 | B4:1 G4:.5 E4:1.5 G4:1 | B4:.5 F#4:2 -:.5 A4:1 | B4:.5 A4:.5 G4:1 E4:1 C#5:1 | A4:.5 D4:2 -:.5 A4:1",
+  "idea": "The second pair falls a fourth and a fifth.",
+  "id": "21b-alt2"
+ },
+ {
+  "nr": 2,
+  "title": "Coat Still On",
+  "key": "C minor",
+  "bpm": 71,
+  "chords": "Cm9 | Fm9 | Abmaj7 | G7 | Cm9 | Eb9 | Fm9 G7 | Cm",
+  "hook": "-:.75 G4:.25 Eb4:.5 G4:.5 F4:.75 D4:.25 Eb4:1 | -:.75 F4:.25 Eb4:.5 F4:.5 G4:.75 F4:.25 Ab4:1 | -:.75 Eb4:.25 C4:.5 Eb4:.5 D4:.75 C4:.25 Eb4:1 | D4:.5 Eb4:.25 D4:.25 B3:1 -:2 | -:.5 C4:.25 D4:.25 Eb4:.5 F4:.5 G4:.75 F4:.25 G4:1 | -:.75 G4:.25 Eb4:.5 G4:.5 F4:.75 Eb4:.25 Db4:1 | -:.5 F4:.25 G4:.25 Ab4:1 G4:.5 F4:.5 D4:1 | Eb4:.5 B3:.5 C4:1.5 -:1.5",
+  "idea": "The cell turns up in its answer.",
+  "id": "2b-alt2"
+ },
+ {
+  "nr": 12,
+  "title": "Hush The Sirens",
+  "key": "C minor",
+  "bpm": 126,
+  "chords": "Cm | Eb | Fm9 | G7 | Abmaj7 | Bb7 | G7 | Cm",
+  "hook": "Eb4:1 D4:.5 Eb4:1 D4:.5 G4:1 | F4:.5 G4:.5 Ab4:.5 G4:1 -:1.5 | F4:1 Eb4:.5 F4:1 Eb4:.5 Ab4:1 | G4:.5 F4:.5 Eb4:.5 D4:1 -:1.5 | C4:1 D4:.5 C4:1 D4:.5 Ab4:1 | G4:.5 F4:.5 D4:.5 F4:1 -:1.5 | Eb4:1 D4:.5 Eb4:1 D4:.5 B3:1 | D4:.5 Eb4:.5 D4:.5 C4:1 -:1.5",
+  "idea": "The hop widens.",
+  "id": "12b-alt2"
+ },
+ {
+  "nr": 23,
+  "title": "Windows Down",
+  "key": "B minor",
+  "bpm": 96,
+  "chords": "Bm7 | G | D | A | G | Em7 | F#7 | Bm",
+  "hook": "-:.5 D5:.5 D5:.5 C#5:.5 D5:.5 A4:1 B4:.5 | D5:.5 F#5:1 E5:.5 D5:.5 -:1.5 | -:.5 A4:.5 A4:.5 G4:.5 A4:.5 F#4:1 A4:.5 | C#5:1 B4:.5 A4:.5 -:2 | -:.5 G4:.5 G4:.5 F#4:.5 G4:.5 B4:1 D5:.5 | E5:1 D5:.5 B4:.5 G4:.5 -:1.5 | -:.5 A#4:.5 A#4:.5 B4:.5 C#5:.5 E5:1 D5:.5 | C#5:.5 B4:2 -:1.5",
+  "idea": "The run sinks and climbs out again.",
+  "id": "23a-alt3"
+ },
+ {
+  "nr": 5,
+  "title": "Coat on the Chair",
+  "key": "Ab major",
+  "bpm": 84,
+  "chords": "Dbmaj7 | Cm7 | Bbm9 | Eb7sus4 | Dbmaj9 | Fm9 | Db Eb7 | Abmaj7",
+  "hook": "F4:.75 Eb4:.75 C5:1.5 Bb4:1 | Ab4:.5 G4:2 -:1 Ab4:.5 | Bb4:.75 Ab4:.75 F4:1.5 Ab4:1 | Bb4:2 -:1 Ab4:.5 Bb4:.5 | C5:.75 Bb4:.75 Eb5:1.5 C5:1 | Ab4:.5 G4:2 -:1 G4:.5 | Ab4:.75 F4:.75 Db5:1.5 Bb4:1 | C5:.5 Ab4:2 -:1 G4:.5",
+  "idea": "The last swing opens a sixth again.",
+  "id": "5b-alt3"
+ },
+ {
+  "nr": 21,
+  "title": "Gravel and Clover",
+  "key": "D major",
+  "bpm": 88,
+  "chords": "D | A7 | Gmaj7 | F#m7 | G | Em7 | A7 | D",
+  "hook": "F#4:.5 G4:.5 B4:2 F#4:1 | E4:2 -:1 F#4:1 | A4:.5 B4:.5 D5:2 A4:1 | C#5:2 -:1 A4:1 | B4:.5 A4:.5 G4:2 D4:1 | G4:.5 B4:2 -:.5 B4:1 | A4:.5 G4:.5 E4:2 C#5:1 | F#4:.5 D4:2 -:.5 A4:1",
+  "idea": "The steps turn downward for the second pair.",
+  "id": "21b-alt3"
+ },
+ {
+  "nr": 2,
+  "title": "Coat Still On",
+  "key": "C minor",
+  "bpm": 71,
+  "chords": "Cm9 | Abmaj7 | Fm9 | G7 | Abmaj7 | Eb9 | Fm9 G7 | Cm",
+  "hook": "-:.75 G4:.25 Eb4:.5 G4:.5 F4:.75 D4:.25 Eb4:1 | -:.75 Eb4:.25 C4:.5 Eb4:.5 D4:.75 Eb4:.25 C4:1 | -:.5 C4:.25 D4:.25 Eb4:.5 F4:.5 G4:.75 F4:.25 Eb4:1 | D4:.5 Eb4:.25 D4:.25 B3:1 -:2 | -:.75 Ab4:.25 G4:.5 Eb4:.5 F4:.75 G4:.25 Eb4:1 | -:.75 G4:.25 Eb4:.5 G4:.5 F4:.75 Eb4:.25 Db4:1 | -:.75 F4:.25 Ab4:.5 G4:.5 F4:.5 Eb4:.5 D4:1 | Eb4:.5 B3:.5 C4:1.5 -:1.5",
+  "idea": "The cell sinks a third, then starts from the top.",
+  "id": "2b-alt3"
+ },
+ {
+  "nr": 12,
+  "title": "Hush The Sirens",
+  "key": "C minor",
+  "bpm": 126,
+  "chords": "Cm | Abmaj7 | Eb | G7 | Fm9 | Bb7 | G7 | Cm",
+  "hook": "Eb4:1 D4:.5 Eb4:1 D4:.5 G4:1 | Ab4:.5 G4:.5 Eb4:.5 C4:1 -:1.5 | G4:1 F4:.5 G4:1 F4:.5 Eb4:1 | F4:.5 Eb4:.5 C4:.5 D4:1 -:1.5 | Ab4:1 G4:.5 Ab4:1 G4:.5 F4:1 | D4:.5 F4:.5 Ab4:.5 F4:1 -:1.5 | G4:1 F4:.5 G4:1 F4:.5 B3:1 | D4:.5 Eb4:.5 D4:.5 C4:1 -:1.5",
+  "idea": "The rocking moves up through the chords.",
+  "id": "12b-alt3"
+ }
+]

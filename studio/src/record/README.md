@@ -97,6 +97,8 @@ Tests: `record-sketch.test.mjs`, `record-sketch.cjs`, `record-verse.cjs`. Nobody
 
 In an empty song the tune decides the key (`keyFor()`, with `keyIsOpen` and `keyOfTune` of the Brain), before its notes are held to one; when it fits several, no note is moved. `lateness()` takes out what all notes are early or late together, first against whole and half beats.
 
+What the computer lost is silence in the sound (`holes`, from `cut()` and the sketch). `mend()` joins a note that it cut in two, and drops a hit found where a drum sound was still ringing. A drum sound that began inside the hole can be missing. When `record-hum.cjs` goes red it prints the holes of each take.
+
 `hum.tune()` is the way there from anywhere (start page, Find, a new empty song, beside "Beatbox it"): it takes the open instrument, else a lead, keys or pad of the song, else adds a piano. When what was hummed makes a song longer that goes round as a whole, the repeat grows with it (`Hands.restore`). Test: `record-find.cjs`.
 
 "Hum it" (for drums "Beatbox it") in the panel "Play" listens to one round of the open loop, or of a new one at the playhead, and puts what it heard into it. `app.record.hum.go()` starts and stops it. `cancel()` ends it at once in every phase, also while a question about the microphone is open; `main.js` calls it before another song opens, so that the repeat and a new, still empty loop are put right in the song they belong to.

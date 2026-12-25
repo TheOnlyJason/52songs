@@ -12,6 +12,7 @@ import { canLean, chordsOnly } from './into.js';
 import { everywhere } from './theirs.js';
 import { warm } from '../engine.js';
 import { el } from './dom.js';
+import { mend } from './hum.js';
 
 const LONGEST = 180, WISH = '52songs-studio/hum', QUIET = 5e-4;
 const wait = ms => new Promise(r => setTimeout(r, ms)), clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -65,14 +66,14 @@ export class Sketch {
     try {
       const rate = mic.ctx.sampleRate, n = await hearing(mic.ctx), parts = []; if (job.over) return n.disconnect(); const draft = new Draft({ sketch: true, rate }); job.drop = () => draft.drop(); job.saved = () => draft.end(); let end, long = 0; const ended = new Promise(r => { end = r; });
       const give = d => { parts.push(d); draft.add(d); }, tape = taped(mic.track, rate, give); n.port.onmessage = ({ data }) => { if (data.end) return end(); const d = { frame: data.frame, wall: data.wall, mic: data.mic }; if (tape) tape.part(d); else give(d); long += d.mic[0].length; if (long > LONGEST * rate && this.job === job && this.phase === 'on') this.done(); };
-      mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); if (tape) tape.stop(); else straighten(parts, rate); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
+      mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); if (tape) tape.stop(); const lost = tape ? tape.tape.lost : straighten(parts, rate); job.ears.holes = lost.map(l => [l.frame, l.frame + l.n].map(f => (f - parts[0].frame) / rate)); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
     } catch (e) { console.error(e); if (!job.over) { this.quiet(job); this.be('failed', 'The microphone is open, but nothing could be recorded.'); } }
   }
   /** with the chords of the place in the headphones: the recorder plays them, counts in and knows where each moment lies in the song */
   async lean(job) {
     const { app, rec } = this, { here } = job, { looping, mode, week } = app.state; job.leans = true; app.set({ mode: 'song', looping: false }); app.player.seek(here.t);
     let left = false; const back = () => { if (left || job.kept) return; left = true; if (app.state.week === week) app.set({ looping, mode }); }, end = words => { back(); if (job.over || job.sung) return; job.sung = true; this.quiet(job); this.fail(job, words); };
-    const done = async ({ sound: { ch, rate, pre } }) => { if (job.over) return; job.sung = true; this.quiet(job); this.be('busy', 'Finding the notes.'); await this.read(job, ch, rate, null, { pre, until: ch[0].length / rate }); };
+    const done = async ({ sound: { ch, rate, pre, holes } }) => { if (job.over) return; job.sung = true; this.quiet(job); this.be('busy', 'Finding the notes.'); await this.read(job, ch, rate, null, { pre, until: ch[0].length / rate }, holes); };
     await rec.start({ hum: { tune: true, beats: here.len, count: 1, click: false, heard: chordsOnly, done, none: () => end('Nothing came in. Is the right microphone chosen, and is it switched on?') } });
     if (job.over) { rec.cancel(); return back(); } if (rec.phase === 'idle') return end('It could not start. Try it once more.'); job.since = performance.now() + rec.count * rec.spb * 1000; this.be('on', `After the count-in, hum to the chords of ${here.name}.`);
   }
@@ -82,13 +83,13 @@ export class Sketch {
   /** sound can only be allowed inside a click, and this is the last one before the sketch plays */
   allow() { const { player } = this.app; if (this.app.project) player.wake().catch(() => {}); else player.allow(); }
   async done() {
-    if (this.phase !== 'on') return; const { job } = this; if (job.leans) { if (this.rec.phase === 'count') { this.begin(''); this.job = null; return this.be('off', this.asks()); } this.be('busy', 'Finding the notes.'); this.allow(); return this.rec.stop(); } this.be('busy', 'Finding the notes, the tempo and the key.'); if (job.hits) { this.allow(); return this.write(job, { kind: 'drums', notes: [], hits: job.hits }, null); } await job.ears.stop(); this.quiet(job); this.allow(); await this.read(job, joined(job.ears.parts), job.ears.rate);
+    if (this.phase !== 'on') return; const { job } = this; if (job.leans) { if (this.rec.phase === 'count') { this.begin(''); this.job = null; return this.be('off', this.asks()); } this.be('busy', 'Finding the notes.'); this.allow(); return this.rec.stop(); } this.be('busy', 'Finding the notes, the tempo and the key.'); if (job.hits) { this.allow(); return this.write(job, { kind: 'drums', notes: [], hits: job.hits }, null); } await job.ears.stop(); this.quiet(job); this.allow(); await this.read(job, joined(job.ears.parts), job.ears.rate, null, null, job.ears.holes);
   }
-  async read(job, channels, rate, kept = null, along = null) {
+  async read(job, channels, rate, kept = null, along = null, holes = []) {
     const power = channels.map(x => x.reduce((s, v) => s + v * v, 0)); let x = channels[power.indexOf(Math.max(...power))], top = 0; for (const v of x || []) top = Math.max(top, Math.abs(v)); if (top < QUIET) return this.fail(job, kept ? 'There is nothing to hear in this file.' : 'Nothing came in. Is the right microphone chosen, and is it switched on?');
     if (!kept) x = x.map(v => v * Math.min(0.89 / top, 200)); job.cut = !along && x.length > (LONGEST + 1) * rate;
     job.sound = kept; job.raw = { x, rate }; if (!kept && !job.here) await this.stored(job);
-    try { const heard = await this.notes(along ? x : x.slice(0, LONGEST * rate), rate); await this.write(job, { ...heard, ...along }, job.sound); } catch (e) { console.error(e); this.fail(job, 'That could not be read.'); }
+    try { const heard = mend(await this.notes(along ? x : x.slice(0, LONGEST * rate), rate), holes); await this.write(job, { ...heard, ...along }, job.sound); } catch (e) { console.error(e); this.fail(job, 'That could not be read.'); }
   }
   async stored(job) { const { raw } = job; try { return job.sound ||= raw && await store([raw.x], raw.rate, { name: named('tune'), bits: 16 }); } catch (e) { console.error(e); return null; } }
   /** here when the worker cannot be loaded: a tune must not be lost because the connection is */

@@ -2,7 +2,7 @@
 
 The whole screen for singing one part of the song. "Sing" stands beside Play; the panel Recording, Claude ("record"), the menu of every section and Find anything lead to the same screen.
 
-- `app.sing.enter(i)`: for whoever offers singing. Section `i`, or without a number the one that is meant (`enter.js`): what plays, else the playhead if it is in sight, else what is in sight. At the very beginning of a song nobody has chosen anything: then the first hook. Where neither words nor a tune are, it opens "Hum it" for these bars instead, and in an empty song for a new one.
+- `app.sing.enter(i)`: for whoever offers singing. Section `i`, or without a number the one that is meant (`enter.js`): what plays, else the playhead if it is in sight, else what is in sight. At the very beginning of a song nobody has chosen anything, and in an intro, an outro or a part of under four bars the playhead only happens to be: then the first hook that has something, else a verse. In the screen the name of the part is a button with the list of all parts; it waits while something is recorded, and is a plain name where another tool opened a stretch of its own. Where neither words nor a tune are, it opens "Hum it" for these bars instead, and in an empty song for a new one.
 - `app.sing.open(i)`: the screen for section `i`, whatever is there.
 - A guitar or keys are recorded in the panel Recording.
 
