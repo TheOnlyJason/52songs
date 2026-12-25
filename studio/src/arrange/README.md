@@ -15,6 +15,7 @@ Turns a loop into a whole song and a song into another shape of itself. Everythi
 | `op.js` | operation `arrange` and `readPlan(p, answer)` for a plan by Claude |
 | `panel.js`, `index.js` | the panel, menu entries, `app.arranger.open([from, to])` and `app.arranger.otherTakes(section)` for other tools |
 | `events.js` | the one thing that happens once in a song: `EVENTS`, `possible(M, sections, id)`, `chosen` (from the loop itself, so that songs differ), `happen(M, sections, id)` |
+| `home.js` | `homeAt(p, section, lift)`: a chorus whose loop goes round ends on the home chord, in its last bar (behind a dominant in the second half of it, if a chord is struck there); chords that somebody wrote stay, the tune is the caller's. So far only for "I have words" |
 | `spare.js` | loops that lie nowhere on the timeline: `part` says where they belong (`verse`, `pre`, `hook2` from the second hook on, `last`; in front of it what they are: `answer`, `ornament`, `build`). The Channel Rack writes them. A section that uses them has `loops: {track id: loop id}` and is read as if they were the take |
 
 A plan: `{take: [from, to] in beats, form, seconds, extras, sections: [{name, kind, bars, play: [track ids], with: {id: [ways]}, end: [endings], at, order, level}]}`; `at` is the bar of the take a section begins with. In a song that is rearranged a section has `same: true` and its own `take`, and is taken over block by block.
