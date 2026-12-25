@@ -1,0 +1,8 @@
+// Which part "Sing" beside Play means. node --test studio/test/tools/sing-enter.test.mjs
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import * as M from '../../src/model.js'; import { meant } from '../../src/sing/enter.js'; import { named } from '../../src/chat/named.js';
+const p = M.prepare(M.unpack(JSON.parse(fs.readFileSync(new URL('../../songs/w01.json', import.meta.url))))), name = o => p.sections[meant(p, o)].name, s = k => p.sections.find(x => x.name.startsWith(k));
+test('nobody has chosen a place: the first hook, not the intro', () => { assert.ok(p.sections[meant(p, {})].hook); assert.match(name({ seen: [0, 80] }), /^Chorus 1/); });
+test('the playhead in sight decides, else what is in sight', () => { assert.equal(name({ at: s('Verse 2').t + 3, seen: [s('Verse 2').t - 40, s('Verse 2').t + 60] }), s('Verse 2').name); assert.equal(name({ at: 4, seen: [s('Verse 2').t - 4, s('Verse 2').t + s('Verse 2').len] }), s('Verse 2').name); });
+test('while it plays, what plays', () => { assert.equal(name({ at: 1, moving: true }), p.sections[0].name); assert.equal(name({ at: s('Chorus 2').t + 1, moving: true, seen: [0, 40] }), s('Chorus 2').name); });
+test('a song without a tune: its hook', () => { const bare = { ...p, clips: p.clips.filter(c => M.trackOf(p, c.id).kind === 'drums') }; assert.ok(p.sections[meant(bare, {})].hook); });
+test('a guitar is recorded elsewhere than a voice', () => { assert.equal(named(p, 'record my guitar')?.to, 'instrument'); assert.equal(named(p, 'record my voice')?.name, 'record'); assert.equal(named(p, 'record my voice')?.to, undefined); assert.ok(named(p, 'record over bars 9 to 12')?.bars); });

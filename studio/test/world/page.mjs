@@ -7,7 +7,7 @@ export const SRC = new URL('../../src/', import.meta.url).pathname;
 const L = fs.readFileSync(`${SRC}main.js`, 'utf8').split('\n');
 const from = (a, b = a) => { const i = L.findIndex(l => l.startsWith(a)); if (i < 0) throw new Error(`main.js has no line any more that begins with: ${a}`); if (a === b) return L[i]; const j = L.findIndex((l, k) => k >= i && l === b); return L.slice(i, j + 1).join('\n'); };
 export const PAGE = `import { App } from './app.js'; import { actions } from './actions.js'; import { Store } from './store.js'; import { addressOf } from './shared.js'; import { steps } from './steps.js'; import { Takes } from './takes/index.js'; import { Songs } from './rack/songs.js'; import * as Model from './model.js'; import * as Ops from './ops.js'; import * as Styles from './rack/styles.js';
-import { changes, checked, isOwn, kindred, pack, prepare, step } from './model.js'; import { $, calm, dialog, say, hush, announce, menu, unmenu, outdated } from './ui.js';
+import { changes, checked, isOwn, kindred, pack, prepare, step } from './model.js'; import { $, calm, dialog, say, hush, announce, menu, unmenu, outdated, placed } from './ui.js';
 export { Model as M, Ops, Styles };
 const app = new App(), S = () => app.state, pl = app.player, warm = () => {}, draw = () => {}, lost = () => {}, clock = () => '';
 Object.assign(app, { say, menu, unmenu, adopt: prepare, announce }); app.model.on(() => outdated()); const act = app.do = actions(app); globalThis.studio = app;
