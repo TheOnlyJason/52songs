@@ -5,7 +5,7 @@ import { VOICE, wetness } from '../mixer/places.js';
 import * as M from '../model.js';
 import { stepInKey } from '../theory.js';
 import * as P from '../tune/plan.js';
-import { IDS } from './one.js';
+import { IDS, madeOf } from './one.js';
 
 export { IDS };
 const OURS = new Set(Object.values(IDS));
@@ -41,26 +41,21 @@ export function press({ loud, f, hop }) {
   if (l.length < 12) return 0.4; l.sort((a, b) => a - b); return r4(Math.min(Math.max((l[Math.floor(l.length * 0.9)] - l[Math.floor(l.length * 0.1)] - 5) / 18, 0.1), 0.55));
 }
 const behind = (p, id, send) => setSend(setStrip(p, id, { hp: 190, b: [3000, -2, 0.8], high: [9000, 2], comp: squeeze(0.7) }), id, r4(send * (wetness(p) ?? 1)));
-/** without what was made here before; under `blocks` only, when they are given */
-export const bareOf = (p, blocks) => [...OURS].reduce((q, id) => {
-  const lane = M.index(q).tracks.has(id) ? M.index(q).lanes.get(id) || [] : null; if (!lane) return q; const go = blocks ? lane.filter(c => blocks.some(b => c.t < b.t + b.len - 0.01 && c.t + c.len > b.t + 0.01)) : lane;
-  return go.length === lane.length ? M.removeTrack(q, id) : go.length ? M.removeClips(q, go.map(c => c.id)) : q;
-}, p);
-/** rows that were there before keep their volume, for what other recordings have on them: what is new there takes the difference itself */
-export const beforehand = (p, was) => [...OURS].reduce((q, id) => {
-  const old = M.index(was).tracks.get(id), now = M.index(q).tracks.get(id); if (!old || !now) return q; const by = (now.vol ?? 1) / (old.vol ?? 1), had = new Set(was.clips.map(c => c.id)); if (Math.abs(by - 1) < 1e-3) return q;
-  return M.setClips(M.setTrack(q, id, { vol: old.vol ?? 1 }), M.index(q).lanes.get(id).filter(c => !had.has(c.id)).map(c => c.id), c => ({ ...c, g: r4((c.g ?? 1) * by) }));
-}, p);
+/** without what was made here before */
+export const bareOf = p => [...OURS].reduce((q, id) => M.index(q).tracks.has(id) ? M.removeTrack(q, id) : q, p);
 
-const entry = (p, id) => M.index(p).tracks.get(id)?.voices.at(-1).layers[0].y.slice(1);
-/** a sound on a row of its own: at every span [a, b] of beats, as it lies under `like` (the block of the voice it was made from; `at`: how many beats later the same place is in it). sound: {src, dur, channels}, of: how it was made */
-export function put(p, id, name, sound, of, spans, like, at = 0) {
-  let pat = null, q = p; for (const [a, b] of spans) { const lo = Math.max(a, like.t), hi = Math.min(b, like.t + like.len), off = M.round((like.off || 0) + lo - like.t + at); if (hi - lo < 0.05 || off < 0) continue; const more = { off, len: M.round(hi - lo), ...((like.g ?? 1) !== 1 ? { g: like.g } : {}) };
-    if (pat) { [q] = M.addClip(q, pat, lo, more); continue; } let clip; const has = M.index(q).tracks.has(id), before = new Set(q.tracks.map(t => t.id)); [q, , clip] = M.addAudio(q, { src: sound.src, dur: sound.dur, channels: sound.channels || 1, name, t: lo, ...(has ? { track: id } : { trackName: name, role: 'backing' }), more });
-    if (!has) { const made = q.tracks.find(t => !before.has(t.id)).id; q = { ...q, tracks: q.tracks.map(t => t.id === made ? { ...t, id } : t), patterns: q.patterns.map(k => k.track === made ? { ...k, track: id } : k) }; } pat = M.index(q).clips.get(clip).p; const key = entry(q, id); if (of && !q.samples[key].of) { q = { ...q, samples: { ...q.samples, [key]: { ...q.samples[key], of } } }; } } return q;
+/** One made sound on its row: in place of the one that was made of the same recording, else beside it. Its blocks are not laid here: they follow from the voice (one.js) */
+export function lay(p, id, name, sound, of, fresh) {
+  const had = madeOf(p).find(m => m.t.id === id && m.as?.src === of.as.src), loud = of.g || 1; if (had) return P.planned(p, had.name, of, { src: sound.src, dur: sound.dur });
+  const there = M.index(p).tracks.get(id), base = there && madeOf(p).find(m => m.t.id === id)?.as.vol, as = base && !fresh.has(id) ? { ...of.as, vol: base } : of.as; let [q, row, clip] = M.addAudio(p, { src: sound.src, dur: sound.dur, channels: sound.channels || 1, name, ...(there ? { track: id } : { trackName: name, role: 'backing' }) }); q = M.removeClips(q, [clip]);
+  if (!there) { q = { ...q, tracks: q.tracks.map(t => t.id === row ? { ...t, id } : t), patterns: q.patterns.map(k => k.track === row ? { ...k, track: id } : k) }; fresh.add(id); }
+  // the echo is the very sound of the voice, but an entry of its own: it is told other things
+  const pat = q.patterns.at(-1), voice = pat.notes[0].x || 0, t = M.index(q).tracks.get(id), key = t.voices[voice].layers[0].y.slice(1); let own = `${key}_${id.slice(6)}`; for (let i = 2; q.samples[own]; i++) own = `${key}_${id.slice(6)}${i}`; const { [key]: entry, ...others } = q.samples;
+  return { ...q, samples: { ...(p.samples[key] ? q.samples : others), [own]: { ...entry, of: { ...of, as } } }, tracks: q.tracks.map(k => k.id === id ? { ...k, voices: k.voices.map((v, i) => i === voice ? { ...v, layers: v.layers.map(l => ({ ...l, y: `*${own}`, amp: r4(l.amp * loud) })) } : v) } : k) };
 }
 /** where the rows made here stand: beside, behind, and softer than the voice */
-export function placed(p, lead) {
-  const vol = M.index(p).tracks.get(lead)?.vol ?? 1, set = (q, id, pan, k, send) => M.index(q).tracks.has(id) ? behind(M.setTrack(q, id, { pan, vol: r4(vol * k) }), id, send) : q; let q = set(set(set(set(p, IDS.left, -0.8, 0.34, 0.16), IDS.right, 0.8, 0.34, 0.16), IDS.high, 0.45, 0.32, 0.24), IDS.low, -0.45, 0.34, 0.2); if (!M.index(q).tracks.has(IDS.echo)) return q;
+/** ids: the rows that are new; the others stand where the person has them */
+export function placed(p, lead, ids) {
+  const vol = M.index(p).tracks.get(lead)?.vol ?? 1, set = (q, id, pan, k, send) => ids.has(id) && M.index(q).tracks.has(id) ? behind(M.setTrack(q, id, { pan, vol: r4(vol * k) }), id, send) : q; let q = set(set(set(set(p, IDS.left, -0.8, 0.34, 0.16), IDS.right, 0.8, 0.34, 0.16), IDS.high, 0.45, 0.32, 0.24), IDS.low, -0.45, 0.34, 0.2); if (!ids.has(IDS.echo) || !M.index(q).tracks.has(IDS.echo)) return q;
   q = M.setTrack(q, IDS.echo, { vol: r4(vol * 0.42) }); q = setStrip(q, IDS.echo, { hp: 300, lp: 4200 }); return M.index(q).tracks.get(IDS.echo).rack?.length ? q : addEffect(q, IDS.echo, EFFECTS.find(e => e.id === 'delay'), { mix: 1, time: r4(echoTime(p)), feedback: 0.3, tone: 3200, wide: 1 })[0];
 }

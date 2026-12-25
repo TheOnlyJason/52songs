@@ -1,3 +1,4 @@
+import { rowsOf } from '../sing/one.js';
 import * as M from '../model.js';
 import { LOUD, sounding, usual } from '../score.js';
 import { isCompound } from '../theory.js';
@@ -113,7 +114,7 @@ export function addRow(p, id, { name, voice, id: sound, scale = {}, samples = {}
 export const removeRow = (p, id, row) => index(p).tracks.get(id).rows.length < 2 ? M.removeTrack(p, id) : mapRows(p, id, r => r === row ? -1 : r > row ? r - 1 : r);
 export const moveRow = (p, id, row, to) => { const n = index(p).tracks.get(id).rows.length; return to < 0 || to >= n || to === row ? p : mapRows(p, id, r => r === row ? to : r > row && r <= to ? r - 1 : r < row && r >= to ? r + 1 : r); };
 export const renameRow = (p, id, row, name) => { const t = index(p).tracks.get(id), v = name.trim().slice(0, 40); if (!v || v === t.rows[row]) return p; const now = unusedName(new Set(t.rows.filter((_, j) => j !== row)), v); return M.setTrack(p, id, { rows: t.rows.map((r, i) => i === row ? now : r), ...handed(t, renamedHands(t, row, now)) }); };
-export const moveTrack = (p, id, dir) => { const i = p.tracks.findIndex(t => t.id === id), j = i + dir; if (j < 0 || j >= p.tracks.length) return p; const tracks = [...p.tracks]; [tracks[i], tracks[j]] = [tracks[j], tracks[i]]; return { ...p, tracks }; };
+export const moveTrack = (p, id, dir) => { const i = p.tracks.findIndex(t => t.id === id), seen = new Set(rowsOf(p)); let j = i + dir; while (p.tracks[j] && !seen.has(p.tracks[j])) j += dir; if (j < 0 || j >= p.tracks.length) return p; const tracks = [...p.tracks]; [tracks[i], tracks[j]] = [tracks[j], tracks[i]]; return { ...p, tracks }; };
 export const renameTrack = (p, id, name) => { const v = name.trim().slice(0, 40), t = index(p).tracks.get(id); return !v || v === t.name ? p : M.setTrack(p, id, { name: unusedName(new Set(p.tracks.filter(u => u.id !== id).map(u => u.name)), v) }); };
 
 export const loopsOf = (p, track, beat) => { const at = blockAt(p, track, beat); return p.patterns.filter(q => q.track === track).map(q => ({ id: q.id, name: q.name, here: q.id === at?.q.id, notes: q.notes.length })); };

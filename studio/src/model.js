@@ -39,7 +39,8 @@ export function told(subs, what) { for (const fn of [...subs]) if (globalThis.re
 /** the engine has room for the channels of so many instruments */
 export const MOST = 64;
 export class Model {
-  constructor() { this.subs = new Set(); this.past = []; this.future = []; this.depth = 0; }   // depth: how many undoable steps lead to this project
+  /** rule(before, after): what has to hold in every version of a song, by whatever way it came */
+  constructor({ rule = (_, p) => p } = {}) { this.subs = new Set(); this.past = []; this.future = []; this.depth = 0; this.rule = rule; }   // depth: how many undoable steps lead to this project
   load(original, current) {
     this.original = prepare(original); this.project = current ? prepare(current) : this.original; this.past = []; this.future = []; this.depth = 0; this.last = null;
     this.tell({ kind: 'load' });
@@ -51,7 +52,7 @@ export class Model {
    * Steps with the same `merge` key less than a second apart become one (sliders, arrow keys); long: however far apart (a recording). whole: another version takes the place of this one. quiet: a tool did it and says so itself. take: the number of the take (takes/) that this step is. outside: it brought work that was not done in this window, so Undo must not be the end of it (store.js).
    */
   edit(label, fn, { merge, long, whole, quiet, take, outside } = {}) {
-    const prev = this.project, made = typeof fn === 'function' ? fn(prev) : fn;
+    const prev = this.project, made = this.rule(prev, typeof fn === 'function' ? fn(prev) : fn);
     if (!made || made === prev) return false;
     const now = Date.now(), join = merge && this.last && this.last.merge === merge && (long || now - this.last.at < 1000), next = reaching(minded(prev, made), join && !whole && made.length === prev.length ? this.past.at(-1).project.length : made.length);
     if (!join) { this.past.push({ project: prev, label, ...(take ? { take } : {}), ...(outside ? { outside } : {}) }); this.depth++; if (this.past.length > 300) this.past.shift(); }
@@ -59,13 +60,13 @@ export class Model {
     this.tell({ kind: 'edit', label, prev, whole, quiet, take }); return true;
   }
   /** another version of the project from outside (a save made on another device): not an edit, nothing to undo */
-  replace(project) { const prev = this.project; this.project = prepare(project); this.last = null; this.future = []; this.tell({ kind: 'replace', prev }); }
+  replace(project) { const prev = this.project; this.project = this.rule(null, prepare(project)); this.last = null; this.future = []; this.tell({ kind: 'replace', prev }); }
   /** something about the song that is no work on it (that it was saved as a file): kept, and no step to undo */
   note(patch) { const prev = this.project; this.project = { ...prev, ...patch }; this.tell({ kind: 'note', prev, quiet: true }); }
   /** the project with the steps that lead to it and on from it: versions that are open side by side have one each (takes/) */
   get line() { return { project: this.project, past: [...this.past], future: [...this.future], depth: this.depth }; }
   /** go on with another line of steps: no step itself. As the first thing after loading it only brings the steps back */
-  swap({ project, past, future, depth = past.length }) { const prev = this.project; Object.assign(this, { project, past: [...past], future: [...future], depth, last: null }); if (prev !== project) this.tell({ kind: 'swap', prev, quiet: true }); }
+  swap({ project, past, future, depth = past.length }) { const prev = this.project; project = this.rule(null, project); Object.assign(this, { project, past: [...past], future: [...future], depth, last: null }); if (prev !== project) this.tell({ kind: 'swap', prev, quiet: true }); }
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
   undo() { const s = this.past.pop(); if (!s) return null; this.depth--; this.future.push({ ...s, project: this.project }); const prev = this.project; this.project = s.project; this.last = null; this.tell({ kind: 'undo', label: s.label, prev, take: s.take, outside: s.outside }); return s.label; }
@@ -519,7 +520,7 @@ const ID = str(/^[\w.~:@+-]{1,60}$/), TEXT = str(/^[^]{0,300}$/), SOUND = str(/^
 const LAYER = shape({ y: SOUND, amp: ANY, a: ARGS }, { m: str(/^\w{0,9}$/), p: SOUND, dn: ANY, dt: ANY, c: list(STEP, 500) }), UNIT = shape({ fx: SOUND, a: ARGS }, { kd: num(0, 60), up: int(-1, 63), auto: list(STEP, 1000), on: list(list(BEAT, 2, 2), 1000) });
 const HZ = num(10, 22000), DB = num(-60, 30), BELL = list(ANY, 3, 3), SHELF = list(ANY, 2, 2);   // the channel of an instrument in the mixer: studio/PLAN.md, "The song format"
 const STRIP = shape({}, { hp: HZ, lp: HZ, low: SHELF, a: BELL, b: BELL, high: SHELF, comp: list(ANY, 5, 5), drive: num(0, 1) }), RACK = list(shape({ i: int(0, 1e6), fx: SOUND, a: ARGS }, { off: int(0, 1) }), 10), LINES = every(list(list(ANY, 2, 2), 2000)), NAME = str(/^[\w.:-]{1,80}$/), MOVES = every(shape({ by: num(-1, 1) }, { also: list(ID, 100), every: num(0.02, 512), form: str(/^(wave|rise|fall|steps|chance)$/), of: ID, row: int(0, 99), ms: num(20, 5000) }));
-const SUNG = shape({ src: str(/^own:[\w-]{1,80}$/), dur: num(0, 3600), notes: list(list(x => x === null || ANY(x), 12, 3), 20000) }, { k: num(0.1, 10), x: num(0, 1), up: num(-24, 24), clean: num(0, 1), g: num(1, 100), due: num(0, 1) }), LOOPED = shape({ src: str(/^own:[\w-]{1,80}$/), dur: num(0, 3600), at: num(20, 400), loop: shape({ from: num(0, 3600), seconds: num(0.1, 3600), beats: num(0.5, 1024) }, { key: TEXT, sure: num(0, 1), others: list(TEXT, 4), chords: list(x => Array.isArray(x) && x.length === 3 && ANY(x[0]) && ANY(x[1]) && TEXT(x[2]), 600), hits: list(ANY, 2000), drums: num(0, 1), follow: num(0, 1), heard: num(0.5, 1024), lift: num(-24, 24) }) }, { up: num(-48, 48), g: num(1, 100), due: num(0, 1) });   // a recording in tune: made from which one, and how (src/tune/plan.js)
+const SUNG = shape({ src: str(/^own:[\w-]{1,80}$/), dur: num(0, 3600), notes: list(list(x => x === null || ANY(x), 12, 3), 20000) }, { k: num(0.1, 10), x: num(0, 1), up: num(-24, 24), clean: num(0, 1), g: num(1, 100), due: num(0, 1), as: shape({ src: str(/^own:[\w-]{1,80}$/), by: str(/^\w{1,20}$/), vol: num(0, 8), at: num(-3600, 3600), spans: list(list(num(0, 3600), 2, 2), 2000) }, { off: int(1, 1), last: int(1, 1) }) }), LOOPED = shape({ src: str(/^own:[\w-]{1,80}$/), dur: num(0, 3600), at: num(20, 400), loop: shape({ from: num(0, 3600), seconds: num(0.1, 3600), beats: num(0.5, 1024) }, { key: TEXT, sure: num(0, 1), others: list(TEXT, 4), chords: list(x => Array.isArray(x) && x.length === 3 && ANY(x[0]) && ANY(x[1]) && TEXT(x[2]), 600), hits: list(ANY, 2000), drums: num(0, 1), follow: num(0, 1), heard: num(0.5, 1024), lift: num(-24, 24) }) }, { up: num(-48, 48), g: num(1, 100), due: num(0, 1) });   // a recording in tune: made from which one, and how (src/tune/plan.js)
 const FLIPPED = shape({ at: num(20, 400), flip: shape({ clips: list(ID, 5000, 1), from: BEAT, to: BEAT, beats: num(0.01, 1e5), sum: TEXT }, { way: str(/^\w{1,20}$/), fresh: num(0, 1), rel: every(ANY, /^[\w.~:@+-]{1,60}$/), put: every(ANY, /^[\w.~:@+-]{1,60}$/) }) }, { g: num(1, 100), due: num(0, 1) });
 const SAMPLE = shape({ dur: num(0, 3600) }, { beneath: list(ID, 5000), of: x => SUNG(x) || LOOPED(x) || FLIPPED(x), name: TEXT, players: list(SOUND, 9), src: str(/^(own:[\w-]{1,80}|[\w-][\w./-]{0,120})$/), zones: list(shape({ lo: num(0, 127), hi: num(0, 127), root: num(0, 140), start: num(0, 3600), end: num(0, 3600) }, { loop: list(num(0, 3600), 2, 2), tune: ANY, gain: ANY, v: list(num(0, 99), 2, 2), key: num(0, 127), tone: num(20, 20000), fade: num(0, 1000), low: num(0, 200), wait: num(0, 600) }), 200) });
 const PROJECT = shape({
